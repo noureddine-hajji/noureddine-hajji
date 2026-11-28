@@ -30,6 +30,14 @@
       2026, level 0 only), the MEAN over the occupations linked to each ISCO code, ranks (ties averaged) among the codes with the OIT
       score; the rank gap lowers the agreement like the OECD one (> 15 points, floor 0.5); never in the exposure, the score or the
       scenarios; the card line in « Détail du calcul »; the real Spearman OIT / usage printed.
+  RB13 LIFT (owner, 2026-11-28): an own reading of the pack's raw files (recognised by their exact columns, the derived tables
+      never read as the raw ones): each ROME sheet's centile, each sheet's main profession(s), its CDI hiring series (PCS 2003 code,
+      then its PCS 2020 codes, directly or through the grouped row), the latest month by age; the RANKS of the OIT exposure and of
+      the LIFT centile among the jobs having both; the gap lowers the agreement like the OECD one (> 15 points, floor 0.5) and the
+      confidence is recomputed; score, scenarios and components never move; the youth fact before « Détail du calcul » (a range
+      when several professions, the caveat), the LIFT line and its limits inside it, escaped; the method page's studies (dated,
+      https only, escaped) and its three controls. Real: every youth trend equals the pack's own derived table; stored ranks
+      re-derived; Spearman OIT / LIFT printed.
   RB10 ESCO (owner, 2026-11-17): the green-skill share per ISCO-08 4-digit group is re-derived as the mean of ESCO's own
       occupation rows (fixture and real zip; the occupations' shares re-counted from their skills are printed as a diagnostic);
       per job the title-weighted mean, beside the national median; a CONTROL only: score, scenarios and confidence are the same
@@ -63,6 +71,10 @@ CHECKS = []
 HOSTILE = "<img src=x onerror=alert(1)>"
 
 
+def esc_html(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def check(name):
     def deco(fn):
         fn.check_name = name
@@ -82,7 +94,8 @@ class Ctx:
     def __init__(self, db: Path | None = None, real: bool = False):
         self.db = db if db and db.exists() else None
         self.real = real
-        self.src = {"rob": (ROOT / "suptracker" / "robustesse.py").read_text()}
+        self.src = {"rob": (ROOT / "suptracker" / "robustesse.py").read_text(),
+                    "mr": (ROOT / "suptracker" / "methode_robustesse.py").read_text()}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
 
     def R(self):
@@ -525,7 +538,8 @@ const estimTag = (d) => `<span class="estim">estimation</span> ${d || ""}`;
 
 @check("RB5 page: escaped, estimation, median and range, confidence with its components, sources and version, no alarm word")
 def rb5(c: Ctx):
-    names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_REPERE", "robFaits", "robustesseTile", "robustesseCard")
+    names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE", "robFaits",
+             "robustesseTile", "robustesseCard")
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     R = c.R()
@@ -698,8 +712,11 @@ def rb7(c: Ctx):
         s = stored[mid]
         if s["scenarios"] is not None and s["scenarios"] != o["scen"]:
             bad.append(f"{mid}: {s['scenarios']} != {o['scen']}")
-        if abs(s["confiance"]["accord_sources"] - round(o["accord"], 3)) > 1e-9:
-            bad.append(f"{mid}: agreement {s['confiance']['accord_sources']} != {o['accord']:.3f}")
+        # since model 2027.3 the LIFT rank agreement (re-derived by RB13 from every stored block) is kept too when lower
+        la = (s.get("lift") or {}).get("accord")
+        want = min(round(o["accord"], 3), la) if la is not None else round(o["accord"], 3)
+        if abs(s["confiance"]["accord_sources"] - want) > 1e-9:
+            bad.append(f"{mid}: agreement {s['confiance']['accord_sources']} != {want:.3f}")
     scored = [s for s in stored.values() if s["score"]]
     # stability: the PRD weights (35 / 25) moved by 10 points each way, order of the scored jobs (Spearman)
     base, plus, minus = [], [], []
@@ -746,7 +763,7 @@ SOURCE_MUTANTS = [
     ("rob", "ties not averaged", "while j + 1 < n and values[order[j + 1]] == values[order[i]]:", "while False:", "RB9"),
     ("rob", "ranks over every OECD code", "both = sorted(k for k in out if k in ilo)", "both = sorted(k for k in out if k in ilo or True)", "RB9"),
     ("rob", "partial scenario averaged", "s1 = statistics.fmean(sc) if len(sc) == len(vals) else None", "s1 = statistics.fmean(sc) if sc else None", "RB9"),
-    ("js", "no OECD comparison", "${conf}${ocde}${usage}${esco}</details>", "${conf}${usage}${esco}</details>", "RB5"),
+    ("js", "no OECD comparison", "${conf}${ocde}${usage}${lift}${esco}${embList}</details>", "${conf}${usage}${lift}${esco}${embList}</details>", "RB5"),
     ("rob", "repère tails of 10 %", "REPERE_SHARE = 0.20", "REPERE_SHARE = 0.10", "RB11"),
     ("rob", "repère levels swapped", 'return "haut" if median >= hi else "bas" if median <= lo else "moyen"',
      'return "bas" if median >= hi else "haut" if median <= lo else "moyen"', "RB11"),
@@ -755,7 +772,7 @@ SOURCE_MUTANTS = [
      "${score}${head}${phrase}<details class=\"more-card\"><summary>Détail du calcul</summary>", "RB5"),
     ("js", "fact on the wrong scale", "${robNum(c.tension / 10)} recrutements sur 10", "${robNum(c.tension)} recrutements sur 10", "RB5"),
     ("js", "tile shows the score", '`<span class="text">${esc(ROB_REPERE[q.niveau] || "")}</span>`', '`${robNum(r.score.median)} / 100`', "RB5"),
-    ("js", "no ESCO control", "${conf}${ocde}${usage}${esco}</details>", "${conf}${ocde}${usage}</details>", "RB5"),
+    ("js", "no ESCO control", "${conf}${ocde}${usage}${lift}${esco}${embList}</details>", "${conf}${ocde}${usage}${lift}${embList}</details>", "RB5"),
     ("rob", "ESCO rows of every level read", 'r.get("conceptType") == "ISCO level 4" and len(r.get("code") or "") == 4 and r["code"].isdigit()',
      "True", "RB10"),
     ("rob", "ESCO enters the confidence", "accord = min([accord_dem] + [a for a in (accord_ia, accord_use) if a is not None])",
@@ -772,7 +789,31 @@ SOURCE_MUTANTS = [
     ("rob", "usage enters the exposure", "        if c.get(\"score\") is not None:\n            exp_p.append((c[\"score\"], w))",
      "        if c.get(\"score\") is not None:\n            exp_p.append((c[\"score\"] * (1 + us[\"usage\"]) if us else c[\"score\"], w))", "RB12"),
     ("rob", "usage ranks over every code", "scored = sorted(k for k in out if k in ilo)", "scored = sorted(out)", "RB12"),
-    ("js", "no usage line", "${conf}${ocde}${usage}${esco}</details>", "${conf}${ocde}${esco}</details>", "RB12"),
+    ("js", "no usage line", "${conf}${ocde}${usage}${lift}${esco}${embList}</details>", "${conf}${ocde}${lift}${esco}${embList}</details>", "RB12"),
+    ("rob", "LIFT agreement not kept", '            if acc < k["accord_sources"]:', "            if False:", "RB13"),
+    ("rob", "LIFT ranks over jobs without the OIT exposure", '                  and (b.get("composantes") or {}).get("exposition") is not None)', "                  and True)", "RB13"),
+    ("rob", "LIFT derived table read as the raw one", "if set(rows[0]) == cols and k not in raw:", "if cols <= set(rows[0]) and k not in raw:", "RB13"),
+    ("rob", "LIFT main profession = the first row", "principales = {k: sorted(x for x in v if x[2] == max(y[2] for y in v)) for k, v in by.items()}",
+     "principales = {k: v[:1] for k, v in by.items()}", "RB13"),
+    ("rob", "LIFT grouped row not read", '        for k in (c, lift["agregat"].get(c)):', "        for k in (c,):", "RB13"),
+    ("rob", "LIFT oldest month read", 'last = max(r["mois"] for r in raw["embauches"])', 'last = min(r["mois"] for r in raw["embauches"])', "RB13"),
+    ("rob", "LIFT ages swapped", 'LIFT_AGES = {"21-29": "jeunes", "30-49": "age_30_49"', 'LIFT_AGES = {"30-49": "jeunes", "21-29": "age_30_49"', "RB13"),
+    ("rob", "LIFT confidence not recomputed", '            k["valeur"], k["niveau"] = round(conf, 3), level(conf)', "            pass", "RB13"),
+    ("rob", "LIFT moves the scores", '        b["lift"] = lb\n', '        b["lift"] = lb\n        b["composantes"] = dict(b["composantes"], exposition=lb["centile"])\n', "RB13"),
+    ("rob", "LIFT pack read without every file", "    if set(raw) != set(LIFT_FILES):\n        return {}", "    if not raw:\n        return {}", "RB13"),
+    ("rob", "undated studies on the method page", "WHERE date_verifiee = 'oui' AND date <> ''", "WHERE true", "RB13"),
+    ("rob", "studies without an https link kept", 'for r in rows if (r["url"] or "").startswith("https://")]', "for r in rows]", "RB13"),
+    ("mr", "studies unescaped", "f\" ({esc(r['zone'])}). {esc(r['apport'])}.</li>\"", "f\" ({esc(r['zone'])}). {r['apport']}.</li>\"", "RB13"),
+    ("mr", "any link scheme", """return u if isinstance(u, str) and u.startswith("https://") and not any(c in u for c in '"<> ') else None""",
+     "return u", "RB13"),
+    ("mr", "two controls only", "Trois contrôles ne changent jamais le score.", "Deux contrôles ne changent jamais le score.", "RB13"),
+    ("js", "no youth hiring fact", "  if (emb) faits.push(emb);", "", "RB13"),
+    ("js", "no LIFT line", "${usage}${lift}${esco}", "${usage}${esco}", "RB13"),
+    ("js", "profession unescaped", "${esc(e.libelle || e.pcs)}", "${e.libelle || e.pcs}", "RB13"),
+    ("js", "LIFT limits not said", "Limites de cet indice : les notes ont été données par un modèle d'IA, pas par des experts des métiers. ",
+     "", "RB13"),
+    ("js", "trend sign lost", 'x < 0 ? "\\u2212" : ""', '""', "RB13"),
+    ("js", "no range for several professions", "`de ${robTrend(l.jeunes_min)} à ${robTrend(l.jeunes_max)} selon la profession`", "robTrend(l.jeunes_min)", "RB13"),
     ("js", "number with insufficient data", '`<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>`',
      '`<p>Dans la moyenne des métiers</p>`', "RB5"),
 ]
@@ -999,7 +1040,7 @@ def rb12(c: Ctx):
     if near["confiance"]["accord_sources"] != R.job(crafted()["full"], AUG, CED)["confiance"]["accord_sources"]:
         bad.append("a rank gap of at most 15 points lowers the agreement")
     # page: the line is in « Détail du calcul », says it stays out of the score; none without both ranks
-    prog = STUB + "\n".join(top(c.js, n) for n in ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_REPERE", "robFaits", "robustesseCard")) + """
+    prog = STUB + "\n".join(top(c.js, n) for n in ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE", "robFaits", "robustesseCard")) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       process.stdout.write(JSON.stringify([robustesseCard(D.a), robustesseCard(D.b)]));"""
     ja = json.loads(json.dumps(R.job(crafted()["full"], AUG, CED, None, None, USAGE)))
@@ -1035,6 +1076,255 @@ def rb12(c: Ctx):
                 rho = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sum((x - mx) ** 2 for x in xs) * sum((y - my) ** 2 for y in ys)) ** 0.5
                 info += (f"; {len(both)} ISCO codes ranked, Spearman OIT/usage {rho:.2f}, "
                          f"{sum(1 for k in both if abs(us[k]['rang_oit'] - us[k]['rang_usage']) > 0.15)} codes more than 15 points apart")
+    return not bad, f"differences {bad[:4]}{info}"
+
+
+# ---------------------------------------------------------------------------------------------------------------- LIFT
+LIFT_HEAD = {
+    "rome_metiers.csv": "rome,intitule,domaine,n_savoir_faire,s,rang_pct,voie,fiche_parente",
+    "rome_professions.csv": "rome,pcs03,part_salaries,pcs_ese,pcs03_lib",
+    "professions.csv": ("pcs,pcs03,libelle,fap,libelle_fap,famille,indice,centile,groupe,atlas,origine,agregat,salaries,part_femmes,"
+                        "age_moyen,part_moins_30,salaire_horaire_net,part_cdi,part_fonctionnaires,part_temps_partiel,part_apprentis"),
+    "embauches_professions.csv": "pcs,mois,age,embauches_cdi,embauches_cdd,fins_cdi,fins_cdd",
+}
+FIX_FICHES = [("A1", "Comptable", 1.2, 90.0), ("A2", "Couvreur", 0.1, 10.0), ("A3", "Infirmier", 0.3, 50.0), ("A4", "Fiche fille", 0.2, 30.0)]
+FIX_ROME_PROS = [("A1", "111A", "111A", 0.3), ("A1", "222B", "222B 222C", 0.7),          # main = the SECOND row
+                 ("A2", "333A", "333A", 1.0),                                           # read through the grouped row 330X
+                 ("A3", "444A", "444B 444C", 0.5), ("A3", "555A", "555A", 0.5),         # tie: both, 444A through its PCS 2020 code
+                 ("A4", "666A", "666A", 1.0)]                                           # no 21-29 series
+FIX_PROS = [("111A", "", "Pro un"), ("222B", "", HOSTILE), ("330X", "333A|333B", "Pro groupée"), ("444B", "", "Pro quatre"),
+            ("555A", "", "Pro cinq"), ("666A", "", "Pro six")]
+FIX_EMB = [("222B", "2026-03", "21-29", "-0.2"), ("222B", "2026-02", "21-29", "-0.9"), ("222B", "2026-03", "30-49", "-0.1"),
+           ("222B", "2026-03", "50+", "0.05"), ("330X", "2026-03", "21-29", "0.1"), ("444B", "2026-03", "21-29", "-0.3"),
+           ("555A", "2026-03", "21-29", "-0.05"), ("666A", "2026-03", "30-49", "-0.4"), ("111A", "2026-03", "21-29", "0.9"),
+           ("ensemble", "2026-03", "21-29", "-0.1")]
+FIX_ETUDES = [("2026-11-24", "Org A", "Titre <b>A</b>", "France", "indice", "https://a.example/x", "Apport A", "oui"),
+              ("2026-10-01", "Org B", "Titre B", "France", "rapport", "http://b.example/", "Apport B", "oui"),   # not https: dropped
+              ("", "Org C", "Titre C", "Europe", "rapport", "https://c.example/", "Apport C", "non")]              # undated
+
+
+def fixture_lift(path: Path, drop: str | None = None):
+    import csv as _csv
+    def body(head, rows):
+        f = io.StringIO()
+        w = _csv.writer(f, lineterminator="\n")
+        w.writerow(head.split(","))
+        w.writerows(rows)
+        return f.getvalue()
+    n_pro = len(LIFT_HEAD["professions.csv"].split(","))
+    files = {
+        "rome_metiers.csv": [(r, t, "Dom", 10, s, c, "code_v3", "") for r, t, s, c in FIX_FICHES],
+        "rome_professions.csv": [(r, p, part, ese, "lib") for r, p, ese, part in FIX_ROME_PROS],
+        "professions.csv": [(p, p, lib, "F", "lf", "fam", 1, 50, 3, 1, "direct", ag) + ("",) * (n_pro - 12) for p, ag, lib in FIX_PROS],
+        "embauches_professions.csv": [(p, m, a, v, "", "", "") for p, m, a, v in FIX_EMB],
+    }
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("ia-metiers/data/lift/tracker.json", json.dumps({"tracker": "metiers-exposes", "livraison": "2026-11-24", "donnees_au": "2026-03"}))
+        for n, rows in files.items():
+            if n != drop:
+                z.writestr(f"ia-metiers/data/lift/{n}", body(LIFT_HEAD[n], rows))
+        # decoys: the pack's derived tables carry MORE columns (and other values): never read as the raw files
+        z.writestr("ia-metiers/data/derived/professions_exposition.csv",
+                   body(LIFT_HEAD["professions.csv"] + ",tendance_cdi_21_29_2026-03",
+                        [(p, p, "Décoy", "F", "lf", "fam", 1, 50, 3, 1, "direct", "") + ("",) * (n_pro - 12) + ("0.5",) for p, _, _ in FIX_PROS]))
+        z.writestr("ia-metiers/data/sources_etudes.csv", body("date,organisme,titre,zone,type,url,apport,date_verifiee", FIX_ETUDES))
+
+
+def oracle_lift(romes: list) -> dict:
+    """Own reading of the fixture: each sheet's centile, the main profession(s) (largest share, ties kept), the series of each
+    (PCS 2003 code, then its PCS 2020 codes, each directly or through the grouped row), the LATEST month, by age."""
+    series = {}
+    last = max(m for _, m, _, _ in FIX_EMB)
+    for p, m, a, v in FIX_EMB:
+        if m == last:
+            series.setdefault(p, {})[{"21-29": "jeunes", "30-49": "age_30_49", "50+": "age_50_plus"}[a]] = float(v)
+    grouped = {c: p for p, ag, _ in FIX_PROS for c in ag.split("|") if c}
+    lib = {p: l for p, _, l in FIX_PROS}
+    cent = {r: c for r, _, _, c in FIX_FICHES}
+    pros = {}
+    for r in sorted(set(romes)):
+        rows = [x for x in FIX_ROME_PROS if x[0] == r]
+        if not rows:
+            continue
+        top_share = max(x[3] for x in rows)
+        for _, p03, ese, part in sorted(x for x in rows if x[3] == top_share):
+            key = next((k for code in [p03, *ese.split()] for k in (code, grouped.get(code)) if k in series), None)
+            if key:
+                pros.setdefault(key, {"pcs": key, "libelle": lib.get(key), "romes": [], **series[key]})["romes"].append(r)
+    cs = [cent[r] for r in sorted(set(romes)) if r in cent]
+    young = [p["jeunes"] for p in pros.values() if p.get("jeunes") is not None]
+    return {"centile": statistics.fmean(cs) if cs else None, "fiches": [r for r in sorted(set(romes)) if r in cent],
+            "embauches": [pros[k] for k in sorted(pros)], "jeunes": (min(young), max(young)) if young else (None, None)}
+
+
+def oracle_ranks(vals: dict) -> dict:
+    keys = sorted(vals, key=lambda k: (vals[k], k))
+    out = {}
+    for k in keys:
+        same = [i for i, x in enumerate(keys) if vals[x] == vals[k]]
+        out[k] = statistics.fmean(same) / (len(keys) - 1)
+    return out
+
+
+LIFT_ROMES = {"full": ["A1"], "no_aug": ["A2"], "no_demand": ["A3", "A4"], "disagree": ["Z9"], "spread": ["A2"], "partial_demand": ["A3"],
+              "no_isco": ["A1"]}
+
+
+@check("RB13 LIFT (owner, 2026-11-28): own reading of the pack, ranks among the jobs, agreement only, hiring trend and studies shown")
+def rb13(c: Ctx):
+    R = c.R()
+    bad = []
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        fixture_lift(tmp / "l.zip")
+        lift = R.read_lift(tmp / "l.zip")
+        etu = R.read_etudes(tmp / "l.zip")
+        fixture_lift(tmp / "m.zip", drop="embauches_professions.csv")
+        if R.read_lift(tmp / "m.zip"):
+            bad.append("a pack missing a file is read")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if not lift:
+        return False, "the fixture pack is not read"
+    base = {n: R.job(d, AUG, CED) for n, d in crafted().items()}
+    base["no_isco"] = R.job({"ia": {"isco": []}, "emploi2030": [], "bmo": None}, AUG, CED)     # LIFT rows, no OIT exposure: not ranked
+    blocks = copy.deepcopy(base)
+    R.apply_lift(blocks, LIFT_ROMES, lift)
+    ex = {n: oracle_lift(r) for n, r in LIFT_ROMES.items()}
+    both = {n: (base[n]["composantes"]["exposition"], ex[n]["centile"]) for n in base
+            if base[n]["composantes"]["exposition"] is not None and ex[n]["centile"] is not None}
+    ro, rl = oracle_ranks({n: v[0] for n, v in both.items()}), oracle_ranks({n: v[1] for n, v in both.items()})
+    for n, b in blocks.items():
+        a, lb, o = base[n], b.get("lift"), ex[n]
+        for key in ("score", "scenarios", "composantes", "regime_ia", "ocde", "usage", "esco", "isco"):
+            if a[key] != b[key] and not (key in ("score", "scenarios") and b[key] is None and b["confiance"]["valeur"] < R.CONF_LOW):
+                bad.append(f"{n}: LIFT changes « {key} »")
+        if not o["fiches"] and not o["embauches"]:
+            if lb is not None or b["confiance"] != a["confiance"]:
+                bad.append(f"{n}: a block without any LIFT row")
+            continue
+        if lb is None:
+            bad.append(f"{n}: no LIFT block")
+            continue
+        if [f["rome"] for f in lb["fiches"]] != o["fiches"] or (o["centile"] is None) != (lb["centile"] is None) \
+                or (o["centile"] is not None and abs(lb["centile"] - o["centile"]) > 1e-3):
+            bad.append(f"{n}: sheets {lb['fiches']} centile {lb['centile']} != {o}")
+        got_emb = [{k: e.get(k) for k in ("pcs", "libelle", "romes", "jeunes", "age_30_49", "age_50_plus")} for e in lb["embauches"]]
+        want_emb = [{k: e.get(k) for k in ("pcs", "libelle", "romes", "jeunes", "age_30_49", "age_50_plus")} for e in o["embauches"]]
+        if got_emb != want_emb or (lb["jeunes_min"], lb["jeunes_max"]) != o["jeunes"] or lb["mois"] != "2026-03":
+            bad.append(f"{n}: hiring {got_emb} != {want_emb}")
+        if n in both:
+            gap = abs(ro[n] - rl[n])
+            acc = max(0.5, min(1.0, 1 - (gap - 0.15)))
+            want_acc = min(a["confiance"]["accord_sources"], round(acc, 3))
+            k = b["confiance"]
+            want_conf = min(k["fraicheur"], k["donnees_observees"], want_acc, k["couverture"])
+            if abs(lb["rang_oit"] - ro[n]) > 1e-3 or abs(lb["rang_lift"] - rl[n]) > 1e-3 or abs(lb["accord"] - acc) > 1e-3 \
+                    or abs(k["accord_sources"] - want_acc) > 1e-9 or abs(k["valeur"] - want_conf) > 1e-3 or k["niveau"] != R.level(want_conf) \
+                    or lb["n_metiers"] != len(both):
+                bad.append(f"{n}: ranks {lb.get('rang_oit')}/{lb.get('rang_lift')} accord {lb.get('accord')} conf {k} != {ro[n]:.3f}/{rl[n]:.3f} {acc:.3f}")
+        elif lb.get("rang_oit") is not None or b["confiance"] != a["confiance"]:
+            bad.append(f"{n}: ranked without both measures")
+        if "lift" not in b["sources"]:
+            bad.append(f"{n}: LIFT not listed among the sources")
+    if blocks["spread"]["lift"]["accord"] != 0.5 or blocks["spread"]["score"] is None:
+        bad.append(f"a full rank disagreement must reach the floor and keep the score: {blocks['spread']['lift']} {blocks['spread']['score']}")
+    # studies: https rows only, every column kept
+    if [e["titre"] for e in etu] != ["Titre <b>A</b>", "Titre C"]:
+        bad.append(f"studies read {[e['titre'] for e in etu]}")
+    import duckdb
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA core")
+    con.execute("CREATE TABLE core.r35_metier (met_id VARCHAR, data VARCHAR)")
+    con.execute(f"CREATE TABLE core.r35_etudes ({', '.join(k + ' VARCHAR' for k in sorted(R.ETUDES_COLS))})")
+    con.executemany(f"INSERT INTO core.r35_etudes VALUES ({', '.join('?' * len(R.ETUDES_COLS))})", [[e[k] for k in sorted(R.ETUDES_COLS)] for e in etu])
+    shown = R.etudes(con)
+    if [e["titre"] for e in shown] != ["Titre <b>A</b>"]:
+        bad.append(f"the method page lists {[e['titre'] for e in shown]} (dated and checked rows only)")
+    # method page: escaped, https links only, the synthesis and the three controls
+    import suptracker.robustesse as RJm
+    mr = load(ROOT / "suptracker" / "methode_robustesse.py", "suptracker.methode_robustesse_rt", c.src["mr"])
+    keep = RJm.etudes
+    try:
+        rows = [dict(shown[0]), dict(shown[0], titre="Sans lien", url="javascript:alert(1)"), dict(shown[0], apport=HOSTILE)]
+        RJm.etudes = lambda con=None: rows  # noqa: E731
+        mr.RJ = RJm
+        h = mr.etudes_html()
+        page = mr.page()
+    finally:
+        RJm.etudes = keep
+    if HOSTILE in h or "<b>A</b>" in h or "javascript:" in h or 'href="https://a.example/x"' not in h \
+            or "Ce que disent les études récentes" not in h or h not in page or not all(mr.esc(x) in h for x in mr.SYNTHESE):
+        bad.append("method page: studies unescaped, a non-https link, or the section missing")
+    if "Trois contrôles" not in page or "LIFT" not in page or "modèle d'IA" not in page:
+        bad.append("method page: the LIFT control or its limits are not said")
+    # page: the youth fact before « Détail du calcul » (a range when several professions), the LIFT line and its limits inside it
+    names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE",
+             "robFaits", "robustesseCard")
+    prog = STUB + "\n".join(top(c.js, n) for n in names) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      process.stdout.write(JSON.stringify(D.map((x) => robustesseCard(x))));"""
+    cards = node(prog, [json.loads(json.dumps(blocks[n])) for n in ("full", "no_demand", "disagree")])
+    if cards is not None:
+        full, two, none = cards
+        head, _, det = full.partition("<summary>Détail du calcul</summary>")
+        if "Embauches en CDI des 21-29 ans dans ce métier, entre novembre 2022 et mars 2026 : −20 %" not in head \
+                or "pas un effet prouvé de l'IA" not in head:
+            bad.append("the youth hiring fact is missing before « Détail du calcul » (sign, months, caveat)")
+        lb = blocks["full"]["lift"]
+        if f"Selon le LIFT, plus exposé que {round(lb['rang_lift'] * 100)} %" not in det or "n'entre pas dans le score" not in det.split("LIFT")[-2] \
+                or not all(x in det for x in ("modèle d'IA", "avril 2026", "salariés")):
+            bad.append("the LIFT line or its limits are missing from « Détail du calcul »")
+        if HOSTILE in full or esc_html(HOSTILE) not in det or "30-49 ans −10 %, 50 ans et plus +5 %" not in det:
+            bad.append("the professions' trends are unescaped or misprinted")
+        if "de −30 % à −5 % selon la profession" not in two.partition("<summary>")[0]:
+            bad.append("several professions: the range is not said")
+        if "LIFT" in none:
+            bad.append("a LIFT line without a LIFT block")
+    info = ""
+    real = ROOT / "data" / "sources" / R.LIFT_ZIP
+    if real.exists():
+        rl_ = R.read_lift(real)
+        import csv as _csv
+        with zipfile.ZipFile(real) as z:
+            def rd(name):
+                n = next(x for x in z.namelist() if x.endswith(name))
+                return list(_csv.DictReader(io.TextIOWrapper(z.open(n), encoding="utf-8")))
+            der = rd("derived/metiers_rome_exposition.csv")
+            pe = {r["pcs"]: r for r in rd("derived/professions_exposition.csv")}
+        # the pack's own derived table (built by its author, independently) as the oracle of the series picked per sheet
+        diff = []
+        for r in der:
+            keys = [k for k in (R.lift_serie(rl_, a, b) for a, b, _ in rl_["principales"].get(r["rome"], [])) if k]
+            mine = rl_["series"][keys[0]].get("jeunes") if keys else None
+            th = pe.get(r["pcs_tableau"], {}).get("tendance_cdi_21_29_2026-03")
+            th = float(th) if th else None
+            if (mine is None) != (th is None) or (mine is not None and abs(mine - th) > 1e-9) \
+                    or abs(rl_["fiches"][r["rome"]]["centile"] - float(r["centile_fiche"])) > 1e-6:
+                diff.append(r["rome"])
+        if len(rl_["fiches"]) != 1584 or diff:
+            bad.append(f"real pack: {len(rl_['fiches'])} sheets, {len(diff)} sheets differ from the pack's derived table {diff[:3]}")
+        info = f"; real pack: {len(rl_['fiches'])} sheets, {len(der) - len(diff)}/{len(der)} youth trends equal to the pack's derived table"
+        if c.real and c.db:
+            src, p = R._src(duckdb.connect(str(c.db), read_only=True))
+            if src is not None:
+                stored = {m: json.loads(d) for m, d in src.execute(f"SELECT met_id, data FROM {p}r35_metier").fetchall()}
+                withl = {m: d for m, d in stored.items() if d.get("lift")}
+                rk = {m: d for m, d in withl.items() if d["lift"].get("centile") is not None and (d.get("composantes") or {}).get("exposition") is not None}
+                ro2 = oracle_ranks({m: d["composantes"]["exposition"] for m, d in rk.items()})
+                rl2 = oracle_ranks({m: d["lift"]["centile"] for m, d in rk.items()})
+                wrong = [m for m, d in rk.items() if abs(d["lift"]["rang_oit"] - ro2[m]) > 1e-3 or abs(d["lift"]["rang_lift"] - rl2[m]) > 1e-3
+                         or d["confiance"]["accord_sources"] > d["lift"]["accord"] + 1e-9
+                         or any(abs(f["centile"] - round(rl_["fiches"][f["rome"]]["centile"], 1)) > 1e-9 for f in d["lift"]["fiches"])]
+                if wrong or not rk:
+                    bad.append(f"real: {len(wrong)} stored LIFT blocks differ {wrong[:3]}" if rk else "real: no LIFT block stored: rebuild the warehouse")
+                xs, ys = [ro2[m] for m in rk], [rl2[m] for m in rk]
+                mx, my = statistics.fmean(xs), statistics.fmean(ys)
+                rho = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sum((x - mx) ** 2 for x in xs) * sum((y - my) ** 2 for y in ys)) ** 0.5 if rk else 0
+                young = sum(1 for d in withl.values() if d["lift"].get("jeunes_min") is not None)
+                info += (f"; stored: {len(withl)} jobs with LIFT rows, {len(rk)} ranked, Spearman OIT/LIFT {rho:.2f}, "
+                         f"{sum(1 for d in rk.values() if d['lift']['ecart_rang'] > 0.15)} more than 15 points apart, "
+                         f"{young} with a youth hiring trend; studies on the method page: {len(R.etudes(duckdb.connect(str(c.db), read_only=True)))}")
     return not bad, f"differences {bad[:4]}{info}"
 
 

@@ -1122,7 +1122,7 @@ SOURCE_MUTANTS = [
     ("js", "comparator ignores the reorientation course name", '${esc(v.filiere || v.formation || "")}${v.complement', '${esc(v.filiere || "")}${v.complement', "RF9"),
     ("js", "comparator complement unescaped", '` · ${esc(v.complement)}` : ""}</div>`}</td>\n      ${zcol', '` · ${v.complement}` : ""}</div>`}</td>\n      ${zcol', "RF9"),
     ("js", "no comparator in Mes vœux", "${robVoeuxCard(d.voeux, (v) =>", "${(() => \"\")(d.voeux, (v) =>", "RF9"),
-    ("methode", "a version missing from the changelog", '    ("2027.2 / 2027.2-f", "17 novembre 2026",', '    ("2027.9", "17 novembre 2026",', "RF10"),
+    ("methode", "a version missing from the changelog", '    ("2027.3 / 2027.9-f", "28 novembre 2026",', '    ("2027.9", "28 novembre 2026",', "RF10"),
     ("methode", "a weight typed on the page", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "<li>Les métiers visés comptent pour 50 %.", "RF10"),
     ("js", "score in the lead", "${vois}${lvl}${list}${robInsPublie", "${vois}${score}${lvl}${list}${robInsPublie", "RF5"),
     ("js", "filière unescaped", "` (${esc(q.filiere.replace(\"_\", \" \"))})`", "` (${q.filiere})`", "RF5"),

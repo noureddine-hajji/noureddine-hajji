@@ -271,12 +271,15 @@ SOURCES = (
      "file_glob": ("Exposition_IA_ISCO08_*", "Eloundou_SOC_ISCO08_*", "AEI_2026-06_*", "aei_2026-06-26_*", "README_AI_exposure*"),
      "granularity": "ISCO-08 / tâche O*NET", "keys": ("ISCO-08", "O*NET-SOC"), "feeds": ("taches_ia",), "status": "depose", "sprint": 15,
      "role": "contrôle croisé", "licence": "CC BY 4.0 (sources d'origine)", "url": None},
-    # owner upload, 2026-11-28 (GitHub web): registered as deposited; no code reads it yet (a later sprint decides its use)
-    {"key": "lift_ia_metiers", "title": "IA et solidité des métiers : données ouvertes du LIFT (HEC Paris, Banque de France), exposition par fiche ROME 4.0 et profession Insee, et veille des études (novembre 2026)",
-     "producer": "LIFT (HEC Paris, Banque de France) ; veille et tables dérivées de l'éditeur du site", "access": "owner_upload",
-     "file_glob": ("ia-metiers.zip", "VEILLE_IA_METIERS.md"),
-     "granularity": "fiche ROME 4.0 / profession Insee (PCS)", "keys": ("ROME", "PCS"), "feeds": ("taches_ia",), "status": "depose",
-     "sprint": "IA-LIFT", "role": "à évaluer (pas encore utilisé)", "licence": "à vérifier (données ouvertes du LIFT)", "url": None},
+    # owner upload, 2026-11-28 (GitHub web); used since model 2027.3 (owner, 2026-11-28): the index per ROME sheet is a rank
+    # cross-check of the OIT exposure, the CDI hiring trends by age a plain fact of the job page, the studies listed on /robustesse
+    {"key": "lift_ia_metiers", "title": "Métiers exposés à l'IA générative : données ouvertes du LIFT (HEC Paris), indice par fiche ROME 4.0, embauches en CDI par âge et profession (Dares), et veille des études (novembre 2026)",
+     "producer": "LIFT (HEC Paris) : Bergeaud, Bertheau, Bunel, Degos et Palladino (2026) ; embauches Dares (mouvements de main-d'œuvre) ; veille de l'éditeur du site",
+     "access": "owner_upload", "file_glob": ("ia-metiers.zip", "VEILLE_IA_METIERS.md"),
+     "granularity": "fiche ROME 4.0 / profession Insee (PCS)", "keys": ("ROME", "PCS"), "feeds": ("taches_ia", "robustesse_2035"),
+     "status": "en_ligne", "sprint": "IA-LIFT",
+     "role": "contrôle croisé (propriétaire, 2026-11-28) : l'indice par fiche ROME est comparé à l'exposition OIT par le RANG du métier (écart > 15 points = confiance plus basse), jamais dans l'exposition ni le score ; les embauches en CDI par âge sont un fait affiché à côté, hors calcul",
+     "licence": "CC BY 4.0 (selon le README du dépôt LIFT)", "url": "https://heclift.github.io/website/ai-trackers/metiers-exposes/"},
 )
 
 ACCESS = ("ods", "download", "owner_upload", "planned")

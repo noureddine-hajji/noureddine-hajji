@@ -3958,6 +3958,42 @@ scale.
     few formations.
   - RF5, RF9, RF11, RF12 and RF13 check the pages; RF8 adds the new mutants.
 
+## Robustesse 2035: the LIFT index as a third control, young people's hiring, recent studies (owner, 2026-11-28; model 2027.3 / 2027.9-f)
+
+The owner uploaded `data/sources/ia-metiers.zip` (the LIFT open data of HEC Paris, « Métiers exposés à l'IA générative »,
+CC BY 4.0 according to the pack's README, with the pack author's derived tables and a register of recent studies) and
+`VEILLE_IA_METIERS.md`. Four uses, none of which moves a score:
+
+1. **A third rank control of the OIT exposure.** The LIFT index is per ROME 4.0 sheet (1,584 sheets, scored by an AI model,
+   salaried workers only, April 2026 capabilities); the OIT one per ISCO code. The common unit is the JOB: each job's sheets
+   (sprint 13's `codes`, name-linked ones included) give its mean LIFT centile; the OIT exposure and that centile are RANKED among
+   the jobs having both (ties averaged); a gap above 15 points lowers the agreement like the OECD and AEI usage controls (floor
+   0.5, so it never hides a score alone) and the confidence is recomputed (`robustesse.apply_lift`, a second pass before the
+   repères). On the 2026-11-28 build: 973 jobs with LIFT rows, 956 ranked, Spearman OIT / LIFT 0.67, 429 jobs more than 15 points
+   apart, 71 agreements lowered; 25 jobs and 864 formations move from « haute » to « moyenne » confidence; no score, repère or
+   five-level placement moves.
+2. **Young people's CDI hiring, a plain fact.** For each sheet, its main Insee profession (largest share of employees, ties
+   kept), read through its PCS 2003 code then its PCS 2020 codes, directly or through the professions file's grouped row; the
+   Dares series published by the LIFT, latest month (March 2026), change since November 2022, by age (21-29, 30-49, 50+). The job
+   card says it before « Détail du calcul » (a range when the job's sheets lead to several professions, « ce n'est pas un effet
+   prouvé de l'IA »), each profession's three ages inside it. 781 jobs have a youth trend. The raw files are recognised by their
+   EXACT columns; the pack's derived tables are never read as raw ones and serve as the red team's oracle (1,584 / 1,584 sheets
+   equal).
+3. **« Détail du calcul »** prints both places (OIT and LIFT) and the index's limits: notes given by an AI model, not by experts;
+   capabilities of April 2026; salaried workers only.
+4. **The method page** (`/robustesse`) now says « trois contrôles », explains the youth hiring line, and adds « Ce que disent les
+   études récentes »: four sentences of synthesis in our words, then the register's dated rows (26 of 29, https links only, every
+   string escaped), stored at build in `rapport_textes.duckdb` (`r35_etudes`; `data/sources` is out of the Vercel bundle) and read
+   by `robustesse.etudes()`.
+
+Source register: `lift_ia_metiers` is now `en_ligne` (feeds `robustesse_2035`, licence « CC BY 4.0 (selon le README du dépôt
+LIFT) », the tracker's URL; its site is not reachable from the sandbox, so the licence is the README's). Red team RB13
+(`redteam_robustesse.py`: own reading of a crafted pack with decoy derived tables, ranks among the jobs, agreement and
+confidence, page and method page escaped; real: the pack's derived table as oracle, stored ranks re-derived), 67/67 mutants;
+RB7 now expects the lower of its own agreement and the stored LIFT one; RF10's changelog mutant follows the new version.
+
+The question left to the owner, mixing the LIFT index INTO the exposure, was simulated apart (not shipped).
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and
