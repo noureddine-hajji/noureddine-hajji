@@ -1319,8 +1319,10 @@ def rb13(c: Ctx):
                 if wrong or not rk:
                     bad.append(f"real: {len(wrong)} stored LIFT blocks differ {wrong[:3]}" if rk else "real: no LIFT block stored: rebuild the warehouse")
                 xs, ys = [ro2[m] for m in rk], [rl2[m] for m in rk]
-                mx, my = statistics.fmean(xs), statistics.fmean(ys)
-                rho = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sum((x - mx) ** 2 for x in xs) * sum((y - my) ** 2 for y in ys)) ** 0.5 if rk else 0
+                rho = 0.0
+                if len(rk) > 1:          # a warehouse built before model 2027.3 has no LIFT block: said above, never a crash
+                    mx, my = statistics.fmean(xs), statistics.fmean(ys)
+                    rho = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sum((x - mx) ** 2 for x in xs) * sum((y - my) ** 2 for y in ys)) ** 0.5
                 young = sum(1 for d in withl.values() if d["lift"].get("jeunes_min") is not None)
                 info += (f"; stored: {len(withl)} jobs with LIFT rows, {len(rk)} ranked, Spearman OIT/LIFT {rho:.2f}, "
                          f"{sum(1 for d in rk.values() if d['lift']['ecart_rang'] > 0.15)} more than 15 points apart, "
