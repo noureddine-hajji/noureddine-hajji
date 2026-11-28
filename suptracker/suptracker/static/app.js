@@ -1673,14 +1673,15 @@ const robReady = () => !!(RECO && RECO.rob && RECO.rob.ok);
 const robLevel = (cod, k) => (k === "robn" ? ((RECO && RECO.rob && RECO.rob.echelle[cod]) || ["sans"])
   : (RECO && RECO.rob && RECO.rob.filiere[cod]) || "sans");
 // owner, 2026-11-27: « Ce que regarde le jury ». The five fields of the fiche's evaluation grid (jury.CHAMPS, same order as the
-// layer's `jury` weights), each with three levels whose cut points are MEASURED on the fiches' grids (META.jury, jury.cuts: never
-// typed here). Published weights only: a filter, never a sort, a score or a chance
+// layer's `jury` weights), each with FIVE levels (owner, 2026-11-28; three before) whose cut points are MEASURED on the fiches' grids
+// (META.jury, jury.cuts: never typed here). Published weights only: a filter, never a sort, a score or a chance
 const JURY_KEYS = ["res", "eng", "mot", "se", "met"];
-const JURY_LEVELS = [["peu", "Peu", 1], ["moyen", "Moyen", 2], ["beaucoup", "Beaucoup", 3]];
+const JURY_LEVELS = [["n1", "Très peu", 1], ["n2", "Peu", 2], ["n3", "Moyennement", 3], ["n4", "Beaucoup", 4], ["n5", "Énormément", 5]];
 const JURY_HELP = "Le poids que le jury de la formation donne à chaque critère, publié sur sa fiche Parcoursup (la fiche fait foi). Les niveaux comparent ce poids à celui des autres formations : ni une note, ni une chance.";
 const juryMeta = () => ((typeof META !== "undefined" && META && META.jury && META.jury.champs) || []);
 // the level of a published weight: lower limit included, upper limit excluded (twin of jury.level)
-const juryLevel = (v, c) => (v === null || v === undefined || !Array.isArray(c) ? null : v < c[0] ? "peu" : v < c[1] ? "moyen" : "beaucoup");
+const juryLevel = (v, c) => (v === null || v === undefined || !Array.isArray(c) || c.length !== JURY_LEVELS.length - 1 ? null
+  : JURY_LEVELS[c.filter((x) => v >= x).length][0]);
 const juryGroups = () => juryMeta().filter((c) => JURY_KEYS.includes(c.key))
   .map((c) => [`jury_${c.key}`, `Jury : ${c.titre}`, JURY_LEVELS.map(([o, w]) => [o, `${w} : ${c.labels[o]}`])]);
 const juryCuts = (g) => { const c = juryMeta().find((x) => `jury_${x.key}` === g); return c ? c.cuts : null; };
@@ -2226,9 +2227,9 @@ async function viewCarte(dArg, mArg) {
     const robOk = robReady();
     const groups = carteGroups().filter(([gr]) => (robOk || !gr.startsWith("rob")) && !gr.startsWith("jury_")).map(([gr, title, opts]) => dd(gr, title, moved(gr) ? (F[gr] || []).length : 0, `${clear(gr)}${opts.map(([o, label]) => box2(gr, o, esc(label))).join("")}
       ${gr === "statut" ? `<p class="muted small">Les établissements privés payants ne sont montrés que si vous cochez leur case.</p>` : ""}${FI_HELP[gr] ? `<p class="muted small">${esc(FI_HELP[gr])}</p>` : ""}${gr.startsWith("rob") ? `<p class="small">${estimTag("modèle de SupCompass")} <a href="#/info/robustesse">Comment on calcule la robustesse</a></p>` : ""}`, moved(gr)));
-    // owner, 2026-11-27: « Ce que regarde le jury », the five fields in ONE dropdown, each level drawn as gradation bars (1 to 3)
+    // owner, 2026-11-27: « Ce que regarde le jury », the five fields in ONE dropdown, each level drawn as gradation bars (1 to 5 since 2026-11-28)
     const jg = juryGroups(), jn = jg.reduce((a, [gr]) => a + (moved(gr) ? (F[gr] || []).length : 0), 0), noGrid = carteNoGrid(base, F, kw);
-    const bars = (w) => `<span class="jbars" aria-hidden="true">${[1, 2, 3].map((i) => `<i${i <= w ? ' class="on"' : ""}></i>`).join("")}</span>`;
+    const bars = (w) => `<span class="jbars" aria-hidden="true">${JURY_LEVELS.map(([, , i]) => `<i${i <= w ? ' class="on"' : ""}></i>`).join("")}</span>`;
     const jbox = (gr, o, label, w) => { const nn = facets[gr].get(o);
       return `<label class="jlev"><input type="checkbox" data-g="${gr}" data-o="${o}" ${(F[gr] || []).includes(o) ? "checked" : ""}> ${bars(w)}<span>${esc(label)}</span> <span class="muted">${fmt(nn)}</span></label>`; };
     const jury = jg.length ? dd("jury", "Ce que regarde le jury", jn, `${jn ? '<button type="button" class="linkish" data-clear-jury>Tout décocher (tout afficher)</button>' : ""}

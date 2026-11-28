@@ -2,14 +2,15 @@
 
     python scripts/redteam_jury.py [--db data/suptracker.duckdb] [--real] [--browser]
 
-  JU1 cut points re-derived: own reading of the verified grids (a field not listed weighs 0), own rule (multiples of 5, every
-      band >= a tenth, the pair nearest a third each, smallest first), the counts and words of META.jury; real data: the grids'
-      own file (data/fiches/champs.csv) gives the same weights
+  JU1 cut points re-derived: own reading of the verified grids (a field not listed weighs 0), own rule (FIVE levels since
+      2026-11-28: four cut points among 1 and the multiples of 5, every band >= a twentieth, nearest a fifth each, smallest
+      first), the counts and words of META.jury; real data: every field gets its five levels, the grids' own file
+      (data/fiches/champs.csv) gives the same weights
   JU2 the layer: every formation (and apprenticeship offer) carries its OWN five weights in the fixed order, or none without a
       verified grid; never another code's
   JU3 the page's twins: juryLevel = jury.level on every weight and every field's cut points; JURY_KEYS = jury.CHAMPS; the filter
       (OR inside a field, AND between fields, no grid = left out), the counts beside each level, the « sans grille » count
-  JU4 what a student reads: one dropdown « Ce que regarde le jury », five fields, three levels drawn as bars 1-3 with their words
+  JU4 what a student reads: one dropdown « Ce que regarde le jury », five fields, five levels drawn as bars 1-5 with their words
       and % range; « la fiche fait foi », « ni une note, ni une chance »; escaped; never a sort by a weight; the card's line
   JU5 the API: /api/meta carries the five fields (no parameter, computed once per warehouse); the filière robustesse filter is
       gone from the page while its repère stays in the payload
@@ -85,26 +86,59 @@ def own_weights(con) -> dict:
     return out
 
 
+OWN_LEVELS = ("n1", "n2", "n3", "n4", "n5")
+OWN_WORDS = ("Très peu", "Peu", "Moyennement", "Beaucoup", "Énormément")
+OWN_GRID = [1] + list(range(5, 100, 5))
+
+
 def own_cuts(vals: list) -> tuple | None:
+    """My own search: every increasing choice of four cut points (nested loops, no library), counted value by value."""
     n = len(vals)
     best = None
-    for a in range(5, 100, 5):
-        for b in range(a + 5, 100, 5):
-            p = (sum(v < a for v in vals), sum(a <= v < b for v in vals), sum(v >= b for v in vals))
-            if not n or min(p) < 0.10 * n:
-                continue
-            g = max(abs(x / n - 1 / 3) for x in p)
-            if best is None or g < best[0] - 1e-12:
-                best = (g, a, b)
-    return (best[1], best[2]) if best else None
+    G = OWN_GRID
+    hist = {}
+    for v in vals:
+        hist[v] = hist.get(v, 0) + 1
+    for i in range(len(G)):
+        for j in range(i + 1, len(G)):
+            for k in range(j + 1, len(G)):
+                for m in range(k + 1, len(G)):
+                    cs = (G[i], G[j], G[k], G[m])
+                    p = [0] * 5
+                    for v, cnt in hist.items():          # counted by distinct value (the weights take ~40 values)
+                        p[sum(v >= x for x in cs)] += cnt
+                    if not n or min(p) < 0.05 * n:
+                        continue
+                    g = max(abs(x / n - 0.2) for x in p)
+                    if best is None or g < best[0] - 1e-12:
+                        best = (g, cs)
+    return best[1] if best else None
 
 
 def own_level(v, c):
-    return None if v is None or not c else "peu" if v < c[0] else "moyen" if v < c[1] else "beaucoup"
+    if v is None or not c:
+        return None
+    i = 0
+    while i < len(c) and v >= c[i]:
+        i += 1
+    return OWN_LEVELS[i]
+
+
+def own_labels(c) -> dict:
+    out = {}
+    for i, lv in enumerate(OWN_LEVELS):
+        lo = 0 if i == 0 else c[i - 1]
+        if i == len(c):
+            out[lv] = f"{lo} % ou plus"
+        elif i == 0:
+            out[lv] = "0 %" if c[0] == 1 else f"moins de {c[0]} %"
+        else:
+            out[lv] = f"{lo} %" if c[i] - 1 == lo else f"de {lo} à {c[i] - 1} %"
+    return out
 
 
 # ------------------------------------------------------------------ JU1
-@check("JU1 cut points re-derived (multiples of 5, bands >= a tenth, nearest a third), counts and words; the grids' file agrees")
+@check("JU1 cut points re-derived (five levels: 1 and multiples of 5, bands >= a twentieth, nearest a fifth), counts, words; the grids' file agrees")
 def ju1(c: Ctx):
     J = c.jury()
     bad = []
@@ -124,15 +158,14 @@ def ju1(c: Ctx):
         if not got or tuple(got["cuts"]) != want:
             bad.append((name, got and got["cuts"], want))
             continue
-        n = {lv: sum(own_level(v, want) == lv for v in vals) for lv in ("peu", "moyen", "beaucoup")}
+        n = {lv: sum(own_level(v, want) == lv for v in vals) for lv in OWN_LEVELS}
         if got["n"] != n or sum(n.values()) != len(W):
             bad.append((name, "counts", got["n"], n))
-        a, b = want
-        if got["labels"]["peu"] != f"moins de {a} %" or got["labels"]["beaucoup"] != f"{b} % ou plus" \
-                or (b - 1 > a and got["labels"]["moyen"] != f"de {a} à {b - 1} %"):
-            bad.append((name, "words", got["labels"]))
+        if got["labels"] != own_labels(want):
+            bad.append((name, "words", got["labels"], own_labels(want)))
     # crafted: skewed fields (the minimum band binds) and an unverified grid (never read), whatever the data holds
-    for vals in ([0] * 80 + [50] * 10 + [100] * 10, [5] * 50 + [10] * 30 + [20] * 15 + [40] * 5, list(range(0, 100, 3)), [0] * 95 + [10] * 5):
+    for vals in ([0] * 80 + [50] * 10 + [100] * 10, [5] * 50 + [10] * 30 + [20] * 15 + [40] * 5, list(range(0, 100, 3)), [0] * 95 + [10] * 5,
+                 [0] * 28 + [2] * 6 + [5] * 25 + [10] * 26 + [20] * 15):          # the engagement shape: « 0 % » is a level
         if J.cuts(vals) != own_cuts(vals):
             bad.append(("crafted cut points", J.cuts(vals), own_cuts(vals)))
     import duckdb
@@ -147,7 +180,7 @@ def ju1(c: Ctx):
     k.close()
     if c.real and W:
         if keys != ["res", "eng", "mot", "se", "met"]:
-            bad.append(("the five fields on real data", keys))
+            bad.append(("the five fields on real data, each with its five levels", keys))
         f = ROOT / "data" / "fiches" / "champs.csv"
         if f.exists():
             raw = {}
@@ -196,7 +229,7 @@ var META = { jury: D.meta };
 const lv = [];
 for (const c of D.meta.champs) for (let v = 0; v <= 100; v++) lv.push(juryLevel(v, c.cuts));
 const groups = juryGroups();
-const F1 = { jury_res: ["peu"], jury_mot: ["beaucoup", "moyen"] };
+const F1 = { jury_res: ["n1"], jury_mot: ["n5", "n3"] };
 const kept = carteFilter(D.rows, F1).map((f) => f.cod_aff_form);
 const opts = Object.fromEntries(groups.map(([g, , o]) => [g, o.map(([k]) => k)]));
 const fac = carteFacets(D.rows, F1, null, opts);
@@ -221,7 +254,7 @@ def ju3(c: Ctx):
     if not all(top(c.js, n) for n in FILTER_NAMES):
         return False, f"missing in app.js {[n for n in FILTER_NAMES if not top(c.js, n)]}"
     meta = {"champs": [{"key": k, "champ": n, "titre": n, "cuts": cu, "labels": J.labels(tuple(cu)), "n": {}}
-                       for (k, n, _), cu in zip(J.CHAMPS, ([30, 45], [5, 10], [15, 25], [15, 25], [15, 25]))]}
+                       for (k, n, _), cu in zip(J.CHAMPS, ([25, 35, 45, 60], [1, 5, 10, 15], [10, 20, 25, 30], [10, 15, 20, 25], [1, 15, 20, 25]))]}
     meta["champs"][2]["titre"] = HOSTILE
     rows = crafted_rows()
     prog = RB.STUB + FILTER_STUB + "\n".join(top(c.js, n) for n in FILTER_NAMES) + FILTER_PROG
@@ -235,20 +268,21 @@ def ju3(c: Ctx):
         bad.append("juryLevel differs from jury.level (or from the red team's own reading)")
     if o["keys"] != [k for k, _, _ in J.CHAMPS]:
         bad.append(("JURY_KEYS", o["keys"]))
-    if [g[0] for g in o["groups"]] != [f"jury_{k}" for k, _, _ in J.CHAMPS] or any(len(g[2]) != 3 for g in o["groups"]):
-        bad.append("the five fields with their three levels")
-    if o["groups"][0][2][0][1] != "Peu : moins de 30 %" or o["groups"][0][2][2][1] != "Beaucoup : 45 % ou plus":
-        bad.append(("the levels' words and ranges", o["groups"][0][2]))
+    if [g[0] for g in o["groups"]] != [f"jury_{k}" for k, _, _ in J.CHAMPS] or any(len(g[2]) != 5 for g in o["groups"]):
+        bad.append("the five fields with their five levels")
+    if [x[1] for x in o["groups"][0][2]] != [f"{w} : {own_labels([25, 35, 45, 60])[lv]}" for lv, w in zip(OWN_LEVELS, OWN_WORDS)] \
+            or o["groups"][1][2][0][1] != "Très peu : 0 %":
+        bad.append(("the levels' words and ranges", o["groups"][0][2], o["groups"][1][2][0]))
     cuts = {x["key"]: x["cuts"] for x in meta["champs"]}
     keep = lambda r, F: r["jury"] is not None and all(  # noqa: E731
         any(own_level(r["jury"][["res", "eng", "mot", "se", "met"].index(g[5:])], cuts[g[5:]]) == o_ for o_ in F[g]) for g in F)
-    F1 = {"jury_res": ["peu"], "jury_mot": ["beaucoup", "moyen"]}
+    F1 = {"jury_res": ["n1"], "jury_mot": ["n5", "n3"]}
     want = [r["cod_aff_form"] for r in rows if keep(r, F1)]
     if sorted(o["kept"]) != sorted(want) or not want:
         bad.append(("kept", len(o["kept"]), len(want)))
     for g in ("jury_res", "jury_mot", "jury_eng"):
         others = {k: v for k, v in F1.items() if k != g}
-        for lv in ("peu", "moyen", "beaucoup"):
+        for lv in OWN_LEVELS:
             n = sum(1 for r in rows if keep(r, {**others, g: [lv]}))
             if o["facets"][g][lv] != n:
                 bad.append((g, lv, o["facets"][g][lv], n))
@@ -266,7 +300,7 @@ def view_of(js: str) -> str:
     return js[js.index("async function viewCarte("): js.index("\n// ---- lot 2 (Claude design guidelines)")]
 
 
-@check("JU4 what a student reads: one dropdown, five fields, bars 1-3 with their words; caveats; escaped; never sorted; the card line")
+@check("JU4 what a student reads: one dropdown, five fields, bars 1-5 with their words; caveats; escaped; never sorted; the card line")
 def ju4(c: Ctx):
     bad = []
     view = view_of(c.js)
@@ -274,8 +308,8 @@ def ju4(c: Ctx):
         "one dropdown": 'dd("jury", "Ce que regarde le jury", jn,' in view,
         "the five fields kept out of the generic dropdowns": '&& !gr.startsWith("jury_")' in view,
         "a fieldset per field, legend escaped": '<fieldset class="dd-group jury-row"><legend>${esc(title.replace(/^Jury : /, ""))}</legend>' in view,
-        "bars 1 to 3, hidden from screen readers (the words carry the meaning)": 'class="jbars" aria-hidden="true"' in view
-                                                                                  and "[1, 2, 3].map((i)" in view,
+        "bars 1 to 5, hidden from screen readers (the words carry the meaning)": 'class="jbars" aria-hidden="true"' in view
+                                                                                  and "JURY_LEVELS.map(([, , i]) =>" in view,
         "the level's words escaped beside its bars": "${bars(w)}<span>${esc(label)}</span>" in view,
         "the « sans grille » count in the dropdown": "sans grille publiée sur leur fiche" in view and "carteNoGrid(base, F, kw)" in view,
         "the « sans grille » count in the list": "noGridN ? `<p class=\"small muted cs-nogrid\">" in view,
@@ -367,10 +401,10 @@ const { chromium } = require('playwright');
     const info = await p.evaluate(() => { const d = document.querySelector('details[data-dd="jury"]');
       return d ? { legends: [...d.querySelectorAll('legend')].map((l) => l.textContent), boxes: d.querySelectorAll('input[type=checkbox]').length,
         bars: [...d.querySelectorAll('.jlev')].map((l) => l.querySelectorAll('.jbars i.on').length) } : null; });
-    await p.click('details[data-dd="jury"] input[data-g="jury_res"][data-o="peu"]').catch(() => {});
+    await p.click('details[data-dd="jury"] input[data-g="jury_res"][data-o="n1"]').catch(() => {});
     await p.waitForTimeout(800);
     await p.evaluate(() => { const d = document.querySelector('details[data-dd="jury"]'); if (d) d.open = true; });
-    await p.click('details[data-dd="jury"] input[data-g="jury_mot"][data-o="beaucoup"]').catch(() => {});
+    await p.click('details[data-dd="jury"] input[data-g="jury_mot"][data-o="n5"]').catch(() => {});
     await p.waitForTimeout(1500);
     const after = await p.evaluate(() => ({ status: (document.getElementById('carte-count') || {}).textContent || '',
       nogrid: (document.querySelector('.cs-nogrid') || {}).textContent || '',
@@ -384,7 +418,7 @@ const { chromium } = require('playwright');
 """
 
 
-@check("JU6 browser: the dropdown (five fields, bars 1-3), two levels narrow the list, the « sans grille » line, phone width, 0 JS error")
+@check("JU6 browser: the dropdown (five fields, bars 1-5), two levels narrow the list, the « sans grille » line, phone width, 0 JS error")
 def ju6(c: Ctx):
     if not c.browser:
         return True, "skipped (run with --browser or --real)"
@@ -407,7 +441,7 @@ def ju6(c: Ctx):
     bad = []
     for name in ("wide", "phone"):
         x = o[name]
-        if not x["info"] or len(x["info"]["legends"]) != 5 or x["info"]["boxes"] != 15 or x["info"]["bars"] != [1, 2, 3] * 5:
+        if not x["info"] or len(x["info"]["legends"]) != 5 or x["info"]["boxes"] != 25 or x["info"]["bars"] != [1, 2, 3, 4, 5] * 5:
             bad.append((name, "dropdown", x["info"]))
         if x["status"] == x["before"]:
             bad.append((name, "ticking two levels did not change the list", x["status"][:80]))
@@ -422,15 +456,19 @@ def ju6(c: Ctx):
 
 # ------------------------------------------------------------------ JU7
 MUTANTS = [
-    ("py", "JU1", "cut points on any value", "    grid = list(range(STEP, 100, STEP))", "    grid = list(range(1, 100))"),
-    ("py", "JU1", "no minimum band", "            if min(parts) < MIN_BAND * n:\n                continue\n", ""),
-    ("py", "JU1", "upper limit included", '    return "peu" if v < c[0] else "moyen" if v < c[1] else "beaucoup"',
-     '    return "peu" if v <= c[0] else "moyen" if v <= c[1] else "beaucoup"'),
+    ("py", "JU1", "cut points on any value", "GRID = (1,) + tuple(range(STEP, 100, STEP))", "GRID = tuple(range(1, 100))"),
+    ("py", "JU1", "no « 0 % » level", "GRID = (1,) + tuple(range(STEP, 100, STEP))", "GRID = tuple(range(STEP, 100, STEP))"),
+    ("py", "JU1", "bands nearest a third again", "    k, share, best = len(LEVELS), 1 / len(LEVELS), None", "    k, share, best = len(LEVELS), 1 / 3, None"),
+    ("py", "JU1", "no minimum band", "        if min(parts) < MIN_BAND * n:\n            continue\n", ""),
+    ("py", "JU1", "a minimum band of a tenth again", "MIN_BAND = 0.05", "MIN_BAND = 0.10"),
+    ("py", "JU1", "upper limit included", "    return LEVELS[sum(1 for x in c if v >= x)]", "    return LEVELS[sum(1 for x in c if v > x)]"),
+    ("py", "JU1", "a band's words off by one", 'out[lv] = f"{lo} %" if hi - 1 == lo else f"de {lo} à {hi - 1} %"', 'out[lv] = f"{lo} %" if hi - 1 == lo else f"de {lo} à {hi} %"'),
     ("py", "JU1", "an unlisted field counted as missing", "            out.setdefault(cod, [0] * len(CHAMPS))[idx[champ]] = int(poids)",
      "            out.setdefault(cod, [None] * len(CHAMPS))[idx[champ]] = int(poids)"),
     ("py", "JU1", "unverified grids read", "            JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form AND g.grille",
      "            JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form"),
-    ("js", "JU3", "the page's twin includes the upper limit", 'v < c[0] ? "peu" : v < c[1] ? "moyen" : "beaucoup"', 'v <= c[0] ? "peu" : v <= c[1] ? "moyen" : "beaucoup"'),
+    ("js", "JU3", "the page's twin includes the upper limit", "JURY_LEVELS[c.filter((x) => v >= x).length][0]", "JURY_LEVELS[c.filter((x) => v > x).length][0]"),
+    ("js", "JU3", "three levels again on the page", ', ["n4", "Beaucoup", 4], ["n5", "Énormément", 5]];', "];"),
     ("js", "JU3", "fields out of order", 'const JURY_KEYS = ["res", "eng", "mot", "se", "met"];', 'const JURY_KEYS = ["res", "mot", "eng", "se", "met"];'),
     ("js", "JU3", "no grid kept", "return Array.isArray(f.jury) && juryLevel(", "return !Array.isArray(f.jury) || juryLevel("),
     ("js", "JU3", "the jury groups not filtered", '"robn", ...JURY_KEYS.map((k) => `jury_${k}`)];', '"robn"];'),
