@@ -350,7 +350,8 @@ DISPLAY_SPOTS = (
     r"zoneBadge\(d\.target\.zone, false, d\.target\.large && !d\.target\.uncertain\)",
     r"zoneBadge\(a\.zone, false, a\.large && !a\.uncertain\)",
     r"zoneBadge\(f\.zone, f\.uncertain, f\.large\)",
-    r"zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}\$\{flags\}",
+    # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
+    r"zoneBadge\(v\.zone, v\.uncertain \|\| \(v\.zone === \"securite\" && !!v\.small_cohort\), v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}\$\{flags\}",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadge\(v\.zone, v\.uncertain, v\.large\)",
     r"zoneBadge\(\"securite\", false, f\.large\)",
     r"zoneBadge\(z, false, f\.large\)",

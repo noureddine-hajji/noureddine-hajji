@@ -4608,7 +4608,8 @@ function stage1Matrix(s1, show, all) {
   ${allRare ? `<div class="info">Votre paire de spécialités est rare : moins de ${DBL_SEUIL} candidats dans chaque filière sur 2022–2025. Les taux affichés sont ceux des « Autres paires de spécialités » de chaque filière (paires rares regroupées) : une estimation.</div>`
     : fewOnly ? `<div class="info">Peu de candidats ont vos deux spécialités : moins de ${fmt(GATE_MIN)} dans chaque filière sur 2022–2025, les filières sont donc affichées quand même. Là où ils sont moins de ${DBL_SEUIL}, le taux affiché est celui des « Autres paires de spécialités » (estimation).</div>` : ""}
   ${(() => {   // audit 4 (Léa): one plain sentence before the table, from the table's own figures (shares of admits, never a chance)
-    const top = s1.filieres.filter((f) => ["predilection", "accessible"].includes(f.gate) && isNum(f.destination_share))
+    // the filières the table shows (a student's filter is honoured: Codex), never the hidden ones
+    const top = kept.filter((f) => ["predilection", "accessible"].includes(f.gate) && isNum(f.destination_share))
       .sort((a, b) => b.destination_share - a.destination_share).slice(0, 3);
     const parts = top.map((f) => `<strong>${esc(typeName(f.label))}</strong> (${pc1(f.destination_share)})`);
     const list = parts.length > 1 ? `${parts.slice(0, -1).join(" ; ")} et ${parts[parts.length - 1]}` : parts[0];

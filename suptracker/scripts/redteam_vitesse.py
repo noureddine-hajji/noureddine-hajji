@@ -64,7 +64,9 @@ _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
 import nodefile  # noqa: E402
 
 DETAIL = ("bacs", "majo", "offres_app", "fiche", "reo", "precision")   # written here: the keys only the cards read (audit PR 6: + reo; audit 3: + precision)
-BUDGET_KB = {"base": 700, "details": 500}                 # compressed bytes of the two layer answers (real warehouse)
+# compressed bytes of the two layer answers (real warehouse); details 500 -> 530 (audit 3, Sarah: the cards print what tells two
+# formations of one programme apart, `precision`, +11 KB measured; loaded after the list, VT6's phone budgets unchanged)
+BUDGET_KB = {"base": 700, "details": 530}
 PHONE_BUDGET_MS = {"list": 9000, "zones": 11000, "home": 4000, "formation": 5000, "keyword": 2500, "filter": 1000,
                    # owner, 2026-11-16: « Où je me situe » and the jobs pages, measured at 2.7 s, 0.2 s and 2.2 s
                    "parcours": 5000, "metiers_results": 1000, "metier": 5000}
