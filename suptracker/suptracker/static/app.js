@@ -2158,7 +2158,7 @@ async function viewCarte(dArg, mArg) {
   $view.innerHTML = `${explorerViews("carte")}<div class="card carte-head"><h1>Rechercher une formation</h1>
     <form id="cs-form" class="cs-bar" role="search" aria-label="Rechercher une formation">
       <label class="cs-field cs-q"><span>Formation, établissement, mot-clé</span><input id="cs-q" type="search" autocomplete="off" value="${esc(F.q || "")}" placeholder="ex. BTS NDRC, IUT informatique, kiné"></label>
-      <label class="cs-field cs-lieu"><span>Ville, département, région</span><input id="cs-lieu" type="search" list="cs-lieux" autocomplete="off" value="${esc(F.lieuTxt || "")}" placeholder="ex. Lyon, Nord (59), Bretagne"></label>
+      <label class="cs-field cs-lieu"><span>Ville, département, région</span><input id="cs-lieu" type="text" list="cs-lieux" autocomplete="off" value="${esc(F.lieuTxt || "")}" placeholder="ex. Lyon, Nord (59), Bretagne"></label>
       <datalist id="cs-lieux"></datalist>
       <label class="cs-field cs-km"${F.autour ? "" : " hidden"}><span>Rayon</span><select id="cs-km">${[10, 25, 50, 100, 200].map((k) => `<option value="${k}" ${(F.autour ? F.autour.km : 25) === k ? "selected" : ""}>${k} km</option>`).join("")}</select></label>
       <button type="submit" class="cs-go">${ICONS.search}Rechercher</button>
@@ -2992,7 +2992,7 @@ function poConcKeep(k, F, today) {
 const AJ_PC_SEARCH = `#/recherche/${encodeURIComponent("f_complementaire=oui")}`;
 const AJ_SANS_PROPOSITION = "https://www.parcoursup.gouv.fr/contenus/les-solutions-si-vous-n-avez-pas-recu-de-proposition-d-admission-3456";
 // the calendar prints the year once, at the range's end (« Entre le vendredi 4 juin et le lundi 7 juin 2027 inclus »)
-const ajDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const ajDay = (iso) => fr1er(new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 function ajQuote(t) { return `<blockquote class="quote">« ${esc(t)} »</blockquote>`; }
 function ajReponses(R) {
   if (!R || !(R.reponses || []).length || !(R.situations || []).length) {
@@ -6469,7 +6469,9 @@ const localIso = (t = new Date()) => {
   try { return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(t); }
   catch (_) { return `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`; }
 };
-const frDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+// audit 5 (Dubois): « jeudi 1er avril », the French ordinal of the first of the month
+const fr1er = (t) => String(t).replace(/(^|\s)1(?= [a-zéû]+)/, "$11er");
+const frDate = (iso) => fr1er(new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
 const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
 const CAL_LINKS = { voeux: "#/voeux", fin_voeux: "#/voeux", admission: "#/comprendre", classement: "#/apres-juin", complementaire: "#/apres-juin", carte: "#/carte" };
 function calState(e, today) {

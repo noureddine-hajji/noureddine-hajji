@@ -402,7 +402,7 @@ def band_ok(js: str):
     # (accesTile, ROB_SUM and formationRobTile sit inside the R2 block the harness already reads)
     extra += "\n" + top(js, "robNum")
     # the open days' summary line (owner, 2026-11-16) and the date helpers it reads
-    extra += "\n" + "\n".join(top(js, n) for n in ("localIso", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")
+    extra += "\n" + "\n".join(top(js, n) for n in ("localIso", "fr1er", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")
                                if not re.search(rf"^(?:const|function) {n}\b", harness(js), re.M))
     rs = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const REO_NO_ZONE = ", "const REO_METHOD = ")))
     prog = harness(js) + "\n" + rs + "\n" + extra + "\n" + top(js, "summaryBand") + BAND_PROG
