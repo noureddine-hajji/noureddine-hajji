@@ -1196,7 +1196,9 @@ function doubletteCard(d, rp, sem, pr) {
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Voie</th>${acc ? `<th class="num">Taux d'accès de ce bac</th><th class="num">Propositions reçues, toutes phases</th>` : '<th class="num">Taux de proposition</th>'}<th class="num">Candidats</th></tr>${voies}</table></div>
     ${acc ? `<p class="muted small"><strong>Taux d'accès de ce bac</strong> : le chiffre de la carte de recherche, la part des candidats de ce bac classés assez haut pour recevoir une proposition en phase principale, d'après le rapport du jury (candidats de terminale en France) ; * = pas de rapport, estimation du site. <strong>Propositions reçues</strong> : la part de tous les candidats de ce bac ayant reçu une proposition, toutes phases (chiffre du ministère). Moins de ${DBL_SEUIL} candidats : chiffre fragile.</p>`
     : `<p class="muted small">Part des candidats de chaque voie ayant reçu une proposition de cette formation (toutes phases). Moins de ${DBL_SEUIL} candidats : chiffre fragile.</p>`}`;
-  return `<div class="card"><h2>${isReo(store.get("profile", null)) ? "Selon le bac des candidats en terminale" : "Selon votre bac"}</h2>
+  // audit 6 (Sarah): outside terminale the card is folded, its title kept (the terminale figures are for comparison only)
+  const reoCard_ = isReo(store.get("profile", null));
+  return `${reoCard_ ? '<details class="card more-card dbl-reo"><summary><h2>Selon le bac des candidats en terminale</h2> <span class="small muted">(pour comparer)</span></summary>' : '<div class="card"><h2>Selon votre bac</h2>'}
     ${lead}
     ${lead ? `<details class="more-card"><summary>Les chiffres de chaque voie de bac, pour comparer</summary>${voiesBlock}</details>` : voiesBlock}
     ${own.html}
@@ -1205,7 +1207,7 @@ function doubletteCard(d, rp, sem, pr) {
     // page length, red team X7), never removed
     ? `<details class="more-card"><summary>Le même détail pour tout le groupe de formations, en France</summary>
     <h3>Par paire de spécialités (bac général) : le groupe de formations, toute la France</h3>${semBlock}${dbl}</details>`
-    : `<h3>Par paire de spécialités (bac général)</h3>${semBlock}${dbl}`}</div>`;
+    : `<h3>Par paire de spécialités (bac général)</h3>${semBlock}${dbl}`}${reoCard_ ? "</details>" : "</div>"}`;
 }
 // ---- Sprint "Rapports publics": the formation's own report (archived PDF, checked against SIES) ----
 const RP_VOIE = { bg: "Bac général", bt: "Bac technologique", bp: "Bac professionnel" };
