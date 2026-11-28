@@ -386,7 +386,7 @@ MUTANTS = [
     ("js", "« Concours commun » grouped", 'v.concours !== "Concours commun" && groups.find', 'groups.find', "LI4"),
     ("js", "typed maximum", "const max = Number.isInteger(R.voeux_max) ? R.voeux_max : null,", "const max = Number.isInteger(R.voeux_max) ? R.voeux_max : 10,", "LI4"),
     ("js", "unverified date shown", "return e && e.verifie && typeof e.debut", "return e && typeof e.debut", "LI4"),
-    ("js", "no « 1er »", 'frDate(iso).replace(/^(\\S+) 1 /, "$1 1er ")', "frDate(iso)", "LI4"),
+    ("js", "no « 1er »", 'const fr1er = (t) => String(t).replace(/(^|\\s)1(?= [a-zéû]+)/, "$11er");', "const fr1er = (t) => String(t);", "LI4"),
     ("js", "card without an answer", "  if (!f || !Array.isArray(f.voeux)) return \"\";\n", "", "LI4"),
     ("js", "safety always said", "  else if (opts.securite === \"ok\") items.push", "  else items.push", "LI4"),
     ("js", "a valid list", "SupCompass ne voit pas votre dossier Parcoursup&nbsp;: ces repères ne remplacent pas la confirmation de chaque vœu.",
