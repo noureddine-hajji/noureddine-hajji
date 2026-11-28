@@ -553,7 +553,7 @@ MUTANTS = [
      "        : route();", ("z1",)),
     ("identical specialties read as a doublette", '    if (!dkey) return { kind: "incomplet" };', "", ("z1",)),
     ("estimate called published", 'if (sem && estAt(sem) !== null) return { kind: "estimation",', 'if (sem && estAt(sem) !== null) return { kind: "publie",', ("z1", "z2")),
-    ("row label unescaped", "return tile(pct1(pr.taux), `${esc(pr.what)} ·", "return tile(pct1(pr.taux), `${pr.what} ·", ("z3",)),
+    ("row label unescaped", "return tile(pct1(pr.taux), `ont reçu une proposition : ${esc(pr.what)} ·", "return tile(pct1(pr.taux), `ont reçu une proposition : ${pr.what} ·", ("z3",)),
     ("source not said", "  rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}", "  rapport: (pr) => `${esc(pr.session)}", ("z3",)),
     ("report counts dropped", " · ${fmt(pr.en_position)} sur ${fmt(pr.confirmes)} candidats`,", "`,", ("z3",)),
     ("not-cross-checked report hidden", '${pr.recoupe ? "" : ", pas encore recoupé"}', "", ("z3",)),

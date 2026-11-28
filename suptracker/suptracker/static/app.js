@@ -344,9 +344,10 @@ function readList(vx) {
   const n = {};
   for (const k of [...VX_SITUATED, "indetermine", "non_ouvert"]) n[k] = cnt(k);
   n.non_situe = vx.filter((v) => v.status !== "ok").length;
-  const sure = vx.filter((v) => v.zone === "securite" && !v.uncertain).length;
-  const large = vx.filter((v) => v.zone === "securite" && !v.uncertain && v.large).length;
-  const sureBg = vx.filter((v) => v.zone === "securite" && !v.uncertain && v.serie === "bg").length;
+  const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort);   // audit 4: = voeux.read_list
+  const sure = ok.length;
+  const large = ok.filter((v) => v.large).length;
+  const sureBg = ok.filter((v) => v.serie === "bg").length;
   const situated = VX_SITUATED.reduce((a, k) => a + n[k], 0);
   const msgs = [];
   if (vx.length) {
@@ -1850,7 +1851,8 @@ function cartePosition(L, taux, band, g) {
 }
 function cartePosFigure(pos, compact, serie) {
   if (!pos) return '<span class="muted small">non publié</span>';
-  if (pos.moyenne) return `${mentionShareTxt(pos.lo, pos.hi)}${estimTag(compact ? "" : "des admis nouveaux bacheliers avaient une moyenne plus basse que la vôtre", true)}`;
+  // audit 4 (Léa, Dubois): « des admis » beside the share, on the card too: a share of the admits, never a chance
+  if (pos.moyenne) return `${mentionShareTxt(pos.lo, pos.hi)} <span class="muted small">des admis</span>${estimTag(compact ? "" : "des admis nouveaux bacheliers avaient une moyenne plus basse que la vôtre", true)}`;
   return `${mentionShareTxt(pos.lo, pos.hi)} <span class="muted small">(${mentionWho(pos.serie, serie)})</span>`;
 }
 // ctx: { ok, prof, serie, chiffres: Map(code -> voeux.figures answer, or null while it loads), lec: {code: lec}, band, g, session }
@@ -1946,7 +1948,7 @@ function carteCard(f, ctx, pinned) {
     : `<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>`;
   const sel = f.select_form === "formation sélective" ? '<span class="badge sel">Sélective</span>' : f.select_form === "formation non sélective" ? '<span class="badge">Non sélective</span>' : "";
   return `<div class="result rc carte-rc${zc ? " rc-z" : ""}${pinned ? " carte-pinned" : ""}"${zc ? ` style="--zc:${zc}"` : ""} role="listitem" data-pick="${esc(f.cod_aff_form)}" data-rdip="${esc(f.diplome || "")}" data-groupe="${esc(f.groupe || "")}"${carteUI.sel === f.cod_aff_form ? ' aria-current="true"' : ""}>
-    <div class="rc-badges"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + absBadge(f.cod_aff_form)}${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok ? (z === "autre" ? carteZoneBadge(null, CARTE_OTHER.label) : zoneBadge(z, false, f.large)) : ""}${voieBadges(f)}${autresBadge(f)}`}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
+    <div class="rc-badges"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + absBadge(f.cod_aff_form)}${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok && f.zone !== undefined ? (z === "autre" ? carteZoneBadge(null, CARTE_OTHER.label) : zoneBadge(z, false, f.large)) : ""}${voieBadges(f)}${autresBadge(f)}`}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     <div class="rc-main">${title}
       <div class="rc-sub">${esc(f.formation)}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
@@ -2117,6 +2119,9 @@ async function viewCarte(dArg, mArg) {
   // audit PR 4 (2026-11-24): filters kept from a previous visit are hidden in folded dropdowns (a zone filter kept gave 0 results):
   // on entering the page, the groups that differ from their default are named once, with a reset, until a filter is changed
   if (fresh) carteUI.restored = shareRaw != null ? [] : carteRestored(F);
+  // audit 4 (Léa: « BUT GEA » gave 0 results, a « Licence » type kept and not named): the ticked types count too
+  const typesTxt = () => (sel.d.length ? [`Type de formation (${sel.d.join(", ")})`] : []);
+  if (fresh && shareRaw == null) carteUI.restored = [...typesTxt(), ...carteUI.restored];
   F.lieu = F.lieu && ["region", "dep", "acad"].includes(F.lieu.t) && typeof F.lieu.v === "string" ? { t: F.lieu.t, v: F.lieu.v } : null;
   F.autour = F.autour && Number.isFinite(F.autour.lat) && Number.isFinite(F.autour.lon) && Number.isFinite(F.autour.km) ? F.autour : null;
   F.lieuTxt = typeof F.lieuTxt === "string" ? F.lieuTxt.slice(0, 120) : (F.autour && F.autour.ville) || "";
@@ -2322,7 +2327,7 @@ async function viewCarte(dArg, mArg) {
       (carteUI.restored || []).length ? `<p class="small cs-restored">Filtres gardés de votre dernière visite : ${esc(carteUI.restored.join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button></p>` : "",
       // audit PR 8: nothing kept but paid formations hidden = say THAT, never « aucune formation ne correspond » beside them
       !kept.length && paid ? `<p class="info cs-paid-only">Les ${fmt(paid)} formation${paid > 1 ? "s" : ""} qui correspond${paid > 1 ? "ent" : ""} à votre recherche ${paid > 1 ? "sont" : "est"} dans des établissements privés payants, masqués par défaut. <button type="button" class="linkish" data-show-paid>Les afficher</button></p>`
-      : !kept.length && (kw || F.lieu || F.autour || carteActive(F).length) ? `<p class="muted">Aucune formation ne correspond.${carteActive(F).length ? ` Filtres actifs : ${esc(carteActive(F).join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button>` : ""} Essayez un sigle (BTS, BUT, MPSI…), un intitulé (droit, psychologie…) ou un autre lieu.</p>` : "",
+      : !kept.length && (kw || F.lieu || F.autour || carteActive(F).length || sel.d.length) ? `<p class="muted">Aucune formation ne correspond.${carteActive(F).length || sel.d.length ? ` Filtres actifs : ${esc([...typesTxt(), ...carteActive(F)].join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button>` : ""} Essayez un sigle (BTS, BUT, MPSI…), un intitulé (droit, psychologie…) ou un autre lieu.</p>` : "",
     ].join(""));
     document.querySelectorAll("#cs-status [data-reset-filters]").forEach((b) => { b.onclick = resetFilters; });
     document.querySelectorAll("#cs-status [data-show-paid]").forEach((b) => { b.onclick = showPaid; });
@@ -2546,7 +2551,8 @@ function profileRateTile(pr) {
   if (!pr) return link("créez votre profil dans « Mon profil » : votre zone et le chiffre de votre bac");
   if (pr.kind === "incomplet") return link("indiquez vos deux spécialités dans « Mon profil »");
   if (pr.kind === "aucun" || pr.taux === null || pr.taux === undefined) return tile("—", `${esc(pr.what)} · ${esc(pr.why || "pas de chiffre")}`);
-  return tile(pct1(pr.taux), `${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}`);
+  // audit 4 (Dubois): the big figure says at once what it counts (who received an offer), never read as « my chance »
+  return tile(pct1(pr.taux), `ont reçu une proposition : ${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}`);
 }
 // owner, 2026-11-18: the official access rate and the profile's figure in ONE cell, with one short sentence saying what each is
 // (outside terminale the second half is the estimated access of sprint 21); never a chance
@@ -3390,7 +3396,10 @@ function distanceBlock(v) {
   // owner, 2026-11-15: the town is entered ONCE, in "Mon profil"; here it is only read (no input on the formation page)
   if (!v || v.lat == null || v.lon == null) return "";
   const from = villeDepart();
-  return `<p class="small dist-line">${from ? distanceText(from, v.lat, v.lon) : 'Indiquez votre ville dans <a href="#/profil">Mon profil</a> : la distance jusqu\'ici s\'affichera sur chaque fiche, sur la carte et dans Mes vœux.'}</p>`;
+  // audit 4 (Yanis, 1 km from home): the rent below is a studio's; near home, say it may not be his
+  const near = from && haversineKm(from.lat, from.lon, Number(v.lat), Number(v.lon)) <= 30
+    ? " Si vous restez vivre chez vous, le loyer du studio ci-dessous n'est pas à compter." : "";
+  return `<p class="small dist-line">${from ? distanceText(from, v.lat, v.lon) + near : 'Indiquez votre ville dans <a href="#/profil">Mon profil</a> : la distance jusqu\'ici s\'affichera sur chaque fiche, sur la carte et dans Mes vœux.'}</p>`;
 }
 // the town field of "Mon profil": the communes (API Géo) are searched HERE; the town is kept in this browser only, never sent
 function villeField() {
@@ -4454,7 +4463,7 @@ function profileForm(p, saved) {
   const moy = validMoyenne(p.moyenne);
   const mlab = (m) => `${m.label}${m.min !== undefined && m.code !== "rattrapage" ? ` (${fmt(m.min)} à ${fmt(m.max)})` : ""}`;
   const mention = `<section class="card"><h2>3 · Votre niveau visé au bac</h2>
-    ${field(`<label>Mention au bac <select name="mention"${moy !== null ? " disabled" : ""}>${opt(JV.mentions, moy !== null ? bandOf(moy) : p.mention, mlab)}</select></label>`,
+    ${field(`<label>Mention au bac <select name="mention"${moy !== null ? " disabled" : " required"}>${!p.mention && moy === null ? '<option value="" selected disabled>Choisissez votre mention probable</option>' : ""}${opt(JV.mentions, moy !== null ? bandOf(moy) : p.mention, mlab)}</select></label>`,
       "Les admis de chaque formation sont publiés par mention. C'est elle qui situe chaque formation pour vous : <strong>vœu de sécurité</strong>, <strong>cible</strong> ou <strong>ambitieux</strong>. Choisissez celle que vos moyennes actuelles laissent attendre, ni plus ni moins. Le bac au rattrapage est publié avec « sans mention » : il se lit en bas de cette tranche.")}
     ${field(`<label>Votre moyenne visée (facultatif) <input type="text" inputmode="decimal" name="moyenne" autocomplete="off" placeholder="par exemple 13,4" value="${moy !== null ? esc(String(moy).replace(".", ",")) : ""}" aria-describedby="pf-moy-help"></label>`,
       `<span id="pf-moy-help">Entre 8 et 20. Elle place votre profil <strong>dans</strong> sa mention : 12,1 et 13,9 sont deux « assez bien » très différents. Les notes des admis ne sont pas publiées, seulement leurs mentions : la position dans la mention est une <strong>estimation</strong> (une courbe centrée au milieu de la mention, 13 pour « assez bien », et une répartition égale donnent les deux bornes de la fourchette). Jamais une chance d'admission.${moy !== null ? ` Mention déduite : <strong>${esc((JV.mentions.find((m) => m.code === bandOf(moy)) || {}).label || "")}</strong>.` : ""}</span>`)}
@@ -4591,6 +4600,13 @@ function stage1Matrix(s1, show, all) {
   return `<div class="legend">${Object.entries(GATES).map(([k, g]) => `<label style="cursor:pointer"><input type="checkbox" data-gate="${k}" ${show.has(k) ? "checked" : ""}> <i style="background:${g.color}"></i>${g.label} (${s1.filieres.filter((f) => f.gate === k).length})</label>`).join("")}</div>
   ${allRare ? `<div class="info">Votre paire de spécialités est rare : moins de ${DBL_SEUIL} candidats dans chaque filière sur 2022–2025. Les taux affichés sont ceux des « Autres paires de spécialités » de chaque filière (paires rares regroupées) : une estimation.</div>`
     : fewOnly ? `<div class="info">Peu de candidats ont vos deux spécialités : moins de ${fmt(GATE_MIN)} dans chaque filière sur 2022–2025, les filières sont donc affichées quand même. Là où ils sont moins de ${DBL_SEUIL}, le taux affiché est celui des « Autres paires de spécialités » (estimation).</div>` : ""}
+  ${(() => {   // audit 4 (Léa): one plain sentence before the table, from the table's own figures (shares of admits, never a chance)
+    const top = s1.filieres.filter((f) => ["predilection", "accessible"].includes(f.gate) && isNum(f.destination_share))
+      .sort((a, b) => b.destination_share - a.destination_share).slice(0, 3);
+    const parts = top.map((f) => `<strong>${esc(typeName(f.label))}</strong> (${pc1(f.destination_share)})`);
+    const list = parts.length > 1 ? `${parts.slice(0, -1).join(" ; ")} et ${parts[parts.length - 1]}` : parts[0];
+    return top.length ? `<p class="s1-lead">En résumé : les admis qui avaient vos deux spécialités sont allés surtout en ${list}. Ce sont des parts d'admis, pas des chances.</p>` : "";
+  })()}
   <div class="scroll"><table class="stack"><tr class="stack-head"><th>Filière</th><th class="num">Taux de proposition pour vos deux spécialités</th><th class="num">… tous les bacheliers généraux</th><th>Où vont les admis ayant vos spécialités</th><th class="num">Part des admis</th><th class="num">Par rapport à la moyenne</th><th><span class="sr-only">Actions</span></th></tr>
   ${rows.map((f) => `<tr><td><span class="badge gbadge" style="--zc:${GATES[f.gate].color}">${GATES[f.gate].label}</span><br>${esc(typeName(f.label))}<div class="muted small">${fmt(f.candidates)} candidats avec ces deux spécialités · ${f.years} campagne${f.years > 1 ? "s" : ""}</div></td>
     <td class="num" data-label="Taux de proposition pour vos deux spécialités">${rate(f)}</td><td class="num muted" data-label="Tous les bacheliers généraux">${pc1(f.offer_rate_all)}</td>
@@ -4958,6 +4974,9 @@ async function viewProfil() {
       if (!np.academie) store.set("onlyHome", false);
       justSaved = !has; draft = null;
       store.set("profile", np); draw(e.submitter ? null : document.activeElement && document.activeElement.name);
+      // audit 4 (Yanis): the first save is confirmed where the student is looking, not at the top of a long page
+      const ok = justSaved && $view.querySelector(".pf-page .info");
+      if (ok) { ok.setAttribute("tabindex", "-1"); ok.scrollIntoView({ block: "center" }); ok.focus({ preventScroll: true }); }
     };
     const lq = document.getElementById("lyc-q"), lres = document.getElementById("lyc-res"), lhelp = document.getElementById("lyc-help");
     if (lq) {
@@ -6305,8 +6324,13 @@ async function viewReorientation(dArg, mArg) {
   if ($view.dataset.rendered !== first) return;
   JV = V;
   const known = (lab) => FAC.diplomes.find((x) => x.label === lab);
-  const D = known(dArg) || known("Licence") || FAC.diplomes[0];
-  const mention = D.mentions.some((m) => m.label === mArg) ? mArg : "";
+  // audit 4 (Sarah): the type and mention chosen last time come back on the plain page (this browser only, checked again)
+  const saved = dArg ? null : store.get("reoSel", null);
+  const dWant = dArg || (saved && typeof saved.d === "string" ? saved.d : undefined);
+  const mWant = dArg ? mArg : (saved && typeof saved.m === "string" ? saved.m : undefined);
+  const D = known(dWant) || known("Licence") || FAC.diplomes[0];
+  const mention = D.mentions.some((m) => m.label === mWant) ? mWant : "";
+  store.set("reoSel", { d: D.label, m: mention });
   const qs = new URLSearchParams({ diplome: D.label });
   if (mention) qs.set("mention", mention);
   const marker = `reorientation:${qs}`;

@@ -283,7 +283,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **Mes vœux (sprint 11).**
   - Zones come from `journey.stage2(..., only=codes)`: the same row as the full type, hence the zone of "Mon parcours" and
     Plan B (red team V1-V2). Never a frozen zone: the list is re-read for the current profile.
-  - The reading only COUNTS zones with fixed rules; an uncertain safety is not sure; never a combined chance of admission.
+  - The reading only COUNTS zones with fixed rules; an uncertain safety is not sure, nor one read on fewer than 10 admits of the
+    student's bac (`small_cohort`, as `planb.usable`; audit 4, 2026-11-28); never a combined chance of admission.
     Parcoursup vœux are not ranked: no ordering.
   - The list lives in localStorage (codes only, validated, deduplicated, max 10); `/api/voeux` records no analytics event.
   - "Compléter ma liste" (owner, 2026-11-10): only on `aucune_securite`; Plan B's rules restricted to a SURE safety (same

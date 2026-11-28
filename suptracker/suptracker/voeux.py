@@ -143,9 +143,12 @@ def read_list(voeux: list[dict]) -> dict:
     z = [v.get("zone") for v in voeux]
     n = {k: z.count(k) for k in (*SITUATED, "indetermine", "non_ouvert")}
     n["non_situe"] = sum(1 for v in voeux if v["status"] != "ok")
-    sure = sum(1 for v in voeux if v.get("zone") == "securite" and not v.get("uncertain"))
-    large = sum(1 for v in voeux if v.get("zone") == "securite" and not v.get("uncertain") and v.get("large"))
-    sure_bg = sum(1 for v in voeux if v.get("zone") == "securite" and not v.get("uncertain") and v.get("serie") == "bg")
+    # audit 4 (Yanis): a safety read on fewer than 10 admits of the student's bac (small_cohort) is not « sure » either, as
+    # Plan B and « Compléter » already rule (planb.usable): the list never says « sûre » beside « lecture moins solide »
+    ok = [v for v in voeux if v.get("zone") == "securite" and not v.get("uncertain") and not v.get("small_cohort")]
+    sure = len(ok)
+    large = sum(1 for v in ok if v.get("large"))
+    sure_bg = sum(1 for v in ok if v.get("serie") == "bg")
     situated = sum(n[k] for k in SITUATED)
     msgs = []
     if voeux:

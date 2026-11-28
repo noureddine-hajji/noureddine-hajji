@@ -228,7 +228,7 @@ def e6(c: Ctx):
 
 
 UI_MUTANTS = [
-    ("unescaped family label", "${esc(f.libelle || \"\")}</h3>", "${f.libelle || \"\"}</h3>"),
+    ("unescaped family label", "const head = `<h3>${esc(f.libelle || \"Famille de métiers\")}</h3>`;", "const head = `<h3>${f.libelle || \"Famille de métiers\"}</h3>`;"),
     ("unescaped reason", "Pas de chiffre : ${esc(f.raison || \"\")}", "Pas de chiffre : ${f.raison || \"\"}"),
     ("sign dropped", "return signed ? `${k < 0 ? \"−\" : \"+\"}${v}`", "return signed ? `${v}`"),
     ("thousands not rounded", "fmt(Math.round(Math.abs(k)) * 1000)", "fmt(Math.abs(k) * 1000)"),

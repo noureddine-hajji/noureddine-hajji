@@ -96,7 +96,7 @@ def ref_reading(voeux: list[dict]) -> dict:
     zones = [v["zone"] for v in voeux]
     cnt = lambda z: sum(1 for x in zones if x == z)  # noqa: E731
     situated = cnt("securite") + cnt("cible") + cnt("ambitieux") + cnt("hors_profil")
-    sure = len([v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False])
+    sure = len([v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort")])   # audit 4
     codes = []
     if voeux:
         if sure == 0:

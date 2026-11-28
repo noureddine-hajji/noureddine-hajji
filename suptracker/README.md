@@ -5360,3 +5360,10 @@ points below the 90/100 target. Each fix keeps the existing rules and has a red-
   (`frStamp`); report labels drop an SQL-escaped apostrophe (`rpLabel`, « Systemes d''information »); a search card says
   « · académie de Nantes » (never « Angers (Nantes) »); the transfer button is « Copier le lien de transfert »; the prévision card
   says the target year is not yet published (LA11/LA13).
+- **Fourth pass (audit 4, provisional 87.7/100)**: a safety read on fewer than 10 admits of the student's bac is no longer
+  counted « sûre » (`voeux.read_list` = `readList`, as Plan B and Compléter already rule; SL3, V, LE); the search page names a kept
+  type of diploma with the other kept filters (« BUT GEA » gave 0 results, MQ); no zone badge while the zones load; the
+  profile's mention must be chosen (no preset « Assez bien ») and the first save is confirmed where the student looks;
+  « Où je me situe » opens on one sentence (where the admits with the student's pair went, shares, never a chance); near home the
+  cost card says a studio's rent may not apply (VP4); « Je me réoriente » keeps the type and mention chosen; the card's average
+  share says « des admis » and L'essentiel's profile figure « ont reçu une proposition ».

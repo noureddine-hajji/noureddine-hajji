@@ -244,7 +244,9 @@ def lists():
     amb = {"status": "ok", "zone": "ambitieux", "uncertain": False, "large": False}
     return [([sure_l, cible, amb], 1, False), ([sure, cible, amb], 0, True), ([sure, unc_l, cible_l, cible], 0, True),
             ([unc_l, cible], 0, False), ([], 0, False), ([sure_l, sure, cible], 1, False), ([cible_l, amb], 0, False),
-            ([sure], 0, True), ([sure_bt, cible], 0, False), ([sure_bt], 0, False)]
+            ([sure], 0, True), ([sure_bt, cible], 0, False), ([sure_bt], 0, False),
+            # audit 4: a safety read on fewer than 10 admits of the bac is not sure: no « large » nuance read on it
+            ([{**sure_l, "small_cohort": True}, cible], 0, False)]
 
 
 @check("SL3 the list's reading: read_list = readList; a sure sécurité only counts; « aucune_securite_large » only with a sure safety and none large")
@@ -468,8 +470,9 @@ MUTANTS = [
     ("journey", "uncertain safeties large", '    return (zone == "securite" and not uncertain and taux is not None', '    return (zone == "securite" and taux is not None', "SL1"),
     ("journey", "access threshold moved", '    "large_access": 85.0,', '    "large_access": 80.0,', "SL1"),
     ("journey", "bound threshold moved", '    "large_cdf_lo": 0.60,', '    "large_cdf_lo": 0.50,', "SL1"),
-    ("voeux", "uncertain large counted", 'large = sum(1 for v in voeux if v.get("zone") == "securite" and not v.get("uncertain") and v.get("large"))',
-     'large = sum(1 for v in voeux if v.get("large"))', "SL3"),
+    ("voeux", "uncertain large counted", '    large = sum(1 for v in ok if v.get("large"))',
+     '    large = sum(1 for v in voeux if v.get("large"))', "SL3"),
+    ("voeux", "a small cohort counted sure (audit 4)", 'and not v.get("uncertain") and not v.get("small_cohort")]', 'and not v.get("uncertain")]', "SL3"),
     ("voeux", "information missing", '        if sure_bg and not large:', '        if False:', "SL3"),
     ("voeux", "information for bac techno", '        if sure_bg and not large:', '        if sure and not large:', "SL3"),
     ("js", "twin information for bac techno", 'if (sureBg && !large) msgs.push', 'if (sure && !large) msgs.push', "SL3"),
@@ -486,8 +489,8 @@ MUTANTS = [
     ("js", "page twin threshold", "taux >= ZONE_RULES.large_access && ciLo >= ZONE_RULES.large_cdf_lo", "taux >= ZONE_RULES.large_access && ciLo >= 0.5", "SL2"),
     ("js", "relire drops the flag", "  return { ...f, zone: r.zone, uncertain: r.uncertain, large: r.large,", "  return { ...f, zone: r.zone, uncertain: r.uncertain,", "SL2"),
     ("js", "map twin drops larges", "  return { zones, larges: larges.sort() };", "  return { zones, larges: [] };", "SL2"),
-    ("js", "readList counts uncertain", "const large = vx.filter((v) => v.zone === \"securite\" && !v.uncertain && v.large).length;",
-     "const large = vx.filter((v) => v.large).length;", "SL3"),
+    ("js", "readList counts uncertain", "  const large = ok.filter((v) => v.large).length;",
+     "  const large = vx.filter((v) => v.large).length;", "SL3"),
     ("js", "large shown on uncertain", "const isLargeShown = (z, uncertain, large) => !!large && z === \"securite\" && !uncertain;",
      "const isLargeShown = (z, uncertain, large) => !!large;", "SL5"),
     ("js", "same mark", '  if (large && z === "securite") return', '  if (false) return', "SL5"),

@@ -423,7 +423,9 @@ def restored_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
         "never for a shared link": "if (fresh) carteUI.restored = shareRaw != null ? [] : carteRestored(F);",
         "any change clears it": 'function save(repanel = true) { carteUI.restored = []; store.set("carteFiltres2", F);',
         "the notice and its reset": "Filtres gardés de votre dernière visite : ${esc(carteUI.restored.join(\", \"))}. <button type=\"button\" class=\"linkish\" data-reset-filters>Réinitialiser les filtres</button>",
-        "no result names the filters": "Aucune formation ne correspond.${carteActive(F).length ? ` Filtres actifs : ${esc(carteActive(F).join(\", \"))}.",
+        "no result names the filters": "Aucune formation ne correspond.${carteActive(F).length || sel.d.length ? ` Filtres actifs : ${esc([...typesTxt(), ...carteActive(F)].join(\", \"))}.",
+        # audit 4 (Léa): a kept type of diploma is named with the other kept filters
+        "the kept types named": "if (fresh && shareRaw == null) carteUI.restored = [...typesTxt(), ...carteUI.restored];",
         "one reset for both": 'document.querySelectorAll("#cs-status [data-reset-filters]").forEach((b) => { b.onclick = resetFilters; });',
         "the bar's reset is the same": "if (rs) rs.onclick = resetFilters;",
         "the reset clears the notice": "F.zones = []; carteUI.open = null; carteUI.restored = [];",
@@ -634,7 +636,8 @@ def mq7(c: Ctx):
     js_mut("zone filter not named", 'return (F.zones || []).length ? ["Votre zone", ...out] : out;', "return out;", R)
     js_mut("notice for a shared link", "carteUI.restored = shareRaw != null ? [] : carteRestored(F);", "carteUI.restored = carteRestored(F);", R)
     js_mut("notice never cleared", "function save(repanel = true) { carteUI.restored = []; ", "function save(repanel = true) { ", R)
-    js_mut("no result says nothing of the filters", ' Filtres actifs : ${esc(carteActive(F).join(", "))}.', "", R)
+    js_mut("no result says nothing of the filters", ' Filtres actifs : ${esc([...typesTxt(), ...carteActive(F)].join(", "))}.', "", R)
+    js_mut("a kept type not named (audit 4)", "carteUI.restored = [...typesTxt(), ...carteUI.restored];", "carteUI.restored = [...carteUI.restored];", R)
     js_mut("draw after the page is gone", 'if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cs-status")) return;', "", R)
     js_mut("Leaflet loaded at every opening", "carteUI.leafletP = carteUI.leafletP || Promise.all([", "carteUI.leafletP = Promise.all([", R)
     js_mut("bounds restored unchecked", "Array.isArray(carteUI.bounds) && carteUI.bounds.flat().every(Number.isFinite)) carteUI.map", "carteUI.bounds) carteUI.map", R)
