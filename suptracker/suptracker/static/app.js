@@ -1855,7 +1855,7 @@ function cartePosition(L, taux, band, g) {
 }
 function cartePosFigure(pos, compact, serie) {
   if (!pos) return '<span class="muted small">non publié</span>';
-  // audit 4 (Léa, Dubois): « des admis » beside the share, on the card too: a share of the admits, never a chance
+  // audit 4 (Léa, Dubois): « des admis » beside the share, on the card too: a share of the admits
   if (pos.moyenne) return `${mentionShareTxt(pos.lo, pos.hi)} <span class="muted small">des admis</span>${estimTag(compact ? "" : "des admis nouveaux bacheliers avaient une moyenne plus basse que la vôtre", true)}`;
   return `${mentionShareTxt(pos.lo, pos.hi)} <span class="muted small">(${mentionWho(pos.serie, serie)})</span>`;
 }
