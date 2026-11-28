@@ -1165,3 +1165,6 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 }
 /* audit 3 (Yanis, Mes vœux 417 px for 390): a warning badge wraps inside its cell, never widens the page */
 .badge.warnb { white-space: normal; }
+/* audit 6 (Léa): a field says what it is for in one sentence; the method is folded under « En savoir plus » */
+.pf-more { margin-top: 4px; }
+.pf-more > summary { cursor: pointer; text-decoration: underline; }
