@@ -756,7 +756,7 @@ function guideState(raw, ids, lecture, flags) {
 function guideFlags() { return { vu: store.get("guideVu", false) === true, partage: store.get("guidePartage", false) === true }; }
 function guideHtml(G, c) {
   const st = Object.fromEntries(G.steps.map((x) => [x.key, x.statut]));
-  const safety = { fait: `${fmt(c.sure)} vœu${c.sure > 1 ? "x" : ""} de sécurité sûr${c.sure > 1 ? "s" : ""} dans votre liste.`,
+  const safety = { fait: `${fmt(c.sure)} vœu${c.sure > 1 ? "x" : ""} de sécurité sûr${c.sure > 1 ? "s" : ""} dans votre liste : un repère, pas une promesse.`,
     a_faire: "Aucun vœu de sécurité sûr dans votre liste pour l'instant.", lecture: "Lecture de votre liste…",
     indisponible: "Votre liste n'a pas pu être lue pour le moment.", en_attente: "Après votre profil et vos premiers vœux." }[st.securite] || "";
   const body = {
@@ -5415,7 +5415,7 @@ function verifierCard(ids, f, cal, opts) {
     items.push(li(ok, `Tous vos vœux figurent dans la carte des formations Parcoursup ${esc(f.carte_session)}.`));
   }
   if (opts.securite === "aucune") items.push(li(look, "Aucun vœu de votre liste n'est une sécurité sûre pour votre profil. Voyez « Compléter ma liste » sur cette page."));
-  else if (opts.securite === "ok") items.push(li(ok, "Votre liste contient au moins une sécurité sûre pour votre profil."));
+  else if (opts.securite === "ok") items.push(li(ok, "Votre liste contient au moins une sécurité sûre pour votre profil : un repère tiré des admis passés, pas une promesse d'admission."));
   const P = projetLoad(), nDraft = ids.filter((c) => P[c] && P[c].brouillon).length;
   const unit = nVx === n ? ["vœu", "vœux"] : ["formation", "formations"];   // audit PR 7: a list with sub-wishes counts formations here
   items.push(li(nDraft === n ? ok : look, `${fmt(nDraft)} ${unit[nDraft > 1 ? 1 : 0]} sur ${fmt(n)} ${nDraft > 1 ? "ont" : "a"} un brouillon de projet de formation motivé. <a href="#/projet">Préparer mes projets</a>`));

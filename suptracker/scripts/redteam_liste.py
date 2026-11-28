@@ -334,8 +334,8 @@ def li5(c: Ctx):
     js = c.js
     bad = []
     ph = '<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section>'
-    main = js[js.index("async function viewVoeux("):js.index("async function viewVoeux(") + 9000]
-    reo = js[js.index("async function viewVoeuxReo("):js.index("async function viewVoeuxReo(") + 6000]
+    main = top(js, "viewVoeux") or js[js.index("async function viewVoeux("):js.index("async function viewVoeux(") + 9000]   # the whole function
+    reo = top(js, "viewVoeuxReo") or js[js.index("async function viewVoeuxReo("):js.index("async function viewVoeuxReo(") + 6000]
     for name, body in (("main", main), ("reo", reo)):
         if ph not in body or "loadVerifier(ids, marker," not in body:
             bad.append(f"{name} view not wired")
