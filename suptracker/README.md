@@ -5350,3 +5350,7 @@ points below the 90/100 target. Each fix keeps the existing rules and has a red-
 - **Words**: « Hors-profil » (no « statistique »), « l'académie d'Aix-Marseille » (`acadDe`), « Ce n'est pas votre chance
   d'être admis » in L'essentiel's access tile, no PR number or « retraitement du propriétaire » in the public source titles,
   and the 10 map names with an SQL-escaped apostrophe (« L''ALIMENTATION ») written back as one (`harmonize.CARTO_QUOTES`, TY6).
+- **Second pass on the testers' notes**: « Compléter ma liste » says what its zones were read on (ZP7; the search card
+  already prints the pair figure); the « moins de 10 admis » badge says « lecture moins solide »; the ministry's group names of « Où je me situe » are
+  displayed in words (`typeName`: « BUT, secteur des services », « l'univers », LA11; keys unchanged); the job page's hiring and
+  2030 cards are headed by the family's name, its code kept in « Détail du calcul »; the phone's « i » buttons are 24 px.

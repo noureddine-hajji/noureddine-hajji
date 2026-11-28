@@ -1157,4 +1157,5 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 /* audit 3 (Yanis): on a phone a tooltip is a band above the tab bar, never cut by the screen's edge */
 @media (max-width: 720px) {
   .tip:hover::after, .tip:focus::after { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: auto; transform: none; z-index: 60; }
+  .tip { width: 24px; height: 24px; }   /* audit 3 (Yanis): a visible target a thumb finds (the 44 px zone stays its ::before) */
 }

@@ -63,7 +63,7 @@ import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node progra
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
 import nodefile  # noqa: E402
 
-DETAIL = ("bacs", "majo", "offres_app", "fiche", "reo")   # written here: the keys only the cards read (audit PR 6: + reo)
+DETAIL = ("bacs", "majo", "offres_app", "fiche", "reo", "precision")   # written here: the keys only the cards read (audit PR 6: + reo; audit 3: + precision)
 BUDGET_KB = {"base": 700, "details": 500}                 # compressed bytes of the two layer answers (real warehouse)
 PHONE_BUDGET_MS = {"list": 9000, "zones": 11000, "home": 4000, "formation": 5000, "keyword": 2500, "filter": 1000,
                    # owner, 2026-11-16: « Où je me situe » and the jobs pages, measured at 2.7 s, 0.2 s and 2.2 s
