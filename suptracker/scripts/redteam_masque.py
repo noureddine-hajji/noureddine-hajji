@@ -173,8 +173,11 @@ def terms_ok(c: Ctx, fn=None) -> tuple[bool, str]:
     # the « Mot compris » chip says the words typed, never the engine's tag name (« ecom », « scpo »)
     tags = {t[2:] for t in S.PHRASES.values() if t.startswith("t_") and t[2:] not in S.PHRASES}
     for q, want in (("école de commerce Lyon", "ecole de commerce"), ("sciences po Paris", "sciences po"), ("BTS MCO", "mco")):
-        chips = [i["value"] for i in S.search(c.con.cursor(), q, limit=1)["interpretation"] if i["type"] == "sigle"]
-        if want not in chips or any(v in tags for v in chips):
+        interp = S.search(c.con.cursor(), q, limit=1)["interpretation"]
+        chips = [i["value"] for i in interp if i["type"] == "sigle"]
+        # audit 3: a concept the data cannot honour is dropped and its chip goes; the « ignoré » line then names what was typed
+        ignored = " ".join(i["value"] for i in interp if i["type"] == "ignoré")
+        if (want not in chips and want not in ignored) or any(v in tags for v in chips) or any(v in tags for v in ignored.split(", ")):
             bad.append((q, "the chip shows a tag name", chips))
     witness = []
     if c.real:
