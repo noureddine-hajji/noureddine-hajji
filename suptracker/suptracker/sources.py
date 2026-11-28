@@ -271,6 +271,12 @@ SOURCES = (
      "file_glob": ("Exposition_IA_ISCO08_*", "Eloundou_SOC_ISCO08_*", "AEI_2026-06_*", "aei_2026-06-26_*", "README_AI_exposure*"),
      "granularity": "ISCO-08 / tâche O*NET", "keys": ("ISCO-08", "O*NET-SOC"), "feeds": ("taches_ia",), "status": "depose", "sprint": 15,
      "role": "contrôle croisé", "licence": "CC BY 4.0 (sources d'origine)", "url": None},
+    # owner upload, 2026-11-28 (GitHub web): registered as deposited; no code reads it yet (a later sprint decides its use)
+    {"key": "lift_ia_metiers", "title": "IA et solidité des métiers : données ouvertes du LIFT (HEC Paris, Banque de France), exposition par fiche ROME 4.0 et profession Insee, et veille des études (novembre 2026)",
+     "producer": "LIFT (HEC Paris, Banque de France) ; veille et tables dérivées de l'éditeur du site", "access": "owner_upload",
+     "file_glob": ("ia-metiers.zip", "VEILLE_IA_METIERS.md"),
+     "granularity": "fiche ROME 4.0 / profession Insee (PCS)", "keys": ("ROME", "PCS"), "feeds": ("taches_ia",), "status": "depose",
+     "sprint": "IA-LIFT", "role": "à évaluer (pas encore utilisé)", "licence": "à vérifier (données ouvertes du LIFT)", "url": None},
 )
 
 ACCESS = ("ods", "download", "owner_upload", "planned")
