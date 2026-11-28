@@ -10,6 +10,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 // profile, requests) stays the published one
 const ACAD_LABEL = { Besancon: "Besançon", Etranger: "Étranger" };
 const acadLabel = (a) => (a && ACAD_LABEL[a]) || a;
+// audit 3: « l'académie d'Aix-Marseille », « de Lyon »: the elided article before a vowel, the name escaped here
+const acadDe = (a) => { const l = String(acadLabel(a) || ""); return /^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${esc(l)}` : `de ${esc(l)}`; };
 const fmt = (v, d = 0) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
 const pct = (v) => (v === null || v === undefined) ? "—" : `${fmt(v, 1)} %`;
 const tip = (key) => {
@@ -662,7 +664,7 @@ const lineageBadge = (c) => c === "inferred_uai_track_match"
   : `<span class="badge exact" title="Même établissement et même code Parcoursup">exact</span>`;
 
 // ---- views -----------------------------------------------------------------
-const INTERP_LABEL = { option: "Option", lieu: "Lieu", sigle: "Mot compris", "corrigé": "Corrigé", "approché": "Mot approché", "ignoré": "Ignoré", uai: "Établissement (UAI)" };
+const INTERP_LABEL = { option: "Option", lieu: "Lieu", sigle: "Mot compris", "corrigé": "Corrigé", "approché": "Mot approché", "ignoré": "Ignoré", uai: "Établissement (UAI)", ou: "Au choix" };
 // ---- offer options (cartographie Parcoursup) and offer timing ---------------------------------
 const OPT_LABEL = { internat: "Internat", apprentissage: "Apprentissage", distance: "À distance", sport: "Sportifs de haut niveau", art: "Artistes de haut niveau" };
 // small drawn icons (trusted constants, never data): the design guidelines rule out emoji as markers
@@ -983,11 +985,11 @@ function zoneTiles(counts, other, large, unit = "vœu") {
 }
 // profileLine: the stored profile read back in one line (the form folds under it once a profile exists)
 function profileLine(p, serie) {
-  if (isReo(p)) return [REO_LABEL, p.academie ? `académie de ${esc(acadLabel(p.academie))}` : ""].filter(Boolean).join(" · ");
+  if (isReo(p)) return [REO_LABEL, p.academie ? `académie ${acadDe(p.academie)}` : ""].filter(Boolean).join(" · ");
   const ser = { bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie];
   const men = p.mention === "rattrapage" ? "bac au rattrapage" : MENTION_SHORT[p.mention] ? `mention ${MENTION_SHORT[p.mention]}` : "";
   const moy = validMoyenne(p.moyenne);
-  return [ser, serie === "bg" ? `${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : p.voie_label ? esc(p.voie_label) : "", men, moy !== null ? `moyenne ${moyenneText(moy)}` : "", p.academie ? `académie de ${esc(acadLabel(p.academie))}` : ""]
+  return [ser, serie === "bg" ? `${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : p.voie_label ? esc(p.voie_label) : "", men, moy !== null ? `moyenne ${moyenneText(moy)}` : "", p.academie ? `académie ${acadDe(p.academie)}` : ""]
     .filter(Boolean).join(" · ");
 }
 
@@ -1182,7 +1184,7 @@ function doubletteCard(d, rp, sem, pr) {
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Voie</th>${acc ? `<th class="num">Taux d'accès de ce bac</th><th class="num">Propositions reçues, toutes phases</th>` : '<th class="num">Taux de proposition</th>'}<th class="num">Candidats</th></tr>${voies}</table></div>
     ${acc ? `<p class="muted small"><strong>Taux d'accès de ce bac</strong> : le chiffre de la carte de recherche, la part des candidats de ce bac classés assez haut pour recevoir une proposition en phase principale, d'après le rapport du jury (candidats de terminale en France) ; * = pas de rapport, estimation du site. <strong>Propositions reçues</strong> : la part de tous les candidats de ce bac ayant reçu une proposition, toutes phases (chiffre du ministère). Moins de ${DBL_SEUIL} candidats : chiffre fragile.</p>`
     : `<p class="muted small">Part des candidats de chaque voie ayant reçu une proposition de cette formation (toutes phases). Moins de ${DBL_SEUIL} candidats : chiffre fragile.</p>`}`;
-  return `<div class="card"><h2>Selon votre bac</h2>
+  return `<div class="card"><h2>${isReo(store.get("profile", null)) ? "Selon le bac des candidats en terminale" : "Selon votre bac"}</h2>
     ${lead}
     ${lead ? `<details class="more-card"><summary>Les chiffres de chaque voie de bac, pour comparer</summary>${voiesBlock}</details>` : voiesBlock}
     ${own.html}
@@ -1488,7 +1490,7 @@ const carteColor = (z) => (z === "autre" ? CARTE_OTHER.color : ZONES[z].color);
 // sprint Q3: the map layer arrives as rows of values under key templates (carte.couche); this twin of carte.dec rebuilds
 // exactly the objects /api/carte/formations served (red team VT1 compares them). An object = [-(1 + template), values...]
 const CARTE_TOUS = "*";
-const CARTE_DETAIL_KEYS = ["bacs", "majo", "offres_app", "fiche", "reo"];      // carte.DETAIL_KEYS
+const CARTE_DETAIL_KEYS = ["bacs", "majo", "offres_app", "fiche", "reo", "precision"];      // carte.DETAIL_KEYS
 function coucheDec(v, K, S, top) {
   if (Array.isArray(v)) {
     if (v.length && Number.isInteger(v[0]) && v[0] < 0) {
@@ -1939,7 +1941,7 @@ function carteCard(f, ctx, pinned) {
   return `<div class="result rc carte-rc${zc ? " rc-z" : ""}${pinned ? " carte-pinned" : ""}"${zc ? ` style="--zc:${zc}"` : ""} role="listitem" data-pick="${esc(f.cod_aff_form)}" data-rdip="${esc(f.diplome || "")}" data-groupe="${esc(f.groupe || "")}"${carteUI.sel === f.cod_aff_form ? ' aria-current="true"' : ""}>
     <div class="rc-badges"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + absBadge(f.cod_aff_form)}${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok ? (z === "autre" ? carteZoneBadge(null, CARTE_OTHER.label) : zoneBadge(z, false, f.large)) : ""}${voieBadges(f)}${autresBadge(f)}`}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     <div class="rc-main">${title}
-      <div class="rc-sub">${esc(f.formation)}${carteMentionTail(f)}</div>${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
+      <div class="rc-sub">${esc(f.formation)}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
     </div>
     ${f.stats === false ? `<p class="small muted">Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(ctx.session)}</span> <strong class="cf-big">${pct(f.taux_acces_ens)}</strong> <span class="muted small">officiel</span></div></div>
@@ -2548,7 +2550,7 @@ function accesTile(r, d, prof, pr) {
   const second = reo ? `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Accès estimé hors terminale</span><span class="sum-value">${pct1(d.reorientation && d.reorientation.acces_estime)}</span><span class="sum-note">${reoWhy(d.reorientation, "estimation, pas une zone : calcul en tête de l'onglet « Y entrer »")}</span></button>`
     : profileRateTile(pr);
   const why = reo ? "Hors terminale : une estimation pour les candidats qui ne sont pas en terminale."
-    : "Pour votre profil : le même taux, pour les candidats qui ont votre bac ou vos deux spécialités.";
+    : "Pour votre profil : le même taux, pour les candidats qui ont votre bac ou vos deux spécialités. Ce n'est pas votre chance d'être admis.";
   return `<div class="sum-tile sum-acces">${off}${second}<p class="sum-explain">${ACCES_EXPLAIN} ${why}</p></div>`;   // « pas des chances » closes the summary (its own last line)
 }
 // owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel: its score (median of the three scenarios) and its two
@@ -2931,14 +2933,16 @@ async function loadJpoListe(ids, marker) {
 // sorted by date, then distance, never by a figure; the coverage printed is the one measured at build.
 const PO_KM = [20, 50, 100, 200, 0];
 const PO_PAGE = 40;
-const poUI = { km: 50, type: "tous", periode: "avenir", q: "", n: PO_PAGE };
+const poUI = { km: 50, type: "tous", periode: "avenir", q: "", n: PO_PAGE, codes: null, seq: 0 };
 function poKeep(x, A, home, F, today) {
   if (F.periode === "avenir" && (x.fin || x.date) < today) return false;
   if (F.type === "place" && x.virtuel) return false;
   if (F.type === "ligne" && !x.virtuel) return false;
   if (F.q) {
     const q = foldText(F.q);
-    if (!x.formations.some((c) => foldText(((A.formations[c] || [])[0]) || "").includes(q)) && !foldText(x.nom || "").includes(q)) return false;
+    // audit 3 (Léa): the search engine's own codes for the words (acronyms: « BUT GEA », « IFSI »), else the names' text
+    const hit = (c) => (F.codes && F.codes.has(c)) || foldText(((A.formations[c] || [])[0]) || "").includes(q);
+    if (!x.formations.some(hit) && !foldText(x.nom || "").includes(q)) return false;
   }
   if (!x.virtuel && home && F.km) {
     const near = poNearest(x, home);
@@ -3079,7 +3083,23 @@ async function viewPortesOuvertes() {
     <p class="muted small">Une ligne par établissement, jour et type. Une université sans date propre à une formation montre les siennes. Sources : Onisep, Idéo-Structures (licence ODbL), la fiche Parcoursup de la formation et le site de l'établissement${A.aujourdhui ? `, lus au plus tard le ${esc(frDate(A.aujourdhui))}` : ""}. Vérifiez la date sur le site de l'établissement avant de vous déplacer.</p></section>
   ${conc.length ? `<section class="card"><h2>Concours : webinaires et journées d'information</h2><div id="po-conc"></div><p class="muted small">Les mêmes critères de type, de période et de formation s'appliquent ; un concours vaut pour toute la France.</p></section>` : ""}`;
   const bind = (id, key, num) => { const el = document.getElementById(id); if (el) el.onchange = el.oninput = () => { poUI[key] = num ? Number(el.value) : el.value; poUI.n = PO_PAGE; draw(); }; };
-  bind("po-km", "km", true); bind("po-type", "type"); bind("po-periode", "periode"); bind("po-q", "q");
+  bind("po-km", "km", true); bind("po-type", "type"); bind("po-periode", "periode");
+  // the formation box: the names' text at once, then the search engine's codes for the same words (the search page's
+  // /api/search/codes: the typed words only, never the town); only the latest answer for the words still typed is kept
+  const qbox = document.getElementById("po-q");
+  let qt = null;
+  if (qbox) qbox.oninput = () => {
+    poUI.q = qbox.value; poUI.codes = null; poUI.n = PO_PAGE; draw();
+    clearTimeout(qt);
+    const q = qbox.value.trim(), seq = ++poUI.seq;
+    if (q.length < 2) return;
+    qt = setTimeout(async () => {
+      let d = null;
+      try { d = await api(`/api/search/codes?q=${encodeURIComponent(q)}`); } catch (e) { return; }
+      if (seq !== poUI.seq || $view.dataset.rendered !== marker || d.partial) return;
+      poUI.codes = new Set(d.codes || []); draw();
+    }, 350);
+  };
   draw();
 }
 const euros = (x) => `${fmt(x)} €`;
@@ -3150,7 +3170,7 @@ function aidesHint(a) {
   if (p && (p.mention === "tb" || p.mention === "tbf") && a.merite) hints.push(`Votre profil indique une mention très bien : c'est l'une des conditions de l'aide au mérite.`);
   if (p && p.academie && a.academie && a.mobilite) {
     hints.push(p.academie === a.academie ? `Cette formation est dans votre académie (${esc(acadLabel(a.academie))}) : l'aide à la mobilité Parcoursup ne s'applique pas à ce vœu.`
-      : `Cette formation est dans l'académie de ${esc(acadLabel(a.academie))}, pas la vôtre (${esc(acadLabel(p.academie))}) : si vous avez une bourse de lycée, l'aide à la mobilité Parcoursup peut vous concerner.`);
+      : `Cette formation est dans l'académie ${acadDe(a.academie)}, pas la vôtre (${esc(acadLabel(p.academie))}) : si vous avez une bourse de lycée, l'aide à la mobilité Parcoursup peut vous concerner.`);
   }
   const m = a.mobilite, idf = (m && m.academies_idf) || [];
   if (p && m && m.complement_bp_idf && p.serie === "bp" && idf.includes(p.academie) && a.academie && !idf.includes(a.academie))
@@ -3215,7 +3235,8 @@ function aidesCard(a, v) {
   const annee = (b && b.annee) || (a.cvec && a.cvec.annee) || "";
   return `<div class="card aides-card"><h2>Financer vos études</h2>
     <p class="muted small">Montants et conditions de l'année ${esc(annee)}, les derniers fixés par l'État. Ceux de votre rentrée seront publiés au printemps. Rien n'est garanti : chaque aide se demande.</p>
-    ${tiles}${aidesHint(a)}${bourse}${frais}${merite}${mobilite}${logement}
+    ${tiles}${aidesHint(a)}${bourse}${frais}${reo && (merite || mobilite) ? `<details class="more-card"><summary>Aides réservées aux lycéens et aux nouveaux bacheliers (aide au mérite, aide à la mobilité Parcoursup)</summary>${merite}${mobilite}</details>` : `${merite}${mobilite}`}${logement}
+    ${reo ? `<p class="small">Vous reprenez vos études ou changez de voie : d'autres aides peuvent exister pour vous. <a href="#/info/aide">Voir les services qui accompagnent les adultes</a>.</p>` : ""}
     <p class="muted small">Sources officielles${a.lu_le ? `, lues le ${esc(new Date(`${a.lu_le}T12:00:00Z`).toLocaleDateString("fr-FR"))}` : ""} : ${src.filter(Boolean).join(" ; ")}. Les textes officiels font foi.</p></div>`;
 }
 
@@ -3389,6 +3410,14 @@ function bindVille(redraw) {
     if (q.length < 2) { list.innerHTML = ""; return; }
     const hits = C.filter((c) => c.cle.startsWith(q)).slice(0, 30);
     list.innerHTML = hits.map((c) => `<option value="${esc(villeLabel(c))}">`).join("");
+    // audit 3 (Yanis): a name typed in full that only ONE commune carries is that commune (homonyms still ask to choose)
+    const same = C.filter((c) => c.cle === q);
+    if (same.length === 1) {
+      const c = same[0];
+      store.set("villeDepart", { nom: c.nom, dep: c.dep, lat: c.lat, lon: c.lon });
+      out.textContent = `Ville enregistrée : ${villeLabel(c)}.`;
+      return;
+    }
     out.textContent = hits.length ? "Choisissez votre commune dans la liste." : "Aucune commune de ce nom.";
   });
 }
@@ -3598,7 +3627,7 @@ async function loadPlanB(cod, opts = {}) {
   }
   if (!box.isConnected || box.dataset.req !== req) return;
   if (!opts.inline && p) fillZoneTile(d.target);
-  const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? ` ${esc(speName(prof.spe1 || "MATHS"))} + ${esc(speName(prof.spe2 || "SES"))}` : ""}, ${mentionWords({ mention: "ab", ...prof })}${prof.academie ? `, académie de ${esc(acadLabel(prof.academie))}` : ""}`;
+  const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? ` ${esc(speName(prof.spe1 || "MATHS"))} + ${esc(speName(prof.spe2 || "SES"))}` : ""}, ${mentionWords({ mention: "ab", ...prof })}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}`;
   const head = opts.inline
     ? `<h3 class="planb-title">Plan B : la même filière, plus accessible pour vous ${tip("planb")}</h3>`
     : `<h2>Plan B : la même filière, plus accessible pour vous ${tip("planb")}</h2>
@@ -4347,7 +4376,7 @@ const ZONES = {
   securite: { label: "Vœu de sécurité", color: "var(--zone-securite)" },
   cible: { label: "Vœu cible", color: "var(--zone-cible)" },
   ambitieux: { label: "Vœu ambitieux", color: "var(--zone-ambitieux)" },
-  hors_profil: { label: "Hors-profil statistique", color: "var(--zone-autre)" },
+  hors_profil: { label: "Hors-profil", color: "var(--zone-autre)" },
   indetermine: { label: "Indéterminé", color: "var(--zone-autre)" },
   non_ouvert: { label: "Non ouvert à votre série", color: "var(--zone-autre)" },
 };
@@ -4469,7 +4498,7 @@ function lyceeCard(p) {
         <td class="num">${pct(v.taux_reu_total)}<div class="muted small">valeur ajoutée ${sgn(v.va_reu_total)}</div></td>
         <td class="num">${pct(v.taux_men_total)}<div class="muted small">valeur ajoutée ${sgn(v.va_men_total)}</div></td>
         <td class="num">${pct(v.taux_acces_2nde)}<div class="muted small">valeur ajoutée ${sgn(v.va_acces_2nde)}</div></td></tr>`).join("")}</table></div>` : `<p class="muted small">Pas d'indicateurs de résultats publiés (lycée professionnel ou effectifs trop faibles).</p>`;
-  return `<div class="card">${head}<p class="small"><strong>${esc(l.nom)}</strong> · ${esc(l.commune)}${l.academie ? ` · académie de ${esc(acadLabel(l.academie))}` : ""}</p>
+  return `<div class="card">${head}<p class="small"><strong>${esc(l.nom)}</strong> · ${esc(l.commune)}${l.academie ? ` · académie ${acadDe(l.academie)}` : ""}</p>
     ${ref}${iv}
     <p class="info small">Ce sont des indicateurs de votre lycée, pas les vôtres. Aucune donnée publique ne relie les admissions Parcoursup au lycée d'origine : votre lycée <strong>ne modifie pas</strong> votre positionnement. Seule exception publiée : pour une formation située dans votre lycée (BTS, CPGE), la part d'admis qui en venaient est signalée.</p></div>`;
 }
@@ -4766,7 +4795,7 @@ async function viewParcours() {
   ${s1 ? `<div class="card"><h2>2 · Filières qui recrutent ${serie === "bg" ? "vos deux spécialités" : `les ${SERIE_SHORT[serie]}`} ${tip(serie === "bg" ? "journey_stage1" : "serie_offer")} ${tip("journey_gate")}</h2>${serie === "bg" ? stage1Matrix(s1, show, allF) : stage1SeriesMatrix(s1, show, allF)}</div>` : ""}
   ${s2 ? `<div class="card" id="stage3"><h2>3 · Positionnement : ${esc(drill.label)} ${tip("journey_cdf")} ${tip("journey_zones")}</h2>
     <p class="small muted">Mention visée : ${esc(mLabel)}. ${fmt(F.length)} formations en ${s2.session}, profils cumulés sur 2022–2025. Chaque point est placé parmi les ${SERIE_SHORT[serie]} admis ; le trait vertical montre l'encadrement exact quand les données ne permettent pas d'être plus précis. Les formes pâles sont incertaines (intervalle à 95 %) ou ont moins de 10 ${SERIE_SHORT[serie]} admis ; un anneau vide est hors des trois zones${serie !== "bg" ? " ; l'axe horizontal est l'accès estimé pour votre série, pas le taux d'accès officiel" : ""}${p.academie ? " ; les cercles épais sont dans votre académie" : ""}. Cliquez sur un point pour l'ajouter à « Mes vœux ».${closed ? ` ${closed} formation(s) fermées à votre série par leurs groupes d'appel${serie === "bg" ? " ou parce que les bacheliers généraux y représentent moins de 5 % des admis 2022–2025 (ex. CPGE ECT)" : ""} sont exclues.` : ""}</p>
-    <div class="toolbar">${p.academie ? `<label><input type="checkbox" id="oh" ${onlyHome ? "checked" : ""}> Seulement l'académie de ${esc(acadLabel(p.academie))}</label>` : ""}<a href="#/carte/t/${encodeURIComponent(drill.type)}">Voir ces formations sur la carte →</a></div>
+    <div class="toolbar">${p.academie ? `<label><input type="checkbox" id="oh" ${onlyHome ? "checked" : ""}> Seulement l'académie ${acadDe(p.academie)}</label>` : ""}<a href="#/carte/t/${encodeURIComponent(drill.type)}">Voir ces formations sur la carte →</a></div>
     <div class="legend">${Object.entries(ZONES).map(([k, z]) => `<span style="color:${z.color}">${zoneMark(k)}<span class="lg-text">${z.label} (${F.filter((f) => f.zone === k).length})</span></span>`).join("")}</div>
     ${zoneLegend()}
     ${repereNote(s2.calibration)}
@@ -5126,7 +5155,7 @@ async function viewVoeux() {
   const prof = vxProfile(p);                                             // stored profile: never trusted
   if (isReo(prof)) return viewVoeuxReo(ids, prof);                      // sprint 21: no zone, no Plan B, no "Compléter"
   const { serie, mention } = prof;
-  const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? ` ${esc(speName(p.spe1 || "MATHS"))} + ${esc(speName(p.spe2 || "SES"))}` : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie de ${esc(acadLabel(p.academie))}` : ""}`;
+  const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? ` ${esc(speName(p.spe1 || "MATHS"))} + ${esc(speName(p.spe2 || "SES"))}` : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
     <p class="small">Lue pour votre profil actuel : ${who}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup 2022–2025 : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
@@ -5403,7 +5432,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
     const rows = g.formations.map((f) => {
       const pos = f.bounds ? (f.bounds[1] - f.bounds[0] < 0.005 ? pc1(f.bounds[0]) : `${pc1(f.bounds[0])} – ${pc1(f.bounds[1])}`) : pc1(f.position);
       return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${f.paid ? ' · <span class="badge warnb">privé payant</span>' : ""}</div></td>
-        <td data-label="Zone">${zoneBadge("securite", false, f.large)}</td>
+        <td data-label="Zone">${zoneBadge("securite", false, f.large)}${zoneAxisNote(f)}</td>
         <td class="num" data-label="${rate}">${fmt(f.taux_acces_ens)} %</td>
         <td class="num" data-label="Votre position parmi les admis">${pos}</td>
         <td class="num" data-label="Distance au plus proche de vos vœux">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
@@ -6215,7 +6244,7 @@ function reoWhy(b, ok) {
 }
 function reoCell(b) {
   if (!b || b.acces_estime == null) return `—<div class="estim">${esc(reoWhy(b, ""))}</div>`;
-  return `${pct1(b.acces_estime)}${estimTag(`${b.plafonne ? "plafonnée à 100 % · " : ""}${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale${b.propositions === 0 ? " : rare cette année-là, pas forcément fermé" : ""}`, true)}`;
+  return `${pct1(b.acces_estime)}${estimTag(`${b.plafonne ? "plafonnée à 100 % · " : ""}${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale${b.propositions === 0 ? " : rare cette année-là, pas forcément fermé" : ""} ; leur part de propositions comparée à celle de tous les candidats, appliquée au taux d'accès officiel`, true)}`;
 }
 // audit PR 6 (2026-11-24): an adult who goes back to studies: the public services that help (aide.ADULTES through META.reprise,
 // the same list as the help page), folded so the list of formations stays near the top; official links only, every string escaped
@@ -6296,9 +6325,9 @@ async function viewReorientation(dArg, mArg) {
     <div class="card"><div class="carte-pick"><label class="small">Type de diplôme <select id="rdip">${FAC.diplomes.map((x) => `<option value="${esc(x.label)}" ${x.label === D.label ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>
       <label class="small">Mention <select id="rmen"><option value="">Toutes les mentions</option>${D.mentions.map((m) => `<option value="${esc(m.label)}" ${m.label === mention ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
       <label class="small">Votre académie <select id="racad"><option value="">—</option>${JV.academies.map((a) => `<option value="${esc(a)}" ${a === home ? "selected" : ""}>${esc(acadLabel(a))}</option>`).join("")}</select></label></div>
-      <div class="toolbar">${home ? `<label class="small"><input type="checkbox" id="rhome" ${onlyHome ? "checked" : ""}> Seulement l'académie de ${esc(acadLabel(home))}</label>` : ""}
+      <div class="toolbar">${home ? `<label class="small"><input type="checkbox" id="rhome" ${onlyHome ? "checked" : ""}> Seulement l'académie ${acadDe(home)}</label>` : ""}
         <label class="small"><input type="checkbox" id="raut" ${onlyAutres ? "checked" : ""}> Seulement les formations où les admis hors nouveaux bacheliers sont majoritaires</label></div>
-      <p class="small">${fmt(d.formations.length)} formation${d.formations.length > 1 ? "s" : ""} en ${esc(d.session)} · ${fmt(nEst)} avec un accès estimé hors terminale · ${fmt(nAut)} où les admis hors nouveaux bacheliers sont majoritaires. Ordre : ${home ? `l'académie de ${esc(acadLabel(home))} d'abord, puis ` : ""}le nom de l'établissement, jamais les chiffres.</p></div>
+      <p class="small">${fmt(d.formations.length)} formation${d.formations.length > 1 ? "s" : ""} en ${esc(d.session)} · ${fmt(nEst)} avec un accès estimé hors terminale · ${fmt(nAut)} où les admis hors nouveaux bacheliers sont majoritaires. Ordre : ${home ? `l'académie ${acadDe(home)} d'abord, puis ` : ""}le nom de l'établissement, jamais les chiffres.</p></div>
     <div class="card"><h2>Formations ${esc(D.label)}${mention ? ` · ${esc(mention)}` : ""}</h2>
       ${rows.length ? `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th class="num">Accès estimé hors terminale ${d.session}</th><th class="num">Taux d'accès officiel, tous candidats</th><th class="num">Admis hors nouveaux bacheliers</th><th><span class="sr-only">Actions</span></th></tr>
       ${rows.slice(0, shown).map(row).join("")}</table></div>` : `<p class="muted">Aucune formation pour ces filtres.</p>`}
@@ -6343,7 +6372,7 @@ async function viewReorientation(dArg, mArg) {
 // Mes vœux outside terminale: the estimated access of each vœu, no zone tiles, no alert, no Plan B, no "Compléter ma liste"
 async function viewVoeuxReo(ids, prof) {
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie de ${esc(acadLabel(prof.academie))}` : ""}. <a href="#/reorientation">Modifier dans « Je me réoriente »</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup 2022–2025 : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/reorientation">Modifier dans « Je me réoriente »</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup 2022–2025 : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche ou depuis « Je me réoriente » (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux).</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}</div>${APP_SECTION}${transferCard()}`;

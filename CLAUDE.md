@@ -1065,6 +1065,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `redteam_apresjuin.py` (AJ1-AJ8).
 - **L'essentiel's Robustesse 2035 tile (PR 20, owner 2026-11-28): option A, KEEP it as it is** (the alternatives, moving it into its tab
   or a one-line mention, were shown with phone measurements and declined). RF12 guards it.
+- **Audit 3 fixes (PR 22, 2026-11-28).** Search: recognised words whose formations are pairwise disjoint are ALTERNATIVES
+  (`search._either`, chip « Au choix »), every other word still required; a dropped concept loses its « Mot compris » chip (SC7;
+  gold set and holdouts 100 %). A search card prints `planb.complement_fiche` (layer detail `precision`, CO3). The open-days box
+  also reads `/api/search/codes` (words only, PO5). Outside terminale: lycée aids folded + help page linked (AI4), « Selon le bac
+  des candidats en terminale » (AD7). A commune name only one commune carries is saved (VP4). `acadDe` for « académie d'… »;
+  `harmonize.CARTO_QUOTES` writes « '' » back as « ' » (TY6). No PR number in a public source title.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

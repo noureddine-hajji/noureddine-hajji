@@ -5325,3 +5325,28 @@ list re-derived (crafted and 60 real offers), the route, the card in Node (escap
 - **AJ8:** mutation test.
 
 **PR 20 (owner, 2026-11-28): option A.** The « Robustesse 2035 » tile stays in L'essentiel as it is; no code change. RF12 keeps guarding it.
+
+## Audit 3 fixes (PR 22, 2026-11-28)
+
+The third global audit (same rubric, four independent testers, Lighthouse, axe, the nightly browser suite) found eleven
+points below the 90/100 target. Each fix keeps the existing rules and has a red-team check that fails without it.
+
+- **Search, two acronyms that never go together** (`search._either`, red team SC7). « BTS MCO NDRC » returned 0 results: the
+  engine dropped « BTS », then looked for formations that are both MCO and NDRC. Recognised words (tags) whose formations are
+  pairwise disjoint are now read as alternatives (« Au choix : mco ou ndrc »), every other word still required; never « partial ».
+  A concept that IS dropped loses its « Mot compris » chip. Gold set and both holdouts stay at 100 %. `INDEX_VERSION` changes:
+  the data workflow rebuilds the index.
+- **Identical search cards** (layer detail `precision`, red team CO3). Five « Licence - Economie et gestion » of one university
+  looked the same: each card now prints the formation page's own line (`planb.complement_fiche`: « Economie et gestion -
+  Droit », « - Sociologie »…), escaped.
+- **Open days, formation box** (red team PO5). The box also uses the search engine's codes for the typed words
+  (`/api/search/codes`, words only, never the town), so « BUT GEA » or « IFSI » find their days.
+- **Compléter ma liste** says what each zone was read on (`zoneAxisNote`), like every other zone spot.
+- **Phone tooltips** are a band above the tab bar, never cut by the screen's edge.
+- **Outside terminale**: the lycée aids (mérite, mobilité Parcoursup) are folded with their tiles and the help page for adults
+  is linked (red team AI4); « Selon votre bac » is titled « Selon le bac des candidats en terminale » (AD7); the estimate outside
+  terminale says how it is computed (`reoCell`).
+- **Town in « Mon profil »**: a name only ONE commune carries is saved as typed; homonyms still ask to choose (VP4).
+- **Words**: « Hors-profil » (no « statistique »), « l'académie d'Aix-Marseille » (`acadDe`), « Ce n'est pas votre chance
+  d'être admis » in L'essentiel's access tile, no PR number or « retraitement du propriétaire » in the public source titles,
+  and the 10 map names with an SQL-escaped apostrophe (« L''ALIMENTATION ») written back as one (`harmonize.CARTO_QUOTES`, TY6).

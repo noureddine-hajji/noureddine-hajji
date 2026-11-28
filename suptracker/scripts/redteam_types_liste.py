@@ -227,6 +227,9 @@ def ty4(c: Ctx):
     return not bad, f"problems {bad}"
 
 
+Q2 = "'" * 2
+
+
 @check("TY6 list separator: an export with « | » is read like the one with « , » (types and mentions); other columns untouched")
 def ty6(c: Ctx):
     import tempfile
@@ -240,6 +243,8 @@ def ty6(c: Ctx):
          "fl": "BUT - Marketing digital, e-business et entrepreneuriat{s}BUT - Techniques de commercialisation",
          "nm": "IUT", "etab_nom": "IUT"},
         {"gta": "3", "annee": 2026, "tf": "Licence sélective{s}Licence", "fl": "L1 - Droit", "nm": "Université", "etab_nom": "U"},
+        # audit 3: the latest export's SQL-escaped apostrophe (« L''ALIMENTATION »), read as one
+        {"gta": "4", "annee": 2026, "tf": "BTS", "fl": "BTS - X", "nm": "CFA", "etab_nom": "CFA COMMERCES DE L" + Q2 + "ALIMENTATION"},
     ]
 
     def read(mod_src: str, sep: str):
@@ -262,6 +267,13 @@ def ty6(c: Ctx):
         bad.append(f"« | » read otherwise: {[(a, b) for a, b in zip(comma, pipe) if a != b][:2]}")
     if not comma or comma[0][3] != "Lycée X - BTS, option A" or comma[0][4] != "Lycée, X":
         bad.append("another column changed")
+    if len(comma) < 4 or comma[3][4] != "CFA COMMERCES DE L'ALIMENTATION":
+        bad.append(f"a doubled apostrophe is kept: {comma[3][4] if len(comma) > 3 else None!r}")
+    q1 = src.replace('CARTO_QUOTES = ("etab_nom", "nom_long", "mention_lib", "commune")', "CARTO_QUOTES = ()", 1)
+    if q1 == src:
+        bad.append("apostrophe mutant anchor gone")
+    elif read(q1, ",") == comma:
+        bad.append("a harmonize keeping « '' » is not caught")
     kept = src.replace("    return f\"replace({expr}, '|', ',')\"", "    return expr", 1)
     if kept == src:
         bad.append("mutant anchor gone")
@@ -272,6 +284,9 @@ def ty6(c: Ctx):
         n = con.execute("SELECT count(*) FROM core.cartographie WHERE type_formation LIKE '%|%' OR mention_lib LIKE '%|%'").fetchone()[0]
         if n:
             bad.append(f"{n} warehouse rows still hold « | »: rebuild")
+        n = con.execute("SELECT count(*) FROM core.cartographie WHERE etab_nom LIKE ? OR nom_long LIKE ?", ["%" + Q2 + "%"] * 2).fetchone()[0]
+        if n:
+            bad.append(f"{n} warehouse rows still hold a doubled apostrophe: rebuild")
     return not bad, f"{len(comma)} crafted rows; problems {bad}"
 
 

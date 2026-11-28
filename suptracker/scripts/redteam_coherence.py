@@ -89,7 +89,7 @@ class Ctx:
         self.db = db if db and Path(db).exists() else None
         self.real = real and self.db is not None
         self.browser = browser and self.db is not None
-        self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("planb", "api", "voeux", "multiples")}
+        self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("planb", "api", "voeux", "multiples", "carte")}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
         self.claude = (ROOT.parent / "CLAUDE.md").read_text() if (ROOT.parent / "CLAUDE.md").exists() else ""
@@ -197,7 +197,7 @@ def co1_static(js: str, api: str) -> list[str]:
 def co1(c: Ctx):
     bad = co1_static(c.js, c.src["api"])
     lists = crafted_lists()
-    prog = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "fmt", "vmKey", "vxCompte", "vxCompteTxt", "vxTitre", "zoneTiles")) + """
+    prog = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "vmKey", "vxCompte", "vxCompteTxt", "vxTitre", "zoneTiles")) + """
 const P = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 process.stdout.write(JSON.stringify({ t: P.map((L) => [vxTitre(L), vxCompteTxt(L.length, vxCompte(L))]),
   tiles: [zoneTiles({ securite: 2, cible: 1, ambitieux: 0 }, 1, 0), zoneTiles({ securite: 2, cible: 1, ambitieux: 0 }, 1, 0, "formation")] }));"""
@@ -265,7 +265,7 @@ def co2_static(js: str) -> list[str]:
 @check("CO2 search: nothing kept but hidden paid formations = said with the button, never « Aucune formation ne correspond »")
 def co2(c: Ctx):
     bad = co2_static(c.js)
-    prog = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "fmt", "carteList")) + """
+    prog = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "carteList")) + """
 const carteUI = { page: 0 }; const cartePage = () => 10; const carteCard = () => 'CARD';
 const P = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 process.stdout.write(JSON.stringify([carteList([], {}, P.e), carteList([], {}, null), carteList([{}], {}, P.e)]));"""
@@ -355,6 +355,24 @@ def co3(c: Ctx):
         bad.append("/api/formation does not serve it")
     if '"complement": PB._view(f, None)["complement"]' not in c.src["voeux"]:
         bad.append("Mes vœux reads another complement")
+    # audit 3 (Sarah): the search card prints the SAME line (layer detail « precision » = complement_fiche of the formation)
+    if 'x["precision"] = prec' not in c.src["carte"] or "prec = PB.complement_fiche({" not in c.src["carte"] \
+            or '"precision"' not in c.src["carte"].split("DETAIL_KEYS = ")[1].split("\n")[0]:
+        bad.append("the map layer does not carry the formation page's line as a card detail")
+    if '${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}' not in top(c.js, "carteCard"):
+        bad.append("the search card does not print the line (escaped)")
+    if c.real:
+        con = c.con()
+        lay = c.mod("carte")._layer(con)[0]
+        con.close()
+        rows = {f["cod_aff_form"]: f for v in lay.values() for f in v if f.get("stats") is not False}
+        recs_l = [r for r in recs if r.get("session") == max(x.get("session") or 0 for x in recs)]
+        for r in recs_l:
+            if r["cod_aff_form"] in rows and rows[r["cod_aff_form"]].get("precision") != pb.complement_fiche(r):
+                bad.append(("layer line", r["cod_aff_form"], rows[r["cod_aff_form"]].get("precision"), pb.complement_fiche(r)))
+                break
+        if (rows.get("35341") or {}).get("precision") != "Economie et gestion - Droit":
+            bad.append(("35341 card line", (rows.get("35341") or {}).get("precision")))
     served = None
     if c.real:
         from fastapi.testclient import TestClient
@@ -686,6 +704,7 @@ JS_MUTANTS = [
     ("CO2", "the empty list line unescaped", "${esc(empty || \"Aucune formation ne correspond à ces filtres dans cette partie de la carte.\")}",
      "${empty || \"Aucune formation ne correspond à ces filtres dans cette partie de la carte.\"}"),
     ("CO2", "the status button unbound", "    document.querySelectorAll(\"#cs-status [data-show-paid]\").forEach((b) => { b.onclick = showPaid; });\n", ""),
+    ("CO3", "the card's line unescaped", '<div class="small rc-prec">${esc(f.precision)}</div>', '<div class="small rc-prec">${f.precision}</div>'),
     ("CO3", "the parcours unescaped", "<span class=\"fhead-parcours\"> · ${esc(d.complement)}</span>", "<span class=\"fhead-parcours\"> · ${d.complement}</span>"),
     ("CO4", "the redraw inside the blur", "      if (document.activeElement === e.target) act();\n      else setTimeout(() => { if (form.isConnected) act(); }, 0);",
      "      act();"),
@@ -710,6 +729,8 @@ PY_MUTANTS = [
     ("planb", "CO3", "the h1 not read", "seen = (fold(rec.get(\"lib_for_voe_ins\") or \"\"), fold(rec.get(\"g_ea_lib_vx\") or \"\"))",
      "seen = (fold(rec.get(\"lib_for_voe_ins\") or \"\"),)"),
     ("planb", "CO3", "the parcours dropped", "    if detail and (not out or fold(detail) not in fold(out)):", "    if False:"),
+    ("carte", "CO3", "the card's line not a card detail", 'DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo", "precision")',
+     'DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo")'),
     ("planb", "CO3", "the page's rule apart from Mes vœux", "    full = complement_of(rec)", "    full = clean_complement(rec)"),
     ("api", "CO1", "the reorientation list without its groups", "    voeux = _with_groups([{\"cod_aff_form\": c, \"status\": \"ok\"",
      "    voeux = ([{\"cod_aff_form\": c, \"status\": \"ok\""),

@@ -48,6 +48,10 @@ OFFICIAL = re.compile(r"^https://(www\.)?(service-public\.gouv\.fr|etudiant\.gou
                       r"legifrance\.gouv\.fr|parcoursup\.gouv\.fr|enseignementsup-recherche\.gouv\.fr)/")
 
 
+def has_lycee_aids(a):
+    return bool(a and a.get("merite"))
+
+
 def check(name):
     def deco(fn):
         fn.check_name = name
@@ -378,7 +382,7 @@ const store = { get: (k, d) => (k === "profile" ? PROFILE : d) };
 
 @check("AI4 page: the card escapes, labels the computed year, safe official links, no échelon or promise, nothing sent, profile read here")
 def ai4(c: Ctx):
-    names = ("ACAD_LABEL", "acadLabel", "euros", "eurosRange", "euroMois", "aidesHint", "aidesCard")
+    names = ("ACAD_LABEL", "acadLabel", "acadDe", "euros", "eurosRange", "euroMois", "aidesHint", "aidesCard")
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     defs = "\n".join(top(c.js, n) for n in names)
@@ -399,6 +403,7 @@ def ai4(c: Ctx):
       PROFILE = { serie: "bp", mention: "ab", academie: "Créteil" }; out.push(aidesCard({ ...D.a, academie: "Versailles" }, D.v));
       PROFILE = null; out.push(aidesCard(D.ifsi, D.v)); out.push(aidesCard(null, D.v));
       PROFILE = { serie: "bg", mention: "ab", academie: "Créteil" }; out.push(aidesCard(D.a, D.v));
+      PROFILE = { statut: "reorientation" }; out.push(aidesCard(D.a, D.v));
       out.push(String(CALLS));
       process.stdout.write(JSON.stringify(out));"""
     out = node(prog, {"a": a, "v": vie_of(178), "ifsi": ai.for_formation(con, "5", vie_of(178)), "h": HOSTILE})
@@ -416,11 +421,16 @@ def ai4(c: Ctx):
             bad.append(f"card {i}: a promise or a computed échelon")
         for tag in re.findall(r"<a [^>]*>", h):
             href = re.search(r'href="([^"]*)"', tag)
-            if href and not OFFICIAL.match(href.group(1)):
+            if href and not (OFFICIAL.match(href.group(1)) or href.group(1) == "#/info/aide"):   # audit 3: the help page, outside terminale
                 bad.append(f"card {i}: link {href.group(1)[:30]}")
             if 'target="_blank"' in tag and "noopener" not in tag:
                 bad.append(f"card {i}: no noopener")
-    base, tb, same, bp_out, bp_in, ifsi, none, bg_idf = cards
+    base, tb, same, bp_out, bp_in, ifsi, none, bg_idf, reo = cards
+    # audit 3 (Dubois): outside terminale the lycée aids are folded (tiles AND sections) and the adults' help page is linked
+    if has_lycee_aids(a) and not re.search(r'<details class="more-card"><summary>Aides réservées aux lycéens[^<]*</summary><h3>L\'aide au', reo):
+        bad.append("outside terminale: the lycée aids are not folded")
+    if '<a href="#/info/aide">' not in reo or '<a href="#/info/aide">' in base:
+        bad.append("outside terminale: the adults' help page is not linked (or linked in terminale)")
     if calls != "0":
         bad.append("the card calls the site")
     if none:
@@ -552,6 +562,7 @@ SOURCE_MUTANTS = [
     ("ai", "CVEC counted for boursiers", '"min": _arrondi(MOIS_PAR_AN * m["min"] + frais)', '"min": _arrondi(MOIS_PAR_AN * m["min"] + frais + 105)', "AI3"),
     ("ai", "IFSI gets the Crous table", "    if fili in SANITAIRE_SOCIAL:", "    if fili in ():", "AI3"),
     ("ai", "overseas majoration dropped", "        if out[\"outre_mer\"]:\n            maj", "        if False:\n            maj", "AI3"),
+    ("js", "lycée aids unfolded outside terminale", "${reo && (merite || mobilite) ? `<details", "${false && (merite || mobilite) ? `<details", "AI4"),
     ("js", "condition unescaped", "a.merite.conditions.map((c) => `<li>${esc(c)}</li>`)", "a.merite.conditions.map((c) => `<li>${c}</li>`)", "AI4"),
     ("js", "académie unescaped", "pas la vôtre (${esc(acadLabel(p.academie))})", "pas la vôtre (${p.academie})", "AI4"),
     ("js", "boursier year not labelled", '${estimTag("même calcul que ci-dessus, sans ce dont les boursiers sont exonérés ; la bourse n\'est pas déduite")}', "", "AI4"),

@@ -568,6 +568,22 @@ def _tiebreak(cod: str) -> str:
     return hashlib.blake2b(str(cod).encode(), digest_size=8).hexdigest()
 
 
+def _either(per_term: list) -> tuple[list, set[int]] | None:
+    """Audit 3: the recognised concepts (tags) of a query that no formation carries together, read as alternatives. The group is
+    every tag disjoint from another tag, all pairwise disjoint (« MCO » and « NDRC », never « BTS », which both carry); the other
+    terms stay required. None when there is no such group or nothing then matches."""
+    tags = [p for p in per_term if p[0].startswith("t_")]
+    sets = {p[0]: set(p[1]) for p in per_term}
+    group = [p for p in tags if any(q is not p and not (sets[p[0]] & sets[q[0]]) for q in tags)]
+    if len(group) < 2 or any(sets[a[0]] & sets[b[0]] for i, a in enumerate(group) for b in group[i + 1:]):
+        return None
+    docs = set().union(*(sets[p[0]] for p in group))
+    for p in per_term:
+        if p not in group:
+            docs &= sets[p[0]]
+    return (group, docs) if docs else None
+
+
 def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, academie: str | None = None,
            selective: bool | None = None, near: str | None = None, options: tuple[str, ...] = (),
            offset: int = 0, limit: int = 40) -> dict:
@@ -649,7 +665,13 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
             matched = [p for p in per_term if p[1]]
             docs = set.intersection(*(set(p[1]) for p in per_term)) if all(p[1] for p in per_term) else set()
             unmatched = len(per_term) - len(matched)
-            if not docs and matched and unmatched <= max(1, len(per_term) // 2):
+            either = _either(per_term) if not docs and not unmatched else None
+            if either:
+                # audit 3: two recognised concepts no formation carries together (« BTS MCO NDRC », « BUT GEA TC ») are
+                # alternatives: either one, with every other term still required; said as such, never « partial »
+                group, docs = either
+                interp.append({"type": "ou", "value": " ou ".join((said.get(p[0]) or [p[0][2:]])[0] for p in group)})
+            elif not docs and matched and unmatched <= max(1, len(per_term) // 2):
                 # relax: drop the terms that match nothing, then the least informative one; never
                 # when most of the query is unknown (that would be a confident answer to junk)
                 partial = True
@@ -658,7 +680,10 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
                     sorted(matched, key=lambda p: (p[0].startswith("t_"), p[3]), reverse=True)[:-1] or matched
                 docs = set.intersection(*(set(p[1]) for p in pool))
                 dropped = [p[0] for p in per_term if p not in pool]
-                interp.append({"type": "ignoré", "value": ", ".join(d[2:] if d.startswith("t_") else d for d in dropped)})
+                # audit 3: a dropped concept is no longer « understood »: its chip goes, the « ignoré » one names what was typed
+                gone = {(said.get(d) or [d[2:]])[0] for d in dropped if d.startswith("t_")}
+                interp[:] = [x for x in interp if not (x["type"] == "sigle" and x["value"] in gone)]
+                interp.append({"type": "ignoré", "value": ", ".join((said.get(d) or [d[2:]])[0] if d.startswith("t_") else d for d in dropped)})
                 per_term = pool
             # a programme whose own label says the word the student typed ("Parcours
             # Kinésithérapie") outranks one that only carries the access tag
@@ -673,7 +698,7 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
                                 literal[d] = max(literal[d], FIELD_W[fld])
             scores = {}
             for d in docs:
-                s = sum(p[1][d] * p[3] for p in per_term) + 1.5 * literal.get(d, 0.0)
+                s = sum(p[1].get(d, 0.0) * p[3] for p in per_term) + 1.5 * literal.get(d, 0.0)   # an alternative: either term
                 if soft and any(d in idx.postings[f].get(t, ()) for f in ("fil", "family", "etab") for t in soft):
                     s += 0.5
                 scores[d] = s + 2.0 * place_w.get(d, 0.0)   # the named town before the rest of its académie

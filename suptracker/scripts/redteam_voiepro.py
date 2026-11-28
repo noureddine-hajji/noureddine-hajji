@@ -394,6 +394,9 @@ def vp4(c: Ctx):
             bad.append(f"foldTxt {folded!r}")
     bind = top(c.js, "bindVille")
     calls = re.findall(r'api\(\s*[`"]([^`"]+)[`"]', bind + top(c.js, "communesLoad"))
+    # audit 3 (Yanis): a full name only ONE commune carries is saved; homonyms still ask to choose
+    if "const same = C.filter((c) => c.cle === q);" not in bind or "if (same.length === 1) {" not in bind:
+        bad.append("the town box does not save a name only one commune carries (or saves a homonym)")
     if calls != ["/api/communes"] or re.search(r"fetch\(|navigator\.sendBeacon|track\(", bind):
         bad.append(f"the town box calls {calls} or sends something")
     from suptracker import cache as CA
@@ -561,6 +564,7 @@ SOURCE_MUTANTS = [
     ("js", "stored town trusted", 'Number.isFinite(v.lat) && Number.isFinite(v.lon)\n    && Math.abs(v.lat) <= 90 && Math.abs(v.lon) <= 180 ?', "true ?", "VP4"),
     ("js", "town input back on the formation page", '  return `<p class="small dist-line">${from ? distanceText', '  return `<input id="dist-ville"><p class="small dist-line">${from ? distanceText', "VP4"),
     ("js", "profile town field without its privacy sentence", "Les communes sont cherchées dans ce navigateur : votre ville n'est jamais envoyée au site.", "", "VP4"),
+    ("js", "homonym saved", "    if (same.length === 1) {", "    if (same.length >= 1) {", "VP4"),
     ("js", "town sent to the site", 'COMMUNES_P = api("/api/communes")', 'COMMUNES_P = api("/api/communes?ville=" + encodeURIComponent((store.get("villeDepart") || {}).nom || ""))', "VP4"),
     ("ing", "JSON point read as lat lon", 'flat[f"{k}_lon"], flat[f"{k}_lat"] = (str(x) for x in v["coordinates"][:2])',
      'flat[f"{k}_lat"], flat[f"{k}_lon"] = (str(x) for x in v["coordinates"][:2])', "VP4"),

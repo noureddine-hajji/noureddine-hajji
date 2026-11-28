@@ -355,7 +355,8 @@ const haversineKm = (a, b, c, d) => Math.hypot(a - c, b - d) * 100;
 PAGE_PROG = r"""
 const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const evs = jpoListeEvents(D.L, "2026-11-27");
-const keep = D.cases.map(([F, home]) => D.A.evenements.filter((x) => poKeep(x, D.A, home, F, "2026-11-27")).map((x) => x.uai + x.date));
+const keep = D.cases.map(([F0, home]) => { const F = { ...F0, codes: F0.codes ? new Set(F0.codes) : null };
+  return D.A.evenements.filter((x) => poKeep(x, D.A, home, F, "2026-11-27")).map((x) => x.uai + x.date); });
 const conc = D.cases.map(([F]) => D.K.map((k) => poConcKeep(k, F, "2026-11-27").map((e) => e.date)));
 process.stdout.write(JSON.stringify({ evs: evs.map((x) => [x.e.uai, x.e.date, x.forms.map((f) => f.cod_aff_form)]), keep, conc, card: jpoListeCard(D.L, ["1", "2", "3"]) }));"""
 
@@ -369,7 +370,9 @@ def own_keep(x, A, home, F, today):
         return False
     if F["q"]:
         q = F["q"].lower()
-        if not any(q in (A["formations"].get(cod, [""])[0] or "").lower() for cod in x["formations"]) and q not in (x["nom"] or "").lower():
+        codes = set(F.get("codes") or ())           # audit 3: the search engine's codes for the words, beside the names' text
+        if not any(cod in codes or q in (A["formations"].get(cod, [""])[0] or "").lower() for cod in x["formations"]) \
+                and q not in (x["nom"] or "").lower():
             return False
     if not x["virtuel"] and home and F["km"]:
         lieux = x.get("lieux") or ([[x["lat"], x["lon"], x["ville"]]] if x["lat"] is not None else [])
@@ -400,7 +403,9 @@ def po5(c: Ctx):
     home = {"lat": 45.0, "lon": 4.0}
     cases = [({"periode": "avenir", "type": "tous", "q": "", "km": 50}, home), ({"periode": "saison", "type": "tous", "q": "", "km": 0}, home),
              ({"periode": "avenir", "type": "place", "q": "", "km": 50}, home), ({"periode": "avenir", "type": "ligne", "q": "", "km": 50}, home),
-             ({"periode": "avenir", "type": "tous", "q": "droit", "km": 0}, None), ({"periode": "avenir", "type": "tous", "q": "", "km": 50}, None)]
+             ({"periode": "avenir", "type": "tous", "q": "droit", "km": 0}, None), ({"periode": "avenir", "type": "tous", "q": "", "km": 50}, None),
+             # an acronym the names do not print: the engine's codes find formation 1 (« NDRC » for « BTS Commerce »)
+             ({"periode": "saison", "type": "tous", "q": "ndrc", "km": 0, "codes": ["1"]}, None)]
     lst = {"saison": {"annees": "2026-2027"}, "concours": {}, "formations": [
         {"cod_aff_form": "1", "formation": "BTS Commerce", "etablissement": HOSTILE, "jpo": {"dates": [
             {"uai": "A", "date": "2026-11-01", "virtuel": False, "source": "onisep", "nom": "A"},
@@ -439,8 +444,8 @@ def po5(c: Ctx):
     if "${x.remarque ? ` (${esc(x.remarque)})` : \"\"}" not in view or "poNearest(x, home)" not in view \
             or "poConcKeep(k, poUI, today)" not in view or 'id="po-conc"' not in view:
         bad.append("the near-me page: remark, nearest campus or filtered concours (Codex)")
-    calls = re.findall(r"api\(([^)]*)\)", view)
-    if calls != ['"/api/jpo/agenda"'] or "villeDepart()" not in view:
+    calls = re.findall(r"api\((\"[^\"]*\"|`[^`]*`)", view)
+    if calls != ['"/api/jpo/agenda"', "`/api/search/codes?q=${encodeURIComponent(q)}`"] or "villeDepart()" not in view:
         bad.append(("the page sends something besides the plain agenda request", calls))
     sort = view[view.index(".sort((a, b) =>"): view.index("const list = document.getElementById")]
     if re.search(r"n_avec|taux|acces|jury|zone", sort) or "a.x.date < b.x.date" not in sort or "(a.km ?? 1e9) - (b.km ?? 1e9)" not in sort:
@@ -532,6 +537,8 @@ MUTANTS = [
     ("js", "PO5", "the concours ignore the formation", "  if (!poConcQ(k, F)) return [];\n", ""),
     ("js", "PO5", "the remark dropped from the list card", '${x.e.remarque ? ` (${esc(x.e.remarque)})` : ""}', ""),
     ("py", "PO3", "the concours left in each block", "        conc = b.pop(\"concours\", None) if b else None", "        conc = b.get(\"concours\") if b else None"),
+    ("js", "PO5", "the engine's codes ignored", "    const hit = (c) => (F.codes && F.codes.has(c)) ||", "    const hit = (c) =>"),
+    ("js", "PO5", "the town sent with the words", "api(`/api/search/codes?q=${encodeURIComponent(q)}`)", "api(`/api/search/codes?q=${encodeURIComponent(q)}&near=${encodeURIComponent((villeDepart() || {}).nom || \"\")}`)"),
     ("js", "PO5", "the radius applied to online sessions", "  if (!x.virtuel && home && F.km) {", "  if (home && F.km) {"),
     ("js", "PO5", "passed dates in the list", "      if ((e.fin || e.date) < today) continue;\n      const k = `${e.uai}", "      const k = `${e.uai}"),
     ("js", "PO5", "an establishment unescaped", '· ${esc(x.nom)}${x.universite ?', '· ${x.nom}${x.universite ?'),

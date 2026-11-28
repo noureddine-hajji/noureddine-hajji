@@ -18,6 +18,9 @@ ranked « Économie et gestion » first; the page sorted by distance before rele
       0 JS error
   SC5 mutation test: every seeded return of the audit defect is caught by SC1-SC3
   SC6 wiring and docs
+  SC7 (audit 3) alternatives: recognised words no formation carries together (« BTS MCO NDRC » gave 0 results) are read as
+      « au choix », every other word still required (`search._either` = an own reading on 405 crafted queries + 3 mutants);
+      said by a chip; a dropped concept loses its « Mot compris » chip; on real data every result is MCO or NDRC
 """
 from __future__ import annotations
 
@@ -274,6 +277,95 @@ def sc5(c: Ctx):
         if ok:
             missed.append(name)
     return not missed, f"{caught}/{len(MUTANTS)} caught; missed {missed}"
+
+
+# ------------------------------------------------------------------ SC7 (audit 3)
+def own_either(terms):
+    """Own reading of « alternatives »: the tags each disjoint from at least one other tag; kept only when they are all pairwise
+    disjoint, at least two, and something matches one of them AND every other term."""
+    sets = [(t, set(h)) for t, h in terms]
+    tags = [(t, h) for t, h in sets if t.startswith("t_")]
+    grp = [(t, h) for t, h in tags if any(u != t and not (h & k) for u, k in tags)]
+    if len(grp) < 2:
+        return None
+    for i in range(len(grp)):
+        for j in range(i + 1, len(grp)):
+            if grp[i][1] & grp[j][1]:
+                return None
+    docs = set()
+    for _, h in grp:
+        docs |= h
+    names = {t for t, _ in grp}
+    for t, h in sets:
+        if t not in names:
+            docs &= h
+    return (sorted(names), docs) if docs else None
+
+
+def either_cases():
+    import random
+    rnd = random.Random(7)
+    cases = [[("t_bts", {1: 1.0, 2: 1.0, 3: 1.0}), ("t_mco", {1: 1.0}), ("t_ndrc", {2: 1.0})],
+             [("t_a", {1: 1.0}), ("t_b", {1: 1.0, 2: 1.0})], [("t_a", {1: 1.0}), ("t_b", {2: 1.0}), ("t_c", {2: 1.0})],
+             [("t_a", {1: 1.0}), ("t_b", {2: 1.0}), ("droit", {3: 1.0})], [("t_a", {1: 1.0}), ("t_b", {2: 1.0}), ("droit", {2: 1.0})]]
+    for _ in range(400):
+        cases.append([((f"t_{k}" if rnd.random() < .7 else f"w{k}"), {d: 1.0 for d in rnd.sample(range(12), rnd.randint(1, 5))})
+                      for k in range(rnd.randint(2, 4))])
+    return cases
+
+
+def either_bad(fn) -> list:
+    bad = []
+    for terms in either_cases():
+        per = [(t, h, "exact", 1.0) for t, h in terms]
+        got = fn(per)
+        got = None if got is None else (sorted(p[0] for p in got[0]), set(got[1]))
+        if got != own_either(terms):
+            bad.append((terms, got, own_either(terms)))
+    return bad
+
+
+@check("SC7 alternatives: two recognised words no formation carries together are « au choix » (never a dropped word); said")
+def sc7(c: Ctx):
+    from suptracker import search as S
+    bad = [("_either", b) for b in either_bad(S._either)[:2]]
+    src = (ROOT / "suptracker" / "search.py").read_text()
+    if 'interp.append({"type": "ou", "value": " ou ".join((said.get(p[0]) or [p[0][2:]])[0] for p in group)})' not in src:
+        bad.append("the alternatives are not said")
+    if 'interp[:] = [x for x in interp if not (x["type"] == "sigle" and x["value"] in gone)]' not in src:
+        bad.append("a dropped concept keeps its « Mot compris » chip")
+    if 'ou: "Au choix"' not in c.js:
+        bad.append("the page has no words for the alternatives")
+    real = None
+    if c.real:
+        res = S.search(c.con.cursor(), "BTS MCO NDRC", offset=0, limit=10 ** 6)
+        kinds = [i["type"] for i in res.get("interpretation", [])]
+        labs = {my_fold(x.get("fil_lib_voe_acc")) for x in res["results"]}
+        real = (res["total"], sorted(labs)[:3])
+        if not res["total"] or res["partial"] or "ou" not in kinds or "ignoré" in kinds \
+                or not all(("management commercial operationnel" in l) or ("negociation" in l) for l in labs) or len(labs) < 2:
+            bad.append(("BTS MCO NDRC", res["total"], res["partial"], kinds, sorted(labs)[:4]))
+    # mutants of the rule, each caught by the property test
+    muts = [("overlapping tags kept", "    if len(group) < 2 or any(sets[a[0]] & sets[b[0]] for i, a in enumerate(group) for b in group[i + 1:]):",
+             "    if len(group) < 2:"),
+            ("other terms dropped", "        if p not in group:\n            docs &= sets[p[0]]", "        if False:\n            docs &= sets[p[0]]"),
+            ("free words as alternatives", '    tags = [p for p in per_term if p[0].startswith("t_")]', "    tags = list(per_term)")]
+    missed = []
+    for name, old, new in muts:
+        if src.count(old) != 1:
+            missed.append(f"{name} (anchor {src.count(old)})")
+            continue
+        ns: dict = {}
+        body = src[src.index("def _either("):src.index("\ndef search(")]
+        try:
+            exec(compile("from __future__ import annotations\n" + body.replace(old, new, 1), "search_mut", "exec"), ns)
+            if not either_bad(ns["_either"]):
+                missed.append(name)
+        except Exception:  # noqa: BLE001  a crash is a catch
+            pass
+    if missed:
+        bad.append(("mutants missed", missed))
+    return not bad, f"{len(either_cases())} crafted queries, {len(muts)} mutants; real {real}; problems {bad[:3]}"
 
 
 # ------------------------------------------------------------------ SC6
