@@ -113,7 +113,7 @@ def ref_reading(voeux: list[dict]) -> dict:
             codes.append("aucune_cible")
         codes = codes or ["equilibree"]
         # owner, 2026-11-19: a sure safety of the bac général and none « large » -> an information, after the others
-        sure_bg = [v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and v.get("serie") == "bg"]
+        sure_bg = [v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort") and v.get("serie") == "bg"]
         if sure_bg and not any(v.get("large") for v in sure_bg):
             codes.append("aucune_securite_large")
     return {"codes": codes, "sure": sure, "situated": situated}
@@ -494,7 +494,7 @@ def check_completer(c: Ctx, fn=None, quick: bool = False):
             n_groups += len(g)
             n_sugg += sum(len(v) for v in g.values())
         # a list WITH a sure safety asks for nothing
-        sure = [cod for cod, f in c.full(serie, dkey, mention, c.type_of[ids[0]]).items() if f["zone"] == "securite" and f["uncertain"] is False][:1]
+        sure = [cod for cod, f in c.full(serie, dkey, mention, c.type_of[ids[0]]).items() if f["zone"] == "securite" and f["uncertain"] is False and not f.get("small_cohort")][:1]
         if sure:
             r = fn(c.con, ids[:3] + sure, serie=serie, dkey=dkey, mention=mention, academie=acad)
             if r["needed"] or r["filieres"]:
