@@ -217,10 +217,10 @@ def sc4(c: Ctx):
 # ------------------------------------------------------------------ SC5
 MUTANTS = [
     ("api", "SC1", "the domain counted", 'MOTS_FIELDS = ("fili", "fil_lib_voe_acc",', 'MOTS_FIELDS = ("fili", "form_lib_voe_acc", "fil_lib_voe_acc",'),
-    ("api", "SC1", "a place counted", "    return [g for g in S.offer_terms(q) if not any(set(a.split()) <= place_words for a in g)]", "    return S.offer_terms(q)"),
+    ("api", "SC1", "a place counted", "    return [g for g in either_groups(S.offer_terms(q), interp) if not any(set(a.split()) <= place_words for a in g)]", "    return either_groups(S.offer_terms(q), interp)"),
     ("api", "SC1", "a multiword place's words counted (Codex, PR #123)",
-     "    return [g for g in S.offer_terms(q) if not any(set(a.split()) <= place_words for a in g)]",
-     "    return [g for g in S.offer_terms(q) if not any(a.strip() in {' '.join(sorted(place_words))} for a in g)]"),
+     "    return [g for g in either_groups(S.offer_terms(q), interp) if not any(set(a.split()) <= place_words for a in g)]",
+     "    return [g for g in either_groups(S.offer_terms(q), interp) if not any(a.strip() in {' '.join(sorted(place_words))} for a in g)]"),
     ("api", "SC1", "counts misaligned", "    for c in codes:\n        r = first[c]", "    for c in reversed(codes):\n        r = first[c]"),
     ("js", "SC2", "distance before the words", "(kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)\n        || (F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : 0)",
      "(F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : 0)\n        || (kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)"),
@@ -336,6 +336,17 @@ def sc7(c: Ctx):
         bad.append("a dropped concept keeps its « Mot compris » chip")
     if 'ou: "Au choix"' not in c.js:
         bad.append("the page has no words for the alternatives")
+    # audit 5 (Yanis): the alternatives make ONE word group for the apprenticeship offers' names (an offer names one of them)
+    import importlib
+    API = importlib.import_module("suptracker.api")
+    g = API.either_groups([[" bts "], [" mco ", " management commercial operationnel "], [" ndrc ", " negociation et digitalisation "]],
+                          [{"type": "ou", "value": "mco ou ndrc"}])
+    if g != [[" bts "], [" mco ", " management commercial operationnel ", " ndrc ", " negociation et digitalisation "]]:
+        bad.append(("either_groups", g))
+    if API.either_groups([[" bts "], [" mco "]], [{"type": "sigle", "value": "mco"}]) != [[" bts "], [" mco "]]:
+        bad.append("either_groups merges without alternatives")
+    if '"terms": either_groups(S.offer_terms(q), res.get("interpretation"))' not in c.api_src:
+        bad.append("the search codes answer does not send the merged groups")
     real = None
     if c.real:
         res = S.search(c.con.cursor(), "BTS MCO NDRC", offset=0, limit=10 ** 6)

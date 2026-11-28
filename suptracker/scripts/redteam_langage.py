@@ -560,8 +560,8 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
     js_mut("legend dropped from Mes vœux", "    ${zoneLegend()}\n", "\n", {"LA3"})
     js_mut("zone pill without its explanation", '"background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>', '"background:${zz.color}">', {"LA3"})
     js_mut("legend without 'jamais une chance'", "ce n'est jamais une chance d'admission.", "c'est un repère.", {"LA3"})
-    js_mut("next steps without a person", "const items = [...(extra || []), ...(NEXT_STEPS[kind] || []), AIDE_STEP];",
-           "const items = [...(extra || []), ...(NEXT_STEPS[kind] || [])];", {"LA4"})
+    js_mut("next steps without a person", "const items = [...(extra || []), ...(NEXT_STEPS[k] || []), aide];",
+           "const items = [...(extra || []), ...(NEXT_STEPS[k] || [])];", {"LA4"})
     js_mut("job page without next steps", '${nextSteps("metier", ', '${("metier", ', {"LA4"})
     js_mut("a step to an unknown route", '{ href: "#/calendrier", text: "Noter les dates de Parcoursup" }],\n  metier',
            '{ href: "#/conseils", text: "Noter les dates de Parcoursup" }],\n  metier', {"LA4"})

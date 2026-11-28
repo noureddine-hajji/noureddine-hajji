@@ -5367,3 +5367,11 @@ points below the 90/100 target. Each fix keeps the existing rules and has a red-
   « Où je me situe » opens on one sentence (where the admits with the student's pair went, shares, never a chance); near home the
   cost card says a studio's rent may not apply (VP4); « Je me réoriente » keeps the type and mention chosen; the card's average
   share says « des admis » and L'essentiel's profile figure « ont reçu une proposition ».
+- **Audit 5 (88.1/100) fixes**: the dates say « 1er » (`fr1er`); Escape no longer empties the search place; L'essentiel describes
+  the official rate as published (« classés assez haut pour recevoir une proposition »); outside terminale « Et maintenant ? » gives
+  the adult's steps; « Je me réoriente » says how many formations its filters keep; the absent badge says « vérifiez qu'elle existe
+  toujours » in words; the zone help says the rate is the pair's when the jury publishes it; a non-selective card under 100 % says
+  « plus de candidats que de places »; Mes vœux explains a safety that is not sure (small cohort or uncertain); a bac techno /
+  pro student is never asked for specialties in « Selon votre bac »; « Suivantes » opens the new page at its top; the engine's
+  alternatives make one word group for the apprenticeship offers' names (`api.either_groups`, SC7: « BTS MCO NDRC apprentissage »
+  kept no CFA).

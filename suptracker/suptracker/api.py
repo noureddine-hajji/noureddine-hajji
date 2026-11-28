@@ -669,7 +669,7 @@ def keyword_codes(con, q: str, near: str | None = None) -> dict:
             "notes": res.get("notes", []), "partial": bool(res.get("partial")),
             # audit PR 4: what the page matches the apprenticeship offers' names on (the engine's acronyms included), and whether
             # the query named apprenticeship (the page then keeps the formations offered in apprenticeship)
-            "terms": S.offer_terms(q), "apprentissage": bool(res.get("apprentissage")),
+            "terms": either_groups(S.offer_terms(q), res.get("interpretation")), "apprentissage": bool(res.get("apprentissage")),
             # Codex (PR #111): « avec internat » is an option the engine applies to its codes; the page applies it to every row,
             # the apprenticeship offers matched on their names included
             "internat": "internat" in (res.get("options") or [])}
@@ -678,11 +678,29 @@ def keyword_codes(con, q: str, near: str | None = None) -> dict:
 MOTS_FIELDS = ("fili", "fil_lib_voe_acc", "lib_for_voe_ins", "lib_comp_voe_ins", "g_ea_lib_vx")   # never the domain (« Droit-économie-gestion »)
 
 
+def either_groups(groups: list[list[str]], interp: list | None) -> list[list[str]]:
+    """Audit 5 (Yanis): the words the engine read as alternatives (« Au choix : mco ou ndrc », search._either) make ONE group, so
+    an apprenticeship offer named after either still matches (« BTS MCO NDRC apprentissage » kept no CFA)."""
+    alts = {S.fold(w).strip() for i in interp or [] if i.get("type") == "ou" for w in str(i.get("value") or "").split(" ou ")}
+    if len(alts) < 2:
+        return groups
+    out, merged = [], None
+    for g in groups:
+        if g and S.fold(g[0]).strip() in alts:
+            if merged is None:
+                merged = []
+                out.append(merged)
+            merged.extend(a for a in g if a not in merged)
+        else:
+            out.append(g)
+    return out
+
+
 def word_groups(q: str, interp: list) -> list[list[str]]:
     """The typed words the page counts (search.offer_terms: a word, or an acronym's own label phrases), a place out."""
     # every word of a recognised place: offer_terms splits « aix en provence » into « aix », « provence » (Codex, PR #123)
     place_words = {w for i in interp or [] if i.get("type") == "lieu" for w in S.fold(i.get("value")).split()}
-    return [g for g in S.offer_terms(q) if not any(set(a.split()) <= place_words for a in g)]
+    return [g for g in either_groups(S.offer_terms(q), interp) if not any(set(a.split()) <= place_words for a in g)]
 
 
 def words_matched(res: dict, q: str, codes: list[str]) -> list[int]:
