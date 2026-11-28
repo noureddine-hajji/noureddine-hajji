@@ -499,10 +499,11 @@ def e4(c: Ctx):
     if not eta or not got.get("Accès estimé hors terminale", "").strip().startswith("12,3 %") \
             or "estimation" not in got.get("Accès estimé hors terminale", "") \
             or "5 propositions pour 41 candidats" not in got.get("Accès estimé hors terminale", "") \
+            or "appliquée au taux" in got.get("Accès estimé hors terminale", "") \
             or got.get("Taux d'accès officiel, tous candidats", "").strip() != "77 %" \
             or not got.get("Admis hors nouveaux bacheliers", "").strip().startswith("61,5 %") or "8 sur 13 admis" not in got.get("Admis hors nouveaux bacheliers", ""):
         bad.append(("a figure in the wrong cell", got))
-    if r["noProfile"] is not None or r["reoAcad"] != acad or "Ordre : l'académie de" not in r["apart"]:
+    if r["noProfile"] is not None or r["reoAcad"] != acad or not re.search(r"Ordre : l'académie d(?:e |')", r["apart"]):
         bad.append(("an académie picked with no profile", r["noProfile"], r["reoAcad"]))
     if not r["meAcad"] or r["meAcad"].get("academie") != acad or r["meAcad"].get("statut") != "reorientation" or r["backNoBac"] is not None:
         bad.append(("status switches with no bac", r["meAcad"], r["backNoBac"]))

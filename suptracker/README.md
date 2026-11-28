@@ -5344,8 +5344,8 @@ points below the 90/100 target. Each fix keeps the existing rules and has a red-
 - **Compléter ma liste** says what each zone was read on (`zoneAxisNote`), like every other zone spot.
 - **Phone tooltips** are a band above the tab bar, never cut by the screen's edge.
 - **Outside terminale**: the lycée aids (mérite, mobilité Parcoursup) are folded with their tiles and the help page for adults
-  is linked (red team AI4); « Selon votre bac » is titled « Selon le bac des candidats en terminale » (AD7); the estimate outside
-  terminale says how it is computed (`reoCell`).
+  is linked (red team AI4); « Selon votre bac » is titled « Selon le bac des candidats en terminale » (AD7); the estimate's method
+  stays said once (REO_METHOD), never repeated on every row of a list (Sarah: 13 phone screens).
 - **Town in « Mon profil »**: a name only ONE commune carries is saved as typed; homonyms still ask to choose (VP4).
 - **Words**: « Hors-profil » (no « statistique »), « l'académie d'Aix-Marseille » (`acadDe`), « Ce n'est pas votre chance
   d'être admis » in L'essentiel's access tile, no PR number or « retraitement du propriétaire » in the public source titles,
@@ -5354,3 +5354,9 @@ points below the 90/100 target. Each fix keeps the existing rules and has a red-
   already prints the pair figure); the « moins de 10 admis » badge says « lecture moins solide »; the ministry's group names of « Où je me situe » are
   displayed in words (`typeName`: « BUT, secteur des services », « l'univers », LA11; keys unchanged); the job page's hiring and
   2030 cards are headed by the family's name, its code kept in « Détail du calcul »; the phone's « i » buttons are 24 px.
+- **Third pass (audit 4 testers)**: the open-days box also reads the engine's word groups on an apprenticeship offer's name
+  (« BTS MCO » near Roubaix: 2 days, now 15; PO5); a warning badge wraps instead of widening Mes vœux (417 px for 390); the
+  formation tabs wrap on a wide screen (« Historique » cut at 1366 px); the quality page prints French dates and decimals
+  (`frStamp`); report labels drop an SQL-escaped apostrophe (`rpLabel`, « Systemes d''information »); a search card says
+  « · académie de Nantes » (never « Angers (Nantes) »); the transfer button is « Copier le lien de transfert »; the prévision card
+  says the target year is not yet published (LA11/LA13).

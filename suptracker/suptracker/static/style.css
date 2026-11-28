@@ -1159,3 +1159,9 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
   .tip:hover::after, .tip:focus::after { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: auto; transform: none; z-index: 60; }
   .tip { width: 24px; height: 24px; }   /* audit 3 (Yanis): a visible target a thumb finds (the 44 px zone stays its ::before) */
 }
+/* audit 3 (Sarah, 1366 px): on a wide screen the formation tabs wrap to a second row rather than hide « Historique » */
+@media (min-width: 721px) {
+  .tabs { flex-wrap: wrap; overflow-x: visible; }
+}
+/* audit 3 (Yanis, Mes vœux 417 px for 390): a warning badge wraps inside its cell, never widens the page */
+.badge.warnb { white-space: normal; }

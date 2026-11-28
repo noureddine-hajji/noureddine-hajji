@@ -786,6 +786,18 @@ process.stdout.write(JSON.stringify([acadDe("Aix-Marseille"), acadDe("Orléans-T
         bad.append(("acadDe / typeName", [x for x, y in zip(o, want) if x != y]))
     if re.search(r"académie de \$\{esc\(acadLabel\(", c.js):
         bad.append("an « académie de ${…} » still printed without the elision")
+    # audit 4 (Dubois): report labels with an SQL-escaped apostrophe, raw ISO stamps and points as decimal marks
+    prog = "\n".join(defn(c.js, n) for n in ("rpLabel", "frStamp")) + """
+process.stdout.write(JSON.stringify([rpLabel("Systemes d''information"), frStamp("2026-11-28T20:39:24+00:00"), frStamp(null)]));"""
+    try:
+        o = node_json(prog)
+    except Exception as e:  # noqa: BLE001
+        o, bad = None, bad + [("rpLabel / frStamp do not run", str(e)[:80])]
+    if o is not None and (o[0] != "Systemes d'information" or "T20" in o[1] or "2026" not in o[1] or "novembre" not in o[1] or o[2] != ""):
+        bad.append(("rpLabel / frStamp", o))
+    vq = defn(c.js, "viewQualite") + defn(c.js, "verificationCard")
+    if re.search(r"\$\{esc\((?:v|pr)\.generated_at\)\}|\$\{esc\(META\.built_at\)\}|\$\{r\.pct_ok \?\? ", vq) or "fmt(r[k], 2)" not in vq:
+        bad.append("the quality page prints a raw stamp or a point as a decimal mark")
     if re.search(r"<br>\$\{esc\(f\.label\)\}<div class=\"muted small\">", c.js):
         bad.append("a ministry group name printed raw in « Où je me situe »")
     if 'nodefile.run([node, "-e", SCAN2_JS' not in Path(__file__).read_text():         # Codex, PR #121: require from the repository
@@ -867,6 +879,8 @@ def la12(c: Ctx):
 
 
 TESTER_MUTANTS = [
+    ("a doubled apostrophe in a report label (audit 4)", """String(x ?? "").replace(/''/g, "'").replace(""", """String(x ?? "").replace("""),
+    ("a raw build stamp (audit 4)", "Construit le ${esc(frStamp(META.built_at))}.", "Construit le ${esc(META.built_at)}."),
     ("académie de Aix (audit 3)", "return /^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${esc(l)}` : `de ${esc(l)}`;", "return `de ${esc(l)}`;"),
     ("a group name raw (audit 3)", "</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.candidates)}", "</span><br>${esc(f.label)}<div class=\"muted small\">${fmt(f.candidates)}"),
     ("BUT Service (audit 3)", '"BUT Service": "BUT, secteur des services", ', ""),

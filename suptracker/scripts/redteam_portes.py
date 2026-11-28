@@ -24,6 +24,7 @@ import json
 import os
 import random
 import re
+import unicodedata
 import shutil
 import socket
 import subprocess
@@ -371,8 +372,13 @@ def own_keep(x, A, home, F, today):
     if F["q"]:
         q = F["q"].lower()
         codes = set(F.get("codes") or ())           # audit 3: the search engine's codes for the words, beside the names' text
-        if not any(cod in codes or q in (A["formations"].get(cod, [""])[0] or "").lower() for cod in x["formations"]) \
-                and q not in (x["nom"] or "").lower():
+        terms = F.get("terms") or []                # and its word groups, read on an offer's name (« mco » = its full title)
+
+        def by_terms(name):
+            t = " " + re.sub(r"[^a-z0-9]+", " ", unicodedata.normalize("NFD", name.lower()).encode("ascii", "ignore").decode()) + " "
+            return bool(terms) and all(any(a in t for a in alts) for alts in terms)
+        if not any(cod in codes or q in (A["formations"].get(cod, [""])[0] or "").lower() or by_terms(A["formations"].get(cod, [""])[0] or "")
+                   for cod in x["formations"]) and q not in (x["nom"] or "").lower():
             return False
     if not x["virtuel"] and home and F["km"]:
         lieux = x.get("lieux") or ([[x["lat"], x["lon"], x["ville"]]] if x["lat"] is not None else [])
@@ -405,7 +411,9 @@ def po5(c: Ctx):
              ({"periode": "avenir", "type": "place", "q": "", "km": 50}, home), ({"periode": "avenir", "type": "ligne", "q": "", "km": 50}, home),
              ({"periode": "avenir", "type": "tous", "q": "droit", "km": 0}, None), ({"periode": "avenir", "type": "tous", "q": "", "km": 50}, None),
              # an acronym the names do not print: the engine's codes find formation 1 (« NDRC » for « BTS Commerce »)
-             ({"periode": "saison", "type": "tous", "q": "ndrc", "km": 0, "codes": ["1"]}, None)]
+             ({"periode": "saison", "type": "tous", "q": "ndrc", "km": 0, "codes": ["1"]}, None),
+             # an offer the engine does not index, found by the engine's word groups on its name (Yanis: « BTS MCO » near Roubaix)
+             ({"periode": "saison", "type": "tous", "q": "bts mco", "km": 0, "codes": [], "terms": [[" bts "], [" mco ", " commerce "]]}, None)]
     lst = {"saison": {"annees": "2026-2027"}, "concours": {}, "formations": [
         {"cod_aff_form": "1", "formation": "BTS Commerce", "etablissement": HOSTILE, "jpo": {"dates": [
             {"uai": "A", "date": "2026-11-01", "virtuel": False, "source": "onisep", "nom": "A"},
@@ -537,6 +545,7 @@ MUTANTS = [
     ("js", "PO5", "the concours ignore the formation", "  if (!poConcQ(k, F)) return [];\n", ""),
     ("js", "PO5", "the remark dropped from the list card", '${x.e.remarque ? ` (${esc(x.e.remarque)})` : ""}', ""),
     ("py", "PO3", "the concours left in each block", "        conc = b.pop(\"concours\", None) if b else None", "        conc = b.get(\"concours\") if b else None"),
+    ("js", "PO5", "the engine's word groups ignored", "      || (F.terms && F.terms.length > 0 &&", "      || (false &&"),
     ("js", "PO5", "the engine's codes ignored", "    const hit = (c) => (F.codes && F.codes.has(c)) ||", "    const hit = (c) =>"),
     ("js", "PO5", "the town sent with the words", "api(`/api/search/codes?q=${encodeURIComponent(q)}`)", "api(`/api/search/codes?q=${encodeURIComponent(q)}&near=${encodeURIComponent((villeDepart() || {}).nom || \"\")}`)"),
     ("js", "PO5", "the radius applied to online sessions", "  if (!x.virtuel && home && F.km) {", "  if (home && F.km) {"),

@@ -1278,7 +1278,7 @@ function rapportDoublettes(rp, prof) {
 // (Management, sciences de gestion et numérique, enseignement X) reads « Management (X) ». Display only: every rule reads the keys.
 const SPE_SHORT = {"MATHS": "Mathématiques", "PC": "Physique-Chimie", "SVT": "SVT", "SES": "SES", "HGGSP": "HGGSP", "LLCER": "LLCER", "HLP": "HLP", "NSI": "NSI", "SI": "Sciences de l'ingénieur", "LLCA": "LLCA", "EPPCS": "EPPCS", "ART": "Arts", "BIOECO": "Biologie-écologie"};
 const speName = (c) => SPE_SHORT[c] || String(c ?? "");
-const rpLabel = (x) => String(x ?? "").replace(/^Autres doublettes$/i, "Autres paires de spécialités").replace(/Msgn\/\s*([^&·]+?)(?=\s*(?:&|·|$))/g, "Management ($1)");
+const rpLabel = (x) => String(x ?? "").replace(/''/g, "'").replace(/^Autres doublettes$/i, "Autres paires de spécialités").replace(/Msgn\/\s*([^&·]+?)(?=\s*(?:&|·|$))/g, "Management ($1)");
 const RP_SPE = {"MATHS": "Mathématiques Spécialité", "PC": "Physique-Chimie Spécialité", "SVT": "Sciences de la vie et de la Terre Spécialité", "SES": "Sciences Economiques et Sociales Spécialité", "HGGSP": "Histoire-Géographie, Géopolitique et Sciences politiques", "LLCER": "Langues, littératures et cultures étrangères et régionales", "HLP": "Humanités, Littérature et Philosophie", "NSI": "Numérique et Sciences Informatiques", "SI": "Sciences de l'ingénieur et sciences physiques", "LLCA": "Littérature et langues et cultures de l'Antiquité", "EPPCS": "Éducation physique, pratiques et culture sportives", "ART": "Art", "BIOECO": "Biologie/Ecologie"};
 const RP_IMP = ["Essentiel", "Très important", "Important", "Complémentaire"];
 const RP_OPTIONS = { maths_expertes: "Mathématiques expertes", maths_complementaires: "Mathématiques complémentaires", dgemc: "Droit et grands enjeux du monde contemporain",
@@ -1949,7 +1949,7 @@ function carteCard(f, ctx, pinned) {
     <div class="rc-badges"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + absBadge(f.cod_aff_form)}${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok ? (z === "autre" ? carteZoneBadge(null, CARTE_OTHER.label) : zoneBadge(z, false, f.large)) : ""}${voieBadges(f)}${autresBadge(f)}`}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     <div class="rc-main">${title}
       <div class="rc-sub">${esc(f.formation)}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
-      <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
+      <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
     </div>
     ${f.stats === false ? `<p class="small muted">Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(ctx.session)}</span> <strong class="cf-big">${pct(f.taux_acces_ens)}</strong> <span class="muted small">officiel</span></div></div>
     ${carteMore(f, ctx.reo)}
@@ -2940,7 +2940,7 @@ async function loadJpoListe(ids, marker) {
 // sorted by date, then distance, never by a figure; the coverage printed is the one measured at build.
 const PO_KM = [20, 50, 100, 200, 0];
 const PO_PAGE = 40;
-const poUI = { km: 50, type: "tous", periode: "avenir", q: "", n: PO_PAGE, codes: null, seq: 0 };
+const poUI = { km: 50, type: "tous", periode: "avenir", q: "", n: PO_PAGE, codes: null, terms: null, seq: 0 };
 function poKeep(x, A, home, F, today) {
   if (F.periode === "avenir" && (x.fin || x.date) < today) return false;
   if (F.type === "place" && x.virtuel) return false;
@@ -2948,7 +2948,11 @@ function poKeep(x, A, home, F, today) {
   if (F.q) {
     const q = foldText(F.q);
     // audit 3 (Léa): the search engine's own codes for the words (acronyms: « BUT GEA », « IFSI »), else the names' text
-    const hit = (c) => (F.codes && F.codes.has(c)) || foldText(((A.formations[c] || [])[0]) || "").includes(q);
+    // and, for an apprenticeship offer the engine does not index, the engine's own word groups (« mco » = « management
+    // commercial operationnel »), read on its name like the search page's offers (carteOfferMatch)
+    const name = (c) => ((A.formations[c] || [])[0]) || "";
+    const hit = (c) => (F.codes && F.codes.has(c)) || foldText(name(c)).includes(q)
+      || (F.terms && F.terms.length > 0 && F.terms.every((alts) => alts.some((a) => ` ${foldText(name(c)).replace(/[^a-z0-9]+/g, " ")} `.includes(a))));
     if (!x.formations.some(hit) && !foldText(x.nom || "").includes(q)) return false;
   }
   if (!x.virtuel && home && F.km) {
@@ -3096,7 +3100,7 @@ async function viewPortesOuvertes() {
   const qbox = document.getElementById("po-q");
   let qt = null;
   if (qbox) qbox.oninput = () => {
-    poUI.q = qbox.value; poUI.codes = null; poUI.n = PO_PAGE; draw();
+    poUI.q = qbox.value; poUI.codes = null; poUI.terms = null; poUI.n = PO_PAGE; draw();
     clearTimeout(qt);
     const q = qbox.value.trim(), seq = ++poUI.seq;
     if (q.length < 2) return;
@@ -3104,7 +3108,7 @@ async function viewPortesOuvertes() {
       let d = null;
       try { d = await api(`/api/search/codes?q=${encodeURIComponent(q)}`); } catch (e) { return; }
       if (seq !== poUI.seq || $view.dataset.rendered !== marker || d.partial) return;
-      poUI.codes = new Set(d.codes || []); draw();
+      poUI.codes = new Set(d.codes || []); poUI.terms = Array.isArray(d.terms) ? d.terms : null; draw();
     }, 350);
   };
   draw();
@@ -3919,7 +3923,7 @@ function previsionCard(p) {
     return `<details ${open ? "open" : ""}><summary><strong>${esc(title)}</strong> (${its.length})</summary><div class="scroll"><table>
       <tr><th>Indicateur</th><th class="num">${esc(p.last_session)} publié</th><th class="num">${esc(p.target)} estimé (fourchette à ${fmt(100 * p.level, 0)}\u00a0%)</th><th>Testé sur ${esc(p.holdout)}</th></tr>${rows}</table></div></details>`;
   };
-  return `<div class="card"><h2>Prévision ${esc(p.target)} ${tip("prevision")}</h2>
+  return `<div class="card"><h2>Prévision ${esc(p.target)} ${tip("prevision")}</h2><p class="small muted">Les chiffres officiels de ${esc(p.target)} ne sont pas encore publiés par le ministère : ces fourchettes en tiennent lieu en attendant.</p>
     <p class="small">Fourchettes estimées pour la campagne ${esc(p.target)} à partir des campagnes passées de cette formation. La méthode a été réglée sur ${esc(p.calibration)} puis testée sur ${esc(p.holdout)} sans l'avoir vue : la dernière colonne dit combien de vraies valeurs ${esc(p.holdout)} sont tombées dans leur fourchette (objectif ${fmt(100 * p.level, 0)}\u00a0%).</p>
     ${PV_GROUPS.map((g) => block(g, false)).join("")}
     <p class="muted small">Ce sont des estimations, pas des chiffres officiels, et jamais des chances d'admission. Chaque fourchette est calculée séparément. Les petites formations ont des fourchettes plus larges.</p></div>`;
@@ -4341,13 +4345,15 @@ function qualCol(k) {
   m = /^pct_linked_(\d{4})$/.exec(k); if (m) return `% reliées à ${m[1]}`;
   return { pct_full_span: "% suivies sur toutes les campagnes", pct_full_span_exact: "% suivies, lien exact", pct_with_inferred_link: "% avec un lien déduit" }[k] || k;
 }
+// audit 3 (Dubois): a build or report time in French words, never the raw ISO stamp
+const frStamp = (s) => { const d = new Date(s); return s && !Number.isNaN(d.getTime()) ? d.toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }) : String(s ?? ""); };
 function verificationCard(v) {
   if (!v) return `<div class="card"><h2>Vérification des chiffres officiels</h2><p class="muted">Aucun rapport publié pour ce build.</p></div>`;
   const st = (x) => ({ pass: "✓", fail: "✗", upstream_inconsistency: "incohérence du fichier officiel (reproduite à l'identique)" }[x] || "–");
   return `<div class="card"><h2>Vérification des chiffres officiels : ${esc(QUAL_STATUS[v.overall] || v.overall)}</h2>
-    <p class="muted small">Rapport du ${esc(v.generated_at)}. Les totaux publiés doivent se recouper, campagne par campagne (« contrôle » = un recoupement qui vérifie seulement le dénominateur).</p>
+    <p class="muted small">Rapport du ${esc(frStamp(v.generated_at))}. Les totaux publiés doivent se recouper, campagne par campagne (« contrôle » = un recoupement qui vérifie seulement le dénominateur).</p>
     <div class="scroll"><table><tr><th>Contrôle</th><th>Session</th><th class="num">Évaluables</th><th class="num">Écarts</th><th class="num">% ok</th><th>Statut</th></tr>
-    ${v.identities.map((r) => `<tr><td>${esc(QUAL_CHECK[r.check] || r.check)}${r.primary ? "" : ` <span class="badge">contrôle</span>`}</td><td>${r.session}</td><td class="num">${fmt(r.n_evaluable)}</td><td class="num">${fmt(r.n_violations)}</td><td class="num">${r.pct_ok ?? "—"}</td><td>${st(r.status)}</td></tr>`).join("")}
+    ${v.identities.map((r) => `<tr><td>${esc(QUAL_CHECK[r.check] || r.check)}${r.primary ? "" : ` <span class="badge">contrôle</span>`}</td><td>${r.session}</td><td class="num">${fmt(r.n_evaluable)}</td><td class="num">${fmt(r.n_violations)}</td><td class="num">${r.pct_ok == null ? "—" : fmt(r.pct_ok, 2)}</td><td>${st(r.status)}</td></tr>`).join("")}
     ${(v.taux_raw || []).map((r) => `<tr><td>Taux d'accès = fichier officiel brut</td><td>${r.session}</td><td class="num">${fmt(r.n_upstream)}</td><td class="num">${fmt(r.n_mismatch)}</td><td></td><td>${st(r.status)}</td></tr>`).join("")}
     ${(v.taux_live || []).map((r) => `<tr><td>Taux d'accès = site officiel en direct (échantillon)</td><td>${r.session}</td><td class="num">${fmt(r.n_sampled)}</td><td class="num">${fmt(r.n_mismatch)}</td><td></td><td>${st(r.status)}</td></tr>`).join("")}
     </table></div></div>`;
@@ -4361,15 +4367,15 @@ async function viewQualite() {
   const cols = c.rows.length ? Object.keys(c.rows[0]) : [];
   const audit = META.schema_audit.filter((a) => a.status !== "keyword");
   const personaCard = pr ? `<div class="card"><h2>Calibration de « Où je me situe » : ${esc(QUAL_STATUS[pr.overall] || pr.overall)}</h2>
-    <p class="muted small">Un profil type (Mathématiques + SES, mention assez bien) relu à chaque mise à jour : ${fmt(pr.checks.filter((c) => c.ok).length)} contrôles réussis sur ${fmt(pr.checks.length)}. Rapport du ${esc(pr.generated_at)}.</p>
+    <p class="muted small">Un profil type (Mathématiques + SES, mention assez bien) relu à chaque mise à jour : ${fmt(pr.checks.filter((c) => c.ok).length)} contrôles réussis sur ${fmt(pr.checks.length)}. Rapport du ${esc(frStamp(pr.generated_at))}.</p>
     <details class="more-card"><summary>Voir la liste des contrôles (noms techniques)</summary><table>${pr.checks.map((c) => `<tr><td>${esc(c.check)}</td><td>${c.ok ? "✓" : "✗"}</td></tr>`).join("")}</table></details></div>` : "";
   $view.innerHTML = `<div class="card"><h1>Qualité des données</h1><p class="muted small">Les contrôles faits à chaque mise à jour des chiffres officiels.</p></div>` + verificationCard(v) + personaCard + `<div class="card"><h2>Formations suivies d'une année à l'autre (référence ${c.anchor}) ${tip("lineage")}</h2><div class="scroll"><table>
     <tr>${cols.map((k) => `<th class="${k === "fili" ? "" : "num"}">${esc(qualCol(k))}</th>`).join("")}</tr>
-    ${c.rows.map((r) => `<tr>${cols.map((k) => `<td class="${k === "fili" ? "" : "num"}">${esc(r[k])}</td>`).join("")}</tr>`).join("")}</table></div></div>
+    ${c.rows.map((r) => `<tr>${cols.map((k) => `<td class="${k === "fili" ? "" : "num"}">${typeof r[k] === "number" ? fmt(r[k], 2) : esc(r[k])}</td>`).join("")}</tr>`).join("")}</table></div></div>
   <div class="card"><h2>Harmonisation des fichiers</h2><p class="muted small">D'une année à l'autre, le ministère renomme parfois une colonne ou n'en publie pas : la colonne est alors reliée à son nouveau nom, ou laissée vide (jamais devinée).</p>
     <details class="more-card"><summary>Voir les colonnes concernées (noms techniques)</summary><div class="scroll"><table><tr><th>Session</th><th>Champ canonique</th><th>Colonne amont</th><th>Statut</th></tr>
     ${audit.map((a) => `<tr><td>${a.session ?? ""}</td><td>${esc(a.canonical)}</td><td>${esc(a.upstream ?? "—")}</td><td>${esc(a.status)}</td></tr>`).join("")}</table></div></details>
-    <p class="muted small">Construit le ${esc(META.built_at)}.</p></div>`;
+    <p class="muted small">Construit le ${esc(frStamp(META.built_at))}.</p></div>`;
 }
 
 
@@ -6252,7 +6258,7 @@ function reoWhy(b, ok) {
 }
 function reoCell(b) {
   if (!b || b.acces_estime == null) return `—<div class="estim">${esc(reoWhy(b, ""))}</div>`;
-  return `${pct1(b.acces_estime)}${estimTag(`${b.plafonne ? "plafonnée à 100 % · " : ""}${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale${b.propositions === 0 ? " : rare cette année-là, pas forcément fermé" : ""} ; leur part de propositions comparée à celle de tous les candidats, appliquée au taux d'accès officiel`, true)}`;
+  return `${pct1(b.acces_estime)}${estimTag(`${b.plafonne ? "plafonnée à 100 % · " : ""}${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale${b.propositions === 0 ? " : rare cette année-là, pas forcément fermé" : ""}`, true)}`;
 }
 // audit PR 6 (2026-11-24): an adult who goes back to studies: the public services that help (aide.ADULTES through META.reprise,
 // the same list as the help page), folded so the list of formations stays near the top; official links only, every string escaped
@@ -6804,7 +6810,7 @@ function transferCard() {
     <p class="small">Pour retrouver votre liste et votre profil sur votre téléphone ou sur un autre ordinateur, ouvrez ce lien sur l'autre appareil, ou scannez le QR code avec lui. Le lien contient ${what}. Il ne contient ni votre académie, ni votre lycée, ni votre ville : indiquez-les à nouveau dans « Mon profil ».</p>
     <p class="small"><strong>Ce lien est pour vous seul</strong>${hasProf && !isReo(prof) ? " : il contient votre moyenne" : ""}. Pour montrer votre liste à un proche, utilisez plutôt « Partager ou imprimer ma liste ».</p>
     <div class="share-row"><input id="tr-url" type="text" readonly aria-label="Lien de transfert vers mon autre appareil" value="">
-      <button type="button" id="tr-copy">Copier le lien</button><button type="button" id="tr-qr">Afficher le QR code</button></div>
+      <button type="button" id="tr-copy">Copier le lien de transfert</button><button type="button" id="tr-qr">Afficher le QR code</button></div>
     <div id="tr-qrbox" class="qr-box"></div>
     <p class="small muted" id="tr-msg" aria-live="polite"></p>
     <p class="small muted">Le lien n'est jamais envoyé au serveur : tout se passe après le « # », dans vos navigateurs, et rien n'est enregistré. Vos brouillons de projets motivés restent sur cet appareil.</p></section>`;
