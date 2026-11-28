@@ -334,7 +334,7 @@ const cs = JSON.parse(require('fs').readFileSync(0, 'utf8')); process.stdout.wri
 
 
 SPOTS = (r"zoneBadge\(f\.zone, f\.uncertain, f\.large\)\}\$\{zoneAxisNote\(f\)\}",
-         r"zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}",
+         r"zoneBadge\(v\.zone, v\.uncertain \|\| \(v\.zone === \"securite\" && !!v\.small_cohort\), v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}",
          r"zoneBadge\(a\.zone, false, a\.large && !a\.uncertain\)\}\$\{zoneAxisNote\(a\)\}",
          r"else if \(target && target\.taux_zone_source\) el\.querySelector\(\"\.sum-note\"\)\.textContent",
          # audit 3: « Compléter ma liste » and the search card (its zones answer carries what each zone was read on)
