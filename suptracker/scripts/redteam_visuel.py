@@ -477,7 +477,7 @@ process.stdout.write(JSON.stringify(out));
 
 
 def charts_ok(js: str) -> tuple[bool, str]:
-    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const fmt = ")))
+    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ")))
     defs = [top(js, n) for n in ("COLORS", "DASHES", "seriesDash", "chartName", "PHONE_CHART", "lineChart", "stackedBars", "lineLegend")]
     r = node(helpers + "\n" + "\n".join(defs) + CHART_PROG)
     if r is None:

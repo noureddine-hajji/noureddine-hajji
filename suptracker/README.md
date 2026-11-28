@@ -5347,8 +5347,8 @@ points below the 90/100 target. Each fix keeps the existing rules and has a red-
   is linked (red team AI4); « Selon votre bac » is titled « Selon le bac des candidats en terminale » (AD7); the estimate's method
   stays said once (REO_METHOD), never repeated on every row of a list (Sarah: 13 phone screens).
 - **Town in « Mon profil »**: a name only ONE commune carries is saved as typed; homonyms still ask to choose (VP4).
-- **Words**: « Hors-profil » (no « statistique »), « l'académie d'Aix-Marseille » (`acadDe`), « Ce n'est pas votre chance
-  d'être admis » in L'essentiel's access tile, no PR number or « retraitement du propriétaire » in the public source titles,
+- **Words**: « Hors-profil » (no « statistique »), « l'académie d'Aix-Marseille » (`acadDe`), « Ce n'est pas une chance
+  d'admission » in L'essentiel's access tile, no PR number or « retraitement du propriétaire » in the public source titles,
   and the 10 map names with an SQL-escaped apostrophe (« L''ALIMENTATION ») written back as one (`harmonize.CARTO_QUOTES`, TY6).
 - **Second pass on the testers' notes**: « Compléter ma liste » says what its zones were read on (ZP7; the search card
   already prints the pair figure); the « moins de 10 admis » badge says « lecture moins solide »; the ministry's group names of « Où je me situe » are
