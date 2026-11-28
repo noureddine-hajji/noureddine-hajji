@@ -5149,15 +5149,23 @@ evaluation grid weighs five fields (« Résultats scolaires », « Engagement et
 
 **What changes.**
 - **The filter:** one dropdown « Ce que regarde le jury » on the search page.
-  - Five fields, three levels each (« Peu », « Moyen », « Beaucoup »), drawn as gradation bars 1 to 3, with their words and % range
-    (« Beaucoup : 25 % ou plus »).
+  - Five fields, FIVE levels each since 2026-11-28 (owner; three before): « Très peu », « Peu », « Moyennement », « Beaucoup »,
+    « Énormément », drawn as gradation bars 1 to 5, with their words and % range (« Énormément : 60 % ou plus »).
   - Several levels of a field are OR, several fields AND; each level is counted with the other filters applied.
   - A formation whose fiche publishes no verified grid is left out when a level is ticked, and the dropdown and the list say how many.
-- **The levels** (`jury.py`) follow a fixed rule measured on the grids at every build, never typed: two cut points, multiples of
-  5 %, every band at least a tenth of the grids, the bands nearest a third each. On 2026-11-27 the cut points were:
-  - Résultats scolaires 30 / 45 %;
-  - Engagement et activités 5 / 10 %;
-  - Motivation, Savoir-être and Méthodes de travail 15 / 25 %.
+- **The levels** (`jury.py`) follow a fixed rule measured on the grids, never typed.
+  - Four cut points, taken among 1 % and the multiples of 5 %.
+  - Every band holds at least a twentieth of the grids, and the bands are as near a fifth each as possible.
+  - A cut at 1 % makes « 0 % » a level of its own: the field the fiche does not count at all. Without it, « Engagement et activités »
+    could not have five levels: 28 % of the grids give it 0 %, a quarter 5 %, a quarter 10 %.
+  - The levels' keys changed (`n1`…`n5`), so a selection saved under the three-level filter is dropped, never read with another meaning.
+  - On 2026-11-28 the cut points were:
+    - Résultats scolaires: 25 / 35 / 45 / 60 %;
+    - Engagement et activités: 1 / 5 / 10 / 15 % (« 0 % », « de 1 à 4 % », « de 5 à 9 % », « de 10 à 14 % », « 15 % ou plus »);
+    - Motivation: 10 / 20 / 25 / 30 %;
+    - Savoir-être: 10 / 15 / 20 / 25 %;
+    - Méthodes de travail: 1 / 15 / 20 / 25 %.
+  - Each band holds 7 % to 27 % of the grids.
 - **Published weights only:** a field the grid does not list weighs 0 %. Never a note, a ranking or a chance, and the list is never
   sorted by a weight. The card's folded block prints the five weights, with « la fiche fait foi ».
 - **The weights** travel in the search layer's base (`carte._layer`, key `jury`), and the cut points travel in `META.jury`
@@ -5166,13 +5174,14 @@ evaluation grid weighs five fields (« Résultats scolaires », « Engagement et
   « Détail du calcul », and the five-level filter stays.
 
 **Red team** `scripts/redteam_jury.py` (JU1-JU8), run by `tests/test_jury.py`:
-- **JU1:** re-derives the cut points, including crafted skewed fields and an unverified grid.
+- **JU1:** re-derives the cut points with its own search, including crafted skewed fields (the engagement shape) and an unverified grid.
 - **JU2:** checks the layer.
 - **JU3:** checks the page's twins and the filter.
 - **JU4:** checks what a student reads.
 - **JU5:** checks the API and the removed filter.
 - **JU6 (browser, nightly):** checks the page in a browser.
-- **JU7:** a mutation test, 14/14 caught.
+- **JU7:** a mutation test, 20/20 caught (five levels: no « 0 % » level, a third instead of a fifth, a tenth instead of a twentieth,
+  a band's words off by one, three levels again on the page).
 
 ## Portes ouvertes et webinaires de ma liste (owner, 2026-11-27, PR 16)
 

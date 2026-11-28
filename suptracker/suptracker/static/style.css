@@ -816,7 +816,8 @@ footer .legal-links a { min-height: 24px; display: inline-flex; align-items: cen
 .jury-row .jlev { display: flex; align-items: center; gap: 6px; }
 .jbars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; flex: none; }
 .jbars i { display: block; width: 5px; border: 1px solid var(--ink); background: transparent; }
-.jbars i:nth-child(1) { height: 6px; } .jbars i:nth-child(2) { height: 10px; } .jbars i:nth-child(3) { height: 14px; }
+.jbars i:nth-child(1) { height: 2px; } .jbars i:nth-child(2) { height: 5px; } .jbars i:nth-child(3) { height: 8px; }
+.jbars i:nth-child(4) { height: 11px; } .jbars i:nth-child(5) { height: 14px; }   /* five levels (2026-11-28), whole steps of 3 px */
 .jbars i.on { background: var(--ink); }
 .dd-panel i { display: inline-block; width: 10px; height: 10px; margin: 0 4px; vertical-align: middle; }
 .dd-panel i.lg-securite, .dd-panel i.lg-autre { border-radius: 50%; }
