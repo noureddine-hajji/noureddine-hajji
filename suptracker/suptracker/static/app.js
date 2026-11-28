@@ -3007,7 +3007,7 @@ async function viewApresJuin() {
     g.classez && ev("classement") && ev("classement").verifie ? `Entre le ${ajDay(ev("classement").debut)} et le ${frDate(ev("classement").fin)} inclus : classez vos vœux en attente.` : ""].filter(Boolean);
   const comp = ev("complementaire");
   const vx = L && (L.voeux || []).length ? `<ul class="aj-voeux">${L.voeux.map((v) => v.connu
-    ? `<li><a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a> <span class="muted small">${esc(v.formation)}${v.ville ? ` · ${esc(v.ville)}` : ""}</span><br><span class="small">${v.appel ? `Sur sa fiche, onglet « Y entrer » : jusqu'où sa liste a été appelée en ${esc(v.session)}.` : "Sa fiche ne publie pas jusqu'où sa liste a été appelée."}</span></li>`
+    ? `<li><a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a> <span class="muted small">${esc(v.formation)}${v.ville ? ` · ${esc(v.ville)}` : ""}</span><br><span class="small">${v.appel ? `Sur sa fiche, onglet « Y entrer » : jusqu'où sa liste a été appelée${v.appel !== v.session ? " (dernière année publiée)" : ""} en ${esc(v.appel)}.` : "Sa fiche ne publie pas jusqu'où sa liste a été appelée."}</span></li>`
     : `<li class="muted small">Formation ${esc(v.cod_aff_form)} : introuvable dans les chiffres publiés.</li>`).join("")}</ul>`
     : `<p class="small">Votre liste est vide. <a href="#/voeux">Ouvrir Mes vœux</a></p>`;
   $view.innerHTML = `<div class="card"><h1>Après le 1er juin : les réponses des formations</h1>

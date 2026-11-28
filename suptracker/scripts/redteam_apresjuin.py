@@ -270,12 +270,14 @@ def aj3(c: Ctx):
     con.execute("ALTER TABLE core.formation_year ADD COLUMN g_ea_lib_vx VARCHAR; ALTER TABLE core.formation_year ADD COLUMN lib_for_voe_ins VARCHAR;"
                 "ALTER TABLE core.formation_year ADD COLUMN ville_etab VARCHAR")
     con.execute("UPDATE core.formation_year SET g_ea_lib_vx = 'Lycée ' || session, lib_for_voe_ins = 'BTS', ville_etab = 'Lyon'")
-    M.APL = types.SimpleNamespace(for_formation=lambda con, cod: [{"groupes": [1]}] if cod == "1" else [])
+    # Codex (PR #130): ranks published for 2023 only, none for the latest campaign (2025): the call is said « en 2023 »
+    M.APL = types.SimpleNamespace(for_formation=lambda con, cod: [{"session": 2023, "groupes": [1]}, {"session": 2025, "groupes": []}]
+                                  if cod == "1" else [{"session": 2025, "groupes": []}])
     v = M.voeux(con, ["1", "9", "404"])["voeux"]
     if [x.get("etablissement") for x in v] != ["Lycée 2025", "Lycée 2025", None] or [x["connu"] for x in v] != [True, True, False]:
         bad.append(("names from the latest campaign", v))
-    if [x.get("appel") for x in v[:2]] != [True, False]:
-        bad.append(("call link flag", v))
+    if [x.get("appel") for x in v[:2]] != [2023, None]:
+        bad.append(("the call's campaign: the latest with published ranks, never the latest campaign", v))
     if any(k in json.dumps(v) for k in ("taux", "profondeur", "rang")):
         bad.append("a figure beside the list")
     if c.real:
@@ -289,6 +291,13 @@ def aj3(c: Ctx):
             rr = cl.get(f"/api/apres-juin/voeux?ids={q}")
             if rr.status_code != code or "no-store" not in rr.headers.get("cache-control", ""):
                 bad.append(("list", q[:12], rr.status_code))
+        # Codex (PR #130): formation 6176 has calling ranks for 2022-2024 only: its line names 2024, never its latest campaign
+        x = cl.get("/api/apres-juin/voeux?ids=6176").json()["voeux"][0]
+        import suptracker.appel as APL_REAL
+        with duckdb.connect(str(c.db), read_only=True) as rc:
+            want = max((r["session"] for r in APL_REAL.for_formation(rc, "6176") if r.get("groupes")), default=None)
+        if x.get("connu") and (type(x["appel"]) is not type(want) or x["appel"] != want):
+            bad.append(("the call named for a campaign without published ranks", x, want))
     return not bad, f"problems {bad[:4]}"
 
 
@@ -326,7 +335,7 @@ def page_case(**kw) -> dict:
             "liens": {"parcoursup": "https://www.parcoursup.gouv.fr/"}}
     page.update(kw.pop("page", {}))
     return {"ids": kw.get("ids", ["1", "2"]), "page": page,
-            "list": kw.get("list", {"voeux": [{"cod_aff_form": "1", "connu": True, "session": 2025, "etablissement": HOSTILE, "formation": HOSTILE, "ville": HOSTILE, "appel": True},
+            "list": kw.get("list", {"voeux": [{"cod_aff_form": "1", "connu": True, "session": 2025, "etablissement": HOSTILE, "formation": HOSTILE, "ville": HOSTILE, "appel": 2023},
                                               {"cod_aff_form": "2", "connu": False}]})}
 
 
@@ -372,7 +381,8 @@ def page_problems(o: list[str]) -> list:
         bad.append(("no link to the search filter", None))
     if "Votre liste est vide" not in empty or "#/voeux" not in empty:
         bad.append(("empty list", None))
-    if "#/f/1" not in full or "jusqu'où sa liste a été appelée" not in full or "introuvable" not in full:
+    if "#/f/1" not in full or "jusqu'où sa liste a été appelée (dernière année publiée) en 2023" not in full or "appelée en 2025" in full \
+            or "introuvable" not in full:
         bad.append(("per vœu: name, link or unknown code", None))
     if "À partir du" in nodate or "Pendant la phase complémentaire" not in nodate or "4479" in nodate:
         bad.append(("an unverified date or a missing persistence shown", None))
@@ -527,8 +537,11 @@ MUTANTS = [
     ("apres_juin", "AJ2", "the repeat counted on the wrong side", "count(*) FILTER (WHERE x.acc_pc > 0 AND y.acc_pc > 0)",
      "count(*) FILTER (WHERE y.acc_pc > 0)"),
     ("apres_juin", "AJ3", "names from the oldest campaign", "ORDER BY session DESC LIMIT 1", "ORDER BY session LIMIT 1"),
-    ("apres_juin", "AJ3", "a depth beside the list", '"appel": any(x.get("groupes") for x in APL.for_formation(con, cod))}',
-     '"appel": any(x.get("groupes") for x in APL.for_formation(con, cod)), "profondeur": 0.5}'),
+    ("apres_juin", "AJ3", "a depth beside the list", '"appel": max((x["session"] for x in APL.for_formation(con, cod) if x.get("groupes")), default=None)})',
+     '"appel": max((x["session"] for x in APL.for_formation(con, cod) if x.get("groupes")), default=None), "profondeur": 0.5})'),
+    ("apres_juin", "AJ3", "the call said for the latest campaign (Codex)", 'max((x["session"] for x in APL.for_formation(con, cod) if x.get("groupes")), default=None)})',
+     'max((x["session"] for x in APL.for_formation(con, cod)), default=None)})'),
+    ("js", "AJ4", "the page names the latest campaign (Codex)", "en ${esc(v.appel)}.` : ", "en ${esc(v.session)}.` : "),
     ("api", "AJ3", "the list route records an event", "    return AJ.voeux(_con().cursor(), cods)", "    A.record('voeux')\n    return AJ.voeux(_con().cursor(), cods)"),
     ("cache", "AJ3", "the list shared-cached", '(r"/api/apres-juin/voeux", NO_STORE', '(r"/api/apres-juin/voeux", PUBLIC'),
     ("js", "AJ4", "a stored name not escaped", '${esc(v.etablissement)}</a> <span class="muted small">${esc(v.formation)}${v.ville',

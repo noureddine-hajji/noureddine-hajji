@@ -69,7 +69,9 @@ def page(con) -> dict:
 
 def voeux(con, ids: list[str]) -> dict:
     """Each vœu of the list (codes only): its name in its latest campaign and whether its own page shows how far its list was
-    called (appel.for_formation). Nothing else: no depth, no rate, no rank beside the list."""
+    called (appel.for_formation): `appel` = the LATEST campaign whose calling ranks are published, else None (Codex, PR #130: a
+    formation whose latest campaign has no ranks must not be said called « en <latest> »). Nothing else: no depth, no rate, no rank
+    beside the list."""
     out = []
     for cod in ids[:MAX_IDS]:
         r = con.execute("""SELECT session, g_ea_lib_vx, lib_for_voe_ins, ville_etab FROM core.formation_year
@@ -78,5 +80,5 @@ def voeux(con, ids: list[str]) -> dict:
             out.append({"cod_aff_form": cod, "connu": False})
             continue
         out.append({"cod_aff_form": cod, "connu": True, "session": r[0], "etablissement": r[1], "formation": r[2], "ville": r[3],
-                    "appel": any(x.get("groupes") for x in APL.for_formation(con, cod))})
+                    "appel": max((x["session"] for x in APL.for_formation(con, cod) if x.get("groupes")), default=None)})
     return {"voeux": out}
