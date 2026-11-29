@@ -4051,10 +4051,11 @@ small defects; each is fixed with its red-team check and seeded bugs.
   OWN route (`partVoie`: terminale technologique or professionnelle, with their own method texts; générale with no profile); the route
   table of « Où je me situe » says « Peu courant avec votre bac » (`gateLabel`), never « avec vos spécialités ». Red team W9, 4 mutants.
 - **One town per point.** « EDHEC Lille » read « Roubaix · 209 km » while its point is at Issy-les-Moulineaux. `carte.ville_cours`: when
-  the cartographie's commune differs from the ministry's town AND the point lies more than 50 km from that town's centre (API Géo, same
-  département), the layer, Mes vœux, Plan B (through `journey.stage2`) and the formation page (« Cours à … d'après la carte Parcoursup
-  (établissement : …) ») print the cartographie's commune: 20 formations on the 2025 warehouse. Red team CO9 (own rule on 10 crafted rows
-  and the real warehouse, the answers compared), 6 mutants.
+  the cartographie's commune differs from the ministry's town, the SERVED point (the one the map, Mes vœux and Plan B use) lies more than
+  50 km from that town's centre (API Géo, same département), and the cartographie's own point is that point (within 5 km: Codex, PR #136,
+  « Bègles » would have been printed on a point in Lille), the layer, Mes vœux, Plan B (through `journey.stage2`) and the formation page
+  (« Cours à … d'après la carte Parcoursup (établissement : …) ») print the cartographie's commune: 13 formations on the 2025 warehouse.
+  Red team CO9 (own rule on 13 crafted rows and the real warehouse, the layer's town at its own point, the answers compared), 7 mutants.
 - **The few-admits warning in its tab.** The nightly browser check MB5 was red on `main` (tabs at 1,648 px on a phone for 24466,
   budget 1,599): the « peu d'admis » caveat (9 admits) sat above L'essentiel. It is about the admits' shares, so it now opens « Y entrer »,
   in plain words (« Peu d'admis (9) : les parts d'admis par bac, par mention ou par origine reposent sur trop peu d'élèves… »); every

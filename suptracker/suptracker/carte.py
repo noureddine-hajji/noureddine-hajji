@@ -628,6 +628,7 @@ def dec(v, kinds: list, strings: list, top: bool = False):
 # same département), the page prints the cartographie's commune (« EDHEC Lille », Roubaix, taught at Issy-les-Moulineaux, 218 km).
 # Neighbouring campuses (Villeneuve-d'Ascq for Lille) stay as they are; a town with no centre known is never changed.
 LIEU_KM = 50
+LIEU_MEME_KM = 5          # Codex (PR #136): the commune is the served point's only when the cartographie's own point is that point
 
 
 def _ville_key(s: str | None) -> str:
@@ -637,11 +638,16 @@ def _ville_key(s: str | None) -> str:
 
 
 def ville_cours_of(rows, centres: dict) -> dict:
-    """rows: (code, ministry town, département code, cartographie commune, lat, lon); centres: {(town key, dep): (lat, lon)}.
-    {code: cartographie commune} for the formations taught far from the ministry's town (the rule above)."""
+    """rows: (code, ministry town, département code, cartographie commune, served lat, served lon, cartographie lat, cartographie lon);
+    centres: {(town key, dep): (lat, lon)}. {code: cartographie commune} for the formations whose SERVED point (the one the map,
+    Mes vœux and Plan B use) lies more than LIEU_KM from the ministry's town, when the cartographie's commune is that point's
+    (its own point within LIEU_MEME_KM of it; Codex, PR #136: « Bègles » printed on a point in Lille)."""
     out = {}
-    for cod, ville, dep, commune, lat, lon in rows:
-        if not commune or lat is None or lon is None or _ville_key(commune) == _ville_key(ville):
+    for cod, ville, dep, commune, lat, lon, clat, clon in rows:
+        if not commune or lat is None or lon is None or clat is None or clon is None or _ville_key(commune) == _ville_key(ville):
+            continue
+        same = PB.haversine_km((lat, lon), (clat, clon))
+        if same is None or same > LIEU_MEME_KM:
             continue
         c = centres.get((_ville_key(ville), dep))
         km = PB.haversine_km(c, (lat, lon)) if c else None
@@ -665,7 +671,8 @@ def ville_cours(con) -> dict:
             return {}
         rows = con.execute("""
             WITH s AS (SELECT max(session) AS s FROM core.formation_year)
-            SELECT f.cod_aff_form, any_value(f.ville_etab), any_value(f.dep), any_value(c.commune), any_value(c.lat), any_value(c.lon)
+            SELECT f.cod_aff_form, any_value(f.ville_etab), any_value(f.dep), any_value(c.commune), any_value(f.lat), any_value(f.lon),
+                   any_value(c.lat), any_value(c.lon)
             FROM core.formation_year f JOIN s ON s.s = f.session JOIN core.cartographie c ON c.cod_aff_form = f.cod_aff_form
             GROUP BY 1""").fetchall()
         return ville_cours_of(rows, centres)

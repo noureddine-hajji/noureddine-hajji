@@ -1100,8 +1100,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   tests the site with a class in January.
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
-  the student's route (`partVoie`, `gateLabel`, W9); a formation taught > 50 km from the ministry's town shows the cartographie's commune
-  everywhere its distance is shown (`carte.ville_cours`, CO9).
+  the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's
+  commune everywhere its distance is shown, only when the cartographie's own point is that point (<= 5 km; Codex) (`carte.ville_cours`, CO9).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

@@ -688,10 +688,12 @@ def own_km(a, b) -> float:
     return 2 * 6371.0 * math.asin(math.sqrt(h))
 
 
-def own_ville_cours(rows, centres, limit=50) -> dict:
+def own_ville_cours(rows, centres, limit=50, same=5) -> dict:
+    """Rows: (code, ministry town, dep, cartographie commune, SERVED lat, lon, cartographie lat, lon). Codex (PR #136): the commune
+    names the served point only when the cartographie's own point is that point."""
     out = {}
-    for cod, ville, dep, commune, lat, lon in rows:
-        if not commune or lat is None or lon is None or own_key(commune) == own_key(ville):
+    for cod, ville, dep, commune, lat, lon, clat, clon in rows:
+        if not commune or None in (lat, lon, clat, clon) or own_key(commune) == own_key(ville) or own_km((lat, lon), (clat, clon)) > same:
             continue
         c = centres.get((own_key(ville), dep))
         if c and own_km(c, (lat, lon)) > limit:
@@ -699,14 +701,18 @@ def own_ville_cours(rows, centres, limit=50) -> dict:
     return out
 
 
-CO9_ROWS = [("1", "Roubaix", "59", "Issy-les-Moulineaux", 48.819, 2.275),        # 218 km: the point's commune
-            ("2", "Lille", "59", "Villeneuve-d'Ascq", 50.62, 3.14),               # a neighbouring campus: unchanged
-            ("3", "Paris  6e  Arrondissement", "75", "Nevers", 46.99, 3.16),      # an arrondissement read as its town
-            ("4", "Schoelcher", "972", "Schœlcher", 14.61, -61.09),               # the same town spelt with « œ »
-            ("5", "Atlantis", "99", "Ailleurs", 0.0, 0.0),                       # no centre known: never changed
-            ("6", "Roubaix", "59", None, 48.8, 2.27), ("7", "Roubaix", "59", "Issy", None, None),
-            ("8", "Lyon", "69", "Lyon", 46.7, 4.9),                               # same commune, far point: unchanged
-            ("9", "Amiens", "80", "Dunkerque", 51.03, 2.37), ("10", "Lille", "59", "Loos", 50.61, 3.01)]
+CO9_ROWS = [("1", "Roubaix", "59", "Issy-les-Moulineaux", 48.819, 2.275, 48.82, 2.276),     # 218 km: the point's commune
+            ("2", "Lille", "59", "Villeneuve-d'Ascq", 50.62, 3.14, 50.62, 3.14),               # a neighbouring campus: unchanged
+            ("3", "Paris  6e  Arrondissement", "75", "Nevers", 46.99, 3.16, 46.99, 3.16),      # an arrondissement read as its town
+            ("4", "Schoelcher", "972", "Schœlcher", 14.61, -61.09, 14.61, -61.09),             # the same town spelt with « œ »
+            ("5", "Atlantis", "99", "Ailleurs", 0.0, 0.0, 0.0, 0.0),                          # no centre known: never changed
+            ("6", "Roubaix", "59", None, 48.8, 2.27, 48.8, 2.27), ("7", "Roubaix", "59", "Issy", None, None, 48.8, 2.27),
+            ("8", "Lyon", "69", "Lyon", 46.7, 4.9, 46.7, 4.9),                                 # same commune, far point: unchanged
+            ("9", "Amiens", "80", "Dunkerque", 51.03, 2.37, 51.03, 2.37), ("10", "Lille", "59", "Loos", 50.61, 3.01, 50.61, 3.01),
+            # Codex (PR #136): the served point is in Lille, the cartographie's commune and point at Bègles: the name is not the point's
+            ("11", "Lille", "59", "Bègles", 50.63, 3.05, 44.80, -0.55),
+            ("12", "Amiens", "80", "Boulogne-sur-Mer", 50.72, 1.61, 50.70, 1.62),               # 2.3 km apart: the same place
+            ("13", "Roubaix", "59", "Bègles", 48.82, 2.27, 44.80, -0.55)]                      # served far away, but not at Bègles
 CO9_CENTRES = {("roubaix", "59"): (50.69, 3.18), ("lille", "59"): (50.63, 3.06), ("paris", "75"): (48.86, 2.35),
                ("schoelcher", "972"): (14.61, -61.09), ("lyon", "69"): (45.76, 4.84), ("amiens", "80"): (49.89, 2.30)}
 
@@ -716,10 +722,10 @@ def co9(c: Ctx):
     C = c.mod("carte")
     bad = []
     got, want = C.ville_cours_of(CO9_ROWS, CO9_CENTRES), own_ville_cours(CO9_ROWS, CO9_CENTRES)
-    if got != want or want != {"1": "Issy-les-Moulineaux", "3": "Nevers", "9": "Dunkerque"}:
+    if got != want or want != {"1": "Issy-les-Moulineaux", "3": "Nevers", "9": "Dunkerque", "12": "Boulogne-sur-Mer"}:
         bad.append(("crafted", got, want))
-    if getattr(C, "LIEU_KM", None) != 50:
-        bad.append("the threshold is not 50 km")
+    if getattr(C, "LIEU_KM", None) != 50 or getattr(C, "LIEU_MEME_KM", None) != 5:
+        bad.append("the thresholds are not 50 km and 5 km")
     if "${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)}" not in c.js:
         bad.append("the formation page does not print the town of the point, escaped")
     if '"ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"])' not in c.src["api"]:
@@ -737,7 +743,8 @@ def co9(c: Ctx):
                 centres.setdefault((own_key(nom), dep), (la, lo))
             rows = con.execute("""
                 WITH s AS (SELECT max(session) AS s FROM core.formation_year)
-                SELECT f.cod_aff_form, any_value(f.ville_etab), any_value(f.dep), any_value(c.commune), any_value(c.lat), any_value(c.lon)
+                SELECT f.cod_aff_form, any_value(f.ville_etab), any_value(f.dep), any_value(c.commune), any_value(f.lat), any_value(f.lon),
+                       any_value(c.lat), any_value(c.lon)
                 FROM core.formation_year f JOIN s ON f.session = s.s JOIN core.cartographie c ON c.cod_aff_form = f.cod_aff_form
                 GROUP BY 1""").fetchall()
             want = own_ville_cours(rows, centres)
@@ -764,6 +771,11 @@ def co9(c: Ctx):
         lc = api._con().cursor()
         by_dip = CA.once(CA._LAYER, CA._fingerprint(lc), lambda: CA._layer(lc))[0]
         seen = {f["cod_aff_form"]: f.get("ville") for fs in by_dip.values() for f in fs if f["cod_aff_form"] in want}
+        pts = {f["cod_aff_form"]: (f.get("lat"), f.get("lon")) for fs in by_dip.values() for f in fs if f["cod_aff_form"] in want}
+        served = {r[0]: (r[6], r[7]) for r in rows if r[0] in want}
+        far = [k for k, p in pts.items() if None in p or own_km(p, served[k]) > 5]
+        if far:
+            bad.append(("a replaced town not at the layer's point (Codex, PR #136)", far[:3]))
         if seen != {k: v for k, v in want.items() if k in seen} or not seen:
             bad.append(("search layer", sorted(set(seen.items()) - set(want.items()))[:2]))
     return not bad, f"crafted {len(CO9_ROWS)} rows; real {real} formations taught far from the ministry's town; problems {bad[:3]}"
@@ -834,6 +846,7 @@ JS_MUTANTS = [
 PY_MUTANTS = [
     ("carte", "CO9", "the far town never changed (sprint 1)", "        if km is not None and km > LIEU_KM:", "        if km is not None and km > 5000:"),
     ("carte", "CO9", "a same commune changed when far", "or _ville_key(commune) == _ville_key(ville):", "or False:"),
+    ("carte", "CO9", "a commune named on another point (Codex, PR #136)", "        if same is None or same > LIEU_MEME_KM:\n            continue\n", ""),
     ("carte", "CO9", "an arrondissement unread", '    s = re.sub(r"\\b\\d+(er|e|eme)?\\b|\\barrondissement\\b|\\bcedex\\b", " ", s)\n', ""),
     ("api", "CO9", "the formation answer without its town", '            "ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"]),\n', ""),
     ("voeux", "CO9", "Mes vœux keeps the ministry's town", "        vcours = CA.ville_cours(con)\n", "        vcours = {}\n"),
