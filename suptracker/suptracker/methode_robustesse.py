@@ -99,7 +99,7 @@ def _sens(x: float) -> str:
 
 # owner, 2026-11-29: the check of the two exposure measures against the observed hiring of young people, measured at build
 # (robustesse.lift_validation); every figure is read, every sentence follows the figures; the decision itself is the owner's
-VAL_LIEN, VAL_MIX, VAL_AGE = -0.10, 0.05, 0.10
+VAL_LIEN, VAL_MIX, VAL_AGE = 0.10, 0.05, 0.10      # Codex (PR 134): a link is weak under VAL_LIEN either way
 
 
 def validation_html() -> str:
@@ -109,24 +109,34 @@ def validation_html() -> str:
     j, r = v["jeunes"], v["jeunes_moins_30_49"]
     ic = v.get("ecart_lift_oit_ic95") or [None, None]
     meme = ic[0] is not None and ic[0] <= 0 <= ic[1]
-    lien = j["oit"] <= VAL_LIEN and j["lift"] <= VAL_LIEN
+    # the direction of each link: -1 (more exposed, fewer hirings), +1 (more), 0 (weak); Codex (PR 134): a positive or a divergent
+    # pair of links is said as such, never as a weak one
+    sens = lambda x: -1 if x <= -VAL_LIEN else 1 if x >= VAL_LIEN else 0  # noqa: E731
+    so, sl = sens(j["oit"]), sens(j["lift"])
+    baisse = so == sl == -1
     best = "LIFT" if abs(j["lift"]) > abs(j["oit"]) else "l'OIT"
+    lien = ("Plus une profession est exposée, plus ses embauches de jeunes ont baissé." if baisse else
+            "Plus une profession est exposée, plus ses embauches de jeunes ont augmenté." if so == sl == 1 else
+            "Le lien entre l'exposition et les embauches des jeunes est faible." if so == sl == 0 else
+            "Les deux mesures ne disent pas la même chose sur les embauches des jeunes.")
+    chiffres = f"{_corr(j['oit'])} avec l'OIT, {_corr(j['lift'])} avec LIFT, sur une échelle de \u22121 à 1."
     p = [f"Nous avons comparé ces deux mesures aux embauches réelles en CDI des 21-29 ans (Dares, via le LIFT). Période : de "
          f"{_mois(v['reference'])} à {_mois(v['mois'])}, dans {int(v['n_professions'])} professions.",
-         ("Plus une profession est exposée, plus ses embauches de jeunes ont baissé." if lien
-          else "Le lien entre l'exposition et les embauches des jeunes est faible."),
-         (f"Ce lien est presque le même avec les deux mesures : {_corr(j['oit'])} avec l'OIT, {_corr(j['lift'])} avec LIFT, "
-          f"sur une échelle de \u22121 à 1." if meme else
-          f"Ce lien est plus net avec {best} : {_corr(j['oit'])} avec l'OIT, {_corr(j['lift'])} avec LIFT, sur une échelle de \u22121 à 1."),
+         lien,
+         (f"Elles vont en sens contraire : {chiffres}" if so * sl == -1 else
+          f"Ce lien est presque le même avec les deux mesures : {chiffres}" if meme else
+          f"Ce lien est plus net avec {best} : {chiffres}"),
          (f"Les mélanger ne fait guère mieux ({_corr(j['mix'])})." if abs(j["mix"]) - max(abs(j["oit"]), abs(j["lift"])) < VAL_MIX
           else f"Les mélanger fait un peu mieux ({_corr(j['mix'])})."),
          f"Les {round(100 * v['part'])} % de professions les plus exposées selon LIFT ont {_evol(v['jeunes_plus_exposes']['lift'])} de "
          f"leurs embauches de jeunes. Les {round(100 * v['part'])} % les moins exposées en ont {_evol(v['jeunes_moins_exposes']['lift'])}.",
          f"Chez les 30-49 ans, c'est {_sens(v['age_30_49_plus_exposes'])} contre {_sens(v['age_30_49_moins_exposes'])}.",
-         ("Le recul touche donc tous les âges. Il ressemble plus à la conjoncture de ces métiers qu'à un effet de l'IA sur les débutants."
-          if abs(r["oit"]) < VAL_AGE and abs(r["lift"]) < VAL_AGE else
-          ("Le recul est plus marqué chez les jeunes que chez les 30-49 ans." if r["lift"] < 0 else
-           "Le recul est moins marqué chez les jeunes que chez les 30-49 ans.")),
+         (("Le recul touche donc tous les âges. Il ressemble plus à la conjoncture de ces métiers qu'à un effet de l'IA sur les débutants."
+           if abs(r["oit"]) < VAL_AGE and abs(r["lift"]) < VAL_AGE else
+           ("Le recul est plus marqué chez les jeunes que chez les 30-49 ans." if r["lift"] < 0 else
+            "Le recul est moins marqué chez les jeunes que chez les 30-49 ans.")) if baisse else
+          ("Les jeunes et les 30-49 ans suivent la même tendance." if abs(r["oit"]) < VAL_AGE and abs(r["lift"]) < VAL_AGE
+           else "Les jeunes et les 30-49 ans ne suivent pas la même tendance.")),
          "Conclusion retenue en novembre 2026 : LIFT reste un contrôle, il ne change pas le score.",
          "Limites : peu de professions, un seul mois comparé, des embauches et non l'emploi. Un lien ne prouve pas une cause."]
     return "<h3>Notre vérification avec les embauches</h3>\n" + "\n".join(f"<p>{x}</p>" for x in p)

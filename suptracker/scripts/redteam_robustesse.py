@@ -829,8 +829,13 @@ SOURCE_MUTANTS = [
     ("mr", "VAL same wording whatever the interval", "meme = ic[0] is not None and ic[0] <= 0 <= ic[1]", "meme = True", "RB14"),
     ("mr", "VAL all ages whatever the figures", "if abs(r[\"oit\"]) < VAL_AGE and abs(r[\"lift\"]) < VAL_AGE else", "if True else", "RB14"),
     ("mr", "VAL the mix always « guère mieux »", "abs(j[\"mix\"]) - max(abs(j[\"oit\"]), abs(j[\"lift\"])) < VAL_MIX", "True", "RB14"),
+    ("mr", "VAL a positive link read as weak", 'baisse = so == sl == -1', 'baisse = so == sl == -1\n    so = sl = 0 if so == sl == 1 else so', "RB14"),
+    ("mr", "VAL a divergent pair read as weak", '"Le lien entre l\'exposition et les embauches des jeunes est faible." if so == sl == 0 else',
+     '"Le lien entre l\'exposition et les embauches des jeunes est faible." if True else', "RB14"),
+    ("mr", "VAL the recul sentence whatever the direction", 'moins marqué chez les jeunes que chez les 30-49 ans.")) if baisse else',
+     'moins marqué chez les jeunes que chez les 30-49 ans.")) if True else', "RB14"),
     ("mr", "VAL month unescaped", "and y.isdigit() else esc(m)", "and y.isdigit() else m", "RB14"),
-    ("mr", "VAL a typed figure", "{_corr(j['lift'])} avec LIFT, \"\n          f\"sur une", "\u22120,36 avec LIFT, \"\n          f\"sur une", "RB14"),
+    ("mr", "VAL a typed figure", "{_corr(j['lift'])} avec LIFT, sur une échelle", "\u22120,36 avec LIFT, sur une échelle", "RB14"),
     ("js", "number with insufficient data", '`<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>`',
      '`<p>Dans la moyenne des métiers</p>`', "RB5"),
 ]
@@ -1440,10 +1445,24 @@ VAL_CASES = [  # (name, validation dict, expected sentence parts, forbidden part
                 "jeunes": {"oit": -0.02, "lift": 0.04, "mix": 0.01}, "jeunes_moins_30_49": {"oit": 0.2, "lift": 0.25},
                 "ecart_lift_oit_ic95": [-0.2, 0.3], "jeunes_plus_exposes": {"lift": -0.1, "oit": -0.1},
                 "jeunes_moins_exposes": {"lift": -0.1, "oit": -0.1}, "age_30_49_plus_exposes": 0.02, "age_30_49_moins_exposes": -0.03},
-     ["Le lien entre l'exposition et les embauches des jeunes est faible", "&lt;b&gt;x&lt;/b&gt;", "moins marqué chez les jeunes",
+     ["Le lien entre l'exposition et les embauches des jeunes est faible", "&lt;b&gt;x&lt;/b&gt;", "ne suivent pas la même tendance",
       "\u22120,02 avec l'OIT, 0,04 avec LIFT",
       "une hausse de 2 % contre une baisse de 3 %"],
-     ["<b>x</b>", "plus ses embauches de jeunes ont baissé"]),
+     ["<b>x</b>", "plus ses embauches de jeunes ont baissé", "Le recul", "sens contraire"]),
+    # Codex (PR 134): a strong POSITIVE pair of links is said as such, never « faible »
+    ("positif", {"n_professions": 60, "mois": "2027-03", "reference": "2022-11", "part": 0.2,
+                 "jeunes": {"oit": 0.65, "lift": 0.70, "mix": 0.71}, "jeunes_moins_30_49": {"oit": 0.02, "lift": 0.03},
+                 "ecart_lift_oit_ic95": [-0.1, 0.2], "jeunes_plus_exposes": {"lift": 0.2, "oit": 0.18},
+                 "jeunes_moins_exposes": {"lift": -0.05, "oit": -0.04}, "age_30_49_plus_exposes": 0.15, "age_30_49_moins_exposes": -0.02},
+     ["plus ses embauches de jeunes ont augmenté", "presque le même", "suivent la même tendance"],
+     ["faible", "Le recul", "ont baissé", "sens contraire"]),
+    # ... and a divergent pair (one measure down, the other up) as a contradiction
+    ("divergent", {"n_professions": 60, "mois": "2027-03", "reference": "2022-11", "part": 0.2,
+                   "jeunes": {"oit": -0.40, "lift": 0.30, "mix": -0.05}, "jeunes_moins_30_49": {"oit": -0.3, "lift": 0.2},
+                   "ecart_lift_oit_ic95": [0.4, 0.9], "jeunes_plus_exposes": {"lift": 0.1, "oit": -0.3},
+                   "jeunes_moins_exposes": {"lift": -0.1, "oit": 0.05}, "age_30_49_plus_exposes": -0.1, "age_30_49_moins_exposes": -0.1},
+     ["ne disent pas la même chose", "Elles vont en sens contraire : \u22120,40 avec l'OIT, 0,30 avec LIFT", "ne suivent pas la même tendance"],
+     ["faible", "Le recul", "plus net avec", "ont baissé"]),
 ]
 
 
