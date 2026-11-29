@@ -28,8 +28,10 @@ capped at 1; Aug x 0.8: owner, 2026-11-17), S2 central, S3 fast transition
 (M2030 low-carbon variant). Shown: the median of the three, then min-max; « dépend du scénario » when max - min > 15.
 Confidence = the LOWEST of four components (freshness weighted by each source's weight, observed links, agreement of the sources:
 the two demand sources and the OIT / OECD RANKS of the job (owner, 2026-11-17: the OECD measure is another notion on another
-scale, uncorrelated with the OIT one, so it never enters the exposure), coverage); < 0.4 =
-« données insuffisantes », no score.
+scale, uncorrelated with the OIT one, so it never enters the exposure), the observed AEI usage ranks and, since model 2027.3
+(owner, 2026-11-28), the LIFT index ranks (HEC Paris, per ROME 4.0 sheet, ranked among the jobs: `apply_lift`), coverage); < 0.4 =
+« données insuffisantes », no score. The LIFT pack's CDI hiring trends by age (Dares, per Insee profession) are a plain fact of
+the job page, never in the score.
 """
 from __future__ import annotations
 
@@ -39,7 +41,7 @@ import statistics
 import zipfile
 from pathlib import Path
 
-MODEL_VERSION = "2027.2"
+MODEL_VERSION = "2027.3"
 DIR = Path(__file__).resolve().parent.parent / "data" / "sources"
 CEDEFOP_ZIP = "cedefopskillsforecast2026.zip"
 OECD_XLSX = "OECD AI Capability Gap Index_public data.xlsx"
@@ -55,6 +57,12 @@ RANK_GAP, RANK_FLOOR = 0.15, 0.5
 # three plain facts; the score itself goes in « Détail du calcul ». The levels are the job's place among the SCORED jobs: the
 # top and bottom REPERE_SHARE of their medians (cut points measured at build, never typed)
 REPERE_SHARE = 0.20
+# owner, 2026-11-28: the LIFT pack (HEC Paris, « Métiers exposés à l'IA générative », CC BY 4.0): its index per ROME 4.0 sheet
+# is a THIRD rank cross-check of the OIT exposure (never in the exposure, the score or the scenarios: an index scored by an AI
+# model, salaried workers only, April 2026 capabilities); its CDI hiring trends per Insee profession (Dares, by age) are a
+# plain fact on the job page, never in the score. Files recognised by their columns (`read_lift`), never by their names.
+LIFT_ZIP = "ia-metiers.zip"
+LIFT_AGES = {"21-29": "jeunes", "30-49": "age_30_49", "50+": "age_50_plus"}
 AEI_ZIP = "data_documentation_claude_ai.zip"
 AEI_FILE = "aei_claude_ai_2026-06-26.csv"
 AEI_MONTH = "2026-05-01"
@@ -70,7 +78,7 @@ S1_EXP, S1_AUG = 1.25, 0.8
 BADGE_SPREAD = 15
 CONF_HIGH, CONF_LOW = 0.7, 0.4
 # publication year of each source, for the freshness component (1 the year of the model, minus 1/8 per year of age)
-SOURCE_YEAR = {"oit": 2025, "aei": 2026, "cedefop": 2026, "m2030": 2022, "bmo": 2026, "ocde": 2026, "esco": 2025}
+SOURCE_YEAR = {"oit": 2025, "aei": 2026, "cedefop": 2026, "m2030": 2022, "bmo": 2026, "ocde": 2026, "esco": 2025, "lift": 2026}
 MODEL_YEAR = 2026
 SOURCES = {
     "oit": "OIT, Working Paper 140 (2025) : exposition des tâches à l'IA générative",
@@ -80,6 +88,8 @@ SOURCES = {
     "bmo": "France Travail, Besoins en main-d'œuvre 2026",
     "ocde": "OCDE (2026), mesure d'exposition à l'IA (écart de capacités) et son scénario « +1 niveau cognitif »",
     "esco": "Commission européenne, ESCO v1.2.1 : part des compétences « vertes » des métiers (contrôle, hors calcul)",
+    "lift": ("Bergeaud, Bertheau, Bunel, Degos et Palladino (2026), « Métiers exposés à l'IA générative », tracker du LIFT, "
+             "HEC Paris, licence CC BY 4.0 : exposition par fiche ROME (contrôle) et embauches en CDI par âge (Dares, hors calcul)"),
 }
 REGIMES = ("peu_expose", "surtout_augmente", "surtout_substituable", "mixte")
 
@@ -294,6 +304,188 @@ def rank_agreement(gap: float | None) -> float | None:
     return max(RANK_FLOOR, min(1.0, 1 - (gap - RANK_GAP)))
 
 
+# ------------------------------------------------------------------------------------------------------------------ LIFT
+LIFT_FILES = {
+    "fiches": {"rome", "intitule", "domaine", "n_savoir_faire", "s", "rang_pct", "voie", "fiche_parente"},
+    "rome_pros": {"rome", "pcs03", "part_salaries", "pcs_ese", "pcs03_lib"},
+    "professions": {"pcs", "pcs03", "libelle", "fap", "libelle_fap", "famille", "indice", "centile", "groupe", "atlas", "origine",
+                    "agregat", "salaries", "part_femmes", "age_moyen", "part_moins_30", "salaire_horaire_net", "part_cdi",
+                    "part_fonctionnaires", "part_temps_partiel", "part_apprentis"},
+    "embauches": {"pcs", "mois", "age", "embauches_cdi", "embauches_cdd", "fins_cdi", "fins_cdd"},
+}
+
+
+def _num(x: str) -> float | None:
+    x = (x or "").strip()
+    return float(x) if x else None
+
+
+def read_lift(path: Path) -> dict:
+    """The LIFT pack's raw files, recognised by their EXACT columns (the pack's derived tables carry more columns and are only
+    the red team's cross-check): {'fiches': {rome: {indice, centile, intitule}}, 'principales': {rome: [(pcs03, pcs_ese, part)]},
+    'series': {pcs: {age_key: value}}, 'libelles': {pcs: libelle}, 'agregat': {code: pcs}, 'mois', 'reference', 'livraison'}.
+    Empty when a file is missing."""
+    import csv
+    raw: dict = {}
+    meta: dict = {}
+    with zipfile.ZipFile(path) as z:
+        for n in sorted(z.namelist()):
+            if n.endswith(".json"):
+                try:
+                    j = json.loads(z.read(n).decode("utf-8"))
+                except ValueError:
+                    continue
+                if isinstance(j, dict) and j.get("tracker") == "metiers-exposes":
+                    meta = j
+            if not n.endswith(".csv"):
+                continue
+            with z.open(n) as f:
+                rows = list(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8")))
+            if not rows:
+                continue
+            for k, cols in LIFT_FILES.items():
+                if set(rows[0]) == cols and k not in raw:
+                    raw[k] = rows
+    if set(raw) != set(LIFT_FILES):
+        return {}
+    fiches = {r["rome"]: {"indice": float(r["s"]), "centile": float(r["rang_pct"]), "intitule": r["intitule"]}
+              for r in raw["fiches"] if r["rang_pct"]}
+    by: dict = {}
+    for r in raw["rome_pros"]:
+        by.setdefault(r["rome"], []).append((r["pcs03"], r["pcs_ese"], float(r["part_salaries"])))
+    # the profession weighing the most among the sheet's employees (ties: every one of them)
+    principales = {k: sorted(x for x in v if x[2] == max(y[2] for y in v)) for k, v in by.items()}
+    last = max(r["mois"] for r in raw["embauches"])
+    series: dict = {}
+    for r in raw["embauches"]:
+        if r["mois"] == last and r["age"] in LIFT_AGES:
+            series.setdefault(r["pcs"], {})[LIFT_AGES[r["age"]]] = _num(r["embauches_cdi"])
+    agregat = {}
+    for r in raw["professions"]:
+        for c in (r["agregat"] or "").split("|"):
+            if c:
+                agregat.setdefault(c, r["pcs"])
+    return {"fiches": fiches, "principales": principales, "series": series,
+            "libelles": {r["pcs"]: r["libelle"] for r in raw["professions"]}, "agregat": agregat, "mois": last,
+            "reference": "2022-11", "livraison": meta.get("livraison"), "donnees_au": meta.get("donnees_au")}
+
+
+ETUDES_COLS = {"date", "organisme", "titre", "zone", "type", "url", "apport", "date_verifiee"}
+
+
+def read_etudes(path: Path) -> list[dict]:
+    """The pack's register of recent studies (owner, 2026-11-28), recognised by its exact columns: every row as written, an https
+    link only; the method page lists the rows whose date was checked (`date_verifiee` = oui)."""
+    import csv
+    with zipfile.ZipFile(path) as z:
+        for n in sorted(z.namelist()):
+            if not n.endswith(".csv"):
+                continue
+            with z.open(n) as f:
+                rows = list(csv.DictReader(io.TextIOWrapper(f, encoding="utf-8")))
+            if rows and set(rows[0]) == ETUDES_COLS:
+                return [{k: (r[k] or "").strip() for k in ETUDES_COLS} for r in rows if (r["url"] or "").startswith("https://")]
+    return []
+
+
+def etudes(con=None) -> list[dict]:
+    """The studies stored at build (r35_etudes, beside the warehouse), dated ones only, newest first; [] without a warehouse."""
+    import os
+    try:
+        if con is None:
+            from . import config
+            from . import rapports as RP
+            db = Path(os.environ.get("SUPTRACKER_DB", config.DB_PATH))
+            f = RP.textes_path(db)
+            if not f.exists():
+                return []
+            c, p = RP._texts_con(str(f), f.stat().st_mtime_ns).cursor(), ""
+        else:
+            c, p = _src(con)
+            if c is None:
+                return []
+        rows = c.execute(f"""SELECT date, organisme, titre, zone, type, url, apport FROM {p}r35_etudes
+                             WHERE date_verifiee = 'oui' AND date <> '' ORDER BY date DESC, organisme, titre""").fetchall()
+    except Exception:  # noqa: BLE001
+        return []
+    keys = ("date", "organisme", "titre", "zone", "type", "url", "apport")
+    return [dict(zip(keys, r)) for r in rows]
+
+
+def lift_serie(lift: dict, pcs03: str, pcs_ese: str) -> str | None:
+    """The hiring series of a sheet's profession: its PCS 2003 code, then the PCS 2020 codes it splits into, each read directly
+    or through the professions file's grouped row (`agregat`); the first one the file publishes."""
+    for c in [pcs03, *pcs_ese.split()]:
+        for k in (c, lift["agregat"].get(c)):
+            if k and k in lift["series"]:
+                return k
+    return None
+
+
+def lift_block(romes: list[str], lift: dict) -> dict | None:
+    """A job's LIFT facts from its ROME codes (sprint 13's codes, `metiers.detail` `codes`): each sheet's index and centile, and
+    the CDI hiring trend of each sheet's main profession by age (as published: the change since November 2022)."""
+    if not lift:
+        return None
+    fiches = [{"rome": r, "intitule": lift["fiches"][r]["intitule"], "centile": round(lift["fiches"][r]["centile"], 1),
+               "indice": lift["fiches"][r]["indice"]} for r in sorted(set(romes)) if r in lift["fiches"]]
+    pros: dict = {}
+    for r in sorted(set(romes)):
+        for p03, ese, part in lift["principales"].get(r, []):
+            k = lift_serie(lift, p03, ese)
+            if k is None:
+                continue
+            e = pros.setdefault(k, {"pcs": k, "libelle": lift["libelles"].get(k), "romes": [], **lift["series"][k]})
+            e["romes"].append(r)
+    emb = [p for _, p in sorted(pros.items())]
+    young = [p["jeunes"] for p in emb if p.get("jeunes") is not None]
+    if not fiches and not emb:
+        return None
+    cent = [f["centile"] for f in fiches]
+    return {"fiches": fiches, "centile": round(statistics.fmean(cent), 3) if cent else None,
+            "centile_min": min(cent) if cent else None, "centile_max": max(cent) if cent else None,
+            "embauches": emb, "jeunes_min": min(young) if young else None, "jeunes_max": max(young) if young else None,
+            "mois": lift["mois"], "reference": lift["reference"], "livraison": lift.get("livraison")}
+
+
+def apply_lift(blocks: dict, romes: dict, lift: dict) -> int:
+    """Second pass over every job's block (owner, 2026-11-28): the LIFT index is a THIRD rank cross-check of the OIT exposure.
+    Both ranks are taken among the jobs that have the OIT exposure AND a LIFT centile (the LIFT index is per ROME sheet, the OIT
+    one per ISCO code: the job is the common unit); a gap > RANK_GAP lowers the agreement (floor RANK_FLOOR), the lowest
+    agreement is kept, the confidence is recomputed. The score, the scenarios and the components never change. Returns the
+    number of jobs whose agreement was lowered."""
+    lifted = {m: lift_block(romes.get(m) or [], lift) for m in blocks}
+    both = sorted(m for m, b in blocks.items() if lifted[m] and lifted[m]["centile"] is not None
+                  and (b.get("composantes") or {}).get("exposition") is not None)
+    r_oit = _ranks(both, {m: blocks[m]["composantes"]["exposition"] for m in both})
+    r_lift = _ranks(both, {m: lifted[m]["centile"] for m in both})
+    lowered = 0
+    for m, b in blocks.items():
+        lb = lifted[m]
+        if lb is None:
+            b["lift"] = None
+            continue
+        if m in r_oit:
+            gap = abs(r_oit[m] - r_lift[m])
+            acc = rank_agreement(gap)
+            lb.update({"rang_oit": round(r_oit[m], 3), "rang_lift": round(r_lift[m], 3), "ecart_rang": round(gap, 3),
+                       "accord": round(acc, 3), "n_metiers": len(both)})
+            k = b["confiance"]
+            if acc < k["accord_sources"]:
+                lowered += 1
+                k["accord_sources"] = round(acc, 3)
+            conf = min(k[x] for x in ("fraicheur", "donnees_observees", "accord_sources", "couverture"))
+            k["valeur"], k["niveau"] = round(conf, 3), level(conf)
+            if conf < CONF_LOW:
+                b["score"], b["scenarios"] = None, None
+        else:
+            lb.update({"rang_oit": None, "rang_lift": None, "ecart_rang": None, "accord": None, "n_metiers": len(both)})
+        b["lift"] = lb
+        if "lift" not in b["sources"]:
+            b["sources"].append("lift")
+    return lowered
+
+
 # ----------------------------------------------------------------------------------------------------------- per job
 def _wmean(pairs: list[tuple[float, float]]) -> float | None:
     tot = sum(w for _, w in pairs)
@@ -482,10 +674,16 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
     esco = read_esco(d / ESCO_ZIP) if (d / ESCO_ZIP).exists() else {}
     use = read_aei_usage(d / AEI_ZIP) if (d / AEI_ZIP).exists() else {}
     usage = isco_usage(con, use) if use and {"ia_theta_lien", "ia_oit_isco"} <= have else {}
-    jobs = []
+    lift = read_lift(d / LIFT_ZIP) if (d / LIFT_ZIP).exists() else {}
+    erows = [[r[k] for k in sorted(ETUDES_COLS)] for r in (read_etudes(d / LIFT_ZIP) if (d / LIFT_ZIP).exists() else [])]
+    blocks, romes = {}, {}
     if "onisep_metier" in have:
         for (mid,) in con.execute("SELECT met_id FROM core.onisep_metier ORDER BY 1").fetchall():
-            jobs.append((mid, json.dumps(job(details[mid] if details and mid in details else MT.detail(con, mid), aug, ced, oecd, esco, usage), ensure_ascii=False, sort_keys=True)))
+            dt = details[mid] if details and mid in details else MT.detail(con, mid)
+            blocks[mid] = job(dt, aug, ced, oecd, esco, usage)
+            romes[mid] = [c["rome"] for c in (dt.get("codes") or []) if c.get("rome")]
+    lowered = apply_lift(blocks, romes, lift) if lift else 0
+    jobs = [(m, json.dumps(b, ensure_ascii=False, sort_keys=True)) for m, b in blocks.items()]
     jobs, cuts = with_repere(jobs)
     crows = [[k, v["croissance_fr"], v["croissance_ue"], v["saut_2021"], v["croissance"], v["source_croissance"],
               v["remplacement"], v["postes"]] for k, v in sorted(ced.items())]
@@ -503,6 +701,9 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
                       usage DOUBLE, rang_oit_usage DOUBLE, rang_usage DOUBLE)""")
         if irows:
             c.executemany(f"INSERT INTO {p}r35_isco VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", irows)
+        c.execute(f"CREATE OR REPLACE TABLE {p}r35_etudes ({', '.join(f'{k} VARCHAR' for k in sorted(ETUDES_COLS))})")
+        if erows:
+            c.executemany(f"INSERT INTO {p}r35_etudes VALUES ({', '.join('?' * len(ETUDES_COLS))})", erows)
         c.execute(f"CREATE OR REPLACE TABLE {p}r35_metier (met_id VARCHAR, data VARCHAR)")
         if jobs:
             c.executemany(f"INSERT INTO {p}r35_metier VALUES (?, ?)", jobs)
@@ -512,7 +713,7 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
     else:
         import duckdb
         from . import rapports as RP
-        for t in ("r35_cedefop", "r35_isco", "r35_metier"):
+        for t in ("r35_cedefop", "r35_isco", "r35_etudes", "r35_metier"):
             con.execute(f"DROP TABLE IF EXISTS core.{t}")
         RP._texts_con.cache_clear()
         tc = duckdb.connect(str(textes))
@@ -524,7 +725,9 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
     shown = sum(1 for _, j in jobs if json.loads(j)["score"])
     return {"cedefop_groupes": len(crows), "cedefop_ue": sum(1 for r in crows if r[5] == "UE27"),
             "isco_aug": len(aug), "isco_ocde": len(oecd), "isco_esco": len(esco), "isco_usage": len(usage),
-            "metiers": len(jobs), "metiers_score": shown, "repere": cuts}
+            "metiers": len(jobs), "metiers_score": shown, "repere": cuts,
+            "lift_metiers": sum(1 for _, j in jobs if json.loads(j).get("lift")), "lift_accord_abaisse": lowered,
+            "etudes": len(erows)}
 
 
 def _src(con):

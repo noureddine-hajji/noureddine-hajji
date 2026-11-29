@@ -5686,6 +5686,18 @@ function robFaits(c) {
   if (c.tension != null) out.push(`En 2026 : ${robNum(c.tension / 10)} recrutements sur 10 sont jugés difficiles par les employeurs (France Travail, BMO).`);
   return out;
 }
+// owner, 2026-11-28: the LIFT pack (HEC Paris) brings the CDI hiring trend per Insee profession and age (Dares), as published:
+// the change since November 2022. A plain fact beside the score, never in it, never read as an effect of AI (the economy
+// counts too); a range when the job's sheets lead to several professions.
+const robTrend = (x) => (x == null ? "non publié" : `${x > 0 ? "+" : x < 0 ? "\u2212" : ""}${robNum(Math.abs(x * 100))}\u00a0%`);
+const ROB_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const robMois = (m) => { const [y, k] = String(m || "").split("-"); const n = ROB_MOIS[Number(k) - 1]; return n && /^\d{4}$/.test(y) ? `${n} ${y}` : esc(m || ""); };
+function robEmbauches(l) {
+  if (!l || l.jeunes_min == null) return "";
+  const d = `${robMois(l.reference)} et ${robMois(l.mois)}`;
+  const v = l.jeunes_min === l.jeunes_max ? robTrend(l.jeunes_min) : `de ${robTrend(l.jeunes_min)} à ${robTrend(l.jeunes_max)} selon la profession`;
+  return `Embauches en CDI des 21-29 ans dans ce métier, entre ${d} : ${v} (Dares, via le LIFT). Ce n'est pas un effet prouvé de l'IA : la conjoncture compte aussi.`;
+}
 function robustesseTile(r) {
   if (!r) return "";
   const q = r.repere;
@@ -5696,7 +5708,8 @@ function robustesseTile(r) {
 function robustesseCard(r) {
   if (!r) return "";
   const s = r.score, c = r.composantes || {}, k = r.confiance || {};
-  const q = r.repere, faits = robFaits(c);
+  const q = r.repere, faits = robFaits(c), emb = robEmbauches(r.lift);
+  if (emb) faits.push(emb);
   const head = (s && q ? `<p><strong>${esc(ROB_REPERE[q.niveau] || "")}</strong> ${estimTag("place du métier parmi ceux que le modèle peut estimer")}</p>`
     : `<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>`)
     + (faits.length ? `<ul class="rob-faits">${faits.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
@@ -5718,6 +5731,14 @@ function robustesseCard(r) {
   // the OIT exposure, by rank only; it never enters the score
   const u = r.usage || {};
   const usage = u.rang_oit != null && u.rang_usage != null ? `<p class="small">Contrôle avec l'usage réel de l'IA (Anthropic Economic Index, mai 2026). Selon l'OIT, ce métier est plus exposé que ${robNum(u.rang_oit * 100)} % des métiers mesurés. Ses tâches reviennent dans plus de conversations avec l'IA que celles de ${robNum(u.rang_usage * 100)} % des métiers. Seul l'écart entre ces deux places est lu : au-delà de 15 points, la confiance baisse. Ce chiffre n'entre pas dans le score.</p>` : "";
+  // owner, 2026-11-28: the LIFT index (HEC Paris, per ROME sheet) is a third cross-check of the OIT exposure, by rank among the
+  // jobs; it never enters the score. Its limits are said where it is read.
+  const l = r.lift || {};
+  const lift = l.rang_oit != null && l.rang_lift != null ? `<p class="small">Contrôle avec l'indice du LIFT (HEC Paris, ${robMois(l.livraison ? l.livraison.slice(0, 7) : l.mois)}), calculé fiche métier par fiche métier. Selon l'OIT, ce métier est plus exposé que ${robNum(l.rang_oit * 100)} % des métiers mesurés. Selon le LIFT, plus exposé que ${robNum(l.rang_lift * 100)} %. Seul l'écart entre ces deux places est lu : au-delà de 15 points, la confiance baisse. Ce chiffre n'entre pas dans le score.</p>
+      <p class="small">Limites de cet indice : les notes ont été données par un modèle d'IA, pas par des experts des métiers. Elles décrivent ce que l'IA savait faire en avril 2026. Seuls les salariés sont comptés.</p>` : "";
+  const embs = (l.embauches || []).filter((e) => e.jeunes != null || e.age_30_49 != null || e.age_50_plus != null);
+  const embList = embs.length ? `<p class="small">Embauches en CDI, entre ${robMois(l.reference)} et ${robMois(l.mois)}, par profession (Dares, via le LIFT) :</p>
+      <ul class="small">${embs.map((e) => `<li>${esc(e.libelle || e.pcs)} : 21-29 ans ${robTrend(e.jeunes)}, 30-49 ans ${robTrend(e.age_30_49)}, 50 ans et plus ${robTrend(e.age_50_plus)}.</li>`).join("")}</ul>` : "";
   const v = r.esco || {}, pc = (x) => (x * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
   const esco = v.part_verte != null ? `<p class="small">Contrôle « transition écologique » : selon ESCO (Commission européenne), ${pc(v.part_verte)} % des compétences de ce métier sont « vertes »${v.mediane != null ? ` (médiane de tous les métiers : ${pc(v.mediane)} %)` : ""}. Ce chiffre n'entre pas dans le score. Le scénario bas-carbone vient de « Les métiers en 2030 ».</p>` : "";
   const eu = (r.isco || []).some((i) => i.cedefop_croissance_source === "UE27");
@@ -5727,7 +5748,7 @@ function robustesseCard(r) {
       <p class="small">Calcul : par métier, la résistance à l'IA (exposition × part où l'IA remplace) et la demande (Cedefop, Métiers 2030, BMO), ramenées sur 100 avec des bornes fixes, pondérées 35 et 25. Trois scénarios : IA accélérée (exposition augmentée comme dans le scénario « +1 niveau cognitif » de l'OCDE, sinon × 1,25 ; aide × 0,8), central, transition rapide (variante bas-carbone de Métiers 2030). Version du modèle ${esc(r.model_version)}. <a href="#/info/robustesse">Comment on calcule la robustesse</a></p></details>`;
   return `<div class="card" id="robustesse"><h2>Robustesse 2035</h2>
     <p class="muted small">Une estimation du modèle de SupCompass : ce métier gardera-t-il de la valeur sur le marché du travail entre 2030 et 2035 ? Ce n'est ni une prévision pour une personne, ni une promesse.</p>
-    ${head}${phrase}<details class="more-card"><summary>Détail du calcul</summary>${score}${scen}${comp}${conf}${ocde}${usage}${esco}</details>${src}</div>`;
+    ${head}${phrase}<details class="more-card"><summary>Détail du calcul</summary>${score}${scen}${comp}${conf}${ocde}${usage}${lift}${esco}${embList}</details>${src}</div>`;
 }
 
 // ---- Robustesse 2035 per FORMATION (owner, 2026-11-17): built on the per-job model (robustesse_formation.py), an ESTIMATION

@@ -16,6 +16,10 @@ from . import robustesse_formation as RF
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
+    ("2027.3 / 2027.9-f", "28 novembre 2026",
+     "Troisième contrôle de l'exposition à l'IA : l'indice du LIFT (HEC Paris), calculé fiche métier par fiche métier. Comme "
+     "l'OCDE et l'usage réel, il est comparé à l'OIT par le rang du métier : il peut faire baisser la confiance, jamais changer "
+     "le score. La page d'un métier montre aussi l'évolution des embauches en CDI des jeunes depuis 2022, à côté du score."),
     ("2027.8-f", "22 novembre 2026",
      "Les formations se lisent en cinq niveaux, de très robuste à très exposée, parmi les formations Parcoursup : les 10 % les "
      "plus robustes, les 20 % suivants, les 40 % du milieu, puis 20 % et 10 %. Chaque scénario place la formation ; quand ils ne "
@@ -57,6 +61,42 @@ def esc(s) -> str:
 
 def pc(x: float) -> str:
     return f"{round(100 * x):d} %"
+
+
+# owner, 2026-11-28: what recent studies say, in our words (the register itself is listed under it, as the owner's pack gives it)
+SYNTHESE = (
+    "Les métiers de bureau, comme la comptabilité, le secrétariat ou l'accueil, sont les plus exposés à l'IA générative.",
+    "En France comme aux États-Unis, les embauches de jeunes ont davantage reculé dans les métiers les plus exposés depuis 2022. "
+    "Le lien avec l'IA n'est pas prouvé.",
+    "Aucune de ces études ne constate de baisse générale de l'emploi à ce jour. L'effet total de l'IA reste incertain.",
+    "Être exposé ne veut pas dire être remplacé : l'IA peut aussi aider le travail.",
+)
+
+
+def _https(u: str) -> str | None:
+    return u if isinstance(u, str) and u.startswith("https://") and not any(c in u for c in '"<> ') else None
+
+
+def etudes_html() -> str:
+    rows = RJ.etudes()
+    if not rows:
+        return ""
+    items = "".join(
+        f"<li>{esc(r['organisme'])}, {esc(r['date'])} : "
+        + (f'<a href="{esc(_https(r["url"]))}" rel="noopener">{esc(r["titre"])}</a>' if _https(r["url"]) else esc(r["titre"]))
+        + f" ({esc(r['zone'])}). {esc(r['apport'])}.</li>" for r in rows)
+    synth = "".join(f"<li>{esc(x)}</li>" for x in SYNTHESE)
+    return f"""<h2>Ce que disent les études récentes</h2>
+<p>En bref, ce que disent ensemble les études de l'année écoulée :</p>
+<ul>
+{synth}
+</ul>
+<p>Ces études ne changent pas le calcul, sauf l'indice du LIFT, utilisé comme contrôle. Elles aident à lire les chiffres.</p>
+<details class="more-card"><summary>Les {len(rows)} études, de la plus récente à la plus ancienne</summary>
+<ul class="small">
+{items}
+</ul>
+<p class="muted small">Liste établie par SupCompass le 28 novembre 2026. Les chiffres cités sont ceux des auteurs.</p></details>"""
 
 
 def page() -> str:
@@ -112,8 +152,16 @@ comptés arrivent après d'autres études, la page le dit.</p>
 <p>La confiance est la plus faible de quatre mesures : la fraîcheur des sources, la part de liens observés, l'accord entre les
 sources et la part des éléments présents. En dessous de {esc(str(RJ.CONF_LOW).replace(".", ","))} sur 1, la page dit « données
 insuffisantes » et ne montre aucun chiffre.</p>
-<p>Deux contrôles ne changent jamais le score. La mesure de l'OCDE et l'usage réel de l'IA sont comparés à l'OIT par le rang
-du métier. Au-delà de {round(100 * RJ.RANK_GAP)} points d'écart entre les deux places, la confiance baisse, sans descendre sous {esc(str(RJ.RANK_FLOOR).replace(".", ","))}.</p>
+<p>Trois contrôles ne changent jamais le score. La mesure de l'OCDE, l'usage réel de l'IA et l'indice du LIFT (HEC Paris) sont
+comparés à l'OIT par le rang du métier. Au-delà de {round(100 * RJ.RANK_GAP)} points d'écart entre les deux places, la confiance
+baisse, sans descendre sous {esc(str(RJ.RANK_FLOOR).replace(".", ","))}.</p>
+<p>L'indice du LIFT a ses limites. Les notes ont été données par un modèle d'IA, pas par des experts des métiers. Elles décrivent
+ce que l'IA savait faire en avril 2026. Seuls les salariés sont comptés.</p>
+<h2>Les embauches des jeunes</h2>
+<p>La page d'un métier montre aussi l'évolution des embauches en CDI des 21-29 ans depuis novembre 2022, dans la profession du
+métier. Ce chiffre vient de la Dares, publié par le LIFT. Il n'entre pas dans le score : c'est un fait récent, pas une prévision,
+et l'IA n'en est pas la seule cause.</p>
+{etudes_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>

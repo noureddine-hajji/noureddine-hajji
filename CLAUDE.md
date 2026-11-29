@@ -1074,6 +1074,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `harmonize.CARTO_QUOTES` writes « '' » back as « ' » (TY6). No PR number in a public source title. « Compléter ma liste » prints `zoneAxisNote`
   (ZP7). Ministry group names are displayed through
   `typeName` (LA11); a job-page family heading is its name, never its code.
+- **LIFT, third control (owner, 2026-11-28; model 2027.3 / 2027.9-f).** `ia-metiers.zip` (HEC Paris LIFT, CC BY 4.0 per its
+  README): the index per ROME sheet is ranked against the OIT exposure AMONG THE JOBS having both (`robustesse.apply_lift`, after
+  `job()`, before the repères); a gap > 15 points lowers the agreement (floor 0.5) and the confidence is recomputed; NEVER in the
+  exposure, the score, the scenarios or the levels. The CDI hiring trend by age (Dares via LIFT, latest month vs November 2022) of
+  each sheet's main profession is a plain fact on the job card (range when several, « pas un effet prouvé de l'IA »), never in the
+  score. Raw files by EXACT columns; the pack's derived tables are the red team's oracle only. Limits said in « Détail du calcul »
+  (AI-scored, April 2026, salaried only). The method page lists the register's dated https rows (`r35_etudes` beside the
+  warehouse) under a synthesis in our words. Red team RB13.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
