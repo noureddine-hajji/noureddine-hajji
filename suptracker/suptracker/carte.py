@@ -540,7 +540,7 @@ DICT_KEYS = ("region", "dep_lib", "etablissement", "ville", "academie", "contrat
 _COUCHE: dict = {}
 
 
-DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo")   # read by the cards only: sent in a second answer, after the list
+DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo", "precision")   # read by the cards only: sent in a second answer, after the list
 
 
 def couche(con, mark=None, partie: str = "base") -> dict:
@@ -628,7 +628,7 @@ def _layer(con) -> tuple:
         SELECT f.cod_aff_form, f.g_ea_lib_vx, f.lib_for_voe_ins, f.ville_etab, f.acad_mies, f.lat, f.lon, f.contrat_etab,
                f.select_form, c.internat, c.distance, c.amenag_sport, c.amenag_art, f.taux_acces_ens, r.spe_type_key,
                f.fili, f.form_lib_voe_acc, f.fil_lib_voe_acc, f.apprentissage, f.capa_fin, f.acc_pc,
-               f.region_etab_aff, f.dep, f.dep_lib
+               f.region_etab_aff, f.dep, f.dep_lib, f.lib_comp_voe_ins, f.detail_forma, f.g_ea_lib_vx
         FROM core.formation_year f JOIN s ON f.session = s.s
         LEFT JOIN core.cartographie c ON c.cod_aff_form = f.cod_aff_form
         LEFT JOIN core.taxonomy_link t ON t.cod_aff_form = f.cod_aff_form AND t.session = f.session
@@ -663,6 +663,12 @@ def _layer(con) -> tuple:
         x["bacs"], x["majo"] = ln.get("bacs"), ln.get("majo")
         x["reo"] = reo.get(x["cod_aff_form"])
         x["jury"] = jw.get(x["cod_aff_form"])
+        # audit 3 (Sarah): what tells two formations of one programme apart (five « Licence - Economie et gestion » of one
+        # university): the formation page's own heading rule, planb.complement_fiche (only the parts its title does not print)
+        prec = PB.complement_fiche({"lib_comp_voe_ins": r[24], "detail_forma": r[25], "g_ea_lib_vx": r[26], "lib_for_voe_ins": r[2],
+                                    "fili": r[15], "form_lib_voe_acc": r[16], "fil_lib_voe_acc": r[17]})
+        if prec:
+            x["precision"] = prec
         x["initiale"], x["apprentissage"] = not sies_app, sies_app or bool(x["offres_app"])
         by_dip.setdefault(d, []).append(x)
     # an apprenticeship offer has its académie (UAI, else département), not the SIES region: the region most SIES formations of

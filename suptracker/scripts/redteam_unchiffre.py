@@ -195,7 +195,7 @@ process.stdout.write(JSON.stringify(out));""", ans)
 
 
 # ------------------------------------------------------------------ UC3
-PR_NAMES = ("PR_SOURCE", "profileRateTile", "profileLead")
+PR_NAMES = ("PR_SOURCE", "PR_COUNTS", "profileRateTile", "profileLead")
 
 
 @check("UC3 « Selon votre bac » opens on L'essentiel's profile figure; the per-route table folded under a named summary, never removed")
@@ -460,8 +460,8 @@ MUTANTS = [
     ("UC3", "the route table no longer folded", "${lead ? `<details class=\"more-card\"><summary>Les chiffres de chaque voie de bac, pour comparer</summary>${voiesBlock}</details>` : voiesBlock}",
      "${voiesBlock}"),
     ("UC4", "a bare rank", '${esc(g.label || "Groupe")} : <span class="nowrap">rang ${fmt(g.rang)}</span>', '${esc(g.label || "Groupe")} : ${fmt(g.rang)}'),
-    ("UC5", "the per-bac rates back outside the fold", '<span class="muted small">officiel</span></div></div>',
-     '<span class="muted small">officiel</span></div>${carteBacs(f)}</div>'),
+    ("UC5", "the per-bac rates back outside the fold", 'plus de candidats que de places" : ""}</span></div></div>',
+     'plus de candidats que de places" : ""}</span></div>${carteBacs(f)}</div>'),
     ("UC5", "the offers lost", "  const app = appOffers(f.offres_app), jury = carteJury(f);", '  const app = "", jury = carteJury(f);'),
     ("UC5", "per-bac rates outside terminale", '${reo ? "" : `${carteBacs(f)}${carteMajo(f)}`}', "${carteBacs(f)}${carteMajo(f)}"),
     ("UC6", "the prévision headline unfolded", '`<details class="pv-fold small"><summary>Prévision ${esc(p.target)}</summary>', '`<div class="small"><span>Prévision ${esc(p.target)}</span>'),

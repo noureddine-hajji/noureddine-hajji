@@ -96,7 +96,7 @@ def ref_reading(voeux: list[dict]) -> dict:
     zones = [v["zone"] for v in voeux]
     cnt = lambda z: sum(1 for x in zones if x == z)  # noqa: E731
     situated = cnt("securite") + cnt("cible") + cnt("ambitieux") + cnt("hors_profil")
-    sure = len([v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False])
+    sure = len([v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort")])   # audit 4
     codes = []
     if voeux:
         if sure == 0:
@@ -113,7 +113,7 @@ def ref_reading(voeux: list[dict]) -> dict:
             codes.append("aucune_cible")
         codes = codes or ["equilibree"]
         # owner, 2026-11-19: a sure safety of the bac général and none « large » -> an information, after the others
-        sure_bg = [v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and v.get("serie") == "bg"]
+        sure_bg = [v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort") and v.get("serie") == "bg"]
         if sure_bg and not any(v.get("large") for v in sure_bg):
             codes.append("aucune_securite_large")
     return {"codes": codes, "sure": sure, "situated": situated}
@@ -262,7 +262,7 @@ def ui(js: str) -> tuple[bool, str]:
     trusted = all(x in store_ for x in ("/^\\d{1,9}$/", ".slice(0, this.MAX)", "new Set("))
     race = "if ($view.dataset.rendered !== marker) return;" in b
     # R4: the zone is drawn by zoneBadge, which guards an unknown zone ("non situé")
-    zone_guard = "${zoneBadge(v.zone, v.uncertain, v.large)}" in b and "if (!zz) return '<span class=\"badge\">non situé</span>';" in js
+    zone_guard = '${zoneBadge(v.zone, v.uncertain || (v.zone === "securite" && !!v.small_cohort), v.large)}' in b and "if (!zz) return '<span class=\"badge\">non situé</span>';" in js
     rate_label = bool(re.search(r'const rate = serie === "bg" \? "Taux d\'accès" : "Accès estimé pour votre série";', b))
     words = all(w in b for w in ("pas des chances d'admission", "les vœux ne sont pas classés", "ne se combinent pas en une probabilité",
                                  "rien n'en est enregistré sur le serveur", "sans savoir de quelle formation il s'agit",
@@ -494,7 +494,7 @@ def check_completer(c: Ctx, fn=None, quick: bool = False):
             n_groups += len(g)
             n_sugg += sum(len(v) for v in g.values())
         # a list WITH a sure safety asks for nothing
-        sure = [cod for cod, f in c.full(serie, dkey, mention, c.type_of[ids[0]]).items() if f["zone"] == "securite" and f["uncertain"] is False][:1]
+        sure = [cod for cod, f in c.full(serie, dkey, mention, c.type_of[ids[0]]).items() if f["zone"] == "securite" and f["uncertain"] is False and not f.get("small_cohort")][:1]
         if sure:
             r = fn(c.con, ids[:3] + sure, serie=serie, dkey=dkey, mention=mention, academie=acad)
             if r["needed"] or r["filieres"]:

@@ -186,7 +186,7 @@ def render(js: str):
     node = shutil.which("node")
     if not node:
         return None
-    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const fmt = ")))
+    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ")))
     prog = helpers + "\n" + block(js) + "\nconst P = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify(P.map(emploi2030Card)));"
     r = nodefile.run([node, "-e", prog], input=json.dumps([HOSTILE, [], None]), capture_output=True, text=True, timeout=60)
     return ("__error__" + r.stderr[-300:]) if r.returncode else r.stdout
@@ -228,7 +228,7 @@ def e6(c: Ctx):
 
 
 UI_MUTANTS = [
-    ("unescaped family label", "${esc(f.libelle || \"\")}</h3>", "${f.libelle || \"\"}</h3>"),
+    ("unescaped family label", "const head = `<h3>${esc(f.libelle || \"Famille de métiers\")}</h3>`;", "const head = `<h3>${f.libelle || \"Famille de métiers\"}</h3>`;"),
     ("unescaped reason", "Pas de chiffre : ${esc(f.raison || \"\")}", "Pas de chiffre : ${f.raison || \"\"}"),
     ("sign dropped", "return signed ? `${k < 0 ? \"−\" : \"+\"}${v}`", "return signed ? `${v}`"),
     ("thousands not rounded", "fmt(Math.round(Math.abs(k)) * 1000)", "fmt(Math.abs(k) * 1000)"),

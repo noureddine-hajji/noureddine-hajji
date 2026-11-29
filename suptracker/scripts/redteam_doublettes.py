@@ -426,9 +426,12 @@ def node_card(js: str):
         return None
     blk = js[js.index("// ---- Sprint \"Doublettes\""):js.index("// ---- lot 2 (Claude design guidelines)")]
     blk += js[js.index("function stage1Matrix("):js.index("function stage1SeriesMatrix(")]
-    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const fmt = ", "const pc1 = ")))
+    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pc1 = ", "const isNum = ")))
     g0 = re.search(r"const GATES = \{.*?\n\};", js, re.S)
     helpers += "\n" + (g0.group(0) if g0 else "")
+    # audit 3 (PR 22): the ministry's group names are displayed through typeName
+    tw = re.search(r"^const TYPE_WORDS = \{.*?\};$", js, re.S | re.M)
+    helpers += "\n" + (tw.group(0) if tw else "") + "\n" + "\n".join(ln for ln in js.splitlines() if ln.startswith("const typeName = "))
     hostile = '<img src=x onerror=alert(1)>'
     g = {"label": hostile, "seuil": 20, "tous": {"candidats": 100, "taux": 50, "trend": []},
          "autres": {"candidats": 19, "taux": 10, "n_doublettes": 3, "trend": []},
@@ -462,7 +465,7 @@ out.filtered = stage1Matrix({ filieres: [
 process.stdout.write(JSON.stringify(out));"""
     r = _node_run(node, prog, input=json.dumps([{"series": ser, "groupe": g, "status": "ok"},
                                                             {"serie": "bg", "spe1": "ART", "spe2": "EPPCS"}]), capture_output=True, text=True, timeout=60)
-    return json.loads(r.stdout) if r.returncode == 0 else {"error": r.stderr[-300:]}
+    return json.loads(r.stdout) if r.returncode == 0 else {"error": r.stderr[:900]}
 
 
 @check("D8 page on hostile data: escaped, every stacked figure labelled, a rare doublette shows the bucket as an estimation")

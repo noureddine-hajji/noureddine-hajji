@@ -283,7 +283,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **Mes vœux (sprint 11).**
   - Zones come from `journey.stage2(..., only=codes)`: the same row as the full type, hence the zone of "Mon parcours" and
     Plan B (red team V1-V2). Never a frozen zone: the list is re-read for the current profile.
-  - The reading only COUNTS zones with fixed rules; an uncertain safety is not sure; never a combined chance of admission.
+  - The reading only COUNTS zones with fixed rules; an uncertain safety is not sure, nor one read on fewer than 10 admits of the
+    student's bac (`small_cohort`, as `planb.usable`; audit 4, 2026-11-28); never a combined chance of admission.
     Parcoursup vœux are not ranked: no ordering.
   - The list lives in localStorage (codes only, validated, deduplicated, max 10); `/api/voeux` records no analytics event.
   - "Compléter ma liste" (owner, 2026-11-10): only on `aucune_securite`; Plan B's rules restricted to a SURE safety (same
@@ -1065,6 +1066,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `redteam_apresjuin.py` (AJ1-AJ8).
 - **L'essentiel's Robustesse 2035 tile (PR 20, owner 2026-11-28): option A, KEEP it as it is** (the alternatives, moving it into its tab
   or a one-line mention, were shown with phone measurements and declined). RF12 guards it.
+- **Audit 3 fixes (PR 22, 2026-11-28).** Search: recognised words whose formations are pairwise disjoint are ALTERNATIVES
+  (`search._either`, chip « Au choix »), every other word still required; a dropped concept loses its « Mot compris » chip (SC7;
+  gold set and holdouts 100 %). A search card prints `planb.complement_fiche` (layer detail `precision`, CO3). The open-days box
+  also reads `/api/search/codes` (words only, PO5). Outside terminale: lycée aids folded + help page linked (AI4), « Selon le bac
+  des candidats en terminale » (AD7). A commune name only one commune carries is saved (VP4). `acadDe` for « académie d'… »;
+  `harmonize.CARTO_QUOTES` writes « '' » back as « ' » (TY6). No PR number in a public source title. « Compléter ma liste » prints `zoneAxisNote`
+  (ZP7). Ministry group names are displayed through
+  `typeName` (LA11); a job-page family heading is its name, never its code.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

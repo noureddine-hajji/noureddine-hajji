@@ -5325,3 +5325,53 @@ list re-derived (crafted and 60 real offers), the route, the card in Node (escap
 - **AJ8:** mutation test.
 
 **PR 20 (owner, 2026-11-28): option A.** The « Robustesse 2035 » tile stays in L'essentiel as it is; no code change. RF12 keeps guarding it.
+
+## Audit 3 fixes (PR 22, 2026-11-28)
+
+The third global audit (same rubric, four independent testers, Lighthouse, axe, the nightly browser suite) found eleven
+points below the 90/100 target. Each fix keeps the existing rules and has a red-team check that fails without it.
+
+- **Search, two acronyms that never go together** (`search._either`, red team SC7). « BTS MCO NDRC » returned 0 results: the
+  engine dropped « BTS », then looked for formations that are both MCO and NDRC. Recognised words (tags) whose formations are
+  pairwise disjoint are now read as alternatives (« Au choix : mco ou ndrc »), every other word still required; never « partial ».
+  A concept that IS dropped loses its « Mot compris » chip. Gold set and both holdouts stay at 100 %. `INDEX_VERSION` changes:
+  the data workflow rebuilds the index.
+- **Identical search cards** (layer detail `precision`, red team CO3). Five « Licence - Economie et gestion » of one university
+  looked the same: each card now prints the formation page's own line (`planb.complement_fiche`: « Economie et gestion -
+  Droit », « - Sociologie »…), escaped.
+- **Open days, formation box** (red team PO5). The box also uses the search engine's codes for the typed words
+  (`/api/search/codes`, words only, never the town), so « BUT GEA » or « IFSI » find their days.
+- **Compléter ma liste** says what each zone was read on (`zoneAxisNote`), like every other zone spot.
+- **Phone tooltips** are a band above the tab bar, never cut by the screen's edge.
+- **Outside terminale**: the lycée aids (mérite, mobilité Parcoursup) are folded with their tiles and the help page for adults
+  is linked (red team AI4); « Selon votre bac » is titled « Selon le bac des candidats en terminale » (AD7); the estimate's method
+  stays said once (REO_METHOD), never repeated on every row of a list (Sarah: 13 phone screens).
+- **Town in « Mon profil »**: a name only ONE commune carries is saved as typed; homonyms still ask to choose (VP4).
+- **Words**: « Hors-profil » (no « statistique »), « l'académie d'Aix-Marseille » (`acadDe`), « Ce n'est pas une chance
+  d'admission » in L'essentiel's access tile, no PR number or « retraitement du propriétaire » in the public source titles,
+  and the 10 map names with an SQL-escaped apostrophe (« L''ALIMENTATION ») written back as one (`harmonize.CARTO_QUOTES`, TY6).
+- **Second pass on the testers' notes**: « Compléter ma liste » says what its zones were read on (ZP7; the search card
+  already prints the pair figure); the « moins de 10 admis » badge says « lecture moins solide »; the ministry's group names of « Où je me situe » are
+  displayed in words (`typeName`: « BUT, secteur des services », « l'univers », LA11; keys unchanged); the job page's hiring and
+  2030 cards are headed by the family's name, its code kept in « Détail du calcul »; the phone's « i » buttons are 24 px.
+- **Third pass (audit 4 testers)**: the open-days box also reads the engine's word groups on an apprenticeship offer's name
+  (« BTS MCO » near Roubaix: 2 days, now 15; PO5); a warning badge wraps instead of widening Mes vœux (417 px for 390); the
+  formation tabs wrap on a wide screen (« Historique » cut at 1366 px); the quality page prints French dates and decimals
+  (`frStamp`); report labels drop an SQL-escaped apostrophe (`rpLabel`, « Systemes d''information »); a search card says
+  « · académie de Nantes » (never « Angers (Nantes) »); the transfer button is « Copier le lien de transfert »; the prévision card
+  says the target year is not yet published (LA11/LA13).
+- **Fourth pass (audit 4, provisional 87.7/100)**: a safety read on fewer than 10 admits of the student's bac is no longer
+  counted « sûre » (`voeux.read_list` = `readList`, as Plan B and Compléter already rule; SL3, V, LE); the search page names a kept
+  type of diploma with the other kept filters (« BUT GEA » gave 0 results, MQ); no zone badge while the zones load; the
+  profile's mention must be chosen (no preset « Assez bien ») and the first save is confirmed where the student looks;
+  « Où je me situe » opens on one sentence (where the admits with the student's pair went, shares, never a chance); near home the
+  cost card says a studio's rent may not apply (VP4); « Je me réoriente » keeps the type and mention chosen; the card's average
+  share says « des admis » and L'essentiel's profile figure « ont reçu une proposition ».
+- **Audit 5 (88.1/100) fixes**: the dates say « 1er » (`fr1er`); Escape no longer empties the search place; L'essentiel describes
+  the official rate as published (« classés assez haut pour recevoir une proposition »); outside terminale « Et maintenant ? » gives
+  the adult's steps; « Je me réoriente » says how many formations its filters keep; the absent badge says « vérifiez qu'elle existe
+  toujours » in words; the zone help says the rate is the pair's when the jury publishes it; a non-selective card under 100 % says
+  « plus de candidats que de places »; Mes vœux explains a safety that is not sure (small cohort or uncertain); a bac techno /
+  pro student is never asked for specialties in « Selon votre bac »; « Suivantes » opens the new page at its top; the engine's
+  alternatives make one word group for the apprenticeship offers' names (`api.either_groups`, SC7: « BTS MCO NDRC apprentissage »
+  kept no CFA).

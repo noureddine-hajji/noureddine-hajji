@@ -241,7 +241,7 @@ def harness(js: str) -> str:
     """The page's own code for the doublette card and the profile tile (no copy)."""
     blk = js[js.index('// ---- Sprint "Doublettes"'):js.index("// ---- lot 2 (Claude design guidelines)")]
     r2 = js[js.index("// R2 (owner, 2026-11-11): ONE sourced figure"):js.index("function summaryBand(")]
-    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const fmt = ", "const pc1 = ", "const pct = ",
+    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pc1 = ", "const pct = ",
                                                                           "const isReo = ", "const REO_LABEL = ")))
     bac = re.search(r"^function bacProfile\(\) \{.*?^\}", js, re.M | re.S).group(0)
     # sprint Q4: the one estimation label the card and the tile use
@@ -371,6 +371,10 @@ def tile_ok(js: str):
         bad.append("no doublette: no way to give the specialties")
     if not ("89,8" in o["pub"] and "publié" in o["pub"] and "rapport du jury 2025" in o["pub"] and "7 sur 9 candidats" in o["pub"] and "estimation" not in o["pub"]):
         bad.append(("published", o["pub"]))
+    # Codex (PR 22): a jury report's rate counts candidates ranked high enough for an offer; the other sources count offers
+    if "classés assez haut pour recevoir une proposition" not in o["pub"] or "ont reçu une proposition" in o["pub"] \
+            or not all("ont reçu une proposition" in o[k] for k in ("sem", "nat", "ser")):
+        bad.append(("what the figure counts, by source", o["pub"][:120], o["nat"][:120]))
     if "pas encore recoupé" not in o["pending"]:
         bad.append("report not cross-checked yet, not said")
     if not ("estimation" in o["sem"] and "7 formations semblables" in o["sem"] and "estimation" in o["nat"] and "national" in o["nat"]):
@@ -402,7 +406,7 @@ def band_ok(js: str):
     # (accesTile, ROB_SUM and formationRobTile sit inside the R2 block the harness already reads)
     extra += "\n" + top(js, "robNum")
     # the open days' summary line (owner, 2026-11-16) and the date helpers it reads
-    extra += "\n" + "\n".join(top(js, n) for n in ("localIso", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")
+    extra += "\n" + "\n".join(top(js, n) for n in ("localIso", "fr1er", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")
                                if not re.search(rf"^(?:const|function) {n}\b", harness(js), re.M))
     rs = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const REO_NO_ZONE = ", "const REO_METHOD = ")))
     prog = harness(js) + "\n" + rs + "\n" + extra + "\n" + top(js, "summaryBand") + BAND_PROG
@@ -553,7 +557,10 @@ MUTANTS = [
      "        : route();", ("z1",)),
     ("identical specialties read as a doublette", '    if (!dkey) return { kind: "incomplet" };', "", ("z1",)),
     ("estimate called published", 'if (sem && estAt(sem) !== null) return { kind: "estimation",', 'if (sem && estAt(sem) !== null) return { kind: "publie",', ("z1", "z2")),
-    ("row label unescaped", "return tile(pct1(pr.taux), `${esc(pr.what)} ·", "return tile(pct1(pr.taux), `${pr.what} ·", ("z3",)),
+    ("row label unescaped", "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${esc(pr.what)} ·",
+     "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${pr.what} ·", ("z3",)),
+    ("a jury report read as offers received", 'const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition",',
+     'const PR_COUNTS = { rapport: "ont reçu une proposition",', ("z3",)),
     ("source not said", "  rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}", "  rapport: (pr) => `${esc(pr.session)}", ("z3",)),
     ("report counts dropped", " · ${fmt(pr.en_position)} sur ${fmt(pr.confirmes)} candidats`,", "`,", ("z3",)),
     ("not-cross-checked report hidden", '${pr.recoupe ? "" : ", pas encore recoupé"}', "", ("z3",)),

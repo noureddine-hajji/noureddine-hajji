@@ -334,9 +334,12 @@ const cs = JSON.parse(require('fs').readFileSync(0, 'utf8')); process.stdout.wri
 
 
 SPOTS = (r"zoneBadge\(f\.zone, f\.uncertain, f\.large\)\}\$\{zoneAxisNote\(f\)\}",
-         r"zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}",
+         r"zoneBadge\(v\.zone, v\.uncertain \|\| \(v\.zone === \"securite\" && !!v\.small_cohort\), v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}",
          r"zoneBadge\(a\.zone, false, a\.large && !a\.uncertain\)\}\$\{zoneAxisNote\(a\)\}",
-         r"else if \(target && target\.taux_zone_source\) el\.querySelector\(\"\.sum-note\"\)\.textContent")
+         r"else if \(target && target\.taux_zone_source\) el\.querySelector\(\"\.sum-note\"\)\.textContent",
+         # audit 3: « Compléter ma liste » and the search card (its zones answer carries what each zone was read on)
+         r"zoneBadge\(\"securite\", false, f\.large\)\}\$\{zoneAxisNote\(f\)\}",
+         )
 
 
 @check("ZP7 page and plumbing: the note (escaped, served rate, session) at every zone spot, L'essentiel, legend, method, the chart on the zone's rate; views; docs; tests")
@@ -408,6 +411,7 @@ MUTANTS = [
     ("js", "page claims the bucket", "  if (rows.some((x) => x.key == null && !x.autres)) return null;", "", "ZP6"),
     ("js", "note unescaped", "(rapport public ${esc(s.session)})", "(rapport public ${s.session})", "ZP7"),
     ("js", "note on a spot missing", "${zoneBadge(f.zone, f.uncertain, f.large)}${zoneAxisNote(f)}", "${zoneBadge(f.zone, f.uncertain, f.large)}", "ZP7"),
+    ("js", "Compléter's note missing", '${zoneBadge("securite", false, f.large)}${zoneAxisNote(f)}', '${zoneBadge("securite", false, f.large)}', "ZP7"),
     ("js", "chart on the official rate", "const tx = tauxZone(f);", "const tx = f.taux_acces_ens;", "ZP7"),
     ("js", "legend silent", "<p class=\"small muted\">${esc(ZONE_AXIS)}</p>", "", "ZP7"),
 ]

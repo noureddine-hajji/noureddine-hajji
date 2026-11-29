@@ -173,8 +173,11 @@ def terms_ok(c: Ctx, fn=None) -> tuple[bool, str]:
     # the « Mot compris » chip says the words typed, never the engine's tag name (« ecom », « scpo »)
     tags = {t[2:] for t in S.PHRASES.values() if t.startswith("t_") and t[2:] not in S.PHRASES}
     for q, want in (("école de commerce Lyon", "ecole de commerce"), ("sciences po Paris", "sciences po"), ("BTS MCO", "mco")):
-        chips = [i["value"] for i in S.search(c.con.cursor(), q, limit=1)["interpretation"] if i["type"] == "sigle"]
-        if want not in chips or any(v in tags for v in chips):
+        interp = S.search(c.con.cursor(), q, limit=1)["interpretation"]
+        chips = [i["value"] for i in interp if i["type"] == "sigle"]
+        # audit 3: a concept the data cannot honour is dropped and its chip goes; the « ignoré » line then names what was typed
+        ignored = " ".join(i["value"] for i in interp if i["type"] == "ignoré")
+        if (want not in chips and want not in ignored) or any(v in tags for v in chips) or any(v in tags for v in ignored.split(", ")):
             bad.append((q, "the chip shows a tag name", chips))
     witness = []
     if c.real:
@@ -201,7 +204,7 @@ def mq1(c: Ctx):
 STUBS = """const CARTE_R3 = [], fiOptions = () => [], filtreBand = () => null, robReady = () => false, robLevel = () => "",
   haversineKm = () => 0, carteZone = (f) => f.zone || "autre", FI_TITLE = {}, CARTE_ROB = [];
 """
-NAMES = ("ACAD_LABEL", "acadLabel", "foldText", "CARTE_DEFAULT", "CARTE_GROUPS", "CARTE_ACADS", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryLevel", "juryGroups", "juryCuts", "carteGroups", "CARTE_FGROUPS", "carteHas",
+NAMES = ("ACAD_LABEL", "acadLabel", "acadDe", "foldText", "CARTE_DEFAULT", "CARTE_GROUPS", "CARTE_ACADS", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryLevel", "juryGroups", "juryCuts", "carteGroups", "CARTE_FGROUPS", "carteHas",
          "carteFolded", "carteText", "carteOfferMatch", "KW_INTERNAT", "carteInLieu", "carteCommon", "carteFilter", "carteHiddenPaid", "carteActive")
 
 
@@ -423,7 +426,9 @@ def restored_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
         "never for a shared link": "if (fresh) carteUI.restored = shareRaw != null ? [] : carteRestored(F);",
         "any change clears it": 'function save(repanel = true) { carteUI.restored = []; store.set("carteFiltres2", F);',
         "the notice and its reset": "Filtres gardés de votre dernière visite : ${esc(carteUI.restored.join(\", \"))}. <button type=\"button\" class=\"linkish\" data-reset-filters>Réinitialiser les filtres</button>",
-        "no result names the filters": "Aucune formation ne correspond.${carteActive(F).length ? ` Filtres actifs : ${esc(carteActive(F).join(\", \"))}.",
+        "no result names the filters": "Aucune formation ne correspond.${carteActive(F).length || sel.d.length ? ` Filtres actifs : ${esc([...typesTxt(), ...carteActive(F)].join(\", \"))}.",
+        # audit 4 (Léa): a kept type of diploma is named with the other kept filters
+        "the kept types named": "if (fresh && shareRaw == null) carteUI.restored = [...typesTxt(), ...carteUI.restored];",
         "one reset for both": 'document.querySelectorAll("#cs-status [data-reset-filters]").forEach((b) => { b.onclick = resetFilters; });',
         "the bar's reset is the same": "if (rs) rs.onclick = resetFilters;",
         "the reset clears the notice": "F.zones = []; carteUI.open = null; carteUI.restored = [];",
@@ -634,7 +639,8 @@ def mq7(c: Ctx):
     js_mut("zone filter not named", 'return (F.zones || []).length ? ["Votre zone", ...out] : out;', "return out;", R)
     js_mut("notice for a shared link", "carteUI.restored = shareRaw != null ? [] : carteRestored(F);", "carteUI.restored = carteRestored(F);", R)
     js_mut("notice never cleared", "function save(repanel = true) { carteUI.restored = []; ", "function save(repanel = true) { ", R)
-    js_mut("no result says nothing of the filters", ' Filtres actifs : ${esc(carteActive(F).join(", "))}.', "", R)
+    js_mut("no result says nothing of the filters", ' Filtres actifs : ${esc([...typesTxt(), ...carteActive(F)].join(", "))}.', "", R)
+    js_mut("a kept type not named (audit 4)", "carteUI.restored = [...typesTxt(), ...carteUI.restored];", "carteUI.restored = [...carteUI.restored];", R)
     js_mut("draw after the page is gone", 'if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cs-status")) return;', "", R)
     js_mut("Leaflet loaded at every opening", "carteUI.leafletP = carteUI.leafletP || Promise.all([", "carteUI.leafletP = Promise.all([", R)
     js_mut("bounds restored unchecked", "Array.isArray(carteUI.bounds) && carteUI.bounds.flat().every(Number.isFinite)) carteUI.map", "carteUI.bounds) carteUI.map", R)

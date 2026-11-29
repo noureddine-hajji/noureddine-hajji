@@ -330,7 +330,7 @@ def e3(c: Ctx):
 # ---------------------------------------------------------------- the page in Node
 def page_prog(c: Ctx) -> str:
     js = c.js
-    parts = [top(js, n) for n in ("fmt", "pct", "pct1", "esc", "ACAD_LABEL", "acadLabel", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lire", "relireVue", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT")]   # R5: the average
+    parts = [top(js, n) for n in ("fmt", "pct", "pct1", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lire", "relireVue", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT")]   # R5: the average
     parts += [top(js, "vxProfile"), top(js, "REO_LABEL"), top(js, "isReo"), top(js, "bacProfile"), top(js, "profileDkey"), top(js, "AUTRES_LABEL"), top(js, "autresBadge"),
               top(js, "voeuButton"), top(js, "bindVoeuButton"), top(js, "profileLine"),
               ]
@@ -499,10 +499,11 @@ def e4(c: Ctx):
     if not eta or not got.get("Accès estimé hors terminale", "").strip().startswith("12,3 %") \
             or "estimation" not in got.get("Accès estimé hors terminale", "") \
             or "5 propositions pour 41 candidats" not in got.get("Accès estimé hors terminale", "") \
+            or "appliquée au taux" in got.get("Accès estimé hors terminale", "") \
             or got.get("Taux d'accès officiel, tous candidats", "").strip() != "77 %" \
             or not got.get("Admis hors nouveaux bacheliers", "").strip().startswith("61,5 %") or "8 sur 13 admis" not in got.get("Admis hors nouveaux bacheliers", ""):
         bad.append(("a figure in the wrong cell", got))
-    if r["noProfile"] is not None or r["reoAcad"] != acad or "Ordre : l'académie de" not in r["apart"]:
+    if r["noProfile"] is not None or r["reoAcad"] != acad or not re.search(r"Ordre : l'académie d(?:e |')", r["apart"]):
         bad.append(("an académie picked with no profile", r["noProfile"], r["reoAcad"]))
     if not r["meAcad"] or r["meAcad"].get("academie") != acad or r["meAcad"].get("statut") != "reorientation" or r["backNoBac"] is not None:
         bad.append(("status switches with no bac", r["meAcad"], r["backNoBac"]))
@@ -614,14 +615,14 @@ def e6(c: Ctx):
     js = c.js
     # sprint R2: the summary's "Pour votre profil" tile and the page's own helpers it calls
     r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
-                                       "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "PR_SOURCE", "profileRateTile",
+                                       "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "PR_SOURCE", "PR_COUNTS", "profileRateTile",
                                        "ACCES_EXPLAIN", "accesTile", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "formationRobTile"))
     pre = r2 + page_prog(c)
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"
     draw = "".join(top(js, n) for n in ("zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml", "ZONE_AXIS", "zoneAxisNote") if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
     harness = r2 + jstext.q4_defs(js, present=pre) + zones + draw \
         + top(js, "admisBar") + top(js, "summaryBand") \
-        + "".join(top(js, n) for n in ("villeLabel", "villeDepart", "haversineKm", "localIso", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")
+        + "".join(top(js, n) for n in ("villeLabel", "villeDepart", "haversineKm", "localIso", "fr1er", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")
                   if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
     vf = top(js, "viewFormation")
     more = vf[vf.find("Plus de chiffres sur l'admission"):]
@@ -756,7 +757,7 @@ JS_MUTANTS = [
     ("Plan B for a reorientation profile", "  if (isReo(p)) {                                                     // sprint 21", "  if (false) {"),
     ("profile bar zone request", "    if (isReo(prof)) {                                                   // sprint 21", "    if (false) {"),
     ("status not validated", 'statut: p.statut === "reorientation" ? "reorientation" : "terminale" };', "statut: p.statut };"),
-    ("académie unescaped in the profile line", '[REO_LABEL, p.academie ? `académie de ${esc(acadLabel(p.academie))}`', '[REO_LABEL, p.academie ? `académie de ${p.academie}`'),
+    ("académie unescaped in the profile line", '[REO_LABEL, p.academie ? `académie ${acadDe(p.academie)}`', '[REO_LABEL, p.academie ? `académie de ${p.academie}`'),
     ("Mes vœux reads zones", "  if (isReo(prof)) return viewVoeuxReo(ids, prof);", ""),
     ("Mes vœux reo through the zone route", "d = await api(`/api/reorientation/voeux?${qs}`)", "d = await api(`/api/voeux?${qs}`)"),
     ("Mes vœux reo name unescaped", '${esc(v.etablissement)}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}</div>${v.reorientation',

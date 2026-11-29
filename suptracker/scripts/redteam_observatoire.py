@@ -426,7 +426,7 @@ SAMPLE = {
 
 
 def page(c: Ctx, data):
-    helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const fmt = ", "const pct = ", "const lineLegend = ")))
+    helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ", "const lineLegend = ")))
     svg = block(c.js, "const COLORS = [", "function stackedBars(")
     view = block(c.js, "// ---- Observatoire (owner, 2026-11-19)", "// the selectivity matrix:")
     prog = helpers + "\n" + svg + "\n" + view + """

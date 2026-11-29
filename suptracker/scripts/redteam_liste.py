@@ -242,7 +242,7 @@ def top(js: str, name: str) -> str:
     return js[m.start(): js.find("\n}", m.start()) + 2]
 
 
-NAMES = ("esc", "ACAD_LABEL", "acadLabel", "fmt", "frDate", "PROJET_MAX", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "vxCompteTxt", "verifierCard")
+NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "fr1er", "frDate", "PROJET_MAX", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "vxCompteTxt", "verifierCard")
 
 
 def run_node(js: str, payload):
@@ -334,8 +334,8 @@ def li5(c: Ctx):
     js = c.js
     bad = []
     ph = '<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section>'
-    main = js[js.index("async function viewVoeux("):js.index("async function viewVoeux(") + 9000]
-    reo = js[js.index("async function viewVoeuxReo("):js.index("async function viewVoeuxReo(") + 6000]
+    main = top(js, "viewVoeux") or js[js.index("async function viewVoeux("):js.index("async function viewVoeux(") + 9000]   # the whole function
+    reo = top(js, "viewVoeuxReo") or js[js.index("async function viewVoeuxReo("):js.index("async function viewVoeuxReo(") + 6000]
     for name, body in (("main", main), ("reo", reo)):
         if ph not in body or "loadVerifier(ids, marker," not in body:
             bad.append(f"{name} view not wired")
@@ -386,7 +386,7 @@ MUTANTS = [
     ("js", "« Concours commun » grouped", 'v.concours !== "Concours commun" && groups.find', 'groups.find', "LI4"),
     ("js", "typed maximum", "const max = Number.isInteger(R.voeux_max) ? R.voeux_max : null,", "const max = Number.isInteger(R.voeux_max) ? R.voeux_max : 10,", "LI4"),
     ("js", "unverified date shown", "return e && e.verifie && typeof e.debut", "return e && typeof e.debut", "LI4"),
-    ("js", "no « 1er »", 'frDate(iso).replace(/^(\\S+) 1 /, "$1 1er ")', "frDate(iso)", "LI4"),
+    ("js", "no « 1er »", 'const fr1er = (t) => String(t).replace(/(^|\\s)1(?= [a-zéû]+)/, "$11er");', "const fr1er = (t) => String(t);", "LI4"),
     ("js", "card without an answer", "  if (!f || !Array.isArray(f.voeux)) return \"\";\n", "", "LI4"),
     ("js", "safety always said", "  else if (opts.securite === \"ok\") items.push", "  else items.push", "LI4"),
     ("js", "a valid list", "SupCompass ne voit pas votre dossier Parcoursup&nbsp;: ces repères ne remplacent pas la confirmation de chaque vœu.",

@@ -273,6 +273,17 @@ def _list_sep(expr: str) -> str:
     return f"replace({expr}, '|', ',')"
 
 
+# audit 3 (2026-11-28): 10 names of the latest export carry an SQL-escaped apostrophe (« COMMERCES DE L''ALIMENTATION »);
+# written back as one apostrophe, format only (red team TY6)
+CARTO_QUOTES = ("etab_nom", "nom_long", "mention_lib", "commune")
+TWO_QUOTES, ONE_QUOTE = "'" * 4, "'" * 2          # SQL literals of « '' » and « ' »
+
+
+def _label(k: str, src: str, pays) -> str:
+    e = _list_sep(pays(src)) if k in CARTO_LISTS else pays(src)
+    return f"replace({e}, '{TWO_QUOTES}', '{ONE_QUOTE}')" if k in CARTO_QUOTES else e
+
+
 def build_cartographie(con: duckdb.DuckDBPyConnection, raw_dir: Path) -> None:
     path = raw_dir / "cartographie.parquet"
     if not path.exists():
@@ -314,7 +325,7 @@ def build_cartographie(con: duckdb.DuckDBPyConnection, raw_dir: Path) -> None:
              {_fold(m['amenagement'])} AS amg_raw,
              {pays('etablissement_id_paysage')} AS etablissement_id_paysage,
              {pays('composante_id_paysage')} AS composante_id_paysage,
-             {", ".join(f"{_list_sep(pays(src)) if k in CARTO_LISTS else pays(src)} AS {k}" for k, src in CARTO_LABELS.items())},
+             {", ".join(f"{_label(k, src, pays)} AS {k}" for k, src in CARTO_LABELS.items())},
              row_number() OVER (PARTITION BY {_text(m['cod_aff_form'], True)} ORDER BY {order}) AS rn
       FROM read_parquet('{path}')) WHERE rn = 1 AND cod_aff_form IS NOT NULL
     """)

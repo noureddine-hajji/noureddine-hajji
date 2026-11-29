@@ -305,7 +305,7 @@ const [base, absent] = process.argv.slice(1);                  // run through no
       const heads = [...panel.querySelectorAll('h2')].map((h) => h.textContent);
       const folded = (re) => { const h = [...panel.querySelectorAll('h2')].find((x) => re.test(x.textContent)); return !!(h && h.closest('details.more-card')); };
       return { warn: [...document.querySelectorAll('.warn')].some((w) => /existe toujours/.test(w.textContent)),
-        reo: heads.findIndex((h) => /plus en terminale/.test(h)), bac: heads.findIndex((h) => /Selon votre bac/.test(h)), reoFolded: folded(/plus en terminale/) };
+        reo: heads.findIndex((h) => /plus en terminale/.test(h)), bac: heads.findIndex((h) => /Selon (?:votre bac|le bac des candidats en terminale)/.test(h)), bacTitle: heads.find((h) => /^Selon /.test(h)) || null, reoFolded: folded(/plus en terminale/) };
     });
     if (k === 'reo') {
       await p.goto(`${base}/#/info/aide`); await p.waitForSelector('article.legal h2', { timeout: 60000 }); await p.waitForTimeout(800);
@@ -361,6 +361,9 @@ def ad7(c: Ctx):
         bad.append("no warning on the page")
     if not (0 <= reo.get("reo", -1) < reo.get("bac", -1)) or reo.get("reoFolded"):
         bad.append(("reorientation order", reo))
+    # audit 3 (Dubois): outside terminale the per-bac card says whose bac it describes, never « votre bac »
+    if reo.get("bacTitle") not in (None, "Selon le bac des candidats en terminale") or term.get("bacTitle") not in (None, "Selon votre bac"):
+        bad.append(("per-bac card title", reo.get("bacTitle"), term.get("bacTitle")))
     if term.get("reo", -1) >= 0 and not term.get("reoFolded"):
         bad.append(("terminale: the card left its fold", term))
     if x.get("badge") is not True:

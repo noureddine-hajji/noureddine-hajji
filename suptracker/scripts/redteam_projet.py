@@ -43,7 +43,7 @@ HOSTILE = '<img src=x onerror=alert(1)>"\''
 CHANCE = re.compile(r"(?i)probabilit|vos chances|votre chance|chances? d['’]être admis|vous serez admis|garanti")
 TU = re.compile(r"(?i)\b(tu|ton|ta|tes|toi)\b")
 MODEL = re.compile(r"(?i)lettre[- ]type|modèle de lettre|exemple de projet|texte généré")
-NAMES = ("esc", "fmt", "frDate", "PROJET_MAX", "projetCount", "projetLoad", "projetSave", "projetCounter", "projetOver", "projetCard",
+NAMES = ("esc", "fmt", "fr1er", "frDate", "PROJET_MAX", "projetCount", "projetLoad", "projetSave", "projetCounter", "projetOver", "projetCard",
          "viewProjet")
 HARNESS = r"""
 let STORE = {}, CALLS = [], API = {}, IDS = [];

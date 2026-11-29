@@ -1154,3 +1154,17 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 .quote { margin: 8px 0; padding: 6px 12px; border-left: var(--bw) solid var(--edge); }
 .aj-rep { padding-left: 18px; display: grid; gap: 4px; }
 .aj-voeux { padding-left: 18px; display: grid; gap: 10px; }
+/* audit 3 (Yanis): on a phone a tooltip is a band above the tab bar, never cut by the screen's edge */
+@media (max-width: 720px) {
+  .tip:hover::after, .tip:focus::after { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: auto; transform: none; z-index: 60; }
+  .tip { width: 24px; height: 24px; }   /* audit 3 (Yanis): a visible target a thumb finds (the 44 px zone stays its ::before) */
+}
+/* audit 3 (Sarah, 1366 px): on a wide screen the formation tabs wrap to a second row rather than hide « Historique » */
+@media (min-width: 721px) {
+  .tabs { flex-wrap: wrap; overflow-x: visible; }
+}
+/* audit 3 (Yanis, Mes vœux 417 px for 390): a warning badge wraps inside its cell, never widens the page */
+.badge.warnb { white-space: normal; }
+/* audit 6 (Léa): a field says what it is for in one sentence; the method is folded under « En savoir plus » */
+.pf-more { margin-top: 4px; }
+.pf-more > summary { cursor: pointer; text-decoration: underline; }

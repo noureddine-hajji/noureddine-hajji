@@ -186,7 +186,7 @@ def render(js: str):
     node = shutil.which("node")
     if not node:
         return None
-    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const fmt = ")))
+    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ")))
     prog = helpers + "\n" + block(js) + "\nconst P = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify(P.map(bmoCard)));"
     r = nodefile.run([node, "-e", prog], input=json.dumps([HOSTILE, None, {"familles": []}]), capture_output=True, text=True, timeout=60)
     return ("__error__" + r.stderr[-300:]) if r.returncode else r.stdout
@@ -230,7 +230,7 @@ def b6(c: Ctx):
 
 
 UI_MUTANTS = [
-    ("unescaped label", "${esc(f.code)} · ${esc(f.libelle || \"\")}</h3>", "${esc(f.code)} · ${f.libelle || \"\"}</h3>"),
+    ("unescaped label", "<h3>${esc(f.libelle || \"Famille de métiers\")}</h3>", "<h3>${f.libelle || \"Famille de métiers\"}</h3>"),
     ("floor wording dropped", "<td class=\"num\">au moins ${fmt(f.projets)}</td>", "<td class=\"num\">${fmt(f.projets)}</td>"),
     ("fragile badge dropped", "${f.fragile ? ' <span class=\"badge\">fragile</span>' : \"\"}", ""),
     ("2025 comparison shown", "<td class=\"num\">au moins ${fmt(f.projets)}</td>", "<td class=\"num\">au moins ${fmt(f.projets)} (${fmt(f.projets_2025)} en 2025)</td>"),

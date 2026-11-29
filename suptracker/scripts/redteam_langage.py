@@ -560,8 +560,8 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
     js_mut("legend dropped from Mes vœux", "    ${zoneLegend()}\n", "\n", {"LA3"})
     js_mut("zone pill without its explanation", '"background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>', '"background:${zz.color}">', {"LA3"})
     js_mut("legend without 'jamais une chance'", "ce n'est jamais une chance d'admission.", "c'est un repère.", {"LA3"})
-    js_mut("next steps without a person", "const items = [...(extra || []), ...(NEXT_STEPS[kind] || []), AIDE_STEP];",
-           "const items = [...(extra || []), ...(NEXT_STEPS[kind] || [])];", {"LA4"})
+    js_mut("next steps without a person", "const items = [...(extra || []), ...(NEXT_STEPS[k] || []), aide];",
+           "const items = [...(extra || []), ...(NEXT_STEPS[k] || [])];", {"LA4"})
     js_mut("job page without next steps", '${nextSteps("metier", ', '${("metier", ', {"LA4"})
     js_mut("a step to an unknown route", '{ href: "#/calendrier", text: "Noter les dates de Parcoursup" }],\n  metier',
            '{ href: "#/conseils", text: "Noter les dates de Parcoursup" }],\n  metier', {"LA4"})
@@ -770,7 +770,36 @@ process.stdout.write(JSON.stringify([acadLabel("Besancon"), acadLabel("Etranger"
     except Exception as e:  # noqa: BLE001
         o, bad = None, bad + [("acadLabel does not run", str(e)[:80])]
     if o is not None and o != ["Besançon", "Étranger", "Lyon", None, ""]:
-        bad.append(("acadLabel", o))
+        bad.append(("acadLabel", "acadDe", o))
+    # audit 3 (Léa, Dubois): « l'académie d'Aix-Marseille », never « de Aix »; the ministry's group names in words
+    prog = "\n".join(defn(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "TYPE_WORDS", "typeName")) + """
+process.stdout.write(JSON.stringify([acadDe("Aix-Marseille"), acadDe("Orléans-Tours"), acadDe("Lyon"), acadDe("Besancon"), acadDe("<b>"),
+  typeName("BUT Service"), typeName("Licence Sciences de l univers, de la terre, de l espace"), typeName("Licence Psychlogie, Sciences cognitives"),
+  typeName("Licence Histoire")]));"""
+    try:
+        o = node_json(prog)
+    except Exception as e:  # noqa: BLE001
+        o, bad = None, bad + [("acadDe / typeName do not run", str(e)[:80])]
+    want = ["d'Aix-Marseille", "d'Orléans-Tours", "de Lyon", "de Besançon", "de &lt;b&gt;", "BUT, secteur des services",
+            "Licence Sciences de l'univers, de la terre, de l'espace", "Licence Psychologie, sciences cognitives", "Licence Histoire"]
+    if o is not None and o != want:
+        bad.append(("acadDe / typeName", [x for x, y in zip(o, want) if x != y]))
+    if re.search(r"académie de \$\{esc\(acadLabel\(", c.js):
+        bad.append("an « académie de ${…} » still printed without the elision")
+    # audit 4 (Dubois): report labels with an SQL-escaped apostrophe, raw ISO stamps and points as decimal marks
+    prog = "\n".join(defn(c.js, n) for n in ("rpLabel", "frStamp")) + """
+process.stdout.write(JSON.stringify([rpLabel("Systemes d''information"), frStamp("2026-11-28T20:39:24+00:00"), frStamp(null)]));"""
+    try:
+        o = node_json(prog)
+    except Exception as e:  # noqa: BLE001
+        o, bad = None, bad + [("rpLabel / frStamp do not run", str(e)[:80])]
+    if o is not None and (o[0] != "Systemes d'information" or "T20" in o[1] or "2026" not in o[1] or "novembre" not in o[1] or o[2] != ""):
+        bad.append(("rpLabel / frStamp", o))
+    vq = defn(c.js, "viewQualite") + defn(c.js, "verificationCard")
+    if re.search(r"\$\{esc\((?:v|pr)\.generated_at\)\}|\$\{esc\(META\.built_at\)\}|\$\{r\.pct_ok \?\? ", vq) or "fmt(r[k], 2)" not in vq:
+        bad.append("the quality page prints a raw stamp or a point as a decimal mark")
+    if re.search(r"<br>\$\{esc\(f\.label\)\}<div class=\"muted small\">", c.js):
+        bad.append("a ministry group name printed raw in « Où je me situe »")
     if 'nodefile.run([node, "-e", SCAN2_JS' not in Path(__file__).read_text():         # Codex, PR #121: require from the repository
         bad.append("LA12's browser program is not run through nodefile")
     pr = defn(c.js, "profileRate")
@@ -850,10 +879,15 @@ def la12(c: Ctx):
 
 
 TESTER_MUTANTS = [
+    ("a doubled apostrophe in a report label (audit 4)", """String(x ?? "").replace(/''/g, "'").replace(""", """String(x ?? "").replace("""),
+    ("a raw build stamp (audit 4)", "Construit le ${esc(frStamp(META.built_at))}.", "Construit le ${esc(META.built_at)}."),
+    ("académie de Aix (audit 3)", "return /^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${esc(l)}` : `de ${esc(l)}`;", "return `de ${esc(l)}`;"),
+    ("a group name raw (audit 3)", "</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.candidates)}", "</span><br>${esc(f.label)}<div class=\"muted small\">${fmt(f.candidates)}"),
+    ("BUT Service (audit 3)", '"BUT Service": "BUT, secteur des services", ', ""),
     ("the raw report label back in L'essentiel", "`votre bac, ligne « ${rpLabel(v.libelle)} »`", "`votre bac, ligne « ${v.libelle} »`"),
     ("« Pas de conclusion » back", 'incertain: "Prévisions divergentes" };', 'incertain: "Pas de conclusion" };'),
     ("an académie printed raw", "${esc(acadLabel(r.acad_mies))}", "${esc(r.acad_mies)}"),
-    ("the reorientation home académie printed raw", "Seulement l'académie de ${esc(acadLabel(home))}", "Seulement l'académie de ${esc(home)}"),
+    ("the reorientation home académie printed raw", "Seulement l'académie ${acadDe(home)}", "Seulement l'académie de ${esc(home)}"),
     ("acadLabel forgets Besançon", 'const ACAD_LABEL = { Besancon: "Besançon", Etranger: "Étranger" };', 'const ACAD_LABEL = { Etranger: "Étranger" };'),
     ("néo-bacheliers back in a sentence", "des admis nouveaux bacheliers", "des admis néo-bacheliers"),
     ("the SIES heading back", "Chiffres officiels du ministère · ", "Indicateurs officiels SIES · "),

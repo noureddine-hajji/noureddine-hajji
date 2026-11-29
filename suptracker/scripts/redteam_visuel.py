@@ -261,7 +261,7 @@ def vi3(c: Ctx):
 
 # ------------------------------------------------------------------ Node harnesses
 def base_defs(js: str) -> str:
-    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const fmt = ", "const pct = ", "const AUTRES_LABEL = ", "const autresBadge = ")))
+    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ", "const AUTRES_LABEL = ", "const autresBadge = ")))
     zones = re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0)
     parts = [top(js, n) for n in ("ZONE_RULES", "zoneHelp", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
                                   "zoneBadge")]                     # sprint Q4: zone titles and the estimation label
@@ -477,7 +477,7 @@ process.stdout.write(JSON.stringify(out));
 
 
 def charts_ok(js: str) -> tuple[bool, str]:
-    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const fmt = ")))
+    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ")))
     defs = [top(js, n) for n in ("COLORS", "DASHES", "seriesDash", "chartName", "PHONE_CHART", "lineChart", "stackedBars", "lineLegend")]
     r = node(helpers + "\n" + "\n".join(defs) + CHART_PROG)
     if r is None:
@@ -639,7 +639,7 @@ MUTANTS = [
     ("js", "the scatter in circles only", "g += zoneShape(f.zone, x(tx)", 'g += zoneShape("securite", x(tx)', (vi4,)),
     ("js", "a card title unescaped", '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>',
      '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a>', (vi5,)),
-    ("js", "the official rate unlabelled", '<span class="muted small">officiel</span>', "", (vi5,)),
+    ("js", "the official rate unlabelled", '<span class="muted small">officiel${f.select_form', '<span class="muted small">${f.select_form', (vi5,)),
     ("js", "the estimate not said as one", "'<span class=\"sr-only\"> (estimation)</span>' : \"\";", "\"\" : \"\";", (vi5,)),
     ("js", "a 0 % estimate hidden", "x.taux === null || x.taux === undefined ? '<span class=\"muted\">—</span>'", "!x.taux ? '<span class=\"muted\">—</span>'", (vi5,)),
     ("js", "the zone edge in the accent", '${zc ? ` style="--zc:${zc}"` : ""} role="listitem"', '${zc ? ` style="--zc:var(--accent)"` : ""} role="listitem"', (vi5,)),
