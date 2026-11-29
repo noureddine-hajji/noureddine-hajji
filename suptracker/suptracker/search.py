@@ -219,7 +219,7 @@ SUMMARY = ("session", "cod_aff_form", "cod_uai", "g_ea_lib_vx", "ville_etab", "a
            "region_etab_aff", "fili", "form_lib_voe_acc", "fil_lib_voe_acc", "lib_for_voe_ins",
            "lib_comp_voe_ins", "detail_forma", "select_form", "acc_tot", "capa_fin", "taux_acces_ens",
            "subwish_flag", "low_n_flag", "lineage_id", "lineage_confidence", "lineage_years",
-           "apprentissage", "internat", "distance", "amenag_sport", "amenag_art", "carto_session")
+           "apprentissage", "internat", "distance", "amenag_sport", "amenag_art", "carto_session", "dep")
 # offer options a student can require (all selected options must hold): name -> test on a doc.
 # Apprenticeship is deliberately absent: the SIES statistics dropped apprenticeship programmes
 # after 2022 (3 left in 2025 against ~16,700 in the cartographie), so a filter would claim there
@@ -237,7 +237,31 @@ APPRENTICESHIP_NOTE = (
     "SupCompass les montre d'après la cartographie Parcoursup, sans taux ni zone.")
 _APPRENTI = re.compile(r"\b(apprenti\w*|alternan\w*|en alternance)\b")
 _INTERNAT = re.compile(r"\b(?:avec\s+(?:un\s+|l\s+)?)?internats?\b")
-PUBLIC = tuple(c for c in SUMMARY if c not in ("detail_forma", "dep_lib", "region_etab_aff", "capa_fin"))
+PUBLIC = tuple(c for c in SUMMARY if c not in ("detail_forma", "dep_lib", "region_etab_aff", "capa_fin", "dep"))
+
+
+# Sprint 1 (owner, 2026-11-29): the regions before the 2016 reform (loi n° 2015-29), still named by students and families
+# (« BTS électrotechnique Limousin »): each is its départements by code, a fixed table of the law. Unknown to the index, the
+# name was read as a word to find in labels, and the relaxing rule then dropped the formation's own word. The search page's
+# place box reads the same table (app.js ANCIENNES_REGIONS, red team SC8).
+ANCIENNES_REGIONS = {
+    "Alsace": ("67", "68"),
+    "Aquitaine": ("24", "33", "40", "47", "64"),
+    "Auvergne": ("03", "15", "43", "63"),
+    "Basse-Normandie": ("14", "50", "61"),
+    "Bourgogne": ("21", "58", "71", "89"),
+    "Champagne-Ardenne": ("08", "10", "51", "52"),
+    "Franche-Comté": ("25", "39", "70", "90"),
+    "Haute-Normandie": ("27", "76"),
+    "Languedoc-Roussillon": ("11", "30", "34", "48", "66"),
+    "Limousin": ("19", "23", "87"),
+    "Lorraine": ("54", "55", "57", "88"),
+    "Midi-Pyrénées": ("09", "12", "31", "32", "46", "65", "81", "82"),
+    "Nord-Pas-de-Calais": ("59", "62"),
+    "Picardie": ("02", "60", "80"),
+    "Poitou-Charentes": ("16", "17", "79", "86"),
+    "Rhône-Alpes": ("01", "07", "26", "38", "42", "69", "73", "74"),
+}
 
 
 @lru_cache(maxsize=50_000)
@@ -285,8 +309,10 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
             double.add(i)
         for t in set(tokens(d["g_ea_lib_vx"])) - STOP:
             postings["etab"][t].add(i)
-        for k, lvl in (("ville_etab", 1.0), ("dep_lib", 0.6), ("acad_mies", 0.5), ("region_etab_aff", 0.3)):
-            key = _place_key(d[k])
+        names = [(d[k], lvl) for k, lvl in (("ville_etab", 1.0), ("dep_lib", 0.6), ("acad_mies", 0.5), ("region_etab_aff", 0.3))]
+        names += [(n, 0.3) for n, codes in ANCIENNES_REGIONS.items() if d.get("dep") in codes]
+        for name, lvl in names:
+            key = _place_key(name)
             if key:
                 places[key][i] = max(places[key].get(i, 0.0), lvl)
                 for t in key.split():

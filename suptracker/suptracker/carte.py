@@ -622,6 +622,56 @@ def dec(v, kinds: list, strings: list, top: bool = False):
     return v
 
 
+# Sprint 1 (owner, 2026-11-29): the town printed beside a formation must be the one its point (and so its distance) belongs to.
+# The ministry's town (SIES `ville_etab`) is the establishment's; the cartographie's point and commune are where the formation is
+# taught. When the two communes differ AND the point lies more than LIEU_KM from the ministry's town (its API Géo centre in the
+# same département), the page prints the cartographie's commune (« EDHEC Lille », Roubaix, taught at Issy-les-Moulineaux, 218 km).
+# Neighbouring campuses (Villeneuve-d'Ascq for Lille) stay as they are; a town with no centre known is never changed.
+LIEU_KM = 50
+
+
+def _ville_key(s: str | None) -> str:
+    s = _fold(str(s or "").replace("œ", "oe").replace("Œ", "Oe"))
+    s = re.sub(r"\b\d+(er|e|eme)?\b|\barrondissement\b|\bcedex\b", " ", s)
+    return " ".join(re.sub(r"[^a-z]+", " ", s).split())
+
+
+def ville_cours_of(rows, centres: dict) -> dict:
+    """rows: (code, ministry town, département code, cartographie commune, lat, lon); centres: {(town key, dep): (lat, lon)}.
+    {code: cartographie commune} for the formations taught far from the ministry's town (the rule above)."""
+    out = {}
+    for cod, ville, dep, commune, lat, lon in rows:
+        if not commune or lat is None or lon is None or _ville_key(commune) == _ville_key(ville):
+            continue
+        c = centres.get((_ville_key(ville), dep))
+        km = PB.haversine_km(c, (lat, lon)) if c else None
+        if km is not None and km > LIEU_KM:
+            out[cod] = commune
+    return out
+
+
+_VILLE_COURS: dict = {}
+
+
+def ville_cours(con) -> dict:
+    """ville_cours_of on the latest campaign, once per warehouse (the layer, Mes vœux and the formation page read it)."""
+    def build():
+        from . import vie as VI
+        centres: dict = {}
+        try:
+            for nom, dep, la, lo in VI.communes(con):
+                centres.setdefault((_ville_key(nom), dep), (la, lo))
+        except Exception:  # noqa: BLE001 - no communes table: no town is changed
+            return {}
+        rows = con.execute("""
+            WITH s AS (SELECT max(session) AS s FROM core.formation_year)
+            SELECT f.cod_aff_form, any_value(f.ville_etab), any_value(f.dep), any_value(c.commune), any_value(c.lat), any_value(c.lon)
+            FROM core.formation_year f JOIN s ON f.session = s.s JOIN core.cartographie c ON c.cod_aff_form = f.cod_aff_form
+            GROUP BY 1""").fetchall()
+        return ville_cours_of(rows, centres)
+    return once(_VILLE_COURS, _fingerprint(con), build)
+
+
 def _layer(con) -> tuple:
     rows = con.execute("""
         WITH s AS (SELECT max(session) AS s FROM core.formation_year)
@@ -642,6 +692,7 @@ def _layer(con) -> tuple:
     dom = DOM.groups(con)
     from . import jury as JU                  # owner, 2026-11-27: the jury's published field weights (the « jury » filter)
     jw = JU.weights(con)
+    vcours = ville_cours(con)
     for r in rows:
         d, m = diplome_of(r[15], r[16], r[17], r[2])
         x = dict(zip(FIELDS, r[:15]))
@@ -653,6 +704,8 @@ def _layer(con) -> tuple:
             x["groupe2"] = gs[1]              # owner, 2026-11-21: a double licence is also listed under its second discipline
         x["capa_fin"], x["acc_pc"] = r[19], r[20]       # sprint R3: capacity and complementary-phase admits (the map's filters)
         x["region"], x["dep"], x["dep_lib"] = r[21], r[22], r[23]   # owner, 2026-11-15: the search bar's "région / département"
+        if x["cod_aff_form"] in vcours:
+            x["ville"] = vcours[x["cod_aff_form"]]      # sprint 1: the town of the point (and of its distance)
         sies_app = bool(r[18])                # SIES's own "en apprentissage" formations (3 in 2025)
         x["stats"], x["fiche"] = True, None
         if sies_app and x["statut"] == "prive":

@@ -4033,6 +4033,29 @@ with no block at all (FCIL, literary CPGE, titres professionnels without a usabl
 readings on crafted jobs and formations, the payload, every page renderer, escaped, sentences under 30 words; real: every unscored block
 has a known reason, none for a scored one), with their mutants.
 
+## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
+
+Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
+small defects; each is fixed with its red-team check and seeded bugs.
+
+- **The search dropped the formation's own word.** « BTS electrotechnique apprentissage limousin » read « limousin » as a word to
+  find in labels (the regions before 2016 were unknown to the index), the relaxing rule dropped « electrotechnique » and the answer was
+  empty. `search.ANCIENNES_REGIONS` (loi n° 2015-29: each region before 2016 = its départements by code) makes them places of the
+  index; the search page's place box offers them too (`ANCIENNES_REGIONS` in app.js, « Limousin (ancienne région) »). Gold set and
+  holdouts stay at 100 %. Red team SC8 (own table by département NAMES = the engine's codes = the page's twin; on real data four
+  queries read the region as a place and keep every word) and RS2 (the place list re-derived), 3 + 2 mutants.
+- **The DSE window in the past.** The official page prints the request window of its own year (« le 1er mars et le 31 mai 2026 »):
+  `dseDemande` reads the last date printed; past it, the sentence says « se faisait » and that the next dates are not published yet,
+  never a date guessed. Red team AI9 (own date reading, 6 windows), 4 mutants.
+- **Bac général words for a bac pro.** The formation page and the comparator print the official composition share of the student's
+  OWN route (`partVoie`: terminale technologique or professionnelle, with their own method texts; générale with no profile); the route
+  table of « Où je me situe » says « Peu courant avec votre bac » (`gateLabel`), never « avec vos spécialités ». Red team W9, 4 mutants.
+- **One town per point.** « EDHEC Lille » read « Roubaix · 209 km » while its point is at Issy-les-Moulineaux. `carte.ville_cours`: when
+  the cartographie's commune differs from the ministry's town AND the point lies more than 50 km from that town's centre (API Géo, same
+  département), the layer, Mes vœux, Plan B (through `journey.stage2`) and the formation page (« Cours à … d'après la carte Parcoursup
+  (établissement : …) ») print the cartographie's commune: 20 formations on the 2025 warehouse. Red team CO9 (own rule on 10 crafted rows
+  and the real warehouse, the answers compared), 6 mutants.
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and

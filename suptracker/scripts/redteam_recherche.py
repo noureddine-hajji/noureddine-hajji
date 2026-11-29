@@ -271,6 +271,9 @@ def py_lieux(rows, home):
             towns.setdefault(f["ville"], (f["lat"], f["lon"]))
     for r in regions:
         out[f"{REG(r)} (région)"] = {"t": "region", "v": r}
+    for n, codes in OLD_REGIONS.items():                         # Sprint 1: the regions before 2016, when one of their deps is there
+        if any(c in deps for c in codes):
+            out[f"{n} (ancienne région)"] = {"t": "anc", "v": n}
     for code, name in deps.items():
         out[f"{name} ({code})"] = {"t": "dep", "v": code}
     for a in acads:
@@ -281,6 +284,8 @@ def py_lieux(rows, home):
 
 
 REG_NAMES: dict = {}
+# Sprint 1 (owner, 2026-11-29): the engine's table of the regions before 2016; the page's twin is checked against it in SC8
+from suptracker.search import ANCIENNES_REGIONS as OLD_REGIONS  # noqa: E402
 
 
 def REG(r: str) -> str:                                         # noqa: N802 - the page's region names, read from app.js
@@ -295,7 +300,7 @@ def py_lieu(lieux: dict, txt):
         return lieux[s]
     k = fold(s)
     for label, x in lieux.items():
-        bare = re.sub(r" \((?:région|[0-9][0-9AB]?[0-9]?)\)$", "", label)
+        bare = re.sub(r" \((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\)$", "", label)
         if fold(label) == k or fold(bare) == k or (x["t"] == "dep" and x["v"] == s.upper()):
             return x
     return None
@@ -304,6 +309,8 @@ def py_lieu(lieux: dict, txt):
 def py_in(f, L) -> bool:
     if not L or L["t"] == "ville":
         return True
+    if L["t"] == "anc":
+        return f.get("dep") in OLD_REGIONS.get(L["v"], ())
     return f.get({"region": "region", "dep": "dep", "acad": "academie"}[L["t"]]) == L["v"]
 
 
@@ -319,7 +326,7 @@ process.stdout.write(JSON.stringify(out));"""
 
 def place_defs(js: str) -> str:
     villes = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const foldText = ",)))
-    return villes + "\n" + "\n".join(top(js, n) for n in ("REGION_NOM", "regionNom", "villeLabel", "FR_COLL", "carteLieux", "carteLieu", "carteInLieu"))
+    return villes + "\n" + "\n".join(top(js, n) for n in ("REGION_NOM", "regionNom", "villeLabel", "FR_COLL", "ANCIENNES_REGIONS", "carteLieux", "carteLieu", "carteInLieu"))
 
 
 def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
@@ -332,6 +339,8 @@ def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
         {"cod_aff_form": "6", "region": "Bretagne", "dep": "35", "dep_lib": "Ille-et-Vilaine", "academie": "Rennes", "ville": "Rennes", "lat": 48.11, "lon": -1.68},
         # a town spelt like a département's label never hides the département
         {"cod_aff_form": "7", "region": "Bretagne", "dep": "29", "dep_lib": "Finistère", "academie": "Rennes", "ville": "Finistère (29)", "lat": 48.0, "lon": -4.1},
+        # Sprint 1: a département of a region before 2016 offers it (« Limousin (ancienne région) »)
+        {"cod_aff_form": "8", "region": "Nouvelle Aquitaine", "dep": "87", "dep_lib": "Haute-Vienne", "academie": "Limoges", "ville": "Limoges", "lat": 45.83, "lon": 1.26},
     ]
     sets = [("crafted", crafted, {"nom": "Brest", "dep": "29", "lat": 48.39, "lon": -4.49})]
     if c.real:
@@ -340,7 +349,7 @@ def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
     for name, rows, home in sets:
         regions = sorted({f["region"] for f in rows if f.get("region")})
         typed = ["Bretagne", "bretagne", "BRETAGNE (région)", "finistere", "Finistère (29)", "29", "2a", "Académie de Rennes", "academie de rennes",
-                 "Brest", "brest", "Nowhere", "Atlantide", "", "  ", HOSTILE, "Ma ville : Brest (29)", "Nord (59)", "nord", "59", "Lyon", "Île-de-France"]
+                 "Brest", "brest", "Nowhere", "Atlantide", "", "  ", HOSTILE, "Ma ville : Brest (29)", "Nord (59)", "nord", "59", "Lyon", "Île-de-France", "Limousin", "limousin (ancienne région)", "Picardie"]
         o = node(place_defs(js) + PLACE_PROG, {"rows": rows, "home": home, "typed": typed, "regions": regions})
         if o is None:
             return True, "node not installed"
@@ -348,7 +357,7 @@ def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
         REG_NAMES.update(o["regions"])
         lieux = py_lieux(rows, {"label": f"{home['nom']} ({home['dep']})", "lat": home["lat"], "lon": home["lon"]} if home else None)
         # the same labels, grouped in the page's order (home, régions, départements, académies, towns; French order inside a group)
-        rank = {"home": 0, "region": 1, "dep": 2, "acad": 3, "ville": 4}
+        rank = {"home": 0, "region": 1, "anc": 1.5, "dep": 2, "acad": 3, "ville": 4}
         kinds = [("home" if lb.startswith("Ma ville : ") else lieux[lb]["t"]) if lb in lieux else "?" for lb in o["labels"]]
         if sorted(o["labels"]) != sorted(lieux) or len(set(o["labels"])) != len(o["labels"]) or [rank.get(k, 9) for k in kinds] != sorted(rank.get(k, 9) for k in kinds):
             bad.append((name, "labels", [x for x in o["labels"] if x not in lieux][:3], [x for x in lieux if x not in o["labels"]][:3]))
@@ -805,7 +814,9 @@ KW_MUTANTS = [
 JS_MUTANTS = [
     ("places: accents kept", "if (foldText(label) === k || ", "if (label.toLowerCase() === k || ", "rs2"),
     ("places: a code alone ignored", ' || (x.t === "dep" && x.v === s.toUpperCase())', "", "rs2"),
-    ("places: suffix not dropped", 'foldText(label.replace(/ \\((?:région|[0-9][0-9AB]?[0-9]?)\\)$/, "")) === k', "false", "rs2"),
+    ("places: suffix not dropped", 'foldText(label.replace(/ \\((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\\)$/, "")) === k', "false", "rs2"),
+    ("places: regions before 2016 not offered (sprint 1)", "out.set(`${n} (ancienne région)`, { t: \"anc\", v: n })", "0", "rs2"),
+    ("places: a region before 2016 keeps nothing (sprint 1)", 'ANCIENNES_REGIONS[L.v] : []).includes(f.dep)', '[] : []).includes(f.dep)', "rs2"),
     ("places: région read as académie", 'L.t === "region" ? f.region === L.v', 'L.t === "region" ? f.academie === L.v', "rs2"),
     ("places: académies left out", '.forEach((a) => out.set(`Académie de ${a}`, { t: "acad", v: a }));', ";", "rs2"),
     ("places: a town hides a département", 'forEach(([t, x]) => { if (!out.has(t)) out.set(t,', "forEach(([t, x]) => { if (true) out.set(t,", "rs2"),

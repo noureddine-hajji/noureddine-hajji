@@ -329,7 +329,7 @@ def ui(js: str) -> tuple[bool, str]:
     code = re.sub(r"(?m)^\s*//.*$", "", blk)                                   # wording is checked on the code, not comments
     chance = re.findall(r"(?i)probabilit|vos chances|tes chances|chance d'être", code)
     wired = all(s in js for s in ("${previsionCard(d.prevision)}", 'pvLine(d.prevision, "taux_acces_ens")',
-                                  'pvLine(d.prevision, "part_terminale_generale_en_position_admis_pp")', 'pvLine(d.prevision, "acc_tot")'))
+                                  'pvLine(d.prevision, partVoie(bacProfile())[0])', 'pvLine(d.prevision, "acc_tot")'))   # sprint 1: the student's route
     ok = not raw and words and not hard and not chance and wired
     return ok, f"unescaped {raw[:3]}; wording {words}; hard-coded figures {hard[:2]}; chance wording {chance[:2]}; wired {wired}"
 

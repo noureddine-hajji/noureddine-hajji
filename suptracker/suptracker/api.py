@@ -104,6 +104,15 @@ METHODOLOGY = {
         "composition, pas une chance d'accès : avec les parts techno et pro, elle fait 100 % (vérifié sur "
         "99,9 % des formations 2025). 100 % en CPGE scientifique veut dire que les candidats appelés étaient tous "
         "en terminale générale, pas que tous les candidats de terminale générale ont été appelés."),
+    # Sprint 1 (owner, 2026-11-29): the same composition for the student's own route (a bac pro read « terminale générale 8 % »)
+    "part_terminale_techno_en_position_admis_pp": (
+        "Indicateur officiel SIES : parmi les candidats de terminale classés assez haut pour recevoir "
+        "une proposition en phase principale, la part de ceux qui viennent de terminale technologique. C'est une "
+        "composition, pas une chance d'accès : avec les parts générale et pro, elle fait 100 %."),
+    "part_terminale_pro_en_position_admis_pp": (
+        "Indicateur officiel SIES : parmi les candidats de terminale classés assez haut pour recevoir "
+        "une proposition en phase principale, la part de ceux qui viennent de terminale professionnelle. C'est une "
+        "composition, pas une chance d'accès : avec les parts générale et techno, elle fait 100 %."),
     "serie_offer": (
         "SIES ne publie pas de taux d'accès par série du bac. L'accès estimé pour votre série part du taux "
         "d'accès officiel de la formation (tous candidats) et l'ajuste selon la réussite de votre série : il est "
@@ -812,6 +821,8 @@ def formation(cod: str, session: int | None = None):
             "voeu_multiple": MU.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # audit PR 8: what tells this formation apart (its parcours), by THE rule Plan B and Mes vœux show it with
             "complement": PB.complement_fiche(rec),
+            # sprint 1: the cartographie's commune when the formation is taught far from the ministry's town (carte.ville_cours)
+            "ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"]),
             # lot 1, PR 12: in the latest Parcoursup map or not (liste.presence: the rule « Avant de confirmer » uses)
             "carte": LST.presence(_con().cursor(), rec["cod_aff_form"]),
             "vie": vie,
@@ -866,6 +877,7 @@ OFFER = ("carto_session", "apprentissage", "internat", "distance", "amenag_sport
 DECOMP = ("series_sum_mismatch", "mention_sum_mismatch", "acc_tot", "acc_term", "acc_neobac", "acc_at", *SERIES_FIELDS, *MENTION_FIELDS, "acc_brs",
           "acc_tot_f", "pct_f", "pct_bours", "pct_aca_orig", "pct_etab_orig", "pct_bg", "pct_bt", "pct_bp",
           "pct_tb", "pct_tbf", "taux_acces_ens", "part_terminale_generale_en_position_admis_pp",
+          "part_terminale_techno_en_position_admis_pp", "part_terminale_pro_en_position_admis_pp",
           "voe_tot", "nb_voe_pp", "nb_cla_pp", "prop_tot", "capa_fin", "low_n_flag", "subwish_flag",
           "acc_pp", "acc_pc", "pct_acc_debutpp", "pct_acc_datebac", "pct_acc_finpp", "acc_internat")
 

@@ -1093,6 +1093,15 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   insuffisantes » on every card (`ROB_MANQUE`, `robManque`; payload key `manque`); never a figure or a borrowed level. Showing a level
   despite the demand disagreement was MEASURED and declined (a floor moves 2,266 leveled formations, a level per source 4,200, all
   ranges). Red teams RB15, RF19.
+- **Roadmap decisions (owner, 2026-11-29).** Sprints 1-4 agreed (before the map opens on 17 December: quick fixes, minors' privacy,
+  peak monitoring, the 2027 fiche reader; then « ce que regarde le jury », money, adults and refusals). FREEZE from 18 January to
+  11 March 2027 (the vœux phase): only fixes and the already-tested money sprint ship. The success indicator follows the recommendation
+  (a closed yes/no « la liste a au moins une sécurité sûre », never the formation, k = 3, said on the privacy page; PR 1.2). A teacher
+  tests the site with a class in January.
+- **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
+  sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
+  the student's route (`partVoie`, `gateLabel`, W9); a formation taught > 50 km from the ministry's town shows the cartographie's commune
+  everywhere its distance is shown (`carte.ville_cours`, CO9).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

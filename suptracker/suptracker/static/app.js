@@ -26,6 +26,12 @@ const tip = (key) => {
   return t ? `<button type="button" class="tip" aria-label="Méthodologie : ${esc(t)}" data-tip="${esc(t)}">i</button>` : "";
 };
 const label = (f) => META?.fields?.[f]?.label || f;
+// Sprint 1 (owner, 2026-11-29): the official composition share of the student's OWN route (a bac pro read « part des élèves de
+// terminale générale 8 % » on a BTS where 49 % came from terminale pro); no profile or outside terminale = générale, as before
+const PART_VOIE = { bg: ["part_terminale_generale_en_position_admis_pp", "terminale générale"],
+  bt: ["part_terminale_techno_en_position_admis_pp", "terminale technologique"], bp: ["part_terminale_pro_en_position_admis_pp", "terminale professionnelle"] };
+const partVoie = (p) => PART_VOIE[p && p.serie] || PART_VOIE.bg;
+const partVoieLabel = (p) => `Parmi les candidats appelés, part des élèves de ${partVoie(p)[1]} (phase principale) ${tip(partVoie(p)[0])}`;
 
 // ---- sprint Q4 (owner, 2026-11-13): plain language. ONE "estimation" label for every figure the site computes, with the same
 // short explanation everywhere (the detail says which calculation); zones explained in words from their own rules (ZONE_RULES);
@@ -1573,6 +1579,27 @@ const REGION_NOM = { "Ile-de-France": "Île-de-France", "Centre": "Centre-Val de
   "Pays-de-la-Loire": "Pays de la Loire", "Réunion": "La Réunion" };
 const regionNom = (r) => REGION_NOM[r] || r;
 // the places the bar offers, one label each: the profile's town first, then regions, départements, académies, the formations' towns
+// Sprint 1 (owner, 2026-11-29): the regions before 2016 (loi n° 2015-29), named by students (« Limousin »): each = its
+// départements by code. The SAME table as search.ANCIENNES_REGIONS (red team SC8); offered only when one of its départements has
+// a formation in the layer.
+const ANCIENNES_REGIONS = {
+  "Alsace": ["67", "68"],
+  "Aquitaine": ["24", "33", "40", "47", "64"],
+  "Auvergne": ["03", "15", "43", "63"],
+  "Basse-Normandie": ["14", "50", "61"],
+  "Bourgogne": ["21", "58", "71", "89"],
+  "Champagne-Ardenne": ["08", "10", "51", "52"],
+  "Franche-Comté": ["25", "39", "70", "90"],
+  "Haute-Normandie": ["27", "76"],
+  "Languedoc-Roussillon": ["11", "30", "34", "48", "66"],
+  "Limousin": ["19", "23", "87"],
+  "Lorraine": ["54", "55", "57", "88"],
+  "Midi-Pyrénées": ["09", "12", "31", "32", "46", "65", "81", "82"],
+  "Nord-Pas-de-Calais": ["59", "62"],
+  "Picardie": ["02", "60", "80"],
+  "Poitou-Charentes": ["16", "17", "79", "86"],
+  "Rhône-Alpes": ["01", "07", "26", "38", "42", "69", "73", "74"],
+};
 function carteLieux(rows, home) {
   const out = new Map(), regions = new Set(), deps = new Map(), acads = new Set(), towns = new Map();
   if (home) out.set(`Ma ville : ${villeLabel(home)}`, { t: "ville", v: villeLabel(home), lat: home.lat, lon: home.lon });
@@ -1583,6 +1610,8 @@ function carteLieux(rows, home) {
     if (f.ville && f.lat != null && !towns.has(f.ville)) towns.set(f.ville, { lat: f.lat, lon: f.lon });
   });
   [...regions].sort((a, b) => FR_COLL.compare(regionNom(a), regionNom(b))).forEach((r) => out.set(`${regionNom(r)} (région)`, { t: "region", v: r }));
+  Object.entries(ANCIENNES_REGIONS).filter(([, codes]) => codes.some((c) => deps.has(c)))
+    .sort((a, b) => FR_COLL.compare(a[0], b[0])).forEach(([n]) => out.set(`${n} (ancienne région)`, { t: "anc", v: n }));
   [...deps].sort((a, b) => a[0].localeCompare(b[0], "fr", { numeric: true })).forEach(([c, n]) => out.set(`${n} (${c})`, { t: "dep", v: c }));
   [...acads].sort(FR_COLL.compare).forEach((a) => out.set(`Académie de ${a}`, { t: "acad", v: a }));
   [...towns].sort((a, b) => FR_COLL.compare(a[0], b[0])).forEach(([t, x]) => { if (!out.has(t)) out.set(t, { t: "ville", v: t, lat: x.lat, lon: x.lon }); });
@@ -1595,7 +1624,7 @@ function carteLieu(lieux, txt) {
   if (lieux.has(s)) return lieux.get(s);
   const k = foldText(s);
   for (const [label, x] of lieux) {
-    if (foldText(label) === k || foldText(label.replace(/ \((?:région|[0-9][0-9AB]?[0-9]?)\)$/, "")) === k || (x.t === "dep" && x.v === s.toUpperCase())) return x;
+    if (foldText(label) === k || foldText(label.replace(/ \((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\)$/, "")) === k || (x.t === "dep" && x.v === s.toUpperCase())) return x;
   }
   return null;
 }
@@ -1634,7 +1663,8 @@ function carteShareRead(raw, FAC) {
   return { q: (qs.get("q") || "").trim().slice(0, 200), lieuTxt: lieuTxt.startsWith(MA_VILLE) ? "" : lieuTxt,
     km: CARTE_KMS.includes(Number(qs.get("km"))) ? Number(qs.get("km")) : 25, sel: carteSelection(FAC, "", "", { d: qs.getAll("d"), m }), F };
 }
-const carteInLieu = (f, L) => !L || (L.t === "region" ? f.region === L.v : L.t === "dep" ? f.dep === L.v : L.t === "acad" ? f.academie === L.v : true);
+const carteInLieu = (f, L) => !L || (L.t === "region" ? f.region === L.v : L.t === "anc" ? (Object.prototype.hasOwnProperty.call(ANCIENNES_REGIONS, L.v) ? ANCIENNES_REGIONS[L.v] : []).includes(f.dep)
+  : L.t === "dep" ? f.dep === L.v : L.t === "acad" ? f.academie === L.v : true);
 // an apprenticeship offer is not in the search engine's index (no SIES statistics): it is kept when its own name has every word
 const kwWords = (q) => foldText(q).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
 // R3 (owner, 2026-11-12): the search's capacity, complementary phase and official-rate bands, the same limits (META.filtres)
@@ -2131,7 +2161,7 @@ async function viewCarte(dArg, mArg) {
   // audit 4 (Léa: « BUT GEA » gave 0 results, a « Licence » type kept and not named): the ticked types count too
   const typesTxt = () => (sel.d.length ? [`Type de formation (${sel.d.join(", ")})`] : []);
   if (fresh && shareRaw == null) carteUI.restored = [...typesTxt(), ...carteUI.restored];
-  F.lieu = F.lieu && ["region", "dep", "acad"].includes(F.lieu.t) && typeof F.lieu.v === "string" ? { t: F.lieu.t, v: F.lieu.v } : null;
+  F.lieu = F.lieu && ["region", "anc", "dep", "acad"].includes(F.lieu.t) && typeof F.lieu.v === "string" ? { t: F.lieu.t, v: F.lieu.v } : null;
   F.autour = F.autour && Number.isFinite(F.autour.lat) && Number.isFinite(F.autour.lon) && Number.isFinite(F.autour.km) ? F.autour : null;
   F.lieuTxt = typeof F.lieuTxt === "string" ? F.lieuTxt.slice(0, 120) : (F.autour && F.autour.ville) || "";
   // an old "#/s/<words>" link: its words become the keyword, saved at once (a rebuild re-reads the stored filters: Codex)
@@ -3214,6 +3244,20 @@ function aidesHint(a) {
     hints.push(`Bac pro, académie d'Île-de-France, formation hors d'Île-de-France : avec une bourse de lycée, un complément de ${euros(m.complement_bp_idf)} peut s'ajouter à l'aide à la mobilité.`);
   return hints.length ? `<ul class="small aides-hints">${hints.map((h) => `<li>${h}</li>`).join("")}</ul><p class="muted small">Comparé dans ce navigateur avec votre profil : rien n'est envoyé au site.</p>` : "";
 }
+// Sprint 1 (owner, 2026-11-29): the official page prints the request window of ITS year; past it, the sentence says so and that the
+// next dates are not published yet (never a date guessed), before it « se fait » (the last date printed is read, never typed)
+const FR_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+function frDerniereDate(txt) {
+  const all = [...String(txt || "").matchAll(/(\d{1,2})(?:er)? (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})/g)];
+  const m = all[all.length - 1];
+  return m ? new Date(Number(m[3]), FR_MOIS.indexOf(m[2]), Number(m[1]), 23, 59, 59) : null;
+}
+function dseDemande(annee, demande, today) {
+  const fin = frDerniereDate(demande);
+  return fin && fin < today
+    ? `Pour l'année ${annee}, la demande se faisait entre ${demande}. Les dates de l'année suivante ne sont pas encore publiées sur la page officielle.`
+    : `Pour l'année ${annee}, la demande se fait entre ${demande}.`;
+}
 function aidesCard(a, v) {
   if (!a) return "";
   const b = a.bourse, ab = a.annuel_boursier, fr = v && v.frais, src = [];
@@ -3239,7 +3283,7 @@ function aidesCard(a, v) {
       ${b.echelons.map((e) => `<tr><td>Échelon ${esc(e.echelon)}</td><td class="num" data-label="Par an">${euros(e.annuel)}</td><td class="num" data-label="Par mois">${euroMois(e.mensuel)}</td></tr>`).join("")}</table></div></details>
       ${a.statut !== "public" && b.condition_etab ? `<p class="small">Établissement privé : la bourse est versée seulement si l'établissement est habilité à recevoir des boursiers. Demandez-le-lui.</p>` : ""}
       <p class="small">${lien(b.liens.simulateur, "Calculer votre droit à la bourse")} · ${lien(b.liens.dse, "Faire la demande (dossier social étudiant)")}</p>
-      ${b.demande ? `<p class="muted small">Pour l'année ${esc(b.annee)}, la demande se faisait entre ${esc(b.demande)}.</p>` : ""}`;
+      ${b.demande ? `<p class="muted small">${esc(dseDemande(b.annee, b.demande, new Date()))}</p>` : ""}`;
     src.push(lien(b.source, "Service-public : bourse sur critères sociaux") + verif(b));
   }
   let frais = "";
@@ -3543,7 +3587,7 @@ async function viewFormation(cod, session, refresh) {
     <h1>${esc(r.g_ea_lib_vx)}</h1>
     <div class="fhead-lib">${esc(r.lib_for_voe_ins)}${d.complement ? `<span class="fhead-parcours"> · ${esc(d.complement)}</span>` : ""}${d.apprentissage && d.apprentissage.length ? ` ${voieBadges({ initiale: r.apprentissage !== true, apprentissage: true })}` : ""}</div>
     ${d.reconnaissance ? `<div class="fhead-reco">${recoPill(d.reconnaissance.categorie, d.reconnaissance.libelle, d.reconnaissance.explication)}</div>` : ""}
-    <div class="muted small">${esc(r.ville_etab)} · ${esc(acadLabel(r.acad_mies))} · ${esc(r.contrat_etab)} · ${esc(r.select_form)} · n° Parcoursup ${esc(r.cod_aff_form)}</div>
+    <div class="muted small">${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)} · ${esc(acadLabel(r.acad_mies))} · ${esc(r.contrat_etab)} · ${esc(r.select_form)} · n° Parcoursup ${esc(r.cod_aff_form)}</div>
     <div class="toolbar" style="margin-top:8px">
       ${voeuButton(r.cod_aff_form, true)}
       <button id="bask">${inBasket ? "Retirer du comparateur" : "Comparer"}</button>
@@ -3562,7 +3606,7 @@ async function viewFormation(cod, session, refresh) {
   <div class="card"><h2>Chiffres officiels du ministère · ${r.session}</h2>
     <div class="grid3">
       <div><div class="muted small">Taux d'accès (phase principale) ${tip("taux_acces_ens")}</div><div class="big">${pct(r.taux_acces_ens)}</div>${pvLine(d.prevision, "taux_acces_ens")}</div>
-      <div><div class="muted small">Parmi les candidats appelés, part des élèves de terminale générale (phase principale) ${tip("part_terminale_generale_en_position_admis_pp")}</div><div class="big">${pct(r.part_terminale_generale_en_position_admis_pp)}</div>${pvLine(d.prevision, "part_terminale_generale_en_position_admis_pp")}</div>
+      <div><div class="muted small">${partVoieLabel(bacProfile())}</div><div class="big">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}</div>
       <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
     </div></div>
   ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) : ""}
@@ -4310,7 +4354,7 @@ async function viewCompare() {
     ["Session", (f) => f.record.session], ["Filière", (f) => esc(f.record.fil_lib_voe_acc)],
     ["Taux d'accès (phase principale) " + tip("taux_acces_ens"), (f) => pct(f.record.taux_acces_ens)],
     ["… percentile filière", (f) => metric(f, "taux_acces_ens").peer_percentile != null ? "P" + fmt(metric(f, "taux_acces_ens").peer_percentile) : "—"],
-    ["Parmi les candidats appelés, part des élèves de terminale générale (phase principale) " + tip("part_terminale_generale_en_position_admis_pp"), (f) => pct(f.record.part_terminale_generale_en_position_admis_pp)],
+    [partVoieLabel(bacProfile()), (f) => pct(f.record[partVoie(bacProfile())[0]])],
     ["Vœux (toutes phases)", (f) => fmt(f.record.voe_tot) + (f.record.subwish_flag ? ' <span class="badge warnb">sous-vœu</span>' : "")],
     ["Classés (phase principale)", (f) => fmt(f.record.nb_cla_pp)], ["Proposés", (f) => fmt(f.record.prop_tot)],
     ["Admis", (f) => fmt(f.record.acc_tot) + (f.record.low_n_flag ? ` <span class="badge warnb">n&lt;${META.low_n_threshold}</span>` : "")],
@@ -4428,6 +4472,8 @@ const GATES = {
   atypique: { label: "Peu courant avec vos spécialités", color: "var(--c5)" },
   insuffisant: { label: "Effectif insuffisant", color: "var(--line)" },
 };
+// Sprint 1 (owner, 2026-11-29): read on the bac route (bac techno / pro), « peu courant » is said of the BAC, never of specialties
+const gateLabel = (g, serie) => (serie && g === "atypique" ? "Peu courant avec votre bac" : GATES[g].label);
 let JV = null;
 
 // sprint 20: the route choice is kept only while the bac stays the same (a new bac clears it)
@@ -4646,7 +4692,7 @@ function stage1SeriesMatrix(s1, show, all) {
   const sl = SERIE_SHORT[s1.serie];
   return `<div class="legend">${Object.entries(GATES).map(([k, g]) => `<label style="cursor:pointer"><input type="checkbox" data-gate="${k}" ${show.has(k) ? "checked" : ""}> <i style="background:${g.color}"></i>${g.label} (${s1.filieres.filter((f) => f.gate === k).length})</label>`).join("")}</div>
   <div class="scroll"><table><tr><th>Filière</th><th>Où vont les ${sl} admis</th><th class="num">Part des ${sl} parmi les admis</th><th class="num">Par rapport à la moyenne</th><th class="num">Accès estimé ${sl} (médiane) ${tip("serie_offer")}</th><th><span class="sr-only">Actions</span></th></tr>
-  ${rows.map((f) => `<tr><td><span class="badge gbadge" style="--zc:${GATES[f.gate].color}">${GATES[f.gate].label}</span><br>${esc(typeName(f.label))}<div class="muted small">${fmt(f.accepted)} ${sl} admis · ${f.years} campagne${f.years > 1 ? "s" : ""}</div></td>
+  ${rows.map((f) => `<tr><td><span class="badge gbadge" style="--zc:${GATES[f.gate].color}">${gateLabel(f.gate, true)}</span><br>${esc(typeName(f.label))}<div class="muted small">${fmt(f.accepted)} ${sl} admis · ${f.years} campagne${f.years > 1 ? "s" : ""}</div></td>
     <td style="min-width:130px"><svg viewBox="0 0 100 10" preserveAspectRatio="none" style="width:100%;height:10px;display:block"><rect width="${100 * (f.destination_share || 0) / max}" height="10" fill="${GATES[f.gate].color}"/></svg><span class="small">${pc1(f.destination_share)}</span></td>
     <td class="num">${pc1(f.share)}</td><td class="num">${fmt(f.lift, 2)} fois la moyenne</td><td class="num"><strong>${f.access_median != null ? `${fmt(f.access_median)} %` : "—"}</strong></td>
     <td>${f.gate === "atypique" || f.gate === "insuffisant" ? "" : f.n_formations ? `<button data-type="${esc(f.type_key)}" data-label="${esc(f.label)}">${fmt(f.n_formations)} établissements →</button>` : ""}</td></tr>`).join("")}

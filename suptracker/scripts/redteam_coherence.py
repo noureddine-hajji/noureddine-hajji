@@ -40,6 +40,7 @@ import argparse
 import contextlib
 import copy
 import json
+import math
 import os
 import random
 import re
@@ -672,6 +673,102 @@ def co6(c: Ctx):
                      f"at CPU x4; fiche {fiche}; group {group}; problems {bad[:3]}")
 
 
+# ------------------------------------------------------------------ CO9
+# Sprint 1 (owner, 2026-11-29): one town per point. « EDHEC Lille » read « Roubaix · 209 km de chez vous » although its point is at
+# Issy-les-Moulineaux (cartographie): the town printed must be the one the point (and the distance) belongs to.
+def own_key(s) -> str:
+    s = unicodedata.normalize("NFKD", str(s or "").replace("œ", "oe").replace("Œ", "Oe")).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\b\d+(?:er|e|eme)?\b|\barrondissement\b|\bcedex\b", " ", s)
+    return " ".join(re.sub(r"[^a-z]+", " ", s).split())
+
+
+def own_km(a, b) -> float:
+    la1, lo1, la2, lo2 = map(math.radians, (*a, *b))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(h))
+
+
+def own_ville_cours(rows, centres, limit=50) -> dict:
+    out = {}
+    for cod, ville, dep, commune, lat, lon in rows:
+        if not commune or lat is None or lon is None or own_key(commune) == own_key(ville):
+            continue
+        c = centres.get((own_key(ville), dep))
+        if c and own_km(c, (lat, lon)) > limit:
+            out[cod] = commune
+    return out
+
+
+CO9_ROWS = [("1", "Roubaix", "59", "Issy-les-Moulineaux", 48.819, 2.275),        # 218 km: the point's commune
+            ("2", "Lille", "59", "Villeneuve-d'Ascq", 50.62, 3.14),               # a neighbouring campus: unchanged
+            ("3", "Paris  6e  Arrondissement", "75", "Nevers", 46.99, 3.16),      # an arrondissement read as its town
+            ("4", "Schoelcher", "972", "Schœlcher", 14.61, -61.09),               # the same town spelt with « œ »
+            ("5", "Atlantis", "99", "Ailleurs", 0.0, 0.0),                       # no centre known: never changed
+            ("6", "Roubaix", "59", None, 48.8, 2.27), ("7", "Roubaix", "59", "Issy", None, None),
+            ("8", "Lyon", "69", "Lyon", 46.7, 4.9),                               # same commune, far point: unchanged
+            ("9", "Amiens", "80", "Dunkerque", 51.03, 2.37), ("10", "Lille", "59", "Loos", 50.61, 3.01)]
+CO9_CENTRES = {("roubaix", "59"): (50.69, 3.18), ("lille", "59"): (50.63, 3.06), ("paris", "75"): (48.86, 2.35),
+               ("schoelcher", "972"): (14.61, -61.09), ("lyon", "69"): (45.76, 4.84), ("amiens", "80"): (49.89, 2.30)}
+
+
+@check("CO9 one town per point (sprint 1): the cartographie's commune when taught > 50 km from the ministry's town; everywhere the same")
+def co9(c: Ctx):
+    C = c.mod("carte")
+    bad = []
+    got, want = C.ville_cours_of(CO9_ROWS, CO9_CENTRES), own_ville_cours(CO9_ROWS, CO9_CENTRES)
+    if got != want or want != {"1": "Issy-les-Moulineaux", "3": "Nevers", "9": "Dunkerque"}:
+        bad.append(("crafted", got, want))
+    if getattr(C, "LIEU_KM", None) != 50:
+        bad.append("the threshold is not 50 km")
+    if "${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)}" not in c.js:
+        bad.append("the formation page does not print the town of the point, escaped")
+    if '"ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"])' not in c.src["api"]:
+        bad.append("the formation answer does not carry the town of the point")
+    if "vcours = CA.ville_cours(con)" not in c.src["voeux"]:
+        bad.append("Mes vœux keeps the ministry's town")
+    real = None
+    if c.real:
+        import importlib
+        con = c.con()
+        try:
+            VI = importlib.import_module("suptracker.vie")
+            centres = {}
+            for nom, dep, la, lo in VI.communes(con):
+                centres.setdefault((own_key(nom), dep), (la, lo))
+            rows = con.execute("""
+                WITH s AS (SELECT max(session) AS s FROM core.formation_year)
+                SELECT f.cod_aff_form, any_value(f.ville_etab), any_value(f.dep), any_value(c.commune), any_value(c.lat), any_value(c.lon)
+                FROM core.formation_year f JOIN s ON f.session = s.s JOIN core.cartographie c ON c.cod_aff_form = f.cod_aff_form
+                GROUP BY 1""").fetchall()
+            want = own_ville_cours(rows, centres)
+            CA = importlib.import_module("suptracker.carte")
+            got = CA.ville_cours(con)
+            real = len(want)
+            if got != want:
+                bad.append(("real", sorted(set(got.items()) ^ set(want.items()))[:3]))
+            if want.get("39083") != "Issy-les-Moulineaux":
+                bad.append(("EDHEC 39083", want.get("39083")))
+        finally:
+            con.close()
+        from fastapi.testclient import TestClient
+        api = importlib.import_module("suptracker.api")
+        tc = TestClient(api.app)
+        codes = sorted(want)[:10]
+        v = tc.get("/api/voeux", params={"ids": ",".join(codes), "serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "b"}).json()
+        for x in v.get("voeux", []):
+            if x.get("ville") is not None and x["ville"] != want.get(x["cod_aff_form"]):
+                bad.append(("Mes vœux", x["cod_aff_form"], x["ville"]))
+        for cod in codes[:3]:
+            if tc.get(f"/api/formation/{cod}").json().get("ville_cours") != want[cod]:
+                bad.append(("formation page", cod))
+        lc = api._con().cursor()
+        by_dip = CA.once(CA._LAYER, CA._fingerprint(lc), lambda: CA._layer(lc))[0]
+        seen = {f["cod_aff_form"]: f.get("ville") for fs in by_dip.values() for f in fs if f["cod_aff_form"] in want}
+        if seen != {k: v for k, v in want.items() if k in seen} or not seen:
+            bad.append(("search layer", sorted(set(seen.items()) - set(want.items()))[:2]))
+    return not bad, f"crafted {len(CO9_ROWS)} rows; real {real} formations taught far from the ministry's town; problems {bad[:3]}"
+
+
 # ------------------------------------------------------------------ CO8 wiring and docs
 def docs_ok(c: Ctx, readme=None, claude=None, nightly=None, durations=None) -> list[str]:
     readme = c.readme if readme is None else readme
@@ -698,6 +795,8 @@ def co8(c: Ctx):
 
 # ------------------------------------------------------------------ CO7 mutation test
 JS_MUTANTS = [
+    ("CO9", "the formation page prints the ministry's town (sprint 1)", "${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)}",
+     "${esc(r.ville_etab)}"),
     ("CO1", "the title from the list's length", "  return nVx === n ? `Mes ${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `Mes ${fmt(n)} formations",
      "  return true ? `Mes ${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `Mes ${fmt(n)} formations"),
     ("CO1", "the wording counts formations", "  return nVx === n ? `${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `${fmt(n)} formations, soit ${fmt(nVx)}",
@@ -733,6 +832,11 @@ JS_MUTANTS = [
     ("CO5", "zones read after the first draw", "  const early = ok && zonesEarly !== undefined;", "  const early = false;"),
 ]
 PY_MUTANTS = [
+    ("carte", "CO9", "the far town never changed (sprint 1)", "        if km is not None and km > LIEU_KM:", "        if km is not None and km > 5000:"),
+    ("carte", "CO9", "a same commune changed when far", "or _ville_key(commune) == _ville_key(ville):", "or False:"),
+    ("carte", "CO9", "an arrondissement unread", '    s = re.sub(r"\\b\\d+(er|e|eme)?\\b|\\barrondissement\\b|\\bcedex\\b", " ", s)\n', ""),
+    ("api", "CO9", "the formation answer without its town", '            "ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"]),\n', ""),
+    ("voeux", "CO9", "Mes vœux keeps the ministry's town", "        vcours = CA.ville_cours(con)\n", "        vcours = {}\n"),
     ("planb", "CO3", "a part the title prints repeated", "parts = [p for p in full.split(\" · \") if p.strip() and not any(fold(p) in s for s in seen)]",
      "parts = [p for p in full.split(\" · \") if p.strip()]"),
     ("planb", "CO3", "the h1 not read", "seen = (fold(rec.get(\"lib_for_voe_ins\") or \"\"), fold(rec.get(\"g_ea_lib_vx\") or \"\"))",
@@ -749,7 +853,7 @@ PY_MUTANTS = [
 
 @check("CO7 mutation test: count, search message, one name, profile and speed bugs are each caught")
 def co7(c: Ctx):
-    base = [fn.check_name.split()[0] for fn in CHECKS if fn.check_name[:3] in ("CO1", "CO2", "CO3", "CO4", "CO5", "CO8") and not fn(c)[0]]
+    base = [fn.check_name.split()[0] for fn in CHECKS if fn.check_name[:3] in ("CO1", "CO2", "CO3", "CO4", "CO5", "CO8", "CO9") and not fn(c)[0]]
     if base:
         return False, f"the unmutated code fails {base}: mutants not counted"
     missed, caught = [], 0
