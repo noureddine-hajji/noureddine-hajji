@@ -3593,7 +3593,7 @@ async function viewFormation(cod, session, refresh) {
       <button id="bask">${inBasket ? "Retirer du comparateur" : "Comparer"}</button>
     </div>${vmNote(d.voeu_multiple)}
   </div>
-  ${d.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
+  ${d.warnings.filter((w) => w.code !== "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
   ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(absenteText(d.carte.session))}</div>` : ""}
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
@@ -3601,6 +3601,7 @@ async function viewFormation(cod, session, refresh) {
       · <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">Fiche Parcoursup ↗</a>${geo}</p>
   ${tabbed("fiche", [
     ["admission", "Y entrer", `
+  ${d.warnings.filter((w) => w.code === "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
   ${jpoCard(d.jpo)}
   ${decouvrirCard(d.immersion, d.handicap)}
   <div class="card"><h2>Chiffres officiels du ministère · ${r.session}</h2>

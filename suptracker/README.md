@@ -4055,6 +4055,10 @@ small defects; each is fixed with its red-team check and seeded bugs.
   département), the layer, Mes vœux, Plan B (through `journey.stage2`) and the formation page (« Cours à … d'après la carte Parcoursup
   (établissement : …) ») print the cartographie's commune: 20 formations on the 2025 warehouse. Red team CO9 (own rule on 10 crafted rows
   and the real warehouse, the answers compared), 6 mutants.
+- **The few-admits warning in its tab.** The nightly browser check MB5 was red on `main` (tabs at 1,648 px on a phone for 24466,
+  budget 1,599): the « peu d'admis » caveat (9 admits) sat above L'essentiel. It is about the admits' shares, so it now opens « Y entrer »,
+  in plain words (« Peu d'admis (9) : les parts d'admis par bac, par mention ou par origine reposent sur trop peu d'élèves… »); every
+  other warning stays on top. MB5 passes (1,563 px).
 
 ## The formation page, tidied (owner, 2026-11-18)
 

@@ -755,8 +755,8 @@ def _record(cod: str, session: int | None) -> dict:
 def _warnings(rec: dict, peers: list[dict] | None = None) -> list[dict]:
     w = []
     if rec["low_n_flag"]:
-        w.append({"code": "low_n", "text": f"Effectif admis faible ({rec['acc_tot']}) : profils non "
-                  "interprétables, formation exclue des quantiles de profil."})
+        w.append({"code": "low_n", "text": f"Peu d'admis ({rec['acc_tot']}) : les parts d'admis par bac, par mention ou par "
+                  "origine reposent sur trop peu d'élèves, et la formation n'entre pas dans les comparaisons avec sa filière."})
     if rec["subwish_flag"]:
         w.append({"code": "subwish", "text": "Sous-vœu de vœu multiple / concours commun : les "
                   "effectifs de vœux sont partagés avec d'autres formations, et ne sont pas additionnables."})
