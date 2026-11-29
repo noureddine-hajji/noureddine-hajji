@@ -287,6 +287,7 @@ def formation(omega: dict, method: str, jobs: dict, ins: float | None, comp: dic
     conf = min(comps.values())
     shown = len(vals) == 3 and conf >= RJ.CONF_LOW
     ranked = sorted(omega.items(), key=lambda kv: (-kv[1], kv[0]))
+    lack = None if shown else manque(omega, sw, jobs, comps)
     lv = {m: (jobs.get(m) or {}).get("repere") or {} for m in omega}
     return {
         "model_version": MODEL_VERSION, "methode": method,
@@ -303,7 +304,29 @@ def formation(omega: dict, method: str, jobs: dict, ins: float | None, comp: dic
                     "principaux": [[m, round(w, 4)] for m, w in main_jobs(ranked)]},
         "competences": comp,
         "confiance": {"niveau": RJ.level(conf), "valeur": round(conf, 3), **comps},
+        "manque": lack,
     }
+
+
+# owner, 2026-11-29: a formation with a block but no level says WHY, by fixed rules: when none of its jobs has a level, the
+# jobs' own reasons (robustesse.MANQUE; one shared by all of them, else « plusieurs » with the count of each); else its lowest
+# confidence component under CONF_LOW, in a fixed order. Never a figure, never a level borrowed.
+MANQUE_COMPOSANTE = (("couverture", "peu_estimes"), ("donnees_observees", "liens_indirects"),
+                     ("accord_sources", "demande_desaccord"), ("fraicheur", "sources_anciennes"))
+MANQUE = tuple(RJ.MANQUE) + ("plusieurs", "non_lu", "sans_metiers", "peu_estimes")
+
+
+def manque(omega: dict, sw: dict, jobs: dict, comps: dict) -> dict:
+    if not omega:
+        return {"cle": "sans_metiers", "metiers": {}}
+    if not sw:
+        n: dict = {}
+        for m in omega:
+            k = (jobs.get(m) or {}).get("manque") or "non_lu"
+            n[k] = n.get(k, 0) + 1
+        return {"cle": next(iter(n)) if len(n) == 1 else "plusieurs", "metiers": dict(sorted(n.items()))}
+    return {"cle": next((name for key, name in MANQUE_COMPOSANTE if comps.get(key, 1.0) < RJ.CONF_LOW), "peu_estimes"),
+            "metiers": {}}
 
 
 def enough_masters(n_masters: int, n_jobs: int) -> bool:
@@ -688,6 +711,7 @@ def neighbours(sies: list[tuple], rows: dict) -> dict:
         b["confiance"] = k
         if k["valeur"] < RJ.CONF_LOW:
             b["score"], b["score_national"] = None, None
+            b["manque"] = {"cle": "liens_indirects", "metiers": {}}      # the neighbour's link costs too much confidence
         b["repere"] = None
         v = b.get("score_national")
         apres = (b.get("repere_national") or {}).get("apres_etudes")      # the borrowed score keeps its later studies (a master)
@@ -843,7 +867,7 @@ def compact(con) -> dict:
     Mes vœux shows them BESIDE each vœu's zone, never merged with it (owner, 2026-11-17)."""
     c, p = _src(con)
     out: dict = {"filiere": {}, "national": {}, "raison": {}, "apres": {}, "herite": {}, "voisine": {}, "certification": {},
-                 "echelle": {}}
+                 "echelle": {}, "manque": {}}
     if c is None:
         return out
     acc = {k: {} for k in out}
@@ -860,6 +884,8 @@ def compact(con) -> dict:
             acc["voisine"].setdefault("emprunte", []).append(cod)
         if d.get("certification"):
             acc["certification"].setdefault("rncp", []).append(cod)
+        if not d.get("score") and (d.get("manque") or {}).get("cle"):     # owner, 2026-11-29: why there is no level
+            acc["manque"].setdefault(d["manque"]["cle"], []).append(cod)
         for lv in (d.get("echelle") or {}).get("niveaux") or []:           # owner, 2026-11-22: a code under each of its levels
             acc["echelle"].setdefault(lv, []).append(cod)
         if n.get("niveau"):

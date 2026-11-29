@@ -1970,7 +1970,10 @@ function carteCard(f, ctx, pinned) {
 function robCardLine(cod) {
   const R = RECO && RECO.rob;
   const w = R && R.echelle && echelleWords(R.echelle[cod]);                         // owner, 2026-11-22: the level, a known one only
-  if (!w) return "";
+  if (!w) {
+    const x = R && R.manque && robManque(R.manque[cod], "formation");                  // owner, 2026-11-29: why there is none
+    return x ? `<p class="small rc-rob muted">Robustesse 2035 : données insuffisantes, ${esc(x.court)}.</p>` : "";
+  }
   // owner, 2026-11-20: an apprenticeship offer SIES does not publish carries the repères of its DIPLOMA (the same for every
   // formation of that diploma), said in words; never a figure of the establishment
   const dip = R.herite && R.herite[cod] ? " Repères du diplôme : les mêmes pour toutes les formations qui y préparent."
@@ -2584,7 +2587,7 @@ function formationRobTile(rb) {
   const vois = rb && rb.voisine ? "emprunté à la formation voisine ; " : "";
   const words = s ? echelleWords(niv) : "";
   const note = !rb ? "pas d'estimation pour cette formation" : rb.absent ? esc((ROBF_ABSENT[rb.absent] || {}).court || "pas d'estimation pour cette formation")
-    : !s ? "données insuffisantes pour une estimation sûre"
+    : !s ? esc(robManque(rb.manque, "formation") ? `données insuffisantes : ${robManque(rb.manque, "formation").court}` : "données insuffisantes pour une estimation sûre")
     : !words ? `pas de niveau pour cette formation ${estimTag("", false, true)}`
     : `${echelleJauge(niv)}<span class="sr-only">Sur une échelle de cinq niveaux, de très exposée à très robuste. </span>${esc(vois)}${esc(echelleNote(niv))} ${estimTag("", false, true)}`;
   return `<button type="button" class="sum-tile sum-rob" data-goto="emploi" data-goto-card="robustesse"><span class="sum-label">Robustesse 2035</span><span class="sum-value sum-words">${words ? esc(words) : "—"}</span><span class="sum-note">${note}</span></button>`;
@@ -2707,7 +2710,7 @@ function recoLoad() {
   return RECO_P;
 }
 function robDecode(r) {
-  const out = { filiere: {}, national: {}, raison: {}, apres: {}, herite: {}, voisine: {}, certification: {} };
+  const out = { filiere: {}, national: {}, raison: {}, apres: {}, herite: {}, voisine: {}, certification: {}, manque: {} };
   for (const k of Object.keys(out)) {
     for (const [lv, codes] of Object.entries((r || {})[k] || {})) for (const c of String(codes).split(",")) if (c) out[k][c] = lv;
   }
@@ -2732,9 +2735,12 @@ function robVoeuxCard(rows, zoneOf) {
     const lv = R[k][cod];
     if (lv) return `<span class="rob-lv rob-${esc(lv)}">${esc(ROB_WORD[lv] || "")}</span>${k === "national" && R.apres[cod] ? `<div class="muted small">${R.apres[cod] === "master" ? "métiers après un master" : "métiers après d'autres études"}</div>` : ""}`;
     if (k === "filiere" && R.raison[cod]) return `<span class="muted small">${esc(ROB_RAISON[R.raison[cod]] || "")}</span>`;
+    const x = R.manque && robManque(R.manque[cod], "formation");                         // owner, 2026-11-29: why there is none
+    if (x) return `<span class="muted small">données insuffisantes : ${esc(x.court)}</span>`;
     return '<span class="muted small">pas d\'estimation</span>';
   };
-  const any = rows.some((v) => R.echelle[v.cod_aff_form]);
+  // Codex (PR #135): a list whose formations all lack a level still says why
+  const any = rows.some((v) => R.echelle[v.cod_aff_form] || (R.manque && robManque(R.manque[v.cod_aff_form], "formation")));
   if (!any) return "";
   const zcol = typeof zoneOf === "function";
   // owner, 2026-11-22: one level per vœu (the five-level scale), the filière repère stays on the formation's page
@@ -5671,6 +5677,36 @@ const ROB_REGIME = {
 };
 const ROB_SCEN = { S1: "IA accélérée", S2: "Central", S3: "Transition rapide (bas-carbone)" };
 const ROB_CONF = { haute: "confiance haute", moyenne: "confiance moyenne", faible: "données insuffisantes" };
+// owner, 2026-11-29: why a job or a formation has no level, one fixed rule each (robustesse.MANQUE, robustesse_formation.MANQUE):
+// a short line after « données insuffisantes » and a sentence on the card; never a figure, never a level borrowed
+const ROB_MANQUE = {
+  demande_desaccord: { court: "les deux sources sur l'emploi de demain se contredisent",
+    corps: "les deux sources sur l'emploi de demain se contredisent. Ce sont le Cedefop, une agence européenne, et « Les métiers en 2030 », de France Stratégie et de la Dares." },
+  ia_inconnue: { court: "pas de mesure publiée de l'exposition à l'IA",
+    corps: "l'Organisation internationale du travail ne publie pas de mesure de l'exposition à l'IA." },
+  demande_inconnue: { court: "pas de source publiée sur l'emploi de demain", corps: "aucune source ne publie de prévision d'emploi." },
+  couverture: { court: "trop de données manquent", corps: "trop de données manquent pour une estimation sûre." },
+  peu_estimes: { court: "trop peu de ses métiers ont une estimation", corps: "trop peu de ces métiers ont une estimation." },
+  liens_indirects: { court: "le lien avec les métiers est trop indirect", corps: "le lien avec les métiers est trop indirect." },
+  sources_anciennes: { court: "les sources sont trop anciennes", corps: "les sources sont trop anciennes." },
+  rangs_desaccord: { court: "les mesures de l'exposition à l'IA se contredisent", corps: "les mesures de l'exposition à l'IA se contredisent." },
+  plusieurs: { court: "ses métiers manquent de données, pour plusieurs raisons", corps: "les données manquent, pour plusieurs raisons." },
+  non_lu: { court: "ses métiers ne sont pas encore estimés", corps: "les métiers ne sont pas encore estimés." },
+  sans_metiers: { court: "aucun métier relié", corps: "aucun métier n'est relié." },
+};
+// m: a job's key, or a formation's { cle, metiers: { key: n } }; kind "metier" | "formation". Unknown key = nothing (the page
+// keeps « données insuffisantes » alone)
+function robManque(m, kind) {
+  const cle = typeof m === "string" ? m : m && m.cle;
+  const t = cle && Object.prototype.hasOwnProperty.call(ROB_MANQUE, cle) ? ROB_MANQUE[cle] : null;
+  if (!t) return null;
+  const subj = kind === "metier" ? "Pour ce métier, " : "Pour les métiers de cette formation, ";
+  const n = (m && typeof m === "object" && m.metiers) || {};
+  const detail = cle === "plusieurs" ? Object.entries(n).filter(([k]) => ROB_MANQUE[k] && k !== "plusieurs")
+    .map(([k, v]) => `${Number(v) || 0} métier${Number(v) > 1 ? "s" : ""} : ${ROB_MANQUE[k].court}`) : [];
+  return { court: t.court, long: `${subj}${t.corps} Nous préférons ne pas donner de niveau.`, detail };
+}
+const robManqueHtml = (x) => (x ? `<p class="small">${esc(x.long)}</p>${x.detail.length ? `<ul class="small">${x.detail.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}` : "");
 const robNum = (x) => (x === null || x === undefined ? "—" : Number(x).toLocaleString("fr-FR", { maximumFractionDigits: 0 }));
 // owner, 2026-11-17: the scores form a tight bell, so the page leads with a repère in three levels and three plain facts;
 // the score, the scenarios and the components stay in « Détail du calcul ».
@@ -5703,7 +5739,7 @@ function robustesseTile(r) {
   const q = r.repere;
   return `<button type="button" class="sum-tile" data-goto="avenir"><span class="sum-label">Robustesse 2035</span>
     <span class="sum-value">${q ? `<span class="text">${esc(ROB_REPERE[q.niveau] || "")}</span>` : "—"}</span>
-    <span class="sum-note">${q ? estimTag("", false, true) : "données insuffisantes"}</span></button>`;
+    <span class="sum-note">${q ? estimTag("", false, true) : esc(robManque(r.manque, "metier") ? `données insuffisantes : ${robManque(r.manque, "metier").court}` : "données insuffisantes")}</span></button>`;
 }
 function robustesseCard(r) {
   if (!r) return "";
@@ -5711,7 +5747,7 @@ function robustesseCard(r) {
   const q = r.repere, faits = robFaits(c), emb = robEmbauches(r.lift);
   if (emb) faits.push(emb);
   const head = (s && q ? `<p><strong>${esc(ROB_REPERE[q.niveau] || "")}</strong> ${estimTag("place du métier parmi ceux que le modèle peut estimer")}</p>`
-    : `<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>`)
+    : `<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>${robManqueHtml(robManque(r.manque, "metier"))}`)
     + (faits.length ? `<ul class="rob-faits">${faits.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
   const score = s ? `<p>Score : <strong>${robNum(s.median)}</strong> sur 100, médiane des trois scénarios. Selon le scénario, de <strong>${robNum(s.min)}</strong> (le moins favorable) à <strong>${robNum(s.max)}</strong> (le plus favorable)${s.dependance_scenario ? ' · <span class="badge">dépend du scénario</span>' : ""}.</p>
       ${q ? `<p class="small">Repère : les 20 % de métiers aux scores les plus hauts (${robNum(q.seuil_haut)} ou plus) et les 20 % aux scores les plus bas (${robNum(q.seuil_bas)} ou moins), parmi ${robNum(q.n_metiers)} métiers estimés. Les scores sont proches les uns des autres : un ou deux points d'écart ne veulent rien dire.</p>` : ""}` : "";
@@ -5825,7 +5861,7 @@ function formationRobustesseCard(r, pub) {
   }
   const s = r.score, q = r.repere, cp = r.composantes || {}, k = r.confiance || {}, faits = robfFaits(r);
   const fil = q && q.filiere ? ` (${esc(q.filiere.replace("_", " "))})` : "";
-  const head = !s ? `<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer cette formation.</p>`
+  const head = !s ? `<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer cette formation.</p>${robManqueHtml(robManque(r.manque, "formation"))}`
     : r.voisine ? ""
     : q && q.niveau ? `<p><strong>${esc(ROBF_REPERE[q.niveau] || "")}</strong>${fil} ${estimTag(`parmi ${robNum(q.n_formations)} formations comparables`)}</p>`
     : q && q.raison === "memes_debouches" ? `<p>Les formations de cette filière${fil} mènent aux mêmes métiers : nous ne les classons pas entre elles. ${estimTag("")}</p>`

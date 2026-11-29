@@ -1087,6 +1087,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   equally with the fall of young people's CDI hiring, the mix gains nothing measurable, the fall hits the 30-49 alike), LIFT never
   enters the exposure or the score. The method page prints the MEASURED figures and its sentences follow them (`validation_html`,
   thresholds `VAL_*`), never a typed number. Red team RB14.
+- **Why no level (owner, 2026-11-29).** Every robustesse block without a level carries `manque` (`robustesse.manque`: no AI exposure,
+  no demand source, the two demand sources disagree, else the lowest confidence component; `robustesse_formation.manque`: the jobs'
+  own reasons when none has a level, one shared else « plusieurs » with counts, else the lowest component), said after « données
+  insuffisantes » on every card (`ROB_MANQUE`, `robManque`; payload key `manque`); never a figure or a borrowed level. Showing a level
+  despite the demand disagreement was MEASURED and declined (a floor moves 2,266 leveled formations, a level per source 4,200, all
+  ranges). Red teams RB15, RF19.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
