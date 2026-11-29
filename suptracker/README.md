@@ -3994,6 +3994,21 @@ RB7 now expects the lower of its own agreement and the stored LIFT one; RF10's c
 
 The question left to the owner, mixing the LIFT index INTO the exposure, was simulated apart (not shipped).
 
+## Robustesse 2035: LIFT checked against young people's hiring, on the method page (owner, 2026-11-29)
+
+The owner's question after the simulation: does mixing LIFT into the exposure follow the facts better? `robustesse.lift_validation`
+answers it at every build (beside the warehouse, `r35_validation`), per Insee PROFESSION (the hiring series are per profession; jobs
+sharing one would count twice): the mean OIT exposure and the mean LIFT centile of the ROME sheets whose main profession it is, against
+its CDI hiring trend of the 21-29 (Dares via LIFT, latest month vs November 2022), and against the young minus the 30-49; the mix of
+the simulation (LIFT rank mapped onto the OIT distribution, half and half); the medians of the most and least exposed fifths; the 95 %
+interval of LIFT minus OIT by resampling the professions (fixed seed). On the 2026-11-28 warehouse: 115 professions, rank correlation
+with young hiring −0.34 (OIT), −0.36 (LIFT), −0.37 (mix), LIFT minus OIT in [−0.13 ; 0.10]; the most exposed fifth lost 27 % of its
+young hirings against 14 % for the least exposed, and 28 % against 12 % for the 30-49: against the young minus the 30-49 both measures
+are at 0. The owner's decision (2026-11-29): LIFT stays a control, never in the score. The method page prints the stored figures under
+« Notre vérification avec les embauches », each sentence chosen by the figures (same link / one clearer; the mix better or not; all
+ages or the young first), with its limits. Red team RB14 (own recomputation on crafted professions, three page scenarios, real
+stored = recomputed), 79/79 mutants.
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and

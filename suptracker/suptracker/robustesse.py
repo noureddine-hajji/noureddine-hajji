@@ -412,6 +412,126 @@ def etudes(con=None) -> list[dict]:
     return [dict(zip(keys, r)) for r in rows]
 
 
+# ------------------------------------------------------------------------------------------- LIFT checked against hiring
+# owner, 2026-11-29: which exposure measure goes with the observed fall of young people's CDI hiring? The decision it backed (LIFT
+# stays a control, never in the score) is the owner's; the page prints the figures MEASURED at build, never typed, and its
+# sentences follow them. Unit = Insee profession (the hiring series are per profession: jobs sharing one would count twice).
+VAL_SHARE = 0.20              # the most and least exposed fifths of the professions, compared
+VAL_BOOT, VAL_SEED = 1000, 2026
+
+
+def _rank_list(x: list[float]) -> list[float]:
+    order = sorted(range(len(x)), key=lambda i: x[i])
+    r = [0.0] * len(x)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and x[order[j + 1]] == x[order[i]]:
+            j += 1
+        for k in order[i:j + 1]:
+            r[k] = (i + j) / 2
+        i = j + 1
+    return r
+
+
+def spearman(a: list[float], b: list[float]) -> float | None:
+    """Rank correlation, ties averaged (Pearson on the ranks)."""
+    if len(a) < 3:
+        return None
+    ra, rb = _rank_list(a), _rank_list(b)
+    ma, mb = statistics.fmean(ra), statistics.fmean(rb)
+    num = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
+    den = (sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb)) ** 0.5
+    return num / den if den else None
+
+
+def _quantile(sorted_vals: list[float], p: float) -> float:
+    x = (len(sorted_vals) - 1) * p
+    i = int(x)
+    return sorted_vals[i] + (sorted_vals[min(i + 1, len(sorted_vals) - 1)] - sorted_vals[i]) * (x - i)
+
+
+def lift_validation(blocks: dict, lift: dict) -> dict | None:
+    """Per Insee profession: the mean OIT exposure and the mean LIFT centile of the ROME sheets of the jobs whose main profession it
+    is, against that profession's CDI hiring trend (21-29, and 21-29 minus 30-49). The mix is the simulation's: the LIFT rank
+    mapped onto the OIT distribution, half and half. Medians of the trends in the most and least exposed fifths (by LIFT, by OIT).
+    The 95 % interval of the LIFT-minus-OIT difference by resampling the professions (fixed seed: the page does not move)."""
+    import random
+    sheets: dict = {}
+    for b in blocks.values():
+        e = (b.get("composantes") or {}).get("exposition")
+        if e is None:
+            continue
+        for f in (b.get("lift") or {}).get("fiches") or []:
+            sheets.setdefault(f["rome"], []).append(e)
+    acc: dict = {}
+    for rome, ex in sheets.items():
+        if rome not in lift["fiches"]:
+            continue
+        for p03, ese, _ in lift["principales"].get(rome, []):
+            k = lift_serie(lift, p03, ese)
+            if k:
+                acc.setdefault(k, []).append((statistics.fmean(ex), lift["fiches"][rome]["centile"]))
+    rows = []
+    for k in sorted(acc):
+        s = lift["series"][k]
+        if s.get("jeunes") is None or s.get("age_30_49") is None:
+            continue
+        rows.append((statistics.fmean(a for a, _ in acc[k]), statistics.fmean(b for _, b in acc[k]), s["jeunes"], s["age_30_49"]))
+    if len(rows) < 20:
+        return None
+    oit, lc, young, mid = ([r[i] for r in rows] for i in range(4))
+    rel = [y - m for y, m in zip(young, mid)]
+    so = sorted(oit)
+    mix = [0.5 * o + 0.5 * _quantile(so, r / (len(rows) - 1)) for o, r in zip(oit, _rank_list(lc))]
+
+    def fifths(x, y):
+        lo, hi = _quantile(sorted(x), VAL_SHARE), _quantile(sorted(x), 1 - VAL_SHARE)
+        return (statistics.median([b for a, b in zip(x, y) if a >= hi]), statistics.median([b for a, b in zip(x, y) if a <= lo]))
+    rnd = random.Random(VAL_SEED)
+    diffs = []
+    n = len(rows)
+    for _ in range(VAL_BOOT):
+        i = [rnd.randrange(n) for _ in range(n)]
+        a = spearman([lc[j] for j in i], [young[j] for j in i])
+        b = spearman([oit[j] for j in i], [young[j] for j in i])
+        if a is not None and b is not None:
+            diffs.append(a - b)
+    diffs.sort()
+    r4 = lambda v: round(v, 4) if v is not None else None  # noqa: E731
+    lift_hi = fifths(lc, young)
+    oit_hi = fifths(oit, young)
+    mid_hi = fifths(lc, mid)
+    return {"n_professions": n, "mois": lift["mois"], "reference": lift["reference"], "part": VAL_SHARE,
+            "jeunes": {"oit": r4(spearman(oit, young)), "lift": r4(spearman(lc, young)), "mix": r4(spearman(mix, young))},
+            "jeunes_moins_30_49": {"oit": r4(spearman(oit, rel)), "lift": r4(spearman(lc, rel))},
+            "ecart_lift_oit_ic95": [r4(_quantile(diffs, 0.025)), r4(_quantile(diffs, 0.975))] if diffs else None,
+            "jeunes_plus_exposes": {"lift": r4(lift_hi[0]), "oit": r4(oit_hi[0])},
+            "jeunes_moins_exposes": {"lift": r4(lift_hi[1]), "oit": r4(oit_hi[1])},
+            "age_30_49_plus_exposes": r4(mid_hi[0]), "age_30_49_moins_exposes": r4(mid_hi[1])}
+
+
+def validation(con=None) -> dict | None:
+    """The check stored at build (r35_validation, beside the warehouse); None without a warehouse."""
+    import os
+    try:
+        if con is None:
+            from . import config
+            from . import rapports as RP
+            f = RP.textes_path(Path(os.environ.get("SUPTRACKER_DB", config.DB_PATH)))
+            if not f.exists():
+                return None
+            c, p = RP._texts_con(str(f), f.stat().st_mtime_ns).cursor(), ""
+        else:
+            c, p = _src(con)
+            if c is None:
+                return None
+        r = c.execute(f"SELECT data FROM {p}r35_validation WHERE cle = 'lift_embauches'").fetchone()
+    except Exception:  # noqa: BLE001
+        return None
+    return json.loads(r[0]) if r else None
+
+
 def lift_serie(lift: dict, pcs03: str, pcs_ese: str) -> str | None:
     """The hiring series of a sheet's profession: its PCS 2003 code, then the PCS 2020 codes it splits into, each read directly
     or through the professions file's grouped row (`agregat`); the first one the file publishes."""
@@ -683,6 +803,7 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
             blocks[mid] = job(dt, aug, ced, oecd, esco, usage)
             romes[mid] = [c["rome"] for c in (dt.get("codes") or []) if c.get("rome")]
     lowered = apply_lift(blocks, romes, lift) if lift else 0
+    val = lift_validation(blocks, lift) if lift else None
     jobs = [(m, json.dumps(b, ensure_ascii=False, sort_keys=True)) for m, b in blocks.items()]
     jobs, cuts = with_repere(jobs)
     crows = [[k, v["croissance_fr"], v["croissance_ue"], v["saut_2021"], v["croissance"], v["source_croissance"],
@@ -704,6 +825,9 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
         c.execute(f"CREATE OR REPLACE TABLE {p}r35_etudes ({', '.join(f'{k} VARCHAR' for k in sorted(ETUDES_COLS))})")
         if erows:
             c.executemany(f"INSERT INTO {p}r35_etudes VALUES ({', '.join('?' * len(ETUDES_COLS))})", erows)
+        c.execute(f"CREATE OR REPLACE TABLE {p}r35_validation (cle VARCHAR, data VARCHAR)")
+        if val:
+            c.execute(f"INSERT INTO {p}r35_validation VALUES ('lift_embauches', ?)", [json.dumps(val, sort_keys=True)])
         c.execute(f"CREATE OR REPLACE TABLE {p}r35_metier (met_id VARCHAR, data VARCHAR)")
         if jobs:
             c.executemany(f"INSERT INTO {p}r35_metier VALUES (?, ?)", jobs)
@@ -713,7 +837,7 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
     else:
         import duckdb
         from . import rapports as RP
-        for t in ("r35_cedefop", "r35_isco", "r35_etudes", "r35_metier"):
+        for t in ("r35_cedefop", "r35_isco", "r35_etudes", "r35_validation", "r35_metier"):
             con.execute(f"DROP TABLE IF EXISTS core.{t}")
         RP._texts_con.cache_clear()
         tc = duckdb.connect(str(textes))
@@ -727,7 +851,7 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
             "isco_aug": len(aug), "isco_ocde": len(oecd), "isco_esco": len(esco), "isco_usage": len(usage),
             "metiers": len(jobs), "metiers_score": shown, "repere": cuts,
             "lift_metiers": sum(1 for _, j in jobs if json.loads(j).get("lift")), "lift_accord_abaisse": lowered,
-            "etudes": len(erows)}
+            "etudes": len(erows), "validation_professions": (val or {}).get("n_professions")}
 
 
 def _src(con):

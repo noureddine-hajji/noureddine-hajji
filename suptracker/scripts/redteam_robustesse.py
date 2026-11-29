@@ -38,6 +38,10 @@
       when several professions, the caveat), the LIFT line and its limits inside it, escaped; the method page's studies (dated,
       https only, escaped) and its three controls. Real: every youth trend equals the pack's own derived table; stored ranks
       re-derived; Spearman OIT / LIFT printed.
+  RB14 LIFT against hiring (owner, 2026-11-29): per Insee profession, the OIT exposure, the LIFT centile and their mix against
+      young people's CDI hiring (and young minus 30-49), recomputed by an own implementation on crafted professions (ties, shared
+      sheets, a grouped row, a missing series); none under 20 professions; the resampled interval fixed by its seed; the method
+      page prints the stored figures and its sentences follow them (three scenarios), escaped; real: stored = recomputed.
   RB10 ESCO (owner, 2026-11-17): the green-skill share per ISCO-08 4-digit group is re-derived as the mean of ESCO's own
       occupation rows (fixture and real zip; the occupations' shares re-counted from their skills are printed as a diagnostic);
       per job the title-weighted mean, beside the national median; a CONTROL only: score, scenarios and confidence are the same
@@ -815,6 +819,23 @@ SOURCE_MUTANTS = [
      "", "RB13"),
     ("js", "trend sign lost", 'x < 0 ? "\\u2212" : ""', '""', "RB13"),
     ("js", "no range for several professions", "`de ${robTrend(l.jeunes_min)} à ${robTrend(l.jeunes_max)} selon la profession`", "robTrend(l.jeunes_min)", "RB13"),
+    ("rob", "VAL ties not averaged", "        for k in order[i:j + 1]:\n            r[k] = (i + j) / 2", "        for k in order[i:j + 1]:\n            r[k] = k", "RB14"),
+    ("rob", "VAL other fifths", "VAL_SHARE = 0.20", "VAL_SHARE = 0.10", "RB14"),
+    ("rob", "VAL mix weighted otherwise", "mix = [0.5 * o + 0.5 * _quantile(so,", "mix = [0.75 * o + 0.25 * _quantile(so,", "RB14"),
+    ("rob", "VAL ages swapped", "rel = [y - m for y, m in zip(young, mid)]", "rel = [m - y for y, m in zip(young, mid)]", "RB14"),
+    ("rob", "VAL one job per sheet", "acc.setdefault(k, []).append((statistics.fmean(ex),", "acc.setdefault(k, []).append((ex[0],", "RB14"),
+    ("rob", "VAL from too few professions", "    if len(rows) < 20:\n        return None", "    if len(rows) < 2:\n        return None", "RB14"),
+    ("rob", "VAL the 30-49 fifths by OIT", "mid_hi = fifths(lc, mid)", "mid_hi = fifths(oit, mid)", "RB14"),
+    ("mr", "VAL same wording whatever the interval", "meme = ic[0] is not None and ic[0] <= 0 <= ic[1]", "meme = True", "RB14"),
+    ("mr", "VAL all ages whatever the figures", "if abs(r[\"oit\"]) < VAL_AGE and abs(r[\"lift\"]) < VAL_AGE else", "if True else", "RB14"),
+    ("mr", "VAL the mix always « guère mieux »", "abs(j[\"mix\"]) - max(abs(j[\"oit\"]), abs(j[\"lift\"])) < VAL_MIX", "True", "RB14"),
+    ("mr", "VAL a positive link read as weak", 'baisse = so == sl == -1', 'baisse = so == sl == -1\n    so = sl = 0 if so == sl == 1 else so', "RB14"),
+    ("mr", "VAL a divergent pair read as weak", '"Le lien entre l\'exposition et les embauches des jeunes est faible." if so == sl == 0 else',
+     '"Le lien entre l\'exposition et les embauches des jeunes est faible." if True else', "RB14"),
+    ("mr", "VAL the recul sentence whatever the direction", 'moins marqué chez les jeunes que chez les 30-49 ans.")) if baisse else',
+     'moins marqué chez les jeunes que chez les 30-49 ans.")) if True else', "RB14"),
+    ("mr", "VAL month unescaped", "and y.isdigit() else esc(m)", "and y.isdigit() else m", "RB14"),
+    ("mr", "VAL a typed figure", "{_corr(j['lift'])} avec LIFT, sur une échelle", "\u22120,36 avec LIFT, sur une échelle", "RB14"),
     ("js", "number with insufficient data", '`<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>`',
      '`<p>Dans la moyenne des métiers</p>`', "RB5"),
 ]
@@ -1328,6 +1349,184 @@ def rb13(c: Ctx):
                 info += (f"; stored: {len(withl)} jobs with LIFT rows, {len(rk)} ranked, Spearman OIT/LIFT {rho:.2f}, "
                          f"{sum(1 for d in rk.values() if d['lift']['ecart_rang'] > 0.15)} more than 15 points apart, "
                          f"{young} with a youth hiring trend; studies on the method page: {len(R.etudes(duckdb.connect(str(c.db), read_only=True)))}")
+    return not bad, f"differences {bad[:4]}{info}"
+
+
+# ---------------------------------------------------------------------------------------- LIFT checked against hiring
+def own_spearman(a, b):
+    def rk(x):
+        pos = {}
+        for i, v in enumerate(sorted(x)):
+            pos.setdefault(v, []).append(i)
+        return [statistics.fmean(pos[v]) for v in x]
+    ra, rb = rk(a), rk(b)
+    n = len(a)
+    ma, mb = sum(ra) / n, sum(rb) / n
+    cov = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
+    return cov / (sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb)) ** 0.5
+
+
+def own_quantile(v, p):
+    v = sorted(v)
+    x = (len(v) - 1) * p
+    i = int(x)
+    return v[i] + (v[min(i + 1, len(v) - 1)] - v[i]) * (x - i)
+
+
+def own_validation(blocks, lift):
+    """Own reading: each sheet's exposure = the mean over the jobs listing it; a profession = the sheets whose main profession it is."""
+    sheet = {}
+    for b in blocks.values():
+        e = (b.get("composantes") or {}).get("exposition")
+        for f in ((b.get("lift") or {}).get("fiches") or []) if e is not None else []:
+            sheet.setdefault(f["rome"], []).append(e)
+    prof = {}
+    for rome, ex in sheet.items():
+        for p03, ese, _part in lift["principales"].get(rome, []):
+            k = next((c for c in [p03, *ese.split()] for c in (c, lift["agregat"].get(c)) if c in lift["series"]), None)
+            if k and rome in lift["fiches"]:
+                prof.setdefault(k, []).append((sum(ex) / len(ex), lift["fiches"][rome]["centile"]))
+    rows = [(sum(a for a, _ in v) / len(v), sum(b for _, b in v) / len(v), lift["series"][k]["jeunes"], lift["series"][k]["age_30_49"])
+            for k, v in sorted(prof.items()) if lift["series"][k].get("jeunes") is not None and lift["series"][k].get("age_30_49") is not None]
+    if len(rows) < 20:
+        return None
+    oit, lc, y, m = (list(t) for t in zip(*rows))
+    order = sorted(range(len(lc)), key=lambda i: lc[i])
+    rl = [0.0] * len(lc)
+    for v in set(lc):                                 # LIFT ranks, ties averaged, 0 .. n-1
+        idx = [p for p, i in enumerate(order) if lc[i] == v]
+        for i in (i for i in range(len(lc)) if lc[i] == v):
+            rl[i] = statistics.fmean(idx)
+    mix = [(o + own_quantile(oit, r / (len(lc) - 1))) / 2 for o, r in zip(oit, rl)]
+    top = lambda x, z: statistics.median([b for a, b in zip(x, z) if a >= own_quantile(x, 0.8)])  # noqa: E731
+    bot = lambda x, z: statistics.median([b for a, b in zip(x, z) if a <= own_quantile(x, 0.2)])  # noqa: E731
+    return {"n": len(rows), "oit": own_spearman(oit, y), "lift": own_spearman(lc, y), "mix": own_spearman(mix, y),
+            "rel_oit": own_spearman(oit, [a - b for a, b in zip(y, m)]), "rel_lift": own_spearman(lc, [a - b for a, b in zip(y, m)]),
+            "top_l": top(lc, y), "bot_l": bot(lc, y), "top_o": top(oit, y), "bot_o": bot(oit, y), "mid_top": top(lc, m), "mid_bot": bot(lc, m)}
+
+
+def crafted_validation(n_prof=60, seed=14):
+    """Professions with 1-3 sheets, sheets shared by jobs of different exposures, tied centiles and exposures, a profession
+    without a 30-49 series (left out), a sheet read through a grouped profession row."""
+    rnd = random.Random(seed)
+    lift = {"fiches": {}, "principales": {}, "series": {}, "agregat": {"9X": "P0"}, "mois": "2026-03", "reference": "2022-11"}
+    blocks = {}
+    for p in range(n_prof):
+        pcs = f"P{p}"
+        lift["series"][pcs] = {"jeunes": round(rnd.uniform(-0.5, 0.3), 3), "age_30_49": round(rnd.uniform(-0.5, 0.3), 3)}
+        for s in range(rnd.randint(1, 3)):
+            rome = f"R{p}_{s}"
+            lift["fiches"][rome] = {"centile": float(rnd.choice([10, 25, 50, 50, 75, 90]) + p % 7), "indice": 0.1, "intitule": rome}
+            lift["principales"][rome] = [("9X" if p == 0 else pcs, "", 1.0)]
+            for j in range(rnd.randint(1, 2)):
+                blocks[f"M{p}_{s}_{j}"] = {"composantes": {"exposition": round(rnd.choice([0.2, 0.35, 0.5, 0.5, 0.65]) + p / 1000, 3)},
+                                           "lift": {"fiches": [{"rome": rome, "centile": lift["fiches"][rome]["centile"]}]}}
+    lift["series"]["P1"].pop("age_30_49")
+    blocks["no_exposure"] = {"composantes": {"exposition": None}, "lift": {"fiches": [{"rome": "R2_0", "centile": 1.0}]}}
+    return blocks, lift
+
+
+VAL_CASES = [  # (name, validation dict, expected sentence parts, forbidden parts)
+    ("pareil", {"n_professions": 115, "mois": "2026-03", "reference": "2022-11", "part": 0.2,
+                "jeunes": {"oit": -0.3425, "lift": -0.3601, "mix": -0.3691}, "jeunes_moins_30_49": {"oit": -0.0047, "lift": -0.0205},
+                "ecart_lift_oit_ic95": [-0.13, 0.098], "jeunes_plus_exposes": {"lift": -0.2693, "oit": -0.2693},
+                "jeunes_moins_exposes": {"lift": -0.1398, "oit": -0.159}, "age_30_49_plus_exposes": -0.2849, "age_30_49_moins_exposes": -0.1189},
+     ["de novembre 2022 à mars 2026, dans 115 professions", "plus ses embauches de jeunes ont baissé", "presque le même",
+      "−0,34 avec l'OIT, −0,36 avec LIFT", "ne fait guère mieux (−0,37)", "ont perdu 27 % de leurs embauches de jeunes",
+      "en ont perdu 14 %", "une baisse de 28 % contre une baisse de 12 %", "touche donc tous les âges", "LIFT reste un contrôle"],
+     ["plus net avec", "plus marqué chez les jeunes"]),
+    ("lift_mieux", {"n_professions": 90, "mois": "2026-09", "reference": "2022-11", "part": 0.2,
+                    "jeunes": {"oit": -0.12, "lift": -0.51, "mix": -0.60}, "jeunes_moins_30_49": {"oit": -0.05, "lift": -0.31},
+                    "ecart_lift_oit_ic95": [-0.55, -0.2], "jeunes_plus_exposes": {"lift": -0.4, "oit": -0.2},
+                    "jeunes_moins_exposes": {"lift": 0.05, "oit": -0.1}, "age_30_49_plus_exposes": -0.1, "age_30_49_moins_exposes": -0.08},
+     ["septembre 2026", "plus net avec LIFT", "fait un peu mieux (\u22120,60)", "en ont gagné 5 %", "plus marqué chez les jeunes"],
+     ["presque le même", "tous les âges", "ne fait guère mieux"]),
+    ("faible", {"n_professions": 40, "mois": "<b>x</b>", "reference": "2022-11", "part": 0.2,
+                "jeunes": {"oit": -0.02, "lift": 0.04, "mix": 0.01}, "jeunes_moins_30_49": {"oit": 0.2, "lift": 0.25},
+                "ecart_lift_oit_ic95": [-0.2, 0.3], "jeunes_plus_exposes": {"lift": -0.1, "oit": -0.1},
+                "jeunes_moins_exposes": {"lift": -0.1, "oit": -0.1}, "age_30_49_plus_exposes": 0.02, "age_30_49_moins_exposes": -0.03},
+     ["Le lien entre l'exposition et les embauches des jeunes est faible", "&lt;b&gt;x&lt;/b&gt;", "ne suivent pas la même tendance",
+      "\u22120,02 avec l'OIT, 0,04 avec LIFT",
+      "une hausse de 2 % contre une baisse de 3 %"],
+     ["<b>x</b>", "plus ses embauches de jeunes ont baissé", "Le recul", "sens contraire"]),
+    # Codex (PR 134): a strong POSITIVE pair of links is said as such, never « faible »
+    ("positif", {"n_professions": 60, "mois": "2027-03", "reference": "2022-11", "part": 0.2,
+                 "jeunes": {"oit": 0.65, "lift": 0.70, "mix": 0.71}, "jeunes_moins_30_49": {"oit": 0.02, "lift": 0.03},
+                 "ecart_lift_oit_ic95": [-0.1, 0.2], "jeunes_plus_exposes": {"lift": 0.2, "oit": 0.18},
+                 "jeunes_moins_exposes": {"lift": -0.05, "oit": -0.04}, "age_30_49_plus_exposes": 0.15, "age_30_49_moins_exposes": -0.02},
+     ["plus ses embauches de jeunes ont augmenté", "presque le même", "suivent la même tendance"],
+     ["faible", "Le recul", "ont baissé", "sens contraire"]),
+    # ... and a divergent pair (one measure down, the other up) as a contradiction
+    ("divergent", {"n_professions": 60, "mois": "2027-03", "reference": "2022-11", "part": 0.2,
+                   "jeunes": {"oit": -0.40, "lift": 0.30, "mix": -0.05}, "jeunes_moins_30_49": {"oit": -0.3, "lift": 0.2},
+                   "ecart_lift_oit_ic95": [0.4, 0.9], "jeunes_plus_exposes": {"lift": 0.1, "oit": -0.3},
+                   "jeunes_moins_exposes": {"lift": -0.1, "oit": 0.05}, "age_30_49_plus_exposes": -0.1, "age_30_49_moins_exposes": -0.1},
+     ["ne disent pas la même chose", "Elles vont en sens contraire : \u22120,40 avec l'OIT, 0,30 avec LIFT", "ne suivent pas la même tendance"],
+     ["faible", "Le recul", "plus net avec", "ont baissé"]),
+]
+
+
+@check("RB14 LIFT against hiring (owner, 2026-11-29): own recomputation per profession, the page's figures read and its sentences follow them")
+def rb14(c: Ctx):
+    R = c.R()
+    bad = []
+    blocks, lift = crafted_validation()
+    v, o = R.lift_validation(blocks, lift), own_validation(blocks, lift)
+    if v is None or o is None:
+        return False, f"no validation on the crafted data: {v} {o}"
+    pairs = [("n", v["n_professions"]), ("oit", v["jeunes"]["oit"]), ("lift", v["jeunes"]["lift"]), ("mix", v["jeunes"]["mix"]),
+             ("rel_oit", v["jeunes_moins_30_49"]["oit"]), ("rel_lift", v["jeunes_moins_30_49"]["lift"]),
+             ("top_l", v["jeunes_plus_exposes"]["lift"]), ("bot_l", v["jeunes_moins_exposes"]["lift"]), ("top_o", v["jeunes_plus_exposes"]["oit"]),
+             ("bot_o", v["jeunes_moins_exposes"]["oit"]), ("mid_top", v["age_30_49_plus_exposes"]), ("mid_bot", v["age_30_49_moins_exposes"])]
+    for k, got in pairs:
+        if got is None or abs(got - o[k]) > 6e-5:
+            bad.append(f"{k}: {got} != {o[k]:.4f}")
+    if o["n"] != 59:
+        bad.append(f"crafted professions {o['n']} (60 minus the one without a 30-49 series)")
+    ic = v["ecart_lift_oit_ic95"]
+    if not ic or not ic[0] <= v["jeunes"]["lift"] - v["jeunes"]["oit"] + 0.02 or ic[0] > ic[1] or R.lift_validation(blocks, lift) != v:
+        bad.append(f"resampled interval {ic} (bounds, order, same seed = same answer)")
+    small, slift = crafted_validation(n_prof=15)
+    if R.lift_validation(small, slift) is not None:
+        bad.append("a figure from fewer than 20 professions")
+    # the page: figures read, sentences that follow them, escaped
+    import suptracker.robustesse as RJm
+    mr = load(ROOT / "suptracker" / "methode_robustesse.py", "suptracker.methode_robustesse_rt", c.src["mr"])
+    keep = RJm.validation
+    try:
+        for name, val, want, never in VAL_CASES:
+            RJm.validation = lambda con=None, _v=val: _v  # noqa: E731
+            mr.RJ = RJm
+            h = mr.validation_html()
+            miss = [w for w in want if w not in h]
+            extra = [w for w in never if w in h]
+            if miss or extra or re.search(r"chance", h, re.I):
+                bad.append(f"page « {name} »: missing {miss}, unexpected {extra}")
+        RJm.validation = lambda con=None: None  # noqa: E731
+        if mr.validation_html() != "":
+            bad.append("a section without a stored check")
+        RJm.validation = lambda con=None: VAL_CASES[0][1]  # noqa: E731
+        if mr.validation_html() not in mr.page() or "Notre vérification avec les embauches" not in mr.page():
+            bad.append("the section is not on the method page")
+    finally:
+        RJm.validation = keep
+    info = ""
+    if c.real and c.db:
+        import duckdb
+        src, p = R._src(duckdb.connect(str(c.db), read_only=True))
+        stored = R.validation(duckdb.connect(str(c.db), read_only=True))
+        if src is None or stored is None:
+            bad.append("real: no stored check: rebuild the warehouse")
+        else:
+            blk = {m: json.loads(d) for m, d in src.execute(f"SELECT met_id, data FROM {p}r35_metier").fetchall()}
+            rl = R.read_lift(ROOT / "data" / "sources" / R.LIFT_ZIP)
+            again, own = R.lift_validation(blk, rl), own_validation(blk, rl)
+            if json.loads(json.dumps(again, sort_keys=True)) != stored:
+                bad.append("real: the stored check is not the one the stored blocks give")
+            if abs(stored["jeunes"]["oit"] - own["oit"]) > 6e-5 or abs(stored["jeunes"]["lift"] - own["lift"]) > 6e-5:
+                bad.append(f"real: correlations {stored['jeunes']} != own {own['oit']:.4f} {own['lift']:.4f}")
+            info = (f"; real: {stored['n_professions']} professions, young hiring vs OIT {stored['jeunes']['oit']}, LIFT {stored['jeunes']['lift']}, "
+                    f"mix {stored['jeunes']['mix']}, LIFT-OIT interval {stored['ecart_lift_oit_ic95']}, young minus 30-49: {stored['jeunes_moins_30_49']}")
     return not bad, f"differences {bad[:4]}{info}"
 
 
