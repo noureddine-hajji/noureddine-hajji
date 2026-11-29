@@ -195,7 +195,7 @@ process.stdout.write(JSON.stringify(out));""", ans)
 
 
 # ------------------------------------------------------------------ UC3
-PR_NAMES = ("PR_SOURCE", "profileRateTile", "profileLead")
+PR_NAMES = ("PR_SOURCE", "PR_COUNTS", "profileRateTile", "profileLead")
 
 
 @check("UC3 « Selon votre bac » opens on L'essentiel's profile figure; the per-route table folded under a named summary, never removed")

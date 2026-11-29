@@ -371,6 +371,10 @@ def tile_ok(js: str):
         bad.append("no doublette: no way to give the specialties")
     if not ("89,8" in o["pub"] and "publié" in o["pub"] and "rapport du jury 2025" in o["pub"] and "7 sur 9 candidats" in o["pub"] and "estimation" not in o["pub"]):
         bad.append(("published", o["pub"]))
+    # Codex (PR 22): a jury report's rate counts candidates ranked high enough for an offer; the other sources count offers
+    if "classés assez haut pour recevoir une proposition" not in o["pub"] or "ont reçu une proposition" in o["pub"] \
+            or not all("ont reçu une proposition" in o[k] for k in ("sem", "nat", "ser")):
+        bad.append(("what the figure counts, by source", o["pub"][:120], o["nat"][:120]))
     if "pas encore recoupé" not in o["pending"]:
         bad.append("report not cross-checked yet, not said")
     if not ("estimation" in o["sem"] and "7 formations semblables" in o["sem"] and "estimation" in o["nat"] and "national" in o["nat"]):
@@ -553,7 +557,10 @@ MUTANTS = [
      "        : route();", ("z1",)),
     ("identical specialties read as a doublette", '    if (!dkey) return { kind: "incomplet" };', "", ("z1",)),
     ("estimate called published", 'if (sem && estAt(sem) !== null) return { kind: "estimation",', 'if (sem && estAt(sem) !== null) return { kind: "publie",', ("z1", "z2")),
-    ("row label unescaped", "return tile(pct1(pr.taux), `ont reçu une proposition : ${esc(pr.what)} ·", "return tile(pct1(pr.taux), `ont reçu une proposition : ${pr.what} ·", ("z3",)),
+    ("row label unescaped", "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${esc(pr.what)} ·",
+     "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${pr.what} ·", ("z3",)),
+    ("a jury report read as offers received", 'const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition",',
+     'const PR_COUNTS = { rapport: "ont reçu une proposition",', ("z3",)),
     ("source not said", "  rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}", "  rapport: (pr) => `${esc(pr.session)}", ("z3",)),
     ("report counts dropped", " · ${fmt(pr.en_position)} sur ${fmt(pr.confirmes)} candidats`,", "`,", ("z3",)),
     ("not-cross-checked report hidden", '${pr.recoupe ? "" : ", pas encore recoupé"}', "", ("z3",)),
