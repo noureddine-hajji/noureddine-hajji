@@ -1663,8 +1663,7 @@ function carteShareRead(raw, FAC) {
   return { q: (qs.get("q") || "").trim().slice(0, 200), lieuTxt: lieuTxt.startsWith(MA_VILLE) ? "" : lieuTxt,
     km: CARTE_KMS.includes(Number(qs.get("km"))) ? Number(qs.get("km")) : 25, sel: carteSelection(FAC, "", "", { d: qs.getAll("d"), m }), F };
 }
-const carteInLieu = (f, L) => !L || (L.t === "region" ? f.region === L.v : L.t === "anc" ? (Object.prototype.hasOwnProperty.call(ANCIENNES_REGIONS, L.v) ? ANCIENNES_REGIONS[L.v] : []).includes(f.dep)
-  : L.t === "dep" ? f.dep === L.v : L.t === "acad" ? f.academie === L.v : true);
+const carteInLieu = (f, L) => !L || (L.t === "region" ? f.region === L.v : L.t === "anc" ? (Object.prototype.hasOwnProperty.call(ANCIENNES_REGIONS, L.v) ? ANCIENNES_REGIONS[L.v] : []).includes(f.dep) : L.t === "dep" ? f.dep === L.v : L.t === "acad" ? f.academie === L.v : true);
 // an apprenticeship offer is not in the search engine's index (no SIES statistics): it is kept when its own name has every word
 const kwWords = (q) => foldText(q).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
 // R3 (owner, 2026-11-12): the search's capacity, complementary phase and official-rate bands, the same limits (META.filtres)
