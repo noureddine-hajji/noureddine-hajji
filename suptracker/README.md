@@ -4086,6 +4086,33 @@ Red team `redteam_prive.py` (PV1-PV7): one closed list (server = page = the red 
 transport run in Node, no private route in any address of the page code, the privacy words matched to the code, a browser run on a
 phone (no `ids=` in any address, the .ics downloads), 10 seeded bugs all caught.
 
+## Tenir le pic (sprint 1, PR 1.3, owner 2026-11-29)
+
+The vœux are chosen between 18 January and 11 March 2027 and confirmed until 1 April: the site must hold, and the owner must know
+within the hour when it does not.
+
+- **Hourly in the peak.** `suptracker-monitor.yml` keeps its 4-hourly schedule and adds three schedules on the hours it skips,
+  from 15 January to 1 April included (`monitor.PEAK`, UTC): one check every hour of the peak, every 4 hours otherwise. The
+  repository is public, so the extra runs cost nothing.
+- **Two more checks.** Mes vœux asked the page's way (POST, the list in the body: same answer as the GET, never cached) and the
+  search page's layer (`/api/carte/couche`: served in time, with its ETag).
+- **An issue, not a silent red run.** A failed check opens (or comments) the issue « Site en panne ou dégradé » with a French
+  report (failed checks first, the procedure named); GitHub e-mails the owner. The first green run closes it; a run that checked
+  nothing (address not set) never does.
+- **A written procedure**, `docs/incident.md`, for the owner, click by click: Vercel's status page, the Deployments tab, Instant
+  Rollback (on Hobby, only to the previous production deployment), auto-assignment stopped after a rollback and resumed with
+  Promote, the GitHub Revert of the faulty pull request, what an Upstash, data or GitHub outage means, and an external probe to
+  install once (a free uptime service on `/readyz` every 5 minutes: GitHub's schedules can be late and stop when GitHub is down).
+- **A monthly mirror** (`suptracker-miroir.yml`, the 3rd of every month and by hand): one GitHub release `miroir-YYYY-MM-DD` with
+  `suptracker/data` minus the warehouses (owner uploads, harvested fiches and reports, official pages read) and the three
+  warehouses, with their SHA-256; the three latest are kept, no other release is touched. It survives a rewrite of the Git history
+  (planned after the peak).
+
+Red team `redteam_pic.py` (PI1-PI7): every hour of 2027 and 2028 read through the crons with its own cron reader; the monitor on the
+app itself and on six broken sites; the issue steps; the mirror's pack and keep steps RUN on crafted data with a fake `gh`; the
+procedure's words against the workflows' names and the peak dates; 18 seeded bugs all caught. Red team S6 / S7 follow the new
+schedules.
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and

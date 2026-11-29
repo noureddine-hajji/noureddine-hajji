@@ -222,8 +222,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
     checks={"RF8"}, part=(i, 3))`), its baseline read on the crafted data like the mutants (2026-11-23: one 30-minute file).
   - Synthetic warehouses come from `synthetic.cached_build` (keyed by every input, shared through a file lock); never call
     `build.build` on `make_raw` output in a new test. `tests/test_shards.py` checks each file runs in exactly one shard.
-  - Monitor: `suptracker-monitor.yml` on `vars.SUPTRACKER_URL`, every 4 hours all year (owner, 2026-11-27;
-    red team S6), `DNT: 1` + robot UA (never counted).
+  - Monitor: `suptracker-monitor.yml` on `vars.SUPTRACKER_URL`, every 4 hours all year (owner, 2026-11-27) and every hour of the
+    vœux peak (sprint 1, PR 1.3; red teams S6, PI1), `DNT: 1` + robot UA (never counted).
 - **Du métier aux formations (sprint 12).**
   - The job page is the formation jobs card read backwards (same sheets, same link, same flag): red team M3 checks both ways.
   - The diploma level is the matched Onisep sheet's (`onisep.sheet_level`; 3-year BTS orthoprothésiste / podo-orthésiste are bac+3);
@@ -1041,7 +1041,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `rapports_harvest.masked`, and again at build, `rapports.mask_contacts`, same patterns); report PDFs only in the parser's frozen test set
   (`data/rapports/probe/pdf`, 10 official reports, red team rapports R1/R7/R8), never written again. No secret in a tracked file (the site's tokens live on Vercel only). A workflow a pull request triggers reads no
   secret, cannot write, never interpolates pull-request text; never `pull_request_target`. Cost rules: no suite re-run on `main`
-  after a merge, reports daily only in the campaign, one data build a day, monitor every 4 h, artifacts kept 7 days.
+  after a merge, reports daily only in the campaign, one data build a day, monitor every 4 h (hourly 15 January - 1 April), artifacts kept 7 days.
   Red team `redteam_public.py` (PB1-PB7).
 - **Mes vœux en apprentissage (PR 18, owner 2026-11-28).** The owner reversed the 2026-11-08 « never Mes vœux » rule: a SEPARATE
   list of apprenticeship offers of the latest map (`voeuxApp`, localStorage key `voeuxApp`, codes cleaned like the list, 10 at most),
@@ -1108,6 +1108,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   hand-made fetch carrying the codes (the list's .ics is a button). A new no-store route taking `ids` goes in both lists. The coarse
   shared-cached routes (stage 2, map zones, Plan B) keep their GET and carry no list. The privacy page says both, and the
   pseudonym's real inputs (IP + browser + day, secret key, not stored) and legal basis. Red team `redteam_prive.py` (PV1-PV7).
+- **Holding the peak (sprint 1, PR 1.3, owner 2026-11-29).** The monitor runs every hour from 15 January to 1 April included
+  (`monitor.PEAK`, UTC: three cron lines on the hours the 4-hourly one skips), checks Mes vœux by POST and the search layer, and
+  opens / comments / closes the issue « Site en panne ou dégradé » (never closed by a run that checked nothing). `docs/incident.md`
+  is the owner's procedure (French, click by click: Instant Rollback, Hobby = previous production deployment only, Promote to
+  resume, GitHub Revert, external probe on `/readyz`); a name it quotes must be the workflows'. `suptracker-miroir.yml`: monthly
+  release `miroir-YYYY-MM-DD` (data minus warehouses + the warehouses, SHA-256), three kept, only `miroir-*` deleted. Red team
+  `redteam_pic.py` (PI1-PI7).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

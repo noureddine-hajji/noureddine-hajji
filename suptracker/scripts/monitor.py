@@ -1,6 +1,7 @@
-"""Sprint 10: check the LIVE site (every 4 hours since 2026-11-27, owner: .github/workflows/suptracker-monitor.yml).
+"""Sprint 10: check the LIVE site (.github/workflows/suptracker-monitor.yml): every 4 hours, and every hour of the vœux
+peak (sprint 1, PR 1.3, owner 2026-11-29: from 15 January to 1 April included, `PEAK`).
 
-    python scripts/monitor.py https://<production domain> [--max-seconds 8]
+    python scripts/monitor.py https://<production domain> [--max-seconds 8] [--report report.md]
 
 Exit code 1 (the workflow turns red and GitHub e-mails the owner) when the site is down, slow, serves an
 old front-end, or breaks one of its promises: versioned assets immutable, personal answers never cached.
@@ -9,6 +10,7 @@ The monitor sends `DNT: 1` and a robot user agent: it is never counted in the au
 from __future__ import annotations
 
 import argparse
+import datetime as dt_
 import json
 import re
 import sys
@@ -18,10 +20,22 @@ import urllib.request
 
 UA = "SupCompassMonitor/1.0 (+uptime check; bot)"
 RETRIES, PAUSE = 2, 2.0
+# the vœux peak, (month, day) to (month, day) included, UTC: the official 2027 calendar's list opens on 18 January and the last
+# confirmations close on 1 April; the hourly check starts three days before (owner, 2026-11-29)
+PEAK = ((1, 15), (4, 1))
 
 
-def get(base: str, path: str, timeout: float) -> tuple[int, dict, bytes, float]:
-    req = urllib.request.Request(base.rstrip("/") + path, headers={"User-Agent": UA, "DNT": "1", "Accept-Encoding": "identity"})
+def in_peak(d: dt_.date) -> bool:
+    return PEAK[0] <= (d.month, d.day) <= PEAK[1]
+
+
+def get(base: str, path: str, timeout: float, body: dict | None = None) -> tuple[int, dict, bytes, float]:
+    """A GET, or with `body` a POST of that JSON (how the page asks the list routes since sprint 1, PR 1.2)."""
+    headers = {"User-Agent": UA, "DNT": "1", "Accept-Encoding": "identity"}
+    data = None
+    if body is not None:
+        data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+    req = urllib.request.Request(base.rstrip("/") + path, data=data, headers=headers, method="POST" if body is not None else "GET")
     t = time.monotonic()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -72,21 +86,41 @@ def checks(base: str, max_s: float, fetch=get) -> list[tuple[str, bool, str]]:
         st, h, body, dt = fetch(base, f"/api/voeux?serie=bt&ids={cod}", 30)
         add("Mes vœux never shared-cached", st == 200 and h.get("cache-control") == "no-store"
             and h.get("x-vercel-cache", "").upper() not in ("HIT", "STALE"), f"{st}, {h.get('cache-control')}, x-vercel-cache {h.get('x-vercel-cache')}")
+        # the page's own way since PR 1.2: the list in the body of a POST, the same answer, never cached
+        st2, h2, body2, dt2 = fetch(base, "/api/voeux", 30, body={"params": f"serie=bt&ids={cod}"})
+        add("Mes vœux asked in the body (POST)", st2 == 200 and body2 == body and h2.get("cache-control") == "no-store" and dt2 < max_s,
+            f"{st2} in {dt2:.1f}s, same answer as the GET {body2 == body}, {h2.get('cache-control')}")
     st, h, body, dt = fetch(base, "/api/journey/stage2?spe1=MATHS&spe2=SES&mention=ab&type=licence%20sciences%20juridiques", 60)
     add("Mon parcours positioning", st == 200 and dt < max_s * 2, f"{st} in {dt:.1f}s")
+    # the search page's whole layer (the heaviest answer a student's phone asks): served, in time, with its ETag
+    st, h, body, dt = fetch(base, "/api/carte/couche?partie=base", 60)
+    add("search page layer", st == 200 and len(body or b"") > 1000 and dt < max_s * 2 and bool(h.get("etag")),
+        f"{st}, {len(body or b'') // 1024} KiB in {dt:.1f}s, ETag {bool(h.get('etag'))}")
     return out
+
+
+def report(res: list[tuple[str, bool, str]], url: str, when: dt_.datetime) -> str:
+    """The issue's text (French, for the owner): every check, the failed ones first, and what to do."""
+    bad = [x for x in res if not x[1]]
+    lines = [f"Contrôle du site {url} le {when:%d/%m/%Y à %H:%M} UTC : {len(bad)} contrôle(s) en échec sur {len(res)}.", ""]
+    lines += [f"- **ÉCHEC** {n} : {d}" for n, ok, d in bad] + [f"- ok {n} : {d}" for n, ok, d in res if ok]
+    lines += ["", "Que faire : suivre la procédure « Incident pendant le pic » (suptracker/docs/incident.md), étape 1."]
+    return "\n".join(lines) + "\n"
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("url")
     ap.add_argument("--max-seconds", type=float, default=8.0)
+    ap.add_argument("--report", default=None, help="write the issue's text here (French)")
     a = ap.parse_args(argv)
     try:
         res = checks(a.url, a.max_seconds)
     except Exception as e:  # noqa: BLE001 - an unreachable site is a failure, reported plainly
-        print(f"FAIL site unreachable: {type(e).__name__}: {e}")
-        return 1
+        res = [("site reachable", False, f"{type(e).__name__}: {e}")]
+    if a.report:
+        with open(a.report, "w", encoding="utf-8") as f:
+            f.write(report(res, a.url, dt_.datetime.now(dt_.timezone.utc)))
     for name, ok, detail in res:
         print(("PASS " if ok else "FAIL ") + name + " - " + detail)
     return 0 if all(ok for _, ok, _ in res) else 1
