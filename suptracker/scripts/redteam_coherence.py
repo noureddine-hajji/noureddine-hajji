@@ -262,6 +262,9 @@ def co2_static(js: str) -> list[str]:
     return bad
 
 
+_LAYER_ROWS: dict = {}
+
+
 @check("CO2 search: nothing kept but hidden paid formations = said with the button, never « Aucune formation ne correspond »")
 def co2(c: Ctx):
     bad = co2_static(c.js)
@@ -362,11 +365,17 @@ def co3(c: Ctx):
     if '${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}' not in top(c.js, "carteCard"):
         bad.append("the search card does not print the line (escaped)")
     if c.real:
-        con = c.con()
-        lay = c.mod("carte")._layer(con)[0]
-        con.close()
-        rows = {f["cod_aff_form"]: f for v in lay.values() for f in v if f.get("stats") is not False}
-        recs_l = [r for r in recs if r.get("session") == max(x.get("session") or 0 for x in recs)]
+        # the layer is built once per (carte source, warehouse): the mutation test reruns CO3 for every mutant, and each full
+        # build of the 21,000-formation layer took minutes (shard 1 passed 45 min on CI)
+        key = (hash(c.src["carte"]), str(c.db))
+        if key not in _LAYER_ROWS:
+            con = c.con()
+            lay = c.mod("carte")._layer(con)[0]
+            con.close()
+            _LAYER_ROWS[key] = {f["cod_aff_form"]: f.get("precision") for v in lay.values() for f in v if f.get("stats") is not False}
+        rows = {k: {"precision": v} for k, v in _LAYER_ROWS[key].items()}
+        last = max((x.get("session") or 0 for x in recs), default=0)     # once: inside the filter it was quadratic (CI timeout)
+        recs_l = [r for r in recs if r.get("session") == last]
         for r in recs_l:
             if r["cod_aff_form"] in rows and rows[r["cod_aff_form"]].get("precision") != pb.complement_fiche(r):
                 bad.append(("layer line", r["cod_aff_form"], rows[r["cod_aff_form"]].get("precision"), pb.complement_fiche(r)))
