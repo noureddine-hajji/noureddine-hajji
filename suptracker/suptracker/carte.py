@@ -666,7 +666,7 @@ def ville_cours(con) -> dict:
         rows = con.execute("""
             WITH s AS (SELECT max(session) AS s FROM core.formation_year)
             SELECT f.cod_aff_form, any_value(f.ville_etab), any_value(f.dep), any_value(c.commune), any_value(c.lat), any_value(c.lon)
-            FROM core.formation_year f JOIN s ON f.session = s.s JOIN core.cartographie c ON c.cod_aff_form = f.cod_aff_form
+            FROM core.formation_year f JOIN s ON s.s = f.session JOIN core.cartographie c ON c.cod_aff_form = f.cod_aff_form
             GROUP BY 1""").fetchall()
         return ville_cours_of(rows, centres)
     return once(_VILLE_COURS, _fingerprint(con), build)
