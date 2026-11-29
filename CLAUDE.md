@@ -1082,6 +1082,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   score. Raw files by EXACT columns; the pack's derived tables are the red team's oracle only. Limits said in « Détail du calcul »
   (AI-scored, April 2026, salaried only). The method page lists the register's dated https rows (`r35_etudes` beside the
   warehouse) under a synthesis in our words. Red team RB13.
+- **LIFT stays a control (owner's decision, 2026-11-29).** After the simulation (a 50/50 mix would move 7 % of the formations'
+  levels) and the check against hiring (`robustesse.lift_validation`, per Insee profession, stored in `r35_validation`: OIT and LIFT go
+  equally with the fall of young people's CDI hiring, the mix gains nothing measurable, the fall hits the 30-49 alike), LIFT never
+  enters the exposure or the score. The method page prints the MEASURED figures and its sentences follow them (`validation_html`,
+  thresholds `VAL_*`), never a typed number. Red team RB14.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
