@@ -2739,7 +2739,8 @@ function robVoeuxCard(rows, zoneOf) {
     if (x) return `<span class="muted small">données insuffisantes : ${esc(x.court)}</span>`;
     return '<span class="muted small">pas d\'estimation</span>';
   };
-  const any = rows.some((v) => R.echelle[v.cod_aff_form]);
+  // Codex (PR #135): a list whose formations all lack a level still says why
+  const any = rows.some((v) => R.echelle[v.cod_aff_form] || (R.manque && robManque(R.manque[v.cod_aff_form], "formation")));
   if (!any) return "";
   const zcol = typeof zoneOf === "function";
   // owner, 2026-11-22: one level per vœu (the five-level scale), the filière repère stays on the formation's page

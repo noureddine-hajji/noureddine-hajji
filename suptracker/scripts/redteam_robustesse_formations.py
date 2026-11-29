@@ -1081,6 +1081,9 @@ def rf12(c: Ctx):
 
 
 SOURCE_MUTANTS = [
+    ("js", "Mes vœux hidden when no vœu has a level (Codex, PR #135)",
+     'const any = rows.some((v) => R.echelle[v.cod_aff_form] || (R.manque && robManque(R.manque[v.cod_aff_form], "formation")));',
+     "const any = rows.some((v) => R.echelle[v.cod_aff_form]);", "RF19"),
     ("robf", "one reason for mixed jobs", 'return {"cle": next(iter(n)) if len(n) == 1 else "plusieurs"', 'return {"cle": next(iter(n))', "RF19"),
     ("robf", "components read in another order", 'MANQUE_COMPOSANTE = (("couverture", "peu_estimes"), ("donnees_observees", "liens_indirects"),',
      'MANQUE_COMPOSANTE = (("donnees_observees", "liens_indirects"), ("couverture", "peu_estimes"),', "RF19"),
@@ -1882,14 +1885,19 @@ def rf19(c: Ctx):
       var RECO = { rob: robDecode(D.p) };
       process.stdout.write(JSON.stringify([formationRobTile(D.f), formationRobustesseCard(D.f), formationRobTile(D.h),
         formationRobustesseCard(D.h), robCardLine("1"), robCardLine("2"), robCardLine("3"),
-        robVoeuxCard([{ cod_aff_form: "1", status: "ok", etablissement: "A" }, { cod_aff_form: "4", status: "ok", etablissement: "B" }])]));"""
+        robVoeuxCard([{ cod_aff_form: "1", status: "ok", etablissement: "A" }, { cod_aff_form: "4", status: "ok", etablissement: "B" }]),
+        robVoeuxCard([{ cod_aff_form: "1", status: "ok", etablissement: "A" }]), robVoeuxCard([{ cod_aff_form: "3", status: "ok", etablissement: "C" }])]));"""
     f = json.loads(json.dumps(F.formation({"d1": 1, "d2": 1}, "direct", jobs, None, None)))
     payload = {"filiere": {}, "national": {"moyen": "4"}, "raison": {}, "apres": {}, "herite": {}, "voisine": {}, "certification": {},
                "echelle": {"moyenne": "4"}, "manque": {"demande_desaccord": "1", HOSTILE: "2", "constructor": "3"}}
     out = RB.node(prog, {"f": f, "h": dict(f, manque={"cle": HOSTILE, "metiers": {HOSTILE: 1}}), "p": payload})
     if out is not None:
-        tile, card, tileH, cardH, l1, l2, l3, vx = (x.replace("&#39;", "'") for x in out)
+        tile, card, tileH, cardH, l1, l2, l3, vx, vx1, vx3 = (x.replace("&#39;", "'") for x in out)
         why = "les deux sources sur l'emploi de demain se contredisent"
+        if f"données insuffisantes : {why}" not in vx1:
+            bad.append("Mes vœux says nothing when no vœu has a level (Codex, PR #135)")
+        if vx3:
+            bad.append("Mes vœux shows a card for an unknown reason alone")
         if f"données insuffisantes : {why}" not in tile:
             bad.append("L'essentiel's tile does not say why")
         if "Cedefop" not in card or "Les métiers en 2030" not in card or "Pour les métiers de cette formation" not in card:
