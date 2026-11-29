@@ -27,6 +27,9 @@ per-job model (redteam_robustesse.py).
   RF9 Mes vœux comparator; RF10 the method page.
   RF11 (owner, 2026-11-18): the published BTS / BUT insertion beside the score (never in it), the search page's two robustesse
       filters re-derived from the compact payload, their counts, the card line, never a sort by a repère.
+  RF19 (owner, 2026-11-29): why a formation has no level: an own reading (the jobs' reasons counted, else the lowest component),
+      a weak neighbour, the lists' payload, the tile, the card, the search card line and Mes vœux; real: every unscored block has a
+      known reason, its jobs' counts add up.
   RF12 (owner, 2026-11-18): L'essentiel shows the formation's robustesse: the median score « / 100 » with its two repères in words
       and the estimation label; no score = « données insuffisantes », no block = « pas d'estimation », never a number invented;
       the tile opens « Emploi et métiers ».
@@ -497,6 +500,7 @@ def rf4(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------------- page
 ECH_NAMES = ("ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge")   # owner, 2026-11-22: the five levels
+ECH_NAMES += RB.MANQUE_NAMES                                         # owner, 2026-11-29: why there is no level
 NAMES = ECH_NAMES + ("pc1d", "promoTxt", "robPc", "robInsPublie", "ROB_SCEN", "ROB_CONF", "robNum", "ROBF_REPERE", "ROBF_REPERE_NATIONAL", "ROBF_APRES", "ROBF_METHODE", "ROBF_VOISINE", "ROBF_ABSENT", "ROBF_LIEN", "robJobs", "robfFaits", "formationRobustesseCard")
 
 
@@ -769,7 +773,10 @@ def rf9(c: Ctx):
             "4": {"repere": None, "repere_national": None},
             "5": {"repere": {"niveau": "moyen"}, "repere_national": {"niveau": "moyen", "apres_etudes": None}},
             "6": {"repere": {"niveau": "moyen"}, "repere_national": {"niveau": "haut", "apres_etudes": None}, "herite": {"source": "diplome", "formations": 2}},
-            "7": {"repere": None, "repere_national": {"niveau": "bas", "apres_etudes": None}, "certification": {"fiches": ["RNCP1"], "rome": ["A1"]}}}
+            "7": {"repere": None, "repere_national": {"niveau": "bas", "apres_etudes": None}, "certification": {"fiches": ["RNCP1"], "rome": ["A1"]}},
+            # owner, 2026-11-29: why there is no level, listed only for a formation without a score
+            "8": {"score": None, "repere": None, "repere_national": None, "manque": {"cle": "demande_desaccord", "metiers": {"demande_desaccord": 2}}},
+            "9": {"score": {"median": 61.0}, "repere": None, "repere_national": None, "manque": {"cle": "plusieurs", "metiers": {}}}}
     con = duckdb.connect()
     con.execute("CREATE SCHEMA core")
     con.execute("CREATE TABLE core.r35_formation (cod_aff_form VARCHAR, data VARCHAR)")
@@ -777,7 +784,7 @@ def rf9(c: Ctx):
     got = F.compact(con)
     exp = {"filiere": {"haut": "1", "moyen": "5,6"}, "national": {"bas": "1,7", "haut": "2,6", "moyen": "5"},
            "raison": {"memes_debouches": "2", "trop_peu": "3"}, "apres": {"autres": "2", "master": "1"}, "herite": {"diplome": "6"},
-           "voisine": {}, "certification": {"rncp": "7"}, "echelle": {"moyenne": "2", "robuste": "1,2"}}
+           "voisine": {}, "certification": {"rncp": "7"}, "echelle": {"moyenne": "2", "robuste": "1,2"}, "manque": {"demande_desaccord": "8"}}
     if got != exp:
         bad.append(f"compact {got} != {exp}")
     pc_src = (ROOT / "suptracker" / "precomp.py").read_text()
@@ -1074,6 +1081,18 @@ def rf12(c: Ctx):
 
 
 SOURCE_MUTANTS = [
+    ("robf", "one reason for mixed jobs", 'return {"cle": next(iter(n)) if len(n) == 1 else "plusieurs"', 'return {"cle": next(iter(n))', "RF19"),
+    ("robf", "components read in another order", 'MANQUE_COMPOSANTE = (("couverture", "peu_estimes"), ("donnees_observees", "liens_indirects"),',
+     'MANQUE_COMPOSANTE = (("donnees_observees", "liens_indirects"), ("couverture", "peu_estimes"),', "RF19"),
+    ("robf", "a weak neighbour says nothing", '            b["manque"] = {"cle": "liens_indirects", "metiers": {}}', "            pass", "RF19"),
+    ("robf", "no reason in the lists' payload", '            acc["manque"].setdefault(d["manque"]["cle"], []).append(cod)', "            pass", "RF9"),
+    ("robf", "a scored formation listed with a reason", 'if not d.get("score") and (d.get("manque") or {}).get("cle"):', 'if (d.get("manque") or {}).get("cle"):', "RF9"),
+    ("js", "search card line without the reason", 'return x ? `<p class="small rc-rob muted">Robustesse 2035 : données insuffisantes, ${esc(x.court)}.</p>` : "";',
+     'return "";', "RF19"),
+    ("js", "Mes vœux without the reason", 'if (x) return `<span class="muted small">données insuffisantes : ${esc(x.court)}</span>`;', "", "RF19"),
+    ("js", "formation card without the reason", 'nous préférons ne pas situer cette formation.</p>${robManqueHtml(robManque(r.manque, "formation"))}`',
+     'nous préférons ne pas situer cette formation.</p>`', "RF19"),
+    ("js", "payload reasons not decoded", "certification: {}, manque: {} };", "certification: {} };", "RF19"),
     ("js", "level without its estimation label", '${esc(echelleNote(niv))} ${estimTag("", false, true)}`;', '${esc(echelleNote(niv))}`;', "RF12"),
     ("js", "gauge dropped from the tile", '    : `${echelleJauge(niv)}<span class="sr-only">', '    : `<span class="sr-only">', "RF12"),
     ("js", "a level with no score", '  const words = s ? echelleWords(niv) : "";', '  const words = echelleWords(niv);', "RF12"),
@@ -1794,6 +1813,128 @@ def rf18(c: Ctx):
             elif real:
                 detail = "; real blocks without the per-scenario national scores (an older build): not re-derived"
     return not bad, f"differences {bad[:4]}; crafted single tres_robuste/moyenne {shares}{detail}"
+
+
+def own_manque_f(block: dict, omega: dict, jobs: dict) -> dict | None:
+    """The red team's own reading of why a formation has no level (owner, 2026-11-29)."""
+    if block.get("score"):
+        return None
+    if not omega:
+        return {"cle": "sans_metiers", "metiers": {}}
+    if not any((jobs.get(m) or {}).get("score") for m in omega):
+        n: dict = {}
+        for m in omega:
+            k = (jobs.get(m) or {}).get("manque") or "non_lu"
+            n[k] = n.get(k, 0) + 1
+        return {"cle": next(iter(n)) if len(n) == 1 else "plusieurs", "metiers": dict(sorted(n.items()))}
+    cf = block["confiance"]
+    for key, name in (("couverture", "peu_estimes"), ("donnees_observees", "liens_indirects"), ("accord_sources", "demande_desaccord"),
+                      ("fraicheur", "sources_anciennes")):
+        if cf[key] < 0.4:
+            return {"cle": name, "metiers": {}}
+    return {"cle": "peu_estimes", "metiers": {}}
+
+
+@check("RF19 why no level (owner, 2026-11-29): own reading per formation, the jobs' reasons counted, the lists' payload, the cards")
+def rf19(c: Ctx):
+    F = c.F()
+    bad = []
+    unscored = lambda why: dict(job(None, None, None, None, [("9112", 1)], conf=(0.9, 1.0, 0.2)), manque=why)  # noqa: E731
+    jobs = dict(JOBS, d1=unscored("demande_desaccord"), d2=unscored("demande_desaccord"), i1=unscored("ia_inconnue"))
+    for k in ("m1", "m2", "m3"):
+        jobs[k] = dict(jobs[k], confiance=dict(jobs[k]["confiance"], fraicheur=jobs[k]["confiance"]["fraicheur"]))
+    rnd = random.Random(19)
+    pool = sorted(jobs) + ["absent"]
+    cases = [({"d1": 1, "d2": 1}, "direct"), ({"d1": 1, "i1": 1}, "direct"), ({"absent": 1}, "direct"), ({}, "direct"),
+             ({"m1": 1, "d1": 9}, "direct"), ({"m3": 1}, "famille"), ({"m1": 1}, "certification")]
+    cases += [({m: rnd.choice((1, 2, 5)) for m in rnd.sample(pool, rnd.randint(1, 4))}, rnd.choice(("direct", "famille", "poursuite",
+              "certification"))) for _ in range(150)]
+    seen = set()
+    for om, me in cases:
+        got = F.formation(om, me, jobs, None, None)
+        exp = own_manque_f(got, om, jobs)
+        if got.get("manque") != exp:
+            bad.append(f"{om} {me}: {got.get('manque')} vs {exp}")
+        seen.add((exp or {}).get("cle"))
+    for om, want in (({"d1": 1, "d2": 1}, {"cle": "demande_desaccord", "metiers": {"demande_desaccord": 2}}),
+                     ({"d1": 1, "i1": 1}, {"cle": "plusieurs", "metiers": {"demande_desaccord": 1, "ia_inconnue": 1}}),
+                     ({"absent": 1}, {"cle": "non_lu", "metiers": {"non_lu": 1}}), ({}, {"cle": "sans_metiers", "metiers": {}})):
+        if F.formation(om, "direct", jobs, None, None).get("manque") != want:
+            bad.append(f"{om}: not {want}")
+    if F.formation({"m1": 1, "m2": 1}, "direct", jobs, None, SKL).get("manque") is not None:
+        bad.append("a scored formation carries a reason")
+    if not {"demande_desaccord", "plusieurs", "non_lu", "sans_metiers", "liens_indirects", None} <= seen:
+        bad.append(f"the crafted cases miss a reason: {seen}")
+    # a borrowed block that the neighbour's link pushes under 0.4 says so
+    blk = {"score": {"median": 50, "min": 49, "max": 51}, "score_national": 50, "repere": {"niveau": "moyen"},
+           "confiance": {"valeur": 0.45, "niveau": "moyenne"}, "methode": "direct"}
+    sies = [("C4", "Autre formation", "C.M.I - Cursus Master en Ingénierie", "Physique", "U7", "CMI"),
+            ("L4", "Licence", "Licence", "Physique", "U7", "Licence")]
+    nb = F.neighbours(sies, {"L4": blk}).get("C4") or {}
+    if nb.get("score") is not None or (nb.get("manque") or {}).get("cle") != "liens_indirects":
+        bad.append(f"a neighbour's block under 0.4 does not say why: {nb.get('manque')}")
+    # the page: L'essentiel's tile, the card, the search card line and Mes vœux say why; an unknown key says nothing more
+    names = NAMES + ("formationRobTile", "robCardLine", "ROB_WORD", "ROB_RAISON", "robDecode", "robVoeuxCard")
+    if not all(RB.top(c.js, n) for n in names):
+        return False, "a renderer is missing from app.js"
+    prog = RB.STUB + "\n".join(RB.top(c.js, n) for n in names) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      var RECO = { rob: robDecode(D.p) };
+      process.stdout.write(JSON.stringify([formationRobTile(D.f), formationRobustesseCard(D.f), formationRobTile(D.h),
+        formationRobustesseCard(D.h), robCardLine("1"), robCardLine("2"), robCardLine("3"),
+        robVoeuxCard([{ cod_aff_form: "1", status: "ok", etablissement: "A" }, { cod_aff_form: "4", status: "ok", etablissement: "B" }])]));"""
+    f = json.loads(json.dumps(F.formation({"d1": 1, "d2": 1}, "direct", jobs, None, None)))
+    payload = {"filiere": {}, "national": {"moyen": "4"}, "raison": {}, "apres": {}, "herite": {}, "voisine": {}, "certification": {},
+               "echelle": {"moyenne": "4"}, "manque": {"demande_desaccord": "1", HOSTILE: "2", "constructor": "3"}}
+    out = RB.node(prog, {"f": f, "h": dict(f, manque={"cle": HOSTILE, "metiers": {HOSTILE: 1}}), "p": payload})
+    if out is not None:
+        tile, card, tileH, cardH, l1, l2, l3, vx = (x.replace("&#39;", "'") for x in out)
+        why = "les deux sources sur l'emploi de demain se contredisent"
+        if f"données insuffisantes : {why}" not in tile:
+            bad.append("L'essentiel's tile does not say why")
+        if "Cedefop" not in card or "Les métiers en 2030" not in card or "Pour les métiers de cette formation" not in card:
+            bad.append("the formation card does not name the two sources")
+        if f"Robustesse 2035 : données insuffisantes, {why}." not in l1 or l2 or l3:
+            bad.append(f"the search card line: {l1!r} {l2!r} {l3!r}")
+        if f"données insuffisantes : {why}" not in vx:
+            bad.append("Mes vœux does not say why")
+        for h in (tileH, cardH, l2, l3, vx):
+            if "<img" in h or "undefined" in h:
+                bad.append("an unknown reason leaks")
+        if "données insuffisantes" not in tileH or "Pour les métiers" in cardH:
+            bad.append("an unknown reason replaces « données insuffisantes »")
+    real = ""
+    if c.real and c.db:
+        import duckdb
+        from suptracker import rapports as RP
+        tc = duckdb.connect(str(RP.textes_path(c.db)), read_only=True)
+        try:
+            rows = {k: json.loads(d) for k, d in tc.execute("SELECT cod_aff_form, data FROM r35_formation").fetchall()}
+        finally:
+            tc.close()
+        if all("manque" not in d for d in rows.values()):
+            return not bad, f"differences {bad[:4]}; real: stored before the reason existed (rebuild the warehouse)"
+        n: dict = {}
+        keys = set(F.MANQUE)
+        for k, d in rows.items():
+            m = d.get("manque")
+            if (d.get("score") is None) != (m is not None) or (m and m.get("cle") not in keys):
+                bad.append(f"real {k}: score {bool(d.get('score'))}, reason {m}")
+                continue
+            if not m:
+                continue
+            n[m["cle"]] = n.get(m["cle"], 0) + 1
+            notes = (d.get("metiers") or {}).get("n_notes")
+            if notes == 0 and not d.get("voisine"):
+                tot = sum(m["metiers"].values())
+                if tot != (d.get("metiers") or {}).get("n") or (m["cle"] != "plusieurs") != (len(m["metiers"]) == 1):
+                    bad.append(f"real {k}: the jobs' reasons do not add up: {m} for {d.get('metiers', {}).get('n')} jobs")
+            elif notes and not d.get("voisine"):
+                exp = own_manque_f(d, {"x": 1, "y": 1}, {"x": {"score": 1}})
+                if exp != m:
+                    bad.append(f"real {k}: {m} vs {exp}")
+        real = f"; real: {dict(sorted(n.items()))}"
+    return not bad, f"differences {bad[:4]}{real}"
 
 
 @check("RF8 mutation test: every seeded bug is caught")

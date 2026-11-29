@@ -598,12 +598,34 @@ def apply_lift(blocks: dict, romes: dict, lift: dict) -> int:
             k["valeur"], k["niveau"] = round(conf, 3), level(conf)
             if conf < CONF_LOW:
                 b["score"], b["scenarios"] = None, None
+                b["manque"] = b.get("manque") or "rangs_desaccord"
         else:
             lb.update({"rang_oit": None, "rang_lift": None, "ecart_rang": None, "accord": None, "n_metiers": len(both)})
         b["lift"] = lb
         if "lift" not in b["sources"]:
             b["sources"].append("lift")
     return lowered
+
+
+# owner, 2026-11-29: a job with no level says WHY, by one fixed rule in this order, read on its own figures; never a figure.
+# The two demand sources disagree (Cedefop and Métiers 2030, agreement under CONF_LOW) is the one case measured to hide
+# 74 jobs; showing a level anyway was measured and declined (it would move about 2,000 to 4,000 other formations' levels).
+MANQUE = ("ia_inconnue", "demande_inconnue", "demande_desaccord", "couverture", "liens_indirects", "sources_anciennes",
+          "rangs_desaccord")
+MANQUE_COMPOSANTE = (("couverture", "couverture"), ("donnees_observees", "liens_indirects"), ("fraicheur", "sources_anciennes"),
+                     ("accord_sources", "rangs_desaccord"))
+
+
+def manque(ia: float | None, demande: float | None, accord_dem: float | None, comps: dict) -> str | None:
+    """Why a job has no level: no AI exposure, no demand source, the two demand sources disagree, else its lowest confidence
+    component under CONF_LOW (fixed order). None when nothing explains it (the caller only asks for an unscored job)."""
+    if ia is None:
+        return "ia_inconnue"
+    if demande is None:
+        return "demande_inconnue"
+    if accord_dem is not None and accord_dem < CONF_LOW:
+        return "demande_desaccord"
+    return next((name for key, name in MANQUE_COMPOSANTE if comps.get(key, 1.0) < CONF_LOW), None)
 
 
 # ----------------------------------------------------------------------------------------------------------- per job
@@ -717,6 +739,8 @@ def job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, esco: dict | No
     shown = len(vals) == 3 and conf >= CONF_LOW
     return {
         "model_version": MODEL_VERSION,
+        "manque": None if shown else manque(ia_score(exp, augm) if exp is not None and augm is not None else None, dem("S2"),
+                                            accord_dem if terms["ced"] is not None and terms["m2030"] is not None else None, comps),
         "score": {"median": statistics.median(vals), "min": min(vals), "max": max(vals),
                   "dependance_scenario": max(vals) - min(vals) > BADGE_SPREAD} if shown else None,
         "scenarios": scen if shown else None,

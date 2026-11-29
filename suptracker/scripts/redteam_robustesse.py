@@ -42,6 +42,9 @@
       young people's CDI hiring (and young minus 30-49), recomputed by an own implementation on crafted professions (ties, shared
       sheets, a grouped row, a missing series); none under 20 professions; the resampled interval fixed by its seed; the method
       page prints the stored figures and its sentences follow them (three scenarios), escaped; real: stored = recomputed.
+  RB15 why no level (owner, 2026-11-29): an own reading of each job's reason (no AI exposure, no demand source, the two demand
+      sources disagree, else the lowest component), a text for every key of both modules, sentences under 30 words, escaped,
+      an unknown key keeps « données insuffisantes » alone; real: every unscored job has its reason, none for a scored one.
   RB10 ESCO (owner, 2026-11-17): the green-skill share per ISCO-08 4-digit group is re-derived as the mean of ESCO's own
       occupation rows (fixture and real zip; the occupations' shares re-counted from their skills are printed as a diagnostic);
       per job the title-weighted mean, beside the national median; a CONTROL only: score, scenarios and confidence are the same
@@ -73,6 +76,9 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 CHECKS = []
 HOSTILE = "<img src=x onerror=alert(1)>"
+
+
+MANQUE_NAMES = ("ROB_MANQUE", "robManque", "robManqueHtml")             # owner, 2026-11-29: why a job or a formation has no level
 
 
 def esc_html(s: str) -> str:
@@ -543,7 +549,7 @@ const estimTag = (d) => `<span class="estim">estimation</span> ${d || ""}`;
 @check("RB5 page: escaped, estimation, median and range, confidence with its components, sources and version, no alarm word")
 def rb5(c: Ctx):
     names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE", "robFaits",
-             "robustesseTile", "robustesseCard")
+             "robustesseTile", "robustesseCard") + MANQUE_NAMES
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     R = c.R()
@@ -742,6 +748,19 @@ def rb7(c: Ctx):
 
 
 SOURCE_MUTANTS = [
+    ("rob", "demand disagreement not named", '    if accord_dem is not None and accord_dem < CONF_LOW:\n        return "demande_desaccord"',
+     '    if False:\n        return "demande_desaccord"', "RB15"),
+    ("rob", "reasons in another order", '    if ia is None:\n        return "ia_inconnue"\n    if demande is None:\n        return "demande_inconnue"',
+     '    if demande is None:\n        return "demande_inconnue"\n    if ia is None:\n        return "ia_inconnue"', "RB15"),
+    ("rob", "no reason stored", '        "manque": None if shown else manque(', '        "manque": None if True else manque(', "RB15"),
+    ("js", "reason text loses its sources", "Ce sont le Cedefop, une agence européenne, et « Les métiers en 2030 », de France Stratégie et de la Dares.",
+     "Ce sont deux sources.", "RB15"),
+    ("js", "inherited keys read as reasons", "cle && Object.prototype.hasOwnProperty.call(ROB_MANQUE, cle) ? ROB_MANQUE[cle] : null",
+     "(cle && ROB_MANQUE[cle]) || null", "RB15"),
+    ("js", "the job tile keeps the bare words",
+     'esc(robManque(r.manque, "metier") ? `données insuffisantes : ${robManque(r.manque, "metier").court}` : "données insuffisantes")',
+     '"données insuffisantes"', "RB15"),
+    ("js", "reason text unescaped", '<li>${esc(d)}</li>', '<li>${d}</li>', "RB15"),
     ("rob", "break threshold loosened", "BREAK_JUMP, BREAK_GAP = 0.25, 0.30", "BREAK_JUMP, BREAK_GAP = 0.25, 3.0", "RB1"),
     ("rob", "French growth kept for a broken group", "growth = g_eu if use_eu else g_fr", "growth = g_fr", "RB1"),
     ("rob", "replacement from the EU", 'replacement = sum((rep.get(("France", code))', 'replacement = sum((rep.get(("EU27", code))', "RB1"),
@@ -836,8 +855,8 @@ SOURCE_MUTANTS = [
      'moins marqué chez les jeunes que chez les 30-49 ans.")) if True else', "RB14"),
     ("mr", "VAL month unescaped", "and y.isdigit() else esc(m)", "and y.isdigit() else m", "RB14"),
     ("mr", "VAL a typed figure", "{_corr(j['lift'])} avec LIFT, sur une échelle", "\u22120,36 avec LIFT, sur une échelle", "RB14"),
-    ("js", "number with insufficient data", '`<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>`',
-     '`<p>Dans la moyenne des métiers</p>`', "RB5"),
+    ("js", "number with insufficient data", '`<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>${',
+     '`<p>Dans la moyenne des métiers</p>${', "RB5"),
 ]
 
 
@@ -1062,7 +1081,7 @@ def rb12(c: Ctx):
     if near["confiance"]["accord_sources"] != R.job(crafted()["full"], AUG, CED)["confiance"]["accord_sources"]:
         bad.append("a rank gap of at most 15 points lowers the agreement")
     # page: the line is in « Détail du calcul », says it stays out of the score; none without both ranks
-    prog = STUB + "\n".join(top(c.js, n) for n in ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE", "robFaits", "robustesseCard")) + """
+    prog = STUB + "\n".join(top(c.js, n) for n in ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE", "robFaits", "robustesseCard") + MANQUE_NAMES) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       process.stdout.write(JSON.stringify([robustesseCard(D.a), robustesseCard(D.b)]));"""
     ja = json.loads(json.dumps(R.job(crafted()["full"], AUG, CED, None, None, USAGE)))
@@ -1282,7 +1301,7 @@ def rb13(c: Ctx):
         bad.append("method page: the LIFT control or its limits are not said")
     # page: the youth fact before « Détail du calcul » (a range when several professions), the LIFT line and its limits inside it
     names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE",
-             "robFaits", "robustesseCard")
+             "robFaits", "robustesseCard") + MANQUE_NAMES
     prog = STUB + "\n".join(top(c.js, n) for n in names) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       process.stdout.write(JSON.stringify(D.map((x) => robustesseCard(x))));"""
@@ -1528,6 +1547,118 @@ def rb14(c: Ctx):
             info = (f"; real: {stored['n_professions']} professions, young hiring vs OIT {stored['jeunes']['oit']}, LIFT {stored['jeunes']['lift']}, "
                     f"mix {stored['jeunes']['mix']}, LIFT-OIT interval {stored['ecart_lift_oit_ic95']}, young minus 30-49: {stored['jeunes_moins_30_49']}")
     return not bad, f"differences {bad[:4]}{info}"
+
+
+def own_manque(b: dict) -> str | None:
+    """The red team's own reading of why a job has no level (owner, 2026-11-29), from its stored figures only."""
+    if b.get("score"):
+        return None
+    k, cf = b.get("composantes") or {}, b.get("confiance") or {}
+    if k.get("ia") is None:
+        return "ia_inconnue"
+    if k.get("demande") is None:
+        return "demande_inconnue"
+    if k.get("cedefop") is not None and k.get("m2030") is not None and 1 - abs(k["cedefop"] - k["m2030"]) / 50 < 0.4:
+        return "demande_desaccord"
+    for key, name in (("couverture", "couverture"), ("donnees_observees", "liens_indirects"), ("fraicheur", "sources_anciennes"),
+                      ("accord_sources", "rangs_desaccord")):
+        if cf.get(key, 1.0) < 0.4:
+            return name
+    return None
+
+
+def words_over(text: str, limit: int = 30) -> list[str]:
+    return [x.strip() for x in re.split(r"(?<=[.!?])\s+", text) if len(re.findall(r"[\wÀ-ÿ'’]+", x)) > limit]
+
+
+@check("RB15 why no level (owner, 2026-11-29): own reading of each job's reason, texts for every key, short sentences, escaped")
+def rb15(c: Ctx):
+    R = c.R()
+    bad = []
+    for (name, d), oe, us in [(x, o, u) for x in crafted().items() for o in (None, OECD) for u in (None, USAGE)]:
+        for ced in (CED, {}):
+            got = R.job(d, AUG, ced, oe, None, us)
+            exp = own_manque(got)
+            if (got["score"] is None) != (got.get("manque") is not None) or got.get("manque") != exp:
+                bad.append(f"{name}: reason {got.get('manque')} vs {exp} (score {got['score']})")
+    for name, ced, want in (("disagree", CED, "demande_desaccord"), ("no_demand", {}, "demande_inconnue"), ("no_aug", CED, "ia_inconnue")):
+        if R.job(crafted()[name], AUG, ced).get("manque") != want:
+            bad.append(f"{name}: not « {want} »")
+    # neither an AI exposure nor a demand source: the AI comes first in the fixed order
+    if R.job({"ia": crafted()["no_aug"]["ia"], "emploi2030": [], "bmo": None}, AUG, {}).get("manque") != "ia_inconnue":
+        bad.append("with nothing known, the reason is not the first one of the fixed order")
+    if R.job(crafted()["full"], AUG, CED).get("manque") is not None:
+        bad.append("a scored job carries a reason")
+    if list(R.MANQUE) != ["ia_inconnue", "demande_inconnue", "demande_desaccord", "couverture", "liens_indirects",
+                          "sources_anciennes", "rangs_desaccord"]:
+        bad.append(f"the job reasons changed: {R.MANQUE}")
+    # the page: a text for every key of both modules, a short line in the tile, a sentence on the card, never a figure; an
+    # unknown or inherited key (constructor) says nothing more than « données insuffisantes »
+    from suptracker import robustesse_formation as RF
+    keys = sorted(set(R.MANQUE) | set(RF.MANQUE))
+    names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE",
+             "robFaits", "robustesseTile", "robustesseCard") + MANQUE_NAMES
+    if not all(top(c.js, n) for n in names):
+        return False, "a renderer is missing from app.js"
+    prog = STUB + "\n".join(top(c.js, n) for n in names) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      const texts = D.keys.map((k) => [k, robManque(k, "metier"), robManque({ cle: k, metiers: {} }, "formation")]);
+      const plus = robManque({ cle: "plusieurs", metiers: { demande_desaccord: 2, ia_inconnue: 1, "x<b>": 3 } }, "formation");
+      process.stdout.write(JSON.stringify({ texts, plus, html: robManqueHtml(plus),
+        tile: robustesseTile(D.n), card: robustesseCard(D.n), tileH: robustesseTile(D.h), cardH: robustesseCard(D.h),
+        tileC: robustesseTile(D.k), cardC: robustesseCard(D.k), none: robManque(null, "metier") }));"""
+    none = json.loads(json.dumps(R.job(crafted()["disagree"], AUG, CED)))
+    out = node(prog, {"keys": keys, "n": none, "h": dict(none, manque=HOSTILE), "k": dict(none, manque="constructor")})
+    if out is None:
+        return not bad, f"node absent: page not checked; differences {bad[:4]}"
+    for k, m, f in out["texts"]:
+        if not m or not f:
+            bad.append(f"no text for « {k} »")
+            continue
+        for t in (m["long"], f["long"], m["court"]):
+            if words_over(t) or re.search(r"\d", t.replace("2030", "")) or re.search(r"\b(?:tu|ton|ta|tes|toi)\b|chance|garanti|probabilit", t, re.I):
+                bad.append(f"« {k} »: a long sentence, a figure or a forbidden word: {t}")
+        if not m["long"].startswith("Pour ce métier, ") or not f["long"].startswith("Pour les métiers de cette formation, ") \
+                or not f["long"].endswith("Nous préférons ne pas donner de niveau."):
+            bad.append(f"« {k} »: the sentence does not name its subject or the decision")
+    p = out["plus"]
+    if p["detail"] != ["2 métiers : les deux sources sur l'emploi de demain se contredisent",
+                       "1 métier : pas de mesure publiée de l'exposition à l'IA"] or "<b>" in out["html"] \
+            or "<li>2 métiers : les deux sources sur l&#39;emploi de demain se contredisent</li>" not in out["html"]:
+        bad.append(f"« plusieurs » does not list each reason's count, or leaks: {p['detail']}")
+    tile, card = out["tile"].replace("&#39;", "'"), out["card"].replace("&#39;", "'")
+    if "données insuffisantes : les deux sources sur l'emploi de demain se contredisent" not in tile:
+        bad.append("the tile does not say why")
+    if "Cedefop" not in card or "Les métiers en 2030" not in card or "Données insuffisantes" not in card:
+        bad.append("the card does not name the two sources")
+    for h in (out["tileH"], out["cardH"], out["tileC"], out["cardC"]):
+        if "<img" in h or "undefined" in h or "Pour ce métier" in h or "données insuffisantes :" in h:
+            bad.append("an unknown reason is shown or leaks")
+        if "onnées insuffisantes" not in h:
+            bad.append("an unknown reason hides « données insuffisantes »")
+    if out["none"] is not None:
+        bad.append("a reason without a key")
+    real = ""
+    if c.real and c.db:
+        import duckdb
+        from suptracker import rapports as RP
+        tc = duckdb.connect(str(RP.textes_path(c.db)), read_only=True)
+        try:
+            jobs = {m: json.loads(d) for m, d in tc.execute("SELECT met_id, data FROM r35_metier").fetchall()}
+        finally:
+            tc.close()
+        if all("manque" not in b for b in jobs.values()):
+            return not bad, f"differences {bad[:4]}; real: stored before the reason existed (rebuild the warehouse)"
+        n: dict = {}
+        for m, b in jobs.items():
+            k = b.get("composantes") or {}
+            near = k.get("cedefop") is not None and k.get("m2030") is not None and abs(abs(k["cedefop"] - k["m2030"]) - 30) < 0.15
+            if (b.get("score") is None) != (b.get("manque") is not None) or (not near and b.get("manque") != own_manque(b)):
+                bad.append(f"real {m}: {b.get('manque')} vs {own_manque(b)}")
+            if b.get("manque"):
+                n[b["manque"]] = n.get(b["manque"], 0) + 1
+        real = f"; real: {n}"
+    return not bad, f"differences {bad[:4]}{real}"
 
 
 @check("RB8 mutation test: every seeded bug is caught")

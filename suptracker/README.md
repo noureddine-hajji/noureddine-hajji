@@ -4009,6 +4009,30 @@ are at 0. The owner's decision (2026-11-29): LIFT stays a control, never in the 
 ages or the young first), with its limits. Red team RB14 (own recomputation on crafted professions, three page scenarios, real
 stored = recomputed), 79/79 mutants.
 
+## Robustesse 2035: why there is no level, said on the card (owner, 2026-11-29)
+
+1,285 visible formations have no robustesse level. The owner asked why, then chose, after a measurement, to SAY the reason rather than
+change the computation. The measurement (on copies of the committed databases): 74 jobs are « données insuffisantes » only because
+the two demand sources disagree (Cedefop and « Les métiers en 2030 » more than 30 points apart on 100). A floor of 0.5 on that agreement
+would give 258 visible formations a level and move 2,266 already-leveled ones; a level per source would give the 258 a range, never a
+single level (EJE: « très exposée » by Cedefop, « plus exposée » by Métiers 2030), and move 4,200; the same rule for every job, 11,300.
+
+Now every block without a level carries `manque`, by fixed rules read on its own figures, never a figure and never a level borrowed:
+- a job (`robustesse.manque`, in this order): no AI exposure measure (`ia_inconnue`, 168 jobs), no demand source, the two demand sources
+  disagree (`demande_desaccord`, 74 jobs), else its lowest confidence component under 0.4;
+- a formation (`robustesse_formation.manque`): when none of its jobs has a level, their own reasons (one shared by all, else « plusieurs »
+  with the count of each); else its lowest confidence component under 0.4, in a fixed order; a borrowed block pushed under 0.4 by the
+  neighbour's link says « lien trop indirect ». On the rebuilt copy: 182 formations « demande_desaccord », 36 « ia_inconnue », 4 indirect
+  links, 1 too few estimated jobs. No block, score, scenario or level changes (checked block by block).
+
+The page says it after « données insuffisantes » (`ROB_MANQUE`, `robManque`): L'essentiel's tile, the formation card (« Pour les métiers
+de cette formation, les deux sources sur l'emploi de demain se contredisent. Ce sont le Cedefop, une agence européenne, et « Les métiers
+en 2030 », de France Stratégie et de la Dares. Nous préférons ne pas donner de niveau. »), the job page's tile and card, the search card
+(`manque` in the lists' payload, `/api/reconnaissance`) and Mes vœux. An unknown key keeps « données insuffisantes » alone. Formations
+with no block at all (FCIL, literary CPGE, titres professionnels without a usable fiche…) are unchanged. Red teams RB15 and RF19 (own
+readings on crafted jobs and formations, the payload, every page renderer, escaped, sentences under 30 words; real: every unscored block
+has a known reason, none for a scored one), with their mutants.
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and
