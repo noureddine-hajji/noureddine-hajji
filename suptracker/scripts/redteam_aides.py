@@ -382,7 +382,7 @@ const store = { get: (k, d) => (k === "profile" ? PROFILE : d) };
 
 @check("AI4 page: the card escapes, labels the computed year, safe official links, no échelon or promise, nothing sent, profile read here")
 def ai4(c: Ctx):
-    names = ("ACAD_LABEL", "acadLabel", "acadDe", "euros", "eurosRange", "euroMois", "aidesHint", "aidesCard")
+    names = ("ACAD_LABEL", "acadLabel", "acadDe", "euros", "eurosRange", "euroMois", "aidesHint", "FR_MOIS", "frDerniereDate", "dseDemande", "aidesCard")
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     defs = "\n".join(top(c.js, n) for n in names)
@@ -551,6 +551,10 @@ def ai7(c: Ctx):
 # ---------------------------------------------------------------- AI8
 
 SOURCE_MUTANTS = [
+    ("js", "the DSE always in the past (sprint 1)", "  return fin && fin < today", "  return true", "AI9"),
+    ("js", "the DSE never in the past (sprint 1)", "  return fin && fin < today", "  return false && fin", "AI9"),
+    ("js", "the first date read instead of the last", "  const m = all[all.length - 1];", "  const m = all[0];", "AI9"),
+    ("js", "the DSE sentence unescaped", "${esc(dseDemande(b.annee, b.demande, new Date()))}", "${dseDemande(b.annee, b.demande, new Date())}", "AI9"),
     ("ai", "a row of the table skipped", "        if L[i] == ECHELONS[len(rows)] and", "        if L[i] in ECHELONS and L[i] != \"3\" and", "AI1"),
     ("ai", "monthly = annual / 12", '        r["mensuel"] = round(r["annuel"] / n, 2)', '        r["mensuel"] = round(r["annuel"] / 12, 2)', "AI1"),
     ("ai", "increasing order not checked", 'any(a["annuel"] >= b["annuel"] for a, b in zip(rows, rows[1:]))', "False", "AI2"),
@@ -583,9 +587,54 @@ SOURCE_MUTANTS = [
 ]
 
 
+# ---------------------------------------------------------------- AI9
+# Sprint 1 (owner, 2026-11-29): the official page prints the window of ITS year (« le 1er mars et le 31 mai 2026 »): read in
+# November 2026 the sentence said « se faisait » with no word on the next year (the testers: « au passé »). The tense now follows the
+# last date printed; past it, the sentence says the next dates are not published yet; never a date typed or guessed.
+OWN_MOIS = {m: i + 1 for i, m in enumerate(("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+                                             "octobre", "novembre", "décembre"))}
+DSE_CASES = [  # (window, today y-m-d, expected past)
+    ("le 1er mars et le 31 mai 2026", (2026, 11, 29), True), ("le 1er mars et le 31 mai 2027", (2026, 11, 29), False),
+    ("le 1er mars et le 31 mai 2026", (2026, 5, 31), False), ("le 1er mars et le 31 mai 2026", (2026, 6, 1), True),
+    ("du 15 décembre 2026 au 31 mai 2027", (2027, 1, 10), False), ("texte sans date", (2026, 11, 29), False)]
+
+
+def own_dse_past(window: str, today: tuple) -> bool:
+    dates = re.findall(r"(\d{1,2})(?:er)? (" + "|".join(OWN_MOIS) + r") (\d{4})", window)
+    if not dates:
+        return False
+    d, m, y = dates[-1]
+    return (int(y), OWN_MOIS[m], int(d)) < today
+
+
+@check("AI9 DSE window (sprint 1): the tense follows the last date the official page prints; past it, the next dates are said unpublished")
+def ai9(c: Ctx):
+    names = ("FR_MOIS", "frDerniereDate", "dseDemande")
+    if not all(top(c.js, n) for n in names):
+        return False, "a helper is missing from app.js"
+    prog = "\n".join(top(c.js, n) for n in names) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      process.stdout.write(JSON.stringify(D.map(([w, t]) => dseDemande("2026-2027", w, new Date(t[0], t[1] - 1, t[2], 12)))));"""
+    out = node(prog, [[w, t] for w, t, _ in DSE_CASES])
+    bad = []
+    if out is not None:
+        for (w, t, past), txt in zip(DSE_CASES, out):
+            if own_dse_past(w, t) != past:
+                bad.append(("own reading", w, t))
+            said_past = "se faisait" in txt and "ne sont pas encore publiées" in txt
+            if said_past != past or (not past and "se fait entre" not in txt) or w not in txt:
+                bad.append((w, t, txt))
+            if re.search(r"\b(20\d\d)\b", txt.replace(w, "").replace("2026-2027", "")):
+                bad.append(("a year typed by the site", txt))
+    body = top(c.js, "aidesCard")
+    if "${esc(dseDemande(b.annee, b.demande, new Date()))}" not in body or "la demande se faisait entre ${esc(b.demande)}" in body:
+        bad.append("the card does not read the tense from the date, or prints it unescaped")
+    return not bad, f"{len(DSE_CASES)} windows; problems {bad[:3]}"
+
+
 @check("AI8 mutation test: reading, rules, page, coherence and plumbing mutants each caught")
 def ai8(c: Ctx):
-    base_bad = [fn.check_name.split()[0] for fn in CHECKS[:7] if not fn(c)[0]]
+    base_bad = [fn.check_name.split()[0] for fn in CHECKS if fn.check_name[:3] != "AI8" and not fn(c)[0]]
     if base_bad:
         return False, f"the unmutated code fails {base_bad}: mutants not counted"
     caught, missed = 0, []

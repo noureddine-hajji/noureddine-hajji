@@ -21,6 +21,9 @@ ranked « Économie et gestion » first; the page sorted by distance before rele
   SC7 (audit 3) alternatives: recognised words no formation carries together (« BTS MCO NDRC » gave 0 results) are read as
       « au choix », every other word still required (`search._either` = an own reading on 405 crafted queries + 3 mutants);
       said by a chip; a dropped concept loses its « Mot compris » chip; on real data every result is MCO or NDRC
+  SC8 (sprint 1, owner 2026-11-29) the regions before 2016 (« Limousin », « Picardie »): an own table of the law by département
+      NAMES = the engine's codes (real warehouse) = the page's twin (app.js ANCIENNES_REGIONS); on real data « BTS
+      electrotechnique apprentissage limousin » reads Limousin as a place, drops no word, and every result is in it; 3 mutants
 """
 from __future__ import annotations
 
@@ -377,6 +380,98 @@ def sc7(c: Ctx):
     if missed:
         bad.append(("mutants missed", missed))
     return not bad, f"{len(either_cases())} crafted queries, {len(muts)} mutants; real {real}; problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------ SC8
+# Sprint 1 (owner, 2026-11-29): the regions before 2016 (loi n° 2015-29), written here from the law by DÉPARTEMENT NAMES (own
+# table; the module keeps codes): « BTS électrotechnique apprentissage limousin » read « limousin » as a word, the relaxing rule
+# dropped « electrotechnique » and the search found nothing.
+OWN_OLD_REGIONS = {
+    "Alsace": ("Bas-Rhin", "Haut-Rhin"),
+    "Aquitaine": ("Dordogne", "Gironde", "Landes", "Lot-et-Garonne", "Pyrénées-Atlantiques"),
+    "Auvergne": ("Allier", "Cantal", "Haute-Loire", "Puy-de-Dôme"),
+    "Basse-Normandie": ("Calvados", "Manche", "Orne"),
+    "Bourgogne": ("Côte-d'Or", "Nièvre", "Saône-et-Loire", "Yonne"),
+    "Champagne-Ardenne": ("Ardennes", "Aube", "Marne", "Haute-Marne"),
+    "Franche-Comté": ("Doubs", "Jura", "Haute-Saône", "Territoire de Belfort"),
+    "Haute-Normandie": ("Eure", "Seine-Maritime"),
+    "Languedoc-Roussillon": ("Aude", "Gard", "Hérault", "Lozère", "Pyrénées-Orientales"),
+    "Limousin": ("Corrèze", "Creuse", "Haute-Vienne"),
+    "Lorraine": ("Meurthe-et-Moselle", "Meuse", "Moselle", "Vosges"),
+    "Midi-Pyrénées": ("Ariège", "Aveyron", "Haute-Garonne", "Gers", "Lot", "Hautes-Pyrénées", "Tarn", "Tarn-et-Garonne"),
+    "Nord-Pas-de-Calais": ("Nord", "Pas-de-Calais"),
+    "Picardie": ("Aisne", "Oise", "Somme"),
+    "Poitou-Charentes": ("Charente", "Charente-Maritime", "Deux-Sèvres", "Vienne"),
+    "Rhône-Alpes": ("Ain", "Ardèche", "Drôme", "Isère", "Loire", "Rhône", "Savoie", "Haute-Savoie"),
+}
+OLD_QUERIES = (("BTS electrotechnique apprentissage limousin", "Limousin"), ("BTS electrotechnique limousin", "Limousin"),
+               ("licence droit picardie", "Picardie"), ("bts tourisme rhone alpes", "Rhône-Alpes"))
+
+
+def table_of(src: str, start: str, opener: str, closer: str) -> dict:
+    """A table read from the SOURCE text (so that a seeded bug in the source is what is checked)."""
+    i = src.index(start)
+    body = src[src.index(opener, i): src.index(closer, i) + 1]
+    pairs = re.findall(r'"([^"]+)":\s*[\(\[]([^\)\]]*)[\)\]]', body)
+    return {k: tuple(sorted(re.findall(r'"([0-9AB]+)"', v))) for k, v in pairs}
+
+
+def old_regions_bad(search_src: str, js: str, dep_names: dict | None) -> list:
+    bad = []
+    py = table_of(search_src, "ANCIENNES_REGIONS = {", "{", "\n}")
+    pj = table_of(js, "const ANCIENNES_REGIONS = {", "{", "\n};")
+    if py != pj:
+        bad.append(("page table differs from the engine's", sorted(set(py.items()) ^ set(pj.items()))[:3]))
+    if set(py) != set(OWN_OLD_REGIONS):
+        bad.append(("regions", sorted(set(py) ^ set(OWN_OLD_REGIONS))))
+    codes = [c for v in py.values() for c in v]
+    if len(codes) != len(set(codes)):
+        bad.append("a département in two regions")
+    if dep_names:                                    # own names -> the warehouse's codes
+        for n, names in OWN_OLD_REGIONS.items():
+            want = tuple(sorted(dep_names.get(my_fold(x), "?") for x in names))
+            if py.get(n) != want:
+                bad.append((n, py.get(n), want))
+    return bad
+
+
+@check("SC8 regions before 2016 (sprint 1): one law table (own, by names) = the engine's = the page's; the formation's word is kept")
+def sc8(c: Ctx):
+    from suptracker import search as S
+    src = (ROOT / "suptracker" / "search.py").read_text()
+    names = None
+    con = getattr(c, "con", None)
+    if c.real and con is not None:
+        names = {}
+        for code, lib in con.execute("SELECT DISTINCT dep, dep_lib FROM core.formation_year WHERE dep IS NOT NULL").fetchall():
+            names.setdefault(my_fold(lib), code)
+    bad = old_regions_bad(src, c.js, names)
+    real = None
+    if c.real and con is not None:
+        real = []
+        dep_of = dict(con.execute("SELECT cod_aff_form, any_value(dep) FROM core.formation_year GROUP BY 1").fetchall())
+        for q, region in OLD_QUERIES:
+            res = S.search(con.cursor(), q, offset=0, limit=10 ** 6)
+            kinds = {i["type"]: i["value"] for i in res.get("interpretation", [])}
+            deps = {dep_of.get(x["cod_aff_form"]) for x in res["results"]}
+            real.append((q, res["total"]))
+            if kinds.get("lieu") != my_fold(region) or "ignoré" in kinds or not res["total"] \
+                    or not deps <= set(S.ANCIENNES_REGIONS[region]):
+                bad.append((q, res["total"], kinds, sorted(d for d in deps if d)[:5]))
+    # seeded bugs: each one must be caught by the table checks
+    muts = [("search.py", "a region forgotten", '    "Limousin": ("19", "23", "87"),\n', ""),
+            ("search.py", "a département moved", '"Picardie": ("02", "60", "80")', '"Picardie": ("02", "60", "62")'),
+            ("app.js", "the page's table out of step", '"Limousin": ["19", "23", "87"]', '"Limousin": ["19", "23"]')]
+    missed = []
+    for where, name, old, new in muts:
+        s, j = (src.replace(old, new, 1), c.js) if where == "search.py" else (src, c.js.replace(old, new, 1))
+        if (s, j) == (src, c.js):
+            missed.append(f"{name} (anchor gone)")
+        elif not old_regions_bad(s, j, names):
+            missed.append(name)
+    if missed:
+        bad.append(("mutants missed", missed))
+    return not bad, f"{len(muts)} mutants; real {real}; problems {bad[:3]}"
 
 
 # ------------------------------------------------------------------ SC6

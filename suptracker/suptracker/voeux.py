@@ -62,6 +62,11 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
             LEFT JOIN core.taxonomy_rule r USING (rule_id)
             WHERE fy.session = ? AND list_contains(?, fy.cod_aff_form)""", [latest, cods]).fetchall():
             meta[cod] = {"type_key": tk, "filiere": fil, "etablissement": etab, "ville": ville, "capa_fin": capa}
+        from . import carte as CA            # sprint 1: the town of the point (and of its distance), as the search card prints it
+        vcours = CA.ville_cours(con)
+        for cod in meta:
+            if cod in vcours:
+                meta[cod]["ville"] = vcours[cod]
     by_type = {}
     for c in cods:
         if c in meta:          # R9: a formation with no SIES type is read under J.SANS_TYPE (its own published counts)

@@ -12,6 +12,7 @@
      masked table said, hostile labels escaped; the profile form, the profile line and the Mes vœux query
   W6 wording: never a chance, vouvoiement, "rare" not "fermé", the report caveat (terminale en France) kept
   W7 wiring: Mes vœux column, Mon parcours note, apprenticeship pointer for bac pro, feature list, release guard
+  W9 (sprint 1) the official composition share of the student's own route; « peu courant avec votre bac » on the route table
   W8 mutation test (in memory)
 """
 from __future__ import annotations
@@ -444,7 +445,69 @@ PY_MUTANTS = [
     ("any key accepted", 'return key if key == "autre" or key in {x["code"] for x in choices(con)[serie]} else None', "return key"),
     ("'Bac pro' left in the labels", '        s = re.sub(r"^\\s*bac pro\\s+", "", s, flags=re.I).strip()\n', "        s = s.strip()\n"),
 ]
+# ------------------------------------------------------------------ W9
+# Sprint 1 (owner, 2026-11-29): Kevin (bac pro MELEC) read on a BTS page « part des élèves de terminale générale 8 % » (49 % came
+# from terminale pro), and « Peu courant avec vos spécialités » in Mon parcours, where a bac pro has none. The official composition
+# share is now the student's own route's; read on the bac route, « peu courant » speaks of the bac.
+OWN_PART = {"bg": "part_terminale_generale_en_position_admis_pp", "bt": "part_terminale_techno_en_position_admis_pp",
+            "bp": "part_terminale_pro_en_position_admis_pp"}
+
+
+@check("W9 own route (sprint 1): the official composition share of the student's bac; « peu courant avec votre bac » on the route table")
+def w9(c: Ctx):
+    bad = []
+    names = ("PART_GEN", "PART_VOIE", "partVoie", "partVoieLabel", "GATES", "gateLabel")
+    try:
+        defs = "\n".join(top(c.js, n) for n in names)
+    except KeyError as e:
+        return False, f"missing {e}"
+    prog = """const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[x]));
+const tip = (k) => `[tip:${k}]`;
+""" + defs + """
+const P = [null, { serie: "bg" }, { serie: "bt" }, { serie: "bp" }, { serie: "zz" }];
+process.stdout.write(JSON.stringify({ keys: P.map((p) => partVoie(p)[0]), labels: P.map((p) => partVoieLabel(p)),
+  gates: Object.keys(GATES).map((g) => [g, gateLabel(g, false), gateLabel(g, true)]) }));"""
+    out = node(prog)
+    if out is not None:
+        if "error" in out:
+            return False, out["error"][-300:]
+        want = [OWN_PART["bg"], OWN_PART["bg"], OWN_PART["bt"], OWN_PART["bp"], OWN_PART["bg"]]
+        if out["keys"] != want:
+            bad.append(("keys", out["keys"]))
+        for lab, k, word in zip(out["labels"], want, ("générale", "générale", "technologique", "professionnelle", "générale")):
+            if f"[tip:{k}]" not in lab or f"terminale {word}" not in lab:
+                bad.append(("label", lab))
+        for g, spe, serie in out["gates"]:
+            if g == "atypique" and (spe != "Peu courant avec vos spécialités" or serie != "Peu courant avec votre bac"):
+                bad.append(("atypique", spe, serie))
+            if g != "atypique" and spe != serie:
+                bad.append((g, spe, serie))
+    for need, where in (("<div class=\"big\">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}", "formation page"),
+                        ("[partVoieLabel(bacProfile()), (f) => pct(f.record[partVoie(bacProfile())[0]])]", "comparator"),
+                        ("${gateLabel(f.gate, true)}</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.accepted)} ${sl} admis", "route table")):
+        if need not in c.js:
+            bad.append(f"{where} not on the student's route")
+    for k in (OWN_PART["bt"], OWN_PART["bp"]):
+        if f'"{k}": (' not in c.api or f'"{k}",' not in c.api.split("DECOMP = (")[1].split(")")[0]:
+            bad.append(f"{k}: no method text or not served")
+    if c.real:
+        from fastapi.testclient import TestClient
+        from suptracker import api as A
+        r = TestClient(A.app).get("/api/formation/10677").json()
+        rec = r.get("record") or {}
+        tot = sum(rec.get(k) or 0 for k in OWN_PART.values())
+        if not all(rec.get(k) is not None for k in OWN_PART.values()) or abs(tot - 100) > 1.5:
+            bad.append(("real 10677", {k: rec.get(k) for k in OWN_PART.values()}))
+    return not bad, f"problems {bad[:3]}"
+
+
 JS_MUTANTS = [
+    ("bac pro read as techno (sprint 1)", 'bp: ["part_terminale_pro_en_position_admis_pp", "terminale professionnelle"]',
+     'bp: ["part_terminale_techno_en_position_admis_pp", "terminale professionnelle"]'),
+    ("« peu courant avec vos spécialités » for a bac (sprint 1)", 'serie && g === "atypique" ? "Peu courant avec votre bac" : GATES[g].label', "GATES[g].label"),
+    ("the formation page back to terminale générale (sprint 1)", "${pct(r[partVoie(bacProfile())[0]])}", "${pct(r.part_terminale_generale_en_position_admis_pp)}"),
+    ("the route table reads the specialties' label (sprint 1)", "${gateLabel(f.gate, true)}</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.accepted)}",
+     "${GATES[f.gate].label}</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.accepted)}"),
     ("page twin without the bucket", "  const other = rows.find((x) => x.autres);\n  return other ? { ...other, source: \"autres\" } : null;\n}\nconst VOIE_WORD",
      "  return null;\n}\nconst VOIE_WORD"),
     ("every row marked", "const meV = v === myVoie && mineV && (mineV.source === \"voie\" ? x.voie === vkey : x.autres);", "const meV = v === myVoie && mineV;"),
@@ -479,7 +542,7 @@ def mutated(old: str, new: str):
 
 @check("W8 mutation test: rule, normalisation, pick, route, page and wording bugs are each caught")
 def w8(c: Ctx):
-    fns = [w1, w2, w3, w5, w6, w7, w4]
+    fns = [w1, w2, w3, w5, w6, w7, w4, w9]
     missed = []
 
     def caught():

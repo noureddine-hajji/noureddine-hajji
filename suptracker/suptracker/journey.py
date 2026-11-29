@@ -891,9 +891,12 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "n_known", "k_cum", "k_exact", "neobac", "bg", "brs", "years", "trend", "bg_margins", "s_sum"]
     # owner, 2026-11-19: the zone reads the student's pair rate when the formation's own report publishes it (bac général)
     prates = pair_rates(con, [r[0] for r in rows], latest, dkey) if serie == "bg" and dkey else {}
+    from . import carte as CA              # sprint 1: the town of the point (and of its distance): carte.ville_cours
+    vcours = CA.ville_cours(con)
     out = []
     for r in rows:
         x = dict(zip(cols, r))
+        x["ville"] = vcours.get(x["cod_aff_form"], x["ville"])
         pr = prates.get(x["cod_aff_form"])
         x["taux_zone"] = pr["taux"] if pr else x["taux_acces_ens"]
         x["taux_zone_source"] = pr
