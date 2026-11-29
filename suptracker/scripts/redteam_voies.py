@@ -456,7 +456,7 @@ OWN_PART = {"bg": "part_terminale_generale_en_position_admis_pp", "bt": "part_te
 @check("W9 own route (sprint 1): the official composition share of the student's bac; « peu courant avec votre bac » on the route table")
 def w9(c: Ctx):
     bad = []
-    names = ("PART_VOIE", "partVoie", "partVoieLabel", "GATES", "gateLabel")
+    names = ("PART_GEN", "PART_VOIE", "partVoie", "partVoieLabel", "GATES", "gateLabel")
     try:
         defs = "\n".join(top(c.js, n) for n in names)
     except KeyError as e:

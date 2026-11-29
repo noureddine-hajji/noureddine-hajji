@@ -28,9 +28,10 @@ const tip = (key) => {
 const label = (f) => META?.fields?.[f]?.label || f;
 // Sprint 1 (owner, 2026-11-29): the official composition share of the student's OWN route (a bac pro read « part des élèves de
 // terminale générale 8 % » on a BTS where 49 % came from terminale pro); no profile or outside terminale = générale, as before
-const PART_VOIE = { bg: ["part_terminale_generale_en_position_admis_pp", "terminale générale"],
+const PART_GEN = ["part_terminale_generale_en_position_admis_pp", "terminale générale"];
+const PART_VOIE = { bg: PART_GEN,
   bt: ["part_terminale_techno_en_position_admis_pp", "terminale technologique"], bp: ["part_terminale_pro_en_position_admis_pp", "terminale professionnelle"] };
-const partVoie = (p) => PART_VOIE[p && p.serie] || PART_VOIE.bg;
+const partVoie = (p) => PART_VOIE[p && p.serie] || PART_GEN;
 const partVoieLabel = (p) => `Parmi les candidats appelés, part des élèves de ${partVoie(p)[1]} (phase principale) ${tip(partVoie(p)[0])}`;
 
 // ---- sprint Q4 (owner, 2026-11-13): plain language. ONE "estimation" label for every figure the site computes, with the same
