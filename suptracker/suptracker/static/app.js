@@ -2550,6 +2550,8 @@ const PR_SOURCE = {
   national: () => estimTag("écart national de vos deux spécialités", false, true),
   voie: (pr) => `taux de proposition de cette formation (effectifs publiés)${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}`,
 };
+const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition", semblables: "ont reçu une proposition",
+  national: "ont reçu une proposition", voie: "ont reçu une proposition" };
 // owner, 2026-11-18: the profile's figure is the second half of ONE access cell (accesTile), beside the official rate
 function profileRateTile(pr) {
   const tile = (value, note) => `<button type="button" class="sum-part sum-profil" data-goto="admission">
@@ -2558,8 +2560,9 @@ function profileRateTile(pr) {
   if (!pr) return link("créez votre profil dans « Mon profil » : votre zone et le chiffre de votre bac");
   if (pr.kind === "incomplet") return link("indiquez vos deux spécialités dans « Mon profil »");
   if (pr.kind === "aucun" || pr.taux === null || pr.taux === undefined) return tile("—", `${esc(pr.what)} · ${esc(pr.why || "pas de chiffre")}`);
-  // audit 4 (Dubois): the big figure says at once what it counts (who received an offer), never read as « my chance »
-  return tile(pct1(pr.taux), `ont reçu une proposition : ${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}`);
+  // audit 4 (Dubois): the big figure says at once what it counts, never read as « my chance »; Codex (PR 22): a jury report's
+  // rate is en position / confirmés (classés assez haut pour recevoir une proposition), the other sources are proposal rates
+  return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}`);
 }
 // owner, 2026-11-18: the official access rate and the profile's figure in ONE cell, with one short sentence saying what each is
 // (outside terminale the second half is the estimated access of sprint 21); never a chance
@@ -2953,7 +2956,7 @@ async function loadJpoListe(ids, marker) {
 // sorted by date, then distance, never by a figure; the coverage printed is the one measured at build.
 const PO_KM = [20, 50, 100, 200, 0];
 const PO_PAGE = 40;
-const poUI = { km: 50, type: "tous", periode: "avenir", q: "", n: PO_PAGE, codes: null, terms: null, seq: 0 };
+const poUI = { km: 50, type: "tous", periode: "avenir", q: "", n: PO_PAGE, codes: null, terms: null, internat: false, seq: 0 };
 function poKeep(x, A, home, F, today) {
   if (F.periode === "avenir" && (x.fin || x.date) < today) return false;
   if (F.type === "place" && x.virtuel) return false;
@@ -2963,9 +2966,13 @@ function poKeep(x, A, home, F, today) {
     // audit 3 (Léa): the search engine's own codes for the words (acronyms: « BUT GEA », « IFSI »), else the names' text
     // and, for an apprenticeship offer the engine does not index, the engine's own word groups (« mco » = « management
     // commercial operationnel »), read on its name like the search page's offers (carteOfferMatch)
+    // Codex (PR 22): the word groups read ONLY an apprenticeship offer's name (the engine filtered every formation it indexes,
+    // its options included), never when the words ask for an internat (an offer's internat is not known), as on the search page
     const name = (c) => ((A.formations[c] || [])[0]) || "";
+    const offre = (c) => (A.formations[c] || [])[1] === false;
     const hit = (c) => (F.codes && F.codes.has(c)) || foldText(name(c)).includes(q)
-      || (F.terms && F.terms.length > 0 && F.terms.every((alts) => alts.some((a) => ` ${foldText(name(c)).replace(/[^a-z0-9]+/g, " ")} `.includes(a))));
+      || (F.terms && F.terms.length > 0 && !F.internat && offre(c)
+        && F.terms.every((alts) => alts.some((a) => ` ${foldText(name(c)).replace(/[^a-z0-9]+/g, " ")} `.includes(a))));
     if (!x.formations.some(hit) && !foldText(x.nom || "").includes(q)) return false;
   }
   if (!x.virtuel && home && F.km) {
@@ -3113,7 +3120,7 @@ async function viewPortesOuvertes() {
   const qbox = document.getElementById("po-q");
   let qt = null;
   if (qbox) qbox.oninput = () => {
-    poUI.q = qbox.value; poUI.codes = null; poUI.terms = null; poUI.n = PO_PAGE; draw();
+    poUI.q = qbox.value; poUI.codes = null; poUI.terms = null; poUI.internat = false; poUI.n = PO_PAGE; draw();
     clearTimeout(qt);
     const q = qbox.value.trim(), seq = ++poUI.seq;
     if (q.length < 2) return;
@@ -3121,7 +3128,7 @@ async function viewPortesOuvertes() {
       let d = null;
       try { d = await api(`/api/search/codes?q=${encodeURIComponent(q)}`); } catch (e) { return; }
       if (seq !== poUI.seq || $view.dataset.rendered !== marker || d.partial) return;
-      poUI.codes = new Set(d.codes || []); poUI.terms = Array.isArray(d.terms) ? d.terms : null; draw();
+      poUI.codes = new Set(d.codes || []); poUI.terms = Array.isArray(d.terms) ? d.terms : null; poUI.internat = !!d.internat; draw();
     }, 350);
   };
   draw();
