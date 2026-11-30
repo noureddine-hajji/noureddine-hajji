@@ -56,6 +56,7 @@
  "tests/test_onisep.py": 188,
  "tests/test_outillage.py": 9,
  "tests/test_parcours.py": 96,
+ "tests/test_partage.py": 20,
  "tests/test_passerelles.py": 380,
  "tests/test_pic.py": 40,
  "tests/test_pipeline.py": 267,

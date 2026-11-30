@@ -418,6 +418,7 @@ def av5(c: Ctx, js: str | None = None):
 # ------------------------------------------------------------------ AV6 the store
 STORE_PROG = r"""
 const _ls = {}; const localStorage = { getItem: (k) => (k in _ls ? _ls[k] : null), setItem: (k, v) => { _ls[k] = String(v); } };
+const lsStore = () => localStorage;   // PR 1.2b: the page's one storage door (normal mode)
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const document = { addEventListener() {}, querySelectorAll: () => [] };
 %s
@@ -468,7 +469,7 @@ def av6(c: Ctx, js: str | None = None):
         bad.append("the button")
     if o["removed"] != [str(i) for i in range(2, 11)]:
         bad.append("remove")
-    if 'localStorage.getItem("voeuxApp")' not in top(js, "voeuxApp") or 'localStorage.getItem("voeux")' in top(js, "voeuxApp"):
+    if 'lsStore().getItem("voeuxApp")' not in top(js, "voeuxApp") or 'lsStore().getItem("voeux")' in top(js, "voeuxApp"):
         bad.append("not its own key")
     users = enclosing(js) - ALLOWED
     if users - {"?"}:
@@ -551,9 +552,9 @@ MUTANTS = [
     ("AV5", "js", "the fiche link unchecked", "    const url = carteFiche(v), km = kmFromHome(v.lat, v.lon);", "    const url = v.fiche, km = kmFromHome(v.lat, v.lon);"),
     ("AV5", "js", "« fermée » for an absent offer", "vérifiez sur Parcoursup qu'elle existe toujours.</span>", "elle est fermée.</span>"),
     ("AV5", "js", "a zone drawn", '<span class="badge">en apprentissage</span></td>', '<span class="badge">en apprentissage</span><span class="zone-pill">sécurité</span></td>'),
-    ("AV6", "js", "no cap", "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))].slice(0, this.MAX);\n  },\n  set(v) { try { localStorage.setItem(\"voeuxApp\"",
-     "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))];\n  },\n  set(v) { try { localStorage.setItem(\"voeuxApp\""),
-    ("AV6", "js", "the main list's key", 'try { localStorage.setItem("voeuxApp", JSON.stringify(v)); }', 'try { localStorage.setItem("voeux", JSON.stringify(v)); }'),
+    ("AV6", "js", "no cap", "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))].slice(0, this.MAX);\n  },\n  set(v) { try { lsStore().setItem(\"voeuxApp\"",
+     "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))];\n  },\n  set(v) { try { lsStore().setItem(\"voeuxApp\""),
+    ("AV6", "js", "the main list's key", 'try { lsStore().setItem("voeuxApp", JSON.stringify(v)); }', 'try { lsStore().setItem("voeux", JSON.stringify(v)); }'),
     ("AV6", "js", "the zones read the apprenticeship list", "  const qs = vxQuery(ids, prof);                                        // the profile bar sends the same query",
      "  const qs = vxQuery([...ids, ...voeuxApp.get()], prof);                                        // the profile bar sends the same query"),
     ("AV7", "js", "the reorientation view forgets the list", "securite: null });\n  loadJpoListe(ids, marker);\n  loadAppVoeux(marker);",

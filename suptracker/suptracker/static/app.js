@@ -127,10 +127,45 @@ async function api(path) {
   return r.json();
 }
 
+// ---- « Ordinateur partagé » (sprint 1, PR 1.2b, owner 2026-11-29) ----------------------------------------------------
+// On a CDI or library computer nothing of the student's may stay for the next one. The FLAG lives in localStorage (it says
+// nothing about the student and keeps the mode for the next user); everything the student enters lives in sessionStorage
+// then, and is gone when the tab closes. Every read and write of the student's data goes through lsStore(); SITE_KEYS lists
+// them all (red team PT1: a key the page stores and the list misses fails).
+const PARTAGE_KEY = "ordiPartage";
+const SITE_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft", "carteSel", "drill",
+  "carteFiltres2", "gates", "guideVu", "guidePartage", "metierHome", "onlyHome", "premiere", "premiereAll", "reoAcademie", "reoSel", "allFilieres",
+  "allPositions"];
+function partageOn() { try { return localStorage.getItem(PARTAGE_KEY) === "1"; } catch (_) { return false; } }
+function lsStore() { return partageOn() ? sessionStorage : localStorage; }
+function partageSet(on) {
+  try {
+    const [from, to] = on ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
+    SITE_KEYS.forEach((k) => { const v = from.getItem(k); if (v !== null) to.setItem(k, v); from.removeItem(k); });
+    if (on) localStorage.setItem(PARTAGE_KEY, "1"); else localStorage.removeItem(PARTAGE_KEY);
+  } catch (_) { /* storage blocked: nothing is kept anyway */ }
+}
+function partagePurge() {      // in the mode, the shared computer's own storage never holds the student's data, whatever wrote it
+  if (!partageOn()) return;
+  try { SITE_KEYS.forEach((k) => localStorage.removeItem(k)); } catch (_) { /* storage blocked */ }
+}
+partagePurge();
+function partageCard() {
+  const on = partageOn();
+  return `<div class="card" id="pf-partage-card"><h2>Ordinateur partagé</h2>
+    <p class="small">Au CDI, en salle informatique ou à la bibliothèque, cochez cette case : votre profil et votre liste ne sont gardés que dans cet onglet, et s'effacent quand vous le fermez. Rien ne reste pour la personne suivante.</p>
+    <p><label><input type="checkbox" id="pf-partage"${on ? " checked" : ""}> Je suis sur un ordinateur partagé</label></p>
+    ${on ? `<p class="info small" role="status">Mode « ordinateur partagé » : fermez cet onglet en partant. Pour garder votre liste, utilisez « Transférer sur mon autre appareil » avant de le fermer.</p>` : ""}</div>`;
+}
+function bindPartage(redraw) {
+  const el = document.getElementById("pf-partage");
+  if (el) el.onchange = () => { partageSet(el.checked); profileBar.render(); redraw(); };
+}
+
 // ---- comparator basket (per-viewer convenience only) -----------------------
 const basket = {
-  get() { try { return JSON.parse(localStorage.getItem("basket") || "[]"); } catch (_) { return []; } },
-  set(v) { try { localStorage.setItem("basket", JSON.stringify(v)); } catch (_) { /* storage blocked */ } this.render(); },
+  get() { try { return JSON.parse(lsStore().getItem("basket") || "[]"); } catch (_) { return []; } },
+  set(v) { try { lsStore().setItem("basket", JSON.stringify(v)); } catch (_) { /* storage blocked */ } this.render(); },
   toggle(cod) { const b = this.get(); const i = b.indexOf(cod); i >= 0 ? b.splice(i, 1) : b.length < 6 && b.push(cod); this.set(b); },
   render() { const n = this.get().length; document.querySelectorAll('[data-count="basket"]').forEach((el) => { el.textContent = n; el.hidden = n === 0 && !!el.closest(".tabbar"); }); },
 };
@@ -142,14 +177,14 @@ const voeux = {
   // "Mon parcours" ("wishlist", with zones frozen at pinning time) is migrated once, codes only.
   get() {
     let v;
-    try { v = JSON.parse(localStorage.getItem("voeux")); } catch (_) { v = null; }
+    try { v = JSON.parse(lsStore().getItem("voeux")); } catch (_) { v = null; }
     if (!Array.isArray(v)) {
-      try { v = (JSON.parse(localStorage.getItem("wishlist")) || []).map((w) => w && w.cod_aff_form); } catch (_) { v = []; }
+      try { v = (JSON.parse(lsStore().getItem("wishlist")) || []).map((w) => w && w.cod_aff_form); } catch (_) { v = []; }
       if (!Array.isArray(v)) v = [];
     }
     return [...new Set(v.filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)))].slice(0, this.MAX);
   },
-  set(v) { try { localStorage.setItem("voeux", JSON.stringify(v)); } catch (_) { /* storage blocked */ } this.render(); },
+  set(v) { try { lsStore().setItem("voeux", JSON.stringify(v)); } catch (_) { /* storage blocked */ } this.render(); },
   has(cod) { return this.get().includes(cod); },
   add(cod) { const v = this.get(); if (!v.includes(cod) && v.length < this.MAX) { v.push(cod); this.set(v); track("action", { a: "voeu" }); } return v.includes(cod); },   // sprint 18: counted, never which formation
   remove(cod) { this.set(this.get().filter((c) => c !== cod)); },
@@ -164,11 +199,11 @@ const voeuxApp = {
   MAX: 10,
   get() {
     let v;
-    try { v = JSON.parse(localStorage.getItem("voeuxApp")); } catch (_) { v = null; }
+    try { v = JSON.parse(lsStore().getItem("voeuxApp")); } catch (_) { v = null; }
     if (!Array.isArray(v)) v = [];
     return [...new Set(v.filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)))].slice(0, this.MAX);
   },
-  set(v) { try { localStorage.setItem("voeuxApp", JSON.stringify(v)); } catch (_) { /* storage blocked */ } },
+  set(v) { try { lsStore().setItem("voeuxApp", JSON.stringify(v)); } catch (_) { /* storage blocked */ } },
   has(cod) { return this.get().includes(cod); },
   add(cod) { const v = this.get(); if (!v.includes(cod) && v.length < this.MAX) { v.push(cod); this.set(v); } return v.includes(cod); },
   remove(cod) { this.set(this.get().filter((c) => c !== cod)); },
@@ -4480,8 +4515,8 @@ async function viewQualite() {
 
 // ---- student positioning journey -------------------------------------------
 const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* storage blocked */ } if (k === "profile") profileBar.render(); },
+  get(k, d) { try { return JSON.parse(lsStore().getItem(k)) ?? d; } catch (_) { return d; } },
+  set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); } catch (_) { /* storage blocked */ } if (k === "profile") profileBar.render(); },
 };
 const pc1 = (v) => (v === null || v === undefined) ? "—" : `${fmt(100 * v, 1)} %`;
 const ZONES = {
@@ -5022,12 +5057,14 @@ async function viewProfil() {
       </ul>
       ${has ? (confirmErase ? `<p class="toolbar"><span class="small">Effacer votre profil de ce navigateur ? Votre liste de vœux est gardée.</span><button type="button" id="pf-erase-yes">Oui, effacer</button><button type="button" id="pf-erase-no">Annuler</button></p>`
         : `<p><button type="button" id="pf-erase">Effacer mon profil</button></p>`) : ""}</div>
+    ${partageCard()}
     ${has ? transferCard() : ""}
     </div>`;
     $view.dataset.rendered = "profil";
     bind(p, serie, has, raw);
     if (has) bindTransfer();
     bindVille(() => draw());
+    bindPartage(() => draw());
     if (focusName) { const el = document.querySelector(`#pf [name="${focusName}"]${focusName === "statut" ? ":checked" : ""}`); if (el) el.focus(); }
   };
   const bind = (p, serie, has, raw) => {
@@ -5330,7 +5367,7 @@ async function viewVoeux() {
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">Taux d'accès officiel ${d.session}</th><th class="num">${posHead}</th><th class="num">Places ${d.session}</th>${serie === "bg" ? '<th class="num">Vos deux spécialités (cette formation)</th>' : '<th class="num">Pour votre bac (cette formation)</th>'}<th><span class="sr-only">Actions</span></th></tr>
     ${rows}</table></div>
     <p class="muted small">Parts d'admis des campagnes 2022–2025, pas des chances d'admission. Taux d'accès officiel de la dernière campagne, tous candidats. Vérifiez chaque fiche Parcoursup.${serie === "bg" ? " Vos deux spécialités : le rapport public de la formation quand il les détaille ; sinon une estimation (son taux des bacheliers généraux × l'écart de vos deux spécialités dans les rapports des formations semblables, ou à défaut dans son groupe au niveau national)." : " Pour votre bac : la part des candidats de votre série et spécialités (ou de votre spécialité de bac pro) ayant confirmé ce vœu qui ont été classés assez haut pour recevoir une proposition, d'après le rapport public de la formation (seuls les candidats scolarisés en terminale en France y figurent) ; sans rapport, une estimation : le taux d'accès officiel × le taux de proposition de votre série / celui de tous les candidats. Jamais les deux à la fois."}</p>
-    <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie les codes des formations et votre profil, comme « Où je me situe », sauf votre moyenne : elle reste dans ce navigateur, qui la place lui-même dans votre mention ; rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation il s'agit, qu'un vœu a été ajouté (mesure d'audience anonyme, désactivée si votre navigateur demande de ne pas être suivi).</p>${howto}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${robVoeuxCard(d.voeux, (v) => (v.status === "ok" ? zoneBadge(v.zone, v.uncertain, v.large) : "—"))}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
+    <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie les codes des formations et votre profil, comme « Où je me situe », sauf votre moyenne : elle reste dans ce navigateur, qui la place lui-même dans votre mention ; rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation il s'agit, qu'un vœu a été ajouté et, une fois par jour, si votre liste compte au moins un vœu de sécurité sûr (oui ou non) (mesure d'audience anonyme, désactivée si votre navigateur demande de ne pas être suivi).</p>${howto}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${robVoeuxCard(d.voeux, (v) => (v.status === "ok" ? zoneBadge(v.zone, v.uncertain, v.large) : "—"))}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
   if (L.messages.some((m) => m.code === "aucune_securite")) {
     // audit PR 5: right under the « aucune sécurité » alert (it was below the whole list, out of sight on a phone)
     $view.querySelector("section.summary").insertAdjacentHTML("afterend", '<section class="card" id="vx-completer" aria-live="polite"><p class="muted small">Recherche de vœux de sécurité dans les filières de votre liste…</p></section>');
@@ -5338,6 +5375,8 @@ async function viewVoeux() {
   }
   loadVerifier(ids, marker, { noms: Object.fromEntries(d.voeux.filter((v) => v.status !== "absente").map((v) => [v.cod_aff_form, v.etablissement])),
     securite: L.messages.some((m) => m.code === "aucune_securite") ? "aucune" : "ok" });
+  // PR 1.2b (owner, 2026-11-29): the site's success indicator, oui / non only, the server keeps the first of the day
+  track("liste", { sure: !L.messages.some((m) => m.code === "aucune_securite") });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list
   $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => { voeux.remove(el.dataset.vxdel); viewVoeux(); }; });

@@ -4086,6 +4086,25 @@ Red team `redteam_prive.py` (PV1-PV7): one closed list (server = page = the red 
 transport run in Node, no private route in any address of the page code, the privacy words matched to the code, a browser run on a
 phone (no `ids=` in any address, the .ics downloads), 10 seeded bugs all caught.
 
+## Ordinateur partagé, indicateur de réussite (sprint 1, PR 1.2b, owner 2026-11-29)
+
+- **Ordinateur partagé.** At the CDI, in a computer room or a library, the next student must find nothing. « Mon profil » has a
+  box « Je suis sur un ordinateur partagé ». Ticked, everything the student enters (profile, lists, town, drafts, filters: the
+  closed `SITE_KEYS` list) moves to the tab's `sessionStorage` and is gone when the tab closes; the computer's `localStorage`
+  keeps only the flag `ordiPartage`, so the mode stays on for the next student. A new tab starts empty; any stray key is purged
+  at load. Unticked, the tab's data goes back to `localStorage`. Every read and write goes through one door, `lsStore()`.
+- **Success indicator** (roadmap decision). When Mes vœux reads a terminale student's list, the page sends ONE beacon
+  `{ t: "liste", sure: true | false }`: does the list hold at least one sure safety (the reading's own « aucune sécurité » test)?
+  Never the list, a code or the profile; anything else in the beacon is refused. The server keeps one answer per visitor and day
+  (the first). The dashboard shows the share and its Wilson interval, and nothing at all under `K_ANON` (3) answers.
+- **Contact messages are kept 6 months** (183 days, `contact.retention_months()`), no longer 12: a minor's message is kept no
+  longer than an answer needs. Every page reads the months from the constant.
+- The privacy page says all three.
+
+Red team `redteam_partage.py` (PT1-PT7): one storage door and a closed key list (it found `carteFiltres2` missing), the page's own
+helpers run in Node on fake storages (normal, on, a write, a new tab, a stray key, off), a phone browser run, the indicator end to
+end (closed beacon, one per visitor-day, hidden under k, sent once from Mes vœux), the words, 12 seeded bugs all caught.
+
 ## Tenir le pic (sprint 1, PR 1.3, owner 2026-11-29)
 
 The vœux are chosen between 18 January and 11 March 2027 and confirmed until 1 April: the site must hold, and the owner must know

@@ -48,6 +48,7 @@ SUITE = {
     "jury": ("JU6",),
     "portes": ("PO6",), "transfert": ("TF7",),
     "prive": ("PV6",),
+    "partage": ("PT3",),
     "lecture": ("LE8",),
     "masque": ("MQ6",),
     "reprise": ("RP6",),

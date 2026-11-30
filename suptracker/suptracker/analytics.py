@@ -381,6 +381,11 @@ def validate_client_event(e: dict) -> tuple[str, dict]:
         if a not in ACTIONS or (a == "onglet") != (tab is not None) or (tab is not None and tab not in FICHE_TABS):
             raise Rejected("action")
         return t, {"a": a, "tab": tab}
+    if t == "liste":                   # PR 1.2b: does the student's list hold at least one SURE safety? oui / non, never the list
+        sure = e.get("sure")
+        if not isinstance(sure, bool) or set(e) - {"t", "sure"}:
+            raise Rejected("liste")
+        return t, {"sure": sure}
     if t == "jserr":
         r = e.get("route")
         return t, {"route": r if r in ROUTES else "home"}
@@ -425,6 +430,8 @@ def ops_for(t: str, p: dict, vid: str, day: date) -> list[tuple]:
         h("search_refine")
     elif t == "journey":
         h(f"journey:{p['stage']}"); ops.append(("p", f"{k['u']}:journey", vid))
+    elif t == "liste":                 # one answer per visitor and day: the first reading of the day counts
+        ops.append(("o", k["d"], "liste:oui" if p["sure"] else "liste:non", k["seen"], f"liste|{vid}"))
     elif t == "action":
         h(f"act:{p['a']}")
         ops.append(("o", k["d"], f"actu:{p['a']}", k["seen"], f"act|{p['a']}|{vid}"))      # distinct visitors per action
@@ -647,6 +654,11 @@ def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
     journey = {st: C.get(f"journey:{st}", 0) for st in ("stage1", "stage2")}
     actions = {a: {"events": C.get(f"act:{a}", 0), "visitors": C.get(f"actu:{a}", 0)} for a in ACTIONS}
     tabs = {t: C.get(f"tab:{t}", 0) for t in FICHE_TABS}
+    # the success indicator (roadmap, owner 2026-11-29): lists read with at least one sure safety, per visitor-day; under
+    # K_ANON readings nothing is shown, not even the two counts
+    oui, non = C.get("liste:oui", 0), C.get("liste:non", 0)
+    liste = ({"oui": oui, "non": non, "share": oui / (oui + non), "ci": list(wilson(oui, oui + non)), "hidden": False}
+             if oui + non >= K_ANON else {"oui": None, "non": None, "share": None, "ci": None, "hidden": oui + non > 0})
     quality = {"bots_filtered": C.get("q:bot", 0), "opt_out": C.get("q:optout", 0),
                "invalid": C.get("q:invalid", 0), "rate_limited": C.get("q:ratelimited", 0),
                "js_errors": C.get("err:js", 0), "server_errors": C.get("err:server", 0),
@@ -657,7 +669,7 @@ def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
         "store": {"kind": s.kind, "persistent": s.persistent, "salt_configured": _SECRET is not None},
         "k_anon": K_ANON, "kpis": kpis, "daily": daily, "funnel": funnel, "top_queries": tq,
         "zero_queries": zq, "top_fiches": tf, "feedback": feedback, "reasons": reasons, "routes": routes,
-        "devices": devices, "sources": sources, "journey": journey, "actions": actions, "tabs": tabs, "quality": quality,
+        "devices": devices, "sources": sources, "journey": journey, "actions": actions, "tabs": tabs, "liste": liste, "quality": quality,
         "phases": [{"start": f"{a[0]:02d}-{a[1]:02d}", "end": f"{b[0]:02d}-{b[1]:02d}", "name": n} for a, b, n in PHASES],
     }
     res["insights"] = insights(res)

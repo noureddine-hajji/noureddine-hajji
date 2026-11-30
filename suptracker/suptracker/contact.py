@@ -5,7 +5,8 @@ What is kept, and what is not (each point is checked by scripts/redteam_conformi
 * A message holds only what the visitor typed in the form: a type from a CLOSED list, the message (10 to 1,000 characters),
   the page and the formation code it is about (validated), and an OPTIONAL reply address. The day it was sent is added.
   No IP address, no user agent, no pseudonym, no audience event is stored with it.
-* Every message expires automatically after RETENTION_DAYS (12 months, owner's choice), stored with its own expiry.
+* Every message expires automatically after RETENTION_DAYS (6 months since sprint 1, PR 1.2b, owner 2026-11-29: a minor's
+  message is kept no longer than an answer needs; 12 months before), stored with its own expiry.
 * Abuse: a hidden field that people never fill (a robot that fills it is refused), at most PER_VISITOR_DAY messages per
   daily pseudonym (the audience measurement's HMAC of day, IP and browser, kept only as a counter key for two days) and
   at most GLOBAL_DAY messages a day in all.
@@ -35,7 +36,12 @@ from pathlib import Path
 from . import analytics as A
 
 PREFIX = "st:contact"
-RETENTION_DAYS = 365
+RETENTION_DAYS = 183
+
+
+def retention_months() -> int:
+    """The retention in whole months, as the pages say it (183 days = 6 months)."""
+    return round(RETENTION_DAYS / 30.44)
 PER_VISITOR_DAY = 5
 GLOBAL_DAY = 300
 MAX_BODY = 4096

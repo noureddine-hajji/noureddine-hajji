@@ -98,7 +98,7 @@ Aucune adresse e-mail n'est demandée ; vous pouvez en laisser une si vous souha
 <h2>Ce qui est conservé</h2>
 <p>Votre message, son sujet, la page concernée et, si vous l'indiquez, votre adresse pour vous répondre. Ni votre adresse IP,
 ni votre navigateur ne sont enregistrés avec le message. Les messages sont supprimés automatiquement au bout de
-{C.RETENTION_DAYS // 365 * 12} mois. Détails dans la <a href="/confidentialite">politique de confidentialité</a>.</p>
+{C.retention_months()} mois. Détails dans la <a href="/confidentialite">politique de confidentialité</a>.</p>
 <p class="muted small">Pour une question sur votre dossier Parcoursup, adressez-vous à la plateforme Parcoursup : {SITE}
 n'a aucun accès aux dossiers des candidats.</p>"""
 
@@ -137,7 +137,7 @@ Les données publiques restent soumises à leur licence d'origine, citée ci-des
 
 
 def confidentialite() -> str:
-    months = C.RETENTION_DAYS // 365 * 12
+    months = C.retention_months()
     return f"""<h1>Politique de confidentialité</h1>
 <p>{SITE} fonctionne sans compte, sans cookie et sans publicité. Cette page dit précisément ce qui est envoyé, ce qui est
 conservé, pendant combien de temps, et à qui.</p>
@@ -171,6 +171,9 @@ académie), votre moyenne et les filtres restent dans votre navigateur. Un lien 
 ni « Ma ville », ni vos zones. Votre lycée n'est jamais envoyé. Le lien « Transférer sur mon autre appareil » porte, après le « # », les numéros des
 formations de votre liste et votre profil, moyenne comprise, jamais votre académie, votre lycée ni votre ville : il n'est pas
 envoyé au site et sert à vous seul. Ces demandes ne sont ni enregistrées ni reliées à vous par {SITE}. Vous pouvez tout effacer depuis « Mon profil » ou en vidant les données du site dans votre navigateur.</p>
+<p><strong>Sur un ordinateur partagé</strong> (CDI, salle informatique, bibliothèque), cochez dans « Mon profil » la case
+« Ordinateur partagé » : votre profil et votre liste ne sont alors gardés que dans l'onglet ouvert et s'effacent quand vous
+le fermez. Rien ne reste pour la personne suivante.</p>
 <h2>2. Mesure d'audience, sans cookie</h2>
 <p>{SITE} compte ses visites pour s'améliorer, sans cookie et sans rien lire sur votre appareil. Aucune adresse IP et aucun
 identifiant de navigateur n'est enregistré : un visiteur est un pseudonyme. Il est calculé à chaque demande à partir de
@@ -178,6 +181,10 @@ votre adresse IP, du nom de votre navigateur et de la date du jour, avec une cl�
 calcul puis sont oubliés ; seul le pseudonyme est gardé, il change chaque jour et ne permet pas de relier deux visites. Seuls des compteurs par jour sont conservés, {A.RETENTION_DAYS} jours au plus. Les
 recherches tapées sont normalisées (e-mails, adresses web et nombres masqués) et n'apparaissent dans les statistiques que si
 au moins {A.K_ANON} visiteurs différents les ont tapées.</p>
+<p>Le site compte aussi quelques actions, sans jamais la formation concernée : un vœu ajouté à la liste, un plan B ouvert,
+un onglet de fiche ouvert. Quand vous lisez votre liste dans « Mes vœux », il compte une seule réponse, oui ou non : votre
+liste a-t-elle au moins un vœu de sécurité sûr ? Ni la liste ni ses formations ne sont envoyées pour cela. Une réponse est
+comptée par visiteur et par jour, et le résultat n'est affiché que s'il y a au moins {A.K_ANON} réponses.</p>
 <p>Cette mesure sert uniquement aux statistiques de {SITE} (intérêt légitime de l'éditeur : savoir quelles pages servent,
 pour améliorer le site), n'est croisée avec aucun autre traitement et ne suit personne d'un site à l'autre. Si votre navigateur envoie le signal « Ne pas me pister » (Do Not Track) ou Global Privacy Control,
 aucune mesure n'est faite.</p>
