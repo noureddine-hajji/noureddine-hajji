@@ -4,6 +4,7 @@
  "tests/test_admis.py": 367,
  "tests/test_adulte.py": 15,
  "tests/test_aides.py": 25,
+ "tests/test_apercu.py": 30,
  "tests/test_appel.py": 68,
  "tests/test_apprentissage_voeux.py": 10,
  "tests/test_apresjuin.py": 6,

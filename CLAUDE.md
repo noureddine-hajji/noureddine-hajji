@@ -1123,6 +1123,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   resume, GitHub Revert, external probe on `/readyz`); a name it quotes must be the workflows'. `suptracker-miroir.yml`: monthly
   release `miroir-YYYY-MM-DD` (data minus warehouses + the warehouses, SHA-256), three kept, only `miroir-*` deleted. Red team
   `redteam_pic.py` (PI1-PI7).
+- **Before the merge (sprint « fiabilité et vitesse », PR A, owner 2026-11-30).** The browser checks run on every pull request
+  (`suptracker.yml` job « browser », `browser_nightly.py --shard i/3`, « test » waits for it; a new red team's seconds go in
+  `browser_nightly.SECONDS`) and nightly on main. Every Vercel preview is checked by `scripts/apercu.py` from
+  `suptracker-apercu.yml` (repository_dispatch `vercel.deployment.success`, main's code, check « Aperçu Vercel » on the deployed
+  commit; only `https://<name>.vercel.app`, outside data through env, exit 3 = protected = neutral; the bypass secret
+  `VERCEL_AUTOMATION_BYPASS_SECRET` to the deployment's host only). Red teams `redteam_apercu.py` (AP1-AP8), BN6.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

@@ -4132,6 +4132,38 @@ app itself and on six broken sites; the issue steps; the mirror's pack and keep 
 procedure's words against the workflows' names and the peak dates; 18 seeded bugs all caught. Red team S6 / S7 follow the new
 schedules.
 
+## Contrôles avant la fusion (sprint « fiabilité et vitesse », PR A, owner 2026-11-30)
+
+The nightly browser checks (`suptracker-browser.yml`) had been red for six nights on main: a check after the merge lets a
+regression reach the live site. Two guards now run BEFORE the merge.
+
+- **The browser checks on every pull request.** The CI workflow (`suptracker.yml`) has a « browser » job: the 33 red teams of
+  `browser_nightly.py` on the pull request's own code and committed warehouse, split over 3 runners (`--shard i/3`, each red team
+  in exactly one shard, balanced by its measured seconds `SECONDS`, about 9 minutes each), same pinned Playwright, axe-core and
+  runner image as the nightly. The « test » check waits for them. A failure keeps 2,000 characters of its reason in the report (240
+  cut MB5's off).
+- **The Vercel preview, checked.** When Vercel finishes a pull request's deployment it sends `vercel.deployment.success`;
+  `suptracker-apercu.yml` (main's own code, never the pull request's) runs `scripts/apercu.py` against that deployment and posts
+  the check « Aperçu Vercel » on the pull request's commit: the deployed commit is the pull request's, the live monitor's checks
+  (assets, caches, Mes vœux never cached, the search layer), and 8 pages opened in Chromium on a phone and a wide screen (home,
+  search, keyword, formation, Mes vœux, Où je me situe, Mon profil, the indexable page): drawn, titled, 0 JavaScript error, no
+  horizontal scroll. Only `https://<name>.vercel.app` is accepted from the event, and its address and commit reach the shell
+  through the environment only.
+- **A protected preview.** If Vercel Authentication protects previews, the check is « neutral » and says what to do: in Vercel,
+  Settings > Deployment Protection > « Protection Bypass for Automation », then the value as the GitHub Actions secret
+  `VERCEL_AUTOMATION_BYPASS_SECRET`. The header `x-vercel-protection-bypass` then goes to the deployment's own host only (never
+  to the map tiles or any other host).
+- **The six red nights, fixed.** On a phone the search card's three buttons fit one line again (the card's precision line had
+  pushed « Fiche » to a second row: 680 px cards on a 656 px screen, UC8) and the official rate stays on one line; on a wide
+  screen the « Filtres gardés » reset is a link of its sentence (the map shows its first 258 px on the first screen again, CR8);
+  the « Réinitialiser les filtres » button keeps its text inside its edge.
+
+Red team `redteam_apercu.py` (AP1-AP8): 20 hostile addresses refused; the secret only on the deployment's requests; the verdict
+on the app itself (a wrong commit fails, a 401 or an SSO redirect is « protected », a broken site fails); the workflow's
+triggers, permissions and outside data; the script against the app on 127.0.0.1 in a browser (nightly); the French report;
+22 seeded bugs all caught. Red team BN6 (`redteam_navigateur.py`) checks the pull request's job and the shard plan, S7 the
+« test » gate.
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and

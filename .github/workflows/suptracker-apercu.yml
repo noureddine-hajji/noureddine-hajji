@@ -1,0 +1,77 @@
+# Sprint « fiabilité et vitesse », PR A (owner, 2026-11-30): check every Vercel PREVIEW of a pull request before the merge.
+# Vercel sends `vercel.deployment.success` when a deployment is ready; this workflow (always MAIN's code: a repository_dispatch
+# runs the default branch's workflow and scripts, never the pull request's) runs scripts/apercu.py against that deployment and
+# posts the verdict as the check « Aperçu Vercel » on the deployed commit, so it shows on the pull request.
+# A preview behind Vercel Authentication needs the secret VERCEL_AUTOMATION_BYPASS_SECRET (Vercel > Settings > Deployment
+# Protection > Protection Bypass for Automation); without it the check is « neutral » and says how to add it.
+# By hand: Actions > suptracker-apercu > Run workflow, with the deployment's address and its commit.
+name: suptracker-apercu
+on:
+  repository_dispatch:
+    types: [vercel.deployment.success]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Adresse du déploiement (https://….vercel.app)"
+        required: true
+      sha:
+        description: "Commit déployé (40 caractères)"
+        required: true
+concurrency:
+  group: suptracker-apercu-${{ github.event.client_payload.git.sha || inputs.sha }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  checks: write
+jobs:
+  apercu:
+    # production deployments are the live site: the monitor (suptracker-monitor.yml) watches it
+    if: github.event_name == 'workflow_dispatch' || github.event.client_payload.environment != 'production'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: suptracker/scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm install -g playwright@1.56.1
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+          npx -y playwright@1.56.1 install --with-deps chromium
+      # the event's address and commit are outside data: read from the environment, never pasted into a shell line, and the
+      # script refuses anything but https://<name>.vercel.app and a hexadecimal commit
+      - name: Check the preview
+        id: check
+        env:
+          URL: ${{ github.event.client_payload.url || inputs.url }}
+          SHA: ${{ github.event.client_payload.git.sha || inputs.sha }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set +e
+          python suptracker/scripts/apercu.py "$URL" --sha "$SHA" --report "$RUNNER_TEMP/report.md"
+          code=$?
+          case "$code" in 0) c=success ;; 3) c=neutral ;; *) c=failure ;; esac
+          echo "conclusion=$c" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          test "$code" = 0 -o "$code" = 3
+      - name: Post the check on the deployed commit
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.client_payload.git.sha || inputs.sha }}
+          CONCLUSION: ${{ steps.check.outputs.conclusion || 'failure' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "$SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "::warning::no commit to post the check on"; exit 0; }
+          test -f "$RUNNER_TEMP/report.md" || echo "Le contrôle n'a pas pu démarrer : $RUN_URL" > "$RUNNER_TEMP/report.md"
+          jq -n --arg sha "$SHA" --arg c "$CONCLUSION" --arg url "$RUN_URL" --rawfile s "$RUNNER_TEMP/report.md" \
+            '{name: "Aperçu Vercel", head_sha: $sha, status: "completed", conclusion: $c, details_url: $url,
+              output: {title: (if $c == "success" then "Aperçu vérifié" elif $c == "neutral" then "Aperçu protégé : contrôle impossible" else "Aperçu en échec" end),
+                       summary: ($s | .[0:60000])}}' \
+            | gh api "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null

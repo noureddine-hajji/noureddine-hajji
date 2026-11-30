@@ -23,6 +23,8 @@ RETRIES, PAUSE = 2, 2.0
 # the vœux peak, (month, day) to (month, day) included, UTC: the official 2027 calendar's list opens on 18 January and the last
 # confirmations close on 1 April; the hourly check starts three days before (owner, 2026-11-29)
 PEAK = ((1, 15), (4, 1))
+# headers added to every request of this site only (scripts/apercu.py: Vercel's protection-bypass header for a preview; empty here)
+EXTRA: dict[str, str] = {}
 
 
 def in_peak(d: dt_.date) -> bool:
@@ -31,7 +33,7 @@ def in_peak(d: dt_.date) -> bool:
 
 def get(base: str, path: str, timeout: float, body: dict | None = None) -> tuple[int, dict, bytes, float]:
     """A GET, or with `body` a POST of that JSON (how the page asks the list routes since sprint 1, PR 1.2)."""
-    headers = {"User-Agent": UA, "DNT": "1", "Accept-Encoding": "identity"}
+    headers = {"User-Agent": UA, "DNT": "1", "Accept-Encoding": "identity", **EXTRA}
     data = None
     if body is not None:
         data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"

@@ -452,7 +452,8 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .badge.statut { font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
 .badge.sel { border-color: var(--ink); }
 .crates { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.cofficiel { display: flex; align-items: baseline; gap: 6px; }
+.cofficiel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.cofficiel > .cf-k, .cofficiel > .cf-big { white-space: nowrap; }
 .cf-big { font-family: var(--font-display); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 .cbacs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .cbacs .cb-k { color: var(--muted); }
@@ -825,6 +826,11 @@ footer .legal-links a { min-height: 24px; display: inline-flex; align-items: cen
 .dd-panel i.lg-cible { border-radius: 2px; }
 .dd-panel i.lg-ambitieux { clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; }
 .dd-note { flex-basis: 100%; margin: 4px 0 0; }
+/* sprint FV (2026-11-30): the reset button keeps its text inside its ink edge (it had the .linkish zero padding); on a wide
+   screen the « Filtres gardés » line's reset link is a link of the sentence, not a 44 px tall block (red team CR8: the map's first
+   250 px on the first screen; a phone keeps the 44 px tap target) */
+.dd-reset { padding: 4px 12px; }
+@media (min-width: 521px) { .cs-restored .linkish { min-height: 0; padding-block: 0; } }
 /* the dropdowns sit under a "Filtrer" fold on a phone (the list comes first there); always open on a wide screen */
 .dd-fold { margin-top: 12px; }
 .dd-fold > summary { margin-bottom: 8px; }
@@ -1110,8 +1116,14 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
   .tabpanel .card { margin-bottom: 6px; }
   table.stack tr { padding: 6px 0; }
   table.stack td { padding: 1px 0; }
-  .result.rc.carte-rc { padding: 7px 10px; margin-bottom: 7px; border-top-width: 2px; border-bottom-width: 2px; border-right-width: 2px; }
+  .result.rc.carte-rc { padding: 7px 8px; margin-bottom: 7px; border-top-width: 2px; border-bottom-width: 2px; border-right-width: 2px; }
   .rc-badges .badge { padding: 0 6px; line-height: 1.35; }
+  /* sprint FV (2026-11-30, red team UC8): « Ajouter à mes vœux », « Comparer » and « Fiche → » on ONE line of a 393 px phone
+     (the third one wrapped once the card printed its precision line: 50 px more per card); the tap targets stay 44 px tall */
+  .carte-results.card { padding-inline: 8px; }
+  .ctools { gap: 4px; }
+  .ctools > button { padding-inline: 6px; }
+  .ctools > a { padding-inline: 2px; }
   .tabpanel p, .carte-results p { margin-block: 0.6em; }
   .summary .sum-grid { margin-top: 6px; }
   /* the profile bar in two rows: the profile, then the list's alert and zone counts on one swipeable line */

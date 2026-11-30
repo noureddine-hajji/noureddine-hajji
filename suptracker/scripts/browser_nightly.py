@@ -5,7 +5,11 @@ lengths, the map, the speed budgets...) SKIPS itself there, silently. Three of t
 seeing it. This script runs them all, on the committed warehouse, and FAILS on any skip: in the nightly workflow
 (.github/workflows/suptracker-browser.yml) a skipped browser check is a broken check.
 
-    python scripts/browser_nightly.py [--db data/suptracker.duckdb] [--only a11y,mobile] [--report out.md]
+    python scripts/browser_nightly.py [--db data/suptracker.duckdb] [--only a11y,mobile] [--shard 1/3] [--report out.md]
+
+Sprint « fiabilité et vitesse », PR A (owner, 2026-11-30): the same checks also run on every pull request, BEFORE the merge
+(.github/workflows/suptracker.yml, job « browser »), split over SHARDS runners by `--shard i/n` (each red team in exactly one
+shard, balanced by its measured seconds `SECONDS`): the nightly alone let a regression reach the live site (6 red nights).
 
 Exit 0 when every red team passes with its browser checks really run; 1 otherwise. The report (Markdown) lists each red
 team, its browser checks, their verdict and the first line of every failure: the workflow posts it in an issue.
@@ -13,6 +17,7 @@ team, its browser checks, their verdict and the first line of every failure: the
 from __future__ import annotations
 
 import argparse
+import re
 import importlib
 import inspect
 import shutil
@@ -48,6 +53,7 @@ SUITE = {
     "jury": ("JU6",),
     "portes": ("PO6",), "transfert": ("TF7",),
     "prive": ("PV6",),
+    "apercu": ("AP5",),
     "partage": ("PT3",),
     "lecture": ("LE8",),
     "masque": ("MQ6",),
@@ -64,6 +70,28 @@ SUITE = {
     "vitesse": ("VT6",),
 }
 SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
+# seconds each red team took on a GitHub runner (nightly of 2026-11-28; prive and partage: their first local runs): the shard
+# plan only, never a budget. A red team missing here counts SECONDS_DEFAULT
+SECONDS = {"a11y": 207, "carterecherche": 60, "chiffres": 53, "coherence": 43, "conformite": 28, "design": 68, "evolution": 22,
+           "fiche_telephone": 20, "filtres": 34, "guide": 36, "langage": 245, "unchiffre": 50, "adulte": 30, "compris": 20,
+           "jury": 18, "portes": 50, "transfert": 12, "prive": 30, "partage": 30, "apercu": 40, "lecture": 22, "masque": 40, "reprise": 15,
+           "mobile": 15, "moyenne": 23, "navigation": 32, "recherche": 38, "securite": 41, "seo": 181, "tauxprofil": 35,
+           "ux": 89, "visuel": 42, "vitesse": 38}
+SECONDS_DEFAULT = 40
+DETAIL_MAX = 2000  # characters of a failure kept in the report (240 until 2026-11-30 cut MB5's reason off)
+SHARDS = 3        # the pull-request job's runners (suptracker.yml); ~13 minutes of checks each
+
+
+def shard_plan(names: list[str], n: int) -> list[list[str]]:
+    """The red teams in n groups of about equal measured time (longest first, each to the lightest group): every red team in
+    exactly one group, the same plan on every runner (deterministic: ties by name)."""
+    groups = [[] for _ in range(n)]
+    load = [0] * n
+    for name in sorted(names, key=lambda x: (-SECONDS.get(x, SECONDS_DEFAULT), x)):
+        i = min(range(n), key=lambda k: (load[k], k))
+        groups[i].append(name)
+        load[i] += SECONDS.get(name, SECONDS_DEFAULT)
+    return groups
 
 
 def check_id(name: str) -> str:
@@ -107,7 +135,7 @@ def judge(name: str, results: list[dict], ids: tuple[str, ...]) -> list[str]:
             problems.append(f"{i}: skipped ({str(r.get('detail'))[:160]})")
     for r in results:
         if not r.get("ok"):
-            problems.append(f"{check_id(r['check'])}: {str(r.get('detail', '')).splitlines()[0][:240] if r.get('detail') else 'failed'}")
+            problems.append(f"{check_id(r['check'])}: {str(r.get('detail', '')).splitlines()[0][:DETAIL_MAX] if r.get('detail') else 'failed'}")
     return problems
 
 
@@ -116,12 +144,20 @@ def main(argv=None) -> int:
     ap.add_argument("--db", type=Path, default=ROOT / "data" / "suptracker.duckdb")
     ap.add_argument("--only", default="", help="comma-separated red teams (default: all)")
     ap.add_argument("--report", type=Path, default=None, help="write a Markdown report here")
+    ap.add_argument("--shard", default="", help="i/n: only the i-th of n groups of red teams (pull-request runners)")
     a = ap.parse_args(argv)
     names = [n for n in (a.only.split(",") if a.only else SUITE) if n]
     unknown = [n for n in names if n not in SUITE]
     if unknown:
         print(f"unknown red teams: {unknown}")
         return 2
+    if a.shard:
+        m = re.fullmatch(r"(\d+)/(\d+)", a.shard)
+        if not m or not 1 <= int(m.group(1)) <= int(m.group(2)):
+            print(f"bad --shard {a.shard!r} (expected i/n)")
+            return 2
+        names = shard_plan(names, int(m.group(2)))[int(m.group(1)) - 1]
+        print(f"shard {a.shard}: {', '.join(names)}", flush=True)
     lines, failed = ["| Red team | Browser checks | Result | Time |", "|---|---|---|---|"], {}
     why = browser_ready()
     if why or not a.db.exists():
