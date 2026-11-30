@@ -485,6 +485,35 @@ class _HeadOnly(Response):
         await send({"type": "http.response.body", "body": b""})
 
 
+# Sprint 1, PR 1.2 (owner, 2026-11-29): the student's personal lists never travel in an address. The host keeps the requested
+# address, search parameters included, in its technical logs (an hour on the current plan) beside the IP address: a list of
+# vœux there is personal data of a minor. The page asks these routes with POST {"params": "<the same query string>"}; the
+# server reads it exactly as the GET (the routes do not change; a GET still works for scripts and the red teams). Never for a
+# shared-cached route (its coarse profile is what makes it cacheable: said on the privacy page).
+PRIVE_ROUTES = ("/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux", "/api/apres-juin/voeux",
+                "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics")
+PRIVE_MAX = 2000
+
+
+@app.middleware("http")
+async def _prive(request: Request, call_next):
+    if request.method != "POST" or request.url.path not in PRIVE_ROUTES:
+        return await call_next(request)
+    if (request.headers.get("content-type") or "").split(";")[0].strip().lower() != "application/json":
+        return JSONResponse({"detail": "corps JSON attendu"}, status_code=415)
+    raw = await request.body()
+    try:
+        params = json.loads(raw) if len(raw) <= PRIVE_MAX + 50 else None
+    except ValueError:
+        params = None
+    params = params.get("params") if isinstance(params, dict) else None
+    if not isinstance(params, str) or len(params) > PRIVE_MAX:
+        return JSONResponse({"detail": "paramètres invalides"}, status_code=422)
+    request.scope["method"] = "GET"
+    request.scope["query_string"] = params.encode("utf-8")
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def _security(request: Request, call_next):
     """Sprint Q2: the security headers on EVERY answer, errors included (securite.py); HEAD answered as GET without a body

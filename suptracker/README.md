@@ -4061,6 +4061,31 @@ small defects; each is fixed with its red-team check and seeded bugs.
   in plain words (« Peu d'admis (9) : les parts d'admis par bac, par mention ou par origine reposent sur trop peu d'élèves… »); every
   other warning stays on top. MB5 passes (1,563 px).
 
+## Rien de personnel dans les adresses (sprint 1, PR 1.2, owner 2026-11-29)
+
+SupCompass is used by minors. The host keeps every requested ADDRESS, query string included, in its technical logs beside the
+IP address (an hour on the current plan). Until now Mes vœux asked `/api/voeux?ids=…&serie=…&spe1=…`: the student's whole list
+and profile sat in those logs.
+
+- **The list goes in the body.** The eight routes that read the student's list (`api.PRIVE_ROUTES` = app.js `API_PRIVE`: Mes vœux,
+  Compléter ma liste, the list outside terminale, after 1 June, the apprenticeship list, « Avant de confirmer », the list's open
+  days and their .ics) are asked with `POST {"params": "<the same query string>"}`. One middleware (`_prive`) reads it as the GET:
+  the routes, their validation and their answers do not change, and a GET still works for scripts and the red teams. A non-JSON
+  body is a 415, a bad one a 422; a POST anywhere else stays 405. These routes were already `no-store`: nothing slows down.
+- **The page** sends them through ONE function, `apiFetch` (used by `api()`): the call sites are unchanged. The .ics of the list
+  is a button that posts the codes and saves the file from a blob (it was a link carrying the codes).
+- **What stays in an address.** « Où je me situe », the map's zones and Plan B send the coarse profile (series, specialties,
+  mention band, académie when given) and NO formation of the list: their answers are the same for every student of that profile,
+  which is what lets the host cache them before the vœux peak. The privacy page says it.
+- **Privacy page.** It says the list is in the body; what the cached addresses carry; that the audience pseudonym is computed at
+  each request from the IP address, the browser's name and the day with a secret key, then the IP and browser are forgotten
+  (`analytics.visitor_id`'s own inputs); and the legal basis of the audience count (the publisher's legitimate interest).
+
+Red team `redteam_prive.py` (PV1-PV7): one closed list (server = page = the red team's own list; every no-store GET route taking
+`ids` must be in it), POST = GET on the real warehouse (status, type, bytes) with the 415 / 422 / 405 cases, the page's own
+transport run in Node, no private route in any address of the page code, the privacy words matched to the code, a browser run on a
+phone (no `ids=` in any address, the .ics downloads), 10 seeded bugs all caught.
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and

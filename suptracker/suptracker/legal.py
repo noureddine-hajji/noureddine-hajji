@@ -149,8 +149,8 @@ sont enregistrés <strong>uniquement dans votre navigateur</strong> (stockage lo
 <p>Les brouillons de projet de formation motivé que vous écrivez sur {SITE}, et les points que vous y cochez, restent eux aussi
 dans votre navigateur : ils ne sont jamais envoyés au site. Vous pouvez les effacer formation par formation, ou en vidant les
 données du site dans votre navigateur.</p>
-<p>Pour lire les formations selon votre profil, la page envoie au serveur, dans l'adresse de la demande et sans aucun
-identifiant, ce dont le calcul a besoin :</p>
+<p>Pour lire les formations selon votre profil, la page envoie au serveur, sans aucun identifiant, ce dont le calcul a
+besoin :</p>
 <ul class="legal-list">
 <li>la série, les spécialités et la tranche de mention, pour situer chaque formation ;</li>
 <li>la ligne de votre bac technologique ou professionnel (série et spécialités, ou spécialité), seulement pour lire votre liste de vœux ;</li>
@@ -158,6 +158,12 @@ identifiant, ce dont le calcul a besoin :</p>
 formations, pour présenter d'abord les formations de votre académie (pour « Je me réoriente », elle reste dans votre navigateur) ;</li>
 <li>les codes des formations de votre liste de vœux, pour la lire, et ceux de votre liste à part de vœux en apprentissage.</li>
 </ul>
+<p><strong>Votre liste de vœux</strong> (les codes de ses formations, avec votre profil) est envoyée dans le corps de la
+demande, jamais dans son adresse : elle ne figure donc pas dans les journaux techniques de l'hébergeur. Pour situer les
+formations (« Où je me situe », la carte, le plan B), la page met dans l'adresse votre série, vos spécialités, votre tranche
+de mention et votre académie si vous l'avez indiquée. Ces adresses ne contiennent aucune formation de votre liste. Les
+réponses sont les mêmes pour tous les élèves du même profil : l'hébergeur peut les garder en mémoire, et le site reste rapide. Il
+peut aussi garder ces adresses, avec l'adresse IP, brièvement dans ses journaux techniques.</p>
 <p>La recherche de formations envoie les mots que vous tapez et, si vous l'avez indiquée dans votre profil, votre académie :
 entre deux formations aussi proches de vos mots, celle de votre académie passe en premier ; elle ne retire aucune formation. Le lieu choisi (ville, département, région ou
 académie), votre moyenne et les filtres restent dans votre navigateur. Un lien de recherche partagé porte, après le
@@ -167,12 +173,13 @@ formations de votre liste et votre profil, moyenne comprise, jamais votre acadé
 envoyé au site et sert à vous seul. Ces demandes ne sont ni enregistrées ni reliées à vous par {SITE}. Vous pouvez tout effacer depuis « Mon profil » ou en vidant les données du site dans votre navigateur.</p>
 <h2>2. Mesure d'audience, sans cookie</h2>
 <p>{SITE} compte ses visites pour s'améliorer, sans cookie et sans rien lire sur votre appareil. Aucune adresse IP et aucun
-identifiant de navigateur n'est enregistré : un visiteur est un pseudonyme calculé pour la journée, qui change chaque jour
-et ne permet pas de relier deux visites. Seuls des compteurs par jour sont conservés, {A.RETENTION_DAYS} jours au plus. Les
+identifiant de navigateur n'est enregistré : un visiteur est un pseudonyme. Il est calculé à chaque demande à partir de
+votre adresse IP, du nom de votre navigateur et de la date du jour, avec une clé secrète du site. L'adresse IP et le navigateur servent à ce
+calcul puis sont oubliés ; seul le pseudonyme est gardé, il change chaque jour et ne permet pas de relier deux visites. Seuls des compteurs par jour sont conservés, {A.RETENTION_DAYS} jours au plus. Les
 recherches tapées sont normalisées (e-mails, adresses web et nombres masqués) et n'apparaissent dans les statistiques que si
 au moins {A.K_ANON} visiteurs différents les ont tapées.</p>
-<p>Cette mesure sert uniquement aux statistiques de {SITE}, n'est croisée avec aucun autre traitement et ne suit personne
-d'un site à l'autre. Si votre navigateur envoie le signal « Ne pas me pister » (Do Not Track) ou Global Privacy Control,
+<p>Cette mesure sert uniquement aux statistiques de {SITE} (intérêt légitime de l'éditeur : savoir quelles pages servent,
+pour améliorer le site), n'est croisée avec aucun autre traitement et ne suit personne d'un site à l'autre. Si votre navigateur envoie le signal « Ne pas me pister » (Do Not Track) ou Global Privacy Control,
 aucune mesure n'est faite.</p>
 <h2>3. Formulaire de contact</h2>
 <p>Si vous écrivez avec le {_contact_link()}, sont conservés : le sujet choisi, votre message, la page et la formation

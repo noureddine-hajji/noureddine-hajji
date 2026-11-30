@@ -107,8 +107,18 @@ function apiErrorText(detail) {
   if (typeof detail === "string" && detail) return detail;
   return "La page n'a pas pu être chargée (demande refusée par le serveur). Rechargez-la ou revenez à l'accueil.";
 }
+// Sprint 1, PR 1.2 (owner, 2026-11-29): a personal list (codes + profile) never travels in an address (the host's logs keep
+// addresses beside the IP): these routes are asked with POST, the query string in the JSON body (api.PRIVE_ROUTES, same list).
+const API_PRIVE = ["/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux", "/api/apres-juin/voeux",
+  "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics"];
+function apiFetch(path) {
+  const i = path.indexOf("?"), route = i < 0 ? path : path.slice(0, i);
+  if (!API_PRIVE.includes(route)) return fetch(path);
+  return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }) });
+}
 async function api(path) {
-  const r = await fetch(path);
+  const r = await apiFetch(path);
   if (!r.ok) {
     let msg = r.statusText;
     try { msg = (await r.json()).detail || msg; } catch (_) { /* non-JSON error body */ }
@@ -172,6 +182,21 @@ function appVoeuButton(cod) {
   return `<button type="button" class="small" data-appvoeu="${esc(cod)}" aria-pressed="${l.inV}"${l.full ? ` disabled title="${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste"` : ""}>${l.text}</button>`;
 }
 // one delegated handler: the button lives in cards drawn by several pages (search, map, formation page)
+// The .ics of the list is asked like the list (POST, codes in the body: never in an address), then saved from a blob.
+document.addEventListener("click", async (e) => {
+  const b = e.target && e.target.closest ? e.target.closest("[data-jpoics]") : null;
+  if (!b || b.disabled) return;
+  b.disabled = true;
+  try {
+    const r = await apiFetch(`/api/jpo/liste.ics?${b.dataset.jpoics}`);
+    if (!r.ok) throw new Error(String(r.status));
+    const url = URL.createObjectURL(await r.blob()), a = document.createElement("a");
+    a.href = url; a.download = "portes-ouvertes-ma-liste.ics"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (_) {
+    b.insertAdjacentHTML("afterend", `<span class="small" role="status"> Le fichier n'a pas pu être préparé. Réessayez.</span>`);
+  } finally { b.disabled = false; }
+});
 document.addEventListener("click", (e) => {
   const b = e.target && e.target.closest ? e.target.closest("[data-appvoeu]") : null;
   if (!b || b.disabled) return;
@@ -2970,7 +2995,7 @@ function jpoListeCard(L, ids) {
     ${evs.length > JPO_LISTE_FIRST ? `<details><summary class="small">Voir les ${fmt(evs.length - JPO_LISTE_FIRST)} autres dates</summary><ul class="jpo-list">${evs.slice(JPO_LISTE_FIRST).map(line).join("")}</ul></details>` : ""}
     ${sans ? `<details${evs.length ? "" : " open"}><summary class="small">Sans date à venir (${fmt(without.length)})</summary><ul class="small">${sans}</ul></details>` : ""}
     ${conc.map((k) => `${jpoConcours(k, today)}<p class="small">Formations de votre liste concernées : ${k.formations.map((c) => fname(fs.find((f) => f.cod_aff_form === c) || { cod_aff_form: c })).join(" ; ")}.</p>`).join("")}
-    <div class="toolbar no-print">${evs.length || coming ? `<a class="btnlink" href="/api/jpo/liste.ics?${q}" download>Ajouter ces dates à mon agenda (.ics)</a>` : ""}<a href="#/portes-ouvertes">Toutes les portes ouvertes près de chez moi</a></div>
+    <div class="toolbar no-print">${evs.length || coming ? `<button type="button" class="btn-sec" data-jpoics="${esc(q.toString())}">Ajouter ces dates à mon agenda (.ics)</button>` : ""}<a href="#/portes-ouvertes">Toutes les portes ouvertes près de chez moi</a></div>
     <p class="muted small">Sources : Onisep, Idéo-Structures (licence ODbL), la fiche Parcoursup de la formation, le site de l'établissement et celui du concours. Vérifiez la date sur le site de l'établissement avant de vous déplacer. Pour lire ces dates, la page envoie seulement les codes des formations de votre liste ; rien n'en est enregistré.</p></section>`;
 }
 async function loadJpoListe(ids, marker) {

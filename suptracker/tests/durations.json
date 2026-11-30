@@ -62,6 +62,7 @@
  "tests/test_portes.py": 510,
  "tests/test_poursuite.py": 794,
  "tests/test_prevision.py": 440,
+ "tests/test_prive.py": 15,
  "tests/test_probe.py": 0,
  "tests/test_projet.py": 65,
  "tests/test_public.py": 30,

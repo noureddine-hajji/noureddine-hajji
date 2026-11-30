@@ -461,7 +461,7 @@ def po5(c: Ctx):
     first = card.split("<details>")[0]
     if first.count("<li>") != 5 or card.count("<li>") < 7 or "Voir les 2 autres dates" not in card or "Sans date à venir (1)" not in card:
         bad.append("five dates first, the others folded; the formations without a coming date listed")
-    if "/api/jpo/liste.ics?ids=1%2C2%2C3" not in card or "rien n'en est enregistré" not in card:
+    if 'data-jpoics="ids=1%2C2%2C3"' not in card or "rien n'en est enregistré" not in card:
         bad.append("the .ics link or the privacy sentence")
     view = top(c.js, "viewPortesOuvertes")
     if "${x.remarque ? ` (${esc(x.remarque)})` : \"\"}" not in view or "poNearest(x, home)" not in view \
@@ -490,7 +490,7 @@ const { chromium } = require('playwright');
       localStorage.setItem('villeDepart', JSON.stringify({ nom: 'Lyon', dep: '69', lat: 45.764, lon: 4.8357 })); }, codes);
     await p.goto(base + '/#/voeux'); await p.waitForSelector('#vx-jpo h2', { timeout: 90000 }).catch(() => {});
     const liste = await p.evaluate(() => { const s = document.getElementById('vx-jpo'); return s ? { h: (s.querySelector('h2') || {}).textContent || '',
-      ics: !!s.querySelector('a[href^="/api/jpo/liste.ics?ids="]') } : null; });
+      ics: !!s.querySelector('button[data-jpoics^="ids="]') } : null; });
     await p.goto(base + '/#/portes-ouvertes'); await p.waitForSelector('#po-list p', { timeout: 90000 }).catch(() => {});
     const before = await p.evaluate(() => (document.querySelector('#po-list [role=status]') || {}).textContent || '');
     await p.selectOption('#po-type', 'ligne').catch(() => {});

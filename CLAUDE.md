@@ -1102,6 +1102,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's
   commune everywhere its distance is shown, only when the cartographie's own point is that point (<= 5 km; Codex) (`carte.ville_cours`, CO9).
+- **Personal lists out of addresses (sprint 1, PR 1.2, owner 2026-11-29).** A route that reads the student's list is in
+  `api.PRIVE_ROUTES` = app.js `API_PRIVE`: the page asks it with `POST {"params": "<query string>"}` through `apiFetch` (inside
+  `api()`), the `_prive` middleware reads it as the GET (415 non-JSON, 422 bad body; POST elsewhere stays 405); never a link or a
+  hand-made fetch carrying the codes (the list's .ics is a button). A new no-store route taking `ids` goes in both lists. The coarse
+  shared-cached routes (stage 2, map zones, Plan B) keep their GET and carry no list. The privacy page says both, and the
+  pseudonym's real inputs (IP + browser + day, secret key, not stored) and legal basis. Red team `redteam_prive.py` (PV1-PV7).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
