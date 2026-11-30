@@ -350,7 +350,7 @@ def vt6(c: Ctx):
             ids = [r[0] for r in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year) ORDER BY cod_aff_form LIMIT 4").fetchall()]
         job = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/metiers", timeout=120).read())["rows"]
         job = next((r[0] for r in job if r[1].lower().startswith("infirmier")), job[0][0])        # a job with diplomas
-        script.write_text(PHONE_JS.replace("__PORT__", str(port)).replace("__COD__", str(cod)).replace("__IDS__", json.dumps(ids))
+        script.write_text(PHONE_JS.replace("__BASE__", f"http://127.0.0.1:{port}").replace("__COD__", str(cod)).replace("__IDS__", json.dumps(ids))
                           .replace("__JOB__", str(job)))
         r = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=600)
         out = (r.stdout or "").strip().splitlines()
@@ -383,7 +383,7 @@ const { chromium, devices } = require('playwright');
   // the list of formations absent from the latest map (lot 1 PR 12, no parameter, public cache) is counted apart: once at most
   let mapReq = 0, absReq = 0; p.on('request', (r) => { if (/\/api\/carte\/absentes/.test(r.url())) absReq++; else if (/\/api\/carte/.test(r.url())) mapReq++; });
   let t0 = Date.now();
-  await p.goto('http://127.0.0.1:__PORT__/#/carte');
+  await p.goto('__BASE__/#/carte');
   await p.waitForFunction(() => document.querySelector('#carte-items [data-pick]'), null, { timeout: 60000 }).catch(() => {});
   out.list = Date.now() - t0;
   await p.waitForFunction(() => { const l = document.getElementById('carte-legend'); return l && !/chargement/.test(l.textContent) && /\d/.test(l.textContent); }, null, { timeout: 60000 }).catch(() => {});
@@ -407,7 +407,7 @@ const { chromium, devices } = require('playwright');
   await ctx.addInitScript((ids) => localStorage.setItem("voeux", JSON.stringify(ids)), __IDS__);
   // Mes vœux is a POST to the bare path since PR 1.2
   let vx = 0; p.on('request', (r) => { if (/\/api\/voeux(\?|$)/.test(r.url())) vx++; });
-  await p.goto('http://127.0.0.1:__PORT__/#/voeux');
+  await p.goto('__BASE__/#/voeux');
   await p.waitForSelector('#view h1', { timeout: 60000 }).catch(() => {});
   await p.waitForTimeout(4000);
   out.voeux_requests = vx;
@@ -415,13 +415,13 @@ const { chromium, devices } = require('playwright');
   // « Où je me situe » with a profile: the table of filières
   ({ ctx, p } = await page(true));
   t0 = Date.now();
-  await p.goto('http://127.0.0.1:__PORT__/#/parcours');
+  await p.goto('__BASE__/#/parcours');
   await p.waitForSelector('#view [data-type]', { timeout: 60000 }).catch(() => {});
   out.parcours = Date.now() - t0;
   await ctx.close();
   // the jobs: the catalogue searched in the browser, then a job page opened from a link
   ({ ctx, p } = await page(false));
-  await p.goto('http://127.0.0.1:__PORT__/#/metiers');
+  await p.goto('__BASE__/#/metiers');
   await p.waitForSelector('#mq', { timeout: 60000 }).catch(() => {});
   t0 = Date.now();
   await p.fill('#mq', 'infirm');
@@ -430,14 +430,14 @@ const { chromium, devices } = require('playwright');
   await ctx.close();
   ({ ctx, p } = await page(false));
   t0 = Date.now();
-  await p.goto('http://127.0.0.1:__PORT__/metier/__JOB__');
+  await p.goto('__BASE__/metier/__JOB__');
   await p.waitForSelector('#view details.dip', { timeout: 60000 }).catch(() => {});
   out.metier = Date.now() - t0;
   await ctx.close();
   for (const [k, u] of [['home', '/'], ['formation', '/formation/__COD__']]) {
     ({ ctx, p } = await page(false));
     t0 = Date.now();
-    await p.goto('http://127.0.0.1:__PORT__' + u);
+    await p.goto('__BASE__' + u);
     await p.waitForSelector('#view h1', { timeout: 60000 }).catch(() => {});
     out[k] = Date.now() - t0;
     await ctx.close();

@@ -35,6 +35,33 @@ function listeIndic(l) {
     <p class="muted small">Une réponse par visiteur et par jour, la première lecture du jour. La liste elle-même n'est jamais enregistrée.</p>`;
 }
 
+// sprint « fiabilité et vitesse », PR B (owner, 2026-11-30): the speed real visitors live, read from bands (analytics.VITALS)
+const VITAL_LABEL = { lcp: "Affichage de la page (LCP)", inp: "Réponse à un geste (INP)", cls: "Stabilité de l'affichage (CLS)", ttfb: "Réponse du serveur (TTFB)" };
+const VITAL_BANDS = { lcp: ["moins d'1 s", "1 à 2,5 s", "2,5 à 4 s", "4 à 8 s", "plus de 8 s"], inp: ["moins de 0,1 s", "0,1 à 0,2 s", "0,2 à 0,5 s", "plus de 0,5 s"],
+  cls: ["moins de 0,05", "0,05 à 0,1", "0,1 à 0,25", "plus de 0,25"], ttfb: ["moins de 0,2 s", "0,2 à 0,8 s", "0,8 à 1,8 s", "1,8 à 4 s", "plus de 4 s"] };
+const VITAL_DEV = { mobile: "Téléphone", tablet: "Tablette", desktop: "Ordinateur" };
+function vitalCell(m, x, before) {
+  if (!x || x.verdict === "insuffisant") return `<td data-label="${esc(VITAL_LABEL[m])}" class="muted small">moins de 50 chargements</td>`;
+  const was = before && before.verdict !== "insuffisant" && before.verdict !== x.verdict ? ` <span class="muted small">(avant : ${esc(before.verdict)})</span>` : "";
+  return `<td data-label="${esc(VITAL_LABEL[m])}"><strong class="${x.verdict === "bon" ? "st-good" : x.verdict === "lent" ? "st-bad" : ""}">${esc(x.verdict)}</strong>${was}
+    <div class="muted small">3 chargements sur 4 : ${esc(VITAL_BANDS[m][x.p75 - 1])} ou mieux · ${pc(x.good, 0)} « bons » · n = ${fmt(x.n)}</div></td>`;
+}
+function vitesseCard(v, vp) {
+  if (!v) return "";
+  const devs = Object.keys(VITAL_DEV).filter((d) => v.loads[d]);
+  const ms = Object.keys(VITAL_LABEL);
+  const pages = Object.entries(v.pages).sort((a, b) => b[1].n - a[1].n);
+  return `<div class="card"><h2>Vitesse vécue par les visiteurs</h2>
+    <p class="muted small">Mesurée par le navigateur de chaque visiteur, une fois par chargement de page, en tranches (jamais un temps exact, ni la formation vue).
+    « Bon », « moyen », « lent » : les seuils de Google pour 3 chargements sur 4 (affichage 2,5 / 4 s, réponse 0,2 / 0,5 s, stabilité 0,1 / 0,25, serveur 0,8 / 1,8 s).
+    Safari ne mesure ni l'affichage ni la réponse à un geste : ses chargements ne comptent que pour le serveur et la stabilité.</p>
+    ${devs.length ? `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Appareil</th>${ms.map((m) => `<th>${esc(VITAL_LABEL[m])}</th>`).join("")}</tr>
+      ${devs.map((d) => `<tr><th scope="row">${VITAL_DEV[d]} <span class="muted small">${fmt(v.loads[d])} chargements</span></th>${ms.map((m) => vitalCell(m, v.devices[d][m], vp && vp.devices[d] && vp.devices[d][m])).join("")}</tr>`).join("")}
+    </table></div>` : `<p class="muted small">Aucune mesure sur la période.</p>`}
+    ${pages.length ? `<h3 style="margin-top:12px">Affichage selon la page d'arrivée</h3><div class="scroll"><table class="stack"><tr class="stack-head"><th>Page d'arrivée</th><th>Affichage (LCP)</th></tr>
+      ${pages.map(([r, x]) => `<tr><th scope="row">${esc(ROUTE_LABEL[r] || r)}</th>${vitalCell("lcp", x)}</tr>`).join("")}</table></div>` : ""}</div>`;
+}
+
 function tokenForm(msg) {
   $view.innerHTML = `<div class="card" style="max-width:520px"><h1>Audience · accès réservé</h1>
     <p class="muted small">Ce tableau de bord est réservé à l'éditeur du site. Saisissez votre jeton d'accès : il reste
@@ -274,6 +301,7 @@ async function viewStats(daysArg) {
     <div class="card"><h2>Provenance &amp; appareils</h2>${hbars(Object.entries(d.sources).filter(([, v]) => v).sort((a, b) => b[1] - a[1]), { labels: SOURCE_LABEL })}
       <h3 style="margin-top:12px">Appareils</h3>${hbars(Object.entries(d.devices), { labels: { mobile: "Mobile", tablet: "Tablette", desktop: "Ordinateur" } })}</div>
   </div>
+  ${vitesseCard(d.vitesse, d.vitesse_avant)}
   <div class="card"><h2>Qualité de la mesure</h2><table>
     <tr><td>Requêtes de robots écartées</td><td class="num">${fmt(q.bots_filtered)}</td></tr>
     <tr><td>Refus de mesure respectés (Do Not Track / GPC)</td><td class="num">${fmt(q.opt_out)}</td></tr>
@@ -284,7 +312,7 @@ async function viewStats(daysArg) {
     <tr><td>Recherches / fiches masquées sous le seuil d'anonymat</td><td class="num">${fmt(q.hidden_queries)} / ${fmt(q.hidden_fiches)}</td></tr>
     </table>${d.store.salt_configured ? "" : `<div class="warn" style="margin-top:8px">SUPTRACKER_ANALYTICS_SALT n'est pas défini : les visiteurs uniques peuvent être surestimés.</div>`}</div>
   <div class="card" id="msgs"><h2>Messages reçus</h2><p class="muted small">Chargement…</p></div>
-  <div class="card"><h2>Méthode</h2><p class="small muted">Aucun cookie, aucun identifiant, aucune adresse IP ni user agent n'est enregistré. Trois actions sont comptées (vœu ajouté, plan B ouvert, onglet de fiche) sans jamais la formation concernée. L'indicateur de réussite compte, une fois par visiteur et par jour, si la liste lue dans Mes vœux a au moins une sécurité sûre (oui ou non), jamais la liste.
+  <div class="card"><h2>Méthode</h2><p class="small muted">Aucun cookie, aucun identifiant, aucune adresse IP ni user agent n'est enregistré. Trois actions sont comptées (vœu ajouté, plan B ouvert, onglet de fiche) sans jamais la formation concernée. L'indicateur de réussite compte, une fois par visiteur et par jour, si la liste lue dans Mes vœux a au moins une sécurité sûre (oui ou non), jamais la liste. La vitesse vécue est envoyée une fois par chargement de page, en tranches avec la page d'arrivée et le type d'appareil.
     Un visiteur est un pseudonyme quotidien (HMAC du jour, de l'IP et du navigateur) qui change chaque jour : on compte donc des
     <strong>visiteurs-jours</strong>, et deux jours ne peuvent pas être reliés. Seuls des compteurs agrégés par jour sont conservés
     (400 jours). Les recherches sont normalisées, les e-mails, URL et nombres sont masqués, et une requête n'apparaît qu'à partir de

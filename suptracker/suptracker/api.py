@@ -562,6 +562,17 @@ def readyz():
     _con()  # raises WarehouseMissing -> 503 until the build has finished
     return {"status": "ready"}
 
+
+@app.get("/api/sante/vitesse")
+def sante_vitesse():
+    """Sprint « fiabilité et vitesse », PR B: has the speed real visitors live got worse? Verdicts only (bon / moyen / lent /
+    insuffisant) of the last two days against the seven before, per device class: no count, no page, no visitor. Read by the
+    monitor (scripts/monitor.py), which opens the « Site en panne ou dégradé » issue on a degradation. Fails open."""
+    try:
+        return A.vitals_health()
+    except Exception:  # noqa: BLE001 - the store is down: no reading, never an error page
+        return {"mesure": False}
+
 SUMMARY_COLS = """fy.session, fy.cod_aff_form, fy.cod_uai, fy.g_ea_lib_vx, fy.ville_etab, fy.fili,
   fy.form_lib_voe_acc, fy.fil_lib_voe_acc, fy.lib_for_voe_ins, fy.lib_comp_voe_ins, fy.acc_tot,
   fy.taux_acces_ens, fy.subwish_flag, fy.low_n_flag, l.lineage_id, l.lineage_confidence, l.lineage_years,

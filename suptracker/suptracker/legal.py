@@ -185,6 +185,11 @@ au moins {A.K_ANON} visiteurs différents les ont tapées.</p>
 un onglet de fiche ouvert. Quand vous lisez votre liste dans « Mes vœux », il compte une seule réponse, oui ou non : votre
 liste a-t-elle au moins un vœu de sécurité sûr ? Ni la liste ni ses formations ne sont envoyées pour cela. Une réponse est
 comptée par visiteur et par jour, et le résultat n'est affiché que s'il y a au moins {A.K_ANON} réponses.</p>
+<p>Il mesure aussi la vitesse du site telle que vous la vivez. Votre navigateur mesure lui-même chaque chargement de page :
+l'affichage, la réponse quand vous touchez un bouton, la stabilité de l'écran et la réponse du serveur. Ces mesures sont envoyées
+une seule fois par chargement, en tranches (par exemple « 1 à 2,5 secondes »). Elles partent avec la page d'arrivée et le type
+d'appareil (téléphone, tablette ou ordinateur). Jamais un temps exact, ni la formation vue. Elles servent à repérer un site
+devenu lent.</p>
 <p>Cette mesure sert uniquement aux statistiques de {SITE} (intérêt légitime de l'éditeur : savoir quelles pages servent,
 pour améliorer le site), n'est croisée avec aucun autre traitement et ne suit personne d'un site à l'autre. Si votre navigateur envoie le signal « Ne pas me pister » (Do Not Track) ou Global Privacy Control,
 aucune mesure n'est faite.</p>

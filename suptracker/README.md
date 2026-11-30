@@ -4178,6 +4178,56 @@ triggers, permissions and outside data; the script against the app on 127.0.0.1 
 22 seeded bugs all caught. Red team BN6 (`redteam_navigateur.py`) checks the pull request's job and the shard plan, S7 the
 « test » gate.
 
+## Vitesse vécue par les visiteurs (sprint « fiabilité et vitesse », PR B, owner 2026-11-30)
+
+The speed budgets were only measured on an emulated phone. Now every real page load measures itself, without changing what the
+student sees (the beacon leaves when the page is hidden).
+
+- **What the page measures.** The browser's own Core Web Vitals of the load: the largest drawing (LCP), the slowest answer to a
+  tap or a key (INP; the first tap always counts), the largest window of layout shifts (CLS, input-driven shifts left out; 0 when
+  nothing moved) and the server's first byte (TTFB). Safari measures neither LCP nor INP: its loads count for the other two.
+- **What it sends.** ONE beacon `vitesse` per load, when the page is hidden: the landing route, the device class and the four
+  values cut into BANDS at fixed limits (`analytics.VITALS` = page twin `VITALS` + `vitalBand`: LCP 1 / 2.5 / 4 / 8 s, INP 0.1 /
+  0.2 / 0.5 s, CLS 0.05 / 0.1 / 0.25, TTFB 0.2 / 0.8 / 1.8 / 4 s). Never a time, a formation, the network or anything typed;
+  nothing under Do Not Track / GPC. The server validates it against closed lists like every beacon.
+- **The dashboard** (`#/stats`, « Vitesse vécue par les visiteurs »): per device class and metric, the verdict « bon / moyen /
+  lent » of the 75th percentile (Google's limits: bands 1-2 good, the last two poor), the share « bon », the loads, the previous
+  period's verdict when it differs; the LCP per landing page. Under 50 loads: no reading (and no bands under k = 3).
+- **The alert.** `/api/sante/vitesse` (no parameter, five minutes at the CDN, fails open) gives VERDICTS only, per device class,
+  for LCP and INP: the last two days against the seven before, and `degrade` when a verdict got worse with 50 loads on both
+  sides. The live monitor reads it (check « speed lived by visitors »): a degradation opens the « Site en panne ou dégradé »
+  issue, as a breakdown does.
+- **The privacy page** says what is sent: the four measures in bands, the landing page, the device class, never an exact time or
+  the formation seen.
+
+Red team `redteam_vitesse_vecue.py` (VV1-VV9): 19 hostile beacons rejected; the limits and the band function equal on both sides
+at every edge (Node); 260 loads through the real store, the share « bon », the 75th-percentile band and the verdict re-derived;
+degradation seen, no false alarm, verdicts only, fail-open; the monitor's check; the page's beacon run in Node (once, only when
+hidden, never under DNT, a still page = band 1); a real phone load in Chromium (nightly); 25 seeded bugs all caught.
+
+## Le site en ligne, après chaque mise en ligne et chaque jour (sprint « fiabilité et vitesse », PR B, parts C and D, owner 2026-11-30)
+
+`suptracker-enligne.yml` (main's code; Vercel's `vercel.deployment.success` for PRODUCTION, every day at 05:23 UTC, by hand) reads
+the production address from the repository variable `SUPTRACKER_URL` (the monitor's).
+
+- **C, warming after a release** (`scripts/chauffe.py`, after a production deployment only, never failing the run): the heavy,
+  parameter-less answers the first screens load (`WARM`: meta, the map's layer and its details, the absent list, reconnaissance,
+  vocabulary, jobs, calendar, open days, Observatoire, communes, fares, comprendre, après juin) plus the page and its versioned
+  assets, each with Chrome's and Safari's Accept-Encoding (the CDN keeps one copy per encoding), twice: the second ask must come
+  from the CDN (`x-vercel-cache` HIT / STALE), so a broken cache policy shows. The report names the edge region (`x-vercel-id`).
+  Honest limit: the GitHub runner reaches Vercel from the United States; a French edge may still fill at its first visitor, but
+  the function is warm.
+- **D, the phone on the live site** (`scripts/vitesse_live.py`, after each production deployment and every day): red team VT6's
+  own browser program and budgets (Pixel 5, CPU x4, slow 4G: the list 9 s, the zones 11 s, home 4 s, a formation 5 s…) against the
+  live address, Vercel included. A page over budget is measured again; slow twice in a row opens (or comments) the issue
+  « Site lent sur téléphone », closed by the first run back within budget. Never counted in the audience: a robot user agent, `DNT`,
+  `navigator.doNotTrack`, every `/api/e` aborted.
+
+Red team `redteam_enligne.py` (EL1-EL7): the warm list against the app's routes and cache policies; warming the app itself (both
+encodings, the versioned assets; a CDN filling on the second ask passes, an answer never kept or a 500 fails); the live check is
+VT6's program and budgets, invisible to the audience, https domains only, slow only when every try is; the workflow's triggers,
+permissions and issue; the French reports; 18 seeded bugs all caught.
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and
