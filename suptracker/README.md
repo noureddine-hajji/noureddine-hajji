@@ -4157,6 +4157,11 @@ regression reach the live site. Two guards now run BEFORE the merge.
   pushed « Fiche » to a second row: 680 px cards on a 656 px screen, UC8) and the official rate stays on one line; on a wide
   screen the « Filtres gardés » reset is a link of its sentence (the map shows its first 258 px on the first screen again, CR8);
   the « Réinitialiser les filtres » button keeps its text inside its edge.
+- **A slowdown caught on the first run.** The pull request's browser job found the phone's search list at 9.7 s for a 9 s budget
+  (VT6; 7.2-7.5 s in the earlier nightlies). Bisected on the same machine: 8.2 s before PR 1.1, 10.6 s after. A Codex fix of
+  PR 1.1 changed the layer's JSON (the town of the served point) AFTER the last data build, so no brotli body matched it and the
+  base layer went out in gzip (705 KiB). The warehouse is rebuilt on this branch, and VT10 now fails on the COMMITTED warehouse
+  too when a body is missing (it accepted that before): such a change cannot reach main silently again.
 
 Red team `redteam_apercu.py` (AP1-AP8): 20 hostile addresses refused; the secret only on the deployment's requests; the verdict
 on the app itself (a wrong commit fails, a 401 or an SSO redirect is « protected », a broken site fails); the workflow's

@@ -605,8 +605,13 @@ def vt10(c: Ctx):
         for k, br in found.items():
             if br is not None and brotli.decompress(br) != stored[k]:
                 bad.append((k, "stored body decodes to other bytes"))
-        if not c.real and not all(v is not None for v in found.values()):
-            bad.append(("the synthetic build stored no brotli body", {k: v is not None for k, v in found.items()}))
+        # sprint FV, PR A (2026-11-30): on the COMMITTED warehouse too. A code change that alters the layer's JSON after the last
+        # data build leaves no stored body for it: the server falls back to gzip (705 instead of ~460 KiB for the base layer)
+        # and the phone's list took 2.4 s more (VT6 8.2 -> 10.6 s, caught by the pull request's browser job). Run the data
+        # workflow on the branch after any change to what the layer, its details or /api/reconnaissance print.
+        if not all(v is not None for v in found.values()):
+            bad.append(("no brotli body stored for today's JSON (run the data workflow on the branch)" if c.real
+                        else "the synthetic build stored no brotli body", {k: v is not None for k, v in found.items()}))
         if not c.real and any(v != "br" for v in seen.values()):
             bad.append(("br not served on the synthetic warehouse", seen))
     # sorted keys: the same bytes whatever the order the SQL rows came in

@@ -1129,6 +1129,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `suptracker-apercu.yml` (repository_dispatch `vercel.deployment.success`, main's code, check « Aperçu Vercel » on the deployed
   commit; only `https://<name>.vercel.app`, outside data through env, exit 3 = protected = neutral; the bypass secret
   `VERCEL_AUTOMATION_BYPASS_SECRET` to the deployment's host only). Red teams `redteam_apercu.py` (AP1-AP8), BN6.
+  A code change to what the map layer, its details or /api/reconnaissance print needs the DATA WORKFLOW on the branch: without
+  a stored brotli body the server falls back to gzip (2026-11-30: +2.4 s for the phone's list, VT6); VT10 fails on the committed
+  warehouse then.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
