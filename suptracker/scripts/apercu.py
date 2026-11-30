@@ -105,6 +105,7 @@ const PAGES = [
   ['mon profil', '/#/profil', '#pf'],
   ['indexable', '/formation/' + cod, '#view h1'],
 ];
+const VERCEL_TOOLBAR = /^Refused to load the script 'https:\/\/vercel\.live\/_next-live\/[^']*' because it violates the following Content Security Policy directive/;
 (async () => {
   const b = await chromium.launch(); const out = [];
   for (const [screen, dev] of [['téléphone', devices['Pixel 5']], ['grand écran', { viewport: { width: 1280, height: 900 } }]]) {
@@ -116,7 +117,8 @@ const PAGES = [
       localStorage.setItem('voeux', JSON.stringify([c])); } }, [PROFILE, cod]);
     const p = await ctx.newPage(); let errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
-    p.on('console', (m) => { if (m.type() === 'error' && !/openstreetmap|ERR_FAILED|net::ERR_ABORTED/.test(m.text())) errs.push('console: ' + m.text()); });
+    // Vercel injects its own toolbar into previews; the site's CSP refuses it, as it should: that one refusal is not the site's
+    p.on('console', (m) => { if (m.type() === 'error' && !/openstreetmap|ERR_FAILED|net::ERR_ABORTED/.test(m.text()) && !VERCEL_TOOLBAR.test(m.text())) errs.push('console: ' + m.text()); });
     for (const [name, path, ready] of PAGES) {
       // a fresh document each time: a hash change alone keeps the previous page's elements (they would count as drawn)
       await p.goto('about:blank'); errs = []; const t = Date.now(); let drawn = true;
