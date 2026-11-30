@@ -12,7 +12,7 @@ the page, one CI run per change, live monitoring.
      shown (one decimal of a percent, points of access) is identical after rounding
   S5 Plan B and "Mes vœux" still use the full rows; the count of "Mon parcours" is sent by the page (closed list)
   S6 CI runs once per change (branches through their pull request, main weekly: no push trigger), cancels stale runs, keeps the
-     timing check serial; the monitor runs every 4 hours and its checks fail on a broken site
+     timing check serial; the monitor runs every 4 hours (every hour in the vœux peak) and its checks fail on a broken site
   S7 mutation test: seeded bugs in the policy, the slim view, the audience count, the workflows and the monitor
 """
 from __future__ import annotations
@@ -297,6 +297,10 @@ def timed_test_files() -> list[str]:
     return out
 
 
+PEAK_HOURS = "1-3,5-7,9-11,13-15,17-19,21-23"
+MON_CRONS = ["41 */4 * * *", f"41 {PEAK_HOURS} 15-31 1 *", f"41 {PEAK_HOURS} * 2-3 *", f"41 {PEAK_HOURS} 1 4 *"]
+
+
 def ci_ok(ci: str, mon: str) -> tuple[bool, str]:
     # owner, 2026-11-27: no push trigger at all (a merge no longer re-runs the suite on main); main runs weekly and on demand
     on = ci.split("\nconcurrency:", 1)[0]
@@ -307,10 +311,11 @@ def ci_ok(ci: str, mon: str) -> tuple[bool, str]:
     ser = re.search(r"^\s*- run: python -m pytest -q (tests/\S+(?: tests/\S+)*)\s*$", ci, re.M)
     timed = timed_test_files()
     serial = bool(par and ser) and all(f"--ignore={t}" in par.group(1) and t in ser.group(1).split() for t in timed)
-    # every 4 hours all year (owner, 2026-11-27; hourly from January to March before), and no other schedule
+    # every 4 hours all year (owner, 2026-11-27), every hour of the vœux peak (sprint 1, PR 1.3, owner 2026-11-29: the three
+    # peak schedules on the other hours; red team redteam_pic.py PI1 simulates every hour of two years), and no other schedule
     crons = re.findall(r'- cron: "([^"]+)"', mon)
     sched = (re.search(r"schedule:\s*\n\s*- cron:", mon) is not None and "vars.SUPTRACKER_URL" in mon and "scripts/monitor.py" in mon
-             and crons == ["41 */4 * * *"])
+             and crons == MON_CRONS)
     # CI speed-up: every shard 1..n of the matrix runs with --shard=i/n, and the "test" check fails when any job fails
     m = re.search(r"shard:\s*\[([\d, ]+)\]", ci)
     shards = [int(x) for x in m.group(1).split(",")] if m else []
@@ -325,9 +330,10 @@ def ci_ok(ci: str, mon: str) -> tuple[bool, str]:
 
 def fake_site(c: Ctx, break_=None):
     """The monitor's fetch, served by the app itself (optionally broken)."""
-    def fetch(base, path, timeout):
+    def fetch(base, path, timeout, body=None):
         with client(c.db) as (cl, _, _api):
-            r = cl.get(path, headers={"user-agent": "SupCompassMonitor/1.0 (+uptime check; bot)", "DNT": "1"})
+            hd = {"user-agent": "SupCompassMonitor/1.0 (+uptime check; bot)", "DNT": "1"}
+            r = cl.post(path, json=body, headers=hd) if body is not None else cl.get(path, headers=hd)
             h = {k.lower(): v for k, v in r.headers.items()}
             st, body = r.status_code, r.content
         if break_:
@@ -386,7 +392,8 @@ CI_MUTANTS = [
     ("test check skipped when a shard fails", "    if: always()\n    needs: [shard, timed]", "    needs: [shard, timed]"),
 ]
 MON_MUTANTS = [("monitor not scheduled", "  schedule:\n    - cron: \"41 */4 * * *\"", "  manual:\n    - cron: \"41 */4 * * *\""),
-               ("the hourly peak check back", "    - cron: \"41 */4 * * *\"", "    - cron: \"41 * * 1-3 *\"\n    - cron: \"41 */4 * * *\""),
+               ("an hourly check all year", "    - cron: \"41 */4 * * *\"", "    - cron: \"41 * * * *\""),
+               ("the peak schedules dropped", "    - cron: \"41 1-3,5-7,9-11,13-15,17-19,21-23 * 2-3 *\"", "    - cron: \"41 1-3,5-7 * 2-3 *\""),
                ("a check every 6 hours", "    - cron: \"41 */4 * * *\"", "    - cron: \"41 */6 * * *\"")]
 
 

@@ -4086,6 +4086,33 @@ Red team `redteam_prive.py` (PV1-PV7): one closed list (server = page = the red 
 transport run in Node, no private route in any address of the page code, the privacy words matched to the code, a browser run on a
 phone (no `ids=` in any address, the .ics downloads), 10 seeded bugs all caught.
 
+## Tenir le pic (sprint 1, PR 1.3, owner 2026-11-29)
+
+The vœux are chosen between 18 January and 11 March 2027 and confirmed until 1 April: the site must hold, and the owner must know
+within the hour when it does not.
+
+- **Hourly in the peak.** `suptracker-monitor.yml` keeps its 4-hourly schedule and adds three schedules on the hours it skips,
+  from 15 January to 1 April included (`monitor.PEAK`, UTC): one check every hour of the peak, every 4 hours otherwise. The
+  repository is public, so the extra runs cost nothing.
+- **Two more checks.** Mes vœux asked the page's way (POST, the list in the body: same answer as the GET, never cached) and the
+  search page's layer (`/api/carte/couche`: served in time, with its ETag).
+- **An issue, not a silent red run.** A failed check opens (or comments) the issue « Site en panne ou dégradé » with a French
+  report (failed checks first, the procedure named); GitHub e-mails the owner. The first green run closes it; a run that checked
+  nothing (address not set) never does.
+- **A written procedure**, `docs/incident.md`, for the owner, click by click: Vercel's status page, the Deployments tab, Instant
+  Rollback (on Hobby, only to the previous production deployment), auto-assignment stopped after a rollback and resumed with
+  Promote, the GitHub Revert of the faulty pull request, what an Upstash, data or GitHub outage means, and an external probe to
+  install once (a free uptime service on `/readyz` every 5 minutes: GitHub's schedules can be late and stop when GitHub is down).
+- **A monthly mirror** (`suptracker-miroir.yml`, the 3rd of every month and by hand): one GitHub release `miroir-YYYY-MM-DD` with
+  `suptracker/data` minus the warehouses (owner uploads, harvested fiches and reports, official pages read) and the three
+  warehouses, with their SHA-256; the three latest are kept, no other release is touched. It survives a rewrite of the Git history
+  (planned after the peak).
+
+Red team `redteam_pic.py` (PI1-PI7): every hour of 2027 and 2028 read through the crons with its own cron reader; the monitor on the
+app itself and on six broken sites; the issue steps; the mirror's pack and keep steps RUN on crafted data with a fake `gh`; the
+procedure's words against the workflows' names and the peak dates; 18 seeded bugs all caught. Red team S6 / S7 follow the new
+schedules.
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and
@@ -5102,7 +5129,7 @@ The fee rules are in red team V3/V4/V6 (`redteam_vie.py`), the travel ranges in 
   - Replayed on audit PR 8's first commit (`--base 6486067 --head acb3e8b --readers-at 6486067`), it names all ten red teams that broke in CI, seven of them « certain ».
   - Before every push: `python scripts/blast.py --run --certain`, then the « possible » ones that look relevant.
 
-**Red team** `scripts/redteam_outillage.py` (OU1-OU7), run by `tests/test_outillage.py`:
+**Red team** `scripts/redteam_outillage.py` (OU1-OU8), run by `tests/test_outillage.py`:
 - **OU1:** `nodefile` behaves exactly like `node -e`, and runs a 300 KiB program that `-e` refuses.
 - **OU2:** no script calls `node -e` directly any more.
 - **OU3:** checks the tiers on a crafted git repository.
@@ -5114,6 +5141,9 @@ The fee rules are in red team V3/V4/V6 (`redteam_vie.py`), the travel ranges in 
   - CI has no browser, so OU7 reads the code instead of running it.
   - Its 3 seeded bugs are each caught: a removed declaration, an unknown name called inside a template, a name kept only as an object key.
   - The helper is back: under the bac général figure, the page again shows the range between the two estimates of where an average falls within its mention band, marked « estimation ».
+- **OU8 (2026-11-30, Codex on PR #137):** every browser program a red team keeps as a module constant must parse (`node --check`).
+  - A `//` comment had swallowed the `});` of a one-line callback in VT6: CI has no browser, so only the nightly run would have seen it.
+  - Its 3 seeded bugs are each caught: that comment, an unclosed template, a stray brace.
 
 ## Plain words, the testers' list (lot 1, PR 10, 2026-11-26)
 

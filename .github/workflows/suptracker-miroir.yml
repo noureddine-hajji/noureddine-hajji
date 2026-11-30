@@ -1,0 +1,43 @@
+# Sprint 1, PR 1.3 (owner, 2026-11-29): a monthly MIRROR of what the site cannot rebuild by itself, kept outside the Git
+# history: the files the owner deposited (data/sources, data/aides/depot), the Parcoursup fiches and reports harvested over the
+# months (data/fiches, data/rapports), every other fetched folder of data/, and the three warehouses the site serves. One GitHub
+# release per run (tag « miroir-YYYY-MM-DD »), two archives + their SHA-256, the three latest kept. Restoring: see
+# suptracker/docs/incident.md, « Restaurer les données ». Run it by hand: Actions > suptracker-miroir > Run workflow.
+name: suptracker-miroir
+on:
+  schedule:
+    - cron: "17 4 3 * *"        # the 3rd of every month, 04:17 UTC
+  workflow_dispatch:
+concurrency:
+  group: suptracker-miroir
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  miroir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack the data
+        id: pack
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          echo "tag=miroir-$day" >> "$GITHUB_OUTPUT"
+          out="$RUNNER_TEMP/miroir"; mkdir -p "$out"
+          tar -czf "$out/donnees-$day.tar.gz" --exclude='*.duckdb' --exclude='__pycache__' suptracker/data
+          tar -czf "$out/entrepots-$day.tar.gz" suptracker/data/suptracker.duckdb suptracker/data/rapport_textes.duckdb suptracker/data/sources_brutes.duckdb
+          (cd "$out" && sha256sum ./*.tar.gz > "SHA256SUMS-$day.txt")
+          ls -l "$out"
+      - name: Publish the release, keep the three latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pack.outputs.tag }}
+        run: |
+          out="$RUNNER_TEMP/miroir"
+          notes="Miroir mensuel des données de SupCompass (commit $GITHUB_SHA). donnees : tout suptracker/data sauf les entrepôts (fichiers déposés, fiches, rapports, pages officielles lues) ; entrepots : les trois bases servies par le site. Restaurer : suptracker/docs/incident.md."
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Miroir des données $TAG" --notes "$notes" "$out"/*
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' | grep '^miroir-' | sort -r | tail -n +4 | while read -r old; do
+            gh release delete "$old" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          done

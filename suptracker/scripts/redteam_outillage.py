@@ -18,6 +18,9 @@
       destructuring, a parameter) or is a browser global: PR 11 removed `moyRange` while « Où je me situe » still called it
       and the live page showed « moyRange is not defined » (owner, 2026-11-28); CI has no browser, so this is read
       statically; mutants: a removed declaration, a call to an unknown name in a template, a name left only as an object key
+  OU8 every browser program a red team keeps as a module constant (`require('playwright')`) PARSES (`node --check`, its
+      __PLACEHOLDERS__ set to 0): CI has no browser, so a syntax error there skipped silently until the nightly run (Codex,
+      PR #137: a `//` comment swallowed VT6's `});`); mutants: that comment, an unclosed template, a stray brace
 """
 from __future__ import annotations
 
@@ -388,6 +391,62 @@ def ou7(c: Ctx):
     if sane:
         return False, f"false alarm on parameters / destructuring: {sane}"
     return not missed, f"0 undefined call; mutants missed {missed}"
+
+
+# ------------------------------------------------------------------ OU8
+def browser_programs(scripts: dict) -> dict:
+    """{(script, constant): program} for every module-level string constant that drives a browser."""
+    import ast
+    out = {}
+    for p, src in sorted(scripts.items()):
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            continue
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+                v = node.value.value
+                if "require('playwright')" in v or 'require("playwright")' in v:
+                    for t in node.targets:
+                        if isinstance(t, ast.Name):
+                            out[(Path(p).name, t.id)] = v
+    return out
+
+
+def unparsed(programs: dict) -> dict:
+    node = shutil.which("node")
+    bad = {}
+    for key, prog in programs.items():
+        fd, path = tempfile.mkstemp(suffix=".js", prefix="rt_check_")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(re.sub(r"__[A-Z0-9_]+__", "0", prog))
+            r = subprocess.run([node, "--check", path], capture_output=True, text=True, timeout=60)
+            if r.returncode:
+                bad[key] = next((x for x in r.stderr.splitlines() if "Error" in x), r.stderr[-120:])
+        finally:
+            os.unlink(path)
+    return bad
+
+
+@check("OU8 every browser program of the red teams parses (node --check): a syntax error never waits for the nightly run")
+def ou8(c: Ctx):
+    if not shutil.which("node"):
+        return True, "node absent: not run"
+    progs = browser_programs(c.scripts)
+    bad = unparsed(progs)
+    if bad or len(progs) < 20:
+        return False, f"{len(progs)} programs; not parsed {bad}"
+    # the PR #137 bug: a one-line callback whose closing « }); » a trailing « // » comment swallows
+    key, line = next(((k, ln) for k, v in progs.items() for ln in v.splitlines()
+                      if "=> {" in ln and ln.rstrip().endswith("});") and "//" not in ln), (next(iter(progs)), ""))
+    src = progs[key]
+    swallowed = line[:line.rstrip().rfind("});")] + "// a comment });" if line else line
+    mutants = [("a // comment swallowing the closing });", src.replace(line, swallowed, 1) if line else src),
+               ("an unclosed template", src + "\nconst t = `${1};"),
+               ("a stray brace", src + "\n}")]
+    missed = [n for n, m in mutants if m == src or not unparsed({key: m})]
+    return not missed, f"{len(progs)} browser programs parse; mutants missed {missed}"
 
 
 def run(checks: set | None = None) -> list[dict]:
