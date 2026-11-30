@@ -4162,6 +4162,13 @@ regression reach the live site. Two guards now run BEFORE the merge.
   PR 1.1 changed the layer's JSON (the town of the served point) AFTER the last data build, so no brotli body matched it and the
   base layer went out in gzip (705 KiB). The warehouse is rebuilt on this branch, and VT10 now fails on the COMMITTED warehouse
   too when a body is missing (it accepted that before): such a change cannot reach main silently again.
+- **Lighter zones.** The zones then measured 11.1 and 11.7 s for an 11 s budget (and 9.5-11.9 s on main): `/api/carte/zones?…
+  &lecture=true` sent the reading ingredients of all 14,252 formations (3.5 MB, 454 KB gzip), sharing slow 4G with the layer. They
+  are needed for all formations only when the profile has an average (the page reads the zones with it); the cards need them for
+  the 20-40 formations on screen. Without an average the page now asks the zones alone (270 KB raw) and the cards' ingredients come
+  with their figures (`/api/carte/chiffres?…&mention_bac=`, `carte.zones(…, codes=)`: the same rows). Measured on this machine:
+  zones 9.5 s → 8.4 s (they now arrive with the list). Red team VT12: the ingredients equal on both routes for four profiles,
+  none without the band, the light answer 5x smaller, the page's wiring; three seeded bugs caught.
 
 Red team `redteam_apercu.py` (AP1-AP8): 20 hostile addresses refused; the secret only on the deployment's requests; the verdict
 on the app itself (a wrong commit fails, a 401 or an SSO redirect is « protected », a broken site fails); the workflow's

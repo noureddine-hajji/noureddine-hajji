@@ -688,7 +688,7 @@ JS_MUTANTS = [
     ("one hypothesis only", "lo: Math.min(p.normale, p.uniforme), hi: Math.max(p.normale, p.uniforme)", "lo: p.normale, hi: p.normale", "CR6"),
     ("mention filter ignored", "(!(sel.m[f.diplome] || []).length || carteGroupes(f).some((g) => sel.m[f.diplome].includes(g)))", "true", "CR4"),
     ("stored diploma trusted", "(stored && Array.isArray(stored.d) ? stored.d : []).filter((x) => typeof x === \"string\" && known(x))", "(stored && Array.isArray(stored.d) ? stored.d : [])", "CR4"),
-    ("series line sent to the server", "api(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}`)", "api(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}&voie=${encodeURIComponent(ctx.prof.voie || \"\")}`)", "CR5"),
+    ("series line sent to the server", "api(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}${band}`)", "api(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}${band}&voie=${encodeURIComponent(ctx.prof.voie || \"\")}`)", "CR5"),
     ("position called a chance", 'estimTag(compact ? "" : "des admis nouveaux bacheliers avaient', 'estimTag(compact ? "vos chances d\'être admis" : "des admis nouveaux bacheliers avaient', "CR7"),
     ("footnote without the caveat", "aucun taux d'accès par moyenne n'est publié", "", "CR7"),
     ("doublette figure not Mes vœux's", "ctx.serie === \"bg\" ? dblFigure(ch)", "ctx.serie === \"bg\" ? pct(ch.taux)", "CR7"),

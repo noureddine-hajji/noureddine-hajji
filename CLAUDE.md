@@ -1132,6 +1132,10 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   A code change to what the map layer, its details or /api/reconnaissance print needs the DATA WORKFLOW on the branch: without
   a stored brotli body the server falls back to gzip (2026-11-30: +2.4 s for the phone's list, VT6); VT10 fails on the committed
   warehouse then.
+  Lighter zones (2026-11-30, VT6 zones 11.1-11.7 s for 11): `/api/carte/zones` carries every formation's `lectures` (3.5 MB) only
+  when the profile has an AVERAGE (`avg`, the page reads the zones with it); otherwise the served zones are the zones and the cards'
+  ingredients come page by page with `/api/carte/chiffres?…&mention_bac=` (`carte.chiffres` → `zones(…, codes=)`, the same rows).
+  Red team VT12.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
