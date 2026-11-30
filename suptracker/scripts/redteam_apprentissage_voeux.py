@@ -434,7 +434,8 @@ out.full = appVoeuButton("99"); out.has = appVoeuButton("1");
 voeuxApp.remove("1"); out.removed = voeuxApp.get();
 process.stdout.write(JSON.stringify(out));"""
 ALLOWED = {"voeuxApp", "appVoeuLabel", "appVoeuButton", "loadAppVoeux", "transferLink", "transferApply", "transferCard", "bindTransfer",
-           "transferRefresh", "viewTransfert"}
+           "transferRefresh", "viewTransfert",
+           "SITE_KEYS"}          # PR 1.2b: the closed list of keys the shared-computer mode moves (a name, never a read)
 
 
 def enclosing(js: str) -> set:
