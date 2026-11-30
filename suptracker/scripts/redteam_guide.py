@@ -352,11 +352,17 @@ def gu3(c: Ctx):
 
 
 # ------------------------------------------------------------------ GU4 local only / GU5 entry points
+def site_keys_block(js: str) -> str:
+    """The shared-computer mode's closed list of keys (PR 1.2b): naming a key there is not a use."""
+    i = js.find("const SITE_KEYS = [")
+    return js[i: js.find("];", i) + 2] if i >= 0 else ""
+
+
 def local_ok(js: str, analytics: str) -> tuple[bool, str]:
     bad = []
     uses = re.findall(r'.{0,40}"guide(?:Vu|Partage)".{0,40}', js)
     for u in uses:
-        if not re.search(r'store\.(get|set)\("guide(?:Vu|Partage)"', u):
+        if not re.search(r'store\.(get|set)\("guide(?:Vu|Partage)"', u) and u not in site_keys_block(js):   # PR 1.2b: SITE_KEYS names it
             bad.append(("a flag used outside the browser's store", u))
     sets = re.findall(r'store\.set\("(guideVu|guidePartage)", true\)', js)
     if sorted(sets) != ["guidePartage", "guidePartage", "guideVu"]:

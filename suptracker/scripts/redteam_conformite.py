@@ -15,7 +15,7 @@
       hidden field refuses robots, page / code / e-mail validated, control and bidi characters stripped; hostile text kept as
       TEXT and escaped by the dashboard (every field of a message goes through esc())
   QC5 what is stored: exactly the form's fields + id + day; no IP, user agent or pseudonym in a message (store dump); the
-      message expires after 12 months (its own TTL)
+      message expires after 6 months (its own TTL; 12 before PR 1.2b)
   QC6 limits and failure: 5 messages per visitor and day, then 429 (another visitor still passes), a global daily cap; a store
       that fails gives a 503 "non envoyé", and the page shows success ONLY on a 201 with ok
   QC7 owner endpoints and caching: messages need the stats token (401 without, 503 with no token configured), delete works
@@ -75,7 +75,7 @@ def sent(js: str, key: str) -> bool:
     return bool(re.search(rf'qs\.set\("{key}"|[?&]{key}=\$\{{|URLSearchParams\(\{{[^}}]*\b{key}:|\["[^"\]]*"{key}"', js))
 
 
-PER_DAY, RETENTION = 5, 365                                   # owner-confirmed limits (5 messages per visitor-day, 12 months)
+PER_DAY, RETENTION, RETENTION_MONTHS = 5, 183, 6               # owner-confirmed limits (5 messages per visitor-day; 6 months since PR 1.2b)
 TU = re.compile(r"\b(tu|ton|ta|tes|toi|t'|te)\b", re.I)
 
 
@@ -181,7 +181,7 @@ def qc2(c: Ctx):
         "store": STORE_NAME in t,
         "analytics days": f"{A.RETENTION_DAYS} jours" in t,
         "k-anon": f"au moins {A.K_ANON} visiteurs" in t,
-        "contact months": f"{CT.RETENTION_DAYS // 365 * 12} mois" in t,
+        "contact months": f"{RETENTION_MONTHS} mois" in t and CT.retention_months() == RETENTION_MONTHS,
         "profile in browser": "uniquement dans votre navigateur" in t,
         "lycée never sent": "Votre lycée n'est jamais envoyé" in t and not sent(c.js, "lycee"),
         "no IP stored": "Aucune adresse IP" in t,
@@ -301,7 +301,7 @@ def qc5(c: Ctx):
             if not (CT.RETENTION_DAYS - 1) * 86400 < ttl <= CT.RETENTION_DAYS * 86400 + 5:
                 bad.append(("ttl days", round(ttl / 86400, 1)))
             if CT.RETENTION_DAYS != RETENTION:
-                bad.append(("retention is not 12 months", CT.RETENTION_DAYS))
+                bad.append(("retention is not 6 months", CT.RETENTION_DAYS))
             dump = st.dump()
             if ip in dump or "RedTeamBrowser" in dump:
                 bad.append("ip / user agent in the store")

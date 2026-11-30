@@ -1110,6 +1110,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   hand-made fetch carrying the codes (the list's .ics is a button). A new no-store route taking `ids` goes in both lists. The coarse
   shared-cached routes (stage 2, map zones, Plan B) keep their GET and carry no list. The privacy page says both, and the
   pseudonym's real inputs (IP + browser + day, secret key, not stored) and legal basis. Red team `redteam_prive.py` (PV1-PV7).
+- **Shared computer and success indicator (sprint 1, PR 1.2b, owner 2026-11-29).** Every read and write of the student's data
+  goes through `lsStore()` (localStorage, or sessionStorage when the flag `ordiPartage` is set in localStorage); every stored key
+  is in `SITE_KEYS` (a new key goes there too: PT1). « Mon profil » has the box (`partageCard`, `partageSet`, `partagePurge` at load).
+  The indicator = ONE beacon `{t: "liste", sure}` from Mes vœux in terminale, closed (any other field refused), one answer per
+  visitor-day, the dashboard shows nothing under K_ANON. Contact messages: 183 days (`contact.retention_months()` = 6). The privacy
+  page says all three. Red team `redteam_partage.py` (PT1-PT7).
 - **Holding the peak (sprint 1, PR 1.3, owner 2026-11-29).** The monitor runs every hour from 15 January to 1 April included
   (`monitor.PEAK`, UTC: three cron lines on the hours the 4-hourly one skips), checks Mes vœux by POST and the search layer, and
   opens / comments / closes the issue « Site en panne ou dégradé » (never closed by a run that checked nothing). `docs/incident.md`

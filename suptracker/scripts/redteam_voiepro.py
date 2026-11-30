@@ -270,6 +270,7 @@ const estimTag = (d) => `<span class="estim">estimation</span> ${esc(d || "")}`;
 const carteFiche = (o) => (o.fiche && /^https:\\/\\/dossierappel\\.parcoursup\\.fr\\//.test(o.fiche) ? o.fiche : null);
 let store = { v: null, get() { return this.v; }, set(k, v) { this.v = v; } };
 const localStorage = { getItem: () => null, setItem() {} };
+const lsStore = () => localStorage;
 """
 
 

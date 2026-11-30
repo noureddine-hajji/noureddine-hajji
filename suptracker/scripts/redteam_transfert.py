@@ -82,6 +82,7 @@ const track = () => {};
 const profileBar = { render() {} };
 const document = { querySelectorAll: () => [] };
 const _ls = {}; const localStorage = { getItem: (k) => (k in _ls ? _ls[k] : null), setItem: (k, v) => { _ls[k] = String(v); }, removeItem: (k) => { delete _ls[k]; } };
+const lsStore = () => localStorage;   // PR 1.2b: the page's one storage door (normal mode)
 const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (_) { return d; } },
   set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
 let JV = null;
