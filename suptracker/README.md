@@ -4151,8 +4151,10 @@ regression reach the live site. Two guards now run BEFORE the merge.
   through the environment only.
 - **A protected preview.** If Vercel Authentication protects previews, the check is « neutral » and says what to do: in Vercel,
   Settings > Deployment Protection > « Protection Bypass for Automation », then the value as the GitHub Actions secret
-  `VERCEL_AUTOMATION_BYPASS_SECRET`. The header `x-vercel-protection-bypass` then goes to the deployment's own host only (never
-  to the map tiles or any other host).
+  `VERCEL_AUTOMATION_BYPASS_SECRET`. The header `x-vercel-protection-bypass` then goes to the deployment's own host only, and a
+  redirect to another host is never followed with it (`monitor.SameOrigin`; Codex: urllib forwards custom headers across
+  redirects). The browser never receives the secret: only Vercel's bypass cookie, asked once with it and scoped to the
+  deployment's host; every request to another host is aborted.
 - **The six red nights, fixed.** On a phone the search card's three buttons fit one line again (the card's precision line had
   pushed « Fiche » to a second row: 680 px cards on a 656 px screen, UC8) and the official rate stays on one line; on a wide
   screen the « Filtres gardés » reset is a link of its sentence (the map shows its first 258 px on the first screen again, CR8);

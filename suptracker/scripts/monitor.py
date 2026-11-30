@@ -16,6 +16,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 UA = "SupCompassMonitor/1.0 (+uptime check; bot)"
@@ -25,6 +26,22 @@ RETRIES, PAUSE = 2, 2.0
 PEAK = ((1, 15), (4, 1))
 # headers added to every request of this site only (scripts/apercu.py: Vercel's protection-bypass header for a preview; empty here)
 EXTRA: dict[str, str] = {}
+
+
+class SameOrigin(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect only within the same origin (scheme, host, port); a redirect elsewhere is answered as it came (its 3xx).
+    Codex (PR #140): urllib follows redirects to any host with the request's own headers, so a preview redirecting /readyz to
+    another host received Vercel's bypass secret. Used whenever EXTRA carries a header."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        a = urllib.parse.urlsplit(req.full_url)
+        b = urllib.parse.urlsplit(urllib.parse.urljoin(req.full_url, newurl))
+        if (a.scheme, a.netloc.lower()) != (b.scheme, b.netloc.lower()):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+SAME_ORIGIN = urllib.request.build_opener(SameOrigin)
+ONLY_SAME_ORIGIN = False        # apercu.py: never follow a preview elsewhere (Vercel's SSO redirect is then read as « protected »)
 
 
 def in_peak(d: dt_.date) -> bool:
@@ -40,7 +57,7 @@ def get(base: str, path: str, timeout: float, body: dict | None = None) -> tuple
     req = urllib.request.Request(base.rstrip("/") + path, data=data, headers=headers, method="POST" if body is not None else "GET")
     t = time.monotonic()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with (SAME_ORIGIN.open if EXTRA or ONLY_SAME_ORIGIN else urllib.request.urlopen)(req, timeout=timeout) as r:
             body = r.read()
             return r.status, {k.lower(): v for k, v in r.headers.items()}, body, time.monotonic() - t
     except urllib.error.HTTPError as e:

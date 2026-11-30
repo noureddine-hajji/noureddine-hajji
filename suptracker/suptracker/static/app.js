@@ -2191,7 +2191,11 @@ async function viewCarte(dArg, mArg) {
   // sprint Vitesse: the badges are awaited with the layer (the cards need them), no longer before the page's heading
   const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), recoP.catch(() => null), absLoad()]);
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;        // the visitor left while the map loaded
-  const lec = {};
+  // Codex (PR #140): the cards' reading ingredients are kept like the figures (per profile and mention band): leaving the search
+  // page and coming back, or ticking a diploma, must not lose them (the light zones answer no longer carries them)
+  const lecKey = `${sq}|${ok ? bandParam(VP) : ""}`;
+  if (carteUI.lecKey !== lecKey || !carteUI.lec) { carteUI.lec = {}; carteUI.lecKey = lecKey; }
+  const lec = carteUI.lec;
   let zonesReady = false;
   const keep = new Set(dips);
   let rows = carteMerge(tous ? C.rows : C.rows.filter((f) => keep.has(f.diplome)), null, ok);
@@ -2390,13 +2394,16 @@ async function viewCarte(dArg, mArg) {
   // the figures for the student's doublette or line: one request per page of the list, kept for the profile
   function figures(list) {
     if (!ok) return;
-    const want = list.filter((f) => f.stats !== false && !ctx.chiffres.has(f.cod_aff_form)).map((f) => f.cod_aff_form).slice(0, 40);
+    // a figure not yet asked, or (no average) its reading ingredients missing (Codex, PR #140: a figure kept from another band)
+    const want = list.filter((f) => f.stats !== false && (!ctx.chiffres.has(f.cod_aff_form) || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null)))
+      .map((f) => f.cod_aff_form).slice(0, 40);
     if (!want.length) return;
     want.forEach((c) => ctx.chiffres.set(c, null));
     const band = avg ? "" : `&mention_bac=${encodeURIComponent(bandParam(VP))}`;   // sprint FV: the cards' ingredients with them
     api(`/api/carte/chiffres?codes=${want.join(",")}&${sq}${band}`).then((r) => {
       Object.entries(r.chiffres || {}).forEach(([c, x]) => ctx.chiffres.set(c, x));
       Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });      // sprint FV: the cards' ingredients
+      if (!avg) want.forEach((c) => { if (lec[c] === undefined) lec[c] = null; });     // asked, none published: never asked again
       if (seq === carteUI.seq && $view.dataset.rendered === "carte") drawCards();
     }).catch(() => want.forEach((c) => ctx.chiffres.delete(c)));
   }

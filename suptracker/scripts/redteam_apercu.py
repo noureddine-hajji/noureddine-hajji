@@ -6,8 +6,9 @@
   AP1 the address guard: `deployment_url` keeps https://<name>.vercel.app (with or without the scheme, a trailing slash) and
       refuses every hostile form (another host, a look-alike, a user name, a port, a path, a query, a fragment, http)
   AP2 the bypass secret: sent as `x-vercel-protection-bypass` on the deployment's own requests only (monitor.EXTRA, cleared
-      when no secret is given; the browser adds it for the deployment's origin only, never `extraHTTPHeaders`, the map tiles
-      aborted)
+      when no secret is given), never across a redirect to another host (Codex, PR #140: two local servers, the other one must
+      receive nothing; a same-origin redirect still carries it); the browser never gets the secret, only Vercel's bypass cookie
+      asked here and scoped to the deployment's host, and it reaches no other host
   AP3 the verdict on the app itself (real warehouse): the live monitor's checks pass, the deployed commit must be the pull
       request's (a wrong one fails), a 401 is « protected » (exit 3, never a failure of the pull request), a broken site fails
   AP4 the workflow: Vercel's `vercel.deployment.success` and by hand only (never a pull request, a push or pull_request_target),
@@ -70,9 +71,16 @@ class Ctx:
         self.db = db if db and Path(db).exists() else None
         self.real, self.browser = real and self.db is not None, browser
         self.src = SCRIPT.read_text()
+        self.mon = (ROOT / "scripts" / "monitor.py").read_text()
         self.wf = WORKFLOW.read_text() if WORKFLOW.exists() else ""
         self.readme = (ROOT / "README.md").read_text()
         self.claude = (REPO / "CLAUDE.md").read_text() if (REPO / "CLAUDE.md").exists() else ""
+
+    def mon_mod(self):
+        m = types.ModuleType("monitor_rt")
+        m.__file__ = str(ROOT / "scripts" / "monitor.py")
+        exec(compile(self.mon, m.__file__, "exec"), m.__dict__)
+        return m
 
     def mod(self):
         m = types.ModuleType("apercu_rt")
@@ -129,47 +137,99 @@ def ap1(c: Ctx):
 
 
 # ------------------------------------------------------------------ AP2
-@check("AP2 the bypass secret goes to the deployment's own requests only (monitor header, browser route, tiles aborted)")
-def ap2(c: Ctx):
-    import monitor
-    m = c.mod()
-    seen = []
+@contextlib.contextmanager
+def two_sites():
+    """Two HTTP servers on 127.0.0.1: the « preview » (A) and another host (B). A: /readyz -> 302 to B, /moved -> 302 to A's
+    /here, /here and /cookie answer 200 (/cookie sets a cookie). Each records the headers it received."""
+    import http.server
+    import threading
+    seen = {"A": [], "B": []}
 
-    class Resp:
-        status, headers = 200, {}
+    def handler(name, other):
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
 
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-        def read(self):
-            return b"{}"
-    real = urllib.request.urlopen
-    urllib.request.urlopen = lambda req, timeout=None: seen.append(dict(req.header_items())) or Resp()
+            def do_GET(self):
+                seen[name].append((self.path, {k.lower(): v for k, v in self.headers.items()}))
+                if name == "A" and self.path == "/readyz":
+                    self.send_response(302)
+                    self.send_header("Location", other() + "/steal")
+                elif name == "A" and self.path == "/moved":
+                    self.send_response(302)
+                    self.send_header("Location", "/here")
+                else:
+                    self.send_response(200)
+                    if self.path == "/cookie":
+                        self.send_header("Set-Cookie", "_vercel_jwt=tok; Path=/; HttpOnly")
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+        return H
+    urls = {}
+    servers = {n: http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler(n, lambda o=("B" if n == "A" else "A"): urls[o]))
+               for n in ("A", "B")}
+    for n, sv in servers.items():
+        urls[n] = f"http://127.0.0.1:{sv.server_address[1]}"
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
     try:
-        monitor.EXTRA["X-vercel-protection-bypass"] = "stale"
-        m.run("https://x.vercel.app", None, "", False, fetch=lambda *a, **k: (200, {}, b"{}", 0.0))
-        cleared = not monitor.EXTRA
-        monitor.get("https://x.vercel.app", "/readyz", 5)
-        without = all(not any(k.lower() == m.BYPASS_HEADER for k in h) for h in seen)
-        seen.clear()
-        m.run("https://x.vercel.app", None, "s3cret", False, fetch=lambda *a, **k: (200, {}, b"{}", 0.0))
-        monitor.get("https://x.vercel.app", "/readyz", 5)
-        sent = any(v == "s3cret" for h in seen for k, v in h.items() if k.lower() == m.BYPASS_HEADER)
+        yield urls, seen
     finally:
-        urllib.request.urlopen = real
+        for sv in servers.values():
+            sv.shutdown()
+
+
+@check("AP2 the bypass secret: the deployment's own requests only, never across a redirect; the browser gets a host cookie, never the secret")
+def ap2(c: Ctx):
+    monitor = c.mon_mod()                  # monitor.py as written in this context (a mutant may change it)
+    m = c.mod()
+    m.monitor = monitor
+    bad = []
+    try:
+        with two_sites() as (u, seen):
+            monitor.EXTRA.clear()
+            monitor.EXTRA["X-vercel-protection-bypass"] = "stale"
+            m.run(u["A"], None, "", False, fetch=lambda *a, **k: (200, {}, b"{}", 0.0))
+            if monitor.EXTRA:
+                bad.append("a stale secret kept")
+            m.run(u["A"], None, "s3cret", False, fetch=lambda *a, **k: (200, {}, b"{}", 0.0))
+            st, _, _, _ = monitor.get(u["A"], "/readyz", 10)          # A redirects to B: never followed with the secret
+            if seen["B"]:
+                bad.append(("followed to another host", seen["B"][0][1].get(m.BYPASS_HEADER)))
+            if st != 302:
+                bad.append(("the redirect not answered as it came", st))
+            st2, _, _, _ = monitor.get(u["A"], "/moved", 10)          # a same-origin redirect is followed, with the secret
+            here = [h for p, h in seen["A"] if p == "/here"]
+            if st2 != 200 or not here or here[0].get(m.BYPASS_HEADER) != "s3cret":
+                bad.append(("same-origin redirect", st2, bool(here)))
+            # the cookie: asked with the secret and the « set bypass cookie » header, scoped to the deployment's host
+            seen["A"].clear()
+            cookies = m.bypass_cookies(u["A"], "s3cret", path="/cookie")
+            asked = [h for p, h in seen["A"] if p == "/cookie"]
+            if cookies != [{"name": "_vercel_jwt", "value": "tok", "domain": "127.0.0.1", "path": "/", "secure": False, "httpOnly": True}]:
+                bad.append(("cookie", cookies))
+            if not asked or asked[0].get(m.BYPASS_HEADER) != "s3cret" or asked[0].get("x-vercel-set-bypass-cookie") != "true":
+                bad.append("the cookie not asked with the secret")
+            if m.bypass_cookies(u["A"], "", path="/cookie") != []:
+                bad.append("a cookie without a secret")
+            seen["B"].clear()
+            m.bypass_cookies(u["A"], "s3cret")                     # /readyz redirects to B: never followed
+            if seen["B"]:
+                bad.append("the cookie request followed to another host")
+    finally:
         monitor.EXTRA.clear()
+        monitor.ONLY_SAME_ORIGIN = False
     b = m.BROWSER
-    route = re.search(r"ctx\.route\('\*\*/\*', \(r\) => \{(.*?)\n    \}\);", b, re.S)
-    body = route.group(1) if route else ""
-    own_origin = "if (bypass && new URL(u).origin === base) return r.continue({ headers:" in body
-    tiles = re.search(r"tile\\\.openstreetmap\\\.org/\.test\(u\)\) return r\.abort\(\)", body) is not None
-    never_global = "extraHTTPHeaders" not in b and "setExtraHTTPHeaders" not in b and b.count("x-vercel-protection-bypass") == 1
-    ok = cleared and without and sent and own_origin and tiles and never_global
-    return ok, (f"stale header cleared {cleared}; none without a secret {without}; sent with one {sent}; browser: own origin only "
-                f"{own_origin}, tiles aborted {tiles}, never a global header {never_global}")
+    route = re.search(r"await ctx\.route\('\*\*/\*', \(r\) => (.*?)\);\n", b)
+    own_only = bool(route) and route.group(1) == "(new URL(r.request().url()).origin === base ? r.continue() : r.abort())"
+    no_secret = "x-vercel-protection-bypass" not in b and "extraHTTPHeaders" not in b and "setExtraHTTPHeaders" not in b \
+        and "if (cookies.length) await ctx.addCookies(cookies);" in b and "bypass_cookies(url, bypass)" in c.src \
+        and "json.dumps(cookies)" in c.src
+    if not own_only:
+        bad.append("the browser reaches other hosts")
+    if not no_secret:
+        bad.append("the browser gets the secret")
+    return not bad, f"problems {bad[:3]}"
 
 
 # ------------------------------------------------------------------ AP3
@@ -284,8 +344,10 @@ MUTANTS = [
     ("src", "a look-alike host accepted", "if not HOST_RX.fullmatch(host)", "if not HOST_RX.search(host)", "AP1"),
     ("src", "a path accepted", " or u.path not in (\"\", \"/\")", "", "AP1"),
     ("src", "plain http accepted", "if u.scheme != \"https\" or", "if u.scheme not in (\"https\", \"http\") or", "AP1"),
-    ("src", "the secret sent to every host", "if (bypass && new URL(u).origin === base) return", "if (bypass) return", "AP2"),
-    ("src", "tiles fetched", "if (/tile\\.openstreetmap\\.org/.test(u)) return r.abort();", "", "AP2"),
+    ("src", "other hosts reached by the browser", "(new URL(r.request().url()).origin === base ? r.continue() : r.abort())", "r.continue()", "AP2"),
+    ("src", "the secret given to the browser", "bypass_cookies(url, bypass))", "bypass)", "AP2"),
+    ("mon", "a redirect to another host followed with the secret", "            return None\n        return super().redirect_request(", "        return super().redirect_request(", "AP2"),
+    ("mon", "the secret through the plain opener", "(SAME_ORIGIN.open if EXTRA or ONLY_SAME_ORIGIN else urllib.request.urlopen)", "urllib.request.urlopen", "AP2"),
     ("src", "a stale secret kept", "    monitor.EXTRA.clear()\n", "", "AP2"),
     ("src", "the secret never sent", "        monitor.EXTRA[BYPASS_HEADER] = bypass\n", "        pass\n", "AP2"),
     ("src", "a protected preview fails the pull request", "    if protected(st, h, body):", "    if False:", "AP3"),
@@ -310,12 +372,13 @@ MUTANTS = [
 def ap7(c: Ctx):
     caught, missed = 0, []
     for kind, name, old, new, target in MUTANTS:
-        src = c.src if kind == "src" else c.wf
+        attr = {"src": "src", "wf": "wf", "mon": "mon"}[kind]
+        src = getattr(c, attr)
         if old not in src:
             missed.append(f"{name} (anchor gone)")
             continue
         m = copy.copy(c)
-        setattr(m, "src" if kind == "src" else "wf", src.replace(old, new, 1))
+        setattr(m, attr, src.replace(old, new, 1))
         fn = next(f for f in CHECKS if f.check_name.startswith(target + " "))
         try:
             ok = fn(m)[0]

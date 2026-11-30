@@ -692,6 +692,10 @@ def vt12(c: Ctx):
         "the band with the figures without an average": 'const band = avg ? "" : `&mention_bac=${encodeURIComponent(bandParam(VP))}`;' in fig
                                                          and "&${sq}${band}`" in fig,
         "the cards' ingredients kept": "Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });" in fig,
+        # Codex (PR #140): kept across visits per profile and band, and asked again when a kept figure lacks them
+        "ingredients kept across visits": "const lec = carteUI.lec;" in js and "const lecKey = `${sq}|${ok ? bandParam(VP) : \"\"}`;" in js,
+        "a kept figure without ingredients asked again": "(!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null)" in fig,
+        "asked once": "if (!avg) want.forEach((c) => { if (lec[c] === undefined) lec[c] = null; });" in fig,
     }
     bad += [k for k, v in page.items() if not v]
     return not bad, f"{len(PROFILES)} profiles; problems {bad[:4]}"
@@ -745,6 +749,8 @@ def mutants():
         out.append((name, apply, lambda c: c.reload(), checks))
 
     page_mut("every formation's ingredients asked again without an average", '${avg ? "&lecture=true" : ""}`', '&lecture=true`', {"VT12"})
+    page_mut("the cards' ingredients lost on every visit (Codex)", "  const lec = carteUI.lec;\n", "  const lec = {};\n", {"VT12"})
+    page_mut("a kept figure never asks its ingredients (Codex)", " || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null)", "", {"VT12"})
     page_mut("the cards' ingredients dropped", "      Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });      // sprint FV: the cards' ingredients\n", "", {"VT12"})
     py("chiffres: the cards' ingredients of other formations", CA, "zones",
        lambda f: (lambda con, d, m, dk, mb, se, mo=None, lecture=False, codes=None: f(con, d, m, dk, mb, se, mo, lecture, None)), {"VT12"})

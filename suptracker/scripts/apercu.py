@@ -11,20 +11,25 @@ pages open in Chromium on a phone and a wide screen with no JavaScript error, a 
 
 The address must be a Vercel deployment (`https://<name>.vercel.app`, nothing else): the event's payload is outside data.
 A preview behind Vercel Authentication answers 401: with the secret VERCEL_AUTOMATION_BYPASS_SECRET (environment variable)
-the header `x-vercel-protection-bypass` is sent, to THIS deployment's host only (never to the map tiles or any other host);
-without it the run says so (exit 3, a neutral check) instead of failing the pull request.
+the header `x-vercel-protection-bypass` is sent, to THIS deployment's host only, and a redirect to another host is never followed
+(monitor.SameOrigin; Codex, PR #140). The browser never receives the secret: Vercel's bypass cookie, asked once here and scoped to
+the deployment's host, is all it gets (and every request to another host is aborted). Without the secret the run says so (exit 3,
+a neutral check) instead of failing the pull request.
 Exit 0 = every check passed, 1 = a check failed, 3 = the preview is protected and no bypass secret is set.
 """
 from __future__ import annotations
 
 import argparse
+import http.cookiejar
 import json
 import os
 import re
 import shutil
 import sys
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +66,24 @@ def deployment_url(raw: str) -> str | None:
     return f"https://{host}"
 
 
+def bypass_cookies(base: str, secret: str, path: str = "/readyz") -> list[dict]:
+    """Vercel's bypass cookie for this deployment (`x-vercel-set-bypass-cookie`), asked with the secret through the same-origin
+    opener, as Playwright cookies scoped to the deployment's host: the browser gets the cookie, never the secret."""
+    if not secret:
+        return []
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(monitor.SameOrigin, urllib.request.HTTPCookieProcessor(jar))
+    req = urllib.request.Request(base + path, headers={"User-Agent": monitor.UA, "DNT": "1", BYPASS_HEADER: secret,
+                                                             "x-vercel-set-bypass-cookie": "true"})
+    try:
+        opener.open(req, timeout=60).read()
+    except (urllib.error.URLError, OSError):
+        pass
+    host = urllib.parse.urlsplit(base).hostname
+    return [{"name": c.name, "value": c.value, "domain": host, "path": "/", "secure": base.startswith("https://"), "httpOnly": True}
+            for c in jar if c.domain.lstrip(".").lower() == host]
+
+
 def protected(st: int, h: dict, body: bytes) -> bool:
     """Vercel Authentication: a 401 (or a redirect to vercel.com/sso) instead of the site."""
     loc = h.get("location", "")
@@ -70,7 +93,7 @@ def protected(st: int, h: dict, body: bytes) -> bool:
 BROWSER = r"""
 const { chromium, devices } = require('playwright');
 const base = process.argv[process.argv.length - 3], cod = process.argv[process.argv.length - 2];
-const bypass = process.argv[process.argv.length - 1];
+const cookies = JSON.parse(process.argv[process.argv.length - 1]);      // Vercel's bypass cookie, this host only (never the secret)
 const PROFILE = { statut: 'terminale', serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'b', moyenne: 14.6 };
 const PAGES = [
   ['accueil', '/', '#view h1'],
@@ -86,13 +109,9 @@ const PAGES = [
   const b = await chromium.launch(); const out = [];
   for (const [screen, dev] of [['téléphone', devices['Pixel 5']], ['grand écran', { viewport: { width: 1280, height: 900 } }]]) {
     const ctx = await b.newContext({ ...dev });
-    // the bypass secret goes to THIS deployment only: never to the map tiles or any other host
-    await ctx.route('**/*', (r) => {
-      const u = r.request().url();
-      if (/tile\.openstreetmap\.org/.test(u)) return r.abort();
-      if (bypass && new URL(u).origin === base) return r.continue({ headers: { ...r.request().headers(), 'x-vercel-protection-bypass': bypass } });
-      return r.continue();
-    });
+    // only the deployment itself is reached: the map tiles and any other host aborted; the bypass cookie is scoped to its host
+    if (cookies.length) await ctx.addCookies(cookies);
+    await ctx.route('**/*', (r) => (new URL(r.request().url()).origin === base ? r.continue() : r.abort()));
     await ctx.addInitScript(([p, c]) => { if (!localStorage.getItem('profile')) { localStorage.setItem('profile', JSON.stringify(p));
       localStorage.setItem('voeux', JSON.stringify([c])); } }, [PROFILE, cod]);
     const p = await ctx.newPage(); let errs = [];
@@ -116,11 +135,11 @@ const PAGES = [
 """.replace("%(timeout)d", str(PAGE_TIMEOUT_MS))
 
 
-def browser_checks(base: str, cod: str, bypass: str) -> list[tuple[str, bool, str]]:
+def browser_checks(base: str, cod: str, cookies: list[dict]) -> list[tuple[str, bool, str]]:
     node = shutil.which("node")
     if not node:
         return [("navigateur", False, "node n'est pas installé")]
-    r = nodefile.run([node, "-e", BROWSER, base, cod, bypass], capture_output=True, text=True, timeout=900)
+    r = nodefile.run([node, "-e", BROWSER, base, cod, json.dumps(cookies)], capture_output=True, text=True, timeout=900)
     if r.returncode:
         return [("navigateur", False, (r.stderr or r.stdout).strip()[-400:])]
     res = []
@@ -138,6 +157,7 @@ def run(url: str, sha: str | None, bypass: str, browser: bool, fetch=None) -> tu
     """(exit code, checks). `fetch` = monitor.get's signature (red team: the app itself)."""
     fetch = fetch or monitor.get
     monitor.EXTRA.clear()
+    monitor.ONLY_SAME_ORIGIN = True
     if bypass:
         monitor.EXTRA[BYPASS_HEADER] = bypass
     st, h, body, _ = fetch(url, "/readyz", 60)
@@ -155,7 +175,7 @@ def run(url: str, sha: str | None, bypass: str, browser: bool, fetch=None) -> tu
         st, h, body, _ = fetch(url, "/api/search?q=licence%20droit", 60)
         hits = json.loads(body).get("results", []) if st == 200 else []
         if hits:
-            res += browser_checks(url, str(hits[0]["cod_aff_form"]), bypass)
+            res += browser_checks(url, str(hits[0]["cod_aff_form"]), bypass_cookies(url, bypass))
         else:
             res.append(("navigateur", False, "la recherche « licence droit » ne répond pas : pas de formation à ouvrir"))
     return (0 if all(ok for _, ok, _ in res) else 1), res

@@ -1128,13 +1128,15 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `browser_nightly.SECONDS`) and nightly on main. Every Vercel preview is checked by `scripts/apercu.py` from
   `suptracker-apercu.yml` (repository_dispatch `vercel.deployment.success`, main's code, check « Aperçu Vercel » on the deployed
   commit; only `https://<name>.vercel.app`, outside data through env, exit 3 = protected = neutral; the bypass secret
-  `VERCEL_AUTOMATION_BYPASS_SECRET` to the deployment's host only). Red teams `redteam_apercu.py` (AP1-AP8), BN6.
+  `VERCEL_AUTOMATION_BYPASS_SECRET` to the deployment's host only, never across a redirect to another host (`monitor.SameOrigin`,
+  Codex); the browser gets only Vercel's bypass COOKIE scoped to that host, never the secret, and reaches no other host). Red teams `redteam_apercu.py` (AP1-AP8), BN6.
   A code change to what the map layer, its details or /api/reconnaissance print needs the DATA WORKFLOW on the branch: without
   a stored brotli body the server falls back to gzip (2026-11-30: +2.4 s for the phone's list, VT6); VT10 fails on the committed
   warehouse then.
   Lighter zones (2026-11-30, VT6 zones 11.1-11.7 s for 11): `/api/carte/zones` carries every formation's `lectures` (3.5 MB) only
   when the profile has an AVERAGE (`avg`, the page reads the zones with it); otherwise the served zones are the zones and the cards'
-  ingredients come page by page with `/api/carte/chiffres?…&mention_bac=` (`carte.chiffres` → `zones(…, codes=)`, the same rows).
+  ingredients come page by page with `/api/carte/chiffres?…&mention_bac=` (`carte.chiffres` → `zones(…, codes=)`, the same rows),
+  kept in `carteUI.lec` per profile and band and asked again for a kept figure without them (Codex).
   Red team VT12.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
