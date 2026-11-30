@@ -1138,6 +1138,16 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   ingredients come page by page with `/api/carte/chiffres?…&mention_bac=` (`carte.chiffres` → `zones(…, codes=)`, the same rows),
   kept in `carteUI.lec` per profile and band and asked again for a kept figure without them (Codex).
   Red team VT12.
+- **Speed lived by visitors (sprint « fiabilité et vitesse », PR B, owner 2026-11-30).** One beacon `vitesse` per page load, sent
+  when the page is hidden: landing route, device class, LCP / INP / CLS / TTFB in BANDS (`analytics.VITALS` = app.js `VITALS` +
+  `vitalBand`), never a time, a formation or the network; closed validation; nothing under DNT / GPC. Dashboard: verdict of the 75th
+  percentile per Google's limits, nothing under `VITAL_MIN` (50) loads. `/api/sante/vitesse` = verdicts only (2 days vs 7), read by
+  the monitor (a degradation opens the issue). The privacy page says it. Red team `redteam_vitesse_vecue.py` (VV1-VV9).
+- **The live site after each release and every day (sprint « fiabilité et vitesse », PR B, owner 2026-11-30).**
+  `suptracker-enligne.yml`: after a PRODUCTION deployment `scripts/chauffe.py` warms `WARM` (PUBLIC parameter-less routes only,
+  Chrome's and Safari's encodings, the second ask from the CDN; never fails the run), then and daily `scripts/vitesse_live.py` runs
+  VT6's own `PHONE_JS` and `PHONE_BUDGET_MS` against `SUPTRACKER_URL` (robot UA, DNT, no beacon; slow twice = issue « Site lent sur
+  téléphone »). A new heavy parameter-less answer the first screens load goes in `WARM`. Red team `redteam_enligne.py` (EL1-EL7).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

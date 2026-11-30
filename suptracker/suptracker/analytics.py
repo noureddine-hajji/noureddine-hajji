@@ -61,6 +61,17 @@ ACTIONS = ("voeu", "planb", "onglet")          # vœu added to the list, Plan B 
 FICHE_TABS = ("admission", "jury", "cout", "reussite", "emploi", "historique")   # V1: "cout" (Combien ça coûte)
 FEEDBACK_REASONS = ("utile", "introuvable", "incomprehensible", "manque_info", "erreur_donnees", "lent")
 # Traffic sources: anything else is "autre", so a spoofed referrer cannot mint counters.
+# Sprint « fiabilité et vitesse », PR B (owner, 2026-11-30): the speed real visitors live, one beacon per page load, in BANDS
+# only (never a time, never a formation): the page's own measures (Core Web Vitals, read by the browser) cut at fixed limits.
+# band i = the value is at most CUTS[i-1] (the last band: beyond the last cut). Bands 1-2 are Google's « bon », the last two
+# (VITAL_POOR and beyond) « lent »: LCP 2.5 / 4 s, INP 200 / 500 ms, CLS 0.1 / 0.25, TTFB 0.8 / 1.8 s.
+VITALS = {"lcp": (1000, 2500, 4000, 8000),     # largest drawing, ms
+          "inp": (100, 200, 500),              # slowest answer to a tap or a key, ms
+          "cls": (0.05, 0.1, 0.25),            # how much the page jumps while it draws
+          "ttfb": (200, 800, 1800, 4000)}      # first byte of the page from the server, ms
+VITAL_GOOD = 2                                 # bands 1..2 = « bon »
+VITAL_POOR = {"lcp": 4, "inp": 4, "cls": 4, "ttfb": 4}   # this band and beyond = « lent »
+VITAL_MIN = 50                                 # page loads before a band is read (p75): fewer = « insuffisant »
 REFERRERS = {
     "google": "moteur", "bing": "moteur", "qwant": "moteur", "duckduckgo": "moteur", "ecosia": "moteur",
     "yahoo": "moteur", "lilo": "moteur", "parcoursup": "parcoursup", "onisep": "onisep",
@@ -386,6 +397,21 @@ def validate_client_event(e: dict) -> tuple[str, dict]:
         if not isinstance(sure, bool) or set(e) - {"t", "sure"}:
             raise Rejected("liste")
         return t, {"sure": sure}
+    if t == "vitesse":                 # PR B: bands of the page's own measures, the landing route and the device class only
+        if set(e) - {"t", "page", "device", *VITALS}:
+            raise Rejected("vitesse")
+        page, dev = e.get("page"), e.get("device")
+        if page not in ROUTES or dev not in DEVICES:
+            raise Rejected("vitesse")
+        out = {"page": page, "device": dev}
+        for m, cuts in VITALS.items():
+            b = e.get(m)
+            if b is not None and (type(b) is not int or not 1 <= b <= len(cuts) + 1):
+                raise Rejected("vitesse")
+            out[m] = b
+        if all(out[m] is None for m in VITALS):
+            raise Rejected("vitesse")
+        return t, out
     if t == "jserr":
         r = e.get("route")
         return t, {"route": r if r in ROUTES else "home"}
@@ -430,6 +456,13 @@ def ops_for(t: str, p: dict, vid: str, day: date) -> list[tuple]:
         h("search_refine")
     elif t == "journey":
         h(f"journey:{p['stage']}"); ops.append(("p", f"{k['u']}:journey", vid))
+    elif t == "vitesse":               # counted per page load (no visitor token: a visitor's every load is a sample)
+        h(f"vit:n:{p['device']}")
+        for m in VITALS:
+            if p[m] is not None:
+                h(f"vit:{m}:{p['device']}:{p[m]}")
+        if p["lcp"] is not None:
+            h(f"vit:lcp@{p['page']}:{p['lcp']}")
     elif t == "liste":                 # one answer per visitor and day: the first reading of the day counts
         ops.append(("o", k["d"], "liste:oui" if p["sure"] else "liste:non", k["seen"], f"liste|{vid}"))
     elif t == "action":
@@ -553,6 +586,66 @@ def _sum(dicts: list[dict], prefix: str | None = None) -> dict[str, int]:
     return out
 
 
+def vital_read(counts: list[int], m: str) -> dict:
+    """One metric's bands: the counts, the share « bon » and the band holding the 75th percentile (Google's reading of a
+    page's speed: 3 visitors out of 4 do at least this well); under VITAL_MIN loads, no reading."""
+    n = sum(counts)
+    if n < VITAL_MIN:
+        return {"n": n, "bands": counts if n >= K_ANON else None, "good": None, "p75": None, "verdict": "insuffisant"}
+    acc, p75 = 0, len(counts)
+    for i, c in enumerate(counts, 1):
+        acc += c
+        if acc >= 0.75 * n:
+            p75 = i
+            break
+    verdict = "bon" if p75 <= VITAL_GOOD else "lent" if p75 >= VITAL_POOR[m] else "moyen"
+    return {"n": n, "bands": counts, "good": sum(counts[:VITAL_GOOD]) / n, "p75": p75, "verdict": verdict}
+
+
+def vitals_of(C: dict[str, int]) -> dict:
+    """The dashboard's speed block from summed day counters: per device and metric, and per landing page (LCP)."""
+    out = {"devices": {}, "pages": {}, "loads": {d: C.get(f"vit:n:{d}", 0) for d in DEVICES}}
+    for d in DEVICES:
+        out["devices"][d] = {m: vital_read([C.get(f"vit:{m}:{d}:{b}", 0) for b in range(1, len(c) + 2)], m) for m, c in VITALS.items()}
+    nb = len(VITALS["lcp"]) + 1
+    for r in ROUTES:
+        x = vital_read([C.get(f"vit:lcp@{r}:{b}", 0) for b in range(1, nb + 1)], "lcp")
+        if x["n"] >= VITAL_MIN:
+            out["pages"][r] = x
+    return out
+
+
+VITAL_ORDER = ("bon", "moyen", "lent")
+HEALTH_RECENT, HEALTH_REF = 2, 7               # today and yesterday, against the seven days before
+
+
+def vitals_health(end: date | None = None) -> dict:
+    """The public health reading of the speed real visitors live (/api/sante/vitesse, read by the monitor): per device class,
+    the LCP and INP verdicts of the last two days and of the seven days before, and `degrade` when a verdict got worse with
+    enough loads on both sides. Verdicts only: no count, no page, no visitor."""
+    if not enabled():
+        return {"mesure": False}
+    s = store()
+    end = end or today()
+    recent = [end - timedelta(days=i) for i in range(HEALTH_RECENT)]
+    ref = [end - timedelta(days=HEALTH_RECENT + i) for i in range(HEALTH_REF)]
+    keys = [_day_keys(d)["d"] for d in recent + ref]
+    got = s.hgetall_many(keys)
+    R, F = _sum(got[:len(recent)], "vit:"), _sum(got[len(recent):], "vit:")
+    out = {"mesure": True, "jours": {"recent": HEALTH_RECENT, "reference": HEALTH_REF}, "appareils": {}, "degrade": False}
+    for d in DEVICES:
+        row = {}
+        for m in ("lcp", "inp"):
+            nb = len(VITALS[m]) + 1
+            a = vital_read([R.get(f"vit:{m}:{d}:{b}", 0) for b in range(1, nb + 1)], m)["verdict"]
+            b_ = vital_read([F.get(f"vit:{m}:{d}:{b}", 0) for b in range(1, nb + 1)], m)["verdict"]
+            worse = a in VITAL_ORDER and b_ in VITAL_ORDER and VITAL_ORDER.index(a) > VITAL_ORDER.index(b_)
+            row[m] = {"recent": a, "reference": b_, "degrade": worse}
+            out["degrade"] = out["degrade"] or worse
+        out["appareils"][d] = row
+    return out
+
+
 def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
     """Dashboard payload for the last `days` days and the period just before (for deltas).
     `labels(cods) -> {cod: {...}}` names the most viewed formations."""
@@ -670,6 +763,7 @@ def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
         "k_anon": K_ANON, "kpis": kpis, "daily": daily, "funnel": funnel, "top_queries": tq,
         "zero_queries": zq, "top_fiches": tf, "feedback": feedback, "reasons": reasons, "routes": routes,
         "devices": devices, "sources": sources, "journey": journey, "actions": actions, "tabs": tabs, "liste": liste, "quality": quality,
+        "vitesse": vitals_of(C), "vitesse_avant": vitals_of(P),
         "phases": [{"start": f"{a[0]:02d}-{a[1]:02d}", "end": f"{b[0]:02d}-{b[1]:02d}", "name": n} for a, b, n in PHASES],
     }
     res["insights"] = insights(res)

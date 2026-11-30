@@ -35,6 +35,8 @@ POLICY = [
     (r"/api/version", NO_STORE, "what is live right now"),
     (r"/healthz", NO_STORE, "liveness"),
     (r"/readyz", NO_STORE, "readiness"),
+    (r"/api/sante/vitesse", "public, max-age=60, s-maxage=300",
+     "sprint FV, PR B: verdicts of the speed real visitors live (no parameter, no count); five minutes at the CDN spare the store"),
     (r"/", None, "the page sets no-cache itself: it points to the current asset fingerprint"),
     (r"/docs|/docs/oauth2-redirect|/redoc|/openapi\.json", SHORT, "FastAPI's API documentation"),
     (r"/formation/[^/]+", PAGE, "indexable formation page (sprint 17): kept by the CDN for one deployment, revalidated by browsers"),

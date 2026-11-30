@@ -1,0 +1,93 @@
+# Sprint « fiabilité et vitesse », PR B (owner, 2026-11-30): the LIVE site, as a student's phone lives it.
+# - Right after Vercel reports a PRODUCTION deployment (`vercel.deployment.success`, environment production): scripts/chauffe.py
+#   asks the heavy answers the pages load, so the first students after a release find them in the CDN and a warm function.
+# - Then, and every day: scripts/vitesse_live.py, red team VT6's phone (Pixel 5, CPU x4, slow 4G) against the live address,
+#   with VT6's budgets. A budget missed twice in a row opens (or comments) the issue « Site lent sur téléphone »; the first
+#   green run closes it. Never counted in the audience (robot user agent, DNT, no beacon).
+# The production address is the repository variable SUPTRACKER_URL (the monitor's). Main's code only: a repository_dispatch
+# runs the default branch's workflow.
+name: suptracker-enligne
+on:
+  repository_dispatch:
+    types: [vercel.deployment.success]
+  schedule:
+    - cron: "23 5 * * *"        # every day, before the French morning (06:23 or 07:23 in Paris)
+  workflow_dispatch:
+concurrency:
+  group: suptracker-enligne
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+jobs:
+  live:
+    # previews are checked by suptracker-apercu.yml
+    if: github.event_name != 'repository_dispatch' || github.event.client_payload.environment == 'production'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: suptracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: suptracker/requirements-pipeline.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements-pipeline.txt
+      - name: Install Playwright and Chromium
+        run: |
+          npm install -g playwright@1.56.1
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+          npx -y playwright@1.56.1 install --with-deps chromium
+      - name: Address set?
+        id: url
+        env:
+          SUPTRACKER_URL: ${{ vars.SUPTRACKER_URL }}
+        run: |
+          if [ -z "$SUPTRACKER_URL" ]; then
+            echo "::warning::SUPTRACKER_URL is not set (Settings > Secrets and variables > Actions > Variables): nothing checked."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Warm the caches after a production deployment
+        if: github.event_name == 'repository_dispatch' && steps.url.outputs.skipped != 'true'
+        continue-on-error: true
+        env:
+          SUPTRACKER_URL: ${{ vars.SUPTRACKER_URL }}
+        run: |
+          python scripts/chauffe.py "$SUPTRACKER_URL" --report "$RUNNER_TEMP/chauffe.md"
+          cat "$RUNNER_TEMP/chauffe.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Phone speed of the live site
+        id: speed
+        if: steps.url.outputs.skipped != 'true'
+        env:
+          SUPTRACKER_URL: ${{ vars.SUPTRACKER_URL }}
+        run: |
+          set +e
+          python scripts/vitesse_live.py "$SUPTRACKER_URL" --report "$RUNNER_TEMP/vitesse.md"
+          code=$?
+          cat "$RUNNER_TEMP/vitesse.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null
+          exit $code
+      - name: Open or update the issue
+        if: failure() && steps.url.outputs.skipped != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Site lent sur téléphone"
+          body="$RUNNER_TEMP/body.md"
+          { echo "Le contrôle de vitesse du site en ligne a échoué : $RUN_URL"; echo; cat "$RUNNER_TEMP/vitesse.md" 2>/dev/null || echo "(pas de rapport : le contrôle n'a pas pu démarrer)"; } > "$body"
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body"; fi
+      - name: Close the issue when fast again
+        if: success() && steps.url.outputs.skipped != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"Site lent sur téléphone\"" --json number --jq '.[0].number')
+          if [ -n "$num" ]; then gh issue close "$num" --repo "$GITHUB_REPOSITORY" --comment "De nouveau dans les budgets : $RUN_URL"; fi

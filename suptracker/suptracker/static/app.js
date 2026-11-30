@@ -5225,9 +5225,56 @@ function track(t, props = {}) {
   } catch (_) { /* measurement is best effort */ }
 }
 let firstView = true;
+// ---- the speed visitors live (sprint « fiabilité et vitesse », PR B): the browser's own measures of THIS page load, cut into
+// bands at fixed limits (VITALS = analytics.VITALS), sent ONCE when the page is hidden, with the landing route and the device
+// class; never a time, a formation, the network or anything typed. DNT / GPC: nothing is measured.
+const VITALS = { lcp: [1000, 2500, 4000, 8000], inp: [100, 200, 500], cls: [0.05, 0.1, 0.25], ttfb: [200, 800, 1800, 4000] };
+function vitalBand(m, v) {
+  if (typeof v !== "number" || !isFinite(v) || v < 0) return null;
+  const cuts = VITALS[m]; let i = 0;
+  while (i < cuts.length && v > cuts[i]) i++;
+  return i + 1;
+}
+const vitals = { lcp: null, inp: null, cls: null, page: null, device: null, sent: false };
+function vitalsObserve() {
+  if (PRIVACY_OFF || typeof PerformanceObserver !== "function") return;
+  // observe() silently ignores a type the browser does not measure (Safari: no layout-shift): ask the list first (Codex)
+  const known = Array.isArray(PerformanceObserver.supportedEntryTypes) ? PerformanceObserver.supportedEntryTypes : [];
+  const obs = (type, fn, opts = {}) => {
+    if (!known.includes(type)) return false;                    // not measured by this browser: the metric stays empty
+    try { new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...opts }); return true; } catch (_) { return false; }
+  };
+  obs("largest-contentful-paint", (e) => { vitals.lcp = e.renderTime || e.startTime; });
+  // layout shifts: the largest session window (shifts less than 1 s apart, 5 s at most), input-driven shifts left out
+  let win = 0, first = 0, last = -Infinity;
+  const shifts = obs("layout-shift", (e) => {
+    if (e.hadRecentInput) return;
+    if (e.startTime - last > 1000 || e.startTime - first > 5000) { win = 0; first = e.startTime; }
+    win += e.value; last = e.startTime; vitals.cls = Math.max(vitals.cls || 0, win);
+  });
+  if (shifts && vitals.cls === null) vitals.cls = 0;          // measured, and nothing moved
+  // the slowest answer to a tap or a key of the visit (interactions only; the first one is always reported, even when quick)
+  const inp = (e) => { if (e.interactionId || e.entryType === "first-input") vitals.inp = Math.max(vitals.inp || 0, e.duration); };
+  obs("event", inp, { durationThreshold: 40 });
+  obs("first-input", inp);
+}
+function vitalsSend() {
+  if (vitals.sent || PRIVACY_OFF || !vitals.page) return;
+  vitals.sent = true;
+  let ttfb = null;
+  try { const n = performance.getEntriesByType("navigation")[0]; if (n) ttfb = Math.max(0, n.responseStart - (n.activationStart || 0)); } catch (_) { /* no timing */ }
+  const p = { page: vitals.page, device: vitals.device, lcp: vitalBand("lcp", vitals.lcp), inp: vitalBand("inp", vitals.inp),
+    cls: vitalBand("cls", vitals.cls), ttfb: vitalBand("ttfb", ttfb) };
+  if (p.lcp == null && p.inp == null && p.cls == null && p.ttfb == null) return;
+  track("vitesse", p);
+}
+vitalsObserve();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") vitalsSend(); });
+window.addEventListener("pagehide", vitalsSend);
 function trackView(routeName, cod) {
   const w = window.innerWidth || 1024;
   const p = { route: routeName, device: w < 768 ? "mobile" : w < 1100 ? "tablet" : "desktop" };
+  if (!vitals.page) { vitals.page = routeName; vitals.device = p.device; }
   if (routeName === "fiche") { if (!/^\d{1,9}$/.test(cod || "")) return; p.cod = cod; }
   if (firstView) {
     p.first = true;

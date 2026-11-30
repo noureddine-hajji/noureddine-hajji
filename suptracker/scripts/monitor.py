@@ -115,6 +115,14 @@ def checks(base: str, max_s: float, fetch=get) -> list[tuple[str, bool, str]]:
     st, h, body, dt = fetch(base, "/api/carte/couche?partie=base", 60)
     add("search page layer", st == 200 and len(body or b"") > 1000 and dt < max_s * 2 and bool(h.get("etag")),
         f"{st}, {len(body or b'') // 1024} KiB in {dt:.1f}s, ETag {bool(h.get('etag'))}")
+    # sprint « fiabilité et vitesse », PR B: the speed REAL visitors lived these two days, against the seven days before (verdicts
+    # from the page's own measures, /api/sante/vitesse): a page that got slower for students turns the check red
+    st, h, body, dt = fetch(base, "/api/sante/vitesse", 30)
+    v = json.loads(body) if st == 200 else {}
+    worse = [f"{dev} {m} {x['reference']} → {x['recent']}" for dev, row in (v.get("appareils") or {}).items()
+             for m, x in row.items() if x.get("degrade")]
+    add("speed lived by visitors", st == 200 and not v.get("degrade"),
+        f"{st}, " + ("no measure (audience store off)" if v.get("mesure") is False else f"degraded {worse}" if worse else "not degraded"))
     return out
 
 
