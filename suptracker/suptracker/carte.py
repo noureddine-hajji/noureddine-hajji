@@ -775,9 +775,11 @@ def type_diplomes(con) -> dict:
 
 
 def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac: str, serie: str,
-          moyenne: float | None = None, lecture: bool = False) -> dict:
+          moyenne: float | None = None, lecture: bool = False, codes: list[str] | None = None) -> dict:
     """{code: zone} for the formations of a diploma (and mention): journey.stage2 on each formation's own type, `only` its
-    codes, so every zone is the one "Mon parcours" shows. Formations without a SIES type are read under J.SANS_TYPE (R9)."""
+    codes, so every zone is the one "Mon parcours" shows. Formations without a SIES type are read under J.SANS_TYPE (R9).
+    `codes` (sprint FV, 2026-11-30): only these formations (one page of the list, `chiffres`), each read exactly as in the
+    whole answer (its own type, its own row)."""
     if diplome == TOUS:          # sprint Q3: every type of diploma in one answer (the map when nothing is ticked)
         items = [f for d in facets(con)["diplomes"] for f in (formations(con, d["label"]) or {"formations": []})["formations"]]
     else:
@@ -786,8 +788,9 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
             return {"zones": {}, "larges": []}
         items = lay["formations"]
     by_type: dict = {}
+    keep = set(codes) if codes is not None else None
     for f in items:
-        if f.get("stats", True) is not False:   # R9: a formation with no SIES type is read under J.SANS_TYPE
+        if f.get("stats", True) is not False and (keep is None or f["cod_aff_form"] in keep):   # R9: no SIES type = J.SANS_TYPE
             by_type.setdefault(f["type_key"] or J.SANS_TYPE, []).append(f["cod_aff_form"])
     out, lec = {}, {}
     cods = [c for cs in by_type.values() for c in cs]
@@ -811,11 +814,12 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
 CHIFFRES_MAX = 40          # one page of the map's list (searchPage: 20 on a phone, 40 on a wide screen)
 
 
-def chiffres(con, codes: list[str], serie: str, dkey: str | None) -> dict:
+def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: str | None = None) -> dict:
     """R9 (owner, 2026-11-12): for the formations of one page of the map's list, the figure for the student's doublette
     (bac général): voeux.figures, the function Mes vœux reads, so the map, Mes vœux and the formation page show one figure.
     Bac techno / pro: the report's lines of that bac (`voies`), the page picks the student's line itself (pickVoie): the
-    series / specialty is sent only to /api/voeux. No zone, no average here: the page reads those from /api/carte/zones."""
+    series / specialty is sent only to /api/voeux. No zone, no average here: the page reads those from /api/carte/zones.
+    With `mention_bac` (sprint FV): `lectures`, these formations' reading ingredients, the same as /api/carte/zones's."""
     from . import rapports as RP
     from . import voeux as V
     cods = list(dict.fromkeys(c.strip() for c in codes if c.strip()))
@@ -833,4 +837,10 @@ def chiffres(con, codes: list[str], serie: str, dkey: str | None) -> dict:
             figs[c]["voies"] = None if not b else {"session": b["session"], "recoupe": b["recoupe"],
                                                     "doublettes": {serie: b["doublettes"].get(serie) or []},
                                                     "voie_keys": {serie: (b.get("voie_keys") or {}).get(serie)}}
-    return {"session": latest, "serie": serie, "doublette": dkey, "chiffres": figs}
+    out = {"session": latest, "serie": serie, "doublette": dkey, "chiffres": figs}
+    if mention_bac:
+        # sprint FV (2026-11-30): the reading ingredients of THESE formations (the cards' « admis avec votre mention ou
+        # moins »), so a profile without an average no longer downloads them for all 14,000 (/api/carte/zones lecture)
+        lz = zones(con, TOUS, None, dkey, mention_bac, serie, None, lecture=True, codes=cods)["lectures"]
+        out["lectures"] = {c: {"lec": x["lec"], "taux_zone": x["taux_zone"], "taux_acces_ens": x["taux_acces_ens"]} for c, x in lz.items()}
+    return out

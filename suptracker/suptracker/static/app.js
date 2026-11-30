@@ -2174,7 +2174,11 @@ async function viewCarte(dArg, mArg) {
   // audit PR 8: decoded in slices between which the page answers (one 0.5 s task on a phone before), same result as
   // coucheDetails(C, coucheDecode(D)) (red team VT12)
   const loadDetails = (C) => cached("couche-details", () => api("/api/carte/couche?partie=details").then((D) => coucheDetailsParts(C, D)));
-  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}|${bandParam(VP)}`, () => api(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}&mention_bac=${encodeURIComponent(bandParam(VP))}&lecture=true`)).catch(() => null) : Promise.resolve(null));
+  // sprint FV (2026-11-30): the reading ingredients of EVERY formation (3.5 MB) only when the profile has an average (the zones
+  // are read here with it); without one the served zones are the zones, and the cards' ingredients come page by page with
+  // their figures (/api/carte/chiffres, `figures`): 454 KB less on a phone, the zones 2 s sooner on slow 4G
+  const avg = ok && lectureOf(VP).g !== null;
+  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}|${bandParam(VP)}|${avg}`, () => api(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
   // R10: no diploma ticked = every diploma
   const tous = !sel.d.length;
   const dips = tous ? FAC.diplomes.map((d) => d.label) : sel.d;
@@ -2187,7 +2191,11 @@ async function viewCarte(dArg, mArg) {
   // sprint Vitesse: the badges are awaited with the layer (the cards need them), no longer before the page's heading
   const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), recoP.catch(() => null), absLoad()]);
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;        // the visitor left while the map loaded
-  const lec = {};
+  // Codex (PR #140): the cards' reading ingredients are kept like the figures (per profile and mention band): leaving the search
+  // page and coming back, or ticking a diploma, must not lose them (the light zones answer no longer carries them)
+  const lecKey = `${sq}|${ok ? bandParam(VP) : ""}`;
+  if (carteUI.lecKey !== lecKey || !carteUI.lec) { carteUI.lec = {}; carteUI.lecKey = lecKey; }
+  const lec = carteUI.lec;
   let zonesReady = false;
   const keep = new Set(dips);
   let rows = carteMerge(tous ? C.rows : C.rows.filter((f) => keep.has(f.diplome)), null, ok);
@@ -2386,11 +2394,16 @@ async function viewCarte(dArg, mArg) {
   // the figures for the student's doublette or line: one request per page of the list, kept for the profile
   function figures(list) {
     if (!ok) return;
-    const want = list.filter((f) => f.stats !== false && !ctx.chiffres.has(f.cod_aff_form)).map((f) => f.cod_aff_form).slice(0, 40);
+    // a figure not yet asked, or (no average) its reading ingredients missing (Codex, PR #140: a figure kept from another band)
+    const want = list.filter((f) => f.stats !== false && (!ctx.chiffres.has(f.cod_aff_form) || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null)))
+      .map((f) => f.cod_aff_form).slice(0, 40);
     if (!want.length) return;
     want.forEach((c) => ctx.chiffres.set(c, null));
-    api(`/api/carte/chiffres?codes=${want.join(",")}&${sq}`).then((r) => {
+    const band = avg ? "" : `&mention_bac=${encodeURIComponent(bandParam(VP))}`;   // sprint FV: the cards' ingredients with them
+    api(`/api/carte/chiffres?codes=${want.join(",")}&${sq}${band}`).then((r) => {
       Object.entries(r.chiffres || {}).forEach(([c, x]) => ctx.chiffres.set(c, x));
+      Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });      // sprint FV: the cards' ingredients
+      if (!avg) want.forEach((c) => { if (lec[c] === undefined) lec[c] = null; });     // asked, none published: never asked again
       if (seq === carteUI.seq && $view.dataset.rendered === "carte") drawCards();
     }).catch(() => want.forEach((c) => ctx.chiffres.delete(c)));
   }

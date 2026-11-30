@@ -4132,6 +4132,52 @@ app itself and on six broken sites; the issue steps; the mirror's pack and keep 
 procedure's words against the workflows' names and the peak dates; 18 seeded bugs all caught. Red team S6 / S7 follow the new
 schedules.
 
+## Contrôles avant la fusion (sprint « fiabilité et vitesse », PR A, owner 2026-11-30)
+
+The nightly browser checks (`suptracker-browser.yml`) had been red for six nights on main: a check after the merge lets a
+regression reach the live site. Two guards now run BEFORE the merge.
+
+- **The browser checks on every pull request.** The CI workflow (`suptracker.yml`) has a « browser » job: the 33 red teams of
+  `browser_nightly.py` on the pull request's own code and committed warehouse, split over 3 runners (`--shard i/3`, each red team
+  in exactly one shard, balanced by its measured seconds `SECONDS`, about 9 minutes each), same pinned Playwright, axe-core and
+  runner image as the nightly. The « test » check waits for them. A failure keeps 2,000 characters of its reason in the report (240
+  cut MB5's off).
+- **The Vercel preview, checked.** When Vercel finishes a pull request's deployment it sends `vercel.deployment.success`;
+  `suptracker-apercu.yml` (main's own code, never the pull request's) runs `scripts/apercu.py` against that deployment and posts
+  the check « Aperçu Vercel » on the pull request's commit: the deployed commit is the pull request's, the live monitor's checks
+  (assets, caches, Mes vœux never cached, the search layer), and 8 pages opened in Chromium on a phone and a wide screen (home,
+  search, keyword, formation, Mes vœux, Où je me situe, Mon profil, the indexable page): drawn, titled, 0 JavaScript error, no
+  horizontal scroll. Only `https://<name>.vercel.app` is accepted from the event, and its address and commit reach the shell
+  through the environment only.
+- **A protected preview.** If Vercel Authentication protects previews, the check is « neutral » and says what to do: in Vercel,
+  Settings > Deployment Protection > « Protection Bypass for Automation », then the value as the GitHub Actions secret
+  `VERCEL_AUTOMATION_BYPASS_SECRET`. The header `x-vercel-protection-bypass` then goes to the deployment's own host only, and a
+  redirect to another host is never followed with it (`monitor.SameOrigin`; Codex: urllib forwards custom headers across
+  redirects). The browser never receives the secret: only Vercel's bypass cookie, asked once with it and scoped to the
+  deployment's host; every request to another host is aborted.
+- **The six red nights, fixed.** On a phone the search card's three buttons fit one line again (the card's precision line had
+  pushed « Fiche » to a second row: 680 px cards on a 656 px screen, UC8) and the official rate stays on one line; on a wide
+  screen the « Filtres gardés » reset is a link of its sentence (the map shows its first 258 px on the first screen again, CR8);
+  the « Réinitialiser les filtres » button keeps its text inside its edge.
+- **A slowdown caught on the first run.** The pull request's browser job found the phone's search list at 9.7 s for a 9 s budget
+  (VT6; 7.2-7.5 s in the earlier nightlies). Bisected on the same machine: 8.2 s before PR 1.1, 10.6 s after. A Codex fix of
+  PR 1.1 changed the layer's JSON (the town of the served point) AFTER the last data build, so no brotli body matched it and the
+  base layer went out in gzip (705 KiB). The warehouse is rebuilt on this branch, and VT10 now fails on the COMMITTED warehouse
+  too when a body is missing (it accepted that before): such a change cannot reach main silently again.
+- **Lighter zones.** The zones then measured 11.1 and 11.7 s for an 11 s budget (and 9.5-11.9 s on main): `/api/carte/zones?…
+  &lecture=true` sent the reading ingredients of all 14,252 formations (3.5 MB, 454 KB gzip), sharing slow 4G with the layer. They
+  are needed for all formations only when the profile has an average (the page reads the zones with it); the cards need them for
+  the 20-40 formations on screen. Without an average the page now asks the zones alone (270 KB raw) and the cards' ingredients come
+  with their figures (`/api/carte/chiffres?…&mention_bac=`, `carte.zones(…, codes=)`: the same rows). Measured on this machine:
+  zones 9.5 s → 8.4 s (they now arrive with the list). Red team VT12: the ingredients equal on both routes for four profiles,
+  none without the band, the light answer 5x smaller, the page's wiring; three seeded bugs caught.
+
+Red team `redteam_apercu.py` (AP1-AP8): 20 hostile addresses refused; the secret only on the deployment's requests; the verdict
+on the app itself (a wrong commit fails, a 401 or an SSO redirect is « protected », a broken site fails); the workflow's
+triggers, permissions and outside data; the script against the app on 127.0.0.1 in a browser (nightly); the French report;
+22 seeded bugs all caught. Red team BN6 (`redteam_navigateur.py`) checks the pull request's job and the shard plan, S7 the
+« test » gate.
+
 ## The formation page, tidied (owner, 2026-11-18)
 
 **L'essentiel.** The official access rate and the figure for the profile are ONE cell (`accesTile`), two halves side by side and

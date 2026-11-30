@@ -767,7 +767,7 @@ def js_mutants():
          '  qs.set("mention", bandParam(p));\n  if (p.moyenne !== null && p.moyenne !== undefined) qs.set("moyenne", String(p.moyenne));\n  return qs;', "wire"),
         ("the raw rattrapage sent", 'function bandParam(p) { return p.mention === "rattrapage" ? "sansmention" : p.mention; }',
          "function bandParam(p) { return p.mention; }", "wire"),
-        ("the map asks the server with the average", '&mention_bac=${encodeURIComponent(bandParam(VP))}&lecture=true`', '&mention_bac=${encodeURIComponent(bandParam(VP))}&lecture=true&moyenne=${VP.moyenne}`', "wire"),
+        ("the map asks the server with the average", '&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`', '&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}&moyenne=${VP.moyenne}`', "wire"),
         ("the profile bar shows a reading of an older average (review)", "const d = this.data && !this.data.error ? voeuxLocal(this.data, prof) : this.data;",
          "const d = this.data;", "wire"),
         ("Mes vœux shown as the server read the band", "try { d = voeuxLocal(await req, prof); }", "try { d = await req; }", "wire"),

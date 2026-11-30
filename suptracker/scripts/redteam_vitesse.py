@@ -605,8 +605,13 @@ def vt10(c: Ctx):
         for k, br in found.items():
             if br is not None and brotli.decompress(br) != stored[k]:
                 bad.append((k, "stored body decodes to other bytes"))
-        if not c.real and not all(v is not None for v in found.values()):
-            bad.append(("the synthetic build stored no brotli body", {k: v is not None for k, v in found.items()}))
+        # sprint FV, PR A (2026-11-30): on the COMMITTED warehouse too. A code change that alters the layer's JSON after the last
+        # data build leaves no stored body for it: the server falls back to gzip (705 instead of ~460 KiB for the base layer)
+        # and the phone's list took 2.4 s more (VT6 8.2 -> 10.6 s, caught by the pull request's browser job). Run the data
+        # workflow on the branch after any change to what the layer, its details or /api/reconnaissance print.
+        if not all(v is not None for v in found.values()):
+            bad.append(("no brotli body stored for today's JSON (run the data workflow on the branch)" if c.real
+                        else "the synthetic build stored no brotli body", {k: v is not None for k, v in found.items()}))
         if not c.real and any(v != "br" for v in seen.values()):
             bad.append(("br not served on the synthetic warehouse", seen))
     # sorted keys: the same bytes whatever the order the SQL rows came in
@@ -640,6 +645,62 @@ def vt11(c: Ctx):
 
 
 # ------------------------------------------------------------------ VT7
+@check("VT12 lighter zones: every formation's reading ingredients only with an average; a page's cards get theirs with their figures, the same")
+def vt12(c: Ctx):
+    """Sprint FV (2026-11-30): /api/carte/zones?lecture=true carried 3.5 MB (454 KB gzip) for all 14,000 formations; on slow 4G the
+    zones came 9.5-11.7 s after the page opened (VT6, budget 11 s). Without an average the served zones are the zones: the page
+    asks `lecture` only with one, and the cards' ingredients come page by page with /api/carte/chiffres (`mention_bac`)."""
+    import random
+    bad = []
+    con = c.con()
+    try:
+        cods_all = None
+        for dkey, mb, serie, _moy in PROFILES:
+            full = CA.zones(con, CA.TOUS, None, dkey, mb, serie, None, lecture=True)
+            light = CA.zones(con, CA.TOUS, None, dkey, mb, serie, None)
+            if "lectures" in light or light["zones"] != full["zones"] or light["larges"] != full["larges"]:
+                bad.append((serie, mb, "the light answer differs or carries the ingredients"))
+            cods_all = sorted(full["lectures"])
+            pick = random.Random(f"{serie}{mb}").sample(cods_all, min(CA.CHIFFRES_MAX, len(cods_all)))
+            ch = CA.chiffres(con, pick, serie, dkey, mb)
+            got = ch.get("lectures") or {}
+            for k in pick:
+                ref = full["lectures"].get(k)
+                x = got.get(k)
+                if not x or x["lec"] != ref["lec"] or x["taux_zone"] != ref["taux_zone"] or x["taux_acces_ens"] != ref["taux_acces_ens"]:
+                    bad.append((serie, mb, k, "card ingredients differ"))
+                    break
+            if "lectures" in CA.chiffres(con, pick[:3], serie, dkey):
+                bad.append((serie, mb, "ingredients sent without the band"))
+            sub = CA.zones(con, CA.TOUS, None, dkey, mb, serie, None, lecture=True, codes=pick[:5])
+            if sub["zones"] != {k: full["zones"][k] for k in pick[:5] if k in full["zones"]}:
+                bad.append((serie, mb, "codes: not the same rows"))
+        if c.real:
+            raw_full = len(json.dumps(CA.zones(con, CA.TOUS, None, "MATHS|SES", "ab", "bg", None, lecture=True)))
+            raw_light = len(json.dumps(CA.zones(con, CA.TOUS, None, "MATHS|SES", "ab", "bg", None)))
+            if raw_light * 5 > raw_full:
+                bad.append(("not lighter", raw_light, raw_full))
+    finally:
+        con.close()
+    js = c.js
+    i = js.find("const loadZ = (d) =>")
+    loadz = js[i: js.find("\n", i)]
+    fig = js[js.find("  function figures(list) {"): js.find("\n  }\n", js.find("  function figures(list) {"))]
+    page = {
+        "average decides": "const avg = ok && lectureOf(VP).g !== null;" in js,
+        "ingredients only with an average": '${avg ? "&lecture=true" : ""}' in loadz and "&lecture=true`" not in loadz,
+        "the band with the figures without an average": 'const band = avg ? "" : `&mention_bac=${encodeURIComponent(bandParam(VP))}`;' in fig
+                                                         and "&${sq}${band}`" in fig,
+        "the cards' ingredients kept": "Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });" in fig,
+        # Codex (PR #140): kept across visits per profile and band, and asked again when a kept figure lacks them
+        "ingredients kept across visits": "const lec = carteUI.lec;" in js and "const lecKey = `${sq}|${ok ? bandParam(VP) : \"\"}`;" in js,
+        "a kept figure without ingredients asked again": "(!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null)" in fig,
+        "asked once": "if (!avg) want.forEach((c) => { if (lec[c] === undefined) lec[c] = null; });" in fig,
+    }
+    bad += [k for k, v in page.items() if not v]
+    return not bad, f"{len(PROFILES)} profiles; problems {bad[:4]}"
+
+
 @check("VT7 docs: README section and CLAUDE.md rule")
 def vt7(c: Ctx):
     ok = "## Sprint Q3" in c.readme and "/api/carte/couche" in c.readme and "Speed (sprint Q3" in c.claude
@@ -687,6 +748,12 @@ def mutants():
             c.js = c.js.replace(old, new, 1)
         out.append((name, apply, lambda c: c.reload(), checks))
 
+    page_mut("every formation's ingredients asked again without an average", '${avg ? "&lecture=true" : ""}`', '&lecture=true`', {"VT12"})
+    page_mut("the cards' ingredients lost on every visit (Codex)", "  const lec = carteUI.lec;\n", "  const lec = {};\n", {"VT12"})
+    page_mut("a kept figure never asks its ingredients (Codex)", " || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null)", "", {"VT12"})
+    page_mut("the cards' ingredients dropped", "      Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });      // sprint FV: the cards' ingredients\n", "", {"VT12"})
+    py("chiffres: the cards' ingredients of other formations", CA, "zones",
+       lambda f: (lambda con, d, m, dk, mb, se, mo=None, lecture=False, codes=None: f(con, d, m, dk, mb, se, mo, lecture, None)), {"VT12"})
     page_mut("one zones request per diploma when nothing is ticked", "Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ))",
              "Promise.all(dips.map(loadZ))", {"VT4"})
     page_mut("details never merged into the drawn rows", "      if (f) Object.assign(f, x);\n    }\n  }\n  C.details = true;", "    }\n  }\n  C.details = true;", {"VT4"})
