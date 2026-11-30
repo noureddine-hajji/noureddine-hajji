@@ -405,7 +405,8 @@ const { chromium, devices } = require('playwright');
   // Mes vœux reads the profile bar's own answer: one request for the list
   ({ ctx, p } = await page(true));
   await ctx.addInitScript((ids) => localStorage.setItem("voeux", JSON.stringify(ids)), __IDS__);
-  let vx = 0; p.on('request', (r) => { if (/\/api\/voeux(\?|$)/.test(r.url())) vx++;   // a POST since PR 1.2 (bare path) });
+  // Mes vœux is a POST to the bare path since PR 1.2
+  let vx = 0; p.on('request', (r) => { if (/\/api\/voeux(\?|$)/.test(r.url())) vx++; });
   await p.goto('http://127.0.0.1:__PORT__/#/voeux');
   await p.waitForSelector('#view h1', { timeout: 60000 }).catch(() => {});
   await p.waitForTimeout(4000);

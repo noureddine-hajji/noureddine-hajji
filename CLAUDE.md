@@ -982,6 +982,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   list (red teams naming a touched function). Red team `redteam_outillage.py` (OU1-OU7; OU4 replays audit PR 8: 10/10 named).
   OU7 (2026-11-28, live « moyRange is not defined » on « Où je me situe »): every camelCase function app.js / stats.js call is DECLARED
   in them or is a browser global (`JS_GLOBALS`); removing a helper means removing every call to it.
+  OU8 (2026-11-30, Codex): every browser program a red team keeps as a module constant parses (`node --check`, placeholders = 0);
+  never a trailing `//` comment on a one-line callback.
 - **Plain words, the testers' list (lot 1, PR 10, owner 2026-11-26).** « nouveau(x) bachelier(s) », never « néo-bachelier » (only quoted as
   the official word, glossary); « SIES » only beside « ministère »; « Prévisions divergentes » (never « Pas de conclusion »); « N fois la
   moyenne » (never « ×N »); an académie DISPLAYED through `acadLabel` (Besançon, Étranger; keys raw); `profileRate` prints report lines
