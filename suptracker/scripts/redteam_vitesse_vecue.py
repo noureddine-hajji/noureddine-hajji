@@ -358,7 +358,10 @@ const sent = []; const listeners = {}; const obs = {};
 globalThis.document = { visibilityState: 'visible', addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); } };
 globalThis.window = { addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); }, innerWidth: 390 };
 globalThis.performance = { getEntriesByType: () => [{ responseStart: 950, activationStart: 0 }] };
-globalThis.PerformanceObserver = class { constructor(cb) { this.cb = cb; } observe(o) { if (o.type === 'event' && MISSING_EVENT) throw new Error('no'); obs[o.type] = this.cb; } };
+// like a browser: an unknown type is IGNORED by observe() (no error), and listed apart in supportedEntryTypes
+const TYPES = ['largest-contentful-paint', 'layout-shift', 'event', 'first-input'].filter((t) => !(MISSING_EVENT && t === 'event') && !(NO_LAYOUT && t === 'layout-shift'));
+globalThis.PerformanceObserver = class { constructor(cb) { this.cb = cb; } observe(o) { if (TYPES.includes(o.type)) obs[o.type] = this.cb; } };
+PerformanceObserver.supportedEntryTypes = TYPES;
 let PRIVACY_OFF = PRIVACY;
 const track = (t, p) => sent.push([t, p]);
 %(code)s
@@ -376,7 +379,7 @@ process.stdout.write(JSON.stringify({ before, sent }));
 """
 
 
-@check("VV6 the page's beacon (Node, the page's own code): once, only when hidden, never under DNT, closed keys, bands only")
+@check("VV6 the page's beacon (Node, the page's own code): once, only when hidden, never under DNT, closed keys, bands only, an unmeasured type empty")
 def vv6(c: Ctx):
     if not NODE:
         return True, "skipped (node not installed)"
@@ -386,15 +389,17 @@ def vv6(c: Ctx):
     if i < 0 or j < 0:
         return False, "the vitals block is gone"
 
-    def run(privacy, missing, still=False):
+    def run(privacy, missing, still=False, no_layout=False):
         prog = NODE_BEACON.replace("%(code)s", code).replace("PRIVACY;", "true;" if privacy else "false;", 1)
-        prog = "const MISSING_EVENT = %s;\nconst NO_SHIFT = %s;\n" % ("true" if missing else "false", "true" if still else "false") + prog
+        js_b = lambda x: "true" if x else "false"
+        prog = "const MISSING_EVENT = %s;\nconst NO_SHIFT = %s;\nconst NO_LAYOUT = %s;\n" % (js_b(missing), js_b(still), js_b(no_layout)) + prog
         r = nodefile.run([NODE, "-e", prog], capture_output=True, text=True, timeout=60)
         if r.returncode:
             raise RuntimeError(r.stderr[-300:])
         return json.loads(r.stdout)
     try:
         normal, dnt, partial, still = run(False, False), run(True, False), run(False, True), run(False, False, True)
+        safari = run(False, False, True, True)          # observer present, layout-shift not measured (Codex)
     except RuntimeError as e:
         return False, str(e)
     exp = {"page": "home", "device": "mobile", "lcp": 3, "inp": 3, "cls": 2, "ttfb": 3}
@@ -402,10 +407,11 @@ def vv6(c: Ctx):
     ok_dnt = dnt["sent"] == []
     ok_partial = len(partial["sent"]) == 1 and partial["sent"][0][1]["inp"] is None and partial["sent"][0][1]["lcp"] == 3
     ok_still = len(still["sent"]) == 1 and still["sent"][0][1]["cls"] == 1       # measured, nothing moved: the best band
+    ok_safari = len(safari["sent"]) == 1 and safari["sent"][0][1]["cls"] is None and safari["sent"][0][1]["lcp"] == 3   # never a made-up band 1
     calls = re.findall(r'track\("vitesse",[^\n]*', c.js)
     one_call = calls == ['track("vitesse", p);']
-    return ok_once and ok_dnt and ok_partial and ok_still and one_call, (
-        f"one beacon with the expected bands {ok_once} ({normal['sent']}); DNT none {ok_dnt}; no event timing still sends {ok_partial}; still page band 1 {ok_still}; "
+    return ok_once and ok_dnt and ok_partial and ok_still and ok_safari and one_call, (
+        f"one beacon with the expected bands {ok_once} ({normal['sent']}); DNT none {ok_dnt}; no event timing still sends {ok_partial}; still page band 1 {ok_still}; unmeasured CLS empty {ok_safari} ({safari['sent']}); "
         f"one call site {one_call}")
 
 
@@ -514,6 +520,7 @@ MUTANTS = [
     ("js", "a raw time sent", "lcp: vitalBand(\"lcp\", vitals.lcp)", "lcp: vitals.lcp", "VV6"),
     ("js", "input-driven shifts counted", "    if (e.hadRecentInput) return;\n", "", "VV6"),
     ("js", "a non-interaction counted", "if (e.interactionId || e.entryType === \"first-input\") vitals.inp", "if (true) vitals.inp", "VV6"),
+    ("js", "an unmeasured type read as measured (Codex)", "    if (!known.includes(type)) return false;", "", "VV6"),
     ("js", "a page that never moved has no stability", "  if (shifts && vitals.cls === null) vitals.cls = 0;", "", "VV6"),
     ("stats", "a band label missing", '"4 à 8 s", "plus de 8 s"]', '"plus de 4 s"]', "VV8"),
     ("legal", "the privacy page silent", "Jamais un temps exact, ni la formation vue.", "", "VV8"),

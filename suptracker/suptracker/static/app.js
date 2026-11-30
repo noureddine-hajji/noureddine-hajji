@@ -5238,7 +5238,12 @@ function vitalBand(m, v) {
 const vitals = { lcp: null, inp: null, cls: null, page: null, device: null, sent: false };
 function vitalsObserve() {
   if (PRIVACY_OFF || typeof PerformanceObserver !== "function") return;
-  const obs = (type, fn, opts = {}) => { try { new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...opts }); return true; } catch (_) { return false; /* not measured by this browser */ } };
+  // observe() silently ignores a type the browser does not measure (Safari: no layout-shift): ask the list first (Codex)
+  const known = Array.isArray(PerformanceObserver.supportedEntryTypes) ? PerformanceObserver.supportedEntryTypes : [];
+  const obs = (type, fn, opts = {}) => {
+    if (!known.includes(type)) return false;                    // not measured by this browser: the metric stays empty
+    try { new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...opts }); return true; } catch (_) { return false; }
+  };
   obs("largest-contentful-paint", (e) => { vitals.lcp = e.renderTime || e.startTime; });
   // layout shifts: the largest session window (shifts less than 1 s apart, 5 s at most), input-driven shifts left out
   let win = 0, first = 0, last = -Infinity;
