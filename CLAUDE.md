@@ -1129,7 +1129,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `suptracker-apercu.yml` (repository_dispatch `vercel.deployment.success`, main's code, check « Aperçu Vercel » on the deployed
   commit; only `https://<name>.vercel.app`, outside data through env, exit 3 = protected = neutral; the bypass secret
   `VERCEL_AUTOMATION_BYPASS_SECRET` to the deployment's host only, never across a redirect to another host (`monitor.SameOrigin`,
-  Codex); the browser gets only Vercel's bypass COOKIE scoped to that host, never the secret, and reaches no other host). Red teams `redteam_apercu.py` (AP1-AP8), BN6.
+  Codex); the browser gets only Vercel's bypass COOKIE scoped to that host, never the secret, and reaches no other host; the one CSP refusal of Vercel's injected preview toolbar `vercel.live/_next-live/` is not an error,
+  nothing else, AP9). Red teams `redteam_apercu.py` (AP1-AP9), BN6.
   A code change to what the map layer, its details or /api/reconnaissance print needs the DATA WORKFLOW on the branch: without
   a stored brotli body the server falls back to gzip (2026-11-30: +2.4 s for the phone's list, VT6); VT10 fails on the committed
   warehouse then.

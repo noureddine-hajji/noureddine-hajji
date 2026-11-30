@@ -339,6 +339,31 @@ def ap6(c: Ctx):
 
 
 # ------------------------------------------------------------------ AP7
+# ------------------------------------------------------------------ AP9
+TOOLBAR_SEEN = ("Refused to load the script 'https://vercel.live/_next-live/feedback/feedback.js' because it violates the following "
+                "Content Security Policy directive: \"script-src 'self'\". Note that 'script-src-elem' was not explicitly set, so "
+                "'script-src' is used as a fallback.\n")
+TOOLBAR_KEPT = [
+    "Refused to load the script 'https://evil.example/x.js' because it violates the following Content Security Policy directive: \"script-src 'self'\".",
+    "Refused to load the script 'https://vercel.live.evil.example/_next-live/x.js' because it violates the following Content Security Policy directive",
+    "Refused to execute inline script because it violates the following Content Security Policy directive: \"script-src 'self'\".",
+    "Uncaught TypeError: cannot read 'https://vercel.live/_next-live/feedback/feedback.js'",
+    "console: x Refused to load the script 'https://vercel.live/_next-live/a.js' because it violates the following Content Security Policy directive",
+]
+
+
+@check("AP9 Vercel's preview toolbar: its one CSP refusal (seen 2026-11-30) is not the site's error; any other refusal or error still fails")
+def ap9(c: Ctx):
+    m = re.search(r"const VERCEL_TOOLBAR = /(.+?)/;\n", c.src)
+    if not m:
+        return False, "VERCEL_TOOLBAR is gone"
+    rx = re.compile(m.group(1).replace("\\/", "/"))       # a JS literal of this shape reads the same in Python
+    wired = "!VERCEL_TOOLBAR.test(m.text())" in c.src
+    seen = bool(rx.search(TOOLBAR_SEEN))
+    kept = [t[:60] for t in TOOLBAR_KEPT if rx.search(t)]
+    return wired and seen and not kept, f"wired {wired}; the toolbar refusal ignored {seen}; other messages ignored {kept}"
+
+
 MUTANTS = [
     ("src", "any host accepted", "    if not HOST_RX.fullmatch(host) or host != u.netloc.lower():", "    if False:", "AP1"),
     ("src", "a look-alike host accepted", "if not HOST_RX.fullmatch(host)", "if not HOST_RX.search(host)", "AP1"),
@@ -365,6 +390,9 @@ MUTANTS = [
     ("wf", "no verdict on a crash", "      - name: Post the check on the deployed commit\n        if: always()\n", "      - name: Post the check on the deployed commit\n", "AP4"),
     ("wf", "any commit string posted", "grep -Eq '^[0-9a-f]{40}$'", "grep -Eq '.'", "AP4"),
     ("wf", "Playwright floating", "npm install -g playwright@1.56.1", "npm install -g playwright", "AP4"),
+    ("src", "every CSP refusal ignored", "/^Refused to load the script 'https:\\/\\/vercel\\.live\\/_next-live\\/[^']*'", "/Refused to load the script", "AP9"),
+    ("src", "any vercel.live message ignored", "/^Refused to load the script 'https:\\/\\/vercel\\.live\\/_next-live\\/[^']*' because it violates the following Content Security Policy directive/", "/vercel\\.live/", "AP9"),
+    ("src", "the toolbar fails the preview", " && !VERCEL_TOOLBAR.test(m.text())", "", "AP9"),
 ]
 
 

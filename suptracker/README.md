@@ -4155,6 +4155,9 @@ regression reach the live site. Two guards now run BEFORE the merge.
   redirect to another host is never followed with it (`monitor.SameOrigin`; Codex: urllib forwards custom headers across
   redirects). The browser never receives the secret: only Vercel's bypass cookie, asked once with it and scoped to the
   deployment's host; every request to another host is aborted.
+- **Vercel's preview toolbar.** On a preview Vercel injects its own toolbar script (`https://vercel.live/_next-live/…`); the
+  site's CSP refuses it, as it should, and Chromium logs that refusal (first real run, 2026-11-30: 8 phone pages « failed » on
+  it alone). The check ignores exactly that one message (`VERCEL_TOOLBAR`): any other refusal, host or error still fails (AP9).
 - **The six red nights, fixed.** On a phone the search card's three buttons fit one line again (the card's precision line had
   pushed « Fiche » to a second row: 680 px cards on a 656 px screen, UC8) and the official rate stays on one line; on a wide
   screen the « Filtres gardés » reset is a link of its sentence (the map shows its first 258 px on the first screen again, CR8);
