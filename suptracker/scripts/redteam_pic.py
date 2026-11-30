@@ -299,7 +299,7 @@ def mirror_problems(mir: str) -> list:
         tmp, out = d / "tmp", d / "gh_out.txt"
         tmp.mkdir()
         env = {**os.environ, "RUNNER_TEMP": str(tmp), "GITHUB_OUTPUT": str(d / "out.txt")}
-        r = subprocess.run(["bash", "-e", "-c", pack], cwd=d / "repo", env=env, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(["bash", "-o", "errexit", "-s"], input=pack, cwd=d / "repo", env=env, capture_output=True, text=True, timeout=120)
         if r.returncode:
             return bad + [("pack step", r.stderr[-300:])]
         arch = sorted((tmp / "miroir").glob("*.tar.gz"))
@@ -330,7 +330,7 @@ def mirror_problems(mir: str) -> list:
                         "if [ \"$1 $2\" = \"release list\" ]; then printf '%s\\n' " + " ".join(tags) + "; fi\n")
         fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
         env2 = {**env, "PATH": f"{bindir}:{os.environ['PATH']}", "TAG": "miroir-2027-04-03", "GITHUB_REPOSITORY": "o/r", "GITHUB_SHA": "abc"}
-        r = subprocess.run(["bash", "-e", "-c", keep], cwd=d / "repo", env=env2, capture_output=True, text=True, timeout=60)
+        r = subprocess.run(["bash", "-o", "errexit", "-s"], input=keep, cwd=d / "repo", env=env2, capture_output=True, text=True, timeout=60)
         log = out.read_text().splitlines() if out.exists() else []
         deleted = [x.split()[2] for x in log if x.startswith("release delete") and "miroir-2027-04-03" not in x]
         if r.returncode or not any(x.startswith("release create miroir-2027-04-03") for x in log):
