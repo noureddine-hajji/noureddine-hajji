@@ -30,7 +30,7 @@ import time
 import unicodedata
 import urllib.request
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from . import analytics as A
@@ -121,6 +121,7 @@ class Store:
     def put(self, key: str, value: str, ttl: int) -> None: ...
     def all(self) -> list[str]: ...
     def delete(self, key: str) -> bool: ...
+    def expire_at(self, key: str, ts: float) -> None: ...
 
 
 class SqliteStore(Store):
@@ -169,6 +170,10 @@ class SqliteStore(Store):
     def delete(self, key):
         with self._lock, self._db() as c:
             return c.execute("DELETE FROM msg WHERE k = ?", [key]).rowcount > 0
+
+    def expire_at(self, key, ts):
+        with self._lock, self._db() as c:
+            c.execute("UPDATE msg SET exp = min(exp, ?) WHERE k = ?", [ts, key])
 
     def dump(self) -> str:
         """Everything stored, as text (the red team proves no IP, user agent or pseudonym is kept with a message)."""
@@ -220,6 +225,9 @@ class UpstashStore(Store):
     def delete(self, key):
         return int(self._call("", ["DEL", key]).get("result") or 0) > 0
 
+    def expire_at(self, key, ts):
+        self._call("", ["EXPIREAT", key, str(int(ts))])
+
 
 class Unavailable(Store):
     """On Vercel without Redis: /tmp is wiped with the instance, so a message would be confirmed then lost (Codex).
@@ -229,7 +237,7 @@ class Unavailable(Store):
     def _no(self, *_a, **_k):
         raise RuntimeError("no durable store for contact messages (set the Upstash / Vercel KV variables)")
 
-    limit = put = all = delete = _no
+    limit = put = all = delete = expire_at = _no
 
 
 _STORE: Store | None = None
@@ -275,14 +283,46 @@ def submit(payload, headers, day: date | None = None) -> str:
     return mid
 
 
-def messages() -> list[dict]:
+def _limit_ts(jour: str) -> float | None:
+    """The end of a message's retention: the end of its day + RETENTION_DAYS (its own TTL ends sooner)."""
+    try:
+        d = date.fromisoformat(jour)
+    except (TypeError, ValueError):
+        return None
+    return datetime.combine(d, datetime.min.time(), timezone.utc).timestamp() + (RETENTION_DAYS + 1) * 86400
+
+
+def enforce_retention(now: float | None = None) -> int:
+    """PR 1.2b (Codex): a message stored under the former 12-month TTL keeps it in the store; every read caps each message's
+    expiry at its day + RETENTION_DAYS and deletes the ones already past it. Returns how many were deleted."""
+    now = time.time() if now is None else now
+    s, gone = store(), 0
+    for v in s.all():
+        try:
+            r = json.loads(v)
+            mid, lim = str(r.get("id", "")), _limit_ts(r.get("jour"))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if not ID_RX.match(mid) or lim is None:
+            continue
+        key = f"{PREFIX}:msg:{mid}"
+        if lim <= now:
+            gone += bool(s.delete(key))
+        else:
+            s.expire_at(key, lim)
+    return gone
+
+
+def messages(now: float | None = None) -> list[dict]:
+    enforce_retention(now)
+    now = time.time() if now is None else now
     out = []
     for v in store().all():
         try:
             r = json.loads(v)
         except (TypeError, ValueError):
             continue
-        if isinstance(r, dict) and ID_RX.match(str(r.get("id", ""))):
+        if isinstance(r, dict) and ID_RX.match(str(r.get("id", ""))) and (_limit_ts(r.get("jour")) or 0) > now:
             r = {k: r.get(k) for k in STORED}
             r["type_label"] = TYPES.get(r["type"], "Autre chose")
             out.append(r)

@@ -16,7 +16,9 @@
   PT5 the words: the privacy page says the shared-computer box, the indicator (oui / non, never the list, k) and 6 months for a
       message (contact.retention_months() = 6 = 183 days); Mes vœux and the dashboard's method say the indicator
   PT6 wiring and docs: README section, CLAUDE.md rule, test file and its CI duration, PT3 in the nightly browser suite
-  PT7 mutation test of PT1-PT6 (mutants built in memory)
+  PT8 messages stored under the former 12-month TTL (Codex, PR #139): every read of the messages deletes the ones past their day
+      + 183 days and caps the others' expiry (SQLite store, and an Upstash store through a fake endpoint)
+  PT7 mutation test of PT1-PT6 and PT8 (mutants built in memory)
 """
 from __future__ import annotations
 
@@ -350,6 +352,81 @@ def pt6(c: Ctx):
     return not bad, f"missing {bad}"
 
 
+# ------------------------------------------------------------------ PT8
+def retention_problems(CT) -> list:
+    """Messages stored under the former 12-month TTL (Codex, PR #139): every read caps them at their day + 183 days."""
+    import time
+    from datetime import date, timedelta
+    bad = []
+    now, today = time.time(), date.today()
+
+    def rec(days_ago, n):
+        d = today - timedelta(days=days_ago)
+        mid = f"{d:%Y%m%d}-{n:012x}"
+        return mid, json.dumps({"id": mid, "jour": d.isoformat(), "type": "autre", "message": "x" * 12, "page": None, "code": None,
+                                "email": None})
+    old, recent, fresh = rec(OWN_DAYS + 17, 1), rec(100, 2), rec(1, 3)
+    st = CT.SqliteStore(Path(tempfile.mkdtemp(prefix="pt-ct-")) / "c.sqlite")
+    saved = CT._STORE
+    CT.reset_store(st)
+    try:
+        for mid, v in (old, recent, fresh):
+            st.put(f"{CT.PREFIX}:msg:{mid}", v, 365 * 86400)             # stored before PR 1.2b: a 12-month TTL
+        got = [m["id"] for m in CT.messages()]
+        if old[0] in got or recent[0] not in got or fresh[0] not in got:
+            bad.append(("messages read", got))
+        with st._db() as c:
+            exp = {k.rsplit(":", 1)[1]: e for k, _, e in c.execute("SELECT * FROM msg")}
+        if old[0] in exp:
+            bad.append("an expired message is still stored")
+        for mid, days_ago in ((recent[0], 100), (fresh[0], 1)):
+            left = (exp.get(mid, 0) - now) / 86400
+            if not (OWN_DAYS - days_ago - 1 <= left <= OWN_DAYS - days_ago + 1.01):
+                bad.append(("expiry not capped at the day + 183", mid, round(left, 1)))
+    finally:
+        CT.reset_store(saved)
+    # Upstash: the same rule through its commands (a fake REST endpoint)
+    calls = []
+    up = CT.UpstashStore("https://example.invalid", "t")
+    values = {f"{CT.PREFIX}:msg:{m}": v for m, v in (old, recent)}
+
+    def fake(path, body):
+        calls.append(body[0] if isinstance(body[0], str) else body[0][0])
+        if body[0] == "SCAN":
+            return {"result": ["0", list(values)]}
+        if body[0] == "MGET":
+            return {"result": [values[k] for k in body[1:]]}
+        if body[0] == "DEL":
+            values.pop(body[1], None)
+            return {"result": 1}
+        return {"result": 1}
+    up._call = fake
+    CT.reset_store(up)
+    try:
+        CT.enforce_retention(now)
+    finally:
+        CT.reset_store(saved)
+    if calls.count("DEL") != 1 or calls.count("EXPIREAT") != 1:
+        bad.append(("upstash commands", calls))
+    return bad
+
+
+@check("PT8 messages stored under the 12-month TTL: every read deletes the ones past 183 days and caps the others (SQLite, Upstash)")
+def pt8(c: Ctx):
+    import types
+    CT = types.ModuleType("suptracker._pt_contact")
+    CT.__package__, CT.__file__ = "suptracker", str(ROOT / "suptracker" / "contact.py")
+    sys.modules[CT.__name__] = CT
+    try:
+        exec(compile(c.src["contact"], CT.__file__, "exec"), CT.__dict__)
+        bad = retention_problems(CT)
+    except Exception as e:  # noqa: BLE001
+        bad = [("crash", f"{type(e).__name__}: {e}")]
+    finally:
+        sys.modules.pop(CT.__name__, None)
+    return not bad, f"problems {bad[:3]}"
+
+
 # ------------------------------------------------------------------ PT7
 MUTANTS = [
     ("a direct localStorage write left", "js", 'set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); }', 'set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); }', {"PT1"}),
@@ -365,6 +442,11 @@ MUTANTS = [
      'track("liste", { sure: !L.messages.some((m) => m.code === "aucune_securite"), ids });', {"PT4"}),
     ("the indicator not said in Mes vœux", "js", "si votre liste compte au moins un vœu de sécurité sûr (oui ou non)", "", {"PT5"}),
     ("the dashboard drops the figure", "stats_js", "${listeIndic(d.liste)}", "", {"PT5"}),
+    ("old messages kept (no enforcement on read)", "contact", "def messages(now: float | None = None) -> list[dict]:\n    enforce_retention(now)\n",
+     "def messages(now: float | None = None) -> list[dict]:\n", {"PT8"}),
+    ("expired messages kept, only capped", "contact", "        if lim <= now:\n            gone += bool(s.delete(key))\n        else:", "        if False:\n            pass\n        else:", {"PT8"}),
+    ("the cap never applied", "contact", "            c.execute(\"UPDATE msg SET exp = min(exp, ?) WHERE k = ?\", [ts, key])", "            pass", {"PT8"}),
+    ("upstash never capped", "contact", '        self._call("", ["EXPIREAT", key, str(int(ts))])', "        pass", {"PT8"}),
 ]
 
 
