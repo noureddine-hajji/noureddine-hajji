@@ -162,7 +162,7 @@ def main(out: str) -> int:
                     versions.append({"url": url, "sha256": sha, "lu_le": now, "titre": "Dares, portraits statistiques des métiers"})
         (d / "probe").mkdir(exist_ok=True)
         (d / "probe" / "dares_liens.txt").write_text("\n".join(liens) + "\n", encoding="utf-8")
-        # PR S3: the Insee PCS pages that hold the nomenclature files (PCS 2003 lists, the PCS 2020 <-> PCS 2003 correspondence
+        # PR S3: the Insee PCS pages that hold the nomenclature files (PCS 2003 lists, PCS-ESE 2017 lists and the correspondence
         # tables); only the data files these three pages link on the Insee host are kept
         insee = []
         for page in INSEE_PAGES:
