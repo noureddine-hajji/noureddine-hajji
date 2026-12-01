@@ -178,7 +178,9 @@ def main(out: str) -> int:
                     insee.append(f"  vu {h}")
             if page in INSEE_TEXT:          # the page's own text, to read where its tables are
                 body = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<(script|style)[^>]*>.*?</\1>", " ", r.text)))
-                (d / "probe" / f"insee_{page.rsplit('/', 1)[-1]}.txt").write_text(body[:30000] + "\n", encoding="utf-8")
+                i = r.text.find("correspondance 2003")
+                raw_html = r.text[max(0, i - 3000): i + 3000] if i >= 0 else ""
+                (d / "probe" / f"insee_{page.rsplit('/', 1)[-1]}.txt").write_text(body[:30000] + "\n----\n" + raw_html + "\n", encoding="utf-8")
             for href, text in sorted(set(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, flags=re.S))):
                 url = href if href.startswith("http") else "https://www.insee.fr" + (href if href.startswith("/") else "/" + href)
                 label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
