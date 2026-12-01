@@ -369,7 +369,7 @@ https://www.insee.fr/fr/information/2912545	status 200	Professions et catégorie
   https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n1.xls	(xls, 13 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n2.xls	(xls, 15 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n3.xls	(xls, 72 Ko)
-https://www.insee.fr/fr/information/3637421	status 200	Tables de correspondance de la PCS-ESE | Insee
+https://www.insee.fr/fr/information/3057834	status 200	Table de correspondance 2003/2017 | Insee
   vu 
 
 
@@ -489,19 +489,18 @@ https://www.insee.fr/fr/information/3637421	status 200	Tables de correspondance 
   vu /fr/information/2493507
   vu /fr/information/2493969
   vu /fr/information/2497958
-  vu /fr/information/2526201
   vu /fr/information/2537715
   vu /fr/information/2544197
   vu /fr/information/2860802
   vu /fr/information/2862759
   vu /fr/information/2862832
   vu /fr/information/2862863
-  vu /fr/information/3057834
   vu /fr/information/3127332
   vu /fr/information/3128533
   vu /fr/information/3539086
   vu /fr/information/3591226
   vu /fr/information/3622502
+  vu /fr/information/3637421
   vu /fr/information/3719162
   vu /fr/information/4130132
   vu /fr/information/4137822
@@ -544,3 +543,5 @@ https://www.insee.fr/fr/information/3637421	status 200	Tables de correspondance 
   vu /fr/metadonnees/historique-commune
   vu /fr/metadonnees/indicateurs
   vu /fr/metadonnees/sources
+  vu /fr/statistiques/fichier/3057834/PCS-ESE_2017_Liste_codes_ajoutes.xls
+  https://www.insee.fr/fr/statistiques/fichier/3057834/PCS-ESE_2017_Liste_codes_ajoutes.xls	(xls, 22 Ko)
