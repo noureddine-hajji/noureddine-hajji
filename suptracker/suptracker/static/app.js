@@ -1759,12 +1759,13 @@ function echelleNote(niv) {
 }
 // five cells from « très exposée » (left) to « très robuste » (right), the formation's levels filled; its name is ALWAYS written
 // beside it (the gauge alone never carries the meaning)
-function echelleJauge(niv) {
+function echelleJauge(niv, metier = false) {
   const sp = echelleSpan(niv);
   if (!sp) return "";
   const cells = [4, 3, 2, 1, 0].map((i) => `<i class="ech-c${i >= sp[0] && i <= sp[1] ? " on" : ""}"></i>`).join("");
   // the five cells never split across lines (a narrow tile wraps the two words around them, never the gauge: 2026-11-23)
-  return `<span class="ech" aria-hidden="true"><span class="ech-end">exposée</span><span class="ech-cells">${cells}</span><span class="ech-end">robuste</span></span>`;
+  // PR R1: a job is « exposé », a formation « exposée »
+  return `<span class="ech" aria-hidden="true"><span class="ech-end">${metier ? "exposé" : "exposée"}</span><span class="ech-cells">${cells}</span><span class="ech-end">robuste</span></span>`;
 }
 // owner, 2026-11-18: the robustesse 2035 repères of each formation (the two the formation page shows, read from the lists'
 // payload /api/reconnaissance: no request of its own, nothing sent); "sans" = no repère (not ranked, or no estimate). A FILTER only:
@@ -5883,6 +5884,23 @@ function metierBref(d, ints) {
     ${ints.length ? `<p class="small mt-tags"><span class="muted">Centres d'intérêt :</span> ${ints.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
     <p class="muted small">Source : Onisep, Idéo (licence ODbL).</p></div>`;
 }
+// PR R1 (owner, 2026-12-01): L'essentiel's AI tile in a few words (the regime the robustesse card says in full), else the OIT range
+function metierIaTile(d, tile, iaSpan) {
+  const reg = d.robustesse && d.robustesse.regime_ia;
+  if (reg && ROB_REGIME_COURT[reg]) return tile("avenir", "IA générative", `<span class="text">${esc(ROB_REGIME_COURT[reg])}</span>`, "selon les tâches du métier ; pas un risque de perte d'emploi");
+  return tile("avenir", "IA générative", iaSpan ? `<span class="text">${esc(iaSpan)}</span>` : "—", iaSpan ? "note de 0 à 1 des tâches (Organisation internationale du travail)" : "pas de mesure pour ce métier");
+}
+// PR R1: the job's demand to 2035 as positions to fill per 100 jobs (Cedefop, the figure of the robustesse card), else the 2030 reading
+function metierEmploiTile(d, tile, r2030, n2030) {
+  const c = (d.robustesse && d.robustesse.composantes) || {};
+  if (c.cedefop_taux != null) return tile("avenir", "Emploi d'ici 2035", `${robNum(Math.max(0, c.cedefop_taux * 100))} pour 100`, "postes à pourvoir pour 100 emplois actuels, départs à la retraite compris (Cedefop)");
+  return tile("avenir", "Emploi d'ici 2030", r2030 ? `<span class="text">${esc(r2030)}</span>` : "—", n2030);
+}
+// PR R1: the figures per source (Métiers 2030, BMO, OIT, the official codes), folded under the one robustesse card, never removed
+function metierSources(d) {
+  const inner = `${emploi2030Card(d.emploi2030)}${bmoCard(d.bmo)}${iaCard(d.ia)}${codesCard(d.codes)}`;
+  return inner.trim() ? `<details class="more-card src-cards"><summary>Les chiffres par source : emploi en 2030, recrutements, IA, codes officiels</summary>${inner}</details>` : "";
+}
 // PR M1: the « Pour commencer » tile counts what « Le chemin vers ce métier » lists (every route, a formation once); without
 // routes (no parcours table) the diplomas tile as before
 function metierDepartTile(d, tile, nForm) {
@@ -5923,9 +5941,9 @@ async function viewMetier(id, from = "") {
   const summary = `<section class="card summary" aria-label="L'essentiel en 30 secondes"><h2>L'essentiel</h2><div class="sum-grid">
       ${tile("formations", "Niveau minimum", d.niveau_acces_min ? esc(d.niveau_acces_min) : "—", "d'après l'Onisep")}
       ${metierDepartTile(d, tile, nForm)}
-      ${tile("avenir", "Emploi d'ici 2030", r2030 ? `<span class="text">${esc(r2030)}</span>` : "—", n2030)}
-      ${tile("avenir", "Tâches exposées à l'IA", iaSpan || "—", iaSpan ? "note de 0 à 1 des tâches (Organisation internationale du travail), pas un risque de perte d'emploi" : "pas de note pour ce métier")}
       ${robustesseTile(d.robustesse)}
+      ${metierIaTile(d, tile, iaSpan)}
+      ${metierEmploiTile(d, tile, r2030, n2030)}
     </div></section>`;
   // PR M1: the sheet's masculine and feminine forms as the title (metiers.titre); the minimum level lives in L'essentiel only.
   // PR M3: the sheet's own presentation and Onisep's interests under it, as published (ODbL)
@@ -5942,7 +5960,7 @@ async function viewMetier(id, from = "") {
     <p class="muted small">Liste nationale : un établissement figure parce qu'il prépare le diplôme, pas parce que ses étudiants exercent ce métier. Ce n'est pas une promesse d'emploi. Les formations sont rangées par distance de votre ville, ou par académie et par ville, pas par chances d'admission.</p>
     ${dips}
     <p class="muted small">Source : Onisep, Idéo (licence ODbL) ; formations Parcoursup ${d.session}.</p>`],
-      ["avenir", "Avenir du métier", `${robustesseCard(d.robustesse)}${emploi2030Card(d.emploi2030)}${bmoCard(d.bmo)}${iaCard(d.ia)}${codesCard(d.codes)}`],
+      ["avenir", "Avenir du métier", `${robustesseCard(d.robustesse)}${metierSources(d)}`],
     ])}${assoc.length ? `<div class="card"><h2>Métiers proches</h2><ul class="mt-assoc">${assoc.map((j) => `<li><a href="#/metiers/${esc(j.id)}">${esc(j.titre)}</a></li>`).join("")}</ul>
       <p class="muted small">Les « métiers associés » de la fiche Onisep (licence ODbL).</p></div>` : ""}${nextSteps("metier", /^https:\/\//.test(d.url || "") ? [{ href: d.url, text: "Lire la fiche du métier sur le site de l'Onisep" }] : [])}`;
   bindTabs("metier");
@@ -6002,10 +6020,33 @@ const ROB_REPERE = {
   moyen: "Dans la moyenne des métiers",
   bas: "Parmi les 20 % de métiers les moins robustes",
 };
-function robFaits(c) {
+// owner, 2026-12-01 (PR R1, option B): a job is read like a formation, on the same five levels among the scored jobs, placed
+// scenario by scenario (robustesse.echelles). The page leads with the CENTRAL scenario's level; each other scenario that gives
+// another level is said in words (« plus exposé si l'IA s'accélère »), and the gauge marks every level the scenarios give.
+const ECHELLE_M = {
+  tres_robuste: ["Très robuste", "parmi les 10 % de métiers les plus robustes"],
+  robuste: ["Robuste", "parmi les 20 % de métiers suivants"],
+  moyenne: ["Dans la moyenne", "parmi les 40 % de métiers du milieu"],
+  plus_exposee: ["Plus exposé", "parmi les 20 % de métiers plus exposés aux changements"],
+  tres_exposee: ["Très exposé", "parmi les 10 % de métiers les plus exposés aux changements"],
+};
+const ROB_SI = { S1: "si l'IA s'accélère", S3: "si la transition écologique s'accélère" };
+// {mot, note, autres: [« plus exposé si l'IA s'accélère »…], niv: every level the scenarios give (the gauge)} or null
+function metierNiveau(e) {
+  if (!e || !ECHELLE_M[e.central] || !e.scenarios) return null;
+  const autres = ["S1", "S3"].filter((k) => ECHELLE_M[e.scenarios[k]] && e.scenarios[k] !== e.central)
+    .map((k) => `${ECHELLE_M[e.scenarios[k]][0].toLowerCase()} ${ROB_SI[k]}`);
+  const niv = [...new Set(["S1", "S2", "S3"].map((k) => e.scenarios[k]).filter((k) => ECHELLE_M[k]))];
+  return { mot: ECHELLE_M[e.central][0], note: ECHELLE_M[e.central][1], autres, niv };
+}
+// the job's generative-AI reading in a few words (robustesse.regime_ia: the OIT exposure of its tasks and the observed share of uses
+// where AI helps rather than does the task); the full sentence is ROB_REGIME
+const ROB_REGIME_COURT = { peu_expose: "Peu exposé", surtout_augmente: "Surtout une aide", mixte: "Aide et remplace", surtout_substituable: "Fait souvent la tâche" };
+// PR R1: three plain lines, ONE about AI (the regime sentence); the share of uses is in « Détail du calcul »
+function robFaits(c, regime) {
   const out = [];
+  if (regime && ROB_REGIME[regime]) out.push(`IA générative : ce métier est ${ROB_REGIME[regime]}.`);
   if (c.cedefop_taux != null) out.push(`D'ici 2035 : environ ${robNum(Math.max(0, c.cedefop_taux * 100))} postes à pourvoir pour 100 emplois actuels, départs à la retraite compris (Cedefop).`);
-  if (c.augmentation != null) out.push(`IA générative : dans ${robNum(c.augmentation * 10)} usages sur 10, elle aide le travail plutôt qu'elle ne le fait à la place (Anthropic Economic Index).`);
   if (c.tension != null) out.push(`En 2026 : ${robNum(c.tension / 10)} recrutements sur 10 sont jugés difficiles par les employeurs (France Travail, BMO).`);
   return out;
 }
@@ -6023,22 +6064,28 @@ function robEmbauches(l) {
 }
 function robustesseTile(r) {
   if (!r) return "";
-  const q = r.repere;
-  return `<button type="button" class="sum-tile" data-goto="avenir"><span class="sum-label">Robustesse 2035</span>
-    <span class="sum-value">${q ? `<span class="text">${esc(ROB_REPERE[q.niveau] || "")}</span>` : "—"}</span>
-    <span class="sum-note">${q ? estimTag("", false, true) : esc(robManque(r.manque, "metier") ? `données insuffisantes : ${robManque(r.manque, "metier").court}` : "données insuffisantes")}</span></button>`;
+  const n = r.score ? metierNiveau(r.echelle) : null;
+  const note = n ? `${echelleJauge(n.niv, true)}<span class="sr-only">Sur une échelle de cinq niveaux, de très exposé à très robuste. </span>${esc(n.autres.length ? n.autres.join(" ; ") : n.note)} ${estimTag("", false, true)}`
+    : esc(robManque(r.manque, "metier") ? `données insuffisantes : ${robManque(r.manque, "metier").court}` : "données insuffisantes");
+  return `<button type="button" class="sum-tile sum-rob" data-goto="avenir"><span class="sum-label">Robustesse 2035</span>
+    <span class="sum-value sum-words">${n ? esc(n.mot) : "—"}</span><span class="sum-note">${note}</span></button>`;
 }
 function robustesseCard(r) {
   if (!r) return "";
   const s = r.score, c = r.composantes || {}, k = r.confiance || {};
-  const q = r.repere, faits = robFaits(c), emb = robEmbauches(r.lift);
-  if (emb) faits.push(emb);
-  const head = (s && q ? `<p><strong>${esc(ROB_REPERE[q.niveau] || "")}</strong> ${estimTag("place du métier parmi ceux que le modèle peut estimer")}</p>`
+  const q = r.repere, faits = robFaits(c, r.regime_ia), emb = robEmbauches(r.lift), n = s ? metierNiveau(r.echelle) : null;
+  // PR R1: the level of the central scenario first, the scenarios that differ in words, the gauge; then three plain lines
+  const head = (n ? `<p class="rob-lvl"><strong>${esc(n.mot)}</strong>${n.autres.length ? ` · ${esc(n.autres.join(" ; "))}` : ""} ${estimTag(`place du métier parmi ${robNum(r.echelle.n_metiers)} métiers que le modèle peut estimer`)}</p>
+      <p class="small">${echelleJauge(n.niv, true)} ${esc(n.note)}${n.autres.length ? " dans le scénario central" : ""}.</p>`
+    : s ? `<p class="muted">Pas de niveau pour ce métier.</p>`
     : `<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>${robManqueHtml(robManque(r.manque, "metier"))}`)
-    + (faits.length ? `<ul class="rob-faits">${faits.map((x) => `<li>${x}</li>`).join("")}</ul>` : "");
+    + (faits.length ? `<ul class="rob-faits">${faits.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
   const score = s ? `<p>Score : <strong>${robNum(s.median)}</strong> sur 100, médiane des trois scénarios. Selon le scénario, de <strong>${robNum(s.min)}</strong> (le moins favorable) à <strong>${robNum(s.max)}</strong> (le plus favorable)${s.dependance_scenario ? ' · <span class="badge">dépend du scénario</span>' : ""}.</p>
       ${q ? `<p class="small">Repère : les 20 % de métiers aux scores les plus hauts (${robNum(q.seuil_haut)} ou plus) et les 20 % aux scores les plus bas (${robNum(q.seuil_bas)} ou moins), parmi ${robNum(q.n_metiers)} métiers estimés. Les scores sont proches les uns des autres : un ou deux points d'écart ne veulent rien dire.</p>` : ""}` : "";
-  const phrase = r.regime_ia ? `<p>Ce métier est ${esc(ROB_REGIME[r.regime_ia] || "")}.</p>` : "";
+  // PR R1: the 20 % repère, the share of uses where AI helps and the hiring trend move into « Détail du calcul »
+  const repere = s && q ? `<p class="small">Repère précédent : ${esc((ROB_REPERE[q.niveau] || "").toLowerCase())}.</p>` : "";
+  const aide = c.augmentation != null ? `<p class="small">IA générative : dans ${robNum(c.augmentation * 10)} usages sur 10, elle aide le travail plutôt qu'elle ne le fait à la place (Anthropic Economic Index).</p>` : "";
+  const embP = emb ? `<p class="small">${emb}</p>` : "";
   const scen = s && r.scenarios ? `<div class="scroll"><table><tr><th>Scénario</th><th class="num">Score</th></tr>
       ${["S1", "S2", "S3"].map((x) => `<tr><td>${esc(ROB_SCEN[x])}</td><td class="num" data-label="Score">${robNum(r.scenarios[x])}</td></tr>`).join("")}</table></div>` : "";
   const comp = `<div class="scroll"><table><tr><th>Ce qui compte</th><th class="num">Sur 100</th></tr>
@@ -6071,7 +6118,7 @@ function robustesseCard(r) {
       <p class="small">Calcul : par métier, la résistance à l'IA (exposition × part où l'IA remplace) et la demande (Cedefop, Métiers 2030, BMO), ramenées sur 100 avec des bornes fixes, pondérées 35 et 25. Trois scénarios : IA accélérée (exposition augmentée comme dans le scénario « +1 niveau cognitif » de l'OCDE, sinon × 1,25 ; aide × 0,8), central, transition rapide (variante bas-carbone de Métiers 2030). Version du modèle ${esc(r.model_version)}. <a href="#/info/robustesse">Comment on calcule la robustesse</a></p></details>`;
   return `<div class="card" id="robustesse"><h2>Robustesse 2035</h2>
     <p class="muted small">Une estimation du modèle de SupCompass : ce métier gardera-t-il de la valeur sur le marché du travail entre 2030 et 2035 ? Ce n'est ni une prévision pour une personne, ni une promesse.</p>
-    ${head}${phrase}<details class="more-card"><summary>Détail du calcul</summary>${score}${scen}${comp}${conf}${ocde}${usage}${lift}${esco}${embList}</details>${src}</div>`;
+    ${head}<details class="more-card"><summary>Détail du calcul</summary>${score}${repere}${scen}${comp}${aide}${conf}${ocde}${usage}${lift}${esco}${embP}${embList}</details>${src}</div>`;
 }
 
 // ---- Robustesse 2035 per FORMATION (owner, 2026-11-17): built on the per-job model (robustesse_formation.py), an ESTIMATION
@@ -6167,7 +6214,7 @@ function formationRobustesseCard(r, pub) {
   const seul = r.diplome_seul && r.diplome_seul.n ? `<h3>Avec ce diplôme seul</h3><p class="small">${esc(robJobs(r.diplome_seul))}${r.diplome_seul.mediane != null ? ` (score médian de ces métiers : ${robNum(r.diplome_seul.mediane)} sur 100)` : ""}. Ce sont les métiers de la fiche Onisep du diplôme, sans études de plus.</p>` : "";
   const am = r.master && r.master.apres_master;
   const gain = am && am.n ? `<h3>Après un master de l'université</h3><p class="small">${esc(robJobs(am))}${am.mediane != null ? ` (score médian : ${robNum(am.mediane)} sur 100${r.diplome_seul && r.diplome_seul.mediane != null ? `, contre ${robNum(r.diplome_seul.mediane)} avec la licence seule` : ""})` : ""}.${cp.insertion != null ? ` Emploi stable 18 mois après ces masters : ${robNum(cp.insertion)} % des diplômés salariés, ${r.master.insertion_masters > 1 ? `moyenne des ${robNum(r.master.insertion_masters)} masters publiés pesés par leurs admis` : "chiffre du seul master publié"} (InserSup ; ${estimTag("", false, true)}).` : ""}</p>` : "";
-  const princ = (m) => (m.principaux || []).length ? `<h3>Principaux métiers visés</h3><ul class="small">${m.principaux.map((j) => `<li><a href="#/metiers/${esc(j.id)}">${esc(j.nom || j.id)}</a>${j.repere ? ` <span class="muted">· ${esc({ haut: "parmi les plus robustes", moyen: "dans la moyenne", bas: "parmi les moins robustes" }[j.repere] || "")}</span>` : ""}</li>`).join("")}</ul>` : "";
+  const princ = (m) => (m.principaux || []).length ? `<h3>Principaux métiers visés</h3><ul class="small">${m.principaux.map((j) => `<li><a href="#/metiers/${esc(j.id)}">${esc(j.nom || j.id)}</a>${j.niveau && ECHELLE_M[j.niveau] ? ` <span class="muted">· ${esc(ECHELLE_M[j.niveau][0].toLowerCase())}</span>` : ""}</li>`).join("")}</ul>` : "";
   const rn = r.rncp || {};
   const num = /^RNCP\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null;
   const blocs = (rn.blocs || []).length ? `<details class="more-card"><summary>Les blocs de compétences du diplôme (RNCP)</summary><ul class="small">${rn.blocs.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>

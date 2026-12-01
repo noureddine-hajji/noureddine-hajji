@@ -79,6 +79,8 @@ HOSTILE = "<img src=x onerror=alert(1)>"
 
 
 MANQUE_NAMES = ("ROB_MANQUE", "robManque", "robManqueHtml")             # owner, 2026-11-29: why a job or a formation has no level
+# PR R1 (owner, 2026-12-01): a job is read on the formations' five levels, the central scenario first (option B)
+ECH_NAMES = ("ECHELLE", "echIdx", "echelleSpan", "echelleJauge", "ECHELLE_M", "ROB_SI", "metierNiveau")
 
 
 def esc_html(s: str) -> str:
@@ -549,7 +551,7 @@ const estimTag = (d) => `<span class="estim">estimation</span> ${d || ""}`;
 @check("RB5 page: escaped, estimation, median and range, confidence with its components, sources and version, no alarm word")
 def rb5(c: Ctx):
     names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE", "robFaits",
-             "robustesseTile", "robustesseCard") + MANQUE_NAMES
+             "robustesseTile", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     R = c.R()
@@ -559,6 +561,8 @@ def rb5(c: Ctx):
     full["model_version"] = HOSTILE
     full["sources_detail"] = [{"id": "oit", "libelle": "OIT " + HOSTILE, "annee": 2025}]
     full["repere"] = {"niveau": "haut", "seuil_bas": 67.2, "seuil_haut": 73.3, "part": 0.2, "n_metiers": 876}
+    full["echelle"] = {"central": "tres_robuste", "scenarios": {"S1": "robuste", "S2": "tres_robuste", "S3": "tres_robuste"},
+                       "n_metiers": 882, "parts": [0.1, 0.3]}
     none = R.job(crafted()["no_demand"], AUG, {})
     prog = STUB + "\n".join(top(c.js, n) for n in names) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
@@ -579,22 +583,26 @@ def rb5(c: Ctx):
     s, k = full["score"], full["composantes"]
     half = lambda x: int(x + 0.5)  # noqa: E731  (toLocaleString rounds half away from zero)
     lead, _, detail = cf.partition("<summary>Détail du calcul</summary>")
-    # owner, 2026-11-17: the repère and three plain facts lead; the score is only in « Détail du calcul »
-    if "Parmi les 20 % de métiers les plus robustes" not in lead or '<span class="estim">' not in lead:
-        bad.append("the repère does not lead the card as an estimation")
-    if re.search(r"sur 100|/ 100|Score", lead):
-        bad.append("the score is shown before « Détail du calcul »")
-    for fact in (f"environ {half(k['cedefop_taux'] * 100)} postes à pourvoir pour 100 emplois actuels",
-                 f"dans {half(k['augmentation'] * 10)} usages sur 10", f"{half(k['tension'] / 10)} recrutements sur 10"):
+    # PR R1 (owner, 2026-12-01, option B): the central scenario's level leads, the scenario that differs in words, the gauge, then
+    # three plain lines (ONE about AI: the regime sentence); the score, the 20 % repère and the share of uses in « Détail du calcul »
+    if "<strong>Très robuste</strong> · robuste si l'IA s'accélère" not in lead.replace("&#39;", "'") or '<span class="estim">' not in lead \
+            or lead.count(' on"') != 2:
+        bad.append("the central level, the scenario that differs or the gauge does not lead the card")
+    if re.search(r"sur 100|/ 100|Score|Parmi les 20 %", lead):
+        bad.append("the score or the 20 % repère is shown before « Détail du calcul »")
+    for fact in (f"environ {half(k['cedefop_taux'] * 100)} postes à pourvoir pour 100 emplois actuels", f"{half(k['tension'] / 10)} recrutements sur 10",
+                 "IA générative : ce métier est "):
         if fact not in lead:
             bad.append(f"fact missing or wrong: « {fact} »")
+    if f"dans {half(k['augmentation'] * 10)} usages sur 10" in lead or f"dans {half(k['augmentation'] * 10)} usages sur 10" not in detail:
+        bad.append("the share of uses where AI helps is not in « Détail du calcul » (one AI line leads)")
     if f"<strong>{round(s['median'])}</strong> sur 100" not in detail or f"<strong>{round(s['min'])}</strong>" not in detail \
             or f"<strong>{round(s['max'])}</strong>" not in detail:
         bad.append("the score and its range are not in « Détail du calcul »")
     if "73 ou plus" not in detail or "67 ou moins" not in detail or "876 métiers" not in detail:
         bad.append("the repère's cut points are not said")
-    if "Parmi les 20 % de métiers les plus robustes" not in tf or re.search(r"/ 100|\d+ sur 100", tf):
-        bad.append("the summary tile shows the score instead of the repère")
+    if "Très robuste" not in tf or "robuste si l&#39;IA s&#39;accélère" not in tf or re.search(r"/ 100|\d+ sur 100", tf):
+        bad.append("the summary tile shows the score instead of the level")
     if "Selon l'OIT, ce métier est plus exposé à l'IA que 90 % des métiers mesurés. Selon l'OCDE, plus exposé que 30 %" not in cf:
         bad.append("the OIT / OECD ranks are not shown side by side")
     if "selon ESCO (Commission européenne), 18,8 % des compétences de ce métier sont « vertes » (médiane de tous les métiers : 12,5 %). Ce chiffre n'entre pas dans le score." not in cf:
@@ -607,7 +615,7 @@ def rb5(c: Ctx):
               "« +1 niveau cognitif » de l'OCDE"):
         if w not in cf:
             bad.append(f"card lacks « {w} »")
-    if "Données insuffisantes" not in cn or re.search(r"/ 100|sur 100|Parmi les|Dans la moyenne|Score :", cn.partition("<summary>Détail du calcul</summary>")[0]) \
+    if "Données insuffisantes" not in cn or re.search(r"/ 100|sur 100|Parmi les|Dans la moyenne|Très robuste|Score :", cn.partition("<summary>Détail du calcul</summary>")[0]) \
             or re.search(r"Score :|Repère :", cn) or "données insuffisantes" not in tn:
         bad.append("insufficient data still shows a number")
     if c0 or t0:
@@ -787,23 +795,27 @@ SOURCE_MUTANTS = [
     ("rob", "ties not averaged", "while j + 1 < n and values[order[j + 1]] == values[order[i]]:", "while False:", "RB9"),
     ("rob", "ranks over every OECD code", "both = sorted(k for k in out if k in ilo)", "both = sorted(k for k in out if k in ilo or True)", "RB9"),
     ("rob", "partial scenario averaged", "s1 = statistics.fmean(sc) if len(sc) == len(vals) else None", "s1 = statistics.fmean(sc) if sc else None", "RB9"),
-    ("js", "no OECD comparison", "${conf}${ocde}${usage}${lift}${esco}${embList}</details>", "${conf}${usage}${lift}${esco}${embList}</details>", "RB5"),
+    ("js", "no OECD comparison", "${conf}${ocde}${usage}${lift}${esco}${embP}${embList}</details>", "${conf}${usage}${lift}${esco}${embP}${embList}</details>", "RB5"),
     ("rob", "repère tails of 10 %", "REPERE_SHARE = 0.20", "REPERE_SHARE = 0.10", "RB11"),
     ("rob", "repère levels swapped", 'return "haut" if median >= hi else "bas" if median <= lo else "moyen"',
      'return "bas" if median >= hi else "haut" if median <= lo else "moyen"', "RB11"),
     ("rob", "repère given without a score", '        if d["score"] and cuts:', '        if cuts:', "RB11"),
-    ("js", "score leads the card", "${head}${phrase}<details class=\"more-card\"><summary>Détail du calcul</summary>${score}",
-     "${score}${head}${phrase}<details class=\"more-card\"><summary>Détail du calcul</summary>", "RB5"),
+    ("js", "score leads the card", "${head}<details class=\"more-card\"><summary>Détail du calcul</summary>${score}",
+     "${score}${head}<details class=\"more-card\"><summary>Détail du calcul</summary>", "RB5"),
+    ("js", "the extreme scenario leads (not the central one)", "return { mot: ECHELLE_M[e.central][0]", "return { mot: ECHELLE_M[e.scenarios.S1][0]", "RB5"),
+    ("js", "the scenario that differs not said", ".filter((k) => ECHELLE_M[e.scenarios[k]] && e.scenarios[k] !== e.central)", ".filter((k) => false)", "RB5"),
+    ("js", "the share of uses leads again", "  if (c.tension != null) out.push(`En 2026",
+     "  if (c.augmentation != null) out.push(`dans ${robNum(c.augmentation * 10)} usages sur 10`);\n  if (c.tension != null) out.push(`En 2026", "RB5"),
     ("js", "fact on the wrong scale", "${robNum(c.tension / 10)} recrutements sur 10", "${robNum(c.tension)} recrutements sur 10", "RB5"),
-    ("js", "tile shows the score", '`<span class="text">${esc(ROB_REPERE[q.niveau] || "")}</span>`', '`${robNum(r.score.median)} / 100`', "RB5"),
-    ("js", "no ESCO control", "${conf}${ocde}${usage}${lift}${esco}${embList}</details>", "${conf}${ocde}${usage}${lift}${embList}</details>", "RB5"),
+    ("js", "tile shows the score", '<span class="sum-value sum-words">${n ? esc(n.mot) : "—"}</span>', '<span class="sum-value sum-words">${robNum(r.score.median)} / 100</span>', "RB5"),
+    ("js", "no ESCO control", "${conf}${ocde}${usage}${lift}${esco}${embP}${embList}</details>", "${conf}${ocde}${usage}${lift}${embP}${embList}</details>", "RB5"),
     ("rob", "ESCO rows of every level read", 'r.get("conceptType") == "ISCO level 4" and len(r.get("code") or "") == 4 and r["code"].isdigit()',
      "True", "RB10"),
     ("rob", "ESCO enters the confidence", "accord = min([accord_dem] + [a for a in (accord_ia, accord_use) if a is not None])",
      "accord = min([accord_dem] + [a for a in (accord_ia, accord_use) if a is not None])\n    accord = min(accord, vert if vert is not None else 1)", "RB10"),
     ("rob", "ESCO share not weighted", "            esco_p.append((esco[code], w))", "            esco_p.append((esco[code], 1.0))", "RB10"),
     ("js", "label unescaped", '<li>${esc(x.libelle)}</li>', '<li>${x.libelle}</li>', "RB5"),
-    ("js", "no estimation label", '${estimTag("place du métier parmi ceux que le modèle peut estimer")}', "", "RB5"),
+    ("js", "no estimation label", '${estimTag(`place du métier parmi ${robNum(r.echelle.n_metiers)} métiers que le modèle peut estimer`)}', "", "RB5"),
     ("js", "no confidence detail", "fraîcheur des sources ${fmt2(k.fraicheur)}", "${fmt2(k.fraicheur)}", "RB5"),
     ("rob", "usage summed over occupations", 'out[isco] = {"usage": statistics.fmean(vals), "n_onet": len(vals)}',
      'out[isco] = {"usage": sum(vals), "n_onet": len(vals)}', "RB12"),
@@ -813,7 +825,7 @@ SOURCE_MUTANTS = [
     ("rob", "usage enters the exposure", "        if c.get(\"score\") is not None:\n            exp_p.append((c[\"score\"], w))",
      "        if c.get(\"score\") is not None:\n            exp_p.append((c[\"score\"] * (1 + us[\"usage\"]) if us else c[\"score\"], w))", "RB12"),
     ("rob", "usage ranks over every code", "scored = sorted(k for k in out if k in ilo)", "scored = sorted(out)", "RB12"),
-    ("js", "no usage line", "${conf}${ocde}${usage}${lift}${esco}${embList}</details>", "${conf}${ocde}${lift}${esco}${embList}</details>", "RB12"),
+    ("js", "no usage line", "${conf}${ocde}${usage}${lift}${esco}${embP}${embList}</details>", "${conf}${ocde}${lift}${esco}${embP}${embList}</details>", "RB12"),
     ("rob", "LIFT agreement not kept", '            if acc < k["accord_sources"]:', "            if False:", "RB13"),
     ("rob", "LIFT ranks over jobs without the OIT exposure", '                  and (b.get("composantes") or {}).get("exposition") is not None)', "                  and True)", "RB13"),
     ("rob", "LIFT derived table read as the raw one", "if set(rows[0]) == cols and k not in raw:", "if cols <= set(rows[0]) and k not in raw:", "RB13"),
@@ -831,7 +843,7 @@ SOURCE_MUTANTS = [
     ("mr", "any link scheme", """return u if isinstance(u, str) and u.startswith("https://") and not any(c in u for c in '"<> ') else None""",
      "return u", "RB13"),
     ("mr", "two controls only", "Trois contrôles ne changent jamais le score.", "Deux contrôles ne changent jamais le score.", "RB13"),
-    ("js", "no youth hiring fact", "  if (emb) faits.push(emb);", "", "RB13"),
+    ("js", "no youth hiring fact", "  const embP = emb ? `<p class=\"small\">${emb}</p>` : \"\";", "  const embP = \"\";", "RB13"),
     ("js", "no LIFT line", "${usage}${lift}${esco}", "${usage}${esco}", "RB13"),
     ("js", "profession unescaped", "${esc(e.libelle || e.pcs)}", "${e.libelle || e.pcs}", "RB13"),
     ("js", "LIFT limits not said", "Limites de cet indice : les notes ont été données par un modèle d'IA, pas par des experts des métiers. ",
@@ -1081,7 +1093,7 @@ def rb12(c: Ctx):
     if near["confiance"]["accord_sources"] != R.job(crafted()["full"], AUG, CED)["confiance"]["accord_sources"]:
         bad.append("a rank gap of at most 15 points lowers the agreement")
     # page: the line is in « Détail du calcul », says it stays out of the score; none without both ranks
-    prog = STUB + "\n".join(top(c.js, n) for n in ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE", "robFaits", "robustesseCard") + MANQUE_NAMES) + """
+    prog = STUB + "\n".join(top(c.js, n) for n in ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE", "robFaits", "robustesseCard") + MANQUE_NAMES + ECH_NAMES) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       process.stdout.write(JSON.stringify([robustesseCard(D.a), robustesseCard(D.b)]));"""
     ja = json.loads(json.dumps(R.job(crafted()["full"], AUG, CED, None, None, USAGE)))
@@ -1301,7 +1313,7 @@ def rb13(c: Ctx):
         bad.append("method page: the LIFT control or its limits are not said")
     # page: the youth fact before « Détail du calcul » (a range when several professions), the LIFT line and its limits inside it
     names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE",
-             "robFaits", "robustesseCard") + MANQUE_NAMES
+             "robFaits", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
     prog = STUB + "\n".join(top(c.js, n) for n in names) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       process.stdout.write(JSON.stringify(D.map((x) => robustesseCard(x))));"""
@@ -1309,16 +1321,17 @@ def rb13(c: Ctx):
     if cards is not None:
         full, two, none = cards
         head, _, det = full.partition("<summary>Détail du calcul</summary>")
-        if "Embauches en CDI des 21-29 ans dans ce métier, entre novembre 2022 et mars 2026 : −20 %" not in head \
-                or "pas un effet prouvé de l'IA" not in head:
-            bad.append("the youth hiring fact is missing before « Détail du calcul » (sign, months, caveat)")
+        if "Embauches en CDI des 21-29 ans dans ce métier, entre novembre 2022 et mars 2026 : −20 %" not in det \
+                or "pas un effet prouvé de l'IA" not in det or "Embauches en CDI" in head:
+            bad.append("the youth hiring fact is missing from « Détail du calcul » (PR R1: three plain lines lead the card) (sign, months, caveat)")
         lb = blocks["full"]["lift"]
-        if f"Selon le LIFT, plus exposé que {round(lb['rang_lift'] * 100)} %" not in det or "n'entre pas dans le score" not in det.split("LIFT")[-2] \
+        liftp = det.partition("Contrôle avec l'indice du LIFT")[2].partition("</p>")[0]    # PR R1: other lines name the LIFT too
+        if f"Selon le LIFT, plus exposé que {round(lb['rang_lift'] * 100)} %" not in det or "n'entre pas dans le score" not in liftp \
                 or not all(x in det for x in ("modèle d'IA", "avril 2026", "salariés")):
             bad.append("the LIFT line or its limits are missing from « Détail du calcul »")
         if HOSTILE in full or esc_html(HOSTILE) not in det or "30-49 ans −10 %, 50 ans et plus +5 %" not in det:
             bad.append("the professions' trends are unescaped or misprinted")
-        if "de −30 % à −5 % selon la profession" not in two.partition("<summary>")[0]:
+        if "de −30 % à −5 % selon la profession" not in two:
             bad.append("several professions: the range is not said")
         if "LIFT" in none:
             bad.append("a LIFT line without a LIFT block")
@@ -1597,7 +1610,7 @@ def rb15(c: Ctx):
     from suptracker import robustesse_formation as RF
     keys = sorted(set(R.MANQUE) | set(RF.MANQUE))
     names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE",
-             "robFaits", "robustesseTile", "robustesseCard") + MANQUE_NAMES
+             "robFaits", "robustesseTile", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     prog = STUB + "\n".join(top(c.js, n) for n in names) + """

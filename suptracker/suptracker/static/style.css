@@ -1216,3 +1216,6 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 .mt-dips { padding-left: 18px; display: grid; gap: 6px; }
 .mt-assoc { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; list-style: none; margin: 0 0 8px; }
 .mt-assoc a { display: inline-flex; min-height: 44px; align-items: center; }
+/* PR R1 (owner, 2026-12-01): the figures per source folded under the job's robustesse card: the cards inside lose their frame */
+.src-cards > .card { border: 0; box-shadow: none; padding: 8px 0 0; margin: 8px 0 0; background: none; }
+.rob-lvl { font-size: var(--fs-lg); margin-bottom: 4px; }

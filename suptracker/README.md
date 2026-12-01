@@ -3784,6 +3784,33 @@ insufficient 248 (with the OECD cross-check: high 427, medium 449, insufficient 
 (RB1-RB11; RB7 prints the order's Spearman stability at ±10 weight points; RB9 re-reads the OECD workbook from its total-gap column;
 RB10 re-derives ESCO's green shares; RB11 the repère's cut points).
 
+
+## A job's robustesse read like a formation's (PR R1, owner 2026-12-01, option B)
+
+The owner asked for the job page's AI and robustesse information to be as simple as the formation side. The review (real data,
+phone) found the job read on another scale (a 20 % repère in three levels) than the formation (five levels), generative AI explained
+five times with five figures (a « 0,43 à 0,60 » tile, a sentence, a share of uses, three controls, a second card), employment told
+three ways (« Prévisions divergentes », a Cedefop line, a table per family), and an « Avenir du métier » tab of 3.3 to 5.4 phone
+screens.
+
+- **Five levels, option B.** Every scored job (882) is placed on the formations' five levels (10/20/40/20/10 %), scenario by scenario,
+  with the formations' own rule (`robustesse.echelle_levels`, `robustesse_formation.niveau5`; computed once per warehouse from the
+  stored scenarios, `robustesse.echelles`, no new build step). The page leads with the CENTRAL scenario's level and says in words each
+  other scenario that gives another level: « Très robuste · robuste si la transition écologique s'accélère ». The gauge marks every
+  level the scenarios give, « exposé » for a job. 520 jobs read the same in the three scenarios, 302 change only if AI speeds up,
+  33 only with a fast ecological transition, 27 in both.
+- **L'essentiel**: Robustesse 2035 (the level), « IA générative » in a few words (the model's own regime: « Peu exposé », « Surtout
+  une aide », « Aide et remplace », « Fait souvent la tâche »; else the OIT range; else « pas de mesure »), « Emploi d'ici 2035 » as
+  positions to fill per 100 jobs (Cedefop, never below 0; else the 2030 reading).
+- **« Avenir du métier »** = ONE card: the level, the gauge, three plain lines (AI in one sentence, demand to 2035, hard hiring in
+  2026), then « Détail du calcul » (score, scenarios, components, the share of uses where AI helps, the 20 % repère, confidence, the
+  OECD / usage / LIFT controls, the young people's CDI hiring trend) and « Les chiffres par source » (the Métiers 2030, BMO, OIT and
+  official codes cards, folded, never removed). The tab is now about one phone screen.
+- **Formation pages**: the main jobs a formation leads to carry their job's central level (the same word as the job page).
+
+Red team `scripts/redteam_robustesse_vue.py` (RV1-RV5): the levels by its own rank rule (crafted ties and every real job); the page's
+reading run with Node (each scenario case, the gauge, « exposé »); the three tiles and their fallbacks; nothing removed and the
+formation's main jobs equal to their job pages; 9 mutants. Red team `redteam_robustesse.py` RB5/RB13 follow the new card.
 ## Robustesse 2035 des formations (owner, 2026-11-17)
 
 Every formation page of the latest campaign shows a « Robustesse 2035 de la formation » card, first in « Emploi et métiers »:

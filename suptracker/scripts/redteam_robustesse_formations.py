@@ -722,13 +722,15 @@ def rf7(c: Ctx):
     con = duckdb.connect(str(c.db), read_only=True)
     try:
         names = dict(con.execute("SELECT met_id, nom FROM core.onisep_metier").fetchall())
+        from suptracker import robustesse as RJv
+        ech = RJv.echelles(con.cursor())          # PR R1: each main job carries its job's central level (re-derived by red team RV1/RV4)
         for k in rnd.sample(sorted(rows), 40):
             api = F.for_formation(con.cursor(), k)
             if api is None:
                 bad.append(f"{k}: the API reads no block")
                 break
-            exp = [{"id": m, "nom": names.get(m), "poids": w, "repere": (jobs.get(m, {}).get("repere") or {}).get("niveau")}
-                   for m, w in rows[k]["metiers"]["principaux"]]
+            exp = [{"id": m, "nom": names.get(m), "poids": w, "repere": (jobs.get(m, {}).get("repere") or {}).get("niveau"),
+                    "niveau": (ech.get(m) or {}).get("central")} for m, w in rows[k]["metiers"]["principaux"]]
             fiche = (rows[k].get("rncp") or {}).get("fiche")
             if api["metiers"]["principaux"] != exp or api["score"] != rows[k]["score"] or api["repere"] != rows[k]["repere"] \
                     or (fiche and api["rncp"].get("blocs") != rn_rows[fiche]["blocs"]):
