@@ -1,0 +1,9 @@
+https://www.insee.fr/fr/information/2400059	status 200	Télécharger les fichiers de la PCS 2003 | Insee
+  https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_c_n4_n1.xls	(xls, 39 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n1.xls	(xls, 2 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n2.xls	(xls, 3 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n3.xls	(xls, 5 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n4.xls	(xls, 72 Ko)
+https://www.insee.fr/fr/information/2497952	status 200	La PCS 2003 | Insee
+https://www.insee.fr/fr/information/6205305	status 200	La PCS 2020 | Insee
+https://www.insee.fr/fr/information/6208292	status 200	La nomenclature PCS | Insee

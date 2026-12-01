@@ -1,3 +1,8 @@
 url,sha256,lu_le,titre
 https://api.insee.fr/melodi/file/DS_DERA_PRIVE_ANNUEL/DS_DERA_PRIVE_ANNUEL_2025_CSV_FR,287d3851cd42e515dd73b528748383eceaba5560b6a13804dc322c5e93ed8571,2026-12-01,Salaires dans le secteur privé par catégorie socioprofessionnelle détaillée
 https://api.insee.fr/melodi/file/DS_DERA_PUBLIC_ANNUEL/DS_DERA_PUBLIC_ANNUEL_2024_CSV_FR,6b07714dc5eb0fb7e50c07b31f0f2021ff8cd41d4349348a31986b43300802c1,2026-12-01,Salaires dans la fonction publique par catégorie socioprofessionnelle détaillée
+https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_c_n4_n1.xls,c0c5640c5ddfbe775221dd5527a97489d81537a83d7ccdb42bf01ba971d92355,2026-12-01,"Insee, nomenclature PCS : (xls, 39 Ko)"
+https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n1.xls,b239fcad56889eb3f39f0d58743bfb37abbbd74cd1920e40754a64da844c9173,2026-12-01,"Insee, nomenclature PCS : (xls, 2 Ko)"
+https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n2.xls,4861211cccfdc1be3189016f58a2e395b44d93917b6867aff7c215a234d3b804,2026-12-01,"Insee, nomenclature PCS : (xls, 3 Ko)"
+https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n3.xls,1adf0a7e638fe35a7ce33f138922c700d644af184b01c8e9ae3d9cb826da5bdd,2026-12-01,"Insee, nomenclature PCS : (xls, 5 Ko)"
+https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n4.xls,de4794cb9715ca5dfa25f8b599cdfc1d928e4140957c5001ddd2ebf454058b22,2026-12-01,"Insee, nomenclature PCS : (xls, 72 Ko)"
