@@ -935,6 +935,18 @@ def make_onisep_zips(d: Path) -> dict:
                            "<synonymes><synonyme><nom_metier>gestionnaire de paie</nom_metier><libelle_feminin>gestionnaire de paie"
                            "</libelle_feminin></synonyme></synonymes>"),
                  "MET.3": "<libelle_feminin>administratrice réseaux</libelle_feminin>"}.get(mid, "")
+        # PR M2: the presentation (two sentences, the second must not reach the list), Onisep's interests (ids and labels as
+        # published) and the associated jobs; a hostile presentation for the hostile job
+        extra += {"MET.1": ("<accroche_metier><![CDATA[<p>Le ou la comptable tient les comptes d'une entreprise. Il ou elle prépare "
+                            "le bilan.</p>]]></accroche_metier><centres_interet><centre_interet><id>T-IDEO2.1</id><libelle>j'aime "
+                            "jongler avec les chiffres</libelle></centre_interet><centre_interet><id>T-IDEO2.2</id><libelle>j'aime "
+                            "organiser, gérer</libelle></centre_interet></centres_interet><metiers_associes><metier_associe><id>MET.2"
+                            "</id><libelle>expert</libelle></metier_associe></metiers_associes>"),
+                  "MET.2": ("<accroche_metier><![CDATA[<p>L'expert-comptable certifie les comptes.</p>]]></accroche_metier>"
+                            "<centres_interet><centre_interet><id>T-IDEO2.1</id><libelle>j'aime jongler avec les chiffres</libelle>"
+                            "</centre_interet></centres_interet>"),
+                  "MET.7": "<accroche_metier><![CDATA[<p>Il &amp; elle plaide <b>en justice</b>.</p><p>&lt;script&gt;x</p>]]></accroche_metier>",
+                  }.get(mid, "")
         romes = "<romeV3>M1801</romeV3><romeV3>I1401</romeV3>" if mid == "MET.3" else "" if mid in ("MET.10", "MET.752") else "<romeV3>H2913</romeV3>" if mid == "MET.11" else "<romeV3>M1203</romeV3>"
         jx.append(f"<metier><identifiant>{mid}</identifiant><nom_metier>{escape(nom)}</nom_metier>{extra}"
                   f"<romesV3>{romes}</romesV3><competences><![CDATA[<h5>x</h5>]]></competences>"

@@ -3344,6 +3344,29 @@ PR M3 (the job page).
 Red team `scripts/redteam_metier_page.py` (MP1-MP7): links; the titles re-read from the XML; the start counts re-derived by its own
 SQL for every job; merged routes (no duplicate left, every entry kept, labels rebuilt, the 80 % prefix of the served routes,
 crafted cases); the generic step (crafted and real); the page run with Node (escaping, wording per status); 11 mutants.
+
+## Finding a job without knowing its name (PR M2, owner 2026-12-01)
+
+The job search (`#/metiers`) was a text box and a dense list: nothing to explore without typing, the same sentence fifteen
+times, raw names (« développeur/euse »). It is now a page of cards, still read entirely in the browser.
+
+- **Explore by interest.** Without typing, the page offers Onisep's own 32 « centres d'intérêt » as published on each job
+  sheet (« J'ai le sens du contact », « Je veux être utile aux autres »…), each with the number of jobs it covers: the 8 that
+  cover the most jobs first, the others folded. A click lists the jobs carrying it, by title in French order.
+- **A level band.** « Niveau d'études minimum »: Tous, Bac ou moins, Bac + 1 ou 2, Bac + 3 ou 4, Bac + 5 et plus, from the
+  sheet's own minimum level. The interest and the level always narrow (AND); with a query they never re-rank its results.
+- **Cards.** Each result shows the job's title (PR M1), the FIRST WHOLE SENTENCE of the sheet's presentation (« accroche »,
+  clamped to two lines by the page, never cut by the server), the level as a badge, and where its studies start (PR M1).
+  Twenty cards, then « Voir plus de métiers ». While typing, the interests step aside so the results come right under the field.
+- **Privacy.** `/api/metiers` still takes no parameter: what the student types or picks stays in the browser (sessionStorage,
+  every read guarded, a stored value never trusted). No audience event.
+- **Data.** The presentation, the interests and Onisep's « métiers associés » are read from the Idéo XML
+  (`onisep.read_metier_fiches`: `core.onisep_metier_fiche`, `core.onisep_metier_interet`, `core.onisep_metier_associe`) as
+  published, ODbL credited on the page. The catalogue grows from about 49 to 137 KiB compressed, loaded once per visit.
+
+Red team `scripts/redteam_metier_recherche.py` (MR1-MR5): the XML re-read independently; the catalogue's interests, counts,
+indexes, first sentences and levels; the page's own filter run with Node against an oracle for every interest and level band;
+the page (escaping, validated stored choices, the parameter-less request, wording); 8 mutants.
 ## Étudier là-bas: is the diploma recognised, and what does a year there cost? (owner, 2026-11-15)
 
 The owner asked for two things in one sprint:

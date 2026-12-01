@@ -61,6 +61,36 @@ def _genres(con, met_id: str | None = None) -> dict:
     return {m: (a, b) for m, a, b in con.execute(sql, [met_id] if met_id else []).fetchall()}
 
 
+FIRST_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Ý«])")
+
+
+def first_sentence(text: str | None) -> str | None:
+    """The first sentence of the sheet's presentation, whole (the list clamps it to two lines; never cut and « … »-ed here)."""
+    t = " ".join((text or "").split())
+    return FIRST_SENTENCE.split(t, 1)[0] if t else None
+
+
+def _fiches(con, met_id: str | None = None) -> tuple[dict, dict, dict]:
+    """PR M2: ({job: presentation}, {job: [(interest id, label)]}, {job: [associated job]}) as the sheet publishes them."""
+    w, a = (" WHERE met_id = ?", [met_id]) if met_id else ("", [])
+    acc = dict(con.execute("SELECT met_id, accroche FROM core.onisep_metier_fiche" + w, a).fetchall()) \
+        if ON._has(con, "onisep_metier_fiche") else {}
+    ints: dict = {}
+    if ON._has(con, "onisep_metier_interet"):
+        for m, i, lab in con.execute("SELECT met_id, interet, libelle FROM core.onisep_metier_interet" + w + " ORDER BY met_id, interet", a).fetchall():
+            ints.setdefault(m, []).append((i, lab))
+    ass: dict = {}
+    if ON._has(con, "onisep_metier_associe"):
+        for m, x in con.execute("SELECT met_id, associe FROM core.onisep_metier_associe" + w + " ORDER BY met_id, associe", a).fetchall():
+            ass.setdefault(m, []).append(x)
+    return acc, ints, ass
+
+
+def interest_label(label: str) -> str:
+    """Onisep's « j'aime bouger » as a chip: its first letter capitalised, nothing else changed."""
+    return label[:1].upper() + label[1:]
+
+
 def catalogue(con) -> dict:
     """Every job with its search labels and how many diplomas / Parcoursup formations lead to it.
     PR M1: + its title, its route status (parcours.py) and the number of DISTINCT formations where its studies can START
@@ -68,6 +98,15 @@ def catalogue(con) -> dict:
     if not _has(con):
         return {"fields": [], "rows": []}
     genres, starts = _genres(con), PA.start_counts(con)
+    acc, ints, _ass = _fiches(con)
+    # PR M2: Onisep's « centres d'intérêt », sent once (id, label, number of jobs), each job carrying the indexes of its own
+    seen: dict = {}
+    for lst in ints.values():
+        for i, lab in lst:
+            seen.setdefault(i, [interest_label(lab), 0])[1] += 1
+    order = sorted(seen, key=lambda i: fold(seen[i][0]))
+    pos = {i: n for n, i in enumerate(order)}
+    ranks = dict(con.execute("SELECT met_id, niveau_rang FROM core.onisep_metier").fetchall())
     labels = {}
     for mid, lab in con.execute("SELECT met_id, libelle FROM core.onisep_metier_libelle ORDER BY met_id, kind, libelle").fetchall():
         labels.setdefault(mid, []).append(lab)
@@ -79,9 +118,10 @@ def catalogue(con) -> dict:
         d, f = counts.get(mid, (0, 0))
         statut, n_dep = starts.get(mid, (None, 0))
         rows.append([mid, nom, lvl, d, f, [x for x in labels.get(mid, []) if x != nom], titre(nom, *genres.get(mid, (None, None))),
-                     statut, n_dep])
-    return {"fields": ["id", "nom", "niveau_acces_min", "n_diplomes", "n_formations", "libelles", "titre", "statut", "n_depart"],
-            "rows": rows}
+                     statut, n_dep, first_sentence(acc.get(mid)), sorted(pos[i] for i, _l in ints.get(mid, [])), ranks.get(mid)])
+    return {"fields": ["id", "nom", "niveau_acces_min", "n_diplomes", "n_formations", "libelles", "titre", "statut", "n_depart",
+                       "accroche", "interets", "niveau_rang"],
+            "interets": [[i, seen[i][0], seen[i][1]] for i in order], "rows": rows}
 
 
 def detail(con, met_id: str) -> dict | None:
@@ -124,7 +164,15 @@ def detail(con, met_id: str) -> dict | None:
     dips.sort(key=lambda d: (d["niveau_rang"] if d["niveau_rang"] is not None else 99, ORDER[d["acces"]], fold(d["libelle"])))
     n_form = len({f["cod_aff_form"] for d in dips for f in d["formations"]})
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
-    return {"id": mid, "nom": nom, "titre": titre(nom, *_genres(con, mid).get(mid, (None, None))), "niveau_acces_min": lvl, "niveau_rang": rank, "romes": romes, "session": latest,
+    acc, ints, ass = _fiches(con, mid)
+    noms = dict(con.execute(f"SELECT met_id, nom FROM core.onisep_metier WHERE met_id IN ({', '.join('?' * len(ass.get(mid, [])))})",
+                            ass[mid]).fetchall()) if ass.get(mid) else {}
+    gen = _genres(con) if noms else {}
+    return {"accroche": acc.get(mid), "interets": [interest_label(lab) for _i, lab in ints.get(mid, [])],
+            # PR M2/M3: Onisep's « métiers associés » that are sheets of the catalogue, by title
+            "associes": sorted(({"id": x, "titre": titre(noms[x], *gen.get(x, (None, None)))} for x in ass.get(mid, []) if x in noms),
+                               key=lambda j: fold(j["titre"])),
+            "id": mid, "nom": nom, "titre": titre(nom, *_genres(con, mid).get(mid, (None, None))), "niveau_acces_min": lvl, "niveau_rang": rank, "romes": romes, "session": latest,
             "url": ON.ONISEP_URL.format(kind="metier", id=mid),
             "codes": (codes := NM.for_metier(con, mid, romes)),
             "emploi2030": E30.for_codes(con, codes),

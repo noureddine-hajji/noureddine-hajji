@@ -394,9 +394,10 @@ UI_MUTANTS = [
     ("external link without noopener", '<a href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep', '<a href="${esc(x.url)}" target="_blank">Fiche diplôme Onisep'),
     ("national-list caveat dropped", "Liste nationale : un établissement figure parce qu'il prépare le diplôme, pas parce que ses étudiants exercent ce métier. ", ""),
     ("ranking caveat dropped", "Les formations sont rangées par académie et par ville, pas par chances d'admission.", ""),
-    ("privacy note dropped", "La recherche se fait dans votre navigateur : ce que vous tapez n'est pas envoyé au site. ", ""),
+    ("privacy note dropped", "La recherche se fait dans votre navigateur : ce que vous tapez ou choisissez n'est pas envoyé au site. ", ""),
     ("navigation race unguarded", "if ($view.dataset.rendered !== marker) return;", ""),
-    ("stored query read unguarded", 'try { q0 = sessionStorage.getItem("metierQ") || ""; } catch (_) { /* storage blocked: start empty (Codex) */ }', 'q0 = sessionStorage.getItem("metierQ") || "";'),
+    # PR M2: the query, the interest and the level are read and written through ONE guarded helper
+    ("stored query read unguarded", "const mtSession = (k, v) => { try { if", "const mtSession = (k, v) => { { if"),
     ("catalogue load race unguarded", 'if ($view.dataset.rendered !== "metiers:loading") return;', ""),
     ("came-from formation not pinned", "40 + mine.length", "40"),
     ("formation card no longer links the job page", 'href="#/metiers/${esc(j.id)}/${esc(m.cod || "")}"', 'href="#/metiers/${esc(j.id)}"'),

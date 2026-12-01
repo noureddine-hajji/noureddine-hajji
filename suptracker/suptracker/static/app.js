@@ -5706,6 +5706,32 @@ function metierDepart(r) {
   return direct ? `${fmt(direct)} formation${direct > 1 ? "s" : ""} Parcoursup` : r[3] ? "diplômes hors Parcoursup (écoles, ou après un premier diplôme)" : "aucun diplôme relié par l'Onisep";
 }
 const MT_ACCES = { direct: "accessible avec ce diplôme", poursuite: "après une poursuite d'études" };
+// PR M2 (owner, 2026-12-01): the job search as cards. Without typing, Onisep's own « centres d'intérêt » (32, as published) open
+// the catalogue; a band of the minimum level narrows it. Everything is read in the browser (the catalogue has no parameter):
+// what the student types or picks is never sent. Results are ordered by the match, else by title: never by a figure.
+const MT_NIVEAUX = [["sans", "Bac ou moins", (r) => r <= 0], ["b2", "Bac + 1 ou 2", (r) => r === 1 || r === 2],
+  ["b3", "Bac + 3 ou 4", (r) => r === 3 || r === 4], ["b5", "Bac + 5 et plus", (r) => r >= 5]];
+const MT_EXEMPLES = ["infirmière", "comptable", "développeur web", "kinésithérapeute", "professeur des écoles", "électricien"];
+const MT_PAGE = 20, MT_INT_FIRST = 8;
+const mtSession = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || ""; sessionStorage.setItem(k, v); } catch (_) { /* storage blocked */ } return ""; };
+// the result list: [score, row] for a query (every word, else the closest, said), else every row of the picked interest and
+// level by title; the interest and the level always narrow (an AND), never re-rank
+function metierHits(rows, q, interet, niveau) {
+  const band = MT_NIVEAUX.find((b) => b[0] === niveau);
+  const keep = (r) => (interet === "" || (r[10] || []).includes(Number(interet))) && (!band || (r[11] !== null && r[11] !== undefined && band[2](r[11])));
+  const byTitle = (a, b) => FR_COLL.compare(a[1][6] || a[1][1], b[1][6] || b[1][1]);
+  if (!mfold(q)) return { hits: interet === "" && !band ? [] : rows.filter(keep).map((r) => [0, r]).sort(byTitle), close: false };
+  const hits = rows.filter(keep).map((r) => [metierMatch(q, r[1], r[5]), r]).filter(([sc]) => sc > 0)
+    .sort((a, b) => b[0] - a[0] || a[1][1].length - b[1][1].length || a[1][1].localeCompare(b[1][1], "fr"));
+  const close = !!hits.length && hits[0][0] < 10;               // no job has every word: the closest ones, said so
+  return { hits: close ? hits.slice(0, 10) : hits.filter(([sc]) => sc >= 10), close };
+}
+function metierCard(r) {
+  const lvl = r[2] ? `<span class="badge mt-lvl">${esc(r[2])}</span>` : "";
+  return `<li class="mt-card"><a class="mt-title" href="#/metiers/${esc(r[0])}">${esc(r[6] || r[1])}</a>
+    ${r[9] ? `<p class="mt-acc small">${esc(r[9])}</p>` : ""}
+    <p class="mt-meta small">${lvl}<span>${esc(metierDepart(r))}</span></p></li>`;
+}
 async function viewMetiers(id, from = "") {
   if (id) return viewMetier(id, /^\d{1,9}$/.test(from) ? from : "");
   if (!METIERS) {
@@ -5715,27 +5741,69 @@ async function viewMetiers(id, from = "") {
     METIERS = METIERS || cat;
     if ($view.dataset.rendered !== "metiers:loading") return;
   }
-  let q0 = "";
-  try { q0 = sessionStorage.getItem("metierQ") || ""; } catch (_) { /* storage blocked: start empty (Codex) */ }
+  const ints = Array.isArray(METIERS.interets) ? METIERS.interets : [];
+  const st = { q: mtSession("metierQ"), interet: mtSession("metierInt"), niveau: mtSession("metierNiv"), n: MT_PAGE };
+  if (!/^\d{1,2}$/.test(st.interet) || !ints[Number(st.interet)]) st.interet = "";   // a stored choice is never trusted
+  if (!MT_NIVEAUX.some((b) => b[0] === st.niveau)) st.niveau = "";
+  const byCount = ints.map((x, i) => [i, x]).sort((a, b) => b[1][2] - a[1][2] || FR_COLL.compare(a[1][1], b[1][1]));
+  const pill = ([i, x]) => `<button type="button" data-mt-int="${i}" aria-pressed="${st.interet === String(i)}">${esc(x[1])} <span class="muted small">${fmt(x[2])}</span></button>`;
   $view.innerHTML = `${explorerViews("metiers")}<div class="card"><h1>Du métier aux formations ${tip("du_metier_aux_formations")}</h1>
-    <p class="small">Cherchez un métier : la page montre les diplômes qui y mènent d'après l'Onisep, puis les formations Parcoursup qui les préparent.</p>
-    <input id="mq" class="wide" type="search" placeholder="Ex. infirmière, comptable, développeur web…" value="${esc(q0)}" autocomplete="off" aria-label="Métier recherché">
-    <p class="muted small">La recherche se fait dans votre navigateur : ce que vous tapez n'est pas envoyé au site. ${fmt(METIERS.rows.length)} métiers des fiches Onisep.</p>
+    <p class="small">Cherchez un métier, ou partez de ce que vous aimez : la page d'un métier montre les études qui y mènent et les formations Parcoursup où elles commencent.</p>
+    <input id="mq" class="wide" type="search" placeholder="Ex. infirmière, comptable, développeur web…" value="${esc(st.q)}" autocomplete="off" aria-label="Métier recherché">
+    <fieldset class="mt-niv"><legend class="small">Niveau d'études minimum</legend><div class="obs-pills mt-pills">
+      <button type="button" data-mt-niv="" aria-pressed="${st.niveau === ""}">Tous</button>
+      ${MT_NIVEAUX.map(([k, lab]) => `<button type="button" data-mt-niv="${k}" aria-pressed="${st.niveau === k}">${esc(lab)}</button>`).join("")}</div></fieldset>
+    ${ints.length ? `<div class="mt-ints" id="mints"><h2>Explorer par centre d'intérêt</h2>
+      <div class="obs-pills mt-pills">${byCount.slice(0, MT_INT_FIRST).map(pill).join("")}</div>
+      ${byCount.length > MT_INT_FIRST ? `<details class="mt-more"${st.interet !== "" && byCount.findIndex(([i]) => String(i) === st.interet) >= MT_INT_FIRST ? " open" : ""}><summary>Les ${fmt(byCount.length - MT_INT_FIRST)} autres centres d'intérêt</summary>
+        <div class="obs-pills mt-pills">${byCount.slice(MT_INT_FIRST).map(pill).join("")}</div></details>` : ""}
+      <p class="muted small">Les centres d'intérêt sont ceux de l'Onisep (licence ODbL) ; le nombre indique combien de métiers en relèvent.</p></div>` : ""}
+    <p class="muted small">La recherche se fait dans votre navigateur : ce que vous tapez ou choisissez n'est pas envoyé au site. ${fmt(METIERS.rows.length)} métiers des fiches Onisep.</p>
     <div id="mres"></div></div>`;
   $view.dataset.rendered = "metiers";
-  const box = document.getElementById("mres"), input = document.getElementById("mq");
+  const box = document.getElementById("mres"), input = document.getElementById("mq"), mints = document.getElementById("mints");
   const run = () => {
-    const q = input.value;
-    try { sessionStorage.setItem("metierQ", q); } catch (_) { /* storage blocked */ }
-    const hits = METIERS.rows.map((r) => [metierMatch(q, r[1], r[5]), r]).filter(([s]) => s > 0)
-      .sort((a, b) => b[0] - a[0] || a[1][1].length - b[1][1].length || a[1][1].localeCompare(b[1][1], "fr")).slice(0, 30);
-    const close = hits.length && hits[0][0] < 10;               // no job has every word: closest ones, said so
-    box.innerHTML = !mfold(q) ? "" : !hits.length ? `<p class="muted">Aucun métier trouvé.</p>`
-      : `${close ? `<p class="muted small">Aucun métier ne contient tous ces mots : voici les plus proches.</p>` : ""}<ul class="small">${hits.filter(([sc]) => close || sc >= 10).map(([, r]) => `<li><a href="#/metiers/${esc(r[0])}">${esc(r[6] || r[1])}</a> <span class="muted">· ${esc(metierDepart(r))}${r[2] ? ` · niveau minimum ${esc(r[2])}` : ""}</span></li>`).join("")}</ul>`;
+    st.q = input.value;
+    if (mints) mints.hidden = !!mfold(st.q);                       // typing: the results come right under the field
+    mtSession("metierQ", st.q); mtSession("metierInt", st.interet); mtSession("metierNiv", st.niveau);
+    const { hits, close } = metierHits(METIERS.rows, st.q, st.interet, st.niveau);
+    const clear = st.interet !== "" || st.niveau ? `<button type="button" class="linkish" data-mt-clear>Effacer le centre d'intérêt et le niveau</button>` : "";
+    const picked = [st.interet !== "" ? ints[Number(st.interet)][1] : "", st.niveau ? MT_NIVEAUX.find((b) => b[0] === st.niveau)[1] : ""].filter(Boolean);
+    if (!mfold(st.q) && !picked.length) {
+      box.innerHTML = `<p class="small">Exemples : ${MT_EXEMPLES.map((e) => `<button type="button" class="linkish" data-mt-ex="${esc(e)}">${esc(e)}</button>`).join(" · ")}</p>`;
+    } else if (!hits.length) {
+      box.innerHTML = `<p class="muted" role="status">Aucun métier trouvé${picked.length ? ` avec : ${esc(picked.join(", "))}` : ""}.</p>${clear}`;
+    } else {
+      const shown = hits.slice(0, st.n);
+      box.innerHTML = `<p class="small mt-count" role="status"><strong>${fmt(hits.length)} métier${hits.length > 1 ? "s" : ""}</strong>${picked.length ? ` · ${esc(picked.join(" · "))}` : ""}</p>
+        ${close ? `<p class="muted small">Aucun métier ne contient tous ces mots : voici les plus proches.</p>` : ""}
+        ${clear}<ul class="mt-list">${shown.map(([, r]) => metierCard(r)).join("")}</ul>
+        ${hits.length > shown.length ? `<button type="button" class="btn-sec" data-mt-more>Voir plus de métiers (${fmt(hits.length - shown.length)})</button>` : ""}`;
+    }
   };
-  input.oninput = run;
+  input.oninput = () => { st.n = MT_PAGE; run(); };
+  $view.querySelector(".card").addEventListener("click", (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.mtInt !== undefined) {
+      st.interet = st.interet === b.dataset.mtInt ? "" : b.dataset.mtInt;
+      $view.querySelectorAll("[data-mt-int]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.mtInt === st.interet)));
+    } else if (b.dataset.mtNiv !== undefined) {
+      st.niveau = b.dataset.mtNiv;
+      $view.querySelectorAll("[data-mt-niv]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.mtNiv === st.niveau)));
+    } else if (b.dataset.mtEx !== undefined) {
+      input.value = b.dataset.mtEx;
+    } else if (b.dataset.mtClear !== undefined) {
+      st.interet = ""; st.niveau = "";
+      $view.querySelectorAll("[data-mt-int]").forEach((x) => x.setAttribute("aria-pressed", "false"));
+      $view.querySelectorAll("[data-mt-niv]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.mtNiv === "")));
+    } else if (b.dataset.mtMore !== undefined) {
+      st.n += MT_PAGE; run(); return;
+    } else return;
+    st.n = MT_PAGE; run();
+  });
   run();
-  input.focus();
+  if (matchMedia("(min-width: 721px)").matches) input.focus();   // never opens a phone's keyboard over the interests
 }
 // owner, 2026-11-14: the route from the bac to the job (parcours.py), inside the Sprint 12 block (red team M6 reads it whole).
 // Entries are GROUPS of Parcoursup formations (a diploma, a programme), ranked by their places in the latest campaign; the first

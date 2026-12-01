@@ -47,6 +47,7 @@
  "tests/test_masque.py": 19,
  "tests/test_mentions.py": 272,
  "tests/test_metier_page.py": 180,
+ "tests/test_metier_recherche.py": 150,
  "tests/test_metiers.py": 224,
  "tests/test_mobile.py": 0,
  "tests/test_moyenne.py": 362,

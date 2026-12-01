@@ -202,6 +202,32 @@ def read_formations(path: Path) -> tuple[list[tuple], list[tuple]]:
     return forms, links
 
 
+def plain(html: str | None) -> str:
+    """Onisep's HTML text as plain paragraphs (tags out, entities decoded, one paragraph per line); escaped by the page."""
+    import html as H
+    t = re.sub(r"(?i)<\s*(?:br|/p|/h\d|/li)\s*/?>", "\n", html or "")
+    t = H.unescape(re.sub(r"<[^>]+>", " ", t))
+    return "\n".join(" ".join(x.split()) for x in t.split("\n") if x.strip())
+
+
+def read_metier_fiches(path: Path) -> tuple[list[tuple], list[tuple], list[tuple]]:
+    """PR M2 (owner, 2026-12-01), from the Idéo-Fiches métiers XML: (job id, the sheet's own presentation « accroche » as plain
+    text), (job id, centre d'intérêt id, its label) for Onisep's 32 « centres d'intérêt », (job id, associated job id) for its
+    « métiers associés ». Published as they are (ODbL): never rewritten, never scored."""
+    root = _xml_root(path)
+    fiches, interets, associes = [], [], []
+    for m in root:
+        mid = m.findtext("identifiant")
+        fiches.append((mid, plain(m.findtext("accroche_metier")) or None))
+        for x in m.findall("centres_interet/centre_interet"):
+            if x.findtext("id") and (x.findtext("libelle") or "").strip():
+                interets.append((mid, x.findtext("id").strip(), " ".join(x.findtext("libelle").split())))
+        for x in m.findall("metiers_associes/metier_associe"):
+            if (x.findtext("id") or "").strip():
+                associes.append((mid, x.findtext("id").strip()))
+    return fiches, list(dict.fromkeys(interets)), list(dict.fromkeys(associes))
+
+
 def read_metier_extras(path: Path) -> tuple[list[tuple], list[tuple], list[tuple]]:
     """(job id, ROME code) for EVERY ROME code of a job (core.onisep_metier.rome keeps the first; a job carries up to 4),
     (job id, label, kind) for its search labels: masculine and feminine forms of the job and of each synonym
@@ -332,6 +358,9 @@ def build(con, sources: dict | None = None) -> dict:
     con.execute("CREATE OR REPLACE TABLE core.onisep_metier_rome (met_id VARCHAR, rome VARCHAR)")
     con.execute("CREATE OR REPLACE TABLE core.onisep_metier_libelle (met_id VARCHAR, libelle VARCHAR, kind VARCHAR)")
     con.execute("CREATE OR REPLACE TABLE core.onisep_metier_genre (met_id VARCHAR, masculin VARCHAR, feminin VARCHAR)")
+    con.execute("CREATE OR REPLACE TABLE core.onisep_metier_fiche (met_id VARCHAR, accroche VARCHAR)")
+    con.execute("CREATE OR REPLACE TABLE core.onisep_metier_interet (met_id VARCHAR, interet VARCHAR, libelle VARCHAR)")
+    con.execute("CREATE OR REPLACE TABLE core.onisep_metier_associe (met_id VARCHAR, associe VARCHAR)")
     src = find_sources() if sources is None else sources
     if "formations" not in src:
         return {"formations": 0, "metiers": 0, "links": 0}
@@ -345,6 +374,10 @@ def build(con, sources: dict | None = None) -> dict:
         _insert(con, "core.onisep_metier_rome", romes)
         _insert(con, "core.onisep_metier_libelle", labels)
         _insert(con, "core.onisep_metier_genre", genres)
+        fiches, interets, associes = read_metier_fiches(Path(src["metiers"]))
+        _insert(con, "core.onisep_metier_fiche", fiches)
+        _insert(con, "core.onisep_metier_interet", interets)
+        _insert(con, "core.onisep_metier_associe", associes)
     idx = index(forms)
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     rows = []
