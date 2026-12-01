@@ -545,3 +545,179 @@ https://www.insee.fr/fr/information/3057834	status 200	Table de correspondance 2
   vu /fr/metadonnees/sources
   vu /fr/statistiques/fichier/3057834/PCS-ESE_2017_Liste_codes_ajoutes.xls
   https://www.insee.fr/fr/statistiques/fichier/3057834/PCS-ESE_2017_Liste_codes_ajoutes.xls	(xls, 22 Ko)
+https://www.insee.fr/fr/information/3637408	status 200	Versions antérieures de la PCS-ESE | Insee
+  vu 
+
+
+/fr/information/1405555
+
+  vu 
+
+
+/fr/information/2008400
+
+  vu 
+
+
+/fr/information/2008466
+
+  vu 
+
+
+/fr/information/2381939
+
+  vu 
+
+
+/fr/information/2381941
+
+  vu 
+
+
+/fr/information/2386135
+
+  vu 
+
+
+/fr/information/2411108
+
+  vu 
+
+
+/fr/information/5894637
+
+  vu 
+
+
+/fr/information/8491408
+
+  vu /fr/information/1300602
+  vu /fr/information/1300606
+  vu /fr/information/1300608
+  vu /fr/information/1300612
+  vu /fr/information/1300614
+  vu /fr/information/1300616
+  vu /fr/information/1300620
+  vu /fr/information/1300622
+  vu /fr/information/1300624
+  vu /fr/information/1300628
+  vu /fr/information/1302152
+  vu /fr/information/1302154
+  vu /fr/information/1302157
+  vu /fr/information/1302169
+  vu /fr/information/1302171
+  vu /fr/information/1302175
+  vu /fr/information/1302177
+  vu /fr/information/1302179
+  vu /fr/information/1302181
+  vu /fr/information/1302192
+  vu /fr/information/1302194
+  vu /fr/information/1302196
+  vu /fr/information/1302198
+  vu /fr/information/1302208
+  vu /fr/information/1302230
+  vu /fr/information/1303438
+  vu /fr/information/1303477
+  vu /fr/information/1303515
+  vu /fr/information/1303532
+  vu /fr/information/1303536
+  vu /fr/information/1303538
+  vu /fr/information/1303540
+  vu /fr/information/1303542
+  vu /fr/information/1303544
+  vu /fr/information/1303546
+  vu /fr/information/1303548
+  vu /fr/information/1303569
+  vu /fr/information/1303573
+  vu /fr/information/1401387
+  vu /fr/information/1401986
+  vu /fr/information/1405540
+  vu /fr/information/1405553
+  vu /fr/information/1405555
+  vu /fr/information/1730867
+  vu /fr/information/1730869
+  vu /fr/information/1892983
+  vu /fr/information/2008400
+  vu /fr/information/2008477
+  vu /fr/information/2016811
+  vu /fr/information/2016815
+  vu /fr/information/2021852
+  vu /fr/information/2021908
+  vu /fr/information/2021959
+  vu /fr/information/2022002
+  vu /fr/information/2028129
+  vu /fr/information/2046339
+  vu /fr/information/2129030
+  vu /fr/information/2381941
+  vu /fr/information/2383410
+  vu /fr/information/2387311
+  vu /fr/information/2401328
+  vu /fr/information/2406147
+  vu /fr/information/2406153
+  vu /fr/information/2407637
+  vu /fr/information/2410909
+  vu /fr/information/2410988
+  vu /fr/information/2411108
+  vu /fr/information/2411675
+  vu /fr/information/2414816
+  vu /fr/information/2416834
+  vu /fr/information/2417794
+  vu /fr/information/2493496
+  vu /fr/information/2493507
+  vu /fr/information/2493969
+  vu /fr/information/2497958
+  vu /fr/information/2537715
+  vu /fr/information/2544197
+  vu /fr/information/2673797
+  vu /fr/information/2860802
+  vu /fr/information/2862759
+  vu /fr/information/2862832
+  vu /fr/information/2862863
+  vu /fr/information/3127332
+  vu /fr/information/3128533
+  vu /fr/information/3539086
+  vu /fr/information/3591226
+  vu /fr/information/3622502
+  vu /fr/information/3719162
+  vu /fr/information/4130132
+  vu /fr/information/4137822
+  vu /fr/information/4137865
+  vu /fr/information/4138814
+  vu /fr/information/4138839
+  vu /fr/information/4190491
+  vu /fr/information/4246551
+  vu /fr/information/4246567
+  vu /fr/information/4246608
+  vu /fr/information/4248405
+  vu /fr/information/4248413
+  vu /fr/information/4470857
+  vu /fr/information/4495976
+  vu /fr/information/5209792
+  vu /fr/information/5234985
+  vu /fr/information/5235017
+  vu /fr/information/5407494
+  vu /fr/information/5413276
+  vu /fr/information/6675111
+  vu /fr/information/6688640
+  vu /fr/information/6790269
+  vu /fr/information/7456564
+  vu /fr/information/7672015
+  vu /fr/information/7702293
+  vu /fr/information/7743494
+  vu /fr/information/7745315
+  vu /fr/information/7747175
+  vu /fr/information/7752988
+  vu /fr/information/8184146
+  vu /fr/information/8184148
+  vu /fr/information/8184150
+  vu /fr/information/8184173
+  vu /fr/information/8390985
+  vu /fr/information/8391822
+  vu /fr/information/8618264
+  vu /fr/information/9010344
+  vu /fr/information/9167164
+  vu /fr/metadonnees/definitions
+  vu /fr/metadonnees/historique-commune
+  vu /fr/metadonnees/indicateurs
+  vu /fr/metadonnees/pcsese2003/categorieSocioprofessionnelleAgregee/1?champRecherche=true
+  vu /fr/metadonnees/sources
