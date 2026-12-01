@@ -177,6 +177,14 @@ def title_ok(t: str, nom: str, m: str, f: str) -> bool:
 def mp2(c: Ctx):
     rows = {r[0]: r for r in MT.catalogue(c.con)["rows"]}
     bad = []
+    crafted = [("développeur/euse informatique", "développeur informatique", "développeuse informatique"),
+               ("contrôleur/euse aérien/ne", "contrôleur aérien", "contrôleuse aérienne"),
+               ("x", "collaborateur de cabinet d'expertise comptable", "collaboratrice de cabinet d'expertise comptable"),
+               ("x", "ingénieur d'exploitation", "ingénieur / ingénieure d'exploitation"),
+               ("comptable", "comptable", "comptable"), ("nom/e " + HOSTILE, "", ""), ("x", "expert", "experte")]
+    for nom, m, f in crafted:                                  # every rule, whatever the fixture holds
+        if not title_ok(MT.titre(nom, m, f), nom, m, f):
+            bad.append(f"crafted {m!r} / {f!r}: {MT.titre(nom, m, f)!r}")
     for mid, (nom, m, f) in c.forms.items():
         t = rows.get(mid, [None] * 7)[6]
         slashed = [w for w in t.replace(" / ", " ").split() if "/" in w] if t else []
