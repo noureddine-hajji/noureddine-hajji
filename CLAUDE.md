@@ -776,6 +776,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `with_repere`), then three plain facts (Cedefop positions per 100 jobs, AEI uses out of 10, BMO hirings out of 10); the score and
   everything else in « Détail du calcul », never before it. Reachability never enters. Tables r35_*
   in rapport_textes.duckdb (`_src`). Red team `redteam_robustesse.py` (RB1-RB11).
+- **A job's robustesse read like a formation's (PR R1, owner 2026-12-01, option B).** Five levels among the scored jobs, scenario by
+  scenario (`robustesse.echelle_levels` / `echelles`, the formations' `niveau5`, once per warehouse); the page leads with the CENTRAL
+  scenario (S2) and says in words each other scenario that differs (« plus exposé si l'IA s'accélère »), the gauge marks every level,
+  « exposé » for a job. L'essentiel: robustesse, « IA générative » in a few words (`ROB_REGIME_COURT`), « Emploi d'ici 2035 » (Cedefop
+  per 100 jobs). « Avenir du métier » = one card (level, three plain lines, ONE about AI) + « Détail du calcul » + « Les chiffres par
+  source » (Métiers 2030, BMO, OIT, codes: folded, never removed). A formation's main jobs carry their job's central level. Red team
+  `redteam_robustesse_vue.py` (RV1-RV5).
 - **Robustesse 2035 per formation (owner, 2026-11-17).** `robustesse_formation.py` (model 2027.1-f), built after the jobs, latest
   campaign only. Outlets ω, one method said: direct (Onisep sheet jobs, equal weights; = « avec ce diplôme seul »), poursuite (licence/LAS:
   the university's masters of the same discipline weighted by MonMaster admits, their Onisep jobs; licence-only jobs apart), famille

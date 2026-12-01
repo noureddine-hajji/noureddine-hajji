@@ -897,6 +897,39 @@ def _src(con):
         return None, None
 
 
+# owner, 2026-12-01 (PR R1, option B): a job is READ like a formation, on five levels among the scored jobs (the best 10 %, the
+# next 20 %, the 40 % in the middle, then 20 % and 10 %), placed scenario by scenario with the formations' own rule
+# (robustesse_formation.niveau5: ties never above or below). The page leads with the CENTRAL scenario's level and says, in words,
+# each other scenario that gives another level (« plus exposé si l'IA s'accélère »). Computed once per warehouse from the stored
+# scenarios: no new build step, the score and the 20 % repère unchanged.
+ECHELLE_SCENARIOS = ("S1", "S2", "S3")
+ECHELLE_CENTRAL = "S2"
+_ECH: dict = {}
+
+
+def echelle_levels(blocks: dict) -> dict:
+    """{job: level block} from {job: stored block}: every scored job with its three scenarios, placed among them (pure)."""
+    from . import robustesse_formation as RF
+    sc = {m: x["scenarios"] for m, x in blocks.items()
+          if x.get("score") and x.get("scenarios") and all(x["scenarios"].get(s) is not None for s in ECHELLE_SCENARIOS)}
+    if len(sc) < RF.MIN_ECHELLE:
+        return {}
+    refs = {s: sorted(v[s] for v in sc.values()) for s in ECHELLE_SCENARIOS}
+    return {m: {"central": RF.niveau5(v[ECHELLE_CENTRAL], refs[ECHELLE_CENTRAL]),
+                "scenarios": {s: RF.niveau5(v[s], refs[s]) for s in ECHELLE_SCENARIOS},
+                "n_metiers": len(sc), "parts": list(RF.ECHELLE_PARTS)} for m, v in sc.items()}
+
+
+def echelles(con) -> dict:
+    """{job: {"central": level, "scenarios": {S1, S2, S3: level}, "n_metiers", "parts"}} for every scored job, once per warehouse."""
+    c, p = _src(con)
+    if c is None:
+        return {}
+    from . import carte
+    return carte.once(_ECH, carte._fingerprint(con), lambda: echelle_levels(
+        {m: json.loads(d) for m, d in c.execute(f"SELECT met_id, data FROM {p}r35_metier").fetchall()}))
+
+
 def for_metier(con, met_id: str) -> dict | None:
     c, p = _src(con)
     if c is None:
@@ -906,4 +939,5 @@ def for_metier(con, met_id: str) -> dict | None:
         return None
     out = json.loads(r[0])
     out["sources_detail"] = [{"id": k, "libelle": SOURCES[k], "annee": SOURCE_YEAR[k]} for k in out.get("sources", [])]
+    out["echelle"] = echelles(con).get(met_id)
     return out
