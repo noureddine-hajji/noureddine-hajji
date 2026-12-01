@@ -1195,3 +1195,24 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 .mt-meta { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
 .mt-meta .badge { margin: 0; color: var(--ink); border-color: var(--edge); }
 @media (min-width: 721px) { .mt-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* PR M3 (owner, 2026-12-01): a route drawn as steps (a line and a dot per step), one list of formations under it */
+.pa-steps { list-style: none; margin: 0; padding: 0 0 0 22px; position: relative; display: grid; gap: 8px; }
+.pa-steps::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; border-left: var(--bw) solid var(--edge); }
+.pa-steps > li { position: relative; min-width: 0; }
+.pa-steps > li::before { content: ""; position: absolute; left: -21px; top: 6px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--surface); border: var(--bw) solid var(--edge); }
+.pa-steps > li:first-child::before { background: var(--select); }
+.pa-k { display: block; font-size: var(--fs-xs); font-weight: 700; text-transform: none; color: var(--muted); }
+.pa-flist { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; max-height: none; overflow: visible; }
+.pa-route { border-left: 0; padding-left: 0; padding-block: 4px; }
+.pa-list > .pa-route + .pa-route { border-top: 1px solid var(--line); padding-top: 12px; }
+.pa-f { display: flex; gap: 8px 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap;
+  padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.pa-f-main { flex: 1 1 220px; min-width: 0; }
+.pa-f > button { flex: 0 0 auto; }
+.pa-f[hidden] { display: none; }
+.mt-accroche { margin: 8px 0; max-width: 70ch; }
+.mt-tags .badge { margin: 2px 4px 2px 0; }
+.mt-dips { padding-left: 18px; display: grid; gap: 6px; }
+.mt-assoc { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; list-style: none; margin: 0 0 8px; }
+.mt-assoc a { display: inline-flex; min-height: 44px; align-items: center; }

@@ -304,7 +304,7 @@ def build(con, sources: dict | None = None) -> dict:
             "sans_postbac": stats["sans_postbac"]}
 
 
-FORMATIONS_MAX = 400
+FORMATIONS_MAX = 600   # PR M3: every entry whole (the largest has 527): the page orders them by distance, a cut list would hide the nearest
 
 
 def entry_codes_sql(key: str) -> tuple[str, list]:
@@ -325,14 +325,17 @@ def entry_codes_sql(key: str) -> tuple[str, list]:
 
 def entry_formations(con, key: str, session: int) -> list[dict]:
     """The formations of one entry (at most FORMATIONS_MAX), by académie, town and name, as compact rows [code, establishment,
-    town, académie, places, label]: exactly the group its count and places count (no search on its label). The label (the
-    formation's own Parcoursup title, trailing dash off) tells apart two formations of one establishment."""
+    town, académie, places, label, official access rate, lat, lon]: exactly the group its count and places count (no search on
+    its label). The label (the formation's own Parcoursup title, trailing dash off) tells apart two formations of one
+    establishment. PR M3: the official rate as published and the position, for the one list of the job page (the distance is
+    computed in the browser, the town never sent)."""
     sql, args = entry_codes_sql(key)
     rows = con.execute(f"""SELECT f.cod_aff_form, f.g_ea_lib_vx, f.ville_etab, f.acad_mies, f.capa_fin,
-        nullif(trim(regexp_replace(coalesce(f.lib_for_voe_ins, ''), '[\\s-]+$', '')), '') FROM core.formation_year f
+        nullif(trim(regexp_replace(coalesce(f.lib_for_voe_ins, ''), '[\\s-]+$', '')), ''), f.taux_acces_ens, f.lat, f.lon
+        FROM core.formation_year f
         WHERE f.session = ? AND f.cod_aff_form IN ({sql}) ORDER BY f.acad_mies, f.ville_etab, f.g_ea_lib_vx, f.cod_aff_form LIMIT ?""",
                        [session, session, *args, FORMATIONS_MAX]).fetchall()
-    return [list(r) for r in rows]                       # compact rows: [code, establishment, town, académie, places, label]
+    return [list(r) for r in rows]          # [code, establishment, town, académie, places, label, rate, lat, lon]
 
 
 # PR M1 (owner, 2026-12-01): what the job page prints, read from the stored routes at serve time (no rebuild, PA4 keeps checking

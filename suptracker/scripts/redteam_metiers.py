@@ -300,14 +300,15 @@ def ui(js: str) -> tuple[bool, str]:
     b = re.sub(r"(?m)^\s*//.*$", "", block(js))
     # a stored string printed as is: the whole interpolation is the field (or a fallback chain of fields)
     raw = [m for m in re.findall(r"\$\{((?:(?!\$\{)[^}])*)\}", b)
-           if re.fullmatch(r"\s*(?:[xfdr]\.(?:libelle|nom|url|etablissement|filiere|complement|ville|academie|niveau|niveau_acces_min|cod_aff_form)"
-                           r"|r\[[0-5]\])(?:\s*\|\|\s*\S+)?\s*", m)]
+           if re.fullmatch(r"\s*(?:[xfdr]\.(?:libelle|nom|url|etablissement|filiere|complement|ville|academie|niveau|niveau_acces_min|cod_aff_form|titre|accroche)"
+                           r"|r\[[0-69]\]|cod|etab|ville|acad|lib|x|j\.titre|j\.id)(?:\s*\|\|\s*\S+)?\s*", m)]
     blank = re.findall(r'target="_blank"(?! rel="noopener")', b)
     words = all(w in b for w in ("Liste nationale", "pas parce que ses étudiants exercent ce métier", "pas une promesse d'emploi",
                                  "pas par chances d'admission", "n'est pas envoyé au site", "licence ODbL", "après une poursuite d'études"))
     race = "if ($view.dataset.rendered !== marker) return;" in b and \
         ('$view.dataset.rendered = "metiers:loading";' in b and 'if ($view.dataset.rendered !== "metiers:loading") return;' in b)
-    pinned = "const mine = x.formations.filter((f) => f.cod_aff_form === from);" in b and "40 + mine.length" in b
+    # PR M3: the formation the student came from first in its route's list, its route open and never folded (paOrder, parcoursCard)
+    pinned = "(b.f[0] === from) - (a.f[0] === from)" in b and "const open = main.concat(rest.filter(has))" in b
     wired = ('if (a === "metiers") return await viewMetiers(' in js and 'href="#/metiers/${esc(j.id)}/${esc(m.cod || "")}"' in js)
     # every browser-storage access is guarded: a privacy setting that blocks storage throws (Codex, sprint 12)
     unguarded = [ln.strip()[:60] for ln in b.splitlines() if re.search(r"\b(?:session|local)Storage\.", ln) and "try {" not in ln]
@@ -389,17 +390,17 @@ def m7(c: Ctx):
 
 
 UI_MUTANTS = [
-    ("unescaped establishment", '<a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>', '<a href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a>'),
+    ("unescaped establishment", '<a href="#/f/${esc(cod)}">${esc(etab)}</a>', '<a href="#/f/${esc(cod)}">${etab}</a>'),
     ("unescaped diploma label", '<span class="dip-title">${esc(x.libelle)}</span>', '<span class="dip-title">${x.libelle}</span>'),
     ("external link without noopener", '<a href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep', '<a href="${esc(x.url)}" target="_blank">Fiche diplôme Onisep'),
     ("national-list caveat dropped", "Liste nationale : un établissement figure parce qu'il prépare le diplôme, pas parce que ses étudiants exercent ce métier. ", ""),
-    ("ranking caveat dropped", "Les formations sont rangées par académie et par ville, pas par chances d'admission.", ""),
+    ("ranking caveat dropped", "Les formations sont rangées par distance de votre ville, ou par académie et par ville, pas par chances d'admission.", ""),
     ("privacy note dropped", "La recherche se fait dans votre navigateur : ce que vous tapez ou choisissez n'est pas envoyé au site. ", ""),
     ("navigation race unguarded", "if ($view.dataset.rendered !== marker) return;", ""),
     # PR M2: the query, the interest and the level are read and written through ONE guarded helper
     ("stored query read unguarded", "const mtSession = (k, v) => { try { if", "const mtSession = (k, v) => { { if"),
     ("catalogue load race unguarded", 'if ($view.dataset.rendered !== "metiers:loading") return;', ""),
-    ("came-from formation not pinned", "40 + mine.length", "40"),
+    ("came-from formation not pinned", "(b.f[0] === from) - (a.f[0] === from)\n    || ", ""),
     ("formation card no longer links the job page", 'href="#/metiers/${esc(j.id)}/${esc(m.cod || "")}"', 'href="#/metiers/${esc(j.id)}"'),
 ]
 SEARCH_MUTANTS = [

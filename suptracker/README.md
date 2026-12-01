@@ -3367,6 +3367,32 @@ times, raw names (« développeur/euse »). It is now a page of cards, still rea
 Red team `scripts/redteam_metier_recherche.py` (MR1-MR5): the XML re-read independently; the catalogue's interests, counts,
 indexes, first sentences and levels; the page's own filter run with Node against an oracle for every interest and level band;
 the page (escaping, validated stored choices, the parameter-less request, wording); 8 mutants.
+
+## One list of formations per route, nearest first (PR M3, owner 2026-12-01)
+
+The job page listed the same formations twice: once under each route of « Le chemin vers ce métier », and again in one table
+per diploma, cut at 40 rows and ordered by académie alphabetically (Aix-Marseille first for a student from Lille). « Infirmier »
+was 14.8 phone screens long.
+
+- **The job first.** Under the title: the sheet's own presentation (Onisep, ODbL) and its « centres d'intérêt » (PR M2).
+- **Routes as steps.** The tab « Comment y arriver » draws each route as steps on a line: « Après le bac » + the Parcoursup entry
+  (its parcours or options, count, places), then « Puis » + each later step (a school's diploma « par exemple », PR M1).
+- **One list per route.** Each route's own formations (the group its count sums) are the ONE list: each row with its official
+  access rate and places as published and the « Ajouter à mes vœux » button (what the diploma tables offered). Every formation
+  of the old tables is in a route's list (measured on all jobs: none missing, red team MQ1). The lists are now whole
+  (`parcours.FORMATIONS_MAX` 600; the largest entry has 527 formations) so the nearest are never cut.
+- **Nearest first.** With the town of « Mon profil », the rows are ordered by distance (computed in the browser, the town never
+  sent), each with its distance; else the profile's académie first; never by a figure. Without a town the tab says where to
+  set it. The formation the student came from is always first, its route open and never folded under « Autres voies ».
+  Ten rows show, the others behind « Voir les N autres formations ».
+- **The diplomas** Onisep ties to the job are one folded list (level, Onisep sheet, access flag, number of formations).
+- **Métiers proches.** Onisep's « métiers associés » that are jobs of the catalogue, by title, after the tabs.
+- « Infirmier » is now 4.2 phone screens (5.2 with its list open), « développeur informatique » 6.4 (was 8.5).
+
+Red team `scripts/redteam_metier_chemin.py` (MQ1-MQ6): nothing lost from the old tables, whole lists; every row re-read by its
+own SQL; the page's order run with Node against its own distance; the page (escaping, came-from route open and unfolded, ten
+rows then a counted button, prompts and caveats); associated jobs against the XML; 7 mutants. Red teams PA6 and M6/M8 follow the
+new drawing.
 ## Étudier là-bas: is the diploma recognised, and what does a year there cost? (owner, 2026-11-15)
 
 The owner asked for two things in one sprint:

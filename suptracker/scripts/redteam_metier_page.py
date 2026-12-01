@@ -356,8 +356,9 @@ def mp6(c: Ctx):
     lst = lst[: lst.index("\n}\n")]
     if "esc(metierDepart(r))" not in lst or "esc(r[6] || r[1])" not in lst:
         bad.append("the search list does not print the start count or the title")
-    prog = "const store = { get: (k, d) => d };\n" + defs(js, ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "PA_HOW", "paRoute",
-                                                                 "metierDepart", "metierDepartTile")) + """
+    prog = "const store = { get: (k, d) => d };\nconst voeux = { has: () => false, get: () => [], MAX: 10 };\n" + \
+        defs(js, ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "PA_HOW", "PA_FIRST", "haversineKm", "villeLabel", "villeDepart",
+                  "voeuButton", "paOrder", "paFormRow", "paRoute", "metierDepart", "metierDepartTile")) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       const tile = (tab, label, value, note) => `[${label}|${value}|${note}]`;
       process.stdout.write(JSON.stringify({
