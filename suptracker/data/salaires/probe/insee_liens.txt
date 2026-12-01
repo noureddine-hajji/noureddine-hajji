@@ -18,132 +18,13 @@ https://www.insee.fr/fr/information/6051913	status 200	Télécharger les fichier
   https://www.insee.fr/fr/statistiques/fichier/6051913/Nomenclature_N2_PCS2020.xlsx	(xlsx, 6 Ko)
   https://www.insee.fr/fr/statistiques/fichier/6051913/Nomenclature_N3_PCS2020.xlsx	(xlsx, 27 Ko)
   https://www.insee.fr/fr/statistiques/fichier/6051913/Nomenclature_N4_PCS2020.xlsx	(xlsx, 34 Ko)
-https://www.insee.fr/fr/information/2406153	status 200	Nomenclatures des professions et catégories socioprofessionnelles | Insee
-  lien /fr/information/1300602	Réviser un bail commercial ou professionnel
-  lien /fr/information/1300606	Indexer un contrat
-  lien /fr/information/1300608	Réviser une pension alimentaire
-  lien /fr/information/1300612	Réviser un loyer d'habitation
-  lien /fr/information/1300614	Règles de diffusion du SSP
-  lien /fr/information/1300616	Cadre juridique et institutionnel
-  lien /fr/information/1300620	Connaître l'Insee
-  lien /fr/information/1300622	Un peu d'histoire
-  lien /fr/information/1300624	Secret statistique
-  lien /fr/information/1300628	Travailler à l'Insee
-  lien /fr/information/1302152	S’informer sur l’actualité de notre diffusion
-  lien /fr/information/1302154	Bibliothèque de l’Insee Alain Desrosières
-  lien /fr/information/1302157	Réviser une pension, un loyer, bail ou contrat
-  lien /fr/information/1302169	Réponses à vos questions
-  lien /fr/information/1302171	Commander une prestation, acheter une publication
-  lien /fr/information/1302175	Répondre à une enquête de l'Insee
-  lien /fr/information/1302177	Nous suivre
-  lien /fr/information/1302179	Gérer les répertoires des personnes physiques
-  lien /fr/information/1302181	Services
-  lien /fr/information/1302192	Le service statistique public
-  lien /fr/information/1302194	Les activités de l'Insee
-  lien /fr/information/1302196	La construction de la statistique européenne
-  lien /fr/information/1302198	L'Insee
-  lien /fr/information/1302208	La statistique publique
-  lien /fr/information/1302230	L'Insee et la statistique publique
-  lien /fr/information/1303438	Diffusion sur mesure
-  lien /fr/information/1303477	Recueil des données d'état civil
-  lien /fr/information/1303515	Dématérialisation des échanges de données
-  lien /fr/information/1303532	Suivre l’économie française
-  lien /fr/information/1303536	Connaître les entreprises
-  lien /fr/information/1303538	Observer l'évolution de la société
-  lien /fr/information/1303540	Réaliser le recensement de la population
-  lien /fr/information/1303542	Décrire et analyser les régions et les territoires
-  lien /fr/information/1303544	Gérer des grands répertoires
-  lien /fr/information/1303546	Diffuser et valoriser ses productions
-  lien /fr/information/1303548	Perfectionner ses méthodes et évaluer la qualité
-  lien /fr/information/1303569	La Bibliothèque numérique de la statistique publique
-  lien /fr/information/1303573	Portail documentaire et catalogue
-  lien /fr/information/1401387	Immatriculation, cessation ou modification des données au répertoire Sirene
-  lien /fr/information/1401986	Enquêtes auprès des entreprises
-  lien /fr/information/1405540	Agenda de diffusion des indicateurs économiques
-  lien /fr/information/1405553	Lettres d'information
-  lien /fr/information/1405555	Abonnements aux lettres d'information et aux avis de parution
-  lien /fr/information/1730867	Identifiant unique des intervenants sur les marchés financiers (LEI)
-  lien /fr/information/1730869	Obtenir sa catégorie d'entreprise
-  lien /fr/information/1892983	Événements et colloques
-  lien /fr/information/2008400	Espace presse
-  lien /fr/information/2008477	Vrai ou faux enquêteur de l’Insee, fraude, malveillance : comment vérifier ?
-  lien /fr/information/2016811	Nomenclatures
-  lien /fr/information/2016815	Définitions, méthodes et&nbsp;qualité
-  lien /fr/information/2016815	Définitions, méthodes et qualité
-  lien /fr/information/2021852	Découvrir, apprendre, enseigner
-  lien /fr/information/2021908	Les outils statistiques
-  lien /fr/information/2021959	Les modèles statistiques
-  lien /fr/information/2022002	Modèles, méthodes et outils statistiques
-  lien /fr/information/2028129	Catégories juridiques
-  lien /fr/information/2046339	Textes juridiques de la gouvernance statistique européenne
-  lien /fr/information/2117832?debut=0&amp;region=FRANCE1&amp;familleId=1010&amp;facetteReg=false	Communiqués de presse nationaux
-  lien /fr/information/2117832?debut=0&amp;region=REG84+REG27+REG53+REG24+REG94+REG44+REG01+REG32+REG11+REG03+REG76+REG52+REG75+REG93+REG06+REG28+REG02+REG04	Communiqués de presse régionaux
-  lien /fr/information/2129030	Résultats des enquêtes de satisfaction
-  lien /fr/information/2381941	Abonnement aux flux RSS
-  lien /fr/information/2383410	Documentation complémentaire sur le recensement
-  lien /fr/information/2387311	Enquêtes auprès des particuliers
-  lien /fr/information/2406147	Nomenclature d’activités française
-  lien /fr/information/2406153	Nomenclatures des professions et catégories socioprofessionnelles
-  lien /fr/information/2407637	Sources statistiques et indicateurs
-  lien /fr/information/2410909	Les formats de mise à disposition des données
-  lien /fr/information/2410988	Offre de données ouvertes
-  lien /fr/information/2411108	Aide et contacts
-  lien /fr/information/2411675	Consulter les indices et séries chronologiques
-  lien /fr/information/2414816	Méthodologie statistique
-  lien /fr/information/2416834	Dernières publications de l’Insee
-  lien /fr/information/2417794	Convertisseur franc-euro : pouvoir d'achat de l'euro et du franc
-  lien /fr/information/2493496	Classification des produits française
-  lien /fr/information/2493507	Classification des fonctions de consommation des ménages
-  lien /fr/information/2493969	Nomenclature agrégée - NA, 2008
-  lien /fr/information/2497958	La nomenclature&nbsp;PCS-ESE La PCS-ESE sert aux employeurs pour codifier la profession de leurs salariés dans les enquêtes statistiques ou déclarations administratives.
-  lien /fr/information/2537715	Acheter nos publications
-  lien /fr/information/2544197	Évènements annoncés à la Une du site
-  lien /fr/information/2860802	Accès des séries et indices chronologiques par thème
-  lien /fr/information/2862759	Service web SDMX
-  lien /fr/information/2862832	Actualités des indices et séries chronologiques
+https://www.insee.fr/fr/information/2497958	status 200	Nomenclatures des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics | Insee
+https://www.insee.fr/fr/information/2497958	status 200	Nomenclatures des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics | Insee
   lien /fr/information/2862863	Tables de passage
-  lien /fr/information/3127332	L'Insee sur les médias sociaux
-  lien /fr/information/3128533	Recherche par identifiant ou par mot-clé
-  lien /fr/information/3539086	Le Répertoire électoral unique
+  lien /fr/information/2912545	Télécharger les fichiers de&nbsp;la&nbsp;PCS-ESE&nbsp;en vigueur Télécharger les fichiers de la nomenclature des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics (PCS-ESE) de 2017
   lien /fr/information/3591226	Consulter et télécharger la base Sirene
-  lien /fr/information/3622502	Courrier des statistiques
-  lien /fr/information/3719162	Protection des données personnelles
-  lien /fr/information/4130132	Rapports d'activité
-  lien /fr/information/4137822	Le cadre de référence
-  lien /fr/information/4137865	La gouvernance
-  lien /fr/information/4138814	Les engagements européens
-  lien /fr/information/4138839	La qualité dans le Service statistique public (SSP)
-  lien /fr/information/4190491	Fichiers des personnes décédées depuis 1970
-  lien /fr/information/4246551	Les règlements cadres et sectoriels
-  lien /fr/information/4246567	Les producteurs de statistiques européennes en France
-  lien /fr/information/4246608	Contribuer à la construction de la statistique européenne et internationale
-  lien /fr/information/4248405	Les indicateurs de qualité du programme Transparence
-  lien /fr/information/4248413	Mesure de la qualité de service
-  lien /fr/information/4470857	Nombre de décès quotidiens par département
-  lien /fr/information/4495976	La Compétition européenne de statistiques
-  lien /fr/information/5209792	Accès aux documents administratifs
-  lien /fr/information/5234985	Événements presse
-  lien /fr/information/5235017	Calendrier des publications
-  lien /fr/information/5407494	Insee Mobile
-  lien /fr/information/5413276	Services Publics+ : un service public plus proche, plus simple, plus efficace
-  lien /fr/information/6208292	La nomenclature PCS La PCS sert à la codification des professions dans le recensement et les enquêtes auprès des ménages
-  lien /fr/information/6675111	Sirene
-  lien /fr/information/6688640	La politique et la stratégie qualité du SSP
-  lien /fr/information/6790269	Réponses à vos questions sur le répertoire Sirene
-  lien /fr/information/7456564	Demander la modification de son statut de diffusion
+  lien /fr/information/3636665	Historique des modifications Liste des modifications apportées à&nbsp;la&nbsp;PCS-ESE
+  lien /fr/information/3636926	Présentation générale de la&nbsp;PCS-ESE Informations sur l'utilisation et le rôle de la PCS-ESE
+  lien /fr/information/3637408	Versions antérieures de la PCS-ESE 1982&nbsp;et&nbsp;2003 Consulter et télécharger les fichiers de la nomenclature des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics (PCS-ESE) de 1982 et 2003
+  lien /fr/information/3637421	Télécharger les tables de&nbsp;correspondance Tables de correspondance entre les différentes versions de la PCS-ESE
   lien /fr/information/7672015	Téléchargement de fichiers
-  lien /fr/information/7702293	Thèmes d'actualité
-  lien /fr/information/7743494	Visualiser les données
-  lien /fr/information/7745315	Pour commencer...
-  lien /fr/information/7747175	Pour approfondir...
-  lien /fr/information/7749465	Les nomenclatures internationales de professions ISCO et ESeG sont les deux nomenclatures de référence au plan international pour coder les professions
-  lien /fr/information/7752988	Dernières publications des Services statistiques ministériels
-  lien /fr/information/8184146	Le catalogue des API de l'Insee
-  lien /fr/information/8184148	Nos données disponibles sur d'autres plateformes
-  lien /fr/information/8184150	L'offre de données au travers de nos produits de diffusion
-  lien /fr/information/8184173	Le catalogue des données de l'Insee
-  lien /fr/information/8390985	Obtenir des informations par téléphone
-  lien /fr/information/8391822	Géographie administrative et d'étude
-  lien /fr/information/8618264	Nominations
-  lien /fr/information/9010344	L’Insee en toute confiance
-  lien /fr/information/9167164	Code APE : vérifier, modifier, préparer le changement de 2027
