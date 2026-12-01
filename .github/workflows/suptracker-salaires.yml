@@ -1,0 +1,40 @@
+# PR S2 (owner, 2026-12-01): salaries per occupation. Fetches the Insee open data (salaries by detailed socio-professional category,
+# private sector and civil service, Licence Ouverte) and the Dares portraits of occupations into suptracker/data/salaires/ (both hosts are blocked in the development
+# sandbox). Read at build with fixed rules. Triggered by workflow_dispatch, a monthly schedule (default branch: the files are annual),
+# or a push of data/salaires/request.json on a claude/ branch.
+name: suptracker-salaires
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 9 * *"        # monthly; Insee publishes once a year
+  push:
+    branches: ["claude/**"]
+    paths: ["suptracker/data/salaires/request.json"]
+permissions:
+  contents: write
+concurrency:
+  group: suptracker-salaires
+  cancel-in-progress: false
+jobs:
+  salaires:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: suptracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - name: Fetch the Insee and Dares salaries by occupation
+        run: python scripts/salaires_fetch.py data/salaires
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/salaires
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Insee salaries by detailed occupation fetched ($(date -u +%Y-%m-%d))"
+          bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile

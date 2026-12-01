@@ -1,0 +1,155 @@
+"""PR S2 (owner, 2026-12-01): « Combien on gagne » on a job page.
+
+What the official data publish (checked on the first files the `suptracker-salaires` workflow fetched, 2026-12-01):
+
+* Insee, « Salaires dans le secteur privé par catégorie socioprofessionnelle détaillée » (Licence Ouverte): the MEAN net monthly
+  salary converted to a full-time equivalent (`SALAIRE_NET_EQTP_MENSUEL_MOYENNE`), and the full-time-equivalent headcount, per
+  PCS-ESE profession (370 codes), crossed with age band, sex, sector, firm size and working time. No median, no quartile (the
+  QUANTILE dimension holds only the total). The latest file is read (TIME_PERIOD 2025 in the 2026-11 release).
+* Insee, « Salaires dans la fonction publique par catégorie socioprofessionnelle détaillée »: the same mean for civil servants and
+  public employees (72 PCS-ESE codes, TIME_PERIOD 2024 in the same release).
+* The Dares « Portraits statistiques des métiers » page refused the robot (anti-bot page): no Dares figure is used.
+
+A job reaches professions through official tables only: its ROME codes (Onisep, else the sprint-13 name links, flagged) ->
+FAP-2009 families (Dares SAS program, sprint 13) -> PCS 2003 professions of each family (the Dares xls « Table de correspondance
+PCS-2003, Rome-V3 vers Fap-2009 », the column the sprint-13 red team already reads), matched to the Insee PCS-ESE code of the SAME
+code (case only). A PCS-ESE code the 2003 table does not carry (codes split in 2017, e.g. 541B/541C) gets no link: never a guess.
+
+Rules: the published MEAN as published (« salaire moyen », never « médian »), with its year and headcount; per job the list of its
+professions with their own figures and the RANGE (lowest - highest mean), never an average over professions; « moins de 30 ans »
+is the mean of the under-30s of the same profession, said to be an age band, not a starting salary; private and public apart;
+professions sorted by headcount, never by salary; never « vous gagnerez ».
+"""
+from __future__ import annotations
+
+import csv
+import gzip
+import io
+import re
+from pathlib import Path
+
+MEASURE = "SALAIRE_NET_EQTP_MENSUEL_MOYENNE"
+HEADCOUNT = "EFFECTIFS_EQTP"
+FAP2009_XLS = "Table de correspondance PCS-2003, Rome-V3 vers Fap-2009.xls"
+SECTEURS = {"prive": "DS_DERA_PRIVE_ANNUEL", "public": "DS_DERA_PUBLIC_ANNUEL"}
+# the « everything » value of every other dimension (the total row of a profession)
+TOTALS = {"ACTIVITY": "_T", "NUMBER_EMPL": "_T", "SEX": "_T", "WKTIME": "_T", "CIVILSERVANT_STATUS": "_T", "PUBLIC_LEGAL_FORM": "_T",
+          "QUANTILE": "_T"}
+AGES = {"_T": "tous", "Y_LT30": "moins_30"}
+PCS = re.compile(r"^\d{3}[A-Z]$")
+
+
+def _read(path: Path) -> list[dict]:
+    return list(csv.DictReader(io.StringIO(gzip.decompress(path.read_bytes()).decode("utf-8-sig")), delimiter=";"))
+
+
+def latest(d: Path, prefix: str, kind: str) -> Path | None:
+    """The newest file of a dataset (`kind` = data or metadata), by the year in its name."""
+    best = None
+    for p in d.glob(f"*{prefix}_*_{kind}.csv.gz"):
+        m = re.search(rf"{prefix}_(\d{{4}})_{kind}", p.name)
+        if m and (best is None or int(m.group(1)) > best[0]):
+            best = (int(m.group(1)), p)
+    return best[1] if best else None
+
+
+def read_sector(d: Path, prefix: str) -> tuple[dict, dict]:
+    """({pcs: {annee, tous, moins_30, eqtp, eqtp_moins_30}}, {pcs: label}) from the newest data and metadata files."""
+    data, meta = latest(d, prefix, "data"), latest(d, prefix, "metadata")
+    out: dict = {}
+    if data is None:
+        return out, {}
+    for r in _read(data):
+        if any(r.get(k, v) != v for k, v in TOTALS.items()) or r.get("AGE") not in AGES or not PCS.match(r.get("PCS_ESE") or ""):
+            continue
+        try:
+            v = float(r["OBS_VALUE"])
+        except (TypeError, ValueError):
+            continue                                 # a masked or empty cell is no figure
+        x = out.setdefault(r["PCS_ESE"], {"annee": int(r["TIME_PERIOD"])})
+        age = AGES[r["AGE"]]
+        if r["DERA_MEASURE"] == MEASURE:
+            x[age] = v
+        elif r["DERA_MEASURE"] == HEADCOUNT:
+            x["eqtp" if age == "tous" else "eqtp_moins_30"] = v
+    labels = {}
+    if meta is not None:
+        for r in _read(meta):
+            if r.get("COD_VAR") == "PCS_ESE" and PCS.match(r.get("COD_MOD") or ""):
+                labels[r["COD_MOD"]] = r["LIB_MOD"]
+    return {k: v for k, v in out.items() if "tous" in v}, labels
+
+
+def read_fap_pcs(path: Path) -> list[tuple[str, str]]:
+    """(FAP-2009 family, PCS 2003 code upper-cased) from the Dares xls (family column filled down, as sprint 13 reads it)."""
+    import xlrd
+    sh = xlrd.open_workbook(str(path)).sheet_by_name("Table")
+    out, fap = set(), None
+    for i in range(sh.nrows):
+        r = [str(x).strip() for x in sh.row_values(i)]
+        if re.match(r"^[A-Z]\d[A-Z]\d{2}$", r[0]):
+            fap = r[0]
+        elif re.match(r"^[A-Z]\d[A-Z]$|^[A-Z]$", r[0]):
+            fap = None
+        if fap and re.match(r"^\d{3}[a-z]$", r[2]):
+            out.add((fap, r[2].upper()))
+    return sorted(out)
+
+
+def build(con, d: Path | None = None, sources: Path | None = None) -> dict:
+    """core.salaire_pcs (one row per sector x profession) and core.salaire_fap_pcs (FAP-2009 -> PCS)."""
+    d = d or (Path(__file__).resolve().parents[1] / "data" / "salaires")
+    src = (sources or Path(__file__).resolve().parents[1] / "data" / "sources") / FAP2009_XLS
+    con.execute("""CREATE OR REPLACE TABLE core.salaire_pcs (secteur VARCHAR, pcs VARCHAR, libelle VARCHAR, annee INTEGER,
+                   moyenne DOUBLE, moyenne_moins_30 DOUBLE, eqtp DOUBLE, eqtp_moins_30 DOUBLE)""")
+    con.execute("CREATE OR REPLACE TABLE core.salaire_fap_pcs (fap2009 VARCHAR, pcs VARCHAR)")
+    n = {}
+    for sect, prefix in SECTEURS.items():
+        rows, labels = read_sector(d, prefix)
+        if rows:          # Codex, PR #148: a missing or empty file leaves the table empty, never stops the warehouse build
+            con.executemany("INSERT INTO core.salaire_pcs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                            [(sect, k, labels.get(k), v["annee"], v["tous"], v.get("moins_30"), v.get("eqtp"), v.get("eqtp_moins_30"))
+                             for k, v in sorted(rows.items())])
+        n[sect] = len(rows)
+    if src.exists():
+        pairs = read_fap_pcs(src)
+        if pairs:
+            con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?)", pairs)
+        n["fap_pcs"] = len(pairs)
+    return n
+
+
+def _ready(con) -> bool:
+    try:
+        return con.execute("SELECT count(*) FROM core.salaire_pcs").fetchone()[0] > 0
+    except Exception:  # noqa: BLE001 - warehouse built before PR S2
+        return False
+
+
+def for_codes(con, codes: list[dict]) -> dict | None:
+    """The salary block of a job page from its sprint-13 codes: every profession of every FAP-2009 family of its ROME codes."""
+    if not _ready(con) or not codes:
+        return None
+    faps = sorted({f["code"] for c in codes for f in (c.get("fap2009") or [])})
+    moins_sur = any(c.get("origine") not in (None, "onisep") for c in codes)
+    if not faps:
+        return {"status": "sans_famille", "professions": []}
+    q = ", ".join("?" * len(faps))
+    rows = con.execute(f"""
+        SELECT s.pcs, any_value(s.libelle), s.secteur, any_value(s.annee), any_value(s.moyenne), any_value(s.moyenne_moins_30),
+               any_value(s.eqtp), list(DISTINCT l.fap2009 ORDER BY l.fap2009)
+        FROM core.salaire_fap_pcs l JOIN core.salaire_pcs s USING (pcs)
+        WHERE l.fap2009 IN ({q}) GROUP BY s.pcs, s.secteur""", faps).fetchall()
+    prof: dict = {}
+    for pcs, lib, sect, annee, moy, m30, eqtp, fams in rows:
+        p = prof.setdefault(pcs, {"pcs": pcs, "libelle": lib, "familles": fams})
+        p[sect] = {"annee": annee, "moyenne": moy, "moins_30": m30, "eqtp": eqtp}
+        p["libelle"] = p["libelle"] or lib
+    out = sorted(prof.values(), key=lambda p: (-((p.get("prive") or {}).get("eqtp") or 0), -((p.get("public") or {}).get("eqtp") or 0),
+                                                p["libelle"] or "", p["pcs"]))
+    def span(sect, key):
+        v = [p[sect][key] for p in out if p.get(sect) and p[sect].get(key) is not None]
+        return [min(v), max(v)] if v else None
+    return {"status": "ok" if out else "sans_salaire", "familles": faps, "moins_sur": moins_sur, "professions": out,
+            "fourchette": {s: span(s, "moyenne") for s in SECTEURS}, "fourchette_moins_30": span("prive", "moins_30"),
+            "annees": {s: next((p[s]["annee"] for p in out if p.get(s)), None) for s in SECTEURS}}

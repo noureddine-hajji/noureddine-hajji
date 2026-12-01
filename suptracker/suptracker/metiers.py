@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 
 from . import bmo as BMO
+from . import salaires_metier as SM
 from . import emploi2030 as E30
 from . import ia_exposition as IA
 from . import nomenclatures as NM
@@ -178,6 +179,8 @@ def detail(con, met_id: str) -> dict | None:
             "emploi2030": E30.for_codes(con, codes),
             "bmo": BMO.for_codes(con, codes),
             "ia": IA.for_codes(con, codes),
+            # PR S2 (owner, 2026-12-01): the Insee mean salary of each profession of the job's families (salaires_metier.py)
+            "salaires": SM.for_codes(con, codes),
             # owner, 2026-11-14: the route from the bac to the job (entries on Parcoursup, the steps after them; parcours.py)
             "parcours": PA.for_metier(con, mid),
             "status": "ok" if n_form else "hors_parcoursup" if dips else "sans_diplome",

@@ -1,0 +1,3 @@
+url,sha256,lu_le,titre
+https://api.insee.fr/melodi/file/DS_DERA_PRIVE_ANNUEL/DS_DERA_PRIVE_ANNUEL_2025_CSV_FR,287d3851cd42e515dd73b528748383eceaba5560b6a13804dc322c5e93ed8571,2026-12-01,Salaires dans le secteur privé par catégorie socioprofessionnelle détaillée
+https://api.insee.fr/melodi/file/DS_DERA_PUBLIC_ANNUEL/DS_DERA_PUBLIC_ANNUEL_2024_CSV_FR,6b07714dc5eb0fb7e50c07b31f0f2021ff8cd41d4349348a31986b43300802c1,2026-12-01,Salaires dans la fonction publique par catégorie socioprofessionnelle détaillée

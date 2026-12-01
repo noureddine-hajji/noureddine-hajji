@@ -16,5 +16,6 @@ requirements-pipeline.txt
 **/data/jpo/
 **/data/rncp/
 **/data/transports/
+**/data/salaires/
 **/data/sources_brutes.duckdb
 **/data/aides/depot/

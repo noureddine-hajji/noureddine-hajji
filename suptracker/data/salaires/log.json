@@ -1,0 +1,29 @@
+[
+ {
+  "https://api.insee.fr/melodi/file/DS_DERA_PRIVE_ANNUEL/DS_DERA_PRIVE_ANNUEL_CSV_FR": "status 400"
+ },
+ {
+  "https://api.insee.fr/melodi/file/DS_DERA_PRIVE_ANNUEL/DS_DERA_PRIVE_ANNUEL_2024_CSV_FR": "status 400"
+ },
+ {
+  "https://api-diffusion-catalogue-donnees-externe.insee.fr/file/DS_DERA_PRIVE_ANNUEL/DS_DERA_PRIVE_ANNUEL_2024_CSV_FR": "error ConnectError"
+ },
+ {
+  "prive_DS_DERA_PRIVE_ANNUEL_2025_CSV_FR__DS_DERA_PRIVE_ANNUEL_2025_data.csv": "kept (3417339 bytes)"
+ },
+ {
+  "prive_DS_DERA_PRIVE_ANNUEL_2025_CSV_FR__DS_DERA_PRIVE_ANNUEL_2025_metadata.csv": "kept (73326 bytes)"
+ },
+ {
+  "https://api.insee.fr/melodi/file/DS_DERA_PUBLIC_ANNUEL/DS_DERA_PUBLIC_ANNUEL_2023_CSV_FR": "status 400"
+ },
+ {
+  "https://api-diffusion-catalogue-donnees-externe.insee.fr/file/DS_DERA_PUBLIC_ANNUEL/DS_DERA_PUBLIC_ANNUEL_2023_CSV_FR": "error ConnectError"
+ },
+ {
+  "fonction_publique_DS_DERA_PUBLIC_ANNUEL_2024_CSV_FR__DS_DERA_PUBLIC_ANNUEL_2024_data.csv": "kept (344779 bytes)"
+ },
+ {
+  "fonction_publique_DS_DERA_PUBLIC_ANNUEL_2024_CSV_FR__DS_DERA_PUBLIC_ANNUEL_2024_metadata.csv": "kept (14928 bytes)"
+ }
+]

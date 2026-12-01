@@ -5782,3 +5782,23 @@ The « Emploi et métiers » tab of a formation page carries a salary card (`sal
 
 Red team `scripts/redteam_salaires.py` (SA1-SA5: independent SQL re-derivation, invariants, Node render, wiring, 16 mutants) on a
 crafted warehouse and, with `--real`, on the committed one; `tests/test_salaires.py`.
+
+## Combien on gagne, par métier (PR S2, owner 2026-12-01)
+
+The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.detail` key `salaires`, `metierSalairesCard`).
+
+- **Source:** Insee, « Salaires dans le secteur privé / dans la fonction publique par catégorie socioprofessionnelle détaillée »
+  (Licence Ouverte), fetched by the `suptracker-salaires` workflow into `data/salaires/` (resource URLs read from the data.gouv.fr API,
+  Insee hosts only; the host is blocked in the sandbox). Checked on the first files: only the MEAN net monthly salary converted to a
+  full time is published per profession (no median, no quartile), with the full-time headcount; 365 private professions (2025) and
+  71 public ones (2024), with the under-30 band. The newest file of each dataset is read.
+- **Link:** job ROME codes -> FAP-2009 families (sprint 13) -> PCS 2003 professions of each family (Dares xls « Table de
+  correspondance PCS-2003, Rome-V3 vers Fap-2009 ») -> the Insee PCS-ESE code of the same code. A 2017 split code the table does not
+  carry gets no link. 832 of the 1,124 Onisep jobs get at least one profession with a salary.
+- **Page:** the range over professions (lowest - highest mean, never an average), then each profession with its private mean, its
+  under-30 mean and its public mean when published, ordered by headcount (never by salary); « en moyenne », « pas de médiane », the
+  under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
+- The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
+
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM5: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 11 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.

@@ -5952,6 +5952,27 @@ function metierEmploiTile(d, tile, r2030, n2030) {
   return tile("avenir", "Emploi d'ici 2030", r2030 ? `<span class="text">${esc(r2030)}</span>` : "—", n2030);
 }
 // PR R1: the figures per source (Métiers 2030, BMO, OIT, the official codes), folded under the one robustesse card, never removed
+// PR S2 (owner, 2026-12-01): « Combien on gagne » — the Insee MEAN net monthly salary (full-time equivalent) of each profession of
+// the job's official families, private sector and civil service apart, with the under-30s of the same profession; the RANGE over
+// professions, never an average; professions by headcount, never by salary; never « vous gagnerez »
+function metierSalairesCard(x) {
+  if (!x) return "";
+  const head = `<h2>Combien gagnent les salariés de ce métier ?</h2>`;
+  if (x.status !== "ok") return `<div class="card" id="salaires">${head}<p class="small muted">${x.status === "sans_famille" ? "Ce métier n'est relié à aucune famille de métiers officielle : pas de salaire." : "L'Insee ne publie pas de salaire pour les professions de ce métier."}</p></div>`;
+  const an = x.annees || {}, fr = x.fourchette || {};
+  const span = (r) => (r ? (r[0] === r[1] ? salEur(r[0]) : `${salEur(r[0])} à ${salEur(r[1])}`) : "");
+  const de = (r) => (r[0] === r[1] ? "" : "De ");
+  const lead = fr.prive ? `<p class="mt-accroche">${de(fr.prive)}<strong>${span(fr.prive)}</strong> net par mois en moyenne selon la profession, salariés du privé en ${esc(an.prive)}${x.fourchette_moins_30 ? ` ; <strong>${span(x.fourchette_moins_30)}</strong> pour les moins de 30 ans` : ""}.</p>`
+    : fr.public ? `<p class="mt-accroche">${de(fr.public)}<strong>${span(fr.public)}</strong> net par mois en moyenne selon la profession, fonction publique en ${esc(an.public)}.</p>` : "";
+  const cell = (v, l) => `<td class="num" data-label="${l}">${salEur(v)}</td>`;
+  const pub = x.professions.some((p) => p.public);
+  const rows = x.professions.map((p) => `<tr><td data-label="Profession">${esc(p.libelle || p.pcs)}${p.prive && p.prive.eqtp != null ? `<div class="muted small">${fmt(p.prive.eqtp)} emplois à temps plein dans le privé</div>` : ""}</td>
+    ${cell(p.prive && p.prive.moyenne, `Privé, tous âges (${esc(an.prive)})`)}${cell(p.prive && p.prive.moins_30, "Privé, moins de 30 ans")}${pub ? cell(p.public && p.public.moyenne, `Fonction publique (${esc(an.public)})`) : ""}</tr>`).join("");
+  return `<div class="card" id="salaires">${head}${lead}
+    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Profession</th><th class="num">Privé, tous âges${an.prive ? ` (${esc(an.prive)})` : ""}</th><th class="num">Privé, moins de 30 ans</th>${pub ? `<th class="num">Fonction publique${an.public ? ` (${esc(an.public)})` : ""}</th>` : ""}</tr>${rows}</table></div>
+    <p class="muted small">Salaire net par mois, ramené à un temps plein, en moyenne : quelques très hauts salaires tirent la moyenne vers le haut, et l'Insee ne publie pas de médiane par profession. « Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi. Les professions sont celles de la nomenclature officielle reliée à ce métier : elles regroupent parfois d'autres métiers proches. Ce sont des salaires passés, pas ce que vous gagnerez.${x.moins_sur ? " Le lien entre ce métier et ses codes officiels a été fait par son nom : il est moins sûr." : ""}</p>
+    <p class="muted small">Source : Insee, salaires dans le secteur privé et dans la fonction publique par catégorie socioprofessionnelle détaillée (licence ouverte) ; lien métier-profession : tables officielles de France Travail et de la Dares.</p></div>`;
+}
 function metierSources(d) {
   const inner = `${emploi2030Card(d.emploi2030)}${bmoCard(d.bmo)}${iaCard(d.ia)}${codesCard(d.codes)}`;
   return inner.trim() ? `<details class="more-card src-cards"><summary>Les chiffres par source : emploi en 2030, recrutements, IA, codes officiels</summary>${inner}</details>` : "";
@@ -6015,6 +6036,7 @@ async function viewMetier(id, from = "") {
     <p class="muted small">Liste nationale : un établissement figure parce qu'il prépare le diplôme, pas parce que ses étudiants exercent ce métier. Ce n'est pas une promesse d'emploi. Les formations sont rangées par distance de votre ville, ou par académie et par ville, pas par chances d'admission.</p>
     ${dips}
     <p class="muted small">Source : Onisep, Idéo (licence ODbL) ; formations Parcoursup ${d.session}.</p>`],
+      ["salaires", "Combien on gagne", metierSalairesCard(d.salaires)],
       ["avenir", "Avenir du métier", `${robustesseCard(d.robustesse)}${metierSources(d)}`],
     ])}${assoc.length ? `<div class="card"><h2>Métiers proches</h2><ul class="mt-assoc">${assoc.map((j) => `<li><a href="#/metiers/${esc(j.id)}">${esc(j.titre)}</a></li>`).join("")}</ul>
       <p class="muted small">Les « métiers associés » de la fiche Onisep (licence ODbL).</p></div>` : ""}${nextSteps("metier", /^https:\/\//.test(d.url || "") ? [{ href: d.url, text: "Lire la fiche du métier sur le site de l'Onisep" }] : [])}`;
