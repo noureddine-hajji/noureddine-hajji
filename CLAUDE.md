@@ -761,6 +761,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   came-from formation, then distance from « Mon profil »'s town (browser only), else the profile's académie, never a figure (the town printed is the campus the distance goes to, `carte.ville_cours`: Codex, MQ7); 10 rows
   then a counted button; the diplomas folded in one list; the sheet's presentation, interests and « métiers proches » (ODbL). Every
   formation of the job's diplomas is in a route (MQ1). Red team `redteam_metier_chemin.py` (MQ1-MQ6).
+- **Combien gagnent les diplômés ? (PR S1, owner 2026-12-01).** `salaires.py`, card after the insertion card in « Emploi et métiers ».
+  InserSup's THREE published values (net monthly, full-time equivalent, salaried employment in France, 18 months), as published, with
+  the class and who is counted; the salary class is read from the type's national row (`salary_year`: 2022 when employment reaches 2024),
+  never assumed; licence = the university's masters of its discipline (by leavers, NEVER by salary; masked counted, parts named) + totals
+  + « toute licence générale »; schools = their own totals (Paysage id), all entry routes (said); BUT = « pas de salaire publié ». The
+  Céreq median income (3 and 6 years, NOT full time) lives in this card only (one figure, one place). Never « vous gagnerez ». Recruitment
+  firms' salary guides are NOT used (owner, 2026-12-01: reuse reserved, placements-based, executives in Île-de-France). Red team
+  `redteam_salaires.py` (SA1-SA5).
 - **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner
   LIFTED « never one composite score » for this feature only, with guardrails: « estimation du modèle », the MEDIAN of the three
   scenarios with min-max under it, components always shown, sources + years + model version, « données insuffisantes » (no number)

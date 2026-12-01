@@ -3727,6 +3727,7 @@ async function viewFormation(cod, session, refresh) {
   ${metiersCard(d.metiers)}
   ${insertionCard(d.insertion)}
   ${apprentiInsertionCard(d.apprenti)}
+  ${salairesCard(d.salaires, d.cereq)}
   ${cereqCard(d.cereq)}
   ${formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}`],
     ["historique", "Historique", `
@@ -4101,7 +4102,6 @@ const CQ_ROWS = [   // [horizon, indicator, label, denominator]
   ["a6ans", "taux_edi", "Emploi à durée indéterminée (CDI, fonctionnaire, à son compte)", "parmi ceux en emploi, 6 ans après"],
   ["a6ans", "pos_cadres", "Cadres", "parmi ceux en emploi, 6 ans après"],
   ["a6ans", "pos_prof_int", "Professions intermédiaires", "parmi ceux en emploi, 6 ans après"],
-  ["a6ans", "revenu_travail", "Revenu mensuel médian (net, primes incluses)", "ceux en emploi, 6 ans après"],
 ];
 const cqVal = (g, h, k) => {
   const v = g && g.valeurs && g.valeurs[h] ? g.valeurs[h][k] : null;
@@ -4126,7 +4126,7 @@ function cereqCard(c) {
   return `<div class="card"><h2>${head}</h2>
     <p class="small">Jeunes sortis d'études en ${esc(c.generation)} <strong>dont c'est le plus haut diplôme</strong>, France entière, interrogés en ${esc(c.enquetes[3])} et ${esc(c.enquetes[6])} (enquête Génération du Céreq).${note}</p>
     <div class="scroll"><table><tr><th><span class="sr-only">Indicateur</span></th>${th}</tr>${rows}</table></div>
-    <p class="muted small">Ce ne sont pas les élèves de cette formation : quelqu'un qui poursuit ses études rejoint un autre groupe. Le lien entre la formation et l'emploi est déclaré par les jeunes en emploi. Ce sont des résultats passés, pas des chances d'emploi.</p>
+    <p class="muted small">Ce ne sont pas les élèves de cette formation : quelqu'un qui poursuit ses études rejoint un autre groupe. Le lien entre la formation et l'emploi est déclaré par les jeunes en emploi. Ce sont des résultats passés, pas des chances d'emploi. Le revenu est dans la carte « Combien gagnent les diplômés ? ».</p>
     <p class="muted small">Source : Céreq, enquête Génération 2017, chiffres clés par diplôme.</p></div>`;
 }
 
@@ -4177,6 +4177,61 @@ function butInsertion(i) {
     ${insRow("Cette spécialité dans l'université", i.specialite)}${insRow("Tous les BUT de l'université", i.total)}
     ${insRow("Cette spécialité, France", i.france_specialite)}${insRow("Tous les BUT, France", i.france)}</table></div>
     <p class="muted small">${INS_NOTE} Après un BUT, la plupart des diplômés poursuivent leurs études : ces taux portent sur ceux qui sont partis travailler. Source : InserSup (ministère de l'Enseignement supérieur).</p>`;
+}
+
+// ---- PR S1 (owner, 2026-12-01): « Combien gagnent les diplômés ? » — InserSup's three published values (net monthly, full-time
+// equivalent, salaried employment in France, 18 months), then the Céreq national median by highest diploma (3 and 6 years, not
+// converted to a full time). Values as published, never recomputed; rows never sorted by a salary; never « vous gagnerez ».
+const SAL_H = 18;
+const salEur = (v) => (v == null ? '<span class="muted small">—</span>' : `${fmt(v)} €`);
+function salRow(label, x) {
+  if (!x) return "";
+  const who = `${x.pooled ? `diplômés ${esc(String(x.promo || "").replace("&", " et "))} (deux promotions réunies)` : `diplômés ${esc(x.annee)}`}${x.en_emploi != null ? ` · ${fmt(x.en_emploi)} en emploi salarié` : ""}`;
+  if (x.mediane == null) return `<tr><td data-label="Diplôme">${label}<div class="muted small">${who}</div></td><td colspan="3" data-label="Salaire" class="muted small">${x.masque ? "masqué par le ministère (trop peu de diplômés)" : "non publié"}</td></tr>`;
+  return `<tr><td data-label="Diplôme">${label}<div class="muted small">${who}</div></td>
+    <td class="num" data-label="Un quart gagnait moins de">${salEur(x.q1)}</td><td class="num" data-label="La moitié gagnait moins de"><strong>${salEur(x.mediane)}</strong></td>
+    <td class="num" data-label="Un quart gagnait plus de">${salEur(x.q3)}</td></tr>`;
+}
+const SAL_HEAD = `<tr class="stack-head"><th>Diplôme</th><th class="num">Un quart gagnait moins de</th><th class="num">La moitié gagnait moins de</th><th class="num">Un quart gagnait plus de</th></tr>`;
+const SAL_NOTE = `Salaire net par mois, ramené à un temps plein, des diplômés en emploi salarié en France ${SAL_H} mois après leur diplôme (ceux qui continuent leurs études ne sont pas comptés). Le ministère publie le salaire de promotions plus anciennes que les taux d'emploi. Ce sont des salaires passés, pas ce que vous gagnerez.`;
+const SAL_SRC = `<p class="muted small">Source : InserSup (ministère de l'Enseignement supérieur, SIES).</p>`;
+function salCereq(c) {
+  if (!c || c.status !== "ok") return "";
+  const v = (g, h) => (g && g.valeurs && g.valeurs[h] ? g.valeurs[h].revenu_travail : null);
+  const cols = [c.groupe, c.suite, c.ensemble].filter(Boolean);
+  if (!cols.some((g) => v(g, "a3ans") != null || v(g, "a6ans") != null)) return "";
+  const th = cols.map((g) => `<th class="num">${g === c.groupe ? "Ce diplôme" : g === c.suite ? "Si vous poursuivez" : "Tous les sortants"}<div class="muted small">${esc(g.label)}</div></th>`).join("");
+  const row = (h, l) => `<tr><td data-label="Quand">${l}</td>${cols.map((g) => `<td class="num" data-label="${g === c.groupe ? "Ce diplôme" : g === c.suite ? "Si vous poursuivez" : "Tous les sortants"}">${salEur(v(g, h))}</td>`).join("")}</tr>`;
+  return `<h3 class="small">France entière, selon le plus haut diplôme (Céreq)</h3>
+    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Revenu mensuel médian</th>${th}</tr>${row("a3ans", `3 ans après (${esc(c.enquetes[3])})`)}${row("a6ans", `6 ans après (${esc(c.enquetes[6])})`)}</table></div>
+    <p class="muted small">Revenu net par mois, primes incluses, des jeunes sortis d'études en ${esc(c.generation)} et en emploi (temps partiel compris : il n'est pas ramené à un temps plein). Ce ne sont pas les élèves de cette formation : ce sont tous ceux dont c'est le plus haut diplôme. Source : Céreq, enquête Génération 2017.</p>`;
+}
+function salairesCard(x, c) {
+  const cq = salCereq(c);
+  if (!x && !cq) return "";
+  const head = `<h2>Combien gagnent les diplômés ? ${tip("salaires")}</h2>`;
+  let own = "";
+  if (x && x.kind === "but") {
+    own = `<p class="small muted">Le ministère ne publie pas de salaire pour le BUT.</p>`;
+  } else if (x && x.kind === "ecole") {
+    own = x.lignes.length ? `<p class="small">Diplômés de <strong>cette école</strong>, toutes voies d'entrée confondues (pas seulement ceux entrés après le bac), à côté de la France entière.</p>
+      <div class="scroll"><table class="stack">${SAL_HEAD}${x.lignes.map((l) => `${salRow(`${esc(l.ecole.libelle)}, cette école`, l.ecole)}${salRow(`${esc(l.france && l.france.libelle)}, France`, l.france)}`).join("")}</table></div>
+      <p class="muted small">${SAL_NOTE}</p>${SAL_SRC}`
+      : `<p class="small muted">${x.status === "non_rattachee" ? "L'école n'est pas identifiée dans les données du ministère" : "Le ministère ne publie pas de salaire pour les diplômés de cette école"} : pas de chiffre propre à l'école.</p>`;
+  } else if (x && x.kind === "licence") {
+    const ms = x.masters.slice(0, 10).map((m) => salRow(`Master ${esc(m.libelle)}`, m)).join("");
+    const more = x.masters.length > 10 ? `<p class="muted small">… et ${fmt(x.masters.length - 10)} autres masters de cette discipline.</p>` : "";
+    const none = x.sans_salaire ? `<p class="muted small">${fmt(x.sans_salaire)} autre${x.sans_salaire > 1 ? "s" : ""} master${x.sans_salaire > 1 ? "s" : ""} sans salaire publié (trop peu de diplômés en emploi).</p>` : "";
+    const parts = (x.en_parties || []).length ? `<p class="muted small">Publiés en plusieurs parties, donc sans chiffre unique : ${x.en_parties.map((l) => `master ${esc(l)}`).join(", ")}.</p>` : "";
+    const after = `${salRow(`<strong>Toutes les licences générales${x.licence ? " de l'université" : ""}</strong>`, x.licence)}${salRow("<strong>Toutes les licences générales, France</strong>", x.licence_france)}`;
+    own = `${x.status === "non_rattachee" ? `<p class="small muted">Cette licence n'est pas rattachée avec certitude à une université et une discipline : chiffres de la France entière.</p>`
+      : x.discipline_label ? `<p class="small">Après un master de <strong>${esc(x.etab_label)}</strong> en ${esc(x.discipline_label)} : chaque master avec ses propres chiffres.</p>`
+      : `<p class="small">Après un master de <strong>${esc(x.etab_label)}</strong> : la discipline de cette licence n'est pas connue, donc pas de liste de masters.</p>`}
+      <div class="scroll"><table class="stack">${SAL_HEAD}${ms}${salRow("<strong>Tous les masters de l'université</strong>", x.total)}${salRow("<strong>Tous les masters, France</strong>", x.france)}</table></div>${more}${none}${parts}
+      ${after ? `<h3 class="small">Si vous vous arrêtez après la licence</h3><div class="scroll"><table class="stack">${SAL_HEAD}${after}</table></div>` : ""}
+      <p class="muted small">${SAL_NOTE}</p>${SAL_SRC}`;
+  }
+  return `<div class="card" id="salaires">${head}${own}${cq}</div>`;
 }
 
 function offerCard(r, app) {

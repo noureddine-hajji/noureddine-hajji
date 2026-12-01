@@ -5759,3 +5759,26 @@ points below the 90/100 target. Each fix keeps the existing rules and has a red-
   pro student is never asked for specialties in « Selon votre bac »; « Suivantes » opens the new page at its top; the engine's
   alternatives make one word group for the apprenticeship offers' names (`api.either_groups`, SC7: « BTS MCO NDRC apprentissage »
   kept no CFA).
+
+## Combien gagnent les diplômés ? (PR S1, owner 2026-12-01)
+
+The « Emploi et métiers » tab of a formation page carries a salary card (`salaires.py`, `/api/formation` key `salaires`,
+`salairesCard` in `app.js`), right after the insertion card.
+
+- **InserSup** (higher-education ministry, Licence Ouverte): net monthly salary converted to a full-time equivalent, of the graduates
+  in salaried employment in France 18 months after the diploma, as the three published values (a quarter earned less than the
+  first, half less than the median, a quarter more than the third). The salary is published for older classes only (2022 in the
+  2026-07 release, while the employment rates reach 2024): each type's salary class is read from its national row
+  (`salary_year`), never assumed. No salary is published for the BUT (said on the page).
+  - Licence / LAS: the masters of the licence's university in its discipline (the sprint-7 link), the university's and France's
+    « all masters », then « si vous vous arrêtez après la licence » (the university's « toute licence générale », France's).
+    Masters are listed by leavers, never by salary; masked ones are counted, a diploma published in several parts is named
+    without a figure; an unknown discipline keeps the university's totals.
+  - « Ecole d'Ingénieur » / « Ecole de Commerce »: the school's own totals (Paysage id), every entry route mixed (said), beside France.
+- **Céreq Génération 2017**: the median monthly income (net, bonuses included, NOT converted to a full time) of the young people in
+  employment 3 and 6 years after leaving, France as a whole, by highest diploma. It moved from the Céreq card to this card (one
+  figure, one place).
+- Never recomputed, averaged or merged; never « vous gagnerez » (« ce sont des salaires passés »).
+
+Red team `scripts/redteam_salaires.py` (SA1-SA5: independent SQL re-derivation, invariants, Node render, wiring, 16 mutants) on a
+crafted warehouse and, with `--real`, on the committed one; `tests/test_salaires.py`.
