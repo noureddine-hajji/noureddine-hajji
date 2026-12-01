@@ -14,7 +14,7 @@ import duckdb
 
 from . import handicap, immersion, staging  # sprints 3 and 4 (2026-11-21)
 from . import multiples  # audit PR 7 (2026-11-25)
-from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_formation, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, search, semblables, success
+from . import salaires_metier, aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_formation, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, search, semblables, success
 from .ingest import load_manifest
 
 
@@ -67,6 +67,7 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
         parcours.build(con, onisep.find_sources() if onisep_sources is _SOURCE else onisep_sources)
         cereq.build(con, cereq.source_path() if cereq_source is _SOURCE else cereq_source)
         nomenclatures.build(con, nomenclatures.find_sources() if nomen_sources is _SOURCE else nomen_sources)
+        salaires_metier.build(con)        # PR S2 (owner 2026-12-01): Insee mean salaries per profession (data/salaires) + FAP-2009 -> PCS
         emploi2030.build(con, emploi2030.source_path() if m2030_source is _SOURCE else m2030_source)
         bmo.build(con, bmo.source_path() if bmo_source is _SOURCE else bmo_source)
         ia_exposition.build(con, ia_exposition.sources() if ia_sources is _SOURCE else ia_sources)
