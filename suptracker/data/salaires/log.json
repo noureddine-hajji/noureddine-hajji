@@ -42,132 +42,39 @@
   "insee_pcs_pcs2003_liste_n4.xls": "kept (73728 bytes)"
  },
  {
-  "insee_pcs_CNA-table_de_passage.xls": "kept (9869824 bytes)"
+  "insee_pcs_matrice_P2003_P2020.csv": "kept (19021 bytes)"
  },
  {
-  "insee_pcs_CNA-table_de_passage_juin24.xls": "kept (5048320 bytes)"
+  "insee_pcs_matrice_P2003_P2020.xlsx": "kept (102615 bytes)"
  },
  {
-  "insee_pcs_CNT-table_de_passage.xls": "kept (512512 bytes)"
+  "insee_pcs_matrice_P2020_P2003.csv": "kept (18463 bytes)"
  },
  {
-  "insee_pcs_Comptes_nationaux_annuels_table_de_passage_2010_2014.xls": "kept (9848832 bytes)"
+  "insee_pcs_matrice_P2020_P2003.xlsx": "kept (108592 bytes)"
  },
  {
-  "insee_pcs_IPPI_PM_fev18.xls": "kept (406016 bytes)"
+  "insee_pcs_table_passage_2003_2020.xlsx": "kept (619575 bytes)"
  },
  {
-  "insee_pcs_IPSE_PM_2010-2015.xls": "kept (150016 bytes)"
+  "insee_pcs_table_passage_2020_2003.xlsx": "kept (72035 bytes)"
  },
  {
-  "insee_pcs_IPSE_base_2010-2015.xls": "kept (320512 bytes)"
+  "insee_pcs_G8_-_Ensemble_des_modifications_du_guide.ods": "kept (52984 bytes)"
  },
  {
-  "insee_pcs_Table_de_passage_APU.xls": "kept (12288 bytes)"
+  "insee_pcs_Nomenclature_4Nemboites_PCS2020.xlsx": "kept (28498 bytes)"
  },
  {
-  "insee_pcs_Table_de_passage_CNT.xlsx": "kept (75160 bytes)"
+  "insee_pcs_Nomenclature_N1_PCS2020.xlsx": "kept (6655 bytes)"
  },
  {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_Consommation_des_menages.xlsx": "status 500"
+  "insee_pcs_Nomenclature_N2_PCS2020.xlsx": "kept (6974 bytes)"
  },
  {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_ICA_VOV_IPS_2015.xls": "status 500"
+  "insee_pcs_Nomenclature_N3_PCS2020.xlsx": "kept (27969 bytes)"
  },
  {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_ICPC_2015-2021.xlsx": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_IPAMPA_2015.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_IPI_2010_2015.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_IPPAP_2015.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_ICA-IPS-VOV_B15-B21_mars24.ods": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPAMPA_B15-B20.ods": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPI_B15-B21_mars24.xlsx": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPAP_B15-B20.ods": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPI_PM_fev24.xlsx": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPI_fev18.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPI_mars24.xlsx": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPMP.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_des_principales_series_IPC_2015_et_2025_FR.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passsage_IPEA_B15-B21_mai24.ods": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/Tableau de correspondance des index Divers.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/coeff-raccord-ipc.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/comparaison_codes_BDM.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/ica2016.zip": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/ipc2015.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/ipc2015_v2.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/passage_defm.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/table_de_passage_Acemo.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/table_de_passage_ICT_2012-2016.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_ hotels_annuel.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_IPSE.xlsx": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_IPSE_PM.xlsx": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_campings-AHCT.xlsx": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_conso_menages.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_creation_entreprises_avril2022.xlsx": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_icpc_2010_2015.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/tableau de correspondance des index bt.xls": "status 500"
- },
- {
-  "https://www.insee.fr/fr/statistiques/fichier/2862863/tableau de correspondance des index tp.xls": "status 500"
+  "insee_pcs_Nomenclature_N4_PCS2020.xlsx": "kept (35150 bytes)"
  }
 ]
