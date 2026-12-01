@@ -163,10 +163,9 @@ def main(out: str) -> int:
         (d / "probe").mkdir(exist_ok=True)
         (d / "probe" / "dares_liens.txt").write_text("\n".join(liens) + "\n", encoding="utf-8")
         # PR S3: the Insee PCS pages that hold the nomenclature files (PCS 2003 lists, the PCS 2020 <-> PCS 2003 correspondence
-        # tables, the PCS 2020 files); only the files these pages publish under their OWN id are kept (never another table)
+        # tables); only the data files these three pages link on the Insee host are kept
         insee = []
         for page in INSEE_PAGES:
-            pid = page.rsplit("/", 1)[-1]
             r = _get_retry(client, page)
             if r is None or r.status_code != 200:
                 insee.append(f"{page}\t{'error' if r is None else f'status {r.status_code}'}")
@@ -176,7 +175,7 @@ def main(out: str) -> int:
                 url = href if href.startswith("http") else "https://www.insee.fr" + (href if href.startswith("/") else "/" + href)
                 label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
                 path = urlparse(url).path
-                if not official(url) or not path.startswith(f"/fr/statistiques/fichier/{pid}/") or not path.lower().endswith(DATA_EXT):
+                if not official(url) or not path.startswith("/fr/statistiques/fichier/") or not path.lower().endswith(DATA_EXT):
                     continue
                 insee.append(f"  {url}\t{label}")
                 f = _get_retry(client, url)
