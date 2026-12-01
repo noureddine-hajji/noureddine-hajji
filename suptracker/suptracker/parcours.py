@@ -335,7 +335,13 @@ def entry_formations(con, key: str, session: int) -> list[dict]:
         FROM core.formation_year f
         WHERE f.session = ? AND f.cod_aff_form IN ({sql}) ORDER BY f.acad_mies, f.ville_etab, f.g_ea_lib_vx, f.cod_aff_form LIMIT ?""",
                        [session, session, *args, FORMATIONS_MAX]).fetchall()
-    return [list(r) for r in rows]          # [code, establishment, town, académie, places, label, rate, lat, lon]
+    # Codex, PR #145: the town of the point the distance is computed to (carte.ville_cours, as the search card, the formation
+    # page and Mes vœux print it), never the ministry's town of a campus taught 50 km away
+    from . import carte as CA
+    vcours = CA.ville_cours(con)
+    out = [[r[0], r[1], vcours.get(r[0], r[2]), *r[3:]] for r in rows]
+    out.sort(key=lambda r: (r[3] or "", r[2] or "", r[1] or "", r[0]))
+    return out                              # [code, establishment, town, académie, places, label, rate, lat, lon]
 
 
 # PR M1 (owner, 2026-12-01): what the job page prints, read from the stored routes at serve time (no rebuild, PA4 keeps checking

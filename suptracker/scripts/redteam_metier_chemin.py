@@ -14,6 +14,9 @@
       the national-list and ranking caveats, ODbL credit, vouvoiement
   MQ5 associated jobs: exactly Onisep's « métiers associés » that are jobs of the catalogue, under their catalogue title
   MQ6 mutation test
+  MQ7 the town is the one of the point the distance is computed to (carte.ville_cours, re-derived by red team CO9): a
+      campus taught far from the ministry's town prints its own commune (Codex, PR #145: EDHEC « Roubaix » on a point in
+      Issy-les-Moulineaux); crafted (a campus planted through ville_cours) and real
 """
 from __future__ import annotations
 
@@ -34,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from suptracker import carte as CA  # noqa: E402
 from suptracker import metiers as MT  # noqa: E402
 from suptracker import onisep as ON  # noqa: E402
 from suptracker import parcours as PA  # noqa: E402
@@ -64,6 +68,7 @@ class Ctx:
         self.sample = sorted(set(rng.sample(ids, min(len(ids), 80)) + [m for m in ("MET.12", "MET.38", "MET.33", "MET.11") if m in ids])) \
             if real else ids
         self._detail = {}
+        self.vcours = CA.ville_cours(self.con)
 
     def detail(self, mid):
         if mid not in self._detail:
@@ -137,6 +142,8 @@ def mq2(c: Ctx):
                 n += 1
                 want = c.con.execute("""SELECT g_ea_lib_vx, ville_etab, acad_mies, capa_fin, taux_acces_ens, lat, lon FROM core.formation_year
                     WHERE session = ? AND cod_aff_form = ?""", [c.latest, f[0]]).fetchone()
+                if want is not None:          # MQ7: the campus's commune when it is taught far from the ministry's town
+                    want = (want[0], c.vcours.get(f[0], want[1]), *want[2:])
                 got = (f[1], f[2], f[3], f[4], f[6], f[7], f[8])
                 if want is None or tuple(want) != got:
                     bad.append(f"{mid} {f[0]}: {got} vs {want}")
@@ -278,6 +285,26 @@ def mq6(c: Ctx):
         c._detail.clear()
     if not caught:
         missed.append("lists cut at 1")
+    # the ministry's town back on a far campus (Codex, PR #145): entry_formations rebuilt without ville_cours
+    import inspect
+    src = inspect.getsource(PA.entry_formations)
+    saved_fn = PA.entry_formations
+    if MQ7_SRC not in src:
+        missed.append("the ministry's town back (mutant not applied)")
+    else:
+        ns = dict(vars(PA))
+        exec(src.replace(MQ7_SRC, "    out = [list(r) for r in rows]\n"), ns)  # noqa: S102 - the module's own source, one line changed
+        try:
+            PA.entry_formations = ns["entry_formations"]
+            c._detail.clear()
+            caught = not mq7(c)[0]
+        except Exception:  # noqa: BLE001
+            caught = True
+        finally:
+            PA.entry_formations = saved_fn
+            c._detail.clear()
+        if not caught:
+            missed.append("the ministry's town back")
     js = [
         ("ordered by access rate", lambda s: s.replace("|| (v ? (a.km ?? 1e9) - (b.km ?? 1e9) : (b.f[3] === home) - (a.f[3] === home)) || a.i - b.i);",
                                                        "|| (b.f[6] ?? 0) - (a.f[6] ?? 0) || a.i - b.i);", 1), mq3),
@@ -305,8 +332,53 @@ def mq6(c: Ctx):
             c.js = orig
         if not caught:
             missed.append(name)
-    n = 1 + len(js)
+    n = 2 + len(js)
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
+
+
+MQ7_SRC = "    out = [[r[0], r[1], vcours.get(r[0], r[2]), *r[3:]] for r in rows]\n"
+
+
+@check("MQ7 the row's town is the campus the distance goes to (carte.ville_cours), crafted and real")
+def mq7(c: Ctx):
+    bad = []
+    keys = [k for (k,) in c.con.execute("SELECT entree FROM core.parcours_entree ORDER BY n_formations DESC, entree LIMIT 3").fetchall()]
+    saved = CA.ville_cours
+    try:
+        for k in keys:
+            rows = PA.entry_formations(c.con, k, c.latest)
+            if len(rows) < 2:
+                continue
+            planted = {rows[0][0]: "Campus <b>planté</b>"}
+            CA.ville_cours = lambda con, p=planted: p
+            got = {r[0]: r[2] for r in PA.entry_formations(c.con, k, c.latest)}
+            CA.ville_cours = saved
+            if got.get(rows[0][0]) != "Campus <b>planté</b>":
+                bad.append(f"{k}: the planted campus is not the row's town ({got.get(rows[0][0])!r})")
+            if any(got.get(r[0]) != r[2] for r in rows[1:]):
+                bad.append(f"{k}: another row's town changed")
+            break
+        else:
+            bad.append("no entry of two formations to plant a campus in")
+    finally:
+        CA.ville_cours = saved
+    n = 0
+    if c.real:
+        # every job of the sample: a row whose code ville_cours moves prints that commune (MQ2 checks every other row)
+        for mid in c.sample:
+            for r in (c.detail(mid).get("parcours") or {}).get("routes") or []:
+                for f in r["formations"]:
+                    if f[0] in c.vcours:
+                        n += 1
+                        if f[2] != c.vcours[f[0]]:
+                            bad.append(f"{mid} {f[0]}: {f[2]!r}, the campus is {c.vcours[f[0]]!r}")
+        d = c.detail("MET.101") if "MET.101" in c.sample or c.con.execute("SELECT 1 FROM core.parcours_metier WHERE met_id = 'MET.101'").fetchone() else None
+        if d and "39083" in c.vcours:
+            rows = [f for r in d["parcours"]["routes"] for f in r["formations"] if f[0] == "39083"]
+            if not rows or any(f[2] != c.vcours["39083"] for f in rows):
+                bad.append(f"MET.101 39083 (Codex's case): {[f[2] for f in rows]}")
+            n += len(rows)
+    return not bad, f"crafted campus planted; {n} real rows moved to their campus; {bad[:3]}"
 
 
 def run(db: Path, real: bool = False, sources: dict | None = None) -> list[dict]:

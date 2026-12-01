@@ -758,7 +758,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   everything in the browser, the catalogue has no parameter, stored choices validated. Red team `redteam_metier_recherche.py` (MR1-MR5).
 - **Job page: one list per route (PR M3, owner 2026-12-01).** Tab « Comment y arriver »: each route drawn as steps; its own formations
   (whole, `FORMATIONS_MAX` 600) are the ONE list, rows with the official rate and places as published + the vœu button; order = the
-  came-from formation, then distance from « Mon profil »'s town (browser only), else the profile's académie, never a figure; 10 rows
+  came-from formation, then distance from « Mon profil »'s town (browser only), else the profile's académie, never a figure (the town printed is the campus the distance goes to, `carte.ville_cours`: Codex, MQ7); 10 rows
   then a counted button; the diplomas folded in one list; the sheet's presentation, interests and « métiers proches » (ODbL). Every
   formation of the job's diplomas is in a route (MQ1). Red team `redteam_metier_chemin.py` (MQ1-MQ6).
 - **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner

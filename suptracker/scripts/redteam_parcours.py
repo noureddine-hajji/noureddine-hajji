@@ -84,7 +84,7 @@ class Ctx:
             con.execute("CREATE SCHEMA core")
             for (t,) in con.execute("SELECT table_name FROM duckdb_tables() WHERE database_name = 'w' AND schema_name = 'core' AND "
                                     "table_name IN ('formation_year', 'onisep_metier', 'onisep_formation_metier', 'onisep_link', "
-                                    "'onisep_formation')").fetchall():
+                                    "'onisep_formation', 'cartographie')").fetchall():   # cartographie: carte.ville_cours (Codex, PR #145)
                 con.execute(f"CREATE VIEW core.{t} AS SELECT * FROM w.core.{t}")
             pa.build(con)
             self._built = {key: (pa, con)}
