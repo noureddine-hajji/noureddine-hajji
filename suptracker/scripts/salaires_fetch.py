@@ -34,10 +34,25 @@ DATASETS = {"prive": "67f85d13377ef83a019ac73f", "fonction_publique": "693766ccd
 HOSTS = {"api.insee.fr", "api-diffusion-catalogue-donnees-externe.insee.fr", "www.insee.fr", "dares.travail-emploi.gouv.fr"}
 DARES_PAGES = ("https://dares.travail-emploi.gouv.fr/donnees/portraits-statistiques-des-metiers",)
 DATA_EXT = (".xlsx", ".xls", ".csv", ".zip", ".ods")
-# PR S3: Insee's pages on the PCS 2003, the PCS-ESE 2017 and the PCS 2020 (their data files hold the passage tables)
-INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/2497952",
-               "https://www.insee.fr/fr/information/6205305", "https://www.insee.fr/fr/information/6208292")
-MAX_INSEE_PAGES = 40
+# PR S3: Insee's PCS pages whose own files are kept: PCS 2003 lists, the PCS 2020 <-> PCS 2003 correspondence tables, the
+# PCS 2020 files (the Insee salary files use the 2017-2020 professions)
+INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/6205275",
+               "https://www.insee.fr/fr/information/6051913")
+
+
+def _get_retry(client, url: str, tries: int = 4):
+    """GET with a growing wait on a server error (the Insee pages answered 500 to a burst of requests)."""
+    import time
+    r = None
+    for i in range(tries):
+        try:
+            r = client.get(url)
+        except httpx.HTTPError:
+            r = None
+        if r is not None and r.status_code < 500:
+            return r
+        time.sleep(5 * (i + 1))
+    return r
 
 
 def _title(html: str) -> str:
@@ -146,45 +161,29 @@ def main(out: str) -> int:
                     versions.append({"url": url, "sha256": sha, "lu_le": now, "titre": "Dares, portraits statistiques des métiers"})
         (d / "probe").mkdir(exist_ok=True)
         (d / "probe" / "dares_liens.txt").write_text("\n".join(liens) + "\n", encoding="utf-8")
-        # PR S3: the Insee nomenclature pages (PCS 2003, PCS-ESE 2017, PCS 2020) and every data file they link on the Insee
-        # host: the official passage between the 2003 professions and the 2017 ones (codes split in 2017) is read from there
-        insee, pages, seen = [], list(INSEE_PAGES), set()
-        while pages and len(seen) < MAX_INSEE_PAGES:
-            page = pages.pop(0)
-            if page in seen:
+        # PR S3: the Insee PCS pages that hold the nomenclature files (PCS 2003 lists, the PCS 2020 <-> PCS 2003 correspondence
+        # tables, the PCS 2020 files); only the files these pages publish under their OWN id are kept (never another table)
+        insee = []
+        for page in INSEE_PAGES:
+            pid = page.rsplit("/", 1)[-1]
+            r = _get_retry(client, page)
+            if r is None or r.status_code != 200:
+                insee.append(f"{page}\t{'error' if r is None else f'status {r.status_code}'}")
                 continue
-            seen.add(page)
-            try:
-                r = client.get(page)
-            except httpx.HTTPError as e:
-                insee.append(f"{page}\terror {type(e).__name__}")
-                continue
-            insee.append(f"{page}\tstatus {r.status_code}\t{_title(r.text)}")
-            if r.status_code != 200:
-                continue
+            insee.append(f"{page}\tstatus 200\t{_title(r.text)}")
             for href, text in sorted(set(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, flags=re.S))):
                 url = href if href.startswith("http") else "https://www.insee.fr" + (href if href.startswith("/") else "/" + href)
-                url = url.split("#", 1)[0]
                 label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
-                # one level of the Insee information pages about the PCS (their own sub-pages hold the passage tables)
-                if page in INSEE_PAGES and official(url) and re.match(r"^/fr/information/\d+$", urlparse(url).path) \
-                        and re.search(r"PCS|passage|correspondance|nomenclature", label, flags=re.I):
-                    insee.append(f"  page {url}\t{label}")
-                    pages.append(url)
-                    continue
-                if not official(url) or not urlparse(url).path.lower().endswith(DATA_EXT):
+                path = urlparse(url).path
+                if not official(url) or not path.startswith(f"/fr/statistiques/fichier/{pid}/") or not path.lower().endswith(DATA_EXT):
                     continue
                 insee.append(f"  {url}\t{label}")
-                try:
-                    f = client.get(url)
-                except httpx.HTTPError as e:
-                    log.append({url: f"error {type(e).__name__}"})
-                    continue
-                if f.status_code != 200 or not official(str(f.url)):
-                    log.append({url: f"status {f.status_code}"})
+                f = _get_retry(client, url)
+                if f is None or f.status_code != 200 or not official(str(f.url)):
+                    log.append({url: "error" if f is None else f"status {f.status_code}"})
                     continue
                 raw, sha = f.content, hashlib.sha256(f.content).hexdigest()
-                base = f"insee_pcs_{slug(urlparse(url).path.rsplit('/', 1)[-1])}"
+                base = f"insee_pcs_{slug(path.rsplit('/', 1)[-1])}"
                 if raw[:2] == b"PK" and url.lower().endswith(".zip"):
                     with zipfile.ZipFile(io.BytesIO(raw)) as z:
                         for m in z.namelist():
