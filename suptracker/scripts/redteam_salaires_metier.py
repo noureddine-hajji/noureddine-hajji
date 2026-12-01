@@ -16,6 +16,11 @@ Always on CRAFTED files (a masked cell, an older and a newer year, a sector tota
   SM5 mutation test
   SM6 robustness: a build with no salary file (or an empty one) leaves the tables empty and the page silent, never stops the
       warehouse build (Codex, PR #148)
+  SM8 no figure (PR S3): the salaried professions of the families with no Insee row are named (never another profession's
+      figure), on the page too; a job with none says « ne publie pas de salaire » and lists them
+  SM7 own account (PR S3): the professions listed « à son compte » are exactly the family's PCS 2003 codes of the non-salaried
+      groups, read from INSEE's own PCS 2003 files (level 4 -> 2 -> 1: groups 1 and 2 and the « Professions libérales »
+      category), with the Dares label; a job whose professions are all of these groups and have no figure says so
 """
 from __future__ import annotations
 
@@ -87,6 +92,13 @@ def crafted_files(d: Path) -> None:
          ["_T", "F_A", m, "A", "F", "FRANCE", "431A", "_T", "_T", "_T", "XDC", "_T", "2024", "3600"]])
 
 
+# (FAP-2009, PCS 2003, label): 215A / 311A are non-salaried professions (one with a hostile label), S0Z20 has nothing else
+CRAFTED_PAIRS = [("V0Z60", "431A", "Infirmiers"), ("V0Z60", "311C", "Dentistes"), ("T1Z60", "541B", "x"), ("T1Z60", "541A", "x"),
+                 ("V0Z60", "215A", f"Artisans boulangers {HOSTILE}"), ("V0Z60", "311A", "Médecins libéraux spécialistes"),
+                 ("S0Z20", "215A", f"Artisans boulangers {HOSTILE}"), ("V0Z60", "342E", f"Chercheurs {HOSTILE}"),
+                 ("N0Z91", "342E", f"Chercheurs {HOSTILE}")]
+
+
 class Ctx:
     def __init__(self, db: Path | None, real: bool, js: str | None = None):
         self.real = real
@@ -102,8 +114,7 @@ class Ctx:
             self.con.execute("CREATE SCHEMA core")
             SM.build(self.con, d=self.dir)
             self.con.execute("DELETE FROM core.salaire_fap_pcs")
-            self.con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?)",
-                                 [("V0Z60", "431A"), ("V0Z60", "311C"), ("T1Z60", "541B"), ("T1Z60", "541A")])
+            self.con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?, ?)", CRAFTED_PAIRS)
 
 
 # ------------------------------------------------------------------------------------------- the red team's own readings
@@ -121,6 +132,39 @@ def own_sector(d: Path, prefix: str) -> dict:
         if key:
             out.setdefault(r["PCS_ESE"], {"annee": int(r["TIME_PERIOD"])})[key] = float(r["OBS_VALUE"])
     return {k: v for k, v in out.items() if "tous" in v}
+
+
+def own_non_salaried() -> set:
+    """PCS 2003 codes of the non-salaried groups, from Insee's files (never the module's digit rule): every level-4 code whose
+    level-1 group is 1 or 2, or whose level-2 category is named « Professions libérales »."""
+    import xlrd
+    d = ROOT / "data" / "salaires"
+    def sheet(name):
+        return xlrd.open_workbook(file_contents=gzip.decompress((d / name).read_bytes())).sheet_by_index(0)
+    n2 = sheet("insee_pcs_pcs2003_liste_n2.xls.gz")
+    liberal = {int(float(n2.cell_value(i, 0))) for i in range(n2.nrows)
+               if str(n2.cell_value(i, 1)).startswith("Professions libérales") and str(n2.cell_value(i, 0)).replace(".0", "").isdigit()}
+    sh, out = sheet("insee_pcs_pcs2003_c_n4_n1.xls.gz"), set()
+    for i in range(sh.nrows):
+        r = sh.row_values(i)
+        if re.fullmatch(r"\d{3}[a-z]", str(r[0])) and (int(r[3]) in (1, 2) or int(r[2]) in liberal):
+            out.add(str(r[0]).upper())
+    return out
+
+
+def own_fap_pcs_labels() -> set:
+    import xlrd
+    sh = xlrd.open_workbook(str(ROOT / "data" / "sources" / SM.FAP2009_XLS)).sheet_by_name("Table")
+    out, fap = set(), None
+    for i in range(sh.nrows):
+        cells = [str(x).strip() for x in sh.row_values(i)]
+        if len(cells[0]) == 5 and cells[0][0].isalpha() and cells[0][1].isdigit():
+            fap = cells[0]
+        elif cells[0]:
+            fap = None if len(cells[0]) in (1, 3) else fap
+        if fap and len(cells[2]) == 4 and cells[2][:3].isdigit() and cells[2][3].islower():
+            out.add((fap, cells[2].upper(), " ".join(cells[3].split())))
+    return out
 
 
 def own_fap_pcs() -> set:
@@ -171,7 +215,7 @@ def sm1(c: Ctx):
 @check("SM2 link: own xls parse and own join; professions, figures, range = min-max, order by headcount")
 def sm2(c: Ctx):
     bad, jobs = [], 0
-    pairs = own_fap_pcs() if c.real else {("V0Z60", "431A"), ("V0Z60", "311C"), ("T1Z60", "541B"), ("T1Z60", "541A")}
+    pairs = own_fap_pcs() if c.real else {(f, p) for f, p, _l in CRAFTED_PAIRS}
     if c.real:
         stored = set(c.con.execute("SELECT fap2009, pcs FROM core.salaire_fap_pcs").fetchall())
         if stored != pairs:
@@ -215,7 +259,7 @@ def sm2(c: Ctx):
     return not bad and jobs > 0, f"{jobs} jobs; {bad[:3]}"
 
 
-NAMES = ("esc", "fmt", "salEur", "metierSalairesCard")
+NAMES = ("esc", "fmt", "salEur", "salCompteNote", "salSansChiffre", "metierSalairesCard")
 
 
 def defs(js: str, names) -> str:
@@ -252,7 +296,9 @@ def _block(public: bool, moins_sur: bool):
     if public:
         p1["public"] = {"annee": 2024, "moyenne": 3100, "moins_30": None, "eqtp": 9}
     p2 = {"pcs": "311C", "libelle": "Dentistes", "prive": {"annee": 2025, "moyenne": 3500, "moins_30": None, "eqtp": 1200}}
-    return {"status": "ok", "moins_sur": moins_sur, "professions": [p1, p2], "annees": {"prive": 2025, "public": 2024 if public else None},
+    compte = [{"pcs": "215A", "libelle": f"Artisans boulangers {HOSTILE}"}] if public else []
+    return {"status": "ok", "moins_sur": moins_sur, "professions": [p1, p2], "a_son_compte": compte,
+            "annees": {"prive": 2025, "public": 2024 if public else None},
             "fourchette": {"prive": [2800, 3500], "public": [3100, 3100] if public else None}, "fourchette_moins_30": [2500, 2500]}
 
 
@@ -264,7 +310,8 @@ def sm3(c: Ctx):
       for (const k of Object.keys(D)) out[k] = metierSalairesCard(D[k]);
       process.stdout.write(JSON.stringify(out));"""
     out = node(prog, {"pub": _block(True, False), "nopub": _block(False, True), "none": {"status": "sans_famille", "professions": []},
-                      "nosal": {"status": "sans_salaire", "professions": []}})
+                      "nosal": {"status": "sans_salaire", "professions": []},
+                      "compte": {"status": "a_son_compte", "professions": [], "a_son_compte": [{"pcs": "311A", "libelle": f"Médecins {HOSTILE}"}]}})
     if out is None:
         return True, "node absent: not run"
     out = {k: v.replace(" ", " ") for k, v in out.items()}
@@ -288,6 +335,14 @@ def sm3(c: Ctx):
         bad.append("the « moins sûr » sentence")
     if "aucune famille" not in out["none"] or "ne publie pas de salaire" not in out["nosal"]:
         bad.append("an empty block not said")
+    # PR S3: the professions exercised on one's own account are named (escaped), and said not to be salaries
+    if "Artisans boulangers" not in out["pub"] or "leur compte" not in out["pub"] or "ne comptent que les salariés" not in out["pub"]:
+        bad.append("the own-account note missing beside the figures")
+    if "leur compte" in out["nopub"] or "Professions exercées à son compte" in out["nopub"]:
+        bad.append("an own-account note with no such profession")
+    if "Médecins" not in out["compte"] or "s'exerce à son compte" not in out["compte"] or "€" in out["compte"] \
+            or "ne publie pas de salaire pour les professions" in out["compte"]:
+        bad.append("an own-account job not said, or a figure printed")
     return not bad, f"{bad[:4]}"
 
 
@@ -321,6 +376,10 @@ def sm5(c: Ctx):
         ("sorted by salary", "for_codes", 'out = sorted(prof.values(), key=lambda p: (-((p.get("prive") or {}).get("eqtp") or 0),',
          'out = sorted(prof.values(), key=lambda p: (-((p.get("prive") or {}).get("moyenne") or 0),', sm2),
         ("empty sector inserted", "build", "        if rows:          # Codex", "        if True:          # Codex", sm6),
+        ("a non-salaried profession said to lack a figure", "for_codes", 'if not non_salarie(c) and c not in prof)', 'if c not in prof)', sm8),
+        ("the professions without a figure dropped", "for_codes", '"sans_chiffre": sans_chiffre,', '"sans_chiffre": [],', sm8),
+        ("liberal professions counted as salaried", "non_salarie", 'return pcs[:1] in ("1", "2") or pcs[:2] == "31"', 'return pcs[:1] in ("1", "2")', sm7),
+        ("an own-account job said to have no data", "for_codes", 'status = "ok" if out else "a_son_compte" if', 'status = "ok" if out else "sans_salaire" if', sm7),
         ("name links not flagged", "for_codes", 'moins_sur = any(c.get("origine") not in (None, "onisep") for c in codes)', "moins_sur = False", sm2),
     ]
     for name, fn, old, new, chk in py:
@@ -356,7 +415,12 @@ def sm5(c: Ctx):
         if not caught:
             missed.append(name)
     js = [
-        ("a label unescaped", lambda s: s.replace("${esc(p.libelle || p.pcs)}", "${p.libelle || p.pcs}", 1)),
+        ("an own-account label unescaped", lambda s: s.replace("<li>${esc(p.libelle || p.pcs)}</li>", "<li>${p.libelle || p.pcs}</li>", 1)),
+        ("a profession label unescaped", lambda s: s.replace('<td data-label="Profession">${esc(p.libelle || p.pcs)}', '<td data-label="Profession">${p.libelle || p.pcs}', 1)),
+        ("the own-account note dropped", lambda s: s.replace("${head}${lead}${salCompteNote(x)}", "${head}${lead}", 1)),
+        ("the no-figure list unescaped", lambda s: s.replace("<ul>${l.map((p) => `<li>${esc(p.libelle || p.pcs)}</li>`).join(\"\")}</ul></details>`;\n}\nfunction metierSalairesCard", "<ul>${l.map((p) => `<li>${p.libelle || p.pcs}</li>`).join(\"\")}</ul></details>`;\n}\nfunction metierSalairesCard", 1)),
+        ("the no-figure list dropped from a job with none", lambda s: s.replace("${x.status === \"sans_famille\" ? \"\" : salSansChiffre(x) + salCompteNote(x)}", "${x.status === \"sans_famille\" ? \"\" : salCompteNote(x)}", 1)),
+        ("an own-account job read as no data", lambda s: s.replace('  if (x.status === "a_son_compte") return', '  if (false) return', 1)),
         ("the median caveat dropped", lambda s: s.replace(", et l'Insee ne publie pas de médiane par profession", "", 1)),
         ("the under-30 caveat dropped", lambda s: s.replace(" « Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi.", "", 1)),
         ("public column always", lambda s: s.replace("const pub = x.professions.some((p) => p.public);", "const pub = true;", 1)),
@@ -371,7 +435,7 @@ def sm5(c: Ctx):
             continue
         c.js = m
         try:
-            caught = not (sm3(c)[0] and sm4(c)[0])
+            caught = not (sm3(c)[0] and sm4(c)[0] and sm8(c)[0])
         except Exception:  # noqa: BLE001
             caught = True
         finally:
@@ -380,6 +444,98 @@ def sm5(c: Ctx):
             missed.append(name)
     n = len(py) + len(js)
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
+
+
+@check("SM7 own account: the listed professions = the family's non-salaried PCS (Insee's own groups), labels, status")
+def sm7(c: Ctx):
+    bad, jobs = [], 0
+    nonsal = own_non_salaried()
+    if len(nonsal) < 50 or "311A" not in nonsal or "215A" not in nonsal or "431A" in nonsal:
+        return False, f"Insee groups read wrong: {len(nonsal)} codes"
+    labels = {(f, p): l for f, p, l in CRAFTED_PAIRS} if not c.real else {(f, p): l for f, p, l in own_fap_pcs_labels()}
+    if c.real:
+        stored = {(f, p): l for f, p, l in c.con.execute("SELECT fap2009, pcs, libelle FROM core.salaire_fap_pcs").fetchall()}
+        if stored != labels:
+            bad.append(f"stored labels differ from the xls: {len(set(stored.items()) ^ set(labels.items()))}")
+        from suptracker import metiers as MT
+        ids = [m for (m,) in c.con.execute("SELECT met_id FROM core.onisep_metier ORDER BY met_id").fetchall()][::20]
+        cases = [(mid, d["codes"]) for mid in ids if (d := MT.detail(c.con, mid))]
+    else:
+        cases = [("A", [{"rome": "J1506", "origine": "onisep", "fap2009": [{"code": "V0Z60"}]}]),
+                 ("B", [{"rome": "X", "origine": "onisep", "fap2009": [{"code": "S0Z20"}]}]),
+                 ("C", [{"rome": "Y", "origine": "onisep", "fap2009": [{"code": "T1Z60"}]}])]
+    for mid, codes in cases:
+        b = SM.for_codes(c.con, codes)
+        faps = {f["code"] for x in codes for f in (x.get("fap2009") or [])}
+        if not b or not faps:
+            continue
+        jobs += 1
+        fam = {p: l for (f, p), l in labels.items() if f in faps}
+        want = sorted((l or "", p) for p, l in fam.items() if p in nonsal)
+        got = [((x["libelle"] or ""), x["pcs"]) for x in b.get("a_son_compte", [])]
+        if got != want:
+            bad.append(f"{mid}: {got[:3]} vs {want[:3]}")
+        all_own = bool(fam) and all(p in nonsal for p in fam)
+        if (b["status"] == "a_son_compte") != (all_own and not b["professions"]):
+            bad.append(f"{mid}: status {b['status']} (all own account: {all_own})")
+    if not c.real and not any(m == "B" for m, _ in cases):
+        bad.append("no own-account case")
+    if c.real:                  # no real job is own-account only today: the crafted one is still read
+        con = duckdb.connect()
+        con.execute("CREATE SCHEMA core")
+        crafted_files(c.tmp)
+        SM.build(con, d=c.tmp, sources=c.tmp)
+        con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?, ?)", CRAFTED_PAIRS)
+        b = SM.for_codes(con, [{"rome": "X", "origine": "onisep", "fap2009": [{"code": "S0Z20"}]}])
+        con.close()
+        if not b or b["status"] != "a_son_compte" or [x["pcs"] for x in b["a_son_compte"]] != ["215A"]:
+            bad.append(f"crafted own-account job: {b and b['status']}")
+    return not bad and jobs > 0, f"{jobs} jobs; {bad[:3]}"
+
+
+@check("SM8 no figure: the family's salaried professions without an Insee row are named, never given a figure")
+def sm8(c: Ctx):
+    bad, jobs, named = [], 0, 0
+    nonsal = own_non_salaried()
+    labels = {(f, p): l for f, p, l in CRAFTED_PAIRS} if not c.real else {(f, p): l for f, p, l in own_fap_pcs_labels()}
+    paid = {p for (p,) in c.con.execute("SELECT DISTINCT pcs FROM core.salaire_pcs").fetchall()}
+    if c.real:
+        from suptracker import metiers as MT
+        ids = [m for (m,) in c.con.execute("SELECT met_id FROM core.onisep_metier ORDER BY met_id").fetchall()][::20]
+        cases = [(mid, d["codes"]) for mid in ids if (d := MT.detail(c.con, mid))]
+        cases += [(mid, d["codes"]) for (mid,) in c.con.execute(
+            "SELECT met_id FROM core.onisep_metier WHERE nom LIKE 'chercheur%' OR nom LIKE 'serveur%' ORDER BY met_id LIMIT 4").fetchall()
+                  if (d := MT.detail(c.con, mid))]
+    else:
+        cases = [("A", [{"rome": "J1506", "origine": "onisep", "fap2009": [{"code": "V0Z60"}]}]),
+                 ("D", [{"rome": "Z", "origine": "onisep", "fap2009": [{"code": "N0Z91"}]}])]
+    for mid, codes in cases:
+        b = SM.for_codes(c.con, codes)
+        faps = {f["code"] for x in codes for f in (x.get("fap2009") or [])}
+        if not b or not faps:
+            continue
+        jobs += 1
+        want = sorted((l or "", p) for (f, p), l in labels.items() if f in faps and p not in nonsal and p not in paid)
+        got = [(x["libelle"] or "", x["pcs"]) for x in b.get("sans_chiffre", [])]
+        named += bool(got)
+        if sorted(set(want)) != got:
+            bad.append(f"{mid}: {got[:3]} vs {sorted(set(want))[:3]}")
+        if {x["pcs"] for x in b.get("sans_chiffre", [])} & {x["pcs"] for x in b.get("professions", [])}:
+            bad.append(f"{mid}: a profession both with and without a figure")
+    prog = defs(c.js, NAMES) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      process.stdout.write(JSON.stringify({ok: metierSalairesCard(D.ok), nosal: metierSalairesCard(D.nosal)}));"""
+    blk = _block(False, False)
+    blk["sans_chiffre"] = [{"pcs": "342E", "libelle": f"Chercheurs {HOSTILE}"}]
+    out = node(prog, {"ok": blk, "nosal": {"status": "sans_salaire", "professions": [], "a_son_compte": [],
+                                           "sans_chiffre": [{"pcs": "342E", "libelle": f"Chercheurs {HOSTILE}"}]}})
+    if out is not None:
+        for k, h in out.items():
+            if "<img" in h or "Chercheurs" not in h or "sans salaire publié" not in h or "aucun chiffre n'est repris" not in h:
+                bad.append(f"page {k}: the professions without a figure not named safely")
+    if not c.real and not named:
+        bad.append("no crafted case named")
+    return not bad and jobs > 0, f"{jobs} jobs, {named} with professions named; {bad[:3]}"
 
 
 @check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148)")

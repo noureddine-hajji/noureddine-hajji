@@ -375,7 +375,12 @@ const PROF = { serie: 'bg', spe1: 'MATHS', spe2: 'NSI', mention: 'b', statut: 't
   for (const [name, opts] of [['wide', { viewport: { width: 1280, height: 900 } }], ['phone', { ...devices['iPhone 13'] }]]) {
     const c = await b.newContext(opts); await c.addInitScript((p) => localStorage.setItem('profile', JSON.stringify(p)), PROF);
     const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto(base + '/#/s/informatique'); await p.waitForTimeout(9000);
+    // the zones load after the list (until then every card reads « Autre ou non situé »): wait for a read zone on a card, never a
+    // fixed delay (2026-12-01, CI: after 9 s the wide page still read the chip at 0)
+    await p.goto(base + '/#/s/informatique');
+    await p.waitForFunction(() => [...document.querySelectorAll('#carte-items .zone-pill, #carte-items .zbadge')]
+      .some((x) => /sécurité|cible|ambitieux/i.test(x.textContent)), null, { timeout: 120000 });
+    await p.waitForTimeout(500);
     await p.$eval('details.dd[data-dd="zones"] > summary', (s) => s.click()); await p.waitForTimeout(400);
     const chipTxt = await p.$eval('details.dd[data-dd="zones"] input[data-o="securite"]', (i) => i.closest('label').textContent);
     await p.$eval('details.dd[data-dd="zones"] input[data-o="securite"]', (i) => i.click()); await p.waitForTimeout(2500);
