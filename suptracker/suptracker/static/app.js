@@ -5696,6 +5696,15 @@ function metierMatch(q, nom, labels) {
   return best;
 }
 let METIERS = null;
+// PR M1 (owner, 2026-12-01): where the studies START, the same count on the list, in L'essentiel and in « Le chemin » (the
+// union of the job's routes, parcours.start_counts); a job with no route says why, never « aucune formation » when one exists
+function metierDepart(r) {
+  const [statut, n, direct] = [r[7], r[8], r[4]];
+  if (statut === "postbac" && n) return `${fmt(n)} formation${n > 1 ? "s" : ""} Parcoursup pour commencer`;
+  if (statut === "sans_postbac") return "pas d'études nécessaires après le bac";
+  if (statut === "hors_parcoursup") return "pas de voie Parcoursup trouvée (concours, école après un premier diplôme)";
+  return direct ? `${fmt(direct)} formation${direct > 1 ? "s" : ""} Parcoursup` : r[3] ? "diplômes hors Parcoursup (écoles, ou après un premier diplôme)" : "aucun diplôme relié par l'Onisep";
+}
 const MT_ACCES = { direct: "accessible avec ce diplôme", poursuite: "après une poursuite d'études" };
 async function viewMetiers(id, from = "") {
   if (id) return viewMetier(id, /^\d{1,9}$/.test(from) ? from : "");
@@ -5722,7 +5731,7 @@ async function viewMetiers(id, from = "") {
       .sort((a, b) => b[0] - a[0] || a[1][1].length - b[1][1].length || a[1][1].localeCompare(b[1][1], "fr")).slice(0, 30);
     const close = hits.length && hits[0][0] < 10;               // no job has every word: closest ones, said so
     box.innerHTML = !mfold(q) ? "" : !hits.length ? `<p class="muted">Aucun métier trouvé.</p>`
-      : `${close ? `<p class="muted small">Aucun métier ne contient tous ces mots : voici les plus proches.</p>` : ""}<ul class="small">${hits.filter(([sc]) => close || sc >= 10).map(([, r]) => `<li><a href="#/metiers/${esc(r[0])}">${esc(r[1])}</a> <span class="muted">· ${r[4] ? `${fmt(r[4])} formation(s) Parcoursup` : r[3] ? "diplômes hors Parcoursup (écoles, ou après un premier diplôme)" : "aucun diplôme relié par l'Onisep"}${r[2] ? ` · niveau minimum ${esc(r[2])}` : ""}</span></li>`).join("")}</ul>`;
+      : `${close ? `<p class="muted small">Aucun métier ne contient tous ces mots : voici les plus proches.</p>` : ""}<ul class="small">${hits.filter(([sc]) => close || sc >= 10).map(([, r]) => `<li><a href="#/metiers/${esc(r[0])}">${esc(r[6] || r[1])}</a> <span class="muted">· ${esc(metierDepart(r))}${r[2] ? ` · niveau minimum ${esc(r[2])}` : ""}</span></li>`).join("")}</ul>`;
   };
   input.oninput = run;
   run();
@@ -5736,14 +5745,17 @@ const PA_HOW = { direct: "le diplôme se prépare directement sur Parcoursup", g
   regle: "voie d'accès officielle de ce type de diplôme", nom: "voie d'accès officielle, d'après le nom du métier", voisin: "voie d'un métier proche (Onisep)" };
 function paRoute(r, d) {
   const e = r.entree_info || {};
-  const steps = (r.etapes || []).map((s) => `<span class="pa-step">${esc(s.libelle)}${s.niveau ? ` <span class="muted">(${esc(s.niveau)})</span>` : ""}</span>`);
+  // PR M1: a step reached through ONE school's diploma is named generically, the school « par exemple » (parcours.generic_step)
+  const steps = (r.etapes || []).map((s) => `<span class="pa-step">${esc(s.libelle)}${s.niveau ? ` <span class="muted">(${esc(s.niveau)})</span>` : ""}${s.exemple ? ` <span class="muted small">par exemple : ${esc(s.exemple)}</span>` : ""}</span>`);
+  // PR M1: the parcours / options Onisep publishes apart but the same Parcoursup formations prepare: one route (merge_routes)
+  const vars = Array.isArray(e.variantes) && e.variantes.length ? `<div class="small pa-var">${e.mot ? `${fmt(e.variantes.length)} ${e.mot === "option" && e.variantes.length > 1 ? "options" : e.mot === "option" ? "option" : "parcours"} : ` : "Aussi : "}${e.variantes.map(esc).join(" · ")}</div>` : "";
   // the entry's own formations, exactly the group its count and places count (Codex: a search on its label found only part)
   const prof = store.get("profile", {}) || {};
   const home = typeof prof.academie === "string" ? prof.academie : "";
   const rows = (r.formations || []).slice().sort((a, b) => (b[3] === home) - (a[3] === home));
   const list = rows.length ? `<details class="dip pa-forms"><summary>Voir ${rows.length < e.n_formations ? `${fmt(rows.length)} des ${fmt(e.n_formations)}` : `les ${fmt(rows.length)}`} formation${rows.length > 1 ? "s" : ""}${home ? ` (votre académie d'abord)` : ""}</summary>
     <ul class="small pa-flist">${rows.map(([cod, etab, ville, acad, places, lib]) => `<li><a href="#/f/${esc(cod)}">${esc(etab)}</a>${lib ? ` · ${esc(lib)}` : ""} · ${esc(ville || "")}${acad ? ` (${esc(acadLabel(acad))})` : ""}${places != null ? ` · ${fmt(places)} places` : ""}</li>`).join("")}</ul></details>` : "";
-  return `<li class="pa-route"><div class="pa-chain"><strong class="pa-entry">${esc(e.libelle || "")}</strong>${steps.length ? ` <span aria-hidden="true">→</span> ${steps.join(' <span aria-hidden="true">→</span> ')}` : ""}</div>
+  return `<li class="pa-route"><div class="pa-chain"><strong class="pa-entry">${esc(e.libelle || "")}</strong>${steps.length ? ` <span aria-hidden="true">→</span> ${steps.join(' <span aria-hidden="true">→</span> ')}` : ""}</div>${vars}
     <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} sur Parcoursup ${esc(d.session)} · ${fmt(e.places)} places · ${esc(PA_HOW[r.comment] || "")}</div>${list}</li>`;
 }
 function parcoursCard(p, d) {
@@ -5761,7 +5773,7 @@ function parcoursCard(p, d) {
   } else {
     head = `<p class="small">Les études commencent sur Parcoursup par une de ces voies, puis passent par les étapes indiquées.${cibles ? ` Diplôme visé : ${cibles}.` : ""}</p>`;
   }
-  const voisins = (p.voisins || []).length ? `<p class="small muted">L'Onisep ne relie aucun diplôme à ce métier : ces voies sont celles de métiers proches (${p.voisins.map((v) => `<a href="#/metier/${esc(v.id)}">${esc(v.nom || v.id)}</a>`).join(", ")}).</p>` : "";
+  const voisins = (p.voisins || []).length ? `<p class="small muted">L'Onisep ne relie aucun diplôme à ce métier : ces voies sont celles de métiers proches (${p.voisins.map((v) => `<a href="#/metiers/${esc(v.id)}">${esc(v.nom || v.id)}</a>`).join(", ")}).</p>` : "";
   const routes = main.length ? `${p.statut === "sans_postbac" ? `<h3>Pour aller plus loin après le bac</h3>` : `<h3>Les voies principales</h3>`}<ul class="pa-list">${main.map((r) => paRoute(r, d)).join("")}</ul>` : "";
   const more = rest.length ? `<details class="dip"><summary>Autres voies (${fmt(rest.length)})</summary><ul class="pa-list">${rest.map((r) => paRoute(r, d)).join("")}</ul></details>` : "";
   const regles = (p.regles || []).map((g) => `<li>${esc(g.texte)}</li>`).join("");
@@ -5770,6 +5782,17 @@ function parcoursCard(p, d) {
   return `<div class="card pa-card"><h2>Le chemin vers ce métier</h2>${head}${voisins}${routes}${more}
     ${regles ? `<ul class="small pa-rules">${regles}</ul>` : ""}${acces}
     ${(p.routes || []).length ? `<p class="muted small">Les voies sont rangées par nombre de places sur Parcoursup ${esc(d.session)} : les premières regroupent 80 % des places. Ce n'est pas le nombre de personnes qui exercent ce métier après chaque voie, que personne ne publie.${m && m.couverture != null ? ` Une voie Parcoursup est trouvée pour ${fmt(100 * m.couverture)} % des ${fmt(m.a_besoin)} métiers qui demandent des études supérieures.` : ""}</p>` : ""}</div>`;
+}
+// PR M1: the « Pour commencer » tile counts what « Le chemin vers ce métier » lists (every route, a formation once); without
+// routes (no parcours table) the diplomas tile as before
+function metierDepartTile(d, tile, nForm) {
+  const p = d.parcours;
+  if (!p) return tile("formations", "Diplômes", fmt(d.diplomes.length), nForm ? `${fmt(nForm)} formation${nForm > 1 ? "s" : ""} Parcoursup` : "aucune formation Parcoursup");
+  const n = p.n_depart || 0, k = (p.routes || []).length;
+  const note = p.statut === "sans_postbac" ? "pas d'études nécessaires après le bac"
+    : p.statut === "hors_parcoursup" || !n ? "pas de voie Parcoursup trouvée"
+    : `formation${n > 1 ? "s" : ""} Parcoursup, ${fmt(k)} voie${k > 1 ? "s" : ""}`;
+  return tile("formations", "Pour commencer", n ? fmt(n) : "—", note);
 }
 async function viewMetier(id, from = "") {
   const marker = `metier:${id}:${from}`;
@@ -5814,14 +5837,15 @@ async function viewMetier(id, from = "") {
   const tile = (tab, label, value, note) => `<button type="button" class="sum-tile" data-goto="${tab}"><span class="sum-label">${label}</span><span class="sum-value">${value}</span><span class="sum-note">${note}</span></button>`;
   const summary = `<section class="card summary" aria-label="L'essentiel en 30 secondes"><h2>L'essentiel</h2><div class="sum-grid">
       ${tile("formations", "Niveau minimum", d.niveau_acces_min ? esc(d.niveau_acces_min) : "—", "d'après l'Onisep")}
-      ${tile("formations", "Diplômes", fmt(d.diplomes.length), nForm ? `${fmt(nForm)} formation(s) Parcoursup` : "aucune formation Parcoursup")}
+      ${metierDepartTile(d, tile, nForm)}
       ${tile("avenir", "Emploi d'ici 2030", r2030 ? `<span class="text">${esc(r2030)}</span>` : "—", n2030)}
       ${tile("avenir", "Tâches exposées à l'IA", iaSpan || "—", iaSpan ? "note de 0 à 1 des tâches (Organisation internationale du travail), pas un risque de perte d'emploi" : "pas de note pour ce métier")}
       ${robustesseTile(d.robustesse)}
     </div></section>`;
+  // PR M1: the sheet's masculine and feminine forms as the title (metiers.titre); the minimum level lives in L'essentiel only
   $view.innerHTML = `<div class="card"><p class="small"><a href="#/metiers">← Autres métiers</a></p>
-    <h1>${esc(d.nom)}</h1>
-    <p class="small">${d.niveau_acces_min ? `Niveau d'études minimum (Onisep) : ${esc(d.niveau_acces_min)} · ` : ""}<a href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a></p>
+    <h1>${esc(d.titre || d.nom)}</h1>
+    <p class="small"><a href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a></p>
     </div>
     ${summary}${tabbed("metier", [
       ["formations", "Diplômes et formations", `${parcoursCard(d.parcours, d)}${status}
@@ -6051,7 +6075,7 @@ function formationRobustesseCard(r, pub) {
   const seul = r.diplome_seul && r.diplome_seul.n ? `<h3>Avec ce diplôme seul</h3><p class="small">${esc(robJobs(r.diplome_seul))}${r.diplome_seul.mediane != null ? ` (score médian de ces métiers : ${robNum(r.diplome_seul.mediane)} sur 100)` : ""}. Ce sont les métiers de la fiche Onisep du diplôme, sans études de plus.</p>` : "";
   const am = r.master && r.master.apres_master;
   const gain = am && am.n ? `<h3>Après un master de l'université</h3><p class="small">${esc(robJobs(am))}${am.mediane != null ? ` (score médian : ${robNum(am.mediane)} sur 100${r.diplome_seul && r.diplome_seul.mediane != null ? `, contre ${robNum(r.diplome_seul.mediane)} avec la licence seule` : ""})` : ""}.${cp.insertion != null ? ` Emploi stable 18 mois après ces masters : ${robNum(cp.insertion)} % des diplômés salariés, ${r.master.insertion_masters > 1 ? `moyenne des ${robNum(r.master.insertion_masters)} masters publiés pesés par leurs admis` : "chiffre du seul master publié"} (InserSup ; ${estimTag("", false, true)}).` : ""}</p>` : "";
-  const princ = (m) => (m.principaux || []).length ? `<h3>Principaux métiers visés</h3><ul class="small">${m.principaux.map((j) => `<li><a href="#/metier/${esc(j.id)}">${esc(j.nom || j.id)}</a>${j.repere ? ` <span class="muted">· ${esc({ haut: "parmi les plus robustes", moyen: "dans la moyenne", bas: "parmi les moins robustes" }[j.repere] || "")}</span>` : ""}</li>`).join("")}</ul>` : "";
+  const princ = (m) => (m.principaux || []).length ? `<h3>Principaux métiers visés</h3><ul class="small">${m.principaux.map((j) => `<li><a href="#/metiers/${esc(j.id)}">${esc(j.nom || j.id)}</a>${j.repere ? ` <span class="muted">· ${esc({ haut: "parmi les plus robustes", moyen: "dans la moyenne", bas: "parmi les moins robustes" }[j.repere] || "")}</span>` : ""}</li>`).join("")}</ul>` : "";
   const rn = r.rncp || {};
   const num = /^RNCP\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null;
   const blocs = (rn.blocs || []).length ? `<details class="more-card"><summary>Les blocs de compétences du diplôme (RNCP)</summary><ul class="small">${rn.blocs.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>

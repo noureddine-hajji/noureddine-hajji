@@ -3312,6 +3312,38 @@ Red team `scripts/redteam_parcours.py` (PA1-PA8). It builds on a copy of the war
 - PA7 checks the plumbing.
 - PA8 is the mutation test.
 
+
+## The job pages say the same thing everywhere (PR M1, owner 2026-12-01)
+
+The owner asked for a detailed review of « Du métier aux formations » before improving its display. The review, on the real
+warehouse (phone, wide screen, light, dark), found four errors fixed here; the display itself changes in PR M2 (the search) and
+PR M3 (the job page).
+
+- **Dead links.** Two links pointed to `#/metier/<id>`, a route the router does not have: they opened the home. They were the
+  formation page's « Principaux métiers visés » and the job page's « métiers proches ». Both now open `#/metiers/<id>`.
+  Red team MP1 reads every literal internal link of app.js, stats.js and the server pages and fails on a route the router lacks.
+- **One count where the studies start.** The list and L'essentiel counted only the formations that prepare the job's diploma
+  directly, so « avocat » read « aucune formation Parcoursup » above a route through 264 law licences. They now print the
+  formations where the studies can START: the DISTINCT formations of the job's routes (`parcours.start_counts`, built once per
+  warehouse; `n_depart` in `/api/metiers` and `/api/metier/<id>`). 456 jobs that had no direct formation now show where to start.
+  A job with no route says why (« pas d'études nécessaires après le bac », « pas de voie Parcoursup trouvée »).
+- **One route per set of formations.** Onisep publishes a BUT by parcours and a BTS by option, and SIES publishes neither: the
+  three parcours of the BUT informatique were three identical routes (49 formations, 4,396 places each), and they counted three
+  times in the 80 % rule. Routes with the same formations and the same steps are now ONE route, labelled with the diploma and its
+  parcours (or options); the open routes are the 80 % prefix of the merged routes (`parcours.merge_routes`, at serve time:
+  the stored routes, and red team PA4, are unchanged). 244 jobs had such duplicates (713 routes).
+- **A school is an example.** A family rule (engineering, business schools, IEP) reached its entry through ONE school's diploma
+  that Onisep cites: « développeur informatique » read « diplôme d'ingénieur de l'Institut d'ingénierie informatique de
+  Limoges ». The step now reads « diplôme d'ingénieur », with that school « par exemple » (`parcours.generic_step`, one fixed
+  rule per family on the folded label; « ingénieur du son » keeps its name).
+- **The job's name.** The title is the sheet's own masculine and feminine forms (`core.onisep_metier_genre`, read from the
+  Idéo XML): « Infirmier / Infirmière », the words both forms end with written once (« Développeur / Développeuse
+  informatique »), one form when they are the same word. One sheet prints its feminine form as both (« ingénieur / ingénieure
+  d'exploitation… »): that form as printed. The minimum level is no longer repeated under the title (L'essentiel has it).
+
+Red team `scripts/redteam_metier_page.py` (MP1-MP7): links; the titles re-read from the XML; the start counts re-derived by its own
+SQL for every job; merged routes (no duplicate left, every entry kept, labels rebuilt, the 80 % prefix of the served routes,
+crafted cases); the generic step (crafted and real); the page run with Node (escaping, wording per status); 11 mutants.
 ## Étudier là-bas: is the diploma recognised, and what does a year there cost? (owner, 2026-11-15)
 
 The owner asked for two things in one sprint:

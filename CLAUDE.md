@@ -746,6 +746,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   thirds of the month (1-9 début, 10-20 mi-, 21-31 fin) from at most 3 past seasons, « aux alentours de mi-janvier », never a day,
   « à confirmer ». Exact UAI only (SIES latest, then cartographie). Line in L'essentiel + card first in « Y entrer » (owner, 2026-11-18). Red team
   `redteam_jpo.py` (J1-J10).
+- **Job pages agree (PR M1, owner 2026-12-01).** Every internal link opens a route the router has (MP1: `#/metier/` landed on the
+  home). « Pour commencer » = DISTINCT formations of the job's routes (`parcours.start_counts`, `n_depart`), on the list and in
+  L'essentiel; routes with the same formations and steps are ONE route (diploma + its parcours/options, `merge_routes`, 80 % prefix
+  recomputed on the merged routes, serve time); a family rule's school diploma is printed generically with the school « par exemple »
+  (`generic_step`, `SCHOOL_STEP`: ingenieur, commerce, iep); the title = the sheet's masculine / feminine forms (`metiers.titre`,
+  `core.onisep_metier_genre`). Red team `redteam_metier_page.py` (MP1-MP7).
 - **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner
   LIFTED « never one composite score » for this feature only, with guardrails: « estimation du modèle », the MEDIAN of the three
   scenarios with min-max under it, components always shown, sources + years + model version, « données insuffisantes » (no number)
