@@ -775,13 +775,16 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   -> FAP-2009 (sprint 13) -> PCS 2003 (Dares xls) -> the SAME Insee PCS-ESE code, never a guess (2017 split codes unlinked). The RANGE
   over professions, never an average; professions by headcount, never by salary; « en moyenne / pas de médiane », the under-30 band is
   not a starting salary, name links « moins sûr », never « vous gagnerez ». The Dares portraits page refuses robots (owner may commit
-  its file). Red team `redteam_salaires_metier.py` (SM1-SM8).
+  its file). Red team `redteam_salaires_metier.py` (SM1-SM9).
   PR S3 (2026-12-01): the family's professions of the self-employed PCS 2003 groups (1, 2, category 31) are named « à son compte »
   (an independent's income is not a salary: « ces chiffres ne comptent que les salariés »; Insee still has the salaried part of some,
   23x, 311C, 210X); its salaried professions with no Insee row are named « sans salaire publié », never given another's figure.
   Insee publishes NO table PCS 2003 (household, the Dares codes) -> PCS-ESE (PCS-ESE 2017 = 2003 + 17 public codes): a household
-  code the PCS-ESE splits (342e, 342a, 561a, 461a, 543d, 352b, 656a: 40 jobs) is linked only once the owner confirms its split.
+  code the PCS-ESE splits is linked only once the owner confirms its split.
   SM7 reads the groups from Insee's own PCS 2003 files (data/salaires/insee_pcs_*), never from the module's rule.
+  PR S4 (owner, 2026-12-01): `PCS_ESE_SPLITS` = the confirmed splits (342e -> 342f/g/h, 342a -> 342b, 561a -> 561b/c, 461a -> 461b,
+  543d -> 543g/h, 656a -> 656c; 352b is not split, Insee publishes no salary for it): a profession reached that way names the older
+  one (`via`); a new split only with the owner's confirmation. SM9 checks each against Insee's own PCS 2003 / PCS-ESE 2017 lists.
 - **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner
   LIFTED « never one composite score » for this feature only, with guardrails: « estimation du modèle », the MEDIAN of the three
   scenarios with min-max under it, components always shown, sources + years + model version, « données insuffisantes » (no number)
