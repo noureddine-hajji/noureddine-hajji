@@ -39,6 +39,7 @@ DATA_EXT = (".xlsx", ".xls", ".csv", ".zip", ".ods")
 INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/2912545",
                "https://www.insee.fr/fr/information/3637421")
 INSEE_INDEX = ()
+INSEE_TEXT = ("https://www.insee.fr/fr/information/3637421",)
 
 
 def _get_retry(client, url: str, tries: int = 4):
@@ -173,8 +174,11 @@ def main(out: str) -> int:
             insee.append(f"{page}\tstatus 200\t{_title(r.text)}")
             # every link of the page that names a file, kept or not (the probe shows what a filter missed)
             for h in sorted(set(re.findall(r'(?:href|data-url|src)=["\']([^"\']+)["\']', r.text))):
-                if re.search(r"fichier|\.(xlsx?|csv|zip|ods)\b", h, flags=re.I):
+                if re.search(r"fichier|\.(xlsx?|csv|zip|ods)\b|/fr/information/\d+$|/fr/metadonnees/", h, flags=re.I):
                     insee.append(f"  vu {h}")
+            if page in INSEE_TEXT:          # the page's own text, to read where its tables are
+                body = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<(script|style)[^>]*>.*?</\1>", " ", r.text)))
+                (d / "probe" / f"insee_{page.rsplit('/', 1)[-1]}.txt").write_text(body[:30000] + "\n", encoding="utf-8")
             for href, text in sorted(set(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, flags=re.S))):
                 url = href if href.startswith("http") else "https://www.insee.fr" + (href if href.startswith("/") else "/" + href)
                 label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
