@@ -14,6 +14,8 @@ Always on CRAFTED files (a masked cell, an older and a newer year, a sector tota
   SM4 wiring: metiers.detail serves `salaires`, the job page has the « Combien on gagne » tab, both Insee sources registered,
       the data workflow's fingerprint and its workflow_run list name data/salaires, data/salaires is out of the Vercel bundle
   SM5 mutation test
+  SM6 robustness: a build with no salary file (or an empty one) leaves the tables empty and the page silent, never stops the
+      warehouse build (Codex, PR #148)
 """
 from __future__ import annotations
 
@@ -318,6 +320,7 @@ def sm5(c: Ctx):
         ("an average over professions", "for_codes", 'return [min(v), max(v)] if v else None', 'return [sum(v) / len(v), max(v)] if v else None', sm2),
         ("sorted by salary", "for_codes", 'out = sorted(prof.values(), key=lambda p: (-((p.get("prive") or {}).get("eqtp") or 0),',
          'out = sorted(prof.values(), key=lambda p: (-((p.get("prive") or {}).get("moyenne") or 0),', sm2),
+        ("empty sector inserted", "build", "        if rows:          # Codex", "        if True:          # Codex", sm6),
         ("name links not flagged", "for_codes", 'moins_sur = any(c.get("origine") not in (None, "onisep") for c in codes)', "moins_sur = False", sm2),
     ]
     for name, fn, old, new, chk in py:
@@ -377,6 +380,27 @@ def sm5(c: Ctx):
             missed.append(name)
     n = len(py) + len(js)
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
+
+
+@check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148)")
+def sm6(c: Ctx):
+    bad = []
+    empty = Path(tempfile.mkdtemp(prefix="rt_salm_vide_"))
+    try:
+        con = duckdb.connect()
+        con.execute("CREATE SCHEMA core")
+        try:
+            n = SM.build(con, d=empty, sources=empty)
+        except Exception as e:  # noqa: BLE001
+            return False, f"the build stops: {type(e).__name__}: {e}"
+        if n.get("prive") or n.get("public") or con.execute("SELECT count(*) FROM core.salaire_pcs").fetchone()[0]:
+            bad.append("rows from nowhere")
+        if SM.for_codes(con, [{"rome": "X", "fap2009": [{"code": "V0Z60"}]}]) is not None:
+            bad.append("a block served with no table rows")
+        con.close()
+    finally:
+        shutil.rmtree(empty, ignore_errors=True)
+    return not bad, f"{bad}"
 
 
 def run(db: Path | None = None, real: bool = False) -> list[dict]:

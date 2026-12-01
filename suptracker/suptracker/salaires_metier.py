@@ -106,13 +106,15 @@ def build(con, d: Path | None = None, sources: Path | None = None) -> dict:
     n = {}
     for sect, prefix in SECTEURS.items():
         rows, labels = read_sector(d, prefix)
-        con.executemany("INSERT INTO core.salaire_pcs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                        [(sect, k, labels.get(k), v["annee"], v["tous"], v.get("moins_30"), v.get("eqtp"), v.get("eqtp_moins_30"))
-                         for k, v in sorted(rows.items())])
+        if rows:          # Codex, PR #148: a missing or empty file leaves the table empty, never stops the warehouse build
+            con.executemany("INSERT INTO core.salaire_pcs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                            [(sect, k, labels.get(k), v["annee"], v["tous"], v.get("moins_30"), v.get("eqtp"), v.get("eqtp_moins_30"))
+                             for k, v in sorted(rows.items())])
         n[sect] = len(rows)
     if src.exists():
         pairs = read_fap_pcs(src)
-        con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?)", pairs)
+        if pairs:
+            con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?)", pairs)
         n["fap_pcs"] = len(pairs)
     return n
 
