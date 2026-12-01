@@ -769,6 +769,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   Céreq median income (3 and 6 years, NOT full time) lives in this card only (one figure, one place). Never « vous gagnerez ». Recruitment
   firms' salary guides are NOT used (owner, 2026-12-01: reuse reserved, placements-based, executives in Île-de-France). Red team
   `redteam_salaires.py` (SA1-SA5).
+- **Combien on gagne, par métier (PR S2, owner 2026-12-01).** `salaires_metier.py`, job-page tab « Combien on gagne ». Insee salaries
+  per detailed profession (workflow `suptracker-salaires`, data/salaires, out of the bundle, in the data fingerprint): only the MEAN net
+  monthly full-time-equivalent salary is published (no median), private (2025) and public (2024) apart, + the under-30 band. Job -> ROME
+  -> FAP-2009 (sprint 13) -> PCS 2003 (Dares xls) -> the SAME Insee PCS-ESE code, never a guess (2017 split codes unlinked). The RANGE
+  over professions, never an average; professions by headcount, never by salary; « en moyenne / pas de médiane », the under-30 band is
+  not a starting salary, name links « moins sûr », never « vous gagnerez ». The Dares portraits page refuses robots (owner may commit
+  its file). Red team `redteam_salaires_metier.py` (SM1-SM5).
 - **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner
   LIFTED « never one composite score » for this feature only, with guardrails: « estimation du modèle », the MEDIAN of the three
   scenarios with min-max under it, components always shown, sources + years + model version, « données insuffisantes » (no number)

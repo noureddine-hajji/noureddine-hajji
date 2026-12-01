@@ -86,6 +86,7 @@
  "tests/test_robustesse_mutants_3.py": 788,
  "tests/test_robustesse_vue.py": 60,
  "tests/test_salaires.py": 60,
+ "tests/test_salaires_metier.py": 90,
  "tests/test_scale.py": 435,
  "tests/test_securite.py": 429,
  "tests/test_securite_large.py": 36,

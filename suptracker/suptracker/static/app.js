@@ -5961,8 +5961,9 @@ function metierSalairesCard(x) {
   if (x.status !== "ok") return `<div class="card" id="salaires">${head}<p class="small muted">${x.status === "sans_famille" ? "Ce métier n'est relié à aucune famille de métiers officielle : pas de salaire." : "L'Insee ne publie pas de salaire pour les professions de ce métier."}</p></div>`;
   const an = x.annees || {}, fr = x.fourchette || {};
   const span = (r) => (r ? (r[0] === r[1] ? salEur(r[0]) : `${salEur(r[0])} à ${salEur(r[1])}`) : "");
-  const lead = fr.prive ? `<p class="mt-accroche">Entre <strong>${span(fr.prive)}</strong> net par mois en moyenne selon la profession, salariés du privé en ${esc(an.prive)}${x.fourchette_moins_30 ? ` ; <strong>${span(x.fourchette_moins_30)}</strong> pour les moins de 30 ans` : ""}.</p>`
-    : fr.public ? `<p class="mt-accroche">Entre <strong>${span(fr.public)}</strong> net par mois en moyenne selon la profession, fonction publique en ${esc(an.public)}.</p>` : "";
+  const de = (r) => (r[0] === r[1] ? "" : "De ");
+  const lead = fr.prive ? `<p class="mt-accroche">${de(fr.prive)}<strong>${span(fr.prive)}</strong> net par mois en moyenne selon la profession, salariés du privé en ${esc(an.prive)}${x.fourchette_moins_30 ? ` ; <strong>${span(x.fourchette_moins_30)}</strong> pour les moins de 30 ans` : ""}.</p>`
+    : fr.public ? `<p class="mt-accroche">${de(fr.public)}<strong>${span(fr.public)}</strong> net par mois en moyenne selon la profession, fonction publique en ${esc(an.public)}.</p>` : "";
   const cell = (v, l) => `<td class="num" data-label="${l}">${salEur(v)}</td>`;
   const pub = x.professions.some((p) => p.public);
   const rows = x.professions.map((p) => `<tr><td data-label="Profession">${esc(p.libelle || p.pcs)}${p.prive && p.prive.eqtp != null ? `<div class="muted small">${fmt(p.prive.eqtp)} emplois à temps plein dans le privé</div>` : ""}</td>
