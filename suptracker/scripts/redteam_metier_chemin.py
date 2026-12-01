@@ -200,7 +200,8 @@ def mq4(c: Ctx):
     view = view[: view.index("\n}\n")]
     for need in ("Indiquez votre ville dans <a href=\"#/profil\">Mon profil</a>", "Liste nationale", "pas une promesse d'emploi",
                  "pas par chances d'admission", "présentation : Onisep, Idéo (licence ODbL)", "Les « métiers associés » de la fiche Onisep (licence ODbL)",
-                 '${esc(x)}</p>`).join("")', '<a href="#/metiers/${esc(j.id)}">${esc(j.titre)}</a>', "parcoursCard(d.parcours, d, from)",
+                 '<p class="mt-accroche">${esc(d.accroche_courte)}</p>', "${metierBref(d, ints)}${parcoursCard(d.parcours, d, from)}",
+                 '<a href="#/metiers/${esc(j.id)}">${esc(j.titre)}</a>', "parcoursCard(d.parcours, d, from)",
                  "${ville ? \"\" :"):
         if need not in view:
             bad.append(f"missing {need[:50]}")
@@ -225,6 +226,13 @@ def mq4(c: Ctx):
     h, h0 = out
     if "<img" in h or "<img" in h0:
         bad.append("unescaped")
+    # the whole presentation and the interests open the first tab, escaped; nothing when the first sentence is all there is
+    br = node("const esc = " + defs(js, ("esc",)).split("=", 1)[1] + "\n" + defs(js, ("metierBref",)) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      process.stdout.write(JSON.stringify([metierBref(D.a, D.i), metierBref(D.b, []), metierBref(D.b, D.i)]));""",
+              {"a": {"accroche": "Un. " + HOSTILE + "\nDeux", "accroche_courte": "Un."}, "b": {"accroche": "Un.", "accroche_courte": "Un."}, "i": [HOSTILE]})
+    if br is not None and ("<img" in "".join(br) or "&lt;img" not in br[0] or br[1] != "" or "Un." in br[2] or "licence ODbL" not in br[0]):
+        bad.append(f"the presentation card: {br}")
     if "Autres voies" in h or "Autres voies (1)" not in h0:
         bad.append("the came-from route is folded (or the other route not folded without it)")
     if 'la formation que vous regardiez' not in h or not re.search(r'<details class="dip pa-forms" open>[^<]*<summary>Voir les 2 formations', h):
@@ -279,6 +287,8 @@ def mq6(c: Ctx):
         ("a row's establishment unescaped", lambda s: s.replace('<a href="#/f/${esc(cod)}">${esc(etab)}</a>', '<a href="#/f/${esc(cod)}">${etab}</a>', 1), mq4),
         ("every row shown", lambda s: s.replace("paFormRow(x, from, k >= PA_FIRST + (mine ? 1 : 0))", "paFormRow(x, from, false)", 1), mq4),
         ("the town prompt dropped", lambda s: s.replace("${ville ? \"\" :", "${true ? \"\" :", 1), mq4),
+        ("the whole presentation back above the summary", lambda s: s.replace('<p class="mt-accroche">${esc(d.accroche_courte)}</p>', '<p class="mt-accroche">${esc(d.accroche)}</p>', 1), mq4),
+        ("the presentation card unescaped", lambda s: s.replace('ints.map((x) => `<span class="badge">${esc(x)}</span>`)', 'ints.map((x) => `<span class="badge">${x}</span>`)', 1), mq4),
     ]
     orig = c.js
     for name, mut, fn in js:

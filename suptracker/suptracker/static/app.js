@@ -5874,6 +5874,15 @@ function parcoursCard(p, d, from = "") {
     ${regles ? `<ul class="small pa-rules">${regles}</ul>` : ""}${acces}
     ${(p.routes || []).length ? `<p class="muted small">Les voies sont rangées par nombre de places sur Parcoursup ${esc(d.session)} : les premières regroupent 80 % des places. Ce n'est pas le nombre de personnes qui exercent ce métier après chaque voie, que personne ne publie.${m && m.couverture != null ? ` Une voie Parcoursup est trouvée pour ${fmt(100 * m.couverture)} % des ${fmt(m.a_besoin)} métiers qui demandent des études supérieures.` : ""}</p>` : ""}</div>`;
 }
+// PR M3: the sheet's whole presentation and Onisep's interests open the first tab (only its first sentence sits under the title:
+// L'essentiel stays on the first phone screen, red team X7)
+function metierBref(d, ints) {
+  const more = d.accroche && d.accroche !== d.accroche_courte;
+  if (!more && !ints.length) return "";
+  return `<div class="card mt-bref"><h2>Le métier</h2>${more ? d.accroche.split("\n").map((x) => `<p class="mt-accroche">${esc(x)}</p>`).join("") : ""}
+    ${ints.length ? `<p class="small mt-tags"><span class="muted">Centres d'intérêt :</span> ${ints.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
+    <p class="muted small">Source : Onisep, Idéo (licence ODbL).</p></div>`;
+}
 // PR M1: the « Pour commencer » tile counts what « Le chemin vers ce métier » lists (every route, a formation once); without
 // routes (no parcours table) the diplomas tile as before
 function metierDepartTile(d, tile, nForm) {
@@ -5924,12 +5933,11 @@ async function viewMetier(id, from = "") {
   const assoc = Array.isArray(d.associes) ? d.associes : [];
   $view.innerHTML = `<div class="card"><p class="small"><a href="#/metiers">← Autres métiers</a></p>
     <h1>${esc(d.titre || d.nom)}</h1>
-    ${d.accroche ? d.accroche.split("\n").map((x) => `<p class="mt-accroche">${esc(x)}</p>`).join("") : ""}
-    ${ints.length ? `<p class="small mt-tags"><span class="muted">Centres d'intérêt :</span> ${ints.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
-    <p class="small"><a href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a>${d.accroche || ints.length ? ` <span class="muted">· présentation : Onisep, Idéo (licence ODbL)</span>` : ""}</p>
+    ${d.accroche_courte ? `<p class="mt-accroche">${esc(d.accroche_courte)}</p>` : ""}
+    <p class="small"><a href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a>${d.accroche ? ` <span class="muted">· présentation : Onisep, Idéo (licence ODbL)</span>` : ""}</p>
     </div>
     ${summary}${tabbed("metier", [
-      ["formations", "Comment y arriver", `${parcoursCard(d.parcours, d, from)}${status}
+      ["formations", "Comment y arriver", `${metierBref(d, ints)}${parcoursCard(d.parcours, d, from)}${status}
     ${ville ? "" : `<p class="small">Indiquez votre ville dans <a href="#/profil">Mon profil</a> : les formations les plus proches viendront en premier.</p>`}
     <p class="muted small">Liste nationale : un établissement figure parce qu'il prépare le diplôme, pas parce que ses étudiants exercent ce métier. Ce n'est pas une promesse d'emploi. Les formations sont rangées par distance de votre ville, ou par académie et par ville, pas par chances d'admission.</p>
     ${dips}
