@@ -37,9 +37,9 @@ DATA_EXT = (".xlsx", ".xls", ".csv", ".zip", ".ods")
 # PR S3: Insee's PCS pages whose own files are kept: PCS 2003 lists, the PCS 2020 <-> PCS 2003 correspondence tables, the
 # PCS 2020 files (the Insee salary files use the 2017-2020 professions)
 INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/6205275",
-               "https://www.insee.fr/fr/information/6051913")
+               "https://www.insee.fr/fr/information/6051913", "https://www.insee.fr/fr/information/2497958")
 # pages whose links to other Insee information pages are only LISTED in the probe (to find the PCS-ESE 2017 page)
-INSEE_INDEX = ("https://www.insee.fr/fr/information/2406153",)
+INSEE_INDEX = ("https://www.insee.fr/fr/information/2497958",)
 
 
 def _get_retry(client, url: str, tries: int = 4):
@@ -200,7 +200,8 @@ def main(out: str) -> int:
             insee.append(f"{page}\t{'error' if r is None else f'status {r.status_code}'}\t{_title(r.text) if r is not None else ''}")
             if r is not None and r.status_code == 200:
                 for href, text in sorted(set(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, flags=re.S))):
-                    if re.match(r"^(https://www\.insee\.fr)?/fr/(information|statistiques/fichier)/", href):
+                    if re.match(r"^(https://www\.insee\.fr)?/fr/(information|statistiques/fichier)/", href) \
+                            and re.search(r"PCS|passage|correspondance|[Tt]élécharger|fichier", href + text):
                         insee.append(f"  lien {href}\t{re.sub(chr(92) + 's+', ' ', re.sub('<[^>]+>', ' ', text)).strip()}")
         (d / "probe" / "insee_liens.txt").write_text("\n".join(insee) + "\n", encoding="utf-8")
     with open(vf, "w", encoding="utf-8", newline="") as f:
