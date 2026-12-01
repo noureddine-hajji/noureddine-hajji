@@ -37,7 +37,7 @@ def test_catalogue_fields(syn):
     db, _ = syn
     c = duckdb.connect(str(db), read_only=True)
     cat = MT.catalogue(c)
-    assert cat["fields"][6:] == ["titre", "statut", "n_depart"]
+    assert cat["fields"][6:9] == ["titre", "statut", "n_depart"]
     row = next(r for r in cat["rows"] if r[0] == "MET.1")
     assert row[6] == "Comptable" and row[7] == "postbac" and row[8] > 0
 

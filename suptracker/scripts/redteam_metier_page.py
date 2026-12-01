@@ -351,7 +351,8 @@ def mp6(c: Ctx):
         bad.append("the minimum level is repeated under the title")
     if "metierDepartTile(d, tile, nForm)" not in view:
         bad.append("L'essentiel does not use the start count")
-    lst = js[js.index("async function viewMetiers("):]
+    # PR M2: the search list draws each job as a card (metierCard)
+    lst = js[js.index("function metierCard("):]
     lst = lst[: lst.index("\n}\n")]
     if "esc(metierDepart(r))" not in lst or "esc(r[6] || r[1])" not in lst:
         bad.append("the search list does not print the start count or the title")

@@ -1180,3 +1180,18 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 /* audit 6 (Léa): a field says what it is for in one sentence; the method is folded under « En savoir plus » */
 .pf-more { margin-top: 4px; }
 .pf-more > summary { cursor: pointer; text-decoration: underline; }
+/* PR M2 (owner, 2026-12-01): the job search as cards; Onisep's interests and the level bands as pressed pills (.obs-pills) */
+.mt-niv { border: 0; padding: 0; margin: 12px 0 0; min-width: 0; }
+.mt-niv legend { padding: 0; font-weight: 700; }
+.mt-ints { margin-top: 12px; }
+.mt-ints h2 { font-size: var(--fs-md); margin: 0; }
+.mt-pills { margin: 8px 0; }
+.mt-pills button .muted { font-weight: 400; }
+.mt-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; }
+.mt-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
+.mt-card { border: var(--bw) solid var(--edge); border-radius: var(--r-sm); background: var(--surface); padding: 10px 12px; min-width: 0; }
+.mt-title { font-weight: 700; font-size: var(--fs-md); }
+.mt-acc { margin: 4px 0 0; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mt-meta { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.mt-meta .badge { margin: 0; color: var(--ink); border-color: var(--edge); }
+@media (min-width: 721px) { .mt-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

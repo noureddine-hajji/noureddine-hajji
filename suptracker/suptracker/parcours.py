@@ -118,12 +118,7 @@ def read_sources(sources: dict) -> tuple[dict, dict]:
     return forms, jobs, near, acces
 
 
-def plain(html: str | None) -> str:
-    """Onisep's HTML text as plain paragraphs (tags out, entities decoded, one paragraph per line); escaped by the page."""
-    import html as H
-    t = re.sub(r"(?i)<\s*(?:br|/p|/h\d|/li)\s*/?>", "\n", html or "")
-    t = H.unescape(re.sub(r"<[^>]+>", " ", t))
-    return "\n".join(" ".join(x.split()) for x in t.split("\n") if x.strip())
+plain = ON.plain          # Onisep HTML as plain paragraphs (one reader, onisep.plain)
 
 
 def rule_of(sheet: dict) -> tuple | None:
