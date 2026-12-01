@@ -34,6 +34,14 @@ DATASETS = {"prive": "67f85d13377ef83a019ac73f", "fonction_publique": "693766ccd
 HOSTS = {"api.insee.fr", "api-diffusion-catalogue-donnees-externe.insee.fr", "www.insee.fr", "dares.travail-emploi.gouv.fr"}
 DARES_PAGES = ("https://dares.travail-emploi.gouv.fr/donnees/portraits-statistiques-des-metiers",)
 DATA_EXT = (".xlsx", ".xls", ".csv", ".zip", ".ods")
+# PR S3: Insee's pages on the PCS 2003, the PCS-ESE 2017 and the PCS 2020 (their data files hold the passage tables)
+INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/2497952",
+               "https://www.insee.fr/fr/information/6205305", "https://www.insee.fr/fr/information/6208292")
+
+
+def _title(html: str) -> str:
+    m = re.search(r"<title>(.*?)</title>", html or "", flags=re.S)
+    return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
 MAX_BYTES = 40_000_000
 PROBE_ROWS = 400
 
@@ -137,6 +145,44 @@ def main(out: str) -> int:
                     versions.append({"url": url, "sha256": sha, "lu_le": now, "titre": "Dares, portraits statistiques des métiers"})
         (d / "probe").mkdir(exist_ok=True)
         (d / "probe" / "dares_liens.txt").write_text("\n".join(liens) + "\n", encoding="utf-8")
+        # PR S3: the Insee nomenclature pages (PCS 2003, PCS-ESE 2017, PCS 2020) and every data file they link on the Insee
+        # host: the official passage between the 2003 professions and the 2017 ones (codes split in 2017) is read from there
+        insee = []
+        for page in INSEE_PAGES:
+            try:
+                r = client.get(page)
+            except httpx.HTTPError as e:
+                insee.append(f"{page}\terror {type(e).__name__}")
+                continue
+            insee.append(f"{page}\tstatus {r.status_code}\t{_title(r.text)}")
+            if r.status_code != 200:
+                continue
+            for href, text in sorted(set(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, flags=re.S))):
+                url = href if href.startswith("http") else "https://www.insee.fr" + (href if href.startswith("/") else "/" + href)
+                label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
+                if not official(url) or not urlparse(url).path.lower().endswith(DATA_EXT):
+                    continue
+                insee.append(f"  {url}\t{label}")
+                try:
+                    f = client.get(url)
+                except httpx.HTTPError as e:
+                    log.append({url: f"error {type(e).__name__}"})
+                    continue
+                if f.status_code != 200 or not official(str(f.url)):
+                    log.append({url: f"status {f.status_code}"})
+                    continue
+                raw, sha = f.content, hashlib.sha256(f.content).hexdigest()
+                base = f"insee_pcs_{slug(urlparse(url).path.rsplit('/', 1)[-1])}"
+                if raw[:2] == b"PK" and url.lower().endswith(".zip"):
+                    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                        for m in z.namelist():
+                            if not m.endswith("/"):
+                                keep(d, f"{base}__{m}", z.read(m), log)
+                else:
+                    keep(d, base, raw, log)
+                if (url, sha) not in known:
+                    versions.append({"url": url, "sha256": sha, "lu_le": now, "titre": f"Insee, nomenclature PCS : {label}"})
+        (d / "probe" / "insee_liens.txt").write_text("\n".join(insee) + "\n", encoding="utf-8")
     with open(vf, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["url", "sha256", "lu_le", "titre"])
         w.writeheader()
