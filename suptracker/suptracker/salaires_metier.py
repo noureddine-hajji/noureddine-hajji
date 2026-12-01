@@ -80,8 +80,9 @@ def read_sector(d: Path, prefix: str) -> tuple[dict, dict]:
     return {k: v for k, v in out.items() if "tous" in v}, labels
 
 
-def read_fap_pcs(path: Path) -> list[tuple[str, str]]:
-    """(FAP-2009 family, PCS 2003 code upper-cased) from the Dares xls (family column filled down, as sprint 13 reads it)."""
+def read_fap_pcs(path: Path) -> list[tuple[str, str, str]]:
+    """(FAP-2009 family, PCS 2003 code upper-cased, its label) from the Dares xls (family column filled down, as sprint 13
+    reads it)."""
     import xlrd
     sh = xlrd.open_workbook(str(path)).sheet_by_name("Table")
     out, fap = set(), None
@@ -92,8 +93,14 @@ def read_fap_pcs(path: Path) -> list[tuple[str, str]]:
         elif re.match(r"^[A-Z]\d[A-Z]$|^[A-Z]$", r[0]):
             fap = None
         if fap and re.match(r"^\d{3}[a-z]$", r[2]):
-            out.add((fap, r[2].upper()))
+            out.add((fap, r[2].upper(), re.sub(r"\s+", " ", r[3])))
     return sorted(out)
+
+
+def non_salarie(pcs: str) -> bool:
+    """PR S3: a PCS 2003 profession of the non-salaried groups (1 farmers, 2 craftsmen, shopkeepers and business owners,
+    category 31 liberal professions): Insee's salary files never count them (their income is not a salary)."""
+    return pcs[:1] in ("1", "2") or pcs[:2] == "31"
 
 
 def build(con, d: Path | None = None, sources: Path | None = None) -> dict:
@@ -102,7 +109,7 @@ def build(con, d: Path | None = None, sources: Path | None = None) -> dict:
     src = (sources or Path(__file__).resolve().parents[1] / "data" / "sources") / FAP2009_XLS
     con.execute("""CREATE OR REPLACE TABLE core.salaire_pcs (secteur VARCHAR, pcs VARCHAR, libelle VARCHAR, annee INTEGER,
                    moyenne DOUBLE, moyenne_moins_30 DOUBLE, eqtp DOUBLE, eqtp_moins_30 DOUBLE)""")
-    con.execute("CREATE OR REPLACE TABLE core.salaire_fap_pcs (fap2009 VARCHAR, pcs VARCHAR)")
+    con.execute("CREATE OR REPLACE TABLE core.salaire_fap_pcs (fap2009 VARCHAR, pcs VARCHAR, libelle VARCHAR)")
     n = {}
     for sect, prefix in SECTEURS.items():
         rows, labels = read_sector(d, prefix)
@@ -114,7 +121,7 @@ def build(con, d: Path | None = None, sources: Path | None = None) -> dict:
     if src.exists():
         pairs = read_fap_pcs(src)
         if pairs:
-            con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?)", pairs)
+            con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?, ?)", pairs)
         n["fap_pcs"] = len(pairs)
     return n
 
@@ -147,9 +154,16 @@ def for_codes(con, codes: list[dict]) -> dict | None:
         p["libelle"] = p["libelle"] or lib
     out = sorted(prof.values(), key=lambda p: (-((p.get("prive") or {}).get("eqtp") or 0), -((p.get("public") or {}).get("eqtp") or 0),
                                                 p["libelle"] or "", p["pcs"]))
+    # PR S3: the professions of the families exercised on one's own account: never a salary, named so the range is read right
+    try:
+        compte = con.execute(f"""SELECT DISTINCT pcs, libelle FROM core.salaire_fap_pcs WHERE fap2009 IN ({q})""", faps).fetchall()
+    except Exception:  # noqa: BLE001 - warehouse built before PR S3 (no label column)
+        compte = []
+    a_son_compte = sorted(({"pcs": c, "libelle": lib} for c, lib in compte if non_salarie(c)), key=lambda x: (x["libelle"] or "", x["pcs"]))
     def span(sect, key):
         v = [p[sect][key] for p in out if p.get(sect) and p[sect].get(key) is not None]
         return [min(v), max(v)] if v else None
-    return {"status": "ok" if out else "sans_salaire", "familles": faps, "moins_sur": moins_sur, "professions": out,
+    status = "ok" if out else "a_son_compte" if a_son_compte and all(non_salarie(c) for c, _ in compte) else "sans_salaire"
+    return {"status": status, "familles": faps, "moins_sur": moins_sur, "professions": out, "a_son_compte": a_son_compte,
             "fourchette": {s: span(s, "moyenne") for s in SECTEURS}, "fourchette_moins_30": span("prive", "moins_30"),
             "annees": {s: next((p[s]["annee"] for p in out if p.get(s)), None) for s in SECTEURS}}

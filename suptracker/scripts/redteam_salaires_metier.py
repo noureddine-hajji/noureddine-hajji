@@ -87,6 +87,12 @@ def crafted_files(d: Path) -> None:
          ["_T", "F_A", m, "A", "F", "FRANCE", "431A", "_T", "_T", "_T", "XDC", "_T", "2024", "3600"]])
 
 
+# (FAP-2009, PCS 2003, label): 215A / 311A are non-salaried professions (one with a hostile label), S0Z20 has nothing else
+CRAFTED_PAIRS = [("V0Z60", "431A", "Infirmiers"), ("V0Z60", "311C", "Dentistes"), ("T1Z60", "541B", "x"), ("T1Z60", "541A", "x"),
+                 ("V0Z60", "215A", f"Artisans boulangers {HOSTILE}"), ("V0Z60", "311A", "Médecins libéraux spécialistes"),
+                 ("S0Z20", "215A", f"Artisans boulangers {HOSTILE}")]
+
+
 class Ctx:
     def __init__(self, db: Path | None, real: bool, js: str | None = None):
         self.real = real
@@ -102,8 +108,7 @@ class Ctx:
             self.con.execute("CREATE SCHEMA core")
             SM.build(self.con, d=self.dir)
             self.con.execute("DELETE FROM core.salaire_fap_pcs")
-            self.con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?)",
-                                 [("V0Z60", "431A"), ("V0Z60", "311C"), ("T1Z60", "541B"), ("T1Z60", "541A")])
+            self.con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?, ?)", CRAFTED_PAIRS)
 
 
 # ------------------------------------------------------------------------------------------- the red team's own readings
@@ -171,7 +176,7 @@ def sm1(c: Ctx):
 @check("SM2 link: own xls parse and own join; professions, figures, range = min-max, order by headcount")
 def sm2(c: Ctx):
     bad, jobs = [], 0
-    pairs = own_fap_pcs() if c.real else {("V0Z60", "431A"), ("V0Z60", "311C"), ("T1Z60", "541B"), ("T1Z60", "541A")}
+    pairs = own_fap_pcs() if c.real else {(f, p) for f, p, _l in CRAFTED_PAIRS}
     if c.real:
         stored = set(c.con.execute("SELECT fap2009, pcs FROM core.salaire_fap_pcs").fetchall())
         if stored != pairs:
