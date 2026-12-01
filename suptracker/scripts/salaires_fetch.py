@@ -34,12 +34,11 @@ DATASETS = {"prive": "67f85d13377ef83a019ac73f", "fonction_publique": "693766ccd
 HOSTS = {"api.insee.fr", "api-diffusion-catalogue-donnees-externe.insee.fr", "www.insee.fr", "dares.travail-emploi.gouv.fr"}
 DARES_PAGES = ("https://dares.travail-emploi.gouv.fr/donnees/portraits-statistiques-des-metiers",)
 DATA_EXT = (".xlsx", ".xls", ".csv", ".zip", ".ods")
-# PR S3: Insee's PCS pages whose own files are kept: PCS 2003 lists, the PCS 2020 <-> PCS 2003 correspondence tables, the
-# PCS 2020 files (the Insee salary files use the 2017-2020 professions)
-INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/6205275",
-               "https://www.insee.fr/fr/information/6051913", "https://www.insee.fr/fr/information/2497958")
-# pages whose links to other Insee information pages are only LISTED in the probe (to find the PCS-ESE 2017 page)
-INSEE_INDEX = ("https://www.insee.fr/fr/information/2497958",)
+# PR S3: Insee's PCS pages whose own files are kept: the PCS 2003 lists (its groups name the non-salaried professions), the
+# PCS-ESE 2017 files (the professions of the Insee salary files) and the tables of correspondence between PCS-ESE versions
+INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/2912545",
+               "https://www.insee.fr/fr/information/3637421")
+INSEE_INDEX = ()
 
 
 def _get_retry(client, url: str, tries: int = 4):
