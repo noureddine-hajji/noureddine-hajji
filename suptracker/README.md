@@ -5794,11 +5794,27 @@ The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.de
   71 public ones (2024), with the under-30 band. The newest file of each dataset is read.
 - **Link:** job ROME codes -> FAP-2009 families (sprint 13) -> PCS 2003 professions of each family (Dares xls « Table de
   correspondance PCS-2003, Rome-V3 vers Fap-2009 ») -> the Insee PCS-ESE code of the same code. A 2017 split code the table does not
-  carry gets no link. 832 of the 1,124 Onisep jobs get at least one profession with a salary.
+  carry gets no link. 932 of the 1,124 Onisep jobs get at least one profession with a salary (measured 2026-12-01).
 - **Page:** the range over professions (lowest - highest mean, never an average), then each profession with its private mean, its
   under-30 mean and its public mean when published, ordered by headcount (never by salary); « en moyenne », « pas de médiane », the
   under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
 - The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
 
-Red team `scripts/redteam_salaires_metier.py` (SM1-SM5: own parse of the Insee files and of the Dares xls, own join, Node render,
-wiring, 11 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM8: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 21 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+
+### What the figures leave out (PR S3, owner 2026-12-01)
+
+- **Own account.** Many professions of a job's families belong to the self-employed groups of the PCS 2003 (1 farmers, 2 craftsmen,
+  shopkeepers and business owners, category 31 liberal professions). An independent's income is not a salary: the card names these
+  professions, folded, and says the figures count only employees (292 jobs). Insee still publishes the salaried part of some of them
+  (salaried dentists 311C, company heads paid as employees 23x, « artisans salariés de leur entreprise » 210X). A job whose
+  professions are all of these groups and have no figure says « Ce métier s'exerce à son compte ».
+- **No figure.** The salaried professions of the families that the Insee files do not carry are named, folded (237 jobs), never given
+  another profession's figure. The search for an official passage: Insee says PCS-ESE 2017 = PCS-ESE 2003 plus 17 public-service codes
+  (« Table de correspondance 2003/2017 », kept in data/salaires), and publishes NO table between the household PCS 2003 the Dares
+  tables use and the PCS-ESE. The 40 jobs without a salary all reach one of 7 household codes the PCS-ESE splits (342e, 342a, 561a,
+  461a, 543d, 352b, 656a): they keep « pas de salaire publié » until the owner confirms each split.
+- The workflow now also keeps the Insee PCS 2003 lists (levels 1-4), the PCS-ESE 2017 lists and the added-codes file
+  (`insee_pcs_*`, registered as `insee_pcs_nomenclatures`); red team SM7 reads the self-employed groups from Insee's own level-4 ->
+  level-1/2 file, never from the module's digit rule.

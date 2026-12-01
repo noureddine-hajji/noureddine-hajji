@@ -5955,21 +5955,29 @@ function metierEmploiTile(d, tile, r2030, n2030) {
 // PR S2 (owner, 2026-12-01): « Combien on gagne » — the Insee MEAN net monthly salary (full-time equivalent) of each profession of
 // the job's official families, private sector and civil service apart, with the under-30s of the same profession; the RANGE over
 // professions, never an average; professions by headcount, never by salary; never « vous gagnerez »
-// PR S3: the professions of the job's families exercised on one's own account (farmers, craftsmen, shopkeepers, business
-// owners, liberal professions): their income is not a salary, so the Insee figures never count them; named, folded
+// PR S3: the professions of the job's families often exercised on one's own account (farmers, craftsmen, shopkeepers, business
+// owners, liberal professions): an independent's income is not a salary, the Insee figures count only employees; named, folded
 function salCompteNote(x) {
   const l = x.a_son_compte || [];
   if (!l.length) return "";
   const intro = x.status === "a_son_compte"
     ? "Ce métier s'exerce à son compte : les revenus des indépendants ne sont pas des salaires, l'Insee n'en publie pas ici."
-    : "Une partie des personnes qui font ce métier travaillent à leur compte. Leurs revenus ne sont pas des salaires : ces chiffres ne les comptent pas.";
+    : x.status === "ok" ? "Une partie des personnes qui font ce métier travaillent à leur compte. Leurs revenus ne sont pas des salaires : ces chiffres ne comptent que les salariés."
+    : "Une partie des personnes qui font ce métier travaillent à leur compte : leurs revenus ne sont pas des salaires.";
   return `<p class="small sal-compte">${intro}</p><details class="small sal-compte-liste"><summary>Professions exercées à son compte (${fmt(l.length)})</summary><ul>${l.map((p) => `<li>${esc(p.libelle || p.pcs)}</li>`).join("")}</ul></details>`;
+}
+// PR S3: the salaried professions of the job's families with no Insee figure (a 2003 profession the salary nomenclature splits,
+// or one Insee does not publish): named, folded, never given another profession's figure
+function salSansChiffre(x) {
+  const l = x.sans_chiffre || [];
+  if (!l.length) return "";
+  return `<details class="small sal-sans"><summary>Professions sans salaire publié par l'Insee (${fmt(l.length)})</summary><p>Leur code de 2003 a été découpé dans la nomenclature des salaires, ou l'Insee ne publie pas leur salaire : aucun chiffre n'est repris d'une autre profession.</p><ul>${l.map((p) => `<li>${esc(p.libelle || p.pcs)}</li>`).join("")}</ul></details>`;
 }
 function metierSalairesCard(x) {
   if (!x) return "";
   const head = `<h2>Combien gagnent les salariés de ce métier ?</h2>`;
   if (x.status === "a_son_compte") return `<div class="card" id="salaires">${head}${salCompteNote(x)}</div>`;
-  if (x.status !== "ok") return `<div class="card" id="salaires">${head}<p class="small muted">${x.status === "sans_famille" ? "Ce métier n'est relié à aucune famille de métiers officielle : pas de salaire." : "L'Insee ne publie pas de salaire pour les professions de ce métier."}</p></div>`;
+  if (x.status !== "ok") return `<div class="card" id="salaires">${head}<p class="small muted">${x.status === "sans_famille" ? "Ce métier n'est relié à aucune famille de métiers officielle : pas de salaire." : "L'Insee ne publie pas de salaire pour les professions de ce métier."}</p>${x.status === "sans_famille" ? "" : salSansChiffre(x) + salCompteNote(x)}</div>`;
   const an = x.annees || {}, fr = x.fourchette || {};
   const span = (r) => (r ? (r[0] === r[1] ? salEur(r[0]) : `${salEur(r[0])} à ${salEur(r[1])}`) : "");
   const de = (r) => (r[0] === r[1] ? "" : "De ");
@@ -5979,7 +5987,7 @@ function metierSalairesCard(x) {
   const pub = x.professions.some((p) => p.public);
   const rows = x.professions.map((p) => `<tr><td data-label="Profession">${esc(p.libelle || p.pcs)}${p.prive && p.prive.eqtp != null ? `<div class="muted small">${fmt(p.prive.eqtp)} emplois à temps plein dans le privé</div>` : ""}</td>
     ${cell(p.prive && p.prive.moyenne, `Privé, tous âges (${esc(an.prive)})`)}${cell(p.prive && p.prive.moins_30, "Privé, moins de 30 ans")}${pub ? cell(p.public && p.public.moyenne, `Fonction publique (${esc(an.public)})`) : ""}</tr>`).join("");
-  return `<div class="card" id="salaires">${head}${lead}${salCompteNote(x)}
+  return `<div class="card" id="salaires">${head}${lead}${salCompteNote(x)}${salSansChiffre(x)}
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Profession</th><th class="num">Privé, tous âges${an.prive ? ` (${esc(an.prive)})` : ""}</th><th class="num">Privé, moins de 30 ans</th>${pub ? `<th class="num">Fonction publique${an.public ? ` (${esc(an.public)})` : ""}</th>` : ""}</tr>${rows}</table></div>
     <p class="muted small">Salaire net par mois, ramené à un temps plein, en moyenne : quelques très hauts salaires tirent la moyenne vers le haut, et l'Insee ne publie pas de médiane par profession. « Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi. Les professions sont celles de la nomenclature officielle reliée à ce métier : elles regroupent parfois d'autres métiers proches. Ce sont des salaires passés, pas ce que vous gagnerez.${x.moins_sur ? " Le lien entre ce métier et ses codes officiels a été fait par son nom : il est moins sûr." : ""}</p>
     <p class="muted small">Source : Insee, salaires dans le secteur privé et dans la fonction publique par catégorie socioprofessionnelle détaillée (licence ouverte) ; lien métier-profession : tables officielles de France Travail et de la Dares.</p></div>`;

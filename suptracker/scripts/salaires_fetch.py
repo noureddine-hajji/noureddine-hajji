@@ -34,12 +34,12 @@ DATASETS = {"prive": "67f85d13377ef83a019ac73f", "fonction_publique": "693766ccd
 HOSTS = {"api.insee.fr", "api-diffusion-catalogue-donnees-externe.insee.fr", "www.insee.fr", "dares.travail-emploi.gouv.fr"}
 DARES_PAGES = ("https://dares.travail-emploi.gouv.fr/donnees/portraits-statistiques-des-metiers",)
 DATA_EXT = (".xlsx", ".xls", ".csv", ".zip", ".ods")
-# PR S3: Insee's PCS pages whose own files are kept: the PCS 2003 lists (its groups name the non-salaried professions), the
-# PCS-ESE 2017 files (the professions of the Insee salary files) and the tables of correspondence between PCS-ESE versions
+# PR S3: Insee's PCS pages whose files are kept: the PCS 2003 lists (its groups name the non-salaried professions), the
+# PCS-ESE 2017 lists (the professions of the salary files) and the « 2003/2017 » page (PCS-ESE 2017 = PCS-ESE 2003 plus 17
+# public-service codes, in Insee's words). Insee publishes no table between the household PCS 2003 (the Dares tables' codes)
+# and the PCS-ESE: a 2003 code the PCS-ESE splits gets no salary unless the owner confirms its split (salaires_metier).
 INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/2912545",
-               "https://www.insee.fr/fr/information/3057834", "https://www.insee.fr/fr/information/3637408")
-INSEE_INDEX = ()
-INSEE_TEXT = ("https://www.insee.fr/fr/information/3637408",)
+               "https://www.insee.fr/fr/information/3057834")
 
 
 def _get_retry(client, url: str, tries: int = 4):
@@ -163,8 +163,8 @@ def main(out: str) -> int:
                     versions.append({"url": url, "sha256": sha, "lu_le": now, "titre": "Dares, portraits statistiques des métiers"})
         (d / "probe").mkdir(exist_ok=True)
         (d / "probe" / "dares_liens.txt").write_text("\n".join(liens) + "\n", encoding="utf-8")
-        # PR S3: the Insee PCS pages that hold the nomenclature files (PCS 2003 lists, PCS-ESE 2017 lists and the correspondence
-        # tables); only the data files these three pages link on the Insee host are kept
+        # PR S3: the Insee PCS pages that hold the nomenclature files (PCS 2003 lists, PCS-ESE 2017 lists, the 17 codes PCS-ESE
+        # 2017 adds to PCS-ESE 2003); only the data files these three pages link on the Insee host are kept
         insee = []
         for page in INSEE_PAGES:
             r = _get_retry(client, page)
@@ -172,16 +172,6 @@ def main(out: str) -> int:
                 insee.append(f"{page}\t{'error' if r is None else f'status {r.status_code}'}")
                 continue
             insee.append(f"{page}\tstatus 200\t{_title(r.text)}")
-            # every link of the page that names a file, kept or not (the probe shows what a filter missed)
-            for h in sorted(set(re.findall(r'(?:href|data-url|src)=["\']([^"\']+)["\']', r.text))):
-                if re.search(r"fichier|\.(xlsx?|csv|zip|ods)\b|/fr/information/\d+$|/fr/metadonnees/", h, flags=re.I):
-                    insee.append(f"  vu {h}")
-            if page in INSEE_TEXT:          # the page's own text, to read where its tables are
-                body = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<(script|style)[^>]*>.*?</\1>", " ", r.text)))
-                raw_html = re.sub(r"(?s)<(script|style)[^>]*>.*?</\1>", "", r.text)
-                i = raw_html.rfind("2003/2017")
-                raw_html = raw_html[max(0, i - 4000): i + 2000] if i >= 0 else raw_html[:20000]
-                (d / "probe" / f"insee_{page.rsplit('/', 1)[-1]}.txt").write_text(body[:30000] + "\n----\n" + raw_html + "\n", encoding="utf-8")
             for href, text in sorted(set(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, flags=re.S))):
                 url = href if href.startswith("http") else "https://www.insee.fr" + (href if href.startswith("/") else "/" + href)
                 label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
@@ -204,14 +194,6 @@ def main(out: str) -> int:
                     keep(d, base, raw, log)
                 if (url, sha) not in known:
                     versions.append({"url": url, "sha256": sha, "lu_le": now, "titre": f"Insee, nomenclature PCS : {label}"})
-        for page in INSEE_INDEX:
-            r = _get_retry(client, page)
-            insee.append(f"{page}\t{'error' if r is None else f'status {r.status_code}'}\t{_title(r.text) if r is not None else ''}")
-            if r is not None and r.status_code == 200:
-                for href, text in sorted(set(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, flags=re.S))):
-                    if re.match(r"^(https://www\.insee\.fr)?/fr/(information|statistiques/fichier)/", href) \
-                            and re.search(r"PCS|passage|correspondance|[Tt]élécharger|fichier", href + text):
-                        insee.append(f"  lien {href}\t{re.sub(chr(92) + 's+', ' ', re.sub('<[^>]+>', ' ', text)).strip()}")
         (d / "probe" / "insee_liens.txt").write_text("\n".join(insee) + "\n", encoding="utf-8")
     with open(vf, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["url", "sha256", "lu_le", "titre"])
