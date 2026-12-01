@@ -37,9 +37,9 @@ DATA_EXT = (".xlsx", ".xls", ".csv", ".zip", ".ods")
 # PR S3: Insee's PCS pages whose own files are kept: the PCS 2003 lists (its groups name the non-salaried professions), the
 # PCS-ESE 2017 files (the professions of the Insee salary files) and the tables of correspondence between PCS-ESE versions
 INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/2912545",
-               "https://www.insee.fr/fr/information/3637421")
+               "https://www.insee.fr/fr/information/3057834")
 INSEE_INDEX = ()
-INSEE_TEXT = ("https://www.insee.fr/fr/information/3637421",)
+INSEE_TEXT = ("https://www.insee.fr/fr/information/3057834",)
 
 
 def _get_retry(client, url: str, tries: int = 4):
