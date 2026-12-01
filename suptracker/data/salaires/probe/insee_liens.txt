@@ -1,9 +1,98 @@
 https://www.insee.fr/fr/information/2400059	status 200	Télécharger les fichiers de la PCS 2003 | Insee
+  page https://www.insee.fr/fr/information/2016811	Nomenclatures
+  page https://www.insee.fr/fr/information/2406147	Nomenclature d’activités française
+  page https://www.insee.fr/fr/information/2406153	Nomenclatures des professions et catégories socioprofessionnelles
+  page https://www.insee.fr/fr/information/2493969	Nomenclature agrégée - NA, 2008
+  page https://www.insee.fr/fr/information/2497952	La PCS 2003
+  page https://www.insee.fr/fr/information/2862863	Tables de passage
+  page https://www.insee.fr/fr/information/6208292	La nomenclature PCS
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_c_n4_n1.xls	(xls, 39 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n1.xls	(xls, 2 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n2.xls	(xls, 3 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n3.xls	(xls, 5 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n4.xls	(xls, 72 Ko)
 https://www.insee.fr/fr/information/2497952	status 200	La PCS 2003 | Insee
+  page https://www.insee.fr/fr/information/2016811	Nomenclatures
+  page https://www.insee.fr/fr/information/2400059	Télécharger les fichiers de la PCS 2003 Télécharger les fichiers de la PCS 2003
+  page https://www.insee.fr/fr/information/2406147	Nomenclature d’activités française
+  page https://www.insee.fr/fr/information/2406153	Nomenclatures des professions et catégories socioprofessionnelles
+  page https://www.insee.fr/fr/information/2493969	Nomenclature agrégée - NA, 2008
+  page https://www.insee.fr/fr/information/2862863	Tables de passage
+  page https://www.insee.fr/fr/information/6205275	tables de correspondances
+  page https://www.insee.fr/fr/information/6208292	La nomenclature PCS
 https://www.insee.fr/fr/information/6205305	status 200	La PCS 2020 | Insee
+  page https://www.insee.fr/fr/information/2016811	Nomenclatures
+  page https://www.insee.fr/fr/information/2406147	Nomenclature d’activités française
+  page https://www.insee.fr/fr/information/2406153	Nomenclatures des professions et catégories socioprofessionnelles
+  page https://www.insee.fr/fr/information/2493969	Nomenclature agrégée - NA, 2008
+  page https://www.insee.fr/fr/information/2862863	Tables de passage
+  page https://www.insee.fr/fr/information/6051716	Consulter les catégorisations complémentaires à la PCS 2020 Les catégorisations complémentaires à la PCS 2020
+  page https://www.insee.fr/fr/information/6051913	Télécharger les fichiers de la PCS 2020 Télécharger les fichiers de la PCS
+  page https://www.insee.fr/fr/information/6205275	tables de correspondances
+  page https://www.insee.fr/fr/information/6208292	La nomenclature PCS
+  page https://www.insee.fr/fr/information/6450559	Comment coder la PCS 2020 Toutes les informations et outils pour collecter l’information utile et la codifier
+  page https://www.insee.fr/fr/information/8292892	Les tables de correspondance de la PCS 2020 vers ISCO
+  page https://www.insee.fr/fr/information/4497076?sommaire=4497095	Courrier des statistiques N4 - 2020 : La nomenclature socioprofessionnelle 2020
 https://www.insee.fr/fr/information/6208292	status 200	La nomenclature PCS | Insee
+  page https://www.insee.fr/fr/information/2016811	Nomenclatures
+  page https://www.insee.fr/fr/information/2406147	Nomenclature d’activités française
+  page https://www.insee.fr/fr/information/2406153	Nomenclatures des professions et catégories socioprofessionnelles
+  page https://www.insee.fr/fr/information/2493969	Nomenclature agrégée - NA, 2008
+  page https://www.insee.fr/fr/information/2497952	La PCS 2003 La nomenclature des professions et catégories socioprofessionnelles (PCS) de 2003
+  page https://www.insee.fr/fr/information/2862863	Tables de passage
+  page https://www.insee.fr/fr/information/6205275	Télécharger les tables de correspondance Tables de correspondance entre la PCS 2020 et la PCS 2003
+  page https://www.insee.fr/fr/information/6205305	La PCS 2020 La nomenclature des professions et catégories socioprofessionnelles (PCS) de 2020
+https://www.insee.fr/fr/information/2016811	status 200	Nomenclatures | Insee
+https://www.insee.fr/fr/information/2406147	status 200	Nomenclature d’activités française | Insee
+https://www.insee.fr/fr/information/2406153	status 200	Nomenclatures des professions et catégories socioprofessionnelles | Insee
+https://www.insee.fr/fr/information/2493969	status 200	Nomenclature agrégée - NA, 2008 | Insee
+https://www.insee.fr/fr/information/2862863	status 200	Tables de passage | Insee
+  https://www.insee.fr/fr/statistiques/fichier/2862863/CNA-table_de_passage.xls	(xls, 9 Mo)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/CNA-table_de_passage_juin24.xls	(xls, 4 Mo)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/CNT-table_de_passage.xls	(xls, 500 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Comptes_nationaux_annuels_table_de_passage_2010_2014.xls	(xls, 9 Mo)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/IPPI_PM_fev18.xls	(xls, 396 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/IPSE_PM_2010-2015.xls	(xls, 146 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/IPSE_base_2010-2015.xls	(xls, 313 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table de passage_APU.xls	(xls, 12 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_CNT.xlsx	(xlsx, 73 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_Consommation_des_menages.xlsx	(xlsx, 6 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_ICA_VOV_IPS_2015.xls	(xls, 698 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_ICPC_2015-2021.xlsx	(xlsx, 18 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_IPAMPA_2015.xls	(xls, 122 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_IPI_2010_2015.xls	(xls, 453 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_de_passage_IPPAP_2015.xls	(xls, 93 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_ICA-IPS-VOV_B15-B21_mars24.ods	(ods, 123 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPAMPA_B15-B20.ods	(ods, 23 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPI_B15-B21_mars24.xlsx	(xlsx, 81 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPAP_B15-B20.ods	(ods, 19 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPI_PM_fev24.xlsx	(xlsx, 34 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPI_fev18.xls	(xls, 961 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPI_mars24.xlsx	(xlsx, 113 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_IPPMP.xls	(xls, 55 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passage_des_principales_series_IPC_2015_et_2025_FR.xls	(xls, 11 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Table_passsage_IPEA_B15-B21_mai24.ods	(ods, 27 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/Tableau de correspondance des index Divers.xls	(xls, 25 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/coeff-raccord-ipc.xls	(xls, 318 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/comparaison_codes_BDM.xls	(xls, 61 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/ica2016.zip	(zip, 171 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/ipc2015.xls	(xls, 604 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/ipc2015_v2.xls	(xls, 637 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/passage_defm.xls	(xls, 56 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/table_de_passage_Acemo.xls	(xls, 62 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/table_de_passage_ICT_2012-2016.xls	(xls, 15 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_ hotels_annuel.xls	(xls, 107 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_IPSE.xlsx	(xlsx, 36 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_IPSE_PM.xlsx	(xlsx, 16 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_campings-AHCT.xlsx	(xlsx, 23 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_conso_menages.xls	(xls, 29 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_creation_entreprises_avril2022.xlsx	(xlsx, 52 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/table_passage_icpc_2010_2015.xls	(xls, 25 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/tableau de correspondance des index bt.xls	(xls, 31 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2862863/tableau de correspondance des index tp.xls	(xls, 21 Ko)
+https://www.insee.fr/fr/information/6205275	status 500	500 Internal Server Error
+https://www.insee.fr/fr/information/6051716	status 500	500 Internal Server Error
+https://www.insee.fr/fr/information/6051913	status 500	500 Internal Server Error
+https://www.insee.fr/fr/information/6450559	status 500	500 Internal Server Error
+https://www.insee.fr/fr/information/8292892	status 500	500 Internal Server Error
+https://www.insee.fr/fr/information/4497076?sommaire=4497095	status 500	500 Internal Server Error
