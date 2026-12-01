@@ -171,6 +171,10 @@ def main(out: str) -> int:
                 insee.append(f"{page}\t{'error' if r is None else f'status {r.status_code}'}")
                 continue
             insee.append(f"{page}\tstatus 200\t{_title(r.text)}")
+            # every link of the page that names a file, kept or not (the probe shows what a filter missed)
+            for h in sorted(set(re.findall(r'(?:href|data-url|src)=["\']([^"\']+)["\']', r.text))):
+                if re.search(r"fichier|\.(xlsx?|csv|zip|ods)\b", h, flags=re.I):
+                    insee.append(f"  vu {h}")
             for href, text in sorted(set(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, flags=re.S))):
                 url = href if href.startswith("http") else "https://www.insee.fr" + (href if href.startswith("/") else "/" + href)
                 label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
