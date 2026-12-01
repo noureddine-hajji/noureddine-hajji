@@ -37,6 +37,7 @@ DATA_EXT = (".xlsx", ".xls", ".csv", ".zip", ".ods")
 # PR S3: Insee's pages on the PCS 2003, the PCS-ESE 2017 and the PCS 2020 (their data files hold the passage tables)
 INSEE_PAGES = ("https://www.insee.fr/fr/information/2400059", "https://www.insee.fr/fr/information/2497952",
                "https://www.insee.fr/fr/information/6205305", "https://www.insee.fr/fr/information/6208292")
+MAX_INSEE_PAGES = 40
 
 
 def _title(html: str) -> str:
@@ -147,8 +148,12 @@ def main(out: str) -> int:
         (d / "probe" / "dares_liens.txt").write_text("\n".join(liens) + "\n", encoding="utf-8")
         # PR S3: the Insee nomenclature pages (PCS 2003, PCS-ESE 2017, PCS 2020) and every data file they link on the Insee
         # host: the official passage between the 2003 professions and the 2017 ones (codes split in 2017) is read from there
-        insee = []
-        for page in INSEE_PAGES:
+        insee, pages, seen = [], list(INSEE_PAGES), set()
+        while pages and len(seen) < MAX_INSEE_PAGES:
+            page = pages.pop(0)
+            if page in seen:
+                continue
+            seen.add(page)
             try:
                 r = client.get(page)
             except httpx.HTTPError as e:
@@ -159,7 +164,14 @@ def main(out: str) -> int:
                 continue
             for href, text in sorted(set(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, flags=re.S))):
                 url = href if href.startswith("http") else "https://www.insee.fr" + (href if href.startswith("/") else "/" + href)
+                url = url.split("#", 1)[0]
                 label = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
+                # one level of the Insee information pages about the PCS (their own sub-pages hold the passage tables)
+                if page in INSEE_PAGES and official(url) and re.match(r"^/fr/information/\d+$", urlparse(url).path) \
+                        and re.search(r"PCS|passage|correspondance|nomenclature", label, flags=re.I):
+                    insee.append(f"  page {url}\t{label}")
+                    pages.append(url)
+                    continue
                 if not official(url) or not urlparse(url).path.lower().endswith(DATA_EXT):
                     continue
                 insee.append(f"  {url}\t{label}")
