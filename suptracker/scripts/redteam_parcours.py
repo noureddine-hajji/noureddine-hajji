@@ -84,7 +84,7 @@ class Ctx:
             con.execute("CREATE SCHEMA core")
             for (t,) in con.execute("SELECT table_name FROM duckdb_tables() WHERE database_name = 'w' AND schema_name = 'core' AND "
                                     "table_name IN ('formation_year', 'onisep_metier', 'onisep_formation_metier', 'onisep_link', "
-                                    "'onisep_formation')").fetchall():
+                                    "'onisep_formation', 'cartographie')").fetchall():   # cartographie: carte.ville_cours (Codex, PR #145)
                 con.execute(f"CREATE VIEW core.{t} AS SELECT * FROM w.core.{t}")
             pa.build(con)
             self._built = {key: (pa, con)}
@@ -387,7 +387,9 @@ HOSTILE = "<img src=x onerror=alert(1)>"
 
 @check("PA6 page: escaped, statuses worded, Onisep links noopener, 80 % sentence only with routes, measure from data, vouvoiement")
 def pa6(c: Ctx):
-    defs = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "PA_HOW", "paRoute", "parcoursCard"))
+    # PR M3: a route's rows are ordered (paOrder) and drawn (paFormRow) with the vœu button; no town or list in this run
+    defs = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "PA_HOW", "PA_FIRST", "haversineKm",
+                                             "villeLabel", "villeDepart", "voeuButton", "paOrder", "paFormRow", "paRoute", "parcoursCard"))
     route = {"entree": "ps:PASS", "etapes": [{"id": "FOR.1", "libelle": "DE " + HOSTILE, "niveau": "bac + 9"}], "comment": "regle",
              "regle": "sante_mmopk", "principale": True,
              "entree_info": {"libelle": "PASS " + HOSTILE, "n_formations": 287, "places": 26646, "recherche": "PASS"},
@@ -399,7 +401,7 @@ def pa6(c: Ctx):
               "regles": [{"id": "sante_mmopk", "texte": "Texte " + HOSTILE}], "acces": "Accès\n" + HOSTILE, "mesure": mes},
              {"statut": "sans_postbac", "routes": [], "cibles": cib, "voisins": [], "regles": [], "acces": None, "mesure": mes},
              {"statut": "hors_parcoursup", "routes": [], "cibles": [], "voisins": [], "regles": [], "acces": "x", "mesure": mes}, None]
-    prog = "const store = { get: (k, d) => d };\n" + defs + """
+    prog = "const store = { get: (k, d) => d };\nconst voeux = { has: () => false, get: () => [], MAX: 10 };\n" + defs + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       process.stdout.write(JSON.stringify(D.map((p) => parcoursCard(p, { session: 2025 }))));"""
     out = node(prog, cases)
@@ -437,7 +439,7 @@ def pa7(c: Ctx):
         bad.append("build.py")
     if '"parcours": PA.for_metier(con, mid)' not in (ROOT / "suptracker" / "metiers.py").read_text():
         bad.append("metiers.detail")
-    if "${parcoursCard(d.parcours, d)}" not in c.js:
+    if "${parcoursCard(d.parcours, d, from)}" not in c.js:
         bad.append("job page")
     from suptracker import sources
     s = next((x for x in sources.SOURCES if x["key"] == "onisep"), None)
@@ -475,7 +477,7 @@ SOURCE_MUTANTS = [
      "[(\"PASS\", None, None), (\"Licence\", None, None)],\n     \"Les études de médecine", "PA3"),
     ("js", "step unescaped", "<span class=\"pa-step\">${esc(s.libelle)}", "<span class=\"pa-step\">${s.libelle}", "PA6"),
     ("js", "formation row unescaped", "<a href=\"#/f/${esc(cod)}\">${esc(etab)}</a>", "<a href=\"#/f/${esc(cod)}\">${etab}</a>", "PA6"),
-    ("js", "formation title unescaped", "${lib ? ` · ${esc(lib)}` : \"\"}", "${lib ? ` · ${lib}` : \"\"}", "PA6"),
+    ("js", "formation title unescaped", "${lib ? `${esc(lib)} · ` : \"\"}", "${lib ? `${lib} · ` : \"\"}", "PA6"),
     ("pa", "entry list ignores the programme", "        sql += \" AND coalesce(y.fil_lib_voe_acc, '') = ?\"\n        args.append(parts[2])",
      "        pass", "PA4"),
     ("pa", "architecture for computing jobs", "and not any(re.search(x, v) for x in excl for v in folded)", "and True", "PA5"),

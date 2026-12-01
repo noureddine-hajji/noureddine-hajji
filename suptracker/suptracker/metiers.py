@@ -168,7 +168,7 @@ def detail(con, met_id: str) -> dict | None:
     noms = dict(con.execute(f"SELECT met_id, nom FROM core.onisep_metier WHERE met_id IN ({', '.join('?' * len(ass.get(mid, [])))})",
                             ass[mid]).fetchall()) if ass.get(mid) else {}
     gen = _genres(con) if noms else {}
-    return {"accroche": acc.get(mid), "interets": [interest_label(lab) for _i, lab in ints.get(mid, [])],
+    return {"accroche": acc.get(mid), "accroche_courte": first_sentence(acc.get(mid)), "interets": [interest_label(lab) for _i, lab in ints.get(mid, [])],
             # PR M2/M3: Onisep's « métiers associés » that are sheets of the catalogue, by title
             "associes": sorted(({"id": x, "titre": titre(noms[x], *gen.get(x, (None, None)))} for x in ass.get(mid, []) if x in noms),
                                key=lambda j: fold(j["titre"])),

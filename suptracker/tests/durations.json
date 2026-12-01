@@ -46,6 +46,7 @@
  "tests/test_lycee.py": 205,
  "tests/test_masque.py": 19,
  "tests/test_mentions.py": 272,
+ "tests/test_metier_chemin.py": 150,
  "tests/test_metier_page.py": 180,
  "tests/test_metier_recherche.py": 150,
  "tests/test_metiers.py": 224,

@@ -5811,22 +5811,42 @@ async function viewMetiers(id, from = "") {
 // route. A job that needs no higher studies says so and links the Onisep sheet of its diploma (outside Parcoursup).
 const PA_HOW = { direct: "le diplôme se prépare directement sur Parcoursup", graphe: "chaîne des poursuites d'études de l'Onisep",
   regle: "voie d'accès officielle de ce type de diplôme", nom: "voie d'accès officielle, d'après le nom du métier", voisin: "voie d'un métier proche (Onisep)" };
-function paRoute(r, d) {
+// PR M3 (owner, 2026-12-01): ONE list of formations per route, the route drawn as steps. The rows are the entry's own
+// formations (the group its count sums), each with its official access rate and places as published and the vœu button; the
+// formation the student came from first, then the nearest to the town of « Mon profil » (computed here, the town never sent),
+// else the profile's académie first; never an order by a figure. The first PA_FIRST rows show, the others on demand.
+const PA_FIRST = 10;
+function paOrder(rows, from) {
+  const v = villeDepart(), prof = store.get("profile", {}) || {};
+  const home = typeof prof.academie === "string" ? prof.academie : "";
+  const km = (f) => (v && Number.isFinite(f[7]) && Number.isFinite(f[8]) ? haversineKm(v.lat, v.lon, f[7], f[8]) : null);
+  const out = rows.map((f, i) => ({ f, i, km: km(f) }));
+  out.sort((a, b) => (b.f[0] === from) - (a.f[0] === from)
+    || (v ? (a.km ?? 1e9) - (b.km ?? 1e9) : (b.f[3] === home) - (a.f[3] === home)) || a.i - b.i);
+  return { rows: out, how: v ? `les plus proches de ${villeLabel(v)} d'abord` : home ? "votre académie d'abord" : "par académie et par ville" };
+}
+function paFormRow({ f, km }, from, hide) {
+  const [cod, etab, ville, acad, places, lib, taux] = f;
+  return `<li class="pa-f"${hide ? " hidden" : ""}><div class="pa-f-main"><a href="#/f/${esc(cod)}">${esc(etab)}</a>${cod === from ? ' <span class="badge exact">la formation que vous regardiez</span>' : ""}
+    <div class="muted small">${lib ? `${esc(lib)} · ` : ""}${esc(ville || "")}${acad ? ` (${esc(acadLabel(acad))})` : ""}${km != null ? ` · ${fmt(Math.round(km))} km` : ""}</div>
+    <div class="small">Taux d'accès ${taux != null ? `${fmt(taux)} %` : "non publié"}${places != null ? ` · ${fmt(places)} places` : ""}</div></div>${voeuButton(cod)}</li>`;
+}
+function paRoute(r, d, from = "") {
   const e = r.entree_info || {};
   // PR M1: a step reached through ONE school's diploma is named generically, the school « par exemple » (parcours.generic_step)
-  const steps = (r.etapes || []).map((s) => `<span class="pa-step">${esc(s.libelle)}${s.niveau ? ` <span class="muted">(${esc(s.niveau)})</span>` : ""}${s.exemple ? ` <span class="muted small">par exemple : ${esc(s.exemple)}</span>` : ""}</span>`);
+  const steps = (r.etapes || []).map((s) => `<li><span class="pa-k">Puis</span> <span class="pa-step">${esc(s.libelle)}${s.niveau ? ` <span class="muted">(${esc(s.niveau)})</span>` : ""}</span>${s.exemple ? `<div class="muted small">par exemple : ${esc(s.exemple)}</div>` : ""}</li>`);
   // PR M1: the parcours / options Onisep publishes apart but the same Parcoursup formations prepare: one route (merge_routes)
   const vars = Array.isArray(e.variantes) && e.variantes.length ? `<div class="small pa-var">${e.mot ? `${fmt(e.variantes.length)} ${e.mot === "option" && e.variantes.length > 1 ? "options" : e.mot === "option" ? "option" : "parcours"} : ` : "Aussi : "}${e.variantes.map(esc).join(" · ")}</div>` : "";
   // the entry's own formations, exactly the group its count and places count (Codex: a search on its label found only part)
-  const prof = store.get("profile", {}) || {};
-  const home = typeof prof.academie === "string" ? prof.academie : "";
-  const rows = (r.formations || []).slice().sort((a, b) => (b[3] === home) - (a[3] === home));
-  const list = rows.length ? `<details class="dip pa-forms"><summary>Voir ${rows.length < e.n_formations ? `${fmt(rows.length)} des ${fmt(e.n_formations)}` : `les ${fmt(rows.length)}`} formation${rows.length > 1 ? "s" : ""}${home ? ` (votre académie d'abord)` : ""}</summary>
-    <ul class="small pa-flist">${rows.map(([cod, etab, ville, acad, places, lib]) => `<li><a href="#/f/${esc(cod)}">${esc(etab)}</a>${lib ? ` · ${esc(lib)}` : ""} · ${esc(ville || "")}${acad ? ` (${esc(acadLabel(acad))})` : ""}${places != null ? ` · ${fmt(places)} places` : ""}</li>`).join("")}</ul></details>` : "";
-  return `<li class="pa-route"><div class="pa-chain"><strong class="pa-entry">${esc(e.libelle || "")}</strong>${steps.length ? ` <span aria-hidden="true">→</span> ${steps.join(' <span aria-hidden="true">→</span> ')}` : ""}</div>${vars}
-    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} sur Parcoursup ${esc(d.session)} · ${fmt(e.places)} places · ${esc(PA_HOW[r.comment] || "")}</div>${list}</li>`;
+  const { rows, how } = paOrder(r.formations || [], from);
+  const mine = rows.some((x) => x.f[0] === from);
+  const list = rows.length ? `<details class="dip pa-forms"${mine ? " open" : ""}><summary>Voir ${rows.length < e.n_formations ? `${fmt(rows.length)} des ${fmt(e.n_formations)}` : `les ${fmt(rows.length)}`} formation${rows.length > 1 ? "s" : ""} <span class="muted small">(${esc(how)})</span></summary>
+    <ul class="pa-flist">${rows.map((x, k) => paFormRow(x, from, k >= PA_FIRST + (mine ? 1 : 0))).join("")}</ul>
+    ${rows.length > PA_FIRST + (mine ? 1 : 0) ? `<button type="button" class="btn-sec" data-pa-more>Voir les ${fmt(rows.length - PA_FIRST - (mine ? 1 : 0))} autres formations</button>` : ""}</details>` : "";
+  return `<li class="pa-route"><ol class="pa-steps"><li><span class="pa-k">Après le bac</span> <strong class="pa-entry">${esc(e.libelle || "")}</strong>${vars}
+    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} sur Parcoursup ${esc(d.session)} · ${fmt(e.places)} places · ${esc(PA_HOW[r.comment] || "")}</div></li>${steps.join("")}</ol>${list}</li>`;
 }
-function parcoursCard(p, d) {
+function parcoursCard(p, d, from = "") {
   if (!p) return "";
   const main = (p.routes || []).filter((r) => r.principale), rest = (p.routes || []).filter((r) => !r.principale);
   const PA_CIBLES = 3;                                                 // the first diplomas, the others counted
@@ -5842,14 +5862,26 @@ function parcoursCard(p, d) {
     head = `<p class="small">Les études commencent sur Parcoursup par une de ces voies, puis passent par les étapes indiquées.${cibles ? ` Diplôme visé : ${cibles}.` : ""}</p>`;
   }
   const voisins = (p.voisins || []).length ? `<p class="small muted">L'Onisep ne relie aucun diplôme à ce métier : ces voies sont celles de métiers proches (${p.voisins.map((v) => `<a href="#/metiers/${esc(v.id)}">${esc(v.nom || v.id)}</a>`).join(", ")}).</p>` : "";
-  const routes = main.length ? `${p.statut === "sans_postbac" ? `<h3>Pour aller plus loin après le bac</h3>` : `<h3>Les voies principales</h3>`}<ul class="pa-list">${main.map((r) => paRoute(r, d)).join("")}</ul>` : "";
-  const more = rest.length ? `<details class="dip"><summary>Autres voies (${fmt(rest.length)})</summary><ul class="pa-list">${rest.map((r) => paRoute(r, d)).join("")}</ul></details>` : "";
+  // a route holding the formation the student came from is never folded under « Autres voies »
+  const has = (r) => !!from && (r.formations || []).some((f) => f[0] === from);
+  const open = main.concat(rest.filter(has)), folded = rest.filter((r) => !has(r));
+  const routes = open.length ? `${p.statut === "sans_postbac" ? `<h3>Pour aller plus loin après le bac</h3>` : `<h3>Les voies principales</h3>`}<ul class="pa-list">${open.map((r) => paRoute(r, d, from)).join("")}</ul>` : "";
+  const more = folded.length ? `<details class="dip"><summary>Autres voies (${fmt(folded.length)})</summary><ul class="pa-list">${folded.map((r) => paRoute(r, d, from)).join("")}</ul></details>` : "";
   const regles = (p.regles || []).map((g) => `<li>${esc(g.texte)}</li>`).join("");
   const acces = p.acces ? `<details class="dip"><summary>Ce que dit l'Onisep sur l'accès au métier</summary>${p.acces.split("\n").map((x) => `<p class="small">${esc(x)}</p>`).join("")}<p class="muted small">Source : Onisep, Idéo (licence ODbL).</p></details>` : "";
   const m = p.mesure;
   return `<div class="card pa-card"><h2>Le chemin vers ce métier</h2>${head}${voisins}${routes}${more}
     ${regles ? `<ul class="small pa-rules">${regles}</ul>` : ""}${acces}
     ${(p.routes || []).length ? `<p class="muted small">Les voies sont rangées par nombre de places sur Parcoursup ${esc(d.session)} : les premières regroupent 80 % des places. Ce n'est pas le nombre de personnes qui exercent ce métier après chaque voie, que personne ne publie.${m && m.couverture != null ? ` Une voie Parcoursup est trouvée pour ${fmt(100 * m.couverture)} % des ${fmt(m.a_besoin)} métiers qui demandent des études supérieures.` : ""}</p>` : ""}</div>`;
+}
+// PR M3: the sheet's whole presentation and Onisep's interests open the first tab (only its first sentence sits under the title:
+// L'essentiel stays on the first phone screen, red team X7)
+function metierBref(d, ints) {
+  const more = d.accroche && d.accroche !== d.accroche_courte;
+  if (!more && !ints.length) return "";
+  return `<div class="card mt-bref"><h2>Le métier</h2>${more ? d.accroche.split("\n").map((x) => `<p class="mt-accroche">${esc(x)}</p>`).join("") : ""}
+    ${ints.length ? `<p class="small mt-tags"><span class="muted">Centres d'intérêt :</span> ${ints.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</p>` : ""}
+    <p class="muted small">Source : Onisep, Idéo (licence ODbL).</p></div>`;
 }
 // PR M1: the « Pour commencer » tile counts what « Le chemin vers ce métier » lists (every route, a formation once); without
 // routes (no parcours table) the diplomas tile as before
@@ -5871,27 +5903,12 @@ async function viewMetier(id, from = "") {
     return;
   }
   if ($view.dataset.rendered !== marker) return;                       // the user navigated meanwhile
-  const p = store.get("profile", {}) || {};
-  const home = typeof p.academie === "string" ? p.academie : "";
-  const onlyHome = !!home && store.get("metierHome", false);           // the académie stays in the browser
-  const dip = (x) => {
-    // the formation the student came from is always shown, first (its page links here), whatever the filter or the cap
-    const mine = x.formations.filter((f) => f.cod_aff_form === from);
-    const rest = (onlyHome ? x.formations.filter((f) => f.academie === home) : x.formations).filter((f) => f.cod_aff_form !== from);
-    const rows = [...mine, ...rest];
-    const shown = rows.slice(0, 40 + mine.length);
-    const forms = !x.parcoursup ? `<p class="muted small">Diplôme hors Parcoursup (il se prépare après un premier diplôme, ou dans une école) : pas de formation listée ici.</p>`
-      : !rows.length ? `<p class="muted small">Aucune formation de ce diplôme dans votre académie.</p>`
-      : `<div class="scroll"><table><tr><th>Formation ${d.session}</th><th class="num">Taux d'accès</th><th class="num">Places</th><th><span class="sr-only">Actions</span></th></tr>
-        ${shown.map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>${f.cod_aff_form === from ? ' <span class="badge exact">la formation que vous regardiez</span>' : ""}<div class="muted small">${esc(f.filiere)}${f.complement ? ` · ${esc(f.complement)}` : ""} · ${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}</div></td>
-          <td class="num">${f.taux_acces_ens != null ? `${fmt(f.taux_acces_ens)} %` : "—"}</td><td class="num">${f.capa_fin != null ? fmt(f.capa_fin) : "—"}</td><td>${voeuButton(f.cod_aff_form)}</td></tr>`).join("")}</table></div>
-        ${rows.length > shown.length ? `<p class="muted small">${fmt(shown.length)} formations affichées sur ${fmt(rows.length)}${home && !onlyHome ? " : cochez « mon académie seulement » pour resserrer" : ""}.</p>` : ""}`;
-    // lot 2: one folded block per diploma (open when it holds the formation the student came from)
-    const open = !!mine.length || d.diplomes.length === 1;
-    return `<details class="dip"${open ? " open" : ""}><summary><span class="dip-title">${esc(x.libelle)}</span>
-      <span class="muted small">${esc(x.niveau || "niveau non précisé")}${x.parcoursup ? ` · ${fmt(x.formations.length)} formation(s) Parcoursup` : " · hors Parcoursup"}</span></summary>
-      <p class="small"><a href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep ↗</a>${x.acces ? ` · <strong>${esc(MT_ACCES[x.acces])}</strong>` : ""}</p>${forms}</details>`;
-  };
+  // PR M3: the diplomas Onisep ties to the job, folded under one heading: their formations are listed once, under the routes
+  // (every one of them is in a route: measured on 2026-12-01, red team MQ3), so the page no longer lists them twice
+  const dip = (x) => `<li><span class="dip-title">${esc(x.libelle)}</span> <span class="muted small">(${esc(x.niveau || "niveau non précisé")})${x.parcoursup ? ` · ${fmt(x.formations.length)} formation${x.formations.length > 1 ? "s" : ""} Parcoursup` : " · hors Parcoursup"}</span>
+      · <a href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep ↗</a>${x.acces ? ` · <strong>${esc(MT_ACCES[x.acces])}</strong>` : ""}</li>`;
+  const dips = d.diplomes.length ? `<details class="dip"><summary>Les diplômes cités par l'Onisep (${fmt(d.diplomes.length)})</summary><ul class="small mt-dips">${d.diplomes.map(dip).join("")}</ul></details>` : "";
+  const ville = villeDepart();
   const status = d.status === "sans_diplome" ? `<div class="info">L'Onisep ne relie aucune fiche diplôme à ce métier.</div>`
     : d.status === "hors_parcoursup" ? `<div class="info">Les diplômes qui mènent à ce métier ne sont pas sur Parcoursup (ils se préparent après un premier diplôme, ou dans une école) : regardez leur fiche Onisep.</div>` : "";
   const nForm = d.n_formations;                                       // distinct formations (one may prepare several diplomas)
@@ -5910,22 +5927,29 @@ async function viewMetier(id, from = "") {
       ${tile("avenir", "Tâches exposées à l'IA", iaSpan || "—", iaSpan ? "note de 0 à 1 des tâches (Organisation internationale du travail), pas un risque de perte d'emploi" : "pas de note pour ce métier")}
       ${robustesseTile(d.robustesse)}
     </div></section>`;
-  // PR M1: the sheet's masculine and feminine forms as the title (metiers.titre); the minimum level lives in L'essentiel only
+  // PR M1: the sheet's masculine and feminine forms as the title (metiers.titre); the minimum level lives in L'essentiel only.
+  // PR M3: the sheet's own presentation and Onisep's interests under it, as published (ODbL)
+  const ints = Array.isArray(d.interets) ? d.interets : [];
+  const assoc = Array.isArray(d.associes) ? d.associes : [];
   $view.innerHTML = `<div class="card"><p class="small"><a href="#/metiers">← Autres métiers</a></p>
     <h1>${esc(d.titre || d.nom)}</h1>
-    <p class="small"><a href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a></p>
+    ${d.accroche_courte ? `<p class="mt-accroche">${esc(d.accroche_courte)}</p>` : ""}
+    <p class="small"><a href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a>${d.accroche ? ` <span class="muted">· présentation : Onisep, Idéo (licence ODbL)</span>` : ""}</p>
     </div>
     ${summary}${tabbed("metier", [
-      ["formations", "Diplômes et formations", `${parcoursCard(d.parcours, d)}${status}
-    ${home ? `<label class="small"><input type="checkbox" id="mhome" ${onlyHome ? "checked" : ""}> Mon académie seulement (${esc(acadLabel(home))})</label>` : ""}
-    <p class="muted small">Liste nationale : un établissement figure parce qu'il prépare le diplôme, pas parce que ses étudiants exercent ce métier. Ce n'est pas une promesse d'emploi. Les formations sont rangées par académie et par ville, pas par chances d'admission.</p>
-    ${d.diplomes.map(dip).join("")}
+      ["formations", "Comment y arriver", `${metierBref(d, ints)}${parcoursCard(d.parcours, d, from)}${status}
+    ${ville ? "" : `<p class="small">Indiquez votre ville dans <a href="#/profil">Mon profil</a> : les formations les plus proches viendront en premier.</p>`}
+    <p class="muted small">Liste nationale : un établissement figure parce qu'il prépare le diplôme, pas parce que ses étudiants exercent ce métier. Ce n'est pas une promesse d'emploi. Les formations sont rangées par distance de votre ville, ou par académie et par ville, pas par chances d'admission.</p>
+    ${dips}
     <p class="muted small">Source : Onisep, Idéo (licence ODbL) ; formations Parcoursup ${d.session}.</p>`],
       ["avenir", "Avenir du métier", `${robustesseCard(d.robustesse)}${emploi2030Card(d.emploi2030)}${bmoCard(d.bmo)}${iaCard(d.ia)}${codesCard(d.codes)}`],
-    ])}${nextSteps("metier", /^https:\/\//.test(d.url || "") ? [{ href: d.url, text: "Lire la fiche du métier sur le site de l'Onisep" }] : [])}`;
+    ])}${assoc.length ? `<div class="card"><h2>Métiers proches</h2><ul class="mt-assoc">${assoc.map((j) => `<li><a href="#/metiers/${esc(j.id)}">${esc(j.titre)}</a></li>`).join("")}</ul>
+      <p class="muted small">Les « métiers associés » de la fiche Onisep (licence ODbL).</p></div>` : ""}${nextSteps("metier", /^https:\/\//.test(d.url || "") ? [{ href: d.url, text: "Lire la fiche du métier sur le site de l'Onisep" }] : [])}`;
   bindTabs("metier");
-  const h = document.getElementById("mhome");
-  if (h) h.onchange = () => { store.set("metierHome", h.checked); viewMetier(id, from); };
+  // PR M3: the rows beyond the first PA_FIRST of a route, on demand
+  $view.querySelectorAll("[data-pa-more]").forEach((b) => {
+    b.onclick = () => { b.previousElementSibling.querySelectorAll("li[hidden]").forEach((li) => { li.hidden = false; }); b.remove(); };
+  });
   bindVoeuButton(() => viewMetier(id, from));
 }
 

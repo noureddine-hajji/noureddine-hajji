@@ -527,7 +527,8 @@ process.stdout.write(JSON.stringify(out));"""
     groups = all(f'["{k}", "' in vf for k in ("admission", "reussite", "emploi", "historique")) and 'bindTabs("fiche");' in vf
     fill = "if (!opts.inline && p) fillZoneTile(d.target);" in js
     vm = js[js.index("async function viewMetier("):js.index("// ---- Sprint 15")]
-    job = ("const nForm = d.n_formations;" in vm and '<details class="dip"${open ? " open" : ""}>' in vm and "const open = !!mine.length" in vm and 'bindTabs("metier");' in vm
+    # PR M3: the diplomas are ONE folded list (their formations are listed once, under the routes)
+    job = ("const nForm = d.n_formations;" in vm and '<details class="dip"><summary>Les diplômes cités par l\'Onisep' in vm and 'bindTabs("metier");' in vm
            and "${summary}${tabbed(\"metier\"" in vm and "${esc(x.libelle)}" in vm)
     ok = (tiles == 5 and words and figures and zone_slot and pill and neutral and roles and bool(first_open) and planb and order
           and groups and fill and job)
@@ -556,7 +557,7 @@ DESIGN_MUTANTS = [
     ("every panel shown", '${n ? " hidden" : ""}>${html}</div>', ">${html}</div>", ("js", (x12,))),
     ("job summary counts a formation once per diploma", "const nForm = d.n_formations;",
      "const nForm = d.diplomes.reduce((s, x) => s + (x.parcoursup ? x.formations.length : 0), 0);", ("js", (x12,))),
-    ("job diplomas unfolded", '<details class="dip"${open ? " open" : ""}>', '<details class="dip" open>', ("js", (x12,))),
+    ("job diplomas unfolded", '<details class="dip"><summary>Les diplômes cités par l\'Onisep', '<details class="dip" open><summary>Les diplômes cités par l\'Onisep', ("js", (x12,))),
 ]
 
 
