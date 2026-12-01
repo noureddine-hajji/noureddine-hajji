@@ -4,27 +4,9 @@ https://www.insee.fr/fr/information/2400059	status 200	Télécharger les fichier
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n2.xls	(xls, 3 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n3.xls	(xls, 5 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n4.xls	(xls, 72 Ko)
-https://www.insee.fr/fr/information/6205275	status 200	Télécharger les tables de correspondance | Insee
-  https://www.insee.fr/fr/statistiques/fichier/6205275/matrice_P2003_P2020.csv	(csv, 18 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6205275/matrice_P2003_P2020.xlsx	(xlsx, 100 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6205275/matrice_P2020_P2003.csv	(csv, 18 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6205275/matrice_P2020_P2003.xlsx	(xlsx, 106 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6205275/table_passage_2003_2020.xlsx	(xlsx, 605 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6205275/table_passage_2020_2003.xlsx	(xlsx, 70 Ko)
-https://www.insee.fr/fr/information/6051913	status 200	Télécharger les fichiers de la PCS 2020 | Insee
-  https://www.insee.fr/fr/statistiques/fichier/6051913/G8 - Ensemble des modifications du guide.ods	(ods, 51 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6051913/Nomenclature_4Nemboites_PCS2020.xlsx	(xlsx, 27 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6051913/Nomenclature_N1_PCS2020.xlsx	(xlsx, 6 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6051913/Nomenclature_N2_PCS2020.xlsx	(xlsx, 6 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6051913/Nomenclature_N3_PCS2020.xlsx	(xlsx, 27 Ko)
-  https://www.insee.fr/fr/statistiques/fichier/6051913/Nomenclature_N4_PCS2020.xlsx	(xlsx, 34 Ko)
-https://www.insee.fr/fr/information/2497958	status 200	Nomenclatures des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics | Insee
-https://www.insee.fr/fr/information/2497958	status 200	Nomenclatures des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics | Insee
-  lien /fr/information/2862863	Tables de passage
-  lien /fr/information/2912545	Télécharger les fichiers de&nbsp;la&nbsp;PCS-ESE&nbsp;en vigueur Télécharger les fichiers de la nomenclature des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics (PCS-ESE) de 2017
-  lien /fr/information/3591226	Consulter et télécharger la base Sirene
-  lien /fr/information/3636665	Historique des modifications Liste des modifications apportées à&nbsp;la&nbsp;PCS-ESE
-  lien /fr/information/3636926	Présentation générale de la&nbsp;PCS-ESE Informations sur l'utilisation et le rôle de la PCS-ESE
-  lien /fr/information/3637408	Versions antérieures de la PCS-ESE 1982&nbsp;et&nbsp;2003 Consulter et télécharger les fichiers de la nomenclature des professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics (PCS-ESE) de 1982 et 2003
-  lien /fr/information/3637421	Télécharger les tables de&nbsp;correspondance Tables de correspondance entre les différentes versions de la PCS-ESE
-  lien /fr/information/7672015	Téléchargement de fichiers
+https://www.insee.fr/fr/information/2912545	status 200	Professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics - PCS-ESE 2017 | Insee
+  https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste.xls	(xls, 76 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n1.xls	(xls, 13 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n2.xls	(xls, 15 Ko)
+  https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n3.xls	(xls, 72 Ko)
+https://www.insee.fr/fr/information/3637421	status 200	Tables de correspondance de la PCS-ESE | Insee
