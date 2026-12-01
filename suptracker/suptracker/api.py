@@ -38,6 +38,7 @@ from . import poursuite as PO
 from . import passerelles as PA
 from . import licence_master as LM
 from . import insertion as INS
+from . import salaires as SAL
 from . import glossary as G
 from . import evidence as EV
 from . import calibration as CAL
@@ -377,6 +378,14 @@ METHODOLOGY = {
         "la discipline d'une licence vient des tableaux de réussite. Ce ne sont pas les élèves de cette formation : ce sont "
         "tous ceux dont c'est le plus haut diplôme. Quelqu'un qui poursuit ses études rejoint un autre groupe. Les petits "
         "groupes reposent sur peu de réponses. Ce sont des résultats passés, pas des chances."),
+    "salaires": (
+        "Le ministère de l'Enseignement supérieur (InserSup) publie le salaire des diplômés à partir des déclarations des "
+        "employeurs : salaire net mensuel, ramené à un temps plein, des diplômés en emploi salarié en France, 18 mois après "
+        "le diplôme. Il donne trois repères : un quart gagnait moins que le premier, la moitié moins que le deuxième (la "
+        "médiane), un quart plus que le troisième. Les petits effectifs sont masqués. Le salaire n'est publié que pour des "
+        "promotions plus anciennes que les taux d'emploi, et pas pour le BUT. Le Céreq donne, pour la France entière, le "
+        "revenu mensuel médian des jeunes en emploi 3 et 6 ans après la fin des études, selon leur plus haut diplôme : il "
+        "n'est pas ramené à un temps plein. Ce sont des salaires passés, pas ce que vous gagnerez."),
     "prevision": (
         "Prévision pour la campagne suivante (la dernière publiée + 1) : pour chaque indicateur publié avec au moins deux "
         "campagnes d'historique, une fourchette à 80 %. Le point de départ est la moyenne des deux dernières campagnes, la "
@@ -841,6 +850,8 @@ def formation(cod: str, session: int | None = None):
             "passerelles": PA.for_licence(_con().cursor(), rec["cod_aff_form"], rec.get("fili"), rec.get("contrat_etab")),
             "licence_master": LM.for_licence(_con().cursor(), rec["cod_aff_form"], rec.get("fili"), rec.get("contrat_etab")),
             "insertion": _insertion_block(rec),
+            # PR S1 (owner, 2026-12-01): what the graduates earned (InserSup, as published); the Céreq figure stays in "cereq"
+            "salaires": SAL.for_formation(_con().cursor(), rec["cod_aff_form"], rec.get("fili"), rec.get("contrat_etab")),
             "prevision": PV.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             "cereq": CQ.for_formation(_con().cursor(), rec["cod_aff_form"]),
             "metiers": ON.for_formation(_con().cursor(), rec["cod_aff_form"]),
