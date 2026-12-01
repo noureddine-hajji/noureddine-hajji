@@ -340,8 +340,118 @@ def entry_formations(con, key: str, session: int) -> list[dict]:
     return [list(r) for r in rows]                       # compact rows: [code, establishment, town, académie, places, label]
 
 
+# PR M1 (owner, 2026-12-01): what the job page prints, read from the stored routes at serve time (no rebuild, PA4 keeps checking
+# the stored JSON).
+# 1. A family rule reaches the entry through ONE school's diploma that Onisep cites (« diplôme d'ingénieur de l'Institut
+#    d'ingénierie informatique de Limoges »): the step is printed under the diploma's generic name, the school « par exemple ».
+#    One fixed rule per family, on the folded label; anything else keeps its own name.
+SCHOOL_STEP = {
+    "ingenieur": (r"^diplome d ingenieur\b", "diplôme d'ingénieur"),
+    "commerce": (r"^diplome\b", "diplôme d'école de commerce"),
+    "iep": (r"^diplome de l institut d etudes politiques\b", "diplôme d'institut d'études politiques (IEP)"),
+}
+# 2. Routes whose entries are the SAME formations by the same steps are one route: Onisep publishes a BUT parcours by parcours
+#    and a BTS option by option, all prepared by the same Parcoursup formations (SIES publishes neither). Their labels become
+#    the diploma + its parcours or options.
+VARIANT = re.compile(r"^(.+?) (parcours|option) (.+)$")
+
+
+def generic_step(route: dict) -> dict:
+    """The route with its last step under its generic name when a family rule reaches it through one school's diploma."""
+    rule = SCHOOL_STEP.get(route.get("regle"))
+    if not rule or not route["etapes"]:
+        return route
+    last = route["etapes"][-1]
+    if not re.search(rule[0], _fold(last["libelle"])) or _fold(last["libelle"]) == _fold(rule[1]):
+        return route
+    return dict(route, etapes=route["etapes"][:-1] + [dict(last, libelle=rule[1], exemple=last["libelle"])])
+
+
+def merged_label(labels: list[str]) -> tuple[str, list[str], str | None]:
+    """(label, variants, word): « BUT informatique » + its parcours when every label is that diploma + « parcours … » (or
+    « option … »), else the first label and the others as they are."""
+    hits = [VARIANT.match(x) for x in labels]
+    if all(hits) and len({h.group(1) for h in hits}) == 1:
+        words = {h.group(2) for h in hits}
+        return hits[0].group(1), [h.group(3) for h in hits], words.pop() if len(words) == 1 else None
+    return labels[0], labels[1:], None
+
+
+def merge_routes(routes: list[dict], codes: dict) -> list[dict]:
+    """Routes with the same formations (codes[entree]) and the same steps as one route, re-ranked by places, the first ones
+    gathering MAIN_SHARE of the places open (the same rule as the build, now without counting a formation twice)."""
+    groups: dict = {}
+    for r in routes:
+        key = (codes.get(r["entree"], frozenset({r["entree"]})), tuple(_fold(x["libelle"]) for x in r["etapes"]))
+        groups.setdefault(key, []).append(r)
+    out = []
+    for rs in groups.values():
+        r = dict(rs[0])
+        if len(rs) > 1:
+            labs = [x["entree_info"]["libelle"] if x.get("entree_info") else x["entree"] for x in rs]
+            lab, var, word = merged_label(sorted(dict.fromkeys(labs), key=_fold))
+            r["entrees"] = [x["entree"] for x in rs]
+            r["entree_info"] = dict(r["entree_info"] or {}, libelle=lab, variantes=var, mot=word)
+        out.append(r)
+    places = lambda r: (r.get("entree_info") or {}).get("places") or 0
+    out.sort(key=lambda r: (-places(r), _fold((r.get("entree_info") or {}).get("libelle"))))
+    total, cum = sum(places(r) for r in out), 0
+    for r in out:
+        r["principale"] = total == 0 or cum < MAIN_SHARE * total
+        cum += places(r)
+    return out
+
+
+def entry_codes(con, keys, session: int) -> dict:
+    """{entry: frozenset of its formation codes} for the given entries (the group each entry counts)."""
+    out = {}
+    for k in keys:
+        sql, args = entry_codes_sql(k)
+        out[k] = frozenset(c for (c,) in con.execute(sql, [session, *args]).fetchall())
+    return out
+
+
+_START: dict = {}
+
+
+def start_counts(con) -> dict:
+    """{job: (status, number of DISTINCT formations of the latest campaign where its studies can start)}: the union of its
+    routes' entries, a formation counted once (BUT parcours share theirs). Built once per warehouse."""
+    if not ON._has(con, "parcours_metier"):
+        return {}
+    from . import carte                                   # carte imports much of the package: read it here
+    def build():
+        session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+        link = defaultdict(set)
+        for fid, cod in con.execute("SELECT DISTINCT for_id, cod_aff_form FROM core.onisep_link WHERE session = ?", [session]).fetchall():
+            link[fid].add(cod)
+        rows = con.execute("""SELECT cod_aff_form, fili, coalesce(fil_lib_voe_acc, ''), coalesce(form_lib_voe_acc, '')
+            FROM core.formation_year WHERE session = ?""", [session]).fetchall()
+        by1, by2, by3 = defaultdict(set), defaultdict(set), defaultdict(set)
+        for cod, fili, fil, form in rows:
+            by1[fili].add(cod)
+            by2[(fili, fil)].add(cod)
+            by3[(fili, fil, form)].add(cod)
+
+        def codes(k):
+            if k.startswith("onisep:"):
+                return link.get(k.split(":", 1)[1], set())
+            parts = k.split(":", 3)
+            return by1[parts[1]] if len(parts) == 2 else by2[(parts[1], parts[2])] if len(parts) == 3 else by3[(parts[1], parts[2], parts[3])]
+        out = {}
+        for mid, statut, data in con.execute("SELECT met_id, statut, data FROM core.parcours_metier").fetchall():
+            u = set()
+            for r in json.loads(data)["routes"]:
+                u |= codes(r["entree"])
+            out[mid] = (statut, len(u))
+        return out
+    return carte.once(_START, carte._fingerprint(con), build)
+
+
 def for_metier(con, met_id: str) -> dict | None:
-    """The job's routes with their entries (label, count, places, search words), its status and the build's coverage."""
+    """The job's routes with their entries (label, count, places, search words), its status and the build's coverage.
+    PR M1: routes reaching the same formations are merged (merge_routes), a school's diploma is named generically
+    (generic_step), and `n_depart` counts the distinct formations where the studies can start."""
     if not ON._has(con, "parcours_metier"):
         return None
     r = con.execute("SELECT statut, data FROM core.parcours_metier WHERE met_id = ?", [met_id]).fetchone()
@@ -356,9 +466,15 @@ def for_metier(con, met_id: str) -> dict | None:
                 FROM core.parcours_entree WHERE entree IN ({q})""", keys).fetchall():
             ent[k] = {"libelle": lab, "kind": kind, "fili": fili, "n_formations": n, "places": places, "recherche": rech}
     session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    codes = entry_codes(con, keys, session)
     for x in data["routes"]:
         x["entree_info"] = ent.get(x["entree"])
+    routes = merge_routes([generic_step(x) for x in data["routes"]], codes)
+    for x in routes:
         # the entry's own formations, as counted (Codex: a search link on its label found only part of them)
         x["formations"] = entry_formations(con, x["entree"], session)
+    data["routes"] = routes
+    n_depart = len(frozenset().union(*codes.values())) if codes else 0
     m = con.execute("SELECT a_besoin, couverts, couverture FROM core.parcours_mesure").fetchone()
-    return {"statut": statut, **data, "mesure": dict(zip(("a_besoin", "couverts", "couverture"), m)) if m else None}
+    return {"statut": statut, **data, "n_depart": n_depart,
+            "mesure": dict(zip(("a_besoin", "couverts", "couverture"), m)) if m else None}

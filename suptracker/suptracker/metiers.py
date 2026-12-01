@@ -33,10 +33,41 @@ def _has(con) -> bool:
     return ON._has(con, "onisep_metier") and ON._has(con, "onisep_metier_libelle")
 
 
+def titre(nom: str | None, masculin: str | None, feminin: str | None) -> str:
+    """The job's name as a title (PR M1, owner 2026-12-01): « Infirmier / Infirmière » from the sheet's own masculine and
+    feminine forms, one form when they are the same word (« Comptable »), the sheet's name when it prints no form."""
+    cap = lambda x: x[:1].upper() + x[1:]
+    m, f = (masculin or "").strip(), (feminin or "").strip()
+    if not m and not f:
+        return cap((nom or "").strip())
+    if not m or not f or fold(m) == fold(f):
+        return cap(m or f)
+    # one form already written as both (MET.8236: « ingénieur / ingénieure d'exploitation… »): that form as printed
+    if (" / " in f) != (" / " in m):
+        return cap(f if " / " in f else m)
+    # the words both forms end with are written once: « Développeur / Développeuse informatique »
+    a, b = m.split(), f.split()
+    k = 0
+    while k < min(len(a), len(b)) - 1 and a[-1 - k] == b[-1 - k]:
+        k += 1
+    tail = " " + " ".join(a[len(a) - k:]) if k else ""
+    return f"{cap(' '.join(a[:len(a) - k]))} / {cap(' '.join(b[:len(b) - k]))}{tail}"
+
+
+def _genres(con, met_id: str | None = None) -> dict:
+    if not ON._has(con, "onisep_metier_genre"):
+        return {}
+    sql = "SELECT met_id, masculin, feminin FROM core.onisep_metier_genre" + (" WHERE met_id = ?" if met_id else "")
+    return {m: (a, b) for m, a, b in con.execute(sql, [met_id] if met_id else []).fetchall()}
+
+
 def catalogue(con) -> dict:
-    """Every job with its search labels and how many diplomas / Parcoursup formations lead to it."""
+    """Every job with its search labels and how many diplomas / Parcoursup formations lead to it.
+    PR M1: + its title, its route status (parcours.py) and the number of DISTINCT formations where its studies can START
+    (`n_depart`, the union of its routes; `n_formations` keeps counting those that prepare its diplomas directly)."""
     if not _has(con):
         return {"fields": [], "rows": []}
+    genres, starts = _genres(con), PA.start_counts(con)
     labels = {}
     for mid, lab in con.execute("SELECT met_id, libelle FROM core.onisep_metier_libelle ORDER BY met_id, kind, libelle").fetchall():
         labels.setdefault(mid, []).append(lab)
@@ -46,8 +77,11 @@ def catalogue(con) -> dict:
     rows = []
     for mid, nom, lvl in con.execute("SELECT met_id, nom, niveau_acces_min FROM core.onisep_metier ORDER BY nom").fetchall():
         d, f = counts.get(mid, (0, 0))
-        rows.append([mid, nom, lvl, d, f, [x for x in labels.get(mid, []) if x != nom]])
-    return {"fields": ["id", "nom", "niveau_acces_min", "n_diplomes", "n_formations", "libelles"], "rows": rows}
+        statut, n_dep = starts.get(mid, (None, 0))
+        rows.append([mid, nom, lvl, d, f, [x for x in labels.get(mid, []) if x != nom], titre(nom, *genres.get(mid, (None, None))),
+                     statut, n_dep])
+    return {"fields": ["id", "nom", "niveau_acces_min", "n_diplomes", "n_formations", "libelles", "titre", "statut", "n_depart"],
+            "rows": rows}
 
 
 def detail(con, met_id: str) -> dict | None:
@@ -90,7 +124,7 @@ def detail(con, met_id: str) -> dict | None:
     dips.sort(key=lambda d: (d["niveau_rang"] if d["niveau_rang"] is not None else 99, ORDER[d["acces"]], fold(d["libelle"])))
     n_form = len({f["cod_aff_form"] for d in dips for f in d["formations"]})
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
-    return {"id": mid, "nom": nom, "niveau_acces_min": lvl, "niveau_rang": rank, "romes": romes, "session": latest,
+    return {"id": mid, "nom": nom, "titre": titre(nom, *_genres(con, mid).get(mid, (None, None))), "niveau_acces_min": lvl, "niveau_rang": rank, "romes": romes, "session": latest,
             "url": ON.ONISEP_URL.format(kind="metier", id=mid),
             "codes": (codes := NM.for_metier(con, mid, romes)),
             "emploi2030": E30.for_codes(con, codes),

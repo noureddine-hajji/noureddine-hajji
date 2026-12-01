@@ -202,14 +202,16 @@ def read_formations(path: Path) -> tuple[list[tuple], list[tuple]]:
     return forms, links
 
 
-def read_metier_extras(path: Path) -> tuple[list[tuple], list[tuple]]:
+def read_metier_extras(path: Path) -> tuple[list[tuple], list[tuple], list[tuple]]:
     """(job id, ROME code) for EVERY ROME code of a job (core.onisep_metier.rome keeps the first; a job carries up to 4),
-    and (job id, label, kind) for its search labels: masculine and feminine forms of the job and of each synonym
-    (kind "metier" or "synonyme"), from the Idéo-Fiches métiers XML (sprint 12)."""
+    (job id, label, kind) for its search labels: masculine and feminine forms of the job and of each synonym
+    (kind "metier" or "synonyme"), from the Idéo-Fiches métiers XML (sprint 12), and (job id, masculine, feminine) as the
+    sheet prints them (PR M1, 2026-12-01: the job page's title, « Infirmier / Infirmière », never rebuilt from « infirmier/ère »)."""
     root = _xml_root(path)
-    romes, labels = [], []
+    romes, labels, forms = [], [], []
     for m in root:
         mid = m.findtext("identifiant")
+        forms.append((mid, (m.findtext("libelle_masculin") or "").strip() or None, (m.findtext("libelle_feminin") or "").strip() or None))
         for r in dict.fromkeys(x.text.strip() for x in m.findall("romesV3/romeV3") if x.text and x.text.strip()):
             romes.append((mid, r))
         seen = set()
@@ -219,7 +221,7 @@ def read_metier_extras(path: Path) -> tuple[list[tuple], list[tuple]]:
                 if lab and lab not in seen:
                     seen.add(lab)
                     labels.append((mid, lab, kind))
-    return romes, labels
+    return romes, labels, forms
 
 
 def sheet_level(levels: list[str | None], fili: str | None = None) -> int | None:
@@ -329,6 +331,7 @@ def build(con, sources: dict | None = None) -> dict:
         programme VARCHAR, for_id VARCHAR, regle VARCHAR)""")
     con.execute("CREATE OR REPLACE TABLE core.onisep_metier_rome (met_id VARCHAR, rome VARCHAR)")
     con.execute("CREATE OR REPLACE TABLE core.onisep_metier_libelle (met_id VARCHAR, libelle VARCHAR, kind VARCHAR)")
+    con.execute("CREATE OR REPLACE TABLE core.onisep_metier_genre (met_id VARCHAR, masculin VARCHAR, feminin VARCHAR)")
     src = find_sources() if sources is None else sources
     if "formations" not in src:
         return {"formations": 0, "metiers": 0, "links": 0}
@@ -338,9 +341,10 @@ def build(con, sources: dict | None = None) -> dict:
     _insert(con, "core.onisep_formation_metier", links)
     _insert(con, "core.onisep_metier", [(i, n, lv, level_rank(lv), r) for i, n, lv, r in mets])
     if "metiers" in src:
-        romes, labels = read_metier_extras(Path(src["metiers"]))
+        romes, labels, genres = read_metier_extras(Path(src["metiers"]))
         _insert(con, "core.onisep_metier_rome", romes)
         _insert(con, "core.onisep_metier_libelle", labels)
+        _insert(con, "core.onisep_metier_genre", genres)
     idx = index(forms)
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     rows = []
