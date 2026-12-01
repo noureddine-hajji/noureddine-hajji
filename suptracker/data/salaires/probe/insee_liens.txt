@@ -1,10 +1,25 @@
 https://www.insee.fr/fr/information/2400059	status 200	Télécharger les fichiers de la PCS 2003 | Insee
+  vu /fr/statistiques/fichier/2400059/PCS2003_Guide_2016-11-21.pdf
+  vu /fr/statistiques/fichier/2400059/pcs2003_c_n4_n1.dbf
+  vu /fr/statistiques/fichier/2400059/pcs2003_c_n4_n1.xls
+  vu /fr/statistiques/fichier/2400059/pcs2003_liste_n1.dbf
+  vu /fr/statistiques/fichier/2400059/pcs2003_liste_n1.xls
+  vu /fr/statistiques/fichier/2400059/pcs2003_liste_n2.dbf
+  vu /fr/statistiques/fichier/2400059/pcs2003_liste_n2.xls
+  vu /fr/statistiques/fichier/2400059/pcs2003_liste_n3.dbf
+  vu /fr/statistiques/fichier/2400059/pcs2003_liste_n3.xls
+  vu /fr/statistiques/fichier/2400059/pcs2003_liste_n4.dbf
+  vu /fr/statistiques/fichier/2400059/pcs2003_liste_n4.xls
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_c_n4_n1.xls	(xls, 39 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n1.xls	(xls, 2 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n2.xls	(xls, 3 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n3.xls	(xls, 5 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2400059/pcs2003_liste_n4.xls	(xls, 72 Ko)
 https://www.insee.fr/fr/information/2912545	status 200	Professions et catégories socioprofessionnelles des emplois salariés des employeurs privés et publics - PCS-ESE 2017 | Insee
+  vu /fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste.xls
+  vu /fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n1.xls
+  vu /fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n2.xls
+  vu /fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n3.xls
   https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste.xls	(xls, 76 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n1.xls	(xls, 13 Ko)
   https://www.insee.fr/fr/statistiques/fichier/2912545/PCS-ESE_2017_Liste_n2.xls	(xls, 15 Ko)
