@@ -57,9 +57,9 @@ function estimTag(detail, block, plain) {
 function zoneSerie() {
   try { const b = typeof bacProfile === "function" ? bacProfile() : null; return b && ["bt", "bp"].includes(b.serie) ? b.serie : "bg"; } catch (_) { return "bg"; }
 }
-const ZONE_TAUX = { bg: "Ce taux est celui de vos deux spécialités quand le rapport du jury le publie.", voie: "Pour votre bac, ce taux est l'accès estimé de votre bac, une estimation." };
+const ZONE_TAUX = { general: "Ce taux est celui de vos deux spécialités quand le rapport du jury le publie.", voie: "Pour votre bac, ce taux est l'accès estimé de votre bac, une estimation." };
 function zoneHelp(z, serie = zoneSerie()) {
-  const R = ZONE_RULES, sur100 = (x) => Math.round(x * 100), tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.bg;
+  const R = ZONE_RULES, sur100 = (x) => Math.round(x * 100), tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.general;
   return {
     securite_large: `Une sécurité encore plus solide : taux d'accès d'au moins ${R.large_access} %. Même dans la lecture la moins favorable, au moins ${sur100(R.large_cdf_lo)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,
     securite: `La plupart des candidats ont été appelés (taux d'accès d'au moins ${R.securite_access} %) et au moins ${sur100(R.securite_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,

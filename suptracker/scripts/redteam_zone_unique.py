@@ -417,7 +417,7 @@ def mutants():
         ("L'essentiel silent", js, "if (small) el.querySelector(\".sum-note\").textContent", "if (false) el.querySelector(\".sum-note\").textContent", "ZU3"),
         ("Plan B target drops it", ("src", "planb"), '    v["small_cohort"] = bool(f.get("small_cohort"))', "    pass", "ZU3"),
         ("page threshold typed apart", js, "const SMALL_COHORT = 10;", "const SMALL_COHORT = 20;", "ZU3"),
-        ("pair sentence for every bac", js, 'tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.bg', "tx = ZONE_TAUX.bg", "ZU4"),
+        ("pair sentence for every bac", js, 'tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.general', "tx = ZONE_TAUX.general", "ZU4"),
         ("axis for every bac", js, '(serie === "bt" || serie === "bp" ? ZONE_AXIS_VOIE : ZONE_AXIS)', "ZONE_AXIS", "ZU4"),
         ("legend typed", js, '<p class="small muted">${esc(zoneAxis())}</p>', '<p class="small muted">${esc(ZONE_AXIS)}</p>', "ZU4"),
         ("zero flag dropped", ("src", "journey"), 'and x["serie_proposal_rate"] == 0 else None)', "and False else None)", "ZU5"),

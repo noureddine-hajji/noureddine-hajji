@@ -262,7 +262,9 @@ def ui(js: str) -> tuple[bool, str]:
     trusted = all(x in store_ for x in ("/^\\d{1,9}$/", ".slice(0, this.MAX)", "new Set("))
     race = "if ($view.dataset.rendered !== marker) return;" in b
     # R4: the zone is drawn by zoneBadge, which guards an unknown zone ("non situé")
-    zone_guard = '${zoneBadge(v.zone, v.uncertain || (v.zone === "securite" && !!v.small_cohort), v.large)}' in b and "if (!zz) return '<span class=\"badge\">non situé</span>';" in js
+    # PR T4: through zoneBadgeOf (the small-cohort badge; a small sécurité drawn incertaine), which calls zoneBadge
+    zone_guard = '${v.status === "ok" ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}' in b \
+        and 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large)' in js and "if (!zz) return '<span class=\"badge\">non situé</span>';" in js
     rate_label = bool(re.search(r'const rate = serie === "bg" \? "Taux d\'accès" : "Accès estimé pour votre série";', b))
     words = all(w in b for w in ("pas des chances d'admission", "les vœux ne sont pas classés", "ne se combinent pas en une probabilité",
                                  "rien n'en est enregistré sur le serveur", "sans savoir de quelle formation il s'agit",
