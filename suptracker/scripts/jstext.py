@@ -158,4 +158,20 @@ def q4_defs(js: str, rules: bool = False, present: str = "") -> str:
         pats["ZONE_RULES"] = r"^const ZONE_RULES = .*?$"
     out = [re.search(p, js, re.M | re.S).group(0) for n, p in pats.items()
            if not re.search(rf"^(?:const|let|function) {n}\b", present, re.M)]
-    return "\n" + "\n".join(out) + "\n"
+    return "\n" + "\n".join(out) + "\n" + years_defs(js, present)
+
+
+YEARS_HELPERS = ("metaYears", "yearsSpan", "yearsA")
+
+
+def years_defs(js: str, present: str = "") -> str:
+    """PR T3: the page's campaign-span helpers (one line each), for the red teams that run parts of the page in Node; without a
+    META in the harness they answer an empty span (never a typed one). A definition the harness already holds is not repeated."""
+    out = []
+    for n in YEARS_HELPERS:
+        if re.search(rf"^function {n}\(", present, re.M):
+            continue
+        m = re.search(rf"^function {n}\(.*$", js, re.M)
+        if m:
+            out.append(m.group(0))
+    return "\n".join(out) + "\n"

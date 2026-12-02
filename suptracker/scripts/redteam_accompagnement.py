@@ -388,7 +388,8 @@ def page_prog(c: Ctx) -> str:
                                   "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zoneBadge",   # R4: zones drawn through the shared helpers
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"
                                   "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "nextSteps")]
-    return HARNESS + "\n".join(parts) + block(js, BLOCK_START, BLOCK_END)
+    import jstext   # PR T3: the campaign-span helpers the page calls
+    return HARNESS + jstext.years_defs(js) + "\n".join(parts) + block(js, BLOCK_START, BLOCK_END)
 
 
 def run_page(c: Ctx, script: str, data):

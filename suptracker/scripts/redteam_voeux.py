@@ -268,7 +268,7 @@ def ui(js: str) -> tuple[bool, str]:
                                  "rien n'en est enregistré sur le serveur", "sans savoir de quelle formation il s'agit",
                                  "Accès estimé pour votre série"))
     msg = re.search(r"const VX_MSG = \{(.*?)\n\};", b, re.S)
-    codes_ok = bool(msg) and all(f"{k}:" in msg.group(1) for k in ("aucune_securite", "majorite_ambitieuse", "hors_profil", "non_ouvert",
+    codes_ok = bool(msg) and all(f"{k}:" in msg.group(1) or f"get {k}()" in msg.group(1) for k in ("aucune_securite", "majorite_ambitieuse", "hors_profil", "non_ouvert",
                                                                   "non_situe", "aucune_cible", "equilibree", "aucune_securite_large"))
     no_chance = bool(msg) and not re.search(r"(?i)\bchances? de\b|probabilit|\d+\s*% de chances", msg.group(1))
     wired = all(x in js for x in ('if (a === "voeux") return await viewVoeux()', "${voeuButton(r.cod_aff_form, true)}", "voeux.render(); route();"))

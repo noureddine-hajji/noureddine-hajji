@@ -36,6 +36,7 @@ STATIC = ROOT / "suptracker" / "static"
 PKG = ROOT / "suptracker"
 CHECKS = []
 
+import nodefile  # noqa: E402  (lot 1, PR 9: Node programs through a file)
 from suptracker import config as C  # noqa: E402
 
 FREEZE_END = dt_.date(2027, 3, 11)
@@ -147,7 +148,6 @@ def an2(c: Ctx, extra: str = ""):
 
 # ------------------------------------------------------------------ AN3 the page's helpers
 def node_eval(js: str, meta) -> dict:
-    import nodefile
     start = js.index("function metaYears(")
     end = js.index("\n", js.index("function yearsA(")) + 1
     prog = "let META = " + json.dumps(meta) + ";\n" + js[start:end] + \

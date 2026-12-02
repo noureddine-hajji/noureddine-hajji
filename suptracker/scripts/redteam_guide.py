@@ -85,7 +85,8 @@ def run_node(js: str, prog: str, payload):
     exe = shutil.which("node")
     if not exe:
         return None
-    src = HARNESS + "\n".join(top(js, n) for n in NAMES) + "\n" + prog
+    import jstext   # PR T3: the campaign-span helpers the page calls
+    src = HARNESS + jstext.years_defs(js) + "\n".join(top(js, n) for n in NAMES) + "\n" + prog
     r = nodefile.run([exe, "-e", src], input=json.dumps(payload), capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise RuntimeError(r.stderr[-800:])
