@@ -358,7 +358,7 @@ def k6(c: Ctx):
 
 
 def _bar(c: Ctx, profile, ids, answer):
-    helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const SPE_SHORT = ", "const speName = ")))
+    helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const SPE_SHORT = ", "const speName = ", "const SMALL_COHORT = ")))   # PR T4: the small-cohort badge
     bar = block(c.js, "// ---- point 4 of the UI brief", "// ---- SVG primitives")
     zones = block(c.js, "const ZONES = {", "const GATES")
     line = block(c.js, "function profileLine(", "async function viewSearch(")
@@ -396,7 +396,7 @@ def k7(c: Ctx):
     h = a["html"]
     escaped = "<img" not in h and "&lt;img" in h
     counts = "0 sécurité" in h and "2 cible" in h and "1 ambitieux" in h and "1 autre" in h
-    alert = "Aucun vœu de sécurité sûr" in h and "Aucun vœu de sécurité" not in b["html"] and "Aucun vœu de sécurité sûr" in u["html"]
+    alert = "Aucun vœu de sécurité solide" in h and "Aucun vœu de sécurité" not in b["html"] and "Aucun vœu de sécurité solide" in u["html"]
     same_query = a["calls"] == [f"/api/voeux?{a['query']}"] and "const qs = vxQuery(ids, prof);" in c.js
     empty = e["calls"] == [] and "aucun pour l'instant" in e["html"]
     noprof = n["calls"] == [] and 'href="#/profil"' in n["html"]

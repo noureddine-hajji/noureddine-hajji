@@ -325,7 +325,7 @@ def bac_lines(con) -> dict:
 
 def _bac_lines(con) -> dict:
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
-    est = ", ".join(f"{J.series_access_sql(b)}, {J.series_candidates_sql(b)}" for b in BACS)
+    est = ", ".join(f"{J.series_access_sql(b)}, {J.series_candidates_sql(b)}, fy.prop_tot_{b}" for b in BACS)
     fy = con.execute(f"""SELECT fy.cod_aff_form, fy.acc_bg, fy.acc_bt, fy.acc_bp, {est}
                          FROM core.formation_year fy WHERE fy.session = ?""", [latest]).fetchall()
     has = lambda t: con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core' AND table_name = ?", [t]).fetchone()[0]  # noqa: E731
@@ -346,8 +346,9 @@ def _bac_lines(con) -> dict:
                       JOIN core.rapport r ON r.cod_aff_form = m.cod_aff_form AND r.session = m.session
                       WHERE m.session = ? {rec}""", [latest]).fetchall()}
     out = {}
-    for cod, abg, abt, abp, ebg, nbg, ebt, nbt, ebp, nbp in fy:
+    for cod, abg, abt, abp, ebg, nbg, pbg, ebt, nbt, pbt, ebp, nbp, pbp in fy:
         acc, estim, cand = {"bg": abg, "bt": abt, "bp": abp}, {"bg": ebg, "bt": ebt, "bp": ebp}, {"bg": nbg, "bt": nbt, "bp": nbp}
+        prop = {"bg": pbg, "bt": pbt, "bp": pbp}
         mine = rows.get(cod, {}) if cod in reports else None
         bacs = {}
         for b in BACS:
@@ -362,6 +363,10 @@ def _bac_lines(con) -> dict:
                 n = cand[b] or 0
                 bacs[b] = {"taux": None if estim[b] is None or not n else round(estim[b], 1), "source": "estimation", "n": n,
                            "fragile": n < J.MIN_SERIES_CANDIDATES}
+                if n > 0 and prop[b] == 0:
+                    # PR T4 (owner, 2026-12-02): no proposal published for the route's candidates: their published counts and
+                    # « rare », never an estimated 0 % (read as « fermée »)
+                    bacs[b] = {"taux": None, "source": "publie", "n": n, "zero": True}
         majo = None
         a = {b: (acc[b] or 0) for b in BACS}
         top = max(a.values())
@@ -785,7 +790,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
     else:
         lay = formations(con, diplome, mention)
         if lay is None:
-            return {"zones": {}, "larges": []}
+            return {"zones": {}, "larges": [], "incertaines": [], "petites": []}
         items = lay["formations"]
     by_type: dict = {}
     keep = set(codes) if codes is not None else None
@@ -795,20 +800,27 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
     out, lec = {}, {}
     cods = [c for cs in by_type.values() for c in cs]
     if not cods:
-        return {"zones": {}, "larges": [], **({"lectures": {}} if lecture else {})}
+        return {"zones": {}, "larges": [], "incertaines": [], "petites": [], **({"lectures": {}} if lecture else {})}
     # sprint Q3: every type of the diploma in one stage-2 query (each row is read from its own lineage, the same row)
     rows = J.stage2(con, dkey, mention_bac, next(iter(by_type)), None, serie=serie, only=cods, moyenne=moyenne,
                     types=list(by_type), limit=len(cods) + 1)["formations"]
-    larges = []
+    larges, incertaines, petites = [], [], []
     for f in rows:
         out[f["cod_aff_form"]] = f["zone"]
         if f.get("large"):
             larges.append(f["cod_aff_form"])
+        # PR T4 (owner, 2026-12-02): one zone, one answer: the map's cards say what Mes vœux and « Où je me situe » say of the
+        # same row, an uncertain reading and fewer than 10 admits of the student's bac (journey's small_cohort)
+        if f.get("uncertain"):
+            incertaines.append(f["cod_aff_form"])
+        if f.get("small_cohort"):
+            petites.append(f["cod_aff_form"])
         if lecture:      # R6: what the page needs to read the zone with the average it keeps (journey.stage2's `lec`)
             lec[f["cod_aff_form"]] = {"zone": f["zone"], "uncertain": f["uncertain"], "large": f["large"],
                                       "taux_acces_ens": f["taux_acces_ens"], "taux_zone": f["taux_zone"], "lec": f["lec"]}
     # owner, 2026-11-19: the « sécurité large » nuance, apart (the zone map keeps its plain zone codes)
-    return {"zones": out, "larges": sorted(larges), **({"lectures": lec} if lecture else {})}
+    return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites),
+            **({"lectures": lec} if lecture else {})}
 
 
 CHIFFRES_MAX = 40          # one page of the map's list (searchPage: 20 on a phone, 40 on a wide screen)

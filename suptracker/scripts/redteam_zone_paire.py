@@ -333,8 +333,8 @@ const cs = JSON.parse(require('fs').readFileSync(0, 'utf8')); process.stdout.wri
     return not bad, f"{len(cases)} cases; problems {bad[:3]}"
 
 
-SPOTS = (r"zoneBadge\(f\.zone, f\.uncertain, f\.large\)\}\$\{zoneAxisNote\(f\)\}",
-         r"zoneBadge\(v\.zone, v\.uncertain \|\| \(v\.zone === \"securite\" && !!v\.small_cohort\), v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}",
+SPOTS = (r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",            # PR T4: the zone (and its small-cohort badge) through zoneBadgeOf
+         r"zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}",
          r"zoneBadge\(a\.zone, false, a\.large && !a\.uncertain\)\}\$\{zoneAxisNote\(a\)\}",
          r"else if \(target && target\.taux_zone_source\) el\.querySelector\(\"\.sum-note\"\)\.textContent",
          # audit 3: « Compléter ma liste » and the search card (its zones answer carries what each zone was read on)
@@ -371,7 +371,7 @@ process.stdout.write(JSON.stringify([zoneAxisNote({ taux_zone_source: { taux: 62
     if ("const tx = tauxZone(f);" not in sc or "zoneShape(f.zone, x(tx)," not in sc or "x(f.taux_acces_ens)" in sc
             or "Taux d'accès de votre paire de spécialités, sinon officiel" not in sc):
         bad.append("the positioning chart does not place the points on the zone's rate")
-    if "${esc(ZONE_AXIS)}" not in SL.top(c.js, "zoneLegend"):
+    if "${esc(zoneAxis())}" not in SL.top(c.js, "zoneLegend"):
         bad.append("the legend does not say what the zone reads")
     api = (ROOT / "suptracker" / "api.py").read_text()
     if "Le taux lu est celui de vos deux spécialités" not in api:
@@ -410,10 +410,10 @@ MUTANTS = [
     ("js", "page Plan B decided by float noise", "(c.position || 0) >= (t.position || 0) - POS_EPS) return", "(c.position || 0) >= (t.position || 0)) return", "ZP4"),
     ("js", "page claims the bucket", "  if (rows.some((x) => x.key == null && !x.autres)) return null;", "", "ZP6"),
     ("js", "note unescaped", "(rapport public ${esc(s.session)})", "(rapport public ${s.session})", "ZP7"),
-    ("js", "note on a spot missing", "${zoneBadge(f.zone, f.uncertain, f.large)}${zoneAxisNote(f)}", "${zoneBadge(f.zone, f.uncertain, f.large)}", "ZP7"),
+    ("js", "note on a spot missing", "${zoneBadgeOf(f)}${zoneAxisNote(f)}", "${zoneBadgeOf(f)}", "ZP7"),
     ("js", "Compléter's note missing", '${zoneBadge("securite", false, f.large)}${zoneAxisNote(f)}', '${zoneBadge("securite", false, f.large)}', "ZP7"),
     ("js", "chart on the official rate", "const tx = tauxZone(f);", "const tx = f.taux_acces_ens;", "ZP7"),
-    ("js", "legend silent", "<p class=\"small muted\">${esc(ZONE_AXIS)}</p>", "", "ZP7"),
+    ("js", "legend silent", "<p class=\"small muted\">${esc(zoneAxis())}</p>", "", "ZP7"),
 ]
 
 

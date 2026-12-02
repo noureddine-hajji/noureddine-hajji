@@ -154,7 +154,9 @@ METHODOLOGY = {
         "Filières de prédilection : la paire de spécialités représente au moins 2 % des admis, son indice de "
         "représentation est d'au moins 1,5, et son taux de proposition est au moins égal à celui de "
         "l'ensemble des candidats de la filière. Filières atypiques : la paire représente moins de 2 % "
-        "des admis bacheliers généraux. Les autres filières sont accessibles. En dessous de 100 candidats "
+        "des admis bacheliers généraux. Les autres filières sont accessibles ; pour un bac technologique ou professionnel, "
+        "on dit seulement « on y trouve des bacs technos » (ou « des bacs pros ») : au moins 2 % des admis viennent de "
+        "ce bac. En dessous de 100 candidats "
         "cumulés, l'effectif est jugé insuffisant."),
     "journey_cdf": (
         "Part des admis ayant au plus votre mention : parmi les admis nouveaux bacheliers de la formation dont "
@@ -192,10 +194,11 @@ METHODOLOGY = {
         "inférieur à 30 %, ou votre mention se situe dans les 15 % inférieurs de la cohorte admise. "
         "Sécurité : taux d'accès d'au moins 70 % et au moins la moitié des admis avec votre mention ou "
         "moins. Cible : tous les autres cas. Une formation est marquée « incertaine » quand une valeur "
-        "comprise dans l'intervalle à 95 % la placerait dans une autre zone. Sécurité large : une sécurité sûre, "
+        "comprise dans l'intervalle à 95 % la placerait dans une autre zone. Sécurité large : une sécurité solide (sans incertitude), "
         "avec un taux d'accès d'au moins 85 % et, même au bas de l'intervalle à 95 %, au moins 60 % des admis "
         "avec votre mention ou moins (bac général). Le taux lu est celui de vos deux spécialités quand le "
-        "rapport public de la formation le publie pour au moins 20 candidats, sinon le taux d'accès officiel."),
+        "rapport public de la formation le publie pour au moins 20 candidats, sinon le taux d'accès officiel. Pour un bac "
+        "technologique ou professionnel, le taux lu est l'accès estimé de votre bac (une estimation)."),
     "journey_groups": (
         "Groupe d'appel : le groupe de classement Parcoursup qui s'applique à un bachelier "
         f"général, avec le rang du dernier candidat appelé dans ce groupe. Dans les données SIES {config.years_span()}, "
@@ -357,9 +360,10 @@ METHODOLOGY = {
         "« Mes vœux » relit votre liste (10 vœux au maximum, comme sur Parcoursup) pour votre profil actuel, avec le même "
         "calcul que « Où je me situe » et le plan B : chaque vœu reçoit sa zone (sécurité, cible, ambitieux, hors-profil), "
         "recalculée si vous changez de mention, de spécialités ou de série. La lecture de la liste ne fait que COMPTER ces "
-        "zones avec des règles fixes (par exemple : aucun vœu de sécurité sûr, plus de la moitié ambitieux, un vœu fermé à "
+        "zones avec des règles fixes (par exemple : aucun vœu de sécurité solide, plus de la moitié ambitieux, un vœu fermé à "
         "votre série). Elle ne combine jamais les vœux en une chance d'être admis quelque part : les zones décrivent les admis "
-        "des campagnes passées et les vœux ne sont pas indépendants. Une sécurité « incertaine » ne compte pas comme sûre. "
+        "des campagnes passées et les vœux ne sont pas indépendants. Une sécurité « incertaine », ou lue sur moins de 10 admis de votre bac, ne compte pas comme "
+        "solide. "
         "Sur Parcoursup, les vœux ne sont pas classés. Votre liste reste dans votre navigateur ; la page envoie les codes et votre "
         "profil pour la lire, rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation "
         "il s'agit, qu'un vœu a été ajouté (mesure d'audience anonyme, désactivée si votre navigateur demande de ne pas être suivi)."),
@@ -633,6 +637,8 @@ def meta():
         "jury": _jury_meta(),
         # audit PR 6: the services that help an adult go back to studies (aide.ADULTES, the same list as the help page)
         "reprise": {"intro": AIDE.ADULTES_INTRO, "verifie": AIDE.ADULTES_CHECKED, "services": AIDE.ADULTES},
+        # PR T4 (owner, 2026-12-02): how often a « sécurité solide » stayed a sécurité the next campaign, MEASURED at build
+        "solide": CAL.solide(_con().cursor()),
     }
 
 

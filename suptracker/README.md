@@ -3457,7 +3457,7 @@ Red team `scripts/redteam_vie.py` (V1-V9):
 - V6: the page in node (escaping, estimation labels, wording, safe links).
 - V7: the real tables re-derived.
 - V8: plumbing.
-- V9: 28 mutants.
+- V9: 29 mutants.
 
 ## Bac techno, bac pro and apprenticeship in the pages, demand per place, distance from home (owner, 2026-11-15)
 
@@ -5907,3 +5907,28 @@ The owner keeps Prévision n+1 (decision 1) and asked that the arrival of the 20
   et 2025, puis testée sur 2026 » (AN7: no year typed beside these verbs, the texts of a process with 2026 added, the
   note in Node).
 
+
+## One zone, one answer (PR T4, owner's answers to the red team of 2 December 2026)
+
+Decision 2: a student reads « sécurité solide », never « sécurité sûre », and learns how often such a sécurité stayed one.
+
+- **« Sécurité solide ».** The words change everywhere a student reads them (profile bar, Mes vœux, the guide, « Avant de
+  confirmer », the dashboard, the privacy page, the method texts). The rule does not: a sécurité that is not « incertaine » and
+  not read on fewer than `journey.SMALL_COHORT` (10) admits of the student's bac, as `voeux.read_list` and `planb.usable` count
+  it. The definition (`solideDef`) reads `ZONE_RULES` and `SMALL_COHORT`, never a typed threshold. The « aucune sécurité » alert,
+  « Compléter ma liste » and the success indicator are unchanged.
+- **Measured stability.** `calibration.solide_persistence` counts the bac général sécurités solides of each transition of
+  `PERSISTENCE_TARGETS` still sécurités the next campaign; stored in `mart.solide_persistence`, served in `/api/meta` (`solide`),
+  printed under the definition (« environ 8 sécurités solides sur 10 … Un repère mesuré, pas une promesse ») for a bac général
+  only; nothing when the table is absent. On real data: 11,666 sécurités, 82 %.
+- **Small cohort everywhere a zone is drawn.** `zoneBadgeOf(row)` draws the zone with the « peu d'admis de votre bac » badge
+  (a small-cohort sécurité is drawn « incertaine », never « large »): « Où je me situe », Mes vœux, the search cards
+  (`/api/carte/zones` carries `incertaines` and `petites`, `carteZonesLocal` keeps them), L'essentiel's zone tile, Plan B's target,
+  the shared list, the robustesse card of Mes vœux.
+- **Texts per bac route.** `zoneHelp`, `zoneAxis` and the legend say « vos deux spécialités » to a bac général only; to a bac
+  techno / pro they say the zone is read on the estimated access of the student's bac. « Filière accessible » reads « On y
+  trouve des bacs technos / pros » for those routes (`gateLabel`, rows and legend).
+- **Published zeros.** Where SIES publishes candidates of the route and 0 proposals, the page says « aucune proposition », the
+  count and « rare pour ce bac », never « 0 % » or « fermé »: stage 2's `zero_publie`, the search card (`carte.bac_lines` `zero`,
+  617 lines on real data), Mes vœux, « Où je me situe », L'essentiel.
+- Red team `scripts/redteam_zone_unique.py` (ZU1-ZU7, 29 mutants); `tests/test_zone_unique.py`.

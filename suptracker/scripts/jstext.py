@@ -151,7 +151,11 @@ def q4_defs(js: str, rules: bool = False, present: str = "") -> str:
     """Sprint Q4: the page helpers every card now calls (the estimation label, the zone texts, "Et maintenant ?"), for the red
     teams that run parts of the page in Node. `rules`: also ZONE_RULES. `present`: the harness so far (a definition it already
     holds is not repeated)."""
-    pats = {"ESTIM_DEF": r"^const ESTIM_DEF = .*?$", "estimTag": r"^function estimTag\(.*?^\}", "zoneHelp": r"^function zoneHelp\(.*?^\}",
+    pats = {"ESTIM_DEF": r"^const ESTIM_DEF = .*?$", "estimTag": r"^function estimTag\(.*?^\}",
+            # PR T4: the zone texts follow the student's bac route
+            "zoneSerie": r"^function zoneSerie\(.*?^\}", "ZONE_TAUX": r"^const ZONE_TAUX = .*?$",
+            "ZONE_AXIS_VOIE": r"^const ZONE_AXIS_VOIE = .*?$", "zoneAxis": r"^const zoneAxis = .*?$",
+            "zoneHelp": r"^function zoneHelp\(.*?^\}",
             "ZONE_NOT_CHANCE": r"^const ZONE_NOT_CHANCE = .*?$", "zoneLegend": r"^function zoneLegend\(.*?^\}",
             "AIDE_STEP": r"^const AIDE_STEP = .*?$", "NEXT_STEPS": r"^const NEXT_STEPS = \{.*?^\};", "nextSteps": r"^function nextSteps\(.*?^\}"}
     if rules:

@@ -678,6 +678,10 @@ def classify_zone(taux: float | None, cdf: float | None, lo: float | None, hi: f
 # closed to bac général in practice, whatever its group labels say.
 MIN_GENERAL_SHARE = 0.05
 
+# A zone read on fewer admits of the student's bac in the latest campaign is flagged `small_cohort` ("moins de 10 admis de
+# votre bac") everywhere it shows (PR T4), and is never a « sécurité solide » (voeux.read_list, planb.usable)
+SMALL_COHORT = 10
+
 # Stage-1 gates
 GATE_RULES = {"atypique_share": 0.02, "predilection_lift": 1.5, "min_candidates": 100}
 
@@ -929,7 +933,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "bg": spos if serie == "bg" else None, "spos": spos,
             "pct_bg": pct_bg, "pct_serie": pct_serie,
             "pct_boursiers": (x["brs"] / x["neobac"]) if x["neobac"] else None,
-            "small_cohort": (x["acc_serie_latest"] or 0) < 10,
+            "small_cohort": (x["acc_serie_latest"] or 0) < SMALL_COHORT,
             # mentions are published for all néo-bacheliers, not by series: flag cohorts mostly made
             # of other series, where the all-series CDF says little about the student's peers
             "limited_comparability": bool(x["neobac"]) and (pct_serie or 0) < 0.5,
@@ -939,6 +943,10 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                else {"zone": "non_ouvert", "uncertain": False}),
             "rate_fragile": serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES,
             "rare_for_serie": serie != "bg" and pct_serie is not None and pct_serie < MIN_GENERAL_SHARE,
+            # PR T4 (owner, 2026-12-02): the ministry published NO proposal to the route's candidates in the latest campaign: the
+            # estimated access is 0 by construction; the page prints the published counts and « rare », never « 0 % » or « fermé »
+            "zero_publie": ({"candidats": int(x["serie_candidates"]), "session": latest}
+                            if serie != "bg" and (x["serie_candidates"] or 0) > 0 and x["serie_proposal_rate"] == 0 else None),
             "group": student_group(x, spe, sex, serie),
             # R6 (owner, 2026-11-12): what the page needs to read the zone with an average it never sends: the published
             # counts (all-series admits up to the band, in the band, with a known mention), each campaign's bounds of the

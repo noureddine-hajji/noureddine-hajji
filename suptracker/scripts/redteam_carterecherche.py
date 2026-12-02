@@ -496,15 +496,16 @@ def cr11(c: Ctx):
     n_nodetail = len({cod for cod in reports if cod not in rep})
     sies = {r[0]: r[1:] for r in c.con.execute(f"""SELECT fy.cod_aff_form, fy.acc_bg, fy.acc_bt, fy.acc_bp,
         {J.series_access_sql('bg')}, {J.series_candidates_sql('bg')}, {J.series_access_sql('bt')}, {J.series_candidates_sql('bt')},
-        {J.series_access_sql('bp')}, {J.series_candidates_sql('bp')} FROM core.formation_year fy WHERE fy.session = ?""", [L]).fetchall()}
+        {J.series_access_sql('bp')}, {J.series_candidates_sql('bp')}, fy.prop_tot_bg, fy.prop_tot_bt, fy.prop_tot_bp
+        FROM core.formation_year fy WHERE fy.session = ?""", [L]).fetchall()}
     bad, n_rep, n_est, n_majo = [], 0, 0, 0
-    for cod, (abg, abt, abp, ebg, nbg, ebt, nbt, ebp, nbp) in sies.items():
+    for cod, (abg, abt, abp, ebg, nbg, ebt, nbt, ebp, nbp, pbg, pbt, pbp) in sies.items():
         g = got.get(cod)
         if g is None:
             bad.append((cod, "missing"))
             continue
         mine = rep.get(cod, {}) if cod in reports else None
-        for b, e, n in (("bg", ebg, nbg), ("bt", ebt, nbt), ("bp", ebp, nbp)):
+        for b, e, n, pr in (("bg", ebg, nbg, pbg), ("bt", ebt, nbt, pbt), ("bp", ebp, nbp, pbp)):
             x = g["bacs"][b]
             if mine is not None:
                 n_rep += 1
@@ -516,6 +517,10 @@ def cr11(c: Ctx):
                     want = round(100 * sum(t[4] for t in lines) / cf, 1) if cf else None
                 if x["taux"] != want or x["source"] != "rapport" or bool(x.get("masque")) != ((cod, b) in masked):
                     bad.append((cod, b, "report rate", x, want))
+            elif (n or 0) > 0 and pr == 0:
+                # PR T4: candidates and no proposal published = the published counts, never an estimated 0 %
+                if x != {"taux": None, "source": "publie", "n": n, "zero": True}:
+                    bad.append((cod, b, "published zero", x, n))
             else:
                 n_est += 1
                 want = None if e is None or not n else round(min(100.0, e), 1)

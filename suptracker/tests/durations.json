@@ -113,5 +113,6 @@
  "tests/test_voeux.py": 312,
  "tests/test_voiepro.py": 4,
  "tests/test_voies.py": 391,
- "tests/test_zone_paire.py": 28
+ "tests/test_zone_paire.py": 28,
+ "tests/test_zone_unique.py": 40
 }

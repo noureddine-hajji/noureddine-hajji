@@ -206,7 +206,7 @@ def kandel_moles(t: str) -> float:
 def short_texts(c: Ctx) -> dict[str, str]:
     out = {f"glossaire[{k}]": d for k, (_t, d) in c.glossary.items()}
     out["aide"] = c.AI.page()
-    z = node_eval(c.js, ["ZONE_RULES", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ESTIM_DEF", "AIDE_STEP", "NEXT_STEPS"],
+    z = node_eval(c.js, ["ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ESTIM_DEF", "AIDE_STEP", "NEXT_STEPS"],
                   "{zones: ['securite','cible','ambitieux','hors_profil'].map(zoneHelp), nc: ZONE_NOT_CHANCE, est: ESTIM_DEF, "
                   "steps: [AIDE_STEP, ...Object.values(NEXT_STEPS).flat()].map((x) => x.text)}")
     if z is not None:
@@ -271,8 +271,8 @@ def la2(c: Ctx):
 def la3(c: Ctx):
     from suptracker import journey as J
     probs = []
-    r = node_eval(c.js, ["ZONE_RULES", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
-                         "zoneBadge", "zoneLegend"],
+    r = node_eval(c.js, ["ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
+                         "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "zoneBadge", "zoneLegend"],
                   "{rules: ZONE_RULES, help: Object.fromEntries(['securite','cible','ambitieux','hors_profil'].map((z) => [z, zoneHelp(z)])), "
                   "legend: zoneLegend(), pill: zonePillHtml('cible'), badge: zoneBadge('ambitieux'), nc: ZONE_NOT_CHANCE, "
                   "e: Object.fromEntries(['securite','cible','ambitieux','hors_profil'].map((z) => [z, esc(zoneHelp(z))])), enc: esc(ZONE_NOT_CHANCE)}")
