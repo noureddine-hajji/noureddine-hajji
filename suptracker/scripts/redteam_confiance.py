@@ -10,6 +10,9 @@
       VISITOR-DAYS (re-derived here: the dashboard's `top` sums per-day distinct tokens and compares that sum to K_ANON); the
       day's pseudonym stays beside what it was counted for for SEEN_TTL seconds, the number of days printed being
       SEEN_TTL / 86400 and the store's Lua script (Redis) and its SQLite twin both using SEEN_TTL
+      (Codex, PR #151): the Redis `seen` set's expiry is set once, never pushed back by later events; the SQLite store, run
+      with a moved clock, keeps no pseudonym after SEEN_TTL while its distinct-visitor counts stay, and cuts back a file of
+      the old layout (members kept RETENTION_DAYS)
   CF3 the Prévision card never claims the official figures of its target year are « pas encore publiés » (the fiche may already
       show them): it says the official figure prevails (« fait foi »)
   CF4 DATA-LICENSE.md at the repository root is the register's own text (sources.data_license_md), and its ODbL list is every
@@ -96,6 +99,55 @@ def lua_ttls(lua: str) -> list[int]:
     return [int(x) for x in re.findall(r"EXPIRE',\s*ARGV\[(?:1|i\+3)\],\s*(\d+)", lua)]
 
 
+def lua_seen_expiry_fixed(lua: str) -> bool:
+    """The day's `seen` set gets its expiry once (TTL < 0), never pushed back by a later event (Codex, PR #151)."""
+    lines = [ln for ln in lua.splitlines() if "ARGV[i+3]" in ln and "EXPIRE" in ln]
+    return len(lines) == 1 and re.search(r"if redis\.call\('TTL', ARGV\[i\+3\]\) < 0 then redis\.call\('EXPIRE'", lines[0]) is not None
+
+
+def sqlite_forgets(ttl: int) -> tuple[bool, str]:
+    """Runs the SQLite store with a moved clock: two days of events, then SEEN_TTL later no stored row holds a pseudonym, while
+    the distinct-visitor counts stay; a file written by the old code (members kept RETENTION_DAYS) is cut back on opening."""
+    import sqlite3
+    import tempfile
+    from datetime import date
+    real = A.time.time
+    clock = [1_800_000_000.0]
+    A.time.time = lambda: clock[0]
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "c.sqlite"
+            st = A.SqliteStore(path)
+            days = [date(2027, 1, 20), date(2027, 1, 21)]
+            vids = {}
+            for i, day in enumerate(days):
+                vids[day] = [f"VID{i}{j}" for j in range(4)]
+                for v in vids[day]:
+                    st.apply(f"rl:{day}:{v}", A._day_keys(day)["d"], A.ops_for("view", {"route": "fiche", "cod": "123", "device": "mobile",
+                                                                                        "source": None}, v, day))
+                    st.apply(f"rl:{day}:{v}", A._day_keys(day)["d"], A.ops_for("search", {"q": "bts", "partial": False, "total": 3}, v, day))
+                clock[0] += 3600
+            groups = [[A._day_keys(d)["u"] for d in days], [A._day_keys(days[0])["u"]]]
+            before = st.pfcount_many(groups)
+            clock[0] += ttl + 1
+            st.apply("rl:x:other", A._day_keys(days[1])["d"], [("h", A._day_keys(days[1])["d"], "pv")])   # a later write purges
+            dump = "\n".join(" ".join(map(str, r)) for t in ("h", "s", "c") for r in sqlite3.connect(path).execute(f"SELECT * FROM {t}"))
+            left = sorted({v for vs in vids.values() for v in vs if v in dump})
+            after = st.pfcount_many(groups)
+            # a file of the old layout: a member kept a year is cut back to SEEN_TTL and counted
+            con = sqlite3.connect(path)
+            con.execute("INSERT INTO s VALUES (?, ?, ?)", ["u:legacy", "OLDVID", clock[0] + 365 * 86400])
+            con.commit()
+            con.close()
+            st2 = A.SqliteStore(path)
+            legacy = st2.pfcount_many([["u:legacy"]])[0]
+            exp = sqlite3.connect(path).execute("SELECT exp FROM s WHERE m = 'OLDVID'").fetchone()[0]
+            ok = not left and before == after == [8, 4] and legacy == 1 and exp <= clock[0] + ttl + 1
+            return ok, f"counts {before} -> {after}; pseudonyms left {left[:3]}; legacy count {legacy}, its expiry cut {exp <= clock[0] + ttl + 1}"
+    finally:
+        A.time.time = real
+
+
 def k_anon_counts_visitor_days() -> bool:
     """Re-derived from the dashboard's code: the threshold compares a SUM over days of per-day distinct counts."""
     src = inspect.getsource(A)
@@ -109,6 +161,7 @@ def cf2(c: Ctx):
     days = A.SEEN_TTL // 86400
     ttls = lua_ttls(A.lua_script())
     sqlite_src = inspect.getsource(A)
+    forgets = sqlite_forgets(A.SEEN_TTL)
     facts = {
         "no false 'two visits' claim": "relier deux visites" not in t,
         "changes each day": "change chaque jour" in t and "relier deux jours" in t,
@@ -118,11 +171,13 @@ def cf2(c: Ctx):
         "link duration said": f"Pendant {days} jours au plus" in t and "uniquement pour compter chaque visiteur une seule fois" in t,
         "whole days": A.SEEN_TTL % 86400 == 0 and days >= 1,
         "Lua uses SEEN_TTL": len(ttls) == 2 and set(ttls) == {A.SEEN_TTL},
+        "seen set expiry never pushed back": lua_seen_expiry_fixed(A.lua_script()),
+        "SQLite forgets after SEEN_TTL": forgets[0],
         "SQLite uses SEEN_TTL": sqlite_src.count("now + SEEN_TTL") >= 2 and "172800" not in sqlite_src.replace(f"SEEN_TTL = {A.SEEN_TTL}", ""),
         "what is linked is named": all(w in t for w in ("fiches vues", "recherches tapées", "réponse sur la liste")),
     }
     bad = [k for k, v in facts.items() if not v]
-    return not bad, f"SEEN_TTL {A.SEEN_TTL} s = {days} days; Lua TTLs {ttls}; failed {bad}"
+    return not bad, f"SEEN_TTL {A.SEEN_TTL} s = {days} days; Lua TTLs {ttls}; SQLite: {forgets[1]}; failed {bad}"
 
 
 # ------------------------------------------------------------------ CF3 Prévision
@@ -215,6 +270,26 @@ def mutants():
     attr("a cache rule kept for /docs", CACHE, "POLICY", lambda f: [(r"/docs|/redoc|/openapi\\.json", CACHE.SHORT, "docs")] + f, {"CF1"})
     attr("the link kept a week", A, "SEEN_TTL", 7 * 86400, {"CF2"})
     attr("the Lua script keeps its own TTL", A, "lua_script", lambda f: (lambda: f().replace(str(A.SEEN_TTL), "604800", 1)), {"CF2"})
+    attr("the seen set's expiry pushed back", A, "lua_script",
+         lambda f: (lambda: f().replace("if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %d) end" % A.SEEN_TTL,
+                                        "redis.call('EXPIRE', ARGV[i+3], %d)" % A.SEEN_TTL)), {"CF2"})
+    attr("members kept a year", A, "SEEN_TTL", 365 * 86400, {"CF2"})
+
+    def keep_members(_c):                                   # the old SQLite store: members kept, counted by DISTINCT
+        _c._saved = (A.SqliteStore.apply, A.SqliteStore.pfcount_many)
+        old_apply = A.SqliteStore.apply
+
+        def apply(self, rl_key, day_key, ops):
+            out = old_apply(self, rl_key, day_key, ops)
+            with self._db() as c:
+                c.execute("UPDATE s SET exp = exp + 400 * 86400 WHERE k NOT LIKE '%seen%'")
+            return out
+        A.SqliteStore.apply = apply
+
+    def restore_members(_c):
+        A.SqliteStore.apply, A.SqliteStore.pfcount_many = _c._saved
+
+    out.append(("SQLite keeps the members", keep_members, restore_members, {"CF2"}))
     real_page = LG.page
 
     def page_with(old, new):

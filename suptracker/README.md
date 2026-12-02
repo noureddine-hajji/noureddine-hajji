@@ -5837,6 +5837,10 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   by different visitors or on different days: the threshold counts visitor-days, as the dashboard does. For `SEEN_TTL` seconds
   (2 days, one constant now read by the Redis Lua script, its SQLite twin and the page) the day's pseudonym stays beside what
   it was counted for (fiches seen, typed searches, actions, the list answer), only so that each visitor counts once a day.
+  The storage keeps that promise (Codex): the Redis `seen` set gets its expiry ONCE (its first token), never pushed back by later
+  events; distinct visitors live in HyperLogLogs (no member kept); the SQLite fallback keeps a pseudonym `SEEN_TTL` only, counts
+  each day key's distinct visitors in a `pc:<key>` counter (a group of days is their sum: the pseudonym changes daily), purges
+  at every write, and cuts back a file written by the old code (members kept 400 days) when it opens.
 - **Prévision.** The card no longer says the official figures of the next campaign are « pas encore publiés » (the fiche may
   already show some): the ranges replace no official figure, and a published one prevails (decision 1; preparing the 2026
   data for 2027 ranges is PR T3).
