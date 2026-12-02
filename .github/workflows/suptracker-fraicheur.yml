@@ -1,0 +1,55 @@
+# PR T2 (owner's answers to the red team of 2 Dec 2026): are the site's data up to date? Once a day, after the daily data build
+# (10:37 UTC, 20-90 min), scripts/fraicheur.py reads main: the last data build, new inputs waiting more than 3 days for a published
+# warehouse, the share of unread Parcoursup fiches, the official aids, the 2027 map guard and the size of the repository's archive.
+# A problem opens (or comments) the issue « Données pas à jour »: GitHub e-mails the owner. Green again: the issue is closed.
+# The archive's size is measured on every run and written in the run's summary (no commit: a commit to main would redeploy
+# the site); near 4 GB the data builds run three days a week (decision 9, scripts/fraicheur.py --rythme in suptracker-data).
+name: suptracker-fraicheur
+on:
+  schedule:
+    - cron: "23 13 * * *"
+  workflow_dispatch:
+concurrency:
+  group: suptracker-fraicheur
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+  actions: read
+jobs:
+  fraicheur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: suptracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Check the data
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/fraicheur.py --repo "$GITHUB_REPOSITORY" --report "$RUNNER_TEMP/report.md" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Open or update the issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Données pas à jour"
+          body="$RUNNER_TEMP/body.md"
+          { echo "Le contrôle des données a trouvé un problème : $RUN_URL"; echo; cat "$RUNNER_TEMP/report.md" 2>/dev/null || echo "(pas de rapport : le contrôle n'a pas pu démarrer)"; } > "$body"
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body"; fi
+      - name: Close the issue when green again
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"Données pas à jour\"" --json number --jq '.[0].number')
+          if [ -n "$num" ]; then gh issue close "$num" --repo "$GITHUB_REPOSITORY" --comment "De nouveau à jour : $RUN_URL"; fi

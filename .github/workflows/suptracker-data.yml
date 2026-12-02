@@ -79,7 +79,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: fp
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
+          # decision 9 (owner, 2026-12-02): once the repository's archive nears 4 GB, the scheduled builds run on Monday,
+          # Wednesday and Friday only (scripts/fraicheur.py --rythme); a day without a build leaves the inputs waiting, and the
+          # next allowed day's fingerprint still differs, so nothing is lost. A failed size read never skips a build.
+          if [ "$(python3 scripts/fraicheur.py --rythme --repo "$GITHUB_REPOSITORY")" = "build=false" ]; then
+            echo "archive near 4 GB: no scheduled build today (decision 9)"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           fp=$(bash scripts/harvest_fingerprint.sh)
           if [ -f data/harvest_fingerprint.txt ] && [ "$(cat data/harvest_fingerprint.txt)" = "$fp" ]; then
             echo "no new report since the last published warehouse"; echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -92,7 +100,7 @@ jobs:
       always() && (inputs.probe_page == '' || inputs.probe_page == null) &&
       ((github.event_name != 'workflow_run' && github.event.schedule != '37 10 * * *') || needs.harvest-changed.outputs.changed == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90          # PR T2: the gate below adds a few minutes to the 20-37 of a build
     defaults:
       run:
         working-directory: suptracker
@@ -113,6 +121,11 @@ jobs:
       # Persona calibration of the profile -> programme journey (Maths + SES, mention AB)
       - name: Verify the positioning journey on the reference persona
         run: python scripts/verify_persona.py --out data/verification --strict
+      # PR T2 (owner's answers to the red team of 2 Dec 2026): what the daily build publishes is checked before it is committed:
+      # the jury reports, the fiches' grids and the open days on the NEW warehouse (scripts/data_gate.py, GATE). A red check
+      # stops the job: the site keeps its previous warehouse and the issue « Données pas à jour » follows (suptracker-fraicheur).
+      - name: Check the reports, grids and open days on the new warehouse
+        run: python scripts/data_gate.py --db data/suptracker.duckdb
       - uses: actions/upload-artifact@v4
         if: always()
         with:

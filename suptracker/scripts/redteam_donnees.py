@@ -1,0 +1,491 @@
+"""Red team of PR T2 (owner's answers to the red team of 2 Dec 2026): data that stay safe before the map opens.
+
+    python scripts/redteam_donnees.py [--db data/suptracker.duckdb] [--real]
+
+  DS1 2027 map guard: on crafted cartographie exports (2,000 formations), a NEW session (>= CARTO_GUARD_FROM) listing fewer than
+      CARTO_GUARD_SHARE (80 %) of the session before it is HELD (core.cartographie keeps the previous session whole,
+      meta.carto_garde says it, with the counts re-derived here); at or above the share it is served; a session served before
+      the guard existed (2026) is never held; one session alone is never held; the threshold's edge is exact
+  DS2 « Données pas à jour »: each problem ALONE flips its own check and no other (a failed data build, inputs waiting more
+      than WAIT_DAYS days, unread fiches above FICHES_MAX, an aid whose rule stopped matching, a held map, an archive near
+      4 GB); the edges are exact (3.0 days and 10.0 % pass); an aid waiting for the owner's copy (aides.EN_ATTENTE) is named,
+      never an alarm; an unreachable GitHub API is said, never an alarm; the fiches gone from the cartographie are not counted
+  DS3 decision 9: below ARCHIVE_ALERT every day may build; at or above, Monday, Wednesday and Friday only; an unknown size never
+      skips a build; the data workflow asks it BEFORE its fingerprint on the daily and fetch-triggered runs only (the weekly
+      Monday build and a manual run never ask)
+  DS4 the build's gate: suptracker-data runs scripts/data_gate.py on the NEW warehouse after the build and BEFORE the commit
+      step, with a timeout of at least 90 min; every GATE module exists and has run(); a red check of one of them makes the
+      gate exit 1 (a red team swapped in memory), a red team that cannot run too
+  DS5 the freshness workflow: daily after the 10:37 build, the issue « Données pas à jour » opened or commented on failure and
+      closed when green, contents read-only, no pull_request trigger, no commit
+  DS6 real (--real): the measures read the repository's own files (fiches, aids) and the warehouse; the served cartographie
+      session is not held; a NORMAL year passes the guard with at least 5 points of margin (the complete 2026 map lists 89.5 %
+      of the 2025 formations: a 90 % threshold would have held it)
+  DS7 mutation test of DS1-DS5 (mutants built in memory)
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import datetime as dt_
+import importlib
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+import duckdb
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = ROOT.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+CHECKS = []
+
+import data_gate as DG  # noqa: E402
+import fraicheur as F  # noqa: E402
+from suptracker import harmonize as HZ  # noqa: E402
+
+DATA_WF = REPO / ".github" / "workflows" / "suptracker-data.yml"
+FRESH_WF = REPO / ".github" / "workflows" / "suptracker-fraicheur.yml"
+
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+class Ctx:
+    def __init__(self, db: Path | None = None, real: bool = False):
+        self.db, self.real = db, real
+        self.reload()
+
+    def reload(self):
+        self.data_wf = DATA_WF.read_text()
+        self.fresh_wf = FRESH_WF.read_text() if FRESH_WF.exists() else ""
+
+
+# ------------------------------------------------------------------ DS1 the 2027 map guard
+def crafted_carto(d: Path, prev: int, new: int, n_prev: int, found: int, n_extra: int = 0) -> Path:
+    """An export of two sessions: `prev` lists n_prev formations; `new` lists `found` of them plus n_extra new ones."""
+    import pandas as pd
+    rows = [{"gta": str(10000 + i), "annee": prev, "etab_gps": "45.0, 4.0", "fiche": f"https://x/{i}", "app": "", "int": "",
+             "amg": "Enseignement en présentiel", "tf": "BTS - BTSA - BTSM", "fl": f"BTS - M{i}", "nm": f"BTS - M{i}",
+             "tc": "Publics", "etab_uai": "0751234A", "etab_nom": "E", "commune": "Paris", "departement": "Paris"} for i in range(n_prev)]
+    rows += [{**rows[i], "annee": new, "fiche": f"https://y/{i}"} for i in range(found)]
+    rows += [{**rows[0], "gta": str(90000 + j), "annee": new, "fiche": f"https://z/{j}"} for j in range(n_extra)]
+    d.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_parquet(d / "cartographie.parquet", index=False)
+    return d
+
+
+def run_carto(raw: Path) -> tuple[dict, int, int]:
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA core; CREATE SCHEMA meta")
+    con.execute("CREATE TABLE meta.schema_audit (upstream VARCHAR, canonical VARCHAR, status VARCHAR, extra VARCHAR)")
+    HZ.build_cartographie(con, raw)
+    r = con.execute("SELECT * FROM meta.carto_garde").fetchone()
+    g = dict(zip([d[0] for d in con.description], r))
+    served, rows = con.execute("SELECT max(carto_session), count(*) FILTER (WHERE fiche_url LIKE 'https://y/%') FROM core.cartographie").fetchone()
+    return g, served, rows
+
+
+@check("DS1 2027 map guard: a new session under 80 % of the known formations is held, at or above it is served; 2026 never held")
+def ds1(c: Ctx):
+    bad, seen = [], []
+    edge = round(HZ.CARTO_GUARD_SHARE * 2000)
+    cases = [  # (prev, new, n_prev, found, extra, held?)
+        (2026, 2027, 2000, edge - 100, 300, True),  # 5 points under: held, even with more formations in all
+        (2026, 2027, 2000, edge, 0, False),         # exactly the threshold: served
+        (2026, 2027, 2000, edge - 1, 900, True),    # 0.05 point under: held
+        (2026, 2027, 2000, 1950, 50, False),        # 97.5 %: served
+        (2025, 2026, 2000, 1000, 0, False),         # 2026 was served before the guard: never held
+        (2027, 2028, 2000, 100, 0, True),           # the guard holds every later session too
+    ]
+    if not 0.70 <= HZ.CARTO_GUARD_SHARE <= 0.85:  # a partial publication is caught; a normal year (~89.5 %) passes with margin
+        bad.append(("threshold", HZ.CARTO_GUARD_SHARE))
+    with tempfile.TemporaryDirectory() as t:
+        for k, (prev, new, n, found, extra, held) in enumerate(cases):
+            g, served, new_rows = run_carto(crafted_carto(Path(t) / str(k), prev, new, n, found, extra))
+            want_cov = found / n
+            ok = (bool(g["retenue"]) is held and g["connues"] == n and g["retrouvees"] == found
+                  and abs(g["couverture"] - want_cov) < 1e-12 and g["session_nouvelle"] == new and g["session_precedente"] == prev
+                  and served == (prev if held else new) and new_rows == (0 if held else found))
+            seen.append((new, round(100 * want_cov, 2), bool(g["retenue"]), served))
+            if not ok:
+                bad.append((k, g, served, new_rows))
+        g, served, _ = run_carto(crafted_carto(Path(t) / "one", 2027, 2027, 2000, 0, 0))   # one session only
+        if g["retenue"] or served != 2027:
+            bad.append(("one session held", g))
+    return not bad, f"cases (new, coverage %, held, served) {seen}; problems {bad[:2]}"
+
+
+# ------------------------------------------------------------------ DS2 the freshness verdicts
+NOW = dt_.datetime(2027, 1, 20, 13, 23, tzinfo=dt_.timezone.utc)
+
+
+def base_measures() -> dict:
+    return {"last_build": {"conclusion": "success", "date": NOW - dt_.timedelta(hours=2), "url": "https://x/run"},
+            "built_at": NOW - dt_.timedelta(days=5), "fingerprint_changed": False, "waiting_since": None,
+            "fiches": (10, 1000), "aides": ([], ["ifsi_fpc"]),
+            "carto_garde": {"session_nouvelle": 2027, "session_precedente": 2026, "connues": 100, "retrouvees": 95,
+                            "couverture": 0.95, "seuil": 0.9, "retenue": False},
+            "archive": 2_000_000_000}
+
+
+PROBLEMS = {
+    "dernière mise à jour des données": {"last_build": {"conclusion": "failure", "date": NOW, "url": "https://x/run"}},
+    "nouvelles données en attente": {"fingerprint_changed": True, "waiting_since": NOW - dt_.timedelta(days=3, minutes=5)},
+    "fiches Parcoursup lues": {"fiches": (101, 1000)},
+    "aides officielles": {"aides": (["bourse"], ["ifsi_fpc"])},
+    "carte Parcoursup": {"carto_garde": {"session_nouvelle": 2027, "session_precedente": 2026, "connues": 100, "retrouvees": 80,
+                                         "couverture": 0.8, "seuil": 0.9, "retenue": True}},
+    "taille de l'archive du code": {"archive": F.ARCHIVE_ALERT},
+}
+
+
+def failing(m: dict) -> set:
+    return {n for n, ok, _ in F.verdicts(m, NOW) if not ok}
+
+
+@check("DS2 « Données pas à jour »: each problem alone flips its own check, edges exact, waiting aids and API outages never alarm")
+def ds2(c: Ctx):
+    bad = []
+    if failing(base_measures()):
+        bad.append(("base not green", failing(base_measures())))
+    for name, patch in PROBLEMS.items():
+        got = failing({**base_measures(), **patch})
+        if got != {name}:
+            bad.append((name, sorted(got)))
+    edges = {"3.0 days waiting": {"fingerprint_changed": True, "waiting_since": NOW - dt_.timedelta(days=F.WAIT_DAYS)},
+             "inputs older but fingerprint unchanged": {"fingerprint_changed": False, "waiting_since": NOW - dt_.timedelta(days=9)},
+             "10.0 % unread": {"fiches": (100, 1000)}, "no fiche file": {"fiches": (0, 0)},
+             "API unreachable": {"last_build": None, "archive": None},
+             "skipped build": {"last_build": {"conclusion": "skipped", "date": NOW, "url": "u"}},
+             "archive just under": {"archive": F.ARCHIVE_ALERT - 1}}
+    for name, patch in edges.items():
+        got = failing({**base_measures(), **patch})
+        if got:
+            bad.append((name, sorted(got)))
+    txt = {n: d for n, _, d in F.verdicts({**base_measures(), "last_build": None, "archive": None}, NOW)}
+    if "non lue" not in txt["dernière mise à jour des données"] or "non lue" not in txt["taille de l'archive du code"]:
+        bad.append("an API outage not said")
+    if "ifsi_fpc" not in txt["aides officielles"]:
+        bad.append("waiting aid not named")
+    with tempfile.TemporaryDirectory() as t:     # the fiches gone from the cartographie are not counted
+        p = Path(t) / "etat.csv"
+        p.write_text("cod_aff_form,status\n1,ok\n2,failed\n3,hors_campagne\n4,hors_campagne\n5,sans_grille\n")
+        if F.fiches_unread(p) != (1, 3):
+            bad.append(("fiches_unread", F.fiches_unread(p)))
+    since = F.waiting_since(NOW - dt_.timedelta(days=5), [NOW - dt_.timedelta(days=6), NOW - dt_.timedelta(days=2), NOW - dt_.timedelta(days=1)])
+    if since != NOW - dt_.timedelta(days=2):
+        bad.append(("waiting_since", since))
+    # the waiting timer starts at the first CONTENT input commit, never at a date-only refresh (Codex, PR #152)
+    script = (ROOT / "scripts" / "harvest_fingerprint.sh").read_text()
+    block = script.split("git ls-files -s --", 1)[1].split("cut ", 1)[0] if "git ls-files -s --" in script else ""
+    own = [t for t in block.replace("\\", " ").split() if t.startswith("data/")]
+    if list(F.INPUT_PATHS) != own or len(own) < 10:
+        bad.append(("input paths are not the fingerprint's content paths", F.INPUT_PATHS[:3], own[:3]))
+    if any(x.endswith(("etat.csv", "last_run.json")) or x.rstrip("/") in ("data/fiches", "data/jpo", "data/transports", "data/rncp")
+           for x in F.INPUT_PATHS):
+        bad.append("a status, log or whole folder counted as an input")
+    built = NOW - dt_.timedelta(days=6)
+    fake = [("data/fiches/last_run.json", NOW - dt_.timedelta(days=5)), ("data/fiches/etat.csv", NOW - dt_.timedelta(days=4)),
+            ("data/jpo/sites/etat.csv", NOW - dt_.timedelta(days=4, hours=2)), ("data/fiches/champs.csv", NOW - dt_.timedelta(hours=3))]
+    asked = []
+
+    def fake_gh(path, token=None):
+        q = path.split("path=suptracker/", 1)[1]
+        asked.append(q)
+        return [{"commit": {"committer": {"date": d.strftime("%Y-%m-%dT%H:%M:%SZ")}}} for f, d in fake if f == q or f.startswith(q + "/")]
+    real_gh = F.gh
+    F.gh = fake_gh
+    try:
+        since = F.pending_since("o/r", None, built)
+    finally:
+        F.gh = real_gh
+    if since is None or abs((since - (NOW - dt_.timedelta(hours=3))).total_seconds()) > 1:
+        bad.append(("timer started at a date-only refresh", since))
+    if any(q.endswith(("etat.csv", "last_run.json")) for q in asked):
+        bad.append(("a status file asked", [q for q in asked if q.endswith(("etat.csv", "last_run.json"))]))
+    rep = F.report(F.verdicts({**base_measures(), **PROBLEMS["fiches Parcoursup lues"]}, NOW), NOW)
+    if "**PROBLÈME** fiches Parcoursup lues" not in rep or "Que faire" not in rep:
+        bad.append("report wording")
+    return not bad, f"{len(PROBLEMS)} problems, {len(edges)} edges; problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------ DS3 decision 9
+def wf_step(text: str, name: str) -> str:
+    i = text.find(f"- name: {name}")
+    if i < 0:
+        return ""
+    j = text.find("\n      - ", i + 1)
+    return text[i: j if j > 0 else len(text)]
+
+
+@check("DS3 decision 9: near 4 GB the scheduled builds run Monday, Wednesday, Friday; an unknown size never skips; manual/weekly never ask")
+def ds3(c: Ctx):
+    import yaml
+    bad = []
+    week = [dt_.date(2027, 1, 18) + dt_.timedelta(days=i) for i in range(7)]      # Monday 18 January ... Sunday 24
+    under = [F.rythme(F.ARCHIVE_ALERT - 1, d) for d in week]
+    over = [F.rythme(F.ARCHIVE_ALERT, d) for d in week]
+    unknown = [F.rythme(None, d) for d in week]
+    if not all(under) or not all(unknown):
+        bad.append(("under/unknown", under, unknown))
+    if not 3_000_000_000 <= F.ARCHIVE_ALERT < 4_000_000_000:        # « approaching 4 GB » (decision 9)
+        bad.append(("alert threshold", F.ARCHIVE_ALERT))
+    if over != [True, False, True, False, True, False, False]:
+        bad.append(("over", over))
+    wf = yaml.safe_load(c.data_wf)
+    hc = wf["jobs"]["harvest-changed"]
+    script = "\n".join(s.get("run", "") for s in hc["steps"])
+    import re
+    m = re.search(r'\$\(python3? scripts/fraicheur\.py --rythme --repo "\$GITHUB_REPOSITORY"\)', script)
+    i_r, i_f = (m.start() if m else -1), script.find("harvest_fingerprint.sh")
+    if not (0 <= i_r < i_f) or 'changed=false' not in script[i_r:i_f]:
+        bad.append("rhythm not asked before the fingerprint")
+    cond = str(wf["jobs"]["build-data"]["if"])
+    if "needs.harvest-changed.outputs.changed == 'true'" not in cond or "github.event_name != 'workflow_run'" not in cond:
+        bad.append("build-data condition changed (manual and weekly builds must not ask)")
+    if "schedule == '37 10 * * *'" not in str(hc["if"]):
+        bad.append("harvest-changed no longer the daily run's")
+    return not bad, f"over 4 GB {['LMMJVSD'[i] for i, ok in enumerate(over) if ok]}; problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------ DS4 the build's gate
+@check("DS4 the build's gate: data_gate.py runs on the new warehouse before the commit step; a red check or a crash closes it")
+def ds4(c: Ctx):
+    import yaml
+    bad = []
+    job = yaml.safe_load(c.data_wf)["jobs"]["build-data"]
+    names = [s.get("name") or s.get("uses") or s.get("run", "")[:30] for s in job["steps"]]
+    runs = [s.get("run", "") for s in job["steps"]]
+    gate = [i for i, r in enumerate(runs) if "scripts/data_gate.py" in r]
+    build = [i for i, r in enumerate(runs) if "suptracker.build" in r]
+    commit = [i for i, n in enumerate(names) if n == "Commit warehouse"]
+    if not (gate and build and commit and build[0] < gate[0] < commit[0]):
+        bad.append(("order", gate, build, commit))
+    if gate and "data/suptracker.duckdb" not in runs[gate[0]]:
+        bad.append("not on the new warehouse")
+    if gate and job["steps"][gate[0]].get("continue-on-error") or (gate and job["steps"][gate[0]].get("if")):
+        bad.append("gate may be skipped")
+    if int(job.get("timeout-minutes", 0)) < 90:
+        bad.append(("timeout", job.get("timeout-minutes")))
+    for name, _ in DG.GATE:
+        mod = importlib.import_module(name)
+        if not callable(getattr(mod, "run", None)):
+            bad.append(("no run()", name))
+    if {n for n, _ in DG.GATE} < {"redteam_rapports", "redteam_grilles", "redteam_jpo"}:
+        bad.append(("gate list", DG.GATE))
+    # behaviour: a red team swapped in memory
+    saved = {n: sys.modules.get(n) for n, _ in DG.GATE}
+    try:
+        def fake(ok_all, crash=False):
+            m = types.ModuleType("fake")
+
+            def run(db=None, real=False):
+                if crash:
+                    raise RuntimeError("boom")
+                return [{"check": "X1 crafted", "ok": ok_all, "detail": f"real={real} db={db}"}]
+            m.run = run
+            return m
+        first = DG.GATE[0][0]
+        for n, _ in DG.GATE:
+            sys.modules[n] = fake(True)
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            green = DG.main(["--db", "x.duckdb"])
+            sys.modules[first] = fake(False)
+            red = DG.main(["--db", "x.duckdb"])
+            sys.modules[first] = fake(True, crash=True)
+            crash = DG.main(["--db", "x.duckdb"])
+        if (green, red, crash) != (0, 1, 1):
+            bad.append(("gate behaviour", green, red, crash))
+    finally:
+        for n, m in saved.items():
+            if m is None:
+                sys.modules.pop(n, None)
+            else:
+                sys.modules[n] = m
+    return not bad, f"gate {[n for n, _ in DG.GATE]}; problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------ DS5 the freshness workflow
+@check("DS5 the freshness workflow: daily after the build, issue « Données pas à jour » opened on failure and closed when green")
+def ds5(c: Ctx):
+    import yaml
+    bad = []
+    if not c.fresh_wf:
+        return False, "suptracker-fraicheur.yml missing"
+    wf = yaml.safe_load(c.fresh_wf)
+    on = wf.get(True, wf.get("on")) or {}
+    crons = [s["cron"] for s in on.get("schedule", [])]
+    if len(crons) != 1 or crons[0].split()[2:] != ["*", "*", "*"]:
+        bad.append(("not daily", crons))
+    else:
+        mi, hr = int(crons[0].split()[0]), int(crons[0].split()[1])
+        if (hr, mi) <= (11, 37):
+            bad.append(("before the daily build has ended", crons))
+    if "pull_request" in on or "pull_request_target" in on:
+        bad.append("pull_request trigger")
+    if (wf.get("permissions") or {}).get("contents") != "read":
+        bad.append("contents not read-only")
+    steps = wf["jobs"]["fraicheur"]["steps"]
+    by = {s.get("name"): s for s in steps}
+    chk = by.get("Check the data", {})
+    if "scripts/fraicheur.py" not in chk.get("run", "") or "--report" not in chk.get("run", ""):
+        bad.append("check step")
+    op, cl = by.get("Open or update the issue", {}), by.get("Close the issue when green again", {})
+    if op.get("if") != "failure()" or "Données pas à jour" not in op.get("run", "") or "gh issue create" not in op.get("run", ""):
+        bad.append("open step")
+    if cl.get("if") != "success()" or "Données pas à jour" not in cl.get("run", "") or "gh issue close" not in cl.get("run", ""):
+        bad.append("close step")
+    if "git push" in c.fresh_wf or "git_push_retry" in c.fresh_wf or "git commit" in c.fresh_wf:
+        bad.append("commits")
+    return not bad, f"schedule {crons}; problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------ DS6 real data
+@check("DS6 real: the measures read the repository's fiches, aids and warehouse; the served cartographie session is not held")
+def ds6(c: Ctx):
+    if not c.real:
+        return True, "skipped (--real)"
+    db = c.db or ROOT / "data" / "suptracker.duckdb"
+    meta = F.warehouse_meta(db)
+    failed, total = F.fiches_unread(ROOT / "data" / "fiches" / "etat.csv")
+    missing, waiting = F.aid_problems(ROOT / "data" / "aides")
+    g = meta.get("carto_garde")
+    bad = []
+    if not meta.get("built_at"):
+        bad.append("no built_at")
+    if total < 1000:
+        bad.append(("fiches", failed, total))
+    if g is not None and g.get("retenue"):
+        bad.append(("map held", g))
+    if g is not None and g.get("couverture") is not None and g["couverture"] < HZ.CARTO_GUARD_SHARE + 0.05:
+        bad.append(("a normal year would be held or nearly", round(g["couverture"], 4), HZ.CARTO_GUARD_SHARE))
+    return not bad, (f"built {meta.get('built_at')}; fiches unread {failed}/{total}; aids missing {missing}, waiting {waiting}; "
+                     f"map guard {g if g is not None else 'not in this warehouse yet'}; problems {bad}")
+
+
+# ------------------------------------------------------------------ DS7 mutation test
+def mutants():
+    out = []
+
+    def attr(name, target, key, value, checks):
+        state = {}
+
+        def apply(_c):
+            state["v"] = getattr(target, key)
+            setattr(target, key, value(state["v"]) if callable(value) and not isinstance(value, (int, float)) else value)
+
+        def restore(_c):
+            setattr(target, key, state["v"])
+        out.append((name, apply, restore, checks))
+
+    def text(name, field, old, new, checks):
+        def apply(c):
+            src = getattr(c, field)
+            if old not in src:
+                raise AssertionError(f"anchor not found: {old[:40]}")
+            setattr(c, field, src.replace(old, new, 1))
+        out.append((name, apply, lambda c: c.reload(), checks))
+
+    attr("guard share 90 % (holds a normal year)", HZ, "CARTO_GUARD_SHARE", 0.90, {"DS1"})
+    attr("guard share 60 %", HZ, "CARTO_GUARD_SHARE", 0.60, {"DS1"})
+    attr("guard from 2026", HZ, "CARTO_GUARD_FROM", 2026, {"DS1"})
+    attr("guard never holds", HZ, "carto_guard", lambda f: (lambda *a, **k: {**f(*a, **k), "retenue": False}), {"DS1"})
+    attr("coverage over the new session", HZ, "carto_guard",
+         lambda f: (lambda *a, **k: (lambda g: {**g, "couverture": g["retrouvees"] / max(1, g["connues"] + 1)})(f(*a, **k))), {"DS1"})
+    attr("wait 5 days", F, "WAIT_DAYS", 5, {"DS2"})
+    attr("unread limit 20 %", F, "FICHES_MAX", 0.20, {"DS2"})
+    attr("waiting aids alarm", F, "verdicts",
+         lambda f: (lambda m, now: [(n, ok and not (n == "aides officielles" and m.get("aides", ([], []))[1]), d) for n, ok, d in f(m, now)]),
+         {"DS2"})
+    attr("an API outage alarms", F, "verdicts",
+         lambda f: (lambda m, now: [(n, ok and not (m.get("archive") is None and n.startswith("taille")), d) for n, ok, d in f(m, now)]),
+         {"DS2"})
+    attr("whole input folders again", F, "INPUT_PATHS", ("data/rapports/harvest", "data/fiches", "data/jpo", "data/transports",
+                                                       "data/aides", "data/rncp"), {"DS2"})
+    attr("etat.csv counted as an input", F, "INPUT_PATHS", lambda v: v + ("data/fiches/etat.csv",), {"DS2"})
+    attr("timer at the first commit of any kind", F, "waiting_since",
+         lambda f: (lambda built, dates: (lambda a: min(a) if a else None)([d for d in dates if d > built] + [built + dt_.timedelta(hours=1)])),
+         {"DS2"})
+    attr("hors campagne counted", F, "fiches_unread", lambda f: (lambda p: (f(p)[0], f(p)[1] + 2)), {"DS2"})
+    attr("archive alert 5 GB", F, "ARCHIVE_ALERT", 5_000_000_000, {"DS2", "DS3"})
+    attr("builds every weekday near 4 GB", F, "BUILD_DAYS", (0, 1, 2, 3, 4), {"DS3"})
+    attr("unknown size skips", F, "rythme", lambda f: (lambda size, today: False if size is None else f(size, today)), {"DS3"})
+    text("rhythm asked after the fingerprint", "data_wf", "          if [ \"$(python3 scripts/fraicheur.py --rythme",
+         "          true\n          if [ \"$(echo build=true # scripts/fraicheur.py --rythme", {"DS3"})
+    text("gate after the commit", "data_wf", "      - name: Check the reports, grids and open days on the new warehouse\n        run: python scripts/data_gate.py --db data/suptracker.duckdb\n",
+         "", {"DS4"})
+    text("gate may fail silently", "data_wf", "        run: python scripts/data_gate.py --db data/suptracker.duckdb",
+         "        continue-on-error: true\n        run: python scripts/data_gate.py --db data/suptracker.duckdb", {"DS4"})
+    text("timeout 60", "data_wf", "    timeout-minutes: 90", "    timeout-minutes: 60", {"DS4"})
+    attr("a red check passes the gate", DG, "run_one",
+         lambda f: (lambda name, db: [dict(r, ok=True) for r in f(name, db)]), {"DS4"})
+    attr("jpo out of the gate", DG, "GATE", lambda g: tuple(x for x in g if x[0] != "redteam_jpo"), {"DS4"})
+    text("issue never closed", "fresh_wf", "gh issue close", "gh issue view", {"DS5"})
+    text("checked before the build", "fresh_wf", 'cron: "23 13 * * *"', 'cron: "23 9 * * *"', {"DS5"})
+    text("the workflow commits", "fresh_wf", "      - name: Close the issue when green again",
+         "      - name: Record\n        run: git commit -m x\n      - name: Close the issue when green again", {"DS5"})
+    return out
+
+
+@check("DS7 mutation test: every seeded bug in DS1-DS5 is caught by the check it targets")
+def ds7(c: Ctx):
+    missed, n = [], 0
+    for name, apply, restore, targets in mutants():
+        n += 1
+        try:
+            apply(c)
+            caught = set()
+            for fn in CHECKS:
+                key = fn.check_name.split()[0]
+                if key in targets:
+                    try:
+                        ok, _ = fn(c)
+                    except Exception:  # noqa: BLE001 - a crash under a mutant counts as caught
+                        ok = False
+                    if not ok:
+                        caught.add(key)
+            if caught != targets:
+                missed.append((name, sorted(targets - caught)))
+        finally:
+            restore(c)
+    return not missed, f"{n} mutants; missed {missed}"
+
+
+def run(db: Path | None = None, real: bool = False, browser: bool = False, checks: set | None = None) -> list[dict]:
+    c = Ctx(db, real)
+    out = []
+    for fn in CHECKS:
+        if checks and fn.check_name.split()[0] not in checks:
+            continue
+        try:
+            ok, detail = fn(c)
+        except Exception as exc:  # noqa: BLE001
+            ok, detail = False, f"{type(exc).__name__}: {exc}"
+        out.append({"check": fn.check_name, "ok": bool(ok), "detail": detail})
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--db", default=str(ROOT / "data" / "suptracker.duckdb"))
+    ap.add_argument("--real", action="store_true")
+    a = ap.parse_args()
+    res = run(Path(a.db), a.real)
+    for r in res:
+        print(("PASS " if r["ok"] else "FAIL ") + r["check"] + "\n       " + str(r["detail"]))
+    print(f"\n{sum(r['ok'] for r in res)}/{len(res)} checks passed")
+    sys.exit(0 if all(r["ok"] for r in res) else 1)
+
+
+if __name__ == "__main__":
+    with contextlib.suppress(KeyboardInterrupt):
+        main()
