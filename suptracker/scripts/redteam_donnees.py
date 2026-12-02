@@ -183,6 +183,34 @@ def ds2(c: Ctx):
     since = F.waiting_since(NOW - dt_.timedelta(days=5), [NOW - dt_.timedelta(days=6), NOW - dt_.timedelta(days=2), NOW - dt_.timedelta(days=1)])
     if since != NOW - dt_.timedelta(days=2):
         bad.append(("waiting_since", since))
+    # the waiting timer starts at the first CONTENT input commit, never at a date-only refresh (Codex, PR #152)
+    script = (ROOT / "scripts" / "harvest_fingerprint.sh").read_text()
+    block = script.split("git ls-files -s --", 1)[1].split("cut ", 1)[0] if "git ls-files -s --" in script else ""
+    own = [t for t in block.replace("\\", " ").split() if t.startswith("data/")]
+    if list(F.INPUT_PATHS) != own or len(own) < 10:
+        bad.append(("input paths are not the fingerprint's content paths", F.INPUT_PATHS[:3], own[:3]))
+    if any(x.endswith(("etat.csv", "last_run.json")) or x.rstrip("/") in ("data/fiches", "data/jpo", "data/transports", "data/rncp")
+           for x in F.INPUT_PATHS):
+        bad.append("a status, log or whole folder counted as an input")
+    built = NOW - dt_.timedelta(days=6)
+    fake = [("data/fiches/last_run.json", NOW - dt_.timedelta(days=5)), ("data/fiches/etat.csv", NOW - dt_.timedelta(days=4)),
+            ("data/jpo/sites/etat.csv", NOW - dt_.timedelta(days=4, hours=2)), ("data/fiches/champs.csv", NOW - dt_.timedelta(hours=3))]
+    asked = []
+
+    def fake_gh(path, token=None):
+        q = path.split("path=suptracker/", 1)[1]
+        asked.append(q)
+        return [{"commit": {"committer": {"date": d.strftime("%Y-%m-%dT%H:%M:%SZ")}}} for f, d in fake if f == q or f.startswith(q + "/")]
+    real_gh = F.gh
+    F.gh = fake_gh
+    try:
+        since = F.pending_since("o/r", None, built)
+    finally:
+        F.gh = real_gh
+    if since is None or abs((since - (NOW - dt_.timedelta(hours=3))).total_seconds()) > 1:
+        bad.append(("timer started at a date-only refresh", since))
+    if any(q.endswith(("etat.csv", "last_run.json")) for q in asked):
+        bad.append(("a status file asked", [q for q in asked if q.endswith(("etat.csv", "last_run.json"))]))
     rep = F.report(F.verdicts({**base_measures(), **PROBLEMS["fiches Parcoursup lues"]}, NOW), NOW)
     if "**PROBLÈME** fiches Parcoursup lues" not in rep or "Que faire" not in rep:
         bad.append("report wording")
@@ -380,6 +408,12 @@ def mutants():
          {"DS2"})
     attr("an API outage alarms", F, "verdicts",
          lambda f: (lambda m, now: [(n, ok and not (m.get("archive") is None and n.startswith("taille")), d) for n, ok, d in f(m, now)]),
+         {"DS2"})
+    attr("whole input folders again", F, "INPUT_PATHS", ("data/rapports/harvest", "data/fiches", "data/jpo", "data/transports",
+                                                       "data/aides", "data/rncp"), {"DS2"})
+    attr("etat.csv counted as an input", F, "INPUT_PATHS", lambda v: v + ("data/fiches/etat.csv",), {"DS2"})
+    attr("timer at the first commit of any kind", F, "waiting_since",
+         lambda f: (lambda built, dates: (lambda a: min(a) if a else None)([d for d in dates if d > built] + [built + dt_.timedelta(hours=1)])),
          {"DS2"})
     attr("hors campagne counted", F, "fiches_unread", lambda f: (lambda p: (f(p)[0], f(p)[1] + 2)), {"DS2"})
     attr("archive alert 5 GB", F, "ARCHIVE_ALERT", 5_000_000_000, {"DS2", "DS3"})

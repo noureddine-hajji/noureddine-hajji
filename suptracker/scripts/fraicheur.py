@@ -4,7 +4,8 @@
   - the last data build on main failed (GitHub Actions: suptracker-data);
   - new build inputs (reports, grids, open days, aids, fares, RNCP) have waited more than WAIT_DAYS days for a published
     warehouse: data/harvest_fingerprint.txt (the published value) differs from scripts/harvest_fingerprint.sh (main now) and the
-    first input commit after the warehouse's `built_at` is older than WAIT_DAYS;
+    first commit after the warehouse's `built_at` on a CONTENT path the fingerprint hashes (`input_paths`, read from the script;
+    never a date-only refresh of etat.csv or last_run.json: Codex) is older than WAIT_DAYS;
   - more than FICHES_MAX of the fiches of the current campaign could not be read (data/fiches/etat.csv « failed »);
   - an official aid stopped matching its rule (aides.read audit; the items waiting for the owner's copy, aides.EN_ATTENTE, are
     named but never alarm: they are a known, documented wait);
@@ -23,6 +24,7 @@ import csv
 import datetime as dt_
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.request
@@ -36,8 +38,22 @@ FICHES_MAX = 0.10
 ARCHIVE_ALERT = 3_500_000_000            # bytes: « approaching 4 GB » (decision 9)
 BUILD_DAYS = (0, 2, 4)                   # Monday, Wednesday, Friday (UTC) once the archive nears 4 GB
 API = "https://api.github.com"
-# the paths scripts/harvest_fingerprint.sh reads (relative to suptracker/): a commit on one of them is a build input
-INPUT_PATHS = ("data/rapports/harvest", "data/fiches", "data/jpo", "data/transports", "data/aides", "data/rncp")
+FINGERPRINT_SH = ROOT / "scripts" / "harvest_fingerprint.sh"
+
+
+def input_paths(script: str | None = None) -> tuple[str, ...]:
+    """The CONTENT paths scripts/harvest_fingerprint.sh hashes whole (`git ls-files -s -- …`), read from the script itself
+    (Codex, PR #152): a commit on one of them changes the fingerprint. The status files it reads through `cut` (etat.csv:
+    their dates change on every reading) and the fetches' own logs (last_run.json) are NOT build inputs: a date-only
+    refresh never starts the waiting timer."""
+    text = script if script is not None else FINGERPRINT_SH.read_text()
+    m = re.search(r"git ls-files -s --(.*?)\n\s*cut ", text, flags=re.S)
+    if not m:
+        return ()
+    return tuple(t for t in re.split(r"[\s\\]+", m.group(1)) if t)
+
+
+INPUT_PATHS = input_paths()
 
 
 def gh(path: str, token: str | None = None):
@@ -85,6 +101,16 @@ def waiting_since(built_at: dt_.datetime, commit_dates: list[dt_.datetime]) -> d
     """The first input commit after the warehouse was built (None: nothing waits)."""
     after = [d for d in commit_dates if d > built_at]
     return min(after) if after else None
+
+
+def pending_since(repo: str, token: str | None, built: dt_.datetime) -> dt_.datetime | None:
+    """The first commit on main after `built` that touched a CONTENT input (input_paths), read from GitHub's API."""
+    since = built.strftime("%Y-%m-%dT%H:%M:%SZ")
+    dates = []
+    for p in INPUT_PATHS:
+        for c in gh(f"/repos/{repo}/commits?sha=main&since={since}&per_page=100&path=suptracker/{p}", token):
+            dates.append(_iso(c["commit"]["committer"]["date"]))
+    return waiting_since(built, dates)
 
 
 def rythme(size_bytes: int | None, today: dt_.date) -> bool:
@@ -168,12 +194,7 @@ def measure(repo: str | None, token: str | None) -> dict:
                 m["last_build"] = {"conclusion": r["conclusion"], "date": _iso(r["updated_at"]), "url": r["html_url"]}
             m["archive"] = int(gh(f"/repos/{repo}", token)["size"]) * 1024
             if m["fingerprint_changed"] and built:
-                since = built.strftime("%Y-%m-%dT%H:%M:%SZ")
-                dates = []
-                for p in INPUT_PATHS:
-                    for c in gh(f"/repos/{repo}/commits?sha=main&since={since}&per_page=100&path=suptracker/{p}", token):
-                        dates.append(_iso(c["commit"]["committer"]["date"]))
-                m["waiting_since"] = waiting_since(built, dates)
+                m["waiting_since"] = pending_since(repo, token, built)
         except Exception as e:  # noqa: BLE001 - an unreachable API is said in the report, never counted as stale data
             print(f"GitHub API: {type(e).__name__}: {e}", file=sys.stderr)
     return m

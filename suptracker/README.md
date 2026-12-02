@@ -5862,8 +5862,9 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   timeout goes from 60 to 90 minutes.
 - **« Données pas à jour ».** `.github/workflows/suptracker-fraicheur.yml` runs `scripts/fraicheur.py` every day at 13:23 UTC,
   after the 10:37 build, and opens (or comments) the issue « Données pas à jour » when the last data build on main failed, new
-  inputs have waited more than 3 days for a published warehouse (the harvest fingerprint differs and the first input commit after
-  `built_at` is older), more than 10 % of the current campaign's fiches could not be read, an official aid stopped matching its
+  inputs have waited more than 3 days for a published warehouse (the harvest fingerprint differs and the first commit after
+  `built_at` on a content path the fingerprint hashes is older; the paths are read from `harvest_fingerprint.sh`, so a date-only
+  refresh of `etat.csv` or a fetch's `last_run.json` never starts the timer: Codex), more than 10 % of the current campaign's fiches could not be read, an official aid stopped matching its
   rule (the aids waiting for the owner's copy are named, never an alarm), the 2027 map is held, or the archive nears 4 GB. Green
   again: the issue is closed. An unreachable GitHub API is said, never an alarm. Measured on 2 December: 56 of 25,793 fiches unread
   (0.2 %), every aid read (IFSI waiting for the owner's copy), archive 2.08 GB.
@@ -5872,7 +5873,7 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   apprenticeship offers, fiche harvest, « vérifiez qu'elle existe toujours »). The measure is stored in `meta.carto_garde` and
   printed by the freshness check. 80 %, not the 90 % first planned: on the real export the complete 2026 map lists 89.5 % of the
   25,827 formations of the 2025 map (23,118): a normal year loses about 10 %, and 90 % would have held a complete map. Red team
-  DS6 checks that a normal year still passes with at least 5 points of margin.
+  DS6 checks that a normal year still passes with at least 5 points of margin. The owner confirmed 80 % on 2 December.
 - **Decision 9.** Once the repository's archive reaches 3.5 GB (`ARCHIVE_ALERT`), the scheduled builds (daily and after a fetch)
   run on Monday, Wednesday and Friday only (`fraicheur.py --rythme`, asked by `suptracker-data` before its fingerprint); the
   weekly Monday build and a manual run never ask. An unknown size never skips a build. The size is measured on every freshness run
