@@ -6,8 +6,8 @@ scripts/redteam_securite.py:
 * Content-Security-Policy: the pages load scripts, fonts and data from the site only, images from the site, `data:` URIs
   and the map's tile host (app.js CARTE_TILES, the only third party a page contacts: privacy page, red team QC2). Styles
   allow inline `style="…"` attributes (the page templates use them; scripts never). No object, no frame of the site
-  elsewhere (`frame-ancestors 'none'`), no `<base>` from elsewhere, forms only to the site. FastAPI's own API
-  documentation pages (/docs, /redoc) load their viewer from a CDN: they get their own, wider policy, still unframeable.
+  elsewhere (`frame-ancestors 'none'`), no `<base>` from elsewhere, forms only to the site. FastAPI's API documentation
+  (/docs, /redoc, /openapi.json) is off (owner, 2026-12-02): its viewer loaded a CDN and Google fonts; one policy for all.
 * X-Content-Type-Options nosniff, Referrer-Policy strict-origin-when-cross-origin (other sites see the site's origin only,
   never which formation was read; OpenStreetMap's tile policy needs that origin), Permissions-Policy (no camera,
   microphone, geolocation, payment, USB: the town filter runs on a typed town), X-Frame-Options DENY (older browsers),
@@ -38,20 +38,6 @@ CSP = "; ".join([
     "worker-src 'none'",
     "manifest-src 'self'",
 ])
-# FastAPI's /docs (Swagger UI) and /redoc load their viewer from jsDelivr with an inline start-up script
-CSP_DOCS = "; ".join([
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
-    "img-src 'self' data: https://fastapi.tiangolo.com https://cdn.redoc.ly",
-    "font-src 'self' https://fonts.gstatic.com",
-    "connect-src 'self'",
-    "worker-src 'self' blob:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "frame-ancestors 'none'",
-])
-DOCS_PATHS = ("/docs", "/docs/oauth2-redirect", "/redoc")
 HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -66,7 +52,7 @@ NO_HEAD = ("/api/search",)                     # GET routes whose answer records
 def headers_for(path: str, https: bool) -> dict:
     """The security headers of one answer."""
     h = dict(HEADERS)
-    h["Content-Security-Policy"] = CSP_DOCS if path in DOCS_PATHS else CSP
+    h["Content-Security-Policy"] = CSP
     if https:
         h["Strict-Transport-Security"] = HSTS
     return h

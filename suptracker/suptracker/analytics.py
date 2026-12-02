@@ -47,6 +47,7 @@ PREFIX = "st"
 RETENTION_DAYS = 400            # > 1 year: a full Parcoursup cycle can be compared year on year
 K_ANON = 3                      # distinct visitor-days before a query or a fiche is shown
 DAILY_EVENT_BUDGET = 300        # events per pseudonym per day; the rest is counted as rate-limited
+SEEN_TTL = 172800                # seconds the day's pseudonym stays beside what it was counted for (privacy page reads it)
 HASH_FIELD_CAP = 5000           # max distinct queries / fiches per day (cardinality bound)
 MAX_BODY = 2048
 MAX_QUERY = 80
@@ -155,7 +156,7 @@ def source_of(ref: str | None) -> str:
 _LUA = """
 local ttl = tonumber(ARGV[3])
 local n = redis.call('INCR', ARGV[1])
-if n == 1 then redis.call('EXPIRE', ARGV[1], 172800) end
+if n == 1 then redis.call('EXPIRE', ARGV[1], %t) end
 if n > tonumber(ARGV[2]) then
   redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1); redis.call('EXPIRE', ARGV[4], ttl); return 0
 end
@@ -170,7 +171,7 @@ while i <= #ARGV do
         redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, ttl)
       end
     end
-    redis.call('EXPIRE', ARGV[i+3], 172800)
+    redis.call('EXPIRE', ARGV[i+3], %t)
   end
   i = i + 5
 end
@@ -179,7 +180,7 @@ return 1
 
 
 def lua_script() -> str:
-    return _LUA.replace("%d", str(HASH_FIELD_CAP))
+    return _LUA.replace("%d", str(HASH_FIELD_CAP)).replace("%t", str(SEEN_TTL))
 
 
 def _key(*parts) -> str:
@@ -228,7 +229,7 @@ class SqliteStore(Store):
         with self._lock, self._db() as c:
             c.execute("BEGIN IMMEDIATE")
             c.execute("DELETE FROM c WHERE exp < ?", [now])
-            c.execute("INSERT INTO c VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = n + 1", [rl_key, now + 172800])
+            c.execute("INSERT INTO c VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = n + 1", [rl_key, now + SEEN_TTL])
             if c.execute("SELECT n FROM c WHERE k = ?", [rl_key]).fetchone()[0] > DAILY_EVENT_BUDGET:
                 self._hincr(c, day_key, "q:ratelimited", now + ttl)
                 c.execute("COMMIT")
@@ -239,7 +240,7 @@ class SqliteStore(Store):
                 elif op[0] == "p":
                     c.execute("INSERT OR IGNORE INTO s VALUES (?, ?, ?)", [op[1], op[2], now + ttl])
                 elif op[0] == "o":
-                    new = c.execute("INSERT OR IGNORE INTO s VALUES (?, ?, ?)", [op[3], op[4], now + 172800]).rowcount
+                    new = c.execute("INSERT OR IGNORE INTO s VALUES (?, ?, ?)", [op[3], op[4], now + SEEN_TTL]).rowcount
                     if new:
                         exists = c.execute("SELECT 1 FROM h WHERE k = ? AND f = ?", [op[1], op[2]]).fetchone()
                         size = c.execute("SELECT count(*) FROM h WHERE k = ?", [op[1]]).fetchone()[0]
