@@ -166,8 +166,9 @@ def av1(c: Ctx):
 # ------------------------------------------------------------------ AV2 doctored pages
 def doctored(text: str) -> dict:
     t1 = re.sub(r"\n2 e année\n(?:.*\n){5}", "\n", text, count=1)
-    t2 = text.replace("39 % du Smic, soit 728,14 €", "20 % du Smic, soit 728,14 €", 1)
-    t3 = text.replace("39 % du Smic, soit 728,14 €", "52 % du Smic, soit 728,14 €", 1)     # still rising with the year
+    # the percentage alone is doctored: the euro amounts follow the Smic (2 Dec 2026: the page's new Smic broke an exact match)
+    t2 = re.sub(r"\b39 % du Smic, soit ", "20 % du Smic, soit ", text, count=1)
+    t3 = re.sub(r"\b39 % du Smic, soit ", "52 % du Smic, soit ", text, count=1)     # still rising with the year
     t4 = text.replace("\n26 ans et plus\n", "\n", 1)                       # a consistent table of 3 columns, still rising
     t4 = re.sub(r"\n100 % du Smic\nSalaire le \+ élevé entre le Smic[^\n]*", "", t4)
     t6 = text.replace("\n2 e année\n", "\n§\n", 1).replace("\n3 e année\n", "\n2 e année\n", 1).replace("\n§\n", "\n3 e année\n", 1)
