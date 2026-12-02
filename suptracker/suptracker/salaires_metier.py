@@ -160,8 +160,12 @@ def for_codes(con, codes: list[dict]) -> dict | None:
         eff, via = "coalesce(x.pcs, l.pcs)", "CASE WHEN x.pcs IS NULL THEN NULL ELSE l.pcs END"
     except Exception:  # noqa: BLE001 - warehouse built before PR S4
         split, eff, via = "", "l.pcs", "NULL"
+    # Codex, PR #150: a warehouse built before PR S3 has no label column on the FAP -> PCS table
+    cols = {r[0] for r in con.execute("""SELECT column_name FROM information_schema.columns
+                                         WHERE table_schema = 'core' AND table_name = 'salaire_fap_pcs'""").fetchall()}
+    lab = "l.libelle" if "libelle" in cols else "NULL"
     rows = con.execute(f"""
-        WITH m AS (SELECT l.fap2009, {eff} AS pcs, {via} AS via, l.libelle AS via_lib FROM core.salaire_fap_pcs l {split}
+        WITH m AS (SELECT l.fap2009, {eff} AS pcs, {via} AS via, {lab} AS via_lib FROM core.salaire_fap_pcs l {split}
                    WHERE l.fap2009 IN ({q}))
         SELECT s.pcs, any_value(s.libelle), s.secteur, any_value(s.annee), any_value(s.moyenne), any_value(s.moyenne_moins_30),
                any_value(s.eqtp), list(DISTINCT m.fap2009 ORDER BY m.fap2009),

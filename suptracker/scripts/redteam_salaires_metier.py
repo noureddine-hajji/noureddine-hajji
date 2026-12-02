@@ -393,6 +393,7 @@ def sm5(c: Ctx):
         ("the owner's splits ignored", "for_codes", 'eff, via = "coalesce(x.pcs, l.pcs)", "CASE WHEN x.pcs IS NULL THEN NULL ELSE l.pcs END"',
          'eff, via = "l.pcs", "NULL"', sm9),
         ("the split's 2003 profession not named", "for_codes", '            p["via"] = [{"pcs": v[0], "libelle": v[1]} for v in vias]', '            pass', sm9),
+        ("the label column assumed", "for_codes", 'lab = "l.libelle" if "libelle" in cols else "NULL"', 'lab = "l.libelle"', sm6),
         ("a split code still said to lack a figure", "for_codes", 'and c not in prof and c not in reached)', 'and c not in prof)', sm8),
         ("a non-salaried profession said to lack a figure", "for_codes", 'if not non_salarie(c) and c not in prof and c not in reached)', 'if c not in prof and c not in reached)', sm8),
         ("the professions without a figure dropped", "for_codes", '"sans_chiffre": sans_chiffre,', '"sans_chiffre": [],', sm8),
@@ -627,7 +628,7 @@ def sm9(c: Ctx):
     return not bad, f"{len(cases)} jobs, {via_seen} split links; {bad[:3]}"
 
 
-@check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148)")
+@check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148); an older warehouse still serves (#150)")
 def sm6(c: Ctx):
     bad = []
     empty = Path(tempfile.mkdtemp(prefix="rt_salm_vide_"))
@@ -643,6 +644,21 @@ def sm6(c: Ctx):
         if SM.for_codes(con, [{"rome": "X", "fap2009": [{"code": "V0Z60"}]}]) is not None:
             bad.append("a block served with no table rows")
         con.close()
+        # Codex, PR #150: a warehouse built before PR S3 (FAP -> PCS table without labels) and PR S4 (no split table)
+        old = duckdb.connect()
+        old.execute("CREATE SCHEMA core")
+        crafted_files(empty)
+        SM.build(old, d=empty, sources=empty)
+        old.execute("DROP TABLE core.salaire_pcs_split")
+        old.execute("CREATE OR REPLACE TABLE core.salaire_fap_pcs (fap2009 VARCHAR, pcs VARCHAR)")
+        old.execute("INSERT INTO core.salaire_fap_pcs VALUES ('V0Z60', '431A')")
+        try:
+            b = SM.for_codes(old, [{"rome": "X", "origine": "onisep", "fap2009": [{"code": "V0Z60"}]}])
+            if not b or b["status"] != "ok" or [p["pcs"] for p in b["professions"]] != ["431A"]:
+                bad.append(f"older warehouse: {b and b['status']}")
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"older warehouse breaks the job page: {type(e).__name__}")
+        old.close()
     finally:
         shutil.rmtree(empty, ignore_errors=True)
     return not bad, f"{bad}"
