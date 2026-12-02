@@ -221,7 +221,7 @@ def zones_case(c: Ctx, M, serie: str):
 
 
 PAGE_NAMES = BASE + ("ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark",
-                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf",
+                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf",
                      "zoneBadge")
 
 
@@ -261,7 +261,7 @@ def zu3(c: Ctx):
         bad.append(("plain", out["plain"][-120:], out["none"]))
     if out["n"] != JR.SMALL_COHORT or JR.SMALL_COHORT != SMALL or c.mod("calibration").SOLIDE_MIN_ADMIS != JR.SMALL_COHORT:
         bad.append(("threshold", out["n"], JR.SMALL_COHORT))
-    renderers = {"search card": (top(c.js, "carteCard"), "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort })"),
+    renderers = {"search card": (top(c.js, "carteCard"), "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort }, true)"),
                  "Où je me situe": (c.js, '<td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}'),
                  "Mes vœux": (c.js, '<td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v) :'),
                  "L'essentiel": (top(c.js, "fillZoneTile"), "${SMALL_COHORT_TXT} : lecture moins solide"),
@@ -412,7 +412,7 @@ def mutants():
         ("map zones without petites", ("src", "carte"), "        if f.get(\"small_cohort\"):\n            petites.append(f[\"cod_aff_form\"])\n", "", "ZU3"),
         ("map zones without incertaines", ("src", "carte"), "        if f.get(\"uncertain\"):\n            incertaines.append(f[\"cod_aff_form\"])\n", "", "ZU3"),
         ("small badge on « indéterminé »", js, "f.small_cohort && READ_ZONES.includes(f.zone)", "f.small_cohort && ZONES[f.zone]", "ZU3"),
-        ("search card without the badge", js, "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort })", "zoneBadge(z, false, f.large)", "ZU3"),
+        ("search card without the badge", js, "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort }, true)", "zoneBadge(z, false, f.large)", "ZU3"),
         ("small sécurité drawn large", js, 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large)', "zoneBadge(f && f.zone, !!(f && f.uncertain), f && f.large)", "ZU3"),
         ("L'essentiel silent", js, "if (small) el.querySelector(\".sum-note\").textContent", "if (false) el.querySelector(\".sum-note\").textContent", "ZU3"),
         ("Plan B target drops it", ("src", "planb"), '    v["small_cohort"] = bool(f.get("small_cohort"))', "    pass", "ZU3"),

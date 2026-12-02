@@ -1158,11 +1158,13 @@ function zonePillHtml(z, uncertain, large) {
 // student's bac (journey's small_cohort) is drawn like an uncertain one (never « solide », voeux.read_list) and carries this badge
 const SMALL_COHORT_TXT = `moins de ${SMALL_COHORT} admis de votre bac`;
 const SMALL_COHORT_HELP = `Lecture moins solide : moins de ${SMALL_COHORT} admis de votre bac lors de la dernière campagne. Ce vœu ne compte pas comme une sécurité solide.`;
-const smallCohortBadge = () => ` <span class="badge warnb" title="${esc(SMALL_COHORT_HELP)}">${esc(SMALL_COHORT_TXT)}</span>`;
+// a search card (short: it must fit one phone screen, UC8) says it in fewer words; the title keeps the whole sentence
+const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} admis`;
+const smallCohortBadge = (court) => ` <span class="badge warnb" title="${esc(SMALL_COHORT_HELP)}">${esc(court ? SMALL_COHORT_COURT : SMALL_COHORT_TXT)}</span>`;
 const READ_ZONES = ["securite", "cible", "ambitieux"];
-function zoneBadgeOf(f) {
+function zoneBadgeOf(f, court) {
   const small = !!(f && f.small_cohort && READ_ZONES.includes(f.zone));    // a reading zone only, never « indéterminé »
-  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large)}${small ? smallCohortBadge() : ""}`;
+  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large)}${small ? smallCohortBadge(court) : ""}`;
 }
 // a zone badge (tables): outlined in the zone's token, its shape, its full name
 function zoneBadge(z, uncertain, large) {
@@ -2099,7 +2101,7 @@ function carteCard(f, ctx, pinned) {
     : `<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>`;
   const sel = f.select_form === "formation sélective" ? '<span class="badge sel">Sélective</span>' : f.select_form === "formation non sélective" ? '<span class="badge" title="Non sélective : le dossier ne peut pas faire refuser un candidat. Quand il y a plus de candidats que de places, la formation les classe et les appelle dans l\'ordre.">Non sélective</span>' : "";
   return `<div class="result rc carte-rc${zc ? " rc-z" : ""}${pinned ? " carte-pinned" : ""}"${zc ? ` style="--zc:${zc}"` : ""} role="listitem" data-pick="${esc(f.cod_aff_form)}" data-rdip="${esc(f.diplome || "")}" data-groupe="${esc(f.groupe || "")}"${carteUI.sel === f.cod_aff_form ? ' aria-current="true"' : ""}>
-    <div class="rc-badges"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + absBadge(f.cod_aff_form)}${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok && f.zone !== undefined ? (z === "autre" ? carteZoneBadge(null, CARTE_OTHER.label) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort })) : ""}${voieBadges(f)}${autresBadge(f)}`}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
+    <div class="rc-badges"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + absBadge(f.cod_aff_form)}${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok && f.zone !== undefined ? (z === "autre" ? carteZoneBadge(null, CARTE_OTHER.label) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort }, true)) : ""}${voieBadges(f)}${autresBadge(f)}`}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     <div class="rc-main">${title}
       <div class="rc-sub">${esc(f.formation)}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>

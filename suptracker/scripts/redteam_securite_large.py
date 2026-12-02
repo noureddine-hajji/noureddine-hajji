@@ -355,7 +355,7 @@ DISPLAY_SPOTS = (
     r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(\"securite\", false, f\.large\)",
-    r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort \}\)",
+    r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort \}, true\)",
     r"f\.large = ok && f\.zone === \"securite\" && larges\.has\(f\.cod_aff_form\)",
     r"zoneTiles\(z, z\.hors_profil \+ z\.non_ouvert \+ z\.indetermine \+ z\.non_situe, L\.securite_large[,)]",
 )

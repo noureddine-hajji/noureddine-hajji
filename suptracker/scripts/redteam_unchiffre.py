@@ -114,7 +114,7 @@ def uc1(c: Ctx):
              {"status": "ok", "rapport": None, "taux_acces_ens": 34.0, "rate_fragile": True},
              {"status": "ok", "rapport": None, "taux_acces_ens": None},
              {"status": "absente"}]
-    o = node(c.js, ("voieFigure", "vxVoieFigure"), READ_STDIN + """
+    o = node(c.js, ("voieFigure", "ZERO_RARE", "zeroPublieTxt", "vxVoieFigure"), READ_STDIN + """
 const prof = { serie: 'bt', voie: 'stmg_merc' };
 process.stdout.write(JSON.stringify(D.map((v) => vxVoieFigure(v, prof))));""", cases)
     if o is None:
@@ -195,7 +195,7 @@ process.stdout.write(JSON.stringify(out));""", ans)
 
 
 # ------------------------------------------------------------------ UC3
-PR_NAMES = ("PR_SOURCE", "PR_COUNTS", "profileRateTile", "profileLead")
+PR_NAMES = ("PR_SOURCE", "PR_COUNTS", "ZERO_RARE", "zeroPublieTxt", "profileRateTile", "profileLead")
 
 
 @check("UC3 « Selon votre bac » opens on L'essentiel's profile figure; the per-route table folded under a named summary, never removed")
@@ -269,7 +269,7 @@ def uc5(c: Ctx):
           "majo": {"libelle": "Maths & SES", "bac": "bg"}, "offres_app": [{"etablissement": "CFA <b>X</b>", "ville": "Lyon"}]}
     f2 = {"cod_aff_form": "2", "bacs": None, "majo": None, "offres_app": []}
     f3 = {"cod_aff_form": "3", "majo": None, "offres_app": []}            # details not loaded yet
-    o = node(c.js, ("bacAccesHtml", "carteBacs", "carteMajo", "carteFiche", "appParcours", "appOffers", "JURY_KEYS", "juryMeta", "carteJury", "carteMore"), READ_STDIN + """
+    o = node(c.js, ("ZERO_RARE", "zeroPublieTxt", "bacAccesHtml", "carteBacs", "carteMajo", "carteFiche", "appParcours", "appOffers", "JURY_KEYS", "juryMeta", "carteJury", "carteMore"), READ_STDIN + """
 const CARTE_DETAIL_KEYS = [];
 process.stdout.write(JSON.stringify([carteMore(D[0], false), carteMore(D[0], true), carteMore(D[1], false), carteMore(D[2], false)]));""", [f1, f2, f3])
     if o is None:

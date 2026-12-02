@@ -385,9 +385,9 @@ def page_prog(c: Ctx) -> str:
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
                                   "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lire", "relireVue",
                                   "lectureOf", "readList", "voeuxLocal",
-                                  "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zoneBadge",   # R4: zones drawn through the shared helpers
+                                  "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "zoneBadge",   # R4: zones drawn through the shared helpers
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"
-                                  "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "nextSteps")]
+                                  "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "nextSteps")]
     import jstext   # PR T3: the campaign-span helpers the page calls
     return HARNESS + jstext.years_defs(js) + "\n".join(parts) + block(js, BLOCK_START, BLOCK_END)
 
