@@ -24,6 +24,7 @@
  "tests/test_confiance.py": 6,
  "tests/test_conformite.py": 6,
  "tests/test_design.py": 0,
+ "tests/test_donnees.py": 20,
  "tests/test_doublettes.py": 698,
  "tests/test_emploi2030.py": 570,
  "tests/test_enligne.py": 193,

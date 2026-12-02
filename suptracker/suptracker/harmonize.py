@@ -284,8 +284,40 @@ def _label(k: str, src: str, pays) -> str:
     return f"replace({e}, '{TWO_QUOTES}', '{ONE_QUOTE}')" if k in CARTO_QUOTES else e
 
 
+# PR T2 (owner's answers to the red team of 2 Dec 2026): a NEW cartographie session (the 2027 map, published around mid-December)
+# is served only once it lists at least CARTO_GUARD_SHARE of the formations of the session before it; until then the site keeps
+# the previous session whole (map, apprenticeship offers, fiche harvest, « vérifiez qu'elle existe toujours »). Sessions up to
+# CARTO_GUARD_FROM - 1 were served before the guard existed: never held back. The measure is kept in meta.carto_garde.
+CARTO_GUARD_SHARE = 0.90
+CARTO_GUARD_FROM = 2027
+
+
+def carto_guard(con, path: Path, year_col: str | None, cod_col: str) -> dict:
+    """The newest session S, the one before P, how many of P's formations S lists, and whether S is held back."""
+    out = {"session_nouvelle": None, "session_precedente": None, "connues": 0, "retrouvees": 0, "couverture": None,
+           "seuil": CARTO_GUARD_SHARE, "retenue": False}
+    if not year_col:
+        return out
+    yr, cod = f"TRY_CAST({_num(year_col)} AS BIGINT)", _text(cod_col, True)
+    src = f"(SELECT {yr} AS s, {cod} AS c FROM read_parquet('{path}')) t"
+    sess = [r[0] for r in con.execute(f"SELECT DISTINCT s FROM {src} WHERE s IS NOT NULL AND c IS NOT NULL ORDER BY s DESC").fetchall()]
+    if len(sess) < 2:
+        out["session_nouvelle"] = sess[0] if sess else None
+        return out
+    s_new, s_prev = sess[0], sess[1]
+    known, found = con.execute(f"""
+        SELECT count(DISTINCT c), count(DISTINCT c) FILTER (WHERE c IN (SELECT c FROM {src} WHERE s = ?))
+        FROM {src} WHERE s = ? AND c IS NOT NULL""", [s_new, s_prev]).fetchone()
+    cov = found / known if known else None
+    out.update(session_nouvelle=s_new, session_precedente=s_prev, connues=known, retrouvees=found, couverture=cov,
+               retenue=bool(s_new >= CARTO_GUARD_FROM and known and cov < CARTO_GUARD_SHARE))
+    return out
+
+
 def build_cartographie(con: duckdb.DuckDBPyConnection, raw_dir: Path) -> None:
     path = raw_dir / "cartographie.parquet"
+    con.execute("""CREATE OR REPLACE TABLE meta.carto_garde (session_nouvelle BIGINT, session_precedente BIGINT, connues BIGINT,
+                   retrouvees BIGINT, couverture DOUBLE, seuil DOUBLE, retenue BOOLEAN)""")
     if not path.exists():
         con.execute("INSERT INTO meta.schema_audit VALUES (NULL, 'cartographie', NULL, 'missing_file')")
         con.execute(f"CREATE OR REPLACE TABLE core.cartographie ({CARTO_COLS})")
@@ -302,6 +334,11 @@ def build_cartographie(con: duckdb.DuckDBPyConnection, raw_dir: Path) -> None:
     def pays(col):   # Paysage ids (sprint 3 register); absent from older or synthetic exports
         return f"nullif(trim(CAST({q(col)} AS VARCHAR)), '')" if col in cols else "NULL::VARCHAR"
     order = _num(m["year"]) + " DESC NULLS LAST" if m["year"] else "1"
+    guard = carto_guard(con, path, m["year"], m["cod_aff_form"])
+    con.execute("INSERT INTO meta.carto_garde VALUES (?, ?, ?, ?, ?, ?, ?)", [guard[k] for k in (
+        "session_nouvelle", "session_precedente", "connues", "retrouvees", "couverture", "seuil", "retenue")])
+    held = (f"WHERE TRY_CAST({_num(m['year'])} AS BIGINT) IS NULL OR TRY_CAST({_num(m['year'])} AS BIGINT) <= "
+            f"{int(guard['session_precedente'])}") if guard["retenue"] else ""
     con.execute(f"""
     CREATE OR REPLACE TABLE core.cartographie AS
     SELECT cod_aff_form, fiche_url, lat, lon, carto_session, etablissement_id_paysage, composante_id_paysage,
@@ -327,7 +364,7 @@ def build_cartographie(con: duckdb.DuckDBPyConnection, raw_dir: Path) -> None:
              {pays('composante_id_paysage')} AS composante_id_paysage,
              {", ".join(f"{_label(k, src, pays)} AS {k}" for k, src in CARTO_LABELS.items())},
              row_number() OVER (PARTITION BY {_text(m['cod_aff_form'], True)} ORDER BY {order}) AS rn
-      FROM read_parquet('{path}')) WHERE rn = 1 AND cod_aff_form IS NOT NULL
+      FROM read_parquet('{path}') {held}) WHERE rn = 1 AND cod_aff_form IS NOT NULL
     """)
 
 

@@ -1,0 +1,214 @@
+"""PR T2 (owner's answers to the red team of 2 Dec 2026): are the site's data up to date? Run daily by
+.github/workflows/suptracker-fraicheur.yml on main's checkout (and by hand), it opens the issue « Données pas à jour » when:
+
+  - the last data build on main failed (GitHub Actions: suptracker-data);
+  - new build inputs (reports, grids, open days, aids, fares, RNCP) have waited more than WAIT_DAYS days for a published
+    warehouse: data/harvest_fingerprint.txt (the published value) differs from scripts/harvest_fingerprint.sh (main now) and the
+    first input commit after the warehouse's `built_at` is older than WAIT_DAYS;
+  - more than FICHES_MAX of the fiches of the current campaign could not be read (data/fiches/etat.csv « failed »);
+  - an official aid stopped matching its rule (aides.read audit; the items waiting for the owner's copy, aides.EN_ATTENTE, are
+    named but never alarm: they are a known, documented wait);
+  - the new cartographie session is held back by the 2027 map guard (meta.carto_garde: under 90 % of the formations known);
+  - the repository's archive nears 4 GB (ARCHIVE_ALERT): the data builds then run three days a week only (decision 9, `rythme`).
+
+    python scripts/fraicheur.py [--repo owner/name] [--report report.md] [--summary summary.md]
+    python scripts/fraicheur.py --rythme          # prints build=true|false: may a scheduled data build run today?
+
+GitHub's API is read with $GITHUB_TOKEN when set; an unreachable API is said, never counted as stale data.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt_
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+WAIT_DAYS = 3
+FICHES_MAX = 0.10
+ARCHIVE_ALERT = 3_500_000_000            # bytes: « approaching 4 GB » (decision 9)
+BUILD_DAYS = (0, 2, 4)                   # Monday, Wednesday, Friday (UTC) once the archive nears 4 GB
+API = "https://api.github.com"
+# the paths scripts/harvest_fingerprint.sh reads (relative to suptracker/): a commit on one of them is a build input
+INPUT_PATHS = ("data/rapports/harvest", "data/fiches", "data/jpo", "data/transports", "data/aides", "data/rncp")
+
+
+def gh(path: str, token: str | None = None):
+    req = urllib.request.Request(API + path, headers={"Accept": "application/vnd.github+json", "User-Agent": "SupCompass-fraicheur"})
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+# ------------------------------------------------------------------ the measures (pure: the red team feeds them crafted inputs)
+def fiches_unread(etat_csv: Path) -> tuple[int, int]:
+    """(failed, fiches of the current campaign): the fiches gone from the cartographie (hors_campagne) are not counted."""
+    if not etat_csv.exists():
+        return 0, 0
+    rows = list(csv.DictReader(open(etat_csv, encoding="utf-8")))
+    cur = [r for r in rows if r.get("status") != "hors_campagne"]
+    return sum(r.get("status") == "failed" for r in cur), len(cur)
+
+
+def aid_problems(aides_dir: Path) -> tuple[list[str], list[str]]:
+    """(items whose rule stopped matching, items waiting for the owner's copy)."""
+    from suptracker import aides
+    audit = aides.read(aides_dir).get("audit") or []
+    waiting = sorted(getattr(aides, "EN_ATTENTE", {}) or {})
+    return [str(a) for a in audit if not any(str(a).startswith(f"{w}:") or str(a) == w for w in waiting)], waiting
+
+
+def warehouse_meta(db: Path) -> dict:
+    import duckdb
+    con = duckdb.connect(str(db), read_only=True)
+    try:
+        out = {"built_at": dict(con.execute("SELECT key, value FROM meta.build").fetchall()).get("built_at")}
+        has = con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'meta' AND table_name = 'carto_garde'").fetchone()[0]
+        if has:
+            r = con.execute("SELECT * FROM meta.carto_garde").fetchone()
+            cols = [d[0] for d in con.description]
+            out["carto_garde"] = dict(zip(cols, r)) if r else None
+        return out
+    finally:
+        con.close()
+
+
+def waiting_since(built_at: dt_.datetime, commit_dates: list[dt_.datetime]) -> dt_.datetime | None:
+    """The first input commit after the warehouse was built (None: nothing waits)."""
+    after = [d for d in commit_dates if d > built_at]
+    return min(after) if after else None
+
+
+def rythme(size_bytes: int | None, today: dt_.date) -> bool:
+    """May a scheduled data build run today? Always, until the archive nears 4 GB; then on BUILD_DAYS only (decision 9)."""
+    return size_bytes is None or size_bytes < ARCHIVE_ALERT or today.weekday() in BUILD_DAYS
+
+
+def verdicts(m: dict, now: dt_.datetime) -> list[tuple[str, bool, str]]:
+    """The checks, from the measures `m` (one dict, so the red team can craft each case)."""
+    out = []
+    run = m.get("last_build")
+    if run is None:
+        out.append(("dernière mise à jour des données", True, "non lue (API GitHub indisponible)"))
+    else:
+        out.append(("dernière mise à jour des données", run["conclusion"] in ("success", "skipped"),
+                    f"{run['conclusion']} le {run['date']:%d/%m/%Y à %H:%M} UTC ({run['url']})"))
+    built = m.get("built_at")
+    since = m.get("waiting_since")
+    if m.get("fingerprint_changed") and since is not None:
+        days = (now - since).total_seconds() / 86400
+        out.append(("nouvelles données en attente", days <= WAIT_DAYS,
+                    f"en attente depuis {days:.1f} jours (limite {WAIT_DAYS}) ; base construite le {built:%d/%m/%Y à %H:%M} UTC"))
+    else:
+        out.append(("nouvelles données en attente", True,
+                    "aucune" + (f" ; base construite le {built:%d/%m/%Y à %H:%M} UTC" if built else "")))
+    failed, total = m.get("fiches", (0, 0))
+    share = failed / total if total else 0.0
+    out.append(("fiches Parcoursup lues", share <= FICHES_MAX,
+                f"{failed} non lues sur {total} ({100 * share:.1f} %, limite {100 * FICHES_MAX:.0f} %)"))
+    missing, waiting = m.get("aides", ([], []))
+    out.append(("aides officielles", not missing,
+                ("manquent : " + ", ".join(missing) if missing else "toutes lues")
+                + (f" ; en attente de votre copie : {', '.join(waiting)}" if waiting else "")))
+    g = m.get("carto_garde")
+    if g and g.get("session_nouvelle"):
+        cov = g.get("couverture")
+        txt = (f"session {g['session_nouvelle']} : {g['retrouvees']} formations de {g['session_precedente']} retrouvées sur "
+               f"{g['connues']}" + (f" ({100 * cov:.1f} %, seuil {100 * g['seuil']:.0f} %)" if cov is not None else ""))
+        out.append(("carte Parcoursup", not g.get("retenue"),
+                    ("RETENUE, le site garde la session précédente : " if g.get("retenue") else "") + txt))
+    size = m.get("archive")
+    if size is None:
+        out.append(("taille de l'archive du code", True, "non lue (API GitHub indisponible)"))
+    else:
+        out.append(("taille de l'archive du code", size < ARCHIVE_ALERT,
+                    f"{size / 1e9:.2f} Go (alerte à {ARCHIVE_ALERT / 1e9:.1f} Go : les mises à jour des données passent alors à "
+                    "3 par semaine, lundi, mercredi et vendredi)"))
+    return out
+
+
+def report(res: list[tuple[str, bool, str]], when: dt_.datetime) -> str:
+    bad = [x for x in res if not x[1]]
+    lines = [f"Fraîcheur des données le {when:%d/%m/%Y à %H:%M} UTC : {len(bad)} problème(s) sur {len(res)} contrôles.", ""]
+    lines += [f"- **PROBLÈME** {n} : {d}" for n, ok, d in bad] + [f"- ok {n} : {d}" for n, ok, d in res if ok]
+    lines += ["", "Que faire : ouvrir l'onglet Actions du dépôt, regarder la dernière exécution en rouge (suptracker-data, ou la "
+              "récolte concernée) et relancer « Run workflow » ; si elle échoue encore, me transmettre ce message."]
+    return "\n".join(lines) + "\n"
+
+
+# ------------------------------------------------------------------ reading the repository and GitHub
+def _iso(s: str) -> dt_.datetime:
+    return dt_.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def measure(repo: str | None, token: str | None) -> dict:
+    m: dict = {}
+    meta = warehouse_meta(ROOT / "data" / "suptracker.duckdb")
+    built = _iso(meta["built_at"]) if meta.get("built_at") else None
+    m["built_at"], m["carto_garde"] = built, meta.get("carto_garde")
+    fp_now = subprocess.run(["bash", "scripts/harvest_fingerprint.sh"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    pub = ROOT / "data" / "harvest_fingerprint.txt"
+    m["fingerprint_changed"] = bool(fp_now) and (not pub.exists() or pub.read_text().strip() != fp_now)
+    m["fiches"] = fiches_unread(ROOT / "data" / "fiches" / "etat.csv")
+    m["aides"] = aid_problems(ROOT / "data" / "aides")
+    m["last_build"] = m["archive"] = m["waiting_since"] = None
+    if repo:
+        try:
+            runs = gh(f"/repos/{repo}/actions/workflows/suptracker-data.yml/runs?branch=main&status=completed&per_page=1", token)
+            if runs.get("workflow_runs"):
+                r = runs["workflow_runs"][0]
+                m["last_build"] = {"conclusion": r["conclusion"], "date": _iso(r["updated_at"]), "url": r["html_url"]}
+            m["archive"] = int(gh(f"/repos/{repo}", token)["size"]) * 1024
+            if m["fingerprint_changed"] and built:
+                since = built.strftime("%Y-%m-%dT%H:%M:%SZ")
+                dates = []
+                for p in INPUT_PATHS:
+                    for c in gh(f"/repos/{repo}/commits?sha=main&since={since}&per_page=100&path=suptracker/{p}", token):
+                        dates.append(_iso(c["commit"]["committer"]["date"]))
+                m["waiting_since"] = waiting_since(built, dates)
+        except Exception as e:  # noqa: BLE001 - an unreachable API is said in the report, never counted as stale data
+            print(f"GitHub API: {type(e).__name__}: {e}", file=sys.stderr)
+    return m
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"))
+    ap.add_argument("--report", default=None)
+    ap.add_argument("--summary", default=None)
+    ap.add_argument("--rythme", action="store_true")
+    a = ap.parse_args(argv)
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    now = dt_.datetime.now(dt_.timezone.utc)
+    if a.rythme:
+        size = None
+        if a.repo:
+            try:
+                size = int(gh(f"/repos/{a.repo}", token)["size"]) * 1024
+            except Exception as e:  # noqa: BLE001 - unknown size: the build runs (never skip on a failed read)
+                print(f"GitHub API: {type(e).__name__}: {e}", file=sys.stderr)
+        ok = rythme(size, now.date())
+        print(f"archive {size if size is not None else 'inconnue'} octets ; build={'true' if ok else 'false'}", file=sys.stderr)
+        print(f"build={'true' if ok else 'false'}")
+        return 0
+    res = verdicts(measure(a.repo, token), now)
+    text = report(res, now)
+    for path in (a.report, a.summary):
+        if path:
+            with open(path, "a" if path == a.summary else "w", encoding="utf-8") as f:
+                f.write(text)
+    for name, ok, detail in res:
+        print(("PASS " if ok else "FAIL ") + name + " - " + detail)
+    return 0 if all(ok for _, ok, _ in res) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

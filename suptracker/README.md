@@ -5851,3 +5851,31 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   (the visitor-day threshold re-derived from the dashboard's own code, the TTL from the Lua script), the Prévision wording,
   the licence file against the register with its own ODbL rule. `redteam_securite` SE1 checks the paths answer 404 with the
   ordinary policy (mutant: Swagger served again); QC2 reads the visitor-day sentence.
+
+
+## Safe data before the map opens (PR T2, owner's answers to the red team of 2 December 2026)
+
+- **The daily build's gate.** Before a new warehouse is committed, `scripts/data_gate.py` runs the red teams of what the daily
+  harvests feed, in their real-data mode, on the NEW warehouse: jury reports (`redteam_rapports`), the fiches' grids
+  (`redteam_grilles`) and the open days (`redteam_jpo`), about 6 minutes in all. A red check stops the job before its commit step:
+  the site keeps its previous warehouse. Until now only the SIES identities and the persona were checked there. The build's
+  timeout goes from 60 to 90 minutes.
+- **« Données pas à jour ».** `.github/workflows/suptracker-fraicheur.yml` runs `scripts/fraicheur.py` every day at 13:23 UTC,
+  after the 10:37 build, and opens (or comments) the issue « Données pas à jour » when the last data build on main failed, new
+  inputs have waited more than 3 days for a published warehouse (the harvest fingerprint differs and the first input commit after
+  `built_at` is older), more than 10 % of the current campaign's fiches could not be read, an official aid stopped matching its
+  rule (the aids waiting for the owner's copy are named, never an alarm), the 2027 map is held, or the archive nears 4 GB. Green
+  again: the issue is closed. An unreachable GitHub API is said, never an alarm. Measured on 2 December: 56 of 25,793 fiches unread
+  (0.2 %), every aid read (IFSI waiting for the owner's copy), archive 2.08 GB.
+- **2027 map guard.** A NEW cartographie session (from `CARTO_GUARD_FROM` = 2027) is served only once it lists at least 90 % of
+  the formations of the session before it (`harmonize.carto_guard`); until then the site keeps the previous session whole (map,
+  apprenticeship offers, fiche harvest, « vérifiez qu'elle existe toujours »). The measure is stored in `meta.carto_garde` and
+  printed by the freshness check. For reference, the 2026 map lists 95.0 % of the 14,252 formations of SIES 2025 (716 absent).
+- **Decision 9.** Once the repository's archive reaches 3.5 GB (`ARCHIVE_ALERT`), the scheduled builds (daily and after a fetch)
+  run on Monday, Wednesday and Friday only (`fraicheur.py --rythme`, asked by `suptracker-data` before its fingerprint); the
+  weekly Monday build and a manual run never ask. An unknown size never skips a build. The size is measured on every freshness run
+  and written in its summary (no commit: a commit to main would redeploy the site).
+- Red team `scripts/redteam_donnees.py` (DS1-DS7, 21 mutants): the guard on crafted exports (85 %, 89.95 % held; 90.0 %, 97.5 %
+  served; 2026 never held), each alarm alone flipping its own check with exact edges, the rhythm by weekday, the gate's place
+  before the commit and its behaviour with a red or crashing red team (swapped in memory), the freshness workflow; DS6 on real data.
+
