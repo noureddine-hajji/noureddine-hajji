@@ -148,7 +148,7 @@ METHODOLOGY = {
         "une proposition dans la filière, rapportés aux candidats ayant cette paire qui ont fait au moins un vœu "
         "dans cette filière. Indice de représentation : part de la paire parmi les admis de la filière, "
         "divisée par sa part parmi l'ensemble des admis bacheliers généraux. Part de destination : part des "
-        "admis ayant cette paire qui ont accepté cette filière. Les années 2022–2025 sont cumulées. On ne somme "
+        f"admis ayant cette paire qui ont accepté cette filière. Les années {config.years_span()} sont cumulées. On ne somme "
         "jamais entre filières, et seuls les niveaux d'agrégation 0–1 de l'export 2025 sont lus."),
     "journey_gate": (
         "Filières de prédilection : la paire de spécialités représente au moins 2 % des admis, son indice de "
@@ -159,7 +159,7 @@ METHODOLOGY = {
     "journey_cdf": (
         "Part des admis ayant au plus votre mention : parmi les admis nouveaux bacheliers de la formation dont "
         "la mention est connue, la part qui a une mention inférieure ou égale à la vôtre, cumulée sur la "
-        "lignée 2022–2025. L'intervalle est un intervalle de Wilson à 95 %. SIES publie les mentions "
+        f"lignée {config.years_span()}. L'intervalle est un intervalle de Wilson à 95 %. SIES publie les mentions "
         "pour tous les nouveaux bacheliers (général, technologique et professionnel), sans croisement avec la "
         "série : la part de bacheliers généraux est donc affichée à côté. Ce n'est pas une probabilité "
         "d'admission individuelle : c'est la composition d'une cohorte d'admis."),
@@ -198,7 +198,7 @@ METHODOLOGY = {
         "rapport public de la formation le publie pour au moins 20 candidats, sinon le taux d'accès officiel."),
     "journey_groups": (
         "Groupe d'appel : le groupe de classement Parcoursup qui s'applique à un bachelier "
-        "général, avec le rang du dernier candidat appelé dans ce groupe. Dans les données SIES 2022–2025, "
+        f"général, avec le rang du dernier candidat appelé dans ce groupe. Dans les données SIES {config.years_span()}, "
         "aucun groupe n'est découpé par enseignement de spécialité ; les groupes portent sur la série du "
         "bac, le sexe, le campus ou la voie CEP. Le rang du dernier appelé n'est pas une probabilité : la "
         "taille du groupe n'est pas publiée."),
@@ -207,7 +207,7 @@ METHODOLOGY = {
         "des admis ayant reçu leur proposition d'admission à l'ouverture de la phase principale, avant les "
         "résultats du baccalauréat, puis avant la fin de la phase principale. Les trois parts sont cumulées : "
         "chacune inclut la précédente. Le dénominateur est l'ensemble des admis de la formation, phase "
-        "complémentaire comprise (vérifié sur toutes les lignes 2022–2025) : le reste correspond aux admis "
+        f"complémentaire comprise (vérifié sur toutes les lignes {config.years_span()}) : le reste correspond aux admis "
         "après la phase principale. Ce sont des parts d'admis, et non des chances d'admission : elles disent "
         "quand les futurs admis ont reçu leur proposition, au fil des désistements."),
     "offer": (
@@ -389,17 +389,17 @@ METHODOLOGY = {
     "prevision": (
         "Prévision pour la campagne suivante (la dernière publiée + 1) : pour chaque indicateur publié avec au moins deux "
         "campagnes d'historique, une fourchette à 80 %. Le point de départ est la moyenne des deux dernières campagnes, la "
-        "dernière, ou la moyenne de toutes, celle qui s'est le moins trompée en 2024. La largeur de la fourchette vient des "
+        f"dernière, ou la moyenne de toutes, celle qui s'est le moins trompée en {PV.CALIBRATION_TARGET}. La largeur de la fourchette vient des "
         "erreurs passées de formations de même taille : elle est plus large pour les petites formations. La méthode a été "
-        "réglée sur 2024, puis testée sur 2025 sans l'avoir vue : pour chaque indicateur, la part des vraies valeurs 2025 "
+        f"réglée sur {PV.CALIBRATION_TARGET}, puis testée sur {PV.HOLDOUT} sans l'avoir vue : pour chaque indicateur, la part des vraies valeurs {PV.HOLDOUT} "
         "tombées dans leur fourchette est affichée telle quelle (l'objectif est 80 %). Le taux d'accès reprend la fourchette "
         "du repère de « Où je me situe ». Chaque fourchette est calculée séparément : les trois parts de terminales n'ont pas à "
         "faire 100 % ensemble. C'est une estimation, pas un chiffre officiel, et jamais une chance d'admission."),
     "repere": (
-        "Repère pour la prochaine campagne : deux fourchettes et une stabilité, calculées sur les campagnes 2022 à 2025. "
+        f"Repère pour la prochaine campagne : deux fourchettes et une stabilité, calculées sur les campagnes {config.years_a()}. "
         "Fourchette du taux d'accès officiel et fourchette de la part d'admis ayant votre mention ou moins (tous bacs confondus), "
-        "à 80 % : la méthode a été réglée sur 2023 et 2024, puis testée sur 2025 sans l'avoir vue ; la part des vraies "
-        "valeurs 2025 tombées dans leur fourchette est affichée telle quelle. Les fourchettes sont plus larges pour les "
+        f"à 80 % : la méthode a été réglée sur {CAL.CALIBRATION_TARGETS[0]} et {CAL.CALIBRATION_TARGETS[1]}, puis testée sur {CAL.HOLDOUT} sans l'avoir vue ; la part des vraies "
+        f"valeurs {CAL.HOLDOUT} tombées dans leur fourchette est affichée telle quelle. Les fourchettes sont plus larges pour les "
         "petites formations et pour celles qui ont peu d'historique. La stabilité dit dans combien de cas comparables la zone "
         "(sécurité, cible, ambitieux, hors profil) a été confirmée l'année suivante ; elle est mesurée avec la même lecture "
         "que la zone affichée pour le bac général (part des admis bac général encadrée par les chiffres publiés). Ce ne sont pas des chances d'admission : "
@@ -418,7 +418,7 @@ METHODOLOGY = {
         "moyenne dedans, avec la même règle que le serveur. Aucune page ne l'envoie, la recherche non plus. Ce sont des repères tirés des admis passés, jamais une chance d'admission."),
     "mentions": (
         "Les décompositions par série et par mention portent sur les admis nouveaux bacheliers, "
-        "le dénominateur que SIES utilise effectivement : sur les exports 2022–2025, les séries s'additionnent "
+        f"le dénominateur que SIES utilise effectivement : sur les exports {config.years_span()}, les séries s'additionnent "
         "exactement au nombre d'admis nouveaux bacheliers, et non au nombre d'admis venant de terminale. Les parts "
         "affichées sont celles publiées par SIES. "
         "Quelques lignes de l'export SIES lui-même ne s'additionnent pas ; elles sont signalées."),
@@ -1209,7 +1209,7 @@ def journey_stage1(spe1: str | None = None, spe2: str | None = None,
         raise HTTPException(422, "Choisir deux enseignements de spécialité distincts")
     res = J.stage1(_con().cursor(), _dkey(spe1, spe2))
     if not res["national"] or not res["national"]["candidates"]:
-        raise HTTPException(404, "Paire de spécialités absente des données SIES 2022–2025")
+        raise HTTPException(404, f"Paire de spécialités absente des données SIES {config.years_span()}")
     return res
 
 
@@ -1709,7 +1709,7 @@ def _html_404(request: Request, what: str) -> Response:
 def formation_page(cod: str, request: Request):
     r = SEO.formation(_con().cursor(), cod)
     if r is None:
-        return _html_404(request, "Cette formation n'existe pas dans les données Parcoursup 2022–2025.")
+        return _html_404(request, f"Cette formation n'existe pas dans les données Parcoursup {config.years_span()}.")
     url = f"{_base(request)}/formation/{r['cod_aff_form']}"
     head = SEO.head_tags(SEO.formation_title(r), SEO.formation_description(r), url, r["indexable"], SEO.formation_ld(r, url))
     return Response(SEO.page(_shell(), head, SEO.formation_body(r)), media_type="text/html")

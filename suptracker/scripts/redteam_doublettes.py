@@ -420,6 +420,11 @@ def d7(c: Ctx):
     return words and not chance and not tu and doc, f"caveats {words}; probability wording {chance and chance.group(0)}; tutoiement {tu and tu.group(0)}"
 
 
+def _span() -> str:
+    from suptracker import config as _CFG
+    return _CFG.years_span()
+
+
 def node_card(js: str):
     node = shutil.which("node")
     if not node:
@@ -438,7 +443,8 @@ def node_card(js: str):
          "doublettes": [{"key": "A+B", "label": hostile, "rare": False, "candidats": 81, "taux": 60, "trend": []},
                         {"key": "ART+EPPCS", "label": "Arts + EPPCS", "rare": True, "candidats": 2, "taux": 0, "trend": []}]}
     ser = {s: {"label": s, "candidats": 10, "taux": 40, "fragile": True, "trend": [{"session": 2025, "candidats": 10, "taux": 40}]} for s in ("bg", "bt", "bp")}
-    prog = helpers + """
+    from suptracker import config as _CFG   # PR T3: the page reads the campaigns' span from META.years (/api/meta)
+    prog = helpers + f"\nvar META = {{ years: {list(_CFG.YEARS)} }};" + """
 let PROFILE = null; const store = { get: (k, d) => (k === "profile" ? PROFILE : d) };
 const tip = () => ""; const legend = () => ""; const lineChart = () => "";
 """ + jstext.q4_defs(js, True) + reo_defs(js) + blk + """
@@ -490,7 +496,7 @@ def d8(c: Ctx):
     filt_ok = "Licence C" not in filt and "Licence D" not in filt and "Peu de candidats" not in filt and "est rare" not in filt
     brk = o.get("brk", "")
     brk_ok = ("campagnes 2022, 2025 cumulées" in brk and "2023 et 2024 écartées" in brk and "rupture de comptage" in brk
-              and "2022–2025 cumulées" not in brk and "campagnes 2022–2025 cumulées" in o["rare"] and "écartée" not in o["rare"])
+              and f"{_span()} cumulées" not in brk and f"campagnes {_span()} cumulées" in o["rare"] and "écartée" not in o["rare"])
     gm = re.search(r"^const GATE_MIN = (\d+);", c.js, re.M)
     gate_min = bool(gm) and int(gm.group(1)) == M["J"].GATE_RULES["min_candidates"]
     ok = not raw and rare and invite and nogroup and not any(unlabelled) and pills and rare_s1 and few_ok and filt_ok and gate_min and brk_ok

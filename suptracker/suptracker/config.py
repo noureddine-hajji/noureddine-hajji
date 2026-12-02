@@ -17,6 +17,16 @@ YEARS: tuple[int, ...] = (2022, 2023, 2024, 2025)
 NEXT_YEAR = max(YEARS) + 1
 LATEST_YEAR = max(YEARS)
 
+
+def years_span(sep: str = "–") -> str:
+    """« 2022–2025 »: the campaigns the site serves, read from YEARS (PR T3: never typed in a page or a method text)."""
+    return f"{min(YEARS)}{sep}{max(YEARS)}"
+
+
+def years_a() -> str:
+    """« 2022 à 2025 »."""
+    return f"{min(YEARS)} à {max(YEARS)}"
+
 DATA_DIR = Path(os.environ.get("SUPTRACKER_DATA", Path(__file__).resolve().parents[1] / "data"))
 RAW_DIR = DATA_DIR / "raw"
 DB_PATH = DATA_DIR / "suptracker.duckdb"

@@ -17,6 +17,7 @@ import re
 import unicodedata
 from datetime import date
 from pathlib import Path
+from . import config
 
 DIR = Path(__file__).resolve().parents[1] / "data" / "calendrier"
 CAMPAGNE = 2027
@@ -50,7 +51,7 @@ STEPS = {1: "Je m'informe et découvre les formations", 2: "Je m'inscris, je for
          3: "Je reçois les réponses des formations et je décide"}
 # what this site offers at each step: SupCompass's own text, never presented as official
 SUR_SUPCOMPASS = {
-    "carte": "Vérifiez sur parcoursup.gouv.fr que les formations repérées ici existent toujours en 2027 : les chiffres de SupCompass sont ceux des campagnes 2022 à 2025.",
+    "carte": "Vérifiez sur parcoursup.gouv.fr que les formations repérées ici existent toujours en 2027 : les chiffres de SupCompass sont ceux des campagnes " + config.years_a() + ".",
     "voeux": "Construisez votre liste dans « Mes vœux » (10 vœux au plus), relisez-la pour votre profil et partagez-la avec un adulte qui vous accompagne.",
     "fin_voeux": "Après cette date, aucun nouveau vœu en phase principale (sauf en apprentissage) : vérifiez que votre liste contient des vœux de sécurité.",
     "confirmation": "SupCompass ne remplace pas votre dossier : chaque vœu se confirme sur Parcoursup.",

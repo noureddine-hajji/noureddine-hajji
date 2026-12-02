@@ -1,18 +1,18 @@
 """Next-campaign forecast (n+1) of every published indicator with a history, back-tested, never a probability.
 
-The owner asked for the 2026 forecast of the access rate, of the share of terminales générales among
+The owner asked for the next campaign's forecast (2026 with YEARS = 2022-2025) of the access rate, of the share of terminales générales among
 the candidates called in the main phase and of the number of admits, extended to every indicator that
 has 3 to 4 campaigns of history. The method is the sprint-5 "repère", generalised:
 
 * the formation (lineage) needs at least MIN_HIST campaigns with a value before the target;
 * point forecast: last campaign, mean of the last two or mean of all, the one with the lowest error
-  on the calibration year (2024), chosen per indicator;
+  on the calibration year (the hold-out minus one), chosen per indicator;
 * 80 % range: the point plus the 10th and 90th percentiles of the errors per stratum (size of the
   last campaign x campaigns of history), additive in points for rates, multiplicative for counts
   (log((y + 1) / (hat + 1)), so a range scales with the formation);
-* hold-out: the same method, set on 2024, forecasts 2025 without seeing it; the share of 2025 values
-  inside their range is published per indicator, as measured. The ranges served for the next campaign
-  use the errors of 2024 and 2025.
+* hold-out: the same method, set on the calibration year, forecasts the latest campaign without seeing it; the share of its
+  values inside their range is published per indicator, as measured. The ranges served for the next campaign
+  use the errors of the calibration year and the hold-out. Every year comes from config.YEARS (calibration.HOLDOUT): PR T3.
 
 The access rate is not re-forecast: its range is sprint 5's (mart.forecast), so "Mon parcours" and the
 formation page show the same numbers. The admits' shares (pct_*) of a zero-admit campaign are 0 % by
@@ -27,7 +27,7 @@ from . import calibration as CAL
 
 LEVEL = CAL.LEVEL
 Q_LO, Q_HI = CAL.Q_LO, CAL.Q_HI
-CALIBRATION_TARGET = 2024
+CALIBRATION_TARGET = CAL.HOLDOUT - 1   # PR T3: read from config.YEARS through the hold-out, never typed
 HOLDOUT = CAL.HOLDOUT
 MIN_HIST = 2                       # campaigns with a value before the target
 MIN_STRATUM = CAL.MIN_STRATUM

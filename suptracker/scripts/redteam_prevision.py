@@ -31,7 +31,11 @@ from suptracker import prevision as PV  # noqa: E402
 APP_JS = ROOT / "suptracker" / "static" / "app.js"
 CHECKS = []
 # the red team's own copy of the method
-REF_LEVEL, REF_CALIB, REF_HOLDOUT, REF_MIN_HIST, REF_MIN_STRATUM, REF_FRAGILE = 0.80, 2024, 2025, 2, 30, 0.75
+from suptracker import config as _CFG  # noqa: E402
+# the red team's own copy; the years from the served campaigns (PR T3): hold-out = the latest, calibration = the one before
+REF_HOLDOUT = max(_CFG.YEARS)
+REF_CALIB = REF_HOLDOUT - 1
+REF_LEVEL, REF_MIN_HIST, REF_MIN_STRATUM, REF_FRAGILE = 0.80, 2, 30, 0.75
 REF_PRED = ("derniere", "moyenne_2", "moyenne")
 REF_COUNTS = {"acc_tot", "capa_fin", "voe_tot", "nb_voe_pp", "nb_cla_pp", "prop_tot", "acc_bg", "acc_bt", "acc_bp", "acc_brs"}
 REF_RATES = {"part_terminale_generale_en_position_admis_pp", "part_terminale_techno_en_position_admis_pp",

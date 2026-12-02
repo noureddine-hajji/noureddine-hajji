@@ -5882,3 +5882,28 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   served; 2026 never held), each alarm alone flipping its own check with exact edges, the rhythm by weekday, the gate's place
   before the commit and its behaviour with a red or crashing red team (swapped in memory), the freshness workflow; DS6 on real data.
 
+
+## Ready for the 2026 campaign (PR T3, owner's answers to the red team of 2 December 2026)
+
+The owner keeps Prévision n+1 (decision 1) and asked that the arrival of the 2026 SIES data be prepared so the ranges move to
+2027 on their own; the switch itself waits for the end of the freeze (decision 7: no 2026 data before 12 March 2027).
+
+- **One place for the years.** `config.YEARS` decides everything: `calibration.HOLDOUT` = the latest campaign, the calibration
+  transitions = the two before it, the zone stability = the two latest transitions (`PERSISTENCE_TARGETS`), the Prévision's
+  calibration year = the hold-out minus one. Today: hold-out 2025, (2023, 2024), (2024, 2025), 2024, as before (no figure moves).
+- **No typed span.** Every « 2022–2025 » or « 2022 à 2025 » a student reads comes from `config.years_span()` / `years_a()` (method
+  texts, 404 messages, the trust page, the home summary, the calendar note, the source register) or, in the page, from
+  `/api/meta`'s years (`yearsSpan()`, `yearsA()`; « Mes vœux »'s out-of-profile message is a getter so it reads them when shown).
+- **Rehearsal.** `tests/test_rehearsal.py` builds a synthetic warehouse with a 2026 campaign (config patched in a fresh process,
+  as the owner's update will do): years 2022-2026, forecasts for 2027 from 2026, hold-out 2026, serving rows for 2027.
+- **The day of the switch (after 11 March 2027):** add 2026 to `config.YEARS`, run the data workflow on the branch, read the
+  red teams; nothing else to edit.
+- Red team `scripts/redteam_annees.py` (AN1-AN7, 16 mutants): no span typed (an `ast` scan of the package's strings, docstrings
+  aside, and the page files), the texts and years of a process with 2026 added, the page helpers in Node, the rehearsal (AN4),
+  and the freeze (AN5: until 11 March 2027 included, `config.YEARS` ends in 2025).
+- The single years of the calibration are read too (Codex): the Prévision and repère method texts, the glossary's
+  « Prévision » entry and the repère note under « Où je me situe » take the calibration and hold-out campaigns from
+  `calibration` / `prevision` (the calibration summary serves `calibration`). With 2026 added, they read « réglée sur 2024
+  et 2025, puis testée sur 2026 » (AN7: no year typed beside these verbs, the texts of a process with 2026 added, the
+  note in Node).
+

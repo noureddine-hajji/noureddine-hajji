@@ -85,7 +85,8 @@ def run_node(js: str, prog: str, payload):
     exe = shutil.which("node")
     if not exe:
         return None
-    src = HARNESS + "\n".join(top(js, n) for n in NAMES) + "\n" + prog
+    import jstext   # PR T3: the campaign-span helpers the page calls
+    src = HARNESS + jstext.years_defs(js) + "\n".join(top(js, n) for n in NAMES) + "\n" + prog
     r = nodefile.run([exe, "-e", src], input=json.dumps(payload), capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise RuntimeError(r.stderr[-800:])
@@ -511,7 +512,7 @@ MUTANTS = [
     ("a step 'sans objet' not counted", 'x.statut === "fait" || x.statut === "sans_objet").length', 'x.statut === "fait").length', "gu1"),
     ("the progress counts the steps to do", 'aria-valuenow="${G.faites}"', 'aria-valuenow="${5 - G.faites}"', "gu2"),
     ("the profile line unescaped", 'profLine: prof ? profileLine(prof, prof.serie) : ""', 'profLine: prof ? `${prof.spe1} ${prof.academie}` : ""', "gu3"),
-    ("the chance caveat dropped", "Des repères tirés des admis des campagnes 2022–2025, pas des chances d'admission. ", "", "gu2"),
+    ("the chance caveat dropped", "Des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission. ", "", "gu2"),
     ("tutoiement", "Cherchez une formation par son nom", "Cherche une formation par ton nom", "gu2"),
     ("the map link dropped", '<a class="btnlink" href="#/carte">La carte</a>', "", "gu2"),
     ("no check mark", '${x.statut === "fait" ? ICONS.check : i + 1}', "${i + 1}", "gu2"),
