@@ -18,6 +18,9 @@ Always on CRAFTED files (a masked cell, an older and a newer year, a sector tota
       warehouse build (Codex, PR #148)
   SM8 no figure (PR S3): the salaried professions of the families with no Insee row are named (never another profession's
       figure), on the page too; a job with none says « ne publie pas de salaire » and lists them
+  SM9 splits (PR S4): the owner's PCS 2003 -> PCS-ESE splits read against Insee's OWN lists (each split code absent from the
+      PCS-ESE 2017 list and present in the PCS 2003 list, each target in the PCS-ESE 2017 list with the same first 3 digits), the
+      warehouse table equal to them, every profession reached that way names its 2003 profession, no other code ever does
   SM7 own account (PR S3): the professions listed « à son compte » are exactly the family's PCS 2003 codes of the non-salaried
       groups, read from INSEE's own PCS 2003 files (level 4 -> 2 -> 1: groups 1 and 2 and the « Professions libérales »
       category), with the Dares label; a job whose professions are all of these groups and have no figure says so
@@ -79,7 +82,8 @@ def crafted_files(d: Path) -> None:
     new = [HEAD, row("311C", m, "3500.5", 2025), row("311C", h, "1200", 2025), row("311C", m, "", 2025, age="Y_LT30"),
            row("311C", m, "4100", 2025, act="K"), row("311C", m, "3300", 2025, sex="F"),
            row("431A", m, "2800", 2025), row("431A", h, "50000", 2025), row("431A", m, "2500", 2025, age="Y_LT30"),
-           row("541B", m, "2100", 2025), row("999Z", m, "1", 2025), row("3", m, "4000", 2025)]
+           row("541B", m, "2100", 2025), row("999Z", m, "1", 2025), row("3", m, "4000", 2025),
+           row("342F", m, "3900", 2025), row("342F", h, "300", 2025)]
     _gz(d / "prive_DS_DERA_PRIVE_ANNUEL_2024_CSV_FR__DS_DERA_PRIVE_ANNUEL_2024_data.csv.gz", old)
     _gz(d / "prive_DS_DERA_PRIVE_ANNUEL_2025_CSV_FR__DS_DERA_PRIVE_ANNUEL_2025_data.csv.gz", new)
     _gz(d / "prive_DS_DERA_PRIVE_ANNUEL_2025_CSV_FR__DS_DERA_PRIVE_ANNUEL_2025_metadata.csv.gz",
@@ -96,7 +100,7 @@ def crafted_files(d: Path) -> None:
 CRAFTED_PAIRS = [("V0Z60", "431A", "Infirmiers"), ("V0Z60", "311C", "Dentistes"), ("T1Z60", "541B", "x"), ("T1Z60", "541A", "x"),
                  ("V0Z60", "215A", f"Artisans boulangers {HOSTILE}"), ("V0Z60", "311A", "Médecins libéraux spécialistes"),
                  ("S0Z20", "215A", f"Artisans boulangers {HOSTILE}"), ("V0Z60", "342E", f"Chercheurs {HOSTILE}"),
-                 ("N0Z91", "342E", f"Chercheurs {HOSTILE}")]
+                 ("N0Z91", "342E", f"Chercheurs {HOSTILE}"), ("V0Z60", "352B", f"Auteurs {HOSTILE}")]
 
 
 class Ctx:
@@ -234,7 +238,8 @@ def sm2(c: Ctx):
         jobs += 1
         b = SM.for_codes(c.con, codes) or {"status": "sans_famille", "professions": []}
         faps = {f["code"] for x in codes for f in (x.get("fap2009") or [])}
-        pcs = {p for f, p in pairs if f in faps}
+        # PR S4: a 2003 code the owner confirmed as split reaches its PCS-ESE codes only (never itself)
+        pcs = {t for f, p in pairs if f in faps for t in (SM.PCS_ESE_SPLITS.get(p) or (p,))}
         want = {p for p in pcs if ("prive", p) in sal or ("public", p) in sal}
         got = {p["pcs"] for p in (b or {}).get("professions", [])}
         if got != want:
@@ -295,7 +300,8 @@ def _block(public: bool, moins_sur: bool):
     p1 = {"pcs": "431A", "libelle": f"Infirmiers {HOSTILE}", "prive": {"annee": 2025, "moyenne": 2800, "moins_30": 2500, "eqtp": 50000}}
     if public:
         p1["public"] = {"annee": 2024, "moyenne": 3100, "moins_30": None, "eqtp": 9}
-    p2 = {"pcs": "311C", "libelle": "Dentistes", "prive": {"annee": 2025, "moyenne": 3500, "moins_30": None, "eqtp": 1200}}
+    p2 = {"pcs": "311C", "libelle": "Dentistes", "prive": {"annee": 2025, "moyenne": 3500, "moins_30": None, "eqtp": 1200},
+          "via": [{"pcs": "342E", "libelle": f"Chercheurs {HOSTILE}"}] if public else []}
     compte = [{"pcs": "215A", "libelle": f"Artisans boulangers {HOSTILE}"}] if public else []
     return {"status": "ok", "moins_sur": moins_sur, "professions": [p1, p2], "a_son_compte": compte,
             "annees": {"prive": 2025, "public": 2024 if public else None},
@@ -309,7 +315,11 @@ def sm3(c: Ctx):
       const out = {};
       for (const k of Object.keys(D)) out[k] = metierSalairesCard(D[k]);
       process.stdout.write(JSON.stringify(out));"""
+    pubonly = {"status": "ok", "moins_sur": False, "a_son_compte": [], "annees": {"prive": None, "public": 2024},
+               "fourchette": {"prive": None, "public": [1847, 4317]}, "fourchette_moins_30": None,
+               "professions": [{"pcs": "342G", "libelle": "Ingénieurs d'étude", "public": {"annee": 2024, "moyenne": 3262, "moins_30": None, "eqtp": 9}}]}
     out = node(prog, {"pub": _block(True, False), "nopub": _block(False, True), "none": {"status": "sans_famille", "professions": []},
+                      "pubonly": pubonly,
                       "nosal": {"status": "sans_salaire", "professions": []},
                       "compte": {"status": "a_son_compte", "professions": [], "a_son_compte": [{"pcs": "311A", "libelle": f"Médecins {HOSTILE}"}]}})
     if out is None:
@@ -338,6 +348,10 @@ def sm3(c: Ctx):
     # PR S3: the professions exercised on one's own account are named (escaped), and said not to be salaries
     if "Artisans boulangers" not in out["pub"] or "leur compte" not in out["pub"] or "ne comptent que les salariés" not in out["pub"]:
         bad.append("the own-account note missing beside the figures")
+    if "Privé" in out["pubonly"] or not re.search(r"3\D262\D€", out["pubonly"]) or "Privé, moins de 30 ans" not in out["pub"]:
+        bad.append("private columns shown with no private figure (PR S4), or hidden with one")
+    if "Ancienne profession : « Chercheurs" not in out["pub"] or "Ancienne profession" in out["nopub"]:
+        bad.append("the split 2003 profession not named (PR S4), or named without one")
     if "leur compte" in out["nopub"] or "Professions exercées à son compte" in out["nopub"]:
         bad.append("an own-account note with no such profession")
     if "Médecins" not in out["compte"] or "s'exerce à son compte" not in out["compte"] or "€" in out["compte"] \
@@ -376,7 +390,12 @@ def sm5(c: Ctx):
         ("sorted by salary", "for_codes", 'out = sorted(prof.values(), key=lambda p: (-((p.get("prive") or {}).get("eqtp") or 0),',
          'out = sorted(prof.values(), key=lambda p: (-((p.get("prive") or {}).get("moyenne") or 0),', sm2),
         ("empty sector inserted", "build", "        if rows:          # Codex", "        if True:          # Codex", sm6),
-        ("a non-salaried profession said to lack a figure", "for_codes", 'if not non_salarie(c) and c not in prof)', 'if c not in prof)', sm8),
+        ("the owner's splits ignored", "for_codes", 'eff, via = "coalesce(x.pcs, l.pcs)", "CASE WHEN x.pcs IS NULL THEN NULL ELSE l.pcs END"',
+         'eff, via = "l.pcs", "NULL"', sm9),
+        ("the split's 2003 profession not named", "for_codes", '            p["via"] = [{"pcs": v[0], "libelle": v[1]} for v in vias]', '            pass', sm9),
+        ("the label column assumed", "for_codes", 'lab = "l.libelle" if "libelle" in cols else "NULL"', 'lab = "l.libelle"', sm6),
+        ("a split code still said to lack a figure", "for_codes", 'and c not in prof and c not in reached)', 'and c not in prof)', sm8),
+        ("a non-salaried profession said to lack a figure", "for_codes", 'if not non_salarie(c) and c not in prof and c not in reached)', 'if c not in prof and c not in reached)', sm8),
         ("the professions without a figure dropped", "for_codes", '"sans_chiffre": sans_chiffre,', '"sans_chiffre": [],', sm8),
         ("liberal professions counted as salaried", "non_salarie", 'return pcs[:1] in ("1", "2") or pcs[:2] == "31"', 'return pcs[:1] in ("1", "2")', sm7),
         ("an own-account job said to have no data", "for_codes", 'status = "ok" if out else "a_son_compte" if', 'status = "ok" if out else "sans_salaire" if', sm7),
@@ -418,11 +437,13 @@ def sm5(c: Ctx):
         ("an own-account label unescaped", lambda s: s.replace("<li>${esc(p.libelle || p.pcs)}</li>", "<li>${p.libelle || p.pcs}</li>", 1)),
         ("a profession label unescaped", lambda s: s.replace('<td data-label="Profession">${esc(p.libelle || p.pcs)}', '<td data-label="Profession">${p.libelle || p.pcs}', 1)),
         ("the own-account note dropped", lambda s: s.replace("${head}${lead}${salCompteNote(x)}", "${head}${lead}", 1)),
+        ("the split's 2003 profession dropped from the page", lambda s: s.replace("${esc(p.libelle || p.pcs)}${via(p)}", "${esc(p.libelle || p.pcs)}", 1)),
         ("the no-figure list unescaped", lambda s: s.replace("<ul>${l.map((p) => `<li>${esc(p.libelle || p.pcs)}</li>`).join(\"\")}</ul></details>`;\n}\nfunction metierSalairesCard", "<ul>${l.map((p) => `<li>${p.libelle || p.pcs}</li>`).join(\"\")}</ul></details>`;\n}\nfunction metierSalairesCard", 1)),
         ("the no-figure list dropped from a job with none", lambda s: s.replace("${x.status === \"sans_famille\" ? \"\" : salSansChiffre(x) + salCompteNote(x)}", "${x.status === \"sans_famille\" ? \"\" : salCompteNote(x)}", 1)),
         ("an own-account job read as no data", lambda s: s.replace('  if (x.status === "a_son_compte") return', '  if (false) return', 1)),
         ("the median caveat dropped", lambda s: s.replace(", et l'Insee ne publie pas de médiane par profession", "", 1)),
         ("the under-30 caveat dropped", lambda s: s.replace(" « Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi.", "", 1)),
+        ("private columns always", lambda s: s.replace("const priv = x.professions.some((p) => p.prive);", "const priv = true;", 1)),
         ("public column always", lambda s: s.replace("const pub = x.professions.some((p) => p.public);", "const pub = true;", 1)),
         ("moins sûr never said", lambda s: s.replace('${x.moins_sur ? " Le lien', '${false ? " Le lien', 1)),
         ("the tab removed", lambda s: s.replace('      ["salaires", "Combien on gagne", metierSalairesCard(d.salaires)],\n', "", 1)),
@@ -515,7 +536,8 @@ def sm8(c: Ctx):
         if not b or not faps:
             continue
         jobs += 1
-        want = sorted((l or "", p) for (f, p), l in labels.items() if f in faps and p not in nonsal and p not in paid)
+        reached = {p for p in SM.PCS_ESE_SPLITS if any(t in paid for t in SM.PCS_ESE_SPLITS[p])}
+        want = sorted((l or "", p) for (f, p), l in labels.items() if f in faps and p not in nonsal and p not in paid and p not in reached)
         got = [(x["libelle"] or "", x["pcs"]) for x in b.get("sans_chiffre", [])]
         named += bool(got)
         if sorted(set(want)) != got:
@@ -538,7 +560,75 @@ def sm8(c: Ctx):
     return not bad and jobs > 0, f"{jobs} jobs, {named} with professions named; {bad[:3]}"
 
 
-@check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148)")
+def own_list(name: str) -> dict:
+    import xlrd
+    sh = xlrd.open_workbook(file_contents=gzip.decompress((ROOT / "data" / "salaires" / name).read_bytes())).sheet_by_index(0)
+    return {str(sh.cell_value(i, 0)).strip().upper(): str(sh.cell_value(i, 1)).strip() for i in range(sh.nrows)
+            if re.fullmatch(r"\d{3}[a-zA-Z]", str(sh.cell_value(i, 0)).strip())}
+
+
+@check("SM9 splits: the owner's PCS 2003 -> PCS-ESE splits against Insee's own lists; table; `via` named, never elsewhere")
+def sm9(c: Ctx):
+    bad = []
+    ese, p03 = own_list("insee_pcs_PCS-ESE_2017_Liste.xls.gz"), own_list("insee_pcs_pcs2003_liste_n4.xls.gz")
+    if len(ese) < 400 or len(p03) < 400:
+        return False, f"Insee lists read wrong: {len(ese)} PCS-ESE, {len(p03)} PCS 2003"
+    for k, ts in SM.PCS_ESE_SPLITS.items():
+        if k in ese or k not in p03:
+            bad.append(f"{k}: not a household 2003 code the PCS-ESE lacks")
+        for t in ts:
+            if t not in ese or t[:3] != k[:3]:
+                bad.append(f"{k} -> {t}: not a PCS-ESE 2017 code of the same group")
+        if not ts:
+            bad.append(f"{k}: a split with no target")
+    try:
+        table = {(a, b) for a, b in c.con.execute("SELECT pcs2003, pcs FROM core.salaire_pcs_split").fetchall()}
+    except Exception as e:  # noqa: BLE001
+        return False, f"no split table: {e}"
+    if table != {(k, t) for k, ts in SM.PCS_ESE_SPLITS.items() for t in ts}:
+        bad.append("core.salaire_pcs_split differs from the owner's list")
+    labels = {(f, p): l for f, p, l in CRAFTED_PAIRS} if not c.real else {(f, p): l for f, p, l in own_fap_pcs_labels()}
+    paid = {p for (p,) in c.con.execute("SELECT DISTINCT pcs FROM core.salaire_pcs").fetchall()}
+    if c.real:
+        from suptracker import metiers as MT
+        mids = [m for (m,) in c.con.execute("""SELECT met_id FROM core.onisep_metier WHERE nom LIKE 'chercheur%' OR nom LIKE 'serveur%'
+                   OR nom LIKE 'assistant/e de direction%' OR nom LIKE 'batelier%' OR nom LIKE 'adjoint/e administratif%' ORDER BY met_id""").fetchall()]
+        mids += [m for (m,) in c.con.execute("SELECT met_id FROM core.onisep_metier ORDER BY met_id").fetchall()][::40]
+        cases = [(mid, d["codes"]) for mid in mids if (d := MT.detail(c.con, mid))]
+    else:
+        cases = [("A", [{"rome": "J1506", "origine": "onisep", "fap2009": [{"code": "V0Z60"}]}]),
+                 ("D", [{"rome": "Z", "origine": "onisep", "fap2009": [{"code": "N0Z91"}]}])]
+    via_seen = 0
+    for mid, codes in cases:
+        b = SM.for_codes(c.con, codes)
+        faps = {f["code"] for x in codes for f in (x.get("fap2009") or [])}
+        if not b or not faps:
+            continue
+        fam = {p for (f, p) in labels if f in faps}
+        want = {}
+        for k in fam & set(SM.PCS_ESE_SPLITS):
+            for t in SM.PCS_ESE_SPLITS[k]:
+                if t in paid:
+                    want.setdefault(t, set()).add(k)
+        for p in b.get("professions", []):
+            got = {v["pcs"] for v in p.get("via", [])}
+            if got != want.get(p["pcs"], set()) and not (p["pcs"] in fam and not got and p["pcs"] not in want):
+                bad.append(f"{mid} {p['pcs']}: via {sorted(got)} vs {sorted(want.get(p['pcs'], set()))}")
+            if got - set(SM.PCS_ESE_SPLITS):
+                bad.append(f"{mid} {p['pcs']}: a `via` outside the owner's list")
+            for v in p.get("via", []):
+                via_seen += 1
+                if v["libelle"] not in {labels[(f, v["pcs"])] for f in faps if (f, v["pcs"]) in labels}:
+                    bad.append(f"{mid} {p['pcs']}: via label {v['libelle']!r}")
+        missing = set(want) - {p["pcs"] for p in b.get("professions", [])}
+        if missing:
+            bad.append(f"{mid}: split targets not reached {sorted(missing)}")
+    if not via_seen:
+        bad.append("no profession reached through a split")
+    return not bad, f"{len(cases)} jobs, {via_seen} split links; {bad[:3]}"
+
+
+@check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148); an older warehouse still serves (#150)")
 def sm6(c: Ctx):
     bad = []
     empty = Path(tempfile.mkdtemp(prefix="rt_salm_vide_"))
@@ -554,6 +644,21 @@ def sm6(c: Ctx):
         if SM.for_codes(con, [{"rome": "X", "fap2009": [{"code": "V0Z60"}]}]) is not None:
             bad.append("a block served with no table rows")
         con.close()
+        # Codex, PR #150: a warehouse built before PR S3 (FAP -> PCS table without labels) and PR S4 (no split table)
+        old = duckdb.connect()
+        old.execute("CREATE SCHEMA core")
+        crafted_files(empty)
+        SM.build(old, d=empty, sources=empty)
+        old.execute("DROP TABLE core.salaire_pcs_split")
+        old.execute("CREATE OR REPLACE TABLE core.salaire_fap_pcs (fap2009 VARCHAR, pcs VARCHAR)")
+        old.execute("INSERT INTO core.salaire_fap_pcs VALUES ('V0Z60', '431A')")
+        try:
+            b = SM.for_codes(old, [{"rome": "X", "origine": "onisep", "fap2009": [{"code": "V0Z60"}]}])
+            if not b or b["status"] != "ok" or [p["pcs"] for p in b["professions"]] != ["431A"]:
+                bad.append(f"older warehouse: {b and b['status']}")
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"older warehouse breaks the job page: {type(e).__name__}")
+        old.close()
     finally:
         shutil.rmtree(empty, ignore_errors=True)
     return not bad, f"{bad}"

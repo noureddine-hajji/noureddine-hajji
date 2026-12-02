@@ -5800,8 +5800,8 @@ The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.de
   under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
 - The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
 
-Red team `scripts/redteam_salaires_metier.py` (SM1-SM8: own parse of the Insee files and of the Dares xls, own join, Node render,
-wiring, 21 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM9: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
 
 ### What the figures leave out (PR S3, owner 2026-12-01)
 
@@ -5815,6 +5815,12 @@ wiring, 21 mutants) on crafted files and, with `--real`, on the committed ones; 
   (« Table de correspondance 2003/2017 », kept in data/salaires), and publishes NO table between the household PCS 2003 the Dares
   tables use and the PCS-ESE. The 40 jobs without a salary all reach one of 7 household codes the PCS-ESE splits (342e, 342a, 561a,
   461a, 543d, 352b, 656a): they keep « pas de salaire publié » until the owner confirms each split.
+- **Splits confirmed by the owner (PR S4, 2026-12-01).** `salaires_metier.PCS_ESE_SPLITS`: 342e -> 342f/342g/342h, 342a -> 342b,
+  561a -> 561b/561c, 461a -> 461b, 543d -> 543g/543h, 656a -> 656c (table `core.salaire_pcs_split`). Each split code is absent
+  from Insee's PCS-ESE 2017 list, each target present with the same first 3 digits (red team SM9 reads Insee's own lists). A
+  profession reached that way names the older one (« Ancienne profession : « … », découpée par l'Insee »). 352b « auteurs
+  littéraires » is NOT split (the same code exists in the PCS-ESE): Insee publishes no salary for it. Coverage: 969 of 1,124 jobs
+  (+37); 3 jobs left without a salary (écrivain, écrivain public, scénariste).
 - The workflow now also keeps the Insee PCS 2003 lists (levels 1-4), the PCS-ESE 2017 lists and the added-codes file
   (`insee_pcs_*`, registered as `insee_pcs_nomenclatures`); red team SM7 reads the self-employed groups from Insee's own level-4 ->
   level-1/2 file, never from the module's digit rule.

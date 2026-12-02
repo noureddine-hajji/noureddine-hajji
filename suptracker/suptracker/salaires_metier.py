@@ -37,6 +37,12 @@ TOTALS = {"ACTIVITY": "_T", "NUMBER_EMPL": "_T", "SEX": "_T", "WKTIME": "_T", "C
           "QUANTILE": "_T"}
 AGES = {"_T": "tous", "Y_LT30": "moins_30"}
 PCS = re.compile(r"^\d{3}[A-Z]$")
+# PR S4 (owner, 2026-12-01): the household PCS 2003 codes the PCS-ESE splits, each to the PCS-ESE 2017 codes the owner CONFIRMED
+# (Insee publishes no table between the two: never a guess beyond this list). Each key is absent from Insee's PCS-ESE 2017 list,
+# each target is in it with the same first 3 digits (red team SM9). 352b « auteurs littéraires » is not split (the same code
+# exists in the PCS-ESE): Insee simply publishes no salary for it, so it stays « sans salaire publié ».
+PCS_ESE_SPLITS = {"342E": ("342F", "342G", "342H"), "342A": ("342B",), "561A": ("561B", "561C"), "461A": ("461B",),
+                  "543D": ("543G", "543H"), "656A": ("656C",)}
 
 
 def _read(path: Path) -> list[dict]:
@@ -112,6 +118,8 @@ def build(con, d: Path | None = None, sources: Path | None = None) -> dict:
     con.execute("""CREATE OR REPLACE TABLE core.salaire_pcs (secteur VARCHAR, pcs VARCHAR, libelle VARCHAR, annee INTEGER,
                    moyenne DOUBLE, moyenne_moins_30 DOUBLE, eqtp DOUBLE, eqtp_moins_30 DOUBLE)""")
     con.execute("CREATE OR REPLACE TABLE core.salaire_fap_pcs (fap2009 VARCHAR, pcs VARCHAR, libelle VARCHAR)")
+    con.execute("CREATE OR REPLACE TABLE core.salaire_pcs_split (pcs2003 VARCHAR, pcs VARCHAR)")
+    con.executemany("INSERT INTO core.salaire_pcs_split VALUES (?, ?)", [(k, t) for k, ts in sorted(PCS_ESE_SPLITS.items()) for t in ts])
     n = {}
     for sect, prefix in SECTEURS.items():
         rows, labels = read_sector(d, prefix)
@@ -144,16 +152,32 @@ def for_codes(con, codes: list[dict]) -> dict | None:
     if not faps:
         return {"status": "sans_famille", "professions": []}
     q = ", ".join("?" * len(faps))
+    # PR S4: a 2003 code the owner confirmed as split reaches its PCS-ESE codes (`via` names the 2003 profession); any other code
+    # reaches the SAME code only
+    try:
+        con.execute("SELECT 1 FROM core.salaire_pcs_split LIMIT 1")
+        split = "LEFT JOIN core.salaire_pcs_split x ON x.pcs2003 = l.pcs"
+        eff, via = "coalesce(x.pcs, l.pcs)", "CASE WHEN x.pcs IS NULL THEN NULL ELSE l.pcs END"
+    except Exception:  # noqa: BLE001 - warehouse built before PR S4
+        split, eff, via = "", "l.pcs", "NULL"
+    # Codex, PR #150: a warehouse built before PR S3 has no label column on the FAP -> PCS table
+    cols = {r[0] for r in con.execute("""SELECT column_name FROM information_schema.columns
+                                         WHERE table_schema = 'core' AND table_name = 'salaire_fap_pcs'""").fetchall()}
+    lab = "l.libelle" if "libelle" in cols else "NULL"
     rows = con.execute(f"""
+        WITH m AS (SELECT l.fap2009, {eff} AS pcs, {via} AS via, {lab} AS via_lib FROM core.salaire_fap_pcs l {split}
+                   WHERE l.fap2009 IN ({q}))
         SELECT s.pcs, any_value(s.libelle), s.secteur, any_value(s.annee), any_value(s.moyenne), any_value(s.moyenne_moins_30),
-               any_value(s.eqtp), list(DISTINCT l.fap2009 ORDER BY l.fap2009)
-        FROM core.salaire_fap_pcs l JOIN core.salaire_pcs s USING (pcs)
-        WHERE l.fap2009 IN ({q}) GROUP BY s.pcs, s.secteur""", faps).fetchall()
+               any_value(s.eqtp), list(DISTINCT m.fap2009 ORDER BY m.fap2009),
+               list(DISTINCT [m.via, m.via_lib] ORDER BY [m.via, m.via_lib]) FILTER (WHERE m.via IS NOT NULL)
+        FROM m JOIN core.salaire_pcs s USING (pcs) GROUP BY s.pcs, s.secteur""", faps).fetchall()
     prof: dict = {}
-    for pcs, lib, sect, annee, moy, m30, eqtp, fams in rows:
+    for pcs, lib, sect, annee, moy, m30, eqtp, fams, vias in rows:
         p = prof.setdefault(pcs, {"pcs": pcs, "libelle": lib, "familles": fams})
         p[sect] = {"annee": annee, "moyenne": moy, "moins_30": m30, "eqtp": eqtp}
         p["libelle"] = p["libelle"] or lib
+        if vias:
+            p["via"] = [{"pcs": v[0], "libelle": v[1]} for v in vias]
     out = sorted(prof.values(), key=lambda p: (-((p.get("prive") or {}).get("eqtp") or 0), -((p.get("public") or {}).get("eqtp") or 0),
                                                 p["libelle"] or "", p["pcs"]))
     # PR S3: the professions of the families mostly exercised on one's own account: the figures count only their employees
@@ -164,7 +188,8 @@ def for_codes(con, codes: list[dict]) -> dict | None:
     a_son_compte = sorted(({"pcs": c, "libelle": lib} for c, lib in compte if non_salarie(c)), key=lambda x: (x["libelle"] or "", x["pcs"]))
     # PR S3: the salaried professions of the families the Insee files carry no figure for (a household PCS 2003 code the PCS-ESE
     # splits, e.g. 342e « chercheurs de la recherche publique », or a profession Insee does not publish): named, never guessed
-    sans_chiffre = sorted(({"pcs": c, "libelle": lib} for c, lib in compte if not non_salarie(c) and c not in prof),
+    reached = {v["pcs"] for p in prof.values() for v in p.get("via", [])}
+    sans_chiffre = sorted(({"pcs": c, "libelle": lib} for c, lib in compte if not non_salarie(c) and c not in prof and c not in reached),
                           key=lambda x: (x["libelle"] or "", x["pcs"]))
     def span(sect, key):
         v = [p[sect][key] for p in out if p.get(sect) and p[sect].get(key) is not None]
