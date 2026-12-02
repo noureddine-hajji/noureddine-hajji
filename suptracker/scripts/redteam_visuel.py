@@ -650,7 +650,7 @@ MUTANTS = [
     ("js", "the legend without dashes", '<line x1="1" y1="4" x2="21" y2="4" stroke="${k.color || COLORS[i]}" stroke-width="2.5"${seriesDash(k, i) ? ` stroke-dasharray="${seriesDash(k, i)}"` : ""}/>',
      '<line x1="1" y1="4" x2="21" y2="4" stroke="${k.color || COLORS[i]}" stroke-width="2.5"/>', (vi7,)),
     ("js", "the emoji marker back", 'text-anchor="middle">n&lt;${META.low_n_threshold}</text>', 'text-anchor="middle">⚠ n&lt;${META.low_n_threshold}</text>', (vi7,)),
-    ("js", "a colour-only legend on the comparator", "<h3>Taux d'accès 2022–2025</h3>${lineLegend(series)}", "<h3>Taux d'accès 2022–2025</h3>${legend(series)}", (vi7,)),
+    ("js", "a colour-only legend on the comparator", "<h3>Taux d'accès ${yearsSpan()}</h3>${lineLegend(series)}", "<h3>Taux d'accès ${yearsSpan()}</h3>${legend(series)}", (vi7,)),
 ]
 
 

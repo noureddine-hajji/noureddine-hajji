@@ -27,7 +27,12 @@ from suptracker import journey as J  # noqa: E402
 
 APP_JS = ROOT / "suptracker" / "static" / "app.js"
 CHECKS = []
-LEVEL_REF, CALIB_REF, HOLDOUT_REF = 0.80, (2023, 2024), 2025     # the red team's own copy of the method
+# the red team's own copy of the method; its years from the served campaigns (PR T3): the latest is the hold-out, the two
+# before it the calibration transitions (2025 and 2023-2024 with 2022-2025)
+from suptracker import config as _CFG  # noqa: E402
+LEVEL_REF = 0.80
+HOLDOUT_REF = max(_CFG.YEARS)
+CALIB_REF = (HOLDOUT_REF - 2, HOLDOUT_REF - 1)
 
 
 def check(name):
@@ -334,7 +339,7 @@ def k8(c: Ctx):
         mae = {p: float(np.mean([abs(e[-1]) for e in saved["errors"](data, C.HOLDOUT, p)[0]])) for p in C.PREDICTORS}
         return max(mae, key=mae.get), mae        # a different pick than the calibration one
 
-    def same_year(data, targets=(2024, 2025)):
+    def same_year(data, targets=(HOLDOUT_REF - 1, HOLDOUT_REF)):
         out = saved["persist"](data, targets)
         return {k: (n, 1.0) for k, (n, r) in out.items()}
 

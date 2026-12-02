@@ -13,6 +13,7 @@ know, never "chance" except to say the site does not give one, every string esca
 from __future__ import annotations
 
 import html
+from . import config
 
 CHECKED = "16 novembre 2026"
 
@@ -40,7 +41,7 @@ des repères : sécurité, cible ou ambitieux. Chaque chiffre dit d'où il vient
 mention « estimation ».</p>
 <h2>Ce que SupCompass ajoute</h2>
 <ul>
-<li>Plusieurs années : les campagnes 2022 à 2025 côte à côte, et une fourchette pour la prochaine campagne.</li>
+<li>Plusieurs années : les campagnes {config.years_a()} côte à côte, et une fourchette pour la prochaine campagne.</li>
 <li>Le rapport public du jury, quand la formation l'a publié : les candidats de votre paire de spécialités, avec les
 effectifs.</li>
 <li>La grille d'analyse des candidatures de la fiche, réunie sur la page de la formation.</li>

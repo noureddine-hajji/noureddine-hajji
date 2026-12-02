@@ -12,12 +12,13 @@ under data/sources/, NOT ingested yet; `sprint` says which sprint uses it, `role
 or only a cross-check). `file_glob` is one pattern or a tuple of patterns.
 """
 from __future__ import annotations
+from . import config
 
 LICENCE_OUVERTE = "Licence Ouverte / Open Licence 2.0"
 ODBL = "Open Database License (ODbL) 1.0"
 
 SOURCES = (
-    {"key": "parcoursup", "title": "Parcoursup 2022-2025 : vœux et réponses des établissements", "producer": "MESR-SIES",
+    {"key": "parcoursup", "title": f"Parcoursup {config.years_span('-')} : vœux et réponses des établissements", "producer": "MESR-SIES",
      "access": "ods", "datasets": ("parcoursup_2022", "parcoursup_2023", "parcoursup_2024", "parcoursup_2025", "parcoursup_2026"),
      "granularity": "formation", "keys": ("cod_aff_form", "cod_uai", "etablissement_id_paysage"),
      "feeds": ("acces", "profil_admis"), "status": "en_ligne", "licence": LICENCE_OUVERTE,

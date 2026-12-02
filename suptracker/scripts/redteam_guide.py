@@ -511,7 +511,7 @@ MUTANTS = [
     ("a step 'sans objet' not counted", 'x.statut === "fait" || x.statut === "sans_objet").length', 'x.statut === "fait").length', "gu1"),
     ("the progress counts the steps to do", 'aria-valuenow="${G.faites}"', 'aria-valuenow="${5 - G.faites}"', "gu2"),
     ("the profile line unescaped", 'profLine: prof ? profileLine(prof, prof.serie) : ""', 'profLine: prof ? `${prof.spe1} ${prof.academie}` : ""', "gu3"),
-    ("the chance caveat dropped", "Des repères tirés des admis des campagnes 2022–2025, pas des chances d'admission. ", "", "gu2"),
+    ("the chance caveat dropped", "Des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission. ", "", "gu2"),
     ("tutoiement", "Cherchez une formation par son nom", "Cherche une formation par ton nom", "gu2"),
     ("the map link dropped", '<a class="btnlink" href="#/carte">La carte</a>', "", "gu2"),
     ("no check mark", '${x.statut === "fait" ? ICONS.check : i + 1}', "${i + 1}", "gu2"),

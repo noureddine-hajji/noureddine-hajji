@@ -12,14 +12,18 @@ confirmed the next campaign.
 
 Method, fixed before looking at the hold-out year:
 * point forecast of the access rate: the predictor (last campaign, mean of the last two, mean of all
-  campaigns) with the lowest error on the calibration year (2024); the share of admits: counts pooled
+  campaigns) with the lowest error on the calibration year (the hold-out minus one); the share of admits: counts pooled
   over all past campaigns, as "Mon parcours" does;
 * 80 % range: point + the 10th and 90th percentiles of the errors observed on the calibration
-  transitions (targets 2023 and 2024), per stratum (selectivity x number of past campaigns for the
+  transitions (the two campaigns before the hold-out), per stratum (selectivity x number of past campaigns for the
   access rate; admits headcount for the share);
-* hold-out: the same method forecasts 2025 without seeing it; the share of 2025 values inside their
+* hold-out: the same method forecasts the LATEST campaign without seeing it; the share of its values inside their
   range is the published coverage. The ranges served for the next campaign use the errors of every
-  transition, 2025 included.
+  transition, the hold-out included.
+
+Years (PR T3, owner 2026-12-02): every year here is read from config.YEARS, never typed. With YEARS = 2022-2025 the hold-out
+is 2025, the calibration transitions 2023 and 2024, the next campaign 2026; adding 2026 to config.YEARS (after the freeze, by
+hand) moves them to 2026, (2024, 2025) and 2027 with no other change (tests/test_rehearsal.py builds that case).
 """
 from __future__ import annotations
 
@@ -27,12 +31,14 @@ from collections import defaultdict
 
 import duckdb
 
+from . import config
 from . import journey as J
 
 LEVEL = 0.80                       # nominal coverage of the ranges
 Q_LO, Q_HI = (1 - LEVEL) / 2, 1 - (1 - LEVEL) / 2
-CALIBRATION_TARGETS = (2023, 2024)  # transitions used to set the ranges before the hold-out
-HOLDOUT = 2025
+HOLDOUT = config.LATEST_YEAR                           # the latest campaign, forecast without being seen
+CALIBRATION_TARGETS = (HOLDOUT - 2, HOLDOUT - 1)      # transitions used to set the ranges before the hold-out
+PERSISTENCE_TARGETS = (HOLDOUT - 1, HOLDOUT)          # zone stability: the two latest transitions
 SIZE_BUCKETS = ((0, 30, "moins de 30 admis"), (30, 100, "30 à 99 admis"), (100, 10 ** 9, "100 admis ou plus"))
 MIN_STRATUM = 30                   # fewer errors than this in a stratum: use the pooled errors
 PREDICTORS = ("derniere", "moyenne_2", "moyenne")
@@ -191,7 +197,7 @@ def persistence_key(z: dict) -> tuple[str, bool]:
     return (p + "securite_large", False) if z.get("large") else (p + z["zone"], bool(z.get("uncertain")))
 
 
-def pair_persistence(con, data: dict, targets=(2024, 2025)) -> dict:
+def pair_persistence(con, data: dict, targets=PERSISTENCE_TARGETS) -> dict:
     """The same next-campaign confirmation for zones read on a pair rate: per lineage with the formation's own cross-checked
     reports in both campaigns, per pair detailed in either (journey.pick_pair: its line, else the « Autres » line), the zone of
     the campaigns before (the pair rate of the campaign before) against the next campaign's alone (its pair rate)."""
@@ -229,7 +235,7 @@ def pair_persistence(con, data: dict, targets=(2024, 2025)) -> dict:
     return {k: (n, c / n) for k, (n, c) in out.items() if n}
 
 
-def zone_persistence(data: dict, targets=(2024, 2025)) -> dict:
+def zone_persistence(data: dict, targets=PERSISTENCE_TARGETS) -> dict:
     """How often the bac-général zone of "Mon parcours" (zone_of: the same reading as the page) was
     confirmed by the next campaign alone, per (zone, uncertain)."""
     out = defaultdict(lambda: [0, 0])

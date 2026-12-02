@@ -29,6 +29,8 @@ import json
 import os
 import re
 
+from . import config
+
 SITE = "SupCompass"
 TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"     # sprint Q1 (owner, 2026-11-13); legal.TAGLINE
 INDEPENDENT = "SupCompass est un site indépendant, non affilié à Parcoursup ni au ministère de l'Enseignement supérieur."
@@ -307,7 +309,7 @@ def page(shell: str, head: str, body: str) -> str:
 def home_head(canonical: str) -> str:
     return head_tags(f"{SITE} — {TAGLINE}",
                      "Taux d'accès, admis, profils des admis, réussite, poursuite d'études et métiers de chaque formation Parcoursup, "
-                     "à partir des données officielles 2022–2025, expliqués simplement. Des résultats des campagnes passées, "
+                     f"à partir des données officielles {config.years_span()}, expliqués simplement. Des résultats des campagnes passées, "
                      "pas des chances d'admission.",
                      canonical, True, {"@context": "https://schema.org", "@type": "WebSite", "name": SITE, "url": canonical})
 

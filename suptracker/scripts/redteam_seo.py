@@ -498,7 +498,7 @@ MUTANTS = [
 ]
 API_MUTANTS = [
     ("observatoire noindex", "url, True, SEO.observatoire_ld(d, url, src))", "url, False, SEO.observatoire_ld(d, url, src))"),
-    ("unknown code answers 200", '        return _html_404(request, "Cette formation n\'existe pas dans les données Parcoursup 2022–2025.")',
+    ("unknown code answers 200", '        return _html_404(request, f"Cette formation n\'existe pas dans les données Parcoursup {config.years_span()}.")',
      '        return Response("introuvable", media_type="text/html")'),
     # sprint Q2: HEAD is answered for every GET route by the security middleware
     ("HEAD refused", '    head = request.method == "HEAD" and SEC.head_as_get(path)', '    head = False'),

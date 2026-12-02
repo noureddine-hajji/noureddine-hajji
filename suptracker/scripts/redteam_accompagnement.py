@@ -522,7 +522,7 @@ def t5(c: Ctx):
     for td in re.findall(r"<td(?![^>]*data-label=)[^>]*>", h):
         bad.append(("cell without data-label", td)); break
     m = r["missing"]
-    if "absente des données 2022–2025" not in m or HOSTILE in m or "<img" in m or "rare (moins de 20 candidats)" not in m:
+    if "absente des données" not in m or HOSTILE in m or "<img" in m or "rare (moins de 20 candidats)" not in m:
         bad.append("missing doublette, escaping or rare flag")
     if "Choisissez trois spécialités différentes" not in r["hostile"] or any("stage1" in u for u in r["hostileCalls"]):
         bad.append("stored hostile choices used")
@@ -753,7 +753,7 @@ JS_MUTANTS = [
     ("rows by name", "rows = [...by.values()].sort((a, b) => b.dest - a.dest || a.label.localeCompare(b.label, \"fr\"))",
      "rows = [...by.values()].sort((a, b) => a.label.localeCompare(b.label, \"fr\"))"),
     ("stored choices not validated", '.filter((c) => typeof c === "string" && codes.has(c))', '.filter((c) => typeof c === "string")'),
-    ("missing doublette not said", ': "absente des données 2022–2025"}', ': ""}'),
+    ("missing doublette not said", ': `absente des données ${yearsSpan()}`}', ': ""}'),
     ("codes not validated", 'if (/^\\d{1,9}$/.test(c) && !out.includes(c)', "if (c && !out.includes(c)"),
     ("académie shared", 'const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie" };',
      'const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie", academie: "academie" };'),
