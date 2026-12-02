@@ -14,7 +14,8 @@
       2022-2026, forecasts (mart.forecast, mart.prevision) for 2027 from 2026, the Prévision report's hold-out 2026, the
       calibration's hold-out 2026 and its serving rows for 2027
   AN5 decision 7 (no switch to the 2026 data during the freeze): until 11 March 2027 included, config.YEARS ends in 2025
-  AN6 mutation test of AN1-AN3 and AN5 (mutants built in memory)
+  AN6 mutation test of AN1-AN3, AN5 and AN7 (mutants built in memory)
+  AN7 the calibration and hold-out years of the method texts, the glossary and the repère note follow config.YEARS (Codex)
 """
 from __future__ import annotations
 
@@ -116,7 +117,9 @@ texts = {"methodology": json.dumps(api.METHODOLOGY, ensure_ascii=False), "pages"
          "chiffres": chiffres.page(), "home": seo.home_head("https://x.example"),
          "calendrier": json.dumps(calendrier.SUR_SUPCOMPASS, ensure_ascii=False),
          "sources": json.dumps([s["title"] for s in sources.SOURCES], ensure_ascii=False)}
-print(json.dumps({"years": list(C.YEARS), "texts": texts, "holdout": CAL.HOLDOUT, "calib": list(CAL.CALIBRATION_TARGETS),
+from suptracker import glossary
+calib = {"prevision": api.METHODOLOGY["prevision"], "repere": api.METHODOLOGY["repere"], "glossary": glossary.GLOSSARY["prevision"][1]}
+print(json.dumps({"years": list(C.YEARS), "texts": texts, "calib_texts": calib, "holdout": CAL.HOLDOUT, "calib": list(CAL.CALIBRATION_TARGETS),
                   "persist": list(CAL.PERSISTENCE_TARGETS), "prev_calib": PV.CALIBRATION_TARGET, "prev_holdout": PV.HOLDOUT}))
 """
 
@@ -223,6 +226,46 @@ def an5(c: Ctx, today: dt_.date | None = None):
     return max(c.years) == 2025, f"today {today}, YEARS {c.years}: the 2026 campaign waits for the end of the freeze"
 
 
+# ------------------------------------------------------------------ AN7 the calibration years of the method texts (Codex)
+CALIB_TYPED = re.compile(r"(?:réglée?s? sur|testée?s? sur(?: l'année)?|trompée en|vraies valeurs)\s+(?:les campagnes\s+)?\d{4}")
+
+
+def calib_expected(last: int) -> dict:
+    return {"prevision": [f"trompée en {last - 1}", f"réglée sur {last - 1}, puis testée sur {last}", f"vraies valeurs {last}"],
+            "repere": [f"réglée sur {last - 2} et {last - 1}, puis testée sur {last}", f"valeurs {last} tombées"],
+            "glossary": [f"testée sur l'année {last}"]}
+
+
+def repere_note(js: str, cal) -> str:
+    start = js.index("function repereNote(")
+    end = js.index("\n}\n", start) + 3
+    prog = ("const esc = (x) => String(x); const tip = () => '';\n" + js[start:end] +
+            "process.stdout.write(JSON.stringify(repereNote(" + json.dumps(cal) + ")));")
+    r = nodefile.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-400:])
+    return json.loads(r.stdout)
+
+
+@check("AN7 the calibration and hold-out years of the method texts, the glossary and the repère note move with config.YEARS (Codex)")
+def an7(c: Ctx, extra: str = ""):
+    typed = [(n, m.group(0)) for n, t in c.py.items() for m in CALIB_TYPED.finditer(t)]
+    typed += [("app.js", m.group(0)) for m in CALIB_TYPED.finditer(c.js)]
+    served = '"calibration": list(CALIBRATION_TARGETS)' in c.py.get("calibration.py", "")
+    d = patched_run(extra)
+    last = max(d["years"])
+    missing = {k: [w for w in want if w not in d["calib_texts"][k]] for k, want in calib_expected(last).items()}
+    missing = {k: v for k, v in missing.items() if v}
+    cal = {"target": last + 1, "level": 0.8, "holdout": last, "calibration": [last - 2, last - 1], "coverage": {}}
+    note = repere_note(c.js, cal)
+    bare = repere_note(c.js, {**cal, "calibration": None})
+    note_ok = (f"réglées sur {last - 2}-{last - 1} et testées sur {last}" in note
+               and "réglées" not in bare and f"testées sur {last}" in bare and not re.search(r"\b20\d\d\b", bare.replace(str(last), "").replace(str(last + 1), "")))
+    ok = not typed and served and not missing and note_ok
+    return ok, (f"years {d['years']}; typed {typed[:3]}; summary serves the calibration years {served}; "
+                f"stale texts {missing}; repère note {note_ok}")
+
+
 # ------------------------------------------------------------------ AN6 mutation test
 def mutants():
     out = []
@@ -259,6 +302,14 @@ def mutants():
         out.append((name, apply, restore, checks))
 
     patched("hold-out typed 2025", "import suptracker.calibration as _K; _K.HOLDOUT = 2025", {"AN2"})
+    patched("the prévision method text reads a typed hold-out", "import suptracker.prevision as _P; _P.HOLDOUT = 2025", {"AN7"})
+    patched("the repère text reads typed calibration years", "import suptracker.calibration as _K; _K.CALIBRATION_TARGETS = (2023, 2024)", {"AN2", "AN7"})
+    text("the repère text typed again (Codex)", "py", "puis testée sur {CAL.HOLDOUT}", "puis testée sur 2025", {"AN7"}, key="api.py")
+    text("the glossary hold-out typed", "py", "testée sur l'année {PV.HOLDOUT}", "testée sur l'année 2025", {"AN7"}, key="glossary.py")
+    text("the repère note typed again (Codex)", "js", "${calYears.length ? `réglées sur ${calYears.join(\"-\")} et ` : \"\"}",
+         "réglées sur 2023-2024 et ", {"AN7"})
+    text("the summary no longer serves the calibration years", "py", '"calibration": list(CALIBRATION_TARGETS), ', "", {"AN7"},
+         key="calibration.py")
     patched("prévision calibration typed 2024", "import suptracker.prevision as _P; _P.CALIBRATION_TARGET = 2024", {"AN2"})
     patched("a typed source title", "import suptracker.config as _C2; _C2.years_span = lambda sep='–': '2022' + sep + '2025'", {"AN2"})
 
@@ -269,7 +320,7 @@ def mutants():
     return out
 
 
-@check("AN6 mutation test: every seeded bug in AN1-AN3 and AN5 is caught by the check it targets")
+@check("AN6 mutation test: every seeded bug in AN1-AN3, AN5 and AN7 is caught by the check it targets")
 def an6(c: Ctx):
     missed, n = [], 0
     for name, apply, restore, targets in mutants():
@@ -281,7 +332,7 @@ def an6(c: Ctx):
                 key = fn.check_name.split()[0]
                 if key in targets:
                     try:
-                        if key == "AN2":
+                        if key in ("AN2", "AN7"):
                             ok, _ = fn(c, getattr(c, "_extra", ""))
                         elif key == "AN5":
                             ok, _ = fn(c, dt_.date(2027, 1, 20))

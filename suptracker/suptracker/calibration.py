@@ -336,7 +336,7 @@ def summary(con) -> dict | None:
     if not rows or target is None:
         return None
     cov = {m: {"coverage": c, "n": n} for m, c, n in rows}
-    return {"level": LEVEL, "target": target, "holdout": HOLDOUT, "coverage": cov}
+    return {"level": LEVEL, "target": target, "holdout": HOLDOUT, "calibration": list(CALIBRATION_TARGETS), "coverage": cov}
 
 
 def attach(con, res: dict, mention: str, continuous: bool = False) -> dict:

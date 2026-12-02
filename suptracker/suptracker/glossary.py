@@ -2,6 +2,8 @@
 for a Terminale student. Each entry can point to the detailed method (METHODOLOGY key)."""
 from __future__ import annotations
 
+from . import prevision as PV  # PR T3 (Codex): the hold-out year is read, never typed
+
 GLOSSARY = {
     "voeu": ("Vœu", "Une demande d'admission que vous faites sur Parcoursup pour une formation. Vous pouvez formuler jusqu'à "
              "10 vœux (hors sous-vœux). Les chiffres de candidatures sont des vœux, pas des personnes : un même élève "
@@ -72,7 +74,7 @@ GLOSSARY = {
               "chiffre national, pour tous ceux dont c'est le plus haut diplôme, pas pour une formation précise.", "cereq"),
     "prevision": ("Prévision (fourchette n+1)", "Pour la prochaine campagne, l'intervalle où devrait se trouver un indicateur "
                   "publié (taux d'accès, admis, part des terminales générales...), d'après les campagnes passées. Elle est "
-                  "testée sur l'année 2025, cachée pendant le réglage : on affiche combien de vraies valeurs sont tombées dedans. "
+                  f"testée sur l'année {PV.HOLDOUT}, cachée pendant le réglage : on affiche combien de vraies valeurs sont tombées dedans. "
                   "C'est une estimation, pas une chance d'admission.", "prevision"),
     "but": ("BUT (bachelor universitaire de technologie)", "Un diplôme en 3 ans préparé dans un IUT (institut universitaire de "
             "technologie), qui fait partie d'une université. Les chiffres de réussite publiés par le SIES sont donnés par "

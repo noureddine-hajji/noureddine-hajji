@@ -4766,7 +4766,9 @@ function repereNote(cal) {
   if (!cal) return "";
   const c = cal.coverage || {};
   const cv = (m) => (c[m] ? `${Math.round(100 * c[m].coverage)} %` : "—");
-  return `<p class="small muted">Repère ${esc(cal.target)} : fourchettes à ${Math.round(100 * cal.level)} %, réglées sur 2023-2024 et testées sur ${esc(cal.holdout)} sans l'avoir vu : ${cv("taux")} des taux d'accès et ${cv("cdf")} des parts d'admis tombaient dans leur fourchette. Ce ne sont pas des chances d'admission. ${tip("repere")}</p>`;
+  // PR T3 (Codex): the calibration campaigns come from the server (calibration.CALIBRATION_TARGETS), never typed
+  const calYears = (Array.isArray(cal.calibration) ? cal.calibration : []).filter((y) => Number.isInteger(y));
+  return `<p class="small muted">Repère ${esc(cal.target)} : fourchettes à ${Math.round(100 * cal.level)} %, ${calYears.length ? `réglées sur ${calYears.join("-")} et ` : ""}testées sur ${esc(cal.holdout)} sans l'avoir vu : ${cv("taux")} des taux d'accès et ${cv("cdf")} des parts d'admis tombaient dans leur fourchette. Ce ne sont pas des chances d'admission. ${tip("repere")}</p>`;
 }
 function repereCell(f, serie) {
   const r = f.repere;

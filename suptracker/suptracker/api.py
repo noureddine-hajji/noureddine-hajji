@@ -389,17 +389,17 @@ METHODOLOGY = {
     "prevision": (
         "Prévision pour la campagne suivante (la dernière publiée + 1) : pour chaque indicateur publié avec au moins deux "
         "campagnes d'historique, une fourchette à 80 %. Le point de départ est la moyenne des deux dernières campagnes, la "
-        "dernière, ou la moyenne de toutes, celle qui s'est le moins trompée en 2024. La largeur de la fourchette vient des "
+        f"dernière, ou la moyenne de toutes, celle qui s'est le moins trompée en {PV.CALIBRATION_TARGET}. La largeur de la fourchette vient des "
         "erreurs passées de formations de même taille : elle est plus large pour les petites formations. La méthode a été "
-        "réglée sur 2024, puis testée sur 2025 sans l'avoir vue : pour chaque indicateur, la part des vraies valeurs 2025 "
+        f"réglée sur {PV.CALIBRATION_TARGET}, puis testée sur {PV.HOLDOUT} sans l'avoir vue : pour chaque indicateur, la part des vraies valeurs {PV.HOLDOUT} "
         "tombées dans leur fourchette est affichée telle quelle (l'objectif est 80 %). Le taux d'accès reprend la fourchette "
         "du repère de « Où je me situe ». Chaque fourchette est calculée séparément : les trois parts de terminales n'ont pas à "
         "faire 100 % ensemble. C'est une estimation, pas un chiffre officiel, et jamais une chance d'admission."),
     "repere": (
         f"Repère pour la prochaine campagne : deux fourchettes et une stabilité, calculées sur les campagnes {config.years_a()}. "
         "Fourchette du taux d'accès officiel et fourchette de la part d'admis ayant votre mention ou moins (tous bacs confondus), "
-        "à 80 % : la méthode a été réglée sur 2023 et 2024, puis testée sur 2025 sans l'avoir vue ; la part des vraies "
-        "valeurs 2025 tombées dans leur fourchette est affichée telle quelle. Les fourchettes sont plus larges pour les "
+        f"à 80 % : la méthode a été réglée sur {CAL.CALIBRATION_TARGETS[0]} et {CAL.CALIBRATION_TARGETS[1]}, puis testée sur {CAL.HOLDOUT} sans l'avoir vue ; la part des vraies "
+        f"valeurs {CAL.HOLDOUT} tombées dans leur fourchette est affichée telle quelle. Les fourchettes sont plus larges pour les "
         "petites formations et pour celles qui ont peu d'historique. La stabilité dit dans combien de cas comparables la zone "
         "(sécurité, cible, ambitieux, hors profil) a été confirmée l'année suivante ; elle est mesurée avec la même lecture "
         "que la zone affichée pour le bac général (part des admis bac général encadrée par les chiffres publiés). Ce ne sont pas des chances d'admission : "

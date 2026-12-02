@@ -5898,7 +5898,12 @@ The owner keeps Prévision n+1 (decision 1) and asked that the arrival of the 20
   as the owner's update will do): years 2022-2026, forecasts for 2027 from 2026, hold-out 2026, serving rows for 2027.
 - **The day of the switch (after 11 March 2027):** add 2026 to `config.YEARS`, run the data workflow on the branch, read the
   red teams; nothing else to edit.
-- Red team `scripts/redteam_annees.py` (AN1-AN6, 10 mutants): no span typed (an `ast` scan of the package's strings, docstrings
+- Red team `scripts/redteam_annees.py` (AN1-AN7, 16 mutants): no span typed (an `ast` scan of the package's strings, docstrings
   aside, and the page files), the texts and years of a process with 2026 added, the page helpers in Node, the rehearsal (AN4),
   and the freeze (AN5: until 11 March 2027 included, `config.YEARS` ends in 2025).
+- The single years of the calibration are read too (Codex): the Prévision and repère method texts, the glossary's
+  « Prévision » entry and the repère note under « Où je me situe » take the calibration and hold-out campaigns from
+  `calibration` / `prevision` (the calibration summary serves `calibration`). With 2026 added, they read « réglée sur 2024
+  et 2025, puis testée sur 2026 » (AN7: no year typed beside these verbs, the texts of a process with 2026 added, the
+  note in Node).
 
