@@ -73,7 +73,7 @@ Vous serez alerté(e) par courriel dès que la page « Contrat d'apprentissage �
 ACTIVER MON ESPACE PERSONNEL
 Le lien vers cette page a été envoyé avec succès aux destinataires.
 Contrat d'apprentissage
-Vérifié le 08 septembre 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre), Ministère chargé du travail
+Vérifié le 01 décembre 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre), Ministère chargé du travail
 Le contrat d'apprentissage est un contrat de travail qui permet de suivre par alternance des périodes de formation en entreprise et en centre de formation d’apprentis. Comment se déroule ce contrat ? Nous vous présentons les informations à retenir.
 À noter
 L'apprentissage transfrontalier n'est pas traité dans cette fiche.
@@ -145,23 +145,23 @@ Tableau - Rémunération brute mensuelle minimale d'un apprenti Situation
 21-25 ans
 26 ans et plus
 1 re année
-27 % du Smic, soit 504,09 €
-43 % du Smic, soit 802,82 €
-Salaire le + élevé entre 53 % du Smic, soit 989,52 € et 53 % du salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
+27 % du Smic, soit 512,28 €
+43 % du Smic, soit 815,86 €
+Salaire le + élevé entre 53 % du Smic, soit 1 005,60 € et 53 % du salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
 100 % du Smic
-Salaire le + élevé entre le Smic : titleContent ( 1 867,02 € ) et le salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
+Salaire le + élevé entre le Smic : titleContent ( 1 897,35 € ) et le salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
 2 e année
-39 % du Smic, soit 728,14 €
-51 % du Smic, soit 952,18 €
-Salaire le + élevé entre 61 % du Smic, soit 1 138,88 € et 61 % du salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
+39 % du Smic, soit 739,97 €
+51 % du Smic, soit 967,65 €
+Salaire le + élevé entre 61 % du Smic, soit 1 157,38 € et 61 % du salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
 100 % du Smic
-Salaire le + élevé entre le Smic : titleContent ( 1 867,02 € ) et le salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
+Salaire le + élevé entre le Smic : titleContent ( 1 897,35 € ) et le salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
 3 e année
-55 % du Smic, soit 1 026,86 €
-67 % du Smic, soit 1 250,90 €
-Salaire le + élevé entre 78 % du Smic, soit 1 456,27 € et 78 % du salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
+55 % du Smic, soit 1 043,54 €
+67 % du Smic, soit 1 271,22 €
+Salaire le + élevé entre 78 % du Smic, soit 1 479,93 € et 78 % du salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
 100 % du Smic
-Salaire le + élevé entre le Smic : titleContent ( 1 867,02 € ) et le salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
+Salaire le + élevé entre le Smic : titleContent ( 1 897,35 € ) et le salaire minimum conventionnel correspondant à l'emploi occupé pendant le contrat d'apprentissage.
 À noter
 Les jeunes apprentis de moins de 16 ans bénéficient d'une rémunération identique à celle prévue pour les apprentis âgés de 16 à 17 ans.
 L'apprenti préparant une licence professionnelle en 1 an bénéficie d'une rémunération correspondant à une 2 e année de contrat.
@@ -218,12 +218,12 @@ Les montants des exonérations diffèrent selon la date de début du contrat d'a
 Répondez aux questions successives et les réponses s’afficheront automatiquement
 L'apprenti a débuté son contrat depuis le 1er mars 2025
 Sur le plan fiscal, l'apprenti bénéficie de 3 avantages principaux :
-Salaire de l'apprenti exonéré de cotisations salariales dans la limite de 50 % du Smic : titleContent soit ( 933,51 € ). La part du salaire mensuel brut de l'apprenti qui dépasse ce montant reste soumise à cotisations.
-Salaire exonéré de CSG et de CRDS dans la limite de 50 % du Smic : titleContent soit ( 933,51 € ). La part du salaire mensuel brut de l'apprenti qui dépasse ce montant est soumise à la CSG et à la CRDS.
+Salaire de l'apprenti exonéré de cotisations salariales dans la limite de 50 % du Smic : titleContent soit ( 948,68 € ). La part du salaire mensuel brut de l'apprenti qui dépasse ce montant reste soumise à cotisations.
+Salaire exonéré de CSG et de CRDS dans la limite de 50 % du Smic : titleContent soit ( 948,68 € ). La part du salaire mensuel brut de l'apprenti qui dépasse ce montant est soumise à la CSG et à la CRDS.
 Salaire exonéré de l'impôt sur le revenu dans la limite du montant annuel du Smic.
 L'apprenti a débuté son contrat au plus tard le 28 février 2025
 Sur le plan fiscal, l'apprenti bénéficie de 3 avantages principaux :
-Salaire de l'apprenti exonéré de cotisations salariales dans la limite de 79 % du Smic : titleContent (soit 1 475 € ). La part de rémunération au-delà de ce montant reste soumise à cotisations.
+Salaire de l'apprenti exonéré de cotisations salariales dans la limite de 79 % du Smic : titleContent (soit 1 499 € ). La part de rémunération au-delà de ce montant reste soumise à cotisations.
 Salaire exonéré de CSG et de CRDS
 Salaire exonéré de l'impôt sur le revenu dans la limite du montant annuel du Smic.
 Comment se déroule la formation de l'apprenti ?
@@ -456,11 +456,11 @@ de 08h30 à 17h30
 Mardi :
 de 08h30 à 12h15
 Mercredi :
-de 08h30 à 12h15
+de 08h30 à 12h15-de 14h00 à 16h15
 Jeudi :
 de 08h30 à 17h30
 Vendredi :
-de 13h00 à 16h15
+de 09h00 à 11h15-de 13h00 à 16h15
 Être rappelé(e)
 Service Gratuit
 Les informateurs qui vous répondent appartiennent au ministère chargé du travail.

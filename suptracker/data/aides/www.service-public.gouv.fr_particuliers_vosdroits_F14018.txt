@@ -73,7 +73,7 @@ Vous serez alerté(e) par courriel dès que la page « Projet de transition prof
 ACTIVER MON ESPACE PERSONNEL
 Le lien vers cette page a été envoyé avec succès aux destinataires.
 Projet de transition professionnelle (PTP)
-Vérifié le 01 juin 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre)
+Vérifié le 01 décembre 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre)
 Qu'est-ce que le projet de transition professionnelle (PTP) ? Il permet au salarié de s'absenter de son poste pour se former. Le but est de changer de métier ou de profession . Le PTP est ouvert sous conditions et est accordé sur demande à l'employeur. Le salarié est rémunéré pendant toute la durée de la formation. Les règles diffèrent selon que le salarié est en contrat à durée indéterminée (CDI) ou à durée déterminée (CDD ). Nous vous présentons les règles à connaître.
 CDI
 CDD
@@ -93,7 +93,7 @@ Le salarié doit justifier d'une activité salariée d'au moins 2 ans consécuti
 Cette ancienneté est calculée à la date de départ en formation du salarié.
 Comment demander un PTP ?
 Auprès de l'employeur
-Le salarié doit adresser une demande écrite d'autorisation d'absence à son employeur, de préférence par lettre recommandée avec accusé de réception, indiquant les informations suivantes :
+Le salarié doit adresser une demande écrite d'autorisation d'absence à son employeur, de préférence par LRAR : titleContent , indiquant les informations suivantes :
 Date de la formation et date de l'examen concerné
 Intitulé de la formation
 Durée de la formation
@@ -117,7 +117,7 @@ Entreprise de 100 salariés ou plus
 L'employeur peut également différer le bénéfice du congé en cas de dépassement des règles d'effectifs simultanément absents dans l'entreprise. L'absence autorisée est de 2 % des salariés.
 Auprès du financeur
 Le salarié doit déposer sa demande de prise en charge du PTP auprès de la commission paritaire interprofessionnelle régionale compétente pour son lieu de résidence principale ou de travail.
-La commission, également appelée association Transitions Pro , évalue si le PTP envisagé correspond à une formation possible dans le cadre du compte personnel de formation (CPF).
+La commission, également appelée association Transitions Pro , évalue si le PTP envisagé correspond à une formation possible dans le cadre du compte personnel de formation (CPF) .
 Où s’adresser ?
 Commissions paritaires interprofessionnelles régionales (CPIR)
 Quelle est la durée d'un PTP ?
@@ -128,22 +128,23 @@ Il est calculé sur la base des salaires perçus au cours des 12 mois précédan
 Les règles varient selon que le salaire moyen de référence est supérieur ou non à 2 Smic :
 Répondez aux questions successives et les réponses s’afficheront automatiquement
 Salaire moyen de référence inférieur ou égal à 2 Smic
-Lorsque le salaire moyen de référence du salarié est inférieur ou égal à 3 734,04 € , la rémunération perçue au titre du PTP est égale à 100 % du salaire moyen de référence.
+Lorsque le salaire moyen de référence du salarié est inférieur ou égal à 3 794,70 € , la rémunération perçue au titre du PTP est égale à 100 % du salaire moyen de référence.
 Salaire moyen de référence supérieur à 2 Smic
 La rémunération dépend de la durée du congé de transition professionnelle :
 Congé ne dépassant pas 1 an
-Si le salaire moyen de référence (SR) du salarié est supérieur à 3 734,04 € , la rémunération est égale à 90 % du SR, lorsque la durée du congé de transition professionnelle n'excède pas 1 an ou 1 200 heures pour une formation fragmentée ou à temps partiel.
+Si le salaire moyen de référence (SR) du salarié est supérieur à 3 794,70 € , la rémunération est égale à 90 % du SR, lorsque la durée du congé de transition professionnelle n'excède pas 1 an ou 1 200 heures pour une formation fragmentée ou à temps partiel.
 Congé supérieur à un 1 an
-Si le salaire moyen de référence (SR) du salarié est supérieur à 3 734,04 € , la rémunération est égale à :
+Si le salaire moyen de référence (SR) du salarié est supérieur à 3 794,70 € , la rémunération est égale à :
 90 % du SR pour la 1re année de formation ou pour les premières 1 200 heures de formation, lorsque la durée du PTP est supérieure à 1 an ou 1 200 heures pour une formation fragmentée ou à temps partiel
 60 % du SR pour les années suivantes ou à partir de la 1201e heure.
-Au-delà d'un an, le montant de la rémunération perçue ne peut pas être inférieur à un montant égal à 3 734,04 € .
+Au-delà d'un an, le montant de la rémunération perçue ne peut pas être inférieur à un montant égal à 3 794,70 € .
 À savoir
 Les frais annexes (transport, hébergement, repas) peuvent être pris en charge.
 Quel est le statut du salarié pendant un PTP ?
-Le temps passé en congé de formation est assimilé à du temps de travail. Les congés payés et les primes sont donc dus en totalité. Le salarié continue à bénéficier de toutes les prestations de la Sécurité sociale (couverture maladie, accident du travail, notamment).
+Le temps passé en congé de formation est assimilé à du temps de travail.
+Les congés payés et les primes sont donc dus en totalité. Le salarié continue à bénéficier de toutes les prestations de la Sécurité sociale (couverture maladie, accident du travail, notamment).
 Quelle est l’obligation d’information de l’employeur à la fin de la formation ?
-Trois mois avant la fin de la formation, l'employeur fait savoir au salarié qu’à la fin de la formation il peut :
+3 mois avant la fin de la formation, l'employeur fait savoir au salarié qu’à la fin de la formation il peut :
 Retrouver son poste
 Ou, sinon, un poste équivalent.
 La rémunération doit être au moins équivalente.
@@ -164,8 +165,9 @@ Tout salarié en CDD peut demander à en bénéficier à certaines conditions.
 Attention
 Les travailleurs intérimaires relèvent de dispositions spécifiques .
 Quelles sont les conditions pour bénéficier d'un PTP ?
+Le salarié en CDD peut bénéficier d'un projet de transition professionnelle .
 Le salarié doit justifier d'une activité salariée d'au moins 2 ans consécutifs ou non, quelle que soit la nature des contrats successifs, au cours des 5 dernières années dont 4 mois en CDD au cours des 12 derniers mois.
-Certains contrats ne peuvent pas être pris en compte pour le calcul des 4 mois (exemples : le contrat d'apprentissage, le contrat de professionnalisation, le CDD qui se poursuit par un CDI).
+Certains contrats ne peuvent pas être pris en compte pour le calcul des 4 mois (exemples : le contrat d'apprentissage , le contrat de professionnalisation , le CDD qui se poursuit par un CDI).
 À savoir
 Cette ancienneté est appréciée à la date de départ en formation du salarié.
 Quelles démarches pour un PTP lorsque la formation a lieu après la fin du CDD ?
@@ -175,7 +177,7 @@ La demande de formation doit être déposée avant la fin du CDD.
 La formation doit avoir lieu 6 mois au plus tard après la fin du CDD.
 Quelles démarches pour un PTP lorsque la formation débute pendant le CDD ?
 Auprès de l'employeur
-Le salarié doit adresser une demande écrite d'autorisation d'absence à son employeur, de préférence par lettre recommandée avec accusé de réception, indiquant les informations suivantes :
+Le salarié doit adresser une demande écrite d'autorisation d'absence à son employeur, de préférence par LRAR : titleContent , indiquant les informations suivantes :
 Date du début de la formation
 Intitulé de la formation
 Durée de la formation
@@ -198,7 +200,7 @@ Entreprise de moins de 100 salariés
 L'employeur peut également différer le bénéfice du congé en cas de dépassement des règles d'effectifs simultanément absents dans l'entreprise. L'absence autorisée est de 1 salarié.
 Auprès de l'organisme financeur
 Le salarié doit déposer sa demande de prise en charge du PTP auprès de la commission paritaire interprofessionnelle régionale compétente pour son lieu de résidence principale ou de travail.
-La commission évalue si le PTP envisagé est éligible au compte personnel de formation (CPF).
+La commission évalue si le PTP envisagé est éligible au compte personnel de formation (CPF) .
 À noter
 Cette demande doit être déposée avant la fin du CDD.
 Lorsque le salarié est en CDD, il peut adresser une demande de prise en charge d'un CPF de transition. Cette demande se fait auprès de la commission paritaire interprofessionnelle régionale compétente au cours de l'exécution de son contrat de travail.
@@ -210,19 +212,19 @@ Quelle est la rémunération du salarié pendant le PTP ?
 Lorsque la formation est réalisée sur le temps de travail, le salarié bénéficie d'une rémunération égale à un pourcentage du salaire moyen de référence du bénéficiaire du projet. Il est déterminé en fonction des salaires perçus au cours d'une période de référence.
 Le salaire moyen de référence du salarié qui remplit les conditions d'ancienneté d'au moins 2 ans consécutifs ou non dont 4 mois de CDD est calculé sur la base des salaires perçus au cours des 4 derniers mois CDD.
 À savoir
-Certains contrats ne sont pas pris en compte pour ce calcul : contrat d'accompagnement dans l'emploi, alternance, contrat conclu pendant le cursus scolaire ou universitaire ou contrat se poursuivant par un CDI.
+Certains contrats ne sont pas pris en compte pour ce calcul : contrat d'accompagnement dans l'emploi, alternance , contrat conclu pendant le cursus scolaire ou universitaire ou contrat se poursuivant par un CDI.
 Les règles varient selon que le salaire moyen de référence est supérieur ou non à 2 Smic :
 Répondez aux questions successives et les réponses s’afficheront automatiquement
 Salaire moyen de référence ⩽ 2 Smic
-Lorsque le salaire moyen de référence du salarié est inférieur ou égal à 3 734,04 € , la rémunération perçue au titre du projet de transition professionnelle est égale à 100 % du salaire moyen de référence.
+Lorsque le salaire moyen de référence du salarié est inférieur ou égal à 3 794,70 € , la rémunération perçue au titre du projet de transition professionnelle est égale à 100 % du salaire moyen de référence.
 Salaire moyen de référence > 2 Smic
 La rémunération dépend de la durée du congé de transition professionnelle.
 Congé ne dépassant pas 1 an
-Si le salaire moyen de référence est supérieur à 3 734,04 € , la rémunération est égale à 90 % du salaire moyen de référence, lorsque la durée du congé n'excède pas 1 an ou 1 200 heures pour une formation discontinue ou à temps partiel.
+Si le salaire moyen de référence est supérieur à 3 794,70 € , la rémunération est égale à 90 % du salaire moyen de référence, lorsque la durée du congé n'excède pas 1 an ou 1 200 heures pour une formation discontinue ou à temps partiel.
 Congé supérieur à un 1 an
-Si le salaire moyen de référence est supérieur à 3 734,04 € , la rémunération est égale à :
-90 % du salaire moyen de référence pour la 1re année de formation ou pour les premières 1 200 heures de formation, lorsque la durée du congé est supérieure à 1 an ou 1 200 heures pour une formation discontinue ou à temps partiel. De plus, cette rémunération ne peut pas être inférieure à 3 734,04 €
-Et 60 % du salaire moyen de référence pour les années suivantes ou à partir de la 1201e heure. De plus, cette rémunération ne peut pas être inférieure à 3 734,04 € .
+Si le salaire moyen de référence est supérieur à 3 794,70 € , la rémunération est égale à :
+90 % du salaire moyen de référence pour la 1re année de formation ou pour les premières 1 200 heures de formation, lorsque la durée du congé est supérieure à 1 an ou 1 200 heures pour une formation discontinue ou à temps partiel. De plus, cette rémunération ne peut pas être inférieure à 3 794,70 €
+Et 60 % du salaire moyen de référence pour les années suivantes ou à partir de la 1201e heure. De plus, cette rémunération ne peut pas être inférieure à 3 794,70 € .
 Quel est le statut du salarié pendant le PTP ?
 Le temps passé en PTP est assimilé à du temps de travail. Les congés payés et les primes sont dus en totalité. Le salarié continue à bénéficier de toutes les prestations de la Sécurité sociale (couverture maladie, accident du travail, notamment).
 Quelle est l’obligation d’information de l’employeur à la fin de la formation ?
@@ -251,11 +253,11 @@ de 08h30 à 17h30
 Mardi :
 de 08h30 à 12h15
 Mercredi :
-de 08h30 à 12h15
+de 08h30 à 12h15-de 14h00 à 16h15
 Jeudi :
 de 08h30 à 17h30
 Vendredi :
-de 13h00 à 16h15
+de 09h00 à 11h15-de 13h00 à 16h15
 Être rappelé(e)
 Service Gratuit
 Les informateurs qui vous répondent appartiennent au ministère chargé du travail.
@@ -364,10 +366,14 @@ Protection des données personnelles
 Les informations recueillies à partir de ce formulaire sont traitées par la DILA pour répondre à
 votre demande. Pour connaitre et exercer vos droits, veuillez consulter la rubrique données personnelles et sécurité .
 Envoyer vos remarques
+LRAR :
+Lettre recommandée avec accusé de réception
 RAR :
 Recommandé avec avis de réception
 Correspond à la totalité des jours du calendrier de l'année civile, du 1 er janvier au 31 décembre, y compris les jours fériés ou chômés
 Attestation de remise d'un document à son destinataire qui le signe et le date le jour de sa remise. Une lettre remise en main propre contre récépissé a la même valeur que le recommandé avec accusé de réception.
+LRAR :
+Lettre recommandée avec accusé de réception
 RAR :
 Recommandé avec avis de réception
 Recevoir la lettre de Service Public
