@@ -8,7 +8,7 @@
   - more than FICHES_MAX of the fiches of the current campaign could not be read (data/fiches/etat.csv « failed »);
   - an official aid stopped matching its rule (aides.read audit; the items waiting for the owner's copy, aides.EN_ATTENTE, are
     named but never alarm: they are a known, documented wait);
-  - the new cartographie session is held back by the 2027 map guard (meta.carto_garde: under 90 % of the formations known);
+  - the new cartographie session is held back by the 2027 map guard (meta.carto_garde: under 80 % of the formations known);
   - the repository's archive nears 4 GB (ARCHIVE_ALERT): the data builds then run three days a week only (decision 9, `rythme`).
 
     python scripts/fraicheur.py [--repo owner/name] [--report report.md] [--summary summary.md]

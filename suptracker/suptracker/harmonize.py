@@ -288,7 +288,10 @@ def _label(k: str, src: str, pays) -> str:
 # is served only once it lists at least CARTO_GUARD_SHARE of the formations of the session before it; until then the site keeps
 # the previous session whole (map, apprenticeship offers, fiche harvest, « vérifiez qu'elle existe toujours »). Sessions up to
 # CARTO_GUARD_FROM - 1 were served before the guard existed: never held back. The measure is kept in meta.carto_garde.
-CARTO_GUARD_SHARE = 0.90
+# 80 %, not the 90 % first planned: measured on the real export (2026-12-02), the complete 2026 map lists 89.5 % of the 2025
+# formations (23,118 of 25,827): a normal year loses about 10 % of its formations, and 90 % would have held a complete map.
+# A partial early publication (the risk) lists far fewer; red team DS6 checks a normal year still passes with margin.
+CARTO_GUARD_SHARE = 0.80
 CARTO_GUARD_FROM = 2027
 
 

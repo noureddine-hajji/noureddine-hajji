@@ -1170,8 +1170,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the NEW warehouse) BEFORE its commit step (timeout 90 min); a new red team of a daily harvest goes in GATE. `suptracker-fraicheur`
   (daily 13:23 UTC, `scripts/fraicheur.py`) opens « Données pas à jour » on: last data build failed, inputs waiting > 3 days, > 10 %
   fiches unread (hors_campagne not counted), an aid whose rule stopped matching (EN_ATTENTE never alarms), the map held, archive
-  >= 3.5 GB. 2027 map guard: a carto session >= `CARTO_GUARD_FROM` (2027) is served only when it lists >= 90 % of the previous
-  session's formations (`harmonize.carto_guard`, `meta.carto_garde`). Decision 9: archive >= 3.5 GB -> scheduled builds Mon/Wed/Fri
+  >= 3.5 GB. 2027 map guard: a carto session >= `CARTO_GUARD_FROM` (2027) is served only when it lists >= 80 % of the previous
+  session's formations (`harmonize.carto_guard`, `meta.carto_garde`; 80 %, not 90 %: the complete 2026 map lists 89.5 % of 2025's, DS6). Decision 9: archive >= 3.5 GB -> scheduled builds Mon/Wed/Fri
   only (`fraicheur.py --rythme` in harvest-changed); weekly and manual builds never ask. Red team `redteam_donnees.py` (DS1-DS7).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow

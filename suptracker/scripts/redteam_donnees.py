@@ -3,9 +3,9 @@
     python scripts/redteam_donnees.py [--db data/suptracker.duckdb] [--real]
 
   DS1 2027 map guard: on crafted cartographie exports (2,000 formations), a NEW session (>= CARTO_GUARD_FROM) listing fewer than
-      CARTO_GUARD_SHARE of the session before it is HELD (core.cartographie keeps the previous session whole, meta.carto_garde says
-      it, with the counts re-derived here); at or above the share it is served; a session served before the guard existed
-      (2026) is never held; one session alone is never held; the threshold's edge is exact (90.0 % served)
+      CARTO_GUARD_SHARE (80 %) of the session before it is HELD (core.cartographie keeps the previous session whole,
+      meta.carto_garde says it, with the counts re-derived here); at or above the share it is served; a session served before
+      the guard existed (2026) is never held; one session alone is never held; the threshold's edge is exact
   DS2 « Données pas à jour »: each problem ALONE flips its own check and no other (a failed data build, inputs waiting more
       than WAIT_DAYS days, unread fiches above FICHES_MAX, an aid whose rule stopped matching, a held map, an archive near
       4 GB); the edges are exact (3.0 days and 10.0 % pass); an aid waiting for the owner's copy (aides.EN_ATTENTE) is named,
@@ -19,7 +19,8 @@
   DS5 the freshness workflow: daily after the 10:37 build, the issue « Données pas à jour » opened or commented on failure and
       closed when green, contents read-only, no pull_request trigger, no commit
   DS6 real (--real): the measures read the repository's own files (fiches, aids) and the warehouse; the served cartographie
-      session is not held
+      session is not held; a NORMAL year passes the guard with at least 5 points of margin (the complete 2026 map lists 89.5 %
+      of the 2025 formations: a 90 % threshold would have held it)
   DS7 mutation test of DS1-DS5 (mutants built in memory)
 """
 from __future__ import annotations
@@ -92,17 +93,20 @@ def run_carto(raw: Path) -> tuple[dict, int, int]:
     return g, served, rows
 
 
-@check("DS1 2027 map guard: a new session under 90 % of the known formations is held, at or above it is served; 2026 never held")
+@check("DS1 2027 map guard: a new session under 80 % of the known formations is held, at or above it is served; 2026 never held")
 def ds1(c: Ctx):
     bad, seen = [], []
+    edge = round(HZ.CARTO_GUARD_SHARE * 2000)
     cases = [  # (prev, new, n_prev, found, extra, held?)
-        (2026, 2027, 2000, 1700, 300, True),       # 85 %: held, even with more formations in all
-        (2026, 2027, 2000, 1800, 0, False),        # exactly 90.0 %: served
-        (2026, 2027, 2000, 1799, 900, True),       # 89.95 %: held
-        (2026, 2027, 2000, 1950, 50, False),       # 97.5 %: served
-        (2025, 2026, 2000, 1000, 0, False),        # 2026 was served before the guard: never held
-        (2027, 2028, 2000, 100, 0, True),          # the guard holds every later session too
+        (2026, 2027, 2000, edge - 100, 300, True),  # 5 points under: held, even with more formations in all
+        (2026, 2027, 2000, edge, 0, False),         # exactly the threshold: served
+        (2026, 2027, 2000, edge - 1, 900, True),    # 0.05 point under: held
+        (2026, 2027, 2000, 1950, 50, False),        # 97.5 %: served
+        (2025, 2026, 2000, 1000, 0, False),         # 2026 was served before the guard: never held
+        (2027, 2028, 2000, 100, 0, True),           # the guard holds every later session too
     ]
+    if not 0.70 <= HZ.CARTO_GUARD_SHARE <= 0.85:  # a partial publication is caught; a normal year (~89.5 %) passes with margin
+        bad.append(("threshold", HZ.CARTO_GUARD_SHARE))
     with tempfile.TemporaryDirectory() as t:
         for k, (prev, new, n, found, extra, held) in enumerate(cases):
             g, served, new_rows = run_carto(crafted_carto(Path(t) / str(k), prev, new, n, found, extra))
@@ -334,6 +338,8 @@ def ds6(c: Ctx):
         bad.append(("fiches", failed, total))
     if g is not None and g.get("retenue"):
         bad.append(("map held", g))
+    if g is not None and g.get("couverture") is not None and g["couverture"] < HZ.CARTO_GUARD_SHARE + 0.05:
+        bad.append(("a normal year would be held or nearly", round(g["couverture"], 4), HZ.CARTO_GUARD_SHARE))
     return not bad, (f"built {meta.get('built_at')}; fiches unread {failed}/{total}; aids missing {missing}, waiting {waiting}; "
                      f"map guard {g if g is not None else 'not in this warehouse yet'}; problems {bad}")
 
@@ -361,7 +367,8 @@ def mutants():
             setattr(c, field, src.replace(old, new, 1))
         out.append((name, apply, lambda c: c.reload(), checks))
 
-    attr("guard share 80 %", HZ, "CARTO_GUARD_SHARE", 0.80, {"DS1"})
+    attr("guard share 90 % (holds a normal year)", HZ, "CARTO_GUARD_SHARE", 0.90, {"DS1"})
+    attr("guard share 60 %", HZ, "CARTO_GUARD_SHARE", 0.60, {"DS1"})
     attr("guard from 2026", HZ, "CARTO_GUARD_FROM", 2026, {"DS1"})
     attr("guard never holds", HZ, "carto_guard", lambda f: (lambda *a, **k: {**f(*a, **k), "retenue": False}), {"DS1"})
     attr("coverage over the new session", HZ, "carto_guard",
