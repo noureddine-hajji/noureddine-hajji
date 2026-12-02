@@ -2890,8 +2890,8 @@ The second sprint of the plan to reach 90/100 (security was scored 5.5/8).
   - **Content-Security-Policy.** Scripts, fonts and data come from the site only. Images come from the site, `data:` URIs
     and the map's tile host (the only third party a page contacts). Inline `style` attributes are allowed (the templates
     use them); inline scripts and `eval` are not. Nothing is allowed for objects, other sites cannot frame the site
-    (`frame-ancestors 'none'`), and `<base>` and forms are limited to the site. FastAPI's `/docs` and `/redoc` load their
-    viewer from a CDN, so they get a wider policy that still forbids framing.
+    (`frame-ancestors 'none'`), and `<base>` and forms are limited to the site. Since 2 December 2026 FastAPI's `/docs`,
+    `/redoc` and `/openapi.json` are off in production (their viewer loaded a CDN and Google fonts): one policy everywhere.
   - **Other headers.**
     - `X-Content-Type-Options: nosniff`.
     - `Referrer-Policy: strict-origin-when-cross-origin`: other sites see the site's origin, never which formation was
@@ -5824,3 +5824,30 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
 - The workflow now also keeps the Insee PCS 2003 lists (levels 1-4), the PCS-ESE 2017 lists and the added-codes file
   (`insee_pcs_*`, registered as `insee_pcs_nomenclatures`); red team SM7 reads the self-employed groups from Insee's own level-4 ->
   level-1/2 file, never from the module's digit rule.
+
+
+## Trust before the map opens (PR T1, owner's answers to the red team of 2 December 2026)
+
+- **No API documentation in production** (decision 10). FastAPI is created with `docs_url`, `redoc_url` and `openapi_url` set to
+  `None`: `/docs`, `/redoc`, `/openapi.json` answer the site's 404 with the ordinary security policy. The wider documentation
+  policy (`securite.CSP_DOCS`, jsDelivr and Google fonts) and its cache rule are gone. The red teams still read the schema in
+  memory (`api.app.openapi()`).
+- **The privacy page says what the analytics code does.** The pseudonym changes each day, so it never links two DAYS (the page
+  no longer says « deux visites », which was false within a day). A typed search appears once typed at least `K_ANON` times
+  by different visitors or on different days: the threshold counts visitor-days, as the dashboard does. For `SEEN_TTL` seconds
+  (2 days, one constant now read by the Redis Lua script, its SQLite twin and the page) the day's pseudonym stays beside what
+  it was counted for (fiches seen, typed searches, actions, the list answer), only so that each visitor counts once a day.
+  The storage keeps that promise (Codex): the Redis `seen` set gets its expiry ONCE (its first token), never pushed back by later
+  events; distinct visitors live in HyperLogLogs (no member kept); the SQLite fallback keeps a pseudonym `SEEN_TTL` only, counts
+  each day key's distinct visitors in a `pc:<key>` counter (a group of days is their sum: the pseudonym changes daily), purges
+  at every write, and cuts back a file written by the old code (members kept 400 days) when it opens.
+- **Prévision.** The card no longer says the official figures of the next campaign are « pas encore publiés » (the fiche may
+  already show some): the ranges replace no official figure, and a published one prevails (decision 1; preparing the 2026
+  data for 2027 ranges is PR T3).
+- **`DATA-LICENSE.md`** at the repository root, generated from `sources.py` (`data_license_md`): the tables derived from the
+  four ODbL sources (Onisep Idéo, Onisep structures, SNCF fares, SNCF stations) are offered under the ODbL 1.0 (share-alike);
+  every other figure keeps its producer's licence, listed.
+- Red team `scripts/redteam_confiance.py` (CF1-CF5, 13 mutants): the documentation paths, the privacy text against the code
+  (the visitor-day threshold re-derived from the dashboard's own code, the TTL from the Lua script), the Prévision wording,
+  the licence file against the register with its own ODbL rule. `redteam_securite` SE1 checks the paths answer 404 with the
+  ordinary policy (mutant: Swagger served again); QC2 reads the visitor-day sentence.

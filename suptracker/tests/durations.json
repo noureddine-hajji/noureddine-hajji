@@ -21,6 +21,7 @@
  "tests/test_chiffres.py": 297,
  "tests/test_coherence.py": 114,
  "tests/test_compris.py": 5,
+ "tests/test_confiance.py": 6,
  "tests/test_conformite.py": 6,
  "tests/test_design.py": 0,
  "tests/test_doublettes.py": 698,

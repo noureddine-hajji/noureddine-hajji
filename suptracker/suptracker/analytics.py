@@ -47,6 +47,7 @@ PREFIX = "st"
 RETENTION_DAYS = 400            # > 1 year: a full Parcoursup cycle can be compared year on year
 K_ANON = 3                      # distinct visitor-days before a query or a fiche is shown
 DAILY_EVENT_BUDGET = 300        # events per pseudonym per day; the rest is counted as rate-limited
+SEEN_TTL = 172800                # seconds the day's pseudonym stays beside what it was counted for (privacy page reads it)
 HASH_FIELD_CAP = 5000           # max distinct queries / fiches per day (cardinality bound)
 MAX_BODY = 2048
 MAX_QUERY = 80
@@ -152,10 +153,12 @@ def source_of(ref: str | None) -> str:
 #   ("p", key, member)                 PFADD key member
 #   ("o", key, field, setkey, token)   HINCRBY once per token (SADD setkey token == 1),
 #                                      and only while the hash has < HASH_FIELD_CAP fields
+# The day's `seen` set expires SEEN_TTL after its FIRST token, never pushed back by later events (Codex, PR #151): every
+# pseudonym in it is gone at most SEEN_TTL after it was added, as the privacy page says. A HyperLogLog keeps no member.
 _LUA = """
 local ttl = tonumber(ARGV[3])
 local n = redis.call('INCR', ARGV[1])
-if n == 1 then redis.call('EXPIRE', ARGV[1], 172800) end
+if n == 1 then redis.call('EXPIRE', ARGV[1], %t) end
 if n > tonumber(ARGV[2]) then
   redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1); redis.call('EXPIRE', ARGV[4], ttl); return 0
 end
@@ -170,7 +173,7 @@ while i <= #ARGV do
         redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, ttl)
       end
     end
-    redis.call('EXPIRE', ARGV[i+3], 172800)
+    if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end
   end
   i = i + 5
 end
@@ -179,7 +182,7 @@ return 1
 
 
 def lua_script() -> str:
-    return _LUA.replace("%d", str(HASH_FIELD_CAP))
+    return _LUA.replace("%d", str(HASH_FIELD_CAP)).replace("%t", str(SEEN_TTL))
 
 
 def _key(*parts) -> str:
@@ -209,6 +212,22 @@ class SqliteStore(Store):
               CREATE TABLE IF NOT EXISTS h (k TEXT, f TEXT, n INTEGER, exp REAL, PRIMARY KEY (k, f));
               CREATE TABLE IF NOT EXISTS s (k TEXT, m TEXT, exp REAL, PRIMARY KEY (k, m));
               CREATE TABLE IF NOT EXISTS c (k TEXT PRIMARY KEY, n INTEGER, exp REAL);""")
+            self._forget_old_members(c)
+
+    @staticmethod
+    def _forget_old_members(c) -> None:
+        """Distinct visitors are counted per day key (`pc:<key>`), the members kept SEEN_TTL only (Codex, PR #151: they were
+        kept RETENTION_DAYS). A file written before keeps its counts: they move to the counters, the members' expiry is cut."""
+        now = time.time()
+        old = c.execute("SELECT k, count(*) FROM s WHERE exp > ? GROUP BY k", [now + SEEN_TTL + 60]).fetchall()
+        if not old:
+            return
+        c.execute("BEGIN IMMEDIATE")
+        for k, n in old:
+            c.execute("INSERT INTO h VALUES (?, 'n', ?, ?) ON CONFLICT (k, f) DO UPDATE SET n = max(n, excluded.n)",
+                      [f"pc:{k}", n, now + RETENTION_DAYS * 86400])
+        c.execute("UPDATE s SET exp = ? WHERE exp > ?", [now + SEEN_TTL, now + SEEN_TTL + 60])
+        c.execute("COMMIT")
 
     @contextmanager
     def _db(self):
@@ -228,7 +247,7 @@ class SqliteStore(Store):
         with self._lock, self._db() as c:
             c.execute("BEGIN IMMEDIATE")
             c.execute("DELETE FROM c WHERE exp < ?", [now])
-            c.execute("INSERT INTO c VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = n + 1", [rl_key, now + 172800])
+            c.execute("INSERT INTO c VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = n + 1", [rl_key, now + SEEN_TTL])
             if c.execute("SELECT n FROM c WHERE k = ?", [rl_key]).fetchone()[0] > DAILY_EVENT_BUDGET:
                 self._hincr(c, day_key, "q:ratelimited", now + ttl)
                 c.execute("COMMIT")
@@ -236,18 +255,19 @@ class SqliteStore(Store):
             for op in ops:
                 if op[0] == "h":
                     self._hincr(c, op[1], op[2], now + ttl)
-                elif op[0] == "p":
-                    c.execute("INSERT OR IGNORE INTO s VALUES (?, ?, ?)", [op[1], op[2], now + ttl])
+                elif op[0] == "p":                  # the member SEEN_TTL only, its day key's count kept RETENTION_DAYS
+                    if c.execute("INSERT OR IGNORE INTO s VALUES (?, ?, ?)", [op[1], op[2], now + SEEN_TTL]).rowcount:
+                        self._hincr(c, f"pc:{op[1]}", "n", now + ttl)
                 elif op[0] == "o":
-                    new = c.execute("INSERT OR IGNORE INTO s VALUES (?, ?, ?)", [op[3], op[4], now + 172800]).rowcount
+                    new = c.execute("INSERT OR IGNORE INTO s VALUES (?, ?, ?)", [op[3], op[4], now + SEEN_TTL]).rowcount
                     if new:
                         exists = c.execute("SELECT 1 FROM h WHERE k = ? AND f = ?", [op[1], op[2]]).fetchone()
                         size = c.execute("SELECT count(*) FROM h WHERE k = ?", [op[1]]).fetchone()[0]
                         if exists or size < HASH_FIELD_CAP:
                             self._hincr(c, op[1], op[2], now + ttl)
-            if secrets.randbelow(200) == 0:                         # occasional retention sweep
+            c.execute("DELETE FROM s WHERE exp < ?", [now])         # pseudonyms: gone at the first write after SEEN_TTL
+            if secrets.randbelow(200) == 0:                         # occasional retention sweep of the counters
                 c.execute("DELETE FROM h WHERE exp < ?", [now])
-                c.execute("DELETE FROM s WHERE exp < ?", [now])
             c.execute("COMMIT")
         return True
 
@@ -268,9 +288,12 @@ class SqliteStore(Store):
             return out
 
     def pfcount_many(self, groups):
+        """A group is day keys of one stage; the pseudonym changes each day, so its union is the sum of the days' counts."""
         with self._db() as c:
-            return [c.execute(f"SELECT count(DISTINCT m) FROM s WHERE k IN ({','.join('?' * len(g))})", g).fetchone()[0]
-                    if g else 0 for g in groups]
+            def one(k):
+                kept = c.execute("SELECT n FROM h WHERE k = ? AND f = 'n'", [f"pc:{k}"]).fetchone()
+                return kept[0] if kept else 0
+            return [sum(one(k) for k in dict.fromkeys(g)) for g in groups]
 
     def dump(self) -> str:
         """Everything stored, as text (used by the red team to prove no PII is kept)."""

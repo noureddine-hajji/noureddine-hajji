@@ -5,7 +5,7 @@
   SE1 headers: EVERY route of the app (each GET sample, 404, 405, 422, an unhandled error, POST and DELETE routes) carries
       the CSP, nosniff, Referrer-Policy, Permissions-Policy, X-Frame-Options and COOP, with values checked against rules
       written HERE (no 'unsafe-eval', no wildcard, no inline script, frame-ancestors 'none', object-src 'none', only the
-      map's tile host as a third party); the wider policy only on FastAPI's /docs and /redoc
+      map's tile host as a third party), the same policy everywhere; /docs, /redoc and /openapi.json answer 404 (owner, 2026-12-02)
   SE2 the page code fits the policy: no inline event handler, no javascript: URL, no eval / new Function / string timer in
       app.js, stats.js or a served page; the only <script> elements in the shell and the server pages are the site's own
       files and JSON-LD; every host the page code loads (CARTE_TILES, fetch) is allowed by the CSP and nothing else is
@@ -131,7 +131,7 @@ def headers_ok(h, path: str) -> list:
     for d, want in (("frame-ancestors", ["'none'"]), ("object-src", ["'none'"]), ("base-uri", ["'self'"])):
         if csp.get(d) != want:
             bad.append(f"CSP {d}")
-    if path not in ("/docs", "/redoc", "/docs/oauth2-redirect"):
+    if True:   # owner, 2026-12-02: no documentation page, hence no wider policy anywhere
         if csp.get("script-src") != ["'self'"] or csp.get("default-src") != ["'self'"] or csp.get("connect-src") != ["'self'"]:
             bad.append("CSP: script/default/connect not self only")
         hosts = {t.split("//", 1)[1] for d in csp for t in csp[d] if t.startswith("https://")}
@@ -170,9 +170,14 @@ def se1(c: Ctx):
             p = headers_ok(r.headers, url.split("?")[0])
             if p:
                 bad.append((method, url, r.status_code, p[:3]))
-        docs = csp_dict(cl.get("/docs").headers.get("content-security-policy"))
-        if "https://cdn.jsdelivr.net" not in docs.get("script-src", []) or docs.get("frame-ancestors") != ["'none'"]:
-            bad.append("docs policy")
+        # owner, 2026-12-02: FastAPI's documentation is off in production (it loaded jsDelivr and Google fonts)
+        for path in ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
+            r = cl.get(path)
+            if r.status_code != 404 or "swagger" in r.text.lower() or "redoc" in r.text.lower():
+                bad.append(("documentation served", path, r.status_code))
+            p = headers_ok(r.headers, path)
+            if p:
+                bad.append(("docs path headers", path, p[:3]))
     return not bad and not missing, f"{len(routes)} GET routes; no sample {missing}; problems {bad[:4]}"
 
 
@@ -473,7 +478,7 @@ def mutants():
     py("a tracker host allowed", SEC, "CSP", SEC.CSP.replace("connect-src 'self'", "connect-src 'self' https://tracker.example"), {"SE1", "SE2"})
     py("tiles blocked", SEC, "CSP", SEC.CSP.replace(f" https://{SEC.TILE_HOST}", ""), {"SE1", "SE2"})
     py("geolocation allowed", SEC, "HEADERS", {**SEC.HEADERS, "Permissions-Policy": "camera=(), microphone=()"}, {"SE1"})
-    py("the docs policy everywhere", SEC, "CSP", SEC.CSP_DOCS, {"SE1"})
+    py("a CDN allowed everywhere", SEC, "CSP", SEC.CSP.replace("script-src 'self'", "script-src 'self' https://cdn.jsdelivr.net"), {"SE1", "SE2"})
     py("headers only on success", SEC, "headers_for", lambda f: (lambda path, https: {}), {"SE1", "SE6"})
     py("HEAD bodies kept", SEC, "head_as_get", lambda f: (lambda path: False), {"SE3"})
     py("HEAD of the search counted", SEC, "NO_HEAD", (), {"SE3"})
@@ -496,6 +501,21 @@ def mutants():
     py("HSTS on http", SEC, "is_https", lambda f: (lambda scheme, headers: True), {"SE6"})
     py("tracebacks shown", api, "PlainTextResponse",
        lambda f: (lambda content, status_code=200: f(__import__("traceback").format_exc(), status_code=status_code)), {"SE6"})
+
+    def docs_on(_c):                                     # FastAPI's documentation served again (owner, 2026-12-02: off)
+        from fastapi.openapi.docs import get_swagger_ui_html
+        n = len(api.app.router.routes)
+        api.app.add_api_route("/docs", lambda: get_swagger_ui_html(openapi_url="/openapi.json", title="docs"),
+                              include_in_schema=False)
+        api.app.add_api_route("/openapi.json", lambda: api.app.openapi(), include_in_schema=False)
+        new = api.app.router.routes[n:]
+        del api.app.router.routes[n:]
+        api.app.router.routes[0:0] = new                 # before any catch-all route
+
+    def docs_off(_c):
+        api.app.router.routes[:] = [r for r in api.app.router.routes if getattr(r, "path", "") not in ("/docs", "/openapi.json")]
+
+    out.append(("the API documentation served", docs_on, docs_off, {"SE1"}))
 
     def page_mut(name, attr, old, new, checks):
         def apply(c):

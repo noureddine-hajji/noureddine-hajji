@@ -455,7 +455,8 @@ def fold(s: str) -> str:
     return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
 
 
-app = FastAPI(title="SupCompass", version="1.0")
+# owner, 2026-12-02 (red team of 2 Dec): no API documentation in production; /docs and /redoc loaded Google fonts and jsDelivr
+app = FastAPI(title="SupCompass", version="1.0", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 

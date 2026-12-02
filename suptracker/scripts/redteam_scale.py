@@ -99,7 +99,6 @@ class Ctx:
             "/api/apres-juin": "/api/apres-juin", "/api/apres-juin/voeux": f"/api/apres-juin/voeux?ids={c}",   # PR 19
             "/api/calendrier": "/api/calendrier", "/api/calendrier.ics": "/api/calendrier.ics",
             "/api/stats": "/api/stats", "/api/version": "/api/version", "/": "/",
-            "/docs": "/docs", "/docs/oauth2-redirect": "/docs/oauth2-redirect", "/redoc": "/redoc", "/openapi.json": "/openapi.json",
             "/formation/{cod}": f"/formation/{c}", "/metier/{met_id}": f"/metier/{self.met_id}",
             "/sitemap.xml": "/sitemap.xml", "/robots.txt": "/robots.txt",
             # sprint Q1: the trust and compliance pages, their app twin and the owner's message list (token: not 200 here)

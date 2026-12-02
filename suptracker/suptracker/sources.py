@@ -312,3 +312,56 @@ def public_view() -> list[dict]:
     """What the "Sources" page shows: no internal dataset keys."""
     keep = ("key", "title", "producer", "access", "granularity", "feeds", "status", "sprint", "role", "licence", "url")
     return [{k: s.get(k) for k in keep} for s in SOURCES]
+
+
+def is_odbl(s: dict) -> bool:
+    lic = s.get("licence") or ""
+    return "ODbL" in lic or "Open Database License" in lic
+
+
+def data_license_md() -> str:
+    """DATA-LICENSE.md at the repository root (red team 2 Dec 2026, PR T1), written from this register only: a test fails when
+    the committed file differs. The databases the repository publishes (data/*.duckdb) hold tables derived from ODbL sources:
+    those are offered under the ODbL 1.0 (share-alike), every other figure keeps its producer's licence; the source is cited."""
+    live = [s for s in SOURCES if s["status"] == "en_ligne"]
+    odbl = [s for s in live if is_odbl(s)]
+    lines = [
+        "# Data licence",
+        "",
+        "<!-- Generated from suptracker/suptracker/sources.py (`data_license_md`): edit the register, never this file. -->",
+        "",
+        "The source code of SupCompass and the data it serves are two different things. This file is about the data:",
+        "the databases this repository publishes (`suptracker/data/suptracker.duckdb`, `suptracker/data/rapport_textes.duckdb`,",
+        "`suptracker/data/sources_brutes.duckdb`) and the figures the site shows.",
+        "",
+        "## Tables derived from ODbL sources",
+        "",
+        "The databases contain tables derived from the following sources, published under the Open Database License (ODbL) 1.0.",
+        "Those derived tables are made available under the same licence, the ODbL 1.0",
+        "(https://opendatacommons.org/licenses/odbl/1-0/): you may reuse them if you cite the source and share any database you",
+        "derive from them under the ODbL.",
+        "",
+    ]
+    lines += [f"- **{s['title']}** ({s['producer']}){' — ' + s['url'] if s.get('url') else ''}" for s in odbl]
+    lines += [
+        "",
+        "## Every other source",
+        "",
+        "Every other figure keeps the licence of its producer, listed below (most are under the Licence Ouverte / Open Licence 2.0",
+        "of Etalab: reuse is free when the source and the date of the last update are cited). SupCompass adds no restriction.",
+        "",
+        "| Source | Producer | Licence |",
+        "|---|---|---|",
+    ]
+    cell = lambda t: str(t).replace("|", "/").replace("\n", " ")  # noqa: E731
+    lines += [f"| {cell(s['title'])} | {cell(s['producer'])} | {cell(s['licence'])} |" for s in live if not is_odbl(s)]
+    lines += [
+        "",
+        "## What is not data",
+        "",
+        "Quoted official texts (Parcoursup fiches and jury reports, service-public.gouv.fr pages, the Parcoursup calendar) are",
+        "quoted with their link and date of reading; they remain their authors' texts. E-mail addresses and phone numbers are",
+        "masked in everything this repository keeps.",
+        "",
+    ]
+    return "\n".join(lines)

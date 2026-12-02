@@ -29,7 +29,7 @@ from . import sources as S
 SITE = "SupCompass"
 TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"
 PUBLISHER = "M. N. HAJJI"
-UPDATED = "16 novembre 2026"
+UPDATED = "2 décembre 2026"
 HOST = {"name": "Vercel Inc.", "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", "url": "https://vercel.com"}
 STORE = {"name": "Upstash, Inc.", "country": "États-Unis", "url": "https://upstash.com"}
 TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "tile.openstreetmap.org",
@@ -178,9 +178,12 @@ le fermez. Rien ne reste pour la personne suivante.</p>
 <p>{SITE} compte ses visites pour s'améliorer, sans cookie et sans rien lire sur votre appareil. Aucune adresse IP et aucun
 identifiant de navigateur n'est enregistré : un visiteur est un pseudonyme. Il est calculé à chaque demande à partir de
 votre adresse IP, du nom de votre navigateur et de la date du jour, avec une clé secrète du site. L'adresse IP et le navigateur servent à ce
-calcul puis sont oubliés ; seul le pseudonyme est gardé, il change chaque jour et ne permet pas de relier deux visites. Seuls des compteurs par jour sont conservés, {A.RETENTION_DAYS} jours au plus. Les
-recherches tapées sont normalisées (e-mails, adresses web et nombres masqués) et n'apparaissent dans les statistiques que si
-au moins {A.K_ANON} visiteurs différents les ont tapées.</p>
+calcul puis sont oubliés. Le pseudonyme change chaque jour : il ne permet pas de relier deux jours de visite. Pendant
+{A.SEEN_TTL // 86400} jours au plus, il reste à côté de ce pour quoi il a été compté (les fiches vues, les recherches tapées, les
+actions et la réponse sur la liste décrites plus bas), uniquement pour compter chaque visiteur une seule fois par jour ; il est
+ensuite effacé. Seuls des compteurs par jour sont alors conservés, {A.RETENTION_DAYS} jours au plus. Les recherches tapées sont
+normalisées (e-mails, adresses web et nombres masqués) et n'apparaissent dans les statistiques que si elles ont été tapées au
+moins {A.K_ANON} fois, par des visiteurs différents ou des jours différents (un visiteur compte une fois par jour).</p>
 <p>Le site compte aussi quelques actions, sans jamais la formation concernée : un vœu ajouté à la liste, un plan B ouvert,
 un onglet de fiche ouvert. Quand vous lisez votre liste dans « Mes vœux », il compte une seule réponse, oui ou non : votre
 liste a-t-elle au moins un vœu de sécurité sûr ? Ni la liste ni ses formations ne sont envoyées pour cela. Une réponse est
@@ -215,7 +218,7 @@ les messages du formulaire.</li>
 <p>Ces prestataires peuvent traiter des données hors de l'Union européenne ; ces transferts sont encadrés par les garanties
 prévues dans leurs conditions (clauses contractuelles types de la Commission européenne ou cadre de protection des données
 UE–États-Unis). {SITE} n'utilise aucun autre service tiers : pas de réseau social, pas de régie publicitaire, pas d'outil de
-mesure externe, polices de caractères hébergées par le site.</p>
+mesure externe, polices de caractères hébergées par le site, aucune page qui charge un script ou une police d'un autre site.</p>
 <h2>6. Vos droits</h2>
 <p>Vous pouvez demander l'accès à vos données, leur rectification ou leur effacement, et vous opposer à leur traitement, avec
 le {_contact_link()}. Comme aucun message n'est relié à une identité, indiquez le jour d'envoi et quelques mots de votre
