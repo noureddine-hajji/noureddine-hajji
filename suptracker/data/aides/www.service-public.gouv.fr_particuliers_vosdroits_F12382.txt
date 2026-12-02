@@ -113,8 +113,8 @@ Vos droits à la formation sont déduits : votre CPF affiche alors le nouveau mo
 Mon compte formation
 Depuis le 26 février 2026, 3 actions sont soumises à un plafond d'utilisation de vos droits inscrits sur le CPF :
 Les actions sanctionnées par des certifications et habilitations enregistrées dans le répertoire spécifique : titleContent (exemples : CACES, habilitations électriques, TOEIC, certifications informatiques) sauf Cléa
-Pour ces actions, vous pouvez utiliser maximum 1 500 € de votre CPF.
-Les bilans de compétences : vous pouvez utiliser maximum 1 600 € de votre CPF.
+Pour ces actions, vous pouvez utiliser maximum 1 500 € de votre CPF
+Les bilans de compétences : vous pouvez utiliser maximum 1 600 € de votre CPF
 Les préparations aux épreuves théoriques et pratiques des catégories de véhicules terrestres à moteur du groupe léger (permis B, B1, BE, A1 et A2) : vous pouvez utiliser maximum 900 € issus de l’alimentation annuelle de votre CPF.
 À noter
 Ce plafonnement s’établit sur les droits CPF issus de l’alimentation annuelle et non sur les éventuels co-financements.
@@ -125,8 +125,8 @@ Cette demande d'abondement peut se faire directement via Mon compte formation .
 Mon compte formation
 Depuis le 26 février 2026, 3 actions sont soumises à un plafond d'utilisation de vos droits inscrits sur le CPF :
 Les actions sanctionnées par des certifications et habilitations enregistrées dans le répertoire spécifique : titleContent (exemples : CACES, habilitations électriques, TOEIC, certifications informatiques) sauf Cléa
-Pour ces actions, vous pouvez utiliser maximum 1 500 € de votre CPF.
-Les bilans de compétences : vous pouvez utiliser maximum 1 600 € de votre CPF.
+Pour ces actions, vous pouvez utiliser maximum 1 500 € de votre CPF
+Les bilans de compétences : vous pouvez utiliser maximum 1 600 € de votre CPF
 Les préparations aux épreuves théoriques et pratiques des catégories de véhicules terrestres à moteur du groupe léger (permis B, B1, BE, A1 et A2) : vous pouvez utiliser maximum 900 € issus de l’alimentation annuelle de votre CPF.
 À noter
 Ce plafonnement s’établit sur les droits CPF issus de l’alimentation annuelle et non sur les éventuels co-financements.
