@@ -352,7 +352,7 @@ DISPLAY_SPOTS = (
     r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",
     # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
     r"\$\{v\.status === \"ok\" \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}\$\{flags\}",
-    r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large\)",
+    r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(\"securite\", false, f\.large\)",
     r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort \}, true\)",

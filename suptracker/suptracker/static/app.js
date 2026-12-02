@@ -1162,15 +1162,16 @@ const SMALL_COHORT_HELP = `Lecture moins solide : moins de ${SMALL_COHORT} admis
 const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} admis`;
 const smallCohortBadge = (court) => ` <span class="badge warnb" title="${esc(SMALL_COHORT_HELP)}">${esc(court ? SMALL_COHORT_COURT : SMALL_COHORT_TXT)}</span>`;
 const READ_ZONES = ["securite", "cible", "ambitieux"];
-function zoneBadgeOf(f, court) {
+// `serie`: the bac the zone was read for when it is not the stored profile's (a shared list read for its joined profile: Codex)
+function zoneBadgeOf(f, court, serie) {
   const small = !!(f && f.small_cohort && READ_ZONES.includes(f.zone));    // a reading zone only, never « indéterminé »
-  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large)}${small ? smallCohortBadge(court) : ""}`;
+  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie)}${small ? smallCohortBadge(court) : ""}`;
 }
 // a zone badge (tables): outlined in the zone's token, its shape, its full name
-function zoneBadge(z, uncertain, large) {
+function zoneBadge(z, uncertain, large, serie) {
   const zz = ZONES[z];
   if (!zz) return '<span class="badge">non situé</span>';
-  const L = isLargeShown(z, uncertain, large), h = zoneHelp(L ? "securite_large" : z);
+  const L = isLargeShown(z, uncertain, large), h = zoneHelp(L ? "securite_large" : z, serie || zoneSerie());
   return `<span class="badge zbadge" style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(zz.label)}${L ? " large" : ""}</span>${uncertain ? ' <span class="badge">incertain</span>' : ""}`;
 }
 
@@ -7281,7 +7282,7 @@ async function viewListe(rawCodes, rawProfile) {
     const name = v.status !== "ok" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span>`
       : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${esc(v.filiere || v.formation || "")} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}</div>`;
     const b = v.reorientation;
-    const third = zoned ? `<td data-label="Zone pour ce profil">${v.status === "ok" && v.zone && ZONES[v.zone] ? zoneBadgeOf(v) : "—"}</td>`
+    const third = zoned ? `<td data-label="Zone pour ce profil">${v.status === "ok" && v.zone && ZONES[v.zone] ? zoneBadgeOf(v, false, prof.serie) : "—"}</td>`
       : isReo(prof) ? `<td class="num" data-label="Accès estimé hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>` : "";
     const rate = v.status !== "ok" ? null : zoned ? (prof.serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) : b && b.taux_acces_ens;
     return `<tr><td data-label="Formation">${name}</td>${third}<td class="num" data-label="Taux d'accès officiel ${esc(d.session)}">${pct(rate)}</td></tr>`;

@@ -302,6 +302,18 @@ def zu4(c: Ctx):
         bad.append("the legend does not read zoneAxis()")
     if "bacProfile()" not in top(c.js, "zoneSerie"):
         bad.append("zoneSerie does not read the profile")
+    # Codex (PR T4): a zone read for another profile than the stored one (a shared list read for its joined profile) is explained
+    # for THAT profile's bac: the reader's own bac techno never turns a bac général zone into an « accès estimé » sentence
+    seen = node(c.js, PAGE_NAMES, """{ bg_read_by_bt: zoneBadgeOf({ zone: "securite" }, false, "bg"), bt_read_by_bt: zoneBadgeOf({ zone: "securite" }),
+      bt_read_by_bg: zoneBadgeOf({ zone: "ambitieux" }, false, "bp") }""", prelude='function bacProfile() { return { serie: "bt" }; }\n')
+    if "vos deux spécialités" not in seen["bg_read_by_bt"] or "estimé" in seen["bg_read_by_bt"]:
+        bad.append(("bac général list read by a bac techno", seen["bg_read_by_bt"][-120:]))
+    if "estimé" not in seen["bt_read_by_bt"] or "spécialité" in seen["bt_read_by_bt"]:
+        bad.append(("own bac techno", seen["bt_read_by_bt"][-120:]))
+    if "estimé" not in seen["bt_read_by_bg"] or "spécialité" in seen["bt_read_by_bg"]:
+        bad.append(("bac pro list", seen["bt_read_by_bg"][-120:]))
+    if "zoneBadgeOf(v, false, prof.serie)" not in top(c.js, "viewListe"):
+        bad.append("the shared list explains its zones for the reader's bac, not the joined profile's")
     return not bad, f"problems {bad[:3]}"
 
 
@@ -413,7 +425,10 @@ def mutants():
         ("map zones without incertaines", ("src", "carte"), "        if f.get(\"uncertain\"):\n            incertaines.append(f[\"cod_aff_form\"])\n", "", "ZU3"),
         ("small badge on « indéterminé »", js, "f.small_cohort && READ_ZONES.includes(f.zone)", "f.small_cohort && ZONES[f.zone]", "ZU3"),
         ("search card without the badge", js, "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort }, true)", "zoneBadge(z, false, f.large)", "ZU3"),
-        ("small sécurité drawn large", js, 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large)', "zoneBadge(f && f.zone, !!(f && f.uncertain), f && f.large)", "ZU3"),
+        ("small sécurité drawn large", js, 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie)', "zoneBadge(f && f.zone, !!(f && f.uncertain), f && f.large, serie)", "ZU3"),
+        ("badge drops the bac read", js, 'f && f.large, serie)}${small ?', 'f && f.large)}${small ?', "ZU4"),
+        ("badge help ignores the bac read", js, 'zoneHelp(L ? "securite_large" : z, serie || zoneSerie())', 'zoneHelp(L ? "securite_large" : z)', "ZU4"),
+        ("shared list reads the reader's bac", js, "zoneBadgeOf(v, false, prof.serie)", "zoneBadgeOf(v)", "ZU4"),
         ("L'essentiel silent", js, "if (small) el.querySelector(\".sum-note\").textContent", "if (false) el.querySelector(\".sum-note\").textContent", "ZU3"),
         ("Plan B target drops it", ("src", "planb"), '    v["small_cohort"] = bool(f.get("small_cohort"))', "    pass", "ZU3"),
         ("page threshold typed apart", js, "const SMALL_COHORT = 10;", "const SMALL_COHORT = 20;", "ZU3"),
