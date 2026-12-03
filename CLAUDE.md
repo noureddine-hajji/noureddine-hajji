@@ -289,8 +289,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   - The list lives in localStorage (codes only, validated, deduplicated, max 10); `/api/voeux` records no analytics event.
   - "Compléter ma liste" (owner, 2026-11-10): only on `aucune_securite`; Plan B's rules restricted to a SURE safety (same
     `fil_lib_voe_acc` as a listed vœu, `planb.usable`, not listed, no shared concours pool, paid only on request and flagged, 2 per
-    establishment, 3 per filière, académie then distance to the nearest vœu of the filière); `/api/voeux/completer` no-store, no
-    analytics. Red team V7-V9.
+    establishment, 3 per filière, académie then distance to the nearest vœu of the filière; since PR T5 formations taught entirely at
+    a distance LAST); `/api/voeux/completer` no-store, no analytics. Red team V7-V9, PC4.
 - **Prévision n+1 (formation page).**
   - Ranges of published indicators for the campaign after the latest, never a probability; each range is computed apart.
   - The method is the sprint-5 one: predictor chosen on 2024, ranges from 2024 errors, tested on 2025 (coverage printed as
@@ -1237,6 +1237,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   never large). Zone texts follow the route (`zoneSerie`, `ZONE_TAUX`, `zoneAxis`: « spécialités » to a bac général only); « Filière
   accessible » = « On y trouve des bacs technos / pros » (`gateLabel`). Candidates and 0 proposals published = « aucune proposition »
   + count + « rare », never « 0 % » (`zero_publie`, `bac_lines` `zero`). Red team `redteam_zone_unique.py` (ZU1-ZU7).
+- **Paid badge and Compléter (PR T5, 2026-12-03).** ONE paid rule (`planb.paid`) on every row that names a formation (Mes vœux read
+  or not, reorientation list, job routes' rows = `entry_formations`' 10th value, Plan B, Compléter), ONE badge `paidBadge` (« privé
+  payant »), never a hand-written one. Job routes COUNT their paid formations (`paPaidLine`), never reorder. Compléter: `distance` =
+  « totale » last (`voeux.remote`, twin `pbOrder(…, true)`; never Plan B's order), badge « entièrement à distance »; « loin de vos
+  vœux » = > `LOIN_KM` (200) km from the nearest vœu of the filière AND outside the student's académie (`voeux.loin`, twin `loinDe`);
+  one suggestion per filière shown, the others folded; rules and introduction folded, the « pas des chances » line visible. Mes vœux's
+  solide definition and counting caveat are folded under « Pas vos chances d'admission : comment lire ces repères ». The list's card
+  starts within 2.5 phone screens (Pixel 5). Red team `redteam_payant.py` (PC1-PC7; PC7 nightly).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

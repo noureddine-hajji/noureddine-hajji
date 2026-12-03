@@ -160,6 +160,28 @@ def pc1(c: Ctx):
                 n_rows += 1
                 if v.get("paid") is not oracle_paid(contrat.get(v["cod_aff_form"])):
                     bad.append(("vœux", v["status"], v["cod_aff_form"], v.get("paid")))
+            # a vœu stage 2 cannot place (« non situable ») keeps its badge: the same list with stage 2 answering nothing
+            real_j = VX.J
+
+            class NoRows:
+                def __getattr__(self, k):
+                    return getattr(real_j, k)
+
+                def stage2(self, *a, **k):
+                    return {"formations": []}
+            VX.J = NoRows()
+            try:
+                ns = VX.evaluate(c.con, ids2, serie=serie, dkey=dkey_of(c, serie), mention=mention, academie=acad)["voeux"]
+            finally:
+                VX.J = real_j
+            for v in ns:
+                if v["status"] != "non_situable":
+                    continue
+                n_rows += 1
+                if v.get("paid") is not oracle_paid(contrat.get(v["cod_aff_form"])):
+                    bad.append(("non situable", v["cod_aff_form"], v.get("paid")))
+            if not any(v["status"] == "non_situable" for v in ns):
+                bad.append("no non-situable row read")
             d = VX.completer(c.con, ids, serie=serie, dkey=dkey_of(c, serie), mention=mention, academie=acad, include_paid=True)
             for g in d["filieres"]:
                 for f in g["formations"]:
@@ -453,7 +475,8 @@ const { chromium, devices } = require('playwright');
   const m = await page.evaluate(() => {
     const H = window.innerHeight, box = document.getElementById('vx-completer');
     const lists = [...document.querySelectorAll('table.stack')].filter((t) => !box.contains(t));
-    const first = lists.length ? lists[0].querySelector('tr:not(.stack-head)') : null;
+    // the student's own list starts with its card (title « Mes N vœux », then its rows); a screen = the visible height
+    const first = lists.length ? lists[0].closest('.card') : null;
     const shown = [...box.querySelectorAll(':scope > div.scroll table tr:not(.stack-head)')].length;
     const h3 = box.querySelectorAll('h3').length, folded = box.querySelectorAll('details.cp-more').length;
     return { listStart: first ? (first.getBoundingClientRect().top + window.scrollY) / H : null, shown, h3, folded,
@@ -465,7 +488,7 @@ const { chromium, devices } = require('playwright');
 """
 
 
-@check("PC7 phone (--browser): the list's first row within 2.5 screens, one Compléter row per filière, the rest folded, 0 JS errors")
+@check("PC7 phone (--browser): the list's card within 2.5 screens, one Compléter row per filière, the rest folded, 0 JS errors")
 def pc7(c: Ctx):
     node_ = shutil.which("node")
     if not c.browser or not node_:

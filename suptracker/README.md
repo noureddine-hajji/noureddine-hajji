@@ -5932,3 +5932,35 @@ Decision 2: a student reads « sécurité solide », never « sécurité sûre �
   count and « rare pour ce bac », never « 0 % » or « fermé »: stage 2's `zero_publie`, the search card (`carte.bac_lines` `zero`,
   617 lines on real data), Mes vœux, « Où je me situe », L'essentiel.
 - Red team `scripts/redteam_zone_unique.py` (ZU1-ZU7, 29 mutants); `tests/test_zone_unique.py`.
+
+## Paid formations and a shorter « Compléter ma liste » (PR T5, owner's answers to the red team of 2 December 2026)
+
+Decision 8, plus the recommendations the owner accepted: a fee-charging private formation is named the same way everywhere, and
+the student's own list comes sooner on a phone.
+
+- **One paid rule, one badge.** `planb.paid` (« Privé enseignement supérieur » / « Privé hors contrat », the map's `prive`) is
+  carried by:
+  - every row of Mes vœux, read or not (`voeux.evaluate`);
+  - the reorientation list (`/api/reorientation/voeux`);
+  - the job routes' formations (`parcours.entry_formations`, 10th value);
+  - Plan B and Compléter.
+
+  The page draws one helper, `paidBadge` (« privé payant », its help in the title), on Mes vœux (both situations), the shared
+  list, Plan B, Compléter, the reorientation list and the job page's rows. It replaces the hand-written « privé : frais possibles »
+  and « privé, frais de scolarité ».
+- **Job routes count, never reorder.** A route says how many of its formations are paid (`paPaidLine`: « 2 formations sur 9 sont
+  dans des établissements privés payants »). Routes keep their order by places, rows their order by the student's town.
+- **Compléter ma liste.**
+  - Formations taught ENTIRELY at a distance (the cartographie's `distance` = « totale ») come last (`voeux.remote`, page twin
+    `pbOrder(…, true)`; Plan B's order is unchanged). They carry the badge « entièrement à distance ».
+  - « Loin de vos vœux » marks a suggestion more than `LOIN_KM` (200 km) from the nearest vœu of its filière AND outside the
+    student's académie (`voeux.loin`, twin `loinDe`).
+  - One suggestion per filière is shown and the others are folded (« Voir les N autres suggestions »).
+  - The rules and the card's introduction are folded under « Comment ces suggestions sont choisies »; the « pas des chances »
+    sentence stays visible.
+- **The list sooner.** In « Lecture de votre liste », the definition of a sécurité solide and the counting caveat are folded under
+  « Pas vos chances d'admission : comment lire ces repères » (nothing removed). On an emulated Pixel 5 the list's card now starts at
+  2.45 screens (2.85 before; budget 2.5).
+- Red team `scripts/redteam_payant.py` (PC1-PC7, 20 mutants; PC7 measures the phone in `--browser` and in the nightly suite);
+  `tests/test_payant.py`. On real data PC1 compares 2,084 rows with the contract column; PC4 replays Compléter for 56 filières
+  (14 remote and 274 far suggestions met).
