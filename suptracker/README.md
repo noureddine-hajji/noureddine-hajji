@@ -5964,3 +5964,23 @@ the student's own list comes sooner on a phone.
 - Red team `scripts/redteam_payant.py` (PC1-PC7, 20 mutants; PC7 measures the phone in `--browser` and in the nightly suite);
   `tests/test_payant.py`. On real data PC1 compares 2,084 rows with the contract column; PC4 replays Compléter for 56 filières
   (14 remote and 274 far suggestions met).
+
+## « Vente » and « commerce » in the search (PR T6, owner's answers to the red team of 2 December 2026)
+
+The red team typed what a student says: « BTS vente », « BTS commerce ». No BTS label carries those words (the ministry writes
+« Management commercial opérationnel », « Négociation et digitalisation de la relation client »), so the engine dropped the word
+(« Ignoré : vente ») and listed every BTS, industrial ones first; « vente » alone gave 18 formations, none an MCO or NDRC. « BTS
+MUC » and « BTS NRC », the former names families still use, listed every BTS too.
+
+- **Concept words.** `search.CONCEPTS` maps vente, vendre, vendeur, vendeuse, commerce, commercial, commerciale and commerciaux to
+  the concept `t_vente`: the formations whose title is a sales diploma (MCO, NDRC, commerce international, CCST, BUT TC,
+  technico-commercial specialties, vendeur-conseil, vente à distance). The word keeps every formation its own text matches
+  (écoles de commerce, a licence « parcours vente ») and the concept's formations are ADDED, weighed as a match in the title. The
+  chip says it: « Mot compris : vente → vente et commerce ». Banking, insurance and real estate are not in the concept.
+- **Former names.** « MUC » / « management des unités commerciales » read as MCO, « NRC » / « négociation (et) relation client »
+  as NDRC: the same answers, the chip naming what was typed.
+- **The page agrees.** `search.offer_terms` gives a concept word its concept's label phrases, so the apprenticeship offers named
+  « Management commercial opérationnel » match « vente », and the sort counts the word as carried.
+- **Nothing else moves.** Every other gold-set and holdout query gives the same codes in the same order; the gold set (51 queries,
+  5 new) and the holdouts (30 and 23, 3 new) pass at 100 %. The new queries failed before (gold 92.2 %, holdout 2 91.3 %).
+- Red team `scripts/redteam_vente.py` (VE1-VE7, 7 mutants; crafted warehouse + `--real`); `tests/test_vente.py`.

@@ -111,6 +111,9 @@ PHRASES = {
     "math": "mathematiques", "physics": "physique", "chemistry": "chimie", "biology": "biologie",
     "history": "histoire", "philosophy": "philosophie", "sociology": "sociologie", "sport": "t_staps",
 }
+# PR T6 (owner, 2026-12-03): the former names of two BTS, still said by families (« BTS MUC », « BTS NRC »): the same tags
+PHRASES.update({"muc": "t_mco", "management des unites commerciales": "t_mco", "nrc": "t_ndrc",
+                "negociation et relation client": "t_ndrc", "negociation relation client": "t_ndrc"})
 for _acr in ("ndrc", "mco", "sio", "gpme", "sam", "ciel", "cg", "gea", "tc", "geii", "gmp", "mmi", "rt", "qlio",
              "gaco", "cj", "mlt", "sd", "gb", "gccd", "hse", "mp", "sgm", "gim", "cs", "mpsi", "pcsi", "ptsi",
              "bcpst", "mp2i", "tsi", "ect", "pass", "las", "staps", "aes", "lea", "llcer", "miashs", "mass",
@@ -168,9 +171,20 @@ TAG_RULES: tuple[tuple[str, str, str], ...] = (
     ("t_veto", "form", r"ecoles veterinaires"),
     ("t_ortho", "fil", r"orthophoniste"),
     ("t_archi", "fil", r"architecture"),
+    # PR T6: the formations of sales and trade (a concept tag, reached only through CONCEPTS below, never typed)
+    ("t_vente", "fil", r"management commercial operationnel|negociation et digitalisation|commerce international|"
+                       r"commercialisation|technico commercial|vendeur conseil|conseil vente a distance"),
     ("t_but t_iut t_dut", "fili", r"^but$"), ("t_bts", "fili", r"^bts$"),
     ("t_licence", "fili", r"^licence"),
 )
+
+# PR T6 (owner, 2026-12-03): « vente » and « commerce » named no label of the BTS MCO or NDRC, so « BTS vente » dropped the word
+# and listed every BTS, industrial ones first. A word of CONCEPTS (stemmed) keeps every formation its own text matches and ADDS
+# its concept's formations (TAG_RULES), weighed as a match in the formation's title; the chip says it (« Mot compris : vente →
+# vente et commerce »). Never fuzzy, never a replacement: the word's own matches (« école de commerce ») stay.
+CONCEPTS = {"vente": "t_vente", "vendre": "t_vente", "vendeur": "t_vente", "vendeuse": "t_vente", "commerce": "t_vente",
+            "commercial": "t_vente", "commerciale": "t_vente", "commerciau": "t_vente"}
+CONCEPT_SAID = {"t_vente": "vente et commerce"}
 
 # Professions entered through another programme: explained, never invented.
 NOTES = {
@@ -423,7 +437,7 @@ def _correct_to_phrases(idx: Index, q: str) -> tuple[str, list[tuple[str, str]]]
     keys = [k for k in PHRASES if " " not in k and len(k) >= 5]
     out, fixes = [], []
     for t in q.split():
-        known = t in PHRASES or any(stem(t) in idx.postings[f] for f in FIELD_W if f != "tag")
+        known = t in PHRASES or stem(t) in CONCEPTS or any(stem(t) in idx.postings[f] for f in FIELD_W if f != "tag")
         if not known and len(t) >= 5:
             cap = 2 if len(t) >= 8 else 1
             hit = min(((_lev(t, k, cap), k) for k in keys if k[:1] == t[:1]), default=(cap + 1, None))
@@ -488,7 +502,9 @@ def offer_terms(q: str) -> list[list[str]]:
         toks = [t for t in toks if t not in SOFT]
     # an acronym or a tag's phrase is a whole word (padded: « sio » never inside « profession »); a free word keeps matching the
     # start or the middle of a word, as before (« info » in « informatique »)
-    out = [[f" {a} " for a in dict.fromkeys([*typed.get(t, []), *_TAG_TEXT.get(t, [])]) or [t[2:]]] if t.startswith("t_") else [t]
+    out = [[f" {a} " for a in dict.fromkeys([*typed.get(t, []), *_TAG_TEXT.get(t, [])]) or [t[2:]]] if t.startswith("t_")
+           # PR T6: a concept word (« vente ») also matches its concept's label phrases, as the engine does
+           else [t, *(f" {a} " for a in _TAG_TEXT.get(CONCEPTS[stem(t)], []))] if stem(t) in CONCEPTS else [t]
            for t in toks]
     return out[:MAX_TERMS]
 
@@ -675,8 +691,15 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
                 notes.append(NOTES[t])
         n = len(idx.docs)
         per_term = []
+        typed_word = {stem(w): w for w in corrected.split()}
         for t in required:
             hits, kind = _term_matches(idx, t, base)
+            if t in CONCEPTS:
+                # PR T6: the word's own matches stay; its concept's formations are added at the weight of a title match
+                for d in _term_matches(idx, CONCEPTS[t], base)[0]:
+                    hits[d] = max(hits.get(d, 0.0), FIELD_W["fil"] * KIND_W["exact"])
+                kind = "exact" if hits else kind
+                interp.append({"type": "sigle", "value": f"{typed_word.get(t, t)} → {CONCEPT_SAID[CONCEPTS[t]]}"})
             idf = math.log(1 + n / (1 + len(hits))) if hits else 0.0
             per_term.append((t, hits, kind, idf))
             if t.startswith("t_"):

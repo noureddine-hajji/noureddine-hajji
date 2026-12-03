@@ -107,6 +107,7 @@
  "tests/test_types_liste.py": 59,
  "tests/test_unchiffre.py": 12,
  "tests/test_ux.py": 3,
+ "tests/test_vente.py": 120,
  "tests/test_vie.py": 31,
  "tests/test_visuel.py": 4,
  "tests/test_vitesse.py": 587,

@@ -55,6 +55,9 @@ def loc(*words):
 ECG = has("fil_lib_voe_acc", "ECG")
 SCPO = has("fil_lib_voe_acc", "Sciences Po")
 HEALTH = fili("PASS", "Licence_Las")
+# PR T6: the formations of sales and trade (any of their labels)
+VENTE = any_of(*(has("fil_lib_voe_acc", w) for w in ("Management commercial opérationnel", "Négociation et digitalisation",
+                                                     "Commerce international", "commercialisation", "Technico-commercial")))
 
 GOLD: list[tuple[str, object]] = [
     # acronyms & student slang
@@ -67,6 +70,12 @@ GOLD: list[tuple[str, object]] = [
     ("bts ndrc lyon", all_of(has("fil_lib_voe_acc", "Négociation et digitalisation"), loc("Lyon"))),
     ("BTS MCO", has("fil_lib_voe_acc", "Management commercial opérationnel")),
     ("BTS SIO", has("fil_lib_voe_acc", "Services informatiques aux organisations")),
+    # PR T6 (owner, 2026-12-03): the everyday words and the former names of the sales BTS
+    ("BTS vente", all_of(fili("BTS"), VENTE)),
+    ("bts commerce", all_of(fili("BTS"), VENTE)),
+    ("vente", VENTE),
+    ("BTS MUC", has("fil_lib_voe_acc", "Management commercial opérationnel")),
+    ("bts nrc", has("fil_lib_voe_acc", "Négociation et digitalisation")),
     ("BUT GEA", has("fil_lib_voe_acc", "Gestion des entreprises et des administrations")),
     ("BUT TC Nantes", all_of(has("fil_lib_voe_acc", "Techniques de commercialisation"), loc("Nantes"))),
     ("IUT informatique Toulouse", all_of(fili("BUT"), has("fil_lib_voe_acc", "Informatique"), loc("Toulouse"))),
