@@ -400,7 +400,8 @@ def _rows(con, dkey, mention, tk, academie, serie):
 
 def ref_completer(con, ev, *, serie, dkey, mention, academie, include_paid, limit=3):
     """The red team's own suggestions: safety read with certainty, same programme, solid reading, not listed, not the same
-    concours pool, paid only on request, 2 per establishment, 3 per filière, académie then nearest vœu (independent code)."""
+    concours pool, paid only on request, 2 per establishment, 3 per filière, entirely remote last, then académie then nearest
+    vœu (independent code)."""
     needed = not any(v.get("zone") == "securite" and v.get("uncertain") is False for v in ev["voeux"])
     if not needed:
         return {"needed": False, "groups": {}, "hidden": 0}
@@ -426,8 +427,10 @@ def ref_completer(con, ev, *, serie, dkey, mention, academie, include_paid, limi
                 hidden += 1
                 continue
             d = [x for x in (_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in mine) if x is not None]
-            ok.append((0 if academie and f["academie"] == academie else 1, min(d) if d else float("inf"), PB._tiebreak(f["cod_aff_form"]), f))
-        ok.sort(key=lambda x: x[:3])
+            # PR T5 (owner's decision 8): a formation taught entirely at a distance comes after every other one
+            ok.append((f.get("distance") == "totale", 0 if academie and f["academie"] == academie else 1, min(d) if d else float("inf"),
+                       PB._tiebreak(f["cod_aff_form"]), f))
+        ok.sort(key=lambda x: x[:4])
         out, seen = [], {}
         for *_, f in ok:
             k = (f["etablissement"], f["ville"])
@@ -521,7 +524,7 @@ def ui_completer(js: str) -> tuple[bool, str]:
             and "const req = String(++vxCompleterSeq);" in f and "if (box()) box().dataset.req = req;" in f
             and "if (!current()) return;" in f and "if (current()) box().innerHTML" in f)
     words = all(w in f for w in ("pas des chances d'admission", "vérifiez chaque fiche Parcoursup", "zone sécurité sans incertitude",
-                                 "privé payant"))
+                                 "paidBadge(f"))
     no_chance = not re.search(r"(?i)\d+\s*% de chances|probabilit|vous serez admis", f)
     wired = bool(re.search(r'if \(L\.messages\.some\(\(m\) => m\.code === "aucune_securite"\)\) \{[^}]*loadCompleter\(qs, marker, rate, false, prof\);', js))
     ok = not raw and labelled and race and words and no_chance and wired
@@ -553,7 +556,7 @@ COMPLETER_MUTANTS = [
     ("paid institutions not hidden", "if PB.paid(f) and not include_paid:", "if False:"),
     ("same concours pool proposed", "if any(PB.same_pool(t, f) for t in targets):", "if False:"),
     ("no cap per establishment", "if per_etab.get(key, 0) >= PB.MAX_PER_ETABLISSEMENT:", "if False:"),
-    ("académie ignored", '(0 if academie and x[0]["academie"] == academie else 1,', "(0,"),
+    ("académie ignored", '0 if academie and x[0]["academie"] == academie else 1,', "0,"),
     ("farthest vœu instead of nearest", "pool_.append((f, min(kms) if kms else None))", "pool_.append((f, max(kms) if kms else None))"),
     ("suggests even with a sure safety", "    if not needed:\n        return base", "    if False:\n        return base"),
 ]
@@ -565,7 +568,7 @@ COMPLETER_UI_MUTANTS = [
     ("an older paid-toggle answer drawn (Codex)", " && box().dataset.req === req;", ";"),
     ("an older failed request draws its error", "if (current()) box().innerHTML", "if (box()) box().innerHTML"),
     ("caveat dropped", "pas des chances d'admission ; vérifiez", "vérifiez"),
-    ("paid flag dropped", "${f.paid ? ' · <span class=\"badge warnb\">privé payant</span>' : \"\"}", ""),
+    ("paid flag dropped", '${paidBadge(f, " · ")}${cpRemote(f)}', "${cpRemote(f)}"),
     ("distance cell unlabelled", '<td class="num" data-label="Distance au plus proche de vos vœux">', '<td class="num">'),
     ("never loaded", "loadCompleter(qs, marker, rate, false, prof);", ""),
 ]

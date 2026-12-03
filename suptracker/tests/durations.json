@@ -66,6 +66,7 @@
  "tests/test_parcours.py": 87,
  "tests/test_partage.py": 0,
  "tests/test_passerelles.py": 357,
+ "tests/test_payant.py": 450,
  "tests/test_pic.py": 30,
  "tests/test_pipeline.py": 267,
  "tests/test_pipeline_verif.py": 497,

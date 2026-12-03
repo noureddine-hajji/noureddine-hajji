@@ -334,7 +334,8 @@ def page_prog(c: Ctx) -> str:
     parts += [top(js, "vxProfile"), top(js, "REO_LABEL"), top(js, "isReo"), top(js, "bacProfile"), top(js, "profileDkey"), top(js, "AUTRES_LABEL"), top(js, "autresBadge"),
               top(js, "voeuButton"), top(js, "bindVoeuButton"), top(js, "profileLine"),
               ]
-    parts += [top(js, n) for n in ("vmKey", "vxCompte", "vxCompteTxt", "vxTitre")       # audit PR 8: the list's count, one wording
+    parts += [top(js, n) for n in ("vmKey", "vxCompte", "vxCompteTxt", "vxTitre",       # audit PR 8: the list's count, one wording
+                                   "PAID_TXT", "PAID_HELP", "paidBadge")                  # PR T5: one paid badge
               if not re.search(rf"^(?:const|function) {n}\b", block(js, BLOCK_START, BLOCK_END), re.M)]
     parts.append(jstext.q4_defs(js, present="\n".join(parts)))     # sprint Q4: the estimation label, zone texts, next steps
     sec = block(js, BLOCK_START, BLOCK_END)
@@ -760,8 +761,8 @@ JS_MUTANTS = [
     ("académie unescaped in the profile line", '[REO_LABEL, p.academie ? `académie ${acadDe(p.academie)}`', '[REO_LABEL, p.academie ? `académie de ${p.academie}`'),
     ("Mes vœux reads zones", "  if (isReo(prof)) return viewVoeuxReo(ids, prof);", ""),
     ("Mes vœux reo through the zone route", "d = await api(`/api/reorientation/voeux?${qs}`)", "d = await api(`/api/voeux?${qs}`)"),
-    ("Mes vœux reo name unescaped", '${esc(v.etablissement)}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}</div>${v.reorientation',
-     '${v.etablissement}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}</div>${v.reorientation'),
+    ("Mes vœux reo name unescaped", '${esc(v.etablissement)}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation',
+     '${v.etablissement}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation'),
     ("Mon parcours does not delegate", '  if (isReo(store.get("profile", null))) return viewReorientation("", "");', ""),
     ("zone tile outside terminale", "${!isReo(prof) && prof ? tile(", "${prof ? tile("),
     ("door removed", '<a class="door" href="#/reorientation">', '<a class="doorx" href="#/reorientation">'),

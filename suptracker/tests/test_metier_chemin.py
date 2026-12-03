@@ -29,7 +29,8 @@ def test_rows_carry_rate_and_position(syn):
     db, _ = syn
     c = duckdb.connect(str(db), read_only=True)
     p = PA.for_metier(c, "MET.1")
-    assert p and p["routes"] and all(len(f) == 9 for r in p["routes"] for f in r["formations"])
+    # PR T5: a 10th value, the paid flag (planb.paid)
+    assert p and p["routes"] and all(len(f) == 10 and isinstance(f[9], bool) for r in p["routes"] for f in r["formations"])
 
 
 def test_red_team_on_synthetic(syn):
