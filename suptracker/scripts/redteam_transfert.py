@@ -503,7 +503,8 @@ const { chromium } = require('playwright');
     await p.goto(base + '/');
     await p.evaluate((c) => { localStorage.setItem('voeux', JSON.stringify(c));
       localStorage.setItem('profile', JSON.stringify({ serie: 'bg', spe1: 'MATHS', spe2: 'PC', mention: 'b', moyenne: 14.6, academie: 'Lyon', statut: 'terminale' })); }, codes);
-    await p.goto(base + '/#/voeux'); await p.waitForSelector('#tr-url', { timeout: 90000 });
+    await p.goto(base + '/#/voeux'); await p.waitForSelector('#tr-url', { state: 'attached', timeout: 90000 });
+    await p.evaluate(() => { document.getElementById('vx-transfer').open = true; });     // PR T7: the card is folded
     const link = await p.inputValue('#tr-url');
     await p.click('#tr-qr'); await p.waitForSelector('#tr-qrbox svg', { timeout: 30000 }).catch(() => {});
     const qr = await p.evaluate(() => !!document.querySelector('#tr-qrbox svg path'));

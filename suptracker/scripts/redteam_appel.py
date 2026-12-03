@@ -250,7 +250,9 @@ def a5(c: Ctx):
 def a6(c: Ctx):
     from suptracker import analytics, cache
     route = 'if (a === "comprendre") return await viewComprendre();' in c.js and 'if (a === "selectivite") return await viewSelectivite(' in c.js
-    menus = c.html.count('href="#/comprendre"') == 2 and c.html.count('href="#/selectivite"') == 2
+    # PR T7 (owner, 2026-12-02): both pages behind « Comprendre les chiffres », in both menus
+    hub = block(c.js, "const CHIFFRES_PAGES = [", "];")
+    menus = c.html.count('href="#/chiffres"') == 2 and '{ href: "#/comprendre",' in hub and '{ href: "#/selectivite",' in hub
     pol = bool(cache.policy("/api/comprendre")) and bool(cache.policy("/api/selectivite"))
     an = {"comprendre", "selectivite"} <= set(analytics.ROUTES)
     rel = '"comprendre_appel": ("app.js", "async function viewComprendre(")' in (ROOT / "tests" / "test_release.py").read_text()
@@ -282,7 +284,7 @@ JS_MUTANTS = [
     ("caveat dropped", "Des campagnes passées, pas des chances d'admission : vous n'avez pas encore de rang", "Voici les chiffres"),
     ("rank asked", "<p class=\"small\">Le jury classe les candidats ;", '<input placeholder="votre rang"><p class="small">Le jury classe les candidats ;'),
     ("position note dropped", "décrivent une position, pas une cause ni des chances", "décrivent la situation"),
-    ("menu entry dropped", '<a href="#/selectivite" data-tab="selectivite">Vraie sélectivité</a>', ""),
+    ("menu entry dropped", '{ href: "#/selectivite", title: "Vraie sélectivité",', '{ href: "#/selectivite-x", title: "Vraie sélectivité",'),
     ("non-placed formations only counted", "\n  ${selApart(d)}\n", "\n  ${fmt(d.non_placees.length)} non placées\n"),
     ("non-placed name unescaped", '<a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}</div><div class="small">Non placée',
      '<a href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}</div><div class="small">Non placée'),
