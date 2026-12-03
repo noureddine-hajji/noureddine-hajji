@@ -5986,3 +5986,19 @@ MUC » and « BTS NRC », the former names families still use, listed every BTS 
 - **A dropped word says nothing more (Codex).** When no formation carries every word (« BTS vente maintenance »), the relaxing rule
   drops one; a dropped concept word loses its « → vente et commerce » chip and only « Ignoré : vente » remains.
 - Red team `scripts/redteam_vente.py` (VE1-VE7, 8 mutants; crafted warehouse + `--real`); `tests/test_vente.py`.
+
+## « Comprendre les chiffres » and a shorter « Mes vœux » (PR T7, owner's answers to the red team of 2 December 2026)
+
+- **One entry for the national figures.** « Comprendre » (wide screen) and « Plus » (phone) listed seven reading aids. Five of them
+  read national figures for analysts (Comprendre l'appel, Vraie sélectivité, Observatoire, Spécialités, Qualité des données): they now
+  sit behind one page, `#/chiffres` « Comprendre les chiffres », which names each page with one sentence and links « Nos chiffres et
+  ceux de Parcoursup ». The menus keep Comparateur, Comprendre les chiffres and Glossaire. Every page keeps its address, its analytics
+  route, its indexable version and its content; opened, it marks the hub's entry in the menus.
+- **Mes vœux on a phone.** Three secondary cards are folded under their title: « Admission et avenir des métiers, côte à côte »
+  (decision 4), « Partager ou imprimer ma liste » and « Transférer sur mon autre appareil ». Their content is unchanged. The list, its
+  reading, « Compléter ma liste » and « Avant de confirmer » stay open. Measured on a Pixel 5 with five vœux on the real warehouse:
+  13.6 screens before, 10.5 after.
+- Red team `scripts/redteam_pages_courtes.py` (PG1-PG6, 15 mutants; PG6 drives the menus and measures the folds in a browser, in the
+  nightly suite and before each merge); `tests/test_pages_courtes.py`. The red teams that listed the menus (navigation U1, appel A6,
+  observatoire OB7) read the hub instead; the guide and transfer browser checks open the folded card before clicking in it.
+

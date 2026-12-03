@@ -441,7 +441,7 @@ const { chromium } = require('playwright');
   p.on("pageerror", (e) => problems.push("pageerror " + e.message));
   const base = "http://127.0.0.1:__PORT__";
   for (const u of ["/", "/#/s/licence", "/#/f/__COD__", "/formation/__COD__", "/#/evolution/__COD__", "/#/parcours", "/#/voeux", "/#/carte",
-                   "/#/metiers", "/#/compare", "/#/comprendre", "/#/selectivite", "/#/specialites", "/#/qualite", "/#/glossaire",
+                   "/#/metiers", "/#/compare", "/#/chiffres", "/#/comprendre", "/#/selectivite", "/#/specialites", "/#/qualite", "/#/glossaire",
                    "/#/calendrier", "/#/profil", "/#/guide", "/#/premiere", "/#/accompagner", "/#/stats", "/a-propos", "/mentions-legales", "/contact"]) {
     await p.goto(base + u); await p.waitForTimeout(u.includes("carte") ? 5000 : 1500); pages++;
     const v = await p.evaluate(() => window.__v || []);
