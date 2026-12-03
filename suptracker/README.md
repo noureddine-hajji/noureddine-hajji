@@ -5983,4 +5983,6 @@ MUC » and « BTS NRC », the former names families still use, listed every BTS 
   « Management commercial opérationnel » match « vente », and the sort counts the word as carried.
 - **Nothing else moves.** Every other gold-set and holdout query gives the same codes in the same order; the gold set (51 queries,
   5 new) and the holdouts (30 and 23, 3 new) pass at 100 %. The new queries failed before (gold 92.2 %, holdout 2 91.3 %).
-- Red team `scripts/redteam_vente.py` (VE1-VE7, 7 mutants; crafted warehouse + `--real`); `tests/test_vente.py`.
+- **A dropped word says nothing more (Codex).** When no formation carries every word (« BTS vente maintenance »), the relaxing rule
+  drops one; a dropped concept word loses its « → vente et commerce » chip and only « Ignoré : vente » remains.
+- Red team `scripts/redteam_vente.py` (VE1-VE7, 8 mutants; crafted warehouse + `--real`); `tests/test_vente.py`.
