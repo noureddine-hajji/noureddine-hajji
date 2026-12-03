@@ -350,6 +350,7 @@ const out = { picks: cases.map(([bac, key]) => { const x = pickVoie(blk, bac, ke
 out.own = rapportDoublettes(blk, { serie: "bt", voie: "stmg_merc", mention: "ab" }).html;
 out.bucket = rapportDoublettes(blk, { serie: "bt", voie: "stmg_rhc", mention: "ab" }).html;
 out.none = rapportDoublettes(blk, { serie: "bt", mention: "ab" }).html;
+out.hostile = rapportDoublettes(blk, { serie: "bt", voie: "sti2d", mention: "ab" }).html;   // audit 7: the own row's label must be escaped
 out.masked = rapportDoublettes({ ...blk, doublettes: { bg: blk.doublettes.bg }, masques: ["bt"] }, { serie: "bt", voie: "stmg_merc", mention: "ab" }).html;
 out.bg = rapportDoublettes(blk, { serie: "bg", spe1: "MATHS", spe2: "SES", voie: "stmg_merc", mention: "ab" }).html;
 out.bgMasked = rapportDoublettes({ ...blk, doublettes: { bt: blk.doublettes.bt }, masques: ["bg"] }, { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab" }).html;
@@ -389,7 +390,7 @@ process.stdout.write(JSON.stringify(out));"""
     none = not mine(o["none"]) and "Indiquez votre série et vos spécialités</a> pour voir le chiffre de votre bac" in o["none"]
     masked = "la formation n'a pas publié son tableau" in o["masked"] and not mine(o["masked"])
     bg = mine(o["bg"]) == ['Mathématiques + SES <span class="estim">vos deux spécialités</span>'] and "Votre ligne dans" not in o["bg"] and "Votre bac dans" not in o["bg"]
-    esc_ok = all("<img" not in o[k] for k in ("own", "bucket", "none", "masked", "bg", "line"))
+    esc_ok = all("<img" not in o[k] for k in ("own", "bucket", "none", "masked", "bg", "line", "hostile")) and "ligne « &lt;img" in o["hostile"]
     query = "voie=stmg_merc" in o["qbt"] and "voie=" not in o["qbg"]
     cell = ("40 %" in o["cell"] or "40,0 %" in o["cell"]) and "20 sur 50" in o["cell"] and "pas encore recoupé avec les chiffres de 2026" in o["cell"] \
         and "&lt;b&gt;Autres" in o["cell"] and "indiquez votre série" in o["cellNone"]
