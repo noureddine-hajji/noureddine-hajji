@@ -41,6 +41,7 @@ POLICY = [
     (r"/formation/[^/]+", PAGE, "indexable formation page (sprint 17): kept by the CDN for one deployment, revalidated by browsers"),
     (r"/metier/[^/]+", PAGE, "indexable job page (sprint 17)"),
     (r"/observatoire", PAGE, "indexable Observatoire page (owner, 2026-11-20): the national overviews, no parameter"),
+    (r"/kit", PAGE, "indexable teachers' kit (PR T9, owner 2026-12-03): the four sessions read from app.js, no parameter"),
     (r"/sitemap\.xml", PAGE, "sitemap (sprint 17)"),
     (r"/robots\.txt", PAGE, "robots.txt (sprint 17)"),
     (r"/api/lycees", None, "sets its own day-long public cache"),

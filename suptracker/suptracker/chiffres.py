@@ -13,9 +13,48 @@ know, never "chance" except to say the site does not give one, every string esca
 from __future__ import annotations
 
 import html
-from . import config
+from datetime import date
+
+from . import calendrier, config
 
 CHECKED = "16 novembre 2026"
+FICHE_YEAR_SEEN = 2025        # the year the fiches read on CHECKED printed ("… d'accès à cette formation en 2025")
+MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
+
+
+def fr_day(iso: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{'1er' if d.day == 1 else d.day} {MOIS[d.month - 1]} {d.year}"
+
+
+def nouvelle_campagne(cal: dict | None = None) -> str:
+    """PR T9 (owner, 2026-12-03): what changes when the next campaign's fiches open. The opening date only when the official
+    calendar prints it identically in every version (`calendrier`, else « à vérifier »); the fiche's year is the one read on the
+    fiches (FICHE_YEAR_SEEN, one campaign before theirs), the site's from config.YEARS: never a typed year. The « selon mon profil »
+    block is named as Parcoursup's own tool, our zones as our own reading, the fiche prevails."""
+    try:
+        cal = cal if cal is not None else calendrier.calendar()
+    except Exception:                      # noqa: BLE001 - the page never fails for the calendar: the date is then « à vérifier »
+        cal = {}
+    camp = cal.get("campagne")
+    ev = next((e for e in cal.get("evenements") or [] if e.get("key") == "carte"), None)
+    latest = config.YEARS[-1]
+    if not camp:
+        return ""
+    when = (f"Le {esc(fr_day(ev['debut']))}, Parcoursup ouvre la carte des formations {esc(camp)}."
+            if ev and ev.get("verifie") and ev.get("debut") else
+            f"La date d'ouverture de la carte des formations {esc(camp)} est à vérifier sur parcoursup.gouv.fr.")
+    newer = (f"<p>Chaque fiche donne les chiffres de la campagne précédente : celles lues le {esc(CHECKED)} montraient ceux de "
+             f"{esc(FICHE_YEAR_SEEN)}. Les fiches de la campagne {esc(camp)} devraient donc montrer ceux de {esc(camp - 1)}. Les chiffres "
+             f"de SupCompass s'arrêtent à {esc(latest)}. Ceux de {esc(camp - 1)} seront ajoutés après leur publication par le ministère.</p>"
+             if camp - 1 > latest else "")
+    return f"""<h2>Les fiches de la campagne {esc(camp)}</h2>
+<p>{when}</p>
+{newer}
+<p>Sur la fiche, le bloc « selon mon profil » est un outil de Parcoursup. Il donne des chiffres pour votre type de bac, pour les
+lycéens de terminale seulement.</p>
+<p>Nos repères (sécurité, cible, ambitieux) sont calculés par SupCompass, à partir des mentions des admis publiées par le ministère.
+Ils ne reprennent pas le calcul de ce bloc. Si les deux ne disent pas la même chose, la fiche fait foi.</p>"""
 
 
 def esc(s) -> str:
@@ -52,8 +91,11 @@ effectifs.</li>
 <li>Ils ne comptent pas toujours les mêmes personnes : tous les candidats, ou seulement les lycéens de terminale.</li>
 <li>Ils ne portent pas toujours sur la même année. SupCompass indique l'année de chaque chiffre.</li>
 <li>Le taux d'accès officiel est repris tel quel. Nos estimations sont signalées comme telles.</li>
+<li>Le bloc « selon mon profil » de la fiche et nos repères ne sont pas calculés de la même façon.</li>
 </ul>
+{nouvelle_campagne()}
 <p>En cas de doute, la fiche Parcoursup de la formation fait foi. Pour en parler à quelqu'un, voyez
 <a href="/#/info/aide">Se faire aider</a>.</p>
 <p class="muted small">Contenu de la fiche Parcoursup vérifié le {esc(CHECKED)}. La présentation de la fiche peut changer
-d'une campagne à l'autre.</p>"""
+d'une campagne à l'autre. La date d'ouverture de la carte des formations vient du calendrier officiel publié sur parcoursup.gouv.fr,
+qui fait foi.</p>"""

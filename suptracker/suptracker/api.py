@@ -43,6 +43,7 @@ from . import glossary as G
 from . import evidence as EV
 from . import calibration as CAL
 from . import calendrier as CALR
+from . import kit as KIT
 from . import cereq as CQ
 from . import seo as SEO
 from . import doublettes as DBL
@@ -1755,6 +1756,14 @@ def observatoire_page(request: Request):
     src = next(x["url"] for x in SRC.SOURCES if x["key"] == "parcoursup")
     head = SEO.head_tags(SEO.observatoire_title(d), SEO.observatoire_description(d), url, True, SEO.observatoire_ld(d, url, src))
     return Response(SEO.page(_shell(), head, SEO.observatoire_body(d)), media_type="text/html")
+
+
+@app.api_route("/kit", methods=["GET", "HEAD"], include_in_schema=False)
+def kit_page(request: Request):
+    """PR T9 (owner, 2026-12-03): the teachers' kit readable without the script and in the sitemap (kit.py, one source: app.js)."""
+    url = f"{_base(request)}/kit"
+    head = SEO.head_tags(f"{KIT.TITLE} : préparer ses vœux Parcoursup | {SEO.SITE}", KIT.description(), url, True, KIT.ld(url))
+    return Response(SEO.page(_shell(), head, KIT.body()), media_type="text/html")
 
 
 @app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)

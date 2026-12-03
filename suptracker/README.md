@@ -6024,3 +6024,35 @@ MUC » and « BTS NRC », the former names families still use, listed every BTS 
   every 15th real job). RC2 checks the countdown against an oracle written another way on 4,011 calendars. RC4 checks the kit's period
   against an interval oracle on 2,011 calendars. RC6 is a browser check, in the nightly suite and before each merge. The test file is
   `tests/test_reperes.py`. Red team TF5 now sums the kit's minutes instead of reading fixed durations.
+
+## Public pages before the map opens (PR T9, owner's choices of 3 December 2026)
+
+- **« Nos chiffres » and the 2027 fiches.** A new section, « Les fiches de la campagne 2027 », gives the map's opening date only when
+  the official calendar verifies it (« Le 17 décembre 2026 »); otherwise it says « à vérifier sur parcoursup.gouv.fr ». It explains
+  that each fiche gives the previous campaign's figures. Those read on 16 November 2026 showed 2025. The 2027 fiches should show 2026,
+  while SupCompass stops at its latest published year (read from `config.YEARS`, never typed). It names the fiche's « selon mon
+  profil » block as Parcoursup's own tool, for students in terminale only. It says our zones are our own reading, that the two are not
+  calculated the same way, and that the fiche prevails. The simulator's exact wording could not be read from the build environment
+  (the Parcoursup hosts refuse it), so the page names only what the saved fiches show.
+- **« Enregistrer mon profil » always in sight.** The save bar of « Mon profil » sticks to the bottom of the screen, above the phone's
+  tab bar. On a Pixel 5 it sits on the first screen and stays there while the form scrolls.
+- **A shorter « Réussir et poursuivre ».** The « licence → master » card shows the 5 masters with the most admits first. The others
+  are under « Voir les N autres masters », and none is lost. The AI exposure and human complementarity columns moved into « Détail du
+  calcul », with every master and the explanation of the ranges. On a phone the tab went from 17.9 to 9.6 screens (a big licence) and
+  from 13.0 to 9.7 screens.
+- **A public `/kit`.** The teachers' kit has an address that can be read without JavaScript and is in the sitemap. The address shows
+  the introduction, then the four sessions with their period, their timed steps, the students' three actions and their check list. It
+  has its own LearningResource JSON-LD and the page cache policy. The kit has ONE source, the page code: `kit.py` reads `KIT_INTRO`,
+  `KIT_SESSIONS` and `KIT_ORDER` from `app.js` with a strict reader that refuses anything outside its subset. When the script loads,
+  the app draws the full kit over it.
+- **Richer indexable formation pages.** `/formation/<code>` adds « Qui sont les admis » (the published shares of the new bacheliers
+  admitted, by bac and by mention). It also adds « Le rapport public du jury » when the formation's OWN report of the page's campaign
+  is cross-checked: the total, then one stacked table per bac with the published counts and the rate they give. Masked bacs are said,
+  and the source is credited. Another session's report or an unchecked one is never shown. Names are printed without their double
+  spaces, the related formations' too. Report labels go through `seo.rp_label`, the twin of `rpLabel`.
+- Red team `scripts/redteam_pages_publiques.py` (PP1-PP6, 23 mutants). PP2 compares `kit.py`'s reading with Node's evaluation of the
+  same lines of `app.js`. PP4 re-derives every report row from `core.rapport_doublette` (not through `rapports.for_formation`) on 50
+  real formations, every masked case and the names with double spaces. PP6 is a browser check (the save bar on a Pixel 5 in light and
+  dark, `/kit` and a formation page without JavaScript), in the nightly suite and before each merge. The test file is
+  `tests/test_pages_publiques.py`. `redteam_licence_master.py` checks the 5 + folded layout on a crafted 7-master licence (6 new
+  mutants), and `redteam_seo.py` lists `/kit` in the sitemap and the router.

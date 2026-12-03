@@ -258,6 +258,36 @@ HOSTILE = {"status": "ok", "etab_label": "<b>Univ</b>", "discipline_label": "Sci
                 "insertion": {"sortants": 6, "taux_emploi": None, "taux_stable": None, "promo": "2022", "regroupe": True}}]}
 
 
+# PR T9: seven masters (most admits first, as served): five in the table, two under « Voir les 2 autres masters »
+BIG = {**HOSTILE, "mentions": [{**HOSTILE["mentions"][1], "mention": f"MASTER {k}", "n_accept": 70 - k} for k in range(1, 8)]}
+
+
+def big_layout(html: str) -> list[str]:
+    """PR T9: the 5 masters with the most admits first, the others folded and counted, nothing lost; the AI exposure and
+    human complementarity columns only inside the closed « Détail du calcul » (every master listed there)."""
+    probs = []
+    i = html.find('<details class="lm-more">')
+    main = html[:i] if i >= 0 else html
+    more = html[i:html.find("</details>", i)] if i >= 0 else ""
+    names = lambda h: re.findall(r"<td><strong>(MASTER \d)</strong>", h)  # noqa: E731
+    if names(main) != [f"MASTER {k}" for k in range(1, 6)]:
+        probs.append(f"first table {names(main)}")
+    if "Voir les 2 autres masters" not in more or names(more) != ["MASTER 6", "MASTER 7"]:
+        probs.append(f"folded {names(more)}")
+    j = html.find('<details class="more-card">')
+    k = html.find("</details>", j)
+    if j < 0 or "Détail du calcul" not in html[j:j + 200]:
+        probs.append("no closed « Détail du calcul »")
+    for w in ("IA générative (OIT)", "Complémentarité humaine", "Débouchés directs de cette licence"):
+        if j < 0 or html.find(w) < j or html.find(w) > k:
+            probs.append(f"{w!r} outside « Détail du calcul »")
+    if j >= 0 and names(html[j:k]) != [f"MASTER {n}" for n in range(1, 8)]:
+        probs.append("« Détail du calcul » does not list every master")
+    if re.search(r"<details[^>]*\bopen\b", html):
+        probs.append("a fold opened by default")
+    return probs
+
+
 def render(js: str):
     node = shutil.which("node")
     if not node:
@@ -265,7 +295,7 @@ def render(js: str):
     helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ")))
     prog = (helpers + "\nconst META = {methodology: {}}; const tip = () => '';\n" + block(js)
             + "\nconst P = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify(P.map(licenceMasterCard)));")
-    r = nodefile.run([node, "-e", prog], input=json.dumps([HOSTILE, None, {"status": "non_rattachee", "reason": "<i>x</i>"}]),
+    r = nodefile.run([node, "-e", prog], input=json.dumps([HOSTILE, None, {"status": "non_rattachee", "reason": "<i>x</i>"}, BIG]),
                        capture_output=True, text=True, timeout=60)
     return ("__error__" + r.stderr[-300:]) if r.returncode else r.stdout
 
@@ -277,7 +307,8 @@ def ui(js: str) -> tuple[bool, str]:
         return wired, "node not installed"
     if out.startswith("__error__"):
         return False, out
-    html, none, status = json.loads(out)
+    html, none, status, big = json.loads(out)
+    layout = big_layout(big) + (["three masters folded"] if "lm-more" in html else [])
     leaks = re.findall(r"<(?:script|img|b|i)\b", html + status)
     flat = html.replace(" ", " ").replace("\xa0", " ")
     words = all(w in flat for w in ("Admis : des personnes", "pas des personnes", "métiers non documentés", "non publié",
@@ -287,8 +318,8 @@ def ui(js: str) -> tuple[bool, str]:
                                     "1 incertains", "promotions regroupées", "orthographe différente", "Débouchés directs de cette licence",
                                     "MonMaster 2025", "promotion 2023", "taux non publié", 'data-label="Admis"'))
     banned = [w for w in ("probabilit", "tes chances", "vos chances", "garanti", "moyenne des métiers", "score global") if w in flat.lower()]
-    ok = wired and not leaks and words and not banned and none == ""
-    return ok, f"raw tags {leaks[:3]}; wording and figures {words}; banned {banned}; wired {wired}"
+    ok = wired and not leaks and words and not banned and none == "" and not layout
+    return ok, f"raw tags {leaks[:3]}; wording and figures {words}; banned {banned}; wired {wired}; layout {layout}"
 
 
 @check("L5 page (card run with Node on hostile data): escaped, units, ranges, non documentés, no chance wording")
@@ -316,6 +347,13 @@ UI_MUTANTS = [
     ("no chance caveat", "pas des chances d'admission ou d'emploi", "vos chances d'admission"),
     ("year printed with a thousands separator", "(MonMaster ${esc(x.session)})", "(MonMaster ${fmt(x.session)})"),
     ("masked rate shown as a dash", "'<span class=\"muted\">taux non publié</span>'", "\"—\""),
+    # PR T9: five first, the others folded and counted, the AI columns in « Détail du calcul »
+    ("every master in the first table", "const first = x.mentions.slice(0, LM_FIRST)", "const first = x.mentions"),
+    ("folded masters dropped", "${rest.map(row).join(\"\")}", ""),
+    ("folded masters miscounted", "Voir les ${fmt(rest.length)} autres masters", "Voir les autres masters"),
+    ("AI columns back in the open", '<details class="more-card"><summary>Détail du calcul : IA générative et complémentarité humaine</summary>', "<div>"),
+    ("« Détail du calcul » opened by default", '<details class="more-card">', '<details class="more-card" open>'),
+    ("only the first masters in « Détail du calcul »", "${x.mentions.map(iaRow).join(\"\")}", "${first.map(iaRow).join(\"\")}"),
 ]
 
 
