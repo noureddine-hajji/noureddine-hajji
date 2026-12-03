@@ -62,7 +62,7 @@ GRID_SHORT = (9.2, 11.0, 12.6, 13.9, 15.3, 17.2)
 TWINS = ("MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam", "localAverage",
          "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "SAME_ZONE_ACCESS_GAIN", "VX_SITUATED", "wilsonCI", "zoneOf",
          "isNum", "classifyZone", "isLarge", "seriesPos", "tauxZone", "lire", "relire", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
-         "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "POOL_KEYS", "unpool", "planBLocal", "completerLocal", "carteZonesLocal")
+         "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "planBLocal", "completerLocal", "carteZonesLocal")
 DISPATCH = r"""
 const F = { stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos };
 let raw = ""; process.stdin.on("data", (x) => (raw += x)); process.stdin.on("end", () => {
@@ -546,7 +546,7 @@ def completer_ok(c: Ctx, js: str, completer=VX.completer) -> tuple[bool, str]:
         for a, b in zip(gf, wf):
             n_sugg += len(b["formations"])
             if a["n_candidates"] != b["n_candidates"] or len(a["formations"]) != len(b["formations"]) or any(
-                    not close(x.get(k), y.get(k)) for x, y in zip(a["formations"], b["formations"]) for k in VIEW_KEYS):
+                    not close(x.get(k), y.get(k)) for x, y in zip(a["formations"], b["formations"]) for k in VIEW_KEYS + ("loin",)):   # PR T5: the far flag too
                 bad.append((ids, prof, academie, paid, b["filiere"], [x.get("cod_aff_form") for x in a["formations"]],
                             [y["cod_aff_form"] for y in b["formations"]], a["n_candidates"], b["n_candidates"]))
         if len(bad) > 3:
