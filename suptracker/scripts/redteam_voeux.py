@@ -400,7 +400,8 @@ def _rows(con, dkey, mention, tk, academie, serie):
 
 def ref_completer(con, ev, *, serie, dkey, mention, academie, include_paid, limit=3):
     """The red team's own suggestions: safety read with certainty, same programme, solid reading, not listed, not the same
-    concours pool, paid only on request, 2 per establishment, 3 per filière, académie then nearest vœu (independent code)."""
+    concours pool, paid only on request, 2 per establishment, 3 per filière, entirely remote last, then académie then nearest
+    vœu (independent code)."""
     needed = not any(v.get("zone") == "securite" and v.get("uncertain") is False for v in ev["voeux"])
     if not needed:
         return {"needed": False, "groups": {}, "hidden": 0}
@@ -426,8 +427,10 @@ def ref_completer(con, ev, *, serie, dkey, mention, academie, include_paid, limi
                 hidden += 1
                 continue
             d = [x for x in (_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in mine) if x is not None]
-            ok.append((0 if academie and f["academie"] == academie else 1, min(d) if d else float("inf"), PB._tiebreak(f["cod_aff_form"]), f))
-        ok.sort(key=lambda x: x[:3])
+            # PR T5 (owner's decision 8): a formation taught entirely at a distance comes after every other one
+            ok.append((f.get("distance") == "totale", 0 if academie and f["academie"] == academie else 1, min(d) if d else float("inf"),
+                       PB._tiebreak(f["cod_aff_form"]), f))
+        ok.sort(key=lambda x: x[:4])
         out, seen = [], {}
         for *_, f in ok:
             k = (f["etablissement"], f["ville"])
