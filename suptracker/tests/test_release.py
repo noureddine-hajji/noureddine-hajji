@@ -70,6 +70,9 @@ FEATURE_ENTRY_POINTS = {
     "recherche_unique": ("app.js", "async function doSearch("),
     "observatoire": ("app.js", "async function viewObservatoire("),
     "comprendre_chiffres": ("app.js", "function viewChiffres("),
+    "salaire_metier_tuile": ("app.js", "function metierSalaireTile("),
+    "compte_a_rebours": ("app.js", "function calNext("),
+    "kit_par_periode": ("app.js", "function kitPhase("),
 }
 
 

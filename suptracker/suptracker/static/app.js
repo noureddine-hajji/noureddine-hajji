@@ -1072,6 +1072,7 @@ function viewHome() {
   $view.innerHTML = `<section class="hero"><h1>Trouvez votre voie après le bac</h1>
     <p>Les chiffres officiels de Parcoursup ${yearsSpan()}, expliqués simplement. Des repères pour choisir, jamais des pronostics.</p>
     ${homeCta()}${homeReo()}</section>
+  <p class="cal-next small home-cal" data-cal-next hidden></p>
   ${homeProfile()}
   ${guideCard()}
   <div class="doors">
@@ -1089,6 +1090,7 @@ function viewHome() {
     <div class="toolbar">${HOME_EXAMPLES.map((e) => `<a class="badge" href="#/s/${encodeURIComponent(e)}">${esc(e)}</a>`).join("")}</div>
     ${n ? `<p><a href="#/voeux">Vous avez ${n} formation${n > 1 ? "s" : ""} dans votre liste →</a></p>` : ""}</div>`;
   $view.dataset.rendered = "home";
+  calFill("home");                                                      // PR T8: the next official step, under the hero
 }
 
 
@@ -5523,12 +5525,14 @@ async function viewVoeux() {
   const { serie, mention } = prof;
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? ` ${esc(speName(p.spe1 || "MATHS"))} + ${esc(speName(p.spe2 || "SES"))}` : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
+    <p class="cal-next small no-print" data-cal-next hidden></p>
     <p class="small">Lue pour votre profil actuel : ${who}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}</div>${APP_SECTION}${transferCard()}`;
     $view.dataset.rendered = "voeux:0";
     loadAppVoeux("voeux:0");
+    calFill("voeux:0");                                                 // PR T8: the next official step
     bindTransfer();                                                     // Codex (PR 18): an apprenticeship-only list travels too
     return;
   }
@@ -5578,6 +5582,7 @@ async function viewVoeux() {
     $view.querySelector("section.summary").insertAdjacentHTML("afterend", '<section class="card" id="vx-completer" aria-live="polite"><p class="muted small">Recherche de vœux de sécurité dans les filières de votre liste…</p></section>');
     loadCompleter(qs, marker, rate, false, prof);
   }
+  calFill(marker);                                                      // PR T8: the next official step
   loadVerifier(ids, marker, { noms: Object.fromEntries(d.voeux.filter((v) => v.status !== "absente").map((v) => [v.cod_aff_form, v.etablissement])),
     securite: L.messages.some((m) => m.code === "aucune_securite") ? "aucune" : "ok" });
   // PR 1.2b (owner, 2026-11-29): the site's success indicator, oui / non only, the server keeps the first of the day
@@ -6100,6 +6105,19 @@ function metierSalairesCard(x) {
     <p class="muted small">Salaire net par mois, ramené à un temps plein, en moyenne : quelques très hauts salaires tirent la moyenne vers le haut, et l'Insee ne publie pas de médiane par profession. « Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi. Les professions sont celles de la nomenclature officielle reliée à ce métier : elles regroupent parfois d'autres métiers proches. Ce sont des salaires passés, pas ce que vous gagnerez.${x.moins_sur ? " Le lien entre ce métier et ses codes officiels a été fait par son nom : il est moins sûr." : ""}</p>
     <p class="muted small">Source : Insee, salaires dans le secteur privé et dans la fonction publique par catégorie socioprofessionnelle détaillée (licence ouverte) ; lien métier-profession : tables officielles de France Travail et de la Dares.</p></div>`;
 }
+// PR T8 (owner, 2026-12-02 decision 5; 2026-12-03: « les deux », private AND public): L'essentiel's « Salaire » tile = the RANGE of the
+// published Insee means of the job's professions (the « Combien on gagne » card's `fourchette`), each sector with its own year;
+// never an average computed here, never « vous gagnerez »; no figure = said in words (à son compte / pas de salaire publié)
+function metierSalaireTile(d, tile) {
+  const x = d.salaires;
+  if (!x) return "";
+  if (x.status !== "ok") return tile("salaires", "Salaire", "—", x.status === "a_son_compte" ? "surtout exercé à son compte : pas de salaire publié" : "pas de salaire publié par l'Insee");
+  const fr = x.fourchette || {}, an = x.annees || {};
+  const span = (r) => (r[0] === r[1] ? salEur(r[0]) : `${fmt(r[0])} à ${salEur(r[1])}`);
+  const line = (k, label) => (fr[k] ? `<span class="sal-tl"><span class="sal-tk">${label}${an[k] ? ` ${esc(an[k])}` : ""}</span>${span(fr[k])}</span>` : "");
+  return tile("salaires", "Salaire", `<span class="text">${line("prive", "Privé")}${line("public", "Fonction publique")}</span>`,
+    `net par mois, temps plein, moyennes par profession (Insee)${x.moins_sur ? ", lien moins sûr" : ""}`);
+}
 function metierSources(d) {
   const inner = `${emploi2030Card(d.emploi2030)}${bmoCard(d.bmo)}${iaCard(d.ia)}${codesCard(d.codes)}`;
   return inner.trim() ? `<details class="more-card src-cards"><summary>Les chiffres par source : emploi en 2030, recrutements, IA, codes officiels</summary>${inner}</details>` : "";
@@ -6144,6 +6162,7 @@ async function viewMetier(id, from = "") {
   const summary = `<section class="card summary" aria-label="L'essentiel en 30 secondes"><h2>L'essentiel</h2><div class="sum-grid">
       ${tile("formations", "Niveau minimum", d.niveau_acces_min ? esc(d.niveau_acces_min) : "—", "d'après l'Onisep")}
       ${metierDepartTile(d, tile, nForm)}
+      ${metierSalaireTile(d, tile)}
       ${robustesseTile(d.robustesse)}
       ${metierIaTile(d, tile, iaSpan)}
       ${metierEmploiTile(d, tile, r2030, n2030)}
@@ -7020,12 +7039,14 @@ async function viewReorientation(dArg, mArg) {
 // Mes vœux outside terminale: the estimated access of each vœu, no zone tiles, no alert, no Plan B, no "Compléter ma liste"
 async function viewVoeuxReo(ids, prof) {
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
+    <p class="cal-next small no-print" data-cal-next hidden></p>
     <p class="small">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/reorientation">Modifier dans « Je me réoriente »</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche ou depuis « Je me réoriente » (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux).</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}</div>${APP_SECTION}${transferCard()}`;
     $view.dataset.rendered = "voeux:0";
     loadAppVoeux("voeux:0");
+    calFill("voeux:0");                                                 // PR T8: the next official step
     bindTransfer();                                                     // Codex (PR 18): an apprenticeship-only list travels too
     return;
   }
@@ -7061,6 +7082,7 @@ async function viewVoeuxReo(ids, prof) {
     ${rows}</table></div>
     <p class="muted small">${REO_METHOD} Pas d'estimation sous ${d.min_candidats} candidats hors terminale.</p>
     <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie seulement les codes des formations ; rien n'en est enregistré sur le serveur.</p>${howto}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${robVoeuxCard(d.voeux)}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
+  calFill(marker);                                                      // PR T8: the next official step
   loadVerifier(ids, marker, { noms: Object.fromEntries(d.voeux.filter((v) => v.status === "ok").map((v) => [v.cod_aff_form, v.etablissement])), securite: null });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list
@@ -7091,13 +7113,53 @@ function calState(e, today) {
   if (e.debut <= today) return "en_cours";
   return "a_venir";
 }
+// PR T8 (owner, 2026-12-03): the countdown to the next step of the OFFICIAL calendar, on the home, Mes vœux, the calendar and the
+// kit. ONE reading (`calNext`): the steps come in the calendar's order; a step already started or passed sends every earlier one
+// behind it (an unread date before it is past too); the first later step is the next. A next step whose date is not verified
+// (`verifie` false: the versions disagree or its weekday is wrong) gets NO countdown, only « à vérifier sur parcoursup.gouv.fr ».
+// Computed in the browser from /api/calendrier (no parameter, shared cache): nothing about the student is sent.
+function calNext(d, today) {
+  const ev = (d && d.evenements) || [];
+  let last = -1, now = null;
+  ev.forEach((e, i) => {
+    const st = calState(e, today);
+    if (st === "passe" || st === "en_cours") last = i;
+    if (st === "en_cours") now = e;                                   // the latest started step is the most precise
+  });
+  const e = ev[last + 1] || null;
+  if (!ev.some((x) => x.verifie)) return { status: "illisible", now: null, next: null };
+  if (!e) return { status: last >= 0 && calState(ev[last], today) === "passe" ? "fini" : "en_cours", now, next: null };
+  return { status: e.verifie ? "compte" : "a_verifier", now, next: e, jours: e.verifie ? daysBetween(today, e.debut) : null };
+}
+const calJours = (n) => (n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dans ${fmt(n)} jours`);
+// the countdown in words; `link` adds « Tout le calendrier » (not on the calendar page itself)
+function calLine(d, today, link = true) {
+  const c = calNext(d, today);
+  const all = link ? ' <a href="#/calendrier">Tout le calendrier</a>' : "";
+  if (c.status === "illisible") return link ? "" : "Les dates officielles n'ont pas pu être lues : vérifiez-les sur parcoursup.gouv.fr.";
+  if (c.status === "fini") return `La campagne Parcoursup ${esc(d.campagne)} est terminée.${all}`;
+  const now = c.now ? `En ce moment : <strong>${esc(c.now.libelle)}</strong>${c.now.fin ? `, jusqu'au ${esc(frDate(c.now.fin))}` : ""}. ` : "";
+  if (!c.next) return `${now}${all}`.trim();
+  if (c.status === "a_verifier") return `${now}Prochaine étape : <strong>${esc(c.next.libelle)}</strong>. Sa date est à vérifier sur parcoursup.gouv.fr.${all}`;
+  return `${now}Prochaine étape ${calJours(c.jours)} : <strong>${esc(c.next.libelle)}</strong>, ${esc(frDate(c.next.debut))}.${all}`;
+}
+let calP = null;
+const calLoad = () => (calP = calP || api("/api/calendrier").catch((e) => { calP = null; throw e; }));
+// fills a `<p class="cal-next" data-cal-next>` slot once the calendar is read; a failed read leaves nothing (the page works without it)
+async function calFill(marker) {
+  let d;
+  try { d = await calLoad(); } catch (_) { return; }
+  if ($view.dataset.rendered !== marker) return;
+  const line = calLine(d, localIso());
+  $view.querySelectorAll("[data-cal-next]").forEach((el) => { el.innerHTML = line; el.hidden = !line; });
+}
 async function viewCalendrier() {
   const marker = "calendrier";
   $view.dataset.rendered = marker;
   const d = await api("/api/calendrier");
   if ($view.dataset.rendered !== marker) return;
   const today = localIso();
-  const next = d.evenements.find((e) => ["en_cours", "a_venir"].includes(calState(e, today)));
+  const cn = calNext(d, today), next = cn.now || cn.next;          // the step in progress, else the next one
   const when = (e) => (!e.verifie ? `<span class="muted">date à vérifier sur parcoursup.gouv.fr</span>`
     : e.fin ? `du ${esc(frDate(e.debut))} au ${esc(frDate(e.fin))}` : esc(frDate(e.debut)));
   const STATE = { passe: "passé", en_cours: "en cours", a_venir: "à venir", inconnu: "date à vérifier" };
@@ -7110,11 +7172,7 @@ async function viewCalendrier() {
   };
   const steps = Object.keys(d.etapes).map(Number).sort((a, b) => a - b);
   const nOk = d.evenements.filter((e) => e.verifie).length;
-  const head = !nOk ? "Les dates officielles n'ont pas pu être lues : vérifiez-les sur parcoursup.gouv.fr."
-    : next ? (next.debut <= today ? `En ce moment : <strong>${esc(next.libelle)}</strong>.`
-    : `Prochaine étape dans ${fmt(daysBetween(today, next.debut))} jour${daysBetween(today, next.debut) > 1 ? "s" : ""} : <strong>${esc(next.libelle)}</strong>, ${esc(frDate(next.debut))}.`)
-    : nOk === d.evenements.length ? "La campagne Parcoursup " + esc(d.campagne) + " est terminée."
-    : "Certaines dates n'ont pas pu être lues : vérifiez-les sur parcoursup.gouv.fr.";
+  const head = calLine(d, today, false) + (nOk && nOk < d.evenements.length ? " Certaines dates n'ont pas pu être lues : vérifiez-les sur parcoursup.gouv.fr." : "");
   $view.innerHTML = `<div class="card"><h1>Calendrier Parcoursup ${esc(d.campagne)}</h1>
     <p>${head}</p>
     <div class="toolbar no-print">${nOk ? `<a class="btnlink" href="/api/calendrier.ics">Ajouter ces dates à mon agenda (.ics)</a>` : ""}<button type="button" id="cal-print">Imprimer</button><a href="#/portes-ouvertes">Portes ouvertes et webinaires près de chez moi</a><a href="#/apres-juin">Après le 1er juin : les réponses</a></div>
@@ -7545,24 +7603,101 @@ async function viewTransfert(raw) {
 
 // ---- PR 17 (owner, 2026-11-27): the teacher's kit for a one-hour class session. Our own words, no figure; the site's address as a
 // QR code (drawn in the browser); the students' sheet prints on its own page. Nothing is asked about a student.
-const KIT_STEPS = [
-  ["5 min", "Présenter le site", "SupCompass lit les chiffres officiels de Parcoursup. Il montre où se situaient les admis des années passées : des repères, jamais des chances d'admission. Il ne crée pas de compte."],
-  ["10 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée. La moyenne est facultative et reste dans son navigateur."],
-  ["15 min", "Explorer et choisir", "Les élèves cherchent des formations par mot, par ville ou sur la carte. Ils en ajoutent trois à cinq à « Mes vœux » et ouvrent la fiche de chacune."],
-  ["10 min", "Lire sa liste", "Dans « Mes vœux », chacun regarde ses zones. La liste contient-elle au moins un vœu de sécurité ? La carte « Avant de confirmer » rappelle les dates à ne pas manquer."],
-  ["10 min", "Préparer la suite", "Chacun note les portes ouvertes de sa liste et les ajoute à son agenda. Il repère les attendus de chaque formation pour son projet motivé."],
-  ["5 min", "Emporter sa liste", "Rien n'est enregistré sur un serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille, « Partager ou imprimer ma liste »."],
-];
-const KIT_CHECK = ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité", "J'ai ouvert la fiche Parcoursup de chaque formation",
-  "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ma liste sur mon téléphone ou je l'ai partagée"];
-async function viewKit() {
+// PR T8 (owner, 2026-12-03): one session per period of the official calendar, chosen by `kitPhase` (the verified dates only; an
+// unread date = the first session, said) and changeable by the teacher. Each session: one hour, our own words, no figure; the
+// students' sheet = the site's address as a QR code, the session's THREE actions and a short check list, on one printed page.
+const KIT_SESSIONS = {
+  decouvrir: {
+    titre: "Avant l'ouverture des vœux", quand: "de l'ouverture de la carte des formations à l'inscription sur Parcoursup",
+    steps: [
+      ["5 min", "Présenter le site", "SupCompass lit les chiffres officiels de Parcoursup. Il montre où se situaient les admis des années passées : des repères, jamais des chances d'admission. Il ne crée pas de compte."],
+      ["10 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée. La moyenne est facultative et reste dans son navigateur."],
+      ["20 min", "Explorer et choisir", "Les élèves cherchent des formations par mot, par ville ou sur la carte. Ils en ajoutent trois à cinq à « Mes vœux » et ouvrent la fiche de chacune."],
+      ["10 min", "Lire sa liste", "Dans « Mes vœux », chacun regarde ses zones. La liste contient-elle au moins un vœu de sécurité ? La carte « Avant de confirmer » rappelle les dates à ne pas manquer."],
+      ["10 min", "Préparer la suite", "Chacun note les portes ouvertes de sa liste et les ajoute à son agenda. Il repère les attendus de chaque formation pour son projet motivé."],
+      ["5 min", "Emporter sa liste", "Rien n'est enregistré sur un serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille, « Partager ou imprimer ma liste »."],
+    ],
+    actions: ["Remplir « Mon profil »", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité", "Noter les portes ouvertes de ma liste"],
+    check: ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité", "J'ai ouvert la fiche Parcoursup de chaque formation",
+      "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ma liste sur mon téléphone ou je l'ai partagée"],
+  },
+  voeux: {
+    titre: "Pendant la saisie des vœux", quand: "de l'ouverture des inscriptions au dernier jour pour formuler ses vœux",
+    steps: [
+      ["5 min", "Rappeler le cadre", "Les vœux se formulent sur Parcoursup, pas sur SupCompass. Le site aide à relire sa liste : des repères, jamais des chances d'admission."],
+      ["10 min", "Vérifier son profil", "Chaque élève relit « Mon profil » : son bac, ses spécialités ou sa voie, sa mention visée. Une erreur change la lecture de toute sa liste."],
+      ["15 min", "Relire sa liste", "Dans « Mes vœux », chacun regarde ses zones. Sans vœu de sécurité, « Compléter ma liste » propose des formations de la même filière."],
+      ["15 min", "Lire les fiches", "Pour chaque vœu, l'élève ouvre la fiche Parcoursup : attendus, frais, lieu, critères du jury. La fiche fait foi."],
+      ["10 min", "Commencer ses projets motivés", "La page « Préparer mes projets de formation motivés » rassemble les attendus et les critères de chaque vœu. L'élève écrit lui-même son texte."],
+      ["5 min", "Emporter sa liste", "Rien n'est enregistré sur un serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille, « Partager ou imprimer ma liste »."],
+    ],
+    actions: ["Relire « Mon profil »", "Avoir au moins un vœu de sécurité dans « Mes vœux »", "Formuler mes vœux sur Parcoursup avant le dernier jour"],
+    check: ["Mon profil est juste", "Ma liste contient au moins un vœu de sécurité", "J'ai lu la fiche Parcoursup de chaque vœu",
+      "J'ai commencé mes projets motivés", "J'ai transféré ma liste sur mon téléphone ou je l'ai partagée"],
+  },
+  confirmer: {
+    titre: "Avant la confirmation des vœux", quand: "du dernier jour pour formuler ses vœux au dernier jour pour les confirmer",
+    steps: [
+      ["5 min", "Rappeler la date", "Chaque vœu se confirme sur Parcoursup, avant la date du calendrier officiel. La carte « Avant de confirmer » de « Mes vœux » la rappelle."],
+      ["10 min", "Relire sa liste", "Dans « Mes vœux », chacun relit ses zones et les règles de la liste. Il vérifie qu'il garde au moins un vœu de sécurité."],
+      ["15 min", "Finir ses projets motivés", "La page « Préparer mes projets de formation motivés » rappelle les attendus de chaque vœu. L'élève relit son texte, qu'il a écrit lui-même."],
+      ["15 min", "Compléter son dossier", "Sur Parcoursup, l'élève vérifie les pièces demandées par chaque formation. La fiche de la formation fait foi."],
+      ["10 min", "Noter la suite", "L'élève ajoute les dates du calendrier à son agenda. Il lit la page « Après le 1er juin » : elle explique les réponses."],
+      ["5 min", "Emporter sa liste", "Rien n'est enregistré sur un serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille, « Partager ou imprimer ma liste »."],
+    ],
+    actions: ["Relire « Mes vœux » et la carte « Avant de confirmer »", "Finir mes projets motivés", "Confirmer chaque vœu sur Parcoursup avant le dernier jour"],
+    check: ["Ma liste contient au moins un vœu de sécurité", "Mes projets motivés sont relus", "Mon dossier Parcoursup est complet",
+      "Chaque vœu est confirmé sur Parcoursup", "J'ai noté les dates des réponses dans mon agenda"],
+  },
+  reponses: {
+    titre: "Pendant les réponses", quand: "après la confirmation des vœux, jusqu'à la fin de la phase complémentaire",
+    steps: [
+      ["5 min", "Rappeler le cadre", "Les réponses arrivent sur Parcoursup, au fur et à mesure. SupCompass ne connaît pas le dossier de l'élève et ne demande jamais son rang."],
+      ["10 min", "Comprendre les réponses", "La page « Après le 1er juin » cite les textes officiels : ce que veut dire chaque réponse, et les délais pour répondre."],
+      ["15 min", "Lire une liste d'attente", "« Comprendre l'appel » montre jusqu'où les listes ont été appelées les années passées. C'est le passé, jamais une chance pour cette année."],
+      ["10 min", "Connaître la phase complémentaire", "Sans proposition, un élève peut formuler de nouveaux vœux dans des formations qui ont encore des places. La liste officielle est sur Parcoursup."],
+      ["10 min", "Savoir à qui parler", "La page « Se faire aider » donne les services officiels à contacter."],
+      ["10 min", "Noter les délais", "Chacun ajoute les dates du calendrier à son agenda. Les délais pour répondre sont affichés sur Parcoursup : il les note aussi."],
+    ],
+    actions: ["Répondre à chaque proposition dans les délais affichés sur Parcoursup", "Lire la page « Après le 1er juin »", "Sans proposition, regarder la phase complémentaire"],
+    check: ["Je sais où lire mes réponses", "Je connais mes délais pour répondre", "Je sais ce qu'est la phase complémentaire",
+      "Je sais à qui demander de l'aide", "Les dates sont dans mon agenda"],
+  },
+};
+const KIT_ORDER = ["decouvrir", "voeux", "confirmer", "reponses"];
+// the session for today from the VERIFIED dates of the calendar: before the vœux open, until the last day to formulate them, until the
+// last day to confirm them, then the answers; an unread date = null (the first session is shown and the page says so)
+function kitPhase(d, today) {
+  const get = (k) => ((d && d.evenements) || []).find((e) => e.key === k && e.verifie);
+  const v = get("voeux"), f = get("fin_voeux"), c = get("confirmation");
+  if (!v) return null;
+  if (today < v.debut) return "decouvrir";
+  const fin = f ? f.debut : v.fin;
+  if (!fin) return null;
+  if (today <= fin) return "voeux";
+  if (!c) return null;
+  return today <= c.debut ? "confirmer" : "reponses";
+}
+// PR 17's session and its students' check list
+const KIT_STEPS = KIT_SESSIONS.decouvrir.steps;
+const KIT_CHECK = KIT_SESSIONS.decouvrir.check;
+async function viewKit(choix) {
   const marker = "kit";
   $view.dataset.rendered = marker;
   const site = `${location.origin}/`;
+  let cal = null;
+  try { cal = await calLoad(); } catch (_) { /* the kit works without the calendar: the first session, said */ }
+  if ($view.dataset.rendered !== marker) return;
+  const today = localIso(), auto = kitPhase(cal, today), key = KIT_SESSIONS[choix] ? choix : auto || "decouvrir", S = KIT_SESSIONS[key];
+  const when = auto ? `D'après le calendrier officiel, la période actuelle est : <strong>${esc(KIT_SESSIONS[auto].titre.toLowerCase())}</strong>.`
+    : "Les dates du calendrier officiel n'ont pas pu être lues : choisissez la séance qui correspond à la période.";
+  const countdown = cal ? calLine(cal, today) : "";
   $view.innerHTML = `<div class="card"><h1>Kit pour une séance en classe</h1>
     <p>Ce kit propose une séance d'une heure pour aider une classe à préparer ses vœux Parcoursup avec SupCompass. Il suffit d'une salle informatique ou des téléphones des élèves, et d'un vidéoprojecteur pour vous.</p>
+    <p>${when}</p>${countdown ? `<p class="small cal-next">${countdown}</p>` : ""}
+    <div class="obs-pills kit-choix no-print" role="group" aria-label="Choisir la séance">${KIT_ORDER.map((k) => `<button type="button" data-kit="${k}" aria-pressed="${k === key}">${esc(KIT_SESSIONS[k].titre)}</button>`).join("")}</div>
     <div class="toolbar no-print"><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><a href="#/accompagner">Accompagner un élève</a></div></div>
-  <section class="card"><h2>Le déroulé, minute par minute</h2><ol class="kit-steps">${KIT_STEPS.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
+  <section class="card"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
   <section class="card"><h2>Points de vigilance</h2><ul>
     <li>Une zone n'est jamais une chance d'admission : le jury lit tout le dossier, et chaque année est différente.</li>
     <li>La fiche de la formation sur Parcoursup fait foi, comme le <a href="#/calendrier">calendrier officiel</a>.</li>
@@ -7571,10 +7706,14 @@ async function viewKit() {
   <section class="card kit-sheet"><h2>Fiche élève</h2>
     <p>Ouvrez SupCompass sur votre téléphone ou votre ordinateur : <strong>${esc(site)}</strong></p>
     <div id="kit-qr" class="qr-box" aria-live="polite"></div>
-    <ol>${KIT_STEPS.slice(1).map(([, t, x]) => `<li><strong>${esc(t)}</strong> : ${esc(x)}</li>`).join("")}</ol>
-    <h3>Avant de partir</h3><ul class="kit-check">${KIT_CHECK.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <h3>Trois choses à faire</h3>
+    <ol class="kit-actions">${S.actions.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+    <h3>Avant de partir</h3><ul class="kit-check">${S.check.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    ${cal ? `<p class="small">${calLine(cal, today, false)}</p>` : ""}
     <p class="small">Des parts d'admis des campagnes passées, pas des chances d'admission. La fiche de chaque formation sur Parcoursup fait foi.</p></section>`;
   document.getElementById("kit-print").onclick = () => window.print();
+  $view.querySelectorAll("[data-kit]").forEach((b) => { b.onclick = () => viewKit(b.dataset.kit); });
+  if (choix) $view.querySelector(`[data-kit="${key}"]`)?.focus();     // a session chosen by hand keeps the focus on its button
   try {
     await loadQr();
     const box = document.getElementById("kit-qr");

@@ -74,7 +74,7 @@ class Ctx:
 
 # ------------------------------------------------------------------ the Node harness
 NAMES = ("MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "vxProfile", "isReo", "shareCodes", "TRANSFER_KEYS", "TRANSFER_MAX",
-         "voeuxApp", "transferLink", "transferRead", "transferProfile", "transferApply", "qrMatrix", "KIT_STEPS", "KIT_CHECK")
+         "voeuxApp", "transferLink", "transferRead", "transferProfile", "transferApply", "qrMatrix", "KIT_SESSIONS", "KIT_STEPS", "KIT_CHECK")
 STUB = r"""
 const location = { origin: "%s", pathname: "/" };
 const fmt = (x) => String(x);
@@ -442,7 +442,8 @@ def tf5(c: Ctx, js: str | None = None):
     figures = re.findall(r"\b\d+\b", " ".join(x for s in o["steps"] for x in s[1:]) + " ".join(o["check"]))
     if figures:
         bad.append(("a figure in the kit", figures[:3]))
-    if [s[0] for s in o["steps"]] != ["5 min", "10 min", "15 min", "10 min", "10 min", "5 min"]:
+    # PR T8: the steps were timed 55 minutes for « une heure »: the minutes must now SUM to one hour (each session: red team RC4)
+    if sum(int(re.match(r"(\d+) min$", s[0]).group(1)) for s in o["steps"]) != 60:
         bad.append(("not one hour", [s[0] for s in o["steps"]]))
     for need in ("Mon profil", "Mes vœux", "sécurité", "portes ouvertes", "Transférer sur mon autre appareil", "Partager ou imprimer ma liste"):
         if need.lower() not in text.lower():
