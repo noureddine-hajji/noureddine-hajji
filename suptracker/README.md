@@ -6070,7 +6070,7 @@ scored the site 88.3 / 100. These fixes answer each problem they hit and that wa
 - **Inserjeunes labels.** The ministry prints its BTS labels in lower case without accents. The row that IS this formation is printed
   with the page's own title (`titre`, served with the block), and an option row with a capital. The table is stacked on a phone, each
   figure with its label.
-- **« sans mention »**, never « mention sans mention » (`mentionMot`).
+- **« sans mention »**, never « mention sans mention » (`mentionWords`, `profileLine`).
 - **The type of diploma on list rows.** Mes vœux, the shared list and the side-by-side robustesse card print « BUT · Informatique »,
   « Licence (L.AS) · … » from the published `fili` (`filiTxt`; « Autre formation » prints nothing).
 - **Contact.** The form no longer types « 12 mois ». The retention is the one the privacy page reads from the code (6 months).

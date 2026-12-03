@@ -323,7 +323,8 @@ const moyenneText = (m) => `${fmt(m, 1)}/20`;
 // R5 (review): the band and the average in words, from the VALIDATED profile (a stale stored mention never shows)
 function mentionWords(p) {
   const v = vxProfile(p);
-  const m = v.mention === "rattrapage" ? "bac au rattrapage" : mentionMot(v.mention);
+  // audit 7 (Yanis): « sans mention », never « mention sans mention » (written in place: red teams evaluate this function alone)
+  const m = v.mention === "rattrapage" ? "bac au rattrapage" : v.mention === "sansmention" ? "sans mention" : `mention ${MENTION_SHORT[v.mention]}`;
   return v.moyenne !== null ? `${m}, moyenne visée ${moyenneText(v.moyenne)}` : m;
 }
 function vxProfile(p) {
@@ -651,8 +652,6 @@ const profileBar = {
 // R1 (owner, 2026-11-11): the profile chip of the wide-screen header, read from the same stored profile as the bar (escaped,
 // validated by vxProfile); hidden where the profile bar is (stats, a shared list)
 const MENTION_SHORT = { rattrapage: "rattrapage", sansmention: "sans mention", ab: "assez bien", b: "bien", tb: "très bien", tbf: "très bien félicitations" };
-// audit 7 (Yanis): « sans mention », never « mention sans mention »
-const mentionMot = (m) => (m === "sansmention" ? "sans mention" : `mention ${MENTION_SHORT[m]}`);
 function chipLine(p) {
   if (isReo(p)) return REO_LABEL;
   const ser = { bg: "bac général", bt: "bac techno", bp: "bac pro" }[p.serie];
@@ -1120,7 +1119,7 @@ function zoneTiles(counts, other, large, unit = "vœu") {
 function profileLine(p, serie) {
   if (isReo(p)) return [REO_LABEL, p.academie ? `académie ${acadDe(p.academie)}` : ""].filter(Boolean).join(" · ");
   const ser = { bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie];
-  const men = p.mention === "rattrapage" ? "bac au rattrapage" : MENTION_SHORT[p.mention] ? mentionMot(p.mention) : "";
+  const men = p.mention === "rattrapage" ? "bac au rattrapage" : p.mention === "sansmention" ? "sans mention" : MENTION_SHORT[p.mention] ? `mention ${MENTION_SHORT[p.mention]}` : "";   // audit 7
   const moy = validMoyenne(p.moyenne);
   return [ser, serie === "bg" ? `${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : p.voie_label ? esc(p.voie_label) : "", men, moy !== null ? `moyenne ${moyenneText(moy)}` : "", p.academie ? `académie ${acadDe(p.academie)}` : ""]
     .filter(Boolean).join(" · ");

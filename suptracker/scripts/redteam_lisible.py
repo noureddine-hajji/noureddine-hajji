@@ -12,7 +12,7 @@
   LS3 Inserjeunes rows: the row whose label IS the formation's title (accents, case, punctuation off) prints the page's title, an
       option row its own label with a capital, never the page's title; the figures are the ones served; the table is `table.stack` and
       EVERY figure cell carries its `data-label`; escaped
-  LS4 « sans mention », never « mention sans mention » (`mentionMot`, `mentionWords`, `profileLine`; no other `mention ${MENTION_SHORT`)
+  LS4 « sans mention », never « mention sans mention »: `mentionWords` and `profileLine` evaluated in Node on every mention code
   LS5 a list row names its type of diploma: voeux.ROW_KEYS carries `fili`; `filiTxt` (Node) maps the published value, escapes it,
       prints nothing for « Autre formation » or no value; the three list renderers call it; --real: every published `fili` of the latest
       campaign has a readable name (no underscore)
@@ -208,21 +208,22 @@ process.stdout.write(JSON.stringify({ html: insertionCard({ rows: IN.rows, annee
 # ---------------------------------------------------------------------------------------------------------------- LS4 mentions
 @check("LS4 « sans mention », never « mention sans mention »")
 def ls4(c: Ctx):
+    """The two helpers that write the mention (mentionWords, profileLine) are evaluated in Node on every mention code."""
     bad = []
+    names = ["MENTION_SHORT", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "moyenneText", "fmt", "esc", "speName", "SPE_SHORT"]
     try:
-        o = node(defs(c.js, ["MENTION_SHORT", "mentionMot"]) + "\nprocess.stdout.write(JSON.stringify(Object.keys(MENTION_SHORT).filter((m) => m !== 'rattrapage').map(mentionMot)));")
+        o = node("const isReo = () => false; const acadDe = (a) => a; const REO_LABEL = '';\n" + defs(c.js, names)
+                 + "\nconst vxProfile = (p) => p;\n" + top(c.js, "mentionWords") + "\n" + top(c.js, "profileLine") + """
+process.stdout.write(JSON.stringify(Object.keys(MENTION_SHORT).map((m) => [mentionWords({ mention: m, moyenne: null }),
+  profileLine({ mention: m, spe1: "MATHS", spe2: "SES" }, "bg")])));""")
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {e}"
-    if o != ["sans mention", "mention assez bien", "mention bien", "mention très bien", "mention très bien félicitations"]:
-        bad.append(("words", o))
-    if re.search(r"mention \$\{MENTION_SHORT", c.js.replace(top(c.js, "mentionMot"), "")):
-        bad.append("a mention written by hand beside mentionMot")
-    for fn in ("mentionWords", "profileLine"):
-        if "mentionMot(" not in top(c.js, fn):
-            bad.append(f"{fn} does not use mentionMot")
-    if re.search(r"(?i)mention sans mention", re.sub(r"//[^\n]*", "", c.js)):
-        bad.append("« mention sans mention » typed")
-    return not bad, f"{len(bad)} problems {bad}"
+    for w, line in o:
+        if re.search(r"(?i)mention sans mention", w + line):
+            bad.append((w, line))
+    if o[1][0] != "sans mention" or "· sans mention" not in o[1][1] or o[3][0] != "mention bien":
+        bad.append(("words", o[1], o[3]))
+    return not bad, f"{len(o)} mentions, {len(bad)} problems {bad}"
 
 
 # ---------------------------------------------------------------------------------------------------------------- LS5 type
@@ -362,7 +363,8 @@ def mutants(js: str, css: str):
     yield "LS3", "raw Inserjeunes label", dict(js=_js_mut(js, "${esc(ijLabel(r.libelle_formation, x.titre))}", "${esc(r.libelle_formation)}"))
     yield "LS3", "option row given the page title", dict(js=_js_mut(js, "titre && ijKey(titre) === ijKey(lib) ?", "titre ?"))
     yield "LS3", "a cell without its label", dict(js=_js_mut(js, '<td class="num" data-label="En emploi 6 mois après">', '<td class="num">'))
-    yield "LS4", "mention sans mention back", dict(js=_js_mut(js, '(m === "sansmention" ? "sans mention" : `mention ${MENTION_SHORT[m]}`)', '`mention ${MENTION_SHORT[m]}`'))
+    yield "LS4", "mention sans mention back", dict(js=_js_mut(js, '"bac au rattrapage" : v.mention === "sansmention" ? "sans mention" : `mention', '"bac au rattrapage" : `mention'))
+    yield "LS4", "profile line says it again", dict(js=_js_mut(js, '"bac au rattrapage" : p.mention === "sansmention" ? "sans mention" : MENTION_SHORT', '"bac au rattrapage" : MENTION_SHORT'))
     yield "LS5", "Autre formation printed", dict(js=_js_mut(js, 'v.fili !== "Autre formation" ?', 'true ?'))
     yield "LS5", "type unescaped", dict(js=_js_mut(js, "`${esc(FILI_TXT[v.fili] || v.fili)} · `", "`${FILI_TXT[v.fili] || v.fili} · `"))
     yield "LS6", "12 months typed again", dict(js=_js_mut(js, "(durée de conservation indiquée sur cette page)", ", au bout de 12 mois"))

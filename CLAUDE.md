@@ -1282,7 +1282,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
 - **Audit 7 fixes (2026-12-03).** A report pair line prints the profile's short names (« Mathématiques + SES »; `rpLabel` stays
   ONE line, twin `seo.rp_label`; keys unchanged); a typed place reads « st »/« ste » as saint/sainte and hyphens/apostrophes as spaces
   (`lieuKey`, never a near name); Inserjeunes' row that IS the formation prints the page's title (`titre` from `api._insertion_block`),
-  its table stacked; « sans mention » via `mentionMot`; list rows print the diploma type (`filiTxt`, voeux `fili`); no typed contact
+  its table stacked; « sans mention » in `mentionWords` and `profileLine`; list rows print the diploma type (`filiTxt`, voeux `fili`); no typed contact
   retention; « classé assez haut ne veut pas dire admis » beside a small cohort; the reorientation estimate says « ajusté »; a licence's
   masters' jobs counted under the jobs cards (`lmJobsHint` -> `#lm-card`); apprentice pay table first. Red team `redteam_lisible.py` (LS1-LS11).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
