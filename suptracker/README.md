@@ -6074,8 +6074,9 @@ scored the site 88.3 / 100. These fixes answer each problem they hit and that wa
 - **The type of diploma on list rows.** Mes vœux, the shared list and the side-by-side robustesse card print « BUT · Informatique »,
   « Licence (L.AS) · … » from the published `fili` (`filiTxt`; « Autre formation » prints nothing).
 - **Contact.** The form no longer types « 12 mois ». The retention is the one the privacy page reads from the code (6 months).
-- **Classed is not admitted.** Where a small cohort sits beside « classés assez haut », the page says that being ranked high enough
-  for an offer does not mean being admitted.
+- **Classed is not admitted.** Where a small cohort sits beside « classés assez haut », the help says that being ranked high enough
+  for an offer does not mean being admitted (the small-cohort help, and L'essentiel's zone tile title: a line there pushed the phone's
+  tabs past 2.2 screens, MB5).
 - **The reorientation estimate** says it is the official access rate adjusted on the group's proposals, before its counts (22 %
   beside « 783 pour 4 836 » no longer looks like a mistake).
 - **A licence's jobs.** Under the jobs and insertion cards, one line counts the distinct jobs its university's masters lead to and

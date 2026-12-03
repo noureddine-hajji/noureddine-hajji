@@ -17,7 +17,7 @@
       prints nothing for « Autre formation » or no value; the three list renderers call it; --real: every published `fili` of the latest
       campaign has a readable name (no underscore)
   LS6 the contact form types no retention: the help line names no month count (the privacy page says contact.retention_months())
-  LS7 small cohort and reorientation: the help and L'essentiel's note say being ranked high enough is not being admitted;
+  LS7 small cohort and reorientation: the help (also L'essentiel's zone tile title) says being ranked high enough is not being admitted;
       the reorientation estimate names « taux d'accès officiel ajusté » before its counts
   LS8 licence jobs: `lmJobsHint` counts DISTINCT jobs over the masters' sheets (singular/plural, nothing when none or not ok), opens
       the « reussite » tab's `#lm-card`; the jobs tab calls it after the jobs card; the master card carries that id
@@ -277,8 +277,8 @@ def ls7(c: Ctx):
     help_ = next((ln for ln in c.js.splitlines() if ln.startswith("const SMALL_COHORT_HELP = ")), "")
     if "ne veut pas dire être admis" not in help_:
         bad.append("help")
-    if "ne veut pas dire être admis" not in top(c.js, "fillZoneTile"):
-        bad.append("L'essentiel's note")
+    if "if (small) el.title = SMALL_COHORT_HELP;" not in top(c.js, "fillZoneTile"):     # a title: the phone's tabs stay within 2.2 screens (MB5)
+        bad.append("L'essentiel's zone tile does not carry the help")
     reo = top(c.js, "reoCell")
     i, j = reo.find("taux d'accès officiel ajusté"), reo.find("propositions pour")
     if i < 0 or j < 0 or i > j:
@@ -368,6 +368,7 @@ def mutants(js: str, css: str):
     yield "LS5", "Autre formation printed", dict(js=_js_mut(js, 'v.fili !== "Autre formation" ?', 'true ?'))
     yield "LS5", "type unescaped", dict(js=_js_mut(js, "`${esc(FILI_TXT[v.fili] || v.fili)} · `", "`${FILI_TXT[v.fili] || v.fili} · `"))
     yield "LS6", "12 months typed again", dict(js=_js_mut(js, "(durée de conservation indiquée sur cette page)", ", au bout de 12 mois"))
+    yield "LS7", "zone tile without the help", dict(js=_js_mut(js, "if (small) el.title = SMALL_COHORT_HELP;", ""))
     yield "LS7", "adjusted rate unnamed", dict(js=_js_mut(js, "taux d'accès officiel ajusté sur ", ""))
     yield "LS8", "jobs counted twice", dict(js=_js_mut(js, "const ids = new Set(x.mentions.flatMap(", "const ids = (x.mentions.flatMap("))
     yield "LS8", "card id dropped", dict(js=_js_mut(js, '<div class="card" id="lm-card">', '<div class="card">'))

@@ -2827,7 +2827,10 @@ function fillZoneTile(target) {
   // PR T4: the zone of zoneBadgeOf (a sécurité on fewer than 10 admits of the student's bac is never drawn « large »), its badge said
   const small = !!(z && target.small_cohort), weak = !!(target && target.uncertain) || (small && target.zone === "securite");
   el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, false, target.large && !weak) : "—";
-  if (small) el.querySelector(".sum-note").textContent = `${SMALL_COHORT_TXT} : lecture moins solide${target.uncertain ? ", incertaine" : ""}. Être classé assez haut ne veut pas dire être admis.`;
+  if (small) el.querySelector(".sum-note").textContent = `${SMALL_COHORT_TXT} : lecture moins solide${target.uncertain ? ", incertaine" : ""}`;
+    // audit 7 (Yanis): « moins de 10 admis » beside « N classés assez haut »: the tile's help says that classed is not admitted (a
+    // title, not a line: the phone's tabs stay within 2.2 screens, MB5)
+  if (small) el.title = SMALL_COHORT_HELP;
   else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "lecture incertaine : peu de données";
   else if (target && target.taux_zone_source) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "autres"
     ? "lue sur la ligne « Autres paires de spécialités » du rapport" : "lue sur le taux de vos deux spécialités (rapport public)";
