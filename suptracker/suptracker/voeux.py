@@ -55,13 +55,15 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     meta = {}
     if cods:
-        for cod, tk, fil, etab, ville, capa in con.execute("""
-            SELECT fy.cod_aff_form, r.spe_type_key, fy.fil_lib_voe_acc, fy.g_ea_lib_vx, fy.ville_etab, fy.capa_fin
+        for cod, tk, fil, etab, ville, capa, contrat in con.execute("""
+            SELECT fy.cod_aff_form, r.spe_type_key, fy.fil_lib_voe_acc, fy.g_ea_lib_vx, fy.ville_etab, fy.capa_fin, fy.contrat_etab
             FROM core.formation_year fy
             LEFT JOIN core.taxonomy_link t USING (session, cod_aff_form)
             LEFT JOIN core.taxonomy_rule r USING (rule_id)
             WHERE fy.session = ? AND list_contains(?, fy.cod_aff_form)""", [latest, cods]).fetchall():
-            meta[cod] = {"type_key": tk, "filiere": fil, "etablissement": etab, "ville": ville, "capa_fin": capa}
+            # PR T5: Plan B's paid rule on every row of the list, read or not (planb.paid: one rule, one badge)
+            meta[cod] = {"type_key": tk, "filiere": fil, "etablissement": etab, "ville": ville, "capa_fin": capa,
+                         "paid": PB.paid({"contrat_etab": contrat})}
         from . import carte as CA            # sprint 1: the town of the point (and of its distance), as the search card prints it
         vcours = CA.ville_cours(con)
         for cod in meta:
@@ -82,12 +84,12 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
             out.append({"cod_aff_form": c, "status": "absente", "zone": None})
         elif c not in rows:
             out.append({"cod_aff_form": c, "status": "non_situable", "zone": None,
-                        **{k: meta[c][k] for k in ("filiere", "etablissement", "ville", "capa_fin")}})
+                        **{k: meta[c][k] for k in ("filiere", "etablissement", "ville", "capa_fin", "paid")}})
         else:
             f = rows[c]
             out.append({"status": "ok", **{k: f.get(k) for k in ROW_KEYS},
                         "complement": PB._view(f, None)["complement"],      # cleaned exactly as Plan B shows it
-                        "position": position(f),
+                        "position": position(f), "paid": meta[c]["paid"],
                         "bounds": f["spos"]["bounds"] if f.get("spos") else None, "capa_fin": meta[c]["capa_fin"],
                         "position_moyenne": f.get("position"),     # R5: the average's range among the admits (estimation)
                         "lec": f["lec"],                           # R6: the page re-reads the zone with the average it keeps
@@ -184,7 +186,20 @@ def read_list(voeux: list[dict]) -> dict:
 # of the list, a solid reading (planb.usable), never a formation already listed or of the same concours pool, fee-charging
 # private institutions only on request (flagged), at most 2 per establishment, the student's académie first, then the
 # distance to the nearest vœu of that filière. Zones of past admitted cohorts, never a chance.
+# PR T5 (owner, 2026-12-02 decision 8 and 2026-12-03): a formation taught ENTIRELY at a distance (the cartographie's own
+# « à distance » arrangement, harmonize.carto_flags: distance = "totale"; a partly remote one is not) comes LAST, whatever its
+# académie or distance; one farther than LOIN_KM from the nearest vœu of its filière AND outside the student's académie (none
+# stored = outside) is flagged `loin` (« loin de vos vœux »), never dropped. Page twins: pbOrder(…, remoteLast), loinDe.
 SUGG_PER_FILIERE = 3
+LOIN_KM = 200
+
+
+def remote(f: dict) -> bool:
+    return f.get("distance") == "totale"
+
+
+def loin(km: float | None, f_academie: str | None, academie: str | None) -> bool:
+    return km is not None and km > LOIN_KM and not (academie and f_academie == academie)
 
 
 def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None, mention: str = "ab",
@@ -239,7 +254,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
             kms = [PB.haversine_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in targets]
             kms = [k for k in kms if k is not None]
             pool_.append((f, min(kms) if kms else None))
-        pool_.sort(key=lambda x: (0 if academie and x[0]["academie"] == academie else 1,
+        pool_.sort(key=lambda x: (1 if remote(x[0]) else 0, 0 if academie and x[0]["academie"] == academie else 1,
                                  x[1] if x[1] is not None else float("inf"), PB._tiebreak(x[0]["cod_aff_form"])))
         out, per_etab = [], {}
         for f, km in pool_:
@@ -247,7 +262,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
             if per_etab.get(key, 0) >= PB.MAX_PER_ETABLISSEMENT:
                 continue
             per_etab[key] = per_etab.get(key, 0) + 1
-            out.append(PB._view(f, "securite", km))
+            out.append({**PB._view(f, "securite", km), "loin": loin(km, f.get("academie"), academie)})
             if len(out) >= per_filiere:
                 break
         fili = next((t.get("fili") for t in targets if t.get("fili")), None)     # "Informatique" is a licence AND a BUT

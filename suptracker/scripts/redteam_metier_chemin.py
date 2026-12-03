@@ -293,7 +293,7 @@ def mq6(c: Ctx):
         missed.append("the ministry's town back (mutant not applied)")
     else:
         ns = dict(vars(PA))
-        exec(src.replace(MQ7_SRC, "    out = [list(r) for r in rows]\n"), ns)  # noqa: S102 - the module's own source, one line changed
+        exec(src.replace(MQ7_SRC, "    out = [[*r[:9], PB.paid({\"contrat_etab\": r[9]})] for r in rows]\n"), ns)  # noqa: S102 - the module's own source, one line changed
         try:
             PA.entry_formations = ns["entry_formations"]
             c._detail.clear()
@@ -336,7 +336,7 @@ def mq6(c: Ctx):
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
 
 
-MQ7_SRC = "    out = [[r[0], r[1], vcours.get(r[0], r[2]), *r[3:]] for r in rows]\n"
+MQ7_SRC = "    out = [[r[0], r[1], vcours.get(r[0], r[2]), *r[3:9], PB.paid({\"contrat_etab\": r[9]})] for r in rows]\n"
 
 
 @check("MQ7 the row's town is the campus the distance goes to (carte.ville_cours), crafted and real")

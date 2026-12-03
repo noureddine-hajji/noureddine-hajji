@@ -493,8 +493,9 @@ function whyBetter(t, c) {
 }
 // the order of planb.plan_b and voeux.completer: the student's académie first, then the distance, (Plan B: the better zone),
 // then the attribute-neutral tie-break computed by the server
-function pbOrder(academie, withZone) {
-  const key = (c) => [academie && c.academie === academie ? 0 : 1, isNum(c.dist) ? c.dist : Infinity, withZone ? -ZONE_RANK[c.zone] : 0, c.tb];
+// PR T5: « Compléter » (remoteLast) puts a formation taught entirely at a distance LAST, then the same order (voeux.completer)
+function pbOrder(academie, withZone, remoteLast) {
+  const key = (c) => [remoteLast && c.distance === "totale" ? 1 : 0, academie && c.academie === academie ? 0 : 1, isNum(c.dist) ? c.dist : Infinity, withZone ? -ZONE_RANK[c.zone] : 0, c.tb];
   return (a, b) => {
     const x = key(a), y = key(b);
     for (let i = 0; i < x.length; i++) if (x[i] < y[i]) return -1; else if (x[i] > y[i]) return 1;
@@ -538,6 +539,10 @@ function planBLocal(d, p, academie) {
   return { ...head, status: out.length ? "ok" : "aucune", alternatives: out, n_candidates: pool.length, hidden_paid: hidden,
     reason: out.length ? null : "aucune formation de la même filière n'est plus accessible pour votre profil" };
 }
+// PR T5: « loin de vos vœux » = farther than LOIN_KM from the nearest vœu of the filière AND outside the student's académie
+// (none stored = outside): voeux.loin, the server's twin; a flag, never a filter
+const LOIN_KM = 200;
+const loinDe = (km, fAcademie, academie) => isNum(km) && km > LOIN_KM && !(academie && fAcademie === academie);
 function completerLocal(d, p, academie) {
   if (!d || !d.pool) return d;
   const { band, g } = lectureOf(p);
@@ -548,9 +553,9 @@ function completerLocal(d, p, academie) {
       const c = relireVue(c0, band, g);
       if (!pbUsable(c) || c.zone !== "securite" || c.uncertain) continue;
       if (c.paid && !d.include_paid) { hidden += 1; continue; }
-      pool.push({ ...c, why: "securite" });
+      pool.push({ ...c, why: "securite", loin: loinDe(c.dist, c.academie, academie) });
     }
-    pool.sort(pbOrder(academie, false));
+    pool.sort(pbOrder(academie, false, true));
     const { candidates, ...rest } = fl;
     return { ...rest, n_candidates: pool.length, formations: capPerEtab(pool, d.per_filiere).map(unpool) };
   });
@@ -1162,6 +1167,12 @@ const SMALL_COHORT_HELP = `Lecture moins solide : moins de ${SMALL_COHORT} admis
 const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} admis`;
 const smallCohortBadge = (court) => ` <span class="badge warnb" title="${esc(SMALL_COHORT_HELP)}">${esc(court ? SMALL_COHORT_COURT : SMALL_COHORT_TXT)}</span>`;
 const READ_ZONES = ["securite", "cible", "ambitieux"];
+// PR T5 (owner, 2026-12-03): ONE badge for a fee-charging private establishment (planb.paid: « Privé enseignement supérieur » or
+// « Privé hors contrat »), the same words on the search filter's side, Plan B, « Compléter », Mes vœux, the shared list, the
+// reorientation list and the job page; `payant` is the map layer's name of the same rule (carte.statut_of)
+const PAID_TXT = "privé payant";
+const PAID_HELP = "Établissement privé hors contrat ou d'enseignement supérieur privé : des frais de scolarité sont demandés. Vérifiez-les sur la fiche Parcoursup.";
+const paidBadge = (x, sep = "") => (x && (x.paid === true || x.payant === true) ? `${sep}<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>` : "");
 // `serie`: the bac the zone was read for when it is not the stored profile's (a shared list read for its joined profile: Codex)
 function zoneBadgeOf(f, court, serie) {
   const small = !!(f && f.small_cohort && READ_ZONES.includes(f.zone));    // a reading zone only, never « indéterminé »
@@ -3868,7 +3879,7 @@ async function loadPlanB(cod, opts = {}) {
   else {
     body = `<p class="small">Formation visée${d.target.complement ? ` (${esc(d.target.complement)})` : ""} : ${zoneBadgeOf(d.target)} · ${d.target.serie === "bg" ? "taux d'accès" : "accès estimé"} ${fmt(d.target.taux_acces_ens)} %</p>
     <div class="scroll"><table><tr><th>Formation</th><th>Zone</th><th class="num">${serie === "bg" ? "Taux d'accès" : "Accès estimé"}</th><th class="num">${d.moyenne !== null && d.moyenne !== undefined ? "Sous votre moyenne (estimation)" : "Votre mention ou moins"}</th><th class="num">Distance de la formation visée</th>${opts.onPin ? '<th><span class="sr-only">Actions</span></th>' : ""}</tr>
-    ${d.alternatives.map((a) => `<tr><td><a href="#/f/${esc(a.cod_aff_form)}">${esc(a.etablissement)}</a><div class="muted small">${esc(a.complement || a.filiere)} · ${esc(a.ville)}${a.academie ? ` (${esc(acadLabel(a.academie))})` : ""}</div>${a.paid ? '<span class="badge warnb">privé : frais possibles</span>' : ""}${offerBadges(a, true)}</td>
+    ${d.alternatives.map((a) => `<tr><td><a href="#/f/${esc(a.cod_aff_form)}">${esc(a.etablissement)}</a><div class="muted small">${esc(a.complement || a.filiere)} · ${esc(a.ville)}${a.academie ? ` (${esc(acadLabel(a.academie))})` : ""}</div>${paidBadge(a)}${offerBadges(a, true)}</td>
       <td>${zoneBadge(a.zone, false, a.large && !a.uncertain)}${zoneAxisNote(a)}<div class="muted small">${WHY[a.why] || ""}</div></td>
       <td class="num">${fmt(a.taux_acces_ens)} %</td>
       <td class="num">${a.bounds ? (a.bounds[1] - a.bounds[0] < 0.005 ? pc1(a.bounds[0]) : `${pc1(a.bounds[0])} – ${pc1(a.bounds[1])}`) : pc1(a.position)}</td>
@@ -5538,7 +5549,7 @@ async function viewVoeux() {
   const posHead = avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins";
   const rows = d.voeux.map((v) => {
     const name = v.status === "absente" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${d.session}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}</div>${recoBadge(v.cod_aff_form)}${tensionBadge(v.cod_aff_form)}${appBadge(v.cod_aff_form)}`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}</div>${recoBadge(v.cod_aff_form)}${tensionBadge(v.cod_aff_form)}${appBadge(v.cod_aff_form)}`;
     const flags = v.status !== "ok" ? "" : `${v.rate_fragile ? ' <span class="badge warnb">peu de candidats de votre série</span>' : ""}${v.rare_for_serie ? ` <span class="badge warnb">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${autresBadge(v)}`;
     return `<tr><td>${name}</td><td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}${v.status === "ok" ? zoneAxisNote(v) : ""}${flags}</td>
       <td class="num" data-label="Taux d'accès officiel">${v.status === "ok" && isNum(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) ? `${fmt(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all)} %` : "—"}</td>
@@ -5763,6 +5774,11 @@ async function loadVerifier(ids, marker, opts) {
 // server with Plan B's rules (same programme, a solid reading, 2 per establishment, académie then distance, paid private
 // institutions only on request and flagged). Zones of past admitted cohorts: never a chance.
 let vxCompleterSeq = 0;
+// PR T5: two words on a suggestion, never a filter: a formation taught entirely at a distance (it comes last, voeux.remote), and one
+// far from the student's vœux of its filière and outside the académie (voeux.loin, page twin loinDe)
+const CP_REMOTE_HELP = "La fiche Parcoursup indique un enseignement entièrement à distance : pas de cours sur place.";
+const cpRemote = (f) => (f && f.distance === "totale" ? ` · <span class="badge warnb" title="${esc(CP_REMOTE_HELP)}">entièrement à distance</span>` : "");
+const cpLoin = (f) => (f && f.loin ? ` · <span class="badge" title="${esc(`À plus de ${LOIN_KM} km du plus proche de vos vœux de cette filière, hors de votre académie.`)}">loin de vos vœux</span>` : "");
 async function loadCompleter(qs, marker, rate, paid, prof) {
   const box = () => document.getElementById("vx-completer");
   // Codex (PR #44): the paid toggle can fire twice before the first answer; only the LATEST request may draw the card
@@ -5784,22 +5800,25 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const groups = d.filieres.map((g) => {
     const title = `${g.fili ? `${esc(g.fili)} · ` : ""}${esc(g.filiere)}`;
     if (!g.formations.length) return `<h3>${title}</h3><p class="muted small">Aucune formation de cette filière n'est en zone sécurité sans incertitude pour votre profil, d'après les admis des campagnes passées.</p>`;
-    const rows = g.formations.map((f) => {
+    const row = (f) => {
       const pos = f.bounds ? (f.bounds[1] - f.bounds[0] < 0.005 ? pc1(f.bounds[0]) : `${pc1(f.bounds[0])} – ${pc1(f.bounds[1])}`) : pc1(f.position);
-      return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${f.paid ? ' · <span class="badge warnb">privé payant</span>' : ""}</div></td>
+      return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}${cpRemote(f)}${cpLoin(f)}</div></td>
         <td data-label="Zone">${zoneBadge("securite", false, f.large)}${zoneAxisNote(f)}</td>
         <td class="num" data-label="${rate}">${fmt(f.taux_acces_ens)} %</td>
         <td class="num" data-label="Votre position parmi les admis">${pos}</td>
         <td class="num" data-label="Distance au plus proche de vos vœux">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
         <td class="acts"><button type="button" class="small" data-vxadd="${esc(f.cod_aff_form)}"${full ? " disabled" : ""}>ajouter à mes vœux</button></td></tr>`;
-    }).join("");
-    return `<h3>${title}</h3><div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">${rate} ${d.session}</th><th class="num">Votre position parmi les admis</th><th class="num">Distance</th><th><span class="sr-only">Actions</span></th></tr>${rows}</table></div>`;
+    };
+    const table = (fs) => `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">${rate} ${d.session}</th><th class="num">Votre position parmi les admis</th><th class="num">Distance</th><th><span class="sr-only">Actions</span></th></tr>${fs.map(row).join("")}</table></div>`;
+    // PR T5 (owner, 2026-12-03): the first suggestion of each filière, the others folded, so the student's own list comes soon
+    const [first, ...others] = g.formations;
+    return `<h3>${title}</h3>${table([first])}${others.length ? `<details class="cp-more"><summary>Voir ${others.length > 1 ? `les ${fmt(others.length)} autres suggestions` : "l'autre suggestion"}</summary>${table(others)}</details>` : ""}`;
   }).join("");
   const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : des vœux de sécurité possibles</h2>
     <p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p>
     ${groups}${paidBox}
-    <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup. Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière.${full ? ` Votre liste compte déjà ${voeux.MAX} vœux : retirez-en un pour en ajouter un autre.` : ""}</p>`;
+    <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup. Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.${full ? ` Votre liste compte déjà ${voeux.MAX} vœux : retirez-en un pour en ajouter un autre.` : ""}</p>`;
   box().querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
   });
@@ -5957,10 +5976,17 @@ function paOrder(rows, from) {
   return { rows: out, how: v ? `les plus proches de ${villeLabel(v)} d'abord` : home ? "votre académie d'abord" : "par académie et par ville" };
 }
 function paFormRow({ f, km }, from, hide) {
-  const [cod, etab, ville, acad, places, lib, taux] = f;
-  return `<li class="pa-f"${hide ? " hidden" : ""}><div class="pa-f-main"><a href="#/f/${esc(cod)}">${esc(etab)}</a>${cod === from ? ' <span class="badge exact">la formation que vous regardiez</span>' : ""}
+  const [cod, etab, ville, acad, places, lib, taux, , , paid] = f;
+  return `<li class="pa-f"${hide ? " hidden" : ""}><div class="pa-f-main"><a href="#/f/${esc(cod)}">${esc(etab)}</a>${cod === from ? ' <span class="badge exact">la formation que vous regardiez</span>' : ""}${paidBadge({ paid }, " ")}
     <div class="muted small">${lib ? `${esc(lib)} · ` : ""}${esc(ville || "")}${acad ? ` (${esc(acadLabel(acad))})` : ""}${km != null ? ` · ${fmt(Math.round(km))} km` : ""}</div>
     <div class="small">Taux d'accès ${taux != null ? `${fmt(taux)} %` : "non publié"}${places != null ? ` · ${fmt(places)} places` : ""}</div></div>${voeuButton(cod)}</li>`;
+}
+// PR T5 (owner, 2026-12-03): a route's formations in fee-charging private establishments are COUNTED (the routes keep their
+// order by places); the count is over the route's own listed formations, the same rows the badges mark
+function paPaidLine(forms) {
+  const all = forms || [], n = all.filter((x) => x[9]).length;
+  if (!n) return "";
+  return `<div class="small pa-paid">${n === all.length ? (n > 1 ? `Les ${fmt(n)} formations sont` : "Cette formation est") : `${fmt(n)} formation${n > 1 ? "s" : ""} sur ${fmt(all.length)} ${n > 1 ? "sont" : "est"}`} dans des établissements privés payants.</div>`;
 }
 function paRoute(r, d, from = "") {
   const e = r.entree_info || {};
@@ -5975,7 +6001,7 @@ function paRoute(r, d, from = "") {
     <ul class="pa-flist">${rows.map((x, k) => paFormRow(x, from, k >= PA_FIRST + (mine ? 1 : 0))).join("")}</ul>
     ${rows.length > PA_FIRST + (mine ? 1 : 0) ? `<button type="button" class="btn-sec" data-pa-more>Voir les ${fmt(rows.length - PA_FIRST - (mine ? 1 : 0))} autres formations</button>` : ""}</details>` : "";
   return `<li class="pa-route"><ol class="pa-steps"><li><span class="pa-k">Après le bac</span> <strong class="pa-entry">${esc(e.libelle || "")}</strong>${vars}
-    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} sur Parcoursup ${esc(d.session)} · ${fmt(e.places)} places · ${esc(PA_HOW[r.comment] || "")}</div></li>${steps.join("")}</ol>${list}</li>`;
+    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} sur Parcoursup ${esc(d.session)} · ${fmt(e.places)} places · ${esc(PA_HOW[r.comment] || "")}</div>${paPaidLine(r.formations)}</li>${steps.join("")}</ol>${list}</li>`;
 }
 function parcoursCard(p, d, from = "") {
   if (!p) return "";
@@ -6930,7 +6956,7 @@ async function viewReorientation(dArg, mArg) {
     const rows = reoSort(d.formations.filter((f) => (!onlyHome || !home || f.academie === home) && (!onlyAutres || (f.reorientation && f.reorientation.autres_majoritaires))), home);
     const nEst = d.formations.filter((f) => f.reorientation && f.reorientation.acces_estime != null).length;
     const nAut = d.formations.filter((f) => f.reorientation && f.reorientation.autres_majoritaires).length;
-    const row = (f) => { const b = f.reorientation; return `<tr><td data-label="Formation"><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${f.payant ? ' · <span class="badge warnb">privé, frais de scolarité</span>' : ""}</div>${b ? autresBadge(b) : ""}</td>
+    const row = (f) => { const b = f.reorientation; return `<tr><td data-label="Formation"><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}</div>${b ? autresBadge(b) : ""}</td>
       <td class="num" data-label="Accès estimé hors terminale">${reoCell(b)}</td>
       <td class="num" data-label="Taux d'accès officiel, tous candidats">${pct(b && b.taux_acces_ens)}</td>
       <td class="num" data-label="Admis hors nouveaux bacheliers">${reoAutres(b)}</td>
@@ -7015,7 +7041,7 @@ async function viewVoeuxReo(ids, prof) {
   const ok = d.voeux.filter((v) => v.status === "ok"), nEst = ok.filter((v) => v.reorientation && v.reorientation.acces_estime != null).length;
   const rows = d.voeux.map((v) => {
     const name = v.status !== "ok" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}</div>${v.reorientation ? autresBadge(v.reorientation) : ""}`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation ? autresBadge(v.reorientation) : ""}`;
     const b = v.status === "ok" ? v.reorientation : null;
     return `<tr><td data-label="Formation">${name}</td>
       <td class="num" data-label="Accès estimé hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>
@@ -7280,7 +7306,7 @@ async function viewListe(rawCodes, rawProfile) {
   if ($view.dataset.rendered !== marker) return;
   const rows = d.voeux.map((v) => {
     const name = v.status !== "ok" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${esc(v.filiere || v.formation || "")} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}</div>`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${esc(v.filiere || v.formation || "")} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>`;
     const b = v.reorientation;
     const third = zoned ? `<td data-label="Zone pour ce profil">${v.status === "ok" && v.zone && ZONES[v.zone] ? zoneBadgeOf(v, false, prof.serie) : "—"}</td>`
       : isReo(prof) ? `<td class="num" data-label="Accès estimé hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>` : "";

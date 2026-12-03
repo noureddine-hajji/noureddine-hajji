@@ -1440,8 +1440,10 @@ def reorientation_voeux(ids: str = Query("", max_length=200)):
         raise HTTPException(422, str(exc)) from exc
     blocks = RO.for_codes(_con().cursor(), cods)
     meta = {r["cod_aff_form"]: r for r in rows("""SELECT cod_aff_form, g_ea_lib_vx AS etablissement, lib_for_voe_ins AS formation,
-        ville_etab AS ville, acad_mies AS academie FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
+        ville_etab AS ville, acad_mies AS academie, contrat_etab FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
         AND list_contains(?, cod_aff_form)""", [cods])} if cods else {}
+    for r in meta.values():                       # PR T5: Plan B's paid rule, the one badge of every list
+        r["paid"] = PB.paid({"contrat_etab": r.pop("contrat_etab")})
     session = rows("SELECT max(session) AS s FROM core.formation_year")[0]["s"]
     voeux = _with_groups([{"cod_aff_form": c, "status": "ok", **meta[c], "reorientation": blocks.get(c)} if c in meta
                           else {"cod_aff_form": c, "status": "absente"} for c in cods])

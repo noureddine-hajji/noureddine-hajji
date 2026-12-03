@@ -325,13 +325,14 @@ def entry_codes_sql(key: str) -> tuple[str, list]:
 
 def entry_formations(con, key: str, session: int) -> list[dict]:
     """The formations of one entry (at most FORMATIONS_MAX), by académie, town and name, as compact rows [code, establishment,
-    town, académie, places, label, official access rate, lat, lon]: exactly the group its count and places count (no search on
+    town, académie, places, label, official access rate, lat, lon, paid]: exactly the group its count and places count (no search on
     its label). The label (the formation's own Parcoursup title, trailing dash off) tells apart two formations of one
     establishment. PR M3: the official rate as published and the position, for the one list of the job page (the distance is
     computed in the browser, the town never sent)."""
     sql, args = entry_codes_sql(key)
     rows = con.execute(f"""SELECT f.cod_aff_form, f.g_ea_lib_vx, f.ville_etab, f.acad_mies, f.capa_fin,
-        nullif(trim(regexp_replace(coalesce(f.lib_for_voe_ins, ''), '[\\s-]+$', '')), ''), f.taux_acces_ens, f.lat, f.lon
+        nullif(trim(regexp_replace(coalesce(f.lib_for_voe_ins, ''), '[\\s-]+$', '')), ''), f.taux_acces_ens, f.lat, f.lon,
+        f.contrat_etab
         FROM core.formation_year f
         WHERE f.session = ? AND f.cod_aff_form IN ({sql}) ORDER BY f.acad_mies, f.ville_etab, f.g_ea_lib_vx, f.cod_aff_form LIMIT ?""",
                        [session, session, *args, FORMATIONS_MAX]).fetchall()
@@ -339,9 +340,11 @@ def entry_formations(con, key: str, session: int) -> list[dict]:
     # page and Mes vœux print it), never the ministry's town of a campus taught 50 km away
     from . import carte as CA
     vcours = CA.ville_cours(con)
-    out = [[r[0], r[1], vcours.get(r[0], r[2]), *r[3:]] for r in rows]
+    # PR T5: Plan B's paid rule (planb.paid) as the last value, the page's badge and the route's count read it
+    from . import planb as PB
+    out = [[r[0], r[1], vcours.get(r[0], r[2]), *r[3:9], PB.paid({"contrat_etab": r[9]})] for r in rows]
     out.sort(key=lambda r: (r[3] or "", r[2] or "", r[1] or "", r[0]))
-    return out                              # [code, establishment, town, académie, places, label, rate, lat, lon]
+    return out                              # [code, establishment, town, académie, places, label, rate, lat, lon, paid]
 
 
 # PR M1 (owner, 2026-12-01): what the job page prints, read from the stored routes at serve time (no rebuild, PA4 keeps checking
