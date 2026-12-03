@@ -340,7 +340,7 @@ def w5(c: Ctx):
     try:
         lib = "\n".join(top(js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "pct", "VOIES", "pct1", "rateBar", "voiePill", "profileDkey", "pickRapport",
                                              "pickVoie", "VOIE_WORD", "RP_CAVEAT", "rpPending", "rapportSource", "SPE_SHORT", "speName", "rpLabel", "rapportDoublettes",
-                                             "REO_LABEL", "isReo", "profileLine", "vxQuery", "voieFigure", "ESTIM_DEF", "estimTag", "vxVoieFigure", "vxVoieCell", "voieFromForm",
+                                             "REO_LABEL", "isReo", "profileLine", "vxQuery", "voieFigure", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroPublieTxt", "vxVoieFigure", "vxVoieCell", "voieFromForm",
                                              "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lire", "relireVue", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT", "vxProfile"))
     except KeyError as e:
         return False, f"missing definition {e}"
@@ -456,7 +456,7 @@ OWN_PART = {"bg": "part_terminale_generale_en_position_admis_pp", "bt": "part_te
 @check("W9 own route (sprint 1): the official composition share of the student's bac; « peu courant avec votre bac » on the route table")
 def w9(c: Ctx):
     bad = []
-    names = ("PART_GEN", "PART_VOIE", "partVoie", "partVoieLabel", "GATES", "gateLabel")
+    names = ("PART_GEN", "PART_VOIE", "partVoie", "partVoieLabel", "GATES", "GATE_VOIE", "gateLabel")
     try:
         defs = "\n".join(top(c.js, n) for n in names)
     except KeyError as e:
@@ -466,7 +466,7 @@ const tip = (k) => `[tip:${k}]`;
 """ + defs + """
 const P = [null, { serie: "bg" }, { serie: "bt" }, { serie: "bp" }, { serie: "zz" }];
 process.stdout.write(JSON.stringify({ keys: P.map((p) => partVoie(p)[0]), labels: P.map((p) => partVoieLabel(p)),
-  gates: Object.keys(GATES).map((g) => [g, gateLabel(g, false), gateLabel(g, true)]) }));"""
+  gates: Object.keys(GATES).map((g) => [g, gateLabel(g, false), gateLabel(g, "bg"), gateLabel(g, "bt"), gateLabel(g, "bp")]) }));"""
     out = node(prog)
     if out is not None:
         if "error" in out:
@@ -477,14 +477,17 @@ process.stdout.write(JSON.stringify({ keys: P.map((p) => partVoie(p)[0]), labels
         for lab, k, word in zip(out["labels"], want, ("générale", "générale", "technologique", "professionnelle", "générale")):
             if f"[tip:{k}]" not in lab or f"terminale {word}" not in lab:
                 bad.append(("label", lab))
-        for g, spe, serie in out["gates"]:
-            if g == "atypique" and (spe != "Peu courant avec vos spécialités" or serie != "Peu courant avec votre bac"):
-                bad.append(("atypique", spe, serie))
-            if g != "atypique" and spe != serie:
-                bad.append((g, spe, serie))
+        for g, spe, bg, bt, bp in out["gates"]:
+            if g == "atypique" and (spe != "Peu courant avec vos spécialités" or {bg, bt, bp} != {"Peu courant avec votre bac"}):
+                bad.append(("atypique", spe, bg, bt, bp))
+            # PR T4: « Filière accessible » to a bac techno / pro = « On y trouve des bacs technos / pros »
+            if g == "accessible" and (bg != spe or bt != "On y trouve des bacs technos" or bp != "On y trouve des bacs pros"):
+                bad.append(("accessible", spe, bg, bt, bp))
+            if g not in ("atypique", "accessible") and not (spe == bg == bt == bp):
+                bad.append((g, spe, bg, bt, bp))
     for need, where in (("<div class=\"big\">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}", "formation page"),
                         ("[partVoieLabel(bacProfile()), (f) => pct(f.record[partVoie(bacProfile())[0]])]", "comparator"),
-                        ("${gateLabel(f.gate, true)}</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.accepted)} ${sl} admis", "route table")):
+                        ("${gateLabel(f.gate, s1.serie)}</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.accepted)} ${sl} admis", "route table")):
         if need not in c.js:
             bad.append(f"{where} not on the student's route")
     for k in (OWN_PART["bt"], OWN_PART["bp"]):
@@ -504,9 +507,9 @@ process.stdout.write(JSON.stringify({ keys: P.map((p) => partVoie(p)[0]), labels
 JS_MUTANTS = [
     ("bac pro read as techno (sprint 1)", 'bp: ["part_terminale_pro_en_position_admis_pp", "terminale professionnelle"]',
      'bp: ["part_terminale_techno_en_position_admis_pp", "terminale professionnelle"]'),
-    ("« peu courant avec vos spécialités » for a bac (sprint 1)", 'serie && g === "atypique" ? "Peu courant avec votre bac" : GATES[g].label', "GATES[g].label"),
+    ("« peu courant avec vos spécialités » for a bac (sprint 1)", 'serie && g === "atypique" ? "Peu courant avec votre bac"', 'false ? "Peu courant avec votre bac"'),
     ("the formation page back to terminale générale (sprint 1)", "${pct(r[partVoie(bacProfile())[0]])}", "${pct(r.part_terminale_generale_en_position_admis_pp)}"),
-    ("the route table reads the specialties' label (sprint 1)", "${gateLabel(f.gate, true)}</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.accepted)}",
+    ("the route table reads the specialties' label (sprint 1)", "${gateLabel(f.gate, s1.serie)}</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.accepted)}",
      "${GATES[f.gate].label}</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.accepted)}"),
     ("page twin without the bucket", "  const other = rows.find((x) => x.autres);\n  return other ? { ...other, source: \"autres\" } : null;\n}\nconst VOIE_WORD",
      "  return null;\n}\nconst VOIE_WORD"),

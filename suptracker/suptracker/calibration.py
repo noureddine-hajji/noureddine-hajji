@@ -27,6 +27,7 @@ hand) moves them to 2026, (2024, 2025) and 2027 with no other change (tests/test
 """
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 
 import duckdb
@@ -258,6 +259,37 @@ def zone_persistence(data: dict, targets=PERSISTENCE_TARGETS) -> dict:
     return {k: (n, c / n) for k, (n, c) in out.items() if n}
 
 
+# PR T4 (owner, 2026-12-02): « sécurité solide » = a sécurité read without uncertainty on at least SOLIDE_MIN_ADMIS admits of the
+# student's bac (voeux.read_list's sure safety: neither `uncertain` nor journey's `small_cohort`); how often such a bac-général zone
+# was confirmed by the next campaign alone is MEASURED here (the page prints it, never a typed figure)
+SOLIDE_MIN_ADMIS = J.SMALL_COHORT
+
+
+def solide_persistence(data: dict, targets=PERSISTENCE_TARGETS) -> tuple[int, float] | None:
+    """(n, rate): the bac-général sécurités of "Mon parcours" (zone_of, official-rate reading) neither uncertain nor read on fewer
+    than SOLIDE_MIN_ADMIS bac général admits in the campaign before (stage 2's small_cohort), still sécurités in the next campaign
+    alone (« large » or not). None when nothing was measured."""
+    n = c = 0
+    for t in targets:
+        for years in data.values():
+            if t not in years or (t - 1) not in years:
+                continue
+            hist = [s for s in sorted(years) if s < t]
+            prev, nxt = years[t - 1], years[t]
+            if (prev["margins"].get("acc_bg") or 0) < SOLIDE_MIN_ADMIS:
+                continue
+            for m in MENTIONS:
+                z = zone_of(years, hist, m, prev["taux"])
+                if z is None or z["zone"] != "securite" or z["uncertain"]:
+                    continue
+                o = zone_of(years, [t], m, nxt["taux"])
+                if o is None:
+                    continue
+                n += 1
+                c += o["zone"] == "securite"
+    return (n, c / n) if n else None
+
+
 def build_calibration(con) -> dict:
     """mart.forecast (next campaign, per formation and mention), mart.calibration_report and
     mart.zone_persistence. Returns the hold-out coverage."""
@@ -270,6 +302,7 @@ def build_calibration(con) -> dict:
     con.execute("""CREATE OR REPLACE TABLE mart.calibration_report (phase VARCHAR, metric VARCHAR, stratum VARCHAR,
         target INTEGER, n INTEGER, coverage DOUBLE, mae DOUBLE, q_lo DOUBLE, q_hi DOUBLE, predictor VARCHAR)""")
     con.execute("""CREATE OR REPLACE TABLE mart.zone_persistence (zone VARCHAR, uncertain BOOLEAN, n INTEGER, rate DOUBLE)""")
+    con.execute("""CREATE OR REPLACE TABLE mart.solide_persistence (n INTEGER, rate DOUBLE, transitions VARCHAR)""")
     if latest is None or latest < HOLDOUT or not any(len(y) > 1 for y in data.values()):
         return {}
     predictor, mae = choose_predictor(data)
@@ -318,11 +351,26 @@ def build_calibration(con) -> dict:
     con.executemany("INSERT INTO mart.forecast VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", fc)
     zp = {**zone_persistence(data), **pair_persistence(con, data)}
     con.executemany("INSERT INTO mart.zone_persistence VALUES (?, ?, ?, ?)", [(z, u, n, r) for (z, u), (n, r) in zp.items()])
+    sp = solide_persistence(data)
+    if sp:
+        con.execute("INSERT INTO mart.solide_persistence VALUES (?, ?, ?)",
+                    [sp[0], sp[1], json.dumps([[t - 1, t] for t in PERSISTENCE_TARGETS])])
     return {m: bt["coverage"][m]["*"] for m in ("taux", "cdf")}
 
 
 # --------------------------------------------------------------------------- serving
 ZONES_WITH_REPERE = ("securite", "cible", "ambitieux", "hors_profil")
+
+
+def solide(con) -> dict | None:
+    """PR T4: the measured stability of a « sécurité solide » (bac général), for the page (META.solide). None when not built."""
+    try:
+        r = con.execute("SELECT n, rate, transitions FROM mart.solide_persistence").fetchone()
+    except Exception:  # noqa: BLE001 - warehouse built before PR T4
+        return None
+    if not r or not r[0] or r[1] is None:
+        return None
+    return {"n": int(r[0]), "taux": float(r[1]), "transitions": json.loads(r[2] or "[]"), "min_admis": SOLIDE_MIN_ADMIS}
 
 
 def summary(con) -> dict | None:

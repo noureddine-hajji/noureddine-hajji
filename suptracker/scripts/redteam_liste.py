@@ -298,7 +298,7 @@ def card_ok(js: str) -> tuple[bool, str]:
     if "<img" in full or "onerror=alert(1)>" in full:
         bad.append("unescaped")
     for need in ("Votre liste compte 3 vœux, dont 1 en apprentissage", "jusqu'à 10 vœux", "jusqu'à 10 vœux en apprentissage en plus",
-                 "compter comme sous-vœu", "absente de la carte des formations Parcoursup 2026", "Aucun vœu de votre liste n'est une sécurité sûre",
+                 "compter comme sous-vœu", "absente de la carte des formations Parcoursup 2026", "Aucun vœu de votre liste n'est une sécurité solide",
                  "1 vœu sur 3 a un brouillon", "jeudi 11 mars 2027", "jeudi 1er avril 2027", "dans 38 jours", "En apprentissage, vous pourrez encore",
                  'href="/api/calendrier.ics"', "Avant de confirmer sur Parcoursup", "qui fait foi"):
         if need not in full:
@@ -308,7 +308,7 @@ def card_ok(js: str) -> tuple[bool, str]:
     if "Vérifiez le nombre de vœux permis sur parcoursup.gouv.fr" not in unknown or "date à vérifier sur parcoursup.gouv.fr" not in unknown \
             or "jusqu'à 10" in unknown or "calendrier.ics" in unknown:
         bad.append("an unknown calendar shows a typed number, a date or the agenda link")
-    if "Votre liste contient au moins une sécurité sûre" not in unknown or "sécurité" in plain(nocal).replace("sécurité sûre", "") and "Aucun vœu" in nocal:
+    if "Votre liste contient au moins une sécurité solide" not in unknown or "sécurité" in plain(nocal).replace("sécurité solide", "") and "Aucun vœu" in nocal:
         bad.append("safety line")
     if "sécurité" in plain(nocal):
         bad.append("a safety line outside terminale")

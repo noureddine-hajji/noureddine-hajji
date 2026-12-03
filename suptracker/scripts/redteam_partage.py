@@ -332,7 +332,7 @@ def pt5(c: Ctx):
         "6 months (page)": f"{OWN_MONTHS} mois" in t and "12 mois" not in t,
         "6 months (code)": getattr(CT, "RETENTION_DAYS", None) == OWN_DAYS and CT.retention_months() == OWN_MONTHS,
         "6 months (contact page)": not tc or (f"{OWN_MONTHS} mois" in tc and "12 mois" not in tc),
-        "Mes vœux": "si votre liste compte au moins un vœu de sécurité sûr (oui ou non)" in c.js,
+        "Mes vœux": "si votre liste compte au moins un vœu de sécurité solide (oui ou non)" in c.js,
         "dashboard": "L'indicateur de réussite compte, une fois par visiteur et par jour" in c.stats_js
         and "${listeIndic(d.liste)}" in c.stats_js,
     }
@@ -440,7 +440,7 @@ MUTANTS = [
     ("shown under k", "analytics", "if oui + non >= K_ANON else", "if oui + non >= 1 else", {"PT4"}),
     ("the beacon sends the list", "js", 'track("liste", { sure: !L.messages.some((m) => m.code === "aucune_securite") });',
      'track("liste", { sure: !L.messages.some((m) => m.code === "aucune_securite"), ids });', {"PT4"}),
-    ("the indicator not said in Mes vœux", "js", "si votre liste compte au moins un vœu de sécurité sûr (oui ou non)", "", {"PT5"}),
+    ("the indicator not said in Mes vœux", "js", "si votre liste compte au moins un vœu de sécurité solide (oui ou non)", "", {"PT5"}),
     ("the dashboard drops the figure", "stats_js", "${listeIndic(d.liste)}", "", {"PT5"}),
     ("old messages kept (no enforcement on read)", "contact", "def messages(now: float | None = None) -> list[dict]:\n    enforce_retention(now)\n",
      "def messages(now: float | None = None) -> list[dict]:\n", {"PT8"}),

@@ -100,7 +100,7 @@ def top(js: str, name: str) -> str:
 JS_NAMES = ("esc", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam",
             "localAverage", "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum",
             "classifyZone", "isLarge", "seriesPos", "tauxZone", "lire", "relire", "relireVue", "lectureOf", "readList", "carteZonesLocal",
-            "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
+            "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
             "zoneBadge", "zoneLegend", "VX_MSG", "zoneTiles")
 DISPATCH = r"""
 const F = { lire, relire, relireVue, readList, carteZonesLocal, zonePillHtml, zoneBadge, zoneLegend, zoneHelp, zoneTiles,
@@ -346,15 +346,16 @@ def _page_text(js: str) -> str:
 
 
 DISPLAY_SPOTS = (
-    r"zonePillHtml\(target\.zone, false, target\.large && !target\.uncertain\)",
-    r"zoneBadge\(d\.target\.zone, false, d\.target\.large && !d\.target\.uncertain\)",
+    r"zonePillHtml\(target\.zone, false, target\.large && !weak\)",
+    r"Formation visée\$\{[^\n]*\} : \$\{zoneBadgeOf\(d\.target\)\}",       # PR T4: every zone through zoneBadgeOf (small cohort said)
     r"zoneBadge\(a\.zone, false, a\.large && !a\.uncertain\)",
-    r"zoneBadge\(f\.zone, f\.uncertain, f\.large\)",
+    r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",
     # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
-    r"zoneBadge\(v\.zone, v\.uncertain \|\| \(v\.zone === \"securite\" && !!v\.small_cohort\), v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}\$\{flags\}",
-    r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadge\(v\.zone, v\.uncertain, v\.large\)",
+    r"\$\{v\.status === \"ok\" \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}\$\{flags\}",
+    r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie\)",
+    r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(\"securite\", false, f\.large\)",
-    r"zoneBadge\(z, false, f\.large\)",
+    r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort \}, true\)",
     r"f\.large = ok && f\.zone === \"securite\" && larges\.has\(f\.cod_aff_form\)",
     r"zoneTiles\(z, z\.hors_profil \+ z\.non_ouvert \+ z\.indetermine \+ z\.non_situe, L\.securite_large[,)]",
 )
@@ -483,13 +484,13 @@ MUTANTS = [
     ("calibration", "large read on the point", '    return {**z, "large": J.is_large(z["zone"], z["uncertain"], taux, rd["ci_zone"][0])}',
      '    return {**z, "large": J.is_large(z["zone"], z["uncertain"], taux, rd["cdf_zone"])}', "SL4"),
     ("planb", "Plan B view drops the flag", '"zone", "uncertain", "large",\n            "taux_acces_ens", "taux_zone"', '"zone", "uncertain",\n            "taux_acces_ens", "taux_zone"', "SL6"),
-    ("carte", "map answer drops the flag", '    return {"zones": out, "larges": sorted(larges), **', '    return {"zones": out, **', "SL6"),
+    ("carte", "map answer drops the flag", '    return {"zones": out, "larges": sorted(larges), ', '    return {"zones": out, ', "SL6"),
     ("js", "page twin ignores the uniform hypothesis", "const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]) && isLarge(zone, uncertain, taux, loU);",
      "const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]);", "SL2"),
     ("js", "page twin reads bac techno", "const large = !!bg && isLarge(", "const large = isLarge(", "SL2"),
     ("js", "page twin threshold", "taux >= ZONE_RULES.large_access && ciLo >= ZONE_RULES.large_cdf_lo", "taux >= ZONE_RULES.large_access && ciLo >= 0.5", "SL2"),
     ("js", "relire drops the flag", "  return { ...f, zone: r.zone, uncertain: r.uncertain, large: r.large,", "  return { ...f, zone: r.zone, uncertain: r.uncertain,", "SL2"),
-    ("js", "map twin drops larges", "  return { zones, larges: larges.sort() };", "  return { zones, larges: [] };", "SL2"),
+    ("js", "map twin drops larges", "  return { zones, larges: larges.sort(), ", "  return { zones, larges: [], ", "SL2"),
     ("js", "readList counts uncertain", "  const large = ok.filter((v) => v.large).length;",
      "  const large = vx.filter((v) => v.large).length;", "SL3"),
     ("js", "large shown on uncertain", "const isLargeShown = (z, uncertain, large) => !!large && z === \"securite\" && !uncertain;",

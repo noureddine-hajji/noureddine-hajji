@@ -1230,6 +1230,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   Chrome's and Safari's encodings, the second ask from the CDN; never fails the run), then and daily `scripts/vitesse_live.py` runs
   VT6's own `PHONE_JS` and `PHONE_BUDGET_MS` against `SUPTRACKER_URL` (robot UA, DNT, no beacon; slow twice = issue « Site lent sur
   téléphone »). A new heavy parameter-less answer the first screens load goes in `WARM`. Red team `redteam_enligne.py` (EL1-EL7).
+- **One zone, one answer (PR T4, 2026-12-02).** « sécurité solide » in everything a student reads (never « sûre »): not
+  incertaine and >= `journey.SMALL_COHORT` admits of the student's bac (the rule of `voeux.read_list` / `planb.usable`), defined by
+  `solideDef` from ZONE_RULES; its stability MEASURED (`calibration.solide_persistence`, `mart.solide_persistence`, META `solide`,
+  bac général only, never typed). Every zone badge goes through `zoneBadgeOf` (small-cohort badge, such a sécurité drawn incertaine,
+  never large). Zone texts follow the route (`zoneSerie`, `ZONE_TAUX`, `zoneAxis`: « spécialités » to a bac général only); « Filière
+  accessible » = « On y trouve des bacs technos / pros » (`gateLabel`). Candidates and 0 proposals published = « aucune proposition »
+  + count + « rare », never « 0 % » (`zero_publie`, `bac_lines` `zero`). Red team `redteam_zone_unique.py` (ZU1-ZU7).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

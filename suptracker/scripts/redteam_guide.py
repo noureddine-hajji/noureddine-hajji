@@ -48,7 +48,7 @@ NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "MENTION_CODES", "BA
          "localAverage", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "REO_LABEL", "isReo", "vxQuery", "profileLine", "ICO",
          "ICONS", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone",
          "seriesPos", "isLarge", "lire", "tauxZone", "relireVue", "lectureOf", "readList", "voeuxLocal",
-         "GUIDE_STEPS", "GUIDE_STATUT", "profileReady", "guideState", "guideFlags", "guideHtml", "viewGuide", "guideCard")
+         "SMALL_COHORT", "solideDef", "solideStab", "solideNote", "GUIDE_STEPS", "GUIDE_STATUT", "profileReady", "guideState", "guideFlags", "guideHtml", "viewGuide", "guideCard")
 HARNESS = r"""
 let STORE = {}, CALLS = [], API = {}, $view = { innerHTML: "", dataset: {} }, IDS = [], JV = null;
 let guideSeq = 0;                                                       // app.js: the guide's per-visit counter
@@ -332,11 +332,11 @@ def reading_ok(js: str) -> tuple[bool, str]:
     if o["read"]["calls"] != [f"/api/voeux?{o['query']}"] or "moyenne" in o["query"]:
         bad.append(("not the bar's query, or the average sent", o["read"]["calls"]))
     # the twin read the row with the average: 12.6 in AB keeps the formation "cible" -> the step says no sure safety
-    if "1 vœu de sécurité sûr dans votre liste" not in o["read"]["html"] or "Lecture de votre liste" in o["read"]["html"]:
+    if "1 vœu de sécurité solide dans votre liste" not in o["read"]["html"] or "Lecture de votre liste" in o["read"]["html"]:
         bad.append("the list's reading (with the average kept in the browser) is not shown")
     if "<img" in o["evil"]["html"] or "&lt;img" not in o["evil"]["html"]:
         bad.append("the profile line is not escaped")
-    if o["bar"]["calls"] or "1 vœu de sécurité sûr dans votre liste" not in o["bar"]["html"]:
+    if o["bar"]["calls"] or "1 vœu de sécurité solide dans votre liste" not in o["bar"]["html"]:
         bad.append(("the bar's answer not reused, or not read for this profile (review: a stale average)", o["bar"]["calls"]))
     if "n'a pas pu être lue" not in o["fail"]["html"]:
         bad.append("a failed reading is not said")

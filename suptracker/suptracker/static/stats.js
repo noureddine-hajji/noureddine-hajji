@@ -31,7 +31,7 @@ async function statsApi(days) {
 function listeIndic(l) {
   if (!l || l.hidden === undefined) return `<p class="muted small">Pas encore de lecture de liste sur la période.</p>`;
   if (l.share === null) return `<p class="muted small">${l.hidden ? "Moins de 3 lectures de liste sur la période : rien n'est affiché." : "Pas encore de lecture de liste sur la période."}</p>`;
-  return `<p><strong>${fmt(100 * l.share, 0)} %</strong> des listes lues ont au moins un vœu de sécurité sûr (${fmt(l.oui)} oui, ${fmt(l.non)} non ; intervalle à 95 % : ${fmt(100 * l.ci[0], 0)}–${fmt(100 * l.ci[1], 0)} %).</p>
+  return `<p><strong>${fmt(100 * l.share, 0)} %</strong> des listes lues ont au moins un vœu de sécurité solide (${fmt(l.oui)} oui, ${fmt(l.non)} non ; intervalle à 95 % : ${fmt(100 * l.ci[0], 0)}–${fmt(100 * l.ci[1], 0)} %).</p>
     <p class="muted small">Une réponse par visiteur et par jour, la première lecture du jour. La liste elle-même n'est jamais enregistrée.</p>`;
 }
 
@@ -280,7 +280,7 @@ async function viewStats(daysArg) {
       <div class="scroll"><table><tr><th>Action</th><th class="num">Visiteurs</th><th class="num">Actions</th></tr>
         ${[["voeu", "Vœu ajouté à la liste"], ["planb", "Plan B ouvert"], ["onglet", "Onglet de fiche ouvert"]].map(([k, l]) => `<tr><td>${l}</td><td class="num">${fmt(d.actions[k].visitors)}</td><td class="num">${fmt(d.actions[k].events)}</td></tr>`).join("")}
       </table></div>
-      <h3 style="margin-top:12px">Listes avec au moins une sécurité sûre</h3>${listeIndic(d.liste)}
+      <h3 style="margin-top:12px">Listes avec au moins une sécurité solide</h3>${listeIndic(d.liste)}
       <h3 style="margin-top:12px">Onglets de fiche ouverts</h3>${Object.values(d.tabs).some((v) => v) ? hbars(Object.entries(d.tabs).filter(([, v]) => v).sort((a, b) => b[1] - a[1]), { labels: TAB_LABEL }) : `<p class="muted small">Aucun onglet ouvert sur la période.</p>`}` : ""}</div>
     <div class="card"><h2>Satisfaction par page</h2><p class="muted small">Part d'avis 👍, avec intervalle de Wilson à 95 % (trait foncé). Moins de 30 avis : à lire avec prudence.</p>
       <div class="hbars">${satisfaction(d.feedback)}</div>
@@ -312,7 +312,7 @@ async function viewStats(daysArg) {
     <tr><td>Recherches / fiches masquées sous le seuil d'anonymat</td><td class="num">${fmt(q.hidden_queries)} / ${fmt(q.hidden_fiches)}</td></tr>
     </table>${d.store.salt_configured ? "" : `<div class="warn" style="margin-top:8px">SUPTRACKER_ANALYTICS_SALT n'est pas défini : les visiteurs uniques peuvent être surestimés.</div>`}</div>
   <div class="card" id="msgs"><h2>Messages reçus</h2><p class="muted small">Chargement…</p></div>
-  <div class="card"><h2>Méthode</h2><p class="small muted">Aucun cookie, aucun identifiant, aucune adresse IP ni user agent n'est enregistré. Trois actions sont comptées (vœu ajouté, plan B ouvert, onglet de fiche) sans jamais la formation concernée. L'indicateur de réussite compte, une fois par visiteur et par jour, si la liste lue dans Mes vœux a au moins une sécurité sûre (oui ou non), jamais la liste. La vitesse vécue est envoyée une fois par chargement de page, en tranches avec la page d'arrivée et le type d'appareil.
+  <div class="card"><h2>Méthode</h2><p class="small muted">Aucun cookie, aucun identifiant, aucune adresse IP ni user agent n'est enregistré. Trois actions sont comptées (vœu ajouté, plan B ouvert, onglet de fiche) sans jamais la formation concernée. L'indicateur de réussite compte, une fois par visiteur et par jour, si la liste lue dans Mes vœux a au moins une sécurité solide (oui ou non), jamais la liste. La vitesse vécue est envoyée une fois par chargement de page, en tranches avec la page d'arrivée et le type d'appareil.
     Un visiteur est un pseudonyme quotidien (HMAC du jour, de l'IP et du navigateur) qui change chaque jour : on compte donc des
     <strong>visiteurs-jours</strong>, et deux jours ne peuvent pas être reliés. Seuls des compteurs agrégés par jour sont conservés
     (400 jours). Les recherches sont normalisées, les e-mails, URL et nombres sont masqués, et une requête n'apparaît qu'à partir de

@@ -186,7 +186,7 @@ normalisées (e-mails, adresses web et nombres masqués) et n'apparaissent dans 
 moins {A.K_ANON} fois, par des visiteurs différents ou des jours différents (un visiteur compte une fois par jour).</p>
 <p>Le site compte aussi quelques actions, sans jamais la formation concernée : un vœu ajouté à la liste, un plan B ouvert,
 un onglet de fiche ouvert. Quand vous lisez votre liste dans « Mes vœux », il compte une seule réponse, oui ou non : votre
-liste a-t-elle au moins un vœu de sécurité sûr ? Ni la liste ni ses formations ne sont envoyées pour cela. Une réponse est
+liste a-t-elle au moins un vœu de sécurité solide ? Ni la liste ni ses formations ne sont envoyées pour cela. Une réponse est
 comptée par visiteur et par jour, et le résultat n'est affiché que s'il y a au moins {A.K_ANON} réponses.</p>
 <p>Il mesure aussi la vitesse du site telle que vous la vivez. Votre navigateur mesure lui-même chaque chargement de page :
 l'affichage, la réponse quand vous touchez un bouton, la stabilité de l'écran et la réponse du serveur. Ces mesures sont envoyées
