@@ -1268,6 +1268,17 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   step gets no count (« à vérifier sur parcoursup.gouv.fr »); nothing sent. Kit: `KIT_SESSIONS` (découvrir, vœux, confirmer, réponses),
   each 60 minutes SUMMED, three actions + a check list on the sheet; `kitPhase` from verified dates only (none = first session, said);
   the teacher picks another; official rules never rewritten in our words. Red team `redteam_reperes.py` (RC1-RC6; RC6 nightly).
+- **Public pages before the map opens (PR T9, owner 2026-12-03; the per-card switch was dropped).** « Nos chiffres »
+  (`chiffres.nouvelle_campagne`): the map's opening date only when the official calendar verifies it, else « à vérifier »; « the
+  fiches give the previous campaign » with the year READ on the fiches (`FICHE_YEAR_SEEN`) and the site's from `config.YEARS`; the
+  « selon mon profil » block = Parcoursup's tool, terminale only; our zones our own reading; the fiche prevails (the simulator's wording
+  was unreadable from here: name only what the saved fiches show). « Mon profil »: `.pf-saved` sticky above the phone tab bar.
+  Licence → master card: `LM_FIRST` (5) masters with the most admits, the rest under « Voir les N autres masters » (`.lm-more`), the
+  AI / θ columns of EVERY master in « Détail du calcul ». `/kit` (`kit.py`): ONE source, app.js's `KIT_INTRO` / `KIT_SESSIONS` /
+  `KIT_ORDER` read by a strict literal reader (anything else raises), PAGE cache, sitemap, `pathRoute`. `/formation/<code>`: names
+  `tidy` (own and related), « Qui sont les admis » (published shares), the OWN cross-checked report of the PAGE's campaign only
+  (`rapport_of`), stacked tables with labels, masked bacs said, `rp_label` = `rpLabel`. Red team `redteam_pages_publiques.py`
+  (PP1-PP6; PP6 nightly).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

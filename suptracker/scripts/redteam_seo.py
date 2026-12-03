@@ -208,7 +208,7 @@ def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: l
     # sprint Q4: plus the help page (Se faire aider)
     want = ({f"{base}/formation/{c}" for c in latest} | {f"{base}/metier/{m}" for m in jobs}
             | {f"{base}/{s}" for s in ("a-propos", "contact", "mentions-legales", "confidentialite", "accessibilite", "aide", "nos-chiffres",
-                                      "robustesse", "observatoire")})
+                                      "robustesse", "observatoire", "kit")})
     got = set(locs)
     ok = (root.tag == f"{ns}urlset" and len(locs) == len(got) and got == want and len(locs) <= 50000
           and all(u.startswith("https://") for u in locs))
@@ -244,7 +244,9 @@ def formation_ok(html: str, url: str, pub: dict, api_rec: dict, session: int) ->
     figures = (rate is None or (rate in desc and rate in h.text)) and fr_num(pub["acc"]) in h.text and \
         (pub["capa"] is None or fr_num(pub["capa"]) in desc)
     same = (api_rec["taux_acces_ens"] == pub["taux"] and api_rec["acc_tot"] == pub["acc"] and api_rec["capa_fin"] == pub["capa"])
-    names = pub["etab"] in title and pub["ville"] in title and str(session) in title and title.endswith("| SupCompass")
+    sp = lambda x: " ".join(str(x).split())  # noqa: E731  PR T9: names are printed without their double spaces
+    names = (sp(pub["etab"]) in title and sp(pub["ville"]) in title and str(session) in title and title.endswith("| SupCompass")
+             and "  " not in title)
     head = (h.links.get("canonical") == url and h.meta.get("og:url") == url and h.meta.get("robots") == "index, follow"
             and bool(desc) and 50 <= len(desc) <= 320)
     ld_ok = bool(ld) and ld[0].get("@type") == "EducationalOccupationalProgram" and ld[0].get("url") == url \
@@ -409,12 +411,14 @@ const cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 process.stdout.write(JSON.stringify(cases.map(([p, h]) => pathRoute(p, h))));"""
     cases = [["/formation/2882", ""], ["/formation/2882/", ""], ["/metier/MET.798", ""], ["/formation/2882", "#/parcours"],
              ["/formation/abc", ""], ["/formation/12345678901", ""], ["/metier/MET.1<x>", ""], ["/", ""], ["/formation/2882", "#"],
-             ["/x/formation/2882", ""], ["/observatoire", ""], ["/observatoire/", ""], ["/observatoires", ""], ["/observatoire", "#/carte"]]
+             ["/x/formation/2882", ""], ["/observatoire", ""], ["/observatoire/", ""], ["/observatoires", ""], ["/observatoire", "#/carte"],
+             ["/kit", ""], ["/kit/", ""], ["/kits", ""], ["/kit", "#/voeux"]]
     r = nodefile.run([node, "-e", prog], input=json.dumps(cases), capture_output=True, text=True, timeout=60)
     if r.returncode:
         return False, r.stderr[-300:]
     got = json.loads(r.stdout)
-    want = ["/f/2882", "/f/2882", "/metiers/MET.798", None, None, None, None, None, "/f/2882", None, "/observatoire", "/observatoire", None, None]
+    want = ["/f/2882", "/f/2882", "/metiers/MET.798", None, None, None, None, None, "/f/2882", None, "/observatoire", "/observatoire", None, None,
+            "/kit", "/kit", None, None]
     rt = js[js.index("async function route()"):js.index("window.addEventListener(\"hashchange\", route);")]   # owner, 2026-11-15: no top bar
     wired = ("(pathRoute(location.pathname, location.hash) || location.hash.slice(1) || \"/\")" in rt
              and 'history.replaceState(null, "", "/" + location.hash)' in rt and "document.title = " in rt)
@@ -489,7 +493,8 @@ MUTANTS = [
     ("canonical from the visitor's host", '    prod = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")', "    prod = None"),
     ("robots blocks the data the pages render from", 'ROBOTS_OFF = ("/api/search",', 'ROBOTS_OFF = ("/api/", "/api/search",'),
     ("robots lets crawlers into search", 'ROBOTS_OFF = ("/api/search", ', 'ROBOTS_OFF = ('),
-    ("observatoire out of the sitemap", 'for s in legal.SLUGS] + ["/observatoire"]', 'for s in legal.SLUGS]'),
+    ("observatoire out of the sitemap", 'for s in legal.SLUGS] + ["/observatoire", "/kit"]', 'for s in legal.SLUGS] + ["/kit"]'),
+    ("kit out of the sitemap (PR T9)", 'for s in legal.SLUGS] + ["/observatoire", "/kit"]', 'for s in legal.SLUGS] + ["/observatoire"]'),
     ("observatoire type unescaped", '    t = [[esc(x["diplome"]), _arrow(', '    t = [[x["diplome"], _arrow('),
     ("observatoire académie unescaped", '    a = [[esc(lab.get(k, k)),', '    a = [[lab.get(k, k),'),
     ("observatoire caveat dropped", "<p class=\"small\">{esc(CAVEAT)} <a href=\"/#/observatoire\">", "<p class=\"small\"><a href=\"/#/observatoire\">"),
@@ -508,6 +513,7 @@ JS_MUTANTS = [
     ("job path not mapped", "if (m) return `/metiers/${m[1]}`;", "if (m) return null;"),
     ("a failed data load erases the server summary", "  } catch (e) {\n    if (seq === routeSeq) showError(e);\n  }", "  } catch (e) {\n    if (seq === routeSeq) $view.innerHTML = `<div class=\"warn\">${esc(e.message)}</div>`;\n  }"),
     ("observatoire path not mapped", 'if (/^\\/observatoire\\/?$/.test(pathname)) return "/observatoire";', ""),
+    ("kit path not mapped (PR T9)", 'if (/^\\/kit\\/?$/.test(pathname)) return "/kit";', ""),
     ("observatoire never rendered at its address", "&& !(!location.hash.slice(1) && /^\\/observatoire\\/?$/.test(location.pathname))) return;", ") return;"),
     ("observatoire summary erased while loading", 'if (!$view.querySelector("[data-seo]")) $view.innerHTML = `<div class="card"><h1>Observatoire', '$view.innerHTML = `<div class="card"><h1>Observatoire'),
     ("letters accepted as a code", "const f = /^\\/formation\\/(\\d{1,9})\\/?$/.exec(pathname);", "const f = /^\\/formation\\/([^/]+)\\/?$/.exec(pathname);"),

@@ -109,6 +109,7 @@ class Ctx:
             "/nos-chiffres": "/nos-chiffres",                                       # owner, 2026-11-16: our figures and Parcoursup's
             "/robustesse": "/robustesse",                                           # owner, 2026-11-17: the robustesse method page
             "/observatoire": "/observatoire",                                       # owner, 2026-11-20: the indexable Observatoire
+            "/kit": "/kit",                                                         # PR T9 (owner, 2026-12-03): the public kit
         }
 
 

@@ -4097,6 +4097,7 @@ const LM_REPERE = {
   complementarite_plus_haute: "Les métiers visés par ce master ont tous une complémentarité humaine plus haute que les débouchés directs de la licence.",
   complementarite_plus_basse: "Les métiers visés par ce master ont tous une complémentarité humaine plus basse que les débouchés directs de la licence.",
 };
+const LM_FIRST = 5;                          // PR T9: masters shown before « Voir les N autres masters »
 function licenceMasterCard(x) {
   if (!x) return "";
   const head = `De la licence au master : chaque master côte à côte ${tip("licence_master")}`;
@@ -4109,27 +4110,39 @@ function licenceMasterCard(x) {
       .filter(([n]) => n > 0).map(([n, l]) => `${fmt(n)} ${l}`);
     return parts.join(" · ") || "—";
   };
+  // PR T9 (owner, 2026-12-03): the 5 masters with the most admits first (the server's order), the others under « Voir les N autres
+  // masters »; the AI exposure and human complementarity columns, their landmarks and the licence's own line are folded in « Détail
+  // du calcul » (every master, nothing removed), as on the job pages. The 2030 counts stay in the table.
   const row = (m) => {
     const j = m.metiers, ins = m.insertion;
     const jobs = j ? `<details><summary>${fmt(j.n_metiers)} métier${j.n_metiers > 1 ? "s" : ""}</summary><div class="small">${j.metiers.map((e) => `<a href="#/metiers/${esc(e.id)}">${esc(e.nom)}</a>`).join(" · ")}</div></details>${m.onisep && m.onisep.regle === "orthographe" ? '<div class="muted small">fiche Onisep reliée malgré une orthographe différente</div>' : ""}`
       : '<span class="muted">métiers non documentés</span>';
     const emploi = ins ? `${ins.taux_emploi === null || ins.taux_emploi === undefined ? '<span class="muted">taux non publié</span>' : pct(ins.taux_emploi)}<div class="muted small">${fmt(ins.sortants)} sortants${ins.regroupe ? ", promotions regroupées" : ""}</div>` : '<span class="muted">non publié</span>';
-    const rep = (m.reperes || []).map((r) => `<div class="small">${esc(LM_REPERE[r] || "")}</div>`).join("");
-    return `<tr><td><strong>${esc(m.mention)}</strong>${rep}</td><td class="num" data-label="Admis">${fmt(m.n_accept)}<div class="muted small">${fmt(m.n_can)} vœux</div></td>
+    return `<tr><td><strong>${esc(m.mention)}</strong></td><td class="num" data-label="Admis">${fmt(m.n_accept)}<div class="muted small">${fmt(m.n_can)} vœux</div></td>
       <td class="num" data-label="Emploi salarié à 18 mois">${emploi}</td><td data-label="Métiers visés">${jobs}</td>
-      <td class="num" data-label="IA générative (OIT)">${j ? span(j.ilo_min, j.ilo_max) : "—"}</td>
-      <td class="num" data-label="Complémentarité humaine">${j ? span(j.theta_min, j.theta_max) : "—"}</td>
       <td class="small" data-label="Emploi d'ici 2030">${j ? c2030(j.classes_2030) : "—"}</td></tr>`;
   };
+  const iaRow = (m) => {
+    const j = m.metiers;
+    const rep = (m.reperes || []).map((r) => `<div class="small">${esc(LM_REPERE[r] || "")}</div>`).join("");
+    return `<tr><td><strong>${esc(m.mention)}</strong>${rep}</td>
+      <td class="num" data-label="IA générative (OIT)">${j ? span(j.ilo_min, j.ilo_max) : "—"}</td>
+      <td class="num" data-label="Complémentarité humaine">${j ? span(j.theta_min, j.theta_max) : "—"}</td></tr>`;
+  };
+  const head5 = `<tr class="lm-head"><th>Master (mention)</th><th class="num">Admis</th><th class="num">Emploi salarié à 18 mois</th><th>Métiers visés</th><th>Emploi d'ici 2030 (nombre de métiers)</th></tr>`;
+  const first = x.mentions.slice(0, LM_FIRST), rest = x.mentions.slice(LM_FIRST);
   const lic = x.licence;
   const licLine = lic ? `<p class="small">Débouchés directs de cette licence (fiche Onisep) : ${fmt(lic.n_metiers)} métier${lic.n_metiers > 1 ? "s" : ""}, exposition des tâches à l'IA générative de ${span(lic.ilo_min, lic.ilo_max)}, complémentarité humaine de ${span(lic.theta_min, lic.theta_max)}.</p>` : "";
   return `<div class="card"><h2>${head}</h2>
-    <p class="small"><strong>${esc(x.etab_label)}</strong> · ${esc(x.discipline_label)} · masters de l'université dans cette discipline (MonMaster ${esc(x.session)}).</p>
+    <p class="small"><strong>${esc(x.etab_label)}</strong> · ${esc(x.discipline_label)} · masters de l'université dans cette discipline (MonMaster ${esc(x.session)}).${rest.length ? ` Les ${fmt(LM_FIRST)} masters qui ont le plus d'admis d'abord.` : ""}</p>
+    <div class="scroll"><table class="lm">${head5}${first.map(row).join("")}</table></div>
+    ${rest.length ? `<details class="lm-more"><summary>Voir les ${fmt(rest.length)} autres masters</summary><div class="scroll"><table class="lm">${head5}${rest.map(row).join("")}</table></div></details>` : ""}
+    <p class="muted small">Admis : des personnes ; vœux : des candidatures additionnées sur les parcours, pas des personnes. Emploi salarié à 18 mois : parmi les diplômés qui ont quitté les études (InserSup, promotion ${esc(x.annee_insertion)}). Les métiers visés sont ceux de la fiche nationale Onisep du master, pas de cette université. Ce sont des résultats passés et des projections, pas des chances d'admission ou d'emploi.</p>
+    <details class="more-card"><summary>Détail du calcul : IA générative et complémentarité humaine</summary>
     ${licLine}
-    <div class="scroll"><table class="lm"><tr class="lm-head"><th>Master (mention)</th><th class="num">Admis</th><th class="num">Emploi salarié à 18 mois</th><th>Métiers visés</th>
-      <th class="num">IA générative (OIT)</th><th class="num">Complémentarité humaine</th><th>Emploi d'ici 2030 (nombre de métiers)</th></tr>
-      ${x.mentions.map(row).join("")}</table></div>
-    <p class="muted small">Admis : des personnes ; vœux : des candidatures additionnées sur les parcours, pas des personnes. Emploi salarié à 18 mois : parmi les diplômés qui ont quitté les études (InserSup, promotion ${esc(x.annee_insertion)}). Les métiers visés sont ceux de la fiche nationale Onisep du master, pas de cette université. Pour ces métiers, on donne l'écart entre la note la plus basse et la plus haute, jamais une moyenne, et le nombre de métiers selon la projection 2030 ; un métier exposé à l'IA est plus souvent transformé que remplacé, et la complémentarité humaine est une estimation adaptée. Un repère n'apparaît que si les deux écarts ne se chevauchent pas. Ce sont des résultats passés et des projections, pas des chances d'admission ou d'emploi. Sources : ministère de l'Enseignement supérieur (MonMaster, InserSup), Onisep (Idéo, licence ODbL), OIT 2025, O*NET (ministère du Travail des États-Unis), Dares / France Stratégie.</p></div>`;
+    <div class="scroll"><table class="lm"><tr class="lm-head"><th>Master (mention)</th><th class="num">IA générative (OIT)</th><th class="num">Complémentarité humaine</th></tr>${x.mentions.map(iaRow).join("")}</table></div>
+    <p class="muted small">Pour les métiers visés, on donne l'écart entre la note la plus basse et la plus haute, jamais une moyenne, et le nombre de métiers selon la projection 2030 ; un métier exposé à l'IA est plus souvent transformé que remplacé, et la complémentarité humaine est une estimation adaptée. Un repère n'apparaît que si les deux écarts ne se chevauchent pas.</p></details>
+    <p class="muted small">Sources : ministère de l'Enseignement supérieur (MonMaster, InserSup), Onisep (Idéo, licence ODbL), OIT 2025, O*NET (ministère du Travail des États-Unis), Dares / France Stratégie.</p></div>`;
 }
 
 // ---- Prévision n+1: calibrated ranges of every published indicator with a history (never a probability) ----
@@ -7604,6 +7617,9 @@ async function viewTransfert(raw) {
 // PR T8 (owner, 2026-12-03): one session per period of the official calendar, chosen by `kitPhase` (the verified dates only; an
 // unread date = the first session, said) and changeable by the teacher. Each session: one hour, our own words, no figure; the
 // students' sheet = the site's address as a QR code, the session's THREE actions and a short check list, on one printed page.
+// PR T9: the public /kit page (kit.py) reads KIT_INTRO, KIT_SESSIONS and KIT_ORDER from THIS file: keep them plain literals
+// (objects, arrays, double-quoted strings, bare keys), the one source of the app's kit and of the server page
+const KIT_INTRO = "Ce kit propose une séance d'une heure pour aider une classe à préparer ses vœux Parcoursup avec SupCompass. Il suffit d'une salle informatique ou des téléphones des élèves, et d'un vidéoprojecteur pour vous.";
 const KIT_SESSIONS = {
   decouvrir: {
     titre: "Avant l'ouverture des vœux", quand: "de l'ouverture de la carte des formations à l'inscription sur Parcoursup",
@@ -7691,7 +7707,7 @@ async function viewKit(choix) {
     : "Les dates du calendrier officiel n'ont pas pu être lues : choisissez la séance qui correspond à la période.";
   const countdown = cal ? calLine(cal, today) : "";
   $view.innerHTML = `<div class="card"><h1>Kit pour une séance en classe</h1>
-    <p>Ce kit propose une séance d'une heure pour aider une classe à préparer ses vœux Parcoursup avec SupCompass. Il suffit d'une salle informatique ou des téléphones des élèves, et d'un vidéoprojecteur pour vous.</p>
+    <p>${esc(KIT_INTRO)}</p>
     <p>${when}</p>${countdown ? `<p class="small cal-next">${countdown}</p>` : ""}
     <div class="obs-pills kit-choix no-print" role="group" aria-label="Choisir la séance">${KIT_ORDER.map((k) => `<button type="button" data-kit="${k}" aria-pressed="${k === key}">${esc(KIT_SESSIONS[k].titre)}</button>`).join("")}</div>
     <div class="toolbar no-print"><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><a href="#/accompagner">Accompagner un élève</a></div></div>
@@ -7846,6 +7862,7 @@ function pathRoute(pathname, hash) {
   const m = /^\/metier\/(MET\.\d{1,6})\/?$/.exec(pathname);
   if (m) return `/metiers/${m[1]}`;
   if (/^\/observatoire\/?$/.test(pathname)) return "/observatoire";                     // owner, 2026-11-20: indexable
+  if (/^\/kit\/?$/.test(pathname)) return "/kit";                                       // PR T9 (owner, 2026-12-03): the public kit
   const i = /^\/(a-propos|contact|mentions-legales|confidentialite|accessibilite|aide|nos-chiffres|robustesse)\/?$/.exec(pathname);   // sprint Q1, Q4
   if (i) return `/info/${i[1]}`;
   return null;

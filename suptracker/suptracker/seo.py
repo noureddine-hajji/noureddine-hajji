@@ -96,7 +96,13 @@ def formation(con, cod: str) -> dict | None:
     if r is None:
         return None
     rec = dict(zip([d[0] for d in cur.description], r))
+    for k in ("g_ea_lib_vx", "lib_for_voe_ins", "fil_lib_voe_acc", "lib_comp_voe_ins", "ville_etab"):   # PR T9: display only,
+        if isinstance(rec.get(k), str):                                                               # double spaces dropped
+            rec[k] = tidy(rec[k])
     last = latest_session(con)
+    rec["admis"] = dict(zip(ADMIS_COLS, con.execute(f"""SELECT {", ".join(ADMIS_COLS)} FROM core.formation_year
+                                                         WHERE cod_aff_form = ? AND session = ?""", [cod, rec["session"]]).fetchone()))
+    rec["rapport"] = rapport_of(con, cod, rec["session"])
     rec["indexable"] = rec["session"] == last
     rec["metiers"] = []
     has = {t for (t,) in con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'core'").fetchall()}
@@ -105,12 +111,41 @@ def formation(con, cod: str) -> dict | None:
             """SELECT DISTINCT m.met_id, m.nom FROM core.onisep_link l JOIN core.onisep_formation_metier fm USING (for_id)
                JOIN core.onisep_metier m USING (met_id) WHERE l.cod_aff_form = ? AND l.session = ? ORDER BY m.nom, m.met_id LIMIT 30""",
             [cod, rec["session"]]).fetchall()]
-    rec["related"] = [dict(cod=c, etab=e, ville=v, label=lb) for c, e, v, lb in con.execute(
+    t = lambda x: tidy(x) if isinstance(x, str) else x  # noqa: E731
+    rec["related"] = [dict(cod=c, etab=t(e), ville=t(v), label=t(lb)) for c, e, v, lb in con.execute(
         """SELECT cod_aff_form, g_ea_lib_vx, ville_etab, lib_for_voe_ins FROM core.formation_year
            WHERE session = ? AND fil_lib_voe_acc = ? AND acad_mies = ? AND cod_aff_form <> ?
            ORDER BY ville_etab, g_ea_lib_vx, cod_aff_form LIMIT ?""",
         [last, rec["fil_lib_voe_acc"], rec["acad_mies"], cod, MAX_RELATED]).fetchall()]
     return rec
+
+
+# PR T9 (owner, 2026-12-03): what Google reads also carries the formation's own report and who its admits are
+ADMIS_COLS = ("acc_neobac", "pct_bg", "pct_bt", "pct_bp", "pct_sansmention", "pct_ab", "pct_b", "pct_tb", "pct_tbf")
+BAC_NAMES = {"bg": "Bac général", "bt": "Bac technologique", "bp": "Bac professionnel"}
+BAC_COLUMN = {"bg": "Paire de spécialités", "bt": "Série et spécialités", "bp": "Spécialité"}
+RP_CAVEAT = ("Taux d'accès : part des candidats ayant confirmé ce vœu qui ont été classés assez haut pour recevoir une proposition en "
+             "phase principale, calculée à partir des effectifs publiés dans le rapport. Seuls y figurent les candidats scolarisés en "
+             "terminale en France. Ce sont des résultats passés, pas des chances d'admission.")
+
+
+def tidy(s: str) -> str:
+    return " ".join(s.split())
+
+
+def rp_label(x) -> str:
+    """Twin of app.js `rpLabel`: the report's own words, « Autres doublettes » and STMG's « Msgn/ X » said plainly (display only)."""
+    s = str("" if x is None else x).replace("''", "'")
+    # the report's own bucket label, written t{2} so that red team LA1 (no jargon in printed strings) does not read a pattern as text
+    s = re.sub(r"(?i)^Autres doublet{2}es$", "Autres paires de spécialités", s)
+    return re.sub(r"Msgn/\s*([^&·]+?)(?=\s*(?:&|·|$))", r"Management (\1)", s)
+
+
+def rapport_of(con, cod: str, session: int) -> dict | None:
+    """The formation's own report of the PAGE's campaign, cross-checked only (`recoupe`): the same block as /api/formation."""
+    from . import rapports
+    rp = rapports.for_formation(con, cod, session, textes=False)
+    return rp if rp and rp["session"] == session and rp["recoupe"] else None
 
 
 def sitemap_entries(con) -> list[str]:
@@ -122,7 +157,7 @@ def sitemap_entries(con) -> list[str]:
     if has:
         paths += [f"/metier/{m}" for (m,) in con.execute("SELECT met_id FROM core.onisep_metier ORDER BY 1").fetchall()]
     from . import legal                                   # sprint Q1: the trust and compliance pages are indexable too
-    return paths + [f"/{s}" for s in legal.SLUGS] + ["/observatoire"]
+    return paths + [f"/{s}" for s in legal.SLUGS] + ["/observatoire", "/kit"]       # /kit: PR T9 (owner, 2026-12-03)
 
 
 # ------------------------------------------------------------------------- observatoire (owner, 2026-11-20)
@@ -249,9 +284,61 @@ def formation_body(r: dict) -> str:
 {tile(f"Taux d'accès {esc(r['session'])}", esc(pct(r['taux_acces_ens'])), "indicateur officiel, phase principale")}
 {tile(f"Admis {esc(r['session'])}", esc(num(r['acc_tot'])), places)}
 </div><p class="muted small">{CAVEAT}</p></section>
+{admis_html(r)}
+{rapport_html(r)}
 {f'<section class="card"><h2>Métiers visés par ce diplôme</h2><p class="muted small">Liste nationale de la fiche Onisep du diplôme, pas une promesse d’emploi.</p><ul>{jobs}</ul></section>' if jobs else ""}
 {f'<section class="card"><h2>{esc(r["fil_lib_voe_acc"])} : autres formations de l’académie de {esc(r["acad_mies"])}</h2><ul>{rel}</ul></section>' if rel else ""}
 </article>"""
+
+
+def admis_html(r: dict) -> str:
+    """The published shares of the new bacheliers admitted (bac route and mention), as published; none without such admits."""
+    a = r.get("admis") or {}
+    if not a.get("acc_neobac"):
+        return ""
+    voies = [(n, a[f"pct_{b}"]) for b, n in (("bg", "bac général"), ("bt", "bac technologique"), ("bp", "bac professionnel"))]
+    ments = [(n, a[f"pct_{m}"]) for m, n in (("sansmention", "sans mention"), ("ab", "assez bien"), ("b", "bien"), ("tb", "très bien"),
+                                             ("tbf", "très bien avec félicitations"))]
+    line = lambda xs: " · ".join(f"{esc(n)} {esc(pct(v))}" for n, v in xs if v is not None)  # noqa: E731
+    lv, lm = line(voies), line(ments)
+    if not (lv or lm):
+        return ""
+    return (f'<section class="card"><h2>Qui sont les admis · campagne {esc(r["session"])}</h2>'
+            f'<p class="small">Parmi les {esc(num(a["acc_neobac"]))} nouveaux bacheliers admis (indicateurs officiels) :</p><ul class="small">'
+            + (f"<li>Bac : {lv}</li>" if lv else "") + (f"<li>Mention au bac : {lm}</li>" if lm else "")
+            + f'</ul><p class="muted small">{CAVEAT}</p></section>')
+
+
+def rapport_html(r: dict) -> str:
+    """The formation's own jury report (cross-checked, the page's campaign): published counts and the rate they give, per bac."""
+    rp = r.get("rapport")
+    if not rp:
+        return ""
+    blocks = []
+    for b in ("bg", "bt", "bp"):
+        rows = (rp.get("doublettes") or {}).get(b) or []
+        if not rows:
+            if b in (rp.get("masques") or []):
+                blocks.append(f'<p class="small">{BAC_NAMES[b]} : chiffres non publiés par la formation (effectifs trop faibles).</p>')
+            continue
+        body = "".join(f'<tr><td>{esc(rp_label(x["libelle"]))}</td><td class="num" data-label="Taux d’accès">{esc(pct(x["taux"]))}</td>'
+                       f'<td class="num" data-label="Candidats">{esc(num(x["en_position"]))} sur {esc(num(x["confirmes"]))}</td></tr>'
+                       for x in rows)
+        blocks.append(f'<h3>{BAC_NAMES[b]}</h3><div class="scroll"><table class="stack"><caption class="sr-only">{BAC_NAMES[b]} : '
+                      f'rapport du jury, campagne {esc(rp["session"])}</caption><tr class="stack-head"><th>{BAC_COLUMN[b]}</th>'
+                      f'<th class="num">Taux d’accès</th><th class="num">Candidats classés assez haut</th></tr>{body}</table></div>')
+    total = (f'<p>{esc(num(rp["en_position"]))} candidats sur {esc(num(rp["confirmes"]))} ayant confirmé ce vœu ont été classés assez haut '
+             f'pour recevoir une proposition en phase principale.</p>') if rp.get("confirmes") else ""
+    if rp.get("concours"):                                   # the app's own sentence (rapportCard)
+        total += "<p class=\"small\">Ce rapport est commun à plusieurs formations d'un même concours.</p>"
+    cap = str(rp.get("capture") or "")
+    when = f"{cap[6:8]}/{cap[4:6]}/{cap[:4]}" if len(cap) >= 8 else ""
+    where = (f"lu le {esc(when)} sur la fiche Parcoursup de la formation" if rp.get("source") == "live"
+             else f"copie archivée le {esc(when)} par l’Internet Archive")
+    return (f'<section class="card"><h2>Le rapport public du jury · campagne {esc(rp["session"])}</h2>{total}{"".join(blocks)}'
+            f'<p class="muted small">{RP_CAVEAT}</p><p class="muted small">Source : rapport public Parcoursup de la session '
+            f'{esc(rp["session"])}, {where} : <a href="{esc(rp["archive"])}" rel="noopener">voir le rapport</a>. Ses candidats '
+            f'confirmés égalent ceux publiés par le ministère pour cette formation.</p></section>')
 
 
 def formation_ld(r: dict, url: str) -> dict:

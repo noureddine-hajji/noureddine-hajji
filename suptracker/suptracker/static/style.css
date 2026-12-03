@@ -1227,3 +1227,15 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 /* PR R1 (owner, 2026-12-01): the figures per source folded under the job's robustesse card: the cards inside lose their frame */
 .src-cards > .card { border: 0; box-shadow: none; padding: 8px 0 0; margin: 8px 0 0; background: none; }
 .rob-lvl { font-size: var(--fs-lg); margin-bottom: 4px; }
+
+/* PR T9: the licence → master card shows its 5 masters with the most admits, the others folded under « Voir les N autres masters » */
+.lm-more { margin: 8px 0; }
+.lm-more > summary { min-height: 44px; display: flex; align-items: center; padding: 8px 16px; border: 2px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); cursor: pointer; font-weight: 700; }
+.lm-more[open] > summary { margin-bottom: 8px; }
+
+/* PR T9 (owner, 2026-12-03): before the first save, « Enregistrer mon profil » stays in view (it was 3.9 phone screens down):
+   sticky at the bottom of the screen, above the phone's tab bar, opaque so the fields scroll under it */
+.pf-saved { position: sticky; bottom: 8px; z-index: 5; background: var(--surface); }
+.pf-field { scroll-margin-bottom: 160px; }            /* a focused field scrolls above the sticky bar, never under it */
+@media (max-width: 720px) { .pf-saved { bottom: calc(80px + env(safe-area-inset-bottom)); padding: 8px 12px; gap: 4px 10px; }
+  .pf-saved .small { font-size: var(--fs-xs); line-height: 1.3; flex: 1 1 10em; } }
