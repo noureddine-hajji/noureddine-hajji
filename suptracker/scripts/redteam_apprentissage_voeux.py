@@ -566,8 +566,8 @@ MUTANTS = [
     ("AV7", "js", "the copy button sends the link of the first draw", "    transferRefresh();                                                  // Codex (PR 18): the lists as they are now\n", ""),
     ("AV7", "js", "an old QR code kept", '  if (box) box.innerHTML = "";\n', ""),
     ("AV7", "js", "no transfer for an apprenticeship-only list (outside terminale)",
-     'hors sous-vœux).</p>`;\n  if (!ids.length) {\n    $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}</div>${APP_SECTION}${transferCard()}`;',
-     'hors sous-vœux).</p>`;\n  if (!ids.length) {\n    $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}</div>${APP_SECTION}`;'),
+     'hors sous-vœux).</p>`;\n  if (!ids.length) {\n    $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;',
+     'hors sous-vœux).</p>`;\n  if (!ids.length) {\n    $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}`;'),
     ("AV7", "js", "the offer card without the button", "${f.stats === false ? appVoeuButton(f.cod_aff_form) :", '${f.stats === false ? "" :'),
 ]
 
