@@ -1245,6 +1245,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   one suggestion per filière shown, the others folded; rules and introduction folded, the « pas des chances » line visible. Mes vœux's
   solide definition and counting caveat are folded under « Pas vos chances d'admission : comment lire ces repères ». The list's card
   starts within 2.5 phone screens (Pixel 5). Red team `redteam_payant.py` (PC1-PC7; PC7 nightly).
+- **Sales words in the search (PR T6, 2026-12-03).** A word of `search.CONCEPTS` (vente, vendre, vendeur/vendeuse, commerce,
+  commercial/e/aux) keeps every formation its own text matches and ADDS its concept's formations (`t_vente` in TAG_RULES: MCO, NDRC,
+  commerce international, commercialisation, technico-commercial, vendeur-conseil, vente à distance), weighed as a title match; chip
+  « Mot compris : <word> → vente et commerce »; `offer_terms` gives the word + the concept's literals. Never a replacement, never
+  fuzzy; banking, insurance, real estate are NOT in the concept. Former names « MUC », « NRC » (and their full titles) = t_mco /
+  t_ndrc. A new concept word or label needs the owner and red team `redteam_vente.py` (VE1-VE7; VE1's own label list fails on a new label).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

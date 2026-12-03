@@ -9,6 +9,10 @@ import eval_search as E  # noqa: E402
 from eval_search import all_of, fili, has, loc  # noqa: E402
 
 HOLDOUT2 = [
+    # PR T6: written before the concept words were tuned (owner's examples, one place each)
+    ("formation vente lyon", all_of(E.VENTE, loc("Lyon"))),
+    ("bts commercial nantes", all_of(fili("BTS"), E.VENTE, loc("Nantes"))),
+    ("vendeur bordeaux", all_of(E.VENTE, loc("Bordeaux"))),
     ("je veux faire une prépa ECG à Lyon", all_of(has("fil_lib_voe_acc", "ECG"), loc("Lyon"))),
     ("licence de psychologie à Bordeaux", all_of(has("fil_lib_voe_acc", "Psychologie"), loc("Bordeaux"))),
     ("bts banque", has("fil_lib_voe_acc", "Banque")),
