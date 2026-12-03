@@ -222,7 +222,15 @@ def ve3(c: Ctx, Sm=None) -> tuple[bool, str]:
                     bad.append((name, q, "no concept chip", chips))
                 if any(i["type"] in ("ignoré", "approché") for i in r["interpretation"]) or r["partial"]:
                     bad.append((name, q, "ignored, approximate or partial", r["interpretation"]))
-    return not bad, f"{len(WORDS) * 2} queries per warehouse; problems {bad[:3]}"
+        # Codex (PR T6): a concept word the relaxing rule drops (no formation is both a sales BTS and a maintenance one) keeps no
+        # « Mot compris » chip: « Ignoré » names it, and nothing says the results match the sales concept
+        for q in ("BTS vente maintenance", "BTS commerce maintenance"):
+            r = Sm.search(con.cursor(), q, limit=5)
+            ign = " ".join(i["value"] for i in r["interpretation"] if i["type"] == "ignoré")
+            chips = [i["value"] for i in r["interpretation"] if i["type"] == "sigle" and "vente et commerce" in i["value"]]
+            if ign and fold(q.split()[1]) in fold(ign) and chips:
+                bad.append((name, q, "a concept chip beside « Ignoré »", chips, ign))
+    return not bad, f"{len(WORDS) * 2 + 2} queries per warehouse; problems {bad[:3]}"
 
 
 @check("VE4 the page's words: a concept word's group carries its concept's labels")
@@ -327,6 +335,8 @@ MUTANTS = {
                 'pass', {"VE3"}),
     "offers deaf to the concept": ('else [t, *(f" {a} " for a in _TAG_TEXT.get(CONCEPTS[stem(t)], []))] if stem(t) in CONCEPTS else [t]',
                                    'else [t]', {"VE4"}),
+    "a dropped concept keeps its chip": ('                gone |= {f"{typed_word.get(d, d)} → {CONCEPT_SAID[CONCEPTS[d]]}" for d in dropped if d in CONCEPTS}\n',
+                                         "", {"VE3"}),
     "MUC forgotten": ('PHRASES.update({"muc": "t_mco", ', 'PHRASES.update({', {"VE5"}),
     "a common word made a concept": ('"commercial": "t_vente",', '"commercial": "t_vente", "gestion": "t_vente",', {"VE6"}),
 }

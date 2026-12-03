@@ -731,6 +731,8 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
                 dropped = [p[0] for p in per_term if p not in pool]
                 # audit 3: a dropped concept is no longer « understood »: its chip goes, the « ignoré » one names what was typed
                 gone = {(said.get(d) or [d[2:]])[0] for d in dropped if d.startswith("t_")}
+                # PR T6 (Codex): a dropped concept word (« BTS vente maintenance ») loses its « → vente et commerce » chip too
+                gone |= {f"{typed_word.get(d, d)} → {CONCEPT_SAID[CONCEPTS[d]]}" for d in dropped if d in CONCEPTS}
                 interp[:] = [x for x in interp if not (x["type"] == "sigle" and x["value"] in gone)]
                 interp.append({"type": "ignoré", "value": ", ".join((said.get(d) or [d[2:]])[0] if d.startswith("t_") else d for d in dropped)})
                 per_term = pool
