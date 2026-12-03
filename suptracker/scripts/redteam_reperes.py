@@ -315,9 +315,24 @@ def rc3(c: Ctx):
     if '<p class="cal-next small home-cal" data-cal-next hidden></p>' not in home or 'calFill("home")' not in home \
             or home.index("data-cal-next") < home.index("${homeCta()}"):
         bad.append("home: no slot under the hero, or not filled")
+    # an empty list: the slot under the explanation; a list: the line opens « Avant de confirmer » (PC7: the list itself starts
+    # within 2.5 phone screens, so never in the heading)
     for name, body in (("viewVoeux", vx), ("viewVoeuxReo", reo)):
-        if slot not in body or body.count('calFill("voeux:0")') != 1 or body.count("calFill(marker)") != 1:
-            bad.append((name, "no slot in the heading, or not filled for an empty and a full list"))
+        empty = body[body.index("Votre liste est vide."):]
+        if body.count(slot) != 1 or slot not in empty[:400] or body.count('calFill("voeux:0")') != 1:
+            bad.append((name, "no slot for an empty list, or not filled"))
+        head = body[body.index("<h1>"):body.index("</div>", body.index("<h1>"))]
+        if "data-cal-next" in head:
+            bad.append((name, "the countdown in the heading pushes the list down"))
+        if "loadVerifier(" not in body:
+            bad.append((name, "no « Avant de confirmer » for a list"))
+    ver, lv = top(c.js, "verifierCard"), top(c.js, "loadVerifier")
+    if "calLine(cal, today)" not in ver or 'data-cal-next>${next}' not in ver \
+            or ver.index("calLine(cal, today)") > ver.index("<h2>Avant de confirmer sur Parcoursup</h2>") + 10_000 \
+            or ver.index("data-cal-next") > ver.index('<ul class="vf-list">'):
+        bad.append("« Avant de confirmer » does not open on the countdown")
+    if "calLoad()" not in lv:
+        bad.append("« Avant de confirmer » reads its own calendar request")
     cal = top(c.js, "viewCalendrier")
     if "calLine(d, today, false)" not in cal or "daysBetween(" in cal:
         bad.append("the calendar page counts on its own")
@@ -439,6 +454,9 @@ def mutants():
          "const all = ' <a href=\"#/calendrier\">Tout le calendrier</a>';", "RC2"),
         ("slot filled after leaving", "js", "  if ($view.dataset.rendered !== marker) return;\n  const line = calLine(d, localIso());", "  const line = calLine(d, localIso());", "RC3"),
         ("home without the countdown", "js", '  calFill("home");', "", "RC3"),
+        ("countdown back in the Mes vœux heading", "js", '<h1>Mes vœux ${tip("mes_voeux")}</h1>\n    <p class="small">Lue pour votre profil',
+         '<h1>Mes vœux ${tip("mes_voeux")}</h1>\n    <p class="cal-next small no-print" data-cal-next hidden></p><p class="small">Lue pour votre profil', "RC3"),
+        ("« Avant de confirmer » without the countdown", "js", '    ${next ? `<p class="cal-next small no-print" data-cal-next>${next}</p>` : ""}\n', "", "RC3"),
         ("calendar page counts on its own", "js", 'const head = calLine(d, today, false)', 'const head = daysBetween(today, today) + calLine(d, today, false)', "RC3"),
         ("kit: a session of 70 minutes", "js", '["10 min", "Commencer ses projets motivés"', '["20 min", "Commencer ses projets motivés"', "RC4"),
         ("kit: an official rule rewritten", "js", "Les délais pour répondre sont affichés sur Parcoursup : il les note aussi.",

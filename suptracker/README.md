@@ -6009,7 +6009,8 @@ MUC » and « BTS NRC », the former names families still use, listed every BTS 
   professions, the same figures as « Combien on gagne »: private sector and civil service on two lines, each with its own year (owner,
   2026-12-03: « les deux »). It is never an average computed by the site, never « vous gagnerez ». With no figure, the tile says why
   (« surtout exercé à son compte » or « pas de salaire publié par l'Insee »). A click opens the « Combien on gagne » tab.
-- **Countdown to the next official step.** The home (under the hero), Mes vœux (both situations, empty list included), the calendar
+- **Countdown to the next official step.** The home (under the hero), Mes vœux (both situations: under the explanation of an empty list,
+  as the first line of « Avant de confirmer » for a list, never in the heading, where it pushed the list past PC7's 2.5 phone screens), the calendar
   page and the kit print one line: « Prochaine étape dans 14 jours : Ouverture de la carte des formations 2027… », « demain » or
   « aujourd'hui » on the last days, and the step in progress. It reads only the VERIFIED dates of the official calendar
   (`/api/calendrier`, no parameter, asked once per visit). A step whose date is not verified gets no count, only « à vérifier sur

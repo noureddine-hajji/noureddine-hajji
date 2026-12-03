@@ -1263,7 +1263,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (`metierSalaireTile`) = the card's `fourchette` (min-max of the professions' PUBLISHED Insee means), private AND public on two lines
   each with its year (owner, 2026-12-03: « les deux »), never an average or « vous gagnerez »; no figure = « — » + why; opens « Combien
   on gagne ». Countdown: ONE reading (`calNext` / `calLine`, `calLoad` = memoised `/api/calendrier`, `calFill` per page marker) on the
-  home, Mes vœux (both situations), the calendar heading and the kit: a started step puts every earlier one behind; an UNVERIFIED next
+  home, Mes vœux (both situations: an empty list under its explanation, a list as the first line of « Avant de confirmer », never
+  in the heading: PC7's 2.5 phone screens), the calendar heading and the kit: a started step puts every earlier one behind; an UNVERIFIED next
   step gets no count (« à vérifier sur parcoursup.gouv.fr »); nothing sent. Kit: `KIT_SESSIONS` (découvrir, vœux, confirmer, réponses),
   each 60 minutes SUMMED, three actions + a check list on the sheet; `kitPhase` from verified dates only (none = first session, said);
   the teacher picks another; official rules never rewritten in our words. Red team `redteam_reperes.py` (RC1-RC6; RC6 nightly).
