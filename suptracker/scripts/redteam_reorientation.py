@@ -592,6 +592,11 @@ def e5(c: Ctx):
     if r["pbCalls"] or "n'est pas proposé" not in r["pb"] or "n'est pas proposé" not in r["pbInline"]:
         bad.append(("Plan B outside terminale", r["pbCalls"]))
     v = r["vx"]
+    # PR T8: the countdown reads /api/calendrier (no parameter, shared cache): not a list request, never with a parameter
+    if any(c.startswith("/api/calendrier") and c != "/api/calendrier" for c in r["vxCalls"] + r["vxEmptyCalls"]):
+        bad.append(("calendar request with a parameter", r["vxCalls"], r["vxEmptyCalls"]))
+    r["vxCalls"] = [c for c in r["vxCalls"] if c != "/api/calendrier"]
+    r["vxEmptyCalls"] = [c for c in r["vxEmptyCalls"] if c != "/api/calendrier"]
     if r["vxCalls"] != [f"/api/reorientation/voeux?ids={'%2C'.join(cods + ['99999999'])}"]:
         bad.append(("Mes vœux request", r["vxCalls"]))
     if HOSTILE in v or "<img" in v:

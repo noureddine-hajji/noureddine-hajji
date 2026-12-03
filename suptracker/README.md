@@ -6002,3 +6002,25 @@ MUC » and « BTS NRC », the former names families still use, listed every BTS 
   nightly suite and before each merge); `tests/test_pages_courtes.py`. The red teams that listed the menus (navigation U1, appel A6,
   observatoire OB7) read the hub instead; the guide and transfer browser checks open the folded card before clicking in it.
 
+
+## Concrete landmarks before the map opens (PR T8, owner's answers to the red team of 2 December 2026)
+
+- **« Salaire » on the job page.** L'essentiel gains a sixth tile (decision 5). It shows the range of the Insee means of the job's
+  professions, the same figures as « Combien on gagne »: private sector and civil service on two lines, each with its own year (owner,
+  2026-12-03: « les deux »). It is never an average computed by the site, never « vous gagnerez ». With no figure, the tile says why
+  (« surtout exercé à son compte » or « pas de salaire publié par l'Insee »). A click opens the « Combien on gagne » tab.
+- **Countdown to the next official step.** The home (under the hero), Mes vœux (both situations: under the explanation of an empty list,
+  as the first line of « Avant de confirmer » for a list, never in the heading, where it pushed the list past PC7's 2.5 phone screens), the calendar
+  page and the kit print one line: « Prochaine étape dans 14 jours : Ouverture de la carte des formations 2027… », « demain » or
+  « aujourd'hui » on the last days, and the step in progress. It reads only the VERIFIED dates of the official calendar
+  (`/api/calendrier`, no parameter, asked once per visit). A step whose date is not verified gets no count, only « à vérifier sur
+  parcoursup.gouv.fr ». A step already started puts every earlier step behind it. Nothing about the student is sent.
+- **Teacher kit by period.** Four one-hour sessions follow the calendar: before the vœux open, while they are formulated, before the
+  confirmation, and during the answers. The page picks the session from the verified dates (an unread date shows the first session and
+  says so), and the teacher can choose another. The students' sheet prints the QR code, three actions and a check list on one page.
+  Our own words only: official rules (deadlines, what an answer means) stay quoted on « Après le 1er juin ». The red team found that
+  PR 17's session summed to 55 minutes for « une heure »: « Explorer et choisir » now lasts 20 minutes.
+- Red team `scripts/redteam_reperes.py` (RC1-RC6, 17 mutants). RC1 re-derives each tile from the professions (crafted cases, then
+  every 15th real job). RC2 checks the countdown against an oracle written another way on 4,011 calendars. RC4 checks the kit's period
+  against an interval oracle on 2,011 calendars. RC6 is a browser check, in the nightly suite and before each merge. The test file is
+  `tests/test_reperes.py`. Red team TF5 now sums the kit's minutes instead of reading fixed durations.

@@ -1259,6 +1259,15 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   folds the robustesse « côte à côte », share and transfer cards (`<details class="card vx-fold">`, closed, 44 px summary, content
   unchanged); the list, its reading, « Compléter ma liste » and « Avant de confirmer » stay open (phone, real data: 13.6 -> 10.5
   screens). A browser check opening a folded card opens it first. Red team `redteam_pages_courtes.py` (PG1-PG6; PG6 nightly).
+- **Salary tile, countdown, kit by period (PR T8, 2026-12-03; decision 5 of 2026-12-02).** Job page L'essentiel: « Salaire »
+  (`metierSalaireTile`) = the card's `fourchette` (min-max of the professions' PUBLISHED Insee means), private AND public on two lines
+  each with its year (owner, 2026-12-03: « les deux »), never an average or « vous gagnerez »; no figure = « — » + why; opens « Combien
+  on gagne ». Countdown: ONE reading (`calNext` / `calLine`, `calLoad` = memoised `/api/calendrier`, `calFill` per page marker) on the
+  home, Mes vœux (both situations: an empty list under its explanation, a list as the first line of « Avant de confirmer », never
+  in the heading: PC7's 2.5 phone screens), the calendar heading and the kit: a started step puts every earlier one behind; an UNVERIFIED next
+  step gets no count (« à vérifier sur parcoursup.gouv.fr »); nothing sent. Kit: `KIT_SESSIONS` (découvrir, vœux, confirmer, réponses),
+  each 60 minutes SUMMED, three actions + a check list on the sheet; `kitPhase` from verified dates only (none = first session, said);
+  the teacher picks another; official rules never rewritten in our words. Red team `redteam_reperes.py` (RC1-RC6; RC6 nightly).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

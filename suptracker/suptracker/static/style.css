@@ -347,6 +347,10 @@ details.dip[open] > summary::after { content: "−"; }
 details.dip > summary .dip-title { flex: 1 1 auto; min-width: 0; font-weight: 700; }
 details.dip > summary .muted { flex: 0 1 auto; text-align: right; }
 .sum-value .text { font-size: var(--fs-lg); display: block; }
+/* PR T8: the job's « Salaire » tile, one line per sector, its name and year above the range */
+.sal-tl { display: block; }
+@media (max-width: 720px) { .sal-tl { font-size: var(--fs-md); } }   /* one range per line in a half-width phone tile */
+.sal-tk { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
 @media (max-width: 720px) {
   details.dip > summary { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
   details.dip > summary .muted { grid-column: 1; grid-row: 2; text-align: left; }

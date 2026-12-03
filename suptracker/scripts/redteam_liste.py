@@ -242,7 +242,8 @@ def top(js: str, name: str) -> str:
     return js[m.start(): js.find("\n}", m.start()) + 2]
 
 
-NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "fr1er", "frDate", "PROJET_MAX", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "vxCompteTxt", "verifierCard")
+NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "fr1er", "frDate", "PROJET_MAX", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "vxCompteTxt",
+         "daysBetween", "calState", "calNext", "calJours", "calLine", "verifierCard")   # PR T8: the card opens on the countdown
 
 
 def run_node(js: str, payload):
@@ -342,7 +343,7 @@ def li5(c: Ctx):
     if "securite: null" not in reo:
         bad.append("a safety line outside terminale")
     lv = top(js, "loadVerifier")
-    if 'api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`)' not in lv or 'api("/api/calendrier").catch(() => null)' not in lv:
+    if 'api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`)' not in lv or 'calLoad().catch(() => null)' not in lv:   # PR T8: the shared, memoised calendar
         bad.append("requests")
     if "if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;" not in lv:
         bad.append("race guard")

@@ -744,7 +744,7 @@ PY_MUTANTS = [
      'import time as _t; stamp = _t.strftime("%Y%m%dT%H%M%SZ", _t.gmtime(_t.time() + __import__("random").random() * 1e6))'),
 ]
 JS_MUTANTS = [
-    ("countdown off by one", "Prochaine étape dans ${fmt(daysBetween(today, next.debut))}", "Prochaine étape dans ${fmt(daysBetween(today, next.debut) + 1)}"),
+    ("countdown off by one", "jours: e.verifie ? daysBetween(today, e.debut) : null", "jours: e.verifie ? daysBetween(today, e.debut) + 1 : null"),   # PR T8: calNext
     ("unverified date not said", '(!e.verifie ? `<span class="muted">date à vérifier sur parcoursup.gouv.fr</span>`', '(!e.verifie ? ""'),
     ("calendar label unescaped", '<div class="cal-what">${esc(e.libelle)}</div>', '<div class="cal-what">${e.libelle}</div>'),
     ("calendar race", '  const d = await api("/api/calendrier");\n  if ($view.dataset.rendered !== marker) return;', '  const d = await api("/api/calendrier");'),
@@ -774,7 +774,7 @@ JS_MUTANTS += [
     ("default profile shared", 'bindShare(ids, store.get("profile", null) ? prof : null);             // sprint 22: never a default profile (review)\n  bindTransfer();                                                       // PR 17: the same person, on another device\n}',
      "bindShare(ids, prof);\n  bindTransfer();\n}"),
     ("box without a profile", '${withProfile ? `<label class="small"><input type="checkbox" id="share-prof">', '${true ? `<label class="small"><input type="checkbox" id="share-prof">'),
-    ("over when nothing read", '  const head = !nOk ? "Les dates officielles n\'ont pas pu être lues : vérifiez-les sur parcoursup.gouv.fr."\n    : next', "  const head = next"),
+    ("over when nothing read", '  if (!ev.some((x) => x.verifie)) return { status: "illisible", now: null, next: null };\n', ""),   # PR T8: calNext
     ("list race before vocabulary", '  JV = JV || await api("/api/journey/vocab").catch(() => null);\n  if ($view.dataset.rendered !== marker) return;',
      '  JV = JV || await api("/api/journey/vocab").catch(() => null);'),
     ("premiere race", '  JV = JV || await api("/api/journey/vocab");\n  if ($view.dataset.rendered !== first) return;', '  JV = JV || await api("/api/journey/vocab");'),
