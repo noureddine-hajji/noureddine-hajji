@@ -1251,6 +1251,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   « Mot compris : <word> → vente et commerce »; `offer_terms` gives the word + the concept's literals. Never a replacement, never
   fuzzy; banking, insurance, real estate are NOT in the concept. Former names « MUC », « NRC » (and their full titles) = t_mco /
   t_ndrc. A new concept word or label needs the owner and red team `redteam_vente.py` (VE1-VE7; VE1's own label list fails on a new label).
+- **Comprendre les chiffres and shorter Mes vœux (PR T7, 2026-12-03; decisions 3 and 4 of 2026-12-02).** The five analyst pages
+  (appel, sélectivité, observatoire, spécialités, qualité) are listed by ONE hub `#/chiffres` (`viewChiffres`, `CHIFFRES_PAGES`: title
+  + one sentence each, campaigns from `yearsSpan()`, « aucune ne donne de chances d'admission », link to « Nos chiffres »); « Comprendre »
+  and « Plus » = Comparateur, Comprendre les chiffres, Glossaire (+ Parents et professeurs, Se faire aider in Plus); each page keeps its
+  route, its analytics name, its indexable page and its content, and is marked under the hub's tab (TAB_OF = « chiffres »). Mes vœux
+  folds the robustesse « côte à côte », share and transfer cards (`<details class="card vx-fold">`, closed, 44 px summary, content
+  unchanged); the list, its reading, « Compléter ma liste » and « Avant de confirmer » stay open (phone, real data: 13.6 -> 10.5
+  screens). A browser check opening a folded card opens it first. Red team `redteam_pages_courtes.py` (PG1-PG6; PG6 nightly).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

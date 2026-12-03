@@ -122,6 +122,8 @@ const NEXT_STEPS = {
     { href: "#/calendrier", text: "Noter les dates de Parcoursup" }],
   metier: [{ href: "#/metiers", text: "Comparer avec d'autres métiers" },
     { href: "#/carte", text: "Voir les formations sur la carte" }],
+  chiffres: [{ href: "#/carte", text: "Chercher une formation, avec son taux d'accès officiel" },
+    { href: "#/glossaire", text: "Retrouver un mot dans le glossaire" }],
   observatoire: [{ href: "#/carte", text: "Chercher une formation, avec son taux d'accès officiel" },
     { href: "#/selectivite", text: "Voir la vraie sélectivité d'un type de formation" }],
   premiere: [{ href: "#/specialites", text: "Voir quelles spécialités ont les admis de chaque type de formation" },
@@ -2931,10 +2933,11 @@ function robVoeuxCard(rows, zoneOf) {
   const body = rows.map((v) => `<tr><td data-label="Formation">${v.status === "absente" ? `<span class="muted">Formation ${esc(v.cod_aff_form)}</span>` : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement || v.cod_aff_form)}</a><div class="muted small">${esc(v.filiere || v.formation || "")}${v.complement ? ` · ${esc(v.complement)}` : ""}</div>`}</td>
       ${zcol ? `<td data-label="Zone pour votre profil">${zoneOf(v)}</td>` : ""}
       <td data-label="Robustesse 2035">${level(v.cod_aff_form)}</td></tr>`).join("");
-  return `<section class="card" id="vx-robustesse"><h2>Admission et avenir des métiers, côte à côte</h2>
+  // PR T7 (owner, 2026-12-02, decision 4): folded (`vx-fold`, like the share and transfer cards); the list and its zones first, nothing removed
+  return `<details class="card vx-fold" id="vx-robustesse"><summary><h2>Admission et avenir des métiers, côte à côte</h2></summary>
     <p class="small">${zcol ? "Pour chaque vœu, la zone dit où se situe votre profil parmi les admis. " : ""}La robustesse 2035 dit, en cinq niveaux parmi les formations Parcoursup, si les métiers auxquels mène la formation devraient garder de la valeur entre 2030 et 2035. ${zcol ? "Les deux ne sont jamais réunis en une seule note." : ""} ${estimTag("modèle de SupCompass")}</p>
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th>${zcol ? "<th>Zone pour votre profil</th>" : ""}<th>Robustesse 2035</th></tr>${body}</table></div>
-    <p class="muted small">Ce ne sont ni des chances d'admission, ni des promesses d'emploi. L'ordre de la liste ne dépend d'aucun de ces repères. <a href="#/info/robustesse">Comment on calcule la robustesse</a></p></section>`;
+    <p class="muted small">Ce ne sont ni des chances d'admission, ni des promesses d'emploi. L'ordre de la liste ne dépend d'aucun de ces repères. <a href="#/info/robustesse">Comment on calcule la robustesse</a></p></details>`;
 }
 function recoPill(k, lib, exp) {
   if (!k || !lib) return "";
@@ -7121,6 +7124,24 @@ async function viewCalendrier() {
   if (pr) pr.onclick = () => window.print();
 }
 
+// PR T7 (owner, 2026-12-02, decision 3): the five pages that read the national figures (appel, sélectivité, observatoire,
+// spécialités, qualité) sit behind ONE entry of the menus; each keeps its address, its content and its indexable page.
+const CHIFFRES_PAGES = [
+  { href: "#/comprendre", title: "Comprendre l'appel", text: "Jusqu'où chaque liste a été appelée, et quand les propositions arrivent, par type de formation." },
+  { href: "#/selectivite", title: "Vraie sélectivité", text: "Le taux d'accès officiel à côté des mentions des admis : deux façons de lire une même formation." },
+  { href: "#/observatoire", title: "Observatoire", text: "Les vœux par place, les taux d'accès et le profil des admis, par type de formation et par académie." },
+  { href: "#/specialites", title: "Spécialités", text: "Où vont les admis de chaque paire de spécialités, et quelles paires on trouve dans chaque filière." },
+  { href: "#/qualite", title: "Qualité des données", text: "Ce que les fichiers publics contiennent, ce qui manque, et comment SupCompass les vérifie." },
+];
+function viewChiffres() {
+  $view.innerHTML = `<div class="card"><h1>Comprendre les chiffres</h1>
+    <p>Ces pages lisent les chiffres publics de Parcoursup pour toute la France, campagnes ${yearsSpan()}. Elles aident à comprendre comment marche l'admission. Aucune ne donne de chances d'admission.</p></div>
+  <section class="card"><h2>Les pages</h2><ul class="chiffres-list">${CHIFFRES_PAGES.map((x) =>
+    `<li><a href="${esc(x.href)}">${esc(x.title)}</a><div class="muted small">${esc(x.text)}</div></li>`).join("")}</ul>
+    <p class="small">Pourquoi un chiffre de SupCompass peut différer de la fiche Parcoursup : <a href="#/info/nos-chiffres">Nos chiffres et ceux de Parcoursup</a>.</p></section>
+  ${nextSteps("chiffres")}`;
+  $view.dataset.rendered = "chiffres";
+}
 // the page for the adults who help a student (parents, professeur principal): what the figures mean and what they do not say
 function viewAccompagner() {
   $view.innerHTML = `<div class="card"><h1>Accompagner un élève</h1>
@@ -7260,13 +7281,13 @@ function shareLink(ids, prof) {
   return `${base}/${q.toString()}`;
 }
 function shareCard(ids, withProfile) {
-  return `<section class="card no-print" id="vx-share"><h2>Partager ou imprimer ma liste</h2>
+  return `<details class="card no-print vx-fold" id="vx-share"><summary><h2>Partager ou imprimer ma liste</h2></summary>
     <p class="small">Envoyez ce lien ${isReo(store.get("profile", null)) ? "à un proche ou au conseiller qui vous accompagne" : "à un parent ou à votre professeur principal"} : il verra la même liste. Le lien contient seulement les numéros des formations, et votre profil si vous cochez la case. Le lien lui-même n'est jamais envoyé au serveur, et rien n'est enregistré.</p>
     ${withProfile ? `<label class="small"><input type="checkbox" id="share-prof"> Joindre mon profil (bac, spécialités ou voie, mention ; jamais la moyenne, l'académie ni le lycée : les zones y sont lues avec la mention seule)</label>` : ""}
     <div class="share-row"><input id="share-url" type="text" readonly aria-label="Lien de ma liste" value="${esc(shareLink(ids, null))}">
       <button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer</button></div>
     <p class="small muted" id="share-msg" aria-live="polite"></p>
-    <p class="small"><a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></section>`;
+    <p class="small"><a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
 }
 function bindShare(ids, prof) {
   const box = document.getElementById("share-prof"), url = document.getElementById("share-url"), msg = document.getElementById("share-msg");
@@ -7439,14 +7460,14 @@ function transferCard() {
   if (!ids.length && !app.length && !prof) return "";
   const hasProf = !!prof && typeof prof === "object" && !Array.isArray(prof);
   const what = [ids.length ? `vos ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}` : "", app.length ? `vos ${fmt(app.length)} vœu${app.length > 1 ? "x" : ""} en apprentissage` : "", hasProf ? (isReo(prof) ? "votre situation" : "votre profil, moyenne comprise") : ""].filter(Boolean).join(" et ");
-  return `<section class="card no-print" id="vx-transfer"><h2>Transférer sur mon autre appareil</h2>
+  return `<details class="card no-print vx-fold" id="vx-transfer"><summary><h2>Transférer sur mon autre appareil</h2></summary>
     <p class="small">Pour retrouver votre liste et votre profil sur votre téléphone ou sur un autre ordinateur, ouvrez ce lien sur l'autre appareil, ou scannez le QR code avec lui. Le lien contient ${what}. Il ne contient ni votre académie, ni votre lycée, ni votre ville : indiquez-les à nouveau dans « Mon profil ».</p>
     <p class="small"><strong>Ce lien est pour vous seul</strong>${hasProf && !isReo(prof) ? " : il contient votre moyenne" : ""}. Pour montrer votre liste à un proche, utilisez plutôt « Partager ou imprimer ma liste ».</p>
     <div class="share-row"><input id="tr-url" type="text" readonly aria-label="Lien de transfert vers mon autre appareil" value="">
       <button type="button" id="tr-copy">Copier le lien de transfert</button><button type="button" id="tr-qr">Afficher le QR code</button></div>
     <div id="tr-qrbox" class="qr-box"></div>
     <p class="small muted" id="tr-msg" aria-live="polite"></p>
-    <p class="small muted">Le lien n'est jamais envoyé au serveur : tout se passe après le « # », dans vos navigateurs, et rien n'est enregistré. Vos brouillons de projets motivés restent sur cet appareil.</p></section>`;
+    <p class="small muted">Le lien n'est jamais envoyé au serveur : tout se passe après le « # », dans vos navigateurs, et rien n'est enregistré. Vos brouillons de projets motivés restent sur cet appareil.</p></details>`;
 }
 // the transfer link of the lists and profile as they are NOW (Codex, PR 18: a removal on the page must not travel back); a QR code
 // drawn for an older link is removed and can be drawn again
@@ -7648,11 +7669,11 @@ function contactForm(code) {
 // R1 (owner, 2026-11-11): the tabs follow the student's journey. Explorer ("home") holds the list, the map, the jobs and every
 // formation page; "Mon profil" holds the profile, "Où je me situe", "Je me réoriente" and the seconde/première page.
 const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolution: "home", parcours: "profil", profil: "profil", metiers: "home", voeux: "voeux",
-  carte: "home", compare: "compare", specialites: "specialites", qualite: "qualite", glossaire: "glossaire", stats: "stats",
-  comprendre: "comprendre", selectivite: "selectivite", observatoire: "observatoire", reorientation: "profil",
+  carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
+  comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
   "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier" };
-const COMP_TABS = ["compare", "comprendre", "selectivite", "observatoire", "specialites", "qualite", "glossaire"];   // "Comprendre" on a wide screen
+const COMP_TABS = ["compare", "chiffres", "glossaire"];   // "Comprendre" on a wide screen (PR T7: the five pages behind « chiffres »)
 const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];                                                   // "Plus" on a phone
 function markTab(tab) {
   document.querySelectorAll("[data-tab]").forEach((el) => {
@@ -7676,7 +7697,7 @@ for (const [b, m] of [["more-btn", "more-menu"], ["comp-btn", "comp-menu"]]) {
 // ---- router ----------------------------------------------------------------
 const ROUTE_NAME = { info: "info", s: "search", recherche: "search", f: "fiche", evolution: "evolution", compare: "compare", specialites: "specialites",
   qualite: "qualite", parcours: "parcours", stats: "stats", glossaire: "glossaire", voeux: "voeux", metiers: "metiers", carte: "carte",
-  comprendre: "comprendre", selectivite: "selectivite", observatoire: "observatoire", reorientation: "reorientation",
+  comprendre: "comprendre", selectivite: "selectivite", observatoire: "observatoire", reorientation: "reorientation", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "premiere", liste: "liste", profil: "profil", guide: "guide", projet: "projet",
   "portes-ouvertes": "portesouvertes", transfert: "transfert", kit: "kit", "apres-juin": "apresjuin" };
 // Sprint 17: a formation or job opened at its indexable address (/formation/<code>, /metier/<id>) is the same view as its
@@ -7791,6 +7812,7 @@ async function routeView(a, b, c) {
     if (a === "profil") return await viewProfil();
     if (a === "voeux") return await viewVoeux();
     if (a === "carte") return await viewCarte(b || "", c || "");
+    if (a === "chiffres") return viewChiffres();
     if (a === "comprendre") return await viewComprendre();
     if (a === "selectivite") return await viewSelectivite(b || "", c || "");
     if (a === "observatoire") return await viewObservatoire();

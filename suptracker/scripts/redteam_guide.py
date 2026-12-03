@@ -425,6 +425,7 @@ const base = process.argv[2], cod = process.argv[3];
   const add = await p.$("button:has-text('Ajouter à mes vœux')"); if (add) await add.click(); await p.waitForTimeout(500);
   o.s3 = await steps();
   await p.goto(base + "/#/voeux"); await p.waitForTimeout(4000);
+  await p.evaluate(() => { const d = document.getElementById("vx-share"); if (d) d.open = true; });   // PR T7: the card is folded
   const copy = await p.$("#share-copy"); if (copy) await copy.click(); await p.waitForTimeout(500);
   o.s4 = await steps();
   process.stdout.write(JSON.stringify({ errs, o })); await b.close();

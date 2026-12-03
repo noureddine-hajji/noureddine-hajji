@@ -513,9 +513,11 @@ def ob7(c: Ctx):
     from suptracker import analytics, cache
     api_src = (ROOT / "suptracker" / "api.py").read_text()
     route = 'if (a === "observatoire") return await viewObservatoire();' in c.js
-    menus = c.html.count('<a href="#/observatoire" data-tab="observatoire">Observatoire</a>') == 2
-    tabs = 'observatoire: "observatoire"' in block(c.js, "const TAB_OF = {", "};") and 'observatoire: "observatoire"' in block(c.js, "const ROUTE_NAME = {", "};") \
-        and '"observatoire"' in block(c.js, "const COMP_TABS = [", "];")
+    # PR T7 (owner, 2026-12-02): behind « Comprendre les chiffres » (in both menus), which its tab marks
+    menus = c.html.count('<a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>') == 2 \
+        and '{ href: "#/observatoire", title: "Observatoire",' in block(c.js, "const CHIFFRES_PAGES = [", "];")
+    tabs = 'observatoire: "chiffres"' in block(c.js, "const TAB_OF = {", "};") and 'observatoire: "observatoire"' in block(c.js, "const ROUTE_NAME = {", "};") \
+        and '"chiffres"' in block(c.js, "const COMP_TABS = [", "];")
     pol = cache.policy("/api/observatoire")
     shared = bool(pol) and pol[0] == cache.PUBLIC
     no_param = re.search(r'@app\.get\("/api/observatoire"\)\ndef observatoire\(\):', api_src) is not None
@@ -573,7 +575,7 @@ JS_MUTANTS = [
     ("no series cap", "const OBS_MAX = 5;", "const OBS_MAX = 9;"),
     ("map unnamed", 'role="img" aria-label="Carte des académies de métropole', 'role="img" data-x="Carte'),
     ("néo-bachelier caveat dropped", "Elle n'est pas publiée pour les autres admis.", ""),
-    ("menu entry dropped", '<a href="#/observatoire" data-tab="observatoire">Observatoire</a>', ""),
+    ("menu entry dropped", '{ href: "#/observatoire", title: "Observatoire",', '{ href: "#/observatoire-x", title: "Observatoire",'),
     ("chance wording", "Ces chiffres décrivent les années passées", "Vos chances d'être admis, d'après les années passées"),
 ]
 

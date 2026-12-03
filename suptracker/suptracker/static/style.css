@@ -688,6 +688,10 @@ footer .legal-links a { min-height: 24px; display: inline-flex; align-items: cen
 .projet > summary h2 { display: inline; }
 .reo-adultes > summary { cursor: pointer; }
 .reo-adultes > summary h2 { display: inline; }
+/* PR T7: Mes vœux's secondary cards folded (robustesse side by side, share, transfer); the hub's list of pages */
+.vx-fold > summary { cursor: pointer; min-height: 44px; box-sizing: border-box; padding: 9px 0; }
+.vx-fold > summary h2 { display: inline; margin: 0; }
+.chiffres-list { display: grid; gap: 12px; padding-left: 0; list-style: none; }
 .reo-svcs { display: grid; gap: 12px; padding-left: 0; list-style: none; }
 .projet > summary .small { display: block; }
 .pj-crit { list-style: none; padding-left: 0; }

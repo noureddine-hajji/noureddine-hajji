@@ -69,6 +69,7 @@ FEATURE_ENTRY_POINTS = {
     "financer_etudes": ("app.js", "function aidesCard("),
     "recherche_unique": ("app.js", "async function doSearch("),
     "observatoire": ("app.js", "async function viewObservatoire("),
+    "comprendre_chiffres": ("app.js", "function viewChiffres("),
 }
 
 
