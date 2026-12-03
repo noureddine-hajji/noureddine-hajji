@@ -21,6 +21,11 @@ const TYPE_WORDS = { "BUT Service": "BUT, secteur des services", "BUT Production
   "D.E  social": "Diplômes d'État du travail social", "D.E sanitaire": "Diplômes d'État paramédicaux",
   "Licence Psychlogie, Sciences cognitives": "Licence Psychologie, sciences cognitives", "Ecoles d'ingénieurs": "Écoles d'ingénieurs",
   "Ecoles de Commerce": "Écoles de commerce", "Licence Archéologie, Ethno, Préhistoire, Anthropologie": "Licence Archéologie, ethnologie, préhistoire, anthropologie" };
+// audit 7 (M. Dubois): a list row names its type of diploma (« BUT · Informatique », « Licence · Economie et gestion »): the published
+// `fili`, a few words made readable; « Autre formation » (a residual group) prints nothing
+const FILI_TXT = { "Licence_Las": "Licence (L.AS)", "Ecole d'Ingénieur": "École d'ingénieurs", "Ecole de Commerce": "École de commerce",
+  "CPGE": "Prépa (CPGE)", "IFSI": "Institut de formation en soins infirmiers", "EFTS": "École du travail social" };
+const filiTxt = (v) => (v && v.fili && v.fili !== "Autre formation" ? `${esc(FILI_TXT[v.fili] || v.fili)} · ` : "");
 const typeName = (l) => String(TYPE_WORDS[l] || l || "").replace(/\bl (?=[aeiouyéèê])/gi, "l'");
 // audit 3: « l'académie d'Aix-Marseille », « de Lyon »: the elided article before a vowel, the name escaped here
 const acadDe = (a) => { const l = String(acadLabel(a) || ""); return /^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${esc(l)}` : `de ${esc(l)}`; };
@@ -318,7 +323,7 @@ const moyenneText = (m) => `${fmt(m, 1)}/20`;
 // R5 (review): the band and the average in words, from the VALIDATED profile (a stale stored mention never shows)
 function mentionWords(p) {
   const v = vxProfile(p);
-  const m = v.mention === "rattrapage" ? "bac au rattrapage" : `mention ${MENTION_SHORT[v.mention]}`;
+  const m = v.mention === "rattrapage" ? "bac au rattrapage" : mentionMot(v.mention);
   return v.moyenne !== null ? `${m}, moyenne visée ${moyenneText(v.moyenne)}` : m;
 }
 function vxProfile(p) {
@@ -646,6 +651,8 @@ const profileBar = {
 // R1 (owner, 2026-11-11): the profile chip of the wide-screen header, read from the same stored profile as the bar (escaped,
 // validated by vxProfile); hidden where the profile bar is (stats, a shared list)
 const MENTION_SHORT = { rattrapage: "rattrapage", sansmention: "sans mention", ab: "assez bien", b: "bien", tb: "très bien", tbf: "très bien félicitations" };
+// audit 7 (Yanis): « sans mention », never « mention sans mention »
+const mentionMot = (m) => (m === "sansmention" ? "sans mention" : `mention ${MENTION_SHORT[m]}`);
 function chipLine(p) {
   if (isReo(p)) return REO_LABEL;
   const ser = { bg: "bac général", bt: "bac techno", bp: "bac pro" }[p.serie];
@@ -1113,7 +1120,7 @@ function zoneTiles(counts, other, large, unit = "vœu") {
 function profileLine(p, serie) {
   if (isReo(p)) return [REO_LABEL, p.academie ? `académie ${acadDe(p.academie)}` : ""].filter(Boolean).join(" · ");
   const ser = { bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie];
-  const men = p.mention === "rattrapage" ? "bac au rattrapage" : MENTION_SHORT[p.mention] ? `mention ${MENTION_SHORT[p.mention]}` : "";
+  const men = p.mention === "rattrapage" ? "bac au rattrapage" : MENTION_SHORT[p.mention] ? mentionMot(p.mention) : "";
   const moy = validMoyenne(p.moyenne);
   return [ser, serie === "bg" ? `${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : p.voie_label ? esc(p.voie_label) : "", men, moy !== null ? `moyenne ${moyenneText(moy)}` : "", p.academie ? `académie ${acadDe(p.academie)}` : ""]
     .filter(Boolean).join(" · ");
@@ -1166,7 +1173,9 @@ function zonePillHtml(z, uncertain, large) {
 // me situe », Mes vœux, L'essentiel) draws it through zoneBadgeOf: a sécurité read on fewer than SMALL_COHORT admits of the
 // student's bac (journey's small_cohort) is drawn like an uncertain one (never « solide », voeux.read_list) and carries this badge
 const SMALL_COHORT_TXT = `moins de ${SMALL_COHORT} admis de votre bac`;
-const SMALL_COHORT_HELP = `Lecture moins solide : moins de ${SMALL_COHORT} admis de votre bac lors de la dernière campagne. Ce vœu ne compte pas comme une sécurité solide.`;
+// audit 7 (Yanis): « moins de 10 admis » sat beside « 41 sur 184 classés assez haut »: being ranked high enough for an offer is not
+// being admitted (many take another offer), said in the help and in L'essentiel's note
+const SMALL_COHORT_HELP = `Lecture moins solide : moins de ${SMALL_COHORT} admis de votre bac lors de la dernière campagne. Être classé assez haut pour recevoir une proposition ne veut pas dire être admis : beaucoup de candidats choisissent une autre formation. Ce vœu ne compte pas comme une sécurité solide.`;
 // a search card (short: it must fit one phone screen, UC8) says it in fewer words; the title keeps the whole sentence
 const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} admis`;
 const smallCohortBadge = (court) => ` <span class="badge warnb" title="${esc(SMALL_COHORT_HELP)}">${esc(court ? SMALL_COHORT_COURT : SMALL_COHORT_TXT)}</span>`;
@@ -1419,7 +1428,11 @@ function rapportDoublettes(rp, prof) {
 // (Management, sciences de gestion et numérique, enseignement X) reads « Management (X) ». Display only: every rule reads the keys.
 const SPE_SHORT = {"MATHS": "Mathématiques", "PC": "Physique-Chimie", "SVT": "SVT", "SES": "SES", "HGGSP": "HGGSP", "LLCER": "LLCER", "HLP": "HLP", "NSI": "NSI", "SI": "Sciences de l'ingénieur", "LLCA": "LLCA", "EPPCS": "EPPCS", "ART": "Arts", "BIOECO": "Biologie-écologie"};
 const speName = (c) => SPE_SHORT[c] || String(c ?? "");
-const rpLabel = (x) => String(x ?? "").replace(/''/g, "'").replace(/^Autres doublettes$/i, "Autres paires de spécialités").replace(/Msgn\/\s*([^&·]+?)(?=\s*(?:&|·|$))/g, "Management ($1)");
+// Audit 7 (Léa): a pair line « Mathématiques Spécialité & Sciences Economiques et Sociales Spécialité » is printed with the short names
+// the profile uses (« Mathématiques + SES »): each side, accents, case, punctuation and the word « Spécialité » off, is looked up in
+// the short names of the 12 specialties (journey.SPECIALTIES -> SPECIALTY_SHORT, red team RT4); any other side only loses its
+// « Spécialité » word. Self-contained and on ONE line (red teams read it by its line); display only, rules read the keys. Twin: seo.rp_label.
+const rpLabel = (x) => { const s = String(x ?? "").replace(/''/g, "'").replace(/^Autres doublettes$/i, "Autres paires de spécialités").replace(/Msgn\/\s*([^&·]+?)(?=\s*(?:&|·|$))/g, "Management ($1)"); if (!s.includes("&")) return s; const SHORT = { "mathematiques": "Mathématiques", "physique chimie": "Physique-Chimie", "sciences de la vie et de la terre": "SVT", "sciences economiques et sociales": "SES", "histoire geographie geopolitique et sciences politiques": "HGGSP", "langues litteratures et cultures etrangeres et regionales": "LLCER", "humanites litterature et philosophie": "HLP", "numerique et sciences informatiques": "NSI", "sciences de l ingenieur et sciences physiques": "Sciences de l'ingénieur", "litterature et langues et cultures de l antiquite": "LLCA", "education physique pratiques et culture sportives": "EPPCS", "biologie ecologie": "Biologie-écologie" }; const key = (p) => p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\bspecialite\b/g, "").replace(/[^a-z0-9]+/g, " ").trim(); return s.split("&").map((p) => { const t = p.trim(); return SHORT[key(t)] || t.replace(/\s+Spécialité$/, "").replace(/(\S)- /g, "$1-"); }).join(" + "); };
 const RP_SPE = {"MATHS": "Mathématiques Spécialité", "PC": "Physique-Chimie Spécialité", "SVT": "Sciences de la vie et de la Terre Spécialité", "SES": "Sciences Economiques et Sociales Spécialité", "HGGSP": "Histoire-Géographie, Géopolitique et Sciences politiques", "LLCER": "Langues, littératures et cultures étrangères et régionales", "HLP": "Humanités, Littérature et Philosophie", "NSI": "Numérique et Sciences Informatiques", "SI": "Sciences de l'ingénieur et sciences physiques", "LLCA": "Littérature et langues et cultures de l'Antiquité", "EPPCS": "Éducation physique, pratiques et culture sportives", "ART": "Art", "BIOECO": "Biologie/Ecologie"};
 const RP_IMP = ["Essentiel", "Très important", "Important", "Complémentaire"];
 const RP_OPTIONS = { maths_expertes: "Mathématiques expertes", maths_complementaires: "Mathématiques complémentaires", dgemc: "Droit et grands enjeux du monde contemporain",
@@ -1745,14 +1758,17 @@ function carteLieux(rows, home) {
   [...towns].sort((a, b) => FR_COLL.compare(a[0], b[0])).forEach(([t, x]) => { if (!out.has(t)) out.set(t, { t: "ville", v: t, lat: x.lat, lon: x.lon }); });
   return out;
 }
-// a typed place: its exact label, else the same words without accents or case, with or without "(région)" / the code; a code alone
+// a typed place: its exact label, else the same words without accents or case, with or without "(région)" / the code; a code alone.
+// Audit 7 (Léa): a phone types « saint etienne », « St Etienne », « l isle d abeau »: hyphens and apostrophes are spaces and « st »
+// / « ste » are « saint » / « sainte » (lieuKey, format only: the same letters, never a near name)
+const lieuKey = (x) => foldText(x).replace(/[-'’]/g, " ").replace(/\bste\b/g, "sainte").replace(/\bst\b/g, "saint").replace(/\s+/g, " ").trim();
 function carteLieu(lieux, txt) {
   const s = String(txt || "").trim();
   if (!s) return null;
   if (lieux.has(s)) return lieux.get(s);
-  const k = foldText(s);
+  const k = lieuKey(s);
   for (const [label, x] of lieux) {
-    if (foldText(label) === k || foldText(label.replace(/ \((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\)$/, "")) === k || (x.t === "dep" && x.v === s.toUpperCase())) return x;
+    if (lieuKey(label) === k || lieuKey(label.replace(/ \((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\)$/, "")) === k || (x.t === "dep" && x.v === s.toUpperCase())) return x;
   }
   return null;
 }
@@ -2812,7 +2828,7 @@ function fillZoneTile(target) {
   // PR T4: the zone of zoneBadgeOf (a sécurité on fewer than 10 admits of the student's bac is never drawn « large »), its badge said
   const small = !!(z && target.small_cohort), weak = !!(target && target.uncertain) || (small && target.zone === "securite");
   el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, false, target.large && !weak) : "—";
-  if (small) el.querySelector(".sum-note").textContent = `${SMALL_COHORT_TXT} : lecture moins solide${target.uncertain ? ", incertaine" : ""}`;
+  if (small) el.querySelector(".sum-note").textContent = `${SMALL_COHORT_TXT} : lecture moins solide${target.uncertain ? ", incertaine" : ""}. Être classé assez haut ne veut pas dire être admis.`;
   else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "lecture incertaine : peu de données";
   else if (target && target.taux_zone_source) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "autres"
     ? "lue sur la ligne « Autres paires de spécialités » du rapport" : "lue sur le taux de vos deux spécialités (rapport public)";
@@ -2932,7 +2948,7 @@ function robVoeuxCard(rows, zoneOf) {
   // owner, 2026-11-22: one level per vœu (the five-level scale), the filière repère stays on the formation's page
   const level = (cod) => (R.echelle[cod] ? `<strong>${esc(echelleWords(R.echelle[cod]))}</strong> ${echelleJauge(R.echelle[cod])}${R.apres[cod] ? `<div class="muted small">${R.apres[cod] === "master" ? "métiers après un master" : "métiers après d'autres études"}</div>` : ""}`
     : cell(cod, "national"));
-  const body = rows.map((v) => `<tr><td data-label="Formation">${v.status === "absente" ? `<span class="muted">Formation ${esc(v.cod_aff_form)}</span>` : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement || v.cod_aff_form)}</a><div class="muted small">${esc(v.filiere || v.formation || "")}${v.complement ? ` · ${esc(v.complement)}` : ""}</div>`}</td>
+  const body = rows.map((v) => `<tr><td data-label="Formation">${v.status === "absente" ? `<span class="muted">Formation ${esc(v.cod_aff_form)}</span>` : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement || v.cod_aff_form)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")}${v.complement ? ` · ${esc(v.complement)}` : ""}</div>`}</td>
       ${zcol ? `<td data-label="Zone pour votre profil">${zoneOf(v)}</td>` : ""}
       <td data-label="Robustesse 2035">${level(v.cod_aff_form)}</td></tr>`).join("");
   // PR T7 (owner, 2026-12-02, decision 4): folded (`vx-fold`, like the share and transfer cards); the list and its zones first, nothing removed
@@ -3691,12 +3707,13 @@ function appOfficiel(o, open) {
   if (!o || !Array.isArray(o.ages) || !Array.isArray(o.annees) || !SP_HOST.test(o.source || "")) return "";
   const link = (u, t) => (SP_HOST.test(u || "") ? ` <a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>` : "");
   const years = o.annees.map((r) => `<div class="app-annee"><p class="small"><strong>${esc(r.annee)}</strong></p><ul class="small">${r.cellules.map((c, j) => `<li><strong>${esc(o.ages[j] || "")}</strong> : ${c.map((x) => esc(x)).join("<br>")}</li>`).join("")}</ul></div>`).join("");
-  return `<details class="app-officiel"${open ? " open" : ""}><summary>Le contrat et le salaire minimum, d'après service-public.gouv.fr</summary>
+  // audit 7 (Yanis): the pay table first (the testers stopped at the two contract sentences that opened the fold), its name in the summary
+  return `<details class="app-officiel"${open ? " open" : ""}><summary>Salaire minimum de l'apprenti (tableau officiel) et contrat, d'après service-public.gouv.fr</summary>
     <div class="grille-officielle">
-    ${(o.contrat || []).map((x) => `<p class="small">« ${esc(x)} »</p>`).join("")}
     <p class="small"><strong>${esc(o.titre)}</strong>, selon l'âge de l'apprenti et l'année du contrat :</p>
     <div class="app-grille">${years}</div>
     ${(o.notes || []).map((x) => `<p class="small">« ${esc(x)} »</p>`).join("")}
+    ${(o.contrat || []).map((x) => `<p class="small">« ${esc(x)} »</p>`).join("")}
     <p class="muted small">Citation de la page officielle${o.verifie ? `, vérifiée le ${esc(o.verifie)} par service-public.gouv.fr` : ""} :${link(o.source, "Contrat d'apprentissage")}. Ce sont des minimums bruts publiés : SupCompass ne calcule pas votre salaire.${link(o.simulateur, "Estimer le salaire d'un apprenti")}${link(o.entreprises, "Trouver une entreprise qui recrute en alternance")}</p></div></details>`;
 }
 function apprentiInsertionCard(a) {
@@ -3809,6 +3826,7 @@ async function viewFormation(cod, session, refresh) {
     ["emploi", "Emploi et métiers", `
   ${metiersCard(d.metiers)}
   ${insertionCard(d.insertion)}
+  ${lmJobsHint(d.licence_master)}
   ${apprentiInsertionCard(d.apprenti)}
   ${salairesCard(d.salaires, d.cereq)}
   ${cereqCard(d.cereq)}
@@ -4098,6 +4116,14 @@ const LM_REPERE = {
   complementarite_plus_basse: "Les métiers visés par ce master ont tous une complémentarité humaine plus basse que les débouchés directs de la licence.",
 };
 const LM_FIRST = 5;                          // PR T9: masters shown before « Voir les N autres masters »
+// audit 7 (Léa): a licence's jobs card lists the licence's OWN Onisep jobs (often a few); the jobs its university's masters lead to
+// live in « Réussir et poursuivre ». One line under the jobs and insertion cards counts them (distinct jobs the masters' sheets list) and opens that card.
+function lmJobsHint(x) {
+  if (!x || x.status !== "ok" || !Array.isArray(x.mentions)) return "";
+  const ids = new Set(x.mentions.flatMap((m) => (m.metiers && Array.isArray(m.metiers.metiers) ? m.metiers.metiers.map((e) => e.id) : [])));
+  if (!ids.size) return "";
+  return `<div class="card lm-hint"><p class="small">Avec un master de cette université dans la même discipline : <button type="button" class="linkish" data-goto="reussite" data-goto-card="lm-card">${fmt(ids.size)} métier${ids.size > 1 ? "s" : ""} visé${ids.size > 1 ? "s" : ""} par ses ${fmt(x.mentions.length)} master${x.mentions.length > 1 ? "s" : ""}</button> (onglet « Réussir et poursuivre »).</p></div>`;
+}
 function licenceMasterCard(x) {
   if (!x) return "";
   const head = `De la licence au master : chaque master côte à côte ${tip("licence_master")}`;
@@ -4133,7 +4159,7 @@ function licenceMasterCard(x) {
   const first = x.mentions.slice(0, LM_FIRST), rest = x.mentions.slice(LM_FIRST);
   const lic = x.licence;
   const licLine = lic ? `<p class="small">Débouchés directs de cette licence (fiche Onisep) : ${fmt(lic.n_metiers)} métier${lic.n_metiers > 1 ? "s" : ""}, exposition des tâches à l'IA générative de ${span(lic.ilo_min, lic.ilo_max)}, complémentarité humaine de ${span(lic.theta_min, lic.theta_max)}.</p>` : "";
-  return `<div class="card"><h2>${head}</h2>
+  return `<div class="card" id="lm-card"><h2>${head}</h2>
     <p class="small"><strong>${esc(x.etab_label)}</strong> · ${esc(x.discipline_label)} · masters de l'université dans cette discipline (MonMaster ${esc(x.session)}).${rest.length ? ` Les ${fmt(LM_FIRST)} masters qui ont le plus d'admis d'abord.` : ""}</p>
     <div class="scroll"><table class="lm">${head5}${first.map(row).join("")}</table></div>
     ${rest.length ? `<details class="lm-more"><summary>Voir les ${fmt(rest.length)} autres masters</summary><div class="scroll"><table class="lm">${head5}${rest.map(row).join("")}</table></div></details>` : ""}
@@ -4237,6 +4263,13 @@ function insRow(label, r) {
 }
 const INS_HEAD = `<tr><th>Diplômés · fiabilité ${tip("fiabilite")}</th><th class="num">En emploi salarié en France, ${H} mois après</th><th class="num">Emploi stable, parmi ceux en emploi salarié</th></tr>`;
 const INS_NOTE = `Taux parmi les diplômés qui ont quitté les études (ceux qui continuent ne sont pas comptés). L'emploi stable est une part de ceux qui ont un emploi salarié, pas de tous les diplômés sortis. Emploi salarié en France seulement. Ce sont des résultats de promotions passées, pas des chances d'emploi.`;
+// Audit 7 (Yanis): Inserjeunes publishes its labels in lower case without accents (« management commercial operationnel »): the row
+// that IS this formation's title (same words once accents, case and punctuation are off; `titre` = the route's fil_lib_voe_acc)
+// is printed with the page's own title,
+// another one (an option) with a capital; the figures are untouched
+const ijKey = (x) => foldText(x).replace(/[^a-z0-9]+/g, " ").trim();
+const ijLabel = (lib, titre) => (titre && ijKey(titre) === ijKey(lib) ? String(titre)
+  : String(lib || "").charAt(0).toUpperCase() + String(lib || "").slice(1));
 function insertionCard(x) {
   if (!x) return "";
   const head = `Insertion professionnelle ${tip("insertion")}`;
@@ -4244,11 +4277,11 @@ function insertionCard(x) {
     if (!x.rows.length) return `<div class="card"><h2>${head}</h2><p class="small muted">${esc(x.reason || "non publié")}.</p>
       <p class="muted small">Source : Inserjeunes (ministère de l'Éducation nationale, DEPP).</p></div>`;
     const dupB = {}; x.rows.forEach((r) => { dupB[r.libelle_formation] = (dupB[r.libelle_formation] || 0) + 1; });
-    const rows = x.rows.map((r) => `<tr><td>${esc(r.libelle_formation)}<div class="muted small">${esc(r.voie)}${dupB[r.libelle_formation] > 1 ? ` · code de formation ${esc(r.code)}` : ""}</div></td>
-      <td class="num">${isv(r, "taux_poursuite")}</td><td class="num"><strong>${isv(r, "taux_emploi_6")}</strong></td><td class="num">${isv(r, "taux_emploi_12")}</td><td class="num">${isv(r, "taux_emploi_24")}</td></tr>`).join("");
+    const rows = x.rows.map((r) => `<tr><td>${esc(ijLabel(r.libelle_formation, x.titre))}<div class="muted small">${esc(r.voie)}${dupB[r.libelle_formation] > 1 ? ` · code de formation ${esc(r.code)}` : ""}</div></td>
+      <td class="num" data-label="Poursuivent leurs études">${isv(r, "taux_poursuite")}</td><td class="num" data-label="En emploi 6 mois après"><strong>${isv(r, "taux_emploi_6")}</strong></td><td class="num" data-label="En emploi 12 mois après">${isv(r, "taux_emploi_12")}</td><td class="num" data-label="En emploi 24 mois après">${isv(r, "taux_emploi_24")}</td></tr>`).join("");
     return `<div class="card"><h2>${head}</h2>
       <p class="small">Dans <strong>cet établissement</strong>, élèves de dernière année de ce BTS (${esc(String(x.annee || "").replace("cumul", "sortis en"))}).${x.status === "options" ? " Le BTS a plusieurs options, publiées séparément : chacune garde ses propres chiffres." : ""}</p>
-      <div class="scroll"><table><tr><th>Formation</th><th class="num">Poursuivent leurs études</th><th class="num">En emploi 6 mois après</th><th class="num">12 mois</th><th class="num">24 mois</th></tr>${rows}</table></div>
+      <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th class="num">Poursuivent leurs études</th><th class="num">En emploi 6 mois après</th><th class="num">12 mois</th><th class="num">24 mois</th></tr>${rows}</table></div>
       <p class="muted small">Les taux d'emploi portent sur ceux qui ont quitté les études ; la poursuite d'études, sur tous les élèves de dernière année. Emploi salarié en France. Les petits effectifs sont masqués par le ministère, qui ne publie pas les effectifs. Ce sont des résultats passés, pas des chances d'emploi.</p>
       <p class="muted small">Source : Inserjeunes (ministère de l'Éducation nationale, DEPP).</p></div>`;
   }
@@ -4713,7 +4746,9 @@ function voieFromForm(fd, serie, label) {
 }
 // R1 (owner, 2026-11-11): "Mon profil" is the one place the profile is edited. The situation comes first; every field says what
 // it is used for, in the student's words (no column name). Only the fields of the chosen situation are drawn.
-const PF_SAVE = `<div class="card pf-saved"><button class="primary">Enregistrer mon profil</button><span class="small muted">Vérifiez chaque champ : rien n'est lu pour vous avant l'enregistrement.</span></div>`;
+// audit 7 (Yanis): the sticky bar is the button alone (its hint wrapped to a second line and the bar hid the field being filled on a
+// phone); the hint stays as a plain line just above it
+const PF_SAVE = `<p class="small muted pf-hint">Vérifiez chaque champ : rien n'est lu pour vous avant l'enregistrement.</p><div class="card pf-saved"><button class="primary">Enregistrer mon profil</button></div>`;
 // owner, 2026-11-12: in terminale a student keeps two DIFFERENT specialties of the three of première, and only one can be
 // artistic (the vocabulary has a single Arts code): the second list never offers the first choice. What the form shows is what is
 // stored (Codex): a pair read from the form is made distinct BEFORE it is saved (`spe2Of`: picking the second specialty as the
@@ -5568,7 +5603,7 @@ async function viewVoeux() {
   const posHead = avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins";
   const rows = d.voeux.map((v) => {
     const name = v.status === "absente" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${d.session}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}</div>${recoBadge(v.cod_aff_form)}${tensionBadge(v.cod_aff_form)}${appBadge(v.cod_aff_form)}`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}</div>${recoBadge(v.cod_aff_form)}${tensionBadge(v.cod_aff_form)}${appBadge(v.cod_aff_form)}`;
     const flags = v.status !== "ok" ? "" : `${v.rate_fragile ? ' <span class="badge warnb">peu de candidats de votre série</span>' : ""}${v.rare_for_serie ? ` <span class="badge warnb">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${autresBadge(v)}`;
     return `<tr><td>${name}</td><td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}${v.status === "ok" ? zoneAxisNote(v) : ""}${flags}</td>
       <td class="num" data-label="Taux d'accès officiel">${v.status === "ok" && isNum(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) ? `${fmt(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all)} %` : "—"}</td>
@@ -6917,9 +6952,11 @@ function reoWhy(b, ok) {
   if (b.taux_acces_ens == null) return "taux d'accès non publié : pas d'estimation";
   return "aucune proposition publiée : pas d'estimation";
 }
+// audit 7 (Sarah): the estimate is the official access rate ADJUSTED by this group's share of proposals, not propositions / candidats:
+// said in front of the counts, so that 22 % beside « 783 pour 4 836 » (16 %) is not read as a mistake
 function reoCell(b) {
   if (!b || b.acces_estime == null) return `—<div class="estim">${esc(reoWhy(b, ""))}</div>`;
-  return `${pct1(b.acces_estime)}${estimTag(`${b.plafonne ? "plafonnée à 100 % · " : ""}${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale${b.propositions === 0 ? " : rare cette année-là, pas forcément fermé" : ""}`, true)}`;
+  return `${pct1(b.acces_estime)}${estimTag(`${b.plafonne ? "plafonnée à 100 % · " : ""}taux d'accès officiel ajusté sur ${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale${b.propositions === 0 ? " : rare cette année-là, pas forcément fermé" : ""}`, true)}`;
 }
 // audit PR 6 (2026-11-24): an adult who goes back to studies: the public services that help (aide.ADULTES through META.reprise,
 // the same list as the help page), folded so the list of formations stays near the top; official links only, every string escaped
@@ -7396,7 +7433,7 @@ async function viewListe(rawCodes, rawProfile) {
   if ($view.dataset.rendered !== marker) return;
   const rows = d.voeux.map((v) => {
     const name = v.status !== "ok" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${esc(v.filiere || v.formation || "")} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>`;
     const b = v.reorientation;
     const third = zoned ? `<td data-label="Zone pour ce profil">${v.status === "ok" && v.zone && ZONES[v.zone] ? zoneBadgeOf(v, false, prof.serie) : "—"}</td>`
       : isReo(prof) ? `<td class="num" data-label="Accès estimé hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>` : "";
@@ -7783,7 +7820,7 @@ function contactForm(code) {
     <p id="cmsg-n" class="muted small" aria-live="polite">0 / ${CONTACT_MAX}</p>
     <label for="cmail">Votre adresse e-mail, si vous souhaitez une réponse <span class="muted small">(facultatif)</span></label>
     <input id="cmail" name="email" type="email" maxlength="120" autocomplete="email" aria-describedby="cmail-help">
-    <p id="cmail-help" class="muted small">Elle sert seulement à vous répondre et elle est supprimée avec le message, au bout de 12 mois. Moins de 15 ans : demandez l'accord d'un parent.</p>
+    <p id="cmail-help" class="muted small">Elle sert seulement à vous répondre et elle est supprimée avec le message (durée de conservation indiquée sur cette page). Moins de 15 ans : demandez l'accord d'un parent.</p>
     <div class="hp" aria-hidden="true"><label for="csite">Ne pas remplir</label><input id="csite" name="site" type="text" tabindex="-1" autocomplete="off"></div>
     <button type="submit" class="primary">Envoyer</button>
     <p id="cform-msg" role="status" class="small"></p>

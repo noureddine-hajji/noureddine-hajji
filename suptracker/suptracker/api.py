@@ -919,8 +919,10 @@ def _bacs_block(rec: dict) -> dict | None:
 def _insertion_block(rec: dict) -> dict | None:
     """Sprint 8: BTS (Inserjeunes, this establishment) or licence (InserSup, the university's masters)."""
     con = _con().cursor()
-    return (INS.for_bts(con, rec["cod_aff_form"], rec.get("fili"))
-            or INS.for_licence(con, rec["cod_aff_form"], rec.get("fili"), rec.get("contrat_etab")))
+    b = INS.for_bts(con, rec["cod_aff_form"], rec.get("fili"))
+    if b is not None and "rows" in b:
+        b["titre"] = rec.get("fil_lib_voe_acc")    # audit 7: Inserjeunes' lower-case label printed as the page's title when it IS it
+    return b or INS.for_licence(con, rec["cod_aff_form"], rec.get("fili"), rec.get("contrat_etab"))
 
 
 def _but_block(rec: dict) -> dict | None:

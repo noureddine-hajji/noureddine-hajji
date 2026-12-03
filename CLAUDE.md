@@ -1279,6 +1279,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `tidy` (own and related), « Qui sont les admis » (published shares), the OWN cross-checked report of the PAGE's campaign only
   (`rapport_of`), stacked tables with labels, masked bacs said, `rp_label` = `rpLabel`. Red team `redteam_pages_publiques.py`
   (PP1-PP6; PP6 nightly).
+- **Audit 7 fixes (2026-12-03).** A report pair line prints the profile's short names (« Mathématiques + SES »; `rpLabel` stays
+  ONE line, twin `seo.rp_label`; keys unchanged); a typed place reads « st »/« ste » as saint/sainte and hyphens/apostrophes as spaces
+  (`lieuKey`, never a near name); Inserjeunes' row that IS the formation prints the page's title (`titre` from `api._insertion_block`),
+  its table stacked; « sans mention » via `mentionMot`; list rows print the diploma type (`filiTxt`, voeux `fili`); no typed contact
+  retention; « classé assez haut ne veut pas dire admis » beside a small cohort; the reorientation estimate says « ajusté »; a licence's
+  masters' jobs counted under the jobs cards (`lmJobsHint` -> `#lm-card`); apprentice pay table first. Red team `redteam_lisible.py` (LS1-LS11).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

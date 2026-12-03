@@ -759,7 +759,7 @@ def rf7(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------- Mes vœux + method
-VX_NAMES = ("esc",) + ECH_NAMES + ("ROB_WORD", "ROB_RAISON", "robDecode", "robVoeuxCard")
+VX_NAMES = ("esc",) + ECH_NAMES + ("ROB_WORD", "ROB_RAISON", "robDecode", "FILI_TXT", "filiTxt", "robVoeuxCard")
 
 
 @check("RF9 Mes vœux: the robustesse level beside each zone, never merged or sorted by; compact payload re-derived; escaped")
@@ -1879,7 +1879,7 @@ def rf19(c: Ctx):
     if nb.get("score") is not None or (nb.get("manque") or {}).get("cle") != "liens_indirects":
         bad.append(f"a neighbour's block under 0.4 does not say why: {nb.get('manque')}")
     # the page: L'essentiel's tile, the card, the search card line and Mes vœux say why; an unknown key says nothing more
-    names = NAMES + ("formationRobTile", "robCardLine", "ROB_WORD", "ROB_RAISON", "robDecode", "robVoeuxCard")
+    names = NAMES + ("formationRobTile", "robCardLine", "ROB_WORD", "ROB_RAISON", "robDecode", "FILI_TXT", "filiTxt", "robVoeuxCard")
     if not all(RB.top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     prog = RB.STUB + "\n".join(RB.top(c.js, n) for n in names) + """

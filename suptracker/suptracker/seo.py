@@ -28,6 +28,7 @@ import html
 import json
 import os
 import re
+import unicodedata
 
 from . import config
 
@@ -138,7 +139,29 @@ def rp_label(x) -> str:
     s = str("" if x is None else x).replace("''", "'")
     # the report's own bucket label, written t{2} so that red team LA1 (no jargon in printed strings) does not read a pattern as text
     s = re.sub(r"(?i)^Autres doublet{2}es$", "Autres paires de spécialités", s)
-    return re.sub(r"Msgn/\s*([^&·]+?)(?=\s*(?:&|·|$))", r"Management (\1)", s)
+    s = re.sub(r"Msgn/\s*([^&·]+?)(?=\s*(?:&|·|$))", r"Management (\1)", s)
+    if "&" not in s:
+        return s
+    # audit 7: each side of a pair line by its short name (the same table as app.js rpLabel, red team RT4)
+    def key(p: str) -> str:
+        p = "".join(c for c in unicodedata.normalize("NFD", p) if not unicodedata.combining(c)).lower()
+        return re.sub(r"[^a-z0-9]+", " ", re.sub(r"\bspecialite\b", "", p)).strip()
+    out = []
+    for p in s.split("&"):
+        t = p.strip()
+        out.append(RP_SHORT.get(key(t)) or re.sub(r"(\S)- ", r"\1-", re.sub(r"\s+Spécialité$", "", t)))
+    return " + ".join(out)
+
+
+# audit 7: the 12 specialties' report spellings (journey.SPECIALTIES, folded) -> the short names the profile prints (SPECIALTY_SHORT)
+RP_SHORT = {
+    "mathematiques": "Mathématiques", "physique chimie": "Physique-Chimie", "sciences de la vie et de la terre": "SVT",
+    "sciences economiques et sociales": "SES", "histoire geographie geopolitique et sciences politiques": "HGGSP",
+    "langues litteratures et cultures etrangeres et regionales": "LLCER", "humanites litterature et philosophie": "HLP",
+    "numerique et sciences informatiques": "NSI", "sciences de l ingenieur et sciences physiques": "Sciences de l'ingénieur",
+    "litterature et langues et cultures de l antiquite": "LLCA", "education physique pratiques et culture sportives": "EPPCS",
+    "biologie ecologie": "Biologie-écologie",
+}
 
 
 def rapport_of(con, cod: str, session: int) -> dict | None:
