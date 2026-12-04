@@ -227,7 +227,7 @@ def pc1(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ PC2 one badge
 RENDERERS = {
-    "Mes vœux": "${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : \"\"}${paidBadge(v, \" · \")}</div>",
+    "Mes vœux": "${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : \"\"}${paidBadge(v, \" · \")}${v.capa_fin != null ? `<span class=\"vx-pl\">",
     "Mes vœux outside terminale": "${v.academie ? ` (${esc(acadLabel(v.academie))})` : \"\"}${paidBadge(v, \" · \")}</div>${v.reorientation",
     "shared list": "${esc(v.filiere || v.formation || \"\")} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : \"\"}${paidBadge(v, \" · \")}</div>",
     "reorientation list": "${f.academie ? ` (${esc(acadLabel(f.academie))})` : \"\"}${paidBadge(f, \" · \")}</div>",
@@ -407,8 +407,8 @@ def mutants():
         ("non-situable rows without paid", ("src", "voeux"), '("filiere", "etablissement", "ville", "capa_fin", "paid")',
          '("filiere", "etablissement", "ville", "capa_fin")', "PC1"),
         ("job rows without paid", ("src", "parcours"), '*r[3:9], PB.paid({"contrat_etab": r[9]})]', "*r[3:9], False]", "PC1"),
-        ("Mes vœux without the badge", js, '${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}</div>',
-         '${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}</div>', "PC2"),
+        ("Mes vœux without the badge", js, '${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}${v.capa_fin != null',
+         '${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${v.capa_fin != null', "PC2"),
         ("job rows without the badge", js, '${paidBadge({ paid }, " ")}', "", "PC2"),
         ("Plan B's own words back", js, "${paidBadge(a)}", '${a.paid ? \'<span class="badge warnb">privé : frais possibles</span>\' : ""}', "PC2"),
         ("badge on a string", js, "x.paid === true || x.payant === true", "x.paid || x.payant", "PC2"),

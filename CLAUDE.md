@@ -1294,6 +1294,15 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   it (`ZONES[z].unc`, « Sécurité incertaine », dashed edge), never « Vœu de sécurité » + « incertain »; the masters' jobs line names up
   to 6 jobs (masters' order, each once); a jobs list past 10 shows 8 and folds the rest; « jeunes diplômés », never « débutants ».
   Red team `redteam_lisible2.py` (RL1-RL12).
+- **Phone-light version (owner, 2026-12-04).** On a phone (`narrow()` + `@media (max-width: 720px)` blocks only; wide unchanged)
+  blocks FOLD, never go: header tagline hidden; search card (option B) = official rate, « Vos deux spécialités », « Admis avec votre
+  mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo, rob)` fold (per-bac rates, jury, offers, robustesse,
+  each named in its summary); formation page: tabs 3 x 2, the access tile's sentence (`sum-why`), the admits' bar (`adm-fold`, share
+  + label in the summary), the report's lines (own line in sight), the call's campaigns, plans B after `PB_PHONE` (2, never inline
+  Plan B); Mes vœux: short tiles (« dont N solide » kept), places in the name block, `vxMessages` folds 2+ remarks while alerts
+  (« warn », « aucune sécurité ») stay open and first, notes folded with the « pas des chances » line in sight; open days: filters
+  folded (`po-fold`), a day per heading, first formation named, source (« à vérifier ») in sight. Robustesse tile KEPT (owner). Every
+  added summary >= 44 px. Red team `redteam_allege.py` (AL1-AL8; AL8 browser).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
