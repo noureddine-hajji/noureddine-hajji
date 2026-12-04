@@ -334,7 +334,7 @@ const cs = JSON.parse(require('fs').readFileSync(0, 'utf8')); process.stdout.wri
 
 
 SPOTS = (r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",            # PR T4: the zone (and its small-cohort badge) through zoneBadgeOf
-         r"zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}",
+         r"zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}",
          r"zoneBadge\(a\.zone, false, a\.large && !a\.uncertain\)\}\$\{zoneAxisNote\(a\)\}",
          r"else if \(target && target\.taux_zone_source\) el\.querySelector\(\"\.sum-note\"\)\.textContent",
          # audit 3: « Compléter ma liste » and the search card (its zones answer carries what each zone was read on)
@@ -348,14 +348,19 @@ def zp7(c: Ctx):
     import subprocess
     bad = []
     if shutil.which("node"):
-        names = ("esc", "fmt", "pct1", "zoneAxisNote", "ZONE_AXIS")
+        names = ("esc", "fmt", "pct1", "isNum", "zoneAxisNote", "ZONE_AXIS")
         prog = "\n".join(SL.top(c.js, n) for n in names) + """
 process.stdout.write(JSON.stringify([zoneAxisNote({ taux_zone_source: { taux: 62.5, source: "paire", session: "<b>2025" } }),
-  zoneAxisNote({ taux_zone_source: { taux: 40, source: "autres", session: 2025 } }), zoneAxisNote({}), zoneAxisNote(null), ZONE_AXIS]));"""
+  zoneAxisNote({ taux_zone_source: { taux: 40, source: "autres", session: 2025 } }), zoneAxisNote({}), zoneAxisNote(null), ZONE_AXIS,
+  zoneAxisNote({ taux_zone_source: { taux: 68, source: "paire", session: "<b>2025", confirmes: 10, en_position: 7 } },
+               { confirmes: 10, en_position: 7, session: "<b>2025" })]));"""
         r = nodefile.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
         if r.returncode:
             return False, r.stderr[-300:]
-        pair, autres, none1, none2, axis = json.loads(r.stdout)
+        pair, autres, none1, none2, axis, beside = json.loads(r.stdout)
+        # audit 7 round 5: beside Mes vœux's « Vos deux spécialités » figure of the same report line, the note names it
+        if "Vos deux spécialités" not in beside or "<b>" in beside or "&lt;b&gt;2025" not in beside:
+            bad.append(f"note beside the pair figure {beside}")
         if "vos deux spécialités" not in pair or "62,5 %" not in pair or "<b>" in pair or "&lt;b&gt;2025" not in pair:
             bad.append(f"pair note {pair}")
         if "Autres paires de spécialités" not in autres or none1 or none2:
