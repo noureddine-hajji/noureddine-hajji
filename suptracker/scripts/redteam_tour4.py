@@ -255,6 +255,17 @@ def rq5(c: Ctx):
         bad.append(("a draft invents its specialties", r[0], r[1]))
     if r[2]["spe1"] != "MATHS" or r[2]["spe2"] != "SES":
         bad.append(("a stored profile lost its fallback", r[2]))
+    # Codex: a draft whose second specialty is picked first, then the same one as first: the second goes back to empty (never the
+    # first different specialty of the list); a stored profile keeps its swap fallback
+    try:
+        q = node("const JV = { specialties: [{ code: 'MATHS' }, { code: 'PHY' }, { code: 'SVT' }] };" + defs(c.js, ["spe2Of"])
+                 + "\nprocess.stdout.write(JSON.stringify([spe2Of('SVT', 'SVT', '', false), spe2Of('SVT', 'SVT', 'PHY', false), spe2Of('SVT', 'SVT', '', true)]));")
+    except Exception as e:  # noqa: BLE001
+        return False, f"spe2Of does not run: {str(e)[-300:]}"
+    if q[0] != "" or q[1] != "PHY" or q[2] != "MATHS":
+        bad.append(("a draft collision picks a specialty the student never chose", q))
+    if 'fd.get("spe2"), p.spe1, !!raw)' not in top(c.js, "readForm"):
+        bad.append("readForm does not tell spe2Of it reads a draft")
     if not re.search(r'\.pf-page:has\(#pf input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):focus\) \.pf-saved \{ position: static; \}', c.css):
         bad.append("the save bar still covers a typed field")
     if '<div class="pf-page">' not in c.js or '<form id="pf">' not in c.js:
@@ -359,6 +370,8 @@ def mutants(js: str, css: str):
     yield "RQ1", "cell unlabelled", dict(js=_mut(js, '<td class="num" data-label="${posHead}">${cartePosFigure(', '<td class="num">${cartePosFigure('))
     yield "RQ2", "« admis » bare", dict(js=_mut(js, "candidats de votre bac ont accepté une place`;", "admis de votre bac`;"))
     yield "RQ2", "short badge bare", dict(js=_mut(js, "de votre bac ont accepté`;", "admis de votre bac`;"))
+    yield "RQ5", "draft collision filled (Codex)", dict(js=_mut(js, '  if (!fill) return "";', ""))
+    yield "RQ5", "draft flag dropped (Codex)", dict(js=_mut(js, 'fd.get("spe2"), p.spe1, !!raw)', 'fd.get("spe2"), p.spe1)'))
     yield "RQ3", "names not told apart", dict(js=_mut(js, "const named = vs.map((v) => [v, base.get(v.etablissement || \"\") > 1", "const named = vs.map((v) => [v, false"))
     yield "RQ3", "no code on a tie", dict(js=_mut(js, "again.get(t) > 1 ? `${t} (code ${v.cod_aff_form})` : t", "t"))
     yield "RQ3", "Mes vœux rows by establishment", dict(js=_mut(js, "noms = vxNoms(d.voeux.filter((v) => v.status !== \"absente\"));", "noms = {};"))

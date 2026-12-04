@@ -700,7 +700,7 @@ MUTANTS = [
     ("js", "second specialty list offers the first", "JV.specialties.filter((x) => x.code !== p.spe1), p.spe2, (x) => x.short)", "JV.specialties, p.spe2, (x) => x.short)", "u4"),
     ("js", "identical stored pair shown as valid", """${!p.spe2 || p.spe2 === p.spe1 ? '<option value="" selected disabled>Choisissez</option>' : ""}""", "", "u4"),
     ("js", "no warning on an identical stored pair", "${p.spe1 && p.spe2 === p.spe1 ? '<span class=\"warn\">", "${false ? '<span class=\"warn\">", "u4"),
-    ("js", "identical pair saved (Codex)", 'spe2: fd.get("spe2") ? spe2Of(fd.get("spe1") || p.spe1 || (raw ? "MATHS" : ""), fd.get("spe2"), p.spe1) : (p.spe2 || (raw ? "SES" : ""))',
+    ("js", "identical pair saved (Codex)", 'spe2: fd.get("spe2") ? spe2Of(fd.get("spe1") || p.spe1 || (raw ? "MATHS" : ""), fd.get("spe2"), p.spe1, !!raw) : (p.spe2 || (raw ? "SES" : ""))',
      'spe2: fd.get("spe2") || p.spe2 || (raw ? "SES" : "")', "u5"),
     ("js", "no swap: another specialty picked", "  if (prev && prev !== spe1) return prev;", "", "u5"),
     ("js", "stored identical pair silently replaced", ': (p.spe2 || (raw ? "SES" : "")),   // distinct', ': spe2Of(fd.get("spe1") || p.spe1 || "MATHS", p.spe2, null),   // distinct', "u5"),

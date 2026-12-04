@@ -4839,9 +4839,10 @@ const PF_SAVE = `<p class="small muted pf-hint">Vérifiez chaque champ : rien n'
 // artistic (the vocabulary has a single Arts code): the second list never offers the first choice. What the form shows is what is
 // stored (Codex): a pair read from the form is made distinct BEFORE it is saved (`spe2Of`: picking the second specialty as the
 // first swaps them), and a stored identical pair (an older profile) stays visibly invalid, "Choisissez", until the student picks.
-function spe2Of(spe1, spe2, prev) {
+function spe2Of(spe1, spe2, prev, fill = true) {
   if (spe2 && spe2 !== spe1) return spe2;
   if (prev && prev !== spe1) return prev;                              // the former first specialty takes the second place
+  if (!fill) return "";                                                // a draft with no former first: the student picks it (Codex)
   const list = (typeof JV !== "undefined" && JV && JV.specialties) || [];
   return (list.find((x) => x.code !== spe1) || {}).code || spe2;
 }
@@ -5465,7 +5466,7 @@ function readForm(fd, p, serie, lyc, form, raw) {
     // audit 7 round 4: a specialty the student has not picked yet stays empty in a draft (never Maths + SES invented); a stored
     // profile keeps its former fallback
     serie: fd.get("serie") || "bg", spe1: fd.get("spe1") || p.spe1 || (raw ? "MATHS" : ""),
-    spe2: fd.get("spe2") ? spe2Of(fd.get("spe1") || p.spe1 || (raw ? "MATHS" : ""), fd.get("spe2"), p.spe1) : (p.spe2 || (raw ? "SES" : "")),   // distinct before it is saved
+    spe2: fd.get("spe2") ? spe2Of(fd.get("spe1") || p.spe1 || (raw ? "MATHS" : ""), fd.get("spe2"), p.spe1, !!raw) : (p.spe2 || (raw ? "SES" : "")),   // distinct before it is saved
     academie: fd.get("academie") || "", boursier: !!fd.get("boursier"),
     maths_expertes: form.querySelector('[name="maths_expertes"]') ? !!fd.get("maths_expertes") : !!(raw ? raw.maths_expertes : p.maths_expertes), lycee: lyc, statut: fd.get("statut") === "reorientation" ? "reorientation" : "terminale" };
 }
