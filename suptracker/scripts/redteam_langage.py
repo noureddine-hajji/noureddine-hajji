@@ -891,7 +891,7 @@ TESTER_MUTANTS = [
     ("acadLabel forgets Besançon", 'const ACAD_LABEL = { Besancon: "Besançon", Etranger: "Étranger" };', 'const ACAD_LABEL = { Etranger: "Étranger" };'),
     ("néo-bacheliers back in a sentence", "des admis nouveaux bacheliers", "des admis néo-bacheliers"),
     ("the SIES heading back", "Chiffres officiels du ministère · ", "Indicateurs officiels SIES · "),
-    ("the times sign back", '${fmt(f.lift, 2)} fois la moyenne</td>', '×${fmt(f.lift, 2)}</td>'),
+    ("the times sign back", '${fmt(f.lift, 2)} fois leur part toutes filières confondues</td>', '×${fmt(f.lift, 2)}</td>'),
     ("a quality-page code back", "<tr><td>Taux d'accès = fichier officiel brut</td>", "<tr><td>taux_acces_ens = fichier SIES brut</td>"),
 ]
 

@@ -1294,6 +1294,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   it (`ZONES[z].unc`, « Sécurité incertaine », dashed edge), never « Vœu de sécurité » + « incertain »; the masters' jobs line names up
   to 6 jobs (masters' order, each once); a jobs list past 10 shows 8 and folds the rest; « jeunes diplômés », never « débutants ».
   Red team `redteam_lisible2.py` (RL1-RL12).
+- **Audit 7 round 4 (2026-12-04).** « Compléter ma liste » prints Mes vœux's position (`cartePosFigure(vxPos(f, local))`, same heads;
+  `completerLocal` keeps `position_moyenne`); the small-cohort badge says « … candidats de votre bac ont accepté une place »; Mes vœux
+  names each formation once (`vxNoms`: mention / town, else code) in both situations and « Avant de confirmer »; an absence says why
+  (`ABSENTE_POURQUOI`) and an older fiche's vœu multiple is said apart; the lift = « fois leur part toutes filières confondues »; the
+  profile form has NO default specialty or mention (`PF_DEFAULT`, « Choisissez », a draft never gets Maths + SES), the save bar leaves
+  the flow while a text field is typed in; insertion tables stacked + `INS_FIAB`; the apprentice summary QUOTES the 18-20 first-year
+  cell (one line naming euros, else none); outside terminale the total quotes the fiche's formation continue line (`fcQuote`, never
+  added). Red team `redteam_tour4.py` (RQ1-RQ9).
 - **Phone-light version (owner, 2026-12-04).** On a phone (`narrow()` + `@media (max-width: 720px)` blocks only; wide unchanged)
   blocks FOLD, never go: header tagline hidden; search card (option B) = official rate, « Vos deux spécialités », « Admis avec votre
   mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo, rob)` fold (per-bac rates, jury, offers, robustesse,

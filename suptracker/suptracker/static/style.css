@@ -1240,6 +1240,9 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 .pf-saved { position: sticky; bottom: 8px; z-index: 5; background: var(--surface); }
 .pf-field { scroll-margin-bottom: 160px; }            /* a focused field scrolls above the sticky bar, never under it */
 @media (max-width: 720px) { .pf-saved { bottom: calc(80px + env(safe-area-inset-bottom)); padding: 6px 10px; } }
+/* audit 7 round 4 (Léa): while a text field of the form is being typed in (town, lycée, average), the sticky save bar stays in the
+   flow: it no longer covers the field nor its suggestions; it sticks again once the field is left */
+.pf-page:has(#pf input:not([type="checkbox"]):not([type="radio"]):focus) .pf-saved { position: static; }
 /* owner, 2026-12-04 (phone-light version): on a phone a search card reads its figures as short lines, each label then its value
    (the official rate, the two specialties, the admits with the student's mention or average); the rest is in the card's fold */
 @media (max-width: 720px) {

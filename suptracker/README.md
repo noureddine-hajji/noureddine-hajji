@@ -6127,6 +6127,38 @@ The third round scored 88.4 / 100. Its fixes:
   year's total says the formation continue fee may be the one that applies (`FC_TOTAL_REO`, no amount).
 - Red team `redteam_lisible2.py` RL9-RL12 (30 mutants in all).
 
+### Round 4 (4 December 2026)
+
+The fourth round scored 87.8 / 100. Its fixes:
+
+- **« Compléter ma liste » shows the Mes vœux figure.** Its position column is now « Admis sous votre moyenne », or « Admis avec
+  votre mention ou moins » without an average. It is the figure Mes vœux shows for the same formation (`cartePosFigure` over
+  `vxPos`). `completerLocal` keeps the average's position.
+- **The small-cohort badge says what an admit is.** It reads « moins de 10 candidats de votre bac ont accepté une place ». So
+  « 64 sur 93 classés assez haut » next to it no longer looks like a contradiction. The help text adds that being ranked high
+  enough is not being admitted.
+- **One name per formation in Mes vœux.** Two formations of the same establishment get their mention or town after the name
+  (`vxNoms`, a code only if they are still equal). This applies in both situations' list rows and in « Avant de confirmer ».
+  - A formation absent from the map gives the possible reasons: renamed or recoded, grouped with another, or no longer recruiting
+    (`ABSENTE_POURQUOI`).
+  - Sometimes an absent formation's older fiche names a vœu multiple of the list. It is then said to count apart, and is never
+    merged by hand.
+- **The specialties' lift says what it compares with.** « 5,69 fois leur part toutes filières confondues », under « Par rapport à
+  toutes les filières ». « fois la moyenne » is gone.
+- **The profile form invents nothing.**
+  - It has no default specialty or mention: both specialty lists start on « Choisissez ».
+  - A draft is never saved with Maths and SES the student did not pick.
+  - The deduced mention follows the average's sentence directly (the stray line after a fold is gone).
+  - While a text field is being typed in (town, lycée, average), the sticky save bar stays in the page flow. It no longer covers the
+    field or its suggestions.
+- **The insertion tables are stacked on a phone.** In the masters and BUT tables, every figure sits under its column's name. The
+  reliability letters A, B and C are explained in words under the table.
+- **The apprentice pay summary names one amount.** It quotes the official 18-20 cell for the first year, as printed (« 43 % du Smic,
+  soit 815,86 € »). Nothing is computed. When that cell is not one line naming euros, no amount is shown.
+- **The formation continue fee is quoted for an adult.** Outside terminale, the year's total quotes the fiche's formation continue
+  line, verbatim and cut at 140 characters (`fcQuote`). It is never added to the total.
+- Red team `scripts/redteam_tour4.py` (RQ1-RQ9, 26 mutants). The test file is `tests/test_tour4.py`.
+
 
 ## A lighter phone version (owner's choices of 4 December 2026)
 
