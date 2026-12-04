@@ -761,7 +761,7 @@ JS_MUTANTS = [
     ("profile always in the link", "url.value = shareLink(ids, box && box.checked ? prof : null);", "url.value = shareLink(ids, prof);"),
     ("zones without a profile", "const zoned = prof && !isReo(prof);", "const zoned = !isReo(prof);"),
     ("merge replaces the list", "for (const c of fresh) if (voeux.add(c)) n++;", 'VOEUX = []; for (const c of fresh) if (voeux.add(c)) n++;'),
-    ("list race", "  if ($view.dataset.rendered !== marker) return;\n  const rows = d.voeux.map", "  const rows = d.voeux.map"),
+    ("list race", "  if ($view.dataset.rendered !== marker) return;\n  const noms = vxNoms(", "  const noms = vxNoms("),
     ("list name unescaped", '<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")}',
      '<a href="#/f/${esc(v.cod_aff_form)}">${noms[v.cod_aff_form] || v.etablissement}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")}'),
     ("share card dropped outside terminale", "${robVoeuxCard(d.voeux)}${shareCard(ids, !!store.get(\"profile\", null))}",

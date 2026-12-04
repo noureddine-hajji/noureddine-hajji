@@ -302,7 +302,7 @@ def aj3(c: Ctx):
 
 
 # ------------------------------------------------------------------ AJ4 the page
-PAGE_NAMES = ("AJ_PC_SEARCH", "AJ_SANS_PROPOSITION", "fr1er", "ajDay", "ajQuote", "ajReponses", "ajPersistance", "viewApresJuin")
+PAGE_NAMES = ("AJ_PC_SEARCH", "AJ_SANS_PROPOSITION", "fr1er", "ajDay", "ajQuote", "ajReponses", "ajPersistance", "vxNoms", "viewApresJuin")
 PAGE_STUB = r"""
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d) => (d ? Number(v).toFixed(d).replace(".", ",") : String(v));

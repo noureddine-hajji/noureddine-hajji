@@ -396,7 +396,7 @@ MUTANTS = [
      "  box.outerHTML = verifierCard(", "LI5"),
     ("js", "profile sent", 'api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`)',
      'api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(","), mention: (opts.profil || {}).mention })}`)', "LI5"),
-    ("js", "reo view not wired", "  loadVerifier(ids, marker, { noms: Object.fromEntries(d.voeux.filter((v) => v.status === \"ok\")", "  void (0, { noms: Object.fromEntries(d.voeux.filter((v) => v.status === \"ok\")", "LI5"),
+    ("js", "reo view not wired", "  loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status === \"ok\")", "  void (0, { noms: vxNoms(d.voeux.filter((v) => v.status === \"ok\")", "LI5"),
 ]
 
 
