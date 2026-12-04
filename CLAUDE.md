@@ -1320,6 +1320,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   - No car duration under `TR_VILLE_KM` (20) km of road.
   - The access fold opens on « Pas vos chances d'admission ».
   - Red team `redteam_tour5.py` (RT1-RT10).
+- **Pourquoi cette zone ? (owner, 2026-12-04).** A folded `<details class="zwhy">` under the zone badge in Mes vœux and atop the Plan
+  B card (`id="zone-why"`, only with a stored profile, never inline; the « Votre zone » tile opens it via `data-goto-card`, a folded
+  details opens). `zoneWhyData` re-reads the row's `lec` with the zone's own functions (`lecAt` shared with `lire`, `classifyZone`,
+  `withinBand`); a re-reading that differs from the shown zone or uncertainty prints NOTHING. It says the rate read (`tauxZone`'s
+  source), the share at or below the student's level, each beside `ZONE_RULES`, the rule that decided, the reason of « incertain »
+  (interval or the average's other placement), small cohort, large, or why no zone; values never rounded across a threshold
+  (`zwNum`); the badge's own name; `ZONE_NOT_CHANCE` last. The Plan B target carries `lec` (server and `planBLocal`). Never a chance.
+  Red team `redteam_zone_pourquoi.py` (ZW1-ZW8; ZW3 = every sampled row vs `journey.stage2`, ZW7 nightly).
 - **Phone-light version (owner, 2026-12-04).** On a phone (`narrow()` + `@media (max-width: 720px)` blocks only; wide unchanged)
   blocks FOLD, never go: header tagline hidden; search card (option B) = official rate, « Vos deux spécialités », « Admis avec votre
   mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo, rob)` fold (per-bac rates, jury, offers, robustesse,

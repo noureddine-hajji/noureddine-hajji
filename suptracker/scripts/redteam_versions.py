@@ -143,11 +143,11 @@ def vs2(c: Ctx):
 def vs3(c: Ctx):
     from suptracker import api
     bad = []
-    t = time.perf_counter()
+    t = time.monotonic()   # shown only, never a budget (S6: perf_counter = a timed red team)
     found = c.mod.smoke(c.db)
     if found:
         bad.append(("problems on the warehouse", found[:5]))
-    secs = time.perf_counter() - t
+    secs = time.monotonic() - t
     seeds = []
     real_commit = api._commit
     def boom():

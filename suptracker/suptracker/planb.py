@@ -111,7 +111,8 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
     if target is None:
         return {**base, "status": "non_disponible", "reason": "formation absente du positionnement",
                 "target": None, "alternatives": []}
-    t_view = _view(target, None)
+    # owner, 2026-12-04: « Pourquoi cette zone ? » re-reads the target's zone in the page from the same ingredients as the map
+    t_view = {**_view(target, None), "lec": target["lec"]}
     if pool:
         here = (lat, lon)
         cands = []

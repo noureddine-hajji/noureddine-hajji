@@ -6254,3 +6254,26 @@ what it holds. Wide screens are unchanged (every change goes through `narrow()` 
   - AL8 measures the phone and the wide screen in a browser, in the browser suite before each merge and nightly.
   - Test: `tests/test_allege.py`. Six red teams that anchored the moved code read the new anchors.
 
+
+## Pourquoi cette zone ? (owner, 4 December 2026)
+
+Each zone now explains itself, folded under its badge in Mes vœux and on the formation page (« Y entrer », top of the Plan B card;
+the « Votre zone » tile of L'essentiel opens it). The explanation is the zone's own rule, never a second reading:
+
+- **Same ingredients, same functions.** The page re-reads the row's `lec` (the published counts the map and Mes vœux already
+  carry; the Plan B target now carries it too, server and local twin) with the functions that set the zone (`lecAt`, shared with
+  `lire`; `classifyZone`, `zoneOf`, `withinBand`). If that re-reading does not give the zone and the uncertainty the page shows,
+  nothing is printed (`zoneWhyData` returns null).
+- **What it says.** The rate the zone was read on (the pair's line of the formation's own report, its « Autres » line, the official
+  rate, or the estimated access of a bac techno / pro) and the share of admits with the student's mention or lower (with an average:
+  the value the zone keeps, an estimation), each beside its thresholds from `ZONE_RULES`; then the rule that decided (« Donc « Vœu
+  cible » : aucun repère « ambitieux », mais pas les deux repères de la sécurité »); why it is uncertain (the share's interval, or the
+  average's other placement in its band), a small cohort (« jamais comptée comme sécurité solide »), a « large » sécurité; for no
+  zone, why (closed, fewer than 20 candidates, mentions or rate not published). It ends with `ZONE_NOT_CHANCE`.
+- **Printing.** A value is printed with the decimals that keep it on its side of every threshold (69.6 % is never « 70 % »);
+  shares to the tenth, as the tables. The conclusion names the zone as its badge does (an uncertain zone, or a sécurité on a small
+  cohort, is « … incertaine »). The Plan B card no longer says « Bonne nouvelle » of a small-cohort sécurité.
+- **Red team** `scripts/redteam_zone_pourquoi.py` (ZW1-ZW8): crafted rows with an independent share (the truncated normal written
+  again), every reason, rounding at the thresholds, escaping; no explanation when the reading differs; on the warehouse, every row of
+  sampled types for the three bacs, with and without an average, against `journey.stage2` (2,492 rows on 2026-12-04, no difference);
+  the page's wiring; the words (vouvoiement, no chance, sentences of at most 30 words); a browser check (nightly, ZW7); 21 mutants.
