@@ -306,8 +306,10 @@ def ls8(c: Ctx):
     if 'id="lm-card"' not in top(c.js, "licenceMasterCard"):
         bad.append("master card has no id")
     tabs = re.search(r'\["emploi", "Emploi et métiers", `(.*?)`\]', c.js, re.S)
-    if not tabs or not re.search(r"insertionCard\(d\.insertion\)\}\s*\$\{lmJobsHint\(d\.licence_master\)\}", tabs.group(1)):
-        bad.append("jobs tab: no line after the jobs and insertion cards")
+    if not tabs or not re.search(r"\$\{lmJobsHint\(d\.licence_master\)\}\s*\$\{metiersCard\(d\.metiers\)\}", tabs.group(1)):
+        bad.append("jobs tab: no line right above the jobs card (audit 7 round 2)")
+    if "Les métiers ci-dessous sont ceux de la licence seule." not in (o[0] if o else ""):
+        bad.append("the line does not say the jobs below are the licence's alone")
     if '["reussite", "Réussir et poursuivre"' not in c.js:
         bad.append("no reussite tab")
     return not bad, f"{len(bad)} problems {bad}"

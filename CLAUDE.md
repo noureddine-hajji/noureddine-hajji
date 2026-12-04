@@ -1284,7 +1284,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (`lieuKey`, never a near name); Inserjeunes' row that IS the formation prints the page's title (`titre` from `api._insertion_block`),
   its table stacked; « sans mention » in `mentionWords` and `profileLine`; list rows print the diploma type (`filiTxt`, voeux `fili`); no typed contact
   retention; « classé assez haut ne veut pas dire admis » in the small-cohort help (L'essentiel's zone tile: its title, never a line, MB5); the reorientation estimate says « ajusté »; a licence's
-  masters' jobs counted under the jobs cards (`lmJobsHint` -> `#lm-card`); apprentice pay table first. Red team `redteam_lisible.py` (LS1-LS11).
+  masters' jobs counted right above the jobs card (« les métiers ci-dessous sont ceux de la licence seule ») (`lmJobsHint` -> `#lm-card`); apprentice pay table first. Red team `redteam_lisible.py` (LS1-LS11).
+- **Audit 7 round 2 (2026-12-04).** Mes vœux's sécurité tile says « dont N solide(s) » from `securite_sure` (+ one line when > 0,
+  `solideCountTxt`, never « sûre »); Plan B's table stacked with `data-label`s, its techno/pro rate head « estimation »; a search card
+  « sécurité » beside an official rate < `securite_access` says the axis it was read on (`carteZaxis`, nothing otherwise); vie's point =
+  the list rows' point (5 decimals); an open-day date from an IUT page whose address names ANOTHER BUT specialty is dropped
+  (`jpo.other_specialty_page`, `BUT_PAGE`); a fiche with a formation continue fee: the year's total names the fee it counts
+  (`FC_TOTAL`, no amount). Red team `redteam_lisible2.py` (RL1-RL8).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

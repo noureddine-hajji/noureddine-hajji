@@ -1107,12 +1107,16 @@ const searchPage = () => (narrow() ? 20 : 40);
 const cartePage = () => (narrow() ? 10 : 40);
 // zoneTiles: the zone counts of a list read as a summary (one tile per zone, the zone's own colour, never a chance)
 // audit PR 8: a list holding sub-wishes of one vœu multiple counts its tiles in formations (they are not that many vœux)
-function zoneTiles(counts, other, large, unit = "vœu") {
+// audit 7 round 2 (Yanis): a list WITH a solid safety says so too (he added one and nothing told him); a count, never a chance
+const solideCountTxt = (n) => `Votre liste compte ${fmt(n)} vœu${n > 1 ? "x" : ""} de sécurité solide${n > 1 ? "s" : ""} : un repère tiré des admis des campagnes passées, pas une garantie d'admission.`;
+function zoneTiles(counts, other, large, unit = "vœu", sure = null) {
   const word = (n) => (unit === "formation" ? `formation${n > 1 ? "s" : ""}` : `vœu${n > 1 ? "x" : ""}`);
   const tile = (k, n, note) => `<div class="sum-tile">${zonePillHtml(k)}
       <span class="sum-value">${fmt(n)}</span><span class="sum-note">${word(n)}${note || ""}</span></div>`;
+  // audit 7 round 2 (Yanis): the tile says how many are SOLID, so « 1 de sécurité » never sits silently above « aucune solide »
+  const so = typeof sure === "number" && counts.securite ? `, dont ${fmt(sure)} solide${sure > 1 ? "s" : ""}` : "";
   const lg = large > 0 && counts.securite ? `, dont ${fmt(large)} « sécurité large »` : "";   // none (or not read): the information says so
-  return `<div class="sum-grid">${tile("securite", counts.securite || 0, lg)}${tile("cible", counts.cible || 0)}${tile("ambitieux", counts.ambitieux || 0)}
+  return `<div class="sum-grid">${tile("securite", counts.securite || 0, so + lg)}${tile("cible", counts.cible || 0)}${tile("ambitieux", counts.ambitieux || 0)}
     <div class="sum-tile"><span class="sum-label">Autres</span><span class="sum-value">${fmt(other)}</span><span class="sum-note">hors-profil, non ouverts ou non situés</span></div></div>`;
 }
 // profileLine: the stored profile read back in one line (the form folds under it once a profile exists)
@@ -2125,6 +2129,13 @@ function compareButton(cod) {
   const inB = basket.get().includes(cod), full = !inB && basket.get().length >= 6;
   return `<button type="button" class="btn-sec" data-cmp="${esc(cod)}" ${full ? 'disabled title="6 formations au plus dans le comparateur"' : ""} aria-pressed="${inB}">${inB ? "Retirer du comparateur" : full ? "Comparateur plein" : "Comparer"}</button>`;
 }
+// audit 7 round 2 (Léa): a « sécurité » beside an official rate under the sécurité threshold looks contradictory; the card says in
+// one line which rate the zone was read on (journey's taux_zone: the pair's report line for a bac général, the bac's estimate
+// otherwise). Only then: other cards stay as they were (phone page budget)
+function carteZaxis(f, z, ctx) {
+  if (!ctx.ok || z !== "securite" || typeof f.taux_acces_ens !== "number" || !(f.taux_acces_ens < ZONE_RULES.securite_access)) return "";
+  return `<div class="muted small zaxis">${ctx.serie === "bg" ? "Sécurité lue sur le taux de vos deux spécialités (rapport du jury), pas sur ce taux officiel." : "Sécurité lue sur l'accès estimé de votre bac, pas sur ce taux officiel."}</div>`;
+}
 function carteCard(f, ctx, pinned) {
   const z = carteZone(f), zc = ctx.ok && z !== "autre" ? ZONES[z].color : null;
   const url = f.stats === false ? carteFiche(f) : null;
@@ -2137,7 +2148,7 @@ function carteCard(f, ctx, pinned) {
       <div class="rc-sub">${esc(f.formation)}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
     </div>
-    ${f.stats === false ? `<p class="small muted">Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(ctx.session)}</span> <strong class="cf-big">${pct(f.taux_acces_ens)}</strong> <span class="muted small">officiel${f.select_form === "formation non sélective" && f.taux_acces_ens != null && f.taux_acces_ens < 100 ? " · non sélective, mais plus de candidats que de places" : ""}</span></div></div>
+    ${f.stats === false ? `<p class="small muted">Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(ctx.session)}</span> <strong class="cf-big">${pct(f.taux_acces_ens)}</strong> <span class="muted small">officiel${f.select_form === "formation non sélective" && f.taux_acces_ens != null && f.taux_acces_ens < 100 ? " · non sélective, mais plus de candidats que de places" : ""}</span>${carteZaxis(f, z, ctx)}</div></div>
     ${carteMore(f, ctx.reo)}
     ${carteFigures(f, { ...ctx, compact: true })}
     ${robCardLine(f.cod_aff_form)}`}
@@ -3364,15 +3375,18 @@ function coutFraisNote(fr) {
 // never an amount, an age or a condition (the audit PR 6 rule for adults): the formation says which tariff applies
 const FC_RE = /formation continue/i;
 const FC_NOTE = "Formation continue : ces frais concernent les personnes inscrites au titre de la formation professionnelle, pas les élèves de terminale. Si vous reprenez vos études, demandez à la formation lequel de ses tarifs s'applique à vous. Un conseiller en évolution professionnelle peut vous aider à chercher un financement.";
-const fcNote = (fr) => (fr && (fr.lignes || []).some((l) => FC_RE.test(`${l.rubrique} ${l.texte}`))
-  ? `<p class="small fc-note">${FC_NOTE} <a href="#/info/aide">Se faire aider</a></p>` : "");
+const hasFc = (fr) => !!(fr && (fr.lignes || []).some((l) => FC_RE.test(`${l.rubrique} ${l.texte}`)));
+const fcNote = (fr) => (hasFc(fr) ? `<p class="small fc-note">${FC_NOTE} <a href="#/info/aide">Se faire aider</a></p>` : "");
+// audit 7 round 2 (Sarah): the year's total uses the fee of the formation initiale; a fiche that also prints a formation continue
+// fee says which one the total counts, beside the total itself (never a second total: no amount is computed for an adult)
+const FC_TOTAL = " · avec le tarif de la formation initiale (formation continue : voir les frais plus bas)";
 function coutCard(v, r) {
   if (!v) return `<div class="card"><h2>Combien coûte une année ici ?</h2><p class="muted small">Pas encore de données sur le coût de la vie pour cette formation.</p></div>`;
   const fr = v.frais, m = v.mensuel, an = v.annuel, lo = v.loyer;
   const tiles = `<div class="sum-grid cout-tiles">
     <div class="sum-tile"><span class="sum-label">Par mois sur place</span><span class="sum-value">${m ? eurosRange(m.min, m.max) : "—"}</span><span class="sum-note">${m ? `logement, courses, transports… ${estimTag("loyer local + moyennes nationales")}` : "loyer de la commune non publié"}</span></div>
     <div class="sum-tile"><span class="sum-label">Frais de la formation</span><span class="sum-value">${coutFraisValue(fr)}</span><span class="sum-note">${coutFraisNote(fr)}</span></div>
-    <div class="sum-tile"><span class="sum-label">Sur une année (${esc(v.mois)} mois)</span><span class="sum-value">${an ? eurosRange(an.min, an.max) : "—"}</span><span class="sum-note">${an ? `vie sur place, frais${an.cvec ? " et CVEC" : ""} ${estimTag("somme des lignes ci-dessous")}` : m && fraisALire(fr) ? "les frais sont à lire sur la fiche : pas de total" : "il manque une partie du calcul"}</span></div>
+    <div class="sum-tile"><span class="sum-label">Sur une année (${esc(v.mois)} mois)</span><span class="sum-value">${an ? eurosRange(an.min, an.max) : "—"}</span><span class="sum-note">${an ? `vie sur place, frais${an.cvec ? " et CVEC" : ""} ${estimTag("somme des lignes ci-dessous")}${hasFc(fr) ? FC_TOTAL : ""}` : m && fraisALire(fr) ? "les frais sont à lire sur la fiche : pas de total" : "il manque une partie du calcul"}</span></div>
   </div>`;
   const fraisHtml = fr ? `<h3>${esc(fr.titre || "Frais de scolarité")}</h3>
     <ul class="small cout-frais">${fr.lignes.map((l) => `<li><strong>${esc(l.rubrique)}</strong> : ${esc(fraisTexte(l.texte))}</li>`).join("")}${fr.cvec ? `<li>${esc(v.cvec.texte)} <a href="${esc(v.cvec.url)}" target="_blank" rel="noopener">En savoir plus ↗</a></li>` : ""}</ul>
@@ -3826,9 +3840,9 @@ async function viewFormation(cod, session, refresh) {
   ${butCard(d.but)}`],
     // audit PR 5: the jobs first (Onisep), then the published insertion, then the robustesse model (its detail folded)
     ["emploi", "Emploi et métiers", `
+  ${lmJobsHint(d.licence_master)}
   ${metiersCard(d.metiers)}
   ${insertionCard(d.insertion)}
-  ${lmJobsHint(d.licence_master)}
   ${apprentiInsertionCard(d.apprenti)}
   ${salairesCard(d.salaires, d.cereq)}
   ${cereqCard(d.cereq)}
@@ -3902,13 +3916,16 @@ async function loadPlanB(cod, opts = {}) {
   else if (d.status === "non_disponible") body = `<p class="muted small">Plan B indisponible : ${esc(d.reason)}.</p>`;
   else if (!d.alternatives.length) body = `<p class="muted small">Aucune formation de la même filière n'est plus accessible pour votre profil d'après les données ${yearsSpan()}.</p>`;
   else {
+    // audit 7 round 2 (Yanis): stacked on a phone, every figure named (the estimate said as such, never a bare « 97 % »)
+    const pbRateHead = serie === "bg" ? "Taux d'accès" : "Accès estimé de votre bac (estimation)";
+    const pbPosHead = d.moyenne !== null && d.moyenne !== undefined ? "Sous votre moyenne (estimation)" : "Votre mention ou moins";
     body = `<p class="small">Formation visée${d.target.complement ? ` (${esc(d.target.complement)})` : ""} : ${zoneBadgeOf(d.target)} · ${d.target.serie === "bg" ? "taux d'accès" : "accès estimé"} ${fmt(d.target.taux_acces_ens)} %</p>
-    <div class="scroll"><table><tr><th>Formation</th><th>Zone</th><th class="num">${serie === "bg" ? "Taux d'accès" : "Accès estimé"}</th><th class="num">${d.moyenne !== null && d.moyenne !== undefined ? "Sous votre moyenne (estimation)" : "Votre mention ou moins"}</th><th class="num">Distance de la formation visée</th>${opts.onPin ? '<th><span class="sr-only">Actions</span></th>' : ""}</tr>
+    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}</th><th class="num">${pbPosHead}</th><th class="num">Distance de la formation visée</th>${opts.onPin ? '<th><span class="sr-only">Actions</span></th>' : ""}</tr>
     ${d.alternatives.map((a) => `<tr><td><a href="#/f/${esc(a.cod_aff_form)}">${esc(a.etablissement)}</a><div class="muted small">${esc(a.complement || a.filiere)} · ${esc(a.ville)}${a.academie ? ` (${esc(acadLabel(a.academie))})` : ""}</div>${paidBadge(a)}${offerBadges(a, true)}</td>
-      <td>${zoneBadge(a.zone, false, a.large && !a.uncertain)}${zoneAxisNote(a)}<div class="muted small">${WHY[a.why] || ""}</div></td>
-      <td class="num">${fmt(a.taux_acces_ens)} %</td>
-      <td class="num">${a.bounds ? (a.bounds[1] - a.bounds[0] < 0.005 ? pc1(a.bounds[0]) : `${pc1(a.bounds[0])} – ${pc1(a.bounds[1])}`) : pc1(a.position)}</td>
-      <td class="num">${a.km != null ? `${fmt(a.km)} km` : "—"}</td>${opts.onPin ? `<td><button type="button" class="small" data-pbpin="${esc(a.cod_aff_form)}">${W.includes(a.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button></td>` : ""}</tr>`).join("")}</table></div>
+      <td data-label="Zone">${zoneBadge(a.zone, false, a.large && !a.uncertain)}${zoneAxisNote(a)}<div class="muted small">${WHY[a.why] || ""}</div></td>
+      <td class="num" data-label="${pbRateHead}">${fmt(a.taux_acces_ens)} %</td>
+      <td class="num" data-label="${pbPosHead}">${a.bounds ? (a.bounds[1] - a.bounds[0] < 0.005 ? pc1(a.bounds[0]) : `${pc1(a.bounds[0])} – ${pc1(a.bounds[1])}`) : pc1(a.position)}</td>
+      <td class="num" data-label="Distance de la formation visée">${a.km != null ? `${fmt(a.km)} km` : "—"}</td>${opts.onPin ? `<td><button type="button" class="small" data-pbpin="${esc(a.cod_aff_form)}">${W.includes(a.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button></td>` : ""}</tr>`).join("")}</table></div>
     <p class="muted small">Parts d'admis des campagnes passées, pas des chances d'admission. Vérifiez chaque fiche Parcoursup.</p>`;
   }
   box.innerHTML = `${opts.inline ? "" : '<div class="card">'}${head}${body}${paidToggle ? `<div class="toolbar">${paidToggle}</div>` : ""}${opts.inline ? "" : "</div>"}`;
@@ -4124,7 +4141,8 @@ function lmJobsHint(x) {
   if (!x || x.status !== "ok" || !Array.isArray(x.mentions)) return "";
   const ids = new Set(x.mentions.flatMap((m) => (m.metiers && Array.isArray(m.metiers.metiers) ? m.metiers.metiers.map((e) => e.id) : [])));
   if (!ids.size) return "";
-  return `<div class="card lm-hint"><p class="small">Avec un master de cette université dans la même discipline : <button type="button" class="linkish" data-goto="reussite" data-goto-card="lm-card">${fmt(ids.size)} métier${ids.size > 1 ? "s" : ""} visé${ids.size > 1 ? "s" : ""} par ses ${fmt(x.mentions.length)} master${x.mentions.length > 1 ? "s" : ""}</button> (onglet « Réussir et poursuivre »).</p></div>`;
+  // audit 7 round 2 (Léa): above the jobs card, so « 3 métiers » with the licence alone is never read as all it leads to
+  return `<div class="card lm-hint"><p class="small">Les métiers ci-dessous sont ceux de la licence seule. Avec un master de cette université dans la même discipline : <button type="button" class="linkish" data-goto="reussite" data-goto-card="lm-card">${fmt(ids.size)} métier${ids.size > 1 ? "s" : ""} visé${ids.size > 1 ? "s" : ""} par ses ${fmt(x.mentions.length)} master${x.mentions.length > 1 ? "s" : ""}</button> (onglet « Réussir et poursuivre »).</p></div>`;
 }
 function licenceMasterCard(x) {
   if (!x) return "";
@@ -5616,8 +5634,9 @@ async function viewVoeux() {
   }).join("");
   $view.innerHTML = `${head}
   <section class="card summary" aria-label="Lecture de votre liste"><h2>Lecture de votre liste</h2>
-    ${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, L.securite_large, vxCompte(d.voeux) === d.voeux.length ? "vœu" : "formation")}
+    ${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, L.securite_large, vxCompte(d.voeux) === d.voeux.length ? "vœu" : "formation", L.securite_sure)}
     ${zoneLegend()}
+    ${L.securite_sure > 0 ? `<div class="info">${solideCountTxt(L.securite_sure)}</div>` : ""}
     ${L.messages.map((m) => `<div class="${m.niveau === "warn" ? "warn" : "info"}${m.code === "aucune_securite" ? " vx-alert" : ""}">${esc(VX_MSG[m.code] || "")}${m.code === "aucune_securite" && (L.zones.securite || 0) > 0 ? " Vos vœux de sécurité reposent sur moins de 10 admis de votre bac ou sur une lecture incertaine : ils ne comptent pas comme solides." : ""}</div>`).join("")}
     <details class="vx-lire"><summary>Pas vos chances d'admission : comment lire ces repères</summary>${solideNote(serie)}
     <p class="muted small">Ces repères comptent les zones de votre liste, une par formation. Ils ne disent pas vos chances d'être admis quelque part : les zones décrivent les admis des campagnes passées, et vos vœux ne se combinent pas en une probabilité.</p></details></section>
