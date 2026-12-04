@@ -268,7 +268,7 @@ def zw3(c: Ctx):
 def zw4(c: Ctx):
     js, bad = c.js, []
     vx = top(js, "viewVoeux")
-    if '${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}</td>' not in vx:
+    if '${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}${v.status === "ok" ? zoneAxisNote(' not in vx:
         bad.append("Mes vœux's zone cell")
     pb = top(js, "loadPlanB")
     if 'const why = !opts.inline && p ? zoneWhyHtml(d.target, pbProf, "zone-why") : "";' not in pb or "${head}${why}${body}" not in pb:
@@ -444,7 +444,7 @@ def mutants(js: str, css: str, py: dict):
     yield "ZW1", "fragile read as a zone", dict(js=_mut(js, "  if (L.fragile) return f.zone === \"indetermine\" ? { zone: \"indetermine\", why: \"fragile\" } : null;\n", ""))
     yield "ZW1", "the band's top always", dict(js=_mut(js, "w = avg ? withinBand(lc.g, lc.band) : 1", "w = 1"))
     yield "ZW2", "a second answer", dict(js=_mut(js, "  if (c.zone !== f.zone || !!unc !== !!f.uncertain) return null;\n", ""))
-    yield "ZW4", "not in Mes vœux", dict(js=_mut(js, '${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}</td>', "</td>"))
+    yield "ZW4", "not in Mes vœux", dict(js=_mut(js, '${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}${v.status === "ok" ? zoneAxisNote(', '${v.status === "ok" ? zoneAxisNote('))
     yield "ZW4", "on the default profile", dict(js=_mut(js, 'const why = !opts.inline && p ? zoneWhyHtml', 'const why = !opts.inline ? zoneWhyHtml'))
     yield "ZW4", "the tile leads nowhere", dict(js=_mut(js, """' id="sum-zone" data-goto-card="zone-why"'""", """' id="sum-zone"'"""))
     yield "ZW4", "stays folded", dict(js=_mut(js, 'if (card && card.tagName === "DETAILS") card.open = true;', ""))
