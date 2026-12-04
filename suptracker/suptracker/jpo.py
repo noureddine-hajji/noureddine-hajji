@@ -755,8 +755,11 @@ def for_formation(con, cod: str, today: date | None = None) -> dict | None:
 
 def _for_formation(con, cod: str, today: date) -> dict | None:
     uais = _uais(con, cod)
-    r = con.execute("SELECT fil_lib_voe_acc FROM core.formation_year WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1",
-                    [cod]).fetchone()
+    try:   # a warehouse without the published label (crafted tests) reads no label: nothing is dropped then
+        r = con.execute("SELECT fil_lib_voe_acc FROM core.formation_year WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1",
+                        [cod]).fetchone()
+    except Exception:  # noqa: BLE001
+        r = None
     label = r[0] if r else None
     if label is None:
         try:
