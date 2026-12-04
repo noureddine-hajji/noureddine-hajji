@@ -58,6 +58,28 @@ start-up. The data is built ahead of time instead:
 and tests use `requirements-pipeline.txt`. duckdb is pinned exactly (`2.0.0`) because the warehouse
 file must be read by the same version that wrote it.
 
+### Pinned libraries (`scripts/versions.py`, workflow `suptracker-versions`)
+
+On 4 December 2026 `opentelemetry-api` 1.46.0 came out in the afternoon and a fresh Vercel build answered every request with a
+500: FastAPI 0.165's built-in telemetry calls a function whose signature changed, and `requirements.txt` only bounded FastAPI
+from below. Since then **`requirements.txt` and `pyproject.toml` pin every library the server installs, exactly, with the same
+list** (15 pins: duckdb, fastapi, uvicorn and what they install on Python 3.12). A Vercel build therefore installs what the
+test suite ran (CI installs `requirements-pipeline.txt`, which starts with `-r requirements.txt`).
+
+A pin moves only in a pull request, whose full suite then runs on the new version. To know which updates are safe, the
+weekly workflow `suptracker-versions` (Monday 05:17 UTC, or by hand) installs the LATEST version of every pinned library
+(`python scripts/versions.py --names`; duckdb stays exact because of the warehouse) in a fresh environment, then asks the app
+every parameter-less GET route on the committed warehouse (`python scripts/versions.py --smoke`: none may answer 500, the key
+pages must answer 200 with a body). It never changes a pin and never commits:
+- if the site would break, it opens (or comments) the issue « Bibliothèques : une mise à jour casserait le site », which
+  GitHub e-mails to you; it closes it when the latest versions work again;
+- if the site answers and newer versions exist, the issue « Bibliothèques : mises à jour testées » lists them. Ask Claude to
+  update the pins; the pull request's suite checks them before the merge.
+
+Red team `scripts/redteam_versions.py` (VS1-VS7): exact and identical pins in both files, a closed set installed at its pins,
+the smoke catches a seeded break (a route raising, a 500, a key page in 404), the workflow's triggers, permissions and issues,
+and a mutation test (15 seeded bugs).
+
 ## Deploy with Docker (Render, Fly.io, VPS)
 
 The app is one container: FastAPI + DuckDB, with a persistent volume at `/data`.

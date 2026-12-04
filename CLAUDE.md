@@ -69,8 +69,12 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 ## Deploy
 - **Vercel** (FastAPI preset, root `suptracker`, entrypoint `suptracker.api:app`, slim `requirements.txt`).
-  `opentelemetry-api<1.46` in requirements.txt AND pyproject.toml (2026-12-04: 1.46.0 made FastAPI 0.165's telemetry answer
-  every request with a 500 on a fresh Vercel build); lift it only once a fresh install of both files serves `/readyz`.
+  Pinned libraries (owner, 2026-12-04, after opentelemetry-api 1.46.0 made FastAPI 0.165 answer every request of a fresh Vercel
+  build with a 500): requirements.txt and pyproject.toml pin EVERY serving library exactly, the same list (the closed set on
+  Python 3.12); a pin moves only in a PR. `suptracker-versions` (weekly, Monday 05:17 UTC) installs the latest of each
+  (`scripts/versions.py --names`, duckdb exact), runs `--smoke` on the committed warehouse (no parameter-less GET route >= 500,
+  MUST_200 pages 200), opens « Bibliothèques : une mise à jour casserait le site » or lists « … mises à jour testées »; never
+  commits. opentelemetry-api stays below 1.46 until that workflow is green with it. Red team `redteam_versions.py` (VS1-VS7).
   The production branch must be `main`.
 - **`.vercelignore` is read from the REPOSITORY root:** a pattern with an inner slash must start with `**/` (`data/sources/`
   alone matched nothing and overflowed the 225 MB function limit); red team M7 simulates Vercel's reading.

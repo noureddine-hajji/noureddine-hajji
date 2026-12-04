@@ -6,12 +6,22 @@ version = "1.0.0"
 description = "Longitudinal Parcoursup 2022-2025 analytics over SIES open data"
 requires-python = ">=3.12"
 dependencies = [
-    # pinned exactly: the warehouse file must be read by the version that wrote it
+    # the same exact pins as requirements.txt (red team VS1-VS2; why: requirements.txt and scripts/versions.py)
     "duckdb==2.0.0",
-    "fastapi>=0.110",
-    "uvicorn>=0.29",
-    # 1.46.0 (2026-12-04) broke FastAPI 0.165's telemetry: every request answered 500 (see requirements.txt)
-    "opentelemetry-api<1.46",
+    "fastapi==0.165.1",
+    "uvicorn==0.55.0",
+    "annotated-doc==0.0.7",
+    "annotated-types==0.8.0",
+    "anyio==4.16.0",
+    "click==8.5.1",
+    "h11==0.16.0",
+    "idna==3.21",
+    "opentelemetry-api==1.45.3",
+    "pydantic==2.14.4",
+    "pydantic-core==2.50.5",
+    "starlette==1.10.0",
+    "typing-extensions==4.16.0",
+    "typing-inspection==0.4.5",
 ]
 
 [tool.uv]

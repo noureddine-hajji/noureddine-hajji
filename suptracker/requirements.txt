@@ -1,8 +1,23 @@
-# Serving runtime only (kept small for Vercel's 250 MB function limit).
-# duckdb is pinned exactly: the warehouse file must be read by the same version that wrote it.
+# Serving runtime only (kept small for Vercel's 250 MB function limit). EVERY library the server installs is pinned exactly, the
+# same as pyproject.toml (red team VS1-VS2): a Vercel build installs what the test suite ran. On 2026-12-04 a floating
+# opentelemetry-api (1.46.0, out at 17:20 UTC) made FastAPI 0.165's telemetry answer every request with a 500 on a fresh build.
+# Change a pin only in a pull request (its full suite runs on the new version); the weekly workflow suptracker-versions.yml tries
+# the latest versions first and says which are safe (scripts/versions.py).
+# duckdb: the warehouse file must be read by the same version that wrote it.
 duckdb==2.0.0
-fastapi>=0.110
-uvicorn>=0.29
-# opentelemetry-api 1.46.0 (2026-12-04) changed get_logger(): FastAPI 0.165's built-in telemetry then answers EVERY request
-# with a 500 (« get_logger() takes 1 positional argument »); the Vercel preview of PR 165 went down. Lift once FastAPI follows.
-opentelemetry-api<1.46
+fastapi==0.165.1
+uvicorn==0.55.0
+# what fastapi and uvicorn install (Python 3.12)
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+h11==0.16.0
+idna==3.21
+# 1.46.0 broke FastAPI 0.165 (see above): try a newer one only once suptracker-versions.yml is green with it
+opentelemetry-api==1.45.3
+pydantic==2.14.4
+pydantic-core==2.50.5
+starlette==1.10.0
+typing-extensions==4.16.0
+typing-inspection==0.4.5
