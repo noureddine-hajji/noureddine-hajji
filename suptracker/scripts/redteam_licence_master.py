@@ -340,7 +340,7 @@ def l6(c: Ctx):
 
 UI_MUTANTS = [
     ("mention unescaped", "<strong>${esc(m.mention)}</strong>", "<strong>${m.mention}</strong>"),
-    ("job name unescaped", ">${esc(e.nom)}</a>", ">${e.nom}</a>"),
+    ("job name unescaped", '>${esc(e.nom)}</a>`).join(" · ")', '>${e.nom}</a>`).join(" · ")'),
     ("vœux presented as people", "vœux : des candidatures additionnées sur les parcours, pas des personnes", "vœux : des candidats"),
     ("range collapsed to its middle", "two(lo) === two(hi) ? two(lo) : `${two(lo)} à ${two(hi)}`", "two((lo + hi) / 2)"),
     ("undocumented master hidden", "'<span class=\"muted\">métiers non documentés</span>'", "\"\""),
