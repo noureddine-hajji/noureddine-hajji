@@ -547,14 +547,14 @@ def x12(c: Ctx):
 DESIGN_MUTANTS = [
     ("a raw font size", ".sum-value { font-size: var(--fs-xl);", ".sum-value { font-size: 30px;", ("css", (x9,))),
     ("a raw radius", "details.dip { border-bottom", ".summary { border-radius: 14px; }\ndetails.dip { border-bottom", ("css", (x9,))),
-    ("zone colour = accent", 'cible: { label: "Vœu cible", color: "var(--zone-cible)" }', 'cible: { label: "Vœu cible", color: "var(--accent)" }', ("js", (x9,))),
+    ("zone colour = accent", 'cible: { label: "Vœu cible", unc: "Cible incertaine", color: "var(--zone-cible)" }', 'cible: { label: "Vœu cible", unc: "Cible incertaine", color: "var(--accent)" }', ("js", (x9,))),
     ("reduced motion dropped", "@media (prefers-reduced-motion: reduce) {", "@media (min-width: 9999px) {", ("css", (x9,))),
     ("Google Fonts back", "<head>", '<head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">', ("html", (x10,))),
     ("font file not shipped", "space-grotesk-latin-wght-normal.woff2", "space-grotesk-latin-wght.woff2", ("css", (x10,))),
     ("emoji marker back", "internat: ICONS.internat,", 'internat: "🛏️",', ("js", (x11,))),
     ("summary dropped before the tabs", "  ${summaryBand(r, d)}\n  <p class=\"small fhead-links\">", "  <p class=\"small fhead-links\">", ("js", (x12,))),
     ("caveat dropped from the summary", "Des résultats des campagnes passées, pas des chances d'admission.", "Des résultats des campagnes passées.", ("js", (x12,))),
-    ("zone pill unescaped", "${zoneMark(z, L)}${esc(zz.label.replace(/^Vœu /, \"\"))}", "${zoneMark(z, L)}${zz.label}", ("js", (x12,))),
+    ("zone pill unescaped", "${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label.replace(/^Vœu /, \"\"))}", "${zoneMark(z, L)}${zz.label}", ("js", (x12,))),
     ("empty tab kept", 'const kept = groups.filter(([, , html]) => html.replace(/<div id="planb"><\\/div>/, "x").trim());', "const kept = groups;", ("js", (x12,))),
     ("every panel shown", '${n ? " hidden" : ""}>${html}</div>', ">${html}</div>", ("js", (x12,))),
     ("job summary counts a formation once per diploma", "const nForm = d.n_formations;",
@@ -700,7 +700,7 @@ process.stdout.write(JSON.stringify(out));"""
             return False
         cells = re.findall(r"<td(?![^>]*data-label)(?![^>]*class=\"acts\")[^>]*>", rows.group(0))
         return len(cells) == 1                                 # only the formation cell has no label
-    vx_ok = labelled(vx, r"return `<tr><td>\$\{name\}</td>.*?</tr>`;") and '<section class="card summary" aria-label="Lecture de votre liste">' in vx and "${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, L.securite_large, vxCompte(d.voeux) === d.voeux.length ? \"vœu\" : \"formation\")}" in vx
+    vx_ok = labelled(vx, r"return `<tr><td>\$\{name\}</td>.*?</tr>`;") and '<section class="card summary" aria-label="Lecture de votre liste">' in vx and "${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, L.securite_large, vxCompte(d.voeux) === d.voeux.length ? \"vœu\" : \"formation\", L.securite_sure)}" in vx
     pc_ok = (labelled(pc) and "${hasProfile ? `<p class=\"home-profile\"><span>Lu pour : <strong>${profileLine(vp, serie)}</strong></span><a class=\"btnlink\" href=\"#/profil\">Modifier mon profil</a></p>`" in pc
              and 'const hasProfile = !!store.get("profile", null);' in pc and ".slice(0, allPos ? 80 : 20)" in pc and 'id="allpos"' in pc)
     vs_ok = ("const PAGE = cartePage(), start = carteUI.page * PAGE, part = rows.slice(start, start + PAGE);" in vs and 'data-cpage="1"' in vs
@@ -720,7 +720,7 @@ def x14(c: Ctx):
 
 
 LOT3_MUTANTS = [
-    ("zone tile in the accent colour", 'class="zone-pill" style="background:${zz.color}"', 'class="zone-pill" style="background:var(--accent)"', ("js", (x14,))),
+    ("zone tile in the accent colour", 'class="zone-pill${uncertain ? " z-unc" : ""}" style="background:${zz.color}"', 'class="zone-pill" style="background:var(--accent)"', ("js", (x14,))),
     ("profile line unescaped", '[ser, serie === "bg" ? `${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}`', '[ser, serie === "bg" ? `${speName(p.spe1)} + ${speName(p.spe2)}`', ("js", (x14,))),
     ("académie unescaped", 'p.academie ? `académie ${acadDe(p.academie)}` : ""]\n', 'p.academie ? `académie de ${p.academie}` : ""]\n', ("js", (x14,))),
     ("a figure loses its label", '<td class="num" data-label="Places">', '<td class="num">', ("js", (x14,))),

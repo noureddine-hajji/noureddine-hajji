@@ -322,7 +322,7 @@ def marks_ok(js: str) -> tuple[bool, str]:
     if "non situé" not in o["unknownBadge"] or o["unknownPill"] != "":
         bad.append("an unknown zone is drawn")
     # the zone is drawn only through the helpers: no hand-made zone badge or pill, scatter and map through zoneShape
-    hand = re.findall(r'style="border-color:\$\{ZONES\[|class="zone-pill"', js)
+    hand = re.findall(r'style="border-color:\$\{ZONES\[|class="zone-pill(?:"|\$\{)', js)
     if len(hand) != 1:                                                  # the one zone-pill is inside zonePillHtml
         bad.append(("a zone drawn by hand", len(hand)))
     if "g += zoneShape(f.zone, x(tx)" not in js or "zoneShape(z, 9, 9," not in js:       # tx: the zone's rate (Codex, PR #87)
@@ -333,8 +333,9 @@ def marks_ok(js: str) -> tuple[bool, str]:
     if 'z === "autre" ? zoneShape(z, 9, 9, 5.8, `fill="var(--surface)" stroke="${col}"' not in js \
             or 'const CARTE_OTHER = { label: "Autre ou non situé", color: "var(--zone-autre)" };' not in js:
         bad.append("the map draws 'autre' as a disc, or in another token")
-    if js.count('class="badge zbadge"') != 2:
-        bad.append(("a zone badge drawn outside its helpers", js.count('class="badge zbadge"')))
+    nb = len(re.findall(r'class="badge zbadge(?:"|\$\{)', js))           # round 3: the uncertain class is added inside zoneBadge
+    if nb != 2:
+        bad.append(("a zone badge drawn outside its helpers", nb))
     return not bad, f"{len(zl)} zone readings; problems {bad[:4]}"
 
 
@@ -634,8 +635,8 @@ MUTANTS = [
      'z === "autre" ? zoneShape(z, 9, 9, 5.8, `fill="${col}" stroke="var(--surface)" stroke-width="2.5"`)', (vi4,)),
     ("css", "a colour literal in a rule", ".cbacs sup.est { color: var(--muted); }", ".cbacs sup.est { color: #333333; }", (vi1,)),
     ("js", "every zone a circle", 'return z === "cible" ? `<rect', 'return z === "nope" ? `<rect', (vi4,)),
-    ("js", "the pill without its mark", '` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(zz.label.replace(', '` title="${esc(h)}"` : ""}>${esc(zz.label.replace(', (vi4,)),
-    ("js", "the badge without its name", '${zoneMark(z, L)}${esc(zz.label)}${L ? " large" : ""}</span>', '${zoneMark(z, L)}${L ? " large" : ""}</span>', (vi4,)),
+    ("js", "the pill without its mark", '${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label.replace(', '${esc((uncertain && zz.unc) || zz.label.replace(', (vi4,)),
+    ("js", "the badge without its name", '${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label)}${L ? " large" : ""}</span>', '${zoneMark(z, L)}${L ? " large" : ""}</span>', (vi4,)),
     ("js", "the scatter in circles only", "g += zoneShape(f.zone, x(tx)", 'g += zoneShape("securite", x(tx)', (vi4,)),
     ("js", "a card title unescaped", '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>',
      '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a>', (vi5,)),

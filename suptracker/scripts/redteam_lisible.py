@@ -296,7 +296,7 @@ def ls8(c: Ctx):
     bad = []
     cases = [lm([["a", "b"], ["b", "c"], []]), lm([["a"]]), lm([[], []]), lm([["a"]], "absent"), None, {"status": "ok"}]
     try:
-        o = node(defs(c.js, ["fmt", "lmJobsHint"]) + "\nprocess.stdout.write(JSON.stringify(IN.map(lmJobsHint)));", cases)
+        o = node(defs(c.js, ["esc", "fmt", "lmJobsHint"]) + "\nprocess.stdout.write(JSON.stringify(IN.map(lmJobsHint)));", cases)
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {e}"
     if ">3 métiers visés par ses " not in o[0] or ">1 métier visé par " not in o[1] or any(o[2:]):
@@ -306,8 +306,10 @@ def ls8(c: Ctx):
     if 'id="lm-card"' not in top(c.js, "licenceMasterCard"):
         bad.append("master card has no id")
     tabs = re.search(r'\["emploi", "Emploi et métiers", `(.*?)`\]', c.js, re.S)
-    if not tabs or not re.search(r"insertionCard\(d\.insertion\)\}\s*\$\{lmJobsHint\(d\.licence_master\)\}", tabs.group(1)):
-        bad.append("jobs tab: no line after the jobs and insertion cards")
+    if not tabs or not re.search(r"\$\{lmJobsHint\(d\.licence_master\)\}\s*\$\{metiersCard\(d\.metiers\)\}", tabs.group(1)):
+        bad.append("jobs tab: no line right above the jobs card (audit 7 round 2)")
+    if "Les métiers ci-dessous sont ceux de la licence seule." not in (o[0] if o else ""):
+        bad.append("the line does not say the jobs below are the licence's alone")
     if '["reussite", "Réussir et poursuivre"' not in c.js:
         bad.append("no reussite tab")
     return not bad, f"{len(bad)} problems {bad}"
@@ -370,7 +372,7 @@ def mutants(js: str, css: str):
     yield "LS6", "12 months typed again", dict(js=_js_mut(js, "(durée de conservation indiquée sur cette page)", ", au bout de 12 mois"))
     yield "LS7", "zone tile without the help", dict(js=_js_mut(js, "if (small) el.title = SMALL_COHORT_HELP;", ""))
     yield "LS7", "adjusted rate unnamed", dict(js=_js_mut(js, "taux d'accès officiel ajusté sur ", ""))
-    yield "LS8", "jobs counted twice", dict(js=_js_mut(js, "const ids = new Set(x.mentions.flatMap(", "const ids = (x.mentions.flatMap("))
+    yield "LS8", "jobs counted twice", dict(js=_js_mut(js, "if (e && e.id && !seen.has(e.id)) seen.set(e.id, e);", "if (e && e.id) seen.set(e.id + \"#\" + seen.size, e);"))
     yield "LS8", "card id dropped", dict(js=_js_mut(js, '<div class="card" id="lm-card">', '<div class="card">'))
     yield "LS9", "contract first again", dict(js=_js_mut(js, '<div class="grille-officielle">\n', '<div class="grille-officielle">\n    ${(o.contrat || []).map((x) => `<p>« ${esc(x)} »</p>`).join("")}\n'))
     yield "LS10", "hint back in the bar", dict(js=_js_mut(js, '<button class="primary">Enregistrer mon profil</button></div>', '<button class="primary">Enregistrer mon profil</button><span>Vérifiez</span></div>'))

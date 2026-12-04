@@ -181,7 +181,7 @@ def ad4(c: Ctx):
     fc = [{"rubrique": "Par année", "texte": "170 €"}, {"rubrique": "Frais pour les inscrits de la formation continue", "texte": "9 000 € " + HOSTILE}]
     plain = [{"rubrique": "Par année", "texte": "170 €"}]
     try:
-        o = node(c.js, ("FC_RE", "FC_NOTE", "fcNote"), "process.stdout.write(JSON.stringify(D.map((x) => fcNote(x.frais))));", [v(fc), v(plain), {"frais": None}])
+        o = node(c.js, ("FC_RE", "hasFc", "FC_NOTE", "fcNote"), "process.stdout.write(JSON.stringify(D.map((x) => fcNote(x.frais))));", [v(fc), v(plain), {"frais": None}])
     except Exception as e:  # noqa: BLE001
         return False, f"the note does not run: {str(e)[:300]}"
     if o is None:

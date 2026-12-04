@@ -393,7 +393,9 @@ def for_formation(con, cod: str) -> dict | None:
         return None
     ville, dep, lat, lon = f
     lat, lon = (float(lat), float(lon)) if lat is not None and lon is not None else (None, None)
-    out = {"commune": ville, "lat": None if lat is None else round(lat, 4), "lon": None if lon is None else round(lon, 4),
+    # audit 7 round 2 (Léa): the SAME point as the list rows (formation_year's own 5 decimals): rounded to 4, a formation 3.5 km
+    # away read 3 km on its page and 4 km in Mes vœux
+    out = {"commune": ville, "lat": None if lat is None else round(lat, 5), "lon": None if lon is None else round(lon, 5),
            "loyer": None, "crous": [], "crous_n": 0, "resto_n": None, "postes": [], "mensuel": None,
            "frais": None, "annuel": None, "crous_loyers": None, "studio_m2": STUDIO_M2, "mois": MOIS_PAR_AN, "repas_ru": REPAS_RU, "cvec": CVEC,
            "sources": {"loyers": LOYERS, "ove": OVE}}

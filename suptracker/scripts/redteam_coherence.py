@@ -181,7 +181,7 @@ def co1_static(js: str, api: str) -> list[str]:
         bad.append("a « Mes N vœux » from the list's length is left")
     if "${vxCompteTxt(d.voeux.length, vxCompte(d.voeux))} · ${fmt(nEst)}" not in reo:
         bad.append("the reading outside terminale counts formations as vœux")
-    if 'vxCompte(d.voeux) === d.voeux.length ? "vœu" : "formation")}' not in vx:
+    if 'vxCompte(d.voeux) === d.voeux.length ? "vœu" : "formation", L.securite_sure)}' not in vx:
         bad.append("the zone tiles count sub-wishes as vœux")
     if "const compte = vxCompteTxt(n, nVx);" not in fn_src(js, "verifierCard"):
         bad.append("the « Avant de confirmer » card has its own wording")

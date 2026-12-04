@@ -6079,10 +6079,50 @@ scored the site 88.3 / 100. These fixes answer each problem they hit and that wa
   tabs past 2.2 screens, MB5).
 - **The reorientation estimate** says it is the official access rate adjusted on the group's proposals, before its counts (22 %
   beside « 783 pour 4 836 » no longer looks like a mistake).
-- **A licence's jobs.** Under the jobs and insertion cards, one line counts the distinct jobs its university's masters lead to and
-  opens their card in « Réussir et poursuivre » (`lmJobsHint`).
+- **A licence's jobs.** Right above the jobs card (round 2), one line says the jobs below are the licence's alone, counts the distinct
+  jobs its university's masters lead to and opens their card in « Réussir et poursuivre » (`lmJobsHint`).
 - **Apprentice pay.** The official table comes first in its fold, and the fold is named after it. The contract sentences follow.
 - **The profile's save bar** holds the button alone, lifted over the phone tab bar. The hint is a line above it.
 - Red team `scripts/redteam_lisible.py` (LS1-LS11, 18 mutants). LS1 builds its own oracle from `journey.SPECIALTIES` on every ordered
   pair and on every real report label, and compares `seo.rp_label`. The test file is `tests/test_lisible.py`, which also checks that
   `/api/formation` serves the title with a real BTS's insertion block.
+
+### Round 2 (4 December 2026)
+
+The second round scored 87.6 / 100. Its testers found figures that seemed to contradict each other. Each one was checked on the real
+pages; these fixes make the page say why the two figures differ, or remove the gap.
+
+- **How many sécurités are solid.** Mes vœux's sécurité tile adds « dont N solide(s) » from the server's own count
+  (`securite_sure`). A list with a solid one says so in a line, « pas une garantie d'admission » (`solideCountTxt`). Before, the tile
+  said « 1 » while the alert said « aucune sécurité solide ».
+- **Plan B's table** is stacked on a phone, with each figure under its column's name. For a bac techno or pro, the rate column says
+  it is an estimate.
+- **A sécurité beside a lower official rate.** When a search card shows « sécurité » next to an official rate under 70 %, one line
+  says which rate the zone was read on: the pair's report line for a bac général, the bac's estimate otherwise (`carteZaxis`). Other
+  cards are unchanged.
+- **One point per formation.** The cost card's point keeps the list rows' precision (5 decimals). The same formation read 3 km on its
+  page and 4 km in Mes vœux.
+- **Open days of another BUT.** A date read on an IUT page whose address names another BUT specialty (« …-b-u-t-gaco ») is no longer
+  given to this BUT (`jpo.other_specialty_page`). The IUT's general page still counts.
+- **Formation continue fee.** When the fiche also prints a formation continue fee, the year's total says which fee it counts
+  (`FC_TOTAL`, no second amount).
+- Red team `scripts/redteam_lisible2.py` (RL1-RL8, 17 mutants). RL5 compares the cost card's point with the list's on real and
+  synthetic data. RL6 checks, on real data, that no BUT is given a date from another specialty's page. The test file is
+  `tests/test_lisible2.py`.
+
+### Round 3 (4 December 2026)
+
+The third round scored 88.4 / 100. Its fixes:
+
+- **An uncertain zone is one badge.** « Vœu de sécurité » beside a separate « incertain » was read as « sécurité ». The badge is
+  now « Sécurité incertaine », « Cible incertaine » or « Ambitieux incertain » (`ZONES[z].unc`), with a dashed edge. Its shape and
+  colour do not change.
+- **The masters' jobs are named.** The line above the jobs card names up to six of the jobs the university's masters lead to, each
+  linked to its job page. They are listed in the masters' order, each once, « par exemple ». The masters' fold says « Voir l'autre
+  master » when there is one. The 2030 counts speak of « jeunes diplômés », not « débutants ».
+- **Long job lists are folded.** Past 10 jobs, the first 8 show and the others are under « Voir les N autres métiers ». No job is
+  removed. The insertion figures that follow are no longer several screens down.
+- **Plain words.** The tile reads « dont 2 solides et 2 « sécurité large » ». The formation header says « académie de Nantes »,
+  never « Nantes · Nantes ». The search card's fold starts with « Voir le détail : » and is underlined. Outside terminale, the
+  year's total says the formation continue fee may be the one that applies (`FC_TOTAL_REO`, no amount).
+- Red team `redteam_lisible2.py` RL9-RL12 (30 mutants in all).

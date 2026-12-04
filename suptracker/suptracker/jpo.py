@@ -575,8 +575,40 @@ def _has(con) -> bool:
     return _src(con)[0] is not None
 
 
-def for_uais(con, uais: list[str], today: date) -> dict | None:
-    """The block of a list of establishments for the season of `today` (see the module's rules)."""
+# audit 7 round 2 (M. Dubois): an IUT's site has one page per BUT specialty (« portes-ouvertes-2027-b-u-t-gaco »); a date read on
+# the page of ANOTHER specialty is not this formation's open day. A page counts as a specialty's when its address carries the BUT
+# marker (« but » or « b-u-t ») and one of these exact address words; the formation keeps it only when its own title carries the
+# specialty's name (folded). Fixed list, exact words, never fuzzy.
+BUT_PAGE = {
+    "gaco": "gestion administrative et commerciale des organisations", "gea": "gestion des entreprises et des administrations",
+    "tc": "techniques de commercialisation", "mmi": "metiers du multimedia et de l internet", "info": "informatique",
+    "informatique": "informatique", "rt": "reseaux et telecommunications", "geii": "genie electrique et informatique industrielle",
+    "gmp": "genie mecanique et productique", "gb": "genie biologique", "gccd": "genie civil", "gcgp": "genie chimique",
+    "qlio": "qualite logistique industrielle et organisation", "mlt": "management de la logistique et des transports",
+    "cj": "carrieres juridiques", "csd": "carrieres sociales", "infocom": "information communication", "sd": "science des donnees",
+    "stid": "science des donnees", "hse": "hygiene securite environnement", "mp": "mesures physiques", "chimie": "chimie",
+    "pec": "packaging emballage et conditionnement", "gim": "genie industriel et maintenance",
+    "mt2e": "metiers de la transition et de l efficacite energetiques",   # the published label is plural (Codex)
+}
+
+
+def other_specialty_page(url: str | None, label: str | None) -> bool:
+    """True when `url` is the page of a BUT specialty that `label` (the formation's title) does not carry."""
+    if not url or not label:
+        return False
+    path = re.sub(r"^[a-z]+://[^/]+", "", str(url).lower())
+    toks = [t for t in re.split(r"[^a-z0-9]+", path) if t]
+    joined = "-".join(toks)
+    if "but" not in toks and "b-u-t" not in joined:
+        return False
+    names = {BUT_PAGE[t] for t in toks if t in BUT_PAGE}
+    own = " " + re.sub(r"[^a-z0-9]+", " ", fold(label)) + " "
+    return bool(names) and not any(f" {n} " in own for n in names)
+
+
+def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dict | None:
+    """The block of a list of establishments for the season of `today` (see the module's rules). With the formation's `label`,
+    a site date read on another BUT specialty's page is left out (other_specialty_page)."""
     c, p = _src(con)
     if not uais or c is None:
         return None
@@ -596,6 +628,8 @@ def for_uais(con, uais: list[str], today: date) -> dict | None:
     for uai, debut, fin, heures, remarque, virtuel, ref_url, source, as_of, latest in rows:
         ses = season_of(debut)
         if ses is None:
+            continue
+        if source in ("site", "site_agenda") and other_specialty_page(ref_url, label):
             continue
         if ses == s and w0 <= debut <= w1:
             if not latest and debut >= today:
@@ -721,7 +755,19 @@ def for_formation(con, cod: str, today: date | None = None) -> dict | None:
 
 def _for_formation(con, cod: str, today: date) -> dict | None:
     uais = _uais(con, cod)
-    own = for_uais(con, uais + [fiche_key(cod)], today)
+    try:   # a warehouse without the published label (crafted tests) reads no label: nothing is dropped then
+        r = con.execute("SELECT fil_lib_voe_acc FROM core.formation_year WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1",
+                        [cod]).fetchone()
+    except Exception:  # noqa: BLE001
+        r = None
+    label = r[0] if r else None
+    if label is None:
+        try:
+            r = con.execute("SELECT * FROM core.cartographie WHERE cod_aff_form = ? LIMIT 1", [cod]).fetchdf()
+            label = " ".join(str(v) for v in r.iloc[0].tolist()) if len(r) else None
+        except Exception:  # noqa: BLE001
+            label = None
+    own = for_uais(con, uais + [fiche_key(cod)], today, label)
     if own and own["dates"]:
         return own
     u = university(con, uais)
