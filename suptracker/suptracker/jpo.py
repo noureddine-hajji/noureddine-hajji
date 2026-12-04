@@ -588,7 +588,7 @@ BUT_PAGE = {
     "cj": "carrieres juridiques", "csd": "carrieres sociales", "infocom": "information communication", "sd": "science des donnees",
     "stid": "science des donnees", "hse": "hygiene securite environnement", "mp": "mesures physiques", "chimie": "chimie",
     "pec": "packaging emballage et conditionnement", "gim": "genie industriel et maintenance",
-    "mt2e": "metiers de la transition et de l efficacite energetique",
+    "mt2e": "metiers de la transition et de l efficacite energetiques",   # the published label is plural (Codex)
 }
 
 

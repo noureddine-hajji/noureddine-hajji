@@ -206,8 +206,19 @@ PAGES = [("https://iut.example.fr/fr/accueil/portes-ouvertes-2027-b-u-t-gaco", "
          ("https://iut.example.fr/jpo/but-info", "BUT - Informatique", False),
          ("https://iut.example.fr/jpo/infos-pratiques", "BUT - Informatique", False),
          ("https://lycee.example.fr/presentation-du-but-le-lundi", "BTS - Comptabilité et gestion", False),
+         ("https://iut.example.fr/jpo/but-mt2e", "Métiers de la Transition et de l'Efficacité Énergétiques", False),   # plural (Codex)
          ("https://iut.example.fr/gea", "BUT - Informatique", False),                  # no BUT marker: not a specialty page
          (None, "BUT - Informatique", False), ("https://iut.example.fr/but-mmi", None, False)]
+
+
+def _singular_mt2e(u, lab):
+    from suptracker import jpo
+    keep = jpo.BUT_PAGE["mt2e"]
+    jpo.BUT_PAGE["mt2e"] = "metiers de la transition et de l efficacite energetique"
+    try:
+        return jpo.other_specialty_page(u, lab)
+    finally:
+        jpo.BUT_PAGE["mt2e"] = keep
 
 
 @check("RL6 open days: another BUT specialty's page is not this formation's")
@@ -222,6 +233,11 @@ def rl6(c: Ctx):
         from datetime import date
         con = duckdb.connect(str(c.db), read_only=True)
         try:
+            # every page name is spelt as SIES publishes a BUT label: its own page is never "another specialty's" (Codex: MT2E plural)
+            labs = [r[0] for r in con.execute("SELECT DISTINCT fil_lib_voe_acc FROM core.formation_year WHERE fili = 'BUT'").fetchall() if r[0]]
+            for k in jpo.BUT_PAGE:
+                if all(rule(f"https://iut.example.fr/jpo/but-{k}", lab) for lab in labs):
+                    bad.append(("no published label for the page", k))
             cs, p = jpo._src(con)
             if cs is not None:
                 urls = [u for (u,) in cs.execute(f"SELECT DISTINCT ref_url FROM {p}jpo_date WHERE source IN ('site', 'site_agenda')").fetchall()
@@ -384,6 +400,7 @@ def mutants(js: str):
                                                                "  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}\n  ${lmJobsHint(d.licence_master)}\n"))
     yield "RL5", "point rounded to 4 decimals", dict(vie_round=4)
     yield "RL6", "every BUT page kept", dict(jpo_rule=lambda u, lab: False)
+    yield "RL6", "MT2E spelt in the singular", dict(jpo_rule=_singular_mt2e)
     yield "RL6", "every BUT-marked page dropped", dict(jpo_rule=lambda u, lab: bool(u and lab and re.search(r"b-u-t|(^|[^a-z])but([^a-z]|$)", u.lower())))
     yield "RL7", "total silent", dict(js=_js_mut(js, '${hasFc(fr) ? (isReo(store.get("profile", null)) ? FC_TOTAL_REO : FC_TOTAL) : ""}', ""))
     yield "RL9", "« incertain » back beside the zone", dict(js=_js_mut(js, '${esc((uncertain && zz.unc) || zz.label)}${L ? " large" : ""}</span>`;',
