@@ -547,7 +547,7 @@ def x12(c: Ctx):
 DESIGN_MUTANTS = [
     ("a raw font size", ".sum-value { font-size: var(--fs-xl);", ".sum-value { font-size: 30px;", ("css", (x9,))),
     ("a raw radius", "details.dip { border-bottom", ".summary { border-radius: 14px; }\ndetails.dip { border-bottom", ("css", (x9,))),
-    ("zone colour = accent", 'cible: { label: "Vœu cible", color: "var(--zone-cible)" }', 'cible: { label: "Vœu cible", color: "var(--accent)" }', ("js", (x9,))),
+    ("zone colour = accent", 'cible: { label: "Vœu cible", unc: "Cible incertaine", color: "var(--zone-cible)" }', 'cible: { label: "Vœu cible", unc: "Cible incertaine", color: "var(--accent)" }', ("js", (x9,))),
     ("reduced motion dropped", "@media (prefers-reduced-motion: reduce) {", "@media (min-width: 9999px) {", ("css", (x9,))),
     ("Google Fonts back", "<head>", '<head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter">', ("html", (x10,))),
     ("font file not shipped", "space-grotesk-latin-wght-normal.woff2", "space-grotesk-latin-wght.woff2", ("css", (x10,))),
