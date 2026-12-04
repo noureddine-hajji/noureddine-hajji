@@ -13,7 +13,7 @@ open days read shorter on a phone; nothing is removed, wide screens are unchange
       the student's own line stays in sight, the call's campaigns fold while its lead stays, Plan B shows PB_PHONE (2) plans then
       « Voir les N autres plans B » with the SAME rows (never inline Plan B); the six tabs sit in a 3-column grid with 44 px buttons
   AL4 Mes vœux: Node draws vxMessages: on a wide screen the messages as before; on a phone the alerts (« warn » and « aucune
-      sécurité ») are never folded and come first, two or more information lines fold under a counted summary, one stays open; every
+      sécurité ») are never folded and come first, the position keeps its sentence (never the compact figure), two or more information lines fold under a counted summary, one stays open; every
       message is drawn exactly once; the zone tiles (« dont N solide » included) are never folded; the places join the name block on a
       phone only; the notes fold under a summary with the « pas des chances » line kept in sight
   AL5 open days: on a phone the filters fold under « Filtrer : … » with the online sentence inside; a day is a heading; each line
@@ -215,6 +215,8 @@ process.stdout.write(JSON.stringify(IN.map(([L, phone]) => vxMessages(L, phone))
 VX_ANCHORS = (
     "${vxMessages(L, phone)}",
     "const phone = narrow();",
+    # the position keeps its own sentence on a phone too (« … moyenne plus basse que la vôtre »): never the compact figure
+    'cartePosFigure(vxPos(v, avg), false, serie)',
     '<td class="num vx-places" data-label="Places">',
     '<section class="card summary vx-read" aria-label="Lecture de votre liste">',
     '${phone ? \'<p class="muted small">Parts d\\\'admis des campagnes passées, pas des chances d\\\'admission. Vérifiez chaque fiche Parcoursup.</p><details class="vx-notes"><summary class="small">À savoir sur ces chiffres et sur votre liste</summary>\' : ""}',
@@ -354,6 +356,7 @@ def mutants(c: Ctx):
     yield "AL4", "folds on a wide screen", dict(js=_mut(js, "if (!phone || info.length < 2) return", "if (info.length < 2) return"))
     yield "AL4", "remarks miscounted", dict(js=_mut(js, "${fmt(info.length)} remarques sur votre liste", "${fmt(L.messages.length)} remarques sur votre liste"))
     yield "AL4", "a remark drawn twice", dict(js=_mut(js, "${info.map(one).join(\"\")}</details>`;", "${L.messages.map(one).join(\"\")}</details>`;"))
+    yield "AL4", "position's sentence dropped on a phone", dict(js=_mut(js, "cartePosFigure(vxPos(v, avg), false, serie)", "cartePosFigure(vxPos(v, avg), phone, serie)"))
     yield "AL4", "places cell kept on a phone", dict(css=_mut(css, "table.stack.vx-table td.vx-places { display: none; }", ""))
     yield "AL4", "places doubled on a wide screen", dict(css=_mut(css, "\n.vx-pl { display: none; }\n", "\n"))
     yield "AL4", "pas des chances folded", dict(js=_mut(js, "<p class=\"muted small\">Parts d\\'admis des campagnes passées, pas des chances d\\'admission. Vérifiez chaque fiche Parcoursup.</p><details class=\"vx-notes\">",

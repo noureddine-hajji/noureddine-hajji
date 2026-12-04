@@ -132,8 +132,7 @@ def ch1(c: Ctx):
     if '"Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, ctx.compact, ctx.serie)" not in mes:
         bad.append("the card's label is not the shared one")
     # lot 1, PR 11: Mes vœux draws the card's figure through the card's own formatter (vxPos -> cartePosFigure)
-    # owner, 2026-12-04 (phone-light version): on a phone the estimation's explanation sits behind its « i » (compact), the figure the same
-    if "cartePosFigure(vxPos(v, avg), phone, serie)" not in view or "const phone = narrow();" not in view or "lo: v.bounds[0], hi: v.bounds[1], serie: true" not in top(js, "vxPos") \
+    if "cartePosFigure(vxPos(v, avg), false, serie)" not in view or "lo: v.bounds[0], hi: v.bounds[1], serie: true" not in top(js, "vxPos") \
             or view.count('"Admis avec votre mention ou moins"') < 1:
         bad.append("Mes vœux does not print the same figure under the same name")
     old = [n for n in OLD_NAMES if n in js]

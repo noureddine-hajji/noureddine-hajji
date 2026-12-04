@@ -6160,11 +6160,12 @@ what it holds. Wide screens are unchanged (every change goes through `narrow()` 
   |---|---|---|
   | Formation page | 12.2 screens | 7.6 screens |
   | Open days | 20 screens | 11.7 screens |
-  | Mes vœux | 11.2 screens | 10.1 screens |
+  | Mes vœux | 11.2 screens | 10.5 screens |
   | A search card | 0.79 screen | 0.69 screen |
   | Search page | 11.2 screens | 10.2 screens |
 
-- Red team `scripts/redteam_allege.py` (AL1-AL8, 32 mutants).
+- In Mes vœux the position keeps its sentence (« … avaient une moyenne plus basse que la vôtre ») on a phone too.
+- Red team `scripts/redteam_allege.py` (AL1-AL8, 33 mutants).
   - AL4 draws the Mes vœux messages in Node.
   - AL8 measures the phone and the wide screen in a browser, in the browser suite before each merge and nightly.
   - Test: `tests/test_allege.py`. Six red teams that anchored the moved code read the new anchors.

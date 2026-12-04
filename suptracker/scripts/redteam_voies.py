@@ -338,7 +338,7 @@ def w4(c: Ctx):
 def w5(c: Ctx):
     js = c.js
     try:
-        lib = "\n".join(top(js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "pct", "VOIES", "pct1", "rateBar", "voiePill", "profileDkey", "pickRapport",
+        lib = "\n".join(top(js, n) for n in ("narrow", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "pct", "VOIES", "pct1", "rateBar", "voiePill", "profileDkey", "pickRapport",
                                              "pickVoie", "VOIE_WORD", "RP_CAVEAT", "rpPending", "rapportSource", "SPE_SHORT", "speName", "rpLabel", "rapportDoublettes",
                                              "REO_LABEL", "isReo", "profileLine", "vxQuery", "voieFigure", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroPublieTxt", "vxVoieFigure", "vxVoieCell", "voieFromForm",
                                              "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lire", "relireVue", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT", "vxProfile"))
@@ -464,6 +464,7 @@ def w9(c: Ctx):
         return False, f"missing {e}"
     prog = """const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[x]));
 const tip = (k) => `[tip:${k}]`;
+const narrow = () => false;
 """ + defs + """
 const P = [null, { serie: "bg" }, { serie: "bt" }, { serie: "bp" }, { serie: "zz" }];
 process.stdout.write(JSON.stringify({ keys: P.map((p) => partVoie(p)[0]), labels: P.map((p) => partVoieLabel(p)),

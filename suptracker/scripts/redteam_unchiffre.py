@@ -74,6 +74,7 @@ class Ctx(CH.Ctx):
 
 
 STUBS = r"""
+const narrow = () => false;   // the page read as a wide screen (the phone-light version folds only on a phone)
 let META = { methodology: {}, fields: {} }, JV = null;
 const tip = () => "";
 const label = (f) => f;

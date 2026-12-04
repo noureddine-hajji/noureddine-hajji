@@ -493,6 +493,8 @@ const { chromium } = require('playwright');
       ics: !!s.querySelector('button[data-jpoics^="ids="]') } : null; });
     await p.goto(base + '/#/portes-ouvertes'); await p.waitForSelector('#po-list p', { timeout: 90000 }).catch(() => {});
     const before = await p.evaluate(() => (document.querySelector('#po-list [role=status]') || {}).textContent || '');
+    // owner, 2026-12-04 (phone-light version): on a phone the filters are folded; a student opens « Filtrer » first
+    await p.evaluate(() => { const d = document.querySelector('details.po-fold'); if (d) d.open = true; });
     await p.selectOption('#po-type', 'ligne').catch(() => {});
     await p.waitForTimeout(500);
     const after = await p.evaluate(() => (document.querySelector('#po-list [role=status]') || {}).textContent || '');
