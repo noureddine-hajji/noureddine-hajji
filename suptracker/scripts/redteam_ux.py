@@ -554,7 +554,7 @@ DESIGN_MUTANTS = [
     ("emoji marker back", "internat: ICONS.internat,", 'internat: "🛏️",', ("js", (x11,))),
     ("summary dropped before the tabs", "  ${summaryBand(r, d)}\n  <p class=\"small fhead-links\">", "  <p class=\"small fhead-links\">", ("js", (x12,))),
     ("caveat dropped from the summary", "Des résultats des campagnes passées, pas des chances d'admission.", "Des résultats des campagnes passées.", ("js", (x12,))),
-    ("zone pill unescaped", "${zoneMark(z, L)}${esc(zz.label.replace(/^Vœu /, \"\"))}", "${zoneMark(z, L)}${zz.label}", ("js", (x12,))),
+    ("zone pill unescaped", "${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label.replace(/^Vœu /, \"\"))}", "${zoneMark(z, L)}${zz.label}", ("js", (x12,))),
     ("empty tab kept", 'const kept = groups.filter(([, , html]) => html.replace(/<div id="planb"><\\/div>/, "x").trim());', "const kept = groups;", ("js", (x12,))),
     ("every panel shown", '${n ? " hidden" : ""}>${html}</div>', ">${html}</div>", ("js", (x12,))),
     ("job summary counts a formation once per diploma", "const nForm = d.n_formations;",
@@ -720,7 +720,7 @@ def x14(c: Ctx):
 
 
 LOT3_MUTANTS = [
-    ("zone tile in the accent colour", 'class="zone-pill" style="background:${zz.color}"', 'class="zone-pill" style="background:var(--accent)"', ("js", (x14,))),
+    ("zone tile in the accent colour", 'class="zone-pill${uncertain ? " z-unc" : ""}" style="background:${zz.color}"', 'class="zone-pill" style="background:var(--accent)"', ("js", (x14,))),
     ("profile line unescaped", '[ser, serie === "bg" ? `${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}`', '[ser, serie === "bg" ? `${speName(p.spe1)} + ${speName(p.spe2)}`', ("js", (x14,))),
     ("académie unescaped", 'p.academie ? `académie ${acadDe(p.academie)}` : ""]\n', 'p.academie ? `académie de ${p.academie}` : ""]\n', ("js", (x14,))),
     ("a figure loses its label", '<td class="num" data-label="Places">', '<td class="num">', ("js", (x14,))),

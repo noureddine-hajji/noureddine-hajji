@@ -1115,7 +1115,7 @@ function zoneTiles(counts, other, large, unit = "vœu", sure = null) {
       <span class="sum-value">${fmt(n)}</span><span class="sum-note">${word(n)}${note || ""}</span></div>`;
   // audit 7 round 2 (Yanis): the tile says how many are SOLID, so « 1 de sécurité » never sits silently above « aucune solide »
   const so = typeof sure === "number" && counts.securite ? `, dont ${fmt(sure)} solide${sure > 1 ? "s" : ""}` : "";
-  const lg = large > 0 && counts.securite ? `, dont ${fmt(large)} « sécurité large »` : "";   // none (or not read): the information says so
+  const lg = large > 0 && counts.securite ? `${so ? " et" : ", dont"} ${fmt(large)} « sécurité large »` : "";   // none (or not read): the information says so
   return `<div class="sum-grid">${tile("securite", counts.securite || 0, so + lg)}${tile("cible", counts.cible || 0)}${tile("ambitieux", counts.ambitieux || 0)}
     <div class="sum-tile"><span class="sum-label">Autres</span><span class="sum-value">${fmt(other)}</span><span class="sum-note">hors-profil, non ouverts ou non situés</span></div></div>`;
 }
@@ -1170,7 +1170,7 @@ function zonePillHtml(z, uncertain, large) {
   const zz = ZONES[z];
   if (!zz) return "";
   const L = isLargeShown(z, uncertain, large), h = zoneHelp(L ? "securite_large" : z);
-  return `<span class="zone-pill" style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(zz.label.replace(/^Vœu /, ""))}${L ? " large" : ""}</span>${uncertain ? ' <span class="badge">incertain</span>' : ""}`;
+  return `<span class="zone-pill${uncertain ? " z-unc" : ""}" style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label.replace(/^Vœu /, ""))}${L ? " large" : ""}</span>`;
 }
 // PR T4 (owner, 2026-12-02): one zone, one answer. Every page that draws a formation's zone for the profile (search cards, « Où je
 // me situe », Mes vœux, L'essentiel) draws it through zoneBadgeOf: a sécurité read on fewer than SMALL_COHORT admits of the
@@ -1199,7 +1199,7 @@ function zoneBadge(z, uncertain, large, serie) {
   const zz = ZONES[z];
   if (!zz) return '<span class="badge">non situé</span>';
   const L = isLargeShown(z, uncertain, large), h = zoneHelp(L ? "securite_large" : z, serie || zoneSerie());
-  return `<span class="badge zbadge" style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(zz.label)}${L ? " large" : ""}</span>${uncertain ? ' <span class="badge">incertain</span>' : ""}`;
+  return `<span class="badge zbadge${uncertain ? " z-unc" : ""}" style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label)}${L ? " large" : ""}</span>`;
 }
 
 
@@ -2097,7 +2097,7 @@ function carteMore(f, reo) {
   const app = appOffers(f.offres_app), jury = carteJury(f);
   const inner = `${reo ? "" : `${carteBacs(f)}${carteMajo(f)}`}${jury}${app}`;
   const what = [reo ? "" : "Taux d'accès par bac et profil des admis", jury ? (reo ? "Ce que regarde le jury" : "ce que regarde le jury") : "", app ? (reo && !jury ? "Aussi en apprentissage" : "aussi en apprentissage") : ""].filter(Boolean).join(" · ");
-  return inner ? `<details class="cc-more"><summary class="small">${what}</summary>${inner}</details>` : "";
+  return inner ? `<details class="cc-more"><summary class="small">Voir le détail : ${what.charAt(0).toLowerCase()}${what.slice(1)}</summary>${inner}</details>` : "";
 }
 function carteMajo(f) {
   const m = f.majo;
@@ -3380,13 +3380,16 @@ const fcNote = (fr) => (hasFc(fr) ? `<p class="small fc-note">${FC_NOTE} <a href
 // audit 7 round 2 (Sarah): the year's total uses the fee of the formation initiale; a fiche that also prints a formation continue
 // fee says which one the total counts, beside the total itself (never a second total: no amount is computed for an adult)
 const FC_TOTAL = " · avec le tarif de la formation initiale (formation continue : voir les frais plus bas)";
+// audit 7 round 3 (Sarah, 24, back to studies): outside terminale the total says the formation continue fee may be hers (no amount,
+// no condition: only the formation knows which of its fees applies)
+const FC_TOTAL_REO = " · avec le tarif de la formation initiale. Vous reprenez vos études : le tarif de formation continue (plus bas) peut être celui qui vous concerne, la formation vous dira lequel s'applique";
 function coutCard(v, r) {
   if (!v) return `<div class="card"><h2>Combien coûte une année ici ?</h2><p class="muted small">Pas encore de données sur le coût de la vie pour cette formation.</p></div>`;
   const fr = v.frais, m = v.mensuel, an = v.annuel, lo = v.loyer;
   const tiles = `<div class="sum-grid cout-tiles">
     <div class="sum-tile"><span class="sum-label">Par mois sur place</span><span class="sum-value">${m ? eurosRange(m.min, m.max) : "—"}</span><span class="sum-note">${m ? `logement, courses, transports… ${estimTag("loyer local + moyennes nationales")}` : "loyer de la commune non publié"}</span></div>
     <div class="sum-tile"><span class="sum-label">Frais de la formation</span><span class="sum-value">${coutFraisValue(fr)}</span><span class="sum-note">${coutFraisNote(fr)}</span></div>
-    <div class="sum-tile"><span class="sum-label">Sur une année (${esc(v.mois)} mois)</span><span class="sum-value">${an ? eurosRange(an.min, an.max) : "—"}</span><span class="sum-note">${an ? `vie sur place, frais${an.cvec ? " et CVEC" : ""} ${estimTag("somme des lignes ci-dessous")}${hasFc(fr) ? FC_TOTAL : ""}` : m && fraisALire(fr) ? "les frais sont à lire sur la fiche : pas de total" : "il manque une partie du calcul"}</span></div>
+    <div class="sum-tile"><span class="sum-label">Sur une année (${esc(v.mois)} mois)</span><span class="sum-value">${an ? eurosRange(an.min, an.max) : "—"}</span><span class="sum-note">${an ? `vie sur place, frais${an.cvec ? " et CVEC" : ""} ${estimTag("somme des lignes ci-dessous")}${hasFc(fr) ? (isReo(store.get("profile", null)) ? FC_TOTAL_REO : FC_TOTAL) : ""}` : m && fraisALire(fr) ? "les frais sont à lire sur la fiche : pas de total" : "il manque une partie du calcul"}</span></div>
   </div>`;
   const fraisHtml = fr ? `<h3>${esc(fr.titre || "Frais de scolarité")}</h3>
     <ul class="small cout-frais">${fr.lignes.map((l) => `<li><strong>${esc(l.rubrique)}</strong> : ${esc(fraisTexte(l.texte))}</li>`).join("")}${fr.cvec ? `<li>${esc(v.cvec.texte)} <a href="${esc(v.cvec.url)}" target="_blank" rel="noopener">En savoir plus ↗</a></li>` : ""}</ul>
@@ -3777,7 +3780,7 @@ async function viewFormation(cod, session, refresh) {
     <h1>${esc(r.g_ea_lib_vx)}</h1>
     <div class="fhead-lib">${esc(r.lib_for_voe_ins)}${d.complement ? `<span class="fhead-parcours"> · ${esc(d.complement)}</span>` : ""}${d.apprentissage && d.apprentissage.length ? ` ${voieBadges({ initiale: r.apprentissage !== true, apprentissage: true })}` : ""}</div>
     ${d.reconnaissance ? `<div class="fhead-reco">${recoPill(d.reconnaissance.categorie, d.reconnaissance.libelle, d.reconnaissance.explication)}</div>` : ""}
-    <div class="muted small">${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)} · ${esc(acadLabel(r.acad_mies))} · ${esc(r.contrat_etab)} · ${esc(r.select_form)} · n° Parcoursup ${esc(r.cod_aff_form)}</div>
+    <div class="muted small">${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)} · académie ${acadDe(r.acad_mies)} · ${esc(r.contrat_etab)} · ${esc(r.select_form)} · n° Parcoursup ${esc(r.cod_aff_form)}</div>
     <div class="toolbar" style="margin-top:8px">
       ${voeuButton(r.cod_aff_form, true)}
       <button id="bask">${inBasket ? "Retirer du comparateur" : "Comparer"}</button>
@@ -4139,10 +4142,14 @@ const LM_FIRST = 5;                          // PR T9: masters shown before « V
 // live in « Réussir et poursuivre ». One line under the jobs and insertion cards counts them (distinct jobs the masters' sheets list) and opens that card.
 function lmJobsHint(x) {
   if (!x || x.status !== "ok" || !Array.isArray(x.mentions)) return "";
-  const ids = new Set(x.mentions.flatMap((m) => (m.metiers && Array.isArray(m.metiers.metiers) ? m.metiers.metiers.map((e) => e.id) : [])));
-  if (!ids.size) return "";
-  // audit 7 round 2 (Léa): above the jobs card, so « 3 métiers » with the licence alone is never read as all it leads to
-  return `<div class="card lm-hint"><p class="small">Les métiers ci-dessous sont ceux de la licence seule. Avec un master de cette université dans la même discipline : <button type="button" class="linkish" data-goto="reussite" data-goto-card="lm-card">${fmt(ids.size)} métier${ids.size > 1 ? "s" : ""} visé${ids.size > 1 ? "s" : ""} par ses ${fmt(x.mentions.length)} master${x.mentions.length > 1 ? "s" : ""}</button> (onglet « Réussir et poursuivre »).</p></div>`;
+  const seen = new Map();   // the masters' order (the server's: most admits first), each job once at its first master
+  x.mentions.forEach((m) => (m.metiers && Array.isArray(m.metiers.metiers) ? m.metiers.metiers : []).forEach((e) => { if (e && e.id && !seen.has(e.id)) seen.set(e.id, e); }));
+  if (!seen.size) return "";
+  // audit 7 round 2 (Léa): above the jobs card, so « 3 métiers » with the licence alone is never read as all it leads to;
+  // round 3 (Léa): a few of those jobs are NAMED, so the count is not a bare number (examples, never a ranking)
+  const ex = [...seen.values()].slice(0, 6).map((e) => `<a href="#/metiers/${esc(e.id)}">${esc(e.nom)}</a>`).join(", ");
+  const n = seen.size, nm = x.mentions.length;
+  return `<div class="card lm-hint"><p class="small">Les métiers ci-dessous sont ceux de la licence seule. Avec un master de cette université dans la même discipline : <button type="button" class="linkish" data-goto="reussite" data-goto-card="lm-card">${fmt(n)} métier${n > 1 ? "s" : ""} visé${n > 1 ? "s" : ""} par ses ${fmt(nm)} master${nm > 1 ? "s" : ""}</button> (onglet « Réussir et poursuivre »)${n > 1 ? `, par exemple : ${ex}${n > 6 ? "…" : ""}` : `: ${ex}`}.</p></div>`;
 }
 function licenceMasterCard(x) {
   if (!x) return "";
@@ -4152,7 +4159,7 @@ function licenceMasterCard(x) {
   const span = (lo, hi) => (lo === null || lo === undefined ? "—" : two(lo) === two(hi) ? two(lo) : `${two(lo)} à ${two(hi)}`);
   const c2030 = (c) => {
     if (!c) return "—";
-    const parts = [[c.insuffisants, "où les débutants ne suffiraient pas"], [c.nombreux, "où les débutants seraient nombreux"], [c.incertain, "incertains"], [c.non_lu, "sans projection"]]
+    const parts = [[c.insuffisants, "où les jeunes diplômés ne suffiraient pas à pourvoir les postes"], [c.nombreux, "où les jeunes diplômés seraient nombreux pour les postes"], [c.incertain, "incertains"], [c.non_lu, "sans projection"]]
       .filter(([n]) => n > 0).map(([n, l]) => `${fmt(n)} ${l}`);
     return parts.join(" · ") || "—";
   };
@@ -4182,7 +4189,7 @@ function licenceMasterCard(x) {
   return `<div class="card" id="lm-card"><h2>${head}</h2>
     <p class="small"><strong>${esc(x.etab_label)}</strong> · ${esc(x.discipline_label)} · masters de l'université dans cette discipline (MonMaster ${esc(x.session)}).${rest.length ? ` Les ${fmt(LM_FIRST)} masters qui ont le plus d'admis d'abord.` : ""}</p>
     <div class="scroll"><table class="lm">${head5}${first.map(row).join("")}</table></div>
-    ${rest.length ? `<details class="lm-more"><summary>Voir les ${fmt(rest.length)} autres masters</summary><div class="scroll"><table class="lm">${head5}${rest.map(row).join("")}</table></div></details>` : ""}
+    ${rest.length ? `<details class="lm-more"><summary>${rest.length > 1 ? `Voir les ${fmt(rest.length)} autres masters` : "Voir l'autre master"}</summary><div class="scroll"><table class="lm">${head5}${rest.map(row).join("")}</table></div></details>` : ""}
     <p class="muted small">Admis : des personnes ; vœux : des candidatures additionnées sur les parcours, pas des personnes. Emploi salarié à 18 mois : parmi les diplômés qui ont quitté les études (InserSup, promotion ${esc(x.annee_insertion)}). Les métiers visés sont ceux de la fiche nationale Onisep du master, pas de cette université. Ce sont des résultats passés et des projections, pas des chances d'admission ou d'emploi.</p>
     <details class="more-card"><summary>Détail du calcul : IA générative et complémentarité humaine</summary>
     ${licLine}
@@ -4227,10 +4234,12 @@ function metiersCard(m) {
   const head = `Les métiers visés ${tip("metiers")}`;
   if (m.status !== "ok") return `<div class="card"><h2>${head}</h2><p class="small muted">L'Onisep ne publie pas de fiche pour ce diplôme : pas de liste de métiers.</p></div>`;
   const dips = m.diplomes.map((d) => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.libelle)}</a>`).join(", ");
-  const li = m.metiers.map((j) => `<li><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.nom)}</a> <a class="small" href="#/metiers/${esc(j.id)}/${esc(m.cod || "")}" title="Les formations qui préparent à ce métier">formations</a>${j.acces ? ` <span class="muted small">· ${esc(ON_ACCES[j.acces])}${j.acces === "poursuite" && j.niveau_acces_min ? ` (${esc(j.niveau_acces_min)})` : ""}</span>` : ""}</li>`).join("");
+  // audit 7 round 3 (Yanis): 26 jobs pushed the insertion figures screens down; past 10, the first 8 stay and the others are
+  // folded under a counted summary (never removed)
+  const li = m.metiers.map((j) => `<li><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.nom)}</a> <a class="small" href="#/metiers/${esc(j.id)}/${esc(m.cod || "")}" title="Les formations qui préparent à ce métier">formations</a>${j.acces ? ` <span class="muted small">· ${esc(ON_ACCES[j.acces])}${j.acces === "poursuite" && j.niveau_acces_min ? ` (${esc(j.niveau_acces_min)})` : ""}</span>` : ""}</li>`);
   return `<div class="card"><h2>${head}</h2>
     <p class="small">D'après la fiche Onisep du diplôme : ${dips}.${m.diplomes.length > 1 ? " Ce diplôme a plusieurs options ou parcours : métiers de toutes ses fiches." : ""}</p>
-    <ul class="small">${li}</ul>
+    ${li.length <= 10 ? `<ul class="small">${li.join("")}</ul>` : `<ul class="small">${li.slice(0, 8).join("")}</ul><details class="jobs-more"><summary class="small">Voir les ${fmt(li.length - 8)} autres métiers</summary><ul class="small">${li.slice(8).join("")}</ul></details>`}
     <p class="muted small">Liste nationale du diplôme, pas propre à cet établissement. Le niveau d'accès vient de la fiche métier de l'Onisep. Ce n'est pas une promesse d'emploi.</p>
     <p class="muted small">Source : Onisep, Idéo (licence ODbL).</p></div>`;
 }
@@ -4737,10 +4746,12 @@ const store = {
   set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); } catch (_) { /* storage blocked */ } if (k === "profile") profileBar.render(); },
 };
 const pc1 = (v) => (v === null || v === undefined) ? "—" : `${fmt(100 * v, 1)} %`;
+// audit 7 round 3 (Yanis, Dubois): « Vœu de sécurité » and « incertain » in two badges read as « sécurité »; an uncertain zone is ONE
+// badge whose name says it (`unc`: « Sécurité incertaine »), its shape and colour unchanged, its edge dashed
 const ZONES = {
-  securite: { label: "Vœu de sécurité", color: "var(--zone-securite)" },
-  cible: { label: "Vœu cible", color: "var(--zone-cible)" },
-  ambitieux: { label: "Vœu ambitieux", color: "var(--zone-ambitieux)" },
+  securite: { label: "Vœu de sécurité", unc: "Sécurité incertaine", color: "var(--zone-securite)" },
+  cible: { label: "Vœu cible", unc: "Cible incertaine", color: "var(--zone-cible)" },
+  ambitieux: { label: "Vœu ambitieux", unc: "Ambitieux incertain", color: "var(--zone-ambitieux)" },
   hors_profil: { label: "Hors-profil", color: "var(--zone-autre)" },
   indetermine: { label: "Indéterminé", color: "var(--zone-autre)" },
   non_ouvert: { label: "Non ouvert à votre série", color: "var(--zone-autre)" },

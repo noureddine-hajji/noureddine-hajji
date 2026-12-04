@@ -1290,7 +1290,10 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   « sécurité » beside an official rate < `securite_access` says the axis it was read on (`carteZaxis`, nothing otherwise); vie's point =
   the list rows' point (5 decimals); an open-day date from an IUT page whose address names ANOTHER BUT specialty is dropped
   (`jpo.other_specialty_page`, `BUT_PAGE`); a fiche with a formation continue fee: the year's total names the fee it counts
-  (`FC_TOTAL`, no amount). Red team `redteam_lisible2.py` (RL1-RL8).
+  (`FC_TOTAL`, no amount; outside terminale `FC_TOTAL_REO`: that fee may be hers). Round 3: an uncertain zone is ONE badge named for
+  it (`ZONES[z].unc`, « Sécurité incertaine », dashed edge), never « Vœu de sécurité » + « incertain »; the masters' jobs line names up
+  to 6 jobs (masters' order, each once); a jobs list past 10 shows 8 and folds the rest; « jeunes diplômés », never « débutants ».
+  Red team `redteam_lisible2.py` (RL1-RL12).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

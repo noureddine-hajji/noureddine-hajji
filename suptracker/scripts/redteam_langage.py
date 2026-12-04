@@ -886,7 +886,7 @@ TESTER_MUTANTS = [
     ("BUT Service (audit 3)", '"BUT Service": "BUT, secteur des services", ', ""),
     ("the raw report label back in L'essentiel", "`votre bac, ligne « ${rpLabel(v.libelle)} »`", "`votre bac, ligne « ${v.libelle} »`"),
     ("« Pas de conclusion » back", 'incertain: "Prévisions divergentes" };', 'incertain: "Pas de conclusion" };'),
-    ("an académie printed raw", "${esc(acadLabel(r.acad_mies))}", "${esc(r.acad_mies)}"),
+    ("an académie printed raw", "académie ${acadDe(r.acad_mies)} · ", "${esc(r.acad_mies)} · "),
     ("the reorientation home académie printed raw", "Seulement l'académie ${acadDe(home)}", "Seulement l'académie de ${esc(home)}"),
     ("acadLabel forgets Besançon", 'const ACAD_LABEL = { Besancon: "Besançon", Etranger: "Étranger" };', 'const ACAD_LABEL = { Etranger: "Étranger" };'),
     ("néo-bacheliers back in a sentence", "des admis nouveaux bacheliers", "des admis néo-bacheliers"),

@@ -6109,3 +6109,20 @@ pages; these fixes make the page say why the two figures differ, or remove the g
 - Red team `scripts/redteam_lisible2.py` (RL1-RL8, 17 mutants). RL5 compares the cost card's point with the list's on real and
   synthetic data. RL6 checks, on real data, that no BUT is given a date from another specialty's page. The test file is
   `tests/test_lisible2.py`.
+
+### Round 3 (4 December 2026)
+
+The third round scored 88.4 / 100. Its fixes:
+
+- **An uncertain zone is one badge.** « Vœu de sécurité » beside a separate « incertain » was read as « sécurité ». The badge is
+  now « Sécurité incertaine », « Cible incertaine » or « Ambitieux incertain » (`ZONES[z].unc`), with a dashed edge. Its shape and
+  colour do not change.
+- **The masters' jobs are named.** The line above the jobs card names up to six of the jobs the university's masters lead to, each
+  linked to its job page. They are listed in the masters' order, each once, « par exemple ». The masters' fold says « Voir l'autre
+  master » when there is one. The 2030 counts speak of « jeunes diplômés », not « débutants ».
+- **Long job lists are folded.** Past 10 jobs, the first 8 show and the others are under « Voir les N autres métiers ». No job is
+  removed. The insertion figures that follow are no longer several screens down.
+- **Plain words.** The tile reads « dont 2 solides et 2 « sécurité large » ». The formation header says « académie de Nantes »,
+  never « Nantes · Nantes ». The search card's fold starts with « Voir le détail : » and is underlined. Outside terminale, the
+  year's total says the formation continue fee may be the one that applies (`FC_TOTAL_REO`, no amount).
+- Red team `redteam_lisible2.py` RL9-RL12 (30 mutants in all).

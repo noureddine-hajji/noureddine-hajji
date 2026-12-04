@@ -17,6 +17,15 @@
       formation's (jpo.other_specialty_page on crafted addresses; --real, no served site date of a BUT cites another specialty's page)
   RL7 the year's total says which fee it counts when the fiche also prints a formation continue fee (no second amount)
   RL8 mutation test: every seeded bug is caught by the check it targets
+Round 3 (audit 7, 88.4 / 100):
+  RL9  an uncertain zone is ONE badge named for it (« Sécurité incertaine », pill and table badge), never « Vœu de sécurité » beside
+       a separate « incertain »; a certain zone keeps its name
+  RL10 the masters' jobs line NAMES up to 6 of their jobs (each once, escaped, linked to its job page, « par exemple »), the masters'
+       fold says « Voir l'autre master » for one, the 2030 counts speak of « jeunes diplômés » (never « débutants »)
+  RL11 a jobs list past 10 shows 8 and folds the others under a counted summary: every job is still there, once
+  RL12 plain words: the tile reads « dont N solides et M « sécurité large » », the header names the académie (« académie de … »),
+       the card's fold says « Voir le détail », the year's total for a student outside terminale says the formation continue fee
+       may be hers (no amount)
 """
 from __future__ import annotations
 
@@ -239,7 +248,7 @@ def rl6(c: Ctx):
 def rl7(c: Ctx):
     cc = top(c.js, "coutCard")
     m = re.search(r'const FC_TOTAL = "([^"]*)";', c.js)
-    ok_call = '${hasFc(fr) ? FC_TOTAL : ""}' in cc
+    ok_call = '${hasFc(fr) ? (isReo(store.get("profile", null)) ? FC_TOTAL_REO : FC_TOTAL) : ""}' in cc
     ok_text = bool(m and "formation initiale" in m.group(1) and "formation continue" in m.group(1) and not re.search(r"\d", m.group(1)))
     try:
         o = node(defs(c.js, ["FC_RE", "hasFc"]) + "\nprocess.stdout.write(JSON.stringify(IN.map(hasFc)));",
@@ -248,6 +257,108 @@ def rl7(c: Ctx):
         return False, f"does not run: {str(e)[-300:]}"
     ok_fn = o == [True, False, False]
     return ok_call and ok_text and ok_fn, f"total calls it {ok_call}, text names both fees without an amount {ok_text}, hasFc {o}"
+
+
+# ------------------------------------------------------------------------------------------------------------- RL9 one badge
+@check("RL9 an uncertain zone is one badge named for it")
+def rl9(c: Ctx):
+    bad = []
+    stub = "const zoneMark = () => ''; const isLargeShown = () => false; const zoneHelp = () => ''; const zoneSerie = () => 'bg';\n"
+    try:
+        o = node(stub + defs(c.js, ["esc", "ZONES", "zonePillHtml", "zoneBadge"]) + """
+process.stdout.write(JSON.stringify({p: IN.map(([z, u]) => zonePillHtml(z, u, false)), b: IN.map(([z, u]) => zoneBadge(z, u, false, "bg"))}));""",
+                 [["securite", True], ["cible", True], ["ambitieux", True], ["securite", False], ["cible", False]])
+    except Exception as e:  # noqa: BLE001
+        return False, f"does not run: {str(e)[-300:]}"
+    want = ["Sécurité incertaine", "Cible incertaine", "Ambitieux incertain"]
+    for k, w in enumerate(want):
+        for kind in ("p", "b"):
+            h = o[kind][k]
+            if w not in h or h.count("<span") != 1 or "Vœu" in h or ">incertain<" in h:
+                bad.append((kind, w, h[-160:]))
+    if "sécurité<" not in o["p"][3] or "Vœu de sécurité<" not in o["b"][3] or "Vœu cible<" not in o["b"][4] or any("incertain" in o[k][i] for k in "pb" for i in (3, 4)):
+        bad.append(("certain zone", o["p"][3], o["b"][3]))
+    return not bad, f"{len(bad)} problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------------- RL10 masters' jobs
+@check("RL10 the masters' jobs line names some of them; singular master; plain 2030 words")
+def rl10(c: Ctx):
+    bad = []
+    job = lambda i, nom=None: {"id": f"MET.{i}", "nom": nom or f"métier {i}"}
+    x = {"status": "ok", "mentions": [{"metiers": {"metiers": [job(1, "<img src=x>"), job(2), job(3)]}}, {"metiers": {"metiers": [job(2), job(4), job(5), job(6), job(7), job(8)]}},
+                                      {"metiers": None}]}
+    one = {"status": "ok", "mentions": [{"metiers": {"metiers": [job(9)]}}]}
+    try:
+        o = node(defs(c.js, ["esc", "fmt", "lmJobsHint"]) + "\nprocess.stdout.write(JSON.stringify(IN.map(lmJobsHint)));", [x, one, {"status": "ok", "mentions": []}])
+    except Exception as e:  # noqa: BLE001
+        return False, f"does not run: {str(e)[-300:]}"
+    h = o[0]
+    links = re.findall(r'href="#/metiers/(MET\.\d+)"', h)
+    if links != ["MET.1", "MET.2", "MET.3", "MET.4", "MET.5", "MET.6"] or "par exemple" not in h or "…" not in h:
+        bad.append(("examples", links, h[-300:]))
+    if "<img" in h or "&lt;img src=x&gt;" not in h:
+        bad.append("a job name unescaped")
+    if ">8 métiers visés par ses 3 masters<" not in h:
+        bad.append(("count", re.findall(r">([^<]*masters?)<", h)))
+    if 'href="#/metiers/MET.9"' not in o[1] or "par exemple" in o[1] or o[2]:
+        bad.append(("one job / none", o[1][-200:], o[2]))
+    lm = top(c.js, "licenceMasterCard")
+    if "débutants" in lm or "jeunes diplômés" not in lm:
+        bad.append("2030 counts speak of « débutants »")
+    if '"Voir l\'autre master"' not in lm or "rest.length > 1 ?" not in lm:
+        bad.append("« Voir les 1 autres masters »")
+    return not bad, f"{len(bad)} problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------------- RL11 jobs fold
+@check("RL11 a long jobs list shows 8 and folds the others, every job kept once")
+def rl11(c: Ctx):
+    bad = []
+    def card(n):
+        return {"status": "ok", "cod": "1", "diplomes": [{"url": "https://www.onisep.fr/x", "libelle": "BTS X"}],
+                "metiers": [{"id": f"MET.{i}", "nom": f"métier {i}", "url": "https://www.onisep.fr/m"} for i in range(n)]}
+    try:
+        o = node("const tip = () => ''; const ON_ACCES = {};\n" + defs(c.js, ["esc", "fmt", "metiersCard"])
+                 + "\nprocess.stdout.write(JSON.stringify(IN.map(metiersCard)));", [card(26), card(10), card(11)])
+    except Exception as e:  # noqa: BLE001
+        return False, f"does not run: {str(e)[-300:]}"
+    for h, n in zip(o, (26, 10, 11)):
+        names = re.findall(r">métier (\d+)</a>", h)
+        if sorted(map(int, names)) != list(range(n)):
+            bad.append((n, "jobs lost or doubled", len(names)))
+        folded = re.search(r'<details class="jobs-more"><summary class="small">Voir les (\d+) autres métiers</summary>(.*?)</details>', h, re.S)
+        if n > 10:
+            if not folded or int(folded.group(1)) != n - 8 or len(re.findall(r"<li>", folded.group(2))) != n - 8:
+                bad.append((n, "fold", folded and folded.group(1)))
+        elif "jobs-more" in h:
+            bad.append((n, "folded a short list"))
+    return not bad, f"{len(bad)} problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------------- RL12 plain words
+@check("RL12 tile wording, académie named, fold labelled, adult fee note")
+def rl12(c: Ctx):
+    bad = []
+    try:
+        o = node("const zonePillHtml = (z) => `<span>${z}</span>`;\n" + defs(c.js, ["esc", "fmt", "ZONES", "zoneTiles"])
+                 + "\nprocess.stdout.write(JSON.stringify(IN.map((a) => zoneTiles(...a))));",
+                 [[{"securite": 2}, 0, 2, "vœu", 2], [{"securite": 2}, 0, 1, "vœu", None]])
+    except Exception as e:  # noqa: BLE001
+        return False, f"does not run: {str(e)[-300:]}"
+    if "dont 2 solides et 2 « sécurité large »" not in o[0] or "dont 2 solides, dont" in o[0]:
+        bad.append(("solid + large", o[0][-200:]))
+    if ", dont 1 « sécurité large »" not in o[1]:
+        bad.append(("large alone", o[1][-200:]))
+    vf = top(c.js, "viewFormation")
+    if " : esc(r.ville_etab)} · académie ${acadDe(r.acad_mies)} · " not in vf:
+        bad.append("the header prints the académie bare (« Nantes · Nantes »)")
+    if 'summary class="small">Voir le détail : ' not in top(c.js, "carteMore"):
+        bad.append("the card's fold does not say it opens")
+    m = re.search(r'const FC_TOTAL_REO = "([^"]*)";', c.js)
+    if not m or "reprenez vos études" not in m.group(1) or "formation continue" not in m.group(1) or re.search(r"\d", m.group(1)):
+        bad.append(("adult fee note", m and m.group(1)))
+    return not bad, f"{len(bad)} problems {bad[:4]}"
 
 
 # ------------------------------------------------------------------------------------------------------------- RL8 mutation test
@@ -274,7 +385,21 @@ def mutants(js: str):
     yield "RL5", "point rounded to 4 decimals", dict(vie_round=4)
     yield "RL6", "every BUT page kept", dict(jpo_rule=lambda u, lab: False)
     yield "RL6", "every BUT-marked page dropped", dict(jpo_rule=lambda u, lab: bool(u and lab and re.search(r"b-u-t|(^|[^a-z])but([^a-z]|$)", u.lower())))
-    yield "RL7", "total silent", dict(js=_js_mut(js, '${hasFc(fr) ? FC_TOTAL : ""}', ""))
+    yield "RL7", "total silent", dict(js=_js_mut(js, '${hasFc(fr) ? (isReo(store.get("profile", null)) ? FC_TOTAL_REO : FC_TOTAL) : ""}', ""))
+    yield "RL9", "« incertain » back beside the zone", dict(js=_js_mut(js, '${esc((uncertain && zz.unc) || zz.label)}${L ? " large" : ""}</span>`;',
+                                                                     '${esc(zz.label)}${L ? " large" : ""}</span>${uncertain ? \' <span class="badge">incertain</span>\' : ""}`;'))
+    yield "RL9", "pill ignores the uncertain name", dict(js=_js_mut(js, "${esc((uncertain && zz.unc) || zz.label.replace(", "${esc((false && zz.unc) || zz.label.replace("))
+    yield "RL10", "job names unescaped", dict(js=_js_mut(js, ">${esc(e.nom)}</a>`).join", ">${e.nom}</a>`).join"))
+    yield "RL10", "a job named twice", dict(js=_js_mut(js, "if (e && e.id && !seen.has(e.id)) seen.set(e.id, e);", "if (e && e.id) seen.set(e.id + \"#\" + seen.size, e);"))
+    yield "RL10", "no example", dict(js=_js_mut(js, '${n > 1 ? `, par exemple : ${ex}', '${n > 1 ? `${""}'))
+    yield "RL10", "« les 1 autres masters »", dict(js=_js_mut(js, '${rest.length > 1 ? `Voir les ${fmt(rest.length)} autres masters` : "Voir l\'autre master"}', "Voir les ${fmt(rest.length)} autres masters"))
+    yield "RL10", "« débutants » again", dict(js=_js_mut(js, '"où les jeunes diplômés ne suffiraient pas à pourvoir les postes"', '"où les débutants ne suffiraient pas"'))
+    yield "RL11", "folded jobs dropped", dict(js=_js_mut(js, 'autres métiers</summary><ul class="small">${li.slice(8).join("")}</ul>', 'autres métiers</summary><ul class="small"></ul>'))
+    yield "RL11", "short list folded", dict(js=_js_mut(js, "${li.length <= 10 ?", "${li.length <= 0 ?"))
+    yield "RL12", "two « dont »", dict(js=_js_mut(js, '${so ? " et" : ", dont"}', '", dont"'))
+    yield "RL12", "académie bare", dict(js=_js_mut(js, " : esc(r.ville_etab)} · académie ${acadDe(r.acad_mies)} · ", " : esc(r.ville_etab)} · ${esc(acadLabel(r.acad_mies))} · "))
+    yield "RL12", "fold unlabelled", dict(js=_js_mut(js, 'summary class="small">Voir le détail : ', 'summary class="small">'))
+    yield "RL12", "adult note with an amount", dict(js=_js_mut(js, "peut être celui qui vous concerne", "de 9 000 € peut être celui qui vous concerne"))
     yield "RL7", "an amount typed", dict(js=_js_mut(js, '(formation continue : voir les frais plus bas)"', '(formation continue : 9 000 €)"'))
 
 
