@@ -302,7 +302,7 @@ def aj3(c: Ctx):
 
 
 # ------------------------------------------------------------------ AJ4 the page
-PAGE_NAMES = ("AJ_PC_SEARCH", "AJ_SANS_PROPOSITION", "fr1er", "ajDay", "ajQuote", "ajReponses", "ajPersistance", "viewApresJuin")
+PAGE_NAMES = ("AJ_PC_SEARCH", "AJ_SANS_PROPOSITION", "fr1er", "ajDay", "ajQuote", "ajReponses", "ajPersistance", "vxNoms", "viewApresJuin")
 PAGE_STUB = r"""
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d) => (d ? Number(v).toFixed(d).replace(".", ",") : String(v));
@@ -544,8 +544,8 @@ MUTANTS = [
     ("js", "AJ4", "the page names the latest campaign (Codex)", "en ${esc(v.appel)}.` : ", "en ${esc(v.session)}.` : "),
     ("api", "AJ3", "the list route records an event", "    return AJ.voeux(_con().cursor(), cods)", "    A.record('voeux')\n    return AJ.voeux(_con().cursor(), cods)"),
     ("cache", "AJ3", "the list shared-cached", '(r"/api/apres-juin/voeux", NO_STORE', '(r"/api/apres-juin/voeux", PUBLIC'),
-    ("js", "AJ4", "a stored name not escaped", '${esc(v.etablissement)}</a> <span class="muted small">${esc(v.formation)}${v.ville',
-     '${v.etablissement}</a> <span class="muted small">${esc(v.formation)}${v.ville'),
+    ("js", "AJ4", "a stored name not escaped", '${esc(ajNoms[v.cod_aff_form] || v.etablissement)}</a> <span class="muted small">${esc(v.formation)}${v.ville',
+     '${ajNoms[v.cod_aff_form] || v.etablissement}</a> <span class="muted small">${esc(v.formation)}${v.ville'),
     ("js", "AJ4", "the answers not escaped", "R.reponses.map((x) => `<li><strong>${esc(x)}</strong></li>`)", "R.reponses.map((x) => `<li><strong>${x}</strong></li>`)"),
     ("js", "AJ4", "a hostile source link kept", '/^https:\\/\\/www\\.service-public\\.gouv\\.fr\\//.test(R.source || "") ? R.source', 'true ? R.source'),
     ("aides", "AJ7", "a fourth answer accepted", "if (len(reponses) != 3 or", "if (len(reponses) not in (3, 4) or"),

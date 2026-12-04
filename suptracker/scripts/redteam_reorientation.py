@@ -542,7 +542,7 @@ def e5(c: Ctx):
             bad.append(("reads the bac without bacProfile", fn))
     # profile bar, Mes vœux and Plan B run in Node
     harness = top(js, "PB_ZONES") + top(js, "vxQuery") + "\nconst ZONES = {securite:{label:'s',color:'x'},cible:{label:'c',color:'x'},ambitieux:{label:'a',color:'x'}};\n" \
-        + "\nconst profileChip = () => {};\n" + top(js, "profileBar") + "\nlet planbSeq = 0;\n" + top(js, "loadPlanB")
+        + "\nconst profileChip = () => {};\n" + top(js, "profileBar") + "\nlet planbSeq = 0;\n" + top(js, "loadPlanB") + "\n" + top(js, "vxNoms")
     script = r"""
     const out = {};
     const el = { hidden: false, innerHTML: "" };
@@ -766,8 +766,8 @@ JS_MUTANTS = [
     ("académie unescaped in the profile line", '[REO_LABEL, p.academie ? `académie ${acadDe(p.academie)}`', '[REO_LABEL, p.academie ? `académie de ${p.academie}`'),
     ("Mes vœux reads zones", "  if (isReo(prof)) return viewVoeuxReo(ids, prof);", ""),
     ("Mes vœux reo through the zone route", "d = await api(`/api/reorientation/voeux?${qs}`)", "d = await api(`/api/voeux?${qs}`)"),
-    ("Mes vœux reo name unescaped", '${esc(v.etablissement)}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation',
-     '${v.etablissement}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation'),
+    ("Mes vœux reo name unescaped", '${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation',
+     '${noms[v.cod_aff_form] || v.etablissement}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation'),
     ("Mon parcours does not delegate", '  if (isReo(store.get("profile", null))) return viewReorientation("", "");', ""),
     ("zone tile outside terminale", "${!isReo(prof) && prof ? tile(", "${prof ? tile("),
     ("door removed", '<a class="door" href="#/reorientation">', '<a class="doorx" href="#/reorientation">'),

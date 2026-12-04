@@ -385,7 +385,7 @@ def page_prog(c: Ctx) -> str:
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
                                   "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lire", "relireVue",
                                   "lectureOf", "readList", "voeuxLocal",
-                                  "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "zoneBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt",   # R4 (audit 7: the diploma type) (+ PR T5: the paid badge): zones drawn through the shared helpers
+                                  "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "zoneBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt", "vxNoms",   # R4 (audit 7: the diploma type) (+ PR T5: the paid badge): zones drawn through the shared helpers
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"
                                   "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "nextSteps")]
     import jstext   # PR T3: the campaign-span helpers the page calls
@@ -761,9 +761,9 @@ JS_MUTANTS = [
     ("profile always in the link", "url.value = shareLink(ids, box && box.checked ? prof : null);", "url.value = shareLink(ids, prof);"),
     ("zones without a profile", "const zoned = prof && !isReo(prof);", "const zoned = !isReo(prof);"),
     ("merge replaces the list", "for (const c of fresh) if (voeux.add(c)) n++;", 'VOEUX = []; for (const c of fresh) if (voeux.add(c)) n++;'),
-    ("list race", "  if ($view.dataset.rendered !== marker) return;\n  const rows = d.voeux.map", "  const rows = d.voeux.map"),
-    ("list name unescaped", '<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")}',
-     '<a href="#/f/${esc(v.cod_aff_form)}">${v.etablissement}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")}'),
+    ("list race", "  if ($view.dataset.rendered !== marker) return;\n  const noms = vxNoms(", "  const noms = vxNoms("),
+    ("list name unescaped", '<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")}',
+     '<a href="#/f/${esc(v.cod_aff_form)}">${noms[v.cod_aff_form] || v.etablissement}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")}'),
     ("share card dropped outside terminale", "${robVoeuxCard(d.voeux)}${shareCard(ids, !!store.get(\"profile\", null))}",
      "${robVoeuxCard(d.voeux)}"),
     ("chance wording", "Des parts d'admis des campagnes passées, pas des chances d'admission. Les vœux", "Vos chances d'admission. Les vœux"),

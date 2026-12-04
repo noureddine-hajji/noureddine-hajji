@@ -290,7 +290,9 @@ def v5(c: Ctx):
 
 
 UI_MUTANTS = [
-    ("unescaped establishment", '<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a>', '<a href="#/f/${esc(v.cod_aff_form)}">${v.etablissement}</a>'),
+    # audit 7 round 4: the row names the formation through vxNoms (establishment, + its mention or town when two share it)
+    ("unescaped establishment", '<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}',
+     '<a href="#/f/${esc(v.cod_aff_form)}">${noms[v.cod_aff_form] || v.etablissement}</a><div class="muted small">${filiTxt(v)}'),
     ("stored codes not validated", 'typeof c === "string" && /^\\d{1,9}$/.test(c)', 'typeof c === "string"'),
     ("no cap on the stored list", ".slice(0, this.MAX)", ""),
     ("navigation race unguarded", "if ($view.dataset.rendered !== marker) return;", ""),

@@ -149,7 +149,7 @@ def ad2(c: Ctx):
 # ------------------------------------------------------------------ AD3
 @check("AD3 the page: the search badge and the formation warning say « vérifiez qu'elle existe toujours », never « fermée », escaped")
 def ad3(c: Ctx):
-    o = node(c.js, ("absenteText", "absBadge"), """
+    o = node(c.js, ("ABSENTE_POURQUOI", "absenteText", "absBadge"), """
 let ABS = null;
 const before = absBadge('1');
 ABS = { session: D.s, codes: new Set(['1']) };
@@ -162,7 +162,7 @@ process.stdout.write(JSON.stringify([before, absBadge('1'), absBadge('2'), absen
         bad.append("a badge without the list, or for a code on the map")
     if "absente de la carte" not in on or "<img" in on or "existe toujours" not in on:
         bad.append(("badge", on[:160]))
-    if re.search(r"(?i)ferm[ée]", txt + on) or "vérifiez sur Parcoursup qu'elle existe toujours" not in txt:
+    if re.search(r"(?i)ferm[ée]", txt + on) or "vérifiez sur parcoursup qu'elle existe toujours" not in txt.lower():
         bad.append(("wording", txt))
     vf = top(c.js, "viewFormation")
     if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(absenteText(d.carte.session))}</div>` : ""}' not in vf:
@@ -383,7 +383,7 @@ MUTANTS = [
     ("py", "AD2", "an apprenticeship-free map read as absent", "AND NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?)",
      "AND NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ? - 1)"),
     ("py", "AD2", "no map = absent", "    if session is None:\n        return None\n", "    if session is None:\n        return False\n"),
-    ("js", "AD3", "« fermée »", "Absente de la carte des formations Parcoursup ${session} : vérifiez sur Parcoursup qu'elle existe toujours.",
+    ("js", "AD3", "« fermée »", "Absente de la carte des formations Parcoursup ${session} : ${ABSENTE_POURQUOI}. Vérifiez sur Parcoursup qu'elle existe toujours.",
      "Absente de la carte des formations Parcoursup ${session} : cette formation est fermée."),
     ("js", "AD3", "the badge's year unescaped", "absente de la carte ${esc(ABS.session)}", "absente de la carte ${ABS.session}"),
     ("js", "AD4", "the note under every fee", "(fr && (fr.lignes || []).some((l) => FC_RE.test(`${l.rubrique} ${l.texte}`))", "(true"),

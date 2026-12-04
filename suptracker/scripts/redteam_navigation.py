@@ -339,7 +339,7 @@ def form_ok(r) -> tuple[bool, str]:
     if 'value="SES"' in second(nomaths) or 'value="MATHS"' in second(same) or 'value="MATHS"' in second(bg) \
             or not re.search(r'<option value="SES" selected', second(bg)):
         bad.append("the second specialty can repeat the first")
-    if not second(same).startswith('<option value="" selected>Choisissez</option>') or len(re.findall(r"selected", second(same))) != 1 \
+    if not second(same).startswith('<option value="" selected disabled>Choisissez</option>') or len(re.findall(r"selected", second(same))) != 1 \
             or "deux fois la même spécialité" not in same or "deux fois la même spécialité" in bg or 'value="" selected' in second(bg):
         bad.append("a stored identical pair is shown as a valid one")
     if "une seule peut être artistique" not in bg:
@@ -423,8 +423,9 @@ def read_ok(r) -> tuple[bool, str]:
         bad.append(("bac techno", bt))
     if changed.get("voie") is not None or changed.get("serie") != "bp":
         bad.append(("route kept across a new bac", changed))
-    if hacked.get("statut") != "terminale" or hacked.get("spe1") != "MATHS" or hacked.get("spe2") != "SES":
-        bad.append(("status not validated or no default specialties", hacked))
+    # audit 7 round 4 (Léa): a draft (no stored profile) never gets a specialty the student did not pick
+    if hacked.get("statut") != "terminale" or hacked.get("spe1") != "" or hacked.get("spe2") != "":
+        bad.append(("status not validated or a specialty invented in a draft", hacked))
     if me.get("maths_expertes") is not True:
         bad.append(("a field the form does not draw is dropped", me))
     if (swap.get("spe1"), swap.get("spe2")) != ("SES", "MATHS"):
@@ -453,6 +454,11 @@ const base = process.argv[2];
   await p.goto(base + "/#/profil"); await wait("profil");
   o.chip0 = await p.textContent("#profile-chip");
   await p.selectOption('#pf [name="mention"]', "tb"); await wait("profil"); await p.waitForTimeout(200);
+  // audit 7 round 4: no specialty is picked for the student: the first save waits for both (required lists)
+  await p.click("#pf button.primary"); await p.waitForTimeout(300);
+  o.blocked = await prof();
+  await p.selectOption('#pf [name="spe1"]', "MATHS"); await p.waitForTimeout(200);
+  await p.selectOption('#pf [name="spe2"]', "SES"); await p.waitForTimeout(200);
   o.beforeSave = await prof();
   o.keptDraft = await p.inputValue('#pf [name="mention"]');
   await p.click("#pf button.primary"); await p.waitForTimeout(300);
@@ -552,7 +558,10 @@ def u6(c: Ctx):
         bad.append(("JS errors", d["errs"][:2]))
     if "Créer mon profil" not in o["chip0"] or o["beforeSave"] is not None or o["keptDraft"] != "tb":
         bad.append(("stored before Enregistrer, or the draft lost", o["beforeSave"], o["keptDraft"]))
-    if not o["saved"] or o["saved"].get("mention") != "tb" or o["saved"].get("statut") != "terminale":
+    if o.get("blocked") is not None:
+        bad.append(("saved with no specialty picked", o["blocked"]))
+    if not o["saved"] or o["saved"].get("mention") != "tb" or o["saved"].get("statut") != "terminale" \
+            or (o["saved"].get("spe1"), o["saved"].get("spe2")) != ("MATHS", "SES"):
         bad.append(("first save", o["saved"]))
     if not o["changed"] or o["changed"].get("mention") != "b" or "bien" not in o["chip1"]:
         bad.append(("later change not saved at once", o["changed"], o["chip1"]))
@@ -689,19 +698,19 @@ MUTANTS = [
     ("js", "bac fields drawn outside terminale", "  if (reo) {\n    return `<form id=\"pf\">", "  if (false) {\n    return `<form id=\"pf\">", "u4"),
     ("js", "lycée name unescaped in the form", 'value="${p.lycee ? esc(p.lycee.nom) : ""}"', 'value="${p.lycee ? p.lycee.nom : ""}"', "u4"),
     ("js", "second specialty list offers the first", "JV.specialties.filter((x) => x.code !== p.spe1), p.spe2, (x) => x.short)", "JV.specialties, p.spe2, (x) => x.short)", "u4"),
-    ("js", "identical stored pair shown as valid", """${p.spe2 === p.spe1 ? '<option value="" selected>Choisissez</option>' : ""}""", "", "u4"),
-    ("js", "no warning on an identical stored pair", "${p.spe2 === p.spe1 ? '<span class=\"warn\">", "${false ? '<span class=\"warn\">", "u4"),
-    ("js", "identical pair saved (Codex)", 'spe2: fd.get("spe2") ? spe2Of(fd.get("spe1") || p.spe1 || "MATHS", fd.get("spe2"), p.spe1) : (p.spe2 || "SES")',
-     'spe2: fd.get("spe2") || p.spe2 || "SES"', "u5"),
+    ("js", "identical stored pair shown as valid", """${!p.spe2 || p.spe2 === p.spe1 ? '<option value="" selected disabled>Choisissez</option>' : ""}""", "", "u4"),
+    ("js", "no warning on an identical stored pair", "${p.spe1 && p.spe2 === p.spe1 ? '<span class=\"warn\">", "${false ? '<span class=\"warn\">", "u4"),
+    ("js", "identical pair saved (Codex)", 'spe2: fd.get("spe2") ? spe2Of(fd.get("spe1") || p.spe1 || (raw ? "MATHS" : ""), fd.get("spe2"), p.spe1, !!raw) : (p.spe2 || (raw ? "SES" : ""))',
+     'spe2: fd.get("spe2") || p.spe2 || (raw ? "SES" : "")', "u5"),
     ("js", "no swap: another specialty picked", "  if (prev && prev !== spe1) return prev;", "", "u5"),
-    ("js", "stored identical pair silently replaced", ': (p.spe2 || "SES"),   // distinct', ': spe2Of(fd.get("spe1") || p.spe1 || "MATHS", p.spe2, null),   // distinct', "u5"),
+    ("js", "stored identical pair silently replaced", ': (p.spe2 || (raw ? "SES" : "")),   // distinct', ': spe2Of(fd.get("spe1") || p.spe1 || "MATHS", p.spe2, null),   // distinct', "u5"),
     ("js", "a field without its explanation", '"Chaque formation publie la part de ses admis venant du bac général, technologique ou professionnel."', '""', "u4"),
     ("js", "first save no longer explicit", '${mention}${where}${saved ? "" : PF_SAVE}', '${mention}${where}${true ? "" : PF_SAVE}', "u4"),
     ("js", "no save button outside terminale", '${acad}${villeField()}</section>${saved ? "" : PF_SAVE}', '${acad}${villeField()}</section>', "u4"),
     ("js", "bac fields invented outside terminale", '  if (reo) return { ...(raw || {}), academie', '  if (reo) return { ...p, academie', "u5"),
     ("js", "status not validated", 'lycee: lyc, statut: fd.get("statut") === "reorientation" ? "reorientation" : "terminale" };',
      'lycee: lyc, statut: fd.get("statut") };', "u5"),
-    ("js", "no default specialty", 'spe1: fd.get("spe1") || p.spe1 || "MATHS"', 'spe1: fd.get("spe1") || p.spe1', "u5"),
+    ("js", "a draft invents Maths", 'spe1: fd.get("spe1") || p.spe1 || (raw ? "MATHS" : ""),', 'spe1: fd.get("spe1") || p.spe1 || "MATHS",', "u5"),
     ("js", "tutoiement on the profile page", "SupCompass lit les chiffres officiels de Parcoursup pour vous",
      "SupCompass lit les chiffres officiels de Parcoursup pour toi", "u7"),
     ("js", "chance wording on the profile page", "Ce sont des repères, jamais des chances d'admission.", "Vos chances d'être admis sont calculées.", "u7"),

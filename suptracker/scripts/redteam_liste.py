@@ -243,7 +243,7 @@ def top(js: str, name: str) -> str:
 
 
 NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "fr1er", "frDate", "PROJET_MAX", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "vxCompteTxt",
-         "daysBetween", "calState", "calNext", "calJours", "calLine", "verifierCard")   # PR T8: the card opens on the countdown
+         "daysBetween", "calState", "calNext", "calJours", "calLine", "ABSENTE_POURQUOI", "verifierCard")   # PR T8: the card opens on the countdown
 
 
 def run_node(js: str, payload):
@@ -396,7 +396,7 @@ MUTANTS = [
      "  box.outerHTML = verifierCard(", "LI5"),
     ("js", "profile sent", 'api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`)',
      'api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(","), mention: (opts.profil || {}).mention })}`)', "LI5"),
-    ("js", "reo view not wired", "  loadVerifier(ids, marker, { noms: Object.fromEntries(d.voeux.filter((v) => v.status === \"ok\")", "  void (0, { noms: Object.fromEntries(d.voeux.filter((v) => v.status === \"ok\")", "LI5"),
+    ("js", "reo view not wired", "  loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status === \"ok\")", "  void (0, { noms: vxNoms(d.voeux.filter((v) => v.status === \"ok\")", "LI5"),
 ]
 
 

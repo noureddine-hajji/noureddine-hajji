@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import html
 import json
 import re
 import shutil
@@ -369,6 +370,12 @@ def card_problems(outs: list, off: dict) -> list:
         if re.search(r"zone-pill|zbadge|zone ?:|Taux d'accès", h):
             bad.append((i, "a zone or a rate"))
         outside = re.sub(r'<div class="grille-officielle">.*?</div></details>', "", h, flags=re.S)
+        # audit 7 round 4: the summary may QUOTE one cell of the official table (« … » brut par mois), verbatim: nothing else
+        cells = {x for r in (off.get("annees") or []) for cs in r.get("cellules", []) for x in cs}
+        for q in re.findall(r"« ([^»]*) » brut par mois", outside):
+            if html.unescape(q) not in cells:
+                bad.append((i, "a summary amount that is not an official cell", q[:60]))
+        outside = re.sub(r"« [^»]* » brut par mois", "", outside)
         if re.search(r"\d\s?%|€", re.sub(r"<[^>]+>", " ", outside)):
             bad.append((i, "a figure outside the official quote"))
         printed = {e for cell in (x for y in off["annees"] for x in y["cellules"]) for line in cell for e in EURO.findall(line)}
