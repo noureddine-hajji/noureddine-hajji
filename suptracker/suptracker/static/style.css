@@ -736,7 +736,7 @@ table.stack td[data-label] .zwhy { clear: both; }
 /* on a phone the folded link sits beside the badge (Mes vœux, AL8's budget); opened, it takes the whole width */
 @media (max-width: 720px) {
   table.stack td[data-label] .zwhy:not([open]) { display: inline-block; clear: none; margin: 0 0 0 8px; vertical-align: middle; }
-  table.stack td[data-label] .zwhy:not([open]) > summary { display: inline-flex; }
+  table.stack td[data-label] .zwhy:not([open]) > summary { display: inline-flex; margin-block: -8px; }   /* 44 px to tap, 28 px of line */
   /* « Pourquoi ? » fits beside the widest badge; « cette zone » stays in the accessible name */
   table.stack td[data-label] .zwhy:not([open]) .zw-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }

@@ -157,7 +157,7 @@ const ZW_NO_ZONE = {
 function zoneWhyHtml(f, p, id) {
   const x = zoneWhyData(f, p);
   if (!x) return "";
-  const R = ZONE_RULES, open = (body) => `<details class="zwhy"${id ? ` id="${esc(id)}"` : ""}><summary>Pourquoi<span class="zw-long"> cette zone</span> ?</summary>${body}<p class="muted small">${esc(ZONE_NOT_CHANCE)}</p></details>`;
+  const R = ZONE_RULES, open = (body) => `<details class="zwhy"${id ? ` id="${esc(id)}"` : ""}><summary>Pourquoi<span class="zw-long"> cette zone</span>&nbsp;?</summary>${body}<p class="muted small">${esc(ZONE_NOT_CHANCE)}</p></details>`;
   if (x.zone === "non_ouvert") return open(`<p class="small">${esc(x.serie === "bg"
     ? "Pas de zone : presque aucun admis n'a le bac général (moins de 5 sur 100), ou la formation ne l'accepte pas."
     : "Pas de zone : d'après ses groupes d'appel publiés, la formation n'accepte pas votre bac.")}</p>`);
