@@ -296,7 +296,7 @@ def ls8(c: Ctx):
     bad = []
     cases = [lm([["a", "b"], ["b", "c"], []]), lm([["a"]]), lm([[], []]), lm([["a"]], "absent"), None, {"status": "ok"}]
     try:
-        o = node(defs(c.js, ["fmt", "lmJobsHint"]) + "\nprocess.stdout.write(JSON.stringify(IN.map(lmJobsHint)));", cases)
+        o = node(defs(c.js, ["esc", "fmt", "lmJobsHint"]) + "\nprocess.stdout.write(JSON.stringify(IN.map(lmJobsHint)));", cases)
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {e}"
     if ">3 métiers visés par ses " not in o[0] or ">1 métier visé par " not in o[1] or any(o[2:]):
