@@ -6181,6 +6181,36 @@ The fourth round scored 87.8 / 100. Its fixes:
   line, verbatim and cut at 140 characters (`fcQuote`). It is never added to the total.
 - Red team `scripts/redteam_tour4.py` (RQ1-RQ9, 26 mutants). The test file is `tests/test_tour4.py`.
 
+### Audit 7, round 5 fixes (4 December 2026, score 87.6)
+
+- **One zone on L'essentiel.** The « Votre zone » tile drew an uncertain sécurité, or one read on fewer than 10 admits of the
+  student's bac, as a plain « de sécurité ». The search card and Mes vœux said « Sécurité incertaine ». The tile now takes the same
+  reading (`fillZoneTile`, the rule of `zoneBadgeOf`).
+- **One pair figure per vœu in Mes vœux.** The zone's note printed « lue sur vos deux spécialités : 68 % », and the next column
+  printed 68 % again.
+  - When the column shows the same report line (same counts, same session), the note now names the column instead of repeating
+    the figure.
+  - Stacked explanations under a figure read left-aligned on a phone.
+- **Bac général pairs folded for a bac techno or pro.** « Selon votre bac » folds them under « Les paires de spécialités du bac général
+  (autres candidats, pour comparer) ». They are never removed.
+- **A named count.** The BTS route comparison says « Établissements qui publient ce taux ».
+- **No « anonyme ».** The footer and Mes vœux describe the audience measure as « par un pseudonyme qui change chaque jour, sans
+  cookie », as the privacy page does.
+- **The fiche's CVEC and formation continue fee.**
+  - Some fiches print another CVEC amount (32 print 103 €). The cost card then says so beside the official amount of the year, and
+    says whether the total counts it.
+  - The amount is read word-first (« CVEC : 91 € »), and only between 50 and 200 €.
+  - The fee tile says it shows the formation initiale tariff and that the fiche also prints a formation continue tariff.
+- **A town in the keyword orders by distance.** « BUT informatique Nantes » read Nantes as the académie, so IUT Laval came first.
+  - A town named in the keyword (a town, never an académie or a département) now orders the list by distance, after the typed words.
+  - This applies only when no place is typed. Nothing is filtered.
+- **No car time in town.** Under 20 km of road the duration says « selon la circulation », since the 90-110 km/h hypothesis does not
+  hold in town.
+- **« Pas vos chances » in sight on a phone.** The access tile's fold now opens on « Pas vos chances d'admission : que veulent dire
+  ces deux chiffres ? ».
+- **The map legend outside terminale** says « pas de zone hors terminale ».
+- Red team `scripts/redteam_tour5.py` (RT1-RT10, 21 mutants). The test file is `tests/test_tour5.py`.
+
 
 ## A lighter phone version (owner's choices of 4 December 2026)
 

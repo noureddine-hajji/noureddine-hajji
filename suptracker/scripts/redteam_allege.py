@@ -8,7 +8,7 @@ open days read shorter on a phone; nothing is removed, wide screens are unchange
       votre mention ou moins / sous votre moyenne » as lines, BEFORE one fold « Voir le détail » that holds the rates per bac, the jury,
       the apprenticeship offers and the robustesse line (named in its summary); on a wide screen the card is drawn as before (fold
       above the figures, robustesse line under them); Node draws carteMore with and without the robustesse line
-  AL3 formation page: on a phone the access tile's sentence folds under « Que veulent dire ces deux chiffres ? », who the admits are
+  AL3 formation page: on a phone the access tile's sentence folds under « Pas vos chances d’admission : que veulent dire ces deux chiffres ? », who the admits are
       folds under its heading which keeps the share of nouveaux bacheliers and the « majorité » label, the report's lines fold while
       the student's own line stays in sight, the call's campaigns fold while its lead stays, Plan B shows PB_PHONE (2) plans then
       « Voir les N autres plans B » with the SAME rows (never inline Plan B); the six tabs sit in a 3-column grid with 44 px buttons
@@ -175,7 +175,7 @@ def al2(c: Ctx):
 # ------------------------------------------------------------------------------------------------------ AL3 formation page
 PAGE_ANCHORS = (
     # the access tile: the sentence folded under a question on a phone, as before otherwise
-    '${narrow() ? `<details class="sum-why"><summary class="small">Que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>',
+    '${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>',
     'const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}</p>`;',
     # who the admits are: heading + share + label in the summary
     'if (narrow()) return `<details class="adm adm-fold"><summary class="small">${head}${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>',
@@ -342,7 +342,7 @@ def mutants(c: Ctx):
     yield "AL2", "robustesse line dropped from the fold", dict(js=_mut(js, "${jury}${app}${rob || \"\"}", "${jury}${app}"))
     yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span>', '"" : ""}</span>'))
     yield "AL2", "figures side by side again", dict(css=_mut(css, ".carte-rc .cfigs { grid-template-columns: minmax(0, 1fr); gap: 4px; }", ".carte-rc .cfigs { gap: 4px; }"))
-    yield "AL3", "access sentence removed on a phone", dict(js=_mut(js, "<summary class=\"small\">Que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}", "` : explain}"))
+    yield "AL3", "access sentence removed on a phone", dict(js=_mut(js, "<summary class=\"small\">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}", "` : explain}"))
     yield "AL3", "admits' share out of the summary", dict(js=_mut(js, '${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>', "</summary>"))
     yield "AL3", "student's line folded", dict(js=_mut(js, '</h3>${head}${headV}${narrow() ? `<details class="more-card"><summary>Toutes les lignes du rapport de cette formation</summary>${all}</details>` : all}',
                                                      '</h3>${narrow() ? `<details class="more-card"><summary>Toutes les lignes du rapport de cette formation</summary>${head}${headV}${all}</details>` : head + headV + all}'))

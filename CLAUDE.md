@@ -1308,6 +1308,18 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the flow while a text field is typed in; insertion tables stacked + `INS_FIAB`; the apprentice summary QUOTES the 18-20 first-year
   cell (one line naming euros, else none); outside terminale the total quotes the fiche's formation continue line (`fcQuote`, never
   added). Red team `redteam_tour4.py` (RQ1-RQ9).
+- **Audit 7 round 5 (2026-12-04).**
+  - L'essentiel's zone pill takes zoneBadgeOf's weak reading (an uncertain or small-cohort sécurité = « Sécurité incertaine »).
+  - Mes vœux's zone note names the « Vos deux spécialités » figure when it is the same report line (same counts and session), never
+    printing it twice.
+  - Bac général pairs are folded for a bac techno or pro student.
+  - « Établissements qui publient ce taux »; no « audience anonyme » (the daily pseudonym is said).
+  - A fiche CVEC amount other than the official one is said (`cvecFicheNote`, word-first, 50-200 €); the fee tile names the formation
+    continue tariff.
+  - A town the keyword names (`kwTown`, towns only, no typed place) orders by distance after the words, never filters.
+  - No car duration under `TR_VILLE_KM` (20) km of road.
+  - The access fold opens on « Pas vos chances d'admission ».
+  - Red team `redteam_tour5.py` (RT1-RT10).
 - **Phone-light version (owner, 2026-12-04).** On a phone (`narrow()` + `@media (max-width: 720px)` blocks only; wide unchanged)
   blocks FOLD, never go: header tagline hidden; search card (option B) = official rate, « Vos deux spécialités », « Admis avec votre
   mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo, rob)` fold (per-bac rates, jury, offers, robustesse,

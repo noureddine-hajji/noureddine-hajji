@@ -109,6 +109,7 @@
  "tests/test_success.py": 581,
  "tests/test_tauxprofil.py": 52,
  "tests/test_tour4.py": 5,
+ "tests/test_tour5.py": 5,
  "tests/test_transfert.py": 4,
  "tests/test_transports.py": 3,
  "tests/test_types_liste.py": 59,
