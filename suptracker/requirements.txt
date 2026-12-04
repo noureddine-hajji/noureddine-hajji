@@ -3,3 +3,6 @@
 duckdb==2.0.0
 fastapi>=0.110
 uvicorn>=0.29
+# opentelemetry-api 1.46.0 (2026-12-04) changed get_logger(): FastAPI 0.165's built-in telemetry then answers EVERY request
+# with a 500 (« get_logger() takes 1 positional argument »); the Vercel preview of PR 165 went down. Lift once FastAPI follows.
+opentelemetry-api<1.46

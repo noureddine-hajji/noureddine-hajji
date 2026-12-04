@@ -10,6 +10,8 @@ dependencies = [
     "duckdb==2.0.0",
     "fastapi>=0.110",
     "uvicorn>=0.29",
+    # 1.46.0 (2026-12-04) broke FastAPI 0.165's telemetry: every request answered 500 (see requirements.txt)
+    "opentelemetry-api<1.46",
 ]
 
 [tool.uv]

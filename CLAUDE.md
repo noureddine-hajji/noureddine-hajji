@@ -69,6 +69,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 ## Deploy
 - **Vercel** (FastAPI preset, root `suptracker`, entrypoint `suptracker.api:app`, slim `requirements.txt`).
+  `opentelemetry-api<1.46` in requirements.txt AND pyproject.toml (2026-12-04: 1.46.0 made FastAPI 0.165's telemetry answer
+  every request with a 500 on a fresh Vercel build); lift it only once a fresh install of both files serves `/readyz`.
   The production branch must be `main`.
 - **`.vercelignore` is read from the REPOSITORY root:** a pattern with an inner slash must start with `**/` (`data/sources/`
   alone matched nothing and overflowed the 225 MB function limit); red team M7 simulates Vercel's reading.
