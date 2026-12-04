@@ -166,6 +166,9 @@ def rq3(c: Ctx):
             t = ""
         if not re.search(r"\bnoms = vxNoms\(", t) or "${esc(noms[v.cod_aff_form] || v.etablissement)}" not in t:
             bad.append(f"{where}: rows not named by vxNoms")
+    for fn in ("viewListe", "viewApresJuin"):
+        if "vxNoms(" not in top(c.js, fn) or "<a href=\"#/f/${esc(v.cod_aff_form)}\">${esc(v.etablissement)}</a>" in top(c.js, fn):
+            bad.append(f"{fn}: a list row not named by vxNoms")
     if c.js.count("loadVerifier(ids, marker, { noms: vxNoms(") < 2:
         bad.append("« Avant de confirmer » not named by vxNoms in both situations")
     # « Avant de confirmer »: the absence says why; an absent formation whose older fiche names a listed vœu multiple is apart
@@ -359,6 +362,7 @@ def mutants(js: str, css: str):
     yield "RQ3", "names not told apart", dict(js=_mut(js, "const named = vs.map((v) => [v, base.get(v.etablissement || \"\") > 1", "const named = vs.map((v) => [v, false"))
     yield "RQ3", "no code on a tie", dict(js=_mut(js, "again.get(t) > 1 ? `${t} (code ${v.cod_aff_form})` : t", "t"))
     yield "RQ3", "Mes vœux rows by establishment", dict(js=_mut(js, "noms = vxNoms(d.voeux.filter((v) => v.status !== \"absente\"));", "noms = {};"))
+    yield "RQ3", "shared list by establishment", dict(js=_mut(js, "${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class=\"muted small\">${filiTxt(v)}${esc(v.filiere || v.formation", "${esc(v.etablissement)}</a><div class=\"muted small\">${filiTxt(v)}${esc(v.filiere || v.formation"))
     yield "RQ3", "reason dropped", dict(js=_mut(js, '.replace("être regroupée", "être regroupées") : ABSENTE_POURQUOI}. ', '.replace("être regroupée", "être regroupées") : ""}. '))
     yield "RQ3", "apart unsaid", dict(js=_mut(js, "x.g.session !== v.voeu_multiple.session));", "false));"))
     yield "RQ3", "vœu multiple unescaped", dict(js=_mut(js, "porte le nom du vœu multiple «&nbsp;${esc(v.voeu_multiple.nom)}", "porte le nom du vœu multiple «&nbsp;${v.voeu_multiple.nom}"))

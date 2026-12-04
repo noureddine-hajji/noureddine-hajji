@@ -331,6 +331,8 @@ def vp3(c: Ctx):
     if "pas dire peu de chances" not in tc:
         bad.append("the demand card does not say it is not a chance")
     outside = re.sub(r'<div class="grille-officielle">.*?</div></details>', "", ac, flags=re.S)
+    # audit 7 round 4: the summary may QUOTE one official cell (« … » brut par mois); it is checked verbatim by AV5 and RQ7
+    outside = re.sub(r"« [^»]* » brut par mois", "", outside)
     if re.search(r"\d[\d  ]*(?:,\d+)? ?€", re.sub(r"<[^>]+>", " ", outside)):
         bad.append("the apprenticeship card prints a euro amount outside the official quote (never a computed salary)")
     quoted = {e for y in (officiel or {}).get("annees", []) for cell in y["cellules"] for x in cell for e in re.findall(r"\d[\d  ]*,\d{2} ?€", x)}

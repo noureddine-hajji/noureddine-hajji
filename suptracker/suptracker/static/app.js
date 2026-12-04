@@ -3281,8 +3281,10 @@ async function viewApresJuin() {
     g.repondre_delais ? "Faites votre choix : vous devez répondre dans les délais à chaque proposition d'admission reçue." : "",
     g.classez && ev("classement") && ev("classement").verifie ? `Entre le ${ajDay(ev("classement").debut)} et le ${frDate(ev("classement").fin)} inclus : classez vos vœux en attente.` : ""].filter(Boolean);
   const comp = ev("complementaire");
+  // audit 7 round 4: two formations of one establishment are told apart (vxNoms), as in Mes vœux
+  const ajNoms = L && (L.voeux || []).length ? vxNoms(L.voeux.filter((v) => v.connu)) : {};
   const vx = L && (L.voeux || []).length ? `<ul class="aj-voeux">${L.voeux.map((v) => v.connu
-    ? `<li><a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a> <span class="muted small">${esc(v.formation)}${v.ville ? ` · ${esc(v.ville)}` : ""}</span><br><span class="small">${v.appel ? `Sur sa fiche, onglet « Y entrer » : jusqu'où sa liste a été appelée${v.appel !== v.session ? " (dernière année publiée)" : ""} en ${esc(v.appel)}.` : "Sa fiche ne publie pas jusqu'où sa liste a été appelée."}</span></li>`
+    ? `<li><a href="#/f/${esc(v.cod_aff_form)}">${esc(ajNoms[v.cod_aff_form] || v.etablissement)}</a> <span class="muted small">${esc(v.formation)}${v.ville ? ` · ${esc(v.ville)}` : ""}</span><br><span class="small">${v.appel ? `Sur sa fiche, onglet « Y entrer » : jusqu'où sa liste a été appelée${v.appel !== v.session ? " (dernière année publiée)" : ""} en ${esc(v.appel)}.` : "Sa fiche ne publie pas jusqu'où sa liste a été appelée."}</span></li>`
     : `<li class="muted small">Formation ${esc(v.cod_aff_form)} : introuvable dans les chiffres publiés.</li>`).join("")}</ul>`
     : `<p class="small">Votre liste est vide. <a href="#/voeux">Ouvrir Mes vœux</a></p>`;
   $view.innerHTML = `<div class="card"><h1>Après le 1er juin : les réponses des formations</h1>
@@ -7547,9 +7549,10 @@ async function viewListe(rawCodes, rawProfile) {
     return;
   }
   if ($view.dataset.rendered !== marker) return;
+  const noms = vxNoms(d.voeux.filter((v) => v.status === "ok"));   // audit 7 round 4: one name per formation, as in Mes vœux
   const rows = d.voeux.map((v) => {
     const name = v.status !== "ok" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>`;
     const b = v.reorientation;
     const third = zoned ? `<td data-label="Zone pour ce profil">${v.status === "ok" && v.zone && ZONES[v.zone] ? zoneBadgeOf(v, false, prof.serie) : "—"}</td>`
       : isReo(prof) ? `<td class="num" data-label="Accès estimé hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>` : "";
