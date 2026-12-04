@@ -314,7 +314,7 @@ def ui(js: str) -> tuple[bool, str]:
     words = all(w in flat for w in ("Admis : des personnes", "pas des personnes", "métiers non documentés", "non publié",
                                     "0,21 à 0,38", "0,61 à 0,70", "71,3 %", "1 234 vœux", "jamais une moyenne", "transformé que remplacé",
                                     "estimation adaptée", "pas des chances d'admission ou d'emploi", "ne se chevauchent pas",
-                                    "tous moins exposés", "complémentarité humaine plus haute", "1 où les débutants ne suffiraient pas",
+                                    "tous moins exposés", "complémentarité humaine plus haute", "1 où les jeunes diplômés ne suffiraient pas à pourvoir les postes",
                                     "1 incertains", "promotions regroupées", "orthographe différente", "Débouchés directs de cette licence",
                                     "MonMaster 2025", "promotion 2023", "taux non publié", 'data-label="Admis"'))
     banned = [w for w in ("probabilit", "tes chances", "vos chances", "garanti", "moyenne des métiers", "score global") if w in flat.lower()]
