@@ -211,7 +211,7 @@ def h2(c: Ctx):
 
 @check("H3 the page in Node: bar only when the counts add up, widths and text from the published counts, label from the flag")
 def h3(c: Ctx):
-    helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ")))
+    helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const narrow = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ")))
     part = block(c.js, "const AUTRES_LABEL = ", "function summaryBand(")
     prog = helpers + "\n" + part + """
 const cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));

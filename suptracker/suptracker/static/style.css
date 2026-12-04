@@ -1240,3 +1240,57 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 .pf-saved { position: sticky; bottom: 8px; z-index: 5; background: var(--surface); }
 .pf-field { scroll-margin-bottom: 160px; }            /* a focused field scrolls above the sticky bar, never under it */
 @media (max-width: 720px) { .pf-saved { bottom: calc(80px + env(safe-area-inset-bottom)); padding: 6px 10px; } }
+/* owner, 2026-12-04 (phone-light version): on a phone a search card reads its figures as short lines, each label then its value
+   (the official rate, the two specialties, the admits with the student's mention or average); the rest is in the card's fold */
+@media (max-width: 720px) {
+  .carte-rc .cfigs { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .carte-rc .cf { display: block; }
+  .carte-rc .cf-k { display: inline; font-size: var(--fs-sm); color: var(--ink); margin-right: 6px; }
+  .carte-rc .cf-v { display: inline; white-space: nowrap; }   /* « 79,5 % – 80,5 % » never split */
+  .carte-rc .cf-v :is(.estim, .small, .estim-tag, a) { white-space: normal; }
+  .carte-rc .cf-v .estim { display: inline; margin-left: 4px; }
+}
+/* owner, 2026-12-04 (phone-light version), the formation page: the six tabs in two rows of three (no sideways swipe, no name
+   cut); the access tile's sentence, who the admits are, every line of the report, the campaigns of the call and the plans B
+   after the first two are folded, each under a summary that says what it holds; nothing is removed */
+@media (max-width: 720px) {
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow-x: visible; padding: 6px 0 8px; }
+  .tabs button { white-space: normal; font-size: var(--fs-xs); line-height: 1.15; padding: 4px; min-height: 44px; }
+  .sum-why { grid-column: 1 / -1; padding: 0 8px 4px; }
+  .sum-why > summary, .adm-fold > summary { cursor: pointer; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px;
+    text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .adm-fold { margin-top: 6px; }
+  .adm-fold[open] > summary { margin-bottom: 4px; }
+  .pb-more { margin-top: 8px; }
+}
+/* owner, 2026-12-04 (phone-light version), every page: on a phone the header keeps the logo and the name; the tagline (the
+   page's title and the home say it) is not drawn there, which gives each screen back about 55 px */
+@media (max-width: 720px) {
+  .brand span { display: none; }
+  .top { padding-block: 8px; }
+}
+/* owner, 2026-12-04 (phone-light version), Mes vœux: on a phone each zone count is one short tile (its mark and number on one
+   line, what it counts under them, « dont N solide » included); a vœu's places sit in its name block, not in a row of their own */
+.vx-pl { display: none; }
+@media (max-width: 720px) {
+  .vx-read .sum-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .vx-read .sum-grid > .sum-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; align-content: start; padding: 6px 8px; min-height: 0; }
+  .vx-read .sum-grid > .sum-tile .sum-value { font-size: var(--fs-lg); margin: 0; }
+  .vx-read .sum-grid > .sum-tile .sum-note { grid-column: 1 / -1; }
+  .vx-table .vx-pl { display: inline; }
+  table.stack.vx-table td.vx-places { display: none; }
+  .vx-infos > summary, .vx-notes > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+}
+/* owner, 2026-12-04 (phone-light version), open days near me: on a phone the filters fold under one summary and each day is a
+   heading over its establishments */
+@media (max-width: 720px) {
+  .po-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .po-fold[open] > summary { margin-bottom: 6px; }
+  h3.po-day { font-size: var(--fs-md); margin: 14px 0 4px; }
+  #po-list .jpo-list { list-style: none; padding-left: 0; margin: 0; }
+  #po-list .po-row { padding: 6px 0; border-top: 1px solid var(--line); line-height: 1.35; }
+  #po-list .po-row > div + div { margin-top: 2px; }
+  #po-list .po-more { display: inline; }
+  #po-list .po-more > summary { display: inline; position: relative; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  #po-list .po-more > summary::before { content: ""; position: absolute; inset: -14px -4px; }   /* a 44 px tap zone, the line kept short */
+}

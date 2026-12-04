@@ -487,6 +487,7 @@ def x11(c: Ctx):
 def summary_ui(js: str) -> tuple[bool, str]:
     blk = block(js, "// ---- lot 2 (Claude design guidelines)")
     prog = helpers(js) + """
+const narrow = () => false;   // read as a wide screen (the phone-light version folds only on a phone)
 const P = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 let PROFILE = null;
 const store = { get: (k, d) => (k === "profile" ? PROFILE : d) };
@@ -611,6 +612,7 @@ def short_fiche(js: str) -> tuple[bool, str]:
     head = vf[vf.index('<div class="card fhead">'):vf.index("${summaryBand(r, d)}")]
     compact = "code établissement" not in head and "Code de l'établissement (UAI) : ${esc(r.cod_uai)}" in vf and "fhead-links" not in head
     prog = helpers(js) + """
+const narrow = () => false;   // read as a wide screen (the phone-light version folds only on a phone)
 const P = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const store = { get: (k, d) => d };
 const document = { getElementById: () => null, querySelectorAll: () => [] };
@@ -700,7 +702,7 @@ process.stdout.write(JSON.stringify(out));"""
             return False
         cells = re.findall(r"<td(?![^>]*data-label)(?![^>]*class=\"acts\")[^>]*>", rows.group(0))
         return len(cells) == 1                                 # only the formation cell has no label
-    vx_ok = labelled(vx, r"return `<tr><td>\$\{name\}</td>.*?</tr>`;") and '<section class="card summary" aria-label="Lecture de votre liste">' in vx and "${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, L.securite_large, vxCompte(d.voeux) === d.voeux.length ? \"vœu\" : \"formation\", L.securite_sure)}" in vx
+    vx_ok = labelled(vx, r"return `<tr><td>\$\{name\}</td>.*?</tr>`;") and '<section class="card summary vx-read" aria-label="Lecture de votre liste">' in vx and "${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, L.securite_large, vxCompte(d.voeux) === d.voeux.length ? \"vœu\" : \"formation\", L.securite_sure)}" in vx
     pc_ok = (labelled(pc) and "${hasProfile ? `<p class=\"home-profile\"><span>Lu pour : <strong>${profileLine(vp, serie)}</strong></span><a class=\"btnlink\" href=\"#/profil\">Modifier mon profil</a></p>`" in pc
              and 'const hasProfile = !!store.get("profile", null);' in pc and ".slice(0, allPos ? 80 : 20)" in pc and 'id="allpos"' in pc)
     vs_ok = ("const PAGE = cartePage(), start = carteUI.page * PAGE, part = rows.slice(start, start + PAGE);" in vs and 'data-cpage="1"' in vs
@@ -723,7 +725,7 @@ LOT3_MUTANTS = [
     ("zone tile in the accent colour", 'class="zone-pill${uncertain ? " z-unc" : ""}" style="background:${zz.color}"', 'class="zone-pill" style="background:var(--accent)"', ("js", (x14,))),
     ("profile line unescaped", '[ser, serie === "bg" ? `${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}`', '[ser, serie === "bg" ? `${speName(p.spe1)} + ${speName(p.spe2)}`', ("js", (x14,))),
     ("académie unescaped", 'p.academie ? `académie ${acadDe(p.academie)}` : ""]\n', 'p.academie ? `académie de ${p.academie}` : ""]\n', ("js", (x14,))),
-    ("a figure loses its label", '<td class="num" data-label="Places">', '<td class="num">', ("js", (x14,))),
+    ("a figure loses its label", '<td class="num vx-places" data-label="Places">', '<td class="num vx-places">', ("js", (x14,))),
     ("stored profile never read back on Où je me situe", "${hasProfile ? `<p class=\"home-profile\">", "${false ? `<p class=\"home-profile\">", ("js", (x14,))),
     ("every positioning row at once", ".slice(0, allPos ? 80 : 20)", ".slice(0, 80)", ("js", (x14,))),
     ("40 results on a phone", "const searchPage = () => (narrow() ? 20 : 40);", "const searchPage = () => 40;", ("js", (x14,))),

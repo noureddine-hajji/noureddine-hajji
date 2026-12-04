@@ -6126,3 +6126,47 @@ The third round scored 88.4 / 100. Its fixes:
   never « Nantes · Nantes ». The search card's fold starts with « Voir le détail : » and is underlined. Outside terminale, the
   year's total says the formation continue fee may be the one that applies (`FC_TOTAL_REO`, no amount).
 - Red team `redteam_lisible2.py` RL9-RL12 (30 mutants in all).
+
+
+## A lighter phone version (owner's choices of 4 December 2026)
+
+On a phone, five places read shorter. Nothing is removed: each block that leaves the screen is folded under a summary that says
+what it holds. Wide screens are unchanged (every change goes through `narrow()` or a `@media (max-width: 720px)` block).
+
+- **Header.** The tagline under « SupCompass » is not drawn on a phone. The page's title and the home already say it.
+- **Search card (option B).** The card reads three lines: the official access rate, « Vos deux spécialités » and « Admis avec
+  votre mention ou moins » (or « Admis sous votre moyenne »). Then one fold, « Voir le détail », holds the rates per bac, the jury,
+  the apprenticeship offers and the robustesse line, each named in its summary.
+- **Formation page.** The six tabs sit in two rows of three, with no sideways swipe. Several blocks fold under a summary:
+  - the sentence of the access tile, under « Que veulent dire ces deux chiffres ? »;
+  - who the admits are: the heading keeps the share of nouveaux bacheliers and the label in sight;
+  - every line of the report: the student's own line stays in sight;
+  - the campaigns of the call: their lead sentence stays;
+  - the plans B after the first two, under « Voir les N autres plans B ».
+- **Mes vœux.**
+  - The zone tiles are short, and « dont N solide » stays.
+  - A vœu's places join its name block.
+  - Two or more information lines fold under « N remarques sur votre liste ». The alerts, « aucune sécurité » first, never fold.
+  - The notes fold under « À savoir sur ces chiffres et sur votre liste ». The « pas des chances » line stays in sight.
+- **Open days.**
+  - The filters fold under « Filtrer : distance, sur place ou en ligne, période, formation ».
+  - A day is a heading over its establishments.
+  - A line names its first formation and folds the others.
+  - Its source, « à vérifier » included, stays in sight.
+- **The Robustesse 2035 tile is kept as it is** (the owner's choice).
+- **Measured** on a Pixel 5 with the same profile and the same six vœux, before → after:
+
+  | Page | Before | After |
+  |---|---|---|
+  | Formation page | 12.2 screens | 7.6 screens |
+  | Open days | 20 screens | 11.7 screens |
+  | Mes vœux | 11.2 screens | 10.5 screens |
+  | A search card | 0.79 screen | 0.69 screen |
+  | Search page | 11.2 screens | 10.2 screens |
+
+- In Mes vœux the position keeps its sentence (« … avaient une moyenne plus basse que la vôtre ») on a phone too.
+- Red team `scripts/redteam_allege.py` (AL1-AL8, 33 mutants).
+  - AL4 draws the Mes vœux messages in Node.
+  - AL8 measures the phone and the wide screen in a browser, in the browser suite before each merge and nightly.
+  - Test: `tests/test_allege.py`. Six red teams that anchored the moved code read the new anchors.
+

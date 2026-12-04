@@ -489,7 +489,7 @@ JS_MUTANTS = [
     ("profile prompt kept outside terminale", "  if (ctx.reo) return carteReo(f);\n", ""),
     ("no loading line", "if (f.reo === undefined) return '<p class=\"cbacs-wait small muted\">Accès estimé hors terminale : chargement…</p>';",
      "if (f.reo === undefined) return '';"),
-    ("status not read", 'reo: isReo(store.get("profile", null)) };', "reo: false };"),
+    ("status not read", 'reo: isReo(store.get("profile", null)), fold: narrow() };', "reo: false, fold: narrow() };"),
     ("loading forever when the details fail", " if (f.reo === undefined) f.reo = false; });", " });"),
     ("a failed load shown as loading", "  if (f.reo === false) return '<p class=\"small muted\">Accès estimé hors terminale : indisponible",
      "  if (f.reo === 1) return '<p class=\"small muted\">Accès estimé hors terminale : indisponible"),

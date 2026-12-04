@@ -74,6 +74,7 @@ class Ctx(CH.Ctx):
 
 
 STUBS = r"""
+const narrow = () => false;   // the page read as a wide screen (the phone-light version folds only on a phone)
 let META = { methodology: {}, fields: {} }, JV = null;
 const tip = () => "";
 const label = (f) => f;
@@ -263,7 +264,7 @@ def uc5(c: Ctx):
     for fn in ("carteBacs(", "carteMajo(", "appOffers("):
         if fn in card:
             bad.append(f"{fn} drawn outside the fold")
-    if "${carteMore(f, ctx.reo)}" not in card:
+    if "${ctx.fold ? \"\" : carteMore(f, ctx.reo)}" not in card or "${ctx.fold ? carteMore(f, ctx.reo, robCardLine(f.cod_aff_form))" not in card:
         bad.append("the card does not draw carteMore")
     f1 = {"cod_aff_form": "1", "bacs": {"bg": {"taux": 41.2}, "bt": {"taux": 0.6, "estime": True}, "bp": {"masque": True}},
           "majo": {"libelle": "Maths & SES", "bac": "bg"}, "offres_app": [{"etablissement": "CFA <b>X</b>", "ville": "Lyon"}]}

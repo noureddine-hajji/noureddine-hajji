@@ -114,9 +114,11 @@ def rl1(c: Ctx):
 def rl2(c: Ctx):
     bad = []
     pb = top(c.js, "loadPlanB")
-    if '<table class="stack"><tr class="stack-head">' not in pb:
+    # owner, 2026-12-04 (phone-light version): one head and one row template (pbHead, pbRow), shared by the rows in sight and
+    # the plans B folded on a phone
+    if 'const pbHead = `<tr class="stack-head">' not in pb or pb.count('<table class="stack">${pbHead}') < 2:
         bad.append("not a stacked table")
-    m = re.search(r"d\.alternatives\.map\(\(a\) => `<tr>(.*?)</tr>`\)", pb, re.S)
+    m = re.search(r"const pbRow = \(a\) => `<tr>(.*?)</tr>`;", pb, re.S)
     if not m:
         return False, "no alternative row found"
     cells = re.findall(r"<td([^>]*)>", m.group(1))
@@ -388,8 +390,8 @@ def mutants(js: str):
     yield "RL1", "plural lost", dict(js=_js_mut(js, ' solide${sure > 1 ? "s" : ""}', " solide"))
     yield "RL1", "count not passed", dict(js=_js_mut(js, ', L.securite_sure)}', ")}"))
     yield "RL1", "« sûre » again", dict(js=_js_mut(js, "de sécurité solide${n > 1", "de sécurité sûre${n > 1"))
-    yield "RL2", "table back to plain", dict(js=_js_mut(js, '<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}',
-                                                       '<div class="scroll"><table><tr><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}'))
+    yield "RL2", "table back to plain", dict(js=_js_mut(js, 'const pbHead = `<tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}',
+                                                       'const pbHead = `<tr><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}'))
     yield "RL2", "a figure cell unnamed", dict(js=_js_mut(js, '<td class="num" data-label="${pbRateHead}">', '<td class="num">'))
     yield "RL2", "estimate unsaid", dict(js=_js_mut(js, '"Accès estimé de votre bac (estimation)"', '"Accès estimé"'))
     yield "RL3", "line on every sécurité", dict(js=_js_mut(js, ' || !(f.taux_acces_ens < ZONE_RULES.securite_access)) return "";', ') return "";'))
