@@ -642,9 +642,9 @@ process.stdout.write(JSON.stringify({ short: SPE_SHORT, a: rpLabel("Autres doubl
     except Exception as e:  # noqa: BLE001
         return False, f"rpLabel / SPE_SHORT do not run: {e}"
     if o is not None:
-        want = {"a": "Autres paires de spécialités", "s": "Autres spécialités", "m": "Management (Mercatique) & Droit et Economie",
+        want = {"a": "Autres paires de spécialités", "s": "Autres spécialités", "m": "Management (Mercatique) + Droit et Economie",
                 "l": "Série STMG : Droit et Economie · Management (Gestion et Finance) · Management (Mercatique)",
-                "k": "Mathématiques Spécialité & Sciences Economiques et Sociales Spécialité", "x": "Mathématiques", "u": "ZZZ"}
+                "k": "Mathématiques + SES", "x": "Mathématiques", "u": "ZZZ"}
         diff = {k: (o[k], v) for k, v in want.items() if o[k] != v}
         if diff:
             bad.append(("readable labels", diff))

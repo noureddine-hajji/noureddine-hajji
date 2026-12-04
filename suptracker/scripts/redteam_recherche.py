@@ -326,7 +326,7 @@ process.stdout.write(JSON.stringify(out));"""
 
 def place_defs(js: str) -> str:
     villes = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const foldText = ",)))
-    return villes + "\n" + "\n".join(top(js, n) for n in ("REGION_NOM", "regionNom", "villeLabel", "FR_COLL", "ANCIENNES_REGIONS", "carteLieux", "carteLieu", "carteInLieu"))
+    return villes + "\n" + "\n".join(top(js, n) for n in ("REGION_NOM", "regionNom", "villeLabel", "FR_COLL", "ANCIENNES_REGIONS", "carteLieux", "lieuKey", "carteLieu", "carteInLieu"))
 
 
 def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
@@ -812,9 +812,9 @@ KW_MUTANTS = [
     ("words not trimmed", "    q = q.strip()\n    if not q:", "    if not q.strip():", None),
 ]
 JS_MUTANTS = [
-    ("places: accents kept", "if (foldText(label) === k || ", "if (label.toLowerCase() === k || ", "rs2"),
+    ("places: accents kept", "if (lieuKey(label) === k || ", "if (label.toLowerCase() === k || ", "rs2"),
     ("places: a code alone ignored", ' || (x.t === "dep" && x.v === s.toUpperCase())', "", "rs2"),
-    ("places: suffix not dropped", 'foldText(label.replace(/ \\((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\\)$/, "")) === k', "false", "rs2"),
+    ("places: suffix not dropped", 'lieuKey(label.replace(/ \\((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\\)$/, "")) === k', "false", "rs2"),
     ("places: regions before 2016 not offered (sprint 1)", "out.set(`${n} (ancienne région)`, { t: \"anc\", v: n })", "0", "rs2"),
     ("places: a region before 2016 keeps nothing (sprint 1)", 'ANCIENNES_REGIONS[L.v] : []).includes(f.dep)', '[] : []).includes(f.dep)', "rs2"),
     ("places: région read as académie", 'L.t === "region" ? f.region === L.v', 'L.t === "region" ? f.academie === L.v', "rs2"),

@@ -439,7 +439,7 @@ def i8(c: Ctx):
 UI_MUTANTS = [
     ("unescaped master label", "insRow(`Master ${esc(m.libelle)}${dupM(m)", "insRow(`Master ${m.libelle}${dupM(m)"),
     ("unescaped sector label", "(${esc(m.sectdis_lib)})", "(${m.sectdis_lib})"),
-    ("unescaped BTS label", "<tr><td>${esc(r.libelle_formation)}", "<tr><td>${r.libelle_formation}"),
+    ("unescaped BTS label", "<tr><td>${esc(ijLabel(r.libelle_formation, x.titre))}", "<tr><td>${ijLabel(r.libelle_formation, x.titre)}"),
     ("leavers caveat dropped", "Taux parmi les diplômés qui ont quitté les études (ceux qui continuent ne sont pas comptés). ", ""),
     ("options averaged", 'const rows = x.rows.map(', 'const avg = x.rows.reduce((a, r) => a + (r.taux_emploi_6 || 0), 0) / x.rows.length; const rows = x.rows.map('),
     ("card not wired", "${insertionCard(d.insertion)}", ""),

@@ -6056,3 +6056,33 @@ MUC » and « BTS NRC », the former names families still use, listed every BTS 
   dark, `/kit` and a formation page without JavaScript), in the nightly suite and before each merge. The test file is
   `tests/test_pages_publiques.py`. `redteam_licence_master.py` checks the 5 + folded layout on a crafted 7-master licence (6 new
   mutants), and `redteam_seo.py` lists `/kit` in the sitemap and the router.
+
+## What the testers could not read (audit 7, 3 December 2026)
+
+Four independent testers (a bac général student, a bac pro student, an adult changing course and a teacher) and the measurements
+scored the site 88.3 / 100. These fixes answer each problem they hit and that was checked on the real pages.
+
+- **Pair lines in short names.** A report line « Mathématiques Spécialité & Sciences Economiques et Sociales Spécialité » now reads
+  « Mathématiques + SES », the names the profile uses (`rpLabel`, twin `seo.rp_label`). A specialty the profile does not name (arts
+  plastiques, cinéma, théâtre) only loses its « Spécialité » word. The keys the rules read do not change.
+- **Places typed on a phone.** « saint etienne », « St Etienne », « ste foy les lyon » and « l isle d abeau » find their town
+  (`lieuKey`: hyphens and apostrophes are spaces, « st » / « ste » are « saint » / « sainte »). A near name is never accepted.
+- **Inserjeunes labels.** The ministry prints its BTS labels in lower case without accents. The row that IS this formation is printed
+  with the page's own title (`titre`, served with the block), and an option row with a capital. The table is stacked on a phone, each
+  figure with its label.
+- **« sans mention »**, never « mention sans mention » (`mentionWords`, `profileLine`).
+- **The type of diploma on list rows.** Mes vœux, the shared list and the side-by-side robustesse card print « BUT · Informatique »,
+  « Licence (L.AS) · … » from the published `fili` (`filiTxt`; « Autre formation » prints nothing).
+- **Contact.** The form no longer types « 12 mois ». The retention is the one the privacy page reads from the code (6 months).
+- **Classed is not admitted.** Where a small cohort sits beside « classés assez haut », the help says that being ranked high enough
+  for an offer does not mean being admitted (the small-cohort help, and L'essentiel's zone tile title: a line there pushed the phone's
+  tabs past 2.2 screens, MB5).
+- **The reorientation estimate** says it is the official access rate adjusted on the group's proposals, before its counts (22 %
+  beside « 783 pour 4 836 » no longer looks like a mistake).
+- **A licence's jobs.** Under the jobs and insertion cards, one line counts the distinct jobs its university's masters lead to and
+  opens their card in « Réussir et poursuivre » (`lmJobsHint`).
+- **Apprentice pay.** The official table comes first in its fold, and the fold is named after it. The contract sentences follow.
+- **The profile's save bar** holds the button alone, lifted over the phone tab bar. The hint is a line above it.
+- Red team `scripts/redteam_lisible.py` (LS1-LS11, 18 mutants). LS1 builds its own oracle from `journey.SPECIALTIES` on every ordered
+  pair and on every real report label, and compares `seo.rp_label`. The test file is `tests/test_lisible.py`, which also checks that
+  `/api/formation` serves the title with a real BTS's insertion block.

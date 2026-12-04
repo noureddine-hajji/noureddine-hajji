@@ -25,7 +25,8 @@ SITUATED = ("securite", "cible", "ambitieux", "hors_profil")
 ROW_KEYS = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "zone", "uncertain", "large",
             "taux_acces_ens", "taux_zone", "taux_zone_source", "taux_acces_all", "serie", "select_form", "rate_fragile", "rare_for_serie",
             "small_cohort", "zero_publie", "home_academie", "internat", "apprentissage", "distance", "fiche_url",
-            "lat", "lon")                      # owner, 2026-11-15: the distance from the profile's town, computed in the browser
+            "lat", "lon",                      # owner, 2026-11-15: the distance from the profile's town, computed in the browser
+            "fili")                            # audit 7 (M. Dubois): the type of diploma, printed before the filière on the list
 
 
 def clean_ids(ids: list[str]) -> list[str]:

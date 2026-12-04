@@ -45,6 +45,7 @@
  "tests/test_langage.py": 25,
  "tests/test_lecture.py": 365,
  "tests/test_licence_master.py": 819,
+ "tests/test_lisible.py": 20,
  "tests/test_liste.py": 12,
  "tests/test_lycee.py": 290,
  "tests/test_masque.py": 31,

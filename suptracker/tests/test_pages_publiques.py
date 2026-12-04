@@ -23,7 +23,7 @@ def test_kit_reader_refuses_foreign_tokens():
 def test_tidy_and_rp_label():
     assert SEO.tidy("Licence -  Droit  ") == "Licence - Droit"
     assert SEO.rp_label("Autres doublettes") == "Autres paires de spécialités"
-    assert SEO.rp_label("Msgn/ RH & Maths") == "Management (RH) & Maths"
+    assert SEO.rp_label("Msgn/ RH & Maths") == "Management (RH) + Maths"          # audit 7: pair sides joined by « + »
 
 
 def test_red_team():
