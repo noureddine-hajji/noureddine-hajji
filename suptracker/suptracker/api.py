@@ -1083,6 +1083,12 @@ def carte_absentes():
     return LST.absentes(_con().cursor())
 
 
+@app.get("/api/frais")
+def frais_signales():
+    """Sprint A1: formations outside the paid contracts whose fiche prints a year's fee of at least `seuil` euros (no parameter)."""
+    return VIE.signal(_con().cursor())
+
+
 @app.get("/api/carte/formations")
 def carte_formations(diplome: str, mention: str | None = None):
     """Sprint "Carte": the neutral layer of a type of diploma (and mention); no profile, no position."""

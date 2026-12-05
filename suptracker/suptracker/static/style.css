@@ -1335,3 +1335,6 @@ table.dp-table .dp-lib { display: block; }
 .dp-hint p { margin: 0; }
 .dp-hint p + p { margin-top: 4px; }
 .dp-hint a { color: var(--paper-ink); }
+/* sprint A1 (audit of 2026-12-05): the keyword chips of the search page wrap: a long establishment name typed whole made the
+   « Mots cherchés » chip, hence the phone page, wider than the screen */
+.kw-chips .badge { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }

@@ -1349,6 +1349,18 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (« warn », « aucune sécurité ») stay open and first, notes folded with the « pas des chances » line in sight; open days: filters
   folded (`po-fold`), a day per heading, first formation named, source (« à vérifier ») in sight. Robustesse tile KEPT (owner). Every
   added summary >= 44 px. Red team `redteam_allege.py` (AL1-AL8; AL8 browser).
+- **Parcours débloqués (sprint A1, owner 2026-12-05; Robustesse 2035 kept as it is).** The bac techno / pro filières table of
+  « Où je me situe » is `table.stack` like the bac général one. With NO profile the Plan B card reads nothing (no request, never a
+  default profile, never « pour votre profil »): it says what a profile adds and links « Mon profil ». « Compléter ma liste »: the
+  alert says the card « cherche »; when no filière of the list has a solid sécurité the heading says so and points to « Où je me
+  situe », the search's zone filter and the professeur principal (words only, no figure, the same-filière rule unchanged). Fees
+  outside « privé payant »: `vie.signal`, `GET /api/frais` (no parameter, PUBLIC cache): latest campaign, never a paid contract,
+  the fiche's « Par année » line: the amount ONLY when the line is a plain sum of at least `FRAIS_SEUIL` (1,000 €), else 0 = « frais
+  à lire sur la fiche », NEVER the largest amount of the line (it may be a four-year total or an income bracket); `paidBadge` falls
+  back to `fraisBadge` on every row; `planb.paid` alone still hides, orders and counts. A L.AS is named (« L.AS · option accès
+  santé », `lasBadge`, `seo.las`) on the search card, the formation page and the indexable page: the ministry gives it its licence's
+  name. `/metier/<id>` counts what the app counts (`seo.metier_depart` = `parcours.for_metier`'s `n_depart` and routes), never the
+  formations of the job's own diploma alone. Red team `redteam_debloques.py` (PD1-PD9; PD8 browser).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

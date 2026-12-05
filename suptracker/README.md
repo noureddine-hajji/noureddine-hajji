@@ -6318,3 +6318,25 @@ The search page shows a « Diplômes » line instead of a third tab, which would
   Display only: keys, addresses and map links keep the published label.
 - **Red team** DP10 (Node vs an independent oracle on crafted and real row sets, every page's own words, the sentences, escaping, 7
   page-code mutants) and DP11 (the accents re-derived, only accents change, links unchanged); DP9 checks the line in a browser.
+
+## Parcours débloqués (sprint A1, owner, 5 December 2026)
+
+The global audit of 5 December 2026 (six independent red teams on real data) found six places where a student was stopped
+or misled. The owner agreed the sprint; Robustesse 2035 stays as it is.
+
+| What the audit found | What the site does now |
+|---|---|
+| « Où je me situe » for a bac techno or pro: the filières table was 798 px wide on a 393 px phone | the table is stacked like the bac général one (`table.stack`, every figure cell its `data-label`) |
+| With no profile the Plan B card read a default profile (bac général Maths + SES, assez bien) and still said « pour votre profil » | nothing is read: no request; the card says a plan B compares for the student's own bac and mention and links « Mon profil » |
+| « Compléter ma liste » promised suggestions and gave none to most bac pro lists | the alert says the card « cherche »; when no filière of the list has a solid sécurité the heading says so, with why (in words, no figure) and where to look: « Où je me situe », the search's zone filter, the professeur principal |
+| A consular school at 7,800 € a year, public by status, carried no flag | `vie.signal` / `GET /api/frais` (no parameter, shared cache): formations of the latest campaign outside the paid contracts whose fiche prints, on its « Par année » line, a fee of at least `FRAIS_SEUIL` (1,000 €). The badge prints the amount only when the line is a plain sum (`montant_annuel`); otherwise « frais à lire sur la fiche », never a figure (the largest amount of such a line may be a four-year total or an income bracket: measured). 1,521 formations on the 2025 campaign, 732 « à lire » |
+| A licence and its « accès santé » twin (L.AS) carry the same ministry name (470 pairs in 2025) | badge « L.AS · option accès santé » on the search card, the formation page and the indexable page (title and heading) |
+| `/metier/<id>` (what a search engine reads) said « 0 formation » for two jobs in three while the app counted 993 | the page reads the app's own answer (`parcours.for_metier`): `n_depart`, each route with its formations, places and next diplomas |
+
+The paid rule is unchanged: `planb.paid` (the contract) alone hides, orders and counts; the fee badge only says what the fiche
+prints, on every row that already carried the paid badge (`paidBadge` falls back to `fraisBadge`).
+
+Red team `scripts/redteam_debloques.py` (PD1-PD9): the stacked table; Plan B run in Node with no profile (no request); the
+bac pro dead end found on real data and read through `voeux.completer`; the fees re-derived with the red team's own reading
+of the fiche lines; the L.AS label read from the layer's own rule; every sampled job page against the app's answer; a phone
+browser check of the five journeys (nightly and on pull requests); 25 seeded bugs, all caught.
