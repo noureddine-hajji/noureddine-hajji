@@ -73,6 +73,7 @@ FEATURE_ENTRY_POINTS = {
     "salaire_metier_tuile": ("app.js", "function metierSalaireTile("),
     "compte_a_rebours": ("app.js", "function calNext("),
     "kit_par_periode": ("app.js", "function kitPhase("),
+    "page_diplome": ("app.js", "async function viewDiplome("),
 }
 
 

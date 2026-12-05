@@ -180,7 +180,8 @@ def sitemap_entries(con) -> list[str]:
     if has:
         paths += [f"/metier/{m}" for (m,) in con.execute("SELECT met_id FROM core.onisep_metier ORDER BY 1").fetchall()]
     from . import legal                                   # sprint Q1: the trust and compliance pages are indexable too
-    return paths + [f"/{s}" for s in legal.SLUGS] + ["/observatoire", "/kit"]       # /kit: PR T9 (owner, 2026-12-03)
+    from . import diplomes                                # owner, 2026-12-05: one page per diploma (two formations or more)
+    return paths + [f"/{s}" for s in legal.SLUGS] + ["/observatoire", "/kit"] + diplomes.sitemap_paths(con)   # /kit: PR T9
 
 
 # ------------------------------------------------------------------------- observatoire (owner, 2026-11-20)

@@ -68,6 +68,7 @@
  "tests/test_outillage.py": 12,
  "tests/test_pages_courtes.py": 5,
  "tests/test_pages_publiques.py": 70,
+ "tests/test_diplomes.py": 150,
  "tests/test_parcours.py": 87,
  "tests/test_partage.py": 0,
  "tests/test_passerelles.py": 357,

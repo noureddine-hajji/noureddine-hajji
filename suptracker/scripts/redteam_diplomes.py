@@ -1,0 +1,609 @@
+"""Red team of the page per diploma (owner, 2026-12-05): « Licence Économie et gestion », every formation side by side.
+
+    python scripts/redteam_diplomes.py [--db PATH] [--real] [--checks DP1,DP2] [--browser]
+
+  DP1 coverage, re-derived: every formation of the latest SIES campaign that the search page's own answer
+      (`carte.formations`, per type) lists with SIES figures is on EXACTLY the page(s) of its mention group(s): one, two for a
+      double licence (groupe + groupe2); no apprenticeship-only offer, no older campaign; every page's counts re-derived
+      (formations, académies, places summed over the published ones, selective and paid counts, median of the official rates);
+      the index counts each formation once per type (a double licence is on two pages)
+  DP2 figures as published: each row's official access rate, places and admits = core.formation_year of the latest campaign
+      (a fresh SQL read), paid = the contracts of planb.PAID_CONTRACTS; the printed cells = an independent French formatter
+  DP3 order and addresses: rows ordered by académie, town, establishment, code (an independent accent-free key), never by a
+      figure; every slug matches [a-z0-9-], unique per type, round-trips to its page; two labels with one slug are told apart
+      (« -2 »); hostile slugs (../, <a>, upper case, too long, empty) = no page; sitemap = /diplomes + every page of >= 2
+      formations, a page of one formation is noindex
+  DP4 the rendering: one h1 = the page's name, the caveat (« pas des chances d'admission »), « chance » only denied, no
+      « doublette »; a stacked table (stack-head, EVERY row cell labelled), académie heads in order, each once, the access rate
+      labelled « officiel », the median « calcul SupCompass »; « privé payant » badges = the paid count; same-words rows carry
+      their n° Parcoursup; a crafted page with hostile labels is escaped everywhere (body, title, description, JSON-LD)
+  DP5 served: /diplome/<type>/<group> GET 200 and HEAD 200 without a body, canonical, ItemList JSON-LD whose items are the rows,
+      PAGE cache; an unknown page = 404 never cached; /diplomes lists every page; /api/diplome/… = the page's own article (one
+      rendering); /api/formation carries the formation's page(s); the router (Node: pathRoute) opens /diplome/a/b and /diplomes
+      and nothing else; « diplome » in analytics.ROUTES and TAB_OF
+  DP6 « Voir sur la carte et filtrer »: the link is the search page's shared-search address with exactly this type and this
+      mention group (decoded independently), a group the search page's mention filter offers (carte.facets)
+  DP7 twins: ACAD_LABEL, PAID_TXT, PAID_HELP = app.js; acad_de = app.js acadDe (Node) on every académie; « Dans la même
+      discipline » lists licence / L.AS / double licence pages of the same discipline only (DL_DISCIPLINE spelling), never itself
+  DP8 mutation test: every seeded bug in DP1-DP7 is caught by the check it targets (a mutant whose case the warehouse lacks,
+      e.g. double licences in the synthetic fixture, is said « n/a »)
+  DP9 (--browser): light, dark and phone: one h1, no horizontal scroll, 0 JS errors; the formation page's « … partout en France »
+      opens the page inside the app; « Voir sur la carte » opens the search page with the page's formations (paid ones said
+      hidden), its count = the page's free formations
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import html as H
+import json
+import os
+import re
+import shutil
+import socket
+import statistics
+import subprocess
+import sys
+import time
+import unicodedata
+from pathlib import Path
+from urllib.parse import parse_qsl, unquote
+
+import duckdb
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+import nodefile  # noqa: E402
+
+from suptracker import carte as CA  # noqa: E402
+from suptracker import diplomes as DP  # noqa: E402
+from suptracker import planb as PB  # noqa: E402
+
+CHECKS = []
+APP_JS = ROOT / "suptracker" / "static" / "app.js"
+HOSTILE = '<script>alert("x")</script> & \'q\''
+
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+class Ctx:
+    def __init__(self, db: Path, real: bool = False, browser: bool = False):
+        self.db, self.real, self.browser = db, real, browser
+        self.js = APP_JS.read_text()
+        self.dp = DP
+        self._con = None
+
+    @property
+    def con(self):
+        if self._con is None:
+            self._con = duckdb.connect(str(self.db), read_only=True)
+        return self._con
+
+
+def fold(s) -> str:
+    """Independent accent-free key: NFD, combining marks off, case off, spaces collapsed."""
+    s = unicodedata.normalize("NFD", s or "")
+    s = "".join(ch for ch in s if not unicodedata.combining(ch)).lower()
+    return " ".join(s.split())
+
+
+def fr(x, pct=False):
+    if x is None:
+        return "—"
+    if isinstance(x, float) and x.is_integer():
+        x = int(x)
+    s = f"{x:,}".replace(",", "\u202f") if isinstance(x, int) else f"{x:.1f}".replace(".", ",")
+    return f"{s} %" if pct else s
+
+
+def pages(c: Ctx) -> list[dict]:
+    cat = c.dp.catalogue(c.con)
+    return [c.dp.page(c.con, *g["url"].split("/")[2:]) for t in cat["types"] for g in t["groupes"]]
+
+
+# ------------------------------------------------------------------------------------------------------ DP1 coverage
+@check("DP1 coverage: every latest-campaign SIES formation on exactly its group's page(s), counts re-derived")
+def dp1(c: Ctx):
+    con, bad = c.con, []
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    want: dict = {}
+    for d in sorted(x["label"] for x in CA.facets(con)["diplomes"]):
+        lay = CA.formations(con, d) or {"formations": []}
+        for x in lay["formations"]:
+            if x.get("stats") is not True:
+                continue
+            for g in {x["groupe"], x.get("groupe2")} - {None}:
+                want.setdefault(x["cod_aff_form"], set()).add((d, g))
+    sies = {c_ for (c_,) in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ?", [latest]).fetchall()}
+    got: dict = {}
+    ps = pages(c)
+    for p in ps:
+        if p is None:
+            bad.append("a catalogue address opens no page")
+            continue
+        for r in p["formations"]:
+            got.setdefault(r["cod"], []).append((p["diplome"], p["groupe"]))
+        rates = [r["taux"] for r in p["formations"] if r["taux"] is not None]
+        places = [r["places"] for r in p["formations"] if r["places"] is not None]
+        exp = {"n": len(p["formations"]), "academies": len({r["academie"] for r in p["formations"] if r["academie"]}),
+               "places": sum(places) if places else None, "selectives": sum(1 for r in p["formations"] if r["selective"]),
+               "payants": sum(1 for r in p["formations"] if r["payant"]),
+               "taux_median": statistics.median(rates) if rates else None}
+        diff = {k: (p[k], v) for k, v in exp.items() if p[k] != v}
+        if diff:
+            bad.append((p["url"], diff))
+    for cod, ks in got.items():
+        if len(ks) != len(set(ks)):
+            bad.append((cod, "twice on one page"))
+        if set(ks) != want.get(cod, set()):
+            bad.append((cod, "pages", sorted(ks), sorted(want.get(cod, set()))))
+    missing = set(want) - set(got)
+    if missing:
+        bad.append(("formations on no page", sorted(missing)[:5], len(missing)))
+    if set(got) - sies:
+        bad.append(("not of the latest campaign", sorted(set(got) - sies)[:5]))
+    if sies - set(got):
+        bad.append(("latest-campaign formations listed nowhere", sorted(sies - set(got))[:5], len(sies - set(got))))
+    per_type: dict = {}
+    for p in ps:
+        if p:
+            per_type.setdefault(p["diplome"], set()).update(r["cod"] for r in p["formations"])
+    for t in c.dp.catalogue(con)["types"]:
+        if t["n"] != len(per_type.get(t["diplome"], ())):
+            bad.append(("index count", t["diplome"], t["n"], len(per_type.get(t["diplome"], ()))))
+    two = sum(1 for ks in got.values() if len(ks) == 2)
+    return not bad, f"{len(ps)} pages, {len(got)} formations ({two} on two pages); problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------ DP2 figures
+@check("DP2 figures as published: rate, places, admits = core.formation_year (latest), paid contracts, printed cells")
+def dp2(c: Ctx):
+    con, bad = c.con, []
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    pub = {r[0]: r[1:] for r in con.execute("""SELECT cod_aff_form, taux_acces_ens, capa_fin, acc_tot, contrat_etab, select_form
+                                                FROM core.formation_year WHERE session = ?""", [latest]).fetchall()}
+    n = 0
+    for p in pages(c):
+        body = c.dp.body(p)
+        for r in p["formations"]:
+            n += 1
+            t, cap, acc, contrat, sel = pub[r["cod"]]
+            if (r["taux"], r["places"], r["admis"]) != (t, cap, acc):
+                bad.append((r["cod"], (r["taux"], r["places"], r["admis"]), (t, cap, acc)))
+            if r["payant"] != (contrat in PB.PAID_CONTRACTS) and not (r["statut"] == "prive_app"):
+                bad.append((r["cod"], "paid", r["payant"], contrat))
+            if r["selective"] != (sel == "formation sélective"):
+                bad.append((r["cod"], "selective"))
+            m = re.search(rf'<a href="/formation/{r["cod"]}">.*?</tr>', body, re.S)
+            row = m.group(0) if m else ""
+            cells = re.findall(r'data-label="(Taux d&#x27;accès officiel|Places|Admis)">(.*?)</td>', row)
+            exp = [fr(t, True) if t is not None else "non publié", fr(cap), fr(acc)]
+            if [v for _, v in cells] != exp:
+                bad.append((r["cod"], "cells", cells, exp))
+    return not bad, f"{n} rows checked; problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------ DP3 order, slugs
+BAD_SLUGS = [("..", "x"), ("licence", "<a>"), ("Licence", "droit"), ("licence", ""), ("", "droit"), ("licence", "a" * 121),
+             ("licence", "droit/../x"), ("licence", "-droit"), ("licence", "droit-")]
+
+
+@check("DP3 order by académie / town / establishment, slugs unique and round-tripping, hostile slugs refused, sitemap")
+def dp3(c: Ctx):
+    con, bad = c.con, []
+    acad = lambda a: fold(DP.ACAD_LABEL.get(a, a) if a else "")  # noqa: E731
+    for p in pages(c):
+        keys = [(acad(r["academie"]), fold(r["ville"]), fold(r["etablissement"]), r["cod"]) for r in p["formations"]]
+        if keys != sorted(keys):
+            bad.append((p["url"], "order"))
+        if not (re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", p["slug"][0]) and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", p["slug"][1])):
+            bad.append((p["url"], "slug"))
+        back = c.dp.page(con, *p["slug"])
+        if not back or (back["diplome"], back["groupe"]) != (p["diplome"], p["groupe"]):
+            bad.append((p["url"], "round trip"))
+        if p["indexable"] != (p["n"] >= 2):
+            bad.append((p["url"], "indexable", p["n"]))
+    cat = c.dp.catalogue(con)
+    urls = [g["url"] for t in cat["types"] for g in t["groupes"]]
+    if len(urls) != len(set(urls)):
+        bad.append("two pages, one address")
+    for t, g in BAD_SLUGS:
+        if c.dp.page(con, t, g) is not None:
+            bad.append(("hostile slug opened a page", t, g))
+    u = c.dp._unique(["Économie", "Economie", "Gestion"])
+    if sorted(u.values()) != ["economie", "economie-2", "gestion"]:
+        bad.append(("collision", u))
+    if c.dp.slug("Économie et gestion") != "economie-et-gestion" or c.dp.slug("L'Été — <a>") != "l-ete-a":
+        bad.append(("slug", c.dp.slug("Économie et gestion"), c.dp.slug("L'Été — <a>")))
+    sm = c.dp.sitemap_paths(con)
+    exp = ["/diplomes"] + sorted(g["url"] for t in cat["types"] for g in t["groupes"] if g["n"] >= 2)
+    if sm != exp:
+        bad.append(("sitemap", len(sm), len(exp)))
+    return not bad, f"{len(urls)} addresses, sitemap {len(sm)}; problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------ DP4 rendering
+def text_of(s: str) -> str:
+    return H.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s)))
+
+
+def crafted() -> dict:
+    row = lambda cod, acad, payant, taux: {"cod": cod, "etablissement": HOSTILE, "ville": HOSTILE, "academie": acad,  # noqa: E731
+                                          "formation": HOSTILE, "statut": "prive" if payant else "public", "payant": payant,
+                                          "selective": True, "taux": taux, "places": 1234, "admis": 7, "precision": HOSTILE}
+    rows = [row("11", "Aix-Marseille", False, 12.5), row("12", "Aix-Marseille", True, None), row("13", HOSTILE, False, 100.0)]
+    return {"diplome": HOSTILE, "groupe": HOSTILE, "slug": ["x", "y"], "url": "/diplome/x/y", "session": 2025, "formations": rows,
+            "n": 3, "academies": 2, "places": 3702, "places_n": 3, "selectives": 3, "payants": 1, "taux_median": 56.25, "taux_n": 2,
+            "indexable": True, "voisins": [{"diplome": "Licence", "groupe": HOSTILE, "url": "/diplome/licence/z", "n": 2}],
+            "carte": "/#/recherche/x"}
+
+
+def body_ok(c: Ctx, p: dict) -> list:
+    bad = []
+    b = c.dp.body(p)
+    t = text_of(b)
+    h1 = re.findall(r"<h1[^>]*>(.*?)</h1>", b, re.S)
+    if len(h1) != 1 or text_of(h1[0]).strip() != c.dp.name(p):
+        bad.append(("h1", h1[:2]))
+    if "pas des chances d'admission" not in t:
+        bad.append("caveat")
+    for m in re.finditer(r"(?i)\bchances?\b", t):
+        if not re.search(r"pas (des|votre) chances?|pas votre chance", t[max(0, m.start() - 20):m.end()]):
+            bad.append(("chance", t[max(0, m.start() - 40):m.end() + 20]))
+    if re.search(r"(?i)doublette", t):
+        bad.append("doublette")
+    if "table class=\"stack dp-table\"" not in b or 'class="stack-head"' not in b:
+        bad.append("not a stacked table")
+    for tr in re.findall(r"<tr>(.*?)</tr>", b, re.S):
+        tds = re.findall(r"<td([^>]*)>", tr)
+        if len(tds) != 6 or any("data-label=" not in a for a in tds):
+            bad.append(("cell without label", tr[:80]))
+    heads = [text_of(x) for x in re.findall(r'<tr class="dp-acad"><th[^>]*>(.*?)</th></tr>', b, re.S)]
+    order = []
+    for r in p["formations"]:
+        if not order or order[-1] != r["academie"]:
+            order.append(r["academie"])
+    if len(heads) != len(order) or len(heads) != len(set(heads)):
+        bad.append(("académie heads", heads[:3], len(order)))
+    if "Taux d'accès officiel" not in t or "calcul SupCompass" not in t:
+        bad.append("labels: officiel / calcul SupCompass")
+    if b.count(f">{c.dp.PAID_TXT}</span>") != p["payants"]:
+        bad.append(("paid badges", b.count(f">{c.dp.PAID_TXT}</span>"), p["payants"]))
+    seen: dict = {}
+    for r in p["formations"]:
+        k = (r["etablissement"], r["ville"], r["formation"], r.get("precision"))
+        seen[k] = seen.get(k, 0) + 1
+    for r in p["formations"]:
+        if seen[(r["etablissement"], r["ville"], r["formation"], r.get("precision"))] > 1 and f"n° Parcoursup {r['cod']}" not in t:
+            bad.append((r["cod"], "same words, no code"))
+    return bad
+
+
+@check("DP4 rendering: one h1, caveat, stacked labelled table, académie heads, labels, paid badges, hostile labels escaped")
+def dp4(c: Ctx):
+    bad = []
+    ps = pages(c)
+    for p in ps:
+        bad += [(p["url"], x) for x in body_ok(c, p)]
+    k = crafted()
+    if "<script>" in c.dp.body(k) or "&#x27;q&#x27;" not in c.dp.body(k):
+        bad.append("hostile label not escaped")
+    from suptracker import seo as SEO
+    if "<script>alert" in SEO.json_ld(c.dp.ld(k, "https://x/y", "https://x")):
+        bad.append("JSON-LD not escaped")
+    bad += [("crafted", x) for x in body_ok(c, k) if x not in ("caveat",)]
+    return not bad, f"{len(ps)} pages rendered; problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------ DP5 served
+NODE_ROUTE = r"""
+const src = require('fs').readFileSync(process.argv[1], 'utf8');
+const a = src.indexOf('function pathRoute('), b = src.indexOf('\n}\n', a) + 2;
+const pathRoute = new Function(src.slice(a, b) + '\nreturn pathRoute;')();
+const cases = [["/diplome/licence/economie-et-gestion", ""], ["/diplome/a/b/", ""], ["/diplomes", ""], ["/diplomes/", ""],
+  ["/diplome/Licence/droit", ""], ["/diplome/licence", ""], ["/diplome/a/b/c", ""], ["/diplome/a/b", "#/voeux"], ["/diplome/a_b/c", ""]];
+process.stdout.write(JSON.stringify(cases.map(([p, h]) => pathRoute(p, h))));
+"""
+
+
+@check("DP5 served: GET/HEAD, canonical, ItemList, PAGE cache, 404, /diplomes, one rendering for the app, router, analytics")
+def dp5(c: Ctx):
+    import redteam_seo as RS
+    from suptracker import analytics as A
+    from suptracker import cache as CACHE
+    bad = []
+    p = max(pages(c), key=lambda x: (x["n"] >= 2, x["payants"] > 0, -abs(x["n"] - 50)))
+    with RS.client(c.db) as (cl, _api):
+        r = cl.get(p["url"], headers={"host": "supcompass.test"})
+        hd = cl.head(p["url"])
+        nf = cl.get("/diplome/licence/nexiste-pas")
+        idx = cl.get("/diplomes")
+        ap = cl.get(f"/api/diplome/{p['slug'][0]}/{p['slug'][1]}").json()
+        ap404 = cl.get("/api/diplome/x/y").status_code
+        cod = p["formations"][0]["cod"]
+        fo = cl.get(f"/api/formation/{cod}").json()
+    t = r.text
+    if r.status_code != 200 or hd.status_code != 200 or hd.content:
+        bad.append(("status", r.status_code, hd.status_code))
+    if f'<link rel="canonical" href="https://supcompass.test{p["url"]}">' not in t:
+        bad.append("canonical")
+    if t.count("<h1") != 1 or "noindex" in t:
+        bad.append("h1 / noindex")
+    ld = [json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', t, re.S)]
+    items = [x for x in ld if x.get("@type") == "ItemList"]
+    if not items or [i["url"].rsplit("/", 1)[1] for i in items[0]["itemListElement"]] != [x["cod"] for x in p["formations"]]:
+        bad.append("ItemList")
+    pol = CACHE.policy(p["url"])
+    if not pol or pol[0] != CACHE.PAGE or r.headers.get("cache-control") != CACHE.PAGE:
+        bad.append(("cache", r.headers.get("cache-control")))
+    if nf.status_code != 404 or "s-maxage" in (nf.headers.get("cache-control") or ""):
+        bad.append(("unknown page", nf.status_code, nf.headers.get("cache-control")))
+    if idx.status_code != 200 or idx.text.count("/diplome/") < len(c.dp.sitemap_paths(c.con)) - 1:
+        bad.append("index lists every page")
+    art = t[t.index('<article class="seo dp" data-seo="diplome"'):t.index("</article>") + len("</article>")]
+    if ap.get("html", "").strip() != art.strip() or ap404 != 404:
+        bad.append("the app's html is not the page's")
+    if p["url"] not in [x["url"] for x in fo.get("diplomes", [])]:
+        bad.append(("formation page link", cod, fo.get("diplomes")))
+    if shutil.which("node"):
+        r2 = nodefile.run(["node", "-e", NODE_ROUTE, str(APP_JS)], capture_output=True, text=True, timeout=60)
+        got = json.loads(r2.stdout) if not r2.returncode else r2.stderr[-200:]
+        if got != ["/diplome/licence/economie-et-gestion", "/diplome/a/b", "/diplomes", "/diplomes", None, None, None, None, None]:
+            bad.append(("pathRoute", got))
+    if "diplome" not in A.ROUTES or 'diplome: "home"' not in c.js or 'diplome: "diplome"' not in c.js:
+        bad.append("analytics route / TAB_OF / ROUTE_NAME")
+    if 'if (a === "diplome") return await viewDiplome(' not in c.js:
+        bad.append("router")
+    return not bad, f"{p['url']} ({p['n']} formations); problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------ DP6 map link
+@check("DP6 the map link selects exactly this type and this group, one the search page's mention filter offers")
+def dp6(c: Ctx):
+    bad = []
+    fac = {d["label"]: {m["label"] for m in d["mentions"]} for d in CA.facets(c.con)["diplomes"]}
+    for p in pages(c):
+        link = p["carte"]
+        if not link.startswith("/#/recherche/"):
+            bad.append((p["url"], link))
+            continue
+        qs = parse_qsl(unquote(link[len("/#/recherche/"):]))
+        if qs != [("d", p["diplome"]), ("m", f"{p['diplome']}::{p['groupe']}")]:
+            bad.append((p["url"], qs))
+        if p["groupe"] not in fac.get(p["diplome"], set()):
+            bad.append((p["url"], "group not offered by the search page"))
+        if f'href="{H.escape(link, quote=True)}"' not in c.dp.body(p):
+            bad.append((p["url"], "link not printed"))
+    return not bad, f"problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------ DP7 twins
+NODE_ACAD = r"""
+const src = require('fs').readFileSync(process.argv[1], 'utf8');
+const line = (n) => src.split('\n').find((l) => l.startsWith(n));
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const f = new Function('esc', [line('const ACAD_LABEL'), line('const acadLabel'), line('const acadDe'), line('const PAID_TXT'), line('const PAID_HELP'),
+  'return { ACAD_LABEL, acadDe, PAID_TXT, PAID_HELP };'].join('\n'))(esc);
+const acads = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+process.stdout.write(JSON.stringify({ label: f.ACAD_LABEL, paid: [f.PAID_TXT, f.PAID_HELP], de: acads.map(f.acadDe) }));
+"""
+
+
+@check("DP7 twins: académie labels and « de / d' », paid badge = app.js; « Dans la même discipline » = same discipline only")
+def dp7(c: Ctx):
+    bad = []
+    acads = sorted({r["academie"] for p in pages(c) for r in p["formations"] if r["academie"]}) + ["Besancon", "Etranger", "Orléans-Tours"]
+    if shutil.which("node"):
+        r = nodefile.run(["node", "-e", NODE_ACAD, str(APP_JS)], input=json.dumps(acads), capture_output=True, text=True, timeout=60)
+        if r.returncode:
+            return False, r.stderr[-300:]
+        js = json.loads(r.stdout)
+        if js["label"] != c.dp.ACAD_LABEL or js["paid"] != [c.dp.PAID_TXT, c.dp.PAID_HELP]:
+            bad.append(("constants", js["label"], js["paid"][0]))
+        py = [H.unescape(c.dp.acad_de(a)) for a in acads]
+        jsd = [H.unescape(x) for x in js["de"]]
+        if py != jsd:
+            bad.append(("acadDe", [(a, b) for a, b in zip(py, jsd) if a != b][:3]))
+    fam = ("Licence", "Licence Accès Santé (L.AS)", "Double licence")
+    for p in pages(c):
+        for v in p["voisins"]:
+            if p["diplome"] not in fam or v["diplome"] not in fam or v["url"] == p["url"] \
+                    or CA._dl_discipline(v["groupe"]) != CA._dl_discipline(p["groupe"]):
+                bad.append((p["url"], "neighbour", v["url"]))
+    return not bad, f"{len(acads)} académies; problems {bad[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------------ DP8 mutation test
+MUTANTS = [
+    ("double licence: second discipline dropped", '[x["groupe"]] + ([x["groupe2"]] if x.get("groupe2") else [])', '[x["groupe"]]', ["DP1"], "groupe2"),
+    ("apprenticeship-only offers listed", 'if not x.get("stats"):\n                continue', 'if False:\n                continue', ["DP1"], "offer"),
+    ("sorted by a figure", "key=_row_key)", 'key=lambda x: (-(x.get("taux_acces_ens") or 0), x["cod_aff_form"]))', ["DP3"], None),
+    ("admits of the wrong column", "SELECT cod_aff_form, acc_tot, nb_voe_pp", "SELECT cod_aff_form, acc_neobac, nb_voe_pp", ["DP2"], None),
+    ("index counts a double licence twice", '"n": len(cods[d]),', '"n": sum(x["n"] for x in gs),', ["DP1"], "groupe2"),
+    ("mean in place of the median", "statistics.median(rates)", "statistics.mean(rates)", ["DP1"], None),
+    ("establishment not escaped", '>{e(r["etablissement"])}</a>', '>{r["etablissement"]}</a>', ["DP4"], None),
+    ("figure cells without a label", ' data-label="{e(heads[i])}"', "", ["DP4"], None),
+    ("caveat dropped", "<strong>{e(SEO.CAVEAT)}</strong>", "", ["DP4"], None),
+    ("slug collision kept", 'out[lab] = s if n == 1 else f"{s}-{n}"[:SLUG_MAX]', "out[lab] = s", ["DP3"], None),
+    ("a one-formation page indexed", "INDEX_MIN = 2 ", "INDEX_MIN = 1 ", ["DP3"], "single"),
+    ("paid badge dropped", 'if r["payant"]:\n        return', 'if False:\n        return', ["DP4"], "paid"),
+    ("map link without the group", '("m", f"{d}::{g}")', '("m", g)', ["DP6"], None),
+    ("neighbours of any discipline", "CA._dl_discipline(h) == k]", "True]", ["DP7"], "licence"),
+    ("académie always « de »", 'return f"d\'{SEO.esc(lab)}" if', 'return f"de {SEO.esc(lab)}" if False and', ["DP7"], None),
+    ("same words without the code", '        if seen[(r["etablissement"], r["ville"], r["formation"], r.get("precision"))] > 1:', "        if False:", ["DP4"], "twins"),
+]
+
+
+def _present(c: Ctx, need: str | None) -> bool:
+    if need is None:
+        return True
+    ps = pages(c)
+    if need == "groupe2":
+        return any(p["diplome"] == "Double licence" for p in ps)
+    if need == "offer":
+        return any(any(x.get("stats") is not True for x in (CA.formations(c.con, d["label"]) or {"formations": []})["formations"])
+                   for d in CA.facets(c.con)["diplomes"])
+    if need == "single":
+        return any(p["n"] == 1 for p in ps)
+    if need == "paid":
+        return any(p["payants"] for p in ps)
+    if need == "licence":
+        return sum(1 for p in ps if p["diplome"] in ("Licence", "Licence Accès Santé (L.AS)", "Double licence")) >= 2
+    if need == "twins":
+        return any(len({(r["etablissement"], r["ville"], r["formation"], r.get("precision")) for r in p["formations"]}) < p["n"] for p in ps)
+    return True
+
+
+def _ok(fn, c) -> bool:
+    try:
+        return bool(fn(c)[0])
+    except Exception:  # noqa: BLE001  a crash is not a catch
+        return True
+
+
+@check("DP8 mutation test: every seeded bug in DP1-DP7 is caught by the check it targets")
+def dp8(c: Ctx):
+    import redteam_seo as RS
+    by = {fn.check_name.split()[0]: fn for fn in CHECKS}
+    missed, na = [], []
+    path = ROOT / "suptracker" / "diplomes.py"
+    for name, old, new, targets, need in MUTANTS:
+        if not _present(c, need):
+            na.append(name)
+            continue
+        m = RS.mutated("suptracker._mutdp", path, old, new)
+        if m is None:
+            missed.append(f"{name} (anchor gone)")
+            continue
+        saved = c.dp
+        c.dp = m
+        try:
+            if all(_ok(by[t], c) for t in targets):
+                missed.append(name)
+        finally:
+            c.dp = saved
+            sys.modules.pop("suptracker._mutdp", None)
+    n = len(MUTANTS) - len(na)
+    return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; n/a {na}" if na else "") + (f"; missed {missed}" if missed else "")
+
+
+# ------------------------------------------------------------------------------------------------------ DP9 browser
+BROWSER = r"""
+const { chromium, devices } = require('playwright');
+(async () => {
+  const [base, url, cod] = process.argv.slice(2);
+  const b = await chromium.launch(); const errs = []; const out = {};
+  for (const [name, opts] of [['light', { viewport: { width: 1280, height: 900 } }], ['dark', { viewport: { width: 1280, height: 900 }, colorScheme: 'dark' }],
+                              ['phone', { ...devices['Pixel 5'] }]]) {
+    const ctx = await b.newContext(opts); const p = await ctx.newPage();
+    p.on('pageerror', (e) => errs.push(name + ' ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(name + ' ' + m.text()); });
+    await p.goto(base + url); await p.waitForSelector('[data-seo="diplome"] h1'); await p.waitForTimeout(800);
+    out[name] = await p.evaluate(() => ({ h1: document.querySelectorAll('h1').length, hs: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      title: document.title }));
+    await ctx.close();
+  }
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage();
+  p.on('pageerror', (e) => errs.push('nav ' + e.message));
+  await p.goto(base + '/#/f/' + cod); await p.waitForSelector('.fhead-links a[href^="#/diplome/"]', { timeout: 60000 });
+  await p.click(`.fhead-links a[href="#${url}"]`); await p.waitForSelector('[data-seo="diplome"] h1', { timeout: 60000 });
+  out.nav = await p.evaluate(() => [location.hash, document.querySelector('h1').textContent]);
+  await p.click('[data-seo="diplome"] a.btnlink.primary');
+  await p.waitForFunction(() => /\d+ formations? correspondant/.test(document.body.innerText) || /Aucune formation/.test(document.body.innerText), null, { timeout: 90000 });
+  out.carte = await p.evaluate(() => [(document.body.innerText.match(/(\d+) formations? correspondant/) || [])[1],
+    (document.body.innerText.match(/(\d+) formations? d.établissements privés payants masquées/) || [])[1]]);
+  out.errs = errs; console.log(JSON.stringify(out)); await b.close();
+})();
+"""
+
+
+@contextlib.contextmanager
+def server(db: Path):
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "suptracker.api:app", "--port", str(port), "--log-level", "warning"],
+                           cwd=str(ROOT), env={**os.environ, "SUPTRACKER_DB": str(db)})
+    try:
+        for _ in range(120):
+            try:
+                socket.create_connection(("127.0.0.1", port), 0.5).close()
+                break
+            except OSError:
+                time.sleep(0.5)
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        srv.terminate()
+
+
+@check("DP9 browser (--browser): light, dark, phone; the formation page's link and the map link inside the app")
+def dp9(c: Ctx):
+    node_ = shutil.which("node")
+    if not c.browser or not node_:
+        return True, "skipped (no --browser)"
+    ps = [p for p in pages(c) if p["n"] >= 2]
+    p = max(ps, key=lambda x: (x["payants"] > 0 and x["n"] - x["payants"] > 0, x["diplome"] == "Licence", -abs(x["n"] - 60)))
+    cod = p["formations"][0]["cod"]
+    with server(c.db) as base:
+        tmp = Path(__file__).with_name(f".dp9_{os.getpid()}.js")
+        tmp.write_text(BROWSER)
+        try:
+            r = subprocess.run([node_, str(tmp), base, p["url"], cod], capture_output=True, text=True, timeout=400, cwd=str(ROOT))
+        finally:
+            tmp.unlink(missing_ok=True)
+    if r.returncode:
+        return False, r.stderr[-400:]
+    m = json.loads(r.stdout.strip().splitlines()[-1])
+    bad = []
+    for k in ("light", "dark", "phone"):
+        if m[k]["h1"] != 1 or m[k]["hs"]:
+            bad.append((k, m[k]))
+    if m["nav"] != [f"#{p['url']}", DP.name(p)]:
+        bad.append(("formation page link", m["nav"]))
+    free, paid = p["n"] - p["payants"], p["payants"]
+    if m["carte"][0] != str(free) or (paid and m["carte"][1] != str(paid)):
+        bad.append(("map", m["carte"], free, paid))
+    if m["errs"]:
+        bad.append(("errors", m["errs"][:2]))
+    return not bad, f"{p['url']}: map {m['carte']}; problems {bad[:3]}"
+
+
+def run(db: Path | None = None, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:
+    c = Ctx(db or ROOT / "data" / "suptracker.duckdb", real, browser)
+    out = []
+    for fn in CHECKS:
+        if checks and fn.check_name.split()[0] not in checks:
+            continue
+        t = time.time()
+        try:
+            ok, detail = fn(c)
+        except Exception as e:  # noqa: BLE001
+            ok, detail = False, f"error {type(e).__name__}: {e}"
+        out.append({"check": fn.check_name, "ok": ok, "detail": detail, "s": round(time.time() - t, 1)})
+    if c._con is not None:
+        c._con.close()
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--db", type=Path, default=ROOT / "data" / "suptracker.duckdb")
+    ap.add_argument("--real", action="store_true")
+    ap.add_argument("--browser", action="store_true")
+    ap.add_argument("--checks", default="")
+    a = ap.parse_args(argv)
+    res = run(a.db, a.real, set(filter(None, a.checks.split(","))) or None, a.browser)
+    for r in res:
+        print(("PASS" if r["ok"] else "FAIL"), r["check"], "—", r["detail"], f"({r['s']} s)")
+    return 0 if all(r["ok"] for r in res) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

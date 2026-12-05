@@ -6277,3 +6277,25 @@ the « Votre zone » tile of L'essentiel opens it). The explanation is the zone'
   again), every reason, rounding at the thresholds, escaping; no explanation when the reading differs; on the warehouse, every row of
   sampled types for the three bacs, with and without an average, against `journey.stage2` (2,492 rows on 2026-12-04, no difference);
   the page's wiring; the words (vouvoiement, no chance, sentences of at most 30 words); a browser check (nightly, ZW7); 21 mutants.
+
+## Une page par diplôme (owner, 5 December 2026)
+
+« Licence Économie et gestion », « BTS Management commercial opérationnel »: each diploma has its own page, indexable by a search
+engine (`/diplome/<type>/<mention>`, list `/diplomes`), with every formation of the latest campaign and its published figures side by
+side. It answers a search drowned in double licences, and brings visitors from search engines.
+
+- **The search page's own groups.** A page = one type of diploma and one mention group of the search page's mention filter
+  (`carte.diplome_of`, `carte.groupes_of`, read from the map layer): a double licence is listed under each of its two disciplines.
+  Only SIES formations of the latest campaign (apprenticeship-only offers stay on the map). 468 pages on 2026-12-05 (14,252
+  formations, 215 on two pages); a page of one formation is kept but `noindex` and out of the sitemap (384 addresses).
+- **Published figures, never a ranking.** Official access rate, places and admits as published (`core.formation_year`), rows by
+  académie, town, establishment, never by a figure. The summary counts formations, académies and places, and gives the median of the
+  official rates labelled « calcul SupCompass ». Paid private formations carry the site's « privé payant » badge. A formation's own
+  title is printed when it says more than the page's name; twins SIES prints with the same words carry their n° Parcoursup.
+- **One rendering.** `diplomes.body` writes the page once: the server's indexable page and the app (`#/diplome/…` through
+  `/api/diplome/…`, as the legal pages) print the same HTML. « Voir sur la carte et filtrer » opens the search page with this type and
+  this group ticked (its shared-search address). « Dans la même discipline » links the licence, L.AS and double licence pages of the
+  same discipline. The formation page links its diploma page(s) (« … partout en France »).
+- **Red team** `scripts/redteam_diplomes.py` (DP1-DP9): coverage re-derived from the search page's own answer, figures against a
+  fresh SQL read and an independent formatter, order and addresses, escaping, the served pages (canonical, ItemList, cache, 404, the
+  router), the map link, the twins with app.js, 15 mutants; DP9 (browser, nightly) follows the formation page's link and the map link.
