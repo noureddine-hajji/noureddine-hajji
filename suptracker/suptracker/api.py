@@ -73,6 +73,7 @@ from . import contact as CT
 from . import projet as PRJ
 from . import liste as LST
 from . import apres_juin as AJ
+from . import diplomes as DIP
 from . import multiples as MU
 from . import handicap as HA
 from . import immersion as IMM
@@ -868,6 +869,8 @@ def formation(cod: str, session: int | None = None):
             "doublettes": DBL.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             # sprint "Rapports publics": this formation's own report (doublettes as published, the jury's criteria and texts)
             "rapport": RP.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
+            # owner, 2026-12-05: the diploma page(s) listing this formation (latest campaign only; two for a double licence)
+            "diplomes": DIP.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # the verified reports of similar formations (same diploma and mention), read where the own report lacks a part
             "semblables": SB.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             # the evaluation grid (field weights, criteria and their importance) and the expected skills, as the LIVE
@@ -1758,6 +1761,38 @@ def observatoire_page(request: Request):
     src = next(x["url"] for x in SRC.SOURCES if x["key"] == "parcoursup")
     head = SEO.head_tags(SEO.observatoire_title(d), SEO.observatoire_description(d), url, True, SEO.observatoire_ld(d, url, src))
     return Response(SEO.page(_shell(), head, SEO.observatoire_body(d)), media_type="text/html")
+
+
+@app.api_route("/diplome/{t}/{g}", methods=["GET", "HEAD"], include_in_schema=False)
+def diplome_page(t: str, g: str, request: Request):
+    """Owner, 2026-12-05: one indexable page per diploma (type + mention group), every formation with its published figures."""
+    d = DIP.page(_con().cursor(), t, g)
+    if d is None:
+        return _html_404(request, "Ce diplôme n'existe pas dans la dernière campagne Parcoursup publiée.")
+    base = _base(request)
+    head = SEO.head_tags(DIP.title(d), DIP.description(d), base + d["url"], d["indexable"], DIP.ld(d, base + d["url"], base))
+    return Response(SEO.page(_shell(), head, DIP.body(d)), media_type="text/html")
+
+
+@app.api_route("/diplomes", methods=["GET", "HEAD"], include_in_schema=False)
+def diplomes_page(request: Request):
+    c = DIP.catalogue(_con().cursor())
+    head = SEO.head_tags(DIP.index_title(c), DIP.index_description(c), _base(request) + "/diplomes", True, None)
+    return Response(SEO.page(_shell(), head, DIP.index_body(c)), media_type="text/html")
+
+
+@app.get("/api/diplome/{t}/{g}")
+def diplome_api(t: str, g: str):
+    """The app's #/diplome/… view: the SAME html as the indexable page (rendered once, diplomes.body)."""
+    d = DIP.page(_con().cursor(), t, g)
+    if d is None:
+        raise HTTPException(404, "diplôme inconnu")
+    return {"titre": DIP.name(d), "html": DIP.body(d)}
+
+
+@app.get("/api/diplomes")
+def diplomes_api():
+    return {"html": DIP.index_body(DIP.catalogue(_con().cursor()))}
 
 
 @app.api_route("/kit", methods=["GET", "HEAD"], include_in_schema=False)

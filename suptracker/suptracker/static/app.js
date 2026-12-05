@@ -3961,7 +3961,7 @@ async function viewFormation(cod, session, refresh) {
   ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(absenteText(d.carte.session))}</div>` : ""}
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
-      · <a href="#/evolution/${encodeURIComponent(r.cod_aff_form)}">Évolution 4 ans →</a>
+      · <a href="#/evolution/${encodeURIComponent(r.cod_aff_form)}">Évolution 4 ans →</a>${diplomeLinks(d.diplomes)}
       · <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">Fiche Parcoursup ↗</a>${geo}</p>
   ${tabbed("fiche", [
     ["admission", "Y entrer", `
@@ -8044,6 +8044,33 @@ async function viewInfo(slug, code) {
 }
 // lot 1, PR 12 (Sarah: « le ton est lycéen, l'aide commence par le professeur principal »): outside terminale the help page
 // opens on the adults' services (same page, same text, only the order changes; the server page stays the same for everyone)
+// owner, 2026-12-05: one page per diploma (diplomes.py). The page is rendered ONCE, by the server: opened at its indexable
+// address the server's article stays; reached inside the app, the same html comes from /api/diplome/… (escaped there).
+const DIPLOME_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// the formation page links its diploma page(s): one, two for a double licence (one per discipline), named by the group
+const diplomeLinks = (ps) => (Array.isArray(ps) ? ps : []).filter((x) => x && /^\/diplome\/[a-z0-9-]+\/[a-z0-9-]+$/.test(x.url))
+  .map((x) => ` · <a href="#${esc(x.url)}">${esc(x.groupe)} partout en France →</a>`).join("");
+async function viewDiplome(t, g) {
+  const key = `${t}/${g}`;
+  const kept = $view.querySelector('[data-seo="diplome"]');
+  if (!kept || kept.dataset.key !== key) {
+    if (!DIPLOME_SLUG.test(t) || !DIPLOME_SLUG.test(g)) throw new Error("Ce diplôme n'existe pas dans la dernière campagne Parcoursup publiée.");
+    $view.innerHTML = `<h1>Diplôme</h1><p class="muted">chargement…</p>`;
+    const p = await api(`/api/diplome/${t}/${g}`);
+    if (location.hash !== `#/diplome/${key}` && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`) return;
+    $view.innerHTML = p.html;
+  }
+  $view.dataset.rendered = "diplome";
+}
+async function viewDiplomes() {
+  if (!$view.querySelector('[data-seo="diplomes"]')) {
+    $view.innerHTML = `<h1>Tous les diplômes</h1><p class="muted">chargement…</p>`;
+    const p = await api("/api/diplomes");
+    if (!/^#\/diplomes\/?$/.test(location.hash) && pathRoute(location.pathname, location.hash) !== "/diplomes") return;
+    $view.innerHTML = p.html;
+  }
+  $view.dataset.rendered = "diplomes";
+}
 function aideAdultesFirst() {
   const art = $view.querySelector("article.legal"), h = art && art.querySelector("#aide-adultes"), first = art && art.querySelector("section.aide-service");
   if (!h || !first || h.dataset.moved) return;
@@ -8113,7 +8140,7 @@ const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolutio
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
-  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier" };
+  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", diplomes: "home" };
 const COMP_TABS = ["compare", "chiffres", "glossaire"];   // "Comprendre" on a wide screen (PR T7: the five pages behind « chiffres »)
 const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];                                                   // "Plus" on a phone
 function markTab(tab) {
@@ -8140,7 +8167,7 @@ const ROUTE_NAME = { info: "info", s: "search", recherche: "search", f: "fiche",
   qualite: "qualite", parcours: "parcours", stats: "stats", glossaire: "glossaire", voeux: "voeux", metiers: "metiers", carte: "carte",
   comprendre: "comprendre", selectivite: "selectivite", observatoire: "observatoire", reorientation: "reorientation", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "premiere", liste: "liste", profil: "profil", guide: "guide", projet: "projet",
-  "portes-ouvertes": "portesouvertes", transfert: "transfert", kit: "kit", "apres-juin": "apresjuin" };
+  "portes-ouvertes": "portesouvertes", transfert: "transfert", kit: "kit", "apres-juin": "apresjuin", diplome: "diplome", diplomes: "diplome" };
 // Sprint 17: a formation or job opened at its indexable address (/formation/<code>, /metier/<id>) is the same view as its
 // hash route; once the visitor navigates inside the app, the address goes back to "/#/…" so links stay the usual ones.
 function pathRoute(pathname, hash) {
@@ -8150,6 +8177,9 @@ function pathRoute(pathname, hash) {
   const m = /^\/metier\/(MET\.\d{1,6})\/?$/.exec(pathname);
   if (m) return `/metiers/${m[1]}`;
   if (/^\/observatoire\/?$/.test(pathname)) return "/observatoire";                     // owner, 2026-11-20: indexable
+  const dp = /^\/diplome\/([a-z0-9-]{1,120})\/([a-z0-9-]{1,120})\/?$/.exec(pathname);       // owner, 2026-12-05: one page per diploma
+  if (dp) return `/diplome/${dp[1]}/${dp[2]}`;
+  if (/^\/diplomes\/?$/.test(pathname)) return "/diplomes";
   if (/^\/kit\/?$/.test(pathname)) return "/kit";                                       // PR T9 (owner, 2026-12-03): the public kit
   const i = /^\/(a-propos|contact|mentions-legales|confidentialite|accessibilite|aide|nos-chiffres|robustesse)\/?$/.exec(pathname);   // sprint Q1, Q4
   if (i) return `/info/${i[1]}`;
@@ -8265,6 +8295,8 @@ async function routeView(a, b, c) {
     if (a === "liste") return await viewListe(b || "", c || "");
     if (a === "transfert") return await viewTransfert(b || "");
     if (a === "kit") return await viewKit();
+    if (a === "diplome") return await viewDiplome(b || "", c || "");
+    if (a === "diplomes") return await viewDiplomes();
     if (a === "guide") return await viewGuide();
     if (a === "projet") return await viewProjet(b || "");
     if (a === "portes-ouvertes") return await viewPortesOuvertes();

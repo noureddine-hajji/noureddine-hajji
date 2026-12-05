@@ -1328,6 +1328,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (interval or the average's other placement), small cohort, large, or why no zone; values never rounded across a threshold
   (`zwNum`); the badge's own name; `ZONE_NOT_CHANCE` last. The Plan B target carries `lec` (server and `planBLocal`). Never a chance.
   Red team `redteam_zone_pourquoi.py` (ZW1-ZW8; ZW3 = every sampled row vs `journey.stage2`, ZW7 nightly).
+- **Page par diplôme (owner, 2026-12-05).** `diplomes.py`: one indexable page per (type, mention group) of the search page's mention
+  filter (`/diplome/<type-slug>/<group-slug>`, `/diplomes`; slugs accent-free, unique, « -2 » on a collision), built from the map
+  layer (latest campaign, SIES rows only; a double licence on its two disciplines' pages). Rows = published rate, places, admits, by
+  académie / town / establishment, never by a figure; the median of the official rates is labelled « calcul SupCompass »; `privé
+  payant` badge = app.js; a page of one formation is noindex and out of the sitemap. ONE rendering (`diplomes.body`): the server page
+  and `#/diplome/…` (`/api/diplome/…` html, as `/api/page`). The map link = the shared-search address with the type and group;
+  the formation page links its page(s) (`/api/formation` `diplomes`, `diplomeLinks`). Red team `redteam_diplomes.py` (DP1-DP9; DP9 nightly).
 - **Phone-light version (owner, 2026-12-04).** On a phone (`narrow()` + `@media (max-width: 720px)` blocks only; wide unchanged)
   blocks FOLD, never go: header tagline hidden; search card (option B) = official rate, « Vos deux spécialités », « Admis avec votre
   mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo, rob)` fold (per-bac rates, jury, offers, robustesse,
