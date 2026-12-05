@@ -190,14 +190,15 @@ def pick(sem: dict | None, dkey: str | None) -> dict | None:
 
 
 def estimate(series_bg: dict | None, sem: dict | None, dkey: str | None) -> dict | None:
-    """This formation's published bac général proposal rate x (doublette / all bac général) in the similar reports, capped at
-    100 (Python twin of the page's estimateSemblable; same shape as doublettes.estimate)."""
+    """This formation's bac général ESTIMATED ACCESS (sprint A3: the access scale, journey.series_access_sql; its proposal rate
+    before) x (doublette / all bac général) in the similar reports, capped at 100 (Python twin of the page's estimateSemblable;
+    same shape as doublettes.estimate)."""
     x = pick(sem, dkey)
-    if not x or not series_bg or series_bg.get("taux") is None or not x["tous_taux"] or x["taux"] is None:
+    if not x or not series_bg or series_bg.get("acces") is None or not x["tous_taux"] or x["taux"] is None:
         return None
     r = x["taux"] / x["tous_taux"]
-    trend = [{"session": t["session"], "taux": None if t["taux"] is None else round(min(100.0, t["taux"] * r), 1)}
+    trend = [{"session": t["session"], "taux": None if t.get("acces") is None else round(min(100.0, t["acces"] * r), 1)}
              for t in series_bg.get("trend", [])]
-    return {"taux": round(min(100.0, series_bg["taux"] * r), 1), "base": series_bg["taux"], "ratio": round(r, 3),
+    return {"taux": round(min(100.0, series_bg["acces"] * r), 1), "base": series_bg["acces"], "ratio": round(r, 3),
             "source": "semblables", "label": x["label"], "n_rapports": x["n_rapports"], "mine": x["taux"],
             "tous": x["tous_taux"], "fragile": bool(series_bg.get("fragile")), "estimation": True, "trend": trend}

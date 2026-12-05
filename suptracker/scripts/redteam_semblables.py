@@ -436,7 +436,7 @@ PY_MUTANTS = [
     ("threshold dropped", "if n >= MIN_REPORTS and c >= MIN_CANDIDATS]", "if n >= 1]"),
     ("lowest importance kept", "IMPORTANCES.index(imp) < IMPORTANCES.index(best[k])", "IMPORTANCES.index(imp) > IMPORTANCES.index(best[k])"),
     ("self listed", "AND coalesce(r.recoupe, true) AND r.cod_aff_form <> ?", "AND coalesce(r.recoupe, true) AND r.cod_aff_form <> ? || 'x'"),
-    ("estimate uncapped", 'return {"taux": round(min(100.0, series_bg["taux"] * r), 1)', 'return {"taux": round(series_bg["taux"] * r, 1)'),
+    ("estimate uncapped", 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1)', 'return {"taux": round(series_bg["acces"] * r, 1)'),
 ]
 JS_MUTANTS = [
     ("label unescaped", "${x === mine ? \"Vos spécialités : \" : \"\"}${esc(x.label)}", "${x === mine ? \"Vos spécialités : \" : \"\"}${x.label}"),
@@ -445,8 +445,8 @@ JS_MUTANTS = [
     ("figure without its label", '<td class="num" data-label="Rapports">', '<td class="num">'),
     ("not-own caveat dropped", '<span class="estim">pas le rapport de cette formation</span>', ""),
     ("estimate beside a published table", "const semEst = own.hasBg ? null : estimateSemblable(d.series, sem, dkey0);", "const semEst = estimateSemblable(d.series, sem, dkey0);"),
-    ("estimate uncapped (page)", "Math.round(Math.min(100, v * r) * 10) / 10);\n  return { taux: cap(bg.taux), base: bg.taux, ratio: Math.round(r * 1000) / 1000, source: \"semblables\"",
-     "Math.round(v * r * 10) / 10);\n  return { taux: cap(bg.taux), base: bg.taux, ratio: Math.round(r * 1000) / 1000, source: \"semblables\""),
+    ("estimate uncapped (page)", "Math.round(Math.min(100, v * r) * 10) / 10);\n  return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: \"semblables\"",
+     "Math.round(v * r * 10) / 10);\n  return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: \"semblables\""),
     ("alert computed in the page", 'd.lecture.messages.some((m) => m.code === "aucune_securite")', "!(d.lecture.zones.securite > 0)"),
     ("bar sends its own query", "const k = vxQuery(ids, prof).toString();", "const k = vxQuery(ids, { ...prof, academie: \"\" }).toString();"),
     ("call with an empty list", "if (!ids.length) { this.key = \"\"; this.data = null; list =", "if (false) { list ="),

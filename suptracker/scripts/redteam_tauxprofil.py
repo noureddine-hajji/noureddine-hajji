@@ -211,9 +211,9 @@ def reference(d: dict, p: dict) -> dict:
     def at(trend):
         return next((t for t in trend or [] if t["session"] == session), None)
 
-    def route():                                     # the card's "votre bac" row: this formation's proposal rate for the route
+    def route():                                     # sprint A3: ONE bac figure, the route's estimated access (the zone's rate)
         v = at((series.get(p["serie"]) or {}).get("trend"))
-        return {"kind": "serie", "source": "voie", "taux": v["taux"]} if v and v.get("taux") is not None else {"kind": "aucun"}
+        return {"kind": "serie", "source": "voie", "taux": v["acces"]} if v and v.get("acces") is not None else {"kind": "aucun"}
 
     def est_at(e):
         t = at(e["trend"]) if e else None

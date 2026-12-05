@@ -131,6 +131,9 @@ svg.chart rect.seg-chip { fill: var(--surface); stroke: var(--edge); stroke-widt
 .legend > span > svg, .legend > span > i { flex: none; align-self: center; }
 svg.chart .evo-band, .mk-key svg .evo-band { fill: var(--k4); opacity: .22; }   /* the filière's middle half, behind the lines */
 svg.chart .evo-range, .mk-key svg .evo-range { fill: none; stroke: var(--k1); stroke-width: 2; stroke-dasharray: 4 3; }   /* a forecast range */
+/* sprint A3: a change of calculation between two campaigns: a dotted upright on the chart, the same mark before its sentence */
+svg.chart .evo-cut { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.rupt-note .rupt-mark { display: inline-block; width: 0; height: 1em; border-left: 2px dotted var(--ink); margin-right: 6px; vertical-align: -2px; }
 .charts > .evo-wide { grid-column: 1 / -1; }   /* the counts table spans the grid */
 .chart-cap { margin: 0 0 4px; color: var(--ink); }   /* what a personal chart measures, above its legend */
 .legend .lg-mine { color: var(--ink); font-weight: 700; }   /* the student's own curve, named first and in bold */

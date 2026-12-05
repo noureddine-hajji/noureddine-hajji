@@ -6402,3 +6402,43 @@ reads changes, except one patient retry on the search page.
 Red team `scripts/redteam_tenir.py` (TP1-TP11, `tests/test_tenir.py`): the route against `carte.zones` as oracle, hostile
 addresses, the memo alone under threads, the limits on the real warehouse, the import closure read two other ways, crafted
 workflow runs, the bundle on crafted trees, the cap under changed browsers and addresses, and a mutation test.
+
+## Chiffres justes (sprint A3, owner, 5 December 2026)
+
+Four figures were wrong or said two things. Each fix starts from a measure on the real warehouse.
+
+**1. The 2025 access rate is another calculation.** Two independent measures, stored at build (`rupture.py`, `mart.rupture`):
+
+| campaign | official rate = the public report's « classés assez haut » / confirmed (within 1 point) | official rate = Σ last-called ranks / confirmed vœux |
+|---|---|---|
+| 2022-2024 | 61 % of 412 verified reports (2024), the official rate 3.7 points above on average | 27-30 % of the formations |
+| 2025 | 99.9 % of 10,865 verified reports | 100 % |
+
+The ministry has not announced it: the site says « un constat fait sur les données ». `config.RUPTURES` declares the first campaign
+of a new calculation (the access rate and the last-called ranks); `config.meme_calcul` / `config.transitions` are the only readers.
+Consequences, all enforced by red team CJ2 and CJ6:
+
+- no forecast error is measured across the break; the access-rate ranges come from the transitions inside one calculation; a
+  forecast reads only the campaigns calculated like the latest; the rate's hold-out is its own latest in-calculation campaign
+  (`calibration.TAUX_HOLDOUT`, printed as measured);
+- zone stability (`PERSISTENCE_TARGETS`) is measured on transitions inside one calculation;
+- every chart that shows both sides lifts its pen at the break (a dotted upright, `lineChart({ cut })`), no sentence compares
+  the two sides (`evoTakeaway`), the observatoire's median rate has no arrow across, and a note (`ruptureNote`, twin
+  `rupture.phrase`) prints the measured figures served in `META.ruptures`. Nothing is typed.
+
+Open observation, not coded: the share of bac général among « en position d'être admis » also moves by 3.5 points in 2025.
+
+**2. Pair estimates on the access scale.** `doublettes.estimate` and `semblables.estimate` started from the bac général PROPOSAL
+rate and stood in for a report figure that is an ACCESS rate. They now start from the bac général estimated access (official rate x
+bac général proposal rate / all proposal rate, capped at 100; `journey.series_access_sql`). Against the published 2025 pair lines:
+bias −11.2 → +0.2 points, mean absolute error 13.3 → 7.3.
+
+**3. One figure for a bac techno / pro.** L'essentiel and « Selon votre bac » showed the route's proposal rate while the zone and the
+search card used the route's estimated access. `profileRate` now gives the estimated access of the page's campaign everywhere,
+labelled by `estimTag`; a report line still replaces it.
+
+**4. Stability per stratum.** `calibration.solide_strates` measures how often a « sécurité solide » is still a sécurité the next
+campaign, per bac route and selectivity (`mart.solide_strate`); bac techno / pro zones are read as the page reads them. Served only
+when measured on at least `STRATE_MIN` (100) zones, printed for the student's own route (`solideStrates`).
+
+Red team `scripts/redteam_justes.py` (CJ1-CJ8; CJ8 = 46 seeded bugs), `tests/test_justes.py`.

@@ -1378,6 +1378,18 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   name would be missed (TP5 forbids one). `fraicheur.VEILLE`: every scheduled workflow has a limit or an exemption with its reason
   (a new scheduled workflow goes there). `scripts/bundle.py` in the data workflow: alert 210 MB, fail 225 MB of Vercel's 250.
   Contact cap per address (`contact.cap_address`, IPv6 /64), never the User-Agent. Red team `redteam_tenir.py` (TP1-TP11).
+- **Chiffres justes (sprint A3, owner 2026-12-05).** `config.RUPTURES` = the first campaign of a NEW calculation of an indicator
+  (2025: `taux_acces_ens`, the last-called ranks), MEASURED at build (`rupture.py`, `mart.rupture`: the official rate = the public
+  report's figure for 99.9 % of 2025's verified reports vs 61 % in 2024; = Σ ranks / confirmed vœux 100 % vs 27-30 %), served in
+  `META.ruptures`; « un constat », never « le ministère a changé ». Only `config.meme_calcul` / `transitions` read it. NOTHING crosses
+  a break: access-rate errors and ranges from in-calculation transitions (`calibration.TAUX_TARGETS`, hold-out `TAUX_HOLDOUT`, a
+  forecast reads `taux_hist`), zone stability likewise, charts lift the pen (`lineChart({ cut })`, series flagged `cut`), no arrow
+  or sentence compares both sides, `ruptureNote` (twin `rupture.phrase`, measured figures) wherever both are shown. Pair estimates
+  (`doublettes.estimate`, `semblables.estimate`, page twins) start from the bac général ESTIMATED ACCESS (`series` `acces`), never a
+  proposal rate (measured on 2025's published lines: bias -11 -> +0.2). Bac techno / pro: ONE figure, the route's estimated access
+  (`profileRate`), the zone's and the search card's. Stability of a « sécurité solide » per bac route x selectivity
+  (`calibration.solide_strates`, `mart.solide_strate`, >= `STRATE_MIN` zones, `solideStrates` prints the student's route). The
+  `part_terminale_*` shift of 2025 (-3.5 points) is NOT declared (not proven). Red team `redteam_justes.py` (CJ1-CJ8).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

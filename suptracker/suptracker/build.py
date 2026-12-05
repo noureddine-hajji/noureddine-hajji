@@ -14,6 +14,7 @@ import duckdb
 
 from . import handicap, immersion, staging  # sprints 3 and 4 (2026-11-21)
 from . import multiples  # audit PR 7 (2026-11-25)
+from . import rupture  # sprint A3 (2026-12-05)
 from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_formation, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, salaires_metier, search, semblables, success
 from .ingest import load_manifest
 
@@ -55,6 +56,7 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
         tension.build(con)                 # sprint V2: vœux per place of each formation, placed among its type
         referentiel.build_referentiel(con, raw_dir)
         lycee.build_lycees(con, raw_dir)
+        rupture.build(con)                 # sprint A3: the access rate's change of calculation, measured on the reports
         calibration.build_calibration(con)
         prevision.build(con)
         src = success.source_path() if success_source is _SOURCE else success_source

@@ -237,7 +237,8 @@ def build(con) -> dict:
                          WHERE phase = 'holdout' AND metric = 'taux' AND stratum = '*'""").fetchall()
     cov = cov[0] if cov else None
     if cov:
-        rep.append((FROM_SPRINT5, "taux", cov[3], target, HOLDOUT, cov[0], cov[1], cov[2], None))
+        # sprint A3: the access rate is tested on the latest campaign calculated like the one before it (calibration.TAUX_HOLDOUT)
+        rep.append((FROM_SPRINT5, "taux", cov[3], target, CAL.TAUX_HOLDOUT, cov[0], cov[1], cov[2], None))
         out[FROM_SPRINT5] = cov[1]
     import pandas as pd             # ~350k rows: executemany is far too slow, a registered frame is not
     for table, data_rows, cols in (("prevision", rows, PREVISION_COLS), ("prevision_report", rep, REPORT_COLS)):
@@ -253,7 +254,7 @@ def for_formation(con, cod: str, session: int | None) -> dict | None:
     """The n+1 ranges of a formation page, only when the page shows the latest campaign."""
     try:
         rows = con.execute("""SELECT p.indicator, p.target, p.last_session, p.last_value, p.hat, p.lo, p.hi, p.n_hist,
-                                     r.coverage, r.n AS holdout_n
+                                     r.coverage, r.n AS holdout_n, r.holdout
                               FROM mart.prevision p JOIN mart.prevision_report r USING (indicator)
                               WHERE p.cod_aff_form = ?""", [cod]).fetchall()
     except Exception:  # noqa: BLE001 - warehouse built before this feature
@@ -262,8 +263,12 @@ def for_formation(con, cod: str, session: int | None) -> dict | None:
         return None
     order = [c for c, _, _ in INDICATORS]
     items = []
-    for ind, tg, s, last, hat, lo, hi, n, cov, hn in sorted(rows, key=lambda r: order.index(r[0])):
+    for ind, tg, s, last, hat, lo, hi, n, cov, hn, ho in sorted(rows, key=lambda r: order.index(r[0])):
         items.append({"indicator": ind, "kind": KIND[ind], "group": GROUP[ind], "last": last, "hat": hat, "lo": lo, "hi": hi,
-                      "n_hist": n, "coverage": cov, "holdout_n": hn, "fragile": cov is not None and cov < FRAGILE})
+                      "n_hist": n, "coverage": cov, "holdout_n": hn, "fragile": cov is not None and cov < FRAGILE,
+                      # sprint A3: an indicator whose calculation changed is tested on another campaign than the others, and
+                      # its range reads only the campaigns published like the latest one (the page says both)
+                      **({"holdout": ho, "rupture": max(CAL.config.RUPTURES[ind])}
+                         if ind in CAL.config.RUPTURES and ho is not None and ho != HOLDOUT else {})})
     return {"target": rows[0][1], "last_session": rows[0][2], "level": LEVEL, "holdout": HOLDOUT,
             "calibration": CALIBRATION_TARGET, "indicators": items}
