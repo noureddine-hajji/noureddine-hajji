@@ -112,9 +112,13 @@ function zoneAxisNote(f, beside) {
   if (!s) return "";
   const what = s.source === "autres" ? "la ligne « Autres paires de spécialités »" : "vos deux spécialités";
   // the same report line = the same published counts and session (the row's rate is rounded, the zone's is not)
+  // audit 7 round 6 (Léa): « Vœu de sécurité » beside « taux d'accès officiel 34 % » read as an error: a sécurité whose OFFICIAL rate
+  // is under the sécurité threshold says, in the same line, that the official rate is not the one read
+  const off = f.zone === "securite" && isNum(f.taux_acces_ens) && f.taux_acces_ens < ZONE_RULES.securite_access
+    ? `, pas sur le taux d'accès officiel (${fmt(f.taux_acces_ens)} %)` : "";
   if (beside && isNum(beside.confirmes) && beside.confirmes === s.confirmes && beside.en_position === s.en_position && String(beside.session) === String(s.session))
-    return `<div class="muted small zaxis">lue sur le chiffre « Vos deux spécialités » de ce vœu (rapport public ${esc(s.session)})</div>`;
-  return `<div class="muted small zaxis">lue sur ${what} : ${pct1(s.taux)} (rapport public ${esc(s.session)})</div>`;
+    return `<div class="muted small zaxis">lue sur le chiffre « Vos deux spécialités » de ce vœu (rapport public ${esc(s.session)})${off}</div>`;
+  return `<div class="muted small zaxis">lue sur ${what} : ${pct1(s.taux)} (rapport public ${esc(s.session)})${off}</div>`;
 }
 // « Pourquoi cette zone ? » (owner, 2026-12-04): the zone's own rule, re-read from the row's `lec` with the very functions that
 // set it (lecAt, classifyZone, zoneOf, withinBand): the rate the zone was read on and the share of admits at or below the
@@ -161,7 +165,7 @@ const ZW_NO_ZONE = {
 function zoneWhyHtml(f, p, id) {
   const x = zoneWhyData(f, p);
   if (!x) return "";
-  const R = ZONE_RULES, open = (body) => `<details class="zwhy"${id ? ` id="${esc(id)}"` : ""}><summary>Pourquoi<span class="zw-long"> cette zone</span>&nbsp;?</summary>${body}<p class="muted small">${esc(ZONE_NOT_CHANCE)}</p></details>`;
+  const R = ZONE_RULES, open = (body) => `<details class="zwhy"${id ? ` id="${esc(id)}"` : ""}><summary>Pourquoi<span class="zw-long">&nbsp;cette zone</span>&nbsp;?</summary>${body}<p class="muted small">${esc(ZONE_NOT_CHANCE)}</p></details>`;
   if (x.zone === "non_ouvert") return open(`<p class="small">${esc(x.serie === "bg"
     ? "Pas de zone : presque aucun admis n'a le bac général (moins de 5 sur 100), ou la formation ne l'accepte pas."
     : "Pas de zone : d'après ses groupes d'appel publiés, la formation n'accepte pas votre bac.")}</p>`);
@@ -228,12 +232,14 @@ const NEXT_STEPS = {
     { href: "#/calendrier", text: "Noter les dates de Parcoursup" }],
 };
 const NEXT_KINDS = Object.keys(NEXT_STEPS);
+const NEXT_SELF = { voeux: "#/voeux", parcours: "#/parcours", chiffres: "#/chiffres", observatoire: "#/observatoire", premiere: "#/premiere", apresjuin: "#/apres-juin" };
 // audit 5 (Sarah): outside terminale, a page's next steps are the adult's (no « vœu de sécurité », no professeur principal)
 function nextSteps(kind, extra) {
   const reo = typeof isReo === "function" && typeof store !== "undefined" && isReo(store.get("profile", null));
   const k = reo && ["formation", "parcours", "voeux"].includes(kind) ? "reorientation" : kind;
   const aide = reo ? { href: "#/info/aide", text: "En parler à quelqu'un : conseil en évolution professionnelle, mission locale, France Travail" } : AIDE_STEP;
-  const items = [...(extra || []), ...(NEXT_STEPS[k] || []), aide];
+  // audit 7 round 6 (Sarah): never a link to the page the student is on (« Garder vos formations dans Mes vœux » on Mes vœux)
+  const items = [...(extra || []), ...(NEXT_STEPS[k] || []).filter((x) => x.href !== NEXT_SELF[kind]), aide];
   return `<section class="card next-steps" aria-labelledby="next-${kind}"><h2 id="next-${kind}">Et maintenant ?</h2><ul>${items.map((x) =>
     `<li><a href="${esc(x.href)}"${/^https:/.test(x.href) ? ' target="_blank" rel="noopener"' : ""}>${esc(x.text)}${/^https:/.test(x.href) ? " ↗" : ""}</a></li>`).join("")}</ul></section>`;
 }
@@ -952,7 +958,7 @@ const offerBadges = (r, compact = false) => offerList(r).filter(([k]) => !compac
 // the progress is never sent (the page view is counted like any other page, nothing more).
 const GUIDE_STEPS = [
   { key: "profil", titre: "Mon profil", href: "#/profil" },
-  { key: "explorer", titre: "Explorer les formations", href: "#/" },
+  { key: "explorer", titre: "Explorer les formations", href: "#/carte" },
   { key: "voeux", titre: "Ajouter des vœux", href: "#/voeux" },
   { key: "securite", titre: "Garder au moins un vœu de sécurité solide", href: "#/voeux" },
   { key: "partager", titre: "Partager ma liste", href: "#/voeux" },
@@ -1886,6 +1892,12 @@ function carteLieux(rows, home) {
 // Audit 7 (Léa): a phone types « saint etienne », « St Etienne », « l isle d abeau »: hyphens and apostrophes are spaces and « st »
 // / « ste » are « saint » / « sainte » (lieuKey, format only: the same letters, never a near name)
 const lieuKey = (x) => foldText(x).replace(/[-'’]/g, " ").replace(/\bste\b/g, "sainte").replace(/\bst\b/g, "saint").replace(/\s+/g, " ").trim();
+// audit 7 round 6 (Léa): a search card's distance names the place it is measured from (« 1 km de Lyon »: the formation page and
+// Mes vœux measure from the town of « Mon profil », « de chez vous »); the place's own name, its département number dropped
+function carteLieuNom(lieux, L) {
+  for (const [label, x] of lieux) if (x === L) return label.replace(/ \([0-9][0-9AB]?[0-9]?\)$/, "");
+  return "";
+}
 function carteLieu(lieux, txt) {
   const s = String(txt || "").trim();
   if (!s) return null;
@@ -2191,7 +2203,9 @@ function carteJump(n) {
   const st = document.getElementById("sr-status");
   if (st) st.textContent = `Résultats : ${fmt(n)} formation${n > 1 ? "s" : ""} correspondant à vos critères`;
   const el = document.getElementById("carte-count");
-  if (el && narrow()) el.scrollIntoView({ block: "start" });
+  // audit 7 round 6 (Sarah, 1366x768): on a laptop the twelve filters filled the first screen and no result showed: the page also
+  // scrolls there when the count is below the screen's lower half (a wide screen that already shows it does not move)
+  if (el && (narrow() || el.getBoundingClientRect().top > window.innerHeight * 0.5)) el.scrollIntoView({ block: "start" });
 }
 // lot 1, PR 13 (Léa read « Mot compris : licence » as « only licence was understood »): every typed word the search used is
 // said, the recognised ones (acronyms, places, corrections) first, then « Mots cherchés » for the plain words; with a keyword
@@ -2269,7 +2283,7 @@ function carteCard(f, ctx, pinned) {
     <div class="rc-badges"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form) + absBadge(f.cod_aff_form)}${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok && f.zone !== undefined ? (z === "autre" ? carteZoneBadge(null, CARTE_OTHER.label) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort }, true)) : ""}${voieBadges(f)}${autresBadge(f)}`}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     <div class="rc-main">${title}
       <div class="rc-sub">${esc(f.formation)}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
-      <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
+      <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
     </div>
     ${f.stats === false ? `<p class="small muted">Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(ctx.session)}</span> <strong class="cf-big">${pct(f.taux_acces_ens)}</strong> <span class="muted small">officiel${f.select_form === "formation non sélective" && f.taux_acces_ens != null && f.taux_acces_ens < 100 ? " · non sélective, mais plus de candidats que de places" : ""}</span>${carteZaxis(f, z, ctx)}</div></div>
     ${ctx.fold ? "" : carteMore(f, ctx.reo)}
@@ -2646,16 +2660,19 @@ async function viewCarte(dArg, mArg) {
     const rank = carteNameRank(C), sortName = new Map(kept.map((f) => [f, carteSortName(f)]));
     const byName = (a, b) => { const x = rank.get(sortName.get(a)), y = rank.get(sortName.get(b));
       return x !== undefined && y !== undefined ? x - y : FR_COLL.compare(sortName.get(a), sortName.get(b)); };
-    kept.forEach((f) => { f.dist = F.autour && f.lat != null ? Math.round(haversineKm(F.autour.lat, F.autour.lon, f.lat, f.lon)) : null; });
+    kept.forEach((f) => { f.dist = F.autour && f.lat != null ? Math.round(haversineKm(F.autour.lat, F.autour.lon, f.lat, f.lon)) : null;
+      f.distDe = f.dist != null ? F.autour.ville || "" : ""; });
     // audit 7 round 5 (Dubois): « BUT informatique Nantes » read « Nantes » as a place (its académie), and IUT Laval came first: a
     // town the keyword names orders the list by distance to it, after the words (no radius, nothing filtered, the place field empty)
     const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? haversineKm(kt.lat, kt.lon, f.lat, f.lon) : 1e9);
+    const typed = new Set(dpWords(F.q || ""));
     const listed = kept.filter((f) => inView(f) || f.lat == null)
       // R10: formations with published figures first, then the apprenticeship offers; then distance (around a town), then the
       // name without its leading punctuation ("(CFA …)" sorted with C). Never by a figure.
       // lot 1, PR 13 (owner): with a keyword, the formations whose names carry more of the typed words come first, BEFORE the
       // distance; then the distance, the engine's relevance, the name
       .sort((a, b) => (a.stats === false) - (b.stats === false) || (kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)
+        || (kw ? kwFit(b, typed) - kwFit(a, typed) : 0)
         || (F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : kt ? kdist(a) - kdist(b) : 0)
         || (kw ? (kw.rank.get(a.cod_aff_form) ?? 1e9) - (kw.rank.get(b.cod_aff_form) ?? 1e9) : 0)
         || byName(a, b));
@@ -2770,7 +2787,7 @@ async function viewCarte(dArg, mArg) {
     F.q = q;
     F.lieuTxt = L ? lt : "";
     F.lieu = L && L.t !== "ville" ? { t: L.t, v: L.v } : null;
-    F.autour = L && L.t === "ville" ? { lat: L.lat, lon: L.lon, km: Number(kmEl.value) || 25, ville: lt } : null;
+    F.autour = L && L.t === "ville" ? { lat: L.lat, lon: L.lon, km: Number(kmEl.value) || 25, ville: carteLieuNom(lieux, L) || lt } : null;
     carteUI.lieuBad = lt && !L ? lt : "";
     // one token per submission: a slower answer to an earlier keyword never overwrites the latest one (Codex)
     const mine = carteUI.kwTok = (carteUI.kwTok || 0) + 1;
@@ -2937,7 +2954,7 @@ const ACCES_EXPLAIN = "Officiel : la part des candidats de la phase principale c
 function accesTile(r, d, prof, pr) {
   const off = `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Taux d'accès ${r.session}</span><span class="sum-value">${pct(r.taux_acces_ens)}</span><span class="sum-note">officiel, tous candidats, phase principale</span></button>`;
   const reo = isReo(prof);
-  const second = reo ? `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Accès estimé hors terminale</span><span class="sum-value">${pct1(d.reorientation && d.reorientation.acces_estime)}</span><span class="sum-note">${reoWhy(d.reorientation, "estimation, pas une zone : calcul en tête de l'onglet « Y entrer »")}</span></button>`
+  const second = reo ? `<button type="button" class="sum-part" data-goto="admission" data-goto-card="reo-card"><span class="sum-label">Accès estimé hors terminale</span><span class="sum-value">${pct1(d.reorientation && d.reorientation.acces_estime)}</span><span class="sum-note">${reoWhy(d.reorientation, "estimation, pas une zone : son calcul dans l'onglet « Y entrer »")}</span></button>`
     : profileRateTile(pr);
   const why = reo ? "Hors terminale : une estimation pour les candidats qui ne sont pas en terminale."
     : "Pour votre profil : le même taux, pour les candidats qui ont votre bac ou vos deux spécialités. Ce n'est pas une chance d'admission.";
@@ -3373,6 +3390,20 @@ async function loadJpoListe(ids, marker) {
 const PO_KM = [20, 50, 100, 200, 0];
 const PO_PAGE = 40;
 const poUI = { km: 50, type: "tous", periode: "avenir", q: "", n: PO_PAGE, codes: null, terms: null, internat: false, seq: 0 };
+function poHit(c, A, F, q) {
+  const name = ((A.formations[c] || [])[0]) || "";
+  const offre = (A.formations[c] || [])[1] === false;
+  return (F.codes && F.codes.has(c)) || foldText(name).includes(q)
+    || (F.terms && F.terms.length > 0 && !F.internat && offre
+      && F.terms.every((alts) => alts.some((a) => ` ${foldText(name).replace(/[^a-z0-9]+/g, " ")} `.includes(a))));
+}
+// audit 7 round 6 (Yanis): with a formation typed, a line names the formations it matches FIRST (« BTS MCO » was folded under
+// « et 5 autres » behind « BTS Comptabilité »); the others keep their order
+function poOrdered(x, A, F) {
+  if (!F.q) return x.formations;
+  const q = foldText(F.q), hits = x.formations.filter((c) => poHit(c, A, F, q));
+  return [...hits, ...x.formations.filter((c) => !hits.includes(c))];
+}
 function poKeep(x, A, home, F, today) {
   if (F.periode === "avenir" && (x.fin || x.date) < today) return false;
   if (F.type === "place" && x.virtuel) return false;
@@ -3384,12 +3415,7 @@ function poKeep(x, A, home, F, today) {
     // commercial operationnel »), read on its name like the search page's offers (carteOfferMatch)
     // Codex (PR 22): the word groups read ONLY an apprenticeship offer's name (the engine filtered every formation it indexes,
     // its options included), never when the words ask for an internat (an offer's internat is not known), as on the search page
-    const name = (c) => ((A.formations[c] || [])[0]) || "";
-    const offre = (c) => (A.formations[c] || [])[1] === false;
-    const hit = (c) => (F.codes && F.codes.has(c)) || foldText(name(c)).includes(q)
-      || (F.terms && F.terms.length > 0 && !F.internat && offre(c)
-        && F.terms.every((alts) => alts.some((a) => ` ${foldText(name(c)).replace(/[^a-z0-9]+/g, " ")} `.includes(a))));
-    if (!x.formations.some(hit) && !foldText(x.nom || "").includes(q)) return false;
+    if (!x.formations.some((c) => poHit(c, A, F, q)) && !foldText(x.nom || "").includes(q)) return false;
   }
   if (!x.virtuel && home && F.km) {
     const near = poNearest(x, home);
@@ -3498,7 +3524,7 @@ async function viewPortesOuvertes() {
   const row = (x) => {
     const near = !x.virtuel && home ? poNearest(x, home) : null, km = near ? Math.round(near.km) : null;
     const past = (x.fin || x.date) < today;
-    const cut = phone ? 1 : 3, shown = x.formations.slice(0, cut), rest = x.formations.slice(cut);
+    const fs = poOrdered(x, A, poUI), cut = phone ? 1 : 3, shown = fs.slice(0, cut), rest = fs.slice(cut);
     const kind = `<span class="badge">${JPO_KIND_LINE(x)}</span>${past ? " · passée" : ""}${x.heures ? `, de ${esc(x.heures)}` : ""}${x.remarque ? ` (${esc(x.remarque)})` : ""}`;
     const where = `${esc(x.nom || "")}${x.universite ? " (portes ouvertes de l'université)" : ""}${near && near.ville ? ` · ${esc(near.ville)}` : x.ville ? ` · ${esc(x.ville)}` : ""}${km != null ? ` · ${fmt(km)} km de chez vous` : ""}`;
     const pour = `Pour : ${shown.map(form).join(" ; ")}${rest.length ? ` <details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""}</summary>${rest.map(form).join(" ; ")}</details>` : ""}`;
@@ -5031,6 +5057,9 @@ const ZONES = {
   indetermine: { label: "Indéterminé", color: "var(--zone-autre)" },
   non_ouvert: { label: "Non ouvert à votre série", color: "var(--zone-autre)" },
 };
+// audit 7 round 6 (Dubois): the filières' candidate counts added up exceed the total with the pair: a candidate who asks several
+// filières is counted in each (the published group counts), said under the table
+const S1_PLUSIEURS = "Un même candidat demande souvent plusieurs filières : il est compté dans chacune. Additionnés, ces nombres de candidats dépassent donc le nombre de personnes.";
 const GATES = {
   predilection: { label: "Filière de prédilection", color: "var(--c1)" },
   accessible: { label: "Filière accessible", color: "var(--c3)" },
@@ -5255,6 +5284,7 @@ function stage1Matrix(s1, show, all) {
     <td class="num" data-label="Part des admis">${pc1(f.share)}</td><td class="num" data-label="Par rapport à toutes les filières">${fmt(f.lift, 2)} fois leur part toutes filières confondues</td>
     <td class="acts">${f.gate === "atypique" || f.gate === "insuffisant" ? "" : f.n_formations ? `<button data-type="${esc(f.type_key)}" data-label="${esc(f.label)}">${fmt(f.n_formations)} établissements →</button>` : '<span class="muted small">pas de correspondance formation par formation</span>'}</td></tr>`).join("")}
   </table></div>
+  <p class="muted small">${S1_PLUSIEURS}</p>
   <p class="muted small">Taux de proposition : parmi les candidats ayant vos deux spécialités et au moins un vœu dans cette filière (toute la France, ${yearsSpan()}), part ayant reçu au moins une proposition. Pas des chances d'admission.</p>
   ${kept.length > 15 ? `<button id="allf">${all ? "Réduire" : `Afficher les ${kept.length} filières`}</button>` : ""}`;
 }
@@ -5556,11 +5586,11 @@ async function viewProfil() {
     $view.innerHTML = `<div class="pf-page">
     <div class="card"><h1>Mon profil</h1>
       <p>SupCompass lit les chiffres officiels de Parcoursup pour vous : vos réponses servent à placer chaque formation par rapport aux admis des années passées. Ce sont des repères, jamais des chances d'admission.</p>
-      ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.</p>`
+      ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${justSaved ? ` <a class="pf-next" href="${isReo(p) ? "#/reorientation" : "#/carte"}">Étape suivante : ${isReo(p) ? "voir les formations" : "chercher une formation"} →</a>` : ""}</p>`
         : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}</div>
     ${profileForm(p, has)}
     ${has ? `<div class="card"><h2>Ce que votre profil change</h2><ul class="pf-uses">${uses}</ul>
-      <p class="toolbar">${isReo(p) ? '<a class="btnlink" href="#/reorientation">Voir les formations</a>' : '<a class="btnlink" href="#/parcours">Où je me situe</a><a class="btnlink" href="#/">Explorer les formations</a>'}<a class="btnlink" href="#/voeux">Mes vœux</a></p></div>` : ""}
+      <p class="toolbar">${isReo(p) ? '<a class="btnlink" href="#/reorientation">Voir les formations</a>' : '<a class="btnlink" href="#/parcours">Où je me situe</a><a class="btnlink" href="#/carte">Explorer les formations</a>'}<a class="btnlink" href="#/voeux">Mes vœux</a></p></div>` : ""}
     <div class="card"><h2>Ce que devient votre profil</h2>
       <ul class="small">
         <li>Il reste dans ce navigateur : pas de compte, pas d'adresse e-mail.</li>
@@ -6069,8 +6099,13 @@ function vxNoms(vs) {
   const base = count(vs.map((v) => v.etablissement || ""));
   const named = vs.map((v) => [v, base.get(v.etablissement || "") > 1
     ? `${v.etablissement || "Formation"} – ${[v.complement, v.ville].filter(Boolean).join(", ") || `formation ${v.cod_aff_form}`}` : (v.etablissement || `Formation ${v.cod_aff_form}`)]);
+  // audit 7 round 6 (Yanis): two BTS of one lycée share « Services, Lille »: the speciality (« Négociation et digitalisation… ») tells
+  // them apart before a code ever does
   const again = count(named.map(([, t]) => t));
-  return Object.fromEntries(named.map(([v, t]) => [v.cod_aff_form, again.get(t) > 1 ? `${t} (code ${v.cod_aff_form})` : t]));
+  const named2 = named.map(([v, t]) => [v, again.get(t) > 1 && v.filiere && !(v.complement || "").includes(v.filiere)
+    ? `${v.etablissement || "Formation"} – ${[v.filiere, v.complement, v.ville].filter(Boolean).join(", ")}` : t]);
+  const last = count(named2.map(([, t]) => t));
+  return Object.fromEntries(named2.map(([v, t]) => [v.cod_aff_form, last.get(t) > 1 ? `${t} (code ${v.cod_aff_form})` : t]));
 }
 function vxTitre(voeux) {
   const n = (voeux || []).length, nVx = vxCompte(voeux);
@@ -7326,7 +7361,8 @@ function ifsiFpcCard(a) {
 }
 function reoCard(b) {
   if (!b) return "";
-  return `<div class="card"><h2>Candidats qui ne sont plus en terminale · ${esc(b.session)}</h2>
+  // audit 7 round 6 (Sarah): L'essentiel's tile opens THIS card (data-goto-card), the open days' cards come first in the tab
+  return `<div class="card" id="reo-card"><h2>Candidats qui ne sont plus en terminale · ${esc(b.session)}</h2>
     <p class="small">Réorientation, reprise d'études ou autre parcours : le ministère les compte ensemble, comme « autres candidats ».</p>
     <div class="pr-lead"><span class="sum-label">Accès estimé hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>
     <p class="muted small">${b.candidats != null ? `Calculé à partir des effectifs publiés : ${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale (${pct1(b.taux_proposition)} d'entre eux ont reçu une proposition), contre ${pct1(b.taux_proposition_tous)} pour l'ensemble des candidats.` : "Effectifs publiés incohérents : pas de lecture pour cette campagne."}</p>
@@ -8167,6 +8203,14 @@ const diplomesCat = () => (diplomesP ||= api("/api/diplomes").then((r) => new Ma
 // closed list of small words left out; never a near word.
 const DP_STOP = new Set(["et", "de", "des", "du", "la", "le", "les", "en", "au", "aux", "pour", "sur", "avec", "un", "une"]);
 const dpWords = (x) => kwWords(x).filter((w) => !DP_STOP.has(w));
+// audit 7 round 6 (Dubois): « licence informatique » + Nantes put the Licence MIASHS (« Mathématiques et informatique appliquées
+// aux sciences humaines et sociales ») first: both carry the two typed words, MIASHS is nearer. Among formations carrying as many
+// typed words, the one whose title is MOSTLY typed words comes first (share of its title's words typed), before the distance;
+// words only, never a figure, never a filter.
+function kwFit(f, typed) {
+  const ws = [...new Set(dpWords(f.formation || ""))];
+  return ws.length && typed.size ? ws.filter((w) => typed.has(w)).length / ws.length : 0;
+}
 function diplomeOfWords(words, cat) {
   const typed = new Set((words || []).filter((w) => !DP_STOP.has(w)));
   if (!typed.size) return null;

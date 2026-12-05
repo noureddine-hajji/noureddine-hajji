@@ -280,7 +280,7 @@ def al4(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ AL5 open days
 PO_ANCHORS = (
-    "const cut = phone ? 1 : 3, shown = x.formations.slice(0, cut), rest = x.formations.slice(cut);",
+    "const fs = poOrdered(x, A, poUI), cut = phone ? 1 : 3, shown = fs.slice(0, cut), rest = fs.slice(cut);",
     'if (phone) return `<li class="po-row${past ? " muted" : ""}"><div>${kind} ${where}</div><div class="small">${pour}</div><div class="small muted">${src}</div></li>`;',
     "const src = `${jpoSrc(x)}",
     '<details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""}</summary>${rest.map(form).join(" ; ")}</details>',

@@ -452,6 +452,7 @@ def order_ok(js: str) -> tuple[bool, str]:
     body = re.sub(r"//[^\n]*", "", srt.group(1))
     # lot 1, PR 13 (owner): with a keyword, the number of typed words the names carry comes BEFORE the distance
     want = ['(a.stats === false) - (b.stats === false)', '(kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)',
+            '(kw ? kwFit(b, typed) - kwFit(a, typed) : 0)',   # audit 7 round 6: the title mostly typed first (MIASHS after Informatique)
             '(F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : kt ? kdist(a) - kdist(b) : 0)',  # audit 7 round 5: a town the keyword names
             '(kw ? (kw.rank.get(a.cod_aff_form) ?? 1e9) - (kw.rank.get(b.cod_aff_form) ?? 1e9) : 0)',
             'byName(a, b)']

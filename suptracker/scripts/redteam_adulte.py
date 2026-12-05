@@ -103,7 +103,9 @@ def ad1(c: Ctx):
     lead, calc = t.find("Accès estimé hors terminale"), t.find("Calculé à partir des effectifs publiés")
     if lead < 0 or calc < 0 or lead > calc or "19,6" not in t[lead:calc]:
         bad.append("the card does not lead with the estimate, its counts under it")
-    if "calcul en tête de l'onglet « Y entrer »" not in top(c.js, "accesTile"):
+    # audit 7 round 6 (Sarah): the tile opens the card itself (the open days' cards come first in the tab)
+    if "son calcul dans l'onglet « Y entrer »" not in top(c.js, "accesTile") or 'data-goto-card="reo-card"' not in top(c.js, "accesTile") \
+            or 'id="reo-card"' not in top(c.js, "reoCard"):
         bad.append("L'essentiel's tile still points to the fold")
     return not bad, f"problems {bad}"
 

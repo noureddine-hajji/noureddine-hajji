@@ -220,7 +220,7 @@ let raw = ""; process.stdin.on("data", (x) => (raw += x)); process.stdin.on("end
 });
 """
 EVIL = '<img src=x onerror="alert(1)">'
-WANT_LINKS = {"profil": ['href="#/profil"'], "explorer": ['href="#/"', 'href="#/carte"', 'href="#/metiers"'],
+WANT_LINKS = {"profil": ['href="#/profil"'], "explorer": ['href="#/carte"', 'href="#/metiers"'],   # audit 7 round 6: Explorer = the search page
               "voeux": ['href="#/voeux"'], "securite": ['href="#/voeux"'], "partager": ['href="#/voeux"']}
 
 

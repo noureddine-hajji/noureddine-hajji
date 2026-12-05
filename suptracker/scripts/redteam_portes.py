@@ -346,7 +346,7 @@ def po4(c: Ctx):
 
 
 # ------------------------------------------------------------------ PO5
-PAGE_NAMES = ("JPO_KIND_LINE", "JPO_LISTE_FIRST", "jpoListeEvents", "poKeep", "poNearest", "poConcQ", "poConcKeep", "jpoUrl", "jpoWhen",
+PAGE_NAMES = ("JPO_KIND_LINE", "JPO_LISTE_FIRST", "jpoListeEvents", "poHit", "poOrdered", "poKeep", "poNearest", "poConcQ", "poConcKeep", "jpoUrl", "jpoWhen",
               "jpoSrc", "JPO_KIND", "jpoConcours", "jpoListeCard")
 PAGE_STUB = r"""
 const fmt = (x) => String(x); const frDate = (d) => d; const localIso = () => "2026-11-27";

@@ -112,7 +112,7 @@ def tabs(html: str, opener: str) -> list[str]:
     return re.findall(r'data-tab="([a-z]+)"', html[i:j])
 
 
-MAIN = ["#/", "#/profil", "#/voeux", "#/calendrier"]
+MAIN = ["#/carte", "#/profil", "#/voeux", "#/calendrier"]   # audit 7 round 6: Explorer opens the search page (two testers: « ramène à l'accueil »)
 COMP = ["#/compare", "#/chiffres", "#/glossaire"]   # PR T7 (owner, 2026-12-02): the five analyst pages behind « Comprendre les chiffres »
 
 

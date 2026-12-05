@@ -688,21 +688,25 @@ def own_km(a, b) -> float:
     return 2 * 6371.0 * math.asin(math.sqrt(h))
 
 
-def own_ville_cours(rows, centres, limit=50, same=5) -> dict:
+def own_ville_cours(rows, centres, limit=50, same=5, proche=2) -> dict:
     """Rows: (code, ministry town, dep, cartographie commune, SERVED lat, lon, cartographie lat, lon). Codex (PR #136): the commune
-    names the served point only when the cartographie's own point is that point."""
+    names the served point only when the cartographie's own point is that point. Audit 7 round 6: a neighbouring campus too, when
+    the point is more than `proche` km from the ministry's town and strictly nearer the commune's own centre."""
     out = {}
     for cod, ville, dep, commune, lat, lon, clat, clon in rows:
         if not commune or None in (lat, lon, clat, clon) or own_key(commune) == own_key(ville) or own_km((lat, lon), (clat, clon)) > same:
             continue
         c = centres.get((own_key(ville), dep))
-        if c and own_km(c, (lat, lon)) > limit:
+        if not c:
+            continue
+        d, o = own_km(c, (lat, lon)), centres.get((own_key(commune), dep))
+        if d > limit or (o and d > proche and own_km(o, (lat, lon)) < d):
             out[cod] = commune
     return out
 
 
 CO9_ROWS = [("1", "Roubaix", "59", "Issy-les-Moulineaux", 48.819, 2.275, 48.82, 2.276),     # 218 km: the point's commune
-            ("2", "Lille", "59", "Villeneuve-d'Ascq", 50.62, 3.14, 50.62, 3.14),               # a neighbouring campus: unchanged
+            ("2", "Lille", "59", "Villeneuve-d'Ascq", 50.62, 3.14, 50.62, 3.14),               # a neighbouring campus at its own centre (round 6)
             ("3", "Paris  6e  Arrondissement", "75", "Nevers", 46.99, 3.16, 46.99, 3.16),      # an arrondissement read as its town
             ("4", "Schoelcher", "972", "Schœlcher", 14.61, -61.09, 14.61, -61.09),             # the same town spelt with « œ »
             ("5", "Atlantis", "99", "Ailleurs", 0.0, 0.0, 0.0, 0.0),                          # no centre known: never changed
@@ -712,20 +716,27 @@ CO9_ROWS = [("1", "Roubaix", "59", "Issy-les-Moulineaux", 48.819, 2.275, 48.82, 
             # Codex (PR #136): the served point is in Lille, the cartographie's commune and point at Bègles: the name is not the point's
             ("11", "Lille", "59", "Bègles", 50.63, 3.05, 44.80, -0.55),
             ("12", "Amiens", "80", "Boulogne-sur-Mer", 50.72, 1.61, 50.70, 1.62),               # 2.3 km apart: the same place
-            ("13", "Roubaix", "59", "Bègles", 48.82, 2.27, 44.80, -0.55)]                      # served far away, but not at Bègles
+            ("13", "Roubaix", "59", "Bègles", 48.82, 2.27, 44.80, -0.55),                      # served far away, but not at Bègles
+            # audit 7 round 6: the IUT de Nantes is « Carquefou » for SIES, its BUT Informatique taught in Nantes (point in Nantes)
+            ("14", "Carquefou", "44", "Nantes", 47.2231, -1.5448, 47.2231, -1.5448),
+            ("15", "Carquefou", "44", "Nantes", 47.29, -1.50, 47.29, -1.50),                   # the point nearer Carquefou: unchanged
+            ("16", "Nantes", "44", "Rezé", 47.208, -1.552, 47.208, -1.552)]                    # nearer Rezé but 1.2 km from Nantes: unchanged
 CO9_CENTRES = {("roubaix", "59"): (50.69, 3.18), ("lille", "59"): (50.63, 3.06), ("paris", "75"): (48.86, 2.35),
-               ("schoelcher", "972"): (14.61, -61.09), ("lyon", "69"): (45.76, 4.84), ("amiens", "80"): (49.89, 2.30)}
+               ("schoelcher", "972"): (14.61, -61.09), ("lyon", "69"): (45.76, 4.84), ("amiens", "80"): (49.89, 2.30),
+               ("carquefou", "44"): (47.2975, -1.4917), ("nantes", "44"): (47.2184, -1.5536), ("reze", "44"): (47.201, -1.552),
+               ("villeneuve d ascq", "59"): (50.62, 3.14)}
 
 
-@check("CO9 one town per point (sprint 1): the cartographie's commune when taught > 50 km from the ministry's town; everywhere the same")
+@check("CO9 one town per point (sprint 1): the cartographie's commune when taught > 50 km from the ministry's town, or > 2 km and nearer it; everywhere the same")
 def co9(c: Ctx):
     C = c.mod("carte")
     bad = []
     got, want = C.ville_cours_of(CO9_ROWS, CO9_CENTRES), own_ville_cours(CO9_ROWS, CO9_CENTRES)
-    if got != want or want != {"1": "Issy-les-Moulineaux", "3": "Nevers", "9": "Dunkerque", "12": "Boulogne-sur-Mer"}:
+    if got != want or want != {"1": "Issy-les-Moulineaux", "2": "Villeneuve-d'Ascq", "3": "Nevers", "9": "Dunkerque",
+                               "12": "Boulogne-sur-Mer", "14": "Nantes"}:
         bad.append(("crafted", got, want))
-    if getattr(C, "LIEU_KM", None) != 50 or getattr(C, "LIEU_MEME_KM", None) != 5:
-        bad.append("the thresholds are not 50 km and 5 km")
+    if getattr(C, "LIEU_KM", None) != 50 or getattr(C, "LIEU_MEME_KM", None) != 5 or getattr(C, "LIEU_PROCHE_KM", None) != 2:
+        bad.append("the thresholds are not 50 km, 5 km and 2 km")
     if "${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)}" not in c.js:
         bad.append("the formation page does not print the town of the point, escaped")
     if '"ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"])' not in c.src["api"]:
@@ -753,8 +764,8 @@ def co9(c: Ctx):
             real = len(want)
             if got != want:
                 bad.append(("real", sorted(set(got.items()) ^ set(want.items()))[:3]))
-            if want.get("39083") != "Issy-les-Moulineaux":
-                bad.append(("EDHEC 39083", want.get("39083")))
+            if want.get("39083") != "Issy-les-Moulineaux" or want.get("5482") != "Nantes":
+                bad.append(("EDHEC 39083 / IUT de Nantes 5482", want.get("39083"), want.get("5482")))
         finally:
             con.close()
         from fastapi.testclient import TestClient
@@ -845,6 +856,8 @@ JS_MUTANTS = [
 ]
 PY_MUTANTS = [
     ("carte", "CO9", "the far town never changed (sprint 1)", "        if km is not None and km > LIEU_KM:", "        if km is not None and km > 5000:"),
+    ("carte", "CO9", "a neighbouring campus never named (audit 7 round 6)", "km > LIEU_PROCHE_KM and near < km:", "km > LIEU_PROCHE_KM and near < 0:"),
+    ("carte", "CO9", "a campus a few hundred metres off renamed (audit 7 round 6)", "km > LIEU_PROCHE_KM and near < km:", "near < km:"),
     ("carte", "CO9", "a same commune changed when far", "or _ville_key(commune) == _ville_key(ville):", "or False:"),
     ("carte", "CO9", "a commune named on another point (Codex, PR #136)", "        if same is None or same > LIEU_MEME_KM:\n            continue\n", ""),
     ("carte", "CO9", "an arrondissement unread", '    s = re.sub(r"\\b\\d+(er|e|eme)?\\b|\\barrondissement\\b|\\bcedex\\b", " ", s)\n', ""),
