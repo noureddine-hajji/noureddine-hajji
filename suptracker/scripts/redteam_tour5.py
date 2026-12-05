@@ -230,7 +230,7 @@ def rt7(c: Ctx):
         bad.append("kwTown: a typed-place guard, lieu interpretations, towns only")
     if "const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? haversineKm(kt.lat, kt.lon, f.lat, f.lon) : 1e9);" not in vc:
         bad.append("kdist")
-    m = re.search(r"\.sort\(\(a, b\) => \(a\.stats === false\) - \(b\.stats === false\) \|\| \(kw \? \(kw\.mots[^\n]*\n\s*\|\| \(F\.autour \? \(a\.dist \?\? 1e9\) - \(b\.dist \?\? 1e9\) : kt \? kdist\(a\) - kdist\(b\) : 0\)\n\s*\|\| \(kw \? \(kw\.rank", vc)
+    m = re.search(r"\.sort\(\(a, b\) => \(a\.stats === false\) - \(b\.stats === false\) \|\| \(kw \? \(kw\.mots[^\n]*\n(?:\s*\|\| \(kw \? kwFit\(b, typed\) - kwFit\(a, typed\) : 0\)\n)?\s*\|\| \(F\.autour \? \(a\.dist \?\? 1e9\) - \(b\.dist \?\? 1e9\) : kt \? kdist\(a\) - kdist\(b\) : 0\)\n\s*\|\| \(kw \? \(kw\.rank", vc)
     if not m:
         bad.append("the sort: words, then the typed place or the keyword's town, then the engine")
     if "kwChips(kw, F.autour || kt)" not in vc:
