@@ -43,7 +43,7 @@ FAMILY_RULES = [
      [("PASS", None, None), ("Licence_Las", None, None)],
      "Les études de médecine, pharmacie, odontologie et maïeutique commencent par une année de PASS ou de LAS, sur Parcoursup."),
     ("kine", ("label", r"masseur kinesitherapeute|kinesitherapie"),
-     [("PASS", None, None), ("Licence_Las", None, None), ("Licence", r"STAPS|Sciences et techniques des activit", None)],
+     [("PASS", None, None), ("Licence_Las", None, None), ("Licence", r"STAPS|Sciences et [Tt]echniques des [Aa]ctivit", None)],
      "Les instituts de kinésithérapie recrutent après une première année de PASS, de LAS ou de licence STAPS."),
     # one rule per paramedical profession, to ITS OWN programme only (Codex: a shared rule sent the orthophonie certificate to
     # ergotherapy, podiatry and radiography institutes as well)

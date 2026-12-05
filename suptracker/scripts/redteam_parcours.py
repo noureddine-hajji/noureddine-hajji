@@ -325,6 +325,26 @@ def pa5(c: Ctx):
 
     def entries(p, open_only=False):
         return {x["entree"] for x in (p or {}).get("routes", []) if x["principale"] or not open_only}
+    # owner, 2026-12-05: the kinésithérapeute's third route showed ONE formation (the double licence « STAPS, Sciences pour
+    # l'ingénieur »): the rule's words did not match the ministry's capitals. The STAPS licences are an entry, all of them.
+    p = job("masseur-kinésithérapeute")
+    staps = [x for x in (p or {}).get("routes", []) if x["entree"].startswith("ps:Licence:Sciences et Techniques des Activités Physiques")]
+    n_staps = con.execute("""SELECT count(*) FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
+        AND fili = 'Licence' AND fil_lib_voe_acc = 'Sciences et Techniques des Activités Physiques et Sportives'""").fetchone()[0]
+    if not p or not {"ps:PASS", "ps:Licence_Las"} <= entries(p) or (n_staps and (not staps or staps[0]["entree_info"]["n_formations"] != n_staps)):
+        bad.append(f"kinésithérapeute: STAPS licences {[x['entree_info']['n_formations'] for x in staps]} of {n_staps}")
+    # the same slip anywhere: a rule's words read without their capitals must reach the same formations (explicit exceptions)
+    CASE_OK = {("iep", "Sciences Po")}                    # « Sciences Po » must not read « Sciences pour l'ingénieur »
+    labels = con.execute("""SELECT fili, fil_lib_voe_acc, coalesce(lib_for_voe_ins, ''), count(*) FROM core.formation_year
+        WHERE session = (SELECT max(session) FROM core.formation_year) GROUP BY 1, 2, 3""").fetchall()
+    for rid, _a, groups, _t in pa.FAMILY_RULES:
+        for fili, frx, mrx in groups:
+            if (rid, frx) in CASE_OK or (rid, mrx) in CASE_OK:
+                continue
+            n = [sum(k for f, lab, form, k in labels if f == fili and (not frx or re.search(frx, lab or "", fl))
+                     and (not mrx or re.search(mrx, form, fl))) for fl in (0, re.I)]
+            if n[0] != n[1]:
+                bad.append(f"rule {rid}: {frx or mrx!r} reaches {n[0]} formations, {n[1]} without the capitals")
     p = job("pédiatre")
     if not p or not {"ps:PASS", "ps:Licence_Las"} <= entries(p, True):
         bad.append(f"pédiatre: {sorted(entries(p))[:4]}")
@@ -459,6 +479,7 @@ def pa7(c: Ctx):
 # ---------------------------------------------------------------- PA8
 
 SOURCE_MUTANTS = [
+    ("pa", "the STAPS licences missed (capitals)", "Sciences et [Tt]echniques des [Aa]ctivit", "Sciences et techniques des activit", "PA5"),
     ("pa", "double count", "            if (key, gf, fil, form) in counted:", "            if False:", "PA4"),
     ("pa", "50 % instead of 80 %", "MAIN_SHARE = 0.80", "MAIN_SHARE = 0.50", "PA4"),
     ("pa", "unsorted routes", "key=lambda r: (-entries[r[\"entree\"]][4], entries[r[\"entree\"]][0]))", "key=lambda r: entries[r[\"entree\"]][0])", "PA4"),
