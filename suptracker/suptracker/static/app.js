@@ -27,7 +27,7 @@ const FILI_TXT = { "Licence_Las": "Licence (L.AS)", "Ecole d'Ingénieur": "Écol
   "CPGE": "Prépa (CPGE)", "IFSI": "Institut de formation en soins infirmiers", "EFTS": "École du travail social" };
 // sprint A1 (audit of 2026-12-05): the ministry gives a licence and its « accès santé » twin (L.AS) the SAME name; only the
 // type tells them apart, so every place that names such a formation says it (search card, formation page; the lists: filiTxt)
-const LAS_HELP = "Licence avec option « accès santé » (L.AS) : la licence de ce nom, plus des enseignements de santé qui permettent de candidater aux études de médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la licence classique du même nom.";
+const LAS_HELP = "Formation avec option « accès santé » (L.AS) : la formation de ce nom, plus des enseignements de santé qui permettent de candidater aux études de médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la formation classique du même nom.";
 const lasBadge = (isLas) => (isLas ? `<span class="badge las-b" title="${esc(LAS_HELP)}">L.AS · option accès santé</span>` : "");
 const filiTxt = (v) => (v && v.fili && v.fili !== "Autre formation" ? `${esc(FILI_TXT[v.fili] || v.fili)} · ` : "");
 const typeName = (l) => String(TYPE_WORDS[l] || l || "").replace(/\bl (?=[aeiouyéèê])/gi, "l'");
@@ -261,6 +261,15 @@ async function api(path) {
     throw new Error(apiErrorText(msg));
   }
   return r.json();
+}
+// sprint A2 « Tenir le pic »: the map's zones are computed by few requests at a time; a request that waited too long for its
+// turn is answered 503 « réessayez ». The page asks ONCE more after API_RETRY_MS, then gives up like any failed load.
+const API_RETRY_MS = 5000;
+async function apiPatient(path) {
+  const r = await apiFetch(path);
+  if (r.ok) return r.json();
+  if (r.status === 503) await new Promise((done) => setTimeout(done, API_RETRY_MS));
+  return api(path);                 // the second ask; any other failure is asked again only to be read as api() reads it
 }
 
 // ---- « Ordinateur partagé » (sprint 1, PR 1.2b, owner 2026-11-29) ----------------------------------------------------
@@ -2386,7 +2395,7 @@ async function viewCarte(dArg, mArg) {
   // are read here with it); without one the served zones are the zones, and the cards' ingredients come page by page with
   // their figures (/api/carte/chiffres, `figures`): 454 KB less on a phone, the zones 2 s sooner on slow 4G
   const avg = ok && lectureOf(VP).g !== null;
-  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}|${bandParam(VP)}|${avg}`, () => api(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
+  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}|${bandParam(VP)}|${avg}`, () => apiPatient(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
   // R10: no diploma ticked = every diploma
   const tous = !sel.d.length;
   const dips = tous ? FAC.diplomes.map((d) => d.label) : sel.d;
@@ -3056,17 +3065,27 @@ function absBadge(cod) {
 // sprint A1 (audit of 2026-12-05): a formation outside « privé payant » whose fiche prints a year's fee of at least FRAIS.seuil
 // euros says so on the lists (/api/frais, no parameter): the amount when the fiche line is a plain sum, else « à lire sur la
 // fiche » with no figure. A fact printed by the fiche: it never hides, orders or judges (the paid rule stays planb.paid).
-const FRAIS = { seuil: null, frais: {} };
+// No page waits for it (red team of A1: a slow /api/frais delayed the search list by its own time): a row drawn before the
+// answer carries an empty mark (`data-frais`) that fraisFill completes when the answer comes; the router asks on every page.
+const FRAIS = { seuil: null, frais: {}, lu: false };
 let FRAIS_P = null;
-// memoised; never rejects (no badge when the answer does not come)
+// memoised; never rejects (no badge when the answer does not come; asked again on the next page)
 function fraisLoad() {
-  if (!FRAIS_P) FRAIS_P = api("/api/frais").then((d) => { FRAIS.seuil = d.seuil; FRAIS.frais = d.frais && typeof d.frais === "object" ? d.frais : {}; })
-    .catch(() => { FRAIS_P = null; });
+  if (!FRAIS_P) FRAIS_P = api("/api/frais").then((d) => {
+    FRAIS.seuil = d.seuil; FRAIS.frais = d.frais && typeof d.frais === "object" ? d.frais : {}; FRAIS.lu = true;
+    fraisFill();
+  }).catch(() => { FRAIS_P = null; });
   return FRAIS_P;
 }
-const FRAIS_HELP = "Montant de la ligne « Par année » de la fiche Parcoursup de cette formation. La fiche fait foi : lisez « Combien ça coûte » sur la page de la formation.";
+// the marks left by rows drawn before the answer (or inserted after it: called again once each page is drawn)
+function fraisFill() {
+  if (!FRAIS.lu) return;
+  for (const el of document.querySelectorAll("span[data-frais]")) el.outerHTML = fraisBadge(el.dataset.frais, el.dataset.sep || "");
+}
+const FRAIS_HELP = "Montant de la ligne « Par année » de la fiche Parcoursup de cette formation. Il peut être différent pour les boursiers. La fiche fait foi : lisez « Combien ça coûte » sur la page de la formation.";
 const FRAIS_LIRE_HELP = "La fiche Parcoursup de cette formation cite des frais par année qui ne se résument pas à un seul montant. Lisez-les dans « Combien ça coûte » sur la page de la formation : la fiche fait foi.";
 function fraisBadge(cod, sep = "") {
+  if (!FRAIS.lu) return `<span data-frais="${esc(cod)}" data-sep="${esc(sep)}" hidden></span>`;
   const m = Object.prototype.hasOwnProperty.call(FRAIS.frais, cod) ? FRAIS.frais[cod] : null;
   if (m === null || !Number.isFinite(m) || m < 0) return "";
   return m > 0 ? `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_HELP)}">frais : ${fmt(m)} € par an</span>`
@@ -3076,7 +3095,7 @@ let RECO = null, RECO_P = null;
 function recoLoad() {
   if (RECO) return Promise.resolve(RECO);
   if (!RECO_P) {
-    RECO_P = Promise.all([api("/api/reconnaissance"), fraisLoad()]).then(([d]) => {
+    RECO_P = api("/api/reconnaissance").then((d) => {
       const cat = {};
       for (const [k, v] of Object.entries(d.codes || {})) for (const c of String(v).split(",")) if (c) cat[c] = k;
       const ens = (x) => new Set(String(x || "").split(",").filter(Boolean));
@@ -4106,19 +4125,25 @@ async function loadPlanB(cod, opts = {}) {
   }
   // audit of 2026-12-05 (sprint A1): with no profile the card read a DEFAULT profile (bac général Maths + SES, assez bien) and
   // still said « pour votre profil »: nothing is read for a student who gave no profile, the card says what a profile adds
-  if (!p) {
+  // (red team of A1) a stored profile that cannot be read (no series, no mention, a bac général without two distinct
+  // specialties) is no profile either: never « Maths + SES, assez bien » in its place
+  const pv = p && typeof p === "object" ? vxProfile(p) : null;
+  const lisible = !!pv && (p.serie === undefined || p.serie === null || p.serie === pv.serie)   // (an older profile has no series: bac général)
+    && (MENTION_CODES.includes(p.mention) || pv.moyenne !== null)
+    && (pv.serie !== "bg" || (typeof p.spe1 === "string" && typeof p.spe2 === "string" && !!p.spe1 && !!p.spe2 && p.spe1 !== p.spe2));
+  if (!lisible) {
     box.innerHTML = opts.inline ? "" : `<div class="card" id="planb-sans-profil"><h2>Plan B : la même filière, plus accessible pour vous ${tip("planb")}</h2>
     <p class="small">Le plan B compare cette formation aux autres formations de la même filière pour <strong>votre</strong> bac et votre mention. Sans profil, il n'y a rien à comparer : aucun plan B n'est affiché.</p>
     <p class="toolbar"><a class="btnlink" href="#/profil">Créer mon profil</a></p></div>`;
     return;
   }
   const prof = p;
-  const serie = ["bg", "bt", "bp"].includes(prof.serie) ? prof.serie : "bg";
-  const qs = mentionParams(new URLSearchParams({ serie }), vxProfile({ mention: "ab", ...prof }));
-  if (serie === "bg") { qs.set("spe1", prof.spe1 || "MATHS"); qs.set("spe2", prof.spe2 || "SES"); }
+  const serie = pv.serie;
+  const qs = mentionParams(new URLSearchParams({ serie }), pv);
+  if (serie === "bg") { qs.set("spe1", prof.spe1); qs.set("spe2", prof.spe2); }
   if (prof.academie) qs.set("academie", prof.academie);
   if (includePaid) qs.set("include_paid", "true");
-  const pbProf = vxProfile({ mention: "ab", ...prof }), local = lectureOf(pbProf).g !== null;
+  const pbProf = pv, local = lectureOf(pbProf).g !== null;
   if (local) qs.set("pool", "true");                                  // R6: the candidates, read here with the average kept
   // every request stamps its box: only the latest request made for a box still on the page may
   // fill it (a late answer for formation A, or for a superseded toggle, is dropped)
@@ -4126,8 +4151,7 @@ async function loadPlanB(cod, opts = {}) {
   box.dataset.req = req;
   if (opts.inline) box.innerHTML = `<p class="muted small">Recherche d'un plan B…</p>`;
   let d;
-  const fraisP = fraisLoad();
-  try { d = await api(`/api/planb/${encodeURIComponent(cod)}?${qs}`); if (local) d = planBLocal(d, pbProf, prof.academie || null); await fraisP; } catch (e) {
+  try { d = await api(`/api/planb/${encodeURIComponent(cod)}?${qs}`); if (local) d = planBLocal(d, pbProf, prof.academie || null); } catch (e) {
     if (box.isConnected && box.dataset.req === req) {
       box.innerHTML = opts.inline ? `<p class="muted small">Plan B indisponible pour le moment.</p>` : "";
       if (!opts.inline && p) fillZoneTile(null);                      // no zone tile left on "…"
@@ -4136,7 +4160,7 @@ async function loadPlanB(cod, opts = {}) {
   }
   if (!box.isConnected || box.dataset.req !== req) return;
   if (!opts.inline && p) fillZoneTile(d.target);
-  const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? ` ${esc(speName(prof.spe1 || "MATHS"))} + ${esc(speName(prof.spe2 || "SES"))}` : ""}, ${mentionWords({ mention: "ab", ...prof })}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}`;
+  const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? ` ${esc(speName(prof.spe1))} + ${esc(speName(prof.spe2))}` : ""}, ${mentionWords(pv)}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}`;
   const head = opts.inline
     ? `<h3 class="planb-title">Plan B : la même filière, plus accessible pour vous ${tip("planb")}</h3>`
     : `<h2>Plan B : la même filière, plus accessible pour vous ${tip("planb")}</h2>
@@ -6162,7 +6186,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const posHead = local ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins", serie = vxProfile(prof).serie;
   const groups = d.filieres.map((g) => {
     const title = `${g.fili ? `${esc(g.fili)} · ` : ""}${esc(g.filiere)}`;
-    if (!g.formations.length) return `<h3>${title}</h3><p class="muted small">Aucune formation de cette filière n'est en zone sécurité sans incertitude pour votre profil, d'après les admis des campagnes passées.</p>`;
+    if (!g.formations.length) return `<h3>${title}</h3><p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>`;
     const row = (f) => {
       return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}${cpRemote(f)}${cpLoin(f)}</div></td>
         <td data-label="Zone">${zoneBadge("securite", false, f.large)}${zoneAxisNote(f)}</td>
@@ -6179,8 +6203,8 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   // audit of 2026-12-05 (sprint A1): for a bac techno or pro most filières have no solid sécurité; the card then says so in its
   // heading (never « des vœux de sécurité possibles » above nothing) and where to look next; no figure, no other rule
   const none = d.filieres.length > 0 && d.filieres.every((g) => !g.formations.length);
-  const ailleurs = none ? `<div class="info" id="cp-aucune"><p>Dans ${d.filieres.length > 1 ? "les filières de vos vœux" : "la filière de vos vœux"}, aucune formation n'est une sécurité solide pour votre profil${d.hidden_paid && !d.include_paid ? " parmi les établissements publics ou sous contrat" : ""}. Ce n'est pas un jugement sur votre dossier. Soit l'accès y est trop sélectif pour une sécurité, soit trop peu ${serie === "bg" ? "d'admis avaient votre profil" : `de ${SERIE_SHORT[serie]} y ont été admis`} pour une lecture solide.</p>
-    <p>Pour trouver une sécurité, regardez d'autres filières. <a href="#/parcours">« Où je me situe »</a> montre celles qui recrutent le plus votre bac. Dans la <a href="#/carte">recherche</a>, le filtre « ${FI_TITLE.zone} » garde les sécurités. Votre professeur principal peut aussi vous aider à choisir.</p></div>` : "";
+  const ailleurs = none ? `<div class="info" id="cp-aucune"><p>Dans ${d.filieres.length > 1 ? "les filières de vos vœux" : "la filière de vos vœux"}, aucune autre formation à vous suggérer n'est une sécurité solide pour votre profil${d.hidden_paid && !d.include_paid ? " parmi les établissements publics ou sous contrat" : ""}. Ce n'est pas un jugement sur votre dossier. Soit l'accès y est trop sélectif pour une sécurité, soit trop peu ${serie === "bg" ? "d'admis avaient votre profil" : `de ${SERIE_SHORT[serie]} y ont été admis`} pour une lecture solide.</p>
+    <p>Pour trouver une sécurité, regardez d'autres filières. <a href="#/parcours">« Où je me situe »</a> montre celles qui recrutent le plus votre bac. Dans la <a href="#/carte">recherche</a>, ouvrez « Filtrer », puis « Votre zone », et cochez « ${esc(carteLabel("securite"))} » pour ne garder que les sécurités. Votre professeur principal peut aussi vous aider à choisir.</p></div>` : "";
   const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : ${none ? "pas de sécurité solide dans ces filières" : "des vœux de sécurité possibles"}</h2>
     ${ailleurs}${groups}${paidBox}
@@ -6496,8 +6520,7 @@ async function viewMetier(id, from = "") {
   const marker = `metier:${id}:${from}`;
   $view.dataset.rendered = marker;
   let d;
-  const fraisP = fraisLoad();
-  try { d = await api(`/api/metier/${encodeURIComponent(id)}`); await fraisP; } catch (e) {
+  try { d = await api(`/api/metier/${encodeURIComponent(id)}`); } catch (e) {
     if ($view.dataset.rendered === marker) $view.innerHTML = `<div class="warn">${esc(e.message)}</div>`;
     return;
   }
@@ -7327,9 +7350,7 @@ async function viewReorientation(dArg, mArg) {
   if (mention) qs.set("mention", mention);
   const marker = `reorientation:${qs}`;
   $view.dataset.rendered = marker;
-  const fraisP = fraisLoad();
   const d = await api(`/api/reorientation?${qs}`);
-  await fraisP;
   if ($view.dataset.rendered !== marker) return;                       // the user navigated meanwhile
   const goTo = (lab, m) => { location.hash = `#/reorientation/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`; };
   const acads = [...new Set(d.formations.map((f) => f.academie).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
@@ -8313,6 +8334,7 @@ function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { retur
 // whole pages aloud). Every horizontally scrolling table can be reached and scrolled with the keyboard (2.1.1).
 let a11yFirst = true;
 function a11yAfterRoute() {
+  fraisLoad(); fraisFill();                                          // sprint A1: the fee marks of the page just drawn; never awaited
   if (routeBackTo !== null) window.scrollTo(0, routeBackTo);       // back / forward: where the student was (U9)
   const h = $view.querySelector("h1");
   const name = h ? h.textContent.replace(/\s+/g, " ").trim() : "";

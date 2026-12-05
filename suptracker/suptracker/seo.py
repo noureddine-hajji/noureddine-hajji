@@ -389,7 +389,8 @@ def metier_depart(d: dict) -> tuple[int, list]:
     diploma (0 for two jobs in three: the engineer's diploma is « hors Parcoursup ») while the app counted where the studies
     START (parcours.for_metier: `n_depart`, the routes). Both now read the same answer: (n_depart, routes)."""
     p = d.get("parcours") or {}
-    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("statut") == "postbac" else (0, [])
+    # whatever the job's status: a job « sans études après le bac » may have routes too, and the app prints them (red team of A1)
+    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("routes") else (0, [])
 
 
 def metier_description(d: dict) -> str:
@@ -411,11 +412,9 @@ def metier_routes_html(d: dict) -> str:
     follow), each with its first formations as links. Counts as the app prints them; never a chance."""
     n, routes = metier_depart(d)
     p = d.get("parcours") or {}
-    if p.get("statut") == "sans_postbac":
-        return ('<section class="card"><h2>Pour commencer</h2><p>D’après l’Onisep, ce métier ne demande pas d’études '
-                'après le bac.</p></section>')
+    sans = ('<p>D’après l’Onisep, ce métier ne demande pas d’études après le bac.</p>' if p.get("statut") == "sans_postbac" else "")
     if not n:
-        return ""
+        return f'<section class="card"><h2>Pour commencer</h2>{sans}</section>' if sans else ""
     def one(x: dict) -> str:
         e = x.get("entree_info") or {}
         steps = " puis ".join(esc(s.get("libelle")) for s in x.get("etapes") or [] if s.get("libelle"))
@@ -423,11 +422,18 @@ def metier_routes_html(d: dict) -> str:
         firsts: dict = {}                                    # an establishment once (its first formation), as a way in
         for f in x.get("formations") or []:
             firsts.setdefault((f[1], f[2]), f)
-        links = "".join(f'<li><a href="/formation/{esc(f[0])}">{esc(f[1])}</a> · {esc(f[2])}</li>'
-                        for f in list(firsts.values())[:MAX_RELATED])
+        shown = list(firsts.values())[:MAX_RELATED]
+        # the app's paid rule and words on every row that names a formation (PR T5); the list is a sample, said
+        paid = ' · <span class="badge warnb">privé payant</span>'
+        links = "".join(f'<li><a href="/formation/{esc(f[0])}">{esc(f[1])}</a> · {esc(f[2])}{paid if len(f) > 9 and f[9] else ""}</li>'
+                        for f in shown)
+        if links:
+            rest = len(firsts) - len(shown)
+            autres = f" ({esc(num(rest))} autres établissements dans l’application)" if rest > 0 else ""
+            links = f'<li class="muted small">Par exemple, dans l’ordre des académies{autres} :</li>' + links
         return (f'<li>{esc(e.get("libelle") or "")}<span class="muted small"> · {esc(num(e.get("n_formations") or 0))} formation(s) '
                 f'Parcoursup{places}{" · puis " + steps if steps else ""}</span>{"<ul>" + links + "</ul>" if links else ""}</li>')
-    return (f'<section class="card"><h2>Pour commencer sur Parcoursup</h2>'
+    return (f'<section class="card"><h2>Pour commencer sur Parcoursup</h2>{sans}'
             f'<p>{esc(num(n))} formation(s) Parcoursup où commencer les études qui mènent à ce métier, par {esc(num(len(routes)))} voie(s). '
             f'Une formation n’est comptée qu’une fois.</p><ul>{"".join(one(x) for x in routes)}</ul>'
             f'<p class="muted small">Les places sont celles publiées pour la dernière campagne. Ce ne sont pas des chances d’admission, '

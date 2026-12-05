@@ -132,7 +132,8 @@ const isReo = (p) => !!p && p.statut === "reorientation";
 const tip = () => "";
 const esc = (s) => String(s ?? "");
 const REO_NO_ZONE = "";
-const vxProfile = (p) => p, mentionParams = (q) => q, lectureOf = () => ({ g: null }), fillZoneTile = () => {};
+const MENTION_CODES = ["sansmention", "ab", "b", "tb", "tbf", "rattrapage"];
+const vxProfile = (p) => ({ ...p, serie: ["bg", "bt", "bp"].includes(p.serie) ? p.serie : "bg", moyenne: typeof p.moyenne === "number" ? p.moyenne : null }), mentionParams = (q) => q, lectureOf = () => ({ g: null }), fillZoneTile = () => {};
 let planbSeq = 0;
 """
 
@@ -141,7 +142,7 @@ let planbSeq = 0;
 def pd2(c: Ctx):
     bad = []
     fn = top(c.js, "loadPlanB")
-    if "profil par défaut" in c.js or re.search(r'spe1:\s*"MATHS"', fn):
+    if "profil par défaut" in c.js or '"MATHS"' in fn or '"SES"' in fn or 'mention: "ab"' in fn:
         bad.append("a default profile is still read")
     prog = PB_FAKE + fn + """
 (async () => {
@@ -155,6 +156,17 @@ def pd2(c: Ctx):
         bad.append(("the prompt", o["html"][:160]))
     if "Sans profil" not in o["html"]:
         bad.append("does not say why")
+    # a stored profile that cannot be read is no profile either (red team of A1): never Maths + SES, assez bien in its place
+    for name, prof in (("bac général without specialties", {"statut": "terminale", "serie": "bg", "mention": "ab"}),
+                       ("twice the same specialty", {"serie": "bg", "mention": "b", "spe1": "MATHS", "spe2": "MATHS"}),
+                       ("no mention", {"serie": "bt"}), ("an unknown series", {"serie": "zz", "mention": "ab"}),
+                       ("an unknown mention", {"serie": "bp", "mention": "zz"}), ("not an object", "x"), ("an empty object", {})):
+        o1 = node(prog, {"profile": prof})
+        if o1["calls"] or 'href="#/profil"' not in o1["html"]:
+            bad.append(("an unreadable profile is read", name, o1["calls"][:1]))
+    o3 = node(prog, {"profile": {"mention": "tb", "spe1": "MATHS", "spe2": "PC"}})        # an older profile: no series = bac général
+    if len(o3["calls"]) != 1 or "spe1=MATHS" not in o3["calls"][0] or "spe2=PC" not in o3["calls"][0]:
+        bad.append(("an older bac général profile is no longer read", o3["calls"]))
     # with a profile the request leaves, as before
     o2 = node(prog, {"profile": {"statut": "terminale", "serie": "bt", "mention": "ab", "academie": ""}})
     if len(o2["calls"]) != 1 or not o2["calls"][0].startswith("/api/planb/1234?"):
@@ -238,6 +250,51 @@ def own_cited(texte: str) -> list[int]:
     return out
 
 
+OWN_EXCUSE = re.compile(r"hors|extra|trang|internationa|CFP|XPF|\d\s*F\b|franc|heure", re.I)
+
+
+def own_large(texte: str) -> bool:
+    """The red team's loose reading: the line carries a number of 1,000 or more that is not a year or a school year."""
+    t = re.sub(r"\b(?:19|20)\d{2}\s*[/-]\s*(?:19|20)?\d{2}\b", " ", texte or "")[:2000]
+    if any(a >= 1000 for a in own_cited(t)):
+        return True
+    for m in re.finditer(r"(?<![\d.,/-])\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+(?![\d/-])|(?<![\d.,/-])\d{4,6}(?![\d/-])", t):
+        n = int(re.sub(r"\D", "", m.group(0)))
+        year = re.fullmatch(r"\d{4}", m.group(0)) and 1900 <= n <= 2100 and m.start() > 0 and not re.match(r"[.,]\d", t[m.end():])
+        if n >= 1000 and not year:
+            return True
+    return False
+
+
+# real « Par année » lines the two red-team agents of sprint A1 read: (line, is a fee of 1,000 EUR or more for every student)
+A_LIRE = [
+    ("CVEC 105 € + Droits inscription 628 € (2895 € pour les élèves hors Union Européenne) (tarifs 2025)", False),
+    ("178 euros (2 895 € pour les étudiants internationaux) (Montant pour 2025/2026)", False),
+    ("Droits d'inscription 178 euros ou 2895 €pour les étudiants étrangers+ 105 euros CVEC", False),
+    ("178 € (étudiants UE) / 2 895 € (étudiants hors UE) (Montant pour 2025/2026)", False),
+    ("628 € - Etudiants extracommunautaires (droits d'inscription différenciés) : 1182.30 € (Montant pour 2025/2026)", False),
+    ("Droits d'inscription:178€ + CVEC: 105€ ( 2025). Droits d'inscription candidats extra communautaires : 2850 € /an (arrêté du 19 avril 2019)", False),
+    ("175 euros/an (2850 euros/an si nationalité hors UE) + 103 euros de CVEC + 20 euros achat tenue", False),
+    ("178 € frais inscription universitaire+103€ cotisation CVEC exonérés sur justificatif de bourse, + 2770 € uniquement pour les candidats hors Union Européenne.", False),
+    ("Frais de scolarité 178€ CVEC 105€ Tarifs notés sur les sites des IFSI. Étudiants étrangers < 2ans sur le territoire Français 2770€", False),
+    ("Français et UE : 2650 € / an - Hors UE : 4850 € / an", True),
+    ("1600€ étudiants UE - 8000€ étudiants hors UE", True),
+    ("1990 € (4835 € pour les étudiants de nationalité extra-communautaire)", True),
+    ("Etudiants UE : 5800€ (tarif de base), 6800€ (tarif hauts revenus) / Hors UE : 10000€", True),
+    ("de 566 à 2573 € suivant les revenus familiaux + frais supplémentaires (EPI, séjour international, livres,...).", True),
+    ("2100 euros + 600 euros pour un voyage à l'étranger", True),
+    ("7150€ + frais de dossier 650€ en première année, années suivantes : 7800€", True),
+    ("Entre 2 500 et 11 700 selon les revenus des familles", True), ("1408.30 (Montant pour 2025/2026)", True), ("2200,00", True),
+    ("1559 EUR (Montant pour 2025/2026)", True), ("1950 (inscription universitaire comprise)", True), ("2040 - annuel", True),
+    ("3100 + 300 euros sorties scolaires", True), ("Contributions différenciées : de 1100 à 2250", True),
+    ("178 euros. Des frais spécifiques de 1 216 s'ajoutent aux frais d'inscription de Licence.", True),
+    ("10 700 £ (Montant pour 2025/2026)", True), ("£10,965 par an", True), ("environ 10.600£ par année universitaire", True),
+    ("71 500 F", False), ("150 000 CFP", False), ("178 euros (Montant pour 2025/2026)", False), ("Gratuit (arrêté du 19 avril 2019)", False),
+    ("970 (Montant pour 2025/2026)", False), ("Tarif 2025 : 600", False), ("2019.60 (Montant pour 2025/2026)", True), ("1200 heures de cours, 170 €", False), ("", False), (None, False),
+    ("9" * 50000 + " euro", False), ("1 111 " * 20000 + "€", True), (HOSTILE + " 1200€", True),
+]
+
+
 @check("PD4 fees outside « privé payant »: re-derived on the warehouse; a figure only from a plain sum; the paid rule unchanged; badge escaped")
 def pd4(c: Ctx):
     bad = []
@@ -247,10 +304,22 @@ def pd4(c: Ctx):
         bad.append("the paid rule changed")
     cases = [("7150€ + frais de dossier 650€, années suivantes : 7800€", 7800), ("1 415 € - en plusieurs fois", 1415), ("2.500 euros", 2500),
              ("12,50 € par repas", 12), ("178 euros (Montant pour 2025/2026)", 178), ("Aucun frais", None), ("", None), (None, None),
-             ("frais de 3 000 euro", 3000), ("1 970.00 euros (paiement en 8 prélèvements)", 1970), ("119.40 € par mois sur 10 mois", 119), ("160.00€ + 105.00€", 160), ("2026/2027", None), (HOSTILE + " 1200€", 1200)]
+             ("frais de 3 000 euro", 3000), ("1 970.00 euros (paiement en 8 prélèvements)", 1970), ("119.40 € par mois sur 10 mois", 119), ("160.00€ + 105.00€", 160), ("2026/2027", None), (HOSTILE + " 1200€", 1200),
+             ("628 € (2895 € pour les élèves hors Union Européenne)", 628), ("Français et UE : 2650 € / an - Hors UE : 4850 € / an", 2650)]
     for t, want in cases:
         if V.plus_grand_montant(t) != want:
             bad.append(("plus_grand_montant", t, V.plus_grand_montant(t)))
+    import time as _t
+    t0 = _t.monotonic()
+    for t, want in A_LIRE:
+        try:
+            got = V.frais_a_lire(t)
+        except Exception as e:                                          # third-party text must never raise
+            got = repr(e)[:40]
+        if got is not want:
+            bad.append(("frais_a_lire", (t or "")[:50], got))
+    if _t.monotonic() - t0 > 2:
+        bad.append(("reading a long line takes seconds", round(_t.monotonic() - t0, 1)))
     n = n_lire = 0
     if c.real:
         con = con_of(c)
@@ -271,15 +340,17 @@ def pd4(c: Ctx):
             if montant is not None:
                 if montant >= 1000:
                     want[cod] = montant
-            elif any(a >= 1000 for a in own_cited(texte)):
+            elif own_large(texte):
                 want[cod] = 0
         got = d["frais"]
         n, n_lire = len(got), sum(1 for v in got.values() if v == 0)
         diff = [(k, got.get(k), want.get(k)) for k in set(got) | set(want) if got.get(k) != want.get(k)]
-        # the looser reading may see an amount the module's stricter one does not (« euro » without s): a handful at most
+        # the looser reading (any number of 1,000 or more that is not a year) sees amounts the module rightly leaves out:
+        # each such line must name students from outside the EU, francs or hours; a few dozen at most
         extra = [x for x in diff if x[1] is None and x[2] == 0]
-        if [x for x in diff if x not in extra] or len(extra) > max(5, n // 100):
-            bad.append(("differs from the independent reading", len(diff), diff[:3]))
+        unexplained = [x[0] for x in extra if not OWN_EXCUSE.search(rows[x[0]][1] or "")]
+        if [x for x in diff if x not in extra] or len(extra) > max(5, n // 15) or len(unexplained) > 3:
+            bad.append(("differs from the independent reading", len(diff), len(extra), unexplained[:3], [x for x in diff if x not in extra][:3]))
         if any(not isinstance(v, int) or isinstance(v, bool) or (v != 0 and v < seuil) for v in got.values()):
             bad.append("an amount under the threshold or not an integer")
         if n < 500 or n_lire < 100 or n - n_lire < 100:
@@ -287,13 +358,22 @@ def pd4(c: Ctx):
         con.close()
     # the page: escapes, ignores what is not a number, never a figure for 0
     prog = defs(c.js, ["esc", "fmt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge"]) + """
-Object.assign(FRAIS, IN.F);
-process.stdout.write(JSON.stringify({ a: fraisBadge("1"), z: fraisBadge("2"), h: fraisBadge("3"), neg: fraisBadge("4"), none: fraisBadge("9"),
+const wait = fraisBadge(IN.H, " · ");                  // before the answer: an empty hidden mark, escaped, no figure
+Object.assign(FRAIS, IN.F, { lu: true });
+process.stdout.write(JSON.stringify({ wait, a: fraisBadge("1"), z: fraisBadge("2"), h: fraisBadge("3"), neg: fraisBadge("4"), none: fraisBadge("9"),
   proto: fraisBadge("constructor"), paid: paidBadge({ paid: true, cod_aff_form: "1" }), free: paidBadge({ paid: false, cod_aff_form: "1" }, " · "),
   nocode: paidBadge({ paid: false }) }));"""
-    o = node(prog, {"F": {"seuil": 1000, "frais": {"1": 7800, "2": 0, "3": HOSTILE, "4": -5}}})
+    o = node(prog, {"H": HOSTILE, "F": {"seuil": 1000, "frais": {"1": 7800, "2": 0, "3": HOSTILE, "4": -5}}})
     if "7\u202f800 € par an" not in o["a"] and "7 800 € par an" not in o["a"].replace("\u00a0", " ").replace("\u202f", " "):
         bad.append(("amount badge", o["a"][-60:]))
+    if not re.fullmatch(r'<span data-frais="[^"<>]*" data-sep=" · " hidden></span>', o["wait"]) or "<img" in o["wait"]:
+        bad.append(("the mark drawn before the answer", o["wait"][:80]))
+    # no page waits for /api/frais (red team of A1): the router asks and fills after each page, nothing awaits it
+    after = re.search(r"function a11yAfterRoute\(\) \{\n([^\n]*)", c.js)
+    if not after or "fraisLoad()" not in after.group(1) or "fraisFill()" not in after.group(1):
+        bad.append("the router no longer asks for the fees after each page")
+    if re.search(r"await\s+frais|fraisLoad\(\)\s*\]|,\s*fraisLoad\(\)\s*\)", c.js) or "FRAIS.lu = true;\n    fraisFill();" not in c.js:
+        bad.append("a page waits for /api/frais, or the answer no longer fills the marks")
     if "à lire sur la fiche" not in o["z"] or re.search(r"\d", re.sub(r"<[^>]+>", "", o["z"])):
         bad.append(("to-read badge", o["z"][-60:]))
     if o["h"] or o["neg"] or o["none"] or o["proto"] or o["nocode"]:
@@ -374,6 +454,18 @@ def pd6(c: Ctx):
         b = S.metier_body({**fake, "parcours": {"statut": statut, "n_depart": 0, "routes": []}})
         if (want and want not in b) or "Pour commencer sur Parcoursup" in b:
             bad.append(("statut", statut))
+    # a job « sans études après le bac » WITH routes: the sentence, then the app's count and routes (red team of A1)
+    b = S.metier_body({**fake, "parcours": {**fake["parcours"], "statut": "sans_postbac"}})
+    d2 = S.metier_description({**fake, "parcours": {**fake["parcours"], "statut": "sans_postbac"}})
+    if "ne demande pas d’études" not in b or "Pour commencer sur Parcoursup" not in b or "1 234" not in d2.replace("\u202f", " ").replace("\u00a0", " "):
+        bad.append("a job without studies and with routes: the page and the app disagree")
+    # the rows are a sample, said; a paid formation carries the app's words (planb.paid, the row's 10th value)
+    paid = {**fake, "parcours": {"statut": "postbac", "n_depart": 2, "routes": [{"entree_info": {"libelle": "X", "n_formations": 2},
+            "formations": [["81", "École A", "Aix", "Aix-Marseille", 10, "L", 50.0, 1.0, 2.0, True],
+                           ["82", "Lycée B", "Lyon", "Lyon", 10, "L", 50.0, 1.0, 2.0, False]]}]}}
+    b = S.metier_body(paid)
+    if b.count("privé payant") != 1 or b.index("privé payant") > b.index("Lycée B") or "Par exemple" not in b:
+        bad.append("the job page's rows: no paid mark, or not said to be examples")
     if "Pour commencer" in S.metier_body({**fake, "parcours": None}):
         bad.append("no routes table: a count was invented")
     n = zero = 0
@@ -381,20 +473,22 @@ def pd6(c: Ctx):
         from suptracker import metiers as MT
         con = con_of(c)
         ids = [r[0] for r in con.execute("SELECT met_id FROM core.onisep_metier ORDER BY met_id").fetchall()]
-        step = max(1, len(ids) // 60)
+        step = max(1, len(ids) // 180)
         for mid in ids[::step]:
             d = MT.detail(con, mid)
             if d is None:
                 continue
             n += 1
             p = d.get("parcours") or {}
-            want = p.get("n_depart") or 0 if p.get("statut") == "postbac" else 0
+            want = (p.get("n_depart") or 0) if p.get("routes") else 0     # whatever the status: what the app's tile prints
             got, routes = S.metier_depart(d)
             txt = (S.metier_description(d) + S.metier_body(d)).replace("\u202f", " ").replace("\u00a0", " ")
             if got != want or len(routes) != (len(p.get("routes") or []) if want else 0):
                 bad.append(("count", mid, got, want))
             elif want and (f"{want:,}".replace(",", " ") + " formation(s) Parcoursup") not in txt:
                 bad.append(("the page does not print the app's count", mid, want))
+            if p.get("statut") == "sans_postbac" and "ne demande pas d’études" not in txt:
+                bad.append(("a job without studies no longer says so", mid))
             zero += not want
         con.close()
         if n < 40 or zero == n:
@@ -540,7 +634,9 @@ def mutants(c: Ctx):
     js, vie, seo = c.js, c.src("vie"), c.src("seo")
     yield "PD1", "bare table", dict(js=_mut(js, '<div class="scroll"><table class="stack"><tr class="stack-head"><th>Filière</th><th>Où vont les ${sl} admis</th>', '<div class="scroll"><table><tr><th>Filière</th><th>Où vont les ${sl} admis</th>'))
     yield "PD1", "a cell without its label", dict(js=_mut(js, '<td class="num" data-label="Part des ${sl} parmi les admis">', '<td class="num">'))
-    yield "PD2", "default profile back", dict(js=_mut(js, "  const prof = p;\n", '  const prof = p || { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", academie: "" };\n').replace("  if (!p) {\n    box.innerHTML = opts.inline", "  if (false) {\n    box.innerHTML = opts.inline", 1))
+    yield "PD2", "default profile back", dict(js=_mut(js, "  if (!lisible) {\n    box.innerHTML = opts.inline", "  if (false) {\n    box.innerHTML = opts.inline").replace("  const prof = p;\n", '  const prof = p || { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", academie: "" };\n', 1).replace("const pv = p && typeof p === \"object\" ? vxProfile(p) : null;", "const pv = vxProfile(p && typeof p === \"object\" ? p : { serie: \"bg\", spe1: \"MATHS\", spe2: \"SES\", mention: \"ab\" });", 1))
+    yield "PD2", "a bac général without specialties read", dict(js=_mut(js, "    && (pv.serie !== \"bg\" || (typeof p.spe1 === \"string\" && typeof p.spe2 === \"string\" && !!p.spe1 && !!p.spe2 && p.spe1 !== p.spe2));", "    ;"))
+    yield "PD2", "a profile without a mention read", dict(js=_mut(js, "    && (MENTION_CODES.includes(p.mention) || pv.moyenne !== null)\n", "\n"))
     yield "PD2", "the prompt without its link", dict(js=_mut(js, '<p class="toolbar"><a class="btnlink" href="#/profil">Créer mon profil</a></p></div>`;\n    return;', '</div>`;\n    return;'))
     yield "PD2", "says « pour votre profil » with none", dict(js=_mut(js, "Sans profil, il n'y a rien à comparer : aucun plan B n'est affiché.", "Pour votre profil, aucun plan B."))
     yield "PD3", "the alert promises", dict(js=_mut(js, "juste en dessous, en cherche dans les filières de vos vœux.", "juste en dessous, en propose dans les filières de vos vœux."))
@@ -548,6 +644,16 @@ def mutants(c: Ctx):
     yield "PD3", "no way out", dict(js=_mut(js, "${ailleurs}${groups}${paidBox}", "${groups}${paidBox}"))
     yield "PD3", "a chance in the message", dict(js=_mut(js, "Ce n'est pas un jugement sur votre dossier.", "Vos chances y sont faibles."))
     yield "PD4", "the largest amount shown as the fee", dict(py={"vie": _mut(vie, '                out["frais"][cod] = 0\n', '                out["frais"][cod] = plus_grand_montant(texte)\n')})
+    yield "PD4", "the fee of students outside the EU read", dict(py={"vie": _mut(vie, "    amounts = [a for a, hors in montants_cites(texte) if not hors]", "    amounts = [a for a, hors in montants_cites(texte)]")})
+    yield "PD4", "the words always with the amount before", dict(py={"vie": _mut(vie, "            after = i == 0 or (i < len(ms) and _CLAUSE.search(gap[:h.start()]) is not None)", "            after = i == 0")})
+    yield "PD4", "amounts without a euro sign missed", dict(py={"vie": _mut(vie, "or any(a >= FRAIS_SEUIL for a in montants_nus(t))\n", "\n")})
+    yield "PD4", "pounds missed", dict(py={"vie": _mut(vie, '("£" in t and any(', '(False and any(')})
+    yield "PD4", "a year read as a fee", dict(py={"vie": _mut(vie, " or (re.fullmatch(r\"\\d{4}\", m.group(0)) and 1900 <= int(digits) <= 2100 and m.start() > 0)", "")})
+    yield "PD4", "a long line read whole", dict(py={"vie": _mut(vie, "    ms = [m for m in _EUROS.finditer(t) if len(re.sub(r\"\\D\", \"\", m.group(1))) <= 9]", "    ms = list(_EUROS.finditer(t))").replace("FRAIS_TEXTE_MAX = 2000", "FRAIS_TEXTE_MAX = 10 ** 9", 1)})
+    yield "PD4", "the search list waits for the fees", dict(js=_mut(js, 'RECO_P = api("/api/reconnaissance").then((d) => {', 'RECO_P = Promise.all([api("/api/reconnaissance"), fraisLoad()]).then(([d]) => {'))
+    yield "PD4", "the fees asked by nobody", dict(js=_mut(js, "  fraisLoad(); fraisFill();  ", "  "))
+    yield "PD4", "the marks never filled", dict(js=_mut(js, "FRAIS.lu = true;\n    fraisFill();", "FRAIS.lu = true;"))
+    yield "PD4", "the mark unescaped", dict(js=_mut(js, '`<span data-frais="${esc(cod)}" data-sep="${esc(sep)}" hidden></span>`', '`<span data-frais="${cod}" data-sep="${sep}" hidden></span>`'))
     yield "PD4", "paid contracts flagged too", dict(py={"vie": _mut(vie, 'if contrat in planb.PAID_CONTRACTS or cod in out["frais"]:', 'if cod in out["frais"]:')})
     yield "PD4", "no threshold on a read amount", dict(py={"vie": _mut(vie, "                if montant >= FRAIS_SEUIL:\n", "                if montant >= 0:\n")})
     yield "PD4", "older campaigns", dict(py={"vie": _mut(vie, "JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session = ?\n                WHERE lower", "JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session <= ?\n                WHERE lower")})
@@ -559,10 +665,12 @@ def mutants(c: Ctx):
     yield "PD5", "formation page silent", dict(js=_mut(js, '${lasBadge(r.fili === "Licence_Las")}', ""))
     yield "PD5", "same title for the twin", dict(py={"seo": _mut(seo, '    kind = f" ({las(r)})" if las(r) else ""\n', '    kind = ""\n')})
     yield "PD5", "L.AS on a licence", dict(py={"seo": _mut(seo, 'return LAS if r.get("fili") == "Licence_Las" else ""', 'return LAS if (r.get("fili") or "").startswith("Licence") else ""')})
-    yield "PD6", "the diplomas' count again", dict(py={"seo": _mut(seo, '    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("statut") == "postbac" else (0, [])', '    return (d.get("n_formations") or 0, p.get("routes") or []) if p.get("statut") == "postbac" else (0, [])')})
+    yield "PD6", "the diplomas' count again", dict(py={"seo": _mut(seo, '    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("routes") else (0, [])', '    return (d.get("n_formations") or 0, p.get("routes") or []) if p.get("routes") else (0, [])')})
+    yield "PD6", "postbac jobs only", dict(py={"seo": _mut(seo, '    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("routes") else (0, [])', '    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("statut") == "postbac" else (0, [])')})
+    yield "PD6", "no paid mark on the job page", dict(py={"seo": _mut(seo, '{paid if len(f) > 9 and f[9] else ""}', '')})
     yield "PD6", "an unescaped entry", dict(py={"seo": _mut(seo, """return (f'<li>{esc(e.get("libelle") or "")}<span""", """return (f'<li>{e.get("libelle") or ""}<span""")})
     yield "PD6", "establishments repeated", dict(py={"seo": _mut(seo, "            firsts.setdefault((f[1], f[2]), f)", "            firsts.setdefault(f[0], f)")})
-    yield "PD6", "a start invented without routes", dict(py={"seo": _mut(seo, '    if not n:\n        return ""\n    def one', '    if False:\n        return ""\n    def one')})
+    yield "PD6", "a start invented without routes", dict(py={"seo": _mut(seo, '    if not n:\n        return f', '    if False:\n        return f')})
 
 
 @check("PD9 mutation test")
