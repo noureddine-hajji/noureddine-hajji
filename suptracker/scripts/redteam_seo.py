@@ -699,7 +699,8 @@ const [base, cod, job] = process.argv.slice(2);
   for (const [mode, o] of [["phone", { ...devices["iPhone 13"] }], ["phone-dark", { ...devices["iPhone 13"], colorScheme: "dark" }]]) {
     const ctx = await b.newContext(o); const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message));
     for (const u of [`/formation/${cod}`].concat(job ? [`/metier/${job}`] : [])) {
-      await p.goto(base + u); await p.waitForTimeout(3500);
+      await p.goto(base + u);  // wait for the app's own page (a cold CI server is slow), never a fixed delay
+      await p.waitForFunction(() => !document.querySelector("[data-seo]") && !!document.querySelector(".summary"), null, { timeout: 45000 }).catch(() => {});
       out[mode + " " + u] = await p.evaluate(() => ({ summary: !!document.querySelector(".summary"), server: !!document.querySelector("[data-seo]"),
         hscroll: document.documentElement.scrollWidth > document.documentElement.clientWidth, path: location.pathname }));
     }
