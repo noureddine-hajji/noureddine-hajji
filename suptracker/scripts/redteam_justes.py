@@ -632,7 +632,7 @@ def cj5(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ CJ6 the page
 def meta_rupt(depuis=2025, with_measure=True):
-    m = {"session": depuis, "n": 10865, "egal": 0.9993, "ecart": -0.02}
+    m = {"session": depuis, "n": 10865, "egal": 0.9871, "ecart": -0.02}
     b = {"n": 412, "sessions": [depuis - 1], "egal": 0.609, "ecart": 3.668}
     r = {"depuis": depuis, "mesure": [m], "memes": None, "apres": m if with_measure else None, "avant": b if with_measure else None}
     return {"years": [depuis - 3, depuis - 2, depuis - 1, depuis], "ruptures": {TAUX: r, RANGS: {"depuis": depuis, "apres": None, "avant": None}}}
@@ -678,7 +678,7 @@ def cj6(c: Ctx):
         bad.append("sparkline")
     # ruptureTxt is rupture.phrase on the same measure
     R = c.mod("rupture")
-    if out["txt"] != R.phrase(meta["ruptures"][TAUX]) or "99,9 %" not in out["txt"] or "3,7 points" not in out["txt"]:
+    if out["txt"] != R.phrase(meta["ruptures"][TAUX]) or "98,7 %" not in out["txt"] or "3,7 points" not in out["txt"]:
         bad.append(("twin sentence", out["txt"][-160:], R.phrase(meta["ruptures"][TAUX])[-160:]))
     bare = node(c.js, RUPT_NAMES, "[ruptureTxt(), ruptureNote([2024, 2025])]", meta_rupt(with_measure=False), CHART_PRE)
     if "Constat" in bare[0] or "%" in bare[0] or bare[0] != R.phrase(meta_rupt(with_measure=False)["ruptures"][TAUX]) or "À partir de 2025" not in bare[1]:

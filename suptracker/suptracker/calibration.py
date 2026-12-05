@@ -233,7 +233,12 @@ def persistence_key(z: dict) -> tuple[str, bool]:
     return (p + "securite_large", False) if z.get("large") else (p + z["zone"], bool(z.get("uncertain")))
 
 
-def pair_persistence(con, data: dict, targets=PERSISTENCE_TARGETS) -> dict:
+# a pair-read zone's axis is the report's own figure (classés assez haut / confirmés), one calculation over every campaign:
+# its stability is measured on the two latest transitions, whatever the official rate's breaks (sprint A3)
+PAIR_TARGETS = tuple(t for t in config.YEARS[-2:] if t - 1 in config.YEARS)
+
+
+def pair_persistence(con, data: dict, targets=PAIR_TARGETS) -> dict:
     """The same next-campaign confirmation for zones read on a pair rate: per lineage with the formation's own cross-checked
     reports in both campaigns, per pair detailed in either (journey.pick_pair: its line, else the « Autres » line), the zone of
     the campaigns before (the pair rate of the campaign before) against the next campaign's alone (its pair rate)."""

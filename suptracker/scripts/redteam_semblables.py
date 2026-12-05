@@ -267,8 +267,9 @@ def k4(c: Ctx):
     S = M["SB"]
     sem = {"doublettes": [{"key": "MATHS+SES", "label": "Maths + SES", "n_rapports": 5, "taux": 45.6, "tous_taux": 30.4},
                           {"key": "HLP+SES", "label": "HLP + SES", "n_rapports": 4, "taux": 90.0, "tous_taux": 20.0}]}
-    ser = {"taux": 40.0, "fragile": False, "trend": [{"session": 2024, "taux": 35.0}, {"session": 2025, "taux": 40.0}]}
-    cases = [[ser, sem, "MATHS+SES"], [ser, sem, "HLP+SES"], [ser, sem, "PC+SVT"], [{"taux": None, "trend": []}, sem, "MATHS+SES"]]
+    # sprint A3: the estimate starts from the bac général estimated ACCESS (`acces`), never the proposal rate (`taux`)
+    ser = {"taux": 33.0, "acces": 40.0, "fragile": False, "trend": [{"session": 2024, "taux": 30.0, "acces": 35.0}, {"session": 2025, "taux": 33.0, "acces": 40.0}]}
+    cases = [[ser, sem, "MATHS+SES"], [ser, sem, "HLP+SES"], [ser, sem, "PC+SVT"], [{"taux": 12.0, "acces": None, "trend": []}, sem, "MATHS+SES"]]
     if c.real:
         for (cod,) in c.con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
                 ORDER BY hash(cod_aff_form) LIMIT 40""").fetchall():

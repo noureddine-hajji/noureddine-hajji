@@ -236,7 +236,7 @@ def node(prog: str, payload=None):
     return r.stdout
 
 
-NAMES = ("esc", "fmt", "pc1", "ESTIM_DEF", "estimTag", "validMoyenne", "BANDS", "BAND_SIGMA", "MENTION_CODES", "bandOf", "erf",
+NAMES = ("esc", "fmt", "pc1", "RUPT_TAUX", "ruptureOf", "ruptureCut", "ruptureTxt", "RUPT_WHAT", "ruptureNote", "ESTIM_DEF", "estimTag", "validMoyenne", "BANDS", "BAND_SIGMA", "MENTION_CODES", "bandOf", "erf",
          "withinBand", "LADDER", "positionMoyenne", "moyenneText", "MENTION_SHORT", "isReo", "bacProfile", "vxProfile", "COLORS",
          "DASHES", "seriesDash", "chartName", "PHONE_CHART", "lineChart", "stackedBars", "legend", "lineLegend", "markKey", "EVO", "MENTIONS",
          "mentionYears", "mentionEvolutionCard", "VOIES", "DBL_SEUIL", "DBL_CAVEAT", "ownHasBg", "pickRapport", "profileDkey",
@@ -462,8 +462,9 @@ def py_pair(rps, years, dk, est):
 def crafted_inputs():
     """Two crafted pages: own reports in 2023 (no pair line: « Autres ») and 2025 (the pair, 12 confirmed), an unknown label in
     2024 (no point), estimates in 2022; and a page whose group is missing but whose own report detailed the pair."""
-    bgt = [{"session": y, "taux": t, "candidats": 40} for y, t in zip((2022, 2023, 2024, 2025), (50, 40, 30, 20))]
-    d = {"status": "ok", "series": {"bg": {"taux": 20, "fragile": False, "trend": bgt}, "bt": {"trend": bgt}, "bp": {"trend": bgt}},
+    # sprint A3: the estimate starts from the estimated ACCESS (`acces`); the proposal rate (`taux`) is another figure
+    bgt = [{"session": y, "taux": t - 7, "acces": t, "candidats": 40} for y, t in zip((2022, 2023, 2024, 2025), (50, 40, 30, 20))]
+    d = {"status": "ok", "series": {"bg": {"taux": 13, "acces": 20, "fragile": False, "trend": bgt}, "bt": {"trend": bgt}, "bp": {"trend": bgt}},
          "groupe": {"label": "<b>Grp</b>", "tous": {"taux": 40, "trend": [{"session": y, "taux": 40} for y in (2022, 2023, 2024, 2025)]},
                     "doublettes": [{"key": "MATHS+SES", "label": "Maths <i>SES</i>", "taux": 60, "candidats": 300, "rare": False,
                                     "trend": [{"session": y, "taux": 60} for y in (2022, 2023, 2024, 2025)]}],
@@ -963,7 +964,7 @@ def six_inputs():
            {"session": 2023, "filiere": {"libelle": "x", "n": 12}, "demande": {"voeux": 50, "places": 0, "par_place": None, "type_p50": None, "type_p90": None}, "appel": {"classes": 0, "profondeur": None, "toute_la_liste": False}},
            {"session": 2025, "filiere": fil(20, 70), "demande": {"voeux": 300, "places": 20, "par_place": 15.0, "type_p50": 6, "type_p90": 25}, "appel": {"classes": 200, "profondeur": 62.5, "toute_la_liste": False}}]
     prev = {"target": 2026, "holdout": 2025, "indicators": [{"indicator": "taux_acces_ens", "lo": 55, "hi": 74, "coverage": 0.766, "fragile": False}]}
-    trend = [{"session": y, "taux": t, "candidats": n} for y, t, n in ((2022, 40, 50), (2023, 35, 12), (2024, 30, 60), (2025, 25, 70))]
+    trend = [{"session": y, "taux": t - 11, "acces": t, "candidats": n} for y, t, n in ((2022, 40, 50), (2023, 35, 12), (2024, 30, 60), (2025, 25, 70))]
     d = {"status": "sans_groupe", "series": {"bg": {"trend": []}, "bt": {"trend": trend}, "bp": {"trend": []}}}
     row = lambda v, a, cf, p: {"libelle": "x", "voie": v, "autres": a, "confirmes": cf, "en_position": p, "taux": round(100 * p / cf, 1)}  # noqa: E731
     rps = [{"session": 2024, "voie_keys": {"bt": ["STMG", "STI2D"]}, "doublettes": {"bt": [row("STMG", False, 40, 10), row(None, True, 20, 5)]}},
@@ -1210,8 +1211,10 @@ MUTANTS = [
     ("a coverage written down", js_mut("${fmt(100 * pv.coverage, 0)} % des vraies valeurs", "80 % des vraies valeurs"), "EV14"),
     ("the band dated by the last year", js_mut("formations en ${esc(lastC ? lastC.session : \"\")}).", "formations en ${esc(years[years.length - 1])})."), "EV14"),
     ("the band on the median", js_mut("return f && f.p25 != null ? { lo: f.p25, hi: f.p75 } : null;", "return f && f.p25 != null ? { lo: f.p50, hi: f.p75 } : null;"), "EV14"),
-    ("the route rate beside an absent report line", js_mut("const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : route[i] ? route[i].taux : null));",
-                                                           "const vals = own.map((o, i) => (o && !o.absent ? o.taux : route[i] ? route[i].taux : null));"), "EV15"),
+    ("the route rate beside an absent report line", js_mut("const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : route[i] && route[i].acces != null ? route[i].acces : null));",
+                                                           "const vals = own.map((o, i) => (o && !o.absent ? o.taux : route[i] && route[i].acces != null ? route[i].acces : null));"), "EV15"),
+    ("« Votre bac » back on the proposal rate", js_mut("const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : route[i] && route[i].acces != null ? route[i].acces : null));",
+                                                       "const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : route[i] ? route[i].taux : null));"), "EV15"),
     ("« Autres » beside an unknown route label", js_mut("if (rows.some((x) => x.voie == null && !x.autres)) return null;", "if (false) return null;"), "EV15"),
     ("the threshold read as the median", js_mut("const p90 = at((d) => d.type_p90)", "const p90 = at((d) => d.type_p50)"), "EV16"),
     ("an uncapped depth on the page", js_mut("const vals = at((a) => a.profondeur);", "const vals = at((a) => (a.classes ? 100 * (a.rang_total || 0) / a.classes : a.profondeur));"), "EV17"),

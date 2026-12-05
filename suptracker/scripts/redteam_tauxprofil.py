@@ -255,7 +255,7 @@ const cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const out = cases.map(([d, p]) => {
   PROFILE = p;
   const pr = profileRate(d, bacProfile());
-  const card = doubletteCard(d.doublettes, d.rapport, d.semblables);
+  const card = doubletteCard(d.doublettes, d.rapport, d.semblables, pr);
   const tile = profileRateTile(pr);
   return { pr, card, tile };
 });
@@ -299,7 +299,9 @@ def z1(c: Ctx):
     return ok, f"{len(cases)} cases ({olds} on older pages); kinds {dict(sorted(kinds.items(), key=str))}; uncovered {sorted(missing)}; {len(bad)} differences {bad[:2]}"
 
 
-ROUTE_ROW = re.compile(r'votre bac</span></td>\s*<td class="num" data-label="Taux de proposition">([0-9][0-9 ,.]*) %')
+# sprint A3: ONE bac figure. The card opens on the tile's figure (the route's estimated access); the table's proposal rate is
+# another, named figure (« Propositions reçues, toutes phases »)
+ROUTE_ROW = re.compile(r'<strong class="pr-lead-v">([0-9][0-9 ,.]*) %</strong>')
 HEAD = re.compile(r"(?:Vos deux spécialités|Votre bac) dans cette formation : ([0-9][0-9 ,.]*) %")          # sprint Q4 wording
 
 
@@ -373,14 +375,16 @@ def tile_ok(js: str):
         bad.append(("published", o["pub"]))
     # Codex (PR 22): a jury report's rate counts candidates ranked high enough for an offer; the other sources count offers
     if "classés assez haut pour recevoir une proposition" not in o["pub"] or "ont reçu une proposition" in o["pub"] \
-            or not all("ont reçu une proposition" in o[k] for k in ("sem", "nat", "ser")):
+            or not all("classés assez haut pour recevoir une proposition" in o[k] and "ont reçu une proposition" not in o[k]
+                       for k in ("sem", "nat", "ser")):   # sprint A3: every estimate starts from the access rate, the same count
         bad.append(("what the figure counts, by source", o["pub"][:120], o["nat"][:120]))
     if "pas encore recoupé" not in o["pending"]:
         bad.append("report not cross-checked yet, not said")
     if not ("estimation" in o["sem"] and "7 formations semblables" in o["sem"] and "estimation" in o["nat"] and "national" in o["nat"]):
         bad.append("estimate basis not said")
-    if not ("taux de proposition de cette formation (effectifs publiés)" in o["ser"] and "peu de candidats (12)" in o["ser"]
-            and "peu de candidats" not in o["serOk"] and "publié ·" not in o["ser"] and "estimation" not in o["ser"]):
+    if not ("taux d'accès officiel de cette formation, ajusté à votre bac" in o["ser"] and "peu de candidats (12)" in o["ser"]
+            and "peu de candidats" not in o["serOk"] and "publié ·" not in o["ser"] and "estim-tag" in o["ser"]
+            and "taux de proposition" not in o["ser"]):
         bad.append(("route rate", o["ser"], o["serOk"]))
     if "fermé" in text or "rare" in text:
         bad.append("the tile reads a rate as rare or closed (the card's own flags only)")
@@ -535,7 +539,7 @@ def z5(c: Ctx):
     if o["wide-bg"]["n"] != 5 or "publié" not in (o["wide-bg"]["profil"] or "") or "%" not in (o["wide-bg"]["profil"] or ""):
         bad.append(("bac général", o["wide-bg"]))
     bt = o["phone-bt"]["profil"] or ""
-    if "…" in bt or not ("taux de proposition de cette formation" in bt or "pas de chiffre" in bt):
+    if "…" in bt or not ("ajusté à votre bac" in bt or "pas de chiffre" in bt):
         bad.append(("bac techno unsourced", bt))
     if o["phone-none"]["n"] != 4 or "créez votre profil" not in (o["phone-none"]["profil"] or ""):
         bad.append(("no profile", o["phone-none"]))
