@@ -3056,17 +3056,18 @@ function absBadge(cod) {
 // sprint A1 (audit of 2026-12-05): a formation outside « privé payant » whose fiche prints a year's fee of at least FRAIS.seuil
 // euros says so on the lists (/api/frais, no parameter): the amount when the fiche line is a plain sum, else « à lire sur la
 // fiche » with no figure. A fact printed by the fiche: it never hides, orders or judges (the paid rule stays planb.paid).
-let FRAIS = null, FRAIS_P = null;
+const FRAIS = { seuil: null, frais: {} };
+let FRAIS_P = null;
 // memoised; never rejects (no badge when the answer does not come)
 function fraisLoad() {
-  if (!FRAIS_P) FRAIS_P = api("/api/frais").then((d) => { FRAIS = { seuil: d.seuil, frais: d.frais && typeof d.frais === "object" ? d.frais : {} }; })
+  if (!FRAIS_P) FRAIS_P = api("/api/frais").then((d) => { FRAIS.seuil = d.seuil; FRAIS.frais = d.frais && typeof d.frais === "object" ? d.frais : {}; })
     .catch(() => { FRAIS_P = null; });
   return FRAIS_P;
 }
 const FRAIS_HELP = "Montant de la ligne « Par année » de la fiche Parcoursup de cette formation. La fiche fait foi : lisez « Combien ça coûte » sur la page de la formation.";
 const FRAIS_LIRE_HELP = "La fiche Parcoursup de cette formation cite des frais par année qui ne se résument pas à un seul montant. Lisez-les dans « Combien ça coûte » sur la page de la formation : la fiche fait foi.";
 function fraisBadge(cod, sep = "") {
-  const m = FRAIS && Object.prototype.hasOwnProperty.call(FRAIS.frais, cod) ? FRAIS.frais[cod] : null;
+  const m = Object.prototype.hasOwnProperty.call(FRAIS.frais, cod) ? FRAIS.frais[cod] : null;
   if (m === null || !Number.isFinite(m) || m < 0) return "";
   return m > 0 ? `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_HELP)}">frais : ${fmt(m)} € par an</span>`
     : `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_LIRE_HELP)}">frais à lire sur la fiche</span>`;

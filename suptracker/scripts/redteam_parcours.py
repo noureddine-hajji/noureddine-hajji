@@ -389,7 +389,7 @@ HOSTILE = "<img src=x onerror=alert(1)>"
 def pa6(c: Ctx):
     # PR M3: a route's rows are ordered (paOrder) and drawn (paFormRow) with the vœu button; no town or list in this run
     defs = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "PA_HOW", "PA_FIRST", "haversineKm",
-                                             "villeLabel", "villeDepart", "voeuButton", "paOrder", "PAID_TXT", "PAID_HELP", "paidBadge", "paPaidLine", "paFormRow", "paRoute", "parcoursCard"))
+                                             "villeLabel", "villeDepart", "voeuButton", "paOrder", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "paPaidLine", "paFormRow", "paRoute", "parcoursCard"))
     route = {"entree": "ps:PASS", "etapes": [{"id": "FOR.1", "libelle": "DE " + HOSTILE, "niveau": "bac + 9"}], "comment": "regle",
              "regle": "sante_mmopk", "principale": True,
              "entree_info": {"libelle": "PASS " + HOSTILE, "n_formations": 287, "places": 26646, "recherche": "PASS"},

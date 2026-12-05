@@ -233,7 +233,7 @@ RENDERERS = {
     "reorientation list": "${f.academie ? ` (${esc(acadLabel(f.academie))})` : \"\"}${paidBadge(f, \" · \")}</div>",
     "Plan B": "${paidBadge(a)}",
     "Compléter": "${paidBadge(f, \" · \")}${cpRemote(f)}${cpLoin(f)}</div>",
-    "job rows": "${paidBadge({ paid }, \" \")}",
+    "job rows": "${paidBadge({ paid, cod_aff_form: cod }, \" \")}",
 }
 
 
@@ -409,7 +409,7 @@ def mutants():
         ("job rows without paid", ("src", "parcours"), '*r[3:9], PB.paid({"contrat_etab": r[9]})]', "*r[3:9], False]", "PC1"),
         ("Mes vœux without the badge", js, '${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}${v.capa_fin != null',
          '${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${v.capa_fin != null', "PC2"),
-        ("job rows without the badge", js, '${paidBadge({ paid }, " ")}', "", "PC2"),
+        ("job rows without the badge", js, '${paidBadge({ paid, cod_aff_form: cod }, " ")}', "", "PC2"),
         ("Plan B's own words back", js, "${paidBadge(a)}", '${a.paid ? \'<span class="badge warnb">privé : frais possibles</span>\' : ""}', "PC2"),
         ("badge on a string", js, "x.paid === true || x.payant === true", "x.paid || x.payant", "PC2"),
         ("count on every row", js, "n = all.filter((x) => x[9]).length;", "n = all.length;", "PC3"),

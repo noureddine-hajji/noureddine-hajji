@@ -286,7 +286,8 @@ def pd4(c: Ctx):
             bad.append(("unexpectedly few", n, n_lire))
         con.close()
     # the page: escapes, ignores what is not a number, never a figure for 0
-    prog = "let FRAIS = IN.F;\n" + defs(c.js, ["esc", "fmt", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge"]) + """
+    prog = defs(c.js, ["esc", "fmt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge"]) + """
+Object.assign(FRAIS, IN.F);
 process.stdout.write(JSON.stringify({ a: fraisBadge("1"), z: fraisBadge("2"), h: fraisBadge("3"), neg: fraisBadge("4"), none: fraisBadge("9"),
   proto: fraisBadge("constructor"), paid: paidBadge({ paid: true, cod_aff_form: "1" }), free: paidBadge({ paid: false, cod_aff_form: "1" }, " · "),
   nocode: paidBadge({ paid: false }) }));"""
