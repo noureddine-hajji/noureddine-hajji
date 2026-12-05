@@ -482,3 +482,48 @@ def compact(con) -> dict:
             FROM core.vie_frais GROUP BY cod_aff_form""").fetchall():
         out[cod] = m
     return out
+
+
+# Sprint A1 (audit of 2026-12-05): a formation of a public or under-contract establishment may ask thousands of euros a year
+# (a consular school at 7,800 EUR, an IEP, a boarding lycée) and carried no flag, while « privé payant » follows the contract
+# only (planb.paid, unchanged: it hides and orders; this flag never does). The lists now SAY what the fiche prints on its
+# « Par année » line: the amount when the line is a plain sum (montant_annuel) of at least FRAIS_SEUIL euros; when the line is
+# not a plain sum but cites an amount of at least FRAIS_SEUIL euros, only that there are fees TO READ, never a figure (the
+# largest amount of such a line may be a four-year total or an income bracket: checked on real data). The national fees of a
+# public licence, master or engineering degree stay under the threshold. Never a total, never a judgement.
+FRAIS_SEUIL = 1000
+_EUROS = re.compile(r"(?<![\d.,])(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d+)(?:[.,]\d{1,2})?\s*(?:€|euros?\b)", re.I)
+_SIGNAL: dict = {}
+
+
+def plus_grand_montant(texte: str | None) -> int | None:
+    """The largest euro amount a fee line cites (digits right before « € » / « euros »), None when it cites none. Used only
+    to know that the line cites a large amount: never shown."""
+    amounts = [int(re.sub(r"\D", "", m.group(1))) for m in _EUROS.finditer(texte or "")]
+    return max(amounts) if amounts else None
+
+
+def signal(con) -> dict:
+    """{"seuil", "frais": {code: amount}}: formations of the latest campaign, outside the paid contracts, whose fiche prints
+    on its « Par année » line a year's fee of at least FRAIS_SEUIL euros (the amount read), or, the line not being a plain
+    sum, cites an amount of at least FRAIS_SEUIL euros (0: fees to read, no figure). No parameter; once per warehouse."""
+    from . import carte, planb
+
+    def build():
+        out = {"seuil": FRAIS_SEUIL, "frais": {}}
+        if not _has(con, "vie_frais"):
+            return out
+        last = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+        for cod, contrat, texte, montant in con.execute("""
+                SELECT f.cod_aff_form, fy.contrat_etab, f.texte, f.montant FROM core.vie_frais f
+                JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session = ?
+                WHERE lower(trim(f.rubrique)) = 'par année' ORDER BY f.cod_aff_form, f.rang""", [last]).fetchall():
+            if contrat in planb.PAID_CONTRACTS or cod in out["frais"]:
+                continue
+            if montant is not None:
+                if montant >= FRAIS_SEUIL:
+                    out["frais"][cod] = int(montant)
+            elif (plus_grand_montant(texte) or 0) >= FRAIS_SEUIL:
+                out["frais"][cod] = 0
+        return out
+    return carte.once(_SIGNAL, carte._fingerprint(con), build)

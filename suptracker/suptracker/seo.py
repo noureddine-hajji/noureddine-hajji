@@ -280,8 +280,17 @@ def head_tags(title: str, description: str, canonical: str, indexable: bool, ld:
     return "\n".join(out)
 
 
+# sprint A1 (audit of 2026-12-05): the ministry names a licence and its « accès santé » twin (L.AS) alike; the page says which
+LAS = "L.AS · option accès santé"
+
+
+def las(r: dict) -> str:
+    return LAS if r.get("fili") == "Licence_Las" else ""
+
+
 def formation_title(r: dict) -> str:
-    return f"{r['lib_for_voe_ins'] or r['fil_lib_voe_acc']} à {r['ville_etab']} ({r['g_ea_lib_vx']}) : taux d'accès {r['session']} | {SITE}"
+    kind = f" ({las(r)})" if las(r) else ""
+    return f"{r['lib_for_voe_ins'] or r['fil_lib_voe_acc']}{kind} à {r['ville_etab']} ({r['g_ea_lib_vx']}) : taux d'accès {r['session']} | {SITE}"
 
 
 def formation_description(r: dict) -> str:
@@ -301,7 +310,7 @@ def formation_body(r: dict) -> str:
     jobs = "".join(f'<li><a href="/metier/{esc(m["id"])}">{esc(m["nom"])}</a></li>' for m in r["metiers"])
     rel = "".join(f'<li><a href="/formation/{esc(x["cod"])}">{esc(x["etab"])} · {esc(x["label"])}</a> · {esc(x["ville"])}</li>' for x in r["related"])
     return f"""<article class="seo" data-seo="formation">
-<div class="card"><h1>{esc(r['g_ea_lib_vx'])}</h1><div>{esc(r['lib_for_voe_ins'])}</div>
+<div class="card"><h1>{esc(r['g_ea_lib_vx'])}</h1><div>{f'<span class="badge las-b">{esc(las(r))}</span> ' if las(r) else ""}{esc(r['lib_for_voe_ins'])}</div>
 <div class="muted small">{esc(r['ville_etab'])} · {esc(r['acad_mies'])} · {esc(r['contrat_etab'])} · {esc(r['select_form'])} · n° Parcoursup {esc(r['cod_aff_form'])}</div>
 <p><a href="/#/f/{esc(r['cod_aff_form'])}">Voir la fiche complète</a></p></div>
 <section class="card summary" aria-label="L'essentiel"><h2>L'essentiel · campagne {esc(r['session'])}</h2><div class="sum-grid">
@@ -375,14 +384,54 @@ def metier_title(d: dict) -> str:
     return f"{d['nom']} : diplômes et formations pour y accéder | {SITE}"
 
 
+def metier_depart(d: dict) -> tuple[int, list]:
+    """Sprint A1 (audit of 2026-12-05): the page a search engine reads counted only the formations preparing the job's own
+    diploma (0 for two jobs in three: the engineer's diploma is « hors Parcoursup ») while the app counted where the studies
+    START (parcours.for_metier: `n_depart`, the routes). Both now read the same answer: (n_depart, routes)."""
+    p = d.get("parcours") or {}
+    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("statut") == "postbac" else (0, [])
+
+
 def metier_description(d: dict) -> str:
+    lvl = f"Niveau d'études minimum : {d['niveau_acces_min']}. " if d.get("niveau_acces_min") else ""
+    n, routes = metier_depart(d)
+    if n:
+        return (f"{d['nom']} : {lvl}{num(n)} formation(s) Parcoursup pour commencer, par {num(len(routes))} voie(s), "
+                f"d'après les fiches de l'Onisep. Liste nationale, pas une promesse d'emploi.")
     # a formation linked to several diploma sheets of the job counts once (Codex): the job page's own distinct count
     n_f = d.get("n_formations")
     if n_f is None:
         n_f = len({f["cod_aff_form"] for x in d.get("diplomes") or [] for f in (x.get("formations") or [])})
-    lvl = f"Niveau d'études minimum : {d['niveau_acces_min']}. " if d.get("niveau_acces_min") else ""
     return (f"{d['nom']} : {lvl}{num(len(d.get('diplomes') or []))} diplôme(s) d'après l'Onisep, {num(n_f)} formation(s) Parcoursup "
             f"pour s'y préparer. Liste nationale, pas une promesse d'emploi.")
+
+
+def metier_routes_html(d: dict) -> str:
+    """« Pour commencer sur Parcoursup »: the app's routes (entry, its formations and places as published, the diplomas that
+    follow), each with its first formations as links. Counts as the app prints them; never a chance."""
+    n, routes = metier_depart(d)
+    p = d.get("parcours") or {}
+    if p.get("statut") == "sans_postbac":
+        return ('<section class="card"><h2>Pour commencer</h2><p>D’après l’Onisep, ce métier ne demande pas d’études '
+                'après le bac.</p></section>')
+    if not n:
+        return ""
+    def one(x: dict) -> str:
+        e = x.get("entree_info") or {}
+        steps = " puis ".join(esc(s.get("libelle")) for s in x.get("etapes") or [] if s.get("libelle"))
+        places = f", {esc(num(e['places']))} places" if e.get("places") is not None else ""
+        firsts: dict = {}                                    # an establishment once (its first formation), as a way in
+        for f in x.get("formations") or []:
+            firsts.setdefault((f[1], f[2]), f)
+        links = "".join(f'<li><a href="/formation/{esc(f[0])}">{esc(f[1])}</a> · {esc(f[2])}</li>'
+                        for f in list(firsts.values())[:MAX_RELATED])
+        return (f'<li>{esc(e.get("libelle") or "")}<span class="muted small"> · {esc(num(e.get("n_formations") or 0))} formation(s) '
+                f'Parcoursup{places}{" · puis " + steps if steps else ""}</span>{"<ul>" + links + "</ul>" if links else ""}</li>')
+    return (f'<section class="card"><h2>Pour commencer sur Parcoursup</h2>'
+            f'<p>{esc(num(n))} formation(s) Parcoursup où commencer les études qui mènent à ce métier, par {esc(num(len(routes)))} voie(s). '
+            f'Une formation n’est comptée qu’une fois.</p><ul>{"".join(one(x) for x in routes)}</ul>'
+            f'<p class="muted small">Les places sont celles publiées pour la dernière campagne. Ce ne sont pas des chances d’admission, '
+            f'ni une promesse d’emploi.</p></section>')
 
 
 def metier_body(d: dict) -> str:
@@ -396,7 +445,8 @@ def metier_body(d: dict) -> str:
     return f"""<article class="seo" data-seo="metier">
 <div class="card"><h1>{esc(d['nom'])}</h1>{lvl}
 <p><a href="/#/metiers/{esc(d['id'])}">Voir la page complète</a></p></div>
-<section class="card"><h2>Diplômes et formations</h2>
+{metier_routes_html(d)}
+<section class="card"><h2>Diplômes qui mènent à ce métier</h2>
 <p class="muted small">Liste nationale : un établissement figure parce qu’il prépare le diplôme, pas parce que ses étudiants exercent ce métier. Ce n’est pas une promesse d’emploi.</p>
 <ul>{items}</ul><p class="muted small">Source : Onisep, Idéo (licence ODbL).</p></section>
 </article>"""
