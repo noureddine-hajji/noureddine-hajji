@@ -47,7 +47,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 64,ok,20261125103727,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=64&typeBac=0&originePc=0,5
 66,ok,20261125103728,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=66&typeBac=0&originePc=0,5
 67,ok,20261125103729,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=67&typeBac=0&originePc=0,5
-74,hors_campagne,20261115131136,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=74&typeBac=0&originePc=0,
+74,hors_campagne,20261205131843,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=74&typeBac=0&originePc=0,
 75,ok,20261125103730,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=75&typeBac=0&originePc=0,5
 76,ok,20261125103731,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=76&typeBac=0&originePc=0,5
 77,ok,20261125103734,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=77&typeBac=0&originePc=0,5
@@ -60,7 +60,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 86,ok,20261125103742,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=86&typeBac=0&originePc=0,5
 88,ok,20261125103743,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=88&typeBac=0&originePc=0,5
 91,ok,20261125103744,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=91&typeBac=0&originePc=0,5
-93,hors_campagne,20261115131138,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=93&typeBac=0&originePc=0,
+93,hors_campagne,20261205131846,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=93&typeBac=0&originePc=0,
 94,ok,20261125103745,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=94&typeBac=0&originePc=0,5
 100,ok,20261125103747,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=100&typeBac=0&originePc=0,5
 101,ok,20261125103748,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=101&typeBac=0&originePc=0,5
@@ -431,7 +431,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 2396,sans_grille,20261125061804,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2396&typeBac=0&originePc=0,5
 2397,sans_grille,20261125061805,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2397&typeBac=0&originePc=0,5
 2399,ok,20261125104417,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2399&typeBac=0&originePc=0,5
-2400,hors_campagne,20261115131143,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2400&typeBac=0&originePc=0,
+2400,hors_campagne,20261205131848,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2400&typeBac=0&originePc=0,
 2401,ok,20261125061806,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2401&typeBac=0&originePc=0,5
 2402,ok,20261125061807,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2402&typeBac=0&originePc=0,5
 2403,ok,20261125104418,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2403&typeBac=0&originePc=0,5
@@ -492,7 +492,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 2471,ok,20261125104509,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2471&typeBac=0&originePc=0,5
 2472,ok,20261125104511,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2472&typeBac=0&originePc=0,5
 2473,ok,20261125104512,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2473&typeBac=0&originePc=0,5
-2474,hors_campagne,20261115131148,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2474&typeBac=0&originePc=0,
+2474,hors_campagne,20261205131851,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2474&typeBac=0&originePc=0,
 2475,ok,20261125104513,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2475&typeBac=0&originePc=0,5
 2476,ok,20261125104514,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2476&typeBac=0&originePc=0,5
 2477,ok,20261125104515,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2477&typeBac=0&originePc=0,5
@@ -839,8 +839,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 2952,sans_grille,20261125061851,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2952&typeBac=0&originePc=0,5
 2955,ok,20261125105119,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2955&typeBac=0&originePc=0,5
 2956,ok,20261125105120,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2956&typeBac=0&originePc=0,5
-2957,hors_campagne,20261115131152,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2957&typeBac=0&originePc=0,
-2958,hors_campagne,20261115131154,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2958&typeBac=0&originePc=0,
+2957,hors_campagne,20261205131853,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2957&typeBac=0&originePc=0,
+2958,hors_campagne,20261205131855,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2958&typeBac=0&originePc=0,
 2959,ok,20261125105121,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2959&typeBac=0&originePc=0,5
 2963,ok,20261125105122,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2963&typeBac=0&originePc=0,5
 2965,ok,20261125105123,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2965&typeBac=0&originePc=0,5
@@ -870,7 +870,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 2998,ok,20261125105149,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=2998&typeBac=0&originePc=0,5
 3000,sans_grille,20261125061855,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3000&typeBac=0&originePc=0,5
 3001,ok,20261125105150,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3001&typeBac=0&originePc=0,5
-3002,hors_campagne,20261115131159,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3002&typeBac=0&originePc=0,
+3002,hors_campagne,20261205131858,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3002&typeBac=0&originePc=0,
 3003,ok,20261125105152,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3003&typeBac=0&originePc=0,5
 3006,ok,20261125105153,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3006&typeBac=0&originePc=0,5
 3007,ok,20261125105154,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3007&typeBac=0&originePc=0,5
@@ -1172,8 +1172,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 3376,sans_grille,20261125061935,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3376&typeBac=0&originePc=0,5
 3377,sans_grille,20261125061936,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3377&typeBac=0&originePc=0,5
 3378,sans_grille,20261125061938,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3378&typeBac=0&originePc=0,5
-3379,hors_campagne,20261115131210,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3379&typeBac=0&originePc=0,
-3380,hors_campagne,20261115131213,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3380&typeBac=0&originePc=0,
+3379,hors_campagne,20261205131900,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3379&typeBac=0&originePc=0,
+3380,hors_campagne,20261205131902,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3380&typeBac=0&originePc=0,
 3382,ok,20261125105659,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3382&typeBac=0&originePc=0,5
 3383,ok,20261125105700,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3383&typeBac=0&originePc=0,5
 3384,ok,20261125105701,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3384&typeBac=0&originePc=0,5
@@ -1192,7 +1192,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 3401,ok,20261125105713,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3401&typeBac=0&originePc=0,5
 3402,ok,20261125105714,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3402&typeBac=0&originePc=0,5
 3403,ok,20261125105715,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3403&typeBac=0&originePc=0,5
-3404,hors_campagne,20261115131215,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3404&typeBac=0&originePc=0,
+3404,hors_campagne,20261205131905,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3404&typeBac=0&originePc=0,
 3405,ok,20261125061942,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3405&typeBac=0&originePc=0,5
 3406,sans_grille,20261125061943,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3406&typeBac=0&originePc=0,5
 3413,ok,20261125105716,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3413&typeBac=0&originePc=0,5
@@ -1552,7 +1552,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 3883,ok,20261125110316,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3883&typeBac=0&originePc=0,5
 3884,ok,20261125062042,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3884&typeBac=0&originePc=0,5
 3885,ok,20261125110317,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3885&typeBac=0&originePc=0,5
-3886,hors_campagne,20261115131230,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3886&typeBac=0&originePc=0,
+3886,hors_campagne,20261205131907,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3886&typeBac=0&originePc=0,
 3887,ok,20261125110318,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3887&typeBac=0&originePc=0,5
 3888,ok,20261125110319,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3888&typeBac=0&originePc=0,5
 3899,ok,20261125110321,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=3899&typeBac=0&originePc=0,5
@@ -1729,7 +1729,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 4117,ok,20261125110550,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4117&typeBac=0&originePc=0,5
 4118,ok,20261125110552,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4118&typeBac=0&originePc=0,5
 4119,ok,20261125110553,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4119&typeBac=0&originePc=0,5
-4120,hors_campagne,20261115131249,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4120&typeBac=0&originePc=0,
+4120,hors_campagne,20261205131909,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4120&typeBac=0&originePc=0,
 4121,ok,20261125110554,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4121&typeBac=0&originePc=0,5
 4122,ok,20261125110555,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4122&typeBac=0&originePc=0,5
 4123,ok,20261125110556,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4123&typeBac=0&originePc=0,5
@@ -1758,9 +1758,9 @@ cod_aff_form,status,lu_le,session,raison,url,version
 4152,ok,20261125062136,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4152&typeBac=0&originePc=0,5
 4153,ok,20261125062138,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4153&typeBac=0&originePc=0,5
 4154,ok,20261125062139,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4154&typeBac=0&originePc=0,5
-4155,hors_campagne,20261115131252,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4155&typeBac=0&originePc=0,
+4155,hors_campagne,20261205131912,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4155&typeBac=0&originePc=0,
 4156,ok,20261125062140,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4156&typeBac=0&originePc=0,5
-4157,hors_campagne,20261115131254,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4157&typeBac=0&originePc=0,
+4157,hors_campagne,20261205131914,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4157&typeBac=0&originePc=0,
 4158,ok,20261125110618,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4158&typeBac=0&originePc=0,5
 4159,ok,20261125110619,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4159&typeBac=0&originePc=0,5
 4160,ok,20261125062141,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4160&typeBac=0&originePc=0,5
@@ -1931,7 +1931,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 4366,ok,20261125110850,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4366&typeBac=0&originePc=0,5
 4367,ok,20261125062223,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4367&typeBac=0&originePc=0,5
 4378,ok,20261125110851,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4378&typeBac=0&originePc=0,5
-4387,hors_campagne,20261115131257,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4387&typeBac=0&originePc=0,
+4387,hors_campagne,20261205131916,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4387&typeBac=0&originePc=0,
 4388,ok,20261125110852,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4388&typeBac=0&originePc=0,5
 4395,ok,20261125062225,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4395&typeBac=0&originePc=0,5
 4396,ok,20261125062226,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4396&typeBac=0&originePc=0,5
@@ -2021,7 +2021,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 4496,ok,20261125111008,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4496&typeBac=0&originePc=0,5
 4497,ok,20261125062248,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4497&typeBac=0&originePc=0,5
 4498,ok,20261125062249,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4498&typeBac=0&originePc=0,5
-4499,hors_campagne,20261115131300,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4499&typeBac=0&originePc=0,
+4499,hors_campagne,20261205131919,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4499&typeBac=0&originePc=0,
 4500,ok,20261125062250,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4500&typeBac=0&originePc=0,5
 4501,ok,20261125111009,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4501&typeBac=0&originePc=0,5
 4502,ok,20261125062251,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4502&typeBac=0&originePc=0,5
@@ -2128,7 +2128,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 4630,ok,20261125062306,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4630&typeBac=0&originePc=0,5
 4631,ok,20261125111153,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4631&typeBac=0&originePc=0,5
 4632,ok,20261125111154,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4632&typeBac=0&originePc=0,5
-4633,hors_campagne,20261115131304,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4633&typeBac=0&originePc=0,
+4633,hors_campagne,20261205131921,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4633&typeBac=0&originePc=0,
 4634,ok,20261125111156,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4634&typeBac=0&originePc=0,5
 4635,ok,20261125111157,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4635&typeBac=0&originePc=0,5
 4636,ok,20261125111158,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4636&typeBac=0&originePc=0,5
@@ -2206,7 +2206,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 4741,ok,20261125111318,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4741&typeBac=0&originePc=0,5
 4742,ok,20261125111319,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4742&typeBac=0&originePc=0,5
 4743,ok,20261125111320,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4743&typeBac=0&originePc=0,5
-4744,hors_campagne,20261115131307,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4744&typeBac=0&originePc=0,
+4744,hors_campagne,20261205131924,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4744&typeBac=0&originePc=0,
 4745,ok,20261125111321,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4745&typeBac=0&originePc=0,5
 4746,ok,20261125111323,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4746&typeBac=0&originePc=0,5
 4747,ok,20261125111324,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4747&typeBac=0&originePc=0,5
@@ -2218,7 +2218,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 4754,ok,20261125111331,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4754&typeBac=0&originePc=0,5
 4755,ok,20261125111332,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4755&typeBac=0&originePc=0,5
 4756,ok,20261125111333,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4756&typeBac=0&originePc=0,5
-4758,hors_campagne,20261115131310,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4758&typeBac=0&originePc=0,
+4758,hors_campagne,20261205131926,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4758&typeBac=0&originePc=0,
 4759,ok,20261125111334,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4759&typeBac=0&originePc=0,5
 4760,ok,20261125111335,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4760&typeBac=0&originePc=0,5
 4766,sans_grille,20261125062311,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4766&typeBac=0&originePc=0,5
@@ -2255,7 +2255,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 4805,sans_grille,20261125062322,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4805&typeBac=0&originePc=0,5
 4806,sans_grille,20261125062323,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4806&typeBac=0&originePc=0,5
 4807,ok,20261125111402,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4807&typeBac=0&originePc=0,5
-4809,hors_campagne,20261115131313,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4809&typeBac=0&originePc=0,
+4809,hors_campagne,20261205131928,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4809&typeBac=0&originePc=0,
 4811,ok,20261125111403,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4811&typeBac=0&originePc=0,5
 4814,ok,20261125111404,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4814&typeBac=0&originePc=0,5
 4816,ok,20261125111405,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4816&typeBac=0&originePc=0,5
@@ -2327,8 +2327,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 4899,ok,20261125111514,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4899&typeBac=0&originePc=0,5
 4900,ok,20261125111516,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4900&typeBac=0&originePc=0,5
 4901,ok,20261125111517,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4901&typeBac=0&originePc=0,5
-4903,hors_campagne,20261115131315,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4903&typeBac=0&originePc=0,
-4904,hors_campagne,20261115131318,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4904&typeBac=0&originePc=0,
+4903,hors_campagne,20261205131931,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4903&typeBac=0&originePc=0,
+4904,hors_campagne,20261205131933,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4904&typeBac=0&originePc=0,
 4905,ok,20261125062336,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4905&typeBac=0&originePc=0,5
 4906,ok,20261125111518,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4906&typeBac=0&originePc=0,5
 4908,ok,20261125062337,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=4908&typeBac=0&originePc=0,5
@@ -2464,7 +2464,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 5124,ok,20261125111733,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5124&typeBac=0&originePc=0,5
 5125,ok,20261125111734,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5125&typeBac=0&originePc=0,5
 5129,ok,20261125111735,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5129&typeBac=0&originePc=0,5
-5131,hors_campagne,20261115131321,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5131&typeBac=0&originePc=0,
+5131,hors_campagne,20261205131935,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5131&typeBac=0&originePc=0,
 5132,ok,20261125111737,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5132&typeBac=0&originePc=0,5
 5133,ok,20261125062356,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5133&typeBac=0&originePc=0,5
 5134,ok,20261125111738,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5134&typeBac=0&originePc=0,5
@@ -2962,7 +2962,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 5777,ok,20261125112520,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5777&typeBac=0&originePc=0,5
 5778,ok,20261125112521,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5778&typeBac=0&originePc=0,5
 5779,ok,20261125112522,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5779&typeBac=0&originePc=0,5
-5780,hors_campagne,20261115131336,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5780&typeBac=0&originePc=0,
+5780,hors_campagne,20261205131938,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5780&typeBac=0&originePc=0,
 5781,ok,20261125112523,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5781&typeBac=0&originePc=0,5
 5782,ok,20261125112525,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5782&typeBac=0&originePc=0,5
 5783,ok,20261125112526,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5783&typeBac=0&originePc=0,5
@@ -2985,7 +2985,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 5809,ok,20261125112538,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5809&typeBac=0&originePc=0,5
 5810,ok,20261125112539,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5810&typeBac=0&originePc=0,5
 5811,ok,20261125112541,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5811&typeBac=0&originePc=0,5
-5812,hors_campagne,20261115131341,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5812&typeBac=0&originePc=0,
+5812,hors_campagne,20261205131940,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5812&typeBac=0&originePc=0,
 5813,ok,20261125112542,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5813&typeBac=0&originePc=0,5
 5814,ok,20261125112543,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5814&typeBac=0&originePc=0,5
 5816,sans_grille,20261125062553,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5816&typeBac=0&originePc=0,5
@@ -3065,7 +3065,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 5914,ok,20261125112651,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5914&typeBac=0&originePc=0,5
 5915,ok,20261125112653,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5915&typeBac=0&originePc=0,5
 5916,ok,20261125112654,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5916&typeBac=0&originePc=0,5
-5917,hors_campagne,20261115131343,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5917&typeBac=0&originePc=0,
+5917,hors_campagne,20261205131942,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5917&typeBac=0&originePc=0,
 5918,ok,20261125112655,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5918&typeBac=0&originePc=0,5
 5919,ok,20261125112656,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5919&typeBac=0&originePc=0,5
 5920,ok,20261125112657,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=5920&typeBac=0&originePc=0,5
@@ -3260,7 +3260,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6173,ok,20261125112943,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6173&typeBac=0&originePc=0,5
 6174,ok,20261125112944,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6174&typeBac=0&originePc=0,5
 6175,ok,20261125112945,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6175&typeBac=0&originePc=0,5
-6176,hors_campagne,20261115131353,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6176&typeBac=0&originePc=0,
+6176,hors_campagne,20261205131945,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6176&typeBac=0&originePc=0,
 6177,ok,20261125112946,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6177&typeBac=0&originePc=0,5
 6178,ok,20261125112947,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6178&typeBac=0&originePc=0,5
 6179,ok,20261125112948,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6179&typeBac=0&originePc=0,5
@@ -3384,7 +3384,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6321,ok,20261125113143,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6321&typeBac=0&originePc=0,5
 6322,ok,20261125062730,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6322&typeBac=0&originePc=0,5
 6323,ok,20261125113145,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6323&typeBac=0&originePc=0,5
-6330,hors_campagne,20261115131355,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6330&typeBac=0&originePc=0,
+6330,hors_campagne,20261205131947,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6330&typeBac=0&originePc=0,
 6331,ok,20261125113146,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6331&typeBac=0&originePc=0,5
 6332,ok,20261125113147,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6332&typeBac=0&originePc=0,5
 6333,ok,20261125113148,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6333&typeBac=0&originePc=0,5
@@ -3495,14 +3495,14 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6476,ok,20261125062741,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6476&typeBac=0&originePc=0,5
 6478,ok,20261125113343,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6478&typeBac=0&originePc=0,5
 6479,ok,20261125113344,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6479&typeBac=0&originePc=0,5
-6480,hors_campagne,20261115131357,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6480&typeBac=0&originePc=0,
+6480,hors_campagne,20261205131950,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6480&typeBac=0&originePc=0,
 6482,ok,20261125113345,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6482&typeBac=0&originePc=0,5
 6483,ok,20261125113346,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6483&typeBac=0&originePc=0,5
 6484,ok,20261125113348,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6484&typeBac=0&originePc=0,5
 6485,ok,20261125113349,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6485&typeBac=0&originePc=0,5
 6486,ok,20261125113350,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6486&typeBac=0&originePc=0,5
 6487,ok,20261125113353,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6487&typeBac=0&originePc=0,5
-6488,hors_campagne,20261115131359,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6488&typeBac=0&originePc=0,
+6488,hors_campagne,20261205131952,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6488&typeBac=0&originePc=0,
 6491,ok,20261125113354,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6491&typeBac=0&originePc=0,5
 6492,ok,20261125113355,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6492&typeBac=0&originePc=0,5
 6493,ok,20261125113356,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6493&typeBac=0&originePc=0,5
@@ -3546,7 +3546,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6543,ok,20261125113428,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6543&typeBac=0&originePc=0,5
 6544,ok,20261125113430,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6544&typeBac=0&originePc=0,5
 6545,ok,20261125113431,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6545&typeBac=0&originePc=0,5
-6546,hors_campagne,20261115131403,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6546&typeBac=0&originePc=0,
+6546,hors_campagne,20261205131954,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6546&typeBac=0&originePc=0,
 6547,ok,20261125113432,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6547&typeBac=0&originePc=0,5
 6548,ok,20261125113433,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6548&typeBac=0&originePc=0,5
 6549,ok,20261125113434,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6549&typeBac=0&originePc=0,5
@@ -3574,7 +3574,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6574,ok,20261125113456,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6574&typeBac=0&originePc=0,5
 6575,ok,20261125062758,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6575&typeBac=0&originePc=0,5
 6576,ok,20261125062759,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6576&typeBac=0&originePc=0,5
-6577,hors_campagne,20261115131405,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6577&typeBac=0&originePc=0,
+6577,hors_campagne,20261205131957,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6577&typeBac=0&originePc=0,
 6578,ok,20261125113457,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6578&typeBac=0&originePc=0,5
 6579,ok,20261125113458,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6579&typeBac=0&originePc=0,5
 6583,ok,20261125113459,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6583&typeBac=0&originePc=0,5
@@ -3645,7 +3645,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6675,ok,20261125113609,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6675&typeBac=0&originePc=0,5
 6676,ok,20261125113610,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6676&typeBac=0&originePc=0,5
 6677,ok,20261125113612,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6677&typeBac=0&originePc=0,5
-6678,hors_campagne,20261115131407,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6678&typeBac=0&originePc=0,
+6678,hors_campagne,20261205131959,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6678&typeBac=0&originePc=0,
 6679,ok,20261125113613,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6679&typeBac=0&originePc=0,5
 6681,ok,20261125113614,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6681&typeBac=0&originePc=0,5
 6682,ok,20261125113615,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6682&typeBac=0&originePc=0,5
@@ -3659,7 +3659,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6693,ok,20261125113624,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6693&typeBac=0&originePc=0,5
 6694,sans_grille,20261125062807,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6694&typeBac=0&originePc=0,5
 6698,ok,20261125113625,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6698&typeBac=0&originePc=0,5
-6699,hors_campagne,20261115131410,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6699&typeBac=0&originePc=0,
+6699,hors_campagne,20261205132001,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6699&typeBac=0&originePc=0,
 6700,sans_grille,20261125062808,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6700&typeBac=0&originePc=0,5
 6704,ok,20261125113626,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6704&typeBac=0&originePc=0,5
 6705,ok,20261125113628,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6705&typeBac=0&originePc=0,5
@@ -3834,7 +3834,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6907,ok,20261125113903,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6907&typeBac=0&originePc=0,5
 6908,ok,20261125062850,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6908&typeBac=0&originePc=0,5
 6909,ok,20261125062851,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6909&typeBac=0&originePc=0,5
-6910,hors_campagne,20261115131425,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6910&typeBac=0&originePc=0,
+6910,hors_campagne,20261205132004,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6910&typeBac=0&originePc=0,
 6911,ok,20261125062852,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6911&typeBac=0&originePc=0,5
 6913,sans_grille,20261125062854,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6913&typeBac=0&originePc=0,5
 6918,ok,20261125113904,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6918&typeBac=0&originePc=0,5
@@ -3893,7 +3893,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6984,ok,20261125062910,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6984&typeBac=0&originePc=0,5
 6985,ok,20261125062911,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6985&typeBac=0&originePc=0,5
 6988,ok,20261125113952,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6988&typeBac=0&originePc=0,5
-6989,hors_campagne,20261115131429,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6989&typeBac=0&originePc=0,
+6989,hors_campagne,20261205132006,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6989&typeBac=0&originePc=0,
 6990,ok,20261125113954,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6990&typeBac=0&originePc=0,5
 6991,ok,20261125113955,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6991&typeBac=0&originePc=0,5
 6992,ok,20261125113956,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6992&typeBac=0&originePc=0,5
@@ -3902,12 +3902,12 @@ cod_aff_form,status,lu_le,session,raison,url,version
 6996,ok,20261125113959,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6996&typeBac=0&originePc=0,5
 6997,ok,20261125114001,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6997&typeBac=0&originePc=0,5
 6998,ok,20261125114002,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6998&typeBac=0&originePc=0,5
-6999,hors_campagne,20261115131431,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6999&typeBac=0&originePc=0,
+6999,hors_campagne,20261205132008,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=6999&typeBac=0&originePc=0,
 7002,ok,20261125114003,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7002&typeBac=0&originePc=0,5
 7003,ok,20261125114004,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7003&typeBac=0&originePc=0,5
 7006,ok,20261125114005,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7006&typeBac=0&originePc=0,5
 7007,ok,20261125114006,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7007&typeBac=0&originePc=0,5
-7011,hors_campagne,20261115131433,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7011&typeBac=0&originePc=0,
+7011,hors_campagne,20261205132011,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7011&typeBac=0&originePc=0,
 7012,ok,20261125114007,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7012&typeBac=0&originePc=0,5
 7013,ok,20261125114009,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7013&typeBac=0&originePc=0,5
 7017,ok,20261125114010,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7017&typeBac=0&originePc=0,5
@@ -3916,13 +3916,13 @@ cod_aff_form,status,lu_le,session,raison,url,version
 7028,ok,20261125114013,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7028&typeBac=0&originePc=0,5
 7031,ok,20261125114014,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7031&typeBac=0&originePc=0,5
 7033,ok,20261125114016,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7033&typeBac=0&originePc=0,5
-7035,hors_campagne,20261115131436,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7035&typeBac=0&originePc=0,
-7037,hors_campagne,20261115131438,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7037&typeBac=0&originePc=0,
+7035,hors_campagne,20261205132013,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7035&typeBac=0&originePc=0,
+7037,hors_campagne,20261205132015,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7037&typeBac=0&originePc=0,
 7042,ok,20261125114017,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7042&typeBac=0&originePc=0,5
 7043,ok,20261125114019,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7043&typeBac=0&originePc=0,5
 7044,ok,20261125114020,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7044&typeBac=0&originePc=0,5
 7056,ok,20261125114021,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7056&typeBac=0&originePc=0,5
-7057,hors_campagne,20261115131440,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7057&typeBac=0&originePc=0,
+7057,hors_campagne,20261205132018,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7057&typeBac=0&originePc=0,
 7064,ok,20261125114022,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7064&typeBac=0&originePc=0,5
 7065,ok,20261125062912,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7065&typeBac=0&originePc=0,5
 7066,ok,20261125114023,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7066&typeBac=0&originePc=0,5
@@ -4071,7 +4071,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 7276,ok,20261125114253,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7276&typeBac=0&originePc=0,5
 7277,ok,20261125114255,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7277&typeBac=0&originePc=0,5
 7278,ok,20261125114256,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7278&typeBac=0&originePc=0,5
-7280,hors_campagne,20261115131446,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7280&typeBac=0&originePc=0,
+7280,hors_campagne,20261205132022,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7280&typeBac=0&originePc=0,
 7284,ok,20261125114257,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7284&typeBac=0&originePc=0,5
 7285,ok,20261125114258,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7285&typeBac=0&originePc=0,5
 7289,ok,20261125114259,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7289&typeBac=0&originePc=0,5
@@ -4094,7 +4094,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 7315,ok,20261125062930,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7315&typeBac=0&originePc=0,5
 7316,ok,20261125062931,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7316&typeBac=0&originePc=0,5
 7317,ok,20261125114319,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7317&typeBac=0&originePc=0,5
-7318,hors_campagne,20261115131449,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7318&typeBac=0&originePc=0,
+7318,hors_campagne,20261205132024,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7318&typeBac=0&originePc=0,
 7319,ok,20261125114320,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7319&typeBac=0&originePc=0,5
 7320,ok,20261125114321,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7320&typeBac=0&originePc=0,5
 7321,ok,20261125114322,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7321&typeBac=0&originePc=0,5
@@ -4275,7 +4275,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 7523,ok,20261125114617,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7523&typeBac=0&originePc=0,5
 7524,ok,20261125063001,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7524&typeBac=0&originePc=0,5
 7525,ok,20261125063002,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7525&typeBac=0&originePc=0,5
-7527,hors_campagne,20261115131452,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7527&typeBac=0&originePc=0,
+7527,hors_campagne,20261205132027,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7527&typeBac=0&originePc=0,
 7529,ok,20261125114618,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7529&typeBac=0&originePc=0,5
 7530,ok,20261125114619,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7530&typeBac=0&originePc=0,5
 7531,ok,20261125114620,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7531&typeBac=0&originePc=0,5
@@ -4287,7 +4287,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 7539,ok,20261125114627,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7539&typeBac=0&originePc=0,5
 7540,ok,20261125114628,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7540&typeBac=0&originePc=0,5
 7541,sans_grille,20261125063003,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7541&typeBac=0&originePc=0,5
-7543,hors_campagne,20261115131455,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7543&typeBac=0&originePc=0,
+7543,hors_campagne,20261205132030,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7543&typeBac=0&originePc=0,
 7545,ok,20261125114630,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7545&typeBac=0&originePc=0,5
 7546,ok,20261125114631,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7546&typeBac=0&originePc=0,5
 7547,ok,20261125114632,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7547&typeBac=0&originePc=0,5
@@ -4552,7 +4552,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 7892,ok,20261125120339,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7892&typeBac=0&originePc=0,5
 7893,ok,20261125120340,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7893&typeBac=0&originePc=0,5
 7894,ok,20261125120341,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7894&typeBac=0&originePc=0,5
-7895,hors_campagne,20261115131503,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7895&typeBac=0&originePc=0,
+7895,hors_campagne,20261205132033,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7895&typeBac=0&originePc=0,
 7896,ok,20261125120342,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7896&typeBac=0&originePc=0,5
 7897,sans_grille,20261125063037,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7897&typeBac=0&originePc=0,5
 7898,ok,20261125120343,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=7898&typeBac=0&originePc=0,5
@@ -4665,7 +4665,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 8038,ok,20261125120545,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8038&typeBac=0&originePc=0,5
 8039,ok,20261125063044,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8039&typeBac=0&originePc=0,5
 8041,ok,20261125120546,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8041&typeBac=0&originePc=0,5
-8042,hors_campagne,20261115131505,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8042&typeBac=0&originePc=0,
+8042,hors_campagne,20261205132035,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8042&typeBac=0&originePc=0,
 8043,ok,20261125120547,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8043&typeBac=0&originePc=0,5
 8044,ok,20261125120548,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8044&typeBac=0&originePc=0,5
 8045,ok,20261125120551,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8045&typeBac=0&originePc=0,5
@@ -4885,8 +4885,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 8326,ok,20261125120938,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8326&typeBac=0&originePc=0,5
 8327,ok,20261125120939,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8327&typeBac=0&originePc=0,5
 8331,ok,20261125120940,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8331&typeBac=0&originePc=0,5
-8333,hors_campagne,20261115131509,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8333&typeBac=0&originePc=0,
-8334,hors_campagne,20261115131511,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8334&typeBac=0&originePc=0,
+8333,hors_campagne,20261205132037,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8333&typeBac=0&originePc=0,
+8334,hors_campagne,20261205132040,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8334&typeBac=0&originePc=0,
 8336,ok,20261125120941,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8336&typeBac=0&originePc=0,5
 8337,ok,20261125120942,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8337&typeBac=0&originePc=0,5
 8338,ok,20261125120943,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8338&typeBac=0&originePc=0,5
@@ -4907,7 +4907,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 8517,ok,20261125121001,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8517&typeBac=0&originePc=0,5
 8518,ok,20261125121002,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8518&typeBac=0&originePc=0,5
 8520,ok,20261125121003,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8520&typeBac=0&originePc=0,5
-8522,hors_campagne,20261115131513,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8522&typeBac=0&originePc=0,
+8522,hors_campagne,20261205132042,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8522&typeBac=0&originePc=0,
 8524,ok,20261125121005,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8524&typeBac=0&originePc=0,5
 8526,ok,20261125121006,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8526&typeBac=0&originePc=0,5
 8528,ok,20261125121007,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8528&typeBac=0&originePc=0,5
@@ -4984,10 +4984,10 @@ cod_aff_form,status,lu_le,session,raison,url,version
 8625,ok,20261125063136,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8625&typeBac=0&originePc=0,5
 8626,ok,20261125121110,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8626&typeBac=0&originePc=0,5
 8627,ok,20261125121111,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8627&typeBac=0&originePc=0,5
-8628,hors_campagne,20261115131519,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8628&typeBac=0&originePc=0,
+8628,hors_campagne,20261205132044,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8628&typeBac=0&originePc=0,
 8629,ok,20261125121112,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8629&typeBac=0&originePc=0,5
 8630,ok,20261125121113,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8630&typeBac=0&originePc=0,5
-8631,hors_campagne,20261115131522,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8631&typeBac=0&originePc=0,
+8631,hors_campagne,20261205132047,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8631&typeBac=0&originePc=0,
 8632,ok,20261125121114,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8632&typeBac=0&originePc=0,5
 8633,ok,20261125063137,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8633&typeBac=0&originePc=0,5
 8634,ok,20261125121116,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8634&typeBac=0&originePc=0,5
@@ -4996,10 +4996,10 @@ cod_aff_form,status,lu_le,session,raison,url,version
 8637,ok,20261125121119,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8637&typeBac=0&originePc=0,5
 8638,ok,20261125121120,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8638&typeBac=0&originePc=0,5
 8639,ok,20261125121122,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8639&typeBac=0&originePc=0,5
-8640,hors_campagne,20261115131524,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8640&typeBac=0&originePc=0,
+8640,hors_campagne,20261205132049,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8640&typeBac=0&originePc=0,
 8641,ok,20261125121123,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8641&typeBac=0&originePc=0,5
 8642,ok,20261125121124,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8642&typeBac=0&originePc=0,5
-8643,hors_campagne,20261115131526,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8643&typeBac=0&originePc=0,
+8643,hors_campagne,20261205132051,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8643&typeBac=0&originePc=0,
 8648,ok,20261125121125,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8648&typeBac=0&originePc=0,5
 8650,ok,20261125121126,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8650&typeBac=0&originePc=0,5
 8652,ok,20261125121127,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8652&typeBac=0&originePc=0,5
@@ -5105,7 +5105,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 8774,ok,20261125121308,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8774&typeBac=0&originePc=0,5
 8776,ok,20261125121309,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8776&typeBac=0&originePc=0,5
 8777,ok,20261125121310,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8777&typeBac=0&originePc=0,5
-8778,hors_campagne,20261115131535,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8778&typeBac=0&originePc=0,
+8778,hors_campagne,20261205132054,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8778&typeBac=0&originePc=0,
 8779,ok,20261125121311,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8779&typeBac=0&originePc=0,5
 8780,ok,20261125121313,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8780&typeBac=0&originePc=0,5
 8781,ok,20261125121314,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=8781&typeBac=0&originePc=0,5
@@ -5377,7 +5377,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 9164,ok,20261125121754,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9164&typeBac=0&originePc=0,5
 9165,ok,20261125121755,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9165&typeBac=0&originePc=0,5
 9166,ok,20261125121756,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9166&typeBac=0&originePc=0,5
-9172,hors_campagne,20261115131550,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9172&typeBac=0&originePc=0,
+9172,hors_campagne,20261205132056,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9172&typeBac=0&originePc=0,
 9173,ok,20261125121757,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9173&typeBac=0&originePc=0,5
 9174,ok,20261125121759,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9174&typeBac=0&originePc=0,5
 9175,ok,20261125121800,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9175&typeBac=0&originePc=0,5
@@ -5434,7 +5434,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 9247,ok,20261125121858,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9247&typeBac=0&originePc=0,5
 9248,ok,20261125121859,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9248&typeBac=0&originePc=0,5
 9250,ok,20261125121900,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9250&typeBac=0&originePc=0,5
-9262,hors_campagne,20261115131554,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9262&typeBac=0&originePc=0,
+9262,hors_campagne,20261205132059,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9262&typeBac=0&originePc=0,
 9264,ok,20261125121901,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9264&typeBac=0&originePc=0,5
 9266,ok,20261125121903,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9266&typeBac=0&originePc=0,5
 9267,ok,20261125121904,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9267&typeBac=0&originePc=0,5
@@ -5760,7 +5760,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 9678,ok,20261125122430,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9678&typeBac=0&originePc=0,5
 9679,ok,20261125122432,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9679&typeBac=0&originePc=0,5
 9680,ok,20261125122433,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9680&typeBac=0&originePc=0,5
-9684,hors_campagne,20261115131557,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9684&typeBac=0&originePc=0,
+9684,hors_campagne,20261205132101,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9684&typeBac=0&originePc=0,
 9685,ok,20261125063354,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9685&typeBac=0&originePc=0,5
 9686,ok,20261125063356,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9686&typeBac=0&originePc=0,5
 9687,ok,20261125063357,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9687&typeBac=0&originePc=0,5
@@ -5938,7 +5938,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 9920,ok,20261125122705,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9920&typeBac=0&originePc=0,5
 9922,ok,20261125122706,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9922&typeBac=0&originePc=0,5
 9923,ok,20261125122707,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9923&typeBac=0&originePc=0,5
-9924,hors_campagne,20261115131600,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9924&typeBac=0&originePc=0,
+9924,hors_campagne,20261205132103,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9924&typeBac=0&originePc=0,
 9926,ok,20261125122708,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9926&typeBac=0&originePc=0,5
 9927,ok,20261125122710,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9927&typeBac=0&originePc=0,5
 9928,ok,20261125063452,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9928&typeBac=0&originePc=0,5
@@ -6274,7 +6274,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 10370,ok,20261125123307,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10370&typeBac=0&originePc=0,5
 10372,ok,20261125123308,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10372&typeBac=0&originePc=0,5
 10374,ok,20261125063546,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10374&typeBac=0&originePc=0,5
-10375,hors_campagne,20261115131607,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10375&typeBac=0&originePc=0,
+10375,hors_campagne,20261205132106,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10375&typeBac=0&originePc=0,
 10378,ok,20261125123309,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10378&typeBac=0&originePc=0,5
 10382,ok,20261125123310,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10382&typeBac=0&originePc=0,5
 10384,ok,20261125123312,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10384&typeBac=0&originePc=0,5
@@ -6395,7 +6395,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 10523,ok,20261125063554,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10523&typeBac=0&originePc=0,5
 10524,ok,20261125063555,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10524&typeBac=0&originePc=0,5
 10525,ok,20261125123526,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10525&typeBac=0&originePc=0,5
-10526,hors_campagne,20261115131611,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10526&typeBac=0&originePc=0,
+10526,hors_campagne,20261205132108,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10526&typeBac=0&originePc=0,
 10528,ok,20261125123527,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10528&typeBac=0&originePc=0,5
 10529,sans_grille,20261125063556,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10529&typeBac=0&originePc=0,5
 10530,sans_grille,20261125063557,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10530&typeBac=0&originePc=0,5
@@ -6412,8 +6412,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 10546,ok,20261125123540,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10546&typeBac=0&originePc=0,5
 10547,ok,20261125123541,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10547&typeBac=0&originePc=0,5
 10548,ok,20261125123542,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10548&typeBac=0&originePc=0,5
-10552,hors_campagne,20261115131613,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10552&typeBac=0&originePc=0,
-10557,hors_campagne,20261115131616,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10557&typeBac=0&originePc=0,
+10552,hors_campagne,20261205132110,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10552&typeBac=0&originePc=0,
+10557,hors_campagne,20261205132113,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10557&typeBac=0&originePc=0,
 10558,ok,20261125123543,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10558&typeBac=0&originePc=0,5
 10559,ok,20261125123544,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10559&typeBac=0&originePc=0,5
 10560,ok,20261125123546,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10560&typeBac=0&originePc=0,5
@@ -6460,7 +6460,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 10615,ok,20261125123632,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10615&typeBac=0&originePc=0,5
 10616,ok,20261125123633,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10616&typeBac=0&originePc=0,5
 10617,ok,20261125123634,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10617&typeBac=0&originePc=0,5
-10647,hors_campagne,20261115131622,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10647&typeBac=0&originePc=0,
+10647,hors_campagne,20261205132115,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10647&typeBac=0&originePc=0,
 10649,ok,20261125123635,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10649&typeBac=0&originePc=0,5
 10651,sans_grille,20261125063602,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10651&typeBac=0&originePc=0,5
 10652,ok,20261125123637,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=10652&typeBac=0&originePc=0,5
@@ -13001,7 +13001,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 28137,ok,20261125072327,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28137&typeBac=0&originePc=0,5
 28140,ok,20261125135625,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28140&typeBac=0&originePc=0,5
 28142,ok,20261125135626,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28142&typeBac=0&originePc=0,5
-28143,failed,20261204051040,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28143&typeBac=0&originePc=0,
+28143,failed,20261205131631,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28143&typeBac=0&originePc=0,
 28144,ok,20261125135627,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28144&typeBac=0&originePc=0,5
 28159,sans_grille,20261125072329,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28159&typeBac=0&originePc=0,5
 28160,sans_grille,20261125072330,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28160&typeBac=0&originePc=0,5
@@ -13345,8 +13345,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 28935,ok,20261125072618,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28935&typeBac=0&originePc=0,5
 28936,ok,20261125072619,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28936&typeBac=0&originePc=0,5
 28937,ok,20261125140000,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28937&typeBac=0&originePc=0,5
-28939,failed,20261204051042,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28939&typeBac=0&originePc=0,
-28940,failed,20261204051045,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28940&typeBac=0&originePc=0,
+28939,failed,20261205131634,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28939&typeBac=0&originePc=0,
+28940,failed,20261205131636,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28940&typeBac=0&originePc=0,
 28941,hors_campagne,20261115141218,,fiche 200,,
 28942,ok,20261125140001,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28942&typeBac=0&originePc=0,5
 28943,ok,20261125072620,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=28943&typeBac=0&originePc=0,5
@@ -13397,7 +13397,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 29058,ok,20261125140038,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=29058&typeBac=0&originePc=0,5
 29059,ok,20261125072627,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=29059&typeBac=0&originePc=0,5
 29068,ok,20261125140039,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=29068&typeBac=0&originePc=0,5
-29073,failed,20261204051047,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=29073&typeBac=0&originePc=0,
+29073,failed,20261205131638,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=29073&typeBac=0&originePc=0,
 29074,ok,20261125140040,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=29074&typeBac=0&originePc=0,5
 29075,ok,20261125140041,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=29075&typeBac=0&originePc=0,5
 29076,ok,20261125140042,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=29076&typeBac=0&originePc=0,5
@@ -14799,7 +14799,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 31989,ok,20261125141344,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=31989&typeBac=0&originePc=0,5
 31991,ok,20261125141345,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=31991&typeBac=0&originePc=0,5
 31992,ok,20261125141346,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=31992&typeBac=0&originePc=0,5
-31997,failed,20261204051049,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=31997&typeBac=0&originePc=0,
+31997,failed,20261205131641,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=31997&typeBac=0&originePc=0,
 32005,ok,20261125141347,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32005&typeBac=0&originePc=0,5
 32007,ok,20261125141348,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32007&typeBac=0&originePc=0,5
 32009,ok,20261125141350,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32009&typeBac=0&originePc=0,5
@@ -15073,20 +15073,20 @@ cod_aff_form,status,lu_le,session,raison,url,version
 32549,hors_campagne,20261115133805,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32549&typeBac=0&originePc=0,
 32550,hors_campagne,20261115133808,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32550&typeBac=0&originePc=0,
 32552,ok,20261125141610,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32552&typeBac=0&originePc=0,5
-32553,failed,20261204051051,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32553&typeBac=0&originePc=0,
+32553,failed,20261205131643,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32553&typeBac=0&originePc=0,
 32554,ok,20261125141611,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32554&typeBac=0&originePc=0,5
-32556,failed,20261204051054,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32556&typeBac=0&originePc=0,
+32556,failed,20261205131646,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32556&typeBac=0&originePc=0,
 32557,ok,20261125141613,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32557&typeBac=0&originePc=0,5
-32558,failed,20261204051056,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32558&typeBac=0&originePc=0,
+32558,failed,20261205131648,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32558&typeBac=0&originePc=0,
 32559,ok,20261125141614,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32559&typeBac=0&originePc=0,5
-32560,failed,20261204051058,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32560&typeBac=0&originePc=0,
+32560,failed,20261205131650,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32560&typeBac=0&originePc=0,
 32561,ok,20261125141616,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32561&typeBac=0&originePc=0,5
-32562,failed,20261204051100,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32562&typeBac=0&originePc=0,
+32562,failed,20261205131653,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32562&typeBac=0&originePc=0,
 32563,ok,20261125141617,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32563&typeBac=0&originePc=0,5
-32565,failed,20261204051103,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32565&typeBac=0&originePc=0,
+32565,failed,20261205131655,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32565&typeBac=0&originePc=0,
 32566,ok,20261125141619,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32566&typeBac=0&originePc=0,5
 32567,ok,20261125141620,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32567&typeBac=0&originePc=0,5
-32568,failed,20261204051105,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32568&typeBac=0&originePc=0,
+32568,failed,20261205131657,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32568&typeBac=0&originePc=0,
 32569,ok,20261125141622,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32569&typeBac=0&originePc=0,5
 32570,ok,20261125141623,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32570&typeBac=0&originePc=0,5
 32571,ok,20261125074247,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=32571&typeBac=0&originePc=0,5
@@ -15320,8 +15320,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 33108,ok,20261125141719,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33108&typeBac=0&originePc=0,5
 33110,ok,20261125141720,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33110&typeBac=0&originePc=0,5
 33111,ok,20261125141721,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33111&typeBac=0&originePc=0,5
-33148,failed,20261204051107,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33148&typeBac=0&originePc=0,
-33150,failed,20261204051109,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33150&typeBac=0&originePc=0,
+33148,failed,20261205131700,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33148&typeBac=0&originePc=0,
+33150,failed,20261205131702,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33150&typeBac=0&originePc=0,
 33152,hors_campagne,20261115133957,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33152&typeBac=0&originePc=0,
 33163,ok,20261125074551,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33163&typeBac=0&originePc=0,5
 33165,sans_grille,20261125074553,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=33165&typeBac=0&originePc=0,5
@@ -16028,11 +16028,11 @@ cod_aff_form,status,lu_le,session,raison,url,version
 34456,sans_grille,20261125075746,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34456&typeBac=0&originePc=0,5
 34457,ok,20261125075747,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34457&typeBac=0&originePc=0,5
 34463,sans_grille,20261125075748,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34463&typeBac=0&originePc=0,5
-34465,failed,20261204051112,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34465&typeBac=0&originePc=0,
-34466,failed,20261204051114,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34466&typeBac=0&originePc=0,
+34465,failed,20261205131704,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34465&typeBac=0&originePc=0,
+34466,failed,20261205131707,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34466&typeBac=0&originePc=0,
 34471,sans_grille,20261125075749,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34471&typeBac=0&originePc=0,5
 34473,ok,20261125075750,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34473&typeBac=0&originePc=0,5
-34475,failed,20261204051116,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34475&typeBac=0&originePc=0,
+34475,failed,20261205131709,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34475&typeBac=0&originePc=0,
 34477,ok,20261125075752,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34477&typeBac=0&originePc=0,5
 34478,ok,20261125075753,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34478&typeBac=0&originePc=0,5
 34479,ok,20261125075754,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=34479&typeBac=0&originePc=0,5
@@ -16301,7 +16301,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 35108,ok,20261125141934,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35108&typeBac=0&originePc=0,5
 35109,ok,20261125141935,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35109&typeBac=0&originePc=0,5
 35111,ok,20261125080225,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35111&typeBac=0&originePc=0,5
-35115,failed,20261204051118,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35115&typeBac=0&originePc=0,
+35115,failed,20261205131712,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35115&typeBac=0&originePc=0,
 35116,ok,20261125141936,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35116&typeBac=0&originePc=0,5
 35117,ok,20261125141937,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35117&typeBac=0&originePc=0,5
 35118,hors_campagne,20261115134153,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35118&typeBac=0&originePc=0,
@@ -16331,10 +16331,10 @@ cod_aff_form,status,lu_le,session,raison,url,version
 35158,ok,20261125142003,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35158&typeBac=0&originePc=0,5
 35159,ok,20261125142004,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35159&typeBac=0&originePc=0,5
 35160,ok,20261125142005,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35160&typeBac=0&originePc=0,5
-35163,failed,20261204051121,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35163&typeBac=0&originePc=0,
-35164,failed,20261204051123,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35164&typeBac=0&originePc=0,
-35165,failed,20261204051125,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35165&typeBac=0&originePc=0,
-35166,failed,20261204051127,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35166&typeBac=0&originePc=0,
+35163,failed,20261205131714,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35163&typeBac=0&originePc=0,
+35164,failed,20261205131716,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35164&typeBac=0&originePc=0,
+35165,failed,20261205131719,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35165&typeBac=0&originePc=0,
+35166,failed,20261205131721,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35166&typeBac=0&originePc=0,
 35179,ok,20261125142006,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35179&typeBac=0&originePc=0,5
 35181,ok,20261125142007,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35181&typeBac=0&originePc=0,5
 35182,ok,20261125142009,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35182&typeBac=0&originePc=0,5
@@ -16594,7 +16594,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 35729,ok,20261125142438,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35729&typeBac=0&originePc=0,5
 35730,ok,20261125142439,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35730&typeBac=0&originePc=0,5
 35732,ok,20261125142441,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35732&typeBac=0&originePc=0,5
-35734,failed,20261204051130,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35734&typeBac=0&originePc=0,
+35734,failed,20261205131723,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35734&typeBac=0&originePc=0,
 35739,ok,20261125142442,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35739&typeBac=0&originePc=0,5
 35740,ok,20261125142443,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35740&typeBac=0&originePc=0,5
 35741,sans_grille,20261125080256,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=35741&typeBac=0&originePc=0,5
@@ -16769,7 +16769,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 36058,hors_campagne,20261115134316,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36058&typeBac=0&originePc=0,
 36064,ok,20261125142701,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36064&typeBac=0&originePc=0,5
 36066,ok,20261125142702,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36066&typeBac=0&originePc=0,5
-36080,failed,20261204051132,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36080&typeBac=0&originePc=0,
+36080,failed,20261205131726,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36080&typeBac=0&originePc=0,
 36096,sans_grille,20261125080329,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36096&typeBac=0&originePc=0,5
 36098,ok,20261125142703,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36098&typeBac=0&originePc=0,5
 36099,ok,20261125080330,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36099&typeBac=0&originePc=0,5
@@ -16792,7 +16792,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 36156,hors_campagne,20261115134322,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36156&typeBac=0&originePc=0,
 36157,ok,20261125142716,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36157&typeBac=0&originePc=0,5
 36165,ok,20261125080337,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36165&typeBac=0&originePc=0,5
-36169,failed,20261204051134,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36169&typeBac=0&originePc=0,
+36169,failed,20261205131728,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36169&typeBac=0&originePc=0,
 36173,ok,20261125080338,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36173&typeBac=0&originePc=0,5
 36176,ok,20261125142718,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36176&typeBac=0&originePc=0,5
 36184,ok,20261125142719,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36184&typeBac=0&originePc=0,5
@@ -16931,16 +16931,16 @@ cod_aff_form,status,lu_le,session,raison,url,version
 36498,ok,20261125080407,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36498&typeBac=0&originePc=0,5
 36499,ok,20261125080408,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36499&typeBac=0&originePc=0,5
 36501,ok,20261125080409,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36501&typeBac=0&originePc=0,5
-36502,failed,20261204051136,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36502&typeBac=0&originePc=0,
-36503,failed,20261204051139,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36503&typeBac=0&originePc=0,
-36504,failed,20261204051141,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36504&typeBac=0&originePc=0,
-36505,failed,20261204051143,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36505&typeBac=0&originePc=0,
-36506,failed,20261204051146,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36506&typeBac=0&originePc=0,
+36502,failed,20261205131730,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36502&typeBac=0&originePc=0,
+36503,failed,20261205131733,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36503&typeBac=0&originePc=0,
+36504,failed,20261205131735,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36504&typeBac=0&originePc=0,
+36505,failed,20261205131737,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36505&typeBac=0&originePc=0,
+36506,failed,20261205131740,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36506&typeBac=0&originePc=0,
 36511,ok,20261125142913,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36511&typeBac=0&originePc=0,5
 36512,ok,20261125142914,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36512&typeBac=0&originePc=0,5
-36514,failed,20261204051148,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36514&typeBac=0&originePc=0,
-36515,failed,20261204051150,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36515&typeBac=0&originePc=0,
-36516,failed,20261204051152,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36516&typeBac=0&originePc=0,
+36514,failed,20261205131742,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36514&typeBac=0&originePc=0,
+36515,failed,20261205131745,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36515&typeBac=0&originePc=0,
+36516,failed,20261205131747,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36516&typeBac=0&originePc=0,
 36517,hors_campagne,20261115134415,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36517&typeBac=0&originePc=0,
 36522,ok,20261125142915,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36522&typeBac=0&originePc=0,5
 36524,hors_campagne,20261115134417,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36524&typeBac=0&originePc=0,
@@ -17088,8 +17088,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 36761,sans_grille,20261125080647,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36761&typeBac=0&originePc=0,5
 36768,ok,20261125080649,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36768&typeBac=0&originePc=0,5
 36773,ok,20261125080650,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36773&typeBac=0&originePc=0,5
-36775,failed,20261204051155,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36775&typeBac=0&originePc=0,
-36776,failed,20261204051157,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36776&typeBac=0&originePc=0,
+36775,failed,20261205131749,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36775&typeBac=0&originePc=0,
+36776,failed,20261205131752,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36776&typeBac=0&originePc=0,
 36790,ok,20261125080651,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36790&typeBac=0&originePc=0,5
 36791,ok,20261125080652,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36791&typeBac=0&originePc=0,5
 36792,sans_grille,20261125080653,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=36792&typeBac=0&originePc=0,5
@@ -17751,12 +17751,12 @@ cod_aff_form,status,lu_le,session,raison,url,version
 37984,ok,20261125081912,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=37984&typeBac=0&originePc=0,5
 37989,ok,20261125081913,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=37989&typeBac=0&originePc=0,5
 37994,ok,20261125142944,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=37994&typeBac=0&originePc=0,5
-37998,failed,20261204051159,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=37998&typeBac=0&originePc=0,
+37998,failed,20261205131754,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=37998&typeBac=0&originePc=0,
 38000,ok,20261125142945,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38000&typeBac=0&originePc=0,5
 38001,ok,20261125142946,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38001&typeBac=0&originePc=0,5
-38002,failed,20261204051201,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38002&typeBac=0&originePc=0,
-38003,failed,20261204051204,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38003&typeBac=0&originePc=0,
-38004,failed,20261204051206,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38004&typeBac=0&originePc=0,
+38002,failed,20261205131756,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38002&typeBac=0&originePc=0,
+38003,failed,20261205131759,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38003&typeBac=0&originePc=0,
+38004,failed,20261205131801,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38004&typeBac=0&originePc=0,
 38007,ok,20261125081914,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38007&typeBac=0&originePc=0,5
 38009,ok,20261125142947,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38009&typeBac=0&originePc=0,5
 38010,ok,20261125081915,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38010&typeBac=0&originePc=0,5
@@ -18004,7 +18004,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 38409,ok,20261125082355,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38409&typeBac=0&originePc=0,5
 38411,ok,20261125082356,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38411&typeBac=0&originePc=0,5
 38418,ok,20261125142949,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38418&typeBac=0&originePc=0,5
-38419,failed,20261204051208,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38419&typeBac=0&originePc=0,
+38419,failed,20261205131803,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38419&typeBac=0&originePc=0,
 38423,ok,20261125082357,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38423&typeBac=0&originePc=0,5
 38425,sans_grille,20261125082358,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38425&typeBac=0&originePc=0,5
 38426,ok,20261125082359,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=38426&typeBac=0&originePc=0,5
@@ -18334,7 +18334,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 39090,ok,20261125143043,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39090&typeBac=0&originePc=0,5
 39091,ok,20261125143045,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39091&typeBac=0&originePc=0,5
 39092,ok,20261125143046,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39092&typeBac=0&originePc=0,5
-39107,failed,20261204051210,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39107&typeBac=0&originePc=0,
+39107,failed,20261205131806,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39107&typeBac=0&originePc=0,
 39108,ok,20261125143047,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39108&typeBac=0&originePc=0,5
 39110,ok,20261125143048,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39110&typeBac=0&originePc=0,5
 39114,hors_campagne,20261115134745,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39114&typeBac=0&originePc=0,
@@ -18382,7 +18382,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 39197,ok,20261125143136,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39197&typeBac=0&originePc=0,5
 39199,ok,20261125082911,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39199&typeBac=0&originePc=0,5
 39201,ok,20261125143137,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39201&typeBac=0&originePc=0,5
-39202,failed,20261204051213,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39202&typeBac=0&originePc=0,
+39202,failed,20261205131808,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39202&typeBac=0&originePc=0,
 39203,ok,20261125143138,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39203&typeBac=0&originePc=0,5
 39204,ok,20261125143139,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39204&typeBac=0&originePc=0,5
 39206,ok,20261125143140,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39206&typeBac=0&originePc=0,5
@@ -18451,8 +18451,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 39322,ok,20261125143246,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39322&typeBac=0&originePc=0,5
 39323,ok,20261125143247,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39323&typeBac=0&originePc=0,5
 39324,ok,20261125143248,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39324&typeBac=0&originePc=0,5
-39326,failed,20261204051215,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39326&typeBac=0&originePc=0,
-39327,failed,20261204051217,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39327&typeBac=0&originePc=0,
+39326,failed,20261205131810,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39326&typeBac=0&originePc=0,
+39327,failed,20261205131813,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39327&typeBac=0&originePc=0,
 39328,hors_campagne,20261115134806,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39328&typeBac=0&originePc=0,
 39329,ok,20261125143249,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39329&typeBac=0&originePc=0,5
 39330,ok,20261125143250,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39330&typeBac=0&originePc=0,5
@@ -18633,7 +18633,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 39646,ok,20261125143443,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39646&typeBac=0&originePc=0,5
 39652,ok,20261125083047,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39652&typeBac=0&originePc=0,5
 39653,ok,20261125143444,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39653&typeBac=0&originePc=0,5
-39654,failed,20261204051219,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39654&typeBac=0&originePc=0,
+39654,failed,20261205131815,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39654&typeBac=0&originePc=0,
 39660,ok,20261125083048,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39660&typeBac=0&originePc=0,5
 39661,ok,20261125143445,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39661&typeBac=0&originePc=0,5
 39663,sans_grille,20261125083049,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=39663&typeBac=0&originePc=0,5
@@ -19510,8 +19510,8 @@ cod_aff_form,status,lu_le,session,raison,url,version
 41310,ok,20261125084419,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41310&typeBac=0&originePc=0,5
 41312,ok,20261125084421,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41312&typeBac=0&originePc=0,5
 41314,ok,20261125084422,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41314&typeBac=0&originePc=0,5
-41319,failed,20261204051222,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41319&typeBac=0&originePc=0,
-41320,failed,20261204051224,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41320&typeBac=0&originePc=0,
+41319,failed,20261205131818,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41319&typeBac=0&originePc=0,
+41320,failed,20261205131820,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41320&typeBac=0&originePc=0,
 41322,sans_grille,20261125084423,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41322&typeBac=0&originePc=0,5
 41324,ok,20261125084424,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41324&typeBac=0&originePc=0,5
 41326,ok,20261125084425,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41326&typeBac=0&originePc=0,5
@@ -19773,7 +19773,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 41856,ok,20261125143804,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41856&typeBac=0&originePc=0,5
 41858,sans_grille,20261125084908,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41858&typeBac=0&originePc=0,5
 41859,ok,20261125084909,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41859&typeBac=0&originePc=0,5
-41860,failed,20261204051226,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41860&typeBac=0&originePc=0,
+41860,failed,20261205131822,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41860&typeBac=0&originePc=0,
 41861,sans_grille,20261125084911,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41861&typeBac=0&originePc=0,5
 41862,ok,20261125084912,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41862&typeBac=0&originePc=0,5
 41863,ok,20261125084913,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=41863&typeBac=0&originePc=0,5
@@ -23260,7 +23260,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 48851,ok,20261125093456,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=48851&typeBac=0&originePc=0,5
 48852,ok,20261125145825,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=48852&typeBac=0&originePc=0,5
 48854,ok,20261125145827,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=48854&typeBac=0&originePc=0,5
-48855,failed,20261204051228,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=48855&typeBac=0&originePc=0,
+48855,failed,20261205131825,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=48855&typeBac=0&originePc=0,
 48856,ok,20261125145828,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=48856&typeBac=0&originePc=0,5
 48859,ok,20261125145829,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=48859&typeBac=0&originePc=0,5
 48860,ok,20261125145830,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=48860&typeBac=0&originePc=0,5
@@ -24049,7 +24049,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 50177,ok,20261125094809,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=50177&typeBac=0&originePc=0,5
 50179,sans_grille,20261125094810,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=50179&typeBac=0&originePc=0,5
 50180,ok,20261125094811,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=50180&typeBac=0&originePc=0,5
-50181,failed,20261204051231,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=50181&typeBac=0&originePc=0,
+50181,failed,20261205131827,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=50181&typeBac=0&originePc=0,
 50183,ok,20261125094812,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=50183&typeBac=0&originePc=0,5
 50184,sans_grille,20261125094814,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=50184&typeBac=0&originePc=0,5
 50185,ok,20261125094815,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=50185&typeBac=0&originePc=0,5
@@ -25966,10 +25966,10 @@ cod_aff_form,status,lu_le,session,raison,url,version
 53117,ok,20261125102548,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53117&typeBac=0&originePc=0,5
 53118,ok,20261125102549,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53118&typeBac=0&originePc=0,5
 53119,ok,20261125102550,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53119&typeBac=0&originePc=0,5
-53120,failed,20261204051233,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53120&typeBac=0&originePc=0,
-53121,failed,20261204051235,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53121&typeBac=0&originePc=0,
-53122,failed,20261204051237,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53122&typeBac=0&originePc=0,
-53123,failed,20261204051240,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53123&typeBac=0&originePc=0,
+53120,failed,20261205131829,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53120&typeBac=0&originePc=0,
+53121,failed,20261205131832,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53121&typeBac=0&originePc=0,
+53122,failed,20261205131834,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53122&typeBac=0&originePc=0,
+53123,failed,20261205131836,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53123&typeBac=0&originePc=0,
 53124,ok,20261125102551,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53124&typeBac=0&originePc=0,5
 53125,ok,20261125102552,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53125&typeBac=0&originePc=0,5
 53126,ok,20261125102554,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53126&typeBac=0&originePc=0,5
@@ -25999,7 +25999,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 53156,ok,20261125102622,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53156&typeBac=0&originePc=0,5
 53158,ok,20261125102623,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53158&typeBac=0&originePc=0,5
 53161,ok,20261125102624,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53161&typeBac=0&originePc=0,5
-53162,failed,20261204051242,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53162&typeBac=0&originePc=0,
+53162,failed,20261205131839,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53162&typeBac=0&originePc=0,
 53163,ok,20261125102625,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53163&typeBac=0&originePc=0,5
 53165,ok,20261125102626,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53165&typeBac=0&originePc=0,5
 53167,ok,20261125102627,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53167&typeBac=0&originePc=0,5
@@ -26308,7 +26308,7 @@ cod_aff_form,status,lu_le,session,raison,url,version
 53547,ok,20261125103244,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53547&typeBac=0&originePc=0,5
 53549,ok,20261125103245,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53549&typeBac=0&originePc=0,5
 53550,ok,20261125103246,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53550&typeBac=0&originePc=0,5
-53551,failed,20261204051244,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53551&typeBac=0&originePc=0,
+53551,failed,20261205131841,,fiche 200,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53551&typeBac=0&originePc=0,
 53552,ok,20261125103247,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53552&typeBac=0&originePc=0,5
 53553,ok,20261125103248,2026,,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53553&typeBac=0&originePc=0,5
 53554,sans_grille,20261125103249,2026,pas de grille,https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=53554&typeBac=0&originePc=0,5
