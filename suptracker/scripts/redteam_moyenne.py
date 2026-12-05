@@ -539,7 +539,7 @@ def wiring_ok(js: str, api_src: str, cache_src: str, cal_src: str, readme: str, 
     if raw:
         bad.append(("a query sends the raw stored mention", raw[:3]))
     for site in ("const qs = mentionParams(new URLSearchParams({ ids: ids.join(\",\"), serie: prof.serie }), prof);",
-                 "mentionParams(new URLSearchParams({ serie }), vxProfile({ mention: \"ab\", ...prof }))",
+                 "mentionParams(new URLSearchParams({ serie }), pv);",
                  "${mentionParams(new URLSearchParams(), vxProfile(p))}&type=",
                  "mention_bac=${encodeURIComponent(bandParam(VP))}"):
         if site not in js:
@@ -664,7 +664,7 @@ def mo8(c: Ctx):
         ("js", "a small cohort not flagged", '${n < 20 ? ` <span class="badge warnb">peu d', '${false ? ` <span class="badge warnb">peu d', "mo5"),
         ("js", "the rattrapage success row unlabelled", ' passable2: "passable (2nd groupe, rattrapage)",', "", "mo5"),
         ("js", "the old map codes back", "MENTION_CODES.includes(VP && VP.mention)", '["sm", "ab", "b", "tb"].includes(P.mention)', "mo6"),
-        ("js", "Plan B names the raw stored mention", '}, ${mentionWords({ mention: "ab", ...prof })}${prof.academie',
+        ("js", "Plan B names the raw stored mention", '}, ${mentionWords(pv)}${prof.academie',
          '}, mention ${{ sansmention: "sans mention", ab: "assez bien", b: "bien", tb: "très bien" }[prof.mention] || "assez bien"}${prof.academie', "mo6"),
         ("js", "TBF reads the assez bien row", 'b: "b", tb: "tb", tbf: "tb" };', 'b: "b", tb: "tb" };', "mo5"),
         ("js", "the band in words ignores the average", "return v.moyenne !== null ? `${m}, moyenne visée ${moyenneText(v.moyenne)}` : m;", "return m;", "mo5"),

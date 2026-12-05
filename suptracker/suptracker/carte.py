@@ -779,19 +779,42 @@ def type_diplomes(con) -> dict:
     return {tk: max(c.items(), key=lambda kv: (kv[1], kv[0]))[0] for tk, c in count.items()}
 
 
+_ZONE_KEYS: dict = {}
+
+
+def zone_key(con, diplome: str, mention: str | None) -> tuple | None:
+    """(type, mention) as zones() reads them, or None when no formation of the layer answers (sprint A2: an unknown type or
+    mention gets the empty answer without a computation, and never enters the zones memo). Every type at once has no mention."""
+    fp = _fingerprint(con)
+    by_dip = once(_LAYER, fp, lambda: _layer(con))[0]
+    known = once(_ZONE_KEYS, fp, lambda: {d: {lab for x in fs for lab in (x["mention"], x["groupe"], x.get("groupe2")) if lab}
+                                          for d, fs in by_dip.items()})
+    if diplome == TOUS:
+        return (TOUS, None)
+    if diplome not in known or (mention and mention not in known[diplome]):
+        return None
+    return (diplome, mention or None)
+
+
+def zones_vide(lecture: bool = False) -> dict:
+    return {"zones": {}, "larges": [], "incertaines": [], "petites": [], **({"lectures": {}} if lecture else {})}
+
+
 def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac: str, serie: str,
           moyenne: float | None = None, lecture: bool = False, codes: list[str] | None = None) -> dict:
     """{code: zone} for the formations of a diploma (and mention): journey.stage2 on each formation's own type, `only` its
     codes, so every zone is the one "Mon parcours" shows. Formations without a SIES type are read under J.SANS_TYPE (R9).
     `codes` (sprint FV, 2026-11-30): only these formations (one page of the list, `chiffres`), each read exactly as in the
     whole answer (its own type, its own row)."""
+    # sprint A2: the layer's own rows, read in place (facets() re-read the campaign and formations() copied every row of the
+    # 34 diplomas at each call: half a second of each zones answer); the same formations, red team TP1
+    by_dip = once(_LAYER, _fingerprint(con), lambda: _layer(con))[0]
     if diplome == TOUS:          # sprint Q3: every type of diploma in one answer (the map when nothing is ticked)
-        items = [f for d in facets(con)["diplomes"] for f in (formations(con, d["label"]) or {"formations": []})["formations"]]
+        items = [f for fs in by_dip.values() for f in fs]
     else:
-        lay = formations(con, diplome, mention)
-        if lay is None:
+        items = [x for x in by_dip.get(diplome, []) if not mention or mention in (x["mention"], x["groupe"], x.get("groupe2"))]
+        if not items:
             return {"zones": {}, "larges": [], "incertaines": [], "petites": []}
-        items = lay["formations"]
     by_type: dict = {}
     keep = set(codes) if codes is not None else None
     for f in items:
@@ -826,6 +849,14 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
 CHIFFRES_MAX = 40          # one page of the map's list (searchPage: 20 on a phone, 40 on a wide screen)
 
 
+def chiffres_codes(codes: list[str]) -> list[str]:
+    """The codes of one page of the list, each once; ValueError over CHIFFRES_MAX or on anything but digits."""
+    cods = list(dict.fromkeys(c.strip() for c in codes if c.strip()))
+    if len(cods) > CHIFFRES_MAX or any(not re.fullmatch(r"\d{1,9}", c) for c in cods):
+        raise ValueError(f"au plus {CHIFFRES_MAX} codes de formation (chiffres)")
+    return cods
+
+
 def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: str | None = None) -> dict:
     """R9 (owner, 2026-11-12): for the formations of one page of the map's list, the figure for the student's doublette
     (bac général): voeux.figures, the function Mes vœux reads, so the map, Mes vœux and the formation page show one figure.
@@ -834,9 +865,7 @@ def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: s
     With `mention_bac` (sprint FV): `lectures`, these formations' reading ingredients, the same as /api/carte/zones's."""
     from . import rapports as RP
     from . import voeux as V
-    cods = list(dict.fromkeys(c.strip() for c in codes if c.strip()))
-    if len(cods) > CHIFFRES_MAX or any(not re.fullmatch(r"\d{1,9}", c) for c in cods):
-        raise ValueError(f"au plus {CHIFFRES_MAX} codes de formation (chiffres)")
+    cods = chiffres_codes(codes)
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     types = dict(con.execute("""SELECT fy.cod_aff_form, r.spe_type_key FROM core.formation_year fy
         LEFT JOIN core.taxonomy_link t USING (session, cod_aff_form) LEFT JOIN core.taxonomy_rule r USING (rule_id)

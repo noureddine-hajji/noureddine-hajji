@@ -87,7 +87,7 @@ class Ctx:
             "/api/continuity": "/api/continuity",
             "/api/metiers": "/api/metiers", "/api/metier/{met_id}": f"/api/metier/{self.met_id}",
             "/api/reconnaissance": "/api/reconnaissance",
-            "/api/communes": "/api/communes",
+            "/api/communes": "/api/communes", "/api/frais": "/api/frais",
             "/api/transports": "/api/transports", "/api/jpo/agenda": "/api/jpo/agenda",
             "/api/jpo/liste": f"/api/jpo/liste?ids={c}", "/api/jpo/liste.ics": f"/api/jpo/liste.ics?ids={c}",
             "/api/carte": "/api/carte", "/api/carte/couche": "/api/carte/couche", "/api/carte/absentes": "/api/carte/absentes", "/api/carte/formations": "/api/carte/formations?diplome=" + __import__("urllib.parse").parse.quote(self.diplome),

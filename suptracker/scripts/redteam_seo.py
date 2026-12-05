@@ -291,13 +291,26 @@ def metier_ok(html: str, url: str, api_d: dict) -> tuple[bool, str]:
     dips = all(re.sub(r"\s+", " ", d["libelle"]).strip() in h.text for d in api_d["diplomes"])   # Onisep titles may hold double spaces
     links = re.findall(r'href="/formation/(\d+)"', html)
     known = {f["cod_aff_form"] for d in api_d["diplomes"] for f in (d.get("formations") or [])}
-    links_ok = set(links) <= known
+    # sprint A1: the page counts what the app counts (the job's routes: where the studies START), and links their formations too
+    pc = api_d.get("parcours") or {}
+    # (whatever the job's status: a job « sans études après le bac » with routes prints them like the app; red team of A1)
+    postbac = bool(pc.get("routes")) and (pc.get("n_depart") or 0) > 0
+    routes = (pc.get("routes") or []) if postbac else []
+    starts = {str(f[0]) for r in routes for f in (r.get("formations") or [])}
+    links_ok = set(links) <= {str(k) for k in known} | starts and (not starts or bool(set(links) & starts))
     head = (api_d["nom"] in title and title.endswith("| SupCompass") and h.links.get("canonical") == url
             and h.meta.get("robots") == "index, follow" and bool(h.meta.get("description")))
     ld_ok = bool(ld) and ld[0].get("@type") == "Occupation" and ld[0].get("name") == api_d["nom"]
     distinct = len(known)                                   # each formation once, whatever the number of its diplomas
-    m = re.search(r"([\d\u202f]+) formation\(s\) Parcoursup", h.meta.get("description") or "")
-    count_ok = bool(m) and int(m.group(1).replace("\u202f", "")) == distinct
+    desc = h.meta.get("description") or ""
+    m = re.search(r"([\d\u202f]+) formation\(s\) Parcoursup", desc)
+    if postbac:                                             # the app's own count and number of routes, in the app's words
+        distinct = pc["n_depart"]
+        v = re.search(r"pour commencer, par ([\d\u202f]+) voie\(s\)", desc)
+        voies_ok = bool(v) and int(v.group(1).replace("\u202f", "")) == len(routes) and "Pour commencer sur Parcoursup" in h.text
+    else:
+        voies_ok = "pour commencer" not in desc and "Pour commencer sur Parcoursup" not in h.text
+    count_ok = bool(m) and int(m.group(1).replace("\u202f", "")) == distinct and voies_ok
     words = "pas une promesse d’emploi" in h.text and "Onisep, Idéo (licence ODbL)" in h.text and not CHANCE.search(h.text)
     ok = dips and links_ok and head and ld_ok and words and count_ok
     return ok, (f"every diploma listed {dips}; links to real formations {links_ok} ({len(links)}); head {head}; JSON-LD {ld_ok}; "
@@ -316,6 +329,11 @@ def g3(c: Ctx):
                 if r.status_code == 200 else (False, r.status_code)
             if not ok:
                 bad.append((mid, d))
+    # a job with no route to count (sprint A1: the routes' count comes first): a formation preparing two of its diplomas
+    # still counts once (Codex), on a payload made for it
+    two = {"nom": "x", "diplomes": [{"formations": [{"cod_aff_form": "1"}, {"cod_aff_form": "2"}]}, {"formations": [{"cod_aff_form": "1"}]}]}
+    if "2 formation(s) Parcoursup" not in SEO.metier_description(two):
+        bad.append(("crafted", "a formation of two diplomas is not counted once"))
     return not bad, f"{len(c.job_sample)} jobs; problems {bad[:2]}"
 
 

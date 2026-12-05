@@ -40,6 +40,7 @@ from . import licence_master as LM
 from . import insertion as INS
 from . import salaires as SAL
 from . import glossary as G
+from . import garde as GD
 from . import evidence as EV
 from . import calibration as CAL
 from . import calendrier as CALR
@@ -444,7 +445,51 @@ def _con() -> duckdb.DuckDBPyConnection:
     db = _db_path()
     if not db.exists():
         raise WarehouseMissing(f"warehouse {db} not found: run python -m suptracker.build")
-    return duckdb.connect(str(db), read_only=True)
+    con = duckdb.connect(str(db), read_only=True)
+    _duck_limits(con)
+    _DUCK["epoch"] += 1          # a new connection (a test switching warehouse or code): nothing kept before it is served
+    return con
+
+
+# ---- sprint A2 « Tenir le pic »: DuckDB's own limits. By default it takes 80 % of the machine's memory and spills to a folder
+# beside the database, which is read-only on Vercel: a query too large for the function would be killed with it. The limit is
+# well above what the site's queries use (the heaviest answer, every zone of the map, runs under 160 MB, two at once under 256 MB of DuckDB's own accounting, not the process's memory: red team TP4); over it a
+# query spills to the system's temporary folder, and fails alone if that is not enough. $SUPTRACKER_DUCKDB_MEMORY overrides it.
+def _duck_memory(value: str | None, default: str = "512MB") -> str:
+    """A memory size DuckDB reads (« 512MB », « 1GB »), else the default: never an arbitrary string in a SET statement."""
+    import re
+    v = (value or "").strip().upper()
+    if not re.fullmatch(r"[1-9]\d{0,4}(MB|GB)", v):
+        return default
+    mb = int(v[:-2]) * (1024 if v.endswith("GB") else 1)
+    return v if 64 <= mb <= 64 * 1024 else default          # under 64 MB the site's own queries would fail
+
+
+DUCK_MEMORY = _duck_memory(os.environ.get("SUPTRACKER_DUCKDB_MEMORY"))
+# shown: how DuckDB prints DUCK_MEMORY back (« 488.2 MiB »), learnt on the first connection; epoch: the number of connections
+# this process has opened (one in production; a test opens one per warehouse or per seeded bug)
+_DUCK = {"shown": None, "epoch": 0}
+
+
+def _duck_tmp() -> str:
+    import tempfile
+    return str(Path(tempfile.gettempdir()) / "suptracker-duckdb")
+
+
+def _duck_limits(con) -> None:
+    """Sets the memory limit and the spill folder on this database instance unless they already are (the server keeps ONE
+    connection per process, `_con`: this runs once). The settings belong to the instance, which a test may share through a
+    connection of its own: DuckDB refuses to move a spill folder already in use, the instance then keeps its own."""
+    mem, tmp = con.execute("SELECT current_setting('memory_limit'), current_setting('temp_directory')").fetchone()
+    if mem != _DUCK["shown"]:
+        con.execute(f"SET memory_limit='{DUCK_MEMORY}'")
+        _DUCK["shown"] = con.execute("SELECT current_setting('memory_limit')").fetchone()[0]
+    want = _duck_tmp()
+    if tmp != want:
+        try:
+            con.execute("SET temp_directory='" + want.replace("'", "''") + "'")
+        except duckdb.Error:
+            pass
 
 
 def rows(sql: str, params: list | None = None) -> list[dict]:
@@ -1083,6 +1128,12 @@ def carte_absentes():
     return LST.absentes(_con().cursor())
 
 
+@app.get("/api/frais")
+def frais_signales():
+    """Sprint A1: formations outside the paid contracts whose fiche prints a year's fee of at least `seuil` euros (no parameter)."""
+    return VIE.signal(_con().cursor())
+
+
 @app.get("/api/carte/formations")
 def carte_formations(diplome: str, mention: str | None = None):
     """Sprint "Carte": the neutral layer of a type of diploma (and mention); no profile, no position."""
@@ -1133,21 +1184,72 @@ def _reco_body(con) -> dict:
     return CA.once(_RECO, CA._fingerprint(con), build)        # one request builds it (sprint 3 load test)
 
 
+# ---- sprint A2 « Tenir le pic »: the zones of the map are the site's heaviest answer (about 2 s and 180 MB for each request
+# the CDN does not hold, measured on 2026-12-05) and depend on a coarse profile only. Before: any unknown parameter, any
+# spelling of a specialty, any made-up diploma made an address the CDN had never seen and a full computation, with no bound on
+# how many ran at once. Now: unknown or repeated parameters and unknown specialties are refused before any work (422, never
+# cached); a type or mention no formation carries gets the empty answer at once; each coarse profile is computed once per
+# warehouse and kept as bytes (garde.Memo, 24 MB at most); two computations at a time, the others wait their turn at most
+# ZONES_WAIT seconds and are then told to retry (503, Retry-After, never cached). An answer read for an AVERAGE is personal:
+# bounded the same way, never kept.
+ZONES_PARAMS = frozenset(("diplome", "mention_bac", "mention", "spe1", "spe2", "serie", "moyenne", "lecture"))
+ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT = 24_000_000, 2, 8.0
+ZONES_QUEUE = 8                  # requests waiting at once; one more is refused at once (each holds a worker thread, 40 in all)
+ZONES_MEMO = GD.Memo(ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT, ZONES_QUEUE)
+# /api/carte/chiffres reads the same rows for 40 codes at most (1 to 2 s, any set of codes a new address): bounded apart, so
+# the cards' figures never take the zones' turns; nothing kept (red team of A2: 40 such requests held every route 11 s).
+CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE = 3, 4.0, 6
+CHIFFRES_GARDE = GD.Memo(1, CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE)
+OCCUPE = "Le site est très demandé en ce moment. Réessayez dans quelques secondes."
+
+
+def _json_bytes(d) -> bytes:
+    """The bytes FastAPI's own JSON answer would send for `d` (same separators, no ASCII escape, NaN refused)."""
+    return json.dumps(d, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+
+
+def _occupe() -> JSONResponse:
+    return JSONResponse({"detail": OCCUPE}, status_code=503, headers={"Retry-After": "5"})
+
+
 @app.get("/api/carte/zones")
-def carte_zones(diplome: str, mention_bac: str = Query(..., alias="mention_bac", pattern="^(sm|rattrapage|sansmention|ab|b|tb|tbf)$"),
-                mention: str | None = None, spe1: str | None = None, spe2: str | None = None,
+def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_length=200),
+                mention_bac: str = Query(..., alias="mention_bac", pattern="^(sm|rattrapage|sansmention|ab|b|tb|tbf)$"),
+                mention: str | None = Query(None, max_length=300), spe1: str | None = Query(None, max_length=40),
+                spe2: str | None = Query(None, max_length=40),
                 serie: str = Query("bg", pattern="^(bg|bt|bp)$"), moyenne: float | None = MOYENNE, lecture: bool = False):
     """Sprint "Carte": the zones of "Mon parcours" for these formations (journey.stage2 on their own types).
     R6 `lecture`: each zone with its reading ingredients, so the page reads it with the average it keeps."""
+    qp = request.query_params
+    if set(qp.keys()) - ZONES_PARAMS or len(qp.multi_items()) != len(set(qp.keys())):
+        raise HTTPException(422, "paramètre inconnu ou répété")
     _journey_ready()
     dkey = None
     if serie == "bg":
         if not spe1 or not spe2 or spe1 == spe2:
             raise HTTPException(422, "deux spécialités différentes sont requises")
-        dkey = J.doublette_key(spe1, spe2)
+        dkey = _dkey(spe1, spe2)
     # R5: "sm" was the map's old code for "sans mention", never accepted by stage 2 (the map showed no zone for it)
     band, moy = _mention("sansmention" if mention_bac == "sm" else mention_bac, moyenne)
-    return CA.zones(_con().cursor(), diplome, mention or None, dkey, band, serie, moy, lecture=lecture)
+    con = _con()
+    key = CA.zone_key(con.cursor(), diplome, mention or None)
+    if key is None:                  # no formation of this type (and mention): the empty answer, nothing computed or kept
+        return CA.zones_vide(lecture)
+
+    def build() -> bytes:
+        return _json_bytes(CA.zones(con.cursor(), key[0], key[1], dkey, band, serie, moy, lecture=lecture))
+
+    try:
+        if moy is not None:
+            body = ZONES_MEMO.run(build)
+        else:
+            body = ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK["epoch"]), (*key, dkey, band, serie, bool(lecture)), build)
+    except GD.Occupe:                                     # no turn in time: ask again
+        return _occupe()
+    except duckdb.OutOfMemoryException:                   # DuckDB's own limit reached: ask again, and say it in the logs
+        logging.getLogger("suptracker").error("zones: DuckDB memory limit %s reached", DUCK_MEMORY)
+        return _occupe()
+    return Response(body, media_type="application/json")
 
 
 @app.get("/api/carte/chiffres")
@@ -1165,9 +1267,15 @@ def carte_chiffres(codes: str = Query(..., max_length=600), serie: str = Query("
         dkey = _dkey(spe1, spe2)
     try:
         # sprint FV: with the mention band, also the cards' reading ingredients for these codes (no average: a coarse profile)
-        return CA.chiffres(_con().cursor(), codes.split(","), serie, dkey, mention_bac)
+        cods = CA.chiffres_codes(codes.split(","))        # refused before any turn is taken
+        return CHIFFRES_GARDE.run(lambda: CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+    except GD.Occupe:
+        return _occupe()
+    except duckdb.OutOfMemoryException:
+        logging.getLogger("suptracker").error("chiffres: DuckDB memory limit %s reached", DUCK_MEMORY)
+        return _occupe()
 
 
 @app.get("/api/comprendre")

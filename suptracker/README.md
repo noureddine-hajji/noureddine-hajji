@@ -6318,3 +6318,87 @@ The search page shows a « Diplômes » line instead of a third tab, which would
   Display only: keys, addresses and map links keep the published label.
 - **Red team** DP10 (Node vs an independent oracle on crafted and real row sets, every page's own words, the sentences, escaping, 7
   page-code mutants) and DP11 (the accents re-derived, only accents change, links unchanged); DP9 checks the line in a browser.
+
+## Parcours débloqués (sprint A1, owner, 5 December 2026)
+
+The global audit of 5 December 2026 (six independent red teams on real data) found six places where a student was stopped
+or misled. The owner agreed the sprint; Robustesse 2035 stays as it is.
+
+| What the audit found | What the site does now |
+|---|---|
+| « Où je me situe » for a bac techno or pro: the filières table was 798 px wide on a 393 px phone | the table is stacked like the bac général one (`table.stack`, every figure cell its `data-label`) |
+| With no profile the Plan B card read a default profile (bac général Maths + SES, assez bien) and still said « pour votre profil » | nothing is read: no request; the card says a plan B compares for the student's own bac and mention and links « Mon profil » |
+| « Compléter ma liste » promised suggestions and gave none to most bac pro lists | the alert says the card « cherche »; when no filière of the list has a solid sécurité the heading says so, with why (in words, no figure) and where to look: « Où je me situe », the search's zone filter, the professeur principal |
+| A consular school at 7,800 € a year, public by status, carried no flag | `vie.signal` / `GET /api/frais` (no parameter, shared cache): formations of the latest campaign outside the paid contracts whose fiche prints, on its « Par année » line, a fee of at least `FRAIS_SEUIL` (1,000 €). The badge prints the amount only when the line is a plain sum (`montant_annuel`); otherwise « frais à lire sur la fiche », never a figure (the largest amount of such a line may be a four-year total or an income bracket: measured). 1,521 formations on the 2025 campaign, 732 « à lire » |
+| A licence and its « accès santé » twin (L.AS) carry the same ministry name (470 pairs in 2025) | badge « L.AS · option accès santé » on the search card, the formation page and the indexable page (title and heading) |
+| `/metier/<id>` (what a search engine reads) said « 0 formation » for two jobs in three while the app counted 993 | the page reads the app's own answer (`parcours.for_metier`): `n_depart`, each route with its formations, places and next diplomas |
+
+The paid rule is unchanged: `planb.paid` (the contract) alone hides, orders and counts; the fee badge only says what the fiche
+prints, on every row that already carried the paid badge (`paidBadge` falls back to `fraisBadge`).
+
+Red team `scripts/redteam_debloques.py` (PD1-PD9): the stacked table; Plan B run in Node with no profile (no request); the
+bac pro dead end found on real data and read through `voeux.completer`; the fees re-derived with the red team's own reading
+of the fiche lines; the L.AS label read from the layer's own rule; every sampled job page against the app's answer; a phone
+browser check of the five journeys (nightly and on pull requests); 25 seeded bugs, all caught.
+
+### Elite red team of sprint A1 (5 December 2026)
+
+Three independent reviewers (figures on the real warehouse, journeys in a browser, code and rules) read the sprint. Fixed:
+
+- **No page waits for the fees.** A slow `/api/frais` delayed the search list, the job page and « Je me réoriente » by its
+  own time, and a shared list opened cold showed no fee badge. A row drawn before the answer now leaves a hidden mark
+  (`data-frais`) that `fraisFill` completes; the first row that needs it asks (`fraisBadge`; asked by the router it cost the phone's search list 0.1-0.5 s of a 9 s budget), the router fills the marks after each page (`a11yAfterRoute`), nothing awaits it; the
+  answer is warmed after a release (`chauffe.WARM`).
+- **Fees for every student only.** 38 formations at the national fee (IFSI, public engineering schools) carried « frais à
+  lire » because their line also cites the fee of students from outside the European Union: `vie.montants_cites` leaves
+  that amount out (the words go with the amount before them, or after them when a new clause starts). 50 formations whose
+  fee is written without « € » (« 2200,00 », « Entre 2 500 et 11 700 selon les revenus », « 1559 EUR ») or in pounds now
+  carry « frais à lire » (`montants_nus`, `frais_a_lire`), never a figure. Third-party text is read on 2,000 characters.
+- **Job page.** `/metier/<id>` prints the app's count and routes whatever the job's status; its formation rows are said to be
+  examples and carry « privé payant ».
+- **Plan B.** A stored profile that cannot be read (no mention, a bac général without two distinct specialties) is no
+  profile: the last « Maths + SES, assez bien » fallbacks are gone.
+- **Words.** The fee badge says the amount may differ for boursiers; « Compléter ma liste » names the search filter as the
+  page does (« Filtrer », « Votre zone ») and says « sécurité solide ».
+
+## Tenir le pic (sprint A2, owner, 5 December 2026)
+
+The audit of 5 December measured what would give way first during the vœux peak. This sprint bounds it; nothing a student
+reads changes, except one patient retry on the search page.
+
+- **The map's zones (`/api/carte/zones`).** The route refuses any unknown or repeated parameter (422), validates the two
+  specialties like every other route, and reads the diploma and mention against the layer (`carte.zone_key`; an unknown one
+  is the empty answer, computed by nobody). Its answer depends on a coarse profile only: `garde.Memo` keeps the serialised
+  bytes per (diploma, mention, pair, band, series, lecture) for one warehouse, 24 MB at most (least recently used out first),
+  ONE computation per key (the others wait and share it), two computations at once whatever the keys; a request that waits
+  more than 8 seconds for its turn gets `503` + `Retry-After: 5` (never cached), and so does a computation DuckDB's own limit
+  stops. An answer read for an AVERAGE is bounded the same way and never kept. `carte.zones` reads the layer in place (no
+  copy of 21,000 rows per request); its output is unchanged, byte for byte.
+- **The page.** `apiPatient` asks the zones and the cards' figures once more after 5 seconds on a 503; any other failure is
+  read as `api()` reads it and never asked twice.
+- **Second red team (server and load).** 407 answers byte-identical to the code before, no key collision. Fixed: at most
+  `queue` (8) requests WAIT at once per guard, one more is refused at once, and a request for another's build waits 8 s, not
+  38 (60 waiting requests held the 40 worker threads: every route answered after 7 to 11 s); `/api/carte/chiffres` has its own
+  guard (3 at once, 4 s, queue 6; codes checked before a turn); DuckDB's out-of-memory is logged. Left open: the process's
+  own memory is NOT bounded by DuckDB's limit (326 MB warm, 0.8 GB high-water under two builds, 1.3 GB with `lecture` and
+  16 other threads): the function needs more than 1 GB; a second 503 leaves the search page without zones and without a
+  message; an answer read for an average is never kept, so a script can keep the two turns busy; off Vercel the contact
+  cap trusts the address header.
+- **DuckDB.** The server's connection carries a memory limit (`SUPTRACKER_DUCKDB_MEMORY`, closed shape `<n>MB|GB`, 64 MB to
+  64 GB, default 512 MB) and a spill folder in the system's temporary directory. Measured on the real warehouse: every zone
+  of the map runs under 160 MB, two at once under 256 MB (DuckDB's own accounting, not the process's memory).
+- **A narrower data fingerprint.** `scripts/build_inputs.py` lists the modules the build really imports (55 of 80): a change
+  to a page, a route or a text no longer rebuilds and commits a 115 MB pair of warehouses.
+- **Alarms for tasks that stopped.** `scripts/fraicheur.py` reads the last run of every scheduled workflow (`VEILLE`): one
+  that has not run within its limit (monitor 13 hours, 6 during the peak; daily tasks 2 days; weekly 9; monthly 35) is named
+  in the issue « Données pas à jour », with what to click.
+- **One bundle-size check.** `scripts/bundle.py` measures what Vercel would deploy (tracked files `.vercelignore` keeps +
+  the installed serving libraries) against the 250 MB limit: it warns from 210 MB and fails at 225 MB (198 MB today).
+- **Contact form.** The visitor cap is counted per ADDRESS (an IPv6 /64), no longer per address and browser: changing the
+  User-Agent no longer resets it. Nothing more is stored (the pseudonym is still not kept with the message).
+- **External probe.** `docs/incident.md` gives the owner the steps (a free outside monitor on `/readyz` every 5 minutes):
+  GitHub's own scheduler delivered a third of the monitor's runs.
+
+Red team `scripts/redteam_tenir.py` (TP1-TP11, `tests/test_tenir.py`): the route against `carte.zones` as oracle, hostile
+addresses, the memo alone under threads, the limits on the real warehouse, the import closure read two other ways, crafted
+workflow runs, the bundle on crafted trees, the cap under changed browsers and addresses, and a mutation test.

@@ -482,3 +482,104 @@ def compact(con) -> dict:
             FROM core.vie_frais GROUP BY cod_aff_form""").fetchall():
         out[cod] = m
     return out
+
+
+# Sprint A1 (audit of 2026-12-05): a formation of a public or under-contract establishment may ask thousands of euros a year
+# (a consular school at 7,800 EUR, an IEP, a boarding lycée) and carried no flag, while « privé payant » follows the contract
+# only (planb.paid, unchanged: it hides and orders; this flag never does). The lists now SAY what the fiche prints on its
+# « Par année » line: the amount when the line is a plain sum (montant_annuel) of at least FRAIS_SEUIL euros; when the line is
+# not a plain sum but cites an amount of at least FRAIS_SEUIL euros, only that there are fees TO READ, never a figure (the
+# largest amount of such a line may be a four-year total or an income bracket: checked on real data). The national fees of a
+# public licence, master or engineering degree stay under the threshold, the fee of students from outside the EU is not read
+# (montants_cites). A fee written per month is not multiplied: no badge does not mean « under the threshold ». Never a total,
+# never a judgement.
+FRAIS_SEUIL = 1000
+_EUROS = re.compile(r"(?<![\d.,])(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d+)(?:[.,]\d{1,2})?\s*(?:€|euros?\b)", re.I)
+_SIGNAL: dict = {}
+
+
+# An amount the line gives for students from outside the European Union only (the differentiated fee, 2,895 EUR in 2025) is
+# not the fee of the site's readers: 36 public formations at the national fee carried « frais à lire » for it (red team of A1).
+_HORS_UE = re.compile(r"hors\s+(?:de\s+l['’]\s*)?(?:ue\b|u\.e|union|europe|cee\b|eee\b|communaut)|extra[\s-]*communautaire|extra[\s-]*europ"
+                      r"|non[\s-]+(?:europ|communautaire)|(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+(?:internationa(?:l|ux)|[ée]trangers?)\b", re.I)
+_CLAUSE = re.compile(r"[.;\n(]| - | / ")
+FRAIS_TEXTE_MAX = 2000
+
+
+def montants_cites(texte: str | None) -> list[tuple[int, bool]]:
+    """[(amount, for students outside the EU only)] of a fee line, in its order. The words naming those students, read
+    between two amounts, go with the amount BEFORE them (« 2 895 € pour les étudiants étrangers ») unless a new clause
+    starts between that amount and the words (« . Candidats extracommunautaires : 2 850 € »): then with the amount after.
+    Only the first FRAIS_TEXTE_MAX characters are read, amounts of at most 9 digits (third-party text)."""
+    t = (texte or "")[:FRAIS_TEXTE_MAX]
+    ms = [m for m in _EUROS.finditer(t) if len(re.sub(r"\D", "", m.group(1))) <= 9]
+    hors = [False] * len(ms)
+    for i in range(len(ms) + 1):
+        gap = t[ms[i - 1].end() if i else 0: ms[i].start() if i < len(ms) else len(t)]
+        for h in _HORS_UE.finditer(gap):
+            after = i == 0 or (i < len(ms) and _CLAUSE.search(gap[:h.start()]) is not None)
+            j = i if after else i - 1
+            if 0 <= j < len(ms):
+                hors[j] = True
+    return [(int(re.sub(r"\D", "", m.group(1))), hors[k]) for k, m in enumerate(ms)]
+
+
+def plus_grand_montant(texte: str | None) -> int | None:
+    """The largest euro amount a fee line cites for every student (digits right before « € » / « euros »; an amount given
+    for students outside the EU only is left out), None when it cites none. Used only to know that the line cites a large
+    amount: never shown."""
+    amounts = [a for a, hors in montants_cites(texte) if not hors]
+    return max(amounts) if amounts else None
+
+
+# A fee the line writes without « € » (« 2200,00 », « Entre 2 500 et 11 700 selon les revenus », « 1559 EUR ») or in pounds
+# (double degrees) is a fee all the same (red team of A1: 50 formations, a public one at 11,700, had no badge). A bare number
+# counts when it is not a year (unless it opens the line), a school year, a date, an amount in francs, hours or a percentage. Only « to read »: no figure.
+_NU = re.compile(r"(?<![\d.,/\-–])(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d{4,6})(?:[.,]\d{1,2})?"
+                 r"(?![\d/\-–]|[.,]\d|\s*(?:CFP|XPF|FCFP|F\b|francs?|h\b|heures?|ans?\b|%|€|euros?))", re.I)
+
+
+def montants_nus(texte: str | None) -> list[int]:
+    """The numbers of a fee line written without a euro sign that read as amounts (see _NU), a lone year left out."""
+    out = []
+    for m in _NU.finditer((texte or "")[:FRAIS_TEXTE_MAX]):
+        digits = re.sub(r"\D", "", m.group(1))
+        # a year: four digits from 1900 to 2100, unless the line STARTS with them (« 1950 (inscription comprise) » is a fee)
+        if len(digits) > 9 or (re.fullmatch(r"\d{4}", m.group(0)) and 1900 <= int(digits) <= 2100 and m.start() > 0):
+            continue
+        out.append(int(digits))
+    return out
+
+
+def frais_a_lire(texte: str | None) -> bool:
+    """A « Par année » line that is not a plain sum cites a year's fee of at least FRAIS_SEUIL for every student: in euros
+    (plus_grand_montant), as a bare number (montants_nus), or in pounds (no conversion: always to read)."""
+    t = (texte or "")[:FRAIS_TEXTE_MAX]
+    return ((plus_grand_montant(t) or 0) >= FRAIS_SEUIL or any(a >= FRAIS_SEUIL for a in montants_nus(t))
+            or ("£" in t and any(a >= FRAIS_SEUIL for a in montants_nus(t.replace("£", " ").replace(",", " ")))))
+
+
+def signal(con) -> dict:
+    """{"seuil", "frais": {code: amount}}: formations of the latest campaign, outside the paid contracts, whose fiche prints
+    on its « Par année » line a year's fee of at least FRAIS_SEUIL euros (the amount read), or, the line not being a plain
+    sum, cites an amount of at least FRAIS_SEUIL euros (0: fees to read, no figure). No parameter; once per warehouse."""
+    from . import carte, planb
+
+    def build():
+        out = {"seuil": FRAIS_SEUIL, "frais": {}}
+        if not _has(con, "vie_frais"):
+            return out
+        last = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+        for cod, contrat, texte, montant in con.execute("""
+                SELECT f.cod_aff_form, fy.contrat_etab, f.texte, f.montant FROM core.vie_frais f
+                JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session = ?
+                WHERE lower(trim(f.rubrique)) = 'par année' ORDER BY f.cod_aff_form, f.rang""", [last]).fetchall():
+            if contrat in planb.PAID_CONTRACTS or cod in out["frais"]:
+                continue
+            if montant is not None:
+                if montant >= FRAIS_SEUIL:
+                    out["frais"][cod] = int(montant)
+            elif frais_a_lire(texte):
+                out["frais"][cod] = 0
+        return out
+    return carte.once(_SIGNAL, carte._fingerprint(con), build)

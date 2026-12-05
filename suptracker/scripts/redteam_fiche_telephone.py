@@ -135,7 +135,7 @@ def completer_ok(js: str) -> tuple[bool, str]:
         bad.append("not right after the reading of the list")
     if 'querySelector(".next-steps").insertAdjacentHTML("beforebegin", \'<section class="card" id="vx-completer"' in js:
         bad.append("still at the bottom")
-    if "La carte « Compléter ma liste », juste en dessous, en propose" not in js:
+    if "La carte « Compléter ma liste », juste en dessous, en cherche" not in js:
         bad.append("the alert does not say where the card is")
     return not bad, f"problems {bad}"
 
@@ -325,7 +325,7 @@ def ft5(c: Ctx):
     mut("no scroll to the card", "window.scrollBy(0, card.getBoundingClientRect().top - bar.offsetHeight - 8);", "void 0;", landing_ok)
     mut("Compléter back at the bottom", '$view.querySelector("section.summary").insertAdjacentHTML("afterend", \'<section class="card" id="vx-completer"',
         '$view.querySelector(".next-steps").insertAdjacentHTML("beforebegin", \'<section class="card" id="vx-completer"', completer_ok)
-    mut("the alert says « ci-dessous »", "« Compléter ma liste », juste en dessous, en propose", "« Compléter ma liste » ci-dessous en propose", completer_ok)
+    mut("the alert says « ci-dessous »", "« Compléter ma liste », juste en dessous, en cherche", "« Compléter ma liste » ci-dessous en cherche", completer_ok)
     for name, old, new in (("stacked cell clips again", "display: flow-root; overflow-wrap: anywhere; }", "overflow: hidden; }"),
                            ("wrapper clips again", ".scroll:has(> table.stack) { overflow-x: visible; }", ""),
                            ("tap zone removed", ".tip::before { content: \"\"; position: absolute; inset: -14px; }", "")):

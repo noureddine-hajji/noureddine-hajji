@@ -7,9 +7,10 @@ What is kept, and what is not (each point is checked by scripts/redteam_conformi
   No IP address, no user agent, no pseudonym, no audience event is stored with it.
 * Every message expires automatically after RETENTION_DAYS (6 months since sprint 1, PR 1.2b, owner 2026-11-29: a minor's
   message is kept no longer than an answer needs; 12 months before), stored with its own expiry.
-* Abuse: a hidden field that people never fill (a robot that fills it is refused), at most PER_VISITOR_DAY messages per
-  daily pseudonym (the audience measurement's HMAC of day, IP and browser, kept only as a counter key for two days) and
-  at most GLOBAL_DAY messages a day in all.
+* Abuse: a hidden field that people never fill (a robot that fills it is refused), at most PER_VISITOR_DAY messages a day
+  per ADDRESS (a keyed HMAC of the day and the IP address, kept only as a counter key for two days; sprint A2: the browser's
+  name was part of the key, so a sender who changed it at each message was a new visitor each time and could use up the
+  day's GLOBAL_DAY messages for everyone) and at most GLOBAL_DAY messages a day in all.
 * Storage fails CLOSED: a message that could not be stored is an error the page shows ("non envoyé"), never a fake
   success. (Audience measurement fails open; a message is not a statistic.) On Vercel a message needs Redis: the
   instance's /tmp is wiped, so without Redis the form answers "non envoyé" (`Unavailable`).
@@ -43,6 +44,7 @@ def retention_months() -> int:
     """The retention in whole months, as the pages say it (183 days = 6 months)."""
     return round(RETENTION_DAYS / 30.44)
 PER_VISITOR_DAY = 5
+CAP_KEY = "\x00contact"          # not a browser name any request can send: the cap's own key space
 GLOBAL_DAY = 300
 MAX_BODY = 4096
 MSG_MIN, MSG_MAX = 10, 1000
@@ -267,12 +269,29 @@ def reset_store(s: Store | None = None) -> None:
         _STORE = s
 
 
+def cap_address(ip: str) -> str:
+    """What the daily cap counts: the IPv4 address, or the /64 network of an IPv6 address (one home or phone line holds a
+    whole /64 and changes address within it at will); anything else as it came."""
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(ip.strip())
+    except ValueError:
+        return ip
+    if a.version == 6:
+        if a.ipv4_mapped is not None:
+            return str(a.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{a}/64", strict=False).network_address) + "/64"
+    return str(a)
+
+
 # ---------------------------------------------------------------------------- operations
 def submit(payload, headers, day: date | None = None) -> str:
     """Validates, applies the limits and stores one message. Returns its id. Raises Invalid, Limited, or the store's error."""
     rec = validate(payload)
     day = day or A.today()
-    vid = A.visitor_id(A.client_ip(headers), headers.get("user-agent", ""), day)
+    # sprint A2: the cap is per address and day; the browser's name, which the sender chooses, is not part of the key
+    # (CAP_KEY in its place: this counter key is never an audience pseudonym)
+    vid = A.visitor_id(cap_address(A.client_ip(headers)), CAP_KEY, day)
     d = day.strftime("%Y%m%d")
     s = store()
     if not s.limit((f"{PREFIX}:rl:{d}:{vid}", PER_VISITOR_DAY), (f"{PREFIX}:rl:{d}:all", GLOBAL_DAY)):

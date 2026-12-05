@@ -32,7 +32,7 @@ UA = "SupCompassMonitor/1.0 (+cache warm-up; bot)"
 # the heavy, parameter-less answers the pages load first (each a PUBLIC route of cache.py: red team EL1)
 WARM = ("/api/meta", "/api/carte", "/api/carte/couche", "/api/carte/couche?partie=details", "/api/carte/absentes",
         "/api/reconnaissance", "/api/journey/vocab", "/api/metiers", "/api/calendrier", "/api/jpo/agenda", "/api/observatoire",
-        "/api/communes", "/api/transports", "/api/comprendre", "/api/apres-juin")
+        "/api/communes", "/api/transports", "/api/comprendre", "/api/apres-juin", "/api/frais")
 ENCODINGS = ("gzip, deflate, br, zstd", "gzip, deflate, br")      # Chrome / Android, Safari / iPhone
 SERVED = ("HIT", "STALE", "PRERENDER")
 RETRIES, PAUSE = 2, 2.0

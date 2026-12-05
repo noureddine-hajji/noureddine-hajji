@@ -11,6 +11,10 @@
     named but never alarm: they are a known, documented wait);
   - the new cartographie session is held back by the 2027 map guard (meta.carto_garde: under 80 % of the formations known);
   - the repository's archive nears 4 GB (ARCHIVE_ALERT): the data builds then run three days a week only (decision 9, `rythme`).
+  - a scheduled task did not run when it should have (sprint A2, 2026-12-05: GitHub started 34 % of the monitor's scheduled
+    runs, some 8 to 12 hours late, and nothing said so): the last run of each workflow of `VEILLE` on main, whatever its
+    result, is older than its limit (`veille_limit`: the monitor 13 hours, 6 in the vœux peak; a daily fetch 2 days; a weekly
+    one 9; a monthly one 35). A workflow never run, or an unreachable API, is said and never alarms.
 
     python scripts/fraicheur.py [--repo owner/name] [--report report.md] [--summary summary.md]
     python scripts/fraicheur.py --rythme          # prints build=true|false: may a scheduled data build run today?
@@ -37,6 +41,27 @@ WAIT_DAYS = 3
 FICHES_MAX = 0.10
 ARCHIVE_ALERT = 3_500_000_000            # bytes: « approaching 4 GB » (decision 9)
 BUILD_DAYS = (0, 2, 4)                   # Monday, Wednesday, Friday (UTC) once the archive nears 4 GB
+# sprint A2: the scheduled workflows whose silence must be noticed -> (what it does, hours allowed between two runs on main).
+# The limits are well above each schedule (4 h, a day, a week, a month): GitHub starts scheduled runs late, an alarm is for a
+# task that has stopped, not for a late one. The data build is watched above (its last result), this file by the owner's e-mail.
+H, D = 1, 24
+VEILLE = {
+    # measured on 62 runs of November 2026 (red team of A2): GitHub delivers the 4-hourly cron every 11 hours at the median,
+    # 27 hours at worst. A limit near the schedule alarmed two days in thirty (thirteen with a 6-hour peak limit): the limit
+    # says « dead for more than a day », the minute-level watch is the external probe of docs/incident.md.
+    "suptracker-monitor.yml": ("surveillance du site", 30 * H),
+    "suptracker-enligne.yml": ("vitesse du site en ligne", 2 * D),
+    "suptracker-browser.yml": ("contrôles navigateur de la nuit", 2 * D),
+    "suptracker-jpo.yml": ("récolte des portes ouvertes", 2 * D),
+    "suptracker-rapports.yml": ("récolte des rapports et des fiches", 9 * D),
+    "suptracker-aides.yml": ("récolte des aides officielles", 9 * D),
+    "suptracker-calendrier.yml": ("récolte du calendrier officiel", 9 * D),
+    "suptracker-versions.yml": ("essai des bibliothèques", 9 * D),
+    "suptracker-transports.yml": ("récolte des tarifs de transport", 35 * D),
+    "suptracker-salaires.yml": ("récolte des salaires", 35 * D),
+    "suptracker-miroir.yml": ("copie de secours mensuelle", 35 * D),
+}
+VEILLE_RAPPORTS_DAILY = (12, 1, 2, 3)    # months of the daily report harvest (suptracker-rapports.yml)
 API = "https://api.github.com"
 FINGERPRINT_SH = ROOT / "scripts" / "harvest_fingerprint.sh"
 
@@ -118,6 +143,30 @@ def rythme(size_bytes: int | None, today: dt_.date) -> bool:
     return size_bytes is None or size_bytes < ARCHIVE_ALERT or today.weekday() in BUILD_DAYS
 
 
+def veille_limit(workflow: str, now: dt_.datetime) -> int:
+    """Hours allowed since the last run of `workflow` on main, at `now` (UTC)."""
+    if workflow == "suptracker-rapports.yml" and now.month in VEILLE_RAPPORTS_DAILY:
+        return 2 * D
+    return VEILLE[workflow][1]
+
+
+def veille_late(last_runs: dict, now: dt_.datetime) -> tuple[list[str], list[str]]:
+    """(late, unread): the watched workflows whose last run on main is older than its limit, in words; the ones whose last
+    run could not be read (never run, API down), which never alarm."""
+    late, unread = [], []
+    for wf, (label, _) in VEILLE.items():
+        last = last_runs.get(wf)
+        if last is None:
+            unread.append(wf.removesuffix(".yml"))
+            continue
+        hours, lim = (now - last).total_seconds() / 3600, veille_limit(wf, now)
+        if hours > lim:
+            span = lambda h: f"{h:.0f} h" if h < 72 else f"{h / 24:.0f} jours"  # noqa: E731
+            late.append(f"{label} ({wf.removesuffix('.yml')}) : dernière exécution il y a {span(hours)}, le "
+                        f"{last:%d/%m/%Y à %H:%M} UTC (limite {span(lim)})")
+    return late, unread
+
+
 def verdicts(m: dict, now: dt_.datetime) -> list[tuple[str, bool, str]]:
     """The checks, from the measures `m` (one dict, so the red team can craft each case)."""
     out = []
@@ -158,6 +207,14 @@ def verdicts(m: dict, now: dt_.datetime) -> list[tuple[str, bool, str]]:
         out.append(("taille de l'archive du code", size < ARCHIVE_ALERT,
                     f"{size / 1e9:.2f} Go (alerte à {ARCHIVE_ALERT / 1e9:.1f} Go : les mises à jour des données passent alors à "
                     "3 par semaine, lundi, mercredi et vendredi)"))
+    runs = m.get("veille")
+    if runs is None:
+        out.append(("tâches planifiées", True, "non lues (API GitHub indisponible)"))
+    else:
+        late, unread = veille_late(runs, now)
+        out.append(("tâches planifiées", not late,
+                    ("en retard : " + " ; ".join(late) if late else f"les {len(VEILLE) - len(unread)} tâches lues ont tourné à temps")
+                    + (f" ; non lues : {', '.join(unread)}" if unread else "")))
     return out
 
 
@@ -166,7 +223,9 @@ def report(res: list[tuple[str, bool, str]], when: dt_.datetime) -> str:
     lines = [f"Fraîcheur des données le {when:%d/%m/%Y à %H:%M} UTC : {len(bad)} problème(s) sur {len(res)} contrôles.", ""]
     lines += [f"- **PROBLÈME** {n} : {d}" for n, ok, d in bad] + [f"- ok {n} : {d}" for n, ok, d in res if ok]
     lines += ["", "Que faire : ouvrir l'onglet Actions du dépôt, regarder la dernière exécution en rouge (suptracker-data, ou la "
-              "récolte concernée) et relancer « Run workflow » ; si elle échoue encore, me transmettre ce message."]
+              "récolte concernée) et relancer « Run workflow » ; si elle échoue encore, me transmettre ce message.",
+              "Tâche planifiée en retard : onglet Actions, choisir la tâche nommée dans la colonne de gauche, puis « Run workflow » "
+              "(branche main). GitHub démarre parfois ses tâches planifiées avec retard : une seule alerte isolée n'est pas grave."]
     return "\n".join(lines) + "\n"
 
 
@@ -185,7 +244,7 @@ def measure(repo: str | None, token: str | None) -> dict:
     m["fingerprint_changed"] = bool(fp_now) and (not pub.exists() or pub.read_text().strip() != fp_now)
     m["fiches"] = fiches_unread(ROOT / "data" / "fiches" / "etat.csv")
     m["aides"] = aid_problems(ROOT / "data" / "aides")
-    m["last_build"] = m["archive"] = m["waiting_since"] = None
+    m["last_build"] = m["archive"] = m["waiting_since"] = m["veille"] = None
     if repo:
         try:
             runs = gh(f"/repos/{repo}/actions/workflows/suptracker-data.yml/runs?branch=main&status=completed&per_page=1", token)
@@ -197,7 +256,23 @@ def measure(repo: str | None, token: str | None) -> dict:
                 m["waiting_since"] = pending_since(repo, token, built)
         except Exception as e:  # noqa: BLE001 - an unreachable API is said in the report, never counted as stale data
             print(f"GitHub API: {type(e).__name__}: {e}", file=sys.stderr)
+        m["veille"] = last_runs(repo, token)
     return m
+
+
+def last_runs(repo: str, token: str | None) -> dict:
+    """{workflow file: start of its last SCHEDULED run on main, or None when it cannot be read} for the workflows of VEILLE
+    (event=schedule: a run a deployment or a person started says nothing about the schedule; red team of A2). One failed
+    read leaves that workflow unread; it never fails the others."""
+    out: dict = {}
+    for wf in VEILLE:
+        try:
+            runs = gh(f"/repos/{repo}/actions/workflows/{wf}/runs?branch=main&event=schedule&per_page=1", token).get("workflow_runs") or []
+            out[wf] = _iso(runs[0]["run_started_at"] or runs[0]["created_at"]) if runs else None
+        except Exception as e:  # noqa: BLE001
+            print(f"GitHub API ({wf}): {type(e).__name__}: {e}", file=sys.stderr)
+            out[wf] = None
+    return out
 
 
 def main(argv=None) -> int:

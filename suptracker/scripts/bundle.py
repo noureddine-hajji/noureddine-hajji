@@ -1,0 +1,101 @@
+"""The size of what Vercel packs into the site's one function (sprint A2, 2026-12-05).
+
+Vercel refuses a function over 250 MB once unpacked (the site already overflowed once, when a folder of data/ was not
+ignored). Each check until now looked at one file (the warehouse under 95 MB); nothing added up what the function really
+carries: every committed file `.vercelignore` keeps, plus the serving libraries of requirements.txt. This script adds them.
+
+  python scripts/bundle.py            prints the total and its largest parts; exit 1 at or above LIMIT
+  python scripts/bundle.py --json
+
+LIMIT (225 MB) leaves 25 MB under Vercel's own limit for what cannot be measured here (the Python runtime's own files, byte
+code); ALERT (210 MB) is said as a warning, in time to make room before a campaign adds its 8 MB.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.metadata as md
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+VERCEL_MAX = 250_000_000      # Vercel's limit for a function, unpacked
+LIMIT = 225_000_000
+ALERT = 210_000_000
+PIN = re.compile(r"^([A-Za-z0-9_.-]+)==")
+
+
+def tracked(root: Path = ROOT) -> list[str]:
+    out = subprocess.run(["git", "ls-files", "-z", "."], cwd=root, capture_output=True, text=True, check=True).stdout
+    return [f for f in out.split("\0") if f]
+
+
+def kept(files: list[str], ignore_text: str, root: Path = ROOT) -> list[tuple[str, int]]:
+    """(file, bytes) of every committed file Vercel keeps, read as Vercel reads .vercelignore (from the repository root)."""
+    from redteam_metiers import vercel_ignored
+    base = root.name
+    return [(f, (root / f).stat().st_size) for f in files
+            if (root / f).is_file() and not vercel_ignored(f"{base}/{f}", ignore_text)]
+
+
+def libraries(requirements: str) -> tuple[list[tuple[str, int]], list[str]]:
+    """(name, installed bytes) of each pinned serving library, and the ones not installed here (never counted as 0 silently)."""
+    sizes, missing = [], []
+    for line in requirements.splitlines():
+        m = PIN.match(line.strip())
+        if not m:
+            continue
+        try:
+            d = md.distribution(m.group(1))
+        except md.PackageNotFoundError:
+            missing.append(m.group(1))
+            continue
+        sizes.append((m.group(1), sum(p.stat().st_size for p in (f.locate() for f in d.files or []) if p.is_file())))
+    return sizes, missing
+
+
+def measure(root: Path = ROOT) -> dict:
+    files = kept(tracked(root), (root / ".vercelignore").read_text(), root)
+    libs, missing = libraries((root / "requirements.txt").read_text())
+    n_files, n_libs = sum(s for _, s in files), sum(s for _, s in libs)
+    return {"fichiers": n_files, "bibliotheques": n_libs, "total": n_files + n_libs, "manquantes": missing,
+            "plus_gros": sorted(files, key=lambda x: -x[1])[:8], "libs": sorted(libs, key=lambda x: -x[1])[:5]}
+
+
+def verdict(m: dict) -> tuple[bool, str]:
+    """False at or above LIMIT, or when a pinned library could not be measured (the total would be an under-count)."""
+    mb = lambda n: f"{n / 1e6:.1f} Mo"  # noqa: E731
+    txt = (f"fonction Vercel : {mb(m['total'])} (fichiers {mb(m['fichiers'])} + bibliothèques {mb(m['bibliotheques'])}) ; "
+           f"limite {mb(LIMIT)}, alerte {mb(ALERT)}, limite de Vercel {mb(VERCEL_MAX)}")
+    if m["manquantes"]:
+        return False, txt + f" ; bibliothèques non installées ici, total incomplet : {', '.join(m['manquantes'])}"
+    return m["total"] < LIMIT, txt
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    m = measure()
+    ok, txt = verdict(m)
+    if a.json:
+        print(json.dumps({**m, "ok": ok}, ensure_ascii=False))
+        return 0 if ok else 1
+    print(txt)
+    for f, s in m["plus_gros"]:
+        print(f"  {s / 1e6:8.1f} Mo  {f}")
+    for f, s in m["libs"]:
+        print(f"  {s / 1e6:8.1f} Mo  (bibliothèque) {f}")
+    if ok and m["total"] >= ALERT:
+        print(f"::warning::la fonction Vercel dépasse {ALERT / 1e6:.0f} Mo : faire de la place avant la prochaine campagne")
+    if not ok:
+        print("::error::la fonction Vercel est trop grosse ou n'a pas pu être mesurée")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

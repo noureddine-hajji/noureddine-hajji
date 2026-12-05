@@ -1349,6 +1349,35 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (« warn », « aucune sécurité ») stay open and first, notes folded with the « pas des chances » line in sight; open days: filters
   folded (`po-fold`), a day per heading, first formation named, source (« à vérifier ») in sight. Robustesse tile KEPT (owner). Every
   added summary >= 44 px. Red team `redteam_allege.py` (AL1-AL8; AL8 browser).
+- **Parcours débloqués (sprint A1, owner 2026-12-05; Robustesse 2035 kept as it is).** The bac techno / pro filières table of
+  « Où je me situe » is `table.stack` like the bac général one. With NO profile the Plan B card reads nothing (no request, never a
+  default profile, never « pour votre profil »): it says what a profile adds and links « Mon profil ». « Compléter ma liste »: the
+  alert says the card « cherche »; when no filière of the list has a solid sécurité the heading says so and points to « Où je me
+  situe », the search's zone filter and the professeur principal (words only, no figure, the same-filière rule unchanged). Fees
+  outside « privé payant »: `vie.signal`, `GET /api/frais` (no parameter, PUBLIC cache): latest campaign, never a paid contract,
+  the fiche's « Par année » line: the amount ONLY when the line is a plain sum of at least `FRAIS_SEUIL` (1,000 €), else 0 = « frais
+  à lire sur la fiche », NEVER the largest amount of the line (it may be a four-year total or an income bracket); `paidBadge` falls
+  back to `fraisBadge` on every row; `planb.paid` alone still hides, orders and counts. A L.AS is named (« L.AS · option accès
+  santé », `lasBadge`, `seo.las`) on the search card, the formation page and the indexable page: the ministry gives it its licence's
+  name. `/metier/<id>` counts what the app counts (`seo.metier_depart` = `parcours.for_metier`'s `n_depart` and routes), never the
+  formations of the job's own diploma alone, whatever the job's status (a job « sans études après le bac » with routes prints both);
+  its rows are examples (said) and carry « privé payant ». Elite red team of A1 (2026-12-05): NO page waits for `/api/frais` (a row
+  drawn before the answer leaves a hidden `data-frais` mark, `fraisFill` completes it; the FIRST ROW needing it asks, never the router before a page's first screen: VT6's phone list); an amount
+  the line gives for students outside the EU only is not read (`vie.montants_cites`), a fee written without « € » or in pounds is
+  « à lire » (`montants_nus`, `frais_a_lire`; third-party text capped at 2,000 characters); a stored profile that cannot be read is
+  no profile (`lisible` in `loadPlanB`, never Maths + SES). Red team `redteam_debloques.py` (PD1-PD9; PD8 browser).
+- **Tenir le pic (sprint A2, owner 2026-12-05).** `/api/carte/zones`: closed parameter list (unknown or repeated = 422), `_dkey`
+  specialties, `carte.zone_key` (unknown type or mention = the empty answer, never computed); answers kept as BYTES by
+  `garde.Memo` (`ZONES_MEMO`: 24 MB, one build per coarse key, 2 builds at once, 8 s wait then 503 + Retry-After 5, never cached; at most `queue` (8) requests WAIT at once, one more
+  refused at once: a waiter holds one of the 40 worker threads; `/api/carte/chiffres` under its own `CHIFFRES_GARDE`, nothing kept;
+  DuckDB's out-of-memory the same 503); an answer for an AVERAGE goes through `run` and is never kept; the stamp is (warehouse
+  fingerprint, connection epoch). A new heavy coarse route uses a `Memo`, never an unbounded build. `carte.zones` reads the layer in
+  place (never `formations()` copies). The page retries a 503 once (`apiPatient`: zones and the cards' figures; any other failure never asked twice). DuckDB: `_duck_limits` (memory
+  `SUPTRACKER_DUCKDB_MEMORY`, closed shape, default 512 MB; spill folder in the system temp; settings SET only when they differ).
+  Data fingerprint = `scripts/build_inputs.py` (import closure of ingest + build): a module the build imports through a COMPUTED
+  name would be missed (TP5 forbids one). `fraicheur.VEILLE`: every scheduled workflow has a limit or an exemption with its reason
+  (a new scheduled workflow goes there). `scripts/bundle.py` in the data workflow: alert 210 MB, fail 225 MB of Vercel's 250.
+  Contact cap per address (`contact.cap_address`, IPv6 /64), never the User-Agent. Red team `redteam_tenir.py` (TP1-TP11).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
@@ -1357,30 +1386,36 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   list: never shown raw). Escape every stored string with `esc()`. Async renders must check that their
   target element is still the one on the page (navigation races).
 
-## Status (2026-11-02)
-- **Live in `main`:**
-  - search 2.0;
-  - analytics and the `/#/stats` dashboard;
-  - A2 offer timing, A4 offer options, A3 bac-général mention bounds;
-  - B4 bac techno and pro journey;
-  - Plan B (formation page) and its "Voir un plan B" button in "Mon parcours";
-  - B1 success in licence (formation page), from the SIES workbook in `suptracker/data/sources/`;
-  - sprint 3 foundation: Paysage register and successions, reliability grades, source register, glossary;
-  - sprint 4 lycée profile: IPS/IVAL context card, académie from the lycée, Maths expertes, same-lycée share,
-    "C'est ton lycée ?" from the search bar;
-  - sprint 5 repère: calibrated next-campaign ranges and zone stability in "Mon parcours";
-  - sprint 6 success beyond licence: BUT card (per university + national margins), "après la licence : le master" card;
-  - sprint 7 gateways: reorientation after L1 and the university's masters (MonMaster) on licence pages, BUT → master line;
-  - sprint 8 insertion: Inserjeunes on BTS pages, InserSup on licence (masters) and BUT pages;
-  - prévision n+1 on the formation page: calibrated 2026 ranges of every indicator with a history;
-  - sprint 8 follow-up: Céreq and Onisep cards (Onisep: PR #27);
-  - sprint 11 "Mes vœux" (branch, after PR #27);
-  - release guards (versioned assets, `/api/version`).
-- **Roadmap (decision-support plan, agreed with the owner):**
-  - sprint 8 follow-up: Céreq card and Onisep jobs card shipped;
-  - sprint 9: removed at the owner's request (2026-11-02); sprints 10-14 done; sprint 15 done (ILO, France Travail tag, θ; C-AIOE awaits a positive AIOE scale); sprint 16 licence → master done.
-- **Resolved (2026-11-05):** production serves the latest `main` (the live monitor checks it every 4 hours).
-- **Horizon 2030 plan (agreed):** sprint 13 job reference (ROME → FAP 2009 / FAP 2021 → PCS → ISCO-08, official DARES and Insee
-  tables), 14 employment to 2030 (DARES Métiers 2030, scenarios as ranges), 15 AI task exposure (OIT 2025 + France Travail tags +
-  complementarity θ rebuilt from O*NET per the owner's guide, grade C; Felten AIOE still needed), 16 licence → master.
-  Never one composite score, never an average over a diploma's jobs: ranges and counts.
+## Status (2026-12-05, sprints A1 and A2 in PR #169)
+- **Live in `main`:** every feature of the Layout section above, through PR #168. Warehouse 75.0 MB (campaigns 2022-2025),
+  `rapport_textes.duckdb` 39.6 MB, repository 2.15 GB.
+- **PR #169 (open, the owner merges):** sprint A1 « Parcours débloqués » and sprint A2 « Tenir le pic », each validated by an
+  independent elite red team whose valid findings are fixed (rules above). Robustesse 2035 untouched (owner).
+- **Calendar:** the Parcoursup map opens 17 December 2026; FREEZE 18 January - 11 March 2027 (fixes only); `config.YEARS` ends in
+  2025 until 11 March included.
+- **Left open by the A1 red team (minor, not fixed):** the fee and L.AS badges explain themselves by a `title` only (as « privé
+  payant »: unreachable on a phone); a L.AS is not named in the reorientation list of Mes vœux; « frais à lire » also flags a fee
+  the line says a Region covers (about 13 formations) and a sum that passes 1,000 EUR only with one-off fees (5); the stacked
+  bac techno / pro table of « Où je me situe » loses the estimate's « i »; « Compléter ma liste » keeps its ordinary heading when
+  only SOME filières have no solid sécurité; 320 px: the reorientation badge overflows, the tab bar wraps.
+- **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
+  fingerprint, missed-run alarms, the bundle check and the contact cap):
+  - Figures: `taux_acces_ens` 2025 follows another calculation than 2022-2024 (CPGE mean 58.8 -> 43.9 while the proposal rate
+    stays 35.0 -> 34.6): trend, prévision and zone stability cross a series break; the pair estimates (`doublettes.estimate`,
+    `semblables.estimate`) start from a PROPOSAL rate and run ~12 points under the report figure they stand in for; bac techno / pro
+    see two « pour votre bac » figures (L'essentiel's route proposal rate vs the zone's estimate); « sécurité solide » falls under
+    70 the next year for 8 % of non-selective and 28 % of selective formations, 32 % / 44 % for bac techno / pro (no stability printed).
+  - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
+    suite costs ~970 runner-minutes per merged PR.
+  - Privacy: one-off search words kept 400 days; `#/projet` and the comparator put the list's codes in addresses.
+- **Sprints proposed and NOT yet agreed:**
+  - A3 « Chiffres justes » (before 18 January): the 2025 series break said and kept out of forecasts, pair estimates on the
+    access scale, one bac figure for techno / pro, stability printed per stratum (selective or not, bac route).
+  - A4 « Moins de chiffres, plus clair » (before 18 January): one figure per search card, tabs opening on an answer, search
+    default, profile form, 404 view, link preview image, trust block, privacy fixes.
+  - A5 « Outillage » (during the freeze, no product change): three test tiers, warehouses out of git history, this file split.
+  - A6 (after 11 March): the 2026 campaign, « ma liste en une page pour mon professeur principal », the jury read across a list.
+- **Awaiting the owner's decision (each reverses or amends an earlier choice):** Robustesse 2035 out of the admission flow or cut
+  to three levels (28 November, 2 December; kept as it is for A1 and A2); travel costs, the Céreq card and the immersion card
+  removed; the open-days agenda showing Onisep-confirmed dates only by default; « Après le 1er juin » hidden until May.
+- **History:** sprint 9 removed (2026-11-02); C-AIOE not computed (needs a validated positive AIOE scale).
