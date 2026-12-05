@@ -163,8 +163,12 @@ jobs:
           # sprint A2: of the code, only the modules the build runs (scripts/build_inputs.py: what suptracker.ingest and
           # suptracker.build import, read from the source). Every file of the package and of scripts/ counted before: a change
           # to a page, a test or the API made a branch build commit 115 MB of databases it could not have changed.
+          # (red team of A2) the list is read FIRST: a failing script stops the step instead of hashing no code at all; the two
+          # verification scripts write data/verification, committed with the warehouse: they count too
+          inputs=$(python scripts/build_inputs.py)
+          [ -n "$inputs" ]
           fp=$( { jq -r '.[].sha256' data/raw/manifest.json | sort; \
-                  git ls-files -s -- $(python scripts/build_inputs.py) 'requirements*.txt' pyproject.toml data/sources data/aides data/rncp/export-fiches-csv.zip data/rncp/rome_toutes_donnees.zip data/jpo/onisep data/jpo/sites/extraits.csv.gz data/jpo/concours/extraits.csv.gz data/transports/tarifs_tgv.csv.gz data/transports/gares.csv.gz data/transports/carburants.csv.gz data/salaires/*.csv.gz data/rapports/harvest data/fiches/champs.csv data/fiches/criteres.csv data/fiches/attendus.csv data/fiches/identite.csv data/fiches/frais.csv data/fiches/contact.csv data/fiches/textes.csv.gz; cut -d, -f1,2 data/fiches/etat.csv 2>/dev/null || true; cut -d, -f1,3 data/jpo/sites/etat.csv 2>/dev/null || true; cut -d, -f1,3,5 data/jpo/concours/etat.csv 2>/dev/null || true; } | sha256sum | cut -d' ' -f1 )
+                  git ls-files -s -- $inputs scripts/verify_ground_truth.py scripts/verify_persona.py 'requirements*.txt' pyproject.toml data/sources data/aides data/rncp/export-fiches-csv.zip data/rncp/rome_toutes_donnees.zip data/jpo/onisep data/jpo/sites/extraits.csv.gz data/jpo/concours/extraits.csv.gz data/transports/tarifs_tgv.csv.gz data/transports/gares.csv.gz data/transports/carburants.csv.gz data/salaires/*.csv.gz data/rapports/harvest data/fiches/champs.csv data/fiches/criteres.csv data/fiches/attendus.csv data/fiches/identite.csv data/fiches/frais.csv data/fiches/contact.csv data/fiches/textes.csv.gz; cut -d, -f1,2 data/fiches/etat.csv 2>/dev/null || true; cut -d, -f1,3 data/jpo/sites/etat.csv 2>/dev/null || true; cut -d, -f1,3,5 data/jpo/concours/etat.csv 2>/dev/null || true; } | sha256sum | cut -d' ' -f1 )
           if [ -f data/fingerprint.txt ] && [ "$(cat data/fingerprint.txt)" = "$fp" ]; then
             echo "SIES exports and pipeline unchanged since the last published warehouse"; exit 0
           fi

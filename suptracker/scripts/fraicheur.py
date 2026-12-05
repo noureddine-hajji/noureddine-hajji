@@ -46,7 +46,10 @@ BUILD_DAYS = (0, 2, 4)                   # Monday, Wednesday, Friday (UTC) once 
 # task that has stopped, not for a late one. The data build is watched above (its last result), this file by the owner's e-mail.
 H, D = 1, 24
 VEILLE = {
-    "suptracker-monitor.yml": ("surveillance du site", 13 * H),
+    # measured on 62 runs of November 2026 (red team of A2): GitHub delivers the 4-hourly cron every 11 hours at the median,
+    # 27 hours at worst. A limit near the schedule alarmed two days in thirty (thirteen with a 6-hour peak limit): the limit
+    # says « dead for more than a day », the minute-level watch is the external probe of docs/incident.md.
+    "suptracker-monitor.yml": ("surveillance du site", 30 * H),
     "suptracker-enligne.yml": ("vitesse du site en ligne", 2 * D),
     "suptracker-browser.yml": ("contrôles navigateur de la nuit", 2 * D),
     "suptracker-jpo.yml": ("récolte des portes ouvertes", 2 * D),
@@ -58,7 +61,6 @@ VEILLE = {
     "suptracker-salaires.yml": ("récolte des salaires", 35 * D),
     "suptracker-miroir.yml": ("copie de secours mensuelle", 35 * D),
 }
-VEILLE_PEAK_MONITOR = 6 * H              # the monitor runs every hour of the vœux peak (monitor.PEAK)
 VEILLE_RAPPORTS_DAILY = (12, 1, 2, 3)    # months of the daily report harvest (suptracker-rapports.yml)
 API = "https://api.github.com"
 FINGERPRINT_SH = ROOT / "scripts" / "harvest_fingerprint.sh"
@@ -143,9 +145,6 @@ def rythme(size_bytes: int | None, today: dt_.date) -> bool:
 
 def veille_limit(workflow: str, now: dt_.datetime) -> int:
     """Hours allowed since the last run of `workflow` on main, at `now` (UTC)."""
-    if workflow == "suptracker-monitor.yml":
-        import monitor
-        return VEILLE_PEAK_MONITOR if monitor.in_peak(now) else VEILLE[workflow][1]
     if workflow == "suptracker-rapports.yml" and now.month in VEILLE_RAPPORTS_DAILY:
         return 2 * D
     return VEILLE[workflow][1]
@@ -262,12 +261,13 @@ def measure(repo: str | None, token: str | None) -> dict:
 
 
 def last_runs(repo: str, token: str | None) -> dict:
-    """{workflow file: start of its last run on main, or None when it cannot be read} for the workflows of VEILLE. One failed
+    """{workflow file: start of its last SCHEDULED run on main, or None when it cannot be read} for the workflows of VEILLE
+    (event=schedule: a run a deployment or a person started says nothing about the schedule; red team of A2). One failed
     read leaves that workflow unread; it never fails the others."""
     out: dict = {}
     for wf in VEILLE:
         try:
-            runs = gh(f"/repos/{repo}/actions/workflows/{wf}/runs?branch=main&per_page=1", token).get("workflow_runs") or []
+            runs = gh(f"/repos/{repo}/actions/workflows/{wf}/runs?branch=main&event=schedule&per_page=1", token).get("workflow_runs") or []
             out[wf] = _iso(runs[0]["run_started_at"] or runs[0]["created_at"]) if runs else None
         except Exception as e:  # noqa: BLE001
             print(f"GitHub API ({wf}): {type(e).__name__}: {e}", file=sys.stderr)

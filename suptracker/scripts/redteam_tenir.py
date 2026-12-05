@@ -498,7 +498,11 @@ def tp5(c: Ctx):
         bad.append(("a listed file is not a committed module of the package", sorted(set(files) - tracked)[:4]))
     wf = c.src("workflow")
     line = next((x for x in wf.splitlines() if "git ls-files -s --" in x and "data/sources" in x), "")
-    if "$(python scripts/build_inputs.py)" not in line or "'suptracker/*.py'" in line or re.search(r"\sscripts\s", line) \
+    # the list is read first into $inputs and must not be empty (a failing script must stop the step); the verification
+    # scripts, whose output is committed with the warehouse, count; no other script, no module outside the list
+    if 'inputs=$(python scripts/build_inputs.py)\n          [ -n "$inputs" ]\n' not in wf or "-- $inputs " not in line \
+            or "'suptracker/*.py'" in line or re.search(r"\sscripts\s", line) or "--outside" in wf \
+            or "scripts/verify_ground_truth.py scripts/verify_persona.py" not in line \
             or "'requirements*.txt' pyproject.toml" not in line or "data/rapports/harvest" not in line:
         bad.append(("the workflow's fingerprint", line[:120]))
     return not bad, f"{len(got)} modules of {len(got) + len(out)} are build inputs; problems {bad[:3]}"
@@ -517,7 +521,7 @@ def cadence_hours(cron: str) -> int:
     return 24 if h.isdigit() else 1
 
 
-EXEMPT = {"suptracker-fraicheur.yml": "the watcher itself: its failure e-mails the owner, the external probe covers the site",
+EXEMPT = {"suptracker-fraicheur.yml": "the watcher itself, on the same scheduler: nothing here sees it stop; only the external probe of docs/incident.md does",
           "suptracker-data.yml": "watched through its last result and the waiting inputs (fraicheur's first two checks)",
           "suptracker.yml": "the weekly suite on main: a pull request runs it anyway"}
 
@@ -541,7 +545,10 @@ def tp6(c: Ctx):
         year = [x for x in lines if x.split()[3] == "*"] or lines
         base = max(cadence_hours(x) for x in year)
         lim = F.VEILLE[wf][1]
-        if not base < lim <= 4 * base:
+        if wf == "suptracker-monitor.yml":                # delivery measured: every 11 h at the median, 27 h at worst
+            if not 27 < lim <= 36:
+                bad.append(("the monitor's limit is under what GitHub delivers, or over a day and a half", lim))
+        elif not base < lim <= 4 * base:
             bad.append(("limit not between the schedule and four times it", wf, base, lim))
     if set(F.VEILLE) - set(crons):
         bad.append(("watched but not scheduled", sorted(set(F.VEILLE) - set(crons))))
@@ -559,15 +566,14 @@ def tp6(c: Ctx):
             if bool(l) != want or (l and (label not in l[0] or wf[:-4] not in l[0])):
                 bad.append(("edge", wf, delta, l))
     peak, off = dt_.datetime(2027, 2, 1, 12, tzinfo=utc), dt_.datetime(2027, 6, 1, 12, tzinfo=utc)
-    if not (F.veille_limit("suptracker-monitor.yml", peak) < F.veille_limit("suptracker-monitor.yml", off)
-            and 1 < F.veille_limit("suptracker-monitor.yml", peak) <= 8):
-        bad.append("the monitor's limit does not tighten in the vœux peak")
+    if F.veille_limit("suptracker-monitor.yml", peak) != F.veille_limit("suptracker-monitor.yml", off):
+        bad.append("the monitor's limit tightens in the peak: it alarmed thirteen days in thirty on the measured delivery")
     if not (F.veille_limit("suptracker-rapports.yml", now) == 48 and F.veille_limit("suptracker-rapports.yml", off) > 7 * 24):
         bad.append("the report harvest's daily months")
     late, unread = F.veille_late({**fresh, "suptracker-jpo.yml": None}, now)
     if late or unread != ["suptracker-jpo"]:
         bad.append(("a workflow never run alarms or is not named", late, unread))
-    res = dict((n, (ok, d)) for n, ok, d in F.verdicts({"veille": {**fresh, "suptracker-monitor.yml": now - dt_.timedelta(hours=30)}}, now))
+    res = dict((n, (ok, d)) for n, ok, d in F.verdicts({"veille": {**fresh, "suptracker-monitor.yml": now - dt_.timedelta(hours=40)}}, now))
     ok, d = res.get("tâches planifiées", (True, ""))
     if ok or "suptracker-monitor" not in d:
         bad.append(("verdict", ok, d[:80]))
@@ -575,7 +581,7 @@ def tp6(c: Ctx):
         bad.append("an unreachable API alarms")
     if not dict((n, ok) for n, ok, d in F.verdicts({"veille": fresh}, now)).get("tâches planifiées"):
         bad.append("on time alarms")
-    rep = F.report(F.verdicts({"veille": {**fresh, "suptracker-monitor.yml": now - dt_.timedelta(hours=30)}}, now), now)
+    rep = F.report(F.verdicts({"veille": {**fresh, "suptracker-monitor.yml": now - dt_.timedelta(hours=40)}}, now), now)
     if "Run workflow" not in rep or "PROBLÈME" not in rep:
         bad.append("the report does not say what to do")
     # reading GitHub: one failed read leaves that workflow unread, the others read
@@ -586,7 +592,7 @@ def tp6(c: Ctx):
             raise OSError("down")
         if "suptracker-miroir.yml" in path:
             return {"workflow_runs": []}
-        if "branch=main" not in path or "per_page=1" not in path:
+        if "branch=main" not in path or "per_page=1" not in path or "event=schedule" not in path:
             raise AssertionError(path)
         return {"workflow_runs": [{"run_started_at": "2026-12-05T10:00:00Z", "created_at": "2026-12-05T09:00:00Z"}]}
     F.gh = gh
@@ -597,6 +603,16 @@ def tp6(c: Ctx):
     if runs.get("suptracker-jpo.yml") is not None or runs.get("suptracker-miroir.yml") is not None \
             or runs.get("suptracker-monitor.yml") != dt_.datetime(2026, 12, 5, 10, tzinfo=utc) or set(runs) != set(F.VEILLE):
         bad.append(("reading the runs", {k: str(v) for k, v in list(runs.items())[:3]}))
+    # wiring: measure() reads the runs; the months of the daily harvest are the cron's own
+    if not re.search(r'def measure\(.*?\n        m\["veille"\] = last_runs\(repo, token\)', c.src("fraicheur"), re.S):
+        bad.append("measure() does not read the scheduled runs")
+    months = re.search(r'cron: "\d+ \d+ \* ([\d,-]+) \*"', (WORKFLOWS / "suptracker-rapports.yml").read_text())
+    want = set()
+    for part in (months.group(1).split(",") if months else []):
+        a, _, b = part.partition("-")
+        want |= set(range(int(a), int(b or a) + 1))
+    if set(F.VEILLE_RAPPORTS_DAILY) != want:
+        bad.append(("the daily months of the report harvest differ from its cron", sorted(want)))
     wf = (WORKFLOWS / "suptracker-fraicheur.yml").read_text()
     if "actions: read" not in wf:
         bad.append("the watcher may not read the runs")
@@ -632,7 +648,7 @@ def tp7(c: Ctx):
         bad.append("limits")
     wf = c.src("workflow")
     i, j = wf.find("python scripts/bundle.py"), wf.find("- name: Commit warehouse")
-    if not 0 < i < j:
+    if not 0 < i < j or not re.search(r"^\s*python scripts/bundle\.py\s*$", wf, re.M):
         bad.append("the data workflow does not measure the function before its commit")
     return not bad, f"{txt}; problems {bad[:3]}"
 
@@ -775,16 +791,22 @@ def mutants(c: Ctx):
     yield "TP5", "function-level imports missed", dict(py={"build_inputs": _mut(bi, "    for node in ast.walk(ast.parse(path.read_text(encoding=\"utf-8\"))):", "    for node in ast.parse(path.read_text(encoding=\"utf-8\")).body:")})
     # (the build imports the ingestion: dropping "ingest" from ENTRY changes nothing, so the seeded bug drops the build)
     yield "TP5", "the build forgotten", dict(py={"build_inputs": _mut(bi, 'ENTRY = ("ingest", "build")', 'ENTRY = ("ingest",)')})
-    yield "TP5", "every file again", dict(py={"workflow": _mut(wf, "git ls-files -s -- $(python scripts/build_inputs.py) 'requirements*.txt'", "git ls-files -s -- 'suptracker/*.py' scripts 'requirements*.txt'")})
-    yield "TP5", "the requirements out of the fingerprint", dict(py={"workflow": _mut(wf, "$(python scripts/build_inputs.py) 'requirements*.txt' pyproject.toml data/sources", "$(python scripts/build_inputs.py) data/sources")})
-    yield "TP6", "the monitor not watched", dict(py={"fraicheur": _mut(fr, '    "suptracker-monitor.yml": ("surveillance du site", 13 * H),\n', "")})
+    yield "TP5", "every file again", dict(py={"workflow": _mut(wf, "git ls-files -s -- $inputs scripts/verify_ground_truth.py scripts/verify_persona.py 'requirements*.txt'", "git ls-files -s -- 'suptracker/*.py' scripts 'requirements*.txt'")})
+    yield "TP5", "the requirements out of the fingerprint", dict(py={"workflow": _mut(wf, "scripts/verify_persona.py 'requirements*.txt' pyproject.toml data/sources", "scripts/verify_persona.py data/sources")})
+    yield "TP6", "the monitor not watched", dict(py={"fraicheur": _mut(fr, '    "suptracker-monitor.yml": ("surveillance du site", 30 * H),\n', "")})
     yield "TP6", "a limit under the schedule", dict(py={"fraicheur": _mut(fr, '("récolte des portes ouvertes", 2 * D)', '("récolte des portes ouvertes", 12 * H)')})
     yield "TP6", "a limit of a year", dict(py={"fraicheur": _mut(fr, '("récolte des aides officielles", 9 * D)', '("récolte des aides officielles", 365 * D)')})
     yield "TP6", "late never said", dict(py={"fraicheur": _mut(fr, "        if hours > lim:\n", "        if False:\n")})
     yield "TP6", "a workflow never run alarms", dict(py={"fraicheur": _mut(fr, "        if last is None:\n            unread.append(wf.removesuffix(\".yml\"))\n            continue\n", "        if last is None:\n            last = now - dt_.timedelta(days=999)\n")})
-    yield "TP6", "no tighter limit in the peak", dict(py={"fraicheur": _mut(fr, "        return VEILLE_PEAK_MONITOR if monitor.in_peak(now) else VEILLE[workflow][1]", "        return VEILLE[workflow][1]")})
+    yield "TP6", "a run of any event counts", dict(py={"fraicheur": _mut(fr, "&event=schedule", "")})
+    yield "TP6", "the runs never read", dict(py={"fraicheur": _mut(fr, 'm["veille"] = last_runs(', 'm["veille_"] = last_runs(')})
+    yield "TP6", "the daily months typed wrong", dict(py={"fraicheur": _mut(fr, "VEILLE_RAPPORTS_DAILY = (12, 1, 2, 3)", "VEILLE_RAPPORTS_DAILY = (12,)")})
+    yield "TP6", "a 6-hour monitor limit", dict(py={"fraicheur": _mut(fr, '("surveillance du site", 30 * H)', '("surveillance du site", 6 * H)')})
+    yield "TP7", "the bundle check never blocks", dict(py={"workflow": _mut(wf, "          python scripts/bundle.py\n", "          python scripts/bundle.py || true\n")})
+    yield "TP5", "the verification scripts out of the fingerprint", dict(py={"workflow": _mut(wf, " scripts/verify_ground_truth.py scripts/verify_persona.py", "")})
+    yield "TP5", "a failing list hashes no code", dict(py={"workflow": _mut(wf, '          [ -n "$inputs" ]\n', "")})
     yield "TP6", "the verdict always green", dict(py={"fraicheur": _mut(fr, '        out.append(("tâches planifiées", not late,', '        out.append(("tâches planifiées", True,')})
-    yield "TP6", "any branch's run counts", dict(py={"fraicheur": _mut(fr, "/runs?branch=main&per_page=1", "/runs?per_page=1")})
+    yield "TP6", "any branch's run counts", dict(py={"fraicheur": _mut(fr, "/runs?branch=main&event=schedule&per_page=1", "/runs?event=schedule&per_page=1")})
     yield "TP6", "one failed read loses them all", dict(py={"fraicheur": _mut(fr, "        except Exception as e:  # noqa: BLE001\n            print(f\"GitHub API ({wf})", "        except ZeroDivisionError as e:  # noqa: BLE001\n            print(f\"GitHub API ({wf})")})
     yield "TP7", "the limit at Vercel's own", dict(py={"bundle": _mut(bu, "LIMIT = 225_000_000", "LIMIT = 250_000_000")})
     yield "TP7", "an unmeasured library counts for nothing", dict(py={"bundle": _mut(bu, '    if m["manquantes"]:\n', "    if False:\n")})
