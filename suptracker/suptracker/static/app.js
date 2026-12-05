@@ -3090,7 +3090,10 @@ function fraisFill() {
 const FRAIS_HELP = "Montant de la ligne « Par année » de la fiche Parcoursup de cette formation. Il peut être différent pour les boursiers. La fiche fait foi : lisez « Combien ça coûte » sur la page de la formation.";
 const FRAIS_LIRE_HELP = "La fiche Parcoursup de cette formation cite des frais par année qui ne se résument pas à un seul montant. Lisez-les dans « Combien ça coûte » sur la page de la formation : la fiche fait foi.";
 function fraisBadge(cod, sep = "") {
-  if (!FRAIS.lu) return `<span data-frais="${esc(cod)}" data-sep="${esc(sep)}" hidden></span>`;
+  if (!FRAIS.lu) {                 // asked by the first row that needs it, never before a page's first screen (VT6: the phone's list)
+    if (typeof fraisLoad === "function") fraisLoad();
+    return `<span data-frais="${esc(cod)}" data-sep="${esc(sep)}" hidden></span>`;
+  }
   const m = Object.prototype.hasOwnProperty.call(FRAIS.frais, cod) ? FRAIS.frais[cod] : null;
   if (m === null || !Number.isFinite(m) || m < 0) return "";
   return m > 0 ? `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_HELP)}">frais : ${fmt(m)} € par an</span>`
@@ -8339,7 +8342,7 @@ function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { retur
 // whole pages aloud). Every horizontally scrolling table can be reached and scrolled with the keyboard (2.1.1).
 let a11yFirst = true;
 function a11yAfterRoute() {
-  fraisLoad(); fraisFill();                                          // sprint A1: the fee marks of the page just drawn; never awaited
+  fraisFill();                                                       // sprint A1: the fee marks of the page just drawn; never awaited
   if (routeBackTo !== null) window.scrollTo(0, routeBackTo);       // back / forward: where the student was (U9)
   const h = $view.querySelector("h1");
   const name = h ? h.textContent.replace(/\s+/g, " ").trim() : "";

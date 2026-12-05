@@ -6347,7 +6347,7 @@ Three independent reviewers (figures on the real warehouse, journeys in a browse
 
 - **No page waits for the fees.** A slow `/api/frais` delayed the search list, the job page and « Je me réoriente » by its
   own time, and a shared list opened cold showed no fee badge. A row drawn before the answer now leaves a hidden mark
-  (`data-frais`) that `fraisFill` completes; the router asks after each page (`a11yAfterRoute`), nothing awaits it; the
+  (`data-frais`) that `fraisFill` completes; the first row that needs it asks (`fraisBadge`; asked by the router it cost the phone's search list 0.1-0.5 s of a 9 s budget), the router fills the marks after each page (`a11yAfterRoute`), nothing awaits it; the
   answer is warmed after a release (`chauffe.WARM`).
 - **Fees for every student only.** 38 formations at the national fee (IFSI, public engineering schools) carried « frais à
   lire » because their line also cites the fee of students from outside the European Union: `vie.montants_cites` leaves

@@ -1362,7 +1362,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   name. `/metier/<id>` counts what the app counts (`seo.metier_depart` = `parcours.for_metier`'s `n_depart` and routes), never the
   formations of the job's own diploma alone, whatever the job's status (a job « sans études après le bac » with routes prints both);
   its rows are examples (said) and carry « privé payant ». Elite red team of A1 (2026-12-05): NO page waits for `/api/frais` (a row
-  drawn before the answer leaves a hidden `data-frais` mark, `fraisFill` completes it; the router asks after each page); an amount
+  drawn before the answer leaves a hidden `data-frais` mark, `fraisFill` completes it; the FIRST ROW needing it asks, never the router before a page's first screen: VT6's phone list); an amount
   the line gives for students outside the EU only is not read (`vie.montants_cites`), a fee written without « € » or in pounds is
   « à lire » (`montants_nus`, `frais_a_lire`; third-party text capped at 2,000 characters); a stored profile that cannot be read is
   no profile (`lisible` in `loadPlanB`, never Maths + SES). Red team `redteam_debloques.py` (PD1-PD9; PD8 browser).

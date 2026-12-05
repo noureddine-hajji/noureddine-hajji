@@ -370,8 +370,10 @@ process.stdout.write(JSON.stringify({ wait, a: fraisBadge("1"), z: fraisBadge("2
         bad.append(("the mark drawn before the answer", o["wait"][:80]))
     # no page waits for /api/frais (red team of A1): the router asks and fills after each page, nothing awaits it
     after = re.search(r"function a11yAfterRoute\(\) \{\n([^\n]*)", c.js)
-    if not after or "fraisLoad()" not in after.group(1) or "fraisFill()" not in after.group(1):
-        bad.append("the router no longer asks for the fees after each page")
+    badge = re.search(r"function fraisBadge\(cod, sep = \"\"\) \{\n(.*?)\n\}", c.js, re.S)
+    if not after or "fraisFill()" not in after.group(1) or "fraisLoad()" in after.group(1) \
+            or not badge or not re.search(r"if \(!FRAIS\.lu\) \{[^}]*fraisLoad\(\);[^}]*data-frais", badge.group(1)):
+        bad.append("the fees are no longer asked by the first row that needs them (never before a page's first screen), or the router no longer fills the marks")
     if re.search(r"await\s+frais|fraisLoad\(\)\s*\]|,\s*fraisLoad\(\)\s*\)", c.js) or "FRAIS.lu = true;\n    fraisFill();" not in c.js:
         bad.append("a page waits for /api/frais, or the answer no longer fills the marks")
     if "à lire sur la fiche" not in o["z"] or re.search(r"\d", re.sub(r"<[^>]+>", "", o["z"])):
@@ -651,7 +653,8 @@ def mutants(c: Ctx):
     yield "PD4", "a year read as a fee", dict(py={"vie": _mut(vie, " or (re.fullmatch(r\"\\d{4}\", m.group(0)) and 1900 <= int(digits) <= 2100 and m.start() > 0)", "")})
     yield "PD4", "a long line read whole", dict(py={"vie": _mut(vie, "    ms = [m for m in _EUROS.finditer(t) if len(re.sub(r\"\\D\", \"\", m.group(1))) <= 9]", "    ms = list(_EUROS.finditer(t))").replace("FRAIS_TEXTE_MAX = 2000", "FRAIS_TEXTE_MAX = 10 ** 9", 1)})
     yield "PD4", "the search list waits for the fees", dict(js=_mut(js, 'RECO_P = api("/api/reconnaissance").then((d) => {', 'RECO_P = Promise.all([api("/api/reconnaissance"), fraisLoad()]).then(([d]) => {'))
-    yield "PD4", "the fees asked by nobody", dict(js=_mut(js, "  fraisLoad(); fraisFill();  ", "  "))
+    yield "PD4", "the fees asked by nobody", dict(js=_mut(js, '    if (typeof fraisLoad === "function") fraisLoad();\n', ""))
+    yield "PD4", "the fees asked before every page's first screen", dict(js=_mut(js, "  fraisFill();                                                       // sprint A1", "  fraisLoad(); fraisFill();                                                       // sprint A1"))
     yield "PD4", "the marks never filled", dict(js=_mut(js, "FRAIS.lu = true;\n    fraisFill();", "FRAIS.lu = true;"))
     yield "PD4", "the mark unescaped", dict(js=_mut(js, '`<span data-frais="${esc(cod)}" data-sep="${esc(sep)}" hidden></span>`', '`<span data-frais="${cod}" data-sep="${sep}" hidden></span>`'))
     yield "PD4", "paid contracts flagged too", dict(py={"vie": _mut(vie, 'if contrat in planb.PAID_CONTRACTS or cod in out["frais"]:', 'if cod in out["frais"]:')})
