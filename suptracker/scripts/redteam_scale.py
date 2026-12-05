@@ -67,6 +67,8 @@ class Ctx:
         self.fil = con.execute("SELECT fil_lib_voe_acc FROM core.formation_year WHERE cod_aff_form = ? LIMIT 1", [self.cod]).fetchone()[0]
         from suptracker import carte as CA                   # the map's smallest type of diploma (sprint "Carte")
         self.diplome = min(CA.facets(con)["diplomes"], key=lambda d: d["n"])["label"]
+        from suptracker import diplomes as DPL               # owner, 2026-12-05: one page per diploma (the first indexed one)
+        self.diplome_page = next((p for p in DPL.sitemap_paths(con) if p.startswith("/diplome/")), "/diplome/x/y")
         con.close()
 
     def samples(self):
@@ -110,6 +112,8 @@ class Ctx:
             "/robustesse": "/robustesse",                                           # owner, 2026-11-17: the robustesse method page
             "/observatoire": "/observatoire",                                       # owner, 2026-11-20: the indexable Observatoire
             "/kit": "/kit",                                                         # PR T9 (owner, 2026-12-03): the public kit
+            "/diplome/{t}/{g}": self.diplome_page, "/diplomes": "/diplomes",       # owner, 2026-12-05: one page per diploma
+            "/api/diplome/{t}/{g}": "/api" + self.diplome_page, "/api/diplomes": "/api/diplomes",
         }
 
 

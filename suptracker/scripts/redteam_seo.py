@@ -197,7 +197,7 @@ def fr_pct(x) -> str:
 
 
 # ---------------------------------------------------------------- checks
-def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: list[str]) -> tuple[bool, str]:
+def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: list[str], diplomes: list[str] = ()) -> tuple[bool, str]:
     try:
         root = ET.fromstring(xml_text.encode())
     except ET.ParseError as e:
@@ -208,7 +208,8 @@ def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: l
     # sprint Q4: plus the help page (Se faire aider)
     want = ({f"{base}/formation/{c}" for c in latest} | {f"{base}/metier/{m}" for m in jobs}
             | {f"{base}/{s}" for s in ("a-propos", "contact", "mentions-legales", "confidentialite", "accessibilite", "aide", "nos-chiffres",
-                                      "robustesse", "observatoire", "kit")})
+                                      "robustesse", "observatoire", "kit")}
+            | {f"{base}{p}" for p in diplomes})      # owner, 2026-12-05: /diplomes and the diploma pages (red team DP3 re-derives them)
     got = set(locs)
     ok = (root.tag == f"{ns}urlset" and len(locs) == len(got) and got == want and len(locs) <= 50000
           and all(u.startswith("https://") for u in locs))
@@ -229,7 +230,13 @@ def g1(c: Ctx):
         sm, rb = cl.get("/sitemap.xml"), cl.get("/robots.txt")
     if sm.status_code != 200 or rb.status_code != 200:
         return False, f"status {sm.status_code} / {rb.status_code}"
-    return sitemap_ok(sm.text, rb.text, "https://supcompass.test", c.latest, c.jobs)
+    from suptracker import diplomes as DPL
+    con = duckdb.connect(str(c.db), read_only=True)
+    try:
+        dpl = DPL.sitemap_paths(con)
+    finally:
+        con.close()
+    return sitemap_ok(sm.text, rb.text, "https://supcompass.test", c.latest, c.jobs, dpl)
 
 
 def formation_ok(html: str, url: str, pub: dict, api_rec: dict, session: int) -> tuple[bool, str]:

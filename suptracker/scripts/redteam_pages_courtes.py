@@ -218,7 +218,7 @@ def mutants():
         ("a page not marked under the hub", "js", "observatoire: \"chiffres\", reorientation", "observatoire: \"observatoire\", reorientation", "PG2"),
         ("a page renamed in analytics", "js", 'selectivite: "selectivite", observatoire: "observatoire", reorientation: "reorientation", chiffres:',
          'selectivite: "chiffres", observatoire: "observatoire", reorientation: "reorientation", chiffres:', "PG2"),
-        ("hub not an analytics route", "analytics", '"apresjuin", "chiffres")', '"apresjuin")', "PG2"),
+        ("hub not an analytics route", "analytics", '"apresjuin", "chiffres"', '"apresjuin"', "PG2"),
         ("a page dropped from the hub", "js",
          '  { href: "#/qualite", title: "Qualité des données",', '  { href: "#/qualite-x", title: "Qualité des données",', "PG3"),
         ("a typed year", "js", "pour toute la France, campagnes ${yearsSpan()}.", "pour toute la France, campagnes 2022–2025.", "PG3"),
