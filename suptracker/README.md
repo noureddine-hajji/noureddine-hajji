@@ -6374,10 +6374,19 @@ reads changes, except one patient retry on the search page.
   more than 8 seconds for its turn gets `503` + `Retry-After: 5` (never cached), and so does a computation DuckDB's own limit
   stops. An answer read for an AVERAGE is bounded the same way and never kept. `carte.zones` reads the layer in place (no
   copy of 21,000 rows per request); its output is unchanged, byte for byte.
-- **The page.** `apiPatient` asks the zones once more after 5 seconds on a 503; any other failure goes through `api()` as before.
+- **The page.** `apiPatient` asks the zones and the cards' figures once more after 5 seconds on a 503; any other failure is
+  read as `api()` reads it and never asked twice.
+- **Second red team (server and load).** 407 answers byte-identical to the code before, no key collision. Fixed: at most
+  `queue` (8) requests WAIT at once per guard, one more is refused at once, and a request for another's build waits 8 s, not
+  38 (60 waiting requests held the 40 worker threads: every route answered after 7 to 11 s); `/api/carte/chiffres` has its own
+  guard (3 at once, 4 s, queue 6; codes checked before a turn); DuckDB's out-of-memory is logged. Left open: the process's
+  own memory is NOT bounded by DuckDB's limit (326 MB warm, 0.8 GB high-water under two builds, 1.3 GB with `lecture` and
+  16 other threads): the function needs more than 1 GB; a second 503 leaves the search page without zones and without a
+  message; an answer read for an average is never kept, so a script can keep the two turns busy; off Vercel the contact
+  cap trusts the address header.
 - **DuckDB.** The server's connection carries a memory limit (`SUPTRACKER_DUCKDB_MEMORY`, closed shape `<n>MB|GB`, 64 MB to
   64 GB, default 512 MB) and a spill folder in the system's temporary directory. Measured on the real warehouse: every zone
-  of the map runs under 160 MB, two at once under 256 MB.
+  of the map runs under 160 MB, two at once under 256 MB (DuckDB's own accounting, not the process's memory).
 - **A narrower data fingerprint.** `scripts/build_inputs.py` lists the modules the build really imports (55 of 80): a change
   to a page, a route or a text no longer rebuilds and commits a 115 MB pair of warehouses.
 - **Alarms for tasks that stopped.** `scripts/fraicheur.py` reads the last run of every scheduled workflow (`VEILLE`): one

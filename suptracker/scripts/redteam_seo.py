@@ -293,7 +293,8 @@ def metier_ok(html: str, url: str, api_d: dict) -> tuple[bool, str]:
     known = {f["cod_aff_form"] for d in api_d["diplomes"] for f in (d.get("formations") or [])}
     # sprint A1: the page counts what the app counts (the job's routes: where the studies START), and links their formations too
     pc = api_d.get("parcours") or {}
-    postbac = pc.get("statut") == "postbac" and (pc.get("n_depart") or 0) > 0
+    # (whatever the job's status: a job « sans études après le bac » with routes prints them like the app; red team of A1)
+    postbac = bool(pc.get("routes")) and (pc.get("n_depart") or 0) > 0
     routes = (pc.get("routes") or []) if postbac else []
     starts = {str(f[0]) for r in routes for f in (r.get("formations") or [])}
     links_ok = set(links) <= {str(k) for k in known} | starts and (not starts or bool(set(links) & starts))

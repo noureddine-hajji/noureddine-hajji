@@ -275,7 +275,7 @@ def tp3(c: Ctx):
     G = c.module("garde")
     bad = []
     # one build for 20 requests of one key; never more than `parallel` at once over 12 keys
-    m = G.Memo(1000, 2, 5.0)
+    m = G.Memo(1000, 2, 5.0, 50)
     built = []
 
     def slow(k):
@@ -315,6 +315,60 @@ def tp3(c: Ctx):
     t.join()
     if m.get("s", "b", lambda: b"b") != b"b" or m.stats()["refus"] != 2:
         bad.append(("a refused request was kept or not counted", m.stats()))
+    # the queue (red team of A2: 60 waiting requests held the server's 40 worker threads and stalled every route): no more
+    # than `queue` requests wait, for a turn or for another's build; one more is refused AT ONCE; a free turn never queues
+    for shared in (False, True):
+        m = G.Memo(1000, 1, 5.0, 2)
+        gate = threading.Event()
+        res = []
+
+        def ask(k, m=m, gate=gate, res=res):
+            try:
+                res.append(m.get("s", k, lambda: (gate.wait(5), b"v")[1]))
+            except G.Occupe:
+                res.append("occupe")
+        ths = [threading.Thread(target=ask, args=("a",))]
+        ths[0].start()
+        time.sleep(0.05)
+        ths += [threading.Thread(target=ask, args=("a" if shared else f"w{i}",)) for i in range(2)]
+        [t.start() for t in ths[1:]]
+        time.sleep(0.1)
+        t0 = time.monotonic()
+        try:
+            m.get("s", "a" if shared else "z", lambda: b"z")
+            bad.append(("a request over the queue waited", shared))
+        except G.Occupe:
+            pass
+        try:
+            m.run(lambda: b"z")
+            bad.append(("run: a request over the queue waited", shared))
+        except G.Occupe:
+            pass
+        if time.monotonic() - t0 > 2.5:                    # (the wait is 5 s: generous on a loaded runner)
+            bad.append(("a request over the queue was not refused at once", shared, round(time.monotonic() - t0, 2)))
+        gate.set()
+        [t.join() for t in ths]
+        if res.count(b"v") != 3 or m.stats()["attente"] != 2 or m.waiting != 0:
+            bad.append(("the queue", shared, res, m.stats()))
+    m = G.Memo(1000, 1, 5.0, 0)
+    if m.get("s", "free", lambda: b"f") != b"f" or m.run(lambda: 1) != 1:
+        bad.append("a free turn was refused by an empty queue")
+    # a request for another's build waits `wait` seconds, no longer
+    m = G.Memo(1000, 1, 0.2, 5)
+    gate = threading.Event()
+    t = threading.Thread(target=lambda: m.get("s", "a", lambda: (gate.wait(5), b"a")[1]))
+    t.start()
+    time.sleep(0.05)
+    t0 = time.monotonic()
+    try:
+        m.get("s", "a", lambda: b"a")
+        bad.append("a shared build waited for ever")
+    except G.Occupe:
+        pass
+    if time.monotonic() - t0 > 3.0:
+        bad.append(("a shared build held its waiter", round(time.monotonic() - t0, 2)))
+    gate.set()
+    t.join()
     # the budget
     m = G.Memo(100, 2, 1.0)
     for i in range(10):
@@ -358,7 +412,7 @@ def tp3(c: Ctx):
         pass
     if m.run(lambda: 5) != 5:
         bad.append("a failed run kept its turn")
-    for args in ((0, 1, 1), (10, 0, 1), (10, 1, -1)):
+    for args in ((0, 1, 1), (10, 0, 1), (10, 1, -1), (10, 1, 1, -1)):
         try:
             G.Memo(*args)
             bad.append(("Memo accepts", args))
@@ -369,6 +423,37 @@ def tp3(c: Ctx):
     with client(c) as (cl, api):
         saved = api.ZONES_MEMO
         api.ZONES_MEMO = memo = api.GD.Memo(api.ZONES_BYTES, api.ZONES_PARALLEL, 0.05)
+        savedc = api.CHIFFRES_GARDE
+        api.CHIFFRES_GARDE = gc = api.GD.Memo(1, api.CHIFFRES_PARALLEL, 0.05)
+        try:
+            # the cards' figures (same rows, any 40 codes a new address): bounded apart, 503 when busy, junk refused first
+            import duckdb
+            k = duckdb.connect(str(c.db), read_only=True)
+            try:
+                cod = k.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year) ORDER BY 1 LIMIT 3").fetchall()
+            finally:
+                k.close()
+            qc = f"/api/carte/chiffres?codes={','.join(str(x[0]) for x in cod)}&serie=bg&spe1={a}&spe2={b}&mention_bac=ab"
+            free = cl.get(qc)
+            heldc = [gc._turn.acquire(timeout=1) for _ in range(api.CHIFFRES_PARALLEL)]
+            try:
+                busy = cl.get(qc)
+                junk = cl.get(qc.replace("codes=", "codes=abc,"))
+                zok = cl.get(q(diplome=dip, serie="bg", spe1=a, spe2=b, mention_bac="ab"))
+            finally:
+                [gc._turn.release() for h in heldc if h]
+            if free.status_code != 200 or gc.stats()["calculs"] != 1:
+                bad.append(("chiffres not computed under its bound", free.status_code, gc.stats()))
+            if busy.status_code != 503 or not busy.headers.get("retry-after", "").isdigit() or "no-store" not in (busy.headers.get("cache-control") or ""):
+                bad.append(("chiffres busy answer", busy.status_code, busy.headers.get("cache-control")))
+            if junk.status_code != 422:
+                bad.append(("chiffres: junk codes not refused before the turn", junk.status_code))
+            if zok.status_code != 200:
+                bad.append("the figures' turns starve the zones")
+            if cl.get(qc).content != free.content:
+                bad.append("chiffres: a refusal was kept")
+        finally:
+            api.CHIFFRES_GARDE = savedc
         try:
             warm = cl.get(q(diplome=dip, serie="bg", spe1=a, spe2=b, mention_bac="ab"))
             held = [memo._turn.acquire(timeout=1) for _ in range(api.ZONES_PARALLEL)]
@@ -388,6 +473,12 @@ def tp3(c: Ctx):
                 bad.append("a refusal was kept")
         finally:
             api.ZONES_MEMO = saved
+        # every waiter holds a worker thread (40 in all): the two queues and every turn together stay under half of them
+        if not (0 < api.CHIFFRES_PARALLEL <= 4 and 1 <= api.CHIFFRES_WAIT <= 9 and api.ZONES_MEMO.queue == api.ZONES_QUEUE
+                and api.CHIFFRES_GARDE.queue == api.CHIFFRES_QUEUE and api.CHIFFRES_GARDE.parallel == api.CHIFFRES_PARALLEL
+                and 1 <= api.ZONES_QUEUE and 1 <= api.CHIFFRES_QUEUE
+                and api.ZONES_QUEUE + api.CHIFFRES_QUEUE + api.ZONES_PARALLEL + api.CHIFFRES_PARALLEL <= 20):
+            bad.append(("queues out of range", api.ZONES_QUEUE, api.CHIFFRES_QUEUE, api.CHIFFRES_PARALLEL, api.CHIFFRES_WAIT))
         if not (0 < api.ZONES_PARALLEL <= 4 and 1 <= api.ZONES_WAIT <= 9 and 4_000_000 <= api.ZONES_BYTES <= 64_000_000):
             bad.append(("limits out of range (a wait under Vercel's 10 s, a budget far under the function's memory)",
                         api.ZONES_PARALLEL, api.ZONES_WAIT, api.ZONES_BYTES))
@@ -725,13 +816,15 @@ const fetch = async () => { const s = script[calls++]; return { ok: s === 200, s
     o = json.loads(r.stdout)
     ms = re.search(r"const API_RETRY_MS = (\d+);", c.js)
     wait = int(ms.group(1)) if ms else 0
-    want = [[1, [], {"ok": 1}], [2, [wait], {"ok": 1}], [2, [wait], "err:d503"], [2, [], "err:d500"], [2, [], "err:d422"]]
+    want = [[1, [], {"ok": 1}], [2, [wait], {"ok": 1}], [2, [wait], "err:d503"], [1, [], "err:d500"], [1, [], "err:d422"]]
     if o != want:
         bad.append(("retry", o))
     if not 2000 <= wait <= 10000:
         bad.append(("the wait before the second ask", wait))
     if c.js.count("apiPatient(`/api/carte/zones?") != 1 or "api(`/api/carte/zones?" in c.js.replace("apiPatient(`/api/carte/zones?", ""):
         bad.append("the zones are not asked through the helper")
+    if c.js.count("apiPatient(`/api/carte/chiffres?") != 1 or "api(`/api/carte/chiffres?" in c.js.replace("apiPatient(`/api/carte/chiffres?", ""):
+        bad.append("the cards' figures are not asked through the helper")
     return not bad, f"second ask after {wait} ms on a 503 only; problems {bad[:3]}"
 
 
@@ -774,14 +867,14 @@ def mutants(c: Ctx):
     yield "TP2", "an average kept", dict(py={"api": _mut(api, "        if moy is not None:\n            body = ZONES_MEMO.run(build)\n        else:\n", "        if False:\n            body = ZONES_MEMO.run(build)\n        else:\n")})
     yield "TP2", "no memo", dict(py={"api": _mut(api, "            body = ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK[\"epoch\"]), (*key, dkey, band, serie, bool(lecture)), build)", "            body = ZONES_MEMO.run(build)")})
     yield "TP2", "kept across connections", dict(py={"api": _mut(api, "ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK[\"epoch\"]),", "ZONES_MEMO.get((CA._fingerprint(con.cursor()), 0),")})
-    yield "TP3", "no bound on the builds", dict(py={"garde": _mut(garde, "        if not self._turn.acquire(timeout=self.wait):", "        if False:")})
+    yield "TP3", "no bound on the builds", dict(py={"garde": _mut(garde, "        if not self._turn.acquire(blocking=False):         # a free turn is taken without queueing", "        if False:")})
     yield "TP3", "one build per request", dict(py={"garde": _mut(garde, "            mine = flight is None\n", "            mine = True\n")})
     yield "TP3", "no budget", dict(py={"garde": _mut(garde, "                    while self._size > self.max_bytes:", "                    while False:")})
     yield "TP3", "first in, first out", dict(py={"garde": _mut(garde, "                self._kept.move_to_end(key)\n", "")})
     yield "TP3", "an oversized answer kept", dict(py={"garde": _mut(garde, "and len(value) <= self.max_bytes // 4:", "and True:")})
     yield "TP3", "a new stamp keeps the old answers", dict(py={"garde": _mut(garde, "            if stamp != self._stamp:                       # another warehouse", "            if False:                       # another warehouse")})
     yield "TP3", "a failed run keeps its turn", dict(py={"garde": _mut(garde, "            with self._lock:\n                self.running -= 1\n            self._turn.release()", "            with self._lock:\n                self.running -= 1")})
-    yield "TP3", "busy answered 500", dict(py={"api": _mut(api, "        return JSONResponse({\"detail\": OCCUPE}, status_code=503, headers={\"Retry-After\": \"5\"})", "        return JSONResponse({\"detail\": OCCUPE}, status_code=500)")})
+    yield "TP3", "busy answered 500", dict(py={"api": _mut(api, "    return JSONResponse({\"detail\": OCCUPE}, status_code=503, headers={\"Retry-After\": \"5\"})", "    return JSONResponse({\"detail\": OCCUPE}, status_code=500)")})
     yield "TP3", "no Retry-After", dict(py={"api": _mut(api, "status_code=503, headers={\"Retry-After\": \"5\"})", "status_code=503)")})
     yield "TP3", "a wait longer than the function lives", dict(py={"api": _mut(api, "ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT = 24_000_000, 2, 8.0", "ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT = 24_000_000, 2, 60.0")})
     yield "TP4", "no memory limit", dict(py={"api": _mut(api, "    if mem != _DUCK[\"shown\"]:\n        con.execute(f\"SET memory_limit='{DUCK_MEMORY}'\")", "    if False:\n        con.execute(f\"SET memory_limit='{DUCK_MEMORY}'\")")})
@@ -818,8 +911,16 @@ def mutants(c: Ctx):
     yield "TP8", "each IPv6 address its own", dict(py={"contact": _mut(contact, "    vid = A.visitor_id(cap_address(A.client_ip(headers)), CAP_KEY, day)", "    vid = A.visitor_id(A.client_ip(headers), CAP_KEY, day)")})
     yield "TP8", "the audience pseudonym's key space", dict(py={"contact": _mut(contact, 'CAP_KEY = "\\x00contact"', 'CAP_KEY = ""')})
     yield "TP8", "mapped IPv4 another visitor", dict(py={"contact": _mut(contact, "        if a.ipv4_mapped is not None:\n            return str(a.ipv4_mapped)\n", "")})
-    yield "TP9", "no second ask", dict(js=_mut(js, "  if (r.status === 503) await new Promise((done) => setTimeout(done, API_RETRY_MS));\n", "  if (r.status === 503) throw new Error(\"d503\");\n"))
-    yield "TP9", "every failure waits", dict(js=_mut(js, "  if (r.status === 503) await new Promise(", "  await new Promise("))
+    yield "TP9", "no second ask", dict(js=_mut(js, "  await new Promise((done) => setTimeout(done, API_RETRY_MS));\n  return api(path);", "  throw new Error(\"d503\");"))
+    yield "TP9", "every failure asked twice", dict(js=_mut(js, "  if (r.status !== 503) {           // any other failure", "  if (false) {           // any other failure"))
+    yield "TP9", "the figures asked without the helper", dict(js=_mut(js, "    apiPatient(`/api/carte/chiffres?", "    api(`/api/carte/chiffres?"))
+    yield "TP3", "no queue", dict(py={"garde": _mut(garde, "            if self.waiting >= self.queue:", "            if False:")})
+    yield "TP3", "a shared build holds its waiters", dict(py={"garde": _mut(garde, "                done = flight.done.wait(self.wait)", "                done = flight.done.wait(self.wait + 30)")})
+    yield "TP3", "waiters never leave the queue", dict(py={"garde": _mut(garde, "    def _unqueue(self) -> None:\n        with self._lock:\n            self.waiting -= 1", "    def _unqueue(self) -> None:\n        with self._lock:\n            self.waiting -= 0")})
+    yield "TP3", "the figures unbounded", dict(py={"api": _mut(api, "        return CHIFFRES_GARDE.run(lambda: CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac))", "        return CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac)")})
+    yield "TP3", "the figures on the zones' turns", dict(py={"api": _mut(api, "        return CHIFFRES_GARDE.run(lambda:", "        return ZONES_MEMO.run(lambda:")})
+    yield "TP3", "junk codes take a turn", dict(py={"api": _mut(api, "        cods = CA.chiffres_codes(codes.split(\",\"))        # refused before any turn is taken\n", "        cods = codes.split(\",\")\n")})
+    yield "TP3", "a queue as long as the thread pool", dict(py={"api": _mut(api, "ZONES_QUEUE = 8 ", "ZONES_QUEUE = 40 ")})
     yield "TP9", "the zones asked without the helper", dict(js=_mut(js, "() => apiPatient(`/api/carte/zones?", "() => api(`/api/carte/zones?"))
     yield "TP9", "a second ask after a minute", dict(js=_mut(js, "const API_RETRY_MS = 5000;", "const API_RETRY_MS = 60000;"))
 

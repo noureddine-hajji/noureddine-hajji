@@ -453,7 +453,7 @@ def _con() -> duckdb.DuckDBPyConnection:
 
 # ---- sprint A2 « Tenir le pic »: DuckDB's own limits. By default it takes 80 % of the machine's memory and spills to a folder
 # beside the database, which is read-only on Vercel: a query too large for the function would be killed with it. The limit is
-# well above what the site's queries use (the heaviest answer, every zone of the map, runs under 160 MB, two at once under 256 MB: red team TP4); over it a
+# well above what the site's queries use (the heaviest answer, every zone of the map, runs under 160 MB, two at once under 256 MB of DuckDB's own accounting, not the process's memory: red team TP4); over it a
 # query spills to the system's temporary folder, and fails alone if that is not enough. $SUPTRACKER_DUCKDB_MEMORY overrides it.
 def _duck_memory(value: str | None, default: str = "512MB") -> str:
     """A memory size DuckDB reads (« 512MB », « 1GB »), else the default: never an arbitrary string in a SET statement."""
@@ -1194,13 +1194,22 @@ def _reco_body(con) -> dict:
 # bounded the same way, never kept.
 ZONES_PARAMS = frozenset(("diplome", "mention_bac", "mention", "spe1", "spe2", "serie", "moyenne", "lecture"))
 ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT = 24_000_000, 2, 8.0
-ZONES_MEMO = GD.Memo(ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT)
+ZONES_QUEUE = 8                  # requests waiting at once; one more is refused at once (each holds a worker thread, 40 in all)
+ZONES_MEMO = GD.Memo(ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT, ZONES_QUEUE)
+# /api/carte/chiffres reads the same rows for 40 codes at most (1 to 2 s, any set of codes a new address): bounded apart, so
+# the cards' figures never take the zones' turns; nothing kept (red team of A2: 40 such requests held every route 11 s).
+CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE = 3, 4.0, 6
+CHIFFRES_GARDE = GD.Memo(1, CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE)
 OCCUPE = "Le site est très demandé en ce moment. Réessayez dans quelques secondes."
 
 
 def _json_bytes(d) -> bytes:
     """The bytes FastAPI's own JSON answer would send for `d` (same separators, no ASCII escape, NaN refused)."""
     return json.dumps(d, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+
+
+def _occupe() -> JSONResponse:
+    return JSONResponse({"detail": OCCUPE}, status_code=503, headers={"Retry-After": "5"})
 
 
 @app.get("/api/carte/zones")
@@ -1235,8 +1244,11 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
             body = ZONES_MEMO.run(build)
         else:
             body = ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK["epoch"]), (*key, dkey, band, serie, bool(lecture)), build)
-    except (GD.Occupe, duckdb.OutOfMemoryException):      # no turn in time, or DuckDB's own limit reached: ask again
-        return JSONResponse({"detail": OCCUPE}, status_code=503, headers={"Retry-After": "5"})
+    except GD.Occupe:                                     # no turn in time: ask again
+        return _occupe()
+    except duckdb.OutOfMemoryException:                   # DuckDB's own limit reached: ask again, and say it in the logs
+        logging.getLogger("suptracker").error("zones: DuckDB memory limit %s reached", DUCK_MEMORY)
+        return _occupe()
     return Response(body, media_type="application/json")
 
 
@@ -1255,9 +1267,15 @@ def carte_chiffres(codes: str = Query(..., max_length=600), serie: str = Query("
         dkey = _dkey(spe1, spe2)
     try:
         # sprint FV: with the mention band, also the cards' reading ingredients for these codes (no average: a coarse profile)
-        return CA.chiffres(_con().cursor(), codes.split(","), serie, dkey, mention_bac)
+        cods = CA.chiffres_codes(codes.split(","))        # refused before any turn is taken
+        return CHIFFRES_GARDE.run(lambda: CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+    except GD.Occupe:
+        return _occupe()
+    except duckdb.OutOfMemoryException:
+        logging.getLogger("suptracker").error("chiffres: DuckDB memory limit %s reached", DUCK_MEMORY)
+        return _occupe()
 
 
 @app.get("/api/comprendre")

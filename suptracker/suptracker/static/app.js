@@ -268,8 +268,13 @@ const API_RETRY_MS = 5000;
 async function apiPatient(path) {
   const r = await apiFetch(path);
   if (r.ok) return r.json();
-  if (r.status === 503) await new Promise((done) => setTimeout(done, API_RETRY_MS));
-  return api(path);                 // the second ask; any other failure is asked again only to be read as api() reads it
+  if (r.status !== 503) {           // any other failure is read as api() reads it, never asked twice (red team of A2)
+    let msg = r.statusText;
+    try { msg = (await r.json()).detail || msg; } catch (_) { /* non-JSON error body */ }
+    throw new Error(apiErrorText(msg));
+  }
+  await new Promise((done) => setTimeout(done, API_RETRY_MS));
+  return api(path);                 // the second ask
 }
 
 // ---- « Ordinateur partagé » (sprint 1, PR 1.2b, owner 2026-11-29) ----------------------------------------------------
@@ -2625,7 +2630,7 @@ async function viewCarte(dArg, mArg) {
     if (!want.length) return;
     want.forEach((c) => ctx.chiffres.set(c, null));
     const band = avg ? "" : `&mention_bac=${encodeURIComponent(bandParam(VP))}`;   // sprint FV: the cards' ingredients with them
-    api(`/api/carte/chiffres?codes=${want.join(",")}&${sq}${band}`).then((r) => {
+    apiPatient(`/api/carte/chiffres?codes=${want.join(",")}&${sq}${band}`).then((r) => {
       Object.entries(r.chiffres || {}).forEach(([c, x]) => ctx.chiffres.set(c, x));
       Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });      // sprint FV: the cards' ingredients
       if (!avg) want.forEach((c) => { if (lec[c] === undefined) lec[c] = null; });     // asked, none published: never asked again

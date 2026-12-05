@@ -1368,10 +1368,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   no profile (`lisible` in `loadPlanB`, never Maths + SES). Red team `redteam_debloques.py` (PD1-PD9; PD8 browser).
 - **Tenir le pic (sprint A2, owner 2026-12-05).** `/api/carte/zones`: closed parameter list (unknown or repeated = 422), `_dkey`
   specialties, `carte.zone_key` (unknown type or mention = the empty answer, never computed); answers kept as BYTES by
-  `garde.Memo` (`ZONES_MEMO`: 24 MB, one build per coarse key, 2 builds at once, 8 s wait then 503 + Retry-After 5, never cached;
+  `garde.Memo` (`ZONES_MEMO`: 24 MB, one build per coarse key, 2 builds at once, 8 s wait then 503 + Retry-After 5, never cached; at most `queue` (8) requests WAIT at once, one more
+  refused at once: a waiter holds one of the 40 worker threads; `/api/carte/chiffres` under its own `CHIFFRES_GARDE`, nothing kept;
   DuckDB's out-of-memory the same 503); an answer for an AVERAGE goes through `run` and is never kept; the stamp is (warehouse
   fingerprint, connection epoch). A new heavy coarse route uses a `Memo`, never an unbounded build. `carte.zones` reads the layer in
-  place (never `formations()` copies). The page retries a 503 once (`apiPatient`, zones only). DuckDB: `_duck_limits` (memory
+  place (never `formations()` copies). The page retries a 503 once (`apiPatient`: zones and the cards' figures; any other failure never asked twice). DuckDB: `_duck_limits` (memory
   `SUPTRACKER_DUCKDB_MEMORY`, closed shape, default 512 MB; spill folder in the system temp; settings SET only when they differ).
   Data fingerprint = `scripts/build_inputs.py` (import closure of ingest + build): a module the build imports through a COMPUTED
   name would be missed (TP5 forbids one). `fraicheur.VEILLE`: every scheduled workflow has a limit or an exemption with its reason

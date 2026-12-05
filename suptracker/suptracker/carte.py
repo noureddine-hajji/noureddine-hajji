@@ -849,6 +849,14 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
 CHIFFRES_MAX = 40          # one page of the map's list (searchPage: 20 on a phone, 40 on a wide screen)
 
 
+def chiffres_codes(codes: list[str]) -> list[str]:
+    """The codes of one page of the list, each once; ValueError over CHIFFRES_MAX or on anything but digits."""
+    cods = list(dict.fromkeys(c.strip() for c in codes if c.strip()))
+    if len(cods) > CHIFFRES_MAX or any(not re.fullmatch(r"\d{1,9}", c) for c in cods):
+        raise ValueError(f"au plus {CHIFFRES_MAX} codes de formation (chiffres)")
+    return cods
+
+
 def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: str | None = None) -> dict:
     """R9 (owner, 2026-11-12): for the formations of one page of the map's list, the figure for the student's doublette
     (bac général): voeux.figures, the function Mes vœux reads, so the map, Mes vœux and the formation page show one figure.
@@ -857,9 +865,7 @@ def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: s
     With `mention_bac` (sprint FV): `lectures`, these formations' reading ingredients, the same as /api/carte/zones's."""
     from . import rapports as RP
     from . import voeux as V
-    cods = list(dict.fromkeys(c.strip() for c in codes if c.strip()))
-    if len(cods) > CHIFFRES_MAX or any(not re.fullmatch(r"\d{1,9}", c) for c in cods):
-        raise ValueError(f"au plus {CHIFFRES_MAX} codes de formation (chiffres)")
+    cods = chiffres_codes(codes)
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     types = dict(con.execute("""SELECT fy.cod_aff_form, r.spe_type_key FROM core.formation_year fy
         LEFT JOIN core.taxonomy_link t USING (session, cod_aff_form) LEFT JOIN core.taxonomy_rule r USING (rule_id)
