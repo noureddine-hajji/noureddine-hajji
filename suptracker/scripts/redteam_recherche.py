@@ -666,7 +666,7 @@ const base = process.argv[2];
   // a town and its radius
   await p.fill("#cs-q", ""); await p.fill("#cs-lieu", "Lyon"); await p.dispatchEvent("#cs-lieu", "input");
   o.km = await p.$eval(".cs-km", (e) => !e.hidden); await p.selectOption("#cs-km", "10"); await p.$eval(".cs-go", (b) => b.click()); await p.waitForTimeout(3000);
-  o.dists = await p.$$eval("#carte-items .rc-meta span", (s) => s.map((x) => x.textContent).filter((t) => / km$/.test(t)).map((t) => Number(t.replace(/\D/g, ""))));
+  o.dists = await p.$$eval("#carte-items .rc-meta span", (s) => s.map((x) => x.textContent).filter((t) => /^[\d\s\u202f\u00a0]+ km( de .+)?$/.test(t)).map((t) => Number(t.split(" km")[0].replace(/\D/g, ""))));
   o.hs = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   // the shared link (owner, 2026-11-16): the same search opened in a blank browser gives the same list
   await p.fill("#cs-q", "BTS NDRC"); await p.fill("#cs-lieu", "Nord (59)"); await p.$eval(".cs-go", (b) => b.click()); await p.waitForTimeout(2500);
