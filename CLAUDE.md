@@ -69,8 +69,12 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 ## Deploy
 - **Vercel** (FastAPI preset, root `suptracker`, entrypoint `suptracker.api:app`, slim `requirements.txt`).
-  `opentelemetry-api<1.46` in requirements.txt AND pyproject.toml (2026-12-04: 1.46.0 made FastAPI 0.165's telemetry answer
-  every request with a 500 on a fresh Vercel build); lift it only once a fresh install of both files serves `/readyz`.
+  Pinned libraries (owner, 2026-12-04, after opentelemetry-api 1.46.0 made FastAPI 0.165 answer every request of a fresh Vercel
+  build with a 500): requirements.txt and pyproject.toml pin EVERY serving library exactly, the same list (the closed set on
+  Python 3.12); a pin moves only in a PR. `suptracker-versions` (weekly, Monday 05:17 UTC) installs the latest of each
+  (`scripts/versions.py --names`, duckdb exact), runs `--smoke` on the committed warehouse (no parameter-less GET route >= 500,
+  MUST_200 pages 200), opens « Bibliothèques : une mise à jour casserait le site » or lists « … mises à jour testées »; never
+  commits. opentelemetry-api stays below 1.46 until that workflow is green with it. Red team `redteam_versions.py` (VS1-VS7).
   The production branch must be `main`.
 - **`.vercelignore` is read from the REPOSITORY root:** a pattern with an inner slash must start with `**/` (`data/sources/`
   alone matched nothing and overflowed the 225 MB function limit); red team M7 simulates Vercel's reading.
@@ -1304,6 +1308,26 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the flow while a text field is typed in; insertion tables stacked + `INS_FIAB`; the apprentice summary QUOTES the 18-20 first-year
   cell (one line naming euros, else none); outside terminale the total quotes the fiche's formation continue line (`fcQuote`, never
   added). Red team `redteam_tour4.py` (RQ1-RQ9).
+- **Audit 7 round 5 (2026-12-04).**
+  - L'essentiel's zone pill takes zoneBadgeOf's weak reading (an uncertain or small-cohort sécurité = « Sécurité incertaine »).
+  - Mes vœux's zone note names the « Vos deux spécialités » figure when it is the same report line (same counts and session), never
+    printing it twice.
+  - Bac général pairs are folded for a bac techno or pro student.
+  - « Établissements qui publient ce taux »; no « audience anonyme » (the daily pseudonym is said).
+  - A fiche CVEC amount other than the official one is said (`cvecFicheNote`, word-first, 50-200 €); the fee tile names the formation
+    continue tariff.
+  - A town the keyword names (`kwTown`, towns only, no typed place) orders by distance after the words, never filters.
+  - No car duration under `TR_VILLE_KM` (20) km of road.
+  - The access fold opens on « Pas vos chances d'admission ».
+  - Red team `redteam_tour5.py` (RT1-RT10).
+- **Pourquoi cette zone ? (owner, 2026-12-04).** A folded `<details class="zwhy">` under the zone badge in Mes vœux and atop the Plan
+  B card (`id="zone-why"`, only with a stored profile, never inline; the « Votre zone » tile opens it via `data-goto-card`, a folded
+  details opens). `zoneWhyData` re-reads the row's `lec` with the zone's own functions (`lecAt` shared with `lire`, `classifyZone`,
+  `withinBand`); a re-reading that differs from the shown zone or uncertainty prints NOTHING. It says the rate read (`tauxZone`'s
+  source), the share at or below the student's level, each beside `ZONE_RULES`, the rule that decided, the reason of « incertain »
+  (interval or the average's other placement), small cohort, large, or why no zone; values never rounded across a threshold
+  (`zwNum`); the badge's own name; `ZONE_NOT_CHANCE` last. The Plan B target carries `lec` (server and `planBLocal`). Never a chance.
+  Red team `redteam_zone_pourquoi.py` (ZW1-ZW8; ZW3 = every sampled row vs `journey.stage2`, ZW7 nightly).
 - **Phone-light version (owner, 2026-12-04).** On a phone (`narrow()` + `@media (max-width: 720px)` blocks only; wide unchanged)
   blocks FOLD, never go: header tagline hidden; search card (option B) = official rate, « Vos deux spécialités », « Admis avec votre
   mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo, rob)` fold (per-bac rates, jury, offers, robustesse,

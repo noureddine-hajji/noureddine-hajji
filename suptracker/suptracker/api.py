@@ -367,7 +367,7 @@ METHODOLOGY = {
         "solide. "
         "Sur Parcoursup, les vœux ne sont pas classés. Votre liste reste dans votre navigateur ; la page envoie les codes et votre "
         "profil pour la lire, rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation "
-        "il s'agit, qu'un vœu a été ajouté (mesure d'audience anonyme, désactivée si votre navigateur demande de ne pas être suivi)."),
+        "il s'agit, qu'un vœu a été ajouté (mesure d'audience par un pseudonyme qui change chaque jour, sans cookie, désactivée si votre navigateur demande de ne pas être suivi)."),
     "metiers": (
         "Les métiers auxquels prépare ce diplôme, d'après les fiches de l'Onisep (Idéo, licence ODbL). La liste est celle "
         "du diplôme au niveau national, pas propre à cet établissement : un BTS ou un BUT est relié à la fiche Onisep du "

@@ -101,11 +101,100 @@ const ZONE_AXIS = "Le taux lu est celui de vos deux spécialités quand le rappo
 const ZONE_AXIS_VOIE = "Pour un bac technologique ou professionnel, le taux lu est l'accès estimé de votre bac : le taux d'accès officiel ajusté par le taux de proposition des candidats de votre bac. C'est une estimation, pas un chiffre officiel.";
 const zoneAxis = (serie = zoneSerie()) => (serie === "bt" || serie === "bp" ? ZONE_AXIS_VOIE : ZONE_AXIS);
 // what the zone was read on, said beside it when it is the student's pair rate (journey.pick_pair), never a figure of our own
-function zoneAxisNote(f) {
+// audit 7 round 5 (Léa): Mes vœux printed the same figure twice per vœu (« lue sur vos deux spécialités : 68 % » under the zone,
+// then « Vos deux spécialités, cette formation 68 % »): where the row shows that very figure (`beside`), the note names it instead
+function zoneAxisNote(f, beside) {
   const s = f && f.taux_zone_source;
   if (!s) return "";
   const what = s.source === "autres" ? "la ligne « Autres paires de spécialités »" : "vos deux spécialités";
+  // the same report line = the same published counts and session (the row's rate is rounded, the zone's is not)
+  if (beside && isNum(beside.confirmes) && beside.confirmes === s.confirmes && beside.en_position === s.en_position && String(beside.session) === String(s.session))
+    return `<div class="muted small zaxis">lue sur le chiffre « Vos deux spécialités » de ce vœu (rapport public ${esc(s.session)})</div>`;
   return `<div class="muted small zaxis">lue sur ${what} : ${pct1(s.taux)} (rapport public ${esc(s.session)})</div>`;
+}
+// « Pourquoi cette zone ? » (owner, 2026-12-04): the zone's own rule, re-read from the row's `lec` with the very functions that
+// set it (lecAt, classifyZone, zoneOf, withinBand): the rate the zone was read on and the share of admits at or below the
+// student's level, each beside the thresholds of ZONE_RULES, then the rule that decided, why it is uncertain, a small cohort, a
+// « large » sécurité. Shown only when this re-reading gives the zone the page shows (never a second answer); never a chance.
+// A value is printed with the decimals that keep it on its side of every threshold (69.6 % is never printed « 70 % »).
+function zwNum(v, thr, d0 = 0) {
+  for (const d of [0, 1, 2, 3].filter((x) => x >= d0)) {
+    const r = Number(v.toFixed(d));
+    if (thr.every((t) => (v < t) === (r < t))) return `${fmt(r, d)} %`;
+  }
+  return `${fmt(v, 3)} %`;
+}
+function zoneWhyData(f, p) {
+  if (!f || !f.zone || !f.lec || !ZONES[f.zone]) return null;
+  const L = f.lec, lc = p ? lectureOf(p) : { band: null, g: null };
+  const avg = lc.g !== null && lc.g !== undefined && !!lc.band;
+  if (L.ferme) return f.zone === "non_ouvert" ? { zone: "non_ouvert", serie: f.serie } : null;
+  if (L.fragile) return f.zone === "indetermine" ? { zone: "indetermine", why: "fragile" } : null;
+  const taux = tauxZone(f), w = avg ? withinBand(lc.g, lc.band) : 1, r = lecAt(L, w);
+  const c = classifyZone(taux, r.cz, r.ciz[0], r.ciz[1]);
+  if (c.zone === "indetermine") return f.zone === "indetermine" ? { zone: "indetermine", why: isNum(taux) ? "mentions" : "taux" } : null;
+  let unc = null, alt = null, altShare = null;
+  if (c.uncertain) {
+    unc = "intervalle";
+    const R = ZONE_RULES, probes = [r.ciz[0], r.ciz[1], ...[R.hors_profil_cdf, R.ambitieux_cdf, R.securite_cdf].filter((x) => r.ciz[0] <= x && x <= r.ciz[1])];
+    alt = probes.map((v) => zoneOf(taux, v)).find((z) => z !== c.zone) || null;
+  } else if (avg) {
+    const wu = withinBand(lc.g, lc.band, "uniforme");
+    if (wu !== w) {
+      const u = lecAt(L, wu), cu = classifyZone(taux, u.cz, u.ciz[0], u.ciz[1]);
+      if (cu.zone !== c.zone) { unc = "moyenne"; alt = cu.zone; altShare = u.cz; }
+    }
+  }
+  if (c.zone !== f.zone || !!unc !== !!f.uncertain) return null;
+  return { zone: c.zone, unc, alt, altShare, taux, share: r.cz, ci: r.ciz, bounds: r.sp ? r.sp.bounds : null, avg, serie: f.serie,
+    src: f.taux_zone_source || null, large: !!f.large, small: !!f.small_cohort };
+}
+const ZW_NO_ZONE = {
+  fragile: "Pas de zone : moins de 20 candidats de votre bac, trop peu pour lire un taux.",
+  mentions: "Pas de zone : les mentions au bac des admis ne sont pas publiées pour cette formation.",
+  taux: "Pas de zone : le taux d'accès de cette formation n'est pas publié.",
+};
+function zoneWhyHtml(f, p, id) {
+  const x = zoneWhyData(f, p);
+  if (!x) return "";
+  const R = ZONE_RULES, open = (body) => `<details class="zwhy"${id ? ` id="${esc(id)}"` : ""}><summary>Pourquoi<span class="zw-long"> cette zone</span>&nbsp;?</summary>${body}<p class="muted small">${esc(ZONE_NOT_CHANCE)}</p></details>`;
+  if (x.zone === "non_ouvert") return open(`<p class="small">${esc(x.serie === "bg"
+    ? "Pas de zone : presque aucun admis n'a le bac général (moins de 5 sur 100), ou la formation ne l'accepte pas."
+    : "Pas de zone : d'après ses groupes d'appel publiés, la formation n'accepte pas votre bac.")}</p>`);
+  if (x.zone === "indetermine") return open(`<p class="small">${esc(ZW_NO_ZONE[x.why])}</p>`);
+  const thrT = [R.ambitieux_access, R.securite_access, R.large_access], thrS = [R.hors_profil_cdf, R.ambitieux_cdf, R.securite_cdf, R.large_cdf_lo].map((v) => 100 * v);
+  const T = (v) => zwNum(v, thrT), S = (v) => zwNum(100 * v, thrS, 1), P = (v) => `${fmt(100 * v)} %`;
+  const voie = x.serie === "bt" || x.serie === "bp";
+  const srcTxt = voie ? "accès estimé de votre bac, une estimation"
+    : x.src ? (x.src.source === "autres" ? `ligne « Autres paires de spécialités » du rapport public ${x.src.session}` : `taux de vos deux spécialités, rapport public ${x.src.session}`)
+    : "taux d'accès officiel, phase principale";
+  const rateV = x.taux < R.ambitieux_access ? `Sous ${fmt(R.ambitieux_access)} % : repère « ambitieux ».`
+    : x.taux >= R.securite_access ? `${fmt(R.securite_access)} % ou plus : repère de la sécurité atteint.`
+    : `Entre ${fmt(R.ambitieux_access)} % et ${fmt(R.securite_access)} % : ni repère « ambitieux », ni repère de la sécurité.`;
+  const lvl = x.avg ? "une moyenne plus basse que la vôtre" : "votre mention ou moins";
+  const shareV = x.share < R.hors_profil_cdf ? `Moins de ${P(R.hors_profil_cdf)} : hors-profil.`
+    : x.share < R.ambitieux_cdf ? `Moins de ${P(R.ambitieux_cdf)} : repère « ambitieux ».`
+    : x.share >= R.securite_cdf ? `${P(R.securite_cdf)} ou plus : repère de la sécurité atteint.`
+    : `Entre ${P(R.ambitieux_cdf)} et ${P(R.securite_cdf)} : ni repère « ambitieux », ni repère de la sécurité.`;
+  const who = x.bounds ? mentionWho(true, x.serie) : "tous bacs";
+  const range = x.bounds && x.bounds[1] - x.bounds[0] >= 0.005 && !x.avg
+    ? ` Les chiffres publiés la placent entre ${S(x.bounds[0])} et ${S(x.bounds[1])} ; la zone retient ${S(x.share)}.` : "";
+  // the name the zone's badge prints (zoneBadgeOf): an uncertain zone, or a sécurité on a small cohort, is « … incertaine »
+  const label = (x.unc || (x.small && x.zone === "securite")) && ZONES[x.zone].unc ? ZONES[x.zone].unc : ZONES[x.zone].label;
+  const concl = {
+    hors_profil: `moins de ${P(R.hors_profil_cdf)} des admis avaient ${lvl}. Cette règle passe avant le taux.`,
+    ambitieux: "un des deux repères « ambitieux » est atteint.",
+    securite: "les deux repères de la sécurité sont atteints.",
+    cible: "aucun repère « ambitieux », mais pas les deux repères de la sécurité.",
+  }[x.zone];
+  const lines = [`<li><strong>Taux retenu : ${T(x.taux)}</strong> <span class="muted small">(${esc(srcTxt)})</span><div class="small">${esc(rateV)}</div></li>`,
+    `<li><strong>${x.avg ? "Admis sous votre moyenne, valeur retenue pour la zone" : "Admis avec votre mention ou moins"} : ${S(x.share)}</strong> <span class="muted small">(${esc(who)}${x.avg ? ", estimation" : ""})</span><div class="small">${esc(shareV + range)}</div></li>`];
+  const more = [];
+  if (x.unc === "intervalle") more.push(`Incertaine : avec ce nombre d'admis, la part peut aller de ${S(x.ci[0])} à ${S(x.ci[1])}.${x.alt && ZONES[x.alt] ? ` Dans cette fourchette, la zone pourrait être « ${ZONES[x.alt].label} ».` : ""}`);
+  if (x.unc === "moyenne") more.push(`Incertaine : votre moyenne peut se placer plus haut ou plus bas dans votre mention. L'autre lecture donne ${S(x.altShare)}, soit « ${ZONES[x.alt].label} ».`);
+  if (x.small) more.push(`Lecture moins solide : ${SMALL_COHORT_TXT} lors de la dernière campagne. Elle n'est jamais comptée comme sécurité solide.`);
+  if (x.large && !x.unc && !x.small) more.push(`Sécurité large : taux d'au moins ${fmt(R.large_access)} % et, même au plus bas (${S(x.ci[0])}), au moins ${P(R.large_cdf_lo)} des admis avaient ${lvl}.`);
+  return open(`<ul class="zwhy-list">${lines.join("")}</ul><p class="small"><strong>Donc « ${esc(label)} »</strong> : ${esc(concl)}</p>${more.map((m) => `<p class="small">${esc(m)}</p>`).join("")}`);
 }
 function zoneLegend() {
   return `<details class="zone-legend"><summary>Que veulent dire les zones ?</summary><ul>${["securite", "cible", "ambitieux", "hors_profil"].map((z) =>
@@ -407,12 +496,14 @@ function seriesPos(s, w, cdfAll) {
 }
 // the reading of one formation for an average g in band `band` (w: normal curve, wu: uniform spread); bg: a bac général reading
 // (the « sécurité large » nuance is read for the bac général only, as journey.stage2 does)
+// the share a zone is read from, for a within-band fraction w (w = 1: the band's top, the reading without an average)
+function lecAt(L, ww) {
+  const k = L.kt - (1 - ww) * L.kb, cdf = L.n ? k / L.n : null, [lo, hi] = wilsonCI(k, L.n), sp = seriesPos(L.s, ww, cdf);
+  return { k, cdf, lo, hi, sp, cz: sp ? sp.cdf_used : cdf, ciz: sp ? sp.ci : [lo, hi] };
+}
 function lire(L, taux, band, g, bg) {
   const w = withinBand(g, band), wu = withinBand(g, band, "uniforme");
-  const at = (ww) => {
-    const k = L.kt - (1 - ww) * L.kb, cdf = L.n ? k / L.n : null, [lo, hi] = wilsonCI(k, L.n), sp = seriesPos(L.s, ww, cdf);
-    return { k, cdf, lo, hi, sp, cz: sp ? sp.cdf_used : cdf, ciz: sp ? sp.ci : [lo, hi] };
-  };
+  const at = (ww) => lecAt(L, ww);
   const r = at(w);
   let { zone, uncertain } = L.ferme ? { zone: "non_ouvert", uncertain: false } : classifyZone(taux, r.cz, r.ciz[0], r.ciz[1]);
   let loU = r.ciz[0];
@@ -528,7 +619,7 @@ function planBLocal(d, p, academie) {
   const { band, g, given } = lectureOf(p);
   const { candidates, limit, ...base } = d;
   const t = relireVue(d.target, band, g);
-  const head = { ...base, moyenne: given, target: unpool(t) };
+  const head = { ...base, moyenne: given, target: { ...unpool(t), lec: d.target.lec } };   // « Pourquoi cette zone ? » re-reads it
   if (!(t.zone in ZONE_RANK)) return { ...head, status: "non_disponible", alternatives: [],
     reason: `la formation visée ne peut pas être située pour votre profil (${t.zone.replace(/_/g, " ")})` };
   if (t.zone === "securite" && !t.uncertain) return { ...head, status: "deja_accessible", alternatives: [],
@@ -1357,6 +1448,10 @@ function doubletteCard(d, rp, sem, pr) {
     // page length, red team X7), never removed
     ? `<details class="more-card"><summary>Le même détail pour tout le groupe de formations, en France</summary>
     <h3>Par paire de spécialités (bac général) : le groupe de formations, toute la France</h3>${semBlock}${dbl}</details>`
+    : myVoie === "bt" || myVoie === "bp"
+    // audit 7 round 5 (Yanis, STMG): the bac général pairs (« HGGSP + SES ») sat open on a bac techno student's page: folded, said
+    ? `<details class="more-card dbl-bg-fold"><summary>Les paires de spécialités du bac général (autres candidats, pour comparer)</summary>
+    <h3>Par paire de spécialités (bac général)</h3>${semBlock}${dbl}</details>`
     : `<h3>Par paire de spécialités (bac général)</h3>${semBlock}${dbl}`}${reoCard_ ? "</details>" : "</div>"}`;
 }
 // ---- Sprint "Rapports publics": the formation's own report (archived PDF, checked against SIES) ----
@@ -2365,6 +2460,7 @@ async function viewCarte(dArg, mArg) {
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;
   const reselect = () => { store.set("carteSel", sel); carteUI.sel = null; carteUI.page = 0; history.replaceState(null, "", carteHash(sel)); viewCarte("", ""); };
   const home = villeDepart(), lieux = carteLieux(C.rows, home);          // the place list: every formation, whatever the type ticked
+  const kwTown = (k) => (k && !F.autour ? k.interp.filter((i) => i.type === "lieu").map((i) => carteLieu(lieux, i.value)).find((L) => L && L.t === "ville") || null : null);
   if (share) {                                     // the shared place, read in this browser like a typed one; unknown = said
     const L = share.lieuTxt ? carteLieu(lieux, share.lieuTxt) : null;
     if (L && L.t === "ville") F.autour = { lat: L.lat, lon: L.lon, km: share.km, ville: share.lieuTxt };
@@ -2529,13 +2625,16 @@ async function viewCarte(dArg, mArg) {
     const byName = (a, b) => { const x = rank.get(sortName.get(a)), y = rank.get(sortName.get(b));
       return x !== undefined && y !== undefined ? x - y : FR_COLL.compare(sortName.get(a), sortName.get(b)); };
     kept.forEach((f) => { f.dist = F.autour && f.lat != null ? Math.round(haversineKm(F.autour.lat, F.autour.lon, f.lat, f.lon)) : null; });
+    // audit 7 round 5 (Dubois): « BUT informatique Nantes » read « Nantes » as a place (its académie), and IUT Laval came first: a
+    // town the keyword names orders the list by distance to it, after the words (no radius, nothing filtered, the place field empty)
+    const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? haversineKm(kt.lat, kt.lon, f.lat, f.lon) : 1e9);
     const listed = kept.filter((f) => inView(f) || f.lat == null)
       // R10: formations with published figures first, then the apprenticeship offers; then distance (around a town), then the
       // name without its leading punctuation ("(CFA …)" sorted with C). Never by a figure.
       // lot 1, PR 13 (owner): with a keyword, the formations whose names carry more of the typed words come first, BEFORE the
       // distance; then the distance, the engine's relevance, the name
       .sort((a, b) => (a.stats === false) - (b.stats === false) || (kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)
-        || (F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : 0)
+        || (F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : kt ? kdist(a) - kdist(b) : 0)
         || (kw ? (kw.rank.get(a.cod_aff_form) ?? 1e9) - (kw.rank.get(b.cod_aff_form) ?? 1e9) : 0)
         || byName(a, b));
     // audit PR 4 (owner, 2026-11-23): the paid private establishments stay unticked by default (Plan B's rule), and the list SAYS how
@@ -2543,7 +2642,7 @@ async function viewCarte(dArg, mArg) {
     const noGridN = carteNoGrid(shown(), F, kw);   // owner, 2026-11-27: what the jury filter leaves out for want of a grid, said
     const paid = carteHiddenPaid(shown(), F, kw), showPaid = () => { F.statut = [...new Set([...F.statut, "prive"])]; save(); };
     setHtml(document.getElementById("cs-status"), [
-      kw ? kwChips(kw, F.autour) : "",
+      kw ? kwChips(kw, F.autour || kt) : "",
       kw ? kw.notes.map((n) => `<div class="info">${esc(n)}</div>`).join("") : "",
       carteUI.kwErr ? `<p class="warn small">La recherche par mot-clé n'a pas abouti : ${esc(carteUI.kwErr)}. La liste montre toutes les formations.</p>` : "",
       carteUI.lieuBad ? `<p class="warn small">Lieu non reconnu : « ${esc(carteUI.lieuBad)} ». Choisissez une ville, un département, une académie ou une région dans la liste.</p>` : "",
@@ -2565,7 +2664,7 @@ async function viewCarte(dArg, mArg) {
     setHtml(document.getElementById("carte-count"), `${fmt(kept.length)} formation${kept.length > 1 ? "s" : ""} correspondant à vos critères · ${fmt(listed.length)} dans la partie visible de la carte${paid
       ? `<br><span class="cs-paid">${fmt(paid)} formation${paid > 1 ? "s" : ""} d'établissements privés payants ${paid > 1 ? "masquées" : "masquée"} — <button type="button" class="linkish" id="cs-paid" data-show-paid>les afficher</button></span>` : ""}`);
     document.querySelectorAll("[data-show-paid]").forEach((pb) => { pb.onclick = showPaid; });
-    setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? '<span class="muted">Zones en cours de chargement…</span>' : ok ? [...CARTE_ZONES, "autre"].map((z) => `<span><i class="lg-${z}" style="background:${carteColor(z)}"></i>${esc(carteLabel(z))}${z !== "autre" ? ` (${CARTE_SHAPE[z]})` : ""} : ${fmt(counts[z] || 0)}</span>`).join("") : `<span><i class="lg-autre" style="background:var(--muted)"></i>Formation (sans profil, pas de zone)</span>`);
+    setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? '<span class="muted">Zones en cours de chargement…</span>' : ok ? [...CARTE_ZONES, "autre"].map((z) => `<span><i class="lg-${z}" style="background:${carteColor(z)}"></i>${esc(carteLabel(z))}${z !== "autre" ? ` (${CARTE_SHAPE[z]})` : ""} : ${fmt(counts[z] || 0)}</span>`).join("") : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
     if (carteUI.map) {
       carteUI.layer.clearLayers();
       const map = carteUI.map, pts = kept.filter((f) => f.lat != null).map((f) => { const p = map.latLngToLayerPoint([f.lat, f.lon]); return { x: p.x, y: p.y, f }; });
@@ -2801,7 +2900,7 @@ function accesTile(r, d, prof, pr) {
     : "Pour votre profil : le même taux, pour les candidats qui ont votre bac ou vos deux spécialités. Ce n'est pas une chance d'admission.";
   // owner, 2026-12-04 (phone-light version): on a phone the sentence is folded under a question, never removed
   const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}</p>`;
-  return `<div class="sum-tile sum-acces">${off}${second}${narrow() ? `<details class="sum-why"><summary class="small">Que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
+  return `<div class="sum-tile sum-acces">${off}${second}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
 }
 // owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel: its score (median of the three scenarios) and its two
 // repères (within its filière, among all formations), always an estimation of the model; the detail stays in « Emploi et métiers »
@@ -2825,7 +2924,7 @@ function summaryBand(r, d) {
   return `<section class="card summary" aria-label="L'essentiel en 30 secondes"><h2>L'essentiel</h2>
     <div class="sum-grid">
       ${accesTile(r, d, prof, pr)}
-      ${!isReo(prof) && prof ? tile("admission", "Votre zone", '<span class="muted">…</span>', "selon votre profil, d'après les admis passés", ' id="sum-zone"') : ""}
+      ${!isReo(prof) && prof ? tile("admission", "Votre zone", '<span class="muted">…</span>', "selon votre profil, d'après les admis passés", ' id="sum-zone" data-goto-card="zone-why"') : ""}
       ${tile("admission", `Admis ${r.session}`, fmt(r.acc_tot), r.capa_fin != null ? `pour ${fmt(r.capa_fin)} places${d.tension ? ` · ${fmt(d.tension.par_place)} vœux par place${d.tension.libelle ? ` <span class="badge tension">${esc(d.tension.libelle)}</span>` : ""}` : ""}` : "places non publiées")}
       ${formationRobTile(d.robustesse)}
       ${tile("emploi", "Métiers visés", jobs != null ? fmt(jobs) : "—", jobs != null ? "d'après la fiche Onisep du diplôme" : "pas de fiche Onisep pour ce diplôme")}
@@ -2852,7 +2951,9 @@ function fillZoneTile(target) {
   const z = target && ZONES[target.zone];
   // PR T4: the zone of zoneBadgeOf (a sécurité on fewer than 10 admits of the student's bac is never drawn « large »), its badge said
   const small = !!(z && target.small_cohort), weak = !!(target && target.uncertain) || (small && target.zone === "securite");
-  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, false, target.large && !weak) : "—";
+  // audit 7 round 5 (Yanis): the tile drew an uncertain sécurité as a plain « de sécurité » while the search card and Mes vœux said
+  // « Sécurité incertaine » (zoneBadgeOf): the pill now takes the same weak reading, one zone, one answer on every page
+  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak) : "—";
   if (small) el.querySelector(".sum-note").textContent = `${SMALL_COHORT_TXT} : lecture moins solide${target.uncertain ? ", incertaine" : ""}`;
     // audit 7 (Yanis): « moins de 10 admis » beside « N classés assez haut »: the tile's help says that classed is not admitted (a
     // title, not a line: the phone's tabs stay within 2.2 screens, MB5)
@@ -2898,6 +2999,7 @@ function bindTabs(id) {
       // audit PR 5: a link about one card lands ON that card (the apprenticeship card was 5.8 phone screens below its link),
       // under the sticky tab bar; else the tab's start
       const card = t.dataset.gotoCard && document.getElementById(t.dataset.gotoCard);
+      if (card && card.tagName === "DETAILS") card.open = true;          // a folded explanation (« Pourquoi cette zone ? ») opens
       if (card && !card.closest("[hidden]")) window.scrollBy(0, card.getBoundingClientRect().top - bar.offsetHeight - 8);
       else bar.scrollIntoView({ block: "start" });
     };
@@ -3401,7 +3503,28 @@ function coutFraisNote(fr) {
   if (!fr) return "fiche pas encore lue";
   if (fraisALire(fr)) return "la fiche les écrit en toutes lettres";
   if (fr.montant === null || fr.montant === undefined) return "aucun montant sur la fiche";
-  return "selon la fiche Parcoursup";
+  // audit 7 round 5 (Sarah): the tile printed 175 € while the fiche's 9 000 € formation continue fee sat far below: the tile says
+  // which tariff it shows and that another one exists (no amount added, the fee is quoted lower)
+  return hasFc(fr) ? "selon la fiche Parcoursup, tarif de la formation initiale ; la fiche donne aussi un tarif de formation continue, plus bas" : "selon la fiche Parcoursup";
+}
+// audit 7 round 5 (Sarah): the fiche's own line said « 103 € (CVEC) » and the total counted 105 €: when a fee line prints a CVEC
+// amount other than the official one of the year, the page says which one the total counts (the fiche's line stays verbatim)
+// « CVEC : 91 € » (the word, then its amount) is read first: « 178€ CVEC 105€ » is a label-value list whose 178 € is the fee; an
+// amount outside 50-200 € next to the word is another fee, never read as the CVEC (measured on the fiches: 700 lines name it)
+const CVEC_AMT_RE = [/(?:CVEC|contribution (?:de )?vie[^:€\d]*)\)?\s*[-:]?\s*(\d{2,3})(?:[,.]\d{1,2})?\s*€/i, /(\d{2,3})(?:[,.]\d{1,2})?\s*€\s*(?:\(\s*)?(?:de\s+)?(?:CVEC|contribution (?:de )?vie)/i];
+function cvecFicheNote(fr, cvec, an) {
+  if (!fr || !cvec || !isNum(cvec.montant)) return "";
+  for (const l of fr.lignes || []) {
+    for (const re of CVEC_AMT_RE) {
+      const m = re.exec(String(l.texte || ""));
+      if (!m) continue;
+      const n = Number(m[1]);
+      if (n >= 50 && n <= 200 && n !== cvec.montant)
+        return `<p class="small cvec-note">La fiche écrit ${esc(m[1])} € pour la CVEC ; le montant officiel de ${esc(cvec.annee)} est de ${euros(cvec.montant)}${an && an.cvec ? ", celui que compte le total" : ""}.</p>`;
+      break;
+    }
+  }
+  return "";
 }
 // lot 1, PR 12: a fee « pour la formation continue » says whom it concerns (Sarah read « 9 000 € » as hers); our own words,
 // never an amount, an age or a condition (the audit PR 6 rule for adults): the formation says which tariff applies
@@ -3432,7 +3555,7 @@ function coutCard(v, r) {
     <div class="sum-tile"><span class="sum-label">Sur une année (${esc(v.mois)} mois)</span><span class="sum-value">${an ? eurosRange(an.min, an.max) : "—"}</span><span class="sum-note">${an ? `vie sur place, frais${an.cvec ? " et CVEC" : ""} ${estimTag("somme des lignes ci-dessous")}${hasFc(fr) ? (isReo(store.get("profile", null)) ? `${FC_TOTAL_REO}.${fcQuote(fr)}` : FC_TOTAL) : ""}` : m && fraisALire(fr) ? "les frais sont à lire sur la fiche : pas de total" : "il manque une partie du calcul"}</span></div>
   </div>`;
   const fraisHtml = fr ? `<h3>${esc(fr.titre || "Frais de scolarité")}</h3>
-    <ul class="small cout-frais">${fr.lignes.map((l) => `<li><strong>${esc(l.rubrique)}</strong> : ${esc(fraisTexte(l.texte))}</li>`).join("")}${fr.cvec ? `<li>${esc(v.cvec.texte)} <a href="${esc(v.cvec.url)}" target="_blank" rel="noopener">En savoir plus ↗</a></li>` : ""}</ul>
+    <ul class="small cout-frais">${fr.lignes.map((l) => `<li><strong>${esc(l.rubrique)}</strong> : ${esc(fraisTexte(l.texte))}</li>`).join("")}${fr.cvec ? `<li>${esc(v.cvec.texte)} <a href="${esc(v.cvec.url)}" target="_blank" rel="noopener">En savoir plus ↗</a></li>` : ""}</ul>${cvecFicheNote(fr, v.cvec, an)}
     ${fcNote(fr)}
     <p class="muted small">Recopié de la fiche Parcoursup, qui fait foi.</p>` : "";
   const loyerRow = lo ? `<tr><td>Loyer d'un studio de ${esc(v.studio_m2)} m² ${lo.maille ? '<span class="badge warnb" title="Peu d\'annonces dans cette commune : le loyer est estimé à partir des communes voisines.">peu d\'annonces</span>' : ""}</td>
@@ -3610,6 +3733,7 @@ function trLand(lat, lon) {
   return "autre";
 }
 const trSea = (home, lat, lon) => { const a = trLand(home.lat, home.lon); return a !== trLand(lat, lon) || a === "autre"; };
+const TR_VILLE_KM = 20;
 // the car: road = crow-fly x detour range, fuel = the lowest and highest median of the fuels read, round trip; time one way
 function trCar(km, H, fuel) {
   const prices = Object.values(fuel || {}).map((x) => x.prix).filter((x) => Number.isFinite(x));
@@ -3658,7 +3782,9 @@ function transportsHtml(T, home, lat, lon) {
   const link = (k, txt) => `<a href="${esc(TR_LINKS[k])}" target="_blank" rel="noopener">${esc(txt)} ↗</a>`;
   const row = (mode, prix, duree, comment) => `<tr><td>${mode}</td><td class="num" data-label="Aller-retour">${prix}</td><td data-label="Durée (aller)">${duree}</td><td data-label="D'où vient le chiffre" class="small">${comment}</td></tr>`;
   const rows = [
-    car ? row("Voiture", trEuros(car.cost), trRange(trHours(car.minutes[0]), trHours(car.minutes[1])),
+    // audit 7 round 5 (Léa): « 2 à 3 min » for 4 km in Lyon came from the 90-110 km/h hypothesis, which does not hold in town:
+    // under TR_VILLE_KM of road no time is printed (never another speed invented)
+    car ? row("Voiture", trEuros(car.cost), car.road[1] < TR_VILLE_KM ? "selon la circulation (trajet court, pas de durée estimée)" : trRange(trHours(car.minutes[0]), trHours(car.minutes[1])),
       `${estimTag("", false, true)} carburant seul : ${trRange(fmt(Math.round(car.road[0])), fmt(Math.round(car.road[1])), " km")} de route (${trFr(H.detour[0], 1)} à ${trFr(H.detour[1], 1)} fois la distance à vol d'oiseau), ${fmt(H.conso_l_100km[0])} à ${fmt(H.conso_l_100km[1])} litres aux 100 km, ${trRange(trFr(car.pmin, 2), trFr(car.pmax, 2), " €")} le litre (${esc(names(F.all))} : ${fuelWhere}, sur les 30 jours avant le ${esc(frDate(fuelDate || ""))}). Péages et parking non compris.`)
       : row("Voiture", "—", "—", sea ? "la mer ou une frontière sépare votre ville et la formation : pas d'estimation en voiture." : "prix des carburants pas encore lus"),
     tr.price ? row(`Train (${tr.carriers.map(esc).join(", ")})`, trEuros(tr.price), `voir ${link("sncf", "SNCF Connect")}`,
@@ -3785,11 +3911,11 @@ function apprentiInsertionCard(a) {
   if (!n || !n.voies.length) return "";
   return `<div class="card"><h2>Après ce BTS : en apprentissage ou en lycée ?</h2>
     <p class="small">Dans toute la France, pour ce BTS (${esc(n.voies[0].annee)}). Chaque établissement publie ses propres taux ; on montre le taux du milieu des établissements qui le publient ${estimTag("médiane des établissements, pas un taux national")}.</p>
-    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Voie</th><th class="num">En emploi 6 mois après la sortie</th><th class="num">Poursuivent leurs études</th><th class="num">Établissements</th></tr>
+    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Voie</th><th class="num">En emploi 6 mois après la sortie</th><th class="num">Poursuivent leurs études</th><th class="num">Établissements qui publient ce taux</th></tr>
     ${n.voies.map((v) => `<tr><td>${esc(v.libelle)}</td>
       <td class="num" data-label="En emploi 6 mois après la sortie">${fmt(v.emploi_med)} % <span class="muted small">(la moitié des établissements entre ${fmt(v.emploi_q1)} et ${fmt(v.emploi_q3)} %)</span></td>
       <td class="num" data-label="Poursuivent leurs études">${v.poursuite_med !== null && v.poursuite_med !== undefined ? `${fmt(v.poursuite_med)} %` : "—"}</td>
-      <td class="num" data-label="Établissements">${fmt(v.n_emploi)} sur ${fmt(v.n_etab)}</td></tr>`).join("")}</table></div>
+      <td class="num" data-label="Établissements qui publient ce taux">${fmt(v.n_emploi)} sur ${fmt(v.n_etab)}</td></tr>`).join("")}</table></div>
     <p class="muted small">Le taux d'emploi compte les jeunes qui ont quitté les études ; les petits effectifs ne sont pas publiés. Source : Inserjeunes (ministère de l'Éducation nationale), sortants de dernière année. Ce sont des résultats passés, pas une promesse d'emploi.</p></div>`;
 }
 
@@ -3961,7 +4087,10 @@ async function loadPlanB(cod, opts = {}) {
   const paidToggle = d.hidden_paid || d.include_paid ? `<label class="small"><input type="checkbox" data-pbpaid ${d.include_paid ? "checked" : ""}> Inclure le privé hors contrat / enseignement supérieur privé (frais de scolarité possibles)${d.hidden_paid ? ` · ${fmt(d.hidden_paid)} masqué(s)` : ""}</label>` : "";
   const W = opts.onPin ? voeux.get() : [];
   let body;
-  if (d.status === "deja_accessible") body = `<div class="info">Bonne nouvelle : pour votre profil, cette formation est déjà un vœu de sécurité.</div>`;
+  // « Pourquoi cette zone ? » (2026-12-04): a sécurité read on a small cohort is drawn « Sécurité incertaine » everywhere: never « bonne nouvelle »
+  if (d.status === "deja_accessible") body = d.target && d.target.small_cohort
+    ? `<div class="info">Pour votre profil, cette formation est lue « ${esc(ZONES.securite.unc)} » : ${esc(SMALL_COHORT_TXT)}. Le plan B cherche des formations plus accessibles qu'un vœu cible ou ambitieux : il n'en propose pas ici.</div>`
+    : `<div class="info">Bonne nouvelle : pour votre profil, cette formation est déjà un vœu de sécurité.</div>`;
   else if (d.status === "non_disponible") body = `<p class="muted small">Plan B indisponible : ${esc(d.reason)}.</p>`;
   else if (!d.alternatives.length) body = `<p class="muted small">Aucune formation de la même filière n'est plus accessible pour votre profil d'après les données ${yearsSpan()}.</p>`;
   else {
@@ -3983,7 +4112,9 @@ async function loadPlanB(cod, opts = {}) {
     ${first.map(pbRow).join("")}</table></div>${rest.length ? `<details class="more-card pb-more"><summary>Voir ${rest.length > 1 ? `les ${fmt(rest.length)} autres plans B` : "l'autre plan B"}</summary><div class="scroll"><table class="stack">${pbHead}${rest.map(pbRow).join("")}</table></div></details>` : ""}
     <p class="muted small">Parts d'admis des campagnes passées, pas des chances d'admission. Vérifiez chaque fiche Parcoursup.</p>`;
   }
-  box.innerHTML = `${opts.inline ? "" : '<div class="card">'}${head}${body}${paidToggle ? `<div class="toolbar">${paidToggle}</div>` : ""}${opts.inline ? "" : "</div>"}`;
+  // owner, 2026-12-04: « Pourquoi cette zone ? » of the formation itself, under the card's heading (the zone tile opens it)
+  const why = !opts.inline && p ? zoneWhyHtml(d.target, pbProf, "zone-why") : "";
+  box.innerHTML = `${opts.inline ? "" : '<div class="card">'}${head}${why}${body}${paidToggle ? `<div class="toolbar">${paidToggle}</div>` : ""}${opts.inline ? "" : "</div>"}`;
   const t = box.querySelector("[data-pbpaid]");
   if (t) t.onchange = () => loadPlanB(cod, { ...opts, box, includePaid: t.checked });
   if (opts.onPin) {
@@ -5699,7 +5830,7 @@ async function viewVoeux() {
     const name = v.status === "absente" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${d.session}</span>`
       : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}${v.capa_fin != null ? `<span class="vx-pl"> · ${fmt(v.capa_fin)} places ${d.session}</span>` : ""}</div>${recoBadge(v.cod_aff_form)}${tensionBadge(v.cod_aff_form)}${appBadge(v.cod_aff_form)}`;
     const flags = v.status !== "ok" ? "" : `${v.rate_fragile ? ' <span class="badge warnb">peu de candidats de votre série</span>' : ""}${v.rare_for_serie ? ` <span class="badge warnb">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${autresBadge(v)}`;
-    return `<tr><td>${name}</td><td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}${v.status === "ok" ? zoneAxisNote(v) : ""}${flags}</td>
+    return `<tr><td>${name}</td><td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}${v.status === "ok" ? zoneAxisNote(v, serie === "bg" ? v.rapport : null) : ""}${flags}</td>
       <td class="num" data-label="Taux d'accès officiel">${v.status === "ok" && isNum(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) ? `${fmt(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all)} %` : "—"}</td>
       <td class="num" data-label="${posHead}">${v.status === "ok" ? cartePosFigure(vxPos(v, avg), false, serie) : "—"}</td>
       <td class="num vx-places" data-label="Places">${v.capa_fin != null ? fmt(v.capa_fin) : "—"}</td>
@@ -5719,7 +5850,7 @@ async function viewVoeux() {
     ${rows}</table></div>
     ${phone ? '<p class="muted small">Parts d\'admis des campagnes passées, pas des chances d\'admission. Vérifiez chaque fiche Parcoursup.</p><details class="vx-notes"><summary class="small">À savoir sur ces chiffres et sur votre liste</summary>' : ""}
     <p class="muted small">Parts d'admis des campagnes ${yearsSpan()}, pas des chances d'admission. Taux d'accès officiel de la dernière campagne, tous candidats. Vérifiez chaque fiche Parcoursup.${serie === "bg" ? " Vos deux spécialités : le rapport public de la formation quand il les détaille ; sinon une estimation (son taux des bacheliers généraux × l'écart de vos deux spécialités dans les rapports des formations semblables, ou à défaut dans son groupe au niveau national)." : " Pour votre bac : la part des candidats de votre série et spécialités (ou de votre spécialité de bac pro) ayant confirmé ce vœu qui ont été classés assez haut pour recevoir une proposition, d'après le rapport public de la formation (seuls les candidats scolarisés en terminale en France y figurent) ; sans rapport, une estimation : le taux d'accès officiel × le taux de proposition de votre série / celui de tous les candidats. Jamais les deux à la fois."}</p>
-    <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie les codes des formations et votre profil, comme « Où je me situe », sauf votre moyenne : elle reste dans ce navigateur, qui la place lui-même dans votre mention ; rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation il s'agit, qu'un vœu a été ajouté et, une fois par jour, si votre liste compte au moins un vœu de sécurité solide (oui ou non) (mesure d'audience anonyme, désactivée si votre navigateur demande de ne pas être suivi).</p>${howto}${phone ? "</details>" : ""}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${robVoeuxCard(d.voeux, (v) => (v.status === "ok" ? zoneBadgeOf(v) : "—"))}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
+    <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie les codes des formations et votre profil, comme « Où je me situe », sauf votre moyenne : elle reste dans ce navigateur, qui la place lui-même dans votre mention ; rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation il s'agit, qu'un vœu a été ajouté et, une fois par jour, si votre liste compte au moins un vœu de sécurité solide (oui ou non) (mesure d'audience par un pseudonyme qui change chaque jour, sans cookie, désactivée si votre navigateur demande de ne pas être suivi).</p>${howto}${phone ? "</details>" : ""}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${robVoeuxCard(d.voeux, (v) => (v.status === "ok" ? zoneBadgeOf(v) : "—"))}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
   if (L.messages.some((m) => m.code === "aucune_securite")) {
     // audit PR 5: right under the « aucune sécurité » alert (it was below the whole list, out of sight on a phone)
     $view.querySelector("section.summary").insertAdjacentHTML("afterend", '<section class="card" id="vx-completer" aria-live="polite"><p class="muted small">Recherche de vœux de sécurité dans les filières de votre liste…</p></section>');

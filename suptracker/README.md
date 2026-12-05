@@ -58,6 +58,28 @@ start-up. The data is built ahead of time instead:
 and tests use `requirements-pipeline.txt`. duckdb is pinned exactly (`2.0.0`) because the warehouse
 file must be read by the same version that wrote it.
 
+### Pinned libraries (`scripts/versions.py`, workflow `suptracker-versions`)
+
+On 4 December 2026 `opentelemetry-api` 1.46.0 came out in the afternoon and a fresh Vercel build answered every request with a
+500: FastAPI 0.165's built-in telemetry calls a function whose signature changed, and `requirements.txt` only bounded FastAPI
+from below. Since then **`requirements.txt` and `pyproject.toml` pin every library the server installs, exactly, with the same
+list** (15 pins: duckdb, fastapi, uvicorn and what they install on Python 3.12). A Vercel build therefore installs what the
+test suite ran (CI installs `requirements-pipeline.txt`, which starts with `-r requirements.txt`).
+
+A pin moves only in a pull request, whose full suite then runs on the new version. To know which updates are safe, the
+weekly workflow `suptracker-versions` (Monday 05:17 UTC, or by hand) installs the LATEST version of every pinned library
+(`python scripts/versions.py --names`; duckdb stays exact because of the warehouse) in a fresh environment, then asks the app
+every parameter-less GET route on the committed warehouse (`python scripts/versions.py --smoke`: none may answer 500, the key
+pages must answer 200 with a body). It never changes a pin and never commits:
+- if the site would break, it opens (or comments) the issue « Bibliothèques : une mise à jour casserait le site », which
+  GitHub e-mails to you; it closes it when the latest versions work again;
+- if the site answers and newer versions exist, the issue « Bibliothèques : mises à jour testées » lists them. Ask Claude to
+  update the pins; the pull request's suite checks them before the merge.
+
+Red team `scripts/redteam_versions.py` (VS1-VS7): exact and identical pins in both files, a closed set installed at its pins,
+the smoke catches a seeded break (a route raising, a 500, a key page in 404), the workflow's triggers, permissions and issues,
+and a mutation test (15 seeded bugs).
+
 ## Deploy with Docker (Render, Fly.io, VPS)
 
 The app is one container: FastAPI + DuckDB, with a persistent volume at `/data`.
@@ -6159,6 +6181,36 @@ The fourth round scored 87.8 / 100. Its fixes:
   line, verbatim and cut at 140 characters (`fcQuote`). It is never added to the total.
 - Red team `scripts/redteam_tour4.py` (RQ1-RQ9, 26 mutants). The test file is `tests/test_tour4.py`.
 
+### Audit 7, round 5 fixes (4 December 2026, score 87.6)
+
+- **One zone on L'essentiel.** The « Votre zone » tile drew an uncertain sécurité, or one read on fewer than 10 admits of the
+  student's bac, as a plain « de sécurité ». The search card and Mes vœux said « Sécurité incertaine ». The tile now takes the same
+  reading (`fillZoneTile`, the rule of `zoneBadgeOf`).
+- **One pair figure per vœu in Mes vœux.** The zone's note printed « lue sur vos deux spécialités : 68 % », and the next column
+  printed 68 % again.
+  - When the column shows the same report line (same counts, same session), the note now names the column instead of repeating
+    the figure.
+  - Stacked explanations under a figure read left-aligned on a phone.
+- **Bac général pairs folded for a bac techno or pro.** « Selon votre bac » folds them under « Les paires de spécialités du bac général
+  (autres candidats, pour comparer) ». They are never removed.
+- **A named count.** The BTS route comparison says « Établissements qui publient ce taux ».
+- **No « anonyme ».** The footer and Mes vœux describe the audience measure as « par un pseudonyme qui change chaque jour, sans
+  cookie », as the privacy page does.
+- **The fiche's CVEC and formation continue fee.**
+  - Some fiches print another CVEC amount (32 print 103 €). The cost card then says so beside the official amount of the year, and
+    says whether the total counts it.
+  - The amount is read word-first (« CVEC : 91 € »), and only between 50 and 200 €.
+  - The fee tile says it shows the formation initiale tariff and that the fiche also prints a formation continue tariff.
+- **A town in the keyword orders by distance.** « BUT informatique Nantes » read Nantes as the académie, so IUT Laval came first.
+  - A town named in the keyword (a town, never an académie or a département) now orders the list by distance, after the typed words.
+  - This applies only when no place is typed. Nothing is filtered.
+- **No car time in town.** Under 20 km of road the duration says « selon la circulation », since the 90-110 km/h hypothesis does not
+  hold in town.
+- **« Pas vos chances » in sight on a phone.** The access tile's fold now opens on « Pas vos chances d'admission : que veulent dire
+  ces deux chiffres ? ».
+- **The map legend outside terminale** says « pas de zone hors terminale ».
+- Red team `scripts/redteam_tour5.py` (RT1-RT10, 21 mutants). The test file is `tests/test_tour5.py`.
+
 
 ## A lighter phone version (owner's choices of 4 December 2026)
 
@@ -6202,3 +6254,26 @@ what it holds. Wide screens are unchanged (every change goes through `narrow()` 
   - AL8 measures the phone and the wide screen in a browser, in the browser suite before each merge and nightly.
   - Test: `tests/test_allege.py`. Six red teams that anchored the moved code read the new anchors.
 
+
+## Pourquoi cette zone ? (owner, 4 December 2026)
+
+Each zone now explains itself, folded under its badge in Mes vœux and on the formation page (« Y entrer », top of the Plan B card;
+the « Votre zone » tile of L'essentiel opens it). The explanation is the zone's own rule, never a second reading:
+
+- **Same ingredients, same functions.** The page re-reads the row's `lec` (the published counts the map and Mes vœux already
+  carry; the Plan B target now carries it too, server and local twin) with the functions that set the zone (`lecAt`, shared with
+  `lire`; `classifyZone`, `zoneOf`, `withinBand`). If that re-reading does not give the zone and the uncertainty the page shows,
+  nothing is printed (`zoneWhyData` returns null).
+- **What it says.** The rate the zone was read on (the pair's line of the formation's own report, its « Autres » line, the official
+  rate, or the estimated access of a bac techno / pro) and the share of admits with the student's mention or lower (with an average:
+  the value the zone keeps, an estimation), each beside its thresholds from `ZONE_RULES`; then the rule that decided (« Donc « Vœu
+  cible » : aucun repère « ambitieux », mais pas les deux repères de la sécurité »); why it is uncertain (the share's interval, or the
+  average's other placement in its band), a small cohort (« jamais comptée comme sécurité solide »), a « large » sécurité; for no
+  zone, why (closed, fewer than 20 candidates, mentions or rate not published). It ends with `ZONE_NOT_CHANCE`.
+- **Printing.** A value is printed with the decimals that keep it on its side of every threshold (69.6 % is never « 70 % »);
+  shares to the tenth, as the tables. The conclusion names the zone as its badge does (an uncertain zone, or a sécurité on a small
+  cohort, is « … incertaine »). The Plan B card no longer says « Bonne nouvelle » of a small-cohort sécurité.
+- **Red team** `scripts/redteam_zone_pourquoi.py` (ZW1-ZW8): crafted rows with an independent share (the truncated normal written
+  again), every reason, rounding at the thresholds, escaping; no explanation when the reading differs; on the warehouse, every row of
+  sampled types for the three bacs, with and without an average, against `journey.stage2` (2,492 rows on 2026-12-04, no difference);
+  the page's wiring; the words (vouvoiement, no chance, sentences of at most 30 words); a browser check (nightly, ZW7); 21 mutants.

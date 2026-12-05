@@ -383,7 +383,7 @@ def page_prog(c: Ctx) -> str:
                                   "REO_NO_ZONE", "reoWhy", "reoCell",
                                   # R6: the list is read in the browser with the average the profile keeps
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
-                                  "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lire", "relireVue",
+                                  "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "relireVue",
                                   "lectureOf", "readList", "voeuxLocal",
                                   "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "zoneBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt", "vxNoms",   # R4 (audit 7: the diploma type) (+ PR T5: the paid badge): zones drawn through the shared helpers
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"

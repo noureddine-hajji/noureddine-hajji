@@ -1,0 +1,61 @@
+# Libraries (owner, 2026-12-04). requirements.txt and pyproject.toml pin every library the server installs, exactly: a Vercel build
+# installs what the test suite ran (a floating opentelemetry-api took the preview down on 2026-12-04). Once a week this workflow
+# installs the LATEST version of every pinned library (duckdb stays exact: the warehouse) in a fresh environment and asks the app
+# every parameter-less route on the committed warehouse (scripts/versions.py --smoke). It never changes a pin and never commits.
+#   - the site would break: the issue « Bibliothèques : une mise à jour casserait le site » is opened (or commented); GitHub e-mails
+#     the owner; green again = closed;
+#   - the site answers and newer versions exist: the issue « Bibliothèques : mises à jour testées » lists them (a pin moves only
+#     in a pull request, whose full suite then runs); none newer = closed.
+name: suptracker-versions
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+concurrency:
+  group: suptracker-versions
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: suptracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the latest versions
+        run: pip install $(python scripts/versions.py --names) httpx
+      - name: Ask the app every route
+        run: python scripts/versions.py --smoke --report "$RUNNER_TEMP/report.md" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Open or update the issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Bibliothèques : une mise à jour casserait le site"
+          body="$RUNNER_TEMP/body.md"
+          { echo "Contrôle hebdomadaire des bibliothèques : $RUN_URL"; echo; cat "$RUNNER_TEMP/report.md" 2>/dev/null || echo "(pas de rapport : l'installation a échoué)"; } > "$body"
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body"; fi
+      - name: Close the issue and list the tested updates
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"Bibliothèques : une mise à jour casserait le site\"" --json number --jq '.[0].number')
+          if [ -n "$num" ]; then gh issue close "$num" --repo "$GITHUB_REPOSITORY" --comment "Les dernières versions fonctionnent de nouveau : $RUN_URL"; fi
+          title="Bibliothèques : mises à jour testées"
+          upd=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -s "$RUNNER_TEMP/report.md" ]; then
+            body="$RUNNER_TEMP/body.md"
+            { echo "Contrôle hebdomadaire des bibliothèques : $RUN_URL"; echo; cat "$RUNNER_TEMP/report.md"; } > "$body"
+            if [ -n "$upd" ]; then gh issue edit "$upd" --repo "$GITHUB_REPOSITORY" --body-file "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body"; fi
+          elif [ -n "$upd" ]; then gh issue close "$upd" --repo "$GITHUB_REPOSITORY" --comment "Les versions figées sont les dernières : $RUN_URL"; fi

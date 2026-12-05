@@ -99,7 +99,7 @@ def top(js: str, name: str) -> str:
 
 JS_NAMES = ("esc", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam",
             "localAverage", "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum",
-            "classifyZone", "isLarge", "seriesPos", "tauxZone", "lire", "relire", "relireVue", "lectureOf", "readList", "carteZonesLocal",
+            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "relire", "relireVue", "lectureOf", "readList", "carteZonesLocal",
             "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
             "zoneBadge", "zoneLegend", "VX_MSG", "zoneTiles")
 DISPATCH = r"""
@@ -346,12 +346,12 @@ def _page_text(js: str) -> str:
 
 
 DISPLAY_SPOTS = (
-    r"zonePillHtml\(target\.zone, false, target\.large && !weak\)",
+    r"zonePillHtml\(target\.zone, weak, target\.large && !weak\)",       # audit 7 round 5: the weak reading, never large
     r"Formation visée\$\{[^\n]*\} : \$\{zoneBadgeOf\(d\.target\)\}",       # PR T4: every zone through zoneBadgeOf (small cohort said)
     r"zoneBadge\(a\.zone, false, a\.large && !a\.uncertain\)",
     r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",
     # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
-    r"\$\{v\.status === \"ok\" \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}\$\{v\.status === \"ok\" \? zoneAxisNote\(v\) : \"\"\}\$\{flags\}",
+    r"\$\{v\.status === \"ok\" \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",
     r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(\"securite\", false, f\.large\)",

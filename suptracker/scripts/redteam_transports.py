@@ -237,7 +237,7 @@ const estimTag = () => '<span class="estim">estimation</span>';
 const frDate = (iso) => iso;
 const villeLabel = (c) => `${c.nom} (${c.dep})`;
 """
-NAMES = ("haversineKm", "trNear", "TR_FUEL_NAMES", "trFuel", "trLand", "trSea", "trCar", "trTrain", "trEuros", "trHours", "trRange", "trFr", "TR_LINKS",
+NAMES = ("TR_VILLE_KM", "haversineKm", "trNear", "TR_FUEL_NAMES", "trFuel", "trLand", "trSea", "trCar", "trTrain", "trEuros", "trHours", "trRange", "trFr", "TR_LINKS",
          "transportsHtml")
 # real places (lat, lon) and whether a car can go between them: the sea or a border = no car estimate
 PLACES = {"Paris": (48.8566, 2.3522), "Lyon": (45.764, 4.8357), "Brest": (48.3904, -4.4861), "Strasbourg": (48.5734, 7.7521),
