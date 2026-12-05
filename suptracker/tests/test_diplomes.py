@@ -15,7 +15,7 @@ from synthetic import cached_build  # noqa: E402
 from synthetic import make_raw  # noqa: E402
 
 REAL_DB = ROOT / "data" / "suptracker.duckdb"
-ALL = {"DP1", "DP2", "DP3", "DP4", "DP5", "DP6", "DP7", "DP8"}
+ALL = {"DP1", "DP2", "DP3", "DP4", "DP5", "DP6", "DP7", "DP8", "DP10", "DP11"}
 
 
 def test_slug_and_academie():
