@@ -1334,7 +1334,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   académie / town / establishment, never by a figure; the median of the official rates is labelled « calcul SupCompass »; `privé
   payant` badge = app.js; a page of one formation is noindex and out of the sitemap. ONE rendering (`diplomes.body`): the server page
   and `#/diplome/…` (`/api/diplome/…` html, as `/api/page`). The map link = the shared-search address with the type and group;
-  the formation page links its page(s) (`/api/formation` `diplomes`, `diplomeLinks`). Red team `redteam_diplomes.py` (DP1-DP9; DP9 nightly).
+  the formation page links its page(s) (`/api/formation` `diplomes`, `diplomeLinks`). Red team `redteam_diplomes.py` (DP1-DP11; DP9 nightly).
+  Search line (owner, 2026-12-05: NO « Diplômes » tab, it would be confused with « Formations »): `#carte-dip` names the page when the
+  kept rows with figures share ONE type + group key (`diplomeOfRows`, offers aside, page n >= 2), else when typed words cover a page's
+  type + group with every group word typed (`diplomeOfWords`, fewest untyped words, tie = none; « montre aussi d'autres diplômes »);
+  the gap is said (paid hidden when that is the whole gap, else « vos critères »); footer link `#/diplomes`. Names put back a
+  capital's accent only when the accented word is more frequent in the campaign's labels (`diplomes.accents`), display only. DP10, DP11.
 - **Phone-light version (owner, 2026-12-04).** On a phone (`narrow()` + `@media (max-width: 720px)` blocks only; wide unchanged)
   blocks FOLD, never go: header tagline hidden; search card (option B) = official rate, « Vos deux spécialités », « Admis avec votre
   mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo, rob)` fold (per-bac rates, jury, offers, robustesse,

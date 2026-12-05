@@ -1328,3 +1328,10 @@ table.dp-table tr.dp-acad th { text-align: left; padding-top: 18px; font-size: v
   table.dp-table td[data-label]:nth-child(n+4)::before { float: none; display: block; max-width: none; margin: 0; }
 }
 table.dp-table .dp-lib { display: block; }
+/* owner, 2026-12-05: the search names the one diploma page its formations belong to: a pale-yellow tile, ink text in both themes
+   (never the selected violet, never the call-to-action yellow) */
+.dp-hint { background: var(--tile-yellow); border: var(--bw) solid var(--edge); border-radius: var(--r-sm); padding: 10px 14px; margin: 8px 0 12px;
+  --ink: var(--paper-ink); --muted: var(--paper-muted); color: var(--paper-ink); }
+.dp-hint p { margin: 0; }
+.dp-hint p + p { margin-top: 4px; }
+.dp-hint a { color: var(--paper-ink); }

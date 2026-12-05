@@ -1792,7 +1792,8 @@ def diplome_api(t: str, g: str):
 
 @app.get("/api/diplomes")
 def diplomes_api():
-    return {"html": DIP.index_body(DIP.catalogue(_con().cursor()))}
+    con = _con().cursor()
+    return {"html": DIP.index_body(DIP.catalogue(con)), "pages": DIP.pages_api(con)}
 
 
 @app.api_route("/kit", methods=["GET", "HEAD"], include_in_schema=False)

@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import statistics
 import unicodedata
+from collections import Counter
 
 from . import carte as CA
 from . import glossary as GL
@@ -70,21 +71,62 @@ def _unique(labels: list[str]) -> dict:
     return out
 
 
+# owner, 2026-12-05: SIES writes capitals without their accent (« Economie et gestion », « Etudes culturelles »). The names a page
+# PRINTS put it back by ONE fixed rule, display only (keys, slugs and the map link keep the published label): a word's unaccented
+# capital takes the accent its lowercase form carries in the campaign's own labels, when that accented form is written MORE often
+# there than the unaccented one (« économie » vs « economie »). Format only: never another word, never a letter but the first.
+WORD = re.compile(r"[^\W\d_]+")
+CAPS = "ÉÈÊËÀÂÎÏÔÛÙÇ"
+
+
+def _fold(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
+
+
+def _words(groups: dict) -> Counter:
+    """Every word of the latest campaign's labels (formation title, mention, group, type), each formation counted once."""
+    seen, out = set(), Counter()
+    for (d, g), rows in groups.items():
+        for x in rows:
+            if x["cod_aff_form"] in seen:
+                continue
+            seen.add(x["cod_aff_form"])
+            for t in (x.get("formation"), x.get("mention"), x.get("groupe"), x.get("groupe2"), d):
+                out.update(WORD.findall(t or ""))
+    return out
+
+
+def accents(label: str, words: Counter) -> str:
+    def one(m):
+        w = m.group(0)
+        if not w[0].isupper() or _fold(w[0]) != w[0]:
+            return w
+        bare, best = words[w.lower()], None
+        for c in CAPS:
+            if _fold(c) == w[0] and words[c.lower() + w[1:].lower()] > max(bare, words[best.lower() + w[1:].lower()] if best else 0):
+                best = c
+        return best + w[1:] if best else w
+    return WORD.sub(one, label)
+
+
 def _build(con) -> dict:
     groups, session = _rows(con)
+    words = _words(groups)
     tslug = _unique(sorted({d for d, _ in groups}))
     pages = {}
     for d in tslug:
         gslug = _unique(sorted({g for t, g in groups if t == d}))
         for g, gs in gslug.items():
-            pages[(tslug[d], gs)] = {"diplome": d, "groupe": g, "slug": (tslug[d], gs), "n": len(groups[(d, g)])}
+            pages[(tslug[d], gs)] = {"diplome": d, "groupe": g, "dnom": accents(d, words), "nom": accents(g, words),
+                                     "slug": (tslug[d], gs), "n": len(groups[(d, g)])}
     figures = {c: dict(zip(("acc_tot", "nb_voe_pp"), r)) for c, *r in con.execute(
         "SELECT cod_aff_form, acc_tot, nb_voe_pp FROM core.formation_year WHERE session = ?", [session]).fetchall()}
     by_label = {(p["diplome"], p["groupe"]): k for k, p in pages.items()}
     by_cod: dict = {}
     for (d, g), rows in sorted(groups.items(), key=lambda kv: (CA.sort_key(kv[0][1]), kv[0][1])):
         for x in rows:
-            by_cod.setdefault(x["cod_aff_form"], []).append({"diplome": d, "groupe": g, "url": url(*by_label[(d, g)])})
+            p = pages[by_label[(d, g)]]
+            by_cod.setdefault(x["cod_aff_form"], []).append({"diplome": d, "groupe": g, "nom": p["nom"], "url": url(*p["slug"])})
     return {"session": session, "pages": pages, "groups": groups, "figures": figures, "by_label": by_label, "by_cod": by_cod}
 
 
@@ -104,10 +146,20 @@ def catalogue(con) -> dict:
     for (d, g), rows in c["groups"].items():
         cods.setdefault(d, set()).update(x["cod_aff_form"] for x in rows)     # a double licence counted once in its type
     for p in c["pages"].values():
-        types.setdefault(p["diplome"], []).append({"groupe": p["groupe"], "url": url(*p["slug"]), "n": p["n"]})
+        types.setdefault(p["diplome"], []).append({"groupe": p["groupe"], "nom": p["nom"], "url": url(*p["slug"]), "n": p["n"],
+                                                   "dnom": p["dnom"]})
     return {"session": c["session"], "types": [
-        {"diplome": d, "n": len(cods[d]), "groupes": sorted(gs, key=lambda x: (CA.sort_key(x["groupe"]), x["groupe"]))}
+        {"diplome": d, "dnom": gs[0]["dnom"], "n": len(cods[d]),
+         "groupes": sorted(gs, key=lambda x: (CA.sort_key(x["groupe"]), x["groupe"]))}
         for d, gs in sorted(types.items(), key=lambda kv: (CA.sort_key(kv[0]), kv[0]))]}
+
+
+def pages_api(con) -> list[dict]:
+    """What the search page needs to name a diploma page (owner, 2026-12-05): the pages of >= INDEX_MIN formations, keyed by the
+    map layer's own (type, group) labels, with the printed name and the count."""
+    return [{"diplome": p["diplome"], "groupe": p["groupe"], "nom": name(p), "url": url(*p["slug"]), "n": p["n"]}
+            for p in sorted(_cat(con)["pages"].values(), key=lambda p: (CA.sort_key(p["diplome"]), CA.sort_key(p["groupe"]), p["groupe"]))
+            if p["n"] >= INDEX_MIN]
 
 
 def sitemap_paths(con) -> list[str]:
@@ -130,7 +182,8 @@ def _voisins(c: dict, d: str, g: str) -> list[dict]:
     if d not in fam:
         return []
     k = CA._dl_discipline(g)
-    out = [{"diplome": t, "groupe": h, "url": url(*c["by_label"][(t, h)]), "n": len(c["groups"][(t, h)])}
+    out = [{"diplome": t, "groupe": h, "dnom": c["pages"][c["by_label"][(t, h)]]["dnom"], "nom": c["pages"][c["by_label"][(t, h)]]["nom"],
+            "url": url(*c["by_label"][(t, h)]), "n": len(c["groups"][(t, h)])}
            for (t, h) in c["groups"] if t in fam and (t, h) != (d, g) and CA._dl_discipline(h) == k]
     return sorted(out, key=lambda x: (fam.index(x["diplome"]), CA.sort_key(x["groupe"])))
 
@@ -153,7 +206,7 @@ def page(con, t: str, g: str) -> dict | None:
                      "precision": x.get("precision")})
     rates = [r["taux"] for r in rows if r["taux"] is not None]
     places = [r["places"] for r in rows if r["places"] is not None]
-    return {"diplome": d, "groupe": grp, "slug": [t, g], "url": url(t, g), "session": c["session"], "formations": rows,
+    return {"diplome": d, "groupe": grp, "dnom": p["dnom"], "nom": p["nom"], "slug": [t, g], "url": url(t, g), "session": c["session"], "formations": rows,
             "n": len(rows), "academies": len({r["academie"] for r in rows if r["academie"]}),
             "places": sum(places) if places else None, "places_n": len(places), "selectives": sum(r["selective"] for r in rows),
             "payants": sum(r["payant"] for r in rows), "taux_median": statistics.median(rates) if rates else None, "taux_n": len(rates),
@@ -168,8 +221,10 @@ def carte_link(d: str, g: str) -> str:
 
 # ------------------------------------------------------------------------- rendering (one source: server page and app)
 def name(d: dict) -> str:
-    """« Licence · Économie et gestion »: the type, then the group (a group already naming its type is not repeated)."""
-    return d["groupe"] if CA.sort_key(d["groupe"]).startswith(CA.sort_key(d["diplome"])) else f"{d['diplome']} · {d['groupe']}"
+    """« Licence · Économie et gestion »: the type, then the group (a group already naming its type is not repeated), with the
+    accents SIES leaves off its capitals (`accents`)."""
+    t, g = d.get("dnom", d["diplome"]), d.get("nom", d["groupe"])
+    return g if CA.sort_key(g).startswith(CA.sort_key(t)) else f"{t} · {g}"
 
 
 def title(d: dict) -> str:
@@ -241,7 +296,7 @@ def body(d: dict) -> str:
                    for v in d["voisins"])
     vois_html = f'<section class="card"><h2>Dans la même discipline</h2><ul>{vois}</ul></section>' if vois else ""
     return f"""<article class="seo dp" data-seo="diplome" data-key="{e(d['slug'][0])}/{e(d['slug'][1])}">
-<section class="card"><p class="small"><a href="/diplomes">Tous les diplômes</a> › {e(d['diplome'])}</p>
+<section class="card"><p class="small"><a href="/diplomes">Tous les diplômes</a> › {e(d.get('dnom', d['diplome']))}</p>
 <h1>{e(name(d))}</h1>
 <p>Toutes les formations de ce diplôme sur Parcoursup en {e(d['session'])}, avec leurs chiffres officiels côte à côte.</p>
 <p class="small"><strong>{e(SEO.CAVEAT)}</strong> Taux d'accès officiel : {e(GL.GLOSSARY["taux_acces"][1])}</p>
@@ -272,9 +327,9 @@ def index_description(c: dict) -> str:
 def index_body(c: dict) -> str:
     e, num = SEO.esc, SEO.num
     secs = "".join(
-        f'<details class="card dp-type"><summary><h2>{e(t["diplome"])}</h2> <span class="muted small">{e(num(t["n"]))} '
+        f'<details class="card dp-type"><summary><h2>{e(t.get("dnom", t["diplome"]))}</h2> <span class="muted small">{e(num(t["n"]))} '
         f'formation{"s" if t["n"] > 1 else ""} · {e(num(len(t["groupes"])))} page{"s" if len(t["groupes"]) > 1 else ""}</span></summary>'
-        f'<ul class="dp-list">' + "".join(f'<li><a href="{e(g["url"])}">{e(g["groupe"])}</a> <span class="muted small">{e(num(g["n"]))}</span></li>'
+        f'<ul class="dp-list">' + "".join(f'<li><a href="{e(g["url"])}">{e(g.get("nom", g["groupe"]))}</a> <span class="muted small">{e(num(g["n"]))}</span></li>'
                                          for g in t["groupes"]) + "</ul></details>"
         for t in c["types"])
     return f"""<article class="seo dp" data-seo="diplomes">

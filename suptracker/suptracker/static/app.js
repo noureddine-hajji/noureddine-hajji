@@ -2484,10 +2484,12 @@ async function viewCarte(dArg, mArg) {
     <p class="small">${!ok && isReo(store.get("profile", null)) ? `Les formations sont placées sans zone. ${REO_NO_ZONE} <a href="#/reorientation">Voir l'accès estimé hors terminale</a>.` : ok ? "Chaque formation est placée et colorée selon votre zone, calculée comme dans « Où je me situe » à partir des admis des campagnes passées : ce ne sont pas des chances d'admission." : `Les formations sont placées sans zone. <a href="#/profil">Indiquez votre bac, vos spécialités et votre mention</a> pour les colorer selon votre zone.`}</p></div>
   <div class="carte-layout carte-layout2">
     <section class="carte-results card" aria-labelledby="carte-h2"><h2 id="carte-h2">Formations trouvées</h2>
+      <div id="carte-dip"></div>
       <p class="muted small" id="carte-count"></p>
       <div id="carte-sel" aria-live="off"></div>
       <div id="carte-items"></div>
       <p class="muted small">Liste : les formations avec des chiffres publiés d'abord, puis${F.autour ? " par distance," : ""} par pertinence de votre recherche s'il y a un mot-clé, puis par nom, jamais par chances. Taux d'accès : officiel (Parcoursup). Par bac : calculé à partir des effectifs publiés dans le rapport du jury de la formation (candidats de terminale en France) ; * = pas de rapport, accès estimé par le site à partir des propositions publiées. Le plus représenté chez les admis : la ligne du rapport (paire de spécialités, série ou spécialité) qui compte le plus d'admis, pour le bac qui en compte le plus. Vos deux spécialités : rapport public du jury de la formation, sinon estimation. Votre moyenne parmi les admis : une fourchette estimée à partir des mentions publiées, pas une chance d'admission (aucun taux d'accès par moyenne n'est publié). Carte : ${CARTE_ATTRIB}. Données : ministère de l'Enseignement supérieur (SIES), session ${esc(session)}${offre ? ` ; apprentissage : cartographie Parcoursup ${esc(offre)}` : ""}.</p>
+      <p class="small cs-diplomes"><a href="#/diplomes">Parcourir la liste des diplômes</a> : une page par diplôme, toutes ses formations en France côte à côte.</p>
     </section>
     <div class="carte-mapcol">
       <div class="legend" id="carte-legend"></div>
@@ -2664,6 +2666,27 @@ async function viewCarte(dArg, mArg) {
     setHtml(document.getElementById("carte-count"), `${fmt(kept.length)} formation${kept.length > 1 ? "s" : ""} correspondant à vos critères · ${fmt(listed.length)} dans la partie visible de la carte${paid
       ? `<br><span class="cs-paid">${fmt(paid)} formation${paid > 1 ? "s" : ""} d'établissements privés payants ${paid > 1 ? "masquées" : "masquée"} — <button type="button" class="linkish" id="cs-paid" data-show-paid>les afficher</button></span>` : ""}`);
     document.querySelectorAll("[data-show-paid]").forEach((pb) => { pb.onclick = showPaid; });
+    // owner, 2026-12-05: the diploma page, when the search's formations all belong to one (diplomeOfRows)
+    // (diplomeOfRows), else the one the typed words name (diplomeOfWords) when the search keeps some of its formations
+    const dk = diplomeOfRows(kept), words = kw ? kw.words : null, token = dk || (words && words.length ? `mots:${words.join(" ")}` : null);
+    carteUI.dk = token;
+    if (!token) setHtml(document.getElementById("carte-dip"), "");
+    else {
+      const has = (f, k) => f.stats !== false && carteGroupes(f).some((g) => `${f.diplome}\u0000${g}` === k);
+      const shownN = kept.filter((f) => f.stats !== false).length;
+      const paidIn = dk ? carteHiddenPaid(shown().filter((f) => has(f, dk)), F, kw) : 0;
+      diplomesCat().then((cat) => {
+        const box = document.getElementById("carte-dip");
+        if (!box || seq !== carteUI.seq || carteUI.dk !== token || $view.dataset.rendered !== "carte") return;
+        let p = dk ? cat.get(dk) : null, mixed = false;
+        if (!p && words) {
+          p = diplomeOfWords(words, cat);
+          if (p && !kept.some((f) => has(f, `${p.diplome}\u0000${p.groupe}`))) p = null;    // none of its formations in the list
+          mixed = !!p;
+        }
+        setHtml(box, diplomeHint(p, shownN, paidIn, mixed));
+      });
+    }
     setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? '<span class="muted">Zones en cours de chargement…</span>' : ok ? [...CARTE_ZONES, "autre"].map((z) => `<span><i class="lg-${z}" style="background:${carteColor(z)}"></i>${esc(carteLabel(z))}${z !== "autre" ? ` (${CARTE_SHAPE[z]})` : ""} : ${fmt(counts[z] || 0)}</span>`).join("") : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
     if (carteUI.map) {
       carteUI.layer.clearLayers();
@@ -8049,7 +8072,54 @@ async function viewInfo(slug, code) {
 const DIPLOME_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // the formation page links its diploma page(s): one, two for a double licence (one per discipline), named by the group
 const diplomeLinks = (ps) => (Array.isArray(ps) ? ps : []).filter((x) => x && /^\/diplome\/[a-z0-9-]+\/[a-z0-9-]+$/.test(x.url))
-  .map((x) => ` · <a href="#${esc(x.url)}">${esc(x.groupe)} partout en France →</a>`).join("");
+  .map((x) => ` · <a href="#${esc(x.url)}">${esc(x.nom || x.groupe)} partout en France →</a>`).join("");
+// owner, 2026-12-05 (instead of a third « Diplômes » tab, which read like « Formations »): when every formation with published
+// figures the search keeps belongs to ONE diploma page, the list names it and links it. The rule: the (type, group) keys each of
+// them carries (a double licence carries two, carteGroupes), intersected; exactly one left, with a page of >= 2 formations
+// (/api/diplomes `pages`). Apprenticeship offers alone never decide. Red team DP10 re-derives it.
+function diplomeOfRows(rows) {
+  let common = null;
+  for (const f of rows) {
+    if (f.stats === false) continue;
+    const ks = carteGroupes(f).map((g) => `${f.diplome}\u0000${g}`);
+    common = common === null ? new Set(ks) : new Set(ks.filter((k) => common.has(k)));
+    if (!common.size) return null;
+  }
+  return common && common.size === 1 ? [...common][0] : null;
+}
+let diplomesP = null;
+const diplomesCat = () => (diplomesP ||= api("/api/diplomes").then((r) => new Map((Array.isArray(r.pages) ? r.pages : [])
+  .filter((p) => p && /^\/diplome\/[a-z0-9-]+\/[a-z0-9-]+$/.test(p.url) && p.n >= 2).map((p) => [`${p.diplome}\u0000${p.groupe}`, p])))
+  .catch(() => { diplomesP = null; return new Map(); }));
+// a typed search (« licence economie gestion ») mixes diplomas: the page whose group's words were ALL typed and whose words
+// (type + group) cover EVERY typed word, the one with the fewest words not typed; a tie names none. Folded words (kwWords), a
+// closed list of small words left out; never a near word.
+const DP_STOP = new Set(["et", "de", "des", "du", "la", "le", "les", "en", "au", "aux", "pour", "sur", "avec", "un", "une"]);
+const dpWords = (x) => kwWords(x).filter((w) => !DP_STOP.has(w));
+function diplomeOfWords(words, cat) {
+  const typed = new Set((words || []).filter((w) => !DP_STOP.has(w)));
+  if (!typed.size) return null;
+  let best = null, bestN = Infinity, tie = false;
+  for (const p of cat.values()) {
+    const g = dpWords(p.groupe), all = new Set([...dpWords(p.diplome), ...g]);
+    if (!g.length || !g.every((w) => typed.has(w)) || ![...typed].every((w) => all.has(w))) continue;
+    const extra = [...all].filter((w) => !typed.has(w)).length;
+    if (extra < bestN) { best = p; bestN = extra; tie = false; } else if (extra === bestN) tie = true;
+  }
+  return tie ? null : best;
+}
+// the line: the page's name and count; when the search shows fewer, why, from the counts only (paid ones hidden, else the
+// criteria); found from typed words among other diplomas: said
+function diplomeHint(p, shown, paidIn, mixed) {
+  if (!p) return "";
+  const more = mixed ? " Votre recherche montre aussi d'autres diplômes : cette page ne garde que celui-ci."
+    : shown >= p.n ? "" : shown + paidIn === p.n
+    ? ` Votre recherche en montre ${fmt(shown)} : ${p.n - shown > 1 ? `les ${fmt(p.n - shown)} autres sont dans des établissements privés payants, masqués ici` : "l'autre est dans un établissement privé payant, masqué ici"}.`
+    : ` Votre recherche en montre ${fmt(shown)} : vos critères écartent les autres.`;
+  return `<div class="dp-hint"><p><strong>${esc(p.nom)} : toutes les formations de France, côte à côte</strong></p>
+    <p>${fmt(p.n)} formations, leur taux d'accès officiel, leurs places et leurs admis, rangés par académie.${more}
+    <a href="#${esc(p.url)}">Voir la page du diplôme →</a></p></div>`;
+}
 async function viewDiplome(t, g) {
   const key = `${t}/${g}`;
   const kept = $view.querySelector('[data-seo="diplome"]');

@@ -6299,3 +6299,22 @@ side. It answers a search drowned in double licences, and brings visitors from s
 - **Red team** `scripts/redteam_diplomes.py` (DP1-DP9): coverage re-derived from the search page's own answer, figures against a
   fresh SQL read and an independent formatter, order and addresses, escaping, the served pages (canonical, ItemList, cache, 404, the
   router), the map link, the twins with app.js, 15 mutants; DP9 (browser, nightly) follows the formation page's link and the map link.
+
+### The search page points to the diploma page (owner, 5 December 2026)
+
+The search page shows a « Diplômes » line instead of a third tab, which would have been confused with « Formations ».
+
+- **When the results are one diploma.** When every formation the search keeps (apprenticeship offers aside) carries the same type and
+  mention group, and that page has at least 2 formations, a pale-yellow block under « Formations trouvées » names it: « Licence ·
+  Économie et gestion : toutes les formations de France, côte à côte », with a link. Typed words alone also name a page when every word
+  of its group was typed and its type and group cover every typed word (the page with the fewest untyped words; a tie names none), and
+  then the block says the search shows other diplomas too. Stop words are left out.
+- **Why the counts differ.** When the search shows fewer formations than the page, the block says why: hidden paid private
+  formations (their count, when that is the whole gap), else « vos critères écartent les autres ».
+- **The list of diplomas.** The search page's footer links « Parcourir la liste des diplômes » (`#/diplomes`). `/api/diplomes` also
+  carries the pages with at least 2 formations (`diplomes.pages_api`), fetched once per visit.
+- **Accents.** SIES writes some capitals without their accent (« Economie », « Etudes »). The pages' names put the accent back when
+  the accented form of the word is the more frequent one in the campaign's own labels (`diplomes.accents`): 20 names on 2026-12-05.
+  Display only: keys, addresses and map links keep the published label.
+- **Red team** DP10 (Node vs an independent oracle on crafted and real row sets, every page's own words, the sentences, escaping, 7
+  page-code mutants) and DP11 (the accents re-derived, only accents change, links unchanged); DP9 checks the line in a browser.

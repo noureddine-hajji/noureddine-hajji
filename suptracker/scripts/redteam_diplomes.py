@@ -29,7 +29,18 @@
       e.g. double licences in the synthetic fixture, is said « n/a »)
   DP9 (--browser): light, dark and phone: one h1, no horizontal scroll, 0 JS errors; the formation page's « … partout en France »
       opens the page inside the app; « Voir sur la carte » opens the search page with the page's formations (paid ones said
-      hidden), its count = the page's free formations
+      hidden), its count = the page's free formations, and the search names the page in its line (« … côte à côte », link)
+  DP10 the search page's line (owner, 2026-12-05, instead of a « Diplômes » tab): app.js diplomeOfRows / diplomeOfWords /
+      diplomeHint run in Node against an independent Python oracle: rows = the intersection of the (type, group) keys of the
+      formations with figures (offers never decide, a double licence carries two), exactly one or nothing; typed words = the page
+      whose group's words were all typed and whose words cover every typed word, fewest untyped words, a tie = none; on real data
+      every page's own rows and every type's rows, and a query built from every page; the line's sentences from the counts only
+      (paid ones, criteria, other diplomas), escaped, no chance, no percent; /api/diplomes `pages` = the pages of >= 2
+      formations, keyed by the layer's labels; the search page carries the box and the « Parcourir la liste des diplômes » link
+  DP11 accents on capitals (display only): every page's printed name re-derived by an independent count of the campaign's words
+      (a capital takes the accent its lowercase word carries more often than not); only accents change (folded names equal,
+      lowercase letters untouched), the key, slug and map link keep the published label; h1, index and formation-page links
+      print the accented name
 """
 from __future__ import annotations
 
@@ -420,6 +431,232 @@ def dp7(c: Ctx):
     return not bad, f"{len(acads)} académies; problems {bad[:3]}"
 
 
+# ------------------------------------------------------------------------------------------------------ DP10 the search line
+def js_block(src: str, name: str) -> str:
+    """One app.js definition, as written: a one-line const, or a function up to its closing brace at the line start."""
+    m = re.search(rf"^(?:async )?function {re.escape(name)}\(.*?^}}\n", src, re.S | re.M)
+    if m:
+        return m.group(0)
+    line = next((ln for ln in src.split("\n") if ln.startswith(f"const {name} ") or ln.startswith(f"let {name} ")), None)
+    if line is None:
+        raise KeyError(name)
+    return line
+
+
+NODE_LINE = r"""
+const [prog, input] = [require('fs').readFileSync(process.argv[1], 'utf8'), JSON.parse(require('fs').readFileSync(0, 'utf8'))];
+const f = new Function(prog + '\nreturn { diplomeOfRows, diplomeOfWords, diplomeHint };')();
+const cat = new Map(input.cat.map((p) => [`${p.diplome}\u0000${p.groupe}`, p]));
+const out = { rows: input.rows.map((rs) => f.diplomeOfRows(rs)), words: input.words.map((w) => { const p = f.diplomeOfWords(w, cat); return p ? p.url : null; }),
+  hints: input.hints.map(([p, a, b, m]) => f.diplomeHint(p, a, b, m)) };
+process.stdout.write(JSON.stringify(out));
+"""
+LINE_NAMES = ["esc", "fmt", "foldText", "kwWords", "carteGroupes", "diplomeOfRows", "DP_STOP", "dpWords", "diplomeOfWords", "diplomeHint"]
+STOP = {"et", "de", "des", "du", "la", "le", "les", "en", "au", "aux", "pour", "sur", "avec", "un", "une"}     # the owner's list, typed here
+
+
+def o_rows(rows: list[dict]):
+    common = None
+    for f in rows:
+        if f.get("stats") is False:
+            continue
+        ks = {f"{f['diplome']}\u0000{g}" for g in [f["groupe"]] + ([f["groupe2"]] if f.get("groupe2") else [])}
+        common = ks if common is None else common & ks
+    return next(iter(common)) if common and len(common) == 1 else None
+
+
+def o_words(s: str) -> list[str]:
+    return [w for w in re.split(r"[^a-z0-9]+", fold(s)) if len(w) > 1]
+
+
+def o_page_of(words: list[str], cat: list[dict]):
+    typed = {w for w in words if w not in STOP}
+    if not typed:
+        return None
+    scored = []
+    for p in cat:
+        g = {w for w in o_words(p["groupe"]) if w not in STOP}
+        allw = g | {w for w in o_words(p["diplome"]) if w not in STOP}
+        if g and g <= typed and typed <= allw:
+            scored.append((len(allw - typed), p["url"]))
+    if not scored:
+        return None
+    best = min(x for x, _ in scored)
+    top = [u for x, u in scored if x == best]
+    return top[0] if len(top) == 1 else None
+
+
+def run_line(c: Ctx, rows, words, hints, cat):
+    prog = "\n".join(js_block(c.js, n) for n in LINE_NAMES)
+    tmp = Path(__file__).with_name(f".dp10_{os.getpid()}.js")
+    tmp.write_text(prog)
+    try:
+        r = nodefile.run(["node", "-e", NODE_LINE, str(tmp)], input=json.dumps({"rows": rows, "words": words, "hints": hints, "cat": cat}),
+                         capture_output=True, text=True, timeout=120)
+    finally:
+        tmp.unlink(missing_ok=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-300:])
+    return json.loads(r.stdout)
+
+
+def _row(d, g, g2=None, stats=True):
+    return {"diplome": d, "groupe": g, "groupe2": g2, "stats": stats}
+
+
+CRAFTED_ROWS = [
+    ([_row("Licence", "Economie et gestion")] * 3, "Licence\u0000Economie et gestion"),
+    ([_row("Licence", "Economie et gestion"), _row("Double licence", "Droit", "Economie et gestion")], None),       # two types
+    ([_row("Double licence", "Droit", "Economie et gestion")] * 2, None),                                         # two keys left
+    ([_row("Double licence", "Droit", "Histoire"), _row("Double licence", "Droit", "Economie et gestion")], "Double licence\u0000Droit"),
+    ([_row("BTS", "Aéronautique"), _row("CAP", "Cuisine", stats=False)], "BTS\u0000Aéronautique"),               # an offer never decides
+    ([_row("CAP", "Cuisine", stats=False)], None), ([], None),
+    ([_row("Licence", "Droit"), _row("Licence", "Economie")], None),
+]
+
+
+# typed words against a crafted catalogue, whatever the data: a tie names none, a word outside the page names none
+CRAFTED_CAT = [{"diplome": "Licence", "groupe": "Droit", "nom": "Licence · Droit", "url": "/diplome/licence/droit", "n": 9},
+               {"diplome": "BUT", "groupe": "Droit", "nom": "BUT · Droit", "url": "/diplome/but/droit", "n": 4},
+               {"diplome": "Licence", "groupe": "Economie et gestion", "nom": "Licence · Économie et gestion", "url": "/diplome/licence/eg", "n": 5}]
+CRAFTED_WORDS = [(["droit"], None), (["licence", "droit"], "/diplome/licence/droit"), (["but", "droit"], "/diplome/but/droit"),
+                 (["economie"], None), (["economie", "gestion"], "/diplome/licence/eg"), (["licence", "economie", "et", "gestion"], "/diplome/licence/eg"),
+                 (["licence", "droit", "histoire"], None)]
+
+
+@check("DP10 the search page names the one diploma page its results belong to: rule, typed words, sentences (Node vs oracle)")
+def dp10(c: Ctx):
+    if not shutil.which("node"):
+        return True, "skipped (node not installed)"
+    bad = []
+    api_pages = c.dp.pages_api(c.con)
+    want = [p for p in pages(c) if p["n"] >= c.dp.INDEX_MIN]
+    if sorted(p["url"] for p in api_pages) != sorted(p["url"] for p in want):
+        bad.append(("api pages", len(api_pages), len(want)))
+    groups, _ = c.dp._rows(c.con)
+    by_url = {q["url"]: q for q in want}
+    for p in api_pages:
+        if (p["diplome"], p["groupe"]) not in groups or p["url"] not in by_url or p["nom"] != c.dp.name(by_url[p["url"]]):
+            bad.append(("api key/name", p["url"]))
+    cat = [{k: p[k] for k in ("diplome", "groupe", "nom", "url", "n")} for p in api_pages]
+    # rows: crafted + every page's own rows + every type's rows (the layer's own fields)
+    lay = lambda xs: [{"diplome": d, "groupe": x["groupe"], "groupe2": x.get("groupe2"), "stats": x.get("stats")} for d, x in xs]  # noqa: E731
+    seen, real_rows = set(), []
+    for (d, g), xs in groups.items():
+        real_rows.append(lay([(d, x) for x in xs]))
+    by_type: dict = {}
+    for (d, g), xs in groups.items():
+        for x in xs:
+            if x["cod_aff_form"] not in seen:
+                seen.add(x["cod_aff_form"])
+                by_type.setdefault(d, []).append((d, x))
+    real_rows += [lay(v) for v in by_type.values()]
+    rows = [r for r, _ in CRAFTED_ROWS] + real_rows
+    # words: every page's own words (its type's first word + its group), small and hostile queries
+    words = [o_words(f"{p['diplome'].split()[0]} {p['groupe']}") for p in cat]
+    words += [[], ["et", "de"], ["licence"], o_words('<script>alert(1)</script>'), o_words("licence economie gestion"), o_words("bts aeronautique")]
+    nom = HOSTILE
+    page_ = {"nom": nom, "n": 93, "url": "/diplome/licence/economie-et-gestion"}
+    hints = [[page_, 93, 0, False], [page_, 81, 12, False], [page_, 80, 12, False], [page_, 92, 1, False], [page_, 500, 0, True], [None, 1, 0, False]]
+    try:
+        js = run_line(c, rows, words, hints, cat)
+    except Exception as e:  # noqa: BLE001
+        return False, f"node: {e}"
+    try:
+        jc = run_line(c, [], [w for w, _ in CRAFTED_WORDS], [], CRAFTED_CAT)["words"]
+    except Exception as e:  # noqa: BLE001
+        return False, f"node: {e}"
+    for (w, want_u), got in zip(CRAFTED_WORDS, jc):
+        if got != want_u or o_page_of(w, CRAFTED_CAT) != want_u:
+            bad.append(("crafted words", w, got))
+    for i, (r, want_k) in enumerate(CRAFTED_ROWS):
+        if js["rows"][i] != want_k:
+            bad.append(("crafted rows", i, js["rows"][i]))
+    for i, r in enumerate(rows):
+        if js["rows"][i] != o_rows(r):
+            bad.append(("rows vs oracle", i, js["rows"][i], o_rows(r)))
+    for i, w in enumerate(words):
+        if js["words"][i] != o_page_of(w, cat):
+            bad.append(("words vs oracle", w, js["words"][i], o_page_of(w, cat)))
+    named = sum(1 for i in range(len(cat)) if js["words"][i] == cat[i]["url"])
+    if c.real:
+        for q, url in (("licence economie gestion", "/diplome/licence/economie-et-gestion"), ("bts aeronautique", "/diplome/bts-btsa-btsm/aeronautique")):
+            if js["words"][len(cat) + 4 + (q.startswith("bts"))] != url:
+                bad.append(("named example", q))
+    h = [text_of(x) for x in js["hints"]]
+    if "<script>" in "".join(js["hints"]) or H.escape(HOSTILE, quote=False) not in H.unescape(js["hints"][0]).replace(HOSTILE, H.escape(HOSTILE, quote=False)):
+        bad.append(("name not escaped",))
+    if "Votre recherche" in h[0] or "12 autres sont dans des établissements privés payants" not in h[1] \
+            or "vos critères écartent" not in h[2] or "l'autre est dans un établissement privé payant" not in h[3] \
+            or "d'autres diplômes" not in h[4] or js["hints"][5] != "":
+        bad.append(("sentences", h[:5]))
+    if any(re.search(r"chance|%|probab", x, re.I) for x in h):
+        bad.append(("chance or percent in the line",))
+    if any(f'href="#{page_["url"]}"' not in x for x in js["hints"][:5]):
+        bad.append(("link",))
+    if '<div id="carte-dip"></div>' not in c.js or "diplomeOfRows(kept)" not in c.js or 'href="#/diplomes">Parcourir la liste des diplômes</a>' not in c.js:
+        bad.append(("search page wiring",))
+    return not bad, (f"{len(rows)} row sets, {len(words)} queries ({named}/{len(cat)} pages named by their own words); "
+                     f"problems {bad[:3]}")
+
+
+# ------------------------------------------------------------------------------------------------------ DP11 accents
+def o_accents(label: str, counts) -> str:
+    def one(m):
+        w = m.group(0)
+        if not w[0].isupper() or fold(w[0]) != w[0].lower():
+            return w
+        bare = counts.get(w.lower(), 0)
+        cands = [(counts.get(a.lower() + w[1:].lower(), 0), a) for a in "ÉÈÊËÀÂÎÏÔÛÙÇ" if fold(a) == w[0].lower()]
+        cands = [x for x in cands if x[0] > bare]
+        return max(cands)[1] + w[1:] if cands else w
+    return re.sub(r"[^\W\d_]+", one, label)
+
+
+@check("DP11 accents on capitals: names re-derived from the campaign's own words, only accents change, keys and links unchanged")
+def dp11(c: Ctx):
+    bad = []
+    groups, _ = c.dp._rows(c.con)
+    counts: dict = {}
+    seen = set()
+    for (d, g), xs in groups.items():
+        for x in xs:
+            if x["cod_aff_form"] in seen:
+                continue
+            seen.add(x["cod_aff_form"])
+            for t in (x.get("formation"), x.get("mention"), x.get("groupe"), x.get("groupe2"), d):
+                for w in re.findall(r"[^\W\d_]+", t or ""):
+                    counts[w] = counts.get(w, 0) + 1
+    changed = 0
+    for p in pages(c):
+        want_g, want_d = o_accents(p["groupe"], counts), o_accents(p["diplome"], counts)
+        if p["nom"] != want_g or p["dnom"] != want_d:
+            bad.append((p["url"], p["nom"], want_g))
+        changed += p["nom"] != p["groupe"]
+        if fold(p["nom"]) != fold(p["groupe"]) or [ch for ch in p["nom"] if ch.islower()] != [ch for ch in p["groupe"] if ch.islower()]:
+            bad.append((p["url"], "more than accents", p["nom"]))
+        if not p["slug"][1].startswith(c.dp.slug(p["groupe"])):
+            bad.append((p["url"], "slug"))
+        if dict(parse_qsl(unquote(p["carte"].split("/#/recherche/", 1)[1]))).get("m") != f"{p['diplome']}::{p['groupe']}":
+            bad.append((p["url"], "map link label"))
+        body = c.dp.body(p)
+        if f"<h1>{H.escape(c.dp.name(p), quote=True)}</h1>" not in body or (p["nom"] != p["groupe"] and p["nom"] not in c.dp.name(p)):
+            bad.append((p["url"], "h1 name"))
+        for x in c.dp.for_formation(c.con, p["formations"][0]["cod"]):
+            if x["groupe"] == p["groupe"] and x["diplome"] == p["diplome"] and x.get("nom") != p["nom"]:
+                bad.append((p["url"], "formation link name"))
+    idx = c.dp.index_body(c.dp.catalogue(c.con))
+    for p in pages(c):
+        if p["nom"] != p["groupe"] and f'>{H.escape(p["nom"], quote=True)}</a>' not in idx:
+            bad.append((p["url"], "index name"))
+    crafted = c.dp.accents("Economie Etudes Ecole eTudes", __import__("collections").Counter({"économie": 3, "economie": 1, "études": 1, "etudes": 1}))
+    if crafted != "Économie Etudes Ecole eTudes":
+        bad.append(("crafted", crafted))
+    if c.real and changed < 10:
+        bad.append(("too few names changed on real data", changed))
+    return not bad, f"{changed} names with an accent put back; problems {bad[:3]}"
+
+
 # ------------------------------------------------------------------------------------------------------ DP8 mutation test
 MUTANTS = [
     ("double licence: second discipline dropped", '[x["groupe"]] + ([x["groupe2"]] if x.get("groupe2") else [])', '[x["groupe"]]', ["DP1"], "groupe2"),
@@ -438,6 +675,19 @@ MUTANTS = [
     ("neighbours of any discipline", "CA._dl_discipline(h) == k]", "True]", ["DP7"], "licence"),
     ("académie always « de »", 'return f"d\'{SEO.esc(lab)}" if', 'return f"de {SEO.esc(lab)}" if False and', ["DP7"], None),
     ("same words without the code", '        if seen[(r["etablissement"], r["ville"], r["formation"], r.get("precision"))] > 1:', "        if False:", ["DP4"], "twins"),
+    ("an accent on a word written without it", "words[c.lower() + w[1:].lower()] > max(bare,", "words[c.lower() + w[1:].lower()] >= max(bare,", ["DP11"], None),
+    ("printed name without the accents", 't, g = d.get("dnom", d["diplome"]), d.get("nom", d["groupe"])', 't, g = d["diplome"], d["groupe"]', ["DP11"], "accent"),
+    ("one-formation pages offered to the search", '            if p["n"] >= INDEX_MIN]', "            ]", ["DP10"], "single"),
+]
+# the search page's line (app.js), each seeded bug run against DP10 with the page code swapped
+JS_MUTANTS = [
+    ("an offer decides", "    if (f.stats === false) continue;\n    const ks = carteGroupes(f)", "    const ks = carteGroupes(f)"),
+    ("union instead of intersection", "new Set(ks.filter((k) => common.has(k)))", "new Set([...common, ...ks])"),
+    ("typed words not all covered", " || ![...typed].every((w) => all.has(w))) continue;", ") continue;"),
+    ("a tie picks one", "return tie ? null : best;", "return best;"),
+    ("any gap blamed on paid ones", ": shown + paidIn === p.n", ": true"),
+    ("other diplomas not said", "const more = mixed ?", "const more = false ?"),
+    ("name not escaped", "<strong>${esc(p.nom)} : toutes", "<strong>${p.nom} : toutes"),
 ]
 
 
@@ -456,6 +706,8 @@ def _present(c: Ctx, need: str | None) -> bool:
         return any(p["payants"] for p in ps)
     if need == "licence":
         return sum(1 for p in ps if p["diplome"] in ("Licence", "Licence Accès Santé (L.AS)", "Double licence")) >= 2
+    if need == "accent":
+        return any(p["nom"] != p["groupe"] for p in ps)
     if need == "twins":
         return any(len({(r["etablissement"], r["ville"], r["formation"], r.get("precision")) for r in p["formations"]}) < p["n"] for p in ps)
     return True
@@ -490,7 +742,21 @@ def dp8(c: Ctx):
         finally:
             c.dp = saved
             sys.modules.pop("suptracker._mutdp", None)
-    n = len(MUTANTS) - len(na)
+    if shutil.which("node"):
+        saved_js = c.js
+        for name, old, new in JS_MUTANTS:
+            if saved_js.count(old) != 1:
+                missed.append(f"{name} (js anchor gone)")
+                continue
+            c.js = saved_js.replace(old, new)
+            try:
+                if _ok(by["DP10"], c):
+                    missed.append(name)
+            finally:
+                c.js = saved_js
+    else:
+        na += [n for n, _, _ in JS_MUTANTS]
+    n = len(MUTANTS) + len(JS_MUTANTS) - len(na)
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; n/a {na}" if na else "") + (f"; missed {missed}" if missed else "")
 
 
@@ -518,6 +784,10 @@ const { chromium, devices } = require('playwright');
   await p.waitForFunction(() => /\d+ formations? correspondant/.test(document.body.innerText) || /Aucune formation/.test(document.body.innerText), null, { timeout: 90000 });
   out.carte = await p.evaluate(() => [(document.body.innerText.match(/(\d+) formations? correspondant/) || [])[1],
     (document.body.innerText.match(/(\d+) formations? d.établissements privés payants masquées/) || [])[1]]);
+  await p.waitForSelector('#carte-dip .dp-hint a', { timeout: 60000 });
+  out.dip = await p.evaluate(() => { const d = document.querySelector('#carte-dip .dp-hint');
+    return [d.querySelector('a').getAttribute('href'), d.querySelector('strong').textContent, d.innerText,
+            !!document.querySelector('a[href="#/diplomes"]'), d.getBoundingClientRect().width <= document.documentElement.clientWidth]; });
   out.errs = errs; console.log(JSON.stringify(out)); await b.close();
 })();
 """
@@ -570,9 +840,14 @@ def dp9(c: Ctx):
     free, paid = p["n"] - p["payants"], p["payants"]
     if m["carte"][0] != str(free) or (paid and m["carte"][1] != str(paid)):
         bad.append(("map", m["carte"], free, paid))
+    href, strong, text, foot, fits = m["dip"]
+    if href != f"#{p['url']}" or not strong.startswith(DP.name(p)) or not foot or not fits:
+        bad.append(("search line", m["dip"]))
+    if paid and f"enmontre{free}:" not in re.sub(r"\s", "", text):
+        bad.append(("search line count", text))
     if m["errs"]:
         bad.append(("errors", m["errs"][:2]))
-    return not bad, f"{p['url']}: map {m['carte']}; problems {bad[:3]}"
+    return not bad, f"{p['url']}: map {m['carte']}; line {strong!r}; problems {bad[:3]}"
 
 
 def run(db: Path | None = None, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:
