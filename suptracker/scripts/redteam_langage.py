@@ -309,7 +309,7 @@ def la3(c: Ctx):
 @check("LA4 'Et maintenant ?' on every decision page, ending with a person to talk to; app routes or https; no figure")
 def la4(c: Ctx):
     probs = []
-    r = node_eval(c.js, ["AIDE_STEP", "NEXT_STEPS", "NEXT_KINDS", "nextSteps", "ROUTE_NAME"],
+    r = node_eval(c.js, ["AIDE_STEP", "NEXT_STEPS", "NEXT_KINDS", "NEXT_SELF", "nextSteps", "ROUTE_NAME"],
                   "{kinds: NEXT_KINDS, routes: Object.keys(ROUTE_NAME), html: Object.fromEntries(NEXT_KINDS.map((k) => [k, nextSteps(k, [{href: 'https://x.test/', text: 'Fiche'}])])), "
                   "items: NEXT_STEPS, aide: AIDE_STEP}")
     if r is None:
@@ -560,8 +560,8 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
     js_mut("legend dropped from Mes vœux", "    ${zoneLegend()}\n", "\n", {"LA3"})
     js_mut("zone pill without its explanation", '"background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>', '"background:${zz.color}">', {"LA3"})
     js_mut("legend without 'jamais une chance'", "ce n'est jamais une chance d'admission.", "c'est un repère.", {"LA3"})
-    js_mut("next steps without a person", "const items = [...(extra || []), ...(NEXT_STEPS[k] || []), aide];",
-           "const items = [...(extra || []), ...(NEXT_STEPS[k] || [])];", {"LA4"})
+    js_mut("next steps without a person", "...(NEXT_STEPS[k] || []).filter((x) => x.href !== NEXT_SELF[kind]), aide];",
+           "...(NEXT_STEPS[k] || []).filter((x) => x.href !== NEXT_SELF[kind])];", {"LA4"})
     js_mut("job page without next steps", '${nextSteps("metier", ', '${("metier", ', {"LA4"})
     js_mut("a step to an unknown route", '{ href: "#/calendrier", text: "Noter les dates de Parcoursup" }],\n  metier',
            '{ href: "#/conseils", text: "Noter les dates de Parcoursup" }],\n  metier', {"LA4"})

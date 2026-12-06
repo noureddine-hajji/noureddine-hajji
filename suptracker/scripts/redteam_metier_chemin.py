@@ -350,12 +350,15 @@ def mq7(c: Ctx):
             if len(rows) < 2:
                 continue
             planted = {rows[0][0]: "Campus <b>planté</b>"}
+            # round 6: the real map now moves more rows to their campus; the others are compared with no campus map at all
+            CA.ville_cours = lambda con: {}
+            base = {r[0]: r[2] for r in PA.entry_formations(c.con, k, c.latest)}
             CA.ville_cours = lambda con, p=planted: p
             got = {r[0]: r[2] for r in PA.entry_formations(c.con, k, c.latest)}
             CA.ville_cours = saved
             if got.get(rows[0][0]) != "Campus <b>planté</b>":
                 bad.append(f"{k}: the planted campus is not the row's town ({got.get(rows[0][0])!r})")
-            if any(got.get(r[0]) != r[2] for r in rows[1:]):
+            if any(got.get(r[0]) != base.get(r[0]) for r in rows[1:]):
                 bad.append(f"{k}: another row's town changed")
             break
         else:

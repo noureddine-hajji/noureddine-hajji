@@ -373,7 +373,7 @@ def mutants(js: str, css: str):
     yield "RQ5", "draft collision filled (Codex)", dict(js=_mut(js, '  if (!fill) return "";', ""))
     yield "RQ5", "draft flag dropped (Codex)", dict(js=_mut(js, 'fd.get("spe2"), p.spe1, !!raw)', 'fd.get("spe2"), p.spe1)'))
     yield "RQ3", "names not told apart", dict(js=_mut(js, "const named = vs.map((v) => [v, base.get(v.etablissement || \"\") > 1", "const named = vs.map((v) => [v, false"))
-    yield "RQ3", "no code on a tie", dict(js=_mut(js, "again.get(t) > 1 ? `${t} (code ${v.cod_aff_form})` : t", "t"))
+    yield "RQ3", "no code on a tie", dict(js=_mut(js, "last.get(t) > 1 ? `${t} (code ${v.cod_aff_form})` : t", "t"))
     yield "RQ3", "Mes vœux rows by establishment", dict(js=_mut(js, "noms = vxNoms(d.voeux.filter((v) => v.status !== \"absente\"));", "noms = {};"))
     yield "RQ3", "shared list by establishment", dict(js=_mut(js, "${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class=\"muted small\">${filiTxt(v)}${esc(v.filiere || v.formation", "${esc(v.etablissement)}</a><div class=\"muted small\">${filiTxt(v)}${esc(v.filiere || v.formation"))
     yield "RQ3", "reason dropped", dict(js=_mut(js, '.replace("être regroupée", "être regroupées") : ABSENTE_POURQUOI}. ', '.replace("être regroupée", "être regroupées") : ""}. '))
