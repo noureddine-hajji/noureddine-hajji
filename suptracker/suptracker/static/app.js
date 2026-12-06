@@ -8088,6 +8088,13 @@ function upJuryTop(v) {
 }
 // the profile's figure, short: the SAME figure as Mes vœux (dblParts / the report line / the zone's estimate, reoParts outside
 // terminale), its source in two words; every computed one keeps its estimTag
+// A6 (Codex): the official access rate of a row, where each list route puts it: outside terminale inside the row's
+// `reorientation` block (/api/reorientation/voeux), else the bac général rate or the all-bacs rate, as Mes vœux prints it
+function upOfficiel(v, serie, reo) {
+  if (reo) return v.reorientation ? v.reorientation.taux_acces_ens : null;
+  return serie === "bg" ? v.taux_acces_ens : v.taux_acces_all;
+}
+
 function upFig(v, prof, reo) {
   const tag = (kind, txt) => (kind === "estimation" ? estimTag("", true, true) : `<div class="muted small">${esc(txt)}</div>`);
   if (reo) {
@@ -8145,7 +8152,7 @@ async function viewUnePage() {
   const rows = d.voeux.map((v) => {
     if (v.status === "absente" || (reo && v.status !== "ok")) return `<tr><td data-label="Formation" colspan="${reo ? 4 : 5}"><span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span></td></tr>`;
     const name = `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small up-what">${filiTxt(v)}${esc(v.filiere || v.formation || "")}${v.complement ? ` · ${esc(v.complement)}` : ""}${v.ville ? ` · ${esc(v.ville)}` : ""}</div>${paidBadge(v)}`;
-    const off = reo ? v.taux_acces_ens : serie === "bg" ? v.taux_acces_ens : v.taux_acces_all;
+    const off = upOfficiel(v, serie, reo);
     const fig = upFig(v, prof, reo);
     return `<tr><td data-label="Formation">${name}</td>${reo ? "" : `<td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v, true) : zoneBadge(v.zone, v.uncertain, v.large)}</td>`}
       <td class="num" data-label="Taux d'accès officiel">${v.status === "ok" && isNum(off) ? `${fmt(off)} %` : "—"}</td>

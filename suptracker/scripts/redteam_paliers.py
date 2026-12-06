@@ -173,6 +173,13 @@ FILES = {
     "tests/test_other.py": "import redteam_other as R\n",
     "tests/test_release.py": "X = 1\n",
     "tests/test_shards.py": "X = 1\n",
+    # an asset blast.py does not read (Codex): the red team naming the stylesheet and the test naming it directly are selected
+    "scripts/redteam_print.py": 'CSS = STATIC / "style.css"\n',
+    "scripts/redteam_font.py": 'CSS = "other.css"\n',
+    "tests/test_print.py": "import redteam_print as R\n",
+    "tests/test_font.py": "import redteam_font as R\n",
+    "tests/test_css.py": 'P = "static/style.css"\n',
+    "suptracker/static/style.css": "body { color: black; }\n",
 }
 
 
@@ -195,6 +202,7 @@ def crafted(d: Path) -> tuple[str, str]:
     (d / "suptracker" / "suptracker" / "static" / "app.js").write_text(APP_2)
     (d / "suptracker" / "scripts" / "redteam_edited.py").write_text("X = 2\n")
     (d / "suptracker" / "tests" / "test_direct.py").write_text("X = 2\n")
+    (d / "suptracker" / "suptracker" / "static" / "style.css").write_text("body { color: red; }\n")
     g("commit", "-qam", "push")
     return before, g("rev-parse", "HEAD").stdout.strip()
 
@@ -205,17 +213,18 @@ def selection_problems(T) -> list[str]:
         before, after = crafted(d)
         paths = T.changed(before, after, cwd=d)
         got = set(T.selection(before, after, paths, root=d / "suptracker", cwd=d))
-    want = {"tests/test_change.py", "tests/test_edited.py", "tests/test_direct.py", "tests/test_release.py", "tests/test_shards.py"}
+    want = {"tests/test_change.py", "tests/test_edited.py", "tests/test_direct.py", "tests/test_release.py", "tests/test_shards.py",
+            "tests/test_print.py", "tests/test_css.py"}
     bad = []
     if want - got:
         bad.append(f"missing {sorted(want - got)}")
-    for f in ("tests/test_other.py", "tests/test_keep.py"):
+    for f in ("tests/test_other.py", "tests/test_keep.py", "tests/test_font.py"):
         if f in got:
             bad.append(f"selected {f}")
     return bad
 
 
-@check("TI3 the selection on a crafted repository: the push's own readers, edited tests and red teams, ALWAYS; nothing else")
+@check("TI3 the selection on a crafted repository: the push's own readers, edited tests and red teams, a stylesheet's readers, ALWAYS; nothing else")
 def ti3(c: Ctx):
     bad = selection_problems(c.mod())
     return not bad, f"problems {bad}"
@@ -331,6 +340,7 @@ def ti6(c: Ctx):
         "edited test file ignored": (_m(src, '        if re.fullmatch(r"tests/test_\\w+\\.py", rel):\n            files.add(rel)\n',
                                         '        if False:\n            files.add(rel)\n'), selection_problems),
         "edited red team ignored": (_m(src, '        elif re.fullmatch(r"scripts/\\w+\\.py", rel):', '        elif False:'), selection_problems),
+        "stylesheet readers ignored": (_m(src, "            files |= asset_readers(Path(rel).name, root)\n", "            pass\n"), selection_problems),
         "readers ignored": (_m(src, "    files |= set(blast.tests_for(hits, root))\n", ""), selection_problems),
         "build.py not broad": (_m(src, "(build|harmonize|", "(harmonize|"), decision_problems),
         "draft ignored": (_m(src, '    if event != "pull_request" or not draft:', '    if event != "pull_request":'), decision_problems),

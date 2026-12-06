@@ -1433,7 +1433,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `/api/projet/liste` are private POST routes (no-store). Red team `redteam_clair.py` (MC1-MC13; MC11 browser, nightly; MC13 real).
 - **Three test tiers (sprint A5, owner 2026-12-06).** `scripts/tiers.py`, run by the CI's `plan` job on the HEAD commit, picks the tier:
   « rapide » for a push to a DRAFT pull request (the push's own diff `before..after`: blast.py's readers, certain and possible, the
-  edited test files, the test files importing an edited script, + `ALWAYS`; timed files on their own runner; browser red teams =
+  edited test files, the test files importing an edited script, the readers of an edited stylesheet / page shell / asset
+  (test files and red teams NAMING the file, `asset_readers`: Codex), + `ALWAYS`; timed files on their own runner; browser red teams =
   nightly `SUITE` ∩ selection), « complet » otherwise (ready PR, `ready_for_review`, weekly main, manual) and for a draft push touching
   a `BROAD` path (build, synthetic fixture, sharding, requirements, the workflow, a warehouse); « nuit » = the nightly browser run.
   Only « complet » writes the `test` check (a failed plan makes it red); « rapide » answers « tests rapides ». Fixing a red PR:
@@ -1448,7 +1449,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   + `upJuryTop` (highest published weight, ties kept), « Avant de confirmer », next verified step, questions, QR of the shared list,
   profile in it only if ticked); same request as Mes vœux, none without a profile, the average printed only if ticked; outside
   terminale the reorientation estimate, no zone. Print sizes are `--fs-*` tokens rescaled inside `.up-page`. Red team
-  `redteam_unepage.py` (UP1-UP6; UP6 nightly: one printed page for bg, bt, reo).
+  `redteam_unepage.py` (UP1-UP6; UP6 nightly: one printed page for bg, bt, reo). Outside terminale the official rate is
+  `v.reorientation.taux_acces_ens` (`upOfficiel`; the reorientation route has no top-level rate: Codex).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

@@ -6571,7 +6571,10 @@ job and 3 browser runners. The CI now has three tiers, chosen by `scripts/tiers.
 concerns. The selection takes:
 - the red teams and test files `blast.py` finds reading the touched code, « certain » and « possible »;
 - the test files the push edits;
-- the test files importing a script the push edits.
+- the test files importing a script the push edits;
+- for a stylesheet, the page shell or another asset blast.py does not read: the test files naming it and the test files
+  of the red teams naming it (a `style.css` change selects about 30 files, `test_design.py` and `test_unepage.py` among
+  them).
 
 The timed files get their own runner. The browser red teams are those of the nightly `SUITE` whose test file is
 selected. Runners: one per ~3,000 planned seconds (at most 8), and at most 3 browser runners.
@@ -6586,9 +6589,9 @@ the fixes (each push runs « rapide »), then mark it ready: the whole suite run
 **Red team.** `scripts/redteam_paliers.py` (TI1-TI7, `tests/test_paliers.py`) checks:
 - the workflow wiring (the `test` gate never written by « rapide », plan outputs through `env`);
 - the decision;
-- the selection on a crafted two-commit repository;
+- the selection on a crafted two-commit repository (a stylesheet's readers included);
 - the plan's parts and the GitHub outputs;
-- 16 seeded bugs, every one caught.
+- 17 seeded bugs, every one caught.
 
 ## My list on one page, and what the juries look at (sprint A6, owner, 6 December 2026)
 

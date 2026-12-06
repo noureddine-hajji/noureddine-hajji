@@ -4,7 +4,8 @@
 
 1. « rapide » — a push to a DRAFT pull request: only the test files that read what the push changed (blast.py's
    readers of the touched code, « certain » and « possible », the test files and red teams the push edited, the test
-   files that import an edited script), plus ALWAYS (the release and shard tables). The diff is the push's own
+   files that import an edited script, the readers of an edited stylesheet, page shell or other asset: test files and red
+   teams naming the file), plus ALWAYS (the release and shard tables). The diff is the push's own
    (`before..after`), so a fix round runs the few files it concerns.
 2. « complet » — a pull request that is ready for review (opened ready, `ready_for_review`, any push after), main's
    weekly run and a manual run: every shard, the timed job and the browser checks, as before. A PR is merged only on a
@@ -72,11 +73,27 @@ def selection(base: str, head: str, paths: list[str], root: Path = ROOT, cwd: Pa
         if re.fullmatch(r"tests/test_\w+\.py", rel):
             files.add(rel)
         elif re.fullmatch(r"scripts/\w+\.py", rel):
-            stem = Path(rel).stem
-            for t in sorted(root.glob("tests/test_*.py")):
-                if re.search(rf"\b{re.escape(stem)}\b", t.read_text(encoding="utf-8")):
-                    files.add(str(t.relative_to(root)))
+            files |= importers(Path(rel).stem, root)
+        elif not rel.endswith((".py", ".js")) and not rel.startswith(("tests/", "scripts/", "data/")):
+            files |= asset_readers(Path(rel).name, root)
     return sorted(f for f in files if (root / f).exists())
+
+
+def importers(stem: str, root: Path) -> set[str]:
+    """The test files naming a script (they import it or run it)."""
+    return {str(t.relative_to(root)) for t in sorted(root.glob("tests/test_*.py"))
+            if re.search(rf"\b{re.escape(stem)}\b", t.read_text(encoding="utf-8"))}
+
+
+def asset_readers(name: str, root: Path) -> set[str]:
+    """A file blast.py does not read (a stylesheet, the page shell, a font; Codex): the test files naming it, and the test
+    files of every red team naming it."""
+    pat = re.compile(rf"(?<![\w.-]){re.escape(name)}(?![\w-])")
+    out = {str(t.relative_to(root)) for t in sorted(root.glob("tests/test_*.py")) if pat.search(t.read_text(encoding="utf-8"))}
+    for sc in sorted(root.glob("scripts/*.py")):
+        if pat.search(sc.read_text(encoding="utf-8")):
+            out |= importers(sc.stem, root)
+    return out
 
 
 def browser_names(tests: list[str], suite: dict) -> list[str]:

@@ -152,6 +152,9 @@ def up1(c: Ctx):
             bad.append(f"{path} {r.status_code}")
             continue
         for v in r.json()["voeux"]:
+            # UP3's fixtures mirror where each route puts the official rate (Codex: outside terminale, only inside `reorientation`)
+            if path.startswith("/api/reorientation") and v.get("status") == "ok" and ("taux_acces_ens" in v or "taux_acces_ens" not in (v.get("reorientation") or {})):
+                bad.append(f"{path} {v['cod_aff_form']}: the official rate is not where UP3 reads it")
             if v.get("jury") != full.get(v["cod_aff_form"]):
                 bad.append(f"{path} {v['cod_aff_form']}: {v.get('jury')} != {full.get(v['cod_aff_form'])}")
     return not bad, f"{len(avec)} codes with a grid, {len(sans)} without, routes read; {bad[:4]}"
@@ -265,12 +268,12 @@ def up2(c: Ctx):
 # ------------------------------------------------------------------------------------------------------ UP3 figures
 FIG_PROG = r"""
 const META = { jury: IN.meta };
-const out = IN.rows.map(([v, prof, reo]) => ({ top: upJuryTop(v), fig: upFig(v, prof, reo),
+const out = IN.rows.map(([v, prof, reo]) => ({ top: upJuryTop(v), fig: upFig(v, prof, reo), off: upOfficiel(v, prof.serie, reo),
   mv: reo ? reoCell(v.reorientation) : v.status !== "ok" ? "—" : prof.serie === "bg" ? dblFigure(v) : vxVoieFigure(v, prof) }));
 process.stdout.write(JSON.stringify(out));
 """
 FIG_NAMES = ("esc", "fmt", "isNum", "pct1", "ZERO_RARE", "ESTIM_DEF", "estimTag", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "rpLabel", "dblParts", "dblFigure",
-             "zeroPublieTxt", "voieFigure", "vxVoieFigure", "reoWhy", "reoParts", "reoCell", "upJuryTop", "upFig")
+             "zeroPublieTxt", "voieFigure", "vxVoieFigure", "reoWhy", "reoParts", "reoCell", "upJuryTop", "upFig", "upOfficiel")
 
 
 def lead(html: str) -> str:
@@ -283,7 +286,9 @@ def lead(html: str) -> str:
 def fig_cases():
     bg = {"serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab"}
     bt = {"serie": "bt", "voie": "stmg_merc", "mention": "ab"}
-    base = {"status": "ok", "cod_aff_form": "1", "taux_acces_ens": 62.0}
+    base = {"status": "ok", "cod_aff_form": "1", "taux_acces_ens": 62.0, "taux_acces_all": 58.0}
+    # outside terminale, rows as /api/reorientation/voeux serves them: the official rate only inside `reorientation` (Codex)
+    reo_base = {"status": "ok", "cod_aff_form": "1"}
     rap = {"taux": 41.7, "en_position": 20, "confirmes": 48, "session": 2025, "source": "doublette", "libelle": "Mathématiques/SES"}
     return [
         [{**base, "jury": [30, 0, 30, 30, 10]}, bg, False],                                       # tie: three fields
@@ -296,8 +301,8 @@ def fig_cases():
         [{**base, "jury": None, "zero_publie": {"candidats": 12, "session": 2025}}, bt, False],
         [{**base, "jury": None}, bt, False],                                                        # the zone's estimate
         [{**base, "jury": None, "taux_acces_ens": None}, bt, False],
-        [{**base, "jury": None, "reorientation": {"acces_estime": 33.3, "propositions": 10, "candidats": 40}}, {"statut": "reorientation"}, True],
-        [{**base, "jury": None, "reorientation": {"acces_estime": None, "candidats": 5}}, {"statut": "reorientation"}, True],
+        [{**reo_base, "jury": None, "reorientation": {"acces_estime": 33.3, "propositions": 10, "candidats": 40, "taux_acces_ens": 47.0}}, {"statut": "reorientation"}, True],
+        [{**reo_base, "jury": None, "reorientation": {"acces_estime": None, "candidats": 5, "taux_acces_ens": 81.5}}, {"statut": "reorientation"}, True],
         [{**base, "status": "non_situe", "jury": None}, bg, False],
     ]
 
@@ -312,7 +317,10 @@ def fig_problems(c: Ctx) -> list[str]:
         bad.append(f"top: {tops[2]!r} / {tops[3]!r}")
     if tops[1] != "grille non publiée":
         bad.append(f"no grid: {tops[1]!r}")
-    for i, (o, case) in enumerate(zip(out, fig_cases())):
+    for i, (o, (v, prof, reo)) in enumerate(zip(out, fig_cases())):
+        want = (v.get("reorientation") or {}).get("taux_acces_ens") if reo else v.get("taux_acces_ens") if prof.get("serie") == "bg" else v.get("taux_acces_all")
+        if o["off"] != want:
+            bad.append(f"case {i}: official rate {o['off']!r} != {want!r} (where the route puts it)")
         if lead(o["fig"]) != lead(o["mv"]):
             bad.append(f"case {i}: {lead(o['fig'])!r} != Mes vœux {lead(o['mv'])!r}")
         est_mv, est_up = "estimation" in text(o["mv"]), "estimation" in text(o["fig"])
@@ -396,6 +404,7 @@ def mutants():
         ("card gone from the reo view", "js", "${juryListeCard(d.voeux)}${robVoeuxCard(d.voeux)}", "${robVoeuxCard(d.voeux)}", "UP2"),
         ("top field = first, not ties", "js", "return w.filter(([, x]) => x === m).map(([t]) => esc(t)).join(\", \")",
          "return w.filter(([, x]) => x === m).slice(0, 1).map(([t]) => esc(t)).join(\", \")", "UP3"),
+        ("reo official rate read at the top level", "js", "  if (reo) return v.reorientation ? v.reorientation.taux_acces_ens : null;", "  if (reo) return v.taux_acces_ens;", "UP3"),
         ("estimate unlabelled", "js", "  return `${pct1(v.taux_acces_ens)}${tag(\"estimation\")}`;\n}", "  return `${pct1(v.taux_acces_ens)}`;\n}", "UP3"),
         ("semblable read as published", "js", "return !p ? \"—\" : p.v === \"—\" ? `—<div class=\"muted small\">pas de ligne dans le rapport</div>` : `${p.v}${tag(p.kind, \"rapport public\")}`;",
          "return !p ? \"—\" : p.v === \"—\" ? `—<div class=\"muted small\">pas de ligne dans le rapport</div>` : `${p.v}${tag(\"publie\", \"rapport public\")}`;", "UP3"),
