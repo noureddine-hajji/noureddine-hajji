@@ -635,7 +635,7 @@ def le6(c: Ctx):
 
 # ------------------------------------------------------------------ LE7 wiring and wording
 ANCHORS = ("const d = this.data && !this.data.error ? voeuxLocal(this.data, prof) : this.data;",
-           "api(`/api/voeux?${k}`)).then((d) => { if (this.key === k) { this.data = d; this.render(); } })",
+           "api(`/api/voeux?${k}`)).then((d) => { if (this.key === k) { this.data = d; this.render(); guideCardRefresh(); } })",   # round 7: the guide card re-reads it through voeuxLocal (guideBarLecture)
            "try { d = voeuxLocal(await req, prof); }",
            "d = zoned ? voeuxLocal(await api(`/api/voeux?${vxQuery(ids, prof)}`), prof)",
            "stage2Local(await api(`/api/journey/stage2?",
