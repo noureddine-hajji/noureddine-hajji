@@ -61,6 +61,15 @@ def esc(s) -> str:
     return html.escape("" if s is None else str(s), quote=True)
 
 
+def rupture_ligne() -> str:
+    """Sprint A3: the access rate's change of calculation, in one line (the campaign read from config.RUPTURES)."""
+    ys = [y for y in config.RUPTURES.get("taux_acces_ens", ()) if min(config.YEARS) < y <= max(config.YEARS)]
+    if not ys:
+        return ""
+    return (f"<li>Le taux d'accès officiel n'est plus calculé de la même façon depuis {max(ys)}. "
+            f"SupCompass ne compare pas les taux de {max(ys)} à ceux d'avant.</li>\n")
+
+
 def page() -> str:
     return f"""<h1>Nos chiffres et ceux de Parcoursup</h1>
 <p>Sur la fiche de chaque formation, Parcoursup publie ses propres chiffres. SupCompass part des mêmes données publiques. Voici
@@ -92,7 +101,7 @@ effectifs.</li>
 <li>Ils ne portent pas toujours sur la même année. SupCompass indique l'année de chaque chiffre.</li>
 <li>Le taux d'accès officiel est repris tel quel. Nos estimations sont signalées comme telles.</li>
 <li>Le bloc « selon mon profil » de la fiche et nos repères ne sont pas calculés de la même façon.</li>
-</ul>
+{rupture_ligne()}</ul>
 {nouvelle_campagne()}
 <p>En cas de doute, la fiche Parcoursup de la formation fait foi. Pour en parler à quelqu'un, voyez
 <a href="/#/info/aide">Se faire aider</a>.</p>

@@ -285,7 +285,11 @@ def sl4(c: Ctx):
     # independent: the same next-campaign confirmation, keyed by the stated rule
     ref = Counter()
     hit = Counter()
-    for t in (2024, 2025):
+    # sprint A3: the two latest transitions inside ONE calculation of the access rate (the red team's own reading of
+    # config.RUPTURES, the first campaigns of a new calculation)
+    from suptracker import config as CFG
+    brk = CFG.RUPTURES.get("taux_acces_ens", ())
+    for t in [t for t in CFG.YEARS if t - 1 in CFG.YEARS and not any(t - 1 < b <= t for b in brk)][-2:]:
         for years in small.values():
             if t not in years or t - 1 not in years:
                 continue
@@ -481,8 +485,8 @@ MUTANTS = [
     ("voeux", "information as an alert", '            msgs.append(("info", "aucune_securite_large"))', '            msgs.append(("warn", "aucune_securite_large"))', "SL3"),
     ("calibration", "stability not measured apart", '    return (p + "securite_large", False) if z.get("large") else (p + z["zone"], bool(z.get("uncertain")))',
      '    return (p + z["zone"], bool(z.get("uncertain")))', "SL4"),
-    ("calibration", "large read on the point", '    return {**z, "large": J.is_large(z["zone"], z["uncertain"], taux, rd["ci_zone"][0])}',
-     '    return {**z, "large": J.is_large(z["zone"], z["uncertain"], taux, rd["cdf_zone"])}', "SL4"),
+    ("calibration", "large read on the point", '    return {**z, "large": serie == "bg" and J.is_large(z["zone"], z["uncertain"], taux, rd["ci_zone"][0])}',
+     '    return {**z, "large": serie == "bg" and J.is_large(z["zone"], z["uncertain"], taux, rd["cdf_zone"])}', "SL4"),
     ("planb", "Plan B view drops the flag", '"zone", "uncertain", "large",\n            "taux_acces_ens", "taux_zone"', '"zone", "uncertain",\n            "taux_acces_ens", "taux_zone"', "SL6"),
     ("carte", "map answer drops the flag", '    return {"zones": out, "larges": sorted(larges), ', '    return {"zones": out, ', "SL6"),
     ("js", "page twin ignores the uniform hypothesis", "const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]) && isLarge(zone, uncertain, taux, loU);",

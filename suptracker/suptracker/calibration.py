@@ -39,11 +39,21 @@ LEVEL = 0.80                       # nominal coverage of the ranges
 Q_LO, Q_HI = (1 - LEVEL) / 2, 1 - (1 - LEVEL) / 2
 HOLDOUT = config.LATEST_YEAR                           # the latest campaign, forecast without being seen
 CALIBRATION_TARGETS = (HOLDOUT - 2, HOLDOUT - 1)      # transitions used to set the ranges before the hold-out
-PERSISTENCE_TARGETS = (HOLDOUT - 1, HOLDOUT)          # zone stability: the two latest transitions
+# Sprint A3 (owner, 2026-12-05): the access rate changed calculation (config.RUPTURES). Its forecast, its errors and the zone
+# stability never cross the break: only transitions inside one calculation are measured, a forecast reads only the campaigns
+# published like the latest one, and the hold-out of the RATE is the latest transition inside one calculation (the share of
+# admits by mention is not concerned: it keeps HOLDOUT and CALIBRATION_TARGETS).
+TAUX = "taux_acces_ens"
+TAUX_TARGETS = config.transitions(TAUX)               # every measurable transition of the access rate
+TAUX_HOLDOUT = TAUX_TARGETS[-1] if len(TAUX_TARGETS) > 1 else None      # forecast without being seen
+TAUX_CALIB = TAUX_TARGETS[:-1][-2:] if TAUX_HOLDOUT else ()             # set the ranges before the hold-out
+PERSISTENCE_TARGETS = TAUX_TARGETS[-2:]               # zone stability: the two latest transitions inside one calculation
 SIZE_BUCKETS = ((0, 30, "moins de 30 admis"), (30, 100, "30 à 99 admis"), (100, 10 ** 9, "100 admis ou plus"))
 MIN_STRATUM = 30                   # fewer errors than this in a stratum: use the pooled errors
 PREDICTORS = ("derniere", "moyenne_2", "moyenne")
 MENTIONS = J.MENTIONS[:4]          # the mentions a student can choose
+VOIES_EST = ("bt", "bp")           # the routes whose zone reads an ESTIMATED access rate (journey.series_access_sql)
+STRATE_MIN = 100                   # sprint A3: a stability printed per stratum needs this many measured zones
 
 
 def quantile(xs: list[float], q: float) -> float:
@@ -66,17 +76,22 @@ def load(con) -> dict:
     margins of the mention x series table (for the bac-général zone, as "Mon parcours" reads it)."""
     cols = ", ".join(f"fy.acc_{m}" for m in J.MENTIONS)
     marg = ", ".join(f"fy.{k}" for k in J.BG_KEYS)
+    # sprint A3: what stage 2 reads for a bac techno / pro student (estimated access of the route, its candidates, the
+    # calling groups), so the stability of THEIR zones is measured with the reading the page shows
+    voies = ", ".join(f"{J.series_access_sql(v)}, {J.series_candidates_sql(v)}" for v in VOIES_EST)
     rows = con.execute(f"""SELECT l.lineage_id, fy.session, fy.cod_aff_form, fy.taux_acces_ens, fy.select_form,
-                                  fy.acc_neobac, {cols}, {marg}
+                                  fy.acc_neobac, fy.lib_grp1, fy.lib_grp2, fy.lib_grp3, {voies}, {cols}, {marg}
                            FROM core.formation_year fy JOIN core.lineage l USING (session, cod_aff_form)""").fetchall()
     out = defaultdict(dict)
     nm = len(J.MENTIONS)
     for r in rows:
-        lid, s, cod, t, sel, neo, *rest = r
+        lid, s, cod, t, sel, neo, g1, g2, g3, a_bt, c_bt, a_bp, c_bp, *rest = r
         acc, mg = rest[:nm], rest[nm:]
         counts = dict(zip(J.MENTIONS, [a or 0 for a in acc]))
         out[lid][s] = {"cod": cod, "taux": t, "selective": sel == "formation sélective", "counts": counts,
-                       "margins": dict(zip(J.BG_KEYS, mg)), "neobac": neo}
+                       "margins": dict(zip(J.BG_KEYS, mg)), "neobac": neo,
+                       "groupes": {"lib_grp1": g1, "lib_grp2": g2, "lib_grp3": g3},
+                       "acces": {"bt": a_bt, "bp": a_bp}, "candidats": {"bt": c_bt, "bp": c_bp}}
     return out
 
 
@@ -99,14 +114,23 @@ def taux_stratum(selective: bool, n_hist: int) -> str:
     return f"{'sélective' if selective else 'non sélective'} · {min(n_hist, 3)}{'+' if n_hist >= 3 else ''} campagne(s)"
 
 
+def taux_hist(years: dict, target: int) -> list[float]:
+    """The published access rates a forecast of `target` may read: the campaigns before it calculated like the one just
+    before it (sprint A3: a rate of another calculation is another indicator)."""
+    return [years[s]["taux"] for s in sorted(years)
+            if s < target and years[s]["taux"] is not None and config.meme_calcul(TAUX, s, target - 1)]
+
+
 def errors(data: dict, target: int, predictor: str) -> tuple[list, list]:
-    """(access-rate errors, share errors) of forecasting `target` from the campaigns before it."""
+    """(access-rate errors, share errors) of forecasting `target` from the campaigns before it. No access-rate error when
+    `target` is the first campaign of a new calculation (sprint A3)."""
     te, ce = [], []
+    measurable = config.meme_calcul(TAUX, target - 1, target)
     for lid, years in data.items():
         if target not in years:
             continue
         hist = [s for s in sorted(years) if s < target]
-        th = [years[s]["taux"] for s in hist if years[s]["taux"] is not None]
+        th = taux_hist(years, target) if measurable else []
         y = years[target]
         if th and y["taux"] is not None:
             te.append((taux_stratum(y["selective"], len(th)), y["taux"] - taux_point(th, predictor)))
@@ -138,20 +162,23 @@ def pick(r: dict, stratum: str) -> tuple[float, float, int, str]:
 def choose_predictor(data: dict) -> tuple[str, dict]:
     mae = {}
     for p in PREDICTORS:
-        te, _ = errors(data, CALIBRATION_TARGETS[-1], p)
+        te, _ = errors(data, TAUX_CALIB[-1], p) if TAUX_CALIB else ([], None)
         mae[p] = sum(abs(e[-1]) for e in te) / len(te) if te else float("inf")
     return min(PREDICTORS, key=lambda p: (mae[p], PREDICTORS.index(p))), mae
 
 
-def backtest(data: dict, predictor: str, calib: tuple = CALIBRATION_TARGETS, target: int = HOLDOUT) -> dict:
-    """Ranges set on `calib`, applied to forecast `target`; coverage and error per stratum."""
+def backtest(data: dict, predictor: str, calib: tuple = CALIBRATION_TARGETS, target: int = HOLDOUT,
+             taux_calib: tuple = TAUX_CALIB, taux_target: int | None = TAUX_HOLDOUT) -> dict:
+    """Ranges set on `calib`, applied to forecast `target`; coverage and error per stratum. Sprint A3: the access rate has its
+    own transitions (`taux_calib`, `taux_target`), all inside one calculation; none = no range and no coverage for the rate."""
     te, ce = [], []
     for t in calib:
-        a, b = errors(data, t, predictor)
-        te += a
-        ce += b
+        ce += errors(data, t, predictor)[1]
+    for t in taux_calib:
+        te += errors(data, t, predictor)[0]
     rt, rc = ranges(te), ranges(ce)
-    ht, hc = errors(data, target, predictor)
+    hc = errors(data, target, predictor)[1]
+    ht = errors(data, taux_target, predictor)[0] if taux_target is not None and rt else []
     rep = {"taux": defaultdict(lambda: [0, 0, 0.0]), "cdf": defaultdict(lambda: [0, 0, 0.0])}
     for st, e in ht:
         lo, hi, _, _ = pick(rt, st)
@@ -169,7 +196,7 @@ def backtest(data: dict, predictor: str, calib: tuple = CALIBRATION_TARGETS, tar
             "coverage": {m: {k: (n, inside / n, err / n) for k, (n, inside, err) in v.items()} for m, v in rep.items()}}
 
 
-def zone_of(years: dict, sessions: list[int], mention: str, taux: float | None) -> dict | None:
+def zone_of(years: dict, sessions: list[int], mention: str, taux: float | None, serie: str = "bg") -> dict | None:
     """The bac-général zone "Mon parcours" shows (journey.stage2, serie='bg') for a formation whose
     campaigns `sessions` are known and whose latest access rate is `taux`: pooled mention counts,
     projected into the bac-général bounds when they are usable (journey.zone_reading). None when
@@ -183,11 +210,19 @@ def zone_of(years: dict, sessions: list[int], mention: str, taux: float | None) 
         return None
     neo = sum(r["neobac"] or 0 for r in rows)
     bg = sum(r["margins"].get("acc_bg") or 0 for r in rows)
-    if neo and bg / neo < J.MIN_GENERAL_SHARE:
+    if serie == "bg" and neo and bg / neo < J.MIN_GENERAL_SHARE:
         return None                       # stage 2 marks it "non ouvert": no repère, no stability
-    rd = J.zone_reading("bg", mention, k, n, [r["margins"] for r in rows])
+    if serie != "bg":
+        # sprint A3: stage 2's rules for a bac techno / pro row, read on the campaign the zone is shown for (the last of
+        # `sessions`): every calling group closed to the route = "non ouvert"; fewer than 20 candidates of the route = no zone
+        last = rows[-1]
+        if J.open_to_series(last["groupes"], None, serie) is False:
+            return None
+        if (last["candidats"][serie] or 0) < J.MIN_SERIES_CANDIDATES:
+            return None
+    rd = J.zone_reading(serie, mention, k, n, [r["margins"] for r in rows])
     z = J.classify_zone(taux, rd["cdf_zone"], *rd["ci_zone"])
-    return {**z, "large": J.is_large(z["zone"], z["uncertain"], taux, rd["ci_zone"][0])}
+    return {**z, "large": serie == "bg" and J.is_large(z["zone"], z["uncertain"], taux, rd["ci_zone"][0])}
 
 
 def persistence_key(z: dict) -> tuple[str, bool]:
@@ -198,7 +233,12 @@ def persistence_key(z: dict) -> tuple[str, bool]:
     return (p + "securite_large", False) if z.get("large") else (p + z["zone"], bool(z.get("uncertain")))
 
 
-def pair_persistence(con, data: dict, targets=PERSISTENCE_TARGETS) -> dict:
+# a pair-read zone's axis is the report's own figure (classés assez haut / confirmés), one calculation over every campaign:
+# its stability is measured on the two latest transitions, whatever the official rate's breaks (sprint A3)
+PAIR_TARGETS = tuple(t for t in config.YEARS[-2:] if t - 1 in config.YEARS)
+
+
+def pair_persistence(con, data: dict, targets=PAIR_TARGETS) -> dict:
     """The same next-campaign confirmation for zones read on a pair rate: per lineage with the formation's own cross-checked
     reports in both campaigns, per pair detailed in either (journey.pick_pair: its line, else the « Autres » line), the zone of
     the campaigns before (the pair rate of the campaign before) against the next campaign's alone (its pair rate)."""
@@ -290,6 +330,36 @@ def solide_persistence(data: dict, targets=PERSISTENCE_TARGETS) -> tuple[int, fl
     return (n, c / n) if n else None
 
 
+def solide_strates(data: dict, targets=PERSISTENCE_TARGETS) -> dict:
+    """Sprint A3 (owner, 2026-12-05): the same measure per stratum {(bac route, selective formation): (n, rate)}. A « sécurité
+    solide » of the campaign before (the zone stage 2 shows that route: official rate for bac général, the route's estimated
+    access for bac techno / pro; not uncertain, at least SOLIDE_MIN_ADMIS admits of the route) still a sécurité in the next
+    campaign alone. A next campaign with no readable zone for the route (no rate, fewer than 20 candidates) is not counted."""
+    out = defaultdict(lambda: [0, 0])
+    for t in targets:
+        for years in data.values():
+            if t not in years or (t - 1) not in years:
+                continue
+            hist = [s for s in sorted(years) if s < t]
+            prev, nxt = years[t - 1], years[t]
+            for serie in J.SERIES:
+                if (prev["margins"].get(f"acc_{serie}") or 0) < SOLIDE_MIN_ADMIS:
+                    continue
+                t0 = prev["taux"] if serie == "bg" else prev["acces"][serie]
+                t1 = nxt["taux"] if serie == "bg" else nxt["acces"][serie]
+                for m in MENTIONS:
+                    z = zone_of(years, hist, m, t0, serie)
+                    if z is None or z["zone"] != "securite" or z["uncertain"]:
+                        continue
+                    o = zone_of(years, [t], m, t1, serie)
+                    if o is None:
+                        continue
+                    k = (serie, bool(prev["selective"]))
+                    out[k][0] += 1
+                    out[k][1] += o["zone"] == "securite"
+    return {k: (n, c / n) for k, (n, c) in out.items() if n}
+
+
 def build_calibration(con) -> dict:
     """mart.forecast (next campaign, per formation and mention), mart.calibration_report and
     mart.zone_persistence. Returns the hold-out coverage."""
@@ -303,6 +373,7 @@ def build_calibration(con) -> dict:
         target INTEGER, n INTEGER, coverage DOUBLE, mae DOUBLE, q_lo DOUBLE, q_hi DOUBLE, predictor VARCHAR)""")
     con.execute("""CREATE OR REPLACE TABLE mart.zone_persistence (zone VARCHAR, uncertain BOOLEAN, n INTEGER, rate DOUBLE)""")
     con.execute("""CREATE OR REPLACE TABLE mart.solide_persistence (n INTEGER, rate DOUBLE, transitions VARCHAR)""")
+    con.execute("""CREATE OR REPLACE TABLE mart.solide_strate (serie VARCHAR, selective BOOLEAN, n INTEGER, rate DOUBLE)""")
     if latest is None or latest < HOLDOUT or not any(len(y) > 1 for y in data.values()):
         return {}
     predictor, mae = choose_predictor(data)
@@ -312,15 +383,18 @@ def build_calibration(con) -> dict:
         rr = bt[f"ranges_{metric}"]
         for st, (n, cov, err) in bt["coverage"][metric].items():
             lo, hi, _, _ = pick(rr, st)
-            rows.append(("holdout", metric, st, HOLDOUT, n, cov, err, lo, hi, predictor))
+            rows.append(("holdout", metric, st, TAUX_HOLDOUT if metric == "taux" else HOLDOUT, n, cov, err, lo, hi, predictor))
     for p, v in mae.items():
-        rows.append(("predictor", "taux", p, CALIBRATION_TARGETS[-1], None, None, v, None, None, predictor))
-    # ranges served for the next campaign: the errors of every transition, the hold-out included
+        rows.append(("predictor", "taux", p, TAUX_CALIB[-1] if TAUX_CALIB else None, None, None,
+                     None if v == float("inf") else v, None, None, predictor))
+    # ranges served for the next campaign: the errors of every transition, the hold-out included (sprint A3: for the access
+    # rate, every transition inside one calculation; a forecast across a break is not served)
     te, ce = [], []
     for t in (*CALIBRATION_TARGETS, HOLDOUT):
-        a, b = errors(data, t, predictor)
-        te += a
-        ce += b
+        ce += errors(data, t, predictor)[1]
+    if config.meme_calcul(TAUX, latest, latest + 1):
+        for t in TAUX_TARGETS:
+            te += errors(data, t, predictor)[0]
     rt, rc = ranges(te), ranges(ce)
     for metric, rr in (("taux", rt), ("cdf", rc)):
         for st, (lo, hi, n) in rr.items():
@@ -331,7 +405,7 @@ def build_calibration(con) -> dict:
         if latest not in years:
             continue                  # a formation absent from the latest campaign gets no forecast
         hist = sorted(years)
-        th = [years[s]["taux"] for s in hist if years[s]["taux"] is not None]
+        th = taux_hist(years, latest + 1) if rt else []
         cur = years[latest]
         if th:
             st_t = taux_stratum(cur["selective"], len(th))
@@ -355,7 +429,10 @@ def build_calibration(con) -> dict:
     if sp:
         con.execute("INSERT INTO mart.solide_persistence VALUES (?, ?, ?)",
                     [sp[0], sp[1], json.dumps([[t - 1, t] for t in PERSISTENCE_TARGETS])])
-    return {m: bt["coverage"][m]["*"] for m in ("taux", "cdf")}
+    con.executemany("INSERT INTO mart.solide_strate VALUES (?, ?, ?, ?)",
+                    [(v, sel, n, r) for (v, sel), (n, r) in sorted(solide_strates(data).items())] or [(None, None, None, None)])
+    con.execute("DELETE FROM mart.solide_strate WHERE serie IS NULL")
+    return {m: bt["coverage"][m]["*"] for m in ("taux", "cdf") if "*" in bt["coverage"][m]}
 
 
 # --------------------------------------------------------------------------- serving
@@ -370,7 +447,26 @@ def solide(con) -> dict | None:
         return None
     if not r or not r[0] or r[1] is None:
         return None
-    return {"n": int(r[0]), "taux": float(r[1]), "transitions": json.loads(r[2] or "[]"), "min_admis": SOLIDE_MIN_ADMIS}
+    try:
+        st = con.execute("SELECT serie, selective, n, rate FROM mart.solide_strate ORDER BY 1, 2").fetchall()
+    except Exception:  # noqa: BLE001 - warehouse built before sprint A3
+        st = []
+    return {"n": int(r[0]), "taux": float(r[1]), "transitions": json.loads(r[2] or "[]"), "min_admis": SOLIDE_MIN_ADMIS,
+            # sprint A3: per bac route and selectivity, only the strata measured on at least STRATE_MIN zones
+            "strates": [{"serie": v, "selective": bool(sel), "n": int(n), "taux": float(rate)} for v, sel, n, rate in st
+                        if n and n >= STRATE_MIN and rate is not None]}
+
+
+def taux_phrase() -> str:
+    """Sprint A3 (elite red team): what the method texts say about the access rate's OWN calibration when it is not the other
+    indicators' (a change of calculation inside the campaigns served). Every year is read from the constants."""
+    inside = [y for y in config.RUPTURES.get(TAUX, ()) if min(config.YEARS) < y <= max(config.YEARS)]
+    if not inside or TAUX_HOLDOUT is None or (TAUX_HOLDOUT == HOLDOUT and tuple(TAUX_CALIB) == tuple(CALIBRATION_TARGETS)):
+        return ""
+    r = max(inside)
+    return (f"Le taux d'accès a changé de calcul en {r} : sa fourchette part des seuls taux publiés depuis {r}. Sa largeur a "
+            f"été réglée sur {' et '.join(str(y) for y in TAUX_CALIB)}, puis testée sur {TAUX_HOLDOUT}"
+            + (", deux campagnes d'avant ce changement" if TAUX_HOLDOUT < r else "") + ". ")
 
 
 def summary(con) -> dict | None:
@@ -384,7 +480,9 @@ def summary(con) -> dict | None:
     if not rows or target is None:
         return None
     cov = {m: {"coverage": c, "n": n} for m, c, n in rows}
-    return {"level": LEVEL, "target": target, "holdout": HOLDOUT, "calibration": list(CALIBRATION_TARGETS), "coverage": cov}
+    return {"level": LEVEL, "target": target, "holdout": HOLDOUT, "calibration": list(CALIBRATION_TARGETS), "coverage": cov,
+            # sprint A3: the access rate is tested on its own campaigns, inside one calculation
+            "taux": {"holdout": TAUX_HOLDOUT, "calibration": list(TAUX_CALIB), "ruptures": list(config.RUPTURES.get(TAUX, ()))}}
 
 
 def attach(con, res: dict, mention: str, continuous: bool = False) -> dict:

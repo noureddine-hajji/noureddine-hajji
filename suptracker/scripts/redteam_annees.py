@@ -7,7 +7,8 @@
       a comment; the page reads its span from /api/meta (`yearsSpan`, `yearsA`)
   AN2 with 2026 added to config.YEARS (a fresh process, config patched before any import), the served texts say « 2022–2026 »
       and never « 2022–2025 »: the method texts, the trust pages, the home summary, the calendar note, the source register; the
-      calibration reads hold-out 2026, transitions (2024, 2025), persistence (2025, 2026), the Prévision calibrates on 2025
+      calibration reads hold-out 2026, transitions (2024, 2025), persistence = the two latest transitions inside one calculation
+      of the access rate (sprint A3), the Prévision calibrates on 2025
   AN3 the page's helpers: META.years [2022..2026] gives « 2022–2026 » and « 2022 à 2026 », unsorted or with a foreign value
       the min and max of the integers, no META an empty string (never a typed fallback)
   AN4 rehearsal (--rehearsal; tests/test_rehearsal.py): a synthetic warehouse built with a 2026 campaign serves the years
@@ -124,6 +125,13 @@ print(json.dumps({"years": list(C.YEARS), "texts": texts, "calib_texts": calib, 
 """
 
 
+def taux_transitions(years) -> list[int]:
+    """Sprint A3: the transitions inside ONE calculation of the access rate (config.RUPTURES names the first campaign of a new
+    one). Zone stability and the rate's forecast errors are measured on these only: the red team's own reading of the rule."""
+    breaks = C.RUPTURES.get("taux_acces_ens", ())
+    return [t for t in sorted(years) if t - 1 in years and not any(t - 1 < b <= t for b in breaks)]
+
+
 def patched_run(extra: str = "") -> dict:
     prog = PATCHED % {"root": str(ROOT)}
     if extra:
@@ -142,7 +150,7 @@ def an2(c: Ctx, extra: str = ""):
     stale = {k: old.search(t).group(0) for k, t in d["texts"].items() if old.search(t)}
     fresh = {k: bool(new.search(t)) for k, t in d["texts"].items()}
     last = max(y)
-    years_ok = (d["holdout"] == last and d["calib"] == [last - 2, last - 1] and d["persist"] == [last - 1, last]
+    years_ok = (d["holdout"] == last and d["calib"] == [last - 2, last - 1] and d["persist"] == taux_transitions(y)[-2:]
                 and d["prev_calib"] == last - 1 and d["prev_holdout"] == last)
     ok = not stale and all(fresh.values()) and years_ok
     return ok, (f"years {y}; stale {stale}; new span present {fresh}; hold-out {d['holdout']}, calib {d['calib']}, "
@@ -212,7 +220,8 @@ def an4(c: Ctx):
     nxt = C.NEXT_YEAR
     want = {"years": list(C.YEARS) + [nxt], "sessions": [[y] for y in list(C.YEARS) + [nxt]], "forecast": [[nxt + 1]],
             "prevision": [[nxt + 1, nxt]], "report": [[nxt + 1, nxt]],
-            "calib": [["holdout", nxt], ["predictor", nxt - 1], ["serving", nxt + 1]]}
+            # sprint A3: the rate's predictor is chosen on the transition before its hold-out, inside one calculation
+            "calib": [["holdout", nxt], ["predictor", taux_transitions(list(C.YEARS) + [nxt])[-2]], ["serving", nxt + 1]]}
     diff = {k: (d.get(k), v) for k, v in want.items() if d.get(k) != v}
     return not diff, f"rehearsal {d['years']}: forecasts {d['forecast']}, prévision {d['prevision']}; differences {diff}"
 

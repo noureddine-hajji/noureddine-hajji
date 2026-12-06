@@ -48,7 +48,7 @@ NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "MENTION_CODES", "BA
          "localAverage", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "REO_LABEL", "isReo", "vxQuery", "profileLine", "ICO",
          "ICONS", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone",
          "seriesPos", "lecAt", "isLarge", "lire", "tauxZone", "relireVue", "lectureOf", "readList", "voeuxLocal",
-         "SMALL_COHORT", "solideDef", "solideStab", "solideNote", "GUIDE_STEPS", "GUIDE_STATUT", "profileReady", "guideState", "guideFlags", "guideHtml", "viewGuide", "guideCard")
+         "SMALL_COHORT", "solideDef", "solideStab", "RUPT_TAUX", "ruptureOf", "STRATE_VOIE", "solideStrates", "solideNote", "GUIDE_STEPS", "GUIDE_STATUT", "profileReady", "guideState", "guideFlags", "guideHtml", "viewGuide", "guideCard")
 HARNESS = r"""
 let STORE = {}, CALLS = [], API = {}, $view = { innerHTML: "", dataset: {} }, IDS = [], JV = null;
 let guideSeq = 0;                                                       // app.js: the guide's per-visit counter

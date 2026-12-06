@@ -201,6 +201,21 @@ def _arrow(a, b, f) -> str:
     return f"{esc(f(a))} → {esc(f(b))}"
 
 
+def _obs_cut(serie: list[dict]) -> int | None:
+    """Sprint A3: the index of the first campaign whose official access rate is calculated otherwise than the one before."""
+    return next((i for i in range(1, len(serie))
+                 if not config.meme_calcul("taux_acces_ens", serie[i - 1]["session"], serie[i]["session"])), None)
+
+
+def _obs_taux(serie: list[dict]) -> str:
+    """The median access rate of a type over the campaigns: never an arrow across a change of calculation (twin of the page)."""
+    cut = _obs_cut(serie)
+    if cut is None:
+        return _arrow(serie[0]["taux_median"], serie[-1]["taux_median"], pct)
+    return (f"{esc(pct(serie[-1]['taux_median']))} en {esc(serie[-1]['session'])} (avant, autre calcul : "
+            f"{_arrow(serie[0]['taux_median'], serie[cut - 1]['taux_median'], pct)})")
+
+
 def observatoire_title(d: dict) -> str:
     return f"Observatoire des formations post-bac {d['sessions'][0]}–{d['session']} : vœux par place, admis, filles et garçons | {SITE}"
 
@@ -216,7 +231,10 @@ def observatoire_body(d: dict) -> str:
     first, last, tous = d["sessions"][0], d["session"], d["tous"]
     t = [[esc(x["diplome"]), _arrow(x["serie"][0]["formations"], x["serie"][-1]["formations"], num),
           _arrow(x["serie"][0]["voeux_par_place"], x["serie"][-1]["voeux_par_place"], num),
-          _arrow(x["serie"][0]["taux_median"], x["serie"][-1]["taux_median"], pct)] for x in d["tendances"]]
+          _obs_taux(x["serie"])] for x in d["tendances"]]
+    cut = next((c for c in (_obs_cut(x["serie"]) for x in d["tendances"]) if c is not None), None)
+    rupt = (f" À partir de {esc(d['tendances'][0]['serie'][cut]['session'])}, le taux d'accès n'est plus calculé comme avant : "
+            "ses chiffres ne se comparent pas à ceux des campagnes précédentes.") if cut is not None else ""
     lab = {a["cle"]: a["academie"] for a in d["academies"]}
     dem = sorted(((k, v) for k, v in d["demande"].get(tous, {}).items() if v["voeux_par_place"] is not None),
                  key=lambda kv: (-kv[1]["voeux_par_place"], lab.get(kv[0], kv[0])))
@@ -237,7 +255,7 @@ def observatoire_body(d: dict) -> str:
 <p class="small">{esc(CAVEAT)} <a href="/#/observatoire">Voir les graphiques et la carte</a></p></section>
 {sec(f"Les vœux par place, de {esc(first)} à {esc(last)}", "Vœux de la phase principale divisés par les places, et taux d'accès officiel médian, par type de formation.",
      _obs_table("Vœux par place et taux d'accès médian par type de formation", ["Type de formation", "Formations", "Vœux par place", "Taux d'accès médian"], t),
-     "Ce sont des vœux, pas des personnes : chaque candidat fait plusieurs vœux. " + esc(d.get("prudence", "")))}
+     "Ce sont des vœux, pas des personnes : chaque candidat fait plusieurs vœux. " + esc(d.get("prudence", "")) + rupt)}
 {sec(f"Où la demande est la plus forte ({esc(last)})", "Vœux par place de toutes les formations de chaque académie.",
      _obs_table("Vœux par place par académie", ["Académie", "Vœux par place", "Vœux", "Places"], a),
      f"Pas de chiffre sous {esc(num(d['seuils']['academie_formations']))} formations ou {esc(num(d['seuils']['academie_places']))} places.")}

@@ -277,7 +277,8 @@ def node_render(js: str, block: dict, block_nobg: dict):
     a = js.index("// ---- Sprint \"Doublettes\"")
     blk = js[a:js.index("// ---- lot 2 (Claude design guidelines)")]
     helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const narrow = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pc1 = ")))
-    series = {s: {"label": s, "candidats": 50, "taux": 40, "fragile": False, "trend": [{"session": 2025, "candidats": 50, "taux": 40}]} for s in ("bg", "bt", "bp")}
+    series = {s: {"label": s, "candidats": 50, "taux": 40, "acces": 40, "fragile": False,
+                 "trend": [{"session": 2025, "candidats": 50, "taux": 40, "acces": 40}]} for s in ("bg", "bt", "bp")}   # sprint A3: the estimate's base
     g = {"label": "G", "seuil": 20, "campagnes_ecartees": [], "tous": {"candidats": 100, "taux": 50, "trend": []},
          "autres": {"candidats": 0, "taux": None, "n_doublettes": 0, "trend": []},
          "doublettes": [{"key": "MATHS+PC", "label": "Maths PC", "rare": False, "candidats": 60, "taux": 60, "trend": []}]}

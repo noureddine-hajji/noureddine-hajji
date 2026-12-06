@@ -537,11 +537,11 @@ def d10(c: Ctx):
         for k in keys:
             e = M["DB"].estimate(bg, g, k)
             p = M["DB"].pick(g, k)
-            if not p or bg["taux"] is None or p["taux"] is None or not g["tous"]["taux"]:
+            if not p or bg.get("acces") is None or p["taux"] is None or not g["tous"]["taux"]:
                 exp = None
             else:                                                         # independent arithmetic
                 r = p["taux"] / g["tous"]["taux"]
-                exp = (round(min(100.0, bg["taux"] * r), 1), [None if t["taux"] is None else round(min(100.0, t["taux"] * r), 1) for t in bg["trend"]])
+                exp = (round(min(100.0, bg["acces"] * r), 1), [None if t.get("acces") is None else round(min(100.0, t["acces"] * r), 1) for t in bg["trend"]])
             got = (e["taux"], [t["taux"] for t in e["trend"]]) if e else None
             if got != exp:
                 bad.append((cod, k, got and got[0], exp and exp[0]))
@@ -554,7 +554,7 @@ def d10(c: Ctx):
     # the cap: a crafted group where the doublette does much better than the group
     crafted = {"doublettes": [{"key": "A+B", "label": "A", "rare": False, "candidats": 100, "taux": 90.0, "trend": []}],
                "autres": {"candidats": 0, "taux": None, "n_doublettes": 0, "trend": []}, "tous": {"candidats": 1000, "taux": 30.0, "trend": []}}
-    cap = M["DB"].estimate({"taux": 60.0, "trend": [{"session": 2025, "taux": 60.0}]}, crafted, "A+B")
+    cap = M["DB"].estimate({"taux": 60.0, "acces": 60.0, "trend": [{"session": 2025, "taux": 60.0, "acces": 60.0}]}, crafted, "A+B")
     cap_ok = bool(cap) and cap["taux"] == 100.0
     from suptracker import voeux as VX
     vx_ok = True
@@ -584,8 +584,8 @@ PY_MUTANTS = [
     ("route rate over vœux", 'cols = ", ".join(f"{J.series_candidates_sql(s)} AS c_{s}', 'cols = ", ".join(f"fy.voe_tot AS c_{s}'),
     ("fragile threshold dropped", '"fragile": (last["candidats"] or 0) < THRESHOLD', '"fragile": False'),
     ("break rule disabled", "BREAK_CAND, BREAK_PROP, BREAK_MIN_PROP = 2.0, 1.5, 2000", "BREAK_CAND, BREAK_PROP, BREAK_MIN_PROP = 99.0, 1.5, 2000"),
-    ("estimate not capped", 'return {"taux": round(min(100.0, series_bg["taux"] * r), 1), "base"', 'return {"taux": round(series_bg["taux"] * r, 1), "base"'),
-    ("estimate on the group rate instead of the formation's", 'return {"taux": round(min(100.0, series_bg["taux"] * r), 1), "base"', 'return {"taux": round(min(100.0, group["tous"]["taux"] * r), 1), "base"'),
+    ("estimate not capped", 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1), "base"', 'return {"taux": round(series_bg["acces"] * r, 1), "base"'),
+    ("estimate on the group rate instead of the formation's", 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1), "base"', 'return {"taux": round(min(100.0, group["tous"]["taux"] * r), 1), "base"'),
     ("rate on acceptations", 'return {"candidats": cand, "propositions": prop, "acceptations": acc, "taux": rate(prop, cand),',
      'return {"candidats": cand, "propositions": prop, "acceptations": acc, "taux": rate(acc, cand),'),
 ]

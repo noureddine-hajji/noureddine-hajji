@@ -148,14 +148,19 @@ def series(con, cod: str, session: int | None = None) -> dict:
                          ORDER BY session DESC LIMIT 1""", [cod, session, session]).fetchone()
     where = "l.lineage_id = ?" if lin else "fy.cod_aff_form = ?"
     arg = lin[0] if lin else cod
-    cols = ", ".join(f"{J.series_candidates_sql(s)} AS c_{s}, fy.prop_tot_{s} AS p_{s}" for s in VOIES)
+    # sprint A3 (owner, 2026-12-05): beside the route's PROPOSAL rate (proposals sent, every phase), its ESTIMATED ACCESS
+    # (journey.series_access_sql: the official access rate scaled to the route, the figure the zones and the search card read).
+    # The estimates per pair start from the access scale: started from the proposal rate they stood 11 points under the
+    # report figures they stand in for (measured on the 2025 reports, red team CJ3)
+    cols = ", ".join(f"{J.series_candidates_sql(s)} AS c_{s}, fy.prop_tot_{s} AS p_{s}, {J.series_access_sql(s)} AS a_{s}" for s in VOIES)
     rows = con.execute(f"""SELECT fy.session, {cols} FROM core.formation_year fy JOIN core.lineage l USING (session, cod_aff_form)
                            WHERE {where} ORDER BY fy.session""", [arg]).fetchall()
     out = {}
     for i, s in enumerate(VOIES):
-        trend = [{"session": r[0], "candidats": r[1 + 2 * i], "taux": rate(r[2 + 2 * i], r[1 + 2 * i])} for r in rows]
-        last = trend[-1] if trend else {"candidats": None, "taux": None}
-        out[s] = {"label": J.SERIES_LABEL[s], "candidats": last["candidats"], "taux": last["taux"],
+        trend = [{"session": r[0], "candidats": r[1 + 3 * i], "taux": rate(r[2 + 3 * i], r[1 + 3 * i]),
+                  "acces": None if r[3 + 3 * i] is None else round(r[3 + 3 * i], 1)} for r in rows]
+        last = trend[-1] if trend else {"candidats": None, "taux": None, "acces": None}
+        out[s] = {"label": J.SERIES_LABEL[s], "candidats": last["candidats"], "taux": last["taux"], "acces": last["acces"],
                   "fragile": (last["candidats"] or 0) < THRESHOLD, "trend": trend}
     return out
 
@@ -198,14 +203,15 @@ def _ratio(mine_taux, all_taux):
 def estimate(series_bg: dict | None, group: dict | None, dkey: str | None) -> dict | None:
     """Python twin of the page's estimateDoublette (red team D10)."""
     p = pick(group, dkey)
-    if not p or not series_bg or series_bg.get("taux") is None:
+    if not p or not series_bg or series_bg.get("acces") is None:
         return None
     r = _ratio(p["taux"], group["tous"]["taux"])
     if r is None:
         return None
+    # sprint A3: the base is the bac général ESTIMATED ACCESS of the formation (access scale), no longer its proposal rate
     # one ratio (pooled over the campaigns, counting breaks left out) for the headline and the curve: the curve's last point is
     # the headline; the year-to-year moves of the doublette itself are on the national curve
-    trend = [{"session": t["session"], "taux": None if t["taux"] is None else round(min(100.0, t["taux"] * r), 1)}
+    trend = [{"session": t["session"], "taux": None if t.get("acces") is None else round(min(100.0, t["acces"] * r), 1)}
              for t in series_bg.get("trend", [])]
-    return {"taux": round(min(100.0, series_bg["taux"] * r), 1), "base": series_bg["taux"], "ratio": round(r, 3),
+    return {"taux": round(min(100.0, series_bg["acces"] * r), 1), "base": series_bg["acces"], "ratio": round(r, 3),
             "source": p["source"], "label": p["label"], "fragile": bool(series_bg.get("fragile")), "estimation": True, "trend": trend}

@@ -267,8 +267,9 @@ def k4(c: Ctx):
     S = M["SB"]
     sem = {"doublettes": [{"key": "MATHS+SES", "label": "Maths + SES", "n_rapports": 5, "taux": 45.6, "tous_taux": 30.4},
                           {"key": "HLP+SES", "label": "HLP + SES", "n_rapports": 4, "taux": 90.0, "tous_taux": 20.0}]}
-    ser = {"taux": 40.0, "fragile": False, "trend": [{"session": 2024, "taux": 35.0}, {"session": 2025, "taux": 40.0}]}
-    cases = [[ser, sem, "MATHS+SES"], [ser, sem, "HLP+SES"], [ser, sem, "PC+SVT"], [{"taux": None, "trend": []}, sem, "MATHS+SES"]]
+    # sprint A3: the estimate starts from the bac général estimated ACCESS (`acces`), never the proposal rate (`taux`)
+    ser = {"taux": 33.0, "acces": 40.0, "fragile": False, "trend": [{"session": 2024, "taux": 30.0, "acces": 35.0}, {"session": 2025, "taux": 33.0, "acces": 40.0}]}
+    cases = [[ser, sem, "MATHS+SES"], [ser, sem, "HLP+SES"], [ser, sem, "PC+SVT"], [{"taux": 12.0, "acces": None, "trend": []}, sem, "MATHS+SES"]]
     if c.real:
         for (cod,) in c.con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
                 ORDER BY hash(cod_aff_form) LIMIT 40""").fetchall():
@@ -436,7 +437,7 @@ PY_MUTANTS = [
     ("threshold dropped", "if n >= MIN_REPORTS and c >= MIN_CANDIDATS]", "if n >= 1]"),
     ("lowest importance kept", "IMPORTANCES.index(imp) < IMPORTANCES.index(best[k])", "IMPORTANCES.index(imp) > IMPORTANCES.index(best[k])"),
     ("self listed", "AND coalesce(r.recoupe, true) AND r.cod_aff_form <> ?", "AND coalesce(r.recoupe, true) AND r.cod_aff_form <> ? || 'x'"),
-    ("estimate uncapped", 'return {"taux": round(min(100.0, series_bg["taux"] * r), 1)', 'return {"taux": round(series_bg["taux"] * r, 1)'),
+    ("estimate uncapped", 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1)', 'return {"taux": round(series_bg["acces"] * r, 1)'),
 ]
 JS_MUTANTS = [
     ("label unescaped", "${x === mine ? \"Vos spécialités : \" : \"\"}${esc(x.label)}", "${x === mine ? \"Vos spécialités : \" : \"\"}${x.label}"),
@@ -445,8 +446,8 @@ JS_MUTANTS = [
     ("figure without its label", '<td class="num" data-label="Rapports">', '<td class="num">'),
     ("not-own caveat dropped", '<span class="estim">pas le rapport de cette formation</span>', ""),
     ("estimate beside a published table", "const semEst = own.hasBg ? null : estimateSemblable(d.series, sem, dkey0);", "const semEst = estimateSemblable(d.series, sem, dkey0);"),
-    ("estimate uncapped (page)", "Math.round(Math.min(100, v * r) * 10) / 10);\n  return { taux: cap(bg.taux), base: bg.taux, ratio: Math.round(r * 1000) / 1000, source: \"semblables\"",
-     "Math.round(v * r * 10) / 10);\n  return { taux: cap(bg.taux), base: bg.taux, ratio: Math.round(r * 1000) / 1000, source: \"semblables\""),
+    ("estimate uncapped (page)", "Math.round(Math.min(100, v * r) * 10) / 10);\n  return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: \"semblables\"",
+     "Math.round(v * r * 10) / 10);\n  return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: \"semblables\""),
     ("alert computed in the page", 'd.lecture.messages.some((m) => m.code === "aucune_securite")', "!(d.lecture.zones.securite > 0)"),
     ("bar sends its own query", "const k = vxQuery(ids, prof).toString();", "const k = vxQuery(ids, { ...prof, academie: \"\" }).toString();"),
     ("call with an empty list", "if (!ids.length) { this.key = \"\"; this.data = null; list =", "if (false) { list ="),

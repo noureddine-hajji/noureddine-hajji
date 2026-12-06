@@ -28,11 +28,25 @@ from suptracker import journey as J  # noqa: E402
 APP_JS = ROOT / "suptracker" / "static" / "app.js"
 CHECKS = []
 # the red team's own copy of the method; its years from the served campaigns (PR T3): the latest is the hold-out, the two
-# before it the calibration transitions (2025 and 2023-2024 with 2022-2025)
+# before it the calibration transitions (the mention shares; the access rate has its own, below)
 from suptracker import config as _CFG  # noqa: E402
 LEVEL_REF = 0.80
 HOLDOUT_REF = max(_CFG.YEARS)
 CALIB_REF = (HOLDOUT_REF - 2, HOLDOUT_REF - 1)
+# sprint A3: the access rate changes calculation at the campaigns config.RUPTURES declares. The red team's own reading of the
+# declaration: a transition counts only inside one calculation; the rate's hold-out is the latest such transition, its
+# calibration the two before it, and zone stability is measured on the two latest
+TAUX_BREAKS = tuple(_CFG.RUPTURES.get("taux_acces_ens", ()))
+
+
+def same_calc(a, b):
+    return not any(min(a, b) < y <= max(a, b) for y in TAUX_BREAKS)
+
+
+TAUX_TR_REF = [t for t in sorted(_CFG.YEARS) if t - 1 in _CFG.YEARS and same_calc(t - 1, t)]
+TAUX_HOLD_REF = TAUX_TR_REF[-1]
+TAUX_CALIB_REF = tuple(TAUX_TR_REF[:-1][-2:])
+PERSIST_REF = tuple(TAUX_TR_REF[-2:])
 
 
 def check(name):
@@ -79,9 +93,9 @@ def ref_errors(data, target, predictor):
         if target not in years:
             continue
         hist = [s for s in sorted(years) if s < target]             # strictly before the target
-        th = [years[s]["taux"] for s in hist if years[s]["taux"] is not None]
+        th = [years[s]["taux"] for s in hist if years[s]["taux"] is not None and same_calc(s, target - 1)]
         y = years[target]
-        if th and y["taux"] is not None:
+        if th and y["taux"] is not None and same_calc(target - 1, target):
             p = {"derniere": th[-1], "moyenne_2": float(np.mean(th[-2:])), "moyenne": float(np.mean(th))}[predictor]
             te.append(((y["selective"], min(len(th), 3)), y["taux"] - p))
         if hist:
@@ -98,7 +112,7 @@ def ref_coverage(data, predictor, level=LEVEL_REF):
     out = {}
     for metric, idx in (("taux", 0), ("cdf", 1)):
         cal = []
-        for t in CALIB_REF:
+        for t in (TAUX_CALIB_REF if metric == "taux" else CALIB_REF):
             cal += ref_errors(data, t, predictor)[idx]
         by = defaultdict(list)
         for k, e in cal:
@@ -106,7 +120,7 @@ def ref_coverage(data, predictor, level=LEVEL_REF):
         pooled = [e for _, e in cal]
         rng = {k: (np.percentile(v, lo_q), np.percentile(v, hi_q)) for k, v in by.items() if len(v) >= 30}
         allr = (np.percentile(pooled, lo_q), np.percentile(pooled, hi_q))
-        hold = ref_errors(data, HOLDOUT_REF, predictor)[idx]
+        hold = ref_errors(data, TAUX_HOLD_REF if metric == "taux" else HOLDOUT_REF, predictor)[idx]
         inside = [rng.get(k, allr)[0] <= e <= rng.get(k, allr)[1] for k, e in hold]
         out[metric] = (len(hold), float(np.mean(inside)) if inside else None)
     return out
@@ -115,7 +129,7 @@ def ref_coverage(data, predictor, level=LEVEL_REF):
 def ref_predictor(data):
     mae = {}
     for p in ("derniere", "moyenne_2", "moyenne"):
-        te, _ = ref_errors(data, CALIB_REF[-1], p)
+        te, _ = ref_errors(data, TAUX_CALIB_REF[-1], p)
         mae[p] = float(np.mean([abs(e) for _, e in te]))
     best = min(mae.values())
     return [p for p in ("derniere", "moyenne_2", "moyenne") if abs(mae[p] - best) < 1e-12][0], mae
@@ -137,8 +151,8 @@ def k2(c: Ctx):
     pred, mae = ref_predictor(c.data)
     used = set(c.report.predictor.dropna())
     rows = c.report[c.report.phase == "predictor"]
-    on_cal = set(rows.target) == {CALIB_REF[-1]}
-    return used == {pred} and on_cal, f"chosen {used}, independent choice {pred} (MAE on {CALIB_REF[-1]}: {mae}); predictor rows target {set(rows.target)}"
+    on_cal = set(rows.target) == {TAUX_CALIB_REF[-1]}
+    return used == {pred} and on_cal, f"chosen {used}, independent choice {pred} (MAE on {TAUX_CALIB_REF[-1]}: {mae}); predictor rows target {set(rows.target)}"
 
 
 @check("K3 served ranges: inside bounds, contain the point, width = the stratum's error range, only current formations")
@@ -209,7 +223,7 @@ def ref_zone(years, sessions, m, taux):
 
 def ref_persistence(data):
     out = defaultdict(lambda: [0, 0])
-    for t in (2024, 2025):
+    for t in PERSIST_REF:
         for years in data.values():
             if t not in years or t - 1 not in years:
                 continue
@@ -336,10 +350,11 @@ def k8(c: Ctx):
         return te, ce
 
     def choose_on_holdout(data):
-        mae = {p: float(np.mean([abs(e[-1]) for e in saved["errors"](data, C.HOLDOUT, p)[0]])) for p in C.PREDICTORS}
-        return max(mae, key=mae.get), mae        # a different pick than the calibration one
+        mae = {p: float(np.mean([abs(e[-1]) for e in saved["errors"](data, C.TAUX_HOLDOUT, p)[0]])) for p in C.PREDICTORS}
+        legit = saved["choose"](data)[0]         # sprint A3: with one campaign of history every predictor ties on the
+        return max((p for p in mae if p != legit), key=mae.get), mae   # calibration year, so the mutant must pick another one
 
-    def same_year(data, targets=(HOLDOUT_REF - 1, HOLDOUT_REF)):
+    def same_year(data, targets=PERSIST_REF):
         out = saved["persist"](data, targets)
         return {k: (n, 1.0) for k, (n, r) in out.items()}
 
