@@ -798,7 +798,7 @@ const apiErrorText = (m) => String(m);
 const API_PRIVE = [];
 let script = [];
 const fetch = async () => { const s = script[calls++]; return { ok: s === 200, status: s, statusText: "x", json: async () => (s === 200 ? { ok: 1 } : { detail: "d" + s }) }; };
-""" + "\n".join(RL.top(c.js, n) for n in ("apiFetch", "api", "API_RETRY_MS", "apiPatient")) + """
+""" + "\n".join(RL.top(c.js, n) for n in ("apiError", "apiFetch", "api", "API_RETRY_MS", "apiPatient")) + """
 (async () => {
   const out = [];
   for (const sc of IN) {
