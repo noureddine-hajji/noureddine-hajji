@@ -1392,6 +1392,26 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   name would be missed (TP5 forbids one). `fraicheur.VEILLE`: every scheduled workflow has a limit or an exemption with its reason
   (a new scheduled workflow goes there). `scripts/bundle.py` in the data workflow: alert 210 MB, fail 225 MB of Vercel's 250.
   Contact cap per address (`contact.cap_address`, IPv6 /64), never the User-Agent. Red team `redteam_tenir.py` (TP1-TP11).
+- **Chiffres justes (sprint A3, owner 2026-12-05).** `config.RUPTURES` = the first campaign of a NEW calculation of an indicator
+  (2025: `taux_acces_ens`, the last-called ranks), MEASURED at build (`rupture.py`, `mart.rupture`: the official rate = the public
+  report's figure for 99.9 % of 2025's verified reports vs 61 % in 2024; = Σ ranks / confirmed vœux 100 % vs 27-30 %), served in
+  `META.ruptures`; « un constat », never « le ministère a changé ». Only `config.meme_calcul` / `transitions` read it. NOTHING crosses
+  a break: access-rate errors and ranges from in-calculation transitions (`calibration.TAUX_TARGETS`, hold-out `TAUX_HOLDOUT`, a
+  forecast reads `taux_hist`), zone stability likewise, charts lift the pen (`lineChart({ cut })`, series flagged `cut`), no arrow
+  or sentence compares both sides, `ruptureNote` (twin `rupture.phrase`, measured figures) wherever both are shown. Pair estimates
+  (`doublettes.estimate`, `semblables.estimate`, page twins) start from the bac général ESTIMATED ACCESS (`series` `acces`), never a
+  proposal rate (measured on 2025's published lines: bias -11 -> +0.2). Bac techno / pro: ONE figure, the route's estimated access
+  (`profileRate`), the zone's and the search card's. Stability of a « sécurité solide » per bac route x selectivity
+  (`calibration.solide_strates`, `mart.solide_strate`, >= `STRATE_MIN` zones, `solideStrates` prints the student's route). The
+  Red team `redteam_justes.py` (CJ1-CJ8).
+  Elite red team (2026-12-05): the break is measured PER selectivity (`rupture.mesure(strate)`, `mart.rupture.strate`, `MIN_STRATE`;
+  2024: 55 % of selective vs 97 % of non-selective formations equal to their report) and the note says so; curves are cut for all.
+  The three `part_terminale_*_en_position_admis_pp` ARE declared (`config.PARTS_EN_POSITION`): `prevision.history` / `errors` read
+  `meme_calcul` for every indicator, no hold-out = no range. Wording: « nous n'avons pas trouvé d'annonce du ministère », never a
+  claim about the ministry; the rate's calibration / test campaigns only through `calibration.taux_phrase()` (twin `repereNote`).
+  Bac techno / pro: the report's published route total (`rapport_bac`, the search card's `bacs`) comes before the estimate in
+  `profileRate`; masked = the estimate. Every `lineChart(` call has a `cut` or is in CJ6's `NO_BREAK` list with its reason.
+  `calibration.PAIR_TARGETS`: pair-read zones are a report figure (one calculation), measured over every transition.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
@@ -1400,11 +1420,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   list: never shown raw). Escape every stored string with `esc()`. Async renders must check that their
   target element is still the one on the page (navigation races).
 
-## Status (2026-12-05, sprints A1 and A2 in PR #169)
-- **Live in `main`:** every feature of the Layout section above, through PR #168. Warehouse 75.0 MB (campaigns 2022-2025),
+## Status (2026-12-06, sprint A3 in its own PR; A1 and A2 merged with PR #169)
+- **Live in `main`:** every feature of the Layout section above, through PR #169. Warehouse 75.0 MB (campaigns 2022-2025),
   `rapport_textes.duckdb` 39.6 MB, repository 2.15 GB.
-- **PR #169 (open, the owner merges):** sprint A1 « Parcours débloqués » and sprint A2 « Tenir le pic », each validated by an
-  independent elite red team whose valid findings are fixed (rules above). Robustesse 2035 untouched (owner).
+- **Sprint A3 « Chiffres justes » (open PR, the owner merges):** validated by an independent elite red team whose valid findings
+  are fixed (rule above). Needs the data workflow on the branch (new `mart.rupture`, `mart.solide_strate`, forecasts). A1 and A2
+  are live (PR #169 merged). Robustesse 2035 untouched (owner).
 - **Calendar:** the Parcoursup map opens 17 December 2026; FREEZE 18 January - 11 March 2027 (fixes only); `config.YEARS` ends in
   2025 until 11 March included.
 - **Left open by the A1 red team (minor, not fixed):** the fee and L.AS badges explain themselves by a `title` only (as « privé
@@ -1414,17 +1435,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   only SOME filières have no solid sécurité; 320 px: the reorientation badge overflows, the tab bar wraps.
 - **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
   fingerprint, missed-run alarms, the bundle check and the contact cap):
-  - Figures: `taux_acces_ens` 2025 follows another calculation than 2022-2024 (CPGE mean 58.8 -> 43.9 while the proposal rate
-    stays 35.0 -> 34.6): trend, prévision and zone stability cross a series break; the pair estimates (`doublettes.estimate`,
-    `semblables.estimate`) start from a PROPOSAL rate and run ~12 points under the report figure they stand in for; bac techno / pro
-    see two « pour votre bac » figures (L'essentiel's route proposal rate vs the zone's estimate); « sécurité solide » falls under
-    70 the next year for 8 % of non-selective and 28 % of selective formations, 32 % / 44 % for bac techno / pro (no stability printed).
+  - Figures: fixed by sprint A3 (rule above). Left to the owner: the national pair ratio has no skill over the bac général access
+    alone (MAE 7.3 with, 6.3 without); a bac techno / pro zone reads the estimate even where the report publishes the route total;
+    the comparator table shows both calculations side by side.
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
   - Privacy: one-off search words kept 400 days; `#/projet` and the comparator put the list's codes in addresses.
 - **Sprints proposed and NOT yet agreed:**
-  - A3 « Chiffres justes » (before 18 January): the 2025 series break said and kept out of forecasts, pair estimates on the
-    access scale, one bac figure for techno / pro, stability printed per stratum (selective or not, bac route).
   - A4 « Moins de chiffres, plus clair » (before 18 January): one figure per search card, tabs opening on an answer, search
     default, profile form, 404 view, link preview image, trust block, privacy fixes.
   - A5 « Outillage » (during the freeze, no product change): three test tiers, warehouses out of git history, this file split.

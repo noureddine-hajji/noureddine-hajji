@@ -43,6 +43,13 @@ REF_RATES = {"part_terminale_generale_en_position_admis_pp", "part_terminale_tec
              "pct_aca_orig", "pct_etab_orig", "pct_sansmention", "pct_ab", "pct_b", "pct_tb", "pct_tbf",
              "pct_acc_debutpp", "pct_acc_datebac", "pct_acc_finpp"}
 TOL = 1e-6
+# sprint A3 (the red team's own statement, not config's): the first campaign of a new calculation of these indicators. Two
+# campaigns compare only on the same side of it; no error, no history and no range crosses it.
+REF_BREAKS = {c: (2025,) for c in REF_RATES if c.startswith("part_terminale_")}
+
+
+def ref_same(col, a, b):
+    return not any(min(a, b) < y <= max(a, b) for y in REF_BREAKS.get(col, ()))
 
 
 def check(name):
@@ -126,11 +133,13 @@ def ref_err(col, obs, hat):
 
 def ref_errors(data, col, target, p):
     out = []
+    if not ref_same(col, target - 1, target):
+        return out
     for years in data.values():
         if target not in years or years[target][col] is None:
             continue
         past = [s for s in sorted(years) if s < target]
-        vals = [years[s][col] for s in past if years[s][col] is not None]
+        vals = [years[s][col] for s in past if years[s][col] is not None and ref_same(col, s, target - 1)]
         if len(vals) < REF_MIN_HIST:
             continue
         hat = ref_point(vals, p)
@@ -181,13 +190,13 @@ def ref_serve(data, col, latest):
     p = ref_predictor(data, col)
     rr = ref_ranges(ref_errors(data, col, REF_CALIB, p) + ref_errors(data, col, REF_HOLDOUT, p))
     out = {}
-    if "*" not in rr:
+    if "*" not in rr or not ref_errors(data, col, REF_HOLDOUT, p):      # never tested on an unseen campaign: no range
         return out
     for lid, years in data.items():
         if latest not in years or years[latest][col] is None:
             continue
         past = sorted(years)
-        vals = [years[s][col] for s in past if years[s][col] is not None]
+        vals = [years[s][col] for s in past if years[s][col] is not None and ref_same(col, s, latest)]
         if len(vals) < REF_MIN_HIST:
             continue
         hat = ref_point(vals, p)
@@ -238,6 +247,11 @@ def p1(c: Ctx):
     for col in c.cols:
         p, n, cov = ref_report(c.ref, col)
         r = rep.get(col)
+        if n == 0:                                  # no unseen campaign to test on (a change of calculation): no report row
+            if r is not None:
+                bad.append((col, "a report row without a test", (r.predictor, r.n)))
+            shown.append(f"{col[:22]} sans test")
+            continue
         if r is None or r.predictor != p or int(r.n) != n or not close(None if r.coverage != r.coverage else r.coverage, cov):
             bad.append((col, None if r is None else (r.predictor, r.n, r.coverage), (p, n, cov)))
         shown.append(f"{col[:22]} {cov if cov is None else round(cov, 3)}")

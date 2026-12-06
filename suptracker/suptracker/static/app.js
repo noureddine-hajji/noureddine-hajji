@@ -93,9 +93,60 @@ function solideStab(serie) {
   const sur10 = Math.round(S.taux * 10);
   return `Bac général : environ ${sur10} sécurités solides sur 10 sont restées des sécurités l'année suivante${tr.length ? ` (${tr.map(([a, b]) => `${a} → ${b}`).join(" et ")})` : ""}. Un repère mesuré, pas une promesse.`;
 }
+// sprint A3 (owner, 2026-12-05): the same measure for the student's bac route, in selective and in non-selective formations
+// apart (calibration.solide_strates, only the strata measured on enough zones); nothing typed, nothing when not measured
+const STRATE_VOIE = { bg: "Bac général", bt: "Bac technologique", bp: "Bac professionnel" };
+function solideStrates(serie) {
+  const S = typeof META !== "undefined" && META ? META.solide : null, v = serie || "bg";
+  const rows = S && Array.isArray(S.strates) ? S.strates.filter((x) => x && x.serie === v && typeof x.selective === "boolean" && Number.isFinite(x.taux) && x.taux >= 0 && x.taux <= 1 && Number.isInteger(x.n) && x.n > 0) : [];
+  if (!rows.length || !STRATE_VOIE[v]) return "";
+  const tr = (Array.isArray(S.transitions) ? S.transitions : []).filter((t) => Array.isArray(t) && t.length === 2 && t.every(Number.isInteger));
+  const part = (sel) => { const x = rows.find((r) => r.selective === sel); return x ? `${Math.round(100 * x.taux)} fois sur 100 dans les formations ${sel ? "sélectives" : "non sélectives"}` : ""; };
+  const parts = [part(false), part(true)].filter(Boolean);
+  // bac général: the overall line (solideStab) comes first, this one gives its two halves
+  if (!parts.length) return "";
+  // measured before a change of calculation of the rate the zones read: said (the zones shown read the new rate)
+  const r = ruptureOf(RUPT_TAUX), old = r && tr.length && tr.every(([, b]) => b < r.depuis) ? ` Mesuré avant le changement de calcul du taux d'accès de ${r.depuis}.` : "";
+  if (v === "bg") return `Dans le détail : ${parts.join(", ")}.${old}`;
+  return `${STRATE_VOIE[v]} : une sécurité solide est restée une sécurité l'année suivante ${parts.join(", ")}${tr.length ? ` (${tr.map(([a, b]) => `${a} → ${b}`).join(" et ")})` : ""}.${old} Un repère mesuré, pas une promesse.`;
+}
+// ---- Sprint A3 « Chiffres justes » (owner, 2026-12-05): an indicator whose calculation changed (config.RUPTURES, served with
+// what rupture.py measured at build as META.ruptures). No curve joins the two sides, no sentence compares them, and every
+// chart or table that shows both says so; the figures of the note are the measured ones, never typed.
+const RUPT_TAUX = "taux_acces_ens", RUPT_RANGS = "rang_dernier_appele", PART_EN_POSITION = "part_terminale_generale_en_position_admis_pp";
+function ruptureOf(ind) {
+  const R = typeof META !== "undefined" && META && META.ruptures ? META.ruptures[ind || RUPT_TAUX] : null;
+  return R && Number.isInteger(R.depuis) ? R : null;
+}
+// the index in `years` of the first campaign of the new calculation when the list shows both sides of it, else -1
+function ruptureCut(years, ind) {
+  const r = ruptureOf(ind), i = r ? (years || []).map(Number).indexOf(r.depuis) : -1;
+  return i > 0 ? i : -1;
+}
+// twin of rupture.phrase: what was measured on the formations' public reports (nothing typed; no measure = the fact alone)
+function ruptureTxt() {
+  const r = ruptureOf(RUPT_TAUX);
+  if (!r) return "";
+  const d = r.depuis, a = r.apres, b = r.avant, ok = (m) => m && Number.isFinite(m.egal) && Number.isFinite(m.ecart) && Number.isInteger(m.n) && m.n > 0;
+  let s = `À partir de ${d}, le taux d'accès publié par le ministère n'est plus calculé comme avant : les taux de ${d} et ceux des campagnes précédentes ne se comparent pas directement.`;
+  if (!ok(a) || !ok(b)) return s;
+  s += ` C'est notre constat, fait sur les rapports publics des formations : nous n'avons pas trouvé d'annonce du ministère. En ${d}, le taux officiel est le chiffre du rapport pour ${fmt(100 * a.egal, 1)} % des ${fmt(a.n)} formations comparées.`;
+  // elite red team: the effect is not the same for every formation, so both strata are printed when both are measured
+  const st = r.strates && typeof r.strates === "object" ? r.strates : {}, x = (st.selective || {}).avant, y = (st.non_selective || {}).avant;
+  return s + (ok(x) && ok(y)
+    ? ` Avant, il l'était pour ${fmt(100 * x.egal, 0)} % des ${fmt(x.n)} formations sélectives comparées (il dépassait ce chiffre de ${fmt(x.ecart, 1)} points en moyenne) et pour ${fmt(100 * y.egal, 0)} % des ${fmt(y.n)} formations non sélectives comparées : le changement touche surtout les formations sélectives.`
+    : ` Avant, il l'était pour ${fmt(100 * b.egal, 0)} % des ${fmt(b.n)} formations comparées et le dépassait de ${fmt(b.ecart, 1)} points en moyenne.`);
+}
+const RUPT_WHAT = { [RUPT_TAUX]: "le taux d'accès n'est plus calculé comme avant", [RUPT_RANGS]: "les rangs publiés du dernier appelé ne sont plus comptés comme avant" };
+// the line under a chart or a table that shows both sides: one short sentence, the measure behind an « i »
+function ruptureNote(years, ind, extra) {
+  if (ruptureCut(years, ind) < 0) return "";
+  const r = ruptureOf(ind), t = ruptureTxt();
+  return `<p class="small rupt-note"><span class="rupt-mark" aria-hidden="true"></span> À partir de ${esc(r.depuis)}, ${RUPT_WHAT[ind || RUPT_TAUX]} : ${esc(extra || `les chiffres de ${r.depuis} ne se comparent pas à ceux d'avant`)}.${t ? ` <button type="button" class="tip" aria-label="${esc(t)}" data-tip="${esc(t)}">i</button>` : ""}</p>`;
+}
 // block: the definition too (Mes vœux); otherwise only the measured line (the guide prints the definition itself)
 function solideNote(serie, stabOnly) {
-  const st = solideStab(serie);
+  const st = [solideStab(serie), solideStrates(serie)].filter(Boolean).join(" ");
   if (stabOnly) return st ? `<p class="small muted">${esc(st)}</p>` : "";
   return `<p class="muted small">${esc(solideDef())}${st ? ` ${esc(st)}` : ""}</p>`;
 }
@@ -798,7 +849,7 @@ const seriesDash = (s, i) => (s.dash !== undefined ? s.dash : s.color ? "" : DAS
 const chartName = (names, years) => `Graphique : ${names.filter(Boolean).join(", ")}${years && years.length ? ` (${years[0]}–${years[years.length - 1]})` : ""}`;
 
 const PHONE_CHART = () => typeof narrow === "function" && narrow();   // a phone draws taller charts (bigger text once scaled)
-function lineChart(years, series, { yMax = 100, unit = "%", h = PHONE_CHART() ? 230 : 180, band = null, ranges = [] } = {}) {
+function lineChart(years, series, { yMax = 100, unit = "%", h = PHONE_CHART() ? 230 : 180, band = null, ranges = [], cut = -1 } = {}) {
   const W = 440, H = h, L = unit === "%" ? 48 : 36, R = 10, T = 10, B = 24;
   const P = 24;  // keep end points clear of the y-axis labels and the right edge
   const x = (i) => L + P + (years.length === 1 ? (W - L - R - 2 * P) / 2 : i * (W - L - R - 2 * P) / (years.length - 1));
@@ -810,6 +861,12 @@ function lineChart(years, series, { yMax = 100, unit = "%", h = PHONE_CHART() ? 
     g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 4}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}${unit === "%" ? " %" : ""}</text>`;
   }
   years.forEach((yr, i) => { g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${yr}</text>`; });
+  // sprint A3: a change of calculation between years[cut - 1] and years[cut]: a dotted upright there; a series flagged `cut`
+  // is not joined across it (two indicators, not one curve)
+  if (cut > 0 && cut < years.length) {
+    const cx = (x(cut - 1) + x(cut)) / 2;
+    g += `<line class="evo-cut" x1="${cx}" x2="${cx}" y1="${T}" y2="${H - B}"><title>Calcul changé à partir de ${esc(years[cut])}</title></line>`;
+  }
   // a context band under the lines ({name, values: [{lo, hi} | null per year]}): one shape per run of years with both bounds
   if (band) {
     const runs = [];
@@ -843,6 +900,7 @@ function lineChart(years, series, { yMax = 100, unit = "%", h = PHONE_CHART() ? 
     let d = "", pen = false;
     s.values.forEach((v, i) => {
       if (v == null) { pen = false; return; }          // gaps stay gaps: no interpolation over missing years
+      if (s.cut && i === cut) pen = false;             // sprint A3: never a segment across a change of calculation
       d += `${pen ? "L" : "M"}${x(i)},${y(v)}`; pen = true;
     });
     const dash = seriesDash(s, si), sw = s.mine ? 3.5 : 2;          // the student's own curve is drawn heavier (s.mine)
@@ -1382,29 +1440,32 @@ function pickDoublette(g, dkey) {
   return { source: "autres", key: dkey, label: mine ? mine.label : dkey, taux: g.autres.taux, candidats: g.autres.candidats,
     n_doublettes: g.autres.n_doublettes, trend: g.autres.trend, estimation: true };
 }
-// per-formation estimate (owner's request): no open data crosses doublette x establishment, so this formation's published bac
-// général proposal rate is scaled by the doublette's ratio in its group (pooled), capped at 100: always an "estimation"
+// per-formation estimate (owner's request): no open data crosses doublette x establishment, so this formation's bac général
+// ESTIMATED ACCESS (sprint A3, owner 2026-12-05: the access scale of the zones and of the report figures; the proposal rate
+// before, 11 points under them) is scaled by the doublette's ratio in its group (pooled), capped at 100: always an "estimation"
 function estimateDoublette(series, g, dkey) {
   // the route figures of /api/formation (not a stage-2 row: redteam_scale S4 watches stage-2 field reads by name)
   const p = pickDoublette(g, dkey), { bg } = series || {};
-  if (!p || !bg || bg.taux === null || bg.taux === undefined || p.taux === null || p.taux === undefined || !g.tous.taux) return null;
+  if (!p || !bg || bg.acces === null || bg.acces === undefined || p.taux === null || p.taux === undefined || !g.tous.taux) return null;
   const r = p.taux / g.tous.taux;
   const cap = (x) => (x === null || x === undefined ? null : Math.round(Math.min(100, x * r) * 10) / 10);
-  return { taux: cap(bg.taux), base: bg.taux, ratio: Math.round(r * 1000) / 1000, source: p.source, label: p.label, fragile: !!bg.fragile,
-    estimation: true, trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.taux) })), mine: p.taux, tous: g.tous.taux };
+  return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: p.source, label: p.label, fragile: !!bg.fragile,
+    estimation: true, trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.acces) })), mine: p.taux, tous: g.tous.taux };
 }
 // owner's request (2026-11-10): where this formation's own report has no bac général table, the ratio comes from the verified
 // reports of its similar formations (same diploma, same mention), pooled over the reports that detail the doublette (twin of
 // semblables.estimate): this formation's bac général rate x (doublette / all bac général of the same reports), capped at 100
 function estimateSemblable(series, sem, dkey) {
   const x = sem && dkey ? (sem.doublettes || []).find((r) => r.key === dkey) : null, { bg } = series || {};
-  if (!x || !bg || bg.taux === null || bg.taux === undefined || x.taux === null || x.taux === undefined || !x.tous_taux) return null;
+  if (!x || !bg || bg.acces === null || bg.acces === undefined || x.taux === null || x.taux === undefined || !x.tous_taux) return null;
   const r = x.taux / x.tous_taux;
   const cap = (v) => (v === null || v === undefined ? null : Math.round(Math.min(100, v * r) * 10) / 10);
-  return { taux: cap(bg.taux), base: bg.taux, ratio: Math.round(r * 1000) / 1000, source: "semblables", label: x.label,
+  return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: "semblables", label: x.label,
     n_rapports: x.n_rapports, mine: x.taux, tous: x.tous_taux, fragile: !!bg.fragile, estimation: true,
-    trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.taux) })) };
+    trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.acces) })) };
 }
+// sprint A3: what the per-pair estimates start from, in a student's words (one wording for both calculation lines)
+const BASE_ACCES_BG = "taux d'accès estimé des bacheliers généraux dans cette formation, c'est-à-dire le taux d'accès officiel ajusté à ce bac";
 const ownHasBg = (rp) => { const { bg: rows = [] } = (rp && rp.doublettes) || {}; return !!rows.length; };
 const semName = (sem) => `${esc(sem.fili === "Licence_Las" ? "L.AS" : sem.fili)} ${esc(sem.filiere)}`;
 function semblablesDoublettes(sem, dkey, est) {
@@ -1433,7 +1494,7 @@ const DBL_CAVEAT = "Parmi les candidats ayant fait au moins un vœu dans ce grou
 function profileLead(pr) {
   if (!pr || pr.taux === null || pr.taux === undefined || !PR_SOURCE[pr.source]) return "";
   return `<div class="pr-lead"><p class="small"><span class="sum-label">Pour votre profil</span> <strong class="pr-lead-v">${pct1(pr.taux)}</strong></p>
-    <p class="muted small">${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}. Le même chiffre que dans « L'essentiel ». Les chiffres repliés ci-dessous comptent d'autres candidats (tout votre bac, toutes les phases) : ils servent à comparer.</p></div>`;
+    <p class="muted small">${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}. Le même chiffre que dans « L'essentiel ». ${["voie", "rapport_bac"].includes(pr.source) ? "Le tableau replié ci-dessous donne aussi les propositions reçues toutes phases confondues : une autre mesure, pour comparer." : "Les chiffres repliés ci-dessous comptent d'autres candidats (tout votre bac, toutes les phases) : ils servent à comparer."}</p></div>`;
 }
 function doubletteCard(d, rp, sem, pr) {
   if (!d) return "";
@@ -1454,7 +1515,7 @@ function doubletteCard(d, rp, sem, pr) {
   // where this formation's own report has no bac général table: the similar formations' reports, then the national group
   const semEst = own.hasBg ? null : estimateSemblable(d.series, sem, dkey0);
   const semBlock = own.hasBg ? "" : `${semEst ? `<div class="dbl-est"><p class="small"><strong>Vos deux spécialités dans cette formation : ${pct1(semEst.taux)}</strong> ${estimTag(`à partir de ${fmt(semEst.n_rapports)} rapports de formations semblables`)}${rateBar(semEst.taux, "var(--voie-bg)")}</p>
-      <p class="muted small">Calcul : taux de proposition des bacheliers généraux de cette formation (${pct1(semEst.base)}${semEst.fragile ? ", peu de candidats" : ""}) × écart de vos deux spécialités dans ${fmt(semEst.n_rapports)} rapports publics ${esc(sem.session)} de formations semblables (${semName(sem)}) : ${pct1(semEst.mine)} contre ${pct1(semEst.tous)} pour tous les bacheliers généraux de ces mêmes rapports. ${rp ? "Le rapport de cette formation ne détaille pas les paires de spécialités" : "Cette formation n'a pas de rapport public vérifié pour cette session"} : ce chiffre suppose que l'écart mesuré dans les formations semblables vaut aussi ici.</p></div>` : ""}${semblablesDoublettes(sem, dkey0, semEst)}`;
+      <p class="muted small">Calcul : ${BASE_ACCES_BG} (${pct1(semEst.base)}${semEst.fragile ? ", peu de candidats" : ""}) × écart de vos deux spécialités dans ${fmt(semEst.n_rapports)} rapports publics ${esc(sem.session)} de formations semblables (${semName(sem)}) : ${pct1(semEst.mine)} contre ${pct1(semEst.tous)} pour tous les bacheliers généraux de ces mêmes rapports. ${rp ? "Le rapport de cette formation ne détaille pas les paires de spécialités" : "Cette formation n'a pas de rapport public vérifié pour cette session"} : ce chiffre suppose que l'écart mesuré dans les formations semblables vaut aussi ici.</p></div>` : ""}${semblablesDoublettes(sem, dkey0, semEst)}`;
   let dbl;
   if (d.status !== "ok") dbl = `<p class="muted small">Pas de donnée par paire de spécialités pour ce type de formation : le ministère ne la publie que pour les groupes de formations qu'il suit.</p>`;
   else {
@@ -1464,7 +1525,7 @@ function doubletteCard(d, rp, sem, pr) {
     // the estimate is only shown when this formation's report gives no bac général figure
     const est = own.hasBg || semEst ? null : estimateDoublette(d.series, g, dkey);
     const estBlock = est ? `<div class="dbl-est"><p class="small"><strong>Vos deux spécialités dans cette formation : ${pct1(est.taux)}</strong> ${estimTag()}${rateBar(est.taux, "var(--voie-bg)")}</p>
-      <p class="muted small">Calcul : taux de proposition des bacheliers généraux de cette formation (${pct1(est.base)}${est.fragile ? ", peu de candidats" : ""}) × écart de ${est.source === "autres" ? "vos « Autres paires de spécialités »" : "vos deux spécialités"} dans le groupe au niveau national (${pct1(est.mine)} contre ${pct1(est.tous)} pour tous les bacheliers généraux). Aucune donnée publique ne donne les paires de spécialités établissement par établissement : ce chiffre suppose que l'écart national vaut aussi ici.</p></div>` : "";
+      <p class="muted small">Calcul : ${BASE_ACCES_BG} (${pct1(est.base)}${est.fragile ? ", peu de candidats" : ""}) × écart de ${est.source === "autres" ? "vos « Autres paires de spécialités »" : "vos deux spécialités"} dans le groupe au niveau national (${pct1(est.mine)} contre ${pct1(est.tous)} pour tous les bacheliers généraux). Aucune donnée publique ne donne les paires de spécialités établissement par établissement : ce chiffre suppose que l'écart national vaut aussi ici.</p></div>` : "";
     dbl = `${estBlock}<h4>Détail national du groupe</h4><p class="small">Groupe de formations du ministère : « <strong>${esc(g.label)}</strong> » · ${dblCampagnes(g)}</p>
       <div class="scroll"><table class="stack"><tr class="stack-head"><th>Spécialités</th><th class="num">Taux de proposition</th><th class="num">Candidats</th></tr>
       ${mine ? row(`Vos spécialités : ${esc(mine.label)}`, mine, "var(--voie-bg)", mine.source === "autres" ? estimTag(`peu de candidats ont vos deux spécialités : chiffre des « Autres paires de spécialités » (${fmt(mine.n_doublettes)} paires de moins de ${DBL_SEUIL} candidats regroupées)`, true) : "", ' class="dbl-mine"') : ""}
@@ -1756,17 +1817,20 @@ function doubletteCharts(d, years, sem, rps, part) {
       : estAt[i] != null ? "estimation" : ""));
     const pubYears = own.filter((o) => o && !o.absent).map((o) => o.session), absentYears = own.filter((o) => o && o.absent).map((o) => o.session);
     const yl = (a) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} et ${a[a.length - 1]}` : `${a[0]}`);   // « 2024 et 2025 »
+    // sprint A3 (elite red team): an estimate of before the change of calculation starts from the old rate: the student's
+    // curve is not joined across it, and the note sits beside the chart, not in the fold
+    const cutD = vals.some((v, i) => v != null && marks[i] === "est" && i < ruptureCut(years)) ? ruptureCut(years) : -1;
     if (vals.some((v) => v != null)) {
-      lines.unshift({ name: "Vos deux spécialités dans cette formation", color: EVO.k1, dash: "", mine: true, tag: "vous", values: vals, marks,
+      lines.unshift({ name: "Vos deux spécialités dans cette formation", color: EVO.k1, dash: "", mine: true, tag: "vous", values: vals, marks, cut: cutD > 0,
         hollow: own.map((o) => !!o && !o.absent && (o.confirmes || 0) < DBL_SEUIL), notes });
     }
     const said = [
       pubYears.length ? `En ${yl(pubYears)} : chiffre du rapport public de la formation. C'est la part de ses candidats confirmés avec vos deux spécialités classés assez haut pour recevoir une proposition. Le rapport ne compte que les élèves de terminale en France.` : "",
       absentYears.length ? `En ${yl(absentYears)}, le rapport de la formation ne détaille pas votre paire ni ses « Autres paires » : pas de point cette année-là.` : "",
-      est && vals.some((v, i) => v != null && marks[i] === "est") ? `Les autres années : ${estimTag(sEst ? `taux de proposition des bacheliers généraux de la formation × ce que donnent vos spécialités dans ${fmt(sEst.n_rapports)} rapports de formations semblables` : "taux de proposition des bacheliers généraux de la formation × ce que donnent vos spécialités dans le groupe national")}.` : "",
+      est && vals.some((v, i) => v != null && marks[i] === "est") ? `Les autres années : ${estimTag(sEst ? `taux d'accès estimé des bacheliers généraux de la formation × ce que donnent vos spécialités dans ${fmt(sEst.n_rapports)} rapports de formations semblables` : "taux d'accès estimé des bacheliers généraux de la formation × ce que donnent vos spécialités dans le groupe national")}.` : "",
     ].filter(Boolean).map((t) => `<p class="small">${t}</p>`).join("");
-    second = `<div class="card"><h2>Vos deux spécialités, année par année</h2><p class="small chart-cap">Part des candidats ayant reçu une proposition, cette formation${g ? ` et le groupe «\u00a0${esc(g.label)}\u00a0» (national)` : ""}. Des résultats passés, pas une chance.</p>${lineLegend(lines)}${lineChart(years, lines)}
-      ${vals.some((v) => v != null) ? markKey(EVO.k1) : ""}${said ? `<details class="dip"><summary>Comment lire cette courbe</summary>${said}<p class="muted small">${DBL_CAVEAT}</p></details>` : `<p class="muted small">${DBL_CAVEAT}</p>`}</div>`;
+    second = `<div class="card"><h2>Vos deux spécialités, année par année</h2><p class="small chart-cap">Cette formation : part des candidats avec vos deux spécialités classés assez haut pour recevoir une proposition.${g ? ` Le groupe «\u00a0${esc(g.label)}\u00a0» (national) : part de ceux qui ont reçu une proposition, une autre mesure.` : ""} Des résultats passés, pas une chance.</p>${lineLegend(lines)}${lineChart(years, lines, { cut: cutD })}
+      ${cutD > 0 ? ruptureNote(years, RUPT_TAUX, "les estimations d'avant partent de l'ancien taux et ne se comparent pas aux chiffres suivants") : ""}${vals.some((v) => v != null) ? markKey(EVO.k1) : ""}${said ? `<details class="dip"><summary>Comment lire cette courbe</summary>${said}<p class="muted small">${DBL_CAVEAT}</p></details>` : `<p class="muted small">${DBL_CAVEAT}</p>`}</div>`;
   }
   const voies = `<div class="card"><h2>Taux de proposition par voie de bac (cette formation)</h2>${lineLegend(series)}${lineChart(years, series)}
     <p class="muted small">Points creux : moins de ${DBL_SEUIL} candidats de la voie cette année-là. Une voie à peu de candidats est rare, pas fermée. Des taux passés, pas une chance.</p></div>`;
@@ -2916,8 +2980,18 @@ function profileRate(d, prof) {
   const at = (trend) => (trend || []).find((t) => t.session === session) || null;
   const route = () => {                                       // the card's "votre bac" row, for the page's campaign
     const v = series && series[serie] && at(series[serie].trend);
-    return v && v.taux !== null && v.taux !== undefined
-      ? { kind: "serie", taux: v.taux, what: RP_VOIE[serie], source: "voie", fragile: (v.candidats || 0) < DBL_SEUIL, candidats: v.candidats }
+    // sprint A3 (elite red team): where the formation's own report publishes the route's total (the search card's « taux
+    // d'accès de ce bac », /api/formation `bacs`, latest campaign only), THAT figure: a published one replaces the estimate
+    const b = d.bacs && d.bacs[serie];
+    if (b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)) {
+      return { kind: "publie", taux: b.taux, what: RP_VOIE[serie], source: "rapport_bac", session: rp && rp.session ? rp.session : session,
+        confirmes: b.n, fragile: (b.n || 0) < DBL_SEUIL };
+    }
+    // sprint A3 (owner, 2026-12-05): ONE figure for a bac: the route's estimated access (the zone's and the search card's
+    // figure), no longer its proposal rate; no proposal published to the route's candidates stays said in counts (PR T4)
+    return v && v.acces !== null && v.acces !== undefined
+      ? { kind: "serie", taux: v.acces, what: RP_VOIE[serie], source: "voie", fragile: (v.candidats || 0) < DBL_SEUIL, candidats: v.candidats,
+        zero: v.taux === 0 }
       : { kind: "aucun", what: RP_VOIE[serie], why: `pas de chiffre publié pour votre bac en ${session}` };
   };
   const estAt = (e) => { const t = e && at(e.trend); return t && t.taux !== null && t.taux !== undefined ? t.taux : null; };
@@ -2946,10 +3020,13 @@ const PR_SOURCE = {
   rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}${pr.recoupe ? "" : ", pas encore recoupé"} · ${fmt(pr.en_position)} sur ${fmt(pr.confirmes)} candidats`,
   semblables: (pr) => estimTag(`rapports de ${fmt(pr.n_rapports)} formations semblables`, false, true),
   national: () => estimTag("écart national de vos deux spécialités", false, true),
-  voie: (pr) => `taux de proposition de cette formation (effectifs publiés)${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}`,
+  voie: (pr) => `${estimTag("taux d'accès officiel de cette formation, ajusté à votre bac", false, true)}${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}`,
+  rapport_bac: (pr) => `publié · rapport du jury ${esc(pr.session)} · tous les candidats de votre bac${Number.isFinite(pr.confirmes) ? ` (${fmt(pr.confirmes)} confirmés${pr.fragile ? ", peu de candidats" : ""})` : ""}`,
 };
-const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition", semblables: "ont reçu une proposition",
-  national: "ont reçu une proposition", voie: "ont reçu une proposition" };
+// sprint A3: every profile figure is on the access scale (classés assez haut pour recevoir une proposition, phase principale)
+const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition", semblables: "classés assez haut pour recevoir une proposition",
+  national: "classés assez haut pour recevoir une proposition", voie: "classés assez haut pour recevoir une proposition",
+  rapport_bac: "classés assez haut pour recevoir une proposition" };
 // owner, 2026-11-18: the profile's figure is the second half of ONE access cell (accesTile), beside the official rate
 function profileRateTile(pr) {
   const tile = (value, note) => `<button type="button" class="sum-part sum-profil" data-goto="admission">
@@ -2959,9 +3036,9 @@ function profileRateTile(pr) {
   if (pr.kind === "incomplet") return link("indiquez vos deux spécialités dans « Mon profil »");
   if (pr.kind === "aucun" || pr.taux === null || pr.taux === undefined) return tile("—", `${esc(pr.what)} · ${esc(pr.why || "pas de chiffre")}`);
   // PR T4: no proposal published to the route's candidates this campaign: the counts, « rare », never a « 0 % » read as closed
-  if (pr.source === "voie" && pr.taux === 0 && Number.isFinite(pr.candidats) && pr.candidats > 0) return tile("aucune proposition", esc(zeroPublieTxt(pr.candidats, null)));
+  if (pr.source === "voie" && (pr.taux === 0 || pr.zero) && Number.isFinite(pr.candidats) && pr.candidats > 0) return tile("aucune proposition", esc(zeroPublieTxt(pr.candidats, null)));
   // audit 4 (Dubois): the big figure says at once what it counts, never read as « my chance »; Codex (PR 22): a jury report's
-  // rate is en position / confirmés (classés assez haut pour recevoir une proposition), the other sources are proposal rates
+  // rate is en position / confirmés (classés assez haut pour recevoir une proposition); sprint A3: so is every other source
   return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}`);
 }
 // owner, 2026-11-18: the official access rate and the profile's figure in ONE cell, with one short sentence saying what each is
@@ -4143,7 +4220,7 @@ async function viewFormation(cod, session, refresh) {
     <tr><th>Session</th><th>Code Parcoursup</th><th>Libellé</th><th>Lien vers la campagne suivante</th><th class="num">Admis</th><th class="num">Taux d'accès</th></tr>
     ${d.history.map((h) => `<tr><td><a href="#/f/${esc(h.cod_aff_form)}/${h.session}">${h.session}</a></td><td>${esc(h.cod_aff_form)}</td><td>${esc(h.lib_for_voe_ins)}</td>
       <td>${h.link_to_next ? lineageBadge(h.link_to_next) : `<span class="muted small">—</span>`}</td><td class="num">${fmt(h.acc_tot)}</td><td class="num">${pct(h.taux_acces_ens)}</td></tr>`).join("")}
-  </table></div></div>`],
+  </table></div>${ruptureNote(d.history.map((h) => h.session))}</div>`],
   ])}${nextSteps("formation", /^https:\/\//.test(r.fiche_url || "") ? [{ href: r.fiche_url, text: "Lire les attendus et les critères du jury sur la fiche Parcoursup : c'est elle qui fait foi" }] : [])}${feedbackBox("fiche")}${reportLink(r.cod_aff_form)}`;
   bindTabs("fiche");
   fillTransports(d.vie);
@@ -4525,7 +4602,8 @@ function pvLine(p, key) {
 }
 function previsionCard(p) {
   if (!p || !p.indicators.length) return "";
-  p.indicators.forEach((i) => { i.holdout_year = p.holdout; });
+  p.indicators.forEach((i) => { i.holdout_year = i.holdout || p.holdout; });   // sprint A3: the access rate has its own test campaign
+  const rupt = p.indicators.find((i) => i.rupture);
   const block = ([g, title], open) => {
     const its = p.indicators.filter((i) => i.group === g);
     if (!its.length) return "";
@@ -4533,11 +4611,12 @@ function previsionCard(p) {
       <td class="num"><strong class="nowrap">${pvRange(i)}</strong></td>
       <td class="small">${pvCov(i)}${i.fragile ? " · <strong>moins fiable</strong>" : ""}</td></tr>`).join("");
     return `<details ${open ? "open" : ""}><summary><strong>${esc(title)}</strong> (${its.length})</summary><div class="scroll"><table>
-      <tr><th>Indicateur</th><th class="num">${esc(p.last_session)} publié</th><th class="num">${esc(p.target)} estimé (fourchette à ${fmt(100 * p.level, 0)}\u00a0%)</th><th>Testé sur ${esc(p.holdout)}</th></tr>${rows}</table></div></details>`;
+      <tr><th>Indicateur</th><th class="num">${esc(p.last_session)} publié</th><th class="num">${esc(p.target)} estimé (fourchette à ${fmt(100 * p.level, 0)}\u00a0%)</th><th>Test sur une campagne non vue</th></tr>${rows}</table></div></details>`;
   };
   return `<div class="card"><h2>Prévision ${esc(p.target)} ${tip("prevision")}</h2><p class="small muted">Ces fourchettes ne remplacent aucun chiffre officiel : quand la fiche Parcoursup ou le ministère publient un chiffre de ${esc(p.target)}, c'est lui qui fait foi.</p>
     <p class="small">Fourchettes estimées pour la campagne ${esc(p.target)} à partir des campagnes passées de cette formation. La méthode a été réglée sur ${esc(p.calibration)} puis testée sur ${esc(p.holdout)} sans l'avoir vue : la dernière colonne dit combien de vraies valeurs ${esc(p.holdout)} sont tombées dans leur fourchette (objectif ${fmt(100 * p.level, 0)}\u00a0%).</p>
     ${PV_GROUPS.map((g) => block(g, false)).join("")}
+    ${rupt ? `<p class="small rupt-note"><span class="rupt-mark" aria-hidden="true"></span> Taux d'accès : son calcul a changé en ${esc(rupt.rupture)}. Sa fourchette part du seul taux ${esc(p.last_session)} ; sa largeur a été réglée et testée (sur ${esc(rupt.holdout)}) avant ce changement.${ruptureOf(PART_EN_POSITION) && !p.indicators.some((i) => i.indicator === PART_EN_POSITION) ? " Les parts des bacs parmi les candidats appelés ont changé de calcul en même temps : pas de fourchette pour elles cette année." : ""}</p>` : ""}
     <p class="muted small">Ce sont des estimations, pas des chiffres officiels, et jamais des chances d'admission. Chaque fourchette est calculée séparément. Les petites formations ont des fourchettes plus larges.</p></div>`;
 }
 
@@ -4785,17 +4864,19 @@ function accesEvolutionCard(years, rows, ctx, prev) {
   const col = (k) => rows.map((r) => (r ? r[k] : null));
   const pv = prev && prev.indicators ? prev.indicators.find((i) => i.indicator === "taux_acces_ens") : null;
   const xs = pv && !years.includes(prev.target) ? [...years, prev.target] : years, pad = (a) => xs.map((_, i) => (i < a.length ? a[i] : null));
-  const lines = [{ name: "Taux d'accès", color: EVO.k1, dash: "", values: pad(col("taux_acces_ens")) },
-    { name: "Part des bacs généraux parmi les appelés", color: EVO.k3, dash: "6 4", values: pad(col("part_terminale_generale_en_position_admis_pp")) }];
+  const cut = ruptureCut(xs);
+  const lines = [{ name: "Taux d'accès", color: EVO.k1, dash: "", cut: true, values: pad(col("taux_acces_ens")) },
+    { name: "Part des bacs généraux parmi les appelés", color: EVO.k3, dash: "6 4", cut: true, values: pad(col("part_terminale_generale_en_position_admis_pp")) }];
   const byYear = (y) => (ctx || []).find((c) => c.session === y);
   const band = { name: "La moitié des formations de la même filière", values: xs.map((y) => { const f = (byYear(y) || {}).filiere; return f && f.p25 != null ? { lo: f.p25, hi: f.p75 } : null; }) };
   // the caption names the campaign the count comes from (Codex, PR #107): the latest one WITH a band, not always the last year
   const lastC = (ctx || []).filter((c) => c.filiere && c.filiere.p25 != null).pop(), lastF = lastC ? lastC.filiere : null;
   const ranges = pv && pv.lo != null && pv.hi != null ? [{ i: xs.indexOf(prev.target), lo: pv.lo, hi: pv.hi, name: `Fourchette ${prev.target} (prévision)` }] : [];
   return `<div class="card"><h2>Taux d'accès, et part des bacs généraux parmi les appelés ${tip("taux_acces_ens")}</h2>
-    ${lineLegend(lines)}${lineChart(xs, lines, { band: band.values.some(Boolean) ? band : null, ranges })}
+    ${lineLegend(lines)}${lineChart(xs, lines, { band: band.values.some(Boolean) ? band : null, ranges, cut })}
+    ${ruptureNote(xs, RUPT_TAUX, "les deux courbes ne sont pas reliées de part et d'autre du trait pointillé (la part des bacs généraux est comptée parmi les mêmes candidats), et la bande de la filière change de niveau pour la même raison")}
     ${band.values.some(Boolean) ? bandKey(`la moitié des formations «\u00a0${esc(lastF ? lastF.libelle : "")}\u00a0» ont un taux d'accès dans cette bande (${fmt(lastF ? lastF.n : 0)} formations en ${esc(lastC ? lastC.session : "")}).`) : ""}
-    ${ranges.length ? rangeKey(`fourchette ${esc(prev.target)} du taux d'accès ${estimTag("prévision", false, true)} : ${fmt(pv.lo, 0)} à ${fmt(pv.hi, 0)} %. Testée sur ${esc(prev.holdout)}, ${fmt(100 * pv.coverage, 0)} % des vraies valeurs tombaient dans leur fourchette${pv.fragile ? " : moins fiable" : ""}. Pas une chance.`) : ""}</div>`;
+    ${ranges.length ? rangeKey(`fourchette ${esc(prev.target)} du taux d'accès ${estimTag("prévision", false, true)} : ${fmt(pv.lo, 0)} à ${fmt(pv.hi, 0)} %. Testée sur ${esc(pv.holdout || prev.holdout)}, ${fmt(100 * pv.coverage, 0)} % des vraies valeurs tombaient dans leur fourchette${pv.fragile ? " : moins fiable" : ""}.${pv.rupture ? ` Elle part du seul taux ${esc(prev.last_session)}, calculé comme le sera celui de ${esc(prev.target)}.` : ""} Pas une chance.`) : ""}</div>`;
 }
 // 2: bac techno / pro, year by year: the line of the student's bac in the formation's own report of that campaign (pickVoie),
 // else the formation's published proposal rate of the route; a report without the student's line = no point that year
@@ -4812,19 +4893,21 @@ function voieEvolutionCard(d, years, rps) {
   if (!vp || !["bt", "bp"].includes(p.serie) || !d || !d.series || !d.series[vp.serie]) return "";
   const trend = d.series[vp.serie].trend || [], route = years.map((y) => trend.find((t) => t.session === y) || null);
   const own = voieYears(rps, years, vp.serie, vp.voie);
-  const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : route[i] ? route[i].taux : null));
+  // sprint A3: one figure for a bac: the route's estimated access (the zone's figure), no longer its proposal rate
+  const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : route[i] && route[i].acces != null ? route[i].acces : null));
   if (!vals.some((v) => v != null)) return "";
   const lines = [{ name: `${VOIES[vp.serie].label} : votre bac dans cette formation`, color: EVO.k1, dash: "", mine: true, tag: "vous", values: vals,
     marks: own.map((o) => (o && !o.absent ? "pub" : null)),
     hollow: own.map((o, i) => (o && !o.absent ? (o.confirmes || 0) < DBL_SEUIL : !!route[i] && (route[i].candidats || 0) < DBL_SEUIL)),
     notes: own.map((o, i) => (o ? (o.absent ? "" : `rapport public : ${fmt(o.en_position)} classés assez haut sur ${fmt(o.confirmes)} confirmés${o.source === "autres" ? ", ligne « Autres » du rapport" : ""}`)
-      : route[i] && route[i].taux != null ? `taux de proposition de la voie : ${fmt(route[i].candidats)} candidats` : "")) }];
+      : route[i] && route[i].acces != null ? `estimation : taux d'accès officiel ajusté à votre bac (${fmt(route[i].candidats)} candidats)` : "")) }];
   const pub = own.filter((o) => o && !o.absent).map((o) => o.session), absent = own.filter((o) => o && o.absent).map((o) => o.session);
   return `<div class="card"><h2>Votre bac, année par année</h2>
-    <p class="small chart-cap">Part des candidats de votre voie qui ont reçu une proposition ici. Des résultats passés, pas une chance.</p>
-    ${lineLegend(lines)}${lineChart(years, lines)}
-    ${pub.length ? `<p class="muted small mk-key"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" fill="${EVO.k1}" stroke="${EVO.k1}" stroke-width="2"/></svg> carré : ligne de votre bac dans le rapport public de la formation · <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="${EVO.k1}" stroke="${EVO.k1}" stroke-width="2"/></svg> rond : taux de proposition de votre voie, calculé avec les effectifs publiés</p>` : ""}
-    ${pub.length ? `<p class="small">Le rapport ne compte que les élèves de terminale en France, classés assez haut pour une proposition. Le taux de votre voie compte tous ses candidats. Les deux chiffres peuvent donc différer.</p>` : ""}
+    <p class="small chart-cap">Part des candidats de votre voie classés assez haut pour recevoir une proposition ici. Des résultats passés, pas une chance.</p>
+    ${lineLegend(lines)}${lineChart(years, lines.map((x) => ({ ...x, cut: own.some((o, i) => !o && i < ruptureCut(years)) })), { cut: own.some((o, i) => !o && vals[i] != null && i < ruptureCut(years)) ? ruptureCut(years) : -1 })}
+    ${own.some((o, i) => !o && vals[i] != null && i < ruptureCut(years)) ? ruptureNote(years, RUPT_TAUX, "les estimations d'avant partent de l'ancien taux et ne se comparent pas aux chiffres suivants") : ""}
+    ${pub.length ? `<p class="muted small mk-key"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" fill="${EVO.k1}" stroke="${EVO.k1}" stroke-width="2"/></svg> carré : ligne de votre bac dans le rapport public de la formation · <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="${EVO.k1}" stroke="${EVO.k1}" stroke-width="2"/></svg> rond : ${estimTag("taux d'accès officiel de la formation, ajusté à votre bac", false, true)}</p>` : `<p class="muted small">${estimTag("taux d'accès officiel de la formation, ajusté à votre bac avec les effectifs publiés", false, true)}</p>`}
+    ${pub.length ? `<p class="small">Le rapport ne compte que les élèves de terminale en France. L'estimation part de tous les candidats de votre voie. Les deux chiffres peuvent donc différer.</p>` : ""}
     ${absent.length ? `<p class="small">En ${absent.join(", ")}, le rapport de la formation ne donne pas de ligne pour votre bac : pas de point.</p>` : ""}
     ${!vp.voie ? `<p class="small"><a href="#/profil">Indiquez votre ${esc(VOIE_WORD[vp.serie])} dans «\u00a0Mon profil\u00a0»</a> pour lire la ligne de votre bac dans les rapports publics.</p>` : ""}
     <p class="muted small">Points creux : moins de ${DBL_SEUIL} candidats. Une voie à peu de candidats est rare, pas fermée.</p></div>`;
@@ -4851,12 +4934,12 @@ function appelEvolutionCard(years, ctx) {
   const at = (f) => years.map((y) => { const c = (ctx || []).find((x) => x.session === y); return c ? f(c.appel) : null; });
   const vals = at((a) => a.profondeur);
   if (!vals.some((v) => v != null)) return "";
-  const lines = [{ name: "Part des candidats classés qui ont reçu une proposition", color: EVO.k1, dash: "", values: vals,
+  const lines = [{ name: "Part des candidats classés qui ont reçu une proposition", color: EVO.k1, dash: "", cut: true, values: vals,
     notes: at((a) => (a.profondeur == null ? "" : a.toute_la_liste ? `toute la liste des ${fmt(a.classes)} classés` : `sur ${fmt(a.classes)} classés`)) }];
   const whole = years.filter((_, i) => { const c = (ctx || []).find((x) => x.session === years[i]); return c && c.appel.toute_la_liste; });
   return `<div class="card"><h2>Jusqu'où la liste a\u2011t\u2011elle été appelée ?</h2>
     <p class="small chart-cap">Part des candidats classés par le jury qui ont reçu une proposition en phase principale.</p>
-    ${lineLegend(lines)}${lineChart(years, lines)}
+    ${lineLegend(lines)}${lineChart(years, lines, { cut: ruptureCut(years, RUPT_RANGS) })}${ruptureNote(years, RUPT_RANGS)}
     ${whole.length ? `<p class="small">Toute la liste a été appelée en ${whole.join(", ")}.</p>` : ""}
     <p class="muted small">${APPEL_NOTE} Calcul : somme des rangs des derniers appelés, divisée par le nombre de classés.</p></div>`;
 }
@@ -4904,6 +4987,12 @@ function evoTakeaway(years, rates) {
   const idx = rates.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0);
   if (idx.length < 2) return "";
   const a = idx[0], b = idx[idx.length - 1];
+  // sprint A3: two rates on either side of a change of calculation are never set side by side as a trend
+  const cut = ruptureCut(years);
+  if (cut > 0 && a < cut && b >= cut) {
+    const before = idx.filter((i) => i < cut), a2 = before[before.length - 1];
+    return `<p>Taux d'accès officiel : <strong>${fmt(rates[b], 0)} %</strong> en ${esc(years[b])}. Avant ${esc(years[cut])}, il était calculé autrement (${fmt(rates[a2], 0)} % en ${esc(years[a2])}) : les deux chiffres ne se comparent pas.</p>`;
+  }
   return `<p>Taux d'accès officiel : <strong>${fmt(rates[a], 0)} %</strong> en ${esc(years[a])}, <strong>${fmt(rates[b], 0)} %</strong> en ${esc(years[b])}.</p>`;
 }
 // the latest campaign's split by bac route, in words (the thin slices of the bars are read here, not by their colour)
@@ -4982,7 +5071,7 @@ async function viewCompare() {
     ${rowsDef.map(([l, fn]) => `<tr><td>${l}</td>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("")}
   </table></div></div>
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}
-  <div class="card"><h3>Taux d'accès ${yearsSpan()}</h3>${lineLegend(series)}${lineChart(years, series)}</div>`;
+  <div class="card"><h3>Taux d'accès ${yearsSpan()}</h3>${lineLegend(series)}${lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}</div>`;
   $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => { basket.toggle(b.dataset.rm); viewCompare(); }; });
 }
 
@@ -5250,7 +5339,13 @@ function repereNote(cal) {
   const cv = (m) => (c[m] ? `${Math.round(100 * c[m].coverage)} %` : "—");
   // PR T3 (Codex): the calibration campaigns come from the server (calibration.CALIBRATION_TARGETS), never typed
   const calYears = (Array.isArray(cal.calibration) ? cal.calibration : []).filter((y) => Number.isInteger(y));
-  return `<p class="small muted">Repère ${esc(cal.target)} : fourchettes à ${Math.round(100 * cal.level)} %, ${calYears.length ? `réglées sur ${calYears.join("-")} et ` : ""}testées sur ${esc(cal.holdout)} sans l'avoir vu : ${cv("taux")} des taux d'accès et ${cv("cdf")} des parts d'admis tombaient dans leur fourchette. Ce ne sont pas des chances d'admission. ${tip("repere")}</p>`;
+  // sprint A3: the access rate changed calculation: its range is tested on its own campaign, inside one calculation
+  // elite red team: said whenever its calibration OR its test campaign is not the others' (true again once a campaign is added)
+  const txCal = cal.taux && Array.isArray(cal.taux.calibration) ? cal.taux.calibration.filter((y) => Number.isInteger(y)) : [];
+  const txR = cal.taux && Array.isArray(cal.taux.ruptures) ? cal.taux.ruptures.filter((y) => Number.isInteger(y)) : [];
+  const tx = cal.taux && Number.isInteger(cal.taux.holdout) && txR.length && txCal.length
+    && (cal.taux.holdout !== cal.holdout || txCal.join() !== calYears.join()) ? cal.taux : null;
+  return `<p class="small muted">Repère ${esc(cal.target)} : fourchettes à ${Math.round(100 * cal.level)} %, ${calYears.length ? `réglées sur ${calYears.join("-")} et ` : ""}testées sur ${esc(cal.holdout)} sans l'avoir vu : ${tx ? `${cv("cdf")} des parts d'admis tombaient dans leur fourchette. Le taux d'accès a changé de calcul en ${esc(Math.max(...txR))} : sa fourchette part des seuls taux publiés depuis ${esc(Math.max(...txR))}. Sa largeur a été réglée sur ${esc(txCal.join("-"))}, puis testée sur ${esc(tx.holdout)} (${cv("taux")} dans la fourchette)${tx.holdout < Math.max(...txR) ? ", avant ce changement" : ""}.` : `${cv("taux")} des taux d'accès et ${cv("cdf")} des parts d'admis tombaient dans leur fourchette.`} Ce ne sont pas des chances d'admission. ${tip("repere")}</p>`;
 }
 function repereCell(f, serie) {
   const r = f.repere;
@@ -5454,7 +5549,7 @@ function scatter(F, onPick) {
   return `<svg class="chart positioning" viewBox="0 0 ${W} ${H}" style="max-width:760px" role="img" aria-label="Où je me situe : chaque formation selon son taux d'accès et la part des admis avec votre mention ou moins, sa forme et sa couleur donnent sa zone">${g}</svg>`;
 }
 
-function spark(trend, key, scale = 1) {
+function spark(trend, key, scale = 1, cutInd = null) {
   // One slot per campaign (2022-2025): missing campaigns and null values break the line,
   // never interpolated, consistent with the evolution charts.
   const years = META.years, by = Object.fromEntries(trend.map((t) => [t.session, t[key]]));
@@ -5462,12 +5557,14 @@ function spark(trend, key, scale = 1) {
   if (vals.filter((v) => v != null).length < 1) return "";
   const xs = (i) => 3 + i * 54 / Math.max(1, years.length - 1), ys = (v) => 16 - 14 * Math.min(1, v / scale);
   let d = "", pen = false, dots = "";
+  const cut = cutInd ? ruptureCut(years, cutInd) : -1;      // sprint A3: no segment across a change of calculation
   vals.forEach((v, i) => {
     if (v == null) { pen = false; return; }
+    if (i === cut) pen = false;
     d += `${pen ? "L" : "M"}${xs(i)},${ys(v)}`; pen = true;
     dots += `<circle cx="${xs(i)}" cy="${ys(v)}" r="1.6" fill="var(--ink)"/>`;
   });
-  return `<svg viewBox="0 0 60 18" style="width:60px;height:18px"><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>${dots}<title>${years.map((y, i) => `${y} : ${vals[i] == null ? "n.d." : (scale === 1 ? pc1(vals[i]) : fmt(vals[i]) + " %")}`).join("\n")}</title></svg>`;
+  return `<svg viewBox="0 0 60 18" style="width:60px;height:18px"><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>${dots}<title>${years.map((y, i) => `${y} : ${vals[i] == null ? "n.d." : (scale === 1 ? pc1(vals[i]) : fmt(vals[i]) + " %")}`).join("\n")}${cut > 0 ? `\nCalcul changé à partir de ${years[cut]} : pas comparable aux années d'avant` : ""}</title></svg>`;
 }
 
 async function viewParcours() {
@@ -5523,7 +5620,7 @@ async function viewParcours() {
       <td class="num" data-label="Mention exacte">${pc1(f.exact_share)}</td><td class="num" data-label="${serie === "bg" ? "Bac général" : "Part de votre série"}">${pc1(serie === "bg" ? f.pct_bg : f.pct_serie)}</td><td class="num" data-label="Boursiers">${pc1(f.pct_boursiers)}</td>
       <td class="small" data-label="Groupe d'appel">${f.group && !f.group.ambiguous ? `${esc(f.group.label)}<div class="muted">dernier appelé : rang ${fmt(f.group.last_called_rank)}</div>` : '<span class="muted">non déterminé</span>'}</td>
       ${s2.calibration ? `<td class="small" data-label="Repère">${repereCell(f, serie)}</td>` : ""}
-      <td data-label="Évolution">${spark(f.trend, "cdf")}${spark(f.trend, "taux_acces_ens", 100)}</td>
+      <td data-label="Évolution">${spark(f.trend, "cdf")}${spark(f.trend, "taux_acces_ens", 100, RUPT_TAUX)}</td>
       <td class="acts"><button data-pin="${esc(f.cod_aff_form)}" class="small">${W.includes(f.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button>${PLANB_ZONES.includes(f.zone) ? `<button type="button" data-planb="${esc(f.cod_aff_form)}" class="small planb-btn" aria-expanded="false">Voir un plan B</button>` : ""}</td></tr>`).join("")}
     </table></div>${F.length > 20 ? `<p><button type="button" id="allpos">${allPos ? "Afficher les 20 premières" : `Afficher ${F.length > 80 ? "les 80 premières" : `les ${fmt(F.length)}`} formations`}</button></p>` : ""}
     ${F.length > (allPos ? 80 : 20) ? `<p class="muted small">${allPos ? 80 : 20} premières formations affichées (toutes figurent sur la matrice).</p>` : ""}
@@ -5984,7 +6081,7 @@ async function viewVoeux() {
     <div class="scroll"><table class="stack vx-table"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">Taux d'accès officiel ${d.session}</th><th class="num">${posHead}</th><th class="num">Places ${d.session}</th>${serie === "bg" ? '<th class="num">Vos deux spécialités (cette formation)</th>' : '<th class="num">Pour votre bac (cette formation)</th>'}<th><span class="sr-only">Actions</span></th></tr>
     ${rows}</table></div>
     ${phone ? '<p class="muted small">Parts d\'admis des campagnes passées, pas des chances d\'admission. Vérifiez chaque fiche Parcoursup.</p><details class="vx-notes"><summary class="small">À savoir sur ces chiffres et sur votre liste</summary>' : ""}
-    <p class="muted small">Parts d'admis des campagnes ${yearsSpan()}, pas des chances d'admission. Taux d'accès officiel de la dernière campagne, tous candidats. Vérifiez chaque fiche Parcoursup.${serie === "bg" ? " Vos deux spécialités : le rapport public de la formation quand il les détaille ; sinon une estimation (son taux des bacheliers généraux × l'écart de vos deux spécialités dans les rapports des formations semblables, ou à défaut dans son groupe au niveau national)." : " Pour votre bac : la part des candidats de votre série et spécialités (ou de votre spécialité de bac pro) ayant confirmé ce vœu qui ont été classés assez haut pour recevoir une proposition, d'après le rapport public de la formation (seuls les candidats scolarisés en terminale en France y figurent) ; sans rapport, une estimation : le taux d'accès officiel × le taux de proposition de votre série / celui de tous les candidats. Jamais les deux à la fois."}</p>
+    <p class="muted small">Parts d'admis des campagnes ${yearsSpan()}, pas des chances d'admission. Taux d'accès officiel de la dernière campagne, tous candidats. Vérifiez chaque fiche Parcoursup.${serie === "bg" ? " Vos deux spécialités : le rapport public de la formation quand il les détaille ; sinon une estimation (son taux d'accès estimé des bacheliers généraux × l'écart de vos deux spécialités dans les rapports des formations semblables, ou à défaut dans son groupe au niveau national)." : " Pour votre bac : la part des candidats de votre série et spécialités (ou de votre spécialité de bac pro) ayant confirmé ce vœu qui ont été classés assez haut pour recevoir une proposition, d'après le rapport public de la formation (seuls les candidats scolarisés en terminale en France y figurent) ; sans rapport, une estimation : le taux d'accès officiel × le taux de proposition de votre série / celui de tous les candidats. Jamais les deux à la fois."}</p>
     <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie les codes des formations et votre profil, comme « Où je me situe », sauf votre moyenne : elle reste dans ce navigateur, qui la place lui-même dans votre mention ; rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation il s'agit, qu'un vœu a été ajouté et, une fois par jour, si votre liste compte au moins un vœu de sécurité solide (oui ou non) (mesure d'audience par un pseudonyme qui change chaque jour, sans cookie, désactivée si votre navigateur demande de ne pas être suivi).</p>${howto}${phone ? "</details>" : ""}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${robVoeuxCard(d.voeux, (v) => (v.status === "ok" ? zoneBadgeOf(v) : "—"))}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
   if (L.messages.some((m) => m.code === "aucune_securite")) {
     // audit PR 5: right under the « aucune sécurité » alert (it was below the whole list, out of sight on a phone)
@@ -7058,6 +7155,7 @@ function appelCard(rows) {
   return `<div class="card"><h2>Jusqu'où la liste a-t-elle été appelée ?</h2>
     <p class="small">Le jury classe les candidats ; les propositions partent dans l'ordre du classement, au fil des places libérées. Le rang du dernier appelé de chaque groupe d'appel est publié.</p>
     ${lead ? `<p class="info">${lead}${places}.</p>` : ""}
+    ${ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS, "ne comparez pas les rangs et la part de la liste appelée de part et d'autre")}
     ${narrow() ? `<details class="more-card"><summary>Le détail ${ok.length > 1 ? `des ${fmt(ok.length)} campagnes` : "de la campagne"}</summary>` : ""}
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Session</th><th class="num">Candidats</th><th class="num">Classés</th><th>Rang du dernier appelé</th><th class="num">Jusqu'où la liste a été appelée</th><th class="num">Places</th></tr>
       ${ok.map((r) => `<tr><td data-label="Session">${esc(r.session)}</td><td class="num" data-label="Candidats">${fmt(r.candidats)}</td><td class="num" data-label="Classés">${fmt(r.classes)}</td>
@@ -7213,6 +7311,7 @@ async function viewObservatoire() {
   // still on this page: the hash route, or the indexable address /observatoire (no hash yet)
   if (!/^#\/observatoire/.test(location.hash) && !(!location.hash.slice(1) && /^\/observatoire\/?$/.test(location.pathname))) return;
   const first = d.sessions[0], last = d.session, T = d.tendances;
+  const obsCut = ruptureCut(d.sessions);                     // sprint A3: the median access rate is not followed across it
   if (!obsUI.types) obsUI.types = OBS_DEFAULT.filter((t) => T.some((x) => x.diplome === t));
   const types = [d.tous, ...T.map((t) => t.diplome), ...Object.keys(d.demande).filter((k) => k !== d.tous && !T.some((t) => t.diplome === k)).sort((a, b) => a.localeCompare(b, "fr"))]
     .filter((k) => d.demande[k] && Object.values(d.demande[k]).some((x) => x.voeux_par_place != null));
@@ -7237,7 +7336,7 @@ async function viewObservatoire() {
       <div class="scroll"><table class="stack"><tr class="stack-head"><th>Type de formation</th><th class="num">Formations</th><th class="num">Vœux par place</th><th class="num">Taux d'accès médian</th></tr>
       ${T.map((t) => { const a = t.serie[0], b = t.serie[t.serie.length - 1];
         return `<tr><td data-label="Type de formation">${esc(t.diplome)}</td><td class="num" data-label="Formations">${obsArrow(a.formations, b.formations, fmt)}</td>
-        <td class="num" data-label="Vœux par place">${obsArrow(a.voeux_par_place, b.voeux_par_place, (v) => fmt(v, 1))}</td><td class="num" data-label="Taux d'accès médian">${obsArrow(a.taux_median, b.taux_median, pct)}</td></tr>`; }).join("")}</table></div></details>
+        <td class="num" data-label="Vœux par place">${obsArrow(a.voeux_par_place, b.voeux_par_place, (v) => fmt(v, 1))}</td><td class="num" data-label="Taux d'accès médian">${obsCut > 0 ? `${pct(b.taux_median)} <span class="muted small">en ${esc(b.session)}</span><div class="muted small">avant, autre calcul : ${obsArrow(a.taux_median, t.serie[obsCut - 1].taux_median, pct)}</div>` : obsArrow(a.taux_median, b.taux_median, pct)}</td></tr>`; }).join("")}</table></div>${ruptureNote(d.sessions)}</details>
       <p class="muted small">Vœux par place : les vœux de la phase principale divisés par les places, additionnés sur toutes les formations du type. Ce sont des vœux, pas des personnes. ${esc(d.prudence)}</p>
       <p class="muted small">Taux d'accès médian : la moitié des formations du type ont un taux d'accès officiel plus haut, l'autre moitié plus bas. Le nombre de formations change d'une année à l'autre. Types d'au moins ${fmt(d.seuils.type)} formations chaque année.</p></section>
     <section class="card" aria-labelledby="obs-d"><h2 id="obs-d">Où la demande est la plus forte (${esc(last)})</h2>

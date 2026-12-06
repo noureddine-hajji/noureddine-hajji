@@ -43,6 +43,7 @@ from . import glossary as G
 from . import garde as GD
 from . import evidence as EV
 from . import calibration as CAL
+from . import rupture as RUPT
 from . import calendrier as CALR
 from . import kit as KIT
 from . import cereq as CQ
@@ -101,7 +102,12 @@ METHODOLOGY = {
         "qui produit un classement unique et complet : les vœux de la phase complémentaire (et des "
         "procédures ultérieures) portent sur des places restantes, avec un vivier et un calendrier "
         "différents. Diviser le nombre de propositions par le nombre de vœux mélangerait ces phases et compterait des vœux au lieu "
-        "de candidats."),
+        "de candidats." + "".join(
+            f" À partir de {y}, ce taux n'est plus calculé comme avant : nous constatons qu'il reprend le chiffre du rapport "
+            f"public de la formation. Les taux de {y} et ceux d'avant ne se comparent donc pas directement : le site ne trace "
+            "pas de tendance entre les deux et n'en tire pas de prévision. "
+            "C'est notre constat, fait sur les données : nous n'avons pas trouvé d'annonce du ministère."
+            for y in config.RUPTURES.get("taux_acces_ens", ()) if min(config.YEARS) < y <= max(config.YEARS))),
     "part_terminale_generale_en_position_admis_pp": (
         "Indicateur officiel SIES : parmi les candidats de terminale classés assez haut pour recevoir "
         "une proposition en phase principale, la part de ceux qui viennent de terminale générale. C'est une "
@@ -400,14 +406,17 @@ METHODOLOGY = {
         "erreurs passées de formations de même taille : elle est plus large pour les petites formations. La méthode a été "
         f"réglée sur {PV.CALIBRATION_TARGET}, puis testée sur {PV.HOLDOUT} sans l'avoir vue : pour chaque indicateur, la part des vraies valeurs {PV.HOLDOUT} "
         "tombées dans leur fourchette est affichée telle quelle (l'objectif est 80 %). Le taux d'accès reprend la fourchette "
-        "du repère de « Où je me situe ». Chaque fourchette est calculée séparément : les trois parts de terminales n'ont pas à "
+        "du repère de « Où je me situe ». " + CAL.taux_phrase() + "Un indicateur dont le calcul a changé à la dernière campagne "
+        "n'a pas de fourchette tant qu'il n'a pas deux campagnes calculées de la même façon. Chaque fourchette est calculée séparément : les trois parts de terminales n'ont pas à "
         "faire 100 % ensemble. C'est une estimation, pas un chiffre officiel, et jamais une chance d'admission."),
     "repere": (
         f"Repère pour la prochaine campagne : deux fourchettes et une stabilité, calculées sur les campagnes {config.years_a()}. "
         "Fourchette du taux d'accès officiel et fourchette de la part d'admis ayant votre mention ou moins (tous bacs confondus), "
         f"à 80 % : la méthode a été réglée sur {CAL.CALIBRATION_TARGETS[0]} et {CAL.CALIBRATION_TARGETS[1]}, puis testée sur {CAL.HOLDOUT} sans l'avoir vue ; la part des vraies "
         f"valeurs {CAL.HOLDOUT} tombées dans leur fourchette est affichée telle quelle. Les fourchettes sont plus larges pour les "
-        "petites formations et pour celles qui ont peu d'historique. La stabilité dit dans combien de cas comparables la zone "
+        "petites formations et pour celles qui ont peu d'historique. " + (
+            CAL.taux_phrase() + "La stabilité des zones est mesurée de la même façon, sans traverser ce changement. "
+            if CAL.taux_phrase() else "") + "La stabilité dit dans combien de cas comparables la zone "
         "(sécurité, cible, ambitieux, hors profil) a été confirmée l'année suivante ; elle est mesurée avec la même lecture "
         "que la zone affichée pour le bac général (part des admis bac général encadrée par les chiffres publiés). Ce ne sont pas des chances d'admission : "
         "les données publiques ne donnent pas les mentions des candidats, seulement celles des admis."),
@@ -686,6 +695,8 @@ def meta():
         "reprise": {"intro": AIDE.ADULTES_INTRO, "verifie": AIDE.ADULTES_CHECKED, "services": AIDE.ADULTES},
         # PR T4 (owner, 2026-12-02): how often a « sécurité solide » stayed a sécurité the next campaign, MEASURED at build
         "solide": CAL.solide(_con().cursor()),
+        # sprint A3 (owner, 2026-12-05): the indicators whose calculation changed, with what was measured at build
+        "ruptures": RUPT.served(_con().cursor()),
     }
 
 

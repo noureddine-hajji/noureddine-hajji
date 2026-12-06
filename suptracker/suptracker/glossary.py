@@ -75,7 +75,7 @@ GLOSSARY = {
     "prevision": ("Prévision (fourchette n+1)", "Pour la prochaine campagne, l'intervalle où devrait se trouver un indicateur "
                   "publié (taux d'accès, admis, part des terminales générales...), d'après les campagnes passées. Elle est "
                   f"testée sur l'année {PV.HOLDOUT}, cachée pendant le réglage : on affiche combien de vraies valeurs sont tombées dedans. "
-                  "C'est une estimation, pas une chance d'admission.", "prevision"),
+                  + PV.CAL.taux_phrase() + "C'est une estimation, pas une chance d'admission.", "prevision"),
     "but": ("BUT (bachelor universitaire de technologie)", "Un diplôme en 3 ans préparé dans un IUT (institut universitaire de "
             "technologie), qui fait partie d'une université. Les chiffres de réussite publiés par le SIES sont donnés par "
             "université, toutes spécialités confondues.", "but"),

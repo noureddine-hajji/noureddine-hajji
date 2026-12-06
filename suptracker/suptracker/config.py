@@ -27,6 +27,32 @@ def years_a() -> str:
     """« 2022 à 2025 »."""
     return f"{min(YEARS)} à {max(YEARS)}"
 
+
+# Sprint A3 (owner, 2026-12-05): a published indicator whose CALCULATION changed. Each entry = the first campaign of a new
+# calculation: values on either side are not comparable, so no trend, forecast error or stability measure may cross it
+# (rupture.py measures the break on the public reports at build; the pages say it). 2025: the ministry's access rate is the
+# figure of the formation's public report (frozen in July) on 99.9 % of formations; in 2022-2024 it stood above it.
+# The published last-called ranks changed with it: in 2025 their sum over the confirmed candidates IS the access rate on every
+# formation (about three in ten before), so the depth of call read from them changed too.
+# Elite red team (2026-12-05): the three `part_terminale_*_en_position_admis_pp` shares are shares of the candidates « en
+# position », the very population whose counting changed: per formation the bac général share moved by -3.6 points in 2025
+# (+0.6 and -0.3 the two campaigns before), -5 points in BTS and BUT. Declared with the rate: neither forecast nor joined across.
+PARTS_EN_POSITION = tuple(f"part_terminale_{v}_en_position_admis_pp" for v in ("generale", "techno", "pro"))
+RUPTURES: dict[str, tuple[int, ...]] = {"taux_acces_ens": (2025,), "rang_dernier_appele": (2025,), **{c: (2025,) for c in PARTS_EN_POSITION}}
+
+
+def meme_calcul(indicator: str, a: int, b: int) -> bool:
+    """Are campaigns `a` and `b` of `indicator` published under the same calculation (no break between them)?"""
+    lo, hi = min(a, b), max(a, b)
+    return not any(lo < y <= hi for y in RUPTURES.get(indicator, ()))
+
+
+def transitions(indicator: str, years: tuple[int, ...] | None = None) -> tuple[int, ...]:
+    """The campaigns t of `years` whose move from t - 1 can be measured: both served, same calculation."""
+    ys = YEARS if years is None else years
+    return tuple(t for t in sorted(ys) if t - 1 in ys and meme_calcul(indicator, t - 1, t))
+
+
 DATA_DIR = Path(os.environ.get("SUPTRACKER_DATA", Path(__file__).resolve().parents[1] / "data"))
 RAW_DIR = DATA_DIR / "raw"
 DB_PATH = DATA_DIR / "suptracker.duckdb"

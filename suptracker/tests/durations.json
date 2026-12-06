@@ -45,6 +45,7 @@
  "tests/test_journey.py": 268,
  "tests/test_jpo.py": 193,
  "tests/test_jury.py": 422,
+ "tests/test_justes.py": 420,
  "tests/test_langage.py": 25,
  "tests/test_lecture.py": 365,
  "tests/test_licence_master.py": 819,

@@ -164,7 +164,7 @@ def ref_solide(data: dict, targets) -> tuple[int, int]:
     return n, hit
 
 
-STAB_NAMES = BASE + ("ZONE_RULES", "SMALL_COHORT", "solideDef", "solideStab", "solideNote")
+STAB_NAMES = BASE + ("ZONE_RULES", "SMALL_COHORT", "solideDef", "solideStab", "STRATE_VOIE", "solideStrates", "solideNote")
 
 
 @check("ZU2 the stability of a « sécurité solide » is measured (re-derived), stored, served in META and printed, never typed")
@@ -415,7 +415,7 @@ def mutants():
         ("« sûre » back on the privacy page", ("py", "legal.py"), "au moins un vœu de sécurité solide ?", "au moins un vœu de sécurité sûr ?", "ZU1"),
         ("definition typed", js, "${R.securite_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention", "70 % et au moins la moitié des admis avaient votre mention", "ZU1"),
         ("measure keeps small cohorts", ("src", "calibration"), 'if (prev["margins"].get("acc_bg") or 0) < SOLIDE_MIN_ADMIS:\n                continue\n', "", "ZU2"),
-        ("measure counts uncertain sécurités", ("src", "calibration"), 'z["zone"] != "securite" or z["uncertain"]', 'z["zone"] != "securite"', "ZU2"),
+        ("measure counts uncertain sécurités", ("src", "calibration"), 'z = zone_of(years, hist, m, prev["taux"])\n                if z is None or z["zone"] != "securite" or z["uncertain"]:', 'z = zone_of(years, hist, m, prev["taux"])\n                if z is None or z["zone"] != "securite":', "ZU2"),
         ("measure on the same year", ("src", "calibration"), 'o = zone_of(years, [t], m, nxt["taux"])\n                if o is None:\n                    continue\n                n += 1',
          'o = zone_of(years, hist, m, prev["taux"])\n                if o is None:\n                    continue\n                n += 1', "ZU2"),
         ("stability printed for a bac pro", js, 'if ((serie || "bg") !== "bg" || !S || !Number', 'if (!S || !Number', "ZU2"),

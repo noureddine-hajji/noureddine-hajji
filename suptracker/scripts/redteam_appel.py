@@ -190,6 +190,8 @@ def a4(c: Ctx):
     helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const narrow = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ")))
     part = block(c.js, "// ---- Comprendre l'appel and the selectivity matrix", "async function viewComprendre(")
     plot = block(c.js, "const SEL_Q = [", "async function viewSelectivite(")
+    # the note about a change of calculation (sprint A3) has its own red team (redteam_justes CJ6): silent here
+    helpers += '\nconst RUPT_RANGS = "rang_dernier_appele"; const ruptureNote = () => "";'
     prog = helpers + "\n" + part + "\n" + plot + """
 const [rows, sel] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 process.stdout.write(JSON.stringify({ card: appelCard(rows), plot: selPlot(sel, null), apart: selApart(sel), none: selApart({ ...sel, non_placees: [] }) }));"""
