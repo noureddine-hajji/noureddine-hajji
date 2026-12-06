@@ -183,7 +183,7 @@ PAGE_ANCHORS = (
     '</h3>${head}${headV}${narrow() ? `<details class="more-card"><summary>Toutes les lignes du rapport de cette formation</summary>${all}</details>` : all}',
     'const all = `${blocks}<p class="muted small">${RP_CAVEAT}</p><p class="muted small">${rapportSource(rp)}</p>`;',
     # the call: lead kept, table folded
-    '${lead ? `<p class="info">${lead}${places}.</p>` : ""}\n    ${narrow() ? `<details class="more-card"><summary>Le détail ${ok.length > 1 ? `des ${fmt(ok.length)} campagnes` : "de la campagne"}</summary>` : ""}',
+    '${lead ? `<p class="info">${lead}${places}.</p>` : ""}\n    ${ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS, "ne comparez pas les rangs et la part de la liste appelée de part et d\'autre")}\n    ${narrow() ? `<details class="more-card"><summary>Le détail ${ok.length > 1 ? `des ${fmt(ok.length)} campagnes` : "de la campagne"}</summary>` : ""}',
     # Plan B: the first two, the others folded with the same rows
     "const PB_PHONE = 2;",
     "const cut = narrow() && !opts.inline ? PB_PHONE : d.alternatives.length;",
