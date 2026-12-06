@@ -1188,6 +1188,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   read their calibration / hold-out years from `calibration` / `prevision` (`summary` serves `calibration`), never typed (Codex, AN7). `tests/test_rehearsal.py` builds a 2026 campaign (config
   patched in a fresh process): forecasts 2027 from 2026. Decision 7: `config.YEARS` ends in 2025 until 11 March 2027 included (AN5);
   the switch = add 2026 to config.YEARS + the data workflow, nothing else. Red team `redteam_annees.py` (AN1-AN6).
+- **Robustesse remodel, phase 1 (owner, 2026-12-06).** SHADOW: nothing a student reads changes. `robustesse_diagnostics.py`
+  (version rm1) runs after `robustesse_formation.build(..., trace=outlets)` and stores `r35_diagnostic` beside the warehouse; only
+  the method page reads it. A vectorised copy must reproduce the stored scores within `REPRO_TOL` (0.15) before any perturbation is
+  read. Diagnostics 1.8 and stability T3 (5,000 draws, seed 2027, CV 25 %) with the thresholds of the pre-registration; sentences
+  follow the measured figures, never typed. `docs/robustesse/preenregistrement-v<n>.md` is FROZEN: its SHA-256 is in
+  `methode_robustesse.PREENREGISTREMENT`; a change is a NEW version with its own digest, never an edit. The six owner decisions it lists
+  come before any display change. Red team `redteam_diagnostics.py` (DG1-DG9).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's

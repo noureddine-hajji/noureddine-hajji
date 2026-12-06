@@ -471,9 +471,11 @@ def _jobs(con, textes: Path | None) -> dict:
         return {}
 
 
-def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = None, sources: dict | None = None) -> dict:
+def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = None, sources: dict | None = None,
+          trace: dict | None = None) -> dict:
     """r35_formation (one JSON per formation of the latest campaign) and r35_rncp (the RNCP fiches read), beside the warehouse.
-    jobs: the per-job blocks (default: read where robustesse.build wrote them)."""
+    jobs: the per-job blocks (default: read where robustesse.build wrote them). trace: when given, filled with each OWN block's
+    outlets ω (code -> {job: weight}), as `formation` received them, for the diagnostics (robustesse_diagnostics, shadow)."""
     from . import licence_master as LM
     if jobs is None:
         jobs = _jobs(con, textes)
@@ -528,6 +530,8 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
                                   "apres_master": facts_jobs(sorted(omega), jobs)}
                         if enough_masters(len(mentions), len(omega)):
                             block = formation(omega, "poursuite", jobs, ins, sk)
+                            if trace is not None:
+                                trace[cod] = dict(omega)
                             block["master"] = master
                             block["diplome_seul"] = facts_jobs(direct, jobs)
                             rows[cod] = block
@@ -539,9 +543,13 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
                 pass
             elif direct:
                 rows[cod] = formation({m: 1.0 for m in direct}, "direct", jobs, None, sk)
+                if trace is not None:
+                    trace[cod] = {m: 1.0 for m in direct}
                 rows[cod]["diplome_seul"] = facts_jobs(direct, jobs)
             elif family.get(cod):
                 rows[cod] = formation({m: 1.0 for m in family[cod]}, "famille", jobs, None, sk)
+                if trace is not None:
+                    trace[cod] = {m: 1.0 for m in family[cod]}
             else:
                 continue
             if master_seul:

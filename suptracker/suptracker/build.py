@@ -15,7 +15,7 @@ import duckdb
 from . import handicap, immersion, staging  # sprints 3 and 4 (2026-11-21)
 from . import multiples  # audit PR 7 (2026-11-25)
 from . import rupture  # sprint A3 (2026-12-05)
-from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_formation, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, salaires_metier, search, semblables, success
+from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_diagnostics, robustesse_formation, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, salaires_metier, search, semblables, success
 from .ingest import load_manifest
 
 
@@ -77,8 +77,11 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
         licence_master.build(con, details)
         robustesse.build(con, textes=rapports.textes_path(db_path), details=details)   # robustesse 2035 per job (owner's PRD), beside the warehouse
         # robustesse 2035 per formation (owner, 2026-11-17): outlets, skills (RNCP x ROME 4.0), insertion, after the jobs
+        outlets: dict = {}
         robustesse_formation.build(con, textes=rapports.textes_path(db_path),
-                                   sources=onisep.find_sources() if onisep_sources is _SOURCE else onisep_sources)
+                                   sources=onisep.find_sources() if onisep_sources is _SOURCE else onisep_sources, trace=outlets)
+        # remodel phase 1 (owner, 2026-12-06): diagnostics 1.8 and stability T3 of the current model, SHADOW (method page only)
+        robustesse_diagnostics.build(con, rapports.textes_path(db_path), outlets)
         pou = (poursuite.find_sources() if poursuite_sources is _SOURCE else poursuite_sources) or {}
         poursuite.build(con, pou)
         search.persist(con)            # the search index, stored once: the first search of an instance no longer builds it

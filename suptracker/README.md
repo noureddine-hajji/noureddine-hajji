@@ -4163,6 +4163,31 @@ with no block at all (FCIL, literary CPGE, titres professionnels without a usabl
 readings on crafted jobs and formations, the payload, every page renderer, escaped, sentences under 30 words; real: every unscored block
 has a known reason, none for a scored one), with their mutants.
 
+## Robustesse 2035: diagnostics and stability of the current model (remodel phase 1, owner, 2026-12-06)
+
+The owner launched the remodel of Robustesse 2035 from its specification. Phase 1 measures the model published today (2027.3 /
+2027.9-f) before anything changes; it is SHADOW: nothing a student reads changes, only the method page (`/robustesse`) prints it.
+
+- `robustesse_diagnostics.py`, run at build right after `robustesse_formation.build` (which hands over each own block's outlet
+  weights, `trace=`), stores one block `r35_diagnostic` beside the warehouse (key `robustesse_rm1`).
+- **Reproduction first:** a vectorised copy of the model must give back every stored score within 0.15 point (measured: 0.054 for
+  jobs, 0.086 for formations); otherwise no perturbation is read.
+- **Diagnostics 1.8** with thresholds fixed in the pre-registration: redundancy of Cedefop and « Les métiers en 2030 » per FAP family
+  (Spearman 0.25, alert > 0.8), first principal component of the three demand terms (48 %, alert > 70 %), effective weights against
+  nominal ones (alert above 10 points: formations' jobs term 63 % of the variance for 80 % nominal, diversity 37 % for 20 %), diversity
+  vs transferable skills (−0.25), insertion's effect (mean gap 1.06 points, narrowest class 3.0).
+- **Stability T3:** 5,000 draws, seed 2027: Dirichlet weights (coefficient of variation 25 % on the largest weight) per stage and all
+  together, one source removed at a time, the OIT exposure replaced by the OECD's or LIFT's rank, three other normalisations, a drawn
+  ISCO code per job. The specification's bar (≥ 90 % same class, ≤ 1 % two classes away) is NOT met: with every weight drawn, 60 % of
+  formations and 69 % of jobs keep their level. Said as measured, never typed.
+- `docs/robustesse/preenregistrement-v0.md` fixes, before any estimation, the estimands, tests T1-T4, competitors, freeze and
+  withdrawal rules and the six owner decisions still open; its SHA-256 is printed on the method page (`PREENREGISTREMENT`): a new
+  version is added with its own digest, never edited in place.
+- The method page also prints the exact formula, every weight and bound read from the constants (`formule_html`).
+
+Red team `scripts/redteam_diagnostics.py` (DG1-DG9: wiring and shadow, reproduction, independent statistics, each diagnostic on a
+crafted warehouse, stability tallies, the page's sentences follow the figures, the digest, real data, 22 seeded bugs).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

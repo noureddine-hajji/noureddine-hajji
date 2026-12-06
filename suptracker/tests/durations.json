@@ -96,6 +96,7 @@
  "tests/test_reperes.py": 30,
  "tests/test_reprise.py": 27,
  "tests/test_robustesse.py": 98,
+ "tests/test_robustesse_diagnostics.py": 10,
  "tests/test_robustesse_formations.py": 630,
  "tests/test_robustesse_mutants_1.py": 764,
  "tests/test_robustesse_mutants_2.py": 553,

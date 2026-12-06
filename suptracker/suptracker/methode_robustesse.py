@@ -12,6 +12,7 @@ from __future__ import annotations
 import html
 
 from . import robustesse as RJ
+from . import robustesse_diagnostics as RD
 from . import robustesse_formation as RF
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
@@ -165,6 +166,181 @@ def etudes_html() -> str:
 <p class="muted small">Liste établie par SupCompass le 28 novembre 2026. Les chiffres cités sont ceux des auteurs.</p></details>"""
 
 
+def fr(x: float, d: int = 2) -> str:
+    """A decimal in French (comma, true minus), trailing zeros kept to `d` digits."""
+    return f"{x:.{d}f}".replace(".", ",").replace("-", "\u2212")
+
+
+def pct(x: float) -> str:
+    return f"{round(100 * x):d} %".replace("-", "\u2212")
+
+
+def nb(n: int) -> str:
+    """A count in French: thousands separated by a narrow no-break space."""
+    return f"{int(n):,}".replace(",", "\u202f")
+
+
+# owner, 2026-12-06 (remodel phase 1): the exact formula, read from the modules' constants, never typed twice
+def formule_html() -> str:
+    lo = {k: (pct(a), pct(b)) for k, (a, b) in RJ.BOUNDS.items()}
+    w = RJ.W_IA + RJ.W_DEM
+    wn = RF.W_JOBS + RF.W_DIV
+    return f"""<details class="more-card"><summary>La formule exacte, terme par terme</summary>
+<p>Pour un métier :</p>
+<ul>
+<li>IA = 100 × (1 − exposition × (1 − part d'aide)). L'exposition est celle de l'OIT, entre 0 et 1. La part d'aide est la part
+des usages où l'IA aide le travail au lieu de le faire.</li>
+<li>Chaque source de demande est ramenée entre 0 et 100, entre deux bornes fixes. Cedefop : de {lo["ced"][0]} à {lo["ced"][1]}
+de postes à pourvoir. « Les métiers en 2030 » : de {lo["m2030"][0]} à {lo["m2030"][1]}. Recrutements difficiles : de
+{lo["bmo"][0]} à {lo["bmo"][1]}.</li>
+<li>Demande = ({fr(RJ.W_CED, 1)} Cedefop + {fr(RJ.W_M2030, 1)} Métiers 2030 + {fr(RJ.W_BMO, 1)} recrutements difficiles), divisé
+par la somme des poids des sources présentes.</li>
+<li>Score du métier = ({fr(RJ.W_IA)} IA + {fr(RJ.W_DEM)} demande) / {fr(w)}.</li>
+<li>Scénario « IA accélérée » : l'exposition est multipliée par le rapport du scénario de l'OCDE, à défaut par
+{fr(RJ.S1_EXP)}, sans dépasser 1. La part d'aide est multipliée par {fr(RJ.S1_AUG, 1)}.</li>
+<li>Scénario « transition bas-carbone » : « Les métiers en 2030 » est lu dans sa variante bas-carbone officielle.</li>
+</ul>
+<p>Pour une formation :</p>
+<ul>
+<li>Métiers = moyenne des scores de ses métiers notés, pesés par leur part dans ses débouchés.</li>
+<li>Diversité = 100 × entropie des débouchés entre les 10 grands groupes de métiers, divisée par ln 10.</li>
+<li>Score dans la filière = ({fr(RF.W_JOBS)} métiers + {fr(RF.W_INS)} insertion + {fr(RF.W_DIV)} diversité +
+{fr(RF.W_COMP)} compétences), divisé par la somme des poids des éléments présents.</li>
+<li>Score du niveau affiché = ({fr(RF.W_JOBS)} métiers + {fr(RF.W_DIV)} diversité) / {fr(wn)}. Le niveau ne lit donc ni
+l'insertion ni les compétences.</li>
+</ul></details>"""
+
+
+# every perturbation of the stability test, in words (red team DG: a stored perturbation without a label fails)
+PERT = {
+    "poids": "Tous les poids tirés au hasard",
+    "poids_metier": "Poids de l'IA et de la demande",
+    "poids_demande": "Poids des trois sources de demande",
+    "poids_formation": "Poids des métiers et de la diversité",
+    "sans_cedefop": "Sans le Cedefop",
+    "sans_metiers_2030": "Sans « Les métiers en 2030 »",
+    "sans_bmo": "Sans les recrutements difficiles",
+    "sans_aei": "Sans la part d'aide de l'IA",
+    "exposition_ocde": "Exposition de l'OCDE à la place de l'OIT",
+    "exposition_lift": "Exposition du LIFT à la place de l'OIT",
+    "min_max": "Autre échelle : du plus bas au plus haut",
+    "centre_reduit": "Autre échelle : écarts à la moyenne",
+    "rangs": "Autre échelle : les rangs",
+    "correspondances": "Un seul code métier international par métier",
+}
+TERMES = {"ia": "Résistance à l'IA", "cedefop": "Cedefop", "m2030": "Les métiers en 2030", "bmo": "Recrutements difficiles",
+          "metiers": "Métiers visés", "diversite": "Diversité des débouchés"}
+# the pre-registration of the remodel (docs/robustesse/): version, date, SHA-256 of the file as committed (red team DG checks it)
+PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistrement-v0.md",
+                      "c1d5080b7883622557086106104c8a870f8a5d67192d00ff76d828a01955ea1c"),)
+
+
+def _ordered(d: dict | None) -> list:
+    """A block's terms in TERMES order (the stored JSON is key-sorted)."""
+    d = d or {}
+    return [(k, d[k]) for k in TERMES if k in d]
+
+
+def _poids_html(d3: dict) -> str:
+    rows = "".join(f'<tr><td data-label="Élément">{esc(TERMES[k])}</td><td data-label="Poids prévu">{pct(v["nominal"])}</td>'
+                   f'<td data-label="Part réelle des écarts">{pct(v["part_variance"])}</td></tr>'
+                   for blk in ("metiers", "formations_niveau") for k, v in _ordered(d3.get(blk)))
+    return (f'<table class="stack"><thead><tr class="stack-head"><th scope="col">Élément</th><th scope="col">Poids prévu</th>'
+            f'<th scope="col">Part réelle des écarts</th></tr></thead><tbody>{rows}</tbody></table>')
+
+
+def diagnostics_html() -> str:
+    """Remodel phase 1 (owner, 2026-12-06): the diagnostics 1.8 and the stability test of the CURRENT model, measured at build
+    (robustesse_diagnostics); every figure read, every sentence follows the figures and the module's thresholds."""
+    pre = "".join(f"<li>Version {esc(v)}, déposée le {esc(d)}. Empreinte SHA-256 : <code>{esc(h)}</code>.</li>"
+                  for v, d, _f, h in PREENREGISTREMENT)
+    pre_html = f"""<h3>Avant de changer le calcul</h3>
+<p>Ce que la nouvelle version devra prouver est fixé à l'avance, dans un document daté. Il est déposé dans le dépôt de code de
+SupCompass. Son empreinte permet de vérifier qu'il n'a pas été modifié après coup.</p>
+<ul>
+{pre}
+</ul>"""
+    r = RD.stored()
+    if not r:
+        return f"<h2>Ce que nous avons vérifié sur ce calcul</h2>\n{pre_html}"
+    g = r["diagnostics"]
+    p = []
+    d1 = g["d1"]["par_famille"]
+    if d1.get("spearman") is not None:
+        p.append(f"Le Cedefop et « Les métiers en 2030 » prévoient tous deux des postes à pourvoir. Leurs classements des "
+                 f"{nb(d1['n'])} familles de métiers ont une corrélation de rangs de {fr(d1['spearman'])}, sur une échelle de "
+                 f"\u22121 à 1.")
+        p.append("Elles disent presque la même chose : les additionner compte deux fois la même information."
+                 if d1["spearman"] > RD.ALERTES["d1"] else "Elles apportent bien deux informations différentes.")
+    d2 = g["d2"]
+    if d2.get("premiere_composante") is not None:
+        p.append(f"Les trois sources de demande ne se résument pas à une seule mesure : la principale tendance commune "
+                 f"explique {pct(d2['premiere_composante'])} de leurs écarts." if not d2["alerte"] else
+                 f"Les trois sources de demande se résument presque à une seule mesure : la principale tendance commune "
+                 f"explique {pct(d2['premiere_composante'])} de leurs écarts.")
+    d3 = g["d3"]
+    lourds = [(k, v) for blk in ("metiers", "formations_niveau") for k, v in _ordered(d3.get(blk))
+              if v.get("part_variance") is not None and abs(v["part_variance"] - v["nominal"]) > RD.ALERTES["d3"]]
+    for k, v in lourds:
+        p.append(f"L'élément « {TERMES[k]} » devait compter pour {pct(v['nominal'])} des écarts entre scores. Il en explique "
+                 f"en réalité {pct(v['part_variance'])}.")
+    if not lourds:
+        p.append("Chaque élément pèse à peu près le poids prévu dans les écarts entre scores.")
+    p.append(f"L'insertion ({pct(RF.W_INS)}) et les compétences ({pct(RF.W_COMP)}) comptent dans le score de la filière, mais pas "
+             "dans le niveau affiché.")
+    d4 = g["d4"]
+    if d4.get("spearman") is not None:
+        p.append(f"La diversité des débouchés et les compétences transférables ont une corrélation de rangs de "
+                 f"{fr(d4['spearman'])}. " + ("Elles mesurent presque la même chose." if d4["alerte"] else
+                                               "Elles ne mesurent pas la même chose."))
+    d5 = g["d5"]
+    if d5.get("ecart_absolu_moyen") is not None and d5.get("classes"):
+        p.append(f"Pour les {nb(d5['n'])} formations dont l'insertion est publiée, l'enlever change le score de "
+                 f"{fr(d5['ecart_absolu_moyen'], 1)} point en moyenne, et au plus de {fr(d5['ecart_absolu_max'], 1)}.")
+        p.append(f"La plus étroite des classes du milieu mesure {fr(d5['classes']['plus_etroite'], 1)} points. "
+                 + ("L'absence d'insertion peut donc changer le niveau d'une formation." if d5["alerte"] else
+                    "L'absence d'insertion change donc peu le score."))
+    st = r.get("stabilite")
+    stab = ""
+    if st:
+        per = st["perturbations"]
+        miss = [k for k in per if k not in PERT]
+        if miss:
+            raise ValueError(f"perturbation without a label: {miss}")
+        rows = "".join(f'<tr><td data-label="Ce qui change">{esc(PERT[k])}</td>'
+                       f'<td data-label="Métiers au même niveau">{pct(per[k]["metiers"]["meme_classe"])}</td>'
+                       f'<td data-label="Formations au même niveau">{pct(per[k]["formations"]["meme_classe"])}</td></tr>'
+                       for k in PERT if k in per)
+        tous = per.get("poids") or next(iter(per.values()))
+        pire = min((k for k in PERT if k in per and k != "poids"), key=lambda k: per[k]["formations"]["meme_classe"])
+        ok = st["reussi"]["metiers"] and st["reussi"]["formations"]
+        crit = st["criteres"]
+        verdict = ("Le calcul actuel passe ce test." if ok else
+                   "Le calcul actuel ne passe pas ce test : ses niveaux bougent trop quand on change ses réglages.")
+        stab = f"""<h3>Les niveaux tiennent-ils si l'on change les réglages ?</h3>
+<p>Nous avons refait le calcul en changeant ses réglages : les poids tirés au hasard {nb(st['tirages'])} fois, une source retirée,
+une autre mesure de l'IA, une autre échelle. À chaque fois, nous regardons si chaque métier et chaque formation garde son niveau.</p>
+<p>Il faudrait qu'au moins {pct(crit['meme_classe_min'])} gardent leur niveau, et que {pct(crit['deux_classes_max'])} au plus
+changent de deux niveaux. {verdict}</p>
+<p>Avec tous les poids tirés au hasard, {pct(tous['formations']['meme_classe'])} des formations et
+{pct(tous['metiers']['meme_classe'])} des métiers gardent leur niveau. Ce qui change le plus les niveaux des formations :
+{esc(PERT[pire][0].lower() + PERT[pire][1:])} ({pct(per[pire]['formations']['meme_classe'])} gardent leur niveau).</p>
+<p>Un test réussi ne prouverait pas que le calcul est juste : un classement qui ne bouge jamais le réussirait aussi.</p>
+<details class="more-card"><summary>Le résultat de chaque changement</summary>
+<table class="stack"><thead><tr class="stack-head"><th scope="col">Ce qui change</th><th scope="col">Métiers au même niveau</th>
+<th scope="col">Formations au même niveau</th></tr></thead><tbody>{rows}</tbody></table></details>"""
+    items = "\n".join(f"<p>{x}</p>" for x in p)
+    return f"""<h2>Ce que nous avons vérifié sur ce calcul</h2>
+<p>Nous préparons une nouvelle version de la robustesse. Avant, nous avons mesuré les défauts du calcul actuel. Ces mesures
+ne changent pas les niveaux affichés aujourd'hui.</p>
+{items}
+<details class="more-card"><summary>Le poids réel de chaque élément</summary>
+<p>Pour chaque élément, la part des écarts entre scores qu'il explique vraiment, à côté du poids prévu.</p>
+{_poids_html(d3)}</details>
+{stab}
+{pre_html}"""
+
+
 def page() -> str:
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
     # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
@@ -227,7 +403,9 @@ ce que l'IA savait faire en avril 2026. Seuls les salariés sont comptés.</p>
 <p>La page d'un métier montre aussi l'évolution des embauches en CDI des 21-29 ans depuis novembre 2022, dans la profession du
 métier. Ce chiffre vient de la Dares, publié par le LIFT. Il n'entre pas dans le score : c'est un fait récent, pas une prévision,
 et l'IA n'en est pas la seule cause.</p>
+{formule_html()}
 {etudes_html()}
+{diagnostics_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
