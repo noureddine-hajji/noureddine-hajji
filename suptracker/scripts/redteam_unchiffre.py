@@ -24,7 +24,7 @@ Parcoursup's « taux d'accès »): the counts it is computed from stay printed b
       is dropped, a bac général never carries one; never the average; the page says its zones are read without the average
   UC8 browser (--browser, nightly): on an emulated Pixel 5, every result card of three searches x three profiles is at most the
       visible screen (window height minus the bottom tab bar); after « Rechercher » the count is at the top of the screen and
-      said in the status line, the focus not moved; on a wide screen the page does not move; 0 JS error
+      said in the status line, the focus not moved; on a wide screen the page moves only when the count sits below half the screen (round 6); 0 JS error
   UC9 mutation test: every seeded return of an audit defect is caught by UC1-UC7
   UC10 wiring and docs: test file and CI duration, README section, CLAUDE.md rule, nightly suite
 """
@@ -391,11 +391,13 @@ const QUERIES = ['licence economie', 'bts commerce', 'infirmier'];
   for (const [name, dev] of [['phone', devices['Pixel 5']], ['wide', { viewport: { width: 1280, height: 900 } }]]) {
     const ctx = await b.newContext({ ...dev }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(`${name}: ${e.message}`));
     await p.goto(base + '/#/carte'); await p.waitForSelector('#cs-q', { timeout: 60000 }); await p.waitForTimeout(3000);
+    const pre = await p.evaluate(() => { const e = document.getElementById('carte-count'); return e ? { top: Math.round(e.getBoundingClientRect().top), h: innerHeight } : null; });
     await p.fill('#cs-q', 'licence economie'); await p.focus('#cs-q'); await p.keyboard.press('Enter');
     await p.waitForFunction(() => /Résultats/.test((document.getElementById('sr-status') || {}).textContent || ''), null, { timeout: 60000 }).catch(() => {});
     await p.waitForTimeout(1500);
     jump[name] = await p.evaluate(() => ({ y: Math.round(scrollY), top: Math.round(document.getElementById('carte-count').getBoundingClientRect().top),
       st: document.getElementById('sr-status').textContent, active: document.activeElement && document.activeElement.id }));
+    jump[name].pre = pre;
     await ctx.close();
   }
   process.stdout.write(JSON.stringify({ errs, cards, jump })); await b.close();
@@ -403,7 +405,7 @@ const QUERIES = ['licence economie', 'bts commerce', 'infirmier'];
 """
 
 
-@check("UC8 browser: every result card fits the visible phone screen; « Rechercher » goes down to the results, said, focus kept; wide screen still")
+@check("UC8 browser: every result card fits the visible phone screen; « Rechercher » goes down to the results, said, focus kept; wide screen moves only when the results are below")
 def uc8(c: Ctx):
     if not c.browser:
         return True, "skipped (run with --browser or --real)"
@@ -437,8 +439,16 @@ def uc8(c: Ctx):
     ph, wd = o["jump"].get("phone", {}), o["jump"].get("wide", {})
     if not (0 <= ph.get("top", -1) <= 80 and "Résultats" in ph.get("st", "") and ph.get("active") == "cs-q"):
         bad.append(("phone jump", ph))
-    if wd.get("y") != 0 or "Résultats" not in wd.get("st", ""):
-        bad.append(("wide screen moved or nothing said", wd))
+    # audit 7 round 6 (Sarah, 1366x768): a wide screen moves to the results only when their count sat below the screen's lower half
+    # before « Rechercher »; one that already showed it does not move
+    pre = wd.get("pre") or {}
+    below = pre.get("top") is not None and pre["top"] > pre.get("h", 0) * 0.5
+    if "Résultats" not in wd.get("st", "") or wd.get("active") != "cs-q":
+        bad.append(("wide screen: nothing said or focus moved", wd))
+    elif below and not (0 <= wd.get("top", -1) <= 80):
+        bad.append(("wide screen: results below and not reached", wd))
+    elif not below and wd.get("y") != 0:
+        bad.append(("wide screen moved though the count was in sight", wd))
     if o["errs"]:
         bad.append(("JS errors", o["errs"][:2]))
     return not bad and n >= 40, f"{n} cards measured, highest {max((max(x['h'] or [0]) for x in o['cards']), default=0)} px; jump {ph}; problems {bad[:4]}"

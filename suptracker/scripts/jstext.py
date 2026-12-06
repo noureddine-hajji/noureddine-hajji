@@ -157,7 +157,9 @@ def q4_defs(js: str, rules: bool = False, present: str = "") -> str:
             "ZONE_AXIS_VOIE": r"^const ZONE_AXIS_VOIE = .*?$", "zoneAxis": r"^const zoneAxis = .*?$",
             "zoneHelp": r"^function zoneHelp\(.*?^\}",
             "ZONE_NOT_CHANCE": r"^const ZONE_NOT_CHANCE = .*?$", "zoneLegend": r"^function zoneLegend\(.*?^\}",
-            "AIDE_STEP": r"^const AIDE_STEP = .*?$", "NEXT_STEPS": r"^const NEXT_STEPS = \{.*?^\};", "nextSteps": r"^function nextSteps\(.*?^\}"}
+            "AIDE_STEP": r"^const AIDE_STEP = .*?$", "NEXT_STEPS": r"^const NEXT_STEPS = \{.*?^\};",
+            # audit 7 round 6: « Et maintenant ? » never links its own page
+            "NEXT_SELF": r"^const NEXT_SELF = .*?$", "nextSteps": r"^function nextSteps\(.*?^\}"}
     if rules:
         pats["ZONE_RULES"] = r"^const ZONE_RULES = .*?$"
     out = [re.search(p, js, re.M | re.S).group(0) for n, p in pats.items()

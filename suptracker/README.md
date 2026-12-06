@@ -6211,6 +6211,35 @@ The fourth round scored 87.8 / 100. Its fixes:
 - **The map legend outside terminale** says « pas de zone hors terminale ».
 - Red team `scripts/redteam_tour5.py` (RT1-RT10, 21 mutants). The test file is `tests/test_tour5.py`.
 
+### Audit 7, round 6 fixes (5 December 2026, score 88.7)
+
+- **« Explorer » opens the search page.** Both menus, the guide's step and « Mon profil » sent the student to the home, so they had to
+  click again. After the first save, « Mon profil » also names the next step (« Étape suivante : chercher une formation »).
+- **« Pourquoi cette zone ? »** kept its space: on a wide screen the summary read « Pourquoicette zone ».
+- **Open days, matched formations first.** With a formation typed, a line names the formations it matches first. « BTS MCO » was
+  folded under « et 5 autres », behind « BTS Comptabilité ». The others keep their order, and none is dropped.
+- **Outside terminale, the estimate opens its card.** L'essentiel's « Accès estimé hors terminale » now scrolls to the card that
+  computes it, which is below the open days' cards. The tile no longer says « en tête de l'onglet ».
+- **No self-link in « Et maintenant ? ».** Mes vœux, outside terminale, linked to « Garder vos formations dans Mes vœux ».
+- **The distance names its place.** A search card says « 12 km de Lyon », measured from the typed town, where it used to say « 12 km ».
+  The formation page says « de chez vous ».
+- **Candidates counted in each filière.** Under « Où je me situe », a line says that a candidate who asks several filières is counted
+  in each. Added up, the counts exceed the number of people.
+- **A title mostly typed comes first.** « licence informatique » with Nantes listed the Licence MIASHS first: both names carry the
+  two words, and MIASHS was nearer.
+  - Among formations carrying as many typed words, the one whose title is mostly typed words now comes first (`kwFit`), before the
+    distance.
+  - This is a sort on words only, never on a figure.
+- **Two BTS of one lycée** are named by their speciality in Mes vœux (« Lycée X – BTS MCO, Services, Lille »). A code is printed only
+  when everything else is the same.
+- **A sécurité below 70 % official.** When a sécurité is read on the pair line while the official rate is under the sécurité
+  threshold, its note now adds « pas sur le taux d'accès officiel (34 %) ».
+- **« Rechercher » on a laptop.** At 1366×768 the filters filled the screen and no result showed. The page now scrolls to the count
+  when the count sits below the screen's lower half.
+- **A campus prints its own commune.** When the served point is more than 2 km from the ministry's town and nearer its own commune,
+  the card prints its own commune (Carquefou, not Nantes). This affects 417 formations. Red team coherence CO9 re-derives the rule.
+- Red team `scripts/redteam_tour6.py` (SX1-SX13, 21 mutants). The test file is `tests/test_tour6.py`.
+
 
 ## A lighter phone version (owner's choices of 4 December 2026)
 

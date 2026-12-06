@@ -1320,6 +1320,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   - No car duration under `TR_VILLE_KM` (20) km of road.
   - The access fold opens on « Pas vos chances d'admission ».
   - Red team `redteam_tour5.py` (RT1-RT10).
+- **Audit 7 round 6 (2026-12-05).** « Explorer » = `#/carte` (both menus, `GUIDE_STEPS`, « Mon profil »; `pf-next` after the first save);
+  the open days' line names the typed formation's matches first (`poHit` shared with `poKeep`, `poOrdered`); L'essentiel's estimate
+  outside terminale opens `#reo-card`; « Et maintenant ? » never links its own page (`NEXT_SELF`, both situations); a search card's
+  distance names its place (`carteLieuNom`, `f.distDe`); « Où je me situe » says a candidate counts in each filière (`S1_PLUSIEURS`);
+  equal typed-word counts sort by the share of the title typed (`kwFit`, before the distance, words only); `vxNoms` adds the filière
+  before a code; `zoneAxisNote` adds « pas sur le taux d'accès officiel » to a sécurité under `securite_access`; `carteJump` scrolls a
+  wide screen whose count is below half; `carte.ville_cours_of` prints the campus's own commune when the point is > `LIEU_PROCHE_KM`
+  (2) km from the ministry's town and nearer its own (CO9). Red team `redteam_tour6.py` (SX1-SX13).
 - **Pourquoi cette zone ? (owner, 2026-12-04).** A folded `<details class="zwhy">` under the zone badge in Mes vœux and atop the Plan
   B card (`id="zone-why"`, only with a stored profile, never inline; the « Votre zone » tile opens it via `data-goto-card`, a folded
   details opens). `zoneWhyData` re-reads the row's `lec` with the zone's own functions (`lecAt` shared with `lire`, `classifyZone`,

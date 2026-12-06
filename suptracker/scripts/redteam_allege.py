@@ -280,7 +280,7 @@ def al4(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ AL5 open days
 PO_ANCHORS = (
-    "const cut = phone ? 1 : 3, shown = x.formations.slice(0, cut), rest = x.formations.slice(cut);",
+    "const fs = poOrdered(x, A, poUI), cut = phone ? 1 : 3, shown = fs.slice(0, cut), rest = fs.slice(cut);",
     'if (phone) return `<li class="po-row${past ? " muted" : ""}"><div>${kind} ${where}</div><div class="small">${pour}</div><div class="small muted">${src}</div></li>`;',
     "const src = `${jpoSrc(x)}",
     '<details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""}</summary>${rest.map(form).join(" ; ")}</details>',
@@ -362,7 +362,7 @@ def mutants(c: Ctx):
     yield "AL4", "pas des chances folded", dict(js=_mut(js, "<p class=\"muted small\">Parts d\\'admis des campagnes passées, pas des chances d\\'admission. Vérifiez chaque fiche Parcoursup.</p><details class=\"vx-notes\">",
                                                       "<details class=\"vx-notes\"><p class=\"muted small\">Parts d\\'admis des campagnes passées, pas des chances d\\'admission. Vérifiez chaque fiche Parcoursup.</p>"))
     yield "AL5", "source folded", dict(js=_mut(js, '<div class="small">${pour}</div><div class="small muted">${src}</div></li>`;', '<div class="small">${pour}<details class="po-more">${src}</details></div></li>`;'))
-    yield "AL5", "every formation folded", dict(js=_mut(js, "const cut = phone ? 1 : 3,", "const cut = phone ? 0 : 3,"))
+    yield "AL5", "every formation folded", dict(js=_mut(js, "poOrdered(x, A, poUI), cut = phone ? 1 : 3,", "poOrdered(x, A, poUI), cut = phone ? 0 : 3,"))
     yield "AL5", "online sentence lost", dict(js=_mut(js, '<p class="small">Les sessions en ligne sont montrées quelle que soit la distance.</p>\' : ""}', '\' : ""}'))
     yield "AL5", "no day heading", dict(js=_mut(js, '<h3 class="po-day">${esc(g.w)}</h3>', ""))
     yield "AL6", "a summary under 44 px", dict(css=_mut(css, ".vx-infos > summary, .vx-notes > summary { cursor: pointer; min-height: 44px;", ".vx-infos > summary, .vx-notes > summary { cursor: pointer;"))

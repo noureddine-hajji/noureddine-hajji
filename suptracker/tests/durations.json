@@ -130,5 +130,6 @@
  "tests/test_zone_paire.py": 28,
  "tests/test_zone_pourquoi.py": 60,
  "tests/test_justes.py": 420,
- "tests/test_zone_unique.py": 40
+ "tests/test_zone_unique.py": 40,
+ "tests/test_tour6.py": 5
 }

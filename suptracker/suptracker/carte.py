@@ -631,8 +631,11 @@ def dec(v, kinds: list, strings: list, top: bool = False):
 # The ministry's town (SIES `ville_etab`) is the establishment's; the cartographie's point and commune are where the formation is
 # taught. When the two communes differ AND the point lies more than LIEU_KM from the ministry's town (its API Géo centre in the
 # same département), the page prints the cartographie's commune (« EDHEC Lille », Roubaix, taught at Issy-les-Moulineaux, 218 km).
-# Neighbouring campuses (Villeneuve-d'Ascq for Lille) stay as they are; a town with no centre known is never changed.
+# Audit 7 round 6 (2026-12-05): also a neighbouring campus, when the point lies more than LIEU_PROCHE_KM from the ministry's town
+# and strictly nearer the cartographie commune's own centre (BUT Informatique of the IUT de Nantes: « Carquefou » for the whole
+# IUT, taught in Nantes; 417 formations). A town with no centre known is never changed.
 LIEU_KM = 50
+LIEU_PROCHE_KM = 2
 LIEU_MEME_KM = 5          # Codex (PR #136): the commune is the served point's only when the cartographie's own point is that point
 
 
@@ -657,6 +660,11 @@ def ville_cours_of(rows, centres: dict) -> dict:
         c = centres.get((_ville_key(ville), dep))
         km = PB.haversine_km(c, (lat, lon)) if c else None
         if km is not None and km > LIEU_KM:
+            out[cod] = commune
+            continue
+        own = centres.get((_ville_key(commune), dep))
+        near = PB.haversine_km(own, (lat, lon)) if own else None
+        if km is not None and near is not None and km > LIEU_PROCHE_KM and near < km:
             out[cod] = commune
     return out
 
