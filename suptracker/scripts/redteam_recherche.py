@@ -326,7 +326,7 @@ process.stdout.write(JSON.stringify(out));"""
 
 def place_defs(js: str) -> str:
     villes = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const foldText = ",)))
-    return villes + "\n" + "\n".join(top(js, n) for n in ("REGION_NOM", "regionNom", "villeLabel", "FR_COLL", "ANCIENNES_REGIONS", "carteLieux", "lieuKey", "carteLieu", "carteInLieu"))
+    return villes + "\n" + "\n".join(top(js, n) for n in ("REGION_NOM", "regionNom", "villeLabel", "FR_COLL", "ANCIENNES_REGIONS", "ACAD_LABEL", "acadLabel", "acadLieu", "carteLieux", "lieuKey", "carteLieu", "carteInLieu"))
 
 
 def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
@@ -571,7 +571,7 @@ process.stdout.write(JSON.stringify(out));"""
 
 def share_ok(js: str) -> tuple[bool, str]:
     from suptracker import filtres as FI
-    names = ("ACAD_LABEL", "acadLabel", "acadDe", "FI_TITLE", "fiOptions", "CARTE_GROUPS", "CARTE_ACADS", "CARTE_R3", "ECHELLE", "CARTE_ROB", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryGroups", "carteGroups", "CARTE_DEFAULT", "CARTE_KMS", "MA_VILLE",
+    names = ("ACAD_LABEL", "acadLabel", "acadDe", "FI_TITLE", "fiOptions", "CARTE_GROUPS", "CARTE_ACADS", "CARTE_R3", "ECHELLE", "CARTE_ROB", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryGroups", "carteGroups", "CARTE_DEFAULT", "CARTE_KMS", "CARTE_KM_DEFAULT", "MA_VILLE",
              "carteSelection", "carteShareLink", "carteShareRead")
     exe = shutil.which("node")
     if not exe:
@@ -597,7 +597,7 @@ def share_ok(js: str) -> tuple[bool, str]:
     if o["plain"] != "#/recherche/":
         bad.append(("an empty search carries values", o["plain"]))
     h = o["hostile"]
-    if len(h["q"]) > 200 or h["lieuTxt"] != "" or h["km"] != 25 or h["sel"] != {"d": ["BUT"], "m": {"BUT": ["GEA"]}} \
+    if len(h["q"]) > 200 or h["lieuTxt"] != "" or h["km"] != 50 or h["sel"] != {"d": ["BUT"], "m": {"BUT": ["GEA"]}} \
             or h["F"] != {"statut": ["public"], "acad": ["Lyon"], "capacite": ["20a49"]}:
         bad.append(("hostile parameters kept", h))
     for x in o["proto"]:
@@ -819,7 +819,7 @@ JS_MUTANTS = [
     ("places: regions before 2016 not offered (sprint 1)", "out.set(`${n} (ancienne région)`, { t: \"anc\", v: n })", "0", "rs2"),
     ("places: a region before 2016 keeps nothing (sprint 1)", 'ANCIENNES_REGIONS[L.v] : []).includes(f.dep)', '[] : []).includes(f.dep)', "rs2"),
     ("places: région read as académie", 'L.t === "region" ? f.region === L.v', 'L.t === "region" ? f.academie === L.v', "rs2"),
-    ("places: académies left out", '.forEach((a) => out.set(`Académie de ${a}`, { t: "acad", v: a }));', ";", "rs2"),
+    ("places: académies left out", '.forEach((a) => out.set(acadLieu(a), { t: "acad", v: a }));', ";", "rs2"),
     ("places: a town hides a département", 'forEach(([t, x]) => { if (!out.has(t)) out.set(t,', "forEach(([t, x]) => { if (true) out.set(t,", "rs2"),
     ("privacy: the place sent", 'if (near) qs.set("near", near); return qs; };', 'if (near) qs.set("near", near); if (F.lieuTxt) qs.set("lieu", F.lieuTxt); return qs; };', "rs3"),
     ("privacy: the typed place sent as the académie", "const near = carteNear(CARTE_ACADS);", "const near = F.lieu ? F.lieu.v : carteNear(CARTE_ACADS);", "rs3"),
@@ -840,7 +840,7 @@ JS_MUTANTS = [
     ("the mention dropdown dropped", 'const mens = menDips.length ? dd("mens", "Mention ou spécialité"', 'const mens = false ? dd("mens", "Mention ou spécialité"', "rs9"),
     ("share: the profile's town kept", "if ((F.lieu || F.autour) && lt && !lt.startsWith(MA_VILLE))", "if ((F.lieu || F.autour) && lt)", "rs10"),
     ("share: the zones shared", "  for (const [gr] of carteGroups()) {\n    if (JSON.stringify", "  qs.set(\"f_zones\", (F.zones || []).join(\",\"));\n  for (const [gr] of carteGroups()) {\n    if (JSON.stringify", "rs10"),
-    ("share: any radius accepted", "km: CARTE_KMS.includes(Number(qs.get(\"km\"))) ? Number(qs.get(\"km\")) : 25", "km: Number(qs.get(\"km\")) || 25", "rs10"),
+    ("share: any radius accepted", "km: CARTE_KMS.includes(Number(qs.get(\"km\"))) ? Number(qs.get(\"km\")) : CARTE_KM_DEFAULT", "km: Number(qs.get(\"km\")) || CARTE_KM_DEFAULT", "rs10"),
     ("share: unknown options kept", "F[gr] = [...new Set(qs.get(`f_${gr}`).split(\",\").filter((k) => keys.includes(k)))];", "F[gr] = [...new Set(qs.get(`f_${gr}`).split(\",\"))];", "rs10"),
     ("share: an inherited key breaks the page (Codex)",
      "  const m = Object.create(null);\n  qs.getAll(\"m\").forEach((x) => { const i = x.indexOf(\"::\"); if (i > 0) { const d = x.slice(0, i); (m[d] = Array.isArray(m[d]) ? m[d] : []).push(x.slice(i + 2)); } });",

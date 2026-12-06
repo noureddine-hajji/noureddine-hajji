@@ -2804,7 +2804,16 @@ async function viewCarte(dArg, mArg) {
     // audit PR 4: the map's moveend (an animated zoom ending) or a late answer may land after the visitor left the page or
     // opened it again: never draw into elements that are gone (the testers' « Cannot set properties of null »)
     if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cs-status")) return;
-    const kw = carteUI.kw, kept = carteFilter(shown(), F, undefined, kw), vb = carteUI.map && carteUI.map.getBounds();
+    const kw = carteUI.kw, kept = carteFilter(shown(), F, undefined, kw);
+    // a place to show first: the map moves and its moveend draws the list, so nothing is ranked or drawn twice (sprint A4: the
+    // automatic place made the first draw rank the names, then return; red team CO6 counts full draws)
+    if (carteUI.fit && carteUI.map) {
+      carteUI.fit = false;
+      const pts = kept.filter((f) => f.lat != null).map((f) => [f.lat, f.lon]);
+      if (F.autour) { carteUI.map.setView([F.autour.lat, F.autour.lon], F.autour.km <= 10 ? 11 : F.autour.km <= 25 ? 10 : F.autour.km <= 50 ? 9 : F.autour.km <= 100 ? 8 : 7); return; }
+      if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24] }); return; }   // moveend draws again
+    }
+    const vb = carteUI.map && carteUI.map.getBounds();
     const inView = (f) => !vb || !vb.isValid() || (f.lat != null && vb.contains([f.lat, f.lon]));
     const rank = carteNameRank(C), sortName = new Map(kept.map((f) => [f, carteSortName(f)]));
     const byName = (a, b) => { const x = rank.get(sortName.get(a)), y = rank.get(sortName.get(b));
@@ -2850,12 +2859,6 @@ async function viewCarte(dArg, mArg) {
     document.querySelectorAll("#cs-status [data-toute-france]").forEach((b) => { b.onclick = () => {
       carteUI.lieuAuto = ""; F.auto = ""; F.lieu = null; F.autour = null; F.lieuTxt = ""; lieuEl.value = ""; kmBox.hidden = true; carteUI.fit = true; save();
     }; });
-    if (carteUI.fit && carteUI.map) {
-      carteUI.fit = false;
-      const pts = kept.filter((f) => f.lat != null).map((f) => [f.lat, f.lon]);
-      if (F.autour) { carteUI.map.setView([F.autour.lat, F.autour.lon], F.autour.km <= 10 ? 11 : F.autour.km <= 25 ? 10 : F.autour.km <= 50 ? 9 : F.autour.km <= 100 ? 8 : 7); return; }
-      if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24] }); return; }   // moveend draws again
-    }
     const counts = {}; kept.forEach((f) => { const z = carteZone(f); counts[z] = (counts[z] || 0) + 1; });
     setHtml(document.getElementById("carte-count"), `${fmt(kept.length)} formation${kept.length > 1 ? "s" : ""} correspondant à vos critères · ${fmt(listed.length)} dans la partie visible de la carte${paid
       ? `<br><span class="cs-paid">${fmt(paid)} formation${paid > 1 ? "s" : ""} d'établissements privés payants ${paid > 1 ? "masquées" : "masquée"} — <button type="button" class="linkish" id="cs-paid" data-show-paid>les afficher</button></span>` : ""}`);
