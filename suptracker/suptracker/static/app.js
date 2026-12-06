@@ -3406,6 +3406,36 @@ function robVoeuxCard(rows, zoneOf) {
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th>${zcol ? "<th>Zone pour votre profil</th>" : ""}<th>Robustesse 2035</th></tr>${body}</table></div>
     <p class="muted small">Ce ne sont ni des chances d'admission, ni des promesses d'emploi. L'ordre de la liste ne dépend d'aucun de ces repères. <a href="#/info/robustesse">Comment on calcule la robustesse</a></p></details>`;
 }
+// sprint A6 (owner, 2026-12-06): « Ce que regardent les jurys de ma liste ». The weights each formation's jury gives to the five
+// fields of its fiche's grid (`jury` on the list's rows: jury.of_codes, verified grids only), read ACROSS the list: per field, how
+// many formations of the list are at each of the search filter's five levels (META.jury: measured cut points, the same words).
+// Counts of formations, never an average, a score, a sort or a chance; a formation without a verified grid is counted apart and
+// named; the per-formation weights as published, folded; the fiche prevails.
+function juryListeCard(rows) {
+  const champs = juryMeta().filter((c) => JURY_KEYS.includes(c.key));
+  const vs = (rows || []).filter((v) => v.status !== "absente");
+  if (!champs.length || !vs.length) return "";
+  const avec = vs.filter((v) => Array.isArray(v.jury)), sans = vs.filter((v) => !Array.isArray(v.jury));
+  const noms = vxNoms(vs), ses = META && META.jury && META.jury.session;
+  const nf = (n) => `${fmt(n)} formation${n > 1 ? "s" : ""}`;
+  const lv = (c, v) => juryLevel(v.jury[JURY_KEYS.indexOf(c.key)], c.cuts);
+  const counts = avec.length ? `<div class="scroll"><table class="stack jury-liste"><tr class="stack-head"><th>Critère du jury</th>${JURY_LEVELS.map(([, w]) => `<th>${esc(w)}</th>`).join("")}</tr>
+    ${champs.map((c) => `<tr><th scope="row" data-label="Critère du jury">${esc(c.titre)}</th>${JURY_LEVELS.map(([o, w]) => {
+      const n = avec.filter((v) => lv(c, v) === o).length;
+      return `<td data-label="${esc(w)}"><strong>${n ? esc(nf(n)) : "—"}</strong><div class="muted small">${esc(c.labels[o] || "")}</div></td>`;
+    }).join("")}</tr>`).join("")}</table></div>` : "";
+  const detail = avec.length ? `<details class="jury-detail"><summary class="small">Le poids publié par chaque formation</summary>
+    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th>${champs.map((c) => `<th>${esc(c.titre)}</th>`).join("")}</tr>
+    ${avec.map((v) => `<tr><td data-label="Formation"><a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form])}</a></td>${champs.map((c) => {
+      const o = lv(c, v), w = (JURY_LEVELS.find((x) => x[0] === o) || [])[1];
+      return `<td data-label="${esc(c.titre)}">${fmt(v.jury[JURY_KEYS.indexOf(c.key)])} %${w ? `<div class="muted small">${esc(w)}</div>` : ""}</td>`;
+    }).join("")}</tr>`).join("")}</table></div></details>` : "";
+  const manque = sans.length ? `<p class="small">${avec.length ? `Pas comptée${sans.length > 1 ? "s" : ""} : ` : ""}${esc(nf(sans.length))} de votre liste ${sans.length > 1 ? "n'ont" : "n'a"} pas de grille d'évaluation vérifiée sur ${sans.length > 1 ? "leur" : "sa"} fiche (${sans.map((v) => esc(noms[v.cod_aff_form])).join(", ")}) : lisez ${sans.length > 1 ? "leurs fiches" : "sa fiche"} sur Parcoursup.</p>` : "";
+  return `<details class="card vx-fold" id="vx-jury"><summary><h2>Ce que regardent les jurys de ma liste</h2></summary>
+    <p class="small">Sur sa fiche Parcoursup, le jury de chaque formation publie le poids qu'il donne à cinq critères. Pour chaque critère, voici combien de formations de votre liste lui donnent un poids très faible… ou énorme, comparé aux autres formations${ses ? ` (grilles lues sur les fiches de la campagne ${esc(ses)})` : ""}. Les mêmes niveaux que le filtre « Ce que regarde le jury » de la recherche.</p>
+    ${counts}${manque}${detail}
+    <p class="muted small">Ce sont des poids publiés, comptés : ni une note, ni vos chances d'admission. La fiche Parcoursup de chaque formation fait foi. <a href="#/projet">Préparer mes projets de formation motivés</a></p></details>`;
+}
 function recoPill(k, lib, exp) {
   if (!k || !lib) return "";
   const icon = k === "aucun" || k === "autre" ? "" : ICONS.check;
@@ -6186,7 +6216,7 @@ async function viewVoeux() {
   const { serie, mention } = prof;
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? ` ${esc(speName(p.spe1 || "MATHS"))} + ${esc(speName(p.spe2 || "SES"))}` : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -6241,7 +6271,7 @@ async function viewVoeux() {
     ${rows}</table></div>
     ${phone ? '<p class="muted small">Parts d\'admis des campagnes passées, pas des chances d\'admission. Vérifiez chaque fiche Parcoursup.</p><details class="vx-notes"><summary class="small">À savoir sur ces chiffres et sur votre liste</summary>' : ""}
     <p class="muted small">Parts d'admis des campagnes ${yearsSpan()}, pas des chances d'admission. Taux d'accès officiel de la dernière campagne, tous candidats. Vérifiez chaque fiche Parcoursup.${serie === "bg" ? " Vos deux spécialités : le rapport public de la formation quand il les détaille ; sinon une estimation (son taux d'accès estimé des bacheliers généraux × l'écart de vos deux spécialités dans les rapports des formations semblables, ou à défaut dans son groupe au niveau national)." : " Pour votre bac : la part des candidats de votre série et spécialités (ou de votre spécialité de bac pro) ayant confirmé ce vœu qui ont été classés assez haut pour recevoir une proposition, d'après le rapport public de la formation (seuls les candidats scolarisés en terminale en France y figurent) ; sans rapport, une estimation : le taux d'accès officiel × le taux de proposition de votre série / celui de tous les candidats. Jamais les deux à la fois."}</p>
-    <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie les codes des formations et votre profil, comme « Où je me situe », sauf votre moyenne : elle reste dans ce navigateur, qui la place lui-même dans votre mention ; rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation il s'agit, qu'un vœu a été ajouté et, une fois par jour, si votre liste compte au moins un vœu de sécurité solide (oui ou non) (mesure d'audience par un pseudonyme qui change chaque jour, sans cookie, désactivée si votre navigateur demande de ne pas être suivi).</p>${howto}${phone ? "</details>" : ""}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${robVoeuxCard(d.voeux, (v) => (v.status === "ok" ? zoneBadgeOf(v) : "—"))}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
+    <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie les codes des formations et votre profil, comme « Où je me situe », sauf votre moyenne : elle reste dans ce navigateur, qui la place lui-même dans votre mention ; rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation il s'agit, qu'un vœu a été ajouté et, une fois par jour, si votre liste compte au moins un vœu de sécurité solide (oui ou non) (mesure d'audience par un pseudonyme qui change chaque jour, sans cookie, désactivée si votre navigateur demande de ne pas être suivi).</p>${howto}${phone ? "</details>" : ""}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${juryListeCard(d.voeux)}${robVoeuxCard(d.voeux, (v) => (v.status === "ok" ? zoneBadgeOf(v) : "—"))}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
   if (L.messages.some((m) => m.code === "aucune_securite")) {
     // audit PR 5: right under the « aucune sécurité » alert (it was below the whole list, out of sight on a phone)
     $view.querySelector("section.summary").insertAdjacentHTML("afterend", '<section class="card" id="vx-completer" aria-live="polite"><p class="muted small">Recherche de vœux de sécurité dans les filières de votre liste…</p></section>');
@@ -6441,7 +6471,7 @@ function verifierCard(ids, f, cal, opts) {
   } else if (f.carte_session) {
     items.push(li(ok, `Tous vos vœux figurent dans la carte des formations Parcoursup ${esc(f.carte_session)}.`));
   }
-  if (opts.securite === "aucune") items.push(li(look, "Aucun vœu de votre liste n'est une sécurité solide pour votre profil. Voyez « Compléter ma liste » sur cette page."));
+  if (opts.securite === "aucune") items.push(li(look, `Aucun vœu de votre liste n'est une sécurité solide pour votre profil. ${opts.unePage ? 'La carte « Compléter ma liste » de <a href="#/voeux">Mes vœux</a> en cherche.' : "Voyez « Compléter ma liste » sur cette page."}`));
   else if (opts.securite === "ok") items.push(li(ok, "Votre liste contient au moins une sécurité solide pour votre profil : un repère tiré des admis passés, pas une promesse d'admission."));
   const P = projetLoad(), nDraft = ids.filter((c) => P[c] && P[c].brouillon).length;
   const unit = nVx === n ? ["vœu", "vœux"] : ["formation", "formations"];   // audit PR 7: a list with sub-wishes counts formations here
@@ -7745,7 +7775,7 @@ async function viewReorientation(dArg, mArg) {
 // Mes vœux outside terminale: the estimated access of each vœu, no zone tiles, no alert, no Plan B, no "Compléter ma liste"
 async function viewVoeuxReo(ids, prof) {
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/reorientation">Modifier dans « Je me réoriente »</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/reorientation">Modifier dans « Je me réoriente »</a></p><p class="small no-print"><a href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche ou depuis « Je me réoriente » (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux).</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -7786,7 +7816,7 @@ async function viewVoeuxReo(ids, prof) {
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th class="num">Accès estimé hors terminale ${esc(d.session)}</th><th class="num">Taux d'accès officiel, tous candidats</th><th class="num">Admis hors nouveaux bacheliers</th><th><span class="sr-only">Actions</span></th></tr>
     ${rows}</table></div>
     <p class="muted small">${REO_METHOD} Pas d'estimation sous ${d.min_candidats} candidats hors terminale.</p>
-    <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie seulement les codes des formations ; rien n'en est enregistré sur le serveur.</p>${howto}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${robVoeuxCard(d.voeux)}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
+    <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie seulement les codes des formations ; rien n'en est enregistré sur le serveur.</p>${howto}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${juryListeCard(d.voeux)}${robVoeuxCard(d.voeux)}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
   loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status === "ok")), securite: null });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list
@@ -8030,6 +8060,140 @@ function shareProfile(raw) {
   if (route) p.voie_label = route.label;
   return vxProfile(p);
 }
+// sprint A6 (owner, 2026-12-06): « Ma liste de vœux en une page », to print or show to the professeur principal. Built from the
+// SAME reading as Mes vœux (/api/voeux through `vxQuery` + `voeuxLocal`, the profile bar's answer reused; outside terminale
+// /api/reorientation/voeux): the zone counts, each vœu with its zone (`zoneBadgeOf`), its official rate, the profile's figure
+// (`dblFigure` / `vxVoieFigure`, outside terminale `reoCell`) and the field(s) its jury weighs most (published weights), the
+// « Avant de confirmer » card, the next official step, questions in our words and a notes box on paper, a QR code of the shared
+// list (the profile only if ticked, never the average). No stored profile = no reading (never a default profile). The average
+// is printed only if the student ticks it. Never a chance, never a score; the fiche prevails. Red team redteam_unepage.py.
+const UP_QUESTIONS = [
+  "Ma liste compte-t-elle au moins un vœu de sécurité solide, et dans quelles filières ?",
+  "Pour chaque vœu, ai-je lu la fiche Parcoursup : attendus, critères du jury, lieu des cours, frais ?",
+  "Mes projets de formation motivés répondent-ils à ce que regarde chaque jury ?",
+  "Si je n'ai pas de proposition, que ferai-je (phase complémentaire, autre projet) ?"];
+const UP_QUESTIONS_REO = [
+  "Ces formations acceptent-elles les candidats qui ne sont plus en terminale, et à quelles conditions ?",
+  "Pour chaque vœu, ai-je lu la fiche Parcoursup : attendus, critères du jury, lieu des cours, frais ?",
+  "Mes projets de formation motivés disent-ils ce que mon parcours apporte ?",
+  "Comment financer cette reprise d'études ?"];
+// the field(s) a jury weighs most, as published (ties: every one of them); no verified grid = said, never guessed
+function upJuryTop(v) {
+  if (!Array.isArray(v.jury)) return '<span class="muted small">grille non publiée</span>';
+  const champs = juryMeta().filter((c) => JURY_KEYS.includes(c.key));
+  const w = champs.map((c) => [c.titre, v.jury[JURY_KEYS.indexOf(c.key)]]).filter(([, x]) => isNum(x));
+  if (!w.length) return '<span class="muted small">grille non publiée</span>';
+  const m = Math.max(...w.map(([, x]) => x));
+  return w.filter(([, x]) => x === m).map(([t]) => esc(t)).join(", ") + ` <span class="muted small">(${fmt(m)} %)</span>`;
+}
+// the profile's figure, short: the SAME figure as Mes vœux (dblParts / the report line / the zone's estimate, reoParts outside
+// terminale), its source in two words; every computed one keeps its estimTag
+// A6 (Codex): the official access rate of a row, where each list route puts it: outside terminale inside the row's
+// `reorientation` block (/api/reorientation/voeux), else the bac général rate or the all-bacs rate, as Mes vœux prints it
+function upOfficiel(v, serie, reo) {
+  if (reo) return v.reorientation ? v.reorientation.taux_acces_ens : null;
+  return serie === "bg" ? v.taux_acces_ens : v.taux_acces_all;
+}
+
+function upFig(v, prof, reo) {
+  const tag = (kind, txt) => (kind === "estimation" ? estimTag("", true, true) : `<div class="muted small">${esc(txt)}</div>`);
+  if (reo) {
+    const b = v.reorientation;
+    return !b || b.acces_estime == null ? '—<div class="muted small">pas d\'estimation</div>' : `${pct1(b.acces_estime)}${estimTag("", true, true)}`;
+  }
+  if (v.status !== "ok") return "—";
+  if (prof.serie === "bg") {
+    const p = dblParts(v);
+    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : `${p.v}${tag(p.kind, "rapport public")}`;
+  }
+  if (v.rapport) return `${pct1(v.rapport.taux)}${tag("publie", "rapport public")}`;
+  if (!isNum(v.taux_acces_ens)) return '<span class="muted small">pas de ligne publiée</span>';
+  if (v.zero_publie) return 'aucune proposition<div class="muted small">rapport public</div>';
+  return `${pct1(v.taux_acces_ens)}${tag("estimation")}`;
+}
+async function viewUnePage() {
+  const ids = voeux.get(), raw = store.get("profile", null);
+  const marker = `une-page:${ids.join(",")}`;
+  $view.dataset.rendered = marker;
+  const intro = '<p class="small no-print">Une page à imprimer, ou à montrer sur cet écran, pour parler de votre liste avec votre professeur principal, un parent ou un conseiller.</p>';
+  const h1 = '<h1>Ma liste de vœux en une page</h1>';
+  if (!ids.length) {
+    $view.innerHTML = `<div class="card">${h1}${intro}<p class="muted">Votre liste est vide : ajoutez des formations depuis leur fiche, puis revenez ici.</p><p><a href="#/voeux">Mes vœux</a></p></div>`;
+    return;
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    $view.innerHTML = `<div class="card">${h1}${intro}<p>Pour lire votre liste, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p></div>`;
+    return;
+  }
+  const prof = vxProfile(raw), reo = isReo(prof);
+  $view.innerHTML = `<div class="card">${h1}<p class="muted small">Lecture de votre liste…</p></div>`;
+  const qs = reo ? new URLSearchParams({ ids: ids.join(",") }) : vxQuery(ids, prof);
+  const req = !reo && profileBar.key === qs.toString() && profileBar.req ? profileBar.req
+    : reo ? api(`/api/reorientation/voeux?${qs}`) : api(`/api/voeux?${qs}`);
+  let d;
+  try { d = reo ? await req : voeuxLocal(await req, prof); } catch (e) {
+    if ($view.dataset.rendered === marker) $view.innerHTML = `<div class="card">${h1}<div class="warn">${esc(e.message)}</div></div>`;
+    return;
+  }
+  if ($view.dataset.rendered !== marker) return;
+  const serie = prof.serie, moy = !reo && validMoyenne(prof.moyenne) !== null;
+  const who = (withMoy) => profileLine(withMoy ? prof : { ...prof, moyenne: null }, serie);
+  const okRows = d.voeux.filter((v) => v.status !== "absente"), noms = vxNoms(okRows);
+  const L = reo ? null : d.lecture;
+  const zones = reo ? "" : (() => {
+    const z = L.zones, other = z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, sure = L.securite_sure;
+    const so = typeof sure === "number" && z.securite ? ` (dont ${fmt(sure)} solide${sure > 1 ? "s" : ""})` : "";
+    const alert = L.messages.some((m) => m.code === "aucune_securite")
+      ? `<div class="warn vx-alert">Aucun vœu de sécurité solide dans cette liste : à en parler en premier.</div>` : "";
+    return `<section class="card up-zones" aria-label="Zones de la liste"><p class="up-zline"><strong>Zones pour ce profil :</strong> ${zoneBadge("securite")} ${fmt(z.securite || 0)}${so} · ${zoneBadge("cible")} ${fmt(z.cible || 0)} · ${zoneBadge("ambitieux")} ${fmt(z.ambitieux || 0)} · autres ${fmt(other)}</p>${alert}
+      <p class="muted small">Une zone dit où se situe ce profil parmi les admis des campagnes ${yearsSpan()}, pas une chance d'admission.</p></section>`;
+  })();
+  const figHead = reo ? "Accès estimé hors terminale" : serie === "bg" ? "Vos deux spécialités" : "Pour votre bac";
+  const rows = d.voeux.map((v) => {
+    if (v.status === "absente" || (reo && v.status !== "ok")) return `<tr><td data-label="Formation" colspan="${reo ? 4 : 5}"><span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span></td></tr>`;
+    const name = `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small up-what">${filiTxt(v)}${esc(v.filiere || v.formation || "")}${v.complement ? ` · ${esc(v.complement)}` : ""}${v.ville ? ` · ${esc(v.ville)}` : ""}</div>${paidBadge(v)}`;
+    const off = upOfficiel(v, serie, reo);
+    const fig = upFig(v, prof, reo);
+    return `<tr><td data-label="Formation">${name}</td>${reo ? "" : `<td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v, true) : zoneBadge(v.zone, v.uncertain, v.large)}</td>`}
+      <td class="num" data-label="Taux d'accès officiel">${v.status === "ok" && isNum(off) ? `${fmt(off)} %` : "—"}</td>
+      <td class="num" data-label="${esc(figHead)}">${fig}</td>
+      <td data-label="Le jury regarde surtout">${upJuryTop(v)}</td></tr>`;
+  }).join("");
+  const qsList = reo ? UP_QUESTIONS_REO : UP_QUESTIONS;
+  $view.innerHTML = `<div class="up-page">
+  <div class="card up-head">${h1}${intro}
+    <p class="print-only up-nom">Nom : ________________________________ Classe : ____________</p>
+    <p class="small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}, pour : <span id="up-who">${who(false)}</span>.</p>
+    ${moy ? '<label class="small no-print"><input type="checkbox" id="up-moy"> Montrer ma moyenne sur cette page</label>' : ""}
+    <p class="no-print"><button type="button" id="up-print">Imprimer cette page</button> <a class="small" href="#/voeux">Retour à Mes vœux</a></p></div>
+  ${zones}
+  <section class="card"><h2>${vxTitre(d.voeux)}</h2>
+    <div class="scroll"><table class="stack up-table"><tr class="stack-head"><th>Formation</th>${reo ? "" : "<th>Zone</th>"}<th class="num">Taux d'accès officiel ${esc(d.session)}</th><th class="num">${esc(figHead)}</th><th>Le jury regarde surtout</th></tr>${rows}</table></div>
+    <p class="small up-foot">Des parts d'admis des campagnes passées, pas des chances d'admission. « Le jury regarde surtout » : le critère auquel la fiche Parcoursup donne le plus de poids${META && META.jury && META.jury.session ? ` (fiches de la campagne ${esc(META.jury.session)})` : ""}. La fiche Parcoursup de chaque formation fait foi.</p></section>
+  <section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section>
+  <section class="card up-talk"><h2>À en parler</h2><div class="up-grid"><div class="up-left">
+    <p class="cal-next small" data-cal-next hidden></p>
+    <ul class="up-q">${qsList.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>
+    <div class="print-only up-notes" aria-hidden="true">Notes :</div></div>
+  <div class="up-qr"><div class="qr-box" id="up-qrbox"></div><p class="small no-print">Pour ouvrir cette liste sur SupCompass, scannez le QR code ou ouvrez le lien de partage (il contient les numéros des formations${reo ? "" : ", et votre profil si vous cochez la case ; jamais votre moyenne"}).</p><p class="small print-only">Scannez pour ouvrir cette liste sur SupCompass.</p>
+    ${reo ? "" : '<label class="small no-print"><input type="checkbox" id="up-prof"> Joindre mon profil au QR code</label>'}</div></div></section>
+</div>`;
+  const prt = document.getElementById("up-print");
+  if (prt) prt.onclick = () => window.print();
+  const mb = document.getElementById("up-moy");
+  if (mb) mb.onchange = () => { document.getElementById("up-who").innerHTML = who(mb.checked); };
+  const drawQr = async () => {
+    const box = document.getElementById("up-qrbox"), pb = document.getElementById("up-prof");
+    try { await loadQr(); } catch (_) { if (box && box.isConnected) box.hidden = true; return; }
+    if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;
+    box.innerHTML = qrSvg(shareLink(ids, pb && pb.checked ? prof : reo ? prof : null), "QR code de la liste partagée");
+  };
+  const pb = document.getElementById("up-prof");
+  if (pb) pb.onchange = drawQr;
+  drawQr();
+  calFill(marker);
+  loadVerifier(ids, marker, { noms, unePage: true, securite: !L ? null : L.messages.some((m) => m.code === "aucune_securite") ? "aucune" : "ok" });
+}
 function shareLink(ids, prof) {
   const base = `${location.origin}${location.pathname === "/" ? "/" : location.pathname}#/liste/${ids.join(",")}`;
   if (!prof) return base;
@@ -8049,7 +8213,7 @@ function shareCard(ids, withProfile) {
     <div class="share-row"><input id="share-url" type="text" readonly aria-label="Lien de ma liste" value="${esc(shareLink(ids, null))}">
       <button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer</button></div>
     <p class="small muted" id="share-msg" aria-live="polite"></p>
-    <p class="small"><a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
+    <p class="small"><a href="#/une-page">Ma liste en une page, à imprimer</a> · <a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
 }
 function bindShare(ids, prof) {
   const box = document.getElementById("share-prof"), url = document.getElementById("share-url"), msg = document.getElementById("share-msg");
@@ -8602,7 +8766,7 @@ const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolutio
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
-  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", diplomes: "home" };
+  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", diplomes: "home", "une-page": "voeux" };
 const COMP_TABS = ["compare", "chiffres", "glossaire"];   // "Comprendre" on a wide screen (PR T7: the five pages behind « chiffres »)
 const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];                                                   // "Plus" on a phone
 function markTab(tab) {
@@ -8629,7 +8793,7 @@ const ROUTE_NAME = { info: "info", s: "search", recherche: "search", f: "fiche",
   qualite: "qualite", parcours: "parcours", stats: "stats", glossaire: "glossaire", voeux: "voeux", metiers: "metiers", carte: "carte",
   comprendre: "comprendre", selectivite: "selectivite", observatoire: "observatoire", reorientation: "reorientation", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "premiere", liste: "liste", profil: "profil", guide: "guide", projet: "projet",
-  "portes-ouvertes": "portesouvertes", transfert: "transfert", kit: "kit", "apres-juin": "apresjuin", diplome: "diplome", diplomes: "diplome" };
+  "portes-ouvertes": "portesouvertes", transfert: "transfert", kit: "kit", "apres-juin": "apresjuin", diplome: "diplome", diplomes: "diplome", "une-page": "unepage" };
 // Sprint 17: a formation or job opened at its indexable address (/formation/<code>, /metier/<id>) is the same view as its
 // hash route; once the visitor navigates inside the app, the address goes back to "/#/…" so links stay the usual ones.
 function pathRoute(pathname, hash) {
@@ -8734,7 +8898,7 @@ window.addEventListener("scroll", () => {
 // #trust, between the page and the footer: a page that redraws itself never loses it): the source (the ministry), the campaigns
 // (META.years), « la fiche Parcoursup fait foi », and the page that explains our figures. Our words, no figure of its own.
 const TRUST_PAGES = new Set(["f", "carte", "s", "recherche", "voeux", "parcours", "compare", "evolution", "reorientation", "diplome",
-  "diplomes", "selectivite", "comprendre", "observatoire", "specialites", "qualite", "liste", "premiere", "chiffres"]);   // job pages and open days have other sources
+  "diplomes", "selectivite", "comprendre", "observatoire", "specialites", "qualite", "liste", "premiere", "chiffres", "une-page"]);   // job pages and open days have other sources
 function trustHtml() {
   const y = metaYears(), last = y.length ? Math.max(...y) : null;
   return `<p><strong>D'où viennent ces chiffres ?</strong> Du ministère de l'Enseignement supérieur : les données publiques de Parcoursup${yearsSpan() ? `, campagnes ${esc(yearsSpan())}` : ""}${last ? ` (la dernière publiée : ${esc(last)})` : ""}.
@@ -8805,6 +8969,7 @@ async function routeView(a, b, c) {
     if (a === "diplomes") return await viewDiplomes();
     if (a === "guide") return await viewGuide();
     if (a === "projet") return await viewProjet(b || "");
+    if (a === "une-page") return await viewUnePage();
     if (a === "portes-ouvertes") return await viewPortesOuvertes();
     if (a === "apres-juin") return await viewApresJuin();
     if (a === "metiers") return await viewMetiers(b || "", c || "");

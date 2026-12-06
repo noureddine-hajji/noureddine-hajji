@@ -6555,3 +6555,76 @@ An independent elite red team read the sprint before the pull request. Its valid
 - the tab answers name a formation continue fee, say « passés en L2 », the singular for one campaign, and trim job names;
 - the SQLite store no longer reads an expired search word (the hash rows' own expiry).
 
+
+## Three test tiers (sprint A5, owner, 6 December 2026)
+
+A merged pull request used to cost about 970 runner-minutes, because every push ran the whole suite: 8 shards, the timed
+job and 3 browser runners. The CI now has three tiers, chosen by `scripts/tiers.py` in a first `plan` job.
+
+| Tier | When | What runs |
+|---|---|---|
+| **rapide** | a push to a **draft** pull request | the test files that read what the push changed, plus `test_release.py` and `test_shards.py` |
+| **complet** | a pull request **ready for review** (opened ready, `ready_for_review`, every push after), main's weekly run, a manual run | every shard, the timed job, the browser checks; only this tier writes the `test` check |
+| **nuit** | every night on main | the browser checks (`suptracker-browser.yml`), unchanged |
+
+**How « rapide » selects.** The diff is the push's own (`before..after`), so a fix round runs only the few files it
+concerns. The selection takes:
+- the red teams and test files `blast.py` finds reading the touched code, « certain » and « possible »;
+- the test files the push edits;
+- the test files importing a script the push edits;
+- for a stylesheet, the page shell or another asset blast.py does not read: the test files naming it and the test files
+  of the red teams naming it (a `style.css` change selects about 30 files, `test_design.py` and `test_unepage.py` among
+  them);
+- for a package module whose diff touches a line outside every function or class (a constant such as `jury.MIN_BAND`,
+  an import, a module-level table: blast.py reads functions only), the test files importing the module and the test files
+  of the red teams importing it (Codex, PR #174).
+
+The timed files get their own runner. The browser red teams are those of the nightly `SUITE` whose test file is
+selected. Runners: one per ~3,000 planned seconds (at most 8), and at most 3 browser runners.
+
+**Broad changes.** A draft push that touches what every test reads runs « complet »: the build, the synthetic fixture,
+the sharding, the requirements, the workflow, the warehouses.
+
+**Merging.** A pull request is merged only on a green `test` check on its head, which only « complet » writes. The
+« rapide » verdict is the separate check « tests rapides ». While fixing a red pull request, convert it to draft, push
+the fixes (each push runs « rapide »), then mark it ready: the whole suite runs once on the final head.
+
+**Red team.** `scripts/redteam_paliers.py` (TI1-TI7, `tests/test_paliers.py`) checks:
+- the workflow wiring (the `test` gate never written by « rapide », plan outputs through `env`);
+- the decision;
+- the selection on a crafted two-commit repository (a stylesheet's readers and a module constant's importers included; a
+  change inside a function never selects every importer);
+- the plan's parts and the GitHub outputs;
+- 19 seeded bugs, every one caught.
+
+## My list on one page, and what the juries look at (sprint A6, owner, 6 December 2026)
+
+**What the juries of my list look at.** Mes vœux has a folded card, « Ce que regardent les jurys de ma liste », in both
+situations. It counts the formations of the list for each of the five fields of the Parcoursup fiche's grid and each of
+the five levels of the search filter (same cut points, `META.jury`). It is a count, never a mean, a note or a chance.
+- The formations without a verified grid are counted apart and named.
+- A folded detail prints each formation's published weights with the level word.
+- `/api/voeux` and `/api/reorientation/voeux` carry the weights per row (`jury.of_codes`, the rule of `jury.weights`
+  restricted to the list's codes, verified grids only).
+
+**My list on one page.** `#/une-page` (tab Mes vœux; linked from the list's heading, the reorientation heading and the
+share card) is a sheet the student prints for the professeur principal: one A4 page for a list of 10.
+- It shows the profile in words, the zone counts (« dont N solides ») and the « aucune sécurité » alert.
+- It has one row per vœu: name, paid badge, zone, the official access rate, the profile's figure (Mes vœux's figure,
+  shortened; an estimate keeps its label) and the field(s) the jury weighs most (« grille non publiée » otherwise).
+- It carries « Avant de confirmer » (the dates, then only what needs checking on paper), the next verified step of the
+  calendar, four questions to ask, a notes box and a QR code of the shared list. The profile goes into the QR code only
+  if the box is ticked.
+- Nothing is sent: the page reads the same answer as Mes vœux. With no profile it asks for one and sends no request.
+- Outside terminale it reads the reorientation list: the estimate, no zone.
+- The average is printed only when the student ticks the box.
+- On paper the font tokens are rescaled inside `.up-page`. No size is written in pixels for the page itself.
+
+**Red team.** `scripts/redteam_unepage.py` (UP1-UP6, `tests/test_unepage.py`):
+- UP1: the server's weights against an independent reading of the grids.
+- UP2: the card against a Python oracle (hostile name, no grid, absent formation).
+- UP3: the sheet's figure and jury column against Mes vœux's.
+- UP4: the page rules and the print CSS.
+- UP5: 17 seeded bugs, every one caught.
+- UP6 (browser, nightly): one printed A4 page for a bac général, a bac techno and a reorientation list of 10, the jury
+  counts, no horizontal scroll, the QR code.

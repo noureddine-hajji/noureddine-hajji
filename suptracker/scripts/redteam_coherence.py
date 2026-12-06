@@ -175,7 +175,7 @@ def crafted_lists():
 def co1_static(js: str, api: str) -> list[str]:
     bad = []
     vx, reo = view_src(js, "viewVoeux"), js
-    if js.count("<h2>${vxTitre(d.voeux)}</h2>") != 2:
+    if any("<h2>${vxTitre(d.voeux)}</h2>" not in view_src(js, n) for n in ("viewVoeux", "viewVoeuxReo")):
         bad.append("both Mes vœux views title the list with vxTitre")
     if re.search(r"Mes \$\{fmt\(d\.voeux\.length\)\} vœu", js):
         bad.append("a « Mes N vœux » from the list's length is left")
@@ -189,7 +189,7 @@ def co1_static(js: str, api: str) -> list[str]:
         bad.append("the home's link counts formations as vœux")
     if api.count("_with_groups(") < 3 or api.count('"n_voeux": MU.compte(') != 2:
         bad.append("/api/voeux and /api/reorientation/voeux carry the groups and the count")
-    if 'groups.get(v["cod_aff_form"])}' not in api:
+    if '"voeu_multiple": groups.get(v["cod_aff_form"])' not in api:
         bad.append("_with_groups reads multiples.of_codes")
     return bad
 

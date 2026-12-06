@@ -1462,8 +1462,12 @@ def voeux(ids: str = Query("", max_length=200), mention: str | None = Query(None
 def _with_groups(voeux: list[dict]) -> list[dict]:
     """Audit PR 8: each row carries the vœu multiple its fiche names (multiples.py), in NEW dicts, so the page counts the list
     in Parcoursup vœux (`vxCompte`) in its headings, like the « Avant de confirmer » card."""
-    groups = MU.of_codes(_con().cursor(), [v["cod_aff_form"] for v in voeux])
-    return [{**v, "voeu_multiple": groups.get(v["cod_aff_form"])} for v in voeux]
+    codes = [v["cod_aff_form"] for v in voeux]
+    groups = MU.of_codes(_con().cursor(), codes)
+    # sprint A6 (owner, 2026-12-06): the weights the fiche's jury gives to its five fields, as published (jury.CHAMPS order;
+    # None = no verified grid), read across the list by « Ce que regardent les jurys de ma liste » and the one-page list
+    jw = JU.of_codes(_con().cursor(), codes)
+    return [{**v, "voeu_multiple": groups.get(v["cod_aff_form"]), "jury": jw.get(v["cod_aff_form"])} for v in voeux]
 
 
 @app.get("/api/reorientation")

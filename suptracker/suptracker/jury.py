@@ -25,11 +25,15 @@ LEVELS = ("n1", "n2", "n3", "n4", "n5")
 WORDS = ("Très peu", "Peu", "Moyennement", "Beaucoup", "Énormément")
 
 
-def weights(con) -> dict[str, list[int]]:
-    """{code: [weight of each field of CHAMPS]} for every formation with a verified grid (a field not listed = 0)."""
+def weights(con, codes: list[str] | None = None) -> dict[str, list[int]]:
+    """{code: [weight of each field of CHAMPS]} for every formation with a verified grid (a field not listed = 0).
+    `codes` (sprint A6, owner 2026-12-06): only those formations, same rule (a formation without a verified grid is absent)."""
+    if codes is not None and not codes:
+        return {}
+    where, params = (f"\n            WHERE c.cod_aff_form IN ({','.join('?' * len(codes))})", list(codes)) if codes is not None else ("", [])
     try:
         rows = con.execute("""SELECT c.cod_aff_form, c.champ, c.poids FROM core.fiche_champ c
-            JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form AND g.grille""").fetchall()
+            JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form AND g.grille""" + where, params).fetchall()
     except Exception:  # noqa: BLE001 - a warehouse built without the fiches: no grid, no filter
         return {}
     idx = {name: i for i, (_, name, _) in enumerate(CHAMPS)}
@@ -38,6 +42,11 @@ def weights(con) -> dict[str, list[int]]:
         if champ in idx and poids is not None:
             out.setdefault(cod, [0] * len(CHAMPS))[idx[champ]] = int(poids)
     return out
+
+
+def of_codes(con, codes: list[str]) -> dict[str, list[int]]:
+    """Sprint A6 (owner, 2026-12-06): the published weights of a list's formations only (`weights` restricted to the codes)."""
+    return weights(con, list(codes))
 
 
 STEP = 5                                 # cut points are 1 or multiples of 5 %

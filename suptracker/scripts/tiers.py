@@ -1,0 +1,186 @@
+"""Three test tiers (sprint A5, owner 2026-12-06): what the CI runs for a push.
+
+    python scripts/tiers.py --base <commit> --head <commit> [--draft] [--event pull_request] [--github-output FILE]
+
+1. « rapide » — a push to a DRAFT pull request: only the test files that read what the push changed (blast.py's
+   readers of the touched code, « certain » and « possible », the test files and red teams the push edited, the test
+   files that import an edited script, the readers of an edited stylesheet, page shell or other asset: test files and red
+   teams naming the file), the importers of a package module whose diff touches a line outside every function (a constant,
+   Codex), plus ALWAYS (the release and shard tables). The diff is the push's own
+   (`before..after`), so a fix round runs the few files it concerns.
+2. « complet » — a pull request that is ready for review (opened ready, `ready_for_review`, any push after), main's
+   weekly run and a manual run: every shard, the timed job and the browser checks, as before. A PR is merged only on a
+   green `test` check, which only this tier writes.
+3. « nuit » — the nightly browser checks on main (suptracker-browser.yml), unchanged.
+
+A draft push that touches what EVERY test reads (BROAD: the build, the synthetic fixture, the sharding, the
+requirements, this workflow, the warehouses) runs « complet ». Red team redteam_paliers.py (TI1-TI7).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = ROOT.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import blast  # noqa: E402
+
+ALWAYS = ("tests/test_release.py", "tests/test_shards.py")
+TIMED = ("tests/test_analytics.py", "tests/test_planb.py", "tests/test_search.py")
+BROAD = (
+    re.compile(r"^suptracker/suptracker/(build|harmonize|ingest|config|schema|crosswalk|staging|precomp)\.py$"),
+    re.compile(r"^suptracker/tests/(conftest|synthetic)\.py$"),
+    re.compile(r"^suptracker/tests/durations\.json$"),
+    re.compile(r"^suptracker/scripts/(tiers|blast|nodefile|jstext|browser_nightly)\.py$"),
+    re.compile(r"^suptracker/(requirements[^/]*\.txt|pyproject\.toml)$"),
+    re.compile(r"^suptracker/data/[^/]+\.duckdb$"),
+    re.compile(r"^\.github/workflows/suptracker\.yml$"),
+)
+SHARD_SECONDS = 3000          # planned seconds per rapide runner (the complet shards plan ~3,000 each)
+MAX_SHARDS = 8
+BROWSER_PER_PART = 15         # browser red teams per rapide runner (the complet tier runs 46 over 3)
+MAX_BROWSER_PARTS = 3
+
+
+def changed(base: str, head: str, cwd: Path = REPO) -> list[str]:
+    """Every path the push changed (repository-relative)."""
+    out = blast.git("diff", "--name-only", base, head, cwd=cwd)
+    return [f for f in out.splitlines() if f]
+
+
+def broad(paths: list[str]) -> list[str]:
+    return [p for p in paths if any(r.search(p) for r in BROAD)]
+
+
+def selection(base: str, head: str, paths: list[str], root: Path = ROOT, cwd: Path = REPO) -> list[str]:
+    """The test files of a « rapide » run (relative to suptracker/), ALWAYS included. The red teams and test files are
+    read in the working tree: the plan job checks out the head commit."""
+    pre = str(root.relative_to(cwd)) + "/"
+    files = set(ALWAYS)
+    found = blast.scan(base, cwd=cwd, head=head)
+    hits = blast.readers(found, root)
+    files |= set(blast.tests_for(hits, root))
+    for p in paths:
+        if not p.startswith(pre):
+            continue
+        rel = p[len(pre):]
+        if re.fullmatch(r"tests/test_\w+\.py", rel):
+            files.add(rel)
+        elif re.fullmatch(r"scripts/\w+\.py", rel):
+            files |= importers(Path(rel).stem, root)
+        elif re.fullmatch(r"suptracker/\w+\.py", rel) and module_level(base, head, p, cwd):
+            files |= module_readers(Path(rel).stem, root)
+        elif not rel.endswith((".py", ".js")) and not rel.startswith(("tests/", "scripts/", "data/")):
+            files |= asset_readers(Path(rel).name, root)
+    return sorted(f for f in files if (root / f).exists())
+
+
+def module_level(base: str, head: str, path: str, cwd: Path = REPO) -> bool:
+    """True when the diff changes a line of a package module outside every function and class (a constant, an import, a
+    module-level table): blast.py reads units only, so their readers cannot be found by name (Codex)."""
+    olds, news, _ = blast.hunks(base, path, cwd, head)
+    for text, ranges in ((blast.old_text(base, path, cwd), olds), (blast.new_text(path, cwd, head), news)):
+        units = blast.py_units(text)
+        for lo, hi in ranges:
+            if any(not any(a <= ln <= b for _, a, b in units) for ln in range(lo, hi + 1)):
+                return True
+    return False
+
+
+def module_readers(stem: str, root: Path) -> set[str]:
+    """The test files importing a package module, and the test files of every red team importing it."""
+    pat = re.compile(rf"\bimport[^\n]*(?<![\w.]){re.escape(stem)}\b|\bsuptracker\.{re.escape(stem)}\b|(?<![\w.-]){re.escape(stem)}\.py\b")
+    out = {str(t.relative_to(root)) for t in sorted(root.glob("tests/test_*.py")) if pat.search(t.read_text(encoding="utf-8"))}
+    for sc in sorted(root.glob("scripts/*.py")):
+        if pat.search(sc.read_text(encoding="utf-8")):
+            out |= importers(sc.stem, root)
+    return out
+
+
+def importers(stem: str, root: Path) -> set[str]:
+    """The test files naming a script (they import it or run it)."""
+    return {str(t.relative_to(root)) for t in sorted(root.glob("tests/test_*.py"))
+            if re.search(rf"\b{re.escape(stem)}\b", t.read_text(encoding="utf-8"))}
+
+
+def asset_readers(name: str, root: Path) -> set[str]:
+    """A file blast.py does not read (a stylesheet, the page shell, a font; Codex): the test files naming it, and the test
+    files of every red team naming it."""
+    pat = re.compile(rf"(?<![\w.-]){re.escape(name)}(?![\w-])")
+    out = {str(t.relative_to(root)) for t in sorted(root.glob("tests/test_*.py")) if pat.search(t.read_text(encoding="utf-8"))}
+    for sc in sorted(root.glob("scripts/*.py")):
+        if pat.search(sc.read_text(encoding="utf-8")):
+            out |= importers(sc.stem, root)
+    return out
+
+
+def browser_names(tests: list[str], suite: dict) -> list[str]:
+    """The nightly browser red teams whose test file the selection runs."""
+    return sorted(n for n in suite if f"tests/test_{n}.py" in tests)
+
+
+def shards(tests: list[str], weights: dict[str, float], default: float = 60.0) -> int:
+    total = sum(weights.get(t, default) for t in tests)
+    return max(1, min(MAX_SHARDS, math.ceil(total / SHARD_SECONDS)))
+
+
+def plan(event: str, draft: bool, base: str, head: str, root: Path = ROOT) -> dict:
+    if event != "pull_request" or not draft:
+        return {"mode": "complet", "why": "pull request ready for review" if event == "pull_request" else f"event {event}"}
+    paths = changed(base, head)
+    wide = broad(paths)
+    if wide:
+        return {"mode": "complet", "why": f"draft push touching what every test reads: {wide[:5]}"}
+    tests = selection(base, head, paths, root)
+    sys.path.insert(0, str(root / "tests"))
+    import conftest  # noqa: E402
+    from browser_nightly import SUITE  # noqa: E402
+    par = [t for t in tests if t not in TIMED]
+    n = shards(par, conftest.weights())
+    names = browser_names(tests, SUITE)
+    parts = max(1, min(MAX_BROWSER_PARTS, math.ceil(len(names) / BROWSER_PER_PART)))
+    return {"mode": "rapide", "why": f"draft push: {len(paths)} changed paths", "tests": par,
+            "timed": [t for t in tests if t in TIMED], "browser": names,
+            "shards": list(range(1, n + 1)), "browser_parts": list(range(1, parts + 1))}
+
+
+def resolve_base(base: str, head: str) -> str:
+    """The push's own diff when `before` is an ancestor of the head, else the fork point with main."""
+    if base and set(base) != {"0"}:
+        ok = subprocess.run(["git", "merge-base", "--is-ancestor", base, head], cwd=REPO, capture_output=True).returncode == 0
+        if ok:
+            return base
+    return blast.git("merge-base", "origin/main", head).strip()
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--base", default="")
+    ap.add_argument("--head", default="HEAD")
+    ap.add_argument("--event", default="pull_request")
+    ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--github-output", type=Path, default=None)
+    a = ap.parse_args(argv)
+    head = blast.git("rev-parse", a.head).strip()
+    p = plan(a.event, a.draft, resolve_base(a.base, head) if a.event == "pull_request" and a.draft else "", head)
+    print(json.dumps(p, ensure_ascii=False, indent=1))
+    if a.github_output:
+        with a.github_output.open("a") as f:
+            f.write(f"mode={p['mode']}\n")
+            f.write(f"tests={' '.join(p.get('tests', []))}\n")
+            f.write(f"timed={' '.join(p.get('timed', []))}\n")
+            f.write(f"browser={','.join(p.get('browser', []))}\n")
+            f.write(f"shards={json.dumps(p.get('shards', [1]))}\n")
+            f.write(f"browser_parts={json.dumps(p.get('browser_parts', [1]))}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -543,7 +543,8 @@ def e5(c: Ctx):
             bad.append(("reads the bac without bacProfile", fn))
     # profile bar, Mes vœux and Plan B run in Node
     harness = top(js, "PB_ZONES") + top(js, "vxQuery") + "\nconst ZONES = {securite:{label:'s',color:'x'},cible:{label:'c',color:'x'},ambitieux:{label:'a',color:'x'}};\n" \
-        + "\nconst profileChip = () => {};\n" + top(js, "profileBar") + "\nlet planbSeq = 0;\n" + top(js, "loadPlanB") + "\n" + top(js, "vxNoms")
+        + "\nconst profileChip = () => {};\n" + top(js, "profileBar") + "\nlet planbSeq = 0;\n" + top(js, "loadPlanB") + "\n" + top(js, "vxNoms") \
+        + "".join(top(js, f) for f in ("JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryLevel", "juryListeCard"))   # A6: the jury card of the list
     script = r"""
     const out = {};
     const el = { hidden: false, innerHTML: "" };
