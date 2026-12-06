@@ -387,7 +387,9 @@ def page_prog(c: Ctx) -> str:
                                   "lectureOf", "readList", "voeuxLocal",
                                   "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "zoneBadge", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt", "vxNoms",   # R4 (audit 7: the diploma type) (+ PR T5: the paid badge): zones drawn through the shared helpers
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"
-                                  "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "NEXT_SELF", "nextSteps")]
+                                  "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "NEXT_SELF", "nextSteps",
+                                  # audit 7 round 7: a shared list read with zones carries the folded zone legend
+                                  "zonePillHtml", "ZONE_AXIS", "zoneAxis", "ZONE_NOT_CHANCE", "zoneLegend")]
     import jstext   # PR T3: the campaign-span helpers the page calls
     return HARNESS + jstext.years_defs(js) + "\n".join(parts) + block(js, BLOCK_START, BLOCK_END)
 

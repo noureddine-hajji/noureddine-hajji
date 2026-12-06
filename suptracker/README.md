@@ -6240,6 +6240,25 @@ The fourth round scored 87.8 / 100. Its fixes:
   the card prints its own commune (Carquefou, not Nantes). This affects 417 formations. Red team coherence CO9 re-derives the rule.
 - Red team `scripts/redteam_tour6.py` (SX1-SX13, 21 mutants). The test file is `tests/test_tour6.py`.
 
+### Audit 7, round 7 fixes (6 December 2026, score 87.7)
+
+- **The formation continue fee is never « plus bas ».** A tester read « cheaper » where the fiche gave 9,000 € against 175 €.
+  - The fee tile now says the continuing-education fee is « indiqué plus loin, souvent plus élevé ».
+  - So does the year's total, in both situations.
+  - No amount is typed.
+- **An uncertain zone in L'essentiel** says « lecture incertaine : la raison est dans « Pourquoi cette zone ? » ». It no longer says
+  « peu de données », which a tester saw beside 810 candidates.
+- **Small cohorts.** The badge now says « moins de 10 élèves de votre bac y sont finalement entrés ».
+  - Its help keeps « ont accepté une place » and that being ranked high is not being admitted.
+  - « Ont accepté une place » beside « 64 sur 93 » was still read as a contradiction.
+- **« Pourquoi cette zone ? »** When the badge reads « Sécurité incertaine », the conclusion now adds « Mais la lecture est incertaine
+  (or moins solide) : voir ci-dessous ». It used to end on « les deux repères de la sécurité sont atteints ».
+- **A shared list read with zones** carries the folded zone legend, so « Hors-profil » has a key.
+- **The home's guide card** takes the profile bar's own reading of the list.
+  - It uses the same query, never a request of its own.
+  - It is redrawn when that reading arrives. « À lire dans Mes vœux » no longer sits beside « 1 solide ».
+- Red team `scripts/redteam_tour7.py` (TS1-TS7, 14 mutants). The test file is `tests/test_tour7.py`.
+
 
 ## A lighter phone version (owner's choices of 4 December 2026)
 

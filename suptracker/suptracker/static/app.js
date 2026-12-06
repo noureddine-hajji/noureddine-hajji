@@ -245,7 +245,7 @@ function zoneWhyHtml(f, p, id) {
     ambitieux: "un des deux repères « ambitieux » est atteint.",
     securite: "les deux repères de la sécurité sont atteints.",
     cible: "aucun repère « ambitieux », mais pas les deux repères de la sécurité.",
-  }[x.zone];
+  }[x.zone] + (label !== ZONES[x.zone].label ? ` Mais la lecture est ${x.unc ? "incertaine" : "moins solide"} : voir ci-dessous.` : "");
   const lines = [`<li><strong>Taux retenu : ${T(x.taux)}</strong> <span class="muted small">(${esc(srcTxt)})</span><div class="small">${esc(rateV)}</div></li>`,
     `<li><strong>${x.avg ? "Admis sous votre moyenne, valeur retenue pour la zone" : "Admis avec votre mention ou moins"} : ${S(x.share)}</strong> <span class="muted small">(${esc(who)}${x.avg ? ", estimation" : ""})</span><div class="small">${esc(shareV + range)}</div></li>`];
   const more = [];
@@ -785,7 +785,7 @@ const profileBar = {
         // R6 (review): the band-only answer is kept RAW and read for the CURRENT profile at every render: an average edited
         // inside its band, or rattrapage <-> sans mention, sends the same query but must change the zones counted here
         // sprint Vitesse: the request itself is kept, so Mes vœux and the guide read the SAME answer instead of asking again
-        (this.req = api(`/api/voeux?${k}`)).then((d) => { if (this.key === k) { this.data = d; this.render(); } })
+        (this.req = api(`/api/voeux?${k}`)).then((d) => { if (this.key === k) { this.data = d; this.render(); guideCardRefresh(); } })
           .catch(() => { if (this.key === k) { this.req = null; this.data = { error: true }; this.render(); } });   // a failure is asked again
       }
       const d = this.data && !this.data.error ? voeuxLocal(this.data, prof) : this.data;
@@ -1097,10 +1097,24 @@ async function viewGuide() {
   if ($view.dataset.rendered !== gmk) return;
   draw(d && d.lecture ? d.lecture : undefined);
 }
-// the home card: where the student stands (no request: the reading of the list is only on the guide's own page)
+// audit 7 round 7 (Léa): the home card said « À lire dans Mes vœux » for the sécurité step although the profile bar had just read the
+// list (« 1 solide »): it now takes the bar's OWN answer when it is the same query (no request of its own, as before)
+function guideBarLecture(raw, ids) {
+  if (!profileReady(raw) || isReo(raw) || !ids.length) return null;
+  const prof = vxProfile(raw);
+  if (profileBar.key !== vxQuery(ids, prof).toString() || !profileBar.data || !profileBar.data.lecture) return null;
+  const d = voeuxLocal(profileBar.data, prof);
+  return d && d.lecture ? d.lecture : null;
+}
+function guideCardRefresh() {
+  const el = typeof document !== "undefined" && document.querySelector ? document.querySelector(".guide-card") : null;
+  if (el) el.outerHTML = guideCard();
+}
+// the home card: where the student stands (no request: the list is read by the profile bar, whose answer it reuses)
 function guideCard() {
   // style B (owner, 2026-11-19): the five steps as a line of stops, each with its status read in this browser only
-  const G = guideState(store.get("profile", null), voeux.get(), null, guideFlags());
+  const raw = store.get("profile", null), ids = voeux.get();
+  const G = guideState(raw, ids, guideBarLecture(raw, ids), guideFlags());
   const label = (x) => (x.statut === "lecture" ? "À lire dans Mes vœux" : GUIDE_STATUT[x.statut] || "");
   return `<section class="card guide-card" aria-labelledby="gc-h"><h2 id="gc-h">Construire ma liste en 5 étapes</h2>
     <ol class="trajet">${G.steps.map((x) => `<li class="tj-${x.statut}${x.key === G.next ? " tj-next" : ""}"><a href="${esc(x.href)}"${x.key === G.next ? ' aria-current="step"' : ""}><span class="tj-dot" aria-hidden="true"></span>
@@ -1352,12 +1366,14 @@ function zonePillHtml(z, uncertain, large) {
 // student's bac (journey's small_cohort) is drawn like an uncertain one (never « solide », voeux.read_list) and carries this badge
 // audit 7 round 4 (Yanis): « moins de 10 admis » still sat beside « 64 sur 93 classés assez haut »: the badge itself now says what
 // an admit is (a candidate who ACCEPTED a place), so being ranked high and few admits no longer read as a contradiction
-const SMALL_COHORT_TXT = `moins de ${SMALL_COHORT} candidats de votre bac ont accepté une place`;
+// audit 7 round 7 (Yanis, again): « ont accepté une place » beside « 64 sur 93 » still read as a contradiction: the badge says the
+// students of the bac who finally ENTERED (the admits), the help keeps why being ranked high is not entering
+const SMALL_COHORT_TXT = `moins de ${SMALL_COHORT} élèves de votre bac y sont finalement entrés`;
 // audit 7 (Yanis): « moins de 10 admis » sat beside « 41 sur 184 classés assez haut »: being ranked high enough for an offer is not
 // being admitted (many take another offer), said in the help and in L'essentiel's note
-const SMALL_COHORT_HELP = `Lecture moins solide : moins de ${SMALL_COHORT} candidats de votre bac ont accepté une place (les admis) lors de la dernière campagne. Être classé assez haut pour recevoir une proposition ne veut pas dire être admis : beaucoup de candidats choisissent une autre formation. Ce vœu ne compte pas comme une sécurité solide.`;
+const SMALL_COHORT_HELP = `Lecture moins solide : moins de ${SMALL_COHORT} élèves de votre bac y sont finalement entrés (les admis, qui ont accepté une place) lors de la dernière campagne. Être classé assez haut pour recevoir une proposition ne veut pas dire être admis : beaucoup de candidats choisissent une autre formation. Ce vœu ne compte pas comme une sécurité solide.`;
 // a search card (short: it must fit one phone screen, UC8) says it in fewer words; the title keeps the whole sentence
-const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} de votre bac ont accepté`;
+const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} de votre bac y sont entrés`;
 const smallCohortBadge = (court) => ` <span class="badge warnb" title="${esc(SMALL_COHORT_HELP)}">${esc(court ? SMALL_COHORT_COURT : SMALL_COHORT_TXT)}</span>`;
 const READ_ZONES = ["securite", "cible", "ambitieux"];
 // PR T5 (owner, 2026-12-03): ONE badge for a fee-charging private establishment (planb.paid: « Privé enseignement supérieur » or
@@ -3095,7 +3111,7 @@ function fillZoneTile(target) {
     // audit 7 (Yanis): « moins de 10 admis » beside « N classés assez haut »: the tile's help says that classed is not admitted (a
     // title, not a line: the phone's tabs stay within 2.2 screens, MB5)
   if (small) el.title = SMALL_COHORT_HELP;
-  else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "lecture incertaine : peu de données";
+  else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "lecture incertaine : la raison est dans « Pourquoi cette zone ? »";
   else if (target && target.taux_zone_source) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "autres"
     ? "lue sur la ligne « Autres paires de spécialités » du rapport" : "lue sur le taux de vos deux spécialités (rapport public)";
 }
@@ -3683,7 +3699,7 @@ function coutFraisNote(fr) {
   if (fr.montant === null || fr.montant === undefined) return "aucun montant sur la fiche";
   // audit 7 round 5 (Sarah): the tile printed 175 € while the fiche's 9 000 € formation continue fee sat far below: the tile says
   // which tariff it shows and that another one exists (no amount added, the fee is quoted lower)
-  return hasFc(fr) ? "selon la fiche Parcoursup, tarif de la formation initiale ; la fiche donne aussi un tarif de formation continue, plus bas" : "selon la fiche Parcoursup";
+  return hasFc(fr) ? "selon la fiche Parcoursup, tarif de la formation initiale ; la fiche donne aussi un tarif de formation continue, souvent plus élevé, indiqué plus loin" : "selon la fiche Parcoursup";
 }
 // audit 7 round 5 (Sarah): the fiche's own line said « 103 € (CVEC) » and the total counted 105 €: when a fee line prints a CVEC
 // amount other than the official one of the year, the page says which one the total counts (the fiche's line stays verbatim)
@@ -3712,10 +3728,10 @@ const hasFc = (fr) => !!(fr && (fr.lignes || []).some((l) => FC_RE.test(`${l.rub
 const fcNote = (fr) => (hasFc(fr) ? `<p class="small fc-note">${FC_NOTE} <a href="#/info/aide">Se faire aider</a></p>` : "");
 // audit 7 round 2 (Sarah): the year's total uses the fee of the formation initiale; a fiche that also prints a formation continue
 // fee says which one the total counts, beside the total itself (never a second total: no amount is computed for an adult)
-const FC_TOTAL = " · avec le tarif de la formation initiale (formation continue : voir les frais plus bas)";
+const FC_TOTAL = " · avec le tarif de la formation initiale (le tarif de formation continue, souvent plus élevé, est indiqué plus loin)";
 // audit 7 round 3 (Sarah, 24, back to studies): outside terminale the total says the formation continue fee may be hers (no amount,
 // no condition: only the formation knows which of its fees applies)
-const FC_TOTAL_REO = " · avec le tarif de la formation initiale. Vous reprenez vos études : le tarif de formation continue (plus bas) peut être celui qui vous concerne, la formation vous dira lequel s'applique";
+const FC_TOTAL_REO = " · avec le tarif de la formation initiale. Vous reprenez vos études : le tarif de formation continue (indiqué plus loin, souvent plus élevé) peut être celui qui vous concerne, la formation vous dira lequel s'applique";
 // audit 7 round 4 (Sarah): she could not see, beside the total, what the formation continue fee is: the fiche's own line is QUOTED
 // there (verbatim, cut over 140 characters), never added into a second total (no amount is computed for an adult)
 function fcQuote(fr) {
@@ -7924,6 +7940,7 @@ async function viewListe(rawCodes, rawProfile) {
   $view.innerHTML = `${head}<div class="card"><h2>${fmt(d.voeux.length)} formation${d.voeux.length > 1 ? "s" : ""}</h2>
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th>${zoned ? "<th>Zone pour ce profil</th>" : isReo(prof) ? `<th class="num">Accès estimé hors terminale</th>` : ""}<th class="num">Taux d'accès officiel ${esc(d.session)}</th></tr>${rows}</table></div>
     <p class="muted small">Des parts d'admis des campagnes passées, pas des chances d'admission. Les vœux Parcoursup ne sont pas classés : l'ordre de la liste ne veut rien dire.</p>
+    ${zoned ? zoneLegend() : ""}
     <div class="toolbar no-print">${fresh.length && room <= 0 ? `<span class="small muted">Votre liste contient déjà ${voeux.MAX} vœux : retirez-en un pour en ajouter.</span>` : fresh.length ? `<button type="button" id="liste-add">Ajouter ${fmt(Math.min(fresh.length, Math.max(room, 0)))} formation${Math.min(fresh.length, Math.max(room, 0)) > 1 ? "s" : ""} à ma liste</button>` : `<span class="small muted">Toutes ces formations sont déjà dans votre liste.</span>`}
       <button type="button" id="liste-print">Imprimer</button></div>
     ${fresh.length && room < fresh.length ? `<p class="small muted no-print">Votre liste en contient déjà ${fmt(mine.length)} : ${voeux.MAX} vœux au maximum, ${fmt(fresh.length - Math.max(room, 0))} formation${fresh.length - Math.max(room, 0) > 1 ? "s" : ""} ne seront pas ajoutée${fresh.length - Math.max(room, 0) > 1 ? "s" : ""}.</p>` : ""}

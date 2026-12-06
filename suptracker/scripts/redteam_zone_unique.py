@@ -253,9 +253,9 @@ def zu3(c: Ctx):
       s: zoneBadgeOf({ zone: "securite", small_cohort: true, large: true }), c: zoneBadgeOf({ zone: "cible", small_cohort: true }),
       plain: zoneBadgeOf({ zone: "securite", large: true }), none: zoneBadgeOf({ zone: null, small_cohort: true }),
       ind: zoneBadgeOf({ zone: "indetermine", small_cohort: true }), n: SMALL_COHORT }""")
-    if "incertain" not in out["s"] or " large" in out["s"] or "moins de 10 candidats de votre bac ont accepté une place" not in out["s"]:
+    if "incertain" not in out["s"] or " large" in out["s"] or "moins de 10 élèves de votre bac y sont finalement entrés" not in out["s"]:
         bad.append(("small sécurité", out["s"][-160:]))
-    if "incertain" in out["c"] or "moins de 10 candidats de votre bac ont accepté une place" not in out["c"]:
+    if "incertain" in out["c"] or "moins de 10 élèves de votre bac y sont finalement entrés" not in out["c"]:
         bad.append(("small cible", out["c"][-160:]))
     if "moins de 10" in out["plain"] or " large" not in out["plain"] or "moins de 10" in out["none"] or "moins de 10" in out["ind"]:
         bad.append(("plain", out["plain"][-120:], out["none"]))
@@ -277,7 +277,7 @@ def zu3(c: Ctx):
 const document = { getElementById: () => ({ querySelector: (q) => (q === ".sum-value" ? EL.v : EL.n) }) };
 """)
     (s_pill, s_note), (c_pill, c_note), (l_pill, l_note) = tile
-    if "moins de 10 candidats de votre bac ont accepté une place" not in s_note or " large" in s_pill or "moins de 10 candidats de votre bac ont accepté une place" not in c_note \
+    if "moins de 10 élèves de votre bac y sont finalement entrés" not in s_note or " large" in s_pill or "moins de 10 élèves de votre bac y sont finalement entrés" not in c_note \
             or "incertaine" not in c_note or " large" not in l_pill or "moins de 10" in l_note:
         bad.append(("L'essentiel", tile))
     return not bad, f"problems {bad[:4]}"

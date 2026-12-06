@@ -419,7 +419,7 @@ def mutants(js: str):
     yield "RL12", "académie bare", dict(js=_js_mut(js, " : esc(r.ville_etab)} · académie ${acadDe(r.acad_mies)} · ", " : esc(r.ville_etab)} · ${esc(acadLabel(r.acad_mies))} · "))
     yield "RL12", "fold unlabelled", dict(js=_js_mut(js, 'summary class="small">Voir le détail : ', 'summary class="small">'))
     yield "RL12", "adult note with an amount", dict(js=_js_mut(js, "peut être celui qui vous concerne", "de 9 000 € peut être celui qui vous concerne"))
-    yield "RL7", "an amount typed", dict(js=_js_mut(js, '(formation continue : voir les frais plus bas)"', '(formation continue : 9 000 €)"'))
+    yield "RL7", "an amount typed", dict(js=_js_mut(js, '(le tarif de formation continue, souvent plus élevé, est indiqué plus loin)"', '(le tarif de formation continue est de 9 000 €)"'))
 
 
 @check("RL8 mutation test")
