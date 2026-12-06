@@ -23,7 +23,7 @@ open days read shorter on a phone; nothing is removed, wide screens are unchange
   AL7 mutation test: every seeded bug in AL1-AL6 is caught by the check it targets
   AL8 (--browser) Pixel 5, a bac général profile with an average and a list: header tagline hidden, a search card <= 0.8 screen
       with the three figures before its fold and the robustesse line inside it, formation page <= 9 screens with its tabs in two
-      rows, Mes vœux <= 11.5 screens with its tiles and any alert in sight, open days with sources in sight; wide screen (1500 px: from 721 to 1439 px the tagline was already hidden):
+      rows, Mes vœux <= 12 screens with its tiles and any alert in sight, open days with sources in sight; wide screen (1500 px: from 721 to 1439 px the tagline was already hidden):
       none of the phone folds, the tagline drawn; 0 JS errors, no horizontal scroll
 """
 from __future__ import annotations
@@ -387,7 +387,9 @@ def al7(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ AL8 browser
-BUDGET = {"card": 0.8, "fiche": 9.0, "voeux": 11.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+BUDGET = {"card": 0.8, "fiche": 9.0, "voeux": 12.0}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+# 2026-12-06 (sprint A4): Mes vœux 11.45 = 11.19 + 0.26 for « D'où viennent ces chiffres ? » (#trust, owner); the open days card
+# moves with the date (1.8 screens that day): 11.5 left no room, CI measured 11.52
 BROWSER = r"""
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -460,7 +462,7 @@ def sample(db: Path) -> tuple[list[str], str]:
         con.close()
 
 
-@check("AL8 phone (--browser): tagline hidden, card <= 0.8 screen with its figures first, fiche <= 9 screens, Mes vœux <= 11.5; wide unchanged")
+@check("AL8 phone (--browser): tagline hidden, card <= 0.8 screen with its figures first, fiche <= 9 screens, Mes vœux <= 12; wide unchanged")
 def al8(c: Ctx):
     node_ = shutil.which("node")
     if not c.browser or not node_:
