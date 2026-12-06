@@ -4185,8 +4185,18 @@ The owner launched the remodel of Robustesse 2035 from its specification. Phase 
   version is added with its own digest, never edited in place.
 - The method page also prints the exact formula, every weight and bound read from the constants (`formule_html`).
 
-Red team `scripts/redteam_diagnostics.py` (DG1-DG9: wiring and shadow, reproduction, independent statistics, each diagnostic on a
-crafted warehouse, stability tallies, the page's sentences follow the figures, the digest, real data, 22 seeded bugs).
+- **Module 3.1 start: five measures of exposure to AI, compared** (`robustesse_indices.py`, `r35_indices`). The OIT exposure (the one
+  the score reads), the OECD capability gap, Eloundou et al.'s GPT-4 β (« GPTs are GPTs », the authors' file, MIT,
+  `data/sources/eloundou_gpts_occ_level.csv`), Felten-Raj-Seamans' AIOE (centred and reduced: ranks only) and LIFT's index per ROME
+  sheet, each on ISCO-08 4-digit groups through the official tables only, a group taking the mean of its linked occupations or sheets.
+  On the 381 groups the site's jobs reach (367 covered by all five): OIT, Eloundou and Felten agree (Spearman 0.84-0.90), LIFT follows
+  (0.59-0.74), the OECD index goes its own way (−0.34 to 0.19); GPT-4 and the human raters agree (0.93). The method page prints the
+  pairs, sentences driven by fixed thresholds (≥ 0.7 agree, < 0.3 contradict). Nothing enters the score.
+- `docs/robustesse/inventaire-t1.md`: the vintage forecasts and outcome series a backtest T1 could use (origins 2007, 2012, 2015).
+
+Red team `scripts/redteam_diagnostics.py` (DG1-DG13: wiring and shadow, reproduction, independent statistics, each diagnostic on a
+crafted warehouse, stability tallies, the page's sentences follow the figures, the digest, real data, the five indices' wiring,
+statistics, reading and page, 32 seeded bugs).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

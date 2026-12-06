@@ -1195,6 +1195,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   follow the measured figures, never typed. `docs/robustesse/preenregistrement-v<n>.md` is FROZEN: its SHA-256 is in
   `methode_robustesse.PREENREGISTREMENT`; a change is a NEW version with its own digest, never an edit. The six owner decisions it lists
   come before any display change. Red team `redteam_diagnostics.py` (DG1-DG9).
+  Module 3.1 start (2026-12-06): `robustesse_indices.py` (version rm1-e) puts five AI-exposure measures (OIT, OCDE, Eloundou GPT-4 β,
+  Felten AIOE by RANKS only, LIFT) on ISCO-08 4-digit through the official links only (O*NET/SOC -> ISCO BLS, ROME -> ISCO precision 4),
+  an ISCO group = the MEAN of its linked items; Spearman per pair and the share ranked > 30 points apart, on the site's own groups;
+  `r35_indices` beside the warehouse, read by the method page only; never a composite, never a « best » index. DG10-DG13.
+  `docs/robustesse/inventaire-t1.md` lists the vintage sources for backtest T1 (Cedefop starts in 2008: no 2007 origin from it).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's

@@ -63,6 +63,7 @@ of Etalab: reuse is free when the source and the date of the last update are cit
 | Prix des carburants en France, flux instantané v2 (prix par station et par carburant) | Ministères économiques et financiers | Licence Ouverte v2.0 |
 | Sites officiels des concours post-bac (Puissance Alpha, Avenir, Geipi Polytech, SESAME, Advance, ACCÈS) : lignes des webinaires et journées d'information | associations et groupements des concours | pages publiques des concours (seules les dates sont reprises, avec le lien de la page) |
 | OVE, enquête Conditions de vie des étudiants 2023 : brochure « Repères » (dépenses mensuelles moyennes, p. 27) | Observatoire national de la vie étudiante | publication publique (source citée) |
+| Eloundou, Manning, Mishkin et Rock (« GPTs are GPTs », Science 2024) : exposition des professions aux grands modèles de langage, notes GPT-4 et humaines par profession O*NET | Eloundou, Manning, Mishkin, Rock (OpenAI / University of Pennsylvania) | MIT (dépôt des auteurs) |
 | Passages O*NET-SOC 2019 → SOC 2018 (O*NET) et SOC 2010 ↔ SOC 2018 (BLS) | O*NET Resource Center / U.S. Bureau of Labor Statistics | CC BY 4.0 / domaine public |
 | Anthropic Economic Index (juin 2026) : usage observé de Claude par tâche O*NET (fichiers bruts) | Anthropic | CC BY 4.0 |
 | Cedefop, Skills Forecast 2026 : emploi et besoins de remplacement par métier (ISCO-08 à 2 chiffres) et qualification, 2015-2035, par pays | Cedefop | CC BY 4.0 |

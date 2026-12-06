@@ -13,6 +13,7 @@ import html
 
 from . import robustesse as RJ
 from . import robustesse_diagnostics as RD
+from . import robustesse_indices as RI
 from . import robustesse_formation as RF
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
@@ -341,6 +342,52 @@ ne changent pas les niveaux affichés aujourd'hui.</p>
 {pre_html}"""
 
 
+# module 3.1 start (owner, 2026-12-06): five AI-exposure measures compared on ISCO-08, by ranks; sentences follow the figures
+def indices_html() -> str:
+    r = RI.stored()
+    if not r or not (r.get("comparaison") or {}).get("paires"):
+        return ""
+    c = r["comparaison"]
+    lab = RI.LABELS
+    ok = [p for p in c["paires"] if p["spearman"] is not None]
+    accord = [p for p in ok if p["spearman"] >= RI.ACCORD]
+    contre = [p for p in ok if p["spearman"] < RI.DESACCORD]
+    def nom(p):
+        return f"{esc(lab[p['a']])} et {esc(lab[p['b']])}"
+    phrases = []
+    if accord:
+        phrases.append("<p>Vont dans le même sens (corrélation de rang d'au moins " + fr(RI.ACCORD, 1) + ") :</p><ul>"
+                       + "".join(f"<li>{nom(p)} : {fr(p['spearman'])}</li>" for p in accord) + "</ul>")
+    if contre:
+        phrases.append("<p>Se contredisent ou s'ignorent (moins de " + fr(RI.DESACCORD, 1) + ") :</p><ul>"
+                       + "".join(f"<li>{nom(p)} : {fr(p['spearman'])}</li>" for p in contre) + "</ul>")
+    if not accord and not contre:
+        phrases.append("<p>Aucune paire ne va nettement dans le même sens, aucune ne se contredit nettement.</p>")
+    rows = "".join(
+        f'<tr><th scope="row" data-label="Mesures">{nom(p)}</th><td data-label="Corrélation de rang">{fr(p["spearman"]) if p["spearman"] is not None else "—"}</td>'
+        f'<td data-label="Classés à plus de {round(100 * RI.ECART_RANG)} points">{pct(p["ecart_30"]) if p.get("ecart_30") is not None else "—"}</td>'
+        f'<td data-label="Groupes comparés">{nb(p["n"])}</td></tr>' for p in c["paires"])
+    cov = "".join(f"<li>{esc(lab[k])} : {pct(v['part'])}</li>" for k, v in c["couverture"].items() if v.get("part") is not None)
+    hum = (r.get("humain") or {}).get("spearman_gpt4_humain")
+    hum_p = (f"<p>Chez Eloundou et ses coauteurs, les notes de GPT-4 et celles des annotateurs humains se suivent "
+             f"(corrélation de rang {fr(hum)}).</p>") if hum is not None else ""
+    return f"""<h3>Cinq mesures de l'exposition à l'IA, comparées</h3>
+<p>Cinq équipes ont mesuré l'exposition des métiers à l'IA. Nous les avons placées sur la même nomenclature internationale des
+métiers, par les tables de passage officielles. Le calcul actuel n'utilise que celle de l'OIT. Cette comparaison ne change aucun niveau.</p>
+<p>{nb(c['perimetre'])} groupes de métiers sont ceux des fiches du site, dont {nb(c['commun'])} couverts par les cinq mesures.
+Part couverte par chacune :</p><ul>{cov}</ul>
+{"".join(phrases)}
+{hum_p}
+<details class="more-card"><summary>Chaque paire de mesures</summary>
+<p>La corrélation de rang va de −1 (ordres inversés) à 1 (même ordre). La dernière colonne compte les groupes dont les deux
+rangs, sur 100, sont à plus de {round(100 * RI.ECART_RANG)} points l'un de l'autre.</p>
+<table class="stack"><thead><tr class="stack-head"><th scope="col">Mesures</th><th scope="col">Corrélation de rang</th>
+<th scope="col">Classés à plus de {round(100 * RI.ECART_RANG)} points</th><th scope="col">Groupes comparés</th></tr></thead>
+<tbody>{rows}</tbody></table>
+<p class="muted small">L'indice de Felten et ses coauteurs est centré et réduit : seuls ses rangs sont lus. Sources : OIT (2025),
+OCDE (2026), Eloundou et al. (2024, fichier des auteurs, licence MIT), Felten, Raj et Seamans (2021), LIFT (2026).</p></details>"""
+
+
 def page() -> str:
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
     # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
@@ -406,6 +453,7 @@ et l'IA n'en est pas la seule cause.</p>
 {formule_html()}
 {etudes_html()}
 {diagnostics_html()}
+{indices_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>

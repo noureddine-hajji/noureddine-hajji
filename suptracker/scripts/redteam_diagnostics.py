@@ -22,6 +22,14 @@ model (suptracker/robustesse_diagnostics.py), the exact formula and the measured
   DG8 real data: the stored diagnostics are complete and coherent (reproduction ok, 5,000 draws, shares in [0, 1] summing to 1,
       verdicts follow the criteria), and the method page prints them
   DG9 mutation test: every seeded bug is caught
+  DG10 module 3.1 wiring: the build compares the five exposure indices after the diagnostics; only the method page reads
+      r35_indices; the Eloundou file is in the source register (MIT); no student-facing file names the comparison
+  DG11 independent statistics of the comparison: own ranks (ties at the mean rank), own Spearman, own share of groups ranked more
+      than 30 points apart, the ISCO mean over linked occupations, coverage over the site's groups, no correlation under MIN_PAIR
+  DG12 reading on crafted data: OIT as published, Eloundou's GPT-4 beta and Felten's AIOE averaged per ISCO group through the
+      official links only, a missing file = an absent index (never a zero)
+  DG13 method page for the comparison: sentences follow the figures (agree / contradict variants), figures equal the stored
+      ones, labelled stacked table, sentences <= 30 words; real data: five indices stored for this version and printed
 """
 from __future__ import annotations
 
@@ -43,9 +51,11 @@ sys.path.insert(0, str(ROOT))
 
 from suptracker import robustesse as RJ  # noqa: E402
 from suptracker import robustesse_formation as RF  # noqa: E402
+from suptracker import sources as SO  # noqa: E402
 
 SRC = {"rd": ROOT / "suptracker" / "robustesse_diagnostics.py", "mr": ROOT / "suptracker" / "methode_robustesse.py",
-       "build": ROOT / "suptracker" / "build.py", "rf": ROOT / "suptracker" / "robustesse_formation.py"}
+       "build": ROOT / "suptracker" / "build.py", "rf": ROOT / "suptracker" / "robustesse_formation.py",
+       "ri": ROOT / "suptracker" / "robustesse_indices.py"}
 CHECKS = []
 
 
@@ -71,7 +81,8 @@ class Ctx:
         self.src.update(src or {})
         self.RD = load(SRC["rd"], "suptracker.robustesse_diagnostics_rt", self.src["rd"])
         self.MR = load(SRC["mr"], "suptracker.methode_robustesse_rt", self.src["mr"])
-        self.MR.RD = self.RD
+        self.RI = load(SRC["ri"], "suptracker.robustesse_indices_rt", self.src["ri"])
+        self.MR.RD, self.MR.RI = self.RD, self.RI
 
 
 # ----------------------------------------------------------------------------------------------------------- crafted data
@@ -509,6 +520,221 @@ def dg8(c: Ctx):
                      f"{st.get('perturbations', {}).get('poids', {}).get('formations', {}).get('meme_classe')}; {bad[:3]}")
 
 
+# --------------------------------------------------------------------------------------------- module 3.1: five indices compared
+@check("DG10 module 3.1 wiring: build compares the indices after the diagnostics, only the method page reads them, source registered")
+def dg10(c: Ctx):
+    bad = []
+    b = c.src["build"]
+    i, j = b.find("robustesse_diagnostics.build("), b.find("robustesse_indices.build(")
+    if i < 0 or j < i:
+        bad.append("build.py does not run robustesse_indices.build after the diagnostics")
+    readers = sorted(p.name for p in (ROOT / "suptracker").rglob("*") if p.suffix in (".py", ".js") and p.is_file()
+                     and p.name not in ("robustesse_indices.py", "build.py")
+                     and re.search(r"r35_indices|\brobustesse_indices\b", p.read_text(errors="ignore")))
+    if readers != ["methode_robustesse.py"]:
+        bad.append(f"the comparison is read outside the method page: {readers}")
+    reg = [s for s in SO.SOURCES if c.RI.ELOUNDOU_CSV in (s.get("file_glob") if isinstance(s.get("file_glob"), tuple) else (s.get("file_glob"),))]
+    if len(reg) != 1 or "MIT" not in (reg[0].get("licence") or ""):
+        bad.append("the Eloundou file is not in the source register once, with its MIT licence")
+    if not (ROOT / "data" / "sources" / c.RI.ELOUNDOU_CSV).exists():
+        bad.append("the Eloundou file is not committed")
+    fel = [s for s in SO.SOURCES if s.get("key") == "felten_aioe"]
+    if not fel or "rang" not in fel[0].get("role", ""):
+        bad.append("the Felten register entry does not say it is read by ranks")
+    if set(c.RI.INDICES) != set(c.RI.LABELS) or set(c.RI.INDICES) != {"oit", "ocde", "eloundou", "felten", "lift"}:
+        bad.append("indices and labels differ")
+    readme, claude = (ROOT / "README.md").read_text(), (ROOT.parent / "CLAUDE.md").read_text()
+    if "robustesse_indices" not in readme or "robustesse_indices" not in claude:
+        bad.append("README or CLAUDE.md does not describe robustesse_indices")
+    return not bad, f"{bad[:3]}"
+
+
+def own_spearman(a: dict, b: dict):
+    k = sorted(set(a) & set(b))
+    return own_corr(own_rank([a[x] for x in k]), own_rank([b[x] for x in k])), len(k)
+
+
+def own_gap(a: dict, b: dict, cut: float):
+    """Exact arithmetic: ranks are half-integers, the cut a decimal; a group exactly at the cut is NOT far apart."""
+    from fractions import Fraction
+    k = sorted(set(a) & set(b))
+    n = len(k)
+    ra, rb = own_rank([a[x] for x in k]), own_rank([b[x] for x in k])
+    lim = Fraction(str(cut)) * (n - 1)
+    return sum(1 for p, q in zip(ra, rb) if abs(Fraction(p) - Fraction(q)) > lim) / n
+
+
+@check("DG11 independent statistics of the comparison: ranks with ties, Spearman, 30-point gaps, ISCO means, coverage")
+def dg11(c: Ctx):
+    bad = []
+    rnd = random.Random(11)
+    for t in range(40):
+        n = rnd.randint(5, 80)
+        a = {f"{1000 + i}": float(rnd.randint(0, 6)) for i in range(n)}            # many ties
+        b = {f"{1000 + i}": a[f"{1000 + i}"] * rnd.choice((1, -1, 0.5)) + rnd.random() for i in range(n) if rnd.random() < 0.9}
+        rho, m = c.RI.spearman(a, b)
+        orho, om = own_spearman(a, b)
+        if m != om or rho is None or abs(rho - orho) > 1e-9:
+            bad.append(f"spearman {t}: {rho} vs {orho}")
+        g, og = c.RI.gap_share(a, b), own_gap(a, b, c.RI.ECART_RANG)
+        if g is None or abs(g - og) > 1e-12:
+            bad.append(f"gap {t}: {g} vs {og}")
+        r = c.RI.ranks(a)
+        orr = own_rank([a[k] for k in sorted(a)])
+        if any(abs(r[k] - orr[i] / (n - 1)) > 1e-12 for i, k in enumerate(sorted(a))):
+            bad.append(f"ranks {t}")
+    links = {"2111": {"o1", "o2"}, "2112": {"o3"}, "2113": {"o9"}}
+    m = c.RI._mean_by(links, {"o1": 1.0, "o2": 3.0, "o3": 5.0})
+    if m != {"2111": (2.0, 2), "2112": (5.0, 1)}:
+        bad.append(f"ISCO mean over linked occupations {m}")
+    # compare: a perimeter of 40 groups, index « felten » covers half, « lift » only MIN_PAIR - 1 of them with the OIT
+    per = {f"{2000 + i}" for i in range(40)}
+    oit = {k: (float(i), 1) for i, k in enumerate(sorted(per))}
+    oit["9999"] = (99.0, 1)                                                           # outside the perimeter: never read
+    el = {k: (float(40 - i), 1) for i, k in enumerate(sorted(per))}                  # reversed order
+    el["9999"] = (99.0, 1)                                                            # read, it would break the reversed order
+    fe = {k: (float(i % 7), 1) for i, k in enumerate(sorted(per)) if i % 8 != 0}
+    li = {k: (float(i), 1) for i, k in enumerate(sorted(per)) if i < c.RI.MIN_PAIR - 1}
+    res = c.RI.compare({"oit": oit, "eloundou": el, "felten": fe, "lift": li}, per)
+    pr = {(p["a"], p["b"]): p for p in res["paires"]}
+    if res["perimetre"] != 40 or res["couverture"]["felten"] != {"n": 35, "part": 0.875} or res["couverture"]["oit"]["n"] != 40:
+        bad.append(f"coverage {res['couverture']}")
+    if pr[("oit", "eloundou")]["spearman"] != -1.0 or pr[("oit", "eloundou")]["n"] != 40:
+        bad.append(f"reversed order is not -1 on the perimeter {pr[('oit', 'eloundou')]}")
+    if pr[("oit", "lift")]["spearman"] is not None or pr[("oit", "lift")]["ecart_30"] is not None:
+        bad.append("a correlation printed under MIN_PAIR groups")
+    want = own_spearman({k: v[0] for k, v in oit.items() if k in per and k in fe}, {k: v[0] for k, v in fe.items()})[0]
+    if abs(pr[("oit", "felten")]["spearman"] - round(want, 4)) > 1e-9:
+        bad.append("oit-felten spearman")
+    if res["commun"] != 25 or res["premiere_composante"] is not None:
+        bad.append(f"common groups {res['commun']} (25, under MIN_PAIR: no first component)")
+    return not bad, f"40 random pairs; {bad[:4]}"
+
+
+@check("DG12 reading on crafted data: OIT as published, Eloundou and Felten averaged per ISCO group, a missing file = absent")
+def dg12(c: Ctx):
+    import tempfile
+    import openpyxl
+    bad = []
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA core")
+    con.execute("CREATE TABLE core.ia_oit_isco (isco VARCHAR, moyenne DOUBLE)")
+    con.execute("INSERT INTO core.ia_oit_isco VALUES ('2111', 0.4), ('2112', NULL), ('4111', 0.6)")
+    con.execute("CREATE TABLE core.ia_theta_lien (onet VARCHAR, soc2010 VARCHAR, isco VARCHAR)")
+    con.execute("INSERT INTO core.ia_theta_lien VALUES ('19-2011.00','19-2011','2111'),('19-2012.00','19-2012','2111'),"
+                "('43-9061.00','43-9061','4111'),('43-9061.00','43-9061','4112')")
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        with open(d / c.RI.ELOUNDOU_CSV, "w", newline="", encoding="utf-8") as f:
+            f.write("O*NET-SOC Code,Title,dv_rating_beta,human_rating_beta\n19-2011.00,A,0.2,0.3\n19-2012.00,B,0.6,0.5\n"
+                    "43-9061.00,C,0.9,0.8\n99-9999.00,D,0.1,0.1\n")
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Appendix A"
+        for row in (("SOC Code", "Occupation Title", "AIOE"), ("19-2011", "A", -1.0), ("19-2012", "B", 2.0), ("43-9061", "C", 0.5)):
+            ws.append(row)
+        wb.save(d / c.RI.FELTEN_XLSX)
+        v = c.RI.collect(con, d)
+    if v.get("oit") != {"2111": (0.4, 1), "4111": (0.6, 1)}:
+        bad.append(f"OIT not as published (NULL dropped) {v.get('oit')}")
+    e = v.get("eloundou") or {}
+    if set(e) != {"2111", "4111", "4112"} or abs(e["2111"][0] - 0.4) > 1e-12 or e["2111"][1] != 2 or e["4112"] != (0.9, 1):
+        bad.append(f"Eloundou GPT-4 beta per ISCO {e}")
+    if abs((v.get("eloundou_humain") or {}).get("2111", (0,))[0] - 0.4) > 1e-12:
+        bad.append("Eloundou human beta per ISCO")
+    fe = v.get("felten") or {}
+    if set(fe) != {"2111", "4111", "4112"} or abs(fe["2111"][0] - 0.5) > 1e-12:
+        bad.append(f"Felten per ISCO {fe}")
+    if "ocde" in v or "lift" in v:
+        bad.append("an index read without its file")
+    return not bad, f"{sorted(v)}; {bad[:3]}"
+
+
+def indices_page_with(c: Ctx, stored):
+    saved = c.RI.stored
+    try:
+        c.RI.stored = lambda con=None: stored
+        return c.MR.indices_html()
+    finally:
+        c.RI.stored = saved
+
+
+def crafted_indices(c: Ctx):
+    rnd = random.Random(13)
+    per = {f"{3000 + i}": None for i in range(120)}
+    base = {k: rnd.random() for k in per}
+    vals = {"oit": {k: (x, 1) for k, x in base.items()},
+            "ocde": {k: (rnd.random(), 1) for k in per},
+            "eloundou": {k: (x + rnd.random() * 0.2, 1) for k, x in base.items()},
+            "felten": {k: (x + rnd.random() * 0.3, 1) for k, x in base.items() if rnd.random() < 0.95},
+            "lift": {k: (x + rnd.random() * 0.6, 1) for k, x in base.items()}}
+    return {"version": c.RI.VERSION, "comparaison": c.RI.compare(vals, set(per)), "humain": {"spearman_gpt4_humain": 0.93}}
+
+
+@check("DG13 method page for the comparison: sentences follow the figures, figures as stored, labelled table, plain words")
+def dg13(c: Ctx):
+    bad = []
+    r = crafted_indices(c)
+    h = indices_page_with(c, r)
+    t = text(h)
+    lab = c.RI.LABELS
+    for p in r["comparaison"]["paires"]:
+        row = re.search(re.escape(html.escape(lab[p["a"]], quote=True) + " et " + html.escape(lab[p["b"]], quote=True))
+                        + r'</th><td data-label="[^"]+">([^<]+)</td><td data-label="[^"]+">([^<]+)</td><td data-label="[^"]+">([^<]+)<', h)
+        if not row or row.group(1) != c.MR.fr(p["spearman"]) or row.group(2) != c.MR.pct(p["ecart_30"]) or row.group(3) != c.MR.nb(p["n"]):
+            bad.append(f"row {p['a']}-{p['b']} does not print the stored figures")
+    pa, pc_ = re.search(r"<p>Vont dans le même sens.*?</ul>", h, re.S), re.search(r"<p>Se contredisent.*?</ul>", h, re.S)
+    part_a, part_c = text(pa.group(0)) if pa else "", text(pc_.group(0)) if pc_ else ""
+    for p in r["comparaison"]["paires"]:
+        name = f"{lab[p['a']]} et {lab[p['b']]} : {c.MR.fr(p['spearman'])}"
+        if (name in part_a) != (p["spearman"] >= c.RI.ACCORD) or (name in part_c) != (p["spearman"] < c.RI.DESACCORD):
+            bad.append(f"sentence placement of {p['a']}-{p['b']} ({p['spearman']})")
+    if not part_a or not part_c:
+        bad.append("the crafted comparison must give both sentences")
+    if f"{c.MR.nb(r['comparaison']['perimetre'])} groupes de métiers" not in t or f"dont {c.MR.nb(r['comparaison']['commun'])} couverts" not in t:
+        bad.append("perimeter or common count not printed")
+    r2 = json.loads(json.dumps(r))
+    for p in r2["comparaison"]["paires"]:
+        p["spearman"] = 0.5
+    t2 = text(indices_page_with(c, r2))
+    if "Aucune paire ne va nettement" not in t2 or "Vont dans le même sens" in t2 or "Se contredisent" in t2:
+        bad.append("the neutral sentence does not follow middling correlations")
+    if indices_page_with(c, None) != "":
+        bad.append("without a stored comparison the page must print nothing")
+    if "GPT-4 et celles des annotateurs humains" not in t or "0,93" not in t:
+        bad.append("the human-rating sentence is missing")
+    for tb in re.findall(r'<table class="stack">.*?</table>', h, re.S):
+        if tb.count("<td ") != tb.count("<td data-label=") or "stack-head" not in tb:
+            bad.append("a stacked table cell without its label")
+    for li in re.findall(r"<li>(.*?)</li>", h, re.S):
+        if len(re.findall(r"[\wÀ-ÿ'’-]+", text(li))) > 30:
+            bad.append(f"list item over 30 words « {text(li)[:50]} »")
+    tx = text(re.sub(r"<table.*?</table>|<summary>.*?</summary>|<h\d>.*?</h\d>|<ul>.*?</ul>", " ", h, flags=re.S))
+    if BAN.search(tx):
+        bad.append(f"raw word « {BAN.search(tx).group(0)} »")
+    for para in re.findall(r"<p[^>]*>(.*?)</p>", re.sub(r"<table.*?</table>", " ", h, flags=re.S), re.S):
+        for s in re.split(r"(?<=[.!?])\s+", text(para).replace("et al.", "et al")):
+            if len(re.findall(r"[\wÀ-ÿ'’-]+", s)) > 30:
+                bad.append(f"sentence over 30 words « {s[:50]} »")
+    if "<script" in h:
+        bad.append("markup")
+    if c.real:
+        rr = c.RI.stored()
+        if rr is None:
+            bad.append("no r35_indices beside the warehouse (run the data workflow on the branch)")
+        else:
+            cc = rr["comparaison"]
+            if rr.get("version") != c.RI.VERSION or set(cc["indices"]) != set(c.RI.INDICES):
+                bad.append(f"stored for {rr.get('version')} with {cc['indices']}")
+            if cc["perimetre"] < 300 or cc["commun"] < 300 or any(v["part"] < 0.9 for v in cc["couverture"].values()):
+                bad.append(f"coverage too low {cc['perimetre']} / {cc['commun']} / {cc['couverture']}")
+            if any(p["spearman"] is None or not -1 <= p["spearman"] <= 1 for p in cc["paires"]) or len(cc["paires"]) != 10:
+                bad.append("pairs incomplete")
+            if f"dont {c.MR.nb(cc['commun'])} couverts" not in text(c.MR.indices_html()):
+                bad.append("the method page does not print the stored comparison")
+    return not bad, f"{len(r['comparaison']['paires'])} pairs; {bad[:4]}"
+
+
 MUTANTS = [
     ("rd", "concentration off", "return (1 - w) / (w * cv * cv) - 1", "return (1 - w) / (w * cv) - 1", {"DG3"}),
     ("rd", "levels: ties counted above", 'above = (n - np.searchsorted(ref_sorted, v, "right")) / n',
@@ -540,6 +766,19 @@ MUTANTS = [
      {"DG6"}),
     ("mr", "perturbation label lost", '    "rangs": "Autre échelle : les rangs",\n', "", {"DG1", "DG6"}),
     ("build", "outlets not passed", "trace=outlets)", ")", {"DG1"}),
+    ("build", "indices not compared", "robustesse_indices.build(", "robustesse_indices.built(", {"DG10"}),
+    ("ri", "ranks: ties not averaged", "r = ((i + j) / 2) / (n - 1) if n > 1 else 0.5", "r = i / (n - 1) if n > 1 else 0.5", {"DG11"}),
+    ("ri", "gap measured at 20 points", "abs(ra[k] - rb[k]) > ECART_RANG + 1e-9", "abs(ra[k] - rb[k]) > ECART_RANG - 0.1", {"DG11"}),
+    ("ri", "pairs read outside the perimeter", "xa, xb = {i: v[ks[a]][i] for i in per if i in v[ks[a]]}, {i: v[ks[b]][i] for i in per if i in v[ks[b]]}",
+     "xa, xb = v[ks[a]], v[ks[b]]", {"DG11"}),
+    ("ri", "correlation under MIN_PAIR", "ok = rho is not None and n >= MIN_PAIR", "ok = rho is not None", {"DG11"}),
+    ("ri", "ISCO sum instead of mean", "out[isco] = (statistics.fmean(v), len(v))", "out[isco] = (sum(v), len(v))", {"DG11", "DG12"}),
+    ("ri", "Eloundou human beta read as GPT-4", 'out[code] = (float(r["dv_rating_beta"]), float(r["human_rating_beta"]))',
+     'out[code] = (float(r["human_rating_beta"]), float(r["human_rating_beta"]))', {"DG12"}),
+    ("ri", "OIT NULL read as zero", "SELECT isco, moyenne FROM core.ia_oit_isco WHERE moyenne IS NOT NULL",
+     "SELECT isco, coalesce(moyenne, 0) FROM core.ia_oit_isco", {"DG12"}),
+    ("mr", "agreement threshold typed", "p for p in ok if p[\"spearman\"] >= RI.ACCORD]", "p for p in ok if p[\"spearman\"] >= 0.5]", {"DG13"}),
+    ("mr", "gap and correlation columns swapped", "<td data-label=\"Corrélation de rang\">{fr(p[\"spearman\"])", "<td data-label=\"Corrélation de rang\">{pct(p[\"ecart_30\"])", {"DG13"}),
 ]
 
 
