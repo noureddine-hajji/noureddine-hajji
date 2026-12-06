@@ -238,7 +238,7 @@ def rq5(c: Ctx):
         bad.append("second specialty without its « Choisissez » placeholder")
     if "${p.spe1 && p.spe2 === p.spe1 ?" not in pf:
         bad.append("« deux fois la même spécialité » shown on an empty draft")
-    i, j = pf.find("jamais une chance d'admission."), pf.find("Mention déduite")
+    i, j = pf.find("jamais une chance d'admission)."), pf.find("Mention déduite")   # A4: the sentence ends in parentheses
     k = pf.find('<details class="pf-more"', i)
     if not (0 <= i < j < k):
         bad.append("the deduced mention not right after the average's sentence")
