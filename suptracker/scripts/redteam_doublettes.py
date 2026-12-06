@@ -554,7 +554,7 @@ def d10(c: Ctx):
     # the cap: a crafted group where the doublette does much better than the group
     crafted = {"doublettes": [{"key": "A+B", "label": "A", "rare": False, "candidats": 100, "taux": 90.0, "trend": []}],
                "autres": {"candidats": 0, "taux": None, "n_doublettes": 0, "trend": []}, "tous": {"candidats": 1000, "taux": 30.0, "trend": []}}
-    cap = M["DB"].estimate({"taux": 60.0, "trend": [{"session": 2025, "taux": 60.0}]}, crafted, "A+B")
+    cap = M["DB"].estimate({"taux": 60.0, "acces": 60.0, "trend": [{"session": 2025, "taux": 60.0, "acces": 60.0}]}, crafted, "A+B")
     cap_ok = bool(cap) and cap["taux"] == 100.0
     from suptracker import voeux as VX
     vx_ok = True
