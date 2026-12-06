@@ -292,7 +292,9 @@ def cr5(c: Ctx):
     got = CA.chiffres(c.con, cods, "bg", dk)["chiffres"]
     for k in range(0, len(cods), 10):
         for v in V.evaluate(c.con, cods[k:k + 10], serie="bg", dkey=dk, mention="b")["voeux"]:
-            if v["status"] == "ok" and {x: v[x] for x in ("doublette", "rapport", "semblable")} != got.get(v["cod_aff_form"]):
+            # the shared figures (voeux.figures); the map adds the route's estimate, read by the card only (red team MC13)
+            keys = ("doublette", "rapport", "semblable", "bg_table")
+            if v["status"] == "ok" and {x: v[x] for x in keys} != {x: (got.get(v["cod_aff_form"]) or {}).get(x, "absent") for x in keys}:
                 bad.append((v["cod_aff_form"], "bg figure"))
     # bac techno: the page picks the line among the report's lines; Mes vœux picks it on the server
     rp = c.con.execute("SELECT DISTINCT cod_aff_form FROM core.rapport_doublette WHERE bac = 'bt' LIMIT 12").fetchall() \
