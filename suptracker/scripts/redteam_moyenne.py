@@ -577,6 +577,7 @@ const base = process.argv[2], cod = process.argv[3];
   await ctx.addInitScript((c) => { if (!localStorage.getItem("profile")) localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", statut: "terminale" })); localStorage.setItem("voeux", JSON.stringify([c])); }, cod);
   const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(base + "/#/profil"); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelectorAll("details.pf-fold").forEach((d) => { d.open = true; }));   // sprint A4: the average is folded
   await p.fill('#pf [name="moyenne"]', "12,6"); await p.press('#pf [name="moyenne"]', "Tab"); await p.waitForTimeout(500);
   o.stored = await p.evaluate(() => JSON.parse(localStorage.getItem("profile")));
   o.disabled = await p.$eval('#pf [name="mention"]', (s) => s.disabled);

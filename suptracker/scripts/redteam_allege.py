@@ -402,13 +402,14 @@ const { chromium, devices } = require('playwright');
   await page.goto(base + '/#/glossaire'); await page.waitForSelector('#view h1', { timeout: 60000 });
   out.tagline = await page.$eval('.brand span', (s) => getComputedStyle(s).display);
   // the search card
-  await page.goto(base + '/#/s/BTS'); await page.waitForSelector('.carte-rc .cfigs', { timeout: 120000 });
+  await page.goto(base + '/#/s/BTS'); await page.waitForSelector('.carte-rc .cprofil', { timeout: 120000 });
   await page.waitForFunction(() => document.querySelector('.carte-rc .cc-more') || document.querySelectorAll('.carte-rc').length > 3, null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(4000);
-  out.cards = await page.$$eval('.carte-rc', (cs) => cs.filter((c) => c.querySelector('.cfigs')).slice(0, 5).map((c) => {
-    const f = c.querySelector('.cfigs'), m = c.querySelector('.cc-more'), rob = c.querySelector('.rc-rob');
+  // sprint A4 (owner, 2026-12-06): the profile's figure big (.cprofil), the admits' position inside the ONE fold (carteMore)
+  out.cards = await page.$$eval('.carte-rc', (cs) => cs.filter((c) => c.querySelector('.cprofil')).slice(0, 5).map((c) => {
+    const f = c.querySelector('.cprofil'), m = c.querySelector('.cc-more'), rob = c.querySelector('.rc-rob');
     return { h: +(c.getBoundingClientRect().height / innerHeight).toFixed(2), figsFirst: !m || !!(f.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING),
-      robInside: !rob || !!rob.closest('.cc-more'), pos: /Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) }; }));
+      robInside: !rob || !!rob.closest('.cc-more'), pos: !!m && /Admis (avec votre mention ou moins|sous votre moyenne)/.test(m.textContent) && !/Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) }; }));
   out.search = await H();
   // the formation page
   await page.goto(base + '/#/f/' + fcode); await page.waitForSelector('.tabs', { timeout: 90000 }); await page.waitForTimeout(4000);

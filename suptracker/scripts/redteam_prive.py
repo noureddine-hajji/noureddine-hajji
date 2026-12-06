@@ -46,7 +46,8 @@ import nodefile  # noqa: E402
 NODE = shutil.which("node")
 # written here, independently of api.py: the routes that read the student's list (codes) -> a list route never in an address
 OWN_ROUTES = {"/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux", "/api/apres-juin/voeux",
-              "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics"}
+              "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
+              "/api/compare", "/api/projet/liste"}                  # sprint A4: the comparator's basket, the projets' list
 
 
 def check(name):
@@ -260,8 +261,9 @@ def pv5(c: Ctx):
         return False, f"page: {e}"
     t = text_of(page)
     need = {
-        "list in the body": "est envoyée dans le corps de la demande, jamais dans son adresse" in t,
-        "not in the host's logs": "ne figure donc pas dans les journaux techniques de l'hébergeur" in t,
+        # sprint A4: the list, the comparator's formations and the projets' list (one plural sentence)
+        "list in the body": "sont envoyées dans le corps de la demande, jamais dans son adresse" in t and "Votre liste de vœux" in t,
+        "not in the host's logs": "ne figurent donc pas dans les journaux techniques de l'hébergeur" in t,
         "coarse profile in the cached addresses": "la page met dans l'adresse votre série, vos spécialités, votre tranche de mention" in t
         and "Ces adresses ne contiennent aucune formation de votre liste" in t,
         "pseudonym from IP, browser, day": "à partir de votre adresse IP, du nom de votre navigateur et de la date du jour, avec une clé secrète" in t,
@@ -368,8 +370,8 @@ def mutants():
         ("the .ics back to a link", "js", '`<button type="button" class="btn-sec" data-jpoics="${esc(q.toString())}">Ajouter ces dates à mon agenda (.ics)</button>`',
          '`<a class="btnlink" href="/api/jpo/liste.ics?${q}" download>Ajouter ces dates à mon agenda (.ics)</a>`', {"PV4"}),
         ("a list fetched by hand", "js", "L = await api(`/api/jpo/liste?", "L = await (await fetch(`/api/jpo/liste?", {"PV4"}),
-        ("the privacy page silent on the body", "legal", "est envoyée dans le corps de la\ndemande, jamais dans son adresse",
-         "est envoyée au site", {"PV5"}),
+        ("the privacy page silent on the body", "legal", "sont envoyées dans le corps de la demande, jamais dans son adresse",
+         "sont envoyées au site", {"PV5"}),
         ("the pseudonym's inputs not said", "legal", "à partir de\nvotre adresse IP, du nom de votre navigateur et de la date du jour",
          "à partir de\nla date du jour", {"PV5"}),
         ("the server's list loses a route", "prive", None, OWN_ROUTES - {"/api/voeux"}, {"PV2"}),

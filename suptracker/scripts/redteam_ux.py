@@ -557,7 +557,7 @@ DESIGN_MUTANTS = [
     ("caveat dropped from the summary", "Des résultats des campagnes passées, pas des chances d'admission.", "Des résultats des campagnes passées.", ("js", (x12,))),
     ("zone pill unescaped", "${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label.replace(/^Vœu /, \"\"))}", "${zoneMark(z, L)}${zz.label}", ("js", (x12,))),
     ("empty tab kept", 'const kept = groups.filter(([, , html]) => html.replace(/<div id="planb"><\\/div>/, "x").trim());', "const kept = groups;", ("js", (x12,))),
-    ("every panel shown", '${n ? " hidden" : ""}>${html}</div>', ">${html}</div>", ("js", (x12,))),
+    ("every panel shown", '${n ? " hidden" : ""}>${answer ?', ">${answer ?", ("js", (x12,))),
     ("job summary counts a formation once per diploma", "const nForm = d.n_formations;",
      "const nForm = d.diplomes.reduce((s, x) => s + (x.parcoursup ? x.formations.length : 0), 0);", ("js", (x12,))),
     ("job diplomas unfolded", '<details class="dip"><summary>Les diplômes cités par l\'Onisep', '<details class="dip" open><summary>Les diplômes cités par l\'Onisep', ("js", (x12,))),
@@ -608,7 +608,7 @@ def short_fiche(js: str) -> tuple[bool, str]:
     same = ("const grHtml = both ? juryMerged(d.grille, d.rapport) : grilleCard(d.grille);" in vf
             and 'const repHtml = both ? "" : juryCard(d.rapport) || semblablesJuryCard(d.semblables, d.rapport);' in vf
             and "const juryHtml = grHtml + repHtml;" in vf
-            and '["jury", "Ce que regarde le jury", juryHtml]' in vf and "d.jury_tab = !juryHtml ? null :" in vf)
+            and '["jury", "Ce que regarde le jury", juryHtml, ANS.jury]' in vf and "d.jury_tab = !juryHtml ? null :" in vf)
     head = vf[vf.index('<div class="card fhead">'):vf.index("${summaryBand(r, d)}")]
     compact = "code établissement" not in head and "Code de l'établissement (UAI) : ${esc(r.cod_uai)}" in vf and "fhead-links" not in head
     prog = helpers(js) + """

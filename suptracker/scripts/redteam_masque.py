@@ -435,7 +435,7 @@ def restored_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
         "draw never writes into a page that is gone": 'if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cs-status")) return;',
         "panel neither": 'if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cfilters")) return;',
         "Leaflet loaded once": "carteUI.leafletP = carteUI.leafletP || Promise.all([",
-        "only valid map bounds restored, as numbers": "if (carteUI.type === type && Array.isArray(carteUI.bounds) && carteUI.bounds.flat().every(Number.isFinite)) carteUI.map.fitBounds(carteUI.bounds);",
+        "only valid map bounds restored, as numbers": "if (!carteUI.fit && carteUI.type === type && Array.isArray(carteUI.bounds) && carteUI.bounds.flat().every(Number.isFinite)) carteUI.map.fitBounds(carteUI.bounds, { animate: false });",
         "only valid map bounds kept, as numbers": "if (bb.isValid()) { const sw = bb.getSouthWest(), ne = bb.getNorthEast(); carteUI.bounds = [[sw.lat, sw.lng], [ne.lat, ne.lng]]; }",
         "a left map's moves ignored": 'if (map !== carteUI.map || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;   // a map the page left',
     }

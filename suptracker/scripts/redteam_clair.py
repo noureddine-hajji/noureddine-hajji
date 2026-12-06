@@ -343,6 +343,13 @@ def mc4(c: Ctx):
         pass                                                                 # an académie of a reorientation profile is kept too (reoAcademie is never read)
     if "reoAcademie" in vc[vc.find("if (fresh && !share"):vc.find("if (fresh && !share") + 900]:
         bad.append("the default reads the reorientation académie kept apart")
+    # CI of A4 (AD7): an old « #/s/ » link after the automatic place drops it and fits the map to the words; the map never
+    # restores the earlier view when a fit is pending (Leaflet ignores a fit during that zoom animation: « 0 dans la partie visible »)
+    pq = re.search(r"if \(carteUI\.pendingQ != null\) \{[^\n]*\}", vc)
+    if not pq or not all(x in pq.group(0) for x in ('F.auto = ""', 'carteUI.lieuAuto = ""', "carteUI.fit = true", "F.lieu = null", "F.autour = null")):
+        bad.append("an old link keeps the automatic place or the map's earlier view")
+    if not re.search(r"if \(!carteUI\.fit && carteUI\.type === type && [^\n]*carteUI\.map\.fitBounds\(carteUI\.bounds, \{ animate: false \}\)", vc):
+        bad.append("the earlier view is restored over a pending fit, or animated")
     return not bad, f"problems {bad}"
 
 
@@ -788,6 +795,8 @@ def mutants(c: Ctx):
     yield "MC4", "overrides a shared link", dict(js=_mut(js, "if (fresh && !share && !fromOldLink && !firstStore && !F.lieu && !F.autour)", "if (fresh && !F.lieu && !F.autour)"))
     yield "MC4", "silent default", dict(js=_mut(js, "data-toute-france>Chercher dans toute la France</button>", ">Chercher dans toute la France</button>"))
     yield "MC4", "the zone filter unsaid", dict(js=js.replace("data-clear-zones", "data-x-zones"))
+    yield "MC4", "old link keeps the map's view", dict(js=_mut(js, 'F.auto = ""; carteUI.lieuAuto = ""; carteUI.fit = true; carteUI.pendingQ = null;', 'carteUI.pendingQ = null;'))
+    yield "MC4", "restore over a pending fit", dict(js=_mut(js, "if (!carteUI.fit && carteUI.type === type", "if (carteUI.type === type"))
     yield "MC5", "a field without its sentence", dict(js=_mut(js, "`Ce que ça change : la part de boursiers parmi les admis s'affiche, pour information.", "`La part de boursiers parmi les admis s'affiche, pour information."))
     yield "MC5", "the average unfolded", dict(js=_mut(js, '<details class="pf-fold"${moy !== null ? " open" : ""}><summary>Préciser avec votre moyenne (facultatif)</summary>', "").replace("vous gardez", "vous gardez", 1).replace("Elles donnent les deux bornes de la fourchette.</details></span>`)}</details>", "Elles donnent les deux bornes de la fourchette.</details></span>`)}", 1))
     yield "MC5", "the long text in sight", dict(js=_mut(js, '`Ce que ça change : à votre première visite, la recherche part de votre académie, et ses formations viennent d\'abord.${more("Pour une licence', '`Ce que ça change : à votre première visite, la recherche part de votre académie, et ses formations viennent d\'abord. Pour une licence très demandée, le recteur fixe une part maximale de candidats. Votre académie compte donc beaucoup. ${more("Pour une licence'))

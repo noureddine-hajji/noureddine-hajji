@@ -2608,7 +2608,9 @@ async function viewCarte(dArg, mArg) {
   // elite red team of A4: the place the page chose is said again after a reload, until the student changes it (stored with it)
   F.auto = ["academie", "ville"].includes(F.auto) && (F.lieu || F.autour) ? F.auto : "";
   if (fresh) carteUI.lieuAuto = F.auto;
-  if (carteUI.pendingQ != null) { F.q = carteUI.pendingQ.slice(0, 200); F.lieu = null; F.autour = null; F.lieuTxt = ""; carteUI.pendingQ = null; store.set("carteFiltres2", F); }
+  // CI of A4: the place is dropped, the automatic one too, and the map is fitted to the words (it stayed on the académie the
+  // page had chosen: « 0 dans la partie visible de la carte »)
+  if (carteUI.pendingQ != null) { F.q = carteUI.pendingQ.slice(0, 200); F.lieu = null; F.autour = null; F.lieuTxt = ""; F.auto = ""; carteUI.lieuAuto = ""; carteUI.fit = true; carteUI.pendingQ = null; store.set("carteFiltres2", F); }
   const share = shareRaw != null ? carteShareRead(shareRaw, FAC) : null;   // CARTE_ACADS is filled: the académies are checked too
   if (share) {
     for (const [gr] of carteGroups()) F[gr] = gr in share.F ? share.F[gr] : [...(CARTE_DEFAULT[gr] || [])];
@@ -2696,7 +2698,9 @@ async function viewCarte(dArg, mArg) {
     // back: the whole page showed that error. Only valid bounds are kept and restored.
     // kept as plain numbers: a LatLngBounds made by an earlier copy of Leaflet is not one for the copy loaded now (instanceof fails,
     // it is rebuilt empty and fitBounds throws the same error)
-    if (carteUI.type === type && Array.isArray(carteUI.bounds) && carteUI.bounds.flat().every(Number.isFinite)) carteUI.map.fitBounds(carteUI.bounds);
+    // CI of A4: never when a place or the words will fit the map (Leaflet ignores a fit asked during the zoom animation of this
+    // restore: the map stayed on the académie the page had chosen), and without animation
+    if (!carteUI.fit && carteUI.type === type && Array.isArray(carteUI.bounds) && carteUI.bounds.flat().every(Number.isFinite)) carteUI.map.fitBounds(carteUI.bounds, { animate: false });
     carteUI.type = type;
     const map = carteUI.map;
     map.on("moveend", () => {

@@ -276,8 +276,10 @@ def py_lieux(rows, home):
             out[f"{n} (ancienne région)"] = {"t": "anc", "v": n}
     for code, name in deps.items():
         out[f"{name} ({code})"] = {"t": "dep", "v": code}
-    for a in acads:
-        out[f"Académie de {a}"] = {"t": "acad", "v": a}
+    for a in acads:                       # sprint A4: displayed name (accent), « d' » before a vowel, the foreign group by its name
+        shown = {"Besancon": "Besançon", "Etranger": "Étranger"}.get(a, a)
+        lab = shown if a == "Etranger" else f"Académie d'{shown}" if shown[:1].upper() in "AEIOUYÀÂÉÈÊÎÔ" else f"Académie de {shown}"
+        out[lab] = {"t": "acad", "v": a}
     for t, (la, lo) in towns.items():
         out.setdefault(t, {"t": "ville", "v": t, "lat": la, "lon": lo})
     return out
@@ -428,7 +430,7 @@ def shell_ok(html: str, js: str, css: str) -> tuple[bool, str]:
     vs = top(js, "viewSearch")
     if 'if (!q) return viewHome();' not in vs or 'carteUI.pendingQ = q;\n  location.replace("#/carte");' not in vs:
         bad.append("an old search link")
-    if 'carteUI.pendingQ != null) { F.q = carteUI.pendingQ.slice(0, 200); F.lieu = null; F.autour = null; F.lieuTxt = ""; carteUI.pendingQ = null; store.set("carteFiltres2", F); }' not in js:
+    if 'carteUI.pendingQ != null) { F.q = carteUI.pendingQ.slice(0, 200); F.lieu = null; F.autour = null; F.lieuTxt = ""; F.auto = ""; carteUI.lieuAuto = ""; carteUI.fit = true; carteUI.pendingQ = null; store.set("carteFiltres2", F); }' not in js:
         bad.append("the old link's words are not the saved keyword (a rebuild loses them: Codex), or keep a stale place")
     if 'const EXPLORER_VIEWS = [["carte", "Formations", "map"], ["metiers", "Métiers", "job"]];' not in js:
         bad.append("the Explorer views")
