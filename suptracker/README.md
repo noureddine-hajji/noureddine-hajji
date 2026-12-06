@@ -6555,3 +6555,37 @@ An independent elite red team read the sprint before the pull request. Its valid
 - the tab answers name a formation continue fee, say « passés en L2 », the singular for one campaign, and trim job names;
 - the SQLite store no longer reads an expired search word (the hash rows' own expiry).
 
+
+## Three test tiers (sprint A5, owner, 6 December 2026)
+
+A merged pull request used to cost about 970 runner-minutes, because every push ran the whole suite: 8 shards, the timed
+job and 3 browser runners. The CI now has three tiers, chosen by `scripts/tiers.py` in a first `plan` job.
+
+| Tier | When | What runs |
+|---|---|---|
+| **rapide** | a push to a **draft** pull request | the test files that read what the push changed, plus `test_release.py` and `test_shards.py` |
+| **complet** | a pull request **ready for review** (opened ready, `ready_for_review`, every push after), main's weekly run, a manual run | every shard, the timed job, the browser checks; only this tier writes the `test` check |
+| **nuit** | every night on main | the browser checks (`suptracker-browser.yml`), unchanged |
+
+**How « rapide » selects.** The diff is the push's own (`before..after`), so a fix round runs only the few files it
+concerns. The selection takes:
+- the red teams and test files `blast.py` finds reading the touched code, « certain » and « possible »;
+- the test files the push edits;
+- the test files importing a script the push edits.
+
+The timed files get their own runner. The browser red teams are those of the nightly `SUITE` whose test file is
+selected. Runners: one per ~3,000 planned seconds (at most 8), and at most 3 browser runners.
+
+**Broad changes.** A draft push that touches what every test reads runs « complet »: the build, the synthetic fixture,
+the sharding, the requirements, the workflow, the warehouses.
+
+**Merging.** A pull request is merged only on a green `test` check on its head, which only « complet » writes. The
+« rapide » verdict is the separate check « tests rapides ». While fixing a red pull request, convert it to draft, push
+the fixes (each push runs « rapide »), then mark it ready: the whole suite runs once on the final head.
+
+**Red team.** `scripts/redteam_paliers.py` (TI1-TI7, `tests/test_paliers.py`) checks:
+- the workflow wiring (the `test` gate never written by « rapide », plan outputs through `env`);
+- the decision;
+- the selection on a crafted two-commit repository;
+- the plan's parts and the GitHub outputs;
+- 16 seeded bugs, every one caught.

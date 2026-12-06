@@ -100,8 +100,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 5. **Ship.**
    - Write a README section for the feature.
    - Commit; the message ends with the Co-Authored-By / Claude-Session lines.
-   - Push and open a **draft PR**, then subscribe to its activity.
-   - When CI is green, mark it ready; this triggers the Codex review. Fix every valid finding: add a
+   - Push and open a **draft PR**, then subscribe to its activity. A draft runs the « rapide » tier only (A5 rule below).
+   - When « tests rapides » is green, mark it ready: this runs the whole suite (`test`) and triggers the Codex review.
+     Merge only on a green `test` check on the head. Fix every valid finding: add a
      red-team check that catches it, reply on the thread with the commit, then resolve it.
 
 ## Statistical and product rules (do not regress)
@@ -1430,6 +1431,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   page). Typed search words expire after `QUERY_RETENTION_DAYS` (62; op « w », SQLite and Lua), are never read past it
   (`query_day_kept`) and older keys are purged (SQLite store open, the dashboard's read once a day: Codex); `/api/compare` and
   `/api/projet/liste` are private POST routes (no-store). Red team `redteam_clair.py` (MC1-MC13; MC11 browser, nightly; MC13 real).
+- **Three test tiers (sprint A5, owner 2026-12-06).** `scripts/tiers.py`, run by the CI's `plan` job on the HEAD commit, picks the tier:
+  « rapide » for a push to a DRAFT pull request (the push's own diff `before..after`: blast.py's readers, certain and possible, the
+  edited test files, the test files importing an edited script, + `ALWAYS`; timed files on their own runner; browser red teams =
+  nightly `SUITE` ∩ selection), « complet » otherwise (ready PR, `ready_for_review`, weekly main, manual) and for a draft push touching
+  a `BROAD` path (build, synthetic fixture, sharding, requirements, the workflow, a warehouse); « nuit » = the nightly browser run.
+  Only « complet » writes the `test` check (a failed plan makes it red); « rapide » answers « tests rapides ». Fixing a red PR:
+  convert it to draft, push, mark it ready again (one full run on the final head). A new always-needed file goes in `BROAD` or
+  `ALWAYS`. Red team `redteam_paliers.py` (TI1-TI7).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
@@ -1438,12 +1447,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   list: never shown raw). Escape every stored string with `esc()`. Async renders must check that their
   target element is still the one on the page (navigation races).
 
-## Status (2026-12-06, sprint A4 in its own PR; A3 merged with PR #171)
-- **Live in `main`:** every feature of the Layout section above, through PR #171 (sprints A1, A2, A3). Warehouse 75.0 MB
+## Status (2026-12-06, sprints A5 and A6 started; A4 merged with PR #173)
+- **Live in `main`:** every feature of the Layout section above, through PR #173 (sprints A1, A2, A3, A4). Warehouse 75.0 MB
   (campaigns 2022-2025), `rapport_textes.duckdb` 39.6 MB, repository 2.15 GB.
-- **Sprint A4 « Moins de chiffres, plus clair » (open PR):** the eight points agreed on 2026-12-06 (rule above), validated by
-  an independent elite red team whose valid findings are fixed. No data change: no data workflow needed. Robustesse 2035
-  untouched (owner).
+- **Sprints A5 and A6 (owner, 2026-12-06: « lance a5 et a6 »):** A5 = three test tiers, warehouses out of git (owner's
+  choice: release assets + a Vercel deploy from a GitHub Action, history NOT rewritten), this file split; A6 = « ma liste en une
+  page pour mon professeur principal » and the jury read across a list, both before the 18 January freeze. A6's 2026 campaign waits
+  for SIES (not published on 2026-12-06: `fr-esr-parcoursup` holds 2025) and decision 7 (not before 11 March).
 - **Calendar:** the Parcoursup map opens 17 December 2026; FREEZE 18 January - 11 March 2027 (fixes only); `config.YEARS` ends in
   2025 until 11 March included.
 - **Left open by the A1 red team (minor, not fixed):** the fee and L.AS badges explain themselves by a `title` only (as « privé
@@ -1458,9 +1468,6 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
     the comparator table shows both calculations side by side.
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
-- **Sprints proposed and NOT yet agreed:**
-  - A5 « Outillage » (during the freeze, no product change): three test tiers, warehouses out of git history, this file split.
-  - A6 (after 11 March): the 2026 campaign, « ma liste en une page pour mon professeur principal », the jury read across a list.
 - **Awaiting the owner's decision (each reverses or amends an earlier choice):** Robustesse 2035 out of the admission flow or cut
   to three levels (28 November, 2 December; kept as it is for A1 and A2); travel costs, the Céreq card and the immersion card
   removed; the open-days agenda showing Onisep-confirmed dates only by default; « Après le 1er juin » hidden until May.

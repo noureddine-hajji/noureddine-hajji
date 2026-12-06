@@ -326,7 +326,8 @@ def ci_ok(ci: str, mon: str) -> tuple[bool, str]:
     n = re.search(r"--shard=\$\{\{ matrix\.shard \}\}/(\d+)", par.group(1)) if par else None
     sharded = bool(shards and n) and shards == list(range(1, int(n.group(1)) + 1))
     # sprint FV, PR A (2026-11-30): the browser checks run before the merge too, and the "test" check waits for them
-    gate = re.search(r"\n  test:\n(?:    .*\n|\s*\n)*?    if: always\(\)\n    needs: \[shard, timed, browser\]", ci) is not None \
+    # sprint A5 (2026-12-06): the « complet » tier writes it (scripts/tiers.py), a failed plan makes it red
+    gate = re.search(r"\n  test:\n(?:    .*\n|\s*\n)*?    if: always\(\) && needs\.plan\.outputs\.mode != 'rapide'\n    needs: \[plan, shard, timed, browser\]", ci) is not None \
         and 'test "${{ needs.shard.result }}" = success && test "${{ needs.timed.result }}" = success && test "${{ needs.browser.result }}" = success' in ci
     return all((push, pr, cancel, bool(par), serial, sched, sharded, gate)), (
         f"no push trigger, weekly main run {push}; PR {pr}; cancel stale {cancel}; parallel {bool(par)}; timed red teams {timed} serial {serial}; "
@@ -394,7 +395,7 @@ CI_MUTANTS = [
     ("a shard left out of the matrix", "shard: [1, 2, 3, 4, 5, 6, 7, 8]", "shard: [1, 2, 3, 4, 5, 6, 7]"),
     ("shards split for another count", "--shard=${{ matrix.shard }}/8", "--shard=${{ matrix.shard }}/3"),
     ("test check ignores the timed job", ' && test "${{ needs.timed.result }}" = success', ""),
-    ("test check skipped when a shard fails", "    if: always()\n    needs: [shard, timed, browser]", "    needs: [shard, timed, browser]"),
+    ("test check skipped when a shard fails", "    if: always() && needs.plan.outputs.mode != 'rapide'\n    needs: [plan, shard, timed, browser]", "    if: needs.plan.outputs.mode != 'rapide'\n    needs: [plan, shard, timed, browser]"),
     ("test check ignores the browser checks", ' && test "${{ needs.browser.result }}" = success', ""),
 ]
 MON_MUTANTS = [("monitor not scheduled", "  schedule:\n    - cron: \"41 */4 * * *\"", "  manual:\n    - cron: \"41 */4 * * *\""),
