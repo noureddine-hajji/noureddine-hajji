@@ -955,7 +955,7 @@ def mutants():
         ("page sentence typed", js, "pour ${fmt(100 * a.egal, 1)} % des ${fmt(a.n)} formations comparées", "pour 99,9 % des ${fmt(a.n)} formations comparées", "CJ6"),
         ("page sentence without the measured gap", js, "le dépassait de ${fmt(b.ecart, 1)} points", "le dépassait de 4 points", "CJ6"),
         ("comparator joined", js, "lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}", "lineChart(years, series)}", "CJ6"),
-        ("history table silent", js, "</table></div>${ruptureNote(d.history.map((h) => h.session))}</div>`],", "</table></div></div>`],", "CJ6"),
+        ("history table silent", js, "</table></div>${ruptureNote(d.history.map((h) => h.session))}</div>`, ANS.historique],", "</table></div></div>`, ANS.historique],", "CJ6"),
         ("indexable arrow across", seo, "    if cut is None:\n        return _arrow(", "    if True:\n        return _arrow(", "CJ6"),
         ("an announcement", rup, "nous n'avons pas trouvé d'annonce du ", "le ministère a annoncé ce changement. Le ", "CJ7"),
         ("method text silent", ("py", "api.py"), "C'est notre constat, fait sur les données : nous n'avons pas trouvé d'annonce du ministère.", "", "CJ7"),

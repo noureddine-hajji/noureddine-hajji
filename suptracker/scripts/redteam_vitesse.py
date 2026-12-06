@@ -282,7 +282,7 @@ def vt4(c: Ctx):
         "details merged into the drawn rows": "neutral.forEach((f) => { f.zone = ok" in fn_src(c.js, "carteMerge") and "return neutral;" in fn_src(c.js, "carteMerge")
                                               and "if (f) Object.assign(f, x);" in fn_src(c.js, "coucheDetailsParts")
                                               and "let rows = carteMerge(tous ? C.rows : C.rows.filter((f) => keep.has(f.diplome)), null, ok);" in view,
-        "a failed details answer clears the wait": 'rows.forEach((f) => { if (f.bacs === undefined) f.bacs = null; if (f.reo === undefined) f.reo = false; });' in view,
+        "a failed details answer clears the wait": 'rows.forEach((f) => { if (f.bacs === undefined) { f.bacs = null; f.bacsKo = true; } if (f.reo === undefined) f.reo = false; });' in view,
         "rates wait while details come": "if (f.bacs === undefined && f.stats !== false) return" in fn_src(c.js, "carteBacs")
                                          and "chargement…" in fn_src(c.js, "carteBacs"),
     }
@@ -698,7 +698,7 @@ def vt12(c: Ctx):
         "the cards' ingredients kept": "Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });" in fig,
         # Codex (PR #140): kept across visits per profile and band, and asked again when a kept figure lacks them
         "ingredients kept across visits": "const lec = carteUI.lec;" in js and "const lecKey = `${sq}|${ok ? bandParam(VP) : \"\"}`;" in js,
-        "a kept figure without ingredients asked again": "(!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null)" in fig,
+        "a kept figure without ingredients asked again": "(!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null && ctx.chiffres.get(f.cod_aff_form) !== false)" in fig,
         "asked once": "if (!avg) want.forEach((c) => { if (lec[c] === undefined) lec[c] = null; });" in fig,
     }
     bad += [k for k, v in page.items() if not v]
@@ -754,14 +754,14 @@ def mutants():
 
     page_mut("every formation's ingredients asked again without an average", '${avg ? "&lecture=true" : ""}`', '&lecture=true`', {"VT12"})
     page_mut("the cards' ingredients lost on every visit (Codex)", "  const lec = carteUI.lec;\n", "  const lec = {};\n", {"VT12"})
-    page_mut("a kept figure never asks its ingredients (Codex)", " || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null)", "", {"VT12"})
+    page_mut("a kept figure never asks its ingredients (Codex)", " || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null && ctx.chiffres.get(f.cod_aff_form) !== false)", "", {"VT12"})
     page_mut("the cards' ingredients dropped", "      Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });      // sprint FV: the cards' ingredients\n", "", {"VT12"})
     py("chiffres: the cards' ingredients of other formations", CA, "zones",
        lambda f: (lambda con, d, m, dk, mb, se, mo=None, lecture=False, codes=None: f(con, d, m, dk, mb, se, mo, lecture, None)), {"VT12"})
     page_mut("one zones request per diploma when nothing is ticked", "Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ))",
              "Promise.all(dips.map(loadZ))", {"VT4"})
     page_mut("details never merged into the drawn rows", "      if (f) Object.assign(f, x);\n    }\n  }\n  C.details = true;", "    }\n  }\n  C.details = true;", {"VT4"})
-    page_mut("rates wait forever after a failure", "rows.forEach((f) => { if (f.bacs === undefined) f.bacs = null; if (f.reo === undefined) f.reo = false; });", "", {"VT4"})
+    page_mut("rates wait forever after a failure", "rows.forEach((f) => { if (f.bacs === undefined) { f.bacs = null; f.bacsKo = true; } if (f.reo === undefined) f.reo = false; });", "", {"VT4"})
     # (decoding the dictionary inside nested objects too is an equivalent mutant on this layer: no nested key of
     # DICT_KEYS ever holds an integer; the build's round-trip check guards that case)
     page_mut("the page twin forgets the strings table", "o[cols[i]] = top && K.dict.has(cols[i]) && Number.isInteger(x) ? S[x]",
