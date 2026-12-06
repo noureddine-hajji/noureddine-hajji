@@ -1852,6 +1852,7 @@ function doubletteCharts(d, years, sem, rps, part) {
 const CARTE_ZONES = ["securite", "cible", "ambitieux"];
 const CARTE_SHAPE = { securite: "rond", cible: "carré", ambitieux: "triangle" };   // the shape doubles the colour
 const CARTE_OTHER = { label: "Autre ou non situé", color: "var(--zone-autre)" };
+const CARTE_FRANCE = [[41.3, -5.2], [51.1, 9.6]];                                // metropolitan France on any screen
 const CARTE_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";             // one place to change the tile provider
 const CARTE_ATTRIB = "© les contributeurs d'OpenStreetMap";
 const carteUI = { sel: null, page: 0, map: null, layer: null, type: null };
@@ -2690,7 +2691,7 @@ async function viewCarte(dArg, mArg) {
   if (!window.L) { box.innerHTML = `<div class="warn">La carte n'a pas pu être chargée ; la liste reste disponible.</div>`; }
   else {
     if (carteUI.map) { carteUI.map.remove(); carteUI.map = null; }
-    carteUI.map = L.map(box, { zoomControl: true }).fitBounds([[41.3, -5.2], [51.1, 9.6]]);   // metropolitan France on any screen
+    carteUI.map = L.map(box, { zoomControl: true }).fitBounds(CARTE_FRANCE);
     L.tileLayer(CARTE_TILES, { maxZoom: 18, attribution: CARTE_ATTRIB }).addTo(carteUI.map);
     carteUI.layer = L.layerGroup().addTo(carteUI.map);
     const type = JSON.stringify(sel);
@@ -2861,7 +2862,10 @@ async function viewCarte(dArg, mArg) {
     document.querySelectorAll("#cs-status [data-show-paid]").forEach((b) => { b.onclick = showPaid; });
     document.querySelectorAll("#cs-status [data-clear-zones]").forEach((b) => { b.onclick = () => { F.zones = []; save(); }; });
     document.querySelectorAll("#cs-status [data-toute-france]").forEach((b) => { b.onclick = () => {
-      carteUI.lieuAuto = ""; F.auto = ""; F.lieu = null; F.autour = null; F.lieuTxt = ""; lieuEl.value = ""; kmBox.hidden = true; carteUI.fit = true; save();
+      carteUI.lieuAuto = ""; F.auto = ""; F.lieu = null; F.autour = null; F.lieuTxt = ""; lieuEl.value = ""; kmBox.hidden = true;
+      // Codex: the list keeps the formations inside the map's view, so the map goes back to the whole country itself (no place
+      // or words are left for the fit block to move it, which kept it on the académie)
+      carteUI.fit = false; if (carteUI.map) carteUI.map.fitBounds(CARTE_FRANCE, { animate: false }); save();
     }; });
     const counts = {}; kept.forEach((f) => { const z = carteZone(f); counts[z] = (counts[z] || 0) + 1; });
     setHtml(document.getElementById("carte-count"), `${fmt(kept.length)} formation${kept.length > 1 ? "s" : ""} correspondant à vos critères · ${fmt(listed.length)} dans la partie visible de la carte${paid

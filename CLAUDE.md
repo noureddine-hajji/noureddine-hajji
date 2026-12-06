@@ -1421,13 +1421,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   per-bac rates and the most represented line in `carteMore` (never removed). Each formation tab opens on `ficheAnswers`'s
   answer (only what the page holds, « pas vos chances d'admission »). The search starts from the stored profile's académie
   (else its town, `CARTE_KM_DEFAULT` = 50 km) only on a first visit with no shared / old link and no saved filters, said with
-  « Chercher dans toute la France »; a kept « Votre zone » filter is said with its clear button. « Mon profil »: one « Ce que ça
+  « Chercher dans toute la France » (the map back to `CARTE_FRANCE`: the list keeps what the map shows, Codex); a kept « Votre zone » filter is said with its clear button. « Mon profil »: one « Ce que ça
   change » sentence per field, the rest folded; average and lycée / bourse folded. Unknown route or 404 = `viewIntrouvable` (twin
   `seo.not_found_body`, server status 404). `og:image` = `static/og.png` (1200 x 630, `scripts/og_image.js`) on the CANONICAL
   origin with its digest. A 404 / 422 of a page's own request = `viewIntrouvable` (the server's sentence kept, `NF_WHAT`); any
   other failure « Page indisponible » with one h1. The automatic place is written like the place box (`acadLieu`), stored
   with the filters (`F.auto`), never « Étranger », cleared when the student changes the place. `#trust` « D'où viennent ces chiffres ? » on `TRUST_PAGES` only (never home, info, job pages, an unknown
-  page). Typed search words expire after `QUERY_RETENTION_DAYS` (62; op « w », SQLite and Lua); `/api/compare` and
+  page). Typed search words expire after `QUERY_RETENTION_DAYS` (62; op « w », SQLite and Lua), are never read past it
+  (`query_day_kept`) and older keys are purged (SQLite store open, the dashboard's read once a day: Codex); `/api/compare` and
   `/api/projet/liste` are private POST routes (no-store). Red team `redteam_clair.py` (MC1-MC13; MC11 browser, nightly; MC13 real).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).

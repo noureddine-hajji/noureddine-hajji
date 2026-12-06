@@ -353,9 +353,12 @@ def mc4(c: Ctx):
         bad.append("the line does not say where the place comes from")
     if "data-clear-zones" not in vc or "Votre zone" not in vc:
         bad.append("a kept zone filter is not said with its clear button")
-    tf = vc[vc.find("data-toute-france]"):][:600] if "data-toute-france]" in vc else ""
+    tf = vc[vc.find("data-toute-france]"):][:900] if "data-toute-france]" in vc else ""
     if not tf or "F.lieu = null" not in tf or "F.autour = null" not in tf or "save(" not in tf:
         bad.append("« toute la France » does not clear and save the place")
+    # Codex: the list keeps what the map shows; the map must go back to the whole country, not stay on the académie
+    if "fitBounds(CARTE_FRANCE" not in tf or tf.find("fitBounds(CARTE_FRANCE") > tf.find("save("):
+        bad.append("« toute la France » leaves the map on the automatic place (the list stays limited to it)")
     if "isReo(" not in vc[:vc.find("if (fresh && !share")] and "bacProfile" not in vc[:vc.find("if (fresh && !share")]:
         pass                                                                 # an académie of a reorientation profile is kept too (reoAcademie is never read)
     if "reoAcademie" in vc[vc.find("if (fresh && !share"):vc.find("if (fresh && !share") + 900]:
@@ -584,6 +587,61 @@ def mc9(c: Ctx):
             bad.append(("search words expiry (days)", round(days.get(k["q"], -1)), round(days.get(k["q0"], -1))))
         if not (A.RETENTION_DAYS - 1 <= days.get(k["d"], -1) <= A.RETENTION_DAYS + 1) or not (A.RETENTION_DAYS - 1 <= days.get(k["f"], -1)):
             bad.append("the other counters' retention changed")
+        # Codex (PR #173): words written before the 62-day rule kept a 400-day expiry; reopening the store deletes them, a day
+        # counter of the same old day stays
+        from datetime import timedelta as _td
+        oldk = A._day_keys(A.today() - _td(days=q + 40))
+        con = sqlite3.connect(str(Path(d) / "c.sqlite"))
+        for kk in (oldk["q"], oldk["q0"], oldk["d"]):
+            con.execute("INSERT OR REPLACE INTO h VALUES (?, 'mot', 4, ?)", [kk, now + 300 * 86400])
+        con.commit()
+        con.close()
+        s2 = A.SqliteStore(Path(d) / "c.sqlite")
+        got = s2.hgetall_many([oldk["q"], oldk["q0"], oldk["d"]])
+        if got[0] or got[1]:
+            bad.append("typed words older than QUERY_RETENTION_DAYS kept by a store written before the rule (SQLite)")
+        if not got[2]:
+            bad.append("the purge of old typed words removed another counter")
+    # the dashboard never reads a day's typed words past QUERY_RETENTION_DAYS (Redis keys of an earlier version keep 400 days),
+    # and purges them (Upstash: SCAN + DEL of those keys only)
+    class _Rec(A.UpstashStore):
+        def __init__(self):
+            self.calls, self.read = [], []
+            self.url, self.token, self.timeout = "https://x", "t", 1
+
+        def _call(self, path, body):
+            self.calls.append(body)
+            if body and body[0] == "SCAN":
+                pat = body[3]
+                kind = pat.split(":")[1]
+                old_day = (A.today() - __import__("datetime").timedelta(days=q + 5)).isoformat()
+                new_day = A.today().isoformat()
+                return {"result": ["0", [f"st:{kind}:{old_day}", f"st:{kind}:{new_day}"]]}
+            if path == "/pipeline":
+                self.read += [c[1] for c in body if c and c[0] == "HGETALL"]
+                return [{"result": []} for _ in body] if body and body[0][0] == "HGETALL" else [{"result": 0} for _ in body]
+            return {"result": 1}
+
+        def pfcount_many(self, groups):
+            return [0 for _ in groups]
+    rec = _Rec()
+    saved = A._STORE
+    A.reset_store(rec)
+    try:
+        A._PURGED_ON[:] = []
+        A.summarize(days=180)
+    except Exception as e:  # noqa: BLE001
+        bad.append(("summarize on a recording store", repr(e)[:120]))
+    finally:
+        A.reset_store(saved)
+    stale = [kk for kk in rec.read if A.old_query_key(kk)]
+    if stale:
+        bad.append(("the dashboard reads typed words past QUERY_RETENTION_DAYS", stale[:2]))
+    if not any(kk.split(":")[1] in ("q", "q0") for kk in rec.read):
+        bad.append("the dashboard no longer reads recent typed words")
+    dels = [c[1] for b in rec.calls if isinstance(b, list) for c in b if isinstance(c, list) and c and c[0] == "DEL"]
+    if len(dels) != 2 or not all(A.old_query_key(kk) for kk in dels):
+        bad.append(("old typed words not purged from Redis (or a recent one deleted)", dels))
     # the event builder sends the words with the short-lived op
     src = c.src("analytics")
     if not re.search(r'\("w", k\["q"\], p\["q"\]', src) or not re.search(r'\("w", k\["q0"\], p\["q"\]', src) or re.search(r'\("o", k\["q0?"\]', src):
@@ -681,7 +739,8 @@ const base = process.argv[1], P = JSON.parse(process.argv[2]);
   out.carte.w = await width(p);
   const btn = await p.$('[data-toute-france]');
   if (btn) { await btn.click(); await p.waitForTimeout(2500); }
-  out.carte.after = await p.evaluate(() => ({ auto: !!document.querySelector('.cs-auto'), lieu: (document.querySelector('#cs-lieu') || { value: '' }).value }));
+  out.carte.after = await p.evaluate(() => ({ auto: !!document.querySelector('.cs-auto'), lieu: (document.querySelector('#cs-lieu') || { value: '' }).value,
+    count: (document.querySelector('#carte-count') || { textContent: '' }).textContent }));
   await p.reload(); await p.waitForSelector('.rc', { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1500);
   out.carte.reload = await p.evaluate(() => ({ auto: !!document.querySelector('.cs-auto'), lieu: (document.querySelector('#cs-lieu') || { value: '' }).value }));
   await ctx.close();
@@ -763,6 +822,10 @@ def mc11(c: Ctx):
         bad.append(("the académie default is not said", ca["auto"][:80]))
     if ca["after"]["auto"] or ca["after"]["lieu"] or ca["reload"]["auto"] or ca["reload"]["lieu"]:
         bad.append(("« toute la France » does not stick", ca["after"], ca["reload"]))
+    # Codex: after « toute la France » the visible part of the map is the country (most matching formations listed), not the académie
+    nums = [int(x.replace("\u202f", "").replace("\xa0", "").replace(" ", "")) for x in re.findall(r"([\d\u202f\xa0 ]+?) (?:formations? correspondant|dans la partie visible)", ca["after"].get("count", ""))]
+    if len(nums) != 2 or nums[1] < 0.8 * nums[0]:
+        bad.append(("« toute la France » keeps the map on the automatic place", ca["after"].get("count", "")[:160]))
     if v["bt"]["k"] != "Votre bac" or v["bt"]["bigs"] != 1:
         bad.append(("bt", v["bt"]))
     if not v["fiche"]["panels"] or not all(v["fiche"]["panels"]) or not v["fiche"]["trust"]:
@@ -811,6 +874,7 @@ def mutants(c: Ctx):
     yield "MC4", "25 km again", dict(js=js.replace("const CARTE_KM_DEFAULT = 50;", "const CARTE_KM_DEFAULT = 25;", 1))
     yield "MC4", "overrides a shared link", dict(js=_mut(js, "if (fresh && !share && !fromOldLink && !firstStore && !F.lieu && !F.autour)", "if (fresh && !F.lieu && !F.autour)"))
     yield "MC4", "silent default", dict(js=_mut(js, "data-toute-france>Chercher dans toute la France</button>", ">Chercher dans toute la France</button>"))
+    yield "MC4", "map left on the académie (Codex)", dict(js=_mut(js, "carteUI.fit = false; if (carteUI.map) carteUI.map.fitBounds(CARTE_FRANCE, { animate: false }); save();", "carteUI.fit = true; save();"))
     yield "MC4", "the zone filter unsaid", dict(js=js.replace("data-clear-zones", "data-x-zones"))
     yield "MC4", "old link keeps the map's view", dict(js=_mut(js, 'F.auto = ""; carteUI.lieuAuto = ""; carteUI.fit = true; carteUI.pendingQ = null;', 'carteUI.pendingQ = null;'))
     yield "MC4", "restore over a pending fit", dict(js=_mut(js, "if (!carteUI.fit && carteUI.type === type", "if (carteUI.type === type"))
@@ -834,6 +898,9 @@ def mutants(c: Ctx):
     yield "MC9", "words with the long op", dict(py={"analytics": _mut(an, '''ops.append(("w", k["q"], p["q"]''', '''ops.append(("o", k["q"], p["q"]''')})
     yield "MC9", "comparator in the address", dict(js=_mut(js, '  "/api/compare", "/api/projet/liste"];', '  "/api/projet/liste"];'), py={"api": _mut(api, '"/api/compare", "/api/projet/liste")', '"/api/projet/liste")')})
     yield "MC9", "one address per vœu", dict(js=_mut(js, "  const all = await api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}`).catch(() => null);", "  const all = { formations: await Promise.all(ids.map((c) => api(`/api/projet/${encodeURIComponent(c)}`).catch(() => null))) };"))
+    yield "MC9", "old words read by the dashboard (Codex)", dict(py={"analytics": _mut(an, '+ ([K[d]["q"], K[d]["q0"]] if query_day_kept(d) else [])', '+ [K[d]["q"], K[d]["q0"]]').replace('        if not query_day_kept(d):\n            H[K[d]["q"]] = H[K[d]["q0"]] = {}\n', '')})
+    yield "MC9", "old words never purged (SQLite, Codex)", dict(py={"analytics": _mut(an, "            self._forget_old_members(c)\n            self._purge_queries(c)\n", "            self._forget_old_members(c)\n")})
+    yield "MC9", "old words never purged (Redis, Codex)", dict(py={"analytics": _mut(an, '            self._call("/pipeline", [["DEL", k] for k in old])', "            pass")})
     yield "MC9", "privacy page silent", dict(py={"legal": _mut(legal, "gardées {A.QUERY_RETENTION_DAYS} jours au plus", "gardées quelque temps")})
 
 
