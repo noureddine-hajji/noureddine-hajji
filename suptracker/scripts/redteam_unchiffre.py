@@ -243,7 +243,7 @@ def uc4(c: Ctx):
              "groupes": [{"label": "Tous les candidats", "rang": 6316}]},
             {"session": "2024", "candidats": 1900, "classes": 1800, "places": 120, "profondeur": 0.4, "toute_la_liste": False,
              "groupes": [{"label": "Bacheliers généraux", "rang": 400}, {"label": "Bacheliers technologiques", "rang": 320}]}]
-    o = node(c.js, ("APPEL_NOTE", "appelCard"), READ_STDIN + "process.stdout.write(JSON.stringify(appelCard(D)));", rows)
+    o = node(c.js, ("RUPT_TAUX", "ruptureOf", "ruptureCut", "ruptureTxt", "RUPT_WHAT", "ruptureNote", "APPEL_NOTE", "appelCard"), READ_STDIN + "process.stdout.write(JSON.stringify(appelCard(D)));", rows)
     if o is None:
         return True, "skipped (node not installed)"
     t = re.sub(r"<[^>]+>", "", o).replace(" ", " ").replace("\xa0", " ")

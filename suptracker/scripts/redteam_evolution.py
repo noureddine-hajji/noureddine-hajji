@@ -1191,7 +1191,7 @@ MUTANTS = [
     ("published points drawn round", js_mut('s.marks?.[i] === "pub" ? `<rect class="mk-pub"', 's.marks?.[i] === "xx" ? `<rect class="mk-pub"'), "EV5"),
     ("a small report counted as solid", js_mut("hollow: own.map((o) => !!o && !o.absent && (o.confirmes || 0) < DBL_SEUIL)", "hollow: own.map(() => false)"), "EV5"),
     ("the key forgotten", js_mut("${vals.some((v) => v != null) ? markKey(EVO.k1) : \"\"}", ""), "EV5"),
-    ("an escaped group label no more", js_mut("et le groupe «\\u00a0${esc(g.label)}\\u00a0» (national)", "et le groupe «\\u00a0${g.label}\\u00a0» (national)"), "EV5"),
+    ("an escaped group label no more", js_mut(" Le groupe «\\u00a0${esc(g.label)}\\u00a0» (national)", " Le groupe «\\u00a0${g.label}\\u00a0» (national)"), "EV5"),
     ("a report of another session", ("py", "WHERE cod_aff_form = ? AND session = ? AND {ok_col}", "WHERE cod_aff_form = ? AND session <= ? AND {ok_col}"), "EV6"),
     ("a report not cross-checked", ("py", "AND {ok_col}\"\"\", [cod, s]", "\"\"\", [cod, s]"), "EV6"),
     ("lines out of order", ("py", "WHERE cod_aff_form = ? AND session = ? ORDER BY bac, rang\"\"\", [cod, s]).fetchall():\n            if bac in voies",

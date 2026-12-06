@@ -331,7 +331,11 @@ def z2(c: Ctx):
         if tr and tr[-1]["session"] != d["record"]["session"]:
             continue                                # an older page: the card shows the lineage's latest campaign (Z1 checks the tile)
         heads = [to_num(x) for x in HEAD.findall(card.replace(" ", " "))]
-        if pr.get("kind") in ("publie", "estimation"):
+        if pr.get("source") == "rapport_bac":           # the report's route total: the card's lead figure
+            row = ROUTE_ROW.search(card.replace("\u202f", " "))
+            if not row or abs(to_num(row.group(1)) - pr["taux"]) > 0.051:
+                bad.append(("the card's lead differs from the report's route total", d["record"]["cod_aff_form"], p, pr.get("taux"), row and row.group(1)))
+        elif pr.get("kind") in ("publie", "estimation"):
             if pr.get("taux") is not None and not any(abs(h - pr["taux"]) < 0.051 for h in heads):
                 bad.append(("card headline differs", d["record"]["cod_aff_form"], p, pr.get("taux"), heads))
         elif pr.get("kind") == "serie":
