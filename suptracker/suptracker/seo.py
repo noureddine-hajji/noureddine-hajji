@@ -282,6 +282,28 @@ def observatoire_ld(d: dict, url: str, source_url: str) -> dict:
 
 
 # ------------------------------------------------------------------------- rendering
+# sprint A4 (owner, 2026-12-06): the link preview image of every page (WhatsApp, SMS, réseaux): one 1200 x 630 picture drawn by
+# scripts/og_image.js, at an ABSOLUTE address on the page's own canonical origin, its file digest as a cache key
+OG_IMAGE = "/static/og.png"
+OG_ALT = "SupCompass : les chiffres officiels de Parcoursup, expliqués simplement"
+
+
+def _og_version() -> str:
+    import hashlib
+    from pathlib import Path
+    f = Path(__file__).resolve().parent / "static" / "og.png"
+    return hashlib.sha256(f.read_bytes()).hexdigest()[:12] if f.exists() else ""
+
+
+OG_V = _og_version()
+
+
+def og_image_url(canonical: str) -> str:
+    """The image's absolute address on the canonical page's own origin (scheme + host), never another host."""
+    m = re.match(r"^(https?://[^/?#]+)", canonical or "")
+    return f"{m.group(1) if m else ''}{OG_IMAGE}" + (f"?v={OG_V}" if OG_V else "")
+
+
 def head_tags(title: str, description: str, canonical: str, indexable: bool, ld: dict | None) -> str:
     robots = "index, follow" if indexable and not is_preview() else "noindex, follow"
     out = [f"<title>{esc(title)}</title>",
@@ -292,7 +314,11 @@ def head_tags(title: str, description: str, canonical: str, indexable: bool, ld:
            f'<meta property="og:title" content="{esc(title)}">',
            f'<meta property="og:description" content="{esc(description)}">',
            f'<meta property="og:url" content="{esc(canonical)}">',
-           '<meta property="og:locale" content="fr_FR">', '<meta property="og:type" content="website">']
+           '<meta property="og:locale" content="fr_FR">', '<meta property="og:type" content="website">',
+           f'<meta property="og:image" content="{esc(og_image_url(canonical))}">',
+           '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+           '<meta property="og:image:type" content="image/png">', f'<meta property="og:image:alt" content="{esc(OG_ALT)}">',
+           '<meta name="twitter:card" content="summary_large_image">']
     if ld:
         out.append(f'<script type="application/ld+json">{json_ld(ld)}</script>')
     return "\n".join(out)
@@ -500,7 +526,12 @@ def home_head(canonical: str) -> str:
 
 
 def not_found_body(what: str) -> str:
-    return f'<div class="card"><h1>Page introuvable</h1><p>{esc(what)}</p><p><a href="/">Retour à l’accueil</a></p></div>'
+    """Sprint A4 (owner, 2026-12-06): an unknown address says so and offers the search; the app keeps this view (data-introuvable)
+    and draws the same one (app.js viewIntrouvable) for an unknown route or a formation, job or page that does not exist."""
+    return (f'<div class="card nf-card" data-introuvable><h1>Page introuvable</h1><p>{esc(what)}</p>'
+            '<p>Le lien est peut-être incomplet, ou la page n’existe plus.</p>'
+            '<p><a href="/#/carte">Rechercher une formation</a> · <a href="/#/metiers">Chercher un métier</a> · '
+            '<a href="/">Retour à l’accueil</a></p></div>')
 
 
 def robots(base: str) -> str:

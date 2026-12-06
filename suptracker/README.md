@@ -6513,3 +6513,26 @@ Red team `scripts/redteam_justes.py` (CJ1-CJ8; CJ8 = 53 seeded bugs), `tests/tes
 Left to the owner (measured, not changed): the national pair ratio adds no skill over the bac général access alone (mean absolute
 error 7.3 with, 6.3 without); the zone of a bac techno / pro still reads the estimate where a report publishes the route's total;
 the comparator's table shows campaigns of both calculations side by side with the note only on the charts.
+
+## Moins de chiffres, plus clair (sprint A4, owner, 6 December 2026)
+
+The testers of audit 7 read too many figures side by side and did not know which one was theirs. The owner agreed eight
+changes; no calculation changes, Robustesse 2035 stays as it is.
+
+| Point | What the site does now |
+|---|---|
+| One figure per search card | the profile's figure big, with its source in words: bac général = the pair's line of the formation's own jury report (its « Autres » line included), else the similar formations' estimate, else the pair's national gap, else the national group, else the route's figure; bac techno / pro = the student's report line, else the route's figure (report total, else the site's estimation); outside terminale = the estimated access. Every computed figure carries « estimation ». The official rate is printed small under it; the zone badge stays; the admits' position, the other bacs' rates and the most represented line are in the card's « Voir le détail » (never removed). No profile: the official rate big and « Indiquez votre profil » |
+| Tabs that open on an answer | each tab of the formation page starts with one short paragraph (`ficheAnswers`, `.tab-answer`): the profile's figure and the official rate with « des résultats passés, pas vos chances d'admission »; the field(s) the jury weighs most on the fiche; the monthly cost range (estimation); the L1 → L2 passage of the university's discipline; the number of Onisep jobs; the campaigns published. Only what the page already holds |
+| The search starts from the profile | on a first visit with a stored profile and no shared or old link, the search starts from the profile's académie (else its town, 50 km around), said in one line with « Chercher dans toute la France » (remembered); a kept « Votre zone » filter is said with a button that clears it; the default radius is 50 km (was 25) |
+| A shorter « Mon profil » | each field says in one sentence « Ce que ça change : … », the longer explanation folded under « En savoir plus »; the average and the lycée / bourse are folded (opened when filled) |
+| « Page introuvable » | an unknown route, a formation, job or page that does not exist (a 404 answer) and the server's unknown addresses (status 404) draw one view: its heading, the reason, a search field, the job search and the home (`viewIntrouvable`, `seo.not_found_body`) |
+| Link preview | `static/og.png` (1200 x 630, drawn by `scripts/og_image.js` with the site's own fonts), `og:image` absolute on the canonical page's origin with the file's digest as cache key, its size, type and alt tags, `twitter:card` |
+| « D'où viennent ces chiffres ? » | one block in the shell, between the page and the footer, on every page that shows figures (never the home, the information pages, the job pages or an unknown page): the ministry's open data and its campaigns (from `META.years`), official figures as published, ours marked « estimation », the fiche prevails, and a link to « Nos chiffres et ceux de Parcoursup » |
+| Privacy | typed search words are kept `analytics.QUERY_RETENTION_DAYS` (62) days, the other counters 400 (op « w », in the SQLite store and the Upstash Lua script); the comparator's basket (`/api/compare`) and the projets' list (`/api/projet/liste`, one request for the whole list) are asked with POST, codes in the body, never shared-cached (`PRIVE_ROUTES` = `API_PRIVE`); the privacy page and the dashboard say it |
+
+Red team `scripts/redteam_clair.py` (MC1-MC12): the card's figure against an independent oracle of its order on 16 crafted
+cards; the card's fold; the tab answers run in Node (top jury field, labels, escaping, « pas vos chances »); the search
+default's guards; the profile form rendered for three profiles; the 404 view in the app and on the server; the preview image
+and its tags (the Host header never names its origin); the trust block's pages and words; the search words' expiry re-read
+in a SQLite store and in the Lua script, the private routes by POST; a phone browser journey (nightly and on pull requests);
+43 seeded bugs, all caught.

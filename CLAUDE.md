@@ -1412,6 +1412,19 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   Bac techno / pro: the report's published route total (`rapport_bac`, the search card's `bacs`) comes before the estimate in
   `profileRate`; masked = the estimate. Every `lineChart(` call has a `cut` or is in CJ6's `NO_BREAK` list with its reason.
   `calibration.PAIR_TARGETS`: pair-read zones are a report figure (one calculation), measured over every transition.
+- **Moins de chiffres, plus clair (sprint A4, owner 2026-12-06).** A search card shows ONE figure big, the profile's
+  (`carteProfil`: bac général = own report pair line incl. « Autres », else semblables, else the pair's national gap, else the
+  national group, else `carte.bac_lines`; bac techno / pro = `pickVoie` line, else `bac_lines`; outside terminale = the reo
+  estimate), its source in words, every computed one `estimTag`; the official rate small under it; the admits' position, the
+  per-bac rates and the most represented line in `carteMore` (never removed). Each formation tab opens on `ficheAnswers`'s
+  answer (only what the page holds, « pas vos chances d'admission »). The search starts from the stored profile's académie
+  (else its town, `CARTE_KM_DEFAULT` = 50 km) only on a first visit with no shared / old link and no saved filters, said with
+  « Chercher dans toute la France »; a kept « Votre zone » filter is said with its clear button. « Mon profil »: one « Ce que ça
+  change » sentence per field, the rest folded; average and lycée / bourse folded. Unknown route or 404 = `viewIntrouvable` (twin
+  `seo.not_found_body`, server status 404). `og:image` = `static/og.png` (1200 x 630, `scripts/og_image.js`) on the CANONICAL
+  origin with its digest. `#trust` « D'où viennent ces chiffres ? » on `TRUST_PAGES` only (never home, info, job pages, an unknown
+  page). Typed search words expire after `QUERY_RETENTION_DAYS` (62; op « w », SQLite and Lua); `/api/compare` and
+  `/api/projet/liste` are private POST routes (no-store). Red team `redteam_clair.py` (MC1-MC12; MC11 browser, nightly).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
@@ -1420,12 +1433,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   list: never shown raw). Escape every stored string with `esc()`. Async renders must check that their
   target element is still the one on the page (navigation races).
 
-## Status (2026-12-06, sprint A3 in its own PR; A1 and A2 merged with PR #169)
-- **Live in `main`:** every feature of the Layout section above, through PR #169. Warehouse 75.0 MB (campaigns 2022-2025),
-  `rapport_textes.duckdb` 39.6 MB, repository 2.15 GB.
-- **Sprint A3 « Chiffres justes » (open PR, the owner merges):** validated by an independent elite red team whose valid findings
-  are fixed (rule above). Needs the data workflow on the branch (new `mart.rupture`, `mart.solide_strate`, forecasts). A1 and A2
-  are live (PR #169 merged). Robustesse 2035 untouched (owner).
+## Status (2026-12-06, sprint A4 in its own PR; A3 merged with PR #171)
+- **Live in `main`:** every feature of the Layout section above, through PR #171 (sprints A1, A2, A3). Warehouse 75.0 MB
+  (campaigns 2022-2025), `rapport_textes.duckdb` 39.6 MB, repository 2.15 GB.
+- **Sprint A4 « Moins de chiffres, plus clair » (open PR):** the eight points agreed on 2026-12-06 (rule above), validated by
+  an independent elite red team whose valid findings are fixed. No data change: no data workflow needed. Robustesse 2035
+  untouched (owner).
 - **Calendar:** the Parcoursup map opens 17 December 2026; FREEZE 18 January - 11 March 2027 (fixes only); `config.YEARS` ends in
   2025 until 11 March included.
 - **Left open by the A1 red team (minor, not fixed):** the fee and L.AS badges explain themselves by a `title` only (as « privé
@@ -1440,10 +1453,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
     the comparator table shows both calculations side by side.
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
-  - Privacy: one-off search words kept 400 days; `#/projet` and the comparator put the list's codes in addresses.
 - **Sprints proposed and NOT yet agreed:**
-  - A4 « Moins de chiffres, plus clair » (before 18 January): one figure per search card, tabs opening on an answer, search
-    default, profile form, 404 view, link preview image, trust block, privacy fixes.
   - A5 « Outillage » (during the freeze, no product change): three test tiers, warehouses out of git history, this file split.
   - A6 (after 11 March): the 2026 campaign, « ma liste en une page pour mon professeur principal », the jury read across a list.
 - **Awaiting the owner's decision (each reverses or amends an earlier choice):** Robustesse 2035 out of the admission flow or cut

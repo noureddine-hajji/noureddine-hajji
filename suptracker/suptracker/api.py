@@ -561,7 +561,8 @@ class _HeadOnly(Response):
 # server reads it exactly as the GET (the routes do not change; a GET still works for scripts and the red teams). Never for a
 # shared-cached route (its coarse profile is what makes it cacheable: said on the privacy page).
 PRIVE_ROUTES = ("/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux", "/api/apres-juin/voeux",
-                "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics")
+                "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
+                "/api/compare", "/api/projet/liste")      # sprint A4: the comparator's basket and the projets' list too
 PRIVE_MAX = 2000
 
 
@@ -1409,6 +1410,19 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
                             include_paid=include_paid, moyenne=moy, pool=pool), "moyenne": moyenne}   # R5 (review): the average given
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from None
+
+
+@app.get("/api/projet/liste")
+def projet_liste(ids: str = Query("", max_length=200)):
+    """Sprint A4 (owner, 2026-12-05): the « projets de formation motivés » page asks its whole list at once, with POST (the
+    codes in the body, PRIVE_ROUTES), never one public address per vœu. Same answers as /api/projet/<code>; an unknown or
+    invalid code = null at its place (the page says « fiche indisponible »)."""
+    cods = [c.strip() for c in ids.split(",") if c.strip()][:10]          # in the page's order (one answer per code)
+    out = []
+    for c in cods:
+        ok = c.isascii() and c.isdigit() and len(c) <= 9
+        out.append(PRJ.for_formation(_con().cursor(), c) if ok else None)
+    return {"formations": out}
 
 
 @app.get("/api/projet/{cod}")

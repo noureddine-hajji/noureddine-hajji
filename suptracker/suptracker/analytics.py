@@ -45,6 +45,7 @@ except Exception:  # noqa: BLE001 - no tz database on the host: Paris winter tim
 
 PREFIX = "st"
 RETENTION_DAYS = 400            # > 1 year: a full Parcoursup cycle can be compared year on year
+QUERY_RETENTION_DAYS = 62       # typed search words (sprint A4, owner 2026-12-05): two dashboard months, never a year
 K_ANON = 3                      # distinct visitor-days before a query or a fiche is shown
 DAILY_EVENT_BUDGET = 300        # events per pseudonym per day; the rest is counted as rate-limited
 SEEN_TTL = 172800                # seconds the day's pseudonym stays beside what it was counted for (privacy page reads it)
@@ -153,6 +154,7 @@ def source_of(ref: str | None) -> str:
 #   ("p", key, member)                 PFADD key member
 #   ("o", key, field, setkey, token)   HINCRBY once per token (SADD setkey token == 1),
 #                                      and only while the hash has < HASH_FIELD_CAP fields
+#   ("w", key, field, setkey, token)   the same for TYPED WORDS: the key expires after QUERY_RETENTION_DAYS, not RETENTION_DAYS
 # The day's `seen` set expires SEEN_TTL after its FIRST token, never pushed back by later events (Codex, PR #151): every
 # pseudonym in it is gone at most SEEN_TTL after it was added, as the privacy page says. A HyperLogLog keeps no member.
 _LUA = """
@@ -167,10 +169,12 @@ while i <= #ARGV do
   local op, k, f = ARGV[i], ARGV[i+1], ARGV[i+2]
   if op == 'h' then redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, ttl)
   elseif op == 'p' then redis.call('PFADD', k, f); redis.call('EXPIRE', k, ttl)
-  elseif op == 'o' then
+  elseif op == 'o' or op == 'w' then
+    local kt = ttl
+    if op == 'w' then kt = %w end
     if redis.call('SADD', ARGV[i+3], ARGV[i+4]) == 1 then
       if redis.call('HEXISTS', k, f) == 1 or redis.call('HLEN', k) < %d then
-        redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, ttl)
+        redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, kt)
       end
     end
     if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end
@@ -182,7 +186,8 @@ return 1
 
 
 def lua_script() -> str:
-    return _LUA.replace("%d", str(HASH_FIELD_CAP)).replace("%t", str(SEEN_TTL))
+    return (_LUA.replace("%d", str(HASH_FIELD_CAP)).replace("%t", str(SEEN_TTL))
+            .replace("%w", str(QUERY_RETENTION_DAYS * 86400)))
 
 
 def _key(*parts) -> str:
@@ -258,13 +263,14 @@ class SqliteStore(Store):
                 elif op[0] == "p":                  # the member SEEN_TTL only, its day key's count kept RETENTION_DAYS
                     if c.execute("INSERT OR IGNORE INTO s VALUES (?, ?, ?)", [op[1], op[2], now + SEEN_TTL]).rowcount:
                         self._hincr(c, f"pc:{op[1]}", "n", now + ttl)
-                elif op[0] == "o":
+                elif op[0] in ("o", "w"):           # "w": typed words, kept QUERY_RETENTION_DAYS only
                     new = c.execute("INSERT OR IGNORE INTO s VALUES (?, ?, ?)", [op[3], op[4], now + SEEN_TTL]).rowcount
                     if new:
                         exists = c.execute("SELECT 1 FROM h WHERE k = ? AND f = ?", [op[1], op[2]]).fetchone()
                         size = c.execute("SELECT count(*) FROM h WHERE k = ?", [op[1]]).fetchone()[0]
                         if exists or size < HASH_FIELD_CAP:
-                            self._hincr(c, op[1], op[2], now + ttl)
+                            kt = QUERY_RETENTION_DAYS * 86400 if op[0] == "w" else ttl
+                            self._hincr(c, op[1], op[2], now + kt)
             c.execute("DELETE FROM s WHERE exp < ?", [now])         # pseudonyms: gone at the first write after SEEN_TTL
             if secrets.randbelow(200) == 0:                         # occasional retention sweep of the counters
                 c.execute("DELETE FROM h WHERE exp < ?", [now])
@@ -471,10 +477,10 @@ def ops_for(t: str, p: dict, vid: str, day: date) -> list[tuple]:
             h("search_partial")
         ops.append(("p", f"{k['u']}:search", vid))
         if p["q"]:
-            ops.append(("o", k["q"], p["q"], k["seen"], f"q|{p['q']}|{vid}"))
+            ops.append(("w", k["q"], p["q"], k["seen"], f"q|{p['q']}|{vid}"))
             if p["total"] == 0:
                 h("search_zero")
-                ops.append(("o", k["q0"], p["q"], k["seen"], f"q0|{p['q']}|{vid}"))
+                ops.append(("w", k["q0"], p["q"], k["seen"], f"q0|{p['q']}|{vid}"))
     elif t == "refine":
         h("search_refine")
     elif t == "journey":
@@ -783,7 +789,8 @@ def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
         "period": {"start": cur[0].isoformat(), "end": end.isoformat(), "days": days,
                    "previous_start": prev[0].isoformat(), "previous_end": prev[-1].isoformat()},
         "store": {"kind": s.kind, "persistent": s.persistent, "salt_configured": _SECRET is not None},
-        "k_anon": K_ANON, "kpis": kpis, "daily": daily, "funnel": funnel, "top_queries": tq,
+        "k_anon": K_ANON, "query_retention_days": QUERY_RETENTION_DAYS,
+        "kpis": kpis, "daily": daily, "funnel": funnel, "top_queries": tq,
         "zero_queries": zq, "top_fiches": tf, "feedback": feedback, "reasons": reasons, "routes": routes,
         "devices": devices, "sources": sources, "journey": journey, "actions": actions, "tabs": tabs, "liste": liste, "quality": quality,
         "vitesse": vitals_of(C), "vitesse_avant": vitals_of(P),

@@ -352,7 +352,7 @@ def form_ok(r) -> tuple[bool, str]:
     for k, h in (("bg", bg), ("bt", bt), ("bp", bp), ("reo", reo), ("nomaths", nomaths)):
         if names(h) != want[k]:
             bad.append(("fields", k, names(h)))
-        fields = re.findall(r'<div class="pf-field">(.*?)<p class="pf-why">(.*?)</p></div>', h, re.S)
+        fields = re.findall(r'<div class="pf-field">(.*?)<div class="pf-why">(.*?)</div></div>', h, re.S)
         if h.count('class="pf-field"') != len(fields) or any(len(re.sub(r"<[^>]+>", "", w).strip()) < 40 for _, w in fields):
             bad.append(("a field without its explanation", k))
         if 'href="#/premiere"' not in h or 'value="terminale"' not in h or 'value="reorientation"' not in h:

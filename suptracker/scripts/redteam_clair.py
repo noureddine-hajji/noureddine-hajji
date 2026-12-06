@@ -1,0 +1,846 @@
+"""Red team of sprint A4 « Moins de chiffres, plus clair » (owner, 2026-12-06).
+
+    python scripts/redteam_clair.py [--db PATH] [--real] [--browser] [--checks MC1,MC2]
+
+  MC1 search card, ONE figure: the profile's figure big with its source in words, the official rate small; an independent oracle
+      of the figure's order (bac général: own report line, similar formations, the pair's national gap, the national group, then
+      the route's figure; bac techno / pro: the student's report line, else the route's figure; outside terminale: the estimated
+      access) on crafted rows; a computed figure always carries « estimation », a published one « publié »; exactly one big figure;
+      no profile = the official rate big + the prompt; nothing loaded yet = « … », never a figure of another rule
+  MC2 the card's structure: the admits' position, the per-bac rates and the most represented line live in the card's fold
+      (carteMore), never beside the figure; the fold's summary names the position
+  MC3 the formation page's tab answers (ficheAnswers): the admission answer carries the official rate and says « pas vos chances
+      d'admission »; a computed profile figure is labelled; the jury answer names the field(s) of the HIGHEST published weight; costs
+      are the vie ranges; the history counts the campaigns; every stored string escaped; tabbed() writes the answer first in its
+      panel and an empty tab stays out
+  MC4 the search default: from the stored profile's académie (else its town, CARTE_KM_DEFAULT km), only on a first visit with no
+      shared or old link and no saved filters; said in one line with « Chercher dans toute la France »; a kept « Votre zone »
+      filter is said with its clear button; the default radius is 50 km everywhere
+  MC5 « Mon profil »: every field says « Ce que ça change : » in one sentence, the longer text folded; the average and the lycée /
+      bourse folded (opened when filled)
+  MC6 « Page introuvable »: an unknown route, a 404 answer and the server's unknown addresses draw it (h1, the search, data
+      introuvable), the server answers 404 with it; the formation and job pages that do not exist too; a real page never does
+  MC7 link preview: og:image (absolute, the canonical's own origin, never the Host header, the file's digest as key), its size and
+      type tags, twitter:card; static/og.png is a 1200 x 630 PNG under 300 KB
+  MC8 « D'où viennent ces chiffres ? »: one aside in the shell after <main>, hidden by default; shown only on the figure pages
+      (never home, info, job pages or an unknown page); names the ministry, the campaigns from META, « estimation », « fait foi »
+      and the page « Nos chiffres »
+  MC9 privacy: typed search words expire after QUERY_RETENTION_DAYS (<= 90; the other counters keep RETENTION_DAYS), in the
+      SQLite store AND the Lua script; the comparator and the projets' list are POSTed (PRIVE_ROUTES = API_PRIVE), no-store; the
+      page never asks /api/projet/<code> per vœu; the privacy page says both
+  MC10 docs and wiring: test file and CI duration, README section, CLAUDE.md rule, nightly browser suite
+  MC11 browser (--browser): a phone (bac général, then bac techno) search card with one big figure, the tab answers first in their
+      panels, « Page introuvable » for /nimporte and #/nimporte, the trust block on a formation page and not on the home, the
+      search default and « toute la France », 0 JS error, no horizontal scroll at 393 and 320 px
+  MC12 mutation test: every seeded bug is caught by the check it targets
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import struct
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+import nodefile  # noqa: E402
+
+CHECKS = []
+STATIC = ROOT / "suptracker" / "static"
+PKG = ROOT / "suptracker"
+HOSTILE = '<img src=x onerror="alert(1)">'
+
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+class Ctx:
+    """`py`: sources of the modules a mutant changes; the checks load them in memory (never a source file written from a test)."""
+
+    def __init__(self, db: Path, real: bool = False, js: str | None = None, py: dict | None = None, browser: bool = False,
+                 html: str | None = None):
+        self.db, self.real, self.browser = db, real, browser
+        self.js = js if js is not None else (STATIC / "app.js").read_text()
+        self.html = html if html is not None else (STATIC / "index.html").read_text()
+        self.py = py or {}
+
+    def src(self, name: str) -> str:
+        return self.py.get(name) or (PKG / f"{name}.py").read_text()
+
+    def module(self, name: str):
+        import importlib
+        real = importlib.import_module(f"suptracker.{name}")
+        if name not in self.py:
+            return real
+        import types
+        m = types.ModuleType(f"suptracker.{name}")
+        m.__package__ = "suptracker"
+        m.__file__ = real.__file__
+        exec(compile(self.py[name], real.__file__, "exec"), m.__dict__)  # noqa: S102  a mutant, in memory
+        return m
+
+
+def top(js: str, name: str) -> str:
+    import redteam_lecture as RL
+    return RL.top(js, name)
+
+
+def top1(js: str, name: str) -> str:
+    """A function or constant written on ONE line (top() would run to the next closing brace of the file)."""
+    m = re.search(rf"^(?:function {re.escape(name)}\(|const {re.escape(name)} = ).*$", js, re.M)
+    if not m:
+        raise KeyError(name)
+    return m.group(0)
+
+
+ONE_LINE = {"metaYears", "yearsSpan"}
+
+
+def defs(js: str, names) -> str:
+    return "\n".join(top1(js, n) if n in ONE_LINE else top(js, n) for n in names)
+
+
+def node(prog: str, data=None):
+    r = nodefile.run(["node", "-e", "const IN = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n" + prog],
+                     input=json.dumps(data), capture_output=True, text=True, timeout=120)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-800:])
+    return json.loads(r.stdout)
+
+
+def fr1(v) -> str:
+    """fmt(v, 1) of the page: one decimal at most, French comma (the crafted values avoid half-way roundings)."""
+    s = f"{round(float(v), 1):.1f}".rstrip("0").rstrip(".")
+    return s.replace(".", ",") + " %"
+
+
+# ------------------------------------------------------------------------------------------------------- MC1 the card's figure
+CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroPublieTxt",
+            "reoParts", "WAIT_SRC", "carteProfil", "carteFigures", "cartePosLine"]
+CARD_STUBS = """
+const ZERO_RARE = "rare";
+const carteZone = (f) => f.zone || "autre";
+const carteZaxis = () => "";
+const reoWhy = () => "pas assez de candidats";
+
+const cartePosition = (L, taux) => (L ? { lo: L.lo, hi: L.hi } : null);
+const cartePosFigure = (pos) => (pos ? `${pos.lo}-${pos.hi}` : "—");
+"""
+
+
+def card_cases():
+    """(name, f, ctx extras, expected) — expected: ('none') = no profile figure; ('wait'); ('dash'); ('zero');
+    (value, 'publie' | 'estimation')."""
+    off = 61.0
+    base = {"cod_aff_form": "100", "taux_acces_ens": off, "stats": True, "select_form": "formation sélective"}
+    bacs = {"bg": {"taux": 44.0, "source": "rapport", "n": 120}, "bt": {"taux": 12.5, "source": "estimation", "n": 40},
+            "bp": {"taux": None, "masque": True}}
+    rap = {"taux": 37.5, "session": 2025, "source": "doublette", "en_position": 30, "confirmes": 80}
+    out = [
+        ("no profile", {**base}, {"ok": False}, ("none",)),
+        ("bg own report line", {**base, "bacs": bacs}, {"ch": {"rapport": rap, "semblable": {"taux": 70, "n_rapports": 4}}}, (37.5, "publie")),
+        ("bg report « Autres » line", {**base, "bacs": bacs}, {"ch": {"rapport": {**rap, "source": "autres", "taux": 22.5}}}, (22.5, "publie")),
+        ("bg similar formations", {**base, "bacs": bacs}, {"ch": {"semblable": {"taux": 48.5, "n_rapports": 5}, "doublette": {"taux": 9}}}, (48.5, "estimation")),
+        ("bg the pair's gap", {**base, "bacs": bacs}, {"ch": {"doublette": {"taux": 30, "formation": {"taux": 52.5}}}}, (52.5, "estimation")),
+        ("bg national group", {**base, "bacs": bacs}, {"ch": {"doublette": {"taux": 33.5}}}, (33.5, "estimation")),
+        ("bg nothing: the route's report total", {**base, "bacs": bacs}, {"ch": {}}, (44.0, "publie")),
+        ("bg nothing, no bac line", {**base, "bacs": {}}, {"ch": {}}, ("dash",)),
+        ("bg figures not loaded", {**base, "bacs": bacs}, {"ch": None}, ("wait",)),
+        ("bt own line", {**base, "bacs": bacs}, {"serie": "bt", "voie": "STMG-MER", "ch": {"voies": {"session": 2025, "doublettes": {"bt": [
+            {"voie": "STMG-MER", "libelle": "STMG Msgn/ Mercatique", "taux": 17.5, "en_position": 7, "confirmes": 40}]}}}}, (17.5, "publie")),
+        ("bt no line: the route's estimation", {**base, "bacs": bacs}, {"serie": "bt", "voie": "STMG-MER", "ch": {}}, (12.5, "estimation")),
+        ("bp masked", {**base, "bacs": bacs}, {"serie": "bp", "ch": {}}, ("dash",)),
+        ("bp published zero", {**base, "bacs": {"bp": {"taux": 0, "zero": True, "n": 7}}}, {"serie": "bp", "ch": {}}, ("zero",)),
+        ("reo estimate", {**base, "reo": {"acces_estime": 27.5, "propositions": 11, "candidats": 40}}, {"reo": True}, (27.5, "estimation")),
+        ("reo not loaded", {**base}, {"reo": True}, ("wait",)),
+        ("reo too few", {**base, "reo": {"acces_estime": None}}, {"reo": True}, ("dash",)),
+    ]
+    return out
+
+
+@check("MC1 search card: ONE figure, the profile's, big with its source; official small; an independent oracle of the order")
+def mc1(c: Ctx):
+    bad = []
+    prog = defs(c.js, CARD_FNS) + CARD_STUBS + """
+const out = IN.cases.map(([name, f, x]) => {
+  const ctx = { ok: x.ok !== false, reo: !!x.reo, serie: x.serie || "bg", session: 2025, prof: { voie: x.voie || null },
+    chiffres: new Map(x.ch === undefined ? [] : [[f.cod_aff_form, x.ch]]), lec: {}, band: "ab", g: null };
+  const P = carteProfil(f, ctx);
+  return { name, P, html: carteFigures(f, ctx) };
+});
+process.stdout.write(JSON.stringify(out));"""
+    cases = card_cases()
+    res = node(prog, {"cases": [[n, f, x] for n, f, x, _ in cases]})
+    for (name, f, x, exp), r in zip(cases, res):
+        html, P = r["html"], r["P"]
+        bigs = re.findall(r'class="cf-big">(.*?)</strong>', html)
+        if len(bigs) != 1:
+            bad.append((name, "big figures", len(bigs)))
+            continue
+        if exp[0] == "none":
+            if P is not None or fr1(f["taux_acces_ens"]) != bigs[0] or 'href="#/profil"' not in html or "cprof" in html:
+                bad.append((name, "no profile: the official rate big and the prompt", bigs[0]))
+            continue
+        if "cprof" not in html or f"<strong>{fr1(f['taux_acces_ens'])}</strong>" not in html or "officiel" not in html:
+            bad.append((name, "the official rate small under the figure"))
+        if exp[0] == "wait":
+            if "…" not in bigs[0] or "chargement" not in html:
+                bad.append((name, "not loaded must say « … » and « chargement »", bigs[0]))
+        elif exp[0] == "dash":
+            if bigs[0] != "—":
+                bad.append((name, "no figure must be « — »", bigs[0]))
+            if name == "bp masked" and "non publié" not in html:
+                bad.append((name, "a masked line must say « non publié »"))
+        elif exp[0] == "zero":
+            if "aucune proposition" not in bigs[0]:
+                bad.append((name, "a published zero", bigs[0]))
+        else:
+            v, kind = exp
+            if bigs[0] != fr1(v):
+                bad.append((name, "figure", bigs[0], fr1(v)))
+            src = html.split('class="cprof-src', 1)[1].split('class="cof-petit', 1)[0] if 'class="cprof-src' in html else ""
+            if kind == "estimation" and "estim-tag" not in src:
+                bad.append((name, "a computed figure without its « estimation » label"))
+            if kind == "publie" and ("publié" not in src or "estim-tag" in src):
+                bad.append((name, "a published figure must say « publié » and not « estimation »"))
+        if re.search(r"chances? d'admission|probabilit", html, re.I) and "pas" not in html:
+            bad.append((name, "a chance"))
+    # hostile strings stay text
+    o = node(prog, {"cases": [["hostile", {"cod_aff_form": HOSTILE, "taux_acces_ens": 50, "stats": True, "bacs": {}},
+                                {"serie": "bt", "voie": "X", "ch": {"voies": {"session": HOSTILE, "doublettes": {"bt": [
+                                    {"voie": "X", "libelle": HOSTILE, "taux": 10, "en_position": 1, "confirmes": 10}]}}}}]]})
+    if "<img" in o[0]["html"]:
+        bad.append("a stored string unescaped in the card")
+    return not bad, f"{len(cases)} crafted cards; problems {bad[:5]}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC2 the card's fold
+@check("MC2 card structure: the position, per-bac rates and most represented line folded (carteMore), never beside the figure")
+def mc2(c: Ctx):
+    bad = []
+    fig, card, more = top(c.js, "carteFigures"), top(c.js, "carteCard"), top(c.js, "carteMore")
+    for fn in ("carteBacs", "carteMajo", "cartePosFigure", "cartePosLine", "cartePosition"):
+        if fn + "(" in fig:
+            bad.append(f"carteFigures calls {fn}: it belongs in the fold")
+    if not re.search(r"\$\{carteMore\(f, ctx\.reo, ctx\.fold \? robCardLine\(f\.cod_aff_form\) : \"\", cartePosLine\(f, ctx\)\)\}", card) or card.count("cartePosLine(") != 1:
+        bad.append("carteCard does not fold the position (carteMore(..., cartePosLine(f, ctx)))")
+    if "carteBacs(f)" not in more or "carteMajo(f)" not in more or "${pos" not in more:
+        bad.append("carteMore lost a block")
+    if "votre mention parmi les admis" not in more:
+        bad.append("the fold's summary does not name the position")
+    if card.count("carteFigures(") != 1:
+        bad.append("carteFigures drawn more than once in a card")
+    return not bad, f"problems {bad}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC3 tab answers
+ANS_STUBS = """
+const store = { get: (k, d) => (k === "profile" ? IN.profile : d) };
+const isReo = (p) => !!(p && p.statut === "reorientation");
+const bacProfile = () => IN.profile;
+const profileRate = () => IN.pr;
+const eurosRange = (a, b) => `${a}-${b} €`;
+"""
+
+
+@check("MC3 formation tabs open on an answer: official rate + « pas vos chances », labelled estimates, top jury field, escaped")
+def mc3(c: Ctx):
+    bad = []
+    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "ficheAnswers", "tabbed"]) + ANS_STUBS + """
+const A = ficheAnswers(IN.r, IN.d);
+const T = tabbed("t", [["a", "A", "<p>x</p>", A.admission], ["b", "B", "", "lonely answer"], ["c", "C", "<p>y</p>", ""]]);
+process.stdout.write(JSON.stringify({ A, T }));"""
+    r = {"session": 2025, "taux_acces_ens": 61.5, "acc_tot": 120, "capa_fin": 100}
+    d = {"grille": {"grille": True, "session": 2026, "champs": [{"champ": "Résultats académiques", "poids": 50},
+                                                                   {"champ": HOSTILE, "poids": 10}, {"champ": "Motivation", "poids": 40}]},
+         "vie": {"mensuel": {"min": 700, "max": 900}, "annuel": {"min": 8000, "max": 9500}, "mois": 10},
+         "success": {"etab_label": "Univ X", "discipline_label": "Droit", "kinds": {"passage": {"taux": 43.25, "cohort": 2022}}},
+         "metiers": {"status": "ok", "metiers": [{"nom": HOSTILE}, {"nom": "Avocat"}]},
+         "history": [{"session": 2024}, {"session": 2022}, {"session": 2025}]}
+    o = node(prog, {"r": r, "d": d, "profile": None, "pr": None})
+    A = o["A"]
+    if fr1(61.5) not in A["admission"] or "pas vos chances d'admission" not in A["admission"] or "120 admis pour 100 places" not in A["admission"]:
+        bad.append(("admission without a profile", A["admission"][:160]))
+    if "« <strong>Résultats académiques</strong> »" not in A["jury"] or "Motivation" in A["jury"] or "50 %" not in A["jury"]:
+        bad.append(("jury: the field of the highest weight", A["jury"][:160]))
+    if "700-900 €" not in A["cout"] or "estim-tag" not in A["cout"]:
+        bad.append(("costs", A["cout"][:160]))
+    if "43,3 %" not in A["reussite"] and "43,2 %" not in A["reussite"]:
+        bad.append(("success", A["reussite"][:160]))
+    if "3 campagnes" not in A["historique"] or "2022–2025" not in A["historique"]:
+        bad.append(("history", A["historique"]))
+    if "<img" in json.dumps(A):
+        bad.append("an answer prints a stored string unescaped")
+    if not re.search(r'id="panel-t-a"[^>]*><p class="tab-answer">', o["T"]) or "lonely answer" in o["T"] or "tab-c" in o["T"] and 'id="panel-t-c"' not in o["T"]:
+        bad.append(("tabbed: the answer first, an empty tab stays out", o["T"][:200]))
+    # a tie of the highest weight names both; a profile figure that is an estimate is labelled; one published names its report
+    d2 = {**d, "grille": {"grille": True, "champs": [{"champ": "A1", "poids": 40}, {"champ": "B1", "poids": 40}, {"champ": "C1", "poids": 20}]}}
+    o2 = node(prog, {"r": r, "d": d2, "profile": {"serie": "bg"}, "pr": {"taux": 33.5, "kind": "estimation", "what": "vos deux spécialités"}})
+    A2 = o2["A"]
+    if "« <strong>A1</strong> » et « <strong>B1</strong> »" not in A2["jury"] or "chacun" not in A2["jury"]:
+        bad.append(("jury tie", A2["jury"][:160]))
+    if fr1(33.5) not in A2["admission"] or "estim-tag" not in A2["admission"] or fr1(61.5) not in A2["admission"]:
+        bad.append(("an estimated profile figure must be labelled, the official rate kept", A2["admission"][:200]))
+    o3 = node(prog, {"r": r, "d": d, "profile": {"serie": "bg"}, "pr": {"taux": 41, "kind": "publie", "session": 2025, "what": "vos deux spécialités"}})
+    if "publié, rapport du jury 2025" not in o3["A"]["admission"] or "estim-tag" in o3["A"]["admission"]:
+        bad.append(("a published profile figure", o3["A"]["admission"][:200]))
+    d5 = {**d, "grille": {"grille": True, "champs": [{"champ": HOSTILE, "poids": 60}, {"champ": "B", "poids": 40}]}}
+    if "<img" in node(prog, {"r": r, "d": d5, "profile": None, "pr": None})["A"]["jury"]:
+        bad.append("the top field unescaped")
+    o4 = node(prog, {"r": r, "d": {**d, "reorientation": {"acces_estime": 18.5}}, "profile": {"statut": "reorientation"}, "pr": None})
+    if fr1(18.5) not in o4["A"]["admission"] or "estim-tag" not in o4["A"]["admission"]:
+        bad.append(("outside terminale", o4["A"]["admission"][:160]))
+    for a in (A, A2, o3["A"], o4["A"]):
+        for k, v in a.items():
+            if re.search(r"vos chances (sont|de)|probabilit|vous serez admis", v, re.I):
+                bad.append(("a chance", k))
+    return not bad, f"problems {bad[:5]}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC4 search default
+@check("MC4 search default: the profile's académie (else town) on a first visit only, said with « toute la France »; zone filter said; 50 km")
+def mc4(c: Ctx):
+    bad = []
+    js = c.js
+    m = re.search(r"const CARTE_KM_DEFAULT = (\d+);", js)
+    if not m or m.group(1) != "50":
+        bad.append("CARTE_KM_DEFAULT is not 50")
+    if re.search(r"km: 25\b|\|\| 25\b|: 25\)", js):
+        bad.append("a 25 km default left")
+    vc = top(js, "viewCarte")
+    cond = re.search(r"if \(fresh && !share && !fromOldLink && !firstStore && !F\.lieu && !F\.autour\)", vc)
+    if not cond:
+        bad.append("the default is not limited to a first visit with no link and no saved filters")
+    if 'store.get("carteFiltres2", null) !== null' not in vc or "carteUI.pendingQ != null" not in vc:
+        bad.append("the first-visit guards read nothing")
+    if "carteNear(CARTE_ACADS)" not in vc or 'F.lieu = { t: "acad"' not in vc.replace("F.lieu = {t:", "F.lieu = { t:"):
+        bad.append("not the profile's académie")
+    if "km: CARTE_KM_DEFAULT" not in vc:
+        bad.append("the town's radius")
+    if "data-toute-france>Chercher dans toute la France</button>" not in vc:
+        bad.append("no way back to the whole country")
+    if "indiquée dans « Mon profil »" not in vc:
+        bad.append("the line does not say where the place comes from")
+    if "data-clear-zones" not in vc or "Votre zone" not in vc:
+        bad.append("a kept zone filter is not said with its clear button")
+    tf = vc[vc.find("data-toute-france]"):][:600] if "data-toute-france]" in vc else ""
+    if not tf or "F.lieu = null" not in tf or "F.autour = null" not in tf or "save(" not in tf:
+        bad.append("« toute la France » does not clear and save the place")
+    if "isReo(" not in vc[:vc.find("if (fresh && !share")] and "bacProfile" not in vc[:vc.find("if (fresh && !share")]:
+        pass                                                                 # an académie of a reorientation profile is kept too (reoAcademie is never read)
+    if "reoAcademie" in vc[vc.find("if (fresh && !share"):vc.find("if (fresh && !share") + 900]:
+        bad.append("the default reads the reorientation académie kept apart")
+    return not bad, f"problems {bad}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC5 profile form
+@check("MC5 « Mon profil »: one « Ce que ça change » sentence per field, longer text folded; average and lycée folded")
+def mc5(c: Ctx):
+    bad = []
+    pf = top(c.js, "profileForm")
+    prog = top(c.js, "esc") + top(c.js, "fmt") + """
+const JV = { academies: ["Lyon", "Créteil"], series: [{ code: "bg", label: "bac général" }, { code: "bt", label: "bac techno" }],
+  specialties: [{ code: "MATHS", short: "Maths" }, { code: "SES", short: "SES" }, { code: "PC", short: "PC" }],
+  mentions: [{ code: "ab", label: "Assez bien", min: 12, max: 14 }], voies: { bt: [{ code: "STMG", label: "STMG" }] } };
+const isReo = (p) => p.statut === "reorientation";
+const acadLabel = (a) => a;
+const REO_LABEL = "Je me réoriente";
+const villeField = () => '<div class="pf-field">VILLE<div class="pf-why">Ce que ça change : la distance.</div></div>';
+const PF_SAVE = "<p>SAVE</p>";
+const validMoyenne = (m) => (typeof m === "number" ? m : null);
+const bandOf = () => "ab";
+""" + pf + """
+process.stdout.write(JSON.stringify(IN.profiles.map((p) => profileForm(p, false))));"""
+    profs = [{"serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab"}, {"serie": "bt", "mention": "ab"},
+             {"serie": "bg", "spe1": "MATHS", "spe2": "PC", "moyenne": 13.4, "lycee": {"nom": "L"}, "boursier": True}]
+    out = node(prog, {"profiles": profs})
+    for p, h in zip(profs, out):
+        whys = re.findall(r'<div class="pf-why">(.*?)</div></div>', h, re.S)
+        if len(whys) < 4:
+            bad.append(("fields", len(whys)))
+        for w in whys:
+            plain = re.sub(r"<details.*?</details>", "", w, flags=re.S)
+            plain = re.sub(r"<[^>]+>", "", plain).strip()
+            if "Ce que ça change" not in plain:
+                bad.append(("a field without « Ce que ça change »", plain[:60]))
+            sentences = [s for s in re.split(r"(?<=[.!?])\s+", re.sub(r"Votre profil a deux fois.*?avant\.", "", plain)) if s.strip()]
+            if len(sentences) > 2 or len(plain) > 260:
+                bad.append(("more than one short sentence in sight", plain[:80]))
+        folds = re.findall(r'<details class="pf-fold"( open)?>', h)
+        if len(folds) != 2:
+            bad.append(("two folded groups", len(folds)))
+        moy, lyc = 'name="moyenne"', 'id="lyc-q"'
+        for name, tag in (("average", moy), ("lycée", lyc)):
+            i = h.find(tag)
+            j = h.rfind('<details class="pf-fold"', 0, i)
+            if i < 0 or j < 0 or h.find("</details>", j) < i and h[j:i].count("</details>") > h[j:i].count("<details class=\"pf-more\""):
+                bad.append((name, "not folded"))
+        opened = [bool(x) for x in folds]
+        want = bool(p.get("moyenne")), bool(p.get("lycee") or p.get("boursier"))
+        if len(opened) == 2 and tuple(opened) != want:
+            bad.append(("a filled group must open, an empty one stay folded", opened, want))
+    return not bad, f"{len(profs)} profiles; problems {bad[:5]}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC6 not found
+@check("MC6 « Page introuvable »: unknown route, a 404 answer, the server's unknown addresses (404); real pages never")
+def mc6(c: Ctx):
+    bad = []
+    js = c.js
+    vi = top(js, "viewIntrouvable")
+    for need in ("<h1>Page introuvable</h1>", "data-introuvable", 'role="search"', "#/s/${encodeURIComponent(q)}", "esc(what"):
+        if need not in vi:
+            bad.append(("viewIntrouvable", need))
+    if 'dataset.rendered = "introuvable"' not in vi:
+        bad.append("the view does not mark itself (no trust block, U checks)")
+    se = top(js, "showError")
+    if not re.search(r"e\.status === 404\) return viewIntrouvable", se):
+        bad.append("a 404 answer does not draw the view")
+    ae = top(js, "apiError")
+    if "e.status = r.status" not in ae:
+        bad.append("an API error loses its status")
+    rv = top(js, "routeView")
+    if not re.search(r"if \(a\) return viewIntrouvable\(\);", rv):
+        bad.append("an unknown route draws something else")
+    # every route the router names is reached before the fallback
+    fallback = rv.find("if (a) return viewIntrouvable();")
+    names = set(re.findall(r'a === "([\w-]+)"', rv[:fallback]))
+    for want in ("f", "carte", "voeux", "profil", "metiers", "info", "diplome", "chiffres", "compare", "projet"):
+        if want not in names:
+            bad.append(("a route missing before the fallback", want))
+    # the server
+    from fastapi.testclient import TestClient
+    import os
+    os.environ.setdefault("SUPTRACKER_DB", str(c.db))
+    api = c.module("api") if "api" in c.py else __import__("suptracker.api", fromlist=["app"])
+    seo = c.module("seo")
+    body = seo.not_found_body(HOSTILE)
+    if "<img" in body or "data-introuvable" not in body or "Page introuvable" not in body or "/#/carte" not in body:
+        bad.append(("not_found_body", body[:200]))
+    if c.db.exists():
+        cl = TestClient(api.app)
+        for path in ("/nimporte", "/formation/999999999", "/metier/MET.99999999"):
+            r = cl.get(path)
+            if r.status_code != 404 or "data-introuvable" not in r.text or "Page introuvable" not in r.text:
+                bad.append((path, r.status_code))
+        r = cl.get("/aide")
+        if r.status_code != 200 or "data-introuvable" in r.text:
+            bad.append(("a real page", r.status_code))
+    return not bad, f"problems {bad[:6]}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC7 link preview
+def png_size(b: bytes):
+    if b[:8] != b"\x89PNG\r\n\x1a\n" or b[12:16] != b"IHDR":
+        return None
+    return struct.unpack(">II", b[16:24])
+
+
+@check("MC7 link preview: og:image absolute on the canonical's origin with the file digest, size tags, twitter card; 1200x630 PNG")
+def mc7(c: Ctx):
+    import hashlib
+    bad = []
+    seo = c.module("seo")
+    f = STATIC / "og.png"
+    raw = f.read_bytes() if f.exists() else b""
+    if png_size(raw) != (1200, 630):
+        bad.append(("og.png size", png_size(raw)))
+    if not raw or len(raw) > 300_000:
+        bad.append(("og.png weight", len(raw)))
+    digest = hashlib.sha256(raw).hexdigest()[:12]
+    head = seo.head_tags("T", "D", "https://example.org/formation/1", True, None)
+    m = re.search(r'<meta property="og:image" content="([^"]+)">', head)
+    if not m or m.group(1) != f"https://example.org/static/og.png?v={digest}":
+        bad.append(("og:image", m.group(1) if m else None))
+    for t in ('property="og:image:width" content="1200"', 'property="og:image:height" content="630"',
+              'property="og:image:type" content="image/png"', 'property="og:image:alt"', 'name="twitter:card" content="summary_large_image"'):
+        if t not in head:
+            bad.append(("tag", t))
+    h2 = seo.head_tags("T", "D", "https://evil.example/x?h=1", True, None)
+    if 'content="https://evil.example/static/og.png' not in h2:
+        bad.append("not the canonical's own origin")
+    h3 = seo.head_tags("T", "D", 'https://a.example/"><script>', True, None)
+    if "<script>" in h3.split('og:image" content="')[1].split(">")[0]:
+        bad.append("og:image unescaped")
+    if c.db.exists():
+        import os
+        from fastapi.testclient import TestClient
+        import suptracker.api as API
+        cl = TestClient(API.app)
+        old = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+        os.environ["VERCEL_PROJECT_PRODUCTION_URL"] = "supcompass.example"          # the canonical origin of production
+        try:
+            r = cl.get("/aide", headers={"host": "attaquant.example"})
+        finally:
+            if old is None:
+                os.environ.pop("VERCEL_PROJECT_PRODUCTION_URL", None)
+            else:
+                os.environ["VERCEL_PROJECT_PRODUCTION_URL"] = old
+        if "attaquant.example/static/og.png" in r.text or "https://supcompass.example/static/og.png?v=" not in r.text:
+            bad.append("the Host header names the image's origin")
+        r2 = cl.get("/static/og.png")
+        if r2.status_code != 200 or r2.headers.get("content-type") != "image/png":
+            bad.append(("served", r2.status_code))
+    return not bad, f"problems {bad}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC8 trust block
+@check("MC8 « D'où viennent ces chiffres ? »: one aside after <main>, hidden by default, figure pages only, the right words")
+def mc8(c: Ctx):
+    bad = []
+    h = c.html
+    i, j = h.find('<main id="view"'), h.find('<aside id="trust"')
+    if i < 0 or j < i or h.count('id="trust"') != 1 or not re.search(r'<aside id="trust"[^>]*\bhidden\b', h):
+        bad.append("the shell's aside")
+    if h.find("</main>") > j:
+        bad.append("the aside sits inside <main>")
+    prog = defs(c.js, ["esc", "metaYears", "yearsSpan", "TRUST_PAGES", "trustHtml"]) + """
+var META = { years: [2022, 2023, 2024, 2025] };
+process.stdout.write(JSON.stringify({ html: trustHtml(), pages: [...TRUST_PAGES] }));"""
+    o = node(prog, {})
+    t = o["html"]
+    for need in ("D'où viennent ces chiffres ?", "ministère", "2022–2025", "2025", "« estimation »", "fait foi", 'href="#/info/nos-chiffres"'):
+        if need not in t:
+            bad.append(("words", need))
+    if re.search(r"\d+[,.]?\d* ?%", t):
+        bad.append("the block prints a figure")
+    pages = set(o["pages"])
+    for must in ("f", "carte", "voeux", "parcours", "compare", "diplome"):
+        if must not in pages:
+            bad.append(("a figure page without the block", must))
+    for never in ("", "info", "profil", "metier", "metiers", "stats", "aide", "calendrier", "kit", "transfert"):
+        if never in pages:
+            bad.append(("a page that must not carry it", never))
+    rt = top(c.js, "route")
+    if 'setTrust(a === "info" ? "" : a)' not in rt or 'dataset.rendered === "introuvable") setTrust("")' not in rt:
+        bad.append("route() does not set / clear the block")
+    return not bad, f"problems {bad}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC9 privacy
+@check("MC9 privacy: search words expire after QUERY_RETENTION_DAYS (SQLite and Lua); comparator and projets POSTed, no-store; said")
+def mc9(c: Ctx):
+    import tempfile
+    bad = []
+    A = c.module("analytics")
+    q = getattr(A, "QUERY_RETENTION_DAYS", None)
+    if not isinstance(q, int) or not 1 <= q <= 90 or q >= A.RETENTION_DAYS:
+        bad.append(("QUERY_RETENTION_DAYS", q))
+    # the SQLite store, re-read: the query keys' expiry vs a day counter's
+    with tempfile.TemporaryDirectory() as d:
+        s = A.SqliteStore(Path(d) / "c.sqlite")
+        k = A._day_keys(A.today())
+        now = time.time()
+        s.apply("rl:x", k["d"], [("h", k["d"], "pv"), ("w", k["q"], "bts ndrc", k["seen"], "q|bts ndrc|v1"),
+                                 ("w", k["q0"], "zzz", k["seen"], "q0|zzz|v1"), ("o", k["f"], "123", k["seen"], "f|123|v1")])
+        import sqlite3
+        con = sqlite3.connect(str(Path(d) / "c.sqlite"))
+        rows = {kk: e for kk, f, n, e in con.execute("SELECT k, f, n, exp FROM h")}
+        con.close()
+        days = {kk: (e - now) / 86400 for kk, e in rows.items()}
+        if not (q - 1 <= days.get(k["q"], -1) <= q + 1) or not (q - 1 <= days.get(k["q0"], -1) <= q + 1):
+            bad.append(("search words expiry (days)", round(days.get(k["q"], -1)), round(days.get(k["q0"], -1))))
+        if not (A.RETENTION_DAYS - 1 <= days.get(k["d"], -1) <= A.RETENTION_DAYS + 1) or not (A.RETENTION_DAYS - 1 <= days.get(k["f"], -1)):
+            bad.append("the other counters' retention changed")
+    # the event builder sends the words with the short-lived op
+    src = c.src("analytics")
+    if not re.search(r'\("w", k\["q"\], p\["q"\]', src) or not re.search(r'\("w", k\["q0"\], p\["q"\]', src) or re.search(r'\("o", k\["q0?"\]', src):
+        bad.append("the search words are not written with the short-lived op")
+    lua = A.lua_script()
+    if f"if op == 'w' then kt = {q * 86400} end" not in lua or "redis.call('EXPIRE', k, kt)" not in lua:
+        bad.append("the Lua script keeps the words RETENTION_DAYS")
+    # private routes
+    api_src, js = c.src("api"), c.js
+    py_r = re.search(r"PRIVE_ROUTES = \((.*?)\)\s", api_src, re.S)
+    js_r = re.search(r"const API_PRIVE = \[(.*?)\];", js, re.S)
+    py_set = set(re.findall(r'"(/api/[^"]+)"', py_r.group(1))) if py_r else set()
+    js_set = set(re.findall(r'"(/api/[^"]+)"', js_r.group(1))) if js_r else set()
+    for r in ("/api/compare", "/api/projet/liste"):
+        if r not in py_set or r not in js_set:
+            bad.append(("not private", r))
+    if py_set != js_set:
+        bad.append(("PRIVE_ROUTES and API_PRIVE differ", py_set ^ js_set))
+    cache = c.module("cache")
+    for path in ("/api/compare", "/api/projet/liste"):
+        if cache.policy(path)[0] != cache.NO_STORE:
+            bad.append(("cache", path, cache.policy(path)))
+    vp = top(js, "viewProjet")
+    if "/api/projet/${" in vp or "/api/projet/liste?ids=" not in vp:
+        bad.append("the projets page asks one address per vœu")
+    vc = top(js, "viewCompare")
+    if "fetch(" in vc or "/api/compare?ids=" not in vc:
+        bad.append("the comparator bypasses api()")
+    legal = c.src("legal")
+    if "gardées {A.QUERY_RETENTION_DAYS} jours au plus" not in legal or "comparateur" not in legal or "Préparer mes projets" not in legal:
+        bad.append("the privacy page does not say it")
+    if c.db.exists():
+        from fastapi.testclient import TestClient
+        import suptracker.api as API
+        cl = TestClient(API.app)
+        con = __import__("duckdb").connect(str(c.db), read_only=True)
+        cod = con.execute("SELECT max(cod_aff_form) FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)").fetchone()[0]
+        con.close()
+        r = cl.post("/api/projet/liste", json={"params": f"ids={cod},abc,{cod}"})
+        j = r.json() if r.status_code == 200 else {}
+        if r.status_code != 200 or len(j.get("formations", [])) != 3 or j["formations"][1] is not None or r.headers.get("cache-control") != "no-store":
+            bad.append(("/api/projet/liste", r.status_code, str(j)[:80]))
+        elif j["formations"][0] != cl.get(f"/api/projet/{cod}").json():
+            bad.append("/api/projet/liste differs from /api/projet/<code>")
+        r = cl.post("/api/compare", json={"params": f"ids={cod}"})
+        if r.status_code != 200 or r.headers.get("cache-control") != "no-store":
+            bad.append(("/api/compare by POST", r.status_code))
+    return not bad, f"words kept {q} days; problems {bad[:6]}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC10 docs
+@check("MC10 docs and wiring: test file and CI duration, README section, CLAUDE.md rule, nightly browser suite")
+def mc10(c: Ctx):
+    bad = []
+    if not (ROOT / "tests" / "test_clair.py").exists():
+        bad.append("test file")
+    if "tests/test_clair.py" not in json.loads((ROOT / "tests" / "durations.json").read_text()):
+        bad.append("CI duration")
+    if "Moins de chiffres, plus clair" not in (ROOT / "README.md").read_text():
+        bad.append("README")
+    if "Moins de chiffres, plus clair" not in (ROOT.parent / "CLAUDE.md").read_text():
+        bad.append("CLAUDE.md")
+    import browser_nightly as BN
+    if "clair" not in BN.SUITE or "MC11" not in BN.SUITE.get("clair", ()):
+        bad.append("nightly browser suite")
+    if "clair" not in BN.SECONDS:
+        bad.append("browser seconds")
+    return not bad, f"problems {bad}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC11 browser
+BROWSER = r"""
+const { chromium } = require('playwright');
+const base = process.argv[1], P = JSON.parse(process.argv[2]);
+(async () => {
+  const b = await chromium.launch(); const errs = []; const out = {};
+  const open = async (name, profile, hash, wait, vw = 393, extra = null) => {
+    const ctx = await b.newContext({ viewport: { width: vw, height: 851 }, isMobile: true, hasTouch: true });
+    await ctx.route(/tile\.openstreetmap\.org/, (r) => r.abort());
+    await ctx.addInitScript(([pr, ex]) => { try { if (pr) localStorage.setItem('profile', JSON.stringify(pr)); if (ex) for (const [k, v] of Object.entries(ex)) localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, [profile, extra]);
+    const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
+    await p.goto(base + hash);
+    if (wait) await p.waitForSelector(wait, { timeout: 90000 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    return [ctx, p];
+  };
+  const width = (p) => p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  // 1. the search card for a bac général profile (académie by default), then « toute la France »
+  let [ctx, p] = await open('carte', P.bg, '/#/carte', '.rc');
+  await p.waitForFunction(() => [...document.querySelectorAll('.rc .cprof .cf-big')].some((e) => !/…/.test(e.textContent)), null, { timeout: 90000 }).catch(() => {});
+  out.carte = await p.evaluate(() => { const c = [...document.querySelectorAll('.rc')].find((x) => x.querySelector('.cprof')) || document.querySelector('.rc');
+    return { bigs: c ? c.querySelectorAll('.cf-big').length : -1, big: c && c.querySelector('.cf-big') ? c.querySelector('.cf-big').textContent : '', small: !!(c && c.querySelector('.cof-petit')),
+      posOut: c ? [...c.querySelectorAll('.cpos')].filter((e) => !e.closest('details')).length : -1, auto: (document.querySelector('.cs-auto') || { textContent: '' }).textContent,
+      count: (document.querySelector('#cs-status') || { textContent: '' }).textContent.slice(0, 120) }; });
+  out.carte.w = await width(p);
+  const btn = await p.$('[data-toute-france]');
+  if (btn) { await btn.click(); await p.waitForTimeout(2500); }
+  out.carte.after = await p.evaluate(() => ({ auto: !!document.querySelector('.cs-auto'), lieu: (document.querySelector('#cs-lieu') || { value: '' }).value }));
+  await p.reload(); await p.waitForSelector('.rc', { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(1500);
+  out.carte.reload = await p.evaluate(() => ({ auto: !!document.querySelector('.cs-auto'), lieu: (document.querySelector('#cs-lieu') || { value: '' }).value }));
+  await ctx.close();
+  // 2. a bac techno card
+  [ctx, p] = await open('carte-bt', P.bt, '/#/carte', '.rc');
+  await p.waitForTimeout(4000);
+  out.bt = await p.evaluate(() => { const c = [...document.querySelectorAll('.rc')].find((x) => x.querySelector('.cprof')); return { k: c ? c.querySelector('.cf-k').textContent : '', bigs: c ? c.querySelectorAll('.cf-big').length : -1 }; });
+  out.bt.w = await width(p);
+  await ctx.close();
+  // 3. the formation page: each tab's answer first; the trust block under it
+  [ctx, p] = await open('fiche', P.bg, '/#/f/' + P.formation, '.tabpanel');
+  await p.waitForTimeout(2500);
+  out.fiche = await p.evaluate(() => ({ panels: [...document.querySelectorAll('.tabpanel')].map((x) => x.firstElementChild && x.firstElementChild.classList.contains('tab-answer')),
+    trust: !document.getElementById('trust').hidden && /D'où viennent ces chiffres/.test(document.getElementById('trust').textContent) }));
+  out.fiche.w = await width(p);
+  await p.goto(base + '/#/'); await p.waitForTimeout(1500);
+  out.home = await p.evaluate(() => ({ trust: !document.getElementById('trust').hidden }));
+  await ctx.close();
+  // 4. not found, by the server and by the app; 320 px
+  [ctx, p] = await open('nf-server', null, '/nimporte', 'h1', 320);
+  out.nf = { server: await p.evaluate(() => [document.querySelector('h1').textContent, !!document.querySelector('[data-introuvable]'), document.title]) , w: await width(p) };
+  await p.goto(base + '/#/nimporte'); await p.waitForTimeout(1500);
+  out.nf.app = await p.evaluate(() => [document.querySelector('h1').textContent, !!document.querySelector('.nf-search'), document.getElementById('trust').hidden]);
+  await p.goto(base + '/#/f/999999999'); await p.waitForTimeout(2500);
+  out.nf.fiche = await p.evaluate(() => document.querySelector('h1') ? document.querySelector('h1').textContent : '');
+  await ctx.close();
+  // 5. the profile form at 320 px
+  [ctx, p] = await open('profil', P.bg, '/#/profil', '#pf', 320);
+  out.profil = { w: await width(p), folds: await p.$$eval('.pf-fold', (x) => x.length) };
+  await ctx.close();
+  await b.close();
+  process.stdout.write(JSON.stringify({ out, errs }));
+})();
+"""
+
+
+@check("MC11 browser (--browser): one figure per card, tab answers, « Page introuvable », trust block, search default; 0 JS error")
+def mc11(c: Ctx):
+    import os
+    import socket
+    import subprocess
+    if not c.browser:
+        return True, "skipped (run with --browser)"
+    import duckdb
+    con = duckdb.connect(str(c.db), read_only=True)
+    last = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    form = con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND fili = 'Licence' ORDER BY nb_voe_pp DESC LIMIT 1", [last]).fetchone()[0]
+    con.close()
+    P = {"bg": {"statut": "terminale", "serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab", "academie": "Lyon"},
+         "bt": {"statut": "terminale", "serie": "bt", "mention": "ab", "academie": "Lyon"}, "formation": str(form)}
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "suptracker.api:app", "--port", str(port), "--log-level", "warning"],
+                           cwd=str(ROOT), env={**os.environ, "SUPTRACKER_DB": str(c.db)})
+    try:
+        for _ in range(120):
+            try:
+                socket.create_connection(("127.0.0.1", port), 0.5).close()
+                break
+            except OSError:
+                time.sleep(0.5)
+        r = nodefile.run(["node", "-e", BROWSER, f"http://127.0.0.1:{port}", json.dumps(P)], capture_output=True, text=True, timeout=900)
+    finally:
+        srv.terminate()
+    if r.returncode:
+        return False, r.stderr[-400:]
+    o = json.loads(r.stdout)
+    v, bad = o["out"], [e for e in o["errs"] if "openstreetmap" not in e]
+    for k in ("carte", "bt", "fiche", "nf", "profil"):
+        w = v[k]["w"]
+        if w[0] > w[1] + 1:
+            bad.append((k, "horizontal scroll", w))
+    ca = v["carte"]
+    if ca["bigs"] != 1 or "…" in ca["big"] or not ca["small"] or ca["posOut"] != 0:
+        bad.append(("carte", ca))
+    if "Lyon" not in ca["auto"] and "académie" not in ca["auto"]:
+        bad.append(("the académie default is not said", ca["auto"][:80]))
+    if ca["after"]["auto"] or ca["after"]["lieu"] or ca["reload"]["auto"] or ca["reload"]["lieu"]:
+        bad.append(("« toute la France » does not stick", ca["after"], ca["reload"]))
+    if v["bt"]["k"] != "Votre bac" or v["bt"]["bigs"] != 1:
+        bad.append(("bt", v["bt"]))
+    if not v["fiche"]["panels"] or not all(v["fiche"]["panels"]) or not v["fiche"]["trust"]:
+        bad.append(("fiche", v["fiche"]))
+    if v["home"]["trust"]:
+        bad.append("the trust block on the home")
+    nf = v["nf"]
+    if nf["server"][0] != "Page introuvable" or not nf["server"][1] or nf["app"][0] != "Page introuvable" or not nf["app"][1] or not nf["app"][2] \
+            or nf["fiche"] != "Page introuvable":
+        bad.append(("introuvable", nf))
+    if v["profil"]["folds"] != 2:
+        bad.append(("profil", v["profil"]))
+    return not bad, f"phone journeys; problems {bad[:4]}"
+
+
+# ------------------------------------------------------------------------------------------------------- MC12 mutation test
+def _mut(s: str, old: str, new: str) -> str:
+    assert s.count(old) >= 1, old
+    return s.replace(old, new, 1)
+
+
+def mutants(c: Ctx):
+    js, html, an, seo, legal, api = c.js, c.html, c.src("analytics"), c.src("seo"), c.src("legal"), c.src("api")
+    yield "MC1", "semblable before the own report", dict(js=_mut(js, "    if (ch.rapport) return pub(ch.rapport,", "    if (ch.semblable) return { k, v: pct1(ch.semblable.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n    if (ch.rapport) return pub(ch.rapport,"))
+    yield "MC1", "national group before the pair's gap", dict(js=_mut(js, "    if (ch.doublette && ch.doublette.formation) return", "    if (ch.doublette) return { k, v: pct1(ch.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n    if (ch.doublette && ch.doublette.formation) return"))
+    yield "MC1", "an estimate unlabelled", dict(js=_mut(js, 'src: estimTag(`rapports de ${fmt(ch.semblable.n_rapports)} formations semblables`, true) };', 'src: `<div>rapports de ${fmt(ch.semblable.n_rapports)} formations semblables</div>` };'))
+    yield "MC1", "the route's estimation said published", dict(js=_mut(js, '    return { k, v: pct1(b.taux), kind: "estimation", src: estimTag(`taux d\'accès officiel de cette formation, ajusté à votre bac', '    return { k, v: pct1(b.taux), kind: "publie", src: (`publié · taux d\'accès officiel de cette formation, ajusté à votre bac'))
+    yield "MC1", "a masked line not said", dict(js=_mut(js, '${b && b.masque ? "non publié dans le rapport du jury" : "pas de chiffre publié pour votre bac"}', "pas de chiffre publié pour votre bac"))
+    yield "MC1", "not loaded = the route", dict(js=_mut(js, "  if (ch === undefined || ch === null) return { k, v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };", "  if (ch === undefined || ch === null) return null;"))
+    yield "MC1", "the official rate dropped", dict(js=_mut(js, "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}, tous candidats :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}</span>"))
+    yield "MC1", "two big figures", dict(js=_mut(js, "tous candidats :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "tous candidats :</span> <strong class=\"cf-big\">${pct(f.taux_acces_ens)}</strong>"))
+    yield "MC1", "bt line ignored", dict(js=_mut(js, "  if (pv) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }", "  if (false) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }"))
+    yield "MC1", "the reo estimate unlabelled", dict(js=_mut(js, '  return { v: pct1(b.acces_estime), src: estimTag(', '  return { v: pct1(b.acces_estime), src: String('))
+    yield "MC1", "a line label unescaped", dict(js=_mut(js, "`ligne « ${esc(rpLabel(pv.libelle))} »`", "`ligne « ${rpLabel(pv.libelle)} »`"))
+    yield "MC2", "the position beside the figure", dict(js=_mut(js, "${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : \"\", cartePosLine(f, ctx))}", "${cartePosLine(f, ctx)}${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : \"\")}"))
+    yield "MC2", "per-bac rates beside the figure", dict(js=_mut(js, '  return `<div class="crates cprofil">', '  return `${carteBacs(f)}<div class="crates cprofil">'))
+    yield "MC3", "no chance caveat", dict(js=_mut(js, '  A.admission += " Des résultats passés, pas vos chances d\'admission.";', ""))
+    yield "MC3", "the lowest weight", dict(js=_mut(js, "const top = Math.max(...champs.map((c) => c.poids))", "const top = Math.min(...champs.map((c) => c.poids))"))
+    yield "MC3", "a field unescaped", dict(js=_mut(js, "`« <strong>${esc(c.champ)}</strong> »`", "`« <strong>${c.champ}</strong> »`"))
+    yield "MC3", "an estimate unlabelled", dict(js=_mut(js, 'const src = pr.kind === "publie" ? `publié, rapport du jury ${esc(pr.session)}` : estimTag("", false, true);', 'const src = pr.kind === "publie" ? `publié, rapport du jury ${esc(pr.session)}` : "";'))
+    yield "MC3", "the answer after the cards", dict(js=_mut(js, '${answer ? `<p class="tab-answer">${answer}</p>` : ""}${html}</div>`', '${html}${answer ? `<p class="tab-answer">${answer}</p>` : ""}</div>`'))
+    yield "MC3", "the official rate dropped with a profile", dict(js=_mut(js, " Pour tous les candidats, ${off}.${places}`;", "${places}`;"))
+    yield "MC4", "25 km again", dict(js=js.replace("const CARTE_KM_DEFAULT = 50;", "const CARTE_KM_DEFAULT = 25;", 1))
+    yield "MC4", "overrides a shared link", dict(js=_mut(js, "if (fresh && !share && !fromOldLink && !firstStore && !F.lieu && !F.autour)", "if (fresh && !F.lieu && !F.autour)"))
+    yield "MC4", "silent default", dict(js=_mut(js, "data-toute-france>Chercher dans toute la France</button>", ">Chercher dans toute la France</button>"))
+    yield "MC4", "the zone filter unsaid", dict(js=js.replace("data-clear-zones", "data-x-zones"))
+    yield "MC5", "a field without its sentence", dict(js=_mut(js, "`Ce que ça change : la part de boursiers parmi les admis s'affiche, pour information.", "`La part de boursiers parmi les admis s'affiche, pour information."))
+    yield "MC5", "the average unfolded", dict(js=_mut(js, '<details class="pf-fold"${moy !== null ? " open" : ""}><summary>Préciser avec votre moyenne (facultatif)</summary>', "").replace("vous gardez", "vous gardez", 1).replace("Elles donnent les deux bornes de la fourchette.</details></span>`)}</details>", "Elles donnent les deux bornes de la fourchette.</details></span>`)}", 1))
+    yield "MC5", "the long text in sight", dict(js=_mut(js, '`Ce que ça change : la recherche part de votre académie et ses formations viennent d\'abord.${more("Pour une licence', '`Ce que ça change : la recherche part de votre académie et ses formations viennent d\'abord. Pour une licence très demandée, le recteur fixe une part maximale de candidats. Votre académie compte donc beaucoup. ${more("Pour une licence'))
+    yield "MC6", "a 404 as a bare line", dict(js=_mut(js, "  if (e && e.status === 404) return viewIntrouvable(e.message);\n", ""))
+    yield "MC6", "an unknown route draws the home", dict(js=_mut(js, "if (a) return viewIntrouvable();", "if (false) return viewIntrouvable();"))
+    yield "MC6", "status lost", dict(js=_mut(js, "e.status = r.status;", ""))
+    yield "MC6", "the server message unescaped", dict(py={"seo": _mut(seo, "<h1>Page introuvable</h1><p>{esc(what)}</p>", "<h1>Page introuvable</h1><p>{what}</p>")})
+    yield "MC7", "the Host header's origin", dict(py={"seo": _mut(seo, '    m = re.match(r"^(https?://[^/?#]+)", canonical or "")\n    return f"{m.group(1) if m else \'\'}{OG_IMAGE}"', '    return f"https://attaquant.example{OG_IMAGE}"')})
+    yield "MC7", "no fingerprint", dict(py={"seo": _mut(seo, '+ (f"?v={OG_V}" if OG_V else "")', "")})
+    yield "MC7", "no twitter card", dict(py={"seo": _mut(seo, ",\n           '<meta name=\"twitter:card\" content=\"summary_large_image\">']", "]")})
+    yield "MC8", "on the home", dict(js=_mut(js, 'const TRUST_PAGES = new Set(["f",', 'const TRUST_PAGES = new Set(["", "f",'))
+    yield "MC8", "not hidden by default", dict(html=html.replace('class="trust" aria-label="D\'où viennent ces chiffres" hidden>', 'class="trust" aria-label="D\'où viennent ces chiffres">', 1))
+    yield "MC8", "no « fait foi »", dict(js=_mut(js, "marqués « estimation ». La fiche Parcoursup de chaque formation fait foi.", "marqués « estimation »."))
+    yield "MC8", "on an unknown page", dict(js=_mut(js, '  if (seq === routeSeq && $view.dataset.rendered === "introuvable") setTrust("");\n', ""))
+    yield "MC9", "words kept 400 days (SQLite)", dict(py={"analytics": _mut(an, 'kt = QUERY_RETENTION_DAYS * 86400 if op[0] == "w" else ttl', "kt = ttl")})
+    yield "MC9", "words kept 400 days (Lua)", dict(py={"analytics": _mut(an, "    if op == 'w' then kt = %w end\n", "")})
+    yield "MC9", "words with the long op", dict(py={"analytics": _mut(an, '''ops.append(("w", k["q"], p["q"]''', '''ops.append(("o", k["q"], p["q"]''')})
+    yield "MC9", "comparator in the address", dict(js=_mut(js, '  "/api/compare", "/api/projet/liste"];', '  "/api/projet/liste"];'), py={"api": _mut(api, '"/api/compare", "/api/projet/liste")', '"/api/projet/liste")')})
+    yield "MC9", "one address per vœu", dict(js=_mut(js, "  const all = await api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}`).catch(() => null);", "  const all = { formations: await Promise.all(ids.map((c) => api(`/api/projet/${encodeURIComponent(c)}`).catch(() => null))) };"))
+    yield "MC9", "privacy page silent", dict(py={"legal": _mut(legal, "gardées {A.QUERY_RETENTION_DAYS} jours au plus", "gardées quelque temps")})
+
+
+@check("MC12 mutation test")
+def mc12(c: Ctx):
+    missed, n = [], 0
+    for target, name, kw in mutants(c):
+        n += 1
+        m = Ctx(c.db, c.real, js=kw.get("js", c.js), py=kw.get("py"), html=kw.get("html", c.html))
+        fn = next(f for f in CHECKS if f.check_name.split()[0] == target)
+        try:
+            ok, _ = fn(m)
+        except Exception:  # noqa: BLE001
+            ok = False
+        if ok:
+            missed.append(f"{target}: {name}")
+    return not missed, f"{n - len(missed)}/{n} mutants caught; missed {missed}"
+
+
+def run(db: Path | None = None, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:
+    c = Ctx(db or ROOT / "data" / "suptracker.duckdb", real, browser=browser)
+    out = []
+    for fn in CHECKS:
+        if checks and fn.check_name.split()[0] not in checks:
+            continue
+        t = time.time()
+        try:
+            ok, detail = fn(c)
+        except Exception as e:  # noqa: BLE001
+            ok, detail = False, f"error {type(e).__name__}: {e}"
+        out.append({"check": fn.check_name, "ok": ok, "detail": detail, "s": round(time.time() - t, 1)})
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--db", type=Path, default=ROOT / "data" / "suptracker.duckdb")
+    ap.add_argument("--real", action="store_true")
+    ap.add_argument("--browser", action="store_true")
+    ap.add_argument("--checks", default="")
+    a = ap.parse_args(argv)
+    res = run(a.db, a.real, set(filter(None, a.checks.split(","))) or None, a.browser)
+    for r in res:
+        print(("PASS" if r["ok"] else "FAIL"), r["check"], "—", r["detail"], f"({r['s']} s)")
+    return 0 if all(r["ok"] for r in res) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
