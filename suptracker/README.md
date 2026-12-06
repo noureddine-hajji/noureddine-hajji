@@ -6589,3 +6589,35 @@ the fixes (each push runs « rapide »), then mark it ready: the whole suite run
 - the selection on a crafted two-commit repository;
 - the plan's parts and the GitHub outputs;
 - 16 seeded bugs, every one caught.
+
+## My list on one page, and what the juries look at (sprint A6, owner, 6 December 2026)
+
+**What the juries of my list look at.** Mes vœux has a folded card, « Ce que regardent les jurys de ma liste », in both
+situations. It counts the formations of the list for each of the five fields of the Parcoursup fiche's grid and each of
+the five levels of the search filter (same cut points, `META.jury`). It is a count, never a mean, a note or a chance.
+- The formations without a verified grid are counted apart and named.
+- A folded detail prints each formation's published weights with the level word.
+- `/api/voeux` and `/api/reorientation/voeux` carry the weights per row (`jury.of_codes`, the rule of `jury.weights`
+  restricted to the list's codes, verified grids only).
+
+**My list on one page.** `#/une-page` (tab Mes vœux; linked from the list's heading, the reorientation heading and the
+share card) is a sheet the student prints for the professeur principal: one A4 page for a list of 10.
+- It shows the profile in words, the zone counts (« dont N solides ») and the « aucune sécurité » alert.
+- It has one row per vœu: name, paid badge, zone, the official access rate, the profile's figure (Mes vœux's figure,
+  shortened; an estimate keeps its label) and the field(s) the jury weighs most (« grille non publiée » otherwise).
+- It carries « Avant de confirmer » (the dates, then only what needs checking on paper), the next verified step of the
+  calendar, four questions to ask, a notes box and a QR code of the shared list. The profile goes into the QR code only
+  if the box is ticked.
+- Nothing is sent: the page reads the same answer as Mes vœux. With no profile it asks for one and sends no request.
+- Outside terminale it reads the reorientation list: the estimate, no zone.
+- The average is printed only when the student ticks the box.
+- On paper the font tokens are rescaled inside `.up-page`. No size is written in pixels for the page itself.
+
+**Red team.** `scripts/redteam_unepage.py` (UP1-UP6, `tests/test_unepage.py`):
+- UP1: the server's weights against an independent reading of the grids.
+- UP2: the card against a Python oracle (hostile name, no grid, absent formation).
+- UP3: the sheet's figure and jury column against Mes vœux's.
+- UP4: the page rules and the print CSS.
+- UP5: 17 seeded bugs, every one caught.
+- UP6 (browser, nightly): one printed A4 page for a bac général, a bac techno and a reorientation list of 10, the jury
+  counts, no horizontal scroll, the QR code.

@@ -122,6 +122,7 @@
  "tests/test_transports.py": 3,
  "tests/test_types_liste.py": 59,
  "tests/test_unchiffre.py": 12,
+ "tests/test_unepage.py": 6,
  "tests/test_ux.py": 3,
  "tests/test_vente.py": 31,
  "tests/test_versions.py": 60,

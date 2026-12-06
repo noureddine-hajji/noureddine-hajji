@@ -40,6 +40,25 @@ def weights(con) -> dict[str, list[int]]:
     return out
 
 
+def of_codes(con, codes: list[str]) -> dict[str, list[int]]:
+    """Sprint A6 (owner, 2026-12-06): the published weights of a list's formations only (same rule as `weights`: a verified grid,
+    a field not listed = 0); a formation without a verified grid is absent."""
+    if not codes:
+        return {}
+    try:
+        rows = con.execute(f"""SELECT c.cod_aff_form, c.champ, c.poids FROM core.fiche_champ c
+            JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form AND g.grille
+            WHERE c.cod_aff_form IN ({",".join("?" * len(codes))})""", list(codes)).fetchall()
+    except Exception:  # noqa: BLE001 - a warehouse built without the fiches
+        return {}
+    idx = {name: i for i, (_, name, _) in enumerate(CHAMPS)}
+    out: dict[str, list[int]] = {}
+    for cod, champ, poids in rows:
+        if champ in idx and poids is not None:
+            out.setdefault(cod, [0] * len(CHAMPS))[idx[champ]] = int(poids)
+    return out
+
+
 STEP = 5                                 # cut points are 1 or multiples of 5 %
 GRID = (1,) + tuple(range(STEP, 100, STEP))
 MIN_BAND = 0.05                          # no band under a twentieth of the grids (else the field gets no filter)

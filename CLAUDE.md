@@ -1439,6 +1439,16 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   Only « complet » writes the `test` check (a failed plan makes it red); « rapide » answers « tests rapides ». Fixing a red PR:
   convert it to draft, push, mark it ready again (one full run on the final head). A new always-needed file goes in `BROAD` or
   `ALWAYS`. Red team `redteam_paliers.py` (TI1-TI7).
+- **Ma liste en une page and the juries of my list (sprint A6, owner 2026-12-06).** Mes vœux's folded card « Ce que regardent les
+  jurys de ma liste » (`juryListeCard`, both situations) COUNTS the list's formations per grid field x level (the search filter's
+  `META.jury` cut points, `juryLevel`), formations without a verified grid counted apart and named; never a mean, a note or a chance.
+  Rows of `/api/voeux` and `/api/reorientation/voeux` carry `jury` (`jury.of_codes` = `jury.weights` restricted to the codes).
+  `#/une-page` (tab Mes vœux, route name `unepage`): the list for the professeur principal on ONE A4 page for 10 vœux (profile,
+  zone counts « dont N solides », the alert, per vœu zone + official rate + the profile's figure `upFig` = Mes vœux's figure shortened
+  + `upJuryTop` (highest published weight, ties kept), « Avant de confirmer », next verified step, questions, QR of the shared list,
+  profile in it only if ticked); same request as Mes vœux, none without a profile, the average printed only if ticked; outside
+  terminale the reorientation estimate, no zone. Print sizes are `--fs-*` tokens rescaled inside `.up-page`. Red team
+  `redteam_unepage.py` (UP1-UP6; UP6 nightly: one printed page for bg, bt, reo).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
