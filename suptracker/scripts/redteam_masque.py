@@ -425,7 +425,7 @@ def restored_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
         "on entering only": 'const fresh = $view.dataset.rendered !== "carte";',
         "never for a shared link": "if (fresh) carteUI.restored = shareRaw != null ? [] : carteRestored(F);",
         "any change clears it": 'function save(repanel = true) { carteUI.restored = []; store.set("carteFiltres2", F);',
-        "the notice and its reset": "Filtres gardés de votre dernière visite : ${esc(carteUI.restored.join(\", \"))}. <button type=\"button\" class=\"linkish\" data-reset-filters>Réinitialiser les filtres</button>",
+        "the notice and its reset": "Filtres gardés de votre dernière visite : ${esc(carteUI.restored.filter((x) => x !== \"Votre zone\").join(\", \"))}. <button type=\"button\" class=\"linkish\" data-reset-filters>Réinitialiser les filtres</button>",
         "no result names the filters": "Aucune formation ne correspond.${carteActive(F).length || sel.d.length ? ` Filtres actifs : ${esc([...typesTxt(), ...carteActive(F)].join(\", \"))}.",
         # audit 4 (Léa): a kept type of diploma is named with the other kept filters
         "the kept types named": "if (fresh && shareRaw == null) carteUI.restored = [...typesTxt(), ...carteUI.restored];",
@@ -435,7 +435,7 @@ def restored_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
         "draw never writes into a page that is gone": 'if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cs-status")) return;',
         "panel neither": 'if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cfilters")) return;',
         "Leaflet loaded once": "carteUI.leafletP = carteUI.leafletP || Promise.all([",
-        "only valid map bounds restored, as numbers": "if (carteUI.type === type && Array.isArray(carteUI.bounds) && carteUI.bounds.flat().every(Number.isFinite)) carteUI.map.fitBounds(carteUI.bounds);",
+        "only valid map bounds restored, as numbers": "if (!carteUI.fit && carteUI.type === type && Array.isArray(carteUI.bounds) && carteUI.bounds.flat().every(Number.isFinite)) carteUI.map.fitBounds(carteUI.bounds, { animate: false });",
         "only valid map bounds kept, as numbers": "if (bb.isValid()) { const sw = bb.getSouthWest(), ne = bb.getNorthEast(); carteUI.bounds = [[sw.lat, sw.lng], [ne.lat, ne.lng]]; }",
         "a left map's moves ignored": 'if (map !== carteUI.map || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;   // a map the page left',
     }

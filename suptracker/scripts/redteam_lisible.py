@@ -279,7 +279,7 @@ def ls7(c: Ctx):
         bad.append("help")
     if "if (small) el.title = SMALL_COHORT_HELP;" not in top(c.js, "fillZoneTile"):     # a title: the phone's tabs stay within 2.2 screens (MB5)
         bad.append("L'essentiel's zone tile does not carry the help")
-    reo = top(c.js, "reoCell")
+    reo = top(c.js, "reoParts")                                   # sprint A4: reoCell = reoParts' value + source
     i, j = reo.find("taux d'accès officiel ajusté"), reo.find("propositions pour")
     if i < 0 or j < 0 or i > j:
         bad.append("reorientation estimate not named before its counts")

@@ -26,6 +26,7 @@
  "tests/test_confiance.py": 6,
  "tests/test_conformite.py": 6,
  "tests/test_debloques.py": 75,
+ "tests/test_clair.py": 200,
  "tests/test_design.py": 0,
  "tests/test_diplomes.py": 400,
  "tests/test_donnees.py": 20,

@@ -70,7 +70,7 @@ PY_TEXT = ["voeux.py", "planb.py", "journey.py", "reorientation.py", "voies.py",
 CODE_STRING = re.compile(r"\b(?:SELECT|CREATE|INSERT|FROM|WHERE|JOIN)\b|^[\w.:/-]*$")
 # every renderer of a computed figure, with its number of computed figures (each one labelled by estimTag)
 ESTIMATE_RENDERERS = {"doubletteCard": 3, "cartePosFigure": 1, "PR_SOURCE": 2, "stage1Matrix": 1, "vxVoieFigure": 1,
-                      "viewParcours": 1, "dblFigure": 2, "reoCell": 1, "tensionCard": 1, "distanceText": 1, "apprentiInsertionCard": 1, "aidesCard": 1}
+                      "viewParcours": 1, "dblParts": 2, "reoParts": 1, "carteProfil": 1, "tensionCard": 1, "distanceText": 1, "apprentiInsertionCard": 1, "aidesCard": 1}
 NEXT_PAGES = {"formation": ("viewFormation",), "parcours": ("viewParcours",), "voeux": ("viewVoeux", "viewVoeuxReo"),
               "reorientation": ("viewReorientation",), "metier": ("viewMetier",), "premiere": ("viewPremiere",),
               "observatoire": ("viewObservatoire",), "apresjuin": ("viewApresJuin",), "chiffres": ("viewChiffres",)}
@@ -535,8 +535,8 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
     js_mut("a raw estimation badge", "${pct1(est.taux)}</strong> ${estimTag()}", '${pct1(est.taux)}</strong> <span class="estim">estimation</span>', {"LA2"})
     js_mut("estimTag without its explanation", 'const tipBtn = plain ? "" : `<button', 'const tipBtn = true ? "" : `<button', {"LA2"})
     js_mut("explanation says nothing of officialness", "Ce n'est pas un chiffre officiel, ni une chance d'admission.", "C'est un repère.", {"LA2"})
-    js_mut("a renderer drops the label", '${estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true)}',
-           '<div class="estim">${fmt(v.semblable.n_rapports)} rapports</div>', {"LA2"})
+    js_mut("a renderer drops the label", 'src: estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true) }',
+           'src: `<div class="estim">${fmt(v.semblable.n_rapports)} rapports</div>` }', {"LA2"})
     js_mut("jargon back on the formation page", "Vos deux spécialités dans cette formation", "Votre doublette dans cette formation", {"LA1"})
     js_mut("'en position de' back", "qui ont été classés assez haut pour recevoir une proposition en phase principale : le taux d'accès",
            "qui ont été en position de recevoir une proposition en phase principale : le taux d'accès", {"LA1"})

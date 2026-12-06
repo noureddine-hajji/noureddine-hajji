@@ -149,7 +149,7 @@ def rl3(c: Ctx):
         bad.append(("techno / pro", o[1], o[6]))
     if any(o[k] for k in (2, 3, 4, 5)):
         bad.append(("a line where nothing contradicts", o[2:6]))
-    card = top(c.js, "carteCard")
+    card = top(c.js, "carteFigures")                              # sprint A4: the figures block of the card
     if "</span>${carteZaxis(f, z, ctx)}</div></div>" not in card:
         bad.append("the card does not print it in the official rate's block")
     return not bad, f"{len(bad)} problems {bad}"

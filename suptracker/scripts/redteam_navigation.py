@@ -352,7 +352,7 @@ def form_ok(r) -> tuple[bool, str]:
     for k, h in (("bg", bg), ("bt", bt), ("bp", bp), ("reo", reo), ("nomaths", nomaths)):
         if names(h) != want[k]:
             bad.append(("fields", k, names(h)))
-        fields = re.findall(r'<div class="pf-field">(.*?)<p class="pf-why">(.*?)</p></div>', h, re.S)
+        fields = re.findall(r'<div class="pf-field">(.*?)<div class="pf-why">(.*?)</div></div>', h, re.S)
         if h.count('class="pf-field"') != len(fields) or any(len(re.sub(r"<[^>]+>", "", w).strip()) < 40 for _, w in fields):
             bad.append(("a field without its explanation", k))
         if 'href="#/premiere"' not in h or 'value="terminale"' not in h or 'value="reorientation"' not in h:
@@ -495,6 +495,7 @@ const base = process.argv[2];
   const c2 = await b.newContext({ viewport: { width: 1280, height: 900 } }); const r = await c2.newPage();
   r.on("pageerror", (e) => errs.push(e.message));
   await r.goto(base + "/#/profil"); await r.waitForFunction(() => document.getElementById("view").dataset.rendered === "profil");
+  await r.evaluate(() => document.querySelectorAll("details.pf-fold").forEach((d) => { d.open = true; }));   // sprint A4: folded
   await r.fill("#lyc-q", "lycee"); await r.press("#lyc-q", "Enter"); await r.waitForTimeout(300);
   o.enter = await r.evaluate(() => localStorage.getItem("profile"));
   await r.selectOption('#pf [name="serie"]', "bt"); await r.waitForTimeout(300);
@@ -704,7 +705,7 @@ MUTANTS = [
      'spe2: fd.get("spe2") || p.spe2 || (raw ? "SES" : "")', "u5"),
     ("js", "no swap: another specialty picked", "  if (prev && prev !== spe1) return prev;", "", "u5"),
     ("js", "stored identical pair silently replaced", ': (p.spe2 || (raw ? "SES" : "")),   // distinct', ': spe2Of(fd.get("spe1") || p.spe1 || "MATHS", p.spe2, null),   // distinct', "u5"),
-    ("js", "a field without its explanation", '"Chaque formation publie la part de ses admis venant du bac général, technologique ou professionnel."', '""', "u4"),
+    ("js", "a field without its explanation", "`Ce que ça change : chaque formation vous montre le chiffre de votre bac, publié ou estimé (c'est dit).${more(\"Chaque formation publie la part de ses admis venant du bac général, technologique ou professionnel.\")}`", '""', "u4"),
     ("js", "first save no longer explicit", '${mention}${where}${saved ? "" : PF_SAVE}', '${mention}${where}${true ? "" : PF_SAVE}', "u4"),
     ("js", "no save button outside terminale", '${acad}${villeField()}</section>${saved ? "" : PF_SAVE}', '${acad}${villeField()}</section>', "u4"),
     ("js", "bac fields invented outside terminale", '  if (reo) return { ...(raw || {}), academie', '  if (reo) return { ...p, academie', "u5"),

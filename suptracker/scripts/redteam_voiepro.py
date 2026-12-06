@@ -569,7 +569,7 @@ SOURCE_MUTANTS = [
     ("js", "haversine radius", "return 12742 * Math.asin(Math.sqrt(x));", "return 12000 * Math.asin(Math.sqrt(x));", "VP4"),
     ("js", "stored town trusted", 'Number.isFinite(v.lat) && Number.isFinite(v.lon)\n    && Math.abs(v.lat) <= 90 && Math.abs(v.lon) <= 180 ?', "true ?", "VP4"),
     ("js", "town input back on the formation page", '  return `<p class="small dist-line">${from ? distanceText', '  return `<input id="dist-ville"><p class="small dist-line">${from ? distanceText', "VP4"),
-    ("js", "profile town field without its privacy sentence", "Les communes sont cherchées dans ce navigateur : votre ville n'est jamais envoyée au site.", "", "VP4"),
+    ("js", "profile town field without its privacy sentence", "Votre ville n'est jamais envoyée au site. ", "", "VP4"),   # sprint A4: the sentence in sight
     ("js", "near-home rent sentence dropped", "    ? \" Si vous restez vivre chez vous, le loyer du studio ci-dessous n'est pas à compter.\" : \"\";", "    ? \"\" : \"\";", "VP4"),
     ("js", "homonym saved", "    if (same.length === 1) {", "    if (same.length >= 1) {", "VP4"),
     ("js", "town sent to the site", 'COMMUNES_P = api("/api/communes")', 'COMMUNES_P = api("/api/communes?ville=" + encodeURIComponent((store.get("villeDepart") || {}).nom || ""))', "VP4"),

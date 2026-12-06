@@ -303,10 +303,12 @@ def local_ok(js: str, legal: str) -> tuple[bool, str]:
         STORE = { projet: [1, 2] }; out.arr = projetLoad();
         STORE = {}; IDS = []; CALLS = []; API.fn = async () => ({}); await viewProjet(""); out.empty = CALLS.slice(); out.emptyHtml = $view.innerHTML;
         IDS = ["12", "345"]; CALLS = [];
-        API.fn = async (u) => ({ cod: u.split("/").pop(), etablissement: "E", formation: "F", ville: "V", limite: 1500, fiche: null, fiche_url: null });
+        const one = (c) => ({ cod: c, etablissement: "E", formation: "F", ville: "V", limite: 1500, fiche: null, fiche_url: null });
+        // A4: ONE private request for the list (codes only), answered in the list's order
+        API.fn = async (u) => ({ formations: decodeURIComponent(u.split("ids=").pop()).split(",").map(one) });
         await viewProjet("345"); out.calls = CALLS.slice(); out.html = $view.innerHTML;
         CALLS = []; const rel = [];
-        API.fn = (u) => new Promise((r) => { rel.push(() => r({ cod: u.split("/").pop(), etablissement: "E", formation: "F", ville: "V", limite: 1500, fiche: null, fiche_url: null })); });
+        API.fn = (u) => new Promise((r) => { rel.push(() => r({ formations: decodeURIComponent(u.split("ids=").pop()).split(",").map(one) })); });
         const p = viewProjet(""); await null; $view.dataset.rendered = "autre"; $view.innerHTML = "AUTRE"; rel.forEach((f) => f()); await p; out.race = $view.innerHTML;
         process.stdout.write(JSON.stringify(out));
       })();"""
@@ -317,7 +319,7 @@ def local_ok(js: str, legal: str) -> tuple[bool, str]:
             bad.append(f"stored data not validated: {out['load']}")
         if out["empty"] or "Votre liste de vœux est vide" not in out["emptyHtml"] or "#/carte" not in out["emptyHtml"]:
             bad.append("an empty list: a request, or not said with a way to search")
-        if out["calls"] != ["/api/projet/12", "/api/projet/345"]:
+        if out["calls"] != ["/api/projet/liste?ids=12,345"]:
             bad.append(f"requests {out['calls']}")
         if out["html"].count('<details class="card projet"') != 2 or 'id="pj-345" open' not in out["html"]:
             bad.append("the asked vœu is not the open one")
@@ -332,7 +334,7 @@ def local_ok(js: str, legal: str) -> tuple[bool, str]:
     return not bad, f"problems {bad}"
 
 
-@check("PJ4 browser only: stored data validated, one request per vœu and nothing else, none with an empty list, no late draw, privacy page")
+@check("PJ4 browser only: stored data validated, one request for the list (its codes) and nothing else, none with an empty list, no late draw, privacy page")
 def pj4(c: Ctx):
     return local_ok(c.js, c.legal)
 
@@ -428,7 +430,7 @@ JS_MUTANTS = [
     ("a stored draft not cut", "v.brouillon.slice(0, PROJET_MAX)", "v.brouillon", "pj4"),
     ("a request with an empty list", "  if (!ids.length) {\n    $view.innerHTML = `${head}<div class=\"card\"><p>Votre liste de vœux est vide", "  if (false) {\n    $view.innerHTML = `${head}<div class=\"card\"><p>Votre liste de vœux est vide", "pj4"),
     ("no race guard", "  if ($view.dataset.rendered !== mk) return;\n  const saved = projetLoad()", "  const saved = projetLoad()", "pj4"),
-    ("the draft sent", "api(`/api/projet/${encodeURIComponent(c)}`)", "api(`/api/projet/${encodeURIComponent(c)}?b=${encodeURIComponent((projetLoad()[c] || {}).brouillon || \"\")}`)", "pj4"),
+    ("the draft sent", "api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}`)", "api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}&b=${encodeURIComponent((projetLoad()[ids[0]] || {}).brouillon || \"\")}`)", "pj4"),
     ("the asked vœu not opened", "open = cod && ids.includes(cod) ? cod : ids[0];", "open = ids[0];", "pj4"),
     ("code units counted", 'const projetCount = (t) => [...String(t || "")].length;', 'const projetCount = (t) => String(t || "").length;', "pj5"),
     ("the warning at the limit", "return n > limite ?", "return n >= limite ?", "pj5"),

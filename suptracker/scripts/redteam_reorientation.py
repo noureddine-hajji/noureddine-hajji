@@ -753,7 +753,7 @@ JS_MUTANTS = [
      '<a href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}${f.academie ?'),
     ("cell without label", '<td class="num" data-label="Admis hors nouveaux bacheliers">${reoAutres(b)}</td>\n      <td class="acts" data-label="Mes vœux">${voeuButton',
      '<td class="num">${reoAutres(b)}</td>\n      <td class="acts" data-label="Mes vœux">${voeuButton'),
-    ("estimation word dropped", '${estimTag(`${b.plafonne', '${(() => "")(`${b.plafonne'),
+    ("estimation word dropped", 'src: estimTag(`${b.plafonne', 'src: (() => "")(`${b.plafonne'),
     ("cap not said", '${b.plafonne ? "plafonnée à 100 % · " : ""}', ""),
     ("threshold reason dropped", "`moins de ${b.min_candidats} candidats hors terminale (${b.candidats}) : pas d'estimation`", '"pas d\'estimation"'),
     ("paging broken", "rows.slice(0, shown).map(row)", "rows.map(row)"),
@@ -775,7 +775,7 @@ JS_MUTANTS = [
     ("chance wording", "Les chiffres ci-dessous sont des parts", "Vous serez admis : les chiffres ci-dessous sont des parts"),
     ("tutoiement", "<p>Vous n'êtes plus en terminale", "<p>Tu n'es plus en terminale"),
     # independent review's gaps
-    ("official rate shown as the estimate", '${pct1(b.acces_estime)}${estimTag(', '${pct1(b.taux_acces_ens)}${estimTag('),
+    ("official rate shown as the estimate", 'v: pct1(b.acces_estime), src: estimTag(', 'v: pct1(b.taux_acces_ens), src: estimTag('),
     ("share of other admits reversed", "`${pct1(b.part_admis_autres)}<div", "`${pct1(100 - b.part_admis_autres)}<div"),
     ("race guard dropped (list)", "  if ($view.dataset.rendered !== first) return;\n  JV = V;", "  JV = V;"),
     ("race guard dropped (Mes vœux)", "  if ($view.dataset.rendered !== marker) return;\n  const ok = d.voeux", "  const ok = d.voeux"),

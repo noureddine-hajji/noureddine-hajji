@@ -880,6 +880,12 @@ def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: s
         WHERE fy.session = ? AND list_contains(?, fy.cod_aff_form)""", [latest, cods]).fetchall())
     known = [c for c in cods if c in types]
     figs = V.figures(con, known, types, serie=serie, dkey=dkey)
+    # sprint A4 (elite red team): the route's estimated access of the latest campaign (doublettes.series, the figure L'essentiel
+    # reads when no report total is published or its table is masked), with its candidates and proposal rate (none = said)
+    from . import doublettes as DB
+    for c in known:
+        t = next((x for x in (DB.series(con, c).get(serie) or {}).get("trend") or [] if x["session"] == latest), {})
+        figs[c]["route"] = {"acces": t.get("acces"), "candidats": t.get("candidats"), "taux": t.get("taux")}
     if serie in ("bt", "bp"):
         for c in known:
             b = RP.for_formation(con, c, textes=False)

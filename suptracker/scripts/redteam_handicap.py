@@ -646,7 +646,7 @@ MUTANTS = [
     ("js", "callout unescaped", "<blockquote class=\"imm-q\">« ${esc(ha.handicap)} »</blockquote>", "<blockquote class=\"imm-q\">« ${ha.handicap} »</blockquote>", "HA6"),
     ("js", "any fiche host", 'const ficheLink = (u) => (typeof u === "string" && /^https:\\/\\/[a-z0-9.-]*parcoursup\\.fr\\/[^\\s"\'<>]*$/.test(u) ? u : null);',
      'const ficheLink = (u) => (typeof u === "string" ? u : null);', "HA6"),
-    ("js", "no fait foi", "La fiche fait foi.`;", "`;", "HA6"),
+    ("js", "no fait foi", "${x.lu_le ? `, le ${esc(frDate(x.lu_le))}` : \"\"}. La fiche fait foi.`;", "${x.lu_le ? `, le ${esc(frDate(x.lu_le))}` : \"\"}.`;", "HA6"),   # A4: the jury tab's answer ends the same way
     ("js", "an accessibility claim", "C'est la personne à qui parler de vos besoins, avant ou après votre admission.",
      "La formation est accessible : c'est la personne à qui parler de vos besoins.", "HA6"),
     ("js", "card shown empty", '  if (!ph.length && !amb) return "";', "", "HA6"),
