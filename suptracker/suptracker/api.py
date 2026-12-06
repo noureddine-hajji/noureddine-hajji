@@ -103,10 +103,10 @@ METHODOLOGY = {
         "procédures ultérieures) portent sur des places restantes, avec un vivier et un calendrier "
         "différents. Diviser le nombre de propositions par le nombre de vœux mélangerait ces phases et compterait des vœux au lieu "
         "de candidats." + "".join(
-            f" À partir de {y}, ce taux n'est plus calculé comme avant : il reprend le chiffre du rapport public de la "
-            f"formation, arrêté en juillet, alors qu'il était souvent plus haut les années précédentes. Les taux de {y} et ceux "
-            "d'avant ne se comparent donc pas : le site ne trace pas de tendance entre les deux et n'en tire pas de prévision. "
-            "C'est un constat fait sur les données, le ministère ne l'a pas annoncé."
+            f" À partir de {y}, ce taux n'est plus calculé comme avant : nous constatons qu'il reprend le chiffre du rapport "
+            f"public de la formation. Les taux de {y} et ceux d'avant ne se comparent donc pas directement : le site ne trace "
+            "pas de tendance entre les deux et n'en tire pas de prévision. "
+            "C'est notre constat, fait sur les données : nous n'avons pas trouvé d'annonce du ministère."
             for y in config.RUPTURES.get("taux_acces_ens", ()) if min(config.YEARS) < y <= max(config.YEARS))),
     "part_terminale_generale_en_position_admis_pp": (
         "Indicateur officiel SIES : parmi les candidats de terminale classés assez haut pour recevoir "
@@ -406,8 +406,8 @@ METHODOLOGY = {
         "erreurs passées de formations de même taille : elle est plus large pour les petites formations. La méthode a été "
         f"réglée sur {PV.CALIBRATION_TARGET}, puis testée sur {PV.HOLDOUT} sans l'avoir vue : pour chaque indicateur, la part des vraies valeurs {PV.HOLDOUT} "
         "tombées dans leur fourchette est affichée telle quelle (l'objectif est 80 %). Le taux d'accès reprend la fourchette "
-        "du repère de « Où je me situe »" + (f", testée sur {CAL.TAUX_HOLDOUT} : son calcul a changé, la prévision ne lit que les "
-        "campagnes calculées comme la dernière. " if CAL.TAUX_HOLDOUT not in (None, PV.HOLDOUT) else ". ") + "Chaque fourchette est calculée séparément : les trois parts de terminales n'ont pas à "
+        "du repère de « Où je me situe ». " + CAL.taux_phrase() + "Un indicateur dont le calcul a changé à la dernière campagne "
+        "n'a pas de fourchette tant qu'il n'a pas deux campagnes calculées de la même façon. Chaque fourchette est calculée séparément : les trois parts de terminales n'ont pas à "
         "faire 100 % ensemble. C'est une estimation, pas un chiffre officiel, et jamais une chance d'admission."),
     "repere": (
         f"Repère pour la prochaine campagne : deux fourchettes et une stabilité, calculées sur les campagnes {config.years_a()}. "
@@ -415,9 +415,8 @@ METHODOLOGY = {
         f"à 80 % : la méthode a été réglée sur {CAL.CALIBRATION_TARGETS[0]} et {CAL.CALIBRATION_TARGETS[1]}, puis testée sur {CAL.HOLDOUT} sans l'avoir vue ; la part des vraies "
         f"valeurs {CAL.HOLDOUT} tombées dans leur fourchette est affichée telle quelle. Les fourchettes sont plus larges pour les "
         "petites formations et pour celles qui ont peu d'historique. " + (
-            f"Le taux d'accès a changé de calcul : sa fourchette est testée sur {CAL.TAUX_HOLDOUT}, la dernière campagne calculée "
-            "comme la précédente, et ne lit que les campagnes calculées comme la dernière ; la stabilité des zones est mesurée de "
-            "la même façon, sans traverser ce changement. " if CAL.TAUX_HOLDOUT not in (None, CAL.HOLDOUT) else "") + "La stabilité dit dans combien de cas comparables la zone "
+            CAL.taux_phrase() + "La stabilité des zones est mesurée de la même façon, sans traverser ce changement. "
+            if CAL.taux_phrase() else "") + "La stabilité dit dans combien de cas comparables la zone "
         "(sécurité, cible, ambitieux, hors profil) a été confirmée l'année suivante ; elle est mesurée avec la même lecture "
         "que la zone affichée pour le bac général (part des admis bac général encadrée par les chiffres publiés). Ce ne sont pas des chances d'admission : "
         "les données publiques ne donnent pas les mentions des candidats, seulement celles des admis."),

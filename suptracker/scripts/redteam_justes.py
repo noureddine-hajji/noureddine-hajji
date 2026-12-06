@@ -52,7 +52,7 @@ from suptracker import journey as JR  # noqa: E402  the REAL journey: oracles ne
 CHECKS = []
 STATIC = ROOT / "suptracker" / "static"
 MODS = {"calibration": "calibration.py", "rupture": "rupture.py", "doublettes": "doublettes.py", "semblables": "semblables.py",
-        "prevision": "prevision.py", "seo": "seo.py"}
+        "prevision": "prevision.py", "seo": "seo.py", "chiffres": "chiffres.py"}
 TAUX, RANGS = "taux_acces_ens", "rang_dernier_appele"
 TOL = 1.0                        # the stated rule (« le taux est publié en nombre entier »), typed here on purpose
 SMALL, FRAGILE_N, STRATE_MIN = 10, 20, 100
@@ -141,26 +141,34 @@ def report_rows(c: Ctx):
     if not c.has("core", "rapport"):
         return []
     return c.memo("reports", lambda: c.con.execute("""
-        SELECT r.session, r.cod_aff_form, r.confirmes, r.en_position, r.n_formations, r.recoupe, f.taux_acces_ens, l.lineage_id
+        SELECT r.session, r.cod_aff_form, r.confirmes, r.en_position, r.n_formations, r.recoupe, f.taux_acces_ens, l.lineage_id,
+               f.select_form
         FROM core.rapport r JOIN core.formation_year f USING (session, cod_aff_form)
         LEFT JOIN core.lineage l USING (session, cod_aff_form)""").fetchall())
 
 
-def ref_mesure(c: Ctx) -> dict:
+def ref_mesure(c: Ctx, strate: str | None = None) -> dict:
+    """strate: None = every formation (>= 100 reports a campaign), "selective" / "non_selective" (>= 50)."""
     by = defaultdict(list)
-    for s, _cod, conf, pos, nf, rec, t, _lid in report_rows(c):
+    for s, _cod, conf, pos, nf, rec, t, _lid, sel in report_rows(c):
+        if strate and (sel == "formation sélective") != (strate == "selective"):
+            continue
         if rec and nf == 1 and conf and conf > 0 and pos is not None and pos <= conf and t is not None:
             by[s].append(t - 100.0 * pos / conf)
-    return {s: (len(v), sum(abs(g) <= TOL for g in v) / len(v), sum(v) / len(v)) for s, v in by.items() if len(v) >= 100}
+    return {s: (len(v), sum(abs(g) <= TOL for g in v) / len(v), sum(v) / len(v)) for s, v in by.items() if len(v) >= (50 if strate else 100)}
 
 
 def ref_memes(c: Ctx, depuis: int):
     a = {}
-    for s, _cod, conf, pos, nf, rec, t, lid in report_rows(c):
+    for s, _cod, conf, pos, nf, rec, t, lid, _sel in report_rows(c):
         if rec and nf == 1 and conf and conf > 0 and pos is not None and pos <= conf and t is not None and lid is not None:
             a.setdefault(lid, {})[s] = (100.0 * pos / conf, t)
     pairs = [(v[depuis][0] - v[depuis - 1][0], v[depuis][1] - v[depuis - 1][1]) for v in a.values() if depuis in v and depuis - 1 in v]
     return (len(pairs), sum(p[0] for p in pairs) / len(pairs), sum(p[1] for p in pairs) / len(pairs)) if len(pairs) >= 100 else None
+
+
+def inside_any(ind: str) -> bool:
+    return any(min(CFG.YEARS) < y <= max(CFG.YEARS) for y in CFG.RUPTURES.get(ind, ()))
 
 
 def ref_rangs(c: Ctx) -> dict:
@@ -190,8 +198,15 @@ def cj1(c: Ctx):
     if not c.has("mart", "rupture"):
         bad.append("mart.rupture missing: run the data workflow on the branch")
     else:
-        st = {(i, s): (n, e, d) for i, s, n, e, d in c.con.execute("SELECT indicator, session, n, egal, ecart FROM mart.rupture").fetchall()}
-        want = {**{(TAUX, s): v for s, v in ref.items()}, **{(RANGS, s): v for s, v in rr.items()}} if CFG.RUPTURES.get(TAUX) else {}
+        st = {(i, s) if k == "toutes" else (i, s, k): (n, e, d)
+              for i, s, n, e, d, k in c.con.execute("SELECT indicator, session, n, egal, ecart, strate FROM mart.rupture").fetchall()}
+        par = {k: ref_mesure(c, k) for k in ("selective", "non_selective")}
+        for k in par:                                   # the module's own stratified measure
+            gk = {m["session"]: (m["n"], m["egal"], m["ecart"]) for m in R.mesure(c.con, k)}
+            if set(gk) != set(par[k]) or any(gk[x][0] != par[k][x][0] or not close(gk[x][1], par[k][x][1], 1e-9) or not close(gk[x][2], par[k][x][2], 1e-6) for x in gk):
+                bad.append(("mesure par sélectivité", k, sorted(gk.items())[:2], sorted(par[k].items())[:2]))
+        want = {**{(TAUX, s): v for s, v in ref.items()}, **{(RANGS, s): v for s, v in rr.items()},
+                **{(TAUX, s, k): v for k, m in par.items() for s, v in m.items()}} if CFG.RUPTURES.get(TAUX) else {}
         if set(st) != set(want) or any(st[k][0] != want[k][0] or not close(st[k][1], want[k][1], 1e-9) for k in want):
             bad.append(("stored", len(st), len(want)))
         served = R.served(c.con)
@@ -215,6 +230,22 @@ def cj1(c: Ctx):
                 bad.append(("avant from nothing", ind))
             if (d in src) != bool(x.get("apres")) or (d in src and (x["apres"]["n"] != src[d][0] or not close(x["apres"]["egal"], src[d][1], 1e-9))):
                 bad.append(("apres", ind, x.get("apres")))
+            if ind == TAUX:
+                # both strata or none: each needs the campaign of the break AND a campaign before it
+                both = all(d in par[k] and any(s < d for s in par[k]) for k in par)
+                if both != ("strates" in x):
+                    bad.append(("strata served", both, sorted(x)))
+                for k in par if both else ():
+                    bef = [(s, v) for s, v in par[k].items() if s < d]
+                    nb = sum(v[0] for _, v in bef)
+                    g = x["strates"][k]["avant"]
+                    if g["n"] != nb or not close(g["egal"], sum(v[1] * v[0] for _, v in bef) / nb, 1e-9) or not close(g["ecart"], sum(v[2] * v[0] for _, v in bef) / nb, 1e-6):
+                        bad.append(("stratum before", k, g))
+        # the three shares among the candidates « en position » are declared with the rate (elite red team)
+        for col in ("generale", "techno", "pro"):
+            k = f"part_terminale_{col}_en_position_admis_pp"
+            if tuple(CFG.RUPTURES.get(k, ())) != tuple(CFG.RUPTURES.get(TAUX, ())) or (CFG.RUPTURES.get(TAUX) and inside_any(k) and k not in served):
+                bad.append(("share en position not declared like the rate", k))
     if "RUPT.served(_con().cursor())" not in c.py["api.py"].split("def meta(")[1].split("\n\n\n")[0]:
         bad.append("META does not serve the measure")
     if "rupture.build(con)" not in c.py["build.py"] or c.py["build.py"].index("rupture.build(con)") > c.py["build.py"].index("calibration.build_calibration(con)"):
@@ -229,6 +260,13 @@ def cj1(c: Ctx):
                 bad.append(("the campaigns before look like the campaign after", prev))
             if d not in rr or rr[d][1] < 0.95 or not all(v[1] < 0.5 for s, v in rr.items() if s < d):
                 bad.append(("declared break not supported by the ranks", sorted(rr.items())))
+        # elite red team: the effect is not the same for every formation, and the page must say so. Non-selective formations:
+        # the official rate already was the report's figure before; selective ones: it was not
+        par = {k: ref_mesure(c, k) for k in ("selective", "non_selective")}
+        for d in CFG.RUPTURES.get(TAUX, ()):
+            ns, se = [v for s, v in par["non_selective"].items() if s < d], [v for s, v in par["selective"].items() if s < d]
+            if ns and se and (min(v[1] for v in ns) > 0.9) != ("surtout les formations sélectives" in R.phrase(R.served(c.con).get(TAUX))):
+                bad.append(("the sentence does not follow the strata", ns, se))
         ys = sorted(rr)
         for a, b in zip(ys, ys[1:]):
             if b == a + 1 and same_calc(RANGS, a, b) and abs(rr[b][1] - rr[a][1]) >= 0.2:
@@ -367,6 +405,27 @@ def cj2(c: Ctx):
     for (t,) in sp:
         if any(not same_calc(TAUX, a, b) or b not in tr for a, b in json.loads(t or "[]")):
             bad.append(("stability measured across the break", t))
+    # prévision: no error or history across the break for ANY declared indicator; no range from fewer than MIN_HIST campaigns
+    from suptracker import prevision as PVR
+    P = c.mod("prevision")
+    pdata = c.memo("pdata", lambda: PVR.load(c.con))
+    for col in [x for x, _k, _g in PVR.INDICATORS if x in CFG.RUPTURES and x != TAUX]:
+        for y in CFG.RUPTURES[col]:
+            if y in CFG.YEARS and any(P.errors(pdata, col, y, p) for p in P.PREDICTORS):
+                bad.append(("prévision error across the break", col, y))
+        for years in list(pdata.values())[:3000]:
+            for target in (latest + 1, latest):
+                want = [years[s][col] for s in sorted(years) if s < target and years[s][col] is not None and same_calc(col, s, target - 1)]
+                if P.history(years, col, target)[0] != want:
+                    bad.append(("prévision history", col, target))
+                    break
+            if len(bad) > 5:
+                break
+        if c.has("mart", "prevision") and latest == max(CFG.YEARS):
+            n_ok = sum(1 for s in CFG.YEARS if same_calc(col, s, latest))
+            n = c.con.execute("SELECT count(*) FROM mart.prevision WHERE indicator = ?", [col]).fetchone()[0]
+            if n and n_ok < PVR.MIN_HIST:
+                bad.append(("a range served from one campaign of the new calculation", col, n))
     # prévision: the access rate carries its own test campaign
     if c.has("mart", "prevision_report"):
         r = c.con.execute("SELECT holdout FROM mart.prevision_report WHERE indicator = ?", [TAUX]).fetchone()
@@ -484,7 +543,7 @@ def cj4(c: Ctx):
     lines = CA.bac_lines(c.con)
     codes = [r[0] for r in c.con.execute("""SELECT cod_aff_form FROM core.formation_year fy WHERE session = ?
         AND (nb_voe_pp_bt + coalesce(nb_voe_pc_bt, 0)) >= 20 AND (nb_voe_pp_bp + coalesce(nb_voe_pc_bp, 0)) >= 20 AND taux_acces_ens IS NOT NULL
-        AND prop_tot_bt > 0 AND prop_tot_bp > 0 ORDER BY hash(cod_aff_form) LIMIT 40""", [latest]).fetchall()]
+        AND prop_tot_bt > 0 AND prop_tot_bp > 0 ORDER BY hash(cod_aff_form) LIMIT 60""", [latest]).fetchall()]
     cases, want = [], []
     for cod in codes:
         ser = D.series(c.con, cod)
@@ -498,9 +557,18 @@ def cj4(c: Ctx):
                 bad.append(("search card", cod, s, b.get("taux"), w))
             d = TP.payload(c.con, cod, latest)
             d["doublettes"] = {**d["doublettes"], "series": ser}
-            if not (d["rapport"] and ((d["rapport"].get("doublettes") or {}).get(s))):
-                cases.append((d, {"serie": s, "mention": "ab", "statut": "terminale"}))
-                want.append((cod, s, w1, ser[s]["taux"]))
+            # elite red team: where the formation's own report publishes the route's total (the search card's figure),
+            # L'essentiel shows THAT figure; a masked table or no report = the estimate. No `voie` in the profile: no own line
+            pub = b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None
+            d["bacs"] = (lines.get(cod) or {}).get("bacs")
+            cases.append((d, {"serie": s, "mention": "ab", "statut": "terminale"}))
+            want.append((cod, s, b["taux"] if pub else w1, "rapport_bac" if pub else "voie"))
+            if pub:                                       # the same total under a masked table (crafted): never read
+                cases.append(({**d, "bacs": {**d["bacs"], s: {**b, "masque": True}}}, {"serie": s, "mention": "ab", "statut": "terminale"}))
+                want.append((cod, s, w1, "voie"))
+            if not pub:                                   # and the same page without the search card's lines: the estimate
+                cases.append(({**d, "bacs": None}, {"serie": s, "mention": "ab", "statut": "terminale"}))
+                want.append((cod, s, w1, "voie"))
     # the zone's rate: journey.stage2 for the route, the same formations
     for s, i in (("bt", 1), ("bp", 2)):
         for cod in codes[:12]:
@@ -514,13 +582,22 @@ def cj4(c: Ctx):
     out = TP.run_cases(c.js, cases)
     if out is None or isinstance(out, str):
         return False, f"node: {str(out)[:300]}"
-    for (cod, s, w, prop), o in zip(want, out):
+    seen = set()
+    for (cod, s, w, src), o in zip(want, out):
         pr = o["pr"] or {}
-        if pr.get("source") != "voie" or not close(pr.get("taux"), w, 1e-9):
-            bad.append(("L'essentiel", cod, s, pr.get("taux"), w, prop))
-        if "taux de proposition de cette formation" in (o.get("tile") or ""):
-            bad.append(("the tile still names a proposal rate", cod))
-    return not bad, f"{len(cases)} route cases, {len(codes)} formations; problems {bad[:3]}"
+        seen.add(src)
+        if pr.get("source") != src or not close(pr.get("taux"), w, 1e-9):
+            bad.append(("L'essentiel", cod, s, pr.get("source"), pr.get("taux"), src, w))
+        tile = o.get("tile") or ""
+        if "taux de proposition de cette formation" in tile or ("estim-tag" in tile) != (src == "voie") or (src == "rapport_bac" and "publié" not in tile):
+            bad.append(("the tile's source", cod, src, tile[-200:]))
+        # the card opens on the same figure
+        lead = re.search(r'<strong class="pr-lead-v">([0-9][0-9\u202f ,.]*) %</strong>', o.get("card") or "")
+        if w is not None and w > 0 and (not lead or abs(float(lead.group(1).replace("\u202f", "").replace(" ", "").replace(",", ".")) - w) > 0.051):
+            bad.append(("« Selon votre bac » opens on another figure", cod, s, lead and lead.group(1), w))
+    if c.real and seen != {"voie", "rapport_bac"}:
+        bad.append(("sources not all exercised", seen))
+    return not bad, f"{len(cases)} route cases ({sorted(seen)}), {len(codes)} formations; problems {bad[:3]}"
 
 
 # ------------------------------------------------------------------------------------------------------ CJ5 strata
@@ -576,7 +653,7 @@ def ref_strates(c: Ctx) -> dict:
     return {k: (n, ok / n) for k, (n, ok) in out.items() if n}
 
 
-STRATE_JS = ("solideDef", "solideStab", "STRATE_VOIE", "solideStrates", "solideNote")
+STRATE_JS = ("RUPT_TAUX", "ruptureOf", "solideDef", "solideStab", "STRATE_VOIE", "solideStrates", "solideNote")
 
 
 @check("CJ5 the stability of a « sécurité solide » per bac route and selectivity is measured, served above the threshold, printed")
@@ -616,25 +693,28 @@ def cj5(c: Ctx):
         {"serie": "bt", "selective": True, "n": 150, "taux": 0.718}, {"serie": "bp", "selective": False, "n": 0, "taux": 0.5}]}}
     pre = PRE + "const ZONE_RULES = {securite_access: 70, securite_cdf: 0.5}; const SMALL_COHORT = 10;\n"
     out = node(c.js, STRATE_JS, "[solideStrates('bg'), solideStrates('bt'), solideStrates('bp'), solideNote('bt', true), solideNote('bg', true)]", meta, pre)
-    if "92 sur 100 dans les formations non sélectives" not in out[0] or "79 sur 100 dans les formations sélectives" not in out[0]:
+    if "92 fois sur 100 dans les formations non sélectives" not in out[0] or "79 fois sur 100 dans les formations sélectives" not in out[0]:
         bad.append(("bac général strata", out[0]))
-    if "72 sur 100 dans les formations sélectives" not in out[1] or "non sélectives" in out[1] or "Bac technologique" not in out[1] or "2023 → 2024" not in out[1]:
+    if "72 fois sur 100 dans les formations sélectives" not in out[1] or "non sélectives" in out[1] or "Bac technologique" not in out[1] or "2023 → 2024" not in out[1]:
         bad.append(("bac techno strata", out[1]))
-    if out[2] != "" or "72 sur 100" not in out[3] or "92 sur 100" not in out[4]:
+    if out[2] != "" or "72 fois sur 100" not in out[3] or "92 fois sur 100" not in out[4]:
         bad.append(("unmeasured stratum printed or note empty", out[2:]))
     none = node(c.js, STRATE_JS, "[solideStrates('bg'), solideStrates('bt')]", {"solide": {"n": 5, "taux": 0.8, "transitions": []}}, pre)
     if none != ["", ""]:
         bad.append(("printed without a measure", none))
-    if re.search(r"\b\d{2} sur 100 dans les formations", top(c.js, "solideStrates")):
+    if re.search(r"\b\d{2} (fois )?sur 100 dans les formations", top(c.js, "solideStrates")):
         bad.append("a typed stability")
     return not bad, f"strata {sorted((k, v[0], round(v[1], 3)) for k, v in ref.items())}; problems {bad[:3]}"
 
 
 # ------------------------------------------------------------------------------------------------------ CJ6 the page
-def meta_rupt(depuis=2025, with_measure=True):
+def meta_rupt(depuis=2025, with_measure=True, strates=True):
     m = {"session": depuis, "n": 10865, "egal": 0.9871, "ecart": -0.02}
     b = {"n": 412, "sessions": [depuis - 1], "egal": 0.609, "ecart": 3.668}
     r = {"depuis": depuis, "mesure": [m], "memes": None, "apres": m if with_measure else None, "avant": b if with_measure else None}
+    if with_measure and strates:
+        r["strates"] = {"selective": {"apres": m, "avant": {"n": 352, "sessions": [depuis - 1], "egal": 0.5483, "ecart": 4.283}},
+                        "non_selective": {"apres": m, "avant": {"n": 60, "sessions": [depuis - 1], "egal": 0.9667, "ecart": 0.059}}}
     return {"years": [depuis - 3, depuis - 2, depuis - 1, depuis], "ruptures": {TAUX: r, RANGS: {"depuis": depuis, "apres": None, "avant": None}}}
 
 
@@ -678,20 +758,63 @@ def cj6(c: Ctx):
         bad.append("sparkline")
     # ruptureTxt is rupture.phrase on the same measure
     R = c.mod("rupture")
-    if out["txt"] != R.phrase(meta["ruptures"][TAUX]) or "98,7 %" not in out["txt"] or "3,7 points" not in out["txt"]:
-        bad.append(("twin sentence", out["txt"][-160:], R.phrase(meta["ruptures"][TAUX])[-160:]))
+    if out["txt"] != R.phrase(meta["ruptures"][TAUX]) or "98,7 %" not in out["txt"] or "55 % des 352 formations sélectives" not in out["txt"] \
+            or "4,3 points" not in out["txt"] or "97 % des 60 formations non sélectives" not in out["txt"]:
+        bad.append(("twin sentence", out["txt"][-200:], R.phrase(meta["ruptures"][TAUX])[-200:]))
+    # one stratum unmeasured: the pooled figures, never one stratum alone
+    m1 = meta_rupt(strates=False)
+    one = node(c.js, RUPT_NAMES, "ruptureTxt()", m1, CHART_PRE)
+    if one != R.phrase(m1["ruptures"][TAUX]) or "61 % des 412 formations comparées" not in one or "3,7 points" not in one or "sélectives" in one:
+        bad.append(("pooled sentence", one[-200:]))
     bare = node(c.js, RUPT_NAMES, "[ruptureTxt(), ruptureNote([2024, 2025])]", meta_rupt(with_measure=False), CHART_PRE)
-    if "Constat" in bare[0] or "%" in bare[0] or bare[0] != R.phrase(meta_rupt(with_measure=False)["ruptures"][TAUX]) or "À partir de 2025" not in bare[1]:
+    if "constat" in bare[0] or "%" in bare[0] or bare[0] != R.phrase(meta_rupt(with_measure=False)["ruptures"][TAUX]) or "À partir de 2025" not in bare[1]:
         bad.append(("without a measure", bare))
     if node(c.js, RUPT_NAMES, "[ruptureTxt(), ruptureNote([2024, 2025]), ruptureCut([2024, 2025])]", {"years": ys}, CHART_PRE) != ["", "", -1]:
         bad.append("something printed with no break served")
+    # the repère note: the rate's own calibration and test campaigns, whenever they are not the others'; hostile values
+    cal = {"target": 2026, "level": 0.8, "holdout": 2025, "calibration": [2023, 2024], "coverage": {"taux": {"coverage": 0.816}, "cdf": {"coverage": 0.765}}}
+    rn = node(c.js, ("repereNote",), "[" + ", ".join(f"repereNote({json.dumps({**cal, **x})})" for x in (
+        {"taux": {"holdout": 2024, "calibration": [2023], "ruptures": [2025]}},
+        {"holdout": 2026, "calibration": [2024, 2025], "target": 2027, "taux": {"holdout": 2026, "calibration": [2023, 2024], "ruptures": [2025]}},
+        {"taux": {"holdout": 2024, "calibration": [2023], "ruptures": "x"}}, {"taux": {"holdout": 2024, "calibration": None, "ruptures": []}},
+        {"taux": {"holdout": 2025, "calibration": [2023, 2024], "ruptures": [2025]}})) + "]", {}, PRE + "const tip = () => '';\n")
+    if "réglée sur 2023, puis testée sur 2024 (82 % dans la fourchette), avant ce changement" not in rn[0] or "depuis 2025" not in rn[0]:
+        bad.append(("repère note", rn[0][-260:]))
+    if "réglée sur 2023-2024, puis testée sur 2026" not in rn[1] or "avant ce changement" in rn[1]:
+        bad.append(("repère note once a campaign is added", rn[1][-260:]))
+    if any("changé de calcul" in x or "Infinity" in x or "NaN" in x for x in rn[2:]):
+        bad.append(("repère note on malformed or ordinary values", rn[2:]))
     # where both sides are shown
-    need = {"accesEvolutionCard": ("cut: true", "ruptureNote(xs", "{ band: band.values.some(Boolean) ? band : null, ranges, cut }"),
+    # elite red team: every chart of the page either passes a cut or is listed here with what it plots (no declared indicator)
+    NO_BREAK = {"doubletteCharts": 1,          # the published proposal rates per bac route (counts, no change of calculation)
+                "demandeEvolutionCard": 1,     # vœux per place
+                "timingEvolutionCard": 1,      # the three published timing shares
+                "mentionEvolutionCard": 1,     # shares of admits by mention
+                "viewEvolution": 1,            # who the admits are (scholarship holders, girls, same académie)
+                "obsTrend": 1}                 # vœux per place per type
+    calls = defaultdict(lambda: [0, 0])
+    fn = None
+    for line in c.js.splitlines():
+        m = re.match(r"(?:async )?function (\w+)\(", line)
+        if m:
+            fn = m.group(1)
+        for call in re.finditer(r"lineChart\((?!years, series, \{ yMax = 100)", line):
+            if fn == "lineChart":
+                continue
+            args = line[call.start(): line.find("}", line.find(")}", call.start())) + 1 if ")}" in line[call.start():] else len(line)]
+            calls[fn][0 if re.search(r"\bcut\b", args[:400]) else 1] += 1
+    plain = {k: v[1] for k, v in calls.items() if v[1]}
+    if plain != NO_BREAK:
+        bad.append(("a chart without a cut that is not listed", plain))
+    need = {"accesEvolutionCard": ("cut: true", "ruptureNote(xs", "{ band: band.values.some(Boolean) ? band : null, ranges, cut }",
+                                   '"6 4", cut: true, values: pad(col("part_terminale_generale_en_position_admis_pp"))'),
+            "doubletteCharts": ("cut: cutD > 0", "lineChart(years, lines, { cut: cutD })", "cutD > 0 ? ruptureNote(years, RUPT_TAUX"),
+            "appelCard": ("ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS",),
             "appelEvolutionCard": ("cut: true", "ruptureNote(years, RUPT_RANGS)", "cut: ruptureCut(years, RUPT_RANGS)"),
             "voieEvolutionCard": ("ruptureNote(years, RUPT_TAUX", "route[i].acces"),
             "viewCompare": ("cut: ruptureCut(years)", "ruptureNote(years)"),
             "viewObservatoire": ("obsCut > 0 ?", "ruptureNote(d.sessions)"),
-            "previsionCard": ("i.holdout || p.holdout", "rupt.rupture"), "repereNote": ("cal.taux.holdout",)}
+            "previsionCard": ("i.holdout || p.holdout", "rupt.rupture", "Test sur une campagne non vue"), "repereNote": ("cal.taux.holdout",)}
     for fn, parts in need.items():
         body = top(c.js, fn)
         for p in parts:
@@ -724,8 +847,10 @@ def cj7(c: Ctx):
     js_parts = [top(c.js, n) for n in ("ruptureTxt", "ruptureNote", "solideStrates")] + [re.search(r"^const RUPT_WHAT = .*$", c.js, re.M).group(0),
                                                                                          re.search(r"^const BASE_ACCES_BG = .*$", c.js, re.M).group(0)]
     for t in texts:
-        if "le ministère ne l'a pas annoncé" not in t and "Constat" in t:
-            bad.append("the measure without « le ministère ne l'a pas annoncé »")
+        if "nous n'avons pas trouvé d'annonce du ministère" not in t and "constat" in t:
+            bad.append("the measure without « nous n'avons pas trouvé d'annonce »")
+        if re.search(r"le ministère (ne l'a pas|n'a rien) annoncé", t):
+            bad.append("a typed negative about the ministry")
     for t in texts + js_parts:
         if re.search(r"\bchances?\b", t, re.I) or TU.search(re.sub(r"`[^`]*\$\{[^}]*\}", " ", t)) and "votre" not in t and False:
             bad.append(("chance", t[:80]))
@@ -738,10 +863,32 @@ def cj7(c: Ctx):
         if re.search(r"(?<![\w.])20[2-3]\d(?![\w.])", re.sub(r"#.*", "", body)):
             bad.append(("typed year in", name))
     api = c.py["api.py"]
-    for part in ('config.RUPTURES.get("taux_acces_ens", ())', "CAL.TAUX_HOLDOUT not in (None, PV.HOLDOUT)", "CAL.TAUX_HOLDOUT not in (None, CAL.HOLDOUT)",
-                 "C'est un constat fait sur les données, le ministère ne l'a pas annoncé."):
+    for part in ('config.RUPTURES.get("taux_acces_ens", ())', "nous n'avons pas trouvé d'annonce du ministère."):
         if part not in api:
             bad.append(("method text", part[:50]))
+    if api.count("CAL.taux_phrase()") < 3 or "PV.CAL.taux_phrase()" not in c.py["glossary.py"] or "arrêté en juillet" in api or "souvent plus haut" in api:
+        bad.append("the method texts or the glossary do not read the rate's own calibration, or type a claim")
+    # the sentence follows the constants: today, and once a campaign is added (the rate tested on the new hold-out, its
+    # ranges still set before the change)
+    K = c.mod("calibration")
+    now = K.taux_phrase()
+    brk = [y for y in CFG.RUPTURES.get(TAUX, ()) if min(CFG.YEARS) < y <= max(CFG.YEARS)]
+    if brk and K.TAUX_HOLDOUT is not None and (K.TAUX_HOLDOUT != K.HOLDOUT or tuple(K.TAUX_CALIB) != tuple(K.CALIBRATION_TARGETS)):
+        want = f"réglée sur {' et '.join(map(str, K.TAUX_CALIB))}, puis testée sur {K.TAUX_HOLDOUT}"
+        if want not in now or (K.TAUX_HOLDOUT < max(brk)) != ("avant ce changement" in now) or f"depuis {max(brk)}" not in now:
+            bad.append(("the rate's sentence", now))
+        K.HOLDOUT, K.TAUX_HOLDOUT, K.TAUX_CALIB, K.CALIBRATION_TARGETS = max(brk) + 1, max(brk) + 1, (max(brk) - 2, max(brk) - 1), (max(brk) - 1, max(brk))
+        nxt = K.taux_phrase()
+        if f"réglée sur {max(brk) - 2} et {max(brk) - 1}, puis testée sur {max(brk) + 1}" not in nxt or "avant ce changement" in nxt:
+            bad.append(("the rate's sentence once a campaign is added", nxt))
+        K.TAUX_CALIB = K.CALIBRATION_TARGETS
+        if K.taux_phrase():
+            bad.append("the rate's sentence printed when its calibration is the others'")
+    elif now:
+        bad.append(("a sentence with nothing to say", now))
+    ch = c.mod("chiffres")
+    if bool(brk) != ("n'est plus calculé de la même façon depuis" in ch.page()) or (brk and str(max(brk)) not in ch.rupture_ligne()):
+        bad.append("the trust page « Nos chiffres » does not say the change of calculation")
     if "taux de proposition des bacheliers généraux de cette formation" in c.js or "taux de proposition de cette formation (effectifs publiés)" in c.js:
         bad.append("an estimate still described from a proposal rate")
     return not bad, f"problems {bad[:3]}"
@@ -753,11 +900,18 @@ def mutants():
     cal, rup, dbl, sem, seo = ("src", "calibration"), ("src", "rupture"), ("src", "doublettes"), ("src", "semblables"), ("src", "seo")
     return [
         ("tolerance widened", rup, "TOLERANCE = 1.0", "TOLERANCE = 5.0", "CJ1"),
-        ("reports of several formations counted", rup, "WHERE r.recoupe AND r.n_formations = 1 AND r.confirmes > 0 AND r.en_position <= r.confirmes AND f.{TAUX} IS NOT NULL\n        GROUP BY 1",
-         "WHERE r.recoupe AND r.confirmes > 0 AND r.en_position <= r.confirmes AND f.{TAUX} IS NOT NULL\n        GROUP BY 1", "CJ1"),
+        ("reports of several formations counted", rup, "WHERE r.recoupe AND r.n_formations = 1 AND r.confirmes > 0 AND r.en_position <= r.confirmes AND f.{TAUX} IS NOT NULL{sel}",
+         "WHERE r.recoupe AND r.confirmes > 0 AND r.en_position <= r.confirmes AND f.{TAUX} IS NOT NULL{sel}", "CJ1"),
+        ("strata not separated", rup, "f\" AND f.select_form IS DISTINCT FROM '{SELECTIVE}'\"", '""', "CJ1"),
+        ("forecast history across the break", ("src", "prevision"), " and CAL.config.meme_calcul(col, s, target - 1)]", "]", "CJ2"),
+        ("forecast errors across the break", ("src", "prevision"), "if not CAL.config.meme_calcul(col, target - 1, target):", "if False:", "CJ2"),
+        ("report total ignored for a bac", js, 'if (b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)) {', "if (false) {", "CJ4"),
+        ("masked report total read", js, 'if (b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)) {', 'if (b && b.source === "rapport" && Number.isFinite(b.taux)) {', "CJ4"),
+        ("pair chart joined across the break", js, "values: vals, marks, cut: cutD > 0,", "values: vals, marks,", "CJ6"),
+        ("call card without the note", js, '${ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS, "ne comparez pas les rangs et la part de la liste appelée de part et d\'autre")}', "", "CJ6"),
         ("gap sign flipped", rup, "avg(f.{TAUX} - 100.0 * r.en_position / r.confirmes) AS ecart", "avg(100.0 * r.en_position / r.confirmes - f.{TAUX}) AS ecart", "CJ1"),
         ("ranks: first group only", rup, 'rg = " + ".join(f"coalesce(ran_grp{g}, 0)" for g in (1, 2, 3))', 'rg = "coalesce(ran_grp1, 0)"', "CJ1"),
-        ("before pooled unweighted", rup, '"egal": sum(m["egal"] * m["n"] for m in avant) / sum(m["n"] for m in avant),', '"egal": sum(m["egal"] for m in avant) / len(avant),', "CJ1"),
+        ("before pooled unweighted", rup, '"egal": sum(m["egal"] * m["n"] for m in avant) / n,', '"egal": sum(m["egal"] for m in avant) / len(avant),', "CJ1"),
         ("served break typed", rup, "        depuis = max(inside)\n", "        depuis = 2024\n", "CJ1"),
         ("META without the break", ("py", "api.py"), '"ruptures": RUPT.served(_con().cursor()),', '"ruptures": {},', "CJ1"),
         ("errors across the break", cal, "    measurable = config.meme_calcul(TAUX, target - 1, target)\n", "    measurable = True\n", "CJ2"),
@@ -789,8 +943,8 @@ def mutants():
         ("strata by the next campaign's selectivity", cal, 'k = (serie, bool(prev["selective"]))', 'k = (serie, bool(nxt["selective"]))', "CJ5"),
         ("techno zone without the 20-candidate rule", cal, '        if (last["candidats"][serie] or 0) < J.MIN_SERIES_CANDIDATES:\n            return None\n', "", "CJ5"),
         ("thin strata served", cal, "if n and n >= STRATE_MIN and rate is not None]", "if n and rate is not None]", "CJ5"),
-        ("stratum typed on the page", js, 'return x ? `${Math.round(100 * x.taux)} sur 100 dans les formations', 'return x ? `90 sur 100 dans les formations', "CJ5"),
-        ("another bac's stratum printed", js, "S.strates.filter((x) => x && x.serie === v && Number.isFinite(x.taux)", "S.strates.filter((x) => x && Number.isFinite(x.taux)", "CJ5"),
+        ("stratum typed on the page", js, 'return x ? `${Math.round(100 * x.taux)} fois sur 100 dans les formations', 'return x ? `90 fois sur 100 dans les formations', "CJ5"),
+        ("another bac's stratum printed", js, "S.strates.filter((x) => x && x.serie === v && typeof", "S.strates.filter((x) => x && typeof", "CJ5"),
         ("chart joins across the break", js, "      if (s.cut && i === cut) pen = false;", "      if (false) pen = false;", "CJ6"),
         ("no upright", js, 'g += `<line class="evo-cut"', 'if (false) g += `<line class="evo-cut"', "CJ6"),
         ("access chart without the cut", js, "{ band: band.values.some(Boolean) ? band : null, ranges, cut }", "{ band: band.values.some(Boolean) ? band : null, ranges }", "CJ6"),
@@ -803,8 +957,8 @@ def mutants():
         ("comparator joined", js, "lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}", "lineChart(years, series)}", "CJ6"),
         ("history table silent", js, "</table></div>${ruptureNote(d.history.map((h) => h.session))}</div>`],", "</table></div></div>`],", "CJ6"),
         ("indexable arrow across", seo, "    if cut is None:\n        return _arrow(", "    if True:\n        return _arrow(", "CJ6"),
-        ("an announcement", rup, "(le ministère ne l'a pas annoncé)", "(le ministère l'a annoncé)", "CJ7"),
-        ("method text silent", ("py", "api.py"), "C'est un constat fait sur les données, le ministère ne l'a pas annoncé.", "", "CJ7"),
+        ("an announcement", rup, "nous n'avons pas trouvé d'annonce du ", "le ministère a annoncé ce changement. Le ", "CJ7"),
+        ("method text silent", ("py", "api.py"), "C'est notre constat, fait sur les données : nous n'avons pas trouvé d'annonce du ministère.", "", "CJ7"),
         ("estimate described from a proposal rate", js, 'const BASE_ACCES_BG = "taux d\'accès estimé des bacheliers généraux dans cette formation, c\'est-à-dire le taux d\'accès officiel ajusté à ce bac";',
          'const BASE_ACCES_BG = "taux de proposition des bacheliers généraux de cette formation";', "CJ7"),
     ]

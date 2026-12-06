@@ -114,8 +114,12 @@ def node(prog: str, payload=None):
 def payload(con, cod: str, session: int) -> dict:
     """The parts of /api/formation the tile reads, for the page of (cod, session)."""
     cur = con.cursor()
+    from suptracker import carte as CA
+    latest = cur.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     return {"doublettes": DB.for_formation(cur, cod, session), "rapport": RP.for_formation(cur, cod, session),
-            "semblables": SB.for_formation(cur, cod, session), "record": {"cod_aff_form": cod, "session": session}}
+            "semblables": SB.for_formation(cur, cod, session), "record": {"cod_aff_form": cod, "session": session},
+            # sprint A3: the search card's rate per bac, as /api/formation serves it (latest campaign only)
+            "bacs": (CA.bac_lines(cur).get(cod) or {}).get("bacs") if session == latest else None}
 
 
 def build_cases(con, per_kind: int = 6) -> list[tuple[dict, dict]]:
@@ -212,6 +216,9 @@ def reference(d: dict, p: dict) -> dict:
         return next((t for t in trend or [] if t["session"] == session), None)
 
     def route():                                     # sprint A3: ONE bac figure, the route's estimated access (the zone's rate)
+        b = (d.get("bacs") or {}).get(p["serie"]) or {}       # ... after the report's own total for the route, when published
+        if b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None:
+            return {"kind": "publie", "source": "rapport_bac", "taux": b["taux"]}
         v = at((series.get(p["serie"]) or {}).get("trend"))
         return {"kind": "serie", "source": "voie", "taux": v["acces"]} if v and v.get("acces") is not None else {"kind": "aucun"}
 

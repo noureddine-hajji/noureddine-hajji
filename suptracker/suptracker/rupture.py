@@ -11,9 +11,13 @@ with at least MIN_RAPPORTS such reports:
     as a whole number);
   * `ecart`: the mean of (official rate - report figure), in points.
 
-Measured on the committed warehouse: 2025 = the report's figure on 99.9 % of formations; 2022-2024 = on about six in ten, the
-official rate standing above the report's by 3.7 to 7 points on average. The same formations seen in 2024 and 2025 (`memes`):
-their report figure rose while their official rate fell. The ministry announced nothing: the page says it is an observation.
+Measured on the committed warehouse: 2025 = the report's figure on 99.9 % of formations; 2024 = on six in ten, the official
+rate standing above the report's by 3.7 points on average. The same formations seen in 2024 and 2025 (`memes`): their report
+figure rose while their official rate fell. We found no announcement: the page says it is an observation of ours.
+
+Elite red team (2026-12-05): the effect is NOT the same for every formation. Measured apart per selectivity (`STRATES`), the
+official rate already was the report's figure for almost every NON-selective formation before the break; it moved for the
+selective ones. The break is declared for all (the last-called ranks changed for all), and the page prints both strata.
 
 What follows from a break (enforced where each figure is computed, red team CJ): no forecast error, range or zone stability is
 measured across it (calibration.py), a forecast reads only the campaigns calculated like the latest one, a chart does not join
@@ -27,6 +31,9 @@ TAUX = "taux_acces_ens"
 RANGS = "rang_dernier_appele"
 MIN_RAPPORTS = 100       # verified single-formation reports a campaign needs to be measured
 TOLERANCE = 1.0          # points: the official rate is published as a whole number
+MIN_STRATE = 50          # ... and a selectivity stratum of a campaign
+SELECTIVE = "formation sélective"
+STRATES = ("selective", "non_selective")
 
 
 def _has(con, schema: str, table: str) -> bool:
@@ -34,18 +41,20 @@ def _has(con, schema: str, table: str) -> bool:
                             [schema, table]).fetchone()[0])
 
 
-def mesure(con) -> list[dict]:
-    """Per campaign: reports compared, share equal to the official rate, mean gap (official - report)."""
+def mesure(con, strate: str | None = None) -> list[dict]:
+    """Per campaign: reports compared, share equal to the official rate, mean gap (official - report). `strate`: only the
+    selective ("selective") or the non-selective ("non_selective") formations, as the ministry files them that campaign."""
     if not _has(con, "core", "rapport"):
         return []
+    sel = {None: "", "selective": f" AND f.select_form = '{SELECTIVE}'", "non_selective": f" AND f.select_form IS DISTINCT FROM '{SELECTIVE}'"}[strate]
     rows = con.execute(f"""
         SELECT r.session, count(*) AS n,
                avg(CASE WHEN abs(f.{TAUX} - 100.0 * r.en_position / r.confirmes) <= {TOLERANCE} THEN 1.0 ELSE 0.0 END) AS egal,
                avg(f.{TAUX} - 100.0 * r.en_position / r.confirmes) AS ecart
         FROM core.rapport r JOIN core.formation_year f USING (session, cod_aff_form)
-        WHERE r.recoupe AND r.n_formations = 1 AND r.confirmes > 0 AND r.en_position <= r.confirmes AND f.{TAUX} IS NOT NULL
+        WHERE r.recoupe AND r.n_formations = 1 AND r.confirmes > 0 AND r.en_position <= r.confirmes AND f.{TAUX} IS NOT NULL{sel}
         GROUP BY 1 ORDER BY 1""").fetchall()
-    return [{"session": s, "n": n, "egal": e, "ecart": d} for s, n, e, d in rows if n >= MIN_RAPPORTS]
+    return [{"session": s, "n": n, "egal": e, "ecart": d} for s, n, e, d in rows if n >= (MIN_STRATE if strate else MIN_RAPPORTS)]
 
 
 def mesure_rangs(con) -> list[dict]:
@@ -82,26 +91,37 @@ def build(con) -> dict:
     """mart.rupture (one row per indicator and measured campaign) and mart.rupture_memes."""
     con.execute("CREATE SCHEMA IF NOT EXISTS mart")
     con.execute("""CREATE OR REPLACE TABLE mart.rupture (indicator VARCHAR, depuis INTEGER, session INTEGER, n INTEGER,
-        egal DOUBLE, ecart DOUBLE)""")
+        egal DOUBLE, ecart DOUBLE, strate VARCHAR)""")
     con.execute("""CREATE OR REPLACE TABLE mart.rupture_memes (indicator VARCHAR, depuis INTEGER, n INTEGER, rapport DOUBLE,
         officiel DOUBLE)""")
     out = {}
     for depuis in config.RUPTURES.get(TAUX, ()):
         ms = mesure(con)
-        con.executemany("INSERT INTO mart.rupture VALUES (?, ?, ?, ?, ?, ?)",
-                        [(TAUX, depuis, m["session"], m["n"], m["egal"], m["ecart"]) for m in ms] or [(None,) * 6])
+        par = {st: mesure(con, st) for st in STRATES}
+        con.executemany("INSERT INTO mart.rupture VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        [(TAUX, depuis, m["session"], m["n"], m["egal"], m["ecart"], st)
+                         for st, rows in (("toutes", ms), *par.items()) for m in rows] or [(None,) * 7])
         con.execute("DELETE FROM mart.rupture WHERE indicator IS NULL")
         mm = memes(con, depuis)
         if mm:
             con.execute("INSERT INTO mart.rupture_memes VALUES (?, ?, ?, ?, ?)", [TAUX, depuis, mm["n"], mm["rapport"], mm["officiel"]])
-        out[depuis] = {"mesure": ms, "memes": mm}
+        out[depuis] = {"mesure": ms, "memes": mm, "strates": par}
     for depuis in config.RUPTURES.get(RANGS, ()):
         rs = mesure_rangs(con)
         if rs:
-            con.executemany("INSERT INTO mart.rupture VALUES (?, ?, ?, ?, ?, ?)",
-                            [(RANGS, depuis, m["session"], m["n"], m["egal"], m["ecart"]) for m in rs])
+            con.executemany("INSERT INTO mart.rupture VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            [(RANGS, depuis, m["session"], m["n"], m["egal"], m["ecart"], "toutes") for m in rs])
         out.setdefault(depuis, {})["rangs"] = rs
     return out
+
+
+def _cotes(ms: list[dict], depuis: int) -> tuple[dict | None, dict | None]:
+    """(the campaign of the break, the campaigns before pooled by their reports) of one list of measures."""
+    apres = next((m for m in ms if m["session"] == depuis), None)
+    avant = [m for m in ms if m["session"] < depuis]
+    n = sum(m["n"] for m in avant)
+    return apres, ({"n": n, "sessions": [m["session"] for m in avant], "egal": sum(m["egal"] * m["n"] for m in avant) / n,
+                    "ecart": sum(m["ecart"] * m["n"] for m in avant) / n} if avant else None)
 
 
 def served(con) -> dict:
@@ -113,21 +133,21 @@ def served(con) -> dict:
         if not inside:
             continue
         depuis = max(inside)
-        ms, mm = [], None
+        ms, mm, par = [], None, {}
         try:
-            ms = [{"session": s, "n": n, "egal": e, "ecart": d} for s, n, e, d in con.execute(
-                "SELECT session, n, egal, ecart FROM mart.rupture WHERE indicator = ? AND depuis = ? ORDER BY 1", [ind, depuis]).fetchall()]
+            for s, n, e, d, st in con.execute(
+                    "SELECT session, n, egal, ecart, strate FROM mart.rupture WHERE indicator = ? AND depuis = ? ORDER BY 1", [ind, depuis]).fetchall():
+                (ms if st == "toutes" else par.setdefault(st, [])).append({"session": s, "n": n, "egal": e, "ecart": d})
             r = con.execute("SELECT n, rapport, officiel FROM mart.rupture_memes WHERE indicator = ? AND depuis = ?", [ind, depuis]).fetchone()
             mm = {"n": r[0], "rapport": r[1], "officiel": r[2]} if r else None
         except Exception:  # noqa: BLE001 - warehouse built before sprint A3: the break is said without its measure
             pass
-        apres = next((m for m in ms if m["session"] == depuis), None)
-        avant = [m for m in ms if m["session"] < depuis]
-        out[ind] = {"depuis": depuis, "mesure": ms, "memes": mm, "apres": apres,
-                    # the campaigns before, pooled by their reports: the mean gap the page prints
-                    "avant": ({"n": sum(m["n"] for m in avant), "sessions": [m["session"] for m in avant],
-                               "egal": sum(m["egal"] * m["n"] for m in avant) / sum(m["n"] for m in avant),
-                               "ecart": sum(m["ecart"] * m["n"] for m in avant) / sum(m["n"] for m in avant)} if avant else None)}
+        apres, avant = _cotes(ms, depuis)
+        out[ind] = {"depuis": depuis, "mesure": ms, "memes": mm, "apres": apres, "avant": avant}
+        # per selectivity, only a stratum measured on both sides (the page prints the two, never one alone)
+        strates = {st: dict(zip(("apres", "avant"), _cotes(par.get(st, []), depuis))) for st in STRATES}
+        if all(x["apres"] and x["avant"] for x in strates.values()):
+            out[ind]["strates"] = strates
     return out
 
 
@@ -139,11 +159,19 @@ def phrase(r: dict | None) -> str:
     fr = lambda v, n=0: f"{v:.{n}f}".replace(".", ",")   # noqa: E731
     nb = lambda v: f"{v:,}".replace(",", "\u202f")         # noqa: E731
     s = (f"À partir de {d}, le taux d'accès publié par le ministère n'est plus calculé comme avant : les taux de {d} et ceux "
-         f"des campagnes précédentes ne se comparent pas.")
+         f"des campagnes précédentes ne se comparent pas directement.")
     a, b = r.get("apres"), r.get("avant")
     if a and b:
-        s += (f" Constat fait sur les rapports publics des formations (le ministère ne l'a pas annoncé) : en {d}, le taux "
-              f"officiel est le chiffre du rapport pour {fr(100 * a['egal'], 1)} % des {nb(a['n'])} formations comparées ; avant, "
-              f"il l'était pour {fr(100 * b['egal'])} % des {nb(b['n'])} formations comparées et le dépassait de "
-              f"{fr(b['ecart'], 1)} points en moyenne.")
+        s += (f" C'est notre constat, fait sur les rapports publics des formations : nous n'avons pas trouvé d'annonce du "
+              f"ministère. En {d}, le taux officiel est le chiffre du rapport pour {fr(100 * a['egal'], 1)} % des {nb(a['n'])} "
+              f"formations comparées.")
+        st = r.get("strates") or {}
+        x, y = (st.get("selective") or {}).get("avant"), (st.get("non_selective") or {}).get("avant")
+        if x and y:
+            s += (f" Avant, il l'était pour {fr(100 * x['egal'])} % des {nb(x['n'])} formations sélectives comparées (il dépassait "
+                  f"ce chiffre de {fr(x['ecart'], 1)} points en moyenne) et pour {fr(100 * y['egal'])} % des {nb(y['n'])} formations "
+                  f"non sélectives comparées : le changement touche surtout les formations sélectives.")
+        else:
+            s += (f" Avant, il l'était pour {fr(100 * b['egal'])} % des {nb(b['n'])} formations comparées et le dépassait de "
+                  f"{fr(b['ecart'], 1)} points en moyenne.")
     return s

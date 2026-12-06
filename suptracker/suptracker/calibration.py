@@ -457,6 +457,18 @@ def solide(con) -> dict | None:
                         if n and n >= STRATE_MIN and rate is not None]}
 
 
+def taux_phrase() -> str:
+    """Sprint A3 (elite red team): what the method texts say about the access rate's OWN calibration when it is not the other
+    indicators' (a change of calculation inside the campaigns served). Every year is read from the constants."""
+    inside = [y for y in config.RUPTURES.get(TAUX, ()) if min(config.YEARS) < y <= max(config.YEARS)]
+    if not inside or TAUX_HOLDOUT is None or (TAUX_HOLDOUT == HOLDOUT and tuple(TAUX_CALIB) == tuple(CALIBRATION_TARGETS)):
+        return ""
+    r = max(inside)
+    return (f"Le taux d'accès a changé de calcul en {r} : sa fourchette part des seuls taux publiés depuis {r}. Sa largeur a "
+            f"été réglée sur {' et '.join(str(y) for y in TAUX_CALIB)}, puis testée sur {TAUX_HOLDOUT}"
+            + (", deux campagnes d'avant ce changement" if TAUX_HOLDOUT < r else "") + ". ")
+
+
 def summary(con) -> dict | None:
     """Hold-out coverage and target campaign, for the page header."""
     try:
