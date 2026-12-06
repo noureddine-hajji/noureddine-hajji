@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import struct
 import sys
@@ -107,6 +108,22 @@ ONE_LINE = {"metaYears", "yearsSpan", "DBL_SEUIL", "isReo", "ownHasBg", "FC_RE",
 
 def defs(js: str, names) -> str:
     return "\n".join(top1(js, n) if n in ONE_LINE else top(js, n) for n in names)
+
+
+def node_file(prog: str, data) -> object:
+    """node() for a large input: the JSON is written to a temporary file, never piped (MC13)."""
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
+        json.dump(data, fh)
+        path = fh.name
+    try:
+        r = nodefile.run(["node", "-e", f"const IN = JSON.parse(require('fs').readFileSync({json.dumps(path)}, 'utf8'));\n" + prog],
+                         capture_output=True, text=True, timeout=300)
+    finally:
+        os.unlink(path)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-800:])
+    return json.loads(r.stdout)
 
 
 def node(prog: str, data=None):
@@ -861,9 +878,12 @@ def mc13(c: Ctx):
                 d = forms[cod]
                 f = {"cod_aff_form": cod, "taux_acces_ens": d["record"]["taux_acces_ens"], "stats": True,
                      "bacs": (lines.get(cod) or {}).get("bacs") or {}}
-                cases.append([prof, d, f, ch])
+                cases.append([prof, cod, f, ch])
+    # CI, 2026-12-06: the formation answers once (not once per profile), read from a file: a 3 x 160-answer stdin made Node
+    # abort with « free(): invalid next size » on a runner
     prog = defs(c.js, CARD_FNS + PR_FNS) + CARD_STUBS + """
-const out = IN.map(([prof, d, f, ch]) => {
+const out = IN.cases.map(([prof, cod, f, ch]) => {
+  const d = IN.forms[cod];
   const ctx = { ok: true, reo: false, serie: prof.serie, session: d.record.session, prof, chiffres: new Map([[f.cod_aff_form, ch]]), lec: {}, band: "ab", g: null };
   const P = carteProfil(f, ctx), pr = profileRate(d, prof);
   const want = !pr || pr.kind === "aucun" || pr.taux === null || pr.taux === undefined ? "—"
@@ -872,7 +892,7 @@ const out = IN.map(([prof, d, f, ch]) => {
   return { cod: f.cod_aff_form, serie: prof.serie, spe: prof.spe1 || "", got: P && P.v, want, gk: P && P.kind || null, kind };
 });
 process.stdout.write(JSON.stringify(out));"""
-    res = node(prog, cases)
+    res = node_file(prog, {"forms": forms, "cases": cases})
     bad = [r for r in res if r["got"] != r["want"] or (r["kind"] and r["gk"] != r["kind"])]
     n = {k: sum(1 for r in res if r["serie"] == k) for k in ("bg", "bt", "bp")}
     srcs = {k: sum(1 for r in res if r["got"] == k) for k in ("—", "aucune proposition")}
