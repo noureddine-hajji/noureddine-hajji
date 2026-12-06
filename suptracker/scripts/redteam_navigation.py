@@ -705,7 +705,7 @@ MUTANTS = [
      'spe2: fd.get("spe2") || p.spe2 || (raw ? "SES" : "")', "u5"),
     ("js", "no swap: another specialty picked", "  if (prev && prev !== spe1) return prev;", "", "u5"),
     ("js", "stored identical pair silently replaced", ': (p.spe2 || (raw ? "SES" : "")),   // distinct', ': spe2Of(fd.get("spe1") || p.spe1 || "MATHS", p.spe2, null),   // distinct', "u5"),
-    ("js", "a field without its explanation", '"Chaque formation publie la part de ses admis venant du bac général, technologique ou professionnel."', '""', "u4"),
+    ("js", "a field without its explanation", "`Ce que ça change : chaque formation vous montre le chiffre de votre bac, publié ou estimé (c'est dit).${more(\"Chaque formation publie la part de ses admis venant du bac général, technologique ou professionnel.\")}`", '""', "u4"),
     ("js", "first save no longer explicit", '${mention}${where}${saved ? "" : PF_SAVE}', '${mention}${where}${true ? "" : PF_SAVE}', "u4"),
     ("js", "no save button outside terminale", '${acad}${villeField()}</section>${saved ? "" : PF_SAVE}', '${acad}${villeField()}</section>', "u4"),
     ("js", "bac fields invented outside terminale", '  if (reo) return { ...(raw || {}), academie', '  if (reo) return { ...p, academie', "u5"),

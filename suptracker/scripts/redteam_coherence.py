@@ -579,7 +579,11 @@ const { chromium, devices } = require('playwright');
   await q.click('text=En terminale');
   await q.evaluate(() => document.querySelectorAll('details.pf-fold').forEach((d) => { d.open = true; }));   // sprint A4: optional fields folded
   await q.selectOption('select[name=serie]', 'bg'); await q.selectOption('select[name=spe1]', 'MATHS'); await q.selectOption('select[name=spe2]', 'NSI');
-  await q.selectOption('select[name=mention]', 'b'); await q.fill('input[name=moyenne]', '14,5'); await q.selectOption('select[name=academie]', P.acad);
+  await q.selectOption('select[name=mention]', 'b');
+  await q.evaluate(() => document.querySelectorAll('details.pf-fold').forEach((d) => { d.open = true; }));   // a re-drawn form folds them again
+  await q.fill('input[name=moyenne]', '14,5');
+  await q.evaluate(() => document.querySelectorAll('details.pf-fold').forEach((d) => { d.open = true; }));
+  await q.selectOption('select[name=academie]', P.acad);
   await q.fill('#pf-ville', 'Nan'); await q.waitForTimeout(800);
   await q.click('text=Enregistrer mon profil'); await q.waitForTimeout(2000);
   o.profil = await q.evaluate(() => JSON.parse(localStorage.getItem('profile') || 'null')); o.profilErr = perr;
