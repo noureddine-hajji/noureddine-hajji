@@ -447,6 +447,10 @@ def dg6(c: Ctx):
         bad.append("the verdict sentence does not follow the stored verdict")
     if text(page_with(c, None)).count("Empreinte SHA-256") != len(c.MR.PREENREGISTREMENT) or "Les niveaux tiennent" in text(page_with(c, None)):
         bad.append("without stored diagnostics the page must print the pre-registration only")
+    css = (ROOT / "suptracker" / "static" / "style.css").read_text()
+    if text(page_with(c, None)) and ("<code class='empreinte'>" not in page_with(c, None)
+                                    or not re.search(r"code\.empreinte\s*\{[^}]*overflow-wrap:\s*anywhere", css)):
+        bad.append("a digest must wrap (code.empreinte, overflow-wrap: anywhere): 64 characters overflow a 320 px screen")
     f = text(c.MR.formule_html())
     for need in (f"({c.MR.fr(RJ.W_IA)} IA + {c.MR.fr(RJ.W_DEM)} demande)", f"{c.MR.fr(RF.W_JOBS)} métiers + {c.MR.fr(RF.W_INS)} insertion",
                  f"de {c.MR.pct(RJ.BOUNDS['ced'][0])} à {c.MR.pct(RJ.BOUNDS['ced'][1])}", f"/ {c.MR.fr(RF.W_JOBS + RF.W_DIV)}"):
@@ -767,6 +771,7 @@ MUTANTS = [
     ("rd", "verdict without the two-class rule", 'res["meme_classe"] >= SAME_MIN and res["deux_classes"] <= TWO_MAX',
      'res["meme_classe"] >= SAME_MIN', {"DG5"}),
     ("rd", "draws not chunked right", "n = min(CHUNK, draws - start)\n            wj", "n = CHUNK\n            wj", {"DG5"}),
+    ("mr", "digest that does not wrap", "<code class='empreinte'>{esc(h)}</code>", "<code>{esc(h)}</code>", {"DG6"}),
     ("mr", "D1 sentence ignores the alert", 'if d1["spearman"] > RD.ALERTES["d1"]', 'if False', {"DG6"}),
     ("mr", "stability row swapped", 'f\'<td data-label="Métiers au même niveau">{pct(per[k]["metiers"]["meme_classe"])}</td>\'',
      'f\'<td data-label="Métiers au même niveau">{pct(per[k]["formations"]["meme_classe"])}</td>\'', {"DG6"}),

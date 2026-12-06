@@ -257,7 +257,7 @@ def _poids_html(d3: dict) -> str:
 def diagnostics_html() -> str:
     """Remodel phase 1 (owner, 2026-12-06): the diagnostics 1.8 and the stability test of the CURRENT model, measured at build
     (robustesse_diagnostics); every figure read, every sentence follows the figures and the module's thresholds."""
-    pre = "".join(f"<li>Version {esc(v)}, déposée le {esc(d)} : {esc(o)}. Empreinte SHA-256 : <code>{esc(h)}</code>.</li>"
+    pre = "".join(f"<li>Version {esc(v)}, déposée le {esc(d)} : {esc(o)}. Empreinte SHA-256 : <code class='empreinte'>{esc(h)}</code>.</li>"
                   for v, d, _f, h, o in PREENREGISTREMENT)
     pre_html = f"""<h3>Avant de changer le calcul</h3>
 <p>Ce que la nouvelle version devra prouver est fixé à l'avance, dans un document daté. Il est déposé dans le dépôt de code de
