@@ -8129,7 +8129,7 @@ async function viewUnePage() {
   $view.innerHTML = `<div class="card">${h1}<p class="muted small">Lecture de votre liste…</p></div>`;
   const qs = reo ? new URLSearchParams({ ids: ids.join(",") }) : vxQuery(ids, prof);
   const req = !reo && profileBar.key === qs.toString() && profileBar.req ? profileBar.req
-    : api(reo ? `/api/reorientation/voeux?${qs}` : `/api/voeux?${qs}`);
+    : reo ? api(`/api/reorientation/voeux?${qs}`) : api(`/api/voeux?${qs}`);
   let d;
   try { d = reo ? await req : voeuxLocal(await req, prof); } catch (e) {
     if ($view.dataset.rendered === marker) $view.innerHTML = `<div class="card">${h1}<div class="warn">${esc(e.message)}</div></div>`;

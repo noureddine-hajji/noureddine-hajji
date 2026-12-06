@@ -368,7 +368,7 @@ def pj5(c: Ctx):
 # ------------------------------------------------------------------ PJ6 entry points and docs
 def entries_ok(js: str, release: str, readme: str, claude: str, durations: str) -> tuple[bool, str]:
     bad = []
-    if '<a href="#/projet">Préparer mes projets de formation motivés</a>' not in js:
+    if ' · <a href="#/projet">Préparer mes projets de formation motivés</a>' not in js:   # Mes vœux's line (the jury card links it too)
         bad.append("Mes vœux link")
     if 'if (a === "projet") return await viewProjet(b || "")' not in js or "viewProjet" not in release:
         bad.append("router or release guard")
