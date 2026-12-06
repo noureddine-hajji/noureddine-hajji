@@ -37,6 +37,7 @@ import argparse
 import hashlib
 import html
 import json
+import inspect
 import math
 import random
 import re
@@ -274,6 +275,31 @@ def dg3(c: Ctx):
     lam = sum(v[i] * sum(m[i][j] * v[j] for j in range(3)) for i in range(3))
     if abs(c.RD.pca_first(rows) - lam / 3) > 1e-6:
         bad.append(f"first component {c.RD.pca_first(rows)} vs power iteration {lam / 3}")
+    # tie-aware average ranks (Codex PR #175): equal values share their mean rank, NaN stays NaN, the "rangs" scale and the
+    # rank correlation of the stability tally both read them
+    for _ in range(30):
+        xs = [rng.choice([None, 1.0, 2.0, 2.0, 48.0, 48.0, 48.0, 7.5]) for _ in range(rng.choice((5, 40, 120)))]
+        got = c.RD.avg_ranks(np, np.array([np.nan if x is None else x for x in xs], dtype=float)).tolist()
+        kept = [x for x in xs if x is not None]
+        own = iter(own_rank(kept))                                        # 0-based, like avg_ranks
+        want = [None if x is None else next(own) for x in xs]
+        if any((w is None) != math.isnan(g) or (w is not None and abs(g - w) > 1e-9) for g, w in zip(got, want)):
+            bad.append("average ranks differ from this red team's (ties must share their mean rank, NaN kept)")
+            break
+        scaled = c.RD.rank_scale(np, np.array([np.nan if x is None else x for x in xs], dtype=float)).tolist()
+        n = max(1, len(kept) - 1)
+        if any((w is None) != math.isnan(g) or (w is not None and abs(g - 100 * w / n) > 1e-9) for g, w in zip(scaled, want)):
+            bad.append("the stability test's rank scale splits ties or ignores NaN")
+            break
+    # the tally's rank correlation is a Spearman with average ranks: equal to this red team's on tied scores
+    for _ in range(10):
+        ref = np.array([float(rng.choice(range(6))) for _ in range(60)])
+        col = np.array([x + rng.choice((0.0, 0.0, 1.0)) for x in ref.tolist()])
+        tl = c.RD.Tally(np, ref)
+        tl.add(col)
+        if abs(tl.out["rang"][0] - own_corr(own_rank(ref.tolist()), own_rank(col.tolist()))) > 1e-9:
+            bad.append("the stability tally's rank correlation does not use average ranks")
+            break
     for _ in range(30):
         ref = [round(rng.uniform(50, 80)) for _ in range(rng.choice((20, 57, 200)))]           # integers: many ties
         arr = np.array(ref, dtype=float)
@@ -771,6 +797,12 @@ MUTANTS = [
     ("rd", "verdict without the two-class rule", 'res["meme_classe"] >= SAME_MIN and res["deux_classes"] <= TWO_MAX',
      'res["meme_classe"] >= SAME_MIN', {"DG5"}),
     ("rd", "draws not chunked right", "n = min(CHUNK, draws - start)\n            wj", "n = CHUNK\n            wj", {"DG5"}),
+    ("rd", "rank scale by array order (ties split)", "return 100 * avg_ranks(np, x) / max(",
+     "return 100 * np.argsort(np.argsort(np.asarray(x, dtype=float), kind='stable'), kind='stable') / max(", {"DG3"}),
+    ("rd", "average ranks without ties", "r[order] = np.repeat(first + (counts - 1) / 2, counts)",
+     "r[order] = np.arange(len(v), dtype=float)", {"DG3"}),
+    ("rd", "tally ranks by array order", "nr = avg_ranks(np, col)",
+     "nr = np.argsort(np.argsort(col, kind='stable'), kind='stable').astype(float)", {"DG3"}),
     ("mr", "digest that does not wrap", "<code class='empreinte'>{esc(h)}</code>", "<code>{esc(h)}</code>", {"DG6"}),
     ("mr", "D1 sentence ignores the alert", 'if d1["spearman"] > RD.ALERTES["d1"]', 'if False', {"DG6"}),
     ("mr", "stability row swapped", 'f\'<td data-label="Métiers au même niveau">{pct(per[k]["metiers"]["meme_classe"])}</td>\'',

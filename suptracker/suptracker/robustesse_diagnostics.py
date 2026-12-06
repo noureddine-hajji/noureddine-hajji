@@ -327,6 +327,28 @@ class Model:
         return (wj * a + wv * div) / (wj + wv)
 
 
+
+def avg_ranks(np, x):
+    """0-based AVERAGE ranks of the non-missing values (ties share their mean rank, Codex PR #175); NaN stays NaN. A stable
+    argsort alone would rank equal values by array order: 936 formations of diversity 48.0 would get different contributions."""
+    x = np.asarray(x, dtype=float)
+    out = np.full(x.shape, np.nan)
+    m = ~np.isnan(x)
+    v = x[m]
+    if not len(v):
+        return out
+    order = np.argsort(v, kind="stable")
+    _, first, counts = np.unique(v[order], return_index=True, return_counts=True)
+    r = np.empty(len(v))
+    r[order] = np.repeat(first + (counts - 1) / 2, counts)
+    out[m] = r
+    return out
+
+
+def rank_scale(np, x):
+    """The stability test's "rangs" normalisation: the average rank of each non-missing value on 0-100 (ties stay equal)."""
+    return 100 * avg_ranks(np, x) / max(1, int((~np.isnan(np.asarray(x, dtype=float))).sum()) - 1)
+
 class Tally:
     """Shares of units in the same class, one class away, two or more, and the rank correlation with the reference, summed
     over perturbations given chunk by chunk (5,000 draws of 13,000 formations never sit in memory at once)."""
@@ -334,7 +356,7 @@ class Tally:
     def __init__(self, np, ref_score):
         self.np = np
         self.ref_lv = levels(np, ref_score, np.sort(ref_score))
-        self.rr = np.argsort(np.argsort(ref_score, kind="stable"), kind="stable").astype(float)
+        self.rr = avg_ranks(np, ref_score)
         self.out = {"meme": [], "un": [], "deux": [], "rang": []}
 
     def add(self, new):
@@ -346,7 +368,7 @@ class Tally:
             self.out["meme"].append(float((d == 0).mean()))
             self.out["un"].append(float((d == 1).mean()))
             self.out["deux"].append(float((d >= 2).mean()))
-            nr = np.argsort(np.argsort(col, kind="stable"), kind="stable").astype(float)
+            nr = avg_ranks(np, col)
             self.out["rang"].append(float(np.corrcoef(self.rr, nr)[0, 1]))
 
     def result(self) -> dict:
@@ -425,9 +447,7 @@ def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
     raw = {"ia": ia0, **mod.dem}
     for name, f in (("min_max", lambda x: 100 * (x - np.nanmin(x)) / (np.nanmax(x) - np.nanmin(x))),
                     ("centre_reduit", lambda x: (x - np.nanmean(x)) / np.nanstd(x)),
-                    ("rangs", lambda x: np.where(np.isnan(x), np.nan, 100 * (np.argsort(np.argsort(np.nan_to_num(x, nan=np.inf),
-                                                                                                    kind="stable"), kind="stable"))
-                                                  / max(1, int((~np.isnan(x)).sum()) - 1)))):
+                    ("rangs", lambda x: rank_scale(np, x))):
         t = {k: f(v) for k, v in raw.items()}
         rj = mod.jobs(t["ia"], {k: t[k] for k in ("ced", "m2030", "bmo")})
         div = f(mod.div)
