@@ -1328,6 +1328,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   before a code; `zoneAxisNote` adds « pas sur le taux d'accès officiel » to a sécurité under `securite_access`; `carteJump` scrolls a
   wide screen whose count is below half; `carte.ville_cours_of` prints the campus's own commune when the point is > `LIEU_PROCHE_KM`
   (2) km from the ministry's town and nearer its own (CO9). Red team `redteam_tour6.py` (SX1-SX13).
+- **Audit 7 round 7 (2026-12-06).** The formation continue fee is « indiqué plus loin, souvent plus élevé » (tile note, `FC_TOTAL`,
+  `FC_TOTAL_REO`; never « plus bas », no amount); L'essentiel's uncertain zone names « Pourquoi cette zone ? » (never « peu de
+  données »); the small-cohort badge says « … de votre bac y sont finalement entrés » (help keeps « ont accepté une place »);
+  `zoneWhyHtml`'s conclusion says when the badge's name is the uncertain one; a shared list with zones prints `zoneLegend()`; the
+  home's guide card reads the profile bar's own answer (`guideBarLecture`, same `vxQuery`, never a request) and is redrawn when it
+  arrives (`guideCardRefresh`). Red team `redteam_tour7.py` (TS1-TS7).
 - **Pourquoi cette zone ? (owner, 2026-12-04).** A folded `<details class="zwhy">` under the zone badge in Mes vœux and atop the Plan
   B card (`id="zone-why"`, only with a stored profile, never inline; the « Votre zone » tile opens it via `data-goto-card`, a folded
   details opens). `zoneWhyData` re-reads the row's `lec` with the zone's own functions (`lecAt` shared with `lire`, `classifyZone`,

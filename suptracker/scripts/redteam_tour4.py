@@ -5,7 +5,7 @@
   RQ1 « Compléter ma liste » prints the figure Mes vœux prints for the same formation: completerLocal keeps the average's position
       (position_moyenne), the column is « Admis sous votre moyenne » / « Admis avec votre mention ou moins » (Mes vœux's own heads),
       the cell is cartePosFigure over vxPos (never the old bounds-only line beside it), with its data-label
-  RQ2 the small-cohort badge says what an admit is (« ont accepté une place »), so « classés assez haut » beside it no longer reads as
+  RQ2 the small-cohort badge says what an admit is (« y sont finalement entrés », round 7; « ont accepté une place » in its help), so « classés assez haut » beside it no longer reads as
       a contradiction; never « moins de 10 admis » bare
   RQ3 Mes vœux names each formation once: two formations of the same establishment get their mention / town (vxNoms; a code only if
       still equal), in the list rows of both situations and in « Avant de confirmer »; a formation absent from the map says WHY it may
@@ -121,11 +121,11 @@ def rq2(c: Ctx):
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {str(e)[-300:]}"
     t, h, k = o
-    if "ont accepté une place" not in t or "moins de 10 candidats de votre bac" not in t:
+    if "y sont finalement entrés" not in t or "moins de 10 élèves de votre bac" not in t:
         bad.append(("badge", t))
-    if "ont accepté une place" not in h or "ne veut pas dire être admis" not in h:
+    if "ont accepté une place" not in h or "y sont finalement entrés" not in h or "ne veut pas dire être admis" not in h:
         bad.append(("help", h))
-    if "ont accepté" not in k:
+    if "y sont entrés" not in k:
         bad.append(("short", k))
     if re.search(r"moins de \$\{SMALL_COHORT\} admis\b", c.js) or "moins de 10 admis" in " ".join(o):
         bad.append("« moins de 10 admis » bare")
@@ -368,8 +368,8 @@ def mutants(js: str, css: str):
     yield "RQ1", "Compléter's own head", dict(js=_mut(js, 'const posHead = local ? "Admis sous votre moyenne"', 'const posHead = local ? "Position de votre moyenne"'))
     yield "RQ1", "cell without the average", dict(js=_mut(js, "${cartePosFigure(vxPos(f, local), false, serie)}", "${cartePosFigure(vxPos(f, false), false, serie)}"))
     yield "RQ1", "cell unlabelled", dict(js=_mut(js, '<td class="num" data-label="${posHead}">${cartePosFigure(', '<td class="num">${cartePosFigure('))
-    yield "RQ2", "« admis » bare", dict(js=_mut(js, "candidats de votre bac ont accepté une place`;", "admis de votre bac`;"))
-    yield "RQ2", "short badge bare", dict(js=_mut(js, "de votre bac ont accepté`;", "admis de votre bac`;"))
+    yield "RQ2", "« admis » bare", dict(js=_mut(js, "élèves de votre bac y sont finalement entrés`;", "admis de votre bac`;"))
+    yield "RQ2", "short badge bare", dict(js=_mut(js, "de votre bac y sont entrés`;", "admis de votre bac`;"))
     yield "RQ5", "draft collision filled (Codex)", dict(js=_mut(js, '  if (!fill) return "";', ""))
     yield "RQ5", "draft flag dropped (Codex)", dict(js=_mut(js, 'fd.get("spe2"), p.spe1, !!raw)', 'fd.get("spe2"), p.spe1)'))
     yield "RQ3", "names not told apart", dict(js=_mut(js, "const named = vs.map((v) => [v, base.get(v.etablissement || \"\") > 1", "const named = vs.map((v) => [v, false"))

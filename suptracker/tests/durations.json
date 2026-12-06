@@ -26,7 +26,6 @@
  "tests/test_confiance.py": 6,
  "tests/test_conformite.py": 6,
  "tests/test_debloques.py": 75,
- "tests/test_tenir.py": 240,
  "tests/test_design.py": 0,
  "tests/test_diplomes.py": 400,
  "tests/test_donnees.py": 20,
@@ -111,8 +110,11 @@
  "tests/test_solidite.py": 79,
  "tests/test_success.py": 581,
  "tests/test_tauxprofil.py": 52,
+ "tests/test_tenir.py": 240,
  "tests/test_tour4.py": 5,
  "tests/test_tour5.py": 5,
+ "tests/test_tour6.py": 5,
+ "tests/test_tour7.py": 5,
  "tests/test_transfert.py": 4,
  "tests/test_transports.py": 3,
  "tests/test_types_liste.py": 59,
@@ -129,6 +131,5 @@
  "tests/test_voies.py": 391,
  "tests/test_zone_paire.py": 28,
  "tests/test_zone_pourquoi.py": 60,
- "tests/test_zone_unique.py": 40,
- "tests/test_tour6.py": 5
+ "tests/test_zone_unique.py": 40
 }
