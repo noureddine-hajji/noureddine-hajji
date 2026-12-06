@@ -302,7 +302,7 @@ def k5(c: Ctx):
     evo = "const est = sEst || (g ? estimateDoublette(d.series, g, dk) : null);" in js \
         and "const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : estAt[i]));" in js \
         and "${doubletteCharts(f.doublettes, years, f.semblables, lin.rapports, \"paire\")}" in js
-    vx = ": v.semblable ? `${pct1(v.semblable.taux)}" in js
+    vx = "if (v.semblable) return { v: pct1(v.semblable.taux)" in js     # sprint A4: dblParts, shared by the search card and Mes vœux
     py = (ROOT / "suptracker" / "voeux.py").read_text()
     vx_py = 'if b and (b["doublettes"].get("bg") or []):\n            return None' in py and "SB.estimate(DB.series(con, cod)[\"bg\"], SB.for_formation(con, cod), dkey)" in py
     api = '"semblables": SB.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"])' in (ROOT / "suptracker" / "api.py").read_text()

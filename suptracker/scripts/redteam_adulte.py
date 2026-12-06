@@ -96,7 +96,7 @@ def ad1(c: Ctx):
         bad.append("in terminale the cards are not folded where they were")
     b = {"session": "2025", "candidats": 4836, "propositions": 783, "taux_proposition": 16.2, "taux_proposition_tous": 22.0,
          "acces_estime": 19.6, "plafonne": False}
-    o = node(c.js, ("REO_METHOD", "REO_NO_ZONE", "reoWhy", "reoCell", "reoCard"), "process.stdout.write(JSON.stringify(reoCard(D)));", b)
+    o = node(c.js, ("REO_METHOD", "REO_NO_ZONE", "reoWhy", "reoParts", "reoCell", "reoCard"), "process.stdout.write(JSON.stringify(reoCard(D)));", b)
     if o is None:
         return True, "skipped (node not installed)"
     t = re.sub(r"<[^>]+>", " ", o)

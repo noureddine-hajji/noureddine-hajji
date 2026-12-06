@@ -1033,7 +1033,9 @@ def rf11(c: Ctx):
                                                               and "const robOk = robReady();" in view,
         "estimation label and method link in the dropdowns": 'estimTag("modèle de SupCompass")} <a href="#/info/robustesse">' in view,
         # owner, 2026-12-04 (phone-light version): on a phone the line is the last item of the card's fold, in sight elsewhere
-        "card line on the formations with statistics": "    ${ctx.fold ? carteMore(f, ctx.reo, robCardLine(f.cod_aff_form)) : robCardLine(f.cod_aff_form)}`}" in c.js,
+        # sprint A4: carteMore is on every screen (the position, the rates per bac); the line goes in it on a phone only
+        "card line on the formations with statistics": ("    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : \"\", cartePosLine(f, ctx))}\n"
+                                                         "    ${ctx.fold ? \"\" : robCardLine(f.cod_aff_form)}`}") in c.js,
         "never sorted by a repère": "rob" not in sort.lower(),
         "help texts": "robf" not in RB.top(c.js, "FI_HELP") and "robn" in RB.top(c.js, "FI_HELP"),
         "the formation page passes its insertion": "formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })" in c.js,
@@ -1156,7 +1158,7 @@ SOURCE_MUTANTS = [
     ("js", "blocks unescaped", "rn.blocs.map((b) => `<li>${esc(b)}</li>`)", "rn.blocs.map((b) => `<li>${b}</li>`)", "RF5"),
     ("js", "card before the jobs", "  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}",
      "  ${formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}\n  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}", "RF6"),
-    ("js", "card dropped from Emploi", "\n  ${formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}`],", "`],", "RF6"),
+    ("js", "card dropped from Emploi", "\n  ${formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}`, ANS.emploi],", "`, ANS.emploi],", "RF6"),
     # RF11 (owner, 2026-11-18): published insertion beside the score, robustesse filters and card line on the search page
     ("js", "options not named", "${many ? `${esc(r.libelle_formation)} : ` : \"\"}", "", "RF11"),
     ("js", "option name unescaped", "${many ? `${esc(r.libelle_formation)} : `", "${many ? `${r.libelle_formation} : `", "RF11"),
@@ -1164,8 +1166,8 @@ SOURCE_MUTANTS = [
     ("js", "BUT university total before the specialty", '["Cette spécialité dans l\'université", but.specialite]', '["Cette spécialité dans l\'université", but.total || but.specialite]', "RF11"),
     ("js", "insertion said to be in the score", "restent à côté de la robustesse, jamais dedans", "complètent la robustesse", "RF11"),
     ("js", "insertion block dropped", "${robInsPublie(pub && pub.ins, pub && pub.but)}", "", "RF11"),
-    ("js", "page does not pass the insertion", "formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}`],",
-     "formationRobustesseCard(d.robustesse, {})}`],", "RF11"),
+    ("js", "page does not pass the insertion", "formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}`, ANS.emploi],",
+     "formationRobustesseCard(d.robustesse, {})}`, ANS.emploi],", "RF11"),
     ("js", "the five levels read from the filière repère", 'const robLevel = (cod, k) => (k === "robn" ? ((RECO && RECO.rob && RECO.rob.echelle[cod]) || ["sans"])',
      'const robLevel = (cod, k) => (k === "robn" ? ((RECO && RECO.rob && RECO.rob.filiere[cod] && [RECO.rob.filiere[cod]]) || ["sans"])', "RF11"),
     ("js", "no level counted as average", 'RECO.rob.echelle[cod]) || ["sans"])', 'RECO.rob.echelle[cod]) || ["moyenne"])', "RF11"),
@@ -1229,7 +1231,7 @@ SOURCE_MUTANTS = [
     ("robf", "compact drops the inherited list", '            acc["herite"].setdefault("diplome", []).append(cod)', "            pass", "RF13"),
     ("js", "inherited repère not said", '" Repères du diplôme : les mêmes pour toutes les formations qui y préparent."', '""', "RF13"),
     ("js", "no line on apprenticeship cards", 'data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}`', 'data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${carteJuryMore(f)}`', "RF13"),
-    ("js", "card line dropped", "    ${ctx.fold ? carteMore(f, ctx.reo, robCardLine(f.cod_aff_form)) : robCardLine(f.cod_aff_form)}`}", "    ${ctx.fold ? carteMore(f, ctx.reo) : \"\"}`}", "RF11"),
+    ("js", "card line dropped", "    ${ctx.fold ? \"\" : robCardLine(f.cod_aff_form)}`}", "    ${\"\"}`}", "RF11"),
     ("js", "list sorted by repère", "        || byName(a, b));", "        || (robLevel(a.cod_aff_form, \"robn\") < robLevel(b.cod_aff_form, \"robn\") ? -1 : 0) || byName(a, b));", "RF11"),
 ]
 

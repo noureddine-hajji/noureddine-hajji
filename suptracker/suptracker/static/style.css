@@ -464,6 +464,13 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .cofficiel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .cofficiel > .cf-k, .cofficiel > .cf-big { white-space: nowrap; }
 .cf-big { font-family: var(--font-display); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+/* sprint A4 (owner, 2026-12-06): one figure per card, the profile's, big with its source; the official rate one small line under it */
+.cprofil { flex-direction: column; align-items: stretch; gap: 2px; }
+.cprof { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.cprof > .cf-k { font-size: var(--fs-sm); color: var(--ink); font-weight: 700; }
+.cprof-src { flex-basis: 100%; min-width: 0; }
+.cprof-src .estim { display: inline; }
+.cof-petit { display: block; }
 .cbacs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .cbacs .cb-k { color: var(--muted); }
 .cbacs .cb { border-left: 3px solid var(--line); padding-left: 6px; }
@@ -1341,3 +1348,13 @@ table.dp-table .dp-lib { display: block; }
 /* sprint A1 (audit of 2026-12-05): the keyword chips of the search page wrap: a long establishment name typed whole made the
    « Mots cherchés » chip, hence the phone page, wider than the screen */
 .kw-chips .badge { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+/* sprint A4 (owner, 2026-12-06): each tab of the formation page opens on its answer, one short paragraph before the cards */
+.tab-answer { margin: 4px 0 12px; padding: 10px 12px; border-left: var(--bw) solid var(--edge); background: var(--surface); font-size: var(--fs-md); line-height: 1.45; }
+.tab-answer .estim { display: inline; }
+/* sprint A4: the optional fields of « Mon profil » folded under one summary (opened when one is filled) */
+.pf-fold { margin: 8px 0; }
+.pf-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* sprint A4: « D'où viennent ces chiffres ? », the same block under every page that shows figures */
+.trust { max-width: 980px; margin: 16px auto 0; padding: 0 16px; font-size: var(--fs-sm); color: var(--ink); }
+.trust p { margin: 0; padding: 10px 12px; border: 2px dashed var(--line); border-radius: var(--r-sm); background: var(--surface); }
+@media print { .trust { display: none; } }

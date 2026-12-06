@@ -291,7 +291,7 @@ async function viewStats(daysArg) {
     <p class="muted small">Recherches sans aucun résultat, tapées par au moins ${d.k_anon} visiteurs-jours. Chaque ligne est un cas de test à ajouter au gold set de la recherche (scripts/eval_search.py) avant de corriger. ${q.hidden_zero_queries ? `${fmt(q.hidden_zero_queries)} requête(s) plus rares masquée(s) (anonymat).` : ""}</p>
     <div class="scroll">${queryTable(d.zero_queries, { zero: true, k: d.k_anon })}</div></div>
   <div class="charts">
-    <div class="card"><h2>Recherches les plus fréquentes</h2><div class="scroll">${queryTable(d.top_queries.slice(0, 15), { k: d.k_anon })}</div></div>
+    <div class="card"><h2>Recherches les plus fréquentes</h2>${d.query_retention_days ? `<p class="muted small">Les mots tapés sont gardés ${fmt(d.query_retention_days)} jours : au-delà, une période plus longue n'en montre plus.</p>` : ""}<div class="scroll">${queryTable(d.top_queries.slice(0, 15), { k: d.k_anon })}</div></div>
     <div class="card"><h2>Formations les plus consultées</h2><div class="scroll">${d.top_fiches.length ? `<table><tr><th>Formation</th><th class="num">Visiteurs-jours</th></tr>
       ${d.top_fiches.map((f) => `<tr><td><a href="#/f/${esc(f.key)}">${esc(f.etablissement || f.key)}</a><div class="muted small">${esc(f.filiere || "")} · ${esc(f.ville || "")}</div></td><td class="num">${fmt(f.visitor_days)}</td></tr>`).join("")}</table>`
       : `<p class="muted small">Aucune fiche vue par au moins ${d.k_anon} visiteurs-jours.</p>`}</div></div>

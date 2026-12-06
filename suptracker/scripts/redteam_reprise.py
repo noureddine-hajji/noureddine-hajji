@@ -176,8 +176,8 @@ process.stdout.write(JSON.stringify(out));
 def card_prog(js: str) -> str:
     sec = js[js.index('// ---- Sprint "Carte"'):js.index("// ---- lot 2 (Claude design guidelines)")]
     extra = js[js.index("function voeuButton(cod, primary) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
-        + js[js.index("function dblFigure(v) {"):js.index("\nfunction vxVoieCell(")]
-    reo = "\n".join(LA.defn(js, n) for n in ("reoWhy", "reoCell"))
+        + js[js.index("function dblParts(v) {"):js.index("\nfunction vxVoieCell(")]
+    reo = "\n".join(LA.defn(js, n) for n in ("reoWhy", "reoParts", "reoCell"))
     return VI.base_defs(js) + "\n" + extra + "\n" + reo + "\n" + sec + CARD_PROG
 
 
@@ -379,10 +379,10 @@ const { chromium, devices } = require('playwright');
     out[tag] = await p.evaluate(() => ({ bottom: document.querySelector(".hero-reo a").getBoundingClientRect().bottom, vh: innerHeight,
       sw: document.documentElement.scrollWidth, vw: innerWidth }));
     await p.evaluate(() => localStorage.setItem("profile", JSON.stringify({ statut: "reorientation" })));
-    await p.goto(base + "/#/carte/BTS"); await p.waitForSelector(".cf-reo .cf-v", { timeout: 90000 });
-    await p.waitForFunction(() => !document.querySelector(".cbacs-wait"), null, { timeout: 60000 }).catch(() => {});
+    await p.goto(base + "/#/carte/BTS"); await p.waitForSelector(".cprof .cf-big", { timeout: 90000 });
+    await p.waitForFunction(() => ![...document.querySelectorAll(".cprof")].some((e) => /chargement/.test(e.textContent)), null, { timeout: 60000 }).catch(() => {});
     out[tag + "Card"] = await p.evaluate(() => { const c = document.querySelector(".carte-rc[data-pick]");
-      return { cod: c.dataset.pick, txt: c.querySelector(".cf-reo").innerText, bacs: !!c.querySelector(".cbacs"), prompt: c.innerText.includes("Indiquez votre profil"),
+      return { cod: c.dataset.pick, txt: c.querySelector(".cprof").innerText, bacs: !!c.querySelector(".cbacs"), prompt: c.innerText.includes("Indiquez votre profil"),
         sw: document.documentElement.scrollWidth, vw: innerWidth }; });
     await p.goto(base + "/#/reorientation"); await p.waitForSelector("table.stack", { timeout: 90000 });
     await p.click(".reo-adultes > summary");
@@ -483,16 +483,16 @@ PY_MUTANTS = [   # (module key, file, name, old, new)
      'expériences que vous avez eues dans votre carrière ou dans vos activités bénévoles depuis toujours."'),
 ]
 JS_MUTANTS = [
-    ("estimate replaced by the official rate", "reoCell(f.reo && { ...f.reo, taux_acces_ens: f.taux_acces_ens })",
-     "reoCell(f.reo && { ...f.reo, acces_estime: f.taux_acces_ens, taux_acces_ens: f.taux_acces_ens })"),
+    ("estimate replaced by the official rate", "reoParts(f.reo && { ...f.reo, taux_acces_ens: f.taux_acces_ens })",
+     "reoParts(f.reo && { ...f.reo, acces_estime: f.taux_acces_ens, taux_acces_ens: f.taux_acces_ens })"),
     ("bac rates kept outside terminale", '${reo ? "" : `${carteBacs(f)}${carteMajo(f)}`}', "${carteBacs(f)}${carteMajo(f)}"),
-    ("profile prompt kept outside terminale", "  if (ctx.reo) return carteReo(f);\n", ""),
-    ("no loading line", "if (f.reo === undefined) return '<p class=\"cbacs-wait small muted\">Accès estimé hors terminale : chargement…</p>';",
-     "if (f.reo === undefined) return '';"),
+    ("profile prompt kept outside terminale", "  if (ctx.reo) {\n    if (f.reo === undefined)", "  if (false) {\n    if (f.reo === undefined)"),
+    ("no loading line", "if (f.reo === undefined) return { k: \"Accès estimé hors terminale\", v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };",
+     "if (f.reo === undefined) return { k: \"Accès estimé hors terminale\", v: '<span class=\"muted\">…</span>', src: \"\", wait: true };"),
     ("status not read", 'reo: isReo(store.get("profile", null)), fold: narrow() };', "reo: false, fold: narrow() };"),
     ("loading forever when the details fail", " if (f.reo === undefined) f.reo = false; });", " });"),
-    ("a failed load shown as loading", "  if (f.reo === false) return '<p class=\"small muted\">Accès estimé hors terminale : indisponible",
-     "  if (f.reo === 1) return '<p class=\"small muted\">Accès estimé hors terminale : indisponible"),
+    ("a failed load shown as loading", "    if (f.reo === false) return { k: \"Accès estimé hors terminale\", v: \"—\"",
+     "    if (f.reo === 1) return { k: \"Accès estimé hors terminale\", v: \"—\""),
     ("detail key missing in the page", 'const CARTE_DETAIL_KEYS = ["bacs", "majo", "offres_app", "fiche", "reo", "precision"];',
      'const CARTE_DETAIL_KEYS = ["bacs", "majo", "offres_app", "fiche", "precision"];'),
     ("hero line dropped", "${homeCta()}${homeReo()}</section>", "${homeCta()}</section>"),

@@ -156,10 +156,12 @@ besoin :</p>
 <li>la ligne de votre bac technologique ou professionnel (série et spécialités, ou spécialité), seulement pour lire votre liste de vœux ;</li>
 <li>votre académie, si vous l'avez indiquée, avec le plan B, « Où je me situe », votre liste de vœux et la recherche de
 formations, pour présenter d'abord les formations de votre académie (pour « Je me réoriente », elle reste dans votre navigateur) ;</li>
-<li>les codes des formations de votre liste de vœux, pour la lire, et ceux de votre liste à part de vœux en apprentissage.</li>
+<li>les codes des formations de votre liste de vœux, pour la lire, et ceux de votre liste à part de vœux en apprentissage ;</li>
+<li>les codes des formations que vous comparez (comparateur) et ceux de votre liste quand vous préparez vos projets de formation motivés.</li>
 </ul>
-<p><strong>Votre liste de vœux</strong> (les codes de ses formations, avec votre profil) est envoyée dans le corps de la
-demande, jamais dans son adresse : elle ne figure donc pas dans les journaux techniques de l'hébergeur. Pour situer les
+<p><strong>Votre liste de vœux</strong> (les codes de ses formations, avec votre profil), les formations du comparateur et
+celles de la page « Préparer mes projets » sont envoyées dans le corps de la demande, jamais dans son adresse : elles ne
+figurent donc pas dans les journaux techniques de l'hébergeur. Pour situer les
 formations (« Où je me situe », la carte, le plan B), la page met dans l'adresse votre série, vos spécialités, votre tranche
 de mention et votre académie si vous l'avez indiquée. Ces adresses ne contiennent aucune formation de votre liste. Les
 réponses sont les mêmes pour tous les élèves du même profil : l'hébergeur peut les garder en mémoire, et le site reste rapide. Il
@@ -182,7 +184,8 @@ calcul puis sont oubliés. Le pseudonyme change chaque jour : il ne permet pas d
 {A.SEEN_TTL // 86400} jours au plus, il reste à côté de ce pour quoi il a été compté (les fiches vues, les recherches tapées, les
 actions et la réponse sur la liste décrites plus bas), uniquement pour compter chaque visiteur une seule fois par jour ; il est
 ensuite effacé. Seuls des compteurs par jour sont alors conservés, {A.RETENTION_DAYS} jours au plus. Les recherches tapées sont
-normalisées (e-mails, adresses web et nombres masqués) et n'apparaissent dans les statistiques que si elles ont été tapées au
+normalisées (e-mails, adresses web et nombres masqués), gardées {A.QUERY_RETENTION_DAYS} jours au plus (une recherche tapée une
+seule fois disparaît donc au bout de {A.QUERY_RETENTION_DAYS} jours), et n'apparaissent dans les statistiques que si elles ont été tapées au
 moins {A.K_ANON} fois, par des visiteurs différents ou des jours différents (un visiteur compte une fois par jour).</p>
 <p>Le site compte aussi quelques actions, sans jamais la formation concernée : un vœu ajouté à la liste, un plan B ouvert,
 un onglet de fiche ouvert. Quand vous lisez votre liste dans « Mes vœux », il compte une seule réponse, oui ou non : votre

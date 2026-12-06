@@ -448,9 +448,9 @@ process.stdout.write(JSON.stringify(cases.map(([p, h]) => pathRoute(p, h))));"""
     wired = ("(pathRoute(location.pathname, location.hash) || location.hash.slice(1) || \"/\")" in rt
              and 'history.replaceState(null, "", "/" + location.hash)' in rt and "document.title = " in rt)
     boot = js[js.index("window.addEventListener(\"hashchange\", route);"):]
-    se = re.search(r"function showError\(e\) \{.*?\n\}", js, re.S)
+    se = re.search(r"function showError\(e(?:, a)?\) \{.*?\n\}", js, re.S)
     keep = (bool(se) and '$view.querySelector("[data-seo]")' in se.group(0) and 'insertAdjacentHTML("beforebegin"' in se.group(0)
-            and "showError(e);" in rt and 'catch (e) { showError(e); return; }' in boot and "$view.innerHTML = `<div class=\"warn\">" not in rt + boot)
+            and "showError(e, a);" in rt and 'catch (e) { showError(e); return; }' in boot and "$view.innerHTML = `<div class=\"warn\">" not in rt + boot)
     ok = got == want and wired and keep
     return ok, (f"path → view {got == want} ({[g for g, w in zip(got, want) if g != w][:3]}); router wired, URL cleaned, title reset {wired}; "
                 f"a failed load keeps the server summary {keep}")
@@ -536,7 +536,7 @@ API_MUTANTS = [
 JS_MUTANTS = [
     ("router ignores the path", "(pathRoute(location.pathname, location.hash) || location.hash.slice(1) || \"/\")", "(location.hash.slice(1) || \"/\")"),
     ("job path not mapped", "if (m) return `/metiers/${m[1]}`;", "if (m) return null;"),
-    ("a failed data load erases the server summary", "  } catch (e) {\n    if (seq === routeSeq) showError(e);\n  }", "  } catch (e) {\n    if (seq === routeSeq) $view.innerHTML = `<div class=\"warn\">${esc(e.message)}</div>`;\n  }"),
+    ("a failed data load erases the server summary", "  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }", "  } catch (e) {\n    if (seq === routeSeq) $view.innerHTML = `<div class=\"warn\">${esc(e.message)}</div>`;\n  }"),
     ("observatoire path not mapped", 'if (/^\\/observatoire\\/?$/.test(pathname)) return "/observatoire";', ""),
     ("kit path not mapped (PR T9)", 'if (/^\\/kit\\/?$/.test(pathname)) return "/kit";', ""),
     ("observatoire never rendered at its address", "&& !(!location.hash.slice(1) && /^\\/observatoire\\/?$/.test(location.pathname))) return;", ") return;"),

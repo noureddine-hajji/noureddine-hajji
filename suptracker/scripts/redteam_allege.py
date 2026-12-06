@@ -23,7 +23,7 @@ open days read shorter on a phone; nothing is removed, wide screens are unchange
   AL7 mutation test: every seeded bug in AL1-AL6 is caught by the check it targets
   AL8 (--browser) Pixel 5, a bac général profile with an average and a list: header tagline hidden, a search card <= 0.8 screen
       with the three figures before its fold and the robustesse line inside it, formation page <= 9 screens with its tabs in two
-      rows, Mes vœux <= 11.5 screens with its tiles and any alert in sight, open days with sources in sight; wide screen (1500 px: from 721 to 1439 px the tagline was already hidden):
+      rows, Mes vœux <= 12 screens with its tiles and any alert in sight, open days with sources in sight; wide screen (1500 px: from 721 to 1439 px the tagline was already hidden):
       none of the phone folds, the tagline drawn; 0 JS errors, no horizontal scroll
 """
 from __future__ import annotations
@@ -136,10 +136,10 @@ def al1(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ AL2 search card
 CARD_ANCHORS = (
-    '${ctx.fold ? "" : carteMore(f, ctx.reo)}\n    ${carteFigures(f, { ...ctx, compact: true })}\n    '
-    '${ctx.fold ? carteMore(f, ctx.reo, robCardLine(f.cod_aff_form)) : robCardLine(f.cod_aff_form)}`}',
+    '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}\n    '
+    '${ctx.fold ? "" : robCardLine(f.cod_aff_form)}`}',
     'reo: isReo(store.get("profile", null)), fold: narrow() };',
-    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span><span class="cf-v">${cartePosFigure(pos, ctx.compact, ctx.serie)}',
+    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</span> <strong>${cartePosFigure(pos, true, ctx.serie)}</strong>',
 )
 MORE_PROG = r"""
 const appOffers = (x) => (x ? '<p>APP</p>' : ''), carteJury = (f) => (f.jury ? '<p>JURY</p>' : ''), carteBacs = () => '<p>BACS</p>',
@@ -336,11 +336,11 @@ def mutants(c: Ctx):
     yield "AL1", "tagline hidden everywhere", dict(css=css + "\n.brand span { display: none; }\n")
     yield "AL1", "tagline kept on a phone", dict(css=_mut(css, "  .brand span { display: none; }\n  .top { padding-block: 8px; }", "  .brand span { display: inline; }\n  .top { padding-block: 8px; }"))
     yield "AL1", "brand name dropped", dict(html=_mut(html, '<a class="brand" href="/">SupCompass <span>', '<a class="brand" href="/"><span>'))
-    yield "AL2", "robustesse out of the phone fold", dict(js=_mut(js, "${ctx.fold ? carteMore(f, ctx.reo, robCardLine(f.cod_aff_form))", "${ctx.fold ? carteMore(f, ctx.reo)"))
-    yield "AL2", "fold above the figures on a phone", dict(js=_mut(js, '${ctx.fold ? "" : carteMore(f, ctx.reo)}', "${carteMore(f, ctx.reo)}"))
+    yield "AL2", "robustesse out of the phone fold", dict(js=_mut(js, 'ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))', '"", cartePosLine(f, ctx))'))
+    yield "AL2", "fold above the figures on a phone", dict(js=_mut(js, '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}', '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}\n    ${carteFigures(f, ctx)}'))
     yield "AL2", "summary silent on robustesse", dict(js=_mut(js, 'rob ? "robustesse 2035" : ""', '""'))
     yield "AL2", "robustesse line dropped from the fold", dict(js=_mut(js, "${jury}${app}${rob || \"\"}", "${jury}${app}"))
-    yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span>', '"" : ""}</span>'))
+    yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</span>', '"" : ""} :</span>'))
     yield "AL2", "figures side by side again", dict(css=_mut(css, ".carte-rc .cfigs { grid-template-columns: minmax(0, 1fr); gap: 4px; }", ".carte-rc .cfigs { gap: 4px; }"))
     yield "AL3", "access sentence removed on a phone", dict(js=_mut(js, "<summary class=\"small\">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}", "` : explain}"))
     yield "AL3", "admits' share out of the summary", dict(js=_mut(js, '${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>', "</summary>"))
@@ -387,7 +387,9 @@ def al7(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ AL8 browser
-BUDGET = {"card": 0.8, "fiche": 9.0, "voeux": 11.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+BUDGET = {"card": 0.8, "fiche": 9.0, "voeux": 12.0}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+# 2026-12-06 (sprint A4): Mes vœux 11.45 = 11.19 + 0.26 for « D'où viennent ces chiffres ? » (#trust, owner); the open days card
+# moves with the date (1.8 screens that day): 11.5 left no room, CI measured 11.52
 BROWSER = r"""
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -402,13 +404,14 @@ const { chromium, devices } = require('playwright');
   await page.goto(base + '/#/glossaire'); await page.waitForSelector('#view h1', { timeout: 60000 });
   out.tagline = await page.$eval('.brand span', (s) => getComputedStyle(s).display);
   // the search card
-  await page.goto(base + '/#/s/BTS'); await page.waitForSelector('.carte-rc .cfigs', { timeout: 120000 });
+  await page.goto(base + '/#/s/BTS'); await page.waitForSelector('.carte-rc .cprofil', { timeout: 120000 });
   await page.waitForFunction(() => document.querySelector('.carte-rc .cc-more') || document.querySelectorAll('.carte-rc').length > 3, null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(4000);
-  out.cards = await page.$$eval('.carte-rc', (cs) => cs.filter((c) => c.querySelector('.cfigs')).slice(0, 5).map((c) => {
-    const f = c.querySelector('.cfigs'), m = c.querySelector('.cc-more'), rob = c.querySelector('.rc-rob');
+  // sprint A4 (owner, 2026-12-06): the profile's figure big (.cprofil), the admits' position inside the ONE fold (carteMore)
+  out.cards = await page.$$eval('.carte-rc', (cs) => cs.filter((c) => c.querySelector('.cprofil')).slice(0, 5).map((c) => {
+    const f = c.querySelector('.cprofil'), m = c.querySelector('.cc-more'), rob = c.querySelector('.rc-rob');
     return { h: +(c.getBoundingClientRect().height / innerHeight).toFixed(2), figsFirst: !m || !!(f.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING),
-      robInside: !rob || !!rob.closest('.cc-more'), pos: /Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) }; }));
+      robInside: !rob || !!rob.closest('.cc-more'), pos: !!m && /Admis (avec votre mention ou moins|sous votre moyenne)/.test(m.textContent) && !/Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) }; }));
   out.search = await H();
   // the formation page
   await page.goto(base + '/#/f/' + fcode); await page.waitForSelector('.tabs', { timeout: 90000 }); await page.waitForTimeout(4000);
@@ -459,7 +462,7 @@ def sample(db: Path) -> tuple[list[str], str]:
         con.close()
 
 
-@check("AL8 phone (--browser): tagline hidden, card <= 0.8 screen with its figures first, fiche <= 9 screens, Mes vœux <= 11.5; wide unchanged")
+@check("AL8 phone (--browser): tagline hidden, card <= 0.8 screen with its figures first, fiche <= 9 screens, Mes vœux <= 12; wide unchanged")
 def al8(c: Ctx):
     node_ = shutil.which("node")
     if not c.browser or not node_:

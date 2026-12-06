@@ -111,7 +111,7 @@ OLD_NAMES = ("Votre mention parmi les admis", "Votre mention ou moins parmi les 
 def ch1(c: Ctx):
     js, bad = c.js, []
     try:
-        bacs, dbl, pos, fig, mes = top(js, "carteBacs"), top(js, "doubletteCard"), top(js, "cartePosition"), top(js, "cartePosFigure"), top(js, "carteFigures")
+        bacs, dbl, pos, fig, mes = top(js, "carteBacs"), top(js, "doubletteCard"), top(js, "cartePosition"), top(js, "cartePosFigure"), top(js, "cartePosLine")
         share, view = top(js, "mentionShareOf"), top(js, "viewVoeux")
     except KeyError as e:
         return False, f"missing function {e}"
@@ -129,7 +129,8 @@ def ch1(c: Ctx):
         bad.append("the search card reads its own mention range")
     if "mentionShareTxt(pos.lo, pos.hi)" not in fig or "mentionWho(pos.serie, serie)" not in fig:
         bad.append("the card's mention share is not drawn by the shared formatter with who it counts")
-    if '"Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, ctx.compact, ctx.serie)" not in mes:
+    if '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, true, ctx.serie)" not in mes \
+            or "cartePosLine(f, ctx)" not in top(js, "carteCard"):
         bad.append("the card's label is not the shared one")
     # lot 1, PR 11: Mes vœux draws the card's figure through the card's own formatter (vxPos -> cartePosFigure)
     if "cartePosFigure(vxPos(v, avg), false, serie)" not in view or "lo: v.bounds[0], hi: v.bounds[1], serie: true" not in top(js, "vxPos") \
@@ -248,7 +249,8 @@ const [base, cod, words] = process.argv.slice(2);
     await p.waitForFunction((c) => { const r = document.querySelector(`.result:has(a[href="#/f/${c}"])`);
       return r && !r.querySelector(".cbacs-wait") && !/…/.test((r.querySelector("[data-cfig]") || {}).textContent || "…"); }, cod, { timeout: 60000 }).catch(() => {});
     out.card = await p.evaluate((c) => { const r = document.querySelector(`.result:has(a[href="#/f/${c}"])`);
-      const cf = [...r.querySelectorAll(".cf")].map((x) => [x.querySelector(".cf-k").textContent.trim(), x.querySelector(".cf-v").textContent.replace(/\s+/g, " ").trim()]);
+      const cf = [...r.querySelectorAll(".cprof")].map((x) => [x.querySelector(".cf-k").textContent.trim(), x.querySelector(".cf-big").textContent.replace(/\s+/g, " ").trim()]);
+      const ps = r.querySelector(".cpos"); if (ps) { const t = ps.querySelector("strong"); cf.push([ps.querySelector(".muted").textContent.replace(/\s*:\s*$/, "").trim(), t.textContent.replace(/\s+/g, " ").trim()]); }
       return { bg: (r.querySelector(".cb-bg strong") || {}).textContent, figs: cf }; }, cod);
   }
   await p.goto(base + "/#/f/" + cod); await p.waitForSelector(".summary"); await p.waitForTimeout(2500);

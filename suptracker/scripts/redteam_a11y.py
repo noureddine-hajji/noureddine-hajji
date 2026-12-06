@@ -106,7 +106,8 @@ def code_ok(js: str) -> tuple[bool, str]:
     if 'if (e.key === "Escape") document.querySelectorAll(".tip:hover, .tip:focus").forEach((t) => t.classList.add("tip-off"));' not in js:
         bad.append("Escape does not hide a tooltip")
     route = top(js, "route")
-    if not re.search(r"try \{\n\s+await routeView\(a, b, c\);\n\s+\} catch \(e\) \{\n\s+if \(seq === routeSeq\) showError\(e\);\n\s+\}\n\s+if \(seq === routeSeq\) a11yAfterRoute\(\);", route):
+    # A4: the catch passes the route (« Page introuvable »); only the introuvable mark and the 404 sentence's reset sit between
+    if not re.search(r"try \{\n\s+await routeView\(a, b, c\);\n\s+\} catch \(e\) \{\n\s+if \(seq === routeSeq\) showError\(e, a\);\n\s+\}\n(?:\s+//[^\n]*\n)?\s+if \(seq === routeSeq && \$view\.dataset\.rendered === \"introuvable\"\) \{ setTrust\(\"\"\); markTab\(\"\"\); \}\n\s+nfServer = \"\";\n\s+if \(seq === routeSeq\) a11yAfterRoute\(\);\n\}", route):
         bad.append("the page is not announced after every navigation (errors included), or a page left early still takes the focus")
     if "const seq = ++routeSeq;" not in route or not re.search(r"(?m)^let routeSeq = 0;$", js):
         bad.append("a navigation gets no number of its own")
@@ -384,9 +385,9 @@ MUTANTS = [
     ("html", "no page language", '<html lang="fr">', "<html>"),
     ("js", "the tooltip's text hidden from screen readers", 'aria-label="Méthodologie : ${esc(t)}"', 'aria-label="Méthodologie"'),
     ("js", "Escape keeps the tooltip", 'forEach((t) => t.classList.add("tip-off"));', "forEach((t) => t);"),
-    ("js", "no announcement after a failed page", "  } catch (e) {\n    if (seq === routeSeq) showError(e);\n  }\n  if (seq === routeSeq) a11yAfterRoute();", "    if (seq === routeSeq) a11yAfterRoute();\n  } catch (e) {\n    if (seq === routeSeq) showError(e);\n  }"),
+    ("js", "no announcement after a failed page", "  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  // a page that does not exist shows no source block\n  if (seq === routeSeq && $view.dataset.rendered === \"introuvable\") { setTrust(\"\"); markTab(\"\"); }\n  nfServer = \"\";\n  if (seq === routeSeq) a11yAfterRoute();", "    if (seq === routeSeq) a11yAfterRoute();\n  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  nfServer = \"\";"),
     ("js", "a page left early takes the focus (Codex)", "  if (seq === routeSeq) a11yAfterRoute();", "  a11yAfterRoute();"),
-    ("js", "a page left early shows its error (Codex)", "    if (seq === routeSeq) showError(e);", "    showError(e);"),
+    ("js", "a page left early shows its error (Codex)", "    if (seq === routeSeq) showError(e, a);", "    showError(e, a);"),
     ("js", "every navigation shares one number", "  const seq = ++routeSeq;", "  const seq = routeSeq;"),
     ("js", "the same title on every page", "document.title = name ? `${name} — SupCompass` : ", "document.title = "),
     ("js", "the focus moved on the first load", "if (a11yFirst) { a11yFirst = false; return; }", "a11yFirst = false;"),
