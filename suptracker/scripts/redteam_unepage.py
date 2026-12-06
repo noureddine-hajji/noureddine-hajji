@@ -106,7 +106,10 @@ def up1(c: Ctx):
     bad = []
     # the same join as `weights` (a verified grid only): on the real fiches no unverified grid has fields, so the source says it
     fn = re.search(r"def of_codes\(.*?\n(?=\S)", c.jury, re.S)
-    if not fn or "JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form AND g.grille" not in fn.group(0):
+    wt = re.search(r"def weights\(.*?\n(?=\S)", c.jury, re.S)
+    join = "JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form AND g.grille"
+    delegates = fn and re.search(r"return weights\(con, list\(codes\)\)", fn.group(0)) and wt and join in wt.group(0)
+    if not fn or not (join in fn.group(0) or delegates):   # its own query, or `weights` restricted to the codes (one rule)
         bad.append("of_codes does not keep verified grids only")
     if c.db is None:
         return not bad, f"no warehouse: source only; {bad}"
@@ -390,8 +393,9 @@ def up4(c: Ctx):
 # ------------------------------------------------------------------------------------------------------ UP5 mutants
 def mutants():
     return [
-        ("of_codes reads grid-less codes", "jury", "JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form AND g.grille\n            WHERE",
-         "JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form\n            WHERE", "UP1"),
+        ("of_codes reads grid-less codes", "jury", 'JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form AND g.grille""" + where',
+         'JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form""" + where', "UP1"),
+        ("of_codes reads every code", "jury", "    return weights(con, list(codes))", "    return weights(con)", "UP1"),
         ("api drops the weights", "api", '"jury": jw.get(v["cod_aff_form"])', '"jury": None', "UP1"),
         ("upper limit included", "js", "const juryLevel = (v, c) => (v === null || v === undefined || !Array.isArray(c) || c.length !== JURY_LEVELS.length - 1 ? null\n  : JURY_LEVELS[c.filter((x) => v >= x).length][0]);",
          "const juryLevel = (v, c) => (v === null || v === undefined || !Array.isArray(c) || c.length !== JURY_LEVELS.length - 1 ? null\n  : JURY_LEVELS[c.filter((x) => v > x).length][0]);", "UP2"),
@@ -444,6 +448,8 @@ def up5(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ UP6 browser
+FILL_MAX = 0.95   # the printed content leaves at least 5 % of the A4 page free
+
 BROWSER = r"""
 const { chromium } = require('playwright');
 (async () => {
@@ -464,6 +470,11 @@ const { chromium } = require('playwright');
         await page.emulateMedia({ media: 'print' });
         const pdf = await page.pdf({ format: 'A4' });
         o.pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+        // the printed content's height on the A4 width (194 mm x 283 mm at 96 dpi): another Chromium lays it out a few % longer
+        await page.setViewportSize({ width: 733, height: 400 });
+        o.fill = await page.evaluate(() => { const els = [...document.querySelectorAll('.up-page > *')].filter((e) => e.offsetParent);
+          return els.length ? Math.round(Math.max(...els.map((e) => e.getBoundingClientRect().bottom + scrollY)) - Math.min(...els.map((e) => e.getBoundingClientRect().top + scrollY))) / 1069 : null; });
+        await page.setViewportSize(vp);
         await page.emulateMedia({ media: 'screen' });
         await page.goto(base + '/#/voeux'); await page.waitForSelector('#vx-jury', { timeout: 90000 }).catch(() => {});
         o.jury = await page.evaluate(() => { const t = document.querySelector('#vx-jury table.jury-liste'); if (!t) return null;
@@ -532,6 +543,8 @@ def up6(c: Ctx):
         o = m[f"{name}:light"]
         if o.get("pages") != 1:
             bad.append((name, "pages", o.get("pages")))
+        if not isinstance(o.get("fill"), (int, float)) or o["fill"] > FILL_MAX:
+            bad.append((name, "fill", o.get("fill")))   # CI's Chromium printed the bac techno list on 2 pages at 0.97 here
         if o.get("jury") is not None and (len(set(o["jury"])) != 1 or o["jury"][0] != o.get("grids")):
             bad.append((name, "jury counts", o["jury"], o.get("grids")))
         for cs in ("light", "dark"):
@@ -539,7 +552,7 @@ def up6(c: Ctx):
                 bad.append((name, cs, "scroll or no QR"))
     if m["errs"]:
         bad.append(("errors", m["errs"][:2]))
-    return not bad, f"{len(ids)} vœux; pages {[m[f'{n}:light'].get('pages') for n, _ in cases]}; problems {bad[:3]}"
+    return not bad, f"{len(ids)} vœux; pages {[m[f'{n}:light'].get('pages') for n, _ in cases]}; fill {[m[f'{n}:light'].get('fill') for n, _ in cases]}; problems {bad[:3]}"
 
 
 def run(db: Path | None = None, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:

@@ -1373,14 +1373,14 @@ table.dp-table .dp-lib { display: block; }
 .jury-liste td, .jury-liste th { vertical-align: top; }
 @media print {
   @page { size: A4; margin: 7mm 8mm; }
-  .up-page { --fs-xs: 10px; --fs-sm: 11px; --fs-md: 11px; --fs-lg: 16px; font-size: var(--fs-sm); line-height: 1.2; }   /* paper only: the same five tokens, scaled */
+  .up-page { --fs-xs: 10px; --fs-sm: 11px; --fs-md: 11px; --fs-lg: 16px; font-size: var(--fs-sm); line-height: 1.15; }   /* paper only: the same five tokens, scaled */
   .up-page .card { padding: 5px 10px; margin: 0 0 4px; }
   .up-zones > p.muted { display: none; }   /* paper: the table's first line says it (« pas des chances d'admission ») */
   .up-page h1 { margin: 0 0 2px; }
   .up-page h2 { margin: 0 0 4px; font-size: var(--fs-sm); }
   .up-page p, .up-page ul { margin: 2px 0; }
   .up-page .small { font-size: var(--fs-xs); }
-  .up-page table th, .up-page table td { padding: 2px 4px; }
+  .up-page table th, .up-page table td { padding: 1px 4px; }
   .up-page .vf-list { gap: 2px; }
   .up-page .vf-list li { gap: 6px; }
   .up-page .badge { padding: 0 4px; }
@@ -1401,6 +1401,6 @@ table.dp-table .dp-lib { display: block; }
   .up-table th:nth-child(1) { width: 31%; }
   .up-table th:nth-child(2) { width: 23%; }
   .up-table th.num { width: 9%; }
-  .up-page .up-notes { min-height: 10mm; }
+  .up-page .up-notes { min-height: 7mm; }
   .up-talk .cal-next a { display: none; }
 }
