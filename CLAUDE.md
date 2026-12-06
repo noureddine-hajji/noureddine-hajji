@@ -1413,18 +1413,22 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `profileRate`; masked = the estimate. Every `lineChart(` call has a `cut` or is in CJ6's `NO_BREAK` list with its reason.
   `calibration.PAIR_TARGETS`: pair-read zones are a report figure (one calculation), measured over every transition.
 - **Moins de chiffres, plus clair (sprint A4, owner 2026-12-06).** A search card shows ONE figure big, the profile's
-  (`carteProfil`: bac général = own report pair line incl. « Autres », else semblables, else the pair's national gap, else the
-  national group, else `carte.bac_lines`; bac techno / pro = `pickVoie` line, else `bac_lines`; outside terminale = the reo
-  estimate), its source in words, every computed one `estimTag`; the official rate small under it; the admits' position, the
+  (`carteProfil` = L'essentiel's `profileRate`, red team MC13 on 652 real cards: bac général = `dblParts`: own report pair
+  line incl. « Autres », an own bac général table without it = « — » (`bg_table`), else semblables, else the formation's pair
+  estimate, never the group's national figure alone, else the route; bac techno / pro = `pickVoie` line, else the route: a
+  published `carte.bac_lines` report rate, else `/api/carte/chiffres` `route` (the route's estimated access, latest campaign);
+  outside terminale = the reo estimate; a failed request says « indisponible », never « chargement » forever), its source in words, every computed one `estimTag`; the official rate small under it; the admits' position, the
   per-bac rates and the most represented line in `carteMore` (never removed). Each formation tab opens on `ficheAnswers`'s
   answer (only what the page holds, « pas vos chances d'admission »). The search starts from the stored profile's académie
   (else its town, `CARTE_KM_DEFAULT` = 50 km) only on a first visit with no shared / old link and no saved filters, said with
   « Chercher dans toute la France »; a kept « Votre zone » filter is said with its clear button. « Mon profil »: one « Ce que ça
   change » sentence per field, the rest folded; average and lycée / bourse folded. Unknown route or 404 = `viewIntrouvable` (twin
   `seo.not_found_body`, server status 404). `og:image` = `static/og.png` (1200 x 630, `scripts/og_image.js`) on the CANONICAL
-  origin with its digest. `#trust` « D'où viennent ces chiffres ? » on `TRUST_PAGES` only (never home, info, job pages, an unknown
+  origin with its digest. A 404 / 422 of a page's own request = `viewIntrouvable` (the server's sentence kept, `NF_WHAT`); any
+  other failure « Page indisponible » with one h1. The automatic place is written like the place box (`acadLieu`), stored
+  with the filters (`F.auto`), never « Étranger », cleared when the student changes the place. `#trust` « D'où viennent ces chiffres ? » on `TRUST_PAGES` only (never home, info, job pages, an unknown
   page). Typed search words expire after `QUERY_RETENTION_DAYS` (62; op « w », SQLite and Lua); `/api/compare` and
-  `/api/projet/liste` are private POST routes (no-store). Red team `redteam_clair.py` (MC1-MC12; MC11 browser, nightly).
+  `/api/projet/liste` are private POST routes (no-store). Red team `redteam_clair.py` (MC1-MC13; MC11 browser, nightly; MC13 real).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

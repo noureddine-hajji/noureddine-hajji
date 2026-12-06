@@ -176,7 +176,7 @@ process.stdout.write(JSON.stringify(out));
 def card_prog(js: str) -> str:
     sec = js[js.index('// ---- Sprint "Carte"'):js.index("// ---- lot 2 (Claude design guidelines)")]
     extra = js[js.index("function voeuButton(cod, primary) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
-        + js[js.index("function dblFigure(v) {"):js.index("\nfunction vxVoieCell(")]
+        + js[js.index("function dblParts(v) {"):js.index("\nfunction vxVoieCell(")]
     reo = "\n".join(LA.defn(js, n) for n in ("reoWhy", "reoParts", "reoCell"))
     return VI.base_defs(js) + "\n" + extra + "\n" + reo + "\n" + sec + CARD_PROG
 

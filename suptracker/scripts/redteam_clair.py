@@ -102,7 +102,7 @@ def top1(js: str, name: str) -> str:
     return m.group(0)
 
 
-ONE_LINE = {"metaYears", "yearsSpan"}
+ONE_LINE = {"metaYears", "yearsSpan", "DBL_SEUIL", "isReo", "ownHasBg", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO"}
 
 
 def defs(js: str, names) -> str:
@@ -124,7 +124,7 @@ def fr1(v) -> str:
 
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
-CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroPublieTxt",
+CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroPublieTxt", "DBL_SEUIL", "dblParts",
             "reoParts", "WAIT_SRC", "carteProfil", "carteFigures", "cartePosLine"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
@@ -151,15 +151,19 @@ def card_cases():
         ("bg report « Autres » line", {**base, "bacs": bacs}, {"ch": {"rapport": {**rap, "source": "autres", "taux": 22.5}}}, (22.5, "publie")),
         ("bg similar formations", {**base, "bacs": bacs}, {"ch": {"semblable": {"taux": 48.5, "n_rapports": 5}, "doublette": {"taux": 9}}}, (48.5, "estimation")),
         ("bg the pair's gap", {**base, "bacs": bacs}, {"ch": {"doublette": {"taux": 30, "formation": {"taux": 52.5}}}}, (52.5, "estimation")),
-        ("bg national group", {**base, "bacs": bacs}, {"ch": {"doublette": {"taux": 33.5}}}, (33.5, "estimation")),
+        ("bg national group alone: the route, as L'essentiel", {**base, "bacs": bacs}, {"ch": {"doublette": {"taux": 33.5}}}, (44.0, "publie")),
+        ("bg own table, no pair line: said", {**base, "bacs": bacs}, {"ch": {"bg_table": 2025, "doublette": {"taux": 30, "formation": {"taux": 52.5}}}}, ("dash", "pas de ligne")),
         ("bg nothing: the route's report total", {**base, "bacs": bacs}, {"ch": {}}, (44.0, "publie")),
         ("bg nothing, no bac line", {**base, "bacs": {}}, {"ch": {}}, ("dash",)),
         ("bg figures not loaded", {**base, "bacs": bacs}, {"ch": None}, ("wait",)),
+        ("bg figures failed", {**base, "bacs": bacs}, {"ch": False}, ("dash", "indisponible")),
+        ("bg details failed", {**base, "bacs": None, "bacsKo": True}, {"ch": {}}, ("dash", "indisponible")),
         ("bt own line", {**base, "bacs": bacs}, {"serie": "bt", "voie": "STMG-MER", "ch": {"voies": {"session": 2025, "doublettes": {"bt": [
             {"voie": "STMG-MER", "libelle": "STMG Msgn/ Mercatique", "taux": 17.5, "en_position": 7, "confirmes": 40}]}}}}, (17.5, "publie")),
-        ("bt no line: the route's estimation", {**base, "bacs": bacs}, {"serie": "bt", "voie": "STMG-MER", "ch": {}}, (12.5, "estimation")),
-        ("bp masked", {**base, "bacs": bacs}, {"serie": "bp", "ch": {}}, ("dash",)),
-        ("bp published zero", {**base, "bacs": {"bp": {"taux": 0, "zero": True, "n": 7}}}, {"serie": "bp", "ch": {}}, ("zero",)),
+        ("bt no line: the route's estimation", {**base, "bacs": bacs}, {"serie": "bt", "voie": "STMG-MER", "ch": {"route": {"acces": 12.5, "candidats": 40, "taux": 10}}}, (12.5, "estimation")),
+        ("bp masked: the route's estimation", {**base, "bacs": bacs}, {"serie": "bp", "ch": {"route": {"acces": 23.5, "candidats": 30, "taux": 20}}}, (23.5, "estimation")),
+        ("bp masked, no estimate", {**base, "bacs": bacs}, {"serie": "bp", "ch": {"route": {"acces": None, "candidats": 0, "taux": None}}}, ("dash",)),
+        ("bp published zero", {**base, "bacs": {"bp": {"taux": None, "zero": True, "n": 7, "source": "publie"}}}, {"serie": "bp", "ch": {"route": {"acces": 0, "candidats": 7, "taux": 0}}}, ("zero",)),
         ("reo estimate", {**base, "reo": {"acces_estime": 27.5, "propositions": 11, "candidats": 40}}, {"reo": True}, (27.5, "estimation")),
         ("reo not loaded", {**base}, {"reo": True}, ("wait",)),
         ("reo too few", {**base, "reo": {"acces_estime": None}}, {"reo": True}, ("dash",)),
@@ -198,8 +202,8 @@ process.stdout.write(JSON.stringify(out));"""
         elif exp[0] == "dash":
             if bigs[0] != "—":
                 bad.append((name, "no figure must be « — »", bigs[0]))
-            if name == "bp masked" and "non publié" not in html:
-                bad.append((name, "a masked line must say « non publié »"))
+            if len(exp) > 1 and exp[1] not in html:
+                bad.append((name, f"« — » must say « {exp[1]} »"))
         elif exp[0] == "zero":
             if "aucune proposition" not in bigs[0]:
                 bad.append((name, "a published zero", bigs[0]))
@@ -210,7 +214,7 @@ process.stdout.write(JSON.stringify(out));"""
             src = html.split('class="cprof-src', 1)[1].split('class="cof-petit', 1)[0] if 'class="cprof-src' in html else ""
             if kind == "estimation" and "estim-tag" not in src:
                 bad.append((name, "a computed figure without its « estimation » label"))
-            if kind == "publie" and ("publié" not in src or "estim-tag" in src):
+            if kind == "publie" and (("publié" not in src and "rapport public" not in src) or "estim-tag" in src):
                 bad.append((name, "a published figure must say « publié » and not « estimation »"))
         if re.search(r"chances? d'admission|probabilit", html, re.I) and "pas" not in html:
             bad.append((name, "a chance"))
@@ -255,7 +259,7 @@ const eurosRange = (a, b) => `${a}-${b} €`;
 @check("MC3 formation tabs open on an answer: official rate + « pas vos chances », labelled estimates, top jury field, escaped")
 def mc3(c: Ctx):
     bad = []
-    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "ficheAnswers", "tabbed"]) + ANS_STUBS + """
+    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO", "ficheAnswers", "tabbed"]) + ANS_STUBS + """
 const A = ficheAnswers(IN.r, IN.d);
 const T = tabbed("t", [["a", "A", "<p>x</p>", A.admission], ["b", "B", "", "lonely answer"], ["c", "C", "<p>y</p>", ""]]);
 process.stdout.write(JSON.stringify({ A, T }));"""
@@ -403,7 +407,7 @@ def mc6(c: Ctx):
     if 'dataset.rendered = "introuvable"' not in vi:
         bad.append("the view does not mark itself (no trust block, U checks)")
     se = top(js, "showError")
-    if not re.search(r"e\.status === 404\) return viewIntrouvable", se):
+    if not re.search(r"e\.status === 404 \|\| e\.status === 422\) && NF_WHAT\[a\]\) return viewIntrouvable", se) or "<h1>Page indisponible</h1>" not in se:
         bad.append("a 404 answer does not draw the view")
     ae = top(js, "apiError")
     if "e.status = r.status" not in ae:
@@ -521,7 +525,7 @@ process.stdout.write(JSON.stringify({ html: trustHtml(), pages: [...TRUST_PAGES]
         if never in pages:
             bad.append(("a page that must not carry it", never))
     rt = top(c.js, "route")
-    if 'setTrust(a === "info" ? "" : a)' not in rt or 'dataset.rendered === "introuvable") setTrust("")' not in rt:
+    if 'setTrust(a === "info" ? "" : a)' not in rt or 'dataset.rendered === "introuvable") { setTrust(""); markTab(""); }' not in rt:
         bad.append("route() does not set / clear the block")
     return not bad, f"problems {bad}"
 
@@ -545,7 +549,12 @@ def mc9(c: Ctx):
         import sqlite3
         con = sqlite3.connect(str(Path(d) / "c.sqlite"))
         rows = {kk: e for kk, f, n, e in con.execute("SELECT k, f, n, exp FROM h")}
+        # elite red team: an expired word is never READ, even before the random sweep deletes it (a quiet self-hosted site)
+        con.execute("UPDATE h SET exp = ? WHERE k = ?", [now - 60, k["q"]])
+        con.commit()
         con.close()
+        if s.hgetall_many([k["q"]])[0]:
+            bad.append("an expired search word is still read from the SQLite store")
         days = {kk: (e - now) / 86400 for kk, e in rows.items()}
         if not (q - 1 <= days.get(k["q"], -1) <= q + 1) or not (q - 1 <= days.get(k["q0"], -1) <= q + 1):
             bad.append(("search words expiry (days)", round(days.get(k["q"], -1)), round(days.get(k["q0"], -1))))
@@ -753,11 +762,14 @@ def _mut(s: str, old: str, new: str) -> str:
 
 def mutants(c: Ctx):
     js, html, an, seo, legal, api = c.js, c.html, c.src("analytics"), c.src("seo"), c.src("legal"), c.src("api")
-    yield "MC1", "semblable before the own report", dict(js=_mut(js, "    if (ch.rapport) return pub(ch.rapport,", "    if (ch.semblable) return { k, v: pct1(ch.semblable.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n    if (ch.rapport) return pub(ch.rapport,"))
-    yield "MC1", "national group before the pair's gap", dict(js=_mut(js, "    if (ch.doublette && ch.doublette.formation) return", "    if (ch.doublette) return { k, v: pct1(ch.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n    if (ch.doublette && ch.doublette.formation) return"))
-    yield "MC1", "an estimate unlabelled", dict(js=_mut(js, 'src: estimTag(`rapports de ${fmt(ch.semblable.n_rapports)} formations semblables`, true) };', 'src: `<div>rapports de ${fmt(ch.semblable.n_rapports)} formations semblables</div>` };'))
-    yield "MC1", "the route's estimation said published", dict(js=_mut(js, '    return { k, v: pct1(b.taux), kind: "estimation", src: estimTag(`taux d\'accès officiel de cette formation, ajusté à votre bac', '    return { k, v: pct1(b.taux), kind: "publie", src: (`publié · taux d\'accès officiel de cette formation, ajusté à votre bac'))
-    yield "MC1", "a masked line not said", dict(js=_mut(js, '${b && b.masque ? "non publié dans le rapport du jury" : "pas de chiffre publié pour votre bac"}', "pas de chiffre publié pour votre bac"))
+    yield "MC1", "semblable before the own report", dict(js=_mut(js, "  if (v.rapport) return { v: pct1(v.rapport.taux)", "  if (v.semblable) return { v: pct1(v.semblable.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  if (v.rapport) return { v: pct1(v.rapport.taux)"))
+    yield "MC1", "national group alone shown again", dict(js=_mut(js, "  // the group's national figure alone is not this formation's (L'essentiel then reads the bac's route): none here\n  return null;", "  if (v.doublette) return { v: pct1(v.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  return null;"))
+    yield "MC1", "own table without the line: an estimate", dict(js=_mut(js, "  if (v.bg_table) return {", "  if (false) return {"))
+    yield "MC1", "an estimate unlabelled", dict(js=_mut(js, 'src: estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true) };', 'src: `<div>${fmt(v.semblable.n_rapports)} rapports de formations semblables</div>` };'))
+    yield "MC1", "the route's estimation said published", dict(js=_mut(js, '    return { k, v: pct1(r.acces), kind: "estimation", src: estimTag(', '    return { k, v: pct1(r.acces), kind: "publie", src: String('))
+    yield "MC1", "a masked line: no estimate", dict(js=_mut(js, '    if (b && b.source === "rapport" && !b.masque && isNum(b.taux)) return', '    if (b && b.masque) return { k, v: "—", src: "" };\n    if (b && b.source === "rapport" && !b.masque && isNum(b.taux)) return'))
+    yield "MC1", "a failed load shown as loading", dict(js=_mut(js, "  if (ch === false) return { k, v: \"—\"", "  if (ch === 1) return { k, v: \"—\""))
+    yield "MC1", "failed details read as no figure", dict(js=_mut(js, "    if (f.bacs === null && f.bacsKo) return", "    if (false) return"))
     yield "MC1", "not loaded = the route", dict(js=_mut(js, "  if (ch === undefined || ch === null) return { k, v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };", "  if (ch === undefined || ch === null) return null;"))
     yield "MC1", "the official rate dropped", dict(js=_mut(js, "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}, tous candidats :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}</span>"))
     yield "MC1", "two big figures", dict(js=_mut(js, "tous candidats :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "tous candidats :</span> <strong class=\"cf-big\">${pct(f.taux_acces_ens)}</strong>"))
@@ -769,7 +781,7 @@ def mutants(c: Ctx):
     yield "MC3", "no chance caveat", dict(js=_mut(js, '  A.admission += " Des résultats passés, pas vos chances d\'admission.";', ""))
     yield "MC3", "the lowest weight", dict(js=_mut(js, "const top = Math.max(...champs.map((c) => c.poids))", "const top = Math.min(...champs.map((c) => c.poids))"))
     yield "MC3", "a field unescaped", dict(js=_mut(js, "`« <strong>${esc(c.champ)}</strong> »`", "`« <strong>${c.champ}</strong> »`"))
-    yield "MC3", "an estimate unlabelled", dict(js=_mut(js, 'const src = pr.kind === "publie" ? `publié, rapport du jury ${esc(pr.session)}` : estimTag("", false, true);', 'const src = pr.kind === "publie" ? `publié, rapport du jury ${esc(pr.session)}` : "";'))
+    yield "MC3", "an estimate unlabelled", dict(js=_mut(js, ': estimTag("", false, true)}${pr.fragile', ': ""}${pr.fragile'))
     yield "MC3", "the answer after the cards", dict(js=_mut(js, '${answer ? `<p class="tab-answer">${answer}</p>` : ""}${html}</div>`', '${html}${answer ? `<p class="tab-answer">${answer}</p>` : ""}</div>`'))
     yield "MC3", "the official rate dropped with a profile", dict(js=_mut(js, " Pour tous les candidats, ${off}.${places}`;", "${places}`;"))
     yield "MC4", "25 km again", dict(js=js.replace("const CARTE_KM_DEFAULT = 50;", "const CARTE_KM_DEFAULT = 25;", 1))
@@ -778,8 +790,8 @@ def mutants(c: Ctx):
     yield "MC4", "the zone filter unsaid", dict(js=js.replace("data-clear-zones", "data-x-zones"))
     yield "MC5", "a field without its sentence", dict(js=_mut(js, "`Ce que ça change : la part de boursiers parmi les admis s'affiche, pour information.", "`La part de boursiers parmi les admis s'affiche, pour information."))
     yield "MC5", "the average unfolded", dict(js=_mut(js, '<details class="pf-fold"${moy !== null ? " open" : ""}><summary>Préciser avec votre moyenne (facultatif)</summary>', "").replace("vous gardez", "vous gardez", 1).replace("Elles donnent les deux bornes de la fourchette.</details></span>`)}</details>", "Elles donnent les deux bornes de la fourchette.</details></span>`)}", 1))
-    yield "MC5", "the long text in sight", dict(js=_mut(js, '`Ce que ça change : la recherche part de votre académie et ses formations viennent d\'abord.${more("Pour une licence', '`Ce que ça change : la recherche part de votre académie et ses formations viennent d\'abord. Pour une licence très demandée, le recteur fixe une part maximale de candidats. Votre académie compte donc beaucoup. ${more("Pour une licence'))
-    yield "MC6", "a 404 as a bare line", dict(js=_mut(js, "  if (e && e.status === 404) return viewIntrouvable(e.message);\n", ""))
+    yield "MC5", "the long text in sight", dict(js=_mut(js, '`Ce que ça change : à votre première visite, la recherche part de votre académie, et ses formations viennent d\'abord.${more("Pour une licence', '`Ce que ça change : à votre première visite, la recherche part de votre académie, et ses formations viennent d\'abord. Pour une licence très demandée, le recteur fixe une part maximale de candidats. Votre académie compte donc beaucoup. ${more("Pour une licence'))
+    yield "MC6", "a 404 as a bare line", dict(js=_mut(js, "  if (e && (e.status === 404 || e.status === 422) && NF_WHAT[a]) return viewIntrouvable(nfServer || NF_WHAT[a]);\n", ""))
     yield "MC6", "an unknown route draws the home", dict(js=_mut(js, "if (a) return viewIntrouvable();", "if (false) return viewIntrouvable();"))
     yield "MC6", "status lost", dict(js=_mut(js, "e.status = r.status;", ""))
     yield "MC6", "the server message unescaped", dict(py={"seo": _mut(seo, "<h1>Page introuvable</h1><p>{esc(what)}</p>", "<h1>Page introuvable</h1><p>{what}</p>")})
@@ -789,13 +801,73 @@ def mutants(c: Ctx):
     yield "MC8", "on the home", dict(js=_mut(js, 'const TRUST_PAGES = new Set(["f",', 'const TRUST_PAGES = new Set(["", "f",'))
     yield "MC8", "not hidden by default", dict(html=html.replace('class="trust" aria-label="D\'où viennent ces chiffres" hidden>', 'class="trust" aria-label="D\'où viennent ces chiffres">', 1))
     yield "MC8", "no « fait foi »", dict(js=_mut(js, "marqués « estimation ». La fiche Parcoursup de chaque formation fait foi.", "marqués « estimation »."))
-    yield "MC8", "on an unknown page", dict(js=_mut(js, '  if (seq === routeSeq && $view.dataset.rendered === "introuvable") setTrust("");\n', ""))
+    yield "MC8", "on an unknown page", dict(js=_mut(js, '  if (seq === routeSeq && $view.dataset.rendered === "introuvable") { setTrust(""); markTab(""); }\n', ""))
     yield "MC9", "words kept 400 days (SQLite)", dict(py={"analytics": _mut(an, 'kt = QUERY_RETENTION_DAYS * 86400 if op[0] == "w" else ttl', "kt = ttl")})
     yield "MC9", "words kept 400 days (Lua)", dict(py={"analytics": _mut(an, "    if op == 'w' then kt = %w end\n", "")})
+    yield "MC9", "an expired row read (SQLite)", dict(py={"analytics": _mut(an, 'FROM h WHERE k = ? AND (exp IS NULL OR exp >= ?)", [k, time.time()]', 'FROM h WHERE k = ?", [k]')})
     yield "MC9", "words with the long op", dict(py={"analytics": _mut(an, '''ops.append(("w", k["q"], p["q"]''', '''ops.append(("o", k["q"], p["q"]''')})
     yield "MC9", "comparator in the address", dict(js=_mut(js, '  "/api/compare", "/api/projet/liste"];', '  "/api/projet/liste"];'), py={"api": _mut(api, '"/api/compare", "/api/projet/liste")', '"/api/projet/liste")')})
     yield "MC9", "one address per vœu", dict(js=_mut(js, "  const all = await api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}`).catch(() => null);", "  const all = { formations: await Promise.all(ids.map((c) => api(`/api/projet/${encodeURIComponent(c)}`).catch(() => null))) };"))
     yield "MC9", "privacy page silent", dict(py={"legal": _mut(legal, "gardées {A.QUERY_RETENTION_DAYS} jours au plus", "gardées quelque temps")})
+
+
+PR_FNS = ["isReo", "profileDkey", "ownHasBg", "pickDoublette", "estimateDoublette", "estimateSemblable", "pickRapport", "RP_VOIE",
+          "VOIE_WORD", "profileRate"]
+MC13_PROFILES = [{"statut": "terminale", "serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab"},
+                 {"statut": "terminale", "serie": "bg", "spe1": "HLP", "spe2": "LLCER", "mention": "ab"},
+                 {"statut": "terminale", "serie": "bt", "mention": "ab"},
+                 {"statut": "terminale", "serie": "bp", "mention": "ab"}]
+
+
+@check("MC13 real (--real): the search card's big figure = L'essentiel's « Pour votre profil » (profileRate), every profile and source")
+def mc13(c: Ctx):
+    if not c.real or not c.db.exists():
+        return True, "skipped (no --real)"
+    import duckdb
+    from fastapi.testclient import TestClient
+    from suptracker import api as API
+    from suptracker import carte as CA
+    con = duckdb.connect(str(c.db), read_only=True)
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    # a fixed sample, every kind of source: own report with a bac général table, masked tables, similar formations, none
+    codes = [r[0] for r in con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND taux_acces_ens IS NOT NULL
+                                          ORDER BY hash(cod_aff_form) LIMIT 160""", [latest]).fetchall()]
+    codes += [x for x in ("2731", "9397", "2474", "30785", "18604", "23496", "29105", "31687") if x not in codes]
+    lines = CA.bac_lines(con)
+    cl = TestClient(API.app)
+    forms = {}
+    for cod in codes:
+        r = cl.get(f"/api/formation/{cod}")
+        if r.status_code == 200:
+            forms[cod] = r.json()
+    cases = []
+    for prof in MC13_PROFILES:
+        sq = f"serie={prof['serie']}" + (f"&spe1={prof['spe1']}&spe2={prof['spe2']}" if prof["serie"] == "bg" else "")
+        ks = list(forms)
+        for i in range(0, len(ks), 40):
+            r = cl.get(f"/api/carte/chiffres?codes={','.join(ks[i:i + 40])}&{sq}")
+            if r.status_code != 200:
+                return False, f"chiffres {r.status_code}"
+            for cod, ch in r.json()["chiffres"].items():
+                d = forms[cod]
+                f = {"cod_aff_form": cod, "taux_acces_ens": d["record"]["taux_acces_ens"], "stats": True,
+                     "bacs": (lines.get(cod) or {}).get("bacs") or {}}
+                cases.append([prof, d, f, ch])
+    prog = defs(c.js, CARD_FNS + PR_FNS) + CARD_STUBS + """
+const out = IN.map(([prof, d, f, ch]) => {
+  const ctx = { ok: true, reo: false, serie: prof.serie, session: d.record.session, prof, chiffres: new Map([[f.cod_aff_form, ch]]), lec: {}, band: "ab", g: null };
+  const P = carteProfil(f, ctx), pr = profileRate(d, prof);
+  const want = !pr || pr.kind === "aucun" || pr.taux === null || pr.taux === undefined ? "—"
+    : pr.source === "voie" && (pr.taux === 0 || pr.zero) && Number.isFinite(pr.candidats) && pr.candidats > 0 ? "aucune proposition" : pct1(pr.taux);
+  const kind = !pr || want === "—" || want === "aucune proposition" ? null : pr.kind === "publie" ? "publie" : "estimation";
+  return { cod: f.cod_aff_form, serie: prof.serie, spe: prof.spe1 || "", got: P && P.v, want, gk: P && P.kind || null, kind };
+});
+process.stdout.write(JSON.stringify(out));"""
+    res = node(prog, cases)
+    bad = [r for r in res if r["got"] != r["want"] or (r["kind"] and r["gk"] != r["kind"])]
+    n = {k: sum(1 for r in res if r["serie"] == k) for k in ("bg", "bt", "bp")}
+    srcs = {k: sum(1 for r in res if r["got"] == k) for k in ("—", "aucune proposition")}
+    return len(res) > 400 and not bad, f"{len(res)} cards compared {n}, « — » {srcs['—']}, zero {srcs['aucune proposition']}; differ {len(bad)} {bad[:4]}"
 
 
 @check("MC12 mutation test")

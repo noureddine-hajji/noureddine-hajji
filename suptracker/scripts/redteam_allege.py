@@ -136,10 +136,10 @@ def al1(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ AL2 search card
 CARD_ANCHORS = (
-    '${ctx.fold ? "" : carteMore(f, ctx.reo)}\n    ${carteFigures(f, { ...ctx, compact: true })}\n    '
-    '${ctx.fold ? carteMore(f, ctx.reo, robCardLine(f.cod_aff_form)) : robCardLine(f.cod_aff_form)}`}',
+    '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}\n    '
+    '${ctx.fold ? "" : robCardLine(f.cod_aff_form)}`}',
     'reo: isReo(store.get("profile", null)), fold: narrow() };',
-    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span><span class="cf-v">${cartePosFigure(pos, ctx.compact, ctx.serie)}',
+    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</span> <strong>${cartePosFigure(pos, true, ctx.serie)}</strong>',
 )
 MORE_PROG = r"""
 const appOffers = (x) => (x ? '<p>APP</p>' : ''), carteJury = (f) => (f.jury ? '<p>JURY</p>' : ''), carteBacs = () => '<p>BACS</p>',
@@ -336,11 +336,11 @@ def mutants(c: Ctx):
     yield "AL1", "tagline hidden everywhere", dict(css=css + "\n.brand span { display: none; }\n")
     yield "AL1", "tagline kept on a phone", dict(css=_mut(css, "  .brand span { display: none; }\n  .top { padding-block: 8px; }", "  .brand span { display: inline; }\n  .top { padding-block: 8px; }"))
     yield "AL1", "brand name dropped", dict(html=_mut(html, '<a class="brand" href="/">SupCompass <span>', '<a class="brand" href="/"><span>'))
-    yield "AL2", "robustesse out of the phone fold", dict(js=_mut(js, "${ctx.fold ? carteMore(f, ctx.reo, robCardLine(f.cod_aff_form))", "${ctx.fold ? carteMore(f, ctx.reo)"))
-    yield "AL2", "fold above the figures on a phone", dict(js=_mut(js, '${ctx.fold ? "" : carteMore(f, ctx.reo)}', "${carteMore(f, ctx.reo)}"))
+    yield "AL2", "robustesse out of the phone fold", dict(js=_mut(js, 'ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))', '"", cartePosLine(f, ctx))'))
+    yield "AL2", "fold above the figures on a phone", dict(js=_mut(js, '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}', '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}\n    ${carteFigures(f, ctx)}'))
     yield "AL2", "summary silent on robustesse", dict(js=_mut(js, 'rob ? "robustesse 2035" : ""', '""'))
     yield "AL2", "robustesse line dropped from the fold", dict(js=_mut(js, "${jury}${app}${rob || \"\"}", "${jury}${app}"))
-    yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span>', '"" : ""}</span>'))
+    yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</span>', '"" : ""} :</span>'))
     yield "AL2", "figures side by side again", dict(css=_mut(css, ".carte-rc .cfigs { grid-template-columns: minmax(0, 1fr); gap: 4px; }", ".carte-rc .cfigs { gap: 4px; }"))
     yield "AL3", "access sentence removed on a phone", dict(js=_mut(js, "<summary class=\"small\">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}", "` : explain}"))
     yield "AL3", "admits' share out of the summary", dict(js=_mut(js, '${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>', "</summary>"))

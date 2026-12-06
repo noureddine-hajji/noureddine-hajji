@@ -577,6 +577,7 @@ const { chromium, devices } = require('playwright');
   const c2 = await b.newContext({ viewport: { width: 1440, height: 900 } }); const q = await c2.newPage(); const perr = []; q.on('pageerror', (e) => perr.push(String(e)));
   await q.goto(base + '/#/profil', { waitUntil: 'networkidle' }); await q.waitForTimeout(800);
   await q.click('text=En terminale');
+  await q.evaluate(() => document.querySelectorAll('details.pf-fold').forEach((d) => { d.open = true; }));   // sprint A4: optional fields folded
   await q.selectOption('select[name=serie]', 'bg'); await q.selectOption('select[name=spe1]', 'MATHS'); await q.selectOption('select[name=spe2]', 'NSI');
   await q.selectOption('select[name=mention]', 'b'); await q.fill('input[name=moyenne]', '14,5'); await q.selectOption('select[name=academie]', P.acad);
   await q.fill('#pf-ville', 'Nan'); await q.waitForTimeout(800);

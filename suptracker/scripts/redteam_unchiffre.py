@@ -260,11 +260,11 @@ def uc4(c: Ctx):
 @check("UC5 search card: per-bac rates, most represented line and apprenticeship offers folded in ONE <details>, never removed")
 def uc5(c: Ctx):
     bad = []
-    card = top(c.js, "carteCard")
+    card = top(c.js, "carteCard") + top(c.js, "carteFigures") + top(c.js, "cartePosLine")
     for fn in ("carteBacs(", "carteMajo(", "appOffers("):
         if fn in card:
             bad.append(f"{fn} drawn outside the fold")
-    if "${ctx.fold ? \"\" : carteMore(f, ctx.reo)}" not in card or "${ctx.fold ? carteMore(f, ctx.reo, robCardLine(f.cod_aff_form))" not in card:
+    if 'carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))' not in card:
         bad.append("the card does not draw carteMore")
     f1 = {"cod_aff_form": "1", "bacs": {"bg": {"taux": 41.2}, "bt": {"taux": 0.6, "estime": True}, "bp": {"masque": True}},
           "majo": {"libelle": "Maths & SES", "bac": "bg"}, "offres_app": [{"etablissement": "CFA <b>X</b>", "ville": "Lyon"}]}
@@ -471,8 +471,8 @@ MUTANTS = [
     ("UC3", "the route table no longer folded", "${lead ? `<details class=\"more-card\"><summary>Les chiffres de chaque voie de bac, pour comparer</summary>${voiesBlock}</details>` : voiesBlock}",
      "${voiesBlock}"),
     ("UC4", "a bare rank", '${esc(g.label || "Groupe")} : <span class="nowrap">rang ${fmt(g.rang)}</span>', '${esc(g.label || "Groupe")} : ${fmt(g.rang)}'),
-    ("UC5", "the per-bac rates back outside the fold", 'plus de candidats que de places" : ""}</span>${carteZaxis(f, z, ctx)}</div></div>',
-     'plus de candidats que de places" : ""}</span>${carteZaxis(f, z, ctx)}</div>${carteBacs(f)}</div>'),
+    ("UC5", "the per-bac rates back outside the fold", '<span class="muted">${nonSel}</span>${carteZaxis(f, z, ctx)}</div></div>`;',
+     '<span class="muted">${nonSel}</span>${carteZaxis(f, z, ctx)}</div>${carteBacs(f)}</div>`;'),
     ("UC5", "the offers lost", "  const app = appOffers(f.offres_app), jury = carteJury(f);", '  const app = "", jury = carteJury(f);'),
     ("UC5", "per-bac rates outside terminale", '${reo ? "" : `${carteBacs(f)}${carteMajo(f)}`}', "${carteBacs(f)}${carteMajo(f)}"),
     ("UC6", "the prévision headline unfolded", '`<details class="pv-fold small"><summary>Prévision ${esc(p.target)}</summary>', '`<div class="small"><span>Prévision ${esc(p.target)}</span>'),

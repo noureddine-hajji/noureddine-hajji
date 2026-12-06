@@ -6530,9 +6530,28 @@ changes; no calculation changes, Robustesse 2035 stays as it is.
 | « D'où viennent ces chiffres ? » | one block in the shell, between the page and the footer, on every page that shows figures (never the home, the information pages, the job pages or an unknown page): the ministry's open data and its campaigns (from `META.years`), official figures as published, ours marked « estimation », the fiche prevails, and a link to « Nos chiffres et ceux de Parcoursup » |
 | Privacy | typed search words are kept `analytics.QUERY_RETENTION_DAYS` (62) days, the other counters 400 (op « w », in the SQLite store and the Upstash Lua script); the comparator's basket (`/api/compare`) and the projets' list (`/api/projet/liste`, one request for the whole list) are asked with POST, codes in the body, never shared-cached (`PRIVE_ROUTES` = `API_PRIVE`); the privacy page and the dashboard say it |
 
-Red team `scripts/redteam_clair.py` (MC1-MC12): the card's figure against an independent oracle of its order on 16 crafted
+Red team `scripts/redteam_clair.py` (MC1-MC13): the card's figure against an independent oracle of its order on 20 crafted
 cards; the card's fold; the tab answers run in Node (top jury field, labels, escaping, « pas vos chances »); the search
 default's guards; the profile form rendered for three profiles; the 404 view in the app and on the server; the preview image
 and its tags (the Host header never names its origin); the trust block's pages and words; the search words' expiry re-read
 in a SQLite store and in the Lua script, the private routes by POST; a phone browser journey (nightly and on pull requests);
-43 seeded bugs, all caught.
+47 seeded bugs, all caught; MC13 (real data) compares the card's big figure with L'essentiel's « Pour votre profil »
+(`profileRate`) on 652 cards (163 formations x 4 profiles: bac général with two pairs, techno, pro): no difference.
+
+An independent elite red team read the sprint before the pull request. Its valid findings, all fixed:
+
+- a bac général card could show the GROUP's national figure where L'essentiel shows « pas de ligne pour vos deux
+  spécialités » (the formation's own report has a bac général table without that pair) or falls back to the route: the card
+  now reads the same order (`voeux.figures` gives `bg_table`; the group's national figure alone is no longer a card figure);
+- a masked report made the card print « — » where L'essentiel shows the route's estimate: `/api/carte/chiffres` carries
+  the route's estimated access of the latest campaign (`route`), read in the same order as `profileRate`;
+- a failed figures or details request left « chargement… » forever: it now says « indisponible pour le moment : rechargez
+  la page plus tard »;
+- a 404 or 422 from `/api/formation`, `/api/metier` or a page gives « Page introuvable » (with the server's own sentence
+  when the page was served by the server), any other failure « Page indisponible » with one h1; the comparator with a
+  stale basket offers « Vider le comparateur »;
+- the automatic place says « Académie de X » the way the place box writes it (« Étranger » never a default), is stored
+  with the filters and cleared once the student changes the place;
+- the tab answers name a formation continue fee, say « passés en L2 », the singular for one campaign, and trim job names;
+- the SQLite store no longer reads an expired search word (the hash rows' own expiry).
+

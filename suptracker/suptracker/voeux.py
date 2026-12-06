@@ -143,7 +143,14 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
             return None
         est = SB.estimate(DB.series(con, cod)["bg"], SB.for_formation(con, cod), dkey)
         return {k: v for k, v in est.items() if k != "trend"} if est else None
-    return {c: {"doublette": dbl(types.get(c), c), "rapport": rapport(c), "semblable": semblable(c)} for c in cods}
+    def bg_table(cod):
+        """Sprint A4 (elite red team): the session of the formation's own report when it prints a bac général table, the rule
+        of L'essentiel (profileRate / ownHasBg): no line for the pair there = said, never an estimate beside it."""
+        if serie != "bg" or not dkey:
+            return None
+        b = report(cod)
+        return b["session"] if b and (b["doublettes"].get("bg") or []) else None
+    return {c: {"doublette": dbl(types.get(c), c), "rapport": rapport(c), "semblable": semblable(c), "bg_table": bg_table(c)} for c in cods}
 
 
 def read_list(voeux: list[dict]) -> dict:

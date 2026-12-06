@@ -290,7 +290,9 @@ class SqliteStore(Store):
         with self._db() as c:
             out = []
             for k in keys:
-                out.append({f: n for f, n in c.execute("SELECT f, n FROM h WHERE k = ?", [k])})
+                # sprint A4 (elite red team): an expired row is never read, even before the random sweep deletes it (the typed
+                # words' QUERY_RETENTION_DAYS hold on a low-traffic self-hosted site too)
+                out.append({f: n for f, n in c.execute("SELECT f, n FROM h WHERE k = ? AND (exp IS NULL OR exp >= ?)", [k, time.time()])})
             return out
 
     def pfcount_many(self, groups):

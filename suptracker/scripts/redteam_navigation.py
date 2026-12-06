@@ -495,6 +495,7 @@ const base = process.argv[2];
   const c2 = await b.newContext({ viewport: { width: 1280, height: 900 } }); const r = await c2.newPage();
   r.on("pageerror", (e) => errs.push(e.message));
   await r.goto(base + "/#/profil"); await r.waitForFunction(() => document.getElementById("view").dataset.rendered === "profil");
+  await r.evaluate(() => document.querySelectorAll("details.pf-fold").forEach((d) => { d.open = true; }));   // sprint A4: folded
   await r.fill("#lyc-q", "lycee"); await r.press("#lyc-q", "Enter"); await r.waitForTimeout(300);
   o.enter = await r.evaluate(() => localStorage.getItem("profile"));
   await r.selectOption('#pf [name="serie"]', "bt"); await r.waitForTimeout(300);

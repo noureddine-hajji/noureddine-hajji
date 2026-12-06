@@ -33,6 +33,8 @@ const filiTxt = (v) => (v && v.fili && v.fili !== "Autre formation" ? `${esc(FIL
 const typeName = (l) => String(TYPE_WORDS[l] || l || "").replace(/\bl (?=[aeiouyéèê])/gi, "l'");
 // audit 3: « l'académie d'Aix-Marseille », « de Lyon »: the elided article before a vowel, the name escaped here
 const acadDe = (a) => { const l = String(acadLabel(a) || ""); return /^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${esc(l)}` : `de ${esc(l)}`; };
+// the place an académie is in the search's place list (displayed words; unescaped, it fills an input's value); « Étranger » is no académie
+const acadLieu = (a) => { const l = String(acadLabel(a) || ""); return a === "Etranger" ? l : `Académie ${/^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${l}` : `de ${l}`}`; };
 const fmt = (v, d = 0) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
 const pct = (v) => (v === null || v === undefined) ? "—" : `${fmt(v, 1)} %`;
 const tip = (key) => {
@@ -1972,14 +1974,14 @@ function carteLieux(rows, home) {
   Object.entries(ANCIENNES_REGIONS).filter(([, codes]) => codes.some((c) => deps.has(c)))
     .sort((a, b) => FR_COLL.compare(a[0], b[0])).forEach(([n]) => out.set(`${n} (ancienne région)`, { t: "anc", v: n }));
   [...deps].sort((a, b) => a[0].localeCompare(b[0], "fr", { numeric: true })).forEach(([c, n]) => out.set(`${n} (${c})`, { t: "dep", v: c }));
-  [...acads].sort(FR_COLL.compare).forEach((a) => out.set(`Académie de ${a}`, { t: "acad", v: a }));
+  [...acads].sort(FR_COLL.compare).forEach((a) => out.set(acadLieu(a), { t: "acad", v: a }));
   [...towns].sort((a, b) => FR_COLL.compare(a[0], b[0])).forEach(([t, x]) => { if (!out.has(t)) out.set(t, { t: "ville", v: t, lat: x.lat, lon: x.lon }); });
   return out;
 }
 // a typed place: its exact label, else the same words without accents or case, with or without "(région)" / the code; a code alone.
 // Audit 7 (Léa): a phone types « saint etienne », « St Etienne », « l isle d abeau »: hyphens and apostrophes are spaces and « st »
 // / « ste » are « saint » / « sainte » (lieuKey, format only: the same letters, never a near name)
-const lieuKey = (x) => foldText(x).replace(/[-'’]/g, " ").replace(/\bste\b/g, "sainte").replace(/\bst\b/g, "saint").replace(/\s+/g, " ").trim();
+const lieuKey = (x) => foldText(x).replace(/[-'’]/g, " ").replace(/\bste\b/g, "sainte").replace(/\bst\b/g, "saint").replace(/\bd (?=[aeiouyh])/g, "de ").replace(/\s+/g, " ").trim();
 // audit 7 round 6 (Léa): a search card's distance names the place it is measured from (« 1 km de Lyon »: the formation page and
 // Mes vœux measure from the town of « Mon profil », « de chez vous »); the place's own name, its département number dropped
 function carteLieuNom(lieux, L) {
@@ -2349,22 +2351,22 @@ function carteProfil(f, ctx) {
   const bg = ctx.serie === "bg", k = bg ? "Vos deux spécialités" : "Votre bac";
   const ch = ctx.chiffres.get(f.cod_aff_form);
   if (ch === undefined || ch === null) return { k, v: '<span class="muted">…</span>', src: WAIT_SRC, wait: true };
+  if (ch === false) return { k, v: "—", src: '<div class="estim">indisponible pour le moment : rechargez la page plus tard</div>' };
   const pub = (r, what) => ({ k, v: pct1(r.taux), kind: "publie",
     src: `<div class="estim">publié · rapport du jury ${esc(r.session)}${what ? `, ${what}` : ""}${r.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(r.session)}` : ""}${isNum(r.en_position) && isNum(r.confirmes) ? ` · ${fmt(r.en_position)} candidats classés assez haut sur ${fmt(r.confirmes)}` : ""}</div>` });
-  const route = () => {                       // the route's figure of the card (carte.bac_lines: report total, else estimation)
-    const b = f.bacs && f.bacs[ctx.serie];
+  const route = () => {                       // L'essentiel's route figure (profileRate): the report's total, else the estimate
+    const b = f.bacs && f.bacs[ctx.serie], r = ch.route;
     if (f.bacs === undefined) return { k, v: '<span class="muted">…</span>', src: WAIT_SRC, wait: true };
-    if (!b || b.masque || ((b.taux === null || b.taux === undefined) && !b.zero)) return { k, v: "—", src: `<div class="estim">${b && b.masque ? "non publié dans le rapport du jury" : "pas de chiffre publié pour votre bac"}</div>` };
-    if (b.zero) return { k, v: "aucune proposition", src: `<div class="estim">${esc(zeroPublieTxt(b.n, null))}</div>` };
-    if (b.source === "rapport") return { k, v: pct1(b.taux), kind: "publie", src: `<div class="estim">publié · rapport du jury ${esc(ctx.session)} · tous les candidats de votre bac${isNum(b.n) ? ` (${fmt(b.n)} confirmés)` : ""}</div>` };
-    return { k, v: pct1(b.taux), kind: "estimation", src: estimTag(`taux d'accès officiel de cette formation, ajusté à votre bac${b.fragile ? ` · peu de candidats (${fmt(b.n)})` : ""}`, true) };
+    if (f.bacs === null && f.bacsKo) return { k, v: "—", src: '<div class="estim">indisponible pour le moment : rechargez la page plus tard</div>' };
+    if (b && b.source === "rapport" && !b.masque && isNum(b.taux)) return { k, v: pct1(b.taux), kind: "publie", src: `<div class="estim">publié · rapport du jury ${esc(ctx.session)} · tous les candidats de votre bac${isNum(b.n) ? ` (${fmt(b.n)} confirmés)` : ""}</div>` };
+    // a masked table or no report: the route's estimated access (sprint A3: « masked = the estimate »); no proposal = said
+    if (!r || !isNum(r.acces)) return { k, v: "—", src: '<div class="estim">pas de chiffre publié pour votre bac</div>' };
+    if ((r.acces === 0 || r.taux === 0) && isNum(r.candidats) && r.candidats > 0) return { k, v: "aucune proposition", src: `<div class="estim">${esc(zeroPublieTxt(r.candidats, null))}</div>` };
+    return { k, v: pct1(r.acces), kind: "estimation", src: estimTag(`taux d'accès officiel de cette formation, ajusté à votre bac${(r.candidats || 0) < DBL_SEUIL ? ` · peu de candidats (${fmt(r.candidats || 0)})` : ""}`, true) };
   };
   if (bg) {
-    if (ch.rapport) return pub(ch.rapport, ch.rapport.source === "autres" ? "ligne « Autres paires de spécialités »" : "");
-    if (ch.semblable) return { k, v: pct1(ch.semblable.taux), kind: "estimation", src: estimTag(`rapports de ${fmt(ch.semblable.n_rapports)} formations semblables`, true) };
-    if (ch.doublette && ch.doublette.formation) return { k, v: pct1(ch.doublette.formation.taux), kind: "estimation", src: estimTag(`écart national de vos deux spécialités${ch.doublette.source === "autres" ? " (autres paires de spécialités)" : ""}`, true) };
-    if (ch.doublette) return { k, v: pct1(ch.doublette.taux), kind: "estimation", src: estimTag(`groupe national de formations, pas cette formation${ch.doublette.source === "autres" ? ", autres paires de spécialités" : ""}`, true) };
-    return route();
+    const d = dblParts(ch);                   // the same figure as Mes vœux's « Vos deux spécialités » (dblFigure)
+    return d ? { k, ...d } : route();
   }
   const pv = ch.voies ? pickVoie(ch.voies, ctx.serie, ctx.prof.voie || null) : null;
   if (pv) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }, `ligne « ${esc(rpLabel(pv.libelle))} »`);
@@ -2589,7 +2591,7 @@ async function viewCarte(dArg, mArg) {
   const F = { ...CARTE_DEFAULT, ...(store.get("carteFiltres2", {}) || {}) };
   for (const [gr, , opts] of carteGroups()) F[gr] = Array.isArray(F[gr]) ? F[gr].filter((o) => opts.some(([k]) => k === o)) : [];
   F.zones = ok && Array.isArray(F.zones) ? F.zones.filter((z) => [...CARTE_ZONES, "autre"].includes(z)) : [];
-  if (F.academie && !F.lieu) { F.lieu = { t: "acad", v: String(F.academie) }; F.lieuTxt = `Académie de ${F.academie}`; }
+  if (F.academie && !F.lieu) { F.lieu = { t: "acad", v: String(F.academie) }; F.lieuTxt = acadLieu(String(F.academie)); }
   delete F.academie;
   F.q = typeof F.q === "string" ? F.q.slice(0, 200) : "";
   // audit PR 4 (2026-11-24): filters kept from a previous visit are hidden in folded dropdowns (a zone filter kept gave 0 results):
@@ -2603,7 +2605,9 @@ async function viewCarte(dArg, mArg) {
   F.lieuTxt = typeof F.lieuTxt === "string" ? F.lieuTxt.slice(0, 120) : (F.autour && F.autour.ville) || "";
   // an old "#/s/<words>" link: its words become the keyword, saved at once (a rebuild re-reads the stored filters: Codex)
   const fromOldLink = carteUI.pendingQ != null;
-  if (fresh) carteUI.lieuAuto = "";
+  // elite red team of A4: the place the page chose is said again after a reload, until the student changes it (stored with it)
+  F.auto = ["academie", "ville"].includes(F.auto) && (F.lieu || F.autour) ? F.auto : "";
+  if (fresh) carteUI.lieuAuto = F.auto;
   if (carteUI.pendingQ != null) { F.q = carteUI.pendingQ.slice(0, 200); F.lieu = null; F.autour = null; F.lieuTxt = ""; carteUI.pendingQ = null; store.set("carteFiltres2", F); }
   const share = shareRaw != null ? carteShareRead(shareRaw, FAC) : null;   // CARTE_ACADS is filled: the académies are checked too
   if (share) {
@@ -2630,11 +2634,12 @@ async function viewCarte(dArg, mArg) {
   // « toute la France »; stored at once, so it never comes back once the student changes or clears it. Nothing is sent.
   if (fresh && !share && !fromOldLink && !firstStore && !F.lieu && !F.autour) {
     const a = carteNear(CARTE_ACADS);
-    if (a) { F.lieu = { t: "acad", v: a }; F.lieuTxt = `Académie de ${a}`; carteUI.lieuAuto = "academie"; }
+    if (a && a !== "Etranger") { F.lieu = { t: "acad", v: a }; F.lieuTxt = acadLieu(a); carteUI.lieuAuto = "academie"; }
     else if (home && Number.isFinite(home.lat) && Number.isFinite(home.lon)) {
-      F.lieuTxt = `Ma ville : ${villeLabel(home)}`; F.autour = { lat: home.lat, lon: home.lon, km: CARTE_KM_DEFAULT, ville: F.lieuTxt }; carteUI.lieuAuto = "ville";
+      F.lieuTxt = `Ma ville : ${villeLabel(home)}`;
+      F.autour = { lat: home.lat, lon: home.lon, km: CARTE_KM_DEFAULT, ville: carteLieuNom(lieux, lieux.get(F.lieuTxt)) || F.lieuTxt }; carteUI.lieuAuto = "ville";
     }
-    if (carteUI.lieuAuto) { carteUI.fit = true; store.set("carteFiltres2", F); }
+    if (carteUI.lieuAuto) { carteUI.fit = true; F.auto = carteUI.lieuAuto; store.set("carteFiltres2", F); }
   }
   if (share) {                                     // the shared place, read in this browser like a typed one; unknown = said
     const L = share.lieuTxt ? carteLieu(lieux, share.lieuTxt) : null;
@@ -2780,7 +2785,7 @@ async function viewCarte(dArg, mArg) {
   function figures(list) {
     if (!ok) return;
     // a figure not yet asked, or (no average) its reading ingredients missing (Codex, PR #140: a figure kept from another band)
-    const want = list.filter((f) => f.stats !== false && (!ctx.chiffres.has(f.cod_aff_form) || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null)))
+    const want = list.filter((f) => f.stats !== false && (!ctx.chiffres.has(f.cod_aff_form) || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null && ctx.chiffres.get(f.cod_aff_form) !== false)))
       .map((f) => f.cod_aff_form).slice(0, 40);
     if (!want.length) return;
     want.forEach((c) => ctx.chiffres.set(c, null));
@@ -2790,7 +2795,10 @@ async function viewCarte(dArg, mArg) {
       Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });      // sprint FV: the cards' ingredients
       if (!avg) want.forEach((c) => { if (lec[c] === undefined) lec[c] = null; });     // asked, none published: never asked again
       if (seq === carteUI.seq && $view.dataset.rendered === "carte") drawCards();
-    }).catch(() => want.forEach((c) => ctx.chiffres.delete(c)));
+    }).catch(() => {             // sprint A4 (elite red team): a failed load is said on the card, never « chargement… » forever
+      want.forEach((c) => ctx.chiffres.set(c, false));
+      if (seq === carteUI.seq && $view.dataset.rendered === "carte") drawCards();
+    });
   }
   function draw(fetch = true) {
     // audit PR 4: the map's moveend (an animated zoom ending) or a late answer may land after the visitor left the page or
@@ -2840,7 +2848,7 @@ async function viewCarte(dArg, mArg) {
     document.querySelectorAll("#cs-status [data-show-paid]").forEach((b) => { b.onclick = showPaid; });
     document.querySelectorAll("#cs-status [data-clear-zones]").forEach((b) => { b.onclick = () => { F.zones = []; save(); }; });
     document.querySelectorAll("#cs-status [data-toute-france]").forEach((b) => { b.onclick = () => {
-      carteUI.lieuAuto = ""; F.lieu = null; F.autour = null; F.lieuTxt = ""; lieuEl.value = ""; kmBox.hidden = true; carteUI.fit = true; save();
+      carteUI.lieuAuto = ""; F.auto = ""; F.lieu = null; F.autour = null; F.lieuTxt = ""; lieuEl.value = ""; kmBox.hidden = true; carteUI.fit = true; save();
     }; });
     if (carteUI.fit && carteUI.map) {
       carteUI.fit = false;
@@ -2933,7 +2941,7 @@ async function viewCarte(dArg, mArg) {
   const kmEl = document.getElementById("cs-km"), kmBox = form.querySelector(".cs-km");
   async function doSearch() {
     const q = qEl.value.trim().slice(0, 200), lt = lieuEl.value.trim(), L = carteLieu(lieux, lt);
-    if (lt !== F.lieuTxt) carteUI.lieuAuto = "";        // sprint A4: the place the page chose is said until the student changes it
+    if (lt !== F.lieuTxt) { carteUI.lieuAuto = ""; F.auto = ""; }     // sprint A4: the place the page chose is said until the student changes it
     F.q = q;
     F.lieuTxt = L ? lt : "";
     F.lieu = L && L.t !== "ville" ? { t: L.t, v: L.v } : null;
@@ -2994,7 +3002,7 @@ async function viewCarte(dArg, mArg) {
     drawCards();
   }, () => {
     // Codex (PR #116): the estimate outside terminale too: « indisponible », never « chargement… » forever
-    rows.forEach((f) => { if (f.bacs === undefined) f.bacs = null; if (f.reo === undefined) f.reo = false; });
+    rows.forEach((f) => { if (f.bacs === undefined) { f.bacs = null; f.bacsKo = true; } if (f.reo === undefined) f.reo = false; });
     drawCards();
   });
   if (ok && !early) zonesP.then((zs) => {
@@ -3203,7 +3211,8 @@ function ficheAnswers(r, d) {
   if (reo && d.reorientation && isNum(d.reorientation.acces_estime)) {
     A.admission = `Hors terminale, accès estimé : <strong>${pct1(d.reorientation.acces_estime)}</strong> ${estimTag("", false, true)} ; ${off}.${places}`;
   } else if (pr && isNum(pr.taux) && !(pr.source === "voie" && pr.zero)) {
-    const src = pr.kind === "publie" ? `publié, rapport du jury ${esc(pr.session)}` : estimTag("", false, true);
+    // elite red team: the tile's caveats come with the figure (few candidates, a report not yet cross-checked)
+    const src = `${pr.kind === "publie" ? `publié, rapport du jury ${esc(pr.session)}${pr.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(pr.session)}` : ""}` : estimTag("", false, true)}${pr.fragile ? ", peu de candidats" : ""}`;
     A.admission = `Pour votre profil (${esc(pr.what)}) : <strong>${pct1(pr.taux)}</strong> classés assez haut pour recevoir une proposition, ${src}. Pour tous les candidats, ${off}.${places}`;
   } else {
     A.admission = `${off.charAt(0).toUpperCase()}${off.slice(1)}.${places}`;
@@ -3216,22 +3225,22 @@ function ficheAnswers(r, d) {
   } else if (d.jury_tab && (d.jury_tab.kind === "own" || d.jury_tab.kind === "both")) {
     A.jury = `Le rapport du jury ${esc(d.jury_tab.rapport || d.jury_tab.session)} dit ce que la commission a regardé : ses critères et ses conseils sont ci-dessous.`;
   } else if (d.jury_tab && d.jury_tab.kind === "semblables") {
-    A.jury = "Cette formation ne publie pas de rapport du jury : voici ce que regardent les jurys de formations semblables.";
+    A.jury = "Pas de rapport du jury vérifié et lisible pour cette formation : voici ce que regardent les jurys de formations semblables.";
   } else if (d.jury_tab) {
     A.jury = "La fiche Parcoursup de la formation dit comment les dossiers sont examinés : elle est reprise ci-dessous et fait foi.";
   }
   const v = d.vie, m = v && v.mensuel, an = v && v.annuel;
-  A.cout = m ? `Sur place, comptez environ <strong>${eurosRange(m.min, m.max)}</strong> par mois ${estimTag("", false, true)}${an ? `, soit ${eurosRange(an.min, an.max)} sur ${esc(v.mois)} mois avec les frais` : ""}. Seul le loyer est propre à la commune.`
+  A.cout = m ? `Sur place, comptez environ <strong>${eurosRange(m.min, m.max)}</strong> par mois ${estimTag("", false, true)}${an ? `, soit ${eurosRange(an.min, an.max)} sur ${esc(v.mois)} mois avec les frais${hasFc(v.frais) ? (reo ? FC_TOTAL_REO : FC_TOTAL) : ""}` : ""}. Seul le loyer est propre à la commune.`
     : "Pas de loyer publié pour cette commune : le détail ci-dessous dit ce qui est connu (frais, logement Crous, aides).";
   const P = d.success && d.success.kinds && d.success.kinds.passage;
-  A.reussite = P && isNum(P.taux) ? `${esc(d.success.etab_label)}, ${esc(d.success.discipline_label)} : <strong>${pc1d(P.taux)} %</strong> des nouveaux bacheliers entrés en L1 en ${esc(P.cohort)} passent en L2 en un an (toute la discipline de l'université, pas seulement cette licence).`
+  A.reussite = P && isNum(P.taux) ? `${esc(d.success.etab_label)}, ${esc(d.success.discipline_label)} : <strong>${pc1d(P.taux)} %</strong> des nouveaux bacheliers entrés en L1 en ${esc(P.cohort)} sont passés en L2 en un an (toute la discipline de l'université, pas seulement cette licence).`
     : "Ce qui est publié sur la suite des études : reconnaissance du diplôme, accompagnement et poursuites, ci-dessous.";
   const jobs = d.metiers && d.metiers.status === "ok" ? d.metiers.metiers : null;
-  A.emploi = jobs && jobs.length ? `<strong>${fmt(jobs.length)} métier${jobs.length > 1 ? "s" : ""}</strong> visé${jobs.length > 1 ? "s" : ""} d'après la fiche Onisep du diplôme, par exemple ${jobs.slice(0, 3).map((j) => esc(j.nom)).join(", ")}. Une liste nationale, pas une promesse d'emploi.`
-    : "L'Onisep ne publie pas de liste de métiers pour ce diplôme : ci-dessous ce qui est publié sur l'emploi des diplômés.";
+  A.emploi = jobs && jobs.length ? `<strong>${fmt(jobs.length)} métier${jobs.length > 1 ? "s" : ""}</strong> visé${jobs.length > 1 ? "s" : ""} d'après la fiche Onisep du diplôme, par exemple ${jobs.slice(0, 3).map((j) => esc(String(j.nom || "").trim())).join(", ")}. Une liste nationale, pas une promesse d'emploi.`
+    : "Pas de liste de métiers de l'Onisep reliée à ce diplôme sur SupCompass : ci-dessous ce qui est publié sur l'emploi des diplômés.";
   const h = d.history || [];
   const ys = h.map((x) => x.session).filter(isNum).sort((a, b) => a - b);
-  A.historique = ys.length ? `${fmt(ys.length)} campagne${ys.length > 1 ? "s" : ""} publiée${ys.length > 1 ? "s" : ""} pour cette formation (${esc(ys[0])}${ys.length > 1 ? `–${esc(ys[ys.length - 1])}` : ""}) : le tableau donne pour chacune le taux d'accès et les admis.` : "";
+  A.historique = ys.length ? `${fmt(ys.length)} campagne${ys.length > 1 ? "s" : ""} publiée${ys.length > 1 ? "s" : ""} pour cette formation (${esc(ys[0])}${ys.length > 1 ? `–${esc(ys[ys.length - 1])}` : ""}) : ${ys.length > 1 ? "le tableau donne pour chacune le taux d'accès et les admis" : "le tableau donne son taux d'accès et ses admis"}.` : "";
   return A;
 }
 function bindTabs(id) {
@@ -4135,7 +4144,7 @@ function villeField() {
   return `<div class="pf-field"><div class="pf-ctl"><label for="pf-ville">Votre ville (facultatif)</label>
     <div class="dist-row"><input id="pf-ville" list="pf-communes" autocomplete="off" placeholder="ex. Arras (62)" value="${from ? esc(villeLabel(from)) : ""}">${from ? '<button type="button" id="pf-ville-clear" class="small">Retirer</button>' : ""}</div><datalist id="pf-communes"></datalist>
     <p class="small" id="pf-ville-out" aria-live="polite">${from ? `Ville enregistrée : ${esc(villeLabel(from))}.` : ""}</p></div>
-    <div class="pf-why">Ce que ça change : la distance jusqu'à chaque formation s'affiche, et votre ville n'est jamais envoyée au site. <details class="pf-more"><summary>En savoir plus</summary>La distance s'affiche sur la fiche, dans la recherche et dans Mes vœux. Les communes sont cherchées dans ce navigateur.</details></div></div>`;
+    <div class="pf-why">Ce que ça change : la distance jusqu'à chaque formation s'affiche ; sans académie, la recherche part de votre ville à votre première visite. Votre ville n'est jamais envoyée au site. <details class="pf-more"><summary>En savoir plus</summary>La distance s'affiche sur la fiche, dans la recherche et dans Mes vœux. Les communes sont cherchées dans ce navigateur.</details></div></div>`;
 }
 function bindVille(redraw) {
   const input = document.getElementById("pf-ville");
@@ -5154,7 +5163,15 @@ async function viewEvolution(cod) {
 async function viewCompare() {
   const ids = basket.get();
   if (!ids.length) { $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted">Ajoutez des formations depuis leur fiche (jusqu'à 6).</p></div>`; return; }
-  const d = await api(`/api/compare?ids=${ids.map(encodeURIComponent).join(",")}`);
+  let d;
+  try { d = await api(`/api/compare?ids=${ids.map(encodeURIComponent).join(",")}`); } catch (e) {
+    if (e.status !== 404 && e.status !== 422) throw e;
+    // elite red team of A4: a code the ministry no longer publishes never makes the comparator « introuvable »: said, and emptied
+    $view.innerHTML = `<div class="card"><h1>Comparateur</h1><div class="warn">Une des formations du comparateur n'est plus publiée : il ne peut pas les afficher.</div>
+      <p><button type="button" id="cmp-vider">Vider le comparateur</button></p></div>`;
+    $view.querySelector("#cmp-vider").onclick = () => { basket.set([]); route(); };
+    return;
+  }
   const F = d.formations, years = META.years;
   const metric = (f, m) => f.peers.find((p) => p.metric === m) || {};
   const rowsDef = [
@@ -5332,13 +5349,13 @@ function profileForm(p, saved) {
         <span>Pas encore de spécialités de terminale ni de mention : comparez les paires possibles de vos spécialités.</span></a>
     </div></section>`;
   const acad = field(`<label>Votre académie <select name="academie"><option value="">Pas indiquée</option>${opt(JV.academies.map((a) => ({ code: a, label: acadLabel(a) })), p.academie)}</select></label>`,
-    `Ce que ça change : la recherche part de votre académie et ses formations viennent d'abord.${more("Pour une licence très demandée, le recteur fixe une part maximale de candidats venant d'une autre académie : votre académie compte.")}`);
+    `Ce que ça change : à votre première visite, la recherche part de votre académie, et ses formations viennent d'abord.${more("Pour une licence très demandée, le recteur fixe une part maximale de candidats venant d'une autre académie : votre académie compte.")}`);
   if (reo) {
     return `<form id="pf">${sit}<section class="card"><h2>2 · Où vous êtes</h2>${acad}${villeField()}</section>${saved ? "" : PF_SAVE}</form>`;
   }
   const bac = `<section class="card"><h2>2 · Votre bac</h2>
     ${field(`<label>Votre bac <select name="serie">${opt(JV.series || [{ code: "bg", label: "bac général" }], serie)}</select></label>`,
-      `Ce que ça change : chaque formation vous montre le chiffre publié pour votre bac.${more("Chaque formation publie la part de ses admis venant du bac général, technologique ou professionnel.")}`)}
+      `Ce que ça change : chaque formation vous montre le chiffre de votre bac, publié ou estimé (c'est dit).${more("Chaque formation publie la part de ses admis venant du bac général, technologique ou professionnel.")}`)}
     ${serie !== "bg" && JV.voies && (JV.voies[serie] || []).length ? field(`<label>${serie === "bt" ? "Série et spécialités" : "Spécialité de bac pro"} <select name="voie"><option value="">Pas indiqué</option>${opt(JV.voies[serie], p.voie)}<option value="autre" ${p.voie === "autre" ? "selected" : ""}>${serie === "bt" ? "Autre série ou autres spécialités" : "Autre spécialité"}</option></select></label>`,
       `Ce que ça change : vous voyez la ligne de votre ${serie === "bt" ? "série" : "spécialité"} dans le rapport du jury, quand il la publie.${more(`Les rapports des jurys publient une ligne par ${serie === "bt" ? "série technologique et ses spécialités" : "spécialité de bac pro"} : la fiche de chaque formation vous montre la vôtre quand elle existe.`)}`) : ""}
     ${serie === "bg" ? field(`<div class="pf-ctl"><span>Vos deux spécialités de terminale</span><div class="pf-pair"><select name="spe1" aria-label="Spécialité 1" required>${p.spe1 ? "" : '<option value="" selected disabled>Choisissez</option>'}${opt(JV.specialties, p.spe1, (x) => x.short)}</select>
@@ -6087,8 +6104,21 @@ document.addEventListener("click", (e) => {
 // ---- Sprint 11: "Mes vœux" (the list read for the CURRENT profile) ----------
 // sprint 20: the student's row of each vœu's report (bac techno and pro), with its source; never a chance
 // R9: ONE rendering of the figure for the student's doublette (Mes vœux and the map's list read the same voeux.figures answer)
+// « Vos deux spécialités »: ONE picker (sprint A4: the search card shows the same figure big, Mes vœux in its cell), the
+// formation's own report line (its counts), else similar formations, else the national group's estimate for the formation
+function dblParts(v) {
+  if (v.rapport) return { v: pct1(v.rapport.taux), kind: "publie", src: `<div class="estim">${isNum(v.rapport.en_position) && isNum(v.rapport.confirmes) ? `${fmt(v.rapport.en_position)} sur ${fmt(v.rapport.confirmes)} · ` : ""}rapport public ${esc(v.rapport.session)} de la formation${v.rapport.source === "autres" ? ", autres paires de spécialités" : ""}${v.rapport.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(v.rapport.session)}` : ""}</div>` };
+  // sprint A4 (elite red team): the formation's own report prints a bac général table without the pair's line: said, never an
+  // estimate beside it (L'essentiel's rule, profileRate / ownHasBg)
+  if (v.bg_table) return { v: "—", src: `<div class="estim">pas de ligne pour vos deux spécialités dans le rapport ${esc(v.bg_table)}</div>` };
+  if (v.semblable) return { v: pct1(v.semblable.taux), kind: "estimation", src: estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true) };
+  if (v.doublette && v.doublette.formation) return { v: pct1(v.doublette.formation.taux), kind: "estimation", src: estimTag(`groupe national ${pct1(v.doublette.taux)}${v.doublette.source === "autres" ? " (autres paires de spécialités)" : ""}`, true) };
+  // the group's national figure alone is not this formation's (L'essentiel then reads the bac's route): none here
+  return null;
+}
 function dblFigure(v) {
-  return v.rapport ? `${pct1(v.rapport.taux)}<div class="estim">rapport public ${esc(v.rapport.session)} de la formation${v.rapport.source === "autres" ? ", autres paires de spécialités" : ""}${v.rapport.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(v.rapport.session)}` : ""}</div>` : v.semblable ? `${pct1(v.semblable.taux)}${estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true)}` : v.doublette ? (v.doublette.formation ? `${pct1(v.doublette.formation.taux)}${estimTag(`groupe national ${pct1(v.doublette.taux)}${v.doublette.source === "autres" ? " (autres paires de spécialités)" : ""}`, true)}` : `${pct1(v.doublette.taux)}<div class="estim">groupe national${v.doublette.source === "autres" ? ", autres paires de spécialités" : ""}</div>`) : "—";
+  const p = dblParts(v);
+  return p ? `${p.v}${p.src}` : v.doublette ? '—<div class="estim">pas d\'estimation pour cette formation</div>' : "—";
 }
 // ... and of the student's line in the report for bac techno / pro
 function voieFigure(r, prof) {
@@ -6795,7 +6825,7 @@ async function viewMetier(id, from = "") {
   $view.dataset.rendered = marker;
   let d;
   try { d = await api(`/api/metier/${encodeURIComponent(id)}`); } catch (e) {
-    if ($view.dataset.rendered === marker) { if (e.status === 404) viewIntrouvable(e.message); else $view.innerHTML = `<div class="warn">${esc(e.message)}</div>`; }
+    if ($view.dataset.rendered === marker) { if (e.status === 404 || e.status === 422) viewIntrouvable(nfServer || NF_WHAT.metier); else $view.innerHTML = `<h1>Métier</h1><div class="warn">${esc(e.message)}</div>`; }
     return;
   }
   if ($view.dataset.rendered !== marker) return;                       // the user navigated meanwhile
@@ -8475,7 +8505,7 @@ async function viewDiplome(t, g) {
   const key = `${t}/${g}`;
   const kept = $view.querySelector('[data-seo="diplome"]');
   if (!kept || kept.dataset.key !== key) {
-    if (!DIPLOME_SLUG.test(t) || !DIPLOME_SLUG.test(g)) throw new Error("Ce diplôme n'existe pas dans la dernière campagne Parcoursup publiée.");
+    if (!DIPLOME_SLUG.test(t) || !DIPLOME_SLUG.test(g)) throw Object.assign(new Error("Ce diplôme n'existe pas dans la dernière campagne Parcoursup publiée."), { status: 404 });
     $view.innerHTML = `<h1>Diplôme</h1><p class="muted">chargement…</p>`;
     const p = await api(`/api/diplome/${t}/${g}`);
     if (location.hash !== `#/diplome/${key}` && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`) return;
@@ -8621,12 +8651,18 @@ function viewIntrouvable(what) {
   const form = $view.querySelector(".nf-search");
   form.onsubmit = (ev) => { ev.preventDefault(); const q = form.querySelector("input").value.trim().slice(0, 200); location.hash = q ? `#/s/${encodeURIComponent(q)}` : "#/carte"; };
 }
-function showError(e) {
-  if (e && e.status === 404) return viewIntrouvable(e.message);
+// elite red team of A4: only the object an address names (a formation, a job, a diploma, an information page) makes the whole
+// page « introuvable »; a missing sub-request (a comparator code) never does. The server's own 404 sentence is kept (nfServer)
+const NF_WHAT = { f: "Cette formation n'existe pas ou n'est plus publiée par le ministère.", evolution: "Cette formation n'existe pas ou n'est plus publiée par le ministère.",
+  metier: "Ce métier n'est pas dans le catalogue de SupCompass.", metiers: "Ce métier n'est pas dans le catalogue de SupCompass.",
+  diplome: "Ce diplôme n'a pas de page dans la dernière campagne publiée.", info: "Cette page d'information n'existe pas." };
+let nfServer = "";
+function showError(e, a) {
+  if (e && (e.status === 404 || e.status === 422) && NF_WHAT[a]) return viewIntrouvable(nfServer || NF_WHAT[a]);
   const kept = $view.querySelector("[data-seo]");
   const warn = `<div class="warn">${esc(e.message)}</div>`;
   if (kept) { $view.querySelectorAll(":scope > .warn").forEach((w) => w.remove()); kept.insertAdjacentHTML("beforebegin", warn); }
-  else $view.innerHTML = warn;
+  else $view.innerHTML = `<h1>Page indisponible</h1>${warn}`;          // R8: every page has one h1
 }
 // a link cut by a messenger ("%E0%A4%A") must not break the router: the segment is kept as it is (sprint 22 review)
 function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { return x; } }
@@ -8718,13 +8754,15 @@ async function route() {
   markTab(a === "info" && b === "aide" ? "aide" : TAB_OF[a] || "home");                  // Q4: the help page has its own menu link
   profileBar.render(!a && !pathRoute(location.pathname, location.hash) ? "accueil" : TAB_OF[a] || "home");   // Q5: the home itself
   setTrust(a === "info" ? "" : a);
+  { const nf = $view.querySelector("[data-introuvable] p"); nfServer = nf ? nf.textContent.trim() : ""; }   // the server's 404 sentence
   try {
     await routeView(a, b, c);
   } catch (e) {
-    if (seq === routeSeq) showError(e);
+    if (seq === routeSeq) showError(e, a);
   }
   // a page that does not exist shows no source block
-  if (seq === routeSeq && $view.dataset.rendered === "introuvable") setTrust("");
+  if (seq === routeSeq && $view.dataset.rendered === "introuvable") { setTrust(""); markTab(""); }
+  nfServer = "";
   if (seq === routeSeq) a11yAfterRoute();
 }
 async function routeView(a, b, c) {
