@@ -4183,6 +4183,10 @@ The owner launched the remodel of Robustesse 2035 from its specification. Phase 
 - `docs/robustesse/preenregistrement-v0.md` fixes, before any estimation, the estimands, tests T1-T4, competitors, freeze and
   withdrawal rules and the six owner decisions still open; its SHA-256 is printed on the method page (`PREENREGISTREMENT`): a new
   version is added with its own digest, never edited in place.
+- `docs/robustesse/preenregistrement-v1.md` (owner, 2026-12-06: public data only, no CASD) replaces point by point the estimands
+  that need individual data (E1a, E1b, E2, E3) and tests T1 (origin 2015 only) and T2: a triple difference on the LIFT pack's CDI hires
+  per profession x age x month, declared as partly seen (the method page's November check), with the 12 months the LIFT publishes after
+  the deposit as the only confirmatory test. Red team DG7 checks both digests and what v1 must restate.
 - The method page also prints the exact formula, every weight and bound read from the constants (`formule_html`).
 
 - **Module 3.1 start: five measures of exposure to AI, compared** (`robustesse_indices.py`, `r35_indices`). The OIT exposure (the one

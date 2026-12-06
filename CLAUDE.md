@@ -1195,6 +1195,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   follow the measured figures, never typed. `docs/robustesse/preenregistrement-v<n>.md` is FROZEN: its SHA-256 is in
   `methode_robustesse.PREENREGISTREMENT`; a change is a NEW version with its own digest, never an edit. The six owner decisions it lists
   come before any display change. Red team `redteam_diagnostics.py` (DG1-DG9).
+  PUBLIC DATA ONLY (owner, 2026-12-06: no CASD; the free Dares and SIES letters are still sent): pre-registration v1 replaces, point by
+  point, E1a (InserSup stable employment + the Céreq coherent-level share BESIDE it, never multiplied), E1b (bounds from the three
+  published quartiles), E2 (not estimated), E3 (Insee mean FTE salary per PCS-ESE), T1 (origin 2015 only; 2007 apart) and T2 (triple
+  difference on the LIFT pack's CDI hires per profession x age x month, 21-29 vs 30-49, after = December 2022, Covid months out;
+  CONFIRMATORY = only the 12 months April 2026-March 2027 the LIFT publishes after the deposit, since lift_validation already looked at
+  March 2026 vs November 2022; Eurostat age x ISCO-2 = a control that can only make T2 inconclusive). DG7 checks every version's digest
+  and that a later version says it adds to version 0 and restates the frozen numbers it reuses.
   Module 3.1 start (2026-12-06): `robustesse_indices.py` (version rm1-e) puts five AI-exposure measures (OIT, OCDE, Eloundou GPT-4 β,
   Felten AIOE by RANKS only, LIFT) on ISCO-08 4-digit through the official links only (O*NET/SOC -> ISCO BLS, ROME -> ISCO precision 4),
   an ISCO group = the MEAN of its linked items; Spearman per pair and the share ranked > 30 points apart, on the site's own groups;

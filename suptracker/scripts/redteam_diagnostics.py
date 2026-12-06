@@ -445,7 +445,7 @@ def dg6(c: Ctx):
     ok = st and all(v["formations"]["reussi"] and v["metiers"]["reussi"] for v in st.values())
     if ("ne passe pas ce test" in t) == bool(ok) or ("ne passe pas ce test" in t) == r["stabilite"]["reussi"]["formations"]:
         bad.append("the verdict sentence does not follow the stored verdict")
-    if text(page_with(c, None)).count("Empreinte SHA-256") != 1 or "Les niveaux tiennent" in text(page_with(c, None)):
+    if text(page_with(c, None)).count("Empreinte SHA-256") != len(c.MR.PREENREGISTREMENT) or "Les niveaux tiennent" in text(page_with(c, None)):
         bad.append("without stored diagnostics the page must print the pre-registration only")
     f = text(c.MR.formule_html())
     for need in (f"({c.MR.fr(RJ.W_IA)} IA + {c.MR.fr(RJ.W_DEM)} demande)", f"{c.MR.fr(RF.W_JOBS)} métiers + {c.MR.fr(RF.W_INS)} insertion",
@@ -472,10 +472,20 @@ def dg7(c: Ctx):
     bad = []
     if not c.MR.PREENREGISTREMENT:
         return False, "no pre-registration published"
-    for v, _d, f, h in c.MR.PREENREGISTREMENT:
+    for i, (v, _d, f, h, objet) in enumerate(c.MR.PREENREGISTREMENT):
         p = ROOT / f
+        if v != str(i) or not objet.strip():
+            bad.append(f"version {v}: versions are numbered 0, 1, ... in order and each says what it is about")
         if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != h:
             bad.append(f"version {v}: digest differs from {f}")
+            continue
+        if i:
+            # a later version only ADDS: it says so, names the version it amends, and keeps the frozen numbers it reuses
+            later = p.read_text()
+            keep = ["s'ajoute", "version 0", "0,12 point", "M̄ = 1", "graine 2027", "5 000"]
+            miss = [k for k in keep if k not in later]
+            if miss:
+                bad.append(f"version {v} does not restate {miss}")
     doc = (ROOT / c.MR.PREENREGISTREMENT[0][2]).read_text()
     need = [f"{round(100 * c.RD.SAME_MIN)} %", f"{round(100 * c.RD.TWO_MAX)} %", f"{c.RD.N_DRAWS:,}".replace(",", " "),
             f"graine {c.RD.SEED}", f"{round(100 * c.RD.CV)} %", f"> {str(c.RD.ALERTES['d1']).replace('.', ',')}",

@@ -231,9 +231,13 @@ PERT = {
 }
 TERMES = {"ia": "Résistance à l'IA", "cedefop": "Cedefop", "m2030": "Les métiers en 2030", "bmo": "Recrutements difficiles",
           "metiers": "Métiers visés", "diversite": "Diversité des débouchés"}
-# the pre-registration of the remodel (docs/robustesse/): version, date, SHA-256 of the file as committed (red team DG checks it)
+# the pre-registration of the remodel (docs/robustesse/): version, date, file, SHA-256 of the file as committed (red team DG
+# checks it), what the version is about. A version is only ever ADDED (owner, 2026-12-06: v1 = public data only, no CASD).
 PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistrement-v0.md",
-                      "c1d5080b7883622557086106104c8a870f8a5d67192d00ff76d828a01955ea1c"),)
+                      "c1d5080b7883622557086106104c8a870f8a5d67192d00ff76d828a01955ea1c", "les tests et les règles de départ"),
+                     ("1", "6 décembre 2026", "docs/robustesse/preenregistrement-v1.md",
+                      "90a3baa7d363da935bf80ae0e3afdb11d5f4c2b84b30f294c580fc6b0a6db8bf",
+                      "la refonte avec des données publiques uniquement"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -253,8 +257,8 @@ def _poids_html(d3: dict) -> str:
 def diagnostics_html() -> str:
     """Remodel phase 1 (owner, 2026-12-06): the diagnostics 1.8 and the stability test of the CURRENT model, measured at build
     (robustesse_diagnostics); every figure read, every sentence follows the figures and the module's thresholds."""
-    pre = "".join(f"<li>Version {esc(v)}, déposée le {esc(d)}. Empreinte SHA-256 : <code>{esc(h)}</code>.</li>"
-                  for v, d, _f, h in PREENREGISTREMENT)
+    pre = "".join(f"<li>Version {esc(v)}, déposée le {esc(d)} : {esc(o)}. Empreinte SHA-256 : <code>{esc(h)}</code>.</li>"
+                  for v, d, _f, h, o in PREENREGISTREMENT)
     pre_html = f"""<h3>Avant de changer le calcul</h3>
 <p>Ce que la nouvelle version devra prouver est fixé à l'avance, dans un document daté. Il est déposé dans le dépôt de code de
 SupCompass. Son empreinte permet de vérifier qu'il n'a pas été modifié après coup.</p>
