@@ -5,7 +5,8 @@
 1. « rapide » — a push to a DRAFT pull request: only the test files that read what the push changed (blast.py's
    readers of the touched code, « certain » and « possible », the test files and red teams the push edited, the test
    files that import an edited script, the readers of an edited stylesheet, page shell or other asset: test files and red
-   teams naming the file), plus ALWAYS (the release and shard tables). The diff is the push's own
+   teams naming the file), the importers of a package module whose diff touches a line outside every function (a constant,
+   Codex), plus ALWAYS (the release and shard tables). The diff is the push's own
    (`before..after`), so a fix round runs the few files it concerns.
 2. « complet » — a pull request that is ready for review (opened ready, `ready_for_review`, any push after), main's
    weekly run and a manual run: every shard, the timed job and the browser checks, as before. A PR is merged only on a
@@ -74,9 +75,33 @@ def selection(base: str, head: str, paths: list[str], root: Path = ROOT, cwd: Pa
             files.add(rel)
         elif re.fullmatch(r"scripts/\w+\.py", rel):
             files |= importers(Path(rel).stem, root)
+        elif re.fullmatch(r"suptracker/\w+\.py", rel) and module_level(base, head, p, cwd):
+            files |= module_readers(Path(rel).stem, root)
         elif not rel.endswith((".py", ".js")) and not rel.startswith(("tests/", "scripts/", "data/")):
             files |= asset_readers(Path(rel).name, root)
     return sorted(f for f in files if (root / f).exists())
+
+
+def module_level(base: str, head: str, path: str, cwd: Path = REPO) -> bool:
+    """True when the diff changes a line of a package module outside every function and class (a constant, an import, a
+    module-level table): blast.py reads units only, so their readers cannot be found by name (Codex)."""
+    olds, news, _ = blast.hunks(base, path, cwd, head)
+    for text, ranges in ((blast.old_text(base, path, cwd), olds), (blast.new_text(path, cwd, head), news)):
+        units = blast.py_units(text)
+        for lo, hi in ranges:
+            if any(not any(a <= ln <= b for _, a, b in units) for ln in range(lo, hi + 1)):
+                return True
+    return False
+
+
+def module_readers(stem: str, root: Path) -> set[str]:
+    """The test files importing a package module, and the test files of every red team importing it."""
+    pat = re.compile(rf"\bimport[^\n]*(?<![\w.]){re.escape(stem)}\b|\bsuptracker\.{re.escape(stem)}\b|(?<![\w.-]){re.escape(stem)}\.py\b")
+    out = {str(t.relative_to(root)) for t in sorted(root.glob("tests/test_*.py")) if pat.search(t.read_text(encoding="utf-8"))}
+    for sc in sorted(root.glob("scripts/*.py")):
+        if pat.search(sc.read_text(encoding="utf-8")):
+            out |= importers(sc.stem, root)
+    return out
 
 
 def importers(stem: str, root: Path) -> set[str]:

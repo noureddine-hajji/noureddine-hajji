@@ -180,6 +180,14 @@ FILES = {
     "tests/test_font.py": "import redteam_font as R\n",
     "tests/test_css.py": 'P = "static/style.css"\n',
     "suptracker/static/style.css": "body { color: black; }\n",
+    # a module-level constant (Codex): blast.py sees no unit, the module's importers are selected; a change inside a function
+    # of another module selects only that function's readers, never every importer
+    "suptracker/mod.py": "LIMIT = 1\n\n\ndef f():\n    return LIMIT\n",
+    "suptracker/mod2.py": "LIMIT = 1\n\n\ndef g():\n    return 1\n",
+    "scripts/redteam_mod.py": "from suptracker import config, mod as M\n",
+    "scripts/redteam_mod2.py": "from suptracker import mod2 as M\n",
+    "tests/test_mod.py": "import redteam_mod as R\n",
+    "tests/test_mod2.py": "import redteam_mod2 as R\n",
 }
 
 
@@ -203,6 +211,8 @@ def crafted(d: Path) -> tuple[str, str]:
     (d / "suptracker" / "scripts" / "redteam_edited.py").write_text("X = 2\n")
     (d / "suptracker" / "tests" / "test_direct.py").write_text("X = 2\n")
     (d / "suptracker" / "suptracker" / "static" / "style.css").write_text("body { color: red; }\n")
+    (d / "suptracker" / "suptracker" / "mod.py").write_text(FILES["suptracker/mod.py"].replace("LIMIT = 1", "LIMIT = 2"))
+    (d / "suptracker" / "suptracker" / "mod2.py").write_text(FILES["suptracker/mod2.py"].replace("return 1", "return 2"))
     g("commit", "-qam", "push")
     return before, g("rev-parse", "HEAD").stdout.strip()
 
@@ -214,17 +224,17 @@ def selection_problems(T) -> list[str]:
         paths = T.changed(before, after, cwd=d)
         got = set(T.selection(before, after, paths, root=d / "suptracker", cwd=d))
     want = {"tests/test_change.py", "tests/test_edited.py", "tests/test_direct.py", "tests/test_release.py", "tests/test_shards.py",
-            "tests/test_print.py", "tests/test_css.py"}
+            "tests/test_print.py", "tests/test_css.py", "tests/test_mod.py"}
     bad = []
     if want - got:
         bad.append(f"missing {sorted(want - got)}")
-    for f in ("tests/test_other.py", "tests/test_keep.py", "tests/test_font.py"):
+    for f in ("tests/test_other.py", "tests/test_keep.py", "tests/test_font.py", "tests/test_mod2.py"):
         if f in got:
             bad.append(f"selected {f}")
     return bad
 
 
-@check("TI3 the selection on a crafted repository: the push's own readers, edited tests and red teams, a stylesheet's readers, ALWAYS; nothing else")
+@check("TI3 the selection on a crafted repository: the push's own readers, edited tests and red teams, a stylesheet's readers, a module constant's importers, ALWAYS; nothing else")
 def ti3(c: Ctx):
     bad = selection_problems(c.mod())
     return not bad, f"problems {bad}"
@@ -342,6 +352,8 @@ def ti6(c: Ctx):
         "edited red team ignored": (_m(src, '        elif re.fullmatch(r"scripts/\\w+\\.py", rel):', '        elif False:'), selection_problems),
         "stylesheet readers ignored": (_m(src, "            files |= asset_readers(Path(rel).name, root)\n", "            pass\n"), selection_problems),
         "readers ignored": (_m(src, "    files |= set(blast.tests_for(hits, root))\n", ""), selection_problems),
+        "module-level change ignored": (_m(src, "            files |= module_readers(Path(rel).stem, root)\n", "            pass\n"), selection_problems),
+        "every module change selects its importers": (_m(src, ' and module_level(base, head, p, cwd):', ':'), selection_problems),
         "build.py not broad": (_m(src, "(build|harmonize|", "(harmonize|"), decision_problems),
         "draft ignored": (_m(src, '    if event != "pull_request" or not draft:', '    if event != "pull_request":'), decision_problems),
         "timed run in parallel": (_m(src, "    par = [t for t in tests if t not in TIMED]", "    par = list(tests)"), parts_problems),

@@ -1434,7 +1434,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
 - **Three test tiers (sprint A5, owner 2026-12-06).** `scripts/tiers.py`, run by the CI's `plan` job on the HEAD commit, picks the tier:
   « rapide » for a push to a DRAFT pull request (the push's own diff `before..after`: blast.py's readers, certain and possible, the
   edited test files, the test files importing an edited script, the readers of an edited stylesheet / page shell / asset
-  (test files and red teams NAMING the file, `asset_readers`: Codex), + `ALWAYS`; timed files on their own runner; browser red teams =
+  (test files and red teams NAMING the file, `asset_readers`: Codex), the importers of a package module whose diff touches a line
+  outside every function (a constant: `module_level`, `module_readers`, Codex), + `ALWAYS`; timed files on their own runner; browser red teams =
   nightly `SUITE` ∩ selection), « complet » otherwise (ready PR, `ready_for_review`, weekly main, manual) and for a draft push touching
   a `BROAD` path (build, synthetic fixture, sharding, requirements, the workflow, a warehouse); « nuit » = the nightly browser run.
   Only « complet » writes the `test` check (a failed plan makes it red); « rapide » answers « tests rapides ». Fixing a red PR:

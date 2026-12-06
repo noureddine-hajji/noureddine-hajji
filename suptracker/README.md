@@ -6574,7 +6574,10 @@ concerns. The selection takes:
 - the test files importing a script the push edits;
 - for a stylesheet, the page shell or another asset blast.py does not read: the test files naming it and the test files
   of the red teams naming it (a `style.css` change selects about 30 files, `test_design.py` and `test_unepage.py` among
-  them).
+  them);
+- for a package module whose diff touches a line outside every function or class (a constant such as `jury.MIN_BAND`,
+  an import, a module-level table: blast.py reads functions only), the test files importing the module and the test files
+  of the red teams importing it (Codex, PR #174).
 
 The timed files get their own runner. The browser red teams are those of the nightly `SUITE` whose test file is
 selected. Runners: one per ~3,000 planned seconds (at most 8), and at most 3 browser runners.
@@ -6589,9 +6592,10 @@ the fixes (each push runs « rapide »), then mark it ready: the whole suite run
 **Red team.** `scripts/redteam_paliers.py` (TI1-TI7, `tests/test_paliers.py`) checks:
 - the workflow wiring (the `test` gate never written by « rapide », plan outputs through `env`);
 - the decision;
-- the selection on a crafted two-commit repository (a stylesheet's readers included);
+- the selection on a crafted two-commit repository (a stylesheet's readers and a module constant's importers included; a
+  change inside a function never selects every importer);
 - the plan's parts and the GitHub outputs;
-- 17 seeded bugs, every one caught.
+- 19 seeded bugs, every one caught.
 
 ## My list on one page, and what the juries look at (sprint A6, owner, 6 December 2026)
 
