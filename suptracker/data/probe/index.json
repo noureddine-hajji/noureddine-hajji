@@ -1,8 +1,8 @@
 [
   {
-    "url": "https://data.enseignementsup-recherche.gouv.fr/api/explore/v2.1/catalog/datasets/fr-esr-principaux-diplomes-et-formations-prepares-etablissements-publics",
-    "file": "fr-esr-principaux-diplomes-et-formations-prepares-etablissements-publics",
-    "bytes": 54573,
-    "sha256": "84adb86baf485813f811c183d659fe21e5ec81d5534926bfe24991ced6edf65c"
+    "url": "https://data.enseignementsup-recherche.gouv.fr/api/explore/v2.1/catalog/datasets/fr-esr-principaux-diplomes-et-formations-prepares-etablissements-publics/exports/json?select=typ_diplome_lib%2Crentree%2Ccount(*)%20as%20n&group_by=typ_diplome_lib%2Crentree",
+    "file": "json",
+    "bytes": 132948,
+    "sha256": "a8440a094b670ccbb382b553e13913061a29fd2627aa98a803b79023eb1d11ee"
   }
 ]
