@@ -44,6 +44,8 @@ BROAD = (
     re.compile(r"^\.github/workflows/suptracker\.yml$"),
 )
 SHARD_SECONDS = 3000          # planned seconds per rapide runner (the complet shards plan ~3,000 each)
+HEAVY_SECONDS = 400           # a file planned at least this long gets a rapide runner of its own (PR #179: four
+                              # robustesse real-data files, 2,695 planned s but 474-1,425 s each on CI, timed out together)
 MAX_SHARDS = 8
 BROWSER_PER_PART = 15         # browser red teams per rapide runner (the complet tier runs 46 over 3)
 MAX_BROWSER_PARTS = 3
@@ -128,7 +130,8 @@ def browser_names(tests: list[str], suite: dict) -> list[str]:
 
 def shards(tests: list[str], weights: dict[str, float], default: float = 60.0) -> int:
     total = sum(weights.get(t, default) for t in tests)
-    return max(1, min(MAX_SHARDS, math.ceil(total / SHARD_SECONDS)))
+    heavy = sum(1 for t in tests if weights.get(t, default) >= HEAVY_SECONDS)
+    return max(1, min(MAX_SHARDS, max(heavy, math.ceil(total / SHARD_SECONDS))))
 
 
 def plan(event: str, draft: bool, base: str, head: str, root: Path = ROOT) -> dict:

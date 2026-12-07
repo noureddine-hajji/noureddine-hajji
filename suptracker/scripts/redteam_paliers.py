@@ -265,10 +265,14 @@ def parts_problems(T, many: int = 60) -> list[str]:
         bad.append(f"browser parts {p['browser_parts']}")
     if T.shards(["x"] * 1000, {}, default=10_000) != 8 or T.shards([], {}) != 1:
         bad.append("shards not bounded")
+    # PR #179: four heavy files under SHARD_SECONDS together must still get one runner each (longest-first spreads them)
+    w = {f"h{i}": T.HEAVY_SECONDS + 200 for i in range(4)} | {"light": 10}
+    if T.shards(sorted(w), w) < 4:
+        bad.append(f"heavy files share a runner: {T.shards(sorted(w), w)} runners for 4 heavy files")
     return bad
 
 
-@check("TI4 the plan's parts: timed apart, browser = SUITE ∩ selection, runners 1..8 and 1..3")
+@check("TI4 the plan's parts: timed apart, browser = SUITE ∩ selection, runners 1..8 and 1..3, one runner per heavy file")
 def ti4(c: Ctx):
     bad = parts_problems(c.mod())
     return not bad, f"problems {bad}"
@@ -357,7 +361,8 @@ def ti6(c: Ctx):
         "build.py not broad": (_m(src, "(build|harmonize|", "(harmonize|"), decision_problems),
         "draft ignored": (_m(src, '    if event != "pull_request" or not draft:', '    if event != "pull_request":'), decision_problems),
         "timed run in parallel": (_m(src, "    par = [t for t in tests if t not in TIMED]", "    par = list(tests)"), parts_problems),
-        "shards unbounded": (_m(src, "max(1, min(MAX_SHARDS, math.ceil(total / SHARD_SECONDS)))", "max(1, math.ceil(total / SHARD_SECONDS))"), parts_problems),
+        "shards unbounded": (_m(src, "max(1, min(MAX_SHARDS, max(heavy, math.ceil(total / SHARD_SECONDS))))", "max(1, max(heavy, math.ceil(total / SHARD_SECONDS)))"), parts_problems),
+        "heavy files on one runner": (_m(src, "max(heavy, math.ceil(total / SHARD_SECONDS))", "math.ceil(total / SHARD_SECONDS)"), parts_problems),
         "output key missing": (_m(src, '            f.write(f"timed={\' \'.join(p.get(\'timed\', []))}\\n")\n', ""), output_problems),
     }
     for name, (msrc, judge) in mutants.items():
