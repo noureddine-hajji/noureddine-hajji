@@ -384,19 +384,26 @@ def dg5(c: Ctx):
         ced = None if drop else nrm(cp["cedefop_taux"], *RJ.BOUNDS["ced"])
         m2 = nrm(cp["m2030_taux"], *RJ.BOUNDS["m2030"]) if cp["m2030_taux"] is not None else None
         return own_score(cp["exposition"], cp["augmentation"], ced, m2, cp["tension"])
-    ref_j = {m: job_s(b) for m, b in sc.items()}
-    new_j = {m: job_s(b, True) for m, b in sc.items()}
+    # the reference is the STORED scores (the levels a student reads, Codex PR #175); the perturbed ones are rounded to 0.1 at
+    # each stage like production (a job's scenario score, then the formation's national score built from the rounded ones)
+    ref_j = {m: b["scenarios"]["S2"] for m, b in sc.items()}
+    new_j = {m: round(job_s(b, True), 1) for m, b in sc.items()}
 
     def nat(js, f):
         ss = [m for m in omega[f] if m in sc]
-        return (RF.W_JOBS * sum(js[m] for m in ss) / len(ss) + RF.W_DIV * forms[f]["composantes"]["diversite"]) / (RF.W_JOBS + RF.W_DIV)
+        return round((RF.W_JOBS * sum(js[m] for m in ss) / len(ss) + RF.W_DIV * forms[f]["composantes"]["diversite"]) / (RF.W_JOBS + RF.W_DIV), 1)
     fs = sorted(f for f in forms if f != "Fherite")
     for unit, ref, new in (("metiers", list(ref_j.values()), list(new_j.values())),
-                           ("formations", [nat(ref_j, f) for f in fs], [nat(new_j, f) for f in fs])):
+                           ("formations", [forms[f]["nationaux"]["S2"] for f in fs], [nat(new_j, f) for f in fs])):
         same = sum(own_level(a, ref) == own_level(b, new) for a, b in zip(ref, new)) / len(ref)
         got = st["perturbations"]["sans_cedefop"][unit]["meme_classe"]
         if abs(got - same) > 1e-4:
             bad.append(f"sans_cedefop {unit}: module {got}, by hand {round(same, 4)}")
+        # the rank correlation sees the ties the 0.1 rounding makes, where a level may not (Codex PR #175)
+        rho = own_corr(own_rank(ref), own_rank(new))
+        got_r = st["perturbations"]["sans_cedefop"][unit]["rang_spearman"]
+        if abs(got_r - rho) > 1e-4:
+            bad.append(f"sans_cedefop {unit} rank correlation: module {got_r}, by hand {round(rho, 4)}")
     for k, v in st["perturbations"].items():
         for u, r in v.items():
             if abs(r["meme_classe"] + r["une_classe"] + r["deux_classes"] - 1) > 2e-4 or not 0 <= r["meme_classe"] <= 1:
@@ -421,12 +428,15 @@ def dg5(c: Ctx):
         bad.append(f"98 % same class but 2 % two classes away must fail: {r}")
     saved = c.RD.concentration
     try:
-        c.RD.concentration = lambda w, cv=None: saved(w, 1e-4)
+        c.RD.concentration = lambda w, cv=None: saved(w, 1e-9)   # 1e-4 already flips a 0.1 rounding now and then (as production would)
         tiny = run_diag(c, jobs, forms, omega, draws=10)["stabilite"]["perturbations"]["poids"]
     finally:
         c.RD.concentration = saved
-    if tiny["formations"]["meme_classe"] != 1.0 or tiny["metiers"]["meme_classe"] != 1.0:
-        bad.append(f"no perturbation moves levels {tiny}")
+    # without perturbation the levels move only as far as the re-computation misses the stored levels (measured, printed)
+    rep = out["reproduction"]
+    if (abs(tiny["formations"]["meme_classe"] - rep["formations_niveaux"]) > 1e-4 or abs(tiny["metiers"]["meme_classe"] - rep["metiers_niveaux"]) > 1e-4
+            or min(rep["formations_niveaux"], rep["metiers_niveaux"]) < 0.99):
+        bad.append(f"no perturbation moves levels beyond the reproduction gap {tiny} vs {rep}")
     return not bad, f"{len(st['perturbations'])} perturbations; {bad[:3]}"
 
 
@@ -801,6 +811,10 @@ MUTANTS = [
      "return 100 * np.argsort(np.argsort(np.asarray(x, dtype=float), kind='stable'), kind='stable') / max(", {"DG3"}),
     ("rd", "average ranks without ties", "r[order] = np.repeat(first + (counts - 1) / 2, counts)",
      "r[order] = np.arange(len(v), dtype=float)", {"DG3"}),
+    ("rd", "stability reference re-computed at full precision", "    r0, f0 = mod.s2, mod.f_stored\n",
+     "    r0 = mod.jobs(ia0)\n    f0 = mod.forms(r0)\n", {"DG5"}),
+    ("rd", "perturbed scores not rounded like production", "return np.round(x, 1) if rnd else x\n\n    def Fm",
+     "return x\n\n    def Fm", {"DG5"}),
     ("rd", "tally ranks by array order", "nr = avg_ranks(np, col)",
      "nr = np.argsort(np.argsort(col, kind='stable'), kind='stable').astype(float)", {"DG3"}),
     ("mr", "digest that does not wrap", "<code class='empreinte'>{esc(h)}</code>", "<code>{esc(h)}</code>", {"DG6"}),

@@ -398,8 +398,18 @@ def substitute(np, ref: "np.ndarray", ranks_of: list) -> "np.ndarray":
 def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
     rng = np.random.default_rng(seed)
     ia0 = mod.ia()
-    r0 = mod.jobs(ia0)
-    f0 = mod.forms(r0)
+    # the levels a student reads come from scores rounded to 0.1 (robustesse.job rounds each scenario, the formation's national
+    # score is built from those rounded scores and rounded again: Codex, PR #175): the reference is the STORED scores and every
+    # perturbed score goes through the same two roundings before its level (a z-score scale is not rounded: 0.1 would be coarse)
+    r0, f0 = mod.s2, mod.f_stored
+
+    def J(*a, rnd=True, **k):
+        x = mod.jobs(*a, **k)
+        return np.round(x, 1) if rnd else x
+
+    def Fm(r, rnd=True, **k):
+        x = mod.forms(r, **k)
+        return np.round(x, 1) if rnd else x
     res: dict = {}
 
     def run(name, chunks):
@@ -423,8 +433,8 @@ def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
             wj = dirichlet(w_job, n) if "metier" in which else [np.full(n, x) for x in w_job]
             wd = dirichlet(w_dem, n) if "demande" in which else [np.full(n, x) for x in w_dem]
             wf = dirichlet(w_frm, n) if "formation" in which else [np.full(n, x) for x in w_frm]
-            rj = mod.jobs(ia0, w=(wj[0], wj[1]), wd=(wd[0], wd[1], wd[2]))
-            yield rj, mod.forms(rj, wf=(wf[0], wf[1]))
+            rj = J(ia0, w=(wj[0], wj[1]), wd=(wd[0], wd[1], wd[2]))
+            yield rj, Fm(rj, wf=(wf[0], wf[1]))
 
     for name, which in (("poids_metier", {"metier"}), ("poids_demande", {"demande"}), ("poids_formation", {"formation"}),
                         ("poids", {"metier", "demande", "formation"})):
@@ -433,25 +443,26 @@ def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
     for k, name in (("ced", "sans_cedefop"), ("m2030", "sans_metiers_2030"), ("bmo", "sans_bmo")):
         dem = dict(mod.dem)
         dem[k] = np.full(len(mod.ids), float("nan"))
-        rj = mod.jobs(ia0, dem)
+        rj = J(ia0, dem)
         if np.isnan(rj).any():           # a job whose only demand source was removed keeps its demand from the others: none left
             rj = np.where(np.isnan(rj), r0, rj)
-        run(name, [(rj, mod.forms(rj))])
-    rj = mod.jobs(mod.ia(aug=np.full(len(mod.ids), float(mod.aug.mean()))))
-    run("sans_aei", [(rj, mod.forms(rj))])
+        run(name, [(rj, Fm(rj))])
+    rj = J(mod.ia(aug=np.full(len(mod.ids), float(mod.aug.mean()))))
+    run("sans_aei", [(rj, Fm(rj))])
     for key, name in (("rang_ocde", "exposition_ocde"), ("rang_lift", "exposition_lift")):
         exp = substitute(np, mod.exp, [x[key] for x in mod.t])
-        rj = mod.jobs(mod.ia(exp=exp))
-        run(name, [(rj, mod.forms(rj))])
+        rj = J(mod.ia(exp=exp))
+        run(name, [(rj, Fm(rj))])
     # another normalisation of the four terms (the IA term included)
     raw = {"ia": ia0, **mod.dem}
     for name, f in (("min_max", lambda x: 100 * (x - np.nanmin(x)) / (np.nanmax(x) - np.nanmin(x))),
                     ("centre_reduit", lambda x: (x - np.nanmean(x)) / np.nanstd(x)),
                     ("rangs", lambda x: rank_scale(np, x))):
         t = {k: f(v) for k, v in raw.items()}
-        rj = mod.jobs(t["ia"], {k: t[k] for k in ("ced", "m2030", "bmo")})
+        rnd = name != "centre_reduit"
+        rj = J(t["ia"], {k: t[k] for k in ("ced", "m2030", "bmo")}, rnd=rnd)
         div = f(mod.div)
-        run(name, [(rj, mod.forms(rj, div=div))])
+        run(name, [(rj, Fm(rj, div=div, rnd=rnd))])
     # a draw among each job's ISCO-08 codes (weights = their counts of titles): exposure, augmentation, Cedefop of that code
     lines = [[ln for ln in x["lignes"] if ln[1] is not None] for x in mod.t]
 
@@ -476,8 +487,8 @@ def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
                    "bmo": np.repeat(mod.dem["bmo"][:, None], n, axis=1)}
             num = sum(np.nan_to_num(dem[k]) * x for k, x in zip(("ced", "m2030", "bmo"), w_dem))
             den = sum((~np.isnan(dem[k])) * x for k, x in zip(("ced", "m2030", "bmo"), w_dem))
-            rj = (RJ.W_IA * ia + RJ.W_DEM * num / den) / (RJ.W_IA + RJ.W_DEM)
-            yield rj, mod.forms(rj)
+            rj = np.round((RJ.W_IA * ia + RJ.W_DEM * num / den) / (RJ.W_IA + RJ.W_DEM), 1)
+            yield rj, Fm(rj)
 
     run("correspondances", crosswalk_chunks())
     fams = [k for k in res]
@@ -493,7 +504,15 @@ def reproduction(np, mod: Model) -> dict:
     f0 = mod.forms(r0)
     ej = float(np.abs(r0 - mod.s2).max()) if len(r0) else None
     ef = float(np.abs(f0 - mod.f_stored).max()) if len(f0) else None
-    return {"metiers_ecart_max": r4(ej), "formations_ecart_max": r4(ef),
+    # the levels given back: the stored scores are the stability test's reference (what a student reads); the unperturbed
+    # re-computation, rounded like production, keeps the stored level for this share of units (the diversity is stored rounded)
+    def same(new, ref):
+        if not len(ref):
+            return None
+        return float((levels(np, new, np.sort(new)) == levels(np, ref, np.sort(ref))).mean())
+    rj = np.round(r0, 1)
+    nj, nf = same(rj, mod.s2), same(np.round(mod.forms(rj), 1), mod.f_stored)
+    return {"metiers_ecart_max": r4(ej), "formations_ecart_max": r4(ef), "metiers_niveaux": r4(nj), "formations_niveaux": r4(nf),
             "ok": (ej is None or ej <= REPRO_TOL) and (ef is None or ef <= REPRO_TOL)}
 
 
