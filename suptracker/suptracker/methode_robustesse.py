@@ -610,10 +610,14 @@ def emprunts_html() -> str:
         from . import success as SU
         d = r.get("licence_regles_validees") or ""
         quand = f"le {int(d[8:10])} {MOIS[int(d[5:7]) - 1]} {d[:4]}" if len(d) == 10 else "à une date non enregistrée"
-        lic = (f"<p>Licences publiques sans discipline du ministère, rattachées par une règle validée {quand}. Chaque règle "
-               "suit la discipline que le ministère donne au master du même nom. Une double mention mixte reste sans "
-               "rattachement.</p><ul>"
-               + "".join(f"<li>{esc(t)} : {esc(SU.DISCIPLINES[v][1])}</li>" for t, v in sorted(regles.items()))
+        srcs = r.get("licence_regles_sources") or {}
+        par = {"master": "comme le master du même nom", "licence": "classement de la licence par le ministère"}
+        lic = (f"<p>Licences publiques sans discipline dans les chiffres de réussite, rattachées par une règle validée {quand}. "
+               "Chaque règle suit un classement du ministère : celui de la licence elle-même, ou celui du master du même nom. "
+               "Une double mention n'est rattachée que si le ministère lui donne une seule discipline.</p><ul>"
+               + "".join(f"<li>{esc(t)} : {esc(SU.DISCIPLINES[v][1])}"
+                         + (f" ({esc(par[srcs[t]])})" if srcs.get(t) in par else "") + "</li>"
+                         for t, v in sorted(regles.items()))
                + "</ul>")
     else:
         lic = "<p>Aucune licence publique sans discipline n'est encore rattachée : aucune règle n'est validée.</p>"
