@@ -34,6 +34,7 @@
  "tests/test_emploi2030.py": 570,
  "tests/test_enligne.py": 193,
  "tests/test_enregistrement.py": 4,
+ "tests/test_vercel_ignore.py": 16,
  "tests/test_evolution.py": 292,
  "tests/test_fiche_telephone.py": 0,
  "tests/test_filtres.py": 19,
