@@ -4163,6 +4163,48 @@ with no block at all (FCIL, literary CPGE, titres professionnels without a usabl
 readings on crafted jobs and formations, the payload, every page renderer, escaped, sentences under 30 words; real: every unscored block
 has a known reason, none for a scored one), with their mutants.
 
+## Robustesse 2035: diagnostics and stability of the current model (remodel phase 1, owner, 2026-12-06)
+
+The owner launched the remodel of Robustesse 2035 from its specification. Phase 1 measures the model published today (2027.3 /
+2027.9-f) before anything changes; it is SHADOW: nothing a student reads changes, only the method page (`/robustesse`) prints it.
+
+- `robustesse_diagnostics.py`, run at build right after `robustesse_formation.build` (which hands over each own block's outlet
+  weights, `trace=`), stores one block `r35_diagnostic` beside the warehouse (key `robustesse_rm1`).
+- **Reproduction first:** a vectorised copy of the model must give back every stored score within 0.15 point (measured: 0.054 for
+  jobs, 0.086 for formations); otherwise no perturbation is read.
+- **Diagnostics 1.8** with thresholds fixed in the pre-registration: redundancy of Cedefop and « Les métiers en 2030 » per FAP family
+  (Spearman 0.25, alert > 0.8), first principal component of the three demand terms (48 %, alert > 70 %), effective weights against
+  nominal ones (alert above 10 points: formations' jobs term 63 % of the variance for 80 % nominal, diversity 37 % for 20 %), diversity
+  vs transferable skills (−0.25), insertion's effect (mean gap 1.06 points, narrowest class 3.0).
+- **Stability T3:** 5,000 draws, seed 2027: Dirichlet weights (coefficient of variation 25 % on the largest weight) per stage and all
+  together, one source removed at a time, the OIT exposure replaced by the OECD's or LIFT's rank (the job's own index value, ranked with ties over the tested jobs), three other normalisations, a drawn
+  ISCO code per job. The reference is the published scores (rounded to 0.1) and every perturbed score is rounded the same way at
+  each stage before its level, so the test measures the levels students actually read. The specification's bar (≥ 90 % same class, ≤ 1 % two classes away) is NOT met: with every weight drawn, 60 % of
+  formations and 70 % of jobs keep their level (the published levels give back 99.95 % of formations and every job unperturbed). Said as measured, never typed.
+- **Lighter META:** the source register the glossary lists is served by `/api/sources` (no parameter, public cache), no longer inside
+  `/api/meta`, which every page loads: the phone's search list went from 9.04 s to 8.74 s (VT6 budget 9 s).
+- `docs/robustesse/preenregistrement-v0.md` fixes, before any estimation, the estimands, tests T1-T4, competitors, freeze and
+  withdrawal rules and the six owner decisions still open; its SHA-256 is printed on the method page (`PREENREGISTREMENT`): a new
+  version is added with its own digest, never edited in place.
+- `docs/robustesse/preenregistrement-v1.md` (owner, 2026-12-06: public data only, no CASD) replaces point by point the estimands
+  that need individual data (E1a, E1b, E2, E3) and tests T1 (origin 2015 only) and T2: a triple difference on the LIFT pack's CDI hires
+  per profession x age x month, declared as partly seen (the method page's November check), with the 12 months the LIFT publishes after
+  the deposit as the only confirmatory test. Red team DG7 checks both digests and what v1 must restate.
+- The method page also prints the exact formula, every weight and bound read from the constants (`formule_html`).
+
+- **Module 3.1 start: five measures of exposure to AI, compared** (`robustesse_indices.py`, `r35_indices`). The OIT exposure (the one
+  the score reads), the OECD capability gap, Eloundou et al.'s GPT-4 β (« GPTs are GPTs », the authors' file, MIT,
+  `data/sources/eloundou_gpts_occ_level.csv`), Felten-Raj-Seamans' AIOE (centred and reduced: ranks only) and LIFT's index per ROME
+  sheet, each on ISCO-08 4-digit groups through the official tables only, a group taking the mean of its linked occupations or sheets.
+  On the 381 groups the site's jobs reach (367 covered by all five): OIT, Eloundou and Felten agree (Spearman 0.84-0.90), LIFT follows
+  (0.59-0.74), the OECD index goes its own way (−0.34 to 0.19); GPT-4 and the human raters agree (0.93). The method page prints the
+  pairs, sentences driven by fixed thresholds (≥ 0.7 agree, < 0.3 contradict). Nothing enters the score.
+- `docs/robustesse/inventaire-t1.md`: the vintage forecasts and outcome series a backtest T1 could use (origins 2007, 2012, 2015).
+
+Red team `scripts/redteam_diagnostics.py` (DG1-DG13: wiring and shadow, reproduction, independent statistics, each diagnostic on a
+crafted warehouse, stability tallies, the page's sentences follow the figures, the digest, real data, the five indices' wiring,
+statistics, reading and page, 32 seeded bugs).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

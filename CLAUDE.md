@@ -1188,6 +1188,29 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   read their calibration / hold-out years from `calibration` / `prevision` (`summary` serves `calibration`), never typed (Codex, AN7). `tests/test_rehearsal.py` builds a 2026 campaign (config
   patched in a fresh process): forecasts 2027 from 2026. Decision 7: `config.YEARS` ends in 2025 until 11 March 2027 included (AN5);
   the switch = add 2026 to config.YEARS + the data workflow, nothing else. Red team `redteam_annees.py` (AN1-AN6).
+- **Robustesse remodel, phase 1 (owner, 2026-12-06).** SHADOW: nothing a student reads changes. `robustesse_diagnostics.py`
+  (version rm1) runs after `robustesse_formation.build(..., trace=outlets)` and stores `r35_diagnostic` beside the warehouse; only
+  the method page reads it. A vectorised copy must reproduce the stored scores within `REPRO_TOL` (0.15) before any perturbation is
+  read. Diagnostics 1.8 and stability T3 (5,000 draws, seed 2027, CV 25 %) with the thresholds of the pre-registration. T3's reference
+  is the STORED scores (the levels a student reads) and every perturbed score is rounded to 0.1 like production (job scenario, then
+  the formation's national score from the rounded ones; a z-score scale is not rounded); the unperturbed re-computation's level
+  agreement is stored (`reproduction.*_niveaux`, Codex PR #175). Ranks with ties are average ranks (`avg_ranks`). The OECD / LIFT
+  substitution ranks each job's OWN index value over the tested jobs (`index_ranks`), never the stored `rang_ocde` (a mean of per-ISCO
+  ranks, Codex PR #175; red team DG14). Sentences follow the measured figures, never typed. `docs/robustesse/preenregistrement-v<n>.md` is FROZEN: its SHA-256 is in
+  `methode_robustesse.PREENREGISTREMENT`; a change is a NEW version with its own digest, never an edit. The six owner decisions it lists
+  come before any display change. Red team `redteam_diagnostics.py` (DG1-DG9).
+  PUBLIC DATA ONLY (owner, 2026-12-06: no CASD; the free Dares and SIES letters are still sent): pre-registration v1 replaces, point by
+  point, E1a (InserSup stable employment + the Céreq coherent-level share BESIDE it, never multiplied), E1b (bounds from the three
+  published quartiles), E2 (not estimated), E3 (Insee mean FTE salary per PCS-ESE), T1 (origin 2015 only; 2007 apart) and T2 (triple
+  difference on the LIFT pack's CDI hires per profession x age x month, 21-29 vs 30-49, after = December 2022, Covid months out;
+  CONFIRMATORY = only the 12 months April 2026-March 2027 the LIFT publishes after the deposit, since lift_validation already looked at
+  March 2026 vs November 2022; Eurostat age x ISCO-2 = a control that can only make T2 inconclusive). DG7 checks every version's digest
+  and that a later version says it adds to version 0 and restates the frozen numbers it reuses.
+  Module 3.1 start (2026-12-06): `robustesse_indices.py` (version rm1-e) puts five AI-exposure measures (OIT, OCDE, Eloundou GPT-4 β,
+  Felten AIOE by RANKS only, LIFT) on ISCO-08 4-digit through the official links only (O*NET/SOC -> ISCO BLS, ROME -> ISCO precision 4),
+  an ISCO group = the MEAN of its linked items; Spearman per pair and the share ranked > 30 points apart, on the site's own groups;
+  `r35_indices` beside the warehouse, read by the method page only; never a composite, never a « best » index. DG10-DG13.
+  `docs/robustesse/inventaire-t1.md` lists the vintage sources for backtest T1 (Cedefop starts in 2008: no 2007 origin from it).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's
@@ -1456,6 +1479,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
   when there is no profile. Red team K7.
+- **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
+  9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
+  `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).
 - **Front-end.** Never send an empty query parameter (`session=` is a 422); errors go through `apiErrorText` (a 422's detail is a
   list: never shown raw). Escape every stored string with `esc()`. Async renders must check that their
   target element is still the one on the page (navigation races).

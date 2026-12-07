@@ -867,9 +867,13 @@ def rf10(c: Ctx):
     bad = []
     html = M.page()
     pct = lambda x: f"{round(100 * x)} %"  # noqa: E731
-    for w in (F.W_JOBS, F.W_INS, F.W_DIV, F.W_COMP, RJ.REPERE_SHARE):
-        if pct(w) not in html:
-            bad.append(f"the page does not print {pct(w)} read from the modules")
+    # each weight in ITS OWN sentence: a bare "60 %" is also a measured share elsewhere on the page (the stability test, PR #175)
+    for label, w in (("Les métiers visés comptent pour", F.W_JOBS), ("diplôme de sortie compte pour", F.W_INS),
+                     ("La diversité des débouchés compte pour", F.W_DIV), ("compétences transférables pour", F.W_COMP)):
+        if f"{label} {pct(w)}" not in html:
+            bad.append(f"the page does not print « {label} {pct(w)} » read from the modules")
+    if pct(RJ.REPERE_SHARE) not in html:
+        bad.append(f"the page does not print {pct(RJ.REPERE_SHARE)} read from the modules")
     if f"{round(100 * RJ.RANK_GAP)} points d'écart" not in html:
         bad.append("the rank gap is not printed in points")
     versions = " ".join(v for v, _, _ in M.CHANGELOG)
@@ -883,7 +887,9 @@ def rf10(c: Ctx):
     txt = re.sub(r"<[^>]+>", " ", html)
     if re.search(r"\b(?:tu|ton|ta|tes|toi)\b", txt, re.I) or re.search(r"(?i)probabilit|garanti|vos chances", txt):
         bad.append("tutoiement, a probability or a promise")
-    long = [x for x in re.split(r"(?<=[.!?:])\s+", " ".join(txt.split())) if len(x.split()) > 30]
+    # a table's cells are figures, not a sentence (module 3.1's comparison tables, PR #175): the 30-word rule reads the prose only
+    prose = re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<table\b.*?</table>", " ", html))
+    long = [x for x in re.split(r"(?<=[.!?:])\s+", " ".join(prose.split())) if len(x.split()) > 30]
     if long:
         bad.append(f"sentences over 30 words: {long[:1]}")
     if "<script" in html or "javascript:" in html:
@@ -1151,6 +1157,8 @@ SOURCE_MUTANTS = [
     ("js", "no comparator in Mes vœux", "${robVoeuxCard(d.voeux, (v) =>", "${(() => \"\")(d.voeux, (v) =>", "RF9"),
     ("methode", "a version missing from the changelog", '    ("2027.3 / 2027.9-f", "28 novembre 2026",', '    ("2027.9", "28 novembre 2026",', "RF10"),
     ("methode", "a weight typed on the page", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "<li>Les métiers visés comptent pour 50 %.", "RF10"),
+    ("methode", "a prose sentence over 30 words (tables aside)", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.",
+     "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}" + " et encore" * 15 + ".", "RF10"),
     ("js", "score in the lead", "${vois}${lvl}${list}${robInsPublie", "${vois}${score}${lvl}${list}${robInsPublie", "RF5"),
     ("js", "filière unescaped", "` (${esc(q.filiere.replace(\"_\", \" \"))})`", "` (${q.filiere})`", "RF5"),
     ("js", "fiche link not checked", '/^RNCP\\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null', '(rn.fiche || "").slice(4) || null', "RF5"),

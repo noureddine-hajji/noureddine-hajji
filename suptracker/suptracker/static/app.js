@@ -6013,7 +6013,7 @@ function readForm(fd, p, serie, lyc, form, raw) {
 // ---- A5 glossary (V1) and the source register ---------------------------------------------
 const ACCESS_LABEL = { ods: "téléchargée automatiquement", owner_upload: "fichier déposé (site du producteur fermé aux robots)", planned: "prévue" };
 function viewGlossaire(q) {
-  const G = (META && META.glossary) || [], S = (META && META.sources) || [];
+  const G = (META && META.glossary) || [];
   const norm = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const draw = (term) => {
     const t = norm(term);
@@ -6027,10 +6027,19 @@ function viewGlossaire(q) {
     <div id="gl-list"></div></div>
   <div class="card"><h2>Sources des données</h2>
     <p class="small muted">Chaque chiffre du site vient d'une de ces sources publiques. Les sources « prévues » arriveront dans les prochaines étapes du parcours.</p>
-    <div class="scroll"><table><tr><th>Source</th><th>Producteur</th><th>Précision</th><th>Statut</th></tr>
+    <div id="gl-src"><p class="muted small">Chargement de la liste des sources…</p></div></div>`;
+  // RM5 (2026-12-06): the register is served apart (/api/sources), never in META: every page loads META, only this one lists it
+  const src = document.getElementById("gl-src");
+  api("/api/sources").then((S) => {
+    if (document.getElementById("gl-src") !== src) return;   // the student left the page
+    src.innerHTML = `<div class="scroll"><table><tr><th>Source</th><th>Producteur</th><th>Précision</th><th>Statut</th></tr>
     ${S.map((s) => `<tr><td>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)} ↗</a>` : esc(s.title)}<div class="muted small">${esc(ACCESS_LABEL[s.access] || "")}</div></td>
       <td>${esc(s.producer)}</td><td>${esc(s.granularity)}</td>
-      <td>${s.status === "en_ligne" ? '<span class="badge exact">en ligne</span>' : `<span class="badge">${s.status === "depose" ? "déposée, pas encore intégrée" : "prévue"}${s.sprint ? ` · étape ${esc(s.sprint)}` : ""}</span>${s.status === "depose" && s.role ? `<div class="muted small">${esc(s.role)}</div>` : ""}`}</td></tr>`).join("")}</table></div></div>`;
+      <td>${s.status === "en_ligne" ? '<span class="badge exact">en ligne</span>' : `<span class="badge">${s.status === "depose" ? "déposée, pas encore intégrée" : "prévue"}${s.sprint ? ` · étape ${esc(s.sprint)}` : ""}</span>${s.status === "depose" && s.role ? `<div class="muted small">${esc(s.role)}</div>` : ""}`}</td></tr>`).join("")}</table></div>`;
+    a11yScrollRegions(src);
+  }).catch((e) => {
+    if (document.getElementById("gl-src") === src) src.innerHTML = `<p class="muted small">La liste des sources n'a pas pu être chargée (${esc(e.message)}).</p>`;
+  });
   const inp = document.getElementById("gl-q");
   inp.oninput = () => draw(inp.value);
   draw(q);

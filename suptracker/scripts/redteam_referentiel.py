@@ -348,8 +348,22 @@ def ui_glossary(js: str, html: str) -> tuple[bool, str]:
     routed = 'if (a === "glossaire") return viewGlossaire(' in js and 'glossaire: "glossaire"' in js
     nav = 'href="#/glossaire"' in html
     from suptracker.analytics import ROUTES
-    ok = not raw and meth and routed and nav and "glossaire" in ROUTES
-    return ok, f"unescaped {raw[:3]}; method text escaped {meth}; routed {routed}; nav link {nav}; analytics route {'glossaire' in ROUTES}"
+    # RM5 (2026-12-06): the register comes from /api/sources, read by this page only; META (loaded by every page) never carries it
+    apart = 'api("/api/sources")' in blk and "META.sources" not in js and 'document.getElementById("gl-src") !== src' in blk
+    ok = not raw and meth and routed and nav and "glossaire" in ROUTES and apart
+    return ok, (f"unescaped {raw[:3]}; method text escaped {meth}; routed {routed}; nav link {nav}; analytics route {'glossaire' in ROUTES}; "
+                f"register read apart from META, race-checked {apart}")
+
+
+def api_register() -> tuple[bool, str]:
+    """RM5: /api/sources serves the register the glossary lists; /api/meta does not carry it (every page loads META)."""
+    import inspect
+    from suptracker import api as API
+    from suptracker import cache as CA
+    served = API.sources_register() == SRC.public_view()
+    lean = "public_view" not in inspect.getsource(API.meta)
+    cached = any(p == r"/api/sources" and pol == CA.PUBLIC for p, pol, _ in CA.POLICY)
+    return served and lean and cached, f"/api/sources = the register {served}; META without it {lean}; public cache {cached}"
 
 
 @check("F10 glossary: definitions point to existing methods, promise nothing, and the page escapes what it prints")
@@ -359,7 +373,8 @@ def f10(c: Ctx):
     promise = [k for k, (t, d, _) in G.GLOSSARY.items() if re.search(r"tu seras admis|garanti|probabilit[ée] d'(?:être )?admis", d, re.I)
                and "pas des probabilit" not in d]
     ok, detail = ui_glossary(APP_JS.read_text(), INDEX.read_text())
-    return ok and not dangling and not promise, f"methods missing {dangling}; promise wording {promise}; {detail}"
+    ok_api, detail_api = api_register()
+    return ok and ok_api and not dangling and not promise, f"methods missing {dangling}; promise wording {promise}; {detail}; {detail_api}"
 
 
 def ui_badge(js: str) -> tuple[bool, str]:
@@ -394,6 +409,9 @@ def f13(c: Ctx):
     for name, old, new, fn in [
         ("glossary term unescaped", "${esc(g.terme)}", "${g.terme}", lambda j: ui_glossary(j, html)),
         ("glossary method unescaped", "esc(META.methodology[g.methode])", "META.methodology[g.methode]", lambda j: ui_glossary(j, html)),
+        ("register read from META again", "const G = (META && META.glossary) || [];", "const G = (META && META.glossary) || [], S = (META && META.sources) || [];",
+         lambda j: ui_glossary(j, html)),
+        ("register drawn without the race check", 'if (document.getElementById("gl-src") !== src) return;', "", lambda j: ui_glossary(j, html)),
         ("badge reasons unescaped", 'esc((m.raisons || []).join(" ; "))', '(m.raisons || []).join(" ; ")', ui_badge),
         ("grade not whitelisted", '["A", "B", "C"].includes(m.fiabilite) ? m.fiabilite : "C"', "m.fiabilite", ui_badge),
     ]:
@@ -431,7 +449,7 @@ def f13(c: Ctx):
         if not caught:
             missed.append(name)
     c.rebuild()
-    n = 4 + len(data_mutants)
+    n = 6 + len(data_mutants)
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
 
 

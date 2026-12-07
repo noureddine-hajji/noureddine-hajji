@@ -1073,6 +1073,8 @@ main { min-height: 100vh; }   /* a page still loading keeps the footer below the
 .obs-bars { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
 .obs-bars li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 4.2em; align-items: center; gap: 10px; font-size: var(--fs-sm); }
 .obs-lab { min-width: 0; overflow-wrap: anywhere; }
+/* robustesse remodel: a pre-registration digest (64 characters, no space) wraps anywhere: never wider than a 320 px screen */
+code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
 .obs-bar { height: 12px; border-radius: var(--r-pill); background: var(--c6); overflow: hidden; }
 .obs-bar i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--c2); }
 .obs-bars strong { text-align: right; font-variant-numeric: tabular-nums; }
