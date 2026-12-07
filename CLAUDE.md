@@ -1194,8 +1194,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   read. Diagnostics 1.8 and stability T3 (5,000 draws, seed 2027, CV 25 %) with the thresholds of the pre-registration. T3's reference
   is the STORED scores (the levels a student reads) and every perturbed score is rounded to 0.1 like production (job scenario, then
   the formation's national score from the rounded ones; a z-score scale is not rounded); the unperturbed re-computation's level
-  agreement is stored (`reproduction.*_niveaux`, Codex PR #175). Ranks with ties are average ranks (`avg_ranks`). Sentences
-  follow the measured figures, never typed. `docs/robustesse/preenregistrement-v<n>.md` is FROZEN: its SHA-256 is in
+  agreement is stored (`reproduction.*_niveaux`, Codex PR #175). Ranks with ties are average ranks (`avg_ranks`). The OECD / LIFT
+  substitution ranks each job's OWN index value over the tested jobs (`index_ranks`), never the stored `rang_ocde` (a mean of per-ISCO
+  ranks, Codex PR #175; red team DG14). Sentences follow the measured figures, never typed. `docs/robustesse/preenregistrement-v<n>.md` is FROZEN: its SHA-256 is in
   `methode_robustesse.PREENREGISTREMENT`; a change is a NEW version with its own digest, never an edit. The six owner decisions it lists
   come before any display change. Red team `redteam_diagnostics.py` (DG1-DG9).
   PUBLIC DATA ONLY (owner, 2026-12-06: no CASD; the free Dares and SIES letters are still sent): pre-registration v1 replaces, point by

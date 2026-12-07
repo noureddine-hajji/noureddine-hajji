@@ -122,8 +122,9 @@ def crafted(seed: int = 7, n_jobs: int = 60, n_forms: int = 90):
                             "composantes": {"exposition": exp, "augmentation": aug, "cedefop_taux": ced_rate, "m2030_taux": m_rate,
                                             "tension": bmo, "cedefop": round(ced, 1),
                                             "m2030": round(m2030, 1) if m2030 is not None else None},
-                            "isco": lines, "ocde": {"rang_ocde": round(rng.random(), 3)},
-                            "lift": {"rang_lift": round(rng.random(), 3)} if i % 4 else None}
+                            # job-level OECD exposure with ties, and a stored mean of ranks that does NOT follow it (Codex, PR #175)
+                            "isco": lines, "ocde": {"exposition": round(((i * 37) % 11) / 10, 1), "rang_ocde": round(rng.random(), 3)},
+                            "lift": {"centile": float((i * 53) % 29), "rang_lift": round(rng.random(), 3)} if i % 4 else None}
     jobs["MET.nos"] = {"score": None, "scenarios": None, "composantes": {}}
     ids = sorted(m for m in jobs if m != "MET.nos")
     for f in range(n_forms):
@@ -537,6 +538,48 @@ def dg7(c: Ctx):
     return not bad, f"{len(c.MR.PREENREGISTREMENT)} version(s); {bad[:3]}"
 
 
+@check("DG14 index substitution: the job-level OECD / LIFT values ranked over the tested jobs (ties shared), order kept")
+def dg14(c: Ctx):
+    import numpy as np
+    bad = []
+    jobs, forms, omega = crafted()
+    mod = c.RD.Model(np, jobs, forms, omega)
+    srt = sorted(float(x) for x in mod.exp)
+
+    def quant(q):                                    # numpy's default (linear) quantile, by hand
+        h = (len(srt) - 1) * q
+        lo = int(h)
+        return srt[lo] + (h - lo) * (srt[min(lo + 1, len(srt) - 1)] - srt[lo])
+    for key, block, field in (("ocde_exp", "ocde", "exposition"), ("lift_centile", "lift", "centile")):
+        vals = [(jobs[m].get(block) or {}).get(field) for m in mod.ids]
+        present = [v for v in vals if v is not None]
+        n = len(present)
+        own = []
+        for v, e in zip(vals, mod.exp):
+            if v is None:
+                own.append(float(e))
+                continue
+            below, same = sum(x < v for x in present), sum(x == v for x in present)
+            own.append(quant((below + (same - 1) / 2) / (n - 1)))
+        got = c.RD.substituted(np, mod, key)
+        if max(abs(a - b) for a, b in zip(own, got)) > 1e-9:
+            bad.append(f"{key}: substituted exposure differs from the independent one")
+        for i, a in enumerate(vals):
+            for j, b in enumerate(vals):
+                if a is not None and b is not None and a < b and got[i] > got[j] + 1e-12:
+                    bad.append(f"{key}: order reversed ({mod.ids[i]} {a} < {mod.ids[j]} {b})")
+                    break
+            else:
+                continue
+            break
+        ties = [i for i, a in enumerate(vals) if a is not None and vals.count(a) > 1]
+        if not ties or len({round(float(got[i]), 12) for i in ties if vals[i] == vals[ties[0]]}) != 1:
+            bad.append(f"{key}: tied values must take one exposure")
+    if [k for k, _ in c.RD.INDEX_KEYS] != ["ocde_exp", "lift_centile"]:
+        bad.append(f"stability substitutes {c.RD.INDEX_KEYS}")
+    return not bad, f"{len(mod.ids)} jobs; {bad[:3]}"
+
+
 @check("DG8 real data: stored diagnostics complete and coherent, printed by the method page")
 def dg8(c: Ctx):
     if not c.real:
@@ -827,6 +870,11 @@ MUTANTS = [
      "return x\n\n    def Fm", {"DG5"}),
     ("rd", "tally ranks by array order", "nr = avg_ranks(np, col)",
      "nr = np.argsort(np.argsort(col, kind='stable'), kind='stable').astype(float)", {"DG3"}),
+    ("rd", "OECD substituted with the stored mean of ranks", '"ocde_exp": (b.get("ocde") or {}).get("exposition")',
+     '"ocde_exp": (b.get("ocde") or {}).get("rang_ocde")', {"DG14"}),
+    ("rd", "index ranks without ties", "    r = avg_ranks(np, x)\n    n = int(",
+     "    r = np.argsort(np.argsort(x, kind='stable'), kind='stable').astype(float)\n    n = int(", {"DG14"}),
+    ("rd", "index ranks over the wrong count", "float(v) / (n - 1) if n > 1", "float(v) / n if n > 1", {"DG14"}),
     ("mr", "digest that does not wrap", "<code class='empreinte'>{esc(h)}</code>", "<code>{esc(h)}</code>", {"DG6"}),
     ("mr", "D1 sentence ignores the alert", 'if d1["spearman"] > RD.ALERTES["d1"]', 'if False', {"DG6"}),
     ("mr", "stability row swapped", 'f\'<td data-label="Métiers au même niveau">{pct(per[k]["metiers"]["meme_classe"])}</td>\'',

@@ -99,7 +99,7 @@ def job_terms(b: dict) -> dict | None:
             "bmo": c.get("tension"), "s2": b["scenarios"]["S2"],
             "lignes": [(x.get("poids") or 0, x.get("exposition"), x.get("augmentation"), x.get("cedefop_postes"))
                        for x in b.get("isco") or []],
-            "rang_ocde": (b.get("ocde") or {}).get("rang_ocde"), "rang_lift": (b.get("lift") or {}).get("rang_lift")}
+            "ocde_exp": (b.get("ocde") or {}).get("exposition"), "lift_centile": (b.get("lift") or {}).get("centile")}
 
 
 def job_score(ia: float, ced, m2030, bmo, w=(RJ.W_IA, RJ.W_DEM), wd=(RJ.W_CED, RJ.W_M2030, RJ.W_BMO)) -> float | None:
@@ -395,6 +395,24 @@ def substitute(np, ref: "np.ndarray", ranks_of: list) -> "np.ndarray":
     return out
 
 
+INDEX_KEYS = (("ocde_exp", "exposition_ocde"), ("lift_centile", "exposition_lift"))
+
+
+def index_ranks(np, values: list) -> list:
+    """Tie-aware ranks (0-1) of a job-level index over the TESTED jobs (Codex, PR #175): the stored `rang_ocde` is a mean of
+    per-ISCO ranks and `rang_lift` a rank among another population, so neither keeps the order of the index itself. None stays
+    None (the job keeps its OIT exposure)."""
+    x = np.array([float("nan") if v is None else float(v) for v in values])
+    r = avg_ranks(np, x)
+    n = int((~np.isnan(x)).sum())
+    return [None if np.isnan(v) else (float(v) / (n - 1) if n > 1 else 0.5) for v in r]
+
+
+def substituted(np, mod: "Model", key: str) -> "np.ndarray":
+    """The OIT exposure replaced by the job-level index `key` (its value per job, ranked over the tested jobs)."""
+    return substitute(np, mod.exp, index_ranks(np, [x[key] for x in mod.t]))
+
+
 def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
     rng = np.random.default_rng(seed)
     ia0 = mod.ia()
@@ -449,8 +467,8 @@ def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
         run(name, [(rj, Fm(rj))])
     rj = J(mod.ia(aug=np.full(len(mod.ids), float(mod.aug.mean()))))
     run("sans_aei", [(rj, Fm(rj))])
-    for key, name in (("rang_ocde", "exposition_ocde"), ("rang_lift", "exposition_lift")):
-        exp = substitute(np, mod.exp, [x[key] for x in mod.t])
+    for key, name in INDEX_KEYS:
+        exp = substituted(np, mod, key)
         rj = J(mod.ia(exp=exp))
         run(name, [(rj, Fm(rj))])
     # another normalisation of the four terms (the IA term included)
