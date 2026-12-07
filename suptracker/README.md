@@ -6670,3 +6670,35 @@ share card) is a sheet the student prints for the professeur principal: one A4 p
 - UP5: 17 seeded bugs, every one caught.
 - UP6 (browser, nightly): one printed A4 page for a bac général, a bac techno and a reorientation list of 10, the jury
   counts, no horizontal scroll, the QR code.
+
+## Fewer Vercel builds (owner, 2026-12-07)
+
+On 7 December 2026 the free Vercel account was blocked, and every page answered 402 until the owner unblocked it. Over the
+previous 30 days, main had received 168 pushes, and every one rebuilt the whole site (about 200 MB). Every push to a work
+branch had also built a preview. The owner asked to consume less, at no cost.
+
+`vercel_ignore.sh` is Vercel's « Ignored Build Step », wired by `vercel.json` (`ignoreCommand`). Vercel runs it before each
+build: exit 0 skips the build, exit 1 builds.
+
+- **A push is skipped** when no file the function carries changed since the branch's last successful deployment
+  (`VERCEL_GIT_PREVIOUS_SHA`). A file counts as carried when it is under `suptracker/` and `.vercelignore` keeps it.
+  - The ignore file is read with git's own matcher, from the repository root, as Vercel reads it.
+  - The harvest commits touch only ignored folders: reports, open days, salaries, fiches.
+- **A preview is also skipped** when only `data/` changed. The data workflow checks the warehouse and the function's size
+  itself; main always gets its data.
+- **Any doubt builds:** no previous deployment, its commit missing from the clone, git failing, or
+  `SUPTRACKER_FORCE_BUILD=1` set on Vercel. A skipped build that was needed would leave the site behind its code.
+- **Replay of the latest 80 pushes on main:** 18 would have been skipped, and none of them changed a deployed file.
+
+Red team `scripts/redteam_vercel_ignore.py`:
+- VI1: the script's matcher equals the repository's model of Vercel (`redteam_metiers.vercel_ignored`), on every file under
+  `suptracker/`.
+- VI2: real git repositories:
+  - code, a deletion, a rename out of the bundle and a non-ASCII name build;
+  - harvest-only pushes and changes outside `suptracker/` skip;
+  - the warehouse builds on production and skips on a preview;
+  - doubt builds.
+- VI3: wiring (`vercel.json`, both files shipped, bash and git only, `exit 0` only to skip).
+- VI4: replay of the branch's own history against an independent re-derivation.
+- VI5: 12 seeded bugs, every one caught.
+- VI6: docs.

@@ -78,6 +78,11 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   The production branch must be `main`.
 - **`.vercelignore` is read from the REPOSITORY root:** a pattern with an inner slash must start with `**/` (`data/sources/`
   alone matched nothing and overflowed the 225 MB function limit); red team M7 simulates Vercel's reading.
+- **Fewer Vercel builds (owner, 2026-12-07, after the free account was blocked: 402 everywhere).** `vercel.json` `ignoreCommand` =
+  `bash vercel_ignore.sh`: skip a build only when no DEPLOYED file changed since the branch's last successful deployment
+  (`VERCEL_GIT_PREVIOUS_SHA`; deployed = under suptracker/ and kept by `.vercelignore`, read with git's matcher from the repository root),
+  a preview also when only data/ changed; any doubt BUILDS (`SUPTRACKER_FORCE_BUILD=1` forces). A new ignored folder needs nothing
+  more; a file the site needs must never be in .vercelignore. Red team `redteam_vercel_ignore.py` (VI1-VI6).
 - **Live version check:** the footer and `GET /api/version` show the commit. Assets carry a
   `?v=<content hash>`.
 - **Analytics** use Upstash Redis (`KV_REST_API_URL` / `KV_REST_API_TOKEN`) plus
