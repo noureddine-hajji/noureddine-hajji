@@ -4180,7 +4180,7 @@ The owner launched the remodel of Robustesse 2035 from its specification. Phase 
   together, one source removed at a time, the OIT exposure replaced by the OECD's or LIFT's rank, three other normalisations, a drawn
   ISCO code per job. The reference is the published scores (rounded to 0.1) and every perturbed score is rounded the same way at
   each stage before its level, so the test measures the levels students actually read. The specification's bar (≥ 90 % same class, ≤ 1 % two classes away) is NOT met: with every weight drawn, 60 % of
-  formations and 69 % of jobs keep their level. Said as measured, never typed.
+  formations and 70 % of jobs keep their level (the published levels give back 99.95 % of formations and every job unperturbed). Said as measured, never typed.
 - **Lighter META:** the source register the glossary lists is served by `/api/sources` (no parameter, public cache), no longer inside
   `/api/meta`, which every page loads: the phone's search list went from 9.04 s to 8.74 s (VT6 budget 9 s).
 - `docs/robustesse/preenregistrement-v0.md` fixes, before any estimation, the estimands, tests T1-T4, competitors, freeze and
