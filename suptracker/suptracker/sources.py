@@ -280,10 +280,16 @@ SOURCES = (
     # the file the owner named « France Skills forecasts up to 2025 (juin 2015) » is the 2025 edition (forecasts to 2035, April
     # 2025): read on 2026-12-07. It is NOT the vintage forecast T1-p needs; kept as context, never as the 2015 origin.
     {"key": "cedefop_note_france_2025", "title": "Cedefop, « 2025 skills forecast : France » (note pays, avril 2025, prévisions 2022-2035) ; le fichier porte à tort le nom de l'édition de juin 2015",
-     "producer": "Cedefop", "access": "owner_upload", "file_glob": "Cedefop*France Skills forecasts up to 2025*.pdf",
+     "producer": "Cedefop", "access": "owner_upload", "file_glob": ("Cedefop*France Skills forecasts up to 2025*.pdf", "skills_forecast_-_france_2025.pdf"),
      "granularity": "grands groupes de professions et secteurs, France (publication)", "keys": ("ISCO-08",),
      "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
-     "role": "contexte seulement : ce n'est pas l'édition de 2015, elle ne peut pas servir d'origine au test rétrospectif T1-p",
+     "role": "contexte seulement : ce n'est pas l'édition de 2015, elle ne peut pas servir d'origine au test rétrospectif T1-p ; le fichier skills_forecast_-_france_2025.pdf est le même document (même empreinte SHA-256) sous son nom officiel",
+     "licence": "publication publique (source citée)", "url": "https://www.cedefop.europa.eu/en/tools/skills-forecast"},
+    {"key": "cedefop_note_france_2015", "title": "Cedefop, « France: Skills forecasts up to 2025 » (note pays, prévisions de 2015, 2013-2025)",
+     "producer": "Cedefop", "access": "owner_upload", "file_glob": "France Skills forecasts up to 2025 - 2015.pdf",
+     "granularity": "France : 9 grands groupes de professions (ISCO-08 à 1 chiffre), 6 secteurs (publication, chiffres dans les graphiques)", "keys": ("ISCO-08",),
+     "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
+     "role": "test rétrospectif T1-p, origine 2015 : la vraie prévision Cedefop d'époque, mais seulement la répartition des postes à pourvoir 2013-2025 (création + remplacement) entre les 9 grands groupes, lue sur un graphique ; aucune croissance par profession détaillée : elle ne peut que compléter « Les métiers en 2022 » au niveau des grands groupes, jamais le remplacer",
      "licence": "publication publique (source citée)", "url": "https://www.cedefop.europa.eu/en/tools/skills-forecast"},
     {"key": "cedefop_rapport_annuel_2015", "title": "Cedefop, Rapport annuel 2015 (rapport d'activité de l'agence, 2016)",
      "producer": "Cedefop", "access": "owner_upload", "file_glob": "Cedefop Annual Report 2015.pdf",
