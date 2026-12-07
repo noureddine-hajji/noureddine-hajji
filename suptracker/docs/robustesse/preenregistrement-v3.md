@@ -142,8 +142,14 @@ cahier des charges : la somme, sur les types de sortie k, de P(k | formation) ×
     ci-dessus), pondérée par les parts publiées de chaque poursuite.
   - Non diplômé : comme pour la licence.
 - **BTS :**
-  - Sortant de dernière année : le taux d'emploi à 24 mois d'Inserjeunes de l'établissement. Il compte tout emploi : il est
-    multiplié par la part d'emplois à durée indéterminée parmi les emplois publiée par le Céreq pour les BTS (national).
+  - Inserjeunes partage les élèves de dernière année en trois parts publiées par établissement : poursuite d'études, emploi,
+    autres situations. Ses taux d'emploi ne comptent que ceux qui ont quitté les études.
+  - P(poursuite | dernière année) : la part publiée qui poursuit ses études (Inserjeunes, établissement).
+  - Sortant de dernière année, de poids 1 − P(poursuite) : le taux d'emploi à 24 mois d'Inserjeunes de l'établissement. Il
+    compte tout emploi : il est multiplié par la part d'emplois à durée indéterminée parmi les emplois publiée par le Céreq pour
+    les BTS (national).
+  - Poursuite : la moyenne nationale à 30 mois des licences professionnelles (InserSup, convertie comme ci-dessus), seule
+    poursuite courante après un BTS dont InserSup publie l'emploi stable. Ce n'est pas un chiffre propre à l'établissement.
   - Abandon en première année : aucune donnée publique par établissement. Sa part est tirée uniformément entre 0 et 50 %, et son
     résultat est celui des non-diplômés.
 - **Autres formations** (CPGE, écoles, santé, autres) : le chiffre national publié de leur type de sortie, s'il existe,

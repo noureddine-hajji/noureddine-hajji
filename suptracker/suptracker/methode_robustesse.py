@@ -242,7 +242,7 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "9d5733ed542993ca12c71247c06a79e8d5b5c9b75d2e3c284d5e32525751b93c",
                       "les six décisions du propriétaire et les règles du nouveau calcul, en ombre"),
                      ("3", "7 décembre 2026", "docs/robustesse/preenregistrement-v3.md",
-                      "2a7d755d76b84a62814fbfbfb383962669fb25d29682e66479f7d21d88e1ccb3",
+                      "0f7aeb74d20626ae86c1b63cfaa3ed1a142cb414e4f0797615e210812c3ddf37",
                       "retour au cahier des charges : T1-p corrigé, classement 3.8 avec veto, classe probabilisée, facteur latent"))
 
 
