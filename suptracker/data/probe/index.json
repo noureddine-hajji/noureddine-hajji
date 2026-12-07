@@ -1,8 +1,8 @@
 [
   {
-    "url": "https://data.enseignementsup-recherche.gouv.fr/api/explore/v2.1/catalog/datasets/fr-esr-principaux-diplomes-et-formations-prepares-etablissements-publics/exports/json?select=typ_diplome_lib%2Crentree%2Ccount(*)%20as%20n&group_by=typ_diplome_lib%2Crentree",
+    "url": "https://data.enseignementsup-recherche.gouv.fr/api/explore/v2.1/catalog/datasets/fr-esr-principaux-diplomes-et-formations-prepares-etablissements-publics/exports/json?select=libelle_intitule_1%2Cgd_disciscipline_lib%2Cdiscipline_lib%2Csect_disciplinaire_lib%2Csum%28effectif%29+as+effectif%2Ccount%28%2A%29+as+lignes&where=typ_diplome_lib+%3D+%22Licence+LMD%22+and+rentree+%3D+%222024%22&group_by=libelle_intitule_1%2Cgd_disciscipline_lib%2Cdiscipline_lib%2Csect_disciplinaire_lib",
     "file": "json",
-    "bytes": 132948,
-    "sha256": "a8440a094b670ccbb382b553e13913061a29fd2627aa98a803b79023eb1d11ee"
+    "bytes": 49144,
+    "sha256": "142086d62e8c2c7c0b17cedcb2133906499cfb0dd7be16baedeb5adb9126bcba"
   }
 ]
