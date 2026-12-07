@@ -429,7 +429,14 @@ def em9(c: Ctx):
     bs = E.borrowed(tpl, 4.0, 60.0, (10.0, 5.0), "emprunt_pairs")
     if (bs["pp"].lo, bs["pp"].hi, bs["es"].lo, bs["es"].hi) != (0.0, 14.0, 55.0, 65.0) or bs["pp"].own or bs["es"].own:
         bad.append(f"borrowed ranges {bs['pp'].as_dict()}, {bs['es'].as_dict()}")
-    return not bad, "; ".join(bad[:3]) or "200 schools, ranges"
+    if E.bts_spec(tpl, 0.1, [(4.0, 60.0)] * 3, None, "academie", "inserjeunes_masque") != {"raison": "bts_emprunt_non_valide"}:
+        bad.append("a BTS is borrowed with no control width (Codex PR #183)")
+    if E.bts_spec(None, 0.1, [(4.0, 60.0)] * 3, (1.0, 1.0), "academie", "x") != {"raison": "bts_incomplet"}:
+        bad.append("a BTS without its template is borrowed")
+    b2 = E.bts_spec(tpl, 0.1, [(2.0, 50.0), (4.0, 60.0), (9.0, 70.0)], (1.0, 1.0), "region", "x")
+    if (b2.get("pp").v, b2.get("es").v, b2.get("pairs"), b2.get("pairs_niveau")) != (4.0, 60.0, 3, "region"):
+        bad.append(f"borrowed spec {b2}")
+    return not bad, "; ".join(bad[:3]) or "200 schools, ranges, borrowing guards"
 
 
 @check("EM10 folds by title: one group per title, balanced, seeded")
@@ -655,6 +662,8 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("em", "school C2 unweighted", "parts = [((1 - ab) * (1 - pp) * es, s.get(\"se\")), (ab * nd, s.get(\"snd\"))]",
      "parts = [(1.0, s.get(\"se\")), (1.0, s.get(\"snd\"))]", {"EM9"}),
     ("em", "borrowed counted own", 's["pp"] = R.Comp(pp, False, src,', 's["pp"] = R.Comp(pp, True, src,', {"EM9"}),
+    ("em", "borrowing without a control width", "    if L is None:\n        return {\"raison\": \"bts_emprunt_non_valide\"}\n", "",
+     {"EM9"}),
     ("em", "folds by formation", "    ts = sorted(set(titles.values()))", "    ts = sorted(titles)", {"EM10"}),
     ("em", "folds unseeded order", "order = np.random.default_rng(seed).permutation(len(ts))", "order = np.arange(len(ts))", {"EM10"}),
     ("em", "frozen profile edited", '"c1": [58.879185,', '"c1": [58.879186,', {"EM2"}),

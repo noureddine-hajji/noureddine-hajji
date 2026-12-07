@@ -438,6 +438,18 @@ def bts_template(data, cod: str, f: tuple) -> dict | None:
             "ab": R.Comp(sum(R.ABANDON) / 2 * 100, False, "abandon_premiere_annee", R.ABANDON[0] * 100, R.ABANDON[1] * 100)}
 
 
+def bts_spec(tpl: dict | None, o: float | None, peer_vals: list, L: tuple | None, lvl: str, raison_v3: str) -> dict:
+    """A masked or unlinked BTS's borrowed spec from its peers' (pp, es), or {"raison"}. No control width (no classed BTS has
+    peers of its own, Codex PR #183) = the borrowing cannot be validated: no spec, never a build error."""
+    if L is None:
+        return {"raison": "bts_emprunt_non_valide"}
+    if tpl is None or o is None:
+        return {"raison": "bts_incomplet"}
+    b = borrowed(tpl, median([v[0] for v in peer_vals]), median([v[1] for v in peer_vals]), L, "emprunt_pairs")
+    b.update(c3=o, niveau="bac+2", fili="BTS", pairs_niveau=lvl, pairs=len(peer_vals), raison_v3=raison_v3)
+    return b
+
+
 # ------------------------------------------------------------------------------------------------ jobs (v4 4)
 def title_folds(titles: dict, seed: int = SEED) -> dict:
     """{title: fold 0..FOLDS-1}: the distinct titles in a seeded random order, dealt in turn (v4 4.4)."""
@@ -616,13 +628,11 @@ def compute(np, con, omega: dict, rome_zip: Path, meth: dict, dares: dict, draws
         if not lvl:
             why[cod] = "bts_sans_pairs"
             continue
-        tpl = bts_template(data, cod, data.forms[cod])
-        o = R.formation_o(omega.get(cod) or {}, opt)
-        if tpl is None or o is None:
-            why[cod] = "bts_incomplet"
+        b = bts_spec(bts_template(data, cod, data.forms[cod]), R.formation_o(omega.get(cod) or {}, opt),
+                     [bv[p] for p in ps], L_bts, lvl, s["raison"])
+        if "raison" in b:
+            why[cod] = b["raison"]
             continue
-        b = borrowed(tpl, median([bv[p][0] for p in ps]), median([bv[p][1] for p in ps]), L_bts, "emprunt_pairs")
-        b.update(c3=o, niveau="bac+2", fili="BTS", pairs_niveau=lvl, pairs=len(ps), raison_v3=s["raison"])
         bts_sp[cod] = b
     if ctrl["passe"]:
         r3 = run(np, bts_sp, prof, draws)
