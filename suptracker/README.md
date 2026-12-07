@@ -4244,6 +4244,8 @@ ombre ».
   only « cumul 2023-2024 »: the BTS profiles come from that vintage (gap `bts_base_millesime`, printed). The sensitivity to
   ± 25 points (v3 4.1, Codex): the same frozen profiles with the national components drawn ± 25 instead of ± 15
   (`largeur_sens`, stored as `sensibilite_largeur`, each formation's `dist_large` in the detail), printed on the method page.
+  Measured: every classed formation has at least one national component (the Céreq exits); at ± 25 points 86.4 % keep their
+  most probable class, 11.0 % move by two classes or more, and « Entre » rises from 69.3 % to 72.8 %.
 - Every place where public data cannot follow v3 to the letter is listed (`ECARTS`) and printed. Sobol, the transition variant and the
   geometric control are not computed yet (said).
 

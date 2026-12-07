@@ -782,7 +782,7 @@ def crafted_stored(R) -> dict:
         "raisons": {"aucun_chiffre": 300, "chiffres_nationaux": 200, "inserjeunes_masque": 100, "non_rattachee": 67},
         "parts": {"tres_exposee": 0.105, "plus_exposee": 0.048, "moyenne": 0.056, "robuste": 0.084, "tres_robuste": 0.016},
         "entre": 0.691, "plancher": 87, "plancher_abaisse": 0, "sensibilite_affichage": {"0.6": 0.48, "0.7": 0.309, "0.8": 0.25},
-        "sensibilite_largeur": {"largeur": 15.0, "largeur_sens": 25.0, "formations": 567, "nationales": 4321,
+        "sensibilite_largeur": {"largeur": 15.0, "largeur_sens": 25.0, "formations": 5678, "nationales": 4321,
                                 "meme_nominale": 0.873, "meme_nominale_nationales": 0.712, "deux_niveaux": 0.019, "entre": 0.744,
                                 "entre_nominal": 0.691},
         "correlations": {"c1_c2": 0.45, "c1_c3": 0.43, "c2_c3": 0.55}, "fusion": [],
@@ -839,6 +839,11 @@ def _rg12(R, MR):
     for sen in re.split(r"(?<=[.:;])\s+", re.sub(r"\s+", " ", prose)):
         if len(sen.split()) > 30 and "SHA-256" not in sen:
             bad.append(f"sentence of {len(sen.split())} words: {sen[:60]}…")
+    lg = dict(st["sensibilite_largeur"], nationales=5678)
+    R.stored = lambda con=None: dict(st, sensibilite_largeur=lg)
+    t2 = re.sub(r"\s+", " ", page_text(MR.regle38_html()))
+    if "toutes les formations classées en ont au moins un" not in t2 or MR.pct(0.712) in t2:
+        bad.append("every formation with a national figure: not said, or the duplicate share printed")
     R.stored = lambda con=None: dict(st, plancher_abaisse=4)
     if "abaisse le niveau de 4 d'entre elles" not in page_text(MR.regle38_html()):
         bad.append("the floor's measured effect is not printed")

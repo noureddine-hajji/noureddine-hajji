@@ -440,11 +440,13 @@ def regle38_html() -> str:
     lg = r.get("sensibilite_largeur") or {}
     largeur = ""
     if lg.get("formations"):
+        qui = ("toutes les formations classées en ont au moins un" if lg["nationales"] == lg["formations"] else
+               f"c'est le cas pour {nb(lg['nationales'])} formations classées")
         largeur = (f"<p>Un chiffre national, faute de chiffre propre, est tiré à ± {fr(lg['largeur'], 0)} points autour de sa "
-                   f"valeur : c'est le cas pour {nb(lg['nationales'])} formations classées. Avec ± {fr(lg['largeur_sens'], 0)} "
+                   f"valeur : {qui}. Avec ± {fr(lg['largeur_sens'], 0)} "
                    f"points, {pct(lg['meme_nominale'])} des formations gardent leur niveau le plus probable"
                    + (f" ({pct(lg['meme_nominale_nationales'])} de celles qui ont un chiffre national)"
-                      if lg.get("meme_nominale_nationales") is not None else "")
+                      if lg.get("meme_nominale_nationales") is not None and lg["nationales"] < lg["formations"] else "")
                    + f". {pct(lg['deux_niveaux'])} changent de deux niveaux ou plus. Le niveau serait « entre » deux niveaux "
                    f"pour {pct(lg['entre'])} d'entre elles, contre {pct(lg['entre_nominal'])} avec ± {fr(lg['largeur'], 0)} "
                    f"points.</p>")
