@@ -4238,13 +4238,17 @@ ombre ».
   (Dirichlet weights, CV 25 %, and each criterion removed), the cross-table with today's levels.
 - **Measured on 2026-12-07**: 5,335 of 14,252 formations get a class (the others: no published insertion for their type, not linked
   with certainty, Inserjeunes masked, national figures only, or a BTS published in several Inserjeunes rows); 69 % are « Entre »; the
-  floor lowers 78; T3 keeps 85 % at the same class (criterion: 90 %): **the rule does not pass T3 yet**, said on the page.
+  floor lowers 78; the nominal class is the most probable one (a tie to the higher class); T3 reads the most probable class under
+  each of 5,000 weight draws on 500 common draws of the formation's own figures: 83.1 % keep the reference's class (criterion: 90 %)
+  and 2.1 % move by two classes or more (criterion: 1 %): **the rule does not pass T3 yet**, said on the page. Inserjeunes publishes
+  only « cumul 2023-2024 »: the BTS profiles come from that vintage (gap `bts_base_millesime`, printed).
 - Every place where public data cannot follow v3 to the letter is listed (`ECARTS`) and printed. Sobol, the transition variant and the
   geometric control are not computed yet (said).
 
-Red team `scripts/redteam_regle38.py` (RG1-RG14: wiring and shadow, constants = the deposited text, salary shares, thresholds,
+Red team `scripts/redteam_regle38.py` (RG1-RG15: wiring and shadow, constants = the deposited text, salary shares, thresholds,
 a scalar ELECTRE, the probabilised class, the criteria by hand, the frozen digest, ordered pairs by brute force, end to end with an
-own Monte-Carlo, optionality on a crafted ROME export, the method page, real data re-derived formation by formation, 23 seeded bugs).
+own Monte-Carlo, optionality on a crafted ROME export, the method page, real data re-derived formation by formation, T3 re-derived
+with its own scalar loop (weights, common draws, removal, floor), 29 seeded bugs).
 It found that 727 Inserjeunes rows share their (source, UAI, label) key with another row (two diploma codes): such a BTS gets no
 figure, never one of its rows.
 
