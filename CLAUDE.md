@@ -1211,6 +1211,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   an ISCO group = the MEAN of its linked items; Spearman per pair and the share ranked > 30 points apart, on the site's own groups;
   `r35_indices` beside the warehouse, read by the method page only; never a composite, never a « best » index. DG10-DG13.
   `docs/robustesse/inventaire-t1.md` lists the vintage sources for backtest T1 (Cedefop starts in 2008: no 2007 origin from it).
+  Pre-registration v2 (owner, 2026-12-07) = the six decisions: level shown, InserSup's stable-employment rate in its « i » (never a
+  chance); OECD never in the exposure (control); LIFT/Eloundou/Felten widen the IA interval, never the point; five levels by
+  ELECTRE Tri-B on profiles FROZEN from main 6776df9 (P10/30/70/90, q/p 5/15 % of b4-b1, λ 0.70, no veto), « Entre X et Y » from the
+  pessimistic/optimistic rules on the interval's bounds, which replaces « données insuffisantes »; no entry profiles (not public);
+  SHADOW until T1-p and T3 pass: nothing a student reads changes.
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's

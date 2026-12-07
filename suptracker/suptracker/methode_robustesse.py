@@ -237,7 +237,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "c1d5080b7883622557086106104c8a870f8a5d67192d00ff76d828a01955ea1c", "les tests et les règles de départ"),
                      ("1", "6 décembre 2026", "docs/robustesse/preenregistrement-v1.md",
                       "90a3baa7d363da935bf80ae0e3afdb11d5f4c2b84b30f294c580fc6b0a6db8bf",
-                      "la refonte avec des données publiques uniquement"))
+                      "la refonte avec des données publiques uniquement"),
+                     ("2", "7 décembre 2026", "docs/robustesse/preenregistrement-v2.md",
+                      "9d5733ed542993ca12c71247c06a79e8d5b5c9b75d2e3c284d5e32525751b93c",
+                      "les six décisions du propriétaire et les règles du nouveau calcul, en ombre"))
 
 
 def _ordered(d: dict | None) -> list:

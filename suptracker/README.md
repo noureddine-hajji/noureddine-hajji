@@ -4189,7 +4189,14 @@ The owner launched the remodel of Robustesse 2035 from its specification. Phase 
 - `docs/robustesse/preenregistrement-v1.md` (owner, 2026-12-06: public data only, no CASD) replaces point by point the estimands
   that need individual data (E1a, E1b, E2, E3) and tests T1 (origin 2015 only) and T2: a triple difference on the LIFT pack's CDI hires
   per profession x age x month, declared as partly seen (the method page's November check), with the 12 months the LIFT publishes after
-  the deposit as the only confirmatory test. Red team DG7 checks both digests and what v1 must restate.
+  the deposit as the only confirmatory test. Red team DG7 checks every digest and what a later version must restate.
+- `docs/robustesse/preenregistrement-v2.md` (owner, 2026-12-07) records the answers to the six open decisions: the level stays the
+  answer, InserSup's published stable-employment rate goes in its « i » tooltip (a past population, never a chance); the OECD index
+  stays OUT of the exposure (rank correlation −0.07 with the OIT) and a control; LIFT, Eloundou and Felten agree with the OIT and
+  WIDEN its interval instead of entering the point; five levels by ELECTRE Tri-B with four boundary profiles frozen at the reference
+  model's 10/30/70/90th percentiles (q, p = 5 % / 15 % of b4 − b1, λ = 0.70, no veto; pessimistic and optimistic rules give
+  « Entre X et Y »); an interval replaces « données insuffisantes »; no entry profiles (InserSup publishes no bac of origin);
+  the new model runs in SHADOW until T1-p and T3 pass.
 - The method page also prints the exact formula, every weight and bound read from the constants (`formule_html`).
 
 - **Module 3.1 start: five measures of exposure to AI, compared** (`robustesse_indices.py`, `r35_indices`). The OIT exposure (the one
