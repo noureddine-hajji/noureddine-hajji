@@ -89,7 +89,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   `SUPTRACKER_STATS_TOKEN` and `SUPTRACKER_ANALYTICS_SALT`, all set by the owner on Vercel.
 
 ## Workflow (how every feature has been shipped)
-1. **Branch.** Work on `claude/vigilant-shannon-dqq1iw`; after each merge, `git merge --ff-only origin/main`.
+1. **Branch.** Work on `claude/vigilant-shannon-dqq1iw`, the ONLY work branch (owner, 2026-12-07: « garder une branche et éviter le bazar »):
+   never a side branch, every PR comes from it; after each merge, `git merge --ff-only origin/main`.
 2. **Check the data first.** Before coding, check what SIES really publishes on real data: units,
    denominators, sums, coverage, edge rows. Many features changed design because of this.
 3. **Implement**, then write `scripts/redteam_<feature>.py`:
@@ -1233,6 +1234,17 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the BTS base reads the only Inserjeunes vintage (gap `bts_base_millesime`, the vintage printed as stored). The national components are also drawn
   ± 25 points on the same profiles (`largeur_sens`, `sensibilite_largeur`, v3 4.1: published, never the class shown). Red team
   `redteam_regle38.py` (RG1-RG15).
+- **Pre-registration v4 in shadow (owner, 2026-12-07).** `robustesse_emprunts.py` (version rm4) runs right after rule 3.8 with the
+  same outlets; `r4_ombre` / `r4_detail` beside the warehouse, read by the method page only. Order: own figure, then a school's OWN
+  InserSup row (type by the title's « Bac + N », `ECOLE_TYPES`; two types = none; a bachelor never reads the engineer's row), then a
+  BTS's peers (median of >= 3 classed BTS of the same title: académie, region, France; ± P90 of the leave-one-out errors), then the
+  outlet jobs (Dares « Qualité de l'emploi » 2023-2025 CDI share and median salary only, never headcounts or 2003-2005, by ranks
+  among own-figure formations of the same exit level). A borrowed or job-read level is ALWAYS « Entre X et Y » (`entre2`). A route
+  is used only when its frozen test passes (>= 85 % and +5 points over the naive label; jobs: 5 folds by title, >= 200 per method).
+  Bac + 5 profiles are FROZEN in value with their digest (`PROFILS_BAC5`, computed once on 286 schools; a change = a new
+  pre-registration). `LICENCE_DISCIPLINE` stays empty until the owner validates each rule. First build: 7,358 of 14,252 with a
+  level (BTS control 87.9 % vs 51.2 %: passed; job test failed at every level: no job reading). Red team `redteam_emprunts.py`
+  (EM1-EM14).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's
@@ -1508,7 +1520,10 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   list: never shown raw). Escape every stored string with `esc()`. Async renders must check that their
   target element is still the one on the page (navigation races).
 
-## Status (2026-12-06, sprints A5 and A6 started; A4 merged with PR #173)
+## Status (2026-12-07, rule 3.8 in shadow merged with PR #181; pre-registration v4 in shadow on PR #183; sprints A5 and A6 started)
+- **Pre-registration v4 (PR #183):** frozen and computed in shadow (rule above). Waiting on the owner: the licence rules per
+  mention (`LICENCE_DISCIPLINE`, 111 public licences without a B1 discipline); the confirmatory BTS test waits for the next
+  Inserjeunes vintage.
 - **Live in `main`:** every feature of the Layout section above, through PR #173 (sprints A1, A2, A3, A4). Warehouse 75.0 MB
   (campaigns 2022-2025), `rapport_textes.duckdb` 39.6 MB, repository 2.15 GB.
 - **Sprints A5 and A6 (owner, 2026-12-06: « lance a5 et a6 »):** A5 = three test tiers, warehouses out of git (owner's

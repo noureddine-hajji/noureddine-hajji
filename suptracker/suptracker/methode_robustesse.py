@@ -15,6 +15,7 @@ from . import robustesse as RJ
 from . import robustesse_diagnostics as RD
 from . import robustesse_indices as RI
 from . import robustesse_regle38 as R38
+from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
@@ -244,7 +245,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les six décisions du propriétaire et les règles du nouveau calcul, en ombre"),
                      ("3", "7 décembre 2026", "docs/robustesse/preenregistrement-v3.md",
                       "0f7aeb74d20626ae86c1b63cfaa3ed1a142cb414e4f0797615e210812c3ddf37",
-                      "retour au cahier des charges : T1-p corrigé, classement 3.8 avec veto, classe probabilisée, facteur latent"))
+                      "retour au cahier des charges : T1-p corrigé, classement 3.8 avec veto, classe probabilisée, facteur latent"),
+                     ("4", "7 décembre 2026", "docs/robustesse/preenregistrement-v4.md",
+                      "a8c33df1093f48c86a57b29e1723555d0ae940e250d8e3ab062eeaa1f33b618e",
+                      "classer les formations sans chiffre propre : écoles, emprunt des BTS, lecture par les métiers"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -526,6 +530,105 @@ Empreinte SHA-256 : <code class="empreinte">{esc(r['profils_empreinte'])}</code>
 calculées.</p></details>"""
 
 
+
+# pre-registration v4, SHADOW: the formations without an own figure (r4_ombre), sentences follow the figures
+R4_VOIES = {"propre": "un chiffre propre (règle ci-dessus)", "ecole": "une école : son propre chiffre d'insertion",
+            "licence_regle": "une licence rattachée à sa discipline par une règle validée",
+            "emprunt_bts": "un BTS : chiffre emprunté aux BTS de même intitulé",
+            "metiers": "lu par les métiers de sortie"}
+R4_RAISONS = {
+    **{f"ecole_{k}": f"école : {v}" for k, v in {
+        "niveau_non_prevu": "niveau de sortie sans type de diplôme prévu", "non_rattachee": "école non identifiée",
+        "plusieurs_lignes": "deux types de diplôme possibles, aucun n'est choisi",
+        "insersup_absent": "l'école ne publie pas ce diplôme dans InserSup", "insersup_masque": "chiffre de l'école masqué",
+        "national_absent": "chiffre national absent", "sans_metiers": "aucun métier documenté",
+        "sans_profils": "pas encore de profils pour ce niveau"}.items()},
+    "bts_sans_pairs": "BTS : moins de 3 BTS classés de même intitulé", "bts_incomplet": "BTS : chiffre national ou métiers absents",
+    "bts_emprunt_non_valide": "BTS : l'emprunt n'a pas passé son contrôle",
+    "sans_metiers": "aucun métier documenté", "niveau_sortie_inconnu": "niveau de sortie inconnu",
+    "metiers_sans_chiffre": "aucun de ses métiers n'a de chiffre de la Dares",
+    "test_niveau_non_passe": "la lecture par les métiers n'a pas passé son test pour ce niveau",
+    "methode_non_lue": "la lecture par les métiers n'a pas passé son test pour ce type de débouchés",
+    "metiers_salaire": "aucun salaire publié pour ses métiers", "autre": "autre raison",
+    **{k: v for k, v in R38_RAISONS.items()},
+}
+R4_METHODES = {"direct": "métiers du diplôme", "poursuite": "métiers des masters suivis", "famille": "métiers de la famille de formations"}
+R4_ECARTS = dict(R4.ECARTS)
+
+
+def _r4_verdict(passe: bool, n: int) -> str:
+    return "Le test est réussi." if passe else ("Le test n'est pas réussi : cette lecture n'est pas utilisée." if n else
+                                                "Trop peu de formations pour faire le test.")
+
+
+def emprunts_html() -> str:
+    r = R4.ombre()
+    if not r or r.get("absent") is not None or not r.get("formations"):
+        return ""
+    unknown = [k for k in r["raisons"] if k not in R4_RAISONS] + [k for k in r["par_voie"] if k not in R4_VOIES] + \
+        [k for k in r["ecarts"] if k not in R4_ECARTS]
+    if unknown:
+        raise ValueError(f"pre-registration v4: reason, route or gap without a sentence: {unknown}")
+    voies = "".join(f"<li>{esc(R4_VOIES[k])} : {nb(r['par_voie'][k])}</li>" for k in R4_VOIES if k in r["par_voie"])
+    sans = r["formations"] - r["avec_classe"]
+    raisons = "".join(f"<li>{esc(R4_RAISONS[k])} : {nb(v)}</li>" for k, v in sorted(r["raisons"].items(), key=lambda x: -x[1]))
+    b = r["controle_bts"]
+    if b.get("testes"):
+        bts = (f"<p>Contrôle de l'emprunt : {nb(b['testes'])} BTS classés ont au moins {R4.K_PAIRS} BTS classés de même intitulé. "
+               f"Chacun est retiré à son tour et classé avec ses pairs. La fourchette contient son niveau pour {pct(b['contenance'])} "
+               f"d'entre eux.</p><p>Il en faut au moins {pct(R4.CONTENANCE)}, et {fr(100 * R4.GAIN, 0)} points de plus que la "
+               f"fourchette des deux niveaux les plus fréquents ({pct(b['contenance_naive'])}). {_r4_verdict(b['passe'], 1)}</p>"
+               f"<p>Largeurs mesurées : ± {fr(b['largeur_poursuite'], 1)} points pour la poursuite d'études, "
+               f"± {fr(b['largeur_emploi'], 1)} points pour l'emploi stable.</p>")
+    else:
+        bts = "<p>Aucun BTS classé n'a assez de pairs : l'emprunt n'est pas contrôlé, il n'est pas utilisé.</p>"
+    rows = []
+    for lvl, t in sorted(r["test_metiers"].items()):
+        rows.append(f'<tr><th scope="row" data-label="Niveau de sortie">{esc(lvl.replace("+", " + "))}</th>'
+                    f'<td data-label="Formations testées">{nb(t["formations"])}</td>'
+                    f'<td data-label="Fourchette juste">{pct(t["contenance"]) if t.get("contenance") is not None else "—"}</td>'
+                    f'<td data-label="Fourchette naïve">{pct(t["contenance_naive"]) if t.get("contenance_naive") is not None else "—"}</td>'
+                    f'<td data-label="Résultat">{"réussi" if t["passe"] else "pas réussi"}</td></tr>')
+        for m, v in sorted((t.get("methodes") or {}).items()):
+            rows.append(f'<tr><th scope="row" data-label="Niveau de sortie">{esc(lvl.replace("+", " + "))}, '
+                        f'{esc(R4_METHODES.get(m, m))}</th><td data-label="Formations testées">{nb(v["formations"])}</td>'
+                        f'<td data-label="Fourchette juste">{pct(v["contenance"])}</td>'
+                        f'<td data-label="Fourchette naïve">{pct(v["contenance_naive"])}</td>'
+                        f'<td data-label="Résultat">{"lue" if v["lue"] else "non lue"}</td></tr>')
+    p5 = r.get("profils_bac5")
+    bac5 = ("<p>Aucun profil bac + 5 : trop peu d'écoles ont un chiffre des promotions 2019 à 2021.</p>" if not p5 else
+            f"<p>Les profils bac + 5 viennent de {nb(r['base_bac5'])} formations d'écoles. "
+            + ("Ils sont gelés." if r.get("profils_bac5_geles") else "Ils ne sont pas encore gelés.")
+            + f" Empreinte SHA-256 : <code class=\"empreinte\">{esc(r['profils_bac5_empreinte'])}</code>.</p>"
+            + ("<p>Les quatre seuils du critère 3 ont la même valeur : ce critère ne sépare pas les écoles bac + 5.</p>"
+               if p5 and len(set(p5.get("c3") or [])) == 1 else ""))
+    conf = {"en_attente": "Le test qui confirmera l'emprunt des BTS attend le prochain millésime d'Inserjeunes."}.get(
+        r.get("confirmatoire"), "")
+    ecarts4 = "".join(f"<li>{esc(R4_ECARTS[k])}</li>" for k in r["ecarts"])
+    return f"""<h3>Les formations sans chiffre propre, calculées en ombre</h3>
+<p>La règle ci-dessus ne classe que les formations qui ont leurs propres chiffres. Le document déposé le 7 décembre 2026
+(version 4) prévoit trois autres lectures. Chacune a un test fixé avant son calcul.</p>
+<p>Un niveau emprunté ou lu par les métiers est toujours donné « entre » deux niveaux, jamais seul.</p>
+<p>{nb(r['avec_classe'])} formations sur {nb(r['formations'])} ont un niveau en ombre :</p>
+<ul>{voies}</ul>
+<p>{nb(sans)} n'en ont pas :</p>
+<ul>{raisons}</ul>
+{bts}
+<p>{conf}</p>
+<details class="more-card"><summary>Le test de la lecture par les métiers</summary>
+<p>Les métiers de sortie sont lus avec deux chiffres de la Dares de 2023 à 2025 : la part des emplois en CDI et le salaire
+médian de leur famille de métiers. Leur rang parmi les formations classées du même niveau donne le même rang pour l'emploi stable
+et pour le salaire.</p>
+<p>Le test cache un cinquième des formations classées, toujours par intitulé entier, et les lit ainsi. La fourchette doit
+contenir leur vrai niveau pour au moins {pct(R4.CONTENANCE)} d'entre elles, et {fr(100 * R4.GAIN, 0)} points de plus que la
+fourchette naïve.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Niveau de sortie</th>
+<th scope="col">Formations testées</th><th scope="col">Fourchette juste</th><th scope="col">Fourchette naïve</th>
+<th scope="col">Résultat</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+{bac5}</details>
+<details class="more-card"><summary>Ce que les données publiques ne permettent pas</summary>
+<ul>{ecarts4}</ul></details>"""
+
 def page() -> str:
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
     # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
@@ -593,6 +696,7 @@ et l'IA n'en est pas la seule cause.</p>
 {diagnostics_html()}
 {indices_html()}
 {regle38_html()}
+{emprunts_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>

@@ -212,7 +212,8 @@ def rg1(c: Ctx):
         return False, "the formations' outlets are not traced for the rule"
     bad = []
     for p in (ROOT / "suptracker").rglob("*.py"):
-        if p.name in ("robustesse_regle38.py", "methode_robustesse.py", "build.py"):
+        # pre-registration v4's shadow module builds on the rule (itself read by the method page only: red team EM1)
+        if p.name in ("robustesse_regle38.py", "methode_robustesse.py", "build.py", "robustesse_emprunts.py"):
             continue
         t = p.read_text()
         if "robustesse_regle38" in t or "r38_ombre" in t or "r38_detail" in t:

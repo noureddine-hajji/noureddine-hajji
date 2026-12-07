@@ -4256,6 +4256,65 @@ with its own scalar loop (weights, common draws, removal, floor), 34 seeded bugs
 It found that 727 Inserjeunes rows share their (source, UAI, label) key with another row (two diploma codes): such a BTS gets no
 figure, never one of its rows.
 
+### Pre-registration v4: classifying the formations with no own figure (owner, 2026-12-07)
+
+8,917 formations get no class from rule 3.8. Each of the owner's three decisions has its own route. `docs/robustesse/preenregistrement-v4.md`
+(frozen, its SHA-256 in `methode_robustesse.PREENREGISTREMENT`, red team DG7) fixes every rule and threshold BEFORE either test is
+computed. Each formation is read in this order, and never twice:
+
+1. **Own figure.** The figure of version 3.
+2. **School (engineering, business).** Its OWN InserSup row:
+   - found by the resolved Paysage id, of the type its Parcoursup title's « Bac + N » names;
+   - two candidate types = no figure;
+   - an engineering school's bachelor never takes the engineer's row;
+   - dropout drawn in [0, 50 %] as for a BTS, continuation from the same row;
+   - bac + 5 profiles from the school base, frozen before use.
+3. **BTS.** The MEDIAN of ≥ 3 classed BTS of the same title:
+   - peers from the académie, else the region, else France;
+   - each value drawn within ± the P90 of the leave-one-out errors, measured at build;
+   - ALWAYS shown « Entre X et Y », labelled « chiffre emprunté aux BTS de même intitulé ».
+4. **Outlet jobs.** For any remaining formation:
+   - the Dares « Qualité de l'emploi » CDI share and median salary of 2023-2025, per FAP-2021 post, over the job's ROME codes;
+   - never the headcounts nor 2003-2005: T1-p's guard;
+   - mapped onto each criterion by RANKS among the own-figure formations of the same exit level;
+   - « Entre X et Y » only.
+
+Acceptance, frozen:
+
+- The « Entre » label must contain the own class for ≥ 85 % of the held-out formations.
+- It must beat the naive label (the two most frequent classes) by ≥ 5 points.
+- BTS: leave-one-out at every build. This is a control on data already explored; the confirmatory test is the next Inserjeunes vintage.
+- Jobs: 5 folds by title, seed 2027, per exit level and per outlet method (≥ 200 classed formations of that method).
+- A failed test means no class by that route, and the method page says so.
+
+Public licences without a B1 discipline are linked only by one owner-validated rule per mention. Nothing a student reads changes.
+
+Module `robustesse_emprunts.py` (version rm4) runs at build right after rule 3.8, with the same outlets. `r4_ombre` (page figures) and
+`r4_detail` (zlib detail per formation and per test) live beside the warehouse; only the method page reads them. Red team
+`scripts/redteam_emprunts.py` (EM1-EM14: own re-derivations of « Entre », the ranks, the peers, the school types and criteria, the
+Dares guard on a crafted workbook, the tests recomputed from their detail on real data, 26 seeded bugs).
+
+First build (2026-12-07, main's warehouse):
+
+| Route | Formations |
+|---|---|
+| Own figure (rule 3.8) | 5,335 |
+| School, own InserSup row | 300 |
+| BTS, borrowed from its peers | 1,723 |
+| Through its jobs | 0 |
+| **With a shadow level** | **7,358 of 14,252** |
+
+- **BTS control passed.** 1,341 classed BTS have ≥ 3 peers (772 in the académie, 196 in the region, 373 in France). Widths: ± 18.0
+  points of continuation, ± 13.7 of stable employment. « Entre X et Y » contains the own class for 87.9 % of them; the naive label for
+  51.2 %.
+- **Job test failed at every level, so no formation is read through its jobs.** Bac + 2: 79.1 % (naive 31.4 %), under 85 %. Bac + 3:
+  79.2 %, under the naive 87.0 %. Bac + 5: 100 % = naive 100 %, no gain (294 schools, all read through one family of jobs).
+- **Bac + 5 profiles** come from 286 base schools (promotions 2019-2021). They were frozen in the module with their digest
+  (`9812f0b0…`) before any school class was read. Their four criterion-3 thresholds are equal: criterion 3 does not separate the
+  schools, and the page says so.
+- **Still without a level: 6,894.** Job test failed for their level 3,718; no exit level (CPGE and other titles without « Bac + N »)
+  2,233; no outlet jobs 854; schools without their own figure 77; BTS without peers 10; jobs without a Dares figure 2.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
