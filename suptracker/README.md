@@ -4212,6 +4212,50 @@ Red team `scripts/redteam_diagnostics.py` (DG1-DG13: wiring and shadow, reproduc
 crafted warehouse, stability tallies, the page's sentences follow the figures, the digest, real data, the five indices' wiring,
 statistics, reading and page, 32 seeded bugs).
 
+## Robustesse 2035: rule 3.8 of the specification, in shadow (pre-registration v3, owner, 2026-12-07)
+
+The owner asked to follow the specification (« cahier des charges ») as closely as public data allow. Pre-registration v3 (frozen,
+digest on the method page) writes its rule 3.8; `robustesse_regle38.py` (version rm3) computes it at build, after
+`robustesse_formation.build` (its outlets) and `poursuite.build`, and stores it beside the warehouse: `r38_ombre` (the page's figures,
+3 KB) and `r38_detail` (every formation's draws, components and outlets, zlib, 0.6 MB, for the red team). **Nothing a student reads
+changes**: the levels stay those of 2027.9-f; only the method page prints the section « La prochaine règle de classement, calculée en
+ombre ».
+
+- **Three criteria per formation of the latest campaign, judged for its entrants.** C1 (0.50) stable employment at 30 months = Σ
+  P(exit) × E(exit), E a share of the LEAVERS (InserSup: salaried-in-France rate × stable share among them; Céreq: employment rate ×
+  open-ended share); licence = success (SIES) × (master continuation × the university's masters weighted by MonMaster admits +
+  the rest × the university's licence générale) + failure × the Céreq exit at bac level of the admits' routes; BUT likewise with its
+  continuations; BTS = first-year dropout drawn in [0, 50 %] + Inserjeunes continuation and 12-month employment × the Céreq BTS share.
+  C2 (0.25) share above the national median salary of the exit level (bac + 3: 1,799.67 €, bac + 5: 2,427.56 €; InserSup quartiles,
+  uniform between bounds), withdrawn for BTS and BUT (weights 2/3, 1/3). C3 (0.25) optionality: the Métiers 2030 families reachable
+  through the ROME 4.0 mobility (regulated sheets and the job's own families out) × their employment share × their relative Insee
+  private FTE salary; a formation = its outlets' O weighted as the published model weighs them.
+- **Five levels by ELECTRE Tri-B**, pessimistic, λ 0.67, profiles = P10/30/70/90 of the base formations (own figures of the 2019-2021
+  classes) per exit level, FROZEN in value (`PROFILS_GELES`, SHA-256 `PROFILS_EMPREINTE`); q 2 points (2 % of b4 − b1 for C3), veto =
+  the gap to the profile below, p = min(2q, v/2); floor at « Dans la moyenne » when C2 or C3 is under b1 in more than half the draws.
+- **Probabilised class**: 10,000 draws (seed 2027) of every component without an own figure (national ± 15 points) or with a published
+  range; a class alone from 70 %, else « Entre X et Y »; sensitivity 60/70/80 %, ordered pairs (90 %), correlations, stability T3
+  (Dirichlet weights, CV 25 %, and each criterion removed), the cross-table with today's levels.
+- **Measured on 2026-12-07**: 5,335 of 14,252 formations get a class (the others: no published insertion for their type, not linked
+  with certainty, Inserjeunes masked, national figures only, or a BTS published in several Inserjeunes rows); 69 % are « Entre »; the
+  floor lowers 78; the nominal class is the most probable one (a tie to the higher class); T3 reads the most probable class under
+  each of 5,000 weight draws on 500 common draws of the formation's own figures: 83.1 % keep the reference's class (criterion: 90 %)
+  and 2.1 % move by two classes or more (criterion: 1 %): **the rule does not pass T3 yet**, said on the page. Inserjeunes publishes
+  only « cumul 2023-2024 »: the BTS profiles come from that vintage (gap `bts_base_millesime`, printed). The sensitivity to
+  ± 25 points (v3 4.1, Codex): the same frozen profiles with the national components drawn ± 25 instead of ± 15
+  (`largeur_sens`, stored as `sensibilite_largeur`, each formation's `dist_large` in the detail), printed on the method page.
+  Measured: every classed formation has at least one national component (the Céreq exits); at ± 25 points 86.4 % keep their
+  most probable class, 11.0 % move by two classes or more, and « Entre » rises from 69.3 % to 72.8 %.
+- Every place where public data cannot follow v3 to the letter is listed (`ECARTS`) and printed. Sobol, the transition variant and the
+  geometric control are not computed yet (said).
+
+Red team `scripts/redteam_regle38.py` (RG1-RG15: wiring and shadow, constants = the deposited text, salary shares, thresholds,
+a scalar ELECTRE, the probabilised class, the criteria by hand, the frozen digest, ordered pairs by brute force, end to end with an
+own Monte-Carlo, optionality on a crafted ROME export, the method page, real data re-derived formation by formation, T3 re-derived
+with its own scalar loop (weights, common draws, removal, floor), 34 seeded bugs).
+It found that 727 Inserjeunes rows share their (source, UAI, label) key with another row (two diploma codes): such a BTS gets no
+figure, never one of its rows.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

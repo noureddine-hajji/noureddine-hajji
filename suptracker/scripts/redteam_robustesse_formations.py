@@ -888,7 +888,10 @@ def rf10(c: Ctx):
     if re.search(r"\b(?:tu|ton|ta|tes|toi)\b", txt, re.I) or re.search(r"(?i)probabilit|garanti|vos chances", txt):
         bad.append("tutoiement, a probability or a promise")
     # a table's cells are figures, not a sentence (module 3.1's comparison tables, PR #175): the 30-word rule reads the prose only
-    prose = re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<table\b.*?</table>", " ", html))
+    # a folded block's heading (<summary>) or a heading ends before the text under it: never one sentence with it (rule 3.8's
+    # shadow section, PR #181: a 9-word heading + a 22-word caption read as 31 words)
+    prose = re.sub(r"(?i)</(?:summary|h[1-6])>", " . ", re.sub(r"(?s)<table\b.*?</table>", " ", html))
+    prose = re.sub(r"<[^>]+>", " ", prose)
     long = [x for x in re.split(r"(?<=[.!?:])\s+", " ".join(prose.split())) if len(x.split()) > 30]
     if long:
         bad.append(f"sentences over 30 words: {long[:1]}")

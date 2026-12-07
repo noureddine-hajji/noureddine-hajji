@@ -14,6 +14,7 @@ import html
 from . import robustesse as RJ
 from . import robustesse_diagnostics as RD
 from . import robustesse_indices as RI
+from . import robustesse_regle38 as R38
 from . import robustesse_formation as RF
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
@@ -407,6 +408,124 @@ rangs, sur 100, sont à plus de {round(100 * RI.ECART_RANG)} points l'un de l'au
 OCDE (2026), Eloundou et al. (2024, fichier des auteurs, licence MIT), Felten, Raj et Seamans (2021), LIFT (2026).</p></details>"""
 
 
+# rule 3.8 of the specification (pre-registration v3), SHADOW: every figure read from r38_ombre, sentences follow the figures
+R38_MOTS = {"tres_robuste": "Très robuste", "robuste": "Robuste", "moyenne": "Dans la moyenne", "plus_exposee": "Plus exposée",
+            "tres_exposee": "Très exposée", "entre": "Entre deux niveaux"}
+R38_RAISONS = {
+    "aucun_chiffre": "aucun chiffre d'insertion publié pour ce type de formation (classes préparatoires, PASS, autres formations)",
+    "chiffres_nationaux": "seulement des chiffres nationaux (écoles d'ingénieurs et de commerce, IFSI, EFTS)",
+    "inserjeunes_masque": "BTS dont l'insertion n'est pas publiée par Inserjeunes (trop peu d'élèves)",
+    "non_rattachee": "formation qui n'est pas rattachée avec certitude à une université ou à un lycée publiés",
+    "plusieurs_lignes": "BTS publié en plusieurs lignes la même année (par exemple sous deux codes de diplôme)",
+    "sans_metiers": "aucun métier documenté",
+    "cereq_absent": "chiffres du Céreq absents", "reussite_absente": "réussite en licence ou en BUT non publiée",
+    "poursuite_absente": "poursuite d'études non publiée", "insersup_absent": "insertion non publiée",
+    "national_absent": "chiffre national absent",
+}
+R38_ECARTS_COURT = dict(R38.ECARTS)
+
+
+def regle38_html() -> str:
+    r = R38.stored()
+    if not r or r.get("absent") is not None or not r.get("avec_classe"):
+        return ""
+    unknown = [k for k in r["raisons"] if k not in R38_RAISONS] + [k for k in r["ecarts"] if k not in R38_ECARTS_COURT]
+    if unknown:
+        raise ValueError(f"rule 3.8: reason or gap without a sentence: {unknown}")
+    n = r["avec_classe"]
+    parts = "".join(f"<li>{esc(R38_MOTS[k])} : {pct(r['parts'][k])}</li>" for k in R38.CLASSES[::-1])
+    raisons = "".join(f"<li>{esc(R38_RAISONS[k])} : {nb(v)}</li>" for k, v in sorted(r["raisons"].items(), key=lambda x: -x[1]))
+    sens = r["sensibilite_affichage"]
+    seuils = " ; ".join(f"{pct(v)} avec un seuil de {pct(float(k))}" for k, v in sorted(sens.items()))
+    lg = r.get("sensibilite_largeur") or {}
+    largeur = ""
+    if lg.get("formations"):
+        qui = ("toutes les formations classées en ont au moins un" if lg["nationales"] == lg["formations"] else
+               f"c'est le cas pour {nb(lg['nationales'])} formations classées")
+        largeur = (f"<p>Un chiffre national, faute de chiffre propre, est tiré à ± {fr(lg['largeur'], 0)} points autour de sa "
+                   f"valeur : {qui}. Avec ± {fr(lg['largeur_sens'], 0)} "
+                   f"points, {pct(lg['meme_nominale'])} des formations gardent leur niveau le plus probable"
+                   + (f" ({pct(lg['meme_nominale_nationales'])} de celles qui ont un chiffre national)"
+                      if lg.get("meme_nominale_nationales") is not None and lg["nationales"] < lg["formations"] else "")
+                   + f". {pct(lg['deux_niveaux'])} changent de deux niveaux ou plus. Le niveau serait « entre » deux niveaux "
+                   f"pour {pct(lg['entre'])} d'entre elles, contre {pct(lg['entre_nominal'])} avec ± {fr(lg['largeur'], 0)} "
+                   f"points.</p>")
+    corr = r["correlations"]
+    noms = {"c1": "l'emploi stable", "c2": "le salaire", "c3": "l'éventail des métiers proches"}
+    cphr = " ; ".join(f"{noms[k.split('_')[0]]} et {noms[k.split('_')[1]]} : {fr(v)}" for k, v in corr.items() if v is not None)
+    fusion = ("Deux critères disent presque la même chose : le classement devrait les réunir." if r["fusion"] else
+              f"Aucune paire ne dépasse {fr(R38.CORR_FUSION, 1)} : les trois critères restent séparés.")
+    t3 = r.get("t3") or {}
+    t3_txt = ""
+    if t3:
+        verdict = ("La nouvelle règle passe ce test." if t3["critere"] else
+                   "La nouvelle règle ne passe pas encore ce test : trop de formations changent de niveau quand on change les poids.")
+        mes = (f" Pour chaque tirage, le niveau le plus probable est lu sur {nb(t3['tirages_mesure'])} tirages des chiffres de la "
+               f"formation, toujours les mêmes." if t3.get("tirages_mesure") else "")
+        t3_txt = (f"<p>Avec les poids tirés au hasard {nb(t3['tirages'])} fois, {pct(t3['meme_classe'])} des formations gardent "
+                  f"leur niveau le plus probable et {pct(t3['deux_classes'])} changent de deux niveaux ou plus.{mes} Il en "
+                  f"faudrait au moins {pct(R38.T3_SAME)} au même niveau. {verdict}</p>")
+    k = r.get("plancher_abaisse", 0)
+    plancher = ("Le veto les classe déjà plus bas : ce plancher ne change le niveau d'aucune." if not k else
+                f"Ce plancher abaisse le niveau de {nb(k)} d'entre elles.")
+    paires = r["paires"]
+    gele = ("Ils sont gelés : la règle les garde tels quels, même quand les données changent." if r["profils_geles"] else
+            "Ils ne sont pas encore gelés.")
+    prof_rows = []
+    for lvl, crit in sorted(r["profils"].items()):
+        for k, b in sorted(crit.items()):
+            vals = " ; ".join(fr(x, 3) if k == "c3" else fr(x, 1) for x in b)
+            prof_rows.append(f'<tr><th scope="row" data-label="Niveau de sortie">{esc(lvl.replace('+', ' + '))}</th>'
+                             f'<td data-label="Critère">{esc(noms[k])}</td><td data-label="Profils b1 à b4">{vals}</td></tr>')
+    mill = r.get("base_bts_millesimes") or []
+    bts_base = (f"Pour les BTS, Inserjeunes ne publie que le millésime « {esc(' » et « '.join(mill))} » : leurs profils viennent de "
+                f"ce millésime. " if mill else "")
+    cr = r["croise"]
+    anciens = [k for k in ("tres_robuste", "robuste", "moyenne", "plus_exposee", "tres_exposee", "entre")
+               if any(x.startswith(k + "|") for x in cr)]
+    head = "".join(f'<th scope="col">{esc(R38_MOTS[c])}</th>' for c in R38.CLASSES[::-1])
+    body = "".join(f'<tr><th scope="row" data-label="Niveau affiché aujourd\'hui">{esc(R38_MOTS[a])}</th>' + "".join(
+        f'<td data-label="{esc(R38_MOTS[c])}">{nb(cr.get(a + "|" + c, 0))}</td>' for c in R38.CLASSES[::-1]) + "</tr>"
+        for a in anciens)
+    ecarts = "".join(f"<li>{esc(R38_ECARTS_COURT[k])}</li>" for k in r["ecarts"])
+    return f"""<h3>La prochaine règle de classement, calculée en ombre</h3>
+<p>Le cahier des charges demande de classer une formation sur trois critères, avec des données publiques :</p>
+<ul><li>l'emploi stable après la formation ({pct(R38.W['c1'])} du poids) ;</li>
+<li>le salaire ({pct(R38.W['c2'])}), sauf pour les BTS et les BUT, faute de salaire publié : les deux autres critères
+pèsent alors 2/3 et 1/3 ;</li>
+<li>l'éventail des métiers proches où l'on peut changer de voie ({pct(R38.W['c3'])}).</li></ul>
+<p>Une formation est jugée pour tous ceux qui y entrent, pas seulement pour ses diplômés.</p>
+<p>Cette règle est calculée à côté du calcul actuel. Elle ne change aucun niveau affiché.</p>
+<p>{nb(n)} formations sur {nb(r['formations'])} ont un niveau avec cette règle. Les autres n'en ont pas, faute de chiffres :</p>
+<ul>{raisons}</ul>
+<p>Chaque chiffre incertain est tiré au hasard {nb(r['tirages'])} fois. Un niveau est donné seul quand il sort au moins
+{pct(R38.AFFICHE)} des fois. Sinon, la page dirait « entre » deux niveaux : c'est le cas de {pct(r['entre'])} des formations.
+Part des formations dont le niveau serait donné seul : {seuils}.</p>
+{largeur}
+<p>Parmi les formations classées, part de chaque niveau donné seul :</p>
+<ul>{parts}</ul>
+<p>{nb(r['plancher'])} formations ont un salaire ou un éventail de métiers trop souvent sous le premier profil. La règle les
+bloque à « Dans la moyenne » au plus. {plancher}</p>
+<p>Deux formations sont rangées l'une avant l'autre quand cela se vérifie dans au moins {pct(R38.ORDRE)} des tirages :
+{pct(paires['ordonnees'])} des paires le sont.</p>
+<p>Corrélations entre les critères, de −1 à 1 : {cphr}. {fusion}</p>
+{t3_txt}
+<details class="more-card"><summary>Les profils qui séparent les niveaux</summary>
+<p>Les profils sont les 10ᵉ, 30ᵉ, 70ᵉ et 90ᵉ centiles des formations dont les chiffres viennent des promotions 2019 à 2021. {bts_base}{gele}
+Empreinte SHA-256 : <code class="empreinte">{esc(r['profils_empreinte'])}</code>.</p>
+<table class="stack"><thead><tr class="stack-head"><th scope="col">Niveau de sortie</th><th scope="col">Critère</th>
+<th scope="col">Profils b1 à b4</th></tr></thead><tbody>{"".join(prof_rows)}</tbody></table></details>
+<details class="more-card"><summary>Le niveau d'aujourd'hui et celui de la nouvelle règle</summary>
+<p>Nombre de formations, selon leur niveau affiché aujourd'hui (en ligne) et le niveau le plus probable avec la nouvelle règle
+(en colonne).</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Niveau affiché aujourd'hui</th>{head}</tr></thead>
+<tbody>{body}</tbody></table></div></details>
+<details class="more-card"><summary>Là où les données publiques ne suivent pas le document déposé</summary>
+<ul>{ecarts}</ul>
+<p>La sensibilité globale (indices de Sobol), la variante de transition et la variante géométrique ne sont pas encore
+calculées.</p></details>"""
+
+
 def page() -> str:
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
     # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
@@ -473,6 +592,7 @@ et l'IA n'en est pas la seule cause.</p>
 {etudes_html()}
 {diagnostics_html()}
 {indices_html()}
+{regle38_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
