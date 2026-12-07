@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T02:33:28+00:00",
+  "generated_at": "2026-12-07T13:29:56+00:00",
   "identities": [
     {
       "check": "series_eq_acc_neobac",
@@ -124,9 +124,9 @@
       "status": "upstream_inconsistency",
       "sample_violators": [
         "11735",
-        "27461",
-        "23431",
-        "2229",
+        "31322",
+        "28125",
+        "10791",
         "6594"
       ]
     },
@@ -142,11 +142,11 @@
       "pct_ok": 99.89,
       "status": "upstream_inconsistency",
       "sample_violators": [
-        "35239",
-        "10454",
-        "11252",
-        "9803",
-        "11525"
+        "2406",
+        "31333",
+        "5453",
+        "25105",
+        "33058"
       ]
     },
     {
