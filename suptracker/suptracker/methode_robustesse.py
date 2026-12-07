@@ -244,7 +244,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les six décisions du propriétaire et les règles du nouveau calcul, en ombre"),
                      ("3", "7 décembre 2026", "docs/robustesse/preenregistrement-v3.md",
                       "0f7aeb74d20626ae86c1b63cfaa3ed1a142cb414e4f0797615e210812c3ddf37",
-                      "retour au cahier des charges : T1-p corrigé, classement 3.8 avec veto, classe probabilisée, facteur latent"))
+                      "retour au cahier des charges : T1-p corrigé, classement 3.8 avec veto, classe probabilisée, facteur latent"),
+                     ("4", "7 décembre 2026", "docs/robustesse/preenregistrement-v4.md",
+                      "a8c33df1093f48c86a57b29e1723555d0ae940e250d8e3ab062eeaa1f33b618e",
+                      "classer les formations sans chiffre propre : écoles, emprunt des BTS, lecture par les métiers"))
 
 
 def _ordered(d: dict | None) -> list:

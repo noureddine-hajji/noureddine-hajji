@@ -4256,6 +4256,39 @@ with its own scalar loop (weights, common draws, removal, floor), 34 seeded bugs
 It found that 727 Inserjeunes rows share their (source, UAI, label) key with another row (two diploma codes): such a BTS gets no
 figure, never one of its rows.
 
+### Pre-registration v4: classifying the formations with no own figure (owner, 2026-12-07)
+
+8,917 formations get no class from rule 3.8. Each of the owner's three decisions has its own route. `docs/robustesse/preenregistrement-v4.md`
+(frozen, its SHA-256 in `methode_robustesse.PREENREGISTREMENT`, red team DG7) fixes every rule and threshold BEFORE either test is
+computed. Each formation is read in this order, and never twice:
+
+1. **Own figure.** The figure of version 3.
+2. **School (engineering, business).** Its OWN InserSup row:
+   - found by the resolved Paysage id, of the type its Parcoursup title's « Bac + N » names;
+   - two candidate types = no figure;
+   - an engineering school's bachelor never takes the engineer's row;
+   - dropout drawn in [0, 50 %] as for a BTS, continuation from the same row;
+   - bac + 5 profiles from the school base, frozen before use.
+3. **BTS.** The MEDIAN of ≥ 3 classed BTS of the same title:
+   - peers from the académie, else the region, else France;
+   - each value drawn within ± the P90 of the leave-one-out errors, measured at build;
+   - ALWAYS shown « Entre X et Y », labelled « chiffre emprunté aux BTS de même intitulé ».
+4. **Outlet jobs.** For any remaining formation:
+   - the Dares « Qualité de l'emploi » CDI share and median salary of 2023-2025, per FAP-2021 post, over the job's ROME codes;
+   - never the headcounts nor 2003-2005: T1-p's guard;
+   - mapped onto each criterion by RANKS among the own-figure formations of the same exit level;
+   - « Entre X et Y » only.
+
+Acceptance, frozen:
+
+- The « Entre » label must contain the own class for ≥ 85 % of the held-out formations.
+- It must beat the naive label (the two most frequent classes) by ≥ 5 points.
+- BTS: leave-one-out at every build. This is a control on data already explored; the confirmatory test is the next Inserjeunes vintage.
+- Jobs: 5 folds by title, seed 2027, per exit level and per outlet method (≥ 200 classed formations of that method).
+- A failed test means no class by that route, and the method page says so.
+
+Public licences without a B1 discipline are linked only by one owner-validated rule per mention. Nothing a student reads changes.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
