@@ -13,9 +13,9 @@ A formation of the latest campaign is judged for its ENTRANTS on three criteria 
      regulated sheets excluded) of p(F) (Métiers 2030 employment 2019) x w(F) (Insee mean FTE salary, private, relative to the
      national mean); a formation = the mean of its outlets' O (the published model's weights, robustesse_formation's trace).
 Five levels by ELECTRE Tri-B (v3 4.3): profiles b1..b4 = P10/P30/P70/P90 of the central values of the BASE formations (own figures
-from the 2019-2021 classes), per exit level, FROZEN (`PROFILS_GELES`, digest `PROFILS_EMPREINTE`); q, p, v as written; λ 0.67;
+from the 2019-2021 classes; the BTS: the only Inserjeunes vintage, a declared gap), per exit level, FROZEN (`PROFILS_GELES`, digest `PROFILS_EMPREINTE`); q, p, v as written; λ 0.67;
 pessimistic assignment; floor; redundancy; geometric variant as a control. 10,000 joint draws (seed 2027): the probabilised class
-(alone from 70 %, else « Entre X et Y »), ordered pairs (90 %), stability T3 on the nominal class.
+(alone from 70 %, else « Entre X et Y »), ordered pairs (90 %), stability T3 on the nominal class = the MOST PROBABLE one.
 
 Every place where the public data cannot follow v3 to the letter is in `ECARTS` and printed on the method page.
 """
@@ -30,6 +30,8 @@ VERSION = "rm3"                        # the shadow model's own version (pre-reg
 SEED = 2027
 N_DRAWS = 10_000                       # v3 5: 10,000 joint draws per formation
 N_T3 = 5_000                           # v3 8: T3 keeps version 0's 5,000 draws
+N_T3_MESURE = 500                      # T3: the most probable class under each weight draw is read on 500 of the formation's
+                                       # own criterion draws, the same 500 for every weight draw and for the reference
 CV_T3 = 0.25                           # v3 8: coefficient of variation of the largest weight
 T3_SAME, T3_TWO = 0.90, 0.01           # v3 8: same class >= 90 %, two classes or more <= 1 %
 W = {"c1": 0.50, "c2": 0.25, "c3": 0.25}
@@ -92,6 +94,8 @@ ECARTS = (
      "12 mois, pas 24."),
     ("bts_voie", "Un BTS lit les chiffres Inserjeunes de sa voie scolaire (lycée), sinon ceux de l'apprentissage du même "
      "établissement."),
+    ("bts_base_millesime", "Inserjeunes ne publie qu'un millésime récent, pas les promotions 2019 à 2021 : les profils des BTS "
+     "sont calculés sur ce millésime, le même que celui des BTS classés."),
 )
 
 
@@ -497,9 +501,10 @@ def optionality(con, rome_zip: Path) -> dict:
     romes: dict = {}
     for mid, rome in con.execute("SELECT met_id, rome FROM core.onisep_metier_rome").fetchall():
         romes.setdefault(mid, set()).add(rome)
-    try:
+    primary = set(romes)                         # a job linked by Onisep keeps its own codes; a job linked by name keeps ALL
+    try:                                         # its fallback codes (MET.942: H3402 and H3403; Codex, PR #181)
         for mid, rome in con.execute("SELECT met_id, rome FROM core.nomen_metier_rome_titre WHERE rome IS NOT NULL").fetchall():
-            if mid not in romes:
+            if mid not in primary:
                 romes.setdefault(f"{mid}", set()).add(rome)
     except Exception:  # noqa: BLE001
         pass
@@ -587,9 +592,15 @@ def assign(np, g: dict, prof: dict, thr: dict, w: dict, lam: float = LAMBDA):
     return cls
 
 
+def probable(dist) -> int:
+    """The most probable class (1..5) of a distribution over the five classes; a tie goes to the higher class (v3 5: the
+    nominal class is the most probable one)."""
+    return max(range(5), key=lambda i: (dist[i], i)) + 1
+
+
 def label(dist: list[float], seuil: float = AFFICHE) -> dict:
     """The probabilised class: alone from `seuil`, else the two most probable classes, in order."""
-    best = max(range(5), key=lambda i: (dist[i], i))
+    best = probable(dist) - 1
     if dist[best] >= seuil:
         return {"classe": CLASSES[best]}
     two = sorted(sorted(range(5), key=lambda i: (-dist[i], -i))[:2])
@@ -686,13 +697,7 @@ def run(np, sp: dict, prof: dict, draws: int = N_DRAWS, seed: int = SEED, largeu
         if floor:
             cls = np.minimum(cls, 3)
         dist = [float((cls == i + 1).mean()) for i in range(5)]
-        c1n, c2n = criteria(np, s, None, 0)
-        gn = {"c1": c1n, "c3": np.array([s["c3"]])}
-        if "c2" in w:
-            gn["c2"] = c2n
-        nom = int(assign(np, gn, p, t, w)[0])
-        if floor:
-            nom = min(nom, 3)
+        nom = probable(dist)                             # v3 5: the nominal class is the MOST PROBABLE one (Codex, PR #181)
         out[cod] = {"dist": dist, "nominale": nom, "plancher": floor, "abaisse": lowered}
     return out
 
@@ -715,13 +720,51 @@ def ordered_pairs(np, dists: list[list[float]], seuil: float = ORDRE, chunk: int
     return {"paires": pairs, "ordonnees": round(count / pairs, 4)}
 
 
-def t3(np, sp: dict, prof: dict, draws: int = N_T3, seed: int = SEED) -> dict:
-    """Stability T3 on the nominal class: weights from a Dirichlet law centred on the nominal weights (the largest weight's
-    coefficient of variation CV_T3), and each criterion removed in turn (weights renormalised)."""
+def classes_under(np, g: dict, prof: dict, thr: dict, keys: list, ws, lam: float = LAMBDA):
+    """Pessimistic ELECTRE Tri-B for M criterion draws (g {crit: (M,)}) under Wd weight vectors (ws (Wd, J), columns in `keys`
+    order): classes (M, Wd), the same arithmetic as `credibility` / `assign`."""
+    m, wd = len(g[keys[0]]), ws.shape[0]
+    cls = np.ones((m, wd), dtype=np.int8)
+    done = np.zeros((m, wd), dtype=bool)
+    for h in (3, 2, 1, 0):
+        cc, dd = [], []
+        for k in keys:
+            b = prof[k][h]
+            q, p, v = thr[k][h]
+            x = g[k]
+            cc.append(np.clip((x - (b - p)) / (p - q), 0, 1) if p > q else (x >= b - q).astype(float))
+            dd.append(np.clip(((b - p) - x) / (v - p), 0, 1) if v > p else (x < b - p).astype(float))
+        conc = np.stack(cc, 1) @ ws.T
+        sig = conc.copy()
+        for d in dd:
+            if d.any():
+                d2 = d[:, None]
+                sig = sig * np.where(d2 > conc, (1 - d2) / np.where(conc < 1, 1 - conc, 1), 1.0)
+        s = sig >= lam
+        cls[s & ~done] = h + 2
+        done |= s
+    return cls
+
+
+def most_probable(np, cls):
+    """The most probable class of each column of (M, Wd) classes, a tie to the higher class (`probable`)."""
+    cnt = np.stack([(cls == c).sum(0) for c in range(5, 0, -1)])     # rows: classes 5..1
+    return 5 - np.argmax(cnt, axis=0)
+
+
+def t3(np, sp: dict, prof: dict, res: dict | None = None, draws: int = N_T3, mesure: int = N_T3_MESURE,
+       seed: int = SEED) -> dict:
+    """Stability T3 on the NOMINAL class, the most probable one (v3 5 and 8): weights from a Dirichlet law centred on the nominal
+    weights (the largest weight's coefficient of variation CV_T3), and each criterion removed in turn (weights renormalised). The
+    most probable class under every weight vector is read on `mesure` of the formation's own criterion draws, the SAME draws for
+    every weight vector and for the reference (common draws: the comparison measures the weights, not the sampling); the floor
+    of `run` applies."""
     from . import robustesse_diagnostics as RD
     rng = np.random.default_rng(seed)
+    rmes = np.random.default_rng(seed + 1)
     thr = {lvl: {k: thresholds(b, k) for k, b in p.items()} for lvl, p in prof.items()}
     same = two = tot = 0
+    accord = n_ref = 0
     removed: dict = {}
     for cod in sorted(sp):
         s = sp[cod]
@@ -731,50 +774,44 @@ def t3(np, sp: dict, prof: dict, draws: int = N_T3, seed: int = SEED) -> dict:
         p, t = prof[s["niveau"]], thr[s["niveau"]]
         if any(k not in p for k in w):
             continue
-        c1, c2 = criteria(np, s, None, 0)
         keys = list(w)
-        vals = {"c1": float(c1[0]), "c3": s["c3"], **({"c2": float(c2[0])} if c2 is not None else {})}
-        g = {k: np.full(draws, vals[k]) for k in keys}
-        nom = int(assign(np, {k: np.array([vals[k]]) for k in keys}, p, t, w)[0])
+        c1, c2 = criteria(np, s, rmes, mesure)
+        g = {"c1": c1, "c3": np.full(mesure, s["c3"])}
+        if "c2" in w:
+            g["c2"] = c2
+        floor = bool((res or {}).get(cod, {}).get("plancher"))
+
+        def mode(ws, ks=keys):
+            cl = classes_under(np, g, p, t, ks, ws)
+            if floor:
+                cl = np.minimum(cl, 3)
+            return most_probable(np, cl)
+
+        nom = int(mode(np.array([[w[k] for k in keys]]))[0])
+        if res and cod in res:
+            n_ref += 1
+            accord += int(nom == res[cod]["nominale"])
         c = RD.concentration(tuple(w.values()), CV_T3)
         ws = rng.dirichlet([c * w[k] for k in keys], draws)
-        cls = np.ones(draws, dtype=np.int8)
-        done = np.zeros(draws, dtype=bool)
-        for h in (3, 2, 1, 0):
-            conc = 0.0
-            disc = []
-            for j, k in enumerate(keys):
-                b = p[k][h]
-                q, pp, v = t[k][h]
-                x = g[k]
-                cc = np.clip((x - (b - pp)) / (pp - q), 0, 1) if pp > q else (x >= b - q).astype(float)
-                dd = np.clip(((b - pp) - x) / (v - pp), 0, 1) if v > pp else (x < b - pp).astype(float)
-                conc = conc + ws[:, j] * cc
-                disc.append(dd)
-            sig = conc.copy()
-            for dd in disc:
-                sig = sig * np.where(dd > conc, (1 - dd) / np.where(conc < 1, 1 - conc, 1), 1.0)
-            hit = (sig >= LAMBDA) & ~done
-            cls[hit] = h + 2
-            done |= sig >= LAMBDA
-        diff = np.abs(cls.astype(int) - nom)
+        diff = np.abs(mode(ws).astype(int) - nom)
         same += int((diff == 0).sum())
         two += int((diff >= 2).sum())
         tot += draws
-        for k in keys:
-            rest = {j: w[j] for j in keys if j != k}
-            sw = sum(rest.values())
-            rest = {j: x / sw for j, x in rest.items()}
-            cl = int(assign(np, {j: np.array([vals[j]]) for j in rest}, p, t, rest)[0])
+        for k in keys:                                   # the removed criterion leaves the concordance AND the veto
+            rest = [j for j in keys if j != k]
+            sw = sum(w[j] for j in rest)
             r = removed.setdefault(k, [0, 0])
-            r[0] += int(cl == nom)
+            r[0] += int(int(mode(np.array([[w[j] / sw for j in rest]]), rest)[0]) == nom)
             r[1] += 1
     if not tot:
         return {}
-    res = {"tirages": draws, "graine": seed, "cv": CV_T3, "meme_classe": round(same / tot, 4), "deux_classes": round(two / tot, 4)}
-    res["critere"] = res["meme_classe"] >= T3_SAME and res["deux_classes"] <= T3_TWO
-    res["retrait"] = {k: round(a / b, 4) for k, (a, b) in removed.items()}
-    return res
+    res_ = {"tirages": draws, "tirages_mesure": mesure, "graine": seed, "cv": CV_T3, "meme_classe": round(same / tot, 4),
+            "deux_classes": round(two / tot, 4)}
+    res_["critere"] = res_["meme_classe"] >= T3_SAME and res_["deux_classes"] <= T3_TWO
+    res_["retrait"] = {k: round(a / b, 4) for k, (a, b) in removed.items()}
+    if n_ref:
+        res_["accord_nominale"] = round(accord / n_ref, 4)    # the reference read on `mesure` draws = run's nominal class
+    return res_
 
 
 def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws: int = N_DRAWS, geles="module") -> dict:
@@ -829,8 +866,11 @@ def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws
         "plancher_abaisse": sum(1 for r in res.values() if r["abaisse"]),
         "sensibilite_affichage": sens, "correlations": corr, "fusion": fusion,
         "paires": ordered_pairs(np, [r["dist"] for r in res.values()]),
-        "t3": t3(np, sp, prof), "croise": dict(sorted(croise.items())),
+        "t3": t3(np, sp, prof, res), "croise": dict(sorted(croise.items())),
         "metiers_o": len(opt), "ecarts": [k for k, _ in ECARTS],
+        # the BTS base reads the Inserjeunes vintage(s) of the warehouse, not the 2019-2021 classes (gap bts_base_millesime; Codex)
+        "base_bts_millesimes": [a for (a,) in con.execute(
+            "SELECT DISTINCT annee FROM core.inserjeunes_bts WHERE annee IS NOT NULL ORDER BY 1").fetchall()],
         "par_niveau": {lvl: sum(1 for c in res if sp[c]["niveau"] == lvl) for lvl in sorted(set(NIVEAU.values()))},
     }
     cen = centrals(np, sp)

@@ -447,9 +447,11 @@ def regle38_html() -> str:
     if t3:
         verdict = ("La nouvelle règle passe ce test." if t3["critere"] else
                    "La nouvelle règle ne passe pas encore ce test : trop de formations changent de niveau quand on change les poids.")
+        mes = (f" Pour chaque tirage, le niveau le plus probable est lu sur {nb(t3['tirages_mesure'])} tirages des chiffres de la "
+               f"formation, toujours les mêmes." if t3.get("tirages_mesure") else "")
         t3_txt = (f"<p>Avec les poids tirés au hasard {nb(t3['tirages'])} fois, {pct(t3['meme_classe'])} des formations gardent "
-                  f"leur niveau et {pct(t3['deux_classes'])} changent de deux niveaux ou plus. Il en faudrait au moins "
-                  f"{pct(R38.T3_SAME)} au même niveau. {verdict}</p>")
+                  f"leur niveau le plus probable et {pct(t3['deux_classes'])} changent de deux niveaux ou plus.{mes} Il en "
+                  f"faudrait au moins {pct(R38.T3_SAME)} au même niveau. {verdict}</p>")
     k = r.get("plancher_abaisse", 0)
     plancher = ("Le veto les classe déjà plus bas : ce plancher ne change le niveau d'aucune." if not k else
                 f"Ce plancher abaisse le niveau de {nb(k)} d'entre elles.")
@@ -462,6 +464,9 @@ def regle38_html() -> str:
             vals = " ; ".join(fr(x, 3) if k == "c3" else fr(x, 1) for x in b)
             prof_rows.append(f'<tr><th scope="row" data-label="Niveau de sortie">{esc(lvl.replace('+', ' + '))}</th>'
                              f'<td data-label="Critère">{esc(noms[k])}</td><td data-label="Profils b1 à b4">{vals}</td></tr>')
+    mill = r.get("base_bts_millesimes") or []
+    bts_base = (f"Pour les BTS, Inserjeunes ne publie que le millésime « {esc(' » et « '.join(mill))} » : leurs profils viennent de "
+                f"ce millésime. " if mill else "")
     cr = r["croise"]
     anciens = [k for k in ("tres_robuste", "robuste", "moyenne", "plus_exposee", "tres_exposee", "entre")
                if any(x.startswith(k + "|") for x in cr)]
@@ -492,7 +497,7 @@ bloque à « Dans la moyenne » au plus. {plancher}</p>
 <p>Corrélations entre les critères, de −1 à 1 : {cphr}. {fusion}</p>
 {t3_txt}
 <details class="more-card"><summary>Les profils qui séparent les niveaux</summary>
-<p>Les profils sont les 10ᵉ, 30ᵉ, 70ᵉ et 90ᵉ centiles des formations dont les chiffres viennent des promotions 2019 à 2021. {gele}
+<p>Les profils sont les 10ᵉ, 30ᵉ, 70ᵉ et 90ᵉ centiles des formations dont les chiffres viennent des promotions 2019 à 2021. {bts_base}{gele}
 Empreinte SHA-256 : <code class="empreinte">{esc(r['profils_empreinte'])}</code>.</p>
 <table class="stack"><thead><tr class="stack-head"><th scope="col">Niveau de sortie</th><th scope="col">Critère</th>
 <th scope="col">Profils b1 à b4</th></tr></thead><tbody>{"".join(prof_rows)}</tbody></table></details>

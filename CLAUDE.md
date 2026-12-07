@@ -1226,7 +1226,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   live beside the warehouse; ONLY the method page reads them (nothing a student reads changes). Constants are v3's (red team RG2 reads
   the frozen text); profiles are FROZEN in value with their digest (a change = a new pre-registration, never an edit); every data gap
   is in `ECARTS` and printed; a BTS whose Inserjeunes key has several rows gets no figure (`plusieurs_lignes`), never one of them.
-  The page's sentences follow the stored figures (T3 verdict, floor effect measured). Red team `redteam_regle38.py` (RG1-RG14).
+  The page's sentences follow the stored figures (T3 verdict, floor effect measured). Codex, PR #181: the NOMINAL class is the MOST
+  PROBABLE one (`probable`, a tie to the higher class, = `label`'s), in the cross-table and in T3; T3 reads the most probable class
+  under each weight vector on `N_T3_MESURE` (500) of the formation's own draws, the SAME draws for the reference (common draws), the
+  floor applied, a removed criterion out of the concordance AND the veto; a job linked by name keeps ALL its fallback ROME codes;
+  the BTS base reads the only Inserjeunes vintage (gap `bts_base_millesime`, the vintage printed as stored). Red team
+  `redteam_regle38.py` (RG1-RG15).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's

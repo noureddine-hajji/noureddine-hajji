@@ -143,6 +143,15 @@ def own_class(x, prof, w, lam=0.67):
     return 1
 
 
+def own_probable(dist):
+    """The most probable class 1..5, a tie to the higher class."""
+    best = 0
+    for i in range(5):
+        if dist[i] >= dist[best]:
+            best = i
+    return best + 1
+
+
 def own_label(dist, seuil=0.70):
     order = sorted(range(5), key=lambda i: (-dist[i], -i))
     if dist[order[0]] >= seuil:
@@ -350,7 +359,9 @@ def rg6(c: Ctx):
     for d in cases:
         if c.R.label(d) != own_label(d):
             bad.append(f"{d}: {c.R.label(d)} vs {own_label(d)}")
-    return not bad, "; ".join(bad[:3]) or f"{len(cases)} distributions agree"
+        if c.R.probable(d) != own_probable(d):
+            bad.append(f"{d}: most probable {c.R.probable(d)} vs {own_probable(d)}")
+    return not bad, "; ".join(bad[:3]) or f"{len(cases)} distributions agree (label and most probable class)"
 
 
 def comp(R, v, own=True, lo=None, hi=None, src="x"):
@@ -513,10 +524,19 @@ def rg10(c: Ctx):
     bts["pp"], bts["es"], bts["ep"] = comp(R, 45.0, True), comp(R, 50.0, True), comp(R, 52.0, False)
     bts["c3"], bts["niveau"] = prof["bac+2"]["c3"][2], "bac+2"
     sp["B0"] = bts
+    # a skewed BTS (dropout central 0, drawn 0-50 %): its class at the central values is NOT its most probable class (Codex,
+    # PR #181: the nominal class is the most probable one, v3 5)
+    sk = crafted_spec(R, "bts", rng)
+    sk["ab"], sk["nd"] = comp(R, 0.0, False, 0.0, 50.0), comp(R, 20.0, True)
+    sk["pp"], sk["es"], sk["ep"] = comp(R, 58.8, True), comp(R, 61.8, True), comp(R, 55.8, True)
+    sk["c3"], sk["niveau"] = 0.1123, "bac+2"
+    sp["S0"] = sk
     res = R.run(np, sp, prof, draws=4000)
     bad = []
     for cod, s in sp.items():
-        if cod == "B0":
+        if res[cod]["nominale"] != own_probable(res[cod]["dist"]):
+            bad.append(f"{cod}: nominal class {res[cod]['nominale']} is not the most probable of {res[cod]['dist']}")
+        if cod in ("B0", "S0"):
             continue
         w = R.weights_of(s)
         x = {"c1": own_c1(s["type"], {k: v.v for k, v in s.items() if isinstance(v, R.Comp)}), "c3": s["c3"]}
@@ -544,6 +564,16 @@ def rg10(c: Ctx):
         bad.append(f"BTS distribution {[round(x, 3) for x in got]} vs own {[round(x, 3) for x in mine]}")
     if not any(0 < x < 1 for x in got):
         bad.append(f"BTS distribution does not spread: {got}")
+    counts = [0] * 5
+    for _ in range(4000):
+        ab = g.uniform(0, 0.5)
+        counts[own_class({"c1": ab * 20 + (1 - ab) * (0.588 * 55.8 + 0.412 * 61.8), "c3": 0.1123}, p2, R.W_SANS_C2) - 1] += 1
+    central = own_class({"c1": 0.588 * 55.8 + 0.412 * 61.8, "c3": 0.1123}, p2, R.W_SANS_C2)
+    mine = own_probable(counts)
+    if central == mine:
+        bad.append("the skewed formation no longer separates the central class from the most probable one")
+    if res["S0"]["nominale"] != mine:
+        bad.append(f"skewed BTS: nominal {res['S0']['nominale']} vs own most probable {mine} (central class {central})")
     # the floor's measured effect: with an assignment that ignores the veto, a floored formation IS lowered, and said
     keep = R.assign
     R.assign = lambda np_, g, p, t, w, lam=R.LAMBDA: np_.full(len(next(iter(g.values()))), 5, dtype=np_.int8)
@@ -554,6 +584,91 @@ def rg10(c: Ctx):
     if not (low["plancher"] and low["abaisse"] and low["dist"][2] == 1.0 and low["nominale"] == 3):
         bad.append(f"floor without the veto: {low}")
     return not bad, "; ".join(bad[:3]) or f"{len(sp) - 1} point masses with the floor; the BTS follows its own Monte-Carlo"
+
+
+@check("RG15 stability T3 on the most probable class: own scalar re-derivation (weights, common draws, removal, floor)")
+def rg15(c: Ctx):
+    import numpy as np
+    R = c.R
+    rng = random.Random(25)                             # a crafted set whose most probable classes move under the weights
+    prof = {"bac+3": R.PROFILS_GELES["bac+3"], "bac+2": R.PROFILS_GELES["bac+2"]}
+    sp = {}
+    for i in range(6):                                  # licences / BUT with national components (drawn), one low C3 (veto)
+        t = ("licence", "but")[i % 2]
+        s_ = crafted_spec(R, t, rng, own=False)
+        s_["c3"] = prof["bac+3"]["c3"][1 + i % 3] * (0.4 if i == 3 else 1.0)
+        s_["niveau"] = "bac+3"
+        sp[f"T{i}"] = s_
+    sk = crafted_spec(R, "bts", rng)
+    sk["ab"], sk["nd"] = comp(R, 0.0, False, 0.0, 50.0), comp(R, 20.0, True)
+    sk["pp"], sk["es"], sk["ep"] = comp(R, 58.8, True), comp(R, 61.8, True), comp(R, 55.8, True)
+    sk["c3"], sk["niveau"] = 0.1123, "bac+2"
+    sp["S0"] = sk
+    # a licence, all figures own: C1 high, C2 slightly concordant with b4 (0.2), C3 at b3 = vetoed at b4 only. Nominal class 4
+    # (the C3 veto); C3 removed, C1 and C2 outrank b4 (2/3 + 0.2/3 >= 0.67): class 5, unless C3's veto is wrongly kept
+    sp["V0"] = {"type": "licence", "pd": comp(R, 90.0), "pm": comp(R, 50.0), "el": comp(R, 75.0), "em": comp(R, 85.0),
+                "nd": comp(R, 60.0), "sl": comp(R, 37.51), "sm": comp(R, 37.51), "snd": comp(R, 37.51), "c3": 0.0815,
+                "niveau": "bac+3"}
+    res = R.run(np, sp, prof, draws=800)
+    if res["V0"]["plancher"] or res["V0"]["nominale"] != 4 or own_class({"c1": 78.0, "c2": 37.51}, prof["bac+3"],
+                                                                         {"c1": 2 / 3, "c2": 1 / 3}) != 5:
+        return False, f"crafted vetoed formation: {res['V0']}"
+    W_, M_ = 60, 40
+    got = R.t3(np, sp, prof, res, draws=W_, mesure=M_, seed=99)
+    # own: the same generators in the same order (weights: seed; criterion draws: seed + 1), every class by the scalar ELECTRE
+    from suptracker import robustesse_diagnostics as RD
+    gw, gm = np.random.default_rng(99), np.random.default_rng(100)
+    same = two = tot = acc = 0
+    removed = {}
+    for cod in sorted(sp):
+        s_ = sp[cod]
+        w = R.weights_of(s_)
+        keys = list(w)
+        p = prof[s_["niveau"]]
+        c1, c2 = R.criteria(np, s_, gm, M_)
+        xs = [{"c1": float(c1[m]), "c3": s_["c3"], **({"c2": float(c2[m])} if "c2" in w else {})} for m in range(M_)]
+        floor = res[cod]["plancher"]
+
+        def mode(ww):
+            cnt = [0] * 5
+            for x in xs:
+                k_ = own_class(x, p, ww)
+                cnt[(min(k_, 3) if floor else k_) - 1] += 1
+            return own_probable(cnt)
+
+        nom = mode(w)
+        acc += int(nom == res[cod]["nominale"])
+        conc = RD.concentration(tuple(w.values()), R.CV_T3)
+        for row in gw.dirichlet([conc * w[k] for k in keys], W_):
+            d = abs(mode(dict(zip(keys, (float(x) for x in row)))) - nom)
+            same += d == 0
+            two += d >= 2
+            tot += 1
+        for k in keys:
+            rest = {j: w[j] for j in keys if j != k}
+            sw = sum(rest.values())
+            r_ = removed.setdefault(k, [0, 0])
+            r_[0] += int(mode({j: x / sw for j, x in rest.items()}) == nom)
+            r_[1] += 1
+    want = {"meme_classe": round(same / tot, 4), "deux_classes": round(two / tot, 4),
+            "retrait": {k: round(a / b, 4) for k, (a, b) in removed.items()}, "accord_nominale": round(acc / len(sp), 4)}
+    bad = [f"{k}: {got.get(k)} vs own {v}" for k, v in want.items() if got.get(k) != v]
+    if got.get("tirages") != W_ or got.get("tirages_mesure") != M_:
+        bad.append(f"draws {got.get('tirages')}, {got.get('tirages_mesure')}")
+    if got.get("critere") != (want["meme_classe"] >= R.T3_SAME and want["deux_classes"] <= R.T3_TWO):
+        bad.append("verdict does not follow the figures")
+    if want["meme_classe"] in (0.0, 1.0):
+        bad.append(f"crafted set does not move under the weights: {want}")
+    # the floor holds in T3 too: with every class drawn at 5, a floored formation's reference is « Dans la moyenne »
+    keep = R.classes_under
+    R.classes_under = lambda np_, g, p, t, ks, ws: np_.full((len(g[ks[0]]), ws.shape[0]), 5, dtype=np_.int8)
+    try:
+        fl = R.t3(np, {"V0": sp["V0"]}, prof, {"V0": {"plancher": True, "nominale": 3}}, draws=5, mesure=4)
+    finally:
+        R.classes_under = keep
+    if fl.get("accord_nominale") != 1.0 or fl.get("meme_classe") != 1.0:
+        bad.append(f"T3 ignores the floor: {fl}")
+    return not bad, "; ".join(bad[:4]) or f"{tot} weight draws x {M_} common draws re-derived: {want}"
 
 
 def crafted_optionality():
@@ -583,7 +698,7 @@ def crafted_optionality():
     con.execute("CREATE TABLE core.onisep_metier_rome (met_id VARCHAR, rome VARCHAR)")
     con.execute("INSERT INTO core.onisep_metier_rome VALUES ('M1','A1'),('M2','A2'),('M3','Q9')")
     con.execute("CREATE TABLE core.nomen_metier_rome_titre (met_id VARCHAR, rome VARCHAR)")
-    con.execute("INSERT INTO core.nomen_metier_rome_titre VALUES ('M4','A5'),('M1','A6')")
+    con.execute("INSERT INTO core.nomen_metier_rome_titre VALUES ('M4','A5'),('M1','A6'),('M5','A5'),('M5','A1')")
     return con, buf.getvalue()
 
 
@@ -600,7 +715,11 @@ def rg11(c: Ctx):
     o1 = 200 / 1000 * 2000 / 2200 + 400 / 1000 * (3000 * 10 + 4000 * 30) / 40 / 2200
     want = {"M1": {"o": round(o1, 6), "familles": 3, "cibles": 5, "reglementees": 1, "sans_salaire": 1},
             "M2": {"o": 0.0, "familles": 0, "cibles": 0, "reglementees": 0, "sans_salaire": 0},
-            "M4": {"o": 0.0, "familles": 0, "cibles": 0, "reglementees": 0, "sans_salaire": 0}}
+            "M4": {"o": 0.0, "familles": 0, "cibles": 0, "reglementees": 0, "sans_salaire": 0},
+            # M5, linked by name only, keeps BOTH its codes A5 and A1 (Codex, PR #181: MET.942 kept one of H3402/H3403): own
+            # families V9Z (A5) and X0Z (A1); targets of A1 minus its own codes: A2, A3 (regulated), A4 (parent A7), A6 (X0Z,
+            # own) -> Y1Z and T5Z (no salary)
+            "M5": {"o": round(200 / 1000 * 2000 / 2200, 6), "familles": 2, "cibles": 4, "reglementees": 1, "sans_salaire": 1}}
     bad = []
     if got != want:
         bad.append(f"optionality {got} vs {want}")
@@ -620,7 +739,9 @@ def crafted_stored(R) -> dict:
         "entre": 0.691, "plancher": 87, "plancher_abaisse": 0, "sensibilite_affichage": {"0.6": 0.48, "0.7": 0.309, "0.8": 0.25},
         "correlations": {"c1_c2": 0.45, "c1_c3": 0.43, "c2_c3": 0.55}, "fusion": [],
         "paires": {"paires": 160461, "ordonnees": 0.167},
-        "t3": {"tirages": 5000, "meme_classe": 0.853, "deux_classes": 0.0, "critere": False, "retrait": {"c1": 0.64}},
+        "t3": {"tirages": 5000, "tirages_mesure": 500, "meme_classe": 0.853, "deux_classes": 0.0, "critere": False,
+               "retrait": {"c1": 0.64}},
+        "base_bts_millesimes": ["cumul 2023-2024"],
         "profils": R.PROFILS_GELES, "profils_geles": True, "profils_empreinte": R.PROFILS_EMPREINTE,
         "croise": {"robuste|moyenne": 12, "entre|tres_robuste": 3, "tres_exposee|tres_exposee": 41},
         "ecarts": [k for k, _ in R.ECARTS],
@@ -655,7 +776,8 @@ def _rg12(R, MR):
             bad.append(f"reason {k} not printed")
     for want in (MR.nb(1234), MR.nb(567), MR.pct(st["entre"]), MR.nb(st["plancher"]), MR.pct(st["paires"]["ordonnees"]),
                  MR.pct(st["t3"]["meme_classe"]), MR.fr(0.45), MR.fr(0.55), MR.pct(0.48), MR.nb(10_000), MR.nb(5_000), "bac + 2",
-                 "bac + 3", R.PROFILS_EMPREINTE, "Elle ne change aucun niveau affiché", "ce plancher ne change le niveau d'aucune"):
+                 "bac + 3", R.PROFILS_EMPREINTE, "Elle ne change aucun niveau affiché", "ce plancher ne change le niveau d'aucune",
+                 "leur niveau le plus probable", MR.nb(500), "le millésime « cumul 2023-2024 »"):
         if re.sub(r"[\s\u202f\xa0]", "", want) not in re.sub(r"[\s\u202f\xa0]", "", t):
             bad.append(f"missing {want!r}")
     if "bac+2" in t or "bac+3" in t:
@@ -715,6 +837,8 @@ def rg13(c: Ctx):
     t3 = st["t3"]
     if t3.get("critere") != (t3["meme_classe"] >= R.T3_SAME and t3["deux_classes"] <= R.T3_TWO):
         bad.append("T3 verdict does not follow its figures")
+    if t3.get("tirages_mesure") != R.N_T3_MESURE or t3.get("tirages") != R.N_T3:
+        bad.append(f"T3 draws {t3.get('tirages')} x {t3.get('tirages_mesure')}")
     if sum(st["croise"].values()) > len(F):
         bad.append("cross-table counts more formations than classified")
     mism = []
@@ -732,8 +856,10 @@ def rg13(c: Ctx):
             bad.append(f"{cod}: C3 under b1 without the floor")
         if d["plancher"]:
             mine = min(mine, 3)
-        if CLASSES[mine - 1] != d["nominale"]:
+        if max(d["dist"]) == 1.0 and CLASSES[mine - 1] != d["nominale"]:     # nothing drawn: the scalar ELECTRE's class
             mism.append(cod)
+        if CLASSES[own_probable(d["dist"]) - 1] != d["nominale"]:          # v3 5: the nominal class is the most probable
+            bad.append(f"{cod}: nominal {d['nominale']} is not the most probable of {d['dist']}")
         lab = own_label(d["dist"])
         if {k: v for k, v in d.items() if k in ("classe", "entre")} != lab:
             bad.append(f"{cod}: shown {d.get('classe') or d.get('entre')} vs own {lab}")
@@ -777,6 +903,9 @@ def rg13(c: Ctx):
                            WHERE l.cod_aff_form = ? AND l.session = ?""", [cod, sess]).fetchall()
         if len(r) != 1 or abs(r[0][0] - F[cod]["composantes"]["pd"]["v"]) > 1e-3:
             bad.append(f"licence {cod}: success {F[cod]['composantes']['pd']['v']} vs warehouse {r}")
+    mill = [a for (a,) in con.execute("SELECT DISTINCT annee FROM core.inserjeunes_bts WHERE annee IS NOT NULL ORDER BY 1").fetchall()]
+    if st.get("base_bts_millesimes") != mill:
+        bad.append(f"BTS base vintages {st.get('base_bts_millesimes')} vs warehouse {mill}")
     con.close()
     return not bad, "; ".join(bad[:5]) or f"{n} formations, {len(J)} jobs re-derived"
 
@@ -807,7 +936,19 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("r38", "no parent sheet", 'parent = {k: (r.get("code_rome_parent") or k)', 'parent = {k: (k or r.get("code_rome_parent"))',
      {"RG11"}),
     ("r38", "public salaries", "WHERE secteur = 'prive' AND", "WHERE", {"RG11"}),
+    ("r38", "T3 reference at one draw", "        nom = int(mode(np.array([[w[k] for k in keys]]))[0])",
+     "        nom = int(classes_under(np, {k: v[:1] for k, v in g.items()}, p, t, keys, np.array([[w[k] for k in keys]]))[0][0])",
+     {"RG15"}),
+    ("r38", "T3 removal keeps the veto", "mode(np.array([[w[j] / sw for j in rest]]), rest)",
+     "mode(np.array([[0.0 if j == k else w[j] / sw for j in keys]]))", {"RG15"}),
+    ("r38", "T3 without the floor", "            if floor:\n                cl = np.minimum(cl, 3)", "            if False:\n                cl = np.minimum(cl, 3)",
+     {"RG15"}),
+    ("r38", "a name-linked job keeps one code", "            if mid not in primary:", "            if mid not in romes:", {"RG11"}),
+    ("r38", "nominal class at the central values", "        nom = probable(dist)  ",
+     "        nom = min(int(assign(np, {k: v[:1] * 0 + float(criteria(np, s, None, 0)[0][0]) if k == 'c1' else v[:1] "
+     "for k, v in g.items()}, p, t, w)[0]), 3 if floor else 5)  ", {"RG10"}),
     ("mr", "gaps not printed", "<ul>{ecarts}</ul>", "<ul></ul>", {"RG12"}),
+    ("mr", "BTS vintage not said", "    mill = r.get(\"base_bts_millesimes\") or []", "    mill = []", {"RG12"}),
     ("mr", "raw exit level", "esc(lvl.replace('+', ' + '))", "esc(lvl)", {"RG12"}),
     ("build", "rule before poursuite", "        pou = (poursuite.find_sources()",
      "        robustesse_regle38.build(con, rapports.textes_path(db_path), outlets, x)\n        pou = (poursuite.find_sources()",
