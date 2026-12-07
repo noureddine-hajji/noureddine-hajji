@@ -4289,6 +4289,32 @@ Acceptance, frozen:
 
 Public licences without a B1 discipline are linked only by one owner-validated rule per mention. Nothing a student reads changes.
 
+Module `robustesse_emprunts.py` (version rm4) runs at build right after rule 3.8, with the same outlets. `r4_ombre` (page figures) and
+`r4_detail` (zlib detail per formation and per test) live beside the warehouse; only the method page reads them. Red team
+`scripts/redteam_emprunts.py` (EM1-EM14: own re-derivations of « Entre », the ranks, the peers, the school types and criteria, the
+Dares guard on a crafted workbook, the tests recomputed from their detail on real data, 26 seeded bugs).
+
+First build (2026-12-07, main's warehouse):
+
+| Route | Formations |
+|---|---|
+| Own figure (rule 3.8) | 5,335 |
+| School, own InserSup row | 300 |
+| BTS, borrowed from its peers | 1,723 |
+| Through its jobs | 0 |
+| **With a shadow level** | **7,358 of 14,252** |
+
+- **BTS control passed.** 1,341 classed BTS have ≥ 3 peers (772 in the académie, 196 in the region, 373 in France). Widths: ± 18.0
+  points of continuation, ± 13.7 of stable employment. « Entre X et Y » contains the own class for 87.9 % of them; the naive label for
+  51.2 %.
+- **Job test failed at every level, so no formation is read through its jobs.** Bac + 2: 79.1 % (naive 31.4 %), under 85 %. Bac + 3:
+  79.2 %, under the naive 87.0 %. Bac + 5: 100 % = naive 100 %, no gain (294 schools, all read through one family of jobs).
+- **Bac + 5 profiles** come from 286 base schools (promotions 2019-2021). They were frozen in the module with their digest
+  (`9812f0b0…`) before any school class was read. Their four criterion-3 thresholds are equal: criterion 3 does not separate the
+  schools, and the page says so.
+- **Still without a level: 6,894.** Job test failed for their level 3,718; no exit level (CPGE and other titles without « Bac + N »)
+  2,233; no outlet jobs 854; schools without their own figure 77; BTS without peers 10; jobs without a Dares figure 2.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

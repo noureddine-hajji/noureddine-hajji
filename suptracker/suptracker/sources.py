@@ -266,7 +266,7 @@ SOURCES = (
                    "Répartition territoriale - *.xlsx", "Dares_Arborescence_FAP2021*", "Dares_Note_méthodologique_rétropolation_FAP2021*"),
      "granularity": "famille professionnelle FAP-2021 (22, 86, 228 et 341 postes) × année", "keys": ("FAP-2021",),
      "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
-     "role": "résultat du test rétrospectif T1-p (emploi par famille et par année) ; les autres classeurs sont gardés pour contexte, non utilisés",
+     "role": "résultat du test rétrospectif T1-p (emploi par famille et par année) ; « Qualité de l'emploi » : part de CDI et salaire médian 2023-2025 par famille, lus seuls (jamais les effectifs ni 2003-2005) par la lecture par les métiers du pré-enregistrement v4, en ombre ; les autres classeurs sont gardés pour contexte, non utilisés",
      "licence": LICENCE_OUVERTE, "url": "https://dares.travail-emploi.gouv.fr/donnees/les-portraits-statistiques-des-metiers"},
     # backtest T1-p, vintage material (owner upload, 2026-12-07): forecasts and exposure studies as they stood around the 2015
     # origin, and Eurostat's employment by age x ISCO-08 (pre-registration v1: a control of T2). Kept for reference; no code reads them yet.

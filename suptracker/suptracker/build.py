@@ -15,7 +15,7 @@ import duckdb
 from . import handicap, immersion, staging  # sprints 3 and 4 (2026-11-21)
 from . import multiples  # audit PR 7 (2026-11-25)
 from . import rupture  # sprint A3 (2026-12-05)
-from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_diagnostics, robustesse_indices, robustesse_formation, robustesse_regle38, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, salaires_metier, search, semblables, success
+from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_diagnostics, robustesse_indices, robustesse_formation, robustesse_regle38, robustesse_emprunts, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, salaires_metier, search, semblables, success
 from .ingest import load_manifest
 
 
@@ -88,6 +88,8 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
         poursuite.build(con, pou)
         # rule 3.8 of the specification (pre-registration v3), SHADOW (method page only): after poursuite (BUT, master rates)
         robustesse_regle38.build(con, rapports.textes_path(db_path), outlets, robustesse_formation.DIR / robustesse_formation.ROME_ZIP)
+        # pre-registration v4, SHADOW (method page only): schools' own InserSup, BTS borrowing, outlet jobs; after rule 3.8
+        robustesse_emprunts.build(con, rapports.textes_path(db_path), outlets, robustesse_formation.DIR / robustesse_formation.ROME_ZIP)
         search.persist(con)            # the search index, stored once: the first search of an instance no longer builds it
         # sprint Vitesse: the map layer and the lists' badges compressed once (brotli), beside the warehouse, keyed by digest
         # PR 16 (owner, 2026-11-27): every open day of the season for the formations of the search page, built once (beside)
