@@ -4252,7 +4252,7 @@ ombre ».
 Red team `scripts/redteam_regle38.py` (RG1-RG15: wiring and shadow, constants = the deposited text, salary shares, thresholds,
 a scalar ELECTRE, the probabilised class, the criteria by hand, the frozen digest, ordered pairs by brute force, end to end with an
 own Monte-Carlo, optionality on a crafted ROME export, the method page, real data re-derived formation by formation, T3 re-derived
-with its own scalar loop (weights, common draws, removal, floor), 29 seeded bugs).
+with its own scalar loop (weights, common draws, removal, floor), 34 seeded bugs).
 It found that 727 Inserjeunes rows share their (source, UAI, label) key with another row (two diploma codes): such a BTS gets no
 figure, never one of its rows.
 
