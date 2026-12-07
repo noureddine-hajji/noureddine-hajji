@@ -605,6 +605,18 @@ def emprunts_html() -> str:
     conf = {"en_attente": "Le test qui confirmera l'emprunt des BTS attend le prochain millésime d'Inserjeunes."}.get(
         r.get("confirmatoire"), "")
     ecarts4 = "".join(f"<li>{esc(R4_ECARTS[k])}</li>" for k in r["ecarts"])
+    regles = r.get("licence_regles") or {}
+    if regles:
+        from . import success as SU
+        d = r.get("licence_regles_validees") or ""
+        quand = f"le {int(d[8:10])} {MOIS[int(d[5:7]) - 1]} {d[:4]}" if len(d) == 10 else "à une date non enregistrée"
+        lic = (f"<p>Licences publiques sans discipline du ministère, rattachées par une règle validée {quand}. Chaque règle "
+               "suit la discipline que le ministère donne au master du même nom. Une double mention mixte reste sans "
+               "rattachement.</p><ul>"
+               + "".join(f"<li>{esc(t)} : {esc(SU.DISCIPLINES[v][1])}</li>" for t, v in sorted(regles.items()))
+               + "</ul>")
+    else:
+        lic = "<p>Aucune licence publique sans discipline n'est encore rattachée : aucune règle n'est validée.</p>"
     return f"""<h3>Les formations sans chiffre propre, calculées en ombre</h3>
 <p>La règle ci-dessus ne classe que les formations qui ont leurs propres chiffres. Le document déposé le 7 décembre 2026
 (version 4) prévoit trois autres lectures. Chacune a un test fixé avant son calcul.</p>
@@ -626,6 +638,8 @@ fourchette naïve.</p>
 <th scope="col">Formations testées</th><th scope="col">Fourchette juste</th><th scope="col">Fourchette naïve</th>
 <th scope="col">Résultat</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 {bac5}</details>
+<details class="more-card"><summary>Les licences rattachées par une règle</summary>
+{lic}</details>
 <details class="more-card"><summary>Ce que les données publiques ne permettent pas</summary>
 <ul>{ecarts4}</ul></details>"""
 

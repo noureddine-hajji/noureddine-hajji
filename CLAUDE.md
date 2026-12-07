@@ -1242,9 +1242,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   among own-figure formations of the same exit level). A borrowed or job-read level is ALWAYS « Entre X et Y » (`entre2`). A route
   is used only when its frozen test passes (>= 85 % and +5 points over the naive label; jobs: 5 folds by title, >= 200 per method).
   Bac + 5 profiles are FROZEN in value with their digest (`PROFILS_BAC5`, computed once on 286 schools; a change = a new
-  pre-registration). `LICENCE_DISCIPLINE` stays empty until the owner validates each rule. First build: 7,358 of 14,252 with a
-  level (BTS control 87.9 % vs 51.2 %: passed; job test failed at every level: no job reading). Red team `redteam_emprunts.py`
-  (EM1-EM14).
+  pre-registration). `LICENCE_DISCIPLINE` (owner, 2026-12-07, dated `LICENCE_DISCIPLINE_VALIDEE`): one rule per Parcoursup
+  title = the ministry's discipline of the MonMaster master of the SAME title (Tourisme eco, Administration publique droit, Études
+  européennes alsh, AEI eco, Sciences cognitives alsh, Vigne et vin sciences, Théologie x3 alsh: amends « theology = no discipline »
+  for the robustesse only); a mixed double mention never gets one; a new rule only with the owner. First build: 7,389 of 14,252 with
+  a level (BTS control 87.9 % vs 51.2 %: passed; job test failed at every level: no job reading). Red team `redteam_emprunts.py`
+  (EM1-EM15).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's
@@ -1521,9 +1524,10 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   target element is still the one on the page (navigation races).
 
 ## Status (2026-12-07, rule 3.8 in shadow merged with PR #181; pre-registration v4 in shadow on PR #183; sprints A5 and A6 started)
-- **Pre-registration v4 (PR #183):** frozen and computed in shadow (rule above). Waiting on the owner: the licence rules per
-  mention (`LICENCE_DISCIPLINE`, 111 public licences without a B1 discipline); the confirmatory BTS test waits for the next
-  Inserjeunes vintage.
+- **Pre-registration v4 (PR #183):** frozen and computed in shadow (rule above). Licence rules: 9 validated on 2026-12-07
+  (31 licences); MIASHS, sciences sanitaires et sociales and the other titles without a same-title master wait for the ministry's
+  « Principaux diplômes » classification (read by the data workflow, then proposed to the owner); the confirmatory BTS test waits
+  for the next Inserjeunes vintage.
 - **Live in `main`:** every feature of the Layout section above, through PR #173 (sprints A1, A2, A3, A4). Warehouse 75.0 MB
   (campaigns 2022-2025), `rapport_textes.duckdb` 39.6 MB, repository 2.15 GB.
 - **Sprints A5 and A6 (owner, 2026-12-06: « lance a5 et a6 »):** A5 = three test tiers, warehouses out of git (owner's

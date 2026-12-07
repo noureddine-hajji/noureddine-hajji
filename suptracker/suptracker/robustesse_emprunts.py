@@ -57,8 +57,21 @@ NIVEAU_N = {2: "bac+2", 3: "bac+3", 4: "bac+3", 5: "bac+5"}     # v4 2.3: Bac + 
 NIVEAU_FILI = {"BTS": "bac+2", "BUT": "bac+3", "Licence": "bac+3", "Licence_Las": "bac+3", "IFSI": "bac+3", "EFTS": "bac+3"}
 BTS_RAISONS = ("inserjeunes_masque", "non_rattachee", "plusieurs_lignes")   # v4 3.1
 METHODES = ("direct", "poursuite", "famille")                             # v4 4.1
-# v4 5: one rule per licence mention, validated by the owner (date in the comment); empty until the owner validates.
-LICENCE_DISCIPLINE: dict[str, str] = {}
+# v4 5: one rule per licence mention (Parcoursup title, read folded -> B1 discipline), validated by the owner (date below). Each
+# follows the ministry's own discipline of the master of the SAME title in MonMaster (disci_lib, else disci_master): never a
+# near name, never a mixed double mention (Droit-Économie, Économie-Science politique... stay without a discipline).
+LICENCE_DISCIPLINE_VALIDEE = "2026-12-07"      # owner, 2026-12-07: the six same-title masters + theology (SHS)
+LICENCE_DISCIPLINE: dict[str, str] = {
+    "Tourisme": "eco",                                   # MonMaster: Sciences économiques, gestion
+    "Administration publique": "droit",                  # MonMaster: Droit, sciences politiques
+    "Etudes européennes et internationales": "alsh",    # MonMaster: Pluridisciplinaire lettres, langues, SHS
+    "Administration et Echanges internationaux": "eco",  # MonMaster: grande discipline « Economie, gestion et AES »
+    "Sciences cognitives": "alsh",                       # MonMaster: Sciences humaines et sociales
+    "Sciences de la vigne et du vin": "sciences",        # MonMaster: Sciences de la vie, de la terre et de l'univers
+    "Théologie": "alsh",                                 # MonMaster: grande discipline SHS (owner, 2026-12-07)
+    "Théologie Catholique": "alsh",
+    "Théologie Protestante": "alsh",
+}
 
 # v4 bac+5 profiles: computed once on the real warehouse by version 3's rule (P10/30/70/90 of the base schools' central values),
 # FROZEN here in value before any school's class is read (v4 2.4). None = not computed yet (the build then computes them and the
@@ -540,7 +553,7 @@ def compute(np, con, omega: dict, rome_zip: Path, meth: dict, dares: dict, draws
     for cod, s in sp.items():
         if s.get("raison") == "non_rattachee" and data.forms[cod][0] in ("Licence", "Licence_Las") and LICENCE_DISCIPLINE:
             link = data.lic_link.get(cod)
-            disc = LICENCE_DISCIPLINE.get(fold(titles.get(cod, "")))
+            disc = {fold(k): v for k, v in LICENCE_DISCIPLINE.items()}.get(fold(titles.get(cod, "")))
             if link and link[0] and link[2] and not link[1] and disc:
                 data.lic_link[cod] = (link[0], disc, link[2])
                 s2 = R.licence(data, cod, data.forms[cod], thr)
@@ -757,7 +770,7 @@ def compute(np, con, omega: dict, rome_zip: Path, meth: dict, dares: dict, draws
            "controle_bts": ctrl, "test_metiers": test, "largeurs_metiers": widths,
            "profils_bac5": p5, "profils_bac5_empreinte": R.digest(p5) if p5 else None,
            "profils_bac5_geles": bac5 == "module" and PROFILS_BAC5 is not None, "base_bac5": len(cen5),
-           "profils_bac5_calcules": computed5, "licence_regles": dict(sorted(LICENCE_DISCIPLINE.items())),
+           "profils_bac5_calcules": computed5, "licence_regles": dict(sorted(LICENCE_DISCIPLINE.items())), "licence_regles_validees": LICENCE_DISCIPLINE_VALIDEE,
            "ecarts": [k for k, _ in ECARTS], "metiers_lus": len(jobs), "confirmatoire": "en_attente"}
     det = {}
     allsp = {**sp, **specs4, **bts_sp, **job_sp}

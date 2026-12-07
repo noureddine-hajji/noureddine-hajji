@@ -4292,7 +4292,7 @@ Public licences without a B1 discipline are linked only by one owner-validated r
 Module `robustesse_emprunts.py` (version rm4) runs at build right after rule 3.8, with the same outlets. `r4_ombre` (page figures) and
 `r4_detail` (zlib detail per formation and per test) live beside the warehouse; only the method page reads them. Red team
 `scripts/redteam_emprunts.py` (EM1-EM14: own re-derivations of « Entre », the ranks, the peers, the school types and criteria, the
-Dares guard on a crafted workbook, the tests recomputed from their detail on real data, 26 seeded bugs).
+Dares guard on a crafted workbook, the tests recomputed from their detail on real data, the licence rules (EM15), 31 seeded bugs).
 
 First build (2026-12-07, main's warehouse):
 
@@ -4302,7 +4302,8 @@ First build (2026-12-07, main's warehouse):
 | School, own InserSup row | 300 |
 | BTS, borrowed from its peers | 1,723 |
 | Through its jobs | 0 |
-| **With a shadow level** | **7,358 of 14,252** |
+| Licence linked by an owner-validated rule (added 2026-12-07, below) | 31 |
+| **With a shadow level** | **7,389 of 14,252** |
 
 - **BTS control passed.** 1,341 classed BTS have ≥ 3 peers (772 in the académie, 196 in the region, 373 in France). Widths: ± 18.0
   points of continuation, ± 13.7 of stable employment. « Entre X et Y » contains the own class for 87.9 % of them; the naive label for
@@ -4312,7 +4313,16 @@ First build (2026-12-07, main's warehouse):
 - **Bac + 5 profiles** come from 286 base schools (promotions 2019-2021). They were frozen in the module with their digest
   (`9812f0b0…`) before any school class was read. Their four criterion-3 thresholds are equal: criterion 3 does not separate the
   schools, and the page says so.
-- **Still without a level: 6,894.** Job test failed for their level 3,718; no exit level (CPGE and other titles without « Bac + N »)
+- **Licence rules (owner, 2026-12-07).** A public licence without a ministry discipline is linked only by a written rule per
+  title (`LICENCE_DISCIPLINE`, dated `LICENCE_DISCIPLINE_VALIDEE`): the discipline the ministry gives the MonMaster master of the SAME
+  title. Tourisme -> économie, Administration publique -> droit, Études européennes et internationales -> lettres-langues-SHS,
+  Administration et échanges internationaux -> économie (grande discipline « Économie, gestion et AES »), Sciences cognitives -> SHS,
+  Sciences de la vigne et du vin -> sciences, Théologie (catholique, protestante) -> SHS (the ministry's grande discipline of the
+  theology masters; this amends the November choice for the robustesse only). Mixed double mentions (Droit-Économie,
+  Économie-Science politique...) keep no discipline. 31 licences gain a shadow level. The other mentions (MIASHS, sciences sanitaires
+  et sociales...) wait for the ministry's own classification of each diploma. Red team EM15 checks each rule against the same-title
+  master on real data and that the method page prints every rule with its date.
+- **Still without a level: 6,863.** Job test failed for their level 3,687; no exit level (CPGE and other titles without « Bac + N »)
   2,233; no outlet jobs 854; schools without their own figure 77; BTS without peers 10; jobs without a Dares figure 2.
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
