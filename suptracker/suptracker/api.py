@@ -671,6 +671,13 @@ def _jury_meta() -> dict:
     return CA.once(_JURY, CA._fingerprint(con), lambda: JU.meta(con))
 
 
+@app.get("/api/sources")
+def sources_register():
+    """The source register the glossary page lists (RM5, 2026-12-06): served apart, never in /api/meta, which every page
+    loads (with it the phone's search list went past VT6's 9 s budget). No parameter, shared cache."""
+    return SRC.public_view()
+
+
 @app.get("/api/meta")
 def meta():
     _warm_search_index()
@@ -683,7 +690,6 @@ def meta():
         "manifest": json.loads(b.get("manifest", "{}")),
         "methodology": METHODOLOGY,
         "glossary": G.as_list(),
-        "sources": SRC.public_view(),
         "fields": {f.name: {"label": f.label, "stage": f.stage} for f in VOEUX_FIELDS},
         "peer_metrics": {k: {"label": v[2], "needs_n": v[1], "higher_is_more_selective": v[3]}
                          for k, v in PEER_METRICS.items()},

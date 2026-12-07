@@ -75,7 +75,7 @@ class Ctx:
         """One valid GET per route (path template -> concrete URL)."""
         c, bg = self.cod, "spe1=MATHS&spe2=SES"
         return {
-            "/healthz": "/healthz", "/readyz": "/readyz", "/api/sante/vitesse": "/api/sante/vitesse", "/api/meta": "/api/meta",
+            "/healthz": "/healthz", "/readyz": "/readyz", "/api/sante/vitesse": "/api/sante/vitesse", "/api/meta": "/api/meta", "/api/sources": "/api/sources",
             "/api/search": "/api/search?q=licence", "/api/search/codes": "/api/search/codes?q=licence", "/api/formation/{cod}": f"/api/formation/{c}", "/api/projet/{cod}": f"/api/projet/{c}", "/api/projet/liste": f"/api/projet/liste?ids={c}",
             "/api/lineage/{lineage_id}": f"/api/lineage/{self.lineage}", "/api/compare": f"/api/compare?ids={c}",
             "/api/specialites": "/api/specialites", "/api/filiere": "/api/filiere?" + __import__("urllib.parse").parse.urlencode({"fil": self.fil}),

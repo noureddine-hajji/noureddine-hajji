@@ -4180,6 +4180,8 @@ The owner launched the remodel of Robustesse 2035 from its specification. Phase 
   together, one source removed at a time, the OIT exposure replaced by the OECD's or LIFT's rank, three other normalisations, a drawn
   ISCO code per job. The specification's bar (≥ 90 % same class, ≤ 1 % two classes away) is NOT met: with every weight drawn, 60 % of
   formations and 69 % of jobs keep their level. Said as measured, never typed.
+- **Lighter META:** the source register the glossary lists is served by `/api/sources` (no parameter, public cache), no longer inside
+  `/api/meta`, which every page loads: the phone's search list went from 9.04 s to 8.74 s (VT6 budget 9 s).
 - `docs/robustesse/preenregistrement-v0.md` fixes, before any estimation, the estimands, tests T1-T4, competitors, freeze and
   withdrawal rules and the six owner decisions still open; its SHA-256 is printed on the method page (`PREENREGISTREMENT`): a new
   version is added with its own digest, never edited in place.

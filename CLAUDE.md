@@ -1475,6 +1475,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
   when there is no profile. Red team K7.
+- **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
+  9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
+  `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).
 - **Front-end.** Never send an empty query parameter (`session=` is a 422); errors go through `apiErrorText` (a 422's detail is a
   list: never shown raw). Escape every stored string with `esc()`. Async renders must check that their
   target element is still the one on the page (navigation races).
