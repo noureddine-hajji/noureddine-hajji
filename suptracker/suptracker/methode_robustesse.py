@@ -346,6 +346,9 @@ ne changent pas les niveaux affichés aujourd'hui.</p>
 {pre_html}"""
 
 
+_NOMBRES = {2: "deux", 3: "trois", 4: "quatre", 5: "cinq"}
+
+
 # module 3.1 start (owner, 2026-12-06): five AI-exposure measures compared on ISCO-08, by ranks; sentences follow the figures
 def indices_html() -> str:
     r = RI.stored()
@@ -372,14 +375,20 @@ def indices_html() -> str:
         f'<td data-label="Classés à plus de {round(100 * RI.ECART_RANG)} points">{pct(p["ecart_30"]) if p.get("ecart_30") is not None else "—"}</td>'
         f'<td data-label="Groupes comparés">{nb(p["n"])}</td></tr>' for p in c["paires"])
     cov = "".join(f"<li>{esc(lab[k])} : {pct(v['part'])}</li>" for k, v in c["couverture"].items() if v.get("part") is not None)
+    # Codex, PR #175: the count and the names follow the measures actually read (a missing file drops its index)
+    lues = [k for k in RI.INDICES if k in c["indices"]]
+    manquent = [k for k in RI.INDICES if k not in c["indices"]]
+    mot = _NOMBRES.get(len(lues), str(len(lues)))
+    absent = (f"<p>Non lue, faute de fichier : {', '.join(esc(lab[k]) for k in manquent)}.</p>") if manquent else ""
     hum = (r.get("humain") or {}).get("spearman_gpt4_humain")
     hum_p = (f"<p>Chez Eloundou et ses coauteurs, les notes de GPT-4 et celles des annotateurs humains se suivent "
              f"(corrélation de rang {fr(hum)}).</p>") if hum is not None else ""
-    return f"""<h3>Cinq mesures de l'exposition à l'IA, comparées</h3>
+    return f"""<h3>{mot.capitalize()} mesures de l'exposition à l'IA, comparées</h3>
 <p>Cinq équipes ont mesuré l'exposition des métiers à l'IA. Nous les avons placées sur la même nomenclature internationale des
 métiers, par les tables de passage officielles. Le calcul actuel n'utilise que celle de l'OIT. Cette comparaison ne change aucun niveau.</p>
-<p>{nb(c['perimetre'])} groupes de métiers sont ceux des fiches du site, dont {nb(c['commun'])} couverts par les cinq mesures.
+<p>{nb(c['perimetre'])} groupes de métiers sont ceux des fiches du site, dont {nb(c['commun'])} couverts par les {mot} mesures lues.
 Part couverte par chacune :</p><ul>{cov}</ul>
+{absent}
 {"".join(phrases)}
 {hum_p}
 <details class="more-card"><summary>Chaque paire de mesures</summary>

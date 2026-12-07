@@ -749,6 +749,16 @@ def dg13(c: Ctx):
     t2 = text(indices_page_with(c, r2))
     if "Aucune paire ne va nettement" not in t2 or "Vont dans le même sens" in t2 or "Se contredisent" in t2:
         bad.append("the neutral sentence does not follow middling correlations")
+    # Codex, PR #175: a missing file drops its index; the count and the names follow the measures read
+    if "couverts par les cinq mesures lues" not in t or "Non lue" in t:
+        bad.append("five measures read: the page must say five and name none missing")
+    v4 = {k: {i: (x, 1) for i, x in enumerate([0.1 * j for j in range(40)])} for k in ("oit", "ocde", "eloundou", "lift")}
+    r4 = {"version": c.RI.VERSION, "comparaison": c.RI.compare({k: {str(3000 + i): v for i, v in d.items()} for k, d in v4.items()},
+                                                              {str(3000 + i) for i in range(40)})}
+    t4 = text(indices_page_with(c, r4))
+    if ("couverts par les quatre mesures lues" not in t4 or "cinq mesures" in t4.lower()
+            or f"Non lue, faute de fichier : {lab['felten']}" not in t4 or "Quatre mesures de l'exposition" not in t4):
+        bad.append("without the Felten file the page still claims five measures or does not name the missing one")
     if indices_page_with(c, None) != "":
         bad.append("without a stored comparison the page must print nothing")
     if "GPT-4 et celles des annotateurs humains" not in t or "0,93" not in t:
@@ -826,6 +836,8 @@ MUTANTS = [
     ("mr", "verdict always passes", '("Le calcul actuel passe ce test." if ok else', '("Le calcul actuel passe ce test." if True else',
      {"DG6"}),
     ("mr", "perturbation label lost", '    "rangs": "Autre échelle : les rangs",\n', "", {"DG1", "DG6"}),
+    ("mr", "five measures typed", "couverts par les {mot} mesures lues", "couverts par les cinq mesures lues", {"DG13"}),
+    ("mr", "missing measure not named", "if manquent else \"\"", "if False else \"\"", {"DG13"}),
     ("build", "outlets not passed", "trace=outlets)", ")", {"DG1"}),
     ("build", "indices not compared", "robustesse_indices.build(", "robustesse_indices.built(", {"DG10"}),
     ("ri", "ranks: ties not averaged", "r = ((i + j) / 2) / (n - 1) if n > 1 else 0.5", "r = i / (n - 1) if n > 1 else 0.5", {"DG11"}),
