@@ -115,25 +115,39 @@ Une formation est une formation Parcoursup de la dernière campagne : on la juge
 **Critère 1 (poids 0,50) — emploi stable à 30 mois d'un entrant (E1a-p).** Il est calculé en deux facteurs, comme au 2.1 du
 cahier des charges : la somme, sur les types de sortie k, de P(k | formation) × E(k).
 
+- **E(k) est une part des SORTANTS** (tous ceux qui ont quitté les études), jamais une part des seuls salariés.
+  - InserSup publie le taux d'emploi stable parmi les sortants EN EMPLOI SALARIÉ en France, pas parmi les sortants. Pour toute
+    sortie lue dans InserSup, E(k) = taux d'emploi salarié en France parmi les sortants × part d'emploi stable parmi ces
+    salariés (soit les effectifs publiés : sortants en emploi stable / sortants). Exemple : 60 % en emploi salarié et 80 %
+    d'emploi stable parmi eux donnent E(k) = 48 %, jamais 80 %.
+  - Le Céreq publie la part d'emplois à durée indéterminée parmi les EMPLOYÉS : elle est multipliée par le taux d'emploi parmi
+    tous les sortants du même groupe et du même horizon.
+  - Une cellule dont l'un des deux facteurs est masqué n'a pas de chiffre propre (règle de la composante sans chiffre propre).
+
 - **Licence :**
   - P(diplôme) : le taux de réussite en 3 ou 4 ans de l'université et de la discipline (SIES).
   - P(master | diplôme) : le taux national de poursuite en master (SIES).
-  - Diplômé sorti : le taux d'emploi stable à 30 mois de la licence générale de l'université et de la discipline (InserSup).
-  - Diplômé passé par un master : la moyenne des masters de l'université et de la discipline, pondérée par les admis MonMaster.
-  - Non diplômé : la sortie la plus proche publiée par le Céreq (Génération 2017, sortants au niveau bac, à 3 ans), selon la voie
+  - Diplômé sorti : l'emploi stable à 30 mois parmi les sortants de la licence générale de l'université et de la discipline
+    (InserSup, converti comme ci-dessus).
+  - Diplômé passé par un master : la moyenne des masters de l'université et de la discipline (chacun converti comme ci-dessus),
+    pondérée par les admis MonMaster.
+  - Non diplômé : la sortie la plus proche publiée par le Céreq (Génération 2017, sortants au niveau bac, à 3 ans, emploi à
+    durée indéterminée × taux d'emploi), selon la voie
     du bac. Elle est mélangée selon la composition publiée des admis de la formation (bac général, technologique, professionnel).
 - **BUT :**
   - P(diplôme) et P(poursuite | diplôme) : les taux de l'université (SIES).
-  - Diplômé sorti : InserSup du BUT de l'université. Seuls 18 mois sont publiés ; l'écart d'horizon est dit.
-  - Poursuite : la moyenne nationale à 30 mois des licences professionnelles et des masters (InserSup), pondérée par les parts
-    publiées de chaque poursuite.
+  - Diplômé sorti : InserSup du BUT de l'université, converti comme ci-dessus. Seuls 18 mois sont publiés ; l'écart d'horizon
+    est dit.
+  - Poursuite : la moyenne nationale à 30 mois des licences professionnelles et des masters (InserSup, chacune convertie comme
+    ci-dessus), pondérée par les parts publiées de chaque poursuite.
   - Non diplômé : comme pour la licence.
 - **BTS :**
   - Sortant de dernière année : le taux d'emploi à 24 mois d'Inserjeunes de l'établissement. Il compte tout emploi : il est
     multiplié par la part d'emplois à durée indéterminée parmi les emplois publiée par le Céreq pour les BTS (national).
   - Abandon en première année : aucune donnée publique par établissement. Sa part est tirée uniformément entre 0 et 50 %, et son
     résultat est celui des non-diplômés.
-- **Autres formations** (CPGE, écoles, santé, autres) : le chiffre national publié de leur type de sortie, s'il existe.
+- **Autres formations** (CPGE, écoles, santé, autres) : le chiffre national publié de leur type de sortie, s'il existe,
+  converti en part des sortants comme ci-dessus.
 - **Composante sans chiffre propre :** elle prend la valeur nationale publiée de son type, tirée uniformément à ± 15 points
   autour (bornée à 0 et 100). La sensibilité à ± 25 points est publiée.
 - **Formation dont aucune composante n'a de chiffre propre :** pas de niveau, avec la raison « chiffres nationaux seulement ».
@@ -148,6 +162,8 @@ cahier des charges : la somme, sur les types de sortie k, de P(k | formation) ×
   euros de la promotion, pondérée par les sortants.
   - Une promotion plus récente sera déflatée par l'indice des prix à la consommation de l'Insee, déposé avant son usage.
   - Le seuil est absolu : toutes les formations peuvent le franchir ensemble.
+- **Population :** InserSup publie ses quartiles de salaire parmi les salariés en France, pas parmi les seuls emplois stables.
+  Le critère les lit tels quels, et la page dit cet écart au cahier des charges.
 - **Valeur :** la part au-dessus du seuil est bornée par les quartiles publiés, comme au 5 de la version 1.
   - Elle est tirée uniformément entre ses bornes.
   - Valeur centrale : interpolation linéaire entre quartiles ; 87,5 % sous le premier, 12,5 % au-dessus du troisième.
