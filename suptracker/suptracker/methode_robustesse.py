@@ -437,6 +437,17 @@ def regle38_html() -> str:
     raisons = "".join(f"<li>{esc(R38_RAISONS[k])} : {nb(v)}</li>" for k, v in sorted(r["raisons"].items(), key=lambda x: -x[1]))
     sens = r["sensibilite_affichage"]
     seuils = " ; ".join(f"{pct(v)} avec un seuil de {pct(float(k))}" for k, v in sorted(sens.items()))
+    lg = r.get("sensibilite_largeur") or {}
+    largeur = ""
+    if lg.get("formations"):
+        largeur = (f"<p>Un chiffre national, faute de chiffre propre, est tiré à ± {fr(lg['largeur'], 0)} points autour de sa "
+                   f"valeur : c'est le cas pour {nb(lg['nationales'])} formations classées. Avec ± {fr(lg['largeur_sens'], 0)} "
+                   f"points, {pct(lg['meme_nominale'])} des formations gardent leur niveau le plus probable"
+                   + (f" ({pct(lg['meme_nominale_nationales'])} de celles qui ont un chiffre national)"
+                      if lg.get("meme_nominale_nationales") is not None else "")
+                   + f". {pct(lg['deux_niveaux'])} changent de deux niveaux ou plus. Le niveau serait « entre » deux niveaux "
+                   f"pour {pct(lg['entre'])} d'entre elles, contre {pct(lg['entre_nominal'])} avec ± {fr(lg['largeur'], 0)} "
+                   f"points.</p>")
     corr = r["correlations"]
     noms = {"c1": "l'emploi stable", "c2": "le salaire", "c3": "l'éventail des métiers proches"}
     cphr = " ; ".join(f"{noms[k.split('_')[0]]} et {noms[k.split('_')[1]]} : {fr(v)}" for k, v in corr.items() if v is not None)
@@ -488,6 +499,7 @@ pèsent alors 2/3 et 1/3 ;</li>
 <p>Chaque chiffre incertain est tiré au hasard {nb(r['tirages'])} fois. Un niveau est donné seul quand il sort au moins
 {pct(R38.AFFICHE)} des fois. Sinon, la page dirait « entre » deux niveaux : c'est le cas de {pct(r['entre'])} des formations.
 Part des formations dont le niveau serait donné seul : {seuils}.</p>
+{largeur}
 <p>Parmi les formations classées, part de chaque niveau donné seul :</p>
 <ul>{parts}</ul>
 <p>{nb(r['plancher'])} formations ont un salaire ou un éventail de métiers trop souvent sous le premier profil. La règle les

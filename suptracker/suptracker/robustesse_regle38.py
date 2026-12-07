@@ -702,6 +702,28 @@ def run(np, sp: dict, prof: dict, draws: int = N_DRAWS, seed: int = SEED, largeu
     return out
 
 
+def nationale(s: dict) -> bool:
+    """A formation with at least one component drawn ± the width (a national figure without a published range)."""
+    return any(isinstance(c, Comp) and not c.own and c.lo is None for c in s.values())
+
+
+def largeur_sens(sp: dict, res: dict, res_l: dict) -> dict:
+    """v3 4.1: the same frozen profiles with the national components drawn ± LARGEUR_SENS instead of ± LARGEUR. Shares among the
+    formations classed in both runs, and among those with a national component (the only ones the width moves)."""
+    cods = [c for c in res if c in res_l]
+    nat = [c for c in cods if nationale(sp[c])]
+
+    def share(xs, f):
+        return round(sum(1 for c in xs if f(c)) / len(xs), 4) if xs else None
+
+    return {"largeur": LARGEUR, "largeur_sens": LARGEUR_SENS, "formations": len(cods), "nationales": len(nat),
+            "meme_nominale": share(cods, lambda c: res_l[c]["nominale"] == res[c]["nominale"]),
+            "meme_nominale_nationales": share(nat, lambda c: res_l[c]["nominale"] == res[c]["nominale"]),
+            "deux_niveaux": share(cods, lambda c: abs(res_l[c]["nominale"] - res[c]["nominale"]) >= 2),
+            "entre": share(cods, lambda c: "classe" not in label(res_l[c]["dist"])),
+            "entre_nominal": share(cods, lambda c: "classe" not in label(res[c]["dist"]))}
+
+
 def ordered_pairs(np, dists: list[list[float]], seuil: float = ORDRE, chunk: int = 400) -> dict:
     """Share of pairs (a, b) with P(class a > class b) >= seuil or the reverse, draws independent between formations."""
     D = np.asarray(dists, dtype=float)
@@ -823,6 +845,7 @@ def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws
     gele = frozen is not None
     prof = frozen if gele else computed
     res = run(np, sp, prof, draws)
+    res_l = run(np, sp, prof, draws, largeur=LARGEUR_SENS)     # v3 4.1: the sensitivity to ± 25 points is published (Codex)
     raisons: dict = {}
     for s in sp.values():
         if "raison" in s:
@@ -864,7 +887,7 @@ def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws
         "parts": {c: round(x / n, 4) for c, x in parts.items()} if n else {}, "entre": round(entre / n, 4) if n else None,
         "plancher": sum(1 for r in res.values() if r["plancher"]),
         "plancher_abaisse": sum(1 for r in res.values() if r["abaisse"]),
-        "sensibilite_affichage": sens, "correlations": corr, "fusion": fusion,
+        "sensibilite_affichage": sens, "sensibilite_largeur": largeur_sens(sp, res, res_l), "correlations": corr, "fusion": fusion,
         "paires": ordered_pairs(np, [r["dist"] for r in res.values()]),
         "t3": t3(np, sp, prof, res), "croise": dict(sorted(croise.items())),
         "metiers_o": len(opt), "ecarts": [k for k, _ in ECARTS],
@@ -880,7 +903,8 @@ def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws
         om = omega.get(cod) or {}
         tot = sum(om.values()) or 1
         det[cod] = {"dist": [round(x, 4) for x in r["dist"]], "nominale": CLASSES[r["nominale"] - 1], "plancher": r["plancher"],
-                    "abaisse": r["abaisse"],
+                    "abaisse": r["abaisse"], "dist_large": [round(x, 4) for x in res_l[cod]["dist"]],
+                    "nominale_large": CLASSES[res_l[cod]["nominale"] - 1], "nationale": nationale(s),
                     **shown[cod], "type": s["type"], "niveau": s["niveau"],
                     "criteres": {k: round(v, 6) for k, v in cen[cod].items()},
                     "composantes": {k: c.as_dict() for k, c in sorted(s.items()) if isinstance(c, Comp)},

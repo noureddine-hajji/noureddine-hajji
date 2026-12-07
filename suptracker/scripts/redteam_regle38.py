@@ -223,6 +223,11 @@ def rg1(c: Ctx):
             bad.append(p.name)
     if bad:
         return False, f"read outside the method page: {bad}"
+    comp_ = c.src["r38"][c.src["r38"].find("\ndef compute("):]
+    comp_ = comp_[:comp_.find("\ndef ", 1)]
+    if ("run(np, sp, prof, draws, largeur=LARGEUR_SENS)" not in comp_
+            or '"sensibilite_largeur": largeur_sens(sp, res, res_l)' not in comp_):
+        return False, "the ± 25 points run is not computed or not stored (v3 4.1)"
     if "R38.stored()" not in c.src["mr"] or "regle38_html()" not in c.src["mr"]:
         return False, "the method page does not print the shadow section"
     return True, "after formations + poursuite; read only by the method page"
@@ -531,12 +536,18 @@ def rg10(c: Ctx):
     sk["pp"], sk["es"], sk["ep"] = comp(R, 58.8, True), comp(R, 61.8, True), comp(R, 55.8, True)
     sk["c3"], sk["niveau"] = 0.1123, "bac+2"
     sp["S0"] = sk
+    # a BTS whose only drawn input is a national figure near a class edge: shown alone at ± 15 points, « entre » at ± 25 (v3 4.1)
+    wd = crafted_spec(R, "bts", rng)
+    wd["ab"], wd["nd"], wd["pp"] = comp(R, 0.0, True), comp(R, 20.0, True), comp(R, 0.0, True)
+    wd["ep"], wd["es"] = comp(R, 50.0, True), comp(R, 40.0, False)
+    wd["c3"], wd["niveau"] = 0.11, "bac+2"
+    sp["W0"] = wd
     res = R.run(np, sp, prof, draws=4000)
     bad = []
     for cod, s in sp.items():
         if res[cod]["nominale"] != own_probable(res[cod]["dist"]):
             bad.append(f"{cod}: nominal class {res[cod]['nominale']} is not the most probable of {res[cod]['dist']}")
-        if cod in ("B0", "S0"):
+        if cod in ("B0", "S0", "W0"):
             continue
         w = R.weights_of(s)
         x = {"c1": own_c1(s["type"], {k: v.v for k, v in s.items() if isinstance(v, R.Comp)}), "c3": s["c3"]}
@@ -574,6 +585,40 @@ def rg10(c: Ctx):
         bad.append("the skewed formation no longer separates the central class from the most probable one")
     if res["S0"]["nominale"] != mine:
         bad.append(f"skewed BTS: nominal {res['S0']['nominale']} vs own most probable {mine} (central class {central})")
+    # v3 4.1: the sensitivity to ± 25 points on the same profiles; B0's own Monte-Carlo at that width, the comparison by hand
+    res_l = R.run(np, sp, prof, draws=4000, largeur=25.0)
+    counts = [0] * 5
+    for _ in range(4000):
+        ab = g.uniform(0, 0.5)
+        ep = g.uniform(52 - 25, 52 + 25)
+        counts[own_class({"c1": ab * 20 + (1 - ab) * (0.45 * ep + 0.55 * 50), "c3": bts["c3"]}, p2, R.W_SANS_C2) - 1] += 1
+    if any(abs(a / 4000 - b) > 0.03 for a, b in zip(counts, res_l["B0"]["dist"])):
+        bad.append(f"BTS at ± 25 points {[round(x, 3) for x in res_l['B0']['dist']]} vs own {[x / 4000 for x in counts]}")
+    if "classe" not in own_label(res["W0"]["dist"]) or "entre" not in own_label(res_l["W0"]["dist"]):
+        bad.append(f"the width's BTS: {res['W0']['dist']} at ± 15, {res_l['W0']['dist']} at ± 25 (alone, then « entre »)")
+    nat = [k for k, s in sp.items() if any(isinstance(x, R.Comp) and not x.as_dict()["propre"] and "bas" not in x.as_dict()
+                                           for x in s.values())]
+    n_ = len(sp)
+    want = {"largeur": 15.0, "largeur_sens": 25.0, "formations": n_, "nationales": len(nat),
+            "meme_nominale": round(sum(res_l[k]["nominale"] == res[k]["nominale"] for k in sp) / n_, 4),
+            "meme_nominale_nationales": round(sum(res_l[k]["nominale"] == res[k]["nominale"] for k in nat) / len(nat), 4),
+            "deux_niveaux": round(sum(abs(res_l[k]["nominale"] - res[k]["nominale"]) >= 2 for k in sp) / n_, 4),
+            "entre": round(sum("entre" in own_label(res_l[k]["dist"]) for k in sp) / n_, 4),
+            "entre_nominal": round(sum("entre" in own_label(res[k]["dist"]) for k in sp) / n_, 4)}
+    got = R.largeur_sens(sp, res, res_l)
+    if got != want or nat != ["B0", "W0"]:
+        bad.append(f"sensitivity to the width {got} vs own {want} (national: {nat})")
+    # the comparison on hand-made results: one class apart, two apart, unchanged, a ranged formation that is not national
+    one_hot = lambda k: [1.0 if i == k - 1 else 0.0 for i in range(5)]       # noqa: E731
+    hs = {"A": {"x": comp(R, 40.0, False)}, "B": {"x": comp(R, 40.0, False)}, "C": {"x": comp(R, 0.0, False, 0.0, 50.0)},
+          "D": {"x": comp(R, 40.0, True)}}
+    r15 = {k: {"nominale": n, "dist": one_hot(n)} for k, n in (("A", 2), ("B", 3), ("C", 4), ("D", 5))}
+    r25 = {"A": {"nominale": 3, "dist": [0, 0.4, 0.6, 0, 0]}, "B": {"nominale": 1, "dist": one_hot(1)},
+           "C": {"nominale": 4, "dist": one_hot(4)}, "D": {"nominale": 5, "dist": one_hot(5)}}
+    hand = R.largeur_sens(hs, r15, r25)
+    if (hand["nationales"], hand["meme_nominale"], hand["meme_nominale_nationales"], hand["deux_niveaux"], hand["entre"],
+            hand["entre_nominal"]) != (2, 0.5, 0.0, 0.25, 0.25, 0.0):
+        bad.append(f"sensitivity to the width on hand-made results: {hand}")
     # the floor's measured effect: with an assignment that ignores the veto, a floored formation IS lowered, and said
     keep = R.assign
     R.assign = lambda np_, g, p, t, w, lam=R.LAMBDA: np_.full(len(next(iter(g.values()))), 5, dtype=np_.int8)
@@ -583,7 +628,7 @@ def rg10(c: Ctx):
         R.assign = keep
     if not (low["plancher"] and low["abaisse"] and low["dist"][2] == 1.0 and low["nominale"] == 3):
         bad.append(f"floor without the veto: {low}")
-    return not bad, "; ".join(bad[:3]) or f"{len(sp) - 1} point masses with the floor; the BTS follows its own Monte-Carlo"
+    return not bad, "; ".join(bad[:3]) or f"{len(sp) - 3} point masses with the floor; the BTS follows its own Monte-Carlo at ± 15 and ± 25 points"
 
 
 @check("RG15 stability T3 on the most probable class: own scalar re-derivation (weights, common draws, removal, floor)")
@@ -737,6 +782,9 @@ def crafted_stored(R) -> dict:
         "raisons": {"aucun_chiffre": 300, "chiffres_nationaux": 200, "inserjeunes_masque": 100, "non_rattachee": 67},
         "parts": {"tres_exposee": 0.105, "plus_exposee": 0.048, "moyenne": 0.056, "robuste": 0.084, "tres_robuste": 0.016},
         "entre": 0.691, "plancher": 87, "plancher_abaisse": 0, "sensibilite_affichage": {"0.6": 0.48, "0.7": 0.309, "0.8": 0.25},
+        "sensibilite_largeur": {"largeur": 15.0, "largeur_sens": 25.0, "formations": 567, "nationales": 4321,
+                                "meme_nominale": 0.873, "meme_nominale_nationales": 0.712, "deux_niveaux": 0.019, "entre": 0.744,
+                                "entre_nominal": 0.691},
         "correlations": {"c1_c2": 0.45, "c1_c3": 0.43, "c2_c3": 0.55}, "fusion": [],
         "paires": {"paires": 160461, "ordonnees": 0.167},
         "t3": {"tirages": 5000, "tirages_mesure": 500, "meme_classe": 0.853, "deux_classes": 0.0, "critere": False,
@@ -777,7 +825,8 @@ def _rg12(R, MR):
     for want in (MR.nb(1234), MR.nb(567), MR.pct(st["entre"]), MR.nb(st["plancher"]), MR.pct(st["paires"]["ordonnees"]),
                  MR.pct(st["t3"]["meme_classe"]), MR.fr(0.45), MR.fr(0.55), MR.pct(0.48), MR.nb(10_000), MR.nb(5_000), "bac + 2",
                  "bac + 3", R.PROFILS_EMPREINTE, "Elle ne change aucun niveau affiché", "ce plancher ne change le niveau d'aucune",
-                 "leur niveau le plus probable", MR.nb(500), "le millésime « cumul 2023-2024 »"):
+                 "leur niveau le plus probable", MR.nb(500), "le millésime « cumul 2023-2024 »", "Avec ± 25 points",
+                 "tiré à ± 15 points", MR.nb(4321), MR.pct(0.873), MR.pct(0.712), MR.pct(0.019), MR.pct(0.744)):
         if re.sub(r"[\s\u202f\xa0]", "", want) not in re.sub(r"[\s\u202f\xa0]", "", t):
             bad.append(f"missing {want!r}")
     if "bac+2" in t or "bac+3" in t:
@@ -839,6 +888,29 @@ def rg13(c: Ctx):
         bad.append("T3 verdict does not follow its figures")
     if t3.get("tirages_mesure") != R.N_T3_MESURE or t3.get("tirages") != R.N_T3:
         bad.append(f"T3 draws {t3.get('tirages')} x {t3.get('tirages_mesure')}")
+    lg = st.get("sensibilite_largeur") or {}
+    nat = [k for k, d in F.items() if any(not x["propre"] and "bas" not in x for x in d["composantes"].values())]
+    if [k for k, d in F.items() if d.get("nationale")] != nat:
+        bad.append("national flags differ from the stored components")
+    if F and nat:
+        n_ = len(F)
+        nom = {k: CLASSES.index(d["nominale"]) for k, d in F.items()}
+        lar = {k: CLASSES.index(d.get("nominale_large", "")) if d.get("nominale_large") in CLASSES else -9 for k, d in F.items()}
+        want = {"largeur": R.LARGEUR, "largeur_sens": 25.0, "formations": n_, "nationales": len(nat),
+                "meme_nominale": round(sum(lar[k] == nom[k] for k in F) / n_, 4),
+                "meme_nominale_nationales": round(sum(lar[k] == nom[k] for k in nat) / len(nat), 4),
+                "deux_niveaux": round(sum(abs(lar[k] - nom[k]) >= 2 for k in F) / n_, 4),
+                "entre": round(sum("entre" in own_label(d["dist_large"]) for d in F.values()) / n_, 4),
+                "entre_nominal": round(sum("entre" in own_label(d["dist"]) for d in F.values()) / n_, 4)}
+        if lg != want:
+            bad.append(f"sensitivity to the width {lg} vs re-derived {want}")
+        if any(CLASSES[own_probable(d["dist_large"]) - 1] != d["nominale_large"] for d in F.values()):
+            bad.append("a ± 25 nominal class is not the most probable of its distribution")
+        if any(d["dist_large"] != d["dist"] for k, d in F.items() if k not in nat and not any(
+                "bas" in x for x in d["composantes"].values())):
+            bad.append("a formation with nothing drawn moves with the width")
+        if not any(d["dist_large"] != d["dist"] for k, d in F.items() if k in nat):
+            bad.append("no national formation moves with the width")
     if sum(st["croise"].values()) > len(F):
         bad.append("cross-table counts more formations than classified")
     mism = []
@@ -947,6 +1019,16 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("r38", "nominal class at the central values", "        nom = probable(dist)  ",
      "        nom = min(int(assign(np, {k: v[:1] * 0 + float(criteria(np, s, None, 0)[0][0]) if k == 'c1' else v[:1] "
      "for k, v in g.items()}, p, t, w)[0]), 3 if floor else 5)  ", {"RG10"}),
+    ("r38", "wider run at ± 15 points", "res_l = run(np, sp, prof, draws, largeur=LARGEUR_SENS)",
+     "res_l = run(np, sp, prof, draws, largeur=LARGEUR)", {"RG1"}),
+    ("r38", "wider « entre » read at ± 15", '"entre": share(cods, lambda c: "classe" not in label(res_l[c]["dist"]))',
+     '"entre": share(cods, lambda c: "classe" not in label(res[c]["dist"]))', {"RG10"}),
+    ("r38", "a published range counted national", "not c.own and c.lo is None for c in s.values()",
+     "not c.own for c in s.values()", {"RG10"}),
+    ("r38", "two classes counted from one", "abs(res_l[c][\"nominale\"] - res[c][\"nominale\"]) >= 2)",
+     "abs(res_l[c][\"nominale\"] - res[c][\"nominale\"]) >= 1)", {"RG10"}),
+    ("mr", "width sensitivity not printed", "Part des formations dont le niveau serait donné seul : {seuils}.</p>\n{largeur}",
+     "Part des formations dont le niveau serait donné seul : {seuils}.</p>\n", {"RG12"}),
     ("mr", "gaps not printed", "<ul>{ecarts}</ul>", "<ul></ul>", {"RG12"}),
     ("mr", "BTS vintage not said", "    mill = r.get(\"base_bts_millesimes\") or []", "    mill = []", {"RG12"}),
     ("mr", "raw exit level", "esc(lvl.replace('+', ' + '))", "esc(lvl)", {"RG12"}),

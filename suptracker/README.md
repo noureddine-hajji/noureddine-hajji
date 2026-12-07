@@ -4241,7 +4241,9 @@ ombre ».
   floor lowers 78; the nominal class is the most probable one (a tie to the higher class); T3 reads the most probable class under
   each of 5,000 weight draws on 500 common draws of the formation's own figures: 83.1 % keep the reference's class (criterion: 90 %)
   and 2.1 % move by two classes or more (criterion: 1 %): **the rule does not pass T3 yet**, said on the page. Inserjeunes publishes
-  only « cumul 2023-2024 »: the BTS profiles come from that vintage (gap `bts_base_millesime`, printed).
+  only « cumul 2023-2024 »: the BTS profiles come from that vintage (gap `bts_base_millesime`, printed). The sensitivity to
+  ± 25 points (v3 4.1, Codex): the same frozen profiles with the national components drawn ± 25 instead of ± 15
+  (`largeur_sens`, stored as `sensibilite_largeur`, each formation's `dist_large` in the detail), printed on the method page.
 - Every place where public data cannot follow v3 to the letter is listed (`ECARTS`) and printed. Sobol, the transition variant and the
   geometric control are not computed yet (said).
 

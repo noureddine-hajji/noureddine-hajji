@@ -1230,7 +1230,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   PROBABLE one (`probable`, a tie to the higher class, = `label`'s), in the cross-table and in T3; T3 reads the most probable class
   under each weight vector on `N_T3_MESURE` (500) of the formation's own draws, the SAME draws for the reference (common draws), the
   floor applied, a removed criterion out of the concordance AND the veto; a job linked by name keeps ALL its fallback ROME codes;
-  the BTS base reads the only Inserjeunes vintage (gap `bts_base_millesime`, the vintage printed as stored). Red team
+  the BTS base reads the only Inserjeunes vintage (gap `bts_base_millesime`, the vintage printed as stored). The national components are also drawn
+  ± 25 points on the same profiles (`largeur_sens`, `sensibilite_largeur`, v3 4.1: published, never the class shown). Red team
   `redteam_regle38.py` (RG1-RG15).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
