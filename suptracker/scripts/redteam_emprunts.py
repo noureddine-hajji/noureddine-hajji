@@ -659,7 +659,7 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("em", "folds unseeded order", "order = np.random.default_rng(seed).permutation(len(ts))", "order = np.arange(len(ts))", {"EM10"}),
     ("em", "frozen profile edited", '"c1": [58.879185,', '"c1": [58.879186,', {"EM2"}),
     ("mr", "flat criterion 3 not said", 'if p5 and len(set(p5.get("c3") or [])) == 1 else ""', 'if False else ""', {"EM12"}),
-    ("mr", "gaps not printed", "<ul>{ecarts}</ul></details>\"\"\"", "<ul></ul></details>\"\"\"", {"EM12"}),
+    ("mr", "gaps not printed", "<ul>{ecarts4}</ul>", "<ul></ul>", {"EM12"}),
     ("mr", "« entre » not said", "<p>Un niveau emprunté ou lu par les métiers est toujours donné « entre » deux niveaux, jamais seul.</p>\n",
      "", {"EM12"}),
     ("mr", "naive share not printed", "fourchette des deux niveaux les plus fréquents ({pct(b['contenance_naive'])})",

@@ -604,7 +604,7 @@ def emprunts_html() -> str:
                if p5 and len(set(p5.get("c3") or [])) == 1 else ""))
     conf = {"en_attente": "Le test qui confirmera l'emprunt des BTS attend le prochain millésime d'Inserjeunes."}.get(
         r.get("confirmatoire"), "")
-    ecarts = "".join(f"<li>{esc(R4_ECARTS[k])}</li>" for k in r["ecarts"])
+    ecarts4 = "".join(f"<li>{esc(R4_ECARTS[k])}</li>" for k in r["ecarts"])
     return f"""<h3>Les formations sans chiffre propre, calculées en ombre</h3>
 <p>La règle ci-dessus ne classe que les formations qui ont leurs propres chiffres. Le document déposé le 7 décembre 2026
 (version 4) prévoit trois autres lectures. Chacune a un test fixé avant son calcul.</p>
@@ -627,7 +627,7 @@ fourchette naïve.</p>
 <th scope="col">Résultat</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 {bac5}</details>
 <details class="more-card"><summary>Ce que les données publiques ne permettent pas</summary>
-<ul>{ecarts}</ul></details>"""
+<ul>{ecarts4}</ul></details>"""
 
 def page() -> str:
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
