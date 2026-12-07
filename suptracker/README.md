@@ -6629,7 +6629,9 @@ concerns. The selection takes:
   of the red teams importing it (Codex, PR #174).
 
 The timed files get their own runner. The browser red teams are those of the nightly `SUITE` whose test file is
-selected. Runners: one per ~3,000 planned seconds (at most 8), and at most 3 browser runners.
+selected. Runners: one per ~3,000 planned seconds (at most 8), and at least one per file planned 400 seconds or more
+(`HEAVY_SECONDS`: the real-data mutant files vary 2-3x from run to run, four of them on one runner timed out on PR #179), and
+at most 3 browser runners.
 
 **Broad changes.** A draft push that touches what every test reads runs « complet »: the build, the synthetic fixture,
 the sharding, the requirements, the workflow, the warehouses.
