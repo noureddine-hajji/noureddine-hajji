@@ -89,7 +89,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   `SUPTRACKER_STATS_TOKEN` and `SUPTRACKER_ANALYTICS_SALT`, all set by the owner on Vercel.
 
 ## Workflow (how every feature has been shipped)
-1. **Branch.** Work on `claude/vigilant-shannon-dqq1iw`; after each merge, `git merge --ff-only origin/main`.
+1. **Branch.** Work on `claude/vigilant-shannon-dqq1iw`, the ONLY work branch (owner, 2026-12-07: « garder une branche et éviter le bazar »):
+   never a side branch, every PR comes from it; after each merge, `git merge --ff-only origin/main`.
 2. **Check the data first.** Before coding, check what SIES really publishes on real data: units,
    denominators, sums, coverage, edge rows. Many features changed design because of this.
 3. **Implement**, then write `scripts/redteam_<feature>.py`:
@@ -1508,7 +1509,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   list: never shown raw). Escape every stored string with `esc()`. Async renders must check that their
   target element is still the one on the page (navigation races).
 
-## Status (2026-12-06, sprints A5 and A6 started; A4 merged with PR #173)
+## Status (2026-12-07, rule 3.8 in shadow merged with PR #181; sprints A5 and A6 started)
 - **Live in `main`:** every feature of the Layout section above, through PR #173 (sprints A1, A2, A3, A4). Warehouse 75.0 MB
   (campaigns 2022-2025), `rapport_textes.duckdb` 39.6 MB, repository 2.15 GB.
 - **Sprints A5 and A6 (owner, 2026-12-06: « lance a5 et a6 »):** A5 = three test tiers, warehouses out of git (owner's
