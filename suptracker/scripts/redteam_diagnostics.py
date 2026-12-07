@@ -211,6 +211,11 @@ def dg1(c: Ctx):
     readers = [p.name for p in (ROOT / "suptracker").rglob("*") if p.suffix in (".py", ".js") and p.is_file()
                and p.name not in ("robustesse_diagnostics.py", "build.py")
                and re.search(r"r35_diagnostic|import[^\n]*\brobustesse_diagnostics\b", p.read_text(errors="ignore"))]
+    # rule 3.8's shadow module (itself read by the method page only, red team RG1) borrows the Dirichlet concentration of T3, never
+    # the stored diagnostics
+    r38 = ROOT / "suptracker" / "robustesse_regle38.py"
+    if "robustesse_regle38.py" in readers and "r35_diagnostic" not in r38.read_text() and "RD.concentration(" in r38.read_text():
+        readers.remove("robustesse_regle38.py")
     if readers != ["methode_robustesse.py"]:
         bad.append(f"the diagnostics are read outside the method page: {sorted(readers)}")
     jobs, forms, omega = crafted()

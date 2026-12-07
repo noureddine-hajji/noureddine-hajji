@@ -1221,6 +1221,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   ELECTRE Tri-B on profiles FROZEN from main 6776df9 (P10/30/70/90, q/p 5/15 % of b4-b1, λ 0.70, no veto), « Entre X et Y » from the
   pessimistic/optimistic rules on the interval's bounds, which replaces « données insuffisantes »; no entry profiles (not public);
   SHADOW until T1-p and T3 pass: nothing a student reads changes.
+- **Rule 3.8 in shadow (owner, 2026-12-07, pre-registration v3).** `robustesse_regle38.py` (version rm3) runs at build after
+  `robustesse_formation.build(..., trace=outlets)` and `poursuite.build`; `r38_ombre` (page figures) and `r38_detail` (zlib detail)
+  live beside the warehouse; ONLY the method page reads them (nothing a student reads changes). Constants are v3's (red team RG2 reads
+  the frozen text); profiles are FROZEN in value with their digest (a change = a new pre-registration, never an edit); every data gap
+  is in `ECARTS` and printed; a BTS whose Inserjeunes key has several rows gets no figure (`plusieurs_lignes`), never one of them.
+  The page's sentences follow the stored figures (T3 verdict, floor effect measured). Red team `redteam_regle38.py` (RG1-RG14).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's
