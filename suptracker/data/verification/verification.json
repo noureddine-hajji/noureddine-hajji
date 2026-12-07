@@ -124,7 +124,7 @@
       "status": "upstream_inconsistency",
       "sample_violators": [
         "11735",
-        "27461",
+        "31322",
         "23431",
         "2229",
         "11733"
@@ -142,11 +142,11 @@
       "pct_ok": 99.89,
       "status": "upstream_inconsistency",
       "sample_violators": [
-        "35239",
-        "10454",
-        "11252",
-        "9803",
-        "11525"
+        "2406",
+        "31333",
+        "5453",
+        "24929",
+        "25105"
       ]
     },
     {
