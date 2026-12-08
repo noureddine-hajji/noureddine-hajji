@@ -3035,7 +3035,7 @@ async function viewCarte(dArg, mArg) {
       return;
     }
     panel();
-    if (robF) draw(); else drawCards();
+    if (robF) { carteUI.page = 0; draw(); } else drawCards();  // a filter applied late starts again on page 1, as save() (Codex)
   });
 }
 // ---- lot 2 (Claude design guidelines): the summary comes before the detail; details live in tabs ----
