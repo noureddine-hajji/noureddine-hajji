@@ -1,6 +1,8 @@
 # Builds the SupCompass warehouse from the official SIES exports on a GitHub runner
 # and commits it (suptracker/data/suptracker.duckdb + verification report) to the
 # branch it runs on. Vercel redeploys on that push and serves the file read-only.
+# Sprint A5.2: the databases are also published as release assets with their pointer data/entrepot.json
+# (scripts/entrepot.py); suptracker-deploiement.yml deploys from them.
 name: suptracker-data
 on:
   workflow_dispatch:
@@ -153,6 +155,8 @@ jobs:
           # a warning well before the limit: each SIES campaign adds about 8 MB to the warehouse
           test "$size" -lt 85000000 || echo "::warning::warehouse above 85 MB ($size bytes): make room before the next campaign"
       - name: Commit warehouse
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           # Commit only when the SIES inputs or the pipeline code changed: the warehouse
           # is a 40+ MB binary, and an identical rebuild must not grow the git history.
@@ -174,9 +178,14 @@ jobs:
           fi
           echo "$fp" > data/fingerprint.txt
           bash scripts/harvest_fingerprint.sh > data/harvest_fingerprint.txt
+          # sprint A5.2: the three databases are also published as the assets of one release, and the pointer
+          # data/entrepot.json (tag + each file's SHA-256 and size) is committed with them; « entrepot.py recuperer » brings
+          # them back digest-checked. Published BEFORE the commit: a pointer is never committed without its release.
+          python scripts/entrepot.py publier
+          python scripts/entrepot.py verifier
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb data/verification data/fingerprint.txt data/harvest_fingerprint.txt
+          git add data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb data/verification data/fingerprint.txt data/harvest_fingerprint.txt data/entrepot.json
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "Refresh SIES warehouse ($(date -u +%Y-%m-%d))"
           bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile

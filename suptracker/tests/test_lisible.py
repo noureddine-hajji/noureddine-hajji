@@ -4,10 +4,23 @@ admitted, the adjusted reorientation estimate, the masters' jobs line, the appre
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 DB = ROOT / "data" / "suptracker.duckdb"
+
+
+@pytest.fixture
+def real_app(monkeypatch):
+    """The app reads the committed warehouse whatever an earlier file of the same pytest worker left in SUPTRACKER_DB or in the
+    cached connection (CI, 2026-12-08: both API tests read a synthetic warehouse)."""
+    from suptracker import api
+    monkeypatch.setenv("SUPTRACKER_DB", str(DB))
+    api._con.cache_clear()
+    yield api
+    api._con.cache_clear()
 
 
 def test_red_team():
@@ -16,13 +29,13 @@ def test_red_team():
     assert not failed, failed
 
 
-def test_insertion_title_served():
+def test_insertion_title_served(real_app):
     """The BTS insertion block carries the formation's own title (the card prints Inserjeunes' lower-case label as that title)."""
     if not DB.exists():
         return
     import duckdb
     from fastapi.testclient import TestClient
-    from suptracker import api
+    api = real_app
     con = duckdb.connect(str(DB), read_only=True)
     cod = con.execute("""SELECT f.cod_aff_form FROM core.formation_year f WHERE f.fili = 'BTS'
                          AND f.session = (SELECT max(session) FROM core.formation_year) ORDER BY f.cod_aff_form LIMIT 400""").fetchall()
@@ -37,13 +50,13 @@ def test_insertion_title_served():
     raise AssertionError("no BTS with Inserjeunes rows among the first 400")
 
 
-def test_voeux_rows_carry_the_type():
+def test_voeux_rows_carry_the_type(real_app):
     """Mes vœux rows carry the published type (`fili`) the list prints before the filière."""
     if not DB.exists():
         return
     import duckdb
     from fastapi.testclient import TestClient
-    from suptracker import api
+    api = real_app
     con = duckdb.connect(str(DB), read_only=True)
     cods = [r[0] for r in con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session)
         FROM core.formation_year) AND fili IN ('BUT', 'BTS', 'Licence') ORDER BY cod_aff_form LIMIT 3""").fetchall()]

@@ -83,6 +83,18 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   (`VERCEL_GIT_PREVIOUS_SHA`; deployed = under suptracker/ and kept by `.vercelignore`, read with git's matcher from the repository root),
   a preview also when only data/ changed; any doubt BUILDS (`SUPTRACKER_FORCE_BUILD=1` forces). A new ignored folder needs nothing
   more; a file the site needs must never be in .vercelignore. Red team `redteam_vercel_ignore.py` (VI1-VI6).
+- **Databases out of git (sprint A5.2, owner 2026-12-06; step 1 of 2).**
+  - The data workflow publishes the three databases as the assets of ONE release per content
+    (`scripts/entrepot.py publier`, tag `entrepot-<day>-<12 hex>`, never « latest », 60 kept, `miroir-*` never touched). It then
+    commits the pointer `data/entrepot.json` (tag + SHA-256 + size per file), written only after GitHub's stored copy matched.
+  - `entrepot.py recuperer` downloads from github.com only: temporary file, size and digest checked, then renamed. A wrong file is
+    refused and never retried; a cut connection is retried.
+  - `.github/workflows/suptracker-deploiement.yml` (by hand in step 1): fetch + `verifier`, `vercel build`, `vercel deploy
+    --prebuilt` (pinned CLI); production only from main; never on a pull request. One secret, `VERCEL_TOKEN` (the owner's,
+    `docs/deploiement.md`); the team and project ids are written in the workflow.
+  - Step 2, only after the owner saw step 1 deploy production: the databases leave the tree, every workflow and the CI fetch
+    them, Vercel's git deployments stop, the workflow runs on every merge.
+  - Red team `redteam_entrepot.py` (ET1-ET6).
 - **Live version check:** the footer and `GET /api/version` show the commit. Assets carry a
   `?v=<content hash>`.
 - **Analytics** use Upstash Redis (`KV_REST_API_URL` / `KV_REST_API_TOKEN`) plus
