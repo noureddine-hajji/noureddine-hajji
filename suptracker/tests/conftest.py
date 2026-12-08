@@ -10,7 +10,11 @@ file, every phase summed, workers together): the table is refreshed from those l
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
+
+import pytest
 
 DURATIONS = Path(__file__).with_name("durations.json")
 DEFAULT = 120.0
@@ -29,6 +33,31 @@ def pytest_terminal_summary(terminalreporter, config):
     """With --shard (the CI): one line of measured seconds per file, read back to refresh tests/durations.json."""
     if config.getoption("--shard", None) and _SECONDS:
         terminalreporter.write_line("measured-durations " + json.dumps({k: round(v) for k, v in sorted(_SECONDS.items())}))
+
+
+def _forget_warehouse():
+    """Drop the app's cached connection and map layer, if the app was imported: the next request reads SUPTRACKER_DB again."""
+    api = sys.modules.get("suptracker.api")
+    if api is not None:
+        api._con.cache_clear()
+    carte = sys.modules.get("suptracker.carte")
+    if carte is not None:
+        carte._COUCHE.clear()
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _same_warehouse_per_file():
+    """Each test FILE starts and ends with the warehouse it found (CI, 2026-12-08: several red teams set SUPTRACKER_DB and keep
+    the app's connection on their warehouse; with --dist loadfile the next file of the same worker read a synthetic warehouse,
+    and test_clair / test_lisible failed or passed by shard order)."""
+    old = os.environ.get("SUPTRACKER_DB")
+    _forget_warehouse()
+    yield
+    if old is None:
+        os.environ.pop("SUPTRACKER_DB", None)
+    else:
+        os.environ["SUPTRACKER_DB"] = old
+    _forget_warehouse()
 
 
 def pytest_addoption(parser):
