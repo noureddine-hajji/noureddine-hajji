@@ -503,8 +503,14 @@ def vt9(c: Ctx):
         "zones beside the layer": "const zonesP = Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ));" in view
                                   and "coucheP.then(() => Promise.all(" not in view,
         "details after the zones with a profile": "(ok ? zonesP.catch(() => null) : Promise.resolve()).then(() => loadDetails(C))" in view,
-        "badges with the layer, not before the heading": "await recoP" not in view
-                                                         and "Promise.all([coucheP, carteLeaflet().catch(() => null), recoP.catch(() => null), absLoad()])" in view,
+        # 2026-12-08: the badges (131 KB) shared the phone's slow line with the layer and the list went past 9 s: asked after it,
+        # never awaited before the first draw, the cards redrawn when they come and a kept robustesse filter applied again
+        "badges after the list, never awaited": "recoP" not in view and "await recoLoad" not in view
+                                                and "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);" in view
+                                                and "if (!robReady()) recoLoad().then((R) => {" in view
+                                                and view.index("if (!robReady()) recoLoad().then((R) => {") > view.index("\n  panel();\n  draw();\n"),
+        "a kept robustesse filter filters again": "if (robF) draw(); else drawCards();" in view
+                                                  and "const robF = (F.robn || []).length > 0" in view,
         "bounds read once per draw": "vb = carteUI.map && carteUI.map.getBounds();" in view and "getBounds().contains" not in view,
         "the sort by rank": "|| byName(a, b));" in view and "const rank = carteNameRank(C)" in view,
     }
@@ -779,7 +785,10 @@ def mutants():
     page_mut("the zones wait for the layer again", "const zonesP = Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ));",
              "const zonesP = coucheP.then(() => Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ)), () => []);", {"VT9"})
     page_mut("the details race the zones", "(ok ? zonesP.catch(() => null) : Promise.resolve()).then(() => loadDetails(C))", "loadDetails(C)", {"VT9"})
-    page_mut("the badges delay the heading again", '  const FAC = await api("/api/carte");\n', '  const FAC = await api("/api/carte");\n  await recoP;\n', {"VT9"})
+    page_mut("the badges delay the heading again", '  const FAC = await api("/api/carte");\n', '  const FAC = await api("/api/carte");\n  await recoLoad();\n', {"VT9"})
+    page_mut("the badges awaited with the layer again", "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);",
+             "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), recoLoad().catch(() => null), absLoad()]);", {"VT9"})
+    page_mut("a kept robustesse filter left unapplied", "if (robF) draw(); else drawCards();", "drawCards();", {"VT9"})
     page_mut("the panel filters once per option again", "const n = facets[gr].get(o);",
              "const n = carteFilter(base, F, gr, kw).filter((f) => carteHas(f, gr, o)).length;", {"VT9"})
     page_mut("Mes vœux asks the same query again", "const req = profileBar.key === qs.toString() && profileBar.req ? profileBar.req : api(`/api/voeux?${qs}`);",

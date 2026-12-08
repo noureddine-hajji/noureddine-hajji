@@ -651,7 +651,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (Pixel 5, CPU x4, slow 4G): list < 9 s, zones < 15 s (VT6, `--browser`). Red team `redteam_vitesse.py` (VT1-VT8).
 - **Speed on a phone (sprint Vitesse, owner 2026-11-16).** Search page counts: `carteFacets`, ONE pass (equal to `carteFilter`
   option by option; never a filter per option again); folded names cached (`carteText`); the sort by name = the per-layer rank
-  of one `FR_COLL` (`carteNameRank`, equal names share a rank). Zones asked beside the layer; with a profile the details wait
+  of one `FR_COLL` (`carteNameRank`, equal names share a rank). Zones asked beside the layer; the cards' badges (`/api/reconnaissance`) are asked after it and never awaited before the first draw (2026-12-08, VT6 list 9.3-10.1 -> 7.7-8.4 s): the cards are redrawn when they come, the panel then too unless the zones' redraw is still due or the phone's « Filtrer » is folded (redrawn on opening); with a profile the details wait
   for the zones; the badges never delay the heading. Brotli bodies of the parameter-less heavy answers (layer base/details,
   `/api/reconnaissance`) are built ONCE at build (`precomp.py`, brotli in requirements-pipeline only, never at serve time),
   stored in rapport_textes.duckdb under the SHA-256 of the exact JSON, served only when that digest matches and the browser
