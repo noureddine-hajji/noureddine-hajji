@@ -718,27 +718,54 @@ détectable :</p>
     v = r["verdict"]                    # written by scripts/t1_essai.py with robustesse_t1p.verdict (numpy stays off the site)
     if v not in ("réussi", "raté", "non concluant") or (e["non_concluant"] and v != "non concluant"):
         raise ValueError(f"T1-p: verdict {v!r} disagrees with the published minimum detectable effect")
+    ordre = [k for k in T1P_NOMS if k in h4["concurrents"]]
+
+    def liste(ks):
+        n = [esc(T1P_NOMS[k]) for k in ks]
+        return n[0] if len(n) == 1 else ", ".join(n[:-1]) + " et " + n[-1]
     rows = "".join(
         f'<tr><th scope="row" data-label="Concurrent">{esc(T1P_NOMS[k])}</th>'
         f'<td data-label="Gain mesuré">{_gain(c["gain"])}</td>'
-        f'<td data-label="5e centile">{_gain(c["gain_p5"])}</td>'
-        f'<td data-label="Écart de rangs (5e centile)">{fr(c["ecart_rangs_p5"], 2)}</td></tr>'
-        for k, c in h4["concurrents"].items())
-    cal = (f"<p>Calage : {pct(h4['couverture_50']['part'])} des familles dans l'intervalle à 50 %, "
-           f"{pct(h4['couverture_80']['part'])} dans celui à 80 %. "
-           + ("Le calage n'est pas rejeté." if h4["calage_ok"] else "Le calage est rejeté.") + "</p>")
-    sec = []
-    for h, titre in (("9", "de 2014-2015 à 2023-2024"), ("6", "de 2014-2015 à 2020-2021, années de Covid")):
+        f'<td data-label="Gain au pire (5 % des tirages)">{_gain(c["gain_p5"])}</td>'
+        f'<td data-label="Ordre des métiers">{"pas moins bon" if c["rangs_ok"] else "pas prouvé"}</td></tr>'
+        for k in ordre for c in [h4["concurrents"][k]])
+    bat = [k for k in ordre if h4["concurrents"][k]["gain_ok"]]
+    pas = [k for k in ordre if not h4["concurrents"][k]["gain_ok"]]
+    phrases = []
+    if bat:
+        phrases.append(f"Le module prévoit mieux que {liste(bat)} : son gain reste positif dans au moins 95 % des tirages.")
+    if pas:
+        phrases.append(f"Contre {liste(pas)}, l'écart n'est pas sûr : le gain peut être nul ou négatif.")
+    cal = []
+    for nom, nominal in (("couverture_50", 0.5), ("couverture_80", 0.8)):
+        x = h4[nom]
+        sens = "" if not x["rejetee"] else (" : ses fourchettes sont trop larges" if x["part"] > nominal else
+                                           " : ses fourchettes sont trop étroites")
+        cal.append(f"{pct(x['part'])} des familles tombent dans sa fourchette à {pct(nominal)}{sens}")
+    cal_txt = (f"<p>Justesse des fourchettes du module : {cal[0]} ; {cal[1]}. "
+               + ("Elle n'est pas rejetée." if h4["calage_ok"] else "Elle est rejetée.") + "</p>")
+    autres = []
+    for h, titre in (("6", "Jusqu'en 2020-2021 (Covid)"), ("9", "Jusqu'en 2023-2024")):
         x = r["horizons"].get(h)
         if x:
-            sec.append(f"<li>{esc(titre)} : gain de {', '.join(f'{_gain(c['gain'])} contre {esc(T1P_NOMS[k])}' for k, c in x['concurrents'].items())}.</li>")
-    return out + f"""<p>Résultat : <strong>{esc(v)}</strong>. Sur la période principale, la règle de succès est
-{"remplie" if r["regle_h4"] else "manquée"}.</p>
+            autres.append((titre, x))
+    head = "".join(f'<th scope="col">{esc(t)}</th>' for t, _x in autres)
+    sec = "".join(f'<tr><th scope="row" data-label="Concurrent">{esc(T1P_NOMS[k])}</th>'
+                  + "".join(f'<td data-label="{esc(t)}">{_gain(x["concurrents"][k]["gain"])} '
+                            f'(au pire {_gain(x["concurrents"][k]["gain_p5"])})</td>' for t, x in autres) + "</tr>"
+                  for k in ordre)
+    return out + f"""<p>Résultat : <strong>{esc(v)}</strong>. Sur la période principale, de 2014-2015 à 2018-2019, la règle de
+succès est {"remplie" if r["regle_h4"] else "manquée"}.</p>
+<p>{" ".join(phrases)}</p>
 <div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
-<th scope="col">Gain mesuré</th><th scope="col">5e centile</th><th scope="col">Écart de rangs (5e centile)</th></tr></thead>
+<th scope="col">Gain mesuré</th><th scope="col">Gain au pire (5 % des tirages)</th><th scope="col">Ordre des métiers</th></tr></thead>
 <tbody>{rows}</tbody></table></div>
-{cal}
-<details class="more-card"><summary>Les autres périodes, hors règle de succès</summary><ul>{"".join(sec)}</ul></details>"""
+{cal_txt}
+<p>Le gain compare l'erreur des prévisions, loi entière comprise (score CRPS). « Ordre des métiers » dit si le module classe les
+familles au moins presque aussi bien que le concurrent.</p>
+<details class="more-card"><summary>Les autres périodes, hors règle de succès</summary>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>{head}</tr></thead>
+<tbody>{sec}</tbody></table></div></details>"""
 
 
 def page() -> str:

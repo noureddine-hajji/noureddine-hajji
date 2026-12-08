@@ -4425,6 +4425,21 @@ then scores them on h = 4 (2018-2019, the rule), h = 9 (2023-2024) and the Covid
 rule. `scripts/t1_essai.py` runs it ONCE, only when `EMPREINTE_EDM` is the digest of `docs/robustesse/edm-t1p.json`, and writes
 `docs/robustesse/t1p-resultat.json` with its verdict; the method page section « Le test sur le passé (T1-p) » reads both files.
 
+**The minimum detectable effect, published (2026-12-08).** One run of `scripts/t1_edm.py` (1,000 repetitions, seed 2027, years
+2004-2015 only; within-domain correlation 0.11): trend 11.9 %, Métiers 2022 15.3 %, equal weights 18.2 %, rebuilt reference 18.8 %.
+The largest is above 15 %: T1-p is « non concluant » before anything after 2015 is read. Against three competitors the test already
+succeeds in 87-95 % of the simulations with NO skill added (the simulated employment follows its trend, which the module reads): the
+effect measures their weakness in that world more than the test's power, and the method page says so. The file's SHA-256 is
+`robustesse_t1.EMPREINTE_EDM` (its own commit), which opened the years after 2015.
+
+**The test, run once (2026-12-08).** `docs/robustesse/t1p-resultat.json`, verdict « non concluant ». Main horizon (2014-2015 to
+2018-2019, 86 families): CRPS gain of the module +11.1 % against the prolonged trend (5th percentile +5.7 %) and +8.2 % against
+Métiers 2022 alone (+3.9 %): both beaten; +6.6 % against equal weights (−0.5 %) and +0.9 % against the published formula rebuilt with
+the 2015 sources (−7.7 %): not shown. Rank non-inferiority holds against the first two, not the last two. Calibration rejected: 62 %
+of the families fall in the 50 % interval (too wide), 86 % in the 80 % one. Published outside the rule: to 2020-2021 the module beats
+the trend, Métiers 2022 and equal weights; to 2023-2024 the trend and equal weights. Reading: the demand module adds nothing sure
+over the published formula fed with the same era sources; it beats naive forecasts. Red team TQ12 reproduces the file exactly.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

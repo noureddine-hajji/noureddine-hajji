@@ -1,0 +1,426 @@
+{
+ "domaines": 22,
+ "edm_empreinte": "27a9acb6a180e5ac702af1f748a8c8da2f88011d61c6f7e986a59510f986881f",
+ "familles": 86,
+ "graine": 2027,
+ "horizons": {
+  "4": {
+   "absentes": [],
+   "annees": [
+    2018,
+    2019
+   ],
+   "calage_ok": false,
+   "concurrents": {
+    "metiers2022": {
+     "auc_recul": 0.6702,
+     "brier_recul": 0.247,
+     "crps_moyen": 0.06651,
+     "ecart_rangs": 0.1052,
+     "ecart_rangs_p5": 0.0377,
+     "familles": 86,
+     "gain": 0.08243,
+     "gain_intervalle_90": [
+      0.03875,
+      0.12731
+     ],
+     "gain_ok": true,
+     "gain_p5": 0.03875,
+     "rangs_ok": true,
+     "spearman": 0.4226,
+     "spearman_module": 0.5278,
+     "tirages_rangs_indefinis": 0
+    },
+    "poids_egaux": {
+     "auc_recul": 0.7285,
+     "brier_recul": 0.2225,
+     "crps_moyen": 0.06533,
+     "ecart_rangs": 0.0297,
+     "ecart_rangs_p5": -0.0734,
+     "familles": 86,
+     "gain": 0.06584,
+     "gain_intervalle_90": [
+      -0.00502,
+      0.12752
+     ],
+     "gain_ok": false,
+     "gain_p5": -0.00502,
+     "rangs_ok": false,
+     "spearman": 0.4981,
+     "spearman_module": 0.5278,
+     "tirages_rangs_indefinis": 0
+    },
+    "reference": {
+     "auc_recul": 0.7308,
+     "brier_recul": 0.2226,
+     "crps_moyen": 0.06156,
+     "ecart_rangs": 0.0085,
+     "ecart_rangs_p5": -0.0886,
+     "familles": 86,
+     "gain": 0.00863,
+     "gain_intervalle_90": [
+      -0.07728,
+      0.07237
+     ],
+     "gain_ok": false,
+     "gain_p5": -0.07728,
+     "rangs_ok": false,
+     "spearman": 0.5192,
+     "spearman_module": 0.5278,
+     "tirages_rangs_indefinis": 0
+    },
+    "tendance": {
+     "auc_recul": 0.7011,
+     "brier_recul": 0.237,
+     "crps_moyen": 0.06866,
+     "ecart_rangs": 0.2091,
+     "ecart_rangs_p5": 0.093,
+     "familles": 86,
+     "gain": 0.11108,
+     "gain_intervalle_90": [
+      0.05655,
+      0.16869
+     ],
+     "gain_ok": true,
+     "gain_p5": 0.05655,
+     "rangs_ok": true,
+     "spearman": 0.3187,
+     "spearman_module": 0.5278,
+     "tirages_rangs_indefinis": 0
+    }
+   },
+   "couverture_50": {
+    "intervalle": [
+     0.50602,
+     0.71765
+    ],
+    "part": 0.6163,
+    "rejetee": true
+   },
+   "couverture_80": {
+    "intervalle": [
+     0.79012,
+     0.92771
+    ],
+    "part": 0.8605,
+    "rejetee": false
+   },
+   "familles_lues": 86,
+   "module": {
+    "auc_recul": 0.7477,
+    "brier_recul": 0.217,
+    "crps_moyen": 0.06103,
+    "deciles": [
+     -0.0626,
+     -0.0292,
+     -0.0364,
+     0.0155,
+     -0.0119,
+     0.0366,
+     0.0406,
+     0.0696,
+     0.1143,
+     0.1246
+    ],
+    "pit": [
+     4,
+     4,
+     8,
+     6,
+     11,
+     13,
+     10,
+     14,
+     8,
+     8
+    ],
+    "spearman": 0.5278
+   },
+   "regle": false
+  },
+  "6": {
+   "absentes": [],
+   "annees": [
+    2020,
+    2021
+   ],
+   "calage_ok": true,
+   "concurrents": {
+    "metiers2022": {
+     "auc_recul": 0.6718,
+     "brier_recul": 0.2577,
+     "crps_moyen": 0.08873,
+     "ecart_rangs": 0.0812,
+     "ecart_rangs_p5": 0.0118,
+     "familles": 86,
+     "gain": 0.10056,
+     "gain_intervalle_90": [
+      0.04417,
+      0.16392
+     ],
+     "gain_ok": true,
+     "gain_p5": 0.04417,
+     "rangs_ok": true,
+     "spearman": 0.4807,
+     "spearman_module": 0.5619,
+     "tirages_rangs_indefinis": 0
+    },
+    "poids_egaux": {
+     "auc_recul": 0.7114,
+     "brier_recul": 0.2369,
+     "crps_moyen": 0.08924,
+     "ecart_rangs": 0.0851,
+     "ecart_rangs_p5": -0.0203,
+     "familles": 86,
+     "gain": 0.10568,
+     "gain_intervalle_90": [
+      0.01018,
+      0.18473
+     ],
+     "gain_ok": true,
+     "gain_p5": 0.01018,
+     "rangs_ok": true,
+     "spearman": 0.4768,
+     "spearman_module": 0.5619,
+     "tirages_rangs_indefinis": 0
+    },
+    "reference": {
+     "auc_recul": 0.7367,
+     "brier_recul": 0.2262,
+     "crps_moyen": 0.08241,
+     "ecart_rangs": 0.0261,
+     "ecart_rangs_p5": -0.0603,
+     "familles": 86,
+     "gain": 0.03157,
+     "gain_intervalle_90": [
+      -0.07138,
+      0.10597
+     ],
+     "gain_ok": false,
+     "gain_p5": -0.07138,
+     "rangs_ok": false,
+     "spearman": 0.5358,
+     "spearman_module": 0.5619,
+     "tirages_rangs_indefinis": 0
+    },
+    "tendance": {
+     "auc_recul": 0.7167,
+     "brier_recul": 0.2567,
+     "crps_moyen": 0.09323,
+     "ecart_rangs": 0.1852,
+     "ecart_rangs_p5": 0.0724,
+     "familles": 86,
+     "gain": 0.14402,
+     "gain_intervalle_90": [
+      0.07621,
+      0.22913
+     ],
+     "gain_ok": true,
+     "gain_p5": 0.07621,
+     "rangs_ok": true,
+     "spearman": 0.3767,
+     "spearman_module": 0.5619,
+     "tirages_rangs_indefinis": 0
+    }
+   },
+   "couverture_50": {
+    "intervalle": [
+     0.41414,
+     0.71622
+    ],
+    "part": 0.5581,
+    "rejetee": false
+   },
+   "couverture_80": {
+    "intervalle": [
+     0.72289,
+     0.91765
+    ],
+    "part": 0.8256,
+    "rejetee": false
+   },
+   "familles_lues": 86,
+   "module": {
+    "auc_recul": 0.7449,
+    "brier_recul": 0.2225,
+    "crps_moyen": 0.07981,
+    "deciles": [
+     -0.0563,
+     -0.0488,
+     -0.0411,
+     0.0219,
+     0.0064,
+     0.0442,
+     0.0811,
+     0.1345,
+     0.1702,
+     0.1793
+    ],
+    "pit": [
+     3,
+     5,
+     1,
+     5,
+     13,
+     12,
+     14,
+     11,
+     10,
+     12
+    ],
+    "spearman": 0.5619
+   },
+   "regle": false
+  },
+  "9": {
+   "absentes": [],
+   "annees": [
+    2023,
+    2024
+   ],
+   "calage_ok": true,
+   "concurrents": {
+    "metiers2022": {
+     "auc_recul": 0.7475,
+     "brier_recul": 0.2442,
+     "crps_moyen": 0.1202,
+     "ecart_rangs": 0.0346,
+     "ecart_rangs_p5": -0.0289,
+     "familles": 86,
+     "gain": 0.06381,
+     "gain_intervalle_90": [
+      -0.01113,
+      0.14184
+     ],
+     "gain_ok": false,
+     "gain_p5": -0.01113,
+     "rangs_ok": true,
+     "spearman": 0.605,
+     "spearman_module": 0.6395,
+     "tirages_rangs_indefinis": 0
+    },
+    "poids_egaux": {
+     "auc_recul": 0.7311,
+     "brier_recul": 0.2388,
+     "crps_moyen": 0.12905,
+     "ecart_rangs": 0.0802,
+     "ecart_rangs_p5": -0.0088,
+     "familles": 86,
+     "gain": 0.12796,
+     "gain_intervalle_90": [
+      0.03583,
+      0.21118
+     ],
+     "gain_ok": true,
+     "gain_p5": 0.03583,
+     "rangs_ok": true,
+     "spearman": 0.5594,
+     "spearman_module": 0.6395,
+     "tirages_rangs_indefinis": 0
+    },
+    "reference": {
+     "auc_recul": 0.7457,
+     "brier_recul": 0.233,
+     "crps_moyen": 0.11861,
+     "ecart_rangs": 0.0396,
+     "ecart_rangs_p5": -0.0317,
+     "familles": 86,
+     "gain": 0.05126,
+     "gain_intervalle_90": [
+      -0.05356,
+      0.13044
+     ],
+     "gain_ok": false,
+     "gain_p5": -0.05356,
+     "rangs_ok": true,
+     "spearman": 0.6,
+     "spearman_module": 0.6395,
+     "tirages_rangs_indefinis": 0
+    },
+    "tendance": {
+     "auc_recul": 0.6745,
+     "brier_recul": 0.2777,
+     "crps_moyen": 0.13791,
+     "ecart_rangs": 0.2202,
+     "ecart_rangs_p5": 0.1079,
+     "familles": 86,
+     "gain": 0.18402,
+     "gain_intervalle_90": [
+      0.12555,
+      0.24981
+     ],
+     "gain_ok": true,
+     "gain_p5": 0.12555,
+     "rangs_ok": true,
+     "spearman": 0.4194,
+     "spearman_module": 0.6395,
+     "tirages_rangs_indefinis": 0
+    }
+   },
+   "couverture_50": {
+    "intervalle": [
+     0.34568,
+     0.54118
+    ],
+    "part": 0.4419,
+    "rejetee": false
+   },
+   "couverture_80": {
+    "intervalle": [
+     0.67089,
+     0.87179
+    ],
+    "part": 0.7791,
+    "rejetee": false
+   },
+   "familles_lues": 86,
+   "module": {
+    "auc_recul": 0.7548,
+    "brier_recul": 0.2215,
+    "crps_moyen": 0.11253,
+    "deciles": [
+     -0.0957,
+     -0.0883,
+     -0.0746,
+     0.0592,
+     0.0016,
+     0.0969,
+     0.163,
+     0.2289,
+     0.2821,
+     0.2522
+    ],
+    "pit": [
+     3,
+     6,
+     3,
+     6,
+     4,
+     13,
+     9,
+     9,
+     17,
+     16
+    ],
+    "spearman": 0.6395
+   },
+   "regle": false
+  }
+ },
+ "module": {
+  "sigma": 0.09,
+  "tau": 0.065,
+  "theta": [
+   -0.02159,
+   0.21366,
+   0.50175,
+   -0.07149,
+   0.01332
+  ]
+ },
+ "preenregistrement": "v5",
+ "regle_h4": false,
+ "tirages_bootstrap": 10000,
+ "verdict": "non concluant",
+ "version": "t1-1"
+}

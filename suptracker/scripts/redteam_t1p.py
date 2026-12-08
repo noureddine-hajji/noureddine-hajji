@@ -23,7 +23,8 @@
       medians (expanded samples, average ranks), the module's 50 % / 80 % coverage and its 97.5 % intervals, AUC, Brier, PIT,
       deciles, the rule and the verdict (« non concluant » whenever the published MDE says so)
   TQ12 the method page prints the published files as they are, says « non concluant » exactly when the effect does, refuses a
-      verdict that disagrees with it; neither the page nor robustesse_t1 imports numpy (absent from the site's requirements)
+      verdict that disagrees with it; neither the page nor robustesse_t1 imports numpy (absent from the site's requirements);
+      real mode: the published result is reproduced exactly, its verdict is the rule's, it names the published effect's digest
 """
 from __future__ import annotations
 
@@ -582,8 +583,10 @@ def tq12(c: Ctx):
                 zero = re.search(r"Contre ([^<]*?), le test réussit déjà", h)
                 if not zero or zero.group(1) != " et ".join(M.esc(M.T1P_NOMS[k]) for k in ("metiers2022", "poids_egaux")):
                     bad.append(f"edm {edm}: competitors beaten with no skill {zero.group(1) if zero else None}")
-            cc = {k: {"gain": 0.02, "gain_p5": -0.01, "ecart_rangs_p5": -0.02} for k in c.P.CONCURRENTS}
-            hz = {"concurrents": cc, "couverture_50": {"part": 0.5}, "couverture_80": {"part": 0.79}, "calage_ok": True}
+            cc = {k: {"gain": 0.02, "gain_p5": -0.01, "ecart_rangs_p5": -0.02, "gain_ok": k == "tendance", "rangs_ok": True}
+                  for k in c.P.CONCURRENTS}
+            hz = {"concurrents": cc, "couverture_50": {"part": 0.62, "rejetee": True},
+                  "couverture_80": {"part": 0.79, "rejetee": False}, "calage_ok": False}
             res = {"horizons": {"4": hz, "9": hz, "6": hz}, "regle_h4": False, "verdict": "réussi"}
             (Path(d) / "t1p-resultat.json").write_text(_json.dumps(res))
             try:
@@ -593,10 +596,24 @@ def tq12(c: Ctx):
                 pass
             (Path(d) / "t1p-resultat.json").write_text(_json.dumps({**res, "verdict": "non concluant"}))
             h = M.t1p_html()
-            if "<strong>non concluant</strong>" not in h or "manquée" not in h or "2,0 %" not in h or "−1,0 %" not in h:
-                bad.append("result table")
+            txt = re.sub(r"\s+", " ", h)
+            want = ("<strong>non concluant</strong>", "manquée", "2,0 %", "−1,0 %", "trop larges", "Elle est rejetée",
+                    f"mieux que {M.esc(M.T1P_NOMS['tendance'])} :", "Contre « Les métiers en 2022 » seul,")
+            if [w for w in want if w not in txt]:
+                bad.append(f"result text {[w for w in want if w not in txt]}")
     finally:
         M.T1P_DIR = old
+    if c.real and (old / "t1p-resultat.json").exists():
+        # the published result: reproducible, its verdict the rule's, the effect it names the published one
+        import hashlib
+        r = _json.loads((old / "t1p-resultat.json").read_text())
+        e = _json.loads((old / "edm-t1p.json").read_text())
+        d, e2 = real_data()
+        again = _json.loads(_json.dumps(c.P.essai(d, e2)))
+        same = {k: v for k, v in r.items() if k not in ("verdict", "edm_empreinte")} == again
+        if not same or r["verdict"] != c.P.verdict(r, e) or r["edm_empreinte"] != hashlib.sha256(
+                (old / "edm-t1p.json").read_bytes()).hexdigest() or r["edm_empreinte"] != c.P.T.EMPREINTE_EDM:
+            bad.append(f"published result: reproduced {same}, verdict {r['verdict']}")
     return not bad, f"wrong {bad}"
 
 
