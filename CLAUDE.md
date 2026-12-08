@@ -89,8 +89,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
     commits the pointer `data/entrepot.json` (tag + SHA-256 + size per file), written only after GitHub's stored copy matched.
   - `entrepot.py recuperer` downloads from github.com only: temporary file, size and digest checked, then renamed. A wrong file is
     refused and never retried; a cut connection is retried.
-  - `.github/workflows/suptracker-deploiement.yml` (by hand in step 1): fetch + `verifier`, `vercel build`, `vercel deploy
-    --prebuilt` (pinned CLI); production only from main; never on a pull request. One secret, `VERCEL_TOKEN` (the owner's,
+  - `.github/workflows/suptracker-deploiement.yml` (by hand in step 1): fetch + `verifier`, delete what .vercelignore drops
+    (`bundle.py --elaguer`: `vercel build` on a runner packs EVERY file, the first run hit 521.88 MB of 500), pinned uv (the Python
+    builder needs it), `vercel build`, `vercel deploy --prebuilt` (pinned CLI); production only from main; never on a pull request. One secret, `VERCEL_TOKEN` (the owner's,
     `docs/deploiement.md`); the team and project ids are written in the workflow.
   - Step 2, only after the owner saw step 1 deploy production: the databases leave the tree, every workflow and the CI fetch
     them, Vercel's git deployments stop, the workflow runs on every merge.

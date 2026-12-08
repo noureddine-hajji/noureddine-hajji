@@ -64,6 +64,12 @@ jobs:
         run: |
           python scripts/entrepot.py recuperer
           python scripts/entrepot.py verifier
+      # `vercel build` on a runner packs EVERY file of the project's folder: .vercelignore applies only to a git
+      # deployment's upload (first run, 2026-12-08: 521.88 MB for Vercel's 500). Delete what it drops, the scripts included.
+      - name: Leave out what .vercelignore drops
+        if: steps.secrets.outputs.ok == 'true'
+        working-directory: suptracker
+        run: python scripts/bundle.py --elaguer
       - name: Build and deploy
         id: deploy
         if: steps.secrets.outputs.ok == 'true'
@@ -71,6 +77,8 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           PRODUCTION: ${{ inputs.production }}
         run: |
+          # the Python builder installs the serving libraries with uv (first run: « uv is required but was not found »)
+          pip install uv==0.13.10
           npm install -g vercel@66.5.0
           if [ "$PRODUCTION" = "true" ]; then env=production; flag=--prod; else env=preview; flag=; fi
           # the project's settings (root directory suptracker, FastAPI preset) come from Vercel; run from the repository root

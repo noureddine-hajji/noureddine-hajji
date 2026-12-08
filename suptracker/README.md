@@ -6958,7 +6958,9 @@ the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The
     again (4 tries). A file that already matches is not downloaded.
   - `verifier`: exits 1 when a local file differs from the pointer.
 - `.github/workflows/suptracker-deploiement.yml`, started by hand for now:
-  - fetches and checks the databases, then `vercel build` on the runner and `vercel deploy --prebuilt` (no Vercel build minute);
+  - fetches and checks the databases, deletes every file `.vercelignore` drops (`python scripts/bundle.py --elaguer`: on a
+    runner `vercel build` packs the whole folder, the ignore file applies only to a git upload), installs a pinned `uv` (Vercel's
+    Python builder needs it), then `vercel build` on the runner and `vercel deploy --prebuilt` (no Vercel build minute);
   - pins the CLI (`vercel@66.5.0`);
   - deploys production only from `main` (« production » ticked), otherwise a preview that `suptracker-apercu` then checks;
   - never runs on a pull request event;
