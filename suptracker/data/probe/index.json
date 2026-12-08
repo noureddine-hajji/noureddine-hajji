@@ -1,8 +1,8 @@
 [
   {
-    "url": "https://web.archive.org/web/2025id_/https://www.ove-national.education.fr/wp-content/uploads/2024/03/OVE-BROCHURE-REPERES-CDV2023-1.pdf",
-    "file": "OVE-BROCHURE-REPERES-CDV2023-1.pdf",
-    "bytes": 1897768,
-    "sha256": "c39aff73dd47ef2d2173fc6ce76d0876dded44a9e978c5142d475e5cbf44dc07"
+    "url": "https://data.enseignementsup-recherche.gouv.fr/api/explore/v2.1/catalog/datasets/fr-esr-principaux-diplomes-et-formations-prepares-etablissements-publics/exports/json?select=libelle_intitule_1%2Cgd_disciscipline_lib%2Cdiscipline_lib%2Csect_disciplinaire_lib%2Csum%28effectif%29+as+effectif%2Ccount%28%2A%29+as+lignes&where=typ_diplome_lib+%3D+%22Licence+LMD%22+and+rentree+%3D+%222024%22&group_by=libelle_intitule_1%2Cgd_disciscipline_lib%2Cdiscipline_lib%2Csect_disciplinaire_lib",
+    "file": "json",
+    "bytes": 49144,
+    "sha256": "142086d62e8c2c7c0b17cedcb2133906499cfb0dd7be16baedeb5adb9126bcba"
   }
 ]

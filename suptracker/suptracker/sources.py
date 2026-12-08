@@ -268,6 +268,15 @@ SOURCES = (
      "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
      "role": "résultat du test rétrospectif T1-p (emploi par famille et par année) ; « Qualité de l'emploi » : part de CDI et salaire médian 2023-2025 par famille, lus seuls (jamais les effectifs ni 2003-2005) par la lecture par les métiers du pré-enregistrement v4, en ombre ; les autres classeurs sont gardés pour contexte, non utilisés",
      "licence": LICENCE_OUVERTE, "url": "https://dares.travail-emploi.gouv.fr/donnees/les-portraits-statistiques-des-metiers"},
+    # pre-registration v4, section 5 (owner, 2026-12-07): the ministry's own discipline of each licence title, read once through the
+    # data workflow's probe (the SIES host is blocked in the sandbox); it documents the licence rules and is red team EM15's oracle.
+    {"key": "sise_licence_disciplines", "title": "Principaux diplômes et formations préparés dans les établissements publics : discipline de chaque intitulé de licence LMD (rentrée 2024)",
+     "producer": "MESR-SIES", "access": "owner_upload", "file_glob": "sies_licence_disciplines_2024.json",
+     "granularity": "intitulé de licence LMD × grande discipline, discipline, secteur disciplinaire (effectifs inscrits, rentrée 2024)",
+     "keys": ("libelle_intitule_1",), "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
+     "role": "contrôle croisé : la discipline officielle des licences publiques sans discipline B1, base des règles de rattachement validées par le propriétaire (pré-enregistrement v4, section 5) ; export lu par la sonde du workflow de données (typ_diplome_lib = « Licence LMD », rentree = 2024)",
+     "licence": LICENCE_OUVERTE,
+     "url": "https://data.enseignementsup-recherche.gouv.fr/explore/dataset/fr-esr-principaux-diplomes-et-formations-prepares-etablissements-publics/"},
     # backtest T1-p, vintage material (owner upload, 2026-12-07): forecasts and exposure studies as they stood around the 2015
     # origin, and Eurostat's employment by age x ISCO-08 (pre-registration v1: a control of T2). Kept for reference; no code reads them yet.
     {"key": "t1_previsions_2015", "title": "Prévision d'époque pour l'origine 2015 : France Stratégie et Dares, « Les métiers en 2022 » (avril 2015), créations nettes et postes à pourvoir par famille FAP-87",

@@ -4292,7 +4292,7 @@ Public licences without a B1 discipline are linked only by one owner-validated r
 Module `robustesse_emprunts.py` (version rm4) runs at build right after rule 3.8, with the same outlets. `r4_ombre` (page figures) and
 `r4_detail` (zlib detail per formation and per test) live beside the warehouse; only the method page reads them. Red team
 `scripts/redteam_emprunts.py` (EM1-EM14: own re-derivations of « Entre », the ranks, the peers, the school types and criteria, the
-Dares guard on a crafted workbook, the tests recomputed from their detail on real data, 26 seeded bugs).
+Dares guard on a crafted workbook, the tests recomputed from their detail on real data, the licence rules (EM15), 34 seeded bugs).
 
 First build (2026-12-07, main's warehouse):
 
@@ -4302,7 +4302,8 @@ First build (2026-12-07, main's warehouse):
 | School, own InserSup row | 300 |
 | BTS, borrowed from its peers | 1,723 |
 | Through its jobs | 0 |
-| **With a shadow level** | **7,358 of 14,252** |
+| Licence linked by an owner-validated rule (added 2026-12-07, below) | 78 |
+| **With a shadow level** | **7,436 of 14,252** |
 
 - **BTS control passed.** 1,341 classed BTS have ≥ 3 peers (772 in the académie, 196 in the region, 373 in France). Widths: ± 18.0
   points of continuation, ± 13.7 of stable employment. « Entre X et Y » contains the own class for 87.9 % of them; the naive label for
@@ -4312,7 +4313,23 @@ First build (2026-12-07, main's warehouse):
 - **Bac + 5 profiles** come from 286 base schools (promotions 2019-2021). They were frozen in the module with their digest
   (`9812f0b0…`) before any school class was read. Their four criterion-3 thresholds are equal: criterion 3 does not separate the
   schools, and the page says so.
-- **Still without a level: 6,894.** Job test failed for their level 3,718; no exit level (CPGE and other titles without « Bac + N »)
+- **Licence rules (owner, 2026-12-07, two rounds).** A public licence without a ministry discipline is linked only by a written
+  rule per title (`LICENCE_DISCIPLINE`, dated `LICENCE_DISCIPLINE_VALIDEE`, its source in `LICENCE_SOURCE`). Each rule follows a
+  ministry classification. Round 1, the MonMaster master of the SAME title: Tourisme -> économie, Administration publique -> droit,
+  Études européennes et internationales -> lettres-langues-SHS, Administration et échanges internationaux -> économie, Sciences
+  cognitives -> SHS, Sciences de la vigne et du vin -> sciences, Théologie (catholique, protestante) -> SHS (amends the November choice
+  for the robustesse only). Round 2, the licence's OWN row in the ministry's « Principaux diplômes et formations préparés » table
+  (licence LMD, rentrée 2024, read by the data workflow into `data/sources/sies_licence_disciplines_2024.json`): MIASHS, sciences
+  sanitaires et sociales, sciences et humanités, transition écologique et sociétale, sciences et société -> sciences; sciences,
+  enseignement, médiation, pluridisciplinaire, santé et société -> SHS; and the double mentions the ministry files under ONE
+  discipline: Économie-Science politique -> droit, Droit-Informatique -> droit, Droit-Sciences et innovation -> sciences,
+  STAPS-Sciences pour l'ingénieur -> sciences, Économie-Mathématiques -> économie. Droit-Économie (« pluridisciplinaire droit,
+  sciences économiques, AES ») keeps none. Tourisme's own licence row says SHS: the owner kept économie (its master). 78 licences
+  gain a shadow level. The formation « Langues, enseignement, médiation en milieu amazonien » and the engineering « Bac + 5 »
+  titles have no row and stay without. Red team EM15 checks each round-2 rule against the committed table (own discipline map),
+  each round-1 rule against the same-title master on real data, that a double mention has a rule only from the licence's own single
+  discipline, and that the method page prints every rule with its source and date.
+- **Still without a level: 6,816.** Job test failed for their level 3,640; no exit level (CPGE and other titles without « Bac + N »)
   2,233; no outlet jobs 854; schools without their own figure 77; BTS without peers 10; jobs without a Dares figure 2.
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)

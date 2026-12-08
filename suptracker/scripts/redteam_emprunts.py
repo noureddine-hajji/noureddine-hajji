@@ -638,6 +638,104 @@ def em13(c: Ctx):
     return not bad, "; ".join(bad[:4]) or f"{len(F)} formations by a v4 route; {st['par_voie']}"
 
 
+# the ministry's grande discipline of a MonMaster mention (disci_master, every spelling seen) -> B1 code; own table
+GRANDE = {"economie, gestion et aes": "eco", "economie, gestion et a.e.s.": "eco", "droit et sc. politiques": "droit",
+          "shs": "alsh", "s.h.s.": "alsh", "lettres, langues, art": "alsh",
+          "sc. fondamentales et appliquees (dont staps)": "sciences", "sc. fondamentales et appliquees (dont s.t.a.p.s.)": "sciences"}
+
+
+# the ministry's discipline of a licence title (« Principaux diplômes », discipline_lib) -> B1 code; own table, None = several
+SISE = ROOT / "data" / "sources" / "sies_licence_disciplines_2024.json"
+SISE_B1 = {"Droit, sciences politiques": "droit", "Sciences économiques, gestion": "eco", "Administration économique et sociale": "eco",
+           "Langues": "alsh", "Lettres, sciences du langage, arts": "alsh", "Sciences humaines et sociales": "alsh",
+           "Pluridisciplinaire lettres, langues, sciences humaines": "alsh", "Sciences fondamentales et applications": "sciences",
+           "Sciences de la vie, de la terre et de l'univers": "sciences", "Pluridisciplinaire sciences": "sciences", "STAPS": "staps",
+           "Pluridisciplinaire droit, sciences économiques, AES": None}
+
+
+def own_fold(s):
+    import unicodedata
+    s = unicodedata.normalize("NFKD", s or "")
+    return " ".join("".join(ch for ch in s if not unicodedata.combining(ch)).lower().split())
+
+
+@check("EM15 licence rules: owner-dated, one title each, never mixed, the same-title master's discipline, printed")
+def em15(c: Ctx):
+    keep = c.E.ombre
+    try:
+        return _em15(c)
+    finally:
+        c.E.ombre = keep
+
+
+def _em15(c: Ctx):
+    import datetime
+    from suptracker import success as SU
+    E, MR = c.E, c.MR
+    bad = []
+    rules = E.LICENCE_DISCIPLINE
+    d = E.LICENCE_DISCIPLINE_VALIDEE
+    if rules:
+        try:
+            if datetime.date.fromisoformat(d) > datetime.date.today():
+                bad.append(f"validation date {d} in the future")
+        except (TypeError, ValueError):
+            bad.append(f"validation date {d!r} is not a date")
+    folded = [own_fold(t) for t in rules]
+    if len(set(folded)) != len(folded):
+        bad.append("two rules for one folded title")
+    src = E.LICENCE_SOURCE
+    sise = {}
+    for x in json.loads(SISE.read_text(encoding="utf-8")):
+        sise.setdefault(own_fold(x["libelle_intitule_1"]), set()).add(SISE_B1.get(x["discipline_lib"], f"?{x['discipline_lib']}"))
+    if set(src) != set(rules):
+        bad.append("a rule without its source, or a source without its rule")
+    for t, v in rules.items():
+        if v not in SU.DISCIPLINES or v == "toutes":
+            bad.append(f"{t}: {v} is not a B1 discipline")
+        if t in SU.PROGRAMME_DISCIPLINE:
+            bad.append(f"{t}: already has a discipline")
+        if src.get(t) not in ("master", "licence"):
+            bad.append(f"{t}: source {src.get(t)!r}")
+        if src.get(t) == "licence" and sise.get(own_fold(t)) != {v}:
+            bad.append(f"{t}: rule {v}, the ministry's licence table {sorted(sise.get(own_fold(t)) or ['absent'])}")
+        if ("," in t or "/" in t) and src.get(t) != "licence":
+            bad.append(f"{t}: a double mention only with the ministry's own single discipline (v4 5)")
+    fake = {"version": E.VERSION, "formations": 10, "avec_classe": 1, "par_voie": {"licence_regle": 1}, "raisons": {"sans_metiers": 9},
+            "controle_bts": {}, "test_metiers": {}, "profils_bac5": None, "ecarts": [], "confirmatoire": "en_attente",
+            "licence_regles": dict(rules), "licence_regles_validees": d}
+    MR.R4.ombre = lambda con=None: fake
+    page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(MR.emprunts_html())))
+    fake["licence_regles_sources"] = dict(src)
+    MR.R4.ombre = lambda con=None: fake
+    page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(MR.emprunts_html())))
+    said = {"master": "comme le master du même nom", "licence": "classement de la licence par le ministère"}
+    for t, v in rules.items():
+        if v not in SU.DISCIPLINES or f"{t} : {SU.DISCIPLINES[v][1]} ({said.get(src.get(t), '?')})" not in page:
+            bad.append(f"page does not print the rule {t}")
+            break
+    if rules and d and len(d) == 10 and f"le {int(d[8:10])} " not in page:
+        bad.append("page does not print the validation date")
+    if c.real:
+        import os
+        from suptracker import config
+        con = duckdb.connect(os.environ.get("SUPTRACKER_DB", str(config.DB_PATH)), read_only=True)
+        seen = {}
+        for m, g in con.execute("SELECT DISTINCT mention, disci_master FROM core.monmaster").fetchall():
+            seen.setdefault(own_fold(m), set()).add(GRANDE.get(own_fold(g), f"?{g}"))
+        session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+        lic = {own_fold(t) for (t,) in con.execute(
+            "SELECT DISTINCT fil_lib_voe_acc FROM core.formation_year WHERE session = ? AND fili IN ('Licence', 'Licence_Las')",
+            [session]).fetchall()}
+        for t, v in rules.items():
+            g = seen.get(own_fold(t))
+            if src.get(t) == "master" and g != {v}:
+                bad.append(f"{t}: rule {v}, same-title master {sorted(g) if g else 'absent'}")
+            if own_fold(t) not in lic:
+                bad.append(f"{t}: no licence of the latest campaign carries this title")
+    return not bad, "; ".join(bad[:4]) or f"{len(rules)} rules, validated {d}"
+
+
 MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("em", "two peers", "K_PAIRS = 3 ", "K_PAIRS = 2 ", {"EM2", "EM7"}),
     ("em", "80 % accepted", "CONTENANCE = 0.85 ", "CONTENANCE = 0.80 ", {"EM2"}),
@@ -673,6 +771,14 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
      "", {"EM12"}),
     ("mr", "naive share not printed", "fourchette des deux niveaux les plus fréquents ({pct(b['contenance_naive'])})",
      "fourchette des deux niveaux les plus fréquents", {"EM12"}),
+    ("em", "rule to no discipline", '"Tourisme": "eco",', '"Tourisme": "toutes",', {"EM15"}),
+    ("em", "a mixed double mention ruled", '    "Tourisme": "eco",', '    "Droit, Economie": "droit",\n    "Tourisme": "eco",', {"EM15"}),
+    ("em", "MIASHS against the ministry", '"Mathématiques et informatique appliquées aux sciences humaines et sociales": "sciences",',
+     '"Mathématiques et informatique appliquées aux sciences humaines et sociales": "alsh",', {"EM15"}),
+    ("em", "sources swapped", '{t: "master" if t in _PAR_MASTER else "licence"', '{t: "licence" if t in _PAR_MASTER else "master"', {"EM15"}),
+    ("mr", "rule source not said", 'f" ({esc(par[srcs[t]])})" if srcs.get(t) in par else ""', '""', {"EM15"}),
+    ("em", "rules undated", 'LICENCE_DISCIPLINE_VALIDEE = "2026-12-07"', 'LICENCE_DISCIPLINE_VALIDEE = ""', {"EM15"}),
+    ("mr", "rules not printed", '+ "".join(f"<li>{esc(t)} : {esc(SU.DISCIPLINES[v][1])}"', '+ "".join(f"<li>{esc(t)}"', {"EM15"}),
     ("build", "v4 without the outlets", "        robustesse_emprunts.build(con, rapports.textes_path(db_path), outlets,",
      "        robustesse_emprunts.build(con, rapports.textes_path(db_path), {},", {"EM1"}),
 ]
