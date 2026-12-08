@@ -306,6 +306,17 @@ def fake_github(state: dict):
 
         def do_GET(self):
             state["log"].append(("GET", self.path))
+            m = re.fullmatch(rf"/{re.escape(DEPOT)}/releases/download/([^/]+)/([^/]+)", self.path)
+            if m:                                            # the public download (no token), the bytes GitHub stored
+                b = state["octets"].get((urllib.parse.unquote(m.group(1)), urllib.parse.unquote(m.group(2))))
+                if b is None:
+                    return self._send(404, {})
+                state["telecharges"].append(urllib.parse.unquote(m.group(2)))
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+                return
             if self.headers.get("Authorization") != "Bearer jeton":
                 return self._send(401, {})
             m = re.fullmatch(rf"/repos/{re.escape(DEPOT)}/releases/tags/(.+)", self.path)
@@ -338,8 +349,14 @@ def fake_github(state: dict):
                 name = urllib.parse.unquote(m.group(2))
                 state["uploads"].append((name, self.headers.get("Content-Type"), body))
                 size = len(body) - (1 if state.get("tronque") == name else 0)
+                stocke = body[:size]
+                if state.get("corrompu") == name:            # same size, other bytes
+                    stocke = bytes(x ^ 0x5A for x in stocke)
+                state["octets"][(r["tag_name"], name)] = stocke
                 aid = state["next"] = state["next"] + 1
-                a = {"id": aid, "name": name, "size": size, "state": "uploaded", "digest": "sha256:" + hashlib.sha256(body[:size]).hexdigest()}
+                a = {"id": aid, "name": name, "size": size, "state": "uploaded", "digest": "sha256:" + hashlib.sha256(stocke).hexdigest()}
+                if state.get("sans_digest"):
+                    a["digest"] = None
                 r["assets"] = [x for x in r["assets"] if x["name"] != name] + [a]
                 return self._send(201, a)
             self._send(404, {})
@@ -367,7 +384,8 @@ def fake_github(state: dict):
 
 
 def nouvel_etat(rels=()):
-    return {"rels": [dict(r) for r in rels], "next": 1000, "log": [], "create": [], "uploads": [], "del_rel": [], "del_tag": []}
+    return {"rels": [dict(r) for r in rels], "next": 1000, "log": [], "create": [], "uploads": [], "del_rel": [], "del_tag": [],
+            "octets": {}, "telecharges": []}
 
 
 def publish_ok(mod) -> tuple[bool, str]:
@@ -434,6 +452,27 @@ def publish_ok(mod) -> tuple[bool, str]:
                 pass
             if (data / "entrepot.json").exists():
                 bad.append("a pointer was written though an upload failed")
+        # GitHub gives no digest (Codex, PR #186): the content is downloaded and hashed; a same-size wrong asset fails, no pointer
+        for corrompu in (None, "rapport_textes.duckdb"):
+            if (data / "entrepot.json").exists():
+                (data / "entrepot.json").unlink()
+            st4 = nouvel_etat()
+            st4["sans_digest"], st4["corrompu"] = True, corrompu
+            with serveur(fake_github(st4)) as (_, base):
+                os.environ["SUPTRACKER_GITHUB_API"] = base
+                os.environ["SUPTRACKER_ENTREPOT_BASE"] = base
+                try:
+                    mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=60)
+                    ok = True
+                except mod.Erreur:
+                    ok = False
+                finally:
+                    os.environ.pop("SUPTRACKER_ENTREPOT_BASE", None)
+                if corrompu is None and (not ok or sorted(st4["telecharges"]) != sorted(NOMS)
+                                         or not (data / "entrepot.json").exists()):
+                    bad.append(f"without a digest, the right assets are not downloaded and accepted ({st4['telecharges']}, ok={ok})")
+                if corrompu is not None and (ok or (data / "entrepot.json").exists()):
+                    bad.append("without a digest, a same-size wrong asset is accepted and the pointer written")
         # a missing database: nothing created
         (data / "sources_brutes.duckdb").unlink()
         st3 = nouvel_etat()
@@ -570,7 +609,10 @@ SCRIPT_MUTANTS = [
     ("the release becomes latest", '"make_latest": "false"', '"make_latest": "true"', publish_ok),
     ("the pointer written before the uploads", '    presents = {a["name"]: a for a in rel.get("assets", [])}',
      '    ecrire_pointeur(depot, tag, infos, data / "entrepot.json")\n    presents = {a["name"]: a for a in rel.get("assets", [])}', publish_ok),
-    ("GitHub's stored file not checked", "        if not _asset_ok(a, infos[n]):\n            raise", "        if False:\n            raise", publish_ok),
+    ("GitHub's stored file not checked", "        if not _asset_ok(a, infos[n], depot, tag, n):\n            raise", "        if False:\n            raise", publish_ok),
+    ("an asset without digest accepted on its size", "    return _distant_ok(depot, tag, nom, info)", "    return True", publish_ok),
+    ("the downloaded asset not hashed", "            telecharger(url, Path(t) / nom, info)\n        except Erreur:\n            return False",
+     "            pass\n        except Erreur:\n            return False", publish_ok),
     ("a stale asset reused", 'if a.get("size") != info["taille"] or', "if False or", publish_ok),
     ("pruning touches other releases", 'if TAG_RE.fullmatch(r.get("tag_name", ""))', "if True", publish_ok),
     ("pruning keeps the release, deletes only the tag",

@@ -206,12 +206,29 @@ def _upload(release: dict, nom: str, path: Path, jeton: str) -> dict:
     return a
 
 
-def _asset_ok(a: dict, info: dict) -> bool:
-    """An asset already there is reused only when its size matches and, when GitHub gives one, its digest."""
+def _asset_ok(a: dict, info: dict, depot: str, tag: str, nom: str) -> bool:
+    """An asset (already there, or just sent) is accepted only when its size matches and its CONTENT is the local file's:
+    GitHub's digest when it gives one, else the asset downloaded and hashed (Codex, PR #186: without a digest, a same-size
+    wrong asset was accepted and the pointer committed for bytes no one could fetch)."""
     if a.get("size") != info["taille"] or a.get("state", "uploaded") != "uploaded":
         return False
     d = a.get("digest")
-    return d is None or d == f"sha256:{info['sha256']}"
+    if d:
+        return d == f"sha256:{info['sha256']}"
+    return _distant_ok(depot, tag, nom, info)
+
+
+def _distant_ok(depot: str, tag: str, nom: str, info: dict) -> bool:
+    """Download the published asset into a temporary folder, size and SHA-256 checked as « recuperer » checks them."""
+    if nom not in FICHIERS:
+        return False
+    url = f"{_base_telechargement()}/{depot}/releases/download/{urllib.parse.quote(tag)}/{urllib.parse.quote(nom)}"
+    with tempfile.TemporaryDirectory() as t:
+        try:
+            telecharger(url, Path(t) / nom, info)
+        except Erreur:
+            return False
+    return True
 
 
 def publier(depot: str, jeton: str, commit: str | None = None, data: Path = DATA, jour: dt.date | None = None,
@@ -242,12 +259,12 @@ def publier(depot: str, jeton: str, commit: str | None = None, data: Path = DATA
     presents = {a["name"]: a for a in rel.get("assets", [])}
     for n in FICHIERS:
         a = presents.get(n)
-        if a is not None and _asset_ok(a, infos[n]):
+        if a is not None and _asset_ok(a, infos[n], depot, tag, n):
             continue
         if a is not None:                                    # a half-sent or different file under this name: replaced
             _api("DELETE", f"{api}/repos/{depot}/releases/assets/{a['id']}", jeton, attendu=(204,))
         a = _upload(rel, n, data / n, jeton)
-        if not _asset_ok(a, infos[n]):
+        if not _asset_ok(a, infos[n], depot, tag, n):
             raise Erreur(f"{n} : GitHub a reçu {a.get('size')} octets ({a.get('digest')}), pas le fichier local")
     ecrire_pointeur(depot, tag, infos, data / "entrepot.json")
     elaguer(depot, jeton, garder, garde=tag)
