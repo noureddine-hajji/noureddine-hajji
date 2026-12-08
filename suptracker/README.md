@@ -6581,6 +6581,9 @@ what it holds. Wide screens are unchanged (every change goes through `narrow()` 
 - Red team `scripts/redteam_allege.py` (AL1-AL8, 33 mutants).
   - AL4 draws the Mes vœux messages in Node.
   - AL8 measures the phone and the wide screen in a browser, in the browser suite before each merge and nightly.
+    Mes vœux has two budgets since 8 December 2026: the page without its open-days card (10.5 screens) and that card alone
+    (3.5 screens). The card's height follows the day's data (five dates, each with its establishment's whole remark: 1.8 screens
+    on 4 December, 2.8 on 8 December).
   - Test: `tests/test_allege.py`. Six red teams that anchored the moved code read the new anchors.
 
 

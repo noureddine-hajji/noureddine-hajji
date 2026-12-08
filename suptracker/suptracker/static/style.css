@@ -1323,6 +1323,9 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
   #po-list .po-more > summary { display: inline; position: relative; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   #po-list .po-more > summary::before { content: ""; position: absolute; inset: -14px -4px; }   /* a 44 px tap zone, the line kept short */
 }
+/* 2026-12-08: an open day's remark is the establishment's own text and may carry a long web address (a Teams link): it breaks
+   anywhere rather than push the page sideways (red teams PO6 browser, PO8 static) */
+.jpo-list li { overflow-wrap: anywhere; }
 
 /* owner, 2026-12-05: one page per diploma (diplomes.py). The académie heads its formations; on a phone each formation is one
    compact block (name, then town and status, then the three published figures side by side), never a figure dropped. */
