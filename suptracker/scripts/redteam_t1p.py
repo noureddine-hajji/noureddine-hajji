@@ -580,7 +580,7 @@ def tq12(c: Ctx):
                 h = M.t1p_html()
                 if ("non concluant" in h) != nc or "8,1 %" not in h or "jamais atteint" not in h or "pas encore lu" not in h:
                     bad.append(f"edm {edm}")
-                zero = re.search(r"Contre ([^<]*?), le test réussit déjà", h)
+                zero = re.search(r"le test réussit déjà[^<]*?contre ces concurrents : ([^<]*?)\. Dans", re.sub(r"\s+", " ", h))
                 if not zero or zero.group(1) != " et ".join(M.esc(M.T1P_NOMS[k]) for k in ("metiers2022", "poids_egaux")):
                     bad.append(f"edm {edm}: competitors beaten with no skill {zero.group(1) if zero else None}")
             cc = {k: {"gain": 0.02, "gain_p5": -0.01, "ecart_rangs_p5": -0.02, "gain_ok": k == "tendance", "rangs_ok": True}

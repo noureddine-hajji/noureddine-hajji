@@ -697,16 +697,16 @@ def t1p_html() -> str:
             and e["par_concurrent"][k]["puissance"][0] >= e["puissance_visee"]]
     if sans:
         liste = sans[0] if len(sans) == 1 else ", ".join(sans[:-1]) + " et " + sans[-1]
-        conclu += (f"<p>Contre {liste}, le test réussit déjà dans au moins {pc(e['puissance_visee'])} des "
-                   "simulations sans aucune habileté ajoutée. Dans ces simulations, l'emploi suit sa tendance, et le module, qui "
+        conclu += (f"<p>Sans aucune habileté ajoutée, le test réussit déjà dans au moins {pc(e['puissance_visee'])} des "
+                   f"simulations contre ces concurrents : {liste}. Dans ces simulations, l'emploi suit sa tendance, et le module, qui "
                    "en tient compte, bat largement ces concurrents. Le gain minimal détectable mesure alors leur faiblesse dans ce "
                    "monde simulé, plus que la puissance du test.</p>")
     out = f"""<h3>Le test sur le passé (T1-p)</h3>
-<p>Ce test se demande si le module de demande aurait bien prévu, avec les seules sources publiées en 2015, l'évolution de
-l'emploi des {nb(e['familles'])} familles de métiers entre 2014-2015 et 2018-2019. Tout a été fixé avant de lire l'emploi après
+<p>Ce test se demande si le module de demande aurait bien prévu l'évolution de l'emploi des {nb(e['familles'])} familles
+de métiers entre 2014-2015 et 2018-2019. Il n'utilise que les sources publiées en 2015. Tout a été fixé avant de lire l'emploi après
 2015 : le document déposé le 8 décembre 2026 (version 5) gèle le module, ses quatre concurrents et la règle de succès.</p>
-<p>Avant d'ouvrir les années suivantes, une simulation sur les années 2004 à 2015 mesure le plus petit gain que le test peut
-voir dans {pc(e['puissance_visee'])} des cas ({nb(e['repetitions'])} simulations, graine {e['graine']}). C'est l'effet minimal
+<p>Avant d'ouvrir les années suivantes, une simulation sur les années 2004 à 2015 a été faite ({nb(e['repetitions'])}
+simulations, graine {e['graine']}). Elle mesure le plus petit gain que le test peut voir dans {pc(e['puissance_visee'])} des cas. C'est l'effet minimal
 détectable :</p>
 <div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
 <th scope="col">Gain minimal détectable</th></tr></thead><tbody>{lignes}</tbody></table></div>
