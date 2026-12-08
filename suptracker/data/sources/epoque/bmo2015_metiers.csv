@@ -1,0 +1,200 @@
+metier,libelle,projets,difficiles,saisonniers,bassins
+A0Z40,"Agriculteurs salariés, ouvriers agricoles",61975.6,17741.3,52930.9,360
+A0Z41,Éleveurs salariés,5550.7,2444.3,3003.0,228
+A0Z42,"Bûcherons, élagueurs, sylviculteurs salariés et agents forestiers",2808.1,1464.2,1122.7,168
+A0Z43,Conducteurs d'engins agricoles ou forestiers,5846.1,2652.8,4521.2,228
+A1Z40,"Maraîchers, horticulteurs salariés",18990.3,6633.0,16240.5,266
+A1Z41,"Jardiniers salariés, paysagistes",21498.5,4925.4,8243.7,378
+A1Z42,"Viticulteurs, arboriculteurs salariés, cueilleurs",100653.5,20090.7,97287.8,245
+A2Z70,Techniciens et agents d'encadrement d'exploitations agricoles,2209.3,751.8,766.8,157
+A2Z90,"Ingénieurs, cadres techniques de l'agriculture",273.9,65.6,27.9,48
+A3Z40,"Pêcheurs salariés, aquaculteurs, saliculteurs",3367.5,860.8,1573.3,45
+A3Z41,"Marins salariés, matelots de la navigation fluviale",2486.0,361.7,1043.0,61
+A3Z90,Cadres et maîtres d'équipage de la marine,270.2,133.9,131.4,23
+B0Z20,"Ouvriers non qualifiés des travaux publics, du béton et de l'extraction",6439.2,1428.2,987.2,254
+B0Z21,Ouvriers non qualifiés du gros œuvre du bâtiment,11695.0,4133.8,2443.4,298
+B1Z40,"Ouvriers qualifiés des travaux publics, du béton et de l'extraction",4859.3,1876.6,965.8,248
+B2Z40,Maçons,8554.5,3338.9,1749.4,281
+B2Z41,Professionnels du travail de la pierre et des matériaux associés,449.3,277.6,132.7,60
+B2Z42,Charpentiers (métal),450.7,252.6,4.9,47
+B2Z43,Charpentiers (bois),947.7,512.5,92.7,82
+B2Z44,Couvreurs,3159.0,2228.8,375.7,197
+B3Z20,Ouvriers non qualifiés du second œuvre du bâtiment,14091.6,5505.0,2210.1,331
+B4Z41,"Plombiers, chauffagistes",4932.5,2687.7,372.8,238
+B4Z42,Menuisiers et ouvriers de l'agencement et de l'isolation,4865.3,2593.6,536.7,234
+B4Z43,Électriciens du bâtiment,4476.5,1947.0,761.6,204
+B4Z44,Ouvriers qualifiés de la peinture et de la finition du bâtiment,4561.8,2196.8,976.9,219
+B5Z40,Conducteurs d'engins du bâtiment et des travaux publics et d'engins lourds de levage,2402.8,911.6,560.7,198
+B6Z70,Géomètres,497.4,234.4,36.2,61
+B6Z71,Techniciens et chargés d'études du bâtiment et des travaux publics,4738.4,2427.2,217.3,236
+B6Z72,Dessinateurs en bâtiment et en travaux publics,1707.7,861.4,93.4,138
+B6Z73,"Chefs de chantier, conducteurs de travaux (non cadres)",3286.3,1913.2,216.6,220
+B7Z90,Architectes,958.9,390.0,84.9,69
+B7Z91,"Ingénieurs du bâtiment et des travaux publics, chefs de chantier et conducteurs de travaux (cadres)",3612.8,1518.3,94.7,198
+C0Z20,Ouvriers non qualifiés de l'électricité et de l'électronique,1735.4,336.7,253.6,139
+C1Z40,"Ouvriers qualifiés de l'électricité et de l'électronique (câbleurs, bobiniers…)",3043.5,1033.1,567.0,230
+C2Z70,Techniciens en électricité et en électronique,2745.4,888.9,193.8,200
+C2Z71,Dessinateurs en électricité et en électronique,260.7,168.4,17.5,41
+C2Z80,"Agents de maîtrise et assimilés en fabrication de matériel électrique, électronique",97.5,31.4,10.3,16
+D0Z20,Ouvriers non qualifiés travaillant par enlèvement ou formage de métal,5422.2,2588.6,732.1,290
+D1Z40,Régleurs qualifiés d'équipements de fabrication,583.9,459.2,16.9,96
+D1Z41,"Ouvriers qualifiés travaillant par enlèvement de métal (moulistes, usineurs...)",3321.5,2081.2,272.4,236
+D2Z40,"Chaudronniers, tôliers, traceurs, serruriers, métalliers, forgerons",4186.7,2760.5,403.7,315
+D2Z41,Tuyauteurs,695.1,372.3,44.8,81
+D2Z42,Soudeurs,3349.2,2102.3,528.9,283
+D3Z20,"Ouvriers non qualifiés métallerie, serrurerie, montage (y compris réparateurs)",8291.5,2998.4,1030.4,316
+D4Z40,"Monteurs, ajusteurs, contrôleurs et autres ouvriers qualifiés de la mécanique",3472.3,1511.4,344.4,231
+D4Z41,Agents qualifiés de traitement thermique et de surface,493.9,355.9,30.2,63
+D6Z70,Techniciens en mécanique et travail des métaux,2016.5,1234.2,74.2,218
+D6Z71,Dessinateurs en mécanique et travail des métaux,1348.8,860.9,63.5,146
+D6Z80,Agents de maîtrise et assimilés en fabrication mécanique,795.3,532.0,1.0,116
+E0Z20,Ouvriers non qualifiés des industries chimiques et plastiques,4015.6,996.0,827.2,187
+E0Z21,Ouvriers non qualifiés des industries agro-alimentaires,20361.5,5791.5,13425.2,295
+E0Z22,"Ouvriers non qualifiés en métallurgie, verre, céramique et matériaux de construction",1072.4,282.6,177.5,87
+E0Z23,Ouvriers non qualifiés du papier-carton et du bois,723.7,240.6,197.0,92
+E0Z24,Autres ouvriers non qualifiés de type industriel (préparation matières  et  prod. industriels...),4765.3,854.9,1325.2,218
+E1Z40,Pilotes d'installations lourdes des industries de transformation,310.5,109.8,11.9,37
+E1Z41,Ouvriers qualifiés des industries chimiques et plastiques,2196.0,817.0,298.0,167
+E1Z42,Ouvriers qualifiés des industries agro-alimentaires (hors viandes),5356.8,2153.0,3333.7,176
+E1Z43,"Ouvriers qualifiés en métallurgie, verre, céramique, matériaux de construction, énergie",1301.0,440.5,314.9,110
+E1Z44,Ouvriers qualifiés des industries lourdes du bois et de la fabrication de papier-carton,439.6,153.9,58.7,40
+E1Z46,"Agents qualifiés de laboratoire (techniciens, ouvriers et agents)",1875.2,447.0,501.7,150
+E1Z47,Autres ouvriers qualifiés de type industriel (préparation matières  et  prod. industriels...),760.6,234.8,97.1,81
+E2Z70,Techniciens des industries de process (interventions techniques),3395.9,1148.8,379.9,252
+E2Z80,Agents de maîtrise et assimilés des industries de process (encadrement d'équipe),891.7,260.9,113.4,162
+F0Z20,Ouvriers non qualifiés du textile et du cuir (y compris blanchisserie industrielle),4945.0,1250.3,1578.0,218
+F1Z40,"Ouvriers qualifiés du travail industriel du textile, du cuir (y compris blanchisserie indus.)",1043.9,610.1,132.0,102
+F1Z41,Ouvriers qualifiés du travail artisanal du textile et du cuir,771.2,474.9,74.1,77
+F2Z20,Ouvriers non qualifiés du travail du bois et de l'ameublement,1464.7,599.9,480.0,130
+F3Z41,Ouvriers qualifiés du travail du bois et de l'ameublement,845.7,441.0,157.7,106
+F4Z20,"Ouvriers non qualifiés de l'imprimerie, de la presse et de l'édition",984.4,433.2,223.6,104
+F4Z41,Ouvriers qualifiés de l'impression et du façonnage des industries graphiques,655.9,308.1,116.8,80
+F5Z70,"Techniciens et agents de maîtrise, matériaux souples, bois et industries graphiques",347.3,183.8,26.4,78
+G0A40,Ouvriers qualifiés de la maintenance en mécanique,5900.9,3427.4,741.5,342
+G0A41,Ouvriers qualifiés de la maintenance en électricité et en électronique,2463.7,1270.3,231.6,239
+G0A42,Mainteniciens en biens électrodomestiques,378.6,130.4,52.8,41
+G0A43,Ouvriers qualifiés polyvalents d'entretien du bâtiment,5360.4,1278.3,1819.5,302
+G0B40,Carrossiers automobiles,1576.9,968.9,53.4,168
+G0B41,Mécaniciens et électroniciens de véhicules,5606.6,3548.8,491.5,311
+G1Z70,Techniciens et agents de maîtrise de la maintenance et de l'environnement,9436.2,4947.8,633.5,333
+G1Z71,Techniciens experts (inspecteurs de conformité...),607.5,286.4,28.2,71
+G1Z80,Agents de maîtrise en entretien,1848.0,301.1,45.4,160
+H0Z90,Ingénieurs et cadres de fabrication et de production,3374.1,1296.9,142.1,253
+H0Z91,Cadres techniques de la maintenance et de l'environnement,1822.8,674.3,88.6,165
+H0Z92,"Ingénieurs des méthodes de production, du contrôle qualité",2697.9,1072.4,85.1,222
+J0Z20,Ouvriers non qualifiés de l'emballage et manutentionnaires,41030.9,8176.7,21878.6,381
+J1Z40,"Ouvriers qualif. de la manutention (caristes, préparateurs de commandes, magasiniers…)",12090.4,3139.4,4889.0,331
+J1Z80,"Responsables de magasinage, de tri, de manutention",1006.1,299.3,229.4,105
+J3Z40,"Conducteurs de véhicules légers (conducteurs de taxis, ambulanciers…)",7631.5,3442.4,2076.2,294
+J3Z41,Conducteurs de transport en commun sur route,6975.6,3069.7,1997.7,279
+J3Z42,Conducteurs et livreurs sur courte distance,20606.3,5403.8,4863.2,397
+J3Z43,Conducteurs routiers et grands routiers,13037.6,5117.2,3703.3,343
+J3Z44,Conducteurs sur rails et d'engins de traction (y compris remontées mécaniques),3165.7,31.8,1968.5,125
+J4Z40,Agents d'exploitation des transports (personnels sédentaires),1659.5,337.4,355.5,154
+J4Z60,Contrôleurs des transports (personnels roulants),94.8,17.5,34.1,15
+J4Z80,Responsables logistiques (non cadres),1044.9,379.1,148.5,132
+J5Z60,Agents et hôtesses d'accompagnement,4783.4,1195.5,3402.9,195
+J5Z61,Agents administratifs des transports de marchandises,400.6,112.7,69.8,79
+J5Z62,Agents des services commerciaux des transports de voyageurs et du tourisme,5161.9,1053.0,3020.5,214
+J5Z80,Techniciens des transports et du tourisme (marchandises et voyageurs),621.3,151.6,267.7,68
+J6Z90,Ingénieurs et cadres des transports,157.1,56.3,6.8,39
+J6Z91,Personnels navigants de l'aviation (techniques et commerciaux),475.4,77.0,249.4,18
+J6Z92,"Ingénieurs et cadres de la logistique, du planning et de l'ordonnancement",436.0,187.7,12.6,72
+K0Z20,"Ouvriers non qualifiés divers de type artisanal (reliure, gravure, métallerie d'art…)",1431.9,614.4,355.9,104
+K0Z40,"Ouvriers qualifiés divers de type artisanal (reliure, gravure, métallerie d'art…)",664.4,424.2,133.7,64
+L0Z60,Secrétaires bureautiques et assimilés (y compris secrétaires médicales),26553.8,6478.0,3210.6,391
+L1Z60,Employés de la comptabilité,9830.8,3257.4,961.1,336
+L2Z60,"Agents d'accueil et d'information, standardistes",23596.1,4487.8,10133.2,345
+L2Z61,"Agents administratifs divers (saisie, assistanat RH, enquêtes…)",22267.1,3551.3,3758.1,362
+L3Z80,Secrétaires de direction,3004.4,1012.8,218.5,201
+L4Z80,"Techniciens des services administratifs, juridiques, du personnel (y compris clercs)",1734.9,466.0,83.7,159
+L4Z81,Techniciens des services comptables et financiers,2605.7,895.6,135.1,196
+L5Z90,"Cadres administratifs, comptables et financiers (hors juristes)",9550.3,2797.4,205.8,263
+L5Z91,Juristes en entreprise,1156.1,331.1,44.0,93
+L5Z92,Cadres des ressources humaines et du recrutement,2506.9,890.0,167.5,172
+L6Z90,Cadres dirigeants des grandes entreprises,507.6,126.5,9.8,77
+M0Z60,Employés et opérateurs de l'informatique,4495.3,1676.2,235.5,159
+M1Z80,"Techniciens d'études et de développ. en informatique (y compris webmasters, programmeurs…)",7081.3,3262.3,250.9,201
+M1Z81,"Techniciens de production et d'exploitation (installation, maintenance, support…) de systèmes d'information",6493.7,2524.7,192.9,202
+M2Z90,"Ingénieurs et cadres d'études, R et D en informatique, chefs de projets informatiques",25709.9,14828.6,222.9,206
+M2Z91,"Ingénieurs et cadres d'administration, maintenance en informatique",1636.4,1149.3,2.2,100
+M2Z92,Ingénieurs et cadres des télécommunications,1691.5,1104.8,0.0,107
+N0Z90,"Ingénieurs et cadres d'études, recherche et développement (industrie)",11006.7,4477.1,309.9,280
+N0Z91,Chercheurs (sauf industrie et enseignement supérieur),2237.7,364.4,234.9,88
+P3Z90,"Avocats, notaires, géomètres-experts, huissiers de justice et autres professionnels du droit",683.4,277.7,9.3,60
+Q0Z60,Employés de la banque et des assurances,11998.0,3076.0,2028.9,302
+Q1Z80,"Techniciens de la banque, gestionnaire du patrimoine",7688.5,749.7,145.0,268
+Q1Z81,Techniciens des assurances,3002.1,671.8,312.0,139
+Q2Z90,Cadres de la banque,4807.9,370.4,64.7,218
+Q2Z91,Cadres des assurances,1608.9,267.4,0.0,95
+R0Z60,Employés de libre-service,36887.8,4610.3,17283.0,376
+R0Z61,"Caissiers, pompistes",25628.2,3094.7,13859.0,361
+R1Z60,Vendeurs en produits alimentaires,18784.1,5771.8,9416.5,349
+R1Z61,"Vendeurs en ameublement, équipement du foyer, bricolage",7220.6,1782.6,2647.2,239
+R1Z62,"Vendeurs en habillement, accessoires et articles de luxe, sport, loisirs et culture",34220.9,8541.1,16412.7,336
+R1Z63,Vendeurs en gros de biens d'équipement et intermédiaires,947.7,306.6,166.6,92
+R1Z66,Vendeurs généralistes,8256.4,2177.3,3939.1,227
+R1Z67,Télévendeurs,12757.6,5245.6,1711.4,170
+R2Z80,Commerciaux (techniciens commerciaux en entreprise),26208.1,11696.5,911.7,368
+R2Z83,Représentants auprès des particuliers (y compris agents immobiliers non cadres),6554.8,3826.8,349.1,202
+R3Z80,"Maîtrise des magasins, marchandiseurs",2224.1,467.5,275.1,138
+R3Z82,Professions intermédiaires commerciales (acheteurs non cadres),1433.5,353.6,58.7,184
+R4Z90,"Cadres commerciaux, acheteurs et cadres de la mercatique",6684.2,2364.7,204.3,251
+R4Z91,Ingénieurs et cadres technico-commerciaux,8431.6,3508.3,95.2,254
+R4Z92,Cadres des magasins de vente du commerce de détail,1710.3,483.1,88.7,122
+R4Z93,"Cadres de l'immobilier, syndics",6716.8,3822.7,389.4,197
+S0Z20,Apprentis et ouvriers non qualifiés de l'alimentation (hors industries agro-alimentaires),10868.3,4702.5,2867.1,311
+S0Z40,Bouchers,2897.6,1670.7,447.6,240
+S0Z41,"Charcutiers, traiteurs",868.2,554.9,237.8,103
+S0Z42,"Boulangers, pâtissiers",4960.3,2559.5,1370.1,241
+S1Z20,"Aides, apprentis, employés polyvalents de cuisine (y compris crêpes, pizzas, plonge …)",69889.0,20821.2,30368.2,390
+S1Z40,Cuisiniers,34917.2,17625.6,21429.1,371
+S1Z80,Chefs cuisiniers,6439.6,3761.0,2868.0,241
+S2Z60,Employés de l'hôtellerie,34299.8,12554.9,26190.6,323
+S2Z61,"Serveurs de cafés, de restaurants et commis",70873.2,25109.1,50566.6,389
+S2Z80,"Maîtres d'hôtel, sommeliers",2027.0,915.2,933.9,130
+S2Z81,"Maîtrise de l'hôtellerie, management du personnel d'étage",1289.5,466.9,677.4,100
+S3Z90,Cadres de l'hôtellerie et de la restauration (y compris établissements de restauration collective),2039.7,745.5,529.7,142
+T0Z60,"Coiffeurs, esthéticiens, hydrothérapeutes",12625.2,6455.5,2839.7,297
+T1Z60,Employés de maison et personnels de ménage,21835.1,10792.6,6777.9,348
+T2A60,"Aides à domicile, aides ménagères, travailleuses familiales",51689.8,31413.3,11907.5,379
+T2B60,Assistantes maternelles,10590.2,4934.5,848.1,202
+T3Z60,"Concierges, gardiens d'immeubles",992.3,247.1,230.2,79
+T3Z61,"Agents de sécurité et de surveillance, enquêteurs privés et métiers assimilés",21996.8,8136.6,6739.9,261
+T4Z60,Agents d'entretien de locaux (y compris ATSEM),79175.3,17582.5,22152.0,396
+T4Z61,Agents de services hospitaliers,15795.1,1714.8,5616.7,358
+T4Z62,Ouvriers de l'assainissement et du traitement des déchets,10101.3,1807.8,3868.6,304
+T6Z61,"Employés des services funéraires et autres services divers (développement personnel, loisirs, jeux…)",6081.7,1236.5,3871.1,255
+U0Z80,Assistants de communication,3185.6,1028.7,413.4,148
+U0Z81,"Interprètes, traducteurs",370.0,218.9,101.5,24
+U0Z90,Cadres de la communication,1372.5,574.1,66.1,77
+U0Z91,Cadres et techniciens de la documentation,993.2,247.1,226.5,91
+U0Z92,Journalistes et cadres de l'édition,946.0,172.4,268.1,64
+U1Z80,Professionnels des spectacles,20224.1,2560.9,6661.5,263
+U1Z81,Photographes,645.5,311.4,499.4,39
+U1Z82,"Graphistes, dessinateurs, stylistes, décorateurs et créateurs de supports de comm. visuelle",4276.9,1351.9,820.0,174
+U1Z91,"Artistes, professeurs d'art (musique, danse, spectacles)",34664.2,3766.3,11220.5,292
+U1Z92,Écrivains,175.5,33.5,140.9,8
+U1Z93,Artistes plasticiens,429.6,253.1,272.2,32
+V0Z60,"Aides-soignants (aides médico-psychologiques, auxiliaires de puériculture, assistants médicaux…)",41083.6,14817.5,9413.6,395
+V1Z80,"Infirmiers, cadres infirmiers et puéricultrices",17859.8,4463.8,2850.7,373
+V1Z81,Sages-femmes,232.8,39.6,15.1,40
+V2Z90,Médecins,4262.7,2927.0,136.9,307
+V2Z91,Dentistes,664.6,393.8,8.1,68
+V2Z92,Vétérinaires,867.3,544.4,283.1,83
+V2Z93,Pharmaciens,1820.8,711.4,630.7,151
+V3Z70,Techniciens médicaux et préparateurs,3393.2,1475.6,667.2,221
+V3Z71,Spécialistes de l'appareillage médical,1800.1,913.6,132.1,149
+V3Z80,"Autres professionnels para-médicaux (masseurs-kinésithérapeutes, diététiciens…)",5110.5,3015.6,487.5,329
+V3Z90,"Psychologues, psychothérapeutes",1473.9,366.1,74.1,189
+V4Z80,Professionnels de l'orientation,2697.0,435.9,214.0,185
+V4Z83,Educateurs spécialisés,12950.1,3407.2,2633.0,357
+V4Z85,"Professionnels de l'action sociale (assistants sociaux, conseillers en économie sociale familiale)",4821.4,1071.1,643.1,239
+V5Z81,Professionnels de l'animation socioculturelle (animateurs et directeurs),72094.5,21395.6,49642.6,395
+V5Z82,Sportifs et animateurs sportifs,21869.5,8240.8,13944.1,362
+V5Z84,Surveillants d'établissements scolaires (surveillants et aides éducateurs),12466.7,2477.7,661.5,326
+W0Z80,Professeurs des écoles,1509.2,343.9,89.0,65
+W0Z90,Professeurs du secondaire,4512.1,1922.3,1018.7,191
+W0Z91,Directeurs d'établissement scolaire et inspecteurs,72.8,16.6,0.0,16
+W0Z92,Professeurs du supérieur,1242.1,312.4,92.5,47
+W1Z80,Formateurs (y compris moniteurs d'auto-école),12267.5,4134.2,2691.4,284

@@ -1252,6 +1252,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   sciences, STAPS-SPI sciences, Éco-Maths eco; Droit-Économie none); a new rule only with the owner. Build: 7,436 of 14,252 with
   a level, 78 licences by rule (BTS control 87.9 % vs 51.2 %: passed; job test failed at every level: no job reading). Red team
   `redteam_emprunts.py` (EM1-EM15).
+- **Backtest T1-p, era sources (2026-12-08, v3 section 7 step 3a).** `robustesse_t1.py` (version t1-0) reads Métiers 2022 Tableau B
+  (83 FAP-2009 families + 20 domains + Ensemble, three scenarios), Frey-Osborne's appendix (702 SOC) and BMO 2015 (199 métiers, summed
+  over basins) into `data/sources/epoque/` (`scripts/t1_sources.py`; the table's pdftotext text kept beside its CSV). `portraits()` is the
+  ONLY reader of the Dares employment series: it refuses a year after `ANNEE_ORIGINE` (2015) while `EMPREINTE_EDM` is None and drops later
+  rows while streaming; the digest is set only by the pre-registration that publishes the MDE. Cedefop 2015 has no per-occupation figure
+  (9 major groups, charts). Red team `redteam_t1.py` (TP1-TP8; TP3 = an independent column-position reading of the PDF).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's
@@ -1528,6 +1534,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   target element is still the one on the page (navigation races).
 
 ## Status (2026-12-07, rule 3.8 in shadow merged with PR #181; pre-registration v4 in shadow on PR #183; sprints A5 and A6 started)
+- **Backtest T1-p:** era sources deposited and the outcome guarded (step 3a, 2026-12-08); next: pre-registration v5 freezing the
+  public-data demand module, then the MDE on 2004-2015.
 - **Pre-registration v4 (PR #183):** frozen and computed in shadow (rule above). Licence rules: 22 validated on 2026-12-07
   in two rounds (78 licences): 9 from the same-title master, 13 from the licence's own row of the ministry's « Principaux diplômes »
   table; Droit-Économie and two titles with no row stay without; the confirmatory BTS test waits for the next Inserjeunes vintage.

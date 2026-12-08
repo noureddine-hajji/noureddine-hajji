@@ -103,6 +103,7 @@
  "tests/test_robustesse_mutants_2.py": 553,
  "tests/test_robustesse_mutants_3.py": 602,
  "tests/test_robustesse_regle38.py": 8,
+ "tests/test_robustesse_t1.py": 30,
  "tests/test_robustesse_vue.py": 3,
  "tests/test_salaires.py": 48,
  "tests/test_salaires_metier.py": 39,

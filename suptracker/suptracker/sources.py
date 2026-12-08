@@ -278,13 +278,14 @@ SOURCES = (
      "licence": LICENCE_OUVERTE,
      "url": "https://data.enseignementsup-recherche.gouv.fr/explore/dataset/fr-esr-principaux-diplomes-et-formations-prepares-etablissements-publics/"},
     # backtest T1-p, vintage material (owner upload, 2026-12-07): forecasts and exposure studies as they stood around the 2015
-    # origin, and Eurostat's employment by age x ISCO-08 (pre-registration v1: a control of T2). Kept for reference; no code reads them yet.
+    # origin, and Eurostat's employment by age x ISCO-08 (pre-registration v1: a control of T2). Step 3a of v3 7 (2026-12-08):
+    # Métiers 2022 Tableau B, Frey-Osborne's appendix and BMO 2015 are read into data/sources/epoque/ (robustesse_t1, red team TP).
     {"key": "t1_previsions_2015", "title": "Prévision d'époque pour l'origine 2015 : France Stratégie et Dares, « Les métiers en 2022 » (avril 2015), créations nettes et postes à pourvoir par famille FAP-87",
      "producer": "France Stratégie et Dares", "access": "owner_upload",
      "file_glob": "*Les m*tiers en 2022*.pdf",
      "granularity": "famille professionnelle FAP-2009 (87 postes), France (publication)", "keys": ("FAP-2009",),
      "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
-     "role": "test rétrospectif T1-p : ce que les prévisions publiées en 2015 annonçaient, comparé à l'emploi observé ensuite (une pré-inscription d'abord)",
+     "role": "test rétrospectif T1-p : ce que les prévisions publiées en 2015 annonçaient, comparé à l'emploi observé ensuite (une pré-inscription d'abord) ; le tableau B de l'annexe (emploi 2022, créations nettes et postes à pourvoir 2012-2022 des trois scénarios, par famille) est lu dans data/sources/epoque/metiers2022_tableau_b.csv (robustesse_t1)",
      "licence": "publication publique (source citée)", "url": "https://www.strategie.gouv.fr/publications/metiers-2022"},
     # the file the owner named « France Skills forecasts up to 2025 (juin 2015) » is the 2025 edition (forecasts to 2035, April
     # 2025): read on 2026-12-07. It is NOT the vintage forecast T1-p needs; kept as context, never as the 2015 origin.
@@ -294,6 +295,12 @@ SOURCES = (
      "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
      "role": "contexte seulement : ce n'est pas l'édition de 2015, elle ne peut pas servir d'origine au test rétrospectif T1-p ; le fichier skills_forecast_-_france_2025.pdf est le même document (même empreinte SHA-256) sous son nom officiel",
      "licence": "publication publique (source citée)", "url": "https://www.cedefop.europa.eu/en/tools/skills-forecast"},
+    {"key": "bmo_2015", "title": "Pôle emploi, enquête Besoins en main-d'œuvre 2015 (données consolidées par bassin et métier)",
+     "producer": "Pôle emploi", "access": "owner_upload", "file_glob": "bmo_donnees_consolidees_2015.zip",
+     "granularity": "métier BMO (code FAP-2009 à 5 caractères) × bassin d'emploi, France entière", "keys": ("FAP-2009",),
+     "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
+     "role": "test rétrospectif T1-p, origine 2015 : les intentions d'embauche d'époque, sommées sur les bassins par métier dans data/sources/epoque/bmo2015_metiers.csv (robustesse_t1) ; valeurs redressées, non masquées ; lue par la sonde du workflow de données le 8 décembre 2026 (adresse donnée par data.gouv.fr)",
+     "licence": LICENCE_OUVERTE, "url": "https://www.data.gouv.fr/datasets/561fa564c751df4f2acdbb48"},
     {"key": "cedefop_note_france_2015", "title": "Cedefop, « France: Skills forecasts up to 2025 » (note pays, prévisions de 2015, 2013-2025)",
      "producer": "Cedefop", "access": "owner_upload", "file_glob": "France Skills forecasts up to 2025 - 2015.pdf",
      "granularity": "France : 9 grands groupes de professions (ISCO-08 à 1 chiffre), 6 secteurs (publication, chiffres dans les graphiques)", "keys": ("ISCO-08",),
@@ -312,7 +319,7 @@ SOURCES = (
      "granularity": "profession SOC (Frey et Osborne, 702) ; profession occ1990dd (Webb, 341, percentiles logiciel, robots, IA) ; profession O*NET-SOC (Webb, 964, notes brutes IA, logiciel, robots)",
      "keys": ("SOC", "occ1990dd", "O*NET-SOC"), "feeds": ("robustesse_2035",),
      "status": "depose", "sprint": "RM",
-     "role": "test rétrospectif T1-p : mesures d'exposition publiées avant l'IA générative, comparées par rangs ; jamais dans le score. Frey et Osborne donnent leurs 702 professions en annexe ; les notes de Webb sont dans son fichier de données (341 professions occ1990dd, un fichier CSV malgré son extension .xls), qu'il faudra relier aux professions SOC puis ISCO par des tables officielles ; ses fichiers Stata déposés le 7 décembre 2026 donnent aussi les notes brutes par profession O*NET-SOC (final_df_out.dta, 964 professions : ai_score, software_score, robot_score) et son passage O*NET-SOC → occ1990dd (onet_to_occ1990dd.dta), ce qui permet le chemin officiel O*NET → SOC → ISCO déjà utilisé pour θ ; sa page de données (capture conservée) les dit provisoires (« work in progress ») et n'indique aucune licence",
+     "role": "test rétrospectif T1-p : mesures d'exposition publiées avant l'IA générative, comparées par rangs ; jamais dans le score. Frey et Osborne donnent leurs 702 professions en annexe ; les notes de Webb sont dans son fichier de données (341 professions occ1990dd, un fichier CSV malgré son extension .xls), qu'il faudra relier aux professions SOC puis ISCO par des tables officielles ; l'annexe de Frey et Osborne (rang, probabilité, étiquette, code SOC 2010) est lue dans data/sources/epoque/frey_osborne_2013.csv (robustesse_t1) ; ses fichiers Stata déposés le 7 décembre 2026 donnent aussi les notes brutes par profession O*NET-SOC (final_df_out.dta, 964 professions : ai_score, software_score, robot_score) et son passage O*NET-SOC → occ1990dd (onet_to_occ1990dd.dta), ce qui permet le chemin officiel O*NET → SOC → ISCO déjà utilisé pour θ ; sa page de données (capture conservée) les dit provisoires (« work in progress ») et n'indique aucune licence",
      "licence": "publication publique (source citée)", "url": "https://www.oxfordmartin.ox.ac.uk/publications/the-future-of-employment"},
     {"key": "eurostat_lfs_age_isco", "title": "Eurostat, enquête sur les forces de travail : personnes en emploi par sexe, âge, profession (ISCO-08) et niveau d'études (lfsa_egised), structure SDMX de lfsa_egais, et extraits de lfsa_eisn2 (profession × activité) et lfsa_egai2d (profession ISCO à 2 chiffres)",
      "producer": "Eurostat", "access": "owner_upload",

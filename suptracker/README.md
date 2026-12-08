@@ -4332,6 +4332,38 @@ First build (2026-12-07, main's warehouse):
 - **Still without a level: 6,816.** Job test failed for their level 3,640; no exit level (CPGE and other titles without « Bac + N »)
   2,233; no outlet jobs 854; schools without their own figure 77; BTS without peers 10; jobs without a Dares figure 2.
 
+### Backtest T1-p: the era sources, and the outcome kept shut (pre-registration v3, step 3a, 2026-12-08)
+
+T1-p replays the demand model as it could have been computed at the end of 2015, from sources published before then. It then
+compares the model with the employment observed afterwards. Version 3, section 7, fixes the order: first deposit the era sources,
+then freeze the demand module in a new pre-registration, then simulate the minimum detectable effect on 2004-2015 only, and only
+then open T1-p. This step is the deposit. Nothing a student reads changes, and no model is computed.
+
+`suptracker/robustesse_t1.py` (version t1-0) reads each source. `scripts/t1_sources.py` writes it to `data/sources/epoque/`:
+
+| Source (published) | File | What it holds |
+| --- | --- | --- |
+| « Les métiers en 2022 », France Stratégie and Dares (April 2015), annex Tableau B | `metiers2022_tableau_b.csv`, and the table's pdftotext text `metiers2022_tableau_b.txt` | 83 FAP-2009 families (three published merged: D0Z-D3Z, F0Z-F1Z, F2Z-F3Z; « Autres »), 20 domains and the national row: employment 2022, net creations 1992-2002 and 2002-2012, net creations and posts to fill 2012-2022 under the cible, central and crise scenarios (thousands) |
+| Frey and Osborne, « The Future of Employment » (17 September 2013), appendix | `frey_osborne_2013.csv` | 702 SOC 2010 occupations: rank, probability of computerisation, the 70 hand labels |
+| Pôle emploi, BMO 2015 survey (fetched by the data workflow's probe from the address data.gouv.fr gives; `data/sources/bmo_donnees_consolidees_2015.zip`) | `bmo2015_metiers.csv` | 199 BMO métiers (FAP-2009 five-character codes), summed over the employment basins: total, difficult and seasonal hiring plans (reweighted values, not masked), 1,739,278 in all |
+
+- **The outcome stays shut.** `portraits()` is the only reader of the Dares employment series (FAP-2021, 2004-2024). It refuses any
+  year after 2015 while `EMPREINTE_EDM` (the digest of the published minimum detectable effect) is unset. It also drops the rows of
+  later years while it streams the workbook, so they are never kept. No other code names the file.
+- **Cedefop 2015** gives no per-occupation figure: its country note shows only the 9 major groups, in charts. The competitor
+  « Cedefop seul » therefore cannot be built per family from it. The next pre-registration must say how this is handled.
+- **Red team `scripts/redteam_t1.py` (TP1-TP8).**
+  - TP1: the guard, on a crafted workbook (2013-2017) and on the real file (years read: 2004-2015, 87 FAP86 families).
+  - TP2: no other reader of the employment file.
+  - TP3: Tableau B is read a second, independent way, from the PDF by column position (pdfplumber words: 9 right-aligned columns,
+    a lone « – » sign belongs to the column on its right). This reading must equal the module's parse and the CSV, and the kept
+    text must equal pdftotext's output when poppler is installed.
+  - TP4: families add up to their domain and domains to the national row, within the published rounding.
+  - TP5: Frey and Osborne read independently: ranks 1-702, probabilities non-decreasing, 70 hand labels.
+  - TP6: BMO re-summed independently with pandas; every métier is a code of the Dares FAP-2009 matrix.
+  - TP7: every era source dated before the end of 2015.
+  - TP8: 13 seeded bugs, all caught.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
