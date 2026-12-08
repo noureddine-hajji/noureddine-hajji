@@ -174,10 +174,17 @@ jobs:
           fp=$( { jq -r '.[].sha256' data/raw/manifest.json | sort; \
                   git ls-files -s -- $inputs scripts/verify_ground_truth.py scripts/verify_persona.py 'requirements*.txt' pyproject.toml data/sources data/aides data/rncp/export-fiches-csv.zip data/rncp/rome_toutes_donnees.zip data/jpo/onisep data/jpo/sites/extraits.csv.gz data/jpo/concours/extraits.csv.gz data/transports/tarifs_tgv.csv.gz data/transports/gares.csv.gz data/transports/carburants.csv.gz data/salaires/*.csv.gz data/rapports/harvest data/fiches/champs.csv data/fiches/criteres.csv data/fiches/attendus.csv data/fiches/identite.csv data/fiches/frais.csv data/fiches/contact.csv data/fiches/textes.csv.gz; cut -d, -f1,2 data/fiches/etat.csv 2>/dev/null || true; cut -d, -f1,3 data/jpo/sites/etat.csv 2>/dev/null || true; cut -d, -f1,3,5 data/jpo/concours/etat.csv 2>/dev/null || true; } | sha256sum | cut -d' ' -f1 )
           if [ -f data/fingerprint.txt ] && [ "$(cat data/fingerprint.txt)" = "$fp" ]; then
-            echo "SIES exports and pipeline unchanged since the last published warehouse"; exit 0
+            if [ -f data/entrepot.json ]; then
+              echo "SIES exports and pipeline unchanged since the last published warehouse"; exit 0
+            fi
+            # sprint A5.2: unchanged inputs but no pointer yet (the first run after step 1): publish the COMMITTED databases,
+            # never this identical rebuild (its bytes differ: it would grow the history by 115 MB for nothing)
+            echo "unchanged inputs, no pointer: publishing the committed databases"
+            git checkout -- data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb data/verification
+          else
+            echo "$fp" > data/fingerprint.txt
+            bash scripts/harvest_fingerprint.sh > data/harvest_fingerprint.txt
           fi
-          echo "$fp" > data/fingerprint.txt
-          bash scripts/harvest_fingerprint.sh > data/harvest_fingerprint.txt
           # sprint A5.2: the three databases are also published as the assets of one release, and the pointer
           # data/entrepot.json (tag + each file's SHA-256 and size) is committed with them; « entrepot.py recuperer » brings
           # them back digest-checked. Published BEFORE the commit: a pointer is never committed without its release.

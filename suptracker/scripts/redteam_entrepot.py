@@ -520,6 +520,12 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
         bad.append("data workflow: publier then verifier must come before the commit")
     if not re.search(r"git add [^\n]*data/entrepot\.json", data):
         bad.append("data workflow: the pointer is not committed")
+    # an unchanged fingerprint skips only once a pointer exists; without one the COMMITTED databases are published
+    unchanged = data[data.find('= "$fp" ]; then'): data.find("echo \"$fp\" > data/fingerprint.txt")]
+    if not re.search(r'if \[ -f data/entrepot\.json \]; then\n\s+echo "[^"\n]*unchanged[^"\n]*"; exit 0', unchanged):
+        bad.append("data workflow: unchanged inputs skip the publication even with no pointer")
+    if "git checkout -- data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb" not in unchanged:
+        bad.append("data workflow: with no pointer, an identical rebuild is published instead of the committed databases")
     step = data[data.rfind("- name:", 0, i_pub): i_pub] if i_pub > 0 else ""
     if "GITHUB_TOKEN: ${{ github.token }}" not in step:
         bad.append("data workflow: the publishing step has no token")
@@ -623,6 +629,9 @@ SCRIPT_MUTANTS = [
 WORKFLOW_MUTANTS = [
     ("publish after the commit", "suptracker-data.yml", "          python scripts/entrepot.py publier\n          python scripts/entrepot.py verifier\n", ""),
     ("the pointer not committed", "suptracker-data.yml", "data/harvest_fingerprint.txt data/entrepot.json", "data/harvest_fingerprint.txt"),
+    ("unchanged inputs never publish a missing pointer", "suptracker-data.yml", "            if [ -f data/entrepot.json ]; then\n", "            if true; then\n"),
+    ("an identical rebuild published", "suptracker-data.yml",
+     "            git checkout -- data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb data/verification\n", ""),
     ("deploy on pull requests", "suptracker-deploiement.yml", "on:\n  workflow_dispatch:", "on:\n  pull_request:\n  workflow_dispatch:"),
     ("production from any branch", "suptracker-deploiement.yml", 'test "$GITHUB_REF" = "refs/heads/main"', "true"),
     ("an unpinned CLI", "suptracker-deploiement.yml", "npm install -g vercel@66.5.0", "npm install -g vercel"),
