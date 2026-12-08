@@ -16,6 +16,8 @@
   TP7 dates and freeze: every era source was published before the end of the origin year; the guard's digest is still unset
       (or names a published file whose SHA-256 it is)
   TP8 mutation test: every seeded bug is caught
+  TP9 freeze of pre-registration v5: every file it lists with a SHA-256 is in the repository with that digest (an era source
+      or a crosswalk changed after the freeze is another source, hence a new version)
 """
 from __future__ import annotations
 
@@ -343,6 +345,38 @@ MUTANTS = [
     ("t1", "origin moved", "ANNEE_ORIGINE = 2015 ", "ANNEE_ORIGINE = 2016 ", {"TP1", "TP7"}),
     ("t1", "digest set without a file", "EMPREINTE_EDM: str | None = None", 'EMPREINTE_EDM: str | None = "0" * 64', {"TP1", "TP7"}),
 ]
+
+
+V5 = ROOT / "docs" / "robustesse" / "preenregistrement-v5.md"
+
+
+def frozen_files(text: str) -> list[tuple[str, str]]:
+    """(file name or path, digest) of each table row of the pre-registration naming a file and a 64-hex digest."""
+    out = []
+    for line in text.splitlines():
+        cells = re.findall(r"`([^`]+)`", line)
+        digs = [x for x in cells if re.fullmatch(r"[0-9a-f]{64}", x)]
+        files = [x for x in cells if re.search(r"\.(csv|xlsx?|pdf|zip)$", x)]
+        if len(digs) == 1 and len(files) == 1:
+            out.append((files[0], digs[0]))
+    return out
+
+
+@check("TP9 freeze of pre-registration v5: every listed file has the digest the document froze")
+def tp9(c: Ctx):
+    if not V5.exists():
+        return False, "pre-registration v5 missing"
+    rows = frozen_files(V5.read_text())
+    bad = []
+    for f, h in rows:
+        p = ROOT / f if "/" in f else SOURCES / f
+        if not p.exists():
+            bad.append(f"{f}: missing")
+        elif hashlib.sha256(p.read_bytes()).hexdigest() != h:
+            bad.append(f"{f}: digest differs")
+    need = {"metiers2022_tableau_b.csv", "frey_osborne_2013.csv", "bmo2015_metiers.csv", c.T.PORTRAITS, c.T.BASCULE}
+    named = {Path(f).name for f, _ in rows}
+    return not bad and need <= named, f"{len(rows)} files frozen; {bad[:3]}; unnamed {sorted(need - named)}"
 
 
 def run(real: bool = False, src: dict | None = None, only: set | None = None) -> list[tuple[str, bool, str]]:

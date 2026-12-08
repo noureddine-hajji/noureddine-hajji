@@ -1258,6 +1258,10 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   ONLY reader of the Dares employment series: it refuses a year after `ANNEE_ORIGINE` (2015) while `EMPREINTE_EDM` is None and drops later
   rows while streaming; the digest is set only by the pre-registration that publishes the MDE. Cedefop 2015 has no per-occupation figure
   (9 major groups, charts). Red team `redteam_t1.py` (TP1-TP8; TP3 = an independent column-position reading of the PDF).
+  Pre-registration v5 (2026-12-08) FREEZES the demand module before the MDE: era files and crosswalks by SHA-256 (red team TP9),
+  NNLS sub-code weights, FO via SOC -> ISCO -> PCS 2020 -> FAP86, module y = x'θ + domain + error (prior means 0/0.5/0.5/0/0,
+  pseudo-origins 2009-2011), competitors' laws by isotonic distributional regression, « Cedefop seul » not built (said), the MDE
+  simulation plan; a change to any of it = a new version.
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's
@@ -1534,8 +1538,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   target element is still the one on the page (navigation races).
 
 ## Status (2026-12-07, rule 3.8 in shadow merged with PR #181; pre-registration v4 in shadow on PR #183; sprints A5 and A6 started)
-- **Backtest T1-p:** era sources deposited and the outcome guarded (step 3a, 2026-12-08); next: pre-registration v5 freezing the
-  public-data demand module, then the MDE on 2004-2015.
+- **Backtest T1-p:** era sources deposited and the outcome guarded (step 3a, 2026-12-08); demand module frozen by pre-registration
+  v5 (2026-12-08); next: the MDE simulated on 2004-2015 (v5 section 6), its digest in `EMPREINTE_EDM`, then T1-p opened.
 - **Pre-registration v4 (PR #183):** frozen and computed in shadow (rule above). Licence rules: 22 validated on 2026-12-07
   in two rounds (78 licences): 9 from the same-title master, 13 from the licence's own row of the ministry's « Principaux diplômes »
   table; Droit-Économie and two titles with no row stay without; the confirmatory BTS test waits for the next Inserjeunes vintage.

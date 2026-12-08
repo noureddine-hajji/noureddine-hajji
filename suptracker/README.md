@@ -4364,6 +4364,35 @@ then open T1-p. This step is the deposit. Nothing a student reads changes, and n
   - TP7: every era source dated before the end of 2015.
   - TP8: 13 seeded bugs, all caught.
 
+### Backtest T1-p: the demand module frozen (pre-registration v5, 2026-12-08)
+
+Second step of version 3's order: `docs/robustesse/preenregistrement-v5.md` freezes the demand module BEFORE the minimum detectable
+effect is computed and before any year after 2015 is read. Its SHA-256 is on the method page beside versions 0-4 (version 3 named
+this step « version 4 »; that number went to the borrowing rules). It freezes:
+
+- **the era sources and crosswalks, each with its SHA-256** (Métiers 2022 Tableau B, Frey and Osborne, BMO 2015, the Dares
+  portraits, the bascule matrix, BLS SOC → ISCO, Insee PCS × ISCO, Dares PCS 2020 → FAP86). The bascule probabilities were estimated by
+  the Dares on data after 2015: a leak limited to how a family is split, declared, the same for every forecaster;
+- **the passages to the 86 FAP86 families** (the portraits' « ENS » total row excluded): sub-code weights x(c) by multiplicative
+  non-negative least squares on the 2014-2015 FAP228 employment, W(j, c) = x(c) P(j | c); Frey and Osborne through SOC → ISCO (mean),
+  ISCO → PCS 2020 (weighted by PCT, « ns » dropped), PCS → family (Dares probability), never by names;
+- **the module**: y = x'θ + domain effect + own error, x = (1, 4 × trend slope since 2004, 4 × Métiers 2022 central growth, Frey and
+  Osborne centred, BMO difficult share centred); prior θ ~ N((0, 0.5, 0.5, 0, 0), sd (0.03, 0.3, 0.3, 0.05, 0.05)); fitted on pseudo-
+  origins 2009, 2010, 2011 (four-year targets, all before 2016), σ and τ by marginal likelihood on a fixed grid, the posterior covariance
+  x 3 for the overlapping windows; a normal predictive law, scaled by h / 4 for another horizon;
+- **the competitors**: trend alone, Métiers 2022 alone, the rebuilt reference (the published formula on era inputs, IA = 100 (1 − FO),
+  58/42), equal weights; each gets its law by isotonic distributional regression on the same pseudo-origins. « Cedefop seul » cannot be
+  built (no per-family figure in 2015) and leaves the success rule, said;
+- **the tests**: CRPS gain against each of the four, domain-block bootstrap (10,000 draws, seed 2027), 5th percentile > 0; Spearman
+  non-inferiority margin 0.05; 50 % and 80 % coverage not rejected (Bonferroni);
+- **the simulation of the minimum detectable effect**: random walk with drift per family, within-domain correlated shocks, 1,000
+  repetitions, skill injected by moving the module's mean toward the simulated truth (κ from 0 to 0.60), the effect = the mean gain
+  where 80 % of repetitions succeed, the largest over the four competitors; above 15 % or never reached, T1-p is « non concluant ».
+
+What was looked at before (all 2004-2015) is listed in its section 0, including a prototype of the module tried on the 2011
+pseudo-origin (RMSE 0.119 vs 0.124 for « zero »): written after, so not a test. Red team TP9: every file the document lists has the
+digest it froze; DG7 checks the document's own digest and restated numbers.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

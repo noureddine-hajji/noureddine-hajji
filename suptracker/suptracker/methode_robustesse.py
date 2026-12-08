@@ -248,7 +248,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "retour au cahier des charges : T1-p corrigé, classement 3.8 avec veto, classe probabilisée, facteur latent"),
                      ("4", "7 décembre 2026", "docs/robustesse/preenregistrement-v4.md",
                       "a8c33df1093f48c86a57b29e1723555d0ae940e250d8e3ab062eeaa1f33b618e",
-                      "classer les formations sans chiffre propre : écoles, emprunt des BTS, lecture par les métiers"))
+                      "classer les formations sans chiffre propre : écoles, emprunt des BTS, lecture par les métiers"),
+                     ("5", "8 décembre 2026", "docs/robustesse/preenregistrement-v5.md",
+                      "31142274076dfa7defbf6865ca92f950292145220de0623a69a41d4bab33e446",
+                      "le module de demande du backtest T1-p, gelé avant l'effet minimal détectable"))
 
 
 def _ordered(d: dict | None) -> list:
