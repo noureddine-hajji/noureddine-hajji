@@ -1,0 +1,91 @@
+# Sprint A5.2 (owner, 2026-12-06): deploy the site to Vercel from a GitHub runner, with the databases fetched from their
+# release (scripts/entrepot.py recuperer: each file checked against data/entrepot.json's SHA-256) instead of read from git.
+# The build runs HERE (vercel build) and Vercel receives the prebuilt output (vercel deploy --prebuilt): no Vercel build
+# minute is spent.
+#
+# Step 1 (this file, by hand only): the owner adds ONE repository secret, VERCEL_TOKEN (docs/deploiement.md, click by click), and runs
+# it once for a preview, then once with « production » ticked from main. Git deployments keep running meanwhile.
+# Step 2 (a later pull request, once step 1 worked): the databases leave git, Vercel's git deployments stop, and this
+# workflow runs on every push to main and to the work branch.
+#
+# Never on a pull_request event (a workflow a pull request triggers reads no secret: redteam_public); production only from
+# main; without the secret the run says so and ends green, deploying nothing. Red team: scripts/redteam_entrepot.py.
+name: suptracker-deploiement
+on:
+  workflow_dispatch:
+    inputs:
+      production:
+        description: "Mettre en production (seulement depuis main ; sinon un aperçu)"
+        type: boolean
+        default: false
+# The team and project ids are not secrets: Vercel's bot prints them on every pull request.
+env:
+  VERCEL_ORG_ID: team_fuRvsPfGBBzAx49YQx8Triho
+  VERCEL_PROJECT_ID: prj_qnYsMW5Lp8tNWw8C80yi4d9DPmLg
+permissions:
+  contents: read
+  actions: write          # starts suptracker-apercu on the preview it deployed
+concurrency:
+  group: suptracker-deploiement-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Vercel secret
+        id: secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::notice::le secret VERCEL_TOKEN est absent : rien n'est déployé (suptracker/docs/deploiement.md)"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Production only from main
+        if: steps.secrets.outputs.ok == 'true' && inputs.production
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::la production se déploie depuis main seulement"; exit 1; }
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ok == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          node-version: "22"
+      - name: Fetch the databases from their release
+        if: steps.secrets.outputs.ok == 'true'
+        working-directory: suptracker
+        run: |
+          python scripts/entrepot.py recuperer
+          python scripts/entrepot.py verifier
+      - name: Build and deploy
+        id: deploy
+        if: steps.secrets.outputs.ok == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          PRODUCTION: ${{ inputs.production }}
+        run: |
+          npm install -g vercel@66.5.0
+          if [ "$PRODUCTION" = "true" ]; then env=production; flag=--prod; else env=preview; flag=; fi
+          # the project's settings (root directory suptracker, FastAPI preset) come from Vercel; run from the repository root
+          vercel pull --yes --environment="$env" --token="$VERCEL_TOKEN"
+          vercel build $flag --token="$VERCEL_TOKEN"
+          # the footer and /api/version read SUPTRACKER_COMMIT when Vercel's git variables are absent (a CLI deployment)
+          url=$(vercel deploy --prebuilt $flag --env SUPTRACKER_COMMIT="$GITHUB_SHA" --token="$VERCEL_TOKEN")
+          echo "$url" | grep -Eq '^https://[a-z0-9.-]+\.vercel\.app$' || { echo "::error::adresse de déploiement inattendue : $url"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Déployé ($env) : $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the preview (suptracker-apercu)
+        if: steps.secrets.outputs.ok == 'true' && !inputs.production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          jq -n --arg ref "$GITHUB_REF_NAME" --arg url "$URL" --arg sha "$GITHUB_SHA" '{ref: $ref, inputs: {url: $url, sha: $sha}}' \
+            | gh api "repos/$GITHUB_REPOSITORY/actions/workflows/suptracker-apercu.yml/dispatches" --input -

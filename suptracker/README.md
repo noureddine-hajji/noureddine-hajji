@@ -6939,3 +6939,47 @@ Red team `scripts/redteam_vercel_ignore.py`:
 - VI4: replay of the branch's own history against an independent re-derivation.
 - VI5: 12 seeded bugs, every one caught.
 - VI6: docs.
+
+## Les bases de données hors de git (sprint A5.2, owner, 6 December 2026)
+
+The three databases the data workflow builds (`data/suptracker.duckdb`, `data/rapport_textes.duckdb`,
+`data/sources_brutes.duckdb`) grew the repository by about 100 MB per build. The owner chose to move them out of git: they become
+the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The history is NOT rewritten.
+
+**Step 1 (this change): nothing changes for the live site.**
+
+- `scripts/entrepot.py` (standard library only):
+  - `publier`: the data workflow creates ONE release per content, tagged `entrepot-<day>-<12 hex of the digests>`. It is never
+    the repository's « latest » release. The workflow uploads the three files, checks the size and digest GitHub stored, and only
+    then writes the pointer `data/entrepot.json` (tag, each file's SHA-256 and size), committed with the databases. It keeps the
+    60 newest `entrepot-*` releases: each pruned release goes with its tag, and other releases (`miroir-*`) are never touched.
+  - `recuperer`: downloads from `github.com` only. Each file goes to a temporary file, is checked against the pointer's size and
+    digest, then is renamed into place. A wrong file is refused at once and the file in place is kept. A cut connection is tried
+    again (4 tries). A file that already matches is not downloaded.
+  - `verifier`: exits 1 when a local file differs from the pointer.
+- `.github/workflows/suptracker-deploiement.yml`, started by hand for now:
+  - fetches and checks the databases, then `vercel build` on the runner and `vercel deploy --prebuilt` (no Vercel build minute);
+  - pins the CLI (`vercel@66.5.0`);
+  - deploys production only from `main` (« production » ticked), otherwise a preview that `suptracker-apercu` then checks;
+  - never runs on a pull request event;
+  - with no `VERCEL_TOKEN` secret, deploys nothing and ends green with a notice.
+- `docs/deploiement.md` gives the owner the click-by-click steps: the token, a preview, then production.
+
+**Step 2 (a later pull request, once step 1 has deployed production):**
+
+- the databases leave the tree (`.gitignore`);
+- every workflow and the CI fetch them with `entrepot.py recuperer`;
+- Vercel's git deployments stop;
+- the deploy workflow runs on every merge.
+
+**Red team `scripts/redteam_entrepot.py` (ET1-ET6, `tests/test_entrepot.py`).** Every check runs against local servers: a release
+download server and a fake GitHub API.
+
+- ET1 fetching: byte for byte, nothing twice; a wrong or longer file is refused and the old one kept, with no partial file; cut
+  connections are retried; another host (even `localhost`) is never asked.
+- ET2: 17 hostile pointers are refused (a `../x` repository was accepted and is now refused); the tag is recomputed
+  independently.
+- ET3 publishing: idempotent; a stale asset is replaced; an upload GitHub stored wrong fails with no pointer; pruning is checked.
+- ET4: the two workflows' guarantees; with `--real`, a committed pointer must match the committed databases.
+- ET5: the docs.
+- ET6: 31 seeded bugs, all caught.
