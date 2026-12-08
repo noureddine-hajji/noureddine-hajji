@@ -27,7 +27,7 @@ from xml.etree import ElementTree as ET
 
 VERSION = "t1-0"
 ANNEE_ORIGINE = 2015                     # v3 2 / v0 4: the origin; nothing observed after it before the MDE is published
-EMPREINTE_EDM: str | None = None         # v3 2: SHA-256 of the published minimum detectable effect; None = the outcome stays shut
+EMPREINTE_EDM: str | None = "27a9acb6a180e5ac702af1f748a8c8da2f88011d61c6f7e986a59510f986881f"         # v3 2: SHA-256 of the published minimum detectable effect; None = the outcome stays shut
 SEUIL_NON_CONCLUANT = 0.15                 # v3 / v5 6: a minimum detectable effect above this gain = « non concluant »
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -656,8 +656,8 @@ fourchette naïve.</p>
 
 # backtest T1-p (pre-registration v5): the published minimum detectable effect, then the test; sentences follow the files
 T1P_DIR = Path(__file__).resolve().parents[1] / "docs" / "robustesse"
-T1P_NOMS = {"tendance": "la tendance de 2009 à 2015 prolongée", "metiers2022": "« Les métiers en 2022 » seul",
-            "reference": "la formule publiée, avec les sources de 2015", "poids_egaux": "les trois sources à poids égaux"}
+T1P_NOMS = {"tendance": "la tendance depuis 2004 prolongée", "metiers2022": "« Les métiers en 2022 » seul",
+            "reference": "la formule publiée recalculée avec les sources de 2015", "poids_egaux": "les trois sources à poids égaux"}
 
 
 def _t1p_json(nom: str) -> dict | None:
@@ -681,17 +681,26 @@ def t1p_html() -> str:
         raise ValueError(f"T1-p: competitor without a name: {unknown}")
     lignes = "".join(f'<tr><th scope="row" data-label="Concurrent">{esc(T1P_NOMS[k])}</th>'
                      f'<td data-label="Gain minimal détectable">{_gain(v["edm"])}</td></tr>'
-                     for k, v in e["par_concurrent"].items())
+                     for k, v in sorted(e["par_concurrent"].items(), key=lambda kv: list(T1P_NOMS).index(kv[0])))
     seuil = fr(100 * T1.SEUIL_NON_CONCLUANT, 0) + " %"
     if e["edm"] is None:
         conclu = (f"<p>Sur la grille prévue, le test ne réussit jamais dans {pc(e['puissance_visee'])} des simulations contre "
                   "tous les concurrents. T1-p est donc déclaré non concluant, avant même de regarder ce qui s'est passé.</p>")
     elif e["non_concluant"]:
-        conclu = (f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, dépasse {seuil}. Avec {nb(e['familles'])} familles de "
-                  "métiers et une seule période, le test ne peut pas trancher : T1-p est déclaré non concluant, avant même de "
-                  "regarder ce qui s'est passé. Ses chiffres sont tout de même publiés.</p>")
+        conclu = (f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, dépasse {seuil}. Comme prévu, T1-p est déclaré non "
+                  "concluant, avant même de regarder ce qui s'est passé. Ses chiffres sont tout de même publiés.</p>")
     else:
         conclu = (f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, ne dépasse pas {seuil} : le test peut trancher.</p>")
+    # the power reached with no skill added (kappa = 0): the effect then measures the competitors' weakness in a world where
+    # employment follows its trend, not the test's power; said whenever the file shows it
+    sans = [esc(n) for k, n in T1P_NOMS.items() if k in e["par_concurrent"] and e["par_concurrent"][k]["puissance"]
+            and e["par_concurrent"][k]["puissance"][0] >= e["puissance_visee"]]
+    if sans:
+        liste = sans[0] if len(sans) == 1 else ", ".join(sans[:-1]) + " et " + sans[-1]
+        conclu += (f"<p>Contre {liste}, le test réussit déjà dans au moins {pc(e['puissance_visee'])} des "
+                   "simulations sans aucune habileté ajoutée. Dans ces simulations, l'emploi suit sa tendance, et le module, qui "
+                   "en tient compte, bat largement ces concurrents. Le gain minimal détectable mesure alors leur faiblesse dans ce "
+                   "monde simulé, plus que la puissance du test.</p>")
     out = f"""<h3>Le test sur le passé (T1-p)</h3>
 <p>Ce test se demande si le module de demande aurait bien prévu, avec les seules sources publiées en 2015, l'évolution de
 l'emploi des {nb(e['familles'])} familles de métiers entre 2014-2015 et 2018-2019. Tout a été fixé avant de lire l'emploi après

@@ -352,7 +352,7 @@ MUTANTS = [
     ("t1", "BMO first basin only", 'a["projets"] += float(r[it] or 0)', 'a["projets"] = float(r[it] or 0)', {"TP6"}),
     ("t1", "era date after the origin", '"metiers2022": "2015-04"', '"metiers2022": "2016-04"', {"TP7"}),
     ("t1", "origin moved", "ANNEE_ORIGINE = 2015 ", "ANNEE_ORIGINE = 2016 ", {"TP1", "TP7"}),
-    ("t1", "digest set without a file", "EMPREINTE_EDM: str | None = None", 'EMPREINTE_EDM: str | None = "0" * 64', {"TP7"}),
+    ("t1", "digest set without a file", "EMPREINTE_EDM: str | None = ", 'EMPREINTE_EDM: str | None = "0" * 64 or ', {"TP7"}),
 ]
 
 

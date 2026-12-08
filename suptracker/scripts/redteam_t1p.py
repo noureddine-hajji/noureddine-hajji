@@ -565,8 +565,8 @@ def tq12(c: Ctx):
     for n, t in srcs.items():
         if re.search(r"^\s*(import numpy|from numpy|from \. import robustesse_t1p|import .*robustesse_t1p)", t, re.M):
             bad.append(f"{n} imports numpy or the T1-p module")
-    comp = {k: {"edm": v, "puissance": [], "gain_moyen": []} for k, v in
-            zip(c.P.CONCURRENTS, (0.081, 0.123, None, 0.05))}
+    comp = {k: {"edm": v, "puissance": pw, "gain_moyen": []} for k, v, pw in
+            zip(c.P.CONCURRENTS, (0.081, 0.123, None, 0.05), ([0.3, 0.9], [0.85, 1.0], [0.1, 0.2], [0.8, 0.9]))}
     base = {"familles": 86, "repetitions": 1000, "graine": 2027, "puissance_visee": 0.8, "par_concurrent": comp}
     old = M.T1P_DIR
     try:
@@ -579,6 +579,9 @@ def tq12(c: Ctx):
                 h = M.t1p_html()
                 if ("non concluant" in h) != nc or "8,1 %" not in h or "jamais atteint" not in h or "pas encore lu" not in h:
                     bad.append(f"edm {edm}")
+                zero = re.search(r"Contre ([^<]*?), le test réussit déjà", h)
+                if not zero or zero.group(1) != " et ".join(M.esc(M.T1P_NOMS[k]) for k in ("metiers2022", "poids_egaux")):
+                    bad.append(f"edm {edm}: competitors beaten with no skill {zero.group(1) if zero else None}")
             cc = {k: {"gain": 0.02, "gain_p5": -0.01, "ecart_rangs_p5": -0.02} for k in c.P.CONCURRENTS}
             hz = {"concurrents": cc, "couverture_50": {"part": 0.5}, "couverture_80": {"part": 0.79}, "calage_ok": True}
             res = {"horizons": {"4": hz, "9": hz, "6": hz}, "regle_h4": False, "verdict": "réussi"}
