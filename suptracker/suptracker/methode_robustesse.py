@@ -250,7 +250,7 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "a8c33df1093f48c86a57b29e1723555d0ae940e250d8e3ab062eeaa1f33b618e",
                       "classer les formations sans chiffre propre : écoles, emprunt des BTS, lecture par les métiers"),
                      ("5", "8 décembre 2026", "docs/robustesse/preenregistrement-v5.md",
-                      "31142274076dfa7defbf6865ca92f950292145220de0623a69a41d4bab33e446",
+                      "daa3841cc469046e523208645be0244ad1d7f5789df56a89ebd212a38c098325",
                       "le module de demande du backtest T1-p, gelé avant l'effet minimal détectable"))
 
 

@@ -4393,6 +4393,27 @@ What was looked at before (all 2004-2015) is listed in its section 0, including 
 pseudo-origin (RMSE 0.119 vs 0.124 for « zero »): written after, so not a test. Red team TP9: every file the document lists has the
 digest it froze; DG7 checks the document's own digest and restated numbers.
 
+**The code** is `suptracker/robustesse_t1p.py` (version t1-1): `donnees` (86 families through `robustesse_t1.portraits`, still shut
+after 2015), `entrees`, `module_fit` / `module_loi`, `idr_fit` / `idr_loi`, `scores`, `crps_*`, `gain_test`, `edm`. Before the
+deposit, its red team found a reading error: « D0Z-D3Z » is TWO families (D0Z and D3Z, the unqualified workers; D1Z and D2Z have
+rows of their own), not a range; fixed, the figures of section 0 are unchanged to the hundredth (said there). `scripts/t1_edm.py`
+writes the effect ONCE to `docs/robustesse/edm-t1p.json`; its SHA-256 then goes into `robustesse_t1.EMPREINTE_EDM` in a commit of
+its own.
+
+Red team `scripts/redteam_t1p.py` (TQ1-TQ10):
+- TQ1: every constant equals the number v5 prints;
+- TQ2: the Woodbury / closed-form fit equals a DENSE marginal likelihood at every grid point, its argmax and posterior (crafted
+  and real), the design rows and targets re-derived;
+- TQ3: the isotonic laws equal an independent min-max formula, monotone in score and threshold, interpolation and horizon rule;
+- TQ4: both CRPS formulas equal a numerical integral;
+- TQ5: the rebuilt reference re-derived from `robustesse.W_*` and `BOUNDS`;
+- TQ6: Frey and Osborne re-derived by pandas merges, Métiers 2022 with an own reading of the merged pairs, NNLS at its fixed
+  point (KKT 1.7e-07, R² 0.996);
+- TQ7: the bootstrap equals an explicit resampling loop;
+- TQ8: the simulated process (drift, sd, within-domain correlation clipped to [0, 0.95], Cholesky) and the power interpolation;
+- TQ9: the module names no file and never asks for a year after 2015; the run is reproducible;
+- TQ10: 24 seeded bugs, all caught.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

@@ -48,6 +48,10 @@ postérieure à 2015 tant que l'empreinte de l'effet minimal n'est pas publiée.
 - **Poids des sous-codes** (section 2.2), mesurés sur 2014-2015 :
   - les prévisions des familles changent de 0,03 point par an au plus selon le point de départ du calcul ;
   - avec des poids égaux, elles changent jusqu'à 1 point par an : les poids comptent.
+- **Une erreur trouvée avant ce dépôt.** Le red team du module a trouvé une erreur de lecture du tableau B. « D0Z-D3Z »
+  regroupe deux familles, D0Z et D3Z, et non toute la plage de D0Z à D3Z : D1Z et D2Z ont leur propre ligne. Après correction,
+  les chiffres ci-dessus sont inchangés au centième. L'écart d'un départ à l'autre est de 0,022 point par an au plus, et
+  l'écart avec des poids égaux de 1,01 point.
 - **Le Cedefop 2015 pour la France** ne publie que neuf grands groupes de professions, en graphiques. Il n'existe aucun
   chiffre par famille (section 4).
 
