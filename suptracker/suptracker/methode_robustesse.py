@@ -10,6 +10,8 @@ the changelog, every string escaped.
 from __future__ import annotations
 
 import html
+import json
+from pathlib import Path
 
 from . import robustesse as RJ
 from . import robustesse_diagnostics as RD
@@ -17,6 +19,7 @@ from . import robustesse_indices as RI
 from . import robustesse_regle38 as R38
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
+from . import robustesse_t1 as T1
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
@@ -248,7 +251,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "retour au cahier des charges : T1-p corrigé, classement 3.8 avec veto, classe probabilisée, facteur latent"),
                      ("4", "7 décembre 2026", "docs/robustesse/preenregistrement-v4.md",
                       "a8c33df1093f48c86a57b29e1723555d0ae940e250d8e3ab062eeaa1f33b618e",
-                      "classer les formations sans chiffre propre : écoles, emprunt des BTS, lecture par les métiers"))
+                      "classer les formations sans chiffre propre : écoles, emprunt des BTS, lecture par les métiers"),
+                     ("5", "8 décembre 2026", "docs/robustesse/preenregistrement-v5.md",
+                      "daa3841cc469046e523208645be0244ad1d7f5789df56a89ebd212a38c098325",
+                      "le module de demande du backtest T1-p, gelé avant l'effet minimal détectable"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -647,6 +653,121 @@ fourchette naïve.</p>
 <details class="more-card"><summary>Ce que les données publiques ne permettent pas</summary>
 <ul>{ecarts4}</ul></details>"""
 
+
+# backtest T1-p (pre-registration v5): the published minimum detectable effect, then the test; sentences follow the files
+T1P_DIR = Path(__file__).resolve().parents[1] / "docs" / "robustesse"
+T1P_NOMS = {"tendance": "la tendance depuis 2004 prolongée", "metiers2022": "« Les métiers en 2022 » seul",
+            "reference": "la formule publiée recalculée avec les sources de 2015", "poids_egaux": "les trois sources à poids égaux"}
+
+
+def _t1p_json(nom: str) -> dict | None:
+    f = T1P_DIR / nom
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    except (OSError, ValueError):
+        return None
+
+
+def _gain(x: float | None) -> str:
+    return "jamais atteint" if x is None else fr(100 * x, 1) + " %"
+
+
+def t1p_html() -> str:
+    e = _t1p_json("edm-t1p.json")
+    if not e:
+        return ""
+    unknown = [k for k in e["par_concurrent"] if k not in T1P_NOMS]
+    if unknown:
+        raise ValueError(f"T1-p: competitor without a name: {unknown}")
+    lignes = "".join(f'<tr><th scope="row" data-label="Concurrent">{esc(T1P_NOMS[k])}</th>'
+                     f'<td data-label="Gain minimal détectable">{_gain(v["edm"])}</td></tr>'
+                     for k, v in sorted(e["par_concurrent"].items(), key=lambda kv: list(T1P_NOMS).index(kv[0])))
+    seuil = fr(100 * T1.SEUIL_NON_CONCLUANT, 0) + " %"
+    if e["edm"] is None:
+        conclu = (f"<p>Sur la grille prévue, le test ne réussit jamais dans {pc(e['puissance_visee'])} des simulations contre "
+                  "tous les concurrents. T1-p est donc déclaré non concluant, avant même de regarder ce qui s'est passé.</p>")
+    elif e["non_concluant"]:
+        conclu = (f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, dépasse {seuil}. Comme prévu, T1-p est déclaré non "
+                  "concluant, avant même de regarder ce qui s'est passé. Ses chiffres sont tout de même publiés.</p>")
+    else:
+        conclu = (f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, ne dépasse pas {seuil} : le test peut trancher.</p>")
+    # the power reached with no skill added (kappa = 0): the effect then measures the competitors' weakness in a world where
+    # employment follows its trend, not the test's power; said whenever the file shows it
+    sans = [esc(n) for k, n in T1P_NOMS.items() if k in e["par_concurrent"] and e["par_concurrent"][k]["puissance"]
+            and e["par_concurrent"][k]["puissance"][0] >= e["puissance_visee"]]
+    if sans:
+        liste = sans[0] if len(sans) == 1 else ", ".join(sans[:-1]) + " et " + sans[-1]
+        conclu += (f"<p>Sans aucune habileté ajoutée, le test réussit déjà dans au moins {pc(e['puissance_visee'])} des "
+                   f"simulations contre ces concurrents : {liste}. Dans ces simulations, l'emploi suit sa tendance, et le module, qui "
+                   "en tient compte, bat largement ces concurrents. Le gain minimal détectable mesure alors leur faiblesse dans ce "
+                   "monde simulé, plus que la puissance du test.</p>")
+    out = f"""<h3>Le test sur le passé (T1-p)</h3>
+<p>Ce test se demande si le module de demande aurait bien prévu l'évolution de l'emploi des {nb(e['familles'])} familles
+de métiers entre 2014-2015 et 2018-2019. Il n'utilise que les sources publiées en 2015. Tout a été fixé avant de lire l'emploi après
+2015 : le document déposé le 8 décembre 2026 (version 5) gèle le module, ses quatre concurrents et la règle de succès.</p>
+<p>Avant d'ouvrir les années suivantes, une simulation sur les années 2004 à 2015 a été faite ({nb(e['repetitions'])}
+simulations, graine {e['graine']}). Elle mesure le plus petit gain que le test peut voir dans {pc(e['puissance_visee'])} des cas. C'est l'effet minimal
+détectable :</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
+<th scope="col">Gain minimal détectable</th></tr></thead><tbody>{lignes}</tbody></table></div>
+{conclu}"""
+    r = _t1p_json("t1p-resultat.json")
+    if not r:
+        return out + "<p>L'emploi après 2015 n'est pas encore lu : le résultat du test sera publié ici.</p>"
+    h4 = r["horizons"]["4"]
+    v = r["verdict"]                    # written by scripts/t1_essai.py with robustesse_t1p.verdict (numpy stays off the site)
+    if v not in ("réussi", "raté", "non concluant") or (e["non_concluant"] and v != "non concluant"):
+        raise ValueError(f"T1-p: verdict {v!r} disagrees with the published minimum detectable effect")
+    ordre = [k for k in T1P_NOMS if k in h4["concurrents"]]
+
+    def liste(ks):
+        n = [esc(T1P_NOMS[k]) for k in ks]
+        return n[0] if len(n) == 1 else ", ".join(n[:-1]) + " et " + n[-1]
+    rows = "".join(
+        f'<tr><th scope="row" data-label="Concurrent">{esc(T1P_NOMS[k])}</th>'
+        f'<td data-label="Gain mesuré">{_gain(c["gain"])}</td>'
+        f'<td data-label="Gain au pire (5 % des tirages)">{_gain(c["gain_p5"])}</td>'
+        f'<td data-label="Ordre des métiers">{"pas moins bon" if c["rangs_ok"] else "pas prouvé"}</td></tr>'
+        for k in ordre for c in [h4["concurrents"][k]])
+    bat = [k for k in ordre if h4["concurrents"][k]["gain_ok"]]
+    pas = [k for k in ordre if not h4["concurrents"][k]["gain_ok"]]
+    phrases = []
+    if bat:
+        phrases.append(f"Le module prévoit mieux que {liste(bat)} : son gain reste positif dans au moins 95 % des tirages.")
+    if pas:
+        phrases.append(f"Contre {liste(pas)}, l'écart n'est pas sûr : le gain peut être nul ou négatif.")
+    cal = []
+    for nom, nominal in (("couverture_50", 0.5), ("couverture_80", 0.8)):
+        x = h4[nom]
+        sens = "" if not x["rejetee"] else (" : ses fourchettes sont trop larges" if x["part"] > nominal else
+                                           " : ses fourchettes sont trop étroites")
+        cal.append(f"{pct(x['part'])} des familles tombent dans sa fourchette à {pct(nominal)}{sens}")
+    cal_txt = (f"<p>Justesse des fourchettes du module : {cal[0]} ; {cal[1]}. "
+               + ("Elle n'est pas rejetée." if h4["calage_ok"] else "Elle est rejetée.") + "</p>")
+    autres = []
+    for h, titre in (("6", "Jusqu'en 2020-2021 (Covid)"), ("9", "Jusqu'en 2023-2024")):
+        x = r["horizons"].get(h)
+        if x:
+            autres.append((titre, x))
+    head = "".join(f'<th scope="col">{esc(t)}</th>' for t, _x in autres)
+    sec = "".join(f'<tr><th scope="row" data-label="Concurrent">{esc(T1P_NOMS[k])}</th>'
+                  + "".join(f'<td data-label="{esc(t)}">{_gain(x["concurrents"][k]["gain"])} '
+                            f'(au pire {_gain(x["concurrents"][k]["gain_p5"])})</td>' for t, x in autres) + "</tr>"
+                  for k in ordre)
+    return out + f"""<p>Résultat : <strong>{esc(v)}</strong>. Sur la période principale, de 2014-2015 à 2018-2019, la règle de
+succès est {"remplie" if r["regle_h4"] else "manquée"}.</p>
+<p>{" ".join(phrases)}</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
+<th scope="col">Gain mesuré</th><th scope="col">Gain au pire (5 % des tirages)</th><th scope="col">Ordre des métiers</th></tr></thead>
+<tbody>{rows}</tbody></table></div>
+{cal_txt}
+<p>Le gain compare l'erreur des prévisions, loi entière comprise (score CRPS). « Ordre des métiers » dit si le module classe les
+familles au moins presque aussi bien que le concurrent.</p>
+<details class="more-card"><summary>Les autres périodes, hors règle de succès</summary>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>{head}</tr></thead>
+<tbody>{sec}</tbody></table></div></details>"""
+
+
 def page() -> str:
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
     # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
@@ -715,6 +836,7 @@ et l'IA n'en est pas la seule cause.</p>
 {indices_html()}
 {regle38_html()}
 {emprunts_html()}
+{t1p_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>

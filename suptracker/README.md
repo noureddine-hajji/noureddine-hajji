@@ -4332,6 +4332,114 @@ First build (2026-12-07, main's warehouse):
 - **Still without a level: 6,816.** Job test failed for their level 3,640; no exit level (CPGE and other titles without « Bac + N »)
   2,233; no outlet jobs 854; schools without their own figure 77; BTS without peers 10; jobs without a Dares figure 2.
 
+### Backtest T1-p: the era sources, and the outcome kept shut (pre-registration v3, step 3a, 2026-12-08)
+
+T1-p replays the demand model as it could have been computed at the end of 2015, from sources published before then. It then
+compares the model with the employment observed afterwards. Version 3, section 7, fixes the order: first deposit the era sources,
+then freeze the demand module in a new pre-registration, then simulate the minimum detectable effect on 2004-2015 only, and only
+then open T1-p. This step is the deposit. Nothing a student reads changes, and no model is computed.
+
+`suptracker/robustesse_t1.py` (version t1-0) reads each source. `scripts/t1_sources.py` writes it to `data/sources/epoque/`:
+
+| Source (published) | File | What it holds |
+| --- | --- | --- |
+| « Les métiers en 2022 », France Stratégie and Dares (April 2015), annex Tableau B | `metiers2022_tableau_b.csv`, and the table's pdftotext text `metiers2022_tableau_b.txt` | 83 FAP-2009 families (three published merged: D0Z-D3Z, F0Z-F1Z, F2Z-F3Z; « Autres »), 20 domains and the national row: employment 2022, net creations 1992-2002 and 2002-2012, net creations and posts to fill 2012-2022 under the cible, central and crise scenarios (thousands) |
+| Frey and Osborne, « The Future of Employment » (17 September 2013), appendix | `frey_osborne_2013.csv` | 702 SOC 2010 occupations: rank, probability of computerisation, the 70 hand labels |
+| Pôle emploi, BMO 2015 survey (fetched by the data workflow's probe from the address data.gouv.fr gives; `data/sources/bmo_donnees_consolidees_2015.zip`) | `bmo2015_metiers.csv` | 199 BMO métiers (FAP-2009 five-character codes), summed over the employment basins: total, difficult and seasonal hiring plans (reweighted values, not masked), 1,739,278 in all |
+
+- **The outcome stays shut.** `portraits()` is the only reader of the Dares employment series (FAP-2021, 2004-2024). It refuses any
+  year after 2015 while `EMPREINTE_EDM` (the digest of the published minimum detectable effect) is unset. It also drops the rows of
+  later years while it streams the workbook, so they are never kept. No other code names the file.
+- **Cedefop 2015** gives no per-occupation figure: its country note shows only the 9 major groups, in charts. The competitor
+  « Cedefop seul » therefore cannot be built per family from it. The next pre-registration must say how this is handled.
+- **Red team `scripts/redteam_t1.py` (TP1-TP8).**
+  - TP1: the guard, on a crafted workbook (2013-2017) and on the real file (years read: 2004-2015, 87 FAP86 families).
+  - TP2: no other reader of the employment file.
+  - TP3: Tableau B is read a second, independent way, from the PDF by column position (pdfplumber words: 9 right-aligned columns,
+    a lone « – » sign belongs to the column on its right). This reading must equal the module's parse and the CSV, and the kept
+    text must equal pdftotext's output when poppler is installed.
+  - TP4: families add up to their domain and domains to the national row, within the published rounding.
+  - TP5: Frey and Osborne read independently: ranks 1-702, probabilities non-decreasing, 70 hand labels.
+  - TP6: BMO re-summed independently with pandas; every métier is a code of the Dares FAP-2009 matrix.
+  - TP7: every era source dated before the end of 2015.
+  - TP8: 13 seeded bugs, all caught.
+
+### Backtest T1-p: the demand module frozen (pre-registration v5, 2026-12-08)
+
+Second step of version 3's order: `docs/robustesse/preenregistrement-v5.md` freezes the demand module BEFORE the minimum detectable
+effect is computed and before any year after 2015 is read. Its SHA-256 is on the method page beside versions 0-4 (version 3 named
+this step « version 4 »; that number went to the borrowing rules). It freezes:
+
+- **the era sources and crosswalks, each with its SHA-256** (Métiers 2022 Tableau B, Frey and Osborne, BMO 2015, the Dares
+  portraits, the bascule matrix, BLS SOC → ISCO, Insee PCS × ISCO, Dares PCS 2020 → FAP86). The bascule probabilities were estimated by
+  the Dares on data after 2015: a leak limited to how a family is split, declared, the same for every forecaster;
+- **the passages to the 86 FAP86 families** (the portraits' « ENS » total row excluded): sub-code weights x(c) by multiplicative
+  non-negative least squares on the 2014-2015 FAP228 employment, W(j, c) = x(c) P(j | c); Frey and Osborne through SOC → ISCO (mean),
+  ISCO → PCS 2020 (weighted by PCT, « ns » dropped), PCS → family (Dares probability), never by names;
+- **the module**: y = x'θ + domain effect + own error, x = (1, 4 × trend slope since 2004, 4 × Métiers 2022 central growth, Frey and
+  Osborne centred, BMO difficult share centred); prior θ ~ N((0, 0.5, 0.5, 0, 0), sd (0.03, 0.3, 0.3, 0.05, 0.05)); fitted on pseudo-
+  origins 2009, 2010, 2011 (four-year targets, all before 2016), σ and τ by marginal likelihood on a fixed grid, the posterior covariance
+  x 3 for the overlapping windows; a normal predictive law, scaled by h / 4 for another horizon;
+- **the competitors**: trend alone, Métiers 2022 alone, the rebuilt reference (the published formula on era inputs, IA = 100 (1 − FO),
+  58/42), equal weights; each gets its law by isotonic distributional regression on the same pseudo-origins. « Cedefop seul » cannot be
+  built (no per-family figure in 2015) and leaves the success rule, said;
+- **the tests**: CRPS gain against each of the four, domain-block bootstrap (10,000 draws, seed 2027), 5th percentile > 0; Spearman
+  non-inferiority margin 0.05; 50 % and 80 % coverage not rejected (Bonferroni);
+- **the simulation of the minimum detectable effect**: random walk with drift per family, within-domain correlated shocks, 1,000
+  repetitions, skill injected by moving the module's mean toward the simulated truth (κ from 0 to 0.60), the effect = the mean gain
+  where 80 % of repetitions succeed, the largest over the four competitors; above 15 % or never reached, T1-p is « non concluant ».
+
+What was looked at before (all 2004-2015) is listed in its section 0, including a prototype of the module tried on the 2011
+pseudo-origin (RMSE 0.119 vs 0.124 for « zero »): written after, so not a test. Red team TP9: every file the document lists has the
+digest it froze; DG7 checks the document's own digest and restated numbers.
+
+**The code** is `suptracker/robustesse_t1p.py` (version t1-1): `donnees` (86 families through `robustesse_t1.portraits`, still shut
+after 2015), `entrees`, `module_fit` / `module_loi`, `idr_fit` / `idr_loi`, `scores`, `crps_*`, `gain_test`, `edm`. Before the
+deposit, its red team found a reading error: « D0Z-D3Z » is TWO families (D0Z and D3Z, the unqualified workers; D1Z and D2Z have
+rows of their own), not a range; fixed, the figures of section 0 are unchanged to the hundredth (said there). `scripts/t1_edm.py`
+writes the effect ONCE to `docs/robustesse/edm-t1p.json`; its SHA-256 then goes into `robustesse_t1.EMPREINTE_EDM` in a commit of
+its own.
+
+Red team `scripts/redteam_t1p.py` (TQ1-TQ10):
+- TQ1: every constant equals the number v5 prints;
+- TQ2: the Woodbury / closed-form fit equals a DENSE marginal likelihood at every grid point, its argmax and posterior (crafted
+  and real), the design rows and targets re-derived;
+- TQ3: the isotonic laws equal an independent min-max formula, monotone in score and threshold, interpolation and horizon rule;
+- TQ4: both CRPS formulas equal a numerical integral;
+- TQ5: the rebuilt reference re-derived from `robustesse.W_*` and `BOUNDS`;
+- TQ6: Frey and Osborne re-derived by pandas merges, Métiers 2022 with an own reading of the merged pairs, NNLS at its fixed
+  point (KKT 1.7e-07, R² 0.996);
+- TQ7: the bootstrap equals an explicit resampling loop;
+- TQ8: the simulated process (drift, sd, within-domain correlation clipped to [0, 0.95], Cholesky) and the power interpolation;
+- TQ9: the module names no file and never asks for a year after 2015; the run is reproducible;
+- TQ10: the seeded bugs (37), all caught;
+- TQ11: the test itself (`essai`, v5 section 5) re-derived on crafted outcomes 2004-2024: CRPS gains and their domain-block
+  bootstrap by explicit expanded samples, Spearman of the predicted medians with plain average ranks (a draw whose medians are all
+  equal is left out and counted), the 50 % / 80 % coverage and their 97.5 % intervals, AUC (ties one half), Brier, PIT, deciles, the
+  success rule (`regle`) and the verdict (« non concluant » whenever the published effect says so);
+- TQ12: the method page prints the published files as they are and refuses a verdict that disagrees with the effect; neither it
+  nor `robustesse_t1` imports numpy (not in the site's requirements: the verdict is written into the result file).
+
+**The test, written before the outcome is opened.** `robustesse_t1p.essai` fits the module and the four competitors on 2004-2015,
+then scores them on h = 4 (2018-2019, the rule), h = 9 (2023-2024) and the Covid years (2020-2021), both published outside the
+rule. `scripts/t1_essai.py` runs it ONCE, only when `EMPREINTE_EDM` is the digest of `docs/robustesse/edm-t1p.json`, and writes
+`docs/robustesse/t1p-resultat.json` with its verdict; the method page section « Le test sur le passé (T1-p) » reads both files.
+
+**The minimum detectable effect, published (2026-12-08).** One run of `scripts/t1_edm.py` (1,000 repetitions, seed 2027, years
+2004-2015 only; within-domain correlation 0.11): trend 11.9 %, Métiers 2022 15.3 %, equal weights 18.2 %, rebuilt reference 18.8 %.
+The largest is above 15 %: T1-p is « non concluant » before anything after 2015 is read. Against three competitors the test already
+succeeds in 87-95 % of the simulations with NO skill added (the simulated employment follows its trend, which the module reads): the
+effect measures their weakness in that world more than the test's power, and the method page says so. The file's SHA-256 is
+`robustesse_t1.EMPREINTE_EDM` (its own commit), which opened the years after 2015.
+
+**The test, run once (2026-12-08).** `docs/robustesse/t1p-resultat.json`, verdict « non concluant ». Main horizon (2014-2015 to
+2018-2019, 86 families): CRPS gain of the module +11.1 % against the prolonged trend (5th percentile +5.7 %) and +8.2 % against
+Métiers 2022 alone (+3.9 %): both beaten; +6.6 % against equal weights (−0.5 %) and +0.9 % against the published formula rebuilt with
+the 2015 sources (−7.7 %): not shown. Rank non-inferiority holds against the first two, not the last two. Calibration rejected: 62 %
+of the families fall in the 50 % interval (too wide), 86 % in the 80 % one. Published outside the rule: to 2020-2021 the module beats
+the trend, Métiers 2022 and equal weights; to 2023-2024 the trend and equal weights. Reading: the demand module adds nothing sure
+over the published formula fed with the same era sources; it beats naive forecasts. Red team TQ12 reproduces the file exactly.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

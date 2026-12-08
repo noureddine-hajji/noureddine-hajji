@@ -1,0 +1,105 @@
+niveau,code,domaine,libelle,emploi_2022,creations_1992_2002,creations_2002_2012,creations_cible,creations_central,creations_crise,postes_cible,postes_central,postes_crise
+domaine,A,A,"Agriculture, marine, pêche",872,-383,-112,-64,-76,-92,194,182,166
+famille,A0Z,A,"Agriculteurs, éleveurs, sylviculteurs",443,-365,-130,-83,-90,-98,78,71,63
+famille,A1Z,A,"Maraîchers, viticulteurs, jardiniers",315,-31,-7,1,-3,-9,77,73,67
+famille,A2Z,A,Techniciens et cadres de l’agriculture,81,26,19,19,18,17,32,31,29
+famille,A3Z,A,"Marins, pêcheurs, aquaculteurs",33,-13,7,-1,-1,-2,8,7,7
+domaine,B,B,"Bâtiment, travaux publics",2014,-23,115,150,128,82,576,554,508
+famille,B0Z,B,"ONQ du gros œuvre du bâtiment, travaux publics, béton et extraction",217,-63,14,10,9,-2,42,40,30
+famille,B1Z,B,"OQ des travaux publics, du béton et de l’extraction",108,-4,-3,2,1,-1,30,29,27
+famille,B2Z,B,OQ du gros œuvre du bâtiment,408,16,10,20,17,10,112,109,102
+famille,B3Z,B,ONQ du second œuvre du bâtiment,142,11,-12,9,8,1,29,28,21
+famille,B4Z,B,OQ du second œuvre du bâtiment,554,-2,22,32,28,19,170,166,158
+famille,B5Z,B,Conducteurs d’engins du bâtiment et des travaux publics,82,5,4,7,6,5,26,25,24
+famille,B6Z,B,Techniciens et AM du bâtiment et des travaux publics,319,4,26,35,30,24,103,98,92
+famille,B7Z,B,Architectes et cadres du bâtiment et des travaux publics,184,10,54,35,30,26,64,59,55
+domaine,C,C,"Électricité, électronique",225,-33,-30,0,-6,-13,60,54,47
+famille,C0Z,C,ONQ de l’électricité et de l’électronique,29,-10,-9,-4,-4,-5,5,5,4
+famille,C1Z,C,OQ de l’électricité et de l’électronique,57,0,-17,-2,-2,-4,17,16,15
+famille,C2Z,C,Techniciens et AM de l’électricité et de l’électronique,139,-23,-5,5,1,-5,38,33,28
+domaine,D,D,"Mécanique, travail des métaux",777,36,-195,-37,-46,-72,195,186,159
+famille,D0Z-D3Z,D,ONQ de la mécanique et du travail des métaux,174,-5,-104,-28,-28,-38,12,12,2
+famille,D1Z,D,OQ travaillant par enlèvement de métal,96,19,-33,-5,-5,-8,27,27,24
+famille,D2Z,D,OQ travaillant par formage de métal,142,-1,-22,-6,-6,-10,43,43,39
+famille,D4Z,D,OQ de la mécanique,140,18,-36,-7,-7,-11,42,42,38
+famille,D6Z,D,Techniciens et AM des industries mécaniques,225,5,0,9,1,-6,71,62,56
+domaine,E,E,Industries de process,766,110,-81,12,7,-15,198,193,171
+famille,E0Z,E,ONQ des industries de process,220,27,-60,-3,-2,-7,47,49,43
+famille,E1Z,E,OQ des industries de process,313,60,-30,3,-1,-10,82,77,69
+famille,E2Z,E,Techniciens et AM des industries de process,234,23,9,12,10,1,69,67,59
+domaine,F,F,"Matériaux souples, bois, industries graphiques",298,-153,-142,-10,-6,-12,86,90,83
+famille,F0Z-F1Z,F,Ouvriers du textile et du cuir,76,-142,-78,-10,-8,-10,22,24,22
+famille,F2Z-F3Z,F,Ouvriers du travail du bois et de l’ameublement,138,-5,11,6,6,4,37,37,35
+famille,F4Z,F,Ouvriers des industries graphiques,51,-18,-57,-8,-7,-9,11,13,11
+famille,F5Z,F,"Techniciens et AM des matériaux souples, bois et industries graphiques",34,12,-18,3,3,2,15,16,15
+domaine,G,G,Maintenance,878,79,-42,53,47,23,271,264,240
+famille,G0A,G,OQ de la maintenance,204,-3,-82,-1,-3,-8,66,64,60
+famille,G0B,G,OQ de la réparation automobile,196,-8,-14,7,8,2,57,58,52
+famille,G1Z,G,Techniciens et AM de la maintenance,479,90,53,48,42,29,147,141,128
+domaine,H,H,Ingénieurs et cadres de l’industrie,303,69,74,55,47,39,112,104,96
+famille,H0Z,H,Ingénieurs et cadres techniques de l’industrie,303,69,74,55,47,39,112,104,96
+domaine,J,J,"Transports, logistique et tourisme",1976,216,-43,112,83,40,569,540,497
+famille,J0Z,J,ONQ de la manutention,340,16,-86,5,1,-8,64,61,52
+famille,J1Z,J,OQ de la manutention,461,85,-14,30,24,12,131,126,114
+famille,J3Z,J,Conducteurs de véhicules,757,28,-9,16,12,-3,227,223,209
+famille,J4Z,J,Agents d’exploitation des transports,119,47,18,25,20,18,50,45,43
+famille,J5Z,J,Agents administratifs et commerciaux des transports et du tourisme,198,27,22,20,15,11,57,51,48
+famille,J6Z,J,"Cadres des transports, de la logistique et navigants de l’aviation",100,13,25,16,12,10,39,34,33
+domaine,L,L,"Gestion, administration des entreprises",2725,361,65,247,209,130,862,823,744
+famille,L0Z,L,Secrétaires,396,-65,-116,-31,-31,-40,91,91,82
+famille,L1Z,L,Employés de la comptabilité,336,21,-72,4,4,-5,84,84,75
+famille,L2Z,L,Employés administratifs d’entreprise,439,226,-52,47,42,29,133,128,115
+famille,L3Z,L,Secrétaires de direction,167,-38,26,8,2,-3,49,42,38
+famille,L4Z,L,"Techniciens des services administratifs, comptables et financiers",465,92,106,90,78,65,168,157,143
+famille,L5Z,L,"Cadres des services administratifs, comptables et financiers",739,137,163,110,97,70,258,244,218
+famille,L6Z,L,Dirigeants d’entreprise,184,-12,10,19,17,13,79,77,73
+domaine,M,M,Informatique,670,149,99,131,110,89,212,191,170
+famille,M0Z,M,Employés et opérateurs de l’informatique,39,-7,0,0,0,-1,6,6,5
+famille,M1Z,M,Techniciens de l’informatique,182,25,-3,26,19,15,55,48,44
+famille,M2Z,M,Ingénieurs de l’informatique,450,131,102,105,90,76,151,136,122
+domaine,N,N,Études et recherche,457,63,137,102,83,67,174,156,140
+famille,N0Z,N,Personnels d’études et de recherche,457,63,137,102,83,67,174,156,140
+domaine,P,P,"Administration publique, professions juridiques, armée et police",2080,-255,16,-66,-83,-121,546,529,491
+famille,P0Z,P,Employés administratifs de la fonction publique (catégorie C et assimilés),752,46,-122,-54,-51,-62,208,211,199
+famille,P1Z,P,Professions intermédiaires administratives de la fonction publique (catégorie B et assimilés),386,-3,3,-24,-26,-33,112,109,102
+famille,P2Z,P,Cadres de la fonction publique (catégorie A et assimilés),509,68,92,48,40,31,177,169,160
+famille,P3Z,P,Professionnels du droit (hors juristes en entreprise),109,-2,56,19,15,12,35,31,29
+famille,P4Z,P,"Militaires, policiers, pompiers",324,-364,-13,-55,-62,-69,15,8,1
+domaine,Q,Q,Banque et assurances,804,-14,47,68,49,34,267,248,233
+famille,Q0Z,Q,Employés de la banque et des assurances,254,-51,-62,-9,-12,-17,61,58,53
+famille,Q1Z,Q,Techniciens de la banque et des assurances,210,21,17,14,12,7,68,65,61
+famille,Q2Z,Q,Cadres de la banque et des assurances,339,16,92,64,50,44,138,124,118
+domaine,R,R,Commerce,3049,283,135,308,276,202,859,827,753
+famille,R0Z,R,"Caissiers, employés de libre-service",292,71,-38,-3,0,-4,45,48,43
+famille,R1Z,R,Vendeurs,936,119,37,110,100,81,242,232,213
+famille,R2Z,R,Attachés commerciaux et représentants,582,86,17,56,49,30,156,149,130
+famille,R3Z,R,Maîtrise des magasins et intermédiaires du commerce,629,-66,28,56,47,39,202,194,185
+famille,R4Z,R,Cadres commerciaux et technico-commerciaux,611,73,90,90,80,57,215,205,181
+domaine,S,S,"Hôtellerie, restauration, alimentation",1361,15,105,165,150,132,390,375,357
+famille,S0Z,S,"Bouchers, charcutiers, boulangers",256,-7,-21,17,13,8,70,66,61
+famille,S1Z,S,Cuisiniers,397,30,38,47,43,40,111,107,105
+famille,S2Z,S,Employés et AM de l’hôtellerie et de la restauration,467,45,68,76,72,70,122,117,116
+famille,S3Z,S,"Patrons et cadres d’hôtels, cafés, restaurants",241,-53,20,25,22,13,87,85,75
+domaine,T,T,Services aux particuliers et aux collectivités,3362,600,329,344,313,230,1210,1179,1095
+famille,T0Z,T,"Coiffeurs, esthéticiens",277,17,23,50,47,39,79,76,68
+famille,T1Z,T,Employés de maison,236,63,-16,-1,-3,-8,88,85,80
+famille,T2A,T,Aides à domicile,702,176,174,166,159,144,329,322,307
+famille,T2B,T,Assistantes maternelles,499,169,69,50,45,35,177,172,161
+famille,T3Z,T,Agents de gardiennage et de sécurité,223,61,-3,27,26,17,75,73,65
+famille,T4Z,T,Agents d’entretien,1245,85,26,21,12,-19,396,387,356
+famille,T6Z,T,Employés des services divers,179,29,56,31,28,22,67,64,58
+domaine,U,U,"Communication, information, arts et spectacles",650,90,140,109,97,81,210,198,182
+famille,U0Z,U,Professionnels de la communication et de l’information,195,39,22,30,25,20,60,54,50
+famille,U1Z,U,Professionnels des arts et des spectacles,455,51,118,78,72,61,150,143,132
+domaine,V,V,"Santé, action sociale, culturelle et sportive",2887,409,484,331,303,255,880,852,805
+famille,V0Z,V,Aides-soignants,682,89,132,110,103,91,240,233,221
+famille,V1Z,V,Infirmiers,639,63,67,99,92,83,226,219,210
+famille,V2Z,V,Médecins et assimilés,354,13,72,-20,-22,-22,82,80,80
+famille,V3Z,V,Professions paramédicales (hors infirmiers),464,46,96,68,63,55,139,134,126
+famille,V4Z,V,Professionnels de l’action sociale et de l’orientation,357,127,69,41,38,25,113,110,97
+famille,V5Z,V,"Professionnels de l’action culturelle, sportive et surveillants",389,71,49,32,29,23,80,77,70
+domaine,W,W,"Enseignement, formation",1259,155,27,98,76,68,389,367,359
+famille,W0Z,W,Enseignants,1088,106,-4,58,44,38,314,300,294
+famille,W1Z,W,Formateurs,171,49,31,40,32,30,76,67,65
+famille,AUTRES,,"Autres (politique, religion et non classés ailleurs)",167,54,-148,13,12,8,56,55,51
+ensemble,ENSEMBLE,,Ensemble,27582,1828,978,2123,1774,1155,8316,7967,7348

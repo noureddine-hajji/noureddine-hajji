@@ -1,0 +1,248 @@
+Tableau B – Évolution de l’emploi et des postes à pourvoir par famille
+               professionnelle (FAP) sur la période 2012-2022 pour les trois scénarios
+
+                                                                Créations nettes     Créations nettes d’emplois       Postes à pourvoir
+                                                   Emploi          d’emplois            2012-2022 (milliers)         2012-2022 (milliers)
+       Famille professionnelle (FAP)              en 2022       1992-      2002- Scénario Scénario Scénario Scénario Scénario Scénario
+                                                  (milliers)     2002       2012     cible central de crise   cible   central de crise
+                                                               (milliers) (milliers)
+
+Ensemble du domaine A :                               872       – 383     – 112       – 64      – 76      – 92      194      182         166
+Agriculture, marine, pêche
+  A0Z    Agriculteurs, éleveurs, sylviculteurs        443       – 365     – 130       – 83      – 90      – 98       78        71           63
+  A1Z    Maraîchers, viticulteurs, jardiniers         315        – 31    –    7          1       –3        –9        77        73           67
+  A2Z    Techniciens et cadres de l’agriculture        81          26        19         19        18        17       32        31           29
+  A3Z    Marins, pêcheurs, aquaculteurs                33        – 13         7        –1        –1        –2         8         7            7
+Ensemble du domaine B :
+                                                    2 014        – 23         115     150       128         82      576      554         508
+Bâtiment, travaux publics
+  B0Z   ONQ du gros œuvre du bâtiment,                217        – 63          14      10          9       –2        42        40           30
+        travaux publics, béton et extraction
+  B1Z   OQ des travaux publics, du béton              108         –4           –3        2         1       –1        30        29           27
+        et de l’extraction
+  B2Z   OQ du gros œuvre du bâtiment                  408         16            10     20        17         10      112      109         102
+  B3Z   ONQ du second œuvre du bâtiment               142         11          – 12      9         8          1       29       28          21
+  B4Z   OQ du second œuvre du bâtiment                554         –2            22     32        28         19      170      166         158
+  B5Z   Conducteurs d’engins du bâtiment et            82          5             4      7         6          5       26       25          24
+        des travaux publics
+  B6Z   Techniciens et AM du bâtiment                 319           4          26      35         30        24      103        98           92
+        et des travaux publics
+  B7Z   Architectes et cadres du bâtiment             184          10          54      35         30        26       64        59           55
+        et des travaux publics
+Ensemble du domaine C :
+                                                      225        – 33         – 30       0       –6       – 13       60        54           47
+Électricité, électronique
+  C0Z     ONQ de l’électricité                         29        – 10          –9      –4        –4        –5         5         5            4
+          et de l’électronique
+  C1Z     OQ de l’électricité                          57           0         – 17     –2        –2        –4        17        16           15
+          et de l’électronique
+  C2Z     Techniciens et AM de l’électricité          139        – 23          –5        5         1       –5        38        33           28
+          et de l’électronique
+Ensemble du domaine D :
+                                                      777          36     –195        – 37      – 46      – 72      195      186         159
+Mécanique, travail des métaux
+D0Z-D3Z ONQ de la mécanique et du travail             174         –5      – 104       – 28      – 28      – 38       12        12            2
+        des métaux
+  D1Z   OQ travaillant par enlèvement                  96          19         – 33     –5        –5        –8        27        27           24
+        de métal
+  D2Z   OQ travaillant par formage de métal           142         –1          – 22     –6        –6       – 10       43        43           39
+  D4Z   OQ de la mécanique                            140         18          – 36     –7        –7       – 11       42        42           38
+  D6Z   Techniciens et AM des industries              225          5             0      9         1        –6        71        62           56
+        mécaniques
+Ensemble du domaine E :
+                                                      766        110          – 81     12          7      –15       198      193         171
+Industries de process
+  E0Z    ONQ des industries de process                220          27         – 60     –3        –2        –7        47        49           43
+  E1Z    OQ des industries de process                 313          60         – 30      3        –1       – 10       82        77           69
+  E2Z    Techniciens et AM des industries             234          23            9     12        10          1       69        67           59
+         de process
+
+
+
+
+      FRANCE STRATÉGIE                                                  126                                                    DARES
+      www.strategie.gouv.fr                                                                                 www.travail-emploi.gouv.fr
+                                                                                                                 Chapitre 3
+                                                  Panorama de l’emploi et des postes à pourvoir par métier à l’horizon 2022
+
+
+
+
+                                                              Créations nettes     Créations nettes d’emplois       Postes à pourvoir
+                                                 Emploi          d’emplois            2012-2022 (milliers)         2012-2022 (milliers)
+       Famille professionnelle (FAP)            en 2022       1992-      2002- Scénario Scénario Scénario Scénario Scénario Scénario
+                                                (milliers)     2002       2012     cible central de crise   cible   central de crise
+                                                             (milliers) (milliers)
+
+Ensemble du domaine F : Matériaux
+                                                    298       – 153     –142           – 10    –6       – 12       86        90           83
+souples, bois, industries graphiques
+F0Z-F1Z Ouvriers du textile et du cuir               76       – 142         – 78       – 10    –8       – 10       22        24           22
+F2Z-F3Z Ouvriers du travail du bois                 138          –5           11          6     6          4       37        37           35
+         et de l’ameublement
+  F4Z    Ouvriers des industries graphiques          51        – 18         – 57   –     8     –7        –9        11        13           11
+  F5Z    Techniciens et AM des matériaux             34          12         – 18         3      3         2        15        16           15
+         souples, bois et industries
+         graphiques
+Ensemble du domaine G : Maintenance                 878         79          – 42        53     47        23       271      264         240
+ G0A OQ de la maintenance                           204         –3          – 82        –1     –3        –8        66       64          60
+ G0B OQ de la réparation automobile                 196         –8          – 14         7      8         2        57       58          52
+ G1Z   Techniciens et AM                            479         90            53        48     42        29       147      141         128
+       de la maintenance
+Ensemble du domaine H :
+                                                    303          69          74         55      47        39      112      104            96
+Ingénieurs et cadres de l’industrie
+  H0Z    Ingénieurs et cadres techniques            303          69          74         55      47        39      112      104            96
+         de l’industrie
+Ensemble du domaine J :
+                                                  1 976        216          – 43       112      83        40      569      540         497
+Transports, logistique et tourisme
+  J0Z   ONQ de la manutention                       340          16         – 86         5      1        –8        64       61          52
+  J1Z   OQ de la manutention                        461          85         – 14        30     24        12       131      126         114
+  J3Z   Conducteurs de véhicules                    757          28          –9         16     12        –3       227      223         209
+  J4Z   Agents d’exploitation des transports        119          47           18        25     20        18        50       45          43
+  J5Z   Agents administratifs et commer-            198          27           22        20     15        11        57       51          48
+        ciaux des transports et du tourisme
+  J6Z   Cadres des transports, de la                100          13          25         16      12        10       39        34           33
+        logistique et navigants de l’aviation
+Ensemble du domaine L : Gestion,
+                                                  2 725        361           65        247    209       130       862      823         744
+administration des entreprises
+  L0Z    Secrétaires                                396        – 65     – 116          – 31   – 31      – 40       91       91          82
+  L1Z    Employés de la comptabilité                336          21      – 72             4      4       –5        84       84          75
+  L2Z    Employés administratifs d’entreprise       439        226       – 52            47     42        29      133      128         115
+  L3Z    Secrétaires de direction                   167        – 38        26             8      2       –3        49       42          38
+  L4Z    Techniciens des services adminis-          465          92       106            90     78        65      168      157         143
+         tratifs, comptables et financiers
+  L5Z    Cadres des services administratifs,        739        137          163        110      97        70      258      244         218
+         comptables et financiers
+  L6Z    Dirigeants d’entreprise                    184        – 12          10         19     17         13       79        77           73
+Ensemble du domaine M : Informatique                670        149           99        131    110        89       212      191         170
+ M0Z Employés et opérateurs                          39        –7             0          0      0        –1         6        6           5
+       de l’informatique
+ M1Z Techniciens de l’informatique                  182         25           –3         26     19         15       55       48          44
+ M2Z Ingénieurs de l’informatique                   450        131          102        105     90         76      151      136         122
+
+
+
+
+     FRANCE STRATÉGIE                                                 127                                                    DARES
+     www.strategie.gouv.fr                                                                                www.travail-emploi.gouv.fr
+      Les métiers en 2022
+
+
+
+
+                                                              Créations nettes     Créations nettes d’emplois       Postes à pourvoir
+                                                 Emploi          d’emplois            2012-2022 (milliers)         2012-2022 (milliers)
+       Famille professionnelle (FAP)            en 2022       1992-      2002- Scénario Scénario Scénario Scénario Scénario Scénario
+                                                (milliers)     2002       2012     cible central de crise   cible   central de crise
+                                                             (milliers) (milliers)
+
+Ensemble du domaine N :
+                                                    457          63         137     102         83        67      174      156         140
+Études et recherche
+  N0Z    Personnels d’études et de recherche        457          63         137     102         83        67      174      156         140
+Ensemble du domaine P : Administration
+publique, professions juridiques, armée           2 080       – 255          16     – 66      – 83    – 121       546      529         491
+et police
+  P0Z     Employés administratifs de la             752          46     – 122       – 54      – 51      – 62      208      211         199
+          fonction publique (catégorie C
+          et assimilés)
+  P1Z     Professions intermédiaires                386         –3            3     – 24      – 26      – 33      112      109         102
+          administratives de la fonction
+          publique (catégorie B et assimilés)
+  P2Z     Cadres de la fonction publique            509          68          92      48         40        31      177      169         160
+          (catégorie A et assimilés)
+  P3Z     Professionnels du droit                   109         –2           56      19         15        12       35        31           29
+          (hors juristes en entreprise)
+  P4Z     Militaires, policiers, pompiers           324       – 364         – 13    – 55      – 62      – 69       15         8           1
+Ensemble du domaine Q :
+                                                    804        – 14          47      68         49        34      267      248         233
+Banque et assurances
+ Q0Z    Employés de la banque                       254        – 51         – 62     –9       – 12      – 17       61        58           53
+        et des assurances
+ Q1Z    Techniciens de la banque                    210          21          17      14         12         7       68        65           61
+        et des assurances
+ Q2Z    Cadres de la banque                         339          16          92      64         50        44      138      124         118
+        et des assurances
+Ensemble du domaine R : Commerce                  3 049        283           135    308       276       202       859      827         753
+  R0Z  Caissiers, employés de libre-service         292         71          – 38    –3          0       –4         45       48          43
+  R1Z  Vendeurs                                     936        119            37    110       100        81       242      232         213
+  R2Z  Attachés commerciaux                         582         86            17     56        49        30       156      149         130
+       et représentants
+  R3Z  Maîtrise des magasins                        629        – 66          28      56         47        39      202      194         185
+       et intermédiaires du commerce
+  R4Z  Cadres commerciaux et technico-              611          73          90      90         80        57      215      205         181
+       commerciaux
+Ensemble du domaine S : Hôtellerie,
+                                                  1 361          15         105     165       150       132       390      375         357
+restauration, alimentation
+  S0Z    Bouchers, charcutiers, boulangers          256         –7          – 21     17        13          8       70       66          61
+  S1Z    Cuisiniers                                 397         30            38     47        43         40      111      107         105
+  S2Z    Employés et AM de l’hôtellerie             467         45            68     76        72         70      122      117         116
+         et de la restauration
+  S3Z    Patrons et cadres d’hôtels, cafés,         241        – 53          20      25         22        13       87        85           75
+         restaurants
+Ensemble du domaine T : Services
+                                                  3 362        600          329     344       313       230     1 210    1 179      1 095
+aux particuliers et aux collectivités
+  T0Z    Coiffeurs, esthéticiens                    277         17            23     50        47        39        79       76          68
+  T1Z    Employés de maison                         236         63          – 16     –1        –3        –8        88       85          80
+  T2A    Aides à domicile                           702        176          174     166       159       144       329      322         307
+  T2B    Assistantes maternelles                    499        169            69     50        45        35       177      172         161
+  T3Z    Agents de gardiennage                      223         61           –3      27        26        17        75       73          65
+         et de sécurité
+  T4Z    Agents d’entretien                       1 245          85          26      21        12       – 19      396      387         356
+  T6Z    Employés des services divers               179          29          56      31        28         22       67       64          58
+
+
+
+
+      FRANCE STRATÉGIE                                                128                                                    DARES
+      www.strategie.gouv.fr                                                                               www.travail-emploi.gouv.fr
+                                                                                                                    Chapitre 3
+                                                     Panorama de l’emploi et des postes à pourvoir par métier à l’horizon 2022
+
+
+
+
+                                                                 Créations nettes    Créations nettes d’emplois       Postes à pourvoir
+                                                    Emploi          d’emplois           2012-2022 (milliers)         2012-2022 (milliers)
+         Famille professionnelle (FAP)             en 2022       1992-      2002- Scénario Scénario Scénario Scénario Scénario Scénario
+                                                   (milliers)     2002       2012     cible central de crise   cible   central de crise
+                                                                (milliers) (milliers)
+
+Ensemble du domaine U : Communication,
+                                                       650          90         140    109         97        81      210      198         182
+information, arts et spectacles
+  U0Z    Professionnels de la communication            195          39          22     30         25        20       60        54           50
+         et de l’information
+  U1Z    Professionnels des arts                       455          51         118     78         72        61      150      143         132
+         et des spectacles
+Ensemble du domaine V : Santé, action
+                                                     2 887        409          484    331       303       255       880      852         805
+sociale, culturelle et sportive
+  V0Z     Aides-soignants                              682          89         132     110       103        91      240      233         221
+  V1Z     Infirmiers                                   639          63          67      99        92        83      226      219         210
+  V2Z     Médecins et assimilés                        354          13          72    – 20      – 22      – 22       82       80          80
+  V3Z     Professions paramédicales                    464          46          96      68        63        55      139      134         126
+          (hors infirmiers)
+  V4Z     Professionnels de l’action sociale           357        127           69     41         38        25      113      110            97
+          et de l’orientation
+  V5Z     Professionnels de l’action culturelle,       389          71          49     32         29        23       80        77           70
+          sportive et surveillants
+Ensemble du domaine W :
+                                                     1 259        155           27     98         76        68      389      367         359
+Enseignement, formation
+ W0Z Enseignants                                     1 088        106          –4      58        44         38      314      300         294
+ W1Z Formateurs                                        171         49          31      40        32         30       76       67          65
+Autres     (politique, religion                        167          54     – 148       13         12         8       56        55           51
+           et non classés ailleurs)
+
+Ensemble                                           27 582        1 828         978   2 123    1 774      1 155    8 316    7 967      7 348
+
+
+  ONQ : ouvriers non (ou peu) qualifiés ; OQ : ouvriers qualifiés ; AM : agents de maîtrise ; ENQ : employés non (ou peu)
+  qualifiés ; EQ : employés qualifiés ; PI : professions intermédiaires.
+  Source : Insee, enquêtes Emploi 1991 à 2012 ; Dares séries rétropolées 1991 à 2002 ;
