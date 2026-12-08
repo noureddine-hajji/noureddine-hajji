@@ -41,7 +41,7 @@ N_REP = 1000
 GRAINE = 2027
 KAPPAS = tuple(round(0.05 * i, 2) for i in range(13))   # 0 .. 0.60
 PUISSANCE = 0.80
-SEUIL_NON_CONCLUANT = 0.15
+SEUIL_NON_CONCLUANT = T.SEUIL_NON_CONCLUANT              # stdlib side: the method page reads it without numpy
 CONCURRENTS = ("tendance", "metiers2022", "reference", "poids_egaux")
 
 
@@ -453,3 +453,156 @@ def edm(d: dict | None = None, e: dict | None = None, n_rep: int = N_REP, n_boot
             "kappas": list(KAPPAS), "puissance_visee": PUISSANCE, "rho_domaine": round(g["rho"], 4), "familles": n,
             "par_concurrent": par, "edm": total,
             "non_concluant": total is None or total > SEUIL_NON_CONCLUANT}
+
+
+# ------------------------------------------------------------------------------------- the test itself (v5 5, 7.2)
+HORIZONS = {4: (2018, 2019), 9: (2023, 2024), 6: (2020, 2021)}  # v5 5: principal, secondary, the Covid years apart
+ANNEE_FIN = max(b for _a, b in HORIZONS.values())
+Z50 = 0.6744897501960817                                # NormalDist().inv_cdf(0.75)
+Z80 = 1.2815515655446004                                # NormalDist().inv_cdf(0.90)
+BONFERRONI = (1.25, 98.75)                              # v5 5: two shares, a 97.5 % interval each
+MARGE_RANGS = -0.05
+
+
+def realises(familles: list[str]) -> dict:
+    """Employment of the families for every year up to ANNEE_FIN (the guard refuses while the MDE is not published)."""
+    emp = collections.defaultdict(dict)
+    for y, c, _l, v in T.portraits(ANNEE_FIN):
+        emp[c][y] = v
+    return {c: emp.get(c, {}) for c in familles}
+
+
+def rangs_ponderes(x: np.ndarray, w: np.ndarray) -> np.ndarray:
+    """1-based average ranks of x in the sample where value i appears w[i] times (ties share their mean rank)."""
+    o = np.argsort(x, kind="stable")
+    _u, inv = np.unique(x[o], return_inverse=True)
+    wg = np.bincount(inv, weights=w[o])
+    avant = np.cumsum(wg) - wg
+    r = np.empty(len(x))
+    r[o] = avant[inv] + (wg[inv] + 1) / 2
+    return r
+
+
+def spearman_pondere(a: np.ndarray, b: np.ndarray, w: np.ndarray) -> float:
+    """Spearman's correlation of the sample where pair i appears w[i] times (= Pearson of the weighted average ranks)."""
+    ra, rb = rangs_ponderes(a, w), rangs_ponderes(b, w)
+    W = w.sum()
+    ma, mb = (w @ ra) / W, (w @ rb) / W
+    ca, cb = ra - ma, rb - mb
+    den = math.sqrt(float((w @ (ca * ca)) * (w @ (cb * cb))))
+    return float((w @ (ca * cb)) / den) if den > 0 else float("nan")
+
+
+def auc(p: np.ndarray, evt: np.ndarray) -> float | None:
+    """Mann-Whitney area under the curve of the probability p for the event (ties count one half)."""
+    pos, neg = p[evt], p[~evt]
+    if not len(pos) or not len(neg):
+        return None
+    gt = (pos[:, None] > neg[None, :]).sum() + 0.5 * (pos[:, None] == neg[None, :]).sum()
+    return float(gt / (len(pos) * len(neg)))
+
+
+def _phi(v: np.ndarray) -> np.ndarray:
+    return 0.5 * (1 + np.array([math.erf(x / math.sqrt(2)) for x in np.ravel(v)]).reshape(np.shape(v)))
+
+
+def _q(v: np.ndarray, p) -> list[float]:
+    return [round(float(x), 5) for x in np.percentile(v, p)]
+
+
+def essai(d: dict | None = None, e: dict | None = None, n_boot: int = N_BOOT, graine: int = GRAINE,
+          annuel: dict | None = None) -> dict:
+    """v5 5: the module and the four competitors fitted on 2004-2015 exactly as for the MDE, then scored on what happened.
+    `annuel` = employment per family and year (default: `realises`, behind the guard). Every figure, the rule's verdict
+    on h = 4 only; h = 9 and the Covid horizon are published outside the rule."""
+    d = d or donnees()
+    e = e or entrees(d)
+    fam, dom = d["familles"], d["domaines"]
+    annuel = annuel if annuel is not None else realises(fam)
+    L = np.log(d["Y"])
+    X, y, gr, _ = empile(L, d["Y"], ANNEES, dom, e)
+    fit = module_fit(X, y, gr)
+    T15 = pente(L, ANNEES, T.ANNEE_ORIGINE)
+    Xo = design(T15, e)
+    lois = lois_concurrents(L, d["Y"], ANNEES, dom, e, T15)
+    doms = sorted(set(dom))
+    dom_all = np.array([doms.index(x) for x in dom])
+    rng = np.random.default_rng(graine)
+    comptes = comptes_bootstrap(rng, len(doms), n_boot)
+    o = T.ANNEE_ORIGINE
+    base = np.log(np.array([(annuel[c].get(o - 1, np.nan) + annuel[c].get(o, np.nan)) / 2 for c in fam]))
+    out = {"version": VERSION, "preenregistrement": "v5", "familles": len(fam), "domaines": len(doms), "tirages_bootstrap": n_boot,
+           "graine": graine, "module": {"theta": [round(float(v), 5) for v in fit["theta"]], "sigma": fit["sigma"],
+                                        "tau": fit["tau"]}, "horizons": {}}
+    for h, (a, b) in HORIZONS.items():
+        yv = np.log(np.array([(annuel[c].get(a, np.nan) + annuel[c].get(b, np.nan)) / 2 for c in fam])) - base
+        vu = ~np.isnan(yv)
+        mu, sd = module_loi(fit, Xo, h)
+        cm = crps_normal(mu, sd, np.where(vu, yv, 0.0))
+        res = {"annees": [a, b], "familles_lues": int(vu.sum()), "absentes": [c for c, v in zip(fam, vu) if not v],
+               "concurrents": {}}
+        # calibration of the module (v5 5): shares inside the central 50 % and 80 % intervals, domain-block bootstrap
+        for nom, z in (("couverture_50", Z50), ("couverture_80", Z80)):
+            dedans = (np.abs(yv - mu) <= z * sd) & vu
+            num = comptes @ np.bincount(dom_all, weights=dedans.astype(float), minlength=len(doms))
+            den = comptes @ np.bincount(dom_all, weights=vu.astype(float), minlength=len(doms))
+            part = float(dedans.sum() / vu.sum())
+            lo, hi = _q(num / den, BONFERRONI)
+            nominal = 0.5 if nom.endswith("50") else 0.8
+            res[nom] = {"part": round(part, 4), "intervalle": [lo, hi], "rejetee": not (lo <= nominal <= hi)}
+        # ranks of the module alone, its law of y < 0, deciles, PIT
+        evt = (yv < 0) & vu
+        p_mod = _phi(-mu / sd)
+        res["module"] = {
+            "spearman": round(spearman_pondere(mu[vu], yv[vu], np.ones(int(vu.sum()))), 4),
+            "auc_recul": None if (a_ := auc(p_mod[vu], evt[vu])) is None else round(a_, 4),
+            "brier_recul": round(float(np.mean((p_mod[vu] - evt[vu]) ** 2)), 4),
+            "crps_moyen": round(float(cm[vu].mean()), 5),
+            "pit": np.histogram(_phi((yv[vu] - mu[vu]) / sd[vu]), bins=10, range=(0, 1))[0].tolist(),
+            "deciles": [round(float(yv[vu][g].mean()), 4) for g in np.array_split(np.argsort(mu[vu], kind="stable"), 10)],
+        }
+        for k in CONCURRENTS:
+            z, Fs = lois[k]
+            ok = vu & np.array([F is not None for F in Fs])
+            zk = {i: (z if h == H else idr_horizon(z, Fs[i], h)) for i in np.flatnonzero(ok)}
+            ck = np.array([crps_discret(zk[i], Fs[i], float(yv[i])) for i in np.flatnonzero(ok)])
+            med = np.array([zk[i][int(np.searchsorted(Fs[i], 0.5))] for i in np.flatnonzero(ok)])
+            p0 = np.array([float(Fs[i][zk[i] < 0][-1]) if (zk[i] < 0).any() else 0.0 for i in np.flatnonzero(ok)])
+            di = dom_all[ok]
+            g, g5 = gain_test(cm[ok], ck, di, comptes)
+            nd = len(doms)
+            sm = np.bincount(di, weights=cm[ok], minlength=nd)
+            sk = np.bincount(di, weights=ck, minlength=nd)
+            gb = 1 - (comptes @ sm) / (comptes @ sk)
+            rm, rk = spearman_pondere(mu[ok], yv[ok], np.ones(int(ok.sum()))), spearman_pondere(med, yv[ok], np.ones(int(ok.sum())))
+            diffs = np.empty(n_boot)
+            for t in range(n_boot):
+                w = comptes[t, di]
+                diffs[t] = spearman_pondere(mu[ok], yv[ok], w) - spearman_pondere(med, yv[ok], w)
+            diffs = diffs[~np.isnan(diffs)]        # a draw whose medians are all equal has no rank correlation: left out, counted
+            res["concurrents"][k] = {
+                "familles": int(ok.sum()), "crps_moyen": round(float(ck.mean()), 5),
+                "gain": round(g, 5), "gain_p5": round(g5, 5), "gain_intervalle_90": _q(gb, (5, 95)),
+                "spearman": round(rk, 4), "spearman_module": round(rm, 4), "ecart_rangs": round(rm - rk, 4),
+                "ecart_rangs_p5": round(float(np.percentile(diffs, 5)), 4), "tirages_rangs_indefinis": n_boot - len(diffs),
+                "auc_recul": None if (a_ := auc(p0, evt[ok])) is None else round(a_, 4),
+                "brier_recul": round(float(np.mean((p0 - evt[ok]) ** 2)), 4),
+                "gain_ok": g5 > 0, "rangs_ok": float(np.percentile(diffs, 5)) > MARGE_RANGS,
+            }
+        res["calage_ok"] = not (res["couverture_50"]["rejetee"] or res["couverture_80"]["rejetee"])
+        res["regle"] = regle(res)
+        out["horizons"][str(h)] = res
+    out["regle_h4"] = out["horizons"][str(H)]["regle"]
+    return out
+
+
+def regle(res: dict) -> bool:
+    """v5 5: success = every competitor's gain and rank tests pass AND the calibration is not rejected."""
+    return all(v["gain_ok"] and v["rangs_ok"] for v in res["concurrents"].values()) and res["calage_ok"]
+
+
+def verdict(resultat: dict, edm_publie: dict) -> str:
+    """v3 / v5 6: « non concluant » when the published MDE says so, whatever the rule; else « réussi » or « raté » on h = 4."""
+    if edm_publie.get("non_concluant", True):
+        return "non concluant"
+    return "réussi" if resultat["regle_h4"] else "raté"

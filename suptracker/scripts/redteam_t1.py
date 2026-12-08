@@ -199,17 +199,26 @@ def tp1(c: Ctx):
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "p.xlsx"
         crafted_portraits(p)
+        published = T.EMPREINTE_EDM
+        T.EMPREINTE_EDM = None          # the guard itself, whatever the state of the repository
         try:
-            T.portraits(2016, path=p)
-            refused = False
-        except T.PortraitsFermes:
-            refused = True
-        except Exception:  # noqa: BLE001
-            refused = False
+            try:
+                T.portraits(2016, path=p)
+                refused = False
+            except T.PortraitsFermes:
+                refused = True
+            except Exception:  # noqa: BLE001
+                refused = False
+        finally:
+            T.EMPREINTE_EDM = published
         rows = T.portraits(path=p)
         years = sorted({r[0] for r in rows})
-        ok &= refused and T.EMPREINTE_EDM is None and years == [2013, 2014, 2015] and len(rows) == 6
-        msgs.append(f"2016 refused {refused}; crafted years read {years}")
+        ok &= refused and years == [2013, 2014, 2015] and len(rows) == 6
+        msgs.append(f"shut: 2016 refused {refused}; default years read {years}")
+        if published is not None:      # opened: a later year is read only when asked for
+            later = sorted({r[0] for r in T.portraits(2016, path=p)})
+            ok &= later == [2013, 2014, 2015, 2016]
+            msgs.append(f"opened: years read up to 2016 {later}")
     if c.real and (SOURCES / T.PORTRAITS).exists():
         rows = T.portraits()
         years = sorted({r[0] for r in rows})
@@ -343,7 +352,7 @@ MUTANTS = [
     ("t1", "BMO first basin only", 'a["projets"] += float(r[it] or 0)', 'a["projets"] = float(r[it] or 0)', {"TP6"}),
     ("t1", "era date after the origin", '"metiers2022": "2015-04"', '"metiers2022": "2016-04"', {"TP7"}),
     ("t1", "origin moved", "ANNEE_ORIGINE = 2015 ", "ANNEE_ORIGINE = 2016 ", {"TP1", "TP7"}),
-    ("t1", "digest set without a file", "EMPREINTE_EDM: str | None = None", 'EMPREINTE_EDM: str | None = "0" * 64', {"TP1", "TP7"}),
+    ("t1", "digest set without a file", "EMPREINTE_EDM: str | None = None", 'EMPREINTE_EDM: str | None = "0" * 64', {"TP7"}),
 ]
 
 

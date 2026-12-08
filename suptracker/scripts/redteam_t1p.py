@@ -19,6 +19,11 @@
   TQ9 the outcome stays shut: this module names no file, never asks the portraits for a year after the origin, and its data
       years end at the origin; real mode: the MDE run is reproducible (same seed, same answer)
   TQ10 mutation test: every seeded bug is caught
+  TQ11 the test (v5 5) re-derived on crafted outcomes 2004-2024: the CRPS gains and their bootstrap, Spearman of the predicted
+      medians (expanded samples, average ranks), the module's 50 % / 80 % coverage and its 97.5 % intervals, AUC, Brier, PIT,
+      deciles, the rule and the verdict (« non concluant » whenever the published MDE says so)
+  TQ12 the method page prints the published files as they are, says « non concluant » exactly when the effect does, refuses a
+      verdict that disagrees with it; neither the page nor robustesse_t1 imports numpy (absent from the site's requirements)
 """
 from __future__ import annotations
 
@@ -101,8 +106,15 @@ def tq1(c: Ctx):
         "power": f"atteint {round(100 * P.PUISSANCE)} %",
         "threshold": f"dépasse un gain de {round(100 * P.SEUIL_NON_CONCLUANT)} %",
     }
+    hz = {h: f"{a - h}-{b - h} à {a}-{b}" for h, (a, b) in P.HORIZONS.items() if h != 6}
+    want.update({f"horizon {h}": f"h = {h}, de {v}" for h, v in hz.items()})
+    want["covid years"] = "{}-{} est publiée à part".format(*P.HORIZONS[6])
+    want["bonferroni"] = f"à {fr(P.BONFERRONI[1] - P.BONFERRONI[0])} %"
+    want["rank margin"] = "dépasse " + fr(P.MARGE_RANGS).replace("-", "−")
     miss = [k for k, v in want.items() if v not in doc]
-    grid = (np.allclose(np.diff(P.GRILLE_SIGMA), 0.005) and np.allclose(np.diff(P.GRILLE_TAU), 0.005)
+    zq = abs(P.Z50 - __import__("statistics").NormalDist().inv_cdf(0.75)) < 1e-12 and abs(
+        P.Z80 - __import__("statistics").NormalDist().inv_cdf(0.90)) < 1e-12 and P.BONFERRONI[0] == 100 - P.BONFERRONI[1]
+    grid = zq and (np.allclose(np.diff(P.GRILLE_SIGMA), 0.005) and np.allclose(np.diff(P.GRILLE_TAU), 0.005)
             and np.allclose(np.diff(P.KAPPAS), 0.05) and P.GRILLE_TAU[0] == 0 and P.KAPPAS[0] == 0)
     other = (P.H == 4 and P.CONCURRENTS == ("tendance", "metiers2022", "reference", "poids_egaux")
              and P.BORNES == {k: RJ.BOUNDS[k] for k in ("m2030", "bmo")})
@@ -375,9 +387,20 @@ def tq9(c: Ctx):
     # the file's name and the reader's constant, built from robustesse_t1 (TP2 there: only it names the file)
     const = "".join(n for n in dir(P.T) if n.startswith("PORTR"))
     names = (getattr(P.T, const).split(" - ")[0], "annee_max", "T." + const)
-    leak = [n for n in names if n in src] + (["portraits("] if src.count("T.portraits(") != 1 else [])
-    ok = not leak and P.ANNEES[-1] == P.T.ANNEE_ORIGINE and P.ANNEES[0] == 2004
-    msg = f"leaks {leak}; data years {P.ANNEES[0]}-{P.ANNEES[-1]}"
+    calls = re.findall(r"T\.portraits\(([^)]*)\)", src)
+    leak = [n for n in names if n in src] + ([f"portraits{calls}"] if sorted(calls) != ["", "ANNEE_FIN"] else [])
+    published = P.T.EMPREINTE_EDM
+    P.T.EMPREINTE_EDM = None
+    try:
+        try:
+            P.realises(["A0Z"])
+            shut = False
+        except P.T.PortraitsFermes:
+            shut = True
+    finally:
+        P.T.EMPREINTE_EDM = published
+    ok = not leak and shut and P.ANNEES[-1] == P.T.ANNEE_ORIGINE and P.ANNEES[0] == 2004
+    msg = f"leaks {leak}; realises refused while shut {shut}; data years {P.ANNEES[0]}-{P.ANNEES[-1]}"
     if c.real:
         d, e = real_data()
         a = P.edm(d, e, n_rep=2, n_boot=100)
@@ -385,6 +408,193 @@ def tq9(c: Ctx):
         ok = ok and a == b and a["familles"] == 86 and 0 <= a["rho_domaine"] <= 0.95
         msg += f"; reproducible {a == b}; families {a['familles']}; rho {a['rho_domaine']}"
     return ok, msg
+
+
+def crafted_test(seed: int = 11):
+    """30 families in 6 domains, 2004-2024, crafted inputs: enough for the module, the competitors and every measure."""
+    rng = np.random.default_rng(seed)
+    fam = [f"{chr(65 + i % 6)}{i:02d}" for i in range(30)]
+    dom = np.array([f[0] for f in fam])
+    years = list(range(2004, 2025))
+    drift = rng.normal(0.005, 0.02, 30)
+    L = 10 + np.cumsum(drift[:, None] + rng.normal(0, 0.03, (30, len(years))), axis=1)
+    annuel = {f: {y: float(np.exp(L[i, j])) for j, y in enumerate(years)} for i, f in enumerate(fam)}
+    annuel[fam[3]].pop(2023)                                     # one family not read at h = 9
+    n0 = 2015 - 2004 + 1
+    d = {"familles": fam, "domaines": dom, "Y": np.exp(L[:, :n0])}
+    B = rng.uniform(0.2, 0.7, 30)
+    B[[2, 9]] = np.nan
+    e = {"M": drift + rng.normal(0, 0.01, 30), "p": rng.uniform(0.1, 0.5, 30), "B": B, "F": rng.uniform(0, 1, 30)}
+    e["F"][5] = np.nan
+    return d, e, annuel
+
+
+def own_ranks(v):
+    """Average 1-based ranks by plain sorting (ties share their mean rank)."""
+    order = sorted(range(len(v)), key=lambda i: v[i])
+    r = [0.0] * len(v)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and v[order[j + 1]] == v[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            r[order[k]] = (i + j) / 2 + 1
+        i = j + 1
+    return r
+
+
+def own_auc(pos, neg):
+    return round(sum((p > q) + 0.5 * (p == q) for p in pos for q in neg) / (len(pos) * len(neg)), 4)
+
+
+def own_spearman(a, b):
+    ra, rb = own_ranks(list(a)), own_ranks(list(b))
+    if len(set(ra)) < 2 or len(set(rb)) < 2:
+        return float("nan")
+    return float(np.corrcoef(ra, rb)[0, 1])
+
+
+@check("TQ11 the test (v5 5) = an independent re-derivation on crafted outcomes: gains, ranks, calibration, published measures")
+def tq11(c: Ctx):
+    P = c.P
+    d, e, annuel = crafted_test()
+    nb = 120
+    r = P.essai(d, e, n_boot=nb, graine=31, annuel=annuel)
+    fam, dom = d["familles"], d["domaines"]
+    doms = sorted(set(dom))
+    counts = np.random.default_rng(31).multinomial(len(doms), np.full(len(doms), 1 / len(doms)), size=nb)
+    L = np.log(d["Y"])
+    X, y, g, _ = P.empile(L, d["Y"], P.ANNEES, dom, e)
+    fit = P.module_fit(X, y, g)
+    T15 = P.pente(L, P.ANNEES, 2015)
+    lois = P.lois_concurrents(L, d["Y"], P.ANNEES, dom, e, T15)
+    bad = []
+
+    def expand(row, keep):
+        return [i for k, n in enumerate(row) for _ in range(int(n)) for i in range(len(fam)) if keep[i] and dom[i] == doms[k]]
+
+    for h, (a, b) in {4: (2018, 2019), 9: (2023, 2024), 6: (2020, 2021)}.items():
+        R = r["horizons"][str(h)]
+        yv = np.array([math.log((annuel[f].get(a, np.nan) + annuel[f].get(b, np.nan)) / 2)
+                       - math.log((annuel[f][2014] + annuel[f][2015]) / 2) for f in fam])
+        vu = ~np.isnan(yv)
+        mu, sd = P.module_loi(fit, P.design(T15, e), h)
+        if R["familles_lues"] != int(vu.sum()) or R["absentes"] != [f for f, v in zip(fam, vu) if not v]:
+            bad.append(f"h{h} families read")
+        # calibration: an explicit expanded-sample loop, two-sided 97.5 % interval
+        for nom, q in (("couverture_50", 0.5), ("couverture_80", 0.8)):
+            z = __import__("statistics").NormalDist().inv_cdf(0.5 + q / 2)
+            inside = [bool(vu[i] and abs(yv[i] - mu[i]) <= z * sd[i]) for i in range(len(fam))]
+            parts = []
+            for row in counts:
+                idx = expand(row, vu)
+                parts.append(sum(inside[i] for i in idx) / len(idx))
+            lo, hi = np.percentile(parts, [1.25, 98.75])
+            own = sum(inside) / vu.sum()
+            if abs(R[nom]["part"] - round(own, 4)) > 1e-9 or abs(R[nom]["intervalle"][0] - lo) > 1e-4 \
+                    or abs(R[nom]["intervalle"][1] - hi) > 1e-4 or R[nom]["rejetee"] != (not lo <= q <= hi):
+                bad.append(f"h{h} {nom}")
+        # the module's own measures
+        evt = yv < 0
+        pm = np.array([0.5 * (1 + math.erf(-m / s / math.sqrt(2))) for m, s in zip(mu, sd)])
+        ii = np.flatnonzero(vu)
+        pos, neg = [pm[i] for i in ii if evt[i]], [pm[i] for i in ii if not evt[i]]
+        a_ = own_auc(pos, neg)
+        pit = [0] * 10
+        for i in ii:
+            u = 0.5 * (1 + math.erf((yv[i] - mu[i]) / sd[i] / math.sqrt(2)))
+            pit[min(9, int(u * 10))] += 1
+        srt = sorted(ii, key=lambda i: mu[i])
+        dec = [round(float(np.mean([yv[i] for i in grp])), 4) for grp in np.array_split(np.array(srt), 10)]
+        M = R["module"]
+        if abs(M["auc_recul"] - round(a_, 4)) > 1e-9 or M["pit"] != pit or M["deciles"] != dec \
+                or abs(M["spearman"] - round(own_spearman(mu[vu], yv[vu]), 4)) > 1e-9 \
+                or abs(M["brier_recul"] - round(float(np.mean((pm[vu] - evt[vu]) ** 2)), 4)) > 1e-9:
+            bad.append(f"h{h} module measures")
+        cm = P.crps_normal(mu, sd, np.where(vu, yv, 0))
+        for k in P.CONCURRENTS:
+            zz, Fs = lois[k]
+            keep = vu & np.array([F is not None for F in Fs])
+            sup = {i: (zz if h == 4 else P.idr_horizon(zz, Fs[i], h)) for i in np.flatnonzero(keep)}
+            ck = {i: P.crps_discret(sup[i], Fs[i], float(yv[i])) for i in sup}
+            med = {i: float(sup[i][np.argmax(Fs[i] >= 0.5)]) for i in sup}
+            gains, diffs = [], []
+            for row in counts:
+                idx = expand(row, keep)
+                gains.append(1 - np.mean([cm[i] for i in idx]) / np.mean([ck[i] for i in idx]))
+                diffs.append(own_spearman([mu[i] for i in idx], [yv[i] for i in idx])
+                             - own_spearman([med[i] for i in idx], [yv[i] for i in idx]))
+            idx = sorted(sup)
+            G = 1 - np.mean([cm[i] for i in idx]) / np.mean([ck[i] for i in idx])
+            rk = own_spearman([med[i] for i in idx], [yv[i] for i in idx])
+            p0 = [float(Fs[i][sup[i] < 0].max()) if (sup[i] < 0).any() else 0.0 for i in idx]
+            C = R["concurrents"][k]
+            undefined = int(np.isnan(diffs).sum())
+            g5, d5 = np.percentile(gains, 5), np.percentile([x for x in diffs if not np.isnan(x)], 5)
+            want = {"familles": len(idx), "gain": round(G, 5), "gain_p5": round(g5, 5), "spearman": round(rk, 4),
+                    "ecart_rangs_p5": round(d5, 4), "tirages_rangs_indefinis": undefined, "gain_ok": g5 > 0, "rangs_ok": d5 > -0.05,
+                    "brier_recul": round(float(np.mean([(p - evt[i]) ** 2 for p, i in zip(p0, idx)])), 4),
+                    "auc_recul": own_auc([p0[j] for j, i in enumerate(idx) if evt[i]], [p0[j] for j, i in enumerate(idx) if not evt[i]])}
+            got = {x: C[x] for x in want}
+            if any((abs(got[x] - want[x]) > 1e-4) if isinstance(want[x], float) else got[x] != want[x] for x in want):
+                bad.append(f"h{h} {k} {[x for x in want if got[x] != want[x]]}")
+        rule = all(C["gain_ok"] and C["rangs_ok"] for C in R["concurrents"].values()) and not (
+            R["couverture_50"]["rejetee"] or R["couverture_80"]["rejetee"])
+        if R["regle"] != rule:
+            bad.append(f"h{h} rule")
+    ok_c = {"gain_ok": True, "rangs_ok": True}
+    rules = (P.regle({"concurrents": {"a": ok_c, "b": ok_c}, "calage_ok": True})
+             and not P.regle({"concurrents": {"a": ok_c, "b": ok_c}, "calage_ok": False})
+             and not P.regle({"concurrents": {"a": ok_c, "b": {**ok_c, "rangs_ok": False}}, "calage_ok": True})
+             and not P.regle({"concurrents": {"a": {**ok_c, "gain_ok": False}, "b": ok_c}, "calage_ok": True}))
+    v = rules and (P.verdict({"regle_h4": True}, {"non_concluant": True}) == "non concluant"
+         and P.verdict({"regle_h4": True}, {"non_concluant": False}) == "réussi"
+         and P.verdict({"regle_h4": False}, {"non_concluant": False}) == "raté"
+         and P.verdict({"regle_h4": True}, {}) == "non concluant" and r["regle_h4"] == r["horizons"]["4"]["regle"])
+    return not bad and v, f"differ {bad[:6]}; verdict rule {v}"
+
+
+@check("TQ12 the method page prints the published files as they are, says « non concluant » when they do, and stays off numpy")
+def tq12(c: Ctx):
+    import json as _json
+    import tempfile
+    from suptracker import methode_robustesse as M
+    bad = []
+    srcs = {n: (ROOT / "suptracker" / f"{n}.py").read_text() for n in ("methode_robustesse", "robustesse_t1")}
+    for n, t in srcs.items():
+        if re.search(r"^\s*(import numpy|from numpy|from \. import robustesse_t1p|import .*robustesse_t1p)", t, re.M):
+            bad.append(f"{n} imports numpy or the T1-p module")
+    comp = {k: {"edm": v, "puissance": [], "gain_moyen": []} for k, v in
+            zip(c.P.CONCURRENTS, (0.081, 0.123, None, 0.05))}
+    base = {"familles": 86, "repetitions": 1000, "graine": 2027, "puissance_visee": 0.8, "par_concurrent": comp}
+    old = M.T1P_DIR
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            M.T1P_DIR = Path(d)
+            if M.t1p_html() != "":
+                bad.append("a page without the file")
+            for edm, nc in ((0.123, False), (0.181, True), (None, True)):
+                (Path(d) / "edm-t1p.json").write_text(_json.dumps({**base, "edm": edm, "non_concluant": nc}))
+                h = M.t1p_html()
+                if ("non concluant" in h) != nc or "8,1 %" not in h or "jamais atteint" not in h or "pas encore lu" not in h:
+                    bad.append(f"edm {edm}")
+            cc = {k: {"gain": 0.02, "gain_p5": -0.01, "ecart_rangs_p5": -0.02} for k in c.P.CONCURRENTS}
+            hz = {"concurrents": cc, "couverture_50": {"part": 0.5}, "couverture_80": {"part": 0.79}, "calage_ok": True}
+            res = {"horizons": {"4": hz, "9": hz, "6": hz}, "regle_h4": False, "verdict": "réussi"}
+            (Path(d) / "t1p-resultat.json").write_text(_json.dumps(res))
+            try:
+                M.t1p_html()
+                bad.append("a « réussi » beside a non-concluant effect was printed")
+            except ValueError:
+                pass
+            (Path(d) / "t1p-resultat.json").write_text(_json.dumps({**res, "verdict": "non concluant"}))
+            h = M.t1p_html()
+            if "<strong>non concluant</strong>" not in h or "manquée" not in h or "2,0 %" not in h or "−1,0 %" not in h:
+                bad.append("result table")
+    finally:
+        M.T1P_DIR = old
+    return not bad, f"wrong {bad}"
 
 
 MUTANTS = [
@@ -418,6 +628,24 @@ MUTANTS = [
     ("t1p", "correlation not clipped", "rho = float(min(0.95, max(0.0, np.mean(pairs))))", "rho = float(np.mean(pairs))", {"TQ8"}),
     ("t1p", "power interpolation from the next point", "return float(gm[i - 1] + (PUISSANCE - p[i - 1])",
      "return float(gm[i] + (PUISSANCE - p[i - 1])", {"TQ8"}),
+    ("t1p", "50 % interval as 80 %", "Z50 = 0.6744897501960817", "Z50 = 1.2815515655446004", {"TQ1", "TQ11"}),
+    ("t1p", "calibration at 95 %", "BONFERRONI = (1.25, 98.75)", "BONFERRONI = (2.5, 97.5)", {"TQ1", "TQ11"}),
+    ("t1p", "rank margin zero", "MARGE_RANGS = -0.05", "MARGE_RANGS = 0.0", {"TQ1", "TQ11"}),
+    ("t1p", "secondary horizon years", "9: (2023, 2024)", "9: (2022, 2023)", {"TQ1", "TQ11"}),
+    ("t1p", "base from the origin only", "(annuel[c].get(o - 1, np.nan) + annuel[c].get(o, np.nan)) / 2",
+     "annuel[c].get(o, np.nan)", {"TQ11"}),
+    ("t1p", "ranks unweighted in the bootstrap", "    ra, rb = rangs_ponderes(a, w), rangs_ponderes(b, w)",
+     "    ra, rb = rangs_ponderes(a, np.ones(len(w))), rangs_ponderes(b, np.ones(len(w)))", {"TQ11"}),
+    ("t1p", "ties ranked by order", "    r[o] = avant[inv] + (wg[inv] + 1) / 2", "    r[o] = np.cumsum(w[o])", {"TQ11"}),
+    ("t1p", "other horizon not rescaled", "(z if h == H else idr_horizon(z, Fs[i], h))", "z", {"TQ11"}),
+    ("t1p", "calibration left out of the rule", 'for v in res["concurrents"].values()) and res["calage_ok"]',
+     'for v in res["concurrents"].values())', {"TQ11"}),
+    ("t1p", "AUC ties counted whole", "+ 0.5 * (pos[:, None] == neg[None, :]).sum()", "+ (pos[:, None] == neg[None, :]).sum()",
+     {"TQ11"}),
+    ("t1p", "undefined rank draws kept as zero", "            diffs = diffs[~np.isnan(diffs)]", "            diffs = np.nan_to_num(diffs)",
+     {"TQ11"}),
+    ("t1p", "verdict ignores the MDE", '    if edm_publie.get("non_concluant", True):', "    if False:", {"TQ11"}),
+    ("t1p", "realises unguarded", "    for y, c, _l, v in T.portraits(ANNEE_FIN):", "    for y, c, _l, v in T.portraits():", {"TQ9"}),
     ("t1p", "outcome opened", "    rows = T.portraits()", "    rows = T.portraits(annee_max=2019)", {"TQ9"}),
 ]
 

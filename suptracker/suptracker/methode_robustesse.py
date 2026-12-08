@@ -10,6 +10,8 @@ the changelog, every string escaped.
 from __future__ import annotations
 
 import html
+import json
+from pathlib import Path
 
 from . import robustesse as RJ
 from . import robustesse_diagnostics as RD
@@ -17,6 +19,7 @@ from . import robustesse_indices as RI
 from . import robustesse_regle38 as R38
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
+from . import robustesse_t1 as T1
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
@@ -650,6 +653,85 @@ fourchette naïve.</p>
 <details class="more-card"><summary>Ce que les données publiques ne permettent pas</summary>
 <ul>{ecarts4}</ul></details>"""
 
+
+# backtest T1-p (pre-registration v5): the published minimum detectable effect, then the test; sentences follow the files
+T1P_DIR = Path(__file__).resolve().parents[1] / "docs" / "robustesse"
+T1P_NOMS = {"tendance": "la tendance de 2009 à 2015 prolongée", "metiers2022": "« Les métiers en 2022 » seul",
+            "reference": "la formule publiée, avec les sources de 2015", "poids_egaux": "les trois sources à poids égaux"}
+
+
+def _t1p_json(nom: str) -> dict | None:
+    f = T1P_DIR / nom
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    except (OSError, ValueError):
+        return None
+
+
+def _gain(x: float | None) -> str:
+    return "jamais atteint" if x is None else fr(100 * x, 1) + " %"
+
+
+def t1p_html() -> str:
+    e = _t1p_json("edm-t1p.json")
+    if not e:
+        return ""
+    unknown = [k for k in e["par_concurrent"] if k not in T1P_NOMS]
+    if unknown:
+        raise ValueError(f"T1-p: competitor without a name: {unknown}")
+    lignes = "".join(f'<tr><th scope="row" data-label="Concurrent">{esc(T1P_NOMS[k])}</th>'
+                     f'<td data-label="Gain minimal détectable">{_gain(v["edm"])}</td></tr>'
+                     for k, v in e["par_concurrent"].items())
+    seuil = fr(100 * T1.SEUIL_NON_CONCLUANT, 0) + " %"
+    if e["edm"] is None:
+        conclu = (f"<p>Sur la grille prévue, le test ne réussit jamais dans {pc(e['puissance_visee'])} des simulations contre "
+                  "tous les concurrents. T1-p est donc déclaré non concluant, avant même de regarder ce qui s'est passé.</p>")
+    elif e["non_concluant"]:
+        conclu = (f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, dépasse {seuil}. Avec {nb(e['familles'])} familles de "
+                  "métiers et une seule période, le test ne peut pas trancher : T1-p est déclaré non concluant, avant même de "
+                  "regarder ce qui s'est passé. Ses chiffres sont tout de même publiés.</p>")
+    else:
+        conclu = (f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, ne dépasse pas {seuil} : le test peut trancher.</p>")
+    out = f"""<h3>Le test sur le passé (T1-p)</h3>
+<p>Ce test se demande si le module de demande aurait bien prévu, avec les seules sources publiées en 2015, l'évolution de
+l'emploi des {nb(e['familles'])} familles de métiers entre 2014-2015 et 2018-2019. Tout a été fixé avant de lire l'emploi après
+2015 : le document déposé le 8 décembre 2026 (version 5) gèle le module, ses quatre concurrents et la règle de succès.</p>
+<p>Avant d'ouvrir les années suivantes, une simulation sur les années 2004 à 2015 mesure le plus petit gain que le test peut
+voir dans {pc(e['puissance_visee'])} des cas ({nb(e['repetitions'])} simulations, graine {e['graine']}). C'est l'effet minimal
+détectable :</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
+<th scope="col">Gain minimal détectable</th></tr></thead><tbody>{lignes}</tbody></table></div>
+{conclu}"""
+    r = _t1p_json("t1p-resultat.json")
+    if not r:
+        return out + "<p>L'emploi après 2015 n'est pas encore lu : le résultat du test sera publié ici.</p>"
+    h4 = r["horizons"]["4"]
+    v = r["verdict"]                    # written by scripts/t1_essai.py with robustesse_t1p.verdict (numpy stays off the site)
+    if v not in ("réussi", "raté", "non concluant") or (e["non_concluant"] and v != "non concluant"):
+        raise ValueError(f"T1-p: verdict {v!r} disagrees with the published minimum detectable effect")
+    rows = "".join(
+        f'<tr><th scope="row" data-label="Concurrent">{esc(T1P_NOMS[k])}</th>'
+        f'<td data-label="Gain mesuré">{_gain(c["gain"])}</td>'
+        f'<td data-label="5e centile">{_gain(c["gain_p5"])}</td>'
+        f'<td data-label="Écart de rangs (5e centile)">{fr(c["ecart_rangs_p5"], 2)}</td></tr>'
+        for k, c in h4["concurrents"].items())
+    cal = (f"<p>Calage : {pct(h4['couverture_50']['part'])} des familles dans l'intervalle à 50 %, "
+           f"{pct(h4['couverture_80']['part'])} dans celui à 80 %. "
+           + ("Le calage n'est pas rejeté." if h4["calage_ok"] else "Le calage est rejeté.") + "</p>")
+    sec = []
+    for h, titre in (("9", "de 2014-2015 à 2023-2024"), ("6", "de 2014-2015 à 2020-2021, années de Covid")):
+        x = r["horizons"].get(h)
+        if x:
+            sec.append(f"<li>{esc(titre)} : gain de {', '.join(f'{_gain(c['gain'])} contre {esc(T1P_NOMS[k])}' for k, c in x['concurrents'].items())}.</li>")
+    return out + f"""<p>Résultat : <strong>{esc(v)}</strong>. Sur la période principale, la règle de succès est
+{"remplie" if r["regle_h4"] else "manquée"}.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
+<th scope="col">Gain mesuré</th><th scope="col">5e centile</th><th scope="col">Écart de rangs (5e centile)</th></tr></thead>
+<tbody>{rows}</tbody></table></div>
+{cal}
+<details class="more-card"><summary>Les autres périodes, hors règle de succès</summary><ul>{"".join(sec)}</ul></details>"""
+
+
 def page() -> str:
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
     # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
@@ -718,6 +800,7 @@ et l'IA n'en est pas la seule cause.</p>
 {indices_html()}
 {regle38_html()}
 {emprunts_html()}
+{t1p_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>

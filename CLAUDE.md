@@ -1261,7 +1261,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   Pre-registration v5 (2026-12-08) FREEZES the demand module before the MDE: era files and crosswalks by SHA-256 (red team TP9),
   NNLS sub-code weights, FO via SOC -> ISCO -> PCS 2020 -> FAP86, module y = x'θ + domain + error (prior means 0/0.5/0.5/0/0,
   pseudo-origins 2009-2011), competitors' laws by isotonic distributional regression, « Cedefop seul » not built (said), the MDE
-  simulation plan; a change to any of it = a new version. Code `robustesse_t1p.py` (t1-1, red team `redteam_t1p.py` TQ1-TQ10);
+  simulation plan; a change to any of it = a new version. Code `robustesse_t1p.py` (t1-1, red team `redteam_t1p.py` TQ1-TQ12; `essai` = the v5 section 5 test, written BEFORE the outcome opens, run once by `scripts/t1_essai.py` into `t1p-resultat.json` with its verdict; the method page reads the two JSON files and never imports numpy);
   « D0Z-D3Z » of Tableau B is the PAIR D0Z + D3Z, never a range. `scripts/t1_edm.py` writes the MDE once (`edm-t1p.json`), then its
   digest goes into `EMPREINTE_EDM` in its own commit; never recomputed after.
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE

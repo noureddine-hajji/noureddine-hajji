@@ -4412,7 +4412,18 @@ Red team `scripts/redteam_t1p.py` (TQ1-TQ10):
 - TQ7: the bootstrap equals an explicit resampling loop;
 - TQ8: the simulated process (drift, sd, within-domain correlation clipped to [0, 0.95], Cholesky) and the power interpolation;
 - TQ9: the module names no file and never asks for a year after 2015; the run is reproducible;
-- TQ10: 24 seeded bugs, all caught.
+- TQ10: the seeded bugs (37), all caught;
+- TQ11: the test itself (`essai`, v5 section 5) re-derived on crafted outcomes 2004-2024: CRPS gains and their domain-block
+  bootstrap by explicit expanded samples, Spearman of the predicted medians with plain average ranks (a draw whose medians are all
+  equal is left out and counted), the 50 % / 80 % coverage and their 97.5 % intervals, AUC (ties one half), Brier, PIT, deciles, the
+  success rule (`regle`) and the verdict (« non concluant » whenever the published effect says so);
+- TQ12: the method page prints the published files as they are and refuses a verdict that disagrees with the effect; neither it
+  nor `robustesse_t1` imports numpy (not in the site's requirements: the verdict is written into the result file).
+
+**The test, written before the outcome is opened.** `robustesse_t1p.essai` fits the module and the four competitors on 2004-2015,
+then scores them on h = 4 (2018-2019, the rule), h = 9 (2023-2024) and the Covid years (2020-2021), both published outside the
+rule. `scripts/t1_essai.py` runs it ONCE, only when `EMPREINTE_EDM` is the digest of `docs/robustesse/edm-t1p.json`, and writes
+`docs/robustesse/t1p-resultat.json` with its verdict; the method page section « Le test sur le passé (T1-p) » reads both files.
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
