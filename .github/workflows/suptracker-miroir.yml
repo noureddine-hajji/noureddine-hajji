@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - name: Pack the data
         id: pack
         run: |

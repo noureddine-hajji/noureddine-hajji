@@ -42,8 +42,9 @@ Le retour arrière de Vercel (« Instant Rollback ») remet en ligne la version 
 1. Sur GitHub, ouvrez la pull request fusionnée en dernier (onglet **Pull requests**, filtre **Closed**).
 2. Cliquez sur le bouton **Revert** en bas de la page. GitHub crée une pull request qui annule la fusion.
 3. Attendez que la CI soit verte, puis fusionnez-la (bouton **Merge pull request**).
-4. Dans Vercel, onglet **Deployments**, attendez le nouveau déploiement de `main`. Ouvrez son menu **⋯**, puis **Promote**
-   (promouvoir en production). Les mises en ligne automatiques reprennent.
+4. Dans Vercel, onglet **Deployments**, attendez le nouveau déploiement de production (GitHub l'envoie 5 à 10 minutes après
+   la fusion : workflow `suptracker-deploiement`). Ouvrez son menu **⋯**, puis **Promote** (promouvoir en production).
+   Les mises en ligne automatiques reprennent.
 5. Vous pouvez aussi demander à Claude : « le site est en panne depuis la PR n° …, annule-la ». Il fera les étapes 1 à 3.
 
 ## Cas particuliers

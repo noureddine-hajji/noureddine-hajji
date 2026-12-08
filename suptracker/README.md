@@ -6950,7 +6950,7 @@ The three databases the data workflow builds (`data/suptracker.duckdb`, `data/ra
 `data/sources_brutes.duckdb`) grew the repository by about 100 MB per build. The owner chose to move them out of git: they become
 the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The history is NOT rewritten.
 
-**Step 1 (this change): nothing changes for the live site.**
+**Step 1 (8 December 2026, deployed by hand): the release, the pointer and the deploy workflow.**
 
 - `scripts/entrepot.py` (standard library only):
   - `publier`: the data workflow creates ONE release per content, tagged `entrepot-<day>-<12 hex of the digests>`. It is never
@@ -6961,7 +6961,7 @@ the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The
     digest, then is renamed into place. A wrong file is refused at once and the file in place is kept. A cut connection is tried
     again (4 tries). A file that already matches is not downloaded.
   - `verifier`: exits 1 when a local file differs from the pointer.
-- `.github/workflows/suptracker-deploiement.yml`, started by hand for now:
+- `.github/workflows/suptracker-deploiement.yml` (by hand in step 1):
   - fetches and checks the databases, deletes every file `.vercelignore` drops (`python scripts/bundle.py --elaguer`: on a
     runner `vercel build` packs the whole folder, the ignore file applies only to a git upload), installs a pinned `uv` (Vercel's
     Python builder needs it), then `vercel build` on the runner and `vercel deploy --prebuilt` (no Vercel build minute);
@@ -6971,14 +6971,31 @@ the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The
   - with no `VERCEL_TOKEN` secret, deploys nothing and ends green with a notice.
 - `docs/deploiement.md` gives the owner the click-by-click steps: the token, a preview, then production.
 
-**Step 2 (a later pull request, once step 1 has deployed production):**
+**Step 2 (owner, 8 December 2026: « Lance l'étape 2 », after step 1 deployed production by hand).**
 
-- the databases leave the tree (`.gitignore`);
-- every workflow and the CI fetch them with `entrepot.py recuperer`;
-- Vercel's git deployments stop;
-- the deploy workflow runs on every merge.
+- The three databases left the tree (`git rm --cached`, listed in `.gitignore`); the history is NOT rewritten, so every old
+  commit still carries its own copy.
+- Every job that reads them calls the composite action `.github/actions/entrepot` right after its checkout: the runner's cache
+  (keyed by the pointer's hash), then `entrepot.py recuperer` and `verifier` (a cached copy is checked like a download). The CI
+  (every shard, timed and browser job of both tiers), the nightly browser checks, the data build, the open-days and reports
+  harvests, the weekly library check, the monthly mirror and the freshness check use it. The data workflow no longer commits a
+  database: it publishes them, then commits only the pointer (an unchanged fingerprint skips only once a pointer exists).
+- Vercel's git deployments are off (`vercel.json` `git.deploymentEnabled: false`). `suptracker-deploiement.yml` deploys by
+  itself:
+  - a push to `main` → production; a push to a `claude/` branch → a preview, then `suptracker-apercu` (dispatched with the
+    address and commit: Vercel's `vercel.deployment.success` came from its git deployments only);
+  - after a workflow that commits data succeeded (`workflow_run`; a push made with the workflow token starts no workflow), the
+    branch it ran on, only for a run of this repository;
+  - by hand, always; production only when ticked and from `main`;
+  - after a production deployment, `suptracker-enligne` is dispatched with `chauffe` (warm the caches, then the phone check).
+  - A push or a data run deploys only when `vercel_ignore.sh` says a deployed file changed since the branch's previous
+    deployment: `scripts/deploiement.py precedent` reads it back from Vercel's API (the `commit` and `branche` metadata every
+    deployment carries), the same rule as the git deployments had; any doubt (no previous deployment, an API error) deploys.
+  - `scripts/deploiement.py cible` decides the branch and the target from the event (`main` or `claude/…` only, production only
+    from `main`); the event's text reaches the shell through `env` only.
+- `scripts/bundle.py` counts the fetched databases (from the pointer when they are absent) in the function's size.
 
-**Red team `scripts/redteam_entrepot.py` (ET1-ET6, `tests/test_entrepot.py`).** Every check runs against local servers: a release
+**Red team `scripts/redteam_entrepot.py` (ET1-ET10, `tests/test_entrepot.py`).** Every check runs against local servers: a release
 download server and a fake GitHub API.
 
 - ET1 fetching: byte for byte, nothing twice; a wrong or longer file is refused and the old one kept, with no partial file; cut
@@ -6986,6 +7003,15 @@ download server and a fake GitHub API.
 - ET2: 17 hostile pointers are refused (a `../x` repository was accepted and is now refused); the tag is recomputed
   independently.
 - ET3 publishing: idempotent; a stale asset is replaced; an upload GitHub stored wrong fails with no pointer; pruning is checked.
-- ET4: the two workflows' guarantees; with `--real`, a committed pointer must match the committed databases.
+- ET4: the workflows' guarantees (step 2: no workflow adds or checks out a database from git; the deploy's triggers, the
+  data workflows it follows never started by a pull request, no fork's run, no expression in a shell line, the previous
+  deployment's rule, the preview check and the production warm-up); with `--real`, a local pointer must match the local
+  databases.
 - ET5: the docs.
-- ET6: 31 seeded bugs, all caught.
+- ET6: 53 seeded bugs in the script, the workflows and the prune, all caught.
+- ET8: `deploiement.py cible` replayed on 504 event × branch × production cases against an independent statement of the rule;
+  `precedent` on 12 crafted deployment lists; the command line against a local Vercel API (query, token, an error = deploy).
+- ET9: step 2's state: the databases untracked and ignored, git deployments off, the action (cache keyed by the pointer, fetch
+  then check, the three files), every job that reads the databases fetching them after its checkout (one exemption with its
+  reason: the live checks read the site over HTTPS).
+- ET10: 20 seeded bugs in `deploiement.py` and step 2's state, all caught.

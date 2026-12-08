@@ -1,5 +1,8 @@
-# Raw SIES exports and build scratch stay out of git; the built warehouse
-# (data/suptracker.duckdb) is committed by the data workflow so Vercel can serve it.
+# Raw SIES exports and build scratch stay out of git. Sprint A5.2 step 2 (owner, 2026-12-08): the three databases are
+# release assets too; git keeps only their pointer data/entrepot.json (« python scripts/entrepot.py recuperer » fetches them).
+data/suptracker.duckdb
+data/rapport_textes.duckdb
+data/sources_brutes.duckdb
 data/raw/
 data/*.building
 data/*.wal

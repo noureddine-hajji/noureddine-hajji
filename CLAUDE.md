@@ -62,10 +62,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - `tests/`
   - `synthetic.py` (realistic fixture that mirrors SIES quirks), one `test_*.py` per feature;
   - `test_release.py` fails if a shipped feature loses its front-end entry point.
-- **Data:** `data/suptracker.duckdb` is built and committed **by the GitHub Action `suptracker-data`**
-  (the SIES host is blocked in this sandbox). After changing ingestion, push, then trigger the
-  workflow on the branch (`workflow_dispatch`, ref = branch), then `git pull` the "Refresh SIES
-  warehouse" commit before working on real data. DuckDB is pinned to `==2.0.0`.
+- **Data:** `data/suptracker.duckdb` is built **by the GitHub Action `suptracker-data`** (the SIES host is blocked in this
+  sandbox) and published as a release asset (sprint A5.2: NOT in git). After changing ingestion, push, then trigger the
+  workflow on the branch (`workflow_dispatch`, ref = branch), then `git pull` the "Refresh SIES warehouse" commit (it moves
+  `data/entrepot.json`) and run `python scripts/entrepot.py recuperer` before working on real data. DuckDB is pinned to `==2.0.0`.
 
 ## Deploy
 - **Vercel** (FastAPI preset, root `suptracker`, entrypoint `suptracker.api:app`, slim `requirements.txt`).
@@ -83,19 +83,25 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   (`VERCEL_GIT_PREVIOUS_SHA`; deployed = under suptracker/ and kept by `.vercelignore`, read with git's matcher from the repository root),
   a preview also when only data/ changed; any doubt BUILDS (`SUPTRACKER_FORCE_BUILD=1` forces). A new ignored folder needs nothing
   more; a file the site needs must never be in .vercelignore. Red team `redteam_vercel_ignore.py` (VI1-VI6).
-- **Databases out of git (sprint A5.2, owner 2026-12-06; step 1 of 2).**
-  - The data workflow publishes the three databases as the assets of ONE release per content
-    (`scripts/entrepot.py publier`, tag `entrepot-<day>-<12 hex>`, never « latest », 60 kept, `miroir-*` never touched). It then
-    commits the pointer `data/entrepot.json` (tag + SHA-256 + size per file), written only after GitHub's stored copy matched.
+- **Databases out of git (sprint A5.2, owner 2026-12-06; step 2 done 2026-12-08).**
+  - The three databases are NOT in git (`.gitignore`; history not rewritten). The data workflow publishes them as the assets of ONE
+    release per content (`scripts/entrepot.py publier`, tag `entrepot-<day>-<12 hex>`, never « latest », 60 kept, `miroir-*` never
+    touched), then commits ONLY the pointer `data/entrepot.json` (tag + SHA-256 + size per file), written after GitHub's stored copy
+    matched; never `git add` / `git checkout` of a .duckdb in a workflow.
   - `entrepot.py recuperer` downloads from github.com only: temporary file, size and digest checked, then renamed. A wrong file is
-    refused and never retried; a cut connection is retried.
-  - `.github/workflows/suptracker-deploiement.yml` (by hand in step 1): fetch + `verifier`, delete what .vercelignore drops
-    (`bundle.py --elaguer`: `vercel build` on a runner packs EVERY file, the first run hit 521.88 MB of 500), pinned uv (the Python
-    builder needs it), `vercel build`, `vercel deploy --prebuilt` (pinned CLI); production only from main; never on a pull request. One secret, `VERCEL_TOKEN` (the owner's,
-    `docs/deploiement.md`); the team and project ids are written in the workflow.
-  - Step 2, only after the owner saw step 1 deploy production: the databases leave the tree, every workflow and the CI fetch
-    them, Vercel's git deployments stop, the workflow runs on every merge.
-  - Red team `redteam_entrepot.py` (ET1-ET6).
+    refused and never retried; a cut connection is retried. Every job that reads a database calls `.github/actions/entrepot` right
+    after its checkout (cache keyed by the pointer, then recuperer + verifier: a cached copy is checked too); a new such job does too,
+    or gets an exemption with its reason in red team ET9 (`SANS_BASE`).
+  - `.github/workflows/suptracker-deploiement.yml`: push to main = production, to `claude/**` = preview (then `suptracker-apercu`,
+    dispatched), after a data-committing workflow (`workflow_run`, success, this repository) its branch, by hand always (production
+    only ticked and from main). Target from `scripts/deploiement.py cible`; deploys only when `vercel_ignore.sh` says a deployed file
+    changed since the branch's previous deployment (`deploiement.py precedent`, Vercel API, the `commit`/`branche` metadata every
+    deployment carries; any doubt deploys). Then: fetch + `verifier`, `bundle.py --elaguer` (`vercel build` on a runner packs EVERY
+    file: the first run hit 521.88 MB of 500), pinned uv, `vercel build`, `vercel deploy --prebuilt` (pinned CLI), and after a
+    production deployment `suptracker-enligne` with `chauffe`. Vercel's git deployments are OFF (`vercel.json` `git.deploymentEnabled`).
+    A data workflow it follows must never run on a pull request; the event's text reaches a shell through env only. One secret,
+    `VERCEL_TOKEN` (the owner's, `docs/deploiement.md`); the team and project ids are written in the workflow.
+  - Red team `redteam_entrepot.py` (ET1-ET10).
 - **Live version check:** the footer and `GET /api/version` show the commit. Assets carry a
   `?v=<content hash>`.
 - **Analytics** use Upstash Redis (`KV_REST_API_URL` / `KV_REST_API_TOKEN`) plus

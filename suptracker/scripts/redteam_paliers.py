@@ -121,7 +121,7 @@ def ti1(c: Ctx):
 BROAD_EXAMPLES = ("suptracker/suptracker/build.py", "suptracker/suptracker/harmonize.py", "suptracker/tests/synthetic.py",
                   "suptracker/tests/conftest.py", "suptracker/tests/durations.json", "suptracker/requirements-pipeline.txt",
                   "suptracker/requirements.txt", "suptracker/pyproject.toml", ".github/workflows/suptracker.yml",
-                  "suptracker/data/suptracker.duckdb", "suptracker/scripts/tiers.py", "suptracker/scripts/blast.py")
+                  "suptracker/data/entrepot.json", ".github/actions/entrepot/action.yml", "suptracker/scripts/tiers.py", "suptracker/scripts/blast.py")
 NOT_BROAD = ("suptracker/suptracker/static/app.js", "suptracker/suptracker/jury.py", "suptracker/scripts/redteam_jury.py",
              "suptracker/tests/test_jury.py", "suptracker/README.md", "CLAUDE.md")
 

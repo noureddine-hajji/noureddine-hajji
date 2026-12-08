@@ -81,6 +81,12 @@ class Ctx:
         self.claude = (REPO / "CLAUDE.md").read_text()
         self.durations = (ROOT / "tests" / "durations.json").read_text()
         self.doc = (ROOT / "docs" / "deploiement.md").read_text() if (ROOT / "docs" / "deploiement.md").exists() else ""
+        self.deploiement = (ROOT / "scripts" / "deploiement.py").read_text()
+        self.action = (REPO / ".github" / "actions" / "entrepot" / "action.yml").read_text()
+        self.vercel_json = (ROOT / "vercel.json").read_text()
+        import subprocess
+        self.suivis = subprocess.run(["git", "ls-files", "--", *[f"data/{n}" for n in NOMS]], cwd=ROOT,
+                                     capture_output=True, text=True).stdout.split()
 
 
 # ------------------------------------------------------------------------------------------------------------ local servers
@@ -526,12 +532,13 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
         bad.append("data workflow: publier then verifier must come before the commit")
     if not re.search(r"git add [^\n]*data/entrepot\.json", data):
         bad.append("data workflow: the pointer is not committed")
-    # an unchanged fingerprint skips only once a pointer exists; without one the COMMITTED databases are published
-    unchanged = data[data.find('= "$fp" ]; then'): data.find("echo \"$fp\" > data/fingerprint.txt")]
-    if not re.search(r'if \[ -f data/entrepot\.json \]; then\n\s+echo "[^"\n]*unchanged[^"\n]*"; exit 0', unchanged):
+    # step 2: the databases are not in git; an unchanged fingerprint skips only once a pointer exists (else: publish)
+    if not re.search(r'if \[ -f data/fingerprint\.txt \] && \[ "\$\(cat data/fingerprint\.txt\)" = "\$fp" \] '
+                     r'&& \[ -f data/entrepot\.json \]; then\n\s+echo "[^"\n]*unchanged[^"\n]*"; exit 0', data):
         bad.append("data workflow: unchanged inputs skip the publication even with no pointer")
-    if "git checkout -- data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb" not in unchanged:
-        bad.append("data workflow: with no pointer, an identical rebuild is published instead of the committed databases")
+    for k, t in wf.items():
+        if re.search(r"git (?:add|checkout)[^\n]*\.duckdb", t):
+            bad.append(f"{k}: a database is added or checked out from git (step 2: they live in the release)")
     step = data[data.rfind("- name:", 0, i_pub): i_pub] if i_pub > 0 else ""
     if "GITHUB_TOKEN: ${{ github.token }}" not in step:
         bad.append("data workflow: the publishing step has no token")
@@ -544,8 +551,36 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
     body = dep.split("\njobs:\n", 1)[-1]
     if "pull_request" in trg or re.search(r"(?m)^\s*(?:pull_request|pull_request_target)\s*:", dep):
         bad.append("deploy: a pull request triggers it (it reads secrets)")
-    if not re.search(r'test "\$GITHUB_REF" = "refs/heads/main"', dep) or "if: steps.secrets.outputs.ok == 'true' && inputs.production" not in dep:
+    # what to deploy comes from scripts/deploiement.py (replayed by ET8): production only for main; the flag follows it
+    if 'python3 scripts/deploiement.py cible --event "$EVENT" --ref "$REF" --branche-run "$RUN_BRANCH" --production "$PRODUCTION"' not in dep \
+            or "PRODUCTION: ${{ steps.cible.outputs.production }}" not in dep \
+            or 'if [ "$PRODUCTION" = "true" ]; then env=production; flag=--prod; else env=preview; flag=; fi' not in dep \
+            or len(re.findall(r"--prod\b", dep)) != 1:
         bad.append("deploy: production is not limited to main")
+    # a push to main or a claude/ branch under suptracker/; after a data workflow that succeeded, of this repository; by hand
+    push = re.search(r"(?m)^  push:\n    branches: \[([^\]]*)\]\n    paths: \[([^\]]*)\]$", trg)
+    if not push or [x.strip().strip('"') for x in push.group(1).split(",")] != ["main", "claude/**"] or push.group(2) != '"suptracker/**"':
+        bad.append("deploy: pushes other than main and claude/ branches, or outside suptracker/")
+    runs_ = re.search(r"(?ms)^  workflow_run:\n    workflows: \[(.*?)\]\n    types: \[completed\]$", trg)
+    listed = [x.strip() for x in runs_.group(1).replace("\n", " ").split(",")] if runs_ else []
+    if not listed or any(f"{n}.yml" not in wf for n in listed):
+        bad.append(f"deploy: a data workflow it follows does not exist {listed}")
+    for n in listed:
+        if re.search(r"(?m)^\s*(pull_request|pull_request_target)\s*:", triggers(wf.get(f"{n}.yml", ""))):
+            bad.append(f"deploy: it follows {n}, which a pull request starts")
+    if "github.event.workflow_run.conclusion == 'success'" not in dep or \
+            "github.event.workflow_run.head_repository.full_name == github.repository" not in dep:
+        bad.append("deploy: a failed data run or another repository's run deploys")
+    # the event's text reaches a shell only through env, never pasted into a run line
+    run_lines = "\n".join(re.findall(r"(?ms)^        run: \|\n(.*?)(?=^      - |\Z)", body)) + "\n" + \
+        "\n".join(re.findall(r"(?m)^        run: (?!\|)(.*)$", body))
+    if "${{" in run_lines:
+        bad.append("deploy: an expression pasted into a shell line")
+    # deploy only when a deployed file changed since the branch's previous deployment (the git deployments' rule)
+    if 'prev=$(python3 scripts/deploiement.py precedent --branche "$BRANCHE" --cible "$env")' not in dep \
+            or 'VERCEL_GIT_PREVIOUS_SHA="$prev" VERCEL_ENV="$env" bash vercel_ignore.sh' not in dep \
+            or '--meta commit="$SHA" --meta branche="$BRANCHE"' not in dep or "fetch-depth: 0" not in dep:
+        bad.append("deploy: not the git deployments' rule (previous deployment, vercel_ignore.sh, metadata, history)")
     if not re.search(r"npm install -g vercel@\d+\.\d+\.\d+\n", dep):
         bad.append("deploy: the Vercel CLI is not pinned to an exact version")
     # the Python builder needs uv on the PATH (first run, 2026-12-08: « uv is required but was not found in PATH »)
@@ -568,10 +603,19 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
     later = steps_[1:]
     if not steps_ or "ok=false" not in steps_[0] or "::notice::" not in steps_[0] or "exit 1" in steps_[0]:
         bad.append("deploy: no secret does not end green with a notice")
-    if any("steps.secrets.outputs.ok == 'true'" not in s for s in later):
+    # every later step runs only with the secret: directly, or after « Anything to deploy? », itself gated on it
+    utile = next((s for s in later if "id: utile" in s), "")
+    if not utile or "if: steps.secrets.outputs.ok == 'true'" not in utile or any(
+            "steps.secrets.outputs.ok == 'true'" not in s and "steps.utile.outputs.deploy == 'true'" not in s for s in later):
         bad.append("deploy: a step runs without the secrets")
-    if "actions/workflows/suptracker-apercu.yml/dispatches" not in dep or "!inputs.production" not in dep:
+    apercu = next((s for s in later if "suptracker-apercu.yml/dispatches" in s), "")
+    if not apercu or "if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production != 'true'" not in apercu:
         bad.append("deploy: a preview is not checked by suptracker-apercu")
+    # Vercel's success event came from its git deployments only: a production deployment starts the warm-up itself
+    enl = next((s for s in later if "suptracker-enligne.yml/dispatches" in s), "")
+    if not enl or "if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'" not in enl \
+            or 'inputs: {chauffe: "true"}' not in enl:
+        bad.append("deploy: a production deployment does not warm the live site (suptracker-enligne)")
     if "inputs:" not in wf.get("suptracker-apercu.yml", "") or "url:" not in wf.get("suptracker-apercu.yml", ""):
         bad.append("suptracker-apercu no longer takes an address by hand")
     return not bad, f"problems {bad}"
@@ -643,11 +687,24 @@ SCRIPT_MUTANTS = [
 WORKFLOW_MUTANTS = [
     ("publish after the commit", "suptracker-data.yml", "          python scripts/entrepot.py publier\n          python scripts/entrepot.py verifier\n", ""),
     ("the pointer not committed", "suptracker-data.yml", "data/harvest_fingerprint.txt data/entrepot.json", "data/harvest_fingerprint.txt"),
-    ("unchanged inputs never publish a missing pointer", "suptracker-data.yml", "            if [ -f data/entrepot.json ]; then\n", "            if true; then\n"),
-    ("an identical rebuild published", "suptracker-data.yml",
-     "            git checkout -- data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb data/verification\n", ""),
-    ("deploy on pull requests", "suptracker-deploiement.yml", "on:\n  workflow_dispatch:", "on:\n  pull_request:\n  workflow_dispatch:"),
-    ("production from any branch", "suptracker-deploiement.yml", 'test "$GITHUB_REF" = "refs/heads/main"', "true"),
+    ("unchanged inputs never publish a missing pointer", "suptracker-data.yml", " && [ -f data/entrepot.json ]; then", "; then"),
+    ("a database committed again", "suptracker-data.yml", "data/harvest_fingerprint.txt data/entrepot.json",
+     "data/harvest_fingerprint.txt data/entrepot.json data/suptracker.duckdb"),
+    ("deploy on pull requests", "suptracker-deploiement.yml", "on:\n  push:", "on:\n  pull_request:\n  push:"),
+    ("production from any branch", "suptracker-deploiement.yml", 'if [ "$PRODUCTION" = "true" ]; then env=production; flag=--prod;',
+     'if true; then env=production; flag=--prod;'),
+    ("pushes of any branch", "suptracker-deploiement.yml", 'branches: [main, "claude/**"]', 'branches: ["**"]'),
+    ("a failed data run deploys", "suptracker-deploiement.yml", "github.event.workflow_run.conclusion == 'success'", "true"),
+    ("a fork's run deploys", "suptracker-deploiement.yml",
+     "\n      && github.event.workflow_run.head_repository.full_name == github.repository", ""),
+    ("follows a workflow a pull request starts", "suptracker-aides.yml", "on:\n", "on:\n  pull_request:\n"),
+    ("an expression in a shell line", "suptracker-deploiement.yml", 'echo "déploiement précédent de $BRANCHE',
+     'echo "déploiement précédent de ${{ steps.cible.outputs.branche }}'),
+    ("every push deploys", "suptracker-deploiement.yml", 'VERCEL_GIT_PREVIOUS_SHA="$prev" VERCEL_ENV="$env" bash vercel_ignore.sh', "false"),
+    ("no metadata for the next run", "suptracker-deploiement.yml", ' --meta commit="$SHA" --meta branche="$BRANCHE"', ""),
+    ("a preview checked as production", "suptracker-deploiement.yml", "steps.cible.outputs.production != 'true'", "true"),
+    ("no warm-up after production", "suptracker-deploiement.yml", """jq -n '{ref: "main", inputs: {chauffe: "true"}}'""", """jq -n '{ref: "main"}'"""),
+    ("the deploy step ungated", "suptracker-deploiement.yml", "        id: deploy\n        if: steps.utile.outputs.deploy == 'true'\n", "        id: deploy\n"),
     ("an unpinned CLI", "suptracker-deploiement.yml", "npm install -g vercel@66.5.0", "npm install -g vercel"),
     ("no fetch before the build", "suptracker-deploiement.yml", "python scripts/entrepot.py recuperer\n", ""),
     ("Vercel builds", "suptracker-deploiement.yml", "url=$(vercel deploy --prebuilt", "url=$(vercel deploy"),
@@ -762,6 +819,246 @@ PRUNE_MUTANTS = [
     ("read from the project folder, not the repository root", '[f"{base}/{f}" for f in files]', "files"),
     ("everything deleted", 'if f"{base}/{f}" in gone:', "if True:"),
 ]
+
+
+# ------------------------------------------------------------------------------------------------------------ ET8 deploy target
+DEPLOIEMENT = ROOT / "scripts" / "deploiement.py"
+SHA_A, SHA_B, SHA_C = "a" * 40, "b" * 40, "c" * 40
+
+
+def charger_deploiement(source: str | None = None, nom: str = "deploiement_rt"):
+    src = source if source is not None else DEPLOIEMENT.read_text()
+    spec = importlib.util.spec_from_loader(nom, loader=None)
+    m = importlib.util.module_from_spec(spec)
+    m.__dict__["__file__"] = str(DEPLOIEMENT)
+    exec(compile(src, str(DEPLOIEMENT), "exec"), m.__dict__)          # noqa: S102 (our own file)
+    return m
+
+
+def attendu_cible(event, ref, run, prod):
+    """Independent statement of the rule: the branch deployed, production or not, by hand or not; None = refused."""
+    if event not in ("push", "workflow_run", "workflow_dispatch"):
+        return None
+    br = run if event == "workflow_run" else ref
+    if not (br == "main" or re.fullmatch(r"claude/[A-Za-z0-9._-]+", br or "")):
+        return None
+    if event == "workflow_dispatch":
+        if prod == "true" and br != "main":
+            return None
+        return {"branche": br, "production": "true" if prod == "true" else "false", "force": "true"}
+    return {"branche": br, "production": "true" if br == "main" else "false", "force": "false"}
+
+
+def deploy_ok(mod) -> tuple[bool, str]:
+    bad = []
+    refs = ["main", "claude/vigilant-shannon-dqq1iw", "claude/x.y_z-1", "feature/x", "", "mainx", "claude/", "claude/a/b",
+            "claude/a;rm -rf", "claude/$(id)", "refs/heads/main", "Main", "gh-pages", "dependabot/npm"]
+    n = 0
+    for event in ("push", "workflow_run", "workflow_dispatch", "pull_request", "pull_request_target", "schedule"):
+        for ref in refs:
+            for run in (["", "main", "claude/b", "evil/x"] if event == "workflow_run" else [""]):
+                for prod in ("true", "false", "", "yes"):
+                    n += 1
+                    want = attendu_cible(event, ref, run, prod)
+                    try:
+                        got = mod.cible(event, ref, run, prod)
+                    except ValueError:
+                        got = None
+                    if got != want:
+                        bad.append((event, ref, run, prod, got, want))
+    # the command line: k=v lines for $GITHUB_OUTPUT, exit 1 on a refusal (the workflow stops there)
+    import contextlib
+    import io
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        rc_ok = mod.main(["cible", "--event", "push", "--ref", "main"])
+        rc_bad = mod.main(["cible", "--event", "workflow_dispatch", "--ref", "claude/b", "--production", "true"])
+    if rc_ok != 0 or rc_bad != 1 or out.getvalue().split() != ["branche=main", "production=true", "force=false"]:
+        bad.append(("command line", rc_ok, rc_bad, out.getvalue()))
+    # the previous deployment: the newest READY one of this branch and target that carries our metadata
+    d = lambda c, b, t="production", st="READY", ts=1, meta=True: (
+        {"uid": f"d{ts}", "readyState": st, "target": t if t != "preview" else None, "created": ts,
+         "meta": {"commit": c, "branche": b} if meta else {"githubCommitSha": c}})
+    cases = [
+        ([d(SHA_A, "main", ts=1), d(SHA_B, "main", ts=3), d(SHA_C, "main", ts=2)], "main", "production", SHA_B),
+        ([d(SHA_A, "main", ts=1), d(SHA_B, "main", st="ERROR", ts=3)], "main", "production", SHA_A),
+        ([d(SHA_A, "main", ts=1), d(SHA_B, "claude/b", ts=3)], "main", "production", SHA_A),
+        ([d(SHA_A, "main", ts=1), d(SHA_B, "main", t="preview", ts=3)], "main", "production", SHA_A),
+        ([d(SHA_A, "claude/b", t="preview", ts=1), d(SHA_B, "claude/b", ts=3)], "claude/b", "preview", SHA_A),
+        ([d(SHA_A, "main", meta=False, ts=5)], "main", "production", ""),
+        ([d("abc", "main", ts=5), d(SHA_A.upper(), "main", ts=6), d(SHA_C, "main", ts=1)], "main", "production", SHA_C),
+        ([{"readyState": "READY", "target": "production", "created": "9", "meta": {"commit": SHA_B, "branche": "main"}},
+          d(SHA_A, "main", ts=1)], "main", "production", SHA_A),
+        ([{"state": "READY", "target": "production", "createdAt": 4, "meta": {"commit": SHA_B, "branche": "main"}}], "main", "production", SHA_B),
+        ([None, 3, {"meta": "x"}], "main", "production", ""),
+        ({"deployments": []}, "main", "production", ""),
+        ([], "main", "production", ""),
+    ]
+    for deps, br, tgt, want in cases:
+        try:
+            got = mod.precedent(deps, br, tgt)
+        except Exception as e:  # noqa: BLE001
+            got = f"crash {type(e).__name__}"
+        if got != want:
+            bad.append(("precedent", br, tgt, got, want))
+    # against a local Vercel API: the query asked, the token sent, an answer read; an error or no token = nothing (deploy)
+    vu = {}
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            vu["path"], vu["auth"] = self.path, self.headers.get("Authorization")
+            if vu.get("panne"):
+                self.send_response(500)
+                self.end_headers()
+                return
+            body = json.dumps({"deployments": [d(SHA_C, "main", ts=7), d(SHA_A, "main", ts=2)]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+    env0 = {k: os.environ.get(k) for k in ("VERCEL_TOKEN", "VERCEL_PROJECT_ID", "VERCEL_ORG_ID")}
+    try:
+        with serveur(H) as (_, base):
+            mod.API = f"{base}/v6/deployments"
+            os.environ.update({"VERCEL_TOKEN": "jeton-test", "VERCEL_PROJECT_ID": "prj_t", "VERCEL_ORG_ID": "team_t"})
+            outs = []
+            for panne in (False, True):
+                vu["panne"] = panne
+                o = io.StringIO()
+                with contextlib.redirect_stdout(o), contextlib.redirect_stderr(io.StringIO()):
+                    rc = mod.main(["precedent", "--branche", "main", "--cible", "production"])
+                outs.append((rc, o.getvalue().strip()))
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(vu.get("path", "")).query)
+            if outs != [(0, SHA_C), (0, "")]:
+                bad.append(("API answers", outs))
+            if vu.get("auth") != "Bearer jeton-test" or q.get("projectId") != ["prj_t"] or q.get("teamId") != ["team_t"] \
+                    or q.get("target") != ["production"] or q.get("state") != ["READY"]:
+                bad.append(("API query", vu.get("auth"), q))
+            os.environ.pop("VERCEL_TOKEN")
+            o = io.StringIO()
+            with contextlib.redirect_stdout(o), contextlib.redirect_stderr(io.StringIO()):
+                rc = mod.main(["precedent", "--branche", "main", "--cible", "preview"])
+            if (rc, o.getvalue().strip()) != (0, ""):
+                bad.append(("no token", rc, o.getvalue()))
+    finally:
+        for k, v in env0.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    return not bad, f"{n} targets replayed, {len(cases)} previous-deployment cases, local API; problems {bad[:4]}"
+
+
+@check("ET8 deploy target: every event x branch x production replayed against an independent rule; the previous deployment read right")
+def et8(c: Ctx):
+    return deploy_ok(charger_deploiement())
+
+
+# ------------------------------------------------------------------------------------------------------------ ET9 step 2
+LECTEURS = ("pip install -r requirements", "python scripts/fraicheur.py", "python scripts/browser_nightly.py", "pytest")
+# jobs that install the libraries but never open a database, each with its reason
+SANS_BASE = {"suptracker-enligne.yml:live": "chauffe.py and vitesse_live.py read the LIVE site over HTTPS only"}
+
+
+def etape2_ok(c: Ctx, workflows=None, action=None, vercel_json=None, suivis=None) -> tuple[bool, str]:
+    import subprocess
+    wf = c.workflows if workflows is None else workflows
+    action = c.action if action is None else action
+    vercel_json = c.vercel_json if vercel_json is None else vercel_json
+    suivis = c.suivis if suivis is None else suivis
+    bad = []
+    if suivis:
+        bad.append(f"databases still tracked by git: {suivis}")
+    ign = subprocess.run(["git", "check-ignore", *[f"data/{n}" for n in NOMS]], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    if sorted(ign) != sorted(f"data/{n}" for n in NOMS):
+        bad.append(f"databases not ignored by git: {ign}")
+    try:
+        if json.loads(vercel_json).get("git") != {"deploymentEnabled": False}:
+            bad.append("Vercel's git deployments still on")
+    except ValueError:
+        bad.append("vercel.json unreadable")
+    # the action: cache keyed by the pointer, then fetch AND check (a cached copy is checked like a download), save after
+    i_r, i_rec, i_ver, i_s = (action.find(x) for x in ("actions/cache/restore@v4", "python3 scripts/entrepot.py recuperer",
+                                                         "python3 scripts/entrepot.py verifier", "actions/cache/save@v4"))
+    if not (0 < i_r < i_rec < i_ver < i_s) or action.count("key: entrepot-${{ hashFiles('suptracker/data/entrepot.json') }}") != 2 \
+            or any(action.count(f"suptracker/data/{n}") != 2 for n in NOMS):
+        bad.append("the fetch action: cache, recuperer, verifier, save, keyed by the pointer, the three files")
+    # every job that reads the databases fetches them first (right after its checkout)
+    for k, t in wf.items():
+        if "\njobs:\n" not in t:
+            continue
+        parts = re.split(r"(?m)^  ([A-Za-z0-9_-]+):\n(?=    )", t.split("\njobs:\n", 1)[1])
+        for name, body in zip(parts[1::2], parts[2::2]):
+            reads = any(x in body for x in LECTEURS) or "jpo_fetch.py" in body or "rapports_harvest.py" in body
+            fetch = "uses: ./.github/actions/entrepot" in body or "python scripts/entrepot.py recuperer" in body
+            if reads and not fetch and f"{k}:{name}" not in SANS_BASE:
+                bad.append(f"{k}:{name} reads the databases without fetching them")
+            if fetch and "uses: ./.github/actions/entrepot" in body:
+                i_c, i_a = body.find("uses: actions/checkout@v4"), body.find("uses: ./.github/actions/entrepot")
+                if not 0 < i_c < i_a:
+                    bad.append(f"{k}:{name} calls the fetch before its checkout")
+    return not bad, f"problems {bad[:5]}"
+
+
+@check("ET9 step 2: databases out of git and ignored, git deployments off, every job reading them fetches them (cache checked)")
+def et9(c: Ctx):
+    return etape2_ok(c)
+
+
+DEPLOIEMENT_MUTANTS = [
+    ("production from any branch by hand", '        if prod and branche != "main":\n            raise', "        if False:\n            raise"),
+    ("a push to a claude/ branch goes to production", '        prod = branche == "main"', '        prod = True'),
+    ("any branch deployed", 'BRANCHE_RE = re.compile(r"^(main|claude/[A-Za-z0-9._-]+)$")', 'BRANCHE_RE = re.compile(r"^.+$")'),
+    ("a pull request deploys", 'EVENTS = {"push", "workflow_run", "workflow_dispatch"}', 'EVENTS = {"push", "workflow_run", "workflow_dispatch", "pull_request"}'),
+    ("a data run deploys the ref, not its branch", 'branche = branche_run if event == "workflow_run" else ref', "branche = ref"),
+    ("a push forced", '"force": "true" if event == "workflow_dispatch" else "false"', '"force": "true"'),
+    ("a failed deployment counts", 'if state != "READY" or tgt != target', "if tgt != target"),
+    ("another branch's deployment counts", " or br != branche or", " or"),
+    ("the oldest deployment", "if best is None or created > best[0]:", "if best is None or created < best[0]:"),
+    ("any commit text", "or not SHA_RE.fullmatch(commit)", "or not commit"),
+    ("a refusal exits green", '            print(f"::error::{e}", file=sys.stderr)\n            return 1', '            print(f"::error::{e}", file=sys.stderr)\n            return 0'),
+    ("an API error stops the deployment", '        print(f"deploiement: API Vercel illisible ({type(e).__name__}) : déploiement (dans le doute, on déploie)", file=sys.stderr)\n        return 0',
+     "        raise"),
+    ("the API asked for every state", '"state": "READY", ', ""),
+]
+
+
+@check("ET10 mutation test of the deploy target and step 2: each seeded bug is caught")
+def et10(c: Ctx):
+    caught, missed = 0, []
+    for i, (name, old, new) in enumerate(DEPLOIEMENT_MUTANTS):
+        if c.deploiement.count(old) != 1:
+            missed.append(f"{name} (anchor lost)")
+            continue
+        try:
+            ok = deploy_ok(charger_deploiement(c.deploiement.replace(old, new, 1), f"deploiement_mut{i}"))[0]
+        except BaseException:  # noqa: BLE001 (a mutant that raises is caught)
+            ok = False
+        if ok:
+            missed.append(name)
+        else:
+            caught += 1
+    wf_ci = c.workflows["suptracker.yml"]
+    etape2 = [
+        ("a database tracked again", dict(suivis=["data/suptracker.duckdb"])),
+        ("git deployments back on", dict(vercel_json='{"ignoreCommand": "bash vercel_ignore.sh"}')),
+        ("a CI job without the fetch", dict(workflows={**c.workflows, "suptracker.yml": wf_ci.replace(
+            "      - uses: ./.github/actions/entrepot", "      - run: true", 1)})),
+        ("the freshness check without the fetch", dict(workflows={**c.workflows, "suptracker-fraicheur.yml": c.workflows[
+            "suptracker-fraicheur.yml"].replace("      - uses: ./.github/actions/entrepot", "      - run: true", 1)})),
+        ("a cached copy not checked", dict(action=c.action.replace("        python3 scripts/entrepot.py verifier\n", ""))),
+        ("the cache not keyed by the pointer", dict(action=c.action.replace("hashFiles('suptracker/data/entrepot.json')", "github.sha"))),
+        ("a file left out of the cache", dict(action=c.action.replace("          suptracker/data/sources_brutes.duckdb\n", "", 1))),
+    ]
+    for name, kw in etape2:
+        if etape2_ok(c, **kw)[0]:
+            missed.append(name)
+        else:
+            caught += 1
+    return not missed, f"mutants caught {caught}/{caught + len(missed)}; missed {missed}"
 
 
 def run(checks: set | None = None, real: bool = False) -> list[dict]:

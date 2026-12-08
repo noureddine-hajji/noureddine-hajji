@@ -205,7 +205,8 @@ def wiring_ok(c: Ctx, vercel_json: str | None = None, script: str | None = None,
         cfg = json.loads(vercel_json)
     except ValueError:
         cfg = None
-    if cfg != {"ignoreCommand": "bash vercel_ignore.sh"}:
+    # sprint A5.2 step 2: Vercel's git deployments are off (the deploy workflow builds on a runner and runs the same script)
+    if cfg != {"git": {"deploymentEnabled": False}, "ignoreCommand": "bash vercel_ignore.sh"}:
         bad.append(f"vercel.json {cfg!r}")
     for f in ("suptracker/vercel_ignore.sh", "suptracker/vercel.json"):
         if vercel_ignored(f, ignore):
@@ -311,7 +312,8 @@ def vi5(c: Ctx):
             missed.append(name)
         else:
             caught += 1
-    for name, kw in (("vercel.json lost", {"vercel_json": ""}), ("the script ignored", {"ignore": c.ignore + "vercel_ignore.sh\n"})):
+    for name, kw in (("vercel.json lost", {"vercel_json": ""}), ("the script ignored", {"ignore": c.ignore + "vercel_ignore.sh\n"}),
+                     ("Vercel's git deployments back on", {"vercel_json": '{"ignoreCommand": "bash vercel_ignore.sh"}'})):
         if wiring_ok(c, **kw)[0]:
             missed.append(name)
         else:

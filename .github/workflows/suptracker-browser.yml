@@ -25,6 +25,7 @@ jobs:
         working-directory: suptracker
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
