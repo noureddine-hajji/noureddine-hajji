@@ -6,6 +6,7 @@ carries: every committed file `.vercelignore` keeps, plus the serving libraries 
 
   python scripts/bundle.py            prints the total and its largest parts; exit 1 at or above LIMIT
   python scripts/bundle.py --json
+  python scripts/bundle.py --elaguer  deletes, in a throwaway checkout, every file .vercelignore drops (deploy workflow)
 
 LIMIT (225 MB) leaves 25 MB under Vercel's own limit for what cannot be measured here (the Python runtime's own files, byte
 code); ALERT (210 MB) is said as a warning, in time to make room before a campaign adds its 8 MB.
@@ -40,6 +41,39 @@ def kept(files: list[str], ignore_text: str, root: Path = ROOT) -> list[tuple[st
     base = root.name
     return [(f, (root / f).stat().st_size) for f in files
             if (root / f).is_file() and not vercel_ignored(f"{base}/{f}", ignore_text)]
+
+
+def ignored_by_git(paths: list[str], ignore_text: str) -> list[str]:
+    """The paths (relative to the repository root) git's own matcher drops with ignore_text as a .gitignore at the root:
+    Vercel's reading of .vercelignore, the same matcher as vercel_ignore.sh."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["git", "init", "-q", tmp], check=True)
+        Path(tmp, ".gitignore").write_text(ignore_text)
+        r = subprocess.run(["git", "-C", tmp, "check-ignore", "--no-index", "-z", "--stdin"],
+                           input="\0".join(paths) + "\0", capture_output=True, text=True)
+        if r.returncode > 1:
+            raise RuntimeError(f"git check-ignore failed: {r.stderr.strip()}")
+        return [f for f in r.stdout.split("\0") if f]
+
+
+def prune(root: Path = ROOT) -> tuple[int, int]:
+    """Delete under root every file .vercelignore drops (tracked or not: the databases fetched from their release too).
+
+    A git deployment uploads only what .vercelignore keeps; `vercel build` on a runner packs every file of the project's
+    folder, ignore file or not (the first run of suptracker-deploiement, 2026-12-08: 521.88 MB for a 500 MB limit). Run it
+    in the deploy workflow's throwaway checkout only, never in a working copy. Returns (files deleted, bytes freed)."""
+    base = root.name
+    files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and ".git" not in p.relative_to(root).parts)
+    gone = set(ignored_by_git([f"{base}/{f}" for f in files], (root / ".vercelignore").read_text()))
+    n = freed = 0
+    for f in files:
+        if f"{base}/{f}" in gone:
+            q = root / f
+            freed += q.stat().st_size
+            q.unlink()
+            n += 1
+    return n, freed
 
 
 def libraries(requirements: str) -> tuple[list[tuple[str, int]], list[str]]:
@@ -79,7 +113,12 @@ def verdict(m: dict) -> tuple[bool, str]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--elaguer", action="store_true")
     a = ap.parse_args(argv)
+    if a.elaguer:
+        n, freed = prune()
+        print(f"{n} fichiers écartés par .vercelignore supprimés ({freed / 1e6:.1f} Mo)")
+        return 0
     m = measure()
     ok, txt = verdict(m)
     if a.json:

@@ -2508,7 +2508,6 @@ async function viewCarte(dArg, mArg) {
   };
   const loadCouche = () => cached("couche", () => api("/api/carte/couche").then(coucheDecode));
   loadCouche().catch(() => {});
-  const recoP = recoLoad();                                          // V1: the State-label badges of the cards, beside the layer
   // R10: the page's heading and a loading line at once, BEFORE the first answer (a cold server takes ~3 s: the page must
   // never be without its heading meanwhile, WCAG 2.4.6; red team A4 on a fresh server)
   const fresh = $view.dataset.rendered !== "carte";                  // audit PR 4: entering the page (not a re-render of it)
@@ -2554,8 +2553,9 @@ async function viewCarte(dArg, mArg) {
   const zonesP = Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ));
   let zonesEarly;                                 // audit PR 8: set as soon as the zones are here (read before the first draw if so)
   zonesP.then((zs) => { zonesEarly = zs; }, () => {});
-  // sprint Vitesse: the badges are awaited with the layer (the cards need them), no longer before the page's heading
-  const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), recoP.catch(() => null), absLoad()]);
+  // 2026-12-08: the cards' badges (/api/reconnaissance, 131 KB) are no longer awaited with the layer: on a phone's slow line
+  // they shared its bandwidth and the list went past 9 s (VT6); asked once the layer is in, the cards redrawn when they come
+  const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;        // the visitor left while the map loaded
   // Codex (PR #140): the cards' reading ingredients are kept like the figures (per profile and mention band): leaving the search
   // page and coming back, or ticking a diploma, must not lose them (the light zones answer no longer carries them)
@@ -3020,6 +3020,22 @@ async function viewCarte(dArg, mArg) {
     if (seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
     if (applyZones(zs)) track("journey", { stage: "stage2" });
     panel(); draw();          // a saved zone filter reveals its cards only now: fetch their figures (cached codes are skipped; Codex)
+  });
+  // the badges and the robustesse levels after the list (above): the cards are redrawn; the « Robustesse 2035 » dropdown, hidden
+  // while they are missing, comes with the zones' redraw when the zones are still awaited, with the panel now when it shows, when
+  // it is opened when it is folded (a phone: no count computed for a panel nobody sees); a kept robustesse filter (every
+  // formation kept while the levels were missing) filters the list again at once
+  if (!robReady()) recoLoad().then((R) => {
+    if (!R || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
+    const robF = (F.robn || []).length > 0, fold = document.getElementById("dd-fold");
+    if (!robF && ok && !zonesReady) { drawCards(); return; }
+    if (!robF && fold && !fold.open) {
+      drawCards();
+      fold.addEventListener("toggle", () => { if (fold.open) panel(); }, { once: true });
+      return;
+    }
+    panel();
+    if (robF) { carteUI.page = 0; draw(); } else drawCards();  // a filter applied late starts again on page 1, as save() (Codex)
   });
 }
 // ---- lot 2 (Claude design guidelines): the summary comes before the detail; details live in tabs ----

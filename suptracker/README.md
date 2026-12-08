@@ -3033,6 +3033,10 @@ What made it slow, and what changed. No figure changes: the red team checks ever
   - The zones are asked at once, beside the layer: the server reads them (2 s for a new profile) while the layer downloads.
   - With a profile, the cards' details wait for the zones: on a slow line they share the bandwidth.
   - The badges no longer delay the page's heading.
+  - 2026-12-08: nor the list. They shared the phone's slow line with the layer and the list went past 9 s (9.3-10.1 s
+    measured). They are now asked once the layer is in; the cards are redrawn when they come (list 7.7-8.4 s). The
+    « Robustesse 2035 » filter, hidden while they are missing, then appears: at once on a wide screen, with the zones'
+    redraw when it is still due, and on opening « Filtrer » on a phone. A kept robustesse filter is applied again.
 - **Mes vœux.** The page and the guide read the profile bar's own request: one `/api/voeux` request instead of two. A failed
   request is asked again.
 
@@ -6958,7 +6962,9 @@ the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The
     again (4 tries). A file that already matches is not downloaded.
   - `verifier`: exits 1 when a local file differs from the pointer.
 - `.github/workflows/suptracker-deploiement.yml`, started by hand for now:
-  - fetches and checks the databases, then `vercel build` on the runner and `vercel deploy --prebuilt` (no Vercel build minute);
+  - fetches and checks the databases, deletes every file `.vercelignore` drops (`python scripts/bundle.py --elaguer`: on a
+    runner `vercel build` packs the whole folder, the ignore file applies only to a git upload), installs a pinned `uv` (Vercel's
+    Python builder needs it), then `vercel build` on the runner and `vercel deploy --prebuilt` (no Vercel build minute);
   - pins the CLI (`vercel@66.5.0`);
   - deploys production only from `main` (« production » ticked), otherwise a preview that `suptracker-apercu` then checks;
   - never runs on a pull request event;

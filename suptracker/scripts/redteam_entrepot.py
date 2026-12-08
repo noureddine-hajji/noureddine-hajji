@@ -18,7 +18,10 @@ from a GitHub Action (scripts/entrepot.py, .github/workflows/suptracker-deploiem
       before building, deploys prebuilt, validates the address, ends green deploying nothing without its secret, checks a
       preview with suptracker-apercu; (--real) a committed pointer matches the committed databases
   ET5 docs: README section, CLAUDE.md rule, the owner's click-by-click page, test file and its CI duration
-  ET6 mutation test: each seeded bug in the script and the workflows is caught
+  ET6 mutation test: each seeded bug in the script, the workflows and the prune is caught
+  ET7 the prune before `vercel build` (scripts/bundle.py --elaguer): on a crafted project folder with the real .vercelignore,
+      every file it drops is deleted (the release's sources_brutes.duckdb, never committed, included), every file the site
+      needs stays; the files left equal what an independent reading of .vercelignore keeps (redteam_metiers.vercel_ignored)
 """
 from __future__ import annotations
 
@@ -41,6 +44,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 SCRIPT = ROOT / "scripts" / "entrepot.py"
+BUNDLE = ROOT / "scripts" / "bundle.py"
 WORKFLOWS = REPO / ".github" / "workflows"
 NOMS = ("suptracker.duckdb", "rapport_textes.duckdb", "sources_brutes.duckdb")
 DEPOT = "proprio/depot"
@@ -70,6 +74,8 @@ class Ctx:
     def __init__(self, real: bool = False):
         self.real = real
         self.src = SCRIPT.read_text()
+        self.bundle = BUNDLE.read_text()
+        self.ignore = (ROOT / ".vercelignore").read_text()
         self.workflows = {p.name: p.read_text() for p in sorted(WORKFLOWS.glob("*.yml"))}
         self.readme = (ROOT / "README.md").read_text()
         self.claude = (REPO / "CLAUDE.md").read_text()
@@ -542,7 +548,15 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
         bad.append("deploy: production is not limited to main")
     if not re.search(r"npm install -g vercel@\d+\.\d+\.\d+\n", dep):
         bad.append("deploy: the Vercel CLI is not pinned to an exact version")
-    i_rec, i_ver2, i_build = body.find("entrepot.py recuperer"), body.find("entrepot.py verifier"), body.find("vercel build")
+    # the Python builder needs uv on the PATH (first run, 2026-12-08: « uv is required but was not found in PATH »)
+    i_uv = body.find("pip install uv==")
+    if not re.search(r"pip install uv==\d+\.\d+\.\d+\n", dep) or not (0 < i_uv < body.find("vercel build $flag")):
+        bad.append("deploy: uv is not installed, pinned, before the build")
+    # `vercel build` packs every file of the folder: what .vercelignore drops is deleted first (first run: 521.88 MB)
+    i_prune = body.find("python scripts/bundle.py --elaguer")
+    if not (0 < body.find("entrepot.py verifier") < i_prune < body.find("vercel build $flag")):
+        bad.append("deploy: the files .vercelignore drops are not deleted between the check and the build")
+    i_rec, i_ver2, i_build = body.find("entrepot.py recuperer"), body.find("entrepot.py verifier"), body.find("vercel build $flag")
     if not (0 < i_rec < i_ver2 < i_build):
         bad.append("deploy: the databases are not fetched and checked before the build")
     if "vercel deploy --prebuilt" not in body:
@@ -638,6 +652,11 @@ WORKFLOW_MUTANTS = [
     ("no fetch before the build", "suptracker-deploiement.yml", "python scripts/entrepot.py recuperer\n", ""),
     ("Vercel builds", "suptracker-deploiement.yml", "url=$(vercel deploy --prebuilt", "url=$(vercel deploy"),
     ("no secret fails", "suptracker-deploiement.yml", 'echo "ok=false" >> "$GITHUB_OUTPUT"', "exit 1"),
+    ("no uv for the Python builder", "suptracker-deploiement.yml", "          pip install uv==0.13.10\n", ""),
+    ("an unpinned uv", "suptracker-deploiement.yml", "pip install uv==0.13.10", "pip install uv"),
+    ("the ignored files packed", "suptracker-deploiement.yml", "        run: python scripts/bundle.py --elaguer\n", "        run: true\n"),
+    ("the files pruned before the fetch", "suptracker-deploiement.yml",
+     "      - name: Fetch the databases from their release\n", "      - name: Early prune\n        run: python scripts/bundle.py --elaguer\n      - name: Fetch the databases from their release\n"),
     ("a step without the secrets", "suptracker-deploiement.yml", "      - uses: actions/checkout@v4\n        if: steps.secrets.outputs.ok == 'true'\n",
      "      - uses: actions/checkout@v4\n"),
 ]
@@ -671,12 +690,78 @@ def et6(c: Ctx):
             missed.append(name)
         else:
             caught += 1
+    for i, (name, old, new) in enumerate(PRUNE_MUTANTS):
+        if c.bundle.count(old) != 1:
+            missed.append(f"{name} (anchor lost)")
+            continue
+        try:
+            ok = prune_ok(charger_bundle(c.bundle.replace(old, new, 1), f"bundle_mut{i}"), c.ignore)[0]
+        except Exception:  # noqa: BLE001
+            ok = False
+        if ok:
+            missed.append(name)
+        else:
+            caught += 1
     for name, kw in (("README", {"readme": ""}), ("CLAUDE.md", {"claude": ""}), ("owner page", {"doc": ""})):
         if docs_ok(c, **kw)[0]:
             missed.append(name)
         else:
             caught += 1
     return not missed, f"mutants caught {caught}/{caught + len(missed)}; missed {missed}"
+
+
+# ------------------------------------------------------------------------------------------------------------ ET7 prune
+# the site's own files (must stay) and files .vercelignore drops (must go), as a deploy checkout holds them
+PRUNE_KEEP = ("suptracker/api.py", "suptracker/static/app.js", "app.py", "requirements.txt", "pyproject.toml", "vercel.json",
+              "data/suptracker.duckdb", "data/rapport_textes.duckdb", "data/entrepot.json", "data/calendrier/calendrier.json",
+              "data/aides/fetch_log.json")
+PRUNE_DROP = ("data/sources_brutes.duckdb", "data/sources/onisep.xml", "data/rapports/harvest/a.csv", "data/fiches/etat.csv",
+              "data/calendrier/2027.pdf", "scripts/entrepot.py", "scripts/bundle.py", "tests/test_x.py", "Dockerfile",
+              "requirements-pipeline.txt", "data/raw/x.parquet", "data/rncp/x.zip", "docs/brief-ui/x.png")
+
+
+def charger_bundle(source: str | None = None, nom: str = "bundle_rt"):
+    src = source if source is not None else BUNDLE.read_text()
+    spec = importlib.util.spec_from_loader(nom, loader=None)
+    m = importlib.util.module_from_spec(spec)
+    m.__dict__["__file__"] = str(BUNDLE)
+    exec(compile(src, str(BUNDLE), "exec"), m.__dict__)          # noqa: S102 (our own file)
+    return m
+
+
+def prune_ok(mod, ignore: str) -> tuple[bool, str]:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from redteam_metiers import vercel_ignored
+    with tempfile.TemporaryDirectory() as t:
+        root = Path(t) / "suptracker"
+        for f in PRUNE_KEEP + PRUNE_DROP:
+            (root / f).parent.mkdir(parents=True, exist_ok=True)
+            (root / f).write_bytes(b"x" * 10)
+        (root / ".vercelignore").write_text(ignore)
+        n, freed = mod.prune(root)
+        left = sorted(str(q.relative_to(root)) for q in root.rglob("*") if q.is_file())
+    bad = [f"{f} deleted" for f in PRUNE_KEEP if f not in left]
+    bad += [f"{f} kept" for f in PRUNE_DROP if f in left]
+    expected = sorted(f for f in PRUNE_KEEP + PRUNE_DROP + (".vercelignore",) if not vercel_ignored(f"suptracker/{f}", ignore))
+    if left != expected:
+        bad.append(f"left {left} != the independent reading {expected}")
+    if n != len(PRUNE_DROP) or freed != 10 * len(PRUNE_DROP):
+        bad.append(f"counted {n} files / {freed} bytes")
+    return not bad, f"{n} files deleted, {len(left)} left; {bad[:4]}"
+
+
+@check("ET7 the prune before vercel build: what .vercelignore drops is deleted, the site's files stay")
+def et7(c: Ctx):
+    return prune_ok(charger_bundle(c.bundle), c.ignore)
+
+
+PRUNE_MUTANTS = [
+    ("nothing deleted", "            q.unlink()\n", "            pass\n"),
+    ("tracked files only (the release's databases stay)", 'files = sorted(str(p.relative_to(root)) for p in root.rglob("*")',
+     'files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if not p.name.endswith(".duckdb")'),
+    ("read from the project folder, not the repository root", '[f"{base}/{f}" for f in files]', "files"),
+    ("everything deleted", 'if f"{base}/{f}" in gone:', "if True:"),
+]
 
 
 def run(checks: set | None = None, real: bool = False) -> list[dict]:
