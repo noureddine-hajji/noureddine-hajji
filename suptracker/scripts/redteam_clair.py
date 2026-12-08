@@ -37,6 +37,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -985,16 +986,39 @@ def mc12(c: Ctx):
 def run(db: Path | None = None, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:
     c = Ctx(db or ROOT / "data" / "suptracker.duckdb", real, browser=browser)
     out = []
-    for fn in CHECKS:
-        if checks and fn.check_name.split()[0] not in checks:
-            continue
-        t = time.time()
-        try:
-            ok, detail = fn(c)
-        except Exception as e:  # noqa: BLE001
-            ok, detail = False, f"error {type(e).__name__}: {e}"
-        out.append({"check": fn.check_name, "ok": ok, "detail": detail, "s": round(time.time() - t, 1)})
+    with warehouse(c.db):
+        for fn in CHECKS:
+            if checks and fn.check_name.split()[0] not in checks:
+                continue
+            t = time.time()
+            try:
+                ok, detail = fn(c)
+            except Exception as e:  # noqa: BLE001
+                ok, detail = False, f"error {type(e).__name__}: {e}"
+            out.append({"check": fn.check_name, "ok": ok, "detail": detail, "s": round(time.time() - t, 1)})
     return out
+
+
+@contextlib.contextmanager
+def warehouse(db: Path):
+    """The app reads THIS warehouse while the checks run (CI, 2026-12-08: an earlier file of the same pytest worker left
+    SUPTRACKER_DB on a synthetic warehouse and the cached connection on it, so every real /api/formation answered 404 and MC13
+    compared 0 cards). The variable and the caches are put back after."""
+    old = os.environ.get("SUPTRACKER_DB")
+    os.environ["SUPTRACKER_DB"] = str(db)
+    from suptracker import api
+    from suptracker import carte as CA
+    api._con.cache_clear()
+    CA._COUCHE.clear()
+    try:
+        yield
+    finally:
+        api._con.cache_clear()
+        CA._COUCHE.clear()
+        if old is None:
+            os.environ.pop("SUPTRACKER_DB", None)
+        else:
+            os.environ["SUPTRACKER_DB"] = old
 
 
 def main(argv=None) -> int:
