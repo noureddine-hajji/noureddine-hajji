@@ -27,7 +27,14 @@ Les identifiants de l'équipe et du projet ne sont pas secrets : ils sont déjà
 ## Étape 2 : un essai en aperçu (sans toucher au site en ligne)
 
 Cette étape attend que la construction des données ait publié une première release : le fichier
-`suptracker/data/entrepot.json` doit exister sur la branche (le prochain « Refresh SIES warehouse » le crée).
+`suptracker/data/entrepot.json` doit exister sur `main`. Pour le créer tout de suite, une seule fois :
+
+1. Ouvrez https://github.com/noureddine-hajji/noureddine-hajji/actions/workflows/suptracker-data.yml
+2. Cliquez sur **Run workflow**, branche `main`, puis sur le bouton vert **Run workflow**.
+3. Attendez le cercle vert (environ 45 minutes) : un commit « Refresh SIES warehouse » ajoute `entrepot.json`.
+   Les données ne changent pas : ce sont les bases déjà dans le dépôt qui sont publiées.
+
+Ensuite :
 
 1. Ouvrez https://github.com/noureddine-hajji/noureddine-hajji/actions/workflows/suptracker-deploiement.yml
 2. Cliquez sur **Run workflow** (à droite).

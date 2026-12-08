@@ -272,9 +272,24 @@ def parts_problems(T, many: int = 60) -> list[str]:
     return bad
 
 
-@check("TI4 the plan's parts: timed apart, browser = SUITE ∩ selection, runners 1..8 and 1..3, one runner per heavy file")
+def plan_imports_problems(conftest_text: str | None = None) -> list[str]:
+    """The plan runner installs no pytest (CI, 2026-12-08: conftest.py imported pytest and every draft plan failed): the
+    modules plan() imports must load and give weights without it."""
+    prog = ("import sys; sys.modules['pytest'] = None; sys.path[:0] = [sys.argv[1], sys.argv[2]]\n"
+            "import conftest, browser_nightly\n"
+            "w = conftest.weights(); assert isinstance(w, dict) and w, 'no weights'\n"
+            "assert browser_nightly.SUITE, 'no suite'\n")
+    with tempfile.TemporaryDirectory() as t:
+        tests = Path(t)
+        (tests / "conftest.py").write_text(conftest_text if conftest_text is not None else (ROOT / "tests" / "conftest.py").read_text())
+        (tests / "durations.json").write_text((ROOT / "tests" / "durations.json").read_text())
+        r = subprocess.run([sys.executable, "-c", prog, str(tests), str(ROOT / "scripts")], capture_output=True, text=True, cwd=str(ROOT))
+    return [] if r.returncode == 0 else [f"plan imports need pytest: {(r.stderr or r.stdout).strip().splitlines()[-1:]}"]
+
+
+@check("TI4 the plan's parts: timed apart, browser = SUITE ∩ selection, runners 1..8 and 1..3, one runner per heavy file, no pytest needed")
 def ti4(c: Ctx):
-    bad = parts_problems(c.mod())
+    bad = parts_problems(c.mod()) + plan_imports_problems()
     return not bad, f"problems {bad}"
 
 
@@ -372,6 +387,9 @@ def ti6(c: Ctx):
             caught = True
         if not caught:
             missed.append(name)
+    conf = (ROOT / "tests" / "conftest.py").read_text()
+    if not plan_imports_problems(_m(conf, "try:\n    import pytest\nexcept ImportError:", "import pytest\nif False:")):
+        missed.append("conftest needs pytest")
     ci = c.ci
     wmut = {
         "test written by rapide": _m(ci, "    if: always() && needs.plan.outputs.mode != 'rapide'\n", "    if: always()\n"),
@@ -386,7 +404,7 @@ def ti6(c: Ctx):
             missed.append(name)
     if not docs_ok(c, readme="") or not docs_ok(c, claude=""):
         missed.append("docs")
-    return not missed, f"{len(mutants) + len(wmut) + 1} mutants; missed {missed}"
+    return not missed, f"{len(mutants) + len(wmut) + 2} mutants; missed {missed}"
 
 
 def run(checks: set | None = None) -> list[dict]:
