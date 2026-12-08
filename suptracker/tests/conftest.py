@@ -14,7 +14,10 @@ import os
 import sys
 from pathlib import Path
 
-import pytest
+try:
+    import pytest
+except ImportError:   # scripts/tiers.py reads weights() from this file on the CI's plan runner, which has no pytest
+    pytest = None
 
 DURATIONS = Path(__file__).with_name("durations.json")
 DEFAULT = 120.0
@@ -45,7 +48,6 @@ def _forget_warehouse():
         carte._COUCHE.clear()
 
 
-@pytest.fixture(autouse=True, scope="module")
 def _same_warehouse_per_file():
     """Each test FILE starts and ends with the warehouse it found (CI, 2026-12-08: several red teams set SUPTRACKER_DB and keep
     the app's connection on their warehouse; with --dist loadfile the next file of the same worker read a synthetic warehouse,
@@ -58,6 +60,10 @@ def _same_warehouse_per_file():
     else:
         os.environ["SUPTRACKER_DB"] = old
     _forget_warehouse()
+
+
+if pytest is not None:
+    _same_warehouse_per_file = pytest.fixture(autouse=True, scope="module")(_same_warehouse_per_file)
 
 
 def pytest_addoption(parser):
