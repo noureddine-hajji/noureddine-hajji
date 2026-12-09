@@ -88,8 +88,12 @@ def head(title: str | None) -> str:
 
 
 # ---------------------------------------------------------------------------------------------------------- sources
-def _csv(z: zipfile.ZipFile, part: str) -> list[dict]:
-    name = next(n for n in z.namelist() if part in n)
+def _csv(z: zipfile.ZipFile, part: str, optional: bool = False) -> list[dict]:
+    name = next((n for n in z.namelist() if part in n), None)
+    if name is None:
+        if optional:                                    # an export without that table (the crafted fixture): nothing read
+            return []
+        raise KeyError(f"RNCP export without its {part} table")
     raw = z.read(name)
     for enc in ("utf-8-sig", "cp1252"):
         try:
@@ -116,7 +120,7 @@ def read_rncp(path: Path) -> dict:
         for r in _csv(z, "VoixdAcc"):
             if r["Numero_Fiche"] in out:
                 out[r["Numero_Fiche"]]["voies"].add(r["Si_Jury"])
-        for r in _csv(z, "_Ancienne_Nouvelle_"):                       # France Compétences' own « nouvelle certification »
+        for r in _csv(z, "_Ancienne_Nouvelle_", optional=True):     # France Compétences' « nouvelle certification »
             if r["Numero_Fiche"] in out and (r.get("Nouvelle_Certification") or "").strip():
                 out[r["Numero_Fiche"]].setdefault("suivantes", set()).add(r["Nouvelle_Certification"].strip())
     for v in out.values():
