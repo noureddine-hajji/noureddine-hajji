@@ -4178,9 +4178,10 @@ the employment the Dares OBSERVED, for these jobs only, with a degraded confiden
   the Métiers 2030 term are RANKED (0-1, ties averaged) among the jobs having all three; the source whose rank is nearer the observed
   one by at least 0.10 is kept with BMO, the other left out of the demand (S3 too when Cedefop is kept); the demand agreement is set to
   0.4 and the confidence reads « réduite ». No family, no series, or a margin under 0.10: « données insuffisantes » as before.
-- **Measured on a copy of the warehouse:** 65 of the 74 jobs settled and now leveled (947 jobs scored, 882 before), no other job's
-  score moves. Formations: 206 gain a level, 1 loses it, 1,507 of 21,478 already leveled change (most move between one level and
-  « Entre X et Y »).
+- **Measured on the warehouse of this PR (with the 59 owner-checked links below):** 76 jobs disagree, 72 settled (25 keep Cedefop,
+  47 Métiers 2030), 4 stay without a level (margin under 0.10); 1,010 of 1,124 jobs leveled (882 before this PR). The families are
+  the 228-level parents of the ROME codes' 341-level families (`fap228`, Codex): reading the 341 codes left out families such as
+  « R4X90b ». Latest campaign: 13,394 of 14,252 formations leveled; every EFTS (the DE Éducateur de jeunes enfants is now settled).
 - **Said:** the job card (« Confiance réduite. … Nous avons gardé celle du Cedefop, qui va dans le sens de l'emploi observé par la
   Dares : +12 % d'emploi entre 2012-2014 et 2022-2024. L'autre source est écartée. », the left-out row marked « écartée »), the job
   tile (« confiance réduite »), a formation's main jobs (« , confiance réduite ») and the method page (counts measured at build,

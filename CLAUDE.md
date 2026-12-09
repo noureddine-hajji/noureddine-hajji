@@ -1179,14 +1179,17 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   despite the demand disagreement was MEASURED and declined (a floor moves 2,266 leveled formations, a level per source 4,200, all
   ranges). Red teams RB15, RF19.
 - **Dares arbitration (owner, 2026-12-09; model 2027.4 / 2027.10-f).** A job whose two demand sources disagree (`demande_desaccord`) is
-  arbitrated by the employment the Dares OBSERVED in its FAP-2021 families (every family of its ROME codes; read only through
+  arbitrated by the employment the Dares OBSERVED in its FAP-2021 families (every 228-level family of its ROME codes: the ROME tables give
+  the 341 level, its parent is the nomenclature's `fap228`, never the code as read, Codex; read only through
   `robustesse_t1.portraits`, `robustesse.dares_emploi`): growth = mean of the 3 latest years / mean of the 3 years 10 years before,
   RANKED among the jobs having Cedefop, Métiers 2030 and a growth (ties averaged); the source whose rank is nearer the observed one by
   at least `ARBITRE_MARGE` (0.10) is kept with BMO, the other left out of the demand (S3 too when Cedefop is kept), demand agreement
   = `ARBITRE_ACCORD` (0.4), confidence niveau « reduite », said on the job card (`robArbitrage`: source kept, growth, years; the other
   row « écartée »), the tile, a formation's main jobs and the method page (`arbitrage_html`, counts measured at build in
   `r35_validation` « arbitrage_dares »). ONLY these jobs: the Dares series is never a fourth source. No family, no series or a margin
-  under 0.10 = « données insuffisantes » as before. Red team RB16 (own re-derivation, crafted + real, 13 mutants).
+  under 0.10 = « données insuffisantes » as before. The stability diagnostics drop the left-out source in every term, the per-ISCO
+  Cedefop lines included (Codex). Measured: 72 of 76 settled, 1,010 of 1,124 jobs leveled. Red team RB16 (own re-derivation, crafted +
+  real, families re-read from the nomenclature, 14 mutants), DG2.
 - **Roadmap decisions (owner, 2026-11-29).** Sprints 1-4 agreed (before the map opens on 17 December: quick fixes, minors' privacy,
   peak monitoring, the 2027 fiche reader; then « ce que regarde le jury », money, adults and refusals). FREEZE from 18 January to
   11 March 2027 (the vœux phase): only fixes and the already-tested money sprint ship. The success indicator follows the recommendation
