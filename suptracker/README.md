@@ -4189,6 +4189,18 @@ the employment the Dares OBSERVED, for these jobs only, with a degraded confiden
   the left-out source; « réduite » only for a shown arbitrated job; the card, tile and hostile fields; real mode re-reads every
   arbitrated job's growth from the Dares series and its choice from its stored ranks. 13 mutants.
 
+### The 59 jobs linked by their name, checked by the owner (2026-12-09)
+
+`data/sources/Metiers.xlsx` lists the 59 jobs whose Onisep sheet gives no ROME code and that were linked by their NAME; the owner
+answered « Oui » on every row, often with the ROME code to use. `nomenclatures.TITLE_LINKS_CHECKED` copies those decisions (method
+`nom_verifie`: « retrouvé par le nom … puis vérifié à la main », still « moins sûr », half weight in the observed-links confidence).
+Codes = the owner's comment, else the row's proposal. A ROME 4.0 sheet the Dares tables do not link yet (K1722, K1214, K1223, D1248,
+M1506, G1213, K2320, K1308, N4108, D1415, B1814, H1237) is replaced by its sheet of attachment (France Travail's `code_rome_parent`),
+and the job page says so; « 05M20 » (not a ROME code) is dropped; MET.60's former « homonyme » override gives way to the owner's Oui.
+Measured on a copy of the warehouse (Dares rule applied in both runs): 56 more jobs leveled (1,004 of 1,124, 948 before), no job
+loses its level; formations: none gains or loses a level, 1,771 of 21,684 leveled change level (the levels are placed among the
+scored outlets). Red team N9 re-reads the workbook and compares it with the table (5 mutants); N8 checks the method and its note.
+
 ## Robustesse 2035: diagnostics and stability of the current model (remodel phase 1, owner, 2026-12-06)
 
 The owner launched the remodel of Robustesse 2035 from its specification. Phase 1 measures the model published today (2027.3 /
