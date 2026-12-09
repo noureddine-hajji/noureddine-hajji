@@ -80,7 +80,7 @@ HOSTILE = "<img src=x onerror=alert(1)>"
 
 MANQUE_NAMES = ("ROB_MANQUE", "robManque", "robManqueHtml")             # owner, 2026-11-29: why a job or a formation has no level
 # PR R1 (owner, 2026-12-01): a job is read on the formations' five levels, the central scenario first (option B)
-ECH_NAMES = ("ECHELLE", "echIdx", "echelleSpan", "echelleJauge", "ECHELLE_M", "ROB_SI", "metierNiveau")
+ECH_NAMES = ("ECHELLE", "echIdx", "echelleSpan", "echelleJauge", "ECHELLE_M", "ROB_SI", "metierNiveau", "ROB_ARB_SRC", "robArbitrage")
 
 
 def esc_html(s: str) -> str:
@@ -749,13 +749,27 @@ def rb7(c: Ctx):
     if not esco_jobs:
         bad.append("no job carries the ESCO control: rebuild the warehouse")
     gaps = [s["ocde"]["ecart_rang"] for s in stored.values() if (s.get("ocde") or {}).get("ecart_rang") is not None]
-    lv = {x: sum(1 for s in stored.values() if s["confiance"]["niveau"] == x) for x in ("haute", "moyenne", "faible")}
+    lv = {x: sum(1 for s in stored.values() if s["confiance"]["niveau"] == x) for x in ("haute", "moyenne", "reduite", "faible")}
     return not bad, (f"{len(scored)}/{len(stored)} jobs scored; {sum(1 for v in ced.values() if v[2] == 'UE27')} groups with the "
                      f"EU-27 growth; Spearman at ±10 points: {rho}; OIT/OECD rank gap > 15 points for {sum(g > 0.15 for g in gaps)}"
                      f"/{len(gaps)} jobs; ESCO green share for {esco_jobs} jobs; confidence {lv}; differences {bad[:3]}")
 
 
 SOURCE_MUTANTS = [
+    ("rob", "arbitration margin dropped", "ARBITRE_MARGE = 0.10", "ARBITRE_MARGE = 0.0", "RB16"),
+    ("rob", "arbitration window of 5 years", "DARES_ANS, DARES_ECART = 3, 10", "DARES_ANS, DARES_ECART = 3, 5", "RB16"),
+    ("rob", "arbitration picks the farther source", '"source": "cedefop" if gc < gm else "m2030"', '"source": "m2030" if gc < gm else "cedefop"', "RB16"),
+    ("rob", "arbitration of agreeing jobs", '        if blocks[m].get("manque") != "demande_desaccord":\n            continue\n        gc, gm',
+     '        if False:\n            continue\n        gc, gm', "RB16"),
+    ("rob", "arbitrated demand keeps both sources", 'if v is not None and k not in drop]', 'if v is not None]', "RB16"),
+    ("rob", "low-carbon variant kept when Cedefop wins", '"cedefop": ("m2030", "m2030_s3")', '"cedefop": ("m2030",)', "RB16"),
+    ("rob", "arbitrated agreement left at 1", "accord_dem = (ARBITRE_ACCORD if arbitrage", "accord_dem = (1.0 if arbitrage", "RB16"),
+    ("rob", "arbitrated confidence not said", '"niveau": "reduite" if arbitrage and shown else level(conf)', '"niveau": level(conf)', "RB16"),
+    ("rob", "family lacking a year kept", "if f in emp and all(y in emp[f] for y in debut + fin))", "if f in emp)", "RB16"),
+    ("js", "the card hides the arbitration", '    + (n ? robArbitrage(r.arbitrage) : "")', '    + ""', "RB16"),
+    ("js", "the tile hides « confiance réduite »", 'const reduite = n && r.arbitrage ?', 'const reduite = false ?', "RB16"),
+    ("js", "both sources marked as left out", 'r.arbitrage && r.arbitrage.source !== src', 'r.arbitrage', "RB16"),
+    ("js", "an unknown source is named", 'if (!a || !Object.prototype.hasOwnProperty.call(ROB_ARB_SRC, a.source)) return "";', 'if (!a) return "";', "RB16"),
     ("rob", "demand disagreement not named", '    if accord_dem is not None and accord_dem < CONF_LOW:\n        return "demande_desaccord"',
      '    if False:\n        return "demande_desaccord"', "RB15"),
     ("rob", "reasons in another order", '    if ia is None:\n        return "ia_inconnue"\n    if demande is None:\n        return "demande_inconnue"',
@@ -834,7 +848,8 @@ SOURCE_MUTANTS = [
     ("rob", "LIFT grouped row not read", '        for k in (c, lift["agregat"].get(c)):', "        for k in (c,):", "RB13"),
     ("rob", "LIFT oldest month read", 'last = max(r["mois"] for r in raw["embauches"])', 'last = min(r["mois"] for r in raw["embauches"])', "RB13"),
     ("rob", "LIFT ages swapped", 'LIFT_AGES = {"21-29": "jeunes", "30-49": "age_30_49"', 'LIFT_AGES = {"30-49": "jeunes", "21-29": "age_30_49"', "RB13"),
-    ("rob", "LIFT confidence not recomputed", '            k["valeur"], k["niveau"] = round(conf, 3), level(conf)', "            pass", "RB13"),
+    ("rob", "LIFT confidence not recomputed", '            k["valeur"], k["niveau"] = round(conf, 3), "reduite" if b.get("arbitrage") and conf >= CONF_LOW else level(conf)',
+     "            pass", "RB13"),
     ("rob", "LIFT moves the scores", '        b["lift"] = lb\n', '        b["lift"] = lb\n        b["composantes"] = dict(b["composantes"], exposition=lb["centile"])\n', "RB13"),
     ("rob", "LIFT pack read without every file", "    if set(raw) != set(LIFT_FILES):\n        return {}", "    if not raw:\n        return {}", "RB13"),
     ("rob", "undated studies on the method page", "WHERE date_verifiee = 'oui' AND date <> ''", "WHERE true", "RB13"),
@@ -1527,17 +1542,17 @@ def rb14(c: Ctx):
     keep = RJm.validation
     try:
         for name, val, want, never in VAL_CASES:
-            RJm.validation = lambda con=None, _v=val: _v  # noqa: E731
+            RJm.validation = lambda con=None, cle="lift_embauches", _v=val: _v if cle == "lift_embauches" else None  # noqa: E731
             mr.RJ = RJm
             h = mr.validation_html()
             miss = [w for w in want if w not in h]
             extra = [w for w in never if w in h]
             if miss or extra or re.search(r"chance", h, re.I):
                 bad.append(f"page « {name} »: missing {miss}, unexpected {extra}")
-        RJm.validation = lambda con=None: None  # noqa: E731
+        RJm.validation = lambda con=None, cle="lift_embauches": None  # noqa: E731
         if mr.validation_html() != "":
             bad.append("a section without a stored check")
-        RJm.validation = lambda con=None: VAL_CASES[0][1]  # noqa: E731
+        RJm.validation = lambda con=None, cle="lift_embauches": VAL_CASES[0][1] if cle == "lift_embauches" else None  # noqa: E731
         if mr.validation_html() not in mr.page() or "Notre vérification avec les embauches" not in mr.page():
             bad.append("the section is not on the method page")
     finally:
@@ -1571,7 +1586,8 @@ def own_manque(b: dict) -> str | None:
         return "ia_inconnue"
     if k.get("demande") is None:
         return "demande_inconnue"
-    if k.get("cedefop") is not None and k.get("m2030") is not None and 1 - abs(k["cedefop"] - k["m2030"]) / 50 < 0.4:
+    if not b.get("arbitrage") and k.get("cedefop") is not None and k.get("m2030") is not None \
+            and 1 - abs(k["cedefop"] - k["m2030"]) / 50 < 0.4:
         return "demande_desaccord"
     for key, name in (("couverture", "couverture"), ("donnees_observees", "liens_indirects"), ("fraicheur", "sources_anciennes"),
                       ("accord_sources", "rangs_desaccord")):
@@ -1671,6 +1687,196 @@ def rb15(c: Ctx):
             if b.get("manque"):
                 n[b["manque"]] = n.get(b["manque"], 0) + 1
         real = f"; real: {n}"
+    return not bad, f"differences {bad[:4]}{real}"
+
+
+# ------------------------------------------------------------------------------- RB16 Dares arbitration (owner, 2026-12-09)
+def own_ranks(vals: dict) -> dict:
+    """0-1 ranks, ties at the mean of their positions: (number strictly below + (number equal - 1) / 2) / (n - 1)."""
+    v = list(vals.values())
+    n = len(v)
+    return {k: (sum(1 for y in v if y < x) + (sum(1 for y in v if y == x) - 1) / 2) / (n - 1) if n > 1 else 0.5
+            for k, x in vals.items()}
+
+
+def own_window(emp: dict):
+    last = max(y for s in emp.values() for y in s)
+    fin = [last - 2, last - 1, last]
+    return [y - 10 for y in fin], fin
+
+
+def own_growth(fams, emp, debut, fin):
+    used = [f for f in sorted(set(fams)) if f in emp and all(y in emp[f] for y in debut + fin)]
+    if not used:
+        return None
+    a = sum(sum(emp[f][y] for y in debut) / len(debut) for f in used)
+    b = sum(sum(emp[f][y] for y in fin) / len(fin) for f in used)
+    return (b / a - 1, used) if a > 0 else None
+
+
+def own_arbitrages(blocks: dict, fams: dict, emp: dict) -> dict:
+    """The red team's own reading of the rule: growth over the window, ranks among the jobs having both demand sources and a
+    growth, the source whose rank is nearer the observed one by at least 0.10, only for the jobs whose sources disagree."""
+    debut, fin = own_window(emp)
+    gr = {}
+    for m, b in blocks.items():
+        k = b.get("composantes") or {}
+        if k.get("cedefop") is not None and k.get("m2030") is not None:
+            g = own_growth(fams.get(m, []), emp, debut, fin)
+            if g:
+                gr[m] = g
+    if len(gr) < 3:
+        return {}
+    ro, rc = own_ranks({m: g[0] for m, g in gr.items()}), own_ranks({m: blocks[m]["composantes"]["cedefop"] for m in gr})
+    rm = own_ranks({m: blocks[m]["composantes"]["m2030"] for m in gr})
+    out = {}
+    for m in gr:
+        if blocks[m].get("manque") != "demande_desaccord":
+            continue
+        dc, dm = abs(ro[m] - rc[m]), abs(ro[m] - rm[m])
+        if abs(dc - dm) >= 0.10:
+            out[m] = ("cedefop" if dc < dm else "m2030", round(gr[m][0], 4), gr[m][1], debut, fin)
+        else:
+            out.setdefault("_marge", []).append(m)
+    return out
+
+
+def crafted_arbitrage(n=40, seed=16):
+    rnd = random.Random(seed)
+    emp = {}
+    for i in range(30):
+        f = f"F{i:02d}Z"
+        base, slope = rnd.uniform(5, 300), rnd.uniform(-0.04, 0.05)
+        emp[f] = {y: round(base * (1 + slope) ** (y - 2004), 3) for y in range(2004, 2025)}
+    emp["F05Z"].pop(2013)                                   # a family lacking a year of the window: left out
+    emp["F06Z"] = {y: 10.0 for y in range(2004, 2020)}      # a series stopping before the window's end: left out
+    blocks, fams = {}, {}
+    for j in range(n):
+        ced, m30 = round(rnd.uniform(0, 100), 1), round(rnd.choice([rnd.uniform(0, 100), 50.0]), 1)
+        if j == 0:
+            ced = m30 = None                                  # no demand pair: not in the ranks
+        blocks[f"M{j}"] = {"composantes": {"cedefop": ced, "m2030": m30},
+                           "manque": "demande_desaccord" if ced is not None and abs(ced - m30) > 30 else None}
+        fams[f"M{j}"] = rnd.sample(sorted(emp), rnd.randint(0, 3))
+    fams["M1"] = ["F05Z", "F06Z"]                             # only unusable families: no growth
+    return blocks, fams, emp
+
+
+def own_demand(k: dict, src: str | None) -> float | None:
+    parts = [(k.get("cedefop"), 0.5, "cedefop"), (k.get("m2030"), 0.3, "m2030"), (k.get("tension"), 0.2, "bmo")]
+    parts = [(v, w) for v, w, n in parts if v is not None and not (src and n == {"cedefop": "m2030", "m2030": "cedefop"}[src])]
+    return sum(v * w for v, w in parts) / sum(w for _, w in parts) if parts else None
+
+
+@check("RB16 Dares arbitration (owner, 2026-12-09): own re-derivation, the other source left out, confidence « réduite » said")
+def rb16(c: Ctx):
+    R = c.R()
+    bad = []
+    blocks, fams, emp = crafted_arbitrage()
+    got, exp = R.arbitrages(blocks, fams, emp), own_arbitrages(blocks, fams, emp)
+    if not exp.pop("_marge", None):
+        bad.append("the fixture has no job left out by the margin")
+    if set(got) != set(exp):
+        bad.append(f"arbitrated jobs {sorted(got)} vs {sorted(exp)}")
+    for m in set(got) & set(exp):
+        a, (src, g, used, debut, fin) = got[m], exp[m]
+        if (a["source"], a["croissance_observee"], a["familles"], a["annees_debut"], a["annees_fin"]) != (src, g, used, debut, fin):
+            bad.append(f"{m}: {a['source']} {a['croissance_observee']} {a['familles']} vs {src} {g} {used}")
+    if not exp or not any(e[0] == "cedefop" for e in exp.values()) or not any(e[0] == "m2030" for e in exp.values()):
+        bad.append("the fixture does not exercise both sources")
+    if R.arbitrages(blocks, fams, {}) or R.arbitrages({m: blocks[m] for m in ("M2", "M3")}, fams, emp):
+        bad.append("an arbitration with no series or fewer than three ranked jobs")
+    # per job: the other source out of the demand (S2 and S3), agreement 0.4, « reduite » only when shown, Dares among the sources
+    d = crafted()["disagree"]
+    d3 = dict(d, emploi2030=[{"absent": False, "milliers": {"emploi_2019": 100, "postes": 0, "deseq_ref": 0, "deseq_bas_carbone": 40}}])
+    base = R.job(d, AUG, CED)
+    if base.get("manque") != "demande_desaccord" or base.get("arbitrage") or "dares" in base["sources"]:
+        bad.append("a job not arbitrated changed")
+    for src in ("cedefop", "m2030"):
+        for dd in (d, d3):
+            b = R.job(dd, AUG, CED, arbitrage={"source": src})
+            k, cf = b["composantes"], b["confiance"]
+            want = own_demand(k, src)
+            if want is None or k["demande"] is None or abs(k["demande"] - want) > 0.15:
+                bad.append(f"{src}: demand {k['demande']} vs own {want}")
+            if cf["accord_sources"] != 0.4 or (b["score"] is not None) != (cf["niveau"] == "reduite") or b.get("manque"):
+                bad.append(f"{src}: confidence {cf} manque {b.get('manque')}")
+            if "dares" not in b["sources"] or (b.get("arbitrage") or {}).get("source") != src:
+                bad.append(f"{src}: the block does not carry the arbitration")
+            if src == "cedefop" and b["scenarios"] and b["scenarios"]["S3"] != b["scenarios"]["S2"]:
+                bad.append("Cedefop kept: the low-carbon variant of Métiers 2030 still moves S3")
+    # the page: the card says « Confiance réduite », the source kept, the observed growth and years; the other row « écartée »;
+    # the tile carries « confiance réduite »; hostile fields leak nothing; a job not arbitrated says none of it
+    names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE",
+             "robFaits", "robustesseTile", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
+    if not all(top(c.js, n) for n in names):
+        return False, "a renderer is missing from app.js"
+    prog = STUB + "\n".join(top(c.js, n) for n in names) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      const r = (b) => ({ card: robustesseCard(b), tile: robustesseTile(b) });
+      process.stdout.write(JSON.stringify({ c: r(D.c), m: r(D.m), plain: r(D.p), h1: robArbitrage(D.h1), h2: robArbitrage(D.h2) }));"""
+    ech = {"central": "robuste", "scenarios": {"S1": "robuste", "S2": "robuste", "S3": "robuste"}, "n_metiers": 900}
+    arb = {"croissance_observee": 0.123, "annees_debut": [2012, 2013, 2014], "annees_fin": [2022, 2023, 2024]}
+    bc = dict(R.job(d, AUG, CED, arbitrage=dict(arb, source="cedefop")), echelle=ech)
+    bm = dict(R.job(d, AUG, CED, arbitrage=dict(arb, source="m2030", croissance_observee=-0.05)), echelle=ech)
+    plain = dict(R.job(crafted()["full"], AUG, CED), echelle=ech)
+    out = node(prog, {"c": json.loads(json.dumps(bc)), "m": json.loads(json.dumps(bm)), "p": json.loads(json.dumps(plain)),
+                      "h1": dict(arb, source=HOSTILE), "h2": dict(arb, source="cedefop", annees_debut=[HOSTILE], annees_fin=[HOSTILE])})
+    if out is None:
+        return not bad, f"node absent: page not checked; differences {bad[:4]}"
+    for key, kept, other, g in (("c", "celle du Cedefop", "Métiers 2030 (30 %)", "+12 %"), ("m", "celle de « Les métiers en 2030 »", "Cedefop (50 %)", "−5 %")):
+        card, tile = out[key]["card"].replace("&#39;", "'"), out[key]["tile"]
+        if "Confiance réduite." not in card or f"Nous avons gardé {kept}" not in card or "emploi observé par la Dares" not in card \
+                or f"{g} d'emploi entre 2012-2014 et 2022-2024" not in card or "L'autre source est écartée." not in card:
+            bad.append(f"{key}: the card does not say the arbitration")
+        rows = [x for x in card.split("<tr>") if "écartée : contredite par l'emploi observé" in x]
+        if len(rows) != 1 or other not in rows[0]:
+            bad.append(f"{key}: the left-out source's row is not the one marked")
+        if "confiance réduite" not in tile:
+            bad.append(f"{key}: the tile does not say « confiance réduite »")
+        if words_over(re.sub(r"<[^>]+>", " ", card.split("rob-arb")[1].split("</p>")[0])):
+            bad.append(f"{key}: a sentence over 30 words")
+    if any(x in out["plain"]["card"] + out["plain"]["tile"] for x in ("onfiance réduite", "écartée")):
+        bad.append("a job not arbitrated says « réduite » or « écartée »")
+    if out["h1"] or "<img" in out["h2"] or "undefined" in out["h2"]:
+        bad.append("a hostile arbitration leaks")
+    real = ""
+    if c.real and c.db:
+        import duckdb
+        from suptracker import rapports as RP
+        tc = duckdb.connect(str(RP.textes_path(c.db)), read_only=True)
+        try:
+            jobs = {m: json.loads(d) for m, d in tc.execute("SELECT met_id, data FROM r35_metier").fetchall()}
+            st = tc.execute("SELECT data FROM r35_validation WHERE cle = 'arbitrage_dares'").fetchone()
+        except Exception:  # noqa: BLE001
+            jobs, st = {}, None
+        finally:
+            tc.close()
+        arbd = {m: b for m, b in jobs.items() if b.get("arbitrage")}
+        if not st:
+            return not bad, f"differences {bad[:4]}; real: stored before the arbitration existed (rebuild the warehouse)"
+        st = json.loads(st)
+        emp = R.dares_emploi()
+        for m, b in arbd.items():
+            a, k = b["arbitrage"], b["composantes"]
+            g = own_growth(a["familles"], emp, a["annees_debut"], a["annees_fin"]) if emp else None
+            if emp and (g is None or round(g[0], 4) != a["croissance_observee"] or g[1] != a["familles"]):
+                bad.append(f"real {m}: growth {a['croissance_observee']} vs own {g}")
+            dc, dm = abs(a["rang_observe"] - a["rang_cedefop"]), abs(a["rang_observe"] - a["rang_m2030"])
+            if abs(dc - dm) < 0.10 or a["source"] != ("cedefop" if dc < dm else "m2030"):
+                bad.append(f"real {m}: source {a['source']} against its own ranks")
+            want = own_demand(k, a["source"])
+            if k.get("demande") is not None and want is not None and abs(k["demande"] - want) > 0.15:
+                bad.append(f"real {m}: demand {k['demande']} vs own {want}")
+            if (b["score"] is not None) != (b["confiance"]["niveau"] == "reduite") or b["confiance"]["accord_sources"] > 0.4:
+                bad.append(f"real {m}: confidence {b['confiance']}")
+        left = sum(1 for b in jobs.values() if b.get("manque") == "demande_desaccord")
+        if st["arbitres"] != len(arbd) or st["notes"] != sum(1 for b in arbd.values() if b["score"]) \
+                or st["cedefop"] + st["m2030"] != len(arbd) or st["desaccord"] != len(arbd) + left:
+            bad.append(f"real: stored counts {st} vs {len(arbd)} arbitrated, {left} still disagreeing")
+        if any(b["confiance"]["niveau"] == "reduite" for m, b in jobs.items() if m not in arbd):
+            bad.append("real: « réduite » outside the arbitrated jobs")
+        real = f"; real: {st}"
     return not bad, f"differences {bad[:4]}{real}"
 
 

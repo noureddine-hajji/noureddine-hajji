@@ -41,7 +41,7 @@ import statistics
 import zipfile
 from pathlib import Path
 
-MODEL_VERSION = "2027.3"
+MODEL_VERSION = "2027.4"
 DIR = Path(__file__).resolve().parent.parent / "data" / "sources"
 CEDEFOP_ZIP = "cedefopskillsforecast2026.zip"
 OECD_XLSX = "OECD AI Capability Gap Index_public data.xlsx"
@@ -77,8 +77,20 @@ BREAK_JUMP, BREAK_GAP = 0.25, 0.30
 S1_EXP, S1_AUG = 1.25, 0.8
 BADGE_SPREAD = 15
 CONF_HIGH, CONF_LOW = 0.7, 0.4
+# owner, 2026-12-09: a job whose two demand sources disagree (agreement under CONF_LOW) is ARBITRATED by the employment the Dares
+# OBSERVED in its FAP-2021 families (the families of its ROME codes, every qualification; the employment series is read through
+# robustesse_t1.portraits, its one reader): growth between the means of the DARES_ANS first and last years of a window of
+# DARES_ECART years ending at the series' latest year, RANKED among the jobs having Cedefop, Métiers 2030 and that growth. The
+# demand keeps the source whose rank is nearer to the observed one (by at least ARBITRE_MARGE) with BMO, and leaves the other out;
+# the demand agreement becomes ARBITRE_ACCORD (CONF_LOW: the lowest confidence that is shown) and the confidence reads « réduite »
+# on every card, with the observed growth, its years and the source kept. ONLY these jobs: the Dares series is never a fourth
+# demand source and never enters another job. No family, no series, or a margin under ARBITRE_MARGE = « données insuffisantes ».
+DARES_ANS, DARES_ECART = 3, 10
+ARBITRE_MARGE = 0.10
+ARBITRE_ACCORD = CONF_LOW
 # publication year of each source, for the freshness component (1 the year of the model, minus 1/8 per year of age)
-SOURCE_YEAR = {"oit": 2025, "aei": 2026, "cedefop": 2026, "m2030": 2022, "bmo": 2026, "ocde": 2026, "esco": 2025, "lift": 2026}
+SOURCE_YEAR = {"oit": 2025, "aei": 2026, "cedefop": 2026, "m2030": 2022, "bmo": 2026, "ocde": 2026, "esco": 2025, "lift": 2026,
+               "dares": 2025}
 MODEL_YEAR = 2026
 SOURCES = {
     "oit": "OIT, Working Paper 140 (2025) : exposition des tâches à l'IA générative",
@@ -90,6 +102,8 @@ SOURCES = {
     "esco": "Commission européenne, ESCO v1.2.1 : part des compétences « vertes » des métiers (contrôle, hors calcul)",
     "lift": ("Bergeaud, Bertheau, Bunel, Degos et Palladino (2026), « Métiers exposés à l'IA générative », tracker du LIFT, "
              "HEC Paris, licence CC BY 4.0 : exposition par fiche ROME (contrôle) et embauches en CDI par âge (Dares, hors calcul)"),
+    "dares": ("Dares, emploi observé par famille professionnelle (FAP-2021) : sert seulement à départager le Cedefop et "
+              "« Les métiers en 2030 » quand ils se contredisent"),
 }
 REGIMES = ("peu_expose", "surtout_augmente", "surtout_substituable", "mixte")
 
@@ -511,8 +525,8 @@ def lift_validation(blocks: dict, lift: dict) -> dict | None:
             "age_30_49_plus_exposes": r4(mid_hi[0]), "age_30_49_moins_exposes": r4(mid_hi[1])}
 
 
-def validation(con=None) -> dict | None:
-    """The check stored at build (r35_validation, beside the warehouse); None without a warehouse."""
+def validation(con=None, cle: str = "lift_embauches") -> dict | None:
+    """A figure stored at build (r35_validation, beside the warehouse: `lift_embauches`, `arbitrage_dares`); None without one."""
     import os
     try:
         if con is None:
@@ -526,7 +540,7 @@ def validation(con=None) -> dict | None:
             c, p = _src(con)
             if c is None:
                 return None
-        r = c.execute(f"SELECT data FROM {p}r35_validation WHERE cle = 'lift_embauches'").fetchone()
+        r = c.execute(f"SELECT data FROM {p}r35_validation WHERE cle = ?", [cle]).fetchone()
     except Exception:  # noqa: BLE001
         return None
     return json.loads(r[0]) if r else None
@@ -595,7 +609,7 @@ def apply_lift(blocks: dict, romes: dict, lift: dict) -> int:
                 lowered += 1
                 k["accord_sources"] = round(acc, 3)
             conf = min(k[x] for x in ("fraicheur", "donnees_observees", "accord_sources", "couverture"))
-            k["valeur"], k["niveau"] = round(conf, 3), level(conf)
+            k["valeur"], k["niveau"] = round(conf, 3), "reduite" if b.get("arbitrage") and conf >= CONF_LOW else level(conf)
             if conf < CONF_LOW:
                 b["score"], b["scenarios"] = None, None
                 b["manque"] = b.get("manque") or "rangs_desaccord"
@@ -605,6 +619,82 @@ def apply_lift(blocks: dict, romes: dict, lift: dict) -> int:
         if "lift" not in b["sources"]:
             b["sources"].append("lift")
     return lowered
+
+
+# --------------------------------------------------------------------------------------------- Dares arbitration (2026-12-09)
+def dares_emploi(path: Path | None = None) -> dict:
+    """{FAP-2021 228-level code: {year: employment}} from the Dares series (robustesse_t1.portraits, its one reader)."""
+    from . import robustesse_t1 as T1
+    out: dict = {}
+    path = path or T1.portraits_path()
+    if not path.exists():
+        return out
+    for year, code, _lib, emp in T1.portraits(annee_max=9999, path=path):
+        if len(code) == 5:
+            out.setdefault(code, {})[year] = emp
+    return out
+
+
+def dares_fenetre(emp: dict) -> tuple[tuple[int, ...], tuple[int, ...]] | None:
+    """(first years, last years): DARES_ANS years at each end of a DARES_ECART-year window ending at the series' latest year."""
+    years = {y for v in emp.values() for y in v}
+    if not years:
+        return None
+    last = max(years)
+    fin = tuple(range(last - DARES_ANS + 1, last + 1))
+    debut = tuple(y - DARES_ECART for y in fin)
+    return debut, fin
+
+
+def dares_croissance(fams: list[str], emp: dict, fenetre) -> tuple[float, list[str]] | None:
+    """(growth, families read): the families' summed employment, mean of the last years / mean of the first years - 1; a family
+    lacking a year of the window is left out; none left = None."""
+    if not fenetre:
+        return None
+    debut, fin = fenetre
+    used = sorted(f for f in set(fams) if f in emp and all(y in emp[f] for y in debut + fin))
+    if not used:
+        return None
+    a = sum(statistics.fmean(emp[f][y] for y in debut) for f in used)
+    b = sum(statistics.fmean(emp[f][y] for y in fin) for f in used)
+    return (b / a - 1, used) if a > 0 else None
+
+
+def job_fams(d: dict) -> list[str]:
+    """Every FAP-2021 family (228 level) of the job's ROME codes, every qualification (none is picked)."""
+    return sorted({f["code"] for c in (d.get("codes") or []) for f in (c.get("fap2021") or []) if f.get("code")})
+
+
+def arbitrages(blocks: dict, fams: dict, emp: dict) -> dict:
+    """{job: arbitrage block} for the jobs whose demand sources disagree and whose observed growth ranks clearly nearer one of
+    them. Ranks (0-1, ties averaged) among the jobs having Cedefop, Métiers 2030 and an observed growth."""
+    fen = dares_fenetre(emp)
+    gr = {}
+    for m, b in blocks.items():
+        k = b.get("composantes") or {}
+        if k.get("cedefop") is None or k.get("m2030") is None:
+            continue
+        g = dares_croissance(fams.get(m) or [], emp, fen)
+        if g is not None:
+            gr[m] = g
+    keys = sorted(gr)
+    if len(keys) < 3:
+        return {}
+    r_obs = _ranks(keys, {m: gr[m][0] for m in keys})
+    r_ced = _ranks(keys, {m: blocks[m]["composantes"]["cedefop"] for m in keys})
+    r_m30 = _ranks(keys, {m: blocks[m]["composantes"]["m2030"] for m in keys})
+    out = {}
+    for m in keys:
+        if blocks[m].get("manque") != "demande_desaccord":
+            continue
+        gc, gm = abs(r_obs[m] - r_ced[m]), abs(r_obs[m] - r_m30[m])
+        if abs(gc - gm) < ARBITRE_MARGE:
+            continue
+        out[m] = {"source": "cedefop" if gc < gm else "m2030", "croissance_observee": round(gr[m][0], 4),
+                  "familles": gr[m][1], "annees_debut": list(fen[0]), "annees_fin": list(fen[1]),
+                  "rang_observe": round(r_obs[m], 3), "rang_cedefop": round(r_ced[m], 3), "rang_m2030": round(r_m30[m], 3),
+                  "n_metiers": len(keys)}
+    return out
 
 
 # owner, 2026-11-29: a job with no level says WHY, by one fixed rule in this order, read on its own figures; never a figure.
@@ -634,8 +724,12 @@ def _wmean(pairs: list[tuple[float, float]]) -> float | None:
     return sum(v * w for v, w in pairs) / tot if tot else None
 
 
-def job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, esco: dict | None = None, usage: dict | None = None) -> dict:
-    """One job's block from metiers.detail's answer `d`, the ISCO augmentation, Cedefop, OECD, ESCO and AEI usage tables."""
+def job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, esco: dict | None = None, usage: dict | None = None,
+        arbitrage: dict | None = None) -> dict:
+    """One job's block from metiers.detail's answer `d`, the ISCO augmentation, Cedefop, OECD, ESCO and AEI usage tables.
+    `arbitrage` (apply_dares only): {"source": "cedefop" | "m2030", ...}: the demand leaves the other source out, the demand
+    agreement is ARBITRE_ACCORD and the block carries it."""
+    drop = {"cedefop": ("m2030", "m2030_s3"), "m2030": ("ced",)}[arbitrage["source"]] if arbitrage else ()
     oecd, esco, usage = oecd or {}, esco or {}, usage or {}
     rk_oit_u, rk_use, use_p = [], [], []
     esco_p = []
@@ -706,7 +800,8 @@ def job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, esco: dict | No
 
     def dem(scenario):
         parts = [(terms["ced"], W_CED), (terms["m2030_s3" if scenario == "S3" else "m2030"], W_M2030), (terms["bmo"], W_BMO)]
-        parts = [(v, w) for v, w in parts if v is not None]
+        parts = [(v, w) for (v, w), k in zip(parts, ("ced", "m2030_s3" if scenario == "S3" else "m2030", "bmo"))
+                 if v is not None and k not in drop]
         return _wmean(parts) if parts else None
 
     scen = {}
@@ -724,7 +819,8 @@ def job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, esco: dict | No
     # freshness: each source's age weighted by its weight in the score (the oldest source alone would cap every job)
     fw = {"oit": W_IA / 2, "aei": W_IA / 2, "cedefop": W_DEM * W_CED, "m2030": W_DEM * W_M2030, "bmo": W_DEM * W_BMO}
     fresh = _wmean([(max(0.0, 1 - (MODEL_YEAR - SOURCE_YEAR[k]) / 8), fw[k]) for k in used if k in fw]) or 0.0
-    accord_dem = (max(0.0, 1 - abs(terms["ced"] - terms["m2030"]) / 50) if terms["ced"] is not None and terms["m2030"] is not None
+    accord_dem = (ARBITRE_ACCORD if arbitrage
+                  else max(0.0, 1 - abs(terms["ced"] - terms["m2030"]) / 50) if terms["ced"] is not None and terms["m2030"] is not None
                   else 0.5)
     accord_ia = rank_agreement(rank_gap)
     accord_use = rank_agreement(use_gap)
@@ -737,6 +833,8 @@ def job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, esco: dict | No
              "accord_sources": round(accord, 3), "couverture": round(cover, 3)}
     conf = min(comps.values())
     shown = len(vals) == 3 and conf >= CONF_LOW
+    if arbitrage:
+        used.append("dares")
     return {
         "model_version": MODEL_VERSION,
         "manque": None if shown else manque(ia_score(exp, augm) if exp is not None and augm is not None else None, dem("S2"),
@@ -769,7 +867,8 @@ def job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, esco: dict | No
         "esco": {"part_verte": round(vert, 4) if vert is not None else None,
                  "mediane": round(statistics.median(esco.values()), 4) if esco else None,
                  "n_codes": len(esco_p)},
-        "confiance": {"niveau": level(conf), "valeur": round(conf, 3), **comps},
+        "confiance": {"niveau": "reduite" if arbitrage and shown else level(conf), "valeur": round(conf, 3), **comps},
+        "arbitrage": arbitrage,
         "isco": lignes,
         "sources": [k for k in SOURCES if k in used],
     }
@@ -809,6 +908,7 @@ def with_repere(jobs: list[tuple[str, str]]) -> tuple[list[tuple[str, str]], tup
 def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None = None) -> dict:
     """r35_cedefop, r35_isco and r35_metier (one JSON per job), beside the warehouse when the file exists (95 MB budget)."""
     from . import metiers as MT
+    from . import robustesse_t1 as T1
     have = {t for (t,) in con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'core'").fetchall()}
     ced = read_cedefop(d / CEDEFOP_ZIP) if (d / CEDEFOP_ZIP).exists() else {}
     aei = read_aei(d / AEI_ZIP) if (d / AEI_ZIP).exists() else {}
@@ -820,12 +920,27 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
     usage = isco_usage(con, use) if use and {"ia_theta_lien", "ia_oit_isco"} <= have else {}
     lift = read_lift(d / LIFT_ZIP) if (d / LIFT_ZIP).exists() else {}
     erows = [[r[k] for k in sorted(ETUDES_COLS)] for r in (read_etudes(d / LIFT_ZIP) if (d / LIFT_ZIP).exists() else [])]
-    blocks, romes = {}, {}
+    blocks, romes, fams, apart = {}, {}, {}, {}
     if "onisep_metier" in have:
         for (mid,) in con.execute("SELECT met_id FROM core.onisep_metier ORDER BY 1").fetchall():
             dt = details[mid] if details and mid in details else MT.detail(con, mid)
             blocks[mid] = job(dt, aug, ced, oecd, esco, usage)
             romes[mid] = [c["rome"] for c in (dt.get("codes") or []) if c.get("rome")]
+            fams[mid] = job_fams(dt)
+            if blocks[mid].get("manque") == "demande_desaccord":
+                apart[mid] = dt
+    # owner, 2026-12-09: the jobs whose demand sources disagree, arbitrated by the observed employment (before LIFT, which may
+    # still lower their agreement)
+    emp = dares_emploi(T1.portraits_path(d)) if apart else {}
+    arb = arbitrages(blocks, fams, emp) if emp else {}
+    for mid, a in arb.items():
+        blocks[mid] = job(apart[mid], aug, ced, oecd, esco, usage, arbitrage=a)
+    fen = dares_fenetre(emp)
+    arb_stat = {"desaccord": len(apart), "arbitres": len(arb), "notes": sum(1 for m in arb if blocks[m]["score"]),
+                "cedefop": sum(1 for a in arb.values() if a["source"] == "cedefop"),
+                "m2030": sum(1 for a in arb.values() if a["source"] == "m2030"),
+                "annees_debut": list(fen[0]) if fen else None, "annees_fin": list(fen[1]) if fen else None,
+                "marge": ARBITRE_MARGE} if apart else None
     lowered = apply_lift(blocks, romes, lift) if lift else 0
     val = lift_validation(blocks, lift) if lift else None
     jobs = [(m, json.dumps(b, ensure_ascii=False, sort_keys=True)) for m, b in blocks.items()]
@@ -852,6 +967,8 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
         c.execute(f"CREATE OR REPLACE TABLE {p}r35_validation (cle VARCHAR, data VARCHAR)")
         if val:
             c.execute(f"INSERT INTO {p}r35_validation VALUES ('lift_embauches', ?)", [json.dumps(val, sort_keys=True)])
+        if arb_stat:
+            c.execute(f"INSERT INTO {p}r35_validation VALUES ('arbitrage_dares', ?)", [json.dumps(arb_stat, sort_keys=True)])
         c.execute(f"CREATE OR REPLACE TABLE {p}r35_metier (met_id VARCHAR, data VARCHAR)")
         if jobs:
             c.executemany(f"INSERT INTO {p}r35_metier VALUES (?, ?)", jobs)
@@ -874,6 +991,7 @@ def build(con, d: Path = DIR, textes: Path | None = None, details: dict | None =
     return {"cedefop_groupes": len(crows), "cedefop_ue": sum(1 for r in crows if r[5] == "UE27"),
             "isco_aug": len(aug), "isco_ocde": len(oecd), "isco_esco": len(esco), "isco_usage": len(usage),
             "metiers": len(jobs), "metiers_score": shown, "repere": cuts,
+            "arbitrage_dares": len(arb), "arbitrage_dares_score": (arb_stat or {}).get("notes", 0),
             "lift_metiers": sum(1 for _, j in jobs if json.loads(j).get("lift")), "lift_accord_abaisse": lowered,
             "etudes": len(erows), "validation_professions": (val or {}).get("n_professions")}
 

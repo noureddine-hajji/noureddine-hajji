@@ -277,6 +277,11 @@ def bascule(path: Path | None = None, sheet: str = "FAP2009_FAP86") -> list[tupl
 
 # ---------------------------------------------------------------- the outcome, behind the guard
 
+def portraits_path(d: Path | None = None) -> Path:
+    """The employment series' file in `d` (default data/sources): robustesse.py's arbitration reads it through portraits()."""
+    return (d or SOURCES) / PORTRAITS
+
+
 def portraits(annee_max: int = ANNEE_ORIGINE, path: Path | None = None) -> list[tuple[int, str, str, float]]:
     """(year, FAP-2021 code, label, employment) for the years <= `annee_max`. While the minimum detectable effect is not
     published (`EMPREINTE_EDM` is None), a year after the origin is refused (v3 2) and later rows are never kept."""

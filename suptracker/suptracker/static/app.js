@@ -6957,7 +6957,17 @@ const ROB_REGIME = {
   mixte: "exposé à l'IA générative, l'IA y aide le travail autant qu'elle fait des tâches à la place",
 };
 const ROB_SCEN = { S1: "IA accélérée", S2: "Central", S3: "Transition rapide (bas-carbone)" };
-const ROB_CONF = { haute: "confiance haute", moyenne: "confiance moyenne", faible: "données insuffisantes" };
+const ROB_CONF = { haute: "confiance haute", moyenne: "confiance moyenne", reduite: "confiance réduite", faible: "données insuffisantes" };
+// owner, 2026-12-09: when the Cedefop and « Les métiers en 2030 » contradict each other, the employment the Dares observed keeps
+// one of them (robustesse.arbitrages); the card SAYS it in sight, with the source kept, the observed change and its years
+const ROB_ARB_SRC = { cedefop: "celle du Cedefop", m2030: "celle de « Les métiers en 2030 »" };
+function robArbitrage(a) {
+  if (!a || !Object.prototype.hasOwnProperty.call(ROB_ARB_SRC, a.source)) return "";
+  const yr = (v) => (Array.isArray(v) ? v.map(Number).filter(Number.isInteger) : []);
+  const d = yr(a.annees_debut), f = yr(a.annees_fin), g = Number(a.croissance_observee);
+  const evol = Number.isFinite(g) ? ` : ${g >= 0 ? "+" : "−"}${Math.abs(g * 100).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} % d'emploi${d.length && f.length ? ` entre ${d[0]}-${d[d.length - 1]} et ${f[0]}-${f[f.length - 1]}` : ""}` : "";
+  return `<p class="small rob-arb"><strong>Confiance réduite.</strong> Pour ce métier, les deux sources sur l'emploi de demain se contredisent. Nous avons gardé ${ROB_ARB_SRC[a.source]}, qui va dans le sens de l'emploi observé par la Dares${evol}. L'autre source est écartée.</p>`;
+}
 // owner, 2026-11-29: why a job or a formation has no level, one fixed rule each (robustesse.MANQUE, robustesse_formation.MANQUE):
 // a short line after « données insuffisantes » and a sentence on the card; never a figure, never a level borrowed
 const ROB_MANQUE = {
@@ -7043,8 +7053,9 @@ function robustesseTile(r) {
   const n = r.score ? metierNiveau(r.echelle) : null;
   const note = n ? `${echelleJauge(n.niv, true)}<span class="sr-only">Sur une échelle de cinq niveaux, de très exposé à très robuste. </span>${esc(n.autres.length ? n.autres.join(" ; ") : n.note)} ${estimTag("", false, true)}`
     : esc(robManque(r.manque, "metier") ? `données insuffisantes : ${robManque(r.manque, "metier").court}` : "données insuffisantes");
+  const reduite = n && r.arbitrage ? `<span class="sum-note">confiance réduite</span>` : "";
   return `<button type="button" class="sum-tile sum-rob" data-goto="avenir"><span class="sum-label">Robustesse 2035</span>
-    <span class="sum-value sum-words">${n ? esc(n.mot) : "—"}</span><span class="sum-note">${note}</span></button>`;
+    <span class="sum-value sum-words">${n ? esc(n.mot) : "—"}</span><span class="sum-note">${note}</span>${reduite}</button>`;
 }
 function robustesseCard(r) {
   if (!r) return "";
@@ -7055,11 +7066,13 @@ function robustesseCard(r) {
       <p class="small">${echelleJauge(n.niv, true)} ${esc(n.note)}${n.autres.length ? " dans le scénario central" : ""}.</p>`
     : s ? `<p class="muted">Pas de niveau pour ce métier.</p>`
     : `<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>${robManqueHtml(robManque(r.manque, "metier"))}`)
+    + (n ? robArbitrage(r.arbitrage) : "")
     + (faits.length ? `<ul class="rob-faits">${faits.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
   const score = s ? `<p>Score : <strong>${robNum(s.median)}</strong> sur 100, médiane des trois scénarios. Selon le scénario, de <strong>${robNum(s.min)}</strong> (le moins favorable) à <strong>${robNum(s.max)}</strong> (le plus favorable)${s.dependance_scenario ? ' · <span class="badge">dépend du scénario</span>' : ""}.</p>
       ${q ? `<p class="small">Repère : les 20 % de métiers aux scores les plus hauts (${robNum(q.seuil_haut)} ou plus) et les 20 % aux scores les plus bas (${robNum(q.seuil_bas)} ou moins), parmi ${robNum(q.n_metiers)} métiers estimés. Les scores sont proches les uns des autres : un ou deux points d'écart ne veulent rien dire.</p>` : ""}` : "";
   // PR R1: the 20 % repère, the share of uses where AI helps and the hiring trend move into « Détail du calcul »
   const repere = s && q ? `<p class="small">Repère précédent : ${esc((ROB_REPERE[q.niveau] || "").toLowerCase())}.</p>` : "";
+  const ecart = (src) => (r.arbitrage && r.arbitrage.source !== src ? " (écartée : contredite par l'emploi observé)" : "");
   const aide = c.augmentation != null ? `<p class="small">IA générative : dans ${robNum(c.augmentation * 10)} usages sur 10, elle aide le travail plutôt qu'elle ne le fait à la place (Anthropic Economic Index).</p>` : "";
   const embP = emb ? `<p class="small">${emb}</p>` : "";
   const scen = s && r.scenarios ? `<div class="scroll"><table><tr><th>Scénario</th><th class="num">Score</th></tr>
@@ -7067,8 +7080,8 @@ function robustesseCard(r) {
   const comp = `<div class="scroll"><table><tr><th>Ce qui compte</th><th class="num">Sur 100</th></tr>
       <tr><td>Résistance à l'IA (35 %) : exposition des tâches ${c.exposition != null ? fmt2(c.exposition) : "—"} sur 1, part d'usage où l'IA aide plutôt qu'elle ne remplace ${c.augmentation != null ? `${robNum(c.augmentation * 100)} %` : "—"}</td><td class="num" data-label="Sur 100">${robNum(c.ia)}</td></tr>
       <tr><td>Demande d'ici 2035 (25 %)</td><td class="num" data-label="Sur 100">${robNum(c.demande)}</td></tr>
-      <tr><td class="small">· Postes à pourvoir 2024-2035, Cedefop (50 %)${c.cedefop_taux != null ? ` : ${robNum(c.cedefop_taux * 100)} % de l'emploi actuel` : ""}</td><td class="num" data-label="Sur 100">${robNum(c.cedefop)}</td></tr>
-      <tr><td class="small">· Postes à pourvoir 2019-2030, Métiers 2030 (30 %)${c.m2030_taux != null ? ` : ${robNum(c.m2030_taux * 100)} % de l'emploi de 2019` : ""}</td><td class="num" data-label="Sur 100">${robNum(c.m2030)}</td></tr>
+      <tr><td class="small">· Postes à pourvoir 2024-2035, Cedefop (50 %)${c.cedefop_taux != null ? ` : ${robNum(c.cedefop_taux * 100)} % de l'emploi actuel` : ""}${ecart("cedefop")}</td><td class="num" data-label="Sur 100">${robNum(c.cedefop)}</td></tr>
+      <tr><td class="small">· Postes à pourvoir 2019-2030, Métiers 2030 (30 %)${c.m2030_taux != null ? ` : ${robNum(c.m2030_taux * 100)} % de l'emploi de 2019` : ""}${ecart("m2030")}</td><td class="num" data-label="Sur 100">${robNum(c.m2030)}</td></tr>
       <tr><td class="small">· Recrutements jugés difficiles en 2026, BMO (20 %)</td><td class="num" data-label="Sur 100">${robNum(c.tension)}</td></tr></table></div>`;
   const conf = `<p class="small"><strong>${esc(ROB_CONF[k.niveau] || "")}</strong>${k.valeur != null ? ` (${fmt2(k.valeur)} sur 1, la plus faible de quatre mesures : fraîcheur des sources ${fmt2(k.fraicheur)}, liens observés ${fmt2(k.donnees_observees)}, accord des sources ${fmt2(k.accord_sources)}, couverture ${fmt2(k.couverture)})` : ""}.</p>`;
   const o = r.ocde || {};
@@ -7190,7 +7203,7 @@ function formationRobustesseCard(r, pub) {
   const seul = r.diplome_seul && r.diplome_seul.n ? `<h3>Avec ce diplôme seul</h3><p class="small">${esc(robJobs(r.diplome_seul))}${r.diplome_seul.mediane != null ? ` (score médian de ces métiers : ${robNum(r.diplome_seul.mediane)} sur 100)` : ""}. Ce sont les métiers de la fiche Onisep du diplôme, sans études de plus.</p>` : "";
   const am = r.master && r.master.apres_master;
   const gain = am && am.n ? `<h3>Après un master de l'université</h3><p class="small">${esc(robJobs(am))}${am.mediane != null ? ` (score médian : ${robNum(am.mediane)} sur 100${r.diplome_seul && r.diplome_seul.mediane != null ? `, contre ${robNum(r.diplome_seul.mediane)} avec la licence seule` : ""})` : ""}.${cp.insertion != null ? ` Emploi stable 18 mois après ces masters : ${robNum(cp.insertion)} % des diplômés salariés, ${r.master.insertion_masters > 1 ? `moyenne des ${robNum(r.master.insertion_masters)} masters publiés pesés par leurs admis` : "chiffre du seul master publié"} (InserSup ; ${estimTag("", false, true)}).` : ""}</p>` : "";
-  const princ = (m) => (m.principaux || []).length ? `<h3>Principaux métiers visés</h3><ul class="small">${m.principaux.map((j) => `<li><a href="#/metiers/${esc(j.id)}">${esc(j.nom || j.id)}</a>${j.niveau && ECHELLE_M[j.niveau] ? ` <span class="muted">· ${esc(ECHELLE_M[j.niveau][0].toLowerCase())}</span>` : ""}</li>`).join("")}</ul>` : "";
+  const princ = (m) => (m.principaux || []).length ? `<h3>Principaux métiers visés</h3><ul class="small">${m.principaux.map((j) => `<li><a href="#/metiers/${esc(j.id)}">${esc(j.nom || j.id)}</a>${j.niveau && ECHELLE_M[j.niveau] ? ` <span class="muted">· ${esc(ECHELLE_M[j.niveau][0].toLowerCase())}${j.confiance_reduite ? ", confiance réduite" : ""}</span>` : ""}</li>`).join("")}</ul>` : "";
   const rn = r.rncp || {};
   const num = /^RNCP\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null;
   const blocs = (rn.blocs || []).length ? `<details class="more-card"><summary>Les blocs de compétences du diplôme (RNCP)</summary><ul class="small">${rn.blocs.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
