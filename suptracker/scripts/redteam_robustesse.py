@@ -253,8 +253,11 @@ def oracle_usage(aei_rows: list, links: list, ilo: dict) -> dict:
     return out
 
 
-def oracle_job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, usage: dict | None = None) -> dict:
-    """The PRD's formulas, written again (with the owner's OECD and AEI usage rules, 2026-11-17)."""
+def oracle_job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, usage: dict | None = None,
+               arbitre: str | None = None) -> dict:
+    """The PRD's formulas, written again (with the owner's OECD and AEI usage rules, 2026-11-17). `arbitre` = the source the
+    Dares arbitration kept (owner, 2026-12-09): the other one leaves the demand (Métiers 2030's low-carbon variant too) and the
+    demand agreement is 0.4."""
     oecd, usage = oecd or {}, usage or {}
     codes = [c for c in ((d.get("ia") or {}).get("isco") or []) if re.fullmatch(r"\d{4}", c.get("code") or "")]
     W = sum(c.get("n_intitules") or 1 for c in codes)
@@ -277,6 +280,11 @@ def oracle_job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, usage: d
     bf = [f for f in ((d.get("bmo") or {}).get("familles") or []) if not f.get("absent") and f.get("projets")]
     t = sum(f["part_difficile"] * f["projets"] for f in bf) / sum(f["projets"] for f in bf) if bf else None
     C, M, M3, T = clip(cr, -0.1, 0.9), clip(m, 0, 0.6), clip(m3, 0, 0.6), clip(t, 0, 1)
+    agree_c, agree_m = C, M
+    if arbitre == "cedefop":
+        M = M3 = None
+    elif arbitre == "m2030":
+        C = None
     def dem(mm):
         p = [(v, w) for v, w in ((C, 0.5), (mm, 0.3), (T, 0.2)) if v is not None]
         return mean(p) if p else None
@@ -287,7 +295,7 @@ def oracle_job(d: dict, aug: dict, ced: dict, oecd: dict | None = None, usage: d
         sc = {"S1": (0.35 * ia(min(1, exp * (1.25 if ratio is None else ratio)), au * 0.8) + 0.25 * dem(M)) / 0.6,
               "S2": (0.35 * ia(exp, au) + 0.25 * dem(M)) / 0.6,
               "S3": (0.35 * ia(exp, au) + 0.25 * dem(M3)) / 0.6}
-    acc = 1 - abs(C - M) / 50 if C is not None and M is not None else 0.5
+    acc = (0.4 if arbitre else 1 - abs(agree_c - agree_m) / 50 if agree_c is not None and agree_m is not None else 0.5)
     acc = max(0.0, acc)
     for g in (gap, gap_u):
         if g is not None:
@@ -727,8 +735,8 @@ def rb7(c: Ctx):
     rng = random.Random(7)
     for mid in rng.sample(sorted(stored), min(80, len(stored))):
         d = MT.detail(con, mid)
-        o = oracle_job(d, aug, {k: v[1] for k, v in ced.items()}, oecd, usage)
         s = stored[mid]
+        o = oracle_job(d, aug, {k: v[1] for k, v in ced.items()}, oecd, usage, (s.get("arbitrage") or {}).get("source"))
         if s["scenarios"] is not None and s["scenarios"] != o["scen"]:
             bad.append(f"{mid}: {s['scenarios']} != {o['scen']}")
         # since model 2027.3 the LIFT rank agreement (re-derived by RB13 from every stored block) is kept too when lower
@@ -1855,7 +1863,7 @@ def rb16(c: Ctx):
         arbd = {m: b for m, b in jobs.items() if b.get("arbitrage")}
         if not st:
             return not bad, f"differences {bad[:4]}; real: stored before the arbitration existed (rebuild the warehouse)"
-        st = json.loads(st)
+        st = json.loads(st[0])
         emp = R.dares_emploi()
         for m, b in arbd.items():
             a, k = b["arbitrage"], b["composantes"]
