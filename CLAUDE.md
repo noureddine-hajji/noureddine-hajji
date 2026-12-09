@@ -276,6 +276,11 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
     codes as a tuple, `override_codes`). Owner, 2026-11-20: MET.942 → H3402+H3403, MET.8064 and MET.117 → H1210, MET.402 → H1209,
     MET.442 (conseiller énergie) → F1103 (diagnostic de performance énergétique, nearest linked sheet); MET.7984 → L1302
     (MET.666 and MET.684 keep their Onisep code H3202, which has no ISCO code: no score).
+  - Owner-checked name links (2026-12-09, `data/sources/Metiers.xlsx`, « Oui » on all 59 rows): `TITLE_LINKS_CHECKED`, method
+    `nom_verifie` (« retrouvé par le nom … puis vérifié à la main », moins sûr, half weight in the observed-links confidence). Codes =
+    the owner's comment, else the row's proposal; a ROME 4.0 sheet the Dares tables do not link is replaced by its sheet of
+    attachment (the note names it); non-ROME tokens (« 05M20 ») dropped; replaces MET.60's former « homonyme » override. Red team N9
+    re-reads the workbook (5 table mutants).
 - **Employment to 2030 (sprint 14).**
   - "Les métiers en 2030" annex 4 tables A/B, per FAP-2009 87-group (79 published): values as published, the
     imbalance as the RANGE of the 5 scenarios plus the reference; a fixed sign rule reads it; never a chance or a promise.

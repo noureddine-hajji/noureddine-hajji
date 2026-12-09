@@ -28,7 +28,8 @@ CHANGELOG = (
      "observé par la Dares sur les dix dernières années départage alors les deux sources. On garde celle "
      "qui va dans le même sens, on écarte l'autre, et la confiance est dite « réduite ». Cela ne concerne que ces métiers. "
      "Quand l'emploi observé ne départage pas nettement les deux sources, le métier reste sans niveau. Les formations qui mènent "
-     "à ces métiers en tiennent compte."),
+     "à ces métiers en tiennent compte. Par ailleurs, 59 métiers dont la fiche Onisep ne donne pas de code ROME sont reliés par leur "
+     "nom au répertoire de France Travail. Chaque lien a été vérifié à la main ; il reste dit « moins sûr »."),
     ("2027.3 / 2027.9-f", "28 novembre 2026",
      "Troisième contrôle de l'exposition à l'IA : l'indice du LIFT (HEC Paris), calculé fiche métier par fiche métier. Comme "
      "l'OCDE et l'usage réel, il est comparé à l'OIT par le rang du métier : il peut faire baisser la confiance, jamais changer "

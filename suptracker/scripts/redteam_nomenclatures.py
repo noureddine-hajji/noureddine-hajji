@@ -45,6 +45,9 @@ import nodefile  # noqa: E402
 APP_JS = ROOT / "suptracker" / "static" / "app.js"
 # the owner's homonym corrections, copied at import: a mutant that empties the module's list must not empty this one
 OWNER_OVERRIDES = dict(NM.TITLE_LINK_OVERRIDES)
+OWNER_CHECKED = dict(NM.TITLE_LINKS_CHECKED)        # the owner's checked name links (2026-12-09), copied the same way
+OWNER_XLSX = ROOT / "data" / "sources" / "Metiers.xlsx"
+ROME4_ZIP = ROOT / "data" / "rncp" / "rome_toutes_donnees.zip"
 CHECKS = []
 
 
@@ -261,7 +264,9 @@ HOSTILE = [{"rome": "M1805", "intitule": "<script>alert(1)</script>", "connu": T
            {"rome": "K1405", "intitule": "x", "connu": True, "origine": "analogie", "motif": "<img src=x onerror=alert(2)> voisin",
             "controle": {"n_metiers": 0, "n_ok": 0}, "fap2021": [], "fap2009": [], "isco": []},
            {"rome": "K1601", "intitule": "<script>x</script>", "connu": True, "origine": "intitule_dares", "controle": {"n_metiers": 420, "n_ok": 356},
-            "fap2021": [], "fap2009": [], "isco": []}]
+            "fap2021": [], "fap2009": [], "isco": []},
+           {"rome": "N4102", "intitule": "x", "connu": True, "origine": "nom_verifie", "motif": "<u>la fiche ROME 4.0 K1722</u> rattachée",
+            "controle": {"n_metiers": 0, "n_ok": 0}, "fap2021": [], "fap2009": [], "isco": []}]
 
 
 def render(js: str, payload) -> str | None:
@@ -291,6 +296,7 @@ def ui(js: str) -> tuple[bool, str]:
         rendered = (not leaks and "%" not in html and "21xx" in html and "selon la qualification du poste" in html
                     and "moins sûr qu'un code donné par l'Onisep" in html and "retrouve un bon code pour 356" in html
                     and "par analogie avec un métier voisin" in html and "voisin" in html
+                    and "puis vérifié à la main" in html and "Ici, &lt;u&gt;la fiche ROME 4.0 K1722" in html
                     and "pas dans les tables de passage" in html and "pas de code ROME" in empty and none == "")
         detail = (f"raw tags {leaks[:3]}; percent sign {'%' in html}; partial code shown as 21xx {'21xx' in html}; empty list {('pas de code ROME' in empty)}; "
                   f"name-based code flagged with its check {'moins sûr' in html and '356' in html}")
@@ -352,12 +358,16 @@ def ref_title_links(c: Ctx):
         n = sum(1 for m in jobs if mine[m] and hits[m])
         check.append((method, n, sum(1 for m in jobs if mine[m] and hits[m] & mine[m])))
         for m in jobs:
-            if not mine[m] and hits[m] and m not in OWNER_OVERRIDES and not any(r[0] == m for r in rows):
+            if not mine[m] and hits[m] and m not in OWNER_OVERRIDES and m not in OWNER_CHECKED and not any(r[0] == m for r in rows):
                 rows |= {(m, r, method, None) for r in hits[m]}
     for m, (codes, why) in OWNER_OVERRIDES.items():     # the owner's list is an input, applied as written
         for rome in ((codes,) if isinstance(codes, str) else tuple(codes or ())):
             if m in jobs and not (own.get(m, set()) & usable) and rome in usable:
                 rows.add((m, rome, "analogie", why))
+    for m, (codes, why) in OWNER_CHECKED.items():       # owner-checked name links, applied as written
+        for rome in ((codes,) if isinstance(codes, str) else tuple(codes or ())):
+            if m in jobs and m not in OWNER_OVERRIDES and not (own.get(m, set()) & usable) and rome in usable:
+                rows.add((m, rome, "nom_verifie", why))
     if not app:
         check = check[:1]
     return rows, check, usable, own
@@ -371,6 +381,9 @@ def n8(c: Ctx):
     over_bad = [m for m, (codes, _) in OWNER_OVERRIDES.items()
                 if c.real and {(r, x) for mm, r, x, _ in got_rows if mm == m}
                 != {(r, "analogie") for r in ((codes,) if isinstance(codes, str) else tuple(codes or ()))}]
+    over_bad += [m for m, (codes, _) in OWNER_CHECKED.items()
+                 if c.real and {(r, x) for mm, r, x, _ in got_rows if mm == m}
+                 != {(r, "nom_verifie") for r in ((codes,) if isinstance(codes, str) else tuple(codes or ()))}]
     got_check = sorted(c.table("SELECT * FROM core.nomen_titre_controle"))
     override = sorted({r[0] for r in got_rows if own.get(r[0], set()) & usable})
     unusable = sorted({r[1] for r in got_rows if r[1] not in usable})
@@ -382,7 +395,8 @@ def n8(c: Ctx):
         k = dict((m, (n, ok)) for m, n, ok in got_check)
         if {x["rome"] for x in flagged} != {r[1] for r in got_rows if r[0] == mid} or any(
                 (x["controle"]["n_metiers"], x["controle"]["n_ok"]) != k.get(x["origine"], (0, 0))
-                or (x["origine"] == "analogie") != bool(x.get("motif")) for x in flagged):
+                or (x["origine"] == "analogie" and not x.get("motif"))
+                or (x["origine"] in ("intitule_dares", "appellation_rome") and x.get("motif")) for x in flagged):
             bad.append(mid)
     linked = c.con.execute("SELECT DISTINCT met_id FROM core.onisep_metier_rome WHERE rome IN (SELECT rome FROM core.nomen_rome) LIMIT 40").fetchall()
     bad += [m for (m,) in linked if any(x["origine"] != "onisep" for x in MT.detail(c.con, m)["codes"])]
@@ -396,6 +410,75 @@ def n8(c: Ctx):
                 f"jobs with both methods {both[:3]}; pages wrong {bad[:3]}")
 
 
+def ref_checked(usable: set) -> dict:
+    """The owner's checked name links re-read from his own workbook (data/sources/Metiers.xlsx), by the red team's rule:
+    the codes his comment names, else the codes proposed on the row; a code the Dares tables do not know is replaced by
+    its sheet of attachment in France Travail's ROME 4.0 register; a token that is not a ROME code is dropped. Every
+    decision must start with « Oui ». met_id -> (codes in order, ROME 4.0 sheets replaced)."""
+    import csv
+    import io
+    import zipfile
+    parent = {}
+    with zipfile.ZipFile(ROME4_ZIP) as z:
+        name = next(n for n in z.namelist() if n.startswith("unix_referentiel_code_rome_v"))
+        for r in csv.DictReader(io.TextIOWrapper(z.open(name), "utf-8")):
+            parent[r["code_rome"]] = r["code_rome_parent"] or None
+    df = pd.read_excel(OWNER_XLSX, sheet_name=0, dtype=str).fillna("")
+    code = re.compile(r"\b[A-N][0-9]{4}\b")
+    out = {}
+    for _, r in df.iterrows():
+        dec = r["Votre décision (Oui / Non)"].strip()
+        if not dec.lower().startswith("oui"):
+            out[r["Code métier"]] = None
+            continue
+        raw = code.findall(r["Commentaire"]) or code.findall(r["Code(s) ROME proposé(s)"])
+        codes, replaced = [], []
+        for x in dict.fromkeys(raw):
+            u = x if x in usable else parent.get(x)
+            if u != x:
+                replaced.append(x)
+            if u in usable and u not in codes:
+                codes.append(u)
+        out[r["Code métier"]] = (tuple(codes), tuple(replaced))
+    return out
+
+
+def checked_diff(table: dict, ref: dict) -> list:
+    """Jobs whose module entry differs from the owner's workbook: codes, or a ROME 4.0 note missing / naming no sheet."""
+    bad = sorted(set(table) ^ {m for m, v in ref.items() if v})
+    for m, (codes, why) in table.items():
+        exp = ref.get(m)
+        got = (codes,) if isinstance(codes, str) else tuple(codes or ())
+        if not exp or got != exp[0] or bool(why) != bool(exp[1]) or any(f"ROME 4.0 {x}" not in (why or "") for x in exp[1]):
+            bad.append(m)
+    return sorted(set(bad))
+
+
+@check("N9 the owner's checked name links = his workbook re-read (comment codes, ROME 4.0 sheets replaced by their attachment)")
+def n9(c: Ctx):
+    if not c.real or not OWNER_XLSX.exists() or not ROME4_ZIP.exists():
+        return True, "real data only (the owner's workbook and France Travail's ROME 4.0 register)"
+    usable = {r for (r,) in c.con.execute("SELECT rome FROM core.nomen_rome").fetchall()}
+    ref = ref_checked(usable)
+    bad = checked_diff(NM.TITLE_LINKS_CHECKED, ref)
+    no = sorted(m for m, v in ref.items() if v is None)
+    clash = sorted(set(NM.TITLE_LINKS_CHECKED) & set(NM.TITLE_LINK_OVERRIDES))
+    t = dict(NM.TITLE_LINKS_CHECKED)
+    k = next(m for m, (_, why) in t.items() if why)
+    k2 = next(m for m, (cs, _) in t.items() if not isinstance(cs, str))
+    mutants = [
+        ("a ROME 4.0 sheet kept although the Dares tables do not link it", {**t, k: ("K1722", t[k][1])}),
+        ("the ROME 4.0 note dropped", {**t, k: (t[k][0], None)}),
+        ("a second code the owner named dropped", {**t, k2: (t[k2][0][0], t[k2][1])}),
+        ("a row the owner checked left out", {m: v for m, v in t.items() if m != k}),
+        ("a job the owner did not list added", {**t, "MET.0": ("K1903", None)}),
+    ]
+    missed = [n for n, tab in mutants if not checked_diff(tab, ref)]
+    ok = not bad and not no and not clash and len(ref) == 59 and not missed
+    return ok, (f"{len(ref)} rows re-read, {len(NM.TITLE_LINKS_CHECKED)} in the module; differing {bad[:4]}; rows not « Oui » {no[:3]}; "
+                f"also an analogy override {clash}; {len(mutants) - len(missed)}/{len(mutants)} table mutants caught"
+                + (f", missed {missed}" if missed else ""))
+
 UI_MUTANTS = [
     ("unescaped FAP label", "${esc(f.libelle || \"\")}${sub(f)}", "${f.libelle || \"\"}${sub(f)}"),
     ("unescaped ISCO label", "<td>${esc(i.libelle || \"\")}<div", "<td>${i.libelle || \"\"}<div"),
@@ -407,6 +490,8 @@ UI_MUTANTS = [
     ("card not wired", "${codesCard(d.codes)}", ""),
     ("analogy reason unescaped", "${esc(c.motif || \"\")}", "${c.motif || \"\"}"),
     ("name-based code not flagged", ": c.origine && c.origine !== \"onisep\" ?", ": false ?"),
+    ("checked name link said as an automatic one", ": c.origine === \"nom_verifie\" ?", ": false ?"),
+    ("checked link's ROME 4.0 note unescaped", "Ici, ${esc(c.motif)}.", "Ici, ${c.motif}."),
 ]
 
 
@@ -427,7 +512,7 @@ def n7(c: Ctx):
 
     def rebuilt(apply):
         """Build the reference with a seeded bug into a copy of the warehouse, then run the data checks on it."""
-        saved = {k: getattr(NM, k) for k in ("TITLE_LINK_OVERRIDES", "override_codes", "title_links", "read_rome_appellations", "for_metier", "ENCODING", "QUALIF_STATUS", "fold", "read_rome_fap2009", "precision", "for_romes", "_qualifs", "read_fap2021")}
+        saved = {k: getattr(NM, k) for k in ("TITLE_LINK_OVERRIDES", "TITLE_LINKS_CHECKED", "override_codes", "title_links", "read_rome_appellations", "for_metier", "ENCODING", "QUALIF_STATUS", "fold", "read_rome_fap2009", "precision", "for_romes", "_qualifs", "read_fap2021")}
         import tempfile
         tmp = Path(tempfile.gettempdir()) / f"nomen_mutant_{c.db.stem}.duckdb"   # never inside the repository
         try:
@@ -499,6 +584,7 @@ def n7(c: Ctx):
     if c.real:   # the owner's multi-code overrides exist only on real jobs (MET.942: H3402 + H3403)
         data_mutants.append(("several override codes cut to the first", lambda: setattr(
             NM, "override_codes", lambda codes, f=NM.override_codes: f(codes)[:1])))
+        data_mutants.append(("owner's checked name links ignored", lambda: setattr(NM, "TITLE_LINKS_CHECKED", {})))
     for name, apply in data_mutants:
         if not rebuilt(apply):
             missed.append(name)
