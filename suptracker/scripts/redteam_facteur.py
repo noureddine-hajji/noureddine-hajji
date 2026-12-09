@@ -511,7 +511,7 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("mr", "no OIT fallback said", "<p>L'exposition reste donc celle de l'OIT seule, comme prévu par le pré-enregistrement.</p>", "",
      {"FA8"}),
     ("mr", "section not printed", "{indices_html()}\n{facteur_html()}", "{indices_html()}", {"FA1"}),
-    ("wf", "result out of the data fingerprint", "pyproject.toml docs/robustesse/facteur-resultat.json ", "pyproject.toml ", {"FA1"}),
+    ("wf", "result out of the data fingerprint", " docs/robustesse/facteur-resultat.json;", ";", {"FA1"}),
     ("fa", "digest not checked", "    elif pub.get(\"empreinte\") != dig:", "    elif False:", {"FA11"}),
     ("fa", "version not checked", "    elif not pub or pub.get(\"version\") != VERSION:", "    elif not pub:", {"FA11"}),
     ("fa", "build estimates", "    else:\n        res = pub\n", "    else:\n        res = estimer(data)\n", {"FA1"}),
