@@ -292,7 +292,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le module de demande du backtest T1-p, gelé avant l'effet minimal détectable"),
                      ("6", "9 décembre 2026", "docs/robustesse/preenregistrement-v6.md",
                       "71b02cf3d538dc492de17e4b6ffde527de05feaf660bba85d287f8419986b4d3",
-                      "les poids du classement 3.8 sans salaire publié, et un test de stabilité refait sur de nouvelles données"))
+                      "les poids du classement 3.8 sans salaire publié, et un test de stabilité refait sur de nouvelles données"),
+                     ("7", "9 décembre 2026", "docs/robustesse/preenregistrement-v7.md",
+                      "847e9ff91f1919bd3baaad3b17decc388cfec4dd653986c262611ab6568e13e2",
+                      "le modèle commun d'exposition à l'IA, précisé avant son calcul"))
 
 
 def _ordered(d: dict | None) -> list:
