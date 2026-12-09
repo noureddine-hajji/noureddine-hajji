@@ -16,6 +16,7 @@ from pathlib import Path
 from . import robustesse as RJ
 from . import robustesse_diagnostics as RD
 from . import robustesse_indices as RI
+from . import robustesse_facteur as RFA
 from . import robustesse_regle38 as R38
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
@@ -459,6 +460,50 @@ rangs, sur 100, sont à plus de {round(100 * RI.ECART_RANG)} points l'un de l'au
 OCDE (2026), Eloundou et al. (2024, fichier des auteurs, licence MIT), Felten, Raj et Seamans (2021), LIFT (2026).</p></details>"""
 
 
+# module 3.1 (pre-registration v7), SHADOW: the common exposure factor; every figure read from r35_facteur, sentences follow them
+def facteur_html() -> str:
+    r = RFA.stored()
+    if r and r.get("a_refaire"):
+        return ("<h3>Une exposition commune aux cinq mesures</h3>\n<p>Ce modèle est calculé une fois, à part : le calcul prend "
+                "plusieurs heures. Le dernier calcul publié porte sur d'autres données que celles du site. Il est à refaire : aucun "
+                "chiffre n'est donc affiché ici.</p>")
+    if not r or r.get("absent") or not r.get("critere"):
+        return ""
+    lab = RI.LABELS
+    lo, hi = RFA.ACCEPTE
+    rows = "".join(
+        f'<tr><th scope="row" data-label="Mesure">{esc(lab[q])}</th>'
+        f'<td data-label="Poids mesuré">{fr(r["poids"][q]["charge"])}</td>'
+        f'<td data-label="Intervalle à 90 %">{fr(r["poids"][q]["ic90"][0])} à {fr(r["poids"][q]["ic90"][1])}</td>'
+        f'<td data-label="Retrouvée sans elle">{pct(r["critere"][q]["couverture"]) if r["critere"][q]["couverture"] is not None else "—"}'
+        f' sur {nb(r["critere"][q]["groupes"])} groupes</td></tr>' for q in RFA.INDICES if q in r["poids"])
+    sans = [q for q in RFA.INDICES if (r["poids"].get(q) or {}).get("sans_poids")]
+    hors = [q for q in RFA.INDICES if r["critere"][q]["couverture"] is None or not lo <= r["critere"][q]["couverture"] <= hi]
+    sans_p = (f"<p>Sans poids mesurable : {', '.join(esc(lab[q]) for q in sans)}. Son intervalle contient zéro.</p>" if sans else
+              "<p>Chaque mesure a un poids mesurable : aucun intervalle ne contient zéro.</p>")
+    if r["accepte"]:
+        verdict = (f"<p>Le modèle passe son critère : sans chacune des mesures, les autres la retrouvent pour {pct(lo)} à "
+                   f"{pct(hi)} des groupes. Il reste calculé à côté : aucun niveau affiché ne change.</p>")
+    else:
+        verdict = (f"<p>Le modèle ne passe pas son critère. Il faudrait que chaque mesure soit retrouvée pour {pct(lo)} à "
+                   f"{pct(hi)} des groupes. Ce n'est pas le cas pour : {', '.join(esc(lab[q]) for q in hors)}.</p>"
+                   "<p>L'exposition reste donc celle de l'OIT seule, comme prévu par le pré-enregistrement.</p>")
+    return f"""<h3>Une exposition commune aux cinq mesures</h3>
+<p>Le cahier des charges demande une seule exposition à l'IA, tirée de plusieurs mesures. Nous supposons que chaque mesure suit
+une même exposition cachée, plus ses propres erreurs. Les mesures notées par un modèle de langage partagent une erreur commune.</p>
+<p>Ce modèle est calculé sur {nb(r['groupes'])} groupes de métiers, ceux qui ont au moins deux mesures. Son poids, pour chaque
+mesure, dit à quel point elle suit l'exposition commune.</p>
+{sans_p}
+{verdict}
+<details class="more-card"><summary>Le poids de chaque mesure et le test</summary>
+<p>Le test retire une mesure à la fois. Il prédit sa valeur à partir des quatre autres, avec une marge qui devrait la contenir
+huit fois sur dix. La dernière colonne donne la part des groupes où c'est le cas.</p>
+<table class="stack"><thead><tr class="stack-head"><th scope="col">Mesure</th><th scope="col">Poids mesuré</th>
+<th scope="col">Intervalle à 90 %</th><th scope="col">Retrouvée sans elle</th></tr></thead><tbody>{rows}</tbody></table>
+<p class="muted small">Modèle à un facteur, maximum de vraisemblance, {nb(r['reechantillonnages'])} rééchantillonnages des groupes
+(graine {r['graine']}). Règles fixées avant le calcul : pré-enregistrement 7.</p></details>"""
+
+
 # rule 3.8 of the specification (pre-registration v3), SHADOW: every figure read from r38_ombre, sentences follow the figures
 R38_MOTS = {"tres_robuste": "Très robuste", "robuste": "Robuste", "moyenne": "Dans la moyenne", "plus_exposee": "Plus exposée",
             "tres_exposee": "Très exposée", "entre": "Entre deux niveaux"}
@@ -880,6 +925,7 @@ et l'IA n'en est pas la seule cause.</p>
 {etudes_html()}
 {diagnostics_html()}
 {indices_html()}
+{facteur_html()}
 {regle38_html()}
 {emprunts_html()}
 {t1p_html()}

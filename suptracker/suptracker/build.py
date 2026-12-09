@@ -15,7 +15,7 @@ import duckdb
 from . import handicap, immersion, staging  # sprints 3 and 4 (2026-11-21)
 from . import multiples  # audit PR 7 (2026-11-25)
 from . import rupture  # sprint A3 (2026-12-05)
-from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_diagnostics, robustesse_indices, robustesse_formation, robustesse_regle38, robustesse_emprunts, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, salaires_metier, search, semblables, success
+from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_diagnostics, robustesse_indices, robustesse_facteur, robustesse_formation, robustesse_regle38, robustesse_emprunts, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, salaires_metier, search, semblables, success
 from .ingest import load_manifest
 
 
@@ -84,6 +84,9 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
         robustesse_diagnostics.build(con, rapports.textes_path(db_path), outlets)
         # module 3.1 start (owner, 2026-12-06): five AI-exposure measures on ISCO-08, compared by ranks, SHADOW (method page only)
         robustesse_indices.build(con, rapports.textes_path(db_path), robustesse.DIR)
+        # module 3.1 (pre-registration v7): the one-factor model of the five measures, SHADOW (method page only); reused while
+        # its inputs' digest is unchanged (200 resamples x 6 models take minutes)
+        robustesse_facteur.build(con, rapports.textes_path(db_path), robustesse.DIR, log=print)
         pou = (poursuite.find_sources() if poursuite_sources is _SOURCE else poursuite_sources) or {}
         poursuite.build(con, pou)
         # rule 3.8 of the specification (pre-registration v3), SHADOW (method page only): after poursuite (BUT, master rates)
