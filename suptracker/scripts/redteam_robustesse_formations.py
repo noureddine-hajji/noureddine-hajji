@@ -730,7 +730,9 @@ def rf7(c: Ctx):
                 bad.append(f"{k}: the API reads no block")
                 break
             exp = [{"id": m, "nom": names.get(m), "poids": w, "repere": (jobs.get(m, {}).get("repere") or {}).get("niveau"),
-                    "niveau": (ech.get(m) or {}).get("central")} for m, w in rows[k]["metiers"]["principaux"]]
+                    "niveau": (ech.get(m) or {}).get("central"),
+                    "confiance_reduite": ((jobs.get(m) or {}).get("confiance") or {}).get("niveau") == "reduite"}
+                   for m, w in rows[k]["metiers"]["principaux"]]
             fiche = (rows[k].get("rncp") or {}).get("fiche")
             if api["metiers"]["principaux"] != exp or api["score"] != rows[k]["score"] or api["repere"] != rows[k]["repere"] \
                     or (fiche and api["rncp"].get("blocs") != rn_rows[fiche]["blocs"]):
