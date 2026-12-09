@@ -250,6 +250,17 @@ def dg2(c: Ctx):
     k = mod.f_ids.index(f0)
     if abs(float(mod.W[mod.f_map[k]].sum()) - 1.0) > 1e-9:
         bad.append("an unscored outlet keeps a weight")
+    # an arbitrated job (owner, 2026-12-09) keeps its left-out source out of EVERY term, the per-ISCO lines the correspondence
+    # draws read included (Codex, PR #192)
+    b = json.loads(json.dumps(jobs["MET.3"]))
+    b["isco"] = [{"poids": 0.5, "exposition": 0.4, "augmentation": 0.5, "cedefop_postes": 0.3},
+                 {"poids": 0.5, "exposition": 0.4, "augmentation": 0.5, "cedefop_postes": 0.6}]
+    b["composantes"]["cedefop_taux"], b["composantes"]["m2030_taux"] = 0.3, 0.2
+    for src, gone in (("m2030", "ced"), ("cedefop", "m2030")):
+        t = c.RD.job_terms({**b, "arbitrage": {"source": src}})
+        if t is None or t[gone] is not None or (src == "m2030" and any(x[3] is not None for x in t["lignes"])) \
+                or (src == "cedefop" and [x[3] for x in t["lignes"]] != [0.3, 0.6]):
+            bad.append(f"arbitrated job keeping {src}: left-out source still read {t and (t[gone], t['lignes'])}")
     j2 = json.loads(json.dumps(jobs))
     j2["MET.3"]["scenarios"]["S2"] += 1.0
     out = run_diag(c, j2, forms, omega, draws=5)
@@ -855,6 +866,10 @@ MUTANTS = [
      "om = {m: w for m, w in omega[c].items() if m in idx or True}", {"DG2", "DG5"}),
     ("rd", "borrowed blocks counted", 'if b.get("nationaux") and RF.own_block(b) and c in omega', 'if b.get("nationaux") and c in omega',
      {"DG2"}),
+    ("rd", "arbitrated job: Cedefop kept in the ISCO lines", 'None if drop == "m2030" else x.get("cedefop_postes"))',
+     'x.get("cedefop_postes"))', {"DG2"}),
+    ("rd", "arbitrated job: Cedefop kept in the aggregate", '"ced": None if drop == "m2030" else RJ.norm',
+     '"ced": None if False else RJ.norm', {"DG2"}),
     ("rd", "reproduction ignored", "if rep[\"ok\"] and len(mod.ids)", "if len(mod.ids)", {"DG2"}),
     ("rd", "removal keeps the source", 'dem[k] = np.full(len(mod.ids), float("nan"))', "dem[k] = dem[k]", {"DG5"}),
     ("rd", "D5 without renormalising", "sans = sum(v * w for v, w in parts) / sum(w for _, w in parts)",
