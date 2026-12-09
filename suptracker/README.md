@@ -4167,6 +4167,28 @@ with no block at all (FCIL, literary CPGE, titres professionnels without a usabl
 readings on crafted jobs and formations, the payload, every page renderer, escaped, sentences under 30 words; real: every unscored block
 has a known reason, none for a scored one), with their mutants.
 
+## Robustesse 2035: the Dares observed employment settles the two demand sources (owner, 2026-12-09, model 2027.4)
+
+74 jobs had no level because Cedefop and « Les métiers en 2030 » disagree (agreement under 0.4). The owner chose to settle them with
+the employment the Dares OBSERVED, for these jobs only, with a degraded confidence said on every page.
+
+- **Rule** (`robustesse.arbitrages`, run at build before LIFT): the job's FAP-2021 families (every family of its ROME codes, every
+  qualification), their summed employment from the Dares series (read only through `robustesse_t1.portraits`), growth = mean of the
+  three latest years / mean of the same three years ten years earlier (2012-2014 → 2022-2024 today). The growth, the Cedefop term and
+  the Métiers 2030 term are RANKED (0-1, ties averaged) among the jobs having all three; the source whose rank is nearer the observed
+  one by at least 0.10 is kept with BMO, the other left out of the demand (S3 too when Cedefop is kept); the demand agreement is set to
+  0.4 and the confidence reads « réduite ». No family, no series, or a margin under 0.10: « données insuffisantes » as before.
+- **Measured on a copy of the warehouse:** 65 of the 74 jobs settled and now leveled (947 jobs scored, 882 before), no other job's
+  score moves. Formations: 206 gain a level, 1 loses it, 1,507 of 21,478 already leveled change (most move between one level and
+  « Entre X et Y »).
+- **Said:** the job card (« Confiance réduite. … Nous avons gardé celle du Cedefop, qui va dans le sens de l'emploi observé par la
+  Dares : +12 % d'emploi entre 2012-2014 et 2022-2024. L'autre source est écartée. », the left-out row marked « écartée »), the job
+  tile (« confiance réduite »), a formation's main jobs (« , confiance réduite ») and the method page (counts measured at build,
+  `r35_validation` « arbitrage_dares »: past employment does not predict future employment, it only settles).
+- Red team RB16: an independent re-derivation of the window, growth, ranks, margin and choice on crafted jobs; the demand without
+  the left-out source; « réduite » only for a shown arbitrated job; the card, tile and hostile fields; real mode re-reads every
+  arbitrated job's growth from the Dares series and its choice from its stored ranks. 13 mutants.
+
 ## Robustesse 2035: diagnostics and stability of the current model (remodel phase 1, owner, 2026-12-06)
 
 The owner launched the remodel of Robustesse 2035 from its specification. Phase 1 measures the model published today (2027.3 /
