@@ -9,7 +9,7 @@
   SO2 compaction: a table dropped during a build leaves its blocks in the file; compact() writes a fresh copy with every table,
       view and row, the file is smaller, no block is free.
   SO3 size budget (--real): the warehouse under 85 MB (the data workflow warns above, fails at 95 MB, GitHub refuses 100 MB;
-      each SIES campaign adds about 8 MB), the side files under 95 MB; the workflow commits the side file and checks its size.
+      each SIES campaign adds about 8 MB), the side files under 95 MB; the workflow publishes the side file with the release (sprint A5.2) and checks its size.
   SO4 the peer benchmark, slimmed: mart.peer_rank no longer repeats its group's distribution on 446,752 rows; what the
       formation page receives (value, percentile, n, p10..p90, unstable) equals an independent pandas re-derivation from
       core.formation_year (groups, reference set, interpolated quantiles, mid-rank percentile), crafted and --real.
@@ -196,13 +196,16 @@ def so2(c: Ctx):
     return not bad, f"compacted, every row kept; {bad[:3]}"
 
 
-@check(f"SO3 size budget: warehouse under {BUDGET_MB} MB, side files under 95 MB; the workflow commits and checks the side file")
+@check(f"SO3 size budget: warehouse under {BUDGET_MB} MB, side files under 95 MB; the workflow publishes and checks the side file")
 def so3(c: Ctx):
     bad = []
     wf = c.workflow
-    add = re.search(r"git add data/suptracker\.duckdb[^\n]*", wf)
-    if not add or "data/sources_brutes.duckdb" not in add.group(0):
-        bad.append("the data workflow does not commit the side file")
+    # sprint A5.2 step 2: the side file is no longer committed; it is one of the three databases published as the assets of
+    # one release (scripts/entrepot.py publier, before the pointer's commit) and fetched back digest-checked
+    ent = (ROOT / "scripts" / "entrepot.py").read_text()
+    fich = re.search(r"(?m)^FICHIERS = \(([^)]*)\)", ent)
+    if "python scripts/entrepot.py publier" not in wf or not fich or '"sources_brutes.duckdb"' not in fich.group(1):
+        bad.append("the data workflow does not publish the side file")
     if 'bsize=$(stat -c %s data/sources_brutes.duckdb)' not in wf or 'test "$bsize" -lt 95000000' not in wf:
         bad.append("the data workflow does not check the side file's size")
     if 'test "$size" -lt 85000000 || echo "::warning::' not in wf:
@@ -457,8 +460,7 @@ MUTANTS = [
     ("api", "group joined without the filière", "AND d.fil_lib_voe_acc IS NOT DISTINCT FROM r.fil_lib_voe_acc\n                           WHERE",
      "\n                           WHERE", "SO4"),
     ("vercelignore", "side file shipped to Vercel", "**/data/sources_brutes.duckdb\n", "", "SO5"),
-    ("workflow", "side file not committed", "git add data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb data/verification",
-     "git add data/suptracker.duckdb data/rapport_textes.duckdb data/verification", "SO3"),
+    ("workflow", "side file not published", "          python scripts/entrepot.py publier\n", "", "SO3"),
     ("workflow", "no early warning", 'test "$size" -lt 85000000 || echo "::warning::', 'true || echo "::warning::', "SO3"),
     ("charge", "errors do not fail", "    return 1 if errs else 0", "    return 0", "SO6"),
     ("carte", "no lock", "    with _BUILD_LOCK:\n        if key not in cache:", "    if True:\n        if key not in cache:", "SO9"),

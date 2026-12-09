@@ -240,7 +240,10 @@ def el4(c: Ctx):
         "read + issues only": bool(perms) and sorted(x.strip() for x in perms.group(1).strip().splitlines()) == ["contents: read", "issues: write"],
         "no secret": "secrets." not in wf,
         "the address through env": wf.count("SUPTRACKER_URL: ${{ vars.SUPTRACKER_URL }}") >= 3 and "${{" not in runs,
-        "warming after a deployment only": bool(warm) and "if: github.event_name == 'repository_dispatch'" in warm.group(1)
+        # sprint A5.2 step 2: the deploy workflow dispatches this one with chauffe after a production deployment (Vercel's
+        # success event came only from its git deployments); by hand the box is unticked by default: speed check only
+        "warming after a deployment only": bool(warm) and "if: (github.event_name == 'repository_dispatch' || inputs.chauffe)" in warm.group(1)
+                                           and re.search(r"(?m)^      chauffe:\n(?:        .*\n)*?        type: boolean\n        default: false$", on) is not None
                                            and "python scripts/chauffe.py \"$SUPTRACKER_URL\"" in warm.group(1),
         "a warm failure never fails the run": bool(warm) and "continue-on-error: true" in warm.group(1),
         "the speed check": 'python scripts/vitesse_live.py "$SUPTRACKER_URL" --report' in wf,
@@ -290,6 +293,8 @@ MUTANTS = [
     ("wf", "never closed", "gh issue close", "echo close", "EL4"),
     ("wf", "can write the repository", "  contents: read\n", "  contents: write\n", "EL4"),
     ("wf", "runner floating", "runs-on: ubuntu-24.04", "runs-on: ubuntu-latest", "EL4"),
+    ("wf", "every daily run warms", "        type: boolean\n        default: false\n", "        type: boolean\n        default: true\n", "EL4"),
+    ("wf", "warming on every run", "if: (github.event_name == 'repository_dispatch' || inputs.chauffe)", "if: always()", "EL4"),
     ("chauffe", "no advice on a failure", "Demandez à Claude de regarder la règle", "Voir la règle", "EL5"),
 ]
 ATTR = {"chauffe": "chauffe", "live": "live", "wf": "wf"}

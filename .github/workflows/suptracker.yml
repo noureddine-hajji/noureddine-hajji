@@ -75,6 +75,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: suptracker/requirements-pipeline.txt
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - run: pip install -r requirements-pipeline.txt
       # the red teams are independent: one worker per core, a test file per worker; the synthetic warehouse is built
       # once per set of inputs and shared (tests/synthetic.py cached_build). Red teams that MEASURE TIME
@@ -95,6 +96,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: suptracker/requirements-pipeline.txt
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - run: pip install -r requirements-pipeline.txt
       - run: python -m pytest -q tests/test_analytics.py tests/test_planb.py tests/test_search.py
   browser:
@@ -123,6 +125,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - run: pip install -r requirements-pipeline.txt
       - name: Install Playwright and Chromium
         run: |
@@ -163,6 +166,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: suptracker/requirements-pipeline.txt
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - run: pip install -r requirements-pipeline.txt
       # pytest exits 5 when this runner's part of the selection is empty
       - env:
@@ -184,6 +188,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: suptracker/requirements-pipeline.txt
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - run: pip install -r requirements-pipeline.txt
       - env:
           TIMED: ${{ needs.plan.outputs.timed }}
@@ -211,6 +216,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - run: pip install -r requirements-pipeline.txt
       - name: Install Playwright and Chromium
         run: |

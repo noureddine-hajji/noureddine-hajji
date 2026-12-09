@@ -719,7 +719,7 @@ def tp7(c: Ctx):
     ok, txt = BU.verdict(m)
     if not ok or m["manquantes"]:
         bad.append(("the function is too large or unmeasured", txt))
-    names = {f for f, _ in BU.kept(BU.tracked(), (ROOT / ".vercelignore").read_text())}
+    names = {f for f, _ in BU.served()}       # sprint A5.2 step 2: the databases come from their release, not from git
     if not {"data/suptracker.duckdb", "data/rapport_textes.duckdb", "suptracker/api.py", "requirements.txt"} <= names:
         bad.append("a served file is not counted")
     out = [f for f in names if f.startswith(("data/sources/", "data/fiches/", "data/rapports/", "tests/", "scripts/")) or f == "data/sources_brutes.duckdb"]
@@ -728,6 +728,18 @@ def tp7(c: Ctx):
     disk = (ROOT / "data" / "suptracker.duckdb").stat().st_size + (ROOT / "data" / "rapport_textes.duckdb").stat().st_size
     if m["fichiers"] < disk or m["bibliotheques"] < 40_000_000:
         bad.append(("under-count", m["fichiers"], disk, m["bibliotheques"]))
+    # the databases the deploy fetches: the pointer's size when absent, the file's own size once fetched
+    import json as _json
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        (Path(t) / "data").mkdir()
+        (Path(t) / "data" / "entrepot.json").write_text(_json.dumps({"fichiers": {"a.duckdb": {"taille": 7}, "b.duckdb": {"taille": 9}}}))
+        (Path(t) / "data" / "b.duckdb").write_bytes(b"x" * 3)
+        if BU.databases(Path(t)) != {"data/a.duckdb": 7, "data/b.duckdb": 3}:
+            bad.append(("fetched databases", BU.databases(Path(t))))
+        (Path(t) / "data" / "entrepot.json").write_text("{")
+        if BU.databases(Path(t)) != {}:
+            bad.append("an unreadable pointer counts something")
     libs, missing = BU.libraries("duckdb==2.0.0\n# comment\nnot-a-library-xyz==1.0\nfastapi==0.165.1\n")
     if missing != ["not-a-library-xyz"] or [n for n, _ in libs] != ["duckdb", "fastapi"] or any(s <= 0 for _, s in libs):
         bad.append(("libraries", libs, missing))
@@ -905,6 +917,8 @@ def mutants(c: Ctx):
     yield "TP7", "an unmeasured library counts for nothing", dict(py={"bundle": _mut(bu, '    if m["manquantes"]:\n', "    if False:\n")})
     yield "TP7", "libraries not counted", dict(py={"bundle": _mut(bu, "    n_files, n_libs = sum(s for _, s in files), sum(s for _, s in libs)", "    n_files, n_libs = sum(s for _, s in files), 0")})
     yield "TP7", "ignored files counted", dict(py={"bundle": _mut(bu, "            if (root / f).is_file() and not vercel_ignored(f\"{base}/{f}\", ignore_text)]", "            if (root / f).is_file()]")})
+    yield "TP7", "the fetched databases not counted", dict(py={"bundle": _mut(bu, "    return kept(tr, ignore, root) + [(f, n) for f, n in databases(root).items()", "    return kept(tr, ignore, root) + [(f, n) for f, n in {}.items()")})
+    yield "TP7", "a fetched database counted at the pointer's size", dict(py={"bundle": _mut(bu, 'q.stat().st_size if q.is_file() else int(f["taille"])', 'int(f["taille"])')})
     yield "TP7", "never fails", dict(py={"bundle": _mut(bu, '    return m["total"] < LIMIT, txt', "    return True, txt")})
     yield "TP7", "not run by the data workflow", dict(py={"workflow": _mut(wf, "          python scripts/bundle.py\n", "")})
     yield "TP8", "the browser name back in the key", dict(py={"contact": _mut(contact, "    vid = A.visitor_id(cap_address(A.client_ip(headers)), CAP_KEY, day)", '    vid = A.visitor_id(A.client_ip(headers), headers.get("user-agent", ""), day)')})

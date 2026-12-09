@@ -23,7 +23,7 @@ open days read shorter on a phone; nothing is removed, wide screens are unchange
   AL7 mutation test: every seeded bug in AL1-AL6 is caught by the check it targets
   AL8 (--browser) Pixel 5, a bac général profile with an average and a list: header tagline hidden, a search card <= 0.8 screen
       with the three figures before its fold and the robustesse line inside it, formation page <= 9 screens with its tabs in two
-      rows, Mes vœux <= 12 screens with its tiles and any alert in sight, open days with sources in sight; wide screen (1500 px: from 721 to 1439 px the tagline was already hidden):
+      rows, Mes vœux <= 10.5 screens without its open days card (<= 3.5) with its tiles and any alert in sight, open days with sources in sight; wide screen (1500 px: from 721 to 1439 px the tagline was already hidden):
       none of the phone folds, the tagline drawn; 0 JS errors, no horizontal scroll
 """
 from __future__ import annotations
@@ -387,9 +387,12 @@ def al7(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ AL8 browser
-BUDGET = {"card": 0.8, "fiche": 9.0, "voeux": 12.0}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+BUDGET = {"card": 0.8, "fiche": 9.0, "voeux": 10.5, "voeux_jpo": 3.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
 # 2026-12-06 (sprint A4): Mes vœux 11.45 = 11.19 + 0.26 for « D'où viennent ces chiffres ? » (#trust, owner); the open days card
-# moves with the date (1.8 screens that day): 11.5 left no room, CI measured 11.52
+# moves with the date (1.8 screens that day): 11.5 left no room, CI measured 11.52.
+# 2026-12-08: the open days card is measured APART: it is five dates (PR 16 rule) with each establishment's own remark printed
+# whole (Codex), so its height follows the day's data (1.8 screens on 12-04, 2.79 on 12-08, the page then 12.6). « voeux » is the
+# page WITHOUT that card (9.8 that day), « voeux_jpo » the card alone: a fold lost elsewhere still fails, the data's length does not.
 BROWSER = r"""
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -424,6 +427,7 @@ const { chromium, devices } = require('playwright');
   await page.goto(base + '/#/voeux'); await page.waitForSelector('.vx-read', { timeout: 120000 }); await page.waitForTimeout(5000);
   await page.evaluate(() => window.scrollTo(0, 0));
   out.voeux = await H();
+  out.voeux.jpo = await page.evaluate(() => { const s = document.getElementById('vx-jpo'); return s ? s.getBoundingClientRect().height / innerHeight : 0; });
   out.vx = await page.evaluate(() => ({ alertFolded: [...document.querySelectorAll('.vx-alert, .vx-read .warn')].some((a) => a.closest('details:not([open])')),
     tiles: [...document.querySelectorAll('.vx-read .sum-tile')].filter((t) => !t.closest('details')).length,
     places: [...document.querySelectorAll('.vx-table td.vx-places')].every((t) => getComputedStyle(t).display === 'none'),
@@ -462,7 +466,7 @@ def sample(db: Path) -> tuple[list[str], str]:
         con.close()
 
 
-@check("AL8 phone (--browser): tagline hidden, card <= 0.8 screen with its figures first, fiche <= 9 screens, Mes vœux <= 12; wide unchanged")
+@check("AL8 phone (--browser): tagline hidden, card <= 0.8 screen with its figures first, fiche <= 9 screens, Mes vœux <= 10.5 + its open days card <= 3.5; wide unchanged")
 def al8(c: Ctx):
     node_ = shutil.which("node")
     if not c.browser or not node_:
@@ -504,7 +508,7 @@ def al8(c: Ctx):
     if m["fiche"]["s"] > BUDGET["fiche"] or m["tabs"]["rows"] > 2 or m["tabs"]["minH"] < 44 or m["tabs"]["over"] or any(m["sumWhy"]):
         bad.append(("fiche", m["fiche"], m["tabs"], m["sumWhy"]))
     vx = m["vx"]
-    if m["voeux"]["s"] > BUDGET["voeux"] or vx["alertFolded"] or vx["tiles"] < 3 or not vx["places"] or not vx["pl"]:
+    if m["voeux"]["s"] - m["voeux"]["jpo"] > BUDGET["voeux"] or m["voeux"]["jpo"] > BUDGET["voeux_jpo"] or vx["alertFolded"] or vx["tiles"] < 3 or not vx["places"] or not vx["pl"]:
         bad.append(("voeux", m["voeux"], vx))
     if not m["po"]["fold"] or m["po"]["srcHidden"]:
         bad.append(("portes", m["po"]))
@@ -513,7 +517,7 @@ def al8(c: Ctx):
     if m["errs"] or any(m[k]["h"] for k in ("search", "fiche", "voeux", "portes")):
         bad.append(("errors / sideways scroll", m["errs"][:2]))
     return not bad, (f"{len(bad)} problems {bad[:3]}; card max {max((k['h'] for k in m['cards']), default=None)} screen, fiche "
-                     f"{m['fiche']['s']:.1f}, Mes vœux {m['voeux']['s']:.1f}, portes {m['portes']['s']:.1f} screens ({m['po']['rows']} lines)")
+                     f"{m['fiche']['s']:.1f}, Mes vœux {m['voeux']['s']:.1f} (open days card {m['voeux']['jpo']:.1f}), portes {m['portes']['s']:.1f} screens ({m['po']['rows']} lines)")
 
 
 def run(db: Path | None = None, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:

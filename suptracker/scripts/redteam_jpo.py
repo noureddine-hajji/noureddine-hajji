@@ -219,7 +219,8 @@ def oracle_parts(field: str):
         if d1 is None or (d2 is not None and d2 < d1):
             bad += 1
             continue
-        good.append((d1, d2, f"{int(m[10])}h{m[11]} à {int(m[12])}h{m[13]}" if m[9] else None, m[16] or None, bool(m[14]),
+        # a remark is read without its edge spaces (Onisep, 2026-12-08: « …Informatique\xa0) » before the closing bracket)
+        good.append((d1, d2, f"{int(m[10])}h{m[11]} à {int(m[12])}h{m[13]}" if m[9] else None, (m[16] or "").strip() or None, bool(m[14]),
                      m[18] if m[18] and m[18].startswith(("http://", "https://")) else None))
     return good, bad
 

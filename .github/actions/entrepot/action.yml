@@ -1,0 +1,35 @@
+# Sprint A5.2 step 2 (owner, 2026-12-08): the three databases are no longer in git. Every job that reads them calls this
+# action right after actions/checkout: the runner's cache first (keyed by the pointer data/entrepot.json), then
+# « scripts/entrepot.py recuperer » downloads from the public release whatever differs from the pointer, each file checked
+# against its SHA-256 before it is moved into place, and « verifier » fails the job when a file still differs. A cached copy
+# is never trusted: it is checked like a download. Standard library only (no pip install needed before it).
+name: entrepot
+description: Fetch the warehouses of data/entrepot.json from their release, digest-checked
+runs:
+  using: composite
+  steps:
+    - name: Restore the databases from the cache
+      id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          suptracker/data/suptracker.duckdb
+          suptracker/data/rapport_textes.duckdb
+          suptracker/data/sources_brutes.duckdb
+        key: entrepot-${{ hashFiles('suptracker/data/entrepot.json') }}
+    - name: Fetch the databases from their release
+      shell: bash
+      working-directory: suptracker
+      run: |
+        python3 scripts/entrepot.py recuperer
+        python3 scripts/entrepot.py verifier
+    - name: Keep them in the cache
+      if: steps.cache.outputs.cache-hit != 'true'
+      continue-on-error: true          # parallel jobs save the same key: the first wins, the others warn
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          suptracker/data/suptracker.duckdb
+          suptracker/data/rapport_textes.duckdb
+          suptracker/data/sources_brutes.duckdb
+        key: entrepot-${{ hashFiles('suptracker/data/entrepot.json') }}

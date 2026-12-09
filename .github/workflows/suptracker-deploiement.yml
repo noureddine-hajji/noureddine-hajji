@@ -3,15 +3,28 @@
 # The build runs HERE (vercel build) and Vercel receives the prebuilt output (vercel deploy --prebuilt): no Vercel build
 # minute is spent.
 #
-# Step 1 (this file, by hand only): the owner adds ONE repository secret, VERCEL_TOKEN (docs/deploiement.md, click by click), and runs
-# it once for a preview, then once with « production » ticked from main. Git deployments keep running meanwhile.
-# Step 2 (a later pull request, once step 1 worked): the databases leave git, Vercel's git deployments stop, and this
-# workflow runs on every push to main and to the work branch.
+# Step 1 (done 2026-12-08: the owner deployed a preview, then production, by hand).
+# Step 2 (owner, 2026-12-08: « Lance l'étape 2 »): the databases left git, Vercel's git deployments are off (vercel.json
+# `git.deploymentEnabled`), and this workflow deploys by itself:
+# - a push to main -> production; a push to a claude/ branch -> a preview (checked by suptracker-apercu, as before);
+# - after a workflow that commits data succeeded (workflow_run: the warehouse's new pointer, the student-aid pages...), the
+#   branch it ran on, the same way (a push made with the workflow token starts no workflow: this is how its data reaches the site);
+# - by hand (Run workflow), always, production only when ticked AND from main.
+# A push or a data run deploys only when vercel_ignore.sh says a deployed file changed since the branch's previous deployment
+# (the commit this workflow writes in the deployment's metadata, read back by scripts/deploiement.py): the rule of the git
+# deployments, unchanged (a preview never for data alone). Any doubt deploys.
 #
 # Never on a pull_request event (a workflow a pull request triggers reads no secret: redteam_public); production only from
 # main; without the secret the run says so and ends green, deploying nothing. Red team: scripts/redteam_entrepot.py.
 name: suptracker-deploiement
 on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["suptracker/**"]
+  workflow_run:
+    workflows: [suptracker-data, suptracker-aides, suptracker-calendrier, suptracker-jpo, suptracker-rapports, suptracker-rncp,
+                suptracker-salaires, suptracker-transports]
+    types: [completed]
   workflow_dispatch:
     inputs:
       production:
@@ -24,12 +37,16 @@ env:
   VERCEL_PROJECT_ID: prj_qnYsMW5Lp8tNWw8C80yi4d9DPmLg
 permissions:
   contents: read
-  actions: write          # starts suptracker-apercu on the preview it deployed
+  actions: write          # starts suptracker-apercu on a preview, suptracker-enligne after a production deployment
 concurrency:
-  group: suptracker-deploiement-${{ github.ref }}
+  group: suptracker-deploiement-${{ github.event.workflow_run.head_branch || github.ref_name }}
   cancel-in-progress: false
 jobs:
   deploy:
+    # a data run that failed published nothing new; a run of another repository (a fork) never deploys
+    if: >-
+      github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -44,22 +61,56 @@ jobs:
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Production only from main
-        if: steps.secrets.outputs.ok == 'true' && inputs.production
-        run: |
-          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::la production se déploie depuis main seulement"; exit 1; }
+      # the whole history without its files (blob:none): vercel_ignore.sh compares the previous deployment's commit with this one
       - uses: actions/checkout@v4
         if: steps.secrets.outputs.ok == 'true'
-      - uses: actions/setup-python@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
+          fetch-depth: 0
+          filter: blob:none
+      # the branch comes from the event: read from the environment, never pasted into a shell line, and checked against the
+      # branches ever deployed (main, claude/...) by scripts/deploiement.py before anything else runs
+      - name: What to deploy
+        id: cible
         if: steps.secrets.outputs.ok == 'true'
+        working-directory: suptracker
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref_name }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          PRODUCTION: ${{ inputs.production }}
+        run: python3 scripts/deploiement.py cible --event "$EVENT" --ref "$REF" --branche-run "$RUN_BRANCH" --production "$PRODUCTION" >> "$GITHUB_OUTPUT"
+      - name: Anything to deploy?
+        id: utile
+        if: steps.secrets.outputs.ok == 'true'
+        working-directory: suptracker
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          BRANCHE: ${{ steps.cible.outputs.branche }}
+          PRODUCTION: ${{ steps.cible.outputs.production }}
+          FORCE: ${{ steps.cible.outputs.force }}
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ "$FORCE" = "true" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; echo "lancé à la main : déploiement"; exit 0; fi
+          if [ "$PRODUCTION" = "true" ]; then env=production; else env=preview; fi
+          prev=$(python3 scripts/deploiement.py precedent --branche "$BRANCHE" --cible "$env")
+          echo "déploiement précédent de $BRANCHE ($env) : ${prev:-aucun}"
+          if VERCEL_GIT_PREVIOUS_SHA="$prev" VERCEL_ENV="$env" bash vercel_ignore.sh; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "Rien à déployer pour $BRANCHE ($env) : aucun fichier du site n'a changé depuis ${prev:0:7}." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.utile.outputs.deploy == 'true'
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v4
-        if: steps.secrets.outputs.ok == 'true'
+        if: steps.utile.outputs.deploy == 'true'
         with:
           node-version: "22"
       - name: Fetch the databases from their release
-        if: steps.secrets.outputs.ok == 'true'
+        if: steps.utile.outputs.deploy == 'true'
         working-directory: suptracker
         run: |
           python scripts/entrepot.py recuperer
@@ -67,15 +118,17 @@ jobs:
       # `vercel build` on a runner packs EVERY file of the project's folder: .vercelignore applies only to a git
       # deployment's upload (first run, 2026-12-08: 521.88 MB for Vercel's 500). Delete what it drops, the scripts included.
       - name: Leave out what .vercelignore drops
-        if: steps.secrets.outputs.ok == 'true'
+        if: steps.utile.outputs.deploy == 'true'
         working-directory: suptracker
         run: python scripts/bundle.py --elaguer
       - name: Build and deploy
         id: deploy
-        if: steps.secrets.outputs.ok == 'true'
+        if: steps.utile.outputs.deploy == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          PRODUCTION: ${{ inputs.production }}
+          PRODUCTION: ${{ steps.cible.outputs.production }}
+          BRANCHE: ${{ steps.cible.outputs.branche }}
+          SHA: ${{ steps.utile.outputs.sha }}
         run: |
           # the Python builder installs the serving libraries with uv (first run: « uv is required but was not found »)
           pip install uv==0.13.10
@@ -84,16 +137,26 @@ jobs:
           # the project's settings (root directory suptracker, FastAPI preset) come from Vercel; run from the repository root
           vercel pull --yes --environment="$env" --token="$VERCEL_TOKEN"
           vercel build $flag --token="$VERCEL_TOKEN"
-          # the footer and /api/version read SUPTRACKER_COMMIT when Vercel's git variables are absent (a CLI deployment)
-          url=$(vercel deploy --prebuilt $flag --env SUPTRACKER_COMMIT="$GITHUB_SHA" --token="$VERCEL_TOKEN")
+          # the footer and /api/version read SUPTRACKER_COMMIT when Vercel's git variables are absent (a CLI deployment);
+          # the metadata commit + branche are what the next run compares with (scripts/deploiement.py precedent)
+          url=$(vercel deploy --prebuilt $flag --env SUPTRACKER_COMMIT="$SHA" --meta commit="$SHA" --meta branche="$BRANCHE" --token="$VERCEL_TOKEN")
           echo "$url" | grep -Eq '^https://[a-z0-9.-]+\.vercel\.app$' || { echo "::error::adresse de déploiement inattendue : $url"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Déployé ($env) : $url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Déployé ($env, $BRANCHE, ${SHA:0:7}) : $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Check the preview (suptracker-apercu)
-        if: steps.secrets.outputs.ok == 'true' && !inputs.production
+        if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           URL: ${{ steps.deploy.outputs.url }}
+          SHA: ${{ steps.utile.outputs.sha }}
         run: |
-          jq -n --arg ref "$GITHUB_REF_NAME" --arg url "$URL" --arg sha "$GITHUB_SHA" '{ref: $ref, inputs: {url: $url, sha: $sha}}' \
+          jq -n --arg url "$URL" --arg sha "$SHA" '{ref: "main", inputs: {url: $url, sha: $sha}}' \
             | gh api "repos/$GITHUB_REPOSITORY/actions/workflows/suptracker-apercu.yml/dispatches" --input -
+      # Vercel sent `vercel.deployment.success` for its git deployments only: warm the caches and check the phone speed here
+      - name: Warm and check the live site (suptracker-enligne)
+        if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -n '{ref: "main", inputs: {chauffe: "true"}}' \
+            | gh api "repos/$GITHUB_REPOSITORY/actions/workflows/suptracker-enligne.yml/dispatches" --input -

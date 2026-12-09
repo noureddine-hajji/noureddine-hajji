@@ -92,8 +92,32 @@ def libraries(requirements: str) -> tuple[list[tuple[str, int]], list[str]]:
     return sizes, missing
 
 
+def databases(root: Path = ROOT) -> dict[str, int]:
+    """{path: bytes} of the databases the deploy fetches from their release (sprint A5.2 step 2: no longer in git), read
+    from the pointer data/entrepot.json; a file on disk counts with its own size."""
+    try:
+        p = json.loads((root / "data" / "entrepot.json").read_text(encoding="utf-8"))
+        files = p["fichiers"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+    out = {}
+    for name, f in files.items():
+        q = root / "data" / name
+        out[f"data/{name}"] = q.stat().st_size if q.is_file() else int(f["taille"])
+    return out
+
+
+def served(root: Path = ROOT) -> list[tuple[str, int]]:
+    """(path, bytes) of every file the function carries: the tracked files .vercelignore keeps + the fetched databases."""
+    ignore = (root / ".vercelignore").read_text()
+    from redteam_metiers import vercel_ignored
+    tr = tracked(root)
+    return kept(tr, ignore, root) + [(f, n) for f, n in databases(root).items()
+                                     if f not in tr and not vercel_ignored(f"{root.name}/{f}", ignore)]
+
+
 def measure(root: Path = ROOT) -> dict:
-    files = kept(tracked(root), (root / ".vercelignore").read_text(), root)
+    files = served(root)
     libs, missing = libraries((root / "requirements.txt").read_text())
     n_files, n_libs = sum(s for _, s in files), sum(s for _, s in libs)
     return {"fichiers": n_files, "bibliotheques": n_libs, "total": n_files + n_libs, "manquantes": missing,

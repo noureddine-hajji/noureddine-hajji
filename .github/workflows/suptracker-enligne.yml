@@ -1,5 +1,6 @@
 # Sprint « fiabilité et vitesse », PR B (owner, 2026-11-30): the LIVE site, as a student's phone lives it.
-# - Right after Vercel reports a PRODUCTION deployment (`vercel.deployment.success`, environment production): scripts/chauffe.py
+# - Right after a PRODUCTION deployment (suptracker-deploiement.yml dispatches it with chauffe; Vercel's own `vercel.deployment.success`
+#   while its git deployments ran): scripts/chauffe.py
 #   asks the heavy answers the pages load, so the first students after a release find them in the CDN and a warm function.
 # - Then, and every day: scripts/vitesse_live.py, red team VT6's phone (Pixel 5, CPU x4, slow 4G) against the live address,
 #   with VT6's budgets. A budget missed twice in a row opens (or comments) the issue « Site lent sur téléphone »; the first
@@ -12,7 +13,14 @@ on:
     types: [vercel.deployment.success]
   schedule:
     - cron: "23 5 * * *"        # every day, before the French morning (06:23 or 07:23 in Paris)
+  # sprint A5.2 step 2: Vercel's git deployments are off, so suptracker-deploiement.yml starts this run after each production
+  # deployment it makes (chauffe = true); by hand, leave it unticked to check the speed only
   workflow_dispatch:
+    inputs:
+      chauffe:
+        description: "Chauffer les caches (après une mise en production)"
+        type: boolean
+        default: false
 concurrency:
   group: suptracker-enligne
   cancel-in-progress: false
@@ -54,7 +62,7 @@ jobs:
             echo "skipped=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Warm the caches after a production deployment
-        if: github.event_name == 'repository_dispatch' && steps.url.outputs.skipped != 'true'
+        if: (github.event_name == 'repository_dispatch' || inputs.chauffe) && steps.url.outputs.skipped != 'true'
         continue-on-error: true
         env:
           SUPTRACKER_URL: ${{ vars.SUPTRACKER_URL }}

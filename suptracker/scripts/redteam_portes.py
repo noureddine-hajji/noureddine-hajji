@@ -632,6 +632,11 @@ def po8(c: Ctx):
         bad.append("the build")
     if '"portes": ("PO6",)' not in (ROOT / "scripts" / "browser_nightly.py").read_text():
         bad.append("nightly suite")
+    # 2026-12-08: a remark carried a Teams address with no break point and widened the phone page by 63 px: every list line
+    # breaks anywhere, at every width (a rule outside any @media block)
+    css = (ROOT / "suptracker" / "static" / "style.css").read_text()
+    if not re.search(r"(?m)^\.jpo-list li \{[^}]*overflow-wrap: anywhere", css):
+        bad.append("a long address in a remark can push the page sideways (.jpo-list li needs overflow-wrap: anywhere)")
     if not (ROOT / "tests" / "test_portes.py").exists() or '"tests/test_portes.py"' not in (ROOT / "tests" / "durations.json").read_text():
         bad.append("test file / CI duration")
     if "## Portes ouvertes et webinaires de ma liste (owner, 2026-11-27, PR 16)" not in (ROOT / "README.md").read_text():

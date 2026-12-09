@@ -1,8 +1,7 @@
-# Builds the SupCompass warehouse from the official SIES exports on a GitHub runner
-# and commits it (suptracker/data/suptracker.duckdb + verification report) to the
-# branch it runs on. Vercel redeploys on that push and serves the file read-only.
-# Sprint A5.2: the databases are also published as release assets with their pointer data/entrepot.json
-# (scripts/entrepot.py); suptracker-deploiement.yml deploys from them.
+# Builds the SupCompass warehouse from the official SIES exports on a GitHub runner, publishes the three databases as the
+# assets of one release (scripts/entrepot.py publier) and commits their pointer data/entrepot.json (+ verification report and
+# fingerprints) to the branch it runs on. Sprint A5.2 step 2 (owner, 2026-12-08): the databases are no longer in git;
+# suptracker-deploiement.yml follows this run (workflow_run) and deploys the branch from the release.
 name: suptracker-data
 on:
   workflow_dispatch:
@@ -108,6 +107,8 @@ jobs:
         working-directory: suptracker
     steps:
       - uses: actions/checkout@v4
+      # sprint A5.2 step 2: the build starts, as it always did, beside the published databases (now fetched, not checked out)
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -158,8 +159,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          # Commit only when the SIES inputs or the pipeline code changed: the warehouse
-          # is a 40+ MB binary, and an identical rebuild must not grow the git history.
+          # Publish only when the SIES inputs or the pipeline code changed: an identical rebuild must not add a release
+          # (each is 135 MB of assets) nor a deployment.
           # the harvested reports are an input too: without them, a day's new reports never reached the site
           # sprint F: the official student-aid pages (data/aides) too: a new decree reaches the site with the weekly rebuild
           # robustesse 2035 per formation: the RNCP export and the ROME 4.0 open data (data/rncp)
@@ -173,26 +174,20 @@ jobs:
           [ -n "$inputs" ]
           fp=$( { jq -r '.[].sha256' data/raw/manifest.json | sort; \
                   git ls-files -s -- $inputs scripts/verify_ground_truth.py scripts/verify_persona.py 'requirements*.txt' pyproject.toml data/sources data/aides data/rncp/export-fiches-csv.zip data/rncp/rome_toutes_donnees.zip data/jpo/onisep data/jpo/sites/extraits.csv.gz data/jpo/concours/extraits.csv.gz data/transports/tarifs_tgv.csv.gz data/transports/gares.csv.gz data/transports/carburants.csv.gz data/salaires/*.csv.gz data/rapports/harvest data/fiches/champs.csv data/fiches/criteres.csv data/fiches/attendus.csv data/fiches/identite.csv data/fiches/frais.csv data/fiches/contact.csv data/fiches/textes.csv.gz; cut -d, -f1,2 data/fiches/etat.csv 2>/dev/null || true; cut -d, -f1,3 data/jpo/sites/etat.csv 2>/dev/null || true; cut -d, -f1,3,5 data/jpo/concours/etat.csv 2>/dev/null || true; } | sha256sum | cut -d' ' -f1 )
-          if [ -f data/fingerprint.txt ] && [ "$(cat data/fingerprint.txt)" = "$fp" ]; then
-            if [ -f data/entrepot.json ]; then
-              echo "SIES exports and pipeline unchanged since the last published warehouse"; exit 0
-            fi
-            # sprint A5.2: unchanged inputs but no pointer yet (the first run after step 1): publish the COMMITTED databases,
-            # never this identical rebuild (its bytes differ: it would grow the history by 115 MB for nothing)
-            echo "unchanged inputs, no pointer: publishing the committed databases"
-            git checkout -- data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb data/verification
-          else
-            echo "$fp" > data/fingerprint.txt
-            bash scripts/harvest_fingerprint.sh > data/harvest_fingerprint.txt
+          if [ -f data/fingerprint.txt ] && [ "$(cat data/fingerprint.txt)" = "$fp" ] && [ -f data/entrepot.json ]; then
+            echo "SIES exports and pipeline unchanged since the last published warehouse"; exit 0
           fi
-          # sprint A5.2: the three databases are also published as the assets of one release, and the pointer
-          # data/entrepot.json (tag + each file's SHA-256 and size) is committed with them; « entrepot.py recuperer » brings
-          # them back digest-checked. Published BEFORE the commit: a pointer is never committed without its release.
+          echo "$fp" > data/fingerprint.txt
+          bash scripts/harvest_fingerprint.sh > data/harvest_fingerprint.txt
+          # sprint A5.2: the three databases are published as the assets of one release; only the pointer data/entrepot.json
+          # (tag + each file's SHA-256 and size) is committed (step 2, owner 2026-12-08: the databases left git; the history
+          # keeps the old ones, never rewritten). « entrepot.py recuperer » brings them back digest-checked. Published BEFORE
+          # the commit: a pointer is never committed without its release.
           python scripts/entrepot.py publier
           python scripts/entrepot.py verifier
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/suptracker.duckdb data/rapport_textes.duckdb data/sources_brutes.duckdb data/verification data/fingerprint.txt data/harvest_fingerprint.txt data/entrepot.json
+          git add data/verification data/fingerprint.txt data/harvest_fingerprint.txt data/entrepot.json
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "Refresh SIES warehouse ($(date -u +%Y-%m-%d))"
           bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile

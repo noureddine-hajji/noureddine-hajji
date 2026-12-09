@@ -1,3 +1,6 @@
 {
+  "git": {
+    "deploymentEnabled": false
+  },
   "ignoreCommand": "bash vercel_ignore.sh"
 }
