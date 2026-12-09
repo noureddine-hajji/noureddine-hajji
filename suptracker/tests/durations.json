@@ -99,6 +99,7 @@
  "tests/test_robustesse.py": 114,
  "tests/test_robustesse_diagnostics.py": 7,
  "tests/test_robustesse_emprunts.py": 2,
+ "tests/test_robustesse_facteur.py": 600,
  "tests/test_robustesse_formations.py": 249,
  "tests/test_robustesse_mutants_1.py": 765,
  "tests/test_robustesse_mutants_2.py": 473,

@@ -16,6 +16,7 @@ from pathlib import Path
 from . import robustesse as RJ
 from . import robustesse_diagnostics as RD
 from . import robustesse_indices as RI
+from . import robustesse_facteur as RFA
 from . import robustesse_regle38 as R38
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
@@ -289,7 +290,13 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "classer les formations sans chiffre propre : écoles, emprunt des BTS, lecture par les métiers"),
                      ("5", "8 décembre 2026", "docs/robustesse/preenregistrement-v5.md",
                       "daa3841cc469046e523208645be0244ad1d7f5789df56a89ebd212a38c098325",
-                      "le module de demande du backtest T1-p, gelé avant l'effet minimal détectable"))
+                      "le module de demande du backtest T1-p, gelé avant l'effet minimal détectable"),
+                     ("6", "9 décembre 2026", "docs/robustesse/preenregistrement-v6.md",
+                      "71b02cf3d538dc492de17e4b6ffde527de05feaf660bba85d287f8419986b4d3",
+                      "les poids du classement 3.8 sans salaire publié, et un test de stabilité refait sur de nouvelles données"),
+                     ("7", "9 décembre 2026", "docs/robustesse/preenregistrement-v7.md",
+                      "847e9ff91f1919bd3baaad3b17decc388cfec4dd653986c262611ab6568e13e2",
+                      "le modèle commun d'exposition à l'IA, précisé avant son calcul"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -453,6 +460,54 @@ rangs, sur 100, sont à plus de {round(100 * RI.ECART_RANG)} points l'un de l'au
 OCDE (2026), Eloundou et al. (2024, fichier des auteurs, licence MIT), Felten, Raj et Seamans (2021), LIFT (2026).</p></details>"""
 
 
+# module 3.1 (pre-registration v7), SHADOW: the common exposure factor; every figure read from r35_facteur, sentences follow them
+def facteur_html() -> str:
+    r = RFA.stored()
+    if r and r.get("a_refaire"):
+        return ("<h3>Une exposition commune aux cinq mesures</h3>\n<p>Ce modèle est calculé une fois, à part : le calcul prend "
+                "plusieurs heures. Le dernier calcul publié porte sur d'autres données que celles du site. Il est à refaire : aucun "
+                "chiffre n'est donc affiché ici.</p>")
+    if not r or r.get("absent") or not r.get("critere"):
+        return ""
+    lab = RI.LABELS
+    lo, hi = RFA.ACCEPTE
+    rows = "".join(
+        f'<tr><th scope="row" data-label="Mesure">{esc(lab[q])}</th>'
+        f'<td data-label="Poids mesuré">{fr(r["poids"][q]["charge"])}</td>'
+        f'<td data-label="Intervalle à 90 %">{fr(r["poids"][q]["ic90"][0])} à {fr(r["poids"][q]["ic90"][1])}</td>'
+        f'<td data-label="Retrouvée sans elle">{pct(r["critere"][q]["couverture"]) if r["critere"][q]["couverture"] is not None else "—"}'
+        f' sur {nb(r["critere"][q]["groupes"])} groupes</td></tr>' for q in RFA.INDICES if q in r["poids"])
+    sans = [q for q in RFA.INDICES if (r["poids"].get(q) or {}).get("sans_poids")]
+    hors = [q for q in RFA.INDICES if r["critere"][q]["couverture"] is None or not lo <= r["critere"][q]["couverture"] <= hi]
+    sans_p = (f"<p>Sans poids mesurable : {', '.join(esc(lab[q]) for q in sans)}. Son intervalle contient zéro.</p>" if sans else
+              "<p>Chaque mesure a un poids mesurable : aucun intervalle ne contient zéro.</p>")
+    neg = [q for q in RFA.INDICES if (r["poids"].get(q) or {}).get("ic90") and r["poids"][q]["ic90"][1] < 0]
+    if neg:
+        sans_p += (f"<p>Le poids de la mesure « {' », « '.join(esc(lab[q]) for q in neg)} » est négatif : elle va en sens inverse de "
+                   "l'exposition commune. Elle classe plus haut les métiers que les autres classent plus bas.</p>")
+    if r["accepte"]:
+        verdict = (f"<p>Le modèle passe son critère : sans chacune des mesures, les autres la retrouvent pour {pct(lo)} à "
+                   f"{pct(hi)} des groupes. Il reste calculé à côté : aucun niveau affiché ne change.</p>")
+    else:
+        verdict = (f"<p>Le modèle ne passe pas son critère. Il faudrait que chaque mesure soit retrouvée pour {pct(lo)} à "
+                   f"{pct(hi)} des groupes. Ce n'est pas le cas pour : {', '.join(esc(lab[q]) for q in hors)}.</p>"
+                   "<p>L'exposition reste donc celle de l'OIT seule, comme prévu par le pré-enregistrement.</p>")
+    return f"""<h3>Une exposition commune aux cinq mesures</h3>
+<p>Le cahier des charges demande une seule exposition à l'IA, tirée de plusieurs mesures. Nous supposons que chaque mesure suit
+une même exposition cachée, plus ses propres erreurs. Les mesures notées par un modèle de langage partagent une erreur commune.</p>
+<p>Ce modèle est calculé sur {nb(r['groupes'])} groupes de métiers, ceux qui ont au moins deux mesures. Son poids, pour chaque
+mesure, dit à quel point elle suit l'exposition commune.</p>
+{sans_p}
+{verdict}
+<details class="more-card"><summary>Le poids de chaque mesure et le test</summary>
+<p>Le test retire une mesure à la fois. Il prédit sa valeur à partir des quatre autres, avec une marge qui devrait la contenir
+huit fois sur dix. La dernière colonne donne la part des groupes où c'est le cas.</p>
+<table class="stack"><thead><tr class="stack-head"><th scope="col">Mesure</th><th scope="col">Poids mesuré</th>
+<th scope="col">Intervalle à 90 %</th><th scope="col">Retrouvée sans elle</th></tr></thead><tbody>{rows}</tbody></table>
+<p class="muted small">Modèle à un facteur, maximum de vraisemblance, {nb(r['reechantillonnages'])} rééchantillonnages des groupes
+(graine {r['graine']}). Règles fixées avant le calcul : pré-enregistrement 7.</p></details>"""
+
+
 # rule 3.8 of the specification (pre-registration v3), SHADOW: every figure read from r38_ombre, sentences follow the figures
 R38_MOTS = {"tres_robuste": "Très robuste", "robuste": "Robuste", "moyenne": "Dans la moyenne", "plus_exposee": "Plus exposée",
             "tres_exposee": "Très exposée", "entre": "Entre deux niveaux"}
@@ -500,16 +555,30 @@ def regle38_html() -> str:
     cphr = " ; ".join(f"{noms[k.split('_')[0]]} et {noms[k.split('_')[1]]} : {fr(v)}" for k, v in corr.items() if v is not None)
     fusion = ("Deux critères disent presque la même chose : le classement devrait les réunir." if r["fusion"] else
               f"Aucune paire ne dépasse {fr(R38.CORR_FUSION, 1)} : les trois critères restent séparés.")
-    t3 = r.get("t3") or {}
-    t3_txt = ""
-    if t3:
+    def t3_para(t3: dict, conf: bool) -> str:
         verdict = ("La nouvelle règle passe ce test." if t3["critere"] else
-                   "La nouvelle règle ne passe pas encore ce test : trop de formations changent de niveau quand on change les poids.")
+                   "La nouvelle règle ne passe pas ce test : trop de formations changent de niveau quand on change les poids.")
         mes = (f" Pour chaque tirage, le niveau le plus probable est lu sur {nb(t3['tirages_mesure'])} tirages des chiffres de la "
                f"formation, toujours les mêmes." if t3.get("tirages_mesure") else "")
-        t3_txt = (f"<p>Avec les poids tirés au hasard {nb(t3['tirages'])} fois, {pct(t3['meme_classe'])} des formations gardent "
-                  f"leur niveau le plus probable et {pct(t3['deux_classes'])} changent de deux niveaux ou plus.{mes} Il en "
-                  f"faudrait au moins {pct(R38.T3_SAME)} au même niveau. {verdict}</p>")
+        if conf:
+            parts = [f"« {esc(a)} »" for a in t3.get("millesimes") or []]
+            if t3.get("promos"):
+                parts.append(f"la promotion {esc(max(t3['promos']))}")
+            new = " et ".join(parts)
+            tete = ("Test confirmatoire, celui que le pré-enregistrement 6 prévoyait : de nouveaux tirages, sur des données "
+                    f"d'insertion parues après lui{' (' + new + ')' if new else ''}.")
+        else:
+            tete = ("Test exploratoire : les poids ont été corrigés après avoir vu un premier résultat, sur ces mêmes données."
+                    if not r.get("t3_confirmatoire") else
+                    "Test exploratoire, gardé tel qu'il a été mesuré sur les données du dépôt : les poids avaient été corrigés "
+                    "après un premier résultat.")
+        suite = ("" if conf or r.get("t3_confirmatoire") else
+                 " Le test qui compte sera refait sur les prochaines données d'insertion, avec de nouveaux tirages.")
+        return (f"<p>{tete} Avec les poids tirés au hasard {nb(t3['tirages'])} fois, {pct(t3['meme_classe'])} des formations "
+                f"gardent leur niveau le plus probable et {pct(t3['deux_classes'])} changent de deux niveaux ou plus.{mes} Il en "
+                f"faudrait au moins {pct(R38.T3_SAME)} au même niveau. {verdict}{suite}</p>")
+
+    t3_txt = "".join(t3_para(x, conf) for x, conf in ((r.get("t3_confirmatoire"), True), (r.get("t3"), False)) if x)
     k = r.get("plancher_abaisse", 0)
     plancher = ("Le veto les classe déjà plus bas : ce plancher ne change le niveau d'aucune." if not k else
                 f"Ce plancher abaisse le niveau de {nb(k)} d'entre elles.")
@@ -537,7 +606,7 @@ def regle38_html() -> str:
 <p>Le cahier des charges demande de classer une formation sur trois critères, avec des données publiques :</p>
 <ul><li>l'emploi stable après la formation ({pct(R38.W['c1'])} du poids) ;</li>
 <li>le salaire ({pct(R38.W['c2'])}), sauf pour les BTS et les BUT, faute de salaire publié : les deux autres critères
-pèsent alors 2/3 et 1/3 ;</li>
+pèsent alors autant l'un que l'autre ;</li>
 <li>l'éventail des métiers proches où l'on peut changer de voie ({pct(R38.W['c3'])}).</li></ul>
 <p>Une formation est jugée pour tous ceux qui y entrent, pas seulement pour ses diplômés.</p>
 <p>Cette règle est calculée à côté du calcul actuel. Elle ne change aucun niveau affiché.</p>
@@ -870,6 +939,7 @@ et l'IA n'en est pas la seule cause.</p>
 {etudes_html()}
 {diagnostics_html()}
 {indices_html()}
+{facteur_html()}
 {regle38_html()}
 {emprunts_html()}
 {t1p_html()}

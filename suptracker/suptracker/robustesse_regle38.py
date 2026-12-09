@@ -26,7 +26,7 @@ import json
 import math
 from pathlib import Path
 
-VERSION = "rm3"                        # the shadow model's own version (pre-registration v3)
+VERSION = "rm6"                        # the shadow model's own version (pre-registration v3, amended by v6)
 SEED = 2027
 N_DRAWS = 10_000                       # v3 5: 10,000 joint draws per formation
 N_T3 = 5_000                           # v3 8: T3 keeps version 0's 5,000 draws
@@ -35,7 +35,11 @@ N_T3_MESURE = 500                      # T3: the most probable class under each 
 CV_T3 = 0.25                           # v3 8: coefficient of variation of the largest weight
 T3_SAME, T3_TWO = 0.90, 0.01           # v3 8: same class >= 90 %, two classes or more <= 1 %
 W = {"c1": 0.50, "c2": 0.25, "c3": 0.25}
-W_SANS_C2 = {"c1": 2 / 3, "c3": 1 / 3}  # v3 4.1: the BTS (and, declared, the BUT) have no criterion 2
+W_SANS_C2 = {"c1": 0.50, "c3": 0.50}   # v6 2: without criterion 2 (BTS, BUT), 0.50 / 0.50 (v3 gave 2/3 and 1/3: C1 alone sat
+                                       # 0.003 under λ, so the class turned with the slightest weight draw)
+SEED_T3_CONF = 2028                    # v6 4: the confirmatory T3 draws anew
+DEPOT_INSERJEUNES = ("cumul 2023-2024",)   # v6 4: the insertion data seen when v6 was deposited (9 December 2026)
+DEPOT_INSERSUP = 2024                  # v6 4: the latest InserSup class then
 LAMBDA = 0.67
 AFFICHE = 0.70                         # a class is shown alone from this probability
 AFFICHE_SENS = (0.60, 0.70, 0.80)      # v3 5: sensitivity of that threshold, published
@@ -83,7 +87,7 @@ ECARTS = (
     ("licence_universite", "InserSup ne publie l'insertion des diplômés de licence générale que pour l'université entière, toutes "
      "disciplines confondues : la sortie « diplômé » d'une licence lit ce chiffre, pas celui de sa discipline."),
     ("but_sans_salaire", "InserSup ne publie aucun salaire du BUT : le critère 2 est retiré pour les BUT comme pour les BTS, "
-     "et les poids deviennent 2/3 et 1/3."),
+     "et les deux autres pèsent autant l'un que l'autre (pré-enregistrement 6)."),
     ("but_poursuites", "Les poursuites publiées après un BUT (master, école de commerce, école d'ingénieurs) sont comptées avec les "
      "masters ; le reste des poursuites avec les licences professionnelles."),
     ("non_diplomes_salaire", "Le Céreq ne publie que la médiane du revenu des non-diplômés (temps partiel compris) : leur part "
@@ -836,7 +840,44 @@ def t3(np, sp: dict, prof: dict, res: dict | None = None, draws: int = N_T3, mes
     return res_
 
 
-def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws: int = N_DRAWS, geles="module") -> dict:
+def _fin(label) -> int | None:
+    """The last year a label prints (« cumul 2023-2024 » -> 2024, « 2025 » -> 2025), None without one."""
+    import re
+    ys = re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", str(label or ""))
+    return int(ys[-1]) if ys else None
+
+
+def t3_statut(inserjeunes: list, promos: list) -> str:
+    """v6 4: T3 is confirmatory on the first warehouse whose insertion data are NEWER than v6's deposit (an Inserjeunes vintage
+    ending after « cumul 2023-2024 », or an InserSup class after 2024), exploratory otherwise: the same data, missing data or
+    older data are not new (Codex, PR #194)."""
+    depot_ij = max(_fin(a) for a in DEPOT_INSERJEUNES)
+    ij = [y for y in (_fin(a) for a in inserjeunes) if y is not None]
+    years = [y for y in (_fin(p) for p in promos) if y is not None]
+    new = (bool(ij) and max(ij) > depot_ij) or (bool(years) and max(years) > DEPOT_INSERSUP)
+    return "confirmatoire" if new else "exploratoire"
+
+
+def t3_blocs(statut: str, prev: dict | None, calc) -> tuple:
+    """v6 4: (exploratory T3, confirmatory T3). The exploratory one is measured on the deposit's data (seed 2027) and stays
+    published once the data are new; the confirmatory one is the FIRST computed on new data (seed 2028), never recomputed by a
+    later warehouse. `prev`: the block stored by the previous build of the same version; `calc(seed)`: the T3 on this warehouse."""
+    prev = prev if (prev or {}).get("version") == VERSION else {}
+    exp = (prev or {}).get("t3")
+    exp = exp if (exp or {}).get("statut") == "exploratoire" else None
+    conf = (prev or {}).get("t3_confirmatoire")
+    conf = conf if (conf or {}).get("statut") == "confirmatoire" else None
+    if statut == "exploratoire":
+        r = calc(SEED)
+        exp = dict(r, statut="exploratoire") if r else r
+    elif conf is None:
+        r = calc(SEED_T3_CONF)
+        conf = dict(r, statut="confirmatoire") if r else None
+    return exp, conf
+
+
+def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws: int = N_DRAWS, geles="module",
+            prev: dict | None = None) -> dict:
     """The whole shadow result (one JSON block). `geles`: the frozen profiles ("module" = PROFILS_GELES; None = classify with the
     profiles computed on this warehouse, a red team's crafted data)."""
     sp, thr, opt = specs(con, omega, rome_zip)
@@ -865,6 +906,12 @@ def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws
     # redundancy and the geometric control, on the base formations' central values (v3 4.3)
     base_sp, _, _ = specs(con, omega, rome_zip, PROMOS_BASE)
     cen = centrals(np, base_sp)
+    ij_ = [a for (a,) in con.execute("SELECT DISTINCT annee FROM core.inserjeunes_bts WHERE annee IS NOT NULL ORDER BY 1").fetchall()]
+    pr_ = [str(p) for (p,) in con.execute("SELECT DISTINCT promo FROM core.insersup WHERE promo IS NOT NULL ORDER BY 1").fetchall()]
+    statut = t3_statut(ij_, pr_)
+    t3x, t3c = t3_blocs(statut, prev, lambda seed: t3(np, sp, prof, res, seed=seed))
+    if t3c is not None and "millesimes" not in t3c:
+        t3c = dict(t3c, millesimes=ij_, promos=pr_)       # the new data it was read on, printed
     corr = {}
     for a, b in (("c1", "c2"), ("c1", "c3"), ("c2", "c3")):
         pairs = [(v[a], v[b]) for v in cen.values() if a in v and b in v]
@@ -889,7 +936,8 @@ def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws
         "plancher_abaisse": sum(1 for r in res.values() if r["abaisse"]),
         "sensibilite_affichage": sens, "sensibilite_largeur": largeur_sens(sp, res, res_l), "correlations": corr, "fusion": fusion,
         "paires": ordered_pairs(np, [r["dist"] for r in res.values()]),
-        "t3": t3(np, sp, prof, res), "croise": dict(sorted(croise.items())),
+        "t3": t3x, "t3_confirmatoire": t3c, "t3_statut": statut,
+        "croise": dict(sorted(croise.items())),
         "metiers_o": len(opt), "ecarts": [k for k, _ in ECARTS],
         # the BTS base reads the Inserjeunes vintage(s) of the warehouse, not the 2019-2021 classes (gap bts_base_millesime; Codex)
         "base_bts_millesimes": [a for (a,) in con.execute(
@@ -951,7 +999,8 @@ def build(con, textes: Path | None, omega: dict, rome_zip: Path, draws: int = N_
     import numpy as np
     have = {t for (t,) in con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'core'").fetchall()}
     absent = [t for t in NEEDED if t not in have] + ([] if rome_zip.exists() else [rome_zip.name])
-    res = {"version": VERSION, "absent": absent} if absent else compute(np, con, omega, rome_zip, old_levels(textes, con), draws)
+    res = {"version": VERSION, "absent": absent} if absent else compute(np, con, omega, rome_zip, old_levels(textes, con), draws,
+                                                                       prev=previous(textes))
     detail = {k: res.pop(k) for k in ("formations_detail", "metiers_detail") if k in res}
     blob = json.dumps(res, ensure_ascii=False, sort_keys=True)
     packed = zlib.compress(json.dumps(detail, ensure_ascii=False, sort_keys=True).encode(), 9)
@@ -999,6 +1048,24 @@ def _read(table: str, con=None):
     except Exception:  # noqa: BLE001
         return None
     return row[0] if row else None
+
+
+def previous(textes: Path | None) -> dict | None:
+    """The block the previous build stored beside the warehouse (v6 4: the published T3 measures are kept, never redrawn)."""
+    if textes is None or not Path(textes).exists():
+        return None
+    import duckdb
+    try:
+        c = duckdb.connect(str(textes), read_only=True)
+    except Exception:
+        return None
+    try:
+        row = c.execute("SELECT data FROM r38_ombre WHERE cle = ?", [f"regle38_{VERSION}"]).fetchone()
+    except Exception:
+        row = None
+    finally:
+        c.close()
+    return json.loads(row[0]) if row else None
 
 
 def stored(con=None) -> dict | None:
