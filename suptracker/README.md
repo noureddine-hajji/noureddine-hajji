@@ -4167,6 +4167,41 @@ with no block at all (FCIL, literary CPGE, titres professionnels without a usabl
 readings on crafted jobs and formations, the payload, every page renderer, escaped, sentences under 30 words; real: every unscored block
 has a known reason, none for a scored one), with their mutants.
 
+## Robustesse 2035: the Dares observed employment settles the two demand sources (owner, 2026-12-09, model 2027.4 / 2027.10-f)
+
+74 jobs had no level because Cedefop and « Les métiers en 2030 » disagree (agreement under 0.4). The owner chose to settle them with
+the employment the Dares OBSERVED, for these jobs only, with a degraded confidence said on every page.
+
+- **Rule** (`robustesse.arbitrages`, run at build before LIFT): the job's FAP-2021 families (every family of its ROME codes, every
+  qualification), their summed employment from the Dares series (read only through `robustesse_t1.portraits`), growth = mean of the
+  three latest years / mean of the same three years ten years earlier (2012-2014 → 2022-2024 today). The growth, the Cedefop term and
+  the Métiers 2030 term are RANKED (0-1, ties averaged) among the jobs having all three; the source whose rank is nearer the observed
+  one by at least 0.10 is kept with BMO, the other left out of the demand (S3 too when Cedefop is kept); the demand agreement is set to
+  0.4 and the confidence reads « réduite ». No family, no series, or a margin under 0.10: « données insuffisantes » as before.
+- **Measured on the warehouse of this PR (with the 59 owner-checked links below):** 76 jobs disagree, 72 settled (25 keep Cedefop,
+  47 Métiers 2030), 4 stay without a level (margin under 0.10); 1,010 of 1,124 jobs leveled (882 before this PR). The families are
+  the 228-level parents of the ROME codes' 341-level families (`fap228`, Codex): reading the 341 codes left out families such as
+  « R4X90b ». Latest campaign: 13,394 of 14,252 formations leveled; every EFTS (the DE Éducateur de jeunes enfants is now settled).
+- **Said:** the job card (« Confiance réduite. … Nous avons gardé celle du Cedefop, qui va dans le sens de l'emploi observé par la
+  Dares : +12 % d'emploi entre 2012-2014 et 2022-2024. L'autre source est écartée. », the left-out row marked « écartée »), the job
+  tile (« confiance réduite »), a formation's main jobs (« , confiance réduite ») and the method page (counts measured at build,
+  `r35_validation` « arbitrage_dares »: past employment does not predict future employment, it only settles).
+- Red team RB16: an independent re-derivation of the window, growth, ranks, margin and choice on crafted jobs; the demand without
+  the left-out source; « réduite » only for a shown arbitrated job; the card, tile and hostile fields; real mode re-reads every
+  arbitrated job's growth from the Dares series and its choice from its stored ranks. 13 mutants.
+
+### The 59 jobs linked by their name, checked by the owner (2026-12-09)
+
+`data/sources/Metiers.xlsx` lists the 59 jobs whose Onisep sheet gives no ROME code and that were linked by their NAME; the owner
+answered « Oui » on every row, often with the ROME code to use. `nomenclatures.TITLE_LINKS_CHECKED` copies those decisions (method
+`nom_verifie`: « retrouvé par le nom … puis vérifié à la main », still « moins sûr », half weight in the observed-links confidence).
+Codes = the owner's comment, else the row's proposal. A ROME 4.0 sheet the Dares tables do not link yet (K1722, K1214, K1223, D1248,
+M1506, G1213, K2320, K1308, N4108, D1415, B1814, H1237) is replaced by its sheet of attachment (France Travail's `code_rome_parent`),
+and the job page says so; « 05M20 » (not a ROME code) is dropped; MET.60's former « homonyme » override gives way to the owner's Oui.
+Measured on a copy of the warehouse (Dares rule applied in both runs): 56 more jobs leveled (1,004 of 1,124, 948 before), no job
+loses its level; formations: none gains or loses a level, 1,771 of 21,684 leveled change level (the levels are placed among the
+scored outlets). Red team N9 re-reads the workbook and compares it with the table (5 mutants); N8 checks the method and its note.
+
 ## Robustesse 2035: diagnostics and stability of the current model (remodel phase 1, owner, 2026-12-06)
 
 The owner launched the remodel of Robustesse 2035 from its specification. Phase 1 measures the model published today (2027.3 /

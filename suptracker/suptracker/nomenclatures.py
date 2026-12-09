@@ -221,8 +221,6 @@ TITLE_LINK_OVERRIDES = {
     "MET.752": ("I1308", "l'énergéticien de la fiche Onisep est un conducteur de chaufferie ; « énergéticien » et « conducteur "
                          "de chaufferie » sont des appellations de cette fiche ROME"),
     "MET.301": ("K1405", "même corps diplomatique que « diplomate » et « ambassadeur », que l'Onisep relie à cette fiche ROME"),
-    "MET.60": (None, "les intitulés trouvés sont des homonymes (flux logistiques, bien-être) ; le ROME 4.0 classe ce métier "
-                     "dans une fiche que les tables de la Dares ne relient pas encore"),
     # Owner-confirmed (2026-11-20): jobs with no Onisep ROME code and no exact title anywhere, whose ROME 4.0 sheet is a new
     # one the Dares tables do not link yet; the nearest linked sheet, by analogy (several codes = every one shown)
     "MET.942": (("H3402", "H3403"), "le répertoire de France Travail range « technicien traitement de surface » et « technicien "
@@ -238,6 +236,85 @@ TITLE_LINK_OVERRIDES = {
                          "« conseiller énergie habitat » (F1114) n'est pas encore reliée par la Dares"),
     "MET.7984": ("L1302", "le répertoire de France Travail range « chargé de postproduction » dans cette fiche (écrit sans trait "
                           "d'union, d'où l'absence de lien par le nom)"),
+}
+
+# Owner-checked (2026-12-09, data/sources/Metiers.xlsx, « Oui » on every row): the 59 jobs whose Onisep sheet gives no ROME
+# code and whose NAME contains a ROME 4.0 appellation, each with the sheet kept at the review (method "nom_verifie", shown
+# « moins sûr »). A ROME 4.0 sheet the Dares tables do not link yet is replaced by its own sheet of attachment (the note says
+# so); « 05M20 » (MET.341) is not a ROME code and is left out. The owner's MET.60 « homonyme » of 2026-11-06 is replaced.
+TITLE_LINKS_CHECKED = {
+    'MET.7986': ('M1602', None),          # agent/e administratif/ive des finances publiques
+    'MET.8308': ('K1903', None),          # agent/e chargé/e des poursuites judiciaires et du contentieu
+    'MET.137': ('M1707',  # agent/e de développement sportif
+        "la fiche ROME 4.0 G1213 « Chargé / Chargée de développement d'activités sportives » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.8312': ('K1303',  # agent/e territorial/e spécialisé/e des écoles maternelles
+        "la fiche ROME 4.0 K1308 « Agent territorial spécialisé / Agente territoriale spécialisée des écoles maternelles (ATSEM) » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.8262': ('M1802', None),          # analyste SOC
+    'MET.8263': ('M1802', None),          # architecte en cybersécurité
+    'MET.8183': ('D1408', None),          # assistant/e de régulation médicale
+    'MET.616': ('A1303', None),           # chargé/e d'études en valorisation agricole des déchets
+    'MET.715': ('K2402', None),           # chargé/e de recherche en acoustique musicale
+    'MET.485': ('K2306',  # chargé/e de recherche et développement déchets
+        "la fiche ROME 4.0 K2320 « Chargé / Chargée du traitement des déchets » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.284': ('H1206', None),           # chargé/e de valorisation de la recherche
+    'MET.8190': ('N4102',  # chauffeur/euse accompagnateur/trice de personnes à mobilité 
+        "la fiche ROME 4.0 N4108 « Conducteur accompagnateur / Conductrice accompagnatrice de personnes à mobilité réduite » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.302': ('F1106', None),           # chef/fe de projet éolien
+    'MET.858': ('H1206', None),           # chef/fe de projet packaging (conditionnement)
+    'MET.367': ('H1302', None),           # chef/fe de projet sites et sols pollués
+    'MET.350': ('K2306', None),           # chef/fe de station de traitement des eaux
+    'MET.8214': (('D1402', 'D1401'),  # commercial/e (relation clientèle et réseaux)
+        "la fiche ROME 4.0 D1415 « Chargé / Chargée de relation client » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.8083': ('N1202', None),          # commercial/e transport
+    'MET.239': ('H1204', None),           # concepteur/trice designer packaging (emballage)
+    'MET.8222': ('H1204', None),          # concepteur/trice numérique en bijouterie-joaillerie
+    'MET.774': ('A1303', None),           # conseiller/ère en environnement
+    'MET.341': ('K1205',  # conseiller/ère en génétique
+        "la fiche ROME 4.0 K1214 « Conseiller / Conseillère en génétique » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.8224': ('B1805', None),          # designer/euse en bijouterie, joaillerie
+    'MET.8092': ('B1805',  # directeur/trice de collection de mode
+        "la fiche ROME 4.0 B1814 « Directeur / Directrice de collection » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.60': ('F1106', None),            # économe de flux
+    'MET.357': ('I1301', None),           # électromécanicien/ne en remontées mécaniques
+    'MET.937': ('G1204', None),           # enseignant/e en activité physique adaptée
+    'MET.118': ('K2111', None),           # formateur/trice technique en agroéquipement
+    'MET.958': (('N1301', 'N1303'), None),  # gestionnaire de flux reverse logistic (logistique inversée)
+    'MET.488': ('F1106', None),           # ingénieur/e combustion et brûleurs
+    'MET.633': ('H1206', None),           # ingénieur/e éco-concepteur/trice
+    'MET.894': ('H1206',  # ingénieur/e en énergie solaire
+        "la fiche ROME 4.0 H1237 « Ingénieur / Ingénieure énergies renouvelables » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.725': ('H1206',  # ingénieur/e fluides, énergies, réseaux, environnement
+        "la fiche ROME 4.0 H1237 « Ingénieur / Ingénieure énergies renouvelables » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.222': ('M1202', None),           # inspecteur/trice de banque
+    'MET.8098': ('K1502', None),          # inspecteur/trice de l'action sanitaire et sociale
+    'MET.8197': ('K1801', None),          # job coach (conseiller/ère en emploi accompagné)
+    'MET.1192': ('K1903', None),          # juriste droit des affaires
+    'MET.8213': ('K1903', None),          # juriste gestion d’actifs
+    'MET.114': ('E1108', None),           # localisateur/trice
+    'MET.7996': ('M1302', None),          # manager/euse d'unité opérationnelle
+    'MET.7995': ('M1503',  # manager/euse de proximité
+        "la fiche ROME 4.0 M1506 « Manager de proximité » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.1266': ('K1702', None),          # officier/ère de sapeur-pompier
+    'MET.8257': ('K1703', None),          # officier/ère expert/e imagerie
+    'MET.8311': ('N2102', None),          # pilote d'avion bombardier d'eau
+    'MET.8228': ('N2204', None),          # pilote de drone
+    'MET.8283': ('N2204', None),          # pilote de drone (armée)
+    'MET.8285': ('N4102',  # plongeur/euse démineur/euse
+        "la fiche ROME 4.0 K1722 « Plongeur démineur / Plongeuse démineuse militaire dans les fonds marins » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.8111': ('H1402', None),          # responsable de bureau d'études et/ou des méthodes (textile)
+    'MET.486': ('H1206', None),           # responsable de plateforme biotechnologique
+    'MET.758': ('C1302', None),           # responsable du back-office (service d'appui)
+    'MET.8068': ('H1404', None),          # technicien/ne de bureau d'études et/ou des méthodes (mode)
+    'MET.732': ('I1603', None),           # technicien/ne démonstrateur/trice en matériel agricole
+    'MET.8310': ('K1203',  # technicien/ne du ministère de la justice
+        "la fiche ROME 4.0 K1223 « Technicien / Technicienne de l'administration pénitentiaire » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.642': ('A1301', None),           # technicien/ne en expérimentation et production végétales
+    'MET.384': ('H1404', None),           # technicien/ne packaging
+    'MET.777': ('H2701', None),           # technicien/ne pétrolier/ère
+    'MET.8196': ('E1108', None),          # transcripteur/trice-adaptateur/trice
+    'MET.8203': ('D1214',  # vendeur/euse de matériel médical, paramédical
+        "la fiche ROME 4.0 D1248 « Conseiller / Conseillère en matériel médical ou paramédical » n'est pas encore reliée par la Dares : sa fiche de rattachement sert à sa place"),
+    'MET.199': ('D1407', None),           # vendeur/euse-conseil en matériel agricole
 }
 
 
@@ -277,7 +354,8 @@ def title_links(jobs: dict, own: dict, usable: set, dares: dict, appellations: d
 
     jobs: met_id -> its labels (name, masculine, feminine, synonyms); own: met_id -> Onisep ROME codes. A label equal
     to a Dares job title gives that title's ROME codes; only when no label does, a label equal to a France Travail
-    appellation gives its code; TITLE_LINK_OVERRIDES (owner-confirmed) replaces or removes a homonym's link. Returns
+    appellation gives its code; TITLE_LINK_OVERRIDES (owner-confirmed) replaces or removes a homonym's link and
+    TITLE_LINKS_CHECKED (owner-checked name links, method "nom_verifie") sets the sheet kept at the review. Returns
     (met_id, rome, method, reason) rows and, per method, its check on the jobs whose
     Onisep code is known: (method, jobs matched, jobs whose matched codes include an Onisep code)."""
     rows, check = [], []
@@ -297,6 +375,10 @@ def title_links(jobs: dict, own: dict, usable: set, dares: dict, appellations: d
             for rome in override_codes(codes):
                 if rome in usable:
                     rows.append((mid, rome, "analogie", why))
+            continue
+        if mid in TITLE_LINKS_CHECKED:                 # owner-checked name link (2026-12-09)
+            codes, why = TITLE_LINKS_CHECKED[mid]
+            rows += [(mid, rome, "nom_verifie", why) for rome in override_codes(codes) if rome in usable]
             continue
         for method, index in zip(METHODS, (dares, appellations)):
             found = set().union(*[index.get(fold(x), set()) for x in labels]) if labels else set()
@@ -417,10 +499,12 @@ def for_romes(con, romes: list[str]) -> list[dict]:
     qlab = dict(con.execute("SELECT qualif, libelle FROM core.nomen_qualif").fetchall())
     title = dict(con.execute(f"SELECT rome, intitule FROM core.nomen_rome WHERE rome IN ({q})", romes).fetchall())
     f21 = {}
-    for rome, fap, lib, f86, l86, qual in con.execute(f"""
-            SELECT r.rome, r.fap341, f.lib341, f.fap86, f.lib86, r.qualif FROM core.nomen_rome_fap2021 r
+    for rome, fap, lib, f86, l86, f228, qual in con.execute(f"""
+            SELECT r.rome, r.fap341, f.lib341, f.fap86, f.lib86, f.fap228, r.qualif FROM core.nomen_rome_fap2021 r
             LEFT JOIN core.nomen_fap2021 f USING (fap341) WHERE r.rome IN ({q})""", romes).fetchall():
-        f21.setdefault(rome, {}).setdefault(fap, {"code": fap, "libelle": lib, "fap86": f86, "libelle86": l86, "q": set()})["q"].add(qual)
+        # fap228 = the family the Dares employment series is published at (robustesse.job_fams, Codex PR #192)
+        f21.setdefault(rome, {}).setdefault(fap, {"code": fap, "libelle": lib, "fap86": f86, "libelle86": l86, "fap228": f228,
+                                                  "q": set()})["q"].add(qual)
     f09 = {}
     for rome, fap, lib, lib87, qual in con.execute(f"""
             SELECT r.rome, r.fap2009, a.libelle, b.libelle, r.qualif FROM core.nomen_rome_fap2009 r

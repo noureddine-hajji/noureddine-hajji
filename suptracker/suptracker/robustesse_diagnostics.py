@@ -94,10 +94,15 @@ def job_terms(b: dict) -> dict | None:
     c = b["composantes"]
     if c.get("exposition") is None or c.get("augmentation") is None:
         return None
+    # owner, 2026-12-09 (model 2027.4): an arbitrated job's demand left one source out (robustesse.arbitrages): so does its copy
+    drop = (b.get("arbitrage") or {}).get("source")
     return {"exp": c["exposition"], "aug": c["augmentation"],
-            "ced": RJ.norm(c.get("cedefop_taux"), "ced"), "m2030": RJ.norm(c.get("m2030_taux"), "m2030"),
+            "ced": None if drop == "m2030" else RJ.norm(c.get("cedefop_taux"), "ced"),
+            "m2030": None if drop == "cedefop" else RJ.norm(c.get("m2030_taux"), "m2030"),
             "bmo": c.get("tension"), "s2": b["scenarios"]["S2"],
-            "lignes": [(x.get("poids") or 0, x.get("exposition"), x.get("augmentation"), x.get("cedefop_postes"))
+            # the per-ISCO Cedefop values too: the correspondence draws read them (Codex, PR #192)
+            "lignes": [(x.get("poids") or 0, x.get("exposition"), x.get("augmentation"),
+                        None if drop == "m2030" else x.get("cedefop_postes"))
                        for x in b.get("isco") or []],
             "ocde_exp": (b.get("ocde") or {}).get("exposition"), "lift_centile": (b.get("lift") or {}).get("centile")}
 

@@ -54,7 +54,7 @@ from pathlib import Path
 
 from . import robustesse as RJ
 
-MODEL_VERSION = "2027.9-f"
+MODEL_VERSION = "2027.10-f"
 DIR = Path(__file__).resolve().parents[1] / "data" / "rncp"
 RNCP_ZIP, ROME_ZIP = "export-fiches-csv.zip", "rome_toutes_donnees.zip"
 W_JOBS, W_INS, W_DIV, W_COMP = 0.60, 0.10, 0.15, 0.15
@@ -914,13 +914,17 @@ def for_formation(con, cod: str) -> dict | None:
     ids = [m for m, _ in out["metiers"]["principaux"]]
     names = dict(con.execute(f"SELECT met_id, nom FROM core.onisep_metier WHERE met_id IN ({','.join('?' * len(ids))})", ids).fetchall()) if ids else {}
     jc, jp = RJ._src(con)
-    lv = {}
+    lv, arb = {}, set()
     if jc is not None and ids:
         for m, d in jc.execute(f"SELECT met_id, data FROM {jp}r35_metier WHERE met_id IN ({','.join('?' * len(ids))})", ids).fetchall():
-            lv[m] = (json.loads(d).get("repere") or {}).get("niveau")
+            jd = json.loads(d)
+            lv[m] = (jd.get("repere") or {}).get("niveau")
+            if jd.get("arbitrage") and jd.get("score"):     # owner, 2026-12-09: demand arbitrated by the Dares, said
+                arb.add(m)
     ech = RJ.echelles(con) if ids else {}          # PR R1: each job's central level, the one its own page leads with
     out["metiers"]["principaux"] = [{"id": m, "nom": names.get(m), "poids": w, "repere": lv.get(m),
-                                     "niveau": (ech.get(m) or {}).get("central")} for m, w in out["metiers"]["principaux"]]
+                                     "niveau": (ech.get(m) or {}).get("central"), "confiance_reduite": m in arb}
+                                    for m, w in out["metiers"]["principaux"]]
     if out.get("rncp") and out["rncp"].get("fiche"):
         f = c.execute(f"SELECT data FROM {p}r35_rncp WHERE fiche = ?", [out["rncp"]["fiche"]]).fetchone()
         if f:

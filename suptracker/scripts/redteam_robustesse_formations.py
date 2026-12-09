@@ -730,7 +730,9 @@ def rf7(c: Ctx):
                 bad.append(f"{k}: the API reads no block")
                 break
             exp = [{"id": m, "nom": names.get(m), "poids": w, "repere": (jobs.get(m, {}).get("repere") or {}).get("niveau"),
-                    "niveau": (ech.get(m) or {}).get("central")} for m, w in rows[k]["metiers"]["principaux"]]
+                    "niveau": (ech.get(m) or {}).get("central"),
+                    "confiance_reduite": ((jobs.get(m) or {}).get("confiance") or {}).get("niveau") == "reduite"}
+                   for m, w in rows[k]["metiers"]["principaux"]]
             fiche = (rows[k].get("rncp") or {}).get("fiche")
             if api["metiers"]["principaux"] != exp or api["score"] != rows[k]["score"] or api["repere"] != rows[k]["repere"] \
                     or (fiche and api["rncp"].get("blocs") != rn_rows[fiche]["blocs"]):
@@ -1158,7 +1160,7 @@ SOURCE_MUTANTS = [
     ("js", "comparator ignores the reorientation course name", '${esc(v.filiere || v.formation || "")}${v.complement', '${esc(v.filiere || "")}${v.complement', "RF9"),
     ("js", "comparator complement unescaped", '` · ${esc(v.complement)}` : ""}</div>`}</td>\n      ${zcol', '` · ${v.complement}` : ""}</div>`}</td>\n      ${zcol', "RF9"),
     ("js", "no comparator in Mes vœux", "${robVoeuxCard(d.voeux, (v) =>", "${(() => \"\")(d.voeux, (v) =>", "RF9"),
-    ("methode", "a version missing from the changelog", '    ("2027.3 / 2027.9-f", "28 novembre 2026",', '    ("2027.9", "28 novembre 2026",', "RF10"),
+    ("methode", "a version missing from the changelog", '    ("2027.4 / 2027.10-f", "9 décembre 2026",', '    ("2027.4", "9 décembre 2026",', "RF10"),
     ("methode", "a weight typed on the page", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "<li>Les métiers visés comptent pour 50 %.", "RF10"),
     ("methode", "a prose sentence over 30 words (tables aside)", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.",
      "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}" + " et encore" * 15 + ".", "RF10"),

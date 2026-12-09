@@ -23,6 +23,13 @@ from . import robustesse_t1 as T1
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
+    ("2027.4 / 2027.10-f", "9 décembre 2026",
+     "Le Cedefop et « Les métiers en 2030 » se contredisent parfois sur l'emploi de demain d'un métier. L'emploi réellement "
+     "observé par la Dares sur les dix dernières années départage alors les deux sources. On garde celle "
+     "qui va dans le même sens, on écarte l'autre, et la confiance est dite « réduite ». Cela ne concerne que ces métiers. "
+     "Quand l'emploi observé ne départage pas nettement les deux sources, le métier reste sans niveau. Les formations qui mènent "
+     "à ces métiers en tiennent compte. Par ailleurs, 59 métiers dont la fiche Onisep ne donne pas de code ROME sont reliés par leur "
+     "nom au répertoire de France Travail. Chaque lien a été vérifié à la main ; il reste dit « moins sûr »."),
     ("2027.3 / 2027.9-f", "28 novembre 2026",
      "Troisième contrôle de l'exposition à l'IA : l'indice du LIFT (HEC Paris), calculé fiche métier par fiche métier. Comme "
      "l'OCDE et l'usage réel, il est comparé à l'OIT par le rang du métier : il peut faire baisser la confiance, jamais changer "
@@ -149,6 +156,26 @@ def validation_html() -> str:
     return "<h3>Notre vérification avec les embauches</h3>\n" + "\n".join(f"<p>{x}</p>" for x in p)
 
 
+# owner, 2026-12-09: the jobs whose two demand sources disagree, arbitrated by the employment the Dares observed; the counts and
+# the years are read from what the build stored (r35_validation « arbitrage_dares »), never typed
+def arbitrage_html() -> str:
+    a = RJ.validation(cle="arbitrage_dares")
+    if not a or not a.get("annees_debut"):
+        return ""
+    d, f = a["annees_debut"], a["annees_fin"]
+    reste = a["desaccord"] - a["notes"]
+    return f"""<h2>Quand les deux sources sur l'emploi de demain se contredisent</h2>
+<p>Pour {nb(a["desaccord"])} métiers, le Cedefop et « Les métiers en 2030 » disent l'inverse. Nous regardons alors l'emploi
+réellement observé par la Dares dans les familles professionnelles du métier : la moyenne de {d[0]} à {d[-1]}, comparée à
+celle de {f[0]} à {f[-1]}. On compare la place du métier parmi les autres dans chaque classement. On garde la source dont le
+classement est le plus proche de l'emploi observé, avec un écart d'au moins {fr(a["marge"] * 100, 0)} points sur 100 ; l'autre
+source est écartée. La confiance du métier est alors dite « réduite ».</p>
+<p>Le départage a joué pour {nb(a["arbitres"])} métiers : {nb(a["cedefop"])} gardent le Cedefop, {nb(a["m2030"])}
+« Les métiers en 2030 ». {nb(a["notes"])} ont désormais un niveau. {nb(reste)} restent sans niveau : pas de chiffres de la
+Dares pour leurs familles, un départage trop serré, ou un autre manque de données. L'emploi passé ne prédit pas l'emploi futur.
+Il sert seulement à départager, jamais à noter un autre métier.</p>"""
+
+
 def etudes_html() -> str:
     rows = RJ.etudes()
     if not rows:
@@ -200,7 +227,8 @@ des usages où l'IA aide le travail au lieu de le faire.</li>
 de postes à pourvoir. « Les métiers en 2030 » : de {lo["m2030"][0]} à {lo["m2030"][1]}. Recrutements difficiles : de
 {lo["bmo"][0]} à {lo["bmo"][1]}.</li>
 <li>Demande = ({fr(RJ.W_CED, 1)} Cedefop + {fr(RJ.W_M2030, 1)} Métiers 2030 + {fr(RJ.W_BMO, 1)} recrutements difficiles), divisé
-par la somme des poids des sources présentes.</li>
+par la somme des poids des sources présentes. Quand le Cedefop et « Les métiers en 2030 » se contredisent, l'emploi observé par
+la Dares garde l'une des deux et écarte l'autre (voir plus bas).</li>
 <li>Score du métier = ({fr(RJ.W_IA)} IA + {fr(RJ.W_DEM)} demande) / {fr(w)}.</li>
 <li>Scénario « IA accélérée » : l'exposition est multipliée par le rapport du scénario de l'OCDE, à défaut par
 {fr(RJ.S1_EXP)}, sans dépasser 1. La part d'aide est multipliée par {fr(RJ.S1_AUG, 1)}.</li>
@@ -831,6 +859,7 @@ ce que l'IA savait faire en avril 2026. Seuls les salariés sont comptés.</p>
 métier. Ce chiffre vient de la Dares, publié par le LIFT. Il n'entre pas dans le score : c'est un fait récent, pas une prévision,
 et l'IA n'en est pas la seule cause.</p>
 {formule_html()}
+{arbitrage_html()}
 {etudes_html()}
 {diagnostics_html()}
 {indices_html()}
