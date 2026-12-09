@@ -4202,6 +4202,39 @@ Measured on a copy of the warehouse (Dares rule applied in both runs): 56 more j
 loses its level; formations: none gains or loses a level, 1,771 of 21,684 leveled change level (the levels are placed among the
 scored outlets). Red team N9 re-reads the workbook and compares it with the table (5 mutants); N8 checks the method and its note.
 
+## Robustesse 2035: engineering bachelors and national diplomas through their RNCP fiche (owner, 2026-12-09, model 2027.11-f)
+
+Two ways to give a level to formations that had none, both « moins sûr » and said on the card, the L'essentiel tile and the search card.
+
+**Engineering bachelors** (reverses the 2026-11-20 « no score on purpose »). A bachelor of an engineering school (« Formation Bac + 3 /
+4 ») borrows the engineering cycles listed by Parcoursup at the SAME address (UAI), when every one of them is scored and identical
+(`bachelor_cycle_ingenieur` in `robustesse_formation.NEIGHBOUR_RULES`). The page says « si vous y poursuivez : le passage n'est pas
+automatique » and « c'est le niveau du cycle ingénieur, pas celui de la spécialité du bachelor ». The confidence value is kept (the cycle's
+block already reads the engineering family at half weight: any further cut puts it under the 0.4 floor) and read « réduite »
+(`VOISIN_REDUITE`). Measured: every one of the 508 engineering cycles carries the same block (the national engineering family, « Robuste »,
+confidence 0.475): no school or specialty figure exists in the sources. 61 of the 77 bachelors borrow it; the 16 whose school lists no
+engineering cycle at that address keep « pas d'estimation », with that reason.
+
+**National diplomas through their RNCP fiche.** A SIES formation with no block whose diploma is a national one registered at France
+Compétences (`SIES_CERT`: BTS, certificat de spécialisation, BPJEPS, DEJEPS, DEUST, DSP, diplôme d'État sanitaire; one rule per type) reads
+the RNCP fiche of the same TYPE (`Abrege_Libelle`) and the same title (`typed_index`; a JEPS by its spécialité and mention, `jeps_key`),
+active, all with the same ROME codes, exactly as the apprenticeship offers' titles professionnels (method « certification », x 0.5, no
+filière repère, national repère placed among the formations' own scores). The type settles « Métiers de la coiffure » (one active BTS fiche
+beside a CAP and a bac pro of the same title). A title whose fiches are all inactive follows France Compétences' own « nouvelle
+certification » column (`successors`, `read_rncp` `suivantes`), never a near title: the 54 « Animation-gestion de projets dans le secteur
+sportif » CS read « Encadrement secteur sportif option multi-activités physiques ou sportives pour tous », said on the card (« la fiche
+RNCP de cet intitulé n'est plus active ») and the search card. FCIL, diplômes d'université / d'établissement, licences, CPGE and
+preparatory years are never read this way (no national fiche of their own).
+
+Measured on a copy of the warehouse: 13,555 of the 14,252 formations of the latest campaign have a level (13,394 before): 61 bachelors,
+92 « autres formations » (54 CS through a successor, 2 CS, 25 BPJEPS, 2 DEJEPS, 5 DSP, 3 DE technicien de laboratoire médical, 1 DEUST),
+8 BTS (7 Métiers de la coiffure, Édition). No other formation changes level (the borrowed and certification blocks are placed, never
+counted). With the apprenticeship offers that inherit these diplomas: 21,991 blocks with a level, 21,754 before.
+
+Red team: RF20 (own reading of the types, titles, JEPS keys and successions, crafted + real with the succession re-read from France
+Compétences' file), RF15 (bachelor cases and card), RF16 (only bachelors without a cycle say why), RF17 (offers only), RF9 (payload keys
+`ingenieur`, `succession`); 17 more mutants in RF8.
+
 ## Robustesse 2035: diagnostics and stability of the current model (remodel phase 1, owner, 2026-12-06)
 
 The owner launched the remodel of Robustesse 2035 from its specification. Phase 1 measures the model published today (2027.3 /
