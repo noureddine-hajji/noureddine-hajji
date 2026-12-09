@@ -2433,8 +2433,10 @@ function robCardLine(cod) {
   // owner, 2026-11-20: an apprenticeship offer SIES does not publish carries the repères of its DIPLOMA (the same for every
   // formation of that diploma), said in words; never a figure of the establishment
   const dip = R.herite && R.herite[cod] ? " Repères du diplôme : les mêmes pour toutes les formations qui y préparent."
+    : R.voisine && R.voisine[cod] === "ingenieur" ? " Repère emprunté au cycle ingénieur de la même école, si vous y poursuivez (confiance réduite)."
     : R.voisine && R.voisine[cod] ? " Repère emprunté à la formation voisine, à laquelle celle-ci mène directement."
     // owner, 2026-11-20: an offer read through the RNCP certification of the same title says so (a less sure link)
+    : R.certification && R.certification[cod] === "succession" ? " Métiers lus par les codes de la certification qui remplace celle de cet intitulé (France Compétences) : lien moins sûr."
     : R.certification && R.certification[cod] ? " Métiers lus par les codes de la certification du même intitulé (France Compétences) : lien moins sûr." : "";
   return `<p class="small rc-rob">Robustesse 2035 des métiers visés ${estimTag("", false, true)} : <strong>${esc(w)}</strong> ${echelleJauge(R.echelle[cod])}${dip ? `<br>${esc(dip.trim())}` : ""}</p>`;
 }
@@ -3165,7 +3167,8 @@ function accesTile(r, d, prof, pr) {
 function formationRobTile(rb) {
   const s = rb && rb.score, niv = rb && rb.echelle && rb.echelle.niveaux;
   // owner, 2026-11-20: a formation that leads directly to a scored one borrows its block, said in words
-  const vois = rb && rb.voisine ? "emprunté à la formation voisine ; " : "";
+  const vois = !rb || !rb.voisine ? "" : rb.voisine.regle === "bachelor_cycle_ingenieur"
+    ? "emprunté au cycle ingénieur de l'école, si vous y poursuivez ; confiance réduite ; " : "emprunté à la formation voisine ; ";
   const words = s ? echelleWords(niv) : "";
   const note = !rb ? "pas d'estimation pour cette formation" : rb.absent ? esc((ROBF_ABSENT[rb.absent] || {}).court || "pas d'estimation pour cette formation")
     : !s ? esc(robManque(rb.manque, "formation") ? `données insuffisantes : ${robManque(rb.manque, "formation").court}` : "données insuffisantes pour une estimation sûre")
@@ -7137,6 +7140,7 @@ const ROBF_METHODE = {
 const ROBF_VOISINE = {
   cmi_licence: "le Cursus Master en Ingénierie s'appuie sur la licence de même mention du même établissement",
   mise_a_niveau_bts_mhr: "cette année de mise à niveau prépare l'entrée en BTS Management en hôtellerie-restauration",
+  bachelor_cycle_ingenieur: "le bachelor peut mener au cycle ingénieur de la même école, si vous y poursuivez",
 };
 const ROBF_LIEN = { onisep: "lien donné par la fiche Onisep du diplôme", titre: "fiche du titre national du diplôme", certification: "fiche RNCP du même intitulé" };
 const robJobs = (j) => `${robNum(j.n)} métier${j.n > 1 ? "s" : ""}${j.n_notes < j.n ? ` (${robNum(j.n_notes)} estimé${j.n_notes > 1 ? "s" : ""})` : ""} : ${robNum(j.n_haut)} parmi les 20 % de métiers les plus robustes, ${robNum(j.n_bas)} parmi les 20 % les moins robustes`;
@@ -7172,7 +7176,7 @@ function robInsPublie(ins, but) {
 const ROBF_ABSENT = {
   bachelor_ecole_ingenieur: {
     court: "pas d'estimation : Onisep ne publie pas les métiers de ce bachelor",
-    long: "Pas d'estimation pour ce bachelor. Onisep ne publie pas les métiers auxquels il mène. Le diplôme d'ingénieur de l'école est un autre diplôme, en cinq ans après le bac. Nous ne lui empruntons pas sa note : le passage en cycle ingénieur n'est pas automatique.",
+    long: "Pas d'estimation pour ce bachelor. Onisep ne publie pas les métiers auxquels il mène. Nous lisons d'habitude le cycle ingénieur de la même école, si vous y poursuivez, mais Parcoursup n'en liste aucun à cette adresse.",
   },
 };
 function formationRobustesseCard(r, pub) {
@@ -7193,7 +7197,12 @@ function formationRobustesseCard(r, pub) {
   const qn = r.repere_national;
   // owner, 2026-11-20: a borrowed block names its neighbour and why, before anything else
   const v = r.voisine;
-  const vois = v ? `<p class="small warn">Repère emprunté à la formation voisine${v.libelle ? ` « ${esc(v.libelle)} »` : ""}${v.code ? ` (<a href="#/f/${esc(v.code)}">voir sa fiche</a>)` : ""}. ${ROBF_VOISINE[v.regle] ? `Pourquoi : ${esc(ROBF_VOISINE[v.regle])}. ` : ""}Cette formation n'a pas de métiers propres dans les sources ; la confiance est abaissée et elle n'est pas classée dans sa filière.</p>` : "";
+  const vois = v && v.regle === "bachelor_cycle_ingenieur"   // owner, 2026-12-09: a bachelor reads its school's engineering cycle
+    ? `<p class="small warn">Niveau emprunté au cycle ingénieur de la même école${v.code ? ` (<a href="#/f/${esc(v.code)}">voir sa fiche</a>)` : ""}, si vous y poursuivez : le passage n'est pas automatique. C'est le niveau du cycle ingénieur, pas celui de la spécialité du bachelor. Confiance réduite ; il n'est pas classé dans sa filière.</p>`
+    : v ? `<p class="small warn">Repère emprunté à la formation voisine${v.libelle ? ` « ${esc(v.libelle)} »` : ""}${v.code ? ` (<a href="#/f/${esc(v.code)}">voir sa fiche</a>)` : ""}. ${ROBF_VOISINE[v.regle] ? `Pourquoi : ${esc(ROBF_VOISINE[v.regle])}. ` : ""}Cette formation n'a pas de métiers propres dans les sources ; la confiance est abaissée et elle n'est pas classée dans sa filière.</p>` : "";
+  // owner, 2026-12-09: a fiche no longer active is read through the one France Compétences names as replacing it, said
+  const ce = r.certification;
+  const succ = ce && ce.via === "succession" ? `<p class="small warn">La fiche RNCP de cet intitulé n'est plus active. Nous lisons celle que France Compétences désigne pour la remplacer${ce.intitule ? ` : « ${esc(ce.intitule)} »` : ""}. Lien moins sûr.</p>` : "";
   const nat = s && qn && qn.niveau ? `<p><strong>${esc(ROBF_REPERE_NATIONAL[qn.niveau] || "")}</strong> ${estimTag(`parmi ${robNum(qn.n_formations)} formations, sur les métiers visés et leur diversité`)}${qn.apres_etudes ? `<br><span class="small">${esc(ROBF_APRES[qn.apres_etudes] || "")}</span>` : ""}</p>` : "";
   // owner, 2026-11-22: the level first (five levels among the Parcoursup formations); the repères go into « Détail du calcul »
   const niv = r.echelle && r.echelle.niveaux, ew = s ? echelleWords(niv) : "";
@@ -7222,7 +7231,7 @@ function formationRobustesseCard(r, pub) {
       <p class="muted small">Sources : Onisep, Idéo (licence ODbL) ; France Compétences, RNCP (Licence Ouverte) ; France Travail, ROME 4.0 (Licence Ouverte) ; MonMaster et InserSup (MESR) ; et les sources de la robustesse des métiers (OIT, Anthropic Economic Index, Cedefop, Dares, France Travail).</p></details>`;
   return `<div class="card" id="robustesse"><h2>Robustesse 2035 de la formation</h2>
     <p class="muted small">Une estimation du modèle de SupCompass : les métiers auxquels mène cette formation et les compétences qu'elle développe garderont-ils de la valeur entre 2030 et 2035 ? Ce n'est ni une prévision pour une personne, ni une promesse d'emploi.</p>
-    ${vois}${lvl}${list}${robInsPublie(pub && pub.ins, pub && pub.but)}${seul}${gain}${princ(r.metiers || {})}${blocs}<details class="more-card"><summary>Détail du calcul</summary>${head}${nat}${score}${scen}${comp}${conf}</details>${src}</div>`;
+    ${vois}${succ}${lvl}${list}${robInsPublie(pub && pub.ins, pub && pub.but)}${seul}${gain}${princ(r.metiers || {})}${blocs}<details class="more-card"><summary>Détail du calcul</summary>${head}${nat}${score}${scen}${comp}${conf}</details>${src}</div>`;
 }
 
 // ---- Sprint 15: l'IA générative et les tâches du métier (OIT 2025, France Travail) -----

@@ -780,7 +780,11 @@ def rf9(c: Ctx):
             "7": {"repere": None, "repere_national": {"niveau": "bas", "apres_etudes": None}, "certification": {"fiches": ["RNCP1"], "rome": ["A1"]}},
             # owner, 2026-11-29: why there is no level, listed only for a formation without a score
             "8": {"score": None, "repere": None, "repere_national": None, "manque": {"cle": "demande_desaccord", "metiers": {"demande_desaccord": 2}}},
-            "9": {"score": {"median": 61.0}, "repere": None, "repere_national": None, "manque": {"cle": "plusieurs", "metiers": {}}}}
+            "9": {"score": {"median": 61.0}, "repere": None, "repere_national": None, "manque": {"cle": "plusieurs", "metiers": {}}},
+            # owner, 2026-12-09: a bachelor names its school's engineering cycle, a fiche read through its successor says so
+            "10": {"score": {"median": 66.0}, "repere": None, "repere_national": None, "voisine": {"regle": "bachelor_cycle_ingenieur"}},
+            "11": {"score": {"median": 50.0}, "repere": None, "repere_national": None, "voisine": {"regle": "cmi_licence"}},
+            "12": {"score": {"median": 52.0}, "repere": None, "repere_national": None, "certification": {"fiches": ["R2"], "via": "succession", "sies": True}}}
     con = duckdb.connect()
     con.execute("CREATE SCHEMA core")
     con.execute("CREATE TABLE core.r35_formation (cod_aff_form VARCHAR, data VARCHAR)")
@@ -788,7 +792,8 @@ def rf9(c: Ctx):
     got = F.compact(con)
     exp = {"filiere": {"haut": "1", "moyen": "5,6"}, "national": {"bas": "1,7", "haut": "2,6", "moyen": "5"},
            "raison": {"memes_debouches": "2", "trop_peu": "3"}, "apres": {"autres": "2", "master": "1"}, "herite": {"diplome": "6"},
-           "voisine": {}, "certification": {"rncp": "7"}, "echelle": {"moyenne": "2", "robuste": "1,2"}, "manque": {"demande_desaccord": "8"}}
+           "voisine": {"emprunte": "11", "ingenieur": "10"}, "certification": {"rncp": "7", "succession": "12"},
+           "echelle": {"moyenne": "2", "robuste": "1,2"}, "manque": {"demande_desaccord": "8"}}
     if got != exp:
         bad.append(f"compact {got} != {exp}")
     pc_src = (ROOT / "suptracker" / "precomp.py").read_text()
@@ -1208,12 +1213,28 @@ SOURCE_MUTANTS = [
      '        if not d.get("nationaux") or len(own) < MIN_ECHELLE:', "RF18"),
     ("robf", "levels dropped from the payload", '            acc["echelle"].setdefault(lv, []).append(cod)', "            pass", "RF9"),
     ("js", "card line without estimation", 'Robustesse 2035 des métiers visés ${estimTag("", false, true)} :', "Robustesse 2035 des métiers visés :", "RF11"),
-    ("robf", "neighbour confidence not lowered", 'k["valeur"] = round(k["valeur"] * VOISIN_WEIGHT, 3)', 'k["valeur"] = round(k["valeur"], 3)', "RF15"),
+    ("robf", "neighbour confidence not lowered", '"mise_a_niveau_bts_mhr": VOISIN_WEIGHT, "bachelor', '"mise_a_niveau_bts_mhr": 1.0, "bachelor', "RF15"),
+    ("robf", "bachelor confidence cut under the floor", '"bachelor_cycle_ingenieur": 1.0}', '"bachelor_cycle_ingenieur": VOISIN_WEIGHT}', "RF15"),
+    ("robf", "bachelor confidence not said réduite", '            k["niveau"] = "reduite"', '            pass', "RF15"),
+    ("robf", "bachelor linked to another school", "u and u == uai and not is_bachelor(fi, fl)]", "not is_bachelor(fi, fl)]", "RF15"),
+    ("robf", "bachelor borrows another bachelor", "u and u == uai and not is_bachelor(fi, fl)]", "u and u == uai]", "RF15"),
+    ("js", "bachelor card says « voisine »", '  const vois = v && v.regle === "bachelor_cycle_ingenieur"', '  const vois = false', "RF15"),
+    ("robf", "SIES BTS read on any type's fiche", '("BTS - ", "BTS", ("BTS", "BTSA", "BTSMarit"), "titre")', '("BTS - ", "BTS", ("BTS", "BTSA", "BTSMarit", "CAP", "BAC PRO"), "titre")', "RF20"),
+    ("robf", "SIES inactive fiche read", '    act = [f for f in fs if rncp[f]["actif"]]', '    act = list(fs)', "RF20"),
+    ("robf", "SIES successor not followed", 'act, via = sorted(set().union(*(successors(f, rncp) for f in fs))), "succession"', 'act, via = [], "succession"', "RF20"),
+    ("robf", "SIES successor chain cut at one step", "        todo = nxt\n    return out", "        break\n    return out", "RF20"),
+    ("robf", "SIES JEPS read without the mention", 'return f"{cert_key(m.group(1))}|{cert_key(m.group(2))}" if m else None', 'return cert_key(m.group(1)) if m else None', "RF20"),
+    ("robf", "SIES formation with a block overwritten", "        if cod in rows:\n            continue\n        fs, via = typed_fiches", "        fs, via = typed_fiches", "RF20"),
+    ("robf", "SIES certification in the national pool", 'd.get("certification")))\n    out = {}\n    for cod, fili, form, fil, _uai, _lib in sies:', 'd.get("herite")))\n    out = {}\n    for cod, fili, form, fil, _uai, _lib in sies:', "RF20"),
+    ("robf", "SIES certification given a filière repère", '"via": via, "sies": True}', '"via": via, "sies": True}\n        b["repere"] = {"niveau": "moyen"}', "RF20"),
+    ("js", "successor fiche not said", '  const succ = ce && ce.via === "succession" ?', '  const succ = false ?', "RF20"),
+    ("robf", "bachelor not named in the lists' payload", 'setdefault("ingenieur" if d["voisine"]', 'setdefault("emprunte" if d["voisine"]', "RF9"),
+    ("robf", "successor fiche not named in the lists' payload", 'setdefault("succession" if d["certification"]', 'setdefault("rncp" if d["certification"]', "RF9"),
     ("robf", "neighbour kept in its filière ranking", '        b["repere"] = None\n        v = b.get("score_national")\n        apres =',
      '        v = b.get("score_national")\n        apres =', "RF15"),
     ("robf", "CMI linked to any licence of the mention", "fi == \"Licence\" and u and u == uai and fold(fl) == fold(fil)", "fi == \"Licence\" and fold(fl) == fold(fil)", "RF15"),
     ("robf", "disagreeing neighbours tolerated", "        if len(dumped) != 1:\n            continue\n        b = json.loads(dumped.pop())", "        b = json.loads(dumped.pop())", "RF15"),
-    ("js", "borrowed block not said on the card", "  const vois = v ? `<p", "  const vois = false ? `<p", "RF15"),
+    ("js", "borrowed block not said on the card", "    : v ? `<p class=\"small warn\">Repère emprunté", "    : false ? `<p class=\"small warn\">Repère emprunté", "RF15"),
     ("robf", "ambiguous titles read", "    if len({frozenset(rncp[f][\"rome\"]) for f in act}) != 1:\n        return [], \"intitule_ambigu\"", "    if False:\n        return [], \"intitule_ambigu\"", "RF17"),
     ("robf", "expired fiches read", 'act = sorted(f for f in fs if rncp[f]["actif"] and rncp[f]["rome"])', 'act = sorted(f for f in fs if rncp[f]["rome"])', "RF17"),
     ("robf", "any mention read as a certification", "    if not CERT_PREFIX.match(s):\n        return None", "    if False:\n        return None", "RF17"),
@@ -1226,7 +1247,7 @@ SOURCE_MUTANTS = [
     ("robf", "bac + 5 counted as a bachelor", 're.match(r"Formation Bac \\+ [34]\\b"', 're.match(r"Formation Bac \\+ \\d"', "RF16"),
     ("robf", "borrowed block loses its later studies", '"part": REPERE_SHARE, "apres_etudes": apres}', '"part": REPERE_SHARE, "apres_etudes": None}', "RF15"),
     ("js", "neighbour notice in one long sentence", '"}. ${ROBF_VOISINE[v.regle] ? `Pourquoi : ', '"} : ${ROBF_VOISINE[v.regle] ? `', "RF15"),
-    ("robf", "bachelor rule on every filière", '(rec.get("fili") or "") == "Ecole d\'Ingénieur" and ', "", "RF16"),
+    ("robf", "bachelor rule on every filière", 'return (fili or "") == "Ecole d\'Ingénieur" and ', "return ", "RF16"),
     ("api", "reason not sent", ' or ROBF.absent(rec),', ',', "RF16"),
     ("js", "card silent on the reason", "    return a ? `<div", "    return false ? `<div", "RF16"),
     ("js", "tile ignores the reason", ": rb.absent ? esc(", ": false ? esc(", "RF16"),
@@ -1442,8 +1463,10 @@ def rt_fold(x):
 
 
 def oracle_neighbours(sies, rows):
-    """The red team's own reading of the two owner rules (CMI -> licence of the same mention and UAI; mise à niveau
-    hôtellerie-restauration -> every BTS MHR), every neighbour scored and identical, confidence x 0.8."""
+    """The red team's own reading of the owner rules (CMI -> licence of the same mention and UAI; mise à niveau
+    hôtellerie-restauration -> every BTS MHR, confidence x 0.8; owner 2026-12-09: an engineering school's bachelor -> every
+    engineering cycle of the same UAI, confidence kept and read « réduite »), every neighbour scored and identical."""
+    bach = lambda fi, fl: fi == "Ecole d'Ingénieur" and re.match(r"Formation Bac \+ (3|4)(\D|$)", fl or "") is not None  # noqa: E731
     own = {c: d for c, d in rows.items() if d.get("score") and not (d.get("herite") or d.get("diplome_offre") or d.get("voisine") or d.get("certification"))}
     pool = sorted(d["score_national"] for d in own.values() if d.get("score_national") is not None)
     out = {}
@@ -1454,14 +1477,18 @@ def oracle_neighbours(sies, rows):
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "Licence" and u and u == uai and rt_fold(fl) == rt_fold(fil)]
         elif rt_fold(form) == "mise a niveau" and rt_fold(fil) == "hotellerie restauration":
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "BTS" and rt_fold(fl) == "management en hotellerie restauration"]
+        elif bach(fili, fil):
+            cands = [c for c, fi, fo, fl, u, _ in sies if fi == "Ecole d'Ingénieur" and u and u == uai and not bach(fi, fl)]
         else:
             continue
         if not cands or any(not (rows.get(c) or {}).get("score") for c in cands) or len({json.dumps(rows[c], sort_keys=True) for c in cands}) != 1:
             continue
         src = rows[sorted(cands)[0]]
-        v = round(src["confiance"]["valeur"] * 0.8, 3)
+        b = bach(fili, fil)
+        v = round(src["confiance"]["valeur"] * (1.0 if b else 0.8), 3)
         nat = src.get("score_national") if v >= 0.4 else None
         out[cod] = {"valeur": v, "score": src["score"] if v >= 0.4 else None,
+                    "niveau": ("reduite" if b else "haute" if v >= 0.7 else "moyenne") if v >= 0.4 else "faible",
                     "national": None if nat is None else oracle_place(nat, pool),
                     "apres": None if nat is None else (src.get("repere_national") or {}).get("apres_etudes")}
     return out
@@ -1483,9 +1510,20 @@ def rf15(c: Ctx):
             ("B2", "BTS", "BTS - Services", "Management en hôtellerie restauration", "U6", "BTS MHR 2"),
             ("C4", "Autre formation", "C.M.I - Cursus Master en Ingénierie", "Physique", "U7", "CMI faible"),
             ("L4", "Licence", "Licence", "Physique", "U7", "Licence faible"),
-            ("X1", "Autre formation", "FCIL", "Hôtellerie restauration", "U4", "FCIL")]                         # no rule
+            ("X1", "Autre formation", "FCIL", "Hôtellerie restauration", "U4", "FCIL"),                         # no rule
+            # owner, 2026-12-09: bachelors borrow their school's engineering cycle (same UAI, every cycle identical)
+            ("BA1", "Ecole d'Ingénieur", "Formations  des écoles d'ingénieurs", "Formation Bac + 3 - Bachelor IA", "U8", "Bachelor"),
+            ("E1", "Ecole d'Ingénieur", "Formations  des écoles d'ingénieurs", "Formation d'ingénieur Bac + 5 - Bac général", "U8", "Ing 1"),
+            ("E2", "Ecole d'Ingénieur", "Formations  des écoles d'ingénieurs", "Formation d'ingénieur Bac + 5 - STI2D", "U8", "Ing 2"),
+            ("BA2", "Ecole d'Ingénieur", "Formations  des écoles d'ingénieurs", "Formation Bac + 4", "U9", "Bachelor 4"),
+            ("E3", "Ecole d'Ingénieur", "Formations  des écoles d'ingénieurs", "Formation d'ingénieur Bac + 5", "U9", "Ing 3"),
+            ("E4", "Ecole d'Ingénieur", "Formations  des écoles d'ingénieurs", "Formation d'ingénieur Bac + 5", "U9", "Ing 4"),   # differs
+            ("BA3", "Ecole d'Ingénieur", "Formations  des écoles d'ingénieurs", "Formation Bac + 3", "U10", "Bachelor seul"),     # no cycle
+            ("BA4", "Ecole d'Ingénieur", "Formations  des écoles d'ingénieurs", "Formation Bac + 3", "U3", "Bachelor + licence"),  # not an engineering cycle
+            ("BC1", "Ecole de Commerce", "Formations des écoles de commerce", "Formation Bac + 3", "U8", "Bachelor commerce")]   # not an engineering school
     rows = {"L1": dict(blk(60), repere_national={"niveau": "moyen", "apres_etudes": "master"}), "L3": blk(70), "B1": blk(55),
-            "B2": blk(55), "L4": blk(50, conf=0.45)}
+            "B2": blk(55), "L4": blk(50, conf=0.45), "E1": blk(66, conf=0.475), "E2": blk(66, conf=0.475), "E3": blk(66, conf=0.475),
+            "E4": blk(61, conf=0.475)}
     for i in range(30):
         rows[f"P{i}"] = blk(40 + i)
     got = F.neighbours(sies, rows)
@@ -1494,7 +1532,8 @@ def rf15(c: Ctx):
         bad.append(f"crafted: borrowed {sorted(got)} vs {sorted(exp)}")
     for k, e in exp.items():
         g = got.get(k) or {}
-        if g.get("confiance", {}).get("valeur") != e["valeur"] or g.get("score") != e["score"] or (g.get("repere_national") or {}).get("niveau") != e["national"]:
+        if g.get("confiance", {}).get("valeur") != e["valeur"] or g.get("score") != e["score"] or (g.get("repere_national") or {}).get("niveau") != e["national"] \
+                or g.get("confiance", {}).get("niveau") != e["niveau"]:
             bad.append(f"crafted {k}: {g.get('confiance')}, {g.get('score')}, {g.get('repere_national')} vs {e}")
         if g.get("repere") is not None or not (g.get("voisine") or {}).get("regle"):
             bad.append(f"crafted {k}: filière repère or rule")
@@ -1502,6 +1541,9 @@ def rf15(c: Ctx):
             bad.append(f"crafted {k}: the borrowed block's later studies (« après un master ») are lost")
     if (got.get("C1") or {}).get("voisine", {}).get("code") != "L1":
         bad.append("the CMI does not name its licence")
+    # owner, 2026-12-09: the bachelor of U8 borrows (two identical cycles), none of the others does
+    if (got.get("BA1") or {}).get("voisine", {}).get("regle") != "bachelor_cycle_ingenieur" or set(got) & {"BA2", "BA3", "BA4", "BC1"}:
+        bad.append(f"bachelors: borrowed {sorted(k for k in got if k.startswith('B'))} (expected BA1 only)")
     rows2 = dict(rows, B2=blk(56))                     # two BTS MHR blocks differ: the mise à niveau borrows nothing
     if "M1" in F.neighbours(sies, rows2):
         bad.append("borrowed while the neighbours disagree")
@@ -1509,18 +1551,26 @@ def rf15(c: Ctx):
     body = c.src["robf"]
     if not (0 <= body.find("with_repere(rows, fili)") < body.find("rows.update(neighbours(") < body.find("rows.update(inherit(con, rows, session))")):
         bad.append("neighbours computed in the wrong order")
-    for need, where in (("emprunté à la formation voisine", "formationRobTile"), ("Repère emprunté à la formation voisine", "robCardLine")):
+    for need, where in (("emprunté à la formation voisine", "formationRobTile"), ("Repère emprunté à la formation voisine", "robCardLine"),
+                        ("emprunté au cycle ingénieur de l'école, si vous y poursuivez ; confiance réduite", "formationRobTile"),
+                        ("Repère emprunté au cycle ingénieur de la même école, si vous y poursuivez (confiance réduite)", "robCardLine")):
         if need not in RB.top(c.js, where):
             bad.append(f"{where} does not say the block is borrowed")
     full = page_data()[0]
     vb = dict(full, repere=None, voisine={"regle": "cmi_licence", "code": "123", "libelle": "Licence " + HOSTILE, "formations": 1})
     prog = RB.STUB + "const H = 18;\n" + "\n".join(RB.top(c.js, n) for n in NAMES) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-      process.stdout.write(JSON.stringify([formationRobustesseCard(D.v), formationRobustesseCard(D.f), formationRobustesseCard(D.l)]));"""
+      process.stdout.write(JSON.stringify([formationRobustesseCard(D.v), formationRobustesseCard(D.f), formationRobustesseCard(D.l), formationRobustesseCard(D.b)]));"""
     longue = dict(vb, voisine=dict(vb["voisine"], libelle="Université Paris-Saclay - Faculté des sciences d'Orsay · Informatique"))
-    out = RB.node(prog, {"v": vb, "f": full, "l": longue})
+    bb = dict(vb, voisine={"regle": "bachelor_cycle_ingenieur", "code": "456", "libelle": "École " + HOSTILE, "formations": 2})
+    out = RB.node(prog, {"v": vb, "f": full, "l": longue, "b": bb})
     if out is not None:
-        cv, cf, cl = out
+        cv, cf, cl, cb = out
+        nb = re.sub(r"<[^>]+>", "", re.search(r'<p class="small warn">(.*?)</p>', cb, re.S).group(1)) if '<p class="small warn">' in cb else ""
+        if "cycle ingénieur de la même école" not in cb or "Confiance réduite" not in cb or "pas celui de la spécialité du bachelor" not in cb \
+                or "#/f/456" not in cb or HOSTILE in cb or "formation voisine" in cb \
+                or max((len(x.split()) for x in re.split(r"[.!?;]\s", nb) if x.strip()), default=99) > 30:
+            bad.append("the bachelor's card does not say it reads the school's engineering cycle (if pursued, réduite, not the specialty)")
         notice = re.sub(r"<[^>]+>", "", re.search(r'<p class="small warn">(.*?)</p>', cl, re.S).group(1)) if '<p class="small warn">' in cl else ""
         longest = max((len(x.split()) for x in re.split(r"[.!?;]\s", notice) if x.strip()), default=99)
         if longest > 30:
@@ -1559,7 +1609,7 @@ def rf15(c: Ctx):
     return not bad, f"differences {bad[:4]}{real}"
 
 
-@check("RF16 no block on purpose (owner, 2026-11-20): an engineering school's bachelor says why, never borrows the engineer's score")
+@check("RF16 no block on purpose (owner, 2026-11-20): an engineering school's bachelor with no engineering cycle of its school says why")
 def rf16(c: Ctx):
     F = c.F()
     bad = []
@@ -1596,7 +1646,7 @@ def rf16(c: Ctx):
         from suptracker import rapports as RP
         tc = duckdb.connect(str(RP.textes_path(c.db)), read_only=True)
         try:
-            stored = {k for (k,) in tc.execute("SELECT cod_aff_form FROM r35_formation").fetchall()}
+            stored = {k: (json.loads(v).get("voisine") or {}).get("regle") for k, v in tc.execute("SELECT cod_aff_form, data FROM r35_formation").fetchall()}
         finally:
             tc.close()
         con = duckdb.connect(str(c.db), read_only=True)
@@ -1607,12 +1657,14 @@ def rf16(c: Ctx):
         finally:
             con.close()
         named = [k for k, fi, fl in recs if F.absent({"fili": fi, "fil_lib_voe_acc": fl})]
-        hidden = [k for k in named if k in stored]
+        # owner, 2026-12-09: a bachelor borrows its school's engineering cycle when it can (RF15); only the others say why
+        hidden = [k for k in named if k in stored and stored[k] != "bachelor_cycle_ingenieur"]
         if hidden:
-            bad.append(f"real: the rule names {len(hidden)} formations that have a block, e.g. {hidden[:3]}")
+            bad.append(f"real: the rule names {len(hidden)} formations that have a block of their own, e.g. {hidden[:3]}")
         if not named:
             bad.append("real: the rule names no formation")
-        real = f"; real: {len(named)} bachelors say why they have no score"
+        lent = sum(1 for k in named if stored.get(k) == "bachelor_cycle_ingenieur")
+        real = f"; real: {len(named)} bachelors, {lent} read through their school's engineering cycle, {len(named) - lent - len(hidden)} say why they have no score"
     return not bad, f"differences {bad[:4]}{real}"
 
 
@@ -1698,7 +1750,7 @@ def rf17(c: Ctx):
         bad.append("the certification is read before the offers' own Onisep sheets (order)")
     if F.METHOD_WEIGHT.get("certification") != 0.5:
         bad.append("the certification link is as sure as a diploma's own list")
-    if 'acc["certification"].setdefault("rncp", []).append(cod)' not in body:
+    if 'acc["certification"].setdefault("succession" if d["certification"].get("via") == "succession" else "rncp", []).append(cod)' not in body:
         bad.append("the compact payload drops the certification")
     line = RB.top(c.js, "robCardLine")
     if "certification du même intitulé" not in line or "moins sûr" not in line or ": R.certification && R.certification[cod] ?" not in line:
@@ -1729,7 +1781,7 @@ def rf17(c: Ctx):
         for f, v in rn.items():
             if v["actif"] and v["rome"]:
                 byk.setdefault(rt_cert_key(v["intitule"]), []).append(f)
-        own = {k: v for k, v in stored.items() if v.get("certification")}
+        own = {k: v for k, v in stored.items() if v.get("certification") and not v["certification"].get("sies")}   # RF20: SIES rows
         exp_r = {}
         for k, m in mentions.items():
             if k in stored and not stored[k].get("certification"):
@@ -1754,6 +1806,182 @@ def rf17(c: Ctx):
                 bad.append(f"real {k}: repères")
                 break
         real = f"; real: {len(own)} offers read through their certification ({sum(1 for v in own.values() if v.get('score'))} with a score)"
+    return not bad, f"differences {bad[:4]}{real}"
+
+
+# owner, 2026-12-09: the red team's own reading of the SIES national diplomas read through their RNCP fiche (same TYPE, same title)
+def rt_jeps(t):
+    m = re.search(r"sp[ée]cialit[ée]\W*(.+?)\W*mention\W*(.+?)\W*$", (t or "").replace("\xa0", " "), re.I)
+    return f"{rt_cert_key(m.group(1))}|{rt_cert_key(m.group(2))}" if m else None
+
+
+def rt_sies_key(fili, form, fil):
+    form, fil = form or "", (fil or "").replace("\xa0", " ")
+    if fili == "BTS" and form.startswith("BTS - "):
+        return {"BTS", "BTSA", "BTSMarit"}, rt_cert_key(fil)
+    if fili != "Autre formation":
+        return None
+    for pre, types, k in (("Certificat de Spécialisation", {"CS"}, rt_cert_key(fil)), ("BPJEPS", {"BPJEPS"}, rt_jeps(fil)),
+                          ("DEJEPS", {"DEJEPS"}, rt_jeps(fil)), ("DEUST", {"DEUST"}, rt_cert_key(fil)),
+                          ("Diplôme de spécialisation professionnelle", {"DSP"}, rt_cert_key(re.sub(r"^\s*DSP\s*-\s*", "", fil))),
+                          ("D.E secteur sanitaire", {"DE"}, rt_cert_key(re.sub(r"^\s*D\.\s*E\.?\s+", "", fil)))):
+        if form.startswith(pre):
+            return types, k
+    return None
+
+
+def rt_sies_fiches(key, rncp):
+    """(active fiches of the same type and title, else those France Compétences names as replacing them; same ROME codes) + how."""
+    if not key or not key[1]:
+        return [], None
+    types, k = key
+    jk = lambda v: rt_jeps(v["intitule"]) if v.get("abrege") in ("BPJEPS", "DEJEPS") else rt_cert_key(v["intitule"])  # noqa: E731
+    fs = sorted(f for f, v in rncp.items() if v.get("abrege") in types and jk(v) == k)
+    if not fs:
+        return [], None
+    act, via = [f for f in fs if rncp[f]["actif"]], "titre"
+    if not act:
+        via, seen, front, found = "succession", set(fs), list(fs), set()
+        while front:
+            nxt = []
+            for x in front:
+                for y in rncp.get(x, {}).get("suivantes") or []:
+                    if y in rncp and y not in seen:
+                        seen.add(y)
+                        (found.add(y) if rncp[y]["actif"] else nxt.append(y))
+            front = nxt
+        act = sorted(found)
+    act = [f for f in act if rncp[f]["rome"]]
+    if not act or len({frozenset(rncp[f]["rome"]) for f in act}) != 1:
+        return [], None
+    return act, via
+
+
+@check("RF20 national diplomas read through their RNCP fiche (owner, 2026-12-09): same type and title, else its official successor, said")
+def rf20(c: Ctx):
+    F = c.F()
+    bad = []
+    R = lambda t, ab, on, rome, suiv=(): {"intitule": t, "abrege": ab, "actif": on, "rome": set(rome), "apprentissage": False,  # noqa: E731
+                                           "blocs": [], "suivantes": list(suiv)}
+    rncp = {"B1": R("Métiers de la coiffure", "BTS", True, {"D1202", "L1501"}), "B2": R("Métiers de la coiffure", "CAP", True, {"D1202"}),
+            "B3": R("Métiers de la coiffure", "BAC PRO", True, {"D1202"}),
+            "C1": R("Animation-gestion de projets", "CS", False, {"G1204"}, ["C2"]), "C2": R("Encadrement", "CS", False, {"G1204"}, ["C3"]),
+            "C3": R("Encadrement " + HOSTILE, "CS", True, {"G1204"}),
+            "C4": R("Peinture", "CS", True, {"X"}), "C5": R("Peinture", "CS", True, {"Y"}),
+            "J1": R("Brevet professionnel de la jeunesse, de l'éducation populaire et du sportspécialité « éducateur sportif » mention « activités de la forme »", "BPJEPS", True, {"G1204"}),
+            "J3": R("Spécialité Educateur sportif mention Tennis de table", "BPJEPS", True, {"Y"}),
+            "J2": R("Spécialité Perfectionnement sportif mention Athlétisme", "DEJEPS", True, {"G1204"}),
+            "D1": R("Assistant designer web", "DSP", True, {"E1205"}), "D2": R("Technicien de laboratoire médical", "DE", True, {"J1302"}),
+            "D3": R("Assistant juridique (fiche nationale)", "DEUST", True, {"K1902"}), "L1": R("Mathématiques", "LICENCE", True, {"K2107"}),
+            "I1": R("Bâtiment", "DEUST", False, {"F1104"})}
+    sies = [("S_B", "BTS", "BTS - Services", "Métiers de la coiffure", "U", ""),
+            ("S_C", "Autre formation", "Certificat de Spécialisation", "Animation-gestion de projets", "U", ""),
+            ("S_P", "Autre formation", "Certificat de Spécialisation", "Peinture", "U", ""),
+            ("S_J", "Autre formation", "BPJEPS", "Spécialité Educateur sportif - Mention Activités de la forme", "U", ""),
+            ("S_J2", "Autre formation", "DEJEPS", "Spécialité Perfectionnement sportif - Mention Athlétisme", "U", ""),
+            ("S_D", "Autre formation", "Diplôme de spécialisation professionnelle", "DSP - Assistant designer web", "U", ""),
+            ("S_E", "Autre formation", "D.E secteur sanitaire", "D.E Technicien de Laboratoire Médical", "U", ""),
+            ("S_U", "Autre formation", "DEUST", "Assistant juridique", "U", ""),
+            ("S_L", "Licence", "Licence - Sciences - technologies - santé", "Mathématiques", "U", ""),
+            ("S_F", "Autre formation", "FCIL", "Assistant designer web", "U", ""),
+            ("S_I", "Autre formation", "DEUST", "Bâtiment", "U", ""),
+            ("S_X", "BTS", "BTS - Services", "Métiers de la coiffure", "U", "")]
+    rome_jobs = {"D1202": {"m1"}, "L1501": {"m2"}, "G1204": {"m1", "m3"}, "E1205": {"m3"}, "J1302": {"m2"}, "K1902": {"m1"},
+                 "X": {"m2"}, "Y": {"m3"}, "K2107": {"m1"}, "F1104": {"m2"}}
+    rows = {f"O{i}": {"score_national": float(v), "score": {"median": float(v)}} for i, v in enumerate(range(40, 80, 2))}
+    for i in range(60):                     # borrowed blocks never enter the pool
+        rows[f"Q{i}"] = {"score_national": 99.0, "score": {"median": 99.0}, "certification": {"fiches": ["X"]}}
+    rows["S_X"] = {"score_national": 50.0, "score": {"median": 50.0}, "methode": "direct"}
+    before = copy.deepcopy(rows)
+    got = F.sies_cert_blocks(sies, F.typed_index(rncp), rncp, rome_jobs, JOBS, {}, rows)
+    exp = {}
+    for cod, fi, fo, fl, _u, _l in sies:
+        fs, via = rt_sies_fiches(rt_sies_key(fi, fo, fl), rncp)
+        if cod not in rows and fs and set().union(*(rome_jobs.get(x, set()) for x in rncp[fs[0]]["rome"])):
+            exp[cod] = (fs, via)
+    want = {"S_B": (["B1"], "titre"), "S_C": (["C3"], "succession"), "S_J": (["J1"], "titre"), "S_J2": (["J2"], "titre"),
+            "S_D": (["D1"], "titre"), "S_E": (["D2"], "titre"), "S_U": (["D3"], "titre")}
+    if exp != want:
+        bad.append(f"the red team's own reading drifted: {exp}")
+    if set(got) != set(exp):
+        bad.append(f"formations with a block {sorted(got)} vs {sorted(exp)}")
+    pool = sorted(v["score_national"] for k, v in rows.items() if k.startswith("O") or k == "S_X")
+    for k, (fs, via) in exp.items():
+        b = got.get(k) or {}
+        om = {m: 1.0 for m in set().union(*(rome_jobs.get(x, set()) for x in rncp[fs[0]]["rome"]))}
+        e = oracle_formation(om, "certification", JOBS, None, None)
+        if ((b.get("score") or {}).get("median"), b.get("score_national")) != (e["median"], e["nat"]):
+            bad.append(f"{k}: formula")
+        ce = b.get("certification") or {}
+        if b.get("methode") != "certification" or b.get("repere") is not None or ce.get("fiches") != fs or ce.get("via") != via or not ce.get("sies"):
+            bad.append(f"{k}: method, filière repère, fiches or how they were found ({ce})")
+        n = b.get("repere_national")
+        if (e["nat"] is None) != (n is None) or (n and n["niveau"] != oracle_place(e["nat"], pool)):
+            bad.append(f"{k}: national repère")
+    if rows != before:
+        bad.append("the existing blocks were modified")
+    body = c.src["robf"]
+    i_n, i_s, i_h = body.find("rows.update(neighbours(sies_latest, rows))"), body.find("rows.update(scert)"), body.find("rows.update(inherit(con, rows, session))")
+    if not (0 <= i_n < i_s < i_h):
+        bad.append("order: the national diplomas' fiches must come after the neighbours and before the offers' inheritance")
+    for need, where in (("certification qui remplace celle de cet intitulé", "robCardLine"),):
+        if need not in RB.top(c.js, where):
+            bad.append(f"{where} does not say the fiche replaces the title's")
+    prog = RB.STUB + "const H = 18;\n" + "\n".join(RB.top(c.js, n) for n in NAMES) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      process.stdout.write(JSON.stringify([formationRobustesseCard(D.s), formationRobustesseCard(D.t)]));"""
+    full = page_data()[0]
+    sb = dict(full, methode="certification", certification={"fiches": ["C3"], "intitule": "Encadrement " + HOSTILE, "via": "succession", "sies": True})
+    tb = dict(sb, certification=dict(sb["certification"], via="titre"))
+    out = RB.node(prog, {"s": sb, "t": tb})
+    if out is not None:
+        cs, ct = out
+        if "n'est plus active" not in cs or "France Compétences désigne pour la remplacer" not in cs or HOSTILE in cs or "n'est plus active" in ct:
+            bad.append("the card does not say (or wrongly says) the fiche replaces an inactive one, or leaks its title unescaped")
+    real = ""
+    if c.real and c.db:
+        import duckdb
+        from suptracker import rapports as RP
+        tc = duckdb.connect(str(RP.textes_path(c.db)), read_only=True)
+        try:
+            stored = {k: json.loads(v) for k, v in tc.execute("SELECT cod_aff_form, data FROM r35_formation").fetchall()}
+        finally:
+            tc.close()
+        con = duckdb.connect(str(c.db), read_only=True)
+        try:
+            session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+            sies_r = con.execute("""SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc), any_value(fil_lib_voe_acc)
+                FROM core.formation_year WHERE session = ? GROUP BY 1""", [session]).fetchall()
+            rj: dict = {}
+            for mid, code in con.execute("SELECT met_id, rome FROM core.onisep_metier_rome").fetchall():
+                rj.setdefault(code, set()).add(mid)
+        finally:
+            con.close()
+        rn = F.read_rncp(F.DIR / F.RNCP_ZIP)
+        with zipfile.ZipFile(F.DIR / F.RNCP_ZIP) as z:    # the succession read again from France Compétences' own file
+            name = next(n for n in z.namelist() if "Ancienne_Nouvelle" in n)
+            succ: dict = {}
+            for r in csv.DictReader(io.TextIOWrapper(z.open(name), encoding="utf-8-sig"), delimiter=";"):
+                if (r.get("Nouvelle_Certification") or "").strip():
+                    succ.setdefault(r["Numero_Fiche"], []).append(r["Nouvelle_Certification"].strip())
+        rn2 = {f: dict(v, suivantes=sorted(succ.get(f, []))) for f, v in rn.items()}
+        own = {k: v for k, v in stored.items() if (v.get("certification") or {}).get("sies")}
+        exp_r = {}
+        for k, fi, fo, fl in sies_r:
+            if k in stored and not (stored[k].get("certification") or {}).get("sies"):
+                continue                                    # read another way first
+            fs, via = rt_sies_fiches(rt_sies_key(fi, fo, fl), rn2)
+            if fs and set().union(*(rj.get(x, set()) for x in rn2[fs[0]]["rome"])):
+                exp_r[k] = (fs, via)
+        if set(own) != set(exp_r):
+            bad.append(f"real: {len(own)} national diplomas read through their fiche vs {len(exp_r)} expected, e.g. {sorted(set(own) ^ set(exp_r))[:3]}")
+        for k in sorted(own):
+            ce = own[k]["certification"]
+            if (ce.get("fiches"), ce.get("via")) != tuple(exp_r.get(k) or ([], None)) or own[k].get("repere") is not None:
+                bad.append(f"real {k}: fiches, how they were found, or a filière repère")
+                break
+        real = (f"; real: {len(own)} national diplomas read through their RNCP fiche ({sum(1 for v in own.values() if v.get('score'))} "
+                f"with a score, {sum(1 for v in own.values() if v['certification'].get('via') == 'succession')} through a successor)")
     return not bad, f"differences {bad[:4]}{real}"
 
 

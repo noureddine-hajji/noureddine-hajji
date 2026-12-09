@@ -54,7 +54,7 @@ from pathlib import Path
 
 from . import robustesse as RJ
 
-MODEL_VERSION = "2027.10-f"
+MODEL_VERSION = "2027.11-f"
 DIR = Path(__file__).resolve().parents[1] / "data" / "rncp"
 RNCP_ZIP, ROME_ZIP = "export-fiches-csv.zip", "rome_toutes_donnees.zip"
 W_JOBS, W_INS, W_DIV, W_COMP = 0.60, 0.10, 0.15, 0.15
@@ -116,8 +116,12 @@ def read_rncp(path: Path) -> dict:
         for r in _csv(z, "VoixdAcc"):
             if r["Numero_Fiche"] in out:
                 out[r["Numero_Fiche"]]["voies"].add(r["Si_Jury"])
+        for r in _csv(z, "_Ancienne_Nouvelle_"):                       # France Compétences' own « nouvelle certification »
+            if r["Numero_Fiche"] in out and (r.get("Nouvelle_Certification") or "").strip():
+                out[r["Numero_Fiche"]].setdefault("suivantes", set()).add(r["Nouvelle_Certification"].strip())
     for v in out.values():
         v["apprentissage"] = any("apprentissage" in x.lower() for x in v["voies"])
+        v["suivantes"] = sorted(v.get("suivantes") or ())
     return out
 
 
@@ -561,9 +565,23 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
                 rncp_rows[fiche] = json.dumps({"intitule": f["intitule"], "blocs": f["blocs"], "rome": sorted(f["rome"]),
                                                "actif": f["actif"]}, ensure_ascii=False, sort_keys=True)
         with_repere(rows, fili)
-        rows.update(neighbours([tuple(r) for r in con.execute("""SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc),
+        sies_latest = [tuple(r) for r in con.execute("""SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc),
             any_value(fil_lib_voe_acc), any_value(cod_uai), any_value(g_ea_lib_vx || ' · ' || fil_lib_voe_acc) FROM core.formation_year
-            WHERE session = ? GROUP BY 1 ORDER BY 1""", [session]).fetchall()], rows))
+            WHERE session = ? GROUP BY 1 ORDER BY 1""", [session]).fetchall()]
+        rows.update(neighbours(sies_latest, rows))
+        rome_jobs: dict = {}
+        if "onisep_metier_rome" in have:
+            for mid, code in con.execute("SELECT met_id, rome FROM core.onisep_metier_rome").fetchall():
+                rome_jobs.setdefault(code, set()).add(mid)
+        if rncp and rome_jobs:                             # owner, 2026-12-09: national diplomas through their RNCP fiche
+            scert = sies_cert_blocks(sies_latest, typed_index(rncp), rncp, rome_jobs, jobs, rome, rows)
+            for b in scert.values():
+                fiche = (b.get("rncp") or {}).get("fiche")
+                if fiche and fiche not in rncp_rows:
+                    f = rncp[fiche]
+                    rncp_rows[fiche] = json.dumps({"intitule": f["intitule"], "blocs": f["blocs"], "rome": sorted(f["rome"]),
+                                                   "actif": f["actif"]}, ensure_ascii=False, sort_keys=True)
+            rows.update(scert)
         rows.update(inherit(con, rows, session))          # after the neighbours: an offer of a borrowing diploma inherits it too
         def skills_of(fids):
             for f in fids:
@@ -587,10 +605,7 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
                                                    "actif": f["actif"]}, ensure_ascii=False, sort_keys=True)
             rows.update(extra)
         offers = offer_list(con, rows)                     # after the offers' own Onisep sheets: the RNCP certification
-        if offers and rncp and "onisep_metier_rome" in have:
-            rome_jobs: dict = {}
-            for mid, code in con.execute("SELECT met_id, rome FROM core.onisep_metier_rome").fetchall():
-                rome_jobs.setdefault(code, set()).add(mid)
+        if offers and rncp and rome_jobs:
             cert = cert_blocks(offers, cert_index(rncp), rncp, rome_jobs, jobs, rome, rows)
             for b in cert.values():
                 fiche = (b.get("rncp") or {}).get("fiche")
@@ -668,25 +683,37 @@ NEIGHBOUR_RULES = {
     "cmi_licence": "le CMI s'appuie sur la licence de même mention du même établissement",
     # the « mise à niveau » year prepares the entry into the BTS Management en hôtellerie restauration (every one shares its block)
     "mise_a_niveau_bts_mhr": "l'année de mise à niveau prépare l'entrée en BTS Management en hôtellerie-restauration",
+    # owner, 2026-12-09 (reverses 2026-11-20): an engineering school's bachelor (« Formation Bac + 3 / 4 ») borrows the engineering
+    # cycle of the SAME school (same UAI), every cycle scored and identical; read « si vous poursuivez dans le cycle ingénieur »
+    "bachelor_cycle_ingenieur": "le bachelor peut mener au cycle ingénieur de la même école, si vous y poursuivez",
 }
+# The confidence a borrowed block keeps. A bachelor keeps the engineering cycle's value (that block already reads the engineering
+# FAMILY at half weight: any further cut sends it under the floor) and its level reads « réduite » instead (owner, 2026-12-09).
+VOISIN_WEIGHTS = {"cmi_licence": VOISIN_WEIGHT, "mise_a_niveau_bts_mhr": VOISIN_WEIGHT, "bachelor_cycle_ingenieur": 1.0}
+VOISIN_REDUITE = ("bachelor_cycle_ingenieur",)
+
+
+def is_bachelor(fili, fil) -> bool:
+    return (fili or "") == "Ecole d'Ingénieur" and bool(re.match(r"Formation Bac \+ [34]\b", fil or ""))
 
 
 # owner, 2026-11-20: a formation left WITHOUT a block on purpose says why on its page, by one fixed rule per case; it never
-# borrows a figure. A bachelor of an engineering school (« Formation Bac + 3 / 4 », grade de licence) is not the school's
-# engineering diploma (bac + 5): Onisep publishes no jobs for it, so it gets no score and the page says so.
+# borrows a figure. Since 2026-12-09 a bachelor borrows its school's engineering cycle (NEIGHBOUR_RULES); one whose school has no
+# scored engineering cycle at the same address on Parcoursup still has no block, and the page says why.
 ABSENT_RULES = ("bachelor_ecole_ingenieur",)
 
 
 def absent(rec: dict) -> dict | None:
     """The reason a formation has no block when a fixed rule names it, else None (the page then says « pas d'estimation »)."""
-    if (rec.get("fili") or "") == "Ecole d'Ingénieur" and re.match(r"Formation Bac \+ [34]\b", rec.get("fil_lib_voe_acc") or ""):
+    if is_bachelor(rec.get("fili"), rec.get("fil_lib_voe_acc")):
         return {"absent": "bachelor_ecole_ingenieur"}
     return None
 
 
-def neighbour_of(rule: str, form, fil) -> bool:
+def neighbour_of(rule: str, form, fil, fili=None) -> bool:
     return (rule == "cmi_licence" and (form or "").startswith("C.M.I")) or \
-        (rule == "mise_a_niveau_bts_mhr" and fold(form) == "mise a niveau" and fold(fil) == "hotellerie restauration")
+        (rule == "mise_a_niveau_bts_mhr" and fold(form) == "mise a niveau" and fold(fil) == "hotellerie restauration") or \
+        (rule == "bachelor_cycle_ingenieur" and is_bachelor(fili, fil))
 
 
 def neighbours(sies: list[tuple], rows: dict) -> dict:
@@ -698,11 +725,13 @@ def neighbours(sies: list[tuple], rows: dict) -> dict:
     for cod, fili, form, fil, uai, lib in sies:
         if cod in rows:
             continue
-        rule = next((r for r in NEIGHBOUR_RULES if neighbour_of(r, form, fil)), None)
+        rule = next((r for r in NEIGHBOUR_RULES if neighbour_of(r, form, fil, fili)), None)
         if rule == "cmi_licence":
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "Licence" and u and u == uai and fold(fl) == fold(fil)]
         elif rule == "mise_a_niveau_bts_mhr":
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "BTS" and fold(fl) == "management en hotellerie restauration"]
+        elif rule == "bachelor_cycle_ingenieur":
+            cands = [c for c, fi, fo, fl, u, _ in sies if fi == "Ecole d'Ingénieur" and u and u == uai and not is_bachelor(fi, fl)]
         else:
             continue
         blocks = [rows.get(c) for c in sorted(cands)]
@@ -714,8 +743,11 @@ def neighbours(sies: list[tuple], rows: dict) -> dict:
         b = json.loads(dumped.pop())
         src = sorted(cands)[0]
         k = dict(b["confiance"])
-        k["valeur"] = round(k["valeur"] * VOISIN_WEIGHT, 3)
-        k["niveau"], k["voisine"] = RJ.level(k["valeur"]), VOISIN_WEIGHT
+        w = VOISIN_WEIGHTS[rule]
+        k["valeur"] = round(k["valeur"] * w, 3)
+        k["niveau"], k["voisine"] = RJ.level(k["valeur"]), w
+        if rule in VOISIN_REDUITE and k["valeur"] >= RJ.CONF_LOW:
+            k["niveau"] = "reduite"
         b["confiance"] = k
         if k["valeur"] < RJ.CONF_LOW:
             b["score"], b["score_national"] = None, None
@@ -725,7 +757,7 @@ def neighbours(sies: list[tuple], rows: dict) -> dict:
         apres = (b.get("repere_national") or {}).get("apres_etudes")      # the borrowed score keeps its later studies (a master)
         b["repere_national"] = None if v is None or not nat else {"niveau": place(v, nat), "n_formations": len(nat),
                                                                     "part": REPERE_SHARE, "apres_etudes": apres}
-        b["voisine"] = {"regle": rule, "code": src if rule == "cmi_licence" else None, "formations": len(cands),
+        b["voisine"] = {"regle": rule, "code": src if rule != "mise_a_niveau_bts_mhr" else None, "formations": len(cands),
                         "libelle": next((l for c, *_r, l in sies if c == src), None)}
         out[cod] = b
     return out
@@ -834,6 +866,126 @@ def cert_blocks(offers: list[tuple], cidx: dict, rncp: dict, rome_jobs: dict, jo
     return out
 
 
+# owner, 2026-12-09: a SIES formation with no block whose diploma is a NATIONAL one registered at France Compétences is read through
+# the RNCP fiche of the SAME TYPE and the same title (one rule per type, below), as an apprenticeship offer's certification: only
+# when every active fiche of that type and title carries the same ROME codes. A title whose fiches are all inactive follows France
+# Compétences' own « nouvelle certification » link to the active fiche(s) that replace them (never a near title). FCIL, diplômes
+# d'université / d'établissement, licences, CPGE and preparatory years are never read this way (no national fiche of their own).
+SIES_CERT = (
+    # (form_lib_voe_acc prefix, fili, RNCP types, how the title is read)
+    ("BTS - ", "BTS", ("BTS", "BTSA", "BTSMarit"), "titre"),
+    ("Certificat de Spécialisation", "Autre formation", ("CS",), "titre"),
+    ("BPJEPS", "Autre formation", ("BPJEPS",), "jeps"),
+    ("DEJEPS", "Autre formation", ("DEJEPS",), "jeps"),
+    ("DEUST", "Autre formation", ("DEUST",), "titre"),
+    ("Diplôme de spécialisation professionnelle", "Autre formation", ("DSP",), "dsp"),
+    ("D.E secteur sanitaire", "Autre formation", ("DE",), "de"),
+)
+SUCCESSION_MAX = 10
+_JEPS = re.compile(r"sp[ée]cialit[ée]\s*[«\"“]?\s*(.+?)\s*[»\"”]?\s*[-–,]?\s*mention\s*[«\"“]?\s*(.+?)\s*[»\"”]?\s*$", re.I)
+
+
+def jeps_key(title: str | None) -> str | None:
+    """« Spécialité Educateur sportif - Mention Activités de la forme » and France Compétences' « … spécialité « éducateur
+    sportif » mention « activités de la forme » » to one key (spécialité|mention, format only), else None."""
+    m = _JEPS.search((title or "").replace("\xa0", " "))
+    return f"{cert_key(m.group(1))}|{cert_key(m.group(2))}" if m else None
+
+
+def sies_cert_key(fili, form, fil) -> tuple | None:
+    """(RNCP types, title key) of a SIES formation by its SIES_CERT rule, else None."""
+    for prefix, fi, types, how in SIES_CERT:
+        if (fili or "") != fi or not (form or "").startswith(prefix):
+            continue
+        t = (fil or "").replace("\xa0", " ")
+        if how == "jeps":
+            k = jeps_key(t)
+        elif how == "dsp":
+            k = cert_key(re.sub(r"^\s*DSP\s*-\s*", "", t))
+        elif how == "de":
+            k = cert_key(re.sub(r"^\s*D\.\s*E\.?\s+", "", t))
+        else:
+            k = cert_key(t)
+        return (types, k) if k else None
+    return None
+
+
+def typed_index(rncp: dict) -> dict:
+    """{(RNCP type, title key): [fiches]}; a JEPS fiche under its spécialité|mention key."""
+    idx: dict = {}
+    for f, v in rncp.items():
+        ab = v.get("abrege") or ""
+        k = jeps_key(v["intitule"]) if ab in ("BPJEPS", "DEJEPS") else cert_key(v["intitule"])
+        if k:
+            idx.setdefault((ab, k), []).append(f)
+    return idx
+
+
+def successors(f: str, rncp: dict) -> set:
+    """The ACTIVE fiches France Compétences names as replacing f (its « nouvelle certification », followed step by step)."""
+    seen, todo, out = {f}, [f], set()
+    for _ in range(SUCCESSION_MAX):
+        nxt = []
+        for x in todo:
+            for y in (rncp.get(x) or {}).get("suivantes") or []:
+                if y in seen or y not in rncp:
+                    continue
+                seen.add(y)
+                (out.add(y) if rncp[y]["actif"] else nxt.append(y))
+        if not nxt:
+            break
+        todo = nxt
+    return out
+
+
+def typed_fiches(key: tuple | None, tidx: dict, rncp: dict) -> tuple[list, str]:
+    """(fiches, reason) for (types, title key): the active fiches of those types and that title, else the active ones France
+    Compétences names as replacing them; all with the same ROME codes."""
+    if not key:
+        return [], "sans_regle"
+    types, k = key
+    fs = sorted({f for t in types for f in tidx.get((t, k), [])})
+    if not fs:
+        return [], "sans_fiche"
+    act = [f for f in fs if rncp[f]["actif"]]
+    via = "titre"
+    if not act:
+        act, via = sorted(set().union(*(successors(f, rncp) for f in fs))), "succession"
+    act = [f for f in act if rncp[f]["rome"]]
+    if not act:
+        return [], "fiche_inactive"
+    if len({frozenset(rncp[f]["rome"]) for f in act}) != 1:
+        return [], "intitule_ambigu"
+    return act, via
+
+
+def sies_cert_blocks(sies: list[tuple], tidx: dict, rncp: dict, rome_jobs: dict, jobs: dict, rome: dict, rows: dict) -> dict:
+    """The block of each SIES formation with none yet, read through its RNCP fiche (SIES_CERT): method « certification », no
+    filière repère, the national repère PLACED among the SIES formations' own scores (never added to them)."""
+    nat = sorted(d["score_national"] for d in rows.values() if d.get("score_national") is not None
+                 and not (d.get("herite") or d.get("voisine") or d.get("diplome_offre") or d.get("certification")))
+    out = {}
+    for cod, fili, form, fil, _uai, _lib in sies:
+        if cod in rows:
+            continue
+        fs, via = typed_fiches(sies_cert_key(fili, form, fil), tidx, rncp)
+        if not fs:
+            continue
+        codes = sorted(rncp[fs[0]]["rome"])
+        ids = sorted(set().union(*(rome_jobs.get(c, set()) for c in codes)))
+        if not ids:
+            continue
+        b = formation({m: 1.0 for m in ids}, "certification", jobs, None, skills(rncp[fs[0]], rome) if rome else None)
+        b["repere"] = None
+        v = b.get("score_national")
+        b["repere_national"] = None if v is None or not nat else {"niveau": place(v, nat), "n_formations": len(nat),
+                                                                    "part": REPERE_SHARE, "apres_etudes": None}
+        b["certification"] = {"fiches": fs, "rome": codes, "intitule": rncp[fs[0]]["intitule"], "via": via, "sies": True}
+        b["rncp"] = {"fiche": fs[0], "lien": "certification", "apprentissage": rncp[fs[0]]["apprentissage"]} if len(fs) == 1 else None
+        out[cod] = b
+    return out
+
+
 def inherit(con, rows: dict, session: int) -> dict:
     """Blocks for the apprenticeship offers SIES does not publish (carte.apprentissage, not attached to an initial formation)."""
     from . import carte as CA
@@ -888,10 +1040,10 @@ def compact(con) -> dict:
             acc["raison"].setdefault(q["raison"], []).append(cod)
         if d.get("herite") or d.get("diplome_offre"):
             acc["herite"].setdefault("diplome", []).append(cod)
-        if d.get("voisine"):
-            acc["voisine"].setdefault("emprunte", []).append(cod)
-        if d.get("certification"):
-            acc["certification"].setdefault("rncp", []).append(cod)
+        if d.get("voisine"):                                              # a bachelor names the engineering cycle (2026-12-09)
+            acc["voisine"].setdefault("ingenieur" if d["voisine"].get("regle") in VOISIN_REDUITE else "emprunte", []).append(cod)
+        if d.get("certification"):                                        # « succession »: read on the fiche replacing it
+            acc["certification"].setdefault("succession" if d["certification"].get("via") == "succession" else "rncp", []).append(cod)
         if not d.get("score") and (d.get("manque") or {}).get("cle"):     # owner, 2026-11-29: why there is no level
             acc["manque"].setdefault(d["manque"]["cle"], []).append(cod)
         for lv in (d.get("echelle") or {}).get("niveaux") or []:           # owner, 2026-11-22: a code under each of its levels
