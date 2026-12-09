@@ -898,6 +898,18 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   of the SAME title (`cert_title` / `cert_key`, format only), only when every ACTIVE fiche of that title has the SAME ROME codes
   (several certifiers with other codes = no figure; expired alone = none); jobs = Onisep jobs of those codes, method « certification »
   (x 0.5), no filière repère, national repère placed, said on the search card (« lien moins sûr »). RF17.
+  Engineering bachelors (owner, 2026-12-09, model 2027.11-f; REVERSES « no score on purpose » of 2026-11-20): a bachelor
+  (« Formation Bac + 3 / 4 ») borrows the engineering cycles of the SAME UAI (`bachelor_cycle_ingenieur` in NEIGHBOUR_RULES, every cycle
+  scored and identical), confidence value KEPT (`VOISIN_WEIGHTS`: the cycle's block already reads the engineering family at half
+  weight; any cut sends it under the floor) and its level read « réduite » (`VOISIN_REDUITE`); the card says « si vous y poursuivez »,
+  « pas celui de la spécialité du bachelor » (every engineering cycle has the same family block: no specialty exists in the data).
+  No cycle at that UAI = `absent` as before, worded « Parcoursup n'en liste aucun à cette adresse ». RF15, RF16.
+  National diplomas through their RNCP fiche (owner, 2026-12-09, model 2027.11-f): a SIES formation with no block whose diploma is in
+  `SIES_CERT` (BTS, CS, BPJEPS, DEJEPS, DEUST, DSP, DE sanitaire; one rule per type) reads the RNCP fiche of the same TYPE
+  (`abrege`) and title (`typed_index`; JEPS by spécialité|mention, `jeps_key`), active, same ROME codes; a title with only inactive
+  fiches follows France Compétences' own « nouvelle certification » link (`successors`, said on the card and the search card).
+  Method « certification » (x 0.5), no filière repère, national repère placed; after the neighbours, before the offers' inheritance.
+  FCIL, DU / DE d'établissement, licences, CPGE, preparatory years: never (no national fiche of their own). RF20.
 - **Travel costs (owner, 2026-11-18).** `transports.py`, workflow `suptracker-transports` (monthly; `transports_fetch.py`, official
   hosts only: SNCF « Tarifs TGV INOUI et OUIGO » + « Gares de voyageurs », ODbL; « Prix des carburants », Licence Ouverte) into
   data/transports (fingerprint, out of the bundle); ONE parameter-less answer `/api/transports` (shared-cached, a zlib JSON value in
