@@ -555,20 +555,30 @@ def regle38_html() -> str:
     cphr = " ; ".join(f"{noms[k.split('_')[0]]} et {noms[k.split('_')[1]]} : {fr(v)}" for k, v in corr.items() if v is not None)
     fusion = ("Deux critères disent presque la même chose : le classement devrait les réunir." if r["fusion"] else
               f"Aucune paire ne dépasse {fr(R38.CORR_FUSION, 1)} : les trois critères restent séparés.")
-    t3 = r.get("t3") or {}
-    t3_txt = ""
-    if t3:
+    def t3_para(t3: dict, conf: bool) -> str:
         verdict = ("La nouvelle règle passe ce test." if t3["critere"] else
-                   "La nouvelle règle ne passe pas encore ce test : trop de formations changent de niveau quand on change les poids.")
+                   "La nouvelle règle ne passe pas ce test : trop de formations changent de niveau quand on change les poids.")
         mes = (f" Pour chaque tirage, le niveau le plus probable est lu sur {nb(t3['tirages_mesure'])} tirages des chiffres de la "
                f"formation, toujours les mêmes." if t3.get("tirages_mesure") else "")
-        statut = (" Ce test est celui que le pré-enregistrement 6 prévoyait, sur des données d'insertion parues après lui et "
-                  "avec de nouveaux tirages." if t3.get("statut") == "confirmatoire" else
-                  " Ce résultat est exploratoire : les poids ont été corrigés après avoir vu un premier résultat. Le test qui "
-                  "compte sera refait sur les prochaines données d'insertion, avec de nouveaux tirages.")
-        t3_txt = (f"<p>Avec les poids tirés au hasard {nb(t3['tirages'])} fois, {pct(t3['meme_classe'])} des formations gardent "
-                  f"leur niveau le plus probable et {pct(t3['deux_classes'])} changent de deux niveaux ou plus.{mes} Il en "
-                  f"faudrait au moins {pct(R38.T3_SAME)} au même niveau. {verdict}{statut}</p>")
+        if conf:
+            parts = [f"« {esc(a)} »" for a in t3.get("millesimes") or []]
+            if t3.get("promos"):
+                parts.append(f"la promotion {esc(max(t3['promos']))}")
+            new = " et ".join(parts)
+            tete = ("Test confirmatoire, celui que le pré-enregistrement 6 prévoyait : de nouveaux tirages, sur des données "
+                    f"d'insertion parues après lui{' (' + new + ')' if new else ''}.")
+        else:
+            tete = ("Test exploratoire : les poids ont été corrigés après avoir vu un premier résultat, sur ces mêmes données."
+                    if not r.get("t3_confirmatoire") else
+                    "Test exploratoire, gardé tel qu'il a été mesuré sur les données du dépôt : les poids avaient été corrigés "
+                    "après un premier résultat.")
+        suite = ("" if conf or r.get("t3_confirmatoire") else
+                 " Le test qui compte sera refait sur les prochaines données d'insertion, avec de nouveaux tirages.")
+        return (f"<p>{tete} Avec les poids tirés au hasard {nb(t3['tirages'])} fois, {pct(t3['meme_classe'])} des formations "
+                f"gardent leur niveau le plus probable et {pct(t3['deux_classes'])} changent de deux niveaux ou plus.{mes} Il en "
+                f"faudrait au moins {pct(R38.T3_SAME)} au même niveau. {verdict}{suite}</p>")
+
+    t3_txt = "".join(t3_para(x, conf) for x, conf in ((r.get("t3_confirmatoire"), True), (r.get("t3"), False)) if x)
     k = r.get("plancher_abaisse", 0)
     plancher = ("Le veto les classe déjà plus bas : ce plancher ne change le niveau d'aucune." if not k else
                 f"Ce plancher abaisse le niveau de {nb(k)} d'entre elles.")

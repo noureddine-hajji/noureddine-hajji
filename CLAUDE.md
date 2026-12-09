@@ -1284,8 +1284,10 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `redteam_regle38.py` (RG1-RG16).
   Pre-registration v6 (owner, 2026-12-09): without criterion 2 (BTS, BUT) the weights are 0.50 / 0.50 (v3's 2/3 sat 0.003 under λ,
   T3 failed); version rm6, v4's readings follow. The T3 measured on the data already seen is EXPLORATORY and said so; the
-  CONFIRMATORY T3 = the first warehouse with an Inserjeunes vintage other than « cumul 2023-2024 » or an InserSup class after 2024
-  (`t3_statut`), seed 2028; the page prints which. Non-adjacent top-2 classes are NOT treated (owner). RG16.
+  CONFIRMATORY T3 = the first warehouse with NEWER insertion data (an Inserjeunes vintage ending after 2024 or an InserSup class after
+  2024; missing or older data stay exploratory: `t3_statut`, Codex), seed 2028. Both are stored (`t3`, `t3_confirmatoire`) and
+  printed, confirmatory first; a later build keeps the exploratory measure and the FIRST confirmatory one from the previous block
+  (`t3_blocs`, `previous`), never redraws them. Non-adjacent top-2 classes are NOT treated (owner). RG16.
 - **Common AI exposure, module 3.1 (owner, 2026-12-09, pre-registration v7).** `robustesse_facteur.py` (rm7-f): one factor over the
   five indices (OIT ordered probit, others rank normal scores, one shared language-model error), every choice frozen by v7 before the
   real estimate. It takes ~1 h on 4 processors: `scripts/facteur_calcul.py` estimates it ONCE (checkpoints) into

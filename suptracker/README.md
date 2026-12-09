@@ -4336,8 +4336,9 @@ published salary, v3's weights 2/3 and 1/3 put criterion 1 alone 0.003 under λ 
 v4's readings reuse it). Measured on the data already seen: 91.8 % at the same level, 2.02 % two levels or more (the two-level
 jumps still fail: licences whose two most probable classes are not adjacent; the owner kept that as it is). This measure is
 EXPLORATORY: the weights were changed after seeing a result. The confirmatory T3 runs on the first warehouse with newer insertion
-data (an Inserjeunes vintage other than « cumul 2023-2024 », or an InserSup class after 2024: `t3_statut`), with seed 2028
-(`SEED_T3_CONF`); the page says which one it prints. Nothing a student reads changes. Red team RG2 (v6 values), RG12, RG16.
+data (an Inserjeunes vintage ending after 2024, or an InserSup class after 2024; missing or older data stay exploratory:
+`t3_statut`), with seed 2028 (`SEED_T3_CONF`). Both measures are stored and printed, confirmatory first; a later build keeps the
+exploratory measure and the first confirmatory one from the previous stored block (`t3_blocs`). Nothing a student reads changes. Red team RG2 (v6 values), RG12, RG16.
 
 ### Module 3.1: one common AI exposure from the five indices (pre-registration v7, owner, 2026-12-09)
 

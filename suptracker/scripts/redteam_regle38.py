@@ -861,12 +861,17 @@ def _rg12(R, MR):
     t2 = re.sub(r"\s+", " ", page_text(MR.regle38_html()))
     if "toutes les formations classées en ont au moins un" not in t2 or MR.pct(0.712) in t2:
         bad.append("every formation with a national figure: not said, or the duplicate share printed")
-    if "Ce résultat est exploratoire" not in t or "Le test qui compte sera refait" not in t:
+    if "Test exploratoire" not in t or "Le test qui compte sera refait" not in t:
         bad.append("an exploratory T3 is not said exploratory (v6 4)")
-    R.stored = lambda con=None: dict(st, t3=dict(st["t3"], statut="confirmatoire"))
+    conf = dict(st["t3"], statut="confirmatoire", meme_classe=0.931, millesimes=["cumul 2024-2025"], promos=["2024"])
+    R.stored = lambda con=None: dict(st, t3_confirmatoire=conf, t3_statut="confirmatoire")
     t3c = re.sub(r"\s+", " ", page_text(MR.regle38_html()))
-    if "exploratoire" in t3c or "celui que le pré-enregistrement 6 prévoyait" not in t3c:
-        bad.append("a confirmatory T3 is not said confirmatory, or still said exploratory")
+    for want in ("celui que le pré-enregistrement 6 prévoyait", "cumul 2024-2025", "Test exploratoire, gardé",
+                 MR.pct(0.931), MR.pct(st["t3"]["meme_classe"])):
+        if re.sub(r"[\s\u202f\xa0]", "", want) not in re.sub(r"[\s\u202f\xa0]", "", t3c):
+            bad.append(f"confirmatory T3: missing {want!r} (both measures are published, v6 4)")
+    if "Le test qui compte sera refait" in t3c or t3c.index("Test confirmatoire") > t3c.index("Test exploratoire"):
+        bad.append("confirmatory T3: still announced as to come, or printed after the exploratory one")
     R.stored = lambda con=None: dict(st, plancher_abaisse=4)
     if "abaisse le niveau de 4 d'entre elles" not in page_text(MR.regle38_html()):
         bad.append("the floor's measured effect is not printed")
@@ -911,11 +916,11 @@ def rg13(c: Ctx):
         bad.append(f"criteria to merge {st['fusion']}: the fusion rule of v3 4.3 is not implemented")
     if st["ecarts"] != [k for k, _ in R.ECARTS]:
         bad.append("gaps stored differ from the module's")
-    t3 = st["t3"]
-    if t3.get("critere") != (t3["meme_classe"] >= R.T3_SAME and t3["deux_classes"] <= R.T3_TWO):
-        bad.append("T3 verdict does not follow its figures")
-    if t3.get("tirages_mesure") != R.N_T3_MESURE or t3.get("tirages") != R.N_T3:
-        bad.append(f"T3 draws {t3.get('tirages')} x {t3.get('tirages_mesure')}")
+    for t3 in (x for x in (st.get("t3"), st.get("t3_confirmatoire")) if x):
+        if t3.get("critere") != (t3["meme_classe"] >= R.T3_SAME and t3["deux_classes"] <= R.T3_TWO):
+            bad.append(f"{t3.get('statut')} T3 verdict does not follow its figures")
+        if t3.get("tirages_mesure") != R.N_T3_MESURE or t3.get("tirages") != R.N_T3:
+            bad.append(f"T3 draws {t3.get('tirages')} x {t3.get('tirages_mesure')}")
     lg = st.get("sensibilite_largeur") or {}
     nat = [k for k, d in F.items() if any(not x["propre"] and "bas" not in x for x in d["composantes"].values())]
     if [k for k, d in F.items() if d.get("nationale")] != nat:
@@ -1020,16 +1025,44 @@ def rg16(c: Ctx):
              ((["cumul 2023-2024", "cumul 2024-2025"], ["2024"]), "confirmatoire"),
              ((["cumul 2023-2024"], ["2022", "2025"]), "confirmatoire"),
              ((["cumul 2023-2024"], ["promo 2025"]), "confirmatoire"),
-             (([], ["2024"]), "confirmatoire")]          # the Inserjeunes vintage changed (here: none read)
+             (([], ["2024"]), "exploratoire"),            # missing data are not new data (Codex, PR #194)
+             ((["cumul 2022-2023"], ["2024"]), "exploratoire"),   # an older vintage is not new either
+             ((["Inserjeunes"], []), "exploratoire"),     # a label without a year
+             ((["cumul 2022-2023", "cumul 2024-2025"], []), "confirmatoire"),
+             (([], [2025]), "confirmatoire")]
     for (ij, promos), want in cases:
         got = R.t3_statut(ij, promos)
         if got != want:
             bad.append(f"t3_statut({ij}, {promos}) = {got}, want {want}")
+    # v6 4: the exploratory measure stays published; the FIRST confirmatory one is kept, never redrawn (Codex, PR #194)
+    calls = []
+
+    def calc(seed):
+        calls.append(seed)
+        return {"meme_classe": seed / 10_000, "critere": False}
+    V = R.VERSION
+    e_ = {"meme_classe": 0.9178, "statut": "exploratoire"}
+    c_ = {"meme_classe": 0.95, "statut": "confirmatoire", "millesimes": ["cumul 2024-2025"]}
+    blocs = [("exploratoire", None, None, ({"meme_classe": R.SEED / 10_000, "critere": False, "statut": "exploratoire"}, None),
+              [R.SEED]),
+             ("confirmatoire", {"version": V, "t3": e_}, None,
+              (e_, {"meme_classe": R.SEED_T3_CONF / 10_000, "critere": False, "statut": "confirmatoire"}), [R.SEED_T3_CONF]),
+             ("confirmatoire", {"version": V, "t3": e_, "t3_confirmatoire": c_}, None, (e_, c_), []),
+             ("exploratoire", {"version": V, "t3": e_, "t3_confirmatoire": c_}, None,
+              ({"meme_classe": R.SEED / 10_000, "critere": False, "statut": "exploratoire"}, c_), [R.SEED]),
+             ("confirmatoire", {"version": "rm0", "t3": e_, "t3_confirmatoire": c_}, None,
+              (None, {"meme_classe": R.SEED_T3_CONF / 10_000, "critere": False, "statut": "confirmatoire"}), [R.SEED_T3_CONF])]
+    for statut, prev, _, want, seeds in blocs:
+        calls.clear()
+        got = R.t3_blocs(statut, prev, calc)
+        if got != want or calls != seeds:
+            bad.append(f"t3_blocs({statut}, {str(prev)[:50]}) = {got} with seeds {calls}, want {want} with {seeds}")
     comp = c.src["r38"].split("\ndef compute(", 1)[-1].split("\ndef ", 1)[0]
-    if 'seed=SEED_T3_CONF if statut == "confirmatoire" else SEED' not in comp:
-        bad.append("the confirmatory T3 does not draw with seed 2028")
-    if 'dict(t3r, statut=statut)' not in comp:
-        bad.append("the T3 status is not stored")
+    if "t3_blocs(statut, prev," not in comp or '"t3": t3x, "t3_confirmatoire": t3c' not in comp:
+        bad.append("compute does not store both T3 measures through t3_blocs")
+    bld = c.src["r38"].split("\ndef build(", 1)[-1].split("\ndef ", 1)[0]
+    if "prev=previous(textes)" not in bld:
+        bad.append("the build does not hand the previous stored block to compute")
     if R.SEED_T3_CONF == R.SEED:
         bad.append("the confirmatory seed is the exploratory one")
     if c.real:
@@ -1042,8 +1075,12 @@ def rg16(c: Ctx):
         finally:
             con.close()
         st = R.stored() or {}
-        if (st.get("t3") or {}).get("statut") != want:
-            bad.append(f"stored T3 status {(st.get('t3') or {}).get('statut')} vs {want} on the warehouse")
+        if st.get("t3_statut") != want:
+            bad.append(f"stored T3 status {st.get('t3_statut')} vs {want} on the warehouse")
+        if want == "exploratoire" and (st.get("t3") or {}).get("statut") != "exploratoire":
+            bad.append("an exploratory warehouse without its exploratory T3")
+        if want == "confirmatoire" and (st.get("t3_confirmatoire") or {}).get("statut") != "confirmatoire":
+            bad.append("a confirmatory warehouse without its confirmatory T3")
     return not bad, "; ".join(bad) or f"{len(cases)} cases; seed {R.SEED_T3_CONF} when confirmatory"
 
 
@@ -1095,12 +1132,21 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("mr", "width sensitivity not printed", "Part des formations dont le niveau serait donné seul : {seuils}.</p>\n{largeur}",
      "Part des formations dont le niveau serait donné seul : {seuils}.</p>\n", {"RG12"}),
     ("mr", "gaps not printed", "<ul>{ecarts}</ul>", "<ul></ul>", {"RG12"}),
-    ("mr", "T3 status never said", "{verdict}{statut}</p>", "{verdict}</p>", {"RG12"}),
+    ("mr", "T3 status never said", "<p>{tete} Avec", "<p>Avec", {"RG12"}),
+    ("mr", "exploratory T3 dropped once confirmatory", '((r.get("t3_confirmatoire"), True), (r.get("t3"), False))',
+     '((r.get("t3_confirmatoire"), True),)', {"RG12"}),
     ("r38", "weights back to 2/3 and 1/3", 'W_SANS_C2 = {"c1": 0.50, "c3": 0.50}', 'W_SANS_C2 = {"c1": 2 / 3, "c3": 1 / 3}',
      {"RG2"}),
     ("r38", "T3 never confirmatory", '    return "confirmatoire" if new else "exploratoire"', '    return "exploratoire"', {"RG16"}),
     ("r38", "InserSup class ignored", "or (bool(years) and max(years) > DEPOT_INSERSUP)", "or False", {"RG16"}),
-    ("r38", "confirmatory T3 on seed 2027", 'seed=SEED_T3_CONF if statut == "confirmatoire" else SEED', "seed=SEED", {"RG16"}),
+    ("r38", "confirmatory T3 on seed 2027", "        r = calc(SEED_T3_CONF)", "        r = calc(SEED)", {"RG16"}),
+    ("r38", "any other vintage is new", "(bool(ij) and max(ij) > depot_ij)",
+     "(tuple(sorted(set(inserjeunes))) != DEPOT_INSERJEUNES)", {"RG16"}),
+    ("r38", "first confirmatory T3 redrawn", "    elif conf is None:\n        r = calc(SEED_T3_CONF)",
+     "    else:\n        r = calc(SEED_T3_CONF)", {"RG16"}),
+    ("r38", "exploratory T3 dropped", '    exp = exp if (exp or {}).get("statut") == "exploratoire" else None', "    exp = None",
+     {"RG16"}),
+    ("r38", "previous block not read", "prev=previous(textes))", "prev=None)", {"RG16"}),
     ("mr", "BTS vintage not said", "    mill = r.get(\"base_bts_millesimes\") or []", "    mill = []", {"RG12"}),
     ("mr", "raw exit level", "esc(lvl.replace('+', ' + '))", "esc(lvl)", {"RG12"}),
     ("build", "rule before poursuite", "        pou = (poursuite.find_sources()",
