@@ -640,8 +640,8 @@ def dg10(c: Ctx):
     readers = sorted(p.name for p in (ROOT / "suptracker").rglob("*") if p.suffix in (".py", ".js") and p.is_file()
                      and p.name not in ("robustesse_indices.py", "build.py")
                      and re.search(r"r35_indices|\brobustesse_indices\b", p.read_text(errors="ignore")))
-    if readers != ["methode_robustesse.py"]:
-        bad.append(f"the comparison is read outside the method page: {readers}")
+    if readers != ["methode_robustesse.py", "robustesse_facteur.py"]:     # the factor (module 3.1, v7) is itself shadow: FA1
+        bad.append(f"the comparison is read outside the method page and the shadow factor: {readers}")
     reg = [s for s in SO.SOURCES if c.RI.ELOUNDOU_CSV in (s.get("file_glob") if isinstance(s.get("file_glob"), tuple) else (s.get("file_glob"),))]
     if len(reg) != 1 or "MIT" not in (reg[0].get("licence") or ""):
         bad.append("the Eloundou file is not in the source register once, with its MIT licence")
