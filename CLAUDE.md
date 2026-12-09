@@ -1286,6 +1286,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   T3 failed); version rm6, v4's readings follow. The T3 measured on the data already seen is EXPLORATORY and said so; the
   CONFIRMATORY T3 = the first warehouse with an Inserjeunes vintage other than « cumul 2023-2024 » or an InserSup class after 2024
   (`t3_statut`), seed 2028; the page prints which. Non-adjacent top-2 classes are NOT treated (owner). RG16.
+- **Common AI exposure, module 3.1 (owner, 2026-12-09, pre-registration v7).** `robustesse_facteur.py` (rm7-f): one factor over the
+  five indices (OIT ordered probit, others rank normal scores, one shared language-model error), every choice frozen by v7 before the
+  real estimate. It takes ~1 h on 4 processors: `scripts/facteur_calcul.py` estimates it ONCE (checkpoints) into
+  `docs/robustesse/facteur-resultat.json`; the build NEVER estimates, stores it only for the SAME inputs (digest), else « à refaire »
+  with no figure; the file is in the data fingerprint (re-run the script when the indices or the jobs' ISCO groups change). Accepted
+  on 2026-12-09 (81-84 % per index); OECD loading negative, said. Method page only, nothing a student reads. Red team FA1-FA11.
 - **Pre-registration v4 in shadow (owner, 2026-12-07).** `robustesse_emprunts.py` (version rm4) runs right after rule 3.8 with the
   same outlets; `r4_ombre` / `r4_detail` beside the warehouse, read by the method page only. Order: own figure, then a school's OWN
   InserSup row (type by the title's « Bac + N », `ECOLE_TYPES`; two types = none; a bachelor never reads the engineer's row), then a

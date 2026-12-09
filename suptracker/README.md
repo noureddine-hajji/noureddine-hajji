@@ -4339,6 +4339,32 @@ EXPLORATORY: the weights were changed after seeing a result. The confirmatory T3
 data (an Inserjeunes vintage other than « cumul 2023-2024 », or an InserSup class after 2024: `t3_statut`), with seed 2028
 (`SEED_T3_CONF`); the page says which one it prints. Nothing a student reads changes. Red team RG2 (v6 values), RG12, RG16.
 
+### Module 3.1: one common AI exposure from the five indices (pre-registration v7, owner, 2026-12-09)
+
+The specification asks for ONE AI exposure drawn from several measures. `robustesse_facteur.py` (version rm7-f) fits v3 section 3's
+one-factor model on the site's ISCO-08 groups having at least two of the five indices: each continuous index (OECD, Eloundou GPT-4
+β, Felten AIOE, LIFT) as rank normal scores, the OIT's published gradient as an ordered probit on its six classes, one shared error
+for the three indices rated by a language model (OIT, Eloundou, LIFT). `docs/robustesse/preenregistrement-v7.md` (frozen, digest on
+the method page) fixed every computation choice before the real estimate: Gauss-Hermite 40 x 40, BFGS with the exact gradient,
+200 resamples (seed 2027), loadings with their 5-95 % interval, and the exact reading of the acceptance criterion (each index left
+out, its own equation re-estimated on the reduced model, its value predicted from the others, 70-90 % of groups covered by the
+10-90 % predictive band; 79-80 % on data simulated from the model itself).
+
+- **Computed once, outside the build.** The estimation takes about an hour on four processors (2,200 re-fits).
+  `scripts/facteur_calcul.py` runs it (checkpoints, resumable) and writes `docs/robustesse/facteur-resultat.json` with the digest
+  of its inputs. The build NEVER estimates: it stores that result in `r35_facteur` only when the digest matches the warehouse's
+  inputs; otherwise the method page says « à refaire » and prints no figure. The file is in the data workflow's fingerprint.
+- **Result (9 December 2026, 380 groups):** accepted. Each index is recovered by the others for 81-84 % of groups (OIT 82.6 %,
+  OECD 81.2 %, Eloundou 81.4 %, Felten 83.9 %, LIFT 82.7 %). Loadings: OIT 1.32, Felten 0.96, Eloundou 0.83, LIFT 0.52, OECD
+  −0.26 (90 % interval −0.37 to −0.11): the OECD index goes the other way, said on the page. Shared language-model error γ 0.48.
+- SHADOW: only the method page reads it; no level a student reads changes. The per-group exposure (mean and 80 % interval) is
+  stored for later use (v3's a and u are not computed).
+
+Red team `scripts/redteam_facteur.py` (FA1-FA11): wiring and the build that never estimates, v7's values, rank scores, the
+likelihood and its gradient against an own scalar loop (own Golub-Welsch nodes), a maximum and its signs, recovery on simulated
+data, the coverage rules by hand, the page's sentences, real data (digest, likelihood re-derived at the stored parameters), the
+build's three cases, 21 seeded bugs.
+
 ### Pre-registration v4: classifying the formations with no own figure (owner, 2026-12-07)
 
 8,917 formations get no class from rule 3.8. Each of the owner's three decisions has its own route. `docs/robustesse/preenregistrement-v4.md`

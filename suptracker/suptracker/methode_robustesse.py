@@ -481,6 +481,10 @@ def facteur_html() -> str:
     hors = [q for q in RFA.INDICES if r["critere"][q]["couverture"] is None or not lo <= r["critere"][q]["couverture"] <= hi]
     sans_p = (f"<p>Sans poids mesurable : {', '.join(esc(lab[q]) for q in sans)}. Son intervalle contient zéro.</p>" if sans else
               "<p>Chaque mesure a un poids mesurable : aucun intervalle ne contient zéro.</p>")
+    neg = [q for q in RFA.INDICES if (r["poids"].get(q) or {}).get("ic90") and r["poids"][q]["ic90"][1] < 0]
+    if neg:
+        sans_p += (f"<p>Le poids de la mesure « {' », « '.join(esc(lab[q]) for q in neg)} » est négatif : elle va en sens inverse de "
+                   "l'exposition commune. Elle classe plus haut les métiers que les autres classent plus bas.</p>")
     if r["accepte"]:
         verdict = (f"<p>Le modèle passe son critère : sans chacune des mesures, les autres la retrouvent pour {pct(lo)} à "
                    f"{pct(hi)} des groupes. Il reste calculé à côté : aucun niveau affiché ne change.</p>")

@@ -343,6 +343,11 @@ def crafted(F, accepte=True):
             "critere": cr}
 
 
+def F_lab(c, q):
+    from suptracker import robustesse_indices as RI
+    return RI.LABELS[q]
+
+
 def text(h):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h)))
 
@@ -362,6 +367,15 @@ def fa8(c: Ctx):
                 bad.append(f"missing {want!r}")
         if "OIT seule" in t:
             bad.append("an accepted model says « OIT seule »")
+        if "négatif" in t:
+            bad.append("a positive loading is said negative")
+        neg = crafted(F, True)
+        neg["poids"]["ocde"] = {"charge": -0.26, "ic90": [-0.37, -0.11], "sans_poids": False}
+        F.stored = lambda con=None, textes=None: neg
+        tn = text(MR.facteur_html())
+        if f"« {F_lab(c, 'ocde')} » est négatif" not in tn or "négatif" in tn.split("« ")[0]:
+            bad.append("a negative loading (the measure goes the other way) is not said")
+        F.stored = lambda con=None, textes=None: crafted(F, True)
         F.stored = lambda con=None, textes=None: crafted(F, False)
         t2 = text(MR.facteur_html())
         if "ne passe pas son critère" not in t2 or "OIT seule" not in t2 or "Felten" not in t2.split("Ce n'est pas le cas pour")[-1]:
@@ -512,6 +526,7 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
      {"FA8"}),
     ("mr", "section not printed", "{indices_html()}\n{facteur_html()}", "{indices_html()}", {"FA1"}),
     ("wf", "result out of the data fingerprint", " docs/robustesse/facteur-resultat.json;", ";", {"FA1"}),
+    ("mr", "negative loading not said", "    if neg:\n        sans_p +=", "    if False:\n        sans_p +=", {"FA8"}),
     ("fa", "digest not checked", "    elif pub.get(\"empreinte\") != dig:", "    elif False:", {"FA11"}),
     ("fa", "version not checked", "    elif not pub or pub.get(\"version\") != VERSION:", "    elif not pub:", {"FA11"}),
     ("fa", "build estimates", "    else:\n        res = pub\n", "    else:\n        res = estimer(data)\n", {"FA1"}),
