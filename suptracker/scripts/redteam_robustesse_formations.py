@@ -1253,7 +1253,8 @@ SOURCE_MUTANTS = [
     ("js", "card silent on the reason", "    return a ? `<div", "    return false ? `<div", "RF16"),
     ("js", "tile ignores the reason", ": rb.absent ? esc(", ": false ? esc(", "RF16"),
     ("js", "unknown reason shown raw", '|| "pas d\'estimation pour cette formation")', '|| rb.absent)', "RF16"),
-    ("robf", "offers counted in the national pool", "\n                 and not (d.get(\"herite\") or d.get(\"voisine\")))", ")", "RF14"),
+    ("robf", "offers counted in the national pool", "\n                 and not (d.get(\"herite\") or d.get(\"voisine\") or d.get(\"certification\")))", ")", "RF14"),
+    ("robf", "certification blocks in the offers' pool", "d.get(\"voisine\") or d.get(\"certification\")))\n    out = {}\n    for cod, mention in offers:", "d.get(\"voisine\")))\n    out = {}\n    for cod, mention in offers:", "RF14"),
     ("robf", "offer given a filière repère", '        b["rncp"] = None\n        b["repere"] = None', '        b["rncp"] = None\n        b["repere"] = {"niveau": "moyen"}', "RF14"),
     ("robf", "offer rule not said", "        b[\"diplome_offre\"] = rule", "        b[\"diplome_offre\"] = 1", "RF14"),
     ("robf", "offer blocks ranked", "        rows.update(inherit(con, rows, session))          # after the neighbours: an offer of a borrowing diploma inherits it too\n        def skills_of", "        def skills_of", "RF14"),
@@ -1394,8 +1395,12 @@ def rf14(c: Ctx):
     sies = {f"S{i}": {"score_national": float(v), "score": {"median": float(v)}} for i, v in enumerate(range(40, 80, 2))}
     for i in range(60):                     # inherited blocks (copies of a diploma's) are never in the pool: enough to move a level
         sies[f"H{i}"] = {"score_national": 99.0, "score": {"median": 99.0}, "herite": {"source": "diplome", "formations": 2}}
+    for i in range(60):                     # certification blocks (a SIES diploma read through RNCP) never either (Codex, PR #193)
+        sies[f"C{i}"] = {"score_national": 10.0, "score": {"median": 10.0}, "certification": {"sies": True}}
+    for i in range(60):                     # neither are a neighbour's borrowed blocks
+        sies[f"V{i}"] = {"score_national": 99.0, "score": {"median": 99.0}, "voisine": {"regle": "x"}}
     got = F.offer_blocks(offers, ON.index(forms), sheet_jobs, JOBS, lambda fids: (None, None, SKL), sies)
-    pool = sorted(v["score_national"] for k, v in sies.items() if not k.startswith("H"))
+    pool = sorted(v["score_national"] for k, v in sies.items() if k.startswith("S"))
     if set(got) != {"O1", "O2"}:
         bad.append(f"offers with a block {sorted(got)}")
     for cod, om in (("O1", {"m1": 1.0, "m2": 1.0}), ("O2", {"m3": 1.0, "m4": 1.0})):

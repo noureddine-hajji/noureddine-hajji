@@ -781,7 +781,7 @@ def offer_blocks(offers: list[tuple], idx: dict, sheet_jobs: dict, jobs: dict, s
     its national repère placed among the SIES formations' national scores (`rows`, never changed), no filière repère."""
     from . import onisep as ON
     nat = sorted(d["score_national"] for d in rows.values() if d.get("score_national") is not None
-                 and not (d.get("herite") or d.get("voisine")))
+                 and not (d.get("herite") or d.get("voisine") or d.get("certification")))
     out = {}
     for cod, mention in offers:
         fids, rule = ON.match_offer(idx, mention)
