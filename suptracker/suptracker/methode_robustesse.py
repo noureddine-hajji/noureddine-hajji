@@ -289,7 +289,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "classer les formations sans chiffre propre : écoles, emprunt des BTS, lecture par les métiers"),
                      ("5", "8 décembre 2026", "docs/robustesse/preenregistrement-v5.md",
                       "daa3841cc469046e523208645be0244ad1d7f5789df56a89ebd212a38c098325",
-                      "le module de demande du backtest T1-p, gelé avant l'effet minimal détectable"))
+                      "le module de demande du backtest T1-p, gelé avant l'effet minimal détectable"),
+                     ("6", "9 décembre 2026", "docs/robustesse/preenregistrement-v6.md",
+                      "71b02cf3d538dc492de17e4b6ffde527de05feaf660bba85d287f8419986b4d3",
+                      "les poids du classement 3.8 sans salaire publié, et un test de stabilité refait sur de nouvelles données"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -507,9 +510,13 @@ def regle38_html() -> str:
                    "La nouvelle règle ne passe pas encore ce test : trop de formations changent de niveau quand on change les poids.")
         mes = (f" Pour chaque tirage, le niveau le plus probable est lu sur {nb(t3['tirages_mesure'])} tirages des chiffres de la "
                f"formation, toujours les mêmes." if t3.get("tirages_mesure") else "")
+        statut = (" Ce test est celui que le pré-enregistrement 6 prévoyait, sur des données d'insertion parues après lui et "
+                  "avec de nouveaux tirages." if t3.get("statut") == "confirmatoire" else
+                  " Ce résultat est exploratoire : les poids ont été corrigés après avoir vu un premier résultat. Le test qui "
+                  "compte sera refait sur les prochaines données d'insertion, avec de nouveaux tirages.")
         t3_txt = (f"<p>Avec les poids tirés au hasard {nb(t3['tirages'])} fois, {pct(t3['meme_classe'])} des formations gardent "
                   f"leur niveau le plus probable et {pct(t3['deux_classes'])} changent de deux niveaux ou plus.{mes} Il en "
-                  f"faudrait au moins {pct(R38.T3_SAME)} au même niveau. {verdict}</p>")
+                  f"faudrait au moins {pct(R38.T3_SAME)} au même niveau. {verdict}{statut}</p>")
     k = r.get("plancher_abaisse", 0)
     plancher = ("Le veto les classe déjà plus bas : ce plancher ne change le niveau d'aucune." if not k else
                 f"Ce plancher abaisse le niveau de {nb(k)} d'entre elles.")
@@ -537,7 +544,7 @@ def regle38_html() -> str:
 <p>Le cahier des charges demande de classer une formation sur trois critères, avec des données publiques :</p>
 <ul><li>l'emploi stable après la formation ({pct(R38.W['c1'])} du poids) ;</li>
 <li>le salaire ({pct(R38.W['c2'])}), sauf pour les BTS et les BUT, faute de salaire publié : les deux autres critères
-pèsent alors 2/3 et 1/3 ;</li>
+pèsent alors autant l'un que l'autre ;</li>
 <li>l'éventail des métiers proches où l'on peut changer de voie ({pct(R38.W['c3'])}).</li></ul>
 <p>Une formation est jugée pour tous ceux qui y entrent, pas seulement pour ses diplômés.</p>
 <p>Cette règle est calculée à côté du calcul actuel. Elle ne change aucun niveau affiché.</p>

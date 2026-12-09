@@ -26,7 +26,7 @@ import json
 import math
 from pathlib import Path
 
-VERSION = "rm3"                        # the shadow model's own version (pre-registration v3)
+VERSION = "rm6"                        # the shadow model's own version (pre-registration v3, amended by v6)
 SEED = 2027
 N_DRAWS = 10_000                       # v3 5: 10,000 joint draws per formation
 N_T3 = 5_000                           # v3 8: T3 keeps version 0's 5,000 draws
@@ -35,7 +35,11 @@ N_T3_MESURE = 500                      # T3: the most probable class under each 
 CV_T3 = 0.25                           # v3 8: coefficient of variation of the largest weight
 T3_SAME, T3_TWO = 0.90, 0.01           # v3 8: same class >= 90 %, two classes or more <= 1 %
 W = {"c1": 0.50, "c2": 0.25, "c3": 0.25}
-W_SANS_C2 = {"c1": 2 / 3, "c3": 1 / 3}  # v3 4.1: the BTS (and, declared, the BUT) have no criterion 2
+W_SANS_C2 = {"c1": 0.50, "c3": 0.50}   # v6 2: without criterion 2 (BTS, BUT), 0.50 / 0.50 (v3 gave 2/3 and 1/3: C1 alone sat
+                                       # 0.003 under λ, so the class turned with the slightest weight draw)
+SEED_T3_CONF = 2028                    # v6 4: the confirmatory T3 draws anew
+DEPOT_INSERJEUNES = ("cumul 2023-2024",)   # v6 4: the insertion data seen when v6 was deposited (9 December 2026)
+DEPOT_INSERSUP = 2024                  # v6 4: the latest InserSup class then
 LAMBDA = 0.67
 AFFICHE = 0.70                         # a class is shown alone from this probability
 AFFICHE_SENS = (0.60, 0.70, 0.80)      # v3 5: sensitivity of that threshold, published
@@ -83,7 +87,7 @@ ECARTS = (
     ("licence_universite", "InserSup ne publie l'insertion des diplômés de licence générale que pour l'université entière, toutes "
      "disciplines confondues : la sortie « diplômé » d'une licence lit ce chiffre, pas celui de sa discipline."),
     ("but_sans_salaire", "InserSup ne publie aucun salaire du BUT : le critère 2 est retiré pour les BUT comme pour les BTS, "
-     "et les poids deviennent 2/3 et 1/3."),
+     "et les deux autres pèsent autant l'un que l'autre (pré-enregistrement 6)."),
     ("but_poursuites", "Les poursuites publiées après un BUT (master, école de commerce, école d'ingénieurs) sont comptées avec les "
      "masters ; le reste des poursuites avec les licences professionnelles."),
     ("non_diplomes_salaire", "Le Céreq ne publie que la médiane du revenu des non-diplômés (temps partiel compris) : leur part "
@@ -836,6 +840,14 @@ def t3(np, sp: dict, prof: dict, res: dict | None = None, draws: int = N_T3, mes
     return res_
 
 
+def t3_statut(inserjeunes: list, promos: list) -> str:
+    """v6 4: T3 is confirmatory on the first warehouse whose insertion data are new since v6's deposit (another Inserjeunes vintage,
+    or an InserSup class after 2024), exploratory otherwise (the data that were seen when the weights were changed)."""
+    years = [int(p[-4:]) for p in promos if p and str(p)[-4:].isdigit()]
+    new = tuple(sorted(set(inserjeunes))) != DEPOT_INSERJEUNES or (bool(years) and max(years) > DEPOT_INSERSUP)
+    return "confirmatoire" if new else "exploratoire"
+
+
 def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws: int = N_DRAWS, geles="module") -> dict:
     """The whole shadow result (one JSON block). `geles`: the frozen profiles ("module" = PROFILS_GELES; None = classify with the
     profiles computed on this warehouse, a red team's crafted data)."""
@@ -865,6 +877,9 @@ def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws
     # redundancy and the geometric control, on the base formations' central values (v3 4.3)
     base_sp, _, _ = specs(con, omega, rome_zip, PROMOS_BASE)
     cen = centrals(np, base_sp)
+    statut = t3_statut([a for (a,) in con.execute("SELECT DISTINCT annee FROM core.inserjeunes_bts WHERE annee IS NOT NULL")
+                        .fetchall()], [p for (p,) in con.execute("SELECT DISTINCT promo FROM core.insersup").fetchall()])
+    t3r = t3(np, sp, prof, res, seed=SEED_T3_CONF if statut == "confirmatoire" else SEED)
     corr = {}
     for a, b in (("c1", "c2"), ("c1", "c3"), ("c2", "c3")):
         pairs = [(v[a], v[b]) for v in cen.values() if a in v and b in v]
@@ -889,7 +904,8 @@ def compute(np, con, omega: dict, rome_zip: Path, old: dict | None = None, draws
         "plancher_abaisse": sum(1 for r in res.values() if r["abaisse"]),
         "sensibilite_affichage": sens, "sensibilite_largeur": largeur_sens(sp, res, res_l), "correlations": corr, "fusion": fusion,
         "paires": ordered_pairs(np, [r["dist"] for r in res.values()]),
-        "t3": t3(np, sp, prof, res), "croise": dict(sorted(croise.items())),
+        "t3": dict(t3r, statut=statut) if t3r else t3r,
+        "croise": dict(sorted(croise.items())),
         "metiers_o": len(opt), "ecarts": [k for k, _ in ECARTS],
         # the BTS base reads the Inserjeunes vintage(s) of the warehouse, not the 2019-2021 classes (gap bts_base_millesime; Codex)
         "base_bts_millesimes": [a for (a,) in con.execute(

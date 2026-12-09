@@ -5,7 +5,7 @@ its section of the method page. Nothing a student reads changes.
 
   RG1 shadow and wiring: the build runs the rule after robustesse_formation.build (with its outlets) and poursuite.build; only the
       method page and the build import the module; no page script, API route or card names r38_ / regle38
-  RG2 constants = the deposited text: weights 0.50 / 0.25 / 0.25 (2/3 and 1/3 without criterion 2), λ 0.67, 10,000 draws, seed
+  RG2 constants = the deposited text: weights 0.50 / 0.25 / 0.25 (0.50 / 0.50 without criterion 2, v6), λ 0.67, 10,000 draws, seed
       2027, 70 % to show a class alone, 60-80 % sensitivity, 90 % ordered pairs, ± 15 / ± 25 points, P10/30/70/90, q 2 points
       and 2 %, floor 50 %, fusion 0.7, dropout 0 to 50 %; each value read in the frozen v3 document
   RG3 salary shares from quartiles (own interpolation): central value inside its bounds, 87.5 / 12.5 % outside the quartiles,
@@ -51,6 +51,7 @@ sys.path.insert(0, str(ROOT))
 SRC = {"r38": ROOT / "suptracker" / "robustesse_regle38.py", "mr": ROOT / "suptracker" / "methode_robustesse.py",
        "build": ROOT / "suptracker" / "build.py"}
 V3 = ROOT / "docs" / "robustesse" / "preenregistrement-v3.md"
+V6 = ROOT / "docs" / "robustesse" / "preenregistrement-v6.md"   # amends v3's weights without criterion 2 (owner, 2026-12-09)
 CHECKS = []
 CLASSES = ("tres_exposee", "plus_exposee", "moyenne", "robuste", "tres_robuste")
 
@@ -236,8 +237,7 @@ def rg1(c: Ctx):
 
 V3_VALUES = [  # (constant read from the module, expected value, phrase of the deposited text)
     (lambda R: R.W["c1"], 0.50, "Critère 1 (poids 0,50)"), (lambda R: R.W["c2"], 0.25, "Critère 2 (poids 0,25)"),
-    (lambda R: R.W["c3"], 0.25, "Critère 3 (poids 0,25)"), (lambda R: R.W_SANS_C2["c1"], 2 / 3, "les poids deviennent\n  2/3 et 1/3"),
-    (lambda R: R.W_SANS_C2["c3"], 1 / 3, "2/3 et 1/3"), (lambda R: R.LAMBDA, 0.67, "**Concordance λ :** 0,67"),
+    (lambda R: R.W["c3"], 0.25, "Critère 3 (poids 0,25)"), (lambda R: R.LAMBDA, 0.67, "**Concordance λ :** 0,67"),
     (lambda R: R.N_DRAWS, 10_000, "10 000 tirages conjoints par formation, graine 2027"), (lambda R: R.SEED, 2027, "graine 2027"),
     (lambda R: R.AFFICHE, 0.70, "affichée seule si sa probabilité atteint 70 %"),
     (lambda R: R.AFFICHE_SENS, (0.60, 0.70, 0.80), "La sensibilité au seuil, entre 60 et 80 %"),
@@ -251,7 +251,16 @@ V3_VALUES = [  # (constant read from the module, expected value, phrase of the d
 ]
 
 
-@check("RG2 constants = the deposited text of pre-registration v3")
+V6_VALUES = [  # v6 amends v3: weights without criterion 2, the confirmatory T3's seed and the data seen at the deposit
+    (lambda R: R.W_SANS_C2["c1"], 0.50, "Sans critère 2, les poids des critères 1 et 3 sont 0,50 et 0,50"),
+    (lambda R: R.W_SANS_C2["c3"], 0.50, "0,50 et 0,50 sans critère 2"),
+    (lambda R: R.SEED_T3_CONF, 2028, "graine 2028 au lieu de 2027"),
+    (lambda R: R.DEPOT_INSERJEUNES, ("cumul 2023-2024",), "un autre millésime que « cumul 2023-2024 »"),
+    (lambda R: R.DEPOT_INSERSUP, 2024, "une promotion plus récente que 2024"),
+]
+
+
+@check("RG2 constants = the deposited text of pre-registration v3 (and v6, which amends it)")
 def rg2(c: Ctx):
     doc = V3.read_text()
     flat = re.sub(r"\s+", " ", doc)
@@ -262,6 +271,13 @@ def rg2(c: Ctx):
             bad.append(f"{phrase!r}: module {got}, text {want}")
         if re.sub(r"\s+", " ", phrase) not in flat:
             bad.append(f"phrase missing from v3: {phrase!r}")
+    flat6 = re.sub(r"\s+", " ", V6.read_text())
+    for get, want, phrase in V6_VALUES:
+        got = get(c.R)
+        if got != want and not (isinstance(want, float) and math.isclose(got, want, rel_tol=1e-9)):
+            bad.append(f"{phrase!r}: module {got}, v6 {want}")
+        if re.sub(r"\s+", " ", phrase) not in flat6:
+            bad.append(f"phrase missing from v6: {phrase!r}")
     if not math.isclose(sum(c.R.W.values()), 1) or not math.isclose(sum(c.R.W_SANS_C2.values()), 1):
         bad.append("weights do not sum to 1")
     if c.R.CLASSES != CLASSES:
@@ -789,7 +805,7 @@ def crafted_stored(R) -> dict:
         "correlations": {"c1_c2": 0.45, "c1_c3": 0.43, "c2_c3": 0.55}, "fusion": [],
         "paires": {"paires": 160461, "ordonnees": 0.167},
         "t3": {"tirages": 5000, "tirages_mesure": 500, "meme_classe": 0.853, "deux_classes": 0.0, "critere": False,
-               "retrait": {"c1": 0.64}},
+               "retrait": {"c1": 0.64}, "statut": "exploratoire"},
         "base_bts_millesimes": ["cumul 2023-2024"],
         "profils": R.PROFILS_GELES, "profils_geles": True, "profils_empreinte": R.PROFILS_EMPREINTE,
         "croise": {"robuste|moyenne": 12, "entre|tres_robuste": 3, "tres_exposee|tres_exposee": 41},
@@ -845,6 +861,12 @@ def _rg12(R, MR):
     t2 = re.sub(r"\s+", " ", page_text(MR.regle38_html()))
     if "toutes les formations classées en ont au moins un" not in t2 or MR.pct(0.712) in t2:
         bad.append("every formation with a national figure: not said, or the duplicate share printed")
+    if "Ce résultat est exploratoire" not in t or "Le test qui compte sera refait" not in t:
+        bad.append("an exploratory T3 is not said exploratory (v6 4)")
+    R.stored = lambda con=None: dict(st, t3=dict(st["t3"], statut="confirmatoire"))
+    t3c = re.sub(r"\s+", " ", page_text(MR.regle38_html()))
+    if "exploratoire" in t3c or "celui que le pré-enregistrement 6 prévoyait" not in t3c:
+        bad.append("a confirmatory T3 is not said confirmatory, or still said exploratory")
     R.stored = lambda con=None: dict(st, plancher_abaisse=4)
     if "abaisse le niveau de 4 d'entre elles" not in page_text(MR.regle38_html()):
         bad.append("the floor's measured effect is not printed")
@@ -988,6 +1010,43 @@ def rg13(c: Ctx):
     return not bad, "; ".join(bad[:5]) or f"{n} formations, {len(J)} jobs re-derived"
 
 
+@check("RG16 v6: the T3 is confirmatory only on insertion data newer than the deposit, with its own seed")
+def rg16(c: Ctx):
+    R, bad = c.R, []
+    cases = [((["cumul 2023-2024"], ["2022", "2023", "2024"]), "exploratoire"),
+             ((["cumul 2023-2024"], ["2024"]), "exploratoire"),
+             ((["cumul 2023-2024"], []), "exploratoire"),
+             ((["cumul 2024-2025"], ["2024"]), "confirmatoire"),
+             ((["cumul 2023-2024", "cumul 2024-2025"], ["2024"]), "confirmatoire"),
+             ((["cumul 2023-2024"], ["2022", "2025"]), "confirmatoire"),
+             ((["cumul 2023-2024"], ["promo 2025"]), "confirmatoire"),
+             (([], ["2024"]), "confirmatoire")]          # the Inserjeunes vintage changed (here: none read)
+    for (ij, promos), want in cases:
+        got = R.t3_statut(ij, promos)
+        if got != want:
+            bad.append(f"t3_statut({ij}, {promos}) = {got}, want {want}")
+    comp = c.src["r38"].split("\ndef compute(", 1)[-1].split("\ndef ", 1)[0]
+    if 'seed=SEED_T3_CONF if statut == "confirmatoire" else SEED' not in comp:
+        bad.append("the confirmatory T3 does not draw with seed 2028")
+    if 'dict(t3r, statut=statut)' not in comp:
+        bad.append("the T3 status is not stored")
+    if R.SEED_T3_CONF == R.SEED:
+        bad.append("the confirmatory seed is the exploratory one")
+    if c.real:
+        from suptracker import config
+        con = duckdb.connect(__import__("os").environ.get("SUPTRACKER_DB", str(config.DB_PATH)), read_only=True)
+        try:
+            want = R.t3_statut([a for (a,) in con.execute("SELECT DISTINCT annee FROM core.inserjeunes_bts "
+                                                           "WHERE annee IS NOT NULL").fetchall()],
+                               [p for (p,) in con.execute("SELECT DISTINCT promo FROM core.insersup").fetchall()])
+        finally:
+            con.close()
+        st = R.stored() or {}
+        if (st.get("t3") or {}).get("statut") != want:
+            bad.append(f"stored T3 status {(st.get('t3') or {}).get('statut')} vs {want} on the warehouse")
+    return not bad, "; ".join(bad) or f"{len(cases)} cases; seed {R.SEED_T3_CONF} when confirmatory"
+
+
 MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("r38", "lambda 0.60", "LAMBDA = 0.67", "LAMBDA = 0.60", {"RG2", "RG5", "RG10"}),
     ("r38", "weight of C1 0.55", 'W = {"c1": 0.50, "c2": 0.25', 'W = {"c1": 0.55, "c2": 0.20', {"RG2"}),
@@ -1036,6 +1095,12 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("mr", "width sensitivity not printed", "Part des formations dont le niveau serait donné seul : {seuils}.</p>\n{largeur}",
      "Part des formations dont le niveau serait donné seul : {seuils}.</p>\n", {"RG12"}),
     ("mr", "gaps not printed", "<ul>{ecarts}</ul>", "<ul></ul>", {"RG12"}),
+    ("mr", "T3 status never said", "{verdict}{statut}</p>", "{verdict}</p>", {"RG12"}),
+    ("r38", "weights back to 2/3 and 1/3", 'W_SANS_C2 = {"c1": 0.50, "c3": 0.50}', 'W_SANS_C2 = {"c1": 2 / 3, "c3": 1 / 3}',
+     {"RG2"}),
+    ("r38", "T3 never confirmatory", '    return "confirmatoire" if new else "exploratoire"', '    return "exploratoire"', {"RG16"}),
+    ("r38", "InserSup class ignored", "or (bool(years) and max(years) > DEPOT_INSERSUP)", "or False", {"RG16"}),
+    ("r38", "confirmatory T3 on seed 2027", 'seed=SEED_T3_CONF if statut == "confirmatoire" else SEED', "seed=SEED", {"RG16"}),
     ("mr", "BTS vintage not said", "    mill = r.get(\"base_bts_millesimes\") or []", "    mill = []", {"RG12"}),
     ("mr", "raw exit level", "esc(lvl.replace('+', ' + '))", "esc(lvl)", {"RG12"}),
     ("build", "rule before poursuite", "        pou = (poursuite.find_sources()",

@@ -4299,7 +4299,7 @@ ombre ».
   the rest × the university's licence générale) + failure × the Céreq exit at bac level of the admits' routes; BUT likewise with its
   continuations; BTS = first-year dropout drawn in [0, 50 %] + Inserjeunes continuation and 12-month employment × the Céreq BTS share.
   C2 (0.25) share above the national median salary of the exit level (bac + 3: 1,799.67 €, bac + 5: 2,427.56 €; InserSup quartiles,
-  uniform between bounds), withdrawn for BTS and BUT (weights 2/3, 1/3). C3 (0.25) optionality: the Métiers 2030 families reachable
+  uniform between bounds), withdrawn for BTS and BUT (weights 0.50 / 0.50 since pre-registration v6; v3 gave 2/3, 1/3). C3 (0.25) optionality: the Métiers 2030 families reachable
   through the ROME 4.0 mobility (regulated sheets and the job's own families out) × their employment share × their relative Insee
   private FTE salary; a formation = its outlets' O weighted as the published model weighs them.
 - **Five levels by ELECTRE Tri-B**, pessimistic, λ 0.67, profiles = P10/30/70/90 of the base formations (own figures of the 2019-2021
@@ -4321,12 +4321,23 @@ ombre ».
 - Every place where public data cannot follow v3 to the letter is listed (`ECARTS`) and printed. Sobol, the transition variant and the
   geometric control are not computed yet (said).
 
-Red team `scripts/redteam_regle38.py` (RG1-RG15: wiring and shadow, constants = the deposited text, salary shares, thresholds,
+Red team `scripts/redteam_regle38.py` (RG1-RG16: wiring and shadow, constants = the deposited text, salary shares, thresholds,
 a scalar ELECTRE, the probabilised class, the criteria by hand, the frozen digest, ordered pairs by brute force, end to end with an
 own Monte-Carlo, optionality on a crafted ROME export, the method page, real data re-derived formation by formation, T3 re-derived
 with its own scalar loop (weights, common draws, removal, floor), 34 seeded bugs).
 It found that 727 Inserjeunes rows share their (source, UAI, label) key with another row (two diploma codes): such a BTS gets no
 figure, never one of its rows.
+
+### Pre-registration v6: weights without a salary, and a T3 to redo (owner, 2026-12-09)
+
+The stability test T3 failed (81.5 % of formations at the same level, 2.07 % two levels or more). For BTS and BUT, which have no
+published salary, v3's weights 2/3 and 1/3 put criterion 1 alone 0.003 under λ (0.67): the slightest weight draw turned the class.
+`docs/robustesse/preenregistrement-v6.md` (frozen, digest on the method page) sets them to 0.50 / 0.50 (`W_SANS_C2`, version rm6;
+v4's readings reuse it). Measured on the data already seen: 91.8 % at the same level, 2.02 % two levels or more (the two-level
+jumps still fail: licences whose two most probable classes are not adjacent; the owner kept that as it is). This measure is
+EXPLORATORY: the weights were changed after seeing a result. The confirmatory T3 runs on the first warehouse with newer insertion
+data (an Inserjeunes vintage other than « cumul 2023-2024 », or an InserSup class after 2024: `t3_statut`), with seed 2028
+(`SEED_T3_CONF`); the page says which one it prints. Nothing a student reads changes. Red team RG2 (v6 values), RG12, RG16.
 
 ### Pre-registration v4: classifying the formations with no own figure (owner, 2026-12-07)
 
