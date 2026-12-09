@@ -764,6 +764,7 @@ def rb7(c: Ctx):
 
 
 SOURCE_MUTANTS = [
+    ("rob", "families read at the 341 level", 'f["fap228"] for c in (d.get("codes")', 'f["code"] for c in (d.get("codes")', "RB16"),
     ("rob", "arbitration margin dropped", "ARBITRE_MARGE = 0.10", "ARBITRE_MARGE = 0.0", "RB16"),
     ("rob", "arbitration window of 5 years", "DARES_ANS, DARES_ECART = 3, 10", "DARES_ANS, DARES_ECART = 3, 5", "RB16"),
     ("rob", "arbitration picks the farther source", '"source": "cedefop" if gc < gm else "m2030"', '"source": "m2030" if gc < gm else "cedefop"', "RB16"),
@@ -1792,6 +1793,10 @@ def rb16(c: Ctx):
             bad.append(f"{m}: {a['source']} {a['croissance_observee']} {a['familles']} vs {src} {g} {used}")
     if not exp or not any(e[0] == "cedefop" for e in exp.values()) or not any(e[0] == "m2030" for e in exp.values()):
         bad.append("the fixture does not exercise both sources")
+    d341 = {"codes": [{"rome": "M1707", "fap2021": [{"code": "R4X90b", "fap228": "R4X90"}, {"code": "R4X90a", "fap228": "R4X90"},
+                                                    {"code": "R2Z80", "fap228": "R2Z80"}, {"code": "X0Z00", "fap228": None}]}]}
+    if R.job_fams(d341) != ["R2Z80", "R4X90"]:
+        bad.append(f"families read at the 341 level: {R.job_fams(d341)}")
     if R.arbitrages(blocks, fams, {}) or R.arbitrages({m: blocks[m] for m in ("M2", "M3")}, fams, emp):
         bad.append("an arbitration with no series or fewer than three ranked jobs")
     # per job: the other source out of the demand (S2 and S3), agreement 0.4, « reduite » only when shown, Dares among the sources
@@ -1865,6 +1870,22 @@ def rb16(c: Ctx):
             return not bad, f"differences {bad[:4]}; real: stored before the arbitration existed (rebuild the warehouse)"
         st = json.loads(st[0])
         emp = R.dares_emploi()
+        # the families, read again from the nomenclature tables: the 228-level parent of every 341-level family of the job's ROME
+        # codes (Codex, PR #192: the 341 codes were read as they are and « R4X90b » found no series)
+        from suptracker import metiers as MT
+        wc = duckdb.connect(str(c.db), read_only=True)
+        try:
+            for m, b in arbd.items():
+                romes = [x.get("rome") for x in (MT.detail(wc, m) or {}).get("codes") or [] if x.get("rome")]
+                own = {r[0] for r in wc.execute(
+                    f"""SELECT DISTINCT f.fap228 FROM core.nomen_rome_fap2021 r JOIN core.nomen_fap2021 f USING (fap341)
+                        WHERE r.rome IN ({", ".join("?" * len(romes))}) AND f.fap228 IS NOT NULL""", romes).fetchall()} if romes else set()
+                a = b["arbitrage"]
+                want = sorted(f for f in own if f in emp and all(y in emp[f] for y in a["annees_debut"] + a["annees_fin"]))
+                if want != a["familles"]:
+                    bad.append(f"real {m}: families {a['familles']} vs own {want}")
+        finally:
+            wc.close()
         for m, b in arbd.items():
             a, k = b["arbitrage"], b["composantes"]
             g = own_growth(a["familles"], emp, a["annees_debut"], a["annees_fin"]) if emp else None

@@ -661,8 +661,9 @@ def dares_croissance(fams: list[str], emp: dict, fenetre) -> tuple[float, list[s
 
 
 def job_fams(d: dict) -> list[str]:
-    """Every FAP-2021 family (228 level) of the job's ROME codes, every qualification (none is picked)."""
-    return sorted({f["code"] for c in (d.get("codes") or []) for f in (c.get("fap2021") or []) if f.get("code")})
+    """Every FAP-2021 family (228 level) of the job's ROME codes, every qualification (none is picked). The ROME tables give the
+    341 level (« R4X90b »): its 228 parent is the nomenclature's own `fap228` column, never the code cut (Codex, PR #192)."""
+    return sorted({f["fap228"] for c in (d.get("codes") or []) for f in (c.get("fap2021") or []) if f.get("fap228")})
 
 
 def arbitrages(blocks: dict, fams: dict, emp: dict) -> dict:

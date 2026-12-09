@@ -499,10 +499,12 @@ def for_romes(con, romes: list[str]) -> list[dict]:
     qlab = dict(con.execute("SELECT qualif, libelle FROM core.nomen_qualif").fetchall())
     title = dict(con.execute(f"SELECT rome, intitule FROM core.nomen_rome WHERE rome IN ({q})", romes).fetchall())
     f21 = {}
-    for rome, fap, lib, f86, l86, qual in con.execute(f"""
-            SELECT r.rome, r.fap341, f.lib341, f.fap86, f.lib86, r.qualif FROM core.nomen_rome_fap2021 r
+    for rome, fap, lib, f86, l86, f228, qual in con.execute(f"""
+            SELECT r.rome, r.fap341, f.lib341, f.fap86, f.lib86, f.fap228, r.qualif FROM core.nomen_rome_fap2021 r
             LEFT JOIN core.nomen_fap2021 f USING (fap341) WHERE r.rome IN ({q})""", romes).fetchall():
-        f21.setdefault(rome, {}).setdefault(fap, {"code": fap, "libelle": lib, "fap86": f86, "libelle86": l86, "q": set()})["q"].add(qual)
+        # fap228 = the family the Dares employment series is published at (robustesse.job_fams, Codex PR #192)
+        f21.setdefault(rome, {}).setdefault(fap, {"code": fap, "libelle": lib, "fap86": f86, "libelle86": l86, "fap228": f228,
+                                                  "q": set()})["q"].add(qual)
     f09 = {}
     for rome, fap, lib, lib87, qual in con.execute(f"""
             SELECT r.rome, r.fap2009, a.libelle, b.libelle, r.qualif FROM core.nomen_rome_fap2009 r
