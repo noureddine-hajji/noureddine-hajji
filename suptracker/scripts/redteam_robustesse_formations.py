@@ -1965,7 +1965,8 @@ def rf20(c: Ctx):
                 if (r.get("Nouvelle_Certification") or "").strip():
                     succ.setdefault(r["Numero_Fiche"], []).append(r["Nouvelle_Certification"].strip())
         rn2 = {f: dict(v, suivantes=sorted(succ.get(f, []))) for f, v in rn.items()}
-        own = {k: v for k, v in stored.items() if (v.get("certification") or {}).get("sies")}
+        # an apprenticeship offer that inherits such a diploma carries the same block, with its `herite` (RF13)
+        own = {k: v for k, v in stored.items() if (v.get("certification") or {}).get("sies") and not v.get("herite")}
         exp_r = {}
         for k, fi, fo, fl in sies_r:
             if k in stored and not (stored[k].get("certification") or {}).get("sies"):
