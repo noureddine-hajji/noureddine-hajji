@@ -27,8 +27,8 @@ CHANGELOG = (
      "Le bachelor d'une école d'ingénieurs prend le niveau du cycle ingénieur de la même école, à la même adresse. Ce niveau "
      "vaut si l'élève y poursuit : le passage n'est pas automatique. C'est le niveau du cycle ingénieur, pas celui de la spécialité "
      "du bachelor, et la confiance est dite « réduite ». Sans cycle ingénieur de l'école sur Parcoursup, le bachelor reste sans niveau. "
-     "Des diplômes nationaux sans fiche Onisep (BTS, BPJEPS, DEJEPS, DEUST, certificats de spécialisation, DSP, diplôme d'État) "
-     "sont lus par la fiche RNCP du même type et du même intitulé, comme les titres professionnels. Une fiche qui n'est plus "
+     "Certains diplômes nationaux n'ont pas de fiche Onisep : BTS, BPJEPS, DEJEPS, DEUST, certificats de spécialisation, DSP, "
+     "diplômes d'État. Ils sont lus par la fiche RNCP du même type et du même intitulé, comme les titres professionnels. Une fiche qui n'est plus "
      "active est remplacée par celle que France Compétences désigne. Ce lien reste dit « moins sûr »."),
     ("2027.4 / 2027.10-f", "9 décembre 2026",
      "Le Cedefop et « Les métiers en 2030 » se contredisent parfois sur l'emploi de demain d'un métier. L'emploi réellement "
