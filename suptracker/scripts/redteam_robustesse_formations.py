@@ -671,7 +671,8 @@ def rf7(c: Ctx):
     bad = []
     inh = {k: v for k, v in rows.items() if v.get("herite") or v.get("diplome_offre") or v.get("voisine") or v.get("certification")}
     rows = {k: v for k, v in rows.items() if k not in inh}       # borrowed blocks: RF13 (inherited), RF14 (own sheet), RF15 (neighbour), RF17 (certification)
-    inh = {k: v for k, v in inh.items() if not v.get("voisine")}  # a neighbour-borrowing formation is a SIES formation
+    inh = {k: v for k, v in inh.items() if not v.get("voisine")  # a neighbour-borrowing formation is a SIES formation,
+           and not (v.get("certification") or {}).get("sies")}   # and so is a national diploma read through its RNCP fiche (RF20)
     if set(rows) - set(fili):
         bad.append(f"{len(set(rows) - set(fili))} blocks outside the latest campaign")
     if set(inh) & set(fili):
@@ -1153,7 +1154,7 @@ SOURCE_MUTANTS = [
     ("robf", "national without the caveat", '"apres_etudes": {"poursuite": "master", "famille": "autres"}.get(d["methode"])}', '"apres_etudes": None}', "RF4"),
     ("robf", "filière lists unsorted", "    for ref in by.values():\n        ref.sort()\n", "", "RF4"),
     ("robf", "national ties count as below", "below = bisect.bisect_left(others, v) / n", "below = bisect.bisect_right(others, v) / n", "RF4"),
-    ("js", "no level line", "${vois}${lvl}${list}", "${vois}${list}", "RF5"),
+    ("js", "no level line", "${succ}${lvl}${list}", "${succ}${list}", "RF5"),
     ("js", "master caveat dropped", '${(qn && qn.apres_etudes) ? ` · ${esc(ROBF_APRES[qn.apres_etudes] || "")}` : ""}', "", "RF5"),
     ("robf", "compact drops the national repère", '            acc["national"].setdefault(n["niveau"], []).append(cod)', "            pass", "RF9"),
     ("robf", "compact drops the reasons", '            acc["raison"].setdefault(q["raison"], []).append(cod)', "            pass", "RF9"),
@@ -1165,11 +1166,11 @@ SOURCE_MUTANTS = [
     ("js", "comparator ignores the reorientation course name", '${esc(v.filiere || v.formation || "")}${v.complement', '${esc(v.filiere || "")}${v.complement', "RF9"),
     ("js", "comparator complement unescaped", '` · ${esc(v.complement)}` : ""}</div>`}</td>\n      ${zcol', '` · ${v.complement}` : ""}</div>`}</td>\n      ${zcol', "RF9"),
     ("js", "no comparator in Mes vœux", "${robVoeuxCard(d.voeux, (v) =>", "${(() => \"\")(d.voeux, (v) =>", "RF9"),
-    ("methode", "a version missing from the changelog", '    ("2027.4 / 2027.10-f", "9 décembre 2026",', '    ("2027.4", "9 décembre 2026",', "RF10"),
+    ("methode", "a version missing from the changelog", '    ("2027.11-f", "9 décembre 2026",', '    ("2027.10b-f", "9 décembre 2026",', "RF10"),
     ("methode", "a weight typed on the page", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "<li>Les métiers visés comptent pour 50 %.", "RF10"),
     ("methode", "a prose sentence over 30 words (tables aside)", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.",
      "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}" + " et encore" * 15 + ".", "RF10"),
-    ("js", "score in the lead", "${vois}${lvl}${list}${robInsPublie", "${vois}${score}${lvl}${list}${robInsPublie", "RF5"),
+    ("js", "score in the lead", "${succ}${lvl}${list}${robInsPublie", "${succ}${score}${lvl}${list}${robInsPublie", "RF5"),
     ("js", "filière unescaped", "` (${esc(q.filiere.replace(\"_\", \" \"))})`", "` (${q.filiere})`", "RF5"),
     ("js", "fiche link not checked", '/^RNCP\\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null', '(rn.fiche || "").slice(4) || null', "RF5"),
     ("js", "no diploma-alone block", '<h3>Avec ce diplôme seul</h3>', '<h3>Débouchés</h3>', "RF5"),
