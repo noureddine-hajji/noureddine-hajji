@@ -1173,7 +1173,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   insuffisantes » on every card (`ROB_MANQUE`, `robManque`; payload key `manque`); never a figure or a borrowed level. Showing a level
   despite the demand disagreement was MEASURED and declined (a floor moves 2,266 leveled formations, a level per source 4,200, all
   ranges). Red teams RB15, RF19.
-- **Dares arbitration (owner, 2026-12-09; model 2027.4).** A job whose two demand sources disagree (`demande_desaccord`) is
+- **Dares arbitration (owner, 2026-12-09; model 2027.4 / 2027.10-f).** A job whose two demand sources disagree (`demande_desaccord`) is
   arbitrated by the employment the Dares OBSERVED in its FAP-2021 families (every family of its ROME codes; read only through
   `robustesse_t1.portraits`, `robustesse.dares_emploi`): growth = mean of the 3 latest years / mean of the 3 years 10 years before,
   RANKED among the jobs having Cedefop, Métiers 2030 and a growth (ties averaged); the source whose rank is nearer the observed one by

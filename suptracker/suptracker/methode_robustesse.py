@@ -23,7 +23,7 @@ from . import robustesse_t1 as T1
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
-    ("2027.4", "9 décembre 2026",
+    ("2027.4 / 2027.10-f", "9 décembre 2026",
      "Le Cedefop et « Les métiers en 2030 » se contredisent parfois sur l'emploi de demain d'un métier. L'emploi réellement "
      "observé par la Dares sur les dix dernières années départage alors les deux sources. On garde celle "
      "qui va dans le même sens, on écarte l'autre, et la confiance est dite « réduite ». Cela ne concerne que ces métiers. "

@@ -4167,7 +4167,7 @@ with no block at all (FCIL, literary CPGE, titres professionnels without a usabl
 readings on crafted jobs and formations, the payload, every page renderer, escaped, sentences under 30 words; real: every unscored block
 has a known reason, none for a scored one), with their mutants.
 
-## Robustesse 2035: the Dares observed employment settles the two demand sources (owner, 2026-12-09, model 2027.4)
+## Robustesse 2035: the Dares observed employment settles the two demand sources (owner, 2026-12-09, model 2027.4 / 2027.10-f)
 
 74 jobs had no level because Cedefop and « Les métiers en 2030 » disagree (agreement under 0.4). The owner chose to settle them with
 the employment the Dares OBSERVED, for these jobs only, with a degraded confidence said on every page.
