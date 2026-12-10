@@ -306,7 +306,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "l'empreinte de « Les métiers en 2020 », la source du test sur le passé à l'origine 2012"),
                      ("10", "10 décembre 2026", "docs/robustesse/preenregistrement-v10.md",
                       "cfe30c05fcbf3b0fa0a5ac42deb5db5e807185b1780564f753b95106e8cdae3d",
-                      "le module de demande avec les BMO 2016 à 2026 : origines glissantes 2016 à 2020, prévisions gelées en 2024"))
+                      "le module de demande avec les BMO 2016 à 2026 : origines glissantes 2016 à 2020, prévisions gelées en 2024"),
+                     ("11", "10 décembre 2026", "docs/robustesse/preenregistrement-v11.md",
+                      "5c12ecae00febc361c66d769d2db9337a02b80ba1881f378f2375be6ac5981f2",
+                      "cahier des charges révision 109, étape 1 : le socle et le rapport de couverture"))
 
 
 def _ordered(d: dict | None) -> list:
