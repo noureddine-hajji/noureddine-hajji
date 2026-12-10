@@ -80,7 +80,7 @@ SCHEMA_LIFT = {"fap.csv": ("fap", "libelle", "indice", "atlas", "salaries", "pcs
                                    "salaire_horaire_net", "part_cdi", "part_fonctionnaires", "part_temps_partiel", "part_apprentis"),
                "embauches_professions.csv": ("pcs", "mois", "age", "embauches_cdi", "embauches_cdd", "fins_cdi", "fins_cdd")}
 
-# v11 2.5: version 4's school rule, unchanged (robustesse_emprunts.ECOLE_TYPES)
+# v11 2.5: version 4's school rule, unchanged (a copy of its ECOLE_TYPES table)
 ECOLE_TYPES = {
     ("ingenieur", 5): ("Diplôme d'ingénieurs",),
     ("ingenieur", 3): ("Diplôme visé niveau bac + 3 ou bac + 4 grade licence", "Diplôme visé niveau bac + 3"),
@@ -467,7 +467,7 @@ def sept(src: Path, readme: str | None) -> dict:
     from . import robustesse_t1 as T1
     has = (lambda *names: all((src / n).exists() for n in names))
     out = {
-        "series_dares": "faite" if has(T1.PORTRAITS) else "a_faire",
+        "series_dares": "faite" if T1.portraits_path(src).exists() else "a_faire",
         "metiers_2030": "faite" if has("Les métiers en 2030 - Les données.xlsx") else "a_faire",
         "api_france_travail": "a_faire",
         "insee_postes": "a_faire",
