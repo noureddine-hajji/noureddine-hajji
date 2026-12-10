@@ -153,7 +153,8 @@ def cell_e1(rows: list[dict], horizons: tuple = H_INSERSUP) -> dict | None:
         pool = single or ok
         best = max(max(years(r["promo"]) or (0,)) for r in pool)
         same = [r for r in pool if max(years(r["promo"]) or (0,)) == best]
-        if len(same) > 1:
+        # v11 2.1 « plusieurs lignes pour la même promotion »: every source row of that class counts, a masked part too (Codex)
+        if len(same) > 1 or sum(1 for x in rows if x["promo"] == same[0]["promo"]) > 1:
             return {"raison": "plusieurs_lignes", "h": h, "promo": same[0]["promo"]}
         r = same[0]
         return {"e1": round(e1_at(r, h), 4), "h": h, "promo": r["promo"], "n": r.get(f"nb_sortants_{h}"),

@@ -106,7 +106,7 @@ def own_cell(rows, hs=(30, 24, 18, 12)):
         cand = single if single else ok
         top = max(max(own_years(r["promo"])) for r in cand)
         last = [r for r in cand if max(own_years(r["promo"])) == top]
-        if len(last) != 1:
+        if len(last) != 1 or len([r for r in rows if r["promo"] == last[0]["promo"]]) != 1:
             return "plusieurs"
         return (round(own_e1(last[0], h), 4), h, last[0]["promo"])
     return None
@@ -229,6 +229,8 @@ def sk3(c: Ctx):
         "single before pooled": [row(promo="2022&2023", h30=(10, 10, 0, 30, 0, 3)), row(promo="2021", h30=(70, 60, 1, 50, 0, 35))],
         "pooled alone": [row(promo="2022&2023", h30=(55, 40, 0, 30, 0, 16))],
         "several rows": [row(promo="2022", uai="A", h30=(70, 60, 1, 50, 0, 35)), row(promo="2022", uai="B", h30=(75, 60, 2, 50, 0, 37))],
+        "several rows, one masked": [row(promo="2022", uai="A", h30=(70, 60, 1, 50, 0, 35)),
+                                     row(promo="2022", uai="B", h30=(75, None, 2, 50, 0, 37))],
         "nd": [row(h30=(80, None, 3, 100, 0, 80))],
         "12 only": [row(h12=(40, 30, 1, 20, 0, 8))],
         "6 never": [row()],
@@ -581,7 +583,8 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("s", "class before horizon", "    for h in horizons:\n        ok = [r for r in rows if e1_at(r, h) is not None]",
      "    for h in sorted(horizons):\n        ok = [r for r in rows if e1_at(r, h) is not None]", {"SK3"}),
     ("s", "pooled first", "        pool = single or ok", "        pool = ok", {"SK3"}),
-    ("s", "one of several rows", "        if len(same) > 1:", "        if False:", {"SK3"}),
+    ("s", "one of several rows", "        if len(same) > 1 or sum(", "        if False and sum(", {"SK3"}),
+    ("s", "masked part ignored", 'sum(1 for x in rows if x["promo"] == same[0]["promo"]) > 1', 'sum(1 for x in same) > 1', {"SK3"}),
     ("s", "masters unweighted", "em = sum(p[\"e1\"] * p[\"n\"] for p in parts) / nm", "em = sum(p[\"e1\"] for p in parts) / len(parts)", {"SK4"}),
     ("s", "masters any discipline", "            if r.get(\"discipline\") == disc:", "            if True:", {"SK4"}),
     ("s", "continuers ignored", "out.update(e1=round((s * cl[\"e1\"] + c * em) / (s + c), 4)", "out.update(e1=round(em, 4)", {"SK4"}),
