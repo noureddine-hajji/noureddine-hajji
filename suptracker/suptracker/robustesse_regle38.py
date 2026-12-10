@@ -457,8 +457,8 @@ def criteria(np, spec: dict, rng, n: int, largeur: float = LARGEUR) -> tuple:
 
 
 # ------------------------------------------------------------------------------------------------------- optionality
-def optionality(con, rome_zip: Path) -> dict:
-    """{job: {"o": O, "familles": n, "cibles": n, "reglementees": n}} (v3 4.1, criterion 3)."""
+def rome_tables(rome_zip: Path) -> tuple[dict, dict, set]:
+    """(parent per fiche, ROME « mobilités » targets per fiche, regulated fiches) from the ROME 4.0 export."""
     import zipfile
     from . import robustesse_formation as RF
     with zipfile.ZipFile(rome_zip) as z:
@@ -468,6 +468,12 @@ def optionality(con, rome_zip: Path) -> dict:
             mob.setdefault(r["code_rome"], set()).add(r["code_rome_cible"])
     parent = {k: (r.get("code_rome_parent") or k) for k, r in ref.items()}
     regl = {k for k, r in ref.items() if (r.get("emploi_reglemente") or "").strip().upper() == "O"}
+    return parent, mob, regl
+
+
+def family_tables(con) -> tuple[dict, dict, dict, dict]:
+    """(FAP-2009 codes per ROME, FAP-87 group per FAP-2009 3-character code, employment 2019 per group, relative wage w per
+    group): the families of criterion 3 (v3 4.1), shared with pre-registration v8's passerelles and inflow."""
     fam09: dict = {}
     for rome, fap in con.execute("SELECT rome, fap2009 FROM core.nomen_rome_fap2009").fetchall():
         fam09.setdefault(rome, set()).add(fap)
@@ -478,7 +484,6 @@ def optionality(con, rome_zip: Path) -> dict:
         emp[code] = e
         for m in (membres or code).split(","):
             groups[m.strip()] = code
-    tot_emp = sum(emp.values())
     # w(F): mean FTE salary (private) of F's professions, weighted by FTE headcount, relative to the national mean
     sal = {p: (m, n) for p, m, n in con.execute(
         "SELECT pcs, moyenne, eqtp FROM core.salaire_pcs WHERE secteur = 'prive' AND moyenne IS NOT NULL AND eqtp > 0").fetchall()}
@@ -498,20 +503,35 @@ def optionality(con, rome_zip: Path) -> dict:
             if p in sal:
                 acc.setdefault(g, {})[p] = sal[p]
     w = {g: (sum(m * n for m, n in d.values()) / sum(n for _, n in d.values())) / nat for g, d in acc.items()}
+    return fam09, groups, emp, w
 
-    def fams(code: str) -> set:
-        return {groups[f[:3]] for f in fam09.get(parent.get(code, code), set()) if f[:3] in groups}
 
+def job_romes(con) -> dict:
+    """{job: ROME codes}: a job linked by Onisep keeps its own codes; a job linked by name keeps ALL its fallback codes (MET.942:
+    H3402 and H3403; Codex, PR #181)."""
     romes: dict = {}
     for mid, rome in con.execute("SELECT met_id, rome FROM core.onisep_metier_rome").fetchall():
         romes.setdefault(mid, set()).add(rome)
-    primary = set(romes)                         # a job linked by Onisep keeps its own codes; a job linked by name keeps ALL
-    try:                                         # its fallback codes (MET.942: H3402 and H3403; Codex, PR #181)
+    primary = set(romes)
+    try:
         for mid, rome in con.execute("SELECT met_id, rome FROM core.nomen_metier_rome_titre WHERE rome IS NOT NULL").fetchall():
             if mid not in primary:
                 romes.setdefault(f"{mid}", set()).add(rome)
     except Exception:  # noqa: BLE001
         pass
+    return romes
+
+
+def optionality(con, rome_zip: Path) -> dict:
+    """{job: {"o": O, "familles": n, "cibles": n, "reglementees": n}} (v3 4.1, criterion 3)."""
+    parent, mob, regl = rome_tables(rome_zip)
+    fam09, groups, emp, w = family_tables(con)
+    tot_emp = sum(emp.values())
+
+    def fams(code: str) -> set:
+        return {groups[f[:3]] for f in fam09.get(parent.get(code, code), set()) if f[:3] in groups}
+
+    romes = job_romes(con)
     out = {}
     for mid, codes in romes.items():
         own = set().union(*(fams(c) for c in codes))

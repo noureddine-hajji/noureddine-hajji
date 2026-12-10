@@ -21,6 +21,7 @@ from . import robustesse_regle38 as R38
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
 from . import robustesse_t1 as T1
+from . import robustesse_v8 as V8
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
@@ -296,7 +297,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les poids du classement 3.8 sans salaire publié, et un test de stabilité refait sur de nouvelles données"),
                      ("7", "9 décembre 2026", "docs/robustesse/preenregistrement-v7.md",
                       "847e9ff91f1919bd3baaad3b17decc388cfec4dd653986c262611ab6568e13e2",
-                      "le modèle commun d'exposition à l'IA, précisé avant son calcul"))
+                      "le modèle commun d'exposition à l'IA, précisé avant son calcul"),
+                     ("8", "10 décembre 2026", "docs/robustesse/preenregistrement-v8.md",
+                      "2b5eb34c09e1787851d6cfd1ffd37c542c1b51fa98d2ac4d050e65519284f4d6",
+                      "passerelles entre métiers, afflux de diplômés, simulations par groupes et test sur le passé à l'origine 2012"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -764,6 +768,99 @@ T1P_NOMS = {"tendance": "la tendance depuis 2004 prolongée", "metiers2022": "«
             "reference": "la formule publiée recalculée avec les sources de 2015", "poids_egaux": "les trois sources à poids égaux"}
 
 
+# pre-registration v8 (owner, 2026-12-10), SHADOW: every figure read from r8_ombre, every sentence follows the figures and the
+# module's thresholds (V8.AUC_MIN, V8.AFFLUX_RHO_MIN, V8.SEUIL_CLASSE, V8.CONV_TOL)
+V8_GROUPES = {"technologie": "Technologie : l'IA s'accélère ou non",
+              "macro": "Économie : transition bas carbone ou non",
+              "mesure": "Mesure : codes de métier, poids des débouchés",
+              "structure": "Structure : poids du calcul, mesure de l'IA retenue"}
+
+
+def v8_html() -> str:
+    r = V8.stored()
+    if not r or r.get("absent"):
+        return ""
+    out = ["<h3>Passerelles, afflux de diplômés et simulations</h3>",
+           "<p>Ces trois calculs suivent le pré-enregistrement 8. Ils sont faits à côté : aucun niveau affiché ne change.</p>"]
+    pa = r.get("passerelles") or {}
+    va = pa.get("validite") or {}
+    seuil = fr(V8.AUC_MIN)
+    out.append("<h4>Les passerelles entre métiers</h4>")
+    if va.get("auc") is None:
+        out.append("<p>La distance de compétences n'a pas pu être mesurée.</p>")
+    elif not va.get("ok"):
+        out.append(f"<p>Deux métiers sont proches quand leurs fiches ROME partagent beaucoup de compétences. Cette distance ne sépare "
+                   f"pas assez les passerelles que France Travail indique des autres paires de métiers : {fr(va['auc'])}, pour un "
+                   f"seuil de {seuil}. Les passerelles par la distance ne sont donc pas calculées.</p>")
+    else:
+        out.append(f"<p>Deux métiers sont proches quand leurs fiches ROME partagent beaucoup de compétences. Cette distance sépare "
+                   f"bien les passerelles que France Travail indique des autres paires de métiers : {fr(va['auc'])} sur 1, pour un "
+                   f"seuil de {seuil} ({nb(va['liees'])} passerelles comparées à autant de paires tirées au hasard).</p>")
+        if pa.get("rho_metiers") is not None:
+            out.append(f"<p>Chaque famille de métiers compte alors selon sa distance, et plus seulement si France Travail la cite. "
+                       f"Calculée pour {nb(pa['n_metiers'])} métiers, cette mesure se compare à celle du classement en cinq "
+                       f"niveaux : corrélation de rangs {_corr(pa['rho_metiers'])} pour les métiers, "
+                       f"{_corr(pa['rho_formations'])} pour les formations.</p>")
+        if pa.get("hors_mobilites_mediane") is not None:
+            out.append(f"<p>Pour un métier sur deux, au moins {pct(pa['hors_mobilites_mediane'])} de cette mesure vient de familles "
+                       "que France Travail ne cite pas comme passerelles.</p>")
+    out.append("<p class=\"muted small\">Ce qui manque : le coût réel d'un changement de métier n'est pas estimé, faute de "
+               "changements observés publics ; l'éloignement géographique et les sorties subies ne sont pas comptés.</p>")
+    af = r.get("afflux") or {}
+    out.append("<h4>L'afflux de diplômés vers chaque famille de métiers</h4>")
+    if af.get("rho") is None:
+        out.append("<p>L'afflux n'a pas pu être calculé.</p>")
+    else:
+        cov = (f" {pct(af['couverture'])} des {nb(af['admis'])} admis de la campagne {af['campagne']} sont dans une formation dont "
+               "les métiers sont connus." if af.get("couverture") is not None else "")
+        if af.get("ok"):
+            out.append(f"<p>Les admis de Parcoursup sont répartis entre les métiers où mènent leurs formations, puis rapportés aux "
+                       f"postes à pourvoir chaque année. Ce flux suit les jeunes débutants que « Les métiers en 2030 » attend dans "
+                       f"chaque famille : corrélation de rangs {_corr(af['rho'])}, pour un seuil de "
+                       f"{fr(V8.AFFLUX_RHO_MIN)}, sur {nb(af['n_familles_rho'])} familles.{cov}</p>"
+                       "<p>Seul le rang de chaque famille est calculé, jamais un « trop » ou un « pas assez » de diplômés : un admis "
+                       "n'est pas un diplômé, et Parcoursup ne compte pas toutes les entrées des jeunes dans un métier.</p>")
+        else:
+            out.append(f"<p>Les admis de Parcoursup sont répartis entre les métiers où mènent leurs formations. Ce flux ne suit pas "
+                       f"assez les jeunes débutants que « Les métiers en 2030 » attend : corrélation de rangs "
+                       f"{_corr(af['rho'])}, pour un seuil de {fr(V8.AFFLUX_RHO_MIN)}. L'afflux n'est donc pas classé.{cov}</p>")
+    so = r.get("sobol") or {}
+    out.append("<h4>Ce qui fait bouger le niveau : les simulations</h4>")
+    if not so.get("calcule"):
+        out.append("<p>Le calcul de contrôle ne redonne pas les scores publiés : les simulations ne sont pas faites.</p>")
+        return "\n".join(out)
+    med = so["medianes"]
+    rows = "".join(f'<tr><th scope="row" data-label="Groupe">{esc(V8_GROUPES[g])}</th>'
+                   f'<td data-label="Effet seul">{pct(max(med[g]["S1"], 0))}</td>'
+                   f'<td data-label="Effet total">{pct(max(med[g]["ST"], 0))}</td></tr>' for g in V8.GROUPES)
+    big = max(V8.GROUPES, key=lambda g: med[g]["ST"])
+    cl = so["classes"]
+    dep = so.get("dependantes") or 0
+    dep_p = (f"<p>Pour {pct(dep)} des formations, la structure du calcul pèse plus que tout le reste : leur niveau dépend surtout "
+             "de choix de méthode. Le cahier des charges les appelle « dépendantes de la méthode ».</p>" if dep > 0 else
+             "<p>Pour aucune formation la structure du calcul ne pèse plus que le reste.</p>")
+    conf = ("<p>Ces chiffres sont à confirmer : ils bougent encore entre la moitié et la totalité des simulations.</p>"
+            if so.get("a_confirmer") else "")
+    out.append(f"""<p>Le niveau d'une formation dépend d'hypothèses. Nous les faisons varier ensemble, en quatre groupes, et
+mesurons la part des écarts que chaque groupe explique. Le groupe qui pèse le plus, en médiane : {esc(V8_GROUPES[big].split(' :')[0])}.</p>
+{dep_p}
+<p>Sur {nb(cl['tirages'])} tirages de toutes ces hypothèses, {pct(cl['seul'])} des formations gardent un même niveau au moins
+{pct(V8.SEUIL_CLASSE)} du temps ; {pct(cl['entre'])} sont entre deux niveaux. Pour {pct(cl['differe'])}, le niveau ainsi lu n'est pas
+celui affiché.</p>
+{conf}<details class="more-card"><summary>La part de chaque groupe</summary>
+<table class="stack"><thead><tr class="stack-head"><th scope="col">Groupe d'hypothèses</th><th scope="col">Effet seul</th>
+<th scope="col">Effet total</th></tr></thead><tbody>{rows}</tbody></table>
+<p>Médianes sur {nb(so['avec_indice'])} formations. L'effet seul compte ce qu'un groupe explique à lui seul, l'effet total ajoute
+ce qu'il explique avec les autres. Deux groupes du cahier des charges restent vides, faute de données publiques : la démographie
+(départs à la retraite, immigration) et les comportements des candidats.</p>
+<p class="muted small">Indices de Sobol par groupe (Saltelli 2010, Jansen), {nb(so['base'])} points de base,
+{nb(so['evaluations'])} calculs, graine {so['graine']}. Règles fixées avant le calcul : pré-enregistrement 8. Un écart à ce
+texte : l'effet seul est calculé sur les résultats centrés sur leur moyenne, comme le fait la bibliothèque SALib. Ce choix a été
+fait après un premier calcul complet, dont l'effet seul était trop bruité ; il ne change pas ce que l'indice mesure, seulement sa
+précision.</p></details>""")
+    return "\n".join(out)
+
+
 def _t1p_json(nom: str) -> dict | None:
     f = T1P_DIR / nom
     try:
@@ -942,6 +1039,7 @@ et l'IA n'en est pas la seule cause.</p>
 {facteur_html()}
 {regle38_html()}
 {emprunts_html()}
+{v8_html()}
 {t1p_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une

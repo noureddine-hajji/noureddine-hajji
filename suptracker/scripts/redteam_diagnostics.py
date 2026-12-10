@@ -216,6 +216,11 @@ def dg1(c: Ctx):
     r38 = ROOT / "suptracker" / "robustesse_regle38.py"
     if "robustesse_regle38.py" in readers and "r35_diagnostic" not in r38.read_text() and "RD.concentration(" in r38.read_text():
         readers.remove("robustesse_regle38.py")
+    # pre-registration v8's shadow module (read by the method page only, red team HT1) re-runs the diagnostics' vectorised model
+    # and its reproduction guard, never the stored diagnostics
+    v8 = ROOT / "suptracker" / "robustesse_v8.py"
+    if "robustesse_v8.py" in readers and "r35_diagnostic" not in v8.read_text() and "RD.reproduction(" in v8.read_text():
+        readers.remove("robustesse_v8.py")
     if readers != ["methode_robustesse.py"]:
         bad.append(f"the diagnostics are read outside the method page: {sorted(readers)}")
     jobs, forms, omega = crafted()
