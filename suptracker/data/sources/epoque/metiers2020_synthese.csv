@@ -1,0 +1,105 @@
+niveau,code,domaine,libelle,qualification,emploi_2020,creations_1990_2000,creations_2000_2010,creations_2010_2020,departs_2010_2020,postes_2010_2020,postes_taux_annuel,femmes_2008_2010,femmes_2020,age_median
+domaine,A,A,"Agriculture, marine, pêche",,910.0,-566.0,-140.0,-15.0,259.0,244.0,2.7,25.0,23.0,
+famille,A0Z,A,"Agriculteurs, éleveurs, sylviculteurs",Indép.,468.0,-521.0,-187.0,-49.0,163.0,114.0,2.3,28.0,26.0,46.0
+famille,A1Z,A,"Maraîchers, viticulteurs, jardiniers",Indép.,328.0,-34.0,6.0,16.0,76.0,92.0,2.9,23.0,21.0,41.0
+famille,A2Z,A,Techniciens et cadres de l'agriculture,PI,82.0,3.0,32.0,19.0,12.0,31.0,4.2,24.0,24.0,39.0
+famille,A3Z,A,"Marins, pêcheurs, aquaculteurs",Indép.,31.0,-14.0,9.0,0.0,8.0,8.0,2.4,11.0,11.0,43.0
+domaine,B,B,"Bâtiment, travaux publics",,2027.0,-106.0,155.0,136.0,406.0,542.0,2.8,4.0,6.0,
+famille,B0Z,B,"ONQ du gros œuvre du bâtiment, travaux publics, béton et extraction .",ONQ,220.0,-66.0,16.0,2.0,30.0,31.0,1.4,3.0,4.0,32.0
+famille,B1Z,B,"OQ des travaux publics, du béton et de l'extraction",OQ,114.0,-21.0,10.0,1.0,28.0,29.0,2.5,2.0,4.0,41.0
+famille,B2Z,B,OQ du gros œuvre du bâtiment,OQ,416.0,-6.0,44.0,22.0,88.0,110.0,2.7,2.0,2.0,39.0
+famille,B3Z,B,ONQ du second œuvre du bâtiment,ONQ,145.0,10.0,-18.0,9.0,18.0,27.0,1.9,5.0,4.0,29.0
+famille,B4Z,B,OQ du second œuvre du bâtiment,OQ,562.0,-14.0,7.0,34.0,131.0,165.0,3.0,2.0,3.0,41.0
+famille,B5Z,B,Conducteurs d'engins du bâtiment et des travaux publics,OQ,85.0,1.0,3.0,7.0,18.0,25.0,3.0,0.0,0.0,39.0
+famille,B6Z,B,Techniciens et AM du bâtiment et des travaux publics,PI,317.0,-16.0,52.0,31.0,65.0,97.0,3.2,8.0,9.0,40.0
+famille,B7Z,B,Architectes et cadres du bâtiment et des travaux publics,Cadre,167.0,5.0,42.0,30.0,29.0,58.0,3.8,19.0,24.0,40.0
+domaine,C,C,"Electricité, électronique",,239.0,-38.0,-40.0,-7.0,58.0,51.0,2.1,20.0,17.0,
+famille,C0Z,C,ONQ de l'électricité et de l'électronique,ONQ,33.0,-16.0,-9.0,-4.0,9.0,5.0,1.3,46.0,43.0,36.0
+famille,C1Z,C,OQ de l'électricité et de l'électronique,OQ,66.0,-1.0,-17.0,-2.0,17.0,16.0,2.3,32.0,29.0,39.0
+famille,C2Z,C,Techniciens et AM de l'électricité et de l'électronique,PI,140.0,-20.0,-14.0,0.0,31.0,31.0,2.2,6.0,5.0,39.0
+domaine,D,D,"Mécanique, travail des métaux",,820.0,-42.0,-184.0,-36.0,220.0,183.0,2.2,12.0,12.0,
+famille,D0Z-D3Z,D,ONQ de la mécanique et du travail des métaux,ONQ,175.0,-58.0,-113.0,-28.0,38.0,9.0,0.5,19.0,17.0,33.0
+famille,D1Z,D,OQ travaillant par enlèvement de métal,OQ,111.0,25.0,-29.0,-4.0,31.0,27.0,2.4,11.0,13.0,41.0
+famille,D2Z,D,OQ travaillant par formage de métal,OQ,153.0,-12.0,-20.0,-4.0,48.0,44.0,2.8,3.0,4.0,42.0
+famille,D4Z,D,OQ de la mécanique,OQ,148.0,13.0,-15.0,-4.0,45.0,41.0,2.7,16.0,18.0,43.0
+famille,D6Z,D,Techniciens et AM des industries mécaniques,PI,232.0,-9.0,-6.0,4.0,58.0,62.0,2.7,9.0,11.0,42.0
+domaine,E,E,Industries de process,,765.0,41.0,-83.0,14.0,173.0,187.0,2.4,29.0,30.0,
+famille,E0Z,E,ONQ des industries de process,ONQ,232.0,-33.0,-28.0,2.0,46.0,48.0,2.1,46.0,47.0,37.0
+famille,E1Z,E,OQ des industries de process,OQ,307.0,74.0,-57.0,2.0,72.0,74.0,2.4,23.0,25.0,40.0
+famille,E2Z,E,Techniciens et AM des industries de process,PI,227.0,-1.0,2.0,10.0,55.0,65.0,2.9,20.0,21.0,40.0
+domaine,F,F,"Matériaux souples, bois, industries graphiques",,319.0,-186.0,-104.0,-18.0,92.0,74.0,2.2,32.0,30.0,
+famille,F0Z-F1Z,F,Ouvriers du textile et du cuir ONQ/OQ,,84.0,-122.0,-101.0,-14.0,31.0,16.0,1.8,64.0,65.0,43.0
+famille,F2Z-F3Z,F,Ouvriers du travail du bois et de l'ameublement ONQ/OQ,,131.0,-36.0,17.0,3.0,31.0,34.0,2.6,11.0,10.0,40.0
+famille,F4Z,F,Ouvriers des industries graphiques,OQ,64.0,-26.0,-22.0,-10.0,18.0,9.0,1.3,32.0,31.0,42.0
+famille,F5Z,F,"Techniciens et AM des matériaux souples, bois et indust. graphiques",PI,40.0,-3.0,1.0,3.0,11.0,15.0,3.8,18.0,19.0,45.0
+domaine,G,G,Maintenance,,871.0,130.0,-26.0,31.0,208.0,239.0,2.8,6.0,6.0,
+famille,G0A,G,OQ de la maintenance,OQ,227.0,25.0,-46.0,-5.0,64.0,59.0,2.6,4.0,4.0,43.0
+famille,G0B,G,OQ de la réparation automobile,OQ,194.0,-10.0,-15.0,2.0,47.0,49.0,2.5,2.0,2.0,41.0
+famille,G1Z,G,Technic. et AM de la maintenance,PI,449.0,115.0,34.0,34.0,97.0,131.0,3.0,8.0,9.0,40.0
+domaine,H,H,Ingénieurs et cadres techniques de l'industrie,,280.0,53.0,70.0,44.0,54.0,98.0,3.8,22.0,30.0,
+famille,H0Z,H,Ingénieurs et cadres techniques de l'industrie,Cadre,280.0,53.0,70.0,44.0,54.0,98.0,3.8,22.0,30.0,41.0
+domaine,J,J,"Transports, logistique et tourisme",,1948.0,163.0,-26.0,61.0,433.0,494.0,2.6,20.0,21.0,
+famille,J0Z,J,ONQ de la manutention,ONQ,331.0,-7.0,-105.0,-2.0,56.0,54.0,1.6,30.0,28.0,36.0
+famille,J1Z,J,OQ de la manutention,OQ,469.0,90.0,3.0,24.0,95.0,119.0,2.6,15.0,16.0,40.0
+famille,J3Z,J,Conducteurs de véhicules,OQ,755.0,42.0,-7.0,3.0,202.0,204.0,2.7,11.0,12.0,42.0
+famille,J4Z,J,Agents d'exploitation des transports,PI,111.0,10.0,38.0,16.0,25.0,41.0,4.0,19.0,22.0,40.0
+famille,J5Z,J,Agents administratifs et commerciaux des transports et du tourisme,EQ,186.0,10.0,21.0,8.0,34.0,43.0,2.3,54.0,54.0,38.0
+famille,J6Z,J,"Cadres des transports, de la logistique et navigants de l'aviation .",Cadre,96.0,19.0,24.0,11.0,21.0,32.0,3.5,22.0,27.0,43.0
+domaine,L,L,"Gestion, administration des entreprises",,2686.0,252.0,221.0,154.0,585.0,740.0,2.8,71.0,72.0,
+famille,L0Z,L,Secrétaires,EQ,418.0,-59.0,-104.0,-44.0,116.0,72.0,1.6,98.0,98.0,42.0
+famille,L1Z,L,Employés de la comptabilité,EQ,379.0,7.0,-8.0,12.0,75.0,88.0,2.3,84.0,82.0,39.0
+famille,L2Z,L,Employés administratifs d'entreprise,EQ,453.0,154.0,62.0,30.0,83.0,113.0,2.6,75.0,76.0,38.0
+famille,L3Z,L,Secrétaires de direction,PI,162.0,-37.0,12.0,-1.0,37.0,37.0,2.2,96.0,93.0,41.0
+famille,L4Z,L,"Techniciens des services administ., comptables et financiers",PI,420.0,61.0,114.0,61.0,73.0,135.0,3.4,68.0,74.0,40.0
+famille,L5Z,L,"Cadres des services administratifs, comptables et financiers",Cadre,664.0,123.0,127.0,79.0,140.0,219.0,3.5,50.0,56.0,43.0
+famille,L6Z,L,Dirigeants d'entreprises,Indép.,189.0,2.0,19.0,16.0,60.0,76.0,4.2,13.0,14.0,47.0
+domaine,M,M,Informatique,,615.0,117.0,125.0,80.0,73.0,154.0,2.7,20.0,18.0,
+famille,M0Z,M,Employés et opérateurs de l'informatique,EQ,34.0,-13.0,0.0,-2.0,6.0,4.0,1.2,54.0,47.0,34.0
+famille,M1Z,M,Techniciens de l'informatique,PI,184.0,24.0,8.0,13.0,26.0,39.0,2.2,13.0,10.0,34.0
+famille,M2Z,M,Ingénieurs de l'informatique,Cadre,397.0,106.0,117.0,70.0,41.0,110.0,3.0,20.0,20.0,37.0
+domaine,N,N,Études et recherche,,444.0,75.0,122.0,81.0,70.0,151.0,3.7,23.0,26.0,
+famille,N0Z,N,Personnels d'étude et de recherche,Cadre,444.0,75.0,122.0,81.0,70.0,151.0,3.7,23.0,26.0,40.0
+domaine,P,P,"Administration publique, professions juridiques, armée et police",,2104.0,-35.0,-3.0,-109.0,602.0,492.0,2.3,56.0,58.0,
+famille,P0Z,P,Employés administratifs de la fonction publique (catégorie C et assimilés),EQ,827.0,26.0,5.0,-68.0,251.0,182.0,2.1,74.0,72.0,44.0
+famille,P1Z,P,Prof. intermédiaires administratives de la fonction publique (catégorie B et assimilés),PI,382.0,0.0,13.0,-34.0,133.0,99.0,2.5,68.0,70.0,46.0
+famille,P2Z,P,Cadres de la fonction publique (catégorie A et assimilés),Cadre,461.0,63.0,91.0,29.0,133.0,161.0,3.6,45.0,51.0,46.0
+famille,P3Z,P,Professionnels du droit (hors juristes en entreprise),Cadre,90.0,13.0,24.0,11.0,17.0,28.0,3.3,49.0,54.0,41.0
+famille,P4Z,P,"Militaires, policiers, pompiers",EQ,344.0,-137.0,-136.0,-47.0,68.0,22.0,0.6,16.0,22.0,35.0
+domaine,Q,Q,Banque et assurances,,818.0,-44.0,135.0,36.0,201.0,237.0,3.0,62.0,66.0,
+famille,Q0Z,Q,Employés de la banque et des assurances,EQ,273.0,-64.0,-9.0,-17.0,73.0,56.0,2.0,76.0,79.0,38.0
+famille,Q1Z,Q,Techniciens de la banque et des assurances,PI,222.0,12.0,47.0,9.0,54.0,63.0,2.9,67.0,75.0,41.0
+famille,Q2Z,Q,Cadres de la banque et des assurances,Cadre,322.0,8.0,97.0,44.0,74.0,118.0,3.9,42.0,47.0,44.0
+domaine,R,R,Commerce,,3010.0,148.0,287.0,218.0,516.0,734.0,2.5,54.0,54.0,
+famille,R0Z,R,"Caissiers, employés de libre service",ENQ,299.0,44.0,-5.0,-1.0,42.0,41.0,1.4,81.0,79.0,35.0
+famille,R1Z,R,Vendeurs,EQ,931.0,56.0,78.0,74.0,125.0,199.0,2.2,75.0,71.0,34.0
+famille,R2Z,R,Attachés commerciaux et représentants,PI,587.0,62.0,55.0,46.0,93.0,140.0,2.5,38.0,40.0,38.0
+famille,R3Z,R,Maîtrise des magasins et intermédiaires du commerce,Indép.,597.0,-79.0,37.0,21.0,143.0,164.0,2.8,48.0,48.0,42.0
+famille,R4Z,R,Cadres commerciaux et technico-commerciaux,Cadre,595.0,65.0,123.0,77.0,113.0,190.0,3.4,27.0,33.0,41.0
+domaine,S,S,"Hôtellerie, restauration, alimentation",,1240.0,28.0,64.0,70.0,213.0,283.0,2.3,40.0,41.0,
+famille,S0Z,S,"Bouchers, charcutiers, boulangers",OQ,262.0,-21.0,-15.0,12.0,48.0,60.0,2.3,17.0,19.0,38.0
+famille,S1Z,S,Cuisiniers,OQ,356.0,18.0,30.0,20.0,61.0,81.0,2.3,36.0,35.0,37.0
+famille,S2Z,S,Employés et AM de l'hôtellerie et de la restauration,ENQ,402.0,68.0,42.0,36.0,43.0,79.0,2.1,63.0,65.0,32.0
+famille,S3Z,S,"Patrons et cadres d'hôtels, cafés, restaurants",Indép.,220.0,-37.0,6.0,2.0,60.0,63.0,2.8,36.0,33.0,44.0
+domaine,T,T,Services aux particuliers et aux collectivités,,3320.0,488.0,349.0,291.0,851.0,1142.0,3.6,78.0,78.0,
+famille,T0Z,T,"Coiffeurs, esthéticiens",EQ,262.0,-4.0,40.0,41.0,28.0,69.0,2.9,87.0,89.0,33.0
+famille,T1Z,T,Employés de maison,ENQ,248.0,50.0,-17.0,0.0,92.0,91.0,3.7,95.0,93.0,48.0
+famille,T2A,T,Aides à domicile,ENQ,694.0,169.0,194.0,156.0,162.0,317.0,5.1,97.0,95.0,46.0
+famille,T2B,T,Assistantes maternelles,ENQ,473.0,152.0,61.0,41.0,123.0,163.0,3.6,99.0,99.0,45.0
+famille,T3Z,T,Agents de gardiennage et de sécurité,ENQ,234.0,54.0,6.0,27.0,47.0,74.0,3.4,25.0,25.0,41.0
+famille,T4Z,T,Agents d'entretien,ENQ,1250.0,55.0,13.0,6.0,364.0,370.0,3.0,70.0,70.0,44.0
+famille,T6Z,T,Employés des services divers,Indép.,157.0,12.0,51.0,21.0,36.0,57.0,3.9,31.0,25.0,44.0
+domaine,U,U,"Communication, information, art et spectacles",,586.0,90.0,100.0,77.0,94.0,172.0,3.1,46.0,46.0,
+famille,U0Z,U,Professionnels de la communication et de l'information,Cadre,169.0,34.0,12.0,19.0,27.0,47.0,2.9,61.0,61.0,39.0
+famille,U1Z,U,Professionnels des arts et spectacles,Cadre,417.0,57.0,88.0,58.0,67.0,125.0,3.2,40.0,40.0,39.0
+domaine,V,V,"Santé, action sociale, culturelle et sportive",,2755.0,406.0,415.0,281.0,519.0,801.0,3.0,75.0,77.0,
+famille,V0Z,V,Aides-soignants,EQ,647.0,65.0,121.0,103.0,120.0,224.0,3.7,90.0,90.0,41.0
+famille,V1Z,V,Infirmiers,PI,641.0,82.0,82.0,93.0,119.0,212.0,3.5,88.0,88.0,39.0
+famille,V2Z,V,Médecins et assimilés,Cadre,345.0,33.0,39.0,-22.0,102.0,80.0,2.2,49.0,54.0,47.0
+famille,V3Z,V,Professions para-médicales,PI,424.0,76.0,43.0,54.0,68.0,122.0,3.1,74.0,77.0,38.0
+famille,V4Z,V,Professionnels de l'action sociale et de l'orientation,PI,334.0,71.0,98.0,30.0,67.0,97.0,3.0,74.0,77.0,41.0
+famille,V5Z,V,"Professionnels de l'action culturelle, sportive et surveillants",PI,363.0,78.0,32.0,23.0,43.0,66.0,1.9,60.0,61.0,34.0
+domaine,W,W,"Enseignement, formation",,1237.0,121.0,39.0,56.0,289.0,345.0,2.8,64.0,66.0,
+famille,W0Z,W,Enseignants,Cadre,1065.0,81.0,-3.0,26.0,255.0,281.0,2.7,66.0,68.0,41.0
+famille,W1Z,W,Formateurs,PI,172.0,39.0,41.0,31.0,34.0,64.0,4.1,52.0,58.0,42.0
+famille,AUTRES,,"Autres (politique, religion et non classés ailleurs)",,157.0,-30.0,0.0,10.0,44.0,53.0,3.5,41.0,42.0,
+ensemble,ENSEMBLE,,Ensemble,,27149.0,1065.0,1475.0,1456.0,5960.0,7417.0,2.8,47.4,48.8,41.0

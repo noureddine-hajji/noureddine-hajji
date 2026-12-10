@@ -1,0 +1,217 @@
+Tableau de synthèse • Évolution de l'emploi et des postes à pourvoir par famille professionnelle (FAP)
+
+                                                                                          Créations nettes     Créations Départs Postes à pourvoir Part des femmes
+                                                                   Niveau                    d'emploi           nettes en fin de         2010-2020      dans l'emploi (%)     Âge
+                                                                     de      Emploi                            d'emploi carrière
+                                                                                                                                                                            médian
+         Famille professionnelle (FAP)                             qualifi- en 2020                              2010-     2010-                en %
+                                                                                          1990-      2000-                             En                                    2008-
+                                                                   cation   (milliers)                           2020       2020                         2008-
+                                                                                           2000       2010                           milliers annuel du            2020      2010
+                                                                  dominant                                     (milliers) (milliers)                     2010
+                                                                                         (milliers) (milliers)                       (1)+(2) nombre
+                                                                                                                  (1)        (2)              d'emplois
+
+Ensemble du domaine A : Agriculture,
+marine, pêche ..............................................                     910        -566      -140        -15       259       244        2,7        25        23
+A0Z     Agriculteurs, éleveurs, sylviculteurs ..                    Indép.       468        -521      -187        -49       163       114        2,3        28        26      46
+A1Z     Maraîchers, viticulteurs, jardiniers.....                   Indép.       328         -34         6         16        76        92        2,9        23        21      41
+A2Z     Techniciens et cadres de l'agriculture                        PI          82           3        32         19        12        31        4,2        24        24      39
+A3Z     Marins, pêcheurs, aquaculteurs........                      Indép.        31         -14         9          0         8         8        2,4        11        11      43
+
+Ensemble du domaine B : Bâtiment,
+travaux publics ............................................                   2 027        -106       155       136        406       542        2,8         4         6
+B0Z     ONQ du gros œuvre du bâtiment,
+        travaux publics, béton et extraction .                       ONQ         220         -66        16          2        30        31        1,4         3         4      32
+B1Z     OQ des travaux publics, du béton
+        et de l'extraction..............................             OQ          114         -21         10         1        28        29        2,5         2         4      41
+B2Z     OQ du gros œuvre du bâtiment.......                          OQ          416          -6         44        22        88       110        2,7         2         2      39
+B3Z     ONQ du second œuvre du bâtiment                              ONQ         145          10        -18         9        18        27        1,9         5         4      29
+B4Z     OQ du second œuvre du bâtiment...                            OQ          562         -14          7        34       131       165        3,0         2         3      41
+B5Z     Conducteurs d'engins du bâtiment
+        et des travaux publics ......................                OQ           85           1         3          7        18        25        3,0         0         0      39
+B6Z     Techniciens et AM du bâtiment
+        et des travaux publics ......................                 PI         317         -16        52         31        65        97        3,2         8         9      40
+B7Z     Architectes et cadres du bâtiment
+        et des travaux publics ......................               Cadre        167           5        42         30        29        58        3,8        19        24      40
+
+Ensemble du domaine C : Electricité,
+électronique .................................................                   239         -38        -40        -7        58        51        2,1        20        17
+C0Z      ONQ de l'électricité
+         et de l'électronique ..........................             ONQ          33         -16         -9        -4         9         5        1,3        46        43      36
+C1Z      OQ de l'électricité
+         et de l'électronique ..........................             OQ           66          -1        -17        -2        17        16        2,3        32        29      39
+C2Z      Techniciens et AM de l'électricité
+         et de l'électronique ..........................              PI         140         -20        -14         0        31        31        2,2         6         5      39
+
+Ensemble du domaine D : Mécanique,
+travail des métaux ......................................                        820         -42      -184        -36       220       183        2,2        12        12
+D0Z-D3Z ONQ de la mécanique
+         et du travail des métaux ..................                 ONQ         175         -58      -113        -28        38         9        0,5        19        17      33
+D1Z      OQ travaillant par enlèvement
+         de métal ..........................................         OQ          111          25        -29        -4        31        27        2,4        11        13      41
+D2Z      OQ travaillant par formage de métal                         OQ          153         -12        -20        -4        48        44        2,8         3         4      42
+D4Z      OQ de la mécanique ........................                 OQ          148          13        -15        -4        45        41        2,7        16        18      43
+D6Z      Techniciens et AM
+         des industries mécaniques ...............                    PI         232          -9         -6         4        58        62        2,7         9        11      42
+
+Ensemble du domaine E : Industries
+de process ....................................................                  765          41        -83        14       173       187        2,4        29        30
+E0Z     ONQ des industries de process.........                       ONQ         232         -33        -28         2        46        48        2,1        46        47      37
+E1Z     OQ des industries de process ...........                     OQ          307          74        -57         2        72        74        2,4        23        25      40
+E2Z     Techniciens et AM
+        des industries de process .................                   PI         227          -1         2         10        55        65        2,9        20        21      40
+
+Ensemble du domaine F : Matériaux
+souples, bois, industries graphiques .........                                   319        -186      -104        -18        92        74        2,2        32        30
+F0Z-F1Z Ouvriers du textile et du cuir............                 ONQ/OQ         84        -122      -101        -14        31        16        1,8        64        65      43
+F2Z-F3Z Ouvriers du travail du bois
+         et de l'ameublement........................               ONQ/OQ        131         -36         17         3        31        34        2,6        11        10      40
+F4Z      Ouvriers des industries graphiques ...                      OQ           64         -26        -22       -10        18         9        1,3        32        31      42
+F5Z      Techniciens et AM des matériaux
+         souples, bois et indust. graphiques ..                       PI          40          -3         1          3        11        15        3,8        18        19      45
+
+Ensemble du domaine G : Maintenance....                                          871         130        -26        31       208       239        2,8         6         6
+G0A    OQ de la maintenance .....................                    OQ          227          25        -46        -5        64        59        2,6         4         4      43
+G0B    OQ de la réparation automobile ......                         OQ          194         -10        -15         2        47        49        2,5         2         2      41
+G1Z    Technic. et AM de la maintenance ...                           PI         449         115         34        34        97       131        3,0         8         9      40
+
+Ensemble du domaine H : Ingénieurs
+et cadres techniques de l'industrie ............                                 280          53        70         44        54        98        3,8        22        30
+H0Z      Ingénieurs et cadres techniques
+         de l'industrie....................................         Cadre        280          53        70         44        54        98        3,8        22        30      41
+
+Ensemble du domaine J : Transports,
+logistique et tourisme.................................                        1 948         163       -26         61       433       494        2,6        20        21
+J0Z      ONQ de la manutention...................                    ONQ         331          -7      -105         -2        56        54        1,6        30        28      36
+J1Z      OQ de la manutention .....................                  OQ          469          90         3         24        95       119        2,6        15        16      40
+J3Z      Conducteurs de véhicules ................                   OQ          755          42        -7          3       202       204        2,7        11        12      42
+J4Z      Agents d'exploitation des transports                         PI         111          10        38         16        25        41        4,0        19        22      40
+J5Z      Agents administratifs
+         et commerciaux des transports
+         et du tourisme .................................             EQ         186          10        21          8        34        43        2,3        54        54      38
+J6Z      Cadres des transports, de la
+         logistique et navigants de l'aviation .                    Cadre         96          19        24         11        21        32        3,5        22        27      43
+
+Ensemble du domaine L : Gestion,
+administration des entreprises...................                              2 686         252       221       154        585       740        2,8        71        72
+L0Z     Secrétaires .......................................           EQ         418         -59      -104       -44        116        72        1,6        98        98      42
+L1Z     Employés de la comptabilité.............                      EQ         379           7        -8        12         75        88        2,3        84        82      39
+L2Z     Employés administratifs d'entreprise                          EQ         453         154        62        30         83       113        2,6        75        76      38
+L3Z     Secrétaires de direction ....................                  PI        162         -37        12        -1         37        37        2,2        96        93      41
+L4Z     Techniciens des services administ.,
+        comptables et financiers ..................                   PI         420          61       114         61        73       135        3,4        68        74      40
+L5Z     Cadres des services administratifs,
+        comptables et financiers ..................                 Cadre        664         123       127         79       140       219        3,5        50        56      43
+L6Z     Dirigeants d'entreprises....................                Indép.       189           2        19         16        60        76        4,2        13        14      47
+
+
+
+12           DARES ANALYSES • Mars 2012 - N° 022
+Tableau de synthèse • Évolution de l'emploi et des postes à pourvoir par famille professionnelle (FAP)
+
+                                                                                          Créations nettes     Créations Départs Postes à pourvoir Part des femmes
+                                                                   Niveau                    d'emploi           nettes en fin de         2010-2020      dans l'emploi (%)     Âge
+                                                                     de      Emploi                            d'emploi carrière
+                                                                                                                                                                            médian
+         Famille professionnelle (FAP)                             qualifi- en 2020                              2010-     2010-                en %
+                                                                                          1990-      2000-                             En                                    2008-
+                                                                   cation   (milliers)                           2020       2020              annuel du 2008-
+                                                                                           2000       2010                           milliers                      2020      2010
+                                                                  dominant                                     (milliers) (milliers)           nombre    2010
+                                                                                         (milliers) (milliers)                       (1)+(2)
+                                                                                                                  (1)        (2)              d'emplois
+
+Ensemble du domaine M : Informatique...                                          615         117       125         80        73       154        2,7        20        18
+M0Z    Employés et opérateurs
+       de l'informatique .............................               EQ           34         -13         0         -2         6         4        1,2        54        47      34
+M1Z    Techniciens de l'informatique...........                       PI         184          24         8         13        26        39        2,2        13        10      34
+M2Z    Ingénieurs de l'informatique ............                    Cadre        397         106       117         70        41       110        3,0        20        20      37
+
+Ensemble du domaine N : Études
+et recherche .................................................                   444          75       122         81        70       151        3,7        23        26
+N0Z      Personnels d'étude et de recherche..                       Cadre        444          75       122         81        70       151        3,7        23        26      40
+
+Ensemble du domaine P : Administration
+publique, professions juridiques,
+armée et police ............................................                   2 104         -35         -3      -109       602       492        2,3        56        58
+P0Z     Employés administratifs
+        de la fonction publique
+        (catégorie C et assimilés)..................                  EQ         827          26         5        -68       251       182        2,1        74        72      44
+P1Z     Prof. intermédiaires administratives
+        de la fonction publique
+        (catégorie B et assimilés) ..................                 PI         382           0        13        -34       133        99        2,5        68        70      46
+P2Z     Cadres de la fonction publique
+        (catégorie A et assimilés)..................                Cadre        461          63        91         29       133       161        3,6        45        51      46
+P3Z     Professionnels du droit
+        (hors juristes en entreprise) ..............                Cadre         90          13        24         11        17        28        3,3        49        54      41
+P4Z     Militaires, policiers, pompiers ...........                  EQ          344        -137      -136        -47        68        22        0,6        16        22      35
+
+Ensemble du domaine Q : Banque
+et assurances ...............................................                    818         -44       135         36       201       237        3,0        62        66
+Q0Z      Employés de la banque
+         et des assurances.............................               EQ         273         -64         -9       -17        73        56        2,0        76        79      38
+Q1Z      Techniciens de la banque
+         et des assurances.............................               PI         222          12        47          9        54        63        2,9        67        75      41
+Q2Z      Cadres de la banque
+         et des assurances.............................             Cadre        322           8        97         44        74       118        3,9        42        47      44
+
+Ensemble du domaine R : Commerce ........                                      3 010         148       287       218        516       734        2,5        54        54
+R0Z    Caissiers, employés de libre service ..                       ENQ         299          44        -5        -1         42        41        1,4        81        79      35
+R1Z    Vendeurs .........................................             EQ         931          56        78        74        125       199        2,2        75        71      34
+R2Z    Attachés commerciaux
+       et représentants...............................                PI         587          62        55         46        93       140        2,5        38        40      38
+R3Z    Maîtrise des magasins et
+       intermédiaires du commerce ............                      Indép.       597         -79        37         21       143       164        2,8        48        48      42
+R4Z    Cadres commerciaux
+       et technico-commerciaux .................                    Cadre        595          65       123         77       113       190        3,4        27        33      41
+
+Ensemble du domaine S : Hôtellerie,
+restauration, alimentation..........................                           1 240          28         64        70       213       283        2,3        40        41
+S0Z     Bouchers, charcutiers, boulangers ....                       OQ          262         -21        -15        12        48        60        2,3        17        19      38
+S1Z     Cuisiniers .........................................         OQ          356          18         30        20        61        81        2,3        36        35      37
+S2Z     Employés et AM de l'hôtellerie
+        et de la restauration.........................               ENQ         402          68        42         36        43        79        2,1        63        65      32
+S3Z     Patrons et cadres d'hôtels, cafés,
+        restaurants.......................................          Indép.       220         -37         6          2        60        63        2,8        36        33      44
+
+Ensemble du domaine T : Services
+aux particuliers et aux collectivités ...........                              3 320         488       349       291        851     1 142        3,6        78        78
+T0Z     Coiffeurs, esthéticiens......................                 EQ         262          -4        40        41         28        69        2,9        87        89      33
+T1Z     Employés de maison ........................                  ENQ         248          50       -17         0         92        91        3,7        95        93      48
+T2A     Aides à domicile ..............................              ENQ         694         169       194       156        162       317        5,1        97        95      46
+T2B     Assistantes maternelles ....................                 ENQ         473         152        61        41        123       163        3,6        99        99      45
+T3Z     Agents de gardiennage
+        et de sécurité...................................            ENQ         234          54         6         27        47        74        3,4        25        25      41
+T4Z     Agents d'entretien ...........................               ENQ       1 250          55        13          6       364       370        3,0        70        70      44
+T6Z     Employés des services divers ............                   Indép.       157          12        51         21        36        57        3,9        31        25      44
+
+Ensemble du domaine U : Communication,
+information, art et spectacles ....................                              586          90       100         77        94       172        3,1        46        46
+U0Z     Professionnels de la communication
+        et de l'information...........................              Cadre        169          34        12         19        27        47        2,9        61        61      39
+U1Z     Professionnels des arts
+        et spectacles ....................................          Cadre        417          57        88         58        67       125        3,2        40        40      39
+
+Ensemble du domaine V : Santé,
+action sociale, culturelle et sportive ..........                              2 755         406       415       281        519       801        3,0        75        77
+V0Z      Aides-soignants ...............................             EQ          647          65       121       103        120       224        3,7        90        90      41
+V1Z      Infirmiers .........................................         PI         641          82        82        93        119       212        3,5        88        88      39
+V2Z      Médecins et assimilés.......................               Cadre        345          33        39       -22        102        80        2,2        49        54      47
+V3Z      Professions para-médicales...............                    PI         424          76        43        54         68       122        3,1        74        77      38
+V4Z      Professionnels de l'action sociale
+         et de l'orientation ............................             PI         334          71        98         30        67        97        3,0        74        77      41
+V5Z      Professionnels de l'action culturelle,
+         sportive et surveillants......................               PI         363          78        32         23        43        66        1,9        60        61      34
+
+Ensemble du domaine W : Enseignement,
+formation .....................................................                1 237         121        39         56       289       345        2,8        64        66
+
+W0Z     Enseignants .....................................           Cadre      1 065          81        -3         26       255       281        2,7        66        68      41
+
+W1Z     Formateurs ......................................            PI          172          39        41         31        34        64        4,1        52        58      42
+Autres      (politique, religion
+            et non classés ailleurs)......................                       157         -30         0         10        44        53        3,5        41        42
+
+Ensemble ......................................................               27 149       1 065     1 475     1 456      5 960     7 417        2,8      47,4      48,8      41
+

@@ -300,7 +300,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le modèle commun d'exposition à l'IA, précisé avant son calcul"),
                      ("8", "10 décembre 2026", "docs/robustesse/preenregistrement-v8.md",
                       "2b5eb34c09e1787851d6cfd1ffd37c542c1b51fa98d2ac4d050e65519284f4d6",
-                      "passerelles entre métiers, afflux de diplômés, simulations par groupes et test sur le passé à l'origine 2012"))
+                      "passerelles entre métiers, afflux de diplômés, simulations par groupes et test sur le passé à l'origine 2012"),
+                     ("9", "10 décembre 2026", "docs/robustesse/preenregistrement-v9.md",
+                      "365fe26a82665037d38c5448bd256d4ea7154dda556e0909cd6fb765cbd4e4f4",
+                      "l'empreinte de « Les métiers en 2020 », la source du test sur le passé à l'origine 2012"))
 
 
 def _ordered(d: dict | None) -> list:

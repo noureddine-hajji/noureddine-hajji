@@ -37,6 +37,9 @@ M2022_CSV = EPOQUE / "metiers2022_tableau_b.csv"
 M2022_TXT = EPOQUE / "metiers2022_tableau_b.txt"         # the table's pdftotext -layout text, kept so the parse is replayable
 FO_CSV = EPOQUE / "frey_osborne_2013.csv"
 BMO_CSV = EPOQUE / "bmo2015_metiers.csv"
+M2020_PDF = EPOQUE / "2012-022-2.pdf"                    # Dares Analyses n° 022, mars 2012, « Les métiers en 2020 » (owner's deposit)
+M2020_CSV = EPOQUE / "metiers2020_synthese.csv"
+M2020_TXT = EPOQUE / "metiers2020_synthese.txt"          # the table's pdftotext -layout text, kept so the parse is replayable
 BMO_ZIP = "bmo_donnees_consolidees_2015.zip"
 PORTRAITS = "Dynamique de l'emploi - effectifs de 2004 à 2024.xlsx"
 BASCULE = "Dares_Matrices_bascule_FAP2009_PCS2003_to_FAP2021.xlsx"
@@ -51,7 +54,10 @@ DATES = {
     "metiers2022": "2015-04",            # France Stratégie et Dares, rapport « Les métiers en 2022 », avril 2015
     "frey_osborne": "2013-09-17",        # Oxford Martin School working paper
     "bmo2015": "2015-04",                # Pôle emploi, enquête BMO 2015 (résultats publiés au printemps 2015)
+    "metiers2020": "2012-03",            # Dares Analyses n° 022, « Les métiers en 2020 », mars 2012 (origin 2012, v8 section 4)
 }
+ORIGINE_2012 = 2012                      # v8 section 4: the exploratory origin; its sources must be published by then
+DATES_2012 = ("metiers2020",)
 
 
 class PortraitsFermes(PermissionError):
@@ -143,6 +149,77 @@ def metiers2022(path: Path | None = None) -> list[dict]:
     """The stored Tableau B rows (numbers as int)."""
     with open(path or M2022_CSV, encoding="utf-8", newline="") as fh:
         return [{k: (int(v) if k in M2022_COLS else (v or None)) for k, v in r.items()} for r in csv.DictReader(fh)]
+
+
+# ---------------------------------------------------------------- « Les métiers en 2020 », tableau de synthèse
+
+# Columns of the « Tableau de synthèse » (Dares Analyses n° 022, mars 2012), in the printed order: employment 2020, net creations
+# 1990-2000, 2000-2010, 2010-2020 (1), end-of-career departures 2010-2020 (2), posts to fill 2010-2020 (1)+(2) in thousands and
+# per year in % of employment, women's share 2008-2010 and 2020, median age 2008-2010 (not printed on domain and « Autres » rows).
+M2020_COLS = ("emploi_2020", "creations_1990_2000", "creations_2000_2010", "creations_2010_2020", "departs_2010_2020",
+              "postes_2010_2020", "postes_taux_annuel", "femmes_2008_2010", "femmes_2020", "age_median")
+M2020_FIELDS = ("niveau", "code", "domaine", "libelle", "qualification") + M2020_COLS
+_M20_START = "Tableau de synthèse •"
+_M20_END = "ONQ : ouvriers"
+_M20_NUM = re.compile(r"[+\-]?\d{1,3}(?: \d{3})*(?:,\d+)?")
+_M20_QUAL = ("Indép.", "ONQ", "OQ", "AM", "ENQ", "EQ", "PI", "Cadre")
+_M20_HEAD = re.compile(r"^([A-X]\d[A-Z](?:-[A-X]\d[A-Z])?)\s+(.*)$|^(Ensemble du domaine [A-Z])\b(.*)$|^(Ensemble|Autres)\b(.*)$")
+
+
+def table_slice_m2020(text: str) -> str:
+    """The table alone: from its first title line to the line before its « ONQ : ouvriers » note, the right margin's
+    « Source : Insee » column cut off (it is printed beside the rows)."""
+    lines = text.split("\n")
+    i0 = next(i for i, l in enumerate(lines) if _M20_START in l)
+    i1 = next(i for i in range(i0, len(lines)) if lines[i].startswith(_M20_END))
+    body = lines[i0:i1]
+    cut = min(l.index("Source : Insee") for l in body if "Source : Insee" in l)
+    return "\n".join(l[:cut].rstrip() for l in body) + "\n"
+
+
+def parse_metiers2020(text: str) -> list[dict]:
+    """Every row of the table (families, the 20 domain rows, « Autres », « Ensemble »): a row starts at its code and ends
+    at the first line carrying at least nine numbers; a label printed on two lines is joined."""
+    out, pend = [], None
+    for line in text.split("\n"):
+        m = _M20_HEAD.match(line)
+        if m:
+            head = m.group(1) or m.group(3) or m.group(5)
+            pend = [head, (m.group(2) if m.group(1) else m.group(4) if m.group(3) else m.group(6)) or ""]
+        elif pend is not None and line.strip():
+            pend[1] += "   " + line.strip()
+        else:
+            continue
+        toks = [t for t in re.split(r"\s{2,}", pend[1].strip()) if t]
+        nums = [t for t in toks if _M20_NUM.fullmatch(t)]
+        if len(nums) < 9:
+            continue
+        head = pend[0]
+        label = re.sub(r"\s*\.{2,}\s*", " ", " ".join(t for t in toks if not _M20_NUM.fullmatch(t) and t not in _M20_QUAL))
+        vals = [float(t.replace(" ", "").replace(",", ".")) for t in nums]
+        if head.startswith("Ensemble du domaine"):
+            niveau, code, dom = "domaine", head[-1], head[-1]
+            label = label.strip(" :")
+        elif head == "Ensemble":
+            niveau, code, dom = "ensemble", "ENSEMBLE", None
+            label = "Ensemble"
+        elif head == "Autres":
+            niveau, code, dom = "famille", "AUTRES", None
+            label = ("Autres " + label).strip()
+        else:
+            niveau, code, dom = "famille", head, head[0]
+        out.append({"niveau": niveau, "code": code, "domaine": dom, "libelle": label.strip(" :"),
+                    "qualification": next((t for t in toks if t in _M20_QUAL), "") or None,
+                    **dict(zip(M2020_COLS, vals)), **({} if len(vals) == len(M2020_COLS) else {"age_median": None})})
+        pend = None
+    return out
+
+
+def metiers2020(path: Path | None = None) -> list[dict]:
+    """The stored rows (numbers as float, a median age not printed = None)."""
+    with open(path or M2020_CSV, encoding="utf-8", newline="") as fh:
+        return [{k: (float(v) if k in M2020_COLS and v != "" else None if k in M2020_COLS else (v or None)) for k, v in r.items()}
+                for r in csv.DictReader(fh)]
 
 
 # ---------------------------------------------------------------- Frey and Osborne (2013), appendix
