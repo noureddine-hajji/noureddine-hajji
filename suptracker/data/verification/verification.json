@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T20:46:19+00:00",
+  "generated_at": "2026-12-10T06:47:11+00:00",
   "identities": [
     {
       "check": "series_eq_acc_neobac",
@@ -124,10 +124,10 @@
       "status": "upstream_inconsistency",
       "sample_violators": [
         "11735",
-        "27461",
+        "10204",
         "23431",
-        "10369",
-        "6594"
+        "31322",
+        "2229"
       ]
     },
     {
