@@ -1027,9 +1027,9 @@ def echelle_html() -> str:
     lo80, hi80 = R12.C_COUV80
     lo50, hi50 = R12.C_COUV50
     out.append("<p>Niveau C : un modèle estime le chiffre à partir des formations du même type, de la même discipline, du même "
-               "établissement et de la même région. On le teste en cachant un établissement sur cinq. Il est retenu si sa "
-               f"fourchette à 80 % contient entre {pct(lo80)} et {pct(hi80)} des valeurs publiées, celle à 50 % entre {pct(lo50)} et "
-               f"{pct(hi50)}, et s'il se trompe moins que la médiane. Une famille trop petite, moins de "
+               "établissement et de la même région. On le teste en cachant un établissement sur cinq. Sa fourchette à 80 % doit "
+               f"contenir entre {pct(lo80)} et {pct(hi80)} des valeurs publiées. Celle à 50 % doit en contenir entre {pct(lo50)} et "
+               f"{pct(hi50)}. Il doit aussi se tromper moins que la médiane. Une famille trop petite, moins de "
                f"{nb(R12.C_MIN_UNITES)} formations, n'est pas testée.</p>")
     out.append("<div class=\"scroll\"><table class=\"stack\"><thead><tr class=\"stack-head\"><th>Famille</th>"
                "<th>Formations testées</th><th>Dans la fourchette à 80 %</th><th>Dans la fourchette à 50 %</th>"

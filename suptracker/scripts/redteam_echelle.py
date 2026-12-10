@@ -596,6 +596,12 @@ def _ec8(E, MR, errs):
                 errs.append(f"family {fam} missing")
         if re.search(r"chances?|probabilit", t, re.I):
             errs.append("a chance named")
+        if "vrais chiffres" in t:  # the old tagline's words (red team QC8)
+            errs.append("« vrais chiffres »")
+        prose = re.sub(r"<[^>]+>", " ", re.sub(r"(?i)</(?:summary|h[1-6])>", " . ", re.sub(r"(?s)<table\b.*?</table>", " ", h)))
+        long = [x for x in re.split(r"(?<=[.!?:])\s+", " ".join(prose.split())) if len(x.split()) > 30]
+        if long:  # the method page's 30-word rule (red team RF10)
+            errs.append(f"sentence over 30 words: {long[0][:60]}")
 
 
 @check("EC9 real data: stored block; A = the socle's cells; every formation once; coverage; Céreq and D pairs re-derived")
@@ -702,6 +708,8 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("mr", "D verdict fixed", 'verdict = ("Le niveau D est retenu." if d["accepte"] else', 'verdict = ("Le niveau D est retenu." if True else', {"EC8"}),
     ("mr", "not escaped", '<td data-label=\\"Diplôme\\">{esc(ECHELLE_CEREQ.get(p_[\'type\'], p_[\'type\']))}',
      '<td data-label=\\"Diplôme\\">{ECHELLE_CEREQ.get(p_[\'type\'], p_[\'type\'])}', {"EC8"}),
+    ("mr", "one long sentence", "de la même région. On le teste", "de la même région, et on le teste", {"EC8"}),
+    ("mr", "the old tagline's words", "des valeurs publiées. Celle", "des vrais chiffres. Celle", {"EC8"}),
     ("mr", "section not printed", "{socle_html()}\n{echelle_html()}", "{socle_html()}", {"EC1"}),
     ("build", "not built", '        robustesse_echelle.build(con,', '        (lambda *a: None)(con,', {"EC1"}),
 ]
