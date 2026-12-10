@@ -975,6 +975,97 @@ familles au moins presque aussi bien que le concurrent.</p>
 <tbody>{sec}</tbody></table></div></details>"""
 
 
+# tests B and C with the BMO 2016-2026 (pre-registration v10): B exploratory, rolling origins 2016-2020; C confirmatory, forecasts
+# frozen at the origin 2024; sentences follow the published files (scripts/t1r_edm.py, t1r_essai.py, t1r_previsions.py)
+T1R_NOMS = {"tendance": "la tendance depuis 2004 prolongée", "metiers2022": "« Les métiers en 2022 » seul",
+            "reference": "la formule publiée recalculée avec les sources de l'origine",
+            "poids_egaux": "les trois sources à poids égaux"}
+T1R_NOMS_C = {"tendance": "la tendance depuis 2004 prolongée", "metiers2030": "« Les métiers en 2030 » seul",
+              "reference": "la formule publiée recalculée avec les sources de 2024",
+              "poids_egaux": "les trois sources à poids égaux"}
+T1R_LOTS = (("sans_2020", "Origines 2018 et 2019 (aucune période ne touche 2020)"), ("2016", "Origine 2016"),
+            ("2017", "Origine 2017"), ("2018", "Origine 2018"), ("2019", "Origine 2019"), ("2020", "Origine 2020"))
+
+
+def _t1r_table(lot: dict, ordre: list) -> str:
+    rows = "".join(f'<tr><th scope="row" data-label="Concurrent">{esc(T1R_NOMS[k])}</th>'
+                   f'<td data-label="Gain mesuré">{_gain(c["gain"])}</td>'
+                   f'<td data-label="Gain au pire (5 % des tirages)">{_gain(c["gain_p5"])}</td>'
+                   f'<td data-label="Ordre des métiers">{"pas moins bon" if c["rangs_ok"] else "pas prouvé"}</td></tr>'
+                   for k in ordre for c in [lot["concurrents"][k]])
+    return f"""<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
+<th scope="col">Gain mesuré</th><th scope="col">Gain au pire (5 % des tirages)</th><th scope="col">Ordre des métiers</th></tr></thead>
+<tbody>{rows}</tbody></table></div>"""
+
+
+def t1r_html() -> str:
+    out = """<h4>Les enquêtes BMO de 2016 à 2026 : deux tests de plus</h4>
+<p>Les enquêtes « Besoins en main-d'œuvre » sont publiées chaque année depuis 2015. Le pré-enregistrement 10 les utilise pour deux
+tests du même module.</p>
+<p>Le <strong>test B</strong> refait la prévision depuis cinq origines, de 2016 à 2020, chacune avec la BMO de son année. Il est
+<strong>exploratoire</strong> : l'emploi de 2004 à 2024 avait déjà été lu pour le test de 2015.</p>
+<p>Le <strong>test C</strong> gèle aujourd'hui des prévisions faites depuis 2024, avec « Les métiers en 2030 » et la BMO 2024. Il
+est <strong>confirmatoire</strong> : l'emploi qu'il prévoit n'est pas encore publié.</p>"""
+    e = _t1p_json("edm-t1r-b.json")
+    if not e:
+        out += "<p>L'effet minimal détectable du test B est en cours de calcul : il sera publié ici avant le résultat.</p>"
+    else:
+        unknown = [k for k in e["par_concurrent"] if k not in T1R_NOMS]
+        if unknown:
+            raise ValueError(f"test B: competitor without a name: {unknown}")
+        ordre = [k for k in T1R_NOMS if k in e["par_concurrent"]]
+        lignes = "".join(f'<tr><th scope="row" data-label="Concurrent">{esc(T1R_NOMS[k])}</th>'
+                         f'<td data-label="Gain minimal détectable">{_gain(e["par_concurrent"][k]["edm"])}</td></tr>'
+                         for k in ordre)
+        seuil = fr(100 * T1.SEUIL_NON_CONCLUANT, 0) + " %"
+        if e["edm"] is None:
+            conclu = (f"<p>Sur la grille prévue, le test ne réussit jamais dans {pc(e['puissance_visee'])} des simulations "
+                      "contre tous les concurrents : il serait non concluant de toute façon.</p>")
+        elif e["non_concluant"]:
+            conclu = f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, dépasse {seuil} : le test ne peut pas trancher.</p>"
+        else:
+            conclu = f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, ne dépasse pas {seuil} : le test peut trancher.</p>"
+        out += f"""<p>L'effet minimal détectable du test B, calculé avant de lire le résultat ({nb(e['repetitions'])} simulations,
+graine {e['graine']}) :</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
+<th scope="col">Gain minimal détectable</th></tr></thead><tbody>{lignes}</tbody></table></div>
+{conclu}"""
+        r = _t1p_json("t1r-b-resultat.json")
+        if not r:
+            out += "<p>Le résultat du test B n'est pas encore calculé : il sera publié ici.</p>"
+        else:
+            v = r["verdict"]
+            if v not in ("réussi", "raté", "non concluant") or (e["non_concluant"] and v != "non concluant"):
+                raise ValueError(f"test B: verdict {v!r} disagrees with the published minimum detectable effect")
+            ru = r["reunies"]
+            out += f"""<p>Résultat du test B, les cinq origines réunies : <strong>{esc(v)}</strong> (exploratoire). La règle de
+succès est {"remplie" if ru["regle"] else "manquée"}.</p>
+{_t1r_table(ru, ordre)}
+<p>Justesse des fourchettes du module : {pct(ru["couverture_50"]["part"])} des familles dans sa fourchette à 50 %,
+{pct(ru["couverture_80"]["part"])} dans celle à 80 %. {"Elle n'est pas rejetée." if ru["calage_ok"] else "Elle est rejetée."}</p>
+<details class="more-card"><summary>Chaque origine, et les origines sans 2020</summary>
+<p>Ces calculs sont publiés à part, sans verdict. Les fenêtres des origines 2016, 2017 et 2020 touchent l'année 2020 (Covid).</p>
+{"".join(f"<h5>{esc(t)}</h5>{_t1r_table(r[k], ordre)}" for k, t in T1R_LOTS if k in r)}</details>"""
+    f = T1P_DIR / "t1r-c-previsions-2024.json"
+    c = _t1p_json("t1r-c-previsions-2024.json")
+    if not c:
+        out += "<p>Les prévisions du test C ne sont pas encore gelées : elles seront publiées ici avec leur empreinte.</p>"
+    else:
+        import hashlib
+        unknown = [k for k in c["concurrents"] if k not in T1R_NOMS_C]
+        if unknown:
+            raise ValueError(f"test C: competitor without a name: {unknown}")
+        conc = [esc(T1R_NOMS_C[k]) for k in c["concurrents"]]
+        out += f"""<p>Les prévisions du test C sont gelées dans <code>docs/robustesse/t1r-c-previsions-2024.json</code>
+(SHA-256 <code>{hashlib.sha256(f.read_bytes()).hexdigest()}</code>). Elles couvrent {nb(len(c["familles"]))} familles de
+métiers, de 2023-2024 jusqu'à 2027-2028.</p>
+<p>Elles seront comparées à l'emploi que publiera la Dares, année après année. Le résultat principal porte sur 2027-2028 ; les
+années d'avant sont des points d'étape. Les concurrents : {", ".join(conc[:-1])} et {conc[-1]}.</p>
+<p>Les mêmes prévisions sont aussi gelées avec la BMO 2025 et la BMO 2026. Elles servent de contrôle et n'entrent pas dans la
+règle de succès.</p>"""
+    return out
+
+
 # backtest at the origin 2012 (pre-registration v8 section 4, v9), EXPLORATORY: the published effect, then the test and the
 # pooled 2012 + 2015 bootstrap; sentences follow the files (scripts/t1o_edm.py, scripts/t1o_essai.py), numpy stays off the site
 T1O_NOMS = {"tendance": "la tendance depuis 2004 prolongée", "metiers2020": "« Les métiers en 2020 » seul",
@@ -1149,6 +1240,7 @@ et l'IA n'en est pas la seule cause.</p>
 {v8_html()}
 {t1p_html()}
 {t1o_html()}
+{t1r_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>

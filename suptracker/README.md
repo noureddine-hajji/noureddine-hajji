@@ -4603,6 +4603,28 @@ March 2012). **Exploratory**: the employment of 2004-2024 was already read for 2
 - **Next**: the tests that use the BMO 2016-2026 (rolling origins 2016-2020; forecasts frozen from 2024 and checked as the Dares
   series grows, the only confirmatory one) need pre-registration v10.
 
+### Tests B and C with the BMO 2016-2026 (pre-registration v10, 2026-12-10)
+
+The owner uploaded every national BMO survey from 2015 to 2026 (`data/sources/epoque/bmo/`). Pre-registration v10 freezes the eleven
+2016-2026 files by SHA-256, the reading rules and two tests of v5's demand module.
+
+- **Reading** `robustesse_t1r.bmo`: one row per basin x département x métier summed per métier, an exact repeat counted once; the
+  difficult share over the rows where projects AND difficult projects are published (« * » masked from 2018). 2016-2023 codes are
+  FAP-2009 sub-codes (spread to the 86 families with v5's NNLS weights of the origin's two years); 2024-2026 codes are FAP-2021, a
+  family = the first three characters. National totals 1.83 million projects (2016) to 3.02 million (2022), 2.24 million in 2026.
+- **Test B (exploratory)**: five rolling origins 2016-2020, each with « Les métiers en 2022 », its own year's BMO and Frey and Osborne,
+  pseudo-origins o - 6 .. o - 4, h = 4; measures pooled in one domain bootstrap (a drawn domain brings its families at every origin),
+  each origin and the origins 2018-2019 (no window touching 2020) published apart. The minimum detectable effect (1,000 simulations)
+  is published first (`scripts/t1r_edm.py` -> `docs/robustesse/edm-t1r-b.json`, digest in `EMPREINTE_EDM_B` in its own commit),
+  then `scripts/t1r_essai.py` runs once.
+- **Test C (confirmatory)**: the laws at the origin 2024 (« Les métiers en 2030 », BMO 2024, pseudo-origins 2018-2020) for h = 1..4,
+  plus the same with BMO 2025 and 2026 (sensitivity, outside the rule), frozen ONCE in `docs/robustesse/t1r-c-previsions-2024.json`
+  (`scripts/t1r_previsions.py`, digest in `EMPREINTE_PREVISIONS_C`); no year after 2024 is read. `juge_c` scores them when the Dares
+  publishes 2025-2028 (seed 2028, h = 4 principal, under 80 % comparable families = non concluant).
+- **Page**: `methode_robustesse.t1r_html`. Nothing a student reads changes. Red team `scripts/redteam_t1r.py` (TR1-TR11: an own
+  openpyxl reading of the eleven workbooks, the weights against v5's own NNLS, Métiers 2030 by hand, the module at 2015 = v5's, later
+  years never move a fit, the pooled bootstrap against an explicit loop, the judgement of C on crafted outcomes, 25 seeded bugs).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
