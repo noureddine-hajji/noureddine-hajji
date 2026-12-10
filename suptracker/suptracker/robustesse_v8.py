@@ -322,8 +322,10 @@ def sobol(np, ch: Chain, n_base: int = N_BASE, n_conv: int = N_CONV) -> dict:
         return {"sa": np.zeros(F), "sb": np.zeros(F), "saa": np.zeros(F), "sbb": np.zeros(F),
                 "s1": np.zeros((k, F)), "st": np.zeros((k, F)), "d": np.zeros((k, F)), "n": 0}
     acc, conv = zeros(), None
-    for j0 in range(0, n_base, CHUNK):
-        js = range(j0, min(j0 + CHUNK, n_base))
+    # chunks never straddle n_conv: the convergence snapshot holds EXACTLY the first n_conv base points (v8 section 3.3; Codex)
+    edges = sorted({*range(0, n_base, CHUNK), *([n_conv] if 0 < n_conv < n_base else []), n_base})
+    for j0, j1 in zip(edges, edges[1:]):
+        js = range(j0, j1)
         A = [[ch.sample(g, j) for g in range(k)] for j in js]
         Bm = [[ch.sample(g, n_base + j) for g in range(k)] for j in js]
         cols = A + Bm + [[(Bm[x][g] if g == i else A[x][g]) for g in range(k)] for i in range(k) for x in range(len(js))]
@@ -340,7 +342,7 @@ def sobol(np, ch: Chain, n_base: int = N_BASE, n_conv: int = N_CONV) -> dict:
             acc["d"][i] += (fab - fa).sum(1)
             acc["st"][i] += ((fa - fab) ** 2).sum(1)
         acc["n"] += n
-        if conv is None and acc["n"] >= n_conv:
+        if conv is None and acc["n"] == n_conv:
             conv = {key: (v.copy() if hasattr(v, "copy") else v) for key, v in acc.items()}
     return {"tout": indices(np, acc), "debut": indices(np, conv or acc)}
 

@@ -391,6 +391,15 @@ def ht6(c: Ctx):
                 bad.append(f"row {row} group {i}: S1 {so['S1'][i][row]:.3f} ST {so['ST'][i][row]:.3f}")
     if so["ok"][2]:
         bad.append("a constant output has an index")
+    # the convergence snapshot holds EXACTLY the first n_conv base points (v8 3.3): one point per chunk is the oracle (Codex)
+    one, chunk = V.sobol(np, FakeChain(np, V, seed=77), 300, 130)["debut"], V.CHUNK
+    try:
+        V.CHUNK = 1
+        ref = V.sobol(np, FakeChain(np, V, seed=77), 300, 130)["debut"]
+    finally:
+        V.CHUNK = chunk
+    if not (np.allclose(one["S1"], ref["S1"], atol=1e-9) and np.allclose(one["ST"], ref["ST"], atol=1e-9)):
+        bad.append("the convergence snapshot is not the first n_conv points")
     # unbiased: the mean over 10 other seeds within 0.02 of the truth
     m1, mt = np.zeros((4, 2)), np.zeros((4, 2))
     for s in range(10):
@@ -666,6 +675,7 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("v8", "index switch ignored", 'exp[:, b] = self.subst[INDICES[st["idx"]]]', 'exp[:, b] = self.subst["oit"]', {"HT7"}),
     ("v8", "Dirichlet unnormalised", '"wnz": gam / sums[self.nz_row]', '"wnz": gam', {"HT7"}),
     ("v8", "strict threshold", "if p[order[0]] >= seuil:", "if p[order[0]] > seuil:", {"HT8"}),
+    ("v8", "convergence snapshot past n_conv", "*([n_conv] if 0 < n_conv < n_base else []), ", "", {"HT6"}),
     ("mr", "AUC verdict inverted", '    elif not va.get("ok"):', '    elif va.get("ok"):', {"HT9"}),
     ("mr", "afflux verdict inverted", '        if af.get("ok"):', '        if not af.get("ok"):', {"HT9"}),
     ("mr", "heaviest group = first", 'big = max(V8.GROUPES, key=lambda g: med[g]["ST"])', "big = V8.GROUPES[0]", {"HT9"}),
