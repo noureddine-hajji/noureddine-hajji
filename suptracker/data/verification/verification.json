@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T07:31:16+00:00",
+  "generated_at": "2026-12-10T17:23:36+00:00",
   "identities": [
     {
       "check": "series_eq_acc_neobac",
@@ -124,10 +124,10 @@
       "status": "upstream_inconsistency",
       "sample_violators": [
         "11735",
-        "31322",
-        "10369",
-        "26436",
-        "26129"
+        "10204",
+        "2574",
+        "10598",
+        "25368"
       ]
     },
     {
@@ -142,11 +142,11 @@
       "pct_ok": 99.89,
       "status": "upstream_inconsistency",
       "sample_violators": [
-        "2406",
-        "31333",
-        "5453",
-        "25105",
-        "33058"
+        "33058",
+        "11783",
+        "6736",
+        "2000",
+        "25105"
       ]
     },
     {
