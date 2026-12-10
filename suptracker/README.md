@@ -4632,6 +4632,53 @@ The owner uploaded every national BMO survey from 2015 to 2026 (`data/sources/ep
   openpyxl reading of the eleven workbooks, the weights against v5's own NNLS, Métiers 2030 by hand, the module at 2015 = v5's, later
   years never move a fit, the pooled bootstrap against an explicit loop, the judgement of C on crafted outcomes, 25 seeded bugs).
 
+### The socle and the coverage report (pre-registration v11, CDC revision 109 step 1, 2026-12-10)
+
+The owner re-wrote the specification (CDC revision 109, open data only). Its first step is the socle: one insertion figure E1 per
+formation from the published data, three crosswalks, a coverage report and a hand check. Pre-registration v11 freezes all of it
+(`docs/robustesse/preenregistrement-v11.md`, digest in `methode_robustesse.PREENREGISTREMENT`).
+
+- **E1** = share of leavers in stable employment: InserSup `tx_sal_fr x tx_stable / 100 + tx_non_sal` at 30 months, else 24, 18, 12
+  (never 6), the latest single class (a pooled class only when no single class publishes; several rows of one class = no figure);
+  InserJeunes `taux_emploi` 24 -> 18 -> 12 for a BTS; a licence = (s E_L + c E_M) / (s + c) with its masters; a BUT its specialty row at
+  the university (18 or 12 months, provisional); schools version 4's types by the title's « Bac + N »; other filières no figure.
+- **Coverage** (latest campaign, CPGE out): the share of admits whose formation has its OWN figure, threshold 60 %. Measured on
+  2026-12-10: 60.2 % (372,113 of 618,666 admits) -> édition possible; licence 95 %, L.AS 97 %, BUT 56 %, BTS 33 %, engineering schools
+  52 %, business schools 18 %, PASS / IFSI / EFTS / others 0. Variants by filière, horizon, linked without figure and all-BUT.
+- **National check**: Master LMD 2021 at 30 months recomputed from the rows within 0.5 point of the published national row
+  (69.63 vs 69.47, gap 0.16).
+- **Crosswalks 2 and 3**: π0 per formation over the FAP-87 families (12,500 formations, 97 % of admits); the LIFT pack's PCS 2003
+  professions to their family (362 of 362).
+- **The 200 pairs**: drawn ONCE (seed 2027, `scripts/socle_paires.py` -> `docs/robustesse/socle-paires.json` and `.xlsx`, digest in
+  `robustesse_socle.PAIRES_EMPREINTE`); the owner answers « Oui / Non » and commits `data/sources/socle-paires-verifiees.xlsx`; >= 190
+  « Oui » (Wilson interval printed) validates crosswalk 1.
+- **Shadow**: `robustesse_socle.py` (rm11) runs at build after v8; `r11_socle` / `r11_detail` in rapport_textes.duckdb; only the method
+  page reads them (`socle_html`). Schema checks (InserSup 101 columns, InserJeunes, LIFT headers) stop the block, said. Red team
+  `scripts/redteam_socle.py` (SK1-SK13: own E1 per cell, coverage re-summed, the draw re-made, 28 seeded bugs).
+
+### One figure for every formation: the confidence ladder (pre-registration v12, 2026-12-10)
+
+The owner asked for every formation to have a figure, with a clear method and confidence, CPGE included. Pre-registration v12
+(`docs/robustesse/preenregistrement-v12.md`) freezes a four-level ladder; the first level that gives a figure wins, and a level is
+used only when its own test, fixed beforehand, passes. SHADOW: only the method page reads it.
+
+- **A**: the formation's own cell (version 11); confidence « élevée » at 30 months, « moyenne » at 18-24, « réduite » at 12.
+- **B**: B1 a BUT takes its university's « all BUT » row; B2 a BTS the median of same-title BTS (académie, région, France, >= 3).
+  Test: leave-one-out on the A formations, >= 30 units, mean error <= 0.8 x the national median's; interval ± P80 of the errors.
+- **C**: the reduced hierarchical model of module 3.6 per family (horizon fixed effect; discipline, establishment, region random
+  effects, deterministic backfitting). Test: 5 folds by establishment (SHA-256 of « 2027: » + establishment), 80 % interval coverage
+  in [0.72, 0.88], 50 % in [0.42, 0.58], no worse than the median; its 80 % interval.
+- **D**: the Céreq national group (Génération 2017, 3 years, `taux_emploi x taux_edi / 100`) the formation prepares or leads to, one
+  rule per filière and per map type; PASS reads « santé or licence » as a range. Test: 4 of 5 Céreq / InserSup national pairs within
+  10 points.
+- **Measured once (2026-12-10)**: B1 refused (11.3 vs 12.5 points, needs 20 % better), B2 refused (8.8 vs 9.3); C accepted for BTS
+  (80 % / 51 % coverage, 8.4 vs 9.3 points) and BUT (79 % / 51 %, 9.6 vs 12.5), refused for licences and engineering schools (their
+  intervals cover too much: 94 % and 89 %) and business schools (23 units); D refused (Céreq is 6 to 21 points above InserSup: 1 pair
+  of 5 within 10). Coverage: 71.9 % of all admits (A 56.3 %, C 15.6 %), 76.8 % without the CPGE; every BTS and BUT has a figure.
+- **Module** `robustesse_echelle.py` (rm12), built right after the socle with its inputs and cells (`keep=`); `r12_echelle` /
+  `r12_detail` beside the warehouse. Red team `scripts/redteam_echelle.py` (EC1-EC10: own oracle of the ladder, own numpy
+  backfitting, own groups typed from the text, own Céreq and InserSup readings, 27 seeded bugs).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
