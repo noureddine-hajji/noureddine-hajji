@@ -299,7 +299,7 @@ def ec1(c: Ctx):
         return False, "the method page does not print the ladder after the socle"
     bad = []
     for p in (ROOT / "suptracker").rglob("*.py"):
-        if p.name in ("robustesse_echelle.py", "methode_robustesse.py", "build.py"):
+        if p.name in ("robustesse_echelle.py", "robustesse_echelle13.py", "methode_robustesse.py", "build.py"):
             continue
         t = p.read_text()
         if "robustesse_echelle" in t or "r12_echelle" in t or "r12_detail" in t:
