@@ -378,7 +378,7 @@ def tr7(c: Ctx):
     n = len(fam)
     z, Fs = _cdf(rng, n)
     prev = {"origine": 2024, "familles": fam, "domaines": [f[0] for f in fam], "concurrents": ["tendance"],
-            "jeux": {"bmo2024": {"module": {"lois": {str(h): {"moyenne": list(rng.normal(0, 0.03, n)),
+            "jeux": {"bmo2024": {"principal": True, "module": {"lois": {str(h): {"moyenne": list(rng.normal(0, 0.03, n)),
                                                                "ecart_type": list(rng.uniform(0.02, 0.06, n))}
                                                       for h in (1, 2, 3, 4)}},
                                  "concurrents": {"tendance": {"z": list(z), "F": [list(F) for F in Fs]}}}}}
@@ -410,6 +410,12 @@ def tr7(c: Ctx):
             bad.append(f"judged with no published effect ({edm!r})")
         except (ValueError, TypeError):
             pass
+    # v10 4.2 (Codex, PR #197): the BMO 2025 / 2026 sensitivity sets are never the principal result, even at h = 4
+    sens = dict(prev, jeux=dict(prev["jeux"], bmo2025=dict(prev["jeux"]["bmo2024"], principal=False)))
+    if R.juge_c(sens, kept, 4, {"non_concluant": False}, n_boot=50, jeu="bmo2025")["principal"]:
+        bad.append("a sensitivity set is flagged as the principal result")
+    if not R.juge_c(sens, kept, 4, {"non_concluant": False}, n_boot=50)["principal"]:
+        bad.append("the BMO 2024 set at h = 4 is not the principal result")
     nc = R.juge_c(prev, kept, 4, {"non_concluant": True}, n_boot=50)
     if not nc["non_concluant"] or "mesures" not in nc or not nc.get("edm_non_concluant"):
         bad.append("an effect above 15 % does not make C « non concluant » (or drops the measures)")
@@ -604,6 +610,7 @@ MUTANTS = [
     ("t1r", "C target from 2024 alone", 'math.log((annuel[c][o - 1] + annuel[c][o]) / 2)', 'math.log(annuel[c][o])', {"TR7"}),
     ("t1r", "C competitor horizon ignored", "((z if h == H else P.idr_horizon(z, np.array(F), h)), np.array(F))",
      "(z, np.array(F))", {"TR7"}),
+    ("t1r", "sensitivity flagged principal", 'h == H and prev["jeux"][jeu].get("principal") is True', "h == H", {"TR7"}),
     ("t1r", "C ignores its effect", 'out["non_concluant"] = bool(edm["non_concluant"])', 'out["non_concluant"] = False', {"TR7"}),
     ("t1r", "C judged without its effect", 'if not isinstance(edm, dict) or "non_concluant" not in edm:', "if False:", {"TR7"}),
     ("t1r", "C's effect digest unchecked", "or hashlib.sha256(EDM_C.read_bytes()).hexdigest() != EMPREINTE_EDM_C:", "or False:", {"TR7"}),

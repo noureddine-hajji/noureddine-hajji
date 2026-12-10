@@ -509,7 +509,7 @@ def juge_c(prev: dict, annuel: dict, h: int, edm: dict, n_boot: int = N_BOOT, gr
                    if c in annuel and all(y in annuel[c] for y in (o - 1, o, a, b)) else np.nan for c in fam])
     comparables = int((~np.isnan(yv)).sum())
     out = {"horizon": h, "annees": [a, b], "jeu": jeu, "familles_comparables": comparables,
-           "principal": h == H, "graine": graine, "tirages_bootstrap": n_boot, "edm_non_concluant": bool(edm["non_concluant"])}
+           "principal": h == H and prev["jeux"][jeu].get("principal") is True, "graine": graine, "tirages_bootstrap": n_boot, "edm_non_concluant": bool(edm["non_concluant"])}
     if comparables < PART_COMPARABLE_MIN * len(fam):
         out["non_concluant"] = True
         return out
