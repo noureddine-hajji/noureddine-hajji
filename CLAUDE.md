@@ -1332,6 +1332,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   simulation plan; a change to any of it = a new version. Code `robustesse_t1p.py` (t1-1, red team `redteam_t1p.py` TQ1-TQ12; `essai` = the v5 section 5 test, written BEFORE the outcome opens, run once by `scripts/t1_essai.py` into `t1p-resultat.json` with its verdict; the method page reads the two JSON files and never imports numpy);
   « D0Z-D3Z » of Tableau B is the PAIR D0Z + D3Z, never a range. `scripts/t1_edm.py` writes the MDE once (`edm-t1p.json`), then its
   digest goes into `EMPREINTE_EDM` in its own commit; never recomputed after. Both JSON files are published results: never rewritten (TQ12 reproduces the result exactly).
+  Origin 2012 (v8 section 4 + v9, EXPLORATORY: 2004-2024 was read for 2015): `robustesse_t1o.py` (t1o-0), module x = (1, 4T, 4M) with
+  « Les métiers en 2020 » (`robustesse_t1.metiers2020`, digests frozen by v9, red team TP10-TP11), v5's 2014-2015 sub-code weights (said),
+  no BMO (none national before 2014) and no Frey-Osborne (2013); pseudo-origins 2007-2008; competitors tendance, Métiers 2020 alone,
+  reference = p normalised (« poids égaux » = the reference); 2012 and 2015 pooled in one domain bootstrap, 2015's per-family CRPS
+  rebuilt by the frozen code with the published means (TO6). `scripts/t1o_edm.py` -> `edm-t1o-2012.json` once, digest in its own
+  commit (`robustesse_t1o.EMPREINTE_EDM`), then `scripts/t1o_essai.py` -> `t1o-2012-resultat.json` once; method page `t1o_html`. Red team
+  `redteam_t1o.py` (TO1-TO12). Tests on BMO 2016-2026 (rolling origins, frozen forecasts from 2024) need a NEW pre-registration (v10).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow
   the student's route (`partVoie`, `gateLabel`, W9); a formation whose served point is > 50 km from the ministry's town shows the cartographie's
