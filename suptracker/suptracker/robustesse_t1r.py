@@ -18,6 +18,7 @@ Nothing a student reads uses this module. Red team `scripts/redteam_t1r.py`.
 from __future__ import annotations
 
 import collections
+import json
 import math
 import zipfile
 from pathlib import Path
@@ -342,10 +343,12 @@ def ajuste_b(d: dict, L: np.ndarray, Y: np.ndarray, annees: tuple, F: np.ndarray
 
 
 def edm_b(d: dict | None = None, n_rep: int = N_REP, n_boot: int = N_BOOT_EDM, graine: int = GRAINE, progres=None,
-          entrees: dict | None = None) -> dict:
+          entrees: dict | None = None, etat: Path | None = None) -> dict:
     """v10 3.3: v5 section 6 at the five origins. Drift and shocks from 2004-2015 (v5), trajectories 2004-2024 from the
     observed 2004, the module and the four competitors fitted at each origin on the simulated years, skill kappa injected on
-    every stacked row; the pooled gain tested against each competitor; the largest of the four thresholds."""
+    every stacked row; the pooled gain tested against each competitor; the largest of the four thresholds. `etat`: a resume file
+    written after every repetition (counters and the generator's state), read back if present for the SAME plan: a resumed run
+    gives exactly the uninterrupted result (red team TR8)."""
     d = d or donnees(max(ORIGINES_B) + H)
     annees = d["annees"]
     dom = d["domaines"]
@@ -357,7 +360,17 @@ def edm_b(d: dict | None = None, n_rep: int = N_REP, n_boot: int = N_BOOT_EDM, g
     rng = np.random.default_rng(graine)
     succes = {k: np.zeros(len(P.KAPPAS)) for k in CONCURRENTS_B}
     gains = {k: np.zeros(len(P.KAPPAS)) for k in CONCURRENTS_B}
-    for r in range(n_rep):
+    plan = {"version": VERSION, "repetitions": n_rep, "tirages": n_boot, "graine": graine, "familles": list(d["familles"])}
+    debut = 0
+    if etat is not None and Path(etat).exists():
+        st = json.loads(Path(etat).read_text())
+        if st["plan"] != plan:
+            raise ValueError("test B : le fichier de reprise ne correspond pas à ce calcul")
+        debut = st["fait"]
+        succes = {k: np.array(v) for k, v in st["succes"].items()}
+        gains = {k: np.array(v) for k, v in st["gains"].items()}
+        rng.bit_generator.state = st["generateur"]
+    for r in range(debut, n_rep):
         eps = (g["chol"] @ rng.standard_normal((n, len(annees) - 1))) * g["s"][:, None]
         Lsim = np.log(d["Y"][:, :1]) + np.concatenate([np.zeros((n, 1)), np.cumsum(g["delta"][:, None] + eps, axis=1)], axis=1)
         Ysim = np.exp(Lsim)
@@ -377,6 +390,12 @@ def edm_b(d: dict | None = None, n_rep: int = N_REP, n_boot: int = N_BOOT_EDM, g
                 gv, p5 = P.gain_test(cm[ok], ck[k][ok], dall[ok], comptes)
                 gains[k][i] += gv
                 succes[k][i] += p5 > 0
+        if etat is not None:
+            tmp = Path(str(etat) + ".tmp")
+            tmp.write_text(json.dumps({"plan": plan, "fait": r + 1, "generateur": rng.bit_generator.state,
+                                       "succes": {k: v.tolist() for k, v in succes.items()},
+                                       "gains": {k: v.tolist() for k, v in gains.items()}}))
+            tmp.replace(etat)
         if progres:
             progres(r)
     par_c = {}

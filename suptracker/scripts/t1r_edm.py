@@ -29,9 +29,11 @@ def main() -> int:
     def progres(r):
         if (r + 1) % 25 == 0:
             print(f"{r + 1}/{R.N_REP} repetitions, {time.time() - t0:.0f} s", flush=True)
-    res = R.edm_b(progres=progres)
+    etat = R.DOCS / ".edm-t1r-b-reprise.json"          # resume file: a restarted machine continues where it stopped
+    res = R.edm_b(progres=progres, etat=etat)
     body = json.dumps(res, ensure_ascii=False, sort_keys=True, indent=1) + "\n"
     R.EDM_B.write_text(body)
+    etat.unlink(missing_ok=True)
     print(json.dumps({k: res[k] for k in ("edm", "non_concluant", "rho_domaine")}, ensure_ascii=False))
     print("SHA-256", hashlib.sha256(body.encode()).hexdigest())
     return 0

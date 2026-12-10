@@ -87,7 +87,7 @@ def crafted(n_dom: int = 4, per: int = 3, annees=tuple(range(2004, 2025)), seed:
     L = np.zeros((n, len(annees)))
     L[:, 0] = np.log(rng.uniform(50, 500, n))
     for t in range(1, len(annees)):
-        ds = {d: rng.normal(0, 0.01) for d in set(dom)}
+        ds = {d: rng.normal(0, 0.01) for d in sorted(set(dom))}
         L[:, t] = L[:, t - 1] + drift + np.array([ds[x] for x in dom]) + rng.normal(0, 0.01, n)
     e = {"M": drift + rng.normal(0, 0.005, n), "p": rng.uniform(0.1, 0.5, n), "B": rng.uniform(0.2, 0.7, n),
          "F": rng.uniform(0.1, 0.9, n)}
@@ -420,6 +420,24 @@ def tr8(c: Ctx):
         P._fo_familles = old
     if a != b:
         bad.append("not reproducible")
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmpd:
+        etat = Path(tmpd) / "reprise.json"
+
+        def coupe(r):
+            if r == 1:
+                raise KeyboardInterrupt
+        try:
+            P._fo_familles = lambda fam: k["e"]["F"]
+            try:
+                R.edm_b(d, n_rep=3, n_boot=50, entrees=ent, etat=etat, progres=coupe)
+            except KeyboardInterrupt:
+                pass
+            repris = R.edm_b(d, n_rep=3, n_boot=50, entrees=ent, etat=etat)
+        finally:
+            P._fo_familles = old
+        if repris != a:
+            bad.append("a resumed run differs from the uninterrupted one")
     seq = iter([0.05, 0.12, 0.07, 0.10, 0.05, None, 0.07, 0.10])
     old_s = P.seuil_puissance
     try:
@@ -555,6 +573,8 @@ MUTANTS = [
     ("t1r", "comparable rule inverted", "if comparables < PART_COMPARABLE_MIN * len(fam):", "if comparables <= PART_COMPARABLE_MIN * len(fam):", {"TR7"}),
     ("t1r", "MDE takes the smallest", "total = None if any(v is None for v in vals) else max(vals)",
      "total = None if any(v is None for v in vals) else min(vals)", {"TR8"}),
+    ("t1r", "resume skips the generator's state", "        rng.bit_generator.state = st[\"generateur\"]\n", "", {"TR8"}),
+    ("t1r", "resume restarts the counters", "        debut = st[\"fait\"]\n", "        debut = 0\n", {"TR8"}),
     ("t1r", "verdict ignores the effect", 'if edm_publie.get("non_concluant", True):\n        return "non concluant"\n    return "réussi" if resultat["reunies"]',
      'if edm_publie.get("non_concluant", False):\n        return "non concluant"\n    return "réussi" if resultat["reunies"]', {"TR8"}),
 ]

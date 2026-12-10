@@ -14,3 +14,6 @@ data/analytics/
 # red-team scratch probes (written and removed by each run)
 .*_probe.js
 .up6_*.js
+
+# resume files of long one-off computations (never published)
+docs/robustesse/.*-reprise.json*
