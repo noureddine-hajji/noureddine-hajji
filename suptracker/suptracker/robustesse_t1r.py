@@ -32,7 +32,7 @@ VERSION = "t1r-0"
 # SHA-256 of docs/robustesse/edm-t1r-b.json, published in its own commit; test B is refused until it is set (scripts/t1r_essai.py)
 EMPREINTE_EDM_B: str | None = None
 # SHA-256 of docs/robustesse/t1r-c-previsions-2024.json, published in its own commit; the judgement of C reads only this file
-EMPREINTE_PREVISIONS_C: str | None = None
+EMPREINTE_PREVISIONS_C: str | None = "536b0c4530eb087243824d58b01c88bad3dce4e4961c233d2c20ff6bcb4cb8f1"
 
 BMO_DIR = T.EPOQUE / "bmo"
 ANNEES_BMO = tuple(range(2016, 2027))
