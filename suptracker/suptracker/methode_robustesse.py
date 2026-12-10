@@ -296,7 +296,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les poids du classement 3.8 sans salaire publié, et un test de stabilité refait sur de nouvelles données"),
                      ("7", "9 décembre 2026", "docs/robustesse/preenregistrement-v7.md",
                       "847e9ff91f1919bd3baaad3b17decc388cfec4dd653986c262611ab6568e13e2",
-                      "le modèle commun d'exposition à l'IA, précisé avant son calcul"))
+                      "le modèle commun d'exposition à l'IA, précisé avant son calcul"),
+                     ("8", "10 décembre 2026", "docs/robustesse/preenregistrement-v8.md",
+                      "2b5eb34c09e1787851d6cfd1ffd37c542c1b51fa98d2ac4d050e65519284f4d6",
+                      "passerelles entre métiers, afflux de diplômés, simulations par groupes et test sur le passé à l'origine 2012"))
 
 
 def _ordered(d: dict | None) -> list:
