@@ -108,6 +108,7 @@
  "tests/test_robustesse_t1.py": 25,
  "tests/test_robustesse_t1o.py": 45,
  "tests/test_robustesse_t1p.py": 78,
+ "tests/test_robustesse_t1r.py": 300,
  "tests/test_robustesse_v8.py": 60,
  "tests/test_robustesse_vue.py": 4,
  "tests/test_salaires.py": 52,
