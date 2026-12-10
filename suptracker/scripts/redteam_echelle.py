@@ -562,6 +562,15 @@ def stored_like(E, acc=True):
 def ec8(c: Ctx):
     E, MR = c.E, c.MR
     errs = []
+    saved = E.stored
+    try:
+        _ec8(E, MR, errs)
+    finally:
+        E.stored = saved  # a later check reads the real stored block
+    return not errs, "; ".join(errs[:6]) or "verdicts, counts, total, escaping"
+
+
+def _ec8(E, MR, errs):
     for acc in (True, False):
         r = stored_like(E, acc)
         r["tests"]["D"]["paires"][0]["type"] = "<b>x</b>"
@@ -587,7 +596,6 @@ def ec8(c: Ctx):
                 errs.append(f"family {fam} missing")
         if re.search(r"chances?|probabilit", t, re.I):
             errs.append("a chance named")
-    return not errs, "; ".join(errs[:6]) or "verdicts, counts, total, escaping"
 
 
 @check("EC9 real data: stored block; A = the socle's cells; every formation once; coverage; Céreq and D pairs re-derived")
