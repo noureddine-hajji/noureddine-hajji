@@ -1056,8 +1056,8 @@ succès est {"remplie" if ru["regle"] else "manquée"}.</p>
         if unknown:
             raise ValueError(f"test C: competitor without a name: {unknown}")
         conc = [esc(T1R_NOMS_C[k]) for k in c["concurrents"]]
-        out += f"""<p>Les prévisions du test C sont gelées dans <code>docs/robustesse/t1r-c-previsions-2024.json</code>
-(SHA-256 <code>{hashlib.sha256(f.read_bytes()).hexdigest()}</code>). Elles couvrent {nb(len(c["familles"]))} familles de
+        out += f"""<p>Les prévisions du test C sont gelées dans <code class="empreinte">docs/robustesse/t1r-c-previsions-2024.json</code>
+(SHA-256 <code class="empreinte">{hashlib.sha256(f.read_bytes()).hexdigest()}</code>). Elles couvrent {nb(len(c["familles"]))} familles de
 métiers, de 2023-2024 jusqu'à 2027-2028.</p>
 <p>Elles seront comparées à l'emploi que publiera la Dares, année après année. Le résultat principal porte sur 2027-2028 ; les
 années d'avant sont des points d'étape. Les concurrents : {", ".join(conc[:-1])} et {conc[-1]}.</p>
