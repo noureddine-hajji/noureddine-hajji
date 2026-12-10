@@ -310,7 +310,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le module de demande avec les BMO 2016 à 2026 : origines glissantes 2016 à 2020, prévisions gelées en 2024"),
                      ("11", "10 décembre 2026", "docs/robustesse/preenregistrement-v11.md",
                       "5c12ecae00febc361c66d769d2db9337a02b80ba1881f378f2375be6ac5981f2",
-                      "cahier des charges révision 109, étape 1 : le socle et le rapport de couverture"))
+                      "cahier des charges révision 109, étape 1 : le socle et le rapport de couverture"),
+                     ("12", "10 décembre 2026", "docs/robustesse/preenregistrement-v12.md",
+                      "60a5e222267885469b2dc84173394e0769d4cdaefbd4a7ab57a71170ecc8f209",
+                      "un chiffre pour chaque formation (échelle A, B, C, D), avec son niveau de confiance"))
 
 
 def _ordered(d: dict | None) -> list:
