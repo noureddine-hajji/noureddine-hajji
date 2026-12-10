@@ -11,13 +11,15 @@
   (no window touching 2020) published apart. Minimum detectable effect by v5 section 6 at the five origins, first.
 - Test C (v10 4, CONFIRMATORY): the laws at the origin 2024 (« Les métiers en 2030 », BMO 2024, pseudo-origins 2018-2020),
   h = 1..4, written ONCE to `docs/robustesse/t1r-c-previsions-2024.json` with the BMO 2025 and 2026 sensitivity; judged by the
-  frozen `juge_c` when the Dares publishes later years (seed 2028).
+  frozen `juge_c` when the Dares publishes later years (seed 2028), only once C's minimum detectable effect is published
+  (`edm_c_publie`: file + `EMPREINTE_EDM_C`); above 15 % C is « non concluant ».
 
 Nothing a student reads uses this module. Red team `scripts/redteam_t1r.py`.
 """
 from __future__ import annotations
 
 import collections
+import hashlib
 import json
 import math
 import zipfile
@@ -34,6 +36,8 @@ VERSION = "t1r-0"
 EMPREINTE_EDM_B: str | None = "5ea32e6ec49e13260ffda79db25148baa00a41507882c6a24e8ddb4426d6145e"
 # SHA-256 of docs/robustesse/t1r-c-previsions-2024.json, published in its own commit; the judgement of C reads only this file
 EMPREINTE_PREVISIONS_C: str | None = "536b0c4530eb087243824d58b01c88bad3dce4e4961c233d2c20ff6bcb4cb8f1"
+# SHA-256 of docs/robustesse/edm-t1r-c.json (v10 4.3: published before the first judgement); C is never judged until it is set
+EMPREINTE_EDM_C: str | None = None
 
 BMO_DIR = T.EPOQUE / "bmo"
 ANNEES_BMO = tuple(range(2016, 2027))
@@ -57,6 +61,7 @@ DOCS = T.ROOT / "docs" / "robustesse"
 EDM_B = DOCS / "edm-t1r-b.json"
 RESULTAT_B = DOCS / "t1r-b-resultat.json"
 PREVISIONS_C = DOCS / "t1r-c-previsions-2024.json"
+EDM_C = DOCS / "edm-t1r-c.json"
 
 
 # ----------------------------------------------------------------------------------------------------- the BMO (v10 2)
@@ -481,9 +486,22 @@ def previsions_c(d: dict | None = None, F: np.ndarray | None = None, bmos: dict 
     return out
 
 
-def juge_c(prev: dict, annuel: dict, h: int, n_boot: int = N_BOOT, graine: int = GRAINE_C, jeu: str = f"bmo{ORIGINE_C}") -> dict:
+def edm_c_publie() -> dict:
+    """v10 4.3: C's minimum detectable effect as published (file + digest in `EMPREINTE_EDM_C`); refused otherwise."""
+    if EMPREINTE_EDM_C is None or not EDM_C.exists() \
+            or hashlib.sha256(EDM_C.read_bytes()).hexdigest() != EMPREINTE_EDM_C:
+        raise ValueError("test C : l'effet minimal n'est pas publié avec son empreinte, aucun jugement (pré-enregistrement v10, 4.3)")
+    return json.loads(EDM_C.read_text(encoding="utf-8"))
+
+
+def juge_c(prev: dict, annuel: dict, h: int, edm: dict, n_boot: int = N_BOOT, graine: int = GRAINE_C,
+           jeu: str = f"bmo{ORIGINE_C}") -> dict:
     """v10 4.3: the frozen laws of `prev` scored on the employment `annuel` (family -> year -> value) at horizon h, with v5
-    section 5's measures. Families whose base or end years are missing are not comparable; under 80 % = non concluant."""
+    section 5's measures. `edm` = C's published minimum detectable effect (`edm_c_publie()`): none = no judgement, above 15 %
+    (its own « non concluant ») = non concluant, the measures still published. Families whose base or end years are missing
+    are not comparable; under 80 % = non concluant."""
+    if not isinstance(edm, dict) or "non_concluant" not in edm:
+        raise ValueError("test C : jugé seulement avec son effet minimal publié (pré-enregistrement v10, 4.3)")
     fam, doms_l = prev["familles"], prev["domaines"]
     o = prev["origine"]
     a, b = o + h - 1, o + h
@@ -491,7 +509,7 @@ def juge_c(prev: dict, annuel: dict, h: int, n_boot: int = N_BOOT, graine: int =
                    if c in annuel and all(y in annuel[c] for y in (o - 1, o, a, b)) else np.nan for c in fam])
     comparables = int((~np.isnan(yv)).sum())
     out = {"horizon": h, "annees": [a, b], "jeu": jeu, "familles_comparables": comparables,
-           "principal": h == H, "graine": graine, "tirages_bootstrap": n_boot}
+           "principal": h == H, "graine": graine, "tirages_bootstrap": n_boot, "edm_non_concluant": bool(edm["non_concluant"])}
     if comparables < PART_COMPARABLE_MIN * len(fam):
         out["non_concluant"] = True
         return out
@@ -507,5 +525,5 @@ def juge_c(prev: dict, annuel: dict, h: int, n_boot: int = N_BOOT, graine: int =
     dall = np.array([doms.index(x) for x in doms_l])
     comptes = P.comptes_bootstrap(np.random.default_rng(graine), len(doms), n_boot)
     out["mesures"] = mesures(mu, sd, yv, lois, dall, comptes, tuple(prev["concurrents"]))
-    out["non_concluant"] = False
+    out["non_concluant"] = bool(edm["non_concluant"])
     return out

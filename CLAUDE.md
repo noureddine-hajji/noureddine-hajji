@@ -1343,7 +1343,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   first (`edm-t1r-b.json`, `EMPREINTE_EDM_B`), then `t1r_essai.py` once (done 2026-12-10: MDE 20.8 %, « non concluant »; beats the trend
   +10.0 % and equal weights +8.8 %, not Métiers 2022 nor the reference formula, +1.9 % each; calibration accepted); test C (CONFIRMATORY) laws at the origin 2024 (Métiers 2030,
   BMO 2024; BMO 2025/2026 sensitivity) frozen once in `t1r-c-previsions-2024.json` (`EMPREINTE_PREVISIONS_C`), judged by `juge_c` as
-  the Dares series grows (seed 2028). BMO 2016-2023 codes are FAP-2009 sub-codes, 2024-2026 FAP-2021 (family = 3 characters); masked
+  the Dares series grows (seed 2028), never before C's own MDE is published (`edm_c_publie`, `EMPREINTE_EDM_C`; Codex). BMO 2016-2023 codes are FAP-2009 sub-codes, 2024-2026 FAP-2021 (family = 3 characters); masked
   « * » rows out of the share. Red team `redteam_t1r.py` (TR1-TR11).
 - **Sprint 1 quick fixes (PR 1.1, 2026-11-29).** Regions before 2016 are places (`search.ANCIENNES_REGIONS` = app.js twin, SC8); the DSE
   sentence's tense follows the last official date printed (`dseDemande`, AI9); the official composition share and « peu courant » follow

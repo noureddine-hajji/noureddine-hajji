@@ -4625,7 +4625,9 @@ The owner uploaded every national BMO survey from 2015 to 2026 (`data/sources/ep
 - **Test C (confirmatory)**: the laws at the origin 2024 (« Les métiers en 2030 », BMO 2024, pseudo-origins 2018-2020) for h = 1..4,
   plus the same with BMO 2025 and 2026 (sensitivity, outside the rule), frozen ONCE in `docs/robustesse/t1r-c-previsions-2024.json`
   (`scripts/t1r_previsions.py`, digest in `EMPREINTE_PREVISIONS_C`); no year after 2024 is read. `juge_c` scores them when the Dares
-  publishes 2025-2028 (seed 2028, h = 4 principal, under 80 % comparable families = non concluant).
+  publishes 2025-2028 (seed 2028, h = 4 principal, under 80 % comparable families = non concluant), and only with C's own
+  minimum detectable effect published first (`edm_c_publie`: `docs/robustesse/edm-t1r-c.json` + `EMPREINTE_EDM_C`; above 15 % = non
+  concluant, measures still published).
 - **Page**: `methode_robustesse.t1r_html`. Nothing a student reads changes. Red team `scripts/redteam_t1r.py` (TR1-TR11: an own
   openpyxl reading of the eleven workbooks, the weights against v5's own NNLS, Métiers 2030 by hand, the module at 2015 = v5's, later
   years never move a fit, the pooled bootstrap against an explicit loop, the judgement of C on crafted outcomes, 25 seeded bugs).

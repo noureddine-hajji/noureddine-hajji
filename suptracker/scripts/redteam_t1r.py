@@ -17,7 +17,8 @@
   TR6 the pooled measures: on one origin they equal `robustesse_t1o.mesures`; pooled over origins the gain's bootstrap equals an
       explicit resampling loop where a drawn domain brings its families at every origin
   TR7 the judgement of C on crafted outcomes: target from the 2023-2024 mean, the 80 % comparable rule, horizons under 4 through
-      `idr_horizon`, the frozen file's laws read back as they are
+      `idr_horizon`, the frozen file's laws read back as they are; never judged without C's published effect (digest checked),
+      whose « non concluant » carries over with the measures kept (Codex, PR #197)
   TR8 the minimum detectable effect of B: reproducible, the largest of the four thresholds, « non concluant » above 15 % or when
       one is never reached; the verdict is « non concluant » whenever the published effect says so
   TR9 the published files (real): the effect's and the forecasts' digests are the module's; the forecasts are reproduced
@@ -33,6 +34,7 @@ import json
 import math
 import re
 import sys
+import tempfile
 import types
 from functools import lru_cache
 from pathlib import Path
@@ -367,7 +369,7 @@ def tr6(c: Ctx):
     return not bad, f"{bad}"
 
 
-@check("TR7 judgement of C on crafted outcomes: target, 80 % comparable, idr_horizon under h = 4, laws read back")
+@check("TR7 judgement of C on crafted outcomes: target, 80 % comparable, idr_horizon under h = 4, only with its published effect")
 def tr7(c: Ctx):
     R = c.R
     bad = []
@@ -382,7 +384,7 @@ def tr7(c: Ctx):
                                  "concurrents": {"tendance": {"z": list(z), "F": [list(F) for F in Fs]}}}}}
     annuel = {f: {y: float(rng.uniform(80, 120)) for y in range(2023, 2029)} for f in fam}
     for h in (2, 4):
-        out = R.juge_c(prev, annuel, h, n_boot=300)
+        out = R.juge_c(prev, annuel, h, {"non_concluant": False}, n_boot=300)
         a, b = 2024 + h - 1, 2024 + h
         y = np.array([math.log((annuel[f][a] + annuel[f][b]) / 2) - math.log((annuel[f][2023] + annuel[f][2024]) / 2) for f in fam])
         mu = np.array(prev["jeux"]["bmo2024"]["module"]["lois"][str(h)]["moyenne"])
@@ -396,11 +398,43 @@ def tr7(c: Ctx):
         if out["principal"] != (h == 4) or out["annees"] != [a, b]:
             bad.append(f"h = {h}: years or principal flag")
     gone = {f: v for i, (f, v) in enumerate(annuel.items()) if i >= 5}   # 15 of 20 = 75 % comparable
-    if not R.juge_c(prev, gone, 4, n_boot=50)["non_concluant"]:
+    if not R.juge_c(prev, gone, 4, {"non_concluant": False}, n_boot=50)["non_concluant"]:
         bad.append("under 80 % comparable is not « non concluant »")
     kept = {f: v for i, (f, v) in enumerate(annuel.items()) if i >= 4}   # 16 of 20 = 80 %
-    if R.juge_c(prev, kept, 4, n_boot=50)["non_concluant"]:
+    if R.juge_c(prev, kept, 4, {"non_concluant": False}, n_boot=50)["non_concluant"]:
         bad.append("80 % comparable is refused")
+    # v10 4.3 (Codex, PR #197): no judgement without C's published effect; its « non concluant » carries over, measures kept
+    for edm in (None, {}):
+        try:
+            R.juge_c(prev, kept, 4, edm, n_boot=50)
+            bad.append(f"judged with no published effect ({edm!r})")
+        except (ValueError, TypeError):
+            pass
+    nc = R.juge_c(prev, kept, 4, {"non_concluant": True}, n_boot=50)
+    if not nc["non_concluant"] or "mesures" not in nc or not nc.get("edm_non_concluant"):
+        bad.append("an effect above 15 % does not make C « non concluant » (or drops the measures)")
+    if R.EMPREINTE_EDM_C is None:
+        try:
+            R.edm_c_publie()
+            bad.append("C's effect read while its digest is not set")
+        except ValueError:
+            pass
+    saved = (R.EMPREINTE_EDM_C, R.EDM_C)
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "edm-t1r-c.json"
+        f.write_text('{"non_concluant": true}')
+        R.EDM_C, R.EMPREINTE_EDM_C = f, hashlib.sha256(f.read_bytes()).hexdigest()
+        try:
+            if R.edm_c_publie() != {"non_concluant": True}:
+                bad.append("C's published effect not read back")
+            f.write_text('{"non_concluant": false}')
+            try:
+                R.edm_c_publie()
+                bad.append("C's effect read although the file no longer has its digest")
+            except ValueError:
+                pass
+        finally:
+            R.EMPREINTE_EDM_C, R.EDM_C = saved
     return not bad, f"{bad}"
 
 
@@ -570,6 +604,9 @@ MUTANTS = [
     ("t1r", "C target from 2024 alone", 'math.log((annuel[c][o - 1] + annuel[c][o]) / 2)', 'math.log(annuel[c][o])', {"TR7"}),
     ("t1r", "C competitor horizon ignored", "((z if h == H else P.idr_horizon(z, np.array(F), h)), np.array(F))",
      "(z, np.array(F))", {"TR7"}),
+    ("t1r", "C ignores its effect", 'out["non_concluant"] = bool(edm["non_concluant"])', 'out["non_concluant"] = False', {"TR7"}),
+    ("t1r", "C judged without its effect", 'if not isinstance(edm, dict) or "non_concluant" not in edm:', "if False:", {"TR7"}),
+    ("t1r", "C's effect digest unchecked", "or hashlib.sha256(EDM_C.read_bytes()).hexdigest() != EMPREINTE_EDM_C:", "or False:", {"TR7"}),
     ("t1r", "comparable rule inverted", "if comparables < PART_COMPARABLE_MIN * len(fam):", "if comparables <= PART_COMPARABLE_MIN * len(fam):", {"TR7"}),
     ("t1r", "MDE takes the smallest", "total = None if any(v is None for v in vals) else max(vals)",
      "total = None if any(v is None for v in vals) else min(vals)", {"TR8"}),
