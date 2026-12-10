@@ -105,6 +105,7 @@
  "tests/test_robustesse_mutants_2.py": 473,
  "tests/test_robustesse_mutants_3.py": 849,
  "tests/test_robustesse_regle38.py": 5,
+ "tests/test_robustesse_socle.py": 20,
  "tests/test_robustesse_t1.py": 25,
  "tests/test_robustesse_t1o.py": 45,
  "tests/test_robustesse_t1p.py": 78,

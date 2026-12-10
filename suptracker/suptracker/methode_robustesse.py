@@ -18,6 +18,7 @@ from . import robustesse_diagnostics as RD
 from . import robustesse_indices as RI
 from . import robustesse_facteur as RFA
 from . import robustesse_regle38 as R38
+from . import robustesse_socle as R11
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
 from . import robustesse_t1 as T1
@@ -882,6 +883,97 @@ def _gain(x: float | None) -> str:
     return "jamais atteint" if x is None else fr(100 * x, 1) + " %"
 
 
+SOCLE_FILIERES = {"Licence": "Licence", "Licence_Las": "L.AS", "BUT": "BUT", "BTS": "BTS", "Ecole d'Ingénieur": "Écoles d'ingénieurs",
+                  "Ecole de Commerce": "Écoles de commerce", "PASS": "PASS", "IFSI": "Instituts de soins infirmiers",
+                  "EFTS": "Formations du travail social", "Autre formation": "Autres formations"}
+SOCLE_SEPT = {"series_dares": "Les séries d'emploi par famille de la Dares sont téléchargeables",
+              "metiers_2030": "Les données de « Les métiers en 2030 » sont téléchargeables",
+              "api_france_travail": "L'API « Marché du travail » de France Travail donne la tension et le salaire proposé",
+              "insee_postes": "Les fichiers Postes et Salariés de l'Insee sont en téléchargement libre",
+              "indices_dates": "Les indices d'Eloundou, de Felten et de l'Anthropic Economic Index sont datés",
+              "code_reference": "Le code du modèle publié est disponible",
+              "lift_unite_eec": "Les fichiers détail de l'enquête Emploi existent depuis 2007"}
+
+
+def socle_html() -> str:
+    r = R11.stored()
+    if not r:
+        return ""
+    out = ["<h3>Le socle du cahier des charges révisé : quelles formations ont un chiffre d'insertion</h3>",
+           "<p>Le cahier des charges révisé part d'un fait observable. C'est la part des sortants d'une formation en emploi stable, "
+           "30 mois après leur sortie. Ce calcul suit le pré-enregistrement 11. Il est fait à côté : aucun niveau affiché ne "
+           "change.</p>"]
+    if r.get("absent"):
+        out.append("<p>Les fichiers d'insertion ou ceux du LIFT manquent : le socle n'est pas calculé.</p>")
+        return "\n".join(out)
+    if r.get("schema"):
+        out.append(f"<p>Un fichier n'a plus les colonnes attendues ({esc(', '.join(r['schema']))}). Le socle n'est donc pas "
+                   "calculé, comme prévu.</p>")
+        return "\n".join(out)
+    cv = r["couverture"]
+    d = r.get("dates") or {}
+    if cv.get("couverture") is not None:
+        verdict = ("Ce seuil est atteint : la couverture permet une première édition." if cv["edition_possible"]
+                   else "Ce seuil n'est pas atteint : la couverture ne permet pas encore une première édition.")
+        out.append(f"<p>{pct(cv['couverture'])} des {nb(cv['admis'])} admis de la campagne {esc(r.get('campagne'))} sont dans une "
+                   "formation qui a son propre chiffre. Les classes préparatoires ne sont pas comptées. Le seuil fixé à "
+                   f"l'avance est de {pct(cv['seuil'])}. {verdict}</p>")
+        out.append(f"<p>{pct(cv['appariement'])} des admis sont dans une formation reliée à une ligne d'InserSup ou d'InserJeunes, "
+                   f"avec ou sans chiffre. {nb(cv['lies_sans_chiffre']['formations'])} formations reliées n'ont pas de chiffre : "
+                   "la ligne est masquée ou publiée en plusieurs parties.</p>")
+        rows = []
+        for k, g in sorted(cv["par_filiere"].items(), key=lambda kv: -kv[1]["admis"]):
+            part = pct(g["part"]) if g.get("part") is not None else "—"
+            rows.append(f"<tr><td data-label=\"Filière\">{esc(SOCLE_FILIERES.get(k, k))}</td>"
+                        f"<td data-label=\"Formations avec un chiffre\">{nb(g['couvertes'])} sur {nb(g['formations'])}</td>"
+                        f"<td data-label=\"Part des admis\">{part}</td></tr>")
+        out.append("<div class=\"scroll\"><table class=\"stack\"><thead><tr class=\"stack-head\"><th>Filière</th>"
+                   "<th>Formations avec un chiffre</th><th>Part des admis</th></tr></thead><tbody>"
+                   + "".join(rows) + "</tbody></table></div>")
+        ph = cv["par_horizon"]
+        out.append(f"<p>Le chiffre se lit à 30 mois pour {pct(ph['30'])} des admis, à 18 ou 24 mois pour {pct(ph['18_24'])}, "
+                   f"à 12 mois pour {pct(ph['12'])}. Un BTS se lit toujours à 12 mois : InserJeunes ne publie pas plus loin.</p>")
+        if cv.get("variante_tous_but") is not None:
+            out.append(f"<p>Si un BUT sans chiffre propre prenait celui de tous les BUT de son université, la couverture serait de "
+                       f"{pct(cv['variante_tous_but'])}. Ce n'est pas la règle : cette ligne n'est pas le diplôme.</p>")
+    na = r.get("national")
+    if na:
+        ok = "Le contrôle est réussi." if na["ok"] else "Le contrôle échoue."
+        out.append(f"<p>Contrôle des fichiers : le taux d'emploi salarié à {na['h']} mois des masters, promotion {esc(na['promo'])}, "
+                   f"recalculé depuis les {nb(na['lignes'])} établissements, vaut {fr(na['recalcule'])} %. Le ministère publie "
+                   f"{fr(na['publie'])} %. L'écart toléré est de {fr(R11.NAT_TOL, 1)} point. {ok}</p>")
+    p2, p3 = r.get("passage2") or {}, r.get("passage3") or {}
+    if p2.get("part_admis") is not None:
+        out.append(f"<p>Table de passage vers les familles de métiers : {pct(p2['part_admis'])} des admis sont dans une formation "
+                   f"dont les métiers se répartissent entre les {nb(p2['familles'])} familles atteintes. "
+                   f"{nb(p2['rome_absents'])} codes métier sur {nb(p2['romes'])} manquent dans les tables du LIFT.</p>")
+    if p3.get("n"):
+        out.append(f"<p>Table de passage des professions : {nb(p3['trouvees'])} professions sur {nb(p3['n'])} trouvent leur "
+                   "famille de métiers.</p>")
+    pa = r.get("paires") or {}
+    etat = pa.get("etat")
+    if etat == "reussi" or etat == "echoue":
+        lo, hi = pa["ic"]
+        out.append(f"<p>Vérification à la main : {nb(pa['oui'])} paires exactes sur {nb(pa['n'])} (entre {pct(lo)} et "
+                   f"{pct(hi)} avec 95 % de confiance). Il en fallait {nb(R11.PAIRES_OK)}. "
+                   + ("Le rattachement est accepté.</p>" if etat == "reussi" else "Le rattachement est refusé.</p>"))
+    elif etat == "en_attente":
+        out.append(f"<p>Vérification à la main : {nb(pa['n'])} paires formation et ligne d'insertion, tirées au hasard, attendent "
+                   f"leur vérification. Il en faudra {nb(R11.PAIRES_OK)} exactes.</p>")
+    else:
+        out.append(f"<p>Vérification à la main : les {nb(R11.N_PAIRES)} paires ne sont pas encore tirées.</p>")
+    st = ((r.get("sept") or {}).get("etats") or {})
+    if st:
+        items = "".join(f"<li>{esc(SOCLE_SEPT[k])} : {'vérifié' if st.get(k) == 'faite' else 'à vérifier'}.</li>" for k in R11.SEPT)
+        out.append(f"<p>Les sept vérifications demandées avant tout calcul :</p><ul>{items}</ul>")
+    out.append("<p class=\"muted small\">Ce que le socle ne suit pas à la lettre : "
+               + " ".join(esc(t) for _, t in R11.ECARTS) + "</p>")
+    if d:
+        out.append(f"<p class=\"muted small\">Données lues : InserSup {esc(d.get('insersup'))}, InserJeunes "
+                   f"{esc(d.get('inserjeunes'))}, LIFT livré le {esc(d.get('lift'))}.</p>")
+    return "\n".join(out)
+
+
 def t1p_html() -> str:
     e = _t1p_json("edm-t1p.json")
     if not e:
@@ -1241,6 +1333,7 @@ et l'IA n'en est pas la seule cause.</p>
 {regle38_html()}
 {emprunts_html()}
 {v8_html()}
+{socle_html()}
 {t1p_html()}
 {t1o_html()}
 {t1r_html()}
