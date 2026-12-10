@@ -1340,7 +1340,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   commit (`robustesse_t1o.EMPREINTE_EDM`), then `scripts/t1o_essai.py` -> `t1o-2012-resultat.json` once; method page `t1o_html`. Red team
   `redteam_t1o.py` (TO1-TO12). Tests on BMO 2016-2026 = pre-registration v10, `robustesse_t1r.py` (t1r-0): test B
   (EXPLORATORY) five rolling origins 2016-2020, each with its own BMO, pooled in one domain bootstrap, origins 2018-2019 apart, MDE
-  first (`edm-t1r-b.json`, `EMPREINTE_EDM_B`), then `t1r_essai.py` once; test C (CONFIRMATORY) laws at the origin 2024 (Métiers 2030,
+  first (`edm-t1r-b.json`, `EMPREINTE_EDM_B`), then `t1r_essai.py` once (done 2026-12-10: MDE 20.8 %, « non concluant »; beats the trend
+  +10.0 % and equal weights +8.8 %, not Métiers 2022 nor the reference formula, +1.9 % each; calibration accepted); test C (CONFIRMATORY) laws at the origin 2024 (Métiers 2030,
   BMO 2024; BMO 2025/2026 sensitivity) frozen once in `t1r-c-previsions-2024.json` (`EMPREINTE_PREVISIONS_C`), judged by `juge_c` as
   the Dares series grows (seed 2028). BMO 2016-2023 codes are FAP-2009 sub-codes, 2024-2026 FAP-2021 (family = 3 characters); masked
   « * » rows out of the share. Red team `redteam_t1r.py` (TR1-TR11).

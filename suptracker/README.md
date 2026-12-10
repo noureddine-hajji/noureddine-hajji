@@ -4617,6 +4617,11 @@ The owner uploaded every national BMO survey from 2015 to 2026 (`data/sources/ep
   each origin and the origins 2018-2019 (no window touching 2020) published apart. The minimum detectable effect (1,000 simulations)
   is published first (`scripts/t1r_edm.py` -> `docs/robustesse/edm-t1r-b.json`, digest in `EMPREINTE_EDM_B` in its own commit),
   then `scripts/t1r_essai.py` runs once.
+  Measured (2026-12-10): MDE 20.8 % (> 15 %: « non concluant » before opening; the reference formula, Métiers 2022 and equal weights
+  are already beaten by 17-21 % in a simulated world with no skill, the trend by 4 %); result (`t1r-b-resultat.json`, 430 rows): the
+  module beats the trend (+10.0 %, p5 +5.1 %) and equal weights (+8.8 %, p5 +3.0 %), not Métiers 2022 (+1.9 %, p5 -2.1 %) nor the
+  reference formula (+1.9 %, p5 -3.0 %); calibration accepted (50 % interval 52.6 %, 80 % interval 79.1 %); origins 2018-2019 alone
+  give the same reading. Never re-run.
 - **Test C (confirmatory)**: the laws at the origin 2024 (« Les métiers en 2030 », BMO 2024, pseudo-origins 2018-2020) for h = 1..4,
   plus the same with BMO 2025 and 2026 (sensitivity, outside the rule), frozen ONCE in `docs/robustesse/t1r-c-previsions-2024.json`
   (`scripts/t1r_previsions.py`, digest in `EMPREINTE_PREVISIONS_C`); no year after 2024 is read. `juge_c` scores them when the Dares
