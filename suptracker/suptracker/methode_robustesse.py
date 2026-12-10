@@ -1005,10 +1005,11 @@ def t1o_html() -> str:
     sans = [k for k in ordre if e["par_concurrent"][k]["puissance"]
             and e["par_concurrent"][k]["puissance"][0] >= e["puissance_visee"]]
     if sans:
-        conclu += (f"<p>Sans aucune habileté ajoutée, le test réussit déjà dans au moins {pc(e['puissance_visee'])} des "
-                   f"simulations contre {liste(sans)} : le gain minimal mesure alors la faiblesse "
-                   f"{'de ce concurrent' if len(sans) == 1 else 'de ces concurrents'} dans le monde simulé, plus que la puissance "
-                   "du test.</p>")
+        un = len(sans) == 1
+        conclu += (f"<p>Le test réussit déjà sans aucune habileté ajoutée, dans au moins {pc(e['puissance_visee'])} des "
+                   f"simulations, contre {'un concurrent' if un else 'deux concurrents' if len(sans) == 2 else 'ces concurrents'} : "
+                   f"{liste(sans)}. Le gain minimal mesure alors surtout la faiblesse "
+                   f"{'de ce concurrent' if un else 'de ces concurrents'} dans le monde simulé.</p>")
     out = f"""<h4>Une deuxième origine : 2012 (exploratoire)</h4>
 <p>Le même test est refait depuis 2012, avec la seule projection publiée cette année-là : « Les métiers en 2020 » (Centre d'analyse
 stratégique et Dares, mars 2012). Il prévoit l'évolution de l'emploi des {nb(e['familles'])} familles de métiers entre 2011-2012
