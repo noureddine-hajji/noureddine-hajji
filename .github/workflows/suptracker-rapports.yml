@@ -9,6 +9,9 @@
 #   mode "grilles": the evaluation grids (field weights, criteria and importance) and the expected skills printed on the
 #                   LIVE fiches (scripts/fiches_grilles.py) into data/fiches/; resumable, each fiche read again after 20 days
 #   mode "quotidien" (the daily schedule): "live" (150 min at most), then "grilles" (140 min: a slow fiche can overrun by ~30 min, the job stops at 355)
+#   mode "profil":  the « selon mon profil » block of the LIVE fiches (scripts/fiches_profil.py: per type of bac, the access
+#                   rate, the averages of those who joined, their specialties) into data/fiches/profil/; resumable. The daily
+#                   schedule also gives it whatever time is left before minute 320 of the job
 # Triggered by workflow_dispatch, or by a push of data/rapports/request.json on a claude/ branch (a new workflow can only be
 # dispatched once it is on the default branch).
 name: suptracker-rapports
@@ -16,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe, harvest, repair, live, grilles, grilles_echantillon or quotidien"
+        description: "probe, harvest, repair, live, grilles, grilles_echantillon, profil or quotidien"
         required: false
         default: "harvest"
   schedule:
@@ -50,6 +53,7 @@ jobs:
       - name: Read the request
         id: req
         run: |
+          echo "DEBUT=$(date +%s)" >> "$GITHUB_ENV"
           python - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           r = json.load(open("data/rapports/request.json")) if os.path.exists("data/rapports/request.json") else {}
@@ -58,6 +62,7 @@ jobs:
           print(f"sample={r.get('sample', 12)}")
           print(f"budget={150 if mode == 'quotidien' else r.get('budget_min', 300)}")
           print(f"budget_grilles={140 if mode == 'quotidien' else r.get('budget_min', 300)}")
+          print(f"budget_profil={r.get('budget_min', 300)}")
           print(f"enumerate={'--enumerate' if r.get('enumerate') else ''}")
           EOF
       - name: Probe
@@ -78,6 +83,15 @@ jobs:
       - name: Read the evaluation grids of the live fiches
         if: (steps.req.outputs.mode == 'grilles' || steps.req.outputs.mode == 'quotidien') && !cancelled()
         run: python scripts/fiches_grilles.py data/suptracker.duckdb data/fiches "${{ steps.req.outputs.budget_grilles }}"
+      - name: Read the « selon mon profil » block of the live fiches
+        if: (steps.req.outputs.mode == 'profil' || steps.req.outputs.mode == 'quotidien') && !cancelled()
+        env:
+          MODE: ${{ steps.req.outputs.mode }}
+          BUDGET: ${{ steps.req.outputs.budget_profil }}
+        run: |
+          # by hand: the requested budget; daily: what is left before minute 320 of the job (the commit needs the rest of 355)
+          if [ "$MODE" = "quotidien" ]; then BUDGET=$(( 320 - ( $(date +%s) - DEBUT ) / 60 )); fi
+          python scripts/fiches_profil.py data/suptracker.duckdb data/fiches/profil "$BUDGET"
       - name: Save masked samples of the fiches without a usable grid
         if: steps.req.outputs.mode == 'grilles_echantillon'
         run: python scripts/fiches_grilles.py --echantillon data/fiches data/rapports/request.json
