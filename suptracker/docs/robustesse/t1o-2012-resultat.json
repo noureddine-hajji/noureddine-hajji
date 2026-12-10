@@ -1,0 +1,168 @@
+{
+ "domaines": 22,
+ "edm_empreinte": "f7b13ebe9bcd262bb2d26fff4d2d204a90795d16d9cc854fbc47506779a5eefc",
+ "familles": 86,
+ "graine": 2027,
+ "h4": {
+  "absentes": [],
+  "annees": [
+   2015,
+   2016
+  ],
+  "calage_ok": true,
+  "concurrents": {
+   "metiers2020": {
+    "auc_recul": 0.6181,
+    "brier_recul": 0.2861,
+    "crps_moyen": 0.07637,
+    "ecart_rangs": 0.0146,
+    "ecart_rangs_p5": -0.0459,
+    "familles": 86,
+    "gain": 0.15219,
+    "gain_intervalle_90": [
+     0.08957,
+     0.20527
+    ],
+    "gain_ok": true,
+    "gain_p5": 0.08957,
+    "rangs_ok": true,
+    "spearman": 0.2894,
+    "spearman_module": 0.304,
+    "tirages_rangs_indefinis": 0
+   },
+   "reference": {
+    "auc_recul": 0.5894,
+    "brier_recul": 0.2912,
+    "crps_moyen": 0.07568,
+    "ecart_rangs": 0.0691,
+    "ecart_rangs_p5": -0.0391,
+    "familles": 86,
+    "gain": 0.14449,
+    "gain_intervalle_90": [
+     0.07181,
+     0.20367
+    ],
+    "gain_ok": true,
+    "gain_p5": 0.07181,
+    "rangs_ok": true,
+    "spearman": 0.2349,
+    "spearman_module": 0.304,
+    "tirages_rangs_indefinis": 0
+   },
+   "tendance": {
+    "auc_recul": 0.6201,
+    "brier_recul": 0.2473,
+    "crps_moyen": 0.069,
+    "ecart_rangs": -0.023,
+    "ecart_rangs_p5": -0.0897,
+    "familles": 86,
+    "gain": 0.06168,
+    "gain_intervalle_90": [
+     -0.00496,
+     0.1252
+    ],
+    "gain_ok": false,
+    "gain_p5": -0.00496,
+    "rangs_ok": false,
+    "spearman": 0.327,
+    "spearman_module": 0.304,
+    "tirages_rangs_indefinis": 0
+   }
+  },
+  "couverture_50": {
+   "intervalle": [
+    0.4186,
+    0.67059
+   ],
+   "part": 0.5465,
+   "rejetee": false
+  },
+  "couverture_80": {
+   "intervalle": [
+    0.72222,
+    0.93056
+   ],
+   "part": 0.8372,
+   "rejetee": false
+  },
+  "familles_lues": 86,
+  "module": {
+   "auc_recul": 0.6272,
+   "brier_recul": 0.2492,
+   "crps_moyen": 0.06474,
+   "deciles": [
+    -0.0508,
+    -0.0421,
+    -0.0262,
+    -0.0399,
+    -0.0073,
+    0.0017,
+    -0.006,
+    0.1013,
+    0.0039,
+    0.0294
+   ],
+   "pit": [
+    7,
+    7,
+    8,
+    5,
+    11,
+    14,
+    8,
+    11,
+    8,
+    7
+   ],
+   "spearman": 0.304
+  },
+  "regle": false
+ },
+ "module": {
+  "sigma": 0.105,
+  "tau": 0.045,
+  "theta": [
+   -0.0353,
+   0.36224,
+   1.151
+  ]
+ },
+ "origine": 2012,
+ "preenregistrement": "v8 section 4, v9",
+ "reunion_2012_2015": {
+  "crps_2015_moyens": {
+   "metiers2020": 0.06651,
+   "module": 0.06103,
+   "reference": 0.06156,
+   "tendance": 0.06866
+  },
+  "metiers2020": {
+   "gain": 0.11971,
+   "gain_intervalle_90": [
+    0.07933,
+    0.15945
+   ],
+   "gain_p5": 0.07933
+  },
+  "reference": {
+   "gain": 0.08354,
+   "gain_intervalle_90": [
+    0.02382,
+    0.12799
+   ],
+   "gain_p5": 0.02382
+  },
+  "tendance": {
+   "gain": 0.08632,
+   "gain_intervalle_90": [
+    0.04553,
+    0.1272
+   ],
+   "gain_p5": 0.04553
+  }
+ },
+ "statut": "exploratoire",
+ "tirages_bootstrap": 10000,
+ "verdict": "non concluant",
+ "version": "t1o-0"
+}
