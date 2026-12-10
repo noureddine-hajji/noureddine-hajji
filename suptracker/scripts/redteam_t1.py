@@ -412,6 +412,10 @@ def tp10(c: Ctx):
     if shutil.which("pdftotext"):
         out = subprocess.run(["pdftotext", "-layout", str(T.M2020_PDF), "-"], capture_output=True, text=True, check=True).stdout
         fresh = T.table_slice_m2020(out) == txt
+    # without pdftotext (the CI runners): the slice re-run on the kept text with a crafted right margin must give it back
+    rows = txt.split("\n")[:-1]
+    col = max(map(len, rows)) + 4
+    margin = T.table_slice_m2020("\n".join([r.ljust(col) + "Source : Insee, essai" for r in rows] + [T._M20_END + " fin"])) == txt
     fam = [r for r in parsed if r["niveau"] == "famille"]
     dom = [r for r in parsed if r["niveau"] == "domaine"]
     ens = [r for r in parsed if r["niveau"] == "ensemble"]
@@ -431,10 +435,10 @@ def tp10(c: Ctx):
     letter = [r["code"] for r in fam if r["code"] != "AUTRES" and r["code"][0] != r["domaine"]]
     neg = [r["code"] for r in fam if r["emploi_2020"] - r["creations_2010_2020"] <= 0]
     early = T.DATES.get("metiers2020", "9999")[:4] <= str(T.ORIGINE_2012) and set(T.DATES_2012) <= set(T.DATES)
-    ok = (same_csv and not diff and not extra and fresh is not False and not sums and len(dom) == 20
+    ok = (same_csv and not diff and not extra and fresh is not False and not sums and margin and len(dom) == 20
           and len(codes) == len(set(codes)) == 83 and not letter and not neg and early)
     return ok, (f"{len(parsed)} rows; parse = CSV {same_csv}; differ from pdfplumber {diff[:5]}; only in the PDF {extra[:5]}; "
-                f"kept text = pdftotext {fresh}; sums off {sums[:5]}; {len(dom)} domains, {len(codes)} rows (families + Autres); "
+                f"kept text = pdftotext {fresh}; margin cut {margin}; sums off {sums[:5]}; {len(dom)} domains, {len(codes)} rows (families + Autres); "
                 f"wrong domain {letter}; employment 2010 not positive {neg}; published before the origin {early}")
 
 
