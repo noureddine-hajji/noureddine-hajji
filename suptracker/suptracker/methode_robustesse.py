@@ -300,7 +300,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le modèle commun d'exposition à l'IA, précisé avant son calcul"),
                      ("8", "10 décembre 2026", "docs/robustesse/preenregistrement-v8.md",
                       "2b5eb34c09e1787851d6cfd1ffd37c542c1b51fa98d2ac4d050e65519284f4d6",
-                      "passerelles entre métiers, afflux de diplômés, simulations par groupes et test sur le passé à l'origine 2012"))
+                      "passerelles entre métiers, afflux de diplômés, simulations par groupes et test sur le passé à l'origine 2012"),
+                     ("9", "10 décembre 2026", "docs/robustesse/preenregistrement-v9.md",
+                      "365fe26a82665037d38c5448bd256d4ea7154dda556e0909cd6fb765cbd4e4f4",
+                      "l'empreinte de « Les métiers en 2020 », la source du test sur le passé à l'origine 2012"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -969,6 +972,107 @@ familles au moins presque aussi bien que le concurrent.</p>
 <tbody>{sec}</tbody></table></div></details>"""
 
 
+# backtest at the origin 2012 (pre-registration v8 section 4, v9), EXPLORATORY: the published effect, then the test and the
+# pooled 2012 + 2015 bootstrap; sentences follow the files (scripts/t1o_edm.py, scripts/t1o_essai.py), numpy stays off the site
+T1O_NOMS = {"tendance": "la tendance depuis 2004 prolongée", "metiers2020": "« Les métiers en 2020 » seul",
+            "reference": "la part des postes à pourvoir de « Les métiers en 2020 »"}
+T1O_REUNION = {"tendance": "la tendance prolongée", "metiers2020": "« Les métiers en 2020 » puis « en 2022 » seuls",
+               "reference": "la référence recalculée"}
+
+
+def t1o_html() -> str:
+    e = _t1p_json("edm-t1o-2012.json")
+    if not e:
+        return ""
+    unknown = [k for k in e["par_concurrent"] if k not in T1O_NOMS]
+    if unknown:
+        raise ValueError(f"T1-p 2012: competitor without a name: {unknown}")
+
+    def liste(ks):
+        n = [esc(T1O_NOMS[k]) for k in ks]
+        return n[0] if len(n) == 1 else ", ".join(n[:-1]) + " et " + n[-1]
+    ordre = [k for k in T1O_NOMS if k in e["par_concurrent"]]
+    lignes = "".join(f'<tr><th scope="row" data-label="Concurrent">{esc(T1O_NOMS[k])}</th>'
+                     f'<td data-label="Gain minimal détectable">{_gain(e["par_concurrent"][k]["edm"])}</td></tr>' for k in ordre)
+    seuil = fr(100 * T1.SEUIL_NON_CONCLUANT, 0) + " %"
+    if e["edm"] is None:
+        conclu = (f"<p>Sur la grille prévue, le test ne réussit jamais dans {pc(e['puissance_visee'])} des simulations contre "
+                  "tous les concurrents : il serait non concluant de toute façon.</p>")
+    elif e["non_concluant"]:
+        conclu = f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, dépasse {seuil} : le test ne peut pas trancher.</p>"
+    else:
+        conclu = f"<p>Le plus grand de ces gains, {_gain(e['edm'])}, ne dépasse pas {seuil} : le test peut trancher.</p>"
+    sans = [k for k in ordre if e["par_concurrent"][k]["puissance"]
+            and e["par_concurrent"][k]["puissance"][0] >= e["puissance_visee"]]
+    if sans:
+        un = len(sans) == 1
+        conclu += (f"<p>Le test réussit déjà sans aucune habileté ajoutée, dans au moins {pc(e['puissance_visee'])} des "
+                   f"simulations, contre {'un concurrent' if un else 'deux concurrents' if len(sans) == 2 else 'ces concurrents'} : "
+                   f"{liste(sans)}. Le gain minimal mesure alors surtout la faiblesse "
+                   f"{'de ce concurrent' if un else 'de ces concurrents'} dans le monde simulé.</p>")
+    out = f"""<h4>Une deuxième origine : 2012 (exploratoire)</h4>
+<p>Le même test est refait depuis 2012, avec la seule projection publiée cette année-là : « Les métiers en 2020 » (Centre d'analyse
+stratégique et Dares, mars 2012). Il prévoit l'évolution de l'emploi des {nb(e['familles'])} familles de métiers entre 2011-2012
+et 2015-2016. Les recrutements jugés difficiles (BMO) ne sont publiés au niveau national qu'à partir de 2014, et l'étude de Frey et
+Osborne date de 2013 : le module de 2012 n'a donc que la tendance et « Les métiers en 2020 ». Les règles ont été fixées par les
+pré-enregistrements 8 et 9.</p>
+<p>Ce test est <strong>exploratoire</strong> : l'emploi de 2004 à 2024 avait déjà été lu pour le test de 2015. Il ne compte pas
+dans la règle de succès. Une limite de plus : la répartition des familles de 2012 entre les familles d'aujourd'hui reprend les
+poids de 2014-2015, figés par le pré-enregistrement 5.</p>
+<p>L'effet minimal détectable, calculé avant de lire le résultat ({nb(e['repetitions'])} simulations sur 2004-2012, graine
+{e['graine']}) :</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
+<th scope="col">Gain minimal détectable</th></tr></thead><tbody>{lignes}</tbody></table></div>
+{conclu}"""
+    r = _t1p_json("t1o-2012-resultat.json")
+    if not r:
+        return out + "<p>Le résultat depuis 2012 n'est pas encore calculé : il sera publié ici.</p>"
+    h4 = r["h4"]
+    v = r["verdict"]
+    if v not in ("réussi", "raté", "non concluant") or (e["non_concluant"] and v != "non concluant"):
+        raise ValueError(f"T1-p 2012: verdict {v!r} disagrees with the published minimum detectable effect")
+    rows = "".join(
+        f'<tr><th scope="row" data-label="Concurrent">{esc(T1O_NOMS[k])}</th>'
+        f'<td data-label="Gain mesuré">{_gain(c["gain"])}</td>'
+        f'<td data-label="Gain au pire (5 % des tirages)">{_gain(c["gain_p5"])}</td>'
+        f'<td data-label="Ordre des métiers">{"pas moins bon" if c["rangs_ok"] else "pas prouvé"}</td></tr>'
+        for k in ordre for c in [h4["concurrents"][k]])
+    bat = [k for k in ordre if h4["concurrents"][k]["gain_ok"]]
+    pas = [k for k in ordre if not h4["concurrents"][k]["gain_ok"]]
+    phrases = []
+    if bat:
+        phrases.append(f"Le module prévoit mieux que {liste(bat)} : son gain reste positif dans au moins 95 % des tirages.")
+    if pas:
+        phrases.append(f"Contre {liste(pas)}, l'écart n'est pas sûr : le gain peut être nul ou négatif.")
+    cal = []
+    for nom, nominal in (("couverture_50", 0.5), ("couverture_80", 0.8)):
+        x = h4[nom]
+        sens = "" if not x["rejetee"] else (" : ses fourchettes sont trop larges" if x["part"] > nominal else
+                                           " : ses fourchettes sont trop étroites")
+        cal.append(f"{pct(x['part'])} des familles tombent dans sa fourchette à {pct(nominal)}{sens}")
+    out += f"""<p>Résultat depuis 2012 : <strong>{esc(v)}</strong> (exploratoire). La règle de succès est
+{"remplie" if h4["regle"] else "manquée"}.</p>
+<p>{" ".join(phrases)}</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
+<th scope="col">Gain mesuré</th><th scope="col">Gain au pire (5 % des tirages)</th><th scope="col">Ordre des métiers</th></tr></thead>
+<tbody>{rows}</tbody></table></div>
+<p>Justesse des fourchettes du module : {cal[0]} ; {cal[1]}. {"Elle n'est pas rejetée." if h4["calage_ok"] else "Elle est rejetée."}</p>"""
+    ru = r.get("reunion_2012_2015")
+    if ru:
+        rr = "".join(f'<tr><th scope="row" data-label="Concurrent">{esc(T1O_REUNION[k])}</th>'
+                     f'<td data-label="Gain mesuré">{_gain(ru[k]["gain"])}</td>'
+                     f'<td data-label="Gain au pire (5 % des tirages)">{_gain(ru[k]["gain_p5"])}</td></tr>'
+                     for k in T1O_REUNION if k in ru)
+        out += f"""<details class="more-card"><summary>Les origines 2012 et 2015 réunies</summary>
+<p>Les deux tests sont réunis dans un seul calcul : chaque tirage reprend des domaines de métiers, avec leurs familles aux deux
+origines. Les scores de 2015 sont recalculés par le code figé du test de 2015 ; leurs moyennes sont celles du fichier publié. Ce
+calcul est publié à part, sans verdict.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Concurrent</th>
+<th scope="col">Gain mesuré</th><th scope="col">Gain au pire (5 % des tirages)</th></tr></thead><tbody>{rr}</tbody></table></div>
+</details>"""
+    return out
+
+
 def page() -> str:
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
     # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
@@ -1041,6 +1145,7 @@ et l'IA n'en est pas la seule cause.</p>
 {emprunts_html()}
 {v8_html()}
 {t1p_html()}
+{t1o_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>

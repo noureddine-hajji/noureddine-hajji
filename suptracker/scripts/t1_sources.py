@@ -2,7 +2,8 @@
 
     python scripts/t1_sources.py
 
-Reads « Les métiers en 2022 » (Tableau B) and Frey and Osborne (2013, appendix) with pdftotext -layout (poppler), and the BMO 2015
+Reads « Les métiers en 2022 » (Tableau B), « Les métiers en 2020 » (Dares Analyses n° 022, tableau de synthèse; origin 2012,
+pre-registration v8 section 4) and Frey and Osborne (2013, appendix) with pdftotext -layout (poppler), and the BMO 2015
 workbook (Pôle emploi, fetched by the data workflow's probe), and writes `data/sources/epoque/metiers2022_tableau_b.csv`,
 `data/sources/epoque/frey_osborne_2013.csv` and `data/sources/epoque/bmo2015_metiers.csv` through
 `suptracker.robustesse_t1`'s parsers. The CSVs are committed; red team TP3 re-reads the tables independently (pdfplumber,
@@ -45,7 +46,12 @@ def main() -> int:
     T.write_csv(fo, T.FO_FIELDS, T.FO_CSV)
     bmo = T.parse_bmo2015()
     T.write_csv(bmo, T.BMO_FIELDS, T.BMO_CSV)
-    print(f"{T.M2022_CSV.name}: {len(m)} lignes ; {T.FO_CSV.name}: {len(fo)} professions ; {T.BMO_CSV.name}: {len(bmo)} métiers")
+    m20txt = T.table_slice_m2020(text(T.M2020_PDF))
+    T.M2020_TXT.write_text(m20txt, encoding="utf-8")
+    m20 = T.parse_metiers2020(m20txt)
+    T.write_csv(m20, T.M2020_FIELDS, T.M2020_CSV)
+    print(f"{T.M2022_CSV.name}: {len(m)} lignes ; {T.FO_CSV.name}: {len(fo)} professions ; {T.BMO_CSV.name}: {len(bmo)} métiers ; "
+          f"{T.M2020_CSV.name}: {len(m20)} lignes")
     return 0
 
 

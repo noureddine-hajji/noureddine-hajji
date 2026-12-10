@@ -4577,6 +4577,32 @@ of the families fall in the 50 % interval (too wide), 86 % in the 80 % one. Publ
 the trend, Métiers 2022 and equal weights; to 2023-2024 the trend and equal weights. Reading: the demand module adds nothing sure
 over the published formula fed with the same era sources; it beats naive forecasts. Red team TQ12 reproduces the file exactly.
 
+### Backtest T1-p at a second origin, 2012 (pre-registration v8 section 4 and v9, exploratory, 2026-12-10)
+
+The same test, replayed from the end of 2012 with the only projection published that year, « Les métiers en 2020 » (CAS and Dares,
+March 2012). **Exploratory**: the employment of 2004-2024 was already read for 2015, so it never enters T1-p's rule.
+
+- **Source.** `robustesse_t1.metiers2020` reads the synthesis table of the PDF (82 FAP-2009 families + « Autres » + 20 domains +
+  Ensemble, the same codes as Métiers 2022); pre-registration v9 freezes the PDF, its CSV and its text by SHA-256 and changes no rule.
+  Red team TP10 (an independent pdfplumber reading, sums, posts = creations + departures) and TP11 (the digests).
+- **Module** `robustesse_t1o.py` (t1o-0): x = (1, 4T, 4M), priors (0, 0.5, 0.5) / (0.03, 0.3, 0.3), pseudo-origins 2007 and 2008,
+  covariance x 2, h = 4 from 2011-2012 to 2015-2016. No BMO (none national before 2014: the owner's files start in 2015) and no Frey and
+  Osborne (2013). The 2012 families reach today's through v5's sub-code weights of 2014-2015 (said on the page).
+- **Competitors**: the trend, « Les métiers en 2020 » alone, the reference (its posts-to-fill share normalised like Métiers 2030);
+  equal weights would be the reference itself.
+- **Pooled.** The origins 2012 and 2015 in ONE domain bootstrap, published apart with no verdict; 2015's per-family scores are rebuilt
+  by the frozen code and their means equal the published file (red team TO6).
+- **Run once.** `scripts/t1o_edm.py` -> `docs/robustesse/edm-t1o-2012.json` (1,000 simulations on 2004-2012): 11.9 % against the
+  trend, 15.4 % against Métiers 2020 alone, 18.1 % against the reference, so « non concluant » before opening (and, with no skill
+  added, the test already beats the last two in >= 80 % of simulations). Its digest went into `EMPREINTE_EDM` in its own commit, then
+  `scripts/t1o_essai.py` -> `docs/robustesse/t1o-2012-resultat.json`: verdict « non concluant ». Module CRPS gain +6.2 % against the
+  trend (5th percentile −0.5 %: not sure), +15.2 % against Métiers 2020 alone (+9.0 %), +14.4 % against the reference (+7.2 %);
+  calibration not rejected (55 % in the 50 % interval, 84 % in the 80 %). Pooled 2012 + 2015: +8.6 % against the trend (+4.6 %),
+  +12.0 % against the projections alone (+7.9 %), +8.4 % against the reference (+2.4 %).
+- **Page**: `methode_robustesse.t1o_html`, read from the two JSON files. Red team `scripts/redteam_t1o.py` (TO1-TO12, 24 seeded bugs).
+- **Next**: the tests that use the BMO 2016-2026 (rolling origins 2016-2020; forecasts frozen from 2024 and checked as the Dares
+  series grows, the only confirmatory one) need pre-registration v10.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

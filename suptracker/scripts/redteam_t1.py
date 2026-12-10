@@ -18,6 +18,11 @@
   TP8 mutation test: every seeded bug is caught
   TP9 freeze of pre-registration v5: every file it lists with a SHA-256 is in the repository with that digest (an era source
       or a crosswalk changed after the freeze is another source, hence a new version)
+  TP10 « Les métiers en 2020 » (origin 2012, v8 section 4): the module's parse of the kept text = the CSV = an INDEPENDENT reading
+      of the PDF (pdfplumber text, a row's numbers on its line or the next one); the kept text = pdftotext's; posts = creations +
+      departures on every row (1 thousand); families add up to their domain, domains + « Autres » to « Ensemble »; 83 families,
+      20 domains; employment 2010 positive; published in March 2012, before the origin
+  TP11 freeze of pre-registration v9: the PDF, the CSV and the table text have the digests the document froze
 """
 from __future__ import annotations
 
@@ -144,6 +149,54 @@ def own_m2022() -> dict:
             if "Source : Insee, enquêtes Emploi 1991 à 2012" in text and i > start or i > start + 6:
                 break
             i += 1
+    return out
+
+
+@lru_cache(maxsize=1)
+def own_m2020() -> dict:
+    """The « Tableau de synthèse » read by pdfplumber's words (not pdftotext): digit words less than 4 points apart are one
+    number (« 1 456 »), a line = words of the same top; a row = a code at the start of a line (family, « Ensemble du domaine X »,
+    « Autres », « Ensemble »), its numbers = the trailing numeric words of its line, else of the next line carrying at least
+    nine of them; « 2,3 » is a decimal."""
+    import pdfplumber
+    tok = re.compile(r"^[+-]?\d+(?:,\d+)?$")
+    lines: list[list[str]] = []
+    with pdfplumber.open(ROOT / "data" / "sources" / "epoque" / "2012-022-2.pdf") as pdf:
+        for pg in pdf.pages:
+            if "Tableau de synthèse" not in (pg.extract_text() or ""):
+                continue
+            words = merged(pg.extract_words())
+            # the right margin prints « Source : Insee … projections » beside the rows: every word from its column on is out
+            marge = min((w["x0"] for w in words if w["text"] == "Source" and w["x0"] > pg.width / 2), default=pg.width)
+            groups: list[list] = []
+            for w in sorted((w for w in words if w["x0"] < marge - 1), key=lambda w: w["top"]):
+                if groups and w["top"] - groups[-1][-1]["top"] <= 2:      # same printed line (tops differ by a rounding)
+                    groups[-1].append(w)
+                else:
+                    groups.append([w])
+            lines += [[w["text"] for w in sorted(g, key=lambda w: w["x0"])] for g in groups]
+    out: dict[str, list[float]] = {}
+    pending = None
+    for w in lines:
+        code = re.match(r"([A-X]\d[A-Z]-[A-X]\d[A-Z])|([A-X]\d[A-Z])(?![A-Z0-9])", w[0])
+        if code:                                    # « D0Z-D3ZONQ »: the code glued to the label's first word
+            pending = code.group(1) or code.group(2)
+        elif w[:3] == ["Ensemble", "du", "domaine"]:
+            pending = "domaine:" + w[3]
+        elif w[0] == "Autres":
+            pending = "AUTRES"
+        elif w[0].startswith("Ensemble") and (len(w) == 1 or w[1] != "du"):
+            pending = "ENSEMBLE"
+        if pending is None:
+            continue
+        nums: list[str] = []
+        for t in reversed(w):
+            if not tok.match(t):
+                break
+            nums.insert(0, t)
+        if len(nums) >= 9:
+            out[pending] = [float(x.replace(",", ".")) for x in nums]
+            pending = None
     return out
 
 
@@ -338,6 +391,71 @@ def tp7(c: Ctx):
     return ok, f"published after the origin {late}; undated {need}; digest unset or published {digest_ok}"
 
 
+@check("TP10 Métiers 2020: module parse = CSV = an independent pdfplumber reading; sums; published before the origin 2012")
+def tp10(c: Ctx):
+    T = c.T
+    txt = T.M2020_TXT.read_text(encoding="utf-8")
+    parsed = T.parse_metiers2020(txt)
+    stored = T.metiers2020()
+    norm = lambda rs: [{k: r[k] for k in T.M2020_FIELDS} for r in rs]
+    same_csv = norm(parsed) == norm(stored)
+    key = lambda r: {"famille": r["code"], "domaine": "domaine:" + r["code"], "ensemble": "ENSEMBLE"}[r["niveau"]]
+    own = own_m2020()
+    diff = []
+    for r in parsed:
+        o = own.get(key(r))
+        mine = [r[k] for k in T.M2020_COLS if r[k] is not None]
+        if o is None or [round(v, 1) for v in o] != [round(v, 1) for v in mine]:
+            diff.append(key(r))
+    extra = sorted(set(own) - {key(r) for r in parsed})
+    fresh = "pdftotext absent"
+    if shutil.which("pdftotext"):
+        out = subprocess.run(["pdftotext", "-layout", str(T.M2020_PDF), "-"], capture_output=True, text=True, check=True).stdout
+        fresh = T.table_slice_m2020(out) == txt
+    # without pdftotext (the CI runners): the slice re-run on the kept text with a crafted right margin must give it back
+    rows = txt.split("\n")[:-1]
+    col = max(map(len, rows)) + 4
+    margin = T.table_slice_m2020("\n".join([r.ljust(col) + "Source : Insee, essai" for r in rows] + [T._M20_END + " fin"])) == txt
+    fam = [r for r in parsed if r["niveau"] == "famille"]
+    dom = [r for r in parsed if r["niveau"] == "domaine"]
+    ens = [r for r in parsed if r["niveau"] == "ensemble"]
+    sums = [r["code"] for r in parsed
+            if abs(r["creations_2010_2020"] + r["departs_2010_2020"] - r["postes_2010_2020"]) > 1]
+    cols = ("emploi_2020", "creations_2010_2020", "departs_2010_2020", "postes_2010_2020")
+    for d in dom:
+        fs = [r for r in fam if r["domaine"] == d["code"]]
+        for k in cols:
+            if not fs or abs(d[k] - sum(r[k] for r in fs)) > max(1, len(fs) / 2):
+                sums.append(f"domaine {d['code']} {k}")
+    parts = dom + [r for r in fam if r["code"] == "AUTRES"]
+    for k in cols:
+        if len(ens) != 1 or abs(ens[0][k] - sum(r[k] for r in parts)) > max(1, len(parts) / 2):
+            sums.append(f"ensemble {k}")
+    codes = [r["code"] for r in fam]
+    letter = [r["code"] for r in fam if r["code"] != "AUTRES" and r["code"][0] != r["domaine"]]
+    neg = [r["code"] for r in fam if r["emploi_2020"] - r["creations_2010_2020"] <= 0]
+    early = T.DATES.get("metiers2020", "9999")[:4] <= str(T.ORIGINE_2012) and set(T.DATES_2012) <= set(T.DATES)
+    ok = (same_csv and not diff and not extra and fresh is not False and not sums and margin and len(dom) == 20
+          and len(codes) == len(set(codes)) == 83 and not letter and not neg and early)
+    return ok, (f"{len(parsed)} rows; parse = CSV {same_csv}; differ from pdfplumber {diff[:5]}; only in the PDF {extra[:5]}; "
+                f"kept text = pdftotext {fresh}; margin cut {margin}; sums off {sums[:5]}; {len(dom)} domains, {len(codes)} rows (families + Autres); "
+                f"wrong domain {letter}; employment 2010 not positive {neg}; published before the origin {early}")
+
+
+V9 = ROOT / "docs" / "robustesse" / "preenregistrement-v9.md"
+
+
+@check("TP11 freeze of pre-registration v9: the Métiers 2020 PDF, CSV and table text have the frozen digests")
+def tp11(c: Ctx):
+    if not V9.exists():
+        return False, "pre-registration v9 missing"
+    rows = frozen_files(V9.read_text())
+    bad = [f for f, h in rows if not (ROOT / f).exists() or hashlib.sha256((ROOT / f).read_bytes()).hexdigest() != h]
+    need = {c.T.M2020_PDF.name, c.T.M2020_CSV.name, c.T.M2020_TXT.name}
+    named = {Path(f).name for f, _ in rows}
+    return not bad and need <= named, f"{len(rows)} files frozen; changed or missing {bad}; unnamed {sorted(need - named)}"
+
+
 MUTANTS = [
     ("t1", "guard off", "if annee_max > ANNEE_ORIGINE and EMPREINTE_EDM is None:", "if False:", {"TP1"}),
     ("t1", "later rows kept", "            if year > annee_max:\n                continue\n", "", {"TP1"}),
@@ -352,6 +470,15 @@ MUTANTS = [
     ("t1", "BMO first basin only", 'a["projets"] += float(r[it] or 0)', 'a["projets"] = float(r[it] or 0)', {"TP6"}),
     ("t1", "era date after the origin", '"metiers2022": "2015-04"', '"metiers2022": "2016-04"', {"TP7"}),
     ("t1", "origin moved", "ANNEE_ORIGINE = 2015 ", "ANNEE_ORIGINE = 2016 ", {"TP1", "TP7"}),
+    ("t1", "M2020 decimal comma lost", 'vals = [float(t.replace(" ", "").replace(",", ".")) for t in nums]',
+     'vals = [float(t.replace(" ", "").replace(",", "")) for t in nums]', {"TP10"}),
+    ("t1", "M2020 Autres dropped", 'elif head == "Autres":\n            niveau, code, dom = "famille", "AUTRES", None',
+     'elif head == "Autres":\n            continue', {"TP10"}),
+    ("t1", "M2020 columns swapped", '"creations_2010_2020", "departs_2010_2020",\n              "postes_2010_2020"',
+     '"departs_2010_2020", "creations_2010_2020",\n              "postes_2010_2020"', {"TP10"}),
+    ("t1", "M2020 margin kept", 'return "\\n".join(l[:cut].rstrip() for l in body) + "\\n"',
+     'return "\\n".join(l.rstrip() for l in body) + "\\n"', {"TP10"}),
+    ("t1", "M2020 date after the origin", '"metiers2020": "2012-03"', '"metiers2020": "2013-03"', {"TP10"}),
     ("t1", "digest set without a file", "EMPREINTE_EDM: str | None = ", 'EMPREINTE_EDM: str | None = "0" * 64 or ', {"TP7"}),
 ]
 
@@ -365,7 +492,7 @@ def frozen_files(text: str) -> list[tuple[str, str]]:
     for line in text.splitlines():
         cells = re.findall(r"`([^`]+)`", line)
         digs = [x for x in cells if re.fullmatch(r"[0-9a-f]{64}", x)]
-        files = [x for x in cells if re.search(r"\.(csv|xlsx?|pdf|zip)$", x)]
+        files = [x for x in cells if re.search(r"\.(csv|xlsx?|pdf|zip|txt)$", x)]
         if len(digs) == 1 and len(files) == 1:
             out.append((files[0], digs[0]))
     return out
