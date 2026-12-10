@@ -29,8 +29,9 @@ from suptracker import robustesse_t1 as T
 from suptracker import robustesse_t1p as P
 
 VERSION = "t1o-0"
-EMPREINTE_EDM: str | None = None          # SHA-256 of docs/robustesse/edm-t1o-2012.json once published (its own commit); the
-                                          # test of the origin 2012 is refused until it is set (scripts/t1o_essai.py)
+# SHA-256 of docs/robustesse/edm-t1o-2012.json, published in its own commit; the test of the origin 2012 is refused until it
+# is set (scripts/t1o_essai.py)
+EMPREINTE_EDM: str | None = "f7b13ebe9bcd262bb2d26fff4d2d204a90795d16d9cc854fbc47506779a5eefc"
 ORIGINE = T.ORIGINE_2012                                  # v8 4
 ANNEES = tuple(range(2004, ORIGINE + 1))
 ORIGINES_FICTIVES = (2007, 2008)                          # v8 4.3
