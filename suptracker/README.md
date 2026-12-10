@@ -4632,6 +4632,30 @@ The owner uploaded every national BMO survey from 2015 to 2026 (`data/sources/ep
   openpyxl reading of the eleven workbooks, the weights against v5's own NNLS, Métiers 2030 by hand, the module at 2015 = v5's, later
   years never move a fit, the pooled bootstrap against an explicit loop, the judgement of C on crafted outcomes, 25 seeded bugs).
 
+### The socle and the coverage report (pre-registration v11, CDC revision 109 step 1, 2026-12-10)
+
+The owner re-wrote the specification (CDC revision 109, open data only). Its first step is the socle: one insertion figure E1 per
+formation from the published data, three crosswalks, a coverage report and a hand check. Pre-registration v11 freezes all of it
+(`docs/robustesse/preenregistrement-v11.md`, digest in `methode_robustesse.PREENREGISTREMENT`).
+
+- **E1** = share of leavers in stable employment: InserSup `tx_sal_fr x tx_stable / 100 + tx_non_sal` at 30 months, else 24, 18, 12
+  (never 6), the latest single class (a pooled class only when no single class publishes; several rows of one class = no figure);
+  InserJeunes `taux_emploi` 24 -> 18 -> 12 for a BTS; a licence = (s E_L + c E_M) / (s + c) with its masters; a BUT its specialty row at
+  the university (18 or 12 months, provisional); schools version 4's types by the title's « Bac + N »; other filières no figure.
+- **Coverage** (latest campaign, CPGE out): the share of admits whose formation has its OWN figure, threshold 60 %. Measured on
+  2026-12-10: 60.2 % (372,113 of 618,666 admits) -> édition possible; licence 95 %, L.AS 97 %, BUT 56 %, BTS 33 %, engineering schools
+  52 %, business schools 18 %, PASS / IFSI / EFTS / others 0. Variants by filière, horizon, linked without figure and all-BUT.
+- **National check**: Master LMD 2021 at 30 months recomputed from the rows within 0.5 point of the published national row
+  (69.63 vs 69.47, gap 0.16).
+- **Crosswalks 2 and 3**: π0 per formation over the FAP-87 families (12,500 formations, 97 % of admits); the LIFT pack's PCS 2003
+  professions to their family (362 of 362).
+- **The 200 pairs**: drawn ONCE (seed 2027, `scripts/socle_paires.py` -> `docs/robustesse/socle-paires.json` and `.xlsx`, digest in
+  `robustesse_socle.PAIRES_EMPREINTE`); the owner answers « Oui / Non » and commits `data/sources/socle-paires-verifiees.xlsx`; >= 190
+  « Oui » (Wilson interval printed) validates crosswalk 1.
+- **Shadow**: `robustesse_socle.py` (rm11) runs at build after v8; `r11_socle` / `r11_detail` in rapport_textes.duckdb; only the method
+  page reads them (`socle_html`). Schema checks (InserSup 101 columns, InserJeunes, LIFT headers) stop the block, said. Red team
+  `scripts/redteam_socle.py` (SK1-SK13: own E1 per cell, coverage re-summed, the draw re-made, 28 seeded bugs).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

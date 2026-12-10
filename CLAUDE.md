@@ -1294,6 +1294,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `docs/robustesse/facteur-resultat.json`; the build NEVER estimates, stores it only for the SAME inputs (digest), else « à refaire »
   with no figure; the file is in the data fingerprint (re-run the script when the indices or the jobs' ISCO groups change). Accepted
   on 2026-12-09 (81-84 % per index); OECD loading negative, said. Method page only, nothing a student reads. Red team FA1-FA11.
+- **Socle, pre-registration v11 in shadow (owner, 2026-12-10, CDC revision 109 step 1).** `robustesse_socle.py` (rm11) runs after v8;
+  `r11_socle` / `r11_detail` beside the warehouse, read by the method page only. E1 = stable employment of the leavers (InserSup
+  `tx_sal_fr x tx_stable/100 + tx_non_sal`, 30 -> 24 -> 18 -> 12 months, never 6; InserJeunes 24 -> 18 -> 12; licence with its masters;
+  BUT provisional; schools by « Bac + N »); coverage = admits with their OWN figure, CPGE out, threshold 60 % (60.2 % measured); national
+  check <= 0.5 point; 200 pairs drawn ONCE (seed 2027, `PAIRES_EMPREINTE`), the owner's answers in
+  `data/sources/socle-paires-verifiees.xlsx` (>= 190 « Oui »). Red team `redteam_socle.py` (SK1-SK13).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank
