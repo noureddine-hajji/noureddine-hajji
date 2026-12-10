@@ -4366,6 +4366,33 @@ likelihood and its gradient against an own scalar loop (own Golub-Welsch nodes),
 data, the coverage rules by hand, the page's sentences, real data (digest, likelihood re-derived at the stored parameters), the
 build's three cases, 21 seeded bugs.
 
+### Pre-registration v8: passerelles, inflow of graduates, simulations by groups (owner, 2026-12-10)
+
+Three parts of the specification the model lacked, all in SHADOW (`robustesse_v8.py`, version rm8, built after v4's block;
+`r8_ombre` / `r8_detail` beside the warehouse, read by the method page only). `docs/robustesse/preenregistrement-v8.md` (frozen,
+digest on the method page) fixed every rule, threshold and seed first.
+
+- **Passerelles (3.4).** Distance between two ROME sheets = 1 − Jaccard of their « Principale » skill items. Validity first: the
+  AUC of the distance, France Travail's « mobilités » links against as many random unlinked pairs (seed 2027), must reach 0.70.
+  Measured: **0.84, passed**; the scale s = median distance of the links (0.94). O_d = Σ over the other sheets of their weight ×
+  exp(−D / s), regulated professions never a destination. Rank correlation with rule 3.8's criterion 3: 0.04 (jobs), 0.00
+  (formations): the two read different things, said.
+- **Inflow of graduates (3.5).** Admits × outlet weights, shared equally over the FAP-87 families of each job, divided by the yearly
+  openings of Métiers 2030 (postes 2019-2030 / 11); only the rank centile is kept. Validity: Spearman with Métiers 2030's young
+  entrants ≥ 0.30. Measured: **0.45 on 70 families, passed**; 96 % of the 660,752 admits of 2025 reached.
+- **Simulations (3.7).** Sobol indices by GROUP on the published model (central scenario): technology (t · (S1 − S2)), macro
+  (u · (S3 − S2)), measurement (ISCO code draws + Dirichlet outlet weights, CV 25 %), structure (Dirichlet model weights + exposure
+  index OIT / OECD / LIFT). Demography and candidates' behaviour stay EMPTY (no public data), said. Saltelli 2010 first order +
+  Jansen total, 2,000 base points (12,000 evaluations), seed 2027, convergence on the first 1,000. Then 10,000 joint draws: a level
+  alone from 70 %, else « Entre X et Y ». **Measured: structure dominates (median total effect 0.95); 99.9 % of formations depend on
+  the method; 8 % keep one level, 92 % fall between two.**
+- **One departure from the frozen text, disclosed on the page:** the first-order index is computed on outputs centred on their mean
+  (as SALib does). Decided after a first full run whose uncentred first order was too noisy; the index measures the same thing.
+
+Red team `scripts/redteam_v8.py` (HT1-HT11): wiring (no other module or page reads the block), v8's constants and digest, own
+Jaccard / AUC / pairs, passerelles and inflow re-derived, Sobol estimators on functions with known indices (unbiased over seeds),
+the chain against an own scalar computation, the class reading, the page's sentences, real data, 28 seeded bugs.
+
 ### Pre-registration v4: classifying the formations with no own figure (owner, 2026-12-07)
 
 8,917 formations get no class from rule 3.8. Each of the owner's three decisions has its own route. `docs/robustesse/preenregistrement-v4.md`

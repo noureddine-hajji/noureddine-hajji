@@ -1294,6 +1294,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `docs/robustesse/facteur-resultat.json`; the build NEVER estimates, stores it only for the SAME inputs (digest), else « à refaire »
   with no figure; the file is in the data fingerprint (re-run the script when the indices or the jobs' ISCO groups change). Accepted
   on 2026-12-09 (81-84 % per index); OECD loading negative, said. Method page only, nothing a student reads. Red team FA1-FA11.
+- **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
+  `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
+  distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank
+  centile, used only when Spearman with young entrants >= 0.30: 0.45), Sobol by four groups (technology, macro, measurement,
+  structure; demography and behaviour EMPTY, said) + 10,000 joint draws (a level alone from 70 %, else « Entre X et Y »). The first
+  order is computed on CENTRED outputs (SALib's way), a departure from v8 decided after the first full run and SAID on the page.
+  rule 3.8's ROME / family tables are shared through `rome_tables`, `family_tables`, `job_romes`. T1-p at origin 2012 (Métiers
+  2020, no BMO 2012: only PACA exists) comes in pre-registration v9. Red team `redteam_v8.py` (HT1-HT11).
 - **Pre-registration v4 in shadow (owner, 2026-12-07).** `robustesse_emprunts.py` (version rm4) runs right after rule 3.8 with the
   same outlets; `r4_ombre` / `r4_detail` beside the warehouse, read by the method page only. Order: own figure, then a school's OWN
   InserSup row (type by the title's « Bac + N », `ECOLE_TYPES`; two types = none; a bachelor never reads the engineer's row), then a
