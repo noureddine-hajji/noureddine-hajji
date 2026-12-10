@@ -1300,6 +1300,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   BUT provisional; schools by « Bac + N »); coverage = admits with their OWN figure, CPGE out, threshold 60 % (60.2 % measured); national
   check <= 0.5 point; 200 pairs drawn ONCE (seed 2027, `PAIRES_EMPREINTE`), the owner's answers in
   `data/sources/socle-paires-verifiees.xlsx` (>= 190 « Oui »). Red team `redteam_socle.py` (SK1-SK13).
+- **Confidence ladder, pre-registration v12 in shadow (owner, 2026-12-10: every formation, CPGE included).** `robustesse_echelle.py`
+  (rm12) right after the socle (`robustesse_socle.build(..., keep=)` hands its inputs and cells); `r12_echelle` / `r12_detail` beside
+  the warehouse, method page only. A = own cell; B = BUT all-BUT row / BTS same-title median, each only when its leave-one-out test
+  passes (>= 30, <= 0.8 x naive); C = the reduced 3.6 model per family, only when its 5-fold test by establishment passes (80 % in
+  [0.72, 0.88], 50 % in [0.42, 0.58], <= naive); D = Céreq group (3 years, emploi x EDI), only when 4 of 5 national pairs are within
+  10 points. Measured once: B refused, C accepted for BTS and BUT only, D refused; 71.9 % of all admits. A rule change = a new
+  pre-registration. Red team `redteam_echelle.py` (EC1-EC10).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank

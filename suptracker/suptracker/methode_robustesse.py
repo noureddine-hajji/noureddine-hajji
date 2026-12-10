@@ -19,6 +19,7 @@ from . import robustesse_indices as RI
 from . import robustesse_facteur as RFA
 from . import robustesse_regle38 as R38
 from . import robustesse_socle as R11
+from . import robustesse_echelle as R12
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
 from . import robustesse_t1 as T1
@@ -888,7 +889,8 @@ def _gain(x: float | None) -> str:
 
 SOCLE_FILIERES = {"Licence": "Licence", "Licence_Las": "L.AS", "BUT": "BUT", "BTS": "BTS", "Ecole d'Ingénieur": "Écoles d'ingénieurs",
                   "Ecole de Commerce": "Écoles de commerce", "PASS": "PASS", "IFSI": "Instituts de soins infirmiers",
-                  "EFTS": "Formations du travail social", "Autre formation": "Autres formations"}
+                  "EFTS": "Formations du travail social", "Autre formation": "Autres formations",
+                  "CPGE": "Classes préparatoires"}
 SOCLE_SEPT = {"series_dares": "Les séries d'emploi par famille de la Dares sont téléchargeables",
               "metiers_2030": "Les données de « Les métiers en 2030 » sont téléchargeables",
               "api_france_travail": "L'API « Marché du travail » de France Travail donne la tension et le salaire proposé",
@@ -974,6 +976,96 @@ def socle_html() -> str:
     if d:
         out.append(f"<p class=\"muted small\">Données lues : InserSup {esc(d.get('insersup'))}, InserJeunes "
                    f"{esc(d.get('inserjeunes'))}, LIFT livré le {esc(d.get('lift'))}.</p>")
+    return "\n".join(out)
+
+
+ECHELLE_FAMILLES = {"bts": "BTS", "but": "BUT", "licence": "Licences et L.AS", "ingenieur": "Écoles d'ingénieurs",
+                    "commerce": "Écoles de commerce"}
+ECHELLE_CEREQ = {"Licence professionnelle": "licence professionnelle", "Licence générale": "licence générale",
+                 "Master LMD": "master", "Diplôme d'ingénieurs": "diplôme d'ingénieur",
+                 "Diplôme visé niveau bac + 5 grade master": "diplôme d'école de commerce (bac + 5)"}
+
+
+def echelle_html() -> str:
+    """v12: one figure for every formation, its level and its confidence; sentences follow the stored figures."""
+    r = R12.stored()
+    if not r:
+        return ""
+    out = ["<h3>Un chiffre pour chaque formation : l'échelle de confiance</h3>",
+           "<p>Le pré-enregistrement 12 cherche un chiffre d'emploi stable pour chaque formation, prépas comprises. Chaque chiffre "
+           "dit d'où il vient. Quatre niveaux sont essayés dans l'ordre. Un niveau n'est utilisé que s'il réussit son test fixé à "
+           "l'avance. Rien de ce que lit un élève ne change.</p>"]
+    if r.get("absent"):
+        out.append("<p>Le socle n'est pas calculé : l'échelle ne l'est pas non plus.</p>")
+        return "\n".join(out)
+    t = r["tests"]
+    cv = r["couverture"]
+    out.append("<p>Niveau A : la formation a son propre chiffre publié. La confiance est élevée à 30 mois, moyenne à 18 ou 24 "
+               "mois, réduite à 12 mois.</p>")
+    for k, nom in (("B1", "Un BUT sans chiffre prend celui de tous les BUT de son université."),
+                   ("B2", "Un BTS sans chiffre prend la médiane des BTS de même intitulé, dans l'académie, sinon la région, "
+                          "sinon la France.")):
+        b = t[k]
+        if not b.get("n"):
+            out.append(f"<p>Niveau B, règle {k} : {nom} Aucune formation ne permet de la tester.</p>")
+            continue
+        gain = "c'est le cas" if b["accepte"] else "ce n'est pas le cas"
+        verdict = "La règle est retenue." if b["accepte"] else "La règle n'est pas retenue."
+        out.append(f"<p>Niveau B, règle {k} : {nom} Testée sur {nb(b['n'])} formations qui ont leur chiffre, elle se trompe en "
+                   f"moyenne de {fr(b['eam'])} points. La médiane nationale se trompe de {fr(b['eam_naive'])} points. Il fallait "
+                   f"faire au moins {pct(1 - R12.B_RATIO)} mieux : {gain}. {verdict}</p>")
+    rows = []
+    for fam, c in t["C"].items():
+        ok = "oui" if c.get("accepte") else "non"
+        rows.append(f"<tr><td data-label=\"Famille\">{esc(ECHELLE_FAMILLES.get(fam, fam))}</td>"
+                    f"<td data-label=\"Formations testées\">{nb(c.get('n') or 0)}</td>"
+                    f"<td data-label=\"Dans la fourchette à 80 %\">{pct(c['couv80']) if c.get('couv80') is not None else '—'}</td>"
+                    f"<td data-label=\"Dans la fourchette à 50 %\">{pct(c['couv50']) if c.get('couv50') is not None else '—'}</td>"
+                    f"<td data-label=\"Erreur moyenne\">{fr(c['eam']) + ' pts' if c.get('eam') is not None else '—'}</td>"
+                    f"<td data-label=\"Erreur de la médiane\">{fr(c['eam_naive']) + ' pts' if c.get('eam_naive') is not None else '—'}</td>"
+                    f"<td data-label=\"Retenu\">{ok}</td></tr>")
+    lo80, hi80 = R12.C_COUV80
+    lo50, hi50 = R12.C_COUV50
+    out.append("<p>Niveau C : un modèle estime le chiffre à partir des formations du même type, de la même discipline, du même "
+               "établissement et de la même région. On le teste en cachant un établissement sur cinq. Il est retenu si sa "
+               f"fourchette à 80 % contient entre {pct(lo80)} et {pct(hi80)} des vrais chiffres, celle à 50 % entre {pct(lo50)} et "
+               f"{pct(hi50)}, et s'il se trompe moins que la médiane. Une famille trop petite, moins de "
+               f"{nb(R12.C_MIN_UNITES)} formations, n'est pas testée.</p>")
+    out.append("<div class=\"scroll\"><table class=\"stack\"><thead><tr class=\"stack-head\"><th>Famille</th>"
+               "<th>Formations testées</th><th>Dans la fourchette à 80 %</th><th>Dans la fourchette à 50 %</th>"
+               "<th>Erreur moyenne</th><th>Erreur de la médiane</th><th>Retenu</th></tr></thead><tbody>"
+               + "".join(rows) + "</tbody></table></div>")
+    d = t["D"]
+    prow = []
+    for p_ in d["paires"]:
+        prow.append(f"<tr><td data-label=\"Diplôme\">{esc(ECHELLE_CEREQ.get(p_['type'], p_['type']))}</td>"
+                    f"<td data-label=\"Céreq\">{fr(p_['cereq']) + ' %' if p_.get('cereq') is not None else '—'}</td>"
+                    f"<td data-label=\"InserSup\">{fr(p_['insersup']) + ' %' if p_.get('insersup') is not None else '—'}</td>"
+                    f"<td data-label=\"Écart\">{fr(p_['ecart']) + ' pts' if p_.get('ecart') is not None else '—'}</td></tr>")
+    verdict = ("Le niveau D est retenu." if d["accepte"] else
+               "Le niveau D n'est pas retenu : les deux sources ne mesurent pas la même chose à la même échelle.")
+    out.append("<p>Niveau D : le chiffre national du Céreq pour le groupe de diplômes que la formation prépare. On le compare "
+               "d'abord au chiffre national d'InserSup pour cinq diplômes. Il fallait au plus "
+               f"{fr(R12.D_ECART_MAX, 0)} points d'écart pour {nb(R12.D_PAIRES_OK)} d'entre eux. "
+               f"{nb(d['dans_marge'])} sur {nb(len(d['paires']))} {'y est' if d['dans_marge'] < 2 else 'y sont'}. {verdict}</p>")
+    out.append("<div class=\"scroll\"><table class=\"stack\"><thead><tr class=\"stack-head\"><th>Diplôme</th><th>Céreq</th>"
+               "<th>InserSup</th><th>Écart</th></tr></thead><tbody>" + "".join(prow) + "</tbody></table></div>")
+    to, hc = cv["toutes"], cv["hors_cpge"]
+    out.append(f"<p>Au total, {pct(to['total'])} des {nb(to['admis'])} admis, prépas comprises, sont dans une formation qui a un "
+               f"chiffre : {pct(to['A'])} au niveau A, {pct(to['B'])} au niveau B, {pct(to['C'])} au niveau C, {pct(to['D'])} au "
+               f"niveau D. Sans les prépas, c'est {pct(hc['total'])}.</p>")
+    frows = []
+    for k, g in sorted(cv["par_filiere"].items(), key=lambda kv: -kv[1]["formations"]):
+        frows.append(f"<tr><td data-label=\"Filière\">{esc(SOCLE_FILIERES.get(k, k))}</td>"
+                     + "".join(f"<td data-label=\"{lab}\">{nb(g[n])}</td>" for n, lab in
+                               (("A", "Niveau A"), ("B", "Niveau B"), ("C", "Niveau C"), ("D", "Niveau D"), ("sans", "Sans chiffre")))
+                     + "</tr>")
+    out.append("<div class=\"scroll\"><table class=\"stack\"><thead><tr class=\"stack-head\"><th>Filière</th><th>Niveau A</th>"
+               "<th>Niveau B</th><th>Niveau C</th><th>Niveau D</th><th>Sans chiffre</th></tr></thead><tbody>"
+               + "".join(frows) + "</tbody></table></div>")
+    if to.get("sans"):
+        out.append(f"<p>{pct(to['sans'])} des admis restent sans chiffre. Ce n'est pas caché : les niveaux qui devaient les "
+                   "couvrir n'ont pas réussi leur test.</p>")
     return "\n".join(out)
 
 
@@ -1337,6 +1429,7 @@ et l'IA n'en est pas la seule cause.</p>
 {emprunts_html()}
 {v8_html()}
 {socle_html()}
+{echelle_html()}
 {t1p_html()}
 {t1o_html()}
 {t1r_html()}

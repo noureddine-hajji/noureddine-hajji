@@ -4656,6 +4656,29 @@ formation from the published data, three crosswalks, a coverage report and a han
   page reads them (`socle_html`). Schema checks (InserSup 101 columns, InserJeunes, LIFT headers) stop the block, said. Red team
   `scripts/redteam_socle.py` (SK1-SK13: own E1 per cell, coverage re-summed, the draw re-made, 28 seeded bugs).
 
+### One figure for every formation: the confidence ladder (pre-registration v12, 2026-12-10)
+
+The owner asked for every formation to have a figure, with a clear method and confidence, CPGE included. Pre-registration v12
+(`docs/robustesse/preenregistrement-v12.md`) freezes a four-level ladder; the first level that gives a figure wins, and a level is
+used only when its own test, fixed beforehand, passes. SHADOW: only the method page reads it.
+
+- **A**: the formation's own cell (version 11); confidence « élevée » at 30 months, « moyenne » at 18-24, « réduite » at 12.
+- **B**: B1 a BUT takes its university's « all BUT » row; B2 a BTS the median of same-title BTS (académie, région, France, >= 3).
+  Test: leave-one-out on the A formations, >= 30 units, mean error <= 0.8 x the national median's; interval ± P80 of the errors.
+- **C**: the reduced hierarchical model of module 3.6 per family (horizon fixed effect; discipline, establishment, region random
+  effects, deterministic backfitting). Test: 5 folds by establishment (SHA-256 of « 2027: » + establishment), 80 % interval coverage
+  in [0.72, 0.88], 50 % in [0.42, 0.58], no worse than the median; its 80 % interval.
+- **D**: the Céreq national group (Génération 2017, 3 years, `taux_emploi x taux_edi / 100`) the formation prepares or leads to, one
+  rule per filière and per map type; PASS reads « santé or licence » as a range. Test: 4 of 5 Céreq / InserSup national pairs within
+  10 points.
+- **Measured once (2026-12-10)**: B1 refused (11.3 vs 12.5 points, needs 20 % better), B2 refused (8.8 vs 9.3); C accepted for BTS
+  (80 % / 51 % coverage, 8.4 vs 9.3 points) and BUT (79 % / 51 %, 9.6 vs 12.5), refused for licences and engineering schools (their
+  intervals cover too much: 94 % and 89 %) and business schools (23 units); D refused (Céreq is 6 to 21 points above InserSup: 1 pair
+  of 5 within 10). Coverage: 71.9 % of all admits (A 56.3 %, C 15.6 %), 76.8 % without the CPGE; every BTS and BUT has a figure.
+- **Module** `robustesse_echelle.py` (rm12), built right after the socle with its inputs and cells (`keep=`); `r12_echelle` /
+  `r12_detail` beside the warehouse. Red team `scripts/redteam_echelle.py` (EC1-EC10: own oracle of the ladder, own numpy
+  backfitting, own groups typed from the text, own Céreq and InserSup readings, 27 seeded bugs).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

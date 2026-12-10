@@ -683,7 +683,7 @@ def inputs(con, omega: dict, src: Path) -> dict | None:
     return inp
 
 
-def build(con, textes: Path | None, omega: dict, src: Path) -> dict:
+def build(con, textes: Path | None, omega: dict, src: Path, keep: dict | None = None) -> dict:
     """r11_socle (page figures) and r11_detail (zlib JSON) beside the warehouse; a missing input stores what lacks."""
     import zlib
     inp = inputs(con, omega, Path(src))
@@ -691,6 +691,8 @@ def build(con, textes: Path | None, omega: dict, src: Path) -> dict:
         res, detail = {"version": VERSION, "absent": True}, {}
     else:
         res, detail = compute(inp)
+    if keep is not None:                         # v12 3: the ladder's level A is this socle's cell
+        keep.update(inp=inp, detail=detail)
     blob = json.dumps(res, ensure_ascii=False, sort_keys=True)
     packed = zlib.compress(json.dumps(detail, ensure_ascii=False, sort_keys=True, default=list).encode(), 9)
     key = f"v11_{VERSION}"
