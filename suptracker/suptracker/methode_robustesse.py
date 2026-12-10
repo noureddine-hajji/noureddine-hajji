@@ -303,7 +303,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "passerelles entre métiers, afflux de diplômés, simulations par groupes et test sur le passé à l'origine 2012"),
                      ("9", "10 décembre 2026", "docs/robustesse/preenregistrement-v9.md",
                       "365fe26a82665037d38c5448bd256d4ea7154dda556e0909cd6fb765cbd4e4f4",
-                      "l'empreinte de « Les métiers en 2020 », la source du test sur le passé à l'origine 2012"))
+                      "l'empreinte de « Les métiers en 2020 », la source du test sur le passé à l'origine 2012"),
+                     ("10", "10 décembre 2026", "docs/robustesse/preenregistrement-v10.md",
+                      "cfe30c05fcbf3b0fa0a5ac42deb5db5e807185b1780564f753b95106e8cdae3d",
+                      "le module de demande avec les BMO 2016 à 2026 : origines glissantes 2016 à 2020, prévisions gelées en 2024"))
 
 
 def _ordered(d: dict | None) -> list:
