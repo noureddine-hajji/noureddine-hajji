@@ -231,11 +231,13 @@ class Resp:
 class Site:
     """An in-memory Parcoursup: blocks[(code, bac)] = page | "sans" | "panne"; every call is recorded."""
 
-    def __init__(self, blocks, closed=False):
-        self.blocks, self.closed, self.calls, self.headers = blocks, closed, [], {}
+    def __init__(self, blocks, closed=False, down=()):
+        self.blocks, self.closed, self.calls, self.headers, self.down = blocks, closed, [], {}, set(down)
 
     def get(self, url, params=None):
         self.calls.append((url, dict(params or {})))
+        if re.match(r"https://([^/]+)/", url).group(1) in self.down:     # a host closed between campaigns
+            return Resp(404, "Not Found")
         if self.closed:
             return Resp(200, "<!DOCTYPE html><html><head><title>Parcoursup</title></head><body>maintenance</body></html>")
         v = self.blocks.get((params["g_ta_cod_ff_pca"], int(params["i_tc_cod_ff_pca"])), "sans")
@@ -342,6 +344,20 @@ def harvester(F, pages: dict) -> list[str]:
             res = F.harvest(s, [str(i) for i in range(1000, 1040)], d2, 0, pause=0)
             if not (3 <= res["lues"] <= F.PROBES) or len(etat_of(d2)) != 40 or sum(x["status"] == "ok" for x in etat_of(d2).values()) != res["lues"]:
                 bad.append(f"budget: {res}")
+    # one host closed between campaigns (404), the other serving: the harvest reads from the one that serves (Codex)
+    for h in F.FICHE_HOSTS:
+        with tempfile.TemporaryDirectory() as tmp3:
+            d3 = Path(tmp3) / "p"
+            s = Site(site_blocks(pages), down={h})
+            res = F.harvest(s, order, d3, 60, pause=0)
+            et = etat_of(d3)
+            if res.get("status") != "open" or [et.get(c, {}).get("status") for c in order] != ["ok", "ok", "ok", "sans_bloc"] or len(rows_of(d3)) != 9:
+                bad.append(f"host {h} closed, the other serving: {res.get('status')}")
+    with tempfile.TemporaryDirectory() as tmp3:      # both closed: a closed site, nothing written
+        d3 = Path(tmp3) / "p"
+        res = F.harvest(Site(site_blocks(pages), down=set(F.FICHE_HOSTS)), order, d3, 60, pause=0)
+        if res.get("status") != "closed" or rows_of(d3) or etat_of(d3):
+            bad.append(f"both hosts closed: {res.get('status')}")
     # the queue: never read, failed, older year, then old readings; a fresh reading is not asked again
     now = datetime(2026, 12, 10, 12, tzinfo=timezone.utc)
     ts = lambda **k: (now - timedelta(**k)).strftime("%Y%m%d%H%M%S")  # noqa: E731
@@ -365,7 +381,7 @@ def harvester(F, pages: dict) -> list[str]:
 @check("PR3 the harvester on an in-memory site")
 def pr3(c):
     bad = harvester(c.F, samples())
-    return not bad, "; ".join(bad[:6]) or "closed site, missing block, one bac down, refused block, new year, budget, queue, hosts"
+    return not bad, "; ".join(bad[:6]) or "closed site, missing block, one bac down, refused block, new year, budget, one host closed, queue, hosts"
 
 
 # ------------------------------------------------------------------ PR4 the stored harvest
@@ -521,6 +537,7 @@ HARVEST_MUTANTS = [
     ("fresh readings asked again", "if r[\"status\"] not in done or r[\"lu_le\"] >= half:", "if r[\"status\"] not in done:"),
     ("no block read as a failure", "            return \"sans_bloc\", None", "            return \"echec\", \"x\""),
     ("an error page read as a block", "if r.status_code == 200 and \"<title>\" not in body[:600]:", "if r.status_code == 200:"),
+    ("a closed host ends the question", "            if len(refused) < len(set(hosts)):\n                continue\n", ""),
     ("another host", "PCA = \"https://{host}/Candidats", "PCA = \"https://www.{host}/Candidats"),
     ("a third parameter sent", "\"i_tc_cod_ff_pca\": str(bac)}", "\"i_tc_cod_ff_pca\": str(bac), \"typeBac\": \"0\"}"),
 ]

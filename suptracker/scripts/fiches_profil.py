@@ -45,10 +45,14 @@ def _now() -> str:
 
 def ask(http, cod: str, bac: int, pause: float, tries: int = 3):
     """One block: ("bloc", page) / ("sans_bloc", None) when the site says the fiche has none / ("echec", reason). A busy
-    server (429, 502-504) or a cut connection is asked again, a little later each time, on the fiches' other host too."""
-    wait, last = WAIT, "aucune réponse"
+    server (429, 502-504) or a cut connection is asked again, a little later each time, on the fiches' other host too.
+    Any other answer (a 404 between campaigns, an error page) sends the question to the other host at once: between
+    campaigns one host may be closed while the other still serves the fiches (rapports_live.fetch_fiche)."""
+    wait, last, hosts, refused = WAIT, "aucune réponse", (FICHE_HOSTS[-1], FICHE_HOSTS[0]), set()
     for i in range(tries):
-        host = FICHE_HOSTS[-1] if i % 2 == 0 else FICHE_HOSTS[0]
+        host = hosts[i % 2]
+        if host in refused:
+            host = hosts[(i + 1) % 2]
         time.sleep(pause)
         try:
             r = http.get(PCA.format(host=host), params={"g_ta_cod_ff_pca": cod, "i_tc_cod_ff_pca": str(bac)})
@@ -64,6 +68,9 @@ def ask(http, cod: str, bac: int, pause: float, tries: int = 3):
             return "sans_bloc", None
         last = f"réponse {r.status_code}"
         if r.status_code not in (429, 502, 503, 504):
+            refused.add(host)
+            if len(refused) < len(set(hosts)):
+                continue
             break
         time.sleep(wait)
         wait *= 3
