@@ -481,9 +481,9 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
     ("mr", "D verdict fixed", 'verdict = "Le niveau D est retenu." if d["accepte"] else "Le niveau D n\'est pas retenu."',
      'verdict = "Le niveau D est retenu."', {"EK8"}),
     ("mr", "exploratory not said", "Il est donc exploratoire.", "Il est donc confirmé.", {"EK8"}),
-    ("mr", "v13 not escaped", 'f"<tr><td data-label=\\"Diplôme\\">{esc(ECHELLE_CEREQ.get(p_[\'type\'], p_[\'type\']))}</td>"\n'
+    ("mr", "v13 not escaped", 'f"<tr><td data-label=\\"Diplôme\\">{esc(ECHELLE_CEREQ.get(q_[\'type\'], q_[\'type\']))}</td>"\n'
      '                        f"<td data-label=\\"Écart\\">',
-     'f"<tr><td data-label=\\"Diplôme\\">{ECHELLE_CEREQ.get(p_[\'type\'], p_[\'type\'])}</td>"\n'
+     'f"<tr><td data-label=\\"Diplôme\\">{ECHELLE_CEREQ.get(q_[\'type\'], q_[\'type\'])}</td>"\n'
      '                        f"<td data-label=\\"Écart\\">', {"EK8"}),
     ("mr", "one long sentence", "Le type d'école y joue le rôle de la \"\n               \"discipline.",
      "Le type d'école, qu'il s'agisse d'une école d'ingénieurs ou d'une école de commerce, publique ou \"\n               \"privée, grande ou petite, ancienne ou récente, y joue exactement le même rôle que la discipline dans le modèle.", {"EK8"}),

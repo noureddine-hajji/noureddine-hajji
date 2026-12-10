@@ -1086,8 +1086,8 @@ def echelle13_html() -> str:
         return "\n".join(out)
     t, cv = r["tests"], r["couverture"]
     out.append("<p>Trois choses changent. D'abord, le modèle du niveau C n'est plus refusé parce que ses fourchettes sont trop "
-               f"larges. Sa fourchette à 80 % doit contenir au moins {pct(R13.C_COUV80_MIN)} des valeurs publiées. Celle à 50 % "
-               f"doit en contenir au moins {pct(R13.C_COUV50_MIN)}. Il doit toujours se tromper moins que la médiane.</p>")
+               f"larges. Sa fourchette à 80 % doit contenir au moins {pct(R13.C_COUV80_MIN)} des valeurs publiées. La fourchette "
+               f"à 50 % doit en contenir au moins {pct(R13.C_COUV50_MIN)}. Il doit toujours se tromper moins que la médiane.</p>")
     out.append("<p>Ensuite, les écoles d'ingénieurs et de commerce forment une seule famille. Le type d'école y joue le rôle de la "
                "discipline.</p>")
     rows = []
@@ -1118,12 +1118,12 @@ def echelle13_html() -> str:
             out.append(f"<p>La fourchette d'un chiffre du niveau D s'étend de {fr(d['demi_largeur'], 0)} points de chaque côté. "
                        "Ce choix sera confirmé quand le Céreq publiera Génération 2021 par diplôme.</p>")
         prow = []
-        for p_ in d["paires"]:
-            prow.append(f"<tr><td data-label=\"Diplôme\">{esc(ECHELLE_CEREQ.get(p_['type'], p_['type']))}</td>"
-                        f"<td data-label=\"Écart\">{fr(p_['ecart']) + ' pts' if p_.get('ecart') is not None else '—'}</td>"
+        for q_ in d["paires"]:
+            prow.append(f"<tr><td data-label=\"Diplôme\">{esc(ECHELLE_CEREQ.get(q_['type'], q_['type']))}</td>"
+                        f"<td data-label=\"Écart\">{fr(q_['ecart']) + ' pts' if q_.get('ecart') is not None else '—'}</td>"
                         f"<td data-label=\"Écart médian des quatre autres\">"
-                        f"{fr(p_['delta_sans']) + ' pts' if p_.get('delta_sans') is not None else '—'}</td>"
-                        f"<td data-label=\"Reste\">{fr(p_['residu']) + ' pts' if p_.get('residu') is not None else '—'}</td></tr>")
+                        f"{fr(q_['delta_sans']) + ' pts' if q_.get('delta_sans') is not None else '—'}</td>"
+                        f"<td data-label=\"Reste\">{fr(q_['residu']) + ' pts' if q_.get('residu') is not None else '—'}</td></tr>")
         out.append("<div class=\"scroll\"><table class=\"stack\"><thead><tr class=\"stack-head\"><th>Diplôme</th><th>Écart</th>"
                    "<th>Écart médian des quatre autres</th><th>Reste</th></tr></thead><tbody>" + "".join(prow)
                    + "</tbody></table></div>")
