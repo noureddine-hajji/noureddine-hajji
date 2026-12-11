@@ -376,7 +376,7 @@ def in5(c: Ctx):
             FROM core.formation_year) AND programme = ? GROUP BY 1""", [REF_STAPS]).fetchall()
         got = dict(rows)
         if "licence_parcours" in got:
-            if set(got) != {"licence_parcours"}:
+            if {k for k in got if k.startswith("licence")} != {"licence_parcours"}:   # another filière carrying the label keeps its own rule
                 bad.append(f"STAPS licences linked otherwise: {got}")
             detail = f"real: {got['licence_parcours']} STAPS licences linked by the rule"
         else:

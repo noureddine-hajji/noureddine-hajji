@@ -88,7 +88,7 @@ def _build(con) -> dict:
     order = sorted(used, key=lambda k: (CA.sort_key(frows[k]["nom"]), frows[k]["nom"], k[0], k[1] or ""))
     pos = {k: i for i, k in enumerate(order)}
     metiers, base = [], [0] * len(order)
-    for r in cat["rows"]:
+    for r in sorted(cat["rows"], key=lambda r: (fold(r[6]), r[0])):   # the reading's own order of equal jobs: the page sorts by index
         mid, statut = r[0], r[7]
         fams = sorted(pos[k] for k in routes.get(mid, [])) if statut == "postbac" else []
         for i in fams:
