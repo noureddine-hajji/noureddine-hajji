@@ -938,6 +938,12 @@ def pick(hz: dict, order: tuple) -> tuple[int, int] | None:
     return None
 
 
+def bts_tag(ligne: dict) -> str:
+    """v19 2 (v17 2.10): the BTS type a formation's predictive law reads: its linked InserJeunes cell's own type (« cfa » for an
+    apprenticeship line, else « lycee »); no linked cell = « lycee »."""
+    return "cfa" if (ligne or {}).get("source") == "apprentissage" else "lycee"
+
+
 def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict, mweights: dict, ech: dict,
                    n: int = N_TIRAGES, seed: int = GRAINE) -> dict:
     """{cod: {"src", "h", ... "e1": draws, "sal": draws|None, "e1_pub", "sal_pub", "pred_e1", "pred_sal", "alt24"}} (v16 6)."""
@@ -1000,9 +1006,8 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
         own = c.get("lien") and not c.get("raison") and c.get("e1") is not None
         rec = {"fili": fili, "admis": f.get("admis") or 0}
         if fili == "BTS":
-            # v19 2 (v17 2.10): the predictive law is the one of the linked cell's own type (BTS cfa or BTS lycee)
             ln = (c.get("ligne") or {}) if own else {}
-            tag = "cfa" if ln.get("source") == "apprentissage" else "lycee"
+            tag = bts_tag(ln)
             pr = predictive(f"BTS {tag}", mij, 24)
             rec.update(echelle="bts", h=24, pred_e1=pr["e1"] if pr else None, type_predictif=f"BTS {tag}")
             units = set()

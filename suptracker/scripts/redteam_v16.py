@@ -102,6 +102,10 @@ def vk1(c: Ctx):
                       ('c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)', "the MDE reads the target promotions")):
         if need not in sc:
             bad.append(f"v16_chaine.py allows {why}")
+    for need, why in (('tag = bts_tag(ln)', "a BTS's type is not read from its linked cell (v19 2)"),
+                      ('pr = predictive(f"BTS {tag}", mij, 24)', "a BTS's predictive law is not its own type's (v19 2)")):
+        if need not in c.src["v"]:
+            bad.append(why)
     if re.search(r"^(import numpy|from numpy)", c.src["v"], re.M) or "np = _NumpyOnFirstUse()" not in c.src["v"]:
         bad.append("the v16 module imports NumPy when the site loads it")
     if c.src["v"] == SRC["v"].read_text() and c.src["mr"] == SRC["mr"].read_text():
@@ -516,7 +520,61 @@ def vk7(c: Ctx):
         bad.append(f"a T3 perturbation fails: {type(e).__name__}: {e}")
     finally:
         V._G.clear()
-    return not bad, "; ".join(bad) or "centile, display, ties, thresholds, mixture, Dirichlet"
+    # v19 1: a profile cell is (unit, promotion); a unit read by two formations still counts once per promotion.
+    # The Codex example: one unit with E1 10, 50, 90 over 2019-2021 gives three values and spread boundaries.
+    unit = {"kind": "but", "pid": "P9", "type": "Licence professionnelle", "diplome": "d9", "libelle": "L9", "uai": "U9"}
+    rows9 = [{"pid": "P9", "type": "Licence professionnelle", "diplome": "d9", "libelle": "L9", "uai": "U9", "t": t,
+              "unite": "S|P9|LP|d9|L9|s|R|U9", "discipli_lib": None, "tx_sortants_en_emploi_sal_fr_30": e,
+              "tx_sortants_en_emploi_stable_30": 100.0, "tx_sortants_en_emploi_non_sal_30": 0.0, "nb_sortants_30": 30}
+             for t, e in ((2019, 10.0), (2020, 50.0), (2021, 90.0))]
+    orig_ou = V.observed_units
+    try:
+        V.observed_units = lambda inp: {"111": unit, "222": dict(unit)}
+        pr9 = V.profils({"insersup": rows9, "inserjeunes": [{"t": 2019, "taux_emploi_24": 70.0}]}, {}, {2021: 100.0}, {})
+        p30 = (pr9.get("profils") or {}).get("30") or {}
+        if p30.get("valeurs") != 3 or p30.get("e1") != [10.0, 10.0, 90.0, 90.0]:
+            bad.append(f"profiles do not count every promotion once: {p30.get('valeurs')} values, {p30.get('e1')}")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"profiles fail on a crafted unit: {type(e).__name__}: {e}")
+    finally:
+        V.observed_units = orig_ou
+    # v19 2: a BTS's predictive type is its linked cell's own type
+    if V.bts_tag({"source": "apprentissage"}) != "cfa" or V.bts_tag({"source": "scolaire"}) != "lycee" or V.bts_tag({}) != "lycee":
+        bad.append("a BTS's predictive type is not its linked cell's (apprentissage = cfa, else lycee)")
+    # v19 3: the classes' input digest moves with the MonMaster weights and with the admits' composition
+    from suptracker import robustesse_echelle14 as E14
+
+    class FakeCon:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def execute(self, sql, *a):
+            rows = self.rows
+
+            class R:
+                def fetchall(self):
+                    return list(rows)
+            return R()
+    saved = (V.rows, V.master_weights, E14.detail)
+    with tempfile.TemporaryDirectory() as d9:
+        crafted_ipc(Path(d9))
+        try:
+            V.rows = lambda con: {"insersup": [], "inserjeunes": []}
+            E14.detail = lambda *a, **k: {}
+            mw = {("P1", "eco", "x"): 10.0}
+            V.master_weights = lambda con: dict(mw)
+            base = V.inputs_digest(FakeCon([("1", 2024, 30, 50, 30, 20, 10, 5, 1, 20)]), Path(d9))
+            mw[("P1", "eco", "x")] = 11.0
+            if V.inputs_digest(FakeCon([("1", 2024, 30, 50, 30, 20, 10, 5, 1, 20)]), Path(d9)) == base:
+                bad.append("the classes' input digest ignores the MonMaster weights")
+            mw[("P1", "eco", "x")] = 10.0
+            if V.inputs_digest(FakeCon([("1", 2024, 31, 50, 30, 20, 10, 5, 1, 20)]), Path(d9)) == base:
+                bad.append("the classes' input digest ignores the admits' composition")
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"the input digest fails on crafted inputs: {type(e).__name__}: {e}")
+        finally:
+            V.rows, V.master_weights, E14.detail = saved
+    return not bad, "; ".join(bad) or "centile, display, ties, thresholds, mixture, Dirichlet, every promotion, BTS type, input digest"
 
 
 # ------------------------------------------------------------------------------------------------------------------ VK8
@@ -533,7 +591,8 @@ def fake_files():
                       "par_source": {"1": 50, "2": 30, "3E": 8, "3D": 10}, "sans_classe": ["<b>x</b>", "123"]},
           "t3": {"perturbations": 5000, "meme_classe": 0.93, "deux_classes": 0.004, "reussi": True},
           "porte": {"couverture": 0.6006, "couverture_ok": True, "t4_ok": True, "t3_ok": True, "franchie": True}}
-    return {"profils": prof, "edm": edm, "resultat": res, "previsions": {"empreinte": "ab" * 32}, "classes": cl}
+    fautif = {"t3": {"meme_classe": 0.8243, "deux_classes": 0.0495}}
+    return {"profils": prof, "edm": edm, "resultat": res, "previsions": {"empreinte": "ab" * 32}, "classes": cl, "t3_fautif": fautif}
 
 
 @check("VK8 method page: sentences follow the files, pending without them, inconsistent verdict raises, escaped, <= 30 words")
@@ -547,7 +606,8 @@ def vk8(c: Ctx):
         t = text(h)
         for s in ("40,0 ; 52,5 ; 66,0 ; 74,0", "0,85 ; 0,95 ; 1,05 ; 1,18", "8,0 %", "Le test peut trancher", "raté",
                   "93 %", "0,4 %", "réussi", "franchie", "98 formations sur 100", "99 %", "plafonnées à « Dans la moyenne »",
-                  "Les 2 formations sans classe",
+                  "Les 2 formations sans classe", "mesuré avec le code fautif, donnait 82 %", "4,95 % à deux classes",
+                  "Il est remplacé par la mesure ci-dessous", "Le pré-enregistrement 19 corrige trois erreurs du code",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -627,6 +687,17 @@ def vk9(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------------------ VK10
 MUTANTS = [
+    ("v", "profile cell without its promotion", "vals.setdefault(h, {}).setdefault(key + (t,), (e1, w))",
+     "vals.setdefault(h, {}).setdefault(key, (e1, w))", {"VK7"}),
+    ("v", "CFA BTS reads the lycee type", 'return "cfa" if (ligne or {}).get("source") == "apprentissage" else "lycee"',
+     'return "lycee"', {"VK7"}),
+    ("v", "BTS predictive law fixed to lycee", 'pr = predictive(f"BTS {tag}", mij, 24)', 'pr = predictive("BTS lycee", mij, 24)',
+     {"VK1"}),
+    ("v", "digest without MonMaster weights",
+     "    h.update(json.dumps(sorted([list(k), v] for k, v in master_weights(con).items()), ensure_ascii=False).encode())\n", "",
+     {"VK7"}),
+    ("v", "digest without composition", 'for row in con.execute(COMPO_SQL + " ORDER BY 1, 2").fetchall():', "for row in []:",
+     {"VK7"}),
     ("v", "UAI out of the key", '"reg_nom",\n               "etablissement")', '"reg_nom")', {"VK3"}),
     ("v", "duplicate silently kept", 'raise ValueError(f"v16 4 / v17 1: two InserSup lines share the key {k}")', "pass", {"VK3"}),
     ("v", "E1 without stability", "return tx_sal * tx_stable / 100.0 + tx_ns", "return tx_sal + tx_ns", {"VK3"}),

@@ -1531,7 +1531,7 @@ des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les
     tf = st.get("t3_fautif")
     if tf:
         out += (f"<p>Un premier test T3, mesuré avec le code fautif, donnait {pct(tf['t3']['meme_classe'])} des formations dans "
-                f"la même classe et {fr(100 * tf['t3']['deux_classes'], 1)} % à deux classes ou plus. Il est remplacé par la mesure "
+                f"la même classe et {fr(100 * tf['t3']['deux_classes'], 2)} % à deux classes ou plus. Il est remplacé par la mesure "
                 f"ci-dessous (SHA-256 <code class=\"empreinte\">{esc(V16.EMPREINTE_T3_FAUTIF)}</code>).</p>")
     t = c["t3"]
     ok = t["reussi"]
