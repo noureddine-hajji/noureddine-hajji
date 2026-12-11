@@ -500,7 +500,15 @@ def cr11(c: Ctx):
         {J.series_access_sql('bg')}, {J.series_candidates_sql('bg')}, {J.series_access_sql('bt')}, {J.series_candidates_sql('bt')},
         {J.series_access_sql('bp')}, {J.series_candidates_sql('bp')}, fy.prop_tot_bg, fy.prop_tot_bt, fy.prop_tot_bp
         FROM core.formation_year fy WHERE fy.session = ?""", [L]).fetchall()}
-    bad, n_rep, n_est, n_majo = [], 0, 0, 0
+    # PR 2 (owner, 2026-12-11): the rate the formation's Parcoursup fiche publishes for the route comes first, read here from
+    # the stored rows with this check's own rule (rate printed, at least 20 candidates, the ministry's count within 5 %, and
+    # never where the ministry publishes no proposal to the route)
+    fiche = {}
+    if c.con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core' AND table_name = 'fiche_profil'").fetchone()[0]:
+        for cod, b, t, n, m in c.con.execute("SELECT cod_aff_form, bac, taux, candidats, ministere FROM core.fiche_profil WHERE annee = ?", [L]).fetchall():
+            if t is not None and n is not None and m is not None and n >= 20 and abs(n - m) <= 0.05 * max(n, m):
+                fiche[(cod, b)] = (t, n)
+    bad, n_rep, n_est, n_majo, n_fiche = [], 0, 0, 0, 0
     for cod, (abg, abt, abp, ebg, nbg, ebt, nbt, ebp, nbp, pbg, pbt, pbp) in sies.items():
         g = got.get(cod)
         if g is None:
@@ -509,7 +517,13 @@ def cr11(c: Ctx):
         mine = rep.get(cod, {}) if cod in reports else None
         for b, e, n, pr in (("bg", ebg, nbg, pbg), ("bt", ebt, nbt, pbt), ("bp", ebp, nbp, pbp)):
             x = g["bacs"][b]
-            if mine is not None:
+            if (cod, b) in fiche and pr != 0:
+                n_fiche += 1
+                if x != {"taux": fiche[(cod, b)][0], "source": "fiche", "n": fiche[(cod, b)][1]}:
+                    bad.append((cod, b, "fiche rate", x, fiche[(cod, b)]))
+            elif x.get("source") == "fiche":
+                bad.append((cod, b, "a fiche rate no usable row gives", x))
+            elif mine is not None:
                 n_rep += 1
                 if (cod, b) in masked:
                     want = None
@@ -549,7 +563,7 @@ def cr11(c: Ctx):
         if (m is None) != (want is None) or (m and (m["bac"], m["acceptes"], m["exaequo"]) != want[:3]) or (m and want[3] and m["libelle"] != want[3]):
             bad.append((cod, "majo", m, want))
         n_majo += m is not None
-    return n_rep > 0 and not bad, (f"{len(sies)} formations; {n_rep} report rates ({n_nodetail} reports print no line), {n_est} estimations, "
+    return n_rep > 0 and not bad, (f"{len(sies)} formations; {n_fiche} fiche rates, {n_rep} report rates ({n_nodetail} reports print no line), {n_est} estimations, "
                                    f"{n_majo} lines; differing {bad[:3]}")
 
 
