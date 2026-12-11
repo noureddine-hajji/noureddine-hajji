@@ -215,10 +215,24 @@ def reference(d: dict, p: dict) -> dict:
     def at(trend):
         return next((t for t in trend or [] if t["session"] == session), None)
 
-    def route():                                     # sprint A3: ONE bac figure, the route's estimated access (the zone's rate)
-        b = (d.get("bacs") or {}).get(p["serie"]) or {}       # ... after the report's own total for the route, when published
+    # PR 2 (owner, 2026-12-11): the student's own report line from 20 confirmed candidates, else the fiche's published
+    # rate of the route, else a weaker line, else the report's total of the route, last the estimates
+    def strong(x):
+        return bool(x) and x.get("taux") is not None and (x.get("confirmes") or 0) >= 20
+
+    def fiche():
+        f = (d.get("fiche_profil") or {}).get(p["serie"])
+        return {"kind": "publie", "source": "fiche", "taux": f["taux"]} if f and f.get("taux") is not None else None
+
+    def route_pub():
+        b = (d.get("bacs") or {}).get(p["serie"]) or {}
         if b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None:
             return {"kind": "publie", "source": "rapport_bac", "taux": b["taux"]}
+        return None
+
+    def route():                                     # sprint A3: ONE bac figure, the route's estimated access (the zone's rate)
+        if route_pub():                              # ... after the report's own total for the route, when published
+            return route_pub()
         v = at((series.get(p["serie"]) or {}).get("trend"))
         return {"kind": "serie", "source": "voie", "taux": v["acces"]} if v and v.get("acces") is not None else {"kind": "aucun"}
 
@@ -232,7 +246,15 @@ def reference(d: dict, p: dict) -> dict:
         dkey = dkey_of(p)
         if rp and rp["doublettes"].get("bg"):
             x = RP.pick(rp, dkey)
-            return {"kind": "publie", "source": "rapport", "taux": x["taux"]} if x else {"kind": "aucun"}
+            if strong(x):
+                return {"kind": "publie", "source": "rapport", "taux": x["taux"]}
+            if fiche():
+                return fiche()
+            if x:
+                return {"kind": "publie", "source": "rapport", "taux": x["taux"]}
+            return route_pub() or {"kind": "aucun"}
+        if fiche() or route_pub():
+            return fiche() or route_pub()
         e = SB.estimate(series.get("bg"), sem, dkey)
         if est_at(e) is not None:
             return {"kind": "estimation", "source": "semblables", "taux": est_at(e)}
@@ -241,6 +263,8 @@ def reference(d: dict, p: dict) -> dict:
             return {"kind": "estimation", "source": "national", "taux": est_at(e)}
         return route()
     v = VO.pick_voie(rp, p["serie"], p.get("voie"))
+    if not strong(v) and fiche():
+        return fiche()
     return {"kind": "publie", "source": "rapport", "taux": v["taux"]} if v else route()
 
 

@@ -150,7 +150,20 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
             return None
         b = report(cod)
         return b["session"] if b and (b["doublettes"].get("bg") or []) else None
-    return {c: {"doublette": dbl(types.get(c), c), "rapport": rapport(c), "semblable": semblable(c), "bg_table": bg_table(c)} for c in cods}
+    # PR 2 (owner, 2026-12-11): the fiche's PUBLISHED rate of the student's bac route (profil_officiel.route: usable rows of
+    # the latest campaign only), which the page puts after the student's own report line and before every estimate
+    from . import profil_officiel as PO
+    fiche = PO.route(con, cods, serie)
+    from . import carte as CA
+
+    def rapport_bac(cod):
+        """The route's total in the formation's own cross-checked report of the latest campaign (carte.bac_lines, the search
+        card's « taux d'accès de ce bac »): published, never the estimate, never a masked table."""
+        b = ((CA.bac_lines(con).get(cod) or {}).get("bacs") or {}).get(serie)
+        return {"taux": b["taux"], "n": b.get("n")} if b and b.get("source") == "rapport" and not b.get("masque") \
+            and b.get("taux") is not None else None
+    return {c: {"doublette": dbl(types.get(c), c), "rapport": rapport(c), "semblable": semblable(c), "bg_table": bg_table(c),
+                "fiche": fiche.get(c), "rapport_bac": rapport_bac(c)} for c in cods}
 
 
 def read_list(voeux: list[dict]) -> dict:

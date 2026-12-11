@@ -313,7 +313,8 @@ def _line_label(bac: str, libelle: str, dkey: str | None = None) -> str:
 
 def bac_lines(con) -> dict:
     """{code: {"bacs": {bac: {taux, source, n}}, "majo": {...} | None}} for the latest SIES campaign.
-    - Rate per bac: the formation's own report of that campaign (verified, cross-checked), en_position / confirmes over every
+    - Rate per bac: first the rate the formation's Parcoursup fiche publishes for the route (`source` "fiche", PR 2), else
+      the formation's own report of that campaign (verified, cross-checked), en_position / confirmes over every
       line of the bac (its "Autres" bucket included): published counts, the Parcoursup fiche's "taux d'accès" of that bac, for
       candidates in terminale in France; a masked table = no figure (`masque`). No report: the site's ESTIMATED access of the
       route (journey.series_access_sql, capped at 100), flagged `source` "estimation" and `fragile` below 20 candidates.
@@ -345,6 +346,10 @@ def _bac_lines(con) -> dict:
             masked = {(c, b) for c, b in con.execute(f"""SELECT m.cod_aff_form, m.bac FROM core.rapport_masque m
                       JOIN core.rapport r ON r.cod_aff_form = m.cod_aff_form AND r.session = m.session
                       WHERE m.session = ? {rec}""", [latest]).fetchall()}
+    # PR 2 (owner, 2026-12-11): the rate the formation's Parcoursup fiche PUBLISHES for the route comes first (usable rows
+    # only: printed, the ministry's candidates, at least 20), before the report's total and the estimate
+    from . import profil_officiel as PO
+    fiche = {b: PO.route(con, [r[0] for r in fy], b, latest) for b in BACS}
     out = {}
     for cod, abg, abt, abp, ebg, nbg, pbg, ebt, nbt, pbt, ebp, nbp, pbp in fy:
         acc, estim, cand = {"bg": abg, "bt": abt, "bp": abp}, {"bg": ebg, "bt": ebt, "bp": ebp}, {"bg": nbg, "bt": nbt, "bp": nbp}
@@ -352,7 +357,9 @@ def _bac_lines(con) -> dict:
         mine = rows.get(cod, {}) if cod in reports else None
         bacs = {}
         for b in BACS:
-            if (cod, b) in masked:
+            if cod in fiche[b]:
+                bacs[b] = {"taux": fiche[b][cod]["taux"], "source": "fiche", "n": fiche[b][cod]["candidats"]}
+            elif (cod, b) in masked:
                 bacs[b] = {"taux": None, "source": "rapport", "masque": True}
             elif mine is not None and mine.get(b):
                 c = sum(x[3] for x in mine[b])

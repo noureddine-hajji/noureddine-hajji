@@ -152,6 +152,18 @@ def of_codes(con, cods: list[str], annee: int | None = None) -> dict:
     return out
 
 
+def route(con, cods, serie: str, annee: int | None = None) -> dict:
+    """PR 2 (owner, 2026-12-11): {code: {"taux", "candidats", "annee"}} for the formations whose fiche publishes a USABLE
+    rate of the bac route `serie` (usable(): rate printed, candidates as the ministry counts them, at least MIN_CANDIDATS),
+    campaign `annee` (default: the latest). The rate is the fiche's, as printed (truncated), never recomputed. The page puts
+    it after the student's own report line and before the report's total of the route and every estimate."""
+    if serie not in BACS:
+        return {}
+    annee = config.YEARS[-1] if annee is None else annee
+    return {c: {"taux": r[serie]["taux"], "candidats": r[serie]["candidats"], "annee": annee}
+            for c, r in of_codes(con, list(cods), annee).items() if serie in r and usable(r[serie])}
+
+
 def niveaux(con, annee: int | None = None) -> dict:
     """Per bac, the share of the ministry's main-phase candidates of the campaign each source can answer, nearest first.
 

@@ -969,7 +969,8 @@ def formation(cod: str, session: int | None = None):
             "handicap": HA.for_formation(_con().cursor(), rec["cod_aff_form"]),
             "immersion": IMM.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # PR 2 of the audit (2026-11-23): the access rate of each bac route exactly as the search card shows it
-            "bacs": _bacs_block(rec)}
+            "bacs": _bacs_block(rec),
+            "fiche_profil": _fiche_profil_block(rec)}
 
 
 def _bacs_block(rec: dict) -> dict | None:
@@ -981,6 +982,15 @@ def _bacs_block(rec: dict) -> dict | None:
         return None
     e = CA.bac_lines(con).get(rec["cod_aff_form"])
     return e["bacs"] if e else None
+
+
+def _fiche_profil_block(rec: dict) -> dict | None:
+    """PR 2 (owner, 2026-12-11): per bac route, the rate the formation's Parcoursup fiche PUBLISHES for the lycéens of the
+    campaign (profil_officiel.route: only a usable row), on the page of THAT campaign only; None elsewhere."""
+    from . import profil_officiel as PO
+    con = _con().cursor()
+    out = {b: PO.route(con, [rec["cod_aff_form"]], b, rec["session"]).get(rec["cod_aff_form"]) for b in PO.BACS}
+    return out if any(out.values()) else None
 
 
 def _insertion_block(rec: dict) -> dict | None:

@@ -19,12 +19,21 @@ table yet.
       source, and NO page or route reads the table while the register says « prevu »
   FO6 mutation test: each seeded bug of the module (built in memory) is caught by FO1-FO4
   FO7 docs: README section, CLAUDE.md rule, test file and its CI duration
+  FO8 (PR 2) `route`: only the rows a page may put forward (rate printed, the ministry's candidates, at least 20), the
+      fiche's printed rate, the asked campaign; by hand on the crafted world, an independent reading of the real table
+  FO9 (PR 2, real data) served: `carte.bac_lines` reads the fiche first exactly where a usable row exists, `voeux.figures`
+      (Mes vœux, the search card, the one-page list) carries it and the report's total, /api/formation its own campaign's
+  FO10 (PR 2) ONE order on every page, in Node on the page's own functions against an own re-derivation over every
+      combination of sources: the student's line from 20 candidates, the fiche, a weaker line, the report's total, the
+      estimates last; who the fiche counts is said; 16 seeded bugs (page and module) are caught
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import math
+import json
+import re
 import sys
 import tempfile
 import time
@@ -467,6 +476,240 @@ def t6(c):
         if not caught:
             missed.append(name)
     return not missed, f"mutants caught {n - len([m for m in missed if 'anchor' not in m])}/{len(MUTANTS)}; missed {missed}"
+
+
+# ------------------------------------------------------------------ FO8-FO10 (PR 2): the fiche's rate served, one order of sources
+def own_route(con, bac: str, annee: int) -> dict:
+    """Independent reading: the rows a page may put forward (rate printed, both counts within 5 %, at least 20 candidates)."""
+    out = {}
+    for cod, n, t, m in con.execute("""SELECT cod_aff_form, candidats, taux, ministere FROM core.fiche_profil
+            WHERE annee = ? AND bac = ?""", [annee, bac]).fetchall():
+        if t is None or n is None or m is None or n < 20:
+            continue
+        if abs(n - m) <= 0.05 * max(n, m):
+            out[cod] = (t, n)
+    return out
+
+
+def fo8(c) -> list[str]:
+    bad = []
+    for name, con in [("crafted", c.con)] + ([("real", c.rcon)] if c.real else []):
+        for bac in ("bg", "bt", "bp"):
+            want = own_route(con, bac, 2025)
+            cods = [r[0] for r in con.execute("SELECT DISTINCT cod_aff_form FROM core.fiche_profil").fetchall()] + ["999999999"]
+            got = c.M.route(con, cods, bac, 2025)
+            if {k: (v["taux"], v["candidats"]) for k, v in got.items()} != want:
+                bad.append(f"{name} {bac}: route() gives {len(got)} rows for {len(want)}")
+            if any(v["annee"] != 2025 for v in got.values()):
+                bad.append(f"{name} {bac}: a row of another campaign")
+    exp = {"bg": {"101": 40, "102": 100, "103": 50}, "bt": {"101": 25, "103": 33, "104": 20}, "bp": {}}
+    for bac, w in exp.items():                       # by hand: 104 bg disagrees (its bt agrees), 105 has no ministry row, 106 is 2026's
+        g = {k: v["taux"] for k, v in c.M.route(c.con, ["101", "102", "103", "104", "105", "106"], bac, 2025).items()}
+        if g != w:
+            bad.append(f"crafted {bac}: {g} for {w} (by hand)")
+    g24 = {k: (v["taux"], v["annee"]) for k, v in c.M.route(c.con, ["101", "102"], "bg", 2024).items()}
+    if g24 != {"101": (42, 2024)}:                   # the asked campaign's own row (90 of 210), never the latest's
+        bad.append(f"crafted 2024: {g24}")
+    if c.M.route(c.con, ["101"], "xx", 2025) or c.M.route(c.con, [], "bg", 2025):
+        bad.append("an unknown bac or no code gives rows")
+    return bad
+
+
+@check("FO8 route(): only the rows a page may put forward, the fiche's printed rate, the asked campaign")
+def t8(c):
+    bad = fo8(c)
+    return not bad, "; ".join(bad[:4]) or "crafted by hand + an independent reading" + (" on the real table" if c.real else "")
+
+
+@check("FO9 served: bac_lines reads the fiche first; Mes vœux's and the search card's figures and the formation page carry it")
+def t9(c):
+    if not c.real:
+        return True, "real warehouse absent: skipped"
+    import duckdb
+    from suptracker import carte as CA
+    from suptracker import voeux as V
+    con = duckdb.connect(str(WAREHOUSE), read_only=True)
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    lines, bad, n = CA._bac_lines(con), [], 0
+    for bac in ("bg", "bt", "bp"):
+        want = own_route(con, bac, latest)
+        for cod, e in lines.items():
+            b = e["bacs"][bac]
+            if (b.get("source") == "fiche") != (cod in want):
+                bad.append(f"{cod} {bac}: source {b.get('source')}, usable fiche {cod in want}")
+            elif cod in want and (b["taux"], b["n"]) != want[cod]:
+                bad.append(f"{cod} {bac}: {b} for {want[cod]}")
+            n += cod in want
+        some = sorted(want)[:25] + sorted(set(lines) - set(want))[:15]
+        types = dict.fromkeys(some)
+        figs = V.figures(con, some, types, serie=bac, dkey="MATHS+SES" if bac == "bg" else None)
+        for cod in some:
+            f = figs[cod].get("fiche")
+            if (f is not None) != (cod in want) or (f and (f["taux"], f["candidats"], f["annee"]) != (*want[cod], latest)):
+                bad.append(f"figures {cod} {bac}: {f}")
+            rb, b = figs[cod].get("rapport_bac"), lines[cod]["bacs"][bac]
+            if (rb is not None) != (b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None):
+                bad.append(f"figures {cod} {bac}: rapport_bac {rb} for {b}")
+    api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    if '"fiche_profil": _fiche_profil_block(rec)' not in api or 'PO.route(con, [rec["cod_aff_form"]], b, rec["session"])' not in api:
+        bad.append("/api/formation does not serve the fiche's rows of the page's own campaign")
+    return not bad and n > 20000, f"{n} usable rows are bac_lines' « fiche » rows; {len(bad)} differences {bad[:3]}"
+
+
+def page_order(parts: dict, bg: bool) -> str:
+    """The owner's order (2026-12-11), re-derived: own line from 20 candidates, fiche, weaker line, report total, estimates."""
+    line, strong = parts.get("rapport"), False
+    if line:
+        strong = (line.get("confirmes") or 0) >= 20
+    if line and strong:
+        return "ligne"
+    if parts.get("fiche"):
+        return "fiche"
+    if line:
+        return "ligne"
+    if bg and parts.get("bg_table"):
+        return "rapport_bac" if parts.get("rapport_bac") else "dash"
+    if parts.get("rapport_bac"):
+        return "rapport_bac"
+    if bg:
+        return "semblable" if parts.get("semblable") else "national" if (parts.get("doublette") or {}).get("formation") else "none"
+    return "estimation"
+
+
+ORDER_PROG = r"""
+const cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const DBL_SEUIL = 20;
+const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
+const esc = (x) => String(x), fmt = (x) => String(x), pct1 = (x) => x + ' %', rpLabel = (x) => x;
+const estimTag = (t) => '<est>' + t + '</est>';
+const zeroPublieTxt = () => 'zero';
+__SRC__
+const tagOf = (h) => (h === null ? 'none' : /fiche Parcoursup/.test(h) ? 'fiche'
+  : /<est>/.test(h) ? (/formations semblables/.test(h) ? 'semblable' : /groupe national/.test(h) ? 'national' : 'estimation')
+  : /pas de ligne pour vos deux/.test(h) ? 'dash' : /rapport du jury/.test(h) ? 'rapport_bac' : /rapport public/.test(h) ? 'ligne' : 'other:' + h);
+process.stdout.write(JSON.stringify(cases.map(([v, bg]) => {
+  if (bg) { const p = dblParts(v); return [tagOf(p ? p.v + p.src : null), p ? p.v : null]; }
+  const h = vxVoieFigure({ status: 'ok', taux_acces_ens: 33.3, ...v }, { serie: 'bt', voie: 'sti2d' });
+  return [tagOf(h), h.split('<')[0]];
+})));
+"""
+
+
+def order_cases() -> list:
+    import itertools
+    line = {"taux": 37.5, "en_position": 30, "confirmes": 80, "session": 2025, "source": "doublette", "libelle": "A & B"}
+    weak = {**line, "taux": 21.1, "en_position": 4, "confirmes": 19}
+    edge = {**line, "taux": 45.0, "en_position": 9, "confirmes": 20}
+    out = []
+    for rap, fi, rb, tb, sem, nat, bg in itertools.product((None, line, weak, edge), (None, {"taux": 57, "candidats": 61, "annee": 2025}),
+                                                       (None, {"taux": 48.2, "n": 120}), (None, 2025), (None, {"taux": 44.4, "n_rapports": 5}),
+                                                       (None, {"taux": 30, "formation": {"taux": 52.5}}), (True, False)):
+        if rap and bg and not tb:
+            continue                                         # a pair line comes from the formation's own bac général table
+        out.append([{"rapport": rap, "fiche": fi, "rapport_bac": rb, "bg_table": tb if bg else None, "semblable": sem if bg else None,
+                     "doublette": nat if bg else None}, bg])
+    return out
+
+
+def js_order(js: str):
+    import shutil
+
+    import nodefile
+    exe = shutil.which("node")
+    if not exe:
+        return None
+    grab = lambda pat: re.search(pat, js, re.M | re.S).group(0)  # noqa: E731
+    src = "\n".join([grab(r"^const ligneForte = .*?$"), grab(r"^const FICHE_BAC = .*?$"), grab(r"^const ficheWho = .*?$"),
+                     grab(r"^const ficheSrc = .*?$"), grab(r"^function dblParts\(v\) \{.*?^\}"),
+                     grab(r"^function voieFigure\(r, prof\) \{.*?^\}"), grab(r"^function vxVoieFigure\(v, prof\) \{.*?^\}")])
+    cases = order_cases()
+    r = nodefile.run([exe, "-e", ORDER_PROG.replace("__SRC__", src)], input=json.dumps(cases), capture_output=True, text=True)
+    if r.returncode:
+        return r.stderr[-400:]
+    return cases, json.loads(r.stdout)
+
+
+def fo10(js: str) -> list[str]:
+    got = js_order(js)
+    if got is None:
+        return []
+    if isinstance(got, str):
+        return [got]
+    cases, res = got
+    bad, seen = [], set()
+    for (parts, bg), (tag, val) in zip(cases, res):
+        want = page_order(parts, bg)
+        seen.add((bg, want))
+        if tag != want:
+            bad.append(f"{'bg' if bg else 'bt'} {({k: bool(v) for k, v in parts.items()})}: {tag} for {want}")
+        if want == "fiche" and val != "57 %":
+            bad.append(f"the fiche's rate is not printed as published: {val}")
+    need = {(True, k) for k in ("ligne", "fiche", "rapport_bac", "dash", "semblable", "national", "none")} | \
+        {(False, k) for k in ("ligne", "fiche", "rapport_bac", "estimation")}
+    if need - seen:
+        bad.append(f"uncovered {sorted(need - seen)}")
+    for anchor in ("if (ligneForte(x)) return line();\n      if (fiche()) return fiche();\n      if (x) return line();",
+                   "if (fiche()) return fiche();\n    if (routePub()) return routePub();\n    const sem",
+                   "if (!ligneForte(v) && fiche()) return fiche();",
+                   "if (!ligneForte(pv) && ch.fiche) return {",
+                   "if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}${tag(\"publie\", \"fiche Parcoursup\")}`;",
+                   "fiche: (pr) => ficheSrc(pr, pr.serie),"):
+        if js.count(anchor) != 1:
+            bad.append(f"the order is not written as expected: {anchor[:50]!r} found {js.count(anchor)} times")
+    if "lycéens" not in js[js.index("const ficheWho"):js.index("const ficheSrc")] or "phase principale" not in re.search(r"^const ficheSrc = .*?$", js, re.M).group(0):
+        bad.append("the fiche figure does not say who it counts (lycéens, main phase)")
+    return bad
+
+
+JS_MUTANTS = [
+    ("fiche before a strong line (list)", "  if (!ligneForte(v.rapport) && v.fiche) return fp();", "  if (v.fiche) return fp();"),
+    ("fiche never read (list)", "  if (!ligneForte(v.rapport) && v.fiche) return fp();", "  if (false) return fp();"),
+    ("every line strong", "(x.confirmes || 0) >= DBL_SEUIL;", "(x.confirmes || 0) >= 0;"),
+    ("threshold above 20", "(x.confirmes || 0) >= DBL_SEUIL;", "(x.confirmes || 0) > DBL_SEUIL;"),
+    ("estimate before the report total (bg)", "  if (v.rapport_bac) return { v: pct1(v.rapport_bac.taux), kind: \"publie\", source: \"rapport_bac\", src: `<div class=\"estim\">publié · rapport du jury ·",
+     "  if (false) return { v: pct1(v.rapport_bac.taux), kind: \"publie\", source: \"rapport_bac\", src: `<div class=\"estim\">publié · rapport du jury ·"),
+    ("own table without the line hides the total", "  if (v.bg_table && v.rapport_bac) return {", "  if (false) return {"),
+    ("fiche before a strong line (bac techno)", "  if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}<div", "  if (v.fiche) return `${pct1(v.fiche.taux)}<div"),
+    ("fiche never read (bac techno)", "  if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}<div", "  if (false) return `${pct1(v.fiche.taux)}<div"),
+    ("estimate before the report total (bac techno)", "  if (!v.rapport && v.rapport_bac) return `${pct1(v.rapport_bac.taux)}<div", "  if (false) return `${pct1(v.rapport_bac.taux)}<div"),
+    ("the fiche's rate rounded away", "const fp = () => ({ v: pct1(v.fiche.taux),", "const fp = () => ({ v: pct1(v.fiche.taux + 1),"),
+    ("formation page: fiche before a strong line", "if (ligneForte(x)) return line();\n      if (fiche()) return fiche();", "if (fiche()) return fiche();\n      if (ligneForte(x)) return line();"),
+    ("search card: fiche before a strong line", "if (!ligneForte(pv) && ch.fiche) return {", "if (ch.fiche) return {"),
+    ("who is counted not said", ", phase principale (${fmt(fp.candidats)} candidats)`;", " (${fmt(fp.candidats)} candidats)`;"),
+]
+PY_MUTANTS = [
+    ("route: any row", "if serie in r and usable(r[serie])}", "if serie in r}"),
+    ("route: another bac's row", 'c: {"taux": r[serie]["taux"], "candidats": r[serie]["candidats"], "annee": annee}',
+     'c: {"taux": r["bg"]["taux"], "candidats": r[serie]["candidats"], "annee": annee}'),
+    ("route: the latest campaign whatever is asked", "for c, r in of_codes(con, list(cods), annee).items()", "for c, r in of_codes(con, list(cods), None).items()"),
+]
+
+
+@check("FO10 one order on every page: own line from 20 candidates, fiche, weaker line, report total, estimates; mutants caught")
+def t10(c):
+    js = (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
+    if js_order(js) is None:
+        return True, "node not installed"
+    bad = fo10(js)
+    missed = []
+    for name, old, new in JS_MUTANTS:
+        if js.count(old) != 1:
+            missed.append(f"{name}: anchor found {js.count(old)} times")
+        elif not fo10(js.replace(old, new)):
+            missed.append(name)
+    src = (ROOT / "suptracker" / "profil_officiel.py").read_text(encoding="utf-8")
+    for name, old, new in PY_MUTANTS:
+        if src.count(old) != 1:
+            missed.append(f"{name}: anchor found {src.count(old)} times")
+            continue
+        try:
+            caught = bool(fo8(Ctx(False, module(src.replace(old, new)))))
+        except Exception:  # noqa: BLE001
+            caught = True
+        if not caught:
+            missed.append(name)
+    return not bad and not missed, f"{len(order_cases())} combinations; {len(JS_MUTANTS) + len(PY_MUTANTS)} mutants, missed {missed}; {bad[:3]}"
+
 
 
 # ------------------------------------------------------------------ FO7 docs
