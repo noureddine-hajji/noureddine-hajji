@@ -1319,6 +1319,15 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   kept when the half-width <= 12; BPJEPS = INJEP IDJEPS 2025 (employment x permanent + self-employed). Workbooks read by exact
   labels (a mismatch = no figure, said). Measured: 682 prépas + 79 BPJEPS, 29,390 admits. PASS, Culture: set aside (no public
   figure). Red team `redteam_echelle14.py` (EL1-EL9).
+- **Test T4, pre-registration v15 (owner, 2026-12-11: « oui, lance l'étape 2 »).** `robustesse_t4.py` (t4-0) = CDC module 3.6,
+  public version: employment rate at 6/12/18 months (InserSup salaried in France + self-employed, single promotions, >= 20 leavers;
+  InserJeunes BTS 6/12), logit ridge mean + year shock + formation and formation x promotion effects by moments, normal law, 2,000
+  draws. Competitors: last published rate, diploma-type mean (laws = their own errors on the previous transition), the reference on
+  ranks only. Files written ONCE by scripts, in order: `edm-t4.json` (MDE 2.76 %, `EMPREINTE_EDM`), `t4-resultat.json`
+  (retrospective 2023-2024, EXPLORATORY, « raté »: +1.3 % then +5.2 % over the last rate; BTS cumuls overlap), `t4-previsions-2025.json`
+  (confirmatory, 21 MB, `EMPREINTE_PREVISIONS`, out of the Vercel bundle, judged with seed 2028 when promotion 2025 is published).
+  The build estimates nothing; the method page reads the files. Gap said: a lycée BTS's « NSF » digits 4-6 of MEFSTAT11 are not
+  the NSF group (7-9). `vercel_ignore.sh` reads the deployed commit's ignore rules. Red team `redteam_t4.py` (IT1-IT9).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank

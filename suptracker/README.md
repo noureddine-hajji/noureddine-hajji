@@ -4720,6 +4720,31 @@ are, and version 13's ladder is read as stored. SHADOW: only the method page rea
   team `scripts/redteam_echelle14.py` (EL1-EL9: own cell scan of the four workbooks and 7 hostile copies, own interval oracle, own
   title rules, own ladder oracle, every E re-derived on real data from an own SQL of the national InserSup rows, 25 seeded bugs).
 
+### Short-term insertion model and test T4, version 15 (pre-registration v15, 2026-12-11)
+
+Step 2 of the specification (revision 109): the public version of module 3.6 forecasts each formation's employment rate at
+6, 12 and 18 months, and test T4 compares it with the last published rate and the diploma-type mean.
+
+- **Model** (`suptracker/robustesse_t4.py`, t4-0): logit scale; a ridge mean (type unpenalised; discipline, establishment,
+  region penalised, lambda chosen by leaving out the last training promotion); a year shock per type; a formation effect and a
+  formation x promotion effect estimated by moments; a normal predictive law, 2,000 draws (seed 2027). Sources: InserSup
+  (salaried in France + self-employed, single-promotion rows, >= 20 leavers) and InserJeunes BTS (lycées and CFA).
+- **Competitors**: the last published rate and the diploma-type mean, each with a law made of its own errors on the previous
+  transition; the published reference compared on ranks only (Spearman), on the cells the socle links to a Parcoursup formation.
+- **Order, frozen**: the text and its digest; then the minimum detectable effect on the 2022 transition (`scripts/t4_edm.py`,
+  `edm-t4.json`, 2.76 %, digest in `EMPREINTE_EDM`); then the retrospective test run ONCE (`scripts/t4_essai.py`,
+  `t4-resultat.json`); then the confirmatory laws of promotion 2025 frozen (`scripts/t4_previsions.py`,
+  `t4-previsions-2025.json`, 26,565 cells, digest in `EMPREINTE_PREVISIONS`, kept out of the Vercel bundle: 21 MB).
+- **Retrospective result (exploratory)**: « raté ». 2023: +1.3 % over the last published rate, 5th percentile -1.3 % (InserSup
+  +14.6 %, BTS -20.0 %: two successive BTS cumuls share a year of leavers); 2024: +5.2 %, 5th percentile +3.4 %. Over the
+  type mean +25 % and +32 %. Intervals too wide (80 % intervals hold 82-85 %). Ranks: 0.90 / 0.87 vs the reference's 0.68 / 0.57.
+- **Gap said on the page**: the text reads a lycée BTS's discipline in digits 4-6 of its MEFSTAT11 code, which is not the NSF
+  group (digits 7-9); the model followed the text.
+- The build estimates nothing; the method page reads the two small files and prints the forecasts' digest. Red team
+  `scripts/redteam_t4.py` (IT1-IT9; IT8 reproduces the three files on the same cells, `EMPREINTE_CELLULES`).
+- `vercel_ignore.sh` now reads the ignore rules of the commit being deployed (`git show "$head:…"`), so that red team VI4
+  replays each past push with its own rules.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

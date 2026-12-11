@@ -57,9 +57,9 @@ def check(name):
 
 
 class Ctx:
-    def __init__(self, db: Path, real: bool, browser: bool):
+    def __init__(self, db: Path, real: bool, browser: bool, part: tuple | None = None):
         import duckdb
-        self.db, self.real, self.browser = Path(db), real, browser
+        self.db, self.real, self.browser, self.part = Path(db), real, browser, part
         self.con = duckdb.connect(str(db), read_only=True)
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
         self.src = (ROOT / "suptracker" / "jpo.py").read_text()
@@ -575,6 +575,17 @@ MUTANTS = [
 ]
 
 
+def mutants_of(part: tuple | None) -> list:
+    """The mutants of part (i, n) of n, None = all. The costly ones (a Python mutant read by PO1-PO3 rebuilds the whole agenda) and
+    the others are each dealt in turn, so every part gets its share of both; every mutant is in exactly one part."""
+    if part is None:
+        return list(MUTANTS)
+    i, n = part
+    costly = [m for m in MUTANTS if m[0] == "py" and m[1] in ("PO1", "PO2", "PO3")]
+    cheap = [m for m in MUTANTS if m not in costly]
+    return [m for k, m in enumerate(costly) if k % n == i - 1] + [m for k, m in enumerate(cheap) if k % n == i - 1]
+
+
 @check("PO7 mutation test: every seeded bug is caught by PO1-PO5")
 def po7(c: Ctx):
     by = {fn.check_name.split()[0]: fn for fn in CHECKS}
@@ -584,7 +595,8 @@ def po7(c: Ctx):
     import importlib.util
     missed, skipped = [], []
     dated = bool(c.agenda()["evenements"])
-    for kind, target, name, old, new in MUTANTS:
+    mutants = mutants_of(c.part)
+    for kind, target, name, old, new in mutants:
         if kind == "py" and target in ("PO2", "PO3") and not dated:
             skipped.append(name)                  # a warehouse with no open day (the synthetic fixture): these need real dates
             continue
@@ -613,7 +625,7 @@ def po7(c: Ctx):
             missed.append(name)
     if c.real and skipped:
         missed += skipped                        # on the real warehouse every mutant must run
-    return not missed, f"{len(MUTANTS) - len(missed) - len(skipped)}/{len(MUTANTS) - len(skipped)} caught; skipped (no open day here) {len(skipped)}; missed {missed}"
+    return not missed, f"{len(mutants) - len(missed) - len(skipped)}/{len(mutants) - len(skipped)} caught (part {c.part}); skipped (no open day here) {len(skipped)}; missed {missed}"
 
 
 # ------------------------------------------------------------------ PO8
@@ -637,8 +649,13 @@ def po8(c: Ctx):
     css = (ROOT / "suptracker" / "static" / "style.css").read_text()
     if not re.search(r"(?m)^\.jpo-list li \{[^}]*overflow-wrap: anywhere", css):
         bad.append("a long address in a remark can push the page sideways (.jpo-list li needs overflow-wrap: anywhere)")
-    if not (ROOT / "tests" / "test_portes.py").exists() or '"tests/test_portes.py"' not in (ROOT / "tests" / "durations.json").read_text():
+    dur = (ROOT / "tests" / "durations.json").read_text()
+    if any(not (ROOT / "tests" / f).exists() or f'"tests/{f}"' not in dur
+           for f in ("test_portes.py", "test_portes_mutants_1.py", "test_portes_mutants_2.py")):
         bad.append("test file / CI duration")
+    parts = mutants_of((1, 2)) + mutants_of((2, 2))
+    if sorted(map(repr, parts)) != sorted(map(repr, MUTANTS)) or abs(len(mutants_of((1, 2))) - len(mutants_of((2, 2)))) > 1:
+        bad.append("PO7 parts: every mutant in exactly one part, parts of equal size")
     if "## Portes ouvertes et webinaires de ma liste (owner, 2026-11-27, PR 16)" not in (ROOT / "README.md").read_text():
         bad.append("README section")
     if "**Portes ouvertes de ma liste et près de chez moi (owner, 2026-11-27, PR 16).**" not in (REPO / "CLAUDE.md").read_text():
@@ -646,8 +663,10 @@ def po8(c: Ctx):
     return not bad, f"problems {bad}"
 
 
-def run(db: Path, real: bool = False, browser: bool = False, checks: set | None = None) -> list[dict]:
-    c = Ctx(db, real, browser)
+def run(db: Path, real: bool = False, browser: bool = False, checks: set | None = None, part: tuple | None = None) -> list[dict]:
+    """part = (i, n): PO7 runs only part i of n of the mutants (tests/test_portes_mutants_{1,2}.py: on the real warehouse every
+    mutant that rebuilds the agenda costs ~3 minutes, and the whole test made one 45-minute CI shard)."""
+    c = Ctx(db, real, browser, part)
     out = []
     for fn in CHECKS:
         if checks and fn.check_name.split()[0] not in checks:

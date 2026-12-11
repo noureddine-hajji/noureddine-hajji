@@ -25,6 +25,7 @@ from . import robustesse_echelle14 as R14
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
 from . import robustesse_t1 as T1
+from . import robustesse_t4 as T4
 from . import robustesse_v8 as V8
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
@@ -322,7 +323,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "l'échelle jusqu'à toutes les formations, choisie après la version 12 (exploratoire)"),
                      ("14", "11 décembre 2026", "docs/robustesse/preenregistrement-v14.md",
                       "f1f565f8cc79570d56c897f5003871552c8b617620f9eac071a9293ebb4c9c01",
-                      "les prépas et le BPJEPS par des chiffres publiés enchaînés (exploratoire)"))
+                      "les prépas et le BPJEPS par des chiffres publiés enchaînés (exploratoire)"),
+                     ("15", "11 décembre 2026", "docs/robustesse/preenregistrement-v15.md",
+                      "f41fbe388946a4a6b30497e2061d631584d23a4f21b7013ca69f23629088d492",
+                      "le modèle d'insertion à court terme et le test T4 (rétrospectif exploratoire, prévisions 2025 gelées)"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1407,6 +1411,95 @@ règle de succès.</p>"""
     return out
 
 
+# test T4 (pre-registration v15): the short-term insertion model against the last published rate and the diploma-type mean; the
+# sentences follow the files (scripts/t4_edm.py, t4_essai.py, t4_previsions.py); the 21 MB forecasts are printed by their digest only
+T4_SOURCES = {"insersup": "Université et écoles (InserSup)", "inserjeunes": "BTS (InserJeunes)"}
+
+
+def _t4_gain(g: dict) -> str:
+    return f"{fr(100 * g['gain'], 1)} % (au moins {fr(100 * g['p5'], 1)} % dans 95 % des tirages)"
+
+
+def _t4_cov(c: dict, nominal: int) -> str:
+    verdict = "juste" if c["non_rejetee"] else ("trop large" if c["couverture"] > nominal / 100 else "trop étroite")
+    return f"{pct(c['couverture'])} pour {nominal} % attendus : fourchette {verdict}"
+
+
+def t4_html() -> str:
+    st = T4.stored()
+    out = """<h4>Prévoir l'insertion de la promotion suivante : le test T4</h4>
+<p>Le cahier des charges demande un modèle qui prévoit le taux d'emploi des sortants de chaque formation, à 6, 12 et 18 mois.
+Le pré-enregistrement 15 le compare à deux concurrents simples.</p>
+<ul><li>Le <strong>dernier taux publié</strong> de la formation : c'est le plus difficile à battre.</li>
+<li>La <strong>moyenne du type de diplôme</strong>.</li></ul>
+<p>Le modèle tient compte de la formation, de sa discipline, de son établissement, de sa région et des écarts d'une année à
+l'autre. Il ne connaît ni les tensions du marché du travail ni le profil des admis.</p>"""
+    e = st["edm"]
+    if not e:
+        return out + "<p>L'effet minimal détectable du test est en cours de calcul : il sera publié ici avant le résultat.</p>"
+    seuil = fr(100 * T4.EDM_MAX, 0) + " %"
+    out += f"""<p>Effet minimal détectable, calculé avant le test sur la promotion 2022 : {_gain(e['edm'])}. Il ne dépasse
+{"pas " if not e["non_concluant"] else ""}{seuil} : le test {"peut" if not e["non_concluant"] else "ne peut pas"} trancher.</p>"""
+    r = st["resultat"]
+    if not r:
+        out += "<p>Le résultat du test sur le passé n'est pas encore calculé : il sera publié ici.</p>"
+    else:
+        v = r["verdict"]
+        if v not in ("réussi", "raté", "non concluant") or (e["non_concluant"] and v != "non concluant"):
+            raise ValueError(f"T4: verdict {v!r} disagrees with the published minimum detectable effect")
+        ok = all(a["reussie"] for a in r["annees"])
+        if (v == "réussi") != (ok and not e["non_concluant"]):
+            raise ValueError("T4: verdict disagrees with the years")
+        rows = []
+        for a in r["annees"]:
+            vis = esc(str(a["visees"]["insersup"]))
+            rows.append(f'<tr><th scope="row" data-label="Promotion prévue">{vis}</th>'
+                        f'<td data-label="Contre le dernier taux publié">{_t4_gain(a["C1"])}</td>'
+                        f'<td data-label="Contre la moyenne du type">{_t4_gain(a["C2"])}</td>'
+                        f'<td data-label="Année réussie">{"oui" if a["reussie"] else "non"}</td></tr>')
+        out += f"""<p>Le test sur le passé prévoit la promotion 2023 avec les promotions 2019 à 2022, puis la promotion 2024 avec 2019 à
+2023. Il est <strong>exploratoire</strong> : ces promotions avaient déjà été lues pour le socle.</p>
+<p>Résultat : <strong>{esc(v)}</strong>. Il faut battre les deux concurrents deux années de suite, sans doute possible.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Promotion prévue</th>
+<th scope="col">Contre le dernier taux publié</th><th scope="col">Contre la moyenne du type</th><th scope="col">Année réussie</th>
+</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<p>Un gain positif veut dire que le modèle se trompe moins que le concurrent, mesuré par le score CRPS.</p>"""
+        det = []
+        for a in r["annees"]:
+            for src, nom in T4_SOURCES.items():
+                d = a["detail"].get(src)
+                if d:
+                    det.append(f'<tr><th scope="row" data-label="Promotion">{esc(str(a["visees"][src]))}</th>'
+                               f'<td data-label="Source">{esc(nom)}</td><td data-label="Cellules">{nb(d["cellules"])}</td>'
+                               f'<td data-label="Contre le dernier taux">{fr(100 * d["gain_C1"], 1)} %</td>'
+                               f'<td data-label="Contre la moyenne du type">{fr(100 * d["gain_C2"], 1)} %</td></tr>')
+        cal = "".join(f"<li>Promotion {esc(str(a['visees']['insersup']))} : {_t4_cov(a['in50'], 50)} ; "
+                      f"{_t4_cov(a['in80'], 80)}.</li>" for a in r["annees"])
+        rg = [a["rangs"] for a in r["annees"] if a["rangs"].get("calcule")]
+        rangs = "".join(f"<li>Promotion {esc(str(a['visees']['insersup']))}, {nb(a['rangs']['cellules'])} cellules : le modèle "
+                        f"{fr(a['rangs']['spearman_modele'], 2)}, le modèle publié {fr(a['rangs']['spearman_reference'], 2)}.</li>"
+                        for a in r["annees"] if a["rangs"].get("calcule"))
+        out += f"""<details class="more-card"><summary>Le détail par source, les fourchettes et l'ordre des formations</summary>
+<p>Par source, sans verdict. Les cumuls de BTS se recouvrent : deux cumuls successifs partagent une année de sortants, ce qui aide
+le dernier taux publié.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Promotion</th><th scope="col">Source</th>
+<th scope="col">Cellules</th><th scope="col">Contre le dernier taux</th><th scope="col">Contre la moyenne du type</th></tr></thead>
+<tbody>{"".join(det)}</tbody></table></div>
+<p>Un écart au texte, trouvé après coup : pour les BTS de lycée, le texte lit la discipline aux chiffres 4 à 6 du code de
+formation. Le groupe NSF y est aux chiffres 7 à 9. Le modèle a suivi le texte.</p>
+<p>Justesse des fourchettes du modèle :</p><ul>{cal}</ul>
+{"<p>Ordre des formations, corrélation de rang avec le taux réalisé, sur les formations reliées au modèle publié :</p><ul>" + rangs + "</ul>" if rg else "<p>Trop peu de formations sont reliées au modèle publié pour comparer l'ordre.</p>"}
+</details>"""
+    pv = st["previsions"]
+    if not pv:
+        out += "<p>Les prévisions de la promotion suivante ne sont pas encore gelées : elles seront publiées ici avec leur empreinte.</p>"
+    else:
+        out += f"""<p>Le test qui compte est confirmatoire. Les prévisions de la promotion {esc(str(pv["visees"]["insersup"]))} sont
+gelées dans <code class="empreinte">{esc(T4.PREVISIONS_JSON)}</code> (SHA-256 <code class="empreinte">{esc(pv["empreinte"])}</code>).</p>
+<p>Elles seront jugées quand le ministère publiera cette promotion, avec les mêmes règles.</p>"""
+    return out
+
+
 # backtest at the origin 2012 (pre-registration v8 section 4, v9), EXPLORATORY: the published effect, then the test and the
 # pooled 2012 + 2015 bootstrap; sentences follow the files (scripts/t1o_edm.py, scripts/t1o_essai.py), numpy stays off the site
 T1O_NOMS = {"tendance": "la tendance depuis 2004 prolongée", "metiers2020": "« Les métiers en 2020 » seul",
@@ -1586,6 +1679,7 @@ et l'IA n'en est pas la seule cause.</p>
 {t1p_html()}
 {t1o_html()}
 {t1r_html()}
+{t4_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
