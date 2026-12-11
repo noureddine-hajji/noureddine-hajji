@@ -1659,7 +1659,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (`interetsChoix`); jobs grouped by ticked interests carried (3, then 2, then 1), 8 shown then folded; families the same, general
   ones under « Des voies qui mènent à beaucoup de métiers »; a family opens the search (shared-search address) and its diploma page.
   `interetsLire` = twin of `interets.lire`: the answer serves its jobs by (title, id) and the page sorts equal jobs by INDEX. No
-  percentage, no advice, one parameter-less request, no event. Red team IN8-IN11 (IN11 browser, in `browser_nightly.SUITE`).
+  percentage, no advice, one parameter-less request, no event. The click handler lives on the page's own section (`#int-form`), never on `#view`, which outlives every visit (Codex). Red team IN8-IN11 (IN11 browser, in `browser_nightly.SUITE`).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
