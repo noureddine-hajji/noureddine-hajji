@@ -1,0 +1,14 @@
+{
+ "status": "open",
+ "checked_at": "20261211005154",
+ "lues": 9339,
+ "total": 26509,
+ "annee": 2025,
+ "by_status": {
+  "ok": 8713,
+  "retry": 328,
+  "sans_bloc": 271,
+  "rejetee": 27,
+  "todo": 17170
+ }
+}
