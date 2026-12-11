@@ -558,6 +558,7 @@ def vk7(c: Ctx):
                     return list(rows)
             return R()
     saved = (V.rows, V.master_weights, E14.detail)
+    REGLES0 = V.REGLES_CLASSES
     with tempfile.TemporaryDirectory() as d9:
         crafted_ipc(Path(d9))
         try:
@@ -572,10 +573,14 @@ def vk7(c: Ctx):
             mw[("P1", "eco", "x")] = 10.0
             if V.inputs_digest(FakeCon([("1", 2024, 31, 50, 30, 20, 10, 5, 1, 20)]), Path(d9)) == base:
                 bad.append("the classes' input digest ignores the admits' composition")
+            V.REGLES_CLASSES = "autre"
+            if V.inputs_digest(FakeCon([("1", 2024, 30, 50, 30, 20, 10, 5, 1, 20)]), Path(d9)) == base:
+                bad.append("the classes' input digest ignores the rules' version")
         except Exception as e:  # noqa: BLE001
             bad.append(f"the input digest fails on crafted inputs: {type(e).__name__}: {e}")
         finally:
             V.rows, V.master_weights, E14.detail = saved
+            V.REGLES_CLASSES = REGLES0
     # v20 1: a composition is read only where the fitted cells identify it
     rows_x = [{"t": 2024, "x": (0.1,) * 5}, {"t": 2025, "x": (0.2,) * 5}]
     if V.sans_x(rows_x, [{"x": None}, {"x": (0.0,) * 5}]) != rows_x or \

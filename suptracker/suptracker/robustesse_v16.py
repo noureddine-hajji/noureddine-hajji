@@ -1414,12 +1414,16 @@ def build_models(con, src: Path) -> dict:
             "salaire": fit(cs), "cells_e1": ce, "cells_sal": cs}
 
 
+# The pre-registration whose rules the classes follow: a rule change makes the stored classes stale, like a data change
+REGLES_CLASSES = "v20"
+
+
 def inputs_digest(con, src: Path) -> str:
     """SHA-256 of what the classes read: the cells, the MonMaster weights and the admits' composition (v19 3), the IPC file,
     the ladder's v14 detail and the profiles file."""
     from suptracker import robustesse_echelle14 as E14
     r = rows(con)
-    h = hashlib.sha256()
+    h = hashlib.sha256(REGLES_CLASSES.encode())
     for k in ("insersup", "inserjeunes"):
         for d in r[k]:
             h.update(json.dumps(d, sort_keys=True, ensure_ascii=False, default=str).encode())
