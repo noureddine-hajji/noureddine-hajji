@@ -4761,6 +4761,29 @@ changes. It fixes:
 - every formation classed, prépas included (owner's decision, a gap to the cahier des charges said in the journal des écarts);
 - the priors table with its three blocking prior predictive checks, the gate to version 2 and the withdrawal rule.
 
+### The version 16 chain in shadow (pre-registrations v16 and v17, 2026-12-11)
+
+`suptracker/robustesse_v16.py` (rm16) applies v16, with the precisions frozen by `preenregistrement-v17.md` BEFORE any calculation
+(the InserSup key gains the UAI: v16's key left 125 rows of multi-site establishments ambiguous, which v16 says stops the
+calculation). Nothing a student reads changes; only the method page prints it (right after T4).
+
+- **Model 3.6 corrected**, estimated per source and outcome (InserSup E1, InserJeunes E1 at the BTS scale, the nominal log
+  salary): a ridge mean, the year shocks, a formation effect plus an AR(1) process across promotions and horizons, hyperparameters
+  at the posterior mode (priors Beta(8, 2) and half-normal(1), Nelder-Mead written in NumPy: no SciPy).
+- **Classement version 1**: E1 (0.60) and the salary over the frozen threshold in constant 2021 euros (0.40), ELECTRE Tri-B
+  pessimistic with veto, draw by draw on 2,000 draws; a class alone from 70 %, else « Entre X et Y »; a criterion read without
+  its own figure and too uncertain caps the class at « Dans la moyenne ». Every formation of the latest campaign: its own cell,
+  else its type's predictive law, else the ladder's level E then D (prépas included, the owner's decision).
+- **Order, each file once, each digest in its own commit** (`scripts/v16_chaine.py`): `profils` (profiles and thresholds,
+  `profils-v16.json`, `EMPREINTE_PROFILS`), `edm` (`edm-t4-v16.json`, `EMPREINTE_EDM`), `essai` (retrospective T4,
+  `t4-v16-resultat.json`), `previsions` (promotion 2025 frozen, `t4-v16-previsions-2025.json`, out of the Vercel bundle,
+  `EMPREINTE_PREVISIONS`), `classes` (`v16-classes.json`, recomputed only for new inputs; T3 on 5,000 perturbations, the gate).
+- The three prior predictive checks of v16 need the equations of modules 3.3-3.4, absent from the specification's text: v17
+  postpones them (they block nothing in version 1) and the page says so.
+- Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs both texts, crafted staging and price files, the model by a
+  dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, page sentences, real-data reproduction,
+  20 mutants).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

@@ -20,3 +20,4 @@ requirements-pipeline.txt
 **/data/sources_brutes.duckdb
 **/data/aides/depot/
 **/docs/robustesse/t4-previsions-*.json
+**/docs/robustesse/t4-v16-previsions-*.json

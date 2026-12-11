@@ -26,6 +26,7 @@ from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
 from . import robustesse_t1 as T1
 from . import robustesse_t4 as T4
+from . import robustesse_v16 as V16
 from . import robustesse_v8 as V8
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
@@ -1431,6 +1432,95 @@ def _t4_cov(c: dict, nominal: int) -> str:
     return f"{pct(c['couverture'])} pour {nominal} % attendus : fourchette {verdict}"
 
 
+# the version 1 chain (pre-registrations v16 and v17): every figure read from the files scripts/v16_chaine.py writes once, every
+# sentence follows them; nothing a student reads uses it
+V16_SOURCES = {"1": "sa propre ligne publiée", "2": "la loi prédictive de son type de diplôme",
+               "3E": "des chiffres publiés enchaînés (niveau E)", "3D": "le chiffre national du Céreq corrigé (niveau D)"}
+
+
+def _v16_classe(c: list[int]) -> str:
+    return V16.CLASSES[c[0] - 1] if len(c) == 1 else f"entre « {V16.CLASSES[c[0] - 1]} » et « {V16.CLASSES[c[1] - 1]} »"
+
+
+def v16_html() -> str:
+    st = V16.stored()
+    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 et 17)</h3>
+<p>Le cahier des charges commence par ce qui est observé : la part des sortants en emploi stable, et leur salaire. Les
+pré-enregistrements 16 et 17 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
+<p>Le pré-enregistrement 17 corrige un point : 125 lignes d'InserSup portaient la même clé, une par site d'un même établissement.
+Le site (UAI) entre donc dans la clé. Ce choix a été fait après avoir vu ces lignes, et il est déclaré comme tel.</p>
+<p>Les trois contrôles des lois a priori portent sur les modules de demande et d'offre. Le cahier des charges n'en écrit pas
+encore les équations : ils seront calculés avec elles, avant toute estimation de ces modules.</p>"""
+    pr = st["profils"]
+    if not pr:
+        return out + "<p>Les profils des cinq classes sont en cours de calcul : ils seront publiés ici, avec leur empreinte, avant tout classement.</p>"
+    rows = []
+    for h in ("12", "18", "24", "30"):
+        p = pr["profils"].get(h)
+        if not p:
+            continue
+        sal = " ; ".join(fr(x, 2) for x in p["salaire"]) if p.get("salaire") else "non calculé"
+        rows.append(f'<tr><th scope="row" data-label="Horizon">{esc(h)} mois</th>'
+                    f'<td data-label="Emploi stable (points)">{" ; ".join(fr(x, 1) for x in p["e1"])}</td>'
+                    f'<td data-label="Salaire / seuil">{sal}</td><td data-label="Valeurs">{nb(p["valeurs"])}</td></tr>')
+    b = pr["bts"]
+    out += f"""<p>Les quatre frontières entre les cinq classes sont les 10ᵉ, 30ᵉ, 70ᵉ et 90ᵉ centiles des promotions 2019 à 2021,
+pondérés par les sortants. Elles sont gelées dans <code class="empreinte">{esc(V16.PROFILS_JSON)}</code> (SHA-256
+<code class="empreinte">{esc(V16.EMPREINTE_PROFILS or "")}</code>).</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Horizon</th>
+<th scope="col">Emploi stable (points)</th><th scope="col">Salaire / seuil</th><th scope="col">Valeurs</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+<p>Les BTS ont leur propre échelle, « emploi à 24 mois » : {" ; ".join(fr(x, 1) for x in b["e1"])} points, sur
+{nb(b["valeurs"])} cellules. Elle ne se compare pas à celle des autres formations.</p>"""
+    e = st["edm"]
+    if not e:
+        out += "<p>L'effet minimal détectable du test T4 de ce modèle est en cours de calcul : il sera publié avant le test.</p>"
+    else:
+        out += (f"<p>Test T4 de ce modèle : effet minimal détectable de {_gain(e['edm'])}, calculé avant le test. "
+                + ("Le test ne peut donc pas trancher.</p>" if e["non_concluant"] else "Le test peut trancher.</p>"))
+        r = st["resultat"]
+        if r:
+            v = r["verdict"]
+            if v not in ("réussi", "raté", "non concluant") or (e["non_concluant"] and v != "non concluant"):
+                raise ValueError(f"v16 T4: verdict {v!r} disagrees with the published minimum detectable effect")
+            g = r["porte_t4"]
+            lignes = "".join(f"<li>Promotion {esc(str(a['visees']['insersup']))}. Contre le dernier taux publié : "
+                             f"{_t4_gain(a['C1'])}. Contre la moyenne du type : {_t4_gain(a['C2'])}.</li>" for a in r["annees"])
+            out += f"""<p>Résultat sur le passé, exploratoire : <strong>{esc(v)}</strong>.</p><ul>{lignes}</ul>
+<p>Pour la porte vers la version 2, le cahier des charges regarde la promotion {esc(str(g["promotion"]))} contre le dernier
+taux publié. Le gain {"est" if g["reussie"] else "n'est pas"} positif dans au moins 95 % des tirages.</p>"""
+            e1 = r.get("e1_base_30") or {}
+            if e1.get("cellules"):
+                out += (f"<p>L'emploi stable à 30 mois de la promotion {esc(str(e1['promotion']))}, sur "
+                        f"{nb(e1['cellules'])} cellules : contre le dernier taux publié {_t4_gain(e1['C1'])}.</p>")
+    if st["previsions"]:
+        out += (f"<p>Les prévisions de la promotion 2025 par ce modèle sont gelées (SHA-256 "
+                f"<code class=\"empreinte\">{esc(st['previsions']['empreinte'])}</code>). Elles seront jugées à sa publication.</p>")
+    c = st["classes"]
+    if not c:
+        return out + "<p>Les classes de chaque formation sont en cours de calcul.</p>"
+    k = c["comptes"]
+    par = "".join(f"<li>{esc(V16_SOURCES.get(s_, s_))} : {nb(n)} formations.</li>" for s_, n in sorted(k["par_source"].items()))
+    out += f"""<p>{nb(k["classees"])} formations sur {nb(k["formations"])} ont une classe, soit {pct(k["part_admis_classes"])}
+des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les autres sont « entre » deux classes.
+{nb(k["plafonnees"])} sont plafonnées à « {esc(V16.CLASSES[V16.CLASSE_PLAFOND - 1])} », faute de chiffre publié assez précis.</p>
+<p>D'où vient le chiffre d'emploi :</p><ul>{par}</ul>"""
+    if k["sans_classe"]:
+        out += (f"<details class=\"more-card\"><summary>Les {nb(len(k['sans_classe']))} formations sans classe</summary><p>"
+                + ", ".join(esc(x) for x in k["sans_classe"][:400]) + "</p></details>")
+    t = c["t3"]
+    ok = t["reussi"]
+    out += f"""<p>Test de stabilité T3, sur {nb(t["perturbations"])} perturbations : {pct(t["meme_classe"])} des formations gardent leur
+classe ({pct(V16.T3_MEME)} demandés). {fr(100 * t["deux_classes"], 1)} % changent de deux classes ou plus
+({pct(V16.T3_DEUX)} au plus). Le test est <strong>{"réussi" if ok else "raté"}</strong>.</p>"""
+    pt = c["porte"]
+    out += f"""<p>La porte vers la version 2 demande trois conditions. La couverture est de {pct(pt["couverture"] or 0)}
+({pct(V16.PORTE_COUVERTURE)} demandés) ; T4 sur la promotion 2023 est {"réussi" if pt["t4_ok"] else "raté ou pas encore calculé"} ;
+T3 est {"réussi" if pt["t3_ok"] else "raté"}. La porte est <strong>{"franchie" if pt["franchie"] else "fermée"}</strong> :
+{"la couche 2035 peut être construite." if pt["franchie"] else "le calcul reste sur ce qui est observé."}</p>"""
+    return out
+
+
 def t4_html() -> str:
     st = T4.stored()
     out = """<h4>Prévoir l'insertion de la promotion suivante : le test T4</h4>
@@ -1686,6 +1776,7 @@ et l'IA n'en est pas la seule cause.</p>
 {t1o_html()}
 {t1r_html()}
 {t4_html()}
+{v16_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>

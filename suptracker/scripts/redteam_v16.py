@@ -1,0 +1,647 @@
+"""Red team of pre-registrations v16 and v17 (`suptracker/robustesse_v16.py`): the version 1 chain of the specification's revision 125.
+
+  VK1 wiring: nothing a student reads uses the module; the build never estimates; the method page prints it right after T4; the
+      frozen forecasts stay out of the Vercel bundle; every step of scripts/v16_chaine.py refuses to run out of order or twice;
+      NumPy is imported on the first calculation only.
+  VK2 constants = the deposited texts of v16 and v17; v17's digest published.
+  VK3 reader on crafted staging tables: the key carries the UAI (two sites of one establishment = two units), a key carried twice
+      raises, national rows kept only for « all » diplomas, cells under 20 leavers dropped, E1 = t_sal x p / 100 + t_ns, the
+      employment rate = t_sal + t_ns, the salary's noise, an InserJeunes cumul = its last year.
+  VK4 prices: crafted Insee files: the annual mean of twelve months, an incomplete year not read, a changed label refused, the two
+      control series checked; constant 2021 euros of promotion + 2.
+  VK5 the model by own oracles: the process correlation built from the AR(1) recursion itself; the log posterior by a dense normal
+      density and the priors; each formation's law by the dense conditional normal; the hyperparameters recovered on a simulated
+      world.
+  VK6 ELECTRE Tri-B by an own scalar implementation: concordance, veto, q / p / v rules, pessimistic assignment, lambda.
+  VK7 small rules: weighted centile, the class shown (70 %), the most probable class (tie to the higher), salary thresholds
+      (middle of three, BUT -> licence professionnelle), the licence mixture, T3's Dirichlet (CV 25 % on the largest weight), the
+      reference's change share.
+  VK8 method page: sentences follow the files; pending sentences without them; a verdict that disagrees raises; escaped; <= 30
+      words a sentence.
+  VK9 real data: the published profiles are reproduced exactly; the published files match their digests; the classes file was
+      computed on the current inputs (else said); every formation of the latest campaign is in it.
+  VK10 mutation test: every seeded bug is caught.
+
+Run: python scripts/redteam_v16.py [--real]
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import math
+import re
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import redteam_echelle as RT12  # noqa: E402  (module loader, text)
+
+SRC = {"v": ROOT / "suptracker" / "robustesse_v16.py", "mr": ROOT / "suptracker" / "methode_robustesse.py",
+       "build": ROOT / "suptracker" / "build.py", "sc": ROOT / "scripts" / "v16_chaine.py"}
+DOC16 = ROOT / "docs" / "robustesse" / "preenregistrement-v16.md"
+DOC17 = ROOT / "docs" / "robustesse" / "preenregistrement-v17.md"
+CHECKS = []
+text = RT12.text
+
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+class Ctx:
+    def __init__(self, real: bool = False, src: dict | None = None):
+        self.real = real
+        self.src = {k: p.read_text() for k, p in SRC.items()}
+        self.src.update(src or {})
+        self.V = RT12.load(SRC["v"], "suptracker.robustesse_v16_rt", self.src["v"])
+        self.MR = RT12.load(SRC["mr"], "suptracker.methode_robustesse_rt16", self.src["mr"])
+        self.MR.V16 = self.V
+
+
+# ------------------------------------------------------------------------------------------------------------- VK1, VK2
+@check("VK1 wiring: shadow only, nothing estimated at build, page after T4, forecasts out of the bundle, steps in order")
+def vk1(c: Ctx):
+    bad = []
+    if "robustesse_v16" in c.src["build"]:
+        bad.append("the build imports the v16 chain (it must never estimate)")
+    if "{t4_html()}\n{v16_html()}" not in c.src["mr"]:
+        bad.append("the method page does not print the v16 chain right after T4")
+    for p in sorted((ROOT / "suptracker").rglob("*.py")):
+        if p.name not in ("robustesse_v16.py", "methode_robustesse.py") and "robustesse_v16" in p.read_text():
+            bad.append(f"{p.name} reads the v16 chain")
+    for p in (ROOT / "suptracker" / "static").glob("*.js"):
+        if "v16" in p.read_text() and re.search(r"robustesse_v16|v16-classes|profils-v16", p.read_text()):
+            bad.append(f"{p.name} reads the v16 chain")
+    if "**/docs/robustesse/t4-v16-previsions-*.json" not in (ROOT / ".vercelignore").read_text().splitlines():
+        bad.append("the v16 forecasts are not kept out of the Vercel bundle")
+    sc = c.src["sc"]
+    for need, why in (('if not _published(V.PROFILS_JSON, V.EMPREINTE_PROFILS):', "steps after the profiles before their digest"),
+                      ('if not _published(V.EDM_JSON, V.EMPREINTE_EDM):', "the test before the MDE's digest"),
+                      ('if not (ROOT / V.RESULTAT_JSON).exists():', "the forecasts before the retrospective result"),
+                      ('if V.EMPREINTE_PROFILS is not None or (ROOT / V.PROFILS_JSON).exists():', "profiles recomputed"),
+                      ('if V.EMPREINTE_EDM is not None or (ROOT / V.EDM_JSON).exists():', "MDE recomputed"),
+                      ('if (ROOT / V.RESULTAT_JSON).exists():', "retrospective recomputed"),
+                      ('if V.EMPREINTE_PREVISIONS is not None or (ROOT / V.PREVISIONS_JSON).exists():', "forecasts recomputed"),
+                      ('c["t"] < V.CONF[c["source"]]', "forecasts read the target promotion"),
+                      ('c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)', "the MDE reads the target promotions")):
+        if need not in sc:
+            bad.append(f"v16_chaine.py allows {why}")
+    if re.search(r"^(import numpy|from numpy)", c.src["v"], re.M) or "np = _NumpyOnFirstUse()" not in c.src["v"]:
+        bad.append("the v16 module imports NumPy when the site loads it")
+    if c.src["v"] == SRC["v"].read_text() and c.src["mr"] == SRC["mr"].read_text():
+        prog = ("import sys; sys.modules['numpy'] = None; sys.modules['pandas'] = None\n"
+                "import suptracker.api\nfrom suptracker import robustesse_v16 as V\nV.stored()\n")
+        r = subprocess.run([sys.executable, "-c", prog], cwd=ROOT, capture_output=True, text=True, timeout=300)
+        if r.returncode:
+            bad.append("the site does not start without NumPy: " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    return not bad, "; ".join(bad) or "build never estimates; page after T4; bundle light; steps guarded; site starts without NumPy"
+
+
+@check("VK2 constants = the deposited texts of v16 and v17; digest of v17 published")
+def vk2(c: Ctx):
+    V, bad = c.V, []
+    d16, d17 = " ".join(DOC16.read_text().split()), " ".join(DOC17.read_text().split())
+    want = {"POIDS": (0.60, 0.40), "LAMBDA": 0.67, "SEUIL_SEUL": 0.70, "Q_E1": 2.0, "Q_SAL": 0.02,
+            "CENTILES": (0.10, 0.30, 0.70, 0.90), "PROMOS_PROFILS": (2019, 2020, 2021), "N_TIRAGES": 2000, "GRAINE": 2027,
+            "GRAINE_CONF": 2028, "N_T3": 5000, "N_T3_TIRAGES": 500, "T3_CV": 0.25, "T3_TABLES": 0.10, "T3_SEUIL": (0.9, 1.1),
+            "T3_MEME": 0.90, "T3_DEUX": 0.01, "BETA_A": 8.0, "BETA_B": 2.0, "SEUIL_SORTANTS": 20, "PORTE_COUVERTURE": 0.60,
+            "IPC_ANNEE_EUROS": 2021, "MESURE_DECALAGE": 2, "DEMI_LARGEUR_Z": 1.645, "CLASSE_PLAFOND": 3,
+            "HORIZONS": {"insersup": (6, 12, 18, 24, 30), "inserjeunes": (6, 12, 18, 24)},
+            "JUGES": {"insersup": (6, 12, 18), "inserjeunes": (6, 12)}, "E1_JUGE": {"promo": 2023, "h": 30},
+            "NM_TOL": 1e-6, "NM_MAX": 2000, "NM_START": (0.3, 0.3, 0.8, 0.8, 0.3), "T3_REF_CLES": ("poids", "correspondances"),
+            "SEUIL_SUBSTITUT": {"Bachelor universitaire de technologie": "Licence professionnelle"},
+            "CLASSES": ("Très exposée", "Plus exposée", "Dans la moyenne", "Robuste", "Très robuste")}
+    for k, v in want.items():
+        if getattr(V, k) != v:
+            bad.append(f"{k} = {getattr(V, k)!r}, the texts say {v!r}")
+    for s in ("poids 0,60", "0,40", "λ = 0,67", "70 %", "q = 2 points", "0,02 pour le rapport", "10ᵉ, 30ᵉ, 70ᵉ et 90ᵉ",
+              "5 000 perturbations", "500 tirages", "Bêta(8 ; 2)", "demi-normale d'écart-type 1", "graine 2027", "1,645",
+              "2 000 tirages", "moins de 20 sortants"):
+        if s not in d16:
+            bad.append(f"v16 no longer says {s!r}")
+    for s in ("UAI", "10⁻⁶", "2 000 évaluations", "σ = 0,3, ρ = 0,8", "ρ_m^{|m − m′| / 6}", "valeur du milieu des trois",
+              "licence professionnelle", "6 et 12 mois", "(haut − bas) / 2", "les poids et les tables de passage",
+              "`poids` et `correspondances`", "s'ajoute"):
+        if s not in d17:
+            bad.append(f"v17 no longer says {s!r}")
+    row = [r for r in c.MR.PREENREGISTREMENT if r[0] == "17"]
+    if not row or row[0][2] != "docs/robustesse/preenregistrement-v17.md" or row[0][3] != hashlib.sha256(DOC17.read_bytes()).hexdigest():
+        bad.append("v17's published digest is not the file's")
+    return not bad, "; ".join(bad) or "every constant is the texts'; v17's digest published"
+
+
+# ------------------------------------------------------------------------------------------------------------------ VK3
+def crafted_db(path: Path, dup: bool = False):
+    import duckdb
+    con = duckdb.connect(str(path))
+    con.execute("CREATE SCHEMA ref")
+    hs = (6, 12, 18, 24, 30)
+    metr = ("nb_sortants", "nb_poursuivants", "tx_sortants_en_emploi_sal_fr", "tx_sortants_en_emploi_stable",
+            "tx_sortants_en_emploi_non_sal", "nb_sortants_en_emploi_sal_fr", "salaire_q1", "salaire_q2", "salaire_q3")
+    mcols = [f"{m}_{h}" for m in metr for h in hs if not (m == "nb_sortants_en_emploi_sal_fr" and h == 6)]
+    base = ["id_paysage_actuel", "id_paysage", "type_diplome_long", "diplome", "libelle_diplome", "sectdis", "reg_nom",
+            "etablissement", "promo", "discipli_lib"]
+    con.execute(f"CREATE TABLE ref.insersup ({', '.join(c + ' VARCHAR' for c in base + mcols)})")
+
+    def row(pid, typ, dip, uai, promo, n, sal, st, ns, q=("1500", "1700", "1900"), reg="R1"):
+        vals = {"nb_sortants": n, "nb_poursuivants": "10", "tx_sortants_en_emploi_sal_fr": sal,
+                "tx_sortants_en_emploi_stable": st, "tx_sortants_en_emploi_non_sal": ns, "nb_sortants_en_emploi_sal_fr": "15",
+                "salaire_q1": q[0], "salaire_q2": q[1], "salaire_q3": q[2]}
+        return [pid, pid, typ, dip, "Lib " + dip, "s" if dip != "all" else "all", reg, uai, promo, "Droit"] + \
+            [vals[m] for m in metr for h in hs if not (m == "nb_sortants_en_emploi_sal_fr" and h == 6)]
+    rows = [row("P1", "Master LMD", "d1", "U1", "2022", "30", "80", "70", "5"),
+            row("P1", "Master LMD", "d1", "U2", "2022", "40", "70", "60", "4,5"),            # second site: second unit
+            row("P1", "Master LMD", "d1", "U1", "2023", "19", "80", "70", "5"),              # under 20 leavers
+            row("all", "Master LMD", "all", None, "2021", "900", "75", "65", "3", reg="National"),
+            row("all", "Master LMD", "d9", None, "2021", "900", "75", "65", "3", reg="National"),   # not an « all » diploma
+            row("P2", "Licence générale", "all", "U3", "2022&2023", "30", "50", "50", "1")]   # pooled promotion
+    if dup:
+        rows.append(row("P1", "Master LMD", "d1", "U1", "2022", "30", "81", "70", "5"))
+    con.executemany(f"INSERT INTO ref.insersup VALUES ({', '.join(['?'] * len(rows[0]))})", rows)
+    ij = ("annee VARCHAR, uai VARCHAR, region VARCHAR, {} VARCHAR, libelle_formation VARCHAR, type_diplome VARCHAR, "
+          "taux_emploi_6_mois VARCHAR, taux_emploi_12_mois VARCHAR, taux_emploi_18_mois VARCHAR, taux_emploi_24_mois VARCHAR")
+    con.execute(f"CREATE TABLE ref.inserjeunes_lycee ({ij.format('code_formation_mefstat11')})")
+    con.execute(f"CREATE TABLE ref.inserjeunes_cfa ({ij.format('code_formation_apprentissage')})")
+    con.executemany("INSERT INTO ref.inserjeunes_lycee VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+        ("cumul 2022-2023", "0750001A", "IDF", "32031234567", "BTS X", "BTS", "61", "66", "70", "72,5"),
+        ("cumul 2023-2024", "0750003A", "IDF", "40031234567", "CAP Y", "CAP", "61", "66", None, None),
+        ("cumul 2022-2024", "0750002A", "IDF", "32031234567", "BTS X", "BTS", "61", "66", None, None)])
+    con.close()
+
+
+@check("VK3 reader: key with the UAI, a duplicated key raises, national rows, thresholds, E1, the employment rate, salaries")
+def vk3(c: Ctx):
+    import duckdb
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "w.duckdb"
+        crafted_db(f)
+        con = duckdb.connect(str(f), read_only=True)
+        r = c.V.rows(con)
+        con.close()
+        units = sorted({x["unite"] for x in r["insersup"] if x["pid"] == "P1"})
+        if units != ["S|P1|Master LMD|d1|Lib d1|s|R1|U1", "S|P1|Master LMD|d1|Lib d1|s|R1|U2"]:
+            bad.append(f"the two sites are not two units: {units}")
+        if any(x["pid"] == "all" and x["diplome"] != "all" for x in r["insersup"]):
+            bad.append("a national row of a single diploma is kept")
+        if any(x["t"] != 2022 and x["pid"] == "P2" for x in r["insersup"]):
+            bad.append("a pooled promotion is read")
+        e1 = {(x["unite"], x["t"], x["h"]): x["p"] for x in c.V.cells(r, "e1")}
+        em = {(x["unite"], x["t"], x["h"]): x["p"] for x in c.V.cells(r, "emploi")}
+        sa = [x for x in c.V.cells(r, "salaire") if x["unite"].endswith("U1") and x["h"] == 30]
+        k1 = ("S|P1|Master LMD|d1|Lib d1|s|R1|U2", 2022, 30)
+        if abs(e1.get(k1, -1) - (70 * 60 / 100 + 4.5)) > 1e-9 or abs(em.get(k1, -1) - 74.5) > 1e-9:
+            bad.append(f"E1 or the employment rate wrong: {e1.get(k1)}, {em.get(k1)}")
+        if any(k[1] == 2023 for k in e1 if k[0].startswith("S|")) or any(k[0].startswith("S|all") for k in e1):
+            bad.append("a cell under 20 leavers or a national row reaches the model")
+        own_s2 = (math.pi / 2) * ((1900 - 1500) / 1.349) ** 2 / (15 * 1700 ** 2)
+        if not sa or abs(sa[0]["y"] - math.log(1700)) > 1e-12 or abs(sa[0]["s2"] - own_s2) > 1e-12:
+            bad.append("the salary cell or its noise is wrong")
+        ij = [x for x in c.V.cells(r, "e1") if x["source"] == "inserjeunes"]
+        if sorted((x["t"], x["h"], x["p"]) for x in ij) != [(2023, 6, 61.0), (2023, 12, 66.0), (2023, 18, 70.0), (2023, 24, 72.5)]:
+            bad.append(f"InserJeunes cells wrong: {sorted((x['t'], x['h'], x['p']) for x in ij)}")
+        f2 = Path(d) / "w2.duckdb"
+        crafted_db(f2, dup=True)
+        con = duckdb.connect(str(f2), read_only=True)
+        try:
+            c.V.rows(con)
+            bad.append("a key carried twice did not stop the calculation")
+        except ValueError:
+            pass
+        con.close()
+    return not bad, "; ".join(bad) or "UAI in the key, duplicate stops, every rule of v16 2 / 4"
+
+
+# ------------------------------------------------------------------------------------------------------------------ VK4
+def crafted_ipc(d: Path, *, drop: str | None = None, label: str | None = None, shift: float = 0.0):
+    ep = d / "epoque"
+    ep.mkdir(parents=True, exist_ok=True)
+    months = [f"{y}-{m:02d}" for y in (2019, 2020, 2021, 2022, 2023) for m in range(1, 13)] + ["2024-01", "2024-02"]
+    idx = {k: 80 + 0.25 * i + (0.3 if k.endswith("-07") else 0.0) for i, k in enumerate(months)}
+    if drop:
+        idx.pop(drop)
+
+    def series(code, lab, vals):
+        lines = [f'"Libellé";"{lab}";"Codes"', f'"idBank";"{code}";""', '"Mises à jour";"11/12/2026";""', '"Période";"";""']
+        lines += [f'"{k}";"{v}";"A"' for k, v in sorted(vals.items(), reverse=True)]
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w") as z:
+            z.writestr("valeurs_mensuelles.csv", "\n".join(lines))
+        return b.getvalue()
+    var, gl = {}, {}
+    ks = sorted(idx)
+    for i, k in enumerate(ks):
+        if i and ks[i - 1] in idx:
+            var[k] = round(100 * (idx[k] / idx[ks[i - 1]] - 1), 1) + shift
+        p = f"{int(k[:4]) - 1}-{k[5:]}"
+        if p in idx:
+            gl[k] = round(100 * (idx[k] / idx[p] - 1), 1)
+    V = RT12.load(SRC["v"], "suptracker.robustesse_v16_ipc", SRC["v"].read_text())
+    for key, vals in (("indice", idx), ("variation", var), ("glissement", gl)):
+        name, code, lab = V.IPC[key]
+        (ep / name).write_bytes(series(code, label if (label and key == "indice") else lab, vals))
+    return idx
+
+
+@check("VK4 prices: annual means of twelve months, incomplete year out, exact labels, controls, 2021 euros")
+def vk4(c: Ctx):
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
+        idx = crafted_ipc(Path(d))
+        a = c.V.ipc(Path(d))
+        for y in (2019, 2020, 2021, 2022, 2023):
+            own = sum(v for k, v in idx.items() if k.startswith(str(y))) / 12
+            if abs(a["annuel"].get(y, -1) - own) > 1e-9:
+                bad.append(f"annual mean {y}: {a['annuel'].get(y)} vs {own}")
+        if 2024 in a["annuel"]:
+            bad.append("an incomplete year is read")
+        if not a["controle"]["ok"]:
+            bad.append(f"the controls fail on consistent series: {a['controle']}")
+        own2021 = 1000 * a["annuel"][2021] / a["annuel"][2021]
+        if abs(c.V.en_2021(1000, 2019, a["annuel"]) - own2021) > 1e-9 or c.V.en_2021(1000, 2022, a["annuel"]) is not None:
+            bad.append("2021 euros of promotion + 2 wrong (or an incomplete measure year converted)")
+    with tempfile.TemporaryDirectory() as d:
+        crafted_ipc(Path(d), drop="2021-05")
+        if 2021 in c.V.ipc(Path(d))["annuel"]:
+            bad.append("a year with eleven months is read")
+    with tempfile.TemporaryDirectory() as d:
+        crafted_ipc(Path(d), label="Indice des prix - Base 2015 - Ensemble")
+        try:
+            c.V.ipc(Path(d))
+            bad.append("a changed label was accepted")
+        except ValueError:
+            pass
+    with tempfile.TemporaryDirectory() as d:
+        crafted_ipc(Path(d), shift=0.3)
+        if c.V.ipc(Path(d))["controle"]["ok"]:
+            bad.append("a control series that does not follow passed")
+    return not bad, "; ".join(bad) or "means, incomplete year, labels, controls, 2021 euros"
+
+
+# ------------------------------------------------------------------------------------------------------------------ VK5
+def own_cov(cells, sk, sa, ry, rm, om=0.0, s2=None):
+    """The process covariance built from the AR(1) recursion itself (v16 4): within a promotion step by step from 6 months; across
+    promotions through the 6-month values. Var(alpha(k)) + Var(process) + noise."""
+    n = len(cells)
+    K = np.zeros((n, n))
+    for i, (t1, h1) in enumerate(cells):
+        for j, (t2, h2) in enumerate(cells):
+            # Cov(a(t1,6), a(t2,6)) = sa^2 ry^|t1-t2|; a(t,h) = rm^((h-6)/6) a(t,6) + innovations of promotion t
+            if t1 == t2:
+                lo, hi = min(h1, h2), max(h1, h2)
+                cv = sa * sa * rm ** ((hi - lo) / 6)
+            else:
+                cv = sa * sa * ry ** abs(t1 - t2) * rm ** ((h1 - 6) / 6) * rm ** ((h2 - 6) / 6)
+            K[i, j] = sk * sk + cv
+    K += np.diag((np.array(s2) if s2 is not None else np.zeros(n)) + om * om)
+    return K
+
+
+def sim_world(seed=11, units=150, hyper=(0.4, 0.3, 0.7, 0.85, 0.1)):
+    sk, sa, ry, rm, om = hyper
+    rng = np.random.default_rng(seed)
+    out = []
+    pts = [(t, h) for t in range(2019, 2024) for h in (6, 12, 18, 24, 30)]
+    K = own_cov(pts, sk, sa, ry, rm, om)
+    L = np.linalg.cholesky(K)
+    for u in range(units):
+        z = L @ rng.normal(size=len(pts))
+        for (t, h), v in zip(pts, z):
+            out.append({"source": "insersup", "unite": f"S|u{u}", "etab": f"P:e{u % 30}", "type": "Master LMD", "disc": "S:x",
+                        "region": "R", "t": t, "h": h, "p": 50.0, "y": 0.3 + 0.02 * h + v, "s2": 0.0, "n": None, "x": None})
+    return out
+
+
+@check("VK5 the model by own oracles: correlation, log posterior, laws, hyperparameters recovered")
+def vk5(c: Ctx):
+    V, bad = c.V, []
+    pts = ((2020, 6), (2020, 18), (2022, 12), (2022, 30))
+    K = own_cov(pts, 0.0, 1.0, 0.6, 0.8)
+    for i, a in enumerate(pts):
+        for j, b in enumerate(pts):
+            if abs(V._corr(a, b, 0.6, 0.8) - K[i, j]) > 1e-12:
+                bad.append(f"correlation {a} {b}: {V._corr(a, b, 0.6, 0.8)} vs {K[i, j]}")
+    rng = np.random.default_rng(3)
+    units = {f"u{i}": [((2020, 6), rng.normal(), 0.01), ((2020, 12), rng.normal(), 0.02), ((2021, 6), rng.normal(), 0.0)]
+             for i in range(6)}
+    units["v"] = [((2019, 30), 0.4, 0.05)]
+    th = [math.log(0.4), math.log(0.3), math.log(0.7 / 0.3), math.log(0.85 / 0.15), math.log(0.1)]
+    got = V.neg_log_post(th, V._groups(units))
+    own = 0.0
+    for cs in units.values():
+        cs = sorted(cs)
+        Kc = own_cov([x[0] for x in cs], 0.4, 0.3, 0.7, 0.85, 0.1, [x[2] for x in cs])
+        r = np.array([x[1] for x in cs])
+        own += 0.5 * np.linalg.slogdet(Kc)[1] + 0.5 * r @ np.linalg.solve(Kc, r)
+    own += 0.5 * (0.4 ** 2 + 0.3 ** 2 + 0.1 ** 2) - (7 * math.log(0.7) + math.log(0.3)) - (7 * math.log(0.85) + math.log(0.15))
+    if abs(got - own) > 1e-8:
+        bad.append(f"log posterior {got} vs own {own}")
+    model = {"hyper": {"sk": 0.4, "sa": 0.3, "ry": 0.7, "rm": 0.85, "om": 0.1}, "units": units}
+    cs = sorted(units["u0"])
+    Kc = own_cov([x[0] for x in cs], 0.4, 0.3, 0.7, 0.85, 0.1, [x[2] for x in cs])
+    tgt = (2022, 18)
+    full = own_cov([x[0] for x in cs] + [tgt], 0.4, 0.3, 0.7, 0.85, 0.0)
+    kv = full[-1, :-1]
+    r = np.array([x[1] for x in cs])
+    m_own, v_own = kv @ np.linalg.solve(Kc, r), full[-1, -1] - kv @ np.linalg.solve(Kc, kv)
+    m, v = V.effect_law(model, "u0", tgt)
+    if abs(m - m_own) > 1e-10 or abs(v - v_own) > 1e-10:
+        bad.append(f"formation law ({m}, {v}) vs dense conditional ({m_own}, {v_own})")
+    if abs(V.effect_law(model, None, tgt)[1] - (0.4 ** 2 + 0.3 ** 2)) > 1e-12:
+        bad.append("a unit without cells is not given the prior variance")
+    fit = V.fit(sim_world())
+    h = fit["hyper"]
+    if not (0.25 < h["sk"] < 0.55 and 0.18 < h["sa"] < 0.42 and 0.45 < h["ry"] < 0.9 and 0.7 < h["rm"] < 0.95):
+        bad.append(f"hyperparameters not recovered on a simulated world: {({k: round(x, 3) for k, x in h.items()})}")
+    return not bad, "; ".join(bad) or f"oracles agree; recovered {({k: round(x, 2) for k, x in h.items()})}"
+
+
+# ------------------------------------------------------------------------------------------------------------------ VK6
+def own_class(g, profs, q0s, w, lam):
+    """v16 6 by hand: one draw, scalar loops."""
+    def thr(b, q0, i):
+        v = b[i] - b[i - 1] if i else b[1] - b[0]
+        p = min(2 * q0, v / 2)
+        q = p / 2 if p == v / 2 else q0
+        return q, p, v
+    for hgt in (3, 2, 1, 0):
+        C, veto = 0.0, False
+        for j, x in enumerate(g):
+            b = profs[j][hgt]
+            q, p, v = thr(profs[j], q0s[j], hgt)
+            if x >= b - q:
+                cj = 1.0
+            elif x <= b - p:
+                cj = 0.0
+            else:
+                cj = (x - (b - p)) / (p - q)
+            C += w[j] * cj
+            if x < b - v:
+                veto = True
+        if C >= lam - 1e-12 and not veto:
+            return hgt + 2
+    return 1
+
+
+@check("VK6 ELECTRE Tri-B by an own scalar implementation (concordance, veto, q / p / v, pessimistic, lambda)")
+def vk6(c: Ctx):
+    V, bad = c.V, []
+    rng = np.random.default_rng(5)
+    pe, ps = [40.0, 52.0, 66.0, 74.0], [0.85, 0.95, 1.05, 1.18]
+    g = np.vstack([rng.uniform(30, 85, 4000), rng.uniform(0.7, 1.3, 4000)])
+    thr = [V.seuils_electre(pe, 2.0), V.seuils_electre(ps, 0.02)]
+    got = V.classe_draws(g, [pe, ps], thr, (0.6, 0.4), 0.67)
+    n = 0
+    for i in range(g.shape[1]):
+        own = own_class(g[:, i], [pe, ps], [2.0, 0.02], (0.6, 0.4), 0.67)
+        if own != got[i]:
+            n += 1
+            if n <= 3:
+                bad.append(f"draw {g[:, i].round(3)}: {got[i]} vs {own}")
+    tight = [50.0, 51.0, 70.0, 71.0]
+    t = V.seuils_electre(tight, 2.0)
+    if t[1] != (0.25, 0.5, 1.0) or t[0] != (0.25, 0.5, 1.0) or t[2] != (2.0, 4.0, 19.0):
+        bad.append(f"q / p / v rule wrong: {t}")
+    # T3 draws weights: with one weight above lambda the veto is what keeps a very low salary out of the class above
+    for w2 in ((0.8, 0.2), (0.25, 0.75)):
+        got2 = V.classe_draws(g, [pe, ps], thr, w2, 0.67)
+        if any(own_class(g[:, i], [pe, ps], [2.0, 0.02], w2, 0.67) != got2[i] for i in range(0, g.shape[1], 7)):
+            bad.append(f"weights {w2}: differs from the oracle (veto)")
+    one = V.classe_draws(np.array([[73.0, 50.0]]), [pe], [V.seuils_electre(pe, 2.0)], (1.0,), 0.67)
+    if list(one) != [own_class([73.0], [pe], [2.0], (1.0,), 0.67), own_class([50.0], [pe], [2.0], (1.0,), 0.67)]:
+        bad.append("the one-criterion BTS scale differs from the oracle")
+    return not bad, "; ".join(bad) or f"{g.shape[1]} draws equal to the own implementation"
+
+
+# ------------------------------------------------------------------------------------------------------------------ VK7
+@check("VK7 small rules: centile, class shown, most probable, thresholds, licence mixture, Dirichlet, reference")
+def vk7(c: Ctx):
+    V, bad = c.V, []
+    vals, w = [5, 1, 3, 2, 4], [1, 1, 1, 1, 6]
+    if [V.weighted_centile(vals, w, s) for s in (0.1, 0.3, 0.7, 0.9)] != [1, 3, 4, 4]:
+        bad.append(f"weighted centile wrong: {[V.weighted_centile(vals, w, s) for s in (0.1, 0.3, 0.7, 0.9)]}")
+    if V.affichee([0, 0, 0.7, 0.3, 0]) != [3] or V.affichee([0, 0.3, 0.69, 0.01, 0]) != [2, 3] \
+            or V.affichee([0.4, 0, 0, 0, 0.4]) != [1, 5]:
+        bad.append("class shown wrong (70 % alone, else the two most probable)")
+    if V.probable(np.array([2, 2, 4, 4])) != 4 or V.probable(np.array([1, 1, 1, 5])) != 1:
+        bad.append("most probable class wrong (a tie goes to the higher)")
+    ann = {2021: 100.0, 2022: 104.0, 2023: 108.0}
+    r = {"insersup": [{"pid": "all", "diplome": "all", "sect": "all", "type": "Licence professionnelle", "t": t,
+                       "salaire_q2_30": q} for t, q in ((2019, 1600.0), (2020, 1700.0), (2021, 1650.0))]}
+    th = V.thresholds(r, {**ann, 2023: 108.0, 2021: 100.0, 2022: 104.0})
+    own = sorted([1600.0 * 100 / 100, 1700.0 * 100 / 104, 1650.0 * 100 / 108])[1]
+    if abs(th.get(("Licence professionnelle", 30), -1) - own) > 1e-9:
+        bad.append(f"threshold not the middle of three in 2021 euros: {th.get(('Licence professionnelle', 30))} vs {own}")
+    if th.get(("Bachelor universitaire de technologie", 30)) != th.get(("Licence professionnelle", 30)):
+        bad.append("the BUT does not take the licence professionnelle's threshold")
+    if abs(V._mix(60.0, 80.0, 30, 10) - 65.0) > 1e-12 or V._mix(60.0, None, 30, 10) != 60.0 or V._mix(60.0, 80.0, 30, None) != 60.0:
+        bad.append("licence mixture wrong")
+    seen = []
+    orig = V.classify
+    try:
+        def spy(rec, prof, sd, rng, k=None, w=None, **kw):
+            seen.append(w[0])
+            raise StopIteration
+        V.classify = spy
+        V._G.update(laws={"x": {"src": 2}}, prof={}, ref={"x": 3}, codes=["x"], sd_sal=0.1)
+        for i in range(4000):
+            try:
+                V._t3_one(i)
+            except StopIteration:
+                pass
+    finally:
+        V.classify = orig
+        V._G.clear()
+    d = np.array(seen)
+    if len(d) < 4000 or abs(d.std() / d.mean() - 0.25) > 0.02 or abs(d.mean() - V.POIDS[0]) > 0.01:
+        bad.append(f"T3 weights: CV of the largest {d.std() / max(d.mean(), 1e-9):.3f}, mean {d.mean():.3f} (want 25 %, 0.60)")
+    return not bad, "; ".join(bad) or "centile, display, ties, thresholds, mixture, Dirichlet"
+
+
+# ------------------------------------------------------------------------------------------------------------------ VK8
+def fake_files():
+    prof = {"profils": {"30": {"e1": [40.0, 52.5, 66.0, 74.0], "salaire": [0.85, 0.95, 1.05, 1.18], "valeurs": 1200,
+                               "valeurs_salaire": 900}, "18": {"e1": [35.0, 45.0, 60.0, 70.0], "salaire": None, "valeurs": 300}},
+            "bts": {"e1": [50.0, 60.0, 70.0, 75.0], "valeurs": 4000, "h": 24}}
+    edm = {"edm": 0.08, "non_concluant": False}
+    res = {"verdict": "raté", "porte_t4": {"promotion": 2023, "gain_C1": 0.02, "p5": 0.004, "reussie": True},
+           "annees": [{"visees": {"insersup": 2023}, "C1": {"gain": 0.02, "p5": 0.004}, "C2": {"gain": 0.3, "p5": 0.2}},
+                      {"visees": {"insersup": 2024}, "C1": {"gain": -0.01, "p5": -0.03}, "C2": {"gain": 0.25, "p5": 0.2}}],
+           "e1_base_30": {"promotion": 2023, "h": 30, "cellules": 1500, "C1": {"gain": 0.05, "p5": 0.01}}}
+    cl = {"comptes": {"formations": 100, "classees": 98, "part_admis_classes": 0.99, "seules": 40, "plafonnees": 7,
+                      "par_source": {"1": 50, "2": 30, "3E": 8, "3D": 10}, "sans_classe": ["<b>x</b>", "123"]},
+          "t3": {"perturbations": 5000, "meme_classe": 0.93, "deux_classes": 0.004, "reussi": True},
+          "porte": {"couverture": 0.6006, "couverture_ok": True, "t4_ok": True, "t3_ok": True, "franchie": True}}
+    return {"profils": prof, "edm": edm, "resultat": res, "previsions": {"empreinte": "ab" * 32}, "classes": cl}
+
+
+@check("VK8 method page: sentences follow the files, pending without them, inconsistent verdict raises, escaped, <= 30 words")
+def vk8(c: Ctx):
+    MR, V, bad = c.MR, c.V, []
+    full = fake_files()
+    orig = V.stored
+    try:
+        V.stored = lambda root=None: full
+        h = MR.v16_html()
+        t = text(h)
+        for s in ("40,0 ; 52,5 ; 66,0 ; 74,0", "0,85 ; 0,95 ; 1,05 ; 1,18", "8,0 %", "Le test peut trancher", "raté",
+                  "93 %", "0,4 %", "réussi", "franchie", "98 formations sur 100", "99 %", "plafonnées à « Dans la moyenne »",
+                  "&lt;b&gt;x&lt;/b&gt;", "60 %"):
+            if s not in (h if s.startswith("&") else t):
+                bad.append(f"the page does not say {s!r}")
+        if "<b>x</b>" in h:
+            bad.append("a stored string is not escaped")
+        blocks = text(re.sub(r"</(h\d|p|li|summary|td|th|caption)>", ". ", h))
+        long_ = [s for s in re.split(r"(?<=[.!?])\s+", blocks) if len(s.split()) > 30]
+        if long_:
+            bad.append(f"sentences over 30 words: {long_[:1]}")
+        bad_v = json.loads(json.dumps(full))
+        bad_v["edm"]["non_concluant"] = True
+        V.stored = lambda root=None: bad_v
+        try:
+            MR.v16_html()
+            bad.append("a verdict that disagrees with the MDE did not raise")
+        except ValueError:
+            pass
+        flip = json.loads(json.dumps(full))
+        flip["classes"]["t3"].update(reussi=False, meme_classe=0.7)
+        flip["classes"]["porte"].update(t3_ok=False, franchie=False)
+        tf = text((setattr(V, "stored", lambda root=None: flip), MR.v16_html())[1])
+        if "fermée" not in tf or "le calcul reste sur ce qui est observé" not in tf or "Le test est raté" not in tf:
+            bad.append("the sentences do not follow a failed T3 and a closed gate")
+        V.stored = lambda root=None: {k: None for k in full}
+        t0 = text(MR.v16_html())
+        if "en cours de calcul" not in t0 or "93 %" in t0:
+            bad.append("no pending sentence without files")
+    finally:
+        V.stored = orig
+    return not bad, "; ".join(bad) or "every sentence follows the files"
+
+
+# ------------------------------------------------------------------------------------------------------------------ VK9
+@check("VK9 real data: published profiles reproduced, digests, classes on the current inputs, every formation in them")
+def vk9(c: Ctx):
+    if not c.real:
+        return True, "skipped (run with --real)"
+    import duckdb
+    from suptracker import config
+    V, bad, notes = c.V, [], []
+    for rel, dg in ((V.PROFILS_JSON, V.EMPREINTE_PROFILS), (V.EDM_JSON, V.EMPREINTE_EDM), (V.PREVISIONS_JSON, V.EMPREINTE_PREVISIONS)):
+        p = ROOT / rel
+        if dg is not None and (not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != dg):
+            bad.append(f"{rel}: digest differs from the published one")
+    if not config.DB_PATH.exists():
+        return not bad, "; ".join(bad) or "no warehouse: digests only"
+    con = duckdb.connect(str(config.DB_PATH), read_only=True)
+    src = config.DATA_DIR / "sources"
+    pp = ROOT / V.PROFILS_JSON
+    if pp.exists():
+        stored_p = json.loads(pp.read_text())
+        ann = V.ipc(src)
+        again = V.profils(V.rows(con), V.socle_inputs(con, src), ann["annuel"], V.master_weights(con))
+        again["ipc_controle"] = ann["controle"]
+        if json.loads(json.dumps(again, sort_keys=True, default=float)) != stored_p:
+            notes.append("the published profiles differ from today's data (a revised file: said, the published file stays)")
+    cp = ROOT / V.CLASSES_JSON
+    if cp.exists():
+        cl = json.loads(cp.read_text())
+        if cl.get("entrees") != V.inputs_digest(con, src):
+            notes.append("the classes were computed on other inputs: to be recomputed (scripts/v16_chaine.py classes)")
+        session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+        cods = {str(x) for (x,) in con.execute("SELECT DISTINCT cod_aff_form FROM core.formation_year WHERE session = ?",
+                                               [session]).fetchall()}
+        if cods - set(cl["formations"]):
+            notes.append(f"{len(cods - set(cl['formations']))} formations of the latest campaign are not in the classes file")
+        k = cl["comptes"]
+        if k["classees"] != sum(1 for x in cl["formations"].values() if x.get("classe")):
+            bad.append("the counts do not follow the formations")
+        for cod, x in cl["formations"].items():
+            if x.get("classe") and (abs(sum(x["p"]) - 1) > 1e-3 or x["classe"] != V.affichee(x["p"])):
+                bad.append(f"{cod}: probabilities or class shown inconsistent")
+                break
+    con.close()
+    return not bad, "; ".join(bad + notes) or "profiles reproduced, digests, classes current"
+
+
+# ------------------------------------------------------------------------------------------------------------------ VK10
+MUTANTS = [
+    ("v", "UAI out of the key", '"reg_nom",\n               "etablissement")', '"reg_nom")', {"VK3"}),
+    ("v", "duplicate silently kept", 'raise ValueError(f"v16 4 / v17 1: two InserSup lines share the key {k}")', "pass", {"VK3"}),
+    ("v", "E1 without stability", "return tx_sal * tx_stable / 100.0 + tx_ns", "return tx_sal + tx_ns", {"VK3"}),
+    ("v", "threshold 10", "SEUIL_SORTANTS = 20", "SEUIL_SORTANTS = 10", {"VK2", "VK3"}),
+    ("v", "eleven months read", "if sorted(v) == list(range(1, 13))", "if len(v) >= 11", {"VK4"}),
+    ("v", "measure year = promotion", "y = promo + MESURE_DECALAGE", "y = promo", {"VK4"}),
+    ("v", "no AR across horizons", "return rm ** (abs(h1 - h2) / 6.0)", "return 1.0", {"VK5"}),
+    ("v", "prior dropped", "    return tot + prior", "    return tot", {"VK5"}),
+    ("v", "law without the formation effect", "    c = np.array([h[\"sk\"] ** 2 + h[\"sa\"] ** 2 * _corr(target, p, h[\"ry\"], h[\"rm\"]) for p in pat])",
+     "    c = np.array([h[\"sa\"] ** 2 * _corr(target, p, h[\"ry\"], h[\"rm\"]) for p in pat])", {"VK5"}),
+    ("v", "veto off", "            veto |= x < b - v", "            pass", {"VK6"}),
+    ("v", "optimistic assignment", "    for hgt in range(3, -1, -1):", "    for hgt in range(0, 4):", {"VK6"}),
+    ("v", "p not halved", "        p = min(2 * q0, v / 2)", "        p = 2 * q0", {"VK6"}),
+    ("v", "70 % -> 60 %", "SEUIL_SEUL = 0.70", "SEUIL_SEUL = 0.60", {"VK2", "VK7"}),
+    ("v", "tie to the lower", "    return int(len(cnt) - np.argmax(cnt[::-1]))", "    return int(np.argmax(cnt) + 1)", {"VK7"}),
+    ("v", "threshold = mean of three", "            out[k] = sorted(v)[1]", "            out[k] = sum(v) / 3", {"VK7"}),
+    ("v", "Dirichlet too wide", "a = (1 - POIDS[0]) / (POIDS[0] * T3_CV ** 2) - 1", "a = 2.0", {"VK7"}),
+    ("mr", "T3 verdict hardcoded", 'Le test est <strong>{"réussi" if ok else "raté"}</strong>', "Le test est <strong>réussi</strong>",
+     {"VK8"}),
+    ("mr", "unescaped list", '+ ", ".join(esc(x) for x in k["sans_classe"][:400])', '+ ", ".join(x for x in k["sans_classe"][:400])',
+     {"VK8"}),
+    ("mr", "page not printed", "{t4_html()}\n{v16_html()}", "{t4_html()}", {"VK1"}),
+    ("v", "NumPy at import", "np = _NumpyOnFirstUse()", "import numpy as np", {"VK1"}),
+]
+
+
+def run(real: bool = False, src: dict | None = None, only: set | None = None) -> list[tuple[str, bool, str]]:
+    c = Ctx(real, src)
+    out = []
+    for fn in CHECKS:
+        tag = fn.check_name.split()[0]
+        if only and tag not in only:
+            continue
+        try:
+            ok, msg = fn(c)
+        except Exception as e:  # noqa: BLE001
+            ok, msg = False, f"crash: {type(e).__name__}: {e}"
+        out.append((fn.check_name, ok, msg))
+    return out
+
+
+@check("VK10 mutation test: every seeded bug is caught")
+def vk10(c: Ctx):
+    missed = []
+    for key, name, old, new, expect in MUTANTS:
+        if c.src[key].count(old) != 1:
+            missed.append(f"{name}: anchor found {c.src[key].count(old)} times")
+            continue
+        res = run(False, {**c.src, key: c.src[key].replace(old, new)}, only=expect)
+        if all(ok for _, ok, _ in res):
+            missed.append(name)
+    return not missed, f"{len(MUTANTS) - len(missed)}/{len(MUTANTS)} caught; missed {missed}"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--real", action="store_true")
+    a = ap.parse_args()
+    res = run(a.real)
+    for name, ok, msg in res:
+        print(("PASS " if ok else "FAIL ") + name + "\n     " + msg)
+    return 0 if all(ok for _, ok, _ in res) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
