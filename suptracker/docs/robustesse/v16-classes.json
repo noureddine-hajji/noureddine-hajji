@@ -34,7 +34,7 @@
   "seules": 3358
  },
  "ecart_type_salaire": 0.2547,
- "entrees": "7af0f168d7b914ee3b02b5736cc319306900c551eacbbf8bf15cbfdd9312cdd9",
+ "entrees": "217c161f53abe43a7716d42e17ff5379aeee6b44bebd649a61653f9371f41f18",
  "formations": {
   "10": {
    "admis": 120,
@@ -381530,7 +381530,7 @@
   "formations": 14252,
   "graine": 2027,
   "meme_classe": 0.8114,
-  "meme_classe_p5": 0.7379,
+  "meme_classe_p5": 0.7378,
   "perturbations": 5000,
   "reference_changements": 0.2869,
   "reussi": false,
