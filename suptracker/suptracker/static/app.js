@@ -983,6 +983,7 @@ const ICO = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}
 const ICONS = {
   search: ICO('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
   job: ICO('<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5.5h6v2"/>'),
+  idea: ICO('<path d="M9 17.5h6M10 20.5h4"/><path d="M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2H9.5c0-.8-.4-1.5-1-2z"/>'),
   compass: ICO('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
   check: ICO('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   reorientation: ICO('<path d="M4 17h9a4 4 0 0 0 0-8H7"/><path d="M10 6L7 9l3 3"/>'),
@@ -1287,6 +1288,8 @@ function viewHome() {
       <span>Votre bac, vos spécialités, votre mention : voyez où se situaient les admis des années passées.</span></a>
     <a class="door" href="#/reorientation"><span class="door-ico" aria-hidden="true">${ICONS.reorientation}</span><strong>Je me réoriente ou je reprends mes études</strong>
       <span>Vous n'êtes plus en terminale : voyez les formations qui accueillent des candidats comme vous.</span></a>
+    <a class="door door-wide" href="#/interets"><span class="door-ico" aria-hidden="true">${ICONS.idea}</span><strong>Je ne sais pas quoi faire</strong>
+      <span>Partez de ce que vous aimez : des métiers, puis les diplômes qui y mènent.</span></a>
   </div>
   <p class="home-more small"><a href="#/premiere">En seconde ou en première ? Comparez les paires possibles de vos spécialités</a> · <a href="#/calendrier">Calendrier Parcoursup</a> · <a href="#/accompagner">Parents et professeurs</a></p>
   <div class="card"><h2>Idées de recherche</h2>
@@ -6663,6 +6666,7 @@ async function viewMetiers(id, from = "") {
   const pill = ([i, x]) => `<button type="button" data-mt-int="${i}" aria-pressed="${st.interet === String(i)}">${esc(x[1])} <span class="muted small">${fmt(x[2])}</span></button>`;
   $view.innerHTML = `${explorerViews("metiers")}<div class="card"><h1>Du métier aux formations ${tip("du_metier_aux_formations")}</h1>
     <p class="small">Cherchez un métier, ou partez de ce que vous aimez : la page d'un métier montre les études qui y mènent et les formations Parcoursup où elles commencent.</p>
+    <p class="small"><a href="#/interets">Vous ne savez pas quoi faire ? Partez de plusieurs centres d'intérêt à la fois</a></p>
     <input id="mq" class="wide" type="search" placeholder="Ex. infirmière, comptable, développeur web…" value="${esc(st.q)}" autocomplete="off" aria-label="Métier recherché">
     <fieldset class="mt-niv"><legend class="small">Niveau d'études minimum</legend><div class="obs-pills mt-pills">
       <button type="button" data-mt-niv="" aria-pressed="${st.niveau === ""}">Tous</button>
@@ -7966,6 +7970,128 @@ async function viewCalendrier() {
 
 // PR T7 (owner, 2026-12-02, decision 3): the five pages that read the national figures (appel, sélectivité, observatoire,
 // spécialités, qualité) sit behind ONE entry of the menus; each keeps its address, its content and its indexable page.
+// ---- « Je ne sais pas quoi faire » (owner, 2026-12-11): from Onisep's centres d'intérêt to the jobs, then to the diplomas ----
+// One parameter-less answer (/api/interets); the ticks never leave the browser. interetsLire is the twin of interets.lire
+// (the oracle): jobs carrying ALL the ticked interests first, then two, then one (owner), equal ones in the served order (title);
+// families of the best jobs first, then the most specific (integers only), general routes apart. Counts of jobs, never an
+// admission figure, a chance or advice. Red team redteam_interets.py (IN8-IN12).
+const INT_MAX = 3, INT_JOBS = 8, INT_FAMS = 8;
+let INTERETS = null;
+function interetsChoix(p, raw) {
+  const out = [];
+  for (const x of Array.isArray(raw) ? raw : []) {
+    if (Number.isInteger(x) && x >= 0 && x < p.interets.length && !out.includes(x) && out.length < INT_MAX) out.push(x);
+  }
+  return out;
+}
+function interetsLire(p, sel) {
+  const R = p.regles, hits = [];
+  p.metiers.forEach((m, i) => { const k = m[3].filter((x) => sel.includes(x)).length; if (k) hits.push([i, k]); });
+  hits.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  const avec = hits.filter(([i]) => p.metiers[i][2] === "postbac"), nSel = avec.length, cnt = new Map();
+  for (const [i, k] of avec) {
+    for (const f of p.metiers[i][4]) {
+      const c = cnt.get(f) || [0, 0, 0];
+      c[0] += 1;
+      if (k > c[1]) { c[1] = k; c[2] = 1; } else if (k === c[1]) c[2] += 1;
+      cnt.set(f, c);
+    }
+  }
+  const familles = [], generales = [];
+  for (const [f, [n, tier, nTier]] of cnt) {
+    const fam = p.familles[f];
+    if (fam[7]) generales.push([f, n]);
+    else if (nSel < R.petit || (n >= R.min_metiers && n * p.n_parcours > fam[6] * nSel)) familles.push([f, tier, nTier, n]);
+  }
+  familles.sort((a, b) => b[1] - a[1] || b[2] * p.familles[a[0]][6] - a[2] * p.familles[b[0]][6] || a[0] - b[0]);
+  generales.sort((a, b) => a[0] - b[0]);
+  const par = {};
+  for (const [, k] of hits) par[k] = (par[k] || 0) + 1;
+  return { metiers: hits, familles, generales, n: hits.length, n_parcours: nSel, par_niveau: par, peu: hits.length > 0 && nSel < R.peu * hits.length };
+}
+const intPlural = (n, one, many) => `${fmt(n)} ${n > 1 ? many : one}`;
+// a family's links: its formations in the search page (the shared-search address) and, when it has one, its diploma page
+function interetsFamille(p, lec, f, n, tier) {
+  const fam = p.familles[f];
+  const ex = lec.metiers.filter(([i]) => p.metiers[i][4].includes(f)).slice(0, 3).map(([i]) => esc(p.metiers[i][1]));
+  const page = /^\/diplome\//.test(fam[3]) ? ` · <a href="#${esc(fam[3])}">La page du diplôme</a>` : "";
+  const best = tier !== null && lec.choix > 1 && tier === lec.choix ? ` <span class="badge">des métiers qui portent vos ${lec.choix} choix</span>` : "";
+  return `<li class="int-fam"><strong>${esc(fam[2])}</strong>${best}
+    <div class="small">${intPlural(n, "métier de votre sélection commence", "métiers de votre sélection commencent")} par là${ex.length ? `, par exemple : ${ex.join(", ")}` : ""}.</div>
+    <div class="small">${intPlural(fam[5], "formation", "formations")} sur Parcoursup · <a href="${esc(fam[4].replace(/^\//, ""))}">Voir ces formations</a>${page}</div></li>`;
+}
+function interetsResult(p, sel) {
+  if (!sel.length) return `<div class="card"><p class="muted">Cochez un premier centre d'intérêt pour voir des métiers et des diplômes.</p></div>`;
+  const lec = interetsLire(p, sel);
+  lec.choix = sel.length;
+  const job = ([i]) => { const m = p.metiers[i]; return `<li><a href="#/metiers/${encodeURIComponent(m[0])}">${esc(m[1])}</a></li>`; };
+  const tierName = (k) => (sel.length === 1 ? "Les métiers qui portent ce centre d'intérêt" : k === sel.length ? `Les métiers qui portent vos ${k} centres d'intérêt` : `Les métiers qui en portent ${k} sur ${sel.length}`);
+  const tiers = [];
+  for (let k = sel.length; k >= 1; k -= 1) {
+    const rows = lec.metiers.filter((x) => x[1] === k);
+    if (!rows.length) { if (k === sel.length && sel.length > 1) tiers.push(`<p class="small muted">Aucun métier ne porte vos ${k} centres d'intérêt à la fois.</p>`); continue; }
+    const rest = rows.slice(INT_JOBS);
+    tiers.push(`<h3>${tierName(k)} <span class="muted small">${fmt(rows.length)}</span></h3><ul class="int-jobs">${rows.slice(0, INT_JOBS).map(job).join("")}</ul>
+      ${rest.length ? `<details class="int-more"><summary>Voir les ${fmt(rest.length)} autres</summary><ul class="int-jobs">${rest.map(job).join("")}</ul></details>` : ""}`);
+  }
+  const fams = lec.familles.map(([f, tier, , n]) => interetsFamille(p, lec, f, n, tier));
+  const gens = lec.generales.map(([f, n]) => interetsFamille(p, lec, f, n, null));
+  const peu = lec.peu ? `<p class="callout small">Peu de ces métiers passent par une formation de Parcoursup (${fmt(lec.n_parcours)} sur ${fmt(lec.n)}) : la plupart s'apprennent par d'autres voies. Leurs pages disent lesquelles.</p>` : "";
+  return `<section class="card" id="int-metiers"><h2>Les métiers les plus proches de vos choix</h2>
+      <p class="small">${intPlural(lec.n, "métier porte", "métiers portent")} au moins un de vos choix. Ceux qui en portent le plus viennent d'abord, puis par ordre alphabétique.</p>
+      ${tiers.join("")}</section>
+    <section class="card" id="int-diplomes"><h2>Les diplômes par lesquels ces métiers commencent</h2>
+      <p class="small">D'abord les diplômes des métiers les plus proches de vos choix, puis ceux qui mènent surtout à ces métiers-là. Ce sont des pistes à explorer, pas des conseils ni des chances d'admission.</p>
+      ${peu}${fams.length ? `<ul class="int-fams">${fams.slice(0, INT_FAMS).join("")}</ul>
+      ${fams.length > INT_FAMS ? `<details class="int-more"><summary>Voir les ${fmt(fams.length - INT_FAMS)} autres diplômes</summary><ul class="int-fams">${fams.slice(INT_FAMS).join("")}</ul></details>` : ""}`
+    : `<p class="muted">Aucun diplôme de Parcoursup ne ressort pour ces choix.</p>`}
+      ${gens.length ? `<h3>Des voies qui mènent à beaucoup de métiers</h3><p class="small">Presque tous les métiers peuvent commencer par ces voies : elles ne disent rien de particulier sur vos choix.</p><ul class="int-fams">${gens.join("")}</ul>` : ""}
+      <p class="small muted">Source : Onisep, Idéo (licence ODbL). Listes nationales : un métier peut s'apprendre par d'autres voies.</p></section>`;
+}
+async function viewInterets() {
+  const el = $view;
+  el.innerHTML = `<div class="card"><h1>Je ne sais pas quoi faire</h1><p class="muted">Chargement…</p></div>`;
+  el.dataset.rendered = "interets";
+  if (!INTERETS) INTERETS = await api("/api/interets");
+  if ($view !== el || el.dataset.rendered !== "interets") return;
+  const p = INTERETS;
+  let stored = [];
+  try { stored = JSON.parse(mtSession("interetsSel") || "[]"); } catch (_) { stored = []; }
+  let sel = interetsChoix(p, stored);                                    // a stored choice is never trusted
+  const order = p.interets.map((x, i) => [i, x[0]]).sort((a, b) => FR_COLL.compare(a[1], b[1]));
+  el.innerHTML = `<div class="card"><h1>Je ne sais pas quoi faire</h1>
+      <p>Partez de ce que vous aimez. Cochez de 1 à ${INT_MAX} centres d'intérêt : SupCompass montre les métiers qui les portent, puis les diplômes de Parcoursup par lesquels ces métiers commencent.</p>
+      <p class="small muted">Les centres d'intérêt sont ceux des fiches métiers de l'Onisep. Vos choix restent dans ce navigateur.</p></div>
+    <section class="card"><h2>Ce que vous aimez</h2>
+      <div class="obs-pills mt-pills int-pick" role="group" aria-label="Centres d'intérêt">${order.map(([i, lab]) => `<button type="button" data-int="${i}" aria-pressed="false">${esc(lab)}</button>`).join("")}</div>
+      <p class="small" id="int-status" role="status"></p></section>
+    <div id="int-out"></div>
+    <p class="small"><a href="#/metiers">Chercher un métier par son nom</a> · <a href="#/carte">Chercher une formation</a></p>`;
+  const draw = () => {
+    mtSession("interetsSel", JSON.stringify(sel));
+    const full = sel.length >= INT_MAX;
+    el.querySelectorAll("[data-int]").forEach((b) => {
+      const on = sel.includes(Number(b.dataset.int));
+      b.setAttribute("aria-pressed", String(on));
+      if (!on && full) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+    });
+    el.querySelector("#int-status").innerHTML = sel.length
+      ? `${intPlural(sel.length, "centre d'intérêt coché", "centres d'intérêt cochés")} sur ${INT_MAX} au maximum${full ? " : décochez-en un pour en choisir un autre" : ""}. <button type="button" class="linkish" data-int-go>Voir les métiers et les diplômes</button> · <button type="button" class="linkish" data-int-clear>Tout décocher</button>`
+      : `Aucun centre d'intérêt coché (${INT_MAX} au maximum).`;
+    el.querySelector("#int-out").innerHTML = interetsResult(p, sel);
+  };
+  el.addEventListener("click", (e) => {
+    if ($view !== el || el.dataset.rendered !== "interets") return;
+    const b = e.target.closest("[data-int]");
+    if (b) {
+      const i = Number(b.dataset.int);
+      if (sel.includes(i)) sel = sel.filter((x) => x !== i); else if (sel.length < INT_MAX) sel = [...sel, i]; else return;
+      draw();
+    } else if (e.target.closest("[data-int-clear]")) { sel = []; draw(); }
+    else if (e.target.closest("[data-int-go]")) { const o = el.querySelector("#int-out"); if (o) o.scrollIntoView({ block: "start" }); }
+  });
+  draw();
+}
 const CHIFFRES_PAGES = [
   { href: "#/comprendre", title: "Comprendre l'appel", text: "Jusqu'où chaque liste a été appelée, et quand les propositions arrivent, par type de formation." },
   { href: "#/selectivite", title: "Vraie sélectivité", text: "Le taux d'accès officiel à côté des mentions des admis : deux façons de lire une même formation." },
@@ -8814,7 +8940,7 @@ const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolutio
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
-  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", diplomes: "home", "une-page": "voeux" };
+  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", diplomes: "home", "une-page": "voeux", interets: "home" };
 const COMP_TABS = ["compare", "chiffres", "glossaire"];   // "Comprendre" on a wide screen (PR T7: the five pages behind « chiffres »)
 const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];                                                   // "Plus" on a phone
 function markTab(tab) {
@@ -8841,7 +8967,7 @@ const ROUTE_NAME = { info: "info", s: "search", recherche: "search", f: "fiche",
   qualite: "qualite", parcours: "parcours", stats: "stats", glossaire: "glossaire", voeux: "voeux", metiers: "metiers", carte: "carte",
   comprendre: "comprendre", selectivite: "selectivite", observatoire: "observatoire", reorientation: "reorientation", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "premiere", liste: "liste", profil: "profil", guide: "guide", projet: "projet",
-  "portes-ouvertes": "portesouvertes", transfert: "transfert", kit: "kit", "apres-juin": "apresjuin", diplome: "diplome", diplomes: "diplome", "une-page": "unepage" };
+  "portes-ouvertes": "portesouvertes", transfert: "transfert", kit: "kit", "apres-juin": "apresjuin", diplome: "diplome", diplomes: "diplome", "une-page": "unepage", interets: "interets" };
 // Sprint 17: a formation or job opened at its indexable address (/formation/<code>, /metier/<id>) is the same view as its
 // hash route; once the visitor navigates inside the app, the address goes back to "/#/…" so links stay the usual ones.
 function pathRoute(pathname, hash) {
@@ -9003,6 +9129,7 @@ async function routeView(a, b, c) {
     if (a === "voeux") return await viewVoeux();
     if (a === "carte") return await viewCarte(b || "", c || "");
     if (a === "chiffres") return viewChiffres();
+    if (a === "interets") return await viewInterets();
     if (a === "comprendre") return await viewComprendre();
     if (a === "selectivite") return await viewSelectivite(b || "", c || "");
     if (a === "observatoire") return await viewObservatoire();

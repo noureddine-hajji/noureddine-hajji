@@ -7375,3 +7375,34 @@ layer's own types and groups), `lire` against an own reading with exact fraction
 triples, crafted ties), the owner's order as invariants, hostile selections, links, the STAPS rule, 20 mutants. The families come from the routes the job page shows open
 (`parcours.open_entries`: named and merged as the page does, then the main ones), never from the flags stored before the merge
 (Codex: 144 of 1,124 jobs differed); the red team re-derives the merge on its own.
+
+### Part 2: the page `#/interets`
+
+**What a student sees.** A fifth door on the home (« Je ne sais pas quoi faire », a link: the hero keeps the one main action)
+and a link on the jobs page. The page lists Onisep's centres d'intérêt as buttons; the student ticks one to three (a fourth
+is refused and said). Then:
+
+- **the jobs**, grouped by the number of ticked interests they carry (owner's rule): « vos 3 centres d'intérêt », « 2 sur 3 »,
+  « 1 sur 3 », eight shown per group, the rest folded, each a link to its job page;
+- **the diplomas those jobs start from**: the families of the closest jobs first, then the most specific; per family the count
+  of the selection's jobs, three examples, the number of formations, a link to the search page already filtered and to the
+  diploma's page; eight shown, the rest folded;
+- **« Des voies qui mènent à beaucoup de métiers »** apart (prépas scientifiques, écoles d'ingénieurs);
+- a sentence when few of the jobs go through Parcoursup, and the Onisep credit (ODbL).
+
+No admission figure, no percentage, no advice (« des pistes à explorer, pas des conseils ni des chances d'admission »). One
+parameter-less request (`/api/interets`); the ticks stay in the browser (session storage, re-validated on reading), no audience
+event but the page view (closed route `interets`).
+
+**How.** `interetsLire` is the twin of `interets.lire`; the answer serves its jobs by (title, id) so the page orders equal
+jobs by index, with integers only.
+
+**Red team, part 2** (`redteam_interets.py`):
+- IN8: the twin run in Node equals the oracle on crafted answers, every single interest, a third of the pairs and 150 seeded
+  triples; hostile stored choices are cleaned as the red team's own rule says.
+- IN9: route, Explorer tab, closed analytics route, the home's five doors and one primary action, one request, no event,
+  nothing stored outside the session, escaping, credit, caveat, vouvoiement.
+- IN10: 16 seeded bugs of the twin, built in memory, all caught.
+- IN11 (browser, nightly and on pull requests): light, dark, phone; three ticks kept and a fourth refused; the oracle's jobs
+  and diplomas in its order; no percentage; controls >= 44 px; no horizontal scroll; 0 JS errors; no request carries a ticked
+  interest; a diploma opens the search and « back » finds the ticks again.

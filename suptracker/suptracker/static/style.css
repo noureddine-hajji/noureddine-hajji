@@ -1223,6 +1223,16 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
 .mt-ints h2 { font-size: var(--fs-md); margin: 0; }
 .mt-pills { margin: 8px 0; }
 .mt-pills button .muted { font-weight: 400; }
+/* « Je ne sais pas quoi faire »: the interests to tick, the jobs by number of ticked interests, the diplomas they start from */
+.int-pick button[aria-disabled="true"] { opacity: .55; }
+.int-jobs { columns: 2; column-gap: 24px; padding-left: 18px; margin: 6px 0 10px; }
+.int-jobs li { break-inside: avoid; padding: 2px 0; }
+.int-fams { list-style: none; padding: 0; margin: 8px 0; }
+.int-fam { padding: 10px 0; border-top: 1px solid var(--line); }
+.int-fam:first-child { border-top: 0; }
+.int-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.door-wide { grid-column: 1 / -1; min-height: 0; }
+@media (max-width: 720px) { .int-jobs { columns: 1; } }
 .mt-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; }
 .mt-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
 .mt-card { border: var(--bw) solid var(--edge); border-radius: var(--r-sm); background: var(--surface); padding: 10px 12px; min-width: 0; }

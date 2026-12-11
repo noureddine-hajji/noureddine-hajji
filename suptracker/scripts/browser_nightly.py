@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 # run too when its run() cannot be restricted: they are the same as in CI, a failure there is still a failure.
 SUITE = {
     "a11y": ("A4",),
+    "interets": ("IN11",),
     "carterecherche": ("CR8",),
     "chiffres": ("CH4",),
     "coherence": ("CO6",),
@@ -83,7 +84,7 @@ SUITE = {
 SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
 # seconds each red team took on a GitHub runner (nightly of 2026-11-28; prive and partage: their first local runs): the shard
 # plan only, never a budget. A red team missing here counts SECONDS_DEFAULT
-SECONDS = {"a11y": 207, "carterecherche": 60, "chiffres": 53, "coherence": 43, "conformite": 28, "design": 68, "evolution": 22,
+SECONDS = {"a11y": 207, "interets": 45, "carterecherche": 60, "chiffres": 53, "coherence": 43, "conformite": 28, "design": 68, "evolution": 22,
            "fiche_telephone": 20, "filtres": 34, "guide": 36, "langage": 245, "unchiffre": 50, "adulte": 30, "compris": 20,
            "jury": 18, "portes": 50, "transfert": 12, "prive": 30, "partage": 30, "payant": 40, "pages_courtes": 20, "unepage": 45, "allege": 45, "zone_pourquoi": 20, "debloques": 45, "clair": 60, "reperes": 25, "pages_publiques": 30, "diplomes": 20, "apercu": 40, "vitesse_vecue": 25, "lecture": 22, "masque": 40, "reprise": 15,
            "mobile": 15, "moyenne": 23, "navigation": 32, "recherche": 38, "securite": 41, "seo": 181, "tauxprofil": 35,

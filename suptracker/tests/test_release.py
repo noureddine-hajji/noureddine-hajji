@@ -94,6 +94,7 @@ def test_every_feature_is_wired():
     assert "${decouvrirCard(d.immersion, d.handicap)}" in js and "${handicapCard(d.handicap)}" in js   # sprint 4
     assert js.count("  loadVerifier(ids, marker, {") == 3                                                # sprint 5, both Mes vœux views + A6's one-page sheet
     assert 'if (a === "une-page") return await viewUnePage();' in js and js.count("${juryListeCard(") == 2   # sprint A6
+    assert 'if (a === "interets") return await viewInterets();' in js and '<a class="door door-wide" href="#/interets">' in js   # « Je ne sais pas quoi faire »
     assert 'if (a === "projet") return await viewProjet(b || "")' in js and '<a href="#/projet">Préparer mes projets de formation motivés</a>' in js
     assert "${codesCard(d.codes)}" in js and "${emploi2030Card(d.emploi2030)}" in js and "${bmoCard(d.bmo)}" in js and "${iaCard(d.ia)}" in js and "${licenceMasterCard(d.licence_master)}" in js
     assert '<script src="/static/stats.js"></script>' in (STATIC / "index.html").read_text()
