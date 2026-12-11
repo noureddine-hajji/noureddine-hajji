@@ -21,6 +21,7 @@ from . import robustesse_regle38 as R38
 from . import robustesse_socle as R11
 from . import robustesse_echelle as R12
 from . import robustesse_echelle13 as R13
+from . import robustesse_echelle14 as R14
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
 from . import robustesse_t1 as T1
@@ -318,7 +319,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "un chiffre pour chaque formation (échelle A, B, C, D), avec son niveau de confiance"),
                      ("13", "10 décembre 2026", "docs/robustesse/preenregistrement-v13.md",
                       "d1c59bef29d8bd638401c67e0541e0d814b162f830b4797b92c4cbb78711cdcf",
-                      "l'échelle jusqu'à toutes les formations, choisie après la version 12 (exploratoire)"))
+                      "l'échelle jusqu'à toutes les formations, choisie après la version 12 (exploratoire)"),
+                     ("14", "11 décembre 2026", "docs/robustesse/preenregistrement-v14.md",
+                      "f1f565f8cc79570d56c897f5003871552c8b617620f9eac071a9293ebb4c9c01",
+                      "les prépas et le BPJEPS par des chiffres publiés enchaînés (exploratoire)"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1116,7 +1120,7 @@ def echelle13_html() -> str:
                    f"{nb(d['dans_marge'])} {'y est' if d['dans_marge'] < 2 else 'y sont'}. {verdict}</p>")
         if d["accepte"]:
             out.append(f"<p>La fourchette d'un chiffre du niveau D s'étend de {fr(d['demi_largeur'], 0)} points de chaque côté. "
-                       "Ce choix sera confirmé quand le Céreq publiera Génération 2021 par diplôme.</p>")
+                       "Ce choix sera confirmé quand le Céreq publiera Génération 2021 par diplôme, attendue en décembre 2027.</p>")
         prow = []
         for q_ in d["paires"]:
             prow.append(f"<tr><td data-label=\"Diplôme\">{esc(ECHELLE_CEREQ.get(q_['type'], q_['type']))}</td>"
@@ -1145,6 +1149,74 @@ def echelle13_html() -> str:
                    "leur test.</p>")
     out.append("<p>Le niveau D reste une confiance faible. Il lit un chiffre national par groupe de diplômes, corrigé d'un seul "
                "écart médian.</p>")
+    return "\n".join(out)
+
+
+R14_VOIES_NOTE = {"2025-11": "prépas scientifiques", "2025-14": "prépas économiques", "2025-10": "prépas littéraires"}
+R14_REGLES = {"proxy_mpsi": "MP2I lue comme la MPSI (créée en 2021, elle n'existe pas dans la cohorte suivie)",
+              "proxy_ece": "ECG mathématiques appliquées lue comme l'ancienne ECE",
+              "proxy_ecs": "ECG mathématiques approfondies lue comme l'ancienne ECS"}
+R14_DEST = {"ingenieur": "Diplôme d'ingénieur", "commerce": "École de commerce (bac + 5, grade de master)", "master": "Master",
+            "licence": "Licence générale"}
+
+
+def echelle14_html() -> str:
+    """v14 (exploratory): prépas and BPJEPS through published figures chained; sentences follow the stored figures."""
+    r = R14.stored()
+    if not r:
+        return ""
+    out = ["<h3>Les prépas et le BPJEPS : l'échelle, version 14</h3>",
+           "<p>Le pré-enregistrement 14 a été écrit après avoir vu les sources et un premier calcul. Il est donc exploratoire. "
+           "Les échelles des versions 12 et 13 restent calculées et publiées telles quelles. Rien de ce que lit un élève ne "
+           "change.</p>"]
+    if r.get("absent"):
+        out.append("<p>L'échelle de la version 13 n'est pas rangée : cette échelle n'est pas calculée.</p>")
+        return "\n".join(out)
+    out.append("<p>Un niveau E, « chiffres publiés enchaînés », passe avant le niveau D. Il ne remplace jamais un chiffre des "
+               f"niveaux A, B ou C. Sa confiance est « {esc(R14.CONFIANCE_E)} ».</p>")
+    out.append("<p>Pour une prépa, le ministère publie où sont ses élèves quatre ans après leur entrée en 2019 : école "
+               "d'ingénieurs, école de commerce, master, licence, autres études ou sortie. Chaque destination est lue au taux "
+               "d'emploi stable national de son diplôme, 30 mois après. Une destination sans chiffre (ENS, école vétérinaire, IEP, "
+               "école d'art, autres formations, sortants) compte pour 0 dans le bas de la fourchette et pour 100 dans le haut. "
+               f"Une voie n'est retenue que si sa fourchette s'étend de {fr(R14.E_DEMI_MAX, 0)} points au plus de chaque côté.</p>")
+    for note, err in sorted((r.get("erreurs") or {}).items()):
+        out.append(f"<p>Source {esc(note)} non lue : {esc(err)}. Ses formations restent au niveau D.</p>")
+    drows = []
+    for k, d in (r.get("destinations") or {}).items():
+        drows.append(f"<tr><td data-label=\"Destination\">{esc(R14_DEST.get(k, k))}</td>"
+                     f"<td data-label=\"Promotion\">{esc(d['promo']) if d else '—'}</td>"
+                     f"<td data-label=\"Emploi stable à 30 mois\">{fr(d['e1'], 1) + ' %' if d else '—'}</td></tr>")
+    out.append("<div class=\"scroll\"><table class=\"stack\"><thead><tr class=\"stack-head\"><th>Destination</th><th>Promotion</th>"
+               "<th>Emploi stable à 30 mois</th></tr></thead><tbody>" + "".join(drows) + "</tbody></table></div>")
+    vrows = []
+    for v, d in (r.get("voies") or {}).items():
+        ok = "oui" if d.get("accepte") else "non"
+        vrows.append(f"<tr><td data-label=\"Voie\">{esc(v)}</td>"
+                     f"<td data-label=\"Source\">{esc(R14_VOIES_NOTE.get(d.get('note'), d.get('note')))}</td>"
+                     f"<td data-label=\"Part sans chiffre\">{fr(d['inconnu'], 1) + ' %' if d.get('inconnu') is not None else '—'}</td>"
+                     f"<td data-label=\"Fourchette\">{fr(d['bas'], 1) + ' à ' + fr(d['haut'], 1) + ' %' if d.get('bas') is not None else '—'}</td>"
+                     f"<td data-label=\"De chaque côté\">{fr(d['demi_largeur'], 1) + ' pts' if d.get('demi_largeur') is not None else '—'}</td>"
+                     f"<td data-label=\"Retenue\">{ok}</td></tr>")
+    out.append("<div class=\"scroll\"><table class=\"stack\"><thead><tr class=\"stack-head\"><th>Voie</th><th>Source</th>"
+               "<th>Part sans chiffre</th><th>Fourchette</th><th>De chaque côté</th><th>Retenue</th></tr></thead><tbody>"
+               + "".join(vrows) + "</tbody></table></div>")
+    out.append("<p>Trois voies d'aujourd'hui sont lues par une voie de la cohorte 2019.</p><ul>"
+               + "".join(f"<li>{esc(t)}.</li>" for t in R14_REGLES.values()) + "</ul>")
+    bp = r.get("bpjeps") or {}
+    if bp:
+        parts = [f"{esc(s)} : de {fr(d['bas'], 1)} à {fr(d['haut'], 1)} %" for s, d in sorted(bp.items())]
+        out.append("<p>Pour un BPJEPS, l'enquête IDJEPS 2025 de l'INJEP donne le taux d'emploi des diplômés de mai 2023 à avril "
+                   "2024, interrogés début 2025, et la nature de leur contrat. L'emploi stable compte les CDI et les indépendants ; "
+                   "les contrats « autres » ne comptent que dans le haut de la fourchette. "
+                   + " ; ".join(parts) + ". Ces diplômés sont interrogés de 9 à 20 mois après leur diplôme.</p>")
+    ps, to, hc = r["passages"], r["couverture"]["toutes"], r["couverture"]["hors_cpge"]
+    out.append(f"<p>{nb(ps['cpge'])} prépas et {nb(ps['bpjeps'])} BPJEPS passent du niveau D au niveau E, soit "
+               f"{nb(ps['admis'])} admis. Au total, {pct(to['total'])} des {nb(to['admis'])} admis ont un chiffre : "
+               f"{pct(to['A'])} au niveau A, {pct(to['B'])} au niveau B, {pct(to['C'])} au niveau C, {pct(to['E'])} au niveau E, "
+               f"{pct(to['D'])} au niveau D. Sans les prépas, le niveau E couvre {pct(hc['E'])} des admis.</p>")
+    out.append("<p>Une limite : les élèves de prépa vont souvent dans les écoles les plus sélectives, mais chaque destination est "
+               "lue au chiffre national de son diplôme. La cohorte suivie est entrée en 2019 ; les admis de la dernière campagne "
+               "ne sont pas suivis.</p>")
     return "\n".join(out)
 
 
@@ -1510,6 +1582,7 @@ et l'IA n'en est pas la seule cause.</p>
 {socle_html()}
 {echelle_html()}
 {echelle13_html()}
+{echelle14_html()}
 {t1p_html()}
 {t1o_html()}
 {t1r_html()}

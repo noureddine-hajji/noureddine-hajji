@@ -1312,6 +1312,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (80 % >= 0.72, 50 % >= 0.42, no upper bound), engineering + business schools ONE family (discipline = filière); D = Céreq − δ (median
   of the 5 gaps), leave-one-out test, w = max(5, ceil max |r_k|), confirmed on Génération 2021 per diploma. Measured: C accepted for
   all four families, D accepted (δ 16.86, w 12): 100 % of the admits. Red team `redteam_echelle13.py` (EK1-EK10).
+- **Ladder v14 in shadow (owner, December 2026: « oui, vas-y », MP2I as MPSI, exploratory).** `robustesse_echelle14.py` (rm14) right
+  after v13, reading v13's STORED detail; `r14_echelle` / `r14_detail` beside the warehouse, method page only; v12 and v13 stay as
+  they are. Level E (« chiffres publiés enchaînés », confidence « réduite ») comes before D, never over A, B or C: a prépa track =
+  the SIES notes 2025-10/11/14 destinations x the national InserSup E1 of each diploma (latest class, 30 months), unknown 0 / 100,
+  kept when the half-width <= 12; BPJEPS = INJEP IDJEPS 2025 (employment x permanent + self-employed). Workbooks read by exact
+  labels (a mismatch = no figure, said). Measured: 682 prépas + 79 BPJEPS, 29,390 admits. PASS, Culture: set aside (no public
+  figure). Red team `redteam_echelle14.py` (EL1-EL9).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank

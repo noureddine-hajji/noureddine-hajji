@@ -100,6 +100,7 @@
  "tests/test_robustesse_diagnostics.py": 7,
  "tests/test_robustesse_echelle.py": 60,
  "tests/test_robustesse_echelle13.py": 90,
+ "tests/test_robustesse_echelle14.py": 120,
  "tests/test_robustesse_emprunts.py": 2,
  "tests/test_robustesse_facteur.py": 600,
  "tests/test_robustesse_formations.py": 249,
