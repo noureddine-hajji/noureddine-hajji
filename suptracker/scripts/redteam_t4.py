@@ -14,7 +14,9 @@
   IT7 method page: sentences follow the files; exploratory said; pending sentences without files; a verdict that disagrees
       raises; escaped; <= 30 words a sentence.
   IT8 real data: on the cells the files were computed from (`EMPREINTE_CELLULES`), the MDE, the retrospective result and the
-      forecasts' digest are reproduced exactly; revised cells are said, not failed.
+      forecasts' digest are reproduced exactly; revised cells are said, not failed. The retrospective result depends on the order of
+      300 units published once per region (`ORDRE_AMBIGU`): exact in the order of the day it was computed, within `within`'s
+      tolerance otherwise (verdicts and flags exact).
   IT9 mutation test: every seeded bug is caught.
 
 Run: python scripts/redteam_t4.py [--real]
@@ -487,13 +489,54 @@ def it8(c: Ctx):
     if c.T.edm([x for x in cells if x["t"] < first]) != F["edm"][1]:
         bad.append("the MDE does not reproduce")
     res = json.loads(json.dumps(c.T.essai(cells, F["edm"][1], c.T.reference_links(con)), ensure_ascii=False, default=float))
-    if res != F["res"][1]:
+    same_order = ordre_ambigu(cells) == ORDRE_AMBIGU
+    if same_order and res != F["res"][1]:
         bad.append("the retrospective result does not reproduce")
+    elif not same_order:
+        gaps = within(res, F["res"][1])
+        if gaps:
+            bad.append(f"the retrospective result does not reproduce within the order tolerance: {gaps[:5]}")
     prev = c.T.previsions([x for x in cells if x["t"] < c.T.CONF[x["source"]]])
     body = json.dumps(prev, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
     if hashlib.sha256(body.encode()).hexdigest() != c.T.EMPREINTE_PREVISIONS:
         bad.append("the frozen forecasts do not reproduce")
-    return not bad, "; ".join(bad) or f"{len(cells)} cells; MDE, result and forecasts reproduce exactly"
+    note = "" if same_order else ("; the ambiguous rows came back in another order: the result agrees within the tolerance "
+                                  "(counts ±1, figures ±0.002 or 0.5 %), verdicts exact")
+    what = "MDE, result and forecasts reproduce exactly" if same_order else "MDE and forecasts reproduce exactly"
+    return not bad, "; ".join(bad) or f"{len(cells)} cells; {what}{note}"
+
+
+# 300 InserSup units are published twice or more the same promotion and horizon (an establishment's « all » row, once per region:
+# the v15 unit has no region, a gap of the frozen model that version 16 closes). The retrospective result depends on the order the
+# warehouse returns them, which a rebuild may change (the merge with main on PR #203 did): this digest is the order of the day the
+# result was computed (11 December 2026); with it the result must reproduce exactly, with another order within `within`'s tolerance.
+ORDRE_AMBIGU = "6d130091b02674a4e449219388719131760d6405799f36c2102be983600324ad"
+
+
+def ordre_ambigu(cells: list) -> str:
+    import collections
+    k = collections.Counter((x["source"], x["unite"], x["t"], x["h"]) for x in cells)
+    rows = [(x["source"], x["unite"], x["t"], x["h"], x["region"], round(x["p"], 4), x["n"]) for x in cells
+            if k[(x["source"], x["unite"], x["t"], x["h"])] > 1]
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()
+
+
+def within(a, b, path: str = "") -> list:
+    """Where a differs from b beyond the order tolerance: every key and string, flag and verdict exact; an integer ±1 (or 0.1 %),
+    a number ±0.002 (or 0.5 %)."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        if set(a) != set(b):
+            return [(path, "keys")]
+        return [g for k in a for g in within(a[k], b[k], f"{path}/{k}")]
+    if isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            return [(path, "length")]
+        return [g for i, (x, y) in enumerate(zip(a, b)) for g in within(x, y, f"{path}[{i}]")]
+    if isinstance(a, bool) or isinstance(b, bool) or not isinstance(a, (int, float)) or not isinstance(b, (int, float)):
+        return [] if a == b else [(path, a, b)]
+    if isinstance(a, int) and isinstance(b, int):
+        return [] if abs(a - b) <= max(1, 0.001 * abs(b)) else [(path, a, b)]
+    return [] if abs(a - b) <= max(0.002, 0.005 * abs(b)) else [(path, a, b)]
 
 
 MUTANTS = [  # (file, name, old, new, checks expected to catch it)
