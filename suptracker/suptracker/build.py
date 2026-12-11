@@ -15,7 +15,7 @@ import duckdb
 from . import handicap, immersion, staging  # sprints 3 and 4 (2026-11-21)
 from . import multiples  # audit PR 7 (2026-11-25)
 from . import rupture  # sprint A3 (2026-12-05)
-from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_diagnostics, robustesse_indices, robustesse_facteur, robustesse_formation, robustesse_regle38, robustesse_emprunts, robustesse_socle, robustesse_echelle, robustesse_echelle13, robustesse_v8, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, salaires_metier, search, semblables, success
+from . import aides, apprentissage, domaines, jpo, transports, robustesse, robustesse_diagnostics, robustesse_indices, robustesse_facteur, robustesse_formation, robustesse_regle38, robustesse_emprunts, robustesse_socle, robustesse_echelle, robustesse_echelle13, robustesse_echelle14, robustesse_v8, precomp, bmo, config, cereq, reconnaissance, tension, vie, doublettes, parcours, rapports, ia_exposition, crosswalk, licence_master, emploi2030, grilles, harmonize, indicators, calibration, insertion, journey, lycee, nomenclatures, onisep, passerelles, poursuite, prevision, referentiel, salaires_metier, search, semblables, success
 from .ingest import load_manifest
 
 
@@ -103,6 +103,8 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
         robustesse_echelle.build(con, rapports.textes_path(db_path), socle.get("inp"), socle.get("detail"))
         # pre-registration v13, SHADOW (method page only): the second ladder (one-sided C, schools pooled, Céreq D corrected)
         robustesse_echelle13.build(con, rapports.textes_path(db_path), socle.get("inp"), socle.get("detail"))
+        # pre-registration v14, SHADOW (method page only): prépas and BPJEPS through published figures chained (level E)
+        robustesse_echelle14.build(con, rapports.textes_path(db_path), socle.get("inp"), socle.get("detail"))
         search.persist(con)            # the search index, stored once: the first search of an instance no longer builds it
         # sprint Vitesse: the map layer and the lists' badges compressed once (brotli), beside the warehouse, keyed by digest
         # PR 16 (owner, 2026-11-27): every open day of the season for the formations of the search page, built once (beside)

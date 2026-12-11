@@ -89,7 +89,7 @@ def ek1(c: Ctx):
         return False, "the method page does not print version 13 after version 12"
     bad = []
     for p in (ROOT / "suptracker").rglob("*.py"):
-        if p.name in ("robustesse_echelle13.py", "methode_robustesse.py", "build.py"):
+        if p.name in ("robustesse_echelle13.py", "robustesse_echelle14.py", "methode_robustesse.py", "build.py"):
             continue
         t = p.read_text()
         if "robustesse_echelle13" in t or "r13_echelle" in t or "r13_detail" in t:
