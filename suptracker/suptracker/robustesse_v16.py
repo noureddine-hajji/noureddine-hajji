@@ -50,7 +50,7 @@ PREVISIONS_JSON = "docs/robustesse/t4-v16-previsions-2025.json"
 CLASSES_JSON = "docs/robustesse/v16-classes.json"
 # SHA-256 of each file, set in its own commit after the file is written (v16 6, 5); a later step refuses to run before
 EMPREINTE_PROFILS: str | None = "3e3e69fa347ad68583840176c19819b4ebc076213096199f8dce0d0bc589d993"
-EMPREINTE_EDM: str | None = None
+EMPREINTE_EDM: str | None = "e82b542272c2f267418e9d91530a9798808fc361c49aa8a134707ece39ad891c"
 EMPREINTE_PREVISIONS: str | None = None
 
 _IPC_L = "Indice des prix à la consommation - Base 2025 - {}Ensemble des ménages - France métropolitaine - Nomenclature Coicop : 00 - Ensemble"
