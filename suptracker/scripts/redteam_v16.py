@@ -102,7 +102,9 @@ def vk1(c: Ctx):
                       ('c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)', "the MDE reads the target promotions")):
         if need not in sc:
             bad.append(f"v16_chaine.py allows {why}")
-    for need, why in (('        sp = spec_at(sp, t, xmap)\n', "a unit's law reads another promotion's composition (v21 1)"),
+    for need, why in (('ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}', "the chain does not read the ladder's C last (v22 1)"),
+                      ('if e and e.get("niveau") in ECHELLE_LUE and', "the chain reads ladder levels outside E, D, C (v22 1)"),
+                      ('        sp = spec_at(sp, t, xmap)\n', "a unit's law reads another promotion's composition (v21 1)"),
                       ('if sp["type"] not in sal_types:', "the salary fallback ignores the convertible promotions (v21 2)"),
                       ('pub = sal_publie(hz_sal, sp.get("unite"), h, tt)', "a salary counted published at another promotion (v21 3)"),
                       ('val = sans_x([train[i] for i in val_i], sub)', "the lambda choice reads a composition the fit cannot estimate (v20 1)"),
@@ -684,6 +686,7 @@ def vk8(c: Ctx):
                   "Il est remplacé par la mesure ci-dessous", "Le pré-enregistrement 19 corrige trois erreurs du code",
                   "Le pré-enregistrement 20 ajoute la composition des admis", "ne seront pas jugées",
                   "Le pré-enregistrement 21 corrige la lecture des classes",
+                  "Le pré-enregistrement 22 complète la règle « toutes les formations classées »",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -779,6 +782,8 @@ MUTANTS = [
     ("v", "salary published at any promotion", 'return t in (hz_sal.get(unite or "", {}).get(h) or [])',
      'return bool(hz_sal.get(unite or "", {}).get(h))', {"VK7"}),
     ("v", "draws without the promotion's composition", "        sp = spec_at(sp, t, xmap)\n", "", {"VK1"}),
+    ("v", "ladder level C never read", 'ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}',
+     'ECHELLE_LUE = {"E": "réduite", "D": "faible"}', {"VK1"}),
     ("v", "forecast target keeps its last cell's composition", '"x": (xs or {}).get((source, u, year))}', '}', {"VK7"}),
     ("v", "composition read where untrained", 'tgt = {c["unite"]: c for c in sans_x(list(tgt.values()), train)}', 'pass', {"VK7"}),
     ("v", "future composition not centred", "out[(source, u, t)] = tuple(v[i] - mean[i] for i in range(len(COMPO)))",

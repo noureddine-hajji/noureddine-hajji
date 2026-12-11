@@ -1459,9 +1459,9 @@ def _v16_classe(c: list[int]) -> str:
 
 def v16_html() -> str:
     st = V16.stored()
-    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 21)</h3>
+    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 22)</h3>
 <p>Le cahier des charges commence par ce qui est observé : la part des sortants en emploi stable, et leur salaire. Les
-pré-enregistrements 16 à 21 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
+pré-enregistrements 16 à 22 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
 <p>Le pré-enregistrement 17 corrige un point : 125 lignes d'InserSup portaient la même clé, une par site d'un même établissement.
 Le site (UAI) entre donc dans la clé. Ce choix a été fait après avoir vu ces lignes, et il est déclaré comme tel.</p>
 <p>Le pré-enregistrement 18 s'écarte du cahier des charges sur un point, par choix du propriétaire. InserSup ne publie pas le
@@ -1476,6 +1476,9 @@ passé ne change pas : aucune promotion qu'il lit n'a de composition connue. Les
 les premières, faites sans elle, ne seront pas jugées.</p>
 <p>Le pré-enregistrement 21 corrige la lecture des classes. Chaque formation prend la composition des admis de la promotion lue,
 pas celle de la dernière. Son salaire ne compte comme publié qu'à cette promotion. Les classes et le test T3 sont refaits.</p>
+<p>Le pré-enregistrement 22 complète la règle « toutes les formations classées ». Une formation sans chiffre à elle et sans type
+couvert lit l'échelle de confiance : niveau E, puis D, puis C en dernier recours (confiance réduite). Une seule formation était
+dans ce cas. La règle a été écrite après l'avoir vue, et c'est déclaré.</p>
 <p>Les trois contrôles des lois a priori portent sur les modules de demande et d'offre. Le cahier des charges n'en écrit pas
 encore les équations : ils seront calculés avec elles, avant toute estimation de ces modules.</p>"""
     pr = st["profils"]

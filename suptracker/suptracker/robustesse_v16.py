@@ -1140,16 +1140,22 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
                            confiance="réduite", pred_e1=pr["e1"], pred_sal=pr["sal"], provisoire=typ == T_BUT)
                 out[cod] = rec
                 continue
-        # source 3: the ladder's level E, else D (v16 6, v17 2.9)
+        # source 3: the ladder's level E, else D (v16 6, v17 2.9), else C as the last resort (v22 1)
         e = ech.get(cod) or ech.get(str(cod))
-        if e and e.get("niveau") in ("E", "D") and e.get("bas") is not None and e.get("haut") is not None:
+        if e and e.get("niveau") in ECHELLE_LUE and e.get("bas") is not None and e.get("haut") is not None:
             centre, sd = echelle_loi(e)
             rec.update(src=3, niveau=e["niveau"], echelle="30", h=30, e1=np.clip(rng.normal(centre, sd, n), 0, 100),
-                       e1_pub=False, sal=None, sal_pub=False, confiance="réduite" if e["niveau"] == "E" else "faible")
+                       e1_pub=False, sal=None, sal_pub=False, confiance=ECHELLE_LUE[e["niveau"]])
         else:
             rec.update(src=None, raison="aucune source")
         out[cod] = rec
     return out
+
+
+# v16 6, v17 2.9, v22 1: the ladder levels the chain reads when it has no own cell and no covered type, with their confidence
+# (A is never read here: a formation with its own figure has its cell; C comes last only because E and D are read first by
+# the ladder itself, one level per formation).
+ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}
 
 
 def echelle_loi(e: dict) -> tuple[float, float]:
@@ -1442,7 +1448,7 @@ def build_models(con, src: Path) -> dict:
 
 
 # The pre-registration whose rules the classes follow: a rule change makes the stored classes stale, like a data change
-REGLES_CLASSES = "v21"
+REGLES_CLASSES = "v22"
 
 
 def inputs_digest(con, src: Path) -> str:
