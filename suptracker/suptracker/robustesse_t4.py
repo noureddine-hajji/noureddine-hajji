@@ -25,7 +25,19 @@ import math
 import re
 from pathlib import Path
 
-import numpy as np
+
+
+class _NumpyOnFirstUse:
+    """NumPy is a pipeline dependency, absent from the site's requirements: the method page imports this module for stored() and
+    its constants, so NumPy is imported on the first calculation only, then bound in place of this stand-in (Codex, PR #203)."""
+
+    def __getattr__(self, name):
+        import numpy
+        globals()["np"] = numpy
+        return getattr(numpy, name)
+
+
+np = _NumpyOnFirstUse()
 
 VERSION = "t4-0"
 DOC = "docs/robustesse/preenregistrement-v15.md"

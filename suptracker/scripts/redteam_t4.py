@@ -1,7 +1,8 @@
 """Red team of pre-registration v15 (`suptracker/robustesse_t4.py`): the short-term insertion model and test T4.
 
   IT1 wiring: nothing a student reads uses the module; the build never estimates; the method page prints T4 after test B/C; the
-      21 MB forecasts stay out of the Vercel bundle; the three scripts refuse to run twice (and the test before its MDE digest).
+      21 MB forecasts stay out of the Vercel bundle; the three scripts refuse to run twice (and the test before its MDE digest);
+      NumPy is imported on the first calculation only and the API starts without it (Codex, PR #203).
   IT2 constants = the deposited text of pre-registration v15; its digest published.
   IT3 reader: an own reading of crafted staging tables (pooled promotions, whole-establishment rows, < 20 leavers, « nd »,
       comma decimals, non-BTS rows, a malformed cumul) equals the module's cells.
@@ -25,6 +26,7 @@ import hashlib
 import json
 import math
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -202,7 +204,16 @@ def it1(c: Ctx):
         bad.append("t4_edm reads the target promotions")
     if "{socle_html()}" in mr and mr.find("{t4_html()}") < mr.find("{socle_html()}"):
         bad.append("page order")
-    return not bad, "; ".join(bad) or "build never estimates; page after B/C; bundle kept light; scripts guarded"
+    # NumPy is not in the site's requirements and the method page imports this module (Codex, PR #203)
+    if re.search(r"^(import numpy|from numpy)", c.src["t"], re.M) or "np = _NumpyOnFirstUse()" not in c.src["t"]:
+        bad.append("the T4 module imports NumPy when the site loads it")
+    if c.src["t"] == SRC["t"].read_text() and c.src["mr"] == SRC["mr"].read_text():
+        prog = ("import sys; sys.modules['numpy'] = None; sys.modules['pandas'] = None\n"
+                "import suptracker.api\nfrom suptracker import robustesse_t4 as T4\nT4.stored()\n")
+        r = subprocess.run([sys.executable, "-c", prog], cwd=ROOT, capture_output=True, text=True, timeout=300)
+        if r.returncode:
+            bad.append("the site does not start without NumPy: " + (r.stderr.strip().splitlines() or ["?"])[-1])
+    return not bad, "; ".join(bad) or "build never estimates; page after B/C; bundle kept light; scripts guarded; site starts without NumPy"
 
 
 @check("IT2 constants = the deposited text of pre-registration v15; digest published")
@@ -509,6 +520,7 @@ MUTANTS = [  # (file, name, old, new, checks expected to catch it)
      {"IT7"}),
     ("mr", "years unescaped", '            vis = esc(str(a["visees"]["insersup"]))', '            vis = str(a["visees"]["insersup"])', {"IT7"}),
     ("mr", "page not printed", "{t1r_html()}\n{t4_html()}", "{t1r_html()}", {"IT1"}),
+    ("t", "NumPy at import", "np = _NumpyOnFirstUse()", "import numpy as np", {"IT1"}),
 ]
 
 
