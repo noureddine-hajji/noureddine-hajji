@@ -24,6 +24,9 @@ to the families of Parcoursup diplomas (suptracker/interets.py, GET /api/interet
       primary action), the jobs page's link, ONE parameter-less request, no event, nothing stored outside the session,
       escaping, the ODbL credit, « pas des conseils ni des chances d'admission », vouvoiement
   IN10 mutation test of the twin (16 seeded bugs, built in memory)
+  IN12 the phone's themes (interetsThemes, run in Node): every served interest in exactly one theme, in the page's order,
+      a label no theme names under « Autres », never dropped; on real data none under « Autres » and every themed
+      label served; 6 seeded bugs caught (built in memory)
   IN11 (--browser) light, dark and phone: the door opens the page, three ticks kept and a fourth refused, the jobs and the
       diplomas are the oracle's in its order, no percentage, controls >= 44 px, no horizontal scroll, 0 JS errors, no
       request carries a ticked interest, a diploma opens the search and « back » finds the ticks again
@@ -534,7 +537,7 @@ def in7(c: Ctx):
     return not bad, f"missing {bad}"
 
 
-# ------------------------------------------------------------------------------------------------ part 2: the page (IN8-IN11)
+# ------------------------------------------------------------------------------------------------ part 2: the page (IN8-IN12)
 JS = ROOT / "suptracker" / "static" / "app.js"
 TWIN = r"""
 const fs = require('fs');
@@ -647,6 +650,9 @@ WIRING = [
     ("the one request, without a parameter", 'INTERETS = await api("/api/interets");'),
     ("a stored choice never trusted", 'let sel = interetsChoix(p, stored);'),
     ("the click handler on the page's own section (Codex)", 'el.querySelector("#int-form").addEventListener("click", (e) => {'),
+    ("the themes are ours, the labels Onisep's, said", "les thèmes sont de SupCompass, les centres d'intérêt de l'Onisep."),
+    ("the phone's folded themes", '${phone ? `<p class="small muted">Rangés par thèmes'),
+    ("the wide screen's one list", ': `<div class="obs-pills mt-pills int-pick" role="group" aria-label="Centres d\'intérêt">${order.map(([i]) => pill(i)).join("")}</div>`}'),
     ("the ODbL credit", "Source : Onisep, Idéo (licence ODbL)"),
     ("not advice, not chances", "pas des conseils ni des chances d'admission"),
     ("the choices stay in the browser, said", "Vos choix restent dans ce navigateur."),
@@ -682,6 +688,12 @@ def in9(c: Ctx):
     css = (ROOT / "suptracker" / "static" / "style.css").read_text(encoding="utf-8")
     if ".int-more > summary { min-height: 44px;" not in css or ".door-wide { grid-column: 1 / -1;" not in css:
         bad.append("style: folded lists' 44 px summary, the wide door")
+    if ".int-theme > summary { min-height: 44px;" not in css:
+        bad.append("style: a theme's 44 px summary")
+    if "const phone = narrow();" not in block:
+        bad.append("themes on a phone only (narrow())")
+    if "${esc(name)}" not in block or "${name}" in block:
+        bad.append("a theme's name written without esc()")
     return not bad, f"missing {bad}"
 
 
@@ -723,6 +735,112 @@ def in10(c: Ctx):
     return not missed, f"mutants caught {len(JS_MUTANTS) - len(missed)}/{len(JS_MUTANTS)}; missed {missed}"
 
 
+THEMES = r"""
+const fs = require('fs');
+const FR_COLL = new Intl.Collator("fr");
+__SRC__
+const ps = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+console.log(JSON.stringify({ table: INT_THEMES, autres: INT_AUTRES, out: ps.map((p) => interetsThemes(p)) }));
+"""
+
+
+def themes_src(js: str) -> str:
+    i = js.index("const INT_THEMES = [")
+    return js[i: js.index("\nfunction interetsThemes(", i)] + js_fn(js, "interetsThemes")
+
+
+def themes_run(src: str, payloads: list) -> dict | None:
+    import os
+    import shutil
+    import tempfile
+    node = shutil.which("node")
+    if not node:
+        return None
+    fd, path = tempfile.mkstemp(suffix=".json", prefix="rt_int_")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(payloads, fh)
+        r = nodefile.run([node, "-e", THEMES.replace("__SRC__", src), path], capture_output=True, text=True, timeout=120)
+    finally:
+        os.unlink(path)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-400:])
+    return json.loads(r.stdout)
+
+
+def themes_bad(c: Ctx, src: str) -> list | None:
+    """What is wrong with the phone's themes: this red team's own reading of the page's table, label by label."""
+    got = themes_run(src, [{"interets": []}])
+    if got is None:
+        return None
+    table, autres = got["table"], got["autres"]
+    labs = [lab for _n, ls in table for lab in ls]
+    bad = []
+    if len(set(labs)) != len(labs) or len({n for n, _l in table} | {autres}) != len(table) + 1 or any(not ls for _n, ls in table):
+        bad.append("the table: a label in two themes, a theme named twice or an empty theme")
+    crafted_ = [{"interets": [[lab, 1] for lab in reversed(labs)] + [["Zèbre <b>inconnu</b>", 1], ["À part", 1]]},
+                {"interets": [[labs[-1], 1], ["Seul", 1], [labs[0], 1]]},
+                {"interets": [["Un", 1]]}]
+    ps = crafted_ + ([c.p] if c.p["interets"] else [])
+    outs = themes_run(src, ps)["out"]
+    theme_of = {lab: n for n, ls in table for lab in ls}
+    names = [n for n, _l in table] + [autres]
+    key = lambda s: (rfold_key(s), s)  # noqa: E731
+    for k, (p, out) in enumerate(zip(ps, outs)):
+        want: dict[str, list[int]] = {}
+        for i, x in enumerate(p["interets"]):
+            want.setdefault(theme_of.get(x[0], autres), []).append(i)
+        ref = [[n, sorted(want[n], key=lambda i: key(p["interets"][i][0]))] for n in names if n in want]
+        if [[n, sorted(ids)] for n, ids in out] != [[n, sorted(ids)] for n, ids in ref]:
+            bad.append((k, "an interest dropped, repeated or under another theme"))
+        elif out != ref and any([rfold_key(p["interets"][i][0]) for i in a[1]] != [rfold_key(p["interets"][i][0]) for i in b[1]] for a, b in zip(out, ref)):
+            bad.append((k, "order inside a theme"))
+    if c.real and c.p["interets"]:
+        served = {x[0] for x in c.p["interets"]}
+        out = outs[-1]
+        if any(n == autres for n, _ids in out):
+            bad.append(("real", "a served interest no theme names", sorted(served - set(labs))[:3]))
+        if set(labs) - served:
+            bad.append(("real", "a themed label Onisep does not publish", sorted(set(labs) - served)[:3]))
+        if max(len(ids) for _n, ids in out) > 6 or len(out) > 10:
+            bad.append(("real", "a theme as long as the list, or as many themes as a screen"))
+    return bad
+
+
+THEME_MUTANTS = [
+    ("an unknown label dropped", "of.has(lab) ? of.get(lab) : INT_THEMES.length", "of.has(lab) ? of.get(lab) : 0, of.has(lab) ? of.get(lab) : INT_THEMES.length + 1"),
+    ("an unknown label under the first theme", ": INT_THEMES.length][1].push(i)", ": 0][1].push(i)"),
+    ("empty themes kept", "return out.filter((t) => t[1].length);", "return out;"),
+    ("served order instead of the page's", ".sort((a, b) => FR_COLL.compare(a[1], b[1]))\n", "\n"),
+    ("a label written otherwise", '"J\'aime la nature"', '"J\'aime la Nature"'),
+    ("a label in two themes", '["Bouger, sport, sensations", ["J\'adore conduire", ', '["Bouger, sport, sensations", ["J\'aime la nature", "J\'adore conduire", '),
+]
+
+
+@check("IN12 the phone's themes: every served interest in exactly one theme and in the page's order, an unknown label under « Autres », real labels all themed; seeded bugs caught")
+def in12(c: Ctx):
+    src = themes_src(JS.read_text(encoding="utf-8"))
+    bad = themes_bad(c, src)
+    if bad is None:
+        return True, "skipped (no node)"
+    if bad:
+        return False, f"problems {bad[:3]}"
+    missed = []
+    for name, a, b in THEME_MUTANTS:
+        if a not in src:
+            missed.append(f"{name} (text gone)")
+            continue
+        try:
+            if not themes_bad(c, src.replace(a, b, 1)):
+                missed.append(name)
+        except (RuntimeError, IndexError, KeyError, TypeError):
+            pass                                   # a mutant that does not run is caught
+    # two of them are visible on real labels only (the table still partitions crafted ones)
+    real_only = {"a label written otherwise"}
+    missed = [m for m in missed if c.real or m not in real_only]
+    return not missed, f"{len(c.p['interets'])} interests; mutants caught {len(THEME_MUTANTS) - len(missed)}/{len(THEME_MUTANTS)}; missed {missed}"
+
+
 BROWSER = r"""
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -735,8 +853,14 @@ const { chromium, devices } = require('playwright');
     p.on('pageerror', (e) => errs.push(name + ' ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(name + ' ' + m.text()); });
     p.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) asked.push([r.method(), u.pathname + u.search, r.postData() || '']); });
     await p.goto(base + '/#/'); await p.waitForSelector('a.door[href="#/interets"]');
-    await p.click('a.door[href="#/interets"]'); await p.waitForSelector('[data-int]', { timeout: 60000 });
-    for (const i of picks) await p.click(`[data-int="${i}"]`);
+    await p.click('a.door[href="#/interets"]'); await p.waitForSelector('[data-int]', { state: 'attached', timeout: 60000 });
+    out[name + '0'] = await p.evaluate(() => ({ themes: [...document.querySelectorAll('.int-theme')].map((d) => d.open), form: document.querySelector('#int-form').getBoundingClientRect().height, vh: innerHeight,
+      shown: [...document.querySelectorAll('[data-int]')].filter((e) => e.checkVisibility()).length, all: document.querySelectorAll('[data-int]').length }));
+    for (const i of picks) {                                 // on a phone the interest sits in a folded theme: the student opens it first
+      const closed = await p.evaluate((i) => { const d = document.querySelector(`[data-int="${i}"]`).closest('details'); return !!d && !d.open; }, i);
+      if (closed) await p.click(`details.int-theme:has([data-int="${i}"]) > summary`);
+      await p.click(`[data-int="${i}"]`);
+    }
     const extra = await p.evaluate((picks) => { const x = [...document.querySelectorAll('[data-int]')].find((e) => !picks.includes(Number(e.dataset.int))); x.click(); return x.getAttribute('aria-pressed'); }, picks);
     await p.waitForTimeout(300);
     out[name] = await p.evaluate(() => ({
@@ -748,9 +872,14 @@ const { chromium, devices } = require('playwright');
       heads: [...document.querySelectorAll('#int-metiers h3')].map((e) => e.textContent),
       fams: [...document.querySelectorAll('#int-diplomes .int-fam strong')].map((e) => e.textContent),
       links: [...document.querySelectorAll('#int-diplomes .int-fam a')].map((e) => e.getAttribute('href')),
-      small: [...document.querySelectorAll('.int-pick button, .int-more > summary')].filter((e) => e.getBoundingClientRect().height < 43.5).length,
+      small: [...document.querySelectorAll('.int-pick button, .int-more > summary, .int-theme > summary')].filter((e) => { const h = e.getBoundingClientRect().height; return h > 0 && h < 43.5; }).length,
+      counts: [...document.querySelectorAll('.int-theme')].map((d) => [d.querySelectorAll('[data-int][aria-pressed="true"]').length, d.querySelector('[data-int-n]').textContent, d.open]),
       text: document.querySelector('#view').innerText }));
-    out[name].extra = extra; out[name].asked = asked;
+    out[name].extra = extra; out[name].asked = asked.slice();
+    if (name === 'phone') {                                  // coming back to the page: the themes holding a tick are open, the others folded
+      await p.reload(); await p.waitForSelector('[data-int][aria-pressed="true"]', { state: 'attached', timeout: 60000 });
+      out.reopened = await p.evaluate(() => [...document.querySelectorAll('.int-theme')].map((d) => [d.querySelectorAll('[data-int][aria-pressed="true"]').length, d.open]));
+    }
     if (name === 'light') {
       await p.click('#int-diplomes .int-fam a'); await p.waitForFunction(() => /formations? correspondant|Aucune formation/.test(document.body.innerText), null, { timeout: 90000 });
       out.search = await p.evaluate(() => [location.hash, document.querySelector('h1').textContent]);
@@ -822,6 +951,17 @@ def in11(c: Ctx):
         for meth, url, body in v["asked"]:
             if any(lab in url or lab in body for lab in (p["interets"][i][0] for i in sel)):
                 bad.append((k, "a ticked interest sent", url))
+    for k in ("light", "dark"):                             # a wide screen keeps the one list
+        if m[k + "0"]["themes"] or m[k + "0"]["shown"] != len(p["interets"]) or m[k]["counts"]:
+            bad.append((k, "themes on a wide screen", m[k + "0"]))
+    ph = m["phone0"]
+    if len(ph["themes"]) < 2 or any(ph["themes"]) or ph["shown"] or ph["all"] != len(p["interets"]) or ph["form"] > ph["vh"]:
+        bad.append(("phone", "themes folded at first, every interest inside, the choice within one screen", ph))
+    if any((n > 0) != bool(txt.strip()) or (n and str(n) not in txt) or (n and not op) for n, txt, op in m["phone"]["counts"]) \
+            or sum(n for n, _t, _o in m["phone"]["counts"]) != len(sel):
+        bad.append(("phone", "a theme's ticked count", m["phone"]["counts"]))
+    if any((n > 0) != op for n, op in m.get("reopened") or [[1, False]]):
+        bad.append(("phone", "on return, exactly the themes holding a tick are open", m.get("reopened")))
     if m.get("back") is None or sorted(m["back"]) != sorted(sel) or not m["search"][0].startswith("#/carte"):
         bad.append(("search and back", m.get("search"), m.get("back")))
     if m.get("redraws") != 1:

@@ -90,6 +90,7 @@
  "tests/test_prive.py": 11,
  "tests/test_probe.py": 0,
  "tests/test_profil.py": 6,
+ "tests/test_profil_officiel.py": 20,
  "tests/test_projet.py": 51,
  "tests/test_public.py": 386,
  "tests/test_rapports.py": 504,

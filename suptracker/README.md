@@ -7411,7 +7411,7 @@ combinations of specialties from the most to the least common; whether the offic
   kept; a closed site writes nothing.
 - Workflow `suptracker-rapports`: mode `profil` by hand (push `data/rapports/request.json` with `{"mode": "profil"}`), and the
   daily run gives it the time left before minute 320. The files are committed with the other fiche files, stay out of the
-  Vercel bundle, and are NOT in the data fingerprint until a page reads them (no rebuild for nothing).
+  Vercel bundle. Since 11 December 2026 `profil.csv` is in the data fingerprint (the build reads it, section below).
 
 **Red team** `scripts/redteam_profil.py` (PR1-PR7; `tests/test_profil.py`):
 - PR1: the reader equals an independent reading (BeautifulSoup on the page's structure) of 18 frozen real blocks
@@ -7426,6 +7426,47 @@ combinations of specialties from the most to the least common; whether the offic
 
 **Next step (needs the owner's go, it changes figures):** show the published rate of the student's bac in place of the
 estimate (bac techno and pro first), the average bands where published, and a link to Parcoursup's own estimate.
+
+## The fiche's figures per bac in the warehouse (owner, 11 December 2026)
+
+**Why.** The owner's rule for « le taux pour votre profil »: as close to the student's profile as the official figures allow
+(the pair of specialties in bac général, the series and its specialties in bac techno, the specialty in bac pro), and when
+no such figure exists, the PUBLISHED rate of the route (général, techno, pro), before any estimate. This first step puts the
+harvested figures in the warehouse and measures what each source can answer. Nothing a student reads changes.
+
+**What.** `suptracker/profil_officiel.py`, called by the build after the reports:
+- `core.fiche_profil`: one row per formation x year x bac, the fiche's candidates, ranked, proposals, access rate (as
+  printed, truncated, never recomputed) and those who joined. Every row is checked again; a (formation, year) is kept WHOLE
+  (its three bacs, each once and coherent) or dropped with its reason.
+- `ministere` and `concorde`: the ministry's own main-phase count of that bac for that campaign, and whether both counts are
+  within 5 % of the larger one (true / false; NULL when the ministry publishes nothing to compare with, never false). The
+  fiche counts the lycéens of the MAIN phase only. On the 2025 harvest: 27,511 of 27,621 rows with at least 20 candidates agree.
+- `usable(row)`: the rule a page will apply (rate printed, counts agree, at least 20 candidates).
+- `niveaux(con)`: a MEASURE for the owner, never served. Share of the 2025 main-phase candidates each source can answer,
+  nearest first (a candidate of a bac in a formation is a vœu, not a person):
+
+| Source | Bac général | Bac techno | Bac pro |
+|---|---|---|---|
+| Own line of the formation's cross-checked report (at least 20 candidates) | 68.5 % | 68.0 % | 44.7 % |
+| The report's « Autres » line (at least 20) | 17.0 % | 13.1 % | 21.4 % |
+| The fiche's published rate of the bac | 11.2 % | 14.3 % | 23.5 % |
+| The report's total of the bac | 0.0 % | 0.0 % | 0.0 % |
+| The site's estimate | 3.0 % | 3.1 % | 6.7 % |
+| Nothing (fewer than 20 candidates) | 0.3 % | 1.4 % | 3.7 % |
+
+  Counted by FORMATIONS that still have candidates the report's lines do not answer (Codex, PR #208: a formation whose lines
+  answer everyone uses no fallback and is not counted), the fiche answers for 4,050 formations in bac général, 4,782 in bac
+  techno and 4,060 in bac pro; the estimate is left with 765, 1,050 and 1,379.
+- `data/fiches/profil/profil.csv` is now in the data fingerprint (`scripts/harvest_fingerprint.sh`).
+
+**Red team** `scripts/redteam_profil_officiel.py` (FO1-FO7; `tests/test_profil_officiel.py`):
+- FO1: the table equals an independent reading of the file and of the ministry's counts (crafted, and the 40,305 real rows).
+- FO2: 14 doctored files, each dropped whole with its reason while the sound formation stays; no file = an empty table.
+- FO3: `concorde` case by case, and the rule of a usable rate.
+- FO4: `niveaux` equals its own re-derivation (crafted with a by-hand expectation, and the real warehouse); the shares add up.
+- FO5: build order, data fingerprint, register; no page or route reads the table while the register says « prevu ».
+- FO6: 25 seeded bugs of the module (built in memory), all caught.
+- FO7: this section, the CLAUDE.md rule, the test file and its CI duration.
 ## « Je ne sais pas quoi faire », part 1: from interests to diplomas (owner, 2026-12-11)
 
 A student who has no idea yet ticks one to three of Onisep's 32 « centres d'intérêt ». Part 1 is the data and its reading
@@ -7485,6 +7526,12 @@ No admission figure, no percentage, no advice (« des pistes à explorer, pas de
 parameter-less request (`/api/interets`); the ticks stay in the browser (session storage, re-validated on reading), no audience
 event but the page view (closed route `interets`).
 
+**On a phone** (owner, 2026-12-11) the 32 interests took about three screens: they fold under eight themes (`INT_THEMES`,
+`interetsThemes`), one line per theme with its count of ticked interests, a theme holding a tick open on return; the choice
+fits one screen. The themes are SupCompass's own grouping and the page says so; every label stays Onisep's, verbatim; a label
+no theme names goes under « Autres centres d'intérêt », never dropped. A wide screen keeps the one alphabetical list. The
+« 3 at most » rule, the reading and the session storage are unchanged.
+
 **How.** `interetsLire` is the twin of `interets.lire`; the answer serves its jobs by (title, id) so the page orders equal
 jobs by index, with integers only.
 
@@ -7494,6 +7541,10 @@ jobs by index, with integers only.
 - IN9: route, Explorer tab, closed analytics route, the home's five doors and one primary action, one request, no event,
   nothing stored outside the session, escaping, credit, caveat, vouvoiement.
 - IN10: 16 seeded bugs of the twin, built in memory, all caught.
+- IN12: the page's theme function run in Node: every served interest in exactly one theme and in the page's order, an unknown
+  label under « Autres »; on real data every one of the 32 labels is themed and every themed label is served; 6 seeded bugs.
+  IN11 also checks, on the phone, the themes folded at first, the choice within one screen, each theme's ticked count and the
+  themes reopened on return; on a wide screen, no theme.
 - IN11 (browser, nightly and on pull requests): light, dark, phone; three ticks kept and a fourth refused; the oracle's jobs
   and diplomas in its order; no percentage; controls >= 44 px; no horizontal scroll; 0 JS errors; no request carries a ticked
   interest; a diploma opens the search and « back » finds the ticks again.
