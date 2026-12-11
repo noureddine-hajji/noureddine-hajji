@@ -329,7 +329,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le modèle d'insertion à court terme et le test T4 (rétrospectif exploratoire, prévisions 2025 gelées)"),
                      ("16", "11 décembre 2026", "docs/robustesse/preenregistrement-v16.md",
                       "a44757805846eb10b7e1cff8985e58897df947c3409337946fab99bc543cc7e0",
-                      "échelle commune, formules corrigées, lois a priori, classement version 1 de toutes les formations, porte et retrait"))
+                      "échelle commune, formules corrigées, lois a priori, classement version 1 de toutes les formations, porte et retrait"),
+                     ("17", "11 décembre 2026", "docs/robustesse/preenregistrement-v17.md",
+                      "6daf234ba2a93d874198e613187190ec6f1b5b4c19a98256c2bfcb28b9f0c05c",
+                      "la clé des cellules InserSup avec l'UAI et les précisions de calcul de la version 16, avant tout calcul"))
 
 
 def _ordered(d: dict | None) -> list:
