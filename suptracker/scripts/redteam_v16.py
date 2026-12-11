@@ -102,7 +102,12 @@ def vk1(c: Ctx):
                       ('c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)', "the MDE reads the target promotions")):
         if need not in sc:
             bad.append(f"v16_chaine.py allows {why}")
-    for need, why in (('ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}', "the chain does not read the ladder's C last (v22 1)"),
+    for need, why in (('e1_pub=bts_pub(hh, t)', "an extrapolated BTS counted as published (v23 1)"),
+                      ('pr = predictive(T_LICENCE, me1, h)', "a licence's replacement law read at another horizon (v23 2)"),
+                      ('pr = predictive(typ, me1, h)', "a school's replacement law read at another horizon (v23 2)"),
+                      ('pred_e1, pred_sal = rec["alt24"].get("pred_e1"), rec["alt24"].get("pred_sal")',
+                       "the 24-month alternative replaced by 30-month laws (v23 2)"),
+                      ('ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}', "the chain does not read the ladder's C last (v22 1)"),
                       ('if e and e.get("niveau") in ECHELLE_LUE and', "the chain reads ladder levels outside E, D, C (v22 1)"),
                       ('        sp = spec_at(sp, t, xmap)\n', "a unit's law reads another promotion's composition (v21 1)"),
                       ('if sp["type"] not in sal_types:', "the salary fallback ignores the convertible promotions (v21 2)"),
@@ -600,6 +605,12 @@ def vk7(c: Ctx):
     if not V.sal_publie(hzs, "u", 24, 2022) or V.sal_publie(hzs, "u", 24, 2023) or V.sal_publie(hzs, "u", 30, 2022) \
             or V.sal_publie(hzs, None, 24, 2022):
         bad.append("sal_publie: a salary counted as published at a promotion or horizon that does not publish it")
+    # v23 1-2: an extrapolated BTS is not published; the alternative carries its own 24-month replacement laws
+    if not V.bts_pub({24: [2023], 18: [2024]}, 2023) or V.bts_pub({24: [2023], 18: [2024]}, 2024) or V.bts_pub({18: [2024]}, 2024):
+        bad.append("bts_pub: a BTS counted published at a promotion that does not publish its 24-month rate")
+    ae = V.alt_entry("e", "s", {"e1": "pe", "sal": "ps"})
+    if ae != {"e1": "e", "sal": "s", "pred_e1": "pe", "pred_sal": "ps"} or V.alt_entry("e", None, None)["pred_e1"] is not None:
+        bad.append("alt_entry: the 24-month alternative does not carry its own replacement laws")
     # v20 1: a composition is read only where the fitted cells identify it
     rows_x = [{"t": 2024, "x": (0.1,) * 5}, {"t": 2025, "x": (0.2,) * 5}]
     if V.sans_x(rows_x, [{"x": None}, {"x": (0.0,) * 5}]) != rows_x or \
@@ -687,6 +698,7 @@ def vk8(c: Ctx):
                   "Le pré-enregistrement 20 ajoute la composition des admis", "ne seront pas jugées",
                   "Le pré-enregistrement 21 corrige la lecture des classes",
                   "Le pré-enregistrement 22 complète la règle « toutes les formations classées »",
+                  "Le pré-enregistrement 23 corrige deux points trouvés en relecture",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -782,6 +794,11 @@ MUTANTS = [
     ("v", "salary published at any promotion", 'return t in (hz_sal.get(unite or "", {}).get(h) or [])',
      'return bool(hz_sal.get(unite or "", {}).get(h))', {"VK7"}),
     ("v", "draws without the promotion's composition", "        sp = spec_at(sp, t, xmap)\n", "", {"VK1"}),
+    ("v", "extrapolated BTS published", 'return t in (hh.get(24) or [])', 'return True', {"VK7"}),
+    ("v", "alternative without its 24-month laws", '"pred_e1": pr["e1"] if pr else None, "pred_sal": pr["sal"] if pr else None}',
+     '}', {"VK7"}),
+    ("v", "T3 alternative keeps the 30-month replacements",
+     '        pred_e1, pred_sal = rec["alt24"].get("pred_e1"), rec["alt24"].get("pred_sal")\n', "", {"VK1"}),
     ("v", "ladder level C never read", 'ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}',
      'ECHELLE_LUE = {"E": "réduite", "D": "faible"}', {"VK1"}),
     ("v", "forecast target keeps its last cell's composition", '"x": (xs or {}).get((source, u, year))}', '}', {"VK7"}),
@@ -818,8 +835,8 @@ MUTANTS = [
      "    return PROMOS_PROFILS", {"VK7"}),
     ("v", "ladder centre = low bound", '    return (e["haut"] + e["bas"]) / 2.0, ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z',
      '    return e["bas"], ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z', {"VK7"}),
-    ("v", "salary removal reads a missing law", '        sal, pub_sal = (rec["pred_sal"] if rec.get("pred_sal") is not None else sal), False',
-     '        sal, pub_sal = rec.get("pred_sal"), False', {"VK7"}),
+    ("v", "salary removal reads a missing law", '        sal, pub_sal = (pred_sal if pred_sal is not None else sal), False',
+     '        sal, pub_sal = pred_sal, False', {"VK7"}),
     ("v", "70 % -> 60 %", "SEUIL_SEUL = 0.70", "SEUIL_SEUL = 0.60", {"VK2", "VK7"}),
     ("v", "tie to the lower", "    return int(len(cnt) - np.argmax(cnt[::-1]))", "    return int(np.argmax(cnt) + 1)", {"VK7"}),
     ("v", "threshold = mean of three", "            out[k] = sorted(v)[1]", "            out[k] = sum(v) / 3", {"VK7"}),

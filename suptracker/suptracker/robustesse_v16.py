@@ -1062,8 +1062,9 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
                 sp = spec[u]
                 hh = hz.get(u, {})
                 t = max(hh[24]) if hh.get(24) else max(t for ts in hh.values() for t in ts)
-                rec.update(src=1, e1=draws_of(mij, sp, t, 24), e1_pub=True, t=t, confiance="moyenne",
-                           lu_par_modele=not hh.get(24))
+                # v23 1: published only when the promotion read publishes its 24-month rate; extrapolated = not published
+                rec.update(src=1, e1=draws_of(mij, sp, t, 24), e1_pub=bts_pub(hh, t), t=t, confiance="moyenne",
+                           lu_par_modele=not bts_pub(hh, t))
             elif pr:
                 rec.update(src=2, e1=pr["e1"], e1_pub=False, t=pr["t"], confiance="réduite")
             out[cod] = rec
@@ -1098,12 +1099,12 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
                         return e1, sal, pubL
                     h, t = hp
                     e1, sal, pubL = licence_at(t, h)
-                    pr = predictive(T_LICENCE, me1, 30)
+                    pr = predictive(T_LICENCE, me1, h)          # v23 2: the replacement law at the classified horizon
                     rec.update(src=1, echelle=str(h), h=h, t=t, e1=e1, e1_pub=True, sal=sal, sal_pub=pubL,
                                confiance=CONFIANCE_H[h], pred_e1=pr["e1"] if pr else None, pred_sal=pr["sal"] if pr else None)
                     if h == 30 and hz[u].get(24):
                         a_e1, a_sal, _ = licence_at(max(hz[u][24]), 24)
-                        rec["alt24"] = {"e1": a_e1, "sal": a_sal}
+                        rec["alt24"] = alt_entry(a_e1, a_sal, predictive(T_LICENCE, me1, 24))
                     out[cod] = rec
                     continue
         if own and fili not in S.FILI_LICENCE:
@@ -1118,13 +1119,14 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
                     typ = spec[u]["type"]
                     e1 = draws_of(me1, spec[u], t, h)
                     sal, pub = sal_ratio(spec[u], t, h, typ)
-                    pr = predictive(typ, me1, 18 if fili == "BUT" else 30)
+                    pr = predictive(typ, me1, h)                # v23 2: the replacement law at the classified horizon
                     rec.update(src=1, echelle=str(h), h=h, t=t, e1=e1, e1_pub=True, sal=sal, sal_pub=pub,
                                confiance=CONFIANCE_H[h], provisoire=fili == "BUT",
                                pred_e1=pr["e1"] if pr else None, pred_sal=pr["sal"] if pr else None)
                     if h == 30 and hz[u].get(24):
                         t24 = max(hz[u][24])
-                        rec["alt24"] = {"e1": draws_of(me1, spec[u], t24, 24), "sal": sal_ratio(spec[u], t24, 24, typ)[0]}
+                        rec["alt24"] = alt_entry(draws_of(me1, spec[u], t24, 24), sal_ratio(spec[u], t24, 24, typ)[0],
+                                                 predictive(typ, me1, 24))
                     out[cod] = rec
                     continue
         # source 2: a covered type without its own cell
@@ -1158,6 +1160,16 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
 ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}
 
 
+def bts_pub(hh: dict, t: int) -> bool:
+    """v23 1: a BTS's 24-month criterion is published only when its promotion read t publishes the 24-month rate."""
+    return t in (hh.get(24) or [])
+
+
+def alt_entry(e1, sal, pr) -> dict:
+    """v17 2.10, v23 2: the 24-month alternative with its own 24-month replacement laws."""
+    return {"e1": e1, "sal": sal, "pred_e1": pr["e1"] if pr else None, "pred_sal": pr["sal"] if pr else None}
+
+
 def echelle_loi(e: dict) -> tuple[float, float]:
     """v16 6, v17 2.9, v18 2: a ladder figure's normal law: centre = middle of [bas, haut] (= its figure wherever it has one),
     sd = half-width / 1.645."""
@@ -1187,16 +1199,19 @@ def classify(rec: dict, prof: dict, sd_sal: float, rng, k: int | None = None, w:
     ech = rec["echelle"]
     e1, sal = rec["e1"], rec.get("sal")
     pub_e1, pub_sal = rec["e1_pub"], rec.get("sal_pub", False)
+    pred_e1, pred_sal = rec.get("pred_e1"), rec.get("pred_sal")
     if h_alt and rec.get("alt24"):
         ech = "24"
         e1, sal = rec["alt24"]["e1"], rec["alt24"]["sal"] if rec["alt24"]["sal"] is not None else sal
-    if e1_pred and rec.get("pred_e1") is not None:
-        e1, pub_e1 = rec["pred_e1"], False
-        if rec.get("pred_sal") is not None:
-            sal, pub_sal = rec["pred_sal"], False
+        # v23 2: the replacements of the 24-month alternative are the 24-month laws
+        pred_e1, pred_sal = rec["alt24"].get("pred_e1"), rec["alt24"].get("pred_sal")
+    if e1_pred and pred_e1 is not None:
+        e1, pub_e1 = pred_e1, False
+        if pred_sal is not None:
+            sal, pub_sal = pred_sal, False
     if sans_sal:
         # v17 2.10: the salary is replaced by its predictive law; a type without one already reads the N(1, sd) law (v16 6)
-        sal, pub_sal = (rec["pred_sal"] if rec.get("pred_sal") is not None else sal), False
+        sal, pub_sal = (pred_sal if pred_sal is not None else sal), False
     p = prof["profils"].get(ech)
     if p is None or p.get("salaire") is None:
         return None, False
@@ -1448,7 +1463,7 @@ def build_models(con, src: Path) -> dict:
 
 
 # The pre-registration whose rules the classes follow: a rule change makes the stored classes stale, like a data change
-REGLES_CLASSES = "v22"
+REGLES_CLASSES = "v23"
 
 
 def inputs_digest(con, src: Path) -> str:
