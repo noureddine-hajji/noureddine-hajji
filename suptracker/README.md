@@ -7419,6 +7419,12 @@ No admission figure, no percentage, no advice (« des pistes à explorer, pas de
 parameter-less request (`/api/interets`); the ticks stay in the browser (session storage, re-validated on reading), no audience
 event but the page view (closed route `interets`).
 
+**On a phone** (owner, 2026-12-11) the 32 interests took about three screens: they fold under eight themes (`INT_THEMES`,
+`interetsThemes`), one line per theme with its count of ticked interests, a theme holding a tick open on return; the choice
+fits one screen. The themes are SupCompass's own grouping and the page says so; every label stays Onisep's, verbatim; a label
+no theme names goes under « Autres centres d'intérêt », never dropped. A wide screen keeps the one alphabetical list. The
+« 3 at most » rule, the reading and the session storage are unchanged.
+
 **How.** `interetsLire` is the twin of `interets.lire`; the answer serves its jobs by (title, id) so the page orders equal
 jobs by index, with integers only.
 
@@ -7428,6 +7434,10 @@ jobs by index, with integers only.
 - IN9: route, Explorer tab, closed analytics route, the home's five doors and one primary action, one request, no event,
   nothing stored outside the session, escaping, credit, caveat, vouvoiement.
 - IN10: 16 seeded bugs of the twin, built in memory, all caught.
+- IN12: the page's theme function run in Node: every served interest in exactly one theme and in the page's order, an unknown
+  label under « Autres »; on real data every one of the 32 labels is themed and every themed label is served; 6 seeded bugs.
+  IN11 also checks, on the phone, the themes folded at first, the choice within one screen, each theme's ticked count and the
+  themes reopened on return; on a wide screen, no theme.
 - IN11 (browser, nightly and on pull requests): light, dark, phone; three ticks kept and a fourth refused; the oracle's jobs
   and diplomas in its order; no percentage; controls >= 44 px; no horizontal scroll; 0 JS errors; no request carries a ticked
   interest; a diploma opens the search and « back » finds the ticks again.
