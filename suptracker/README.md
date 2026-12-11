@@ -4775,7 +4775,7 @@ calculation). Nothing a student reads changes; only the method page prints it (r
   its own figure and too uncertain caps the class at « Dans la moyenne ». Every formation of the latest campaign: its own cell,
   else its type's predictive law, else the ladder's level E then D (prépas included, the owner's decision).
 - **Order, each file once, each digest in its own commit** (`scripts/v16_chaine.py`): `profils` (profiles and thresholds,
-  `profils-v16.json`, `EMPREINTE_PROFILS`), `edm` (`edm-t4-v16.json`, `EMPREINTE_EDM`), `essai` (retrospective T4,
+  `profils-v19.json`, `EMPREINTE_PROFILS`), `edm` (`edm-t4-v16.json`, `EMPREINTE_EDM`), `essai` (retrospective T4,
   `t4-v16-resultat.json`), `previsions` (promotion 2025 frozen, `t4-v16-previsions-2025.json`, out of the Vercel bundle,
   `EMPREINTE_PREVISIONS`), `classes` (`v16-classes.json`, recomputed only for new inputs; T3 on 5,000 perturbations, the gate).
 - The three prior predictive checks of v16 need the equations of modules 3.3-3.4, absent from the specification's text: v17
@@ -4783,14 +4783,20 @@ calculation). Nothing a student reads changes; only the method page prints it (r
 - **Pre-registration v18** (owner's choice, after a dry run, declared): InserSup publishes no salary at 12 and 18 months for
   promotion 2019, so at those two horizons the salary threshold and profiles read promotions 2020-2022 (without it the BUT had no
   class); a ladder figure given as an interval takes its middle (the figure itself wherever there is one: 2,708 of 2,708).
-- **Results (2026-12-11)**: profiles frozen (E1 at 30 months 31.9 / 42.3 / 58.9 / 69.4 points; BTS at 24 months 52 / 62 / 76 / 85);
+- **Pre-registration v19** (found by the code review after the first classes, declared): a profile cell is a line AND its
+  promotion, so the profiles count every promotion of the window (`profils-v16.json` kept only the first one per line: it stays,
+  marked faulty, and nothing reads it); a BTS takes the predictive law of its own linked cell's type (apprenticeship or lycée) in
+  T3; the classes' input digest also covers the MonMaster weights and the admits' composition. The first T3, measured on the
+  faulty code (82.4 % / 4.95 %), is kept apart in `v16-t3-code-fautif.json` and printed as replaced.
+- **Results (2026-12-11)**: profiles frozen (`profils-v19.json`, 1,188 values per horizon; E1 at 30 months 32.7 / 43.2 / 59.4 / 71.6
+  points; BTS at 24 months 52 / 62 / 76 / 85);
   MDE 2.76 % (the test can decide); retrospective T4 « réussi » (+7.2 % over the last published rate on promotion 2023, 5th
   percentile +4.9 %; +10.0 % on 2024); promotion 2025 forecasts frozen (27,519 cells); 14,251 of 14,252 formations classed
-  (100 % of the admits; 5,729 with one class, 5,773 capped); **T3 not passed** (82.4 % keep their class for 90 % required, 4.95 %
+  (100 % of the admits; 5,555 with one class, 5,773 capped); **T3 not passed** (81.5 % keep their class for 90 % required, 3.86 %
   move two classes for 1 % at most), so the gate to version 2 stays closed.
 - Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs the three texts, crafted staging and price files, the model by
   a dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, a whole T3 perturbation, page sentences,
-  real-data reproduction, 23 mutants).
+  real-data reproduction, 28 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

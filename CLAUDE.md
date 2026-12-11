@@ -1344,8 +1344,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   calculation). Files written ONCE in order by `scripts/v16_chaine.py` (profils -> edm -> essai -> previsions -> classes), each digest
   in its own commit; the build estimates nothing; method page only (`v16_html`, after T4). No SciPy (own Nelder-Mead). The prior
   predictive checks wait for the 3.3/3.4 equations (v17 3). v18 (owner): salary at 12/18 months on promotions 2020-2022 (2019 is
-  « nd »), a ladder interval's middle. Measured once: T4 retro « réussi » (+7.2 % on 2023), 14,251 of 14,252 classed, T3 NOT passed
-  (82.4 % / 4.95 %): the gate stays closed. Red team `redteam_v16.py` (VK1-VK10).
+  « nd »), a ladder interval's middle. v19 (Codex review, declared): a profile cell is (unit, PROMOTION) (`profils-v16.json` kept only
+  the first promotion: kept, marked faulty, read by nothing; `profils-v19.json` = 1,188 values per horizon); a BTS's predictive law is
+  its linked cell's type (`bts_tag`: CFA = « BTS cfa »); the classes' input digest also hashes the MonMaster weights and the
+  composition (`COMPO_SQL`). The first T3 (faulty code) is kept apart (`v16-t3-code-fautif.json`, digest), never read by the gate.
+  Measured: T4 retro « réussi » (+7.2 % on 2023), 14,251 of 14,252 classed, T3 NOT passed (81.5 % same class / 3.86 % two apart):
+  the gate stays closed. Red team `redteam_v16.py` (VK1-VK10, 28 mutants).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank
