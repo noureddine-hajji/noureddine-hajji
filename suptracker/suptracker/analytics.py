@@ -55,7 +55,7 @@ MAX_QUERY = 80
 
 ROUTES = ("home", "info", "search", "fiche", "evolution", "compare", "specialites", "qualite", "parcours", "stats", "glossaire",
           "voeux", "metiers", "carte", "comprendre", "selectivite", "observatoire", "reorientation",
-          "calendrier", "accompagner", "premiere", "liste", "profil", "guide", "projet", "portesouvertes", "transfert", "kit", "apresjuin", "chiffres", "diplome", "unepage")
+          "calendrier", "accompagner", "premiere", "liste", "profil", "guide", "projet", "portesouvertes", "transfert", "kit", "apresjuin", "chiffres", "diplome", "unepage", "interets")
 DEVICES = ("mobile", "tablet", "desktop")
 FEEDBACK_PAGES = ("fiche", "parcours", "search", "voeux", "reorientation")
 # sprint 18 (owner, 2026-11-11): three student actions, counted without the formation they concern

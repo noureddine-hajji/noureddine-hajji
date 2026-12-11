@@ -386,8 +386,8 @@ def gu4(c: Ctx):
 def entries_ok(js: str, release: str, readme: str, claude: str) -> tuple[bool, str]:
     bad = []
     home = top(js, "viewHome")
-    if "${guideCard()}\n  <div class=\"doors\">" not in home or home.count('class="door"') != 4:
-        bad.append("the home card (before the four doors)")
+    if "${guideCard()}\n  <div class=\"doors\">" not in home or home.count('class="door"') != 4 or home.count('<a class="door') != 5:
+        bad.append("the home card (before the four doors and the « Je ne sais pas quoi faire » door)")
     if '<a href="#/guide">Construire ma liste : les 5 étapes</a>' not in top(js, "viewVoeux"):
         bad.append("the Mes vœux link")
     if 'if (a === "guide") return await viewGuide();' not in js or not re.search(r'\bguide: "voeux"[ ,}]', js):
