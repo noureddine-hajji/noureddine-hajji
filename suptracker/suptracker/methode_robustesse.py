@@ -339,7 +339,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le salaire à 12 et 18 mois lu sur les promotions 2020 à 2022 (choix du propriétaire) et le centre du niveau D"),
                      ("19", "11 décembre 2026", "docs/robustesse/preenregistrement-v19.md",
                       "9834f184630d6d888db7a658c7ccf34172b724ba30ae90933bd77e223ca4547b",
-                      "trois corrections de la chaîne rm16 trouvées en relecture : chaque promotion dans les profils, la loi du BTS en apprentissage, l'empreinte des entrées"))
+                      "trois corrections de la chaîne rm16 trouvées en relecture : chaque promotion dans les profils, la loi du BTS en apprentissage, l'empreinte des entrées"),
+                     ("20", "11 décembre 2026", "docs/robustesse/preenregistrement-v20.md",
+                      "6e4f93a571447c180b2cb8144e9208cad3063c9970b435a1902f2b17d9ceba61",
+                      "la composition des admis dans le modèle du test T4 : prévisions de la promotion 2025 gelées une seconde fois"))
 
 
 def _ordered(d: dict | None) -> list:
