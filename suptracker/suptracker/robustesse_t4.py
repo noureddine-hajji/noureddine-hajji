@@ -35,7 +35,7 @@ PREVISIONS_JSON = "docs/robustesse/t4-previsions-2025.json"
 # SHA-256 of EDM_JSON, set in its own commit; the retrospective test is refused until it is set (scripts/t4_essai.py)
 EMPREINTE_EDM: str | None = "45643575508d41c8bb9de348479c3bf19236fa576e8451f81ddc0b2b5c9644aa"
 # SHA-256 of PREVISIONS_JSON, set in its own commit; the confirmatory judgement reads only this file
-EMPREINTE_PREVISIONS: str | None = None
+EMPREINTE_PREVISIONS: str | None = "1e18a89f647630a44690dad9ef3fefba4f7494c8a0ee27e7c2bb716a58bf4dcd"
 
 HORIZONS = {"insersup": (6, 12, 18), "inserjeunes": (6, 12)}
 SEUIL_SORTANTS = 20                       # v15 1: the ministry's diffusion threshold
