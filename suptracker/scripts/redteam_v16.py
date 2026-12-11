@@ -540,6 +540,7 @@ def vk8(c: Ctx):
         t = text(h)
         for s in ("40,0 ; 52,5 ; 66,0 ; 74,0", "0,85 ; 0,95 ; 1,05 ; 1,18", "8,0 %", "Le test peut trancher", "raté",
                   "93 %", "0,4 %", "réussi", "franchie", "98 formations sur 100", "99 %", "plafonnées à « Dans la moyenne »",
+                  "Les 2 formations sans classe",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -644,8 +645,7 @@ MUTANTS = [
     ("v", "Dirichlet too wide", "a = (1 - POIDS[0]) / (POIDS[0] * T3_CV ** 2) - 1", "a = 2.0", {"VK7"}),
     ("mr", "T3 verdict hardcoded", 'Le test est <strong>{"réussi" if ok else "raté"}</strong>', "Le test est <strong>réussi</strong>",
      {"VK8"}),
-    ("mr", "unescaped list", '+ ", ".join(esc(x) for x in k["sans_classe"][:400])', '+ ", ".join(x for x in k["sans_classe"][:400])',
-     {"VK8"}),
+    ("mr", "unescaped list", "        items = [esc(x) + (", "        items = [x + (", {"VK8"}),
     ("mr", "page not printed", "{t4_html()}\n{v16_html()}", "{t4_html()}", {"VK1"}),
     ("v", "NumPy at import", "np = _NumpyOnFirstUse()", "import numpy as np", {"VK1"}),
 ]

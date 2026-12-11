@@ -4780,9 +4780,17 @@ calculation). Nothing a student reads changes; only the method page prints it (r
   `EMPREINTE_PREVISIONS`), `classes` (`v16-classes.json`, recomputed only for new inputs; T3 on 5,000 perturbations, the gate).
 - The three prior predictive checks of v16 need the equations of modules 3.3-3.4, absent from the specification's text: v17
   postpones them (they block nothing in version 1) and the page says so.
-- Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs both texts, crafted staging and price files, the model by a
-  dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, page sentences, real-data reproduction,
-  20 mutants).
+- **Pre-registration v18** (owner's choice, after a dry run, declared): InserSup publishes no salary at 12 and 18 months for
+  promotion 2019, so at those two horizons the salary threshold and profiles read promotions 2020-2022 (without it the BUT had no
+  class); a ladder figure given as an interval takes its middle (the figure itself wherever there is one: 2,708 of 2,708).
+- **Results (2026-12-11)**: profiles frozen (E1 at 30 months 31.9 / 42.3 / 58.9 / 69.4 points; BTS at 24 months 52 / 62 / 76 / 85);
+  MDE 2.76 % (the test can decide); retrospective T4 « réussi » (+7.2 % over the last published rate on promotion 2023, 5th
+  percentile +4.9 %; +10.0 % on 2024); promotion 2025 forecasts frozen (27,519 cells); 14,251 of 14,252 formations classed
+  (100 % of the admits; 5,729 with one class, 5,773 capped); **T3 not passed** (82.4 % keep their class for 90 % required, 4.95 %
+  move two classes for 1 % at most), so the gate to version 2 stays closed.
+- Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs the three texts, crafted staging and price files, the model by
+  a dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, a whole T3 perturbation, page sentences,
+  real-data reproduction, 23 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

@@ -1515,8 +1515,12 @@ des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les
 {nb(k["plafonnees"])} sont plafonnées à « {esc(V16.CLASSES[V16.CLASSE_PLAFOND - 1])} », faute de chiffre publié assez précis.</p>
 <p>D'où vient le chiffre d'emploi :</p><ul>{par}</ul>"""
     if k["sans_classe"]:
-        out += (f"<details class=\"more-card\"><summary>Les {nb(len(k['sans_classe']))} formations sans classe</summary><p>"
-                + ", ".join(esc(x) for x in k["sans_classe"][:400]) + "</p></details>")
+        fo = c.get("formations") or {}
+        n_sc = len(k["sans_classe"])
+        titre = "La formation sans classe" if n_sc == 1 else f"Les {nb(n_sc)} formations sans classe"
+        items = [esc(x) + (f" ({esc(fo[x].get('fili') or '')} : {esc(fo[x].get('raison') or '')})" if x in fo else "")
+                 for x in k["sans_classe"][:400]]
+        out += f"<details class=\"more-card\"><summary>{titre}</summary><p>" + ", ".join(items) + "</p></details>"
     t = c["t3"]
     ok = t["reussi"]
     out += f"""<p>Test de stabilité T3, sur {nb(t["perturbations"])} perturbations : {pct(t["meme_classe"])} des formations gardent leur
