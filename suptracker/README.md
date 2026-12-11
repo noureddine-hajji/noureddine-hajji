@@ -4698,6 +4698,28 @@ printed as it is. SHADOW: only the method page reads it.
   beside the warehouse. Red team `scripts/redteam_echelle13.py` (EK1-EK10: own one-sided verdict, own leave-one-out of D, own
   oracle of the ladder, A / C / D pairs equal to version 12's on real data, 23 seeded bugs).
 
+### Prépas and BPJEPS: published figures chained, version 14 (pre-registration v14, 2026-12-11, exploratory)
+
+Level D reads one national Céreq figure per group of diplomas, with a 12-point half-width. Pre-registration v14
+(`docs/robustesse/preenregistrement-v14.md`, written AFTER seeing the sources and a first run, hence exploratory) adds a level E,
+« chiffres publiés enchaînés », used BEFORE D and never instead of A, B or C; versions 12 and 13 stay computed and printed as they
+are, and version 13's ladder is read as stored. SHADOW: only the method page reads it.
+
+- **Prépas**: the SIES notes 2025-10, 2025-11 and 2025-14 give where the students who entered each track in 2019 are four years
+  later; each destination is read at the national InserSup E1 of its diploma (latest class at 30 months: engineer, business school
+  grade de master, master, licence générale; the literary « université » between licence and master); a destination without a
+  figure (ENS, vet schools, IEP, art schools, other formations, leavers, blank cells) counts 0 low and 100 high. A track is kept when
+  its half-width is <= 12 points. MP2I reads MPSI (owner's proxy), ECG appliquées ECE, ECG approfondies ECS (said on the page).
+- **BPJEPS**: the INJEP IDJEPS 2025 survey (Educateur sportif = Sport, Animateur = Animation): employment rate of the leavers x
+  (permanent + self-employed), « autres » contracts in the high bound only.
+- **Set aside after reading**: the PASS / L.AS note (no public insertion of the health studies after it), the Culture inspection
+  report (no figure per school), the 2025-13 note (context).
+- **Measured once (2026-12-11)**: kept MPSI (MP2I), PCSI, PTSI, ECE, ECS, D1, D2 and both BPJEPS specialties; refused BCPST, TSI,
+  TB, TPC, ECT, A/L, B/L, Chartes (half-widths 15 to 27 points). 682 prépas and 79 BPJEPS move from D to E, 29,390 admits (4.4 %).
+- **Module** `robustesse_echelle14.py` (rm14), built right after version 13; `r14_echelle` / `r14_detail` beside the warehouse. Red
+  team `scripts/redteam_echelle14.py` (EL1-EL9: own cell scan of the four workbooks and 7 hostile copies, own interval oracle, own
+  title rules, own ladder oracle, every E re-derived on real data from an own SQL of the national InserSup rows, 25 seeded bugs).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
