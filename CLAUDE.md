@@ -1644,6 +1644,16 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   NOT in the data fingerprint and read by no module until a page uses it (red team PR5 keeps both in step). Showing the figures
   (published rate in place of the bac techno / pro estimate first) is a SECOND step that needs the owner's go. Never the official
   simulator's whole grid (a link). Red team `redteam_profil.py` (PR1-PR7).
+- **« Je ne sais pas quoi faire », part 1 (owner, 2026-12-11).** `interets.py`, `GET /api/interets` (no parameter, shared cache,
+  once per warehouse): Onisep's centres d'intérêt -> the jobs carrying them -> the families of diplomas their job-page routes
+  (the routes the job page shows OPEN: `parcours.open_entries`, merged first, never the flags stored before the merge: Codex) start from: a `diplomes.py` page, or a whole type for a whole-filière route (PASS, L.AS, business schools);
+  a double licence or a L.AS mention never. `interets.lire` (oracle of the page's twin): 1 to 3 ticks that ADD UP (253 pairs of
+  496 share no job with a route); jobs carrying ALL the ticked interests first, then two, then one (owner), equal ones by title;
+  families of the best jobs first, then n / base compared as integers (never by raw count: prépas and engineering schools would
+  lead for 16 interests of 32); named from `MIN_METIERS` jobs and above average, all shown under `PETIT` jobs; a family
+  >= `GENERALE` of all jobs listed apart; `peu` said under `PEU`. Counts of jobs only, never an admission figure or advice;
+  the ticks never leave the browser. STAPS: `onisep.LICENCE_PARCOURS` (ONE explicit label; a new one needs the owner) takes all
+  the mention's parcours sheets (rule `licence_parcours`), never a prefix match otherwise. Red team `redteam_interets.py` (IN1-IN7).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

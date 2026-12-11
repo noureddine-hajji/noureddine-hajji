@@ -41,6 +41,8 @@ TRUTH = {
 }
 # the module's explicit BTS spelling rules, copied at import: O2's reference uses this copy, O6 checks the table itself
 REF_SPELLING = dict(ON.BTS_SPELLING)
+# the red team's own list (owner, 2026-12-11): a licence mention Onisep describes only through its parcours
+REF_LICENCE_PARCOURS = {"Sciences et Techniques des Activités Physiques et Sportives"}
 # national diplomas by exact title (owner, 2026-11-20): the red team's own reading of the types, the SIES labels and the format
 REF_NATIONAL_TYPE = {"certificat de spécialisation": "cs", "diplôme d'études universitaires scientifiques et techniques": "deust",
                      "brevet professionnel de la jeunesse, de l'éducation populaire et du sport": "bpjeps", "titre professionnel": "tp"}
@@ -201,6 +203,9 @@ class Ctx:
                 fids = idx["BUT"].get(rkey(re.sub(r"(?i) parcours .*$", "", prog or "")), set())
             elif fili in ("Licence", "Licence_Las"):
                 fids = idx["LIC"].get(rkey(prog), set())
+                if not fids and (prog or "").strip() in REF_LICENCE_PARCOURS:   # the mention's own parcours sheets, all of them
+                    w = rkey(prog).split()
+                    fids = {f for kk, v in idx["LIC"].items() if kk.split()[:len(w)] == w and len(kk.split()) > len(w) for f in v}
             elif fili == "IFSI":
                 fids = idx["DE"].get(rkey("diplome d etat d infirmier"), set())
             elif fili == "EFTS":
@@ -613,6 +618,17 @@ def o5(c: Ctx):
         fids, rule = saved["match"](idx, fili, prog)
         return ([], rule) if rule == "bts_options" else (fids, rule)
 
+    def any_licence_prefix(idx, fili, prog):               # the parcours rule opened to every licence (a prefix match)
+        fids, rule = saved["match"](idx, fili, prog)
+        if fili in ("Licence", "Licence_Las") and not fids:
+            k = ON.key(prog)
+            fids = sorted({f for kk, v in idx["LIC"].items() if kk.startswith(k + " ") for f in v})
+        return fids, rule
+
+    def no_licence_parcours(idx, fili, prog):
+        fids, rule = saved["match"](idx, fili, prog)
+        return ([], rule) if rule == "licence_parcours" else (fids, rule)
+
     def no_spelling(idx, fili, prog):
         fids, rule = saved["match"](idx, fili, prog)
         return ([], rule) if rule == "bts_ecriture" else (fids, rule)
@@ -629,7 +645,9 @@ def o5(c: Ctx):
                     ("licence professionnelle linked to a licence", lambda: setattr(ON, "index", with_lpro)),
                     ("BTS options ignored", lambda: setattr(ON, "match", no_options)),
                     ("BUT parcours kept in the key", lambda: setattr(ON, "index", keep_parcours)),
-                    ("BTS spelling rules ignored", lambda: setattr(ON, "match", no_spelling))]
+                    ("BTS spelling rules ignored", lambda: setattr(ON, "match", no_spelling)),
+                    ("licence parcours rule opened to every licence", lambda: setattr(ON, "match", any_licence_prefix)),
+                    ("licence parcours rule ignored", lambda: setattr(ON, "match", no_licence_parcours))]
     for name, apply in link_mutants:
         try:
             apply()

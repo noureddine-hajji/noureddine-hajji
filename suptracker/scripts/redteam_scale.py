@@ -85,7 +85,7 @@ class Ctx:
             "/api/lycees": "/api/lycees", "/api/planb/{cod}": f"/api/planb/{c}?{bg}",
             "/api/voeux": f"/api/voeux?{bg}&ids={c}", "/api/voeux/completer": f"/api/voeux/completer?{bg}&ids={c}",
             "/api/continuity": "/api/continuity",
-            "/api/metiers": "/api/metiers", "/api/metier/{met_id}": f"/api/metier/{self.met_id}",
+            "/api/metiers": "/api/metiers", "/api/interets": "/api/interets", "/api/metier/{met_id}": f"/api/metier/{self.met_id}",
             "/api/reconnaissance": "/api/reconnaissance",
             "/api/communes": "/api/communes", "/api/frais": "/api/frais",
             "/api/transports": "/api/transports", "/api/jpo/agenda": "/api/jpo/agenda",

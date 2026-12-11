@@ -418,6 +418,15 @@ def entry_codes(con, keys, session: int) -> dict:
     return out
 
 
+def open_entries(routes: list[dict], info: dict, codes: dict) -> list[str]:
+    """The entries of the routes the job page shows open: the stored routes named and merged as for_metier does (generic_step,
+    merge_routes), then the `principale` ones, every entry of a merged route. `info` = {entry: its core.parcours_entree values
+    (libelle, places)}, `codes` = {entry: frozenset of its formation codes}. The stored flags were set before the merge: a
+    reader of « the job's main routes » goes through here, never through them (Codex, PR #202)."""
+    rs = [generic_step(dict(r, entree_info=info.get(r["entree"]))) for r in routes]
+    return [k for r in merge_routes(rs, codes) if r["principale"] for k in r.get("entrees", [r["entree"]])]
+
+
 _START: dict = {}
 
 

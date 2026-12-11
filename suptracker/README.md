@@ -7335,3 +7335,43 @@ combinations of specialties from the most to the least common; whether the offic
 
 **Next step (needs the owner's go, it changes figures):** show the published rate of the student's bac in place of the
 estimate (bac techno and pro first), the average bands where published, and a link to Parcoursup's own estimate.
+## « Je ne sais pas quoi faire », part 1: from interests to diplomas (owner, 2026-12-11)
+
+A student who has no idea yet ticks one to three of Onisep's 32 « centres d'intérêt ». Part 1 is the data and its reading
+(`suptracker/interets.py`, `GET /api/interets`); the page comes in part 2.
+
+**What was measured first (real data, campaign 2025).** Ranking the Parcoursup diplomas by the NUMBER of jobs they lead to
+puts « CPGE MPSI, CPGE PCSI, école d'ingénieurs » first for 16 interests of 32 (they lead to 42 % of all jobs with a route).
+Ranking by SPECIFICITY (the share of the selection's jobs that start there against the share of all jobs) gives BUT
+informatique for « accro au numérique », BTSA gestion et protection de la nature for « protéger la planète ». Some interests
+have almost nothing on Parcoursup (« le sport est ma passion »: 4 jobs of 32 with a route) and 253 pairs of interests of 496
+share no job with a route: ticks ADD UP, they are never an intersection.
+
+**The answer** (no parameter, shared cache, built once per warehouse): the interests in the job catalogue's order, the jobs
+(title, route status, interests, families) and the families: a page of `diplomes.py` (type, mention group), or a whole type
+when the job's route is the whole filière (PASS, L.AS, business schools). Only the routes the job page shows open
+(`principale`); a double licence or a L.AS mention is never a family (the licence's own page leads there); a family no job
+starts from is not served. 149 families, 185 KB.
+
+**The reading** (`interets.lire`, the oracle of the page's twin):
+
+- jobs first, the owner's rule: a job carrying ALL the ticked interests, then two, then one; equal ones by title;
+- families: those of the jobs with the most ticked interests first, then by n / base (jobs of that tier starting there over
+  all the jobs starting there), compared as a product of integers so the page computes the same order exactly;
+- a family is named from 3 jobs of the selection and only when the selection starts there more often than average; a
+  selection of fewer than 12 jobs with a route shows every family;
+- a family >= 15 % of all jobs start from is listed apart (« des voies qui mènent à beaucoup de métiers »), never first;
+- `peu`: under a quarter of the selection's jobs have a Parcoursup route (said by the page, with the jobs' Onisep diplomas).
+
+Counts of jobs only: no admission figure, never a chance or an advice; what a student ticks never leaves the browser.
+
+**STAPS.** Onisep has no sheet « licence mention STAPS », only four parcours sheets, so the 133 STAPS licences had no jobs
+card and no job led to them. `onisep.LICENCE_PARCOURS` (one explicit label): that mention takes ALL its parcours sheets, as a
+BTS takes all its options (rule `licence_parcours`); never a prefix match for another licence. The data workflow must run
+for the link to be stored.
+
+Red team `scripts/redteam_interets.py` (IN1-IN7): the answer re-derived independently (own reading of an entry key, the map
+layer's own types and groups), `lire` against an own reading with exact fractions (every single, every pair, 400 sampled
+triples, crafted ties), the owner's order as invariants, hostile selections, links, the STAPS rule, 20 mutants. The families come from the routes the job page shows open
+(`parcours.open_entries`: named and merged as the page does, then the main ones), never from the flags stored before the merge
+(Codex: 144 of 1,124 jobs differed); the red team re-derives the merge on its own.
