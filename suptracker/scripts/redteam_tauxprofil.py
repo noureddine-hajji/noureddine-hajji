@@ -123,7 +123,15 @@ def payload(con, cod: str, session: int) -> dict:
     return {"doublettes": DB.for_formation(cur, cod, session), "rapport": RP.for_formation(cur, cod, session),
             "semblables": SB.for_formation(cur, cod, session), "record": {"cod_aff_form": cod, "session": session},
             # sprint A3: the search card's rate per bac, as /api/formation serves it (latest campaign only)
-            "bacs": (CA.bac_lines(cur).get(cod) or {}).get("bacs") if session == latest else None}
+            "bacs": (CA.bac_lines(cur).get(cod) or {}).get("bacs") if session == latest else None,
+            # PR 2: the fiche's usable rate per bac route, as /api/formation serves it (the page's own campaign)
+            "fiche_profil": _fiche(cur, cod, session)}
+
+
+def _fiche(cur, cod: str, session: int):
+    from suptracker import profil_officiel as PO
+    out = {b: PO.route(cur, [cod], b, session).get(cod) for b in PO.BACS}
+    return out if any(out.values()) else None
 
 
 def build_cases(con, per_kind: int = 6) -> list[tuple[dict, dict]]:

@@ -561,6 +561,13 @@ def cj4(c: Ctx):
             # L'essentiel shows THAT figure; a masked table or no report = the estimate. No `voie` in the profile: no own line
             pub = b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None
             d["bacs"] = (lines.get(cod) or {}).get("bacs")
+            # PR 2 (owner, 2026-12-11): the rate the fiche publishes for the route comes before both (the payload's
+            # `fiche_profil`); the same page WITHOUT it keeps the earlier order, checked below
+            fp = (d.get("fiche_profil") or {}).get(s)
+            if fp:
+                cases.append((d, {"serie": s, "mention": "ab", "statut": "terminale"}))
+                want.append((cod, s, fp["taux"], "fiche"))
+                d = {**d, "fiche_profil": None}
             cases.append((d, {"serie": s, "mention": "ab", "statut": "terminale"}))
             want.append((cod, s, b["taux"] if pub else w1, "rapport_bac" if pub else "voie"))
             if pub:                                       # the same total under a masked table (crafted): never read
@@ -905,8 +912,8 @@ def mutants():
         ("strata not separated", rup, "f\" AND f.select_form IS DISTINCT FROM '{SELECTIVE}'\"", '""', "CJ1"),
         ("forecast history across the break", ("src", "prevision"), " and CAL.config.meme_calcul(col, s, target - 1)]", "]", "CJ2"),
         ("forecast errors across the break", ("src", "prevision"), "if not CAL.config.meme_calcul(col, target - 1, target):", "if False:", "CJ2"),
-        ("report total ignored for a bac", js, 'if (b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)) {', "if (false) {", "CJ4"),
-        ("masked report total read", js, 'if (b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)) {', 'if (b && b.source === "rapport" && Number.isFinite(b.taux)) {', "CJ4"),
+        ("report total ignored for a bac", js, 'return b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)', 'return false && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)', "CJ4"),
+        ("masked report total read", js, 'return b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)', 'return b && b.source === "rapport" && Number.isFinite(b.taux)', "CJ4"),
         ("pair chart joined across the break", js, "values: vals, marks, cut: cutD > 0,", "values: vals, marks,", "CJ6"),
         ("call card without the note", js, '${ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS, "ne comparez pas les rangs et la part de la liste appelée de part et d\'autre")}', "", "CJ6"),
         ("gap sign flipped", rup, "avg(f.{TAUX} - 100.0 * r.en_position / r.confirmes) AS ecart", "avg(100.0 * r.en_position / r.confirmes - f.{TAUX}) AS ecart", "CJ1"),
