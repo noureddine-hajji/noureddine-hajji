@@ -24,6 +24,7 @@ from . import admis as ADM
 from . import analytics as A
 from . import config
 from . import filtres as FI
+from . import interets as IN
 from . import journey as J
 from . import planb as PB
 from . import voeux as VX
@@ -1648,6 +1649,13 @@ def metiers():
     """Sprint 12: every Onisep job with its search labels, sent whole so the page searches it locally: what a student
     looks for never reaches the server. No parameter on purpose."""
     return MT.catalogue(_con().cursor())
+
+
+@app.get("/api/interets")
+def interets():
+    """« Je ne sais pas quoi faire » (owner, 2026-12-11): Onisep's centres d'intérêt, the jobs carrying them and the families
+    of Parcoursup diplomas those jobs' studies start from. No parameter on purpose: what a student ticks stays in the browser."""
+    return IN.payload(_con().cursor())
 
 
 @app.get("/api/metier/{met_id}")

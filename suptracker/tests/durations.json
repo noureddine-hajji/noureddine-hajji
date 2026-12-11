@@ -44,6 +44,7 @@
  "tests/test_handicap.py": 166,
  "tests/test_ia_exposition.py": 486,
  "tests/test_insertion.py": 552,
+ "tests/test_interets.py": 150,
  "tests/test_journey.py": 299,
  "tests/test_jpo.py": 220,
  "tests/test_jury.py": 343,

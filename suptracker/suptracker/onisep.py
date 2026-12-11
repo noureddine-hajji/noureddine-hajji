@@ -295,6 +295,13 @@ def index(forms) -> dict:
     return idx
 
 
+# A licence mention Onisep describes only through its parcours (owner, 2026-12-11: « licence mention STAPS » has four sheets,
+# « … management du sport », « … entraînement sportif », « … éducation et motricité », « … activité physique adaptée et santé »,
+# and none for the mention): the formation takes ALL of them, as a BTS takes all its options. One explicit label per mention,
+# the Parcoursup spelling; never a prefix match for any other licence.
+LICENCE_PARCOURS = ("Sciences et Techniques des Activités Physiques et Sportives",)
+
+
 def match_offer(idx: dict, mention: str | None) -> tuple[list[str], str | None]:
     """(Onisep sheet ids, rule) of an apprenticeship offer, by its mention's acronym and exact title; ([], None) otherwise."""
     for nat, pre in OFFER_PREFIX:
@@ -328,7 +335,13 @@ def match(idx: dict, fili: str | None, programme: str | None, form: str | None =
         return (idx["BUT"][k], "but_specialite") if k in idx["BUT"] else ([], "but_sans_fiche")
     if fili in ("Licence", "Licence_Las"):
         k = key(programme)
-        return (idx["LIC"][k], "licence_mention") if k in idx["LIC"] else ([], "licence_sans_fiche")
+        if k in idx["LIC"]:
+            return idx["LIC"][k], "licence_mention"
+        if (programme or "").strip() in LICENCE_PARCOURS:      # Onisep has one sheet per parcours of the mention, none for it
+            fids = sorted({f for kk, v in idx["LIC"].items() if kk.startswith(k + " ") for f in v})
+            if fids:
+                return fids, "licence_parcours"
+        return [], "licence_sans_fiche"
     if fili == "IFSI":
         k = key(NURSE)
         return (idx["DE"][k], "ifsi") if k in idx["DE"] else ([], "ifsi_sans_fiche")
