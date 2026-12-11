@@ -660,6 +660,7 @@ def vk8(c: Ctx):
                   "93 %", "0,4 %", "réussi", "franchie", "98 formations sur 100", "99 %", "plafonnées à « Dans la moyenne »",
                   "Les 2 formations sans classe", "mesuré avec le code fautif, donnait 82 %", "4,95 % à deux classes",
                   "Il est remplacé par la mesure ci-dessous", "Le pré-enregistrement 19 corrige trois erreurs du code",
+                  "Le pré-enregistrement 20 ajoute la composition des admis", "ne seront pas jugées",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
