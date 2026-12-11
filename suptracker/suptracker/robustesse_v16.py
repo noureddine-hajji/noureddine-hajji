@@ -49,7 +49,7 @@ RESULTAT_JSON = "docs/robustesse/t4-v16-resultat.json"
 PREVISIONS_JSON = "docs/robustesse/t4-v16-previsions-2025.json"
 CLASSES_JSON = "docs/robustesse/v16-classes.json"
 # SHA-256 of each file, set in its own commit after the file is written (v16 6, 5); a later step refuses to run before
-EMPREINTE_PROFILS: str | None = None
+EMPREINTE_PROFILS: str | None = "3e3e69fa347ad68583840176c19819b4ebc076213096199f8dce0d0bc589d993"
 EMPREINTE_EDM: str | None = None
 EMPREINTE_PREVISIONS: str | None = None
 
