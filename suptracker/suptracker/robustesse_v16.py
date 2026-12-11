@@ -939,6 +939,29 @@ def unit_specs(cells_: list[dict]) -> dict:
     return out
 
 
+def composition_map(cells_: list[dict]) -> dict:
+    """v21 1: {(source, unite, promotion): x} of the model cells (x may be None)."""
+    return {(c["source"], c["unite"], c["t"]): c.get("x") for c in cells_}
+
+
+def spec_at(sp: dict, t: int, xmap: dict) -> dict:
+    """v21 1: a unit's spec read at promotion t carries THAT promotion's composition (none = « composition absente »); a
+    type-level spec (no unit) is returned unchanged."""
+    if not sp.get("unite"):
+        return sp
+    return {**sp, "x": xmap.get((sp.get("source"), sp["unite"], t))}
+
+
+def types_salaire(cells_sal: list[dict], conv: int) -> set:
+    """v21 2 (v17 2.6): the types with a salary cell at a convertible promotion (at most `conv`)."""
+    return {c["type"] for c in cells_sal if c["t"] <= conv}
+
+
+def sal_publie(hz_sal: dict, unite: str | None, h: int, t: int) -> bool:
+    """v21 3: a formation's salary counts as published only at the horizon AND the promotion read."""
+    return t in (hz_sal.get(unite or "", {}).get(h) or [])
+
+
 def unit_horizons(cells_: list[dict]) -> dict:
     """{unite: {h: [promotions publishing it]}}."""
     out: dict = {}
@@ -989,7 +1012,11 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
         k = (c["type"], c["h"])
         type_last[k] = max(type_last.get(k, 0), c["t"])
 
+    xmap = composition_map(models["cells_e1"] + models["cells_sal"])
+    sal_types = types_salaire(models["cells_sal"], conv)
+
     def draws_of(model, sp, t, h, *, logscale=False):
+        sp = spec_at(sp, t, xmap)
         m, v = law(model, sp, (t, h), shock="connu" if (sp["type"], t) in model["xi"] else "futur")
         z = rng.normal(m, math.sqrt(v), n)
         return z if logscale else expit100(z)
@@ -999,8 +1026,8 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
         s = seuils.get((typ_seuil, h))
         if s is None:
             return None, False
-        pub = bool(hz_sal.get(sp.get("unite") or "", {}).get(h))
-        if not any(k[0] == sp["type"] for k in msal["xi"]):
+        pub = sal_publie(hz_sal, sp.get("unite"), h, tt)
+        if sp["type"] not in sal_types:
             sp = {"type": T_LP, "disc": None, "etab": None, "region": sp.get("region"), "x": None, "unite": None}
             pub = False
         z = draws_of(msal, sp, tt, h, logscale=True)
@@ -1415,7 +1442,7 @@ def build_models(con, src: Path) -> dict:
 
 
 # The pre-registration whose rules the classes follow: a rule change makes the stored classes stale, like a data change
-REGLES_CLASSES = "v20"
+REGLES_CLASSES = "v21"
 
 
 def inputs_digest(con, src: Path) -> str:

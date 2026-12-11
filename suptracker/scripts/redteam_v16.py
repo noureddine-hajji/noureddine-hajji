@@ -102,7 +102,10 @@ def vk1(c: Ctx):
                       ('c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)', "the MDE reads the target promotions")):
         if need not in sc:
             bad.append(f"v16_chaine.py allows {why}")
-    for need, why in (('val = sans_x([train[i] for i in val_i], sub)', "the lambda choice reads a composition the fit cannot estimate (v20 1)"),
+    for need, why in (('        sp = spec_at(sp, t, xmap)\n', "a unit's law reads another promotion's composition (v21 1)"),
+                      ('if sp["type"] not in sal_types:', "the salary fallback ignores the convertible promotions (v21 2)"),
+                      ('pub = sal_publie(hz_sal, sp.get("unite"), h, tt)', "a salary counted published at another promotion (v21 3)"),
+                      ('val = sans_x([train[i] for i in val_i], sub)', "the lambda choice reads a composition the fit cannot estimate (v20 1)"),
                       ('compo, _ = V.composition(con, r, V.socle_inputs(con, SRC), cibles=V.CONF)', "the 2025 forecasts without the composition (v20 3)"),
                       ('tag = bts_tag(ln)', "a BTS's type is not read from its linked cell (v19 2)"),
                       ('pr = predictive(f"BTS {tag}", mij, 24)', "a BTS's predictive law is not its own type's (v19 2)")):
@@ -581,6 +584,20 @@ def vk7(c: Ctx):
         finally:
             V.rows, V.master_weights, E14.detail = saved
             V.REGLES_CLASSES = REGLES0
+    # v21 1-3: composition and salary read at the promotion read
+    xm = V.composition_map([{"source": "inserjeunes", "unite": "J|u", "t": 2023, "x": None},
+                            {"source": "inserjeunes", "unite": "J|u", "t": 2024, "x": (0.3,) * 5}])
+    sp_u = {"type": "BTS lycee", "source": "inserjeunes", "unite": "J|u", "x": (0.3,) * 5}
+    sp_t = {"type": "BTS lycee", "unite": None, "x": None}
+    if V.spec_at(sp_u, 2023, xm)["x"] is not None or V.spec_at(sp_u, 2024, xm)["x"] != (0.3,) * 5 \
+            or V.spec_at(sp_t, 2023, xm) != sp_t or sp_u["x"] != (0.3,) * 5:
+        bad.append("spec_at: a unit read at a promotion does not carry that promotion's composition")
+    if V.types_salaire([{"type": "BUT", "t": 2024}, {"type": "LP", "t": 2020}, {"type": "M", "t": 2023}], 2023) != {"LP", "M"}:
+        bad.append("types_salaire: a type with salary cells only after the last convertible promotion counts")
+    hzs = {"u": {24: [2021, 2022]}}
+    if not V.sal_publie(hzs, "u", 24, 2022) or V.sal_publie(hzs, "u", 24, 2023) or V.sal_publie(hzs, "u", 30, 2022) \
+            or V.sal_publie(hzs, None, 24, 2022):
+        bad.append("sal_publie: a salary counted as published at a promotion or horizon that does not publish it")
     # v20 1: a composition is read only where the fitted cells identify it
     rows_x = [{"t": 2024, "x": (0.1,) * 5}, {"t": 2025, "x": (0.2,) * 5}]
     if V.sans_x(rows_x, [{"x": None}, {"x": (0.0,) * 5}]) != rows_x or \
@@ -666,6 +683,7 @@ def vk8(c: Ctx):
                   "Les 2 formations sans classe", "mesuré avec le code fautif, donnait 82 %", "4,95 % à deux classes",
                   "Il est remplacé par la mesure ci-dessous", "Le pré-enregistrement 19 corrige trois erreurs du code",
                   "Le pré-enregistrement 20 ajoute la composition des admis", "ne seront pas jugées",
+                  "Le pré-enregistrement 21 corrige la lecture des classes",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -754,6 +772,13 @@ def vk9(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------------------ VK10
 MUTANTS = [
+    ("v", "unit keeps its latest composition", '    return {**sp, "x": xmap.get((sp.get("source"), sp["unite"], t))}', "    return sp",
+     {"VK7"}),
+    ("v", "salary types ignore the convertible promotions", 'return {c["type"] for c in cells_sal if c["t"] <= conv}',
+     'return {c["type"] for c in cells_sal}', {"VK7"}),
+    ("v", "salary published at any promotion", 'return t in (hz_sal.get(unite or "", {}).get(h) or [])',
+     'return bool(hz_sal.get(unite or "", {}).get(h))', {"VK7"}),
+    ("v", "draws without the promotion's composition", "        sp = spec_at(sp, t, xmap)\n", "", {"VK1"}),
     ("v", "forecast target keeps its last cell's composition", '"x": (xs or {}).get((source, u, year))}', '}', {"VK7"}),
     ("v", "composition read where untrained", 'tgt = {c["unite"]: c for c in sans_x(list(tgt.values()), train)}', 'pass', {"VK7"}),
     ("v", "future composition not centred", "out[(source, u, t)] = tuple(v[i] - mean[i] for i in range(len(COMPO)))",
