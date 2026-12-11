@@ -1634,6 +1634,16 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   terminale the reorientation estimate, no zone. Print sizes are `--fs-*` tokens rescaled inside `.up-page`. Red team
   `redteam_unepage.py` (UP1-UP6; UP6 nightly: one printed page for bg, bt, reo). Outside terminale the official rate is
   `v.reorientation.taux_acces_ens` (`upOfficiel`; the reorientation route has no top-level rate: Codex).
+- **The fiche's « selon mon profil » block (owner, 2026-12-10; step 1 = harvest only).** Parcoursup publishes on each fiche, per type
+  of bac, the lycéens' candidates, ranked, proposals, ACCESS RATE (truncated), those who joined, their terminale averages in bands
+  and their specialties; measured on 199 fiches, our estimate is 2.0 points off for bac général (median), 4.1 techno, 4.8 pro, one
+  techno / pro formation in five > 10 points off. `scripts/profil_parse.py` (closed sentence shapes, any doubt rejects the block
+  whole) and `scripts/fiches_profil.py` (three requests per formation, `afficherPCA`, no other parameter, fiches' hosts only) fill
+  `data/fiches/profil/` (`etat.csv`, `profil.csv`: one row per code x year x bac; a new year is ADDED, never replaces; never a
+  formation with a bac missing; closed site = no write). Workflow `suptracker-rapports` mode `profil` + the daily run's spare time.
+  NOT in the data fingerprint and read by no module until a page uses it (red team PR5 keeps both in step). Showing the figures
+  (published rate in place of the bac techno / pro estimate first) is a SECOND step that needs the owner's go. Never the official
+  simulator's whole grid (a link). Red team `redteam_profil.py` (PR1-PR7).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

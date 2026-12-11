@@ -7294,3 +7294,44 @@ download server and a fake GitHub API.
   then check, the three files), every job that reads the databases fetching them after its checkout (one exemption with its
   reason: the live checks read the site over HTTPS).
 - ET10: 20 seeded bugs in `deploiement.py` and step 2's state, all caught.
+
+## The fiche's « selon mon profil » block, harvested (owner, 10 December 2026)
+
+**Why.** For a bac techno or bac pro student the site shows an ESTIMATED access rate (the official rate x the route's share of
+proposals). Parcoursup itself publishes, on each fiche, the access rate of the lycéens of each type of bac (tab « Visualiser les
+chiffres d'accès à la formation », block « selon mon profil »). Measured on 199 fiches of the 2025 campaign (formations with at
+least 20 candidates of the bac): the estimate is 2.0 points from the published rate for the median bac général formation, 4.1
+for bac techno, 4.8 for bac pro, and about one bac techno / pro formation in five is more than 10 points away. The published
+figure is better than any estimate: this first step HARVESTS it. Nothing a student reads changes yet.
+
+**What the block publishes**, per type of bac, for the lycéens of terminale of the previous campaign: candidates, ranked,
+candidates who could receive a proposal, the access rate (truncated), candidates who joined; over the last one to three years,
+the terminale averages of those who joined as bands (1 student in 10, 8 in 10, 1 in 10; fewer when bands merge) and their
+combinations of specialties from the most to the least common; whether the official simulator is offered.
+
+**How.**
+- `scripts/profil_parse.py`: closed rules on the block's own sentences (every shape seen on 628 real blocks). An unknown
+  sentence, counts that contradict one another, a rate that is not the truncated ratio proposals / candidates: the block is
+  REJECTED whole with its reason. Nothing is guessed, nothing recomputed.
+- `scripts/fiches_profil.py`: three requests per formation (the address the fiche's own page calls; no parameter but the
+  formation and the type of bac), paced, the shared generic User-Agent, the fiches' hosts only. Stored in
+  `data/fiches/profil/`: `etat.csv` (status per formation) and `profil.csv` (one row per formation x year x bac). A formation
+  is never stored with a bac missing; a refused block keeps the stored rows; a NEW year's rows are added and the older year's
+  kept; a closed site writes nothing.
+- Workflow `suptracker-rapports`: mode `profil` by hand (push `data/rapports/request.json` with `{"mode": "profil"}`), and the
+  daily run gives it the time left before minute 320. The files are committed with the other fiche files, stay out of the
+  Vercel bundle, and are NOT in the data fingerprint until a page reads them (no rebuild for nothing).
+
+**Red team** `scripts/redteam_profil.py` (PR1-PR7; `tests/test_profil.py`):
+- PR1: the reader equals an independent reading (BeautifulSoup on the page's structure) of 18 frozen real blocks
+  (`data/fiches/profil/echantillon`).
+- PR2: 23 hostile or doctored pages are rejected with a reason; markup in a label never leaves the text.
+- PR3: the harvester on an in-memory site (closed site, no block, one bac down, refused block, new year, budget, queue, hosts).
+- PR4: every stored row re-checked; with `--real`, the share of rows whose candidates equal the ministry's published count
+  for that bac and campaign is measured and printed (floor 70 %; 82-90 % on the first sample).
+- PR5: workflow mode and commit, bundle, fingerprint, source register, no e-mail address or phone number in the frozen pages.
+- PR6: 30 seeded bugs (18 in the reader, 12 in the harvester, built in memory), all caught by a finding, never by a crash.
+- PR7: this section, the CLAUDE.md rule, the test file and its CI duration.
+
+**Next step (needs the owner's go, it changes figures):** show the published rate of the student's bac in place of the
+estimate (bac techno and pro first), the average bands where published, and a link to Parcoursup's own estimate.
