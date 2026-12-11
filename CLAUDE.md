@@ -1661,9 +1661,19 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   whole) and `scripts/fiches_profil.py` (three requests per formation, `afficherPCA`, no other parameter, fiches' hosts only) fill
   `data/fiches/profil/` (`etat.csv`, `profil.csv`: one row per code x year x bac; a new year is ADDED, never replaces; never a
   formation with a bac missing; closed site = no write). Workflow `suptracker-rapports` mode `profil` + the daily run's spare time.
-  NOT in the data fingerprint and read by no module until a page uses it (red team PR5 keeps both in step). Showing the figures
-  (published rate in place of the bac techno / pro estimate first) is a SECOND step that needs the owner's go. Never the official
-  simulator's whole grid (a link). Red team `redteam_profil.py` (PR1-PR7).
+  Red team PR5 keeps the data fingerprint and the package readers in step. Never the official simulator's whole grid (a link).
+  Red team `redteam_profil.py` (PR1-PR7).
+- **Le taux pour votre profil, au plus proche des chiffres officiels (owner, 2026-12-11; three PRs).** The owner's order: (1) the
+  student's OWN line of the formation's cross-checked report (pair in bac général, series + specialties in bac techno, specialty
+  in bac pro; at least 20 candidates to be put forward or read by a zone); (2) else the fiche's PUBLISHED rate of the route, only
+  when `profil_officiel.usable` (rate printed, fiche candidates within `CONCORDE` 5 % of the ministry's main-phase count, >= 20);
+  (3) else the report's total of the route; (4) last the site's estimate, labelled. Source said in words; the present estimates
+  (semblables, pair estimate) fold under the official route rate. PR 1 (done): `profil_officiel.py`, `core.fiche_profil`
+  (rows kept whole or dropped, rate never recomputed, `concorde` NULL when nothing to compare), `niveaux` = a measure for the
+  owner, never served; `profil.csv` in the data fingerprint; NO page reads the table while the register says « prevu » (FO5).
+  PR 2 = one figure on the formation page, search card, Mes vœux, une page, zones unchanged. PR 3 = zones read the same figure,
+  ONLY after the owner validates the count of changed zones per bac; zone stability cannot be measured on the fiche figure (2025
+  only): the page must say so. Red team `redteam_profil_officiel.py` (FO1-FO7).
 - **« Je ne sais pas quoi faire », part 1 (owner, 2026-12-11).** `interets.py`, `GET /api/interets` (no parameter, shared cache,
   once per warehouse): Onisep's centres d'intérêt -> the jobs carrying them -> the families of diplomas their job-page routes
   (the routes the job page shows OPEN: `parcours.open_entries`, merged first, never the flags stored before the merge: Codex) start from: a `diplomes.py` page, or a whole type for a whole-filière route (PASS, L.AS, business schools);
