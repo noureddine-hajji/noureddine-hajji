@@ -961,7 +961,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   page lives in ONE block at the end of style.css (tabs within two screens, MB5; page <= 13 screens, X7). Browser checks wait
   for what loads after the list (the cards' rates per bac, VI8), never a fixed delay.
 - **Nightly browser checks (owner, 2026-11-19).** CI has no browser: browser checks skip there. `scripts/browser_nightly.py` runs
-  them all (`SUITE`: 20 red teams) on the committed warehouse and FAILS on any skip; `.github/workflows/suptracker-browser.yml`
+  them all (`SUITE`: one entry per red team with a browser check) on the committed warehouse and FAILS on any skip; `.github/workflows/suptracker-browser.yml`
   runs it nightly and by hand (Playwright 1.56.1 global + `NODE_PATH`, Chromium `--with-deps`, runner PINNED to `ubuntu-24.04`:
   `ubuntu-latest` moved to 26.04, which Playwright 1.56.1 cannot install on, and the nightly ran no check for three nights; BN4), opens/comments the issue
   « Contrôles navigateur en échec » on failure, closes it when green. A NEW browser check goes in `SUITE` (red team
@@ -1674,6 +1674,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   >= `GENERALE` of all jobs listed apart; `peu` said under `PEU`. Counts of jobs only, never an admission figure or advice;
   the ticks never leave the browser. STAPS: `onisep.LICENCE_PARCOURS` (ONE explicit label; a new one needs the owner) takes all
   the mention's parcours sheets (rule `licence_parcours`), never a prefix match otherwise. Red team `redteam_interets.py` (IN1-IN7).
+  Part 2, the page `#/interets` (tab Explorer, closed route `interets`): fifth home door `.door-wide` (a link; the hero keeps the ONE
+  primary action) + a link on the jobs page; 1 to 3 ticks (`INT_MAX`, a fourth refused), kept in the session only and re-validated
+  (`interetsChoix`); jobs grouped by ticked interests carried (3, then 2, then 1), 8 shown then folded; families the same, general
+  ones under « Des voies qui mènent à beaucoup de métiers »; a family opens the search (shared-search address) and its diploma page.
+  `interetsLire` = twin of `interets.lire`: the answer serves its jobs by (title, id) and the page sorts equal jobs by INDEX. No
+  percentage, no advice, one parameter-less request, no event. The click handler lives on the page's own section (`#int-form`), never on `#view`, which outlives every visit (Codex). Red team IN8-IN11 (IN11 browser, in `browser_nightly.SUITE`).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

@@ -1,4 +1,4 @@
-"""« Je ne sais pas quoi faire », part 1 (owner, 2026-12-11): interests -> jobs -> families of Parcoursup diplomas."""
+"""« Je ne sais pas quoi faire » (owner, 2026-12-11): interests -> jobs -> families of Parcoursup diplomas, and the page."""
 import sys
 from pathlib import Path
 

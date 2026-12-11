@@ -415,7 +415,7 @@ def mutants():
         ("default profile", "js", 'const ids = voeux.get(), raw = store.get("profile", null);', 'const ids = voeux.get(), raw = store.get("profile", { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab" });', "UP4"),
         ("average printed at once", "js", "pour : <span id=\"up-who\">${who(false)}</span>", "pour : <span id=\"up-who\">${who(true)}</span>", "UP4"),
         ("QR carries the profile", "js", "shareLink(ids, pb && pb.checked ? prof : reo ? prof : null)", "shareLink(ids, prof)", "UP4"),
-        ("no analytics route", "analytics", ', "unepage")', ")", "UP4"),
+        ("no analytics route", "analytics", ', "unepage"', "", "UP4"),
         ("check lines hidden everywhere", "css", "  .up-page .vf-list li:has(.vf-ok), .up-page .vf-list li:has(.vf-info) { display: none; }",
          "  .vf-list li:has(.vf-ok), .vf-list li:has(.vf-info) { display: none; }", "UP4"),
         ("« Compléter » on this page", "js", "loadVerifier(ids, marker, { noms, unePage: true,", "loadVerifier(ids, marker, { noms,", "UP4"),

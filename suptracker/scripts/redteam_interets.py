@@ -17,6 +17,16 @@ to the families of Parcoursup diplomas (suptracker/interets.py, GET /api/interet
       licence gets a prefix match; on a rebuilt warehouse every STAPS licence is linked by it
   IN6 mutation test
   IN7 docs: README, CLAUDE.md, the test file and its CI duration
+  Part 2, the page (`#/interets`):
+  IN8 the page's reading (interetsLire, interetsChoix, run in Node) equals the oracle on crafted answers, every single
+      interest, a third of the pairs, 150 seeded triples; hostile stored choices cleaned as this red team's own rule
+  IN9 wiring and wording: route, Explorer tab, closed analytics route, the home's fifth door (a link: the hero keeps the one
+      primary action), the jobs page's link, ONE parameter-less request, no event, nothing stored outside the session,
+      escaping, the ODbL credit, « pas des conseils ni des chances d'admission », vouvoiement
+  IN10 mutation test of the twin (16 seeded bugs, built in memory)
+  IN11 (--browser) light, dark and phone: the door opens the page, three ticks kept and a fourth refused, the jobs and the
+      diplomas are the oracle's in its order, no percentage, controls >= 44 px, no horizontal scroll, 0 JS errors, no
+      request carries a ticked interest, a diploma opens the search and « back » finds the ticks again
 """
 from __future__ import annotations
 
@@ -36,6 +46,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import nodefile  # noqa: E402
 
 from suptracker import carte as CA  # noqa: E402
 from suptracker import diplomes as D  # noqa: E402
@@ -63,7 +74,7 @@ def rfold(s: str) -> str:
 
 class Ctx:
     def __init__(self, db: Path, real: bool):
-        self.real = real
+        self.real, self.db, self.browser = real, db, False
         self.con = duckdb.connect(str(db), read_only=True)
         self.p = IN.payload(self.con)
 
@@ -523,10 +534,310 @@ def in7(c: Ctx):
     return not bad, f"missing {bad}"
 
 
-def run(db: Path, real: bool = False) -> list[dict]:
+# ------------------------------------------------------------------------------------------------ part 2: the page (IN8-IN11)
+JS = ROOT / "suptracker" / "static" / "app.js"
+TWIN = r"""
+const fs = require('fs');
+const fmt = (n) => String(n), esc = (s) => String(s);
+__SRC__
+const jobs = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+const out = jobs.map(([p, sels]) => sels.map((s) => { const c = interetsChoix(p, s); return [c, c.length ? interetsLire(p, c) : null]; }));
+console.log(JSON.stringify(out));
+"""
+
+
+def js_fn(js: str, name: str) -> str:
+    """A top-level function of the page, up to its closing brace at column 0."""
+    i = js.index(f"\nfunction {name}(")
+    return js[i: js.index("\n}\n", i) + 3]
+
+
+def twin_src(js: str) -> str:
+    i = js.index("const INT_MAX = ")
+    return js[i: js.index("\n", i) + 1] + js_fn(js, "interetsChoix") + js_fn(js, "interetsLire")
+
+
+def twin_run(src: str, jobs: list) -> list | None:
+    """[[cleaned selection, reading or None]] per (payload, selections), by the page's own functions in Node."""
+    import os
+    import shutil
+    import tempfile
+    node = shutil.which("node")
+    if not node:
+        return None
+    fd, path = tempfile.mkstemp(suffix=".json", prefix="rt_int_")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(jobs, fh)
+        r = nodefile.run([node, "-e", TWIN.replace("__SRC__", src), path], capture_output=True, text=True, timeout=300)
+    finally:
+        os.unlink(path)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-400:])
+    return json.loads(r.stdout)
+
+
+def twin_jobs(c: Ctx) -> list:
+    jobs = []
+    for p, sels in crafted():                 # the answer serves its jobs by (title, id): the page's order of equal jobs
+        jobs.append([{**p, "metiers": sorted(p["metiers"], key=lambda m: (rfold_key(m[1]), m[0]))}, sels])
+    if c.has():
+        n = len(c.p["interets"])
+        rnd = random.Random(2027)
+        sels = [[i] for i in range(n)] + [list(x) for x in itertools.combinations(range(n), 2)][::3]
+        sels += [rnd.sample(range(n), 3) for _ in range(150)] if n >= 3 else []
+        jobs.append([c.p, sels])
+    return jobs
+
+
+def twin_diff(c: Ctx, src: str) -> list | None:
+    jobs = twin_jobs(c)
+    got = twin_run(src, jobs)
+    if got is None:
+        return None
+    bad = []
+    for (p, sels), rows in zip(jobs, got):
+        for s, (clean, lec) in zip(sels, rows):
+            want = IN.lire(p, s)
+            if clean != s or want is None or lec is None:
+                bad.append(("selection", s, clean))
+                continue
+            lec["par_niveau"] = {int(k): v for k, v in lec["par_niveau"].items()}
+            if lec != want:
+                bad.append((s, [k for k in want if lec.get(k) != want[k]]))
+    # stored selections are never trusted: the page's cleaner against hostile values
+    p = jobs[0][0]
+    hostile = [["0"], [0, 0, 1], [-1, 0], [99, 1], [0.5], [True], None, "012", {"0": 1}, [0, 1, 2, 3][: len(p["interets"]) + 1]]
+    got = twin_run(src, [[p, hostile]])
+    n = len(p["interets"])
+    for h, (clean, _lec) in zip(hostile, got[0]):
+        ref = []
+        for x in h if isinstance(h, list) else []:
+            if type(x) is int and 0 <= x < n and x not in ref and len(ref) < IN.CHOIX_MAX:
+                ref.append(x)
+        if clean != ref:
+            bad.append(("hostile", h, clean, ref))
+    return bad
+
+
+@check("IN8 the page's reading (interetsLire, interetsChoix) equals the oracle: crafted answers, singles, pairs, sampled triples, hostile stored choices")
+def in8(c: Ctx):
+    js = JS.read_text(encoding="utf-8")
+    if c.has():
+        key = [(rfold_key(m[1]), m[0]) for m in c.p["metiers"]]
+        if key != sorted(key):
+            return False, "the served jobs are not in the reading's order of equal jobs (title, id): the page sorts by index"
+    bad = twin_diff(c, twin_src(js))
+    if bad is None:
+        return True, "skipped (no node)"
+    return not bad, f"{sum(len(s) for _p, s in twin_jobs(c))} selections; {bad[:3]}"
+
+
+def rfold_key(s: str) -> str:
+    from suptracker.onisep import fold
+    return fold(s)
+
+
+WIRING = [
+    ("the route", 'if (a === "interets") return await viewInterets();'),
+    ("the tab (Explorer)", 'interets: "home" }'),
+    ("the closed analytics route name", 'interets: "interets" }'),
+    ("the home door", '<a class="door door-wide" href="#/interets">'),
+    ("the jobs page's link", '<a href="#/interets">Vous ne savez pas quoi faire ?'),
+    ("the one request, without a parameter", 'INTERETS = await api("/api/interets");'),
+    ("a stored choice never trusted", 'let sel = interetsChoix(p, stored);'),
+    ("the click handler on the page's own section (Codex)", 'el.querySelector("#int-form").addEventListener("click", (e) => {'),
+    ("the ODbL credit", "Source : Onisep, Idéo (licence ODbL)"),
+    ("not advice, not chances", "pas des conseils ni des chances d'admission"),
+    ("the choices stay in the browser, said", "Vos choix restent dans ce navigateur."),
+    ("general routes apart", "<h3>Des voies qui mènent à beaucoup de métiers</h3>"),
+    ("few routes said", "la plupart s'apprennent par d'autres voies"),
+]
+
+
+@check("IN9 wiring and wording: route, tab, closed analytics route, home door (a link, one primary action kept), credit, no figure of admission, escaping")
+def in9(c: Ctx):
+    js = JS.read_text(encoding="utf-8")
+    bad = [name for name, text in WIRING if text not in js]
+    from suptracker import analytics as AN
+    if "interets" not in AN.ROUTES:
+        bad.append("analytics.ROUTES")
+    i = js.index("\nfunction viewHome(")
+    home = js[i: js.index("\n}\n", i)]
+    if home.count('<a class="door') != 5 or home.count("primary") != 0 or "homeCta()" not in home:
+        bad.append("the home: five doors, the hero's one primary action")
+    i = js.index("// ---- « Je ne sais pas quoi faire »")
+    block = js[i: js.index("const CHIFFRES_PAGES = [", i)]
+    if block.count("api(") != 1 or "fetch(" in block or "track(" in block or "localStorage" in block or "lsStore" in block:
+        bad.append("the page: one parameter-less request, no event, no stored key outside the session")
+    if "el.addEventListener(" in block or "$view.addEventListener(" in block or "document.addEventListener(" in block:
+        bad.append("a listener on an element that outlives the page: one more per visit (Codex)")
+    for raw in ("${fam[2]}", "${m[1]}", "${lab}", "${fam[3]}", "${fam[4]"):
+        if raw in block:
+            bad.append(f"unescaped {raw}")
+    low = block.lower()
+    for word in ("taux d'accès", "probabilit", "vous serez", "nous vous conseillons", "fait pour vous", " tu ", " ton ", " tes "):
+        if word in low:
+            bad.append(f"wording: {word!r}")
+    css = (ROOT / "suptracker" / "static" / "style.css").read_text(encoding="utf-8")
+    if ".int-more > summary { min-height: 44px;" not in css or ".door-wide { grid-column: 1 / -1;" not in css:
+        bad.append("style: folded lists' 44 px summary, the wide door")
+    return not bad, f"missing {bad}"
+
+
+JS_MUTANTS = [
+    ("jobs in the served order only", "hits.sort((a, b) => b[1] - a[1] || a[0] - b[0]);", "hits.sort((a, b) => a[0] - b[0]);"),
+    ("fewest ticked interests first", "hits.sort((a, b) => b[1] - a[1] || a[0] - b[0]);", "hits.sort((a, b) => a[1] - b[1] || a[0] - b[0]);"),
+    ("jobs without a route counted", 'hits.filter(([i]) => p.metiers[i][2] === "postbac")', "hits.slice()"),
+    ("a general family named", "if (fam[7]) generales.push([f, n]);\n    else if", "if"),
+    ("below-average family named", "n * p.n_parcours > fam[6] * nSel", "true"),
+    ("a family of one job named", "n >= R.min_metiers", "n >= 1"),
+    ("small selection hides families", "nSel < R.petit || ", ""),
+    ("families: tier ignored", "familles.sort((a, b) => b[1] - a[1] || ", "familles.sort((a, b) => "),
+    ("families by raw count", "b[2] * p.familles[a[0]][6] - a[2] * p.familles[b[0]][6]", "b[2] - a[2]"),
+    ("families: least specific first", "b[2] * p.familles[a[0]][6] - a[2] * p.familles[b[0]][6]", "a[2] * p.familles[b[0]][6] - b[2] * p.familles[a[0]][6]"),
+    ("best tier is the last job's", "if (k > c[1]) { c[1] = k; c[2] = 1; } else if (k === c[1]) c[2] += 1;", "c[1] = k; c[2] = 1;"),
+    ("peu never said", "hits.length > 0 && nSel < R.peu * hits.length", "false"),
+    ("four interests kept", "out.length < INT_MAX", "out.length < INT_MAX + 1"),
+    ("a repeated interest kept", " && !out.includes(x)", ""),
+    ("an unknown interest kept", " && x < p.interets.length", ""),
+    ("a non-integer kept", "Number.isInteger(x) && ", "typeof x === 'number' && "),
+]
+
+
+@check("IN10 mutation test of the page's reading: every seeded bug of the twin is caught (built in memory)")
+def in10(c: Ctx):
+    src = twin_src(JS.read_text(encoding="utf-8"))
+    if twin_run("function interetsChoix() { return []; } function interetsLire() { return null; }", []) is None:
+        return True, "skipped (no node)"
+    missed = []
+    for name, a, b in JS_MUTANTS:
+        if a not in src:
+            missed.append(f"{name} (text gone)")
+            continue
+        try:
+            if not twin_diff(c, src.replace(a, b, 1)):
+                missed.append(name)
+        except RuntimeError:
+            pass                                   # a mutant that does not run is caught
+    return not missed, f"mutants caught {len(JS_MUTANTS) - len(missed)}/{len(JS_MUTANTS)}; missed {missed}"
+
+
+BROWSER = r"""
+const { chromium, devices } = require('playwright');
+(async () => {
+  const [base, picks] = [process.argv[2], JSON.parse(process.argv[3])];
+  const b = await chromium.launch(); const errs = []; const out = {};
+  for (const [name, opts] of [['light', { viewport: { width: 1280, height: 900 } }], ['dark', { viewport: { width: 1280, height: 900 }, colorScheme: 'dark' }],
+                              ['phone', { ...devices['Pixel 5'] }]]) {
+    const ctx = await b.newContext(opts); const p = await ctx.newPage(); const asked = [];
+    await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 204, body: '' }));   // the map's tiles: another host, never asked from a test
+    p.on('pageerror', (e) => errs.push(name + ' ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(name + ' ' + m.text()); });
+    p.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/api/')) asked.push([r.method(), u.pathname + u.search, r.postData() || '']); });
+    await p.goto(base + '/#/'); await p.waitForSelector('a.door[href="#/interets"]');
+    await p.click('a.door[href="#/interets"]'); await p.waitForSelector('[data-int]', { timeout: 60000 });
+    for (const i of picks) await p.click(`[data-int="${i}"]`);
+    const extra = await p.evaluate((picks) => { const x = [...document.querySelectorAll('[data-int]')].find((e) => !picks.includes(Number(e.dataset.int))); x.click(); return x.getAttribute('aria-pressed'); }, picks);
+    await p.waitForTimeout(300);
+    out[name] = await p.evaluate(() => ({
+      h1: [...document.querySelectorAll('h1')].map((e) => e.textContent), title: document.title,
+      hs: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      tab: [...document.querySelectorAll('[data-tab][aria-current]')].map((e) => e.dataset.tab),
+      pressed: [...document.querySelectorAll('[data-int][aria-pressed="true"]')].map((e) => Number(e.dataset.int)),
+      jobs: [...document.querySelectorAll('#int-metiers .int-jobs a')].map((e) => e.getAttribute('href')),
+      heads: [...document.querySelectorAll('#int-metiers h3')].map((e) => e.textContent),
+      fams: [...document.querySelectorAll('#int-diplomes .int-fam strong')].map((e) => e.textContent),
+      links: [...document.querySelectorAll('#int-diplomes .int-fam a')].map((e) => e.getAttribute('href')),
+      small: [...document.querySelectorAll('.int-pick button, .int-more > summary')].filter((e) => e.getBoundingClientRect().height < 43.5).length,
+      text: document.querySelector('#view').innerText }));
+    out[name].extra = extra; out[name].asked = asked;
+    if (name === 'light') {
+      await p.click('#int-diplomes .int-fam a'); await p.waitForFunction(() => /formations? correspondant|Aucune formation/.test(document.body.innerText), null, { timeout: 90000 });
+      out.search = await p.evaluate(() => [location.hash, document.querySelector('h1').textContent]);
+      await p.goBack(); await p.waitForSelector('[data-int][aria-pressed="true"]', { timeout: 60000 });
+      out.back = await p.evaluate(() => [...document.querySelectorAll('[data-int][aria-pressed="true"]')].map((e) => Number(e.dataset.int)));
+      // back on the page after another one: ONE redraw per click (a listener left on #view would add one per visit, Codex)
+      out.redraws = await p.evaluate(async () => {
+        let n = 0; const o = new MutationObserver((rs) => { n += rs.filter((r) => r.target.id === 'int-out' && r.addedNodes.length).length; });
+        o.observe(document.querySelector('#int-out'), { childList: true });
+        document.querySelector('[data-int][aria-pressed="true"]').click();
+        await new Promise((r) => setTimeout(r, 200)); o.disconnect(); return n; });
+    }
+    await ctx.close();
+  }
+  out.errs = errs; console.log(JSON.stringify(out)); await b.close();
+})();
+"""
+
+
+@check("IN11 browser (--browser): light, dark, phone: the door, three ticks and a refused fourth, the oracle's jobs and diplomas in its order, nothing sent, a diploma opens the search")
+def in11(c: Ctx):
+    import os
+    import shutil
+    import redteam_diplomes as RD
+    node_ = shutil.which("node")
+    if not c.browser or not node_:
+        return True, "skipped (no --browser)"
+    p = c.p
+    best = None                                             # a selection with three tiers of jobs and a general family
+    for sel in itertools.combinations(range(len(p["interets"])), 3):
+        r = IN.lire(p, list(sel))
+        if len(r["par_niveau"]) == 3 and r["familles"] and r["generales"]:
+            best = (list(sel), r)
+            break
+    if best is None:
+        return False, "no selection with three tiers"
+    sel, r = best
+    with RD.server(c.db) as base:
+        tmp = Path(__file__).with_name(f".in11_{os.getpid()}.js")
+        tmp.write_text(BROWSER)
+        try:
+            run_ = __import__("subprocess").run([node_, str(tmp), base, json.dumps(sel)], capture_output=True, text=True, timeout=400, cwd=str(ROOT))
+        finally:
+            tmp.unlink(missing_ok=True)
+    if run_.returncode:
+        return False, run_.stderr[-400:]
+    m = json.loads(run_.stdout.strip().splitlines()[-1])
+    bad = []
+    from urllib.parse import quote
+    want_jobs = [f"#/metiers/{quote(p['metiers'][i][0], safe='')}" for i, _k in r["metiers"]]
+    want_fams = [p["familles"][f][2] for f, *_ in r["familles"]] + [p["familles"][f][2] for f, _n in r["generales"]]
+    for k in ("light", "dark", "phone"):
+        v = m[k]
+        if v["h1"] != ["Je ne sais pas quoi faire"] or v["hs"] or v["tab"] != ["home"] * len(v["tab"]) or not v["tab"]:
+            bad.append((k, "page", v["h1"], v["hs"], v["tab"]))
+        if sorted(v["pressed"]) != sorted(sel) or v["extra"] != "false":
+            bad.append((k, "ticks", v["pressed"], v["extra"]))
+        if v["jobs"] != want_jobs or v["fams"] != want_fams:
+            bad.append((k, "order", v["jobs"][:3], want_jobs[:3], v["fams"][:3], want_fams[:3]))
+        if any(not (h.startswith("#/recherche/") or h.startswith("#/diplome/")) for h in v["links"]):
+            bad.append((k, "links", [h for h in v["links"] if not h.startswith(("#/recherche/", "#/diplome/"))][:2]))
+        if v["small"]:
+            bad.append((k, "controls under 44 px", v["small"]))
+        if "%" in v["text"] or "chances" not in v["text"]:
+            bad.append((k, "a percentage on the page, or the caveat missing"))
+        mine = [a for a in v["asked"] if "interets" in a[1]]
+        if mine != [["GET", "/api/interets", ""]]:
+            bad.append((k, "requests", mine))
+        for meth, url, body in v["asked"]:
+            if any(lab in url or lab in body for lab in (p["interets"][i][0] for i in sel)):
+                bad.append((k, "a ticked interest sent", url))
+    if m.get("back") is None or sorted(m["back"]) != sorted(sel) or not m["search"][0].startswith("#/carte"):
+        bad.append(("search and back", m.get("search"), m.get("back")))
+    if m.get("redraws") != 1:
+        bad.append(("one redraw per click after coming back", m.get("redraws")))
+    if m["errs"]:
+        bad.append(("errors", m["errs"][:2]))
+    return not bad, f"selection {sel}: {len(want_jobs)} jobs, {len(want_fams)} diplomas; problems {bad[:3]}"
+
+
+def run(db: Path, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:
     c = Ctx(db, real)
+    c.browser = browser
     out = []
     for fn in CHECKS:
+        if checks and fn.check_name.split()[0] not in checks:
+            continue
         try:
             ok, detail = fn(c)
         except Exception as e:  # noqa: BLE001
@@ -540,8 +851,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", type=Path, default=ROOT / "data" / "suptracker.duckdb")
     ap.add_argument("--real", action="store_true")
+    ap.add_argument("--browser", action="store_true")
+    ap.add_argument("--checks", default="")
     a = ap.parse_args(argv)
-    res = run(a.db, a.real)
+    res = run(a.db, a.real, set(filter(None, a.checks.split(","))) or None, a.browser)
     for r in res:
         print(("PASS " if r["ok"] else "FAIL ") + r["check"])
         print("       " + r["detail"])
