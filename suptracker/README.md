@@ -4777,7 +4777,7 @@ calculation). Nothing a student reads changes; only the method page prints it (r
 - **Order, each file once, each digest in its own commit** (`scripts/v16_chaine.py`): `profils` (profiles and thresholds,
   `profils-v19.json`, `EMPREINTE_PROFILS`), `edm` (`edm-t4-v16.json`, `EMPREINTE_EDM`), `essai` (retrospective T4,
   `t4-v16-resultat.json`), `previsions` (promotion 2025 frozen, `t4-v16-previsions-2025.json`, out of the Vercel bundle,
-  `EMPREINTE_PREVISIONS`), `classes` (`v16-classes.json`, recomputed only for new inputs; T3 on 5,000 perturbations, the gate).
+  `EMPREINTE_PREVISIONS`; since v20 `t4-v20-previsions-2025.json`), `classes` (`v16-classes.json`, recomputed only for new inputs; T3 on 5,000 perturbations, the gate).
 - The three prior predictive checks of v16 need the equations of modules 3.3-3.4, absent from the specification's text: v17
   postpones them (they block nothing in version 1) and the page says so.
 - **Pre-registration v18** (owner's choice, after a dry run, declared): InserSup publishes no salary at 12 and 18 months for
@@ -4788,6 +4788,10 @@ calculation). Nothing a student reads changes; only the method page prints it (r
   marked faulty, and nothing reads it); a BTS takes the predictive law of its own linked cell's type (apprenticeship or lycée) in
   T3; the classes' input digest also covers the MonMaster weights and the admits' composition. The first T3, measured on the
   faulty code (82.4 % / 4.95 %), is kept apart in `v16-t3-code-fautif.json` and printed as replaced.
+- **Pre-registration v20** (code review): the T4 model has the classes' structure, the admits' composition included; a
+  composition is read only where the fitted cells identify it, a future target with its own entry session's. No training cell of
+  the MDE or the retrospective test has one, so both stand as published; the 2025 forecasts are frozen a second time
+  (`t4-v20-previsions-2025.json`: InserSup identical, the BTS with their composition), the first file kept and never judged.
 - **Results (2026-12-11)**: profiles frozen (`profils-v19.json`, 1,188 values per horizon; E1 at 30 months 32.7 / 43.2 / 59.4 / 71.6
   points; BTS at 24 months 52 / 62 / 76 / 85);
   MDE 2.76 % (the test can decide); retrospective T4 « réussi » (+7.2 % over the last published rate on promotion 2023, 5th
@@ -4796,7 +4800,7 @@ calculation). Nothing a student reads changes; only the method page prints it (r
   move two classes for 1 % at most), so the gate to version 2 stays closed.
 - Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs the three texts, crafted staging and price files, the model by
   a dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, a whole T3 perturbation, page sentences,
-  real-data reproduction, 28 mutants).
+  real-data reproduction, 32 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
