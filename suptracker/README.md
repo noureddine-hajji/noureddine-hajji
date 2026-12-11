@@ -4679,6 +4679,25 @@ used only when its own test, fixed beforehand, passes. SHADOW: only the method p
   `r12_detail` beside the warehouse. Red team `scripts/redteam_echelle.py` (EC1-EC10: own oracle of the ladder, own numpy
   backfitting, own groups typed from the text, own Céreq and InserSup readings, 27 seeded bugs).
 
+### Up to every formation: the ladder, version 13 (pre-registration v13, 2026-12-10, exploratory)
+
+Version 12 left 28 % of the admits without a figure. Pre-registration v13 (`docs/robustesse/preenregistrement-v13.md`, written
+AFTER seeing version 12's results, hence exploratory) changes three things and keeps everything else; version 12 stays computed and
+printed as it is. SHADOW: only the method page reads it.
+
+- **C, one-sided test**: an interval that covers too much is no longer a refusal; coverage 80 % >= 0.72, 50 % >= 0.42, mean error
+  no worse than the median.
+- **Schools pooled**: engineering and business schools are ONE family « écoles »; the filière plays the discipline's role.
+- **D corrected**: the Céreq figure minus δ, the median of the five Céreq - InserSup gaps; tested by leaving one pair out
+  (residual = the gap minus the median of the four others, 4 of 5 within 10 points); half-width = the largest residual rounded up
+  (at least 5 points). Confirmed later on Génération 2021 per diploma (« en attente » on the page).
+- **Measured once (2026-12-10)**: C accepted for BTS, BUT, licences (94 % / 62 %, 7.96 vs 8.70 points) and the pooled schools
+  (304 units, 88 % / 64 %, 5.72 vs 6.73); D accepted (δ 16.86 points, 4 of 5 within 10, half-width 12). Coverage: 100 % of the
+  admits, CPGE included (A 56.2 %, C 21.4 %, D 22.4 %).
+- **Module** `robustesse_echelle13.py` (rm13), built right after version 12 with the same inputs; `r13_echelle` / `r13_detail`
+  beside the warehouse. Red team `scripts/redteam_echelle13.py` (EK1-EK10: own one-sided verdict, own leave-one-out of D, own
+  oracle of the ladder, A / C / D pairs equal to version 12's on real data, 23 seeded bugs).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

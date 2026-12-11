@@ -1307,6 +1307,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   [0.72, 0.88], 50 % in [0.42, 0.58], <= naive); D = Céreq group (3 years, emploi x EDI), only when 4 of 5 national pairs are within
   10 points. Measured once: B refused, C accepted for BTS and BUT only, D refused; 71.9 % of all admits. A rule change = a new
   pre-registration. Red team `redteam_echelle.py` (EC1-EC10).
+- **Ladder v13 in shadow (owner, 2026-12-10: « oui, lance le pré-enregistrement 13 », exploratory).** `robustesse_echelle13.py` (rm13)
+  right after v12, same inputs; `r13_echelle` / `r13_detail` beside the warehouse, method page only; v12 stays as it is. C one-sided
+  (80 % >= 0.72, 50 % >= 0.42, no upper bound), engineering + business schools ONE family (discipline = filière); D = Céreq − δ (median
+  of the 5 gaps), leave-one-out test, w = max(5, ceil max |r_k|), confirmed on Génération 2021 per diploma. Measured: C accepted for
+  all four families, D accepted (δ 16.86, w 12): 100 % of the admits. Red team `redteam_echelle13.py` (EK1-EK10).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank
