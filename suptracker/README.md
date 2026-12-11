@@ -7404,8 +7404,9 @@ harvested figures in the warehouse and measures what each source can answer. Not
 | The site's estimate | 3.0 % | 3.1 % | 6.7 % |
 | Nothing (fewer than 20 candidates) | 0.3 % | 1.4 % | 3.7 % |
 
-  Counted by FORMATIONS, where the report has no line the fiche answers for 10,475 formations in bac général, 8,902 in bac
-  techno and 6,685 in bac pro; the estimate is left with 765, 1,050 and 1,379.
+  Counted by FORMATIONS that still have candidates the report's lines do not answer (Codex, PR #208: a formation whose lines
+  answer everyone uses no fallback and is not counted), the fiche answers for 4,050 formations in bac général, 4,782 in bac
+  techno and 4,060 in bac pro; the estimate is left with 765, 1,050 and 1,379.
 - `data/fiches/profil/profil.csv` is now in the data fingerprint (`scripts/harvest_fingerprint.sh`).
 
 **Red team** `scripts/redteam_profil_officiel.py` (FO1-FO7; `tests/test_profil_officiel.py`):

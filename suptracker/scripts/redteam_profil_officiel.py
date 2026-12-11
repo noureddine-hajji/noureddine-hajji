@@ -108,6 +108,7 @@ LINES = [  # cod, session, bac, rang, libelle, autres, confirmes, en_position
     ("107", 2025, "bg", 1, "A & B", False, 400, 200), ("107", 2025, "bg", 2, "Autres doublettes", True, 10, 3),
     ("107", 2025, "bt", 1, "STMG", False, 12, 2), ("107", 2025, "bt", 2, "Autres doublettes", True, 60, 9),
     ("103", 2025, "bg", 1, "A & B", False, 90, 50),
+    ("107", 2025, "bp", 1, "Commerce", False, 35, 10),  # its one line answers every bac pro candidate: no fallback used
 ]
 
 
@@ -305,6 +306,7 @@ def own_niveaux(con, annee: int) -> dict:
     for bac in ("bg", "bt", "bp"):
         acc = dict.fromkeys(("ligne", "autres", "fiche", "rapport_bac", "estimation", "rien"), 0.0)
         tot_n = 0
+        left = dict.fromkeys(acc, 0)
         for cod, n, pc, prop, taux, pp_all, pc_all, prop_all in con.execute(f"""SELECT cod_aff_form, nb_voe_pp_{bac},
                 nb_voe_pc_{bac}, prop_tot_{bac}, taux_acces_ens, nb_voe_pp, nb_voe_pc, prop_tot FROM core.formation_year
                 WHERE session = {annee}""").fetchall():
@@ -335,7 +337,10 @@ def own_niveaux(con, annee: int) -> dict:
             else:
                 k = "rien"
             acc[k] += rest
-        out[bac] = (tot_n, {k: round(100 * v / tot_n, 1) if tot_n else None for k, v in acc.items()})
+            answered = sum(n * conf / tot for _a, conf, pos in ls if conf >= 20 and pos <= conf) if tot else 0.0
+            if n - answered > 1e-9:
+                left[k] += 1
+        out[bac] = (tot_n, {k: round(100 * v / tot_n, 1) if tot_n else None for k, v in acc.items()}, left)
     return out
 
 
@@ -350,6 +355,8 @@ def fo4(c) -> list[str]:
             for k, v in want[bac][1].items():
                 if v is None or g["parts"][k] is None or abs(g["parts"][k] - v) > 0.11:
                     bad.append(f"{name} {bac} {k}: {g['parts'][k]} for {v}")
+            if g["formations_reste"] != want[bac][2]:  # Codex, PR #208
+                bad.append(f"{name} {bac}: formations left per source {g['formations_reste']} for {want[bac][2]}")
             if g["candidats"] and abs(sum(g["parts"].values()) - 100) > 0.4:
                 bad.append(f"{name} {bac}: shares add up to {sum(g['parts'].values())}")
     g = c.M.niveaux(c.con, 2025)
@@ -357,6 +364,8 @@ def fo4(c) -> list[str]:
     # 104 106 estimate (fiche disagrees), 106 80 estimate (its fiche is 2026's), 107 500 (line 400/410, rest report), 108 15 nothing
     exp = {"ligne": 200 * 150 / 229 + 500 * 400 / 410, "autres": 200 * 60 / 229,
            "fiche": 200 * 19 / 229 + 60 + 105, "rapport_bac": 500 * 10 / 410, "estimation": 106 + 80, "rien": 15}
+    if g["bp"]["formations_reste"]["rapport_bac"] != 0:  # 107: nobody is left for the report's total
+        bad.append(f"crafted bp: a formation with no candidate left is counted under a fallback source ({g['bp']['formations_reste']})")
     tot = sum(exp.values())
     for k, v in exp.items():
         if abs(g["bg"]["parts"][k] - round(100 * v / tot, 1)) > 0.11:
@@ -408,6 +417,7 @@ def t5(c):
 # ------------------------------------------------------------------ FO6 mutation test
 MUTANTS = [
     ("rate rounded accepted", "t != 100 * p // n", "t != round(100 * p / n)"),
+    ("fallback formation counted with nobody left", "if rest > 1e-9:", "if True:"),
     ("rate under two proposals accepted", "(p < 2 or t != 100 * p // n)", "(t != 100 * p // n)"),
     ("proposals above candidates accepted", "p > n or g > p", "g > p"),
     ("joined above proposals accepted", "p > n or g > p", "p > n"),

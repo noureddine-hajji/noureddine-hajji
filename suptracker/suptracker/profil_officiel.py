@@ -200,8 +200,9 @@ def niveaux(con, annee: int | None = None) -> dict:
             else:
                 k = "rien"
             acc[k] += rest
-            forms[k] += 1
+            if rest > 1e-9:  # Codex, PR #208: a formation whose report lines answer every candidate uses no fallback
+                forms[k] += 1
         out[bac] = {"candidats": total, "formations": len(rows),
                     "parts": {k: (round(100 * v / total, 1) if total else None) for k, v in acc.items()},
-                    "formations_reste": forms}
+                    "formations_reste": forms}  # formations with candidates LEFT to that source
     return out
