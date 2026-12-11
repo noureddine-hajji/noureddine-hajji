@@ -1,0 +1,12 @@
+{
+ "cellules": 11829,
+ "edm": 0.0276,
+ "et_gain_C1": 0.0111,
+ "etablissements": 1615,
+ "non_concluant": false,
+ "transition": {
+  "inserjeunes": 2022,
+  "insersup": 2022
+ },
+ "version": "t4-0"
+}
