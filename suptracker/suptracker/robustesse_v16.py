@@ -43,13 +43,19 @@ np = _NumpyOnFirstUse()
 VERSION = "rm16"
 DOC = "docs/robustesse/preenregistrement-v16.md"
 DOC17 = "docs/robustesse/preenregistrement-v17.md"
-PROFILS_JSON = "docs/robustesse/profils-v16.json"
+# v19 1: profils-v16.json read one promotion per unit (code fault); it stays with its digest and nothing reads it any more
+PROFILS_V16_JSON = "docs/robustesse/profils-v16.json"
+EMPREINTE_PROFILS_V16 = "3e3e69fa347ad68583840176c19819b4ebc076213096199f8dce0d0bc589d993"
+PROFILS_JSON = "docs/robustesse/profils-v19.json"
+# v19 4: the first T3, measured on the faulty code, kept apart (replaced; the gate never reads it)
+T3_FAUTIF_JSON = "docs/robustesse/v16-t3-code-fautif.json"
+EMPREINTE_T3_FAUTIF = "59db9483d0ca377cb5e93bad254440f4824d96e06256ff5fe8ebd00d6af0bb2a"
 EDM_JSON = "docs/robustesse/edm-t4-v16.json"
 RESULTAT_JSON = "docs/robustesse/t4-v16-resultat.json"
 PREVISIONS_JSON = "docs/robustesse/t4-v16-previsions-2025.json"
 CLASSES_JSON = "docs/robustesse/v16-classes.json"
 # SHA-256 of each file, set in its own commit after the file is written (v16 6, 5); a later step refuses to run before
-EMPREINTE_PROFILS: str | None = "3e3e69fa347ad68583840176c19819b4ebc076213096199f8dce0d0bc589d993"
+EMPREINTE_PROFILS: str | None = None
 EMPREINTE_EDM: str | None = "e82b542272c2f267418e9d91530a9798808fc361c49aa8a134707ece39ad891c"
 EMPREINTE_PREVISIONS: str | None = "8d72873c3ef04bf0447a5ce4e96c42864e00d949b6d891aa04edcbdbb34e61eb"
 
@@ -766,13 +772,14 @@ def profils(r: dict, inp: dict, annual: dict, mweights: dict) -> dict:
     vals_s: dict = {}
 
     def add(key, h, t, e1, ratio, w):
-        # v17 2.8: a cell counts once (its first promotion with a value); v18 1: E1 and the salary read their own promotions
+        # v17 2.8 + v19 1: a cell is (unit, promotion) and counts once, however many Parcoursup formations read it; every
+        # promotion of the window counts (v16 6); v18 1: E1 and the salary read their own promotions
         if not w:
             return
         if t in PROMOS_PROFILS and e1 is not None:
-            vals.setdefault(h, {}).setdefault(key, (e1, w))
+            vals.setdefault(h, {}).setdefault(key + (t,), (e1, w))
         if t in promos_salaire(h) and ratio is not None:
-            vals_s.setdefault(h, {}).setdefault(key, (ratio, w))
+            vals_s.setdefault(h, {}).setdefault(key + (t,), (ratio, w))
 
     for cod, u in sorted(obs.items()):
         if u["kind"] == "bts":
@@ -894,7 +901,7 @@ def stored(root: Path | None = None) -> dict:
     e = load(EDM_JSON, EMPREINTE_EDM) if EMPREINTE_EDM else None
     return {"profils": prof, "edm": e, "resultat": load(RESULTAT_JSON, None) if e else None,
             "previsions": {"visees": CONF, "empreinte": EMPREINTE_PREVISIONS} if EMPREINTE_PREVISIONS else None,
-            "classes": load(CLASSES_JSON, None) if prof else None}
+            "classes": load(CLASSES_JSON, None) if prof else None, "t3_fautif": load(T3_FAUTIF_JSON, EMPREINTE_T3_FAUTIF)}
 
 
 # ----------------------------------------------------------------------------------------------- classes (v16 6)
@@ -993,12 +1000,13 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
         own = c.get("lien") and not c.get("raison") and c.get("e1") is not None
         rec = {"fili": fili, "admis": f.get("admis") or 0}
         if fili == "BTS":
-            pr = predictive("BTS lycee", mij, 24)
-            rec.update(echelle="bts", h=24, pred_e1=pr["e1"] if pr else None)
+            # v19 2 (v17 2.10): the predictive law is the one of the linked cell's own type (BTS cfa or BTS lycee)
+            ln = (c.get("ligne") or {}) if own else {}
+            tag = "cfa" if ln.get("source") == "apprentissage" else "lycee"
+            pr = predictive(f"BTS {tag}", mij, 24)
+            rec.update(echelle="bts", h=24, pred_e1=pr["e1"] if pr else None, type_predictif=f"BTS {tag}")
             units = set()
             if own:
-                ln = c.get("ligne") or {}
-                tag = "cfa" if ln.get("source") == "apprentissage" else "lycee"
                 units = ij_units.get((tag, ln.get("uai"), ln.get("libelle")), set())
             if len(units) == 1:
                 u = next(iter(units))
@@ -1318,14 +1326,16 @@ def own_units(inp: dict, r: dict) -> dict:
     return out
 
 
+COMPO_SQL = """SELECT cod_aff_form, session, sum(acc_tot), avg(pct_bg), avg(pct_bt), avg(pct_bp), avg(pct_b), avg(pct_tb),
+                    avg(pct_tbf), avg(pct_bours) FROM core.formation_year GROUP BY 1, 2"""
+
+
 def composition(con, r: dict, inp: dict) -> tuple[dict, dict]:
     """({(source, unite, promotion): centred x}, report) from the admits of the entering session (v16 4, v17 2.3)."""
     from suptracker import robustesse_socle as S
     sessions = {s for (s,) in con.execute("SELECT DISTINCT session FROM core.formation_year").fetchall()}
     fy = {}
-    for cod, s, a, bg, bt, bp, b, tb, tbf, bo in con.execute(
-            """SELECT cod_aff_form, session, sum(acc_tot), avg(pct_bg), avg(pct_bt), avg(pct_bp), avg(pct_b), avg(pct_tb),
-                      avg(pct_tbf), avg(pct_bours) FROM core.formation_year GROUP BY 1, 2""").fetchall():
+    for cod, s, a, bg, bt, bp, b, tb, tbf, bo in con.execute(COMPO_SQL).fetchall():
         if a and None not in (bg, bt, bp, b, tb, tbf, bo):
             fy[(str(cod), int(s))] = (float(a), (bg / 100, bt / 100, bp / 100, (b + tb + tbf) / 100, bo / 100))
     units = own_units(inp, r)
@@ -1372,13 +1382,17 @@ def build_models(con, src: Path) -> dict:
 
 
 def inputs_digest(con, src: Path) -> str:
-    """SHA-256 of what the classes read: the cells, the IPC file, the ladder's v14 detail and the profiles file."""
+    """SHA-256 of what the classes read: the cells, the MonMaster weights and the admits' composition (v19 3), the IPC file,
+    the ladder's v14 detail and the profiles file."""
     from suptracker import robustesse_echelle14 as E14
     r = rows(con)
     h = hashlib.sha256()
     for k in ("insersup", "inserjeunes"):
         for d in r[k]:
             h.update(json.dumps(d, sort_keys=True, ensure_ascii=False, default=str).encode())
+    h.update(json.dumps(sorted([list(k), v] for k, v in master_weights(con).items()), ensure_ascii=False).encode())
+    for row in con.execute(COMPO_SQL + " ORDER BY 1, 2").fetchall():
+        h.update(json.dumps([str(x) for x in row]).encode())
     h.update((Path(src) / "epoque" / IPC["indice"][0]).read_bytes())
     h.update(json.dumps(E14.detail() or {}, sort_keys=True, ensure_ascii=False).encode())
     p = Path(__file__).resolve().parent.parent / PROFILS_JSON

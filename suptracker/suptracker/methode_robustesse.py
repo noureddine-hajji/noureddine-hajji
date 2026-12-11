@@ -1450,14 +1450,18 @@ def _v16_classe(c: list[int]) -> str:
 
 def v16_html() -> str:
     st = V16.stored()
-    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 18)</h3>
+    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 19)</h3>
 <p>Le cahier des charges commence par ce qui est observé : la part des sortants en emploi stable, et leur salaire. Les
-pré-enregistrements 16 à 18 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
+pré-enregistrements 16 à 19 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
 <p>Le pré-enregistrement 17 corrige un point : 125 lignes d'InserSup portaient la même clé, une par site d'un même établissement.
 Le site (UAI) entre donc dans la clé. Ce choix a été fait après avoir vu ces lignes, et il est déclaré comme tel.</p>
 <p>Le pré-enregistrement 18 s'écarte du cahier des charges sur un point, par choix du propriétaire. InserSup ne publie pas le
 salaire à 12 et 18 mois pour la promotion 2019. À ces deux horizons, le seuil et les frontières de salaire lisent donc les
 promotions 2020 à 2022. Sans cela, les BUT n'auraient pas de classe. Ce choix a été fait après un essai à blanc, déclaré.</p>
+<p>Le pré-enregistrement 19 corrige trois erreurs du code, trouvées par une relecture après le premier calcul. Les frontières ne
+lisaient qu'une promotion par formation au lieu de trois. Un BTS en apprentissage prenait la loi des BTS de lycée au test T3. Et
+l'empreinte des données lues était incomplète. Les règles ne changent pas : les frontières, les classes et le test T3 sont
+refaits.</p>
 <p>Les trois contrôles des lois a priori portent sur les modules de demande et d'offre. Le cahier des charges n'en écrit pas
 encore les équations : ils seront calculés avec elles, avant toute estimation de ces modules.</p>"""
     pr = st["profils"]
@@ -1524,6 +1528,11 @@ des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les
         items = [esc(x) + (f" ({esc(fo[x].get('fili') or '')} : {esc(fo[x].get('raison') or '')})" if x in fo else "")
                  for x in k["sans_classe"][:400]]
         out += f"<details class=\"more-card\"><summary>{titre}</summary><p>" + ", ".join(items) + "</p></details>"
+    tf = st.get("t3_fautif")
+    if tf:
+        out += (f"<p>Un premier test T3, mesuré avec le code fautif, donnait {pct(tf['t3']['meme_classe'])} des formations dans "
+                f"la même classe et {fr(100 * tf['t3']['deux_classes'], 1)} % à deux classes ou plus. Il est remplacé par la mesure "
+                f"ci-dessous (SHA-256 <code class=\"empreinte\">{esc(V16.EMPREINTE_T3_FAUTIF)}</code>).</p>")
     t = c["t3"]
     ok = t["reussi"]
     out += f"""<p>Test de stabilité T3, sur {nb(t["perturbations"])} perturbations : {pct(t["meme_classe"])} des formations gardent leur

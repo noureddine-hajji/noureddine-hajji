@@ -1,6 +1,6 @@
 """The rm16 chain of pre-registrations v16 and v17, one step per call, in this order (v16 section 11):
 
-    python scripts/v16_chaine.py profils      # docs/robustesse/profils-v16.json, ONCE; its digest -> EMPREINTE_PROFILS (own commit)
+    python scripts/v16_chaine.py profils      # docs/robustesse/profils-v19.json (v19: profils-v16.json read one promotion per unit), ONCE; its digest -> EMPREINTE_PROFILS (own commit)
     python scripts/v16_chaine.py edm          # docs/robustesse/edm-t4-v16.json, ONCE; its digest -> EMPREINTE_EDM (own commit)
     python scripts/v16_chaine.py essai        # docs/robustesse/t4-v16-resultat.json, ONCE (exploratory)
     python scripts/v16_chaine.py previsions   # docs/robustesse/t4-v16-previsions-2025.json, ONCE; digest -> EMPREINTE_PREVISIONS

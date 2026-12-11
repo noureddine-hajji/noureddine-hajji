@@ -51,6 +51,7 @@ SRC = {"v": ROOT / "suptracker" / "robustesse_v16.py", "mr": ROOT / "suptracker"
 DOC16 = ROOT / "docs" / "robustesse" / "preenregistrement-v16.md"
 DOC17 = ROOT / "docs" / "robustesse" / "preenregistrement-v17.md"
 DOC18 = ROOT / "docs" / "robustesse" / "preenregistrement-v18.md"
+DOC19 = ROOT / "docs" / "robustesse" / "preenregistrement-v19.md"
 CHECKS = []
 text = RT12.text
 
@@ -145,7 +146,13 @@ def vk2(c: Ctx):
               "« Prendre 2020-2022 »", "2 708 formations sur 2 708", "s'ajoute"):
         if s not in d18:
             bad.append(f"v18 no longer says {s!r}")
-    for v, doc in (("17", DOC17), ("18", DOC18)):
+    d19 = " ".join(DOC19.read_text().split())
+    for s in ("**et** la promotion", "`docs/robustesse/profils-v19.json`", "« code fautif »", "**de son type**",
+              "« BTS en apprentissage »", "les compositions des admis", "`docs/robustesse/v16-t3-code-fautif.json`",
+              "aucune règle n'en a été tirée", "s'ajoute"):
+        if s not in d19:
+            bad.append(f"v19 no longer says {s!r}")
+    for v, doc in (("17", DOC17), ("18", DOC18), ("19", DOC19)):
         row = [r for r in c.MR.PREENREGISTREMENT if r[0] == v]
         if not row or row[0][2] != f"docs/robustesse/preenregistrement-v{v}.md" or row[0][3] != hashlib.sha256(doc.read_bytes()).hexdigest():
             bad.append(f"v{v}'s published digest is not the file's")
