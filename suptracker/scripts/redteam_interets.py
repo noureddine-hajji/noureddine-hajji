@@ -91,6 +91,56 @@ def ref_codes(con, session: int, entree: str) -> list[str]:
     return out
 
 
+REF_ECOLES = {"ingenieur": ("diplome d ingenieur", False, "diplôme d'ingénieur"),            # rule: (start of the folded
+              "commerce": ("diplome", False, "diplôme d'école de commerce"),                  # step, generic name)
+              "iep": ("diplome de l institut d etudes politiques", False, "diplôme d'institut d'études politiques (IEP)")}
+REF_PART = 0.80
+
+
+def ref_plat(s) -> str:
+    t = unicodedata.normalize("NFKD", (s or "").replace("’", "'"))
+    t = "".join(ch.lower() if ch.isascii() and ch.isalnum() else " " for ch in t if not unicodedata.combining(ch))
+    return " ".join(t.split())
+
+
+def ref_ouvertes(routes: list[dict], info: dict, codes) -> set[str]:
+    """This red team's own reading of « the routes the job page shows open » (Codex, PR #202): steps named as the page names
+    them, routes with the same formations and the same steps as ONE route (the first one's places), by places then label,
+    open while the routes before gather less than REF_PART of the places. Never parcours.merge_routes."""
+    groupes: dict = {}
+    for r in routes:
+        pas = [ref_plat(x["libelle"]) for x in r["etapes"]]
+        ecole = REF_ECOLES.get(r.get("regle"))
+        if ecole and pas and (pas[-1] == ecole[0] or pas[-1].startswith(ecole[0] + " ")):
+            pas[-1] = ref_plat(ecole[2])
+        groupes.setdefault((codes(r["entree"]), tuple(pas)), []).append(r["entree"])
+    lignes = []
+    for es in groupes.values():
+        noms = sorted({info[e][0] if e in info else e for e in es}, key=ref_plat)
+        nom = noms[0]
+        if len(es) > 1:
+            tetes = set()
+            for x in noms:
+                for mot in (" parcours ", " option "):
+                    i = x.find(mot)
+                    j = min([k for k in (x.find(" parcours "), x.find(" option ")) if k > 0], default=-1)
+                    if i > 0 and i == j:
+                        tetes.add(x[:i])
+                        break
+                else:
+                    tetes.add(None)
+            if len(tetes) == 1 and None not in tetes:
+                nom = tetes.pop()
+        lignes.append(((info[es[0]][1] or 0) if es[0] in info else 0, ref_plat(nom), es))
+    lignes.sort(key=lambda x: (-x[0], x[1]))
+    total, cumul, out = sum(x[0] for x in lignes), 0, set()
+    for places, _nom, es in lignes:
+        if total == 0 or cumul < REF_PART * total:
+            out |= set(es)
+        cumul += places
+    return out
+
+
 def ref_payload(con) -> dict:
     by_dip, session, _ = CA.once(CA._LAYER, CA._fingerprint(con), lambda: CA._layer(con))
     pages: dict = {}                  # code -> [(type, group)] in the layer's own words
@@ -107,15 +157,19 @@ def ref_payload(con) -> dict:
     statut = dict(con.execute("SELECT met_id, statut FROM core.parcours_metier").fetchall())
     fam_of: dict = {}
     cache: dict = {}
+    info = {e: (lab, places) for e, lab, places in con.execute("SELECT entree, libelle, places FROM core.parcours_entree").fetchall()}
+    ecodes: dict = {}
+
+    def codes_of(e):
+        if e not in ecodes:
+            ecodes[e] = frozenset(ref_codes(con, session, e))
+        return ecodes[e]
     for mid, data in con.execute("SELECT met_id, data FROM core.parcours_metier").fetchall():
         fams = set()
         if statut[mid] == "postbac":
-            for r in json.loads(data)["routes"]:
-                if not r.get("principale"):
-                    continue
-                e = r["entree"]
+            for e in sorted(ref_ouvertes(json.loads(data)["routes"], info, codes_of)):
                 if e not in cache:
-                    cods = ref_codes(con, session, e)
+                    cods = sorted(codes_of(e))
                     if e.startswith("ps:") and e.count(":") == 1:
                         ds = {d for c in cods for d, _g in pages.get(c, ())}
                         cache[e] = {(next(iter(ds)), None)} if len(ds) == 1 else set()
@@ -402,7 +456,11 @@ MUTANTS = [
     ("best tier is the last job's", "            if k > c[1]:\n                c[1], c[2] = k, 1\n            elif k == c[1]:\n                c[2] += 1\n",
      "            c[1], c[2] = k, c[2] + 1\n"),
     ("variants served as families", "if d not in VARIANTES]", "]", "real"),
-    ("closed routes read too", "if r.get(\"principale\") for k in", "for k in", "real"),
+    ("closed routes read too", "PA.open_entries(json.loads(data)[\"routes\"], info, codes)", "[r[\"entree\"] for r in json.loads(data)[\"routes\"]]", "real"),
+    ("the flags stored before the merge read", "PA.open_entries(json.loads(data)[\"routes\"], info, codes)",
+     "[r[\"entree\"] for r in json.loads(data)[\"routes\"] if r.get(\"principale\")]", "real"),
+    ("routes ranked without being merged", "PA.open_entries(json.loads(data)[\"routes\"], info, codes)",
+     "PA.open_entries(json.loads(data)[\"routes\"], info, {})", "real"),
     ("general threshold halved", "base[i] >= GENERALE * n", "base[i] >= GENERALE * n * 4", "real"),
     ("families no job starts from served", "if statut.get(mid) == \"postbac\" for k in keys}", "for k in keys}", "real"),
 ]

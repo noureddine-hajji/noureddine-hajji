@@ -60,10 +60,11 @@ def _familles(con) -> tuple[dict, dict]:
                                 "recherche": D.carte_link(d, g), "n_formations": p["n"]}
         return (d, g)
 
-    of: dict = {}
-    for (entree,) in con.execute("SELECT entree FROM core.parcours_entree ORDER BY 1").fetchall():
+    of, info, codes = {}, {}, {}
+    for entree, lab, places in con.execute("SELECT entree, libelle, places FROM core.parcours_entree ORDER BY 1").fetchall():
         sql, args = PA.entry_codes_sql(entree)
         cods = [r[0] for r in con.execute(sql, [session] + args).fetchall()]
+        info[entree], codes[entree] = {"libelle": lab, "places": places}, frozenset(cods)
         pages = [(p["diplome"], p["groupe"]) for c in sorted(cods) for p in by_cod.get(c, [])]
         whole = entree.startswith("ps:") and entree.count(":") == 1
         if whole:                                   # the whole filière: one family, its type (every code is of that type)
@@ -71,17 +72,18 @@ def _familles(con) -> tuple[dict, dict]:
             of[entree] = [fam(ds[0], None)] if len(ds) == 1 else []
         else:
             of[entree] = [fam(d, g) for d, g in dict.fromkeys(pages) if d not in VARIANTES]
-    return of, rows
+    return of, rows, info, codes
 
 
 def _build(con) -> dict:
     cat = MT.catalogue(con)
     if not cat.get("rows") or not PA.ON._has(con, "parcours_metier"):
         return {"interets": [], "familles": [], "metiers": [], "n_parcours": 0, "regles": regles()}
-    of, frows = _familles(con)
+    of, frows, info, codes = _familles(con)
     routes = {}
     for mid, data in con.execute("SELECT met_id, data FROM core.parcours_metier").fetchall():
-        keys = [k for r in json.loads(data)["routes"] if r.get("principale") for k in of.get(r["entree"], [])]
+        # the routes the job page shows open (merged first, then the main ones), never the flags stored before the merge
+        keys = [k for e in PA.open_entries(json.loads(data)["routes"], info, codes) for k in of.get(e, [])]
         routes[mid] = list(dict.fromkeys(keys))
     statut = {r[0]: r[7] for r in cat["rows"]}
     used = {k for mid, keys in routes.items() if statut.get(mid) == "postbac" for k in keys}   # a family no job starts from is not served

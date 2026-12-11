@@ -1639,7 +1639,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   simulator's whole grid (a link). Red team `redteam_profil.py` (PR1-PR7).
 - **« Je ne sais pas quoi faire », part 1 (owner, 2026-12-11).** `interets.py`, `GET /api/interets` (no parameter, shared cache,
   once per warehouse): Onisep's centres d'intérêt -> the jobs carrying them -> the families of diplomas their job-page routes
-  (`principale` only) start from: a `diplomes.py` page, or a whole type for a whole-filière route (PASS, L.AS, business schools);
+  (the routes the job page shows OPEN: `parcours.open_entries`, merged first, never the flags stored before the merge: Codex) start from: a `diplomes.py` page, or a whole type for a whole-filière route (PASS, L.AS, business schools);
   a double licence or a L.AS mention never. `interets.lire` (oracle of the page's twin): 1 to 3 ticks that ADD UP (253 pairs of
   496 share no job with a route); jobs carrying ALL the ticked interests first, then two, then one (owner), equal ones by title;
   families of the best jobs first, then n / base compared as integers (never by raw count: prépas and engineering schools would

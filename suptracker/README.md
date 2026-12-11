@@ -7329,7 +7329,7 @@ share no job with a route: ticks ADD UP, they are never an intersection.
 (title, route status, interests, families) and the families: a page of `diplomes.py` (type, mention group), or a whole type
 when the job's route is the whole filière (PASS, L.AS, business schools). Only the routes the job page shows open
 (`principale`); a double licence or a L.AS mention is never a family (the licence's own page leads there); a family no job
-starts from is not served. 148 families, 185 KB.
+starts from is not served. 149 families, 185 KB.
 
 **The reading** (`interets.lire`, the oracle of the page's twin):
 
@@ -7350,4 +7350,6 @@ for the link to be stored.
 
 Red team `scripts/redteam_interets.py` (IN1-IN7): the answer re-derived independently (own reading of an entry key, the map
 layer's own types and groups), `lire` against an own reading with exact fractions (every single, every pair, 400 sampled
-triples, crafted ties), the owner's order as invariants, hostile selections, links, the STAPS rule, 18 mutants.
+triples, crafted ties), the owner's order as invariants, hostile selections, links, the STAPS rule, 20 mutants. The families come from the routes the job page shows open
+(`parcours.open_entries`: named and merged as the page does, then the main ones), never from the flags stored before the merge
+(Codex: 144 of 1,124 jobs differed); the red team re-derives the merge on its own.
