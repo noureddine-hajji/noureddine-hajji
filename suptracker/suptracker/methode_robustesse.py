@@ -333,7 +333,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "échelle commune, formules corrigées, lois a priori, classement version 1 de toutes les formations, porte et retrait"),
                      ("17", "11 décembre 2026", "docs/robustesse/preenregistrement-v17.md",
                       "6daf234ba2a93d874198e613187190ec6f1b5b4c19a98256c2bfcb28b9f0c05c",
-                      "la clé des cellules InserSup avec l'UAI et les précisions de calcul de la version 16, avant tout calcul"))
+                      "la clé des cellules InserSup avec l'UAI et les précisions de calcul de la version 16, avant tout calcul"),
+                     ("18", "11 décembre 2026", "docs/robustesse/preenregistrement-v18.md",
+                      "2eb6ced8c58c7b97bd47efa9c13a48781a26f4490d5a34e441277c6cba746865",
+                      "le salaire à 12 et 18 mois lu sur les promotions 2020 à 2022 (choix du propriétaire) et le centre du niveau D"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1444,11 +1447,14 @@ def _v16_classe(c: list[int]) -> str:
 
 def v16_html() -> str:
     st = V16.stored()
-    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 et 17)</h3>
+    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 18)</h3>
 <p>Le cahier des charges commence par ce qui est observé : la part des sortants en emploi stable, et leur salaire. Les
-pré-enregistrements 16 et 17 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
+pré-enregistrements 16 à 18 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
 <p>Le pré-enregistrement 17 corrige un point : 125 lignes d'InserSup portaient la même clé, une par site d'un même établissement.
 Le site (UAI) entre donc dans la clé. Ce choix a été fait après avoir vu ces lignes, et il est déclaré comme tel.</p>
+<p>Le pré-enregistrement 18 s'écarte du cahier des charges sur un point, par choix du propriétaire. InserSup ne publie pas le
+salaire à 12 et 18 mois pour la promotion 2019. À ces deux horizons, le seuil et les frontières de salaire lisent donc les
+promotions 2020 à 2022. Sans cela, les BUT n'auraient pas de classe. Ce choix a été fait après un essai à blanc, déclaré.</p>
 <p>Les trois contrôles des lois a priori portent sur les modules de demande et d'offre. Le cahier des charges n'en écrit pas
 encore les équations : ils seront calculés avec elles, avant toute estimation de ces modules.</p>"""
     pr = st["profils"]
@@ -1464,8 +1470,11 @@ encore les équations : ils seront calculés avec elles, avant toute estimation 
                     f'<td data-label="Emploi stable (points)">{" ; ".join(fr(x, 1) for x in p["e1"])}</td>'
                     f'<td data-label="Salaire / seuil">{sal}</td><td data-label="Valeurs">{nb(p["valeurs"])}</td></tr>')
     b = pr["bts"]
+    ps = pr.get("promotions_salaire") or {}
+    court = sorted({tuple(v) for k, v in ps.items() if k in ("12", "18")})
+    court_txt = (f" Pour le salaire à 12 et 18 mois : promotions {court[0][0]} à {court[0][-1]}." if len(court) == 1 else "")
     out += f"""<p>Les quatre frontières entre les cinq classes sont les 10ᵉ, 30ᵉ, 70ᵉ et 90ᵉ centiles des promotions 2019 à 2021,
-pondérés par les sortants. Elles sont gelées dans <code class="empreinte">{esc(V16.PROFILS_JSON)}</code> (SHA-256
+pondérés par les sortants.{court_txt} Elles sont gelées dans <code class="empreinte">{esc(V16.PROFILS_JSON)}</code> (SHA-256
 <code class="empreinte">{esc(V16.EMPREINTE_PROFILS or "")}</code>).</p>
 <div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Horizon</th>
 <th scope="col">Emploi stable (points)</th><th scope="col">Salaire / seuil</th><th scope="col">Valeurs</th></tr></thead>
