@@ -1352,9 +1352,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   fitted cells identify it (`sans_x`: none in training = « composition absente », the λ choice too); a future target takes its own
   entry session's composition (`composition(..., cibles=)`, centred by the OBSERVED mean). MDE and retrospective unchanged (no
   training cell has one); 2025 forecasts frozen again in `t4-v20-previsions-2025.json` (InserSup identical to the v16 file, kept,
-  never judged); `REGLES_CLASSES` in the classes digest (a rule change recomputes them). Measured: T4 retro « réussi » (+7.2 % on
-  2023), 14,251 of 14,252 classed, T3 NOT passed (81.5 % same class / 3.86 % two apart): the gate stays closed. Red team
-  `redteam_v16.py` (VK1-VK10, 32 mutants).
+  never judged); `REGLES_CLASSES` in the classes digest (a rule change recomputes them). v21 (Codex): the classes read the
+  composition and the salary at the promotion read (`spec_at`, `types_salaire`, `sal_publie`). v22 (owner's 100 % rule): no own cell
+  and no covered type = the ladder E, then D, then C last (`ECHELLE_LUE`). Measured: T4 retro « réussi » (+7.2 % on 2023), 14,252 of
+  14,252 classed, T3 NOT passed (81.2 % same class / 4.69 % two apart): the gate stays closed. Red team `redteam_v16.py`
+  (VK1-VK10, 37 mutants).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank

@@ -4792,15 +4792,19 @@ calculation). Nothing a student reads changes; only the method page prints it (r
   composition is read only where the fitted cells identify it, a future target with its own entry session's. No training cell of
   the MDE or the retrospective test has one, so both stand as published; the 2025 forecasts are frozen a second time
   (`t4-v20-previsions-2025.json`: InserSup identical, the BTS with their composition), the first file kept and never judged.
+- **Pre-registration v21** (code review): the classes read the admits' composition and the salary at the PROMOTION they read
+  (`spec_at`, `types_salaire`, `sal_publie`). **Pre-registration v22**: a formation with no own cell and no covered type reads the
+  confidence ladder E, then D, then C last (`ECHELLE_LUE`, confidence « réduite » for C): the one formation left without a class
+  (an engineering school's Bac + 4 bachelor) is classed. Both declared as written after reading the results.
 - **Results (2026-12-11)**: profiles frozen (`profils-v19.json`, 1,188 values per horizon; E1 at 30 months 32.7 / 43.2 / 59.4 / 71.6
   points; BTS at 24 months 52 / 62 / 76 / 85);
   MDE 2.76 % (the test can decide); retrospective T4 « réussi » (+7.2 % over the last published rate on promotion 2023, 5th
-  percentile +4.9 %; +10.0 % on 2024); promotion 2025 forecasts frozen (27,519 cells); 14,251 of 14,252 formations classed
-  (100 % of the admits; 5,555 with one class, 5,773 capped); **T3 not passed** (81.5 % keep their class for 90 % required, 3.86 %
+  percentile +4.9 %; +10.0 % on 2024); promotion 2025 forecasts frozen (27,519 cells); every formation classed under v22
+  (14,252, 100 % of the admits; 3,341 with one class, 5,805 capped); **T3 not passed** (81.2 % keep their class for 90 % required, 4.69 %
   move two classes for 1 % at most), so the gate to version 2 stays closed.
 - Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs the three texts, crafted staging and price files, the model by
   a dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, a whole T3 perturbation, page sentences,
-  real-data reproduction, 32 mutants).
+  real-data reproduction, 37 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
