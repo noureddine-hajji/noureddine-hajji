@@ -4754,6 +4754,8 @@ changes. It fixes:
 - one common scale for every filière but BTS (24-month scale of their own);
 - the corrected 3.6 model (persistent formation effect, autoregression across horizons and promotions, licence weighted by the
   share going on to a master) and an InserSup unit key that includes the region;
+- stable employment E1 in percentage points throughout; T4 keeps the version-15 employment rate, through a second fit of the
+  same model on it (E1 is never scored against the employment rate);
 - version 1 of the classement: stable employment (0.60) and the salary ratio (0.40), the salary threshold frozen in constant
   2021 euros with the Insee consumer price index the owner uploaded (`insee_ipc_2025` in the register);
 - every formation classed, prépas included (owner's decision, a gap to the cahier des charges said in the journal des écarts);

@@ -59,10 +59,10 @@ n'est pas franchie.
 
 - **E1, emploi stable, formation k, promotion y, horizon m :** part des sortants de dernière année en emploi salarié stable ou en
   emploi non salarié en France, sans condition d'ancienneté. Calculé exactement à partir des taux publiés d'InserSup :
-  E1 = t_sal × p_stable + t_ns, avec t_sal = `tx_sortants_en_emploi_sal_fr_m` / 100, p_stable =
+  E1 = 100 × (t_sal × p_stable + t_ns), en points de pourcentage comme `robustesse_socle.e1_at`, avec t_sal = `tx_sortants_en_emploi_sal_fr_m` / 100, p_stable =
   `tx_sortants_en_emploi_stable_m` / 100 (part des emplois stables parmi les salariés en emploi, la lecture du socle de la
   version 11), t_ns = `tx_sortants_en_emploi_non_sal_m` / 100. Pour les BTS : `taux_emploi_24_mois` d'InserJeunes (emploi salarié à 24 mois),
-  sans stabilité.
+  sans stabilité, déjà en points de pourcentage. E1 est en points de pourcentage partout dans ce document (sections 4 à 6).
 - **Horizon :** 30 mois quand il est publié ; sinon le plus long horizon publié à partir de 12 mois, signalé. Chaque horizon a
   ses propres profils (section 6).
 - **Secret statistique :** une cellule de moins de 20 sortants n'est pas lue ; le modèle de la section 4 donne la loi de la
@@ -149,7 +149,10 @@ La version 1 l'estime ainsi :
 - **Même concurrents, scores et règles que la version 15** (sections 4 et 5) : le dernier taux publié (C1), la moyenne du type de
   diplôme (C2), la référence sur les rangs (C3) ; CRPS, gain, score logarithmique, calibration ; bootstrap par blocs
   d'établissements, 2 000 rééchantillonnages, graine 2027 (rétrospectif), graine 2028 (confirmatoire). La grandeur jugée est
-  celle de la version 15 (taux d'emploi à 6, 12 et 18 mois).
+  celle de la version 15 (taux d'emploi à 6, 12 et 18 mois : emploi salarié en France + non salarié, stable ou non), qui n'est pas
+  E1. Pour T4, le modèle de la section 4 est donc **ajusté une seconde fois**, avec la même structure, les mêmes lois a priori et
+  les mêmes règles, sur cette grandeur (en points de pourcentage) ; ses observations et ses trois concurrents portent sur elle.
+  Les lois d'E1 ne sont jamais jugées contre le taux d'emploi : E1 base l'est par le point ci-dessous.
 - **Effet minimal détectable d'abord :** recalculé pour ce modèle sur la transition 2022, écrit dans
   `docs/robustesse/edm-t4-v16.json`, empreinte publiée dans son propre enregistrement avant le test. Au-delà d'un gain de 15 % :
   non concluant (versions 0 et 3).

@@ -1330,7 +1330,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the NSF group (7-9). `vercel_ignore.sh` reads the deployed commit's ignore rules. Red team `redteam_t4.py` (IT1-IT9).
 - **Pre-registration v16, frozen (owner, 2026-12-11: « suit tout le cahier des charges », CDC revision 125; prépas kept).** Only the
   document is frozen (`docs/robustesse/preenregistrement-v16.md`, digest in `PREENREGISTREMENT`); the rm16 chain comes next, in shadow.
-  It fixes: one common scale (every filière but BTS, which keep their own 24-month scale); corrected 3.6 formulas (persistent
+  It fixes: one common scale (every filière but BTS, which keep their own 24-month scale); corrected 3.6 formulas (E1 in percentage points everywhere;
+  T4 judges the v15 employment rate through a second fit of the same model, never E1 against it; persistent
   formation effect, AR(1) across horizons and promotions, licence weighted by the share going on to a master); version 1 of the
   classement = emploi stable 0.60 + salary ratio 0.40 (threshold frozen in constant 2021 euros through the owner's Insee IPC upload
   `data/sources/epoque/serie_011814612_rev_11122026.zip`, register `insee_ipc_2025`), λ 0.67, a class alone from 70 %; EVERY
