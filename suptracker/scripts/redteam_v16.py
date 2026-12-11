@@ -705,6 +705,15 @@ def vk9(c: Ctx):
         p = ROOT / rel
         if dg is not None and (not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != dg):
             bad.append(f"{rel}: digest differs from the published one")
+    # v20 3: the v16 forecasts stay with their digest; InserSup (no composition before 2025) is identical in both files
+    p16, p20 = ROOT / V.PREVISIONS_V16_JSON, ROOT / V.PREVISIONS_JSON
+    if not p16.exists() or hashlib.sha256(p16.read_bytes()).hexdigest() != V.EMPREINTE_PREVISIONS_V16:
+        bad.append("the v16 forecasts file is gone or changed (it is kept, never judged)")
+    elif p20.exists():
+        a16 = {(x["source"], x["unite"], x["h"]): x["q"] for x in json.loads(p16.read_text())["cellules"]}
+        a20 = {(x["source"], x["unite"], x["h"]): x["q"] for x in json.loads(p20.read_text())["cellules"]}
+        if set(a16) != set(a20) or any(a16[k] != a20[k] for k in a16 if k[0] == "insersup"):
+            bad.append("the v20 forecasts do not keep the v16 cells or change an InserSup law")
     if not config.DB_PATH.exists():
         return not bad, "; ".join(bad) or "no warehouse: digests only"
     con = duckdb.connect(str(config.DB_PATH), read_only=True)
