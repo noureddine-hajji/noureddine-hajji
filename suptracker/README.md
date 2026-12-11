@@ -4745,6 +4745,22 @@ Step 2 of the specification (revision 109): the public version of module 3.6 for
 - `vercel_ignore.sh` now reads the ignore rules of the commit being deployed (`git show "$head:…"`), so that red team VI4
   replays each past push with its own rules.
 
+### Common scale, corrected formulas and priors, version 16 (pre-registration v16, 2026-12-11)
+
+`docs/robustesse/preenregistrement-v16.md` follows step 2 of the cahier des charges (revision 125, section 6). Only the document
+is frozen here; its digest is on the method page. The rm16 chain that applies it comes next, in shadow: nothing a student reads
+changes. It fixes:
+
+- one common scale for every filière but BTS (24-month scale of their own);
+- the corrected 3.6 model (persistent formation effect, autoregression across horizons and promotions, licence weighted by the
+  share going on to a master) and an InserSup unit key that includes the region;
+- stable employment E1 in percentage points throughout; T4 keeps the version-15 employment rate, through a second fit of the
+  same model on it (E1 is never scored against the employment rate);
+- version 1 of the classement: stable employment (0.60) and the salary ratio (0.40), the salary threshold frozen in constant
+  2021 euros with the Insee consumer price index the owner uploaded (`insee_ipc_2025` in the register);
+- every formation classed, prépas included (owner's decision, a gap to the cahier des charges said in the journal des écarts);
+- the priors table with its three blocking prior predictive checks, the gate to version 2 and the withdrawal rule.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

@@ -326,7 +326,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les prépas et le BPJEPS par des chiffres publiés enchaînés (exploratoire)"),
                      ("15", "11 décembre 2026", "docs/robustesse/preenregistrement-v15.md",
                       "f41fbe388946a4a6b30497e2061d631584d23a4f21b7013ca69f23629088d492",
-                      "le modèle d'insertion à court terme et le test T4 (rétrospectif exploratoire, prévisions 2025 gelées)"))
+                      "le modèle d'insertion à court terme et le test T4 (rétrospectif exploratoire, prévisions 2025 gelées)"),
+                     ("16", "11 décembre 2026", "docs/robustesse/preenregistrement-v16.md",
+                      "a44757805846eb10b7e1cff8985e58897df947c3409337946fab99bc543cc7e0",
+                      "échelle commune, formules corrigées, lois a priori, classement version 1 de toutes les formations, porte et retrait"))
 
 
 def _ordered(d: dict | None) -> list:
