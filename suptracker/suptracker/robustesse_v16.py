@@ -60,7 +60,7 @@ CLASSES_JSON = "docs/robustesse/v16-classes.json"
 # SHA-256 of each file, set in its own commit after the file is written (v16 6, 5); a later step refuses to run before
 EMPREINTE_PROFILS: str | None = "60f2b0cb62c1e231a77781d2d216b2a4eb08d58fa5ffa202c41bbe1ee1789d03"
 EMPREINTE_EDM: str | None = "e82b542272c2f267418e9d91530a9798808fc361c49aa8a134707ece39ad891c"
-EMPREINTE_PREVISIONS: str | None = None
+EMPREINTE_PREVISIONS: str | None = "90d17f08d832666debc94990ced3d5e5854ed1fb9a86cb50132e55c0caaa1327"
 
 _IPC_L = "Indice des prix à la consommation - Base 2025 - {}Ensemble des ménages - France métropolitaine - Nomenclature Coicop : 00 - Ensemble"
 IPC = {"indice": ("serie_011814612_rev_11122026.zip", "011814612", _IPC_L.format("")),
