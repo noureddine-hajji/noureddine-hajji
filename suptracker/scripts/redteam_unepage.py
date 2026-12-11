@@ -276,7 +276,7 @@ const out = IN.rows.map(([v, prof, reo]) => ({ top: upJuryTop(v), fig: upFig(v, 
 process.stdout.write(JSON.stringify(out));
 """
 FIG_NAMES = ("esc", "fmt", "isNum", "pct1", "ZERO_RARE", "ESTIM_DEF", "estimTag", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "rpLabel", "dblParts", "dblFigure",
-             "zeroPublieTxt", "voieFigure", "vxVoieFigure", "reoWhy", "reoParts", "reoCell", "upJuryTop", "upFig", "upOfficiel")
+             "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zeroPublieTxt", "voieFigure", "vxVoieFigure", "reoWhy", "reoParts", "reoCell", "upJuryTop", "upFig", "upOfficiel")
 
 
 def lead(html: str) -> str:

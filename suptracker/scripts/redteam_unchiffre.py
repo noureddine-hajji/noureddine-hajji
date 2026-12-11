@@ -115,7 +115,7 @@ def uc1(c: Ctx):
              {"status": "ok", "rapport": None, "taux_acces_ens": 34.0, "rate_fragile": True},
              {"status": "ok", "rapport": None, "taux_acces_ens": None},
              {"status": "absente"}]
-    o = node(c.js, ("voieFigure", "ZERO_RARE", "zeroPublieTxt", "vxVoieFigure"), READ_STDIN + """
+    o = node(c.js, ("isNum", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "ZERO_RARE", "zeroPublieTxt", "vxVoieFigure"), READ_STDIN + """
 const prof = { serie: 'bt', voie: 'stmg_merc' };
 process.stdout.write(JSON.stringify(D.map((v) => vxVoieFigure(v, prof))));""", cases)
     if o is None:

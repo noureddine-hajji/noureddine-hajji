@@ -74,6 +74,10 @@ class Ctx:
     def cases(self):
         if self._cases is None:
             self._cases = build_cases(self.con)
+            # PR 2 (owner, 2026-12-11): the same pages with a rate published on the fiche for the profile's bac route (the
+            # synthetic fixture has none): every order of « own line / fiche / total / estimate » is then exercised
+            self._cases += [({**d, "fiche_profil": {p["serie"]: {"taux": 57, "candidats": 61, "annee": d["record"]["session"]}}}, p)
+                            for d, p in self._cases[::4] if not d.get("fiche_profil")]
         return self._cases
 
 
@@ -323,6 +327,7 @@ def z1(c: Ctx):
                                              for t in (((d["doublettes"] or {}).get("series") or {}).get("bg") or {}).get("trend") or []))
     need = {("bg", "publie", "rapport"), ("bg", "estimation", "semblables"), ("bt", "publie", "rapport"), ("bp", "publie", "rapport"),
             ("bt", "serie", "voie"), ("bp", "serie", "voie")}
+    need |= {("bg", "publie", "fiche"), ("bt", "publie", "fiche"), ("bp", "publie", "fiche")}      # PR 2
     if c.real:                                   # the real warehouse also has the national estimate
         need |= {("bg", "estimation", "national")}
     missing = need - set(kinds)
@@ -355,7 +360,13 @@ def z2(c: Ctx):
         if tr and tr[-1]["session"] != d["record"]["session"]:
             continue                                # an older page: the card shows the lineage's latest campaign (Z1 checks the tile)
         heads = [to_num(x) for x in HEAD.findall(card.replace(" ", " "))]
-        if pr.get("source") == "rapport_bac":           # the report's route total: the card's lead figure
+        if pr.get("source") in ("fiche", "rapport_bac"):
+            # PR 2: under a published rate of the whole route, the pair estimate is FOLDED (« pour comparer »), never beside it
+            if "estimation" in re.sub(r'<details class="more-card est-fold">.*?</details>', "", card.split("Détail national du groupe")[0], flags=re.S) \
+                    .split('<details class="more-card"><summary>Les chiffres de chaque voie')[0]:
+                bad.append(("estimate in sight beside the published route rate", d["record"]["cod_aff_form"], p))
+            card = re.sub(r'<details class="more-card est-fold">.*?</details>', "", card, flags=re.S)
+        if pr.get("source") in ("fiche", "rapport_bac"):           # the fiche's rate / the report's route total: the card's lead figure
             row = ROUTE_ROW.search(card.replace("\u202f", " "))
             if not row or abs(to_num(row.group(1)) - pr["taux"]) > 0.051:
                 bad.append(("the card's lead differs from the report's route total", d["record"]["cod_aff_form"], p, pr.get("taux"), row and row.group(1)))
@@ -574,7 +585,7 @@ def z5(c: Ctx):
     if o["wide-bg"]["n"] != 5 or "publié" not in (o["wide-bg"]["profil"] or "") or "%" not in (o["wide-bg"]["profil"] or ""):
         bad.append(("bac général", o["wide-bg"]))
     bt = o["phone-bt"]["profil"] or ""
-    if "…" in bt or not ("ajusté à votre bac" in bt or "pas de chiffre" in bt):
+    if "…" in bt or not ("ajusté à votre bac" in bt or "pas de chiffre" in bt or "fiche Parcoursup" in bt or "rapport du jury" in bt):
         bad.append(("bac techno unsourced", bt))
     if o["phone-none"]["n"] != 4 or "créez votre profil" not in (o["phone-none"]["profil"] or ""):
         bad.append(("no profile", o["phone-none"]))
@@ -592,8 +603,11 @@ MUTANTS = [
     ("route row of another bac", "    const v = series && series[serie] && at(series[serie].trend);", "    const v = series && series.bg && at(series.bg.trend);", ("z1", "z2")),
     ("the lineage's latest campaign on an older page", "  const at = (trend) => (trend || []).find((t) => t.session === session) || null;",
      "  const at = (trend) => (trend || []).slice(-1)[0] || null;", ("z1",)),
-    ("series rate shown for a missing report row", '        : { kind: "aucun", what: "vos deux spécialités", why: `pas de ligne dans le rapport ${rp.session}` };',
-     "        : route();", ("z1",)),
+    ("series rate shown for a missing report row", '      return tot || { kind: "aucun", what: "vos deux spécialités", why: `pas de ligne dans le rapport ${rp.session}` };',
+     "      return tot || route();", ("z1",)),
+    ("fiche before the student's own line", "      if (ligneForte(x)) return line();\n      if (fiche()) return fiche();", "      if (fiche()) return fiche();\n      if (ligneForte(x)) return line();", ("z1",)),
+    ("pair estimate in sight beside the fiche's rate", 'pr && ["fiche", "rapport_bac"].includes(pr.source)', "pr && false", ("z2",)),
+    ("fiche never read (formation page)", "    const fp = d.fiche_profil && d.fiche_profil[serie];", "    const fp = null;", ("z1",)),
     ("identical specialties read as a doublette", '    if (!dkey) return { kind: "incomplet" };', "", ("z1",)),
     ("estimate called published", 'if (sem && estAt(sem) !== null) return { kind: "estimation",', 'if (sem && estAt(sem) !== null) return { kind: "publie",', ("z1", "z2")),
     ("row label unescaped", "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${esc(pr.what)} ·",

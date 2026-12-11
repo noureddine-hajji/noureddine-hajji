@@ -142,7 +142,7 @@ def fr1(v) -> str:
 
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
-CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroPublieTxt", "DBL_SEUIL", "dblParts",
+CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "dblParts",
             "reoParts", "WAIT_SRC", "carteProfil", "carteFigures", "cartePosLine"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";

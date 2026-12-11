@@ -99,6 +99,8 @@ GOOD = [  # code 101: plain; 102: a bac without candidate; 103: within 5 %; 104:
     row(105, "bg", 50, 40, 20, g=5), row(105, "bt", 0), row(105, "bp", 0),
     row(106, "bg", 80, 70, 40, g=9, annee=2026), row(106, "bt", 0, annee=2026), row(106, "bp", 0, annee=2026),
     row(101, "bg", 210, 160, 90, g=33, annee=2024), row(101, "bt", 0, annee=2024), row(101, "bp", 0, annee=2024),
+    # 110: the fiche prints a bac pro rate, the ministry publishes NO proposal to bac pro candidates (« aucune proposition » stays)
+    row(110, "bg", 0), row(110, "bt", 0), row(110, "bp", 40, 30, 8, g=0),
 ]
 SIES = [  # cod, session, pp bg/bt/bp, pc bg/bt/bp, prop bg/bt/bp, taux
     ("101", 2025, 200, 40, 25, 10, 0, 0, 90, 12, 1, 45.0),
@@ -108,6 +110,7 @@ SIES = [  # cod, session, pp bg/bt/bp, pc bg/bt/bp, prop bg/bt/bp, taux
     ("106", 2025, 80, 0, 0, 0, 0, 0, 40, 0, 0, 50.0),
     ("107", 2025, 500, 60, 30, 0, 0, 0, 250, 20, 3, 40.0),   # no fiche, a report
     ("108", 2025, 15, 300, 0, 0, 0, 0, 5, 100, 0, 35.0),     # no fiche, no report: estimate for bt, nothing for bg
+    ("110", 2025, 0, 0, 40, 0, 0, 0, 0, 0, 0, 20.0),
     ("101", 2024, 210, 0, 0, 0, 0, 0, 95, 0, 0, 44.0),
 ]
 REPORTS = [("101", 2025, True), ("107", 2025, True), ("103", 2025, False)]
@@ -482,9 +485,10 @@ def t6(c):
 def own_route(con, bac: str, annee: int) -> dict:
     """Independent reading: the rows a page may put forward (rate printed, both counts within 5 %, at least 20 candidates)."""
     out = {}
+    none = {r[0] for r in con.execute(f"SELECT cod_aff_form FROM core.formation_year WHERE session = {int(annee)} AND prop_tot_{bac} = 0").fetchall()}
     for cod, n, t, m in con.execute("""SELECT cod_aff_form, candidats, taux, ministere FROM core.fiche_profil
             WHERE annee = ? AND bac = ?""", [annee, bac]).fetchall():
-        if t is None or n is None or m is None or n < 20:
+        if t is None or n is None or m is None or n < 20 or cod in none:        # no proposal published: « aucune proposition » stays
             continue
         if abs(n - m) <= 0.05 * max(n, m):
             out[cod] = (t, n)
@@ -504,7 +508,7 @@ def fo8(c) -> list[str]:
                 bad.append(f"{name} {bac}: a row of another campaign")
     exp = {"bg": {"101": 40, "102": 100, "103": 50}, "bt": {"101": 25, "103": 33, "104": 20}, "bp": {}}
     for bac, w in exp.items():                       # by hand: 104 bg disagrees (its bt agrees), 105 has no ministry row, 106 is 2026's
-        g = {k: v["taux"] for k, v in c.M.route(c.con, ["101", "102", "103", "104", "105", "106"], bac, 2025).items()}
+        g = {k: v["taux"] for k, v in c.M.route(c.con, ["101", "102", "103", "104", "105", "106", "110"], bac, 2025).items()}
         if g != w:
             bad.append(f"crafted {bac}: {g} for {w} (by hand)")
     g24 = {k: (v["taux"], v["annee"]) for k, v in c.M.route(c.con, ["101", "102"], "bg", 2024).items()}
@@ -679,9 +683,9 @@ JS_MUTANTS = [
 ]
 PY_MUTANTS = [
     ("route: any row", "if serie in r and usable(r[serie])}", "if serie in r}"),
-    ("route: another bac's row", 'c: {"taux": r[serie]["taux"], "candidats": r[serie]["candidats"], "annee": annee}',
-     'c: {"taux": r["bg"]["taux"], "candidats": r[serie]["candidats"], "annee": annee}'),
-    ("route: the latest campaign whatever is asked", "for c, r in of_codes(con, list(cods), annee).items()", "for c, r in of_codes(con, list(cods), None).items()"),
+    ("route: a rate where the ministry publishes no proposal", "for c, r in rows.items() if c not in zero}", "for c, r in rows.items()}"),
+    ("route: another bac's row", "rows = {c: r[serie] for c, r in", 'rows = {c: r["bg"] for c, r in'),
+    ("route: the latest campaign whatever is asked", "in of_codes(con, list(cods), annee).items() if serie", "in of_codes(con, list(cods), None).items() if serie"),
 ]
 
 

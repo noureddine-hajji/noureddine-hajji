@@ -590,7 +590,7 @@ process.stdout.write(JSON.stringify(out));"""
         "card shows statut, selectivity, rates, line, actions": all(x in card for x in ("STATUT_LABEL[f.statut]", "Sélective", "Non sélective", "carteMore(f, ctx.reo, ", "compareButton(f.cod_aff_form)", "voeuButton(f.cod_aff_form)"))
             and all(x in RL.top(c.js, "carteMore") for x in ("carteBacs(f)", "carteMajo(f)")),       # lot 1, PR 11: folded in ONE <details>
         "compare wired": "basket.toggle(b.dataset.cmp)" in sec,
-        "footnote says both sources": "rapport du jury de la formation (candidats de terminale en France)" in sec and "* = pas de rapport, accès estimé" in sec,
+        "footnote says both sources": "le taux publié sur la fiche Parcoursup de la formation (lycéens de terminale)" in sec and "rapport du jury (candidats de terminale en France)" in sec and "* = ni l'un ni l'autre, accès estimé" in sec,
     }
     bad = [k for k, v in checks.items() if not v]
     return not bad, f"problems {bad}"

@@ -344,7 +344,7 @@ MUTANTS = [
     ("js", "old card name back", '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"', '"Admis sous votre moyenne" : "Votre mention parmi les admis"', "ch1"),
     ("js", "Mes vœux header renamed", 'const posHead = avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins";', 'const posHead = avg ? "Admis sous votre moyenne" : "Votre mention ou moins parmi les admis";', "ch1"),
     ("js", "formation page keeps the card's figures to itself", "  if (d.doublettes && d.bacs) d.doublettes = { ...d.doublettes, acces: d.bacs };", "", "ch1"),
-    ("api", "formation answer without the card's source", '"bacs": _bacs_block(rec)}', '"bacs": None}', "ch2"),
+    ("api", "formation answer without the card's source", '"bacs": _bacs_block(rec),', '"bacs": None,', "ch2"),
     ("api", "an older page carries the latest figures", '    if rec["session"] != con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]:\n        return None\n', "", "ch2"),
     ("api", "another campaign's lines", "    e = CA.bac_lines(con).get(rec[\"cod_aff_form\"])\n    return e[\"bacs\"] if e else None",
      "    e = CA.bac_lines(con).get(rec[\"cod_aff_form\"])\n    return {k: {**v, \"taux\": (v.get(\"taux\") or 0) + 1} for k, v in e[\"bacs\"].items()} if e else None", "ch2"),

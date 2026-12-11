@@ -1485,7 +1485,7 @@ const ownHasBg = (rp) => { const { bg: rows = [] } = (rp && rp.doublettes) || {}
 //   3. else a report line under DBL_SEUIL candidates, then the report's total of the route;
 //   4. last the site's estimates, labelled.
 // ligneForte: a report line strong enough to be put forward; ficheWho / ficheSrc: who the fiche counts, in words.
-const ligneForte = (x) => !!x && isNum(x.taux) && (x.confirmes || 0) >= DBL_SEUIL;
+const ligneForte = (x) => !!x && Number.isFinite(x.taux) && (x.confirmes || 0) >= DBL_SEUIL;
 const FICHE_BAC = { bg: "du bac général", bt: "des bacs technologiques", bp: "des bacs professionnels" };
 const ficheWho = (serie) => `tous les lycéens ${FICHE_BAC[serie] || "de votre bac"}`;
 const ficheSrc = (fp, serie) => `publié · fiche Parcoursup ${esc(fp.annee)} · ${ficheWho(serie)}, phase principale (${fmt(fp.candidats)} candidats)`;
@@ -1534,6 +1534,10 @@ function doubletteCard(d, rp, sem, pr) {
       <td class="num" data-label="${acc ? "Propositions reçues, toutes phases" : "Taux de proposition"}">${pct1(v.taux)}${v.taux !== null && v.taux !== undefined ? rateBar(v.taux, VOIES[s].color) : ""}</td>
       <td class="num" data-label="Candidats">${fmt(v.candidats)}${v.fragile && v.candidats ? ' <span class="badge warnb">peu de candidats</span>' : ""}</td></tr>`; }).join("");
   const dkey0 = profileDkey(prof);
+  // PR 2 (owner, 2026-12-11): when the card opens on a PUBLISHED rate of the whole route (the fiche's, the report's total), the
+  // site's estimate for the pair is folded under it, « pour comparer »: never beside the published figure
+  const estFold = (html) => (html && pr && ["fiche", "rapport_bac"].includes(pr.source)
+    ? `<details class="more-card est-fold"><summary>Une estimation pour vos deux spécialités, pour comparer</summary>${html}</details>` : html);
   // where this formation's own report has no bac général table: the similar formations' reports, then the national group
   const semEst = own.hasBg ? null : estimateSemblable(d.series, sem, dkey0);
   const semBlock = own.hasBg ? "" : `${semEst ? `<div class="dbl-est"><p class="small"><strong>Vos deux spécialités dans cette formation : ${pct1(semEst.taux)}</strong> ${estimTag(`à partir de ${fmt(semEst.n_rapports)} rapports de formations semblables`)}${rateBar(semEst.taux, "var(--voie-bg)")}</p>
@@ -1548,7 +1552,7 @@ function doubletteCard(d, rp, sem, pr) {
     const est = own.hasBg || semEst ? null : estimateDoublette(d.series, g, dkey);
     const estBlock = est ? `<div class="dbl-est"><p class="small"><strong>Vos deux spécialités dans cette formation : ${pct1(est.taux)}</strong> ${estimTag()}${rateBar(est.taux, "var(--voie-bg)")}</p>
       <p class="muted small">Calcul : ${BASE_ACCES_BG} (${pct1(est.base)}${est.fragile ? ", peu de candidats" : ""}) × écart de ${est.source === "autres" ? "vos « Autres paires de spécialités »" : "vos deux spécialités"} dans le groupe au niveau national (${pct1(est.mine)} contre ${pct1(est.tous)} pour tous les bacheliers généraux). Aucune donnée publique ne donne les paires de spécialités établissement par établissement : ce chiffre suppose que l'écart national vaut aussi ici.</p></div>` : "";
-    dbl = `${estBlock}<h4>Détail national du groupe</h4><p class="small">Groupe de formations du ministère : « <strong>${esc(g.label)}</strong> » · ${dblCampagnes(g)}</p>
+    dbl = `${estFold(estBlock)}<h4>Détail national du groupe</h4><p class="small">Groupe de formations du ministère : « <strong>${esc(g.label)}</strong> » · ${dblCampagnes(g)}</p>
       <div class="scroll"><table class="stack"><tr class="stack-head"><th>Spécialités</th><th class="num">Taux de proposition</th><th class="num">Candidats</th></tr>
       ${mine ? row(`Vos spécialités : ${esc(mine.label)}`, mine, "var(--voie-bg)", mine.source === "autres" ? estimTag(`peu de candidats ont vos deux spécialités : chiffre des « Autres paires de spécialités » (${fmt(mine.n_doublettes)} paires de moins de ${DBL_SEUIL} candidats regroupées)`, true) : "", ' class="dbl-mine"') : ""}
       ${row("Tous les bacheliers généraux du groupe", g.tous, "var(--muted)")}
@@ -1572,12 +1576,12 @@ function doubletteCard(d, rp, sem, pr) {
     // the formation's own report already gives the student's figure: the national group detail is folded (2026-11-23, phone
     // page length, red team X7), never removed
     ? `<details class="more-card"><summary>Le même détail pour tout le groupe de formations, en France</summary>
-    <h3>Par paire de spécialités (bac général) : le groupe de formations, toute la France</h3>${semBlock}${dbl}</details>`
+    <h3>Par paire de spécialités (bac général) : le groupe de formations, toute la France</h3>${semEst ? estFold(semBlock) : semBlock}${dbl}</details>`
     : myVoie === "bt" || myVoie === "bp"
     // audit 7 round 5 (Yanis, STMG): the bac général pairs (« HGGSP + SES ») sat open on a bac techno student's page: folded, said
     ? `<details class="more-card dbl-bg-fold"><summary>Les paires de spécialités du bac général (autres candidats, pour comparer)</summary>
-    <h3>Par paire de spécialités (bac général)</h3>${semBlock}${dbl}</details>`
-    : `<h3>Par paire de spécialités (bac général)</h3>${semBlock}${dbl}`}${reoCard_ ? "</details>" : "</div>"}`;
+    <h3>Par paire de spécialités (bac général)</h3>${semEst ? estFold(semBlock) : semBlock}${dbl}</details>`
+    : `<h3>Par paire de spécialités (bac général)</h3>${semEst ? estFold(semBlock) : semBlock}${dbl}`}${reoCard_ ? "</details>" : "</div>"}`;
 }
 // ---- Sprint "Rapports publics": the formation's own report (archived PDF, checked against SIES) ----
 const RP_VOIE = { bg: "Bac général", bt: "Bac technologique", bp: "Bac professionnel" };
@@ -3103,7 +3107,7 @@ function profileRate(d, prof) {
   // PR 2: the rate the fiche publishes for the route (served for the page's own campaign only, usable rows only)
   const fiche = () => {
     const fp = d.fiche_profil && d.fiche_profil[serie];
-    return fp && isNum(fp.taux) ? { kind: "publie", taux: fp.taux, what: RP_VOIE[serie], source: "fiche", annee: fp.annee, candidats: fp.candidats, serie } : null;
+    return fp && Number.isFinite(fp.taux) ? { kind: "publie", taux: fp.taux, what: RP_VOIE[serie], source: "fiche", annee: fp.annee, candidats: fp.candidats, serie } : null;
   };
   // sprint A3 (elite red team): where the formation's own report publishes the route's total (the search card's « taux
   // d'accès de ce bac », /api/formation `bacs`, latest campaign only), THAT figure: a published one replaces the estimate

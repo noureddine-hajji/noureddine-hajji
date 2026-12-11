@@ -155,13 +155,19 @@ def of_codes(con, cods: list[str], annee: int | None = None) -> dict:
 def route(con, cods, serie: str, annee: int | None = None) -> dict:
     """PR 2 (owner, 2026-12-11): {code: {"taux", "candidats", "annee"}} for the formations whose fiche publishes a USABLE
     rate of the bac route `serie` (usable(): rate printed, candidates as the ministry counts them, at least MIN_CANDIDATS),
-    campaign `annee` (default: the latest). The rate is the fiche's, as printed (truncated), never recomputed. The page puts
+    campaign `annee` (default: the latest), never where the ministry publishes no proposal to the route. The rate is the fiche's, as printed (truncated), never recomputed. The page puts
     it after the student's own report line and before the report's total of the route and every estimate."""
     if serie not in BACS:
         return {}
     annee = config.YEARS[-1] if annee is None else annee
-    return {c: {"taux": r[serie]["taux"], "candidats": r[serie]["candidats"], "annee": annee}
-            for c, r in of_codes(con, list(cods), annee).items() if serie in r and usable(r[serie])}
+    rows = {c: r[serie] for c, r in of_codes(con, list(cods), annee).items() if serie in r and usable(r[serie])}
+    if not rows:
+        return {}
+    # PR T4's rule stays: a route whose candidates received NO proposal in the ministry's counts keeps « aucune proposition »
+    # (the fiche's rate counts candidates ranked high enough, some of whom had left: 103 rows of 2025 print a small rate there)
+    zero = {c for (c,) in con.execute(f"""SELECT cod_aff_form FROM core.formation_year
+        WHERE session = ? AND prop_tot_{serie} = 0 AND list_contains(?, cod_aff_form)""", [annee, list(rows)]).fetchall()}
+    return {c: {"taux": r["taux"], "candidats": r["candidats"], "annee": annee} for c, r in rows.items() if c not in zero}
 
 
 def niveaux(con, annee: int | None = None) -> dict:
