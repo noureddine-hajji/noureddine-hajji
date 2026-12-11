@@ -1232,6 +1232,15 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
 .int-fam:first-child { border-top: 0; }
 .int-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .door-wide { grid-column: 1 / -1; min-height: 0; }
+/* on a phone the interests fold under themes: one line per theme, its ticked count beside its name */
+.int-themes { margin: 10px 0; border-top: 1px solid var(--line); }
+.int-theme { border-bottom: 1px solid var(--line); }
+.int-theme > summary { min-height: 44px; display: flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 700; padding: 4px 0; }
+.int-theme > summary::-webkit-details-marker { display: none; }
+.int-theme > summary::after { content: "+"; margin-left: auto; padding-left: 8px; font-size: var(--fs-lg); }
+.int-theme[open] > summary::after { content: "−"; }
+.int-theme > summary .muted { font-weight: 400; white-space: nowrap; }
+.int-theme > .int-pick { margin: 4px 0 12px; }
 @media (max-width: 720px) { .int-jobs { columns: 1; } }
 .mt-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; }
 .mt-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }

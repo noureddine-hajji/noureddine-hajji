@@ -8048,6 +8048,28 @@ function interetsResult(p, sel) {
       ${gens.length ? `<h3>Des voies qui mènent à beaucoup de métiers</h3><p class="small">Presque tous les métiers peuvent commencer par ces voies : elles ne disent rien de particulier sur vos choix.</p><ul class="int-fams">${gens.join("")}</ul>` : ""}
       <p class="small muted">Source : Onisep, Idéo (licence ODbL). Listes nationales : un métier peut s'apprendre par d'autres voies.</p></section>`;
 }
+// On a phone the 32 interests fold under themes (owner, 2026-12-11). The themes are SupCompass's own grouping, said on the page;
+// each label is Onisep's, verbatim: a label no theme names goes under INT_AUTRES, never dropped.
+const INT_THEMES = [
+  ["Aider, soigner, accompagner", ["J'ai le sens du contact", "Je veux être utile aux autres", "Je veux m'occuper d'enfants", "Ma vocation est de soigner"]],
+  ["Communiquer, les langues, l'étranger", ["Enquêter, analyser l'information, je veux en faire mon travail", "J'aime communiquer", "J'aime les langues", "Je rêve de travailler à l'étranger"]],
+  ["Arts, spectacle, médias", ["J'ai un bon coup de crayon", "Je rêve d'un métier artistique", "Je veux travailler dans le spectacle", "La mode me fait rêver", "TV, ciné, radios : ces univers me fascinent"]],
+  ["Sciences, chiffres, numérique", ["J'aime bien faire des expériences", "J'aime jongler avec les chiffres", "Je me passionne pour les nouvelles technologies", "Je suis accro au numérique"]],
+  ["Fabriquer, réparer, construire", ["Je veux travailler dans le bâtiment", "Je veux travailler de mes mains", "Réparer, bricoler, j'adore ça"]],
+  ["Nature, animaux, plein air", ["J'aime la nature", "J'aimerais travailler dehors", "Je veux m'occuper d'animaux", "Je veux protéger la planète"]],
+  ["Bouger, sport, sensations", ["J'adore conduire", "J'aime bouger", "J'aime les sensations fortes", "Le sport est ma passion"]],
+  ["Organiser, diriger, commerce, loi", ["J'aime être aux commandes", "J'aime organiser, gérer", "Je veux faire respecter la loi", "Je veux travailler dans le commerce"]],
+];
+const INT_AUTRES = "Autres centres d'intérêt";
+function interetsThemes(p) {
+  // [[theme, [interest index…]]…]: every served interest once (its first theme), the page's alphabetical order inside a theme
+  const of = new Map();
+  INT_THEMES.forEach(([, labs], t) => labs.forEach((lab) => { if (!of.has(lab)) of.set(lab, t); }));
+  const out = INT_THEMES.map(([name]) => [name, []]).concat([[INT_AUTRES, []]]);
+  p.interets.map((x, i) => [i, String(x[0])]).sort((a, b) => FR_COLL.compare(a[1], b[1]))
+    .forEach(([i, lab]) => out[of.has(lab) ? of.get(lab) : INT_THEMES.length][1].push(i));
+  return out.filter((t) => t[1].length);
+}
 async function viewInterets() {
   const el = $view;
   el.innerHTML = `<div class="card"><h1>Je ne sais pas quoi faire</h1><p class="muted">Chargement…</p></div>`;
@@ -8059,11 +8081,17 @@ async function viewInterets() {
   try { stored = JSON.parse(mtSession("interetsSel") || "[]"); } catch (_) { stored = []; }
   let sel = interetsChoix(p, stored);                                    // a stored choice is never trusted
   const order = p.interets.map((x, i) => [i, x[0]]).sort((a, b) => FR_COLL.compare(a[1], b[1]));
+  const pill = (i) => `<button type="button" data-int="${i}" aria-pressed="false">${esc(p.interets[i][0])}</button>`;
+  const phone = narrow();                                                // folded by themes on a phone only: a wide screen keeps the one list
   el.innerHTML = `<div class="card"><h1>Je ne sais pas quoi faire</h1>
       <p>Partez de ce que vous aimez. Cochez de 1 à ${INT_MAX} centres d'intérêt : SupCompass montre les métiers qui les portent, puis les diplômes de Parcoursup par lesquels ces métiers commencent.</p>
       <p class="small muted">Les centres d'intérêt sont ceux des fiches métiers de l'Onisep. Vos choix restent dans ce navigateur.</p></div>
     <section class="card" id="int-form"><h2>Ce que vous aimez</h2>
-      <div class="obs-pills mt-pills int-pick" role="group" aria-label="Centres d'intérêt">${order.map(([i, lab]) => `<button type="button" data-int="${i}" aria-pressed="false">${esc(lab)}</button>`).join("")}</div>
+      ${phone ? `<p class="small muted">Rangés par thèmes pour tenir sur un téléphone : les thèmes sont de SupCompass, les centres d'intérêt de l'Onisep.</p>
+      <div class="int-themes" role="group" aria-label="Centres d'intérêt, par thèmes">${interetsThemes(p).map(([name, ids]) => `<details class="int-theme"${ids.some((i) => sel.includes(i)) ? " open" : ""}>
+        <summary><span>${esc(name)}</span><span class="small muted" data-int-n></span></summary>
+        <div class="obs-pills mt-pills int-pick" role="group" aria-label="${esc(name)}">${ids.map(pill).join("")}</div></details>`).join("")}</div>`
+    : `<div class="obs-pills mt-pills int-pick" role="group" aria-label="Centres d'intérêt">${order.map(([i]) => pill(i)).join("")}</div>`}
       <p class="small" id="int-status" role="status"></p></section>
     <div id="int-out"></div>
     <p class="small"><a href="#/metiers">Chercher un métier par son nom</a> · <a href="#/carte">Chercher une formation</a></p>`;
@@ -8074,6 +8102,10 @@ async function viewInterets() {
       const on = sel.includes(Number(b.dataset.int));
       b.setAttribute("aria-pressed", String(on));
       if (!on && full) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+    });
+    el.querySelectorAll(".int-theme").forEach((d) => {                   // a theme says how many of its interests are ticked; it is never closed here
+      const n = d.querySelectorAll('[data-int][aria-pressed="true"]').length;
+      d.querySelector("[data-int-n]").textContent = n ? ` · ${intPlural(n, "coché", "cochés")}` : "";
     });
     el.querySelector("#int-status").innerHTML = sel.length
       ? `${intPlural(sel.length, "centre d'intérêt coché", "centres d'intérêt cochés")} sur ${INT_MAX} au maximum${full ? " : décochez-en un pour en choisir un autre" : ""}. <button type="button" class="linkish" data-int-go>Voir les métiers et les diplômes</button> · <button type="button" class="linkish" data-int-clear>Tout décocher</button>`
