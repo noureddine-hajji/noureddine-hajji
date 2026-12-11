@@ -646,6 +646,7 @@ WIRING = [
     ("the jobs page's link", '<a href="#/interets">Vous ne savez pas quoi faire ?'),
     ("the one request, without a parameter", 'INTERETS = await api("/api/interets");'),
     ("a stored choice never trusted", 'let sel = interetsChoix(p, stored);'),
+    ("the click handler on the page's own section (Codex)", 'el.querySelector("#int-form").addEventListener("click", (e) => {'),
     ("the ODbL credit", "Source : Onisep, Idéo (licence ODbL)"),
     ("not advice, not chances", "pas des conseils ni des chances d'admission"),
     ("the choices stay in the browser, said", "Vos choix restent dans ce navigateur."),
@@ -669,6 +670,8 @@ def in9(c: Ctx):
     block = js[i: js.index("const CHIFFRES_PAGES = [", i)]
     if block.count("api(") != 1 or "fetch(" in block or "track(" in block or "localStorage" in block or "lsStore" in block:
         bad.append("the page: one parameter-less request, no event, no stored key outside the session")
+    if "el.addEventListener(" in block or "$view.addEventListener(" in block or "document.addEventListener(" in block:
+        bad.append("a listener on an element that outlives the page: one more per visit (Codex)")
     for raw in ("${fam[2]}", "${m[1]}", "${lab}", "${fam[3]}", "${fam[4]"):
         if raw in block:
             bad.append(f"unescaped {raw}")
@@ -753,6 +756,12 @@ const { chromium, devices } = require('playwright');
       out.search = await p.evaluate(() => [location.hash, document.querySelector('h1').textContent]);
       await p.goBack(); await p.waitForSelector('[data-int][aria-pressed="true"]', { timeout: 60000 });
       out.back = await p.evaluate(() => [...document.querySelectorAll('[data-int][aria-pressed="true"]')].map((e) => Number(e.dataset.int)));
+      // back on the page after another one: ONE redraw per click (a listener left on #view would add one per visit, Codex)
+      out.redraws = await p.evaluate(async () => {
+        let n = 0; const o = new MutationObserver((rs) => { n += rs.filter((r) => r.target.id === 'int-out' && r.addedNodes.length).length; });
+        o.observe(document.querySelector('#int-out'), { childList: true });
+        document.querySelector('[data-int][aria-pressed="true"]').click();
+        await new Promise((r) => setTimeout(r, 200)); o.disconnect(); return n; });
     }
     await ctx.close();
   }
@@ -815,6 +824,8 @@ def in11(c: Ctx):
                 bad.append((k, "a ticked interest sent", url))
     if m.get("back") is None or sorted(m["back"]) != sorted(sel) or not m["search"][0].startswith("#/carte"):
         bad.append(("search and back", m.get("search"), m.get("back")))
+    if m.get("redraws") != 1:
+        bad.append(("one redraw per click after coming back", m.get("redraws")))
     if m["errs"]:
         bad.append(("errors", m["errs"][:2]))
     return not bad, f"selection {sel}: {len(want_jobs)} jobs, {len(want_fams)} diplomas; problems {bad[:3]}"

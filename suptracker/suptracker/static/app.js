@@ -8062,7 +8062,7 @@ async function viewInterets() {
   el.innerHTML = `<div class="card"><h1>Je ne sais pas quoi faire</h1>
       <p>Partez de ce que vous aimez. Cochez de 1 à ${INT_MAX} centres d'intérêt : SupCompass montre les métiers qui les portent, puis les diplômes de Parcoursup par lesquels ces métiers commencent.</p>
       <p class="small muted">Les centres d'intérêt sont ceux des fiches métiers de l'Onisep. Vos choix restent dans ce navigateur.</p></div>
-    <section class="card"><h2>Ce que vous aimez</h2>
+    <section class="card" id="int-form"><h2>Ce que vous aimez</h2>
       <div class="obs-pills mt-pills int-pick" role="group" aria-label="Centres d'intérêt">${order.map(([i, lab]) => `<button type="button" data-int="${i}" aria-pressed="false">${esc(lab)}</button>`).join("")}</div>
       <p class="small" id="int-status" role="status"></p></section>
     <div id="int-out"></div>
@@ -8080,7 +8080,8 @@ async function viewInterets() {
       : `Aucun centre d'intérêt coché (${INT_MAX} au maximum).`;
     el.querySelector("#int-out").innerHTML = interetsResult(p, sel);
   };
-  el.addEventListener("click", (e) => {
+  // the listener lives on the page's own section, replaced with the page: never on #view, which outlives every visit (Codex)
+  el.querySelector("#int-form").addEventListener("click", (e) => {
     if ($view !== el || el.dataset.rendered !== "interets") return;
     const b = e.target.closest("[data-int]");
     if (b) {
