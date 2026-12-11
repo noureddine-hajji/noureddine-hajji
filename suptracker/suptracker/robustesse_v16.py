@@ -52,12 +52,15 @@ T3_FAUTIF_JSON = "docs/robustesse/v16-t3-code-fautif.json"
 EMPREINTE_T3_FAUTIF = "59db9483d0ca377cb5e93bad254440f4824d96e06256ff5fe8ebd00d6af0bb2a"
 EDM_JSON = "docs/robustesse/edm-t4-v16.json"
 RESULTAT_JSON = "docs/robustesse/t4-v16-resultat.json"
-PREVISIONS_JSON = "docs/robustesse/t4-v16-previsions-2025.json"
+# v20 3: the v16 forecasts were fitted without the admits' composition; kept with their digest, never judged
+PREVISIONS_V16_JSON = "docs/robustesse/t4-v16-previsions-2025.json"
+EMPREINTE_PREVISIONS_V16 = "8d72873c3ef04bf0447a5ce4e96c42864e00d949b6d891aa04edcbdbb34e61eb"
+PREVISIONS_JSON = "docs/robustesse/t4-v20-previsions-2025.json"
 CLASSES_JSON = "docs/robustesse/v16-classes.json"
 # SHA-256 of each file, set in its own commit after the file is written (v16 6, 5); a later step refuses to run before
 EMPREINTE_PROFILS: str | None = "60f2b0cb62c1e231a77781d2d216b2a4eb08d58fa5ffa202c41bbe1ee1789d03"
 EMPREINTE_EDM: str | None = "e82b542272c2f267418e9d91530a9798808fc361c49aa8a134707ece39ad891c"
-EMPREINTE_PREVISIONS: str | None = "8d72873c3ef04bf0447a5ce4e96c42864e00d949b6d891aa04edcbdbb34e61eb"
+EMPREINTE_PREVISIONS: str | None = None
 
 _IPC_L = "Indice des prix à la consommation - Base 2025 - {}Ensemble des ménages - France métropolitaine - Nomenclature Coicop : 00 - Ensemble"
 IPC = {"indice": ("serie_011814612_rev_11122026.zip", "011814612", _IPC_L.format("")),
@@ -477,6 +480,14 @@ def _groups(units: dict) -> dict:
     return {k: (np.array(v[0]), np.array(v[1])) for k, v in g.items()}
 
 
+def sans_x(rows_: list[dict], fitted: list[dict]) -> list[dict]:
+    """v20 1: a composition is read only where the fitted cells identify it: when none of them has one, `rows_` are read
+    « composition absente » (copies with x = None); otherwise they are returned as they are."""
+    if any(r.get("x") is not None for r in fitted):
+        return rows_
+    return [{**r, "x": None} for r in rows_]
+
+
 def fit(train: list[dict]) -> dict:
     """v16 4 and v17 2.1 on the training cells of one source and outcome."""
     ys = np.array([r["y"] for r in train])
@@ -488,10 +499,11 @@ def fit(train: list[dict]) -> dict:
         sub = [train[i] for i in fit_i]
         lv = _levels(sub)
         A, b = _normal_eq(sub, lv, ys[fit_i])
+        val = sans_x([train[i] for i in val_i], sub)
         best = None
         for l in LAMBDAS:
             beta = _solve(A, b, lv["pen"], l)
-            err = float(np.mean([(_xb(train[i], lv, beta) - ys[i]) ** 2 for i in val_i]))
+            err = float(np.mean([(_xb(v, lv, beta) - ys[i]) ** 2 for v, i in zip(val, val_i)]))
             if best is None or err <= best[0]:
                 best = (err, l)
         lam = best[1]
@@ -562,7 +574,7 @@ def _t4():
 
 
 def predict(all_cells: list[dict], targets: dict, seed: int, with_competitors: bool = True,
-            juges: dict | None = None) -> list[dict]:
+            juges: dict | None = None, xs: dict | None = None) -> list[dict]:
     """v16 5: the model fitted on every horizon of the training promotions; laws at the judged horizons; v15's competitors."""
     T4 = _t4()
     juges = juges or JUGES
@@ -586,8 +598,11 @@ def predict(all_cells: list[dict], targets: dict, seed: int, with_competitors: b
             tmean: dict = {}
             for r in tr_h:
                 tmean.setdefault(r["type"], []).append(r["p"])
+            # v20 1 and 3: a future target carries the composition of its own entry session (xs), never its last cell's;
+            # every target is read « composition absente » when no training cell of the source has one
             tgt = {c["unite"]: c for c in ch if c["t"] == year} if with_competitors else {
-                u: {**r, "t": year, "p": None} for u, r in last.items()}
+                u: {**r, "t": year, "p": None, "x": (xs or {}).get((source, u, year))} for u, r in last.items()}
+            tgt = {c["unite"]: c for c in sans_x(list(tgt.values()), train)}
             for u, cell in sorted(tgt.items()):
                 if u not in last:
                     continue
@@ -642,8 +657,10 @@ def essai(emploi_cells: list[dict], e1_cells: list[dict], edm_res: dict, links: 
             "e1_base_30": {"promotion": E1_JUGE["promo"], "h": E1_JUGE["h"], **(e1g or {"cellules": 0})}}
 
 
-def previsions(emploi_cells: list[dict]) -> dict:
-    rows_ = predict(emploi_cells, CONF, GRAINE, with_competitors=False)
+def previsions(emploi_cells: list[dict], xs: dict | None = None) -> dict:
+    """v16 5 and v20 3: the frozen laws of promotion 2025, the training cells with their composition, each target with the
+    composition of its own entry session (`xs`, centred like the classes' model)."""
+    rows_ = predict(emploi_cells, CONF, GRAINE, with_competitors=False, xs=xs)
     out = [{"source": r["source"], "h": r["h"], "unite": r["unite"], "etab": r["etab"], "type": r["type"],
             "q": [round(float(x), 3) for x in np.percentile(r["modele"], QUANTILES)]} for r in rows_]
     return {"version": VERSION, "visees": CONF, "graine": GRAINE, "quantiles": list(QUANTILES), "cellules": out}
@@ -1335,8 +1352,10 @@ COMPO_SQL = """SELECT cod_aff_form, session, sum(acc_tot), avg(pct_bg), avg(pct_
                     avg(pct_tbf), avg(pct_bours) FROM core.formation_year GROUP BY 1, 2"""
 
 
-def composition(con, r: dict, inp: dict) -> tuple[dict, dict]:
-    """({(source, unite, promotion): centred x}, report) from the admits of the entering session (v16 4, v17 2.3)."""
+def composition(con, r: dict, inp: dict, cibles: dict | None = None) -> tuple[dict, dict]:
+    """({(source, unite, promotion): centred x}, report) from the admits of the entering session (v16 4, v17 2.3).
+    v20 3: `cibles` {source: promotion} adds, for every observed unit of that source, the composition of that future promotion
+    (its own entry session), centred by the mean of the OBSERVED cells only; the observed cells' values never change."""
     from suptracker import robustesse_socle as S
     sessions = {s for (s,) in con.execute("SELECT DISTINCT session FROM core.formation_year").fetchall()}
     fy = {}
@@ -1350,25 +1369,34 @@ def composition(con, r: dict, inp: dict) -> tuple[dict, dict]:
     for d in r["inserjeunes"]:
         meta[d["unite"]] = ("inserjeunes", d["type"])
     titles = {cod: f.get("titre") for cod, f in inp["forms"].items()}
+    def comp(u, t):
+        src, typ = meta[u]
+        dur = DUREE.get(typ) or S.bac_n(titles.get(units[u][0]))
+        if not dur or (t - dur) not in sessions:
+            return None
+        acc = [fy[(str(c), t - dur)] for c in units[u] if (str(c), t - dur) in fy]
+        tot = sum(a for a, _ in acc)
+        if not tot:
+            return None
+        return tuple(sum(a * x[k] for a, x in acc) / tot for k in range(len(COMPO)))
     raw = {}
     for d in r["insersup"] + r["inserjeunes"]:
         u = d["unite"]
         if u not in units:
             continue
-        src, typ = meta[u]
-        dur = DUREE.get(typ) or S.bac_n(titles.get(units[u][0]))
-        if not dur or (d["t"] - dur) not in sessions:
-            continue
-        acc = [fy[(str(c), d["t"] - dur)] for c in units[u] if (str(c), d["t"] - dur) in fy]
-        tot = sum(a for a, _ in acc)
-        if not tot:
-            continue
-        raw[(src, u, d["t"])] = tuple(sum(a * x[k] for a, x in acc) / tot for k in range(len(COMPO)))
+        v = comp(u, d["t"])
+        if v is not None:
+            raw[(meta[u][0], u, d["t"])] = v
     if not raw:
         return {}, {"cellules": 0}
     mean = [sum(v[k] for v in raw.values()) / len(raw) for k in range(len(COMPO))]
     out = {k: tuple(v[i] - mean[i] for i in range(len(COMPO))) for k, v in raw.items()}
-    rep = {"cellules": len(out), "par_source": {s: sum(1 for k in out if k[0] == s) for s in ("insersup", "inserjeunes")}}
+    for source, t in sorted((cibles or {}).items()):
+        for u in sorted({d["unite"] for d in r[source] if d["unite"] in units}):
+            v = comp(u, t)
+            if v is not None:
+                out[(source, u, t)] = tuple(v[i] - mean[i] for i in range(len(COMPO)))
+    rep = {"cellules": len(raw), "par_source": {s: sum(1 for k in raw if k[0] == s) for s in ("insersup", "inserjeunes")}}
     return out, rep
 
 

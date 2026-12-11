@@ -67,7 +67,8 @@ def main(step: str) -> int:
         if V.EMPREINTE_EDM is not None or (ROOT / V.EDM_JSON).exists():
             print("The minimum detectable effect is already published: never recomputed.")
             return 1
-        cells = [c for c in V.cells(r, "emploi") if c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)]
+        compo, _ = V.composition(con, r, V.socle_inputs(con, SRC))
+        cells = [c for c in V.cells(r, "emploi", compo) if c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)]
         res = V.edm(cells)
         print(json.dumps(res, ensure_ascii=False))
         print("SHA-256", _write(V.EDM_JSON, res))
@@ -81,7 +82,8 @@ def main(step: str) -> int:
             return 1
         from suptracker import robustesse_t4 as T4
         e = json.loads((ROOT / V.EDM_JSON).read_text())
-        res = V.essai(V.cells(r, "emploi"), V.cells(r, "e1"), e, T4.reference_links(con))
+        compo, _ = V.composition(con, r, V.socle_inputs(con, SRC))
+        res = V.essai(V.cells(r, "emploi", compo), V.cells(r, "e1", compo), e, T4.reference_links(con))
         _write(V.RESULTAT_JSON, res)
         print(json.dumps({k: res[k] for k in ("verdict", "porte_t4")}, ensure_ascii=False, default=float))
         return 0
@@ -92,8 +94,11 @@ def main(step: str) -> int:
         if V.EMPREINTE_PREVISIONS is not None or (ROOT / V.PREVISIONS_JSON).exists():
             print("The v16 forecasts of promotion 2025 are already frozen: never recomputed.")
             return 1
-        cells = [c for c in V.cells(r, "emploi") if c["t"] < V.CONF[c["source"]]]
-        res = V.previsions(cells)
+        # v20 3: training cells with their composition, each 2025 target with its own entry session's
+        compo, _ = V.composition(con, r, V.socle_inputs(con, SRC), cibles=V.CONF)
+        cells = [c for c in V.cells(r, "emploi", compo) if c["t"] < V.CONF[c["source"]]]
+        res = V.previsions(cells, xs={k: v for k, v in compo.items() if k[2] == V.CONF[k[0]]})
+        res["composition_cibles"] = sum(1 for k in compo if k[2] == V.CONF[k[0]])
         res["empreinte_cellules"] = V.empreinte_cellules(cells)
         print("cells", len(res["cellules"]), "SHA-256", _write(V.PREVISIONS_JSON, res))
         return 0

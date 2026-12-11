@@ -21,3 +21,4 @@ requirements-pipeline.txt
 **/data/aides/depot/
 **/docs/robustesse/t4-previsions-*.json
 **/docs/robustesse/t4-v16-previsions-*.json
+**/docs/robustesse/t4-v20-previsions-*.json

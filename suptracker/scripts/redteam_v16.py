@@ -102,9 +102,11 @@ def vk1(c: Ctx):
                       ('c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)', "the MDE reads the target promotions")):
         if need not in sc:
             bad.append(f"v16_chaine.py allows {why}")
-    for need, why in (('tag = bts_tag(ln)', "a BTS's type is not read from its linked cell (v19 2)"),
+    for need, why in (('val = sans_x([train[i] for i in val_i], sub)', "the lambda choice reads a composition the fit cannot estimate (v20 1)"),
+                      ('compo, _ = V.composition(con, r, V.socle_inputs(con, SRC), cibles=V.CONF)', "the 2025 forecasts without the composition (v20 3)"),
+                      ('tag = bts_tag(ln)', "a BTS's type is not read from its linked cell (v19 2)"),
                       ('pr = predictive(f"BTS {tag}", mij, 24)', "a BTS's predictive law is not its own type's (v19 2)")):
-        if need not in c.src["v"]:
+        if need not in c.src["v"] and need not in c.src["sc"]:
             bad.append(why)
     if re.search(r"^(import numpy|from numpy)", c.src["v"], re.M) or "np = _NumpyOnFirstUse()" not in c.src["v"]:
         bad.append("the v16 module imports NumPy when the site loads it")
@@ -574,7 +576,57 @@ def vk7(c: Ctx):
             bad.append(f"the input digest fails on crafted inputs: {type(e).__name__}: {e}")
         finally:
             V.rows, V.master_weights, E14.detail = saved
-    return not bad, "; ".join(bad) or "centile, display, ties, thresholds, mixture, Dirichlet, every promotion, BTS type, input digest"
+    # v20 1: a composition is read only where the fitted cells identify it
+    rows_x = [{"t": 2024, "x": (0.1,) * 5}, {"t": 2025, "x": (0.2,) * 5}]
+    if V.sans_x(rows_x, [{"x": None}, {"x": (0.0,) * 5}]) != rows_x or \
+            any(r["x"] is not None for r in V.sans_x(rows_x, [{"x": None}])) or rows_x[0]["x"] is None:
+        bad.append("sans_x: a composition read without a fitted one, dropped where identified, or the input changed")
+    # v20 3: a future target carries its own entry session's composition (xs), never its last cell's; none when untrained
+    seen_x = []
+    saved = (V.fit, V.law)
+    try:
+        V.fit = lambda train: {"dummy": True}
+        V.law = lambda model, cell, target, **k: (seen_x.append((cell["unite"], cell.get("x"))) or (0.0, 1.0))
+        base_c = {"source": "inserjeunes", "h": 24, "etab": "U:1", "type": "BTS lycee", "disc": None, "region": "R",
+                  "s2": 0.0, "n": None, "y": 0.0, "p": 70.0}
+        tr = [{**base_c, "unite": "J|u1", "t": 2023, "x": None}, {**base_c, "unite": "J|u1", "t": 2024, "x": (0.5,) * 5}]
+        V.predict(tr, {"inserjeunes": 2025}, 1, with_competitors=False, juges={"inserjeunes": (24,)},
+                  xs={("inserjeunes", "J|u1", 2025): (0.9,) * 5})
+        tr0 = [{**c, "x": None} for c in tr]
+        V.predict(tr0, {"inserjeunes": 2025}, 1, with_competitors=False, juges={"inserjeunes": (24,)},
+                  xs={("inserjeunes", "J|u1", 2025): (0.9,) * 5})
+        if seen_x != [("J|u1", (0.9,) * 5), ("J|u1", None)]:
+            bad.append(f"forecast targets' composition wrong (want own session's, none when untrained): {seen_x}")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"predict fails on crafted cells: {type(e).__name__}: {e}")
+    finally:
+        V.fit, V.law = saved
+    # v20 3: composition of future targets, centred by the OBSERVED cells' mean; observed values unchanged
+    class ComCon:
+        def execute(self, sql, *a):
+            rows = [(2022,), (2023,)] if "DISTINCT session" in sql else [
+                ("c1", 2022, 10, 50, 30, 20, 10, 5, 1, 20), ("c1", 2023, 10, 70, 20, 10, 20, 10, 2, 40)]
+
+            class R:
+                def fetchall(self):
+                    return list(rows)
+            return R()
+    saved_ou = V.own_units
+    try:
+        V.own_units = lambda inp, r: {"J|u1": ["c1"]}
+        rr = {"insersup": [], "inserjeunes": [{"unite": "J|u1", "type": "BTS lycee", "t": 2024}]}
+        obs, _ = V.composition(ComCon(), rr, {"forms": {"c1": {"titre": "BTS x"}}})
+        both, rep_ = V.composition(ComCon(), rr, {"forms": {"c1": {"titre": "BTS x"}}}, cibles={"inserjeunes": 2025})
+        k24, k25 = ("inserjeunes", "J|u1", 2024), ("inserjeunes", "J|u1", 2025)
+        want25 = tuple(round(a - b, 9) for a, b in zip((0.7, 0.2, 0.1, (20 + 10 + 2) / 100, 0.4), (0.5, 0.3, 0.2, 0.16, 0.2)))
+        if obs != {k24: (0.0,) * 5} or both.get(k24) != (0.0,) * 5 or tuple(round(v, 9) for v in both.get(k25, ())) != want25 \
+                or rep_["cellules"] != 1:
+            bad.append(f"composition of future targets wrong: observed {obs}, with targets {both}, report {rep_}")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"composition fails on crafted data: {type(e).__name__}: {e}")
+    finally:
+        V.own_units = saved_ou
+    return not bad, "; ".join(bad) or "centile, display, ties, thresholds, mixture, Dirichlet, every promotion, BTS type, input digest, composition in T4"
 
 
 # ------------------------------------------------------------------------------------------------------------------ VK8
@@ -687,6 +739,12 @@ def vk9(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------------------ VK10
 MUTANTS = [
+    ("v", "forecast target keeps its last cell's composition", '"x": (xs or {}).get((source, u, year))}', '}', {"VK7"}),
+    ("v", "composition read where untrained", 'tgt = {c["unite"]: c for c in sans_x(list(tgt.values()), train)}', 'pass', {"VK7"}),
+    ("v", "future composition not centred", "out[(source, u, t)] = tuple(v[i] - mean[i] for i in range(len(COMPO)))",
+     "out[(source, u, t)] = tuple(v)", {"VK7"}),
+    ("v", "lambda choice reads an untrained composition", "val = sans_x([train[i] for i in val_i], sub)",
+     "val = [train[i] for i in val_i]", {"VK1"}),
     ("v", "profile cell without its promotion", "vals.setdefault(h, {}).setdefault(key + (t,), (e1, w))",
      "vals.setdefault(h, {}).setdefault(key, (e1, w))", {"VK7"}),
     ("v", "CFA BTS reads the lycee type", 'return "cfa" if (ligne or {}).get("source") == "apprentissage" else "lycee"',
