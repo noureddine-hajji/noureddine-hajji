@@ -31,5 +31,12 @@ def test_red_team_on_synthetic(syn):
 def test_red_team_on_real_data():
     # --real also runs the browser check (skipped by the check itself without node or Playwright)
     import redteam_portes as R
-    failed = [r for r in R.run(REAL_DB, real=True, browser=True) if not r["ok"]]
+    checks = {fn.check_name.split()[0] for fn in R.CHECKS} - {"PO7"}     # PO7 on real data: tests/test_portes_mutants_{1,2}.py
+    failed = [r for r in R.run(REAL_DB, real=True, browser=True, checks=checks) if not r["ok"]]
+    assert not failed, failed
+
+
+def real_mutants(i: int):
+    import redteam_portes as R
+    failed = [r for r in R.run(REAL_DB, real=True, checks={"PO7"}, part=(i, 2)) if not r["ok"]]
     assert not failed, failed
