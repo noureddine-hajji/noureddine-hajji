@@ -1465,9 +1465,9 @@ def _v16_classe(c: list[int]) -> str:
 
 def v16_html() -> str:
     st = V16.stored()
-    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 23)</h3>
+    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 24)</h3>
 <p>Le cahier des charges commence par ce qui est observé : la part des sortants en emploi stable, et leur salaire. Les
-pré-enregistrements 16 à 23 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
+pré-enregistrements 16 à 24 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
 <p>Le pré-enregistrement 17 corrige un point : 125 lignes d'InserSup portaient la même clé, une par site d'un même établissement.
 Le site (UAI) entre donc dans la clé. Ce choix a été fait après avoir vu ces lignes, et il est déclaré comme tel.</p>
 <p>Le pré-enregistrement 18 s'écarte du cahier des charges sur un point, par choix du propriétaire. InserSup ne publie pas le
@@ -1487,6 +1487,8 @@ couvert lit l'échelle de confiance : niveau E, puis D, puis C en dernier recour
 dans ce cas. La règle a été écrite après l'avoir vue, et c'est déclaré.</p>
 <p>Le pré-enregistrement 23 corrige deux points trouvés en relecture. Un BTS dont le taux à 24 mois est extrapolé ne compte plus
 comme publié. Les lois de remplacement du test T3 sont lues à l'horizon classé. Les classes et le test T3 sont refaits.</p>
+<p>Le pré-enregistrement 24 corrige le salaire lu à 24 mois dans le test T3. Il garde son propre statut, publié ou non. Il n'est
+jamais remplacé par celui de 30 mois. Les classes et le test T3 sont refaits.</p>
 <p>Les trois contrôles des lois a priori portent sur les modules de demande et d'offre. Le cahier des charges n'en écrit pas
 encore les équations : ils seront calculés avec elles, avant toute estimation de ces modules.</p>"""
     pr = st["profils"]

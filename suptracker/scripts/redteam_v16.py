@@ -102,7 +102,13 @@ def vk1(c: Ctx):
                       ('c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)', "the MDE reads the target promotions")):
         if need not in sc:
             bad.append(f"v16_chaine.py allows {why}")
-    for need, why in (('e1_pub=bts_pub(hh, t)', "an extrapolated BTS counted as published (v23 1)"),
+    for need, why in (('e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)',
+                       "the 24-month alternative keeps the 30-month salary or its status (v24)"),
+                      ('rec["alt24"] = alt_entry(a_e1, a_sal, predictive(T_LICENCE, me1, 24), a_pub)',
+                       "a licence's alternative without its salary status (v24 1)"),
+                      ('rec["alt24"] = alt_entry(draws_of(me1, spec[u], t24, 24), a_sal, predictive(typ, me1, 24), a_pub)',
+                       "a school's alternative without its salary status (v24 1)"),
+                      ('e1_pub=bts_pub(hh, t)', "an extrapolated BTS counted as published (v23 1)"),
                       ('pr = predictive(T_LICENCE, me1, h)', "a licence's replacement law read at another horizon (v23 2)"),
                       ('pr = predictive(typ, me1, h)', "a school's replacement law read at another horizon (v23 2)"),
                       ('pred_e1, pred_sal = rec["alt24"].get("pred_e1"), rec["alt24"].get("pred_sal")',
@@ -609,8 +615,11 @@ def vk7(c: Ctx):
     if not V.bts_pub({24: [2023], 18: [2024]}, 2023) or V.bts_pub({24: [2023], 18: [2024]}, 2024) or V.bts_pub({18: [2024]}, 2024):
         bad.append("bts_pub: a BTS counted published at a promotion that does not publish its 24-month rate")
     ae = V.alt_entry("e", "s", {"e1": "pe", "sal": "ps"})
-    if ae != {"e1": "e", "sal": "s", "pred_e1": "pe", "pred_sal": "ps"} or V.alt_entry("e", None, None)["pred_e1"] is not None:
+    if ae != {"e1": "e", "sal": "s", "sal_pub": False, "pred_e1": "pe", "pred_sal": "ps"} or V.alt_entry("e", None, None)["pred_e1"] is not None:
         bad.append("alt_entry: the 24-month alternative does not carry its own replacement laws")
+    if V.alt_entry("e", "s", None, True)["sal_pub"] is not True or V.alt_entry("e", "s", None)["sal_pub"] is not False \
+            or V.alt_entry("e", None, None, True)["sal_pub"] is not False:
+        bad.append("alt_entry: the alternative's salary status is not its own (v24 1)")
     # v20 1: a composition is read only where the fitted cells identify it
     rows_x = [{"t": 2024, "x": (0.1,) * 5}, {"t": 2025, "x": (0.2,) * 5}]
     if V.sans_x(rows_x, [{"x": None}, {"x": (0.0,) * 5}]) != rows_x or \
@@ -699,6 +708,7 @@ def vk8(c: Ctx):
                   "Le pré-enregistrement 21 corrige la lecture des classes",
                   "Le pré-enregistrement 22 complète la règle « toutes les formations classées »",
                   "Le pré-enregistrement 23 corrige deux points trouvés en relecture",
+                  "Le pré-enregistrement 24 corrige le salaire lu à 24 mois",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -799,6 +809,10 @@ MUTANTS = [
      '}', {"VK7"}),
     ("v", "T3 alternative keeps the 30-month replacements",
      '        pred_e1, pred_sal = rec["alt24"].get("pred_e1"), rec["alt24"].get("pred_sal")\n', "", {"VK1"}),
+    ("v", "alternative salary always unpublished", '"sal_pub": bool(sal_pub and sal is not None),', '"sal_pub": False,', {"VK7"}),
+    ("v", "alternative keeps the 30-month salary",
+     'e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)',
+     'e1, sal = rec["alt24"]["e1"], rec["alt24"]["sal"] if rec["alt24"]["sal"] is not None else sal', {"VK1"}),
     ("v", "ladder level C never read", 'ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}',
      'ECHELLE_LUE = {"E": "réduite", "D": "faible"}', {"VK1"}),
     ("v", "forecast target keeps its last cell's composition", '"x": (xs or {}).get((source, u, year))}', '}', {"VK7"}),
