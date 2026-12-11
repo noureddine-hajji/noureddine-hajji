@@ -1006,7 +1006,9 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
     from suptracker import success as SU
     for d in r["insersup"]:
         if d["type"] == T_MASTER and d["diplome"] != "all":
-            masters.setdefault((d["pid"], PA.MASTER_DISCIPLINE.get(SU.fold(d["discipli_lib"] or ""))), {})[d["unite"]] = d
+            # v25: every promotion of a master unit is kept (its fallback weight is read at the promotion classified)
+            masters.setdefault((d["pid"], PA.MASTER_DISCIPLINE.get(SU.fold(d["discipli_lib"] or ""))), {}).setdefault(
+                d["unite"], {})[d["t"]] = d
     type_last = {}
     for c in models["cells_e1"]:
         k = (c["type"], c["h"])
@@ -1084,10 +1086,10 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
                         eL = draws_of(me1, spec[u], t, h)
                         rL, pubL = sal_ratio(spec[u], t, h, T_LICENCE)
                         me, mr, mw, mrw = 0.0, 0.0, 0.0, 0.0
-                        for mu, md in sorted(masters.get((pid, disc), {}).items()):
+                        for mu, mrows in sorted(masters.get((pid, disc), {}).items()):
                             if mu not in spec:
                                 continue
-                            w = mweights.get((pid, disc, LM.key(md["libelle"]))) or md.get(f"nb_sortants_{h}") or 1.0
+                            w = master_weight(mweights, pid, disc, mrows, t, h)
                             me = me + w * draws_of(me1, spec[mu], t, h)
                             mw += w
                             rr, _ = sal_ratio(spec[mu], t, h, T_MASTER)
@@ -1158,6 +1160,14 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
 # (A is never read here: a formation with its own figure has its cell; C comes last only because E and D are read first by
 # the ladder itself, one level per formation).
 ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}
+
+
+def master_weight(mweights: dict, pid, disc, mrows: dict, t: int, h: int) -> float:
+    """v16, v25: a licence's master weighs its MonMaster admits, else its leavers at horizon h of the promotion t classified
+    (as in the profiles), else 1. mrows = {promotion: InserSup row} of that master unit; the label is the latest row's."""
+    from suptracker import licence_master as LM
+    lib = mrows[max(mrows)]["libelle"]
+    return mweights.get((pid, disc, LM.key(lib))) or (mrows.get(t) or {}).get(f"nb_sortants_{h}") or 1.0
 
 
 def bts_pub(hh: dict, t: int) -> bool:
@@ -1472,7 +1482,7 @@ def build_models(con, src: Path) -> dict:
 
 
 # The pre-registration whose rules the classes follow: a rule change makes the stored classes stale, like a data change
-REGLES_CLASSES = "v24"
+REGLES_CLASSES = "v25"
 
 
 def inputs_digest(con, src: Path) -> str:

@@ -102,7 +102,8 @@ def vk1(c: Ctx):
                       ('c["t"] < min(y[s] for y in V.RETRO for s in V.HORIZONS)', "the MDE reads the target promotions")):
         if need not in sc:
             bad.append(f"v16_chaine.py allows {why}")
-    for need, why in (('e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)',
+    for need, why in (('w = master_weight(mweights, pid, disc, mrows, t, h)', "a licence's masters weighed at another promotion (v25)"),
+                      ('e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)',
                        "the 24-month alternative keeps the 30-month salary or its status (v24)"),
                       ('rec["alt24"] = alt_entry(a_e1, a_sal, predictive(T_LICENCE, me1, 24), a_pub)',
                        "a licence's alternative without its salary status (v24 1)"),
@@ -628,6 +629,13 @@ def vk7(c: Ctx):
     if lw["a"]["alt24"]["sal"] is None or len(lw["a"]["alt24"]["sal"]) != 7 or lw["a"]["alt24"]["sal_pub"] \
             or not np.all(lw["b"]["alt24"]["sal"] == 2.0) or not lw["b"]["alt24"]["sal_pub"]:
         bad.append("fill_salaries: a 24-month alternative without a salary is not drawn from N(1, sd), or a present one is touched")
+    # v25: Codex's example, leavers 90/10 in 2023 and 10/90 in 2024: a licence read at 2023 weighs 90 and 10
+    rows_m = {2023: {"libelle": "Master A", "nb_sortants_30": 90}, 2024: {"libelle": "Master A", "nb_sortants_30": 10}}
+    if V.master_weight({}, "p", "d", rows_m, 2023, 30) != 90 or V.master_weight({}, "p", "d", rows_m, 2024, 30) != 10 \
+            or V.master_weight({}, "p", "d", rows_m, 2022, 30) != 1.0 \
+            or V.master_weight({("p", "d", __import__("suptracker.licence_master", fromlist=["key"]).key("Master A")): 7},
+                               "p", "d", rows_m, 2023, 30) != 7:
+        bad.append("master_weight: the fallback is not the leavers of the promotion classified (v25)")
     # v20 1: a composition is read only where the fitted cells identify it
     rows_x = [{"t": 2024, "x": (0.1,) * 5}, {"t": 2025, "x": (0.2,) * 5}]
     if V.sans_x(rows_x, [{"x": None}, {"x": (0.0,) * 5}]) != rows_x or \
@@ -717,6 +725,7 @@ def vk8(c: Ctx):
                   "Le pré-enregistrement 22 complète la règle « toutes les formations classées »",
                   "Le pré-enregistrement 23 corrige deux points trouvés en relecture",
                   "Le pré-enregistrement 24 corrige le salaire lu à 24 mois",
+                  "Le pré-enregistrement 25 corrige le poids d'un master",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -822,6 +831,8 @@ MUTANTS = [
      'e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)',
      'e1, sal = rec["alt24"]["e1"], rec["alt24"]["sal"] if rec["alt24"]["sal"] is not None else sal', {"VK1"}),
     ("v", "alternative salary never drawn", '            a["sal"], a["sal_pub"] = rng_alt.normal(1.0, sd, len(a["e1"])), False', "            pass", {"VK7"}),
+    ("v", "master fallback at the latest promotion", '(mrows.get(t) or {}).get(f"nb_sortants_{h}")',
+     'mrows[max(mrows)].get(f"nb_sortants_{h}")', {"VK7"}),
     ("v", "ladder level C never read", 'ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}',
      'ECHELLE_LUE = {"E": "réduite", "D": "faible"}', {"VK1"}),
     ("v", "forecast target keeps its last cell's composition", '"x": (xs or {}).get((source, u, year))}', '}', {"VK7"}),
