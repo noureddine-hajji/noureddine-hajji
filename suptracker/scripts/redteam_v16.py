@@ -620,6 +620,14 @@ def vk7(c: Ctx):
     if V.alt_entry("e", "s", None, True)["sal_pub"] is not True or V.alt_entry("e", "s", None)["sal_pub"] is not False \
             or V.alt_entry("e", None, None, True)["sal_pub"] is not False:
         bad.append("alt_entry: the alternative's salary status is not its own (v24 1)")
+    lw = {"a": {"src": 1, "echelle": "30", "h": 30, "e1": np.zeros(7), "sal": None,
+                "alt24": {"e1": np.zeros(7), "sal": None, "sal_pub": True}},
+          "b": {"src": 1, "echelle": "30", "h": 30, "e1": np.zeros(7), "sal": np.ones(7), "sal_pub": True,
+                "alt24": {"e1": np.zeros(7), "sal": np.full(7, 2.0), "sal_pub": True}}}
+    V.fill_salaries(lw)
+    if lw["a"]["alt24"]["sal"] is None or len(lw["a"]["alt24"]["sal"]) != 7 or lw["a"]["alt24"]["sal_pub"] \
+            or not np.all(lw["b"]["alt24"]["sal"] == 2.0) or not lw["b"]["alt24"]["sal_pub"]:
+        bad.append("fill_salaries: a 24-month alternative without a salary is not drawn from N(1, sd), or a present one is touched")
     # v20 1: a composition is read only where the fitted cells identify it
     rows_x = [{"t": 2024, "x": (0.1,) * 5}, {"t": 2025, "x": (0.2,) * 5}]
     if V.sans_x(rows_x, [{"x": None}, {"x": (0.0,) * 5}]) != rows_x or \
@@ -813,6 +821,7 @@ MUTANTS = [
     ("v", "alternative keeps the 30-month salary",
      'e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)',
      'e1, sal = rec["alt24"]["e1"], rec["alt24"]["sal"] if rec["alt24"]["sal"] is not None else sal', {"VK1"}),
+    ("v", "alternative salary never drawn", '            a["sal"], a["sal_pub"] = rng_alt.normal(1.0, sd, len(a["e1"])), False', "            pass", {"VK7"}),
     ("v", "ladder level C never read", 'ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}',
      'ECHELLE_LUE = {"E": "réduite", "D": "faible"}', {"VK1"}),
     ("v", "forecast target keeps its last cell's composition", '"x": (xs or {}).get((source, u, year))}', '}', {"VK7"}),

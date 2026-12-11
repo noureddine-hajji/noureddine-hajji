@@ -1342,6 +1342,13 @@ def fill_salaries(laws: dict, seed: int = GRAINE) -> float:
         r = laws[cod]
         if r.get("src") and r.get("echelle") != "bts" and r.get("sal") is None:
             r["sal"], r["sal_pub"] = rng.normal(1.0, sd, len(r["e1"])), False
+    # v24 2: the 24-month alternative without a salary reads the same N(1, sd) law, drawn here so T3 reuses common draws (its
+    # own stream: the main records' draws above never move)
+    rng_alt = np.random.default_rng([seed, 2])
+    for cod in sorted(laws):
+        a = laws[cod].get("alt24")
+        if a and a.get("sal") is None:
+            a["sal"], a["sal_pub"] = rng_alt.normal(1.0, sd, len(a["e1"])), False
     return sd
 
 
