@@ -336,7 +336,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "la clé des cellules InserSup avec l'UAI et les précisions de calcul de la version 16, avant tout calcul"),
                      ("18", "11 décembre 2026", "docs/robustesse/preenregistrement-v18.md",
                       "2eb6ced8c58c7b97bd47efa9c13a48781a26f4490d5a34e441277c6cba746865",
-                      "le salaire à 12 et 18 mois lu sur les promotions 2020 à 2022 (choix du propriétaire) et le centre du niveau D"))
+                      "le salaire à 12 et 18 mois lu sur les promotions 2020 à 2022 (choix du propriétaire) et le centre du niveau D"),
+                     ("19", "11 décembre 2026", "docs/robustesse/preenregistrement-v19.md",
+                      "9834f184630d6d888db7a658c7ccf34172b724ba30ae90933bd77e223ca4547b",
+                      "trois corrections de la chaîne rm16 trouvées en relecture : chaque promotion dans les profils, la loi du BTS en apprentissage, l'empreinte des entrées"))
 
 
 def _ordered(d: dict | None) -> list:
