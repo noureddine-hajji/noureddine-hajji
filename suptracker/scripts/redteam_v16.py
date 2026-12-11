@@ -50,6 +50,7 @@ SRC = {"v": ROOT / "suptracker" / "robustesse_v16.py", "mr": ROOT / "suptracker"
        "build": ROOT / "suptracker" / "build.py", "sc": ROOT / "scripts" / "v16_chaine.py"}
 DOC16 = ROOT / "docs" / "robustesse" / "preenregistrement-v16.md"
 DOC17 = ROOT / "docs" / "robustesse" / "preenregistrement-v17.md"
+DOC18 = ROOT / "docs" / "robustesse" / "preenregistrement-v18.md"
 CHECKS = []
 text = RT12.text
 
@@ -124,6 +125,7 @@ def vk2(c: Ctx):
             "JUGES": {"insersup": (6, 12, 18), "inserjeunes": (6, 12)}, "E1_JUGE": {"promo": 2023, "h": 30},
             "NM_TOL": 1e-6, "NM_MAX": 2000, "NM_START": (0.3, 0.3, 0.8, 0.8, 0.3), "T3_REF_CLES": ("poids", "correspondances"),
             "SEUIL_SUBSTITUT": {"Bachelor universitaire de technologie": "Licence professionnelle"},
+            "PROMOS_SALAIRE_COURT": (2020, 2021, 2022), "H_SALAIRE_COURT": (12, 18),
             "CLASSES": ("Très exposée", "Plus exposée", "Dans la moyenne", "Robuste", "Très robuste")}
     for k, v in want.items():
         if getattr(V, k) != v:
@@ -138,9 +140,15 @@ def vk2(c: Ctx):
               "`poids` et `correspondances`", "s'ajoute"):
         if s not in d17:
             bad.append(f"v17 no longer says {s!r}")
-    row = [r for r in c.MR.PREENREGISTREMENT if r[0] == "17"]
-    if not row or row[0][2] != "docs/robustesse/preenregistrement-v17.md" or row[0][3] != hashlib.sha256(DOC17.read_bytes()).hexdigest():
-        bad.append("v17's published digest is not the file's")
+    d18 = " ".join(DOC18.read_text().split())
+    for s in ("promotions **2020, 2021 et 2022**", "**12 et 18 mois seulement**", "(bas + haut) / 2", "écart au cahier des charges",
+              "« Prendre 2020-2022 »", "2 708 formations sur 2 708", "s'ajoute"):
+        if s not in d18:
+            bad.append(f"v18 no longer says {s!r}")
+    for v, doc in (("17", DOC17), ("18", DOC18)):
+        row = [r for r in c.MR.PREENREGISTREMENT if r[0] == v]
+        if not row or row[0][2] != f"docs/robustesse/preenregistrement-v{v}.md" or row[0][3] != hashlib.sha256(doc.read_bytes()).hexdigest():
+            bad.append(f"v{v}'s published digest is not the file's")
     return not bad, "; ".join(bad) or "every constant is the texts'; v17's digest published"
 
 
@@ -448,6 +456,17 @@ def vk7(c: Ctx):
         bad.append(f"threshold not the middle of three in 2021 euros: {th.get(('Licence professionnelle', 30))} vs {own}")
     if th.get(("Bachelor universitaire de technologie", 30)) != th.get(("Licence professionnelle", 30)):
         bad.append("the BUT does not take the licence professionnelle's threshold")
+    # v18 1: at 12 and 18 months the threshold reads 2020-2022 (2019 « nd »); at 30 a 2022 row is never read
+    ann2 = {2021: 100.0, 2022: 104.0, 2023: 108.0, 2024: 110.0}
+    r2 = {"insersup": [{"pid": "all", "diplome": "all", "sect": "all", "type": "Master LMD", "t": t, "salaire_q2_18": q,
+                        "salaire_q2_30": q} for t, q in ((2019, None), (2020, 2000.0), (2021, 2100.0), (2022, 2300.0))]}
+    th2 = V.thresholds(r2, ann2)
+    own18 = sorted([2000.0 * 100 / 104, 2100.0 * 100 / 108, 2300.0 * 100 / 110])[1]
+    if abs(th2.get(("Master LMD", 18), -1) - own18) > 1e-9 or ("Master LMD", 30) in th2:
+        bad.append(f"v18 thresholds wrong: 18 months {th2.get(('Master LMD', 18))} vs {own18}; 30 months {th2.get(('Master LMD', 30))}")
+    m_, s_ = V.echelle_loi({"bas": 20.0, "haut": 60.0, "e1": None})
+    if abs(m_ - 40.0) > 1e-12 or abs(s_ - 20.0 / 1.645) > 1e-12:
+        bad.append(f"ladder law wrong: ({m_}, {s_})")
     if abs(V._mix(60.0, 80.0, 30, 10) - 65.0) > 1e-12 or V._mix(60.0, None, 30, 10) != 60.0 or V._mix(60.0, 80.0, 30, None) != 60.0:
         bad.append("licence mixture wrong")
     seen = []
@@ -592,6 +611,10 @@ MUTANTS = [
     ("v", "veto off", "            veto |= x < b - v", "            pass", {"VK6"}),
     ("v", "optimistic assignment", "    for hgt in range(3, -1, -1):", "    for hgt in range(0, 4):", {"VK6"}),
     ("v", "p not halved", "        p = min(2 * q0, v / 2)", "        p = 2 * q0", {"VK6"}),
+    ("v", "short-horizon salary on 2019-2021", "    return PROMOS_SALAIRE_COURT if h in H_SALAIRE_COURT else PROMOS_PROFILS",
+     "    return PROMOS_PROFILS", {"VK7"}),
+    ("v", "ladder centre = low bound", '    return (e["haut"] + e["bas"]) / 2.0, ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z',
+     '    return e["bas"], ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z', {"VK7"}),
     ("v", "70 % -> 60 %", "SEUIL_SEUL = 0.70", "SEUIL_SEUL = 0.60", {"VK2", "VK7"}),
     ("v", "tie to the lower", "    return int(len(cnt) - np.argmax(cnt[::-1]))", "    return int(np.argmax(cnt) + 1)", {"VK7"}),
     ("v", "threshold = mean of three", "            out[k] = sorted(v)[1]", "            out[k] = sum(v) / 3", {"VK7"}),

@@ -87,6 +87,8 @@ SEUIL_SEUL = 0.70
 Q_E1, Q_SAL = 2.0, 0.02
 CENTILES = (0.10, 0.30, 0.70, 0.90)
 PROMOS_PROFILS = (2019, 2020, 2021)
+PROMOS_SALAIRE_COURT = (2020, 2021, 2022)            # v18 1: salary at 12 and 18 months, 2019 being « nd » there
+H_SALAIRE_COURT = (12, 18)
 CLASSES = ("Très exposée", "Plus exposée", "Dans la moyenne", "Robuste", "Très robuste")
 CLASSE_PLAFOND = 3
 DEMI_LARGEUR_Z = 1.645                    # v16 6: a half-width read as a 90 % interval
@@ -685,20 +687,27 @@ def weighted_centile(values: list[float], weights: list[float], share: float) ->
     return pairs[-1][0]
 
 
+def promos_salaire(h: int) -> tuple:
+    """v18 1: the salary threshold and profiles read 2020-2022 at 12 and 18 months (2019 is « nd » there), else 2019-2021."""
+    return PROMOS_SALAIRE_COURT if h in H_SALAIRE_COURT else PROMOS_PROFILS
+
+
 def thresholds(r: dict, annual: dict) -> dict:
-    """v17 2.5: {(type, h): middle of the three national medians 2019-2021 in 2021 euros}."""
+    """v17 2.5 and v18 1: {(type, h): middle of the three national medians in 2021 euros}."""
     out: dict = {}
     nat: dict = {}
     for d in r["insersup"]:
-        if d["pid"] != "all" or d["diplome"] != "all" or d["sect"] != "all" or d["t"] not in PROMOS_PROFILS:
+        if d["pid"] != "all" or d["diplome"] != "all" or d["sect"] != "all":
             continue
         for h in HORIZONS["insersup"]:
+            if d["t"] not in promos_salaire(h):
+                continue
             q2 = d.get(f"salaire_q2_{h}")
             v = en_2021(q2, d["t"], annual) if q2 else None
             if v:
                 nat.setdefault((d["type"], h), []).append(v)
     for k, v in nat.items():
-        if len(v) == len(PROMOS_PROFILS):
+        if len(v) == len(promos_salaire(k[1])):
             out[k] = sorted(v)[1]
     for typ, sub in SEUIL_SUBSTITUT.items():
         for h in HORIZONS["insersup"]:
@@ -754,15 +763,21 @@ def profils(r: dict, inp: dict, annual: dict, mweights: dict) -> dict:
             masters.setdefault((d["pid"], disc_of[d["discipli_lib"]]), []).append(d)
     obs = observed_units(inp)
     vals: dict = {}
+    vals_s: dict = {}
 
-    def add(key, h, e1, ratio, w):
-        if w:
-            vals.setdefault(h, {}).setdefault(key, (e1, ratio, w))
+    def add(key, h, t, e1, ratio, w):
+        # v17 2.8: a cell counts once (its first promotion with a value); v18 1: E1 and the salary read their own promotions
+        if not w:
+            return
+        if t in PROMOS_PROFILS and e1 is not None:
+            vals.setdefault(h, {}).setdefault(key, (e1, w))
+        if t in promos_salaire(h) and ratio is not None:
+            vals_s.setdefault(h, {}).setdefault(key, (ratio, w))
 
     for cod, u in sorted(obs.items()):
         if u["kind"] == "bts":
             continue
-        for t in PROMOS_PROFILS:
+        for t in sorted(set(PROMOS_PROFILS) | set(PROMOS_SALAIRE_COURT)):
             for h in H_PROFILS:
                 if u["kind"] == "licence":
                     L = [d for d in r["insersup"] if d["pid"] == u["pid"] and d["type"] == T_LICENCE and d["diplome"] == "all"
@@ -773,7 +788,7 @@ def profils(r: dict, inp: dict, annual: dict, mweights: dict) -> dict:
                     s, c = d.get(f"nb_sortants_{h}"), d.get(f"nb_poursuivants_{h}")
                     el = e1_of(d.get(f"tx_sortants_en_emploi_sal_fr_{h}"), d.get(f"tx_sortants_en_emploi_stable_{h}"),
                                d.get(f"tx_sortants_en_emploi_non_sal_{h}"))
-                    if el is None or not s:
+                    if not s:
                         continue
                     rl = _ratio(d, h, t, annual, seuils)
                     me, mr, mw, rw = 0.0, 0.0, 0.0, 0.0
@@ -792,7 +807,7 @@ def profils(r: dict, inp: dict, annual: dict, mweights: dict) -> dict:
                             mr += w * rm_; rw += w
                     e1 = _mix(el, me / mw if mw else None, s, c)
                     ra = _mix(rl, mr / rw if rw else None, s, c) if rl is not None else None
-                    add(("L", u["pid"], u["disc"]), h, e1, ra, s)
+                    add(("L", u["pid"], u["disc"]), h, t, e1, ra, s)
                 else:
                     ln = by_line.get((u["pid"], u["type"], u["diplome"], u["libelle"], u["uai"])) or []
                     d = [x for x in ln if x["t"] == t]
@@ -802,14 +817,13 @@ def profils(r: dict, inp: dict, annual: dict, mweights: dict) -> dict:
                     e1 = e1_of(d.get(f"tx_sortants_en_emploi_sal_fr_{h}"), d.get(f"tx_sortants_en_emploi_stable_{h}"),
                                d.get(f"tx_sortants_en_emploi_non_sal_{h}"))
                     n = d.get(f"nb_sortants_{h}")
-                    if e1 is None or not n:
+                    if not n:
                         continue
-                    add(("U", d["unite"]), h, e1, _ratio(d, h, t, annual, seuils), n)
+                    add(("U", d["unite"]), h, t, e1, _ratio(d, h, t, annual, seuils), n)
     prof = {}
     for h in H_PROFILS:
-        v = list(vals.get(h, {}).values())
-        e = [(x[0], x[2]) for x in v]
-        s_ = [(x[1], x[2]) for x in v if x[1] is not None]
+        e = list(vals.get(h, {}).values())
+        s_ = list(vals_s.get(h, {}).values())
         if not e:
             continue
         prof[str(h)] = {"e1": [round(weighted_centile([a for a, _ in e], [b for _, b in e], c), 4) for c in CENTILES],
@@ -817,7 +831,9 @@ def profils(r: dict, inp: dict, annual: dict, mweights: dict) -> dict:
                         if s_ else None, "valeurs": len(e), "valeurs_salaire": len(s_)}
     bts = [d.get("taux_emploi_24") for d in r["inserjeunes"] if d["t"] in PROMOS_PROFILS and d.get("taux_emploi_24") is not None]
     prof_bts = {"e1": [round(weighted_centile(bts, [1.0] * len(bts), c), 4) for c in CENTILES], "valeurs": len(bts), "h": 24}
-    return {"version": VERSION, "promotions": list(PROMOS_PROFILS), "centiles": list(CENTILES), "profils": prof, "bts": prof_bts,
+    return {"version": VERSION, "promotions": list(PROMOS_PROFILS),
+            "promotions_salaire": {str(h): list(promos_salaire(h)) for h in H_PROFILS},
+            "centiles": list(CENTILES), "profils": prof, "bts": prof_bts,
             "seuils_salaire": {f"{t}|{h}": round(v, 2) for (t, h), v in sorted(seuils.items())},
             "ipc": {str(y): round(v, 4) for y, v in sorted(annual.items())}}
 
@@ -1069,14 +1085,20 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
                 continue
         # source 3: the ladder's level E, else D (v16 6, v17 2.9)
         e = ech.get(cod) or ech.get(str(cod))
-        if e and e.get("niveau") in ("E", "D") and e.get("e1") is not None and e.get("bas") is not None:
-            sd = ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z
-            rec.update(src=3, niveau=e["niveau"], echelle="30", h=30, e1=np.clip(rng.normal(e["e1"], sd, n), 0, 100),
+        if e and e.get("niveau") in ("E", "D") and e.get("bas") is not None and e.get("haut") is not None:
+            centre, sd = echelle_loi(e)
+            rec.update(src=3, niveau=e["niveau"], echelle="30", h=30, e1=np.clip(rng.normal(centre, sd, n), 0, 100),
                        e1_pub=False, sal=None, sal_pub=False, confiance="réduite" if e["niveau"] == "E" else "faible")
         else:
             rec.update(src=None, raison="aucune source")
         out[cod] = rec
     return out
+
+
+def echelle_loi(e: dict) -> tuple[float, float]:
+    """v16 6, v17 2.9, v18 2: a ladder figure's normal law: centre = middle of [bas, haut] (= its figure wherever it has one),
+    sd = half-width / 1.645."""
+    return (e["haut"] + e["bas"]) / 2.0, ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z
 
 
 def cap_needed(draws, b: list[float]) -> bool:
