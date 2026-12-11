@@ -86,6 +86,7 @@
  "tests/test_prevision.py": 430,
  "tests/test_prive.py": 12,
  "tests/test_probe.py": 0,
+ "tests/test_profil.py": 8,
  "tests/test_projet.py": 47,
  "tests/test_public.py": 222,
  "tests/test_rapports.py": 416,
