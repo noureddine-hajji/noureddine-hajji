@@ -345,7 +345,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "la composition des admis dans le modèle du test T4 : prévisions de la promotion 2025 gelées une seconde fois"),
                      ("21", "11 décembre 2026", "docs/robustesse/preenregistrement-v21.md",
                       "ed7a8317d74956046ac9049061dd7e8a7f1a431da2fc47ac7d08eab5d5f8c868",
-                      "la promotion lue pour la composition et le salaire des classes (trois corrections trouvées en relecture)"))
+                      "la promotion lue pour la composition et le salaire des classes (trois corrections trouvées en relecture)"),
+                     ("22", "11 décembre 2026", "docs/robustesse/preenregistrement-v22.md",
+                      "ff9663b8c4cefc9abf8a6087704bf3a99e385b07af3c18ad9563d086049b953e",
+                      "le niveau C de l'échelle de confiance, dernier recours de la chaîne rm16 : toutes les formations classées"))
 
 
 def _ordered(d: dict | None) -> list:
