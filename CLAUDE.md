@@ -1356,9 +1356,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   composition and the salary at the promotion read (`spec_at`, `types_salaire`, `sal_publie`). v22 (owner's 100 % rule): no own cell
   and no covered type = the ladder E, then D, then C last (`ECHELLE_LUE`). v23 (Codex): an extrapolated BTS is not published
   (`bts_pub`); T3 replacements at the classified horizon (`alt_entry`). v24 (Codex): the 24-month alternative keeps its own salary
-  status; no 24-month salary = N(1, sd), never the 30-month draws. Measured: T4 retro « réussi » (+7.2 % on 2023), 14,252 of 14,252
-  classed, T3 NOT passed (81.1 % same class / 4.70 % two apart): the gate stays closed. Red team `redteam_v16.py` (VK1-VK10,
-  42 mutants).
+  status; no 24-month salary = N(1, sd), never the 30-month draws. v25 (Codex): a master's fallback weight = its leavers of the
+  promotion classified (`master_weight`). Measured: T4 retro « réussi » (+7.2 % on 2023), 14,252 of 14,252 classed, T3 NOT passed
+  (81.4 % same class / 4.67 % two apart): the gate stays closed. Red team `redteam_v16.py` (VK1-VK10, 44 mutants).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank

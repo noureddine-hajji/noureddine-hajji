@@ -4798,16 +4798,18 @@ calculation). Nothing a student reads changes; only the method page prints it (r
   (an engineering school's Bac + 4 bachelor) is classed. **Pre-registration v23** (code review): a BTS whose 24-month rate is
   extrapolated is not published (`bts_pub`, the cap applies); T3's replacement laws are read at the classified horizon, the
   24-month alternative with its own (`alt_entry`). **Pre-registration v24** (code review): that alternative keeps its own salary
-  status, and a missing 24-month salary reads N(1, σ), never the 30-month draws. All declared as written after reading the results.
+  status, and a missing 24-month salary reads N(1, σ), never the 30-month draws. **Pre-registration v25** (code review): a
+  licence's master without MonMaster admits weighs its leavers of the promotion classified (`master_weight`), as in the profiles.
+  All declared as written after reading the results.
 - **Results (2026-12-11)**: profiles frozen (`profils-v19.json`, 1,188 values per horizon; E1 at 30 months 32.7 / 43.2 / 59.4 / 71.6
   points; BTS at 24 months 52 / 62 / 76 / 85);
   MDE 2.76 % (the test can decide); retrospective T4 « réussi » (+7.2 % over the last published rate on promotion 2023, 5th
-  percentile +4.9 %; +10.0 % on 2024); promotion 2025 forecasts frozen (27,519 cells); every formation classed under v24
-  (14,252, 100 % of the admits; 3,358 with one class, 5,804 capped); **T3 not passed** (81.1 % keep their class for 90 % required, 4.70 %
+  percentile +4.9 %; +10.0 % on 2024); promotion 2025 forecasts frozen (27,519 cells); every formation classed under v25
+  (14,252, 100 % of the admits; 3,387 with one class, 5,804 capped); **T3 not passed** (81.4 % keep their class for 90 % required, 4.67 %
   move two classes for 1 % at most), so the gate to version 2 stays closed.
 - Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs the three texts, crafted staging and price files, the model by
   a dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, a whole T3 perturbation, page sentences,
-  real-data reproduction, 42 mutants).
+  real-data reproduction, 44 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
