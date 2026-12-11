@@ -1166,7 +1166,7 @@ def echelle14_html() -> str:
     if not r:
         return ""
     out = ["<h3>Les prépas et le BPJEPS : l'échelle, version 14</h3>",
-           "<p>Le pré-enregistrement 14 a été écrit après avoir vu les sources et un premier calcul. Il est donc exploratoire. "
+           "<p>Le pré-enregistrement 14 a été écrit après avoir vu les sources et un premier calcul. Cette version est donc exploratoire. "
            "Les échelles des versions 12 et 13 restent calculées et publiées telles quelles. Rien de ce que lit un élève ne "
            "change.</p>"]
     if r.get("absent"):

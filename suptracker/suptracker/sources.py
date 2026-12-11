@@ -325,7 +325,7 @@ SOURCES = (
      "role": "contexte seulement : ce n'est pas l'édition de 2015, elle ne peut pas servir d'origine au test rétrospectif T1-p ; le fichier skills_forecast_-_france_2025.pdf est le même document (même empreinte SHA-256) sous son nom officiel",
      "licence": "publication publique (source citée)", "url": "https://www.cedefop.europa.eu/en/tools/skills-forecast"},
     # pre-registration v14 (owner upload, December 2026): where the prépa students are four years later (SIES) and the BPJEPS
-    # insertion survey (INJEP), read in data/sources/epoque/ by robustesse_echelle14; the others were read and set aside (said).
+    # insertion survey (INJEP), read in data/sources/epoque/ by the v14 ladder; the others were read and set aside (said).
     {"key": "sies_devenir_cpge_2025", "title": "SIES, notes d'information 2025-10, 2025-11 et 2025-14 : où sont, quatre ans après, les étudiants entrés en prépa littéraire, scientifique ou économique en 2019 (notes et classeurs « tableaux et graphiques »)",
      "producer": "Ministère de l'Enseignement supérieur (SIES)", "access": "owner_upload",
      "granularity": "voie de prépa (MPSI, PCSI, ECE, A/L, …) × établissement d'inscription quatre ans après, France", "keys": ("voie de prépa",),
