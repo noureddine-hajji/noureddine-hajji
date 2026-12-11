@@ -556,7 +556,9 @@ const [base, codBg, codBt] = process.argv.slice(2);
     const c = await b.newContext(opts);
     if (prof) await c.addInitScript((p) => localStorage.setItem("profile", JSON.stringify(p)), prof);
     const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto(base + "/#/f/" + cod); await p.waitForTimeout(4000);
+    await p.goto(base + "/#/f/" + cod);
+    await p.waitForFunction(() => { const t = [...document.querySelectorAll(".summary .sum-tile")];
+      const x = t.find((y) => /Pour votre profil/.test(y.textContent)); return x && !/…/.test(x.textContent); }, null, { timeout: 90000 }).catch(() => {});
     out[name] = await p.evaluate(() => {
       const t = [...document.querySelectorAll(".summary .sum-tile")];
       const prof = t.find((x) => /Pour votre profil/.test(x.textContent));
@@ -611,7 +613,7 @@ def z5(c: Ctx):
         bad.append(("bac techno unsourced", bt))
     if o["phone-none"]["n"] != 4 or "créez votre profil" not in (o["phone-none"]["profil"] or ""):
         bad.append(("no profile", o["phone-none"]))
-    if any(v["hscroll"] for v in o.values()) or any(not (v["first"] or "").startswith("Taux d'accès") for v in o.values()):
+    if any(v["hscroll"] for v in o.values()) or any(not (v.get("first") or "").startswith("Taux d'accès") for v in o.values()):
         bad.append("scroll or official rate not first")
     return not bad, f"{len(bad)} problems {bad[:3]}; {o}"
 
