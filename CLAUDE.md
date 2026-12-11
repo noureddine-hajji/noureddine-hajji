@@ -1328,6 +1328,16 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (confirmatory, 21 MB, `EMPREINTE_PREVISIONS`, out of the Vercel bundle, judged with seed 2028 when promotion 2025 is published).
   The build estimates nothing; the method page reads the files. Gap said: a lycée BTS's « NSF » digits 4-6 of MEFSTAT11 are not
   the NSF group (7-9). `vercel_ignore.sh` reads the deployed commit's ignore rules. Red team `redteam_t4.py` (IT1-IT9).
+- **Pre-registration v16, frozen (owner, 2026-12-11: « suit tout le cahier des charges », CDC revision 125; prépas kept).** Only the
+  document is frozen (`docs/robustesse/preenregistrement-v16.md`, digest in `PREENREGISTREMENT`); the rm16 chain comes next, in shadow.
+  It fixes: one common scale (every filière but BTS, which keep their own 24-month scale); corrected 3.6 formulas (persistent
+  formation effect, AR(1) across horizons and promotions, licence weighted by the share going on to a master); version 1 of the
+  classement = emploi stable 0.60 + salary ratio 0.40 (threshold frozen in constant 2021 euros through the owner's Insee IPC upload
+  `data/sources/epoque/serie_011814612_rev_11122026.zip`, register `insee_ipc_2025`), λ 0.67, a class alone from 70 %; EVERY
+  formation classed (own cell, else the covered type's predictive law, else the ladder's level E then D, confidence said; a gap
+  to CDC 2.2 decided by the owner, in its journal des écarts); the InserSup unit key gains the region (v15's 300 ambiguous units);
+  priors tied to a source or declared conventional, three blocking prior predictive checks; the gate to version 2 (coverage
+  >= 60 %, T4 on promotion 2023, T3) and the two-year withdrawal rule.
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank
