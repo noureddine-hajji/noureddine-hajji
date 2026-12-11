@@ -1132,7 +1132,8 @@ def classify(rec: dict, prof: dict, sd_sal: float, rng, k: int | None = None, w:
         if rec.get("pred_sal") is not None:
             sal, pub_sal = rec["pred_sal"], False
     if sans_sal:
-        sal, pub_sal = rec.get("pred_sal"), False
+        # v17 2.10: the salary is replaced by its predictive law; a type without one already reads the N(1, sd) law (v16 6)
+        sal, pub_sal = (rec["pred_sal"] if rec.get("pred_sal") is not None else sal), False
     p = prof["profils"].get(ech)
     if p is None or p.get("salaire") is None:
         return None, False

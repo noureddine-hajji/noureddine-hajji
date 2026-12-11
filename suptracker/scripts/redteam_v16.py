@@ -488,6 +488,27 @@ def vk7(c: Ctx):
     d = np.array(seen)
     if len(d) < 4000 or abs(d.std() / d.mean() - 0.25) > 0.02 or abs(d.mean() - V.POIDS[0]) > 0.01:
         bad.append(f"T3 weights: CV of the largest {d.std() / max(d.mean(), 1e-9):.3f}, mean {d.mean():.3f} (want 25 %, 0.60)")
+    # one whole T3 perturbation on every kind of formation (own cell, predictive law, ladder without salary law, BTS), seeded
+    rg = np.random.default_rng(4)
+    prof = {"profils": {"30": {"e1": [30.0, 42.0, 58.0, 69.0], "salaire": [0.88, 0.95, 1.03, 1.10]}},
+            "bts": {"e1": [52.0, 62.0, 76.0, 85.0]}}
+    def law(**k):
+        base = {"echelle": "30", "e1": rg.normal(55, 3, 600), "e1_pub": True, "sal": rg.normal(1.0, 0.05, 600), "sal_pub": True}
+        base.update(k)
+        return base
+    laws = {"own": law(src=1, pred_e1=rg.normal(50, 5, 600), pred_sal=rg.normal(1.0, 0.1, 600)),
+            "pred": law(src=2, e1_pub=False, sal_pub=False, pred_e1=None, pred_sal=None),
+            "ladder": law(src=3, e1_pub=False, sal_pub=False),
+            "bts": {"src": 1, "echelle": "bts", "e1": rg.normal(70, 3, 600), "e1_pub": True, "pred_e1": rg.normal(68, 6, 600)}}
+    try:
+        V._G.update(laws=laws, prof=prof, ref={k: 3 for k in laws}, codes=sorted(laws), sd_sal=0.08)
+        outs = [V._t3_one(i) for i in range(40)]
+        if any(o[2] != len(laws) for o in outs):
+            bad.append(f"a T3 perturbation dropped formations: {sorted({o[2] for o in outs})}")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"a T3 perturbation fails: {type(e).__name__}: {e}")
+    finally:
+        V._G.clear()
     return not bad, "; ".join(bad) or "centile, display, ties, thresholds, mixture, Dirichlet"
 
 
@@ -615,6 +636,8 @@ MUTANTS = [
      "    return PROMOS_PROFILS", {"VK7"}),
     ("v", "ladder centre = low bound", '    return (e["haut"] + e["bas"]) / 2.0, ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z',
      '    return e["bas"], ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z', {"VK7"}),
+    ("v", "salary removal reads a missing law", '        sal, pub_sal = (rec["pred_sal"] if rec.get("pred_sal") is not None else sal), False',
+     '        sal, pub_sal = rec.get("pred_sal"), False', {"VK7"}),
     ("v", "70 % -> 60 %", "SEUIL_SEUL = 0.70", "SEUIL_SEUL = 0.60", {"VK2", "VK7"}),
     ("v", "tie to the lower", "    return int(len(cnt) - np.argmax(cnt[::-1]))", "    return int(np.argmax(cnt) + 1)", {"VK7"}),
     ("v", "threshold = mean of three", "            out[k] = sorted(v)[1]", "            out[k] = sum(v) / 3", {"VK7"}),
