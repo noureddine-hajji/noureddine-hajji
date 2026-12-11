@@ -27,7 +27,10 @@ git diff --no-renames --name-only -z "$prev" "$head" -- suptracker > "$changed" 
 [ -s "$changed" ] || skip "nothing under suptracker/ changed since ${prev:0:7}"
 
 # git's matcher on a scratch repository whose .gitignore is .vercelignore: paths are read from the repository root, as Vercel does
-git init -q "$repo" && cp suptracker/.vercelignore "$repo/.gitignore" || build "cannot prepare the matcher"
+# the rules of the commit being deployed (= the working tree on Vercel and in the workflow; the red team replays past heads)
+git init -q "$repo" || build "cannot prepare the matcher"
+git show "$head:suptracker/.vercelignore" > "$repo/.gitignore" 2>/dev/null || cp suptracker/.vercelignore "$repo/.gitignore" \
+    || build "cannot prepare the matcher"
 # -v -n: one record of four NUL-separated fields per path; an empty first field = no pattern matched = the file is deployed
 git -C "$repo" check-ignore --no-index -z -v -n --stdin < "$changed" > "$kept"
 [ $? -le 1 ] || build "git check-ignore failed"

@@ -36,6 +36,8 @@ PREVISIONS_JSON = "docs/robustesse/t4-previsions-2025.json"
 EMPREINTE_EDM: str | None = "45643575508d41c8bb9de348479c3bf19236fa576e8451f81ddc0b2b5c9644aa"
 # SHA-256 of PREVISIONS_JSON, set in its own commit; the confirmatory judgement reads only this file
 EMPREINTE_PREVISIONS: str | None = "1e18a89f647630a44690dad9ef3fefba4f7494c8a0ee27e7c2bb716a58bf4dcd"
+# SHA-256 of the cells the three files were computed from (`empreinte_cellules`, warehouse of 11 December 2026)
+EMPREINTE_CELLULES: str | None = "d56a48bad76b55ff1b5826583de3e7473d7874e3539b84cd965cdb41368ee3a7"
 
 HORIZONS = {"insersup": (6, 12, 18), "inserjeunes": (6, 12)}
 SEUIL_SORTANTS = 20                       # v15 1: the ministry's diffusion threshold
@@ -522,6 +524,14 @@ def previsions(all_cells: list[dict]) -> dict:
     return {"version": VERSION, "visees": CONF, "graine": GRAINE, "quantiles": list(QUANTILES), "cellules": cells_out}
 
 
+def empreinte_cellules(all_cells: list[dict]) -> str:
+    """SHA-256 of the cells published before the confirmatory target (sorted, rounded): the red team reproduces the published
+    files only on the data they were computed on (a later revision of past rows by the ministry is then said, not failed)."""
+    rows = sorted((c["source"], c["unite"], c["t"], c["h"], round(c["p"], 4), c["n"]) for c in all_cells
+                  if c["t"] < CONF[c["source"]])
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()
+
+
 # --------------------------------------------------------------------------------------------------------- the files
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -535,9 +545,9 @@ def _load(root: Path, rel: str, expected: str | None) -> dict | None:
 
 
 def stored(root: Path | None = None) -> dict:
-    """What the method page reads: the three files, each only when its digest matches (an unpublished digest = absent)."""
+    """What the method page reads: the MDE and the retrospective result, each only when the MDE's digest matches (an unpublished
+    digest = absent). The frozen forecasts are 21 MB and stay out of the site's bundle: the page prints their digest only."""
     root = root or Path(__file__).resolve().parent.parent
     e = _load(root, EDM_JSON, EMPREINTE_EDM) if EMPREINTE_EDM else None
     r = _load(root, RESULTAT_JSON, None) if e else None
-    pv = _load(root, PREVISIONS_JSON, EMPREINTE_PREVISIONS) if EMPREINTE_PREVISIONS else None
-    return {"edm": e, "resultat": r, "previsions": {"visees": pv["visees"], "cellules": len(pv["cellules"])} if pv else None}
+    return {"edm": e, "resultat": r, "previsions": {"visees": CONF, "empreinte": EMPREINTE_PREVISIONS} if EMPREINTE_PREVISIONS else None}

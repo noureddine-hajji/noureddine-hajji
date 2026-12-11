@@ -19,3 +19,4 @@ requirements-pipeline.txt
 **/data/salaires/
 **/data/sources_brutes.duckdb
 **/data/aides/depot/
+**/docs/robustesse/t4-previsions-*.json
