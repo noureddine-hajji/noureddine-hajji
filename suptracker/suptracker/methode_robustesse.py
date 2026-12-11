@@ -354,7 +354,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "l'horizon lu pour un BTS extrapolé et pour les lois de remplacement du test T3 (deux corrections trouvées en relecture)"),
                      ("24", "11 décembre 2026", "docs/robustesse/preenregistrement-v24.md",
                       "cc86bf2ecc355d95e9a4bd9111ae693ef75d87ce948fcf2d587421b81685c9bc",
-                      "le salaire de l'alternative à 24 mois du test T3 : son propre statut, jamais celui de 30 mois"))
+                      "le salaire de l'alternative à 24 mois du test T3 : son propre statut, jamais celui de 30 mois"),
+                     ("25", "11 décembre 2026", "docs/robustesse/preenregistrement-v25.md",
+                      "745f851c6ad90f841276ed3adc0e590d8eab4c610da2ad237d32fa468475468d",
+                      "le poids de secours des masters d'une licence, lu à la promotion classée"))
 
 
 def _ordered(d: dict | None) -> list:
