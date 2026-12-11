@@ -76,8 +76,22 @@ class Ctx:
             self._cases = build_cases(self.con)
             # PR 2 (owner, 2026-12-11): the same pages with a rate published on the fiche for the profile's bac route (the
             # synthetic fixture has none): every order of « own line / fiche / total / estimate » is then exercised
-            self._cases += [({**d, "fiche_profil": {p["serie"]: {"taux": 57, "candidats": 61, "annee": d["record"]["session"]}}}, p)
-                            for d, p in self._cases[::4] if not d.get("fiche_profil")]
+            base = list(self._cases)
+            fp = lambda d, p: {p["serie"]: {"taux": 57, "candidats": 61, "annee": d["record"]["session"]}}  # noqa: E731
+            self._cases += [({**d, "fiche_profil": fp(d, p)}, p) for d, p in base if not d.get("fiche_profil")]
+            # ... the pages the real warehouse gives a fiche rate, WITHOUT it (the earlier order must still hold there)
+            self._cases += [({**d, "fiche_profil": None}, p) for d, p in base if d.get("fiche_profil")]
+            # ... and with every report line made strong (40 confirmed candidates, its rate kept) beside a fiche rate: the
+            # student's own line must win (the synthetic reports print small lines only)
+            import copy
+            for d, p in base:
+                rows = [x for b in ("bg", "bt", "bp") for x in (((d.get("rapport") or {}).get("doublettes") or {}).get(b) or [])]
+                if rows:
+                    d2 = copy.deepcopy(d)
+                    for b in ("bg", "bt", "bp"):
+                        for x in (d2["rapport"]["doublettes"].get(b) or []):
+                            x["confirmes"] = max(x.get("confirmes") or 0, 40)
+                    self._cases.append(({**d2, "fiche_profil": fp(d, p)}, p))
         return self._cases
 
 

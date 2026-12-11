@@ -568,6 +568,11 @@ def cj4(c: Ctx):
                 cases.append((d, {"serie": s, "mention": "ab", "statut": "terminale"}))
                 want.append((cod, s, fp["taux"], "fiche"))
                 d = {**d, "fiche_profil": None}
+            if b.get("source") == "fiche":
+                # the same page with a report total in place of the fiche's row (crafted): the total, then the masked rule
+                b = {"taux": 48.2, "source": "rapport", "n": 120}
+                d = {**d, "bacs": {**d["bacs"], s: b}}
+                pub = True
             cases.append((d, {"serie": s, "mention": "ab", "statut": "terminale"}))
             want.append((cod, s, b["taux"] if pub else w1, "rapport_bac" if pub else "voie"))
             if pub:                                       # the same total under a masked table (crafted): never read
@@ -602,7 +607,7 @@ def cj4(c: Ctx):
         lead = re.search(r'<strong class="pr-lead-v">([0-9][0-9\u202f ,.]*) %</strong>', o.get("card") or "")
         if w is not None and w > 0 and (not lead or abs(float(lead.group(1).replace("\u202f", "").replace(" ", "").replace(",", ".")) - w) > 0.051):
             bad.append(("« Selon votre bac » opens on another figure", cod, s, lead and lead.group(1), w))
-    if c.real and seen != {"voie", "rapport_bac"}:
+    if c.real and seen != {"voie", "rapport_bac", "fiche"}:
         bad.append(("sources not all exercised", seen))
     return not bad, f"{len(cases)} route cases ({sorted(seen)}), {len(codes)} formations; problems {bad[:3]}"
 

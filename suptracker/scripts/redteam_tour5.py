@@ -136,12 +136,12 @@ def rt2(c: Ctx):
 def rt3(c: Ctx):
     bad = []
     dc = top(c.js, "doubletteCard")
-    m = re.search(r': myVoie === "bt" \|\| myVoie === "bp"\s*//[^\n]*\n\s*\? `<details class="more-card dbl-bg-fold"><summary>([^<]+)</summary>\s*<h3>Par paire de spécialités \(bac général\)</h3>\$\{semBlock\}\$\{dbl\}</details>`', dc)
+    m = re.search(r': myVoie === "bt" \|\| myVoie === "bp"\s*//[^\n]*\n\s*\? `<details class="more-card dbl-bg-fold"><summary>([^<]+)</summary>\s*<h3>Par paire de spécialités \(bac général\)</h3>\$\{semEst \? estFold\(semBlock\) : semBlock\}\$\{dbl\}</details>`', dc)
     if not m:
         bad.append("no fold for bt / bp")
     elif "bac général" not in m.group(1) or "pour comparer" not in m.group(1):
         bad.append(("summary", m.group(1)))
-    if dc.count("${semBlock}${dbl}") != 3:
+    if dc.count("${semEst ? estFold(semBlock) : semBlock}${dbl}") != 3:
         bad.append("a branch lost the pairs (never removed)")
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -281,7 +281,7 @@ def mutants(js: str, css: str, html: str):
     yield "RT2", "other counts hidden", dict(js=_mut(js, " && beside.en_position === s.en_position", ""))
     yield "RT2", "explanations ragged", dict(css=_mut(css, "table.stack td[data-label] .estim, table.stack td[data-label] .zaxis { clear: both; text-align: left; }", ""))
     yield "RT3", "pairs open for techno", dict(js=_mut(js, '    : myVoie === "bt" || myVoie === "bp"\n', '    : false\n'))
-    yield "RT3", "pairs removed for techno", dict(js=_mut(js, '<h3>Par paire de spécialités (bac général)</h3>${semBlock}${dbl}</details>`\n    : `', '</details>`\n    : `'))
+    yield "RT3", "pairs removed for techno", dict(js=_mut(js, '<h3>Par paire de spécialités (bac général)</h3>${semEst ? estFold(semBlock) : semBlock}${dbl}</details>`\n    : `', '</details>`\n    : `'))
     yield "RT4", "bare label", dict(js=_mut(js, 'data-label="Établissements qui publient ce taux">', 'data-label="Établissements">'))
     yield "RT5", "footer anonyme", dict(html=_mut(html, "Mesure d'audience sans cookie, par un pseudonyme qui change chaque jour", "Mesure d'audience anonyme, sans cookie"))
     yield "RT5", "Mes vœux anonyme", dict(js=_mut(js, "(mesure d'audience par un pseudonyme qui change chaque jour, sans cookie,", "(mesure d'audience anonyme,"))
