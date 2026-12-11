@@ -351,7 +351,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le niveau C de l'échelle de confiance, dernier recours de la chaîne rm16 : toutes les formations classées"),
                      ("23", "11 décembre 2026", "docs/robustesse/preenregistrement-v23.md",
                       "4100f33b85e9f42fc299debb05fe1a397323bf3c22a4f04baf4f7cc4f336c008",
-                      "l'horizon lu pour un BTS extrapolé et pour les lois de remplacement du test T3 (deux corrections trouvées en relecture)"))
+                      "l'horizon lu pour un BTS extrapolé et pour les lois de remplacement du test T3 (deux corrections trouvées en relecture)"),
+                     ("24", "11 décembre 2026", "docs/robustesse/preenregistrement-v24.md",
+                      "cc86bf2ecc355d95e9a4bd9111ae693ef75d87ce948fcf2d587421b81685c9bc",
+                      "le salaire de l'alternative à 24 mois du test T3 : son propre statut, jamais celui de 30 mois"))
 
 
 def _ordered(d: dict | None) -> list:
