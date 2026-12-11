@@ -342,7 +342,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "trois corrections de la chaîne rm16 trouvées en relecture : chaque promotion dans les profils, la loi du BTS en apprentissage, l'empreinte des entrées"),
                      ("20", "11 décembre 2026", "docs/robustesse/preenregistrement-v20.md",
                       "6e4f93a571447c180b2cb8144e9208cad3063c9970b435a1902f2b17d9ceba61",
-                      "la composition des admis dans le modèle du test T4 : prévisions de la promotion 2025 gelées une seconde fois"))
+                      "la composition des admis dans le modèle du test T4 : prévisions de la promotion 2025 gelées une seconde fois"),
+                     ("21", "11 décembre 2026", "docs/robustesse/preenregistrement-v21.md",
+                      "ed7a8317d74956046ac9049061dd7e8a7f1a431da2fc47ac7d08eab5d5f8c868",
+                      "la promotion lue pour la composition et le salaire des classes (trois corrections trouvées en relecture)"))
 
 
 def _ordered(d: dict | None) -> list:
