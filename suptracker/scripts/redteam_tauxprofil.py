@@ -284,11 +284,12 @@ def reference(d: dict, p: dict) -> dict:
             return route_pub() or {"kind": "aucun"}
         if fiche() or route_pub():
             return fiche() or route_pub()
+        # audit 7 round 8: an estimate from fewer than 20 bac général candidates is never printed (its base is no rate)
         e = SB.estimate(series.get("bg"), sem, dkey)
-        if est_at(e) is not None:
+        if est_at(e) is not None and not e.get("fragile"):
             return {"kind": "estimation", "source": "semblables", "taux": est_at(e)}
         e = DB.estimate(series.get("bg"), dbl.get("groupe"), dkey) if dbl and dbl.get("status") == "ok" else None
-        if est_at(e) is not None:
+        if est_at(e) is not None and not e.get("fragile"):
             return {"kind": "estimation", "source": "national", "taux": est_at(e)}
         return route()
     v = VO.pick_voie(rp, p["serie"], p.get("voie"))
@@ -640,7 +641,7 @@ MUTANTS = [
     ("pair estimate in sight beside the fiche's rate", 'pr && ["fiche", "rapport_bac"].includes(pr.source)', "pr && false", ("z2",)),
     ("fiche never read (formation page)", "    const fp = d.fiche_profil && d.fiche_profil[serie];", "    const fp = null;", ("z1",)),
     ("identical specialties read as a doublette", '    if (!dkey) return { kind: "incomplet" };', "", ("z1",)),
-    ("estimate called published", 'if (sem && estAt(sem) !== null) return { kind: "estimation",', 'if (sem && estAt(sem) !== null) return { kind: "publie",', ("z1", "z2")),
+    ("estimate called published", 'if (sem && estAt(sem) !== null && !sem.fragile) return { kind: "estimation",', 'if (sem && estAt(sem) !== null && !sem.fragile) return { kind: "publie",', ("z1", "z2")),
     ("row label unescaped", "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${esc(pr.what)} ·",
      "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${pr.what} ·", ("z3",)),
     ("a jury report read as offers received", 'const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition",',
