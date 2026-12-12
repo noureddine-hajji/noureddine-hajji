@@ -105,13 +105,23 @@ def vk1(c: Ctx):
     for need, why in (('w = master_weight(mweights, pid, disc, mrows, t, h)', "a licence's masters weighed at another promotion (v25)"),
                       ('e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)',
                        "the 24-month alternative keeps the 30-month salary or its status (v24)"),
-                      ('rec["alt24"] = alt_entry(a_e1, a_sal, predictive(T_LICENCE, me1, 24), a_pub)',
-                       "a licence's alternative without its salary status (v24 1)"),
-                      ('rec["alt24"] = alt_entry(draws_of(me1, spec[u], t24, 24), a_sal, predictive(typ, me1, 24), a_pub)',
-                       "a school's alternative without its salary status (v24 1)"),
+                      ('rec["alt24"] = alt_entry(a_e1, a_sal, predictive(T_LICENCE, me1, 24, sp_own=spec[u]), a_pub)',
+                       "a licence's alternative without its salary status (v24 1) or its line's attributes (v26 1)"),
+                      ('predictive(typ, me1, 24, sp_own=spec[u]), a_pub)',
+                       "a school's alternative without its salary status (v24 1) or its line's attributes (v26 1)"),
+                      ('sp_s = remplacement_salaire(sp, sp_own) if loi_salaire == "b" else sp',
+                       "the salary replacement law ignores the adoption test (v26 1)"),
+                      ('adoption = V.adoption_salaire(M["cells_sal"], M["salaire"]["lam"])', "no adoption test before the laws (v26 1)"),
+                      ('loi_salaire=adoption["loi"])', "the laws do not read the adopted salary law (v26 1)"),
+                      ('t3_conf = previous.get("t3_confirmatoire")', "the confirmatory T3 recomputed (v26 3)"),
+                      ('t3_conf = V.t3(laws, prof, sd, ref_change, graine=V.GRAINE_CONF, statut="confirmatoire")',
+                       "the confirmatory T3 without seed 2028 (v26 3)"),
+                      ('"porte": V.porte(cov, res_t4, t3_conf)', "the gate reads the exploratory T3 (v26 3)"),
+                      ('V.donnees_nouvelles(M["cells_e1"] + M["cells_sal"])',
+                       "the confirmatory T3 started by raw rows the models do not read (v26 3, Codex PR #210)"),
                       ('e1_pub=bts_pub(hh, t)', "an extrapolated BTS counted as published (v23 1)"),
-                      ('pr = predictive(T_LICENCE, me1, h)', "a licence's replacement law read at another horizon (v23 2)"),
-                      ('pr = predictive(typ, me1, h)', "a school's replacement law read at another horizon (v23 2)"),
+                      ('pr = predictive(T_LICENCE, me1, h, sp_own=spec[u])', "a licence's replacement law read at another horizon (v23 2)"),
+                      ('pr = predictive(typ, me1, h, sp_own=spec[u])', "a school's replacement law read at another horizon (v23 2)"),
                       ('pred_e1, pred_sal = rec["alt24"].get("pred_e1"), rec["alt24"].get("pred_sal")',
                        "the 24-month alternative replaced by 30-month laws (v23 2)"),
                       ('ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}', "the chain does not read the ladder's C last (v22 1)"),
@@ -506,7 +516,7 @@ def vk7(c: Ctx):
             seen.append(w[0])
             raise StopIteration
         V.classify = spy
-        V._G.update(laws={"x": {"src": 2}}, prof={}, ref={"x": 3}, codes=["x"], sd_sal=0.1)
+        V._G.update(laws={"x": {"src": 2}}, prof={}, ref={"x": 3}, ref_b={"x": 3}, codes=["x"], sd_sal=0.1)
         for i in range(4000):
             try:
                 V._t3_one(i)
@@ -531,7 +541,7 @@ def vk7(c: Ctx):
             "ladder": law(src=3, e1_pub=False, sal_pub=False),
             "bts": {"src": 1, "echelle": "bts", "e1": rg.normal(70, 3, 600), "e1_pub": True, "pred_e1": rg.normal(68, 6, 600)}}
     try:
-        V._G.update(laws=laws, prof=prof, ref={k: 3 for k in laws}, codes=sorted(laws), sd_sal=0.08)
+        V._G.update(laws=laws, prof=prof, ref={k: 3 for k in laws}, ref_b={k: 3 for k in laws}, codes=sorted(laws), sd_sal=0.08)
         outs = [V._t3_one(i) for i in range(40)]
         if any(o[2] != len(laws) for o in outs):
             bad.append(f"a T3 perturbation dropped formations: {sorted({o[2] for o in outs})}")
@@ -636,6 +646,7 @@ def vk7(c: Ctx):
             or V.master_weight({("p", "d", __import__("suptracker.licence_master", fromlist=["key"]).key("Master A")): 7},
                                "p", "d", rows_m, 2023, 30) != 7:
         bad.append("master_weight: the fallback is not the leavers of the promotion classified (v25)")
+    bad += v26_checks(V)
     # v20 1: a composition is read only where the fitted cells identify it
     rows_x = [{"t": 2024, "x": (0.1,) * 5}, {"t": 2025, "x": (0.2,) * 5}]
     if V.sans_x(rows_x, [{"x": None}, {"x": (0.0,) * 5}]) != rows_x or \
@@ -690,6 +701,82 @@ def vk7(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------------------ VK8
+def _adoption_world(shared: bool, seed: int = 5) -> list[dict]:
+    """Salary cells of 60 establishments. shared: 4 disciplines and 3 regions shared across establishments, with strong
+    effects (the line's attributes carry signal to a held-out establishment); not shared: every establishment has its own
+    discipline and region (nothing transfers to a held-out establishment)."""
+    rng = np.random.default_rng(seed)
+    disc_eff = {f"S:{k}": e for k, e in enumerate((-0.4, -0.1, 0.15, 0.4))}
+    out = []
+    for e in range(60):
+        for t in (2020, 2021):
+            for j in range(3):
+                if shared:
+                    d, reg = f"S:{rng.integers(4)}", f"R{rng.integers(3)}"
+                    y = 7.5 + disc_eff[d] + rng.normal(0, 0.05)
+                else:
+                    d, reg = f"S:e{e}", f"R{e}"
+                    y = 7.5 + rng.normal(0, 0.3) + (0.5 if e % 2 else -0.5)
+                out.append({"type": "T", "h": 30, "t": t, "disc": d, "region": reg, "etab": f"P:{e}", "x": None,
+                            "unite": f"u{e}-{j}", "y": float(y)})
+    return out
+
+
+def v26_checks(V) -> list[str]:
+    """v26 1-3 by own expectations: replacement spec, adoption groups and strictness, classement B, gate, new data, T3 A + B."""
+    bad = []
+    st = {"type": "L", "disc": None, "etab": None, "region": None, "x": None, "unite": None}
+    own = {"type": "L", "disc": "S:1", "etab": "P:9", "region": "R", "x": (1.0,), "unite": "u", "source": "insersup"}
+    if V.remplacement_salaire(st, own) != {**st, "disc": "S:1", "region": "R"} or V.remplacement_salaire(st, None) != st:
+        bad.append("remplacement_salaire: the replacement law reads more than the line's discipline and region (v26 1)")
+    if any(V.groupe_adoption(k) != hashlib.sha256(k.encode()).digest()[0] % 5 for k in ("P:1", "U:0750001A", "P:zz")):
+        bad.append("groupe_adoption: the group is not the first byte of the establishment's SHA-256 modulo 5 (v26 1)")
+    yes = V.adoption_salaire(_adoption_world(True), 1.0)
+    if not yes["adoptee"] or yes["loi"] != "b" or not yes["erreur_discipline_region"] < yes["erreur_type"] \
+            or yes["cellules"] != 360:
+        bad.append(f"adoption_salaire: shared disciplines with strong effects not adopted {yes} (v26 1)")
+    no = V.adoption_salaire(_adoption_world(False), 1.0)
+    if no["adoptee"] or no["loi"] != "a" or abs(no["erreur_discipline_region"] - no["erreur_type"]) > 1e-9:
+        bad.append(f"adoption_salaire: attributes that cannot transfer to a held-out establishment adopted {no} (v26 1)")
+    prof = {"profils": {"30": {"e1": [40.0, 52.5, 66.0, 74.0], "salaire": [0.85, 0.95, 1.05, 1.18]}}}
+
+    def rec(sal: float) -> dict:
+        return {"src": 1, "echelle": "30", "h": 30, "e1": np.full(20, 80.0), "sal": np.full(20, sal), "e1_pub": True,
+                "sal_pub": True}
+    cls = lambda r, **k: int(V.probable(V.classify(r, prof, 0.1, None, **k)[0]))
+    if (cls(rec(0.97)), cls(rec(0.97), regle="B"), cls(rec(0.80), regle="B")) != (3, 4, 2) \
+            or cls(rec(0.97), regle="B", w=(0.0, 1.0)) != 4 or cls(rec(0.97), w=(1.0, 0.0)) != 4:
+        bad.append("classify: classement B is not E1 alone with the salary veto, or it reads the perturbed weights (v26 2)")
+    ex = {"statut": "exploratoire", "reussi": True, "B": {"reussi": True}}
+    cf = lambda a, b: {"statut": "confirmatoire", "reussi": a, "B": {"reussi": b}}
+    t4 = {"porte_t4": {"reussie": True}}
+    got = [(V.porte(0.61, t4, x)["classement"], V.porte(0.61, t4, x)["franchie"])
+           for x in (ex, cf(True, True), cf(False, True), cf(True, False), cf(False, False), None)]
+    if got != [(None, False), ("A", True), ("B", True), ("A", True), (None, False), (None, False)] \
+            or V.porte(0.61, t4, ex)["t3_statut"] != "en attente" or V.porte(0.5, t4, cf(True, True))["franchie"]:
+        bad.append(f"porte: the gate does not follow v26 3 (confirmatory only, A then B) {got}")
+    # freshness is read on the model cells (Codex, PR #210): a newer national row or a fully masked one is not a cell
+    seen = [{"source": "insersup", "t": 2024}, {"source": "inserjeunes", "t": 2023}]
+    if V.donnees_nouvelles(seen) or not V.donnees_nouvelles(seen + [{"source": "inserjeunes", "t": 2025}]) \
+            or not V.donnees_nouvelles(seen + [{"source": "insersup", "t": 2025}]):
+        bad.append("donnees_nouvelles: newer insertion data not recognised (v26 3)")
+    base = {"pid": "p1", "unite": "u", "type": "Master", "sect": "s", "region": "r", "t": 2025}
+    raw = {"insersup": [{**base, "pid": "all", "nb_sortants_30": 500, "tx_sortants_en_emploi_sal_fr_30": 80.0,
+                         "tx_sortants_en_emploi_stable_30": 70.0, "tx_sortants_en_emploi_non_sal_30": 3.0},
+                        {**base, "nb_sortants_30": 500}], "inserjeunes": []}
+    if V.donnees_nouvelles(V.cells(raw, "e1") + V.cells(raw, "salaire")):
+        bad.append("donnees_nouvelles: a 2025 national row or a fully masked row starts the confirmatory T3 (Codex, PR #210)")
+    good = {**raw, "insersup": raw["insersup"][:1] + [{**raw["insersup"][0], "pid": "p1"}]}
+    if not V.donnees_nouvelles(V.cells(good, "e1") + V.cells(good, "salaire")):
+        bad.append("donnees_nouvelles: a usable 2025 InserSup cell does not start the confirmatory T3 (v26 3)")
+    # T3 on two crafted formations: B on its salary veto boundary moves with the salary threshold; A and B same perturbations
+    laws = {"x": rec(0.85), "y": rec(1.10)}
+    t = V.t3(laws, prof, 0.1, 0.5, n=24, procs=1, graine=2028, statut="confirmatoire")
+    if t.get("statut") != "confirmatoire" or t.get("graine") != 2028 or "B" not in t or not t["B"]["meme_classe"] < 1.0:
+        bad.append(f"t3: classement B is not measured on the perturbations, or the status / seed is not said {t} (v26 3)")
+    return bad
+
+
 def fake_files():
     prof = {"profils": {"30": {"e1": [40.0, 52.5, 66.0, 74.0], "salaire": [0.85, 0.95, 1.05, 1.18], "valeurs": 1200,
                                "valeurs_salaire": 900}, "18": {"e1": [35.0, 45.0, 60.0, 70.0], "salaire": None, "valeurs": 300}},
@@ -701,8 +788,16 @@ def fake_files():
            "e1_base_30": {"promotion": 2023, "h": 30, "cellules": 1500, "C1": {"gain": 0.05, "p5": 0.01}}}
     cl = {"comptes": {"formations": 100, "classees": 98, "part_admis_classes": 0.99, "seules": 40, "plafonnees": 7,
                       "par_source": {"1": 50, "2": 30, "3E": 8, "3D": 10}, "sans_classe": ["<b>x</b>", "123"]},
-          "t3": {"perturbations": 5000, "meme_classe": 0.93, "deux_classes": 0.004, "reussi": True},
-          "porte": {"couverture": 0.6006, "couverture_ok": True, "t4_ok": True, "t3_ok": True, "franchie": True}}
+          "comptes_B": {"seules": 55},
+          "loi_salaire": {"cellules": 19986, "groupes": 5, "erreur_type": 0.1016, "erreur_discipline_region": 0.0833,
+                          "adoptee": True, "loi": "b"},
+          "t3": {"perturbations": 5000, "graine": 2027, "statut": "exploratoire", "meme_classe": 0.93, "deux_classes": 0.004,
+                 "reussi": True, "B": {"meme_classe": 0.88, "deux_classes": 0.02, "reussi": False}},
+          "t3_confirmatoire": {"perturbations": 5000, "graine": 2028, "statut": "confirmatoire", "meme_classe": 0.92,
+                               "deux_classes": 0.005, "reussi": True, "B": {"meme_classe": 0.95, "deux_classes": 0.001,
+                                                                            "reussi": True}},
+          "porte": {"couverture": 0.6006, "couverture_ok": True, "t4_ok": True, "t3_ok": True, "t3_statut": "confirmatoire",
+                    "classement": "A", "franchie": True}}
     fautif = {"t3": {"meme_classe": 0.8243, "deux_classes": 0.0495}}
     return {"profils": prof, "edm": edm, "resultat": res, "previsions": {"empreinte": "ab" * 32}, "classes": cl, "t3_fautif": fautif}
 
@@ -726,6 +821,13 @@ def vk8(c: Ctx):
                   "Le pré-enregistrement 23 corrige deux points trouvés en relecture",
                   "Le pré-enregistrement 24 corrige le salaire lu à 24 mois",
                   "Le pré-enregistrement 25 corrige le poids d'un master",
+                  "Le pré-enregistrement 26 répond à l'échec du test T3", "un second classement, B",
+                  "19 986 cellules, laissées de côté par établissement", "erreur moyenne est de 0,102", "de 0,083 avec la discipline",
+                  "La loi avec la discipline et la région est donc adoptée", "Classement B : 55 formations ont une classe seule",
+                  "contre 40 dans le classement A", "Test de stabilité T3 exploratoire, sur 5 000 perturbations (graine 2027)",
+                  "Test de stabilité T3 confirmatoire, sur 5 000 perturbations (graine 2028)", "Classement B : 88 %",
+                  "Ce test est exploratoire : il ne peut pas ouvrir la porte", "qui n'a pas de poids",
+                  "T3 confirmatoire réussi par le classement A",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -745,10 +847,23 @@ def vk8(c: Ctx):
             pass
         flip = json.loads(json.dumps(full))
         flip["classes"]["t3"].update(reussi=False, meme_classe=0.7)
-        flip["classes"]["porte"].update(t3_ok=False, franchie=False)
+        flip["classes"]["t3_confirmatoire"] = None
+        flip["classes"]["porte"].update(t3_ok=False, franchie=False, classement=None, t3_statut="en attente")
         tf = text((setattr(V, "stored", lambda root=None: flip), MR.v16_html())[1])
-        if "fermée" not in tf or "le calcul reste sur ce qui est observé" not in tf or "Le test est raté" not in tf:
+        if "fermée" not in tf or "le calcul reste sur ce qui est observé" not in tf or "Le test est raté" not in tf \
+                or "le T3 confirmatoire attend de nouvelles données d'insertion" not in tf or "T3 confirmatoire, sur" in tf:
             bad.append("the sentences do not follow a failed T3 and a closed gate")
+        onlyb = json.loads(json.dumps(full))
+        onlyb["classes"]["t3_confirmatoire"].update(reussi=False)
+        onlyb["classes"]["porte"].update(classement="B")
+        tb = text((setattr(V, "stored", lambda root=None: onlyb), MR.v16_html())[1])
+        if "réussi par le classement B" not in tb or "Le classement B s'écarte du cahier des charges" not in tb:
+            bad.append("a gate opened by classement B does not say so with the gap to the cahier des charges (v26 3)")
+        ad = json.loads(json.dumps(full))
+        ad["classes"]["loi_salaire"].update(adoptee=False, loi="a", erreur_discipline_region=0.11)
+        ta = text((setattr(V, "stored", lambda root=None: ad), MR.v16_html())[1])
+        if "La loi du type seul est donc gardée" not in ta or "est donc adoptée" in ta:
+            bad.append("the adoption sentence does not follow the test (v26 1)")
         V.stored = lambda root=None: {k: None for k in full}
         t0 = text(MR.v16_html())
         if "en cours de calcul" not in t0 or "93 %" in t0:
@@ -875,8 +990,30 @@ MUTANTS = [
     ("v", "tie to the lower", "    return int(len(cnt) - np.argmax(cnt[::-1]))", "    return int(np.argmax(cnt) + 1)", {"VK7"}),
     ("v", "threshold = mean of three", "            out[k] = sorted(v)[1]", "            out[k] = sum(v) / 3", {"VK7"}),
     ("v", "Dirichlet too wide", "a = (1 - POIDS[0]) / (POIDS[0] * T3_CV ** 2) - 1", "a = 2.0", {"VK7"}),
-    ("mr", "T3 verdict hardcoded", 'Le test est <strong>{"réussi" if ok else "raté"}</strong>', "Le test est <strong>réussi</strong>",
-     {"VK8"}),
+    ("mr", "T3 verdict hardcoded", "Le test est <strong>{'réussi' if x['reussi'] else 'raté'}</strong>",
+     "Le test est <strong>réussi</strong>", {"VK8"}),
+    ("mr", "exploratory status hidden", '        out += "<p>Ce test est exploratoire : il ne peut pas ouvrir la porte.</p>"',
+     "        pass", {"VK8"}),
+    ("v", "salary replacement always type-only", 'sp_s = remplacement_salaire(sp, sp_own) if loi_salaire == "b" else sp',
+     "sp_s = sp", {"VK1"}),
+    ("v", "replacement reads the establishment",
+     '"region": sp_own.get("region"), "etab": None, "x": None, "unite": None}',
+     '"region": sp_own.get("region"), "etab": sp_own.get("etab"), "x": None, "unite": None}', {"VK7"}),
+    ("v", "adoption on a tie", "ok = bool(ea is not None and eb is not None and eb < ea)",
+     "ok = bool(ea is not None and eb is not None and eb <= ea)", {"VK7"}),
+    ("v", "adoption groups by cell", 'grp = [groupe_adoption(c["etab"]) for c in cells_sal]',
+     "grp = [i % ADOPTION_GROUPES for i, c in enumerate(cells_sal)]", {"VK7"}),
+    ("v", "classement B keeps the weights", 'POIDS_B if regle == "B" else (w or POIDS)', "(w or POIDS)", {"VK7"}),
+    ("v", "exploratory T3 opens the gate",
+     'conf = t3_conf if (t3_conf and t3_conf.get("statut") == "confirmatoire") else None', "conf = t3_conf", {"VK7"}),
+    ("v", "B before A at the gate", 'classement = "A" if a_ok else "B" if b_ok else None',
+     'classement = "B" if b_ok else "A" if a_ok else None', {"VK7"}),
+    ("v", "B measured on another perturbation", "cb = probable(classify(rec, prof, _G[\"sd_sal\"], None, regle=\"B\", **kw)[0])",
+     "cb = probable(classify(rec, prof, _G[\"sd_sal\"], None, regle=\"B\", k=N_T3_TIRAGES)[0])", {"VK7"}),
+    ("sc", "confirmatory T3 redone", 't3_conf = previous.get("t3_confirmatoire")', "t3_conf = None", {"VK1"}),
+    ("v", "freshness counts the data already seen", 'return any(c["t"] > DONNEES_VUES[c["source"]]',
+     'return any(c["t"] >= DONNEES_VUES[c["source"]]', {"VK7"}),
+    ("sc", "freshness read on the rows", 'V.donnees_nouvelles(M["cells_e1"] + M["cells_sal"])', 'V.donnees_nouvelles(r)', {"VK1"}),
     ("mr", "unescaped list", "        items = [esc(x) + (", "        items = [x + (", {"VK8"}),
     ("mr", "page not printed", "{t4_html()}\n{v16_html()}", "{t4_html()}", {"VK1"}),
     ("v", "NumPy at import", "np = _NumpyOnFirstUse()", "import numpy as np", {"VK1"}),
