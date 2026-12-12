@@ -2413,7 +2413,9 @@ function carteProfil(f, ctx) {
   };
   if (bg) {
     const d = dblParts(ch);                   // the same figure as Mes vœux's « Vos deux spécialités » (dblFigure)
-    return d ? { k, ...d } : route();
+    // audit 7 round 9 (Léa): a figure that counts every bac général candidate (the fiche, the report's total) is named so,
+    // never « Vos deux spécialités »; the figure and its source line are unchanged
+    return d ? { k: d.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k, ...d } : route();
   }
   const pv = ch.voies ? pickVoie(ch.voies, ctx.serie, ctx.prof.voie || null) : null;
   if (!ligneForte(pv) && ch.fiche) return { k, v: pct1(ch.fiche.taux), kind: "publie", src: `<div class="estim">${ficheSrc(ch.fiche, ctx.serie)}</div>` };

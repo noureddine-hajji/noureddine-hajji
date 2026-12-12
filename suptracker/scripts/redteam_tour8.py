@@ -20,6 +20,8 @@
   TU10 round 9 (Sarah, Yanis): a sub-wish the list holds with another of its vœu multiple says so on its own row, in both
       situations (the count « N formations, soit M vœux » checked line by line; same key as vxCompte); a sécurité tile with no
       solid one writes « aucune sécurité solide » in bold, never only « dont 0 solide » in grey
+  TU11 round 9 (Léa): on the search card, a bac général figure that counts every bac général candidate (the fiche's route rate,
+      the report's total) is labelled « Votre bac général », never « Vos deux spécialités »; a pair line keeps its label
   TU9 mutation test: every seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -289,6 +291,23 @@ process.stdout.write(JSON.stringify([zoneTiles({securite: 1}, 0, 0, "vœu", 0), 
     return not bad, f"problems {bad}"
 
 
+# ----------------------------------------------------------------------------------------- TU11 the card names who is counted
+@check("TU11 a figure for every bac général candidate is not labelled « Vos deux spécialités »")
+def tu11(c: Ctx):
+    body = top(c.js, "carteProfil")
+    i = body.find("const d = dblParts(ch);")
+    seg = body[i:i + 600] if i >= 0 else ""
+    bad = []
+    if 'd.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k' not in seg:
+        bad.append("the fiche / report total keeps the pair's label")
+    if 'k = bg ? "Vos deux spécialités" : "Votre bac"' not in body:
+        bad.append("the pair's label is gone")
+    src = top(c.js, "dblParts")
+    if 'source: "fiche"' not in src or src.count('source: "rapport_bac"') < 2:
+        bad.append("dblParts no longer names its sources")
+    return not bad, f"problems {bad}"
+
+
 def _mut(js: str, old: str, new: str) -> str:
     assert js.count(old) >= 1, old
     return js.replace(old, new, 1)
@@ -315,6 +334,8 @@ def mutants(js: str):
     yield "TU10", "lone member tagged", _mut(js, "  if (n < 2) return \"\";\n", "")
     yield "TU10", "name unescaped", _mut(js, "Sous-vœu de «&nbsp;${esc(v.voeu_multiple.nom)}", "Sous-vœu de «&nbsp;${v.voeu_multiple.nom}")
     yield "TU10", "grey again", _mut(js, '(sure === 0 ? `, <strong class="vx-nosolid">dont 0 solide : aucune sécurité solide</strong>` : ', "(false ? '' : ")
+    yield "TU11", "pair label everywhere", _mut(js, 'd.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k', "k")
+    yield "TU11", "fiche only", _mut(js, 'd.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k', 'd.source === "fiche" ? "Votre bac général" : k')
     yield "TU8", "method unfolded", _mut(js, '<details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary><p>', "")
 
 
