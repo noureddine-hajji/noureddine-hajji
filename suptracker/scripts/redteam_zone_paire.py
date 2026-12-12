@@ -115,10 +115,13 @@ def zp1(c: Ctx):
     for tk, dkey, serie, f in rows_of(c, J):
         want = oracle_rate(rep.get(f["cod_aff_form"]), dkey) if serie == "bg" else None
         src = f.get("taux_zone_source")
-        got = (src["taux"], "paire" if src["source"] == "paire" else "autres") if src else None
-        if got != want or f.get("taux_zone") != (want[0] if want else f["taux_acces_ens"]):
+        # step 3 (2026-12-12): without a pair line the zone may read the route's PUBLISHED rate (fiche, report total), which
+        # redteam_zone_profil.py re-derives (ZF1); here: never in place of a pair line, and the pair line as before
+        pub = src if src and src["source"] in ("fiche", "rapport_bac") else None
+        got = (src["taux"], "paire" if src["source"] == "paire" else "autres") if src and not pub else None
+        if got != want or f.get("taux_zone") != (want[0] if want else pub["taux"] if pub else f["taux_acces_ens"]):
             bad.append((tk, dkey, serie, f["cod_aff_form"], got, want, f.get("taux_zone"), f["taux_acces_ens"]))
-        if src and (src.get("session") != c.latest or src.get("confirmes") is None):
+        if src and (src.get("session") != c.latest or src.get("confirmes") is None and not pub):
             bad.append(("session or counts", f["cod_aff_form"], src))
         kinds[(serie, want[1] if want else "officiel")] += 1
         if serie == "bg" and want is None and rep.get(f["cod_aff_form"]):
@@ -277,7 +280,7 @@ def zp5(c: Ctx):
             C.attach(cur, res, "b")
             for f in res["formations"]:
                 r = f.get("repere")
-                if r and f.get("taux_zone_source"):
+                if r and f.get("taux_zone_source") and f["taux_zone_source"]["source"] in ("paire", "autres"):
                     n_served += 1
                     key = ("paire:securite_large", False) if f.get("large") else ("paire:" + f["zone"], bool(f["uncertain"]))
                     if r["zone_confirmed"] != zp.get(key):
@@ -348,7 +351,7 @@ def zp7(c: Ctx):
     import subprocess
     bad = []
     if shutil.which("node"):
-        names = ("esc", "fmt", "pct1", "isNum", "zoneAxisNote", "ZONE_AXIS")
+        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote", "ZONE_AXIS")
         prog = "\n".join(SL.top(c.js, n) for n in names) + """
 process.stdout.write(JSON.stringify([zoneAxisNote({ taux_zone_source: { taux: 62.5, source: "paire", session: "<b>2025" } }),
   zoneAxisNote({ taux_zone_source: { taux: 40, source: "autres", session: 2025 } }), zoneAxisNote({}), zoneAxisNote(null), ZONE_AXIS,
@@ -374,7 +377,7 @@ process.stdout.write(JSON.stringify([zoneAxisNote({ taux_zone_source: { taux: 62
     # shaded region of another zone; its axis says which rate it is
     sc = SL.top(c.js, "scatter")
     if ("const tx = tauxZone(f);" not in sc or "zoneShape(f.zone, x(tx)," not in sc or "x(f.taux_acces_ens)" in sc
-            or "Taux d'accès de votre paire de spécialités, sinon officiel" not in sc):
+            or "Taux d'accès de votre paire de spécialités, sinon du bac général, sinon officiel" not in sc):
         bad.append("the positioning chart does not place the points on the zone's rate")
     if "${esc(zoneAxis())}" not in SL.top(c.js, "zoneLegend"):
         bad.append("the legend does not say what the zone reads")
@@ -406,7 +409,7 @@ MUTANTS = [
     ("journey", "uncross-checked reports read", "WHERE d.session = ? AND d.bac = 'bg' AND r.recoupe AND list_contains", "WHERE d.session = ? AND d.bac = 'bg' AND list_contains", "ZP1"),
     ("journey", "rate not rounded at the source", '    return {"taux": round(100.0 * pos / conf, 6), "source": source,', '    return {"taux": 100.0 * pos / conf, "source": source,', "ZP1"),
     ("planb", "Plan B on the official rate", '    v = f.get("taux_zone")\n    return v if v is not None else f.get("taux_acces_ens")', '    return f.get("taux_acces_ens")', "ZP4"),
-    ("calibration", "pair stability on the official prefix", '    p = "paire:" if z.get("taux_zone_source") else ""', '    p = ""', "ZP5"),
+    ("calibration", "pair stability on the official prefix", 'else "paire:" if src else ""', 'else ""', "ZP5"),
     ("calibration", "pair stability read on the official rate", '                    z = zone_of(years, hist, m, p0["taux"])', '                    z = zone_of(years, hist, m, years[t - 1]["taux"])', "ZP5"),
     ("rapports", "report card claims the bucket", '    if any(x["key"] is None and not x["autres"] for x in rows):\n        return None', '    if False:\n        return None', "ZP6"),
     ("js", "page twin on the official rate", "const tauxZone = (f) => (isNum(f.taux_zone) ? f.taux_zone : f.taux_acces_ens);", "const tauxZone = (f) => f.taux_acces_ens;", "ZP3"),

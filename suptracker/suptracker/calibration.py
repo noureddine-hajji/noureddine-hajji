@@ -229,7 +229,10 @@ def persistence_key(z: dict) -> tuple[str, bool]:
     """The stability row a zone reads: a « sécurité large » (owner, 2026-11-19) has its own, measured apart from the other
     sure safeties; every other zone, its (zone, incertain) row. A zone read on the student's pair rate (its own report,
     owner 2026-11-19) reads the rows measured with that method, prefixed « paire: »."""
-    p = "paire:" if z.get("taux_zone_source") else ""
+    src = z.get("taux_zone_source")
+    # PR 3 (owner, 2026-12-12): a zone read on the fiche's rate or the report's route total has NO measured stability (the
+    # fiche exists for one campaign): its key has no row, the page says « non mesurée », never the official-rate figure
+    p = "publie:" if src and src.get("source") in J.OFFICIEL_SOURCES else "paire:" if src else ""
     return (p + "securite_large", False) if z.get("large") else (p + z["zone"], bool(z.get("uncertain")))
 
 

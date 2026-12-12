@@ -7533,6 +7533,34 @@ triples, crafted ties), the owner's order as invariants, hostile selections, lin
 (`parcours.open_entries`: named and merged as the page does, then the main ones), never from the flags stored before the merge
 (Codex: 144 of 1,124 jobs differed); the red team re-derives the merge on its own.
 
+### Les zones lues sur le taux pour votre profil (owner, 12 December 2026, step 3)
+
+A zone has two axes: an access rate and the share of admits at or below the student's level. Since step 3 the access rate is
+the figure the pages already show for the profile, never an estimate where a published figure exists:
+
+| Bac | Rate the zone is read on, in this order |
+|---|---|
+| Général | the student's pair line of the formation's own cross-checked report (else its « Autres » line), 20 confirmed candidates at least; else the bac général rate PUBLISHED on the Parcoursup fiche; else the bac général total of the report; else the official rate |
+| Techno, pro | the route's rate PUBLISHED on the fiche; else the route's total of the report; else the site's estimated access of the route |
+
+- `journey.profil_rates` gives the published route rate (`profil_officiel.route`: rate printed, the ministry's candidates
+  within 5 %, 20 candidates at least, never where the ministry publishes no proposal; then `carte.bac_lines`' report total over
+  20 confirmed candidates at least, never a masked table). `journey.stage2` writes it in `taux_zone` with its
+  `taux_zone_source` (`source` "fiche" or "rapport_bac"); every page twin already reads `taux_zone` (`tauxZone`), so Plan B's
+  +15 points, « Compléter ma liste », Mes vœux, the map and « sécurité large » follow without a second rule.
+- A route with fewer than 20 candidates in the ministry's counts stays « indéterminé ».
+- **Stability is not measured** for these zones: the fiche publishes the rate for one campaign only.
+  `calibration.persistence_key` gives them a key with no row, the served repère carries no confirmation rate, and the page
+  says « stabilité non mesurée » in the note under the zone, in the legend and in the repère cell.
+- Measured on the 2025 campaign before the change (mention assez bien): 1,007 zones of 12,802 change for a bac général
+  (7.9 %; 636 « cible » become « sécurité », 36 the other way), 1,122 of 14,250 for a bac technologique (7.9 %), 822 of 14,252
+  for a bac professionnel (5.8 %). The owner validated these counts on 12 December 2026.
+
+Red team `scripts/redteam_zone_profil.py` (ZF1-ZF7): the rate and its source re-derived with its own SQL, the zone on that
+rate, the page twin for an average, no stability row, the map and Plan B on the same rate, the page's words, 22 mutants.
+
+    python scripts/redteam_zone_profil.py --real
+
 ### Part 2: the page `#/interets`
 
 **What a student sees.** A fifth door on the home (« Je ne sais pas quoi faire », a link: the hero keeps the one main action)
