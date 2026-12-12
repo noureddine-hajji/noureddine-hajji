@@ -1722,7 +1722,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   l'admission »: bands verbatim, years covered, fiche link, « la fiche fait foi », `FM_NOT_CHANCE`; a stored average is placed
   in the browser (`fmPlace`), with the sentence that the profile's average is the bac's and the fiche's the terminale's; never
   a percentage, an interpolation or a required level. NO zone, list or search reads the bands: reading the level on them
-  (steps 2-3) needs the owner's validation of a before/after first. Red team `redteam_moyennes_admis.py` (MA1-MA7).
+  (steps 2-3) was MEASURED and DECLINED (owner, 2026-12-12: « on ne lit pas les zones sur les moyennes de la fiche »): the bands are too wide (8 pupils in 10 in one band: four zones in five would turn « incertain », the solid sécurités of a mention assez bien fall from 1,534 to 33 in bac général) and the fiche counts the terminale average, not the bac's. The bands stay a display. Red team `redteam_moyennes_admis.py` (MA1-MA7).
 - **« Je ne sais pas quoi faire », part 1 (owner, 2026-12-11).** `interets.py`, `GET /api/interets` (no parameter, shared cache,
   once per warehouse): Onisep's centres d'intérêt -> the jobs carrying them -> the families of diplomas their job-page routes
   (the routes the job page shows OPEN: `parcours.open_entries`, merged first, never the flags stored before the merge: Codex) start from: a `diplomes.py` page, or a whole type for a whole-filière route (PASS, L.AS, business schools);
