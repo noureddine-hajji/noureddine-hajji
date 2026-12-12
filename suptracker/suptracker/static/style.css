@@ -331,6 +331,7 @@ h1 { font-size: var(--fs-xl); line-height: 1.15; }
 .rc-meta .ico { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
 .rc-badges { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .rc-badges .badge { margin: 0; }
+.toolbar .badge { white-space: normal; max-width: 100%; }   /* A1 left open: « Votre situation : … » went 30 px past a 320 px screen */
 @media (max-width: 560px) {
   .result.rc { grid-template-columns: 1fr; }
 }
@@ -394,6 +395,7 @@ table.cmp th:not(:first-child), table.cmp td:not(:first-child) { min-width: 140p
   /* a long table becomes one block per row: the formation first, then each figure with its label */
   table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
   table.stack tr.stack-head { display: none; }
+  table.stack .tip-stack { display: inline; }        /* A1 left open: the hidden header's « i », in the cell */
   table.stack tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
   table.stack td { border: 0; padding: 2px 0; text-align: left; }
   /* flow-root contains the floated label like overflow: hidden did, without clipping the 44 px tap zone of an « i » button
@@ -683,6 +685,7 @@ label:has(> select) { display: inline-block; max-width: 100%; }
 #view:focus, #view h1:focus { outline: none; }
 .scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .tip.tip-off::after { display: none; }
+.tip-stack { display: none; }                         /* shown only where a table.stack stacks (phone) */
 #view .leaflet-control-attribution a, .leaflet-container .leaflet-control-attribution a { text-decoration: underline; }
 
 /* ---- sprint Q1 (owner, 2026-11-13): trust and compliance pages, contact form, footer links ---- */
@@ -1103,6 +1106,10 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
   .tabbar a[aria-current="page"], .tabbar button.current, .tabbar button[aria-expanded="true"] { background: var(--select); color: var(--select-ink);
     border-color: var(--edge); }
   .tabbar .pill { top: 0; left: calc(50% + 8px); }   /* reviewer: the count sits beside the icon, never over it */
+  /* A1 left open (2026-12-12): the bar is a <nav>, which wraps (`nav { flex-wrap }`): at 320 px « Plus » fell to a second row
+     (134 px of bar). One row always: items may shrink, the two-word labels wrap under their icon, gaps go on a narrow phone */
+  .tabbar { flex-wrap: nowrap; }
+  .tabbar a, .tabbar button { min-width: 0; }
   .more-menu:not([hidden]) { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .top { padding: 12px 16px; }
   .brand::before { width: 30px; height: 30px; }
@@ -1427,4 +1434,9 @@ table.dp-table .dp-lib { display: block; }
   .up-table th.num { width: 9%; }
   .up-page .up-notes { min-height: 7mm; }
   .up-talk .cal-next a { display: none; }
+}
+/* A1 left open (2026-12-12): on a 320-360 px phone the five tabs keep one row: no gaps, labels may break under their icon */
+@media (max-width: 360px) {
+  .tabbar { gap: 0; padding-left: 2px; padding-right: 2px; }
+  .tabbar a, .tabbar button { padding-left: 0; padding-right: 0; white-space: normal; text-align: center; line-height: 1.15; }
 }

@@ -28,7 +28,10 @@ const FILI_TXT = { "Licence_Las": "Licence (L.AS)", "Ecole d'Ingénieur": "Écol
 // sprint A1 (audit of 2026-12-05): the ministry gives a licence and its « accès santé » twin (L.AS) the SAME name; only the
 // type tells them apart, so every place that names such a formation says it (search card, formation page; the lists: filiTxt)
 const LAS_HELP = "Formation avec option « accès santé » (L.AS) : la formation de ce nom, plus des enseignements de santé qui permettent de candidater aux études de médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la formation classique du même nom.";
-const lasBadge = (isLas) => (isLas ? `<span class="badge las-b" title="${esc(LAS_HELP)}">L.AS · option accès santé</span>` : "");
+// A1 left open, 2026-12-12: a badge that explains itself only by `title` cannot be read on a phone (no hover): the badges of
+// these three rules carry the site's « i » button (`tipTxt`: tapped, it shows the same text), the title kept for a mouse
+const tipTxt = (t) => (t ? `<button type="button" class="tip" aria-label="${esc(t)}" data-tip="${esc(t)}">i</button>` : "");
+const lasBadge = (isLas) => (isLas ? `<span class="badge las-b" title="${esc(LAS_HELP)}">L.AS · option accès santé</span>${tipTxt(LAS_HELP)}` : "");
 const filiTxt = (v) => (v && v.fili && v.fili !== "Autre formation" ? `${esc(FILI_TXT[v.fili] || v.fili)} · ` : "");
 const typeName = (l) => String(TYPE_WORDS[l] || l || "").replace(/\bl (?=[aeiouyéèê])/gi, "l'");
 // audit 3: « l'académie d'Aix-Marseille », « de Lyon »: the elided article before a vowel, the name escaped here
@@ -1393,7 +1396,7 @@ const READ_ZONES = ["securite", "cible", "ambitieux"];
 const PAID_TXT = "privé payant";
 const PAID_HELP = "Établissement privé hors contrat ou d'enseignement supérieur privé : des frais de scolarité sont demandés. Vérifiez-les sur la fiche Parcoursup.";
 // sprint A1: a row that is not « privé payant » says the year's fee its fiche prints when it is large (fraisBadge, once /api/frais is read)
-const paidBadge = (x, sep = "") => (x && (x.paid === true || x.payant === true) ? `${sep}<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>`
+const paidBadge = (x, sep = "") => (x && (x.paid === true || x.payant === true) ? `${sep}<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>${tipTxt(PAID_HELP)}`
   : x && x.cod_aff_form != null ? fraisBadge(String(x.cod_aff_form), sep) : "");
 // `serie`: the bac the zone was read for when it is not the stored profile's (a shared list read for its joined profile: Codex)
 function zoneBadgeOf(f, court, serie) {
@@ -3391,8 +3394,8 @@ function fraisBadge(cod, sep = "") {
   }
   const m = Object.prototype.hasOwnProperty.call(FRAIS.frais, cod) ? FRAIS.frais[cod] : null;
   if (m === null || !Number.isFinite(m) || m < 0) return "";
-  return m > 0 ? `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_HELP)}">frais : ${fmt(m)} € par an</span>`
-    : `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_LIRE_HELP)}">frais à lire sur la fiche</span>`;
+  return m > 0 ? `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_HELP)}">frais : ${fmt(m)} € par an</span>${tipTxt(FRAIS_HELP)}`
+    : `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_LIRE_HELP)}">frais à lire sur la fiche</span>${tipTxt(FRAIS_LIRE_HELP)}`;
 }
 let RECO = null, RECO_P = null;
 function recoLoad() {
@@ -5629,6 +5632,8 @@ function stage1Matrix(s1, show, all) {
   ${kept.length > 15 ? `<button id="allf">${all ? "Réduire" : `Afficher les ${kept.length} filières`}</button>` : ""}`;
 }
 
+// A1 left open (2026-12-12): stacked on a phone, the header row (and its « i ») is hidden; the estimate's « i » then sits in
+// each cell (`.tip-stack`, shown only where the table stacks)
 function stage1SeriesMatrix(s1, show, all) {
   const kept = s1.filieres.filter((f) => show.has(f.gate));
   const rows = all ? kept : kept.slice(0, 15);
@@ -5638,7 +5643,7 @@ function stage1SeriesMatrix(s1, show, all) {
   <div class="scroll"><table class="stack"><tr class="stack-head"><th>Filière</th><th>Où vont les ${sl} admis</th><th class="num">Part des ${sl} parmi les admis</th><th class="num">Par rapport à toutes les filières</th><th class="num">Accès estimé ${sl} (médiane) ${tip("serie_offer")}</th><th><span class="sr-only">Actions</span></th></tr>
   ${rows.map((f) => `<tr><td><span class="badge gbadge" style="--zc:${GATES[f.gate].color}">${gateLabel(f.gate, s1.serie)}</span><br>${esc(typeName(f.label))}<div class="muted small">${fmt(f.accepted)} ${sl} admis · ${f.years} campagne${f.years > 1 ? "s" : ""}</div></td>
     <td data-label="Où vont les ${sl} admis" style="min-width:130px"><svg viewBox="0 0 100 10" preserveAspectRatio="none" style="width:100%;height:10px;display:block"><rect width="${100 * (f.destination_share || 0) / max}" height="10" fill="${GATES[f.gate].color}"/></svg><span class="small">${pc1(f.destination_share)}</span></td>
-    <td class="num" data-label="Part des ${sl} parmi les admis">${pc1(f.share)}</td><td class="num" data-label="Par rapport à toutes les filières">${fmt(f.lift, 2)} fois leur part toutes filières confondues</td><td class="num" data-label="Accès estimé ${sl} (médiane)"><strong>${f.access_median != null ? `${fmt(f.access_median)} %` : "—"}</strong></td>
+    <td class="num" data-label="Part des ${sl} parmi les admis">${pc1(f.share)}</td><td class="num" data-label="Par rapport à toutes les filières">${fmt(f.lift, 2)} fois leur part toutes filières confondues</td><td class="num" data-label="Accès estimé ${sl} (médiane)"><strong>${f.access_median != null ? `${fmt(f.access_median)} %` : "—"}</strong><span class="tip-stack"> ${tip("serie_offer")}</span></td>
     <td class="acts">${f.gate === "atypique" || f.gate === "insuffisant" ? "" : f.n_formations ? `<button data-type="${esc(f.type_key)}" data-label="${esc(f.label)}">${fmt(f.n_formations)} établissements →</button>` : ""}</td></tr>`).join("")}
   </table></div>
   ${kept.length > 15 ? `<button id="allf">${all ? "Réduire" : `Afficher les ${kept.length} filières`}</button>` : ""}`;
@@ -6580,6 +6585,16 @@ let vxCompleterSeq = 0;
 const CP_REMOTE_HELP = "La fiche Parcoursup indique un enseignement entièrement à distance : pas de cours sur place.";
 const cpRemote = (f) => (f && f.distance === "totale" ? ` · <span class="badge warnb" title="${esc(CP_REMOTE_HELP)}">entièrement à distance</span>` : "");
 const cpLoin = (f) => (f && f.loin ? ` · <span class="badge" title="${esc(`À plus de ${LOIN_KM} km du plus proche de vos vœux de cette filière, hors de votre académie.`)}">loin de vos vœux</span>` : "");
+// A1 left open (2026-12-12): the card's heading, from the filières it read (pure: red team OV3 runs it with Node). No filière
+// with a suggestion = « pas de sécurité solide » (sprint A1); only SOME without = the heading counts the filières with one
+// and one line says where to look for the others (never the plain « possibles » above an empty filière); no figure
+function cpPartiel(filieres) {
+  const n = filieres.length, vides = filieres.filter((g) => !g.formations.length).length;
+  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };
+  if (!vides) return { head: "des vœux de sécurité possibles", note: "" };
+  return { head: `des vœux de sécurité possibles dans ${fmt(n - vides)} des ${fmt(n)} filières de vos vœux`,
+    note: `<p class="small" id="cp-partiel">Dans ${vides > 1 ? `${fmt(vides)} filières de vos vœux` : "une filière de vos vœux"}, aucune autre formation n'est une sécurité solide pour votre profil : ${vides > 1 ? "elles sont indiquées" : "elle est indiquée"} plus bas. Pour en trouver ailleurs, <a href="#/parcours">« Où je me situe »</a> montre les filières qui recrutent le plus votre bac.</p>` };
+}
 async function loadCompleter(qs, marker, rate, paid, prof) {
   const box = () => document.getElementById("vx-completer");
   // Codex (PR #44): the paid toggle can fire twice before the first answer; only the LATEST request may draw the card
@@ -6621,9 +6636,10 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const none = d.filieres.length > 0 && d.filieres.every((g) => !g.formations.length);
   const ailleurs = none ? `<div class="info" id="cp-aucune"><p>Dans ${d.filieres.length > 1 ? "les filières de vos vœux" : "la filière de vos vœux"}, aucune autre formation à vous suggérer n'est une sécurité solide pour votre profil${d.hidden_paid && !d.include_paid ? " parmi les établissements publics ou sous contrat" : ""}. Ce n'est pas un jugement sur votre dossier. Soit l'accès y est trop sélectif pour une sécurité, soit trop peu ${serie === "bg" ? "d'admis avaient votre profil" : `de ${SERIE_SHORT[serie]} y ont été admis`} pour une lecture solide.</p>
     <p>Pour trouver une sécurité, regardez d'autres filières. <a href="#/parcours">« Où je me situe »</a> montre celles qui recrutent le plus votre bac. Dans la <a href="#/carte">recherche</a>, ouvrez « Filtrer », puis « Votre zone », et cochez « ${esc(carteLabel("securite"))} » pour ne garder que les sécurités. Votre professeur principal peut aussi vous aider à choisir.</p></div>` : "";
+  const { head: cpHead, note: partielNote } = cpPartiel(d.filieres);
   const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
-  box().innerHTML = `<h2>Compléter ma liste : ${none ? "pas de sécurité solide dans ces filières" : "des vœux de sécurité possibles"}</h2>
-    ${ailleurs}${groups}${paidBox}
+  box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
+    ${ailleurs}${partielNote}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} vœux : retirez-en un pour en ajouter un autre.` : ""}</p>
     <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p></details>`;
   box().querySelectorAll("[data-vxadd]").forEach((el) => {
@@ -7892,7 +7908,7 @@ async function viewVoeuxReo(ids, prof) {
   const ok = d.voeux.filter((v) => v.status === "ok"), nEst = ok.filter((v) => v.reorientation && v.reorientation.acces_estime != null).length, noms = vxNoms(ok);
   const rows = d.voeux.map((v) => {
     const name = v.status !== "ok" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation ? autresBadge(v.reorientation) : ""}`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation ? autresBadge(v.reorientation) : ""}`;
     const b = v.status === "ok" ? v.reorientation : null;
     return `<tr><td data-label="Formation">${name}</td>
       <td class="num" data-label="Accès estimé hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>

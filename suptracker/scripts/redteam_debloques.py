@@ -205,11 +205,13 @@ def pd3(c: Ctx):
     fn = top(c.js, "loadCompleter")
     if 'const none = d.filieres.length > 0 && d.filieres.every((g) => !g.formations.length);' not in fn:
         bad.append("the empty case is not read from the answer")
-    if '${none ? "pas de sécurité solide dans ces filières" : "des vœux de sécurité possibles"}' not in fn:
+    # 2026-12-12 (A1 left open): the heading is cpPartiel's (redteam_ouverts OV3 runs it); the all-empty case keeps this heading
+    if '  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };' not in top(c.js, "cpPartiel") \
+            or "<h2>Compléter ma liste : ${cpHead}</h2>" not in fn:
         bad.append("heading")
     m = re.search(r'const ailleurs = none \? `(.*?)` : "";', fn, re.S)
     txt = m.group(1) if m else ""
-    if not m or 'href="#/parcours"' not in txt or 'href="#/carte"' not in txt or "${ailleurs}${groups}" not in fn:
+    if not m or 'href="#/parcours"' not in txt or 'href="#/carte"' not in txt or "${ailleurs}${partielNote}${groups}" not in fn:
         bad.append("way out")
     plain = re.sub(r"\$\{[^{}]*(\{[^{}]*\}[^{}]*)*\}", " x ", re.sub(r"<[^>]+>", " ", txt))
     if re.search(r"\d", plain) or re.search(r"\b(chance|probabilit)", plain, re.I):
@@ -357,7 +359,7 @@ def pd4(c: Ctx):
             bad.append(("unexpectedly few", n, n_lire))
         con.close()
     # the page: escapes, ignores what is not a number, never a figure for 0
-    prog = defs(c.js, ["esc", "fmt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge"]) + """
+    prog = defs(c.js, ["esc", "fmt", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge"]) + """
 const wait = fraisBadge(IN.H, " · ");                  // before the answer: an empty hidden mark, escaped, no figure
 Object.assign(FRAIS, IN.F, { lu: true });
 process.stdout.write(JSON.stringify({ wait, a: fraisBadge("1"), z: fraisBadge("2"), h: fraisBadge("3"), neg: fraisBadge("4"), none: fraisBadge("9"),
@@ -407,7 +409,7 @@ def pd5(c: Ctx):
     vf = top(c.js, "viewFormation")
     if 'lasBadge(r.fili === "Licence_Las")' not in vf:
         bad.append("formation page")
-    o = node(defs(c.js, ["esc", "LAS_HELP", "lasBadge"]) + "\nprocess.stdout.write(JSON.stringify([lasBadge(true), lasBadge(false), lasBadge(undefined)]));")
+    o = node(defs(c.js, ["esc", "tipTxt", "LAS_HELP", "lasBadge"]) + "\nprocess.stdout.write(JSON.stringify([lasBadge(true), lasBadge(false), lasBadge(undefined)]));")
     if "L.AS" not in o[0] or "accès santé" not in o[0] or o[1] or o[2]:
         bad.append(("badge", o))
     S = c.module("seo")
@@ -642,8 +644,8 @@ def mutants(c: Ctx):
     yield "PD2", "the prompt without its link", dict(js=_mut(js, '<p class="toolbar"><a class="btnlink" href="#/profil">Créer mon profil</a></p></div>`;\n    return;', '</div>`;\n    return;'))
     yield "PD2", "says « pour votre profil » with none", dict(js=_mut(js, "Sans profil, il n'y a rien à comparer : aucun plan B n'est affiché.", "Pour votre profil, aucun plan B."))
     yield "PD3", "the alert promises", dict(js=_mut(js, "juste en dessous, en cherche dans les filières de vos vœux.", "juste en dessous, en propose dans les filières de vos vœux."))
-    yield "PD3", "heading always promises", dict(js=_mut(js, '${none ? "pas de sécurité solide dans ces filières" : "des vœux de sécurité possibles"}', "des vœux de sécurité possibles"))
-    yield "PD3", "no way out", dict(js=_mut(js, "${ailleurs}${groups}${paidBox}", "${groups}${paidBox}"))
+    yield "PD3", "heading always promises", dict(js=_mut(js, '  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };', '  if (n && vides === n) return { head: "des vœux de sécurité possibles", note: "" };'))
+    yield "PD3", "no way out", dict(js=_mut(js, "${ailleurs}${partielNote}${groups}${paidBox}", "${partielNote}${groups}${paidBox}"))
     yield "PD3", "a chance in the message", dict(js=_mut(js, "Ce n'est pas un jugement sur votre dossier.", "Vos chances y sont faibles."))
     yield "PD4", "the largest amount shown as the fee", dict(py={"vie": _mut(vie, '                out["frais"][cod] = 0\n', '                out["frais"][cod] = plus_grand_montant(texte)\n')})
     yield "PD4", "the fee of students outside the EU read", dict(py={"vie": _mut(vie, "    amounts = [a for a, hors in montants_cites(texte) if not hors]", "    amounts = [a for a, hors in montants_cites(texte)]")})
@@ -662,8 +664,8 @@ def mutants(c: Ctx):
     yield "PD4", "older campaigns", dict(py={"vie": _mut(vie, "JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session = ?\n                WHERE lower", "JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session <= ?\n                WHERE lower")})
     yield "PD4", "decimals read as euros", dict(py={"vie": _mut(vie, r"(?:[.,]\d{1,2})?\s*(?:€|euros?\b)", r"\s*(?:€|euros?\b)")})
     yield "PD4", "badge unescaped number check", dict(js=_mut(js, "if (m === null || !Number.isFinite(m) || m < 0) return \"\";", "if (m === null) return \"\";"))
-    yield "PD4", "a figure for a line to read", dict(js=_mut(js, '>frais à lire sur la fiche</span>`;', '>frais : ${fmt(FRAIS.seuil)} € ou plus</span>`;'))
-    yield "PD4", "paid rows get the fee badge too", dict(js=_mut(js, "\n  : x && x.cod_aff_form != null ? fraisBadge(String(x.cod_aff_form), sep) : \"\");", " + (x && x.cod_aff_form != null ? fraisBadge(String(x.cod_aff_form), sep) : \"\"));").replace('<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>`\n', '<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>` : "")\n', 1))
+    yield "PD4", "a figure for a line to read", dict(js=_mut(js, '>frais à lire sur la fiche</span>${tipTxt(FRAIS_LIRE_HELP)}`;', '>frais : ${fmt(FRAIS.seuil)} € ou plus</span>${tipTxt(FRAIS_LIRE_HELP)}`;'))
+    yield "PD4", "paid rows get the fee badge too", dict(js=_mut(js, "\n  : x && x.cod_aff_form != null ? fraisBadge(String(x.cod_aff_form), sep) : \"\");", " + (x && x.cod_aff_form != null ? fraisBadge(String(x.cod_aff_form), sep) : \"\"));").replace('<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>${tipTxt(PAID_HELP)}`\n', '<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>${tipTxt(PAID_HELP)}` : "")\n', 1))
     yield "PD5", "badge on every licence", dict(js=_mut(js, 'lasBadge(f.diplome === "Licence Accès Santé (L.AS)")', "lasBadge(/Licence/.test(f.diplome))"))
     yield "PD5", "formation page silent", dict(js=_mut(js, '${lasBadge(r.fili === "Licence_Las")}', ""))
     yield "PD5", "same title for the twin", dict(py={"seo": _mut(seo, '    kind = f" ({las(r)})" if las(r) else ""\n', '    kind = ""\n')})

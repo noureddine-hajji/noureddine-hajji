@@ -419,9 +419,12 @@ const base = process.argv[2], cod = process.argv[3];
     small: [...document.querySelectorAll("#view a.btnlink, #view button")].filter((e) => e.getBoundingClientRect().height < 44).length }));
   await p.evaluate(() => localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", moyenne: 12.6, statut: "terminale" })));
   o.s1 = await steps();
-  await p.goto(base + "/#/f/" + cod); await p.waitForTimeout(3500);
+  // wait for the fiche itself, never a fixed delay: on a cold server /api/formation took > 3.5 s and the walk read step 2 too early
+  const fiche = async () => { await p.goto(base + "/#/f/" + cod);
+    await p.waitForFunction(() => { const h = document.querySelector("#view h1"); return h && h.textContent !== "Fiche formation"; }, null, { timeout: 60000 }).catch(() => {}); };
+  await fiche();
   o.s2 = await steps();
-  await p.goto(base + "/#/f/" + cod); await p.waitForTimeout(3500);
+  await fiche();
   const add = await p.$("button:has-text('Ajouter à mes vœux')"); if (add) await add.click(); await p.waitForTimeout(500);
   o.s3 = await steps();
   await p.goto(base + "/#/voeux"); await p.waitForTimeout(4000);
