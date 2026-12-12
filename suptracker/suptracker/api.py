@@ -973,7 +973,7 @@ def formation(cod: str, session: int | None = None):
             "immersion": IMM.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # PR 2 of the audit (2026-11-23): the access rate of each bac route exactly as the search card shows it
             "bacs": _bacs_block(rec),
-            "fiche_profil": _fiche_profil_block(rec)}
+            "fiche_profil": _fiche_profil_block(rec), "fiche_moyennes": _fiche_moyennes_block(rec)}
 
 
 def _bacs_block(rec: dict) -> dict | None:
@@ -994,6 +994,13 @@ def _fiche_profil_block(rec: dict) -> dict | None:
     con = _con().cursor()
     out = {b: PO.route(con, [rec["cod_aff_form"]], b, rec["session"]).get(rec["cod_aff_form"]) for b in PO.BACS}
     return out if any(out.values()) else None
+
+
+def _fiche_moyennes_block(rec: dict) -> dict | None:
+    """Owner, 2026-12-12: the terminale averages of the lycéens who JOINED the formation, per bac, as its Parcoursup fiche
+    prints them (profil_officiel.moyennes), on the page of THAT campaign only. Displayed; no zone reads them."""
+    from . import profil_officiel as PO
+    return PO.moyennes(_con().cursor(), rec["cod_aff_form"], rec["session"])
 
 
 def _insertion_block(rec: dict) -> dict | None:

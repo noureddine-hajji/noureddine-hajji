@@ -1708,6 +1708,15 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   « stabilité non mesurée »); a bac techno / pro row's `taux_acces_ens` is the estimate, never named « officiel » (`zoneOffNote`).
   The student's own bac techno / pro report line does NOT set the zone (stage 2 does not receive the series). Red team
   `redteam_zone_profil.py` (ZF1-ZF7). Red team `redteam_profil_officiel.py` (FO1-FO10).
+- **Moyennes de terminale des élèves entrés (owner, 2026-12-12: « commence par l'affichage des moyennes des admis »; step 1 =
+  DISPLAY only).** The fiche prints, per bac, the terminale general averages of the lycéens who JOINED, in tenths of pupils
+  (shapes 1-8-1, 1-9, 9-1, 10; over 1-3 years). `profil_officiel.tranches` (closed shapes; one bad cell drops ALL the bands of
+  its formation), `core.fiche_moyennes`, `profil_officiel.moyennes` -> `/api/formation` `fiche_moyennes` (the page's own
+  campaign, a bac whose candidates are the ministry's only). Card `ficheMoyennesCard` in the folded « Plus de chiffres sur
+  l'admission »: bands verbatim, years covered, fiche link, « la fiche fait foi », `FM_NOT_CHANCE`; a stored average is placed
+  in the browser (`fmPlace`), with the sentence that the profile's average is the bac's and the fiche's the terminale's; never
+  a percentage, an interpolation or a required level. NO zone, list or search reads the bands: reading the level on them
+  (steps 2-3) needs the owner's validation of a before/after first. Red team `redteam_moyennes_admis.py` (MA1-MA7).
 - **« Je ne sais pas quoi faire », part 1 (owner, 2026-12-11).** `interets.py`, `GET /api/interets` (no parameter, shared cache,
   once per warehouse): Onisep's centres d'intérêt -> the jobs carrying them -> the families of diplomas their job-page routes
   (the routes the job page shows OPEN: `parcours.open_entries`, merged first, never the flags stored before the merge: Codex) start from: a `diplomes.py` page, or a whole type for a whole-filière route (PASS, L.AS, business schools);

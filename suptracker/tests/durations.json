@@ -64,6 +64,7 @@
  "tests/test_metiers.py": 371,
  "tests/test_mobile.py": 0,
  "tests/test_moyenne.py": 260,
+ "tests/test_moyennes_admis.py": 25,
  "tests/test_multiples.py": 20,
  "tests/test_navigateur.py": 0,
  "tests/test_navigation.py": 6,

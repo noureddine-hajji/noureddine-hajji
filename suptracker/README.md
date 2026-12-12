@@ -7572,6 +7572,38 @@ rate, the page twin for an average, no stability row, the map and Plan B on the 
 
     python scripts/redteam_zone_profil.py --real
 
+### Moyennes de terminale des élèves entrés dans la formation (owner, 12 December 2026, display only)
+
+**What a student sees.** On the formation page, in « Y entrer », under « Plus de chiffres sur l'admission »: the card
+« Moyennes de terminale des élèves entrés dans la formation ». It prints what the formation's Parcoursup fiche prints for the
+student's type of bac: « 1 élève sur 10 avait entre 14 et 15 de moyenne générale », « 8 élèves sur 10 avaient entre 15 et
+17,99 », « 1 élève sur 10 avait entre 18 et 19 », with the number of years the fiche computed them on, the campaign, a link to
+the fiche and « la fiche fait foi ». With an average stored in « Mon profil », one sentence says which band it falls in
+(below the lowest, above the highest, on a shared bound); the placement is computed in the browser and nothing is sent. The
+other bacs are folded « pour comparer »; without a profile, or outside terminale, the bacs are listed and nobody is placed.
+
+**What it is not.** The pupils counted are the lycéens of that bac who JOINED the formation, not those who were offered a
+place: the card says so, and that it does not tell the chances of admission. The profile's average is the one aimed at for
+the bac, the fiche counts the terminale general average: the card says the two may differ. No zone, list, search or Plan B
+reads these bands (step 1 of three: reading the level on them would change zones and needs the owner's validation first).
+
+**The data.** `profil_officiel.build` keeps the harvested bands in `core.fiche_moyennes` (formation, year, bac, years
+covered, bands) for the formations whose fiche rows are kept. `profil_officiel.tranches` accepts the fiche's four shapes only
+(1-8-1, 1-9, 9-1, 10 pupils out of ten), ordered, touching or one hundredth apart, inside 0-20, with one to three years; one
+unreadable cell drops every band of its formation, never half. `profil_officiel.moyennes` serves them with `/api/formation`
+(`fiche_moyennes`) on the page of that campaign only, and only for a bac whose candidates are the ministry's (within 5 %):
+another population's averages are not this formation's. On the 2025 harvest: 10,262 bands of 7,703 formations (5,459 bac
+général, 2,888 technologique, 1,915 professionnel), none unreadable, 25 left unserved because the candidates differ.
+
+**Limits.** About 5,000 to 6,500 formations with at least 20 candidates of a bac print no band for it: the card says « la
+fiche ne publie pas ces moyennes ». The bands are tenths of pupils, not a distribution: nothing is interpolated between them.
+
+Red team `scripts/redteam_moyennes_admis.py` (MA1-MA7): the table re-read from the harvest by an independent reader, 25
+hostile cells, the serving re-derived with its own SQL, the card run in Node (484 placements against an oracle, 11 cards:
+wording, escaping, no percentage), display only (no other module reads the bands), 27 mutants.
+
+    python scripts/redteam_moyennes_admis.py --real
+
 ### Part 2: the page `#/interets`
 
 **What a student sees.** A fifth door on the home (« Je ne sais pas quoi faire », a link: the hero keeps the one main action)

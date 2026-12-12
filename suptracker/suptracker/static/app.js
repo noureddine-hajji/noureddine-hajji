@@ -4410,9 +4410,10 @@ async function viewFormation(cod, session, refresh) {
   ${appelCard(d.appel)}
   <div id="planb"></div>
   ${offerCard(r, d.apprentissage)}
-  <details class="more-card"><summary><strong>Plus de chiffres sur l'admission</strong> <span class="muted small">candidats par place, votre moyenne parmi les admis, prévision, calendrier des propositions, lycées d'origine, étapes de la sélection, comparaison avec la filière, candidats hors terminale</span></summary>
+  <details class="more-card"><summary><strong>Plus de chiffres sur l'admission</strong> <span class="muted small">candidats par place, votre moyenne parmi les admis, moyennes de terminale des élèves entrés, prévision, calendrier des propositions, lycées d'origine, étapes de la sélection, comparaison avec la filière, candidats hors terminale</span></summary>
   ${tensionCard(d.tension, r.session)}
   ${isReo(store.get("profile", null)) ? "" : moyenneCard(r)}
+  ${ficheMoyennesCard(d.fiche_moyennes, r)}
   ${previsionCard(d.prevision)}
   ${reoFirst ? "" : reoCard(d.reorientation) + ifsiFpcCard(d.aides)}
   ${timingCard(r, d.history)}
@@ -5737,6 +5738,52 @@ function moyenneChart(counts, g) {
     gr += `<rect x="${x(g) - 5}" y="${y(b)}" width="10" height="${Math.max(2, y(a) - y(b))}" fill="var(--ink)" opacity=".35"/>`;
   }
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Graphique : part des admis nouveaux bacheliers sous chaque note de 8 à 20, estimation dans chaque mention${g !== null && g !== undefined ? `, votre moyenne ${fmt(g, 1)}` : ""}`)}">${gr}</svg>`;
+}
+// Owner, 2026-12-12: the terminale general averages of the lycéens who JOINED the formation, per type of bac, exactly as its
+// Parcoursup fiche prints them in tenths of pupils (`/api/formation` `fiche_moyennes`, profil_officiel.moyennes). Displayed
+// only: no zone reads them. A stored average is placed among the bands in the browser (never sent); the profile's average is the
+// one aimed at for the bac, the fiche counts the terminale average: said. Who joined, never a required level or a chance.
+const FM_NOT_CHANCE = "Ces chiffres décrivent les lycéens qui sont entrés dans la formation. Ils ne disent pas vos chances d'admission.";
+function fmNote(x) { return String(Math.round(x * 100) / 100).replace(".", ","); }
+function fmBand(t) { return `entre ${fmNote(t[1])} et ${fmNote(t[2])}`; }
+function fmPlace(tr, g) {                                               // where an average stands among the printed bands
+  if (g < tr[0][1]) return { k: "sous" };
+  if (g > tr[tr.length - 1][2]) return { k: "sur" };
+  const hit = tr.map((t, i) => (g >= t[1] && g <= t[2] ? i : -1)).filter((i) => i >= 0);
+  return hit.length > 1 ? { k: "limite", i: hit[0] } : hit.length ? { k: "dans", i: hit[0] } : { k: "entre" };
+}
+function fmPlaceTxt(tr, g) {
+  const pl = fmPlace(tr, g), m = `Une moyenne générale de <strong>${moyenneText(g)}</strong>`;
+  if (pl.k === "sous") return `${m} est en dessous de la tranche la plus basse publiée (${fmNote(tr[0][1])}).`;
+  if (pl.k === "sur") return `${m} est au-dessus de la tranche la plus haute publiée (${fmNote(tr[tr.length - 1][2])}).`;
+  if (pl.k === "limite") return `${m} est à la limite entre deux tranches publiées.`;
+  if (pl.k === "dans") return `${m} se place dans la tranche « ${fmBand(tr[pl.i])} » : ${tr[pl.i][0]} élève${tr[pl.i][0] > 1 ? "s" : ""} sur 10.`;
+  return "";
+}
+function fmBlock(b, serie, g) {
+  const pl = g !== null ? fmPlace(b.tranches, g) : null, n = b.base_ans;
+  return `<ul class="fm-list">${b.tranches.map((t, i) => `<li${pl && (pl.k === "dans" || pl.k === "limite") && pl.i === i ? ' class="fm-me"' : ""}><strong>${t[0]} élève${t[0] > 1 ? "s" : ""} sur 10</strong> ${t[0] > 1 ? "avaient" : "avait"} ${fmBand(t)} de moyenne générale</li>`).join("")}</ul>
+    <p class="muted small">Lycéens du ${esc(SERIE_TXT[serie])} entrés dans la formation, ${n > 1 ? `sur les ${n} dernières années` : "sur la dernière année"}.</p>`;
+}
+function ficheMoyennesCard(fm, r) {
+  if (!fm) return "";
+  const p = bacProfile(), serie = p && SERIE_TXT[p.serie] ? p.serie : null, vp = serie ? vxProfile(p) : null;
+  const g = vp && vp.moyenne !== null && vp.moyenne !== undefined ? vp.moyenne : null;
+  const bacs = Object.keys(SERIE_TXT).filter((b) => fm.bacs && fm.bacs[b]);
+  const link = `<a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">fiche Parcoursup ↗</a>`;
+  const head = `<h2>Moyennes de terminale des élèves entrés dans la formation</h2>`;
+  if (!bacs.length) return `<div class="card" id="fm-card">${head}<p class="small">${fm.lue ? "La fiche Parcoursup de cette formation ne publie pas ces moyennes, ou ses chiffres ne comptent pas les mêmes candidats que ceux du ministère." : "La fiche Parcoursup de cette formation n'affiche pas ces moyennes, ou nous n'avons pas pu les lire."} Vérifiez sur la ${link}.</p></div>`;
+  const mine = serie && bacs.includes(serie) ? serie : null, others = bacs.filter((b) => b !== mine);
+  const place = mine && g !== null ? fmPlaceTxt(fm.bacs[mine].tranches, g) : "";
+  const body = serie
+    ? (mine ? fmBlock(fm.bacs[mine], mine, g) : `<p class="small">La fiche ne publie pas ces moyennes pour le ${esc(SERIE_TXT[serie])}.</p>`)
+      + (place ? `<p>${place}</p><p class="muted small">Votre moyenne dans « Mon profil » est celle que vous visez au bac. La fiche compte la moyenne générale de terminale : les deux peuvent différer.</p>`
+        : mine ? `<p class="small"><a href="#/profil">Indiquez votre moyenne dans « Mon profil »</a> pour la situer parmi ces tranches. Elle reste dans votre navigateur.</p>` : "")
+      + (others.length ? `<details class="fm-more"><summary>Les autres bacs <span class="muted small">(pour comparer)</span></summary>${others.map((b) => `<h3>${esc(SERIE_TXT[b][0].toUpperCase() + SERIE_TXT[b].slice(1))}</h3>${fmBlock(fm.bacs[b], b, null)}`).join("")}</details>` : "")
+    : bacs.map((b) => `<h3>${esc(SERIE_TXT[b][0].toUpperCase() + SERIE_TXT[b].slice(1))}</h3>${fmBlock(fm.bacs[b], b, null)}`).join("");
+  return `<div class="card" id="fm-card">${head}${body}
+    <p class="small">${FM_NOT_CHANCE}</p>
+    <p class="muted small">Source : ${link}, chiffres publiés pour la campagne ${esc(fm.annee)}. La fiche fait foi.</p></div>`;
 }
 function moyenneCard(r) {
   const counts = Object.fromEntries(LADDER.map((m) => [m, r[`acc_${m}`] || 0]));
