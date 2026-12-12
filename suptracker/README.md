@@ -5833,6 +5833,10 @@ ran 1.5 to 2 times slower than the same files earlier that day (doublettes 542 -
 runner, not a test. An eighth shard brings each plan back under about 3.7 thousand seconds; `tests/test_shards.py` reads the count
 from the workflow and red team S6 checks `--shard=i/n` against the matrix.
 
+**CI: ten shards (2026-12-12).** The suite had grown to about 48 thousand measured seconds: a balanced shard of about
+6,000 seconds took 40 to 45 minutes, and three pull requests in a row were cut at the limit with no failing test, a refreshed
+table no longer helping. Ten runners bring a shard to about 4,800 planned seconds (about 32 minutes).
+
 ## A shorter formation page on a phone (audit PR 5, 2026-11-24)
 
 The audit's testers met four obstacles on a phone, each fixed where it was:
