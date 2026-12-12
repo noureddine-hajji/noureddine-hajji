@@ -4807,9 +4807,20 @@ calculation). Nothing a student reads changes; only the method page prints it (r
   percentile +4.9 %; +10.0 % on 2024); promotion 2025 forecasts frozen (27,519 cells); every formation classed under v25
   (14,252, 100 % of the admits; 3,387 with one class, 5,804 capped); **T3 not passed** (81.4 % keep their class for 90 % required, 4.67 %
   move two classes for 1 % at most), so the gate to version 2 stays closed.
+- **Pre-registration v26 (owner, 2026-12-12)**, after a diagnosis perturbation by perturbation (the salary drives the failure: its
+  threshold ±10 % alone keeps 87.8 %, its removal 86.9 %). Three parts, all declared as written after reading the results:
+  - a better salary replacement law for a formation read by its own cell: the type + its line's discipline and region
+    (`remplacement_salaire`), adopted only if it beats the type alone on cells held out by establishment (5 groups,
+    `adoption_salaire`). Measured: 19,986 cells, error 0.0833 vs 0.1016 (log salary): adopted;
+  - classement B beside A: E1 alone in the concordance (`POIDS_B`), the salary only through its veto. B departs from CDC 3.8
+    (owner's decision, said on the page);
+  - T3 is EXPLORATORY on the data already seen (seed 2027): A 81.3 % same class / 4.82 % two apart, B 84.4 % / 2.44 %: both fail.
+    Only a CONFIRMATORY T3 (seed 2028, the first build with insertion data newer than 2024, kept afterwards) can open the gate:
+    A if it passes, else B with the gap said, else closed (`porte`).
+  Classes: A 3,387 with one class, B 3,458; 14,252 classed in both.
 - Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs the three texts, crafted staging and price files, the model by
   a dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, a whole T3 perturbation, page sentences,
-  real-data reproduction, 44 mutants).
+  real-data reproduction, v26's adoption test, classement B and gate, 54 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

@@ -1358,7 +1358,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (`bts_pub`); T3 replacements at the classified horizon (`alt_entry`). v24 (Codex): the 24-month alternative keeps its own salary
   status; no 24-month salary = N(1, sd), never the 30-month draws. v25 (Codex): a master's fallback weight = its leavers of the
   promotion classified (`master_weight`). Measured: T4 retro « réussi » (+7.2 % on 2023), 14,252 of 14,252 classed, T3 NOT passed
-  (81.4 % same class / 4.67 % two apart): the gate stays closed. Red team `redteam_v16.py` (VK1-VK10, 44 mutants).
+  (81.4 % same class / 4.67 % two apart): the gate stays closed. v26 (owner, 2026-12-12, after the per-perturbation diagnosis): a
+  source-1 salary replacement reads type + discipline + region, kept only when it beats the type alone held out by establishment
+  (adopted: 0.083 vs 0.102); classement B (E1 alone, salary veto only, a CDC 3.8 gap said) beside A; T3 on the data seen is
+  EXPLORATORY (A 81.3 % / 4.82 %, B 84.4 % / 2.44 %: both fail); only the confirmatory T3 (seed 2028, newer insertion data, kept)
+  opens the gate: A, else B, else closed. Red team `redteam_v16.py` (VK1-VK10, 54 mutants).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank
