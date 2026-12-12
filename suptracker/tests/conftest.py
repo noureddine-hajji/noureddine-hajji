@@ -10,6 +10,7 @@ file, every phase summed, workers together): the table is refreshed from those l
 from __future__ import annotations
 
 import json
+import re
 import os
 import sys
 from pathlib import Path
@@ -77,14 +78,26 @@ def weights() -> dict[str, float]:
         return {}
 
 
+def split_group(f: str) -> str | None:
+    """The parts of one split red team (test_<x>_mutants_<i>.py) vary together from run to run (robustesse_mutants_2: 564 to
+    1,800 s): two on one runner sent shard 6 past 45 min on PR #212. They never share a shard while another shard is free."""
+    m = re.match(r"(.*_mutants)_\d+\.py$", Path(f).name)
+    return m.group(1) if m else None
+
+
 def plan(files, n: int, w: dict[str, float] | None = None) -> dict[str, int]:
-    """file -> shard index (0-based). Longest first onto the least loaded shard; ties broken by name and index."""
+    """file -> shard index (0-based). Longest first onto the least loaded shard; ties broken by name and index. The parts
+    of one split red team go to different shards (split_group)."""
     w = weights() if w is None else w
-    loads, out = [0.0] * n, {}
+    loads, out, taken = [0.0] * n, {}, {}
     for f in sorted(set(files), key=lambda f: (-w.get(f, DEFAULT), f)):
-        k = min(range(n), key=lambda i: (loads[i], i))
+        g = split_group(f)
+        free = [i for i in range(n) if i not in taken.get(g, set())] if g else list(range(n))
+        k = min(free or range(n), key=lambda i: (loads[i], i))
         out[f] = k
         loads[k] += w.get(f, DEFAULT)
+        if g:
+            taken.setdefault(g, set()).add(k)
     return out
 
 

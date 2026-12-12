@@ -7071,6 +7071,29 @@ Three independent reviewers (figures on the real warehouse, journeys in a browse
 - **Words.** The fee badge says the amount may differ for boursiers; « Compléter ma liste » names the search filter as the
   page does (« Filtrer », « Votre zone ») and says « sécurité solide ».
 
+### Left open by the A1 red team, fixed (12 December 2026)
+
+Five small defects the sprint's red team had listed as « minor, not fixed », fixed before the map opens on 17 December:
+
+- **Badges a phone can read.** « privé payant », « frais : … € par an », « frais à lire sur la fiche » and « L.AS · option
+  accès santé » explained themselves by a `title` only, which no phone shows. Each now carries the site's « i » button
+  (`tipTxt`) with the same text: tapped, it shows it.
+- **320 px.** The phone tab bar is a `<nav>`, and every `nav` wraps: on a 320 px screen « Plus » fell to a second row (134 px
+  of bar). It now keeps one row (82 px), the gaps dropped under 360 px; the « Votre situation : … » badge of « Je me
+  réoriente », 30 px past the screen, wraps.
+- **« Compléter ma liste »** when only some filières of the list have no solid sécurité: the heading counts the filières with
+  a suggestion (« … dans 1 des 2 filières de vos vœux ») and one line points to « Où je me situe » for the others
+  (`cpPartiel`). All empty keeps the A1 heading.
+- **A L.AS in the reorientation list of Mes vœux** is named (« Licence (L.AS) ») as in the terminale list: the route serves
+  `fili`.
+- **« Où je me situe », bac techno / pro.** Stacked on a phone, the table hides its header row and the estimate's « i » with
+  it; the access cell now carries it (`.tip-stack`, shown only where the table stacks).
+
+Red team `scripts/redteam_ouverts.py` (OV1-OV8): the badges run with Node (same text in title, label and tip, escaped); the
+stylesheet's phone and narrow blocks; `cpPartiel` on six lists; the route and the row, a real L.AS read back; the stacked
+cell; OV6 in a browser (nightly) at 320 px with a reorientation and a bac techno profile: no sideways scroll, one-row tab bar
+with every label on screen, a tap on the paid badge's « i » shows its text, the stacked « i » shown; 20 mutants.
+
 ## Tenir le pic (sprint A2, owner, 5 December 2026)
 
 The audit of 5 December measured what would give way first during the vœux peak. This sprint bounds it; nothing a student

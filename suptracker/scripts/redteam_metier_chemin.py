@@ -217,7 +217,7 @@ def mq4(c: Ctx):
         bad.append("tutoiement or chance wording")
     prog = "const store = { get: (k, d) => d };\nconst voeux = { has: () => false, get: () => [], MAX: 10 };\n" + \
         defs(js, ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "PA_HOW", "PA_FIRST", "haversineKm", "villeLabel", "villeDepart",
-                  "voeuButton", "paOrder", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "paPaidLine", "paFormRow", "paRoute", "parcoursCard")) + """
+                  "voeuButton", "paOrder", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "paPaidLine", "paFormRow", "paRoute", "parcoursCard")) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       process.stdout.write(JSON.stringify([parcoursCard(D.p, { session: 2025 }, D.from), parcoursCard(D.p, { session: 2025 }, "")]));"""
     rows = [[str(100 + i), ("Lycée " + HOSTILE) if i == 0 else f"E{i}", "Ville", "Lyon", 20, "Lib " + HOSTILE, 30.0, None, None] for i in range(14)]

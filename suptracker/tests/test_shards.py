@@ -25,6 +25,22 @@ def test_plan_is_a_partition_and_balanced():
     assert C.plan(files + ["tests/new.py"], 2, w)["tests/new.py"] in (0, 1)      # an unmeasured file still runs
 
 
+def test_split_red_team_parts_never_share_a_shard():
+    """PR #212: robustesse_mutants_1 and _2 on one runner (1,641 s planned, up to 3,000 s measured) sent shard 6 past 45 min."""
+    w = {"tests/test_a_mutants_1.py": 100.0, "tests/test_a_mutants_2.py": 99.0, "tests/test_a_mutants_3.py": 98.0,
+         "tests/big.py": 300.0, "tests/mid.py": 150.0}
+    p = C.plan(list(w), 4, w)
+    assert len({p[f] for f in w if "_mutants_" in f}) == 3, p
+    files = sorted(str(f.relative_to(ROOT)) for f in (ROOT / "tests").glob("test_*.py"))
+    real = C.plan(files, 8)
+    groups = {}
+    for f in files:
+        if C.split_group(f):
+            groups.setdefault(C.split_group(f), []).append(real[f])
+    assert groups and all(len(set(s)) == len(s) for s in groups.values()), groups
+    assert C.split_group("tests/test_carte_mutants_2.py") == "test_carte_mutants" and C.split_group("tests/test_carte.py") is None
+
+
 def collected(*args):
     r = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider", *args],
                        cwd=ROOT, capture_output=True, text=True, timeout=600)

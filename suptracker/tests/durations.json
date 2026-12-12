@@ -72,6 +72,7 @@
  "tests/test_offer.py": 664,
  "tests/test_onisep.py": 350,
  "tests/test_outillage.py": 14,
+ "tests/test_ouverts.py": 1,
  "tests/test_pages_courtes.py": 1,
  "tests/test_pages_publiques.py": 50,
  "tests/test_paliers.py": 1,
@@ -156,7 +157,7 @@
  "tests/test_voiepro.py": 6,
  "tests/test_voies.py": 718,
  "tests/test_zone_paire.py": 22,
- "tests/test_zone_profil.py": 358,
  "tests/test_zone_pourquoi.py": 96,
+ "tests/test_zone_profil.py": 358,
  "tests/test_zone_unique.py": 108
 }

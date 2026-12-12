@@ -245,7 +245,7 @@ def pc2(c: Ctx):
     for hand in ("frais possibles</span>", "frais de scolarité</span>", ">privé payant</span>"):
         if hand in c.js:
             bad.append(("hand-written badge", hand))
-    out = node(c.js, ("esc", "PAID_TXT", "PAID_HELP", "paidBadge"), """[paidBadge({ paid: true }), paidBadge({ payant: true }, " · "),
+    out = node(c.js, ("esc", "tipTxt", "PAID_TXT", "PAID_HELP", "paidBadge"), """[paidBadge({ paid: true }), paidBadge({ payant: true }, " · "),
       paidBadge({ paid: false }), paidBadge({ paid: "true" }), paidBadge(null), paidBadge({}), PAID_HELP]""")
     yes, yes2, no1, no2, no3, no4, hlp = out
     if "privé payant" not in yes or "badge warnb" not in yes or not yes2.startswith(" · ") or "privé payant" not in yes2:
