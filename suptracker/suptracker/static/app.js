@@ -4396,7 +4396,8 @@ async function viewFormation(cod, session, refresh) {
   const both = grilleHas(d.grille) && !!(d.rapport && d.rapport.textes);
   const grHtml = both ? juryMerged(d.grille, d.rapport) : grilleCard(d.grille);
   const repHtml = both ? "" : juryCard(d.rapport) || semblablesJuryCard(d.semblables, d.rapport);
-  const juryHtml = grHtml + repHtml;
+  // audit 7 round 8: outside terminale a tab that has the jury's material opens on JURY_REO (the summary's link reads the same render)
+  const juryHtml = grHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + repHtml : "";
   d.jury_tab = !juryHtml ? null : both ? { kind: "both", session: d.grille.session, rapport: d.rapport.session }
     : juryCard(d.rapport) ? { kind: "own", session: d.rapport.session }
     : grHtml ? { kind: "grille", session: d.grille.session } : { kind: "semblables" };
@@ -4458,7 +4459,7 @@ async function viewFormation(cod, session, refresh) {
   </div>
   </details>
 `, ANS.admission],
-    ["jury", "Ce que regarde le jury", (isReo(store.get("profile", null)) ? JURY_REO : "") + juryHtml, ANS.jury],
+    ["jury", "Ce que regarde le jury", juryHtml, ANS.jury],
     ["cout", "Combien ça coûte", coutCard(d.vie, r) + transportsCard(d.vie) + aidesCard(d.aides, d.vie) + apprentiCard(d.apprenti), ANS.cout],
     ["reussite", "Réussir et poursuivre", `
   ${recoCard(d.reconnaissance)}

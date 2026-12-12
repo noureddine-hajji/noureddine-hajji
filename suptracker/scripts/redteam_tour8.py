@@ -219,7 +219,8 @@ def tu7(c: Ctx):
         bad.append("the note misses the file, the fiche or the contact")
     if re.search(r"\b(tu|ton|ta|tes|toi)\b|chance|garanti|probabilit", t, re.I):
         bad.append("tutoiement or a chance in the note")
-    if '["jury", "Ce que regarde le jury", (isReo(store.get("profile", null)) ? JURY_REO : "") + juryHtml' not in c.js:
+    if 'const juryHtml = grHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + repHtml : "";' not in c.js \
+            or '["jury", "Ce que regarde le jury", juryHtml, ANS.jury]' not in c.js:
         bad.append("the tab does not open on it outside terminale only")
     return not bad, f"problems {bad}"
 
@@ -264,7 +265,7 @@ def mutants(js: str):
     yield "TU5", "card dropped", _mut(js, '${pos ? posAmb(carteZone(f)) : ""}', "")
     yield "TU6", "académie first", _mut(js, "    if (home && Number.isFinite(home.lat) && Number.isFinite(home.lon)) {\n      F.lieuTxt = `Ma ville",
                                         "    if (false) {\n      F.lieuTxt = `Ma ville")
-    yield "TU7", "for everyone", _mut(js, '(isReo(store.get("profile", null)) ? JURY_REO : "") + juryHtml', "JURY_REO + juryHtml")
+    yield "TU7", "for everyone", _mut(js, '(isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml', "JURY_REO + grHtml")
     yield "TU7", "a promise", _mut(js, "contactez-la directement.</p></div>`;", "contactez-la directement : vos chances sont réelles.</p></div>`;")
     yield "TU8", "ligne back", _mut(js, "`candidats « ${esc(rpLabel(pv.libelle))} »`", "`ligne « ${esc(rpLabel(pv.libelle))} »`")
     yield "TU8", "method unfolded", _mut(js, '<details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary><p>', "")
