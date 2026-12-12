@@ -106,7 +106,8 @@ def main(step: str) -> int:
         t0 = time.time()
         dg = V.inputs_digest(con, SRC)
         p = ROOT / V.CLASSES_JSON
-        if p.exists() and json.loads(p.read_text()).get("entrees") == dg:
+        previous = json.loads(p.read_text()) if p.exists() else {}
+        if previous.get("entrees") == dg:
             print("The classes are already computed for these inputs.")
             return 1
         prof = json.loads((ROOT / V.PROFILS_JSON).read_text())
@@ -116,19 +117,29 @@ def main(step: str) -> int:
         seuils = {(k.split("|")[0], int(k.split("|")[1])): v for k, v in prof["seuils_salaire"].items()}
         from suptracker import robustesse_echelle14 as E14
         from suptracker import robustesse_socle as S
-        laws = V.formation_laws(M["inp"], r, M, seuils, ann, mw, (E14.detail(con) or {}).get("formations", {}))
+        # v26 1: the salary replacement law's adoption test, run before the laws are drawn
+        adoption = V.adoption_salaire(M["cells_sal"], M["salaire"]["lam"])
+        laws = V.formation_laws(M["inp"], r, M, seuils, ann, mw, (E14.detail(con) or {}).get("formations", {}),
+                                loi_salaire=adoption["loi"])
         sd = V.fill_salaries(laws)
         rows_ = V.summarise(laws, prof, sd)
-        t3 = V.t3(laws, prof, sd, V.reference_change())
+        ref_change = V.reference_change()
+        t3 = V.t3(laws, prof, sd, ref_change)                        # v26 3: exploratory, seed 2027, A and B
+        # v26 3: the confirmatory T3 (seed 2028) once, on the first classes built with newer insertion data; kept afterwards
+        t3_conf = previous.get("t3_confirmatoire")
+        if t3_conf is None and V.donnees_nouvelles(r):
+            t3_conf = V.t3(laws, prof, sd, ref_change, graine=V.GRAINE_CONF, statut="confirmatoire")
         res_t4 = json.loads((ROOT / V.RESULTAT_JSON).read_text()) if (ROOT / V.RESULTAT_JSON).exists() else None
         cov = ((S.stored(con) or {}).get("couverture") or {}).get("couverture")
         out = {"version": V.VERSION, "entrees": dg, "modeles": {k: {"hyper": {a: round(b, 4) for a, b in M[k]["hyper"].items()},
                                                                    "lambda": M[k]["lam"], "cellules": M[k]["cellules"]}
                                                                for k in ("e1", "e1_ij", "salaire")},
-               "composition": M["compo"], "ecart_type_salaire": round(sd, 4), "comptes": V.counts(rows_), "t3": t3,
-               "porte": V.porte(cov, res_t4, t3), "formations": rows_}
+               "composition": M["compo"], "ecart_type_salaire": round(sd, 4), "loi_salaire": adoption,
+               "comptes": V.counts(rows_), "comptes_B": V.counts(rows_, cle="classeB"), "t3": t3,
+               "t3_confirmatoire": t3_conf, "porte": V.porte(cov, res_t4, t3_conf), "formations": rows_}
         _write(V.CLASSES_JSON, out)
-        print(json.dumps({k: out[k] for k in ("comptes", "t3", "porte")}, ensure_ascii=False, default=float)[:3000])
+        print(json.dumps({k: out[k] for k in ("loi_salaire", "comptes", "comptes_B", "t3", "porte")}, ensure_ascii=False,
+                         default=float)[:4000])
         print("seconds", round(time.time() - t0))
         return 0
     print(__doc__)

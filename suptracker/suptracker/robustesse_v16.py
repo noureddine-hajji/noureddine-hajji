@@ -108,6 +108,12 @@ T3_TABLES = 0.10
 T3_SEUIL = (0.9, 1.1)
 T3_MEME, T3_DEUX = 0.90, 0.01
 T3_REF_CLES = ("poids", "correspondances")
+# v26 1: the salary replacement law's adoption test (5 groups by establishment); 2: classement B (E1 alone in the concordance)
+ADOPTION_GROUPES = 5
+POIDS_B = (1.0, 0.0)
+REGLES_AB = ("A", "B")
+# v26 3: the insertion data already seen (latest promotion / vintage read when v26 was written); newer = the confirmatory T3
+DONNEES_VUES = {"insersup": 2024, "inserjeunes": 2024}
 # the gate (v16 9)
 PORTE_COUVERTURE = 0.60
 # school types (version 4's rule, as the socle)
@@ -952,6 +958,52 @@ def spec_at(sp: dict, t: int, xmap: dict) -> dict:
     return {**sp, "x": xmap.get((sp.get("source"), sp["unite"], t))}
 
 
+def remplacement_salaire(sp_type: dict, sp_own: dict | None) -> dict:
+    """v26 1: the type-level spec of the salary replacement law with the line's discipline and region only (no establishment,
+    unit, composition or figure); without a line, the type-level spec unchanged."""
+    if not sp_own:
+        return sp_type
+    return {**sp_type, "disc": sp_own.get("disc"), "region": sp_own.get("region"), "etab": None, "x": None, "unite": None}
+
+
+def groupe_adoption(etab: str) -> int:
+    """v26 1: the group of a cell = the first byte of the SHA-256 of its establishment key, modulo 5."""
+    return hashlib.sha256(str(etab).encode()).digest()[0] % ADOPTION_GROUPES
+
+
+def adoption_salaire(cells_sal: list[dict], lam: float) -> dict:
+    """v26 1: 5 groups by establishment; the fixed part refitted on four (ridge at the fitted model's lambda), the type x
+    promotion shock = the four groups' mean residual (0 if none); per held-out cell the log-salary error of (a) type and horizon
+    alone, (b) with the discipline and the region; (b) adopted only if its mean absolute error is strictly smaller."""
+    ys = np.array([c["y"] for c in cells_sal])
+    err: dict = {"a": [], "b": []}
+    grp = [groupe_adoption(c["etab"]) for c in cells_sal]
+    for g in range(ADOPTION_GROUPES):
+        tr = [i for i, x in enumerate(grp) if x != g]
+        te = [i for i, x in enumerate(grp) if x == g]
+        if not tr or not te:
+            continue
+        sub = [cells_sal[i] for i in tr]
+        lv = _levels(sub)
+        A, b = _normal_eq(sub, lv, ys[tr])
+        beta = _solve(A, b, lv["pen"], lam)
+        by: dict = {}
+        for c, y in zip(sub, ys[tr]):
+            by.setdefault((c["type"], c["t"]), []).append(float(y) - _xb(c, lv, beta))
+        xi = {k: float(np.mean(v)) for k, v in by.items()}
+        for i in te:
+            c = cells_sal[i]
+            base = {"type": c["type"], "h": c["h"], "t": c["t"], "x": None, "unite": None, "etab": None}
+            d = xi.get((c["type"], c["t"]), 0.0)
+            err["a"].append(abs(_xb({**base, "disc": None, "region": None}, lv, beta) + d - ys[i]))
+            err["b"].append(abs(_xb({**base, "disc": c["disc"], "region": c["region"]}, lv, beta) + d - ys[i]))
+    ea = float(np.mean(err["a"])) if err["a"] else None
+    eb = float(np.mean(err["b"])) if err["b"] else None
+    ok = bool(ea is not None and eb is not None and eb < ea)       # strictly smaller, never on a tie
+    return {"cellules": len(err["a"]), "groupes": ADOPTION_GROUPES, "erreur_type": None if ea is None else round(ea, 5),
+            "erreur_discipline_region": None if eb is None else round(eb, 5), "adoptee": ok, "loi": "b" if ok else "a"}
+
+
 def types_salaire(cells_sal: list[dict], conv: int) -> set:
     """v21 2 (v17 2.6): the types with a salary cell at a convertible promotion (at most `conv`)."""
     return {c["type"] for c in cells_sal if c["t"] <= conv}
@@ -985,7 +1037,7 @@ def bts_tag(ligne: dict) -> str:
 
 
 def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict, mweights: dict, ech: dict,
-                   n: int = N_TIRAGES, seed: int = GRAINE) -> dict:
+                   n: int = N_TIRAGES, seed: int = GRAINE, loi_salaire: str = "a") -> dict:
     """{cod: {"src", "h", ... "e1": draws, "sal": draws|None, "e1_pub", "sal_pub", "pred_e1", "pred_sal", "alt24"}} (v16 6)."""
     from suptracker import licence_master as LM
     from suptracker import robustesse_socle as S
@@ -1035,13 +1087,16 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
         z = draws_of(msal, sp, tt, h, logscale=True)
         return np.exp(z) * annual[IPC_ANNEE_EUROS] / annual[tt + MESURE_DECALAGE] / s, pub
 
-    def predictive(typ, source_model, h, region=None):
+    def predictive(typ, source_model, h, region=None, sp_own=None):
         sp = {"type": typ, "disc": None, "etab": None, "region": region, "x": None, "unite": None}
         t = type_last.get((typ, h))
         if t is None:
             return None
         e = draws_of(source_model, sp, t, h)
-        sal, _ = (None, False) if source_model is mij else sal_ratio(sp, t, h, typ)
+        # v26 1: the salary replacement law of a formation with its own cell reads its line's discipline and region (never its
+        # establishment, unit effect, composition or figures) when the adoption test kept that law
+        sp_s = remplacement_salaire(sp, sp_own) if loi_salaire == "b" else sp
+        sal, _ = (None, False) if source_model is mij else sal_ratio(sp_s, t, h, typ)
         return {"e1": e, "sal": sal, "t": t}
 
     out = {}
@@ -1101,12 +1156,12 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
                         return e1, sal, pubL
                     h, t = hp
                     e1, sal, pubL = licence_at(t, h)
-                    pr = predictive(T_LICENCE, me1, h)          # v23 2: the replacement law at the classified horizon
+                    pr = predictive(T_LICENCE, me1, h, sp_own=spec[u])   # v23 2: at the classified horizon (v26 1)
                     rec.update(src=1, echelle=str(h), h=h, t=t, e1=e1, e1_pub=True, sal=sal, sal_pub=pubL,
                                confiance=CONFIANCE_H[h], pred_e1=pr["e1"] if pr else None, pred_sal=pr["sal"] if pr else None)
                     if h == 30 and hz[u].get(24):
                         a_e1, a_sal, a_pub = licence_at(max(hz[u][24]), 24)
-                        rec["alt24"] = alt_entry(a_e1, a_sal, predictive(T_LICENCE, me1, 24), a_pub)
+                        rec["alt24"] = alt_entry(a_e1, a_sal, predictive(T_LICENCE, me1, 24, sp_own=spec[u]), a_pub)
                     out[cod] = rec
                     continue
         if own and fili not in S.FILI_LICENCE:
@@ -1121,14 +1176,15 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
                     typ = spec[u]["type"]
                     e1 = draws_of(me1, spec[u], t, h)
                     sal, pub = sal_ratio(spec[u], t, h, typ)
-                    pr = predictive(typ, me1, h)                # v23 2: the replacement law at the classified horizon
+                    pr = predictive(typ, me1, h, sp_own=spec[u])   # v23 2: at the classified horizon (v26 1)
                     rec.update(src=1, echelle=str(h), h=h, t=t, e1=e1, e1_pub=True, sal=sal, sal_pub=pub,
                                confiance=CONFIANCE_H[h], provisoire=fili == "BUT",
                                pred_e1=pr["e1"] if pr else None, pred_sal=pr["sal"] if pr else None)
                     if h == 30 and hz[u].get(24):
                         t24 = max(hz[u][24])
                         a_sal, a_pub = sal_ratio(spec[u], t24, 24, typ)
-                        rec["alt24"] = alt_entry(draws_of(me1, spec[u], t24, 24), a_sal, predictive(typ, me1, 24), a_pub)
+                        rec["alt24"] = alt_entry(draws_of(me1, spec[u], t24, 24), a_sal,
+                                                 predictive(typ, me1, 24, sp_own=spec[u]), a_pub)
                     out[cod] = rec
                     continue
         # source 2: a covered type without its own cell
@@ -1193,9 +1249,10 @@ def cap_needed(draws, b: list[float]) -> bool:
 
 
 def classify(rec: dict, prof: dict, sd_sal: float, rng, k: int | None = None, w: tuple | None = None,
-             facteur: float = 1.0, h_alt: bool = False, sans_sal: bool = False, e1_pred: bool = False):
+             facteur: float = 1.0, h_alt: bool = False, sans_sal: bool = False, e1_pred: bool = False, regle: str = "A"):
     """The class of each draw of one formation (v16 6); k = the first k draws (T3); w, facteur, h_alt, sans_sal, e1_pred = the
-    T3 perturbations. Returns (classes array, capped)."""
+    T3 perturbations; regle = classement A (v16) or B (v26 2: E1 alone in the concordance, the salary by its veto only, no weight
+    to perturb). Returns (classes array, capped)."""
     if rec.get("src") is None:
         return None, False
     sl = slice(0, k)
@@ -1234,7 +1291,7 @@ def classify(rec: dict, prof: dict, sd_sal: float, rng, k: int | None = None, w:
     be, bs = p["e1"], p["salaire"]
     thr = [seuils_electre(be, Q_E1), seuils_electre(bs, Q_SAL)]
     g = np.array([e1[sl], sal[sl]])
-    cls = classe_draws(g, [be, bs], thr, w or POIDS)
+    cls = classe_draws(g, [be, bs], thr, POIDS_B if regle == "B" else (w or POIDS))
     cap = (not pub_e1 and cap_needed(e1, be)) or (not pub_sal and cap_needed(sal, bs))
     return (np.minimum(cls, CLASSE_PLAFOND) if cap else cls), cap
 
@@ -1256,53 +1313,62 @@ def affichee(p: list[float]) -> list[int]:
 _G: dict = {}
 
 
-def _t3_one(i: int) -> tuple[float, float, int]:
-    """One T3 perturbation (v16 7, v17 2.10): (share in the same class, share two classes or more apart, formations)."""
-    laws, prof, ref = _G["laws"], _G["prof"], _G["ref"]
-    rng = np.random.default_rng([GRAINE, i])
+def _t3_one(i: int) -> tuple:
+    """One T3 perturbation (v16 7, v17 2.10), for classements A and B on the SAME perturbation and draws (v26 3):
+    (A same class, A two apart, formations, B same class, B two apart)."""
+    laws, prof, ref, ref_b = _G["laws"], _G["prof"], _G["ref"], _G["ref_b"]
+    rng = np.random.default_rng([_G.get("graine", GRAINE), i])
     a = (1 - POIDS[0]) / (POIDS[0] * T3_CV ** 2) - 1          # CV of the largest weight = 25 %
     w = tuple(rng.dirichlet([a * x for x in POIDS]))
     retrait = "inserjeunes" if rng.random() < 0.5 else "salaire"
     facteur = float(rng.uniform(*T3_SEUIL))
     h_alt = bool(rng.random() < 0.5)
-    same = deux = tot = 0
+    same = deux = tot = same_b = deux_b = 0
     for cod in _G["codes"]:
         rec = laws[cod]
         tbl = rec.get("src") == 1 and rng.random() < T3_TABLES
         e1_pred = tbl or (retrait == "inserjeunes" and rec.get("echelle") == "bts" and rec.get("src") == 1)
-        cls, _ = classify(rec, prof, _G["sd_sal"], None, k=N_T3_TIRAGES, w=w, facteur=facteur, h_alt=h_alt,
-                          sans_sal=retrait == "salaire", e1_pred=e1_pred)
+        kw = dict(k=N_T3_TIRAGES, w=w, facteur=facteur, h_alt=h_alt, sans_sal=retrait == "salaire", e1_pred=e1_pred)
+        cls, _ = classify(rec, prof, _G["sd_sal"], None, **kw)
         if cls is None:
             continue
         c = probable(cls)
+        cb = probable(classify(rec, prof, _G["sd_sal"], None, regle="B", **kw)[0])
         tot += 1
         same += c == ref[cod]
         deux += abs(c - ref[cod]) >= 2
-    return same / tot, deux / tot, tot
+        same_b += cb == ref_b[cod]
+        deux_b += abs(cb - ref_b[cod]) >= 2
+    return same / tot, deux / tot, tot, same_b / tot, deux_b / tot
 
 
-def t3(laws: dict, prof: dict, sd_sal: float, ref_change: float | None, n: int = N_T3, procs: int = 4) -> dict:
-    """v16 7: 5,000 perturbations on the formations' first 500 draws (common draws), against the unperturbed most probable class."""
+def t3(laws: dict, prof: dict, sd_sal: float, ref_change: float | None, n: int = N_T3, procs: int = 4,
+       graine: int = GRAINE, statut: str = "exploratoire") -> dict:
+    """v16 7: 5,000 perturbations on the formations' first 500 draws (common draws), against the unperturbed most probable class;
+    v26 3: classement B on the same perturbations (key "B"), the status said (exploratoire / confirmatoire, seed 2027 / 2028)."""
     import multiprocessing as mp
-    ref = {}
+    ref, ref_b = {}, {}
     for cod, rec in laws.items():
         cls, _ = classify(rec, prof, sd_sal, None, k=N_T3_TIRAGES)
         if cls is not None:
             ref[cod] = probable(cls)
-    _G.update(laws=laws, prof=prof, ref=ref, sd_sal=sd_sal, codes=sorted(ref))
+            ref_b[cod] = probable(classify(rec, prof, sd_sal, None, k=N_T3_TIRAGES, regle="B")[0])
+    _G.update(laws=laws, prof=prof, ref=ref, ref_b=ref_b, sd_sal=sd_sal, codes=sorted(ref), graine=graine)
     if procs > 1:
         with mp.get_context("fork").Pool(procs) as pool:
             res = pool.map(_t3_one, range(n), chunksize=max(1, n // (procs * 8)))
     else:
         res = [_t3_one(i) for i in range(n)]
-    same = np.array([x[0] for x in res])
-    deux = np.array([x[1] for x in res])
-    out = {"perturbations": n, "tirages": N_T3_TIRAGES, "graine": GRAINE, "formations": len(ref),
-           "meme_classe": round(float(same.mean()), 4), "meme_classe_p5": round(float(np.percentile(same, 5)), 4),
-           "deux_classes": round(float(deux.mean()), 4), "reference_changements": ref_change}
-    ch = 1 - out["meme_classe"]
-    out["reussi"] = bool(out["meme_classe"] >= T3_MEME and out["deux_classes"] <= T3_DEUX
-                         and ref_change is not None and ch <= ref_change / 2)
+    def verdict(same, deux) -> dict:
+        o = {"meme_classe": round(float(same.mean()), 4), "meme_classe_p5": round(float(np.percentile(same, 5)), 4),
+             "deux_classes": round(float(deux.mean()), 4)}
+        o["reussi"] = bool(o["meme_classe"] >= T3_MEME and o["deux_classes"] <= T3_DEUX
+                           and ref_change is not None and 1 - o["meme_classe"] <= ref_change / 2)
+        return o
+    out = {"perturbations": n, "tirages": N_T3_TIRAGES, "graine": graine, "formations": len(ref), "statut": statut,
+           "reference_changements": ref_change,
+           **verdict(np.array([x[0] for x in res]), np.array([x[1] for x in res])),
+           "B": verdict(np.array([x[3] for x in res]), np.array([x[4] for x in res]))}
     return out
 
 
@@ -1324,7 +1390,9 @@ def summarise(laws: dict, prof: dict, sd_sal: float) -> dict:
                           "raison": rec.get("raison") or "pas de profil à cet horizon"}
             continue
         p = [round(float(x), 4) for x in np.bincount(cls, minlength=6)[1:] / len(cls)]
-        rows_[cod] = {"fili": rec["fili"], "admis": rec["admis"], "source": rec["src"], "niveau": rec.get("niveau"),
+        cls_b, _ = classify(rec, prof, sd_sal, None, regle="B")          # v26 2: classement B beside A
+        p_b = [round(float(x), 4) for x in np.bincount(cls_b, minlength=6)[1:] / len(cls_b)]
+        rows_[cod] = {"pB": p_b, "classeB": affichee(p_b), "fili": rec["fili"], "admis": rec["admis"], "source": rec["src"], "niveau": rec.get("niveau"),
                       "confiance": rec["confiance"], "echelle": rec["echelle"], "h": rec["h"], "promo": rec.get("t"),
                       "p": p, "classe": affichee(p), "plafond": cap, "provisoire": bool(rec.get("provisoire")),
                       "e1": round(float(np.median(rec["e1"])), 2),
@@ -1362,7 +1430,9 @@ def fill_salaries(laws: dict, seed: int = GRAINE) -> float:
     return sd
 
 
-def counts(rows_: dict) -> dict:
+def counts(rows_: dict, cle: str = "classe") -> dict:
+    """Coverage and class counts of classement A (cle "classe") or B (cle "classeB", v26 2)."""
+    rows_ = {c: {**x, "classe": x.get(cle)} for c, x in rows_.items()}
     tot = sum(x["admis"] for x in rows_.values())
     cl = sum(x["admis"] for x in rows_.values() if x.get("classe"))
     out = {"formations": len(rows_), "classees": sum(1 for x in rows_.values() if x.get("classe")),
@@ -1379,12 +1449,23 @@ def counts(rows_: dict) -> dict:
     return out
 
 
-def porte(couverture: float | None, resultat: dict | None, t3_res: dict | None) -> dict:
-    """v16 9: the three conditions of the gate to version 2."""
+def porte(couverture: float | None, resultat: dict | None, t3_conf: dict | None) -> dict:
+    """v16 9 and v26 3: coverage and T4 as v16; the T3 condition reads only the CONFIRMATORY T3 (an exploratory one never opens
+    the gate): A passes -> open with A; else B passes -> open with B (the CDC gap recalled); else closed."""
     c1 = couverture is not None and couverture >= PORTE_COUVERTURE
     c2 = bool(resultat and resultat.get("porte_t4", {}).get("reussie"))
-    c3 = bool(t3_res and t3_res.get("reussi"))
-    return {"couverture": couverture, "couverture_ok": c1, "t4_ok": c2, "t3_ok": c3, "franchie": c1 and c2 and c3}
+    conf = t3_conf if (t3_conf and t3_conf.get("statut") == "confirmatoire") else None
+    a_ok = bool(conf and conf.get("reussi"))
+    b_ok = bool(conf and (conf.get("B") or {}).get("reussi"))
+    classement = "A" if a_ok else "B" if b_ok else None
+    return {"couverture": couverture, "couverture_ok": c1, "t4_ok": c2, "t3_ok": classement is not None,
+            "t3_statut": "confirmatoire" if conf else "en attente", "classement": classement,
+            "franchie": c1 and c2 and classement is not None}
+
+
+def donnees_nouvelles(r: dict) -> bool:
+    """v26 3: the insertion data read include a promotion / vintage after those already seen."""
+    return any(max((d["t"] for d in r.get(k) or []), default=0) > v for k, v in DONNEES_VUES.items())
 
 
 # ------------------------------------------------------------------------------------------ composition (v17 2.3)
@@ -1482,7 +1563,7 @@ def build_models(con, src: Path) -> dict:
 
 
 # The pre-registration whose rules the classes follow: a rule change makes the stored classes stale, like a data change
-REGLES_CLASSES = "v25"
+REGLES_CLASSES = "v26"
 
 
 def inputs_digest(con, src: Path) -> str:
