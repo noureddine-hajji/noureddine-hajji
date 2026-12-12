@@ -79,7 +79,7 @@ class Ctx:
             base = list(self._cases)
             # on a real warehouse every third page only: three copies of every page made an 83 MB program input, and a
             # loaded CI runner failed on it (the synthetic fixture, small, keeps every page)
-            part = base[::3] if len(base) > 300 else base
+            part = base[::3] if self.real else base
             fp = lambda d, p: {p["serie"]: {"taux": 57, "candidats": 61, "annee": d["record"]["session"]}}  # noqa: E731
             self._cases += [({**d, "fiche_profil": fp(d, p)}, p) for d, p in part if not d.get("fiche_profil")]
             # ... the pages the real warehouse gives a fiche rate, WITHOUT it (the earlier order must still hold there)
