@@ -277,7 +277,7 @@ def sx9(c: Ctx):
 @check("SX10 a sécurité under the official threshold says what it was read on")
 def sx10(c: Ctx):
     pre = ("const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\n"
-           + defs(c.js, ["fmt", "isNum", "pct1", "ZONE_RULES", "zoneAxisNote"]))
+           + defs(c.js, ["fmt", "isNum", "pct1", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote"]))
     src = {"taux": 82.5, "session": 2025, "source": "paire", "confirmes": 200, "en_position": 165}
     cases = [[{"zone": "securite", "taux_acces_ens": 34, "taux_zone_source": src}, None],
              [{"zone": "securite", "taux_acces_ens": 34, "taux_zone_source": src}, {"confirmes": 200, "en_position": 165, "session": 2025}],
@@ -360,7 +360,7 @@ def mutants(js: str, html: str, py: str):
     yield "SX8", "fit counts words, not the share", dict(js=_mut(js, "ws.filter((w) => typed.has(w)).length / ws.length", "ws.filter((w) => typed.has(w)).length"))
     yield "SX9", "code first", dict(js=_mut(js, "again.get(t) > 1 && v.filiere && !(v.complement || \"\").includes(v.filiere)", "false"))
     yield "SX10", "no clause", dict(js=_mut(js, "(rapport public ${esc(s.session)})${off}</div>`;\n}", "(rapport public ${esc(s.session)})</div>`;\n}"))
-    yield "SX10", "clause on every zone", dict(js=_mut(js, 'const off = f.zone === "securite" && isNum', "const off = isNum"))
+    yield "SX10", "clause on every zone", dict(js=_mut(js, '&& f.zone === "securite" && isNum(f.taux_acces_ens) && f.taux_acces_ens < ZONE_RULES.securite_access\n    ? `, pas sur', '&& isNum(f.taux_acces_ens) && f.taux_acces_ens < ZONE_RULES.securite_access\n    ? `, pas sur'))
     yield "SX11", "phone only", dict(js=_mut(js, "if (el && (narrow() || el.getBoundingClientRect().top > window.innerHeight * 0.5))", "if (el && narrow())"))
     yield "SX12", "near rule gone", dict(py=_mut(py, "km > LIEU_PROCHE_KM and near < km", "False"))
 

@@ -316,7 +316,10 @@ def sl4(c: Ctx):
         for f in res["formations"]:
             if f.get("repere") and f.get("large"):
                 att += 1
-                pre = "paire:" if f.get("taux_zone_source") else ""          # a zone read on the pair rate reads its own rows
+                src = f.get("taux_zone_source")
+                # a zone read on the pair rate reads its own rows; one read on the route's published rate (step 3,
+                # 2026-12-12) has no measured stability: its key has no row, the served rate is None
+                pre = "publie:" if src and src.get("source") in ("fiche", "rapport_bac") else "paire:" if src else ""
                 ok_att += f["repere"]["zone_confirmed"] == zp.get((pre + "securite_large", False), (None, None))[1]
     except duckdb.Error:
         zp = {}

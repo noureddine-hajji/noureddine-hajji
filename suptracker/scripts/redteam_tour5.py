@@ -86,7 +86,7 @@ const SMALL_COHORT_TXT = "moins de 10"; const SMALL_COHORT_HELP = "aide";
 @check("RT1 L'essentiel's zone tile draws an uncertain sécurité as uncertain")
 def rt1(c: Ctx):
     try:
-        o = node(FAKE_DOC + top(c.js, "fillZoneTile") + "\nprocess.stdout.write(JSON.stringify(IN.map((t) => { fillZoneTile(t); return JSON.parse(el.v.innerHTML); })));",
+        o = node(FAKE_DOC + top(c.js, "zonePublie") + "\n" + top(c.js, "fillZoneTile") + "\nprocess.stdout.write(JSON.stringify(IN.map((t) => { fillZoneTile(t); return JSON.parse(el.v.innerHTML); })));",
                  [{"zone": "securite", "uncertain": True}, {"zone": "securite", "small_cohort": True},
                   {"zone": "securite", "large": True}, {"zone": "cible", "uncertain": True}, {"zone": "cible", "small_cohort": True}])
     except Exception as e:  # noqa: BLE001
@@ -106,7 +106,7 @@ def rt2(c: Ctx):
     bad = []
     pre = "const isNum = (x) => typeof x === 'number' && isFinite(x); const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst pct1 = (x) => `${x} %`;\n"
     try:
-        o = node(pre + top(c.js, "zoneAxisNote") + "\nprocess.stdout.write(JSON.stringify(IN.map(([f, b]) => zoneAxisNote(f, b))));",
+        o = node(pre + "\n".join(top(c.js, n) for n in ("zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote")) + "\nprocess.stdout.write(JSON.stringify(IN.map(([f, b]) => zoneAxisNote(f, b))));",
                  [[{"taux_zone_source": {"taux": 67.99569, "session": 2025, "source": "paire", "confirmes": 1856, "en_position": 1262}},
                    {"taux": 68.0, "session": 2025, "confirmes": 1856, "en_position": 1262}],
                   [{"taux_zone_source": {"taux": 67.99569, "session": 2025, "source": "paire", "confirmes": 1856, "en_position": 1262}},
