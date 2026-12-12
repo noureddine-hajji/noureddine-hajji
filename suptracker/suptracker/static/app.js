@@ -245,7 +245,7 @@ function zoneWhyHtml(f, p, id) {
     : "Pas de zone : d'après ses groupes d'appel publiés, la formation n'accepte pas votre bac.")}</p>`);
   if (x.zone === "indetermine") return open(`<p class="small">${esc(ZW_NO_ZONE[x.why])}</p>`);
   const thrT = [R.ambitieux_access, R.securite_access, R.large_access], thrS = [R.hors_profil_cdf, R.ambitieux_cdf, R.securite_cdf, R.large_cdf_lo].map((v) => 100 * v);
-  const T = (v) => zwNum(v, thrT, 1), S = (v) => zwNum(100 * v, thrS, 1), P = (v) => `${fmt(100 * v)} %`;
+  const T = (v) => zwNum(v, thrT), S = (v) => zwNum(100 * v, thrS, 1), P = (v) => `${fmt(100 * v)} %`;
   const voie = x.serie === "bt" || x.serie === "bp";
   const srcTxt = zonePublie(x.src) ? zonePublieTxt(x.src, x.serie).replace(/^le /, "")
     : voie ? "accès estimé de votre bac, une estimation"

@@ -6941,8 +6941,7 @@ The fourth round scored 87.8 / 100. Its fixes:
 - **Outside terminale, the jury tab** opens on what the Parcoursup file holds for an adult's path (the projet de formation motivé,
   « Activités et centres d'intérêt »), our words, the fiche prevailing.
 - **Plain words.** A bac techno or pro report line is named by its candidates (« candidats « Management (Mercatique) + … » »),
-  never « ligne »; the search's method text folds after its first sentence; « Taux retenu » in « Pourquoi cette zone ? » keeps one
-  decimal like the rest of the page; the Mes vœux tile « Autres » says what it counts in words.
+  never « ligne »; the search's method text folds after its first sentence; the Mes vœux tile « Autres » says what it counts in words.
 - Red team `scripts/redteam_tour8.py` (TU1-TU9, 16 mutants). The test file is `tests/test_tour8.py`.
 
 
