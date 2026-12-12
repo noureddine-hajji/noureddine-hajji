@@ -72,6 +72,7 @@
  "tests/test_offer.py": 653,
  "tests/test_onisep.py": 340,
  "tests/test_outillage.py": 13,
+ "tests/test_ouverts.py": 60,
  "tests/test_pages_courtes.py": 1,
  "tests/test_pages_publiques.py": 47,
  "tests/test_paliers.py": 1,

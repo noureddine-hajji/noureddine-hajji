@@ -205,7 +205,9 @@ def pd3(c: Ctx):
     fn = top(c.js, "loadCompleter")
     if 'const none = d.filieres.length > 0 && d.filieres.every((g) => !g.formations.length);' not in fn:
         bad.append("the empty case is not read from the answer")
-    if '${none ? "pas de sécurité solide dans ces filières" : "des vœux de sécurité possibles"}' not in fn:
+    # 2026-12-12 (A1 left open): the heading is cpPartiel's (redteam_ouverts OV3 runs it); the all-empty case keeps this heading
+    if '  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };' not in top(c.js, "cpPartiel") \
+            or "<h2>Compléter ma liste : ${cpHead}</h2>" not in fn:
         bad.append("heading")
     m = re.search(r'const ailleurs = none \? `(.*?)` : "";', fn, re.S)
     txt = m.group(1) if m else ""
@@ -642,7 +644,7 @@ def mutants(c: Ctx):
     yield "PD2", "the prompt without its link", dict(js=_mut(js, '<p class="toolbar"><a class="btnlink" href="#/profil">Créer mon profil</a></p></div>`;\n    return;', '</div>`;\n    return;'))
     yield "PD2", "says « pour votre profil » with none", dict(js=_mut(js, "Sans profil, il n'y a rien à comparer : aucun plan B n'est affiché.", "Pour votre profil, aucun plan B."))
     yield "PD3", "the alert promises", dict(js=_mut(js, "juste en dessous, en cherche dans les filières de vos vœux.", "juste en dessous, en propose dans les filières de vos vœux."))
-    yield "PD3", "heading always promises", dict(js=_mut(js, '${none ? "pas de sécurité solide dans ces filières" : "des vœux de sécurité possibles"}', "des vœux de sécurité possibles"))
+    yield "PD3", "heading always promises", dict(js=_mut(js, '  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };', '  if (n && vides === n) return { head: "des vœux de sécurité possibles", note: "" };'))
     yield "PD3", "no way out", dict(js=_mut(js, "${ailleurs}${groups}${paidBox}", "${groups}${paidBox}"))
     yield "PD3", "a chance in the message", dict(js=_mut(js, "Ce n'est pas un jugement sur votre dossier.", "Vos chances y sont faibles."))
     yield "PD4", "the largest amount shown as the fee", dict(py={"vie": _mut(vie, '                out["frais"][cod] = 0\n', '                out["frais"][cod] = plus_grand_montant(texte)\n')})

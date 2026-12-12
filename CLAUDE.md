@@ -1607,6 +1607,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the line gives for students outside the EU only is not read (`vie.montants_cites`), a fee written without « € » or in pounds is
   « à lire » (`montants_nus`, `frais_a_lire`; third-party text capped at 2,000 characters); a stored profile that cannot be read is
   no profile (`lisible` in `loadPlanB`, never Maths + SES). Red team `redteam_debloques.py` (PD1-PD9; PD8 browser).
+- **Left open by the A1 red team, fixed (2026-12-12).** The « privé payant », « frais » and « L.AS » badges carry the site's « i »
+  (`tipTxt`, the title's own text: a phone has no hover); the phone tab bar keeps ONE row (`.tabbar { flex-wrap: nowrap }`: it is a
+  `nav`, which wraps; no gaps under 360 px); a toolbar badge may wrap; « Compléter ma liste » with only some filières empty counts
+  the others in its heading (`cpPartiel`); the reorientation list of Mes vœux names a L.AS (`fili`, `filiTxt`); the stacked bac
+  techno / pro filières table keeps the estimate's « i » in its cells (`.tip-stack`). Red team `redteam_ouverts.py` (OV1-OV8; OV6
+  browser, nightly, 320 px).
 - **Tenir le pic (sprint A2, owner 2026-12-05).** `/api/carte/zones`: closed parameter list (unknown or repeated = 422), `_dkey`
   specialties, `carte.zone_key` (unknown type or mention = the empty answer, never computed); answers kept as BYTES by
   `garde.Memo` (`ZONES_MEMO`: 24 MB, one build per coarse key, 2 builds at once, 8 s wait then 503 + Retry-After 5, never cached; at most `queue` (8) requests WAIT at once, one more
@@ -1748,11 +1754,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   for SIES (not published on 2026-12-06: `fr-esr-parcoursup` holds 2025) and decision 7 (not before 11 March).
 - **Calendar:** the Parcoursup map opens 17 December 2026; FREEZE 18 January - 11 March 2027 (fixes only); `config.YEARS` ends in
   2025 until 11 March included.
-- **Left open by the A1 red team (minor, not fixed):** the fee and L.AS badges explain themselves by a `title` only (as « privé
-  payant »: unreachable on a phone); a L.AS is not named in the reorientation list of Mes vœux; « frais à lire » also flags a fee
-  the line says a Region covers (about 13 formations) and a sum that passes 1,000 EUR only with one-off fees (5); the stacked
-  bac techno / pro table of « Où je me situe » loses the estimate's « i »; « Compléter ma liste » keeps its ordinary heading when
-  only SOME filières have no solid sécurité; 320 px: the reorientation badge overflows, the tab bar wraps.
+- **Left open by the A1 red team (minor, not fixed):** « frais à lire » also flags a fee the line says a Region covers (about 13
+  formations) and a sum that passes 1,000 EUR only with one-off fees (5). The other items were fixed on 2026-12-12 (rule above).
 - **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
   fingerprint, missed-run alarms, the bundle check and the contact cap):
   - Figures: fixed by sprint A3 (rule above). Left to the owner: the national pair ratio has no skill over the bac général access
