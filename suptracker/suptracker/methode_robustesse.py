@@ -357,7 +357,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le salaire de l'alternative à 24 mois du test T3 : son propre statut, jamais celui de 30 mois"),
                      ("25", "11 décembre 2026", "docs/robustesse/preenregistrement-v25.md",
                       "745f851c6ad90f841276ed3adc0e590d8eab4c610da2ad237d32fa468475468d",
-                      "le poids de secours des masters d'une licence, lu à la promotion classée"))
+                      "le poids de secours des masters d'une licence, lu à la promotion classée"),
+                     ("26", "12 décembre 2026", "docs/robustesse/preenregistrement-v26.md",
+                      "894a045fee7f7a60959374bc786b83ae84deb5c92639a5a8714543471b7f0753",
+                      "une meilleure loi de remplacement du salaire et deux classements côte à côte, A et B"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1468,9 +1471,9 @@ def _v16_classe(c: list[int]) -> str:
 
 def v16_html() -> str:
     st = V16.stored()
-    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 25)</h3>
+    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 26)</h3>
 <p>Le cahier des charges commence par ce qui est observé : la part des sortants en emploi stable, et leur salaire. Les
-pré-enregistrements 16 à 25 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
+pré-enregistrements 16 à 26 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
 <p>Le pré-enregistrement 17 corrige un point : 125 lignes d'InserSup portaient la même clé, une par site d'un même établissement.
 Le site (UAI) entre donc dans la clé. Ce choix a été fait après avoir vu ces lignes, et il est déclaré comme tel.</p>
 <p>Le pré-enregistrement 18 s'écarte du cahier des charges sur un point, par choix du propriétaire. InserSup ne publie pas le
@@ -1494,6 +1497,14 @@ comme publié. Les lois de remplacement du test T3 sont lues à l'horizon class�
 jamais remplacé par celui de 30 mois. Les classes et le test T3 sont refaits.</p>
 <p>Le pré-enregistrement 25 corrige le poids d'un master quand MonMaster ne donne pas ses admis : ses sortants de la promotion
 classée, comme dans les profils. Les classes et le test T3 sont refaits.</p>
+<p>Le pré-enregistrement 26 répond à l'échec du test T3, après avoir lu son diagnostic : le salaire faisait bouger les classes.
+Quand le salaire d'une formation est retiré, sa loi de remplacement lit désormais sa discipline et sa région, si un test fixé à
+l'avance le justifie.</p>
+<p>Il calcule aussi un second classement, B, à côté du classement A du cahier des charges. Dans B, l'emploi stable suffit pour
+atteindre une classe ; le salaire ne peut que la faire descendre, quand il est très bas. B s'écarte du cahier des charges, par choix
+du propriétaire.</p>
+<p>Les deux règles ont été choisies après avoir vu les résultats : le test T3 refait sur ces données est donc exploratoire. Seul un
+test T3 sur de nouvelles données d'insertion, la graine 2028, peut ouvrir la porte : A d'abord, sinon B.</p>
 <p>Les trois contrôles des lois a priori portent sur les modules de demande et d'offre. Le cahier des charges n'en écrit pas
 encore les équations : ils seront calculés avec elles, avant toute estimation de ces modules.</p>"""
     pr = st["profils"]
@@ -1553,6 +1564,17 @@ taux publié. Le gain {"est" if g["reussie"] else "n'est pas"} positif dans au m
 des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les autres sont « entre » deux classes.
 {nb(k["plafonnees"])} sont plafonnées à « {esc(V16.CLASSES[V16.CLASSE_PLAFOND - 1])} », faute de chiffre publié assez précis.</p>
 <p>D'où vient le chiffre d'emploi :</p><ul>{par}</ul>"""
+    ad = c.get("loi_salaire")
+    if ad:
+        out += (f"<p>Test d'adoption de la loi de remplacement du salaire : {nb(ad['cellules'])} cellules, laissées de côté par "
+                f"établissement. L'erreur moyenne est de {fr(ad['erreur_type'], 3)} avec le type seul, de "
+                f"{fr(ad['erreur_discipline_region'], 3)} avec la discipline et la région (logarithme du salaire). "
+                + ("La loi avec la discipline et la région est donc adoptée.</p>" if ad["adoptee"]
+                   else "La loi du type seul est donc gardée.</p>"))
+    kb = c.get("comptes_B")
+    if kb:
+        out += (f"<p>Classement B : {nb(kb['seules'])} formations ont une classe seule, contre {nb(k['seules'])} dans le "
+                f"classement A. Les autres sont « entre » deux classes.</p>")
     if k["sans_classe"]:
         fo = c.get("formations") or {}
         n_sc = len(k["sans_classe"])
@@ -1566,15 +1588,42 @@ des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les
                 f"la même classe et {fr(100 * tf['t3']['deux_classes'], 2)} % à deux classes ou plus. Il est remplacé par la mesure "
                 f"ci-dessous (SHA-256 <code class=\"empreinte\">{esc(V16.EMPREINTE_T3_FAUTIF)}</code>).</p>")
     t = c["t3"]
-    ok = t["reussi"]
-    out += f"""<p>Test de stabilité T3, sur {nb(t["perturbations"])} perturbations : {pct(t["meme_classe"])} des formations gardent leur
-classe ({pct(V16.T3_MEME)} demandés). {fr(100 * t["deux_classes"], 1)} % changent de deux classes ou plus
-({pct(V16.T3_DEUX)} au plus). Le test est <strong>{"réussi" if ok else "raté"}</strong>.</p>"""
+    expl = t.get("statut") == "exploratoire"
+    out += t3_v26_html(t, "exploratoire" if expl else "")
+    tc = c.get("t3_confirmatoire")
+    if tc:
+        out += t3_v26_html(tc, "confirmatoire")
     pt = c["porte"]
+    if "classement" in pt:
+        t3_txt = ("T3 confirmatoire réussi par le classement " + pt["classement"] if pt["classement"]
+                  else ("T3 confirmatoire raté par les deux classements" if pt["t3_statut"] == "confirmatoire"
+                        else "le T3 confirmatoire attend de nouvelles données d'insertion"))
+    else:
+        t3_txt = "T3 est " + ("réussi" if pt["t3_ok"] else "raté")
+    ecart = (" Le classement B s'écarte du cahier des charges, par choix du propriétaire."
+             if pt.get("classement") == "B" else "")
     out += f"""<p>La porte vers la version 2 demande trois conditions. La couverture est de {pct(pt["couverture"] or 0)}
 ({pct(V16.PORTE_COUVERTURE)} demandés) ; T4 sur la promotion 2023 est {"réussi" if pt["t4_ok"] else "raté ou pas encore calculé"} ;
-T3 est {"réussi" if pt["t3_ok"] else "raté"}. La porte est <strong>{"franchie" if pt["franchie"] else "fermée"}</strong> :
-{"la couche 2035 peut être construite." if pt["franchie"] else "le calcul reste sur ce qui est observé."}</p>"""
+{t3_txt}. La porte est <strong>{"franchie" if pt["franchie"] else "fermée"}</strong> :
+{"la couche 2035 peut être construite." if pt["franchie"] else "le calcul reste sur ce qui est observé."}{ecart}</p>"""
+    return out
+
+
+def t3_v26_html(t: dict, statut: str) -> str:
+    """One T3 result (v16 7, v26 3): classement A, then B when measured, the status said."""
+    def ligne(nom: str, x: dict) -> str:
+        return (f"<li>Classement {nom} : {pct(x['meme_classe'])} des formations gardent leur classe ({pct(V16.T3_MEME)} "
+                f"demandés) ; {fr(100 * x['deux_classes'], 1)} % changent de deux classes ou plus ({pct(V16.T3_DEUX)} au plus). "
+                f"Le test est <strong>{'réussi' if x['reussi'] else 'raté'}</strong>.</li>")
+    titre = f"Test de stabilité T3 {statut}".strip()
+    out = f"<p>{titre}, sur {nb(t['perturbations'])} perturbations (graine {t['graine']}) :</p><ul>" + ligne("A", t)
+    if t.get("B"):
+        out += ligne("B", t["B"])
+    out += "</ul>"
+    if t.get("B"):
+        out += "<p>La perturbation des poids ne change pas le classement B, qui n'a pas de poids.</p>"
+    if statut == "exploratoire":
+        out += "<p>Ce test est exploratoire : il ne peut pas ouvrir la porte.</p>"
     return out
 
 

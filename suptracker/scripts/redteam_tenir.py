@@ -278,14 +278,23 @@ def tp3(c: Ctx):
     m = G.Memo(1000, 2, 5.0, 50)
     built = []
 
-    def slow(k):
+    arrived = []
+
+    def slow(k, n=0):
         def build():
             built.append(k)
-            time.sleep(0.05)
+            t0 = time.monotonic()        # the first build ends only once every request has asked (PR #210: on a slow
+            while len(arrived) < n and time.monotonic() - t0 < 5:   # runner the threads ran one after the other, so a
+                time.sleep(0.01)         # memo building once PER REQUEST went unseen)
+            time.sleep(0.1 if n else 0.05)
             return k.encode() * 10
         return build
     got = []
-    ths = [threading.Thread(target=lambda: got.append(m.get("s", "k", slow("k")))) for _ in range(20)]
+
+    def ask_k():
+        arrived.append(1)
+        got.append(m.get("s", "k", slow("k", 20)))
+    ths = [threading.Thread(target=ask_k) for _ in range(20)]
     [t.start() for t in ths]
     [t.join() for t in ths]
     if built != ["k"] or got != [b"k" * 10] * 20:
