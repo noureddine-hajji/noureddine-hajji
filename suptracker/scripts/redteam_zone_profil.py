@@ -367,11 +367,12 @@ process.stdout.write(JSON.stringify([
   zoneAxisNote({ serie: "bt", zone: "securite", taux_acces_ens: 34, taux_zone_source: { taux: 71, source: "fiche", session: 2025 } }),
   zoneAxisNote({ serie: "bp", zone: "cible", taux_zone_source: { taux: 41.7, source: "rapport_bac", session: 2025 } }),
   zoneAxisNote({ serie: "bg", taux_zone_source: { taux: 62.5, source: "paire", session: 2025 } }),
+  zoneAxisNote({ serie: "bg", taux_zone_source: { taux: 72, source: "fiche", session: 2025 } }, null, true),
   ZONE_AXIS, ZONE_AXIS_VOIE, ZONE_TAUX.general, ZONE_TAUX.voie]));"""
         r = nodefile.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
         if r.returncode:
             return False, r.stderr[-300:]
-        bg, bt, bp, pair, axis, axis_v, tx, tx_v = json.loads(r.stdout)
+        bg, bt, bp, pair, court, axis, axis_v, tx, tx_v = json.loads(r.stdout)
         if not ("fiche Parcoursup" in bg and "bac général" in bg and "72 %" in bg and "&lt;b&gt;2025" in bg and "<b>" not in bg
                 and "stabilité non mesurée" in bg and "pas sur le taux d'accès officiel (34 %)" in bg):
             bad.append(f"bac général note {bg}")
@@ -379,6 +380,12 @@ process.stdout.write(JSON.stringify([
             bad.append(f"bac techno note (its row carries the estimate, never named « officiel ») {bt}")
         if not ("bacs professionnels" in bp and "rapport public 2025" in bp and "41,7 %" in bp):
             bad.append(f"report total note {bp}")
+        # « Compléter ma liste »: one short line (PC7's phone budget), the stability said in the card's folded rules
+        if "fiche Parcoursup" not in court or "72 %" not in court or len(re.sub(r"<[^>]+>", "", court)) > 40:
+            bad.append(f"short note {court}")
+        if "sa stabilité d'une année sur l'autre n'est pas mesurée" not in c.js[c.js.index('<details class="cp-regles">'):][:1500] \
+                or "zoneAxisNote(f, null, true)" not in c.js:
+            bad.append("« Compléter ma liste » does not say the stability is not measured")
         if "stabilité non mesurée" in pair or "fiche" in pair:
             bad.append("the pair note changed")
         for name, t, words in (("legend", axis, ("vos deux spécialités", "fiche Parcoursup", "taux d'accès officiel", "pas mesurée")),
@@ -439,6 +446,8 @@ MUTANTS = [
      "Sinon, c'est le taux d'accès officiel. ", "ZF6"),
     ("js", "legend silent on the stability", "puis le taux d'accès officiel. La stabilité d'une zone lue sur la fiche n'est pas mesurée : la fiche ne publie ce taux que pour une campagne.",
      "puis le taux d'accès officiel.", "ZF6"),
+    ("js", "Compléter silent on the stability", "; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>", ".</p></details>", "ZF6"),
+    ("js", "Compléter's note over two phone lines", "if (zonePublie(s) && court) return", "if (false && court) return", "ZF6"),
 ]
 
 

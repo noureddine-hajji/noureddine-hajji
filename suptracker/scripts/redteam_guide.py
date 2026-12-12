@@ -419,9 +419,12 @@ const base = process.argv[2], cod = process.argv[3];
     small: [...document.querySelectorAll("#view a.btnlink, #view button")].filter((e) => e.getBoundingClientRect().height < 44).length }));
   await p.evaluate(() => localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", moyenne: 12.6, statut: "terminale" })));
   o.s1 = await steps();
-  await p.goto(base + "/#/f/" + cod); await p.waitForTimeout(3500);
+  // the formation page records the visit once it has loaded: wait for that, never a fixed delay (a cold server on a slow
+  // runner took longer than 3.5 s twice: PR #209, PR #211)
+  const seen = () => p.waitForFunction(() => localStorage.getItem("guideVu") === "true", null, { timeout: 60000 }).catch(() => {});
+  await p.goto(base + "/#/f/" + cod); await seen(); await p.waitForTimeout(500);
   o.s2 = await steps();
-  await p.goto(base + "/#/f/" + cod); await p.waitForTimeout(3500);
+  await p.goto(base + "/#/f/" + cod); await p.waitForSelector("button:has-text('Ajouter à mes vœux')", { timeout: 60000 }).catch(() => {});
   const add = await p.$("button:has-text('Ajouter à mes vœux')"); if (add) await add.click(); await p.waitForTimeout(500);
   o.s3 = await steps();
   await p.goto(base + "/#/voeux"); await p.waitForTimeout(4000);
