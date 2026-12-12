@@ -17,6 +17,9 @@
       de terminale »), in vouvoiement, no chance, the fiche prevails; in terminale nothing is added
   TU8 a bac techno / pro report line is named by its candidates (« candidats « Management (Mercatique) + … » »), never « ligne »
       (Yanis); the method text under the search's list folds after its first sentence (Léa: 20 lines of method)
+  TU10 round 9 (Sarah, Yanis): a sub-wish the list holds with another of its vœu multiple says so on its own row, in both
+      situations (the count « N formations, soit M vœux » checked line by line; same key as vxCompte); a sécurité tile with no
+      solid one writes « aucune sécurité solide » in bold, never only « dont 0 solide » in grey
   TU9 mutation test: every seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -246,6 +249,46 @@ def tu8(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------------- TU9 mutation test
+# -------------------------------------------------------------------------------------------- TU10 sub-wish rows, no solid safety
+@check("TU10 a sub-wish row says its vœu multiple; a tile with no solid safety says so in bold")
+def tu10(c: Ctx):
+    bad = []
+    g = {"nom": "Regroupement <IFSI>", "formation": "D.E Infirmier", "session": 2026, "n_formations": 14}
+    lst = [{"cod_aff_form": "1", "voeu_multiple": g}, {"cod_aff_form": "2", "voeu_multiple": None},
+           {"cod_aff_form": "3", "voeu_multiple": dict(g)}, {"cod_aff_form": "4", "voeu_multiple": dict(g, session=2025)}]
+    try:
+        o = node(PRE + defs(c.js, ["vmKey", "vmRowTag", "vxCompte"]) + """
+process.stdout.write(JSON.stringify({tags: IN.map((v) => vmRowTag(v, IN)), n: vxCompte(IN),
+  three: vmRowTag(IN[0], IN.concat([{cod_aff_form: "5", voeu_multiple: IN[0].voeu_multiple}]))}));""", lst)
+    except Exception as e:  # noqa: BLE001
+        return False, f"does not run: {str(e)[-300:]}"
+    t = o["tags"]
+    if not (t[0] and t[2]) or t[1] or t[3]:
+        bad.append(("rows", t))
+    if "&lt;IFSI&gt;" not in t[0] or "<IFSI>" in t[0]:
+        bad.append("name not escaped")
+    if "l'autre formation" not in t[0] or "les 2 autres formations" not in o["three"] or "un seul vœu" not in t[0]:
+        bad.append(("wording", t[0], o["three"]))
+    if o["n"] != 3:
+        bad.append(("count", o["n"]))
+    if c.js.count("${name}${vmRowTag(v, d.voeux)}</td>") != 2:
+        bad.append("not on both lists' rows")
+    try:
+        z = node(PRE + "const zonePillHtml = (k) => k;\n" + defs(c.js, ["zoneTiles"]) + """
+process.stdout.write(JSON.stringify([zoneTiles({securite: 1}, 0, 0, "vœu", 0), zoneTiles({securite: 2}, 0, 0, "vœu", 1),
+  zoneTiles({securite: 0, cible: 1}, 0, 0, "vœu", 0)]));""")
+    except Exception as e:  # noqa: BLE001
+        return False, f"tiles do not run: {str(e)[-300:]}"
+    if '<strong class="vx-nosolid">' not in z[0] or "aucune sécurité solide" not in z[0]:
+        bad.append(("no solid not bold", z[0][:300]))
+    if "vx-nosolid" in z[1] or "dont 1 solide" not in z[1] or "vx-nosolid" in z[2]:
+        bad.append(("other tiles", z[1][:200], z[2][:200]))
+    css = (STATIC / "style.css").read_text()
+    if not re.search(r"\.vx-nosolid\s*\{[^}]*font-weight:\s*700", css):
+        bad.append("the bold note has no style")
+    return not bad, f"problems {bad}"
+
+
 def _mut(js: str, old: str, new: str) -> str:
     assert js.count(old) >= 1, old
     return js.replace(old, new, 1)
@@ -268,6 +311,10 @@ def mutants(js: str):
     yield "TU7", "for everyone", _mut(js, '(isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml', "JURY_REO + grHtml")
     yield "TU7", "a promise", _mut(js, "contactez-la directement.</p></div>`;", "contactez-la directement : vos chances sont réelles.</p></div>`;")
     yield "TU8", "ligne back", _mut(js, "`candidats « ${esc(rpLabel(pv.libelle))} »`", "`ligne « ${esc(rpLabel(pv.libelle))} »`")
+    yield "TU10", "rows dropped", js.replace("${name}${vmRowTag(v, d.voeux)}</td>", "${name}</td>")
+    yield "TU10", "lone member tagged", _mut(js, "  if (n < 2) return \"\";\n", "")
+    yield "TU10", "name unescaped", _mut(js, "Sous-vœu de «&nbsp;${esc(v.voeu_multiple.nom)}", "Sous-vœu de «&nbsp;${v.voeu_multiple.nom}")
+    yield "TU10", "grey again", _mut(js, '(sure === 0 ? `, <strong class="vx-nosolid">dont 0 solide : aucune sécurité solide</strong>` : ', "(false ? '' : ")
     yield "TU8", "method unfolded", _mut(js, '<details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary><p>', "")
 
 
