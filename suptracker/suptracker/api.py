@@ -207,8 +207,11 @@ METHODOLOGY = {
         "comprise dans l'intervalle à 95 % la placerait dans une autre zone. Sécurité large : une sécurité solide (sans incertitude), "
         "avec un taux d'accès d'au moins 85 % et, même au bas de l'intervalle à 95 %, au moins 60 % des admis "
         "avec votre mention ou moins (bac général). Le taux lu est celui de vos deux spécialités quand le "
-        "rapport public de la formation le publie pour au moins 20 candidats, sinon le taux d'accès officiel. Pour un bac "
-        "technologique ou professionnel, le taux lu est l'accès estimé de votre bac (une estimation)."),
+        "rapport public de la formation le publie pour au moins 20 candidats. Sinon, c'est le taux du bac général publié "
+        "sur la fiche Parcoursup, puis le taux d'accès officiel. Pour un bac technologique ou professionnel, le taux lu est "
+        "celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public, sinon "
+        "l'accès estimé de votre bac (une estimation). La stabilité d'une zone lue sur la fiche n'est pas mesurée : la "
+        "fiche ne publie ce taux que pour une campagne."),
     "journey_groups": (
         "Groupe d'appel : le groupe de classement Parcoursup qui s'applique à un bachelier "
         f"général, avec le rang du dernier candidat appelé dans ce groupe. Dans les données SIES {config.years_span()}, "

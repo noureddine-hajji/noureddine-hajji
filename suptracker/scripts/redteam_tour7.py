@@ -125,7 +125,7 @@ def ts3(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------------- TS4 zone why
-ZW_NAMES = ["esc", "fmt", "isNum", "ZONE_NOT_CHANCE", "zwNum", "zoneWhyHtml"]
+ZW_NAMES = ["esc", "fmt", "isNum", "ZONE_NOT_CHANCE", "zwNum", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneWhyHtml"]
 ZW_HARNESS = r"""
 const ZONE_RULES = { ambitieux_access: 40, securite_access: 70, large_access: 85, hors_profil_cdf: 0.1, ambitieux_cdf: 0.3, securite_cdf: 0.7, large_cdf_lo: 0.6 };
 const ZONES = { securite: { label: "Vœu de sécurité", unc: "Sécurité incertaine" }, cible: { label: "Vœu cible", unc: "Cible incertaine" },

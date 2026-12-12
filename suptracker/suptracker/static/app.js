@@ -68,7 +68,7 @@ function estimTag(detail, block, plain) {
 function zoneSerie() {
   try { const b = typeof bacProfile === "function" ? bacProfile() : null; return b && ["bt", "bp"].includes(b.serie) ? b.serie : "bg"; } catch (_) { return "bg"; }
 }
-const ZONE_TAUX = { general: "Ce taux est celui de vos deux spécialités quand le rapport du jury le publie.", voie: "Pour votre bac, ce taux est l'accès estimé de votre bac, une estimation." };
+const ZONE_TAUX = { general: "Ce taux est celui de vos deux spécialités quand le rapport du jury le publie, sinon celui du bac général publié sur la fiche Parcoursup.", voie: "Ce taux est celui de votre bac publié sur la fiche Parcoursup, sinon l'accès estimé de votre bac, une estimation." };
 function zoneHelp(z, serie = zoneSerie()) {
   const R = ZONE_RULES, sur100 = (x) => Math.round(x * 100), tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.general;
   return {
@@ -154,21 +154,39 @@ function solideNote(serie, stabOnly) {
 }
 const ZONE_NOT_CHANCE = "Votre niveau, c'est votre mention, ou votre moyenne si vous l'avez indiquée. Une zone décrit les admis des années passées : ce n'est jamais une chance d'admission.";
 // owner, 2026-11-19: the rate a zone is read on
-const ZONE_AXIS = "Le taux lu est celui de vos deux spécialités quand le rapport public de la formation le publie, pour au moins 20 candidats. Sinon, c'est le taux d'accès officiel.";
-const ZONE_AXIS_VOIE = "Pour un bac technologique ou professionnel, le taux lu est l'accès estimé de votre bac : le taux d'accès officiel ajusté par le taux de proposition des candidats de votre bac. C'est une estimation, pas un chiffre officiel.";
+// PR 3 (owner, 2026-12-12): a zone read on the fiche's rate has no measured stability (the fiche exists for one campaign): said in both
+const ZONE_AXIS = "Le taux lu est celui de vos deux spécialités quand le rapport public de la formation le publie, pour au moins 20 candidats. Sinon, c'est le taux du bac général publié sur la fiche Parcoursup, puis le taux d'accès officiel. La stabilité d'une zone lue sur la fiche n'est pas mesurée : la fiche ne publie ce taux que pour une campagne.";
+const ZONE_AXIS_VOIE = "Pour un bac technologique ou professionnel, le taux lu est celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public. Sinon, c'est l'accès estimé de votre bac : le taux d'accès officiel ajusté par le taux de proposition des candidats de votre bac, une estimation. La stabilité d'une zone lue sur la fiche n'est pas mesurée : la fiche ne publie ce taux que pour une campagne.";
 const zoneAxis = (serie = zoneSerie()) => (serie === "bt" || serie === "bp" ? ZONE_AXIS_VOIE : ZONE_AXIS);
 // what the zone was read on, said beside it when it is the student's pair rate (journey.pick_pair), never a figure of our own
 // audit 7 round 5 (Léa): Mes vœux printed the same figure twice per vœu (« lue sur vos deux spécialités : 68 % » under the zone,
 // then « Vos deux spécialités, cette formation 68 % »): where the row shows that very figure (`beside`), the note names it instead
-function zoneAxisNote(f, beside) {
+// PR 3 (owner, 2026-12-12): the zone read on the route's PUBLISHED rate (journey.profil_rates): the fiche Parcoursup's, else
+// the total of the route in the formation's own report; named in words wherever the zone's rate is named
+const zonePublie = (s) => !!s && (s.source === "fiche" || s.source === "rapport_bac");
+const ZONE_BAC_NOM = { bg: "du bac général", bt: "des bacs technologiques", bp: "des bacs professionnels" };
+function zonePublieTxt(s, serie) {
+  const bac = ZONE_BAC_NOM[serie] || "de votre bac";
+  return s.source === "fiche" ? `le taux ${bac} publié sur la fiche Parcoursup ${esc(s.session)}` : `le total ${bac} du rapport public ${esc(s.session)}`;
+}
+// a sécurité whose OFFICIAL rate is under the sécurité threshold says the official rate is not the one read (bac général: the
+// row's taux_acces_ens is the official rate; bac techno / pro rows carry the estimate there, never named « officiel »)
+function zoneOffNote(f) {
+  return f.serie !== "bt" && f.serie !== "bp" && f.zone === "securite" && isNum(f.taux_acces_ens) && f.taux_acces_ens < ZONE_RULES.securite_access
+    ? `, pas sur le taux d'accès officiel (${fmt(f.taux_acces_ens)} %)` : "";
+}
+function zoneAxisNote(f, beside, court) {
   const s = f && f.taux_zone_source;
   if (!s) return "";
+  // « Compléter ma liste » (court): one short line, the list's card must start within 2.5 phone screens (PC7); the
+  // stability sentence is in the card's folded rules
+  if (zonePublie(s) && court) return `<div class="muted small zaxis">lue sur ${s.source === "fiche" ? "la fiche Parcoursup" : "le rapport public"} : ${pct1(s.taux)}</div>`;
+  if (zonePublie(s)) return `<div class="muted small zaxis">lue sur ${zonePublieTxt(s, f.serie)} : ${pct1(s.taux)}${zoneOffNote(f)} · stabilité non mesurée</div>`;
   const what = s.source === "autres" ? "la ligne « Autres paires de spécialités »" : "vos deux spécialités";
   // the same report line = the same published counts and session (the row's rate is rounded, the zone's is not)
   // audit 7 round 6 (Léa): « Vœu de sécurité » beside « taux d'accès officiel 34 % » read as an error: a sécurité whose OFFICIAL rate
   // is under the sécurité threshold says, in the same line, that the official rate is not the one read
-  const off = f.zone === "securite" && isNum(f.taux_acces_ens) && f.taux_acces_ens < ZONE_RULES.securite_access
-    ? `, pas sur le taux d'accès officiel (${fmt(f.taux_acces_ens)} %)` : "";
+  const off = zoneOffNote(f);
   if (beside && isNum(beside.confirmes) && beside.confirmes === s.confirmes && beside.en_position === s.en_position && String(beside.session) === String(s.session))
     return `<div class="muted small zaxis">lue sur le chiffre « Vos deux spécialités » de ce vœu (rapport public ${esc(s.session)})${off}</div>`;
   return `<div class="muted small zaxis">lue sur ${what} : ${pct1(s.taux)} (rapport public ${esc(s.session)})${off}</div>`;
@@ -226,7 +244,8 @@ function zoneWhyHtml(f, p, id) {
   const thrT = [R.ambitieux_access, R.securite_access, R.large_access], thrS = [R.hors_profil_cdf, R.ambitieux_cdf, R.securite_cdf, R.large_cdf_lo].map((v) => 100 * v);
   const T = (v) => zwNum(v, thrT), S = (v) => zwNum(100 * v, thrS, 1), P = (v) => `${fmt(100 * v)} %`;
   const voie = x.serie === "bt" || x.serie === "bp";
-  const srcTxt = voie ? "accès estimé de votre bac, une estimation"
+  const srcTxt = zonePublie(x.src) ? zonePublieTxt(x.src, x.serie).replace(/^le /, "")
+    : voie ? "accès estimé de votre bac, une estimation"
     : x.src ? (x.src.source === "autres" ? `ligne « Autres paires de spécialités » du rapport public ${x.src.session}` : `taux de vos deux spécialités, rapport public ${x.src.session}`)
     : "taux d'accès officiel, phase principale";
   const rateV = x.taux < R.ambitieux_access ? `Sous ${fmt(R.ambitieux_access)} % : repère « ambitieux ».`
@@ -2421,7 +2440,7 @@ function compareButton(cod) {
 // otherwise). Only then: other cards stay as they were (phone page budget)
 function carteZaxis(f, z, ctx) {
   if (!ctx.ok || z !== "securite" || typeof f.taux_acces_ens !== "number" || !(f.taux_acces_ens < ZONE_RULES.securite_access)) return "";
-  return `<div class="muted small zaxis">${ctx.serie === "bg" ? "Sécurité lue sur le taux de vos deux spécialités (rapport du jury), pas sur ce taux officiel." : "Sécurité lue sur l'accès estimé de votre bac, pas sur ce taux officiel."}</div>`;
+  return `<div class="muted small zaxis">${ctx.serie === "bg" ? "Sécurité lue sur le taux de vos deux spécialités, sinon du bac général, pas sur ce taux officiel." : "Sécurité lue sur le taux de votre bac, publié sinon estimé, pas sur ce taux officiel."}</div>`;
 }
 function carteCard(f, ctx, pinned) {
   const z = carteZone(f), zc = ctx.ok && z !== "autre" ? ZONES[z].color : null;
@@ -3254,6 +3273,8 @@ function fillZoneTile(target) {
     // title, not a line: the phone's tabs stay within 2.2 screens, MB5)
   if (small) el.title = SMALL_COHORT_HELP;
   else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "lecture incertaine : la raison est dans « Pourquoi cette zone ? »";
+  else if (target && zonePublie(target.taux_zone_source)) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "fiche"
+    ? "lue sur le taux de votre bac publié sur la fiche Parcoursup" : "lue sur le total de votre bac dans le rapport public";
   else if (target && target.taux_zone_source) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "autres"
     ? "lue sur la ligne « Autres paires de spécialités » du rapport" : "lue sur le taux de vos deux spécialités (rapport public)";
 }
@@ -5583,7 +5604,8 @@ function repereCell(f, serie) {
   const pos = serie === "bg" && r.cdf_lo != null ? `<div>votre mention ou moins ${pct0(100 * r.cdf_lo)}–${pct0(100 * r.cdf_hi)} <span class="muted">(tous bacs)</span></div>` : "";
   // the confirmation rate was measured with the bac-général reading of the zone (calibration.zone_of):
   // only comparable for bac général (bac techno and pro use an estimated series access)
-  const conf = serie === "bg" && r.zone_confirmed != null ? `<div class="muted">zone confirmée l'année suivante dans ${pct0(100 * r.zone_confirmed)} des cas comparables</div>` : "";
+  const conf = serie === "bg" && r.zone_confirmed != null ? `<div class="muted">zone confirmée l'année suivante dans ${pct0(100 * r.zone_confirmed)} des cas comparables</div>`
+    : zonePublie(f.taux_zone_source) ? '<div class="muted">stabilité de la zone non mesurée (taux lu sur la fiche)</div>' : "";
   return `<div>${acc}</div>${pos}${conf}`;
 }
 function mathsExpertesNote(p, serie) {
@@ -5764,7 +5786,7 @@ function scatter(F, onPick) {
   }
   const se = (F[0] && F[0].serie) || "bg";
   // owner, 2026-11-19 (Codex): the x axis is the rate the zone is read on, so a point always sits in the region of its own zone
-  g += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${se === "bg" ? (F.some((f) => f.taux_zone_source) ? "Taux d'accès de votre paire de spécialités, sinon officiel (%)" : "Taux d'accès officiel (phase principale, %)") : `Accès estimé pour les ${SERIE_SHORT[se]} (%)`}</text>`;
+  g += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${se === "bg" ? (F.some((f) => f.taux_zone_source) ? "Taux d'accès de votre paire de spécialités, sinon du bac général, sinon officiel (%)" : "Taux d'accès officiel (phase principale, %)") : (F.some((f) => f.taux_zone_source) ? `Taux d'accès publié pour les ${SERIE_SHORT[se]}, sinon estimé (%)` : `Accès estimé pour les ${SERIE_SHORT[se]} (%)`)}</text>`;
   g += `<text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Part des ${SERIE_SHORT[se]} admis ${avg ? "sous votre moyenne (estim.)" : "avec votre mention ou moins"}</text>`;
   F.forEach((f, i) => {
     const tx = tauxZone(f);
@@ -6605,7 +6627,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
     if (!g.formations.length) return `<h3>${title}</h3><p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>`;
     const row = (f) => {
       return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}${cpRemote(f)}${cpLoin(f)}</div></td>
-        <td data-label="Zone">${zoneBadge("securite", false, f.large)}${zoneAxisNote(f)}</td>
+        <td data-label="Zone">${zoneBadge("securite", false, f.large)}${zoneAxisNote(f, null, true)}</td>
         <td class="num" data-label="${rate}">${fmt(f.taux_acces_ens)} %</td>
         <td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), false, serie)}</td>
         <td class="num" data-label="Distance au plus proche de vos vœux">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
@@ -6625,7 +6647,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   box().innerHTML = `<h2>Compléter ma liste : ${none ? "pas de sécurité solide dans ces filières" : "des vœux de sécurité possibles"}</h2>
     ${ailleurs}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} vœux : retirez-en un pour en ajouter un autre.` : ""}</p>
-    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p></details>`;
+    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
   box().querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
   });
