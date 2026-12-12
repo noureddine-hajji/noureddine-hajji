@@ -4820,7 +4820,7 @@ calculation). Nothing a student reads changes; only the method page prints it (r
   Classes: A 3,387 with one class, B 3,458; 14,252 classed in both.
 - Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs the three texts, crafted staging and price files, the model by
   a dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, a whole T3 perturbation, page sentences,
-  real-data reproduction, v26's adoption test, classement B and gate, 54 mutants).
+  real-data reproduction, v26's adoption test, classement B, gate and freshness on the model cells, 56 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

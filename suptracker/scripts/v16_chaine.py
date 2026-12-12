@@ -130,7 +130,7 @@ def main(step: str) -> int:
         t3 = V.t3(laws, prof, sd, ref_change)                        # v26 3: exploratory, seed 2027, A and B
         # v26 3: the confirmatory T3 (seed 2028) once, on the first classes built with newer insertion data; kept afterwards
         t3_conf = previous.get("t3_confirmatoire")
-        if t3_conf is None and V.donnees_nouvelles(r):
+        if t3_conf is None and V.donnees_nouvelles(M["cells_e1"] + M["cells_sal"]):
             t3_conf = V.t3(laws, prof, sd, ref_change, graine=V.GRAINE_CONF, statut="confirmatoire")
         res_t4 = json.loads((ROOT / V.RESULTAT_JSON).read_text()) if (ROOT / V.RESULTAT_JSON).exists() else None
         cov = ((S.stored(con) or {}).get("couverture") or {}).get("couverture")

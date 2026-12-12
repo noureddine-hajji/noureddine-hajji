@@ -1463,9 +1463,10 @@ def porte(couverture: float | None, resultat: dict | None, t3_conf: dict | None)
             "franchie": c1 and c2 and classement is not None}
 
 
-def donnees_nouvelles(r: dict) -> bool:
-    """v26 3: the insertion data read include a promotion / vintage after those already seen."""
-    return any(max((d["t"] for d in r.get(k) or []), default=0) > v for k, v in DONNEES_VUES.items())
+def donnees_nouvelles(cellules: list[dict]) -> bool:
+    """v26 3: the MODEL CELLS (E1 and salary, as `cells` keeps them: >= 20 leavers, an outcome published, never a national row)
+    include a promotion / vintage after those already seen. A raw row the models do not read never counts (Codex, PR #210)."""
+    return any(c["t"] > DONNEES_VUES[c["source"]] for c in cellules if c.get("source") in DONNEES_VUES)
 
 
 # ------------------------------------------------------------------------------------------ composition (v17 2.3)

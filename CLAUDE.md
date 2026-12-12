@@ -1362,7 +1362,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   source-1 salary replacement reads type + discipline + region, kept only when it beats the type alone held out by establishment
   (adopted: 0.083 vs 0.102); classement B (E1 alone, salary veto only, a CDC 3.8 gap said) beside A; T3 on the data seen is
   EXPLORATORY (A 81.3 % / 4.82 %, B 84.4 % / 2.44 %: both fail); only the confirmatory T3 (seed 2028, newer insertion data, kept)
-  opens the gate: A, else B, else closed. Red team `redteam_v16.py` (VK1-VK10, 54 mutants).
+  opens the gate: A, else B, else closed; "newer data" = a MODEL cell (E1 or salary) after 2024, never a raw row (Codex). Red team `redteam_v16.py` (VK1-VK10, 56 mutants).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank

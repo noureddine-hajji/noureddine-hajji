@@ -117,6 +117,8 @@ def vk1(c: Ctx):
                       ('t3_conf = V.t3(laws, prof, sd, ref_change, graine=V.GRAINE_CONF, statut="confirmatoire")',
                        "the confirmatory T3 without seed 2028 (v26 3)"),
                       ('"porte": V.porte(cov, res_t4, t3_conf)', "the gate reads the exploratory T3 (v26 3)"),
+                      ('V.donnees_nouvelles(M["cells_e1"] + M["cells_sal"])',
+                       "the confirmatory T3 started by raw rows the models do not read (v26 3, Codex PR #210)"),
                       ('e1_pub=bts_pub(hh, t)', "an extrapolated BTS counted as published (v23 1)"),
                       ('pr = predictive(T_LICENCE, me1, h, sp_own=spec[u])', "a licence's replacement law read at another horizon (v23 2)"),
                       ('pr = predictive(typ, me1, h, sp_own=spec[u])', "a school's replacement law read at another horizon (v23 2)"),
@@ -753,9 +755,20 @@ def v26_checks(V) -> list[str]:
     if got != [(None, False), ("A", True), ("B", True), ("A", True), (None, False), (None, False)] \
             or V.porte(0.61, t4, ex)["t3_statut"] != "en attente" or V.porte(0.5, t4, cf(True, True))["franchie"]:
         bad.append(f"porte: the gate does not follow v26 3 (confirmatory only, A then B) {got}")
-    seen = {"insersup": [{"t": 2024}], "inserjeunes": [{"t": 2023}]}
-    if V.donnees_nouvelles(seen) or not V.donnees_nouvelles({**seen, "inserjeunes": [{"t": 2025}]}):
+    # freshness is read on the model cells (Codex, PR #210): a newer national row or a fully masked one is not a cell
+    seen = [{"source": "insersup", "t": 2024}, {"source": "inserjeunes", "t": 2023}]
+    if V.donnees_nouvelles(seen) or not V.donnees_nouvelles(seen + [{"source": "inserjeunes", "t": 2025}]) \
+            or not V.donnees_nouvelles(seen + [{"source": "insersup", "t": 2025}]):
         bad.append("donnees_nouvelles: newer insertion data not recognised (v26 3)")
+    base = {"pid": "p1", "unite": "u", "type": "Master", "sect": "s", "region": "r", "t": 2025}
+    raw = {"insersup": [{**base, "pid": "all", "nb_sortants_30": 500, "tx_sortants_en_emploi_sal_fr_30": 80.0,
+                         "tx_sortants_en_emploi_stable_30": 70.0, "tx_sortants_en_emploi_non_sal_30": 3.0},
+                        {**base, "nb_sortants_30": 500}], "inserjeunes": []}
+    if V.donnees_nouvelles(V.cells(raw, "e1") + V.cells(raw, "salaire")):
+        bad.append("donnees_nouvelles: a 2025 national row or a fully masked row starts the confirmatory T3 (Codex, PR #210)")
+    good = {**raw, "insersup": raw["insersup"][:1] + [{**raw["insersup"][0], "pid": "p1"}]}
+    if not V.donnees_nouvelles(V.cells(good, "e1") + V.cells(good, "salaire")):
+        bad.append("donnees_nouvelles: a usable 2025 InserSup cell does not start the confirmatory T3 (v26 3)")
     # T3 on two crafted formations: B on its salary veto boundary moves with the salary threshold; A and B same perturbations
     laws = {"x": rec(0.85), "y": rec(1.10)}
     t = V.t3(laws, prof, 0.1, 0.5, n=24, procs=1, graine=2028, statut="confirmatoire")
@@ -998,6 +1011,9 @@ MUTANTS = [
     ("v", "B measured on another perturbation", "cb = probable(classify(rec, prof, _G[\"sd_sal\"], None, regle=\"B\", **kw)[0])",
      "cb = probable(classify(rec, prof, _G[\"sd_sal\"], None, regle=\"B\", k=N_T3_TIRAGES)[0])", {"VK7"}),
     ("sc", "confirmatory T3 redone", 't3_conf = previous.get("t3_confirmatoire")', "t3_conf = None", {"VK1"}),
+    ("v", "freshness counts the data already seen", 'return any(c["t"] > DONNEES_VUES[c["source"]]',
+     'return any(c["t"] >= DONNEES_VUES[c["source"]]', {"VK7"}),
+    ("sc", "freshness read on the rows", 'V.donnees_nouvelles(M["cells_e1"] + M["cells_sal"])', 'V.donnees_nouvelles(r)', {"VK1"}),
     ("mr", "unescaped list", "        items = [esc(x) + (", "        items = [x + (", {"VK8"}),
     ("mr", "page not printed", "{t4_html()}\n{v16_html()}", "{t4_html()}", {"VK1"}),
     ("v", "NumPy at import", "np = _NumpyOnFirstUse()", "import numpy as np", {"VK1"}),
