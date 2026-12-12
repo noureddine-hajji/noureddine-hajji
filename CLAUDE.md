@@ -1339,6 +1339,26 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   to CDC 2.2 decided by the owner, in its journal des écarts); the InserSup unit key gains the region (v15's 300 ambiguous units);
   priors tied to a source or declared conventional, three blocking prior predictive checks; the gate to version 2 (coverage
   >= 60 %, T4 on promotion 2023, T3) and the two-year withdrawal rule.
+- **The v16 chain in shadow (owner, 2026-12-11: « lance la chaîne de calcul de la version 16 », CDC rev 125).** `robustesse_v16.py`
+  (rm16), pre-registration v17 frozen first (InserSup key + UAI: 125 ambiguous multi-site keys; precisions of v16 fixed before any
+  calculation). Files written ONCE in order by `scripts/v16_chaine.py` (profils -> edm -> essai -> previsions -> classes), each digest
+  in its own commit; the build estimates nothing; method page only (`v16_html`, after T4). No SciPy (own Nelder-Mead). The prior
+  predictive checks wait for the 3.3/3.4 equations (v17 3). v18 (owner): salary at 12/18 months on promotions 2020-2022 (2019 is
+  « nd »), a ladder interval's middle. v19 (Codex review, declared): a profile cell is (unit, PROMOTION) (`profils-v16.json` kept only
+  the first promotion: kept, marked faulty, read by nothing; `profils-v19.json` = 1,188 values per horizon); a BTS's predictive law is
+  its linked cell's type (`bts_tag`: CFA = « BTS cfa »); the classes' input digest also hashes the MonMaster weights and the
+  composition (`COMPO_SQL`). The first T3 (faulty code) is kept apart (`v16-t3-code-fautif.json`, digest), never read by the gate.
+  v20 (Codex): the T4 model has the classes' structure, the admits' composition included; a composition is read only where the
+  fitted cells identify it (`sans_x`: none in training = « composition absente », the λ choice too); a future target takes its own
+  entry session's composition (`composition(..., cibles=)`, centred by the OBSERVED mean). MDE and retrospective unchanged (no
+  training cell has one); 2025 forecasts frozen again in `t4-v20-previsions-2025.json` (InserSup identical to the v16 file, kept,
+  never judged); `REGLES_CLASSES` in the classes digest (a rule change recomputes them). v21 (Codex): the classes read the
+  composition and the salary at the promotion read (`spec_at`, `types_salaire`, `sal_publie`). v22 (owner's 100 % rule): no own cell
+  and no covered type = the ladder E, then D, then C last (`ECHELLE_LUE`). v23 (Codex): an extrapolated BTS is not published
+  (`bts_pub`); T3 replacements at the classified horizon (`alt_entry`). v24 (Codex): the 24-month alternative keeps its own salary
+  status; no 24-month salary = N(1, sd), never the 30-month draws. v25 (Codex): a master's fallback weight = its leavers of the
+  promotion classified (`master_weight`). Measured: T4 retro « réussi » (+7.2 % on 2023), 14,252 of 14,252 classed, T3 NOT passed
+  (81.4 % same class / 4.67 % two apart): the gate stays closed. Red team `redteam_v16.py` (VK1-VK10, 44 mutants).
 - **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
   `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
   distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank

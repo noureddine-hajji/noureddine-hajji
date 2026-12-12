@@ -4761,6 +4761,56 @@ changes. It fixes:
 - every formation classed, prépas included (owner's decision, a gap to the cahier des charges said in the journal des écarts);
 - the priors table with its three blocking prior predictive checks, the gate to version 2 and the withdrawal rule.
 
+### The version 16 chain in shadow (pre-registrations v16 and v17, 2026-12-11)
+
+`suptracker/robustesse_v16.py` (rm16) applies v16, with the precisions frozen by `preenregistrement-v17.md` BEFORE any calculation
+(the InserSup key gains the UAI: v16's key left 125 rows of multi-site establishments ambiguous, which v16 says stops the
+calculation). Nothing a student reads changes; only the method page prints it (right after T4).
+
+- **Model 3.6 corrected**, estimated per source and outcome (InserSup E1, InserJeunes E1 at the BTS scale, the nominal log
+  salary): a ridge mean, the year shocks, a formation effect plus an AR(1) process across promotions and horizons, hyperparameters
+  at the posterior mode (priors Beta(8, 2) and half-normal(1), Nelder-Mead written in NumPy: no SciPy).
+- **Classement version 1**: E1 (0.60) and the salary over the frozen threshold in constant 2021 euros (0.40), ELECTRE Tri-B
+  pessimistic with veto, draw by draw on 2,000 draws; a class alone from 70 %, else « Entre X et Y »; a criterion read without
+  its own figure and too uncertain caps the class at « Dans la moyenne ». Every formation of the latest campaign: its own cell,
+  else its type's predictive law, else the ladder's level E then D (prépas included, the owner's decision).
+- **Order, each file once, each digest in its own commit** (`scripts/v16_chaine.py`): `profils` (profiles and thresholds,
+  `profils-v19.json`, `EMPREINTE_PROFILS`), `edm` (`edm-t4-v16.json`, `EMPREINTE_EDM`), `essai` (retrospective T4,
+  `t4-v16-resultat.json`), `previsions` (promotion 2025 frozen, `t4-v16-previsions-2025.json`, out of the Vercel bundle,
+  `EMPREINTE_PREVISIONS`; since v20 `t4-v20-previsions-2025.json`), `classes` (`v16-classes.json`, recomputed only for new inputs; T3 on 5,000 perturbations, the gate).
+- The three prior predictive checks of v16 need the equations of modules 3.3-3.4, absent from the specification's text: v17
+  postpones them (they block nothing in version 1) and the page says so.
+- **Pre-registration v18** (owner's choice, after a dry run, declared): InserSup publishes no salary at 12 and 18 months for
+  promotion 2019, so at those two horizons the salary threshold and profiles read promotions 2020-2022 (without it the BUT had no
+  class); a ladder figure given as an interval takes its middle (the figure itself wherever there is one: 2,708 of 2,708).
+- **Pre-registration v19** (found by the code review after the first classes, declared): a profile cell is a line AND its
+  promotion, so the profiles count every promotion of the window (`profils-v16.json` kept only the first one per line: it stays,
+  marked faulty, and nothing reads it); a BTS takes the predictive law of its own linked cell's type (apprenticeship or lycée) in
+  T3; the classes' input digest also covers the MonMaster weights and the admits' composition. The first T3, measured on the
+  faulty code (82.4 % / 4.95 %), is kept apart in `v16-t3-code-fautif.json` and printed as replaced.
+- **Pre-registration v20** (code review): the T4 model has the classes' structure, the admits' composition included; a
+  composition is read only where the fitted cells identify it, a future target with its own entry session's. No training cell of
+  the MDE or the retrospective test has one, so both stand as published; the 2025 forecasts are frozen a second time
+  (`t4-v20-previsions-2025.json`: InserSup identical, the BTS with their composition), the first file kept and never judged.
+- **Pre-registration v21** (code review): the classes read the admits' composition and the salary at the PROMOTION they read
+  (`spec_at`, `types_salaire`, `sal_publie`). **Pre-registration v22**: a formation with no own cell and no covered type reads the
+  confidence ladder E, then D, then C last (`ECHELLE_LUE`, confidence « réduite » for C): the one formation left without a class
+  (an engineering school's Bac + 4 bachelor) is classed. **Pre-registration v23** (code review): a BTS whose 24-month rate is
+  extrapolated is not published (`bts_pub`, the cap applies); T3's replacement laws are read at the classified horizon, the
+  24-month alternative with its own (`alt_entry`). **Pre-registration v24** (code review): that alternative keeps its own salary
+  status, and a missing 24-month salary reads N(1, σ), never the 30-month draws. **Pre-registration v25** (code review): a
+  licence's master without MonMaster admits weighs its leavers of the promotion classified (`master_weight`), as in the profiles.
+  All declared as written after reading the results.
+- **Results (2026-12-11)**: profiles frozen (`profils-v19.json`, 1,188 values per horizon; E1 at 30 months 32.7 / 43.2 / 59.4 / 71.6
+  points; BTS at 24 months 52 / 62 / 76 / 85);
+  MDE 2.76 % (the test can decide); retrospective T4 « réussi » (+7.2 % over the last published rate on promotion 2023, 5th
+  percentile +4.9 %; +10.0 % on 2024); promotion 2025 forecasts frozen (27,519 cells); every formation classed under v25
+  (14,252, 100 % of the admits; 3,387 with one class, 5,804 capped); **T3 not passed** (81.4 % keep their class for 90 % required, 4.67 %
+  move two classes for 1 % at most), so the gate to version 2 stays closed.
+- Red team `scripts/redteam_v16.py` (VK1-VK10: wiring, constants vs the three texts, crafted staging and price files, the model by
+  a dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, a whole T3 perturbation, page sentences,
+  real-data reproduction, 44 mutants).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
