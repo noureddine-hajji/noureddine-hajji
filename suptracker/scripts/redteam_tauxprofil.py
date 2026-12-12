@@ -74,6 +74,27 @@ class Ctx:
     def cases(self):
         if self._cases is None:
             self._cases = build_cases(self.con)
+            # PR 2 (owner, 2026-12-11): the same pages with a rate published on the fiche for the profile's bac route (the
+            # synthetic fixture has none): every order of « own line / fiche / total / estimate » is then exercised
+            base = list(self._cases)
+            # on a real warehouse every third page only: three copies of every page made an 83 MB program input, and a
+            # loaded CI runner failed on it (the synthetic fixture, small, keeps every page)
+            part = base[::3] if self.real else base
+            fp = lambda d, p: {p["serie"]: {"taux": 57, "candidats": 61, "annee": d["record"]["session"]}}  # noqa: E731
+            self._cases += [({**d, "fiche_profil": fp(d, p)}, p) for d, p in part if not d.get("fiche_profil")]
+            # ... the pages the real warehouse gives a fiche rate, WITHOUT it (the earlier order must still hold there)
+            self._cases += [({**d, "fiche_profil": None}, p) for d, p in base if d.get("fiche_profil")]
+            # ... and with every report line made strong (40 confirmed candidates, its rate kept) beside a fiche rate: the
+            # student's own line must win (the synthetic reports print small lines only)
+            import copy
+            for d, p in part:
+                rows = [x for b in ("bg", "bt", "bp") for x in (((d.get("rapport") or {}).get("doublettes") or {}).get(b) or [])]
+                if rows:
+                    d2 = copy.deepcopy(d)
+                    for b in ("bg", "bt", "bp"):
+                        for x in (d2["rapport"]["doublettes"].get(b) or []):
+                            x["confirmes"] = max(x.get("confirmes") or 0, 40)
+                    self._cases.append(({**d2, "fiche_profil": fp(d, p)}, p))
         return self._cases
 
 
@@ -119,7 +140,15 @@ def payload(con, cod: str, session: int) -> dict:
     return {"doublettes": DB.for_formation(cur, cod, session), "rapport": RP.for_formation(cur, cod, session),
             "semblables": SB.for_formation(cur, cod, session), "record": {"cod_aff_form": cod, "session": session},
             # sprint A3: the search card's rate per bac, as /api/formation serves it (latest campaign only)
-            "bacs": (CA.bac_lines(cur).get(cod) or {}).get("bacs") if session == latest else None}
+            "bacs": (CA.bac_lines(cur).get(cod) or {}).get("bacs") if session == latest else None,
+            # PR 2: the fiche's usable rate per bac route, as /api/formation serves it (the page's own campaign)
+            "fiche_profil": _fiche(cur, cod, session)}
+
+
+def _fiche(cur, cod: str, session: int):
+    from suptracker import profil_officiel as PO
+    out = {b: PO.route(cur, [cod], b, session).get(cod) for b in PO.BACS}
+    return out if any(out.values()) else None
 
 
 def build_cases(con, per_kind: int = 6) -> list[tuple[dict, dict]]:
@@ -215,10 +244,24 @@ def reference(d: dict, p: dict) -> dict:
     def at(trend):
         return next((t for t in trend or [] if t["session"] == session), None)
 
-    def route():                                     # sprint A3: ONE bac figure, the route's estimated access (the zone's rate)
-        b = (d.get("bacs") or {}).get(p["serie"]) or {}       # ... after the report's own total for the route, when published
+    # PR 2 (owner, 2026-12-11): the student's own report line from 20 confirmed candidates, else the fiche's published
+    # rate of the route, else a weaker line, else the report's total of the route, last the estimates
+    def strong(x):
+        return bool(x) and x.get("taux") is not None and (x.get("confirmes") or 0) >= 20
+
+    def fiche():
+        f = (d.get("fiche_profil") or {}).get(p["serie"])
+        return {"kind": "publie", "source": "fiche", "taux": f["taux"]} if f and f.get("taux") is not None else None
+
+    def route_pub():
+        b = (d.get("bacs") or {}).get(p["serie"]) or {}
         if b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None:
             return {"kind": "publie", "source": "rapport_bac", "taux": b["taux"]}
+        return None
+
+    def route():                                     # sprint A3: ONE bac figure, the route's estimated access (the zone's rate)
+        if route_pub():                              # ... after the report's own total for the route, when published
+            return route_pub()
         v = at((series.get(p["serie"]) or {}).get("trend"))
         return {"kind": "serie", "source": "voie", "taux": v["acces"]} if v and v.get("acces") is not None else {"kind": "aucun"}
 
@@ -232,7 +275,15 @@ def reference(d: dict, p: dict) -> dict:
         dkey = dkey_of(p)
         if rp and rp["doublettes"].get("bg"):
             x = RP.pick(rp, dkey)
-            return {"kind": "publie", "source": "rapport", "taux": x["taux"]} if x else {"kind": "aucun"}
+            if strong(x):
+                return {"kind": "publie", "source": "rapport", "taux": x["taux"]}
+            if fiche():
+                return fiche()
+            if x:
+                return {"kind": "publie", "source": "rapport", "taux": x["taux"]}
+            return route_pub() or {"kind": "aucun"}
+        if fiche() or route_pub():
+            return fiche() or route_pub()
         e = SB.estimate(series.get("bg"), sem, dkey)
         if est_at(e) is not None:
             return {"kind": "estimation", "source": "semblables", "taux": est_at(e)}
@@ -241,6 +292,8 @@ def reference(d: dict, p: dict) -> dict:
             return {"kind": "estimation", "source": "national", "taux": est_at(e)}
         return route()
     v = VO.pick_voie(rp, p["serie"], p.get("voie"))
+    if not strong(v) and fiche():
+        return fiche()
     return {"kind": "publie", "source": "rapport", "taux": v["taux"]} if v else route()
 
 
@@ -271,10 +324,14 @@ process.stdout.write(JSON.stringify(out));
 
 
 def run_cases(js: str, cases):
-    r = node(harness(js) + Z1_PROG, cases)
-    if r is None or r.startswith("__error__"):
-        return r
-    return json.loads(r)
+    # by slices: one program input of every real page weighs tens of MB (a loaded CI runner failed on 83 MB)
+    out = []
+    for i in range(0, len(cases), 250):
+        r = node(harness(js) + Z1_PROG, cases[i:i + 250])
+        if r is None or r.startswith("__error__"):
+            return r
+        out += json.loads(r)
+    return out
 
 
 def close(a, b):
@@ -299,6 +356,7 @@ def z1(c: Ctx):
                                              for t in (((d["doublettes"] or {}).get("series") or {}).get("bg") or {}).get("trend") or []))
     need = {("bg", "publie", "rapport"), ("bg", "estimation", "semblables"), ("bt", "publie", "rapport"), ("bp", "publie", "rapport"),
             ("bt", "serie", "voie"), ("bp", "serie", "voie")}
+    need |= {("bg", "publie", "fiche"), ("bt", "publie", "fiche"), ("bp", "publie", "fiche")}      # PR 2
     if c.real:                                   # the real warehouse also has the national estimate
         need |= {("bg", "estimation", "national")}
     missing = need - set(kinds)
@@ -331,7 +389,13 @@ def z2(c: Ctx):
         if tr and tr[-1]["session"] != d["record"]["session"]:
             continue                                # an older page: the card shows the lineage's latest campaign (Z1 checks the tile)
         heads = [to_num(x) for x in HEAD.findall(card.replace(" ", " "))]
-        if pr.get("source") == "rapport_bac":           # the report's route total: the card's lead figure
+        if pr.get("source") in ("fiche", "rapport_bac"):
+            # PR 2: under a published rate of the whole route, the pair estimate is FOLDED (« pour comparer »), never beside it
+            if "estimation" in re.sub(r'<details class="more-card est-fold">.*?</details>', "", card.split("Détail national du groupe")[0], flags=re.S) \
+                    .split('<details class="more-card"><summary>Les chiffres de chaque voie')[0]:
+                bad.append(("estimate in sight beside the published route rate", d["record"]["cod_aff_form"], p))
+            card = re.sub(r'<details class="more-card est-fold">.*?</details>', "", card, flags=re.S)
+        if pr.get("source") in ("fiche", "rapport_bac"):           # the fiche's rate / the report's route total: the card's lead figure
             row = ROUTE_ROW.search(card.replace("\u202f", " "))
             if not row or abs(to_num(row.group(1)) - pr["taux"]) > 0.051:
                 bad.append(("the card's lead differs from the report's route total", d["record"]["cod_aff_form"], p, pr.get("taux"), row and row.group(1)))
@@ -499,7 +563,9 @@ const [base, codBg, codBt] = process.argv.slice(2);
     const c = await b.newContext(opts);
     if (prof) await c.addInitScript((p) => localStorage.setItem("profile", JSON.stringify(p)), prof);
     const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message));
-    await p.goto(base + "/#/f/" + cod); await p.waitForTimeout(4000);
+    await p.goto(base + "/#/f/" + cod);
+    await p.waitForFunction(() => { const t = [...document.querySelectorAll(".summary .sum-tile")];
+      const x = t.find((y) => /Pour votre profil/.test(y.textContent)); return x && !/…/.test(x.textContent); }, null, { timeout: 90000 }).catch(() => {});
     out[name] = await p.evaluate(() => {
       const t = [...document.querySelectorAll(".summary .sum-tile")];
       const prof = t.find((x) => /Pour votre profil/.test(x.textContent));
@@ -550,11 +616,11 @@ def z5(c: Ctx):
     if o["wide-bg"]["n"] != 5 or "publié" not in (o["wide-bg"]["profil"] or "") or "%" not in (o["wide-bg"]["profil"] or ""):
         bad.append(("bac général", o["wide-bg"]))
     bt = o["phone-bt"]["profil"] or ""
-    if "…" in bt or not ("ajusté à votre bac" in bt or "pas de chiffre" in bt):
+    if "…" in bt or not ("ajusté à votre bac" in bt or "pas de chiffre" in bt or "fiche Parcoursup" in bt or "rapport du jury" in bt):
         bad.append(("bac techno unsourced", bt))
     if o["phone-none"]["n"] != 4 or "créez votre profil" not in (o["phone-none"]["profil"] or ""):
         bad.append(("no profile", o["phone-none"]))
-    if any(v["hscroll"] for v in o.values()) or any(not (v["first"] or "").startswith("Taux d'accès") for v in o.values()):
+    if any(v["hscroll"] for v in o.values()) or any(not (v.get("first") or "").startswith("Taux d'accès") for v in o.values()):
         bad.append("scroll or official rate not first")
     return not bad, f"{len(bad)} problems {bad[:3]}; {o}"
 
@@ -568,8 +634,11 @@ MUTANTS = [
     ("route row of another bac", "    const v = series && series[serie] && at(series[serie].trend);", "    const v = series && series.bg && at(series.bg.trend);", ("z1", "z2")),
     ("the lineage's latest campaign on an older page", "  const at = (trend) => (trend || []).find((t) => t.session === session) || null;",
      "  const at = (trend) => (trend || []).slice(-1)[0] || null;", ("z1",)),
-    ("series rate shown for a missing report row", '        : { kind: "aucun", what: "vos deux spécialités", why: `pas de ligne dans le rapport ${rp.session}` };',
-     "        : route();", ("z1",)),
+    ("series rate shown for a missing report row", '      return tot || { kind: "aucun", what: "vos deux spécialités", why: `pas de ligne dans le rapport ${rp.session}` };',
+     "      return tot || route();", ("z1",)),
+    ("fiche before the student's own line", "      if (ligneForte(x)) return line();\n      if (fiche()) return fiche();", "      if (fiche()) return fiche();\n      if (ligneForte(x)) return line();", ("z1",)),
+    ("pair estimate in sight beside the fiche's rate", 'pr && ["fiche", "rapport_bac"].includes(pr.source)', "pr && false", ("z2",)),
+    ("fiche never read (formation page)", "    const fp = d.fiche_profil && d.fiche_profil[serie];", "    const fp = null;", ("z1",)),
     ("identical specialties read as a doublette", '    if (!dkey) return { kind: "incomplet" };', "", ("z1",)),
     ("estimate called published", 'if (sem && estAt(sem) !== null) return { kind: "estimation",', 'if (sem && estAt(sem) !== null) return { kind: "publie",', ("z1", "z2")),
     ("row label unescaped", "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${esc(pr.what)} ·",
@@ -592,7 +661,7 @@ def z6(c: Ctx):
     fns = {"z1": z1, "z2": z2, "z3": z3, "z4": z4}
     base = {k: f(c)[0] for k, f in fns.items()}
     if not all(base.values()):                    # a failing baseline would count every mutant as caught
-        return False, f"baseline fails: {[k for k, v in base.items() if not v]}"
+        return False, f"baseline fails: {[(k, str(fns[k](c)[1])[-300:]) for k, v in base.items() if not v]}"
     missed = []
     for name, old, new, which in MUTANTS:
         if old not in c.js:

@@ -1691,9 +1691,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (semblables, pair estimate) fold under the official route rate. PR 1 (done): `profil_officiel.py`, `core.fiche_profil`
   (rows kept whole or dropped, rate never recomputed, `concorde` NULL when nothing to compare), `niveaux` = a measure for the
   owner, never served; `profil.csv` in the data fingerprint; NO page reads the table while the register says « prevu » (FO5).
-  PR 2 = one figure on the formation page, search card, Mes vœux, une page, zones unchanged. PR 3 = zones read the same figure,
+  PR 2 (done): ONE order in `profileRate`, `carteProfil`, `dblParts`, `vxVoieFigure`, `upFig`: own line (its « Autres » line
+  when it has none) from 20 confirmed candidates (`ligneForte`), else the fiche (`profil_officiel.route`, served by
+  `voeux.figures` `fiche` / `rapport_bac` and `/api/formation` `fiche_profil`, page's own campaign), else a weaker line, the
+  report's total, the estimates last; `ficheSrc` says who is counted (lycéens of the route, main phase); `carte.bac_lines`
+  reads the fiche first (`source` "fiche"); a change to it needs the data workflow on the branch (layer details). Zones unchanged. PR 3 = zones read the same figure,
   ONLY after the owner validates the count of changed zones per bac; zone stability cannot be measured on the fiche figure (2025
-  only): the page must say so. Red team `redteam_profil_officiel.py` (FO1-FO7).
+  only): the page must say so. Red team `redteam_profil_officiel.py` (FO1-FO10).
 - **« Je ne sais pas quoi faire », part 1 (owner, 2026-12-11).** `interets.py`, `GET /api/interets` (no parameter, shared cache,
   once per warehouse): Onisep's centres d'intérêt -> the jobs carrying them -> the families of diplomas their job-page routes
   (the routes the job page shows OPEN: `parcours.open_entries`, merged first, never the flags stored before the merge: Codex) start from: a `diplomes.py` page, or a whole type for a whole-filière route (PASS, L.AS, business schools);

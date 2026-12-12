@@ -1478,6 +1478,17 @@ function estimateSemblable(series, sem, dkey) {
 // sprint A3: what the per-pair estimates start from, in a student's words (one wording for both calculation lines)
 const BASE_ACCES_BG = "taux d'accès estimé des bacheliers généraux dans cette formation, c'est-à-dire le taux d'accès officiel ajusté à ce bac";
 const ownHasBg = (rp) => { const { bg: rows = [] } = (rp && rp.doublettes) || {}; return !!rows.length; };
+// PR 2 (owner, 2026-12-11): « le taux pour votre profil », nearest the official figures. ONE order on every page:
+//   1. the student's OWN line of the formation's report (pair, series, specialty; its « Autres » line when it has none),
+//      put forward from DBL_SEUIL confirmed candidates;
+//   2. else the rate the formation's Parcoursup fiche PUBLISHES for the bac route (server: profil_officiel.route, usable rows);
+//   3. else a report line under DBL_SEUIL candidates, then the report's total of the route;
+//   4. last the site's estimates, labelled.
+// ligneForte: a report line strong enough to be put forward; ficheWho / ficheSrc: who the fiche counts, in words.
+const ligneForte = (x) => !!x && Number.isFinite(x.taux) && (x.confirmes || 0) >= DBL_SEUIL;
+const FICHE_BAC = { bg: "du bac général", bt: "des bacs technologiques", bp: "des bacs professionnels" };
+const ficheWho = (serie) => `tous les lycéens ${FICHE_BAC[serie] || "de votre bac"}`;
+const ficheSrc = (fp, serie) => `publié · fiche Parcoursup ${esc(fp.annee)} · ${ficheWho(serie)}, phase principale (${fmt(fp.candidats)} candidats)`;
 const semName = (sem) => `${esc(sem.fili === "Licence_Las" ? "L.AS" : sem.fili)} ${esc(sem.filiere)}`;
 function semblablesDoublettes(sem, dkey, est) {
   if (!sem || !(sem.doublettes || []).length) return "";
@@ -1505,7 +1516,7 @@ const DBL_CAVEAT = "Parmi les candidats ayant fait au moins un vœu dans ce grou
 function profileLead(pr) {
   if (!pr || pr.taux === null || pr.taux === undefined || !PR_SOURCE[pr.source]) return "";
   return `<div class="pr-lead"><p class="small"><span class="sum-label">Pour votre profil</span> <strong class="pr-lead-v">${pct1(pr.taux)}</strong></p>
-    <p class="muted small">${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}. Le même chiffre que dans « L'essentiel ». ${["voie", "rapport_bac"].includes(pr.source) ? "Le tableau replié ci-dessous donne aussi les propositions reçues toutes phases confondues : une autre mesure, pour comparer." : "Les chiffres repliés ci-dessous comptent d'autres candidats (tout votre bac, toutes les phases) : ils servent à comparer."}</p></div>`;
+    <p class="muted small">${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}. Le même chiffre que dans « L'essentiel ». ${["voie", "rapport_bac", "fiche"].includes(pr.source) ? "Le tableau replié ci-dessous donne aussi les propositions reçues toutes phases confondues : une autre mesure, pour comparer." : "Les chiffres repliés ci-dessous comptent d'autres candidats (tout votre bac, toutes les phases) : ils servent à comparer."}</p></div>`;
 }
 function doubletteCard(d, rp, sem, pr) {
   if (!d) return "";
@@ -1523,6 +1534,10 @@ function doubletteCard(d, rp, sem, pr) {
       <td class="num" data-label="${acc ? "Propositions reçues, toutes phases" : "Taux de proposition"}">${pct1(v.taux)}${v.taux !== null && v.taux !== undefined ? rateBar(v.taux, VOIES[s].color) : ""}</td>
       <td class="num" data-label="Candidats">${fmt(v.candidats)}${v.fragile && v.candidats ? ' <span class="badge warnb">peu de candidats</span>' : ""}</td></tr>`; }).join("");
   const dkey0 = profileDkey(prof);
+  // PR 2 (owner, 2026-12-11): when the card opens on a PUBLISHED rate of the whole route (the fiche's, the report's total), the
+  // site's estimate for the pair is folded under it, « pour comparer »: never beside the published figure
+  const estFold = (html) => (html && pr && ["fiche", "rapport_bac"].includes(pr.source)
+    ? `<details class="more-card est-fold"><summary>Une estimation pour vos deux spécialités, pour comparer</summary>${html}</details>` : html);
   // where this formation's own report has no bac général table: the similar formations' reports, then the national group
   const semEst = own.hasBg ? null : estimateSemblable(d.series, sem, dkey0);
   const semBlock = own.hasBg ? "" : `${semEst ? `<div class="dbl-est"><p class="small"><strong>Vos deux spécialités dans cette formation : ${pct1(semEst.taux)}</strong> ${estimTag(`à partir de ${fmt(semEst.n_rapports)} rapports de formations semblables`)}${rateBar(semEst.taux, "var(--voie-bg)")}</p>
@@ -1537,7 +1552,7 @@ function doubletteCard(d, rp, sem, pr) {
     const est = own.hasBg || semEst ? null : estimateDoublette(d.series, g, dkey);
     const estBlock = est ? `<div class="dbl-est"><p class="small"><strong>Vos deux spécialités dans cette formation : ${pct1(est.taux)}</strong> ${estimTag()}${rateBar(est.taux, "var(--voie-bg)")}</p>
       <p class="muted small">Calcul : ${BASE_ACCES_BG} (${pct1(est.base)}${est.fragile ? ", peu de candidats" : ""}) × écart de ${est.source === "autres" ? "vos « Autres paires de spécialités »" : "vos deux spécialités"} dans le groupe au niveau national (${pct1(est.mine)} contre ${pct1(est.tous)} pour tous les bacheliers généraux). Aucune donnée publique ne donne les paires de spécialités établissement par établissement : ce chiffre suppose que l'écart national vaut aussi ici.</p></div>` : "";
-    dbl = `${estBlock}<h4>Détail national du groupe</h4><p class="small">Groupe de formations du ministère : « <strong>${esc(g.label)}</strong> » · ${dblCampagnes(g)}</p>
+    dbl = `${estFold(estBlock)}<h4>Détail national du groupe</h4><p class="small">Groupe de formations du ministère : « <strong>${esc(g.label)}</strong> » · ${dblCampagnes(g)}</p>
       <div class="scroll"><table class="stack"><tr class="stack-head"><th>Spécialités</th><th class="num">Taux de proposition</th><th class="num">Candidats</th></tr>
       ${mine ? row(`Vos spécialités : ${esc(mine.label)}`, mine, "var(--voie-bg)", mine.source === "autres" ? estimTag(`peu de candidats ont vos deux spécialités : chiffre des « Autres paires de spécialités » (${fmt(mine.n_doublettes)} paires de moins de ${DBL_SEUIL} candidats regroupées)`, true) : "", ' class="dbl-mine"') : ""}
       ${row("Tous les bacheliers généraux du groupe", g.tous, "var(--muted)")}
@@ -1549,7 +1564,7 @@ function doubletteCard(d, rp, sem, pr) {
   }
   const voiesBlock = `<h3>Par voie de bac, pour cette formation${last ? ` (campagne ${esc(last.session)})` : ""}</h3>
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Voie</th>${acc ? `<th class="num">Taux d'accès de ce bac</th><th class="num">Propositions reçues, toutes phases</th>` : '<th class="num">Taux de proposition</th>'}<th class="num">Candidats</th></tr>${voies}</table></div>
-    ${acc ? `<p class="muted small"><strong>Taux d'accès de ce bac</strong> : le chiffre de la carte de recherche, la part des candidats de ce bac classés assez haut pour recevoir une proposition en phase principale, d'après le rapport du jury (candidats de terminale en France) ; * = pas de rapport, estimation du site. <strong>Propositions reçues</strong> : la part de tous les candidats de ce bac ayant reçu une proposition, toutes phases (chiffre du ministère). Moins de ${DBL_SEUIL} candidats : chiffre fragile.</p>`
+    ${acc ? `<p class="muted small"><strong>Taux d'accès de ce bac</strong> : le chiffre de la carte de recherche, la part des candidats de ce bac classés assez haut pour recevoir une proposition en phase principale, telle que la fiche Parcoursup de la formation la publie (lycéens de terminale), sinon d'après le rapport du jury (candidats de terminale en France) ; * = ni l'un ni l'autre, estimation du site. <strong>Propositions reçues</strong> : la part de tous les candidats de ce bac ayant reçu une proposition, toutes phases (chiffre du ministère). Moins de ${DBL_SEUIL} candidats : chiffre fragile.</p>`
     : `<p class="muted small">Part des candidats de chaque voie ayant reçu une proposition de cette formation (toutes phases). Moins de ${DBL_SEUIL} candidats : chiffre fragile.</p>`}`;
   // audit 6 (Sarah): outside terminale the card is folded, its title kept (the terminale figures are for comparison only)
   const reoCard_ = isReo(store.get("profile", null));
@@ -1561,12 +1576,12 @@ function doubletteCard(d, rp, sem, pr) {
     // the formation's own report already gives the student's figure: the national group detail is folded (2026-11-23, phone
     // page length, red team X7), never removed
     ? `<details class="more-card"><summary>Le même détail pour tout le groupe de formations, en France</summary>
-    <h3>Par paire de spécialités (bac général) : le groupe de formations, toute la France</h3>${semBlock}${dbl}</details>`
+    <h3>Par paire de spécialités (bac général) : le groupe de formations, toute la France</h3>${semEst ? estFold(semBlock) : semBlock}${dbl}</details>`
     : myVoie === "bt" || myVoie === "bp"
     // audit 7 round 5 (Yanis, STMG): the bac général pairs (« HGGSP + SES ») sat open on a bac techno student's page: folded, said
     ? `<details class="more-card dbl-bg-fold"><summary>Les paires de spécialités du bac général (autres candidats, pour comparer)</summary>
-    <h3>Par paire de spécialités (bac général)</h3>${semBlock}${dbl}</details>`
-    : `<h3>Par paire de spécialités (bac général)</h3>${semBlock}${dbl}`}${reoCard_ ? "</details>" : "</div>"}`;
+    <h3>Par paire de spécialités (bac général)</h3>${semEst ? estFold(semBlock) : semBlock}${dbl}</details>`
+    : `<h3>Par paire de spécialités (bac général)</h3>${semEst ? estFold(semBlock) : semBlock}${dbl}`}${reoCard_ ? "</details>" : "</div>"}`;
 }
 // ---- Sprint "Rapports publics": the formation's own report (archived PDF, checked against SIES) ----
 const RP_VOIE = { bg: "Bac général", bt: "Bac technologique", bp: "Bac professionnel" };
@@ -2373,6 +2388,7 @@ function carteProfil(f, ctx) {
     return d ? { k, ...d } : route();
   }
   const pv = ch.voies ? pickVoie(ch.voies, ctx.serie, ctx.prof.voie || null) : null;
+  if (!ligneForte(pv) && ch.fiche) return { k, v: pct1(ch.fiche.taux), kind: "publie", src: `<div class="estim">${ficheSrc(ch.fiche, ctx.serie)}</div>` };
   if (pv) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }, `ligne « ${esc(rpLabel(pv.libelle))} »`);
   return route();
 }
@@ -2676,7 +2692,7 @@ async function viewCarte(dArg, mArg) {
       <p class="muted small" id="carte-count"></p>
       <div id="carte-sel" aria-live="off"></div>
       <div id="carte-items"></div>
-      <p class="muted small">Liste : les formations avec des chiffres publiés d'abord, puis${F.autour ? " par distance," : ""} par pertinence de votre recherche s'il y a un mot-clé, puis par nom, jamais par chances. Taux d'accès : officiel (Parcoursup). Par bac : calculé à partir des effectifs publiés dans le rapport du jury de la formation (candidats de terminale en France) ; * = pas de rapport, accès estimé par le site à partir des propositions publiées. Le plus représenté chez les admis : la ligne du rapport (paire de spécialités, série ou spécialité) qui compte le plus d'admis, pour le bac qui en compte le plus. Vos deux spécialités : rapport public du jury de la formation, sinon estimation. Votre moyenne parmi les admis : une fourchette estimée à partir des mentions publiées, pas une chance d'admission (aucun taux d'accès par moyenne n'est publié). Carte : ${CARTE_ATTRIB}. Données : ministère de l'Enseignement supérieur (SIES), session ${esc(session)}${offre ? ` ; apprentissage : cartographie Parcoursup ${esc(offre)}` : ""}.</p>
+      <p class="muted small">Liste : les formations avec des chiffres publiés d'abord, puis${F.autour ? " par distance," : ""} par pertinence de votre recherche s'il y a un mot-clé, puis par nom, jamais par chances. Taux d'accès : officiel (Parcoursup). Par bac : le taux publié sur la fiche Parcoursup de la formation (lycéens de terminale), sinon calculé à partir des effectifs publiés dans le rapport du jury (candidats de terminale en France) ; * = ni l'un ni l'autre, accès estimé par le site à partir des propositions publiées. Le plus représenté chez les admis : la ligne du rapport (paire de spécialités, série ou spécialité) qui compte le plus d'admis, pour le bac qui en compte le plus. Vos deux spécialités : la ligne du rapport public du jury de la formation, sinon le taux du bac général publié sur sa fiche Parcoursup, sinon une estimation. Votre moyenne parmi les admis : une fourchette estimée à partir des mentions publiées, pas une chance d'admission (aucun taux d'accès par moyenne n'est publié). Carte : ${CARTE_ATTRIB}. Données : ministère de l'Enseignement supérieur (SIES), session ${esc(session)}${offre ? ` ; apprentissage : cartographie Parcoursup ${esc(offre)}` : ""}.</p>
       <p class="small cs-diplomes"><a href="#/diplomes">Parcourir la liste des diplômes</a> : une page par diplôme, toutes ses formations en France côte à côte.</p>
     </section>
     <div class="carte-mapcol">
@@ -3088,15 +3104,22 @@ function profileRate(d, prof) {
   // the tile reads the entry of the page's own campaign, beside the official rate of that campaign
   const session = d.record && d.record.session;
   const at = (trend) => (trend || []).find((t) => t.session === session) || null;
+  // PR 2: the rate the fiche publishes for the route (served for the page's own campaign only, usable rows only)
+  const fiche = () => {
+    const fp = d.fiche_profil && d.fiche_profil[serie];
+    return fp && Number.isFinite(fp.taux) ? { kind: "publie", taux: fp.taux, what: RP_VOIE[serie], source: "fiche", annee: fp.annee, candidats: fp.candidats, serie } : null;
+  };
+  // sprint A3 (elite red team): where the formation's own report publishes the route's total (the search card's « taux
+  // d'accès de ce bac », /api/formation `bacs`, latest campaign only), THAT figure: a published one replaces the estimate
+  const routePub = () => {
+    const b = d.bacs && d.bacs[serie];
+    return b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)
+      ? { kind: "publie", taux: b.taux, what: RP_VOIE[serie], source: "rapport_bac", session: rp && rp.session ? rp.session : session,
+        confirmes: b.n, fragile: (b.n || 0) < DBL_SEUIL } : null;
+  };
   const route = () => {                                       // the card's "votre bac" row, for the page's campaign
     const v = series && series[serie] && at(series[serie].trend);
-    // sprint A3 (elite red team): where the formation's own report publishes the route's total (the search card's « taux
-    // d'accès de ce bac », /api/formation `bacs`, latest campaign only), THAT figure: a published one replaces the estimate
-    const b = d.bacs && d.bacs[serie];
-    if (b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)) {
-      return { kind: "publie", taux: b.taux, what: RP_VOIE[serie], source: "rapport_bac", session: rp && rp.session ? rp.session : session,
-        confirmes: b.n, fragile: (b.n || 0) < DBL_SEUIL };
-    }
+    if (routePub()) return routePub();
     // sprint A3 (owner, 2026-12-05): ONE figure for a bac: the route's estimated access (the zone's and the search card's
     // figure), no longer its proposal rate; no proposal published to the route's candidates stays said in counts (PR T4)
     return v && v.acces !== null && v.acces !== undefined
@@ -3110,10 +3133,16 @@ function profileRate(d, prof) {
     if (!dkey) return { kind: "incomplet" };                   // review: no doublette without two distinct specialties
     if (ownHasBg(rp)) {
       const x = pickRapport(rp, dkey);
-      return x ? { kind: "publie", taux: x.taux, what: x.source === "autres" ? "vos deux spécialités, ligne « Autres paires de spécialités »" : rpLabel(x.libelle),
-        source: "rapport", session: rp.session, recoupe: rp.recoupe !== false, en_position: x.en_position, confirmes: x.confirmes }
-        : { kind: "aucun", what: "vos deux spécialités", why: `pas de ligne dans le rapport ${rp.session}` };
+      const line = () => ({ kind: "publie", taux: x.taux, what: x.source === "autres" ? "vos deux spécialités, ligne « Autres paires de spécialités »" : rpLabel(x.libelle),
+        source: "rapport", session: rp.session, recoupe: rp.recoupe !== false, en_position: x.en_position, confirmes: x.confirmes });
+      if (ligneForte(x)) return line();
+      if (fiche()) return fiche();
+      if (x) return line();
+      const tot = routePub();                                  // the report's total of the route, published
+      return tot || { kind: "aucun", what: "vos deux spécialités", why: `pas de ligne dans le rapport ${rp.session}` };
     }
+    if (fiche()) return fiche();
+    if (routePub()) return routePub();
     const sem = estimateSemblable(series, d.semblables, dkey);
     if (sem && estAt(sem) !== null) return { kind: "estimation", taux: estAt(sem), what: sem.label, source: "semblables", n_rapports: sem.n_rapports };
     const nat = dbl && dbl.status === "ok" ? estimateDoublette(series, dbl.groupe, dkey) : null;
@@ -3121,6 +3150,7 @@ function profileRate(d, prof) {
     return route();
   }
   const v = pickVoie(rp, serie, prof.voie || null);
+  if (!ligneForte(v) && fiche()) return fiche();               // PR 2: a line under DBL_SEUIL candidates yields to the fiche
   // lot 1, PR 10: the report's label as a student reads it (rpLabel: « Msgn/ X » is « Management (X) »; Yanis read it raw here)
   if (v) return { kind: "publie", taux: v.taux, what: v.source === "autres" ? `votre ${VOIE_WORD[serie]}, ligne « ${rpLabel(v.libelle)} »` : `votre bac, ligne « ${rpLabel(v.libelle)} »`,
     source: "rapport", session: rp.session, recoupe: rp.recoupe !== false, en_position: v.en_position, confirmes: v.confirmes };
@@ -3132,11 +3162,12 @@ const PR_SOURCE = {
   national: () => estimTag("écart national de vos deux spécialités", false, true),
   voie: (pr) => `${estimTag("taux d'accès officiel de cette formation, ajusté à votre bac", false, true)}${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}`,
   rapport_bac: (pr) => `publié · rapport du jury ${esc(pr.session)} · tous les candidats de votre bac${Number.isFinite(pr.confirmes) ? ` (${fmt(pr.confirmes)} confirmés${pr.fragile ? ", peu de candidats" : ""})` : ""}`,
+  fiche: (pr) => ficheSrc(pr, pr.serie),
 };
 // sprint A3: every profile figure is on the access scale (classés assez haut pour recevoir une proposition, phase principale)
 const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition", semblables: "classés assez haut pour recevoir une proposition",
   national: "classés assez haut pour recevoir une proposition", voie: "classés assez haut pour recevoir une proposition",
-  rapport_bac: "classés assez haut pour recevoir une proposition" };
+  rapport_bac: "classés assez haut pour recevoir une proposition", fiche: "classés assez haut pour recevoir une proposition" };
 // owner, 2026-11-18: the profile's figure is the second half of ONE access cell (accesTile), beside the official rate
 function profileRateTile(pr) {
   const tile = (value, note) => `<button type="button" class="sum-part sum-profil" data-goto="admission">
@@ -6179,10 +6210,15 @@ document.addEventListener("click", (e) => {
 // « Vos deux spécialités »: ONE picker (sprint A4: the search card shows the same figure big, Mes vœux in its cell), the
 // formation's own report line (its counts), else similar formations, else the national group's estimate for the formation
 function dblParts(v) {
+  // PR 2: the fiche's published rate of the bac général before a report line under DBL_SEUIL candidates and every estimate
+  const fp = () => ({ v: pct1(v.fiche.taux), kind: "publie", source: "fiche", src: `<div class="estim">${ficheSrc(v.fiche, "bg")}</div>` });
+  if (!ligneForte(v.rapport) && v.fiche) return fp();
   if (v.rapport) return { v: pct1(v.rapport.taux), kind: "publie", src: `<div class="estim">${isNum(v.rapport.en_position) && isNum(v.rapport.confirmes) ? `${fmt(v.rapport.en_position)} sur ${fmt(v.rapport.confirmes)} · ` : ""}rapport public ${esc(v.rapport.session)} de la formation${v.rapport.source === "autres" ? ", autres paires de spécialités" : ""}${v.rapport.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(v.rapport.session)}` : ""}</div>` };
   // sprint A4 (elite red team): the formation's own report prints a bac général table without the pair's line: said, never an
   // estimate beside it (L'essentiel's rule, profileRate / ownHasBg)
+  if (v.bg_table && v.rapport_bac) return { v: pct1(v.rapport_bac.taux), kind: "publie", source: "rapport_bac", src: `<div class="estim">publié · rapport du jury ${esc(v.bg_table)} · tous les candidats de votre bac${isNum(v.rapport_bac.n) ? ` (${fmt(v.rapport_bac.n)} confirmés)` : ""}</div>` };
   if (v.bg_table) return { v: "—", src: `<div class="estim">pas de ligne pour vos deux spécialités dans le rapport ${esc(v.bg_table)}</div>` };
+  if (v.rapport_bac) return { v: pct1(v.rapport_bac.taux), kind: "publie", source: "rapport_bac", src: `<div class="estim">publié · rapport du jury · tous les candidats de votre bac${isNum(v.rapport_bac.n) ? ` (${fmt(v.rapport_bac.n)} confirmés)` : ""}</div>` };
   if (v.semblable) return { v: pct1(v.semblable.taux), kind: "estimation", src: estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true) };
   if (v.doublette && v.doublette.formation) return { v: pct1(v.doublette.formation.taux), kind: "estimation", src: estimTag(`groupe national ${pct1(v.doublette.taux)}${v.doublette.source === "autres" ? " (autres paires de spécialités)" : ""}`, true) };
   // the group's national figure alone is not this formation's (L'essentiel then reads the bac's route): none here
@@ -6200,6 +6236,10 @@ function voieFigure(r, prof) {
 // reads (taux d'accès officiel x the series' proposal ratio), said; never both side by side (the audit's 34 % beside 31,2 %)
 function vxVoieFigure(v, prof) {
   if (v.status !== "ok") return "—";
+  // PR 2: the student's line from DBL_SEUIL candidates, else the fiche's published rate of the route, else a weaker line,
+  // else the report's total of the route, last the estimate
+  if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}<div class="estim">${ficheSrc(v.fiche, prof.serie)}</div>`;
+  if (!v.rapport && v.rapport_bac) return `${pct1(v.rapport_bac.taux)}<div class="estim">publié · rapport du jury · tous les candidats de votre bac${isNum(v.rapport_bac.n) ? ` (${fmt(v.rapport_bac.n)} confirmés)` : ""}</div>`;
   if (v.rapport || !isNum(v.taux_acces_ens)) return voieFigure(v.rapport, prof);
   if (v.zero_publie) return `aucune proposition<div class="muted small">${esc(zeroPublieTxt(v.zero_publie.candidats, v.zero_publie.session))}</div>`;
   return `${pct1(v.taux_acces_ens)}${estimTag(`accès estimé pour votre série, sans ligne publiée dans un rapport du jury${v.rate_fragile ? " · peu de candidats de votre série" : ""}`, true)}`;
@@ -8311,8 +8351,10 @@ function upFig(v, prof, reo) {
   if (v.status !== "ok") return "—";
   if (prof.serie === "bg") {
     const p = dblParts(v);
-    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : `${p.v}${tag(p.kind, "rapport public")}`;
+    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : `${p.v}${tag(p.kind, p.source === "fiche" ? "fiche Parcoursup" : "rapport public")}`;
   }
+  if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}${tag("publie", "fiche Parcoursup")}`;
+  if (!v.rapport && v.rapport_bac) return `${pct1(v.rapport_bac.taux)}${tag("publie", "rapport public")}`;
   if (v.rapport) return `${pct1(v.rapport.taux)}${tag("publie", "rapport public")}`;
   if (!isNum(v.taux_acces_ens)) return '<span class="muted small">pas de ligne publiée</span>';
   if (v.zero_publie) return 'aucune proposition<div class="muted small">rapport public</div>';

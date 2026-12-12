@@ -7459,6 +7459,31 @@ harvested figures in the warehouse and measures what each source can answer. Not
   techno and 4,060 in bac pro; the estimate is left with 765, 1,050 and 1,379.
 - `data/fiches/profil/profil.csv` is now in the data fingerprint (`scripts/harvest_fingerprint.sh`).
 
+### « Le taux pour votre profil », one order on every page (owner, 11 December 2026, step 2)
+
+The owner's rule: stay as close as possible to the student's own profile, and to the official figures. ONE order, on the
+formation page (« Pour votre profil », `profileRate`), the search card (`carteProfil`), Mes vœux (`dblParts`,
+`vxVoieFigure`) and the one-page list (`upFig`):
+
+1. the student's OWN line of the formation's cross-checked report (the pair of specialties in bac général, the series and
+   its specialties in bac techno, the specialty in bac pro; the report's « Autres » line when the student's has none), put
+   forward from 20 confirmed candidates (`ligneForte`);
+2. else the rate the formation's Parcoursup fiche PUBLISHES for the bac route (`profil_officiel.route`: rate printed, the
+   ministry's candidates, at least 20), as printed, with who it counts: every lycéen of the route, main phase;
+3. else a report line under 20 candidates, then the report's total of the route;
+4. last the site's estimates (similar formations, the pair estimate, the route's estimated access), labelled as before.
+
+- Served by `voeux.figures` (`fiche`, `rapport_bac`: Mes vœux, the search card's `/api/carte/chiffres`, the one-page list)
+  and by `/api/formation` (`fiche_profil`, the page's own campaign only).
+- « Taux d'accès de ce bac » (`carte.bac_lines`, the search card's fold and « Selon votre bac ») reads the fiche first too
+  (`source` "fiche"), then the report's total, then the estimate. Measured on the 2025 campaign, formations with a rate per
+  bac: 8,186 -> 11,333 (bac général), 7,526 -> 9,801 (techno), 4,303 -> 7,476 (pro); the fiche fills 3,147 / 2,274 / 3,170
+  tables the reports mask; where it replaces the report's total the median move is 1.3 / 1.8 / 1.7 points, where it replaces
+  the estimate 1.1 / 2.5 / 3.3 points (74 / 97 / 88 formations move by more than 10).
+- The ZONES are unchanged in this step: they still read the pair line, else the official rate (step 3, after the owner
+  validates the count of zones that move).
+- Red team `redteam_profil_officiel.py` FO8-FO10; `redteam_tauxprofil.py` Z1's reference follows the same order.
+
 **Red team** `scripts/redteam_profil_officiel.py` (FO1-FO7; `tests/test_profil_officiel.py`):
 - FO1: the table equals an independent reading of the file and of the ministry's counts (crafted, and the 40,305 real rows).
 - FO2: 14 doctored files, each dropped whole with its reason while the sound formation stays; no file = an empty table.

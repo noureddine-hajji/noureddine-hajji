@@ -16,5 +16,5 @@ def test_red_team():
 def test_red_team_on_real_data():
     """The stored harvest read into the table, beside the real warehouse (crafted data only when either is absent)."""
     import redteam_profil_officiel as R
-    failed = [r for r in R.run(real=True, checks={"FO1", "FO4"}) if not r["ok"]]
+    failed = [r for r in R.run(real=True, checks={"FO1", "FO4", "FO8", "FO9"}) if not r["ok"]]
     assert not failed, failed
