@@ -6918,6 +6918,29 @@ The fourth round scored 87.8 / 100. Its fixes:
   - It is redrawn when that reading arrives. « À lire dans Mes vœux » no longer sits beside « 1 solide ».
 - Red team `scripts/redteam_tour7.py` (TS1-TS7, 14 mutants). The test file is `tests/test_tour7.py`.
 
+### Audit 7, round 8 fixes (12 December 2026, score 87.5)
+
+- **No pair estimate built on too few candidates.** A tester read « Vos deux spécialités : 0 % » on a DE whose official rate was
+  40 %: the estimate started from ONE bac général candidate. An estimate (pair or similar formations) that starts from fewer than 20
+  bac général candidates is no longer printed, on the search card, in Mes vœux and in L'essentiel alike; the route's figure says
+  the counts (« aucune proposition à son candidat de ce bac : rare pour ce bac »).
+- **A job's other scenario.** « Très robuste · robuste si la transition écologique s'accélère » read as a contradiction. A lower
+  robust word, or a lower exposed one, now starts with « seulement ».
+- **« Absente de la carte »** carries its reason as an « i » a phone can tap.
+- **Apprenticeship.** A tester typed « apprentissage » and left with four lycée vœux: the CFA's button was folded. When the search
+  asks for apprenticeship (the keyword's option or the filter « en apprentissage »), the attached offer's « Ajouter à mes vœux en
+  apprentissage » comes out of the fold. The fold keeps every offer.
+- **« Ambitieux » beside « 57 % des admis avaient une moyenne plus basse ».** One sentence says the share is among the admits, not
+  the candidates, on the search card and in Mes vœux.
+- **The search starts from the profile's town** when it has one (it was the académie first: from Roubaix, Valenciennes and Calais
+  came before two BTS 1 km away). The académie is used only without a town; « Mon profil » says so.
+- **Outside terminale, the jury tab** opens on what the Parcoursup file holds for an adult's path (the projet de formation motivé,
+  « Activités et centres d'intérêt »), our words, the fiche prevailing.
+- **Plain words.** A bac techno or pro report line is named by its candidates (« candidats « Management (Mercatique) + … » »),
+  never « ligne »; the search's method text folds after its first sentence; « Taux retenu » in « Pourquoi cette zone ? » keeps one
+  decimal like the rest of the page; the Mes vœux tile « Autres » says what it counts in words.
+- Red team `scripts/redteam_tour8.py` (TU1-TU9, 16 mutants). The test file is `tests/test_tour8.py`.
+
 
 ## A lighter phone version (owner's choices of 4 December 2026)
 

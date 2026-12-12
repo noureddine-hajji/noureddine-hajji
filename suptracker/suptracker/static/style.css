@@ -482,7 +482,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .cc-more { margin: 2px 0; }
 #carte-count { scroll-margin-top: 8px; }
 .pv-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
-.cc-more > summary, .jobs-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+.cc-more > summary, .jobs-more > summary, .cs-lire > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
 /* audit 7 round 3: an uncertain zone is one badge, drawn with a dashed edge (its name says « incertaine ») */
 .zbadge.z-unc, .zone-pill.z-unc { border-style: dashed; }
 .cc-more[open] > summary { margin-bottom: 4px; }
@@ -1440,3 +1440,4 @@ table.dp-table .dp-lib { display: block; }
   .tabbar { gap: 0; padding-left: 2px; padding-right: 2px; }
   .tabbar a, .tabbar button { padding-left: 0; padding-right: 0; white-space: normal; text-align: center; line-height: 1.15; }
 }
+.capp-tool { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
