@@ -145,7 +145,7 @@ def rl3(c: Ctx):
         return False, f"does not run: {str(e)[-300:]}"
     if "deux spécialités" not in o[0] or "pas sur ce taux officiel" not in o[0]:
         bad.append(("bg", o[0]))
-    if "accès estimé de votre bac" not in o[1] or "accès estimé de votre bac" not in o[6]:
+    if any("taux de votre bac, publié sinon estimé" not in o[k] or "pas sur ce taux officiel" not in o[k] for k in (1, 6)):
         bad.append(("techno / pro", o[1], o[6]))
     if any(o[k] for k in (2, 3, 4, 5)):
         bad.append(("a line where nothing contradicts", o[2:6]))

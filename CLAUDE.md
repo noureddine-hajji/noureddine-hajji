@@ -1699,9 +1699,15 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   when it has none) from 20 confirmed candidates (`ligneForte`), else the fiche (`profil_officiel.route`, served by
   `voeux.figures` `fiche` / `rapport_bac` and `/api/formation` `fiche_profil`, page's own campaign), else a weaker line, the
   report's total, the estimates last; `ficheSrc` says who is counted (lycéens of the route, main phase); `carte.bac_lines`
-  reads the fiche first (`source` "fiche"); a change to it needs the data workflow on the branch (layer details). Zones unchanged. PR 3 = zones read the same figure,
-  ONLY after the owner validates the count of changed zones per bac; zone stability cannot be measured on the fiche figure (2025
-  only): the page must say so. Red team `redteam_profil_officiel.py` (FO1-FO10).
+  reads the fiche first (`source` "fiche"); a change to it needs the data workflow on the branch (layer details). PR 3 (done, owner validated the counts on 2026-12-12:
+  1,007 / 1,122 / 822 zones change for bg / bt / bp, mention assez bien): the zone's rate (`taux_zone`) = the pair line (bac général,
+  unchanged), else `journey.profil_rates`: the fiche's route rate, else the report's route total over >= 20 confirmed, else the
+  rate of before (official for bg, the route's estimate for bt / bp); `taux_zone_source.source` "fiche" / "rapport_bac"
+  (`OFFICIEL_SOURCES`); < 20 route candidates stays « indéterminé »; page twins read `taux_zone` only (no second rule). NO
+  stability for these zones (`calibration.persistence_key` « publie: », no row; the note, the legend and the repère cell say
+  « stabilité non mesurée »); a bac techno / pro row's `taux_acces_ens` is the estimate, never named « officiel » (`zoneOffNote`).
+  The student's own bac techno / pro report line does NOT set the zone (stage 2 does not receive the series). Red team
+  `redteam_zone_profil.py` (ZF1-ZF7). Red team `redteam_profil_officiel.py` (FO1-FO10).
 - **« Je ne sais pas quoi faire », part 1 (owner, 2026-12-11).** `interets.py`, `GET /api/interets` (no parameter, shared cache,
   once per warehouse): Onisep's centres d'intérêt -> the jobs carrying them -> the families of diplomas their job-page routes
   (the routes the job page shows OPEN: `parcours.open_entries`, merged first, never the flags stored before the merge: Codex) start from: a `diplomes.py` page, or a whole type for a whole-filière route (PASS, L.AS, business schools);

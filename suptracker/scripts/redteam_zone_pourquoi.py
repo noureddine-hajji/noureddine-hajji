@@ -65,7 +65,7 @@ def top(js: str, name: str) -> str:
 
 NAMES = ("esc", "fmt", "isNum", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
          "zoneOf", "classifyZone", "withinBand", "tauxZone", "mentionWho", "SMALL_COHORT", "SMALL_COHORT_TXT", "ZONE_NOT_CHANCE",
-         "zwNum", "zoneWhyData", "ZW_NO_ZONE", "zoneWhyHtml")
+         "zwNum", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneWhyHtml")
 
 
 def node(js: str, prog: str, data):
