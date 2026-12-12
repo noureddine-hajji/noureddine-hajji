@@ -653,6 +653,39 @@ def pair_rates(con, codes: list[str], session: int, dkey: str | None) -> dict:
     return out
 
 
+OFFICIEL_SOURCES = ("fiche", "rapport_bac")
+
+
+def profil_rates(con, codes: list[str], session: int, serie: str) -> dict:
+    """PR 3 (owner, 2026-12-12: zones read the figure the pages show for the profile). {cod: {"source", "taux", "session",
+    ...}} for the formations whose bac route `serie` has a PUBLISHED rate in `session`: the fiche Parcoursup's rate of the
+    route (profil_officiel.route: usable rows only, lycéens of the route, main phase; "source" "fiche", with "candidats"),
+    else the route's total in the formation's own cross-checked report, over at least PAIR_MIN_CONFIRMED confirmed candidates
+    (carte.bac_lines; "source" "rapport_bac", with "confirmes"). Never an
+    estimate, never a masked table. The stability of a zone read on these figures is not measured (the fiche exists for
+    one campaign): calibration.persistence_key gives them no row, and the page says so."""
+    if not codes:
+        return {}
+    from . import profil_officiel as PO, carte as CA, config
+    out = {}
+    try:
+        for c, f in PO.route(con, codes, serie, session).items():
+            out[c] = {"source": "fiche", "taux": float(f["taux"]), "candidats": f["candidats"], "session": session}
+    except duckdb.CatalogException:                  # a warehouse built without the fiches' figures
+        pass
+    if session == config.YEARS[-1]:                  # bac_lines reads the latest campaign's reports only
+        bl = CA.bac_lines(con)
+        for c in codes:
+            if c in out:
+                continue
+            b = ((bl.get(c) or {}).get("bacs") or {}).get(serie)
+            # like a pair line: never a rate over fewer than PAIR_MIN_CONFIRMED confirmed candidates
+            if (b and b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None
+                    and (b.get("n") or 0) >= PAIR_MIN_CONFIRMED):
+                out[c] = {"source": "rapport_bac", "taux": float(b["taux"]), "confirmes": b["n"], "session": session}
+    return out
+
+
 def is_large(zone: str, uncertain: bool, taux: float | None, ci_lo: float | None) -> bool:
     """« Sécurité large »: a sure sécurité (not uncertain) whose access rate and the LOWER bound of whose share both clear the
     large thresholds. The bound, not the point: the nuance must hold in the least favourable reading the interval allows."""
@@ -895,13 +928,15 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "n_known", "k_cum", "k_exact", "neobac", "bg", "brs", "years", "trend", "bg_margins", "s_sum"]
     # owner, 2026-11-19: the zone reads the student's pair rate when the formation's own report publishes it (bac général)
     prates = pair_rates(con, [r[0] for r in rows], latest, dkey) if serie == "bg" and dkey else {}
+    # PR 3 (owner, 2026-12-12): without a pair line, the route's PUBLISHED rate (fiche, else the report's total), every bac
+    orates = profil_rates(con, [r[0] for r in rows], latest, serie)
     from . import carte as CA              # sprint 1: the town of the point (and of its distance): carte.ville_cours
     vcours = CA.ville_cours(con)
     out = []
     for r in rows:
         x = dict(zip(cols, r))
         x["ville"] = vcours.get(x["cod_aff_form"], x["ville"])
-        pr = prates.get(x["cod_aff_form"])
+        pr = prates.get(x["cod_aff_form"]) or orates.get(x["cod_aff_form"])
         x["taux_zone"] = pr["taux"] if pr else x["taux_acces_ens"]
         x["taux_zone_source"] = pr
         n, k_top = x["n_known"] or 0, x["k_cum"] or 0

@@ -270,7 +270,7 @@ def zu3(c: Ctx):
     bad += [f"{k}: no small-cohort badge" for k, (where, s) in renderers.items() if s not in where]
     if re.search(r"moins de 10 admis (?:en bac|de votre bac : lecture)", c.js):
         bad.append("a hand-written small-cohort badge left")
-    tile = node(c.js, PAGE_NAMES + ("zonePillHtml", "fillZoneTile"), """[
+    tile = node(c.js, PAGE_NAMES + ("zonePublie", "zonePillHtml", "fillZoneTile"), """[
       { zone: "securite", large: true, small_cohort: true }, { zone: "cible", small_cohort: true, uncertain: true },
       { zone: "securite", large: true }].map((t) => { EL.v.innerHTML = ""; EL.n.textContent = ""; fillZoneTile(t); return [EL.v.innerHTML, EL.n.textContent]; })""",
                prelude="""const EL = { v: { innerHTML: "" }, n: { textContent: "" } };
