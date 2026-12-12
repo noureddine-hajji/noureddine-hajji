@@ -44,6 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import nodefile  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "suptracker.duckdb"
 STORE = ROOT / "data" / "fiches" / "profil"
@@ -618,7 +619,6 @@ def order_cases() -> list:
 def js_order(js: str):
     import shutil
 
-    import nodefile
     exe = shutil.which("node")
     if not exe:
         return None

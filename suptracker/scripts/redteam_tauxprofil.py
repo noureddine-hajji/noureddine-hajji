@@ -77,14 +77,17 @@ class Ctx:
             # PR 2 (owner, 2026-12-11): the same pages with a rate published on the fiche for the profile's bac route (the
             # synthetic fixture has none): every order of « own line / fiche / total / estimate » is then exercised
             base = list(self._cases)
+            # on a real warehouse every third page only: three copies of every page made an 83 MB program input, and a
+            # loaded CI runner failed on it (the synthetic fixture, small, keeps every page)
+            part = base[::3] if len(base) > 300 else base
             fp = lambda d, p: {p["serie"]: {"taux": 57, "candidats": 61, "annee": d["record"]["session"]}}  # noqa: E731
-            self._cases += [({**d, "fiche_profil": fp(d, p)}, p) for d, p in base if not d.get("fiche_profil")]
+            self._cases += [({**d, "fiche_profil": fp(d, p)}, p) for d, p in part if not d.get("fiche_profil")]
             # ... the pages the real warehouse gives a fiche rate, WITHOUT it (the earlier order must still hold there)
-            self._cases += [({**d, "fiche_profil": None}, p) for d, p in base if d.get("fiche_profil")]
+            self._cases += [({**d, "fiche_profil": None}, p) for d, p in part if d.get("fiche_profil")]
             # ... and with every report line made strong (40 confirmed candidates, its rate kept) beside a fiche rate: the
             # student's own line must win (the synthetic reports print small lines only)
             import copy
-            for d, p in base:
+            for d, p in part:
                 rows = [x for b in ("bg", "bt", "bp") for x in (((d.get("rapport") or {}).get("doublettes") or {}).get(b) or [])]
                 if rows:
                     d2 = copy.deepcopy(d)
@@ -654,7 +657,7 @@ def z6(c: Ctx):
     fns = {"z1": z1, "z2": z2, "z3": z3, "z4": z4}
     base = {k: f(c)[0] for k, f in fns.items()}
     if not all(base.values()):                    # a failing baseline would count every mutant as caught
-        return False, f"baseline fails: {[k for k, v in base.items() if not v]}"
+        return False, f"baseline fails: {[(k, str(fns[k](c)[1])[-300:]) for k, v in base.items() if not v]}"
     missed = []
     for name, old, new, which in MUTANTS:
         if old not in c.js:
