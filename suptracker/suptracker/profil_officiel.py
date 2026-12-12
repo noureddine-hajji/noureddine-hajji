@@ -17,10 +17,18 @@ Nothing here is computed: the rate is the fiche's, as printed. A row without a p
 `niveaux` MEASURES, on the latest campaign, which source can answer a student's « taux pour votre profil », nearest first:
 (1) the student's own line of the formation's cross-checked report, (2) the fiche's rate of the bac, (3) the report's total
 of the bac, (4) the site's estimate, (5) nothing. It is a measure for the owner, never served.
+
+Owner, 2026-12-12 (« commence par l'affichage des moyennes des admis », step 1: display only, no zone reads them): the same
+block prints the terminale GENERAL AVERAGES of the lycéens of that bac who JOINED the formation, in tenths of pupils (« 8
+élèves sur 10 avaient entre 15 et 17,99 de moyenne générale »), computed over the last one to three years. `build` keeps
+them in `core.fiche_moyennes` exactly as printed (`tranches`: closed shapes, ordered, inside 0-20; a (formation, year) with
+one unreadable cell loses ALL its bands, never half), `moyennes` serves them for a page: only beside a bac's row whose
+candidates are the ministry's (`concorde`). They describe who joined, never a required level or a chance.
 """
 from __future__ import annotations
 
 import csv
+import json
 from pathlib import Path
 
 from . import config
@@ -30,6 +38,9 @@ SRC = Path(__file__).resolve().parents[1] / "data" / "fiches" / "profil"
 BACS = ("bg", "bt", "bp")
 CONCORDE = 0.05            # fiche candidates vs the ministry's main-phase count: within 5 % of the larger one
 MIN_CANDIDATS = J.MIN_SERIES_CANDIDATES   # below: « peu de candidats », no figure put forward
+FORMES = ((1, 8, 1), (1, 9), (9, 1), (10,))   # the only ways the fiche splits ten pupils into bands of averages
+BASES = (1, 2, 3)                              # « calculé à partir des données des N dernières années »
+JOINT = 0.011                                  # two bands touch (15 then 15) or follow at the hundredth (17,99 then 18)
 
 
 def _int(x):
@@ -58,6 +69,39 @@ def coherent(r: dict) -> bool:
     return True
 
 
+def tranches(cell: str | None, base: str | None) -> tuple[int, list] | None:
+    """(years covered, [[pupils out of ten, lowest average, highest average], …]) of one harvested cell, None when the fiche
+    prints no band for that bac. Anything but the fiche's own closed shapes raises ValueError: the caller then drops every
+    band of the formation, never keeps half of them."""
+    cell, base = (cell or "").strip(), (base or "").strip()
+    if cell == "":
+        if base != "":
+            raise ValueError("years without bands")
+        return None
+    if not base.isdigit() or int(base) not in BASES:
+        raise ValueError(f"years {base!r}")
+    try:
+        data = json.loads(cell)
+    except ValueError as e:
+        raise ValueError("not JSON") from e
+    if not isinstance(data, list) or not all(isinstance(t, list) and len(t) == 3 for t in data):
+        raise ValueError("shape")
+    out = []
+    for n, a, b in data:
+        if type(n) is not int or any(type(x) not in (int, float) for x in (a, b)):
+            raise ValueError("cell types")
+        a, b = float(a), float(b)
+        if not (a == a and b == b and 0 <= a <= b <= 20):
+            raise ValueError("bounds")
+        out.append([n, a, b])
+    if tuple(t[0] for t in out) not in FORMES:
+        raise ValueError("pupils out of ten")
+    for (_, _, hi), (_, lo, _) in zip(out, out[1:]):
+        if not (hi <= lo <= hi + JOINT):
+            raise ValueError("bands out of order or apart")
+    return int(base), out
+
+
 def lire(src: Path | None = SRC) -> tuple[list[dict], dict]:
     """(rows kept, {reason: number of (formation, year) dropped}). A (formation, year) is kept only with its three bacs,
     each once and coherent; a code or a year that is not digits drops it."""
@@ -75,6 +119,7 @@ def lire(src: Path | None = SRC) -> tuple[list[dict], dict]:
                 bad[key] = "cellule illisible"
                 continue
             row["bac"] = (raw.get("bac") or "").strip()
+            row["base_ans"], row["moyennes"] = raw.get("base_ans"), raw.get("moyennes")   # checked by `tranches` at build
             groups.setdefault(key, []).append(row)
     kept, drops = [], {}
 
@@ -105,11 +150,14 @@ def concorde(fiche: int | None, ministere: int | None) -> bool | None:
 
 
 def build(con, src: Path | None = SRC) -> dict:
-    """core.fiche_profil (cod_aff_form, annee, bac, candidats, classes, propositions, taux, integres, ministere, concorde)."""
+    """core.fiche_profil (cod_aff_form, annee, bac, candidats, classes, propositions, taux, integres, ministere, concorde)
+    and core.fiche_moyennes (cod_aff_form, annee, bac, base_ans, tranches): the bands of averages of the rows kept above."""
     con.execute("CREATE SCHEMA IF NOT EXISTS core")
     con.execute("""CREATE OR REPLACE TABLE core.fiche_profil (cod_aff_form VARCHAR, annee INTEGER, bac VARCHAR,
         candidats INTEGER, classes INTEGER, propositions INTEGER, taux INTEGER, integres INTEGER, ministere INTEGER,
         concorde BOOLEAN)""")
+    con.execute("""CREATE OR REPLACE TABLE core.fiche_moyennes (cod_aff_form VARCHAR, annee INTEGER, bac VARCHAR,
+        base_ans INTEGER, tranches VARCHAR)""")
     rows, drops = lire(src)
     sies = {}
     if rows:
@@ -125,12 +173,45 @@ def build(con, src: Path | None = SRC) -> dict:
                     r["integres"], m, concorde(r["candidats"], m)))
     if out:
         con.executemany("INSERT INTO core.fiche_profil VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", out)
-    return {"lignes": len(out), "formations": len({(o[0], o[1]) for o in out}), "ecartees": drops}
+    groups: dict = {}
+    for r in rows:
+        groups.setdefault((r["cod_aff_form"], r["annee"]), []).append(r)
+    bands, illisibles = [], 0
+    for (cod, annee), rs in sorted(groups.items()):
+        try:
+            read = [(r["bac"], tranches(r.get("moyennes"), r.get("base_ans"))) for r in rs]
+        except ValueError:
+            illisibles += 1                       # one unreadable cell: no band of this formation is kept
+            continue
+        bands += [(cod, annee, bac, t[0], json.dumps(t[1])) for bac, t in sorted(read) if t]
+    if bands:
+        con.executemany("INSERT INTO core.fiche_moyennes VALUES (?, ?, ?, ?, ?)", bands)
+    return {"lignes": len(out), "formations": len({(o[0], o[1]) for o in out}), "ecartees": drops,
+            "moyennes": len(bands), "moyennes_illisibles": illisibles}
 
 
-def _has(con) -> bool:
+def _has(con, table: str = "fiche_profil") -> bool:
     return bool(con.execute("""SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core'
-        AND table_name = 'fiche_profil'""").fetchone()[0])
+        AND table_name = ?""", [table]).fetchone()[0])
+
+
+def moyennes(con, cod: str, annee: int) -> dict | None:
+    """What a formation page shows of the fiche's averages for the campaign `annee`: None when no fiche figure of that campaign
+    is in the warehouse (an older campaign's page, a warehouse built before); else {"annee", "lue", "bacs"}: `lue` = this
+    formation's fiche block was read and kept, `bacs` = {bac: {"tranches", "base_ans", "integres"}} for each bac whose bands
+    are printed AND whose candidates are the ministry's (`concorde`: another population's averages are not this formation's).
+    Bands exactly as printed; nothing is computed."""
+    if not (_has(con) and _has(con, "fiche_moyennes")):
+        return None
+    if not con.execute("SELECT 1 FROM core.fiche_profil WHERE annee = ? LIMIT 1", [annee]).fetchone():
+        return None
+    rows = con.execute("""SELECT p.bac, p.integres, m.base_ans, m.tranches FROM core.fiche_profil p
+        LEFT JOIN core.fiche_moyennes m USING (cod_aff_form, annee, bac)
+        WHERE p.cod_aff_form = ? AND p.annee = ? AND p.concorde IS TRUE ORDER BY p.bac""", [str(cod), annee]).fetchall()
+    lue = bool(con.execute("SELECT 1 FROM core.fiche_profil WHERE cod_aff_form = ? AND annee = ? LIMIT 1",
+                           [str(cod), annee]).fetchone())
+    return {"annee": annee, "lue": lue,
+            "bacs": {bac: {"tranches": json.loads(tr), "base_ans": base, "integres": g} for bac, g, base, tr in rows if tr}}
 
 
 def usable(row: dict | None) -> bool:
