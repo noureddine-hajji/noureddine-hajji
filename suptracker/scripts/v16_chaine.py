@@ -37,8 +37,11 @@ def _published(rel: str, dg: str | None) -> bool:
     return dg is not None and p.exists() and _digest(p) == dg
 
 
-def _write(rel: str, obj: dict) -> str:
-    body = json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=1, default=float) + "\n"
+def _write(rel: str, obj: dict, compact: bool = False) -> str:
+    # The classes file (rewritten for each set of inputs, no frozen digest) is written compact: it ships in the
+    # Vercel function, whose size the red team TP7 caps (v26 added classement B: +1.5 MB indented).
+    sep = {"separators": (",", ":")} if compact else {"indent": 1}
+    body = json.dumps(obj, ensure_ascii=False, sort_keys=True, default=float, **sep) + "\n"
     (ROOT / rel).write_text(body)
     return hashlib.sha256(body.encode()).hexdigest()
 
@@ -137,7 +140,7 @@ def main(step: str) -> int:
                "composition": M["compo"], "ecart_type_salaire": round(sd, 4), "loi_salaire": adoption,
                "comptes": V.counts(rows_), "comptes_B": V.counts(rows_, cle="classeB"), "t3": t3,
                "t3_confirmatoire": t3_conf, "porte": V.porte(cov, res_t4, t3_conf), "formations": rows_}
-        _write(V.CLASSES_JSON, out)
+        _write(V.CLASSES_JSON, out, compact=True)
         print(json.dumps({k: out[k] for k in ("loi_salaire", "comptes", "comptes_B", "t3", "porte")}, ensure_ascii=False,
                          default=float)[:4000])
         print("seconds", round(time.time() - t0))
