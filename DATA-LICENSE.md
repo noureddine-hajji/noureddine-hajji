@@ -49,6 +49,7 @@ of Etalab: reuse is free when the source and the date of the last update are cit
 | O*NET : contexte de travail et Job Zones (complémentarité humaine θ, méthode FMI reconstituée) et guide de calcul | U.S. Department of Labor / ETA | CC BY 4.0 |
 | Rapports publics des commissions d'examen des vœux Parcoursup (PDF par formation), archivés par l'Internet Archive | Parcoursup (MESR) ; archive : Internet Archive (Wayback Machine) | document administratif public (réutilisation libre, source citée) |
 | Fiches formations Parcoursup : grille d'examen des dossiers (poids des champs, critères et leur importance), attendus nationaux et de la formation | Parcoursup (MESR) et chaque formation | document administratif public (réutilisation libre, source citée) |
+| Fiches formations Parcoursup : chiffres d'accès « selon mon profil » (par type de bac : candidats, taux d'accès, moyennes de terminale et spécialités de ceux qui ont intégré la formation) | Parcoursup (MESR) | Licence Ouverte / Open Licence 2.0 |
 | Ensemble des logements proposés aux étudiants par le réseau des Crous | Cnous / MESR | Licence Ouverte / Open Licence 2.0 |
 | Ensemble des lieux de restauration des Crous | Cnous / MESR | Licence Ouverte / Open Licence 2.0 |
 | « Carte des loyers » 2025 : indicateurs de loyers d'annonce par commune (appartements d'une ou deux pièces) | Ministère de la Transition écologique (ANIL, SeLoger, leboncoin) | Licence Ouverte / Open Licence 2.0 |
