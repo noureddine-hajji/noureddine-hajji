@@ -6,6 +6,8 @@ Every shard collects the same files (same command), so the plan is the same on e
 exactly one shard (tests/test_shards.py checks it). Each CI shard prints a "measured-durations {...}" line (seconds per
 file, every phase summed, workers together): the table is refreshed from those lines, each file's MINIMUM over several runs
 (the first file of a shard to need the shared synthetic warehouse also carries its build, a different file each run).
+With --shard the controller also prints a "shard-progress <seconds>s start|done <test>" line per test, so a shard the CI
+cuts at its time limit says which tests were running.
 """
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ import json
 import re
 import os
 import sys
+import time
 from pathlib import Path
 
 try:
@@ -31,6 +34,31 @@ def pytest_runtest_logreport(report):
     """Every phase's duration (setup with its module fixtures, call, teardown), summed per test file."""
     f = report.nodeid.split("::")[0]
     _SECONDS[f] = _SECONDS.get(f, 0.0) + (report.duration or 0.0)
+
+
+_T0 = time.monotonic()
+_PROGRESS = {"on": False}
+
+
+def pytest_configure(config):
+    """Progress lines only on the CI's controller process (--shard, not an xdist worker, whose output is captured)."""
+    _PROGRESS["on"] = bool(config.getoption("--shard", None)) and not hasattr(config, "workerinput")
+
+
+def _progress(word: str, nodeid: str) -> None:
+    """One whole line per test start and end (2026-12-12: shards cut at 45 min had printed nothing, pytest's dots reach the
+    CI log only with their newline, so a cut shard never said which file was running). Written to stderr and flushed."""
+    if _PROGRESS["on"]:
+        sys.stderr.write(f"shard-progress {int(time.monotonic() - _T0):5d}s {word} {nodeid}\n")
+        sys.stderr.flush()
+
+
+def pytest_runtest_logstart(nodeid, location):
+    _progress("start", nodeid)
+
+
+def pytest_runtest_logfinish(nodeid, location):
+    _progress("done ", nodeid)
 
 
 def pytest_terminal_summary(terminalreporter, config):

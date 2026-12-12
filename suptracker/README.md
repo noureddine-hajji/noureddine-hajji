@@ -5837,6 +5837,8 @@ from the workflow and red team S6 checks `--shard=i/n` against the matrix.
 6,000 seconds took 40 to 45 minutes, and three pull requests in a row were cut at the limit with no failing test, a refreshed
 table no longer helping. Ten runners bring a shard to about 4,800 planned seconds (about 32 minutes).
 
+**CI: a shard says which test is running (2026-12-12).** With `--shard`, `tests/conftest.py` prints one line when each test starts and one when it ends (`shard-progress <seconds>s start|done <test>`, controller process only, on stderr, flushed). pytest's dots reach the CI log only with their newline, so a shard cut at its 45-minute limit had printed nothing; its log now ends with the tests that had started and not finished. `tests/test_shards.py` runs a shard as the CI does and reads these lines.
+
 ## A shorter formation page on a phone (audit PR 5, 2026-11-24)
 
 The audit's testers met four obstacles on a phone, each fixed where it was:
