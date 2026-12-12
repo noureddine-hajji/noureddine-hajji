@@ -83,7 +83,7 @@ class Ctx:
             fp = lambda d, p: {p["serie"]: {"taux": 57, "candidats": 61, "annee": d["record"]["session"]}}  # noqa: E731
             self._cases += [({**d, "fiche_profil": fp(d, p)}, p) for d, p in part if not d.get("fiche_profil")]
             # ... the pages the real warehouse gives a fiche rate, WITHOUT it (the earlier order must still hold there)
-            self._cases += [({**d, "fiche_profil": None}, p) for d, p in part if d.get("fiche_profil")]
+            self._cases += [({**d, "fiche_profil": None}, p) for d, p in base if d.get("fiche_profil")]
             # ... and with every report line made strong (40 confirmed candidates, its rate kept) beside a fiche rate: the
             # student's own line must win (the synthetic reports print small lines only)
             import copy
@@ -324,10 +324,14 @@ process.stdout.write(JSON.stringify(out));
 
 
 def run_cases(js: str, cases):
-    r = node(harness(js) + Z1_PROG, cases)
-    if r is None or r.startswith("__error__"):
-        return r
-    return json.loads(r)
+    # by slices: one program input of every real page weighs tens of MB (a loaded CI runner failed on 83 MB)
+    out = []
+    for i in range(0, len(cases), 250):
+        r = node(harness(js) + Z1_PROG, cases[i:i + 250])
+        if r is None or r.startswith("__error__"):
+            return r
+        out += json.loads(r)
+    return out
 
 
 def close(a, b):
