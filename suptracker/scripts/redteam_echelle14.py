@@ -219,7 +219,8 @@ def el1(c: Ctx):
         return False, "the method page does not print version 14 after version 13"
     bad = []
     for p in (ROOT / "suptracker").rglob("*.py"):
-        if p.name in ("robustesse_echelle14.py", "methode_robustesse.py", "build.py"):
+        # robustesse_v16.py (pre-registrations v16-v18) reads the ladder as its source 3: shadow too, method page only (VK1)
+        if p.name in ("robustesse_echelle14.py", "methode_robustesse.py", "build.py", "robustesse_v16.py"):
             continue
         t = p.read_text()
         if "robustesse_echelle14" in t or "r14_echelle" in t or "r14_detail" in t:

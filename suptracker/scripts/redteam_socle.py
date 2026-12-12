@@ -170,8 +170,9 @@ def sk1(c: Ctx):
         bad.append("the method page does not print the socle")
     for p in sorted((ROOT / "suptracker").rglob("*.py")):
         # robustesse_echelle.py (pre-registration v12) is the shadow ladder built on the socle's cells: shadow too, method page only
+        # robustesse_v16.py (pre-registrations v16-v18) reads the socle's links in shadow too, method page only (redteam_v16 VK1)
         if p.name in ("robustesse_socle.py", "methode_robustesse.py", "build.py", "robustesse_echelle.py", "robustesse_echelle14.py",
-                      "robustesse_t4.py"):
+                      "robustesse_t4.py", "robustesse_v16.py"):
             continue
         t = p.read_text()
         if "robustesse_socle" in t or "r11_socle" in t or "r11_detail" in t:

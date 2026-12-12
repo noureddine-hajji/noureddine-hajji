@@ -1,0 +1,48 @@
+{
+ "comptes": {
+  "classees": 14251,
+  "formations": 14252,
+  "par_classe": {
+   "1": 1906,
+   "1-2": 1445,
+   "2": 413,
+   "2-3": 2371,
+   "3": 3009,
+   "3-4": 4589,
+   "4": 270,
+   "4-5": 117,
+   "5": 131
+  },
+  "par_source": {
+   "1": 4677,
+   "2": 5899,
+   "3D": 2914,
+   "3E": 761
+  },
+  "part_admis_classes": 1.0,
+  "plafonnees": 5773,
+  "seules": 5729
+ },
+ "entrees": "dd44e092fa29f73ea7e4b00d362d90b46f399b370650d96d3a672d98948e4da1",
+ "note": "T3 mesuré sur le code fautif (pré-enregistrement 19) : remplacé, jamais lu par la porte",
+ "porte": {
+  "couverture": 0.6006,
+  "couverture_ok": true,
+  "franchie": false,
+  "t3_ok": false,
+  "t4_ok": true
+ },
+ "profils": "docs/robustesse/profils-v16.json",
+ "t3": {
+  "deux_classes": 0.0495,
+  "formations": 14251,
+  "graine": 2027,
+  "meme_classe": 0.8243,
+  "meme_classe_p5": 0.7482,
+  "perturbations": 5000,
+  "reference_changements": 0.287,
+  "reussi": false,
+  "tirages": 500
+ },
+ "version": "rm16"
+}

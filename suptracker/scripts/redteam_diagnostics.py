@@ -221,6 +221,11 @@ def dg1(c: Ctx):
     v8 = ROOT / "suptracker" / "robustesse_v8.py"
     if "robustesse_v8.py" in readers and "r35_diagnostic" not in v8.read_text() and "RD.reproduction(" in v8.read_text():
         readers.remove("robustesse_v8.py")
+    # pre-registration v16 / v17's chain (read by the method page only, red team V16-1) reads ONE thing of the stored diagnostics,
+    # the reference's class changes under its two 5,000-draw perturbations (v17 2.10), in `reference_change`
+    v16 = ROOT / "suptracker" / "robustesse_v16.py"
+    if "robustesse_v16.py" in readers and "r35_diagnostic" not in v16.read_text() and "def reference_change(" in v16.read_text():
+        readers.remove("robustesse_v16.py")
     if readers != ["methode_robustesse.py"]:
         bad.append(f"the diagnostics are read outside the method page: {sorted(readers)}")
     jobs, forms, omega = crafted()

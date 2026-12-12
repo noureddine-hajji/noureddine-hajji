@@ -184,7 +184,8 @@ def it1(c: Ctx):
     if "{t1r_html()}\n{t4_html()}" not in mr:
         bad.append("the method page does not print T4 right after test B/C")
     for p in sorted((ROOT / "suptracker").rglob("*.py")):
-        if p.name in ("robustesse_t4.py", "methode_robustesse.py"):
+        # robustesse_v16.py reuses T4's scoring helpers in shadow (pre-registrations v16-v18; redteam_v16 VK1 keeps it there)
+        if p.name in ("robustesse_t4.py", "methode_robustesse.py", "robustesse_v16.py"):
             continue
         if "robustesse_t4" in p.read_text():
             bad.append(f"{p.name} reads the T4 module")

@@ -1,0 +1,341 @@
+{
+ "annees": [
+  {
+   "C1": {
+    "et": 0.013,
+    "gain": 0.0715,
+    "p5": 0.0488
+   },
+   "C2": {
+    "et": 0.0174,
+    "gain": 0.2972,
+    "p5": 0.268
+   },
+   "annee": 1,
+   "cellules": 12362,
+   "crps": {
+    "C1": 5.9189,
+    "C2": 7.8195,
+    "modele": 5.4955
+   },
+   "detail": {
+    "inserjeunes": {
+     "cellules": 5358,
+     "crps": {
+      "C1": 5.2761,
+      "C2": 7.046,
+      "modele": 5.918
+     },
+     "gain_C1": -0.1217,
+     "gain_C2": 0.1601
+    },
+    "inserjeunes|12": {
+     "cellules": 2679,
+     "crps": {
+      "C1": 5.086,
+      "C2": 6.7364,
+      "modele": 5.929
+     },
+     "gain_C1": -0.1658,
+     "gain_C2": 0.1199
+    },
+    "inserjeunes|6": {
+     "cellules": 2679,
+     "crps": {
+      "C1": 5.4663,
+      "C2": 7.3556,
+      "modele": 5.907
+     },
+     "gain_C1": -0.0806,
+     "gain_C2": 0.1969
+    },
+    "insersup": {
+     "cellules": 7004,
+     "crps": {
+      "C1": 6.4105,
+      "C2": 8.4112,
+      "modele": 5.1724
+     },
+     "gain_C1": 0.1931,
+     "gain_C2": 0.3851
+    },
+    "insersup|12": {
+     "cellules": 2339,
+     "crps": {
+      "C1": 6.156,
+      "C2": 8.3979,
+      "modele": 4.8867
+     },
+     "gain_C1": 0.2062,
+     "gain_C2": 0.4181
+    },
+    "insersup|18": {
+     "cellules": 2339,
+     "crps": {
+      "C1": 6.2204,
+      "C2": 8.246,
+      "modele": 4.8111
+     },
+     "gain_C1": 0.2266,
+     "gain_C2": 0.4166
+    },
+    "insersup|6": {
+     "cellules": 2326,
+     "crps": {
+      "C1": 6.8576,
+      "C2": 8.5906,
+      "modele": 5.8228
+     },
+     "gain_C1": 0.1509,
+     "gain_C2": 0.3222
+    }
+   },
+   "etablissements": 1717,
+   "in50": {
+    "couverture": 0.5478,
+    "ic": [
+     0.5344,
+     0.5598
+    ],
+    "non_rejetee": false
+   },
+   "in80": {
+    "couverture": 0.8136,
+    "ic": [
+     0.8029,
+     0.8232
+    ],
+    "non_rejetee": false
+   },
+   "log": {
+    "C1": -3.7978,
+    "C2": -4.0532,
+    "modele": -3.6981
+   },
+   "pit": [
+    467,
+    714,
+    991,
+    1212,
+    1380,
+    1487,
+    1461,
+    1445,
+    1368,
+    1837
+   ],
+   "rangs": {
+    "calcule": true,
+    "cellules": 432,
+    "spearman_modele": 0.9022,
+    "spearman_reference": 0.6803
+   },
+   "reussie": true,
+   "visees": {
+    "inserjeunes": 2023,
+    "insersup": 2023
+   }
+  },
+  {
+   "C1": {
+    "et": 0.0082,
+    "gain": 0.1004,
+    "p5": 0.0862
+   },
+   "C2": {
+    "et": 0.013,
+    "gain": 0.352,
+    "p5": 0.3309
+   },
+   "annee": 2,
+   "cellules": 11839,
+   "crps": {
+    "C1": 5.78,
+    "C2": 8.0237,
+    "modele": 5.1996
+   },
+   "detail": {
+    "inserjeunes": {
+     "cellules": 5182,
+     "crps": {
+      "C1": 5.707,
+      "C2": 7.6609,
+      "modele": 5.2767
+     },
+     "gain_C1": 0.0754,
+     "gain_C2": 0.3112
+    },
+    "inserjeunes|12": {
+     "cellules": 2591,
+     "crps": {
+      "C1": 5.5186,
+      "C2": 7.3503,
+      "modele": 5.3236
+     },
+     "gain_C1": 0.0353,
+     "gain_C2": 0.2757
+    },
+    "inserjeunes|6": {
+     "cellules": 2591,
+     "crps": {
+      "C1": 5.8954,
+      "C2": 7.9716,
+      "modele": 5.2298
+     },
+     "gain_C1": 0.1129,
+     "gain_C2": 0.3439
+    },
+    "insersup": {
+     "cellules": 6657,
+     "crps": {
+      "C1": 5.8369,
+      "C2": 8.3061,
+      "modele": 5.1395
+     },
+     "gain_C1": 0.1195,
+     "gain_C2": 0.3812
+    },
+    "insersup|12": {
+     "cellules": 2223,
+     "crps": {
+      "C1": 5.7051,
+      "C2": 7.8607,
+      "modele": 4.8765
+     },
+     "gain_C1": 0.1452,
+     "gain_C2": 0.3796
+    },
+    "insersup|18": {
+     "cellules": 2223,
+     "crps": {
+      "C1": 5.6741,
+      "C2": 7.9433,
+      "modele": 5.0193
+     },
+     "gain_C1": 0.1154,
+     "gain_C2": 0.3681
+    },
+    "insersup|6": {
+     "cellules": 2211,
+     "crps": {
+      "C1": 6.1331,
+      "C2": 9.1188,
+      "modele": 5.5248
+     },
+     "gain_C1": 0.0992,
+     "gain_C2": 0.3941
+    }
+   },
+   "etablissements": 1696,
+   "in50": {
+    "couverture": 0.5669,
+    "ic": [
+     0.5552,
+     0.5784
+    ],
+    "non_rejetee": false
+   },
+   "in80": {
+    "couverture": 0.8448,
+    "ic": [
+     0.8346,
+     0.854
+    ],
+    "non_rejetee": false
+   },
+   "log": {
+    "C1": -3.7583,
+    "C2": -4.058,
+    "modele": -3.6545
+   },
+   "pit": [
+    926,
+    1223,
+    1442,
+    1482,
+    1504,
+    1300,
+    1198,
+    995,
+    858,
+    911
+   ],
+   "rangs": {
+    "calcule": true,
+    "cellules": 438,
+    "spearman_modele": 0.8848,
+    "spearman_reference": 0.5664
+   },
+   "reussie": true,
+   "visees": {
+    "inserjeunes": 2024,
+    "insersup": 2024
+   }
+  }
+ ],
+ "e1_base_30": {
+  "C1": {
+   "et": 0.0156,
+   "gain": 0.0788,
+   "p5": 0.0516
+  },
+  "C2": {
+   "et": 0.0126,
+   "gain": 0.4326,
+   "p5": 0.4117
+  },
+  "cellules": 2339,
+  "crps": {
+   "C1": 5.9556,
+   "C2": 9.6685,
+   "modele": 5.4861
+  },
+  "etablissements": 287,
+  "h": 30,
+  "in50": {
+   "couverture": 0.543,
+   "ic": [
+    0.5196,
+    0.5661
+   ],
+   "non_rejetee": false
+  },
+  "in80": {
+   "couverture": 0.8469,
+   "ic": [
+    0.8316,
+    0.8622
+   ],
+   "non_rejetee": false
+  },
+  "log": {
+   "C1": -3.7962,
+   "C2": -4.2122,
+   "modele": -3.6896
+  },
+  "pit": [
+   281,
+   342,
+   365,
+   298,
+   295,
+   241,
+   192,
+   136,
+   113,
+   76
+  ],
+  "promotion": 2023,
+  "reussie": true
+ },
+ "edm": 0.0276,
+ "porte_t4": {
+  "gain_C1": 0.0715,
+  "p5": 0.0488,
+  "promotion": 2023,
+  "reussie": true
+ },
+ "statut": "exploratoire",
+ "verdict": "réussi",
+ "version": "rm16"
+}

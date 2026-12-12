@@ -26,6 +26,7 @@ from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
 from . import robustesse_t1 as T1
 from . import robustesse_t4 as T4
+from . import robustesse_v16 as V16
 from . import robustesse_v8 as V8
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
@@ -329,7 +330,34 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le modèle d'insertion à court terme et le test T4 (rétrospectif exploratoire, prévisions 2025 gelées)"),
                      ("16", "11 décembre 2026", "docs/robustesse/preenregistrement-v16.md",
                       "a44757805846eb10b7e1cff8985e58897df947c3409337946fab99bc543cc7e0",
-                      "échelle commune, formules corrigées, lois a priori, classement version 1 de toutes les formations, porte et retrait"))
+                      "échelle commune, formules corrigées, lois a priori, classement version 1 de toutes les formations, porte et retrait"),
+                     ("17", "11 décembre 2026", "docs/robustesse/preenregistrement-v17.md",
+                      "6daf234ba2a93d874198e613187190ec6f1b5b4c19a98256c2bfcb28b9f0c05c",
+                      "la clé des cellules InserSup avec l'UAI et les précisions de calcul de la version 16, avant tout calcul"),
+                     ("18", "11 décembre 2026", "docs/robustesse/preenregistrement-v18.md",
+                      "2eb6ced8c58c7b97bd47efa9c13a48781a26f4490d5a34e441277c6cba746865",
+                      "le salaire à 12 et 18 mois lu sur les promotions 2020 à 2022 (choix du propriétaire) et le centre du niveau D"),
+                     ("19", "11 décembre 2026", "docs/robustesse/preenregistrement-v19.md",
+                      "9834f184630d6d888db7a658c7ccf34172b724ba30ae90933bd77e223ca4547b",
+                      "trois corrections de la chaîne rm16 trouvées en relecture : chaque promotion dans les profils, la loi du BTS en apprentissage, l'empreinte des entrées"),
+                     ("20", "11 décembre 2026", "docs/robustesse/preenregistrement-v20.md",
+                      "6e4f93a571447c180b2cb8144e9208cad3063c9970b435a1902f2b17d9ceba61",
+                      "la composition des admis dans le modèle du test T4 : prévisions de la promotion 2025 gelées une seconde fois"),
+                     ("21", "11 décembre 2026", "docs/robustesse/preenregistrement-v21.md",
+                      "ed7a8317d74956046ac9049061dd7e8a7f1a431da2fc47ac7d08eab5d5f8c868",
+                      "la promotion lue pour la composition et le salaire des classes (trois corrections trouvées en relecture)"),
+                     ("22", "11 décembre 2026", "docs/robustesse/preenregistrement-v22.md",
+                      "ff9663b8c4cefc9abf8a6087704bf3a99e385b07af3c18ad9563d086049b953e",
+                      "le niveau C de l'échelle de confiance, dernier recours de la chaîne rm16 : toutes les formations classées"),
+                     ("23", "11 décembre 2026", "docs/robustesse/preenregistrement-v23.md",
+                      "4100f33b85e9f42fc299debb05fe1a397323bf3c22a4f04baf4f7cc4f336c008",
+                      "l'horizon lu pour un BTS extrapolé et pour les lois de remplacement du test T3 (deux corrections trouvées en relecture)"),
+                     ("24", "11 décembre 2026", "docs/robustesse/preenregistrement-v24.md",
+                      "cc86bf2ecc355d95e9a4bd9111ae693ef75d87ce948fcf2d587421b81685c9bc",
+                      "le salaire de l'alternative à 24 mois du test T3 : son propre statut, jamais celui de 30 mois"),
+                     ("25", "11 décembre 2026", "docs/robustesse/preenregistrement-v25.md",
+                      "745f851c6ad90f841276ed3adc0e590d8eab4c610da2ad237d32fa468475468d",
+                      "le poids de secours des masters d'une licence, lu à la promotion classée"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1428,6 +1456,128 @@ def _t4_cov(c: dict, nominal: int) -> str:
     return f"{pct(c['couverture'])} pour {nominal} % attendus : fourchette {verdict}"
 
 
+# the version 1 chain (pre-registrations v16 and v17): every figure read from the files scripts/v16_chaine.py writes once, every
+# sentence follows them; nothing a student reads uses it
+V16_SOURCES = {"1": "sa propre ligne publiée", "2": "la loi prédictive de son type de diplôme",
+               "3E": "des chiffres publiés enchaînés (niveau E)", "3D": "le chiffre national du Céreq corrigé (niveau D)"}
+
+
+def _v16_classe(c: list[int]) -> str:
+    return V16.CLASSES[c[0] - 1] if len(c) == 1 else f"entre « {V16.CLASSES[c[0] - 1]} » et « {V16.CLASSES[c[1] - 1]} »"
+
+
+def v16_html() -> str:
+    st = V16.stored()
+    out = """<h3>Le nouveau calcul, version 1 : emploi stable et salaire (pré-enregistrements 16 à 25)</h3>
+<p>Le cahier des charges commence par ce qui est observé : la part des sortants en emploi stable, et leur salaire. Les
+pré-enregistrements 16 à 25 en fixent toutes les règles, avant tout calcul. Ce calcul reste en ombre : aucun élève ne le voit.</p>
+<p>Le pré-enregistrement 17 corrige un point : 125 lignes d'InserSup portaient la même clé, une par site d'un même établissement.
+Le site (UAI) entre donc dans la clé. Ce choix a été fait après avoir vu ces lignes, et il est déclaré comme tel.</p>
+<p>Le pré-enregistrement 18 s'écarte du cahier des charges sur un point, par choix du propriétaire. InserSup ne publie pas le
+salaire à 12 et 18 mois pour la promotion 2019. À ces deux horizons, le seuil et les frontières de salaire lisent donc les
+promotions 2020 à 2022. Sans cela, les BUT n'auraient pas de classe. Ce choix a été fait après un essai à blanc, déclaré.</p>
+<p>Le pré-enregistrement 19 corrige trois erreurs du code, trouvées par une relecture après le premier calcul. Les frontières ne
+lisaient qu'une promotion par formation au lieu de trois. Un BTS en apprentissage prenait la loi des BTS de lycée au test T3. Et
+l'empreinte des données lues était incomplète. Les règles ne changent pas : les frontières, les classes et le test T3 sont
+refaits.</p>
+<p>Le pré-enregistrement 20 ajoute la composition des admis au modèle du test T4, comme dans celui des classes. Le test sur le
+passé ne change pas : aucune promotion qu'il lit n'a de composition connue. Les prévisions de 2025 sont gelées une seconde fois ;
+les premières, faites sans elle, ne seront pas jugées.</p>
+<p>Le pré-enregistrement 21 corrige la lecture des classes. Chaque formation prend la composition des admis de la promotion lue,
+pas celle de la dernière. Son salaire ne compte comme publié qu'à cette promotion. Les classes et le test T3 sont refaits.</p>
+<p>Le pré-enregistrement 22 complète la règle « toutes les formations classées ». Une formation sans chiffre à elle et sans type
+couvert lit l'échelle de confiance : niveau E, puis D, puis C en dernier recours (confiance réduite). Une seule formation était
+dans ce cas. La règle a été écrite après l'avoir vue, et c'est déclaré.</p>
+<p>Le pré-enregistrement 23 corrige deux points trouvés en relecture. Un BTS dont le taux à 24 mois est extrapolé ne compte plus
+comme publié. Les lois de remplacement du test T3 sont lues à l'horizon classé. Les classes et le test T3 sont refaits.</p>
+<p>Le pré-enregistrement 24 corrige le salaire lu à 24 mois dans le test T3. Il garde son propre statut, publié ou non. Il n'est
+jamais remplacé par celui de 30 mois. Les classes et le test T3 sont refaits.</p>
+<p>Le pré-enregistrement 25 corrige le poids d'un master quand MonMaster ne donne pas ses admis : ses sortants de la promotion
+classée, comme dans les profils. Les classes et le test T3 sont refaits.</p>
+<p>Les trois contrôles des lois a priori portent sur les modules de demande et d'offre. Le cahier des charges n'en écrit pas
+encore les équations : ils seront calculés avec elles, avant toute estimation de ces modules.</p>"""
+    pr = st["profils"]
+    if not pr:
+        return out + "<p>Les profils des cinq classes sont en cours de calcul : ils seront publiés ici, avec leur empreinte, avant tout classement.</p>"
+    rows = []
+    for h in ("12", "18", "24", "30"):
+        p = pr["profils"].get(h)
+        if not p:
+            continue
+        sal = " ; ".join(fr(x, 2) for x in p["salaire"]) if p.get("salaire") else "non calculé"
+        rows.append(f'<tr><th scope="row" data-label="Horizon">{esc(h)} mois</th>'
+                    f'<td data-label="Emploi stable (points)">{" ; ".join(fr(x, 1) for x in p["e1"])}</td>'
+                    f'<td data-label="Salaire / seuil">{sal}</td><td data-label="Valeurs">{nb(p["valeurs"])}</td></tr>')
+    b = pr["bts"]
+    ps = pr.get("promotions_salaire") or {}
+    court = sorted({tuple(v) for k, v in ps.items() if k in ("12", "18")})
+    court_txt = (f" Pour le salaire à 12 et 18 mois : promotions {court[0][0]} à {court[0][-1]}." if len(court) == 1 else "")
+    out += f"""<p>Les quatre frontières entre les cinq classes sont les 10ᵉ, 30ᵉ, 70ᵉ et 90ᵉ centiles des promotions 2019 à 2021,
+pondérés par les sortants.{court_txt} Elles sont gelées dans <code class="empreinte">{esc(V16.PROFILS_JSON)}</code> (SHA-256
+<code class="empreinte">{esc(V16.EMPREINTE_PROFILS or "")}</code>).</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Horizon</th>
+<th scope="col">Emploi stable (points)</th><th scope="col">Salaire / seuil</th><th scope="col">Valeurs</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+<p>Les BTS ont leur propre échelle, « emploi à 24 mois » : {" ; ".join(fr(x, 1) for x in b["e1"])} points, sur
+{nb(b["valeurs"])} cellules. Elle ne se compare pas à celle des autres formations.</p>"""
+    e = st["edm"]
+    if not e:
+        out += "<p>L'effet minimal détectable du test T4 de ce modèle est en cours de calcul : il sera publié avant le test.</p>"
+    else:
+        out += (f"<p>Test T4 de ce modèle : effet minimal détectable de {_gain(e['edm'])}, calculé avant le test. "
+                + ("Le test ne peut donc pas trancher.</p>" if e["non_concluant"] else "Le test peut trancher.</p>"))
+        r = st["resultat"]
+        if r:
+            v = r["verdict"]
+            if v not in ("réussi", "raté", "non concluant") or (e["non_concluant"] and v != "non concluant"):
+                raise ValueError(f"v16 T4: verdict {v!r} disagrees with the published minimum detectable effect")
+            g = r["porte_t4"]
+            lignes = "".join(f"<li>Promotion {esc(str(a['visees']['insersup']))}. Contre le dernier taux publié : "
+                             f"{_t4_gain(a['C1'])}. Contre la moyenne du type : {_t4_gain(a['C2'])}.</li>" for a in r["annees"])
+            out += f"""<p>Résultat sur le passé, exploratoire : <strong>{esc(v)}</strong>.</p><ul>{lignes}</ul>
+<p>Pour la porte vers la version 2, le cahier des charges regarde la promotion {esc(str(g["promotion"]))} contre le dernier
+taux publié. Le gain {"est" if g["reussie"] else "n'est pas"} positif dans au moins 95 % des tirages.</p>"""
+            e1 = r.get("e1_base_30") or {}
+            if e1.get("cellules"):
+                out += (f"<p>L'emploi stable à 30 mois de la promotion {esc(str(e1['promotion']))}, sur "
+                        f"{nb(e1['cellules'])} cellules : contre le dernier taux publié {_t4_gain(e1['C1'])}.</p>")
+    if st["previsions"]:
+        out += (f"<p>Les prévisions de la promotion 2025 par ce modèle sont gelées (SHA-256 "
+                f"<code class=\"empreinte\">{esc(st['previsions']['empreinte'])}</code>). Elles seront jugées à sa publication.</p>")
+    c = st["classes"]
+    if not c:
+        return out + "<p>Les classes de chaque formation sont en cours de calcul.</p>"
+    k = c["comptes"]
+    par = "".join(f"<li>{esc(V16_SOURCES.get(s_, s_))} : {nb(n)} formations.</li>" for s_, n in sorted(k["par_source"].items()))
+    out += f"""<p>{nb(k["classees"])} formations sur {nb(k["formations"])} ont une classe, soit {pct(k["part_admis_classes"])}
+des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les autres sont « entre » deux classes.
+{nb(k["plafonnees"])} sont plafonnées à « {esc(V16.CLASSES[V16.CLASSE_PLAFOND - 1])} », faute de chiffre publié assez précis.</p>
+<p>D'où vient le chiffre d'emploi :</p><ul>{par}</ul>"""
+    if k["sans_classe"]:
+        fo = c.get("formations") or {}
+        n_sc = len(k["sans_classe"])
+        titre = "La formation sans classe" if n_sc == 1 else f"Les {nb(n_sc)} formations sans classe"
+        items = [esc(x) + (f" ({esc(fo[x].get('fili') or '')} : {esc(fo[x].get('raison') or '')})" if x in fo else "")
+                 for x in k["sans_classe"][:400]]
+        out += f"<details class=\"more-card\"><summary>{titre}</summary><p>" + ", ".join(items) + "</p></details>"
+    tf = st.get("t3_fautif")
+    if tf:
+        out += (f"<p>Un premier test T3, mesuré avec le code fautif, donnait {pct(tf['t3']['meme_classe'])} des formations dans "
+                f"la même classe et {fr(100 * tf['t3']['deux_classes'], 2)} % à deux classes ou plus. Il est remplacé par la mesure "
+                f"ci-dessous (SHA-256 <code class=\"empreinte\">{esc(V16.EMPREINTE_T3_FAUTIF)}</code>).</p>")
+    t = c["t3"]
+    ok = t["reussi"]
+    out += f"""<p>Test de stabilité T3, sur {nb(t["perturbations"])} perturbations : {pct(t["meme_classe"])} des formations gardent leur
+classe ({pct(V16.T3_MEME)} demandés). {fr(100 * t["deux_classes"], 1)} % changent de deux classes ou plus
+({pct(V16.T3_DEUX)} au plus). Le test est <strong>{"réussi" if ok else "raté"}</strong>.</p>"""
+    pt = c["porte"]
+    out += f"""<p>La porte vers la version 2 demande trois conditions. La couverture est de {pct(pt["couverture"] or 0)}
+({pct(V16.PORTE_COUVERTURE)} demandés) ; T4 sur la promotion 2023 est {"réussi" if pt["t4_ok"] else "raté ou pas encore calculé"} ;
+T3 est {"réussi" if pt["t3_ok"] else "raté"}. La porte est <strong>{"franchie" if pt["franchie"] else "fermée"}</strong> :
+{"la couche 2035 peut être construite." if pt["franchie"] else "le calcul reste sur ce qui est observé."}</p>"""
+    return out
+
+
 def t4_html() -> str:
     st = T4.stored()
     out = """<h4>Prévoir l'insertion de la promotion suivante : le test T4</h4>
@@ -1683,6 +1833,7 @@ et l'IA n'en est pas la seule cause.</p>
 {t1o_html()}
 {t1r_html()}
 {t4_html()}
+{v16_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
