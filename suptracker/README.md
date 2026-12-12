@@ -7568,7 +7568,7 @@ the figure the pages already show for the profile, never an estimate where a pub
   for a bac professionnel (5.8 %). The owner validated these counts on 12 December 2026.
 
 Red team `scripts/redteam_zone_profil.py` (ZF1-ZF7): the rate and its source re-derived with its own SQL, the zone on that
-rate, the page twin for an average, no stability row, the map and Plan B on the same rate, the page's words, 22 mutants.
+rate, the page twin for an average, no stability row, the map and Plan B on the same rate, the page's words, 24 mutants.
 
     python scripts/redteam_zone_profil.py --real
 
