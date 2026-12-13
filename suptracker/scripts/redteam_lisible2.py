@@ -150,7 +150,7 @@ def rl3(c: Ctx):
     if any(o[k] for k in (2, 3, 4, 5)):
         bad.append(("a line where nothing contradicts", o[2:6]))
     card = top(c.js, "carteFigures")                              # sprint A4: the figures block of the card
-    if "</span>${carteZaxis(f, z, ctx)}</div></div>" not in card:
+    if "${pos}</div>${carteZaxis(f, z, ctx)}" not in card:   # option A (2026-12-13): under the two bubbles, full width
         bad.append("the card does not print it in the official rate's block")
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -397,7 +397,7 @@ def mutants(js: str):
     yield "RL3", "line on every sécurité", dict(js=_js_mut(js, ' || !(f.taux_acces_ens < ZONE_RULES.securite_access)) return "";', ') return "";'))
     yield "RL3", "line with no official rate", dict(js=_js_mut(js, ' || typeof f.taux_acces_ens !== "number"', ""))
     yield "RL3", "line without a profile", dict(js=_js_mut(js, 'if (!ctx.ok || z !== "securite"', 'if (z !== "securite"'))
-    yield "RL3", "card does not call it", dict(js=_js_mut(js, "</span>${carteZaxis(f, z, ctx)}</div></div>", "</span></div></div>"))
+    yield "RL3", "card does not call it", dict(js=_js_mut(js, "${pos}</div>${carteZaxis(f, z, ctx)}", "${pos}</div>"))
     yield "RL4", "line back under the cards", dict(js=_js_mut(js, "  ${lmJobsHint(d.licence_master)}\n  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}\n",
                                                                "  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}\n  ${lmJobsHint(d.licence_master)}\n"))
     yield "RL5", "point rounded to 4 decimals", dict(vie_round=4)

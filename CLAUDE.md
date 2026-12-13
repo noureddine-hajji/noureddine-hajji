@@ -1751,6 +1751,15 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
 - **Audit 7 round 9 (2026-12-13, score 87.4; owner closed audit 7 there, option B).** A sub-wish of a vœu multiple says so on its Mes
   vœux row (`vmRowTag`, both situations); « dont 0 solide » is bold in the sécurité tile (short: PC7's 2.5 screens); a search card's
   big figure counting every bac général candidate (`fiche` / `rapport_bac`) is « Votre bac général ». Red team TU10-TU11.
+- **Two key figures side by side (owner, 2026-12-13, option A; REVERSES sprint A4's fold of the position and R2's « official rate
+  first » with a terminale profile).** Search card (`carteFigures`): left bubble = the profile's figure (`carteProfil`) + source + the
+  official rate in small type (« Taux d'accès officiel <session> : »); right bubble = `cartePosLine` (the zone's reading, never outside
+  terminale or without a profile); `CARTE_NOT_CHANCE` under both; `carteMore` no longer holds the position; `nbspPct` keeps « % »
+  with its number; `carteZaxis` under the bubbles. Non-zone facts (statut, sel, L.AS, reco, tension, frais) = `.rc-tags`, one line of
+  small text, « i » kept; zone badges, routes, autres, absBadge stay in `.rc-badges`. L'essentiel (`accesTile`, `accesDuo`): with a
+  terminale profile and a figure, two bubbles: `profileRateTile(pr, offLine, short)` then `#sum-pos` filled by `fillPosHalf` from
+  Plan B's target (`lec`, `taux_acces_ens`) with `cartePosition` (same figure as the card); otherwise as before. Mes vœux: the
+  three tools fold under `.vx-outils` on a phone. Red team `redteam_bulles.py` (BB1-BB5), browser in AL8 (card <= 0.95 screen).
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

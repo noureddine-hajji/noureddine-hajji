@@ -80,6 +80,7 @@ const document = { getElementById: () => el };
 const ZONES = { securite: {}, cible: {}, ambitieux: {} };
 const zonePillHtml = (z, u, l) => JSON.stringify([z, !!u, !!l]);
 const SMALL_COHORT_TXT = "moins de 10"; const SMALL_COHORT_HELP = "aide";
+const fillPosHalf = () => {};   // option A (2026-12-13): L'essentiel's second bubble, red team bulles BB3
 """
 
 

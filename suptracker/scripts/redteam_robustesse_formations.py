@@ -1051,7 +1051,7 @@ def rf11(c: Ctx):
         "estimation label and method link in the dropdowns": 'estimTag("modèle de SupCompass")} <a href="#/info/robustesse">' in view,
         # owner, 2026-12-04 (phone-light version): on a phone the line is the last item of the card's fold, in sight elsewhere
         # sprint A4: carteMore is on every screen (the position, the rates per bac); the line goes in it on a phone only
-        "card line on the formations with statistics": ("    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : \"\", cartePosLine(f, ctx))}\n"
+        "card line on the formations with statistics": ("    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : \"\")}\n"
                                                          "    ${ctx.fold ? \"\" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}") in c.js,
         "never sorted by a repère": "rob" not in sort.lower(),
         "help texts": "robf" not in RB.top(c.js, "FI_HELP") and "robn" in RB.top(c.js, "FI_HELP"),
