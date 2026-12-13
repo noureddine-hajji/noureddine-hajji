@@ -117,15 +117,17 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
         return reports[cod]
 
     def dbl(tk, cod=None):
-        """The student's doublette: the per-formation estimate (this formation's bac général rate x the doublette's ratio in its
-        group), with the group's national figure it rests on; no trend here."""
+        """The student's doublette in the formation's NATIONAL group, as a national figure; no trend here. Owner, 2026-12-13:
+        no per-formation estimate from it any more (the national ratio was no nearer the published pair lines than the bac
+        général access alone, and moved the figure by up to 20 points)."""
         x = DB.pick(groups.get(tk), dkey)
-        if not x:
-            return None
-        out = {k: v for k, v in x.items() if k != "trend"}
-        est = DB.estimate(DB.series(con, cod)["bg"], groups.get(tk), dkey) if cod else None
-        out["formation"] = {k: v for k, v in est.items() if k != "trend"} if est else None
-        return out
+        return {k: v for k, v in x.items() if k != "trend"} if x else None
+
+    def route(cod):
+        """The route's estimated access of the latest campaign (doublettes.series, the figure L'essentiel and the search card
+        read when nothing is published for the route), with its candidates and proposal rate."""
+        t = next((x for x in (DB.series(con, cod).get(serie) or {}).get("trend") or [] if x["session"] == latest), {})
+        return {"acces": t.get("acces"), "candidats": t.get("candidats"), "taux": t.get("taux")}
     def rapport(cod):
         if serie in ("bt", "bp"):                      # sprint 20: the student's series / specialty row (or the formation's bucket)
             b = report(cod)
@@ -167,7 +169,7 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
         return {"taux": b["taux"], "n": b.get("n")} if b and b.get("source") == "rapport" and not b.get("masque") \
             and b.get("taux") is not None else None
     return {c: {"doublette": dbl(types.get(c), c), "rapport": rapport(c), "semblable": semblable(c), "bg_table": bg_table(c),
-                "fiche": fiche.get(c), "rapport_bac": rapport_bac(c)} for c in cods}
+                "fiche": fiche.get(c), "rapport_bac": rapport_bac(c), "route": route(c)} for c in cods}
 
 
 def read_list(voeux: list[dict]) -> dict:

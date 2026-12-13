@@ -297,7 +297,7 @@ def fig_cases():
         [{**base, "jury": [30, 0, 30, 30, 10]}, bg, False],                                       # tie: three fields
         [{**base, "jury": None, "rapport": rap}, bg, False],                                       # published
         [{**base, "jury": [100, 0, 0, 0, 0], "semblable": {"taux": 55.5, "n_rapports": 4}}, bg, False],
-        [{**base, "jury": [20, 20, 20, 20, 20], "doublette": {"taux": 49.0, "formation": {"taux": 75.4}, "source": "doublette"}}, bg, False],
+        [{**base, "jury": [20, 20, 20, 20, 20], "doublette": {"taux": 49.0, "source": "doublette"}, "route": {"acces": 75.4, "candidats": 80, "taux": 70.0}}, bg, False],   # no pair figure: the bac général route
         [{**base, "jury": [50, 0, 50, 0, 0], "bg_table": 2025}, bg, False],                        # a table without the pair
         [{**base, "jury": None}, bg, False],                                                        # nothing
         [{**base, "jury": None, "rapport": rap}, bt, False],
@@ -410,8 +410,8 @@ def mutants():
          "return w.filter(([, x]) => x === m).slice(0, 1).map(([t]) => esc(t)).join(\", \")", "UP3"),
         ("reo official rate read at the top level", "js", "  if (reo) return v.reorientation ? v.reorientation.taux_acces_ens : null;", "  if (reo) return v.taux_acces_ens;", "UP3"),
         ("estimate unlabelled", "js", "  return `${pct1(v.taux_acces_ens)}${tag(\"estimation\")}`;\n}", "  return `${pct1(v.taux_acces_ens)}`;\n}", "UP3"),
-        ("semblable read as published", "js", "`${p.v}${tag(p.kind, p.source === \"fiche\" ? \"fiche Parcoursup\" : \"rapport public\")}`;",
-         "`${p.v}${tag(\"publie\", p.source === \"fiche\" ? \"fiche Parcoursup\" : \"rapport public\")}`;", "UP3"),
+        ("semblable read as published", "js", "`${p.v}${tag(p.kind, p.source === \"fiche\" ? \"fiche Parcoursup\" : p.source === \"route\" ? \"votre bac général\" : \"rapport public\")}`;",
+         "`${p.v}${tag(\"publie\", p.source === \"fiche\" ? \"fiche Parcoursup\" : p.source === \"route\" ? \"votre bac général\" : \"rapport public\")}`;", "UP3"),
         ("default profile", "js", 'const ids = voeux.get(), raw = store.get("profile", null);', 'const ids = voeux.get(), raw = store.get("profile", { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab" });', "UP4"),
         ("average printed at once", "js", "pour : <span id=\"up-who\">${who(false)}</span>", "pour : <span id=\"up-who\">${who(true)}</span>", "UP4"),
         ("QR carries the profile", "js", "shareLink(ids, pb && pb.checked ? prof : reo ? prof : null)", "shareLink(ids, prof)", "UP4"),

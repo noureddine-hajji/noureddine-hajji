@@ -3,7 +3,7 @@
     python scripts/redteam_clair.py [--db PATH] [--real] [--browser] [--checks MC1,MC2]
 
   MC1 search card, ONE figure: the profile's figure big with its source in words, the official rate small; an independent oracle
-      of the figure's order (bac général: own report line, similar formations, the pair's national gap, the national group, then
+      of the figure's order (bac général: own report line, similar formations, then the bac général route figure (no national-ratio estimate since 2026-12-13), then
       the route's figure; bac techno / pro: the student's report line, else the route's figure; outside terminale: the estimated
       access) on crafted rows; a computed figure always carries « estimation », a published one « publié »; exactly one big figure;
       no profile = the official rate big + the prompt; nothing loaded yet = « … », never a figure of another rule
@@ -168,7 +168,7 @@ def card_cases():
         ("bg own report line", {**base, "bacs": bacs}, {"ch": {"rapport": rap, "semblable": {"taux": 70, "n_rapports": 4}}}, (37.5, "publie")),
         ("bg report « Autres » line", {**base, "bacs": bacs}, {"ch": {"rapport": {**rap, "source": "autres", "taux": 22.5}}}, (22.5, "publie")),
         ("bg similar formations", {**base, "bacs": bacs}, {"ch": {"semblable": {"taux": 48.5, "n_rapports": 5}, "doublette": {"taux": 9}}}, (48.5, "estimation")),
-        ("bg the pair's gap", {**base, "bacs": bacs}, {"ch": {"doublette": {"taux": 30, "formation": {"taux": 52.5}}}}, (52.5, "estimation")),
+        ("bg no pair figure: the route's estimate, never the national ratio", {**base, "bacs": {}}, {"ch": {"doublette": {"taux": 30, "formation": {"taux": 52.5}}, "route": {"acces": 41.5, "candidats": 60, "taux": 40.0}}}, (41.5, "estimation")),
         ("bg national group alone: the route, as L'essentiel", {**base, "bacs": bacs}, {"ch": {"doublette": {"taux": 33.5}}}, (44.0, "publie")),
         ("bg own table, no pair line: said", {**base, "bacs": bacs}, {"ch": {"bg_table": 2025, "doublette": {"taux": 30, "formation": {"taux": 52.5}}}}, ("dash", "pas de ligne")),
         ("bg nothing: the route's report total", {**base, "bacs": bacs}, {"ch": {}}, (44.0, "publie")),
@@ -856,7 +856,7 @@ def _mut(s: str, old: str, new: str) -> str:
 def mutants(c: Ctx):
     js, html, an, seo, legal, api = c.js, c.html, c.src("analytics"), c.src("seo"), c.src("legal"), c.src("api")
     yield "MC1", "semblable before the own report", dict(js=_mut(js, "  if (v.rapport) return { v: pct1(v.rapport.taux)", "  if (v.semblable) return { v: pct1(v.semblable.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  if (v.rapport) return { v: pct1(v.rapport.taux)"))
-    yield "MC1", "national group alone shown again", dict(js=_mut(js, "  // the group's national figure alone is not this formation's (L'essentiel then reads the bac's route): none here\n  return null;", "  if (v.doublette) return { v: pct1(v.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  return null;"))
+    yield "MC1", "national group alone shown again", dict(js=_mut(js, "  const r = v.route;\n", "  if (v.doublette) return { v: pct1(v.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  return null;"))
     yield "MC1", "own table without the line: an estimate", dict(js=_mut(js, "  if (v.bg_table) return {", "  if (false) return {"))
     yield "MC1", "an estimate unlabelled", dict(js=_mut(js, 'src: estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true) };', 'src: `<div>${fmt(v.semblable.n_rapports)} rapports de formations semblables</div>` };'))
     yield "MC1", "the route's estimation said published", dict(js=_mut(js, '    return { k, v: pct1(r.acces), kind: "estimation", src: estimTag(', '    return { k, v: pct1(r.acces), kind: "publie", src: String('))
@@ -912,7 +912,7 @@ def mutants(c: Ctx):
     yield "MC9", "privacy page silent", dict(py={"legal": _mut(legal, "gardées {A.QUERY_RETENTION_DAYS} jours au plus", "gardées quelque temps")})
 
 
-PR_FNS = ["isReo", "profileDkey", "ownHasBg", "pickDoublette", "estimateDoublette", "estimateSemblable", "pickRapport", "RP_VOIE",
+PR_FNS = ["isReo", "profileDkey", "ownHasBg", "pickDoublette", "estimateSemblable", "pickRapport", "RP_VOIE",
           "VOIE_WORD", "profileRate"]
 MC13_PROFILES = [{"statut": "terminale", "serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab"},
                  {"statut": "terminale", "serie": "bg", "spe1": "HLP", "spe2": "LLCER", "mention": "ab"},

@@ -400,10 +400,15 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   rate, stage 1 included, and out of that group's NATIONAL denominators too (destination share, index: same campaigns as the
   numerator, red team D11). Mon parcours shows all-"insuffisant" filières only when every one is (a student's filter is honoured);
   it says "rare" only from the rows' `rare` flags. Route colours are `--voie-*` tokens, never a zone's or the accent, always with the route's name.
-  Per FORMATION, the doublette figure is an ESTIMATION: the formation's published bac général proposal rate x the doublette's
-  pooled ratio in its group (doublette / all bac général), capped at 100, shown with its calculation (`doublettes.estimate`,
-  page twin `estimateDoublette`); never presented as a published per-establishment figure.
-  Red team `redteam_doublettes.py` (D1-D11).
+  NO per-formation estimate from the group's national ratio (owner, 2026-12-13: `doublettes.estimate` / `estimateDoublette` are
+  REMOVED and must not come back): measured on 2025's published pair lines, the ratio does no better than the bac général
+  access alone (7 pairs of 8; MAE 7.3 vs 6.5 MATHS+PC, 9.9 vs 7.6 PC+SVT; rare pairs 9.7 vs 8.6) while moving the figure up to 20
+  points in median. With no published figure and no similar-formations estimate, the pages show the formation's bac général
+  figure, named « Votre bac général »: `voeux.figures` `route` (the route's estimated access, latest campaign) through `dblParts`
+  (source "route", « ajusté à votre bac général : pas de chiffre pour vos deux spécialités », few candidates said), L'essentiel's
+  `route()`. The group's national figures stay national (stage 1, « Détail national du groupe », the national curve); a year
+  with no published line and no similar-formations estimate has no point on the pair's evolution chart.
+  Red team `redteam_doublettes.py` (D1-D11; D10 keeps the estimate removed), CJ3 (the validation: the access alone must stay no worse than the ratio was).
 - **Rapports publics (each formation's own report).**
   - Source: the report PDFs archived by the Internet Archive, harvested by the `suptracker-rapports` workflow (resumable;
     push `data/rapports/request.json` to continue) into `data/rapports/harvest/`. The CDX query is a PATH prefix (the
@@ -484,7 +489,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   - Doublette k: pooled over the reports that DETAIL k, with "all bac général" taken from the same reports; a formation's own
     "Autres doublettes" is never pooled. Thresholds: 3 reports and 20 candidates.
     The figure for the formation is an ESTIMATION: its bac général proposal rate x (k / all), capped at 100
-    (`semblables.estimate`, page twin `estimateSemblable`). It comes before the national group estimate; a published figure is
+    (`semblables.estimate`, page twin `estimateSemblable`). It comes before the bac général route figure; a published figure is
     never beside it. The formation page, the evolution chart and Mes vœux show the same figure.
   - Jury: COUNTS of reports per field and importance (the field's highest importance in each report), per specialty and per
     option cited; never a mean or a score. The card says "pas le rapport de cette formation", the fiche Parcoursup fait foi, and
@@ -534,7 +539,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **"Pour votre profil" (sprint R2, owner 2026-11-11).** L'essentiel shows the official access rate, then ONE figure for the profile
   with its source in words (`profileRate`, `profileRateTile`): the figure the "Selon votre bac" card shows, same rules, same order:
   bac général = own report row (doublette, else its "Autres" line) when the report has a bac général table (no row = said, never an
-  estimate), else similar formations, else national group, else the card's "votre bac" row; bac techno/pro = own report line
+  estimate), else similar formations, else the card's "votre bac" row (the national-group estimate was removed on 2026-12-13); bac techno/pro = own report line
   (`pickVoie`), else the card's "votre bac" row (this formation's route proposal rate, the page's campaign, "peu de candidats"
   below 20; never Plan B's latest-campaign estimate: review). Route rates and estimates are read at the PAGE's campaign (their
 trend entry; the top-level figure is the lineage's latest: Codex). Report figures carry their counts; no two distinct specialties = a
@@ -1632,7 +1637,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   a break: access-rate errors and ranges from in-calculation transitions (`calibration.TAUX_TARGETS`, hold-out `TAUX_HOLDOUT`, a
   forecast reads `taux_hist`), zone stability likewise, charts lift the pen (`lineChart({ cut })`, series flagged `cut`), no arrow
   or sentence compares both sides, `ruptureNote` (twin `rupture.phrase`, measured figures) wherever both are shown. Pair estimates
-  (`doublettes.estimate`, `semblables.estimate`, page twins) start from the bac général ESTIMATED ACCESS (`series` `acces`), never a
+  (`semblables.estimate` and its page twin; `doublettes.estimate` until its removal on 2026-12-13) start from the bac général ESTIMATED ACCESS (`series` `acces`), never a
   proposal rate (measured on 2025's published lines: bias -11 -> +0.2). Bac techno / pro: ONE figure, the route's estimated access
   (`profileRate`), the zone's and the search card's. Stability of a « sécurité solide » per bac route x selectivity
   (`calibration.solide_strates`, `mart.solide_strate`, >= `STRATE_MIN` zones, `solideStrates` prints the student's route). The
@@ -1647,8 +1652,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `calibration.PAIR_TARGETS`: pair-read zones are a report figure (one calculation), measured over every transition.
 - **Moins de chiffres, plus clair (sprint A4, owner 2026-12-06).** A search card shows ONE figure big, the profile's
   (`carteProfil` = L'essentiel's `profileRate`, red team MC13 on 652 real cards: bac général = `dblParts`: own report pair
-  line incl. « Autres », an own bac général table without it = « — » (`bg_table`), else semblables, else the formation's pair
-  estimate, never the group's national figure alone, else the route; bac techno / pro = `pickVoie` line, else the route: a
+  line incl. « Autres », an own bac général table without it = « — » (`bg_table`), else semblables, never the
+  group's national figure or ratio (removed 2026-12-13), else the route; bac techno / pro = `pickVoie` line, else the route: a
   published `carte.bac_lines` report rate, else `/api/carte/chiffres` `route` (the route's estimated access, latest campaign);
   outside terminale = the reo estimate; a failed request says « indisponible », never « chargement » forever), its source in words, every computed one `estimTag`; the official rate small under it; the admits' position, the
   per-bac rates and the most represented line in `carteMore` (never removed). Each formation tab opens on `ficheAnswers`'s
@@ -1699,7 +1704,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   in bac pro; at least 20 candidates to be put forward or read by a zone); (2) else the fiche's PUBLISHED rate of the route, only
   when `profil_officiel.usable` (rate printed, fiche candidates within `CONCORDE` 5 % of the ministry's main-phase count, >= 20);
   (3) else the report's total of the route; (4) last the site's estimate, labelled. Source said in words; the present estimates
-  (semblables, pair estimate) fold under the official route rate. PR 1 (done): `profil_officiel.py`, `core.fiche_profil`
+  (semblables; the pair estimate until its removal on 2026-12-13) fold under the official route rate. PR 1 (done): `profil_officiel.py`, `core.fiche_profil`
   (rows kept whole or dropped, rate never recomputed, `concorde` NULL when nothing to compare), `niveaux` = a measure for the
   owner, never served; `profil.csv` in the data fingerprint; NO page reads the table while the register says « prevu » (FO5).
   PR 2 (done): ONE order in `profileRate`, `carteProfil`, `dblParts`, `vxVoieFigure`, `upFig`: own line (its « Autres » line
@@ -1803,8 +1808,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   formations) and a sum that passes 1,000 EUR only with one-off fees (5). The other items were fixed on 2026-12-12 (rule above).
 - **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
   fingerprint, missed-run alarms, the bundle check and the contact cap):
-  - Figures: fixed by sprint A3 (rule above). Left to the owner: the national pair ratio has no skill over the bac général access
-    alone (MAE 7.3 with, 6.3 without); a bac techno / pro zone reads the estimate even where the report publishes the route total;
+  - Figures: fixed by sprint A3 (rule above). The national pair ratio, which had no skill over the bac général access
+    alone, was removed on 2026-12-13 (rule « Doublettes »). Left to the owner: a bac techno / pro zone reads the estimate even where the report publishes the route total;
     the comparator table says it since 2026-12-13 (`cmpNote`: `ruptureNote` under the table only when its formations' sessions sit on both sides, CJ6).
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.

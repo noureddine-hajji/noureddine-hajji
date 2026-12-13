@@ -394,7 +394,7 @@ def d6(c: Ctx):
                 continue
             want = M["DB"].pick(M["DB"].for_group(c.con, x["type_key"]), keys[0])
             want = {k: w for k, w in want.items() if k != "trend"} if want else None
-            if {k: w for k, w in (x.get("doublette") or {}).items() if k != "formation"} != (want or {}):   # D10 checks "formation"
+            if {k: w for k, w in (x.get("doublette") or {}).items() } != (want or {}):   # D10: no per-formation key any more
                 bad.append(("voeux", x["cod_aff_form"]))
         f = M["DB"].for_formation(c.con, cods[0])
         if f["groupe"] != M["DB"].for_group(c.con, M["DB"].type_of(c.con, cods[0])):
@@ -508,69 +508,52 @@ def d8(c: Ctx):
 
 
 
-def page_estimate(js: str, cases: list) -> list | str | None:
-    node = shutil.which("node")
-    m1 = re.search(r"function pickDoublette\(g, dkey\) \{.*?\n\}", js, re.S)
-    m2 = re.search(r"function estimateDoublette\(series, g, dkey\) \{.*?\n\}", js, re.S)
-    if not (m1 and m2):
-        return "missing"
-    if not node:
-        return None
-    prog = m1.group(0) + "\n" + m2.group(0) + """
-const cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-process.stdout.write(JSON.stringify(cases.map(([s, g, k]) => { const e = estimateDoublette(s, g, k); return e ? [e.taux, e.trend.map((t) => t.taux)] : null; })));"""
-    r = _node_run(node, prog, input=json.dumps(cases), capture_output=True, text=True, timeout=120)
-    return json.loads(r.stdout) if r.returncode == 0 else "error: " + r.stderr[-200:]
-
-
-@check("D10 per-formation estimate: this formation's bac général rate x the doublette's ratio in its group, capped at 100, labelled; page = server")
+@check("D10 no per-formation estimate from the national ratio (owner, 2026-12-13): gone from the page and the server; the fallback is the bac général figure, named")
 def d10(c: Ctx):
+    """Until 2026-12-13 the site printed « this formation's bac général access x the pair's NATIONAL ratio ». Measured on 2025's
+    published pair lines it was no nearer than the bac général access alone and moved the figure by up to 20 points: removed.
+    This check keeps it removed, and re-derives what takes its place (the route's estimated access of the latest campaign)."""
+    bad = []
+    DB = M["DB"]
+    if hasattr(DB, "estimate") or hasattr(DB, "_ratio"):
+        bad.append("doublettes.py still estimates a formation from the national ratio")
+    for gone in ("estimateDoublette", "doublette.formation", "écart national de vos deux spécialités", "groupe national ${pct1(v.doublette.taux)}",
+                 "ce chiffre suppose que l'écart national vaut aussi ici"):
+        if gone in c.js:
+            bad.append(f"page still carries «{gone}»")
+    # what replaces it: voeux.figures' `route` = doublettes.series of the latest campaign, re-read here; no `formation` key
+    from suptracker import voeux as VX
+    latest = c.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     cods = [x for (x,) in c.con.execute("""SELECT t.cod_aff_form FROM core.taxonomy_link t WHERE t.session = (SELECT max(session) FROM core.formation_year)
                                             ORDER BY hash(t.cod_aff_form) LIMIT ?""", [12 if c.real else 5]).fetchall()]
-    keys = [k for (k,) in c.con.execute("SELECT doublette_key FROM core.spe_doublette GROUP BY 1 ORDER BY 1").fetchall()][:3] + ["ART+EPPCS"]
-    bad, cases, want = [], [], []
-    for cod in cods:
-        f = M["DB"].for_formation(c.con, cod)
-        if f["status"] != "ok":
-            continue
-        g, bg = f["groupe"], f["series"]["bg"]
-        for k in keys:
-            e = M["DB"].estimate(bg, g, k)
-            p = M["DB"].pick(g, k)
-            if not p or bg.get("acces") is None or p["taux"] is None or not g["tous"]["taux"]:
-                exp = None
-            else:                                                         # independent arithmetic
-                r = p["taux"] / g["tous"]["taux"]
-                exp = (round(min(100.0, bg["acces"] * r), 1), [None if t.get("acces") is None else round(min(100.0, t["acces"] * r), 1) for t in bg["trend"]])
-            got = (e["taux"], [t["taux"] for t in e["trend"]]) if e else None
-            if got != exp:
-                bad.append((cod, k, got and got[0], exp and exp[0]))
-            if e and (not e.get("estimation") or e["taux"] > 100):
-                bad.append((cod, k, "flag/cap"))
-            cases.append([f["series"], g, k])
-            want.append(list(exp) if exp else None)
-    js = page_estimate(c.js, cases)
-    twin = js is None or (not isinstance(js, str) and all((a is None and b is None) or (a and b and abs(a[0] - b[0]) < 0.051) for a, b in zip(js, want)))
-    # the cap: a crafted group where the doublette does much better than the group
-    crafted = {"doublettes": [{"key": "A+B", "label": "A", "rare": False, "candidats": 100, "taux": 90.0, "trend": []}],
-               "autres": {"candidats": 0, "taux": None, "n_doublettes": 0, "trend": []}, "tous": {"candidats": 1000, "taux": 30.0, "trend": []}}
-    cap = M["DB"].estimate({"taux": 60.0, "acces": 60.0, "trend": [{"session": 2025, "taux": 60.0, "acces": 60.0}]}, crafted, "A+B")
-    cap_ok = bool(cap) and cap["taux"] == 100.0
-    from suptracker import voeux as VX
-    vx_ok = True
-    if keys and cods:
-        v = VX.evaluate(c.con, cods[:4], serie="bg", dkey=keys[0], mention="ab")
-        for x in v["voeux"]:
-            if x["status"] == "ok" and x.get("doublette"):
-                f = M["DB"].for_formation(c.con, x["cod_aff_form"])
-                e = M["DB"].estimate(f["series"]["bg"], f["groupe"], keys[0])
-                if (x["doublette"].get("formation") or {}).get("taux") != (e["taux"] if e else None):
-                    vx_ok = False
-    words = "Aucune donnée publique ne donne les paires de spécialités établissement par établissement" in c.js and \
-        "Vos deux spécialités dans cette formation : ${pct1(est.taux)}</strong> ${estimTag()}" in c.js
-    ok = not bad and twin and cap_ok and vx_ok and words
-    return ok, (f"{len(cases)} formation × doublette cases; independent arithmetic {not bad} {bad[:2]}; page twin {twin}; cap at 100 {cap_ok}; "
-                f"vœux list = the estimate {vx_ok}; labelled with its calculation {words}")
+    keys = [k for (k,) in c.con.execute("SELECT doublette_key FROM core.spe_doublette GROUP BY 1 ORDER BY 1").fetchall()][:2]
+    n = 0
+    for k in keys:
+        types = {cod: DB.type_of(c.con, cod) for cod in cods}
+        figs = VX.figures(c.con, cods, types, serie="bg", dkey=k)
+        for cod in cods:
+            v = figs[cod]
+            if "formation" in (v.get("doublette") or {}):
+                bad.append((cod, k, "a per-formation estimate is served"))
+            t = next((x for x in DB.series(c.con, cod)["bg"]["trend"] if x["session"] == latest), {})
+            if v.get("route") != {"acces": t.get("acces"), "candidats": t.get("candidats"), "taux": t.get("taux")}:
+                bad.append((cod, k, "route", v.get("route")))
+            n += 1
+    # the page's fallback: named for the bac général, an estimation, never « Vos deux spécialités » on the search card
+    parts = _top(c.js, "dblParts")
+    words = "ajusté à votre bac général : pas de chiffre pour vos deux spécialités" in parts and 'source: "route"' in parts \
+        and '["fiche", "rapport_bac", "route"].includes(d.source) ? "Votre bac général" : k' in c.js \
+        and "const est = sEst;" in c.js
+    order = [parts.find(x) for x in ("  if (v.semblable && !v.semblable.fragile) return {", "const r = v.route;")]
+    if -1 in order or order != sorted(order):
+        bad.append(("the route figure must come last, after the similar formations", order))
+    ok = not bad and words
+    return ok, f"{n} formation × pair cases; {bad[:3]}; fallback named and labelled {words}"
+
+
+def _top(js: str, name: str) -> str:
+    m = re.search(r"^function " + re.escape(name) + r"\(.*?\n\}\n", js, re.S | re.M)
+    return m.group(0) if m else ""
 
 
 # ------------------------------------------------------------------ mutation test
@@ -584,8 +567,6 @@ PY_MUTANTS = [
     ("route rate over vœux", 'cols = ", ".join(f"{J.series_candidates_sql(s)} AS c_{s}', 'cols = ", ".join(f"fy.voe_tot AS c_{s}'),
     ("fragile threshold dropped", '"fragile": (last["candidats"] or 0) < THRESHOLD', '"fragile": False'),
     ("break rule disabled", "BREAK_CAND, BREAK_PROP, BREAK_MIN_PROP = 2.0, 1.5, 2000", "BREAK_CAND, BREAK_PROP, BREAK_MIN_PROP = 99.0, 1.5, 2000"),
-    ("estimate not capped", 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1), "base"', 'return {"taux": round(series_bg["acces"] * r, 1), "base"'),
-    ("estimate on the group rate instead of the formation's", 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1), "base"', 'return {"taux": round(min(100.0, group["tous"]["taux"] * r), 1), "base"'),
     ("rate on acceptations", 'return {"candidats": cand, "propositions": prop, "acceptations": acc, "taux": rate(prop, cand),',
      'return {"candidats": cand, "propositions": prop, "acceptations": acc, "taux": rate(acc, cand),'),
 ]
@@ -601,8 +582,10 @@ JOURNEY_MUTANTS = [
     ("index over every campaign", "nullif(p.den_d / nullif(p.den_all, 0), 0) AS lift", "nullif(p.nat_a_d / nullif(p.nat_a_all, 0), 0) AS lift"),
 ]
 JS_MUTANTS = [
-    ("page ratio inverted", "const r = p.taux / g.tous.taux;", "const r = g.tous.taux / p.taux;"),
-    ("estimate shown without its caveat", "Aucune donnée publique ne donne les paires de spécialités établissement par établissement", "Chiffre propre à l'établissement"),
+    ("the national-ratio estimate is back in the evolution chart", "    const est = sEst;", "    const est = sEst || (g ? estimateDoublette(d.series, g, dk) : null);"),
+    ("the route fallback called « vos deux spécialités » on the search card", '["fiche", "rapport_bac", "route"].includes(d.source)', '["fiche", "rapport_bac"].includes(d.source)'),
+    ("the route fallback without its words", "ajusté à votre bac général : pas de chiffre pour vos deux spécialités", "pour vos deux spécialités"),
+    ("the route fallback before the similar formations", "  if (v.semblable && !v.semblable.fragile) return", "  if (v.semblable && !v.semblable.fragile && !v.route) return"),
     ("page uses the bucket for a common doublette", "if (mine && !mine.rare) return", "if (mine && false) return"),
     ("route coloured like a zone", 'bg: { label: "Bac général", color: "var(--voie-bg)" }', 'bg: { label: "Bac général", color: "var(--zone-cible)" }'),
     ("national caveat dropped", "Chiffre national du groupe, pas propre à cet établissement. ", ""),

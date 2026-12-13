@@ -240,7 +240,7 @@ NAMES = ("esc", "fmt", "pc1", "RUPT_TAUX", "ruptureOf", "ruptureCut", "ruptureTx
          "withinBand", "LADDER", "positionMoyenne", "moyenneText", "MENTION_SHORT", "isReo", "bacProfile", "vxProfile", "COLORS",
          "DASHES", "seriesDash", "chartName", "PHONE_CHART", "lineChart", "stackedBars", "legend", "lineLegend", "markKey", "EVO", "MENTIONS",
          "mentionYears", "mentionEvolutionCard", "VOIES", "DBL_SEUIL", "DBL_CAVEAT", "ownHasBg", "pickRapport", "profileDkey",
-         "pickDoublette", "estimateSemblable", "estimateDoublette", "pairByYear", "doubletteCharts", "bandKey", "rangeKey",
+         "pickDoublette", "estimateSemblable", "pairByYear", "doubletteCharts", "bandKey", "rangeKey",
          "accesEvolutionCard", "VOIE_WORD", "pickVoie", "voieYears", "voieEvolutionCard", "demandeEvolutionCard", "APPEL_NOTE",
          "appelEvolutionCard", "TIMING", "timingEvolutionCard")
 
@@ -475,10 +475,13 @@ def crafted_inputs():
            {"session": 2025, "doublettes": {"bg": [row("MATHS+SES", False, 12, 9)]}},
            {"session": 2026, "doublettes": {"bg": [row("MATHS+SES", False, 99, 1)]}}]
     prof = {"serie": "bg", "spe1": "SES", "spe2": "MATHS", "mention": "ab", "statut": "terminale"}
-    one = {"profile": prof, "rows": crafted_rows(), "d": d, "sem": None, "rps": rps}
+    # owner, 2026-12-13: the only estimate left is the similar formations' (no national-ratio estimate: `three` has no point)
+    sem = {"doublettes": [{"key": "MATHS+SES", "label": "Maths SES", "taux": 60, "tous_taux": 40, "n_rapports": 4}]}
+    one = {"profile": prof, "rows": crafted_rows(), "d": d, "sem": sem, "rps": rps}
+    three = {"profile": prof, "rows": crafted_rows(), "d": d, "sem": None, "rps": rps}
     d2 = {**d, "status": "sans_groupe"}
     two = {"profile": prof, "rows": crafted_rows(), "d": d2, "sem": None, "rps": rps}
-    return one, two
+    return one, two, three
 
 
 PAIR_PROG = r"""
@@ -493,10 +496,11 @@ process.stdout.write(JSON.stringify(res));
 
 
 def pair_ok(js: str, con, rapports_src: str | None = None):
-    one, two = crafted_inputs()
-    cases = [one, two]
+    one, two, three = crafted_inputs()
+    cases = [one, two, three]
     est_one = [round(min(100, t * 60 / 40) * 10) / 10 for t in (50, 40, 30, 20)]
-    wants = [py_pair(one["rps"], [2022, 2023, 2024, 2025], "MATHS+SES", est_one), py_pair(two["rps"], [2022, 2023, 2024, 2025], "MATHS+SES", None)]
+    wants = [py_pair(one["rps"], [2022, 2023, 2024, 2025], "MATHS+SES", est_one), py_pair(two["rps"], [2022, 2023, 2024, 2025], "MATHS+SES", None),
+             py_pair(three["rps"], [2022, 2023, 2024, 2025], "MATHS+SES", None)]
     if con is not None:
         mod = load_rapports(rapports_src)
         lids = [x for (x,) in con.execute("""SELECT l.lineage_id FROM core.rapport_doublette d JOIN core.lineage l USING (cod_aff_form, session)
@@ -539,7 +543,7 @@ def pair_ok(js: str, con, rapports_src: str | None = None):
         if "<b>Grp</b>" in g["html"] or "<i>SES</i>" in g["html"]:
             bad.append((i, "unescaped label"))
     hand = wants[0][0][0] == "est" and wants[0][1][:2] == ("pub", 20.0) and wants[0][2][0] == "absent" and wants[0][3][:2] == ("pub", 75.0)
-    return not bad and hand, f"{len(cases)} pages ({len(cases) - 2} real lineages) re-read in Python; hand case {hand}; problems {bad[:4]}"
+    return not bad and hand, f"{len(cases)} pages ({len(cases) - 3} real lineages) re-read in Python; hand case {hand}; problems {bad[:4]}"
 
 
 @check("EV5 the pair, year by year: own report that campaign (square), else the estimate; never both; no point on an unknown label")
@@ -706,7 +710,7 @@ process.stdout.write(JSON.stringify(res));
 
 
 def a11y_ok(js: str):
-    one, _ = crafted_inputs()
+    one, _, _ = crafted_inputs()
     r = node(harness(js) + SERIES_PROG, one)
     cards = node(harness(js) + A11Y_PROG, {"cases": [{"profile": None, "rows": crafted_rows()},
                                                      {"profile": {"statut": "reorientation", "mention": "b"}, "rows": crafted_rows()},

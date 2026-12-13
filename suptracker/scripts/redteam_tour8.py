@@ -86,21 +86,26 @@ const ligneForte = (x) => !!x && (x.confirmes || 0) >= 20;
 @check("TU1 a pair estimate on too few bac général candidates is never printed")
 def tu1(c: Ctx):
     bad = []
-    est = lambda fr: {"doublette": {"taux": 39.9, "source": "doublette", "formation": {"taux": 0.0, "fragile": fr}},  # noqa: E731
+    # owner, 2026-12-13: no estimate from the pair's national ratio; the bac général route figure says its few candidates
+    est = lambda fr: {"doublette": {"taux": 39.9, "source": "doublette", "formation": {"taux": 61.0, "fragile": fr}},  # noqa: E731
+                      "route": {"acces": 31.0, "candidats": 5 if fr else 50, "taux": 30.0},
                       "rapport": None, "semblable": None, "bg_table": None, "fiche": None, "rapport_bac": None}
     sem = lambda fr: {"doublette": None, "rapport": None, "semblable": {"taux": 12.0, "n_rapports": 4, "fragile": fr},  # noqa: E731
                       "bg_table": None, "fiche": None, "rapport_bac": None}
     try:
-        o = node(PRE + top(c.js, "dblParts") + "\nprocess.stdout.write(JSON.stringify(IN.map((v) => { const p = dblParts(v); return p ? p.v : null; })));",
+        o = node(PRE + 'const DBL_SEUIL = 20; const zeroPublieTxt = () => "aucune";\n' + top(c.js, "dblParts") + "\nprocess.stdout.write(JSON.stringify(IN.map((v) => { const p = dblParts(v); return p ? p.v + '|' + p.src : null; })));",
                  [est(True), est(False), sem(True), sem(False)])
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {str(e)[-300:]}"
-    if o[0] is not None or o[2] is not None:
+    if o[2] is not None:
         bad.append(("a fragile estimate printed", o))
-    if not o[1] or not o[3] or "0,0" not in o[1] or "12,0" not in o[3]:
+    if not o[3] or "12,0" not in o[3]:
         bad.append(("a solid estimate lost", o))
+    if not o[0] or not o[1] or not all("31,0" in x and "61,0" not in x and "ajusté à votre bac général" in x for x in o[:2]) \
+            or "peu de candidats (5)" not in o[0] or "peu de candidats" in o[1]:
+        bad.append(("the route figure: few candidates not said, or the national-ratio estimate back", o[:2]))
     pr = top(c.js, "profileRate")
-    if "estAt(sem) !== null && !sem.fragile" not in pr or "estAt(nat) !== null && !nat.fragile" not in pr:
+    if "estAt(sem) !== null && !sem.fragile" not in pr or "estimateDoublette" in c.js:
         bad.append("profileRate prints a fragile estimate (L'essentiel and the card would differ)")
     return not bad, f"{o}; problems {bad}"
 
@@ -300,7 +305,7 @@ def tu11(c: Ctx):
     i = body.find("const d = dblParts(ch);")
     seg = body[i:i + 600] if i >= 0 else ""
     bad = []
-    if 'd.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k' not in seg:
+    if '["fiche", "rapport_bac", "route"].includes(d.source) ? "Votre bac général" : k' not in seg:
         bad.append("the fiche / report total keeps the pair's label")
     if 'k = bg ? "Vos deux spécialités" : "Votre bac"' not in body:
         bad.append("the pair's label is gone")
@@ -316,9 +321,9 @@ def _mut(js: str, old: str, new: str) -> str:
 
 
 def mutants(js: str):
-    yield "TU1", "card prints fragile", _mut(js, "v.doublette.formation && !v.doublette.formation.fragile)", "v.doublette.formation)")
+    yield "TU1", "card prints fragile", _mut(js, "pas de chiffre pour vos deux spécialités${(r.candidats || 0) < DBL_SEUIL ?", "pas de chiffre pour vos deux spécialités${false ?")
     yield "TU1", "semblable fragile", _mut(js, "if (v.semblable && !v.semblable.fragile)", "if (v.semblable)")
-    yield "TU1", "profileRate fragile", _mut(js, "estAt(nat) !== null && !nat.fragile", "estAt(nat) !== null")
+    yield "TU1", "profileRate fragile", _mut(js, "estAt(sem) !== null && !sem.fragile", "estAt(sem) !== null")
     yield "TU2", "no seulement", _mut(js, '${odd ? "seulement " : ""}', "")
     yield "TU2", "always seulement", _mut(js, '${odd ? "seulement " : ""}', "seulement ")
     yield "TU3", "no tip", _mut(js, "vérifiez qu'elle existe toujours</span>${tipTxt(absenteText(ABS.session))}`", "vérifiez qu'elle existe toujours</span>`")
@@ -337,8 +342,8 @@ def mutants(js: str):
     yield "TU10", "lone member tagged", _mut(js, "  if (n < 2) return \"\";\n", "")
     yield "TU10", "name unescaped", _mut(js, "Sous-vœu de «&nbsp;${esc(v.voeu_multiple.nom)}", "Sous-vœu de «&nbsp;${v.voeu_multiple.nom}")
     yield "TU10", "grey again", _mut(js, '(sure === 0 ? `, <strong class="vx-nosolid">dont 0 solide</strong>` : ', "(false ? '' : ")
-    yield "TU11", "pair label everywhere", _mut(js, 'd.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k', "k")
-    yield "TU11", "fiche only", _mut(js, 'd.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k', 'd.source === "fiche" ? "Votre bac général" : k')
+    yield "TU11", "pair label everywhere", _mut(js, '["fiche", "rapport_bac", "route"].includes(d.source) ? "Votre bac général" : k', "k")
+    yield "TU11", "fiche only", _mut(js, '["fiche", "rapport_bac", "route"].includes(d.source) ? "Votre bac général" : k', '["fiche"].includes(d.source) ? "Votre bac général" : k')
     yield "TU8", "method unfolded", _mut(js, '<details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary><p>', "")
 
 

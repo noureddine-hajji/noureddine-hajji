@@ -14,7 +14,7 @@ Parcoursup's « taux d'accès »): the counts it is computed from stay printed b
   UC2 twin (Node, real /api/voeux answers): Mes vœux's « Admis sous votre moyenne » / « Admis avec votre mention ou moins » =
       the search card's figure, the same printed text, for averages inside and at the edges of their band and with no average
   UC3 « Selon votre bac » opens on THE profile figure (Node + static): profileLead prints the same percent as L'essentiel's
-      profileRateTile for every kind (report, similar formations, national, route), with its counts or its estimation label;
+      profileRateTile for every kind (report, similar formations, route), with its counts or its estimation label;
       the per-route table is folded under a summary naming its use (comparing), never removed; no figure = no lead, table shown
   UC4 call history (Node): each group's last-called rank says « rang »: never « <label> : <number> » read as a headcount
   UC5 search card (Node + static): the per-bac rates, the most represented line and the apprenticeship offers are folded in ONE
@@ -204,7 +204,6 @@ def uc3(c: Ctx):
     bad = []
     prs = [{"kind": "publie", "taux": 60.7, "what": "Maths & SES", "source": "rapport", "session": "2025", "recoupe": True, "en_position": 54, "confirmes": 89},
            {"kind": "estimation", "taux": 44.4, "what": "Maths & SES", "source": "semblables", "n_rapports": 7},
-           {"kind": "estimation", "taux": 38.0, "what": "Maths & SES", "source": "national"},
            {"kind": "serie", "taux": 12.5, "what": "Bac technologique", "source": "voie", "fragile": True, "candidats": 14},
            {"kind": "aucun", "what": "vos deux spécialités", "why": "pas de ligne"}, None]
     o = node(c.js, PR_NAMES, READ_STDIN + "process.stdout.write(JSON.stringify(D.map((pr) => [profileLead(pr), profileRateTile(pr)])));", prs)
@@ -222,7 +221,7 @@ def uc3(c: Ctx):
             bad.append(("lead and L'essentiel differ", pr["kind"], lv[:1], tv[:1]))
         if pr["source"] == "rapport" and "54 sur 89" not in lead:
             bad.append("the report's counts are not beside the percent")
-        if pr["source"] in ("semblables", "national") and "estimation" not in lead:
+        if pr["source"] == "semblables" and "estimation" not in lead:
             bad.append(("estimate not labelled", pr["source"]))
         if "Pour votre profil" not in lead or "L'essentiel" not in lead:
             bad.append("the lead does not say it is L'essentiel's figure")
