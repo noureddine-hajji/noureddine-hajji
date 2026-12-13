@@ -474,6 +474,10 @@ def it7(c: Ctx):
 
 @check("IT8 real data: the MDE, the retrospective result and the forecasts' digest reproduce on the same cells")
 def it8(c: Ctx):
+    probe = {"annees": [{"rangs": {"spearman_reference": 0.5, "spearman_modele": 0.9}, "gain": 0.1}]}
+    if sans_reference(probe) != {"annees": [{"rangs": {"spearman_modele": 0.9}, "gain": 0.1}]} or "spearman_reference" \
+            not in probe["annees"][0]["rangs"]:
+        return False, "sans_reference drops more than the reference's correlation, or edits its input"
     if not c.real:
         return True, "skipped (crafted mode)"
     import duckdb
@@ -489,12 +493,20 @@ def it8(c: Ctx):
     first = min(y[s] for y in c.T.RETRO for s in c.T.HORIZONS)
     if c.T.edm([x for x in cells if x["t"] < first]) != F["edm"][1]:
         bad.append("the MDE does not reproduce")
-    res = json.loads(json.dumps(c.T.essai(cells, F["edm"][1], c.T.reference_links(con)), ensure_ascii=False, default=float))
+    links = c.T.reference_links(con)
+    res = json.loads(json.dumps(c.T.essai(cells, F["edm"][1], links), ensure_ascii=False, default=float))
+    frozen = F["res"][1]
+    ref_note = ""
+    if empreinte_reference(links) != EMPREINTE_REFERENCE:
+        # the published model was revised since (its scores read the live data): only its rank correlation moves
+        res, frozen = sans_reference(res), sans_reference(frozen)
+        ref_note = ("; the published model's scores were revised since the result was computed: its rank correlation stands "
+                    "as published (said, not re-read)")
     same_order = ordre_ambigu(cells) == ORDRE_AMBIGU and ordre_complet(cells) == ORDRE_COMPLET
-    if same_order and res != F["res"][1]:
+    if same_order and res != frozen:
         bad.append("the retrospective result does not reproduce")
     elif not same_order:
-        gaps = within(res, F["res"][1])
+        gaps = within(res, frozen)
         if gaps:
             bad.append(f"the retrospective result does not reproduce within the order tolerance: {gaps[:5]}")
     prev = c.T.previsions([x for x in cells if x["t"] < c.T.CONF[x["source"]]])
@@ -504,7 +516,26 @@ def it8(c: Ctx):
     note = "" if same_order else ("; the rows came back in another order: the result agrees within the tolerance "
                                   "(counts ±1, figures ±0.002 or 0.5 %), verdicts exact")
     what = "MDE, result and forecasts reproduce exactly" if same_order else "MDE and forecasts reproduce exactly"
-    return not bad, "; ".join(bad) or f"{len(cells)} cells; {what}{note}"
+    return not bad, "; ".join(bad) or f"{len(cells)} cells; {what}{note}{ref_note}"
+
+
+# The reference competitor (v15 4, C3 on ranks only) reads the PUBLISHED model's national scores (r35_formation), which move
+# whenever that model reads newer data: 13 December 2026, MonMaster 2026 moved the licences' scores and the reference's Spearman
+# from 0.6803 / 0.5664 to 0.6885 / 0.588. This digest is the reference the result was computed on (reproduced on main's warehouse
+# of 13 December 2026, 359 units): with it every figure reproduces; with another, every figure but the reference's correlation.
+EMPREINTE_REFERENCE = "d5b39730dd93158795ae7f5b44cf730206bf553cbba81956673787bd1dda1ff3"
+
+
+def empreinte_reference(links: dict) -> str:
+    return hashlib.sha256(json.dumps(links, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def sans_reference(res: dict) -> dict:
+    """The result without the reference's rank correlation (the only figure the published model's revision moves)."""
+    out = json.loads(json.dumps(res))
+    for a in out.get("annees") or []:
+        (a.get("rangs") or {}).pop("spearman_reference", None)
+    return out
 
 
 # 300 InserSup units are published twice or more the same promotion and horizon (an establishment's « all » row, once per region:

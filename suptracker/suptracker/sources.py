@@ -63,7 +63,7 @@ SOURCES = (
      "access": "ods", "datasets": ("ival_lycees_gt",), "granularity": "lycée", "keys": ("uai",), "feeds": ("profil_lycee",), "status": "en_ligne", "sprint": 4,
      "licence": LICENCE_OUVERTE,
      "url": "https://www.data.gouv.fr/datasets/indicateurs-de-valeur-ajoutee-des-lycees-denseignement-general-et-technologique-2"},
-    {"key": "monmaster", "title": "MonMaster 2023-2025 : vœux et réponses des établissements", "producer": "MESR-SIES",
+    {"key": "monmaster", "title": "MonMaster 2023-2026 : vœux et réponses des établissements", "producer": "MESR-SIES",
      "access": "ods", "datasets": ("monmaster_2024_2025", "monmaster_2023"), "granularity": "mention de master × établissement",
      "keys": ("etablissement",), "feeds": ("passerelles",), "status": "en_ligne", "sprint": 7, "licence": LICENCE_OUVERTE,
      "url": "https://www.data.gouv.fr/datasets/monmaster-2024-2025-voeux-de-poursuite-detudes-et-de-reorientation-en-master-et-reponses-des-etablissements"},

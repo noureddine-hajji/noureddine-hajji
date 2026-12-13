@@ -201,8 +201,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **Gateways (sprint 7).**
   - Reorientation rates are shares of L1 ENTRANTS; the published destinations are not exhaustive: never compute a
     remainder. Masked below 100 entrants. Link through B1's (university, discipline).
-  - MonMaster (2024-2025; 2023 has another layout): applications summed over programmes are vœux, admits are people;
-    never show a proposals / applications ratio. MEEF masters are kept apart; mixed droit-éco or theology get no discipline.
+  - MonMaster (2024-2026, owner 2026-12-13: 2026 served; 2023 has another layout): applications summed over programmes are vœux, admits are people;
+    never show a proposals / applications ratio. MEEF masters are kept apart (2026's « Masters enseignement (M2E et MEEF) » too, `passerelles.MEEF_LABELS`); mixed droit-éco or theology get no discipline.
 - **Insertion (sprint 8).**
   - Inserjeunes (BTS, lycées and CFA, "cumul 2023-2024"): continuing + employed 6 months + other = 100; employment rates are
     among the LEAVERS. A BTS links to its OWN establishment (UAI) and normalised label; options are shown apart, never averaged;
@@ -1332,7 +1332,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (retrospective 2023-2024, EXPLORATORY, « raté »: +1.3 % then +5.2 % over the last rate; BTS cumuls overlap), `t4-previsions-2025.json`
   (confirmatory, 21 MB, `EMPREINTE_PREVISIONS`, out of the Vercel bundle, judged with seed 2028 when promotion 2025 is published).
   The build estimates nothing; the method page reads the files. Gap said: a lycée BTS's « NSF » digits 4-6 of MEFSTAT11 are not
-  the NSF group (7-9). `vercel_ignore.sh` reads the deployed commit's ignore rules. IT8 reproduces the retrospective result EXACTLY only in the row order it was reproduced on (`ORDRE_AMBIGU` + `ORDRE_COMPLET`: the cells query has no ORDER BY and a rebuild of 2026-12-13 moved the InserJeunes rows, the result by a fourth decimal), within the tolerance otherwise. Red team `redteam_t4.py` (IT1-IT9).
+  the NSF group (7-9). `vercel_ignore.sh` reads the deployed commit's ignore rules. IT8 reproduces the retrospective result EXACTLY only in the row order it was reproduced on (`ORDRE_AMBIGU` + `ORDRE_COMPLET`: the cells query has no ORDER BY and a rebuild of 2026-12-13 moved the InserJeunes rows, the result by a fourth decimal), within the tolerance otherwise; the reference's rank correlation reads the PUBLISHED model's live scores, so when they are revised (`EMPREINTE_REFERENCE` differs: MonMaster 2026 moved it, 2026-12-13) it stands as published and every other figure still reproduces. Red team `redteam_t4.py` (IT1-IT9).
 - **Pre-registration v16, frozen (owner, 2026-12-11: « suit tout le cahier des charges », CDC revision 125; prépas kept).** Only the
   document is frozen (`docs/robustesse/preenregistrement-v16.md`, digest in `PREENREGISTREMENT`); the rm16 chain comes next, in shadow.
   It fixes: one common scale (every filière but BTS, which keep their own 24-month scale); corrected 3.6 formulas (E1 in percentage points everywhere;

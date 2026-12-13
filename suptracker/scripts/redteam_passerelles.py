@@ -41,6 +41,8 @@ DISC_TRUTH = {("Droit, sciences politiques", "Droit et sc. politiques"): "droit"
               ("Sciences humaines et sociales", "SHS"): "alsh",
               ("Sciences humaines et sociales", "M.E.E.F."): "meef",
               ("Sciences humaines et sociales", "MEEF"): "meef",
+              # 2026: the teacher-training reform's label, kept apart like MEEF (owner, 2026-12-13: session 2026 served)
+              ("Sciences humaines et sociales", "Masters enseignement (M2E et MEEF)"): "meef",
               ("Pluridisciplinaire droit, sciences économiques, AES", "Economie, gestion et AES"): None,
               ("Théologie", "SHS"): None,
               ("STAPS", "Sc. fondamentales et appliquées (dont STAPS)"): "staps",
@@ -205,7 +207,7 @@ def q2(c: Ctx):
     return not bad and not cross and not unmapped, f"{len(bad)} broken {bad[:3]}; differ from the Devenir table {cross[:3]}; blocks not a B1 university {unmapped[:3]}"
 
 
-@check("Q3 MonMaster staging: every 2024-2025 offer kept once, totals = raw, origins = admits, funnel never grows")
+@check("Q3 MonMaster staging: every served session's offer kept once, totals = raw, origins = admits, funnel never grows")
 def q3(c: Ctx):
     raw = c.raw
     if raw is None or "n_can_pp" not in raw.columns:
@@ -234,7 +236,7 @@ def q4(c: Ctx):
     labels = c.q("SELECT DISTINCT disci_lib, disci_master FROM core.monmaster")
     silent = [(dl, dm) for dl, dm in labels if not PA.is_meef(dm) and SU.fold(dl) not in PA.MASTER_DISCIPLINE]
     truth = [(k, PA.master_discipline(*k), v) for k, v in DISC_TRUTH.items() if PA.master_discipline(*k) != v]
-    stored = c.q("SELECT count(*) FROM core.monmaster WHERE discipline IN ('droit','eco','alsh','sciences','staps') AND upper(replace(disci_master, '.', '')) = 'MEEF'")[0][0]
+    stored = c.q("SELECT count(*) FROM core.monmaster WHERE discipline IN ('droit','eco','alsh','sciences','staps') AND (upper(replace(disci_master, '.', '')) = 'MEEF' OR disci_master ILIKE '%enseignement%M2E%')")[0][0]
     wrong = [(dl, dm, d) for dl, dm, d in c.q("SELECT DISTINCT disci_lib, disci_master, discipline FROM core.monmaster") if PA.master_discipline(dl, dm) != d]
     return not silent and not truth and not stored and not wrong, f"unmapped labels {silent[:3]}; truth table {truth[:3]}; MEEF counted in a discipline {stored}; stored code differs {wrong[:3]}"
 

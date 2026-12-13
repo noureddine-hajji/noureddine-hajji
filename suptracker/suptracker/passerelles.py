@@ -39,7 +39,7 @@ from .success import fold
 
 NATIONAL = SU.NATIONAL
 MONMASTER = ("monmaster_2024_2025", "monmaster_2023")
-MASTER_SESSIONS = ("2024", "2025")
+MASTER_SESSIONS = ("2024", "2025", "2026")    # owner, 2026-12-13: the 2026 session served
 SMALL = 100
 
 # ------------------------------------------------------------------------- reorientation sheet
@@ -128,8 +128,12 @@ ORIGIN_LABEL = {"lg3": "L3 de licence générale", "lp3": "licence professionnel
                 "master": "déjà en master", "autre": "autre formation", "noninscri": "non inscrits l'an passé"}
 
 
+# 2026: the teacher-training reform renamed the discipline « Masters enseignement (M2E et MEEF) »; kept apart like MEEF
+MEEF_LABELS = frozenset({"meef", "masters enseignement (m2e et meef)"})
+
+
 def is_meef(disci_master: str | None) -> bool:
-    return fold(disci_master).replace(".", "") == "meef"
+    return fold(disci_master).replace(".", "") in MEEF_LABELS
 
 
 def master_discipline(disci_lib: str | None, disci_master: str | None) -> str | None:

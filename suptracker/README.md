@@ -685,14 +685,15 @@ Facts checked on the real files before coding:
   - one spelling differs from B1's ("UNIVERSITE PARIS 13 SORBONNE PARIS NORD", explicit alias);
   - where both are published, entrants and reoriented equal B1's "Devenir" table.
 - **MonMaster** (SIES open data, ingested by the data workflow):
-  - 2024 and 2025 sessions; the 2023 file has another layout and no "admitted from the same establishment" field;
+  - 2024, 2025 and 2026 sessions (2026 served since 13 December 2026, owner); the 2023 file has another layout and no "admitted from the same establishment" field;
   - one row per offer (`ifc`: programme × site × apprenticeship), unique per session;
   - identities hold on every row: origins add up to the admitted students, main + complementary phase = total, the funnel never grows, published percentages = counts; nothing is masked;
   - **units:** applications summed over programmes are vœux; admitted students are people;
   - **never a chance:** no proposals / applications ratio is shown.
 - **Link.**
   - Masters are tied to a licence through B1's university (its Paysage id, 69 of the 70 universities found in MonMaster) and the broad discipline (`MASTER_DISCIPLINE`).
-  - MEEF masters (teaching, open to every licence) are kept apart; mixed droit-éco-AES and theology masters get no discipline.
+  - MEEF masters (teaching, open to every licence) are kept apart, and so is 2026's « Masters enseignement (M2E et MEEF) », the
+    reform's new name for them; mixed droit-éco-AES and theology masters get no discipline.
 
 **Red team (`scripts/redteam_passerelles.py`, run in CI by `tests/test_passerelles.py`).** On the real data, 8/8 checks pass and 13/13 mutants are caught.
 - **Q1.** The reorientation sheet is re-read cell by cell (5,292 cells, 0 differ). Masked cells are NULL, never 0. The warehouse equals a fresh build.
