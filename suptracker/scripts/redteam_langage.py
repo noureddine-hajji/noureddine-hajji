@@ -590,7 +590,7 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
 # ---------------------------------------------------------------- LA9 / LA10 (audit PR 3)
 RAW = re.compile(r"\((?:PP|PC)\)|cohorte finale|cod_aff_form|\ban\(s\)|n&lt;10|\bn<10\b|Atypique|Part de destination|prérequis non alignés|Msgn/", re.I)
 REPORT_PRINTS = ("<td>${esc(rpLabel(x.libelle))}", "<strong>${esc(rpLabel(m.libelle))}</strong>",
-                 "ligne « ${esc(rpLabel(mineV.libelle))} »", "ligne « ${esc(rpLabel(r.libelle))} »", "`<mark>${esc(rpLabel(x))}</mark>` : esc(rpLabel(x))",
+                 "candidats « ${esc(rpLabel(mineV.libelle))} »", "candidats « ${esc(rpLabel(r.libelle))} »", "`<mark>${esc(rpLabel(x))}</mark>` : esc(rpLabel(x))",
                  "${esc(rpLabel(lab))} (${fmt(c)})")
 # SupCompass's own labels that are NOT report lines: rpLabel never wraps them (CI, 2026-11-24: the BTS route comparison's
 # route names went through it by mistake).
@@ -884,7 +884,7 @@ TESTER_MUTANTS = [
     ("académie de Aix (audit 3)", "return /^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${esc(l)}` : `de ${esc(l)}`;", "return `de ${esc(l)}`;"),
     ("a group name raw (audit 3)", "</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.candidates)}", "</span><br>${esc(f.label)}<div class=\"muted small\">${fmt(f.candidates)}"),
     ("BUT Service (audit 3)", '"BUT Service": "BUT, secteur des services", ', ""),
-    ("the raw report label back in L'essentiel", "`votre bac, ligne « ${rpLabel(v.libelle)} »`", "`votre bac, ligne « ${v.libelle} »`"),
+    ("the raw report label back in L'essentiel", "`votre bac, candidats « ${rpLabel(v.libelle)} »`", "`votre bac, candidats « ${v.libelle} »`"),
     ("« Pas de conclusion » back", 'incertain: "Prévisions divergentes" };', 'incertain: "Pas de conclusion" };'),
     ("an académie printed raw", "académie ${acadDe(r.acad_mies)} · ", "${esc(r.acad_mies)} · "),
     ("the reorientation home académie printed raw", "Seulement l'académie ${acadDe(home)}", "Seulement l'académie de ${esc(home)}"),

@@ -593,7 +593,7 @@ def rb5(c: Ctx):
     lead, _, detail = cf.partition("<summary>Détail du calcul</summary>")
     # PR R1 (owner, 2026-12-01, option B): the central scenario's level leads, the scenario that differs in words, the gauge, then
     # three plain lines (ONE about AI: the regime sentence); the score, the 20 % repère and the share of uses in « Détail du calcul »
-    if "<strong>Très robuste</strong> · robuste si l'IA s'accélère" not in lead.replace("&#39;", "'") or '<span class="estim">' not in lead \
+    if "<strong>Très robuste</strong> · seulement robuste si l'IA s'accélère" not in lead.replace("&#39;", "'") or '<span class="estim">' not in lead \
             or lead.count(' on"') != 2:
         bad.append("the central level, the scenario that differs or the gauge does not lead the card")
     if re.search(r"sur 100|/ 100|Score|Parmi les 20 %", lead):

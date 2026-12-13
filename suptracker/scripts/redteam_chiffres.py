@@ -130,7 +130,7 @@ def ch1(c: Ctx):
     if "mentionShareTxt(pos.lo, pos.hi)" not in fig or "mentionWho(pos.serie, serie)" not in fig:
         bad.append("the card's mention share is not drawn by the shared formatter with who it counts")
     if '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, true, ctx.serie)" not in mes \
-            or "cartePosLine(f, ctx)" not in top(js, "carteCard"):
+            or "cartePosLine(f, ctx)" not in top(js, "carteFigures"):   # owner, 2026-12-13 (option A): the card's second bubble
         bad.append("the card's label is not the shared one")
     # lot 1, PR 11: Mes vœux draws the card's figure through the card's own formatter (vxPos -> cartePosFigure)
     if "cartePosFigure(vxPos(v, avg), false, serie)" not in view or "lo: v.bounds[0], hi: v.bounds[1], serie: true" not in top(js, "vxPos") \
@@ -250,7 +250,7 @@ const [base, cod, words] = process.argv.slice(2);
       return r && !r.querySelector(".cbacs-wait") && !/…/.test((r.querySelector("[data-cfig]") || {}).textContent || "…"); }, cod, { timeout: 60000 }).catch(() => {});
     out.card = await p.evaluate((c) => { const r = document.querySelector(`.result:has(a[href="#/f/${c}"])`);
       const cf = [...r.querySelectorAll(".cprof")].map((x) => [x.querySelector(".cf-k").textContent.trim(), x.querySelector(".cf-big").textContent.replace(/\s+/g, " ").trim()]);
-      const ps = r.querySelector(".cpos"); if (ps) { const t = ps.querySelector("strong"); cf.push([ps.querySelector(".muted").textContent.replace(/\s*:\s*$/, "").trim(), t.textContent.replace(/\s+/g, " ").trim()]); }
+      const ps = r.querySelector(".cpos"); if (ps) { const t = ps.querySelector("strong"); cf.push([ps.querySelector(".cf-k").textContent.replace(/\s*:\s*$/, "").trim(), t.textContent.replace(/\s+/g, " ").trim()]); }
       return { bg: (r.querySelector(".cb-bg strong") || {}).textContent, figs: cf }; }, cod);
   }
   await p.goto(base + "/#/f/" + cod); await p.waitForSelector(".summary"); await p.waitForTimeout(2500);

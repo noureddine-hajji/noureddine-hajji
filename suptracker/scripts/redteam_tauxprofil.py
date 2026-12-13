@@ -284,11 +284,12 @@ def reference(d: dict, p: dict) -> dict:
             return route_pub() or {"kind": "aucun"}
         if fiche() or route_pub():
             return fiche() or route_pub()
+        # audit 7 round 8: an estimate from fewer than 20 bac général candidates is never printed (its base is no rate)
         e = SB.estimate(series.get("bg"), sem, dkey)
-        if est_at(e) is not None:
+        if est_at(e) is not None and not e.get("fragile"):
             return {"kind": "estimation", "source": "semblables", "taux": est_at(e)}
         e = DB.estimate(series.get("bg"), dbl.get("groupe"), dkey) if dbl and dbl.get("status") == "ok" else None
-        if est_at(e) is not None:
+        if est_at(e) is not None and not e.get("fragile"):
             return {"kind": "estimation", "source": "national", "taux": est_at(e)}
         return route()
     v = VO.pick_voie(rp, p["serie"], p.get("voie"))
@@ -500,14 +501,18 @@ def band_ok(js: str):
     bad = []
     if count != {"none": 4, "bg": 5, "reo": 4}:
         bad.append(("tile counts", count))
-    if any(not lab or not lab[0].startswith("Taux d'accès") for lab in labels.values()):
-        bad.append(("official rate not first", labels))
-    if labels["bg"][1:3] != ["Pour votre profil", "Votre zone"] or labels["none"][1] != "Pour votre profil":
-        bad.append(("profile figure not next to the official rate", labels))
+    # owner, 2026-12-13 (option A): with a terminale profile the access cell is two bubbles, the profile's figure (the official rate
+    # in small type under it, said official) then the admits at or below the level; without a profile the official rate keeps its half
+    if any(not labels[k] or not labels[k][0].startswith("Taux d'accès") for k in ("none", "reo")):
+        bad.append(("official rate not first without a terminale profile", labels))
+    if labels["bg"][0:3] != ["Pour votre profil", "Admis avec votre mention ou moins", "Votre zone"] or labels["none"][1] != "Pour votre profil":
+        bad.append(("the two bubbles, then the zone", labels))
+    acc = o["bg"].split('class="sum-tile sum-acces', 1)[1].split('class="sum-tile', 1)[0] if 'class="sum-tile sum-acces' in o["bg"] else ""
+    if "Taux d'accès officiel 2025 : 76 %" not in acc or acc.find("Taux d'accès officiel") > acc.find("Admis avec votre mention ou moins") \
+            or "pas vos chances" not in acc:
+        bad.append(("the official rate not in the profile's bubble, or no « pas vos chances »", acc[:300]))
     if "Pour votre profil" in labels["reo"] or "Votre zone" in " ".join(labels["reo"]) or "Accès estimé hors terminale" not in labels["reo"]:
         bad.append(("outside terminale", labels["reo"]))
-    if "officiel" not in o["bg"].split("Pour votre profil")[0]:
-        bad.append("official rate not said official")
     return not bad, f"tiles {count}; {len(bad)} problems {bad[:2]}"
 
 
@@ -524,7 +529,7 @@ def z4(c: Ctx):
     sb = top(js, "summaryBand")
     # owner, 2026-11-18: the profile's figure is the second half of ONE access cell beside the official rate
     if "const pr = profileRate(d, bacProfile());" not in sb or "${accesTile(r, d, prof, pr)}" not in sb \
-            or ": profileRateTile(pr);" not in top(js, "accesTile"):
+            or ': profileRateTile(pr, duo ? offLine : "", duo);' not in top(js, "accesTile"):
         bad.append("the tile does not read the validated profile")
     lp = js[js.index("async function loadPlanB("):js.index("async function loadPlanB(") + 4000]
     if "fillZoneTile(null);" not in lp or "fillZoneTile(d.target);" not in lp:
@@ -620,8 +625,10 @@ def z5(c: Ctx):
         bad.append(("bac techno unsourced", bt))
     if o["phone-none"]["n"] != 4 or "créez votre profil" not in (o["phone-none"]["profil"] or ""):
         bad.append(("no profile", o["phone-none"]))
-    if any(v["hscroll"] for v in o.values()) or any(not (v.get("first") or "").startswith("Taux d'accès") for v in o.values()):
-        bad.append("scroll or official rate not first")
+    # owner, 2026-12-13 (option A): a terminale profile reads its figure first, the official rate in small type in the same bubble
+    if any(v["hscroll"] for v in o.values()) or not (o["phone-none"].get("first") or "").startswith("Taux d'accès") \
+            or any(o[k].get("first") != "Pour votre profil" or "Taux d'accès officiel" not in (o[k]["profil"] or "") for k in ("wide-bg", "phone-bt")):
+        bad.append("scroll, or the official rate not first / not in the profile's bubble")
     return not bad, f"{len(bad)} problems {bad[:3]}; {o}"
 
 
@@ -640,16 +647,16 @@ MUTANTS = [
     ("pair estimate in sight beside the fiche's rate", 'pr && ["fiche", "rapport_bac"].includes(pr.source)', "pr && false", ("z2",)),
     ("fiche never read (formation page)", "    const fp = d.fiche_profil && d.fiche_profil[serie];", "    const fp = null;", ("z1",)),
     ("identical specialties read as a doublette", '    if (!dkey) return { kind: "incomplet" };', "", ("z1",)),
-    ("estimate called published", 'if (sem && estAt(sem) !== null) return { kind: "estimation",', 'if (sem && estAt(sem) !== null) return { kind: "publie",', ("z1", "z2")),
-    ("row label unescaped", "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${esc(pr.what)} ·",
-     "return tile(pct1(pr.taux), `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : ${pr.what} ·", ("z3",)),
+    ("estimate called published", 'if (sem && estAt(sem) !== null && !sem.fragile) return { kind: "estimation",', 'if (sem && estAt(sem) !== null && !sem.fragile) return { kind: "publie",', ("z1", "z2")),
+    ("row label unescaped", "|| PR_COUNTS.voie} : `}${esc(pr.what)} ·", "|| PR_COUNTS.voie} : `}${pr.what} ·", ("z3",)),
     ("a jury report read as offers received", 'const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition",',
      'const PR_COUNTS = { rapport: "ont reçu une proposition",', ("z3",)),
     ("source not said", "  rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}", "  rapport: (pr) => `${esc(pr.session)}", ("z3",)),
     ("report counts dropped", " · ${fmt(pr.en_position)} sur ${fmt(pr.confirmes)} candidats`,", "`,", ("z3",)),
     ("not-cross-checked report hidden", '${pr.recoupe ? "" : ", pas encore recoupé"}', "", ("z3",)),
     ("few candidates not said", '${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}', "", ("z3",)),
-    ("profile figure out of the access cell", "    : profileRateTile(pr);\n  const why", "    : \"\";\n  const why", ("z3", "z4")),
+    ("profile figure out of the access cell", '    : profileRateTile(pr, duo ? offLine : "", duo);\n  const why', "    : \"\";\n  const why", ("z3", "z4")),
+    ("official rate dropped from the profile's bubble", '    : profileRateTile(pr, duo ? offLine : "", duo);', '    : profileRateTile(pr, "", duo);', ("z3",)),
     ("chance wording", 'national: () => estimTag("écart national de vos deux spécialités", false, true),',
      'national: () => "vos chances d\'être admis",', ("z3", "z4")),
     ("raw profile read", "  const pr = profileRate(d, bacProfile());", "  const pr = profileRate(d, prof);", ("z4",)),

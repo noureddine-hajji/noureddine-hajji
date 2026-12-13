@@ -418,7 +418,7 @@ const base = process.argv[2];
       sideTop: top("#cfilters"), listTop: top(".carte-results"),
       cpes: [...document.querySelectorAll('.carte-rc[data-rdip="CPES"]')].map((e) => e.classList.contains("rc-z")),
       dips: [...document.querySelectorAll("[data-dip]:checked")].map((e) => e.dataset.dip),
-      figs: [...document.querySelectorAll(".carte-results .carte-rc")].filter((e) => !/apprentissage/.test(e.querySelector(".rc-badges").innerText)).every((e) => e.querySelector(".cprof .cf-big") && e.querySelector(".cof-petit") && e.querySelectorAll(".cc-more .cbacs li").length === 3 && e.querySelector(".cc-more .cpos") && e.querySelector("[data-cmp]")) }; });
+      figs: [...document.querySelectorAll(".carte-results .carte-rc")].filter((e) => !/apprentissage/.test(e.querySelector(".rc-badges").innerText)).every((e) => e.querySelector(".cprof .cf-big") && e.querySelector(".cof-petit") && e.querySelectorAll(".cc-more .cbacs li").length === 3 && e.querySelector(".cprofil .cpos") && !e.querySelector(".cc-more .cpos") && e.querySelector("[data-cmp]")) }; });
   // tick one mention group of Double licence: only that group stays among the double licences
   const box = await p.$('[data-mdip="Double licence"]');
   // sprint H: the mention boxes sit in a dropdown (<details class="dd">); a student opens it first

@@ -6924,6 +6924,67 @@ The fourth round scored 87.8 / 100. Its fixes:
   - It is redrawn when that reading arrives. « À lire dans Mes vœux » no longer sits beside « 1 solide ».
 - Red team `scripts/redteam_tour7.py` (TS1-TS7, 14 mutants). The test file is `tests/test_tour7.py`.
 
+### Audit 7, round 8 fixes (12 December 2026, score 87.5)
+
+- **No pair estimate built on too few candidates.** A tester read « Vos deux spécialités : 0 % » on a DE whose official rate was
+  40 %: the estimate started from ONE bac général candidate. An estimate (pair or similar formations) that starts from fewer than 20
+  bac général candidates is no longer printed, on the search card, in Mes vœux and in L'essentiel alike; the route's figure says
+  the counts (« aucune proposition à son candidat de ce bac : rare pour ce bac »).
+- **A job's other scenario.** « Très robuste · robuste si la transition écologique s'accélère » read as a contradiction. A lower
+  robust word, or a lower exposed one, now starts with « seulement ».
+- **« Absente de la carte »** carries its reason as an « i » a phone can tap.
+- **Apprenticeship.** A tester typed « apprentissage » and left with four lycée vœux: the CFA's button was folded. When the search
+  asks for apprenticeship (the keyword's option or the filter « en apprentissage »), the attached offer's « Ajouter à mes vœux en
+  apprentissage » comes out of the fold. The fold keeps every offer.
+- **« Ambitieux » beside « 57 % des admis avaient une moyenne plus basse ».** One sentence says the share is among the admits, not
+  the candidates, on the search card and in Mes vœux.
+- **The search starts from the profile's town** when it has one (it was the académie first: from Roubaix, Valenciennes and Calais
+  came before two BTS 1 km away). The académie is used only without a town; « Mon profil » says so.
+- **Outside terminale, the jury tab** opens on what the Parcoursup file holds for an adult's path (the projet de formation motivé,
+  « Activités et centres d'intérêt »), our words, the fiche prevailing.
+- **Plain words.** A bac techno or pro report line is named by its candidates (« candidats « Management (Mercatique) + … » »),
+  never « ligne »; the search's method text folds after its first sentence; the Mes vœux tile « Autres » says what it counts in words.
+- Red team `scripts/redteam_tour8.py` (TU1-TU9, 16 mutants). The test file is `tests/test_tour8.py`.
+
+### Audit 7, round 9 fixes (13 December 2026, score 87.4; audit closed by the owner)
+
+- **A sub-wish says so on its row.** A tester read « 3 formations, soit 2 vœux » and could not find which two make one vœu. In
+  Mes vœux (both situations), each formation that belongs to a vœu multiple of the list prints « Sous-vœu de « name » : avec
+  l'autre formation de ce vœu dans votre liste, compte pour un seul vœu » under its name (`vmRowTag`, the same key as the count).
+- **No solid safety is written in bold.** « dont 0 solide » in small grey type under a green « 1 » read as a safety; it is now
+  strong. The tile « Autres » says « profil rare parmi les admis, pas ouverte ou sans adresse » (shorter: the list still starts
+  within 2.5 phone screens, red team PC7).
+- **« Votre bac général ».** A search card's big figure that counts every bac général candidate (the fiche's route rate or the
+  report's bac général total) is labelled « Votre bac général », never « Vos deux spécialités ».
+- Red team `scripts/redteam_tour8.py` TU10-TU11 (22 mutants in TU9).
+- The owner closed audit 7 at 87.4 on 13 December 2026 (option B). The lighter version proposed as option A (fewer figures per
+  formation, shorter cards) was shown as mock-ups only; nothing of it is in the code.
+
+### Two key figures side by side (owner's choice of 13 December 2026, option A)
+
+After seeing mock-ups, the owner asked for two bubbles of the same size: on the left the figure for the profile, on the right the
+share of admits at or below the student's level. Together they say how the profile compares with the formation's admits, never a
+chance: the line « Des parts d'admis, pas vos chances d'admission » sits right under both.
+
+- **Search card.** The left bubble is the profile's figure (« Vos deux spécialités », « Votre bac général », « Votre bac ») with its
+  counts and source, then the official rate in the same small type (« Taux d'accès officiel 2025 : 40 % »). The right bubble is
+  « Admis avec votre mention ou moins » (or « Admis sous votre moyenne »), the zone's own reading (`cartePosLine`), with who it
+  counts and, beside an ambitious zone, « parmi les admis, pas parmi les candidats ». A share keeps its « % » with its number
+  (`nbspPct`). It reverses sprint A4's fold of the position: the fold keeps the rates per bac, the most represented line, the jury,
+  the apprenticeship offers and, on a phone, the robustesse line. A student outside terminale, or with no profile, reads the card as
+  before. The line saying on which rate a « sécurité » was read now sits under the two bubbles.
+- **The card's other facts** (statut, selectivity, L.AS, State label, demand, fees) are one line of small text instead of a row of
+  badges; their tap-readable « i » stays. The zone badges, the bac routes, the « majorité » label and the « vérifiez qu'elle existe
+  toujours » warning stay on top.
+- **L'essentiel.** With a terminale profile, the access cell is the same two bubbles: « Pour votre profil » with its source and the
+  official rate in small type, then « Admis avec votre mention ou moins », filled with the zone from the SAME row (Plan B's target and
+  its `lec`, read by the search card's functions: one figure on every page). The explanation says what each figure counts. Without a
+  profile or outside terminale, the official rate keeps its own half as before.
+- **Mes vœux on a phone.** The three tools (the 5 steps, the motivated projects, the list on one page) fold under one line.
+- Red team `scripts/redteam_bulles.py` (BB1-BB5, 17 mutants); the browser half is in `redteam_allege.py` AL8 (bubbles side by
+  side, one small type for their notes, the same share on the card and in L'essentiel for the same formation and profile). A search
+  card measures 0.78-0.92 phone screen with an average (budget 0.95).
+
 
 ## A lighter phone version (owner's choices of 4 December 2026)
 

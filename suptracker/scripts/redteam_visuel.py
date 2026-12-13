@@ -52,7 +52,7 @@ import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
 CHECKS = []
-CHANCE = re.compile(r"(?i)probabilit|vos chances|votre chance|chances? d['’]être admis|vous serez admis|garanti")
+CHANCE = re.compile(r"(?i)probabilit|(?<!pas )vos chances|votre chance|chances? d['’]être admis|vous serez admis|garanti")   # « pas vos chances » is the caveat
 ZONE_TOKENS = ("zone-securite", "zone-cible", "zone-ambitieux", "zone-autre")
 SEMANTIC = ZONE_TOKENS[:3] + ("voie-bg", "voie-bt", "voie-bp", "accent")
 RAMP = tuple(f"c{i}" for i in range(1, 7))
@@ -384,7 +384,7 @@ def card_ok(js: str) -> tuple[bool, str]:
             bad.append((k, "chance wording"))
         # sprint A4: no profile = the official rate big; with one, the profile's figure big and the official rate small, labelled
         if not re.search(r"Taux d(?:'|&#39;)accès 2025</span> <strong class=\"cf-big\">[^<]*</strong> <span class=\"muted small\">officiel", h) \
-                and not re.search(r"Taux d(?:'|&#39;)accès officiel 2025, tous candidats :</span> <strong>[^<]*</strong>", h):
+                and not re.search(r"Taux d(?:'|&#39;)accès officiel 2025 :</span> <strong>[^<]*</strong>", h):   # option A: in the profile's bubble
             bad.append((k, "official rate not labelled"))
     if "rc-z" in o["plain"] or "--zc:var(--zone" in o["plain"].split("rc-badges")[0]:
         bad.append("a card without a readable profile draws a zone edge")
@@ -642,7 +642,7 @@ MUTANTS = [
     ("js", "the scatter in circles only", "g += zoneShape(f.zone, x(tx)", 'g += zoneShape("securite", x(tx)', (vi4,)),
     ("js", "a card title unescaped", '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>',
      '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a>', (vi5,)),
-    ("js", "the official rate unlabelled", "Taux d'accès officiel ${esc(ctx.session)}, tous candidats :</span>", "${esc(ctx.session)} :</span>", (vi5,)),
+    ("js", "the official rate unlabelled", "Taux d'accès officiel ${esc(ctx.session)} :</span>", "${esc(ctx.session)} :</span>", (vi5,)),
     ("js", "the estimate not said as one", "'<span class=\"sr-only\"> (estimation)</span>' : \"\";", "\"\" : \"\";", (vi5,)),
     ("js", "a 0 % estimate hidden", "x.taux === null || x.taux === undefined ? '<span class=\"muted\">—</span>'", "!x.taux ? '<span class=\"muted\">—</span>'", (vi5,)),
     ("js", "the zone edge in the accent", '${zc ? ` style="--zc:${zc}"` : ""} role="listitem"', '${zc ? ` style="--zc:var(--accent)"` : ""} role="listitem"', (vi5,)),

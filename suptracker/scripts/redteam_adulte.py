@@ -151,7 +151,7 @@ def ad2(c: Ctx):
 # ------------------------------------------------------------------ AD3
 @check("AD3 the page: the search badge and the formation warning say « vérifiez qu'elle existe toujours », never « fermée », escaped")
 def ad3(c: Ctx):
-    o = node(c.js, ("ABSENTE_POURQUOI", "absenteText", "absBadge"), """
+    o = node(c.js, ("tipTxt", "ABSENTE_POURQUOI", "absenteText", "absBadge"), """
 let ABS = null;
 const before = absBadge('1');
 ABS = { session: D.s, codes: new Set(['1']) };
@@ -169,7 +169,7 @@ process.stdout.write(JSON.stringify([before, absBadge('1'), absBadge('2'), absen
     vf = top(c.js, "viewFormation")
     if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(absenteText(d.carte.session))}</div>` : ""}' not in vf:
         bad.append("the formation page does not warn")
-    if "+ absBadge(f.cod_aff_form)" not in top(c.js, "carteCard") or "absLoad()]" not in c.js:
+    if "absBadge(f.cod_aff_form)" not in top(c.js, "carteCard") or "absLoad()]" not in c.js:
         bad.append("the search card does not draw or load the badge")
     return not bad, f"problems {bad}"
 
