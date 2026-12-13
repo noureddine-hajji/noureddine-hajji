@@ -151,7 +151,7 @@ def ad2(c: Ctx):
 # ------------------------------------------------------------------ AD3
 @check("AD3 the page: the search badge and the formation warning say « vérifiez qu'elle existe toujours », never « fermée », escaped")
 def ad3(c: Ctx):
-    o = node(c.js, ("ABSENTE_POURQUOI", "absenteText", "absBadge"), """
+    o = node(c.js, ("tipTxt", "ABSENTE_POURQUOI", "absenteText", "absBadge"), """
 let ABS = null;
 const before = absBadge('1');
 ABS = { session: D.s, codes: new Set(['1']) };

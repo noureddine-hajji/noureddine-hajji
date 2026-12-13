@@ -1652,8 +1652,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   published `carte.bac_lines` report rate, else `/api/carte/chiffres` `route` (the route's estimated access, latest campaign);
   outside terminale = the reo estimate; a failed request says « indisponible », never « chargement » forever), its source in words, every computed one `estimTag`; the official rate small under it; the admits' position, the
   per-bac rates and the most represented line in `carteMore` (never removed). Each formation tab opens on `ficheAnswers`'s
-  answer (only what the page holds, « pas vos chances d'admission »). The search starts from the stored profile's académie
-  (else its town, `CARTE_KM_DEFAULT` = 50 km) only on a first visit with no shared / old link and no saved filters, said with
+  answer (only what the page holds, « pas vos chances d'admission »). The search starts from the stored profile's town
+  (`CARTE_KM_DEFAULT` = 50 km; else its académie: audit 7 round 8, 2026-12-12, the académie first put far towns before ones 1 km
+  away) only on a first visit with no shared / old link and no saved filters, said with
   « Chercher dans toute la France » (the map back to `CARTE_FRANCE`: the list keeps what the map shows, Codex); a kept « Votre zone » filter is said with its clear button. « Mon profil »: one « Ce que ça
   change » sentence per field, the rest folded; average and lycée / bourse folded. Unknown route or 404 = `viewIntrouvable` (twin
   `seo.not_found_body`, server status 404). `og:image` = `static/og.png` (1200 x 630, `scripts/og_image.js`) on the CANONICAL
@@ -1742,6 +1743,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (owner, 2026-12-11: our own grouping, SAID on the page; labels Onisep's verbatim; an unnamed label under `INT_AUTRES`, never
   dropped; a theme holding a tick open; a new Onisep label needs its theme: IN12 fails on real data). Red team IN8-IN12 (IN11
   browser, in `browser_nightly.SUITE`).
+- **Audit 7 round 8 (2026-12-12, score 87.5).** A pair or similar-formations estimate starting from fewer than `DBL_SEUIL` bac général
+  candidates is never printed (`dblParts`, `profileRate`: the route says the counts); a job's lower robust / exposed scenario word starts
+  with « seulement »; the apprenticeship offer's button leaves the card's fold when the search asks for apprenticeship (`carteAppTool`);
+  « ambitieux » beside the admits' position gets `posAmb`; outside terminale the jury tab opens on `JURY_REO`; a bac techno / pro
+  report line is « candidats « X » », never « ligne ». Red team `redteam_tour8.py` (TU1-TU9).
+- **Audit 7 round 9 (2026-12-13, score 87.4; owner closed audit 7 there, option B).** A sub-wish of a vœu multiple says so on its Mes
+  vœux row (`vmRowTag`, both situations); « dont 0 solide » is bold in the sécurité tile (short: PC7's 2.5 screens); a search card's
+  big figure counting every bac général candidate (`fiche` / `rapport_bac`) is « Votre bac général ». Red team TU10-TU11.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

@@ -92,7 +92,7 @@ def rq1(c: Ctx):
     mv = re.search(r"const posHead = avg \? (\"[^\"]*\") : (\"[^\"]*\")", vv)
     if not mv or (m and mv.groups() != m.groups()):
         bad.append(("Mes vœux's heads differ", mv and mv.groups()))
-    if '<td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), false, serie)}</td>' not in lc:
+    if '<td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), false, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>' not in lc:
         bad.append("the cell is not cartePosFigure over vxPos with its label")
     if '<th class="num">${posHead}</th>' not in lc:
         bad.append("the column head is not posHead")

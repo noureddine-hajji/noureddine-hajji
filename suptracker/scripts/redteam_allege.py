@@ -137,7 +137,7 @@ def al1(c: Ctx):
 # ------------------------------------------------------------------------------------------------------ AL2 search card
 CARD_ANCHORS = (
     '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}\n    '
-    '${ctx.fold ? "" : robCardLine(f.cod_aff_form)}`}',
+    '${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}',
     'reo: isReo(store.get("profile", null)), fold: narrow() };',
     '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</span> <strong>${cartePosFigure(pos, true, ctx.serie)}</strong>',
 )

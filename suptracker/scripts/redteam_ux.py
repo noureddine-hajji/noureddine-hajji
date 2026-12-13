@@ -607,7 +607,7 @@ def short_fiche(js: str) -> tuple[bool, str]:
     # owner, 2026-11-18: the fiche and the own report in ONE card (juryMerged) when the formation has both
     same = ("const grHtml = both ? juryMerged(d.grille, d.rapport) : grilleCard(d.grille);" in vf
             and 'const repHtml = both ? "" : juryCard(d.rapport) || semblablesJuryCard(d.semblables, d.rapport);' in vf
-            and "const juryHtml = grHtml + repHtml;" in vf
+            and 'const juryHtml = grHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + repHtml : "";' in vf
             and '["jury", "Ce que regarde le jury", juryHtml, ANS.jury]' in vf and "d.jury_tab = !juryHtml ? null :" in vf)
     head = vf[vf.index('<div class="card fhead">'):vf.index("${summaryBand(r, d)}")]
     compact = "code établissement" not in head and "Code de l'établissement (UAI) : ${esc(r.cod_uai)}" in vf and "fhead-links" not in head
@@ -644,7 +644,7 @@ SHORT_MUTANTS = [
     ("link without a jury tab", "d.jury_tab = !juryHtml ? null :", "d.jury_tab = false ? null :"),
     ("report session unescaped", "son rapport public ${esc(d.jury_tab.session)}", "son rapport public ${d.jury_tab.session}"),
     ("grid session unescaped", "la grille de la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : \"\"}", "la grille de la fiche Parcoursup${d.jury_tab.session ? ` ${d.jury_tab.session}` : \"\"}"),
-    ("grid left out of the jury tab", "const juryHtml = grHtml + repHtml;", "const juryHtml = repHtml;"),
+    ("grid left out of the jury tab", 'const juryHtml = grHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + repHtml : "";', 'const juryHtml = grHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + repHtml : "";'),
     ("establishment code back in the header", "· n° Parcoursup ${esc(r.cod_aff_form)}</div>", "· n° Parcoursup ${esc(r.cod_aff_form)} · code établissement ${esc(r.cod_uai)}</div>"),
 ]
 
@@ -702,7 +702,7 @@ process.stdout.write(JSON.stringify(out));"""
             return False
         cells = re.findall(r"<td(?![^>]*data-label)(?![^>]*class=\"acts\")[^>]*>", rows.group(0))
         return len(cells) == 1                                 # only the formation cell has no label
-    vx_ok = labelled(vx, r"return `<tr><td>\$\{name\}</td>.*?</tr>`;") and '<section class="card summary vx-read" aria-label="Lecture de votre liste">' in vx and "${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, L.securite_large, vxCompte(d.voeux) === d.voeux.length ? \"vœu\" : \"formation\", L.securite_sure)}" in vx
+    vx_ok = labelled(vx, r"return `<tr><td>\$\{name\}\$\{vmRowTag\(v, d\.voeux\)\}</td>.*?</tr>`;") and '<section class="card summary vx-read" aria-label="Lecture de votre liste">' in vx and "${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, L.securite_large, vxCompte(d.voeux) === d.voeux.length ? \"vœu\" : \"formation\", L.securite_sure)}" in vx
     pc_ok = (labelled(pc) and "${hasProfile ? `<p class=\"home-profile\"><span>Lu pour : <strong>${profileLine(vp, serie)}</strong></span><a class=\"btnlink\" href=\"#/profil\">Modifier mon profil</a></p>`" in pc
              and 'const hasProfile = !!store.get("profile", null);' in pc and ".slice(0, allPos ? 80 : 20)" in pc and 'id="allpos"' in pc)
     vs_ok = ("const PAGE = cartePage(), start = carteUI.page * PAGE, part = rows.slice(start, start + PAGE);" in vs and 'data-cpage="1"' in vs

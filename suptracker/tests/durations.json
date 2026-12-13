@@ -141,6 +141,7 @@
  "tests/test_tour5.py": 1,
  "tests/test_tour6.py": 2,
  "tests/test_tour7.py": 1,
+ "tests/test_tour8.py": 3,
  "tests/test_transfert.py": 6,
  "tests/test_transports.py": 6,
  "tests/test_types_liste.py": 96,

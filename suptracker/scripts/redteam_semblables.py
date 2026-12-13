@@ -294,15 +294,15 @@ def k4(c: Ctx):
 @check("K5 one figure everywhere: own bac général table first, then the similar formations, then the group; evolution and Mes vœux agree")
 def k5(c: Ctx):
     js = c.js
-    card = "const semEst = own.hasBg ? null : estimateSemblable(d.series, sem, dkey0);" in js \
-        and "const est = own.hasBg || semEst ? null : estimateDoublette(d.series, g, dkey);" in js \
+    card = "const semEst = own.hasBg ? null : fragileOff(estimateSemblable(d.series, sem, dkey0));" in js \
+        and "const est = own.hasBg || semEst ? null : fragileOff(estimateDoublette(d.series, g, dkey));" in js \
         and "${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}" in js
     # owner, 2026-11-22: the curves read the formation's own report year by year (pairByYear, red team EV5); the estimate
     # fills only the years without one, the similar formations before the group
     evo = "const est = sEst || (g ? estimateDoublette(d.series, g, dk) : null);" in js \
         and "const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : estAt[i]));" in js \
         and "${doubletteCharts(f.doublettes, years, f.semblables, lin.rapports, \"paire\")}" in js
-    vx = "if (v.semblable) return { v: pct1(v.semblable.taux)" in js     # sprint A4: dblParts, shared by the search card and Mes vœux
+    vx = "if (v.semblable && !v.semblable.fragile) return { v: pct1(v.semblable.taux)" in js     # sprint A4: dblParts, shared by the search card and Mes vœux
     py = (ROOT / "suptracker" / "voeux.py").read_text()
     vx_py = 'if b and (b["doublettes"].get("bg") or []):\n            return None' in py and "SB.estimate(DB.series(con, cod)[\"bg\"], SB.for_formation(con, cod), dkey)" in py
     api = '"semblables": SB.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"])' in (ROOT / "suptracker" / "api.py").read_text()
@@ -446,7 +446,7 @@ JS_MUTANTS = [
     ("profile unescaped", "const ser = { bg: \"bac général\", bt: \"bac technologique\"", "const esc = (s) => s; const ser = { bg: \"bac général\", bt: \"bac technologique\""),
     ("figure without its label", '<td class="num" data-label="Rapports">', '<td class="num">'),
     ("not-own caveat dropped", '<span class="estim">pas le rapport de cette formation</span>', ""),
-    ("estimate beside a published table", "const semEst = own.hasBg ? null : estimateSemblable(d.series, sem, dkey0);", "const semEst = estimateSemblable(d.series, sem, dkey0);"),
+    ("estimate beside a published table", "const semEst = own.hasBg ? null : fragileOff(estimateSemblable(d.series, sem, dkey0));", "const semEst = fragileOff(estimateSemblable(d.series, sem, dkey0));"),
     ("estimate uncapped (page)", "Math.round(Math.min(100, v * r) * 10) / 10);\n  return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: \"semblables\"",
      "Math.round(v * r * 10) / 10);\n  return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: \"semblables\""),
     ("alert computed in the page", 'd.lecture.messages.some((m) => m.code === "aucune_securite")', "!(d.lecture.zones.securite > 0)"),
