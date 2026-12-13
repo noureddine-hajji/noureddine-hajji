@@ -4741,7 +4741,7 @@ Step 2 of the specification (revision 109): the public version of module 3.6 for
 - **Gap said on the page**: the text reads a lycée BTS's discipline in digits 4-6 of its MEFSTAT11 code, which is not the NSF
   group (digits 7-9); the model followed the text.
 - The build estimates nothing; the method page reads the two small files and prints the forecasts' digest. Red team
-  `scripts/redteam_t4.py` (IT1-IT9; IT8 reproduces the three files on the same cells, `EMPREINTE_CELLULES`).
+  `scripts/redteam_t4.py` (IT1-IT9; IT8 reproduces the three files on the same cells, `EMPREINTE_CELLULES`; the retrospective result exactly in the row order it was reproduced on, `ORDRE_AMBIGU` and `ORDRE_COMPLET`, within the stated tolerance in any other order: a rebuild may return the same rows in another order).
 - `vercel_ignore.sh` now reads the ignore rules of the commit being deployed (`git show "$head:…"`), so that red team VI4
   replays each past push with its own rules.
 

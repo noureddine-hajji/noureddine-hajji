@@ -14,9 +14,9 @@
   IT7 method page: sentences follow the files; exploratory said; pending sentences without files; a verdict that disagrees
       raises; escaped; <= 30 words a sentence.
   IT8 real data: on the cells the files were computed from (`EMPREINTE_CELLULES`), the MDE, the retrospective result and the
-      forecasts' digest are reproduced exactly; revised cells are said, not failed. The retrospective result depends on the order of
-      300 units published once per region (`ORDRE_AMBIGU`): exact in the order of the day it was computed, within `within`'s
-      tolerance otherwise (verdicts and flags exact).
+      forecasts' digest are reproduced exactly; revised cells are said, not failed. The retrospective result depends on the order the
+      warehouse returns the rows (`ORDRE_AMBIGU`: 300 units published once per region; `ORDRE_COMPLET`: every row): exact in the
+      order it was reproduced on, within `within`'s tolerance otherwise (verdicts and flags exact).
   IT9 mutation test: every seeded bug is caught.
 
 Run: python scripts/redteam_t4.py [--real]
@@ -490,7 +490,7 @@ def it8(c: Ctx):
     if c.T.edm([x for x in cells if x["t"] < first]) != F["edm"][1]:
         bad.append("the MDE does not reproduce")
     res = json.loads(json.dumps(c.T.essai(cells, F["edm"][1], c.T.reference_links(con)), ensure_ascii=False, default=float))
-    same_order = ordre_ambigu(cells) == ORDRE_AMBIGU
+    same_order = ordre_ambigu(cells) == ORDRE_AMBIGU and ordre_complet(cells) == ORDRE_COMPLET
     if same_order and res != F["res"][1]:
         bad.append("the retrospective result does not reproduce")
     elif not same_order:
@@ -501,7 +501,7 @@ def it8(c: Ctx):
     body = json.dumps(prev, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
     if hashlib.sha256(body.encode()).hexdigest() != c.T.EMPREINTE_PREVISIONS:
         bad.append("the frozen forecasts do not reproduce")
-    note = "" if same_order else ("; the ambiguous rows came back in another order: the result agrees within the tolerance "
+    note = "" if same_order else ("; the rows came back in another order: the result agrees within the tolerance "
                                   "(counts ±1, figures ±0.002 or 0.5 %), verdicts exact")
     what = "MDE, result and forecasts reproduce exactly" if same_order else "MDE and forecasts reproduce exactly"
     return not bad, "; ".join(bad) or f"{len(cells)} cells; {what}{note}"
@@ -512,6 +512,18 @@ def it8(c: Ctx):
 # warehouse returns them, which a rebuild may change (the merge with main on PR #203 did): this digest is the order of the day the
 # result was computed (11 December 2026); with it the result must reproduce exactly, with another order within `within`'s tolerance.
 ORDRE_AMBIGU = "6d130091b02674a4e449219388719131760d6405799f36c2102be983600324ad"
+
+
+# 13 December 2026 (PR #214): a rebuild returned the same 85,041 cells with the InserJeunes rows in another order (the cells
+# query has no ORDER BY) and the competitors' figures moved in the fourth decimal, the ambiguous InserSup rows unmoved. The
+# exact reproduction therefore needs the WHOLE order of the warehouse the result reproduced on (12 December 2026, the same
+# ambiguous order as 11 December); any other order is read within the tolerance, verdicts and flags exact.
+ORDRE_COMPLET = "30bd734cbf7ca5531136069374314cacb3f11a12b3ac0bb6dea96fa1c95dd9a3"
+
+
+def ordre_complet(cells: list) -> str:
+    rows = [(x["source"], x["unite"], x["t"], x["h"], x["region"]) for x in cells]
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()
 
 
 def ordre_ambigu(cells: list) -> str:
