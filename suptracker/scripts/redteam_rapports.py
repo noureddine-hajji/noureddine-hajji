@@ -597,12 +597,37 @@ def _r10(c: Ctx) -> list:
         JOIN core.formation_year f ON f.cod_aff_form = r.cod_aff_form AND f.session = r.session
         WHERE r.session = ? AND r.recoupe AND NOT EXISTS (SELECT 1 FROM core.rapport x WHERE x.cod_aff_form = r.cod_aff_form AND x.session > r.session)
         GROUP BY 1 HAVING count(*) FILTER (WHERE d.bac = 'bg' AND d.doublette_key IS NOT NULL) > 0 ORDER BY 1 LIMIT 24""", [latest]).fetchall()
+    copy_db, base_db = c.tmp / "r10.duckdb", c.tmp / "r10_base.duckdb"
+    base = c.con
     if len(pool) < 6:
-        return [f"only {len(pool)} formations with a cross-checked report of {latest} and a bac général line"]
+        if c.real:
+            return [f"only {len(pool)} formations with a cross-checked report of {latest} and a bac général line"]
+        # the synthetic fixture has no report: eight formations of the latest campaign get a crafted cross-checked one
+        shutil.copy(c.db, base_db)
+        w = duckdb.connect(str(base_db))
+        w.execute("""CREATE TABLE IF NOT EXISTS core.rapport (cod_aff_form VARCHAR, session INTEGER, digest VARCHAR, capture VARCHAR,
+            url VARCHAR, confirmes INTEGER, en_position INTEGER, acceptes INTEGER, methode VARCHAR, n_formations INTEGER,
+            source VARCHAR, recoupe BOOLEAN)""")
+        w.execute("""CREATE TABLE IF NOT EXISTS core.rapport_doublette (cod_aff_form VARCHAR, session INTEGER, bac VARCHAR, rang INTEGER,
+            libelle VARCHAR, doublette_key VARCHAR, autres BOOLEAN, confirmes INTEGER, classes INTEGER, en_position INTEGER, acceptes INTEGER)""")
+        w.execute("CREATE TABLE IF NOT EXISTS core.rapport_masque (cod_aff_form VARCHAR, session INTEGER, bac VARCHAR)")
+        crafted = [r[0] for r in w.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = ?
+            AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.rapport) ORDER BY 1 LIMIT 8""", [latest]).fetchall()]
+        for i, cod in enumerate(crafted):
+            w.execute("INSERT INTO core.rapport VALUES (?, ?, ?, '20260601000000', 'https://dossierappel.parcoursup.fr/r', ?, ?, 10, 'code', 1, 'live', true)",
+                      [cod, latest, f"r10-{cod}", 100 + i, 50 + i])
+            w.execute("INSERT INTO core.rapport_doublette VALUES (?, ?, 'bg', 1, 'Mathématiques, Physique-Chimie', 'MATHS+PC', false, ?, 40, ?, 5)",
+                      [cod, latest, 60 + i, 30 + i])
+            w.execute("INSERT INTO core.rapport_doublette VALUES (?, ?, 'bt', 1, 'STMG', NULL, false, 25, 12, 10, 3)", [cod, latest])
+        w.close()
+        base = duckdb.connect(str(base_db), read_only=True)
+        pool = [(cod, "MATHS+PC", 1) for cod in crafted]
+        if len(pool) < 6:
+            base.close()
+            return [f"only {len(pool)} formations of {latest} to craft a report for"]
     cods = [r[0] for r in pool]
     alone = cods[::4]                                       # these lose the campaign's own report: only the newer one is left
-    copy_db = c.tmp / "r10.duckdb"
-    shutil.copy(c.db, copy_db)
+    shutil.copy(base_db if base is not c.con else c.db, copy_db)
     w = duckdb.connect(str(copy_db))
     nxt = latest + 1
     w.execute("""INSERT INTO core.rapport BY NAME SELECT * REPLACE (? AS session, digest || '-r10' AS digest, confirmes + 7 AS confirmes,
@@ -616,7 +641,7 @@ def _r10(c: Ctx) -> list:
     try:
         for cod, dkey, n_bt in pool:
             page = RP.for_formation(after, cod, latest, textes=False)          # what /api/formation serves for the campaign's page
-            b = V.figures(c.con, [cod], {}, serie="bg", dkey=dkey)[cod]
+            b = V.figures(base, [cod], {}, serie="bg", dkey=dkey)[cod]
             a = V.figures(after, [cod], {}, serie="bg", dkey=dkey)[cod]
             want = nxt if cod in alone else latest
             if page["session"] != want or (a.get("rapport") or {}).get("session") != want:
@@ -632,6 +657,9 @@ def _r10(c: Ctx) -> list:
     finally:
         after.close()
         copy_db.unlink(missing_ok=True)
+        if base is not c.con:
+            base.close()
+            base_db.unlink(missing_ok=True)
     return bad
 
 
@@ -655,7 +683,7 @@ def r10(c: Ctx):
                 missed.append(name)
         finally:
             RP.for_formation = real_fn
-    return not missed, f"24 formations, 6 left with the newer report alone; 2 mutants, missed {missed}"
+    return not missed, f"formations given a newer report, one in four left with it alone (crafted reports on the fixture); 2 mutants, missed {missed}"
 
 
 @check("R8 live harvest: closed site writes nothing, fiche link read, each PDF once, same verification, the fiche credited")
