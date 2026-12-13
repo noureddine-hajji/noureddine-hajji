@@ -289,7 +289,9 @@ const tip = () => ""; const legend = () => ""; const lineChart = () => "";
 """ + jstext.q4_defs(js, True) + reo_defs(js) + blk + """
 const [d, b, b2] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 PROFILE = { serie: "bg", spe1: "MATHS", spe2: "PC", maths_expertes: true };
-const out = { card: doubletteCard(d, b), card_nobg: doubletteCard(d, b2), card_none: doubletteCard(d, null), jury: juryCard(b) };
+// owner, 2026-12-13: the only estimate left is the similar formations' (`sem`); none without them (no national-ratio estimate)
+const sem = { session: 2025, n_rapports: 4, fili: "F", doublettes: [{ key: "MATHS+PC", label: "Maths PC", taux: 60, tous_taux: 50, n_rapports: 4, confirmes: 80, en_position: 48 }] };
+const out = { card: doubletteCard(d, b, sem), card_nobg: doubletteCard(d, b2, sem), card_none: doubletteCard(d, null, sem), card_seul: doubletteCard(d, null), jury: juryCard(b) };
 PROFILE = { serie: "bg", spe1: "HLP", spe2: "SES" }; out.card_autres = doubletteCard(d, b); out.jury_nome = juryCard(b);
 process.stdout.write(JSON.stringify(out));"""
     r = run_js(node, prog, [d, block, block_nobg], 60)
@@ -310,7 +312,8 @@ def r4(c: Ctx):
     unlabelled = {k: len(re.findall(r'<td class="num"(?![^>]*data-label)', v)) for k, v in o.items()}
     mine = "Vos deux spécialités dans cette formation : 50 %" in o["card"] and "rapport public" in o["card"]
     no_est = "estim-tag" not in o["card"].split("Détail national du groupe")[0]
-    est_kept = '<span class="estim-tag">estimation</span>' in o["card_nobg"] and '<span class="estim-tag">estimation</span>' in o["card_none"]
+    est_kept = '<span class="estim-tag">estimation</span>' in o["card_nobg"] and '<span class="estim-tag">estimation</span>' in o["card_none"] \
+        and "estim-tag" not in o["card_seul"].split("Détail national du groupe")[0] and "Vos deux spécialités dans cette formation" not in o["card_seul"]
     autres = "Vos deux spécialités dans cette formation : 20 %" in o["card_autres"] and "vos deux spécialités en font partie" in o["card_autres"]
     masked = "chiffres non publiés" in o["card"]
     source = all("voir le rapport" in o[k] and "web.archive.org" in o[k] for k in ("card", "jury"))
@@ -357,7 +360,10 @@ JS_MUTANTS = [
     ("label unescaped", "<td>${esc(rpLabel(x.libelle))}", "<td>${rpLabel(x.libelle)}"),
     ("jury text unescaped", 'const rpText = (t) => esc(t || "")', 'const rpText = (t) => String(t || "")'),
     ("criterion unescaped", '<td data-label="Critère">${esc(c.critere)}</td>', '<td data-label="Critère">${c.critere}</td>'),
-    ("estimate kept beside the published figure", "const est = own.hasBg || semEst ? null : fragileOff(estimateDoublette(d.series, g, dkey));", "const est = semEst ? null : fragileOff(estimateDoublette(d.series, g, dkey));"),
+    # « estimate kept beside the published figure »: its object, the national-ratio estimate, is removed (owner, 2026-12-13);
+    # the similar formations' estimate beside a published table is semblables K5's mutant
+    ("an estimate without similar formations", "const semEst = own.hasBg ? null : fragileOff(estimateSemblable(d.series, sem, dkey0));",
+     "const semEst = own.hasBg ? null : (fragileOff(estimateSemblable(d.series, sem, dkey0)) || { taux: 48, base: 40, mine: 60, tous: 50, n_rapports: 0 });"),
     ("figure without its label", '<td class="num" data-label="Taux d\'accès">${pct1(x.taux)}${x.taux !== null', '<td class="num">${pct1(x.taux)}${x.taux !== null'),
     ("caveat dropped", "Ce sont des résultats passés, pas des chances d'admission.\";\n// a report SIES", "\";\n// a report SIES"),
     ("page uses the group bucket", "const other = rows.find((x) => x.autres);", "const other = null;"),

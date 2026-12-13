@@ -291,15 +291,15 @@ def k4(c: Ctx):
     return same and hand and shape, f"{len(cases)} cases, twins agree {same}; hand-computed and capped {hand}; shape {shape}"
 
 
-@check("K5 one figure everywhere: own bac général table first, then the similar formations, then the group; evolution and Mes vœux agree")
+@check("K5 one figure everywhere: own bac général table first, then the similar formations, never the national ratio; evolution and Mes vœux agree")
 def k5(c: Ctx):
     js = c.js
     card = "const semEst = own.hasBg ? null : fragileOff(estimateSemblable(d.series, sem, dkey0));" in js \
-        and "const est = own.hasBg || semEst ? null : fragileOff(estimateDoublette(d.series, g, dkey));" in js \
+        and "estimateDoublette" not in js \
         and "${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}" in js
     # owner, 2026-11-22: the curves read the formation's own report year by year (pairByYear, red team EV5); the estimate
     # fills only the years without one, the similar formations before the group
-    evo = "const est = sEst || (g ? estimateDoublette(d.series, g, dk) : null);" in js \
+    evo = "const est = sEst;" in js \
         and "const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : estAt[i]));" in js \
         and "${doubletteCharts(f.doublettes, years, f.semblables, lin.rapports, \"paire\")}" in js
     vx = "if (v.semblable && !v.semblable.fragile) return { v: pct1(v.semblable.taux)" in js     # sprint A4: dblParts, shared by the search card and Mes vœux

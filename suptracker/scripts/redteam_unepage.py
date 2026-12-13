@@ -297,7 +297,7 @@ def fig_cases():
         [{**base, "jury": [30, 0, 30, 30, 10]}, bg, False],                                       # tie: three fields
         [{**base, "jury": None, "rapport": rap}, bg, False],                                       # published
         [{**base, "jury": [100, 0, 0, 0, 0], "semblable": {"taux": 55.5, "n_rapports": 4}}, bg, False],
-        [{**base, "jury": [20, 20, 20, 20, 20], "doublette": {"taux": 49.0, "formation": {"taux": 75.4}, "source": "doublette"}}, bg, False],
+        [{**base, "jury": [20, 20, 20, 20, 20], "doublette": {"taux": 49.0, "source": "doublette"}, "route": {"acces": 75.4, "candidats": 80, "taux": 70.0}}, bg, False],   # no pair figure: the bac général route
         [{**base, "jury": [50, 0, 50, 0, 0], "bg_table": 2025}, bg, False],                        # a table without the pair
         [{**base, "jury": None}, bg, False],                                                        # nothing
         [{**base, "jury": None, "rapport": rap}, bt, False],
@@ -326,6 +326,10 @@ def fig_problems(c: Ctx) -> list[str]:
             bad.append(f"case {i}: official rate {o['off']!r} != {want!r} (where the route puts it)")
         if lead(o["fig"]) != lead(o["mv"]):
             bad.append(f"case {i}: {lead(o['fig'])!r} != Mes vœux {lead(o['mv'])!r}")
+        # Codex, PR #220: the bac général route figure under the « Vos deux spécialités » head is NAMED, estimate or not
+        if prof.get("serie") == "bg" and not reo and v.get("route") and not any(v.get(k) for k in ("rapport", "semblable", "fiche", "rapport_bac", "bg_table")) \
+                and "votre bac général" not in text(o["fig"]):
+            bad.append(f"case {i}: the whole-bac figure is not named « votre bac général »: {text(o['fig'])!r}")
         est_mv, est_up = "estimation" in text(o["mv"]), "estimation" in text(o["fig"])
         if est_mv != est_up:
             bad.append(f"case {i}: estimation label {est_up} != Mes vœux {est_mv}")
@@ -410,6 +414,7 @@ def mutants():
          "return w.filter(([, x]) => x === m).slice(0, 1).map(([t]) => esc(t)).join(\", \")", "UP3"),
         ("reo official rate read at the top level", "js", "  if (reo) return v.reorientation ? v.reorientation.taux_acces_ens : null;", "  if (reo) return v.taux_acces_ens;", "UP3"),
         ("estimate unlabelled", "js", "  return `${pct1(v.taux_acces_ens)}${tag(\"estimation\")}`;\n}", "  return `${pct1(v.taux_acces_ens)}`;\n}", "UP3"),
+        ("the route figure not named", "js", '<div class="muted small">votre bac général</div>`   // Codex', '`   // Codex', "UP3"),
         ("semblable read as published", "js", "`${p.v}${tag(p.kind, p.source === \"fiche\" ? \"fiche Parcoursup\" : \"rapport public\")}`;",
          "`${p.v}${tag(\"publie\", p.source === \"fiche\" ? \"fiche Parcoursup\" : \"rapport public\")}`;", "UP3"),
         ("default profile", "js", 'const ids = voeux.get(), raw = store.get("profile", null);', 'const ids = voeux.get(), raw = store.get("profile", { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab" });', "UP4"),

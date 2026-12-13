@@ -12,8 +12,8 @@
       calculation yields no error; the stability transitions are inside one calculation; prévision serves the access rate
       with its own test campaign
   CJ3 pair estimates start from the access scale: base = the official rate x (bac général proposal rate / all proposal rate),
-      capped at 100, re-derived in SQL; estimate = base x the pooled ratio, capped; the page's twins (estimateDoublette,
-      estimateSemblable) equal the Python ones. On real data the estimate is unbiased against the published report lines it
+      capped at 100, re-derived in SQL; estimate = base x the pooled ratio, capped; the page's twin (estimateSemblable) equals the Python one; the
+      national-ratio estimate is gone (owner, 2026-12-13). On real data the estimate is unbiased against the published report lines it
       stands in for (|bias| <= 3 points) and closer than the proposal-rate one
   CJ4 one figure for a bac: the route figure of L'essentiel and of « Selon votre bac » (profileRate, no report line) is the
       route's estimated access of the page's campaign = the SQL oracle = the search card's estimation (carte.bac_lines) =
@@ -477,28 +477,23 @@ def cj3(c: Ctx):
                 bad.append(("trend base", cod))
         sem = S.for_formation(c.con, cod)
         for dk in DKEYS:
-            e = D.estimate(ser["bg"], g, dk)
-            p = D.pick(g, dk)
-            if e is not None:
-                n += 1
-                r = p["taux"] / g["tous"]["taux"]
-                if e["base"] != ser["bg"]["acces"] or not close(e["taux"], round(min(100.0, ser["bg"]["acces"] * r), 1), 1e-9):
-                    bad.append(("estimate", cod, dk, e["taux"], ser["bg"]["acces"], r))
-            elif p and g["tous"]["taux"] and ser["bg"].get("acces") is not None:
-                bad.append(("no estimate from a base and a ratio", cod, dk))
+            # owner, 2026-12-13: the national-ratio estimate is gone (doublettes D10 keeps it gone); the similar formations' stays
             es = S.estimate(ser["bg"], sem, dk)
             if es is not None:
+                n += 1
                 x = S.pick(sem, dk)
                 if es["base"] != ser["bg"]["acces"] or not close(es["taux"], round(min(100.0, ser["bg"]["acces"] * x["taux"] / x["tous_taux"]), 1), 1e-9):
                     bad.append(("semblable", cod, dk))
-            cases.append((ser, g, sem, dk, e, es))
-    if not n:
-        bad.append("no estimate in the sample")
-    out = node(c.js, ("pickDoublette", "estimateDoublette", "estimateSemblable"),
-               "CASES.map(([ser, g, sem, dk]) => [estimateDoublette(ser, g, dk), estimateSemblable(ser, sem, dk)])",
+            cases.append((ser, g, sem, dk, es))
+    if hasattr(D, "estimate") or "estimateDoublette" in c.js:
+        bad.append("the national-ratio estimate is back")
+    if not n and c.real:
+        bad.append("no similar-formations estimate in the sample")
+    out = node(c.js, ("pickDoublette", "estimateSemblable"),
+               "CASES.map(([ser, g, sem, dk]) => [estimateSemblable(ser, sem, dk)])",
                prelude="const CASES = " + json.dumps([x[:4] for x in cases], default=str) + ";\n")
-    for (ser, g, sem, dk, e, es), (je, js_) in zip(cases, out):
-        for py, j in ((e, je), (es, js_)):
+    for (ser, g, sem, dk, es), (js_,) in zip(cases, out):
+        for py, j in ((es, js_),):
             if (py is None) != (j is None) or (py and (not close(py["taux"], j["taux"], 1e-9) or not close(py["base"], j["base"], 1e-9)
                                                     or [t["taux"] for t in py["trend"]] != [t["taux"] for t in j["trend"]])):
                 bad.append(("twin", dk, py and py["taux"], j and j["taux"]))
@@ -508,7 +503,7 @@ def cj3(c: Ctx):
             JOIN core.rapport r USING (cod_aff_form, session) WHERE d.session = ? AND d.bac = 'bg' AND NOT d.autres AND d.doublette_key IS NOT NULL
             AND r.recoupe AND r.n_formations = 1 AND d.confirmes >= 20 AND d.en_position <= d.confirmes
             ORDER BY hash(d.cod_aff_form || d.doublette_key) LIMIT 4000""", [latest]).fetchall()
-        groups, new, old = {}, [], []
+        groups, new, old, seul = {}, [], [], []
         for cod, dk, conf, pos in lines:
             b = bs.get((cod, latest))
             if not b or b[0] is None or b[3] is None:
@@ -523,13 +518,21 @@ def cj3(c: Ctx):
             r, pub = p["taux"] / g["tous"]["taux"], 100.0 * pos / conf
             new.append(min(100.0, b[0] * r) - pub)
             old.append(min(100.0, b[3] * r) - pub)
+            seul.append(b[0] - pub)
         if len(new) < 500:
             bad.append(("too few published lines to validate", len(new)))
         else:
             bias, mae, mae_old = sum(new) / len(new), sum(map(abs, new)) / len(new), sum(map(abs, old)) / len(old)
-            detail += f"; {len(new)} published lines: bias {bias:+.1f} (proposal base {sum(old) / len(old):+.1f}), MAE {mae:.1f} vs {mae_old:.1f}"
-            if abs(bias) > 3 or mae >= mae_old:
-                bad.append(("the estimate is not on the reports' scale", bias, mae, mae_old))
+            # owner, 2026-12-13: the measure behind the removal of the national ratio, kept as a check: against the published pair
+            # lines, the bac général access ALONE is at least as near as that access x the national ratio. If a later campaign
+            # reverses it by more than half a point, this fails and the decision is the owner's again.
+            mae_seul = sum(map(abs, seul)) / len(seul)
+            detail += (f"; {len(new)} published lines: bac général access alone MAE {mae_seul:.1f} (bias {sum(seul) / len(seul):+.1f}), "
+                       f"x national ratio MAE {mae:.1f} (bias {bias:+.1f}), from the proposal rate {mae_old:.1f}")
+            if mae_seul > mae + 0.5:
+                bad.append(("the national ratio is now nearer the published lines than the access alone: tell the owner", mae_seul, mae))
+            if mae_seul >= mae_old:
+                bad.append(("the access base is not on the reports' scale", mae_seul, mae_old))
     return not bad, f"{detail}; problems {bad[:3]}"
 
 
@@ -949,19 +952,13 @@ def mutants():
         ("every transition measured", cal, "TAUX_TARGETS = config.transitions(TAUX) ", "TAUX_TARGETS = tuple(t for t in config.YEARS if t - 1 in config.YEARS) ", "CJ2"),
         ("stability on the two latest campaigns", cal, "PERSISTENCE_TARGETS = TAUX_TARGETS[-2:] ", "PERSISTENCE_TARGETS = (HOLDOUT - 1, HOLDOUT) ", "CJ2"),
         ("hold-out typed on the latest campaign", cal, "TAUX_HOLDOUT = TAUX_TARGETS[-1] if len(TAUX_TARGETS) > 1 else None ", "TAUX_HOLDOUT = HOLDOUT ", "CJ2"),
-        ("estimate from the proposal rate", dbl, 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1), "base": series_bg["acces"]',
-         'return {"taux": round(min(100.0, series_bg["taux"] * r), 1), "base": series_bg["taux"]', "CJ3"),
-        ("estimate trend from the proposal rate", dbl, 'None if t.get("acces") is None else round(min(100.0, t["acces"] * r), 1)', 'None if t.get("taux") is None else round(min(100.0, t["taux"] * r), 1)', "CJ3"),
-        ("estimate uncapped", dbl, 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1)', 'return {"taux": round(series_bg["acces"] * r, 1)', "CJ3"),
         ("similar estimate from the proposal rate", sem, 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1), "base": series_bg["acces"]',
          'return {"taux": round(min(100.0, series_bg["taux"] * r), 1), "base": series_bg["taux"]', "CJ3"),
         ("base = the official rate alone", dbl, "{J.series_access_sql(s)} AS a_{s}", "fy.taux_acces_ens AS a_{s}", "CJ3"),
-        ("page twin from the proposal rate", js, "return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: p.source",
-         "return { taux: cap(bg.taux), base: bg.taux, ratio: Math.round(r * 1000) / 1000, source: p.source", "CJ3"),
         ("page similar twin from the proposal rate", js, 'return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: "semblables"',
          'return { taux: cap(bg.taux), base: bg.taux, ratio: Math.round(r * 1000) / 1000, source: "semblables"', "CJ3"),
-        ("page twin trend from the proposal rate", js, "estimation: true, trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.acces) })), mine: p.taux",
-         "estimation: true, trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.taux) })), mine: p.taux", "CJ3"),
+        ("page similar twin trend from the proposal rate", js, "    trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.acces) })) };",
+         "    trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.taux) })) };", "CJ3"),
         ("L'essentiel back to the proposal rate", js, '? { kind: "serie", taux: v.acces, what: RP_VOIE[serie]', '? { kind: "serie", taux: v.taux, what: RP_VOIE[serie]', "CJ4"),
         ("route series without the access", dbl, '"acces": last["acces"],', '"acces": last["taux"],', "CJ4"),
         ("tile names a proposal rate", js, '${estimTag("taux d\'accès officiel de cette formation, ajusté à votre bac", false, true)}', "taux de proposition de cette formation (effectifs publiés)", "CJ4"),

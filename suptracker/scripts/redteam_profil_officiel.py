@@ -577,7 +577,7 @@ def page_order(parts: dict, bg: bool) -> str:
     if parts.get("rapport_bac"):
         return "rapport_bac"
     if bg:
-        return "semblable" if parts.get("semblable") else "national" if (parts.get("doublette") or {}).get("formation") else "none"
+        return "semblable" if parts.get("semblable") else "route" if (parts.get("route") or {}).get("acces") is not None else "none"
     return "estimation"
 
 
@@ -590,7 +590,7 @@ const estimTag = (t) => '<est>' + t + '</est>';
 const zeroPublieTxt = () => 'zero';
 __SRC__
 const tagOf = (h) => (h === null ? 'none' : /fiche Parcoursup/.test(h) ? 'fiche'
-  : /<est>/.test(h) ? (/formations semblables/.test(h) ? 'semblable' : /groupe national/.test(h) ? 'national' : 'estimation')
+  : /<est>/.test(h) ? (/formations semblables/.test(h) ? 'semblable' : /ajusté à votre bac général/.test(h) ? 'route' : 'estimation')
   : /pas de ligne pour vos deux/.test(h) ? 'dash' : /rapport du jury/.test(h) ? 'rapport_bac' : /rapport public/.test(h) ? 'ligne' : 'other:' + h);
 process.stdout.write(JSON.stringify(cases.map(([v, bg]) => {
   if (bg) { const p = dblParts(v); return [tagOf(p ? p.v + p.src : null), p ? p.v : null]; }
@@ -608,11 +608,11 @@ def order_cases() -> list:
     out = []
     for rap, fi, rb, tb, sem, nat, bg in itertools.product((None, line, weak, edge), (None, {"taux": 57, "candidats": 61, "annee": 2025}),
                                                        (None, {"taux": 48.2, "n": 120}), (None, 2025), (None, {"taux": 44.4, "n_rapports": 5}),
-                                                       (None, {"taux": 30, "formation": {"taux": 52.5}}), (True, False)):
+                                                       (None, {"acces": 52.5, "candidats": 40, "taux": 50.0}), (True, False)):
         if rap and bg and not tb:
             continue                                         # a pair line comes from the formation's own bac général table
         out.append([{"rapport": rap, "fiche": fi, "rapport_bac": rb, "bg_table": tb if bg else None, "semblable": sem if bg else None,
-                     "doublette": nat if bg else None}, bg])
+                     "doublette": {"taux": 30} if bg else None, "route": nat if bg else None}, bg])
     return out
 
 
@@ -648,7 +648,7 @@ def fo10(js: str) -> list[str]:
             bad.append(f"{'bg' if bg else 'bt'} {({k: bool(v) for k, v in parts.items()})}: {tag} for {want}")
         if want == "fiche" and val != "57 %":
             bad.append(f"the fiche's rate is not printed as published: {val}")
-    need = {(True, k) for k in ("ligne", "fiche", "rapport_bac", "dash", "semblable", "national", "none")} | \
+    need = {(True, k) for k in ("ligne", "fiche", "rapport_bac", "dash", "semblable", "route", "none")} | \
         {(False, k) for k in ("ligne", "fiche", "rapport_bac", "estimation")}
     if need - seen:
         bad.append(f"uncovered {sorted(need - seen)}")

@@ -860,7 +860,7 @@ Every red-team-checked caveat is kept word for word; only new texts follow the p
   - It is the same construction as the site's per-series estimate. Example: Licence Psychologie, Caen, SES + HGGSP:
     45.9 % × 48.8 / 54.6 = 41.0 %.
   - It is always labelled "estimation", with its calculation and the assumption that the national ratio holds in this
-    establishment. The national detail of the group stays below it; Mes vœux and the 4-year curve use the same estimate.
+    establishment. **Removed on 2026-12-13** (see « No estimate from the national pair ratio »). The national detail of the group stays below it; Mes vœux and the 4-year curve use the same estimate.
 - **Évolution sur 4 ans.** Two new charts in the route colours:
   - each route's rate for the formation;
   - the student's doublette (or the bucket) next to all bac général candidates of the group.
@@ -2400,7 +2400,6 @@ A published figure replaces an estimate and never sits beside it.
 | --- | --- | --- |
 | Bac général | the formation's own report, when it has a bac général table: the student's doublette row, else its "Autres doublettes" line | "publié · rapport du jury 2025" |
 | | otherwise, the similar formations' estimate (`estimateSemblable`) | "estimation · rapports de N formations semblables" |
-| | otherwise, the national group's estimate (`estimateDoublette`) | "estimation · écart national de votre doublette" |
 | | otherwise, the card's "votre bac" row: the formation's bac général proposal rate, from published counts | "taux de proposition de cette formation (effectifs publiés)" |
 | Bac techno / pro | the student's line of the report (`pickVoie`, sprint 20) | "publié" |
 | | otherwise, the card's "votre bac" row: this formation's proposal rate for the student's route, for the page's own campaign | "taux de proposition de cette formation (effectifs publiés)"; "peu de candidats (n)" below 20, as on the card |
@@ -7284,8 +7283,8 @@ Red team `scripts/redteam_justes.py` (CJ1-CJ8; CJ8 = 53 seeded bugs), `tests/tes
   says the change.
 - **Robustness**: `repereNote` and `solideStrates` ignore malformed values; « N fois sur 100 dans les formations … ».
 
-Left to the owner (measured, not changed): the national pair ratio adds no skill over the bac général access alone (mean absolute
-error 7.3 with, 6.3 without); the zone of a bac techno / pro still reads the estimate where a report publishes the route's total;
+The national pair ratio, which adds no skill over the bac général access alone, was removed on 2026-12-13 (section « No estimate
+from the national pair ratio »). Left to the owner (measured, not changed): the zone of a bac techno / pro still reads the estimate where a report publishes the route's total;
 the comparator's table shows campaigns of both calculations side by side with the note only on the charts.
 
 ## Moins de chiffres, plus clair (sprint A4, owner, 6 December 2026)
@@ -7785,3 +7784,38 @@ names the 2027 campaign as each fiche is read again (a few days for 26,500 fiche
 is split until both fiches are re-read. Already safe: the 2027 map guard (under 80 % of the known formations = held), the
 fiche's « selon mon profil » block (a new year is added, the site reads the campaign it serves), an error page (the stored
 grid is kept), the zones (the campaign's own cross-checked report only).
+
+## No estimate from the national pair ratio (owner, 2026-12-13)
+
+Until this change, a bac général student whose pair of specialties had no published line for a formation (and no estimate from
+similar formations) read an estimate: the formation's bac général access x the pair's NATIONAL ratio in its group of
+formations (`doublettes.estimate`, page twin `estimateDoublette`). It is removed.
+
+**Why.** Measured against the pair lines the reports really publish for 2025 (3,000 sampled formations, lines of at least 20
+confirmed candidates), the ratio does not bring the figure nearer:
+
+| Pair | Lines | Mean error with the ratio | With the bac général access alone |
+| --- | --- | --- | --- |
+| Maths + Physique-chimie | 907 | 7.3 | 6.5 |
+| Maths + SES | 389 | 7.8 | 6.4 |
+| Physique-chimie + SVT | 409 | 9.9 | 7.6 |
+| HGGSP + SES | 530 | 6.5 | 6.8 |
+| HLP + LLCER | 127 | 4.4 | 4.3 |
+| Maths + NSI | 130 | 7.6 | 7.5 |
+| HGGSP + HLP | 168 | 5.0 | 4.3 |
+| SES + SVT | 184 | 9.4 | 8.6 |
+
+Nor where the pair is rare in the formation (under 5 % of its candidates: 9.7 with, 8.6 without, 80 lines). Yet it moved the
+figure shown by up to 20 points in median (HGGSP + SES). It was the figure shown for 2 to 3 % of the formations.
+
+**What a student reads instead.** The formation's bac général figure, named « Votre bac général », with its source: the fiche's
+published rate or the report's total when there is one, else the route's estimated access (« taux d'accès officiel de cette
+formation, ajusté à votre bac général : pas de chiffre pour vos deux spécialités », few candidates said). One rule on the four
+pages: `dblParts` (Mes vœux, search card, one-page list) reads `voeux.figures`' `route`; L'essentiel's `profileRate` falls to
+its `route()`. « Selon votre bac » keeps the group's national detail (national figures, said national); the pair's evolution
+chart draws no point for a year with neither a published line nor a similar-formations estimate. Zones do not read this
+figure: none changes.
+
+**Guards.** Red team D10 (`redteam_doublettes.py`) fails if the estimate, its ratio or its wording come back, and re-reads
+`route` from `doublettes.series`; CJ3 (`redteam_justes.py`) re-measures on real data that the access alone is no worse than
+the ratio was; Z (`redteam_tauxprofil.py`), MC1 / MC13 (`redteam_clair.py`), FO10, TU1, TU11, UP3, K5 follow the new order.
