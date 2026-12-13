@@ -88,3 +88,22 @@ def test_build_cache_key_follows_every_input(tmp_path, monkeypatch):
     k1 = _inputs_key(a, {})
     (ext / "sources" / "new.xlsx").write_bytes(b"1")
     assert _inputs_key(a, {}) != k1                                                   # a source added there (Codex, PR #42)
+
+
+def test_a_shard_says_which_test_is_running():
+    """A CI shard prints one whole line when each test starts and ends (2026-12-12: shards cut at 45 min had printed nothing).
+    Run as the CI runs it: xdist, --shard; a run without --shard prints none."""
+    root = Path(__file__).resolve().parent.parent
+    cmd = [sys.executable, "-m", "pytest", "-q", "-n", "2", "--dist", "loadfile", "tests/test_release.py"]
+    r = subprocess.run(cmd + ["--shard=1/1"], cwd=root, capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stdout[-800:] + r.stderr[-800:]
+    lines = [x for x in r.stderr.splitlines() if x.startswith("shard-progress ")]
+    starts = [x.split(" start ", 1)[1] for x in lines if " start " in x]
+    dones = [x.split(" done  ", 1)[1] for x in lines if " done  " in x]
+    assert starts and sorted(starts) == sorted(dones) and len(set(starts)) == len(starts), lines[:6]
+    assert all(x.startswith("tests/test_release.py::") for x in starts)
+    assert all(re.fullmatch(r"shard-progress +\d+s (start|done ) \S+", x) for x in lines), lines[:6]
+    first = {n: i for i, x in enumerate(lines) for n in [x.split()[-1]] if " start " in x}
+    assert all(i > first[x.split()[-1]] for i, x in enumerate(lines) if " done  " in x)   # a start line before its end
+    quiet = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=600)
+    assert quiet.returncode == 0 and "shard-progress" not in quiet.stderr + quiet.stdout
