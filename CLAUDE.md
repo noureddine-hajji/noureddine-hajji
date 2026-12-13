@@ -1748,6 +1748,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   with « seulement »; the apprenticeship offer's button leaves the card's fold when the search asks for apprenticeship (`carteAppTool`);
   « ambitieux » beside the admits' position gets `posAmb`; outside terminale the jury tab opens on `JURY_REO`; a bac techno / pro
   report line is « candidats « X » », never « ligne ». Red team `redteam_tour8.py` (TU1-TU9).
+- **Audit 7 round 9 (2026-12-13, score 87.4; owner closed audit 7 there, option B).** A sub-wish of a vœu multiple says so on its Mes
+  vœux row (`vmRowTag`, both situations); « dont 0 solide » is bold in the sécurité tile (short: PC7's 2.5 screens); a search card's
+  big figure counting every bac général candidate (`fiche` / `rapport_bac`) is « Votre bac général ». Red team TU10-TU11.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

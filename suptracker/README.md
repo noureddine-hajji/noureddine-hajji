@@ -6946,6 +6946,20 @@ The fourth round scored 87.8 / 100. Its fixes:
   never « ligne »; the search's method text folds after its first sentence; the Mes vœux tile « Autres » says what it counts in words.
 - Red team `scripts/redteam_tour8.py` (TU1-TU9, 16 mutants). The test file is `tests/test_tour8.py`.
 
+### Audit 7, round 9 fixes (13 December 2026, score 87.4; audit closed by the owner)
+
+- **A sub-wish says so on its row.** A tester read « 3 formations, soit 2 vœux » and could not find which two make one vœu. In
+  Mes vœux (both situations), each formation that belongs to a vœu multiple of the list prints « Sous-vœu de « name » : avec
+  l'autre formation de ce vœu dans votre liste, compte pour un seul vœu » under its name (`vmRowTag`, the same key as the count).
+- **No solid safety is written in bold.** « dont 0 solide » in small grey type under a green « 1 » read as a safety; it is now
+  strong. The tile « Autres » says « profil rare parmi les admis, pas ouverte ou sans adresse » (shorter: the list still starts
+  within 2.5 phone screens, red team PC7).
+- **« Votre bac général ».** A search card's big figure that counts every bac général candidate (the fiche's route rate or the
+  report's bac général total) is labelled « Votre bac général », never « Vos deux spécialités ».
+- Red team `scripts/redteam_tour8.py` TU10-TU11 (22 mutants in TU9).
+- The owner closed audit 7 at 87.4 on 13 December 2026 (option B). The lighter version proposed as option A (fewer figures per
+  formation, shorter cards) was shown as mock-ups only; nothing of it is in the code.
+
 
 ## A lighter phone version (owner's choices of 4 December 2026)
 
