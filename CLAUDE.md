@@ -1805,7 +1805,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   fingerprint, missed-run alarms, the bundle check and the contact cap):
   - Figures: fixed by sprint A3 (rule above). Left to the owner: the national pair ratio has no skill over the bac général access
     alone (MAE 7.3 with, 6.3 without); a bac techno / pro zone reads the estimate even where the report publishes the route total;
-    the comparator table shows both calculations side by side.
+    the comparator table says it since 2026-12-13 (`cmpNote`: `ruptureNote` under the table only when its formations' sessions sit on both sides, CJ6).
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
 - **Awaiting the owner's decision (each reverses or amends an earlier choice):** Robustesse 2035 out of the admission flow or cut
