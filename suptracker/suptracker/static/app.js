@@ -5339,6 +5339,19 @@ async function viewEvolution(cod) {
   </div>`;
 }
 
+// Owner's list of 2026-12-13 (audit of 2026-12-05): a formation the latest campaign no longer publishes is compared on its own
+// latest campaign, so the table could put the official access rate of two calculations side by side unsaid (sprint A3: nothing
+// crosses a break). The row carries the pages' name; a rate of the former calculation beside one of the new is marked and the
+// table carries the break's note (the measured figures, never typed).
+function cmpTauxMixte(F) {
+  const r = ruptureOf(RUPT_TAUX), ss = F.map((f) => Number(f.record.session));
+  return !!r && ss.some((s) => s >= r.depuis) && ss.some((s) => s < r.depuis);
+}
+function cmpTauxCell(f, F) {
+  const r = ruptureOf(RUPT_TAUX), s = Number(f.record.session);
+  return `${pct(f.record.taux_acces_ens)}${cmpTauxMixte(F) && s < r.depuis ? ` <span class="muted small">(ancien calcul, ${esc(String(s))})</span>` : ""}`;
+}
+const cmpRuptureNote = (F) => (cmpTauxMixte(F) ? ruptureNote([...new Set(F.map((f) => Number(f.record.session)))].sort((a, b) => a - b)) : "");
 async function viewCompare() {
   const ids = basket.get();
   if (!ids.length) { $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted">Ajoutez des formations depuis leur fiche (jusqu'à 6).</p></div>`; return; }
@@ -5355,7 +5368,7 @@ async function viewCompare() {
   const metric = (f, m) => f.peers.find((p) => p.metric === m) || {};
   const rowsDef = [
     ["Session", (f) => f.record.session], ["Filière", (f) => esc(f.record.fil_lib_voe_acc)],
-    ["Taux d'accès (phase principale) " + tip("taux_acces_ens"), (f) => pct(f.record.taux_acces_ens)],
+    ["Taux d'accès officiel " + tip("taux_acces_ens"), (f) => cmpTauxCell(f, F)],
     ["… percentile filière", (f) => metric(f, "taux_acces_ens").peer_percentile != null ? "P" + fmt(metric(f, "taux_acces_ens").peer_percentile) : "—"],
     [partVoieLabel(bacProfile()), (f) => pct(f.record[partVoie(bacProfile())[0]])],
     ["Vœux (toutes phases)", (f) => fmt(f.record.voe_tot) + (f.record.subwish_flag ? ' <span class="badge warnb">sous-vœu</span>' : "")],
@@ -5378,7 +5391,7 @@ async function viewCompare() {
     <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${f.record.lib_comp_voe_ins ? " · " + esc(f.record.lib_comp_voe_ins) : ""}</div>
       <button data-rm="${esc(f.record.cod_aff_form)}" class="small">Retirer</button></th>`).join("")}</tr>
     ${rowsDef.map(([l, fn]) => `<tr><td>${l}</td>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("")}
-  </table></div></div>
+  </table></div>${cmpRuptureNote(F)}</div>
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}
   <div class="card"><h3>Taux d'accès ${yearsSpan()}</h3>${lineLegend(series)}${lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}</div>`;
   $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => { basket.toggle(b.dataset.rm); viewCompare(); }; });

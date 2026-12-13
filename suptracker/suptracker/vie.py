@@ -504,6 +504,45 @@ _HORS_UE = re.compile(r"hors\s+(?:de\s+l['’]\s*)?(?:ue\b|u\.e|union|europe|cee
                       r"|non[\s-]+(?:europ|communautaire)|(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+(?:internationa(?:l|ux)|[ée]trangers?)\b", re.I)
 _CLAUSE = re.compile(r"[.;\n(]| - | / ")
 FRAIS_TEXTE_MAX = 2000
+# Owner's list of 2026-12-13 (left open by the A1 red team): an amount the line says someone else pays (« pris en charge par la
+# région / le Conseil régional / les OPCO / l'État », « couverts par »), the fee of students NOT eligible to the Region's
+# funding, an allowance the student receives (« allocation … (1 200 €) ») and a one-off application fee (« frais de dossier »)
+# are not a year's fee of the reader: never « frais à lire » on them, and a plain sum passing FRAIS_SEUIL only with its
+# application fee is not flagged. Fixed rules on the line's own words, read in the amount's own clause:
+_COUVERT = re.compile(r"pris(?:es)?\s+en\s+charge[^+;.\d]{0,60}?(?:r[ée]gion|r[ée]gional|opco|[ée]tat\b)|couverts?\s+par", re.I)
+_NON_ELIGIBLE = re.compile(r"non[\s-]+[ée]ligibles?[^+;.\d]{0,60}?r[ée]gion", re.I)
+_ALLOCATION = re.compile(r"\ballocation\b", re.I)
+_DOSSIER = re.compile(r"\bdossier\b", re.I)              # after the amount: « 120 € de frais de dossier »
+_DOSSIER_AVANT = re.compile(r"\bdossier\b[^:\d]{0,30}:\s*$", re.I)   # before it: « Frais de dossier : 55 € », never « dossier et 1625 € »
+_AVANT_SEP = re.compile(r"[.;\n]| - | / ")             # the clause an amount's PRECEDING words belong to
+_AVANT_SEP_DOSSIER = re.compile(r"[.;,+(\n]| - | / ")
+_APRES_SEP = re.compile(r"[+;.\n]| - | / ")             # the clause an amount's FOLLOWING words belong to
+_APRES_SEP_DOSSIER = re.compile(r"[+;.,(\n]| - | / ")
+
+
+def _clauses(t: str, ms: list, k: int, avant: re.Pattern, apres: re.Pattern) -> tuple[str, str]:
+    """The words before amount k back to the previous amount or separator, and after it up to the next amount or separator."""
+    before = t[ms[k - 1].end() if k else 0: ms[k].start()]
+    after = t[ms[k].end(): ms[k + 1].start() if k + 1 < len(ms) else len(t)]
+    cuts = list(avant.finditer(before))
+    before = before[cuts[-1].end():] if cuts else before
+    m = apres.search(after)
+    return before, (after[:m.start()] if m else after)
+
+
+def pas_frais_annuels(texte: str | None) -> list[tuple[int, str | None]]:
+    """[(amount, reason)] of a fee line, in its order: reason « couvert », « non_eligible », « allocation » or « dossier »
+    when the line's own words make that amount no year's fee of the reader (rules above), else None."""
+    t = (texte or "")[:FRAIS_TEXTE_MAX]
+    ms = [m for m in _EUROS.finditer(t) if len(re.sub(r"\D", "", m.group(1))) <= 9]
+    out = []
+    for k, m in enumerate(ms):
+        before, after = _clauses(t, ms, k, _AVANT_SEP, _APRES_SEP)
+        dbefore, dafter = _clauses(t, ms, k, _AVANT_SEP_DOSSIER, _APRES_SEP_DOSSIER)
+        why = ("couvert" if _COUVERT.search(after) else "non_eligible" if _NON_ELIGIBLE.search(before)
+               else "allocation" if _ALLOCATION.search(before) else "dossier" if _DOSSIER_AVANT.search(dbefore) or _DOSSIER.search(dafter) else None)
+        out.append((int(re.sub(r"\D", "", m.group(1))), why))
+    return out
 
 
 def montants_cites(texte: str | None) -> list[tuple[int, bool]]:
@@ -521,7 +560,8 @@ def montants_cites(texte: str | None) -> list[tuple[int, bool]]:
             j = i if after else i - 1
             if 0 <= j < len(ms):
                 hors[j] = True
-    return [(int(re.sub(r"\D", "", m.group(1))), hors[k]) for k, m in enumerate(ms)]
+    autre = [why is not None for _, why in pas_frais_annuels(t)]      # same amounts, same order (same pattern, same cut)
+    return [(int(re.sub(r"\D", "", m.group(1))), hors[k] or autre[k]) for k, m in enumerate(ms)]
 
 
 def plus_grand_montant(texte: str | None) -> int | None:
@@ -577,7 +617,8 @@ def signal(con) -> dict:
             if contrat in planb.PAID_CONTRACTS or cod in out["frais"]:
                 continue
             if montant is not None:
-                if montant >= FRAIS_SEUIL:
+                dossier = sum(a for a, why in pas_frais_annuels(texte) if why == "dossier")
+                if montant >= FRAIS_SEUIL and montant - dossier >= FRAIS_SEUIL:
                     out["frais"][cod] = int(montant)
             elif frais_a_lire(texte):
                 out["frais"][cod] = 0

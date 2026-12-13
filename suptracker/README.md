@@ -7077,6 +7077,21 @@ side. It answers a search drowned in double licences, and brings visitors from s
   fresh SQL read and an independent formatter, order and addresses, escaping, the served pages (canonical, ItemList, cache, 404, the
   router), the map link, the twins with app.js, 15 mutants; DP9 (browser, nightly) follows the formation page's link and the map link.
 
+### Fees someone else pays and the comparator across the break (13 December 2026)
+
+Two findings left open by the earlier red teams, fixed on the owner's request:
+
+- **« frais à lire »** (`vie.pas_frais_annuels`): fixed rules on the fee line's own words drop an amount the line says someone else
+  pays (« pris en charge par la région / le Conseil régional / les OPCO / l'État », « couverts par »), the fee of students not
+  eligible to the Region's funding, an allowance the student receives, and a one-off « frais de dossier ». A plain sum that passes
+  1,000 € only with its application fee is no longer flagged. On the real warehouse 19 formations lose a wrong badge (nursing and
+  social-work schools whose training cost a Region pays, two with a State allowance, one plain sum with its application fee); none
+  gains one.
+- **Comparator**: the row is named « Taux d'accès officiel », like every other page. A formation the latest campaign no longer
+  publishes is compared on its own latest campaign; when the table puts a rate of the former calculation beside one of the new, the
+  older one is marked « ancien calcul, <year> » and the table carries the break's note (sprint A3: nothing crosses a break unsaid).
+- Red teams: `redteam_debloques.py` PD4 (new cases, own oracle for the application fee, five new mutants), `redteam_justes.py` CJ6
+  (three new mutants).
 ### The search page points to the diploma page (owner, 5 December 2026)
 
 The search page shows a « Diplômes » line instead of a third tab, which would have been confused with « Formations ».
