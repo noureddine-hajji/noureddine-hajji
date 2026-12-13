@@ -1,0 +1,493 @@
+Date,Catégorie,Part (%),Total
+2019-01,"Rémunération & avantages",42.7471,178827
+2019-01,"Diversité",25.4391,106421
+2019-01,"Équilibre vie pro/perso",2.5150,10521
+2019-01,"Leadership",14.9867,62695
+2019-01,"Culture & valeurs",52.7732,220770
+2019-01,"Opportunités professionnelles",34.8344,145725
+2019-02,"Rémunération & avantages",38.4872,178786
+2019-02,"Diversité",24.8804,115578
+2019-02,"Équilibre vie pro/perso",2.2909,10642
+2019-02,"Leadership",13.8091,64148
+2019-02,"Culture & valeurs",49.1729,228425
+2019-02,"Opportunités professionnelles",31.6778,147154
+2019-03,"Rémunération & avantages",33.7284,248709
+2019-03,"Diversité",23.0100,169673
+2019-03,"Équilibre vie pro/perso",2.0193,14890
+2019-03,"Leadership",18.4082,135740
+2019-03,"Culture & valeurs",51.2221,377705
+2019-03,"Opportunités professionnelles",33.4969,247002
+2019-04,"Rémunération & avantages",40.2179,224327
+2019-04,"Diversité",24.4324,136279
+2019-04,"Équilibre vie pro/perso",3.4227,19091
+2019-04,"Leadership",16.1284,89961
+2019-04,"Culture & valeurs",50.2045,280030
+2019-04,"Opportunités professionnelles",32.1147,179129
+2019-05,"Rémunération & avantages",39.9717,249020
+2019-05,"Diversité",23.9399,149143
+2019-05,"Équilibre vie pro/perso",2.5044,15602
+2019-05,"Leadership",17.5006,109027
+2019-05,"Culture & valeurs",54.1513,337357
+2019-05,"Opportunités professionnelles",33.9843,211719
+2019-06,"Rémunération & avantages",38.7252,261360
+2019-06,"Diversité",23.2113,156655
+2019-06,"Équilibre vie pro/perso",2.3477,15845
+2019-06,"Leadership",19.1688,129372
+2019-06,"Culture & valeurs",54.8803,370392
+2019-06,"Opportunités professionnelles",34.3743,231995
+2019-07,"Rémunération & avantages",33.3476,243796
+2019-07,"Diversité",21.7522,159025
+2019-07,"Équilibre vie pro/perso",1.8860,13788
+2019-07,"Leadership",17.2845,126363
+2019-07,"Culture & valeurs",49.2469,360032
+2019-07,"Opportunités professionnelles",31.1852,227987
+2019-08,"Rémunération & avantages",36.9742,264687
+2019-08,"Diversité",23.4567,167919
+2019-08,"Équilibre vie pro/perso",2.1327,15267
+2019-08,"Leadership",16.4012,117411
+2019-08,"Culture & valeurs",50.0167,358054
+2019-08,"Opportunités professionnelles",31.3249,224245
+2019-09,"Rémunération & avantages",37.0318,322977
+2019-09,"Diversité",23.7278,206945
+2019-09,"Équilibre vie pro/perso",2.5211,21988
+2019-09,"Leadership",16.8567,147018
+2019-09,"Culture & valeurs",50.3738,439341
+2019-09,"Opportunités professionnelles",32.3949,282536
+2019-10,"Rémunération & avantages",37.2876,355082
+2019-10,"Diversité",22.9303,218361
+2019-10,"Équilibre vie pro/perso",2.6169,24920
+2019-10,"Leadership",19.1924,182765
+2019-10,"Culture & valeurs",54.5649,519611
+2019-10,"Opportunités professionnelles",35.1039,334287
+2019-11,"Rémunération & avantages",34.7138,296470
+2019-11,"Diversité",22.6063,193067
+2019-11,"Équilibre vie pro/perso",2.8826,24619
+2019-11,"Leadership",20.4925,175014
+2019-11,"Culture & valeurs",55.0785,470393
+2019-11,"Opportunités professionnelles",35.9970,307429
+2019-12,"Rémunération & avantages",37.0510,314447
+2019-12,"Diversité",24.9970,212146
+2019-12,"Équilibre vie pro/perso",2.9349,24908
+2019-12,"Leadership",22.3820,189953
+2019-12,"Culture & valeurs",60.8336,516286
+2019-12,"Opportunités professionnelles",38.5629,327278
+2020-01,"Rémunération & avantages",38.3257,381030
+2020-01,"Diversité",23.8804,237416
+2020-01,"Équilibre vie pro/perso",2.9174,29004
+2020-01,"Leadership",22.0014,218735
+2020-01,"Culture & valeurs",59.9178,595696
+2020-01,"Opportunités professionnelles",38.7470,385218
+2020-02,"Rémunération & avantages",41.1015,437536
+2020-02,"Diversité",24.2712,258373
+2020-02,"Équilibre vie pro/perso",3.2317,34402
+2020-02,"Leadership",21.1347,224984
+2020-02,"Culture & valeurs",59.4445,632802
+2020-02,"Opportunités professionnelles",39.5531,421053
+2020-03,"Rémunération & avantages",40.0611,320453
+2020-03,"Diversité",24.5674,196517
+2020-03,"Équilibre vie pro/perso",3.5054,28040
+2020-03,"Leadership",22.9636,183688
+2020-03,"Culture & valeurs",61.2668,490079
+2020-03,"Opportunités professionnelles",41.7721,334139
+2020-04,"Rémunération & avantages",39.1271,219870
+2020-04,"Diversité",24.7273,138952
+2020-04,"Équilibre vie pro/perso",3.7057,20824
+2020-04,"Leadership",25.2245,141746
+2020-04,"Culture & valeurs",64.3929,361848
+2020-04,"Opportunités professionnelles",43.4724,244288
+2020-05,"Rémunération & avantages",38.0809,227802
+2020-05,"Diversité",25.6530,153458
+2020-05,"Équilibre vie pro/perso",3.7124,22208
+2020-05,"Leadership",21.4928,128571
+2020-05,"Culture & valeurs",60.8551,364039
+2020-05,"Opportunités professionnelles",39.9601,239044
+2020-06,"Rémunération & avantages",38.9241,346129
+2020-06,"Diversité",24.8453,220934
+2020-06,"Équilibre vie pro/perso",3.4877,31014
+2020-06,"Leadership",18.5679,165113
+2020-06,"Culture & valeurs",56.5138,502543
+2020-06,"Opportunités professionnelles",38.0726,338557
+2020-07,"Rémunération & avantages",37.9058,348159
+2020-07,"Diversité",25.8488,237417
+2020-07,"Équilibre vie pro/perso",3.5707,32796
+2020-07,"Leadership",20.1003,184618
+2020-07,"Culture & valeurs",58.8304,540348
+2020-07,"Opportunités professionnelles",38.6527,355019
+2020-08,"Rémunération & avantages",39.0097,360748
+2020-08,"Diversité",26.7332,247219
+2020-08,"Équilibre vie pro/perso",3.9470,36500
+2020-08,"Leadership",20.2957,187687
+2020-08,"Culture & valeurs",60.2988,557622
+2020-08,"Opportunités professionnelles",39.5633,365867
+2020-09,"Rémunération & avantages",38.9673,440988
+2020-09,"Diversité",26.0354,294639
+2020-09,"Équilibre vie pro/perso",3.7711,42677
+2020-09,"Leadership",21.0046,237706
+2020-09,"Culture & valeurs",60.5203,684900
+2020-09,"Opportunités professionnelles",39.7897,450294
+2020-10,"Rémunération & avantages",39.6057,461374
+2020-10,"Diversité",25.6092,298326
+2020-10,"Équilibre vie pro/perso",3.8859,45267
+2020-10,"Leadership",22.3667,260554
+2020-10,"Culture & valeurs",63.1565,735721
+2020-10,"Opportunités professionnelles",41.4765,483167
+2020-11,"Rémunération & avantages",41.2182,368442
+2020-11,"Diversité",26.2798,234910
+2020-11,"Équilibre vie pro/perso",4.4355,39648
+2020-11,"Leadership",22.8321,204092
+2020-11,"Culture & valeurs",64.9483,580561
+2020-11,"Opportunités professionnelles",43.2769,386844
+2020-12,"Rémunération & avantages",41.2342,425153
+2020-12,"Diversité",25.0668,258456
+2020-12,"Équilibre vie pro/perso",4.8208,49706
+2020-12,"Leadership",20.6991,213422
+2020-12,"Culture & valeurs",60.6834,625688
+2020-12,"Opportunités professionnelles",40.0570,413015
+2021-01,"Rémunération & avantages",43.3403,502707
+2021-01,"Diversité",25.6325,297313
+2021-01,"Équilibre vie pro/perso",5.4073,62720
+2021-01,"Leadership",20.5304,238133
+2021-01,"Culture & valeurs",62.0490,719710
+2021-01,"Opportunités professionnelles",39.7418,460968
+2021-02,"Rémunération & avantages",39.8918,462190
+2021-02,"Diversité",24.9636,289231
+2021-02,"Équilibre vie pro/perso",5.7100,66156
+2021-02,"Leadership",19.8432,229905
+2021-02,"Culture & valeurs",60.7420,703762
+2021-02,"Opportunités professionnelles",37.1489,430410
+2021-03,"Rémunération & avantages",39.5574,744383
+2021-03,"Diversité",25.7176,483949
+2021-03,"Équilibre vie pro/perso",5.5664,104748
+2021-03,"Leadership",20.2803,381630
+2021-03,"Culture & valeurs",63.0500,1186462
+2021-03,"Opportunités professionnelles",36.7667,691869
+2021-04,"Rémunération & avantages",41.6721,879537
+2021-04,"Diversité",26.4338,557915
+2021-04,"Équilibre vie pro/perso",8.0558,170026
+2021-04,"Leadership",20.8662,440405
+2021-04,"Culture & valeurs",65.2088,1376307
+2021-04,"Opportunités professionnelles",39.0171,823502
+2021-05,"Rémunération & avantages",41.9572,885882
+2021-05,"Diversité",26.9899,569864
+2021-05,"Équilibre vie pro/perso",7.3419,155017
+2021-05,"Leadership",21.4863,453660
+2021-05,"Culture & valeurs",65.8743,1390865
+2021-05,"Opportunités professionnelles",39.1630,826885
+2021-06,"Rémunération & avantages",41.9806,963481
+2021-06,"Diversité",27.1464,623026
+2021-06,"Équilibre vie pro/perso",10.4321,239423
+2021-06,"Leadership",20.9797,481497
+2021-06,"Culture & valeurs",62.6246,1437273
+2021-06,"Opportunités professionnelles",39.5085,906744
+2021-07,"Rémunération & avantages",42.9243,1211830
+2021-07,"Diversité",27.6402,780332
+2021-07,"Équilibre vie pro/perso",10.4470,294938
+2021-07,"Leadership",21.9496,619676
+2021-07,"Culture & valeurs",64.2522,1813952
+2021-07,"Opportunités professionnelles",39.1212,1104462
+2021-08,"Rémunération & avantages",41.2719,990276
+2021-08,"Diversité",28.1936,676475
+2021-08,"Équilibre vie pro/perso",10.1506,243553
+2021-08,"Leadership",20.4689,491130
+2021-08,"Culture & valeurs",62.8396,1507770
+2021-08,"Opportunités professionnelles",38.7772,930418
+2021-09,"Rémunération & avantages",43.5612,1266701
+2021-09,"Diversité",28.7026,834633
+2021-09,"Équilibre vie pro/perso",10.9424,318191
+2021-09,"Leadership",20.5971,598934
+2021-09,"Culture & valeurs",63.8571,1856876
+2021-09,"Opportunités professionnelles",39.2922,1142564
+2021-10,"Rémunération & avantages",41.6121,1213067
+2021-10,"Diversité",27.7356,808541
+2021-10,"Équilibre vie pro/perso",10.0108,291832
+2021-10,"Leadership",22.9631,669416
+2021-10,"Culture & valeurs",67.1748,1958264
+2021-10,"Opportunités professionnelles",40.5013,1180685
+2021-11,"Rémunération & avantages",41.7613,861648
+2021-11,"Diversité",28.7387,592956
+2021-11,"Équilibre vie pro/perso",9.9917,206156
+2021-11,"Leadership",21.6731,447174
+2021-11,"Culture & valeurs",64.3187,1327066
+2021-11,"Opportunités professionnelles",39.0458,805620
+2021-12,"Rémunération & avantages",43.3340,1160752
+2021-12,"Diversité",28.5035,763501
+2021-12,"Équilibre vie pro/perso",9.5537,255908
+2021-12,"Leadership",22.1860,594277
+2021-12,"Culture & valeurs",67.2476,1801307
+2021-12,"Opportunités professionnelles",40.3407,1080574
+2022-01,"Rémunération & avantages",41.7331,1058333
+2022-01,"Diversité",30.0907,763088
+2022-01,"Équilibre vie pro/perso",9.8116,248819
+2022-01,"Leadership",22.7455,576816
+2022-01,"Culture & valeurs",66.6045,1689062
+2022-01,"Opportunités professionnelles",40.7919,1034466
+2022-02,"Rémunération & avantages",44.4227,1185999
+2022-02,"Diversité",28.8566,770414
+2022-02,"Équilibre vie pro/perso",8.0526,214989
+2022-02,"Leadership",22.3040,595472
+2022-02,"Culture & valeurs",67.3046,1796898
+2022-02,"Opportunités professionnelles",40.1166,1071034
+2022-03,"Rémunération & avantages",43.5766,1307828
+2022-03,"Diversité",30.7195,921960
+2022-03,"Équilibre vie pro/perso",7.3753,221348
+2022-03,"Leadership",20.8600,626054
+2022-03,"Culture & valeurs",66.6640,2000733
+2022-03,"Opportunités professionnelles",38.6052,1158626
+2022-04,"Rémunération & avantages",44.5722,1293870
+2022-04,"Diversité",32.5738,945575
+2022-04,"Équilibre vie pro/perso",8.3645,242809
+2022-04,"Leadership",21.9978,638566
+2022-04,"Culture & valeurs",70.9968,2060941
+2022-04,"Opportunités professionnelles",41.0359,1191217
+2022-05,"Rémunération & avantages",45.3292,1257630
+2022-05,"Diversité",29.3749,814988
+2022-05,"Équilibre vie pro/perso",7.3563,204095
+2022-05,"Leadership",19.5295,541834
+2022-05,"Culture & valeurs",64.9339,1801550
+2022-05,"Opportunités professionnelles",37.2103,1032377
+2022-06,"Rémunération & avantages",46.3046,1273749
+2022-06,"Diversité",30.4940,838832
+2022-06,"Équilibre vie pro/perso",8.0125,220408
+2022-06,"Leadership",19.7831,544196
+2022-06,"Culture & valeurs",65.6769,1806645
+2022-06,"Opportunités professionnelles",38.6423,1062974
+2022-07,"Rémunération & avantages",43.2062,1015361
+2022-07,"Diversité",29.8671,701887
+2022-07,"Équilibre vie pro/perso",8.8433,207821
+2022-07,"Leadership",18.1173,425764
+2022-07,"Culture & valeurs",64.8868,1524864
+2022-07,"Opportunités professionnelles",35.3265,830186
+2022-08,"Rémunération & avantages",42.9138,993308
+2022-08,"Diversité",29.2278,676525
+2022-08,"Équilibre vie pro/perso",9.1617,212061
+2022-08,"Leadership",17.8449,413048
+2022-08,"Culture & valeurs",64.9865,1504217
+2022-08,"Opportunités professionnelles",35.3192,817519
+2022-09,"Rémunération & avantages",44.1858,980984
+2022-09,"Diversité",30.0692,667576
+2022-09,"Équilibre vie pro/perso",8.3336,185017
+2022-09,"Leadership",20.0668,445509
+2022-09,"Culture & valeurs",66.2913,1471756
+2022-09,"Opportunités professionnelles",38.2362,848894
+2022-10,"Rémunération & avantages",43.0257,1076602
+2022-10,"Diversité",28.7088,718360
+2022-10,"Équilibre vie pro/perso",8.4610,211714
+2022-10,"Leadership",21.2900,532726
+2022-10,"Culture & valeurs",68.4895,1713766
+2022-10,"Opportunités professionnelles",39.6802,992890
+2022-11,"Rémunération & avantages",43.0853,982327
+2022-11,"Diversité",28.5611,651181
+2022-11,"Équilibre vie pro/perso",8.7238,198899
+2022-11,"Leadership",22.3938,510569
+2022-11,"Culture & valeurs",70.2084,1600725
+2022-11,"Opportunités professionnelles",40.9982,934743
+2022-12,"Rémunération & avantages",43.7558,988450
+2022-12,"Diversité",28.8843,652500
+2022-12,"Équilibre vie pro/perso",8.3980,189712
+2022-12,"Leadership",22.7732,514450
+2022-12,"Culture & valeurs",70.2788,1587608
+2022-12,"Opportunités professionnelles",41.2251,931281
+2023-01,"Rémunération & avantages",46.6987,1022143
+2023-01,"Diversité",30.4585,666676
+2023-01,"Équilibre vie pro/perso",8.1291,177929
+2023-01,"Leadership",23.9222,523610
+2023-01,"Culture & valeurs",71.0545,1555243
+2023-01,"Opportunités professionnelles",45.5385,996749
+2023-02,"Rémunération & avantages",45.2924,859266
+2023-02,"Diversité",30.5798,580146
+2023-02,"Équilibre vie pro/perso",8.3052,157562
+2023-02,"Leadership",24.2778,460587
+2023-02,"Culture & valeurs",70.5533,1338504
+2023-02,"Opportunités professionnelles",44.7357,848705
+2023-03,"Rémunération & avantages",46.9090,986029
+2023-03,"Diversité",31.4346,660756
+2023-03,"Équilibre vie pro/perso",8.2621,173670
+2023-03,"Leadership",23.1601,486826
+2023-03,"Culture & valeurs",70.0335,1472106
+2023-03,"Opportunités professionnelles",43.9135,923062
+2023-04,"Rémunération & avantages",47.5481,819313
+2023-04,"Diversité",33.6107,579154
+2023-04,"Équilibre vie pro/perso",8.5162,146745
+2023-04,"Leadership",22.9092,394754
+2023-04,"Culture & valeurs",69.2427,1193137
+2023-04,"Opportunités professionnelles",43.9127,756670
+2023-05,"Rémunération & avantages",46.7422,856206
+2023-05,"Diversité",33.2575,609199
+2023-05,"Équilibre vie pro/perso",8.8081,161343
+2023-05,"Leadership",23.8182,436293
+2023-05,"Culture & valeurs",69.3454,1270243
+2023-05,"Opportunités professionnelles",44.6559,817989
+2023-06,"Rémunération & avantages",47.1671,1033656
+2023-06,"Diversité",32.7572,717867
+2023-06,"Équilibre vie pro/perso",9.1261,199996
+2023-06,"Leadership",24.1788,529873
+2023-06,"Culture & valeurs",70.7042,1549467
+2023-06,"Opportunités professionnelles",45.3582,994016
+2023-07,"Rémunération & avantages",47.1289,949218
+2023-07,"Diversité",31.4646,633724
+2023-07,"Équilibre vie pro/perso",9.5441,192226
+2023-07,"Leadership",24.6656,496786
+2023-07,"Culture & valeurs",71.7675,1445459
+2023-07,"Opportunités professionnelles",45.3233,912850
+2023-08,"Rémunération & avantages",47.0545,892570
+2023-08,"Diversité",31.2105,592028
+2023-08,"Équilibre vie pro/perso",9.2613,175677
+2023-08,"Leadership",22.5744,428211
+2023-08,"Culture & valeurs",70.5029,1337359
+2023-08,"Opportunités professionnelles",43.8613,831999
+2023-09,"Rémunération & avantages",40.4681,861266
+2023-09,"Diversité",27.1991,578867
+2023-09,"Équilibre vie pro/perso",8.0277,170850
+2023-09,"Leadership",18.8359,400876
+2023-09,"Culture & valeurs",61.0937,1300232
+2023-09,"Opportunités professionnelles",37.7184,802745
+2023-10,"Rémunération & avantages",38.5344,724413
+2023-10,"Diversité",27.2897,513022
+2023-10,"Équilibre vie pro/perso",8.6131,161919
+2023-10,"Leadership",20.3230,382054
+2023-10,"Culture & valeurs",62.9577,1183550
+2023-10,"Opportunités professionnelles",39.2684,738212
+2023-11,"Rémunération & avantages",39.1920,674028
+2023-11,"Diversité",27.2560,468752
+2023-11,"Équilibre vie pro/perso",8.6081,148043
+2023-11,"Leadership",20.6812,355677
+2023-11,"Culture & valeurs",62.8677,1081204
+2023-11,"Opportunités professionnelles",39.8633,685573
+2023-12,"Rémunération & avantages",41.3825,711690
+2023-12,"Diversité",28.5414,490850
+2023-12,"Équilibre vie pro/perso",9.4968,163324
+2023-12,"Leadership",20.3245,349537
+2023-12,"Culture & valeurs",63.1970,1086852
+2023-12,"Opportunités professionnelles",40.5359,697130
+2024-01,"Rémunération & avantages",53.1437,851968
+2024-01,"Diversité",36.5139,585369
+2024-01,"Équilibre vie pro/perso",11.3013,181176
+2024-01,"Leadership",24.0812,386056
+2024-01,"Culture & valeurs",73.6918,1181383
+2024-01,"Opportunités professionnelles",45.9776,737086
+2024-02,"Rémunération & avantages",51.8137,727693
+2024-02,"Diversité",36.3536,510565
+2024-02,"Équilibre vie pro/perso",11.5817,162658
+2024-02,"Leadership",24.2550,340647
+2024-02,"Culture & valeurs",74.0090,1039413
+2024-02,"Opportunités professionnelles",46.1753,648505
+2024-03,"Rémunération & avantages",51.8395,689324
+2024-03,"Diversité",38.8695,516859
+2024-03,"Équilibre vie pro/perso",12.0165,159787
+2024-03,"Leadership",24.4099,324585
+2024-03,"Culture & valeurs",74.0177,984234
+2024-03,"Opportunités professionnelles",47.7125,634446
+2024-04,"Rémunération & avantages",52.5198,628661
+2024-04,"Diversité",40.9845,490584
+2024-04,"Équilibre vie pro/perso",12.1878,145888
+2024-04,"Leadership",25.0675,300058
+2024-04,"Culture & valeurs",74.1001,886977
+2024-04,"Opportunités professionnelles",48.9205,585578
+2024-05,"Rémunération & avantages",52.6326,556565
+2024-05,"Diversité",38.7923,410210
+2024-05,"Équilibre vie pro/perso",12.7643,134977
+2024-05,"Leadership",25.4300,268910
+2024-05,"Culture & valeurs",74.2414,785068
+2024-05,"Opportunités professionnelles",48.4351,512178
+2024-06,"Rémunération & avantages",42.5636,889722
+2024-06,"Diversité",31.6549,661693
+2024-06,"Équilibre vie pro/perso",10.0524,210129
+2024-06,"Leadership",20.3953,426330
+2024-06,"Culture & valeurs",63.3288,1323785
+2024-06,"Opportunités professionnelles",39.3874,823328
+2024-07,"Rémunération & avantages",46.9646,1300180
+2024-07,"Diversité",33.2575,920709
+2024-07,"Équilibre vie pro/perso",11.2474,311376
+2024-07,"Leadership",21.3665,591516
+2024-07,"Culture & valeurs",67.9684,1881657
+2024-07,"Opportunités professionnelles",42.1012,1165541
+2024-08,"Rémunération & avantages",45.9474,1162356
+2024-08,"Diversité",32.6859,826874
+2024-08,"Équilibre vie pro/perso",9.7866,247576
+2024-08,"Leadership",18.8005,475606
+2024-08,"Culture & valeurs",65.9716,1668921
+2024-08,"Opportunités professionnelles",39.1785,991121
+2024-09,"Rémunération & avantages",46.7193,1219641
+2024-09,"Diversité",32.6118,851356
+2024-09,"Équilibre vie pro/perso",10.7325,280180
+2024-09,"Leadership",20.0847,524325
+2024-09,"Culture & valeurs",67.2169,1754748
+2024-09,"Opportunités professionnelles",40.2437,1050591
+2024-10,"Rémunération & avantages",44.7786,1204973
+2024-10,"Diversité",32.6379,878270
+2024-10,"Équilibre vie pro/perso",10.3809,279346
+2024-10,"Leadership",21.2145,570872
+2024-10,"Culture & valeurs",66.7340,1795781
+2024-10,"Opportunités professionnelles",40.0194,1076904
+2024-11,"Rémunération & avantages",44.5845,1004019
+2024-11,"Diversité",34.4934,776772
+2024-11,"Équilibre vie pro/perso",10.6647,240164
+2024-11,"Leadership",19.2309,433069
+2024-11,"Culture & valeurs",65.1812,1467846
+2024-11,"Opportunités professionnelles",39.0724,879889
+2024-12,"Rémunération & avantages",44.6934,836661
+2024-12,"Diversité",36.6617,686307
+2024-12,"Équilibre vie pro/perso",9.6763,181141
+2024-12,"Leadership",19.3601,362422
+2024-12,"Culture & valeurs",65.3676,1223683
+2024-12,"Opportunités professionnelles",38.9488,729123
+2025-01,"Rémunération & avantages",42.8784,1039697
+2025-01,"Diversité",35.2385,854447
+2025-01,"Équilibre vie pro/perso",9.5695,232036
+2025-01,"Leadership",18.2559,442662
+2025-01,"Culture & valeurs",63.4791,1539212
+2025-01,"Opportunités professionnelles",36.9811,896700
+2025-02,"Rémunération & avantages",44.6885,925855
+2025-02,"Diversité",32.7129,677745
+2025-02,"Équilibre vie pro/perso",9.8254,203562
+2025-02,"Leadership",19.5280,404581
+2025-02,"Culture & valeurs",67.9659,1408117
+2025-02,"Opportunités professionnelles",40.1870,832594
+2025-03,"Rémunération & avantages",43.7525,1014853
+2025-03,"Diversité",32.5530,755077
+2025-03,"Équilibre vie pro/perso",10.0056,232082
+2025-03,"Leadership",20.1756,467980
+2025-03,"Culture & valeurs",68.3571,1585563
+2025-03,"Opportunités professionnelles",40.5742,941131
+2025-04,"Rémunération & avantages",43.7951,950851
+2025-04,"Diversité",32.6192,708207
+2025-04,"Équilibre vie pro/perso",10.3356,224401
+2025-04,"Leadership",19.7051,427824
+2025-04,"Culture & valeurs",67.6966,1469785
+2025-04,"Opportunités professionnelles",40.4348,877894
+2025-05,"Rémunération & avantages",44.8782,870829
+2025-05,"Diversité",31.3046,607442
+2025-05,"Équilibre vie pro/perso",11.1743,216829
+2025-05,"Leadership",19.4648,377701
+2025-05,"Culture & valeurs",69.4138,1346923
+2025-05,"Opportunités professionnelles",40.9139,793903
+2025-06,"Rémunération & avantages",47.6071,624694
+2025-06,"Diversité",33.7815,443277
+2025-06,"Équilibre vie pro/perso",12.4409,163248
+2025-06,"Leadership",21.3229,279796
+2025-06,"Culture & valeurs",70.9288,930719
+2025-06,"Opportunités professionnelles",42.9244,563249
+2025-07,"Rémunération & avantages",53.8448,577295
+2025-07,"Diversité",40.4241,433406
+2025-07,"Équilibre vie pro/perso",12.5332,134374
+2025-07,"Leadership",24.2340,259824
+2025-07,"Culture & valeurs",79.4790,852132
+2025-07,"Opportunités professionnelles",50.4471,540867
+2025-08,"Rémunération & avantages",53.4517,432288
+2025-08,"Diversité",38.3640,310267
+2025-08,"Équilibre vie pro/perso",12.4583,100756
+2025-08,"Leadership",21.9252,177319
+2025-08,"Culture & valeurs",75.8402,613354
+2025-08,"Opportunités professionnelles",46.5806,376718
+2025-09,"Rémunération & avantages",52.9500,531822
+2025-09,"Diversité",38.9278,390985
+2025-09,"Équilibre vie pro/perso",12.4611,125157
+2025-09,"Leadership",23.4270,235297
+2025-09,"Culture & valeurs",77.4759,778156
+2025-09,"Opportunités professionnelles",48.2206,484320
+2025-10,"Rémunération & avantages",52.6183,455046
+2025-10,"Diversité",37.8241,327105
+2025-10,"Équilibre vie pro/perso",12.8260,110920
+2025-10,"Leadership",25.2376,218256
+2025-10,"Culture & valeurs",78.6279,679979
+2025-10,"Opportunités professionnelles",49.8138,430793
