@@ -495,7 +495,8 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .carte-rc .cnc, .cnc { margin: 0; line-height: 1.3; }
 /* the card's facts that are not its zone (statut, selectivity, labels, demand, fees) are one line of small text, never a row of badges */
 .carte-rc .rc-tags { display: block; color: var(--muted); font-size: var(--fs-xs); line-height: 1.5; }
-.carte-rc .rc-tags .badge, .carte-rc .rc-tags .badge.statut, .carte-rc .rc-tags .badge.sel { display: inline; border: 0; background: none; padding: 0; margin: 0;
+/* as plain text the statut / sel badges read the page's tokens, never the coloured tiles' paper tokens (dark theme: axe A4) */
+.carte-rc .rc-tags .badge, .carte-rc .rc-tags .badge.statut, .carte-rc .rc-tags .badge.sel { --ink: inherit; --muted: inherit; display: inline; border: 0; background: none; padding: 0; margin: 0;
   font-size: var(--fs-xs); font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: 0; box-shadow: none; transform: none; white-space: normal; }
 .carte-rc .rc-tags .badge:not(:first-child)::before { content: " · "; white-space: pre; }
 .carte-rc .rc-tags .tip { vertical-align: middle; }
