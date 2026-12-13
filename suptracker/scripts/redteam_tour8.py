@@ -193,6 +193,8 @@ def tu5(c: Ctx):
         bad.append("Mes vœux's position (both views) has no note")
     if re.search(r"chance|probabilit|garanti", c.js[c.js.find("const POS_AMB"):c.js.find("const posAmb")], re.I):
         bad.append("a chance in the note")
+    if re.search(r"la plupart des candidats|d'où la zone", o[0] or ""):          # Codex: ambitieux has two causes, never name one
+        bad.append("the note names one cause of « ambitieux »")
     return not bad, f"problems {bad}"
 
 
@@ -325,6 +327,7 @@ def mutants(js: str):
     yield "TU4", "not printed", _mut(js, "${carteAppTool(f)}`}", "`}")
     yield "TU5", "every zone", _mut(js, '(zone === "ambitieux" ? `<div', '(zone ? `<div')
     yield "TU5", "card dropped", _mut(js, '${pos ? posAmb(carteZone(f)) : ""}', "")
+    yield "TU5", "one cause named", _mut(js, "la zone « ambitieux » tient compte de cette part et du taux d'accès", "la plupart des candidats ne sont pas classés assez haut, d'où la zone « ambitieux »")
     yield "TU6", "académie first", _mut(js, "    if (home && Number.isFinite(home.lat) && Number.isFinite(home.lon)) {\n      F.lieuTxt = `Ma ville",
                                         "    if (false) {\n      F.lieuTxt = `Ma ville")
     yield "TU7", "for everyone", _mut(js, '(isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml', "JURY_REO + grHtml")

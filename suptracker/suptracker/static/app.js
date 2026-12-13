@@ -2425,7 +2425,8 @@ function carteProfil(f, ctx) {
 // the admits' position for the profile (the zone's reading): folded in the card since sprint A4
 // audit 7 round 8 (Léa: « Vœu ambitieux » above « 57 % des admis avaient une moyenne plus basse que la vôtre » read as a
 // contradiction): beside an ambitious zone, one sentence says the share is among the ADMITS and the zone reads the candidates
-const POS_AMB = "parmi les admis, pas parmi les candidats : la plupart des candidats ne sont pas classés assez haut, d'où la zone « ambitieux »";
+// Codex (PR #215): « ambitieux » comes from a low access rate OR a low share of admits at or below the level (ZONE_RULES): never name one cause
+const POS_AMB = "parmi les admis, pas parmi les candidats : la zone « ambitieux » tient compte de cette part et du taux d'accès";
 const posAmb = (zone) => (zone === "ambitieux" ? `<div class="estim">${POS_AMB}</div>` : "");
 function cartePosLine(f, ctx) {
   if (f.stats === false || ctx.reo || !ctx.ok) return "";
