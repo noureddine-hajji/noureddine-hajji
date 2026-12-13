@@ -316,6 +316,16 @@ SOURCES = (
     # backtest T1-p, vintage material (owner upload, 2026-12-07): forecasts and exposure studies as they stood around the 2015
     # origin, and Eurostat's employment by age x ISCO-08 (pre-registration v1: a control of T2). Step 3a of v3 7 (2026-12-08):
     # Métiers 2022 Tableau B, Frey-Osborne's appendix and BMO 2015 are read into data/sources/epoque/ (robustesse_t1, red team TP).
+    # owner, 2026-12-13: an export of a dashboard of job offers mentioning AI (share and count per month 2019-01 to 2025-09, by
+    # sector, ROME sheet, employment zone, company size, skills); its producer and licence are to be confirmed with the owner
+    # before any figure is used. Candidate for pre-registration 27, section 5 (the adoption A of module 3.3).
+    {"key": "offres_ia_tableau_bord", "title": "Offres d'emploi qui mentionnent l'IA : part et nombre par mois (2019-2025), par secteur, métier ROME, zone d'emploi, taille d'entreprise et compétence (export déposé le 13 décembre 2026)",
+     "producer": "à confirmer (export d'un tableau de bord, déposé par le propriétaire)", "access": "owner_upload",
+     "file_glob": "*_2026-12-13.csv",
+     "granularity": "mois × type d'IA (générative, générale, vision, langage), France ; secteur NAF, fiche ROME, zone d'emploi, taille d'entreprise",
+     "keys": ("ROME", "NAF", "zone d'emploi"), "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
+     "role": "pré-enregistrement 27, section 5 : la part mensuelle des offres qui mentionnent l'IA (data/sources/epoque/offres_ia_share_2026-12-13.csv) est la série que le brief des modules 3.3 et 3.4 demande pour l'adoption A ; non utilisée tant que sa source et sa licence ne sont pas confirmées",
+     "licence": "à confirmer", "url": ""},
     {"key": "t1_previsions_2015", "title": "Prévision d'époque pour l'origine 2015 : France Stratégie et Dares, « Les métiers en 2022 » (avril 2015), créations nettes et postes à pourvoir par famille FAP-87",
      "producer": "France Stratégie et Dares", "access": "owner_upload",
      "file_glob": "*Les m*tiers en 2022*.pdf",
