@@ -1474,18 +1474,10 @@ function pickDoublette(g, dkey) {
   return { source: "autres", key: dkey, label: mine ? mine.label : dkey, taux: g.autres.taux, candidats: g.autres.candidats,
     n_doublettes: g.autres.n_doublettes, trend: g.autres.trend, estimation: true };
 }
-// per-formation estimate (owner's request): no open data crosses doublette x establishment, so this formation's bac général
-// ESTIMATED ACCESS (sprint A3, owner 2026-12-05: the access scale of the zones and of the report figures; the proposal rate
-// before, 11 points under them) is scaled by the doublette's ratio in its group (pooled), capped at 100: always an "estimation"
-function estimateDoublette(series, g, dkey) {
-  // the route figures of /api/formation (not a stage-2 row: redteam_scale S4 watches stage-2 field reads by name)
-  const p = pickDoublette(g, dkey), { bg } = series || {};
-  if (!p || !bg || bg.acces === null || bg.acces === undefined || p.taux === null || p.taux === undefined || !g.tous.taux) return null;
-  const r = p.taux / g.tous.taux;
-  const cap = (x) => (x === null || x === undefined ? null : Math.round(Math.min(100, x * r) * 10) / 10);
-  return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: p.source, label: p.label, fragile: !!bg.fragile,
-    estimation: true, trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.acces) })), mine: p.taux, tous: g.tous.taux };
-}
+// owner, 2026-12-13: the per-formation estimate « bac général access x the pair's NATIONAL ratio » is gone. Measured on 2025's
+// published pair lines it was no nearer than the bac général access alone (7 pairs of 8; rare pairs 9.7 points against 8.6)
+// while moving the figure by up to 20 points: with no published figure and no similar formations, the page shows the bac
+// général figure of the formation, named so. The group's national figures stay, as national figures.
 // owner's request (2026-11-10): where this formation's own report has no bac général table, the ratio comes from the verified
 // reports of its similar formations (same diploma, same mention), pooled over the reports that detail the doublette (twin of
 // semblables.estimate): this formation's bac général rate x (doublette / all bac général of the same reports), capped at 100
@@ -1573,11 +1565,7 @@ function doubletteCard(d, rp, sem, pr) {
     const g = d.groupe, dkey = profileDkey(prof), mine = pickDoublette(g, dkey);
     const row = (lab, x, color, extra = "", cls = "") => `<tr${cls}><td>${lab}${extra}</td><td class="num" data-label="Taux de proposition">${pct1(x.taux)}${rateBar(x.taux, color)}</td><td class="num" data-label="Candidats">${fmt(x.candidats)}</td></tr>`;
     const top = g.doublettes.filter((x) => !x.rare && x.key !== (mine && mine.source === "doublette" ? dkey : "")).slice(0, 5);
-    // the estimate is only shown when this formation's report gives no bac général figure
-    const est = own.hasBg || semEst ? null : fragileOff(estimateDoublette(d.series, g, dkey));
-    const estBlock = est ? `<div class="dbl-est"><p class="small"><strong>Vos deux spécialités dans cette formation : ${pct1(est.taux)}</strong> ${estimTag()}${rateBar(est.taux, "var(--voie-bg)")}</p>
-      <p class="muted small">Calcul : ${BASE_ACCES_BG} (${pct1(est.base)}${est.fragile ? ", peu de candidats" : ""}) × écart de ${est.source === "autres" ? "vos « Autres paires de spécialités »" : "vos deux spécialités"} dans le groupe au niveau national (${pct1(est.mine)} contre ${pct1(est.tous)} pour tous les bacheliers généraux). Aucune donnée publique ne donne les paires de spécialités établissement par établissement : ce chiffre suppose que l'écart national vaut aussi ici.</p></div>` : "";
-    dbl = `${estFold(estBlock)}<h4>Détail national du groupe</h4><p class="small">Groupe de formations du ministère : « <strong>${esc(g.label)}</strong> » · ${dblCampagnes(g)}</p>
+    dbl = `<h4>Détail national du groupe</h4><p class="small">Groupe de formations du ministère : « <strong>${esc(g.label)}</strong> » · ${dblCampagnes(g)}</p>
       <div class="scroll"><table class="stack"><tr class="stack-head"><th>Spécialités</th><th class="num">Taux de proposition</th><th class="num">Candidats</th></tr>
       ${mine ? row(`Vos spécialités : ${esc(mine.label)}`, mine, "var(--voie-bg)", mine.source === "autres" ? estimTag(`peu de candidats ont vos deux spécialités : chiffre des « Autres paires de spécialités » (${fmt(mine.n_doublettes)} paires de moins de ${DBL_SEUIL} candidats regroupées)`, true) : "", ' class="dbl-mine"') : ""}
       ${row("Tous les bacheliers généraux du groupe", g.tous, "var(--muted)")}
@@ -1862,7 +1850,7 @@ function doubletteCharts(d, years, sem, rps, part) {
     const mine = g ? pickDoublette(g, dk) : null;
     // the formation page's estimate, for the years the formation's own report does not cover
     const sEst = estimateSemblable(d.series, sem, dk);
-    const est = sEst || (g ? estimateDoublette(d.series, g, dk) : null);
+    const est = sEst;                                            // owner, 2026-12-13: no national-ratio estimate (no point those years)
     if (mine) lines.unshift({ name: mine.source === "autres" ? "Autres paires de spécialités, groupe national (estimation)" : `Vos spécialités : ${mine.label}, groupe national`, color: EVO.k2, dash: "6 4", values: at(mine.trend, "taux") });
     const estAt = est ? at(est.trend, "taux") : years.map(() => null);
     const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : estAt[i]));
@@ -1881,9 +1869,9 @@ function doubletteCharts(d, years, sem, rps, part) {
     const said = [
       pubYears.length ? `En ${yl(pubYears)} : chiffre du rapport public de la formation. C'est la part de ses candidats confirmés avec vos deux spécialités classés assez haut pour recevoir une proposition. Le rapport ne compte que les élèves de terminale en France.` : "",
       absentYears.length ? `En ${yl(absentYears)}, le rapport de la formation ne détaille pas votre paire ni ses « Autres paires » : pas de point cette année-là.` : "",
-      est && vals.some((v, i) => v != null && marks[i] === "est") ? `Les autres années : ${estimTag(sEst ? `taux d'accès estimé des bacheliers généraux de la formation × ce que donnent vos spécialités dans ${fmt(sEst.n_rapports)} rapports de formations semblables` : "taux d'accès estimé des bacheliers généraux de la formation × ce que donnent vos spécialités dans le groupe national")}.` : "",
+      est && vals.some((v, i) => v != null && marks[i] === "est") ? `Les autres années : ${estimTag(`taux d'accès estimé des bacheliers généraux de la formation × ce que donnent vos spécialités dans ${fmt(sEst.n_rapports)} rapports de formations semblables`)}.` : "",
     ].filter(Boolean).map((t) => `<p class="small">${t}</p>`).join("");
-    second = `<div class="card"><h2>Vos deux spécialités, année par année</h2><p class="small chart-cap">Cette formation : part des candidats avec vos deux spécialités classés assez haut pour recevoir une proposition.${g ? ` Le groupe «\u00a0${esc(g.label)}\u00a0» (national) : part de ceux qui ont reçu une proposition, une autre mesure.` : ""} Des résultats passés, pas une chance.</p>${lineLegend(lines)}${lineChart(years, lines, { cut: cutD })}
+    second = `<div class="card"><h2>Vos deux spécialités, année par année</h2><p class="small chart-cap">${!vals.some((v) => v != null) && g ? `Pas de chiffre de cette formation pour vos deux spécialités. Les courbes sont celles du groupe «\u00a0${esc(g.label)}\u00a0», toute la France : part de ceux qui ont reçu une proposition.` : `Cette formation : part des candidats avec vos deux spécialités classés assez haut pour recevoir une proposition.${g ? ` Le groupe «\u00a0${esc(g.label)}\u00a0» (national) : part de ceux qui ont reçu une proposition, une autre mesure.` : ""}`} Des résultats passés, pas une chance.</p>${lineLegend(lines)}${lineChart(years, lines, { cut: cutD })}
       ${cutD > 0 ? ruptureNote(years, RUPT_TAUX, "les estimations d'avant partent de l'ancien taux et ne se comparent pas aux chiffres suivants") : ""}${vals.some((v) => v != null) ? markKey(EVO.k1) : ""}${said ? `<details class="dip"><summary>Comment lire cette courbe</summary>${said}<p class="muted small">${DBL_CAVEAT}</p></details>` : `<p class="muted small">${DBL_CAVEAT}</p>`}</div>`;
   }
   const voies = `<div class="card"><h2>Taux de proposition par voie de bac (cette formation)</h2>${lineLegend(series)}${lineChart(years, series)}
@@ -2415,7 +2403,7 @@ function carteProfil(f, ctx) {
     const d = dblParts(ch);                   // the same figure as Mes vœux's « Vos deux spécialités » (dblFigure)
     // audit 7 round 9 (Léa): a figure that counts every bac général candidate (the fiche, the report's total) is named so,
     // never « Vos deux spécialités »; the figure and its source line are unchanged
-    return d ? { k: d.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k, ...d } : route();
+    return d ? { k: ["fiche", "rapport_bac", "route"].includes(d.source) ? "Votre bac général" : k, ...d } : route();
   }
   const pv = ch.voies ? pickVoie(ch.voies, ctx.serie, ctx.prof.voie || null) : null;
   if (!ligneForte(pv) && ch.fiche) return { k, v: pct1(ch.fiche.taux), kind: "publie", src: `<div class="estim">${ficheSrc(ch.fiche, ctx.serie)}</div>` };
@@ -3202,8 +3190,6 @@ function profileRate(d, prof) {
     // audit 7 round 8 (Léa: « Vos deux spécialités : 0 % » on a DE with ONE bac général candidate): an estimate that starts from
     // fewer than DBL_SEUIL bac général candidates is not printed (its base is no rate); the route's figure says the counts
     if (sem && estAt(sem) !== null && !sem.fragile) return { kind: "estimation", taux: estAt(sem), what: sem.label, source: "semblables", n_rapports: sem.n_rapports };
-    const nat = dbl && dbl.status === "ok" ? estimateDoublette(series, dbl.groupe, dkey) : null;
-    if (nat && estAt(nat) !== null && !nat.fragile) return { kind: "estimation", taux: estAt(nat), what: nat.source === "autres" ? "vos deux spécialités, « Autres paires de spécialités »" : nat.label, source: "national" };
     return route();
   }
   const v = pickVoie(rp, serie, prof.voie || null);
@@ -3216,14 +3202,12 @@ function profileRate(d, prof) {
 const PR_SOURCE = {
   rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}${pr.recoupe ? "" : ", pas encore recoupé"} · ${fmt(pr.en_position)} sur ${fmt(pr.confirmes)} candidats`,
   semblables: (pr) => estimTag(`rapports de ${fmt(pr.n_rapports)} formations semblables`, false, true),
-  national: () => estimTag("écart national de vos deux spécialités", false, true),
   voie: (pr) => `${estimTag("taux d'accès officiel de cette formation, ajusté à votre bac", false, true)}${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}`,
   rapport_bac: (pr) => `publié · rapport du jury ${esc(pr.session)} · tous les candidats de votre bac${Number.isFinite(pr.confirmes) ? ` (${fmt(pr.confirmes)} confirmés${pr.fragile ? ", peu de candidats" : ""})` : ""}`,
   fiche: (pr) => ficheSrc(pr, pr.serie),
 };
 // sprint A3: every profile figure is on the access scale (classés assez haut pour recevoir une proposition, phase principale)
-const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition", semblables: "classés assez haut pour recevoir une proposition",
-  national: "classés assez haut pour recevoir une proposition", voie: "classés assez haut pour recevoir une proposition",
+const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition", semblables: "classés assez haut pour recevoir une proposition", voie: "classés assez haut pour recevoir une proposition",
   rapport_bac: "classés assez haut pour recevoir une proposition", fiche: "classés assez haut pour recevoir une proposition" };
 // owner, 2026-11-18: the profile's figure is the second half of ONE access cell (accesTile), beside the official rate
 function profileRateTile(pr, extra = "", short = false) {
@@ -6359,13 +6343,16 @@ function dblParts(v) {
   if (v.rapport_bac) return { v: pct1(v.rapport_bac.taux), kind: "publie", source: "rapport_bac", src: `<div class="estim">publié · rapport du jury · tous les candidats de votre bac${isNum(v.rapport_bac.n) ? ` (${fmt(v.rapport_bac.n)} confirmés)` : ""}</div>` };
   // audit 7 round 8: never an estimate from fewer than DBL_SEUIL bac général candidates (profileRate's rule): the route says it
   if (v.semblable && !v.semblable.fragile) return { v: pct1(v.semblable.taux), kind: "estimation", src: estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true) };
-  if (v.doublette && v.doublette.formation && !v.doublette.formation.fragile) return { v: pct1(v.doublette.formation.taux), kind: "estimation", src: estimTag(`groupe national ${pct1(v.doublette.taux)}${v.doublette.source === "autres" ? " (autres paires de spécialités)" : ""}`, true) };
-  // the group's national figure alone is not this formation's (L'essentiel then reads the bac's route): none here
-  return null;
+  // owner, 2026-12-13: no estimate from the pair's national ratio; the formation's bac général figure, named so (the search
+  // card's and L'essentiel's route figure: the route's estimated access of the latest campaign, voeux.figures `route`)
+  const r = v.route;
+  if (!r || !isNum(r.acces)) return null;
+  if ((r.acces === 0 || r.taux === 0) && isNum(r.candidats) && r.candidats > 0) return { v: "aucune proposition", source: "route", src: `<div class="estim">${esc(zeroPublieTxt(r.candidats, null))}</div>` };
+  return { v: pct1(r.acces), kind: "estimation", source: "route", src: estimTag(`taux d'accès officiel de cette formation, ajusté à votre bac général : pas de chiffre pour vos deux spécialités${(r.candidats || 0) < DBL_SEUIL ? ` · peu de candidats (${fmt(r.candidats || 0)})` : ""}`, true) };
 }
 function dblFigure(v) {
   const p = dblParts(v);
-  return p ? `${p.v}${p.src}` : v.doublette ? '—<div class="estim">pas d\'estimation pour cette formation</div>' : "—";
+  return p ? `${p.v}${p.src}` : "—";
 }
 // ... and of the student's line in the report for bac techno / pro
 function voieFigure(r, prof) {
@@ -6481,7 +6468,7 @@ async function viewVoeux() {
     <div class="scroll"><table class="stack vx-table"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">Taux d'accès officiel ${d.session}</th><th class="num">${posHead}</th><th class="num">Places ${d.session}</th>${serie === "bg" ? '<th class="num">Vos deux spécialités (cette formation)</th>' : '<th class="num">Pour votre bac (cette formation)</th>'}<th><span class="sr-only">Actions</span></th></tr>
     ${rows}</table></div>
     ${phone ? '<p class="muted small">Parts d\'admis des campagnes passées, pas des chances d\'admission. Vérifiez chaque fiche Parcoursup.</p><details class="vx-notes"><summary class="small">À savoir sur ces chiffres et sur votre liste</summary>' : ""}
-    <p class="muted small">Parts d'admis des campagnes ${yearsSpan()}, pas des chances d'admission. Taux d'accès officiel de la dernière campagne, tous candidats. Vérifiez chaque fiche Parcoursup.${serie === "bg" ? " Vos deux spécialités : le rapport public de la formation quand il les détaille ; sinon une estimation (son taux d'accès estimé des bacheliers généraux × l'écart de vos deux spécialités dans les rapports des formations semblables, ou à défaut dans son groupe au niveau national)." : " Pour votre bac : la part des candidats de votre série et spécialités (ou de votre spécialité de bac pro) ayant confirmé ce vœu qui ont été classés assez haut pour recevoir une proposition, d'après le rapport public de la formation (seuls les candidats scolarisés en terminale en France y figurent) ; sans rapport, une estimation : le taux d'accès officiel × le taux de proposition de votre série / celui de tous les candidats. Jamais les deux à la fois."}</p>
+    <p class="muted small">Parts d'admis des campagnes ${yearsSpan()}, pas des chances d'admission. Taux d'accès officiel de la dernière campagne, tous candidats. Vérifiez chaque fiche Parcoursup.${serie === "bg" ? " Vos deux spécialités : le rapport public de la formation quand il les détaille ; sinon une estimation (son taux d'accès estimé des bacheliers généraux × l'écart de vos deux spécialités dans les rapports des formations semblables) ; à défaut, le chiffre de tout votre bac général, nommé ainsi." : " Pour votre bac : la part des candidats de votre série et spécialités (ou de votre spécialité de bac pro) ayant confirmé ce vœu qui ont été classés assez haut pour recevoir une proposition, d'après le rapport public de la formation (seuls les candidats scolarisés en terminale en France y figurent) ; sans rapport, une estimation : le taux d'accès officiel × le taux de proposition de votre série / celui de tous les candidats. Jamais les deux à la fois."}</p>
     <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie les codes des formations et votre profil, comme « Où je me situe », sauf votre moyenne : elle reste dans ce navigateur, qui la place lui-même dans votre mention ; rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation il s'agit, qu'un vœu a été ajouté et, une fois par jour, si votre liste compte au moins un vœu de sécurité solide (oui ou non) (mesure d'audience par un pseudonyme qui change chaque jour, sans cookie, désactivée si votre navigateur demande de ne pas être suivi).</p>${howto}${phone ? "</details>" : ""}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${juryListeCard(d.voeux)}${robVoeuxCard(d.voeux, (v) => (v.status === "ok" ? zoneBadgeOf(v) : "—"))}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
   if (L.messages.some((m) => m.code === "aucune_securite")) {
     // audit PR 5: right under the « aucune sécurité » alert (it was below the whole list, out of sight on a phone)
@@ -8516,7 +8503,8 @@ function upFig(v, prof, reo) {
   if (v.status !== "ok") return "—";
   if (prof.serie === "bg") {
     const p = dblParts(v);
-    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : `${p.v}${tag(p.kind, p.source === "fiche" ? "fiche Parcoursup" : "rapport public")}`;
+    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : p.source === "route" ? `${p.v}${p.kind === "estimation" ? estimTag("", true, true) : ""}<div class="muted small">votre bac général</div>`   // Codex, PR #220: the whole bac's figure is named, estimate or not
+      : `${p.v}${tag(p.kind, p.source === "fiche" ? "fiche Parcoursup" : "rapport public")}`;
   }
   if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}${tag("publie", "fiche Parcoursup")}`;
   if (!v.rapport && v.rapport_bac) return `${pct1(v.rapport_bac.taux)}${tag("publie", "rapport public")}`;

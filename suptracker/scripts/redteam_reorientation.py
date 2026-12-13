@@ -622,7 +622,7 @@ def e5(c: Ctx):
 def e6(c: Ctx):
     js = c.js
     # sprint R2: the summary's "Pour votre profil" tile and the page's own helpers it calls
-    r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
+    r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
                                        "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "PR_SOURCE", "PR_COUNTS", "ZERO_RARE", "zeroPublieTxt", "profileRateTile",
                                        "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "accesTile", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile"))
     pre = r2 + page_prog(c)

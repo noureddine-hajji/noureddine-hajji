@@ -3,7 +3,7 @@
     python scripts/redteam_tauxprofil.py [--db data/suptracker.duckdb] [--real] [--browser]
 
   Z1 reference (Node vs Python): for formations of every kind (own report with a bac général table, a bac techno or bac pro
-     table, similar formations only, national group only, nothing) and profiles of every kind (a detailed doublette, a doublette
+     table, similar formations only, national group only (the route since 2026-12-13), nothing) and profiles of every kind (a detailed doublette, a doublette
      in the "Autres doublettes" line, a rare one, bac techno / pro lines, "autre", an unknown route), the page's profileRate gives
      the figure re-derived in Python from the modules' own twins (rapports.pick, semblables.estimate, doublettes.estimate,
      voies.pick_voie) in the published-first order: same kind, same source, same rate
@@ -166,7 +166,7 @@ def build_cases(con, per_kind: int = 6) -> list[tuple[dict, dict]]:
                 AND s.filiere = fy.fil_lib_voe_acc)
             AND NOT EXISTS (SELECT 1 FROM core.rapport_doublette r WHERE r.cod_aff_form = fy.cod_aff_form AND r.bac = 'bg')
             ORDER BY hash(fy.cod_aff_form) LIMIT ?""", [latest, per_kind]).fetchall()]
-    # no own bac général table: similar formations or the national group, or nothing
+    # no own bac général table: similar formations, else the route (no national-ratio estimate since 2026-12-13)
     picks += [c for (c,) in con.execute(f"""SELECT cod_aff_form FROM core.formation_year fy WHERE session = ?
         {"AND NOT EXISTS (SELECT 1 FROM core.rapport_doublette r WHERE r.cod_aff_form = fy.cod_aff_form AND r.bac = 'bg')" if has("core.rapport_doublette") else ""}
         ORDER BY hash(cod_aff_form) LIMIT ?""", [latest, per_kind * 4]).fetchall()]
@@ -288,9 +288,7 @@ def reference(d: dict, p: dict) -> dict:
         e = SB.estimate(series.get("bg"), sem, dkey)
         if est_at(e) is not None and not e.get("fragile"):
             return {"kind": "estimation", "source": "semblables", "taux": est_at(e)}
-        e = DB.estimate(series.get("bg"), dbl.get("groupe"), dkey) if dbl and dbl.get("status") == "ok" else None
-        if est_at(e) is not None and not e.get("fragile"):
-            return {"kind": "estimation", "source": "national", "taux": est_at(e)}
+        # owner, 2026-12-13: no estimate from the pair's national ratio: the route's figure
         return route()
     v = VO.pick_voie(rp, p["serie"], p.get("voie"))
     if not strong(v) and fiche():
@@ -358,8 +356,6 @@ def z1(c: Ctx):
     need = {("bg", "publie", "rapport"), ("bg", "estimation", "semblables"), ("bt", "publie", "rapport"), ("bp", "publie", "rapport"),
             ("bt", "serie", "voie"), ("bp", "serie", "voie")}
     need |= {("bg", "publie", "fiche"), ("bt", "publie", "fiche"), ("bp", "publie", "fiche")}      # PR 2
-    if c.real:                                   # the real warehouse also has the national estimate
-        need |= {("bg", "estimation", "national")}
     missing = need - set(kinds)
     ok = not bad and not missing and len(cases) >= 20 and olds >= 5
     return ok, f"{len(cases)} cases ({olds} on older pages); kinds {dict(sorted(kinds.items(), key=str))}; uncovered {sorted(missing)}; {len(bad)} differences {bad[:2]}"
@@ -422,7 +418,6 @@ out.incomplet = profileRateTile({ kind: "incomplet" });
 out.pub = profileRateTile({ kind: "publie", taux: 89.84, what: `votre bac, ligne « ${H} »`, source: "rapport", session: 2025, recoupe: true, en_position: 7, confirmes: 9 });
 out.pending = profileRateTile({ kind: "publie", taux: 50, what: "x", source: "rapport", session: 2026, recoupe: false, en_position: 1, confirmes: 2 });
 out.sem = profileRateTile({ kind: "estimation", taux: 42, what: H, source: "semblables", n_rapports: 7 });
-out.nat = profileRateTile({ kind: "estimation", taux: 42, what: "Mathématiques, SES", source: "national" });
 out.ser = profileRateTile({ kind: "serie", taux: 30, what: "Bac technologique", source: "voie", fragile: true, candidats: 12 });
 out.serOk = profileRateTile({ kind: "serie", taux: 30, what: "Bac technologique", source: "voie", fragile: false, candidats: 120 });
 out.no = profileRateTile({ kind: "aucun", what: H, why: H });
@@ -452,11 +447,11 @@ def tile_ok(js: str):
     # Codex (PR 22): a jury report's rate counts candidates ranked high enough for an offer; the other sources count offers
     if "classés assez haut pour recevoir une proposition" not in o["pub"] or "ont reçu une proposition" in o["pub"] \
             or not all("classés assez haut pour recevoir une proposition" in o[k] and "ont reçu une proposition" not in o[k]
-                       for k in ("sem", "nat", "ser")):   # sprint A3: every estimate starts from the access rate, the same count
-        bad.append(("what the figure counts, by source", o["pub"][:120], o["nat"][:120]))
+                       for k in ("sem", "ser")):   # sprint A3: every estimate starts from the access rate, the same count
+        bad.append(("what the figure counts, by source", o["pub"][:120], o["sem"][:120]))
     if "pas encore recoupé" not in o["pending"]:
         bad.append("report not cross-checked yet, not said")
-    if not ("estimation" in o["sem"] and "7 formations semblables" in o["sem"] and "estimation" in o["nat"] and "national" in o["nat"]):
+    if not ("estimation" in o["sem"] and "7 formations semblables" in o["sem"] and "écart national de vos deux spécialités" not in js and "national:" not in js.split("const PR_SOURCE = {")[1].split("};")[0]):
         bad.append("estimate basis not said")
     if not ("taux d'accès officiel de cette formation, ajusté à votre bac" in o["ser"] and "peu de candidats (12)" in o["ser"]
             and "peu de candidats" not in o["serOk"] and "publié ·" not in o["ser"] and "estim-tag" in o["ser"]
@@ -538,8 +533,8 @@ def z4(c: Ctx):
     # review: the figure is the card's, for the page's own campaign; never the latest campaign's Plan B estimate
     if "target" in pr or "planb" in pr.lower() or "fillProfileTile" in js:
         bad.append("the tile reads Plan B (another campaign, a figure the card does not show)")
-    order = [pr.find(x) for x in ("ownHasBg(rp)", "estimateSemblable(", "estimateDoublette(", "return route();")]
-    if -1 in order or order != sorted(order) or "pickVoie(rp, serie, prof.voie || null)" not in pr:
+    order = [pr.find(x) for x in ("ownHasBg(rp)", "estimateSemblable(", "return route();")]
+    if -1 in order or order != sorted(order) or "estimateDoublette" in js or "pickVoie(rp, serie, prof.voie || null)" not in pr:
         bad.append(("the published-first order", order))
     if ".sum-grid:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }" not in c.css \
             or ".sum-grid > :nth-child(5):last-child { grid-column: span 2; }" not in c.css:
@@ -635,7 +630,7 @@ def z5(c: Ctx):
 MUTANTS = [
     ("estimate before the published figure", "    if (ownHasBg(rp)) {\n      const x = pickRapport(rp, dkey);",
      "    if (false) {\n      const x = pickRapport(rp, dkey);", ("z1", "z2")),
-    ("national before similar formations", "    const sem = estimateSemblable(series, d.semblables, dkey);",
+    ("similar formations skipped", "    const sem = estimateSemblable(series, d.semblables, dkey);",
      "    const sem = null;", ("z1", "z2")),
     ("bac techno line ignored", "  const v = pickVoie(rp, serie, prof.voie || null);", "  const v = null;", ("z1", "z2")),
     ("route row of another bac", "    const v = series && series[serie] && at(series[serie].trend);", "    const v = series && series.bg && at(series.bg.trend);", ("z1", "z2")),
@@ -657,8 +652,8 @@ MUTANTS = [
     ("few candidates not said", '${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}', "", ("z3",)),
     ("profile figure out of the access cell", '    : profileRateTile(pr, duo ? offLine : "", duo);\n  const why', "    : \"\";\n  const why", ("z3", "z4")),
     ("official rate dropped from the profile's bubble", '    : profileRateTile(pr, duo ? offLine : "", duo);', '    : profileRateTile(pr, "", duo);', ("z3",)),
-    ("chance wording", 'national: () => estimTag("écart national de vos deux spécialités", false, true),',
-     'national: () => "vos chances d\'être admis",', ("z3", "z4")),
+    ("chance wording", 'semblables: (pr) => estimTag(`rapports de ${fmt(pr.n_rapports)} formations semblables`, false, true),',
+     'semblables: (pr) => "vos chances d\'être admis",', ("z3", "z4")),
     ("raw profile read", "  const pr = profileRate(d, bacProfile());", "  const pr = profileRate(d, prof);", ("z4",)),
 ]
 

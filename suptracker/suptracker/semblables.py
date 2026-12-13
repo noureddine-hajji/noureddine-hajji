@@ -12,7 +12,7 @@ What is computed, from PUBLISHED counts only:
     over P_k; "all bac général" = every row of the same P_k (same reports in the numerator and the denominator). Shown when
     |P_k| >= MIN_REPORTS and the pooled confirmed >= MIN_CANDIDATS.
     The figure for THIS formation is an ESTIMATION: its published bac général proposal rate x (pooled k / pooled all), capped
-    at 100. It is the same method as the national group estimate (doublettes.estimate), with the ratio measured in the reports
+    at 100. It is the method of the former national group estimate (removed 2026-12-13), with the ratio measured in the reports
     of formations of the same diploma and mention instead of the national group. Never a chance.
   * Jury expectations. Per standard Parcoursup field (5 fields, printed labels mapped by fixed keywords), the number of similar
     reports at each published importance (the field's highest importance in that report); the specialties the reports say they
@@ -192,7 +192,7 @@ def pick(sem: dict | None, dkey: str | None) -> dict | None:
 def estimate(series_bg: dict | None, sem: dict | None, dkey: str | None) -> dict | None:
     """This formation's bac général ESTIMATED ACCESS (sprint A3: the access scale, journey.series_access_sql; its proposal rate
     before) x (doublette / all bac général) in the similar reports, capped at 100 (Python twin of the page's estimateSemblable;
-    same shape as doublettes.estimate)."""
+    same shape as the former doublettes.estimate)."""
     x = pick(sem, dkey)
     if not x or not series_bg or series_bg.get("acces") is None or not x["tous_taux"] or x["taux"] is None:
         return None

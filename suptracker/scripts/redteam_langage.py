@@ -69,7 +69,7 @@ PY_TEXT = ["voeux.py", "planb.py", "journey.py", "reorientation.py", "voies.py",
            "seo.py", "semblables.py", "rapports.py", "carte.py", "filtres.py", "admis.py", "appel.py", "selectivite.py", "observatoire.py", "tension.py"]
 CODE_STRING = re.compile(r"\b(?:SELECT|CREATE|INSERT|FROM|WHERE|JOIN)\b|^[\w.:/-]*$")
 # every renderer of a computed figure, with its number of computed figures (each one labelled by estimTag)
-ESTIMATE_RENDERERS = {"doubletteCard": 3, "cartePosFigure": 1, "PR_SOURCE": 2, "stage1Matrix": 1, "vxVoieFigure": 1,
+ESTIMATE_RENDERERS = {"doubletteCard": 2, "cartePosFigure": 1, "PR_SOURCE": 2, "stage1Matrix": 1, "vxVoieFigure": 1,
                       "viewParcours": 1, "dblParts": 2, "reoParts": 1, "carteProfil": 1, "tensionCard": 1, "distanceText": 1, "apprentiInsertionCard": 1, "aidesCard": 1}
 NEXT_PAGES = {"formation": ("viewFormation",), "parcours": ("viewParcours",), "voeux": ("viewVoeux", "viewVoeuxReo"),
               "reorientation": ("viewReorientation",), "metier": ("viewMetier",), "premiere": ("viewPremiere",),
@@ -558,7 +558,8 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
         (missed.append(name) if not bad else None)
         caught += bool(bad)
 
-    js_mut("a raw estimation badge", "${pct1(est.taux)}</strong> ${estimTag()}", '${pct1(est.taux)}</strong> <span class="estim">estimation</span>', {"LA2"})
+    js_mut("a raw estimation badge", "${pct1(semEst.taux)}</strong> ${estimTag(`à partir de ${fmt(semEst.n_rapports)} rapports de formations semblables`)}",
+           '${pct1(semEst.taux)}</strong> <span class="estim">estimation</span>', {"LA2"})
     js_mut("estimTag without its explanation", 'const tipBtn = plain ? "" : `<button', 'const tipBtn = true ? "" : `<button', {"LA2"})
     js_mut("explanation says nothing of officialness", "Ce n'est pas un chiffre officiel, ni une chance d'admission.", "C'est un repère.", {"LA2"})
     js_mut("a renderer drops the label", 'src: estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true) }',
