@@ -8503,7 +8503,8 @@ function upFig(v, prof, reo) {
   if (v.status !== "ok") return "—";
   if (prof.serie === "bg") {
     const p = dblParts(v);
-    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : `${p.v}${tag(p.kind, p.source === "fiche" ? "fiche Parcoursup" : p.source === "route" ? "votre bac général" : "rapport public")}`;
+    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : p.source === "route" ? `${p.v}${p.kind === "estimation" ? estimTag("", true, true) : ""}<div class="muted small">votre bac général</div>`   // Codex, PR #220: the whole bac's figure is named, estimate or not
+      : `${p.v}${tag(p.kind, p.source === "fiche" ? "fiche Parcoursup" : "rapport public")}`;
   }
   if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}${tag("publie", "fiche Parcoursup")}`;
   if (!v.rapport && v.rapport_bac) return `${pct1(v.rapport_bac.taux)}${tag("publie", "rapport public")}`;
