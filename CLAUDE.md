@@ -201,8 +201,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **Gateways (sprint 7).**
   - Reorientation rates are shares of L1 ENTRANTS; the published destinations are not exhaustive: never compute a
     remainder. Masked below 100 entrants. Link through B1's (university, discipline).
-  - MonMaster (2024-2025; 2023 has another layout): applications summed over programmes are vœux, admits are people;
-    never show a proposals / applications ratio. MEEF masters are kept apart; mixed droit-éco or theology get no discipline.
+  - MonMaster (2024-2026, owner 2026-12-13: 2026 served; 2023 has another layout): applications summed over programmes are vœux, admits are people;
+    never show a proposals / applications ratio. MEEF masters are kept apart (2026's « Masters enseignement (M2E et MEEF) » too, `passerelles.MEEF_LABELS`); mixed droit-éco or theology get no discipline.
 - **Insertion (sprint 8).**
   - Inserjeunes (BTS, lycées and CFA, "cumul 2023-2024"): continuing + employed 6 months + other = 100; employment rates are
     among the LEAVERS. A BTS links to its OWN establishment (UAI) and normalised label; options are shown apart, never averaged;
