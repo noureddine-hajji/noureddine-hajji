@@ -49,6 +49,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 
 from suptracker import carte as CA  # noqa: E402
@@ -528,7 +529,7 @@ def in7(c: Ctx):
     bad = []
     if "redteam_interets" not in (ROOT / "README.md").read_text(encoding="utf-8"):
         bad.append("README")
-    if "redteam_interets" not in (ROOT.parent / "CLAUDE.md").read_text(encoding="utf-8"):
+    if "redteam_interets" not in memoire.texte():
         bad.append("CLAUDE.md")
     if not (ROOT / "tests" / "test_interets.py").exists():
         bad.append("tests/test_interets.py")

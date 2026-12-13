@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 import redteam_securite_large as SL  # noqa: E402  (the module loader, the node harness and the oracle's journey)
 import redteam_zone_paire as ZP  # noqa: E402  (the pair line's own oracle)
@@ -403,7 +404,7 @@ process.stdout.write(JSON.stringify([
         bad.append(f"spots {missing}")
     if "Les zones lues sur le taux pour votre profil" not in (ROOT / "README.md").read_text():
         bad.append("README")
-    if "PR 3 (done, owner validated" not in (REPO / "CLAUDE.md").read_text():
+    if "PR 3 (done, owner validated" not in memoire.texte():
         bad.append("CLAUDE.md")
     dur = json.loads((ROOT / "tests" / "durations.json").read_text())
     if "tests/test_zone_profil.py" not in dur or not (ROOT / "tests" / "test_zone_profil.py").exists():

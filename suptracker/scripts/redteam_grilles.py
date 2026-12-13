@@ -62,6 +62,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 PAGES = ROOT / "data" / "rapports" / "live" / "fiches_live"
 FICHES = ROOT / "data" / "fiches"
 FIELDS = ("Résultats scolaires", "Méthodes de travail", "Savoir-être", "Motivation", "Engagement et activités")
@@ -640,7 +641,7 @@ def gr8(c: Ctx):
     readme = (ROOT / "README.md").read_text()
     if "redteam_grilles.py" not in readme or "## The evaluation grids of the Parcoursup fiches" not in readme:
         bad.append("README")
-    if "redteam_grilles.py" not in (REPO / "CLAUDE.md").read_text():
+    if "redteam_grilles.py" not in memoire.texte():
         bad.append("CLAUDE.md")
     dur = json.loads((ROOT / "tests" / "durations.json").read_text())
     if "tests/test_grilles.py" not in dur and "test_grilles.py" not in dur:

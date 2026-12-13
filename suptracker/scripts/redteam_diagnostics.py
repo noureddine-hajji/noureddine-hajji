@@ -49,6 +49,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 from suptracker import robustesse as RJ  # noqa: E402
 from suptracker import robustesse_formation as RF  # noqa: E402
@@ -234,7 +235,7 @@ def dg1(c: Ctx):
         bad.append(f"perturbations without a label on the method page: {sorted(got - set(c.MR.PERT))}")
     if set(c.MR.PERT) - got:
         bad.append(f"labels for perturbations the module no longer runs: {sorted(set(c.MR.PERT) - got)}")
-    readme, claude = (ROOT / "README.md").read_text(), (ROOT.parent / "CLAUDE.md").read_text()
+    readme, claude = (ROOT / "README.md").read_text(), memoire.texte()
     if "redteam_diagnostics" not in readme or "Robustesse 2035: diagnostics and stability of the current model" not in readme:
         bad.append("README section missing")
     if "robustesse_diagnostics" not in claude or "SHADOW" not in claude:
@@ -662,7 +663,7 @@ def dg10(c: Ctx):
         bad.append("the Felten register entry does not say it is read by ranks")
     if set(c.RI.INDICES) != set(c.RI.LABELS) or set(c.RI.INDICES) != {"oit", "ocde", "eloundou", "felten", "lift"}:
         bad.append("indices and labels differ")
-    readme, claude = (ROOT / "README.md").read_text(), (ROOT.parent / "CLAUDE.md").read_text()
+    readme, claude = (ROOT / "README.md").read_text(), memoire.texte()
     if "robustesse_indices" not in readme or "robustesse_indices" not in claude:
         bad.append("README or CLAUDE.md does not describe robustesse_indices")
     return not bad, f"{bad[:3]}"

@@ -40,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 import redteam_robustesse as RB  # noqa: E402
 
@@ -80,7 +81,7 @@ class Ctx:
                     for k in ("apres_juin", "calendrier", "api", "cache", "analytics", "aides")}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
         self.readme = (ROOT / "README.md").read_text()
-        self.claude = (REPO / "CLAUDE.md").read_text()
+        self.claude = memoire.texte()
         self.durations = (ROOT / "tests" / "durations.json").read_text()
 
     def mod(self, k):

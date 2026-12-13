@@ -50,6 +50,7 @@ import nodefile  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 STATIC = ROOT / "suptracker" / "static"
 CHECKS = []
 
@@ -517,7 +518,7 @@ def uc10(c: Ctx):
         bad.append("CI duration")
     if "## One figure per question, kept in percent (lot 1, PR 11" not in (ROOT / "README.md").read_text():
         bad.append("README section")
-    if "**One figure per question, in percent (lot 1, PR 11" not in (ROOT.parent / "CLAUDE.md").read_text():
+    if "**One figure per question, in percent (lot 1, PR 11" not in memoire.texte():
         bad.append("CLAUDE.md rule")
     if '"unchiffre": ("UC8",)' not in (ROOT / "scripts" / "browser_nightly.py").read_text():
         bad.append("nightly suite")

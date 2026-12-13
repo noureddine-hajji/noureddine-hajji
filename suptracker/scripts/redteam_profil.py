@@ -40,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 SAMPLES = ROOT / "data" / "fiches" / "profil" / "echantillon"
 STORE = ROOT / "data" / "fiches" / "profil"
@@ -579,7 +580,7 @@ def pr6(c):
 def pr7(c):
     bad = []
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = memoire.texte()
     if "redteam_profil.py" not in readme or "selon mon profil" not in readme:
         bad.append("README")
     if "redteam_profil.py" not in claude or "PR1-PR7" not in claude:

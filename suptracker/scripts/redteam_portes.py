@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 
 import nodefile  # noqa: E402
@@ -658,7 +659,7 @@ def po8(c: Ctx):
         bad.append("PO7 parts: every mutant in exactly one part, parts of equal size")
     if "## Portes ouvertes et webinaires de ma liste (owner, 2026-11-27, PR 16)" not in (ROOT / "README.md").read_text():
         bad.append("README section")
-    if "**Portes ouvertes de ma liste et près de chez moi (owner, 2026-11-27, PR 16).**" not in (REPO / "CLAUDE.md").read_text():
+    if "**Portes ouvertes de ma liste et près de chez moi (owner, 2026-11-27, PR 16).**" not in memoire.texte():
         bad.append("CLAUDE.md rule")
     return not bad, f"problems {bad}"
 

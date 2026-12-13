@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 SCRIPT = ROOT / "vercel_ignore.sh"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 
 
@@ -52,7 +53,7 @@ class Ctx:
         self.ignore = (ROOT / ".vercelignore").read_text()
         self.vercel_json = (ROOT / "vercel.json").read_text() if (ROOT / "vercel.json").exists() else ""
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-        self.claude = (REPO / "CLAUDE.md").read_text() if (REPO / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
         self.durations = (ROOT / "tests" / "durations.json").read_text()
 
 

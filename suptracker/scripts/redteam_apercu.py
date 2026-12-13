@@ -44,6 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 SCRIPT = ROOT / "scripts" / "apercu.py"
 WORKFLOW = REPO / ".github" / "workflows" / "suptracker-apercu.yml"
 PW_VERSION = "1.56.1"
@@ -74,7 +75,7 @@ class Ctx:
         self.mon = (ROOT / "scripts" / "monitor.py").read_text()
         self.wf = WORKFLOW.read_text() if WORKFLOW.exists() else ""
         self.readme = (ROOT / "README.md").read_text()
-        self.claude = (REPO / "CLAUDE.md").read_text() if (REPO / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
 
     def mon_mod(self):
         m = types.ModuleType("monitor_rt")

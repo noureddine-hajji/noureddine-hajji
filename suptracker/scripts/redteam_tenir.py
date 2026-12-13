@@ -45,6 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 
 CHECKS = []
@@ -859,7 +860,7 @@ def tp10(c: Ctx):
         bad.append("durations.json")
     if "Tenir le pic (sprint A2" not in (ROOT / "README.md").read_text():
         bad.append("README section")
-    cl = (REPO / "CLAUDE.md").read_text()
+    cl = memoire.texte()
     if "Tenir le pic (sprint A2" not in cl or "redteam_tenir.py" not in cl:
         bad.append("CLAUDE.md rule")
     if "/readyz" not in (ROOT / "docs" / "incident.md").read_text():

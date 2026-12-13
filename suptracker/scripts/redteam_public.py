@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 
 # own patterns (PB1): an address, a French phone number standing alone (never inside a run of letters, digits or a decimal)
@@ -287,7 +288,7 @@ def pb7(c: Ctx):
         bad.append("CI duration")
     if "## The repository is public (owner, 2026-11-27)" not in (ROOT / "README.md").read_text():
         bad.append("README section")
-    if "**Public repository (owner, 2026-11-27).**" not in (REPO / "CLAUDE.md").read_text():
+    if "**Public repository (owner, 2026-11-27).**" not in memoire.texte():
         bad.append("CLAUDE.md rule")
     return not bad, f"problems {bad}"
 

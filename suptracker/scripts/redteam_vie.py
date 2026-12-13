@@ -47,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 FICHES_LIVE = ROOT / "data" / "rapports" / "live" / "fiches_live"
 HOSTILE = "<img src=x onerror=alert(1)>"
@@ -707,7 +708,7 @@ def v8(c: Ctx):
         bad.append("durations.json")
     if "## Étudier là-bas" not in (ROOT / "README.md").read_text(encoding="utf-8"):
         bad.append("README")
-    if "vie.py" not in (REPO / "CLAUDE.md").read_text(encoding="utf-8"):
+    if "vie.py" not in memoire.texte():
         bad.append("CLAUDE.md")
     for call in ("const recoP = recoLoad();", "recoBadge(f.cod_aff_form)", "${recoBadge(v.cod_aff_form)}",
                  "${recoCard(d.reconnaissance)}", "coutCard(d.vie, r)"):

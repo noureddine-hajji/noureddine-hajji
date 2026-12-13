@@ -45,6 +45,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 from suptracker import calibration as CAL  # noqa: E402
 from suptracker import carte as CA  # noqa: E402
 from suptracker import journey as J  # noqa: E402
@@ -122,7 +123,7 @@ class Ctx:
         self.js = (STATIC / "app.js").read_text()
         self.api_src = (ROOT / "suptracker" / "api.py").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-        self.claude = (ROOT.parent / "CLAUDE.md").read_text() if (ROOT.parent / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
         self.latest = self.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
         self.quick = False
         self._memo = {}

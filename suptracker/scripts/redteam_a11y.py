@@ -31,6 +31,7 @@ from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
 import nodefile  # noqa: E402
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "suptracker" / "static"
@@ -52,7 +53,7 @@ class Ctx:
         self.js = (STATIC / "app.js").read_text()
         self.css = (STATIC / "style.css").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-        self.claude = (ROOT.parent / "CLAUDE.md").read_text() if (ROOT.parent / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
 
 
 def top(js: str, name: str) -> str:

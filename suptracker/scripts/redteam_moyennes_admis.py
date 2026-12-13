@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 import redteam_profil_officiel as FO  # noqa: E402  (the crafted world and the in-memory module loader)
 
@@ -476,7 +477,7 @@ def t6(c):
     bad = []
     if "redteam_moyennes_admis.py" not in (ROOT / "README.md").read_text(encoding="utf-8"):
         bad.append("README")
-    if "redteam_moyennes_admis.py" not in (REPO / "CLAUDE.md").read_text(encoding="utf-8"):
+    if "redteam_moyennes_admis.py" not in memoire.texte():
         bad.append("CLAUDE.md")
     if not (ROOT / "tests" / "test_moyennes_admis.py").exists():
         bad.append("test file")

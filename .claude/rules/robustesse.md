@@ -1,0 +1,362 @@
+---
+paths:
+  - "suptracker/suptracker/robustesse*.py"
+  - "suptracker/suptracker/methode_robustesse.py"
+  - "suptracker/docs/robustesse/**"
+  - "suptracker/scripts/redteam_robustesse*.py"
+  - "suptracker/scripts/redteam_regle38.py"
+  - "suptracker/scripts/redteam_emprunts.py"
+  - "suptracker/scripts/redteam_socle.py"
+  - "suptracker/scripts/redteam_echelle*.py"
+  - "suptracker/scripts/redteam_facteur.py"
+  - "suptracker/scripts/redteam_diagnostics.py"
+  - "suptracker/scripts/redteam_v8.py"
+  - "suptracker/scripts/redteam_v16.py"
+  - "suptracker/scripts/redteam_t1*.py"
+  - "suptracker/scripts/redteam_t4.py"
+  - "suptracker/scripts/v16_chaine.py"
+  - "suptracker/scripts/t1*.py"
+  - "suptracker/scripts/t4*.py"
+  - "suptracker/scripts/facteur_calcul.py"
+  - "suptracker/tests/test_robustesse*.py"
+  - "suptracker/suptracker/robustesse.py"
+  - "suptracker/suptracker/robustesse_diagnostics.py"
+  - "suptracker/suptracker/robustesse_echelle.py"
+  - "suptracker/suptracker/robustesse_echelle13.py"
+  - "suptracker/suptracker/robustesse_echelle14.py"
+  - "suptracker/suptracker/robustesse_emprunts.py"
+  - "suptracker/suptracker/robustesse_facteur.py"
+  - "suptracker/suptracker/robustesse_formation.py"
+  - "suptracker/suptracker/robustesse_indices.py"
+  - "suptracker/suptracker/robustesse_regle38.py"
+  - "suptracker/suptracker/robustesse_socle.py"
+  - "suptracker/suptracker/robustesse_t1.py"
+  - "suptracker/suptracker/robustesse_t1o.py"
+  - "suptracker/suptracker/robustesse_t1p.py"
+  - "suptracker/suptracker/robustesse_t1r.py"
+  - "suptracker/suptracker/robustesse_t4.py"
+  - "suptracker/suptracker/robustesse_v16.py"
+  - "suptracker/suptracker/robustesse_v8.py"
+  - "suptracker/scripts/redteam_echelle.py"
+  - "suptracker/scripts/redteam_echelle13.py"
+  - "suptracker/scripts/redteam_echelle14.py"
+  - "suptracker/scripts/redteam_robustesse.py"
+  - "suptracker/scripts/redteam_robustesse_formations.py"
+  - "suptracker/scripts/redteam_robustesse_vue.py"
+  - "suptracker/scripts/redteam_t1.py"
+  - "suptracker/scripts/redteam_t1o.py"
+  - "suptracker/scripts/redteam_t1p.py"
+  - "suptracker/scripts/redteam_t1r.py"
+  - "suptracker/scripts/t1_edm.py"
+  - "suptracker/scripts/t1_essai.py"
+  - "suptracker/scripts/t1_sources.py"
+  - "suptracker/scripts/t1o_edm.py"
+  - "suptracker/scripts/t1o_essai.py"
+  - "suptracker/scripts/t1r_essai.py"
+  - "suptracker/tests/test_robustesse_formations*.py"
+  - "suptracker/tests/test_robustesse_vue*.py"
+---
+# Robustesse rules (split from CLAUDE.md, A5.3)
+
+Robustesse 2035: the student-facing model (jobs, formations) and the shadow remodel (pre-registrations, ladder, v16 chain, backtests). Loaded when a robustesse file is read or edited.
+
+- **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner
+  LIFTED « never one composite score » for this feature only, with guardrails: « estimation du modèle », the MEDIAN of the three
+  scenarios with min-max under it, components always shown, sources + years + model version, « données insuffisantes » (no number)
+  when confidence < 0.4. IA = 100(1 − Exp(1 − Aug)): Exp = OIT 2025 as published, Aug = AEI May 2026 augmentation/(aug+automation)
+  via official O*NET→ISCO links (else SOC major groups, flagged). Dem = 0.5 Cedefop + 0.3 Métiers 2030 + 0.2 BMO, FIXED bounds
+  (BOUNDS), never min-max. Cedefop France 2021 break (owner's rule): EU-27 growth when |2020→21| > 25 % or |FR − EU| > 30 points,
+  replacement French. R = (0.35 IA + 0.25 Dem)/0.6; S1 Exp × the OECD « +1 cognitive » ratio (else ×1.25, cap 1) Aug×0.8, S2 central, S3 = Métiers
+  2030 low-carbon variant. Confidence = min(freshness weighted, observed links, agreement, coverage); agreement = min(Cedefop/M2030,
+  OIT/OECD RANK gap: > 15 points lowers it, floor 0.5). OECD (owner, 2026-11-17) = cross-check only, NEVER in the exposure (other
+  notion and scale, r = 0.02); both ranks printed side by side. ESCO green-skill share per ISCO-4 (owner, 2026-11-17) = a CONTROL printed
+  beside S3 with the national median, never in the score, scenarios or confidence. The page LEADS with a repère (owner,
+  2026-11-17: the scores are a tight bell): top / bottom 20 % of the scored jobs' medians (cut points measured at build,
+  `with_repere`), then three plain facts (Cedefop positions per 100 jobs, AEI uses out of 10, BMO hirings out of 10); the score and
+  everything else in « Détail du calcul », never before it. Reachability never enters. Tables r35_*
+  in rapport_textes.duckdb (`_src`). Red team `redteam_robustesse.py` (RB1-RB11).
+- **A job's robustesse read like a formation's (PR R1, owner 2026-12-01, option B).** Five levels among the scored jobs, scenario by
+  scenario (`robustesse.echelle_levels` / `echelles`, the formations' `niveau5`, once per warehouse); the page leads with the CENTRAL
+  scenario (S2) and says in words each other scenario that differs (« plus exposé si l'IA s'accélère »), the gauge marks every level,
+  « exposé » for a job. L'essentiel: robustesse, « IA générative » in a few words (`ROB_REGIME_COURT`), « Emploi d'ici 2035 » (Cedefop
+  per 100 jobs). « Avenir du métier » = one card (level, three plain lines, ONE about AI) + « Détail du calcul » + « Les chiffres par
+  source » (Métiers 2030, BMO, OIT, codes: folded, never removed). A formation's main jobs carry their job's central level. Red team
+  `redteam_robustesse_vue.py` (RV1-RV5).
+- **Robustesse 2035 per formation (owner, 2026-11-17).** `robustesse_formation.py` (model 2027.1-f), built after the jobs, latest
+  campaign only. Outlets ω, one method said: direct (Onisep sheet jobs, equal weights; = « avec ce diplôme seul »), poursuite (licence/LAS:
+  the university's masters of the same discipline weighted by MonMaster admits, their Onisep jobs; licence-only jobs apart), famille
+  (parcours.py routes entering the formation's group, confidence x 0.5). Skills: RNCP fiche (Onisep's France Compétences link, else
+  the BTS title before options / BUT specialty + its OWN parcours (folded spelling, else the ONE parcours whose title is a prefix of
+  the other; never another parcours of the specialty: Codex, PR #82); content, ACTIVE, latest decision; never fuzzy) -> its ROME codes -> ROME 4.0
+  competences; portable = « Transverse » or shared by >= 20 sheets; RNCP blocks verbatim. R = 0.60 Σω R_job + 0.10 Ins (licence:
+  master InserSup stable rate weighted by admits, labelled estimation; BTS 6-month insertion stays OUT) + 0.15 Div (Shannon over
+  ISCO major groups / ln 10) + 0.15 Comp, renormalised over available terms. Repère among the SAME filière with the SAME terms, by
+  rank (ties never above/below); < 20 formations or < 5 distinct scores = no level, its reason said (CPGE, schools, PASS, IFSI).
+  Second, NATIONAL repère (owner, 2026-11-17): `score_national` = median over scenarios of (0.60 jobs + 0.15 div) / 0.75, the terms EVERY
+  formation has, placed among all scored formations by the same rank rule; its line names the later studies (poursuite = master,
+  famille = « souvent après d'autres études »). Both repères are shown, the filière one first; never a rank number.
+  Main jobs listed only when the cut does not split a tie. data/rncp (workflow `suptracker-rncp`) is in the data fingerprint and out
+  of the Vercel bundle. Red team `redteam_robustesse_formations.py` (RF1-RF10).
+- **Robustesse follow-ups (owner, 2026-11-17; model 2027.2 / 2027.2-f).** AEI observed use (`pct`, global, May 2026, detailed
+  occupations only) per ISCO = MEAN over the official O*NET links; a second RANK cross-check of the OIT exposure (> 15 points lowers
+  the agreement, floor 0.5), NEVER in the exposure, score or scenarios (RB12). Mes vœux: `robVoeuxCard` = zone and both repères in
+  SEPARATE cells, list order kept, never one mark, from `/api/reconnaissance` (`robustesse` key, `robustesse_formation.compact`; no
+  new request). Method page `methode_robustesse.py` (`/robustesse`, a legal.SLUGS page): weights read from the constants, `CHANGELOG`
+  lists every MODEL_VERSION (bump the version AND the changelog together). RF9-RF10.
+  A licence goes through its masters with >= MIN_MASTERS masters or >= MIN_MASTER_JOBS jobs (`enough_masters`; owner 2026-11-18:
+  first 2 / 5, re-set the same day to 1 / 1, model 2027.4-f); otherwise its own jobs (else family), masters kept, reason said.
+  Owner, 2026-11-18: the formation card shows the PUBLISHED insertion of a BTS (Inserjeunes, own establishment, each option apart)
+  or a BUT (InserSup: specialty at the university, else all its BUT, else the specialty in France) in its own block BESIDE the
+  repères, never in the score (`robInsPublie`); the search page filters by both repères (`CARTE_ROB`, `robLevel`, « sans » = no
+  level, read from /api/reconnaissance, hidden when not loaded), the card prints them in one line; never a sort by a repère. RF11.
+  Owner, 2026-11-18: L'essentiel carries a « Robustesse 2035 » tile (`formationRobTile`); no score = « données insuffisantes ». RF12.
+  Owner, 2026-11-22 (model 2027.8-f): what a student reads is a LEVEL, never the score: five levels among the Parcoursup formations
+  on the national basis (jobs + diversity), 10/20/40/20/10 % (« Très robuste », « Robuste », « Dans la moyenne », « Plus exposée »,
+  « Très exposée »; `ECHELLE`, `ECHELLE_PARTS`, `niveau5`, `with_echelle`), placed PER SCENARIO among that scenario's scores of the
+  formations' OWN blocks (borrowed/inherited/offer/certification blocks placed, never counted; ties never above/below); scenarios
+  that disagree = both levels said (« Entre … et … ») and both gauge cells filled. Never a min-max 0-100 (1 raw point = 3 shown).
+  The tile, the search card, Mes vœux and the job tab lead with the level (word + `echelleJauge`, the word always written); the
+  score and both repères live in « Détail du calcul »; the search filter « Robustesse 2035 » has the five levels (a formation
+  between two kept by either), the filière filter stays. RF18 (independent oracle, crafted + real), RF5/9/11/12/13.
+  Owner, 2026-11-20 (model 2027.5-f): an apprenticeship offer SIES does not publish takes its DIPLOMA's block
+  (`robustesse_formation.inherited`) only when EVERY latest-campaign formation of the same type and mention (`carte.diplome_of`,
+  acronym prefix « BTS - » dropped from a closed list) has a scored block and all are identical; `herite` says it, it is added after
+  the repères (never ranked), the search card says « Repères du diplôme ». Still no zone, rate or SIES figure. RF13.
+  An offer whose diploma SIES never publishes is scored on its OWN national sheet (`offer_blocks`, « direct »): no filière repère,
+  the national repère PLACED among SIES rows only (never added), `diplome_offre` = the rule. RF14.
+  Neighbours (owner, 2026-11-20, model 2027.6-f): a formation with no outlets that leads DIRECTLY to a scored one borrows its block
+  (`NEIGHBOUR_RULES`: CMI -> licence of the same mention and UAI; mise à niveau hôtellerie-restauration -> BTS MHR), every neighbour
+  scored and identical, confidence x 0.8, no filière repère, national repère placed, `voisine` said on the card. Literary CPGE and
+  ENS D1/D2 were refused (weak links). RF15.
+  No score on purpose (owner, 2026-11-20): an engineering school's bachelor (« Formation Bac + 3 / 4 ») never borrows the engineer's
+  block (another diploma, the engineering cycle is not automatic); `absent` (`ABSENT_RULES`) sends the reason, the card and
+  L'essentiel say it, never a figure; only « Formation Bac + 3 / + 4 » (never + 5). A borrowed block keeps its national repère's
+  `apres_etudes`; the neighbour notice is two sentences (<= 30 words). RF15, RF16.
+  RNCP certification (owner, 2026-11-20, model 2027.7-f): an offer « FP - … » with no Onisep sheet is read through the RNCP fiche
+  of the SAME title (`cert_title` / `cert_key`, format only), only when every ACTIVE fiche of that title has the SAME ROME codes
+  (several certifiers with other codes = no figure; expired alone = none); jobs = Onisep jobs of those codes, method « certification »
+  (x 0.5), no filière repère, national repère placed, said on the search card (« lien moins sûr »). RF17.
+  Engineering bachelors (owner, 2026-12-09, model 2027.11-f; REVERSES « no score on purpose » of 2026-11-20): a bachelor
+  (« Formation Bac + 3 / 4 ») borrows the engineering cycles of the SAME UAI (`bachelor_cycle_ingenieur` in NEIGHBOUR_RULES, every cycle
+  scored and identical), confidence value KEPT (`VOISIN_WEIGHTS`: the cycle's block already reads the engineering family at half
+  weight; any cut sends it under the floor) and its level read « réduite » (`VOISIN_REDUITE`); the card says « si vous y poursuivez »,
+  « pas celui de la spécialité du bachelor » (every engineering cycle has the same family block: no specialty exists in the data).
+  No cycle at that UAI = `absent` as before, worded « Parcoursup n'en liste aucun à cette adresse ». RF15, RF16.
+  National diplomas through their RNCP fiche (owner, 2026-12-09, model 2027.11-f): a SIES formation with no block whose diploma is in
+  `SIES_CERT` (BTS, CS, BPJEPS, DEJEPS, DEUST, DSP, DE sanitaire; one rule per type) reads the RNCP fiche of the same TYPE
+  (`abrege`) and title (`typed_index`; JEPS by spécialité|mention, `jeps_key`), active, same ROME codes; a title with only inactive
+  fiches follows France Compétences' own « nouvelle certification » link (`successors`, said on the card and the search card).
+  Method « certification » (x 0.5), no filière repère, national repère placed; after the neighbours, before the offers' inheritance.
+  FCIL, DU / DE d'établissement, licences, CPGE, preparatory years: never (no national fiche of their own). RF20.
+- **L'essentiel's Robustesse 2035 tile (PR 20, owner 2026-11-28): option A, KEEP it as it is** (the alternatives, moving it into its tab
+  or a one-line mention, were shown with phone measurements and declined). RF12 guards it.
+- **LIFT, third control (owner, 2026-11-28; model 2027.3 / 2027.9-f).** `ia-metiers.zip` (HEC Paris LIFT, CC BY 4.0 per its
+  README): the index per ROME sheet is ranked against the OIT exposure AMONG THE JOBS having both (`robustesse.apply_lift`, after
+  `job()`, before the repères); a gap > 15 points lowers the agreement (floor 0.5) and the confidence is recomputed; NEVER in the
+  exposure, the score, the scenarios or the levels. The CDI hiring trend by age (Dares via LIFT, latest month vs November 2022) of
+  each sheet's main profession is a plain fact on the job card (range when several, « pas un effet prouvé de l'IA »), never in the
+  score. Raw files by EXACT columns; the pack's derived tables are the red team's oracle only. Limits said in « Détail du calcul »
+  (AI-scored, April 2026, salaried only). The method page lists the register's dated https rows (`r35_etudes` beside the
+  warehouse) under a synthesis in our words. Red team RB13.
+- **LIFT stays a control (owner's decision, 2026-11-29).** After the simulation (a 50/50 mix would move 7 % of the formations'
+  levels) and the check against hiring (`robustesse.lift_validation`, per Insee profession, stored in `r35_validation`: OIT and LIFT go
+  equally with the fall of young people's CDI hiring, the mix gains nothing measurable, the fall hits the 30-49 alike), LIFT never
+  enters the exposure or the score. The method page prints the MEASURED figures and its sentences follow them (`validation_html`,
+  thresholds `VAL_*`), never a typed number. Red team RB14.
+- **Why no level (owner, 2026-11-29).** Every robustesse block without a level carries `manque` (`robustesse.manque`: no AI exposure,
+  no demand source, the two demand sources disagree, else the lowest confidence component; `robustesse_formation.manque`: the jobs'
+  own reasons when none has a level, one shared else « plusieurs » with counts, else the lowest component), said after « données
+  insuffisantes » on every card (`ROB_MANQUE`, `robManque`; payload key `manque`); never a figure or a borrowed level. Showing a level
+  despite the demand disagreement was MEASURED and declined (a floor moves 2,266 leveled formations, a level per source 4,200, all
+  ranges). Red teams RB15, RF19.
+- **Dares arbitration (owner, 2026-12-09; model 2027.4 / 2027.10-f).** A job whose two demand sources disagree (`demande_desaccord`) is
+  arbitrated by the employment the Dares OBSERVED in its FAP-2021 families (every 228-level family of its ROME codes: the ROME tables give
+  the 341 level, its parent is the nomenclature's `fap228`, never the code as read, Codex; read only through
+  `robustesse_t1.portraits`, `robustesse.dares_emploi`): growth = mean of the 3 latest years / mean of the 3 years 10 years before,
+  RANKED among the jobs having Cedefop, Métiers 2030 and a growth (ties averaged); the source whose rank is nearer the observed one by
+  at least `ARBITRE_MARGE` (0.10) is kept with BMO, the other left out of the demand (S3 too when Cedefop is kept), demand agreement
+  = `ARBITRE_ACCORD` (0.4), confidence niveau « reduite », said on the job card (`robArbitrage`: source kept, growth, years; the other
+  row « écartée »), the tile, a formation's main jobs and the method page (`arbitrage_html`, counts measured at build in
+  `r35_validation` « arbitrage_dares »). ONLY these jobs: the Dares series is never a fourth source. No family, no series or a margin
+  under 0.10 = « données insuffisantes » as before. The stability diagnostics drop the left-out source in every term, the per-ISCO
+  Cedefop lines included (Codex). Measured: 72 of 76 settled, 1,010 of 1,124 jobs leveled. Red team RB16 (own re-derivation, crafted +
+  real, families re-read from the nomenclature, 14 mutants), DG2.
+- **Robustesse remodel, phase 1 (owner, 2026-12-06).** SHADOW: nothing a student reads changes. `robustesse_diagnostics.py`
+  (version rm1) runs after `robustesse_formation.build(..., trace=outlets)` and stores `r35_diagnostic` beside the warehouse; only
+  the method page reads it. A vectorised copy must reproduce the stored scores within `REPRO_TOL` (0.15) before any perturbation is
+  read. Diagnostics 1.8 and stability T3 (5,000 draws, seed 2027, CV 25 %) with the thresholds of the pre-registration. T3's reference
+  is the STORED scores (the levels a student reads) and every perturbed score is rounded to 0.1 like production (job scenario, then
+  the formation's national score from the rounded ones; a z-score scale is not rounded); the unperturbed re-computation's level
+  agreement is stored (`reproduction.*_niveaux`, Codex PR #175). Ranks with ties are average ranks (`avg_ranks`). The OECD / LIFT
+  substitution ranks each job's OWN index value over the tested jobs (`index_ranks`), never the stored `rang_ocde` (a mean of per-ISCO
+  ranks, Codex PR #175; red team DG14). Sentences follow the measured figures, never typed. `docs/robustesse/preenregistrement-v<n>.md` is FROZEN: its SHA-256 is in
+  `methode_robustesse.PREENREGISTREMENT`; a change is a NEW version with its own digest, never an edit. The six owner decisions it lists
+  come before any display change. Red team `redteam_diagnostics.py` (DG1-DG9).
+  PUBLIC DATA ONLY (owner, 2026-12-06: no CASD; the free Dares and SIES letters are still sent): pre-registration v1 replaces, point by
+  point, E1a (InserSup stable employment + the Céreq coherent-level share BESIDE it, never multiplied), E1b (bounds from the three
+  published quartiles), E2 (not estimated), E3 (Insee mean FTE salary per PCS-ESE), T1 (origin 2015 only; 2007 apart) and T2 (triple
+  difference on the LIFT pack's CDI hires per profession x age x month, 21-29 vs 30-49, after = December 2022, Covid months out;
+  CONFIRMATORY = only the 12 months April 2026-March 2027 the LIFT publishes after the deposit, since lift_validation already looked at
+  March 2026 vs November 2022; Eurostat age x ISCO-2 = a control that can only make T2 inconclusive). DG7 checks every version's digest
+  and that a later version says it adds to version 0 and restates the frozen numbers it reuses.
+  Module 3.1 start (2026-12-06): `robustesse_indices.py` (version rm1-e) puts five AI-exposure measures (OIT, OCDE, Eloundou GPT-4 β,
+  Felten AIOE by RANKS only, LIFT) on ISCO-08 4-digit through the official links only (O*NET/SOC -> ISCO BLS, ROME -> ISCO precision 4),
+  an ISCO group = the MEAN of its linked items; Spearman per pair and the share ranked > 30 points apart, on the site's own groups;
+  `r35_indices` beside the warehouse, read by the method page only; never a composite, never a « best » index. DG10-DG13.
+  `docs/robustesse/inventaire-t1.md` lists the vintage sources for backtest T1 (Cedefop starts in 2008: no 2007 origin from it).
+  Pre-registration v2 (owner, 2026-12-07) = the six decisions: level shown, InserSup's stable-employment rate in its « i » (never a
+  chance); OECD never in the exposure (control); LIFT/Eloundou/Felten widen the IA interval, never the point; five levels by
+  ELECTRE Tri-B on profiles FROZEN from main 6776df9 (P10/30/70/90, q/p 5/15 % of b4-b1, λ 0.70, no veto), « Entre X et Y » from the
+  pessimistic/optimistic rules on the interval's bounds, which replaces « données insuffisantes »; no entry profiles (not public);
+  SHADOW until T1-p and T3 pass: nothing a student reads changes.
+- **Rule 3.8 in shadow (owner, 2026-12-07, pre-registration v3).** `robustesse_regle38.py` (version rm3) runs at build after
+  `robustesse_formation.build(..., trace=outlets)` and `poursuite.build`; `r38_ombre` (page figures) and `r38_detail` (zlib detail)
+  live beside the warehouse; ONLY the method page reads them (nothing a student reads changes). Constants are v3's (red team RG2 reads
+  the frozen text); profiles are FROZEN in value with their digest (a change = a new pre-registration, never an edit); every data gap
+  is in `ECARTS` and printed; a BTS whose Inserjeunes key has several rows gets no figure (`plusieurs_lignes`), never one of them.
+  The page's sentences follow the stored figures (T3 verdict, floor effect measured). Codex, PR #181: the NOMINAL class is the MOST
+  PROBABLE one (`probable`, a tie to the higher class, = `label`'s), in the cross-table and in T3; T3 reads the most probable class
+  under each weight vector on `N_T3_MESURE` (500) of the formation's own draws, the SAME draws for the reference (common draws), the
+  floor applied, a removed criterion out of the concordance AND the veto; a job linked by name keeps ALL its fallback ROME codes;
+  the BTS base reads the only Inserjeunes vintage (gap `bts_base_millesime`, the vintage printed as stored). The national components are also drawn
+  ± 25 points on the same profiles (`largeur_sens`, `sensibilite_largeur`, v3 4.1: published, never the class shown). Red team
+  `redteam_regle38.py` (RG1-RG16).
+  Pre-registration v6 (owner, 2026-12-09): without criterion 2 (BTS, BUT) the weights are 0.50 / 0.50 (v3's 2/3 sat 0.003 under λ,
+  T3 failed); version rm6, v4's readings follow. The T3 measured on the data already seen is EXPLORATORY and said so; the
+  CONFIRMATORY T3 = the first warehouse with NEWER insertion data (an Inserjeunes vintage ending after 2024 or an InserSup class after
+  2024; missing or older data stay exploratory: `t3_statut`, Codex), seed 2028. Both are stored (`t3`, `t3_confirmatoire`) and
+  printed, confirmatory first; a later build keeps the exploratory measure and the FIRST confirmatory one from the previous block
+  (`t3_blocs`, `previous`), never redraws them. Non-adjacent top-2 classes are NOT treated (owner). RG16.
+- **Common AI exposure, module 3.1 (owner, 2026-12-09, pre-registration v7).** `robustesse_facteur.py` (rm7-f): one factor over the
+  five indices (OIT ordered probit, others rank normal scores, one shared language-model error), every choice frozen by v7 before the
+  real estimate. It takes ~1 h on 4 processors: `scripts/facteur_calcul.py` estimates it ONCE (checkpoints) into
+  `docs/robustesse/facteur-resultat.json`; the build NEVER estimates, stores it only for the SAME inputs (digest), else « à refaire »
+  with no figure; the file is in the data fingerprint (re-run the script when the indices or the jobs' ISCO groups change). Accepted
+  on 2026-12-09 (81-84 % per index); OECD loading negative, said. Method page only, nothing a student reads. Red team FA1-FA11.
+- **Socle, pre-registration v11 in shadow (owner, 2026-12-10, CDC revision 109 step 1).** `robustesse_socle.py` (rm11) runs after v8;
+  `r11_socle` / `r11_detail` beside the warehouse, read by the method page only. E1 = stable employment of the leavers (InserSup
+  `tx_sal_fr x tx_stable/100 + tx_non_sal`, 30 -> 24 -> 18 -> 12 months, never 6; InserJeunes 24 -> 18 -> 12; licence with its masters;
+  BUT provisional; schools by « Bac + N »); coverage = admits with their OWN figure, CPGE out, threshold 60 % (60.2 % measured); national
+  check <= 0.5 point; 200 pairs drawn ONCE (seed 2027, `PAIRES_EMPREINTE`), the owner's answers in
+  `data/sources/socle-paires-verifiees.xlsx` (>= 190 « Oui »). Red team `redteam_socle.py` (SK1-SK13).
+- **Confidence ladder, pre-registration v12 in shadow (owner, 2026-12-10: every formation, CPGE included).** `robustesse_echelle.py`
+  (rm12) right after the socle (`robustesse_socle.build(..., keep=)` hands its inputs and cells); `r12_echelle` / `r12_detail` beside
+  the warehouse, method page only. A = own cell; B = BUT all-BUT row / BTS same-title median, each only when its leave-one-out test
+  passes (>= 30, <= 0.8 x naive); C = the reduced 3.6 model per family, only when its 5-fold test by establishment passes (80 % in
+  [0.72, 0.88], 50 % in [0.42, 0.58], <= naive); D = Céreq group (3 years, emploi x EDI), only when 4 of 5 national pairs are within
+  10 points. Measured once: B refused, C accepted for BTS and BUT only, D refused; 71.9 % of all admits. A rule change = a new
+  pre-registration. Red team `redteam_echelle.py` (EC1-EC10).
+- **Ladder v13 in shadow (owner, 2026-12-10: « oui, lance le pré-enregistrement 13 », exploratory).** `robustesse_echelle13.py` (rm13)
+  right after v12, same inputs; `r13_echelle` / `r13_detail` beside the warehouse, method page only; v12 stays as it is. C one-sided
+  (80 % >= 0.72, 50 % >= 0.42, no upper bound), engineering + business schools ONE family (discipline = filière); D = Céreq − δ (median
+  of the 5 gaps), leave-one-out test, w = max(5, ceil max |r_k|), confirmed on Génération 2021 per diploma. Measured: C accepted for
+  all four families, D accepted (δ 16.86, w 12): 100 % of the admits. Red team `redteam_echelle13.py` (EK1-EK10).
+- **Ladder v14 in shadow (owner, December 2026: « oui, vas-y », MP2I as MPSI, exploratory).** `robustesse_echelle14.py` (rm14) right
+  after v13, reading v13's STORED detail; `r14_echelle` / `r14_detail` beside the warehouse, method page only; v12 and v13 stay as
+  they are. Level E (« chiffres publiés enchaînés », confidence « réduite ») comes before D, never over A, B or C: a prépa track =
+  the SIES notes 2025-10/11/14 destinations x the national InserSup E1 of each diploma (latest class, 30 months), unknown 0 / 100,
+  kept when the half-width <= 12; BPJEPS = INJEP IDJEPS 2025 (employment x permanent + self-employed). Workbooks read by exact
+  labels (a mismatch = no figure, said). Measured: 682 prépas + 79 BPJEPS, 29,390 admits. PASS, Culture: set aside (no public
+  figure). Red team `redteam_echelle14.py` (EL1-EL9).
+- **Test T4, pre-registration v15 (owner, 2026-12-11: « oui, lance l'étape 2 »).** `robustesse_t4.py` (t4-0) = CDC module 3.6,
+  public version: employment rate at 6/12/18 months (InserSup salaried in France + self-employed, single promotions, >= 20 leavers;
+  InserJeunes BTS 6/12), logit ridge mean + year shock + formation and formation x promotion effects by moments, normal law, 2,000
+  draws. Competitors: last published rate, diploma-type mean (laws = their own errors on the previous transition), the reference on
+  ranks only. Files written ONCE by scripts, in order: `edm-t4.json` (MDE 2.76 %, `EMPREINTE_EDM`), `t4-resultat.json`
+  (retrospective 2023-2024, EXPLORATORY, « raté »: +1.3 % then +5.2 % over the last rate; BTS cumuls overlap), `t4-previsions-2025.json`
+  (confirmatory, 21 MB, `EMPREINTE_PREVISIONS`, out of the Vercel bundle, judged with seed 2028 when promotion 2025 is published).
+  The build estimates nothing; the method page reads the files. Gap said: a lycée BTS's « NSF » digits 4-6 of MEFSTAT11 are not
+  the NSF group (7-9). `vercel_ignore.sh` reads the deployed commit's ignore rules. IT8 reproduces the retrospective result EXACTLY only in the row order it was reproduced on (`ORDRE_AMBIGU` + `ORDRE_COMPLET`: the cells query has no ORDER BY and a rebuild of 2026-12-13 moved the InserJeunes rows, the result by a fourth decimal), within the tolerance otherwise; the reference's rank correlation reads the PUBLISHED model's live scores, so when they are revised (`EMPREINTE_REFERENCE` differs: MonMaster 2026 moved it, 2026-12-13) it stands as published and every other figure still reproduces. Red team `redteam_t4.py` (IT1-IT9).
+- **Pre-registration v16, frozen (owner, 2026-12-11: « suit tout le cahier des charges », CDC revision 125; prépas kept).** Only the
+  document is frozen (`docs/robustesse/preenregistrement-v16.md`, digest in `PREENREGISTREMENT`); the rm16 chain comes next, in shadow.
+  It fixes: one common scale (every filière but BTS, which keep their own 24-month scale); corrected 3.6 formulas (E1 in percentage points everywhere;
+  T4 judges the v15 employment rate through a second fit of the same model, never E1 against it; persistent
+  formation effect, AR(1) across horizons and promotions, licence weighted by the share going on to a master); version 1 of the
+  classement = emploi stable 0.60 + salary ratio 0.40 (threshold frozen in constant 2021 euros through the owner's Insee IPC upload
+  `data/sources/epoque/serie_011814612_rev_11122026.zip`, register `insee_ipc_2025`), λ 0.67, a class alone from 70 %; EVERY
+  formation classed (own cell, else the covered type's predictive law, else the ladder's level E then D, confidence said; a gap
+  to CDC 2.2 decided by the owner, in its journal des écarts); the InserSup unit key gains the region (v15's 300 ambiguous units);
+  priors tied to a source or declared conventional, three blocking prior predictive checks; the gate to version 2 (coverage
+  >= 60 %, T4 on promotion 2023, T3) and the two-year withdrawal rule.
+- **The v16 chain in shadow (owner, 2026-12-11: « lance la chaîne de calcul de la version 16 », CDC rev 125).** `robustesse_v16.py`
+  (rm16), pre-registration v17 frozen first (InserSup key + UAI: 125 ambiguous multi-site keys; precisions of v16 fixed before any
+  calculation). Files written ONCE in order by `scripts/v16_chaine.py` (profils -> edm -> essai -> previsions -> classes), each digest
+  in its own commit; the build estimates nothing; method page only (`v16_html`, after T4). No SciPy (own Nelder-Mead). The prior
+  predictive checks wait for the 3.3/3.4 equations (v17 3). v18 (owner): salary at 12/18 months on promotions 2020-2022 (2019 is
+  « nd »), a ladder interval's middle. v19 (Codex review, declared): a profile cell is (unit, PROMOTION) (`profils-v16.json` kept only
+  the first promotion: kept, marked faulty, read by nothing; `profils-v19.json` = 1,188 values per horizon); a BTS's predictive law is
+  its linked cell's type (`bts_tag`: CFA = « BTS cfa »); the classes' input digest also hashes the MonMaster weights and the
+  composition (`COMPO_SQL`). The first T3 (faulty code) is kept apart (`v16-t3-code-fautif.json`, digest), never read by the gate.
+  v20 (Codex): the T4 model has the classes' structure, the admits' composition included; a composition is read only where the
+  fitted cells identify it (`sans_x`: none in training = « composition absente », the λ choice too); a future target takes its own
+  entry session's composition (`composition(..., cibles=)`, centred by the OBSERVED mean). MDE and retrospective unchanged (no
+  training cell has one); 2025 forecasts frozen again in `t4-v20-previsions-2025.json` (InserSup identical to the v16 file, kept,
+  never judged); `REGLES_CLASSES` in the classes digest (a rule change recomputes them). v21 (Codex): the classes read the
+  composition and the salary at the promotion read (`spec_at`, `types_salaire`, `sal_publie`). v22 (owner's 100 % rule): no own cell
+  and no covered type = the ladder E, then D, then C last (`ECHELLE_LUE`). v23 (Codex): an extrapolated BTS is not published
+  (`bts_pub`); T3 replacements at the classified horizon (`alt_entry`). v24 (Codex): the 24-month alternative keeps its own salary
+  status; no 24-month salary = N(1, sd), never the 30-month draws. v25 (Codex): a master's fallback weight = its leavers of the
+  promotion classified (`master_weight`). Measured: T4 retro « réussi » (+7.2 % on 2023), 14,252 of 14,252 classed, T3 NOT passed
+  (81.4 % same class / 4.67 % two apart): the gate stays closed. v26 (owner, 2026-12-12, after the per-perturbation diagnosis): a
+  source-1 salary replacement reads type + discipline + region, kept only when it beats the type alone held out by establishment
+  (adopted: 0.083 vs 0.102); classement B (E1 alone, salary veto only, a CDC 3.8 gap said) beside A; T3 on the data seen is
+  EXPLORATORY (A 81.3 % / 4.82 %, B 84.4 % / 2.44 %: both fail); only the confirmatory T3 (seed 2028, newer insertion data, kept)
+  opens the gate: A, else B, else closed; "newer data" = a MODEL cell (E1 or salary) after 2024, never a raw row (Codex). Red team `redteam_v16.py` (VK1-VK10, 56 mutants).
+- **Pre-registration v8 in shadow (owner, 2026-12-10).** `robustesse_v8.py` (rm8) runs after v4's block with the same outlets;
+  `r8_ombre` / `r8_detail` beside the warehouse, read by the method page only. Passerelles O_d (ROME « Principale » items, Jaccard
+  distance, used only when the AUC of mobilités links vs random pairs >= 0.70: 0.84), inflow of graduates per FAP-87 family (rank
+  centile, used only when Spearman with young entrants >= 0.30: 0.45), Sobol by four groups (technology, macro, measurement,
+  structure; demography and behaviour EMPTY, said) + 10,000 joint draws (a level alone from 70 %, else « Entre X et Y »). The first
+  order is computed on CENTRED outputs (SALib's way), a departure from v8 decided after the first full run and SAID on the page.
+  rule 3.8's ROME / family tables are shared through `rome_tables`, `family_tables`, `job_romes`. T1-p at origin 2012 (Métiers
+  2020, no BMO 2012: only PACA exists) comes in pre-registration v9. Red team `redteam_v8.py` (HT1-HT11).
+- **Pre-registration v4 in shadow (owner, 2026-12-07).** `robustesse_emprunts.py` (version rm4) runs right after rule 3.8 with the
+  same outlets; `r4_ombre` / `r4_detail` beside the warehouse, read by the method page only. Order: own figure, then a school's OWN
+  InserSup row (type by the title's « Bac + N », `ECOLE_TYPES`; two types = none; a bachelor never reads the engineer's row), then a
+  BTS's peers (median of >= 3 classed BTS of the same title: académie, region, France; ± P90 of the leave-one-out errors), then the
+  outlet jobs (Dares « Qualité de l'emploi » 2023-2025 CDI share and median salary only, never headcounts or 2003-2005, by ranks
+  among own-figure formations of the same exit level). A borrowed or job-read level is ALWAYS « Entre X et Y » (`entre2`). A route
+  is used only when its frozen test passes (>= 85 % and +5 points over the naive label; jobs: 5 folds by title, >= 200 per method).
+  Bac + 5 profiles are FROZEN in value with their digest (`PROFILS_BAC5`, computed once on 286 schools; a change = a new
+  pre-registration). `LICENCE_DISCIPLINE` (owner, 2026-12-07, two rounds, dated `LICENCE_DISCIPLINE_VALIDEE`, source per rule in
+  `LICENCE_SOURCE`): one rule per Parcoursup title following a ministry classification: « master » = the MonMaster master of the
+  SAME title (Tourisme eco, the owner's choice although the licence row says SHS; Administration publique droit; Études européennes
+  alsh; AEI eco; Sciences cognitives alsh; Vigne et vin sciences; Théologie x3 alsh, amending « theology = no discipline » for the
+  robustesse only), « licence » = the licence's OWN row of the ministry's « Principaux diplômes » table
+  (`data/sources/sies_licence_disciplines_2024.json`, read by the data workflow's probe): MIASHS and 4 others sciences, 3 alsh; a
+  double mention only when that row gives ONE discipline (Éco-Science po droit, Droit-Informatique droit, Droit-Sciences-Innovation
+  sciences, STAPS-SPI sciences, Éco-Maths eco; Droit-Économie none); a new rule only with the owner. Build: 7,436 of 14,252 with
+  a level, 78 licences by rule (BTS control 87.9 % vs 51.2 %: passed; job test failed at every level: no job reading). Red team
+  `redteam_emprunts.py` (EM1-EM15).
+- **Backtest T1-p, era sources (2026-12-08, v3 section 7 step 3a).** `robustesse_t1.py` (version t1-0) reads Métiers 2022 Tableau B
+  (83 FAP-2009 families + 20 domains + Ensemble, three scenarios), Frey-Osborne's appendix (702 SOC) and BMO 2015 (199 métiers, summed
+  over basins) into `data/sources/epoque/` (`scripts/t1_sources.py`; the table's pdftotext text kept beside its CSV). `portraits()` is the
+  ONLY reader of the Dares employment series: it refuses a year after `ANNEE_ORIGINE` (2015) while `EMPREINTE_EDM` is None and drops later
+  rows while streaming; the digest is set only by the pre-registration that publishes the MDE. Cedefop 2015 has no per-occupation figure
+  (9 major groups, charts). Red team `redteam_t1.py` (TP1-TP8; TP3 = an independent column-position reading of the PDF).
+  Pre-registration v5 (2026-12-08) FREEZES the demand module before the MDE: era files and crosswalks by SHA-256 (red team TP9),
+  NNLS sub-code weights, FO via SOC -> ISCO -> PCS 2020 -> FAP86, module y = x'θ + domain + error (prior means 0/0.5/0.5/0/0,
+  pseudo-origins 2009-2011), competitors' laws by isotonic distributional regression, « Cedefop seul » not built (said), the MDE
+  simulation plan; a change to any of it = a new version. Code `robustesse_t1p.py` (t1-1, red team `redteam_t1p.py` TQ1-TQ12; `essai` = the v5 section 5 test, written BEFORE the outcome opens, run once by `scripts/t1_essai.py` into `t1p-resultat.json` with its verdict; the method page reads the two JSON files and never imports numpy);
+  « D0Z-D3Z » of Tableau B is the PAIR D0Z + D3Z, never a range. `scripts/t1_edm.py` writes the MDE once (`edm-t1p.json`), then its
+  digest goes into `EMPREINTE_EDM` in its own commit; never recomputed after. Both JSON files are published results: never rewritten (TQ12 reproduces the result exactly).
+  Origin 2012 (v8 section 4 + v9, EXPLORATORY: 2004-2024 was read for 2015): `robustesse_t1o.py` (t1o-0), module x = (1, 4T, 4M) with
+  « Les métiers en 2020 » (`robustesse_t1.metiers2020`, digests frozen by v9, red team TP10-TP11), v5's 2014-2015 sub-code weights (said),
+  no BMO (none national before 2014) and no Frey-Osborne (2013); pseudo-origins 2007-2008; competitors tendance, Métiers 2020 alone,
+  reference = p normalised (« poids égaux » = the reference); 2012 and 2015 pooled in one domain bootstrap, 2015's per-family CRPS
+  rebuilt by the frozen code with the published means (TO6). `scripts/t1o_edm.py` -> `edm-t1o-2012.json` once, digest in its own
+  commit (`robustesse_t1o.EMPREINTE_EDM`), then `scripts/t1o_essai.py` -> `t1o-2012-resultat.json` once; method page `t1o_html`. Red team
+  `redteam_t1o.py` (TO1-TO12). Tests on BMO 2016-2026 = pre-registration v10, `robustesse_t1r.py` (t1r-0): test B
+  (EXPLORATORY) five rolling origins 2016-2020, each with its own BMO, pooled in one domain bootstrap, origins 2018-2019 apart, MDE
+  first (`edm-t1r-b.json`, `EMPREINTE_EDM_B`), then `t1r_essai.py` once (done 2026-12-10: MDE 20.8 %, « non concluant »; beats the trend
+  +10.0 % and equal weights +8.8 %, not Métiers 2022 nor the reference formula, +1.9 % each; calibration accepted); test C (CONFIRMATORY) laws at the origin 2024 (Métiers 2030,
+  BMO 2024; BMO 2025/2026 sensitivity) frozen once in `t1r-c-previsions-2024.json` (`EMPREINTE_PREVISIONS_C`), judged by `juge_c` as
+  the Dares series grows (seed 2028), never before C's own MDE is published (`edm_c_publie`, `EMPREINTE_EDM_C`; Codex). BMO 2016-2023 codes are FAP-2009 sub-codes, 2024-2026 FAP-2021 (family = 3 characters); masked
+  « * » rows out of the share. Red team `redteam_t1r.py` (TR1-TR11).
+- **Backtest T1-p (done, 2026-12-08):** MDE 18.8 % (> 15 %: « non concluant » before opening; three competitors already
+  beaten with no skill in the simulated world, said), digest in `EMPREINTE_EDM`; test run once (`t1p-resultat.json`): module beats
+  the trend (+11.1 %) and Métiers 2022 (+8.2 %), not the rebuilt published formula (+0.9 %, p5 −7.7 %) nor equal weights; calibration
+  rejected (intervals too wide). Never re-run; a new test = a new pre-registration.
+- **Pre-registration v4 (PR #183):** frozen and computed in shadow (rule above). Licence rules: 22 validated on 2026-12-07
+  in two rounds (78 licences): 9 from the same-title master, 13 from the licence's own row of the ministry's « Principaux diplômes »
+  table; Droit-Économie and two titles with no row stay without; the confirmatory BTS test waits for the next Inserjeunes vintage.

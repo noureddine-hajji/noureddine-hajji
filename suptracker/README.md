@@ -7330,6 +7330,19 @@ An independent elite red team read the sprint before the pull request. Its valid
 - the SQLite store no longer reads an expired search word (the hash rows' own expiry).
 
 
+## A lighter project memory (A5.3, owner, 13 December 2026)
+
+The project memory (`CLAUDE.md`, 224,000 characters) was loaded whole by every Claude Code session. It is now split:
+
+- `CLAUDE.md` (about 31,000 characters, under Claude Code's 40,000-character launch warning) keeps what every session needs: the
+  layout, deployment, the workflow, the core statistical rules, plain wording, the test tiers, the status and the calendar.
+- `.claude/rules/robustesse.md`, `donnees.md` and `site.md` keep each domain's rules. Their `paths` frontmatter names the files the
+  rules talk about; Claude Code loads a rule file only when a session reads or edits one of them.
+- Every rule was moved whole, unchanged: no line of the former file is lost.
+- Red teams read the whole memory through `scripts/memoire.py` (`memoire.texte()`), never one file, so a rule stays found wherever it
+  lives. Red team `scripts/redteam_memoire.py` (MM1-MM6): the launch size, the frontmatter and its patterns, each rule written once,
+  no direct read of CLAUDE.md, every named module in its file's paths, and a mutation test.
+
 ## Three test tiers (sprint A5, owner, 6 December 2026)
 
 A merged pull request used to cost about 970 runner-minutes, because every push ran the whole suite: 8 shards, the timed

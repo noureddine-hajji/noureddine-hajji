@@ -34,6 +34,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CI = REPO / ".github" / "workflows" / "suptracker.yml"
 CHECKS = []
@@ -52,7 +53,7 @@ class Ctx:
         self.src = (ROOT / "scripts" / "tiers.py").read_text()
         self.ci = CI.read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-        self.claude = (REPO / "CLAUDE.md").read_text() if (REPO / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
         self.durations = (ROOT / "tests" / "durations.json").read_text()
 
     def mod(self, src: str | None = None):

@@ -38,6 +38,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CHECKS = []
 BUDGET_MB = 85
@@ -385,7 +386,7 @@ def so6(c: Ctx):
 def so7(c: Ctx):
     import json
     readme = (ROOT / "README.md").read_text()
-    claude = (ROOT.parent / "CLAUDE.md").read_text()
+    claude = memoire.texte()
     dur = json.loads((ROOT / "tests" / "durations.json").read_text())
     bad = []
     if "sources_brutes.duckdb" not in readme or "scripts/charge.py" not in readme:

@@ -49,6 +49,7 @@ import nodefile  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 HOSTILE = "<img src=x onerror=alert(1)>"
 
@@ -483,7 +484,7 @@ def tr6(c: Ctx):
         bad.append("the card is not in « Combien ça coûte »")
     if "## Travel costs" not in (ROOT / "README.md").read_text():
         bad.append("README")
-    if "Travel costs (owner, 2026-11-18)" not in (REPO / "CLAUDE.md").read_text():
+    if "Travel costs (owner, 2026-11-18)" not in memoire.texte():
         bad.append("CLAUDE.md")
     if "tests/test_transports.py" not in json.loads((ROOT / "tests" / "durations.json").read_text()) or not (ROOT / "tests" / "test_transports.py").exists():
         bad.append("tests")

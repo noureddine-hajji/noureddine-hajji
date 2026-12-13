@@ -56,6 +56,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 HOSTILE = "<img src=x onerror=alert(1)>"
 TODAY = date(2026, 11, 16)
@@ -624,7 +625,7 @@ def j8(c: Ctx):
         bad.append("the card or the summary line is not on the formation page")
     if "## Journées portes ouvertes" not in (ROOT / "README.md").read_text():
         bad.append("README")
-    if "Journées portes ouvertes" not in (REPO / "CLAUDE.md").read_text():
+    if "Journées portes ouvertes" not in memoire.texte():
         bad.append("CLAUDE.md")
     if "tests/test_jpo.py" not in json.loads((ROOT / "tests" / "durations.json").read_text()):
         bad.append("durations")

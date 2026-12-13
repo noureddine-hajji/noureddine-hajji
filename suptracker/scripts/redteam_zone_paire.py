@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import redteam_securite_large as SL  # noqa: E402  (the module loader, the node harness and the oracle's journey)
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
@@ -392,7 +393,7 @@ process.stdout.write(JSON.stringify([zoneAxisNote({ taux_zone_source: { taux: 62
         bad.append("public_stage2 drops it")
     if "## The zone read on your pair of specialties" not in (ROOT / "README.md").read_text():
         bad.append("README")
-    if "Zone read on the pair rate (owner, 2026-11-19)" not in (REPO / "CLAUDE.md").read_text():
+    if "Zone read on the pair rate (owner, 2026-11-19)" not in memoire.texte():
         bad.append("CLAUDE.md")
     dur = json.loads((ROOT / "tests" / "durations.json").read_text())
     if "tests/test_zone_paire.py" not in dur or not (ROOT / "tests" / "test_zone_paire.py").exists():

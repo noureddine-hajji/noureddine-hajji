@@ -42,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 
 import nodefile  # noqa: E402
@@ -615,7 +616,7 @@ def tf8(c: Ctx):
         bad.append("the oracle package shipped to Vercel")
     if "## Transférer ma liste sur un autre appareil et kit pour la classe (owner, 2026-11-27, PR 17)" not in (ROOT / "README.md").read_text():
         bad.append("README section")
-    if "**Transfert vers un autre appareil et kit enseignant (owner, 2026-11-27, PR 17).**" not in (REPO / "CLAUDE.md").read_text():
+    if "**Transfert vers un autre appareil et kit enseignant (owner, 2026-11-27, PR 17).**" not in memoire.texte():
         bad.append("CLAUDE.md rule")
     return not bad, f"problems {bad}"
 

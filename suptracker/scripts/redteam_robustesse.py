@@ -74,6 +74,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 HOSTILE = "<img src=x onerror=alert(1)>"
 
@@ -648,7 +649,7 @@ def rb6(c: Ctx):
         bad.append(f"sources {st}")
     if "## Robustesse 2035" not in (ROOT / "README.md").read_text():
         bad.append("README")
-    if "Robustesse 2035" not in (REPO / "CLAUDE.md").read_text():
+    if "Robustesse 2035" not in memoire.texte():
         bad.append("CLAUDE.md")
     if "tests/test_robustesse.py" not in json.loads((ROOT / "tests" / "durations.json").read_text()) \
             or not (ROOT / "tests" / "test_robustesse.py").exists():

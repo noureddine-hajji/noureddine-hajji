@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 WF = REPO / ".github" / "workflows" / "suptracker-versions.yml"
 SRC = ROOT / "scripts" / "versions.py"
@@ -62,7 +63,7 @@ class Ctx:
         self.wf = over.get("wf", WF.read_text() if WF.exists() else "")
         self.src = over.get("src", SRC.read_text())
         self.readme = (ROOT / "README.md").read_text()
-        self.claude = (REPO / "CLAUDE.md").read_text()
+        self.claude = memoire.texte()
         self.durations = (ROOT / "tests" / "durations.json").read_text()
         self.mod = load(self.src)
 
