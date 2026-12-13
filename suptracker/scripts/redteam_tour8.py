@@ -19,7 +19,7 @@
       (Yanis); the method text under the search's list folds after its first sentence (Léa: 20 lines of method)
   TU10 round 9 (Sarah, Yanis): a sub-wish the list holds with another of its vœu multiple says so on its own row, in both
       situations (the count « N formations, soit M vœux » checked line by line; same key as vxCompte); a sécurité tile with no
-      solid one writes « aucune sécurité solide » in bold, never only « dont 0 solide » in grey
+      solid one writes « dont 0 solide » in bold, never in small grey type
   TU11 round 9 (Léa): on the search card, a bac général figure that counts every bac général candidate (the fiche's route rate,
       the report's total) is labelled « Votre bac général », never « Vos deux spécialités »; a pair line keeps its label
   TU9 mutation test: every seeded bug is caught by the check it targets
@@ -281,7 +281,7 @@ process.stdout.write(JSON.stringify([zoneTiles({securite: 1}, 0, 0, "vœu", 0), 
   zoneTiles({securite: 0, cible: 1}, 0, 0, "vœu", 0)]));""")
     except Exception as e:  # noqa: BLE001
         return False, f"tiles do not run: {str(e)[-300:]}"
-    if '<strong class="vx-nosolid">' not in z[0] or "aucune sécurité solide" not in z[0]:
+    if '<strong class="vx-nosolid">' not in z[0] or "dont 0 solide" not in z[0]:
         bad.append(("no solid not bold", z[0][:300]))
     if "vx-nosolid" in z[1] or "dont 1 solide" not in z[1] or "vx-nosolid" in z[2]:
         bad.append(("other tiles", z[1][:200], z[2][:200]))
@@ -333,7 +333,7 @@ def mutants(js: str):
     yield "TU10", "rows dropped", js.replace("${name}${vmRowTag(v, d.voeux)}</td>", "${name}</td>")
     yield "TU10", "lone member tagged", _mut(js, "  if (n < 2) return \"\";\n", "")
     yield "TU10", "name unescaped", _mut(js, "Sous-vœu de «&nbsp;${esc(v.voeu_multiple.nom)}", "Sous-vœu de «&nbsp;${v.voeu_multiple.nom}")
-    yield "TU10", "grey again", _mut(js, '(sure === 0 ? `, <strong class="vx-nosolid">dont 0 solide : aucune sécurité solide</strong>` : ', "(false ? '' : ")
+    yield "TU10", "grey again", _mut(js, '(sure === 0 ? `, <strong class="vx-nosolid">dont 0 solide</strong>` : ', "(false ? '' : ")
     yield "TU11", "pair label everywhere", _mut(js, 'd.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k', "k")
     yield "TU11", "fiche only", _mut(js, 'd.source === "fiche" || d.source === "rapport_bac" ? "Votre bac général" : k', 'd.source === "fiche" ? "Votre bac général" : k')
     yield "TU8", "method unfolded", _mut(js, '<details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary><p>', "")
