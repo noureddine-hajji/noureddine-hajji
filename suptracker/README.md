@@ -6960,6 +6960,31 @@ The fourth round scored 87.8 / 100. Its fixes:
 - The owner closed audit 7 at 87.4 on 13 December 2026 (option B). The lighter version proposed as option A (fewer figures per
   formation, shorter cards) was shown as mock-ups only; nothing of it is in the code.
 
+### Two key figures side by side (owner's choice of 13 December 2026, option A)
+
+After seeing mock-ups, the owner asked for two bubbles of the same size: on the left the figure for the profile, on the right the
+share of admits at or below the student's level. Together they say how the profile compares with the formation's admits, never a
+chance: the line « Des parts d'admis, pas vos chances d'admission » sits right under both.
+
+- **Search card.** The left bubble is the profile's figure (« Vos deux spécialités », « Votre bac général », « Votre bac ») with its
+  counts and source, then the official rate in the same small type (« Taux d'accès officiel 2025 : 40 % »). The right bubble is
+  « Admis avec votre mention ou moins » (or « Admis sous votre moyenne »), the zone's own reading (`cartePosLine`), with who it
+  counts and, beside an ambitious zone, « parmi les admis, pas parmi les candidats ». A share keeps its « % » with its number
+  (`nbspPct`). It reverses sprint A4's fold of the position: the fold keeps the rates per bac, the most represented line, the jury,
+  the apprenticeship offers and, on a phone, the robustesse line. A student outside terminale, or with no profile, reads the card as
+  before. The line saying on which rate a « sécurité » was read now sits under the two bubbles.
+- **The card's other facts** (statut, selectivity, L.AS, State label, demand, fees) are one line of small text instead of a row of
+  badges; their tap-readable « i » stays. The zone badges, the bac routes, the « majorité » label and the « vérifiez qu'elle existe
+  toujours » warning stay on top.
+- **L'essentiel.** With a terminale profile, the access cell is the same two bubbles: « Pour votre profil » with its source and the
+  official rate in small type, then « Admis avec votre mention ou moins », filled with the zone from the SAME row (Plan B's target and
+  its `lec`, read by the search card's functions: one figure on every page). The explanation says what each figure counts. Without a
+  profile or outside terminale, the official rate keeps its own half as before.
+- **Mes vœux on a phone.** The three tools (the 5 steps, the motivated projects, the list on one page) fold under one line.
+- Red team `scripts/redteam_bulles.py` (BB1-BB5, 17 mutants); the browser half is in `redteam_allege.py` AL8 (bubbles side by
+  side, one small type for their notes, the same share on the card and in L'essentiel for the same formation and profile). A search
+  card measures 0.78-0.92 phone screen with an average (budget 0.95).
+
 
 ## A lighter phone version (owner's choices of 4 December 2026)
 

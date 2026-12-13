@@ -21,10 +21,12 @@ open days read shorter on a phone; nothing is removed, wide screens are unchange
   AL6 every summary the phone version adds is >= 44 px tall (or has a 44 px tap zone) inside a phone media query; the new phone
       rules live only inside `@media (max-width: 720px)`
   AL7 mutation test: every seeded bug in AL1-AL6 is caught by the check it targets
-  AL8 (--browser) Pixel 5, a bac général profile with an average and a list: header tagline hidden, a search card <= 0.8 screen
+  AL8 (--browser) Pixel 5, a bac général profile with an average and a list: header tagline hidden, a search card <= 0.95 screen
       with the three figures before its fold and the robustesse line inside it, formation page <= 9 screens with its tabs in two
       rows, Mes vœux <= 10.5 screens without its open days card (<= 3.5) with its tiles and any alert in sight, open days with sources in sight; wide screen (1500 px: from 721 to 1439 px the tagline was already hidden):
-      none of the phone folds, the tagline drawn; 0 JS errors, no horizontal scroll
+      none of the phone folds, the tagline drawn; 0 JS errors, no horizontal scroll; (option A, owner 2026-12-13) the card's two
+      bubbles side by side with one small type for their notes, and L'essentiel's second bubble printing the SAME admits' share as
+      the search card for the same formation and profile, beside the profile's bubble that carries the official rate
 """
 from __future__ import annotations
 
@@ -136,10 +138,12 @@ def al1(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ AL2 search card
 CARD_ANCHORS = (
-    '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}\n    '
+    '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}\n    '
     '${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}',
     'reo: isReo(store.get("profile", null)), fold: narrow() };',
-    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</span> <strong>${cartePosFigure(pos, true, ctx.serie)}</strong>',
+    # owner, 2026-12-13 (option A): the admits' position is the card's second bubble, beside the profile's figure (no longer folded)
+    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span> <strong class="cpos-v">${nbspPct(cartePosFigure(pos, true, ctx.serie))}</strong>',
+    'const pos = ctx.reo ? "" : cartePosLine(f, ctx);',
 )
 MORE_PROG = r"""
 const appOffers = (x) => (x ? '<p>APP</p>' : ''), carteJury = (f) => (f.jury ? '<p>JURY</p>' : ''), carteBacs = () => '<p>BACS</p>',
@@ -176,7 +180,7 @@ def al2(c: Ctx):
 PAGE_ANCHORS = (
     # the access tile: the sentence folded under a question on a phone, as before otherwise
     '${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>',
-    'const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}</p>`;',
+    'const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}${duo ? ` ${POS_EXPLAIN}` : ""}</p>`;',
     # who the admits are: heading + share + label in the summary
     'if (narrow()) return `<details class="adm adm-fold"><summary class="small">${head}${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>',
     # the report: the student's own line (head, headV) before the fold
@@ -336,11 +340,12 @@ def mutants(c: Ctx):
     yield "AL1", "tagline hidden everywhere", dict(css=css + "\n.brand span { display: none; }\n")
     yield "AL1", "tagline kept on a phone", dict(css=_mut(css, "  .brand span { display: none; }\n  .top { padding-block: 8px; }", "  .brand span { display: inline; }\n  .top { padding-block: 8px; }"))
     yield "AL1", "brand name dropped", dict(html=_mut(html, '<a class="brand" href="/">SupCompass <span>', '<a class="brand" href="/"><span>'))
-    yield "AL2", "robustesse out of the phone fold", dict(js=_mut(js, 'ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))', '"", cartePosLine(f, ctx))'))
-    yield "AL2", "fold above the figures on a phone", dict(js=_mut(js, '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}', '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", cartePosLine(f, ctx))}\n    ${carteFigures(f, ctx)}'))
+    yield "AL2", "robustesse out of the phone fold", dict(js=_mut(js, 'carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}', 'carteMore(f, ctx.reo, "")}'))
+    yield "AL2", "fold above the figures on a phone", dict(js=_mut(js, '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}', '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}\n    ${carteFigures(f, ctx)}'))
+    yield "AL2", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "AL2", "summary silent on robustesse", dict(js=_mut(js, 'rob ? "robustesse 2035" : ""', '""'))
     yield "AL2", "robustesse line dropped from the fold", dict(js=_mut(js, "${jury}${app}${rob || \"\"}", "${jury}${app}"))
-    yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</span>', '"" : ""} :</span>'))
+    yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span>', '"" : ""}</span>'))
     yield "AL2", "figures side by side again", dict(css=_mut(css, ".carte-rc .cfigs { grid-template-columns: minmax(0, 1fr); gap: 4px; }", ".carte-rc .cfigs { gap: 4px; }"))
     yield "AL3", "access sentence removed on a phone", dict(js=_mut(js, "<summary class=\"small\">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}", "` : explain}"))
     yield "AL3", "admits' share out of the summary", dict(js=_mut(js, '${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>', "</summary>"))
@@ -387,7 +392,9 @@ def al7(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ AL8 browser
-BUDGET = {"card": 0.8, "fiche": 9.0, "voeux": 10.5, "voeux_jpo": 3.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+BUDGET = {"card": 0.95, "fiche": 9.0, "voeux": 10.5, "voeux_jpo": 3.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+# 2026-12-13 (option A, owner: the admits' position as a second bubble beside the profile's figure): cards 0.78-0.92 with an average
+# (the fiche's source line and the « estimation » label); a card still fits one phone screen (lot 1, PR 11), hence 0.95
 # 2026-12-06 (sprint A4): Mes vœux 11.45 = 11.19 + 0.26 for « D'où viennent ces chiffres ? » (#trust, owner); the open days card
 # moves with the date (1.8 screens that day): 11.5 left no room, CI measured 11.52.
 # 2026-12-08: the open days card is measured APART: it is five dates (PR 16 rule) with each establishment's own remark printed
@@ -410,12 +417,27 @@ const { chromium, devices } = require('playwright');
   await page.goto(base + '/#/s/BTS'); await page.waitForSelector('.carte-rc .cprofil', { timeout: 120000 });
   await page.waitForFunction(() => document.querySelector('.carte-rc .cc-more') || document.querySelectorAll('.carte-rc').length > 3, null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(4000);
-  // sprint A4 (owner, 2026-12-06): the profile's figure big (.cprofil), the admits' position inside the ONE fold (carteMore)
+  // owner, 2026-12-13 (option A): the profile's figure and the admits' position side by side (.cprofil), never in the fold (carteMore)
   out.cards = await page.$$eval('.carte-rc', (cs) => cs.filter((c) => c.querySelector('.cprofil')).slice(0, 5).map((c) => {
     const f = c.querySelector('.cprofil'), m = c.querySelector('.cc-more'), rob = c.querySelector('.rc-rob');
     return { h: +(c.getBoundingClientRect().height / innerHeight).toFixed(2), figsFirst: !m || !!(f.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING),
-      robInside: !rob || !!rob.closest('.cc-more'), pos: !!m && /Admis (avec votre mention ou moins|sous votre moyenne)/.test(m.textContent) && !/Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) }; }));
+      robInside: !rob || !!rob.closest('.cc-more'), pos: /Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) && !(m && /Admis (avec votre mention ou moins|sous votre moyenne)/.test(m.textContent)) }; }));
   out.search = await H();
+  // owner, 2026-12-13 (option A): the card's two bubbles sit side by side, their notes in one small type; L'essentiel's second
+  // bubble prints the SAME admits' share as the search card for the same formation and profile (one figure on every page)
+  out.duo = await page.evaluate(() => { const c = [...document.querySelectorAll('.carte-rc')].find((x) => x.querySelector('.cduo .cpos-v') && !/…/.test(x.textContent));
+    if (!c) return null; const [a, b] = c.querySelectorAll('.cduo > .cprof, .cduo > .cpos'); const fs = (e) => e ? getComputedStyle(e).fontSize : null;
+    const v = c.querySelector('.cpos-v').cloneNode(true); v.querySelectorAll('.muted, .estim, .estim-tag, .sr-only').forEach((x) => x.remove());
+    return { code: c.dataset.pick, row: Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 3,
+      notes: [fs(c.querySelector('.cprof-src')), fs(c.querySelector('.cof-petit')), fs(c.querySelector('.cpos-v .muted'))].filter(Boolean),
+      big: fs(c.querySelector('.cf-big')), pos: v.textContent.replace(/\s+/g, ' ').trim() }; });
+  if (out.duo && out.duo.code) {
+    await page.goto(base + '/#/f/' + out.duo.code); await page.waitForSelector('.summary', { timeout: 90000 });
+    await page.waitForFunction(() => { const e = document.querySelector('#sum-pos .sum-value'); return e && !/…/.test(e.textContent); }, null, { timeout: 90000 }).catch(() => {});
+    out.duo.fiche = await page.evaluate(() => { const e = document.querySelector('#sum-pos .sum-value'), p = document.querySelector('.sum-duo .sum-profil');
+      return { pos: e ? e.textContent.replace(/\s+/g, ' ').trim() : null, row: !!(e && p) && Math.abs(p.getBoundingClientRect().top - e.closest('.sum-part').getBoundingClientRect().top) < 3,
+        off: !!(p && /Taux d'accès officiel/.test(p.textContent)) }; });
+  }
   // the formation page
   await page.goto(base + '/#/f/' + fcode); await page.waitForSelector('.tabs', { timeout: 90000 }); await page.waitForTimeout(4000);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -466,7 +488,7 @@ def sample(db: Path) -> tuple[list[str], str]:
         con.close()
 
 
-@check("AL8 phone (--browser): tagline hidden, card <= 0.8 screen with its figures first, fiche <= 9 screens, Mes vœux <= 10.5 + its open days card <= 3.5; wide unchanged")
+@check("AL8 phone (--browser): tagline hidden, card <= 0.95 screen with its figures first, fiche <= 9 screens, Mes vœux <= 10.5 + its open days card <= 3.5; wide unchanged")
 def al8(c: Ctx):
     node_ = shutil.which("node")
     if not c.browser or not node_:
@@ -505,6 +527,10 @@ def al8(c: Ctx):
     if not m["cards"] or any(not (k["figsFirst"] and k["robInside"] and k["pos"]) for k in m["cards"]) \
             or max(k["h"] for k in m["cards"]) > BUDGET["card"]:
         bad.append(("cards", m["cards"]))
+    d = m.get("duo")
+    if not d or not d["row"] or len(set(d["notes"])) != 1 or not d["fiche"] or not d["fiche"]["row"] or not d["fiche"]["off"] \
+            or (d["fiche"]["pos"] or "").replace("\xa0", " ") != d["pos"].replace("\xa0", " "):
+        bad.append(("two bubbles: side by side, one small type, the same admits' share on the card and in L'essentiel", d))
     if m["fiche"]["s"] > BUDGET["fiche"] or m["tabs"]["rows"] > 2 or m["tabs"]["minH"] < 44 or m["tabs"]["over"] or any(m["sumWhy"]):
         bad.append(("fiche", m["fiche"], m["tabs"], m["sumWhy"]))
     vx = m["vx"]

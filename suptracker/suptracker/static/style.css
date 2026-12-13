@@ -306,6 +306,15 @@ h1 { font-size: var(--fs-xl); line-height: 1.15; }
 .sum-part.sum-profil { box-shadow: inset 0 0 0 2px var(--accent-soft); }
 #transports td.num { white-space: nowrap; }
 .sum-explain { grid-column: 1 / -1; margin: 0; font-size: var(--fs-xs); color: var(--muted); }
+/* owner, 2026-12-13 (option A): with a terminale profile the access cell is two bubbles side by side on every width, the profile's
+   figure (official rate in small type under it) and the admits at or below the student's level; their notes are the same small type */
+.summary .sum-tile.sum-acces.sum-duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.summary .sum-duo > .sum-part { border: calc(var(--bw) - 1px) solid var(--paper-ink); border-radius: var(--r-sm); background: var(--paper-surface); color: var(--paper-ink); padding: 6px 8px; }
+.summary .sum-duo > .sum-part + .sum-part { border-top: calc(var(--bw) - 1px) solid var(--paper-ink); padding-top: 6px; }
+.summary .sum-duo > .sum-part.sum-profil { border-left: calc(var(--bw) - 1px) solid var(--paper-ink); padding-left: 8px; }
+.summary .sum-duo .sum-note { font-size: var(--fs-xs); line-height: 1.35; color: var(--paper-muted); }
+.summary .sum-duo .sum-off { display: block; margin-top: 2px; }
+.sum-nc { grid-column: 1 / -1; margin: 0; font-size: var(--fs-xs); color: var(--paper-muted); }
 .sum-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--r-sm); background: var(--bg); min-width: 0;
   text-decoration: none; color: var(--ink); border: 0; font: inherit; text-align: left; cursor: pointer; }
 .sum-tile:hover, .sum-tile:focus-visible { background: var(--accent-soft); }
@@ -474,6 +483,22 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .cprof-src { flex-basis: 100%; min-width: 0; }
 .cprof-src .estim { display: inline; }
 .cof-petit { display: block; }
+/* owner, 2026-12-13 (option A): two bubbles side by side, the profile's figure (official rate in small type under it) and the
+   admits at or below the student's level; every note in the bubbles is the same small type */
+.cprofil.cduo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: stretch; }
+.cduo > .cprof, .cduo > .cpos { display: block; border: calc(var(--bw) - 1px) solid var(--edge); border-radius: var(--r-sm); padding: 3px 6px; background: var(--surface); color: var(--ink); min-width: 0; }
+.carte-rc .cduo .cf-k { display: block; margin: 0; line-height: 1.25; font-size: var(--fs-sm); color: var(--ink); font-weight: 700; }
+.carte-rc .cduo .cf-big, .carte-rc .cduo .cpos-v { display: block; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.carte-rc .cduo .cpos-v > .muted, .carte-rc .cduo .cprof-src, .carte-rc .cduo .cof-petit, .carte-rc .cduo .cpos .estim { display: block; font-family: var(--font-body, inherit); font-size: var(--fs-xs); font-weight: 400; line-height: 1.15; color: var(--muted); }
+.cduo .cof-petit strong { font-weight: 400; color: var(--muted); }
+.cduo .cof-petit { margin-top: 1px; }
+.carte-rc .cnc, .cnc { margin: 0; line-height: 1.3; }
+/* the card's facts that are not its zone (statut, selectivity, labels, demand, fees) are one line of small text, never a row of badges */
+.carte-rc .rc-tags { display: block; color: var(--muted); font-size: var(--fs-xs); line-height: 1.5; }
+.carte-rc .rc-tags .badge, .carte-rc .rc-tags .badge.statut, .carte-rc .rc-tags .badge.sel { display: inline; border: 0; background: none; padding: 0; margin: 0;
+  font-size: var(--fs-xs); font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: 0; box-shadow: none; transform: none; white-space: normal; }
+.carte-rc .rc-tags .badge:not(:first-child)::before { content: " · "; white-space: pre; }
+.carte-rc .rc-tags .tip { vertical-align: middle; }
 .cbacs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .cbacs .cb-k { color: var(--muted); }
 .cbacs .cb { border-left: 3px solid var(--line); padding-left: 6px; }
@@ -1313,7 +1338,7 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
   .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow-x: visible; padding: 6px 0 8px; }
   .tabs button { white-space: normal; font-size: var(--fs-xs); line-height: 1.15; padding: 4px; min-height: 44px; }
   .sum-why { grid-column: 1 / -1; padding: 0 8px 4px; }
-  .sum-why > summary, .adm-fold > summary { cursor: pointer; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px;
+  .sum-why > summary, .adm-fold > summary, .vx-outils > summary { cursor: pointer; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px;
     text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .adm-fold { margin-top: 6px; }
   .adm-fold[open] > summary { margin-bottom: 4px; }

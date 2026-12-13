@@ -169,7 +169,7 @@ process.stdout.write(JSON.stringify([before, absBadge('1'), absBadge('2'), absen
     vf = top(c.js, "viewFormation")
     if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(absenteText(d.carte.session))}</div>` : ""}' not in vf:
         bad.append("the formation page does not warn")
-    if "+ absBadge(f.cod_aff_form)" not in top(c.js, "carteCard") or "absLoad()]" not in c.js:
+    if "absBadge(f.cod_aff_form)" not in top(c.js, "carteCard") or "absLoad()]" not in c.js:
         bad.append("the search card does not draw or load the badge")
     return not bad, f"problems {bad}"
 

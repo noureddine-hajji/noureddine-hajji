@@ -7,8 +7,8 @@
       the route's figure; bac techno / pro: the student's report line, else the route's figure; outside terminale: the estimated
       access) on crafted rows; a computed figure always carries « estimation », a published one « publié »; exactly one big figure;
       no profile = the official rate big + the prompt; nothing loaded yet = « … », never a figure of another rule
-  MC2 the card's structure: the admits' position, the per-bac rates and the most represented line live in the card's fold
-      (carteMore), never beside the figure; the fold's summary names the position
+  MC2 the card's structure (owner, 2026-12-13, option A): the admits' position is the second bubble beside the profile's figure,
+      with « pas vos chances » under both; the per-bac rates and the most represented line live in the card's fold (carteMore)
   MC3 the formation page's tab answers (ficheAnswers): the admission answer carries the official rate and says « pas vos chances
       d'admission »; a computed profile figure is labelled; the jury answer names the field(s) of the HIGHEST published weight; costs
       are the vie ranges; the history counts the campaigns; every stored string escaped; tabbed() writes the answer first in its
@@ -143,7 +143,7 @@ def fr1(v) -> str:
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
 CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "dblParts",
-            "reoParts", "WAIT_SRC", "carteProfil", "carteFigures", "cartePosLine"]
+            "reoParts", "WAIT_SRC", "carteProfil", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";
@@ -246,19 +246,24 @@ process.stdout.write(JSON.stringify(out));"""
 
 
 # ------------------------------------------------------------------------------------------------------- MC2 the card's fold
-@check("MC2 card structure: the position, per-bac rates and most represented line folded (carteMore), never beside the figure")
+# owner, 2026-12-13 (option A, reverses sprint A4's fold of the position): the admits' position is the card's second bubble, beside
+# the profile's figure (cartePosLine called once, from carteFigures, never for a student outside terminale); the per-bac rates and the
+# most represented line stay in the fold, which no longer carries the position
+@check("MC2 card structure: the position beside the profile's figure (second bubble); per-bac rates and most represented line folded")
 def mc2(c: Ctx):
     bad = []
     fig, card, more = top(c.js, "carteFigures"), top(c.js, "carteCard"), top(c.js, "carteMore")
-    for fn in ("carteBacs", "carteMajo", "cartePosFigure", "cartePosLine", "cartePosition"):
+    for fn in ("carteBacs", "carteMajo"):
         if fn + "(" in fig:
             bad.append(f"carteFigures calls {fn}: it belongs in the fold")
-    if not re.search(r"\$\{carteMore\(f, ctx\.reo, ctx\.fold \? robCardLine\(f\.cod_aff_form\) : \"\", cartePosLine\(f, ctx\)\)\}", card) or card.count("cartePosLine(") != 1:
-        bad.append("carteCard does not fold the position (carteMore(..., cartePosLine(f, ctx)))")
-    if "carteBacs(f)" not in more or "carteMajo(f)" not in more or "${pos" not in more:
+    if fig.count("cartePosLine(f, ctx)") != 1 or 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);' not in fig or "${pos}</div>" not in fig:
+        bad.append("carteFigures does not draw the position as the second bubble")
+    if "cartePosLine(" in card or not re.search(r"\$\{carteMore\(f, ctx\.reo, ctx\.fold \? robCardLine\(f\.cod_aff_form\) : \"\"\)\}", card):
+        bad.append("carteCard still folds the position, or lost its fold")
+    if "carteBacs(f)" not in more or "carteMajo(f)" not in more:
         bad.append("carteMore lost a block")
-    if "votre mention parmi les admis" not in more:
-        bad.append("the fold's summary does not name the position")
+    if "CARTE_NOT_CHANCE" not in fig or "pas vos chances" not in c.js[c.js.find("const CARTE_NOT_CHANCE"):][:120]:
+        bad.append("the two figures without the « pas vos chances » line")
     if card.count("carteFigures(") != 1:
         bad.append("carteFigures drawn more than once in a card")
     return not bad, f"problems {bad}"
@@ -817,7 +822,7 @@ def mc11(c: Ctx):
         if w[0] > w[1] + 1:
             bad.append((k, "horizontal scroll", w))
     ca = v["carte"]
-    if ca["bigs"] != 1 or "…" in ca["big"] or not ca["small"] or ca["posOut"] != 0:
+    if ca["bigs"] != 1 or "…" in ca["big"] or not ca["small"] or ca["posOut"] != 1:   # option A: the position is the second bubble
         bad.append(("carte", ca))
     if "Lyon" not in ca["auto"] and "académie" not in ca["auto"]:
         bad.append(("the académie default is not said", ca["auto"][:80]))
@@ -859,13 +864,15 @@ def mutants(c: Ctx):
     yield "MC1", "a failed load shown as loading", dict(js=_mut(js, "  if (ch === false) return { k, v: \"—\"", "  if (ch === 1) return { k, v: \"—\""))
     yield "MC1", "failed details read as no figure", dict(js=_mut(js, "    if (f.bacs === null && f.bacsKo) return", "    if (false) return"))
     yield "MC1", "not loaded = the route", dict(js=_mut(js, "  if (ch === undefined || ch === null) return { k, v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };", "  if (ch === undefined || ch === null) return null;"))
-    yield "MC1", "the official rate dropped", dict(js=_mut(js, "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}, tous candidats :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}</span>"))
-    yield "MC1", "two big figures", dict(js=_mut(js, "tous candidats :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "tous candidats :</span> <strong class=\"cf-big\">${pct(f.taux_acces_ens)}</strong>"))
+    yield "MC1", "the official rate dropped", dict(js=_mut(js, "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}</span>"))
+    yield "MC1", "two big figures", dict(js=_mut(js, "${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "${esc(ctx.session)} :</span> <strong class=\"cf-big\">${pct(f.taux_acces_ens)}</strong>"))
     yield "MC1", "bt line ignored", dict(js=_mut(js, "  if (pv) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }", "  if (false) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }"))
     yield "MC1", "the reo estimate unlabelled", dict(js=_mut(js, '  return { v: pct1(b.acces_estime), src: estimTag(', '  return { v: pct1(b.acces_estime), src: String('))
     yield "MC1", "a line label unescaped", dict(js=_mut(js, "`candidats « ${esc(rpLabel(pv.libelle))} »`", "`candidats « ${rpLabel(pv.libelle)} »`"))
-    yield "MC2", "the position beside the figure", dict(js=_mut(js, "${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : \"\", cartePosLine(f, ctx))}", "${cartePosLine(f, ctx)}${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : \"\")}"))
-    yield "MC2", "per-bac rates beside the figure", dict(js=_mut(js, '  return `<div class="crates cprofil">', '  return `${carteBacs(f)}<div class="crates cprofil">'))
+    yield "MC2", "the position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
+    yield "MC2", "the position for a student outside terminale", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = cartePosLine(f, ctx);'))
+    yield "MC2", "per-bac rates beside the figure", dict(js=_mut(js, '  return `<div class="crates cprofil${pos ? " cduo" : ""}">', '  return `${carteBacs(f)}<div class="crates cprofil${pos ? " cduo" : ""}">'))
+    yield "MC2", "no « pas vos chances » under the two figures", dict(js=_mut(js, '${CARTE_NOT_CHANCE}</p>` : ""}', '</p>` : ""}'))
     yield "MC3", "no chance caveat", dict(js=_mut(js, '  A.admission += " Des résultats passés, pas vos chances d\'admission.";', ""))
     yield "MC3", "the lowest weight", dict(js=_mut(js, "const top = Math.max(...champs.map((c) => c.poids))", "const top = Math.min(...champs.map((c) => c.poids))"))
     yield "MC3", "a field unescaped", dict(js=_mut(js, "`« <strong>${esc(c.champ)}</strong> »`", "`« <strong>${c.champ}</strong> »`"))
