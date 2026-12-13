@@ -3450,12 +3450,13 @@ function absBadge(cod) {
 // fiche » with no figure. A fact printed by the fiche: it never hides, orders or judges (the paid rule stays planb.paid).
 // No page waits for it (red team of A1: a slow /api/frais delayed the search list by its own time): a row drawn before the
 // answer carries an empty mark (`data-frais`) that fraisFill completes when the answer comes; the router asks on every page.
-const FRAIS = { seuil: null, frais: {}, lu: false };
+const FRAIS = { seuil: null, frais: {}, ne: new Set(), lu: false };
 let FRAIS_P = null;
 // memoised; never rejects (no badge when the answer does not come; asked again on the next page)
 function fraisLoad() {
   if (!FRAIS_P) FRAIS_P = api("/api/frais").then((d) => {
-    FRAIS.seuil = d.seuil; FRAIS.frais = d.frais && typeof d.frais === "object" ? d.frais : {}; FRAIS.lu = true;
+    FRAIS.seuil = d.seuil; FRAIS.frais = d.frais && typeof d.frais === "object" ? d.frais : {};
+    FRAIS.ne = new Set(Array.isArray(d.non_eligibles) ? d.non_eligibles.map(String) : []); FRAIS.lu = true;
     fraisFill();
   }).catch(() => { FRAIS_P = null; });
   return FRAIS_P;
@@ -3467,6 +3468,9 @@ function fraisFill() {
 }
 const FRAIS_HELP = "Montant de la ligne « Par année » de la fiche Parcoursup de cette formation. Il peut être différent pour les boursiers. La fiche fait foi : lisez « Combien ça coûte » sur la page de la formation.";
 const FRAIS_LIRE_HELP = "La fiche Parcoursup de cette formation cite des frais par année qui ne se résument pas à un seul montant. Lisez-les dans « Combien ça coûte » sur la page de la formation : la fiche fait foi.";
+// owner, 2026-12-13: a training cost the fiche gives only for students the Region does not fund keeps the badge, saying whom it
+// concerns and who may pay it instead (never an amount: the fiche prevails)
+const FRAIS_NE_HELP = "La fiche Parcoursup cite un coût de formation de plus de 1 000 € par an pour les étudiants non éligibles au financement de la Région. C'est le cas par exemple de certaines personnes en reprise d'études. Un employeur ou un organisme de formation professionnelle peut alors le prendre en charge. Les étudiants éligibles à ce financement ne le paient pas. La fiche fait foi : lisez « Combien ça coûte » sur la page de la formation.";
 function fraisBadge(cod, sep = "") {
   if (!FRAIS.lu) {                 // asked by the first row that needs it, never before a page's first screen (VT6: the phone's list)
     if (typeof fraisLoad === "function") fraisLoad();
@@ -3474,6 +3478,7 @@ function fraisBadge(cod, sep = "") {
   }
   const m = Object.prototype.hasOwnProperty.call(FRAIS.frais, cod) ? FRAIS.frais[cod] : null;
   if (m === null || !Number.isFinite(m) || m < 0) return "";
+  if (m === 0 && FRAIS.ne && FRAIS.ne.has(String(cod))) return `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_NE_HELP)}">frais à lire : selon le financement</span>${tipTxt(FRAIS_NE_HELP)}`;
   return m > 0 ? `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_HELP)}">frais : ${fmt(m)} € par an</span>${tipTxt(FRAIS_HELP)}`
     : `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_LIRE_HELP)}">frais à lire sur la fiche</span>${tipTxt(FRAIS_LIRE_HELP)}`;
 }

@@ -508,7 +508,9 @@ FRAIS_TEXTE_MAX = 2000
 # région / le Conseil régional / les OPCO / l'État », « couverts par »), the fee of students NOT eligible to the Region's
 # funding, an allowance the student receives (« allocation … (1 200 €) ») and a one-off application fee (« frais de dossier »)
 # are not a year's fee of the reader: never « frais à lire » on them, and a plain sum passing FRAIS_SEUIL only with its
-# application fee is not flagged. Fixed rules on the line's own words, read in the amount's own clause:
+# application fee is not flagged. The owner kept the badge for the non-eligible fee (an adult returning to studies may pay it):
+# signal lists those formations apart (`non_eligibles`) and the page says whom the fee concerns. Fixed rules on the line's own
+# words, read in the amount's own clause:
 _COUVERT = re.compile(r"pris(?:es)?\s+en\s+charge[^+;.\d]{0,60}?(?:r[ée]gion|r[ée]gional|opco|[ée]tat\b)|couverts?\s+par", re.I)
 _NON_ELIGIBLE = re.compile(r"non[\s-]+[ée]ligibles?[^+;.\d]{0,60}?r[ée]gion", re.I)
 _ALLOCATION = re.compile(r"\ballocation\b", re.I)
@@ -606,7 +608,7 @@ def signal(con) -> dict:
     from . import carte, planb
 
     def build():
-        out = {"seuil": FRAIS_SEUIL, "frais": {}}
+        out = {"seuil": FRAIS_SEUIL, "frais": {}, "non_eligibles": []}
         if not _has(con, "vie_frais"):
             return out
         last = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
@@ -622,5 +624,10 @@ def signal(con) -> dict:
                     out["frais"][cod] = int(montant)
             elif frais_a_lire(texte):
                 out["frais"][cod] = 0
+            elif any(a >= FRAIS_SEUIL and why == "non_eligible" for a, why in pas_frais_annuels(texte)):
+                # owner, 2026-12-13: KEPT « à lire », and said whom it concerns (students the Region does not fund pay it)
+                out["frais"][cod] = 0
+                out["non_eligibles"].append(cod)
+        out["non_eligibles"].sort()
         return out
     return carte.once(_SIGNAL, carte._fingerprint(con), build)

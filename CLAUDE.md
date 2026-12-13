@@ -1800,12 +1800,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
 - **Calendar:** the Parcoursup map opens 17 December 2026; FREEZE 18 January - 11 March 2027 (fixes only); `config.YEARS` ends in
   2025 until 11 March included.
 - **Fees someone else pays, the comparator across the break (owner, 2026-12-13, fixed).** `vie.pas_frais_annuels`: an amount the
-  line says the Region / Conseil régional / OPCO / État pays (« pris en charge par », « couverts par »), the fee of students NOT
-  eligible to the Region's funding, an allowance received (« allocation … (1 200 €) ») and a one-off « frais de dossier » are no
-  year's fee of the reader: never « frais à lire » on them, and a plain sum over FRAIS_SEUIL only thanks to its application fee is
-  not flagged (19 formations lose a wrong badge, none gains one). The comparator names the row « Taux d'accès officiel »; a rate of
+  line says the Region / Conseil régional / OPCO / État pays (« pris en charge par », « couverts par »), an allowance received
+  (« allocation … (1 200 €) ») and a one-off « frais de dossier » are no year's fee of the reader: never « frais à lire » on them, and
+  a plain sum over FRAIS_SEUIL only thanks to its application fee is not flagged (16 formations lose a wrong badge, none gains one).
+  The fee of students NOT eligible to the Region's funding (>= FRAIS_SEUIL) KEEPS « frais à lire » (owner, 2026-12-13), written « selon
+  le financement » with `FRAIS_NE_HELP` (who pays: an employer or a training body may; funded students do not), `/api/frais`
+  `non_eligibles`. The comparator names the row « Taux d'accès officiel »; a rate of
   the former calculation beside one of the new (a formation absent from the latest campaign) is marked « ancien calcul, <year> »
-  (`cmpTauxMixte`, `cmpTauxCell`); the note under the table is PR #218's `cmpNote`. Red teams PD4 (cases, oracle, 5 mutants), CJ6.
+  (`cmpTauxMixte`, `cmpTauxCell`); the note under the table is PR #218's `cmpNote`. Red teams PD4 (cases, oracles, 7 mutants), CJ6.
 - **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
   fingerprint, missed-run alarms, the bundle check and the contact cap):
   - Figures: fixed by sprint A3 (rule above). Left to the owner: the national pair ratio has no skill over the bac général access
