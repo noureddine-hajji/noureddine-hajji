@@ -33,6 +33,8 @@ the jury tab's grilleCard).
   GR11 (sprint 3, 2026-11-21) campaign switch: a fiche showing a newer campaign than the stored ones sends every fiche read for
        the older one to the front of the next run (not 20 days later), once a day; the campaign is read from the capacity line
        when the fiche prints no « analysent les candidatures » line.
+  GR12 (rehearsal of the 2027 switch, 2026-12-13) circuit breaker: once BREAK_MIN fiches that had a grid or a State label were
+       read again and more than BREAK_SHARE lost it, the run stops and writes nothing but its status (fraicheur alarms).
   GR10 (owner, 2026-11-18) one jury card: with both the fiche and the jury's own report, ONE card; the fiche's grid replaces the
        report's criteria (said), the fiche's advice the report's; the report adds only what the fiche does not publish, under its
        session; with no grid the report's criteria come back, said; both sources credited; every string escaped.
@@ -841,6 +843,106 @@ SOURCE_MUTANTS = [
     ("js", "no fait foi", "La grille peut changer d'une campagne à l'autre : la fiche Parcoursup fait foi.", "La grille peut changer.", "GR7"),
     ("js", "grid not in the jury tab", 'const juryHtml = grHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + repHtml : "";', 'const juryHtml = grHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + repHtml : "";', "GR7"),
     ("js", "empty card shown", "const grilleHas = (g) => !!(g && (g.grille || g.nationaux || g.complementaires || g.info));", "const grilleHas = (g) => !!g;", "GR7"),
+]
+
+
+@check("GR12 circuit breaker (rehearsal of the 2027 switch): fiches read again that lose their grid or label stop the run, nothing written")
+def gr12(c: Ctx):
+    """The 2027 fiches open on 17 December 2026. A layout the reader does not know gives a fiche it still recognises with a
+    grid it refuses (or no State label): read again, each would erase its stored grid. Past BREAK_MIN fiches read again with
+    more than BREAK_SHARE losing what they had, the run stops and writes nothing but its own status; under the share, the
+    run goes on as before (a rejected fiche still loses its grid, GR5)."""
+    bad = []
+    fg0 = c.mod("fg")
+    n = fg0.BREAK_MIN + 10
+    good = next((v for v in c.pages.values() if ">5 %<" in v and "labellisation/" in v), None)
+    if good is None:
+        return False, "no saved page with a grid ending in 5 % and a State label"
+    no_grid = good.replace(">5 %<", ">4 %<", 1)                              # weights summing to 99: the grid is refused
+    no_label = re.sub(r'labellisation/[A-Za-z0-9_]+\.svg', "labellisation.svg", good)
+    codes = [str(500000 + i) for i in range(n)]
+
+    def files(out):
+        return {f.name: f.read_bytes() for f in sorted(out.iterdir()) if f.name != "last_run.json"}
+
+    for what, broken_page, key in (("grid", no_grid, "grille"), ("label", no_label, "labels")):
+        for share, stops in ((1.0, True), (fg0.BREAK_SHARE + 0.1, True), (fg0.BREAK_SHARE - 0.1, False)):
+            with tempfile.TemporaryDirectory() as d:
+                out = Path(d) / "fiches"
+                _fake_harvest(c, out, {k: good for k in codes})
+                before = files(out)
+                grids = {r["cod_aff_form"] for r in csv.DictReader(open(out / "champs.csv", encoding="utf-8"))}
+                if grids != set(codes):
+                    return False, f"the first harvest stored {len(grids)} grids of {n}"
+                k = round(share * n)
+                res, reads = _fake_harvest(c, out, {x: (broken_page if i < k else good) for i, x in enumerate(codes)}, now_shift_days=25)
+                last = json.loads((out / "last_run.json").read_text(encoding="utf-8"))
+                if stops:
+                    if res.get("status") != "lecteur_a_revoir" or last.get("status") != "lecteur_a_revoir" or key not in res.get("raison", []):
+                        bad.append(f"{what} lost on {share:.0%}: run not stopped ({res.get('status')}, {res.get('raison')})")
+                    if files(out) != before:
+                        bad.append(f"{what} lost on {share:.0%}: the stopped run wrote data files")
+                    if len(reads) > n and share == 1.0:
+                        bad.append(f"{what}: the stopped run read {len(reads)} fiches")
+                    lost = (res.get("perdus") or {}).get(key) or {}
+                    if not (lost.get("relues", 0) >= fg0.BREAK_MIN and lost.get("perdues", 0) > fg0.BREAK_SHARE * lost.get("relues", 0)):
+                        bad.append(f"{what}: the stop gives no counts ({lost})")
+                elif res.get("status") != "open" or last.get("status") != "open":
+                    bad.append(f"{what} lost on {share:.0%} (under the share): run stopped ({res.get('status')})")
+    # Codex: fiches whose last reading failed keep their stored grid (status « failed »): they count as having one
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "fiches"
+        _fake_harvest(c, out, {k: good for k in codes})
+        _fake_harvest(c, out, {k: c.cas["page_erreur"] for k in codes}, now_shift_days=25)      # every fiche -> failed, grids kept
+        before = files(out)
+        if {r["status"] for r in csv.DictReader(open(out / "etat.csv", encoding="utf-8"))} != {"failed"}:
+            bad.append("the error pages did not leave every fiche « failed »")
+        res, _r = _fake_harvest(c, out, {k: no_grid for k in codes}, now_shift_days=27)
+        if res.get("status") != "lecteur_a_revoir" or files(out) != before:
+            bad.append(f"failed fiches with a stored grid lose it without a stop ({res.get('status')})")
+    # Codex: a stop after a 500-fiche checkpoint undoes the checkpoint too (new fiches first, then the stored grids lost)
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "fiches"
+        _fake_harvest(c, out, {k: good for k in codes})
+        before = files(out)
+        fresh = [str(600000 + i) for i in range(480)]
+        pages = {**{k: good for k in fresh}, **{k: no_grid for k in codes}}
+        fg = c.mod("fg")
+        fg.older_campaign = lambda r, newest: False
+        res, reads = _fake_harvest(c, out, pages, now_shift_days=25, fg=fg)
+        if res.get("status") != "lecteur_a_revoir" or len(reads) < 500:
+            bad.append(f"checkpoint case: {res.get('status')} after {len(reads)} reads")
+        elif files(out) != before:
+            gone = len(codes) - len({r["cod_aff_form"] for r in csv.DictReader(open(out / "champs.csv", encoding="utf-8"))} & set(codes))
+            bad.append(f"a stop after a checkpoint left its writes ({gone} stored grids erased)")
+    # under BREAK_MIN fiches read again, never a stop, whatever the share (a handful of fiches proves nothing)
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "fiches"
+        few = codes[:fg0.BREAK_MIN - 1]
+        _fake_harvest(c, out, {k: good for k in few})
+        res, _r = _fake_harvest(c, out, {k: no_grid for k in few}, now_shift_days=25)
+        if res.get("status") != "open":
+            bad.append(f"{len(few)} fiches read again stop the run ({res.get('status')})")
+    # an error page is not a fiche: it never counts as a lost grid (the stored grid is kept anyway, GR5)
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "fiches"
+        _fake_harvest(c, out, {k: good for k in codes})
+        res, _r = _fake_harvest(c, out, {k: c.cas["page_erreur"] for k in codes}, now_shift_days=25)
+        if res.get("status") == "lecteur_a_revoir":
+            bad.append("error pages tripped the breaker")
+    return not bad, f"{n} fiches read again, grid and label, over and under the share, few fiches, error pages; {bad[:4]}"
+
+
+SOURCE_MUTANTS += [
+    ("fg", "breaker off", "            if broken:\n", "            if False:\n", "GR12"),
+    ("fg", "breaker ignores labels", '("labels", had_labels, bool((p.get("badges") or {}).get("labels")))', '("labels", False, True)', "GR12"),
+    ("fg", "breaker ignores grids", '("grille", had_grid, p["ok"])', '("grille", False, True)', "GR12"),
+    ("fg", "breaker at any share", "gone > BREAK_SHARE * seen]", "gone > 0]", "GR12"),
+    ("fg", "breaker from the first fiche", "if seen >= BREAK_MIN and", "if", "GR12"),
+    ("fg", "stopped run saves", "                return res\n", "                _save(out, etat, champs, crits, atts, new_texts, idents, fees, contacts)\n                return res\n", "GR12"),
+    ("fg", "breaker reads the status, not the stored grid", "had_grid, had_labels = bool(champs.get(c)),", 'had_grid, had_labels = r["status"] == "ok",', "GR12"),
+    ("fg", "checkpoint not undone", "                    if (out / name).read_bytes() != body:\n                        (out / name).write_bytes(body)\n", "", "GR12"),
+    ("fg", "stop not recorded", '                (out / "last_run.json").write_text(json.dumps(res, indent=1), encoding="utf-8")\n                return res', "                return res", "GR12"),
 ]
 
 

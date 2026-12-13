@@ -7734,3 +7734,32 @@ jobs by index, with integers only.
 - IN11 (browser, nightly and on pull requests): light, dark, phone; three ticks kept and a fourth refused; the oracle's jobs
   and diplomas in its order; no percentage; controls >= 44 px; no horizontal scroll; 0 JS errors; no request carries a ticked
   interest; a diploma opens the search and « back » finds the ticks again.
+
+## Rehearsal of the 2027 switch (owner, 13 December 2026)
+
+The Parcoursup map opens on 17 December 2026: the fiches move to the 2027 campaign, they link the jury reports of the 2026
+session (which the ministry has not published as open data) and the open-data map gets a 2027 session. The switch was
+rehearsed on copies of the real warehouse (2026 reports not yet cross-checked for the 8,266 formations read on the live
+fiches; a 2027 map keeping 89.5 % of the 2026 formations, the share measured from 2025 to 2026) and by reading the harvests.
+
+What the rehearsal found and what was done:
+
+- **Two figures for one question.** Mes vœux and the search card read a formation's most recent report
+  (`rapports.for_formation` with no session), its page and its zone the report of the campaign the site serves: after the
+  switch, 400 of 400 sampled formations showed another « vos deux spécialités » figure in the lists than on their page.
+  `voeux.figures` and `carte.chiffres` now ask for the campaign's own report first, like the page; a formation with only a
+  newer report still shows it, marked « pas encore recoupé ». Nothing changes on today's data (no formation has both).
+  Red team R10 (`redteam_rapports.py`): 24 real formations given a newer report, 6 of them left with it alone; 2 mutants.
+- **A new fiche layout would have erased the stored grids in silence.** A fiche the reader still recognises but whose grid it
+  refuses loses its stored grid when read again (GR5, on purpose for one fiche); at a campaign switch every fiche is read
+  again within days, and « rejetee » raised no alarm. The harvest now has a circuit breaker (`BREAK_MIN` 50 fiches read again,
+  `BREAK_SHARE` 30 % of them losing their grid or their State label): it stops, writes nothing but
+  `last_run.json` « lecteur_a_revoir », and the daily freshness check opens « Données pas à jour » with the counts. Red teams
+  GR12 (`redteam_grilles.py`, 7 mutants) and DS2 (`redteam_donnees.py`, 3 mutants).
+
+What will change on the site and is NOT an error: about 2,170 formations of the 2025 campaign (716 today) will carry
+« vérifiez qu'elle existe toujours » (the 2027 map is two campaigns away from the ministry's latest figures); the grids card
+names the 2027 campaign as each fiche is read again (a few days for 26,500 fiches); a vœu multiple read over two campaigns
+is split until both fiches are re-read. Already safe: the 2027 map guard (under 80 % of the known formations = held), the
+fiche's « selon mon profil » block (a new year is added, the site reads the campaign it serves), an error page (the stored
+grid is kept), the zones (the campaign's own cross-checked report only).

@@ -895,7 +895,7 @@ def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: s
         figs[c]["route"] = {"acces": t.get("acces"), "candidats": t.get("candidats"), "taux": t.get("taux")}
     if serie in ("bt", "bp"):
         for c in known:
-            b = RP.for_formation(con, c, textes=False)
+            b = RP.for_formation(con, c, latest, textes=False)      # the campaign's own report first, as the page (voeux.figures)
             figs[c]["voies"] = None if not b else {"session": b["session"], "recoupe": b["recoupe"],
                                                     "doublettes": {serie: b["doublettes"].get(serie) or []},
                                                     "voie_keys": {serie: (b.get("voie_keys") or {}).get(serie)}}

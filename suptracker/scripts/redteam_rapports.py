@@ -584,6 +584,108 @@ process.stdout.write(JSON.stringify({ pend: rpPending(rp), src: rapportSource(rp
     return page and ok2, f"page marks {page}; selection {ok2}"
 
 
+def _r10(c: Ctx) -> list:
+    """On a copy of the warehouse, some formations with a cross-checked report of the campaign the site serves get a NEWER
+    report, not cross-checked (what the live harvest stores once the next campaign's fiches open); for some of them the
+    campaign's own report is then removed. Problems found, [] when none."""
+    import duckdb
+    from suptracker import carte as CA, voeux as V
+    bad = []
+    latest = c.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    pool = c.con.execute("""SELECT r.cod_aff_form, any_value(d.doublette_key) FILTER (WHERE d.bac = 'bg' AND d.doublette_key IS NOT NULL),
+            count(*) FILTER (WHERE d.bac = 'bt') FROM core.rapport r JOIN core.rapport_doublette d USING (cod_aff_form, session)
+        JOIN core.formation_year f ON f.cod_aff_form = r.cod_aff_form AND f.session = r.session
+        WHERE r.session = ? AND r.recoupe AND NOT EXISTS (SELECT 1 FROM core.rapport x WHERE x.cod_aff_form = r.cod_aff_form AND x.session > r.session)
+        GROUP BY 1 HAVING count(*) FILTER (WHERE d.bac = 'bg' AND d.doublette_key IS NOT NULL) > 0 ORDER BY 1 LIMIT 24""", [latest]).fetchall()
+    copy_db, base_db = c.tmp / "r10.duckdb", c.tmp / "r10_base.duckdb"
+    base = c.con
+    if len(pool) < 6:
+        if c.real:
+            return [f"only {len(pool)} formations with a cross-checked report of {latest} and a bac général line"]
+        # the synthetic fixture has no report: eight formations of the latest campaign get a crafted cross-checked one
+        shutil.copy(c.db, base_db)
+        w = duckdb.connect(str(base_db))
+        w.execute("""CREATE TABLE IF NOT EXISTS core.rapport (cod_aff_form VARCHAR, session INTEGER, digest VARCHAR, capture VARCHAR,
+            url VARCHAR, confirmes INTEGER, en_position INTEGER, acceptes INTEGER, methode VARCHAR, n_formations INTEGER,
+            source VARCHAR, recoupe BOOLEAN)""")
+        w.execute("""CREATE TABLE IF NOT EXISTS core.rapport_doublette (cod_aff_form VARCHAR, session INTEGER, bac VARCHAR, rang INTEGER,
+            libelle VARCHAR, doublette_key VARCHAR, autres BOOLEAN, confirmes INTEGER, classes INTEGER, en_position INTEGER, acceptes INTEGER)""")
+        w.execute("CREATE TABLE IF NOT EXISTS core.rapport_masque (cod_aff_form VARCHAR, session INTEGER, bac VARCHAR)")
+        crafted = [r[0] for r in w.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = ?
+            AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.rapport) ORDER BY 1 LIMIT 8""", [latest]).fetchall()]
+        for i, cod in enumerate(crafted):
+            w.execute("INSERT INTO core.rapport VALUES (?, ?, ?, '20260601000000', 'https://dossierappel.parcoursup.fr/r', ?, ?, 10, 'code', 1, 'live', true)",
+                      [cod, latest, f"r10-{cod}", 100 + i, 50 + i])
+            w.execute("INSERT INTO core.rapport_doublette VALUES (?, ?, 'bg', 1, 'Mathématiques, Physique-Chimie', 'MATHS+PC', false, ?, 40, ?, 5)",
+                      [cod, latest, 60 + i, 30 + i])
+            w.execute("INSERT INTO core.rapport_doublette VALUES (?, ?, 'bt', 1, 'STMG', NULL, false, 25, 12, 10, 3)", [cod, latest])
+        w.close()
+        base = duckdb.connect(str(base_db), read_only=True)
+        pool = [(cod, "MATHS+PC", 1) for cod in crafted]
+        if len(pool) < 6:
+            base.close()
+            return [f"only {len(pool)} formations of {latest} to craft a report for"]
+    cods = [r[0] for r in pool]
+    alone = cods[::4]                                       # these lose the campaign's own report: only the newer one is left
+    shutil.copy(base_db if base is not c.con else c.db, copy_db)
+    w = duckdb.connect(str(copy_db))
+    nxt = latest + 1
+    w.execute("""INSERT INTO core.rapport BY NAME SELECT * REPLACE (? AS session, digest || '-r10' AS digest, confirmes + 7 AS confirmes,
+                 'live' AS source, false AS recoupe) FROM core.rapport WHERE session = ? AND list_contains(?, cod_aff_form)""", [nxt, latest, cods])
+    w.execute("""INSERT INTO core.rapport_doublette BY NAME SELECT * REPLACE (? AS session, confirmes + 7 AS confirmes)
+                 FROM core.rapport_doublette WHERE session = ? AND list_contains(?, cod_aff_form)""", [nxt, latest, cods])
+    for t in ("rapport", "rapport_doublette"):
+        w.execute(f"DELETE FROM core.{t} WHERE session = ? AND list_contains(?, cod_aff_form)", [latest, alone])
+    w.close()
+    after = duckdb.connect(str(copy_db), read_only=True)
+    try:
+        for cod, dkey, n_bt in pool:
+            page = RP.for_formation(after, cod, latest, textes=False)          # what /api/formation serves for the campaign's page
+            b = V.figures(base, [cod], {}, serie="bg", dkey=dkey)[cod]
+            a = V.figures(after, [cod], {}, serie="bg", dkey=dkey)[cod]
+            want = nxt if cod in alone else latest
+            if page["session"] != want or (a.get("rapport") or {}).get("session") != want:
+                bad.append(f"{cod}: page reads the {page['session']} report, the lists the {(a.get('rapport') or {}).get('session')} one (expected {want})")
+            elif cod not in alone and json.dumps(a.get("rapport"), sort_keys=True, default=str) != json.dumps(b.get("rapport"), sort_keys=True, default=str):
+                bad.append(f"{cod}: the lists' report figure changed although the campaign's own report is there")
+            elif cod in alone and (a["rapport"].get("recoupe") is not False):
+                bad.append(f"{cod}: a newer report read alone is not marked « pas encore recoupé »")
+            if n_bt:
+                v = CA.chiffres(after, [cod], "bt", None)["chiffres"].get(cod, {}).get("voies") or {}
+                if v.get("session") != want or (cod in alone) != (v.get("recoupe") is False):
+                    bad.append(f"{cod}: the search card's bac techno lines are the {v.get('session')} report's (recoupe {v.get('recoupe')}), expected {want}")
+    finally:
+        after.close()
+        copy_db.unlink(missing_ok=True)
+        if base is not c.con:
+            base.close()
+            base_db.unlink(missing_ok=True)
+    return bad
+
+
+@check("R10 one report on every page: with a newer report not yet cross-checked, the lists read the campaign's own report like the page")
+def r10(c: Ctx):
+    """Rehearsal of the 2027 switch (2026-12-13): on 17 December the fiches link the reports of the session the ministry
+    has not published. Mes vœux and the search card took a formation's most recent report, its page and its zone the
+    campaign's own: two figures for one question. Everywhere now: the campaign's own report when there is one, else the
+    most recent one, marked. Mutants: the lists reading the most recent report again (both readers)."""
+    bad = _r10(c)
+    if bad:
+        return False, f"{bad[:3]}"
+    real_fn, missed = RP.for_formation, []
+    for name, caller in (("Mes vœux reads the newest report", "report"), ("the search card's lines read the newest report", "chiffres")):
+        def mutant(con, cod, session=None, textes=True, _caller=caller):
+            # the reader named `_caller` forgets the campaign (the code before the fix); every other caller is untouched
+            return real_fn(con, cod, None if sys._getframe(1).f_code.co_name == _caller else session, textes=textes)
+        RP.for_formation = mutant
+        try:
+            if not _r10(c):
+                missed.append(name)
+        finally:
+            RP.for_formation = real_fn
+    return not missed, f"formations given a newer report, one in four left with it alone (crafted reports on the fixture); 2 mutants, missed {missed}"
+
+
 @check("R8 live harvest: closed site writes nothing, fiche link read, each PDF once, same verification, the fiche credited")
 def r8(c: Ctx):
     ok, detail = _r8(c)

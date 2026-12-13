@@ -1760,6 +1760,18 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   terminale profile and a figure, two bubbles: `profileRateTile(pr, offLine, short)` then `#sum-pos` filled by `fillPosHalf` from
   Plan B's target (`lec`, `taux_acces_ens`) with `cartePosition` (same figure as the card); otherwise as before. Mes vœux: the
   three tools fold under `.vx-outils` on a phone. Red team `redteam_bulles.py` (BB1-BB5), browser in AL8 (card <= 0.95 screen).
+- **Rehearsal of the 2027 switch (owner, 2026-12-13; the map opens 17 December).** Simulated on copies of the real warehouse.
+  - ONE report per formation on every page: `voeux.figures` and `carte.chiffres` ask `rapports.for_formation(con, cod, latest, …)`
+    like `/api/formation`: the report of the campaign the site serves when there is one, else the most recent one, marked « pas
+    encore recoupé » (with no session, Mes vœux and the search card took the new session's report while the page and the zone
+    read the campaign's own). Red team R10 (rapports).
+  - Circuit breaker of the grids harvest (`fiches_grilles.BREAK_MIN` 50, `BREAK_SHARE` 0.30): once 50 fiches that had a grid
+    (or a State label) were read again and more than 30 % lost it, the run stops, writes nothing but `last_run.json`
+    « lecteur_a_revoir » (the stored grids and labels stay) and `fraicheur.reader_broken` opens « Données pas à jour ». A fiche
+    rejected alone still loses its grid (GR5). Red teams GR12 (grilles), DS2 (donnees). The profile harvest already keeps its rows.
+  - Expected and NOT errors after the switch: about 2,170 formations of 2025 (716 today) say « vérifiez qu'elle existe toujours »
+    (two maps apart); fiches of formations gone may count « failed » until the open data lists the 2027 map; the vœux multiples
+    of a group read over two campaigns split for the few days the re-reading takes.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt

@@ -7,6 +7,8 @@
     first commit after the warehouse's `built_at` on a CONTENT path the fingerprint hashes (`input_paths`, read from the script;
     never a date-only refresh of etat.csv or last_run.json: Codex) is older than WAIT_DAYS;
   - more than FICHES_MAX of the fiches of the current campaign could not be read (data/fiches/etat.csv « failed »);
+  - the grids harvest stopped itself (fiches_grilles' circuit breaker, data/fiches/last_run.json « lecteur_a_revoir »): the
+    fiches read again were losing their grid or their State label, as a layout the reader does not know makes them do;
   - an official aid stopped matching its rule (aides.read audit; the items waiting for the owner's copy, aides.EN_ATTENTE, are
     named but never alarm: they are a known, documented wait);
   - the new cartographie session is held back by the 2027 map guard (meta.carto_garde: under 80 % of the formations known);
@@ -99,6 +101,16 @@ def fiches_unread(etat_csv: Path) -> tuple[int, int]:
     return sum(r.get("status") == "failed" for r in cur), len(cur)
 
 
+def reader_broken(last_run: Path) -> dict | None:
+    """The grids harvest's circuit breaker (fiches_grilles.BREAK_*): its last run stopped because the fiches read again were
+    losing their grid or their State label (a layout the reader does not know). None when the last run did not stop so."""
+    try:
+        res = json.loads(last_run.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return res if isinstance(res, dict) and res.get("status") == "lecteur_a_revoir" else None
+
+
 def aid_problems(aides_dir: Path) -> tuple[list[str], list[str]]:
     """(items whose rule stopped matching, items waiting for the owner's copy)."""
     from suptracker import aides
@@ -189,6 +201,14 @@ def verdicts(m: dict, now: dt_.datetime) -> list[tuple[str, bool, str]]:
     share = failed / total if total else 0.0
     out.append(("fiches Parcoursup lues", share <= FICHES_MAX,
                 f"{failed} non lues sur {total} ({100 * share:.1f} %, limite {100 * FICHES_MAX:.0f} %)"))
+    rb = m.get("lecteur")
+    if rb:
+        parts = [f"{v.get('perdues')} sur {v.get('relues')} fiches relues ont perdu leur {'grille' if k == 'grille' else 'label'}"
+                 for k, v in sorted((rb.get("perdus") or {}).items())]
+        out.append(("lecteur des fiches Parcoursup", False,
+                    "la récolte s'est arrêtée sans rien écrire : " + " ; ".join(parts) + " (les fiches ont sans doute changé de forme)"))
+    else:
+        out.append(("lecteur des fiches Parcoursup", True, "les fiches relues gardent leur grille et leurs labels"))
     missing, waiting = m.get("aides", ([], []))
     out.append(("aides officielles", not missing,
                 ("manquent : " + ", ".join(missing) if missing else "toutes lues")
@@ -243,6 +263,7 @@ def measure(repo: str | None, token: str | None) -> dict:
     pub = ROOT / "data" / "harvest_fingerprint.txt"
     m["fingerprint_changed"] = bool(fp_now) and (not pub.exists() or pub.read_text().strip() != fp_now)
     m["fiches"] = fiches_unread(ROOT / "data" / "fiches" / "etat.csv")
+    m["lecteur"] = reader_broken(ROOT / "data" / "fiches" / "last_run.json")
     m["aides"] = aid_problems(ROOT / "data" / "aides")
     m["last_build"] = m["archive"] = m["waiting_since"] = m["veille"] = None
     if repo:
