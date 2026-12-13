@@ -584,6 +584,80 @@ process.stdout.write(JSON.stringify({ pend: rpPending(rp), src: rapportSource(rp
     return page and ok2, f"page marks {page}; selection {ok2}"
 
 
+def _r10(c: Ctx) -> list:
+    """On a copy of the warehouse, some formations with a cross-checked report of the campaign the site serves get a NEWER
+    report, not cross-checked (what the live harvest stores once the next campaign's fiches open); for some of them the
+    campaign's own report is then removed. Problems found, [] when none."""
+    import duckdb
+    from suptracker import carte as CA, voeux as V
+    bad = []
+    latest = c.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    pool = c.con.execute("""SELECT r.cod_aff_form, any_value(d.doublette_key) FILTER (WHERE d.bac = 'bg' AND d.doublette_key IS NOT NULL),
+            count(*) FILTER (WHERE d.bac = 'bt') FROM core.rapport r JOIN core.rapport_doublette d USING (cod_aff_form, session)
+        JOIN core.formation_year f ON f.cod_aff_form = r.cod_aff_form AND f.session = r.session
+        WHERE r.session = ? AND r.recoupe AND NOT EXISTS (SELECT 1 FROM core.rapport x WHERE x.cod_aff_form = r.cod_aff_form AND x.session > r.session)
+        GROUP BY 1 HAVING count(*) FILTER (WHERE d.bac = 'bg' AND d.doublette_key IS NOT NULL) > 0 ORDER BY 1 LIMIT 24""", [latest]).fetchall()
+    if len(pool) < 6:
+        return [f"only {len(pool)} formations with a cross-checked report of {latest} and a bac général line"]
+    cods = [r[0] for r in pool]
+    alone = cods[::4]                                       # these lose the campaign's own report: only the newer one is left
+    copy_db = c.tmp / "r10.duckdb"
+    shutil.copy(c.db, copy_db)
+    w = duckdb.connect(str(copy_db))
+    nxt = latest + 1
+    w.execute("""INSERT INTO core.rapport BY NAME SELECT * REPLACE (? AS session, digest || '-r10' AS digest, confirmes + 7 AS confirmes,
+                 'live' AS source, false AS recoupe) FROM core.rapport WHERE session = ? AND list_contains(?, cod_aff_form)""", [nxt, latest, cods])
+    w.execute("""INSERT INTO core.rapport_doublette BY NAME SELECT * REPLACE (? AS session, confirmes + 7 AS confirmes)
+                 FROM core.rapport_doublette WHERE session = ? AND list_contains(?, cod_aff_form)""", [nxt, latest, cods])
+    for t in ("rapport", "rapport_doublette"):
+        w.execute(f"DELETE FROM core.{t} WHERE session = ? AND list_contains(?, cod_aff_form)", [latest, alone])
+    w.close()
+    after = duckdb.connect(str(copy_db), read_only=True)
+    try:
+        for cod, dkey, n_bt in pool:
+            page = RP.for_formation(after, cod, latest, textes=False)          # what /api/formation serves for the campaign's page
+            b = V.figures(c.con, [cod], {}, serie="bg", dkey=dkey)[cod]
+            a = V.figures(after, [cod], {}, serie="bg", dkey=dkey)[cod]
+            want = nxt if cod in alone else latest
+            if page["session"] != want or (a.get("rapport") or {}).get("session") != want:
+                bad.append(f"{cod}: page reads the {page['session']} report, the lists the {(a.get('rapport') or {}).get('session')} one (expected {want})")
+            elif cod not in alone and json.dumps(a.get("rapport"), sort_keys=True, default=str) != json.dumps(b.get("rapport"), sort_keys=True, default=str):
+                bad.append(f"{cod}: the lists' report figure changed although the campaign's own report is there")
+            elif cod in alone and (a["rapport"].get("recoupe") is not False):
+                bad.append(f"{cod}: a newer report read alone is not marked « pas encore recoupé »")
+            if n_bt:
+                v = CA.chiffres(after, [cod], "bt", None)["chiffres"].get(cod, {}).get("voies") or {}
+                if v.get("session") != want or (cod in alone) != (v.get("recoupe") is False):
+                    bad.append(f"{cod}: the search card's bac techno lines are the {v.get('session')} report's (recoupe {v.get('recoupe')}), expected {want}")
+    finally:
+        after.close()
+        copy_db.unlink(missing_ok=True)
+    return bad
+
+
+@check("R10 one report on every page: with a newer report not yet cross-checked, the lists read the campaign's own report like the page")
+def r10(c: Ctx):
+    """Rehearsal of the 2027 switch (2026-12-13): on 17 December the fiches link the reports of the session the ministry
+    has not published. Mes vœux and the search card took a formation's most recent report, its page and its zone the
+    campaign's own: two figures for one question. Everywhere now: the campaign's own report when there is one, else the
+    most recent one, marked. Mutants: the lists reading the most recent report again (both readers)."""
+    bad = _r10(c)
+    if bad:
+        return False, f"{bad[:3]}"
+    real_fn, missed = RP.for_formation, []
+    for name, caller in (("Mes vœux reads the newest report", "report"), ("the search card's lines read the newest report", "chiffres")):
+        def mutant(con, cod, session=None, textes=True, _caller=caller):
+            # the reader named `_caller` forgets the campaign (the code before the fix); every other caller is untouched
+            return real_fn(con, cod, None if sys._getframe(1).f_code.co_name == _caller else session, textes=textes)
+        RP.for_formation = mutant
+        try:
+            if not _r10(c):
+                missed.append(name)
+        finally:
+            RP.for_formation = real_fn
+    return not missed, f"24 formations, 6 left with the newer report alone; 2 mutants, missed {missed}"
+
+
 @check("R8 live harvest: closed site writes nothing, fiche link read, each PDF once, same verification, the fiche credited")
 def r8(c: Ctx):
     ok, detail = _r8(c)

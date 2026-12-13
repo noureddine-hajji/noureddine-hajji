@@ -106,10 +106,14 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
     tks = {types.get(c) for c in cods} - {None}
     groups = {tk: DB.for_group(con, tk) for tk in tks} if serie == "bg" and dkey else {}
     reports: dict = {}
+    # the report of the campaign the site serves when the formation has one, as its page reads it (rehearsal of the 2027
+    # switch, 2026-12-13: with no session the lists took a newer, not yet cross-checked report while the page and the zone
+    # read the campaign's own: two figures for one question); else its most recent one, its session always said
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
 
     def report(cod):                                   # one read per code, without the jury texts
         if cod not in reports:
-            reports[cod] = RP.for_formation(con, cod, textes=False)
+            reports[cod] = RP.for_formation(con, cod, latest, textes=False)
         return reports[cod]
 
     def dbl(tk, cod=None):

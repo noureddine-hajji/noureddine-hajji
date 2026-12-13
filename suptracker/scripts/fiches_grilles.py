@@ -44,6 +44,11 @@ from rapports_live import FICHE, FICHE_HOSTS, codes  # noqa: E402
 from rapports_harvest import call  # noqa: E402
 
 REFRESH_DAYS = 20
+# The circuit breaker: once BREAK_MIN fiches that had a grid (or a State label) have been read again, the run stops, writing
+# nothing more, when more than BREAK_SHARE of them have lost it. Between two readings of the same campaign almost none
+# does; a fiche layout the reader does not know (the 2027 fiches open on 17 December 2026) makes most of them lose it.
+BREAK_MIN = 50
+BREAK_SHARE = 0.30
 ETAT_COLS = ["cod_aff_form", "status", "lu_le", "session", "raison", "url", "version"]
 CHAMP_COLS = ["cod_aff_form", "session", "rang", "champ", "poids", "intitule_id"]
 CRIT_COLS = ["cod_aff_form", "session", "champ_rang", "rang", "critere_id", "elements_id", "importance"]
@@ -202,13 +207,30 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
         return i
 
     n = 0
+    lost = {"grille": [0, 0], "labels": [0, 0]}     # [fiches that had it and were read again, of which it is gone]
     for r in queue:
         if time.time() - t0 > budget_s:
             break
         c = r["cod_aff_form"]
+        had_grid, had_labels = r["status"] == "ok", bool((idents.get(c) or {}).get("labels_codes"))
         url, resp = fetch_fiche(http, c, pause)
         r["lu_le"] = _now()
         p = parse(resp.text) if url is not None else None
+        if p is not None and p["reason"] != "pas une fiche":
+            for key, had, still in (("grille", had_grid, p["ok"]), ("labels", had_labels, bool((p.get("badges") or {}).get("labels")))):
+                lost[key][0] += had
+                lost[key][1] += had and not still
+            broken = [k for k, (seen, gone) in lost.items() if seen >= BREAK_MIN and gone > BREAK_SHARE * seen]
+            if broken:
+                # the circuit breaker (rehearsal of the 2027 switch, 2026-12-13): the fiches read again are losing what the
+                # stored ones had. A new layout the reader does not know looks exactly like this: nothing more is written
+                # (what was read since the last save is dropped), the stored grids and labels stay, and the freshness
+                # check opens its issue on this status.
+                res = {"status": "lecteur_a_revoir", "checked_at": _now(), "lues": n, "perdus": {
+                    k: {"relues": seen, "perdues": gone} for k, (seen, gone) in lost.items()}, "raison": broken}
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "last_run.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+                return res
         if url is None or p["reason"] == "pas une fiche":   # an error page: like a failed read, the stored grid is kept
             r["raison"] = "pas une fiche" if url is not None else f"fiche {resp.status_code if resp is not None else 'none'}"
             if offered is not None and c not in offered:
