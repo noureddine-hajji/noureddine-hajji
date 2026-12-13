@@ -207,7 +207,7 @@ def q2(c: Ctx):
     return not bad and not cross and not unmapped, f"{len(bad)} broken {bad[:3]}; differ from the Devenir table {cross[:3]}; blocks not a B1 university {unmapped[:3]}"
 
 
-@check("Q3 MonMaster staging: every 2024-2025 offer kept once, totals = raw, origins = admits, funnel never grows")
+@check("Q3 MonMaster staging: every served session's offer kept once, totals = raw, origins = admits, funnel never grows")
 def q3(c: Ctx):
     raw = c.raw
     if raw is None or "n_can_pp" not in raw.columns:
