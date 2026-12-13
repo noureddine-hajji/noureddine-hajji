@@ -889,6 +889,32 @@ def gr12(c: Ctx):
                         bad.append(f"{what}: the stop gives no counts ({lost})")
                 elif res.get("status") != "open" or last.get("status") != "open":
                     bad.append(f"{what} lost on {share:.0%} (under the share): run stopped ({res.get('status')})")
+    # Codex: fiches whose last reading failed keep their stored grid (status « failed »): they count as having one
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "fiches"
+        _fake_harvest(c, out, {k: good for k in codes})
+        _fake_harvest(c, out, {k: c.cas["page_erreur"] for k in codes}, now_shift_days=25)      # every fiche -> failed, grids kept
+        before = files(out)
+        if {r["status"] for r in csv.DictReader(open(out / "etat.csv", encoding="utf-8"))} != {"failed"}:
+            bad.append("the error pages did not leave every fiche « failed »")
+        res, _r = _fake_harvest(c, out, {k: no_grid for k in codes}, now_shift_days=27)
+        if res.get("status") != "lecteur_a_revoir" or files(out) != before:
+            bad.append(f"failed fiches with a stored grid lose it without a stop ({res.get('status')})")
+    # Codex: a stop after a 500-fiche checkpoint undoes the checkpoint too (new fiches first, then the stored grids lost)
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "fiches"
+        _fake_harvest(c, out, {k: good for k in codes})
+        before = files(out)
+        fresh = [str(600000 + i) for i in range(480)]
+        pages = {**{k: good for k in fresh}, **{k: no_grid for k in codes}}
+        fg = c.mod("fg")
+        fg.older_campaign = lambda r, newest: False
+        res, reads = _fake_harvest(c, out, pages, now_shift_days=25, fg=fg)
+        if res.get("status") != "lecteur_a_revoir" or len(reads) < 500:
+            bad.append(f"checkpoint case: {res.get('status')} after {len(reads)} reads")
+        elif files(out) != before:
+            gone = len(codes) - len({r["cod_aff_form"] for r in csv.DictReader(open(out / "champs.csv", encoding="utf-8"))} & set(codes))
+            bad.append(f"a stop after a checkpoint left its writes ({gone} stored grids erased)")
     # under BREAK_MIN fiches read again, never a stop, whatever the share (a handful of fiches proves nothing)
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "fiches"
@@ -914,6 +940,8 @@ SOURCE_MUTANTS += [
     ("fg", "breaker at any share", "gone > BREAK_SHARE * seen]", "gone > 0]", "GR12"),
     ("fg", "breaker from the first fiche", "if seen >= BREAK_MIN and", "if", "GR12"),
     ("fg", "stopped run saves", "                return res\n", "                _save(out, etat, champs, crits, atts, new_texts, idents, fees, contacts)\n                return res\n", "GR12"),
+    ("fg", "breaker reads the status, not the stored grid", "had_grid, had_labels = bool(champs.get(c)),", 'had_grid, had_labels = r["status"] == "ok",', "GR12"),
+    ("fg", "checkpoint not undone", "                    if (out / name).read_bytes() != body:\n                        (out / name).write_bytes(body)\n", "", "GR12"),
     ("fg", "stop not recorded", '                (out / "last_run.json").write_text(json.dumps(res, indent=1), encoding="utf-8")\n                return res', "                return res", "GR12"),
 ]
 

@@ -207,12 +207,14 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
         return i
 
     n = 0
+    before = {f.name: f.read_bytes() for f in out.iterdir() if f.is_file()} if out.exists() else {}   # for the breaker's undo
     lost = {"grille": [0, 0], "labels": [0, 0]}     # [fiches that had it and were read again, of which it is gone]
     for r in queue:
         if time.time() - t0 > budget_s:
             break
         c = r["cod_aff_form"]
-        had_grid, had_labels = r["status"] == "ok", bool((idents.get(c) or {}).get("labels_codes"))
+        # what the STORED rows hold, whatever the last reading's status: a fiche that did not answer keeps its grid (Codex)
+        had_grid, had_labels = bool(champs.get(c)), bool((idents.get(c) or {}).get("labels_codes"))
         url, resp = fetch_fiche(http, c, pause)
         r["lu_le"] = _now()
         p = parse(resp.text) if url is not None else None
@@ -228,7 +230,14 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
                 # check opens its issue on this status.
                 res = {"status": "lecteur_a_revoir", "checked_at": _now(), "lues": n, "perdus": {
                     k: {"relues": seen, "perdues": gone} for k, (seen, gone) in lost.items()}, "raison": broken}
+                # the 500-fiche checkpoints of this run are undone too: the files are put back as the run found them (Codex)
                 out.mkdir(parents=True, exist_ok=True)
+                for f in list(out.iterdir()):
+                    if f.is_file() and f.name not in before:
+                        f.unlink()
+                for name, body in before.items():
+                    if (out / name).read_bytes() != body:
+                        (out / name).write_bytes(body)
                 (out / "last_run.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
                 return res
         if url is None or p["reason"] == "pas une fiche":   # an error page: like a failed read, the stored grid is kept
