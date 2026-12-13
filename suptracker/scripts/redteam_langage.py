@@ -78,6 +78,8 @@ ZONE_PAGES = ("summaryBand", "viewVoeux", "viewParcours")
 # the red team's own copy of what the services publish (checked on their sites, 2026-11-13), never read from aide.py
 PHONES = {"moel": "01 77 77 12 25", "parcoursup": "0 800 400 070", "ecoute": "0 800 235 236"}
 HOSTS = {"www.parcoursup.gouv.fr", "www.onisep.fr", "www.education.gouv.fr", "www.filsantejeunes.com", "www.monparcourshandicap.gouv.fr"}
+# the associations the owner asked for (2026-12-13), the red team's own copy: id -> (host, words its text must carry)
+ASSOS = {"inspire": ("inspire-orientation.org", ("étudiants bénévoles", "gratuite", "association Article 1", "compte"))}
 HOURS = re.compile(r"\b\d{1,2} ?h(?: ?\d{2})?\b|\bheures?\b|\b24 ?h ?/ ?24\b|\bdu lundi\b", re.I)
 MAX_WORDS, MIN_KM, MAX_WORDS_METHOD = 30, 70.0, 70
 
@@ -361,7 +363,31 @@ def la5(c: Ctx):
                 probs.append(f"{s['id']}: tel:{dial} does not dial {shown}")
     if set(PHONES) - {s["id"] for s in AI.SERVICES if s["tel"]}:
         probs.append("a service lost its phone number")
+    # an association is never among the public services, and says what it is
+    if {x["id"] for x in AI.ASSOCIATIONS} != set(ASSOS) or set(AI.ASSO_HOSTS) != {h for h, _ in ASSOS.values()}:
+        probs.append(f"associations {[x['id'] for x in AI.ASSOCIATIONS]} / hosts {AI.ASSO_HOSTS} != the red team's table")
+    if set(AI.ASSO_HOSTS) & HOSTS or {x["id"] for x in AI.ASSOCIATIONS} & {s["id"] for s in AI.SERVICES}:
+        probs.append("an association listed among the public services")
+    for x in AI.ASSOCIATIONS:
+        u = urlsplit(x["url"])
+        host, words = ASSOS.get(x["id"], ("", ()))
+        if u.scheme != "https" or u.netloc != host:
+            probs.append(f"{x['id']}: {x['url']} is not the association's https address")
+        body = " ".join((x["titre"], x["pour"], x["comment"]))
+        probs += [f"{x['id']}: does not say «{w}»" for w in words if w not in body]
+        if x.get("tel") or re.search(r"\d", body.replace("Article 1", "")) or re.search(r"labell|ministère|garanti|meilleur", body, re.I):
+            probs.append(f"{x['id']}: a phone number, a figure, a label or a promise in an association's text")
     page = AI.page()
+    ah = AI.associations_html()
+    if ah not in page or page.count('class="aide-asso"') != len(AI.ASSOCIATIONS) or page.count('id="aide-associations"') != 1:
+        probs.append("the associations block is not on the page once, with its own class")
+    elif not (page.index('class="aide-service"') < page.index('id="aide-associations"') and page.rindex('class="aide-service"') < page.index('id="aide-associations"')):
+        probs.append("the associations come before a public service")
+    for need in ("pas des services publics", "associations", AI.ASSO_CHECKED, "ne les remplacent pas"):
+        if need not in page_text(ah):
+            probs.append(f"the associations block does not say «{need}»")
+    if "ni à ces associations" not in page_text(page):
+        probs.append("the page does not say SupCompass is not linked to the associations")
     txt = page_text(page)
     if HOURS.search(txt):
         probs.append(f"opening hours printed: {HOURS.search(txt).group(0)}")
@@ -579,6 +605,24 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
         AI.SERVICES = orig
     ctx_mut("a wrong phone number", services(lambda s: {**s, "tel": ("0 800 400 007", "0800400007")} if s["id"] == "parcoursup" else s), {"LA5"}, restore)
     ctx_mut("a tel link dialling another number", services(lambda s: {**s, "tel": (s["tel"][0], "+33177771226")} if s["id"] == "moel" else s), {"LA5"}, restore)
+    orig_as, orig_ah, orig_asso = AI.ASSOCIATIONS, AI.ASSO_HOSTS, AI._asso
+
+    def assos(fn, hosts=None):
+        def go(_c):
+            AI.ASSOCIATIONS = tuple(fn(dict(x)) for x in orig_as)
+            if hosts is not None:
+                AI.ASSO_HOSTS = hosts
+        return go
+
+    def restore_as():
+        AI.ASSOCIATIONS, AI.ASSO_HOSTS, AI._asso = orig_as, orig_ah, orig_asso
+    ctx_mut("the association's link goes elsewhere", assos(lambda x: {**x, "url": "https://inspire-orientation.example/"}), {"LA5"}, restore_as)
+    ctx_mut("the association over plain http", assos(lambda x: {**x, "url": "http://inspire-orientation.org/"}), {"LA5"}, restore_as)
+    ctx_mut("the association called labelled by the ministry", assos(lambda x: {**x, "comment": x["comment"] + " Elle est labellisée."}), {"LA5"}, restore_as)
+    ctx_mut("the association no longer says it is one", assos(lambda x: {**x, "comment": x["comment"].replace("association Article 1", "organisme Article 1")}), {"LA5"}, restore_as)
+    ctx_mut("a second, unknown association", lambda _c: setattr(AI, "ASSOCIATIONS", orig_as + ({**orig_as[0], "id": "autre"},)), {"LA5"}, restore_as)
+    ctx_mut("the association drawn as a public service", lambda _c: setattr(AI, "_asso", lambda x: orig_asso(x).replace("aide-asso", "aide-service")), {"LA5"}, restore_as)
+    ctx_mut("the association's host among the official hosts", lambda _c: setattr(AI, "ASSO_HOSTS", ("www.onisep.fr",)), {"LA5"}, restore_as)
     ctx_mut("a non-official address", services(lambda s: {**s, "url": "https://www.orientation-conseil.example/"} if s["id"] == "cio" else s), {"LA5"}, restore)
     ctx_mut("opening hours printed", services(lambda s: {**s, "comment": s["comment"] + " Ouvert de 10 h à 19 h."} if s["id"] == "moel" else s), {"LA5"}, restore)
     ctx_mut("help link removed from the menus", lambda c: setattr(c, "html", c.html.replace('<a href="#/info/aide" data-tab="aide">Se faire aider</a>', "", 1)), {"LA5"})

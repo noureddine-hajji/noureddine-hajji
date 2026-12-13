@@ -5341,8 +5341,8 @@ async function viewEvolution(cod) {
 
 // Owner's list of 2026-12-13 (audit of 2026-12-05): a formation the latest campaign no longer publishes is compared on its own
 // latest campaign, so the table could put the official access rate of two calculations side by side unsaid (sprint A3: nothing
-// crosses a break). The row carries the pages' name; a rate of the former calculation beside one of the new is marked and the
-// table carries the break's note (the measured figures, never typed).
+// crosses a break). The row carries the pages' name; a rate of the former calculation beside one of the new is marked (the
+// note under the table is PR #218's cmpNote).
 function cmpTauxMixte(F) {
   const r = ruptureOf(RUPT_TAUX), ss = F.map((f) => Number(f.record.session));
   return !!r && ss.some((s) => s >= r.depuis) && ss.some((s) => s < r.depuis);
@@ -5351,7 +5351,6 @@ function cmpTauxCell(f, F) {
   const r = ruptureOf(RUPT_TAUX), s = Number(f.record.session);
   return `${pct(f.record.taux_acces_ens)}${cmpTauxMixte(F) && s < r.depuis ? ` <span class="muted small">(ancien calcul, ${esc(String(s))})</span>` : ""}`;
 }
-const cmpRuptureNote = (F) => (cmpTauxMixte(F) ? ruptureNote([...new Set(F.map((f) => Number(f.record.session)))].sort((a, b) => a - b)) : "");
 async function viewCompare() {
   const ids = basket.get();
   if (!ids.length) { $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted">Ajoutez des formations depuis leur fiche (jusqu'à 6).</p></div>`; return; }
@@ -5386,12 +5385,16 @@ async function viewCompare() {
     ["Vivre sur place, par mois " + estimTag("loyer local + moyennes nationales"), (f) => (f.vie && f.vie.mensuel ? eurosRange(f.vie.mensuel.min, f.vie.mensuel.max) : "—")],
     ["Options", (f) => offerBadges(f.record) || '<span class="muted small">—</span>'], ["Lignée", (f) => lineageBadge(f.record.lineage_confidence) + ` ${f.history.length} camp.`],
   ];
+  // owner, 2026-12-13: the table may put a formation of the new calculation beside one of before: said under it, like the chart
+  const cmpSessions = [...new Set(F.map((f) => Number(f.record.session)))].sort((x, y) => x - y);
+  const cmpR = ruptureOf(RUPT_TAUX);
+  const cmpNote = ruptureNote(cmpSessions, RUPT_TAUX, cmpR ? `dans ce tableau, un taux de ${cmpR.depuis} ne se compare pas à celui d'une session d'avant` : "");
   const series = F.map((f) => { const by = Object.fromEntries(f.history.map((h) => [h.session, h.taux_acces_ens])); return { name: `${f.record.g_ea_lib_vx} · ${f.record.fil_lib_voe_acc}`, values: years.map((y) => by[y] ?? null) }; });
   $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted small">${narrow() && F.length > 1 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
     <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${f.record.lib_comp_voe_ins ? " · " + esc(f.record.lib_comp_voe_ins) : ""}</div>
       <button data-rm="${esc(f.record.cod_aff_form)}" class="small">Retirer</button></th>`).join("")}</tr>
     ${rowsDef.map(([l, fn]) => `<tr><td>${l}</td>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("")}
-  </table></div>${cmpRuptureNote(F)}</div>
+  </table></div>${cmpNote}</div>
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}
   <div class="card"><h3>Taux d'accès ${yearsSpan()}</h3>${lineLegend(series)}${lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}</div>`;
   $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => { basket.toggle(b.dataset.rm); viewCompare(); }; });

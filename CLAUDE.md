@@ -678,7 +678,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   LA2's ESTIMATE_RENDERERS. Zone meanings come from `zoneHelp` (written from ZONE_RULES, never a typed threshold); pills and badges
   carry it as a title; the folded `zoneLegend()` sits on every page that shows zones. "Et maintenant ?" (`nextSteps(kind)`): links
   only, no figure, always ending with the help page. Help page `aide.py` (`/aide`, `#/info/aide`): official services and hosts only,
-  numbers as the services publish them (red team's own table), never opening hours. Short texts: sentences <= 30 words,
+  numbers as the services publish them (red team's own table), never opening hours. An association is never among them: `aide.ASSOCIATIONS` (owner, 2026-12-13: Inspire's student volunteers) is its own block after the public services, « pas des services publics », only what the association's site says, its https host in `ASSO_HOSTS`, never a label, a figure or a phone number (LA5). Short texts: sentences <= 30 words,
   Kandel-Moles >= 70. Audit PR 3 (2026-11-23): no raw code or internal label either: no « (PP) » / « (PC) » (« phase
   principale / complémentaire »), « cohorte finale », « cod_aff_form », « an(s) », « n<10 », gate names (« Atypique… »), « Reconnu »;
   specialty codes printed by their short names (`SPE_SHORT` = `journey.SPECIALTY_SHORT`, `speName`); report labels through ONE
@@ -1760,6 +1760,18 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   terminale profile and a figure, two bubbles: `profileRateTile(pr, offLine, short)` then `#sum-pos` filled by `fillPosHalf` from
   Plan B's target (`lec`, `taux_acces_ens`) with `cartePosition` (same figure as the card); otherwise as before. Mes vœux: the
   three tools fold under `.vx-outils` on a phone. Red team `redteam_bulles.py` (BB1-BB5), browser in AL8 (card <= 0.95 screen).
+- **Rehearsal of the 2027 switch (owner, 2026-12-13; the map opens 17 December).** Simulated on copies of the real warehouse.
+  - ONE report per formation on every page: `voeux.figures` and `carte.chiffres` ask `rapports.for_formation(con, cod, latest, …)`
+    like `/api/formation`: the report of the campaign the site serves when there is one, else the most recent one, marked « pas
+    encore recoupé » (with no session, Mes vœux and the search card took the new session's report while the page and the zone
+    read the campaign's own). Red team R10 (rapports).
+  - Circuit breaker of the grids harvest (`fiches_grilles.BREAK_MIN` 50, `BREAK_SHARE` 0.30): once 50 fiches that had a grid
+    (or a State label) were read again and more than 30 % lost it, the run stops, writes nothing but `last_run.json`
+    « lecteur_a_revoir » (the stored grids and labels stay) and `fraicheur.reader_broken` opens « Données pas à jour ». A fiche
+    rejected alone still loses its grid (GR5). Red teams GR12 (grilles), DS2 (donnees). The profile harvest already keeps its rows.
+  - Expected and NOT errors after the switch: about 2,170 formations of 2025 (716 today) say « vérifiez qu'elle existe toujours »
+    (two maps apart); fiches of formations gone may count « failed » until the open data lists the 2027 map; the vœux multiples
+    of a group read over two campaigns split for the few days the re-reading takes.
 - **Profile bar (point 4 of the UI brief).** `#profile-bar` sits in the shell, above `<main>`, on every page except the stats.
   It shows the stored profile (escaped) and the Mes vœux zone COUNTS, read with the same query as the page (`vxQuery`).
   The alert comes only from the server's `aucune_securite` message. There is no request when the list is empty, and a prompt
@@ -1792,13 +1804,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   eligible to the Region's funding, an allowance received (« allocation … (1 200 €) ») and a one-off « frais de dossier » are no
   year's fee of the reader: never « frais à lire » on them, and a plain sum over FRAIS_SEUIL only thanks to its application fee is
   not flagged (19 formations lose a wrong badge, none gains one). The comparator names the row « Taux d'accès officiel »; a rate of
-  the former calculation beside one of the new (a formation absent from the latest campaign) is marked « ancien calcul, <year> » and
-  the table carries `ruptureNote` (`cmpTauxMixte`, `cmpTauxCell`, `cmpRuptureNote`). Red teams PD4 (cases, oracle, 5 mutants), CJ6.
+  the former calculation beside one of the new (a formation absent from the latest campaign) is marked « ancien calcul, <year> »
+  (`cmpTauxMixte`, `cmpTauxCell`); the note under the table is PR #218's `cmpNote`. Red teams PD4 (cases, oracle, 5 mutants), CJ6.
 - **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
   fingerprint, missed-run alarms, the bundle check and the contact cap):
   - Figures: fixed by sprint A3 (rule above). Left to the owner: the national pair ratio has no skill over the bac général access
     alone (MAE 7.3 with, 6.3 without); a bac techno / pro zone reads the estimate even where the report publishes the route total;
-    the comparator table showed both calculations side by side (fixed 2026-12-13, rule above).
+    the comparator table says it since 2026-12-13 (`cmpNote`: `ruptureNote` under the table only when its formations' sessions sit on both sides, CJ6;
+    the older rate marked « ancien calcul », rule « Fees someone else pays » above).
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
 - **Awaiting the owner's decision (each reverses or amends an earlier choice):** Robustesse 2035 out of the admission flow or cut

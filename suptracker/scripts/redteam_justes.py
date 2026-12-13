@@ -824,7 +824,8 @@ def cj6(c: Ctx):
             "appelCard": ("ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS",),
             "appelEvolutionCard": ("cut: true", "ruptureNote(years, RUPT_RANGS)", "cut: ruptureCut(years, RUPT_RANGS)"),
             "voieEvolutionCard": ("ruptureNote(years, RUPT_TAUX", "route[i].acces"),
-            "viewCompare": ("cut: ruptureCut(years)", "ruptureNote(years)"),
+            "viewCompare": ("cut: ruptureCut(years)", "ruptureNote(years)", "ruptureNote(cmpSessions, RUPT_TAUX",
+                            "[...new Set(F.map((f) => Number(f.record.session)))].sort((x, y) => x - y)", "</table></div>${cmpNote}</div>"),
             "viewObservatoire": ("obsCut > 0 ?", "ruptureNote(d.sessions)"),
             "previsionCard": ("i.holdout || p.holdout", "rupt.rupture", "Test sur une campagne non vue"), "repereNote": ("cal.taux.holdout",)}
     for fn, parts in need.items():
@@ -839,17 +840,16 @@ def cj6(c: Ctx):
     # the comparator (owner's list of 2026-12-13): a formation absent from the latest campaign is compared on its own latest one;
     # a rate of the former calculation beside one of the new is marked, the table carries the note; one calculation = nothing
     F = lambda *ss: "[" + ", ".join(f"{{ record: {{ session: {y}, taux_acces_ens: {v} }} }}" for y, v in ss) + "]"
-    cm = node(c.js, RUPT_NAMES + ("cmpTauxMixte", "cmpTauxCell", "cmpRuptureNote"), f"""(() => {{
+    cm = node(c.js, RUPT_NAMES + ("cmpTauxMixte", "cmpTauxCell"), f"""(() => {{
       const mixed = {F((2024, 61.5), (2025, 40))}, same = {F((2025, 61.5), (2025, 40))}, old = {F((2024, 61.5), (2023, 40))};
-      return {{ m: mixed.map((f) => cmpTauxCell(f, mixed)), mn: cmpRuptureNote(mixed), s: same.map((f) => cmpTauxCell(f, same)), sn: cmpRuptureNote(same),
-                o: old.map((f) => cmpTauxCell(f, old)), on: cmpRuptureNote(old) }};
+      return {{ m: mixed.map((f) => cmpTauxCell(f, mixed)), s: same.map((f) => cmpTauxCell(f, same)), o: old.map((f) => cmpTauxCell(f, old)) }};
     }})()""", meta, CHART_PRE)
-    if "ancien calcul, 2024" not in cm["m"][0] or "ancien calcul" in cm["m"][1] or "À partir de 2025" not in cm["mn"]:
-        bad.append(("comparator across the break unsaid", cm["m"], cm["mn"][:80]))
-    if any("ancien calcul" in x for x in cm["s"] + cm["o"]) or cm["sn"] or cm["on"]:
+    if "ancien calcul, 2024" not in cm["m"][0] or "ancien calcul" in cm["m"][1]:
+        bad.append(("comparator across the break unmarked", cm["m"]))
+    if any("ancien calcul" in x for x in cm["s"] + cm["o"]):
         bad.append(("comparator: a mark inside one calculation", cm["s"], cm["o"]))
     vc = top(c.js, "viewCompare")
-    if '["Taux d\'accès officiel " + tip("taux_acces_ens"), (f) => cmpTauxCell(f, F)]' not in vc or "${cmpRuptureNote(F)}" not in vc:
+    if '["Taux d\'accès officiel " + tip("taux_acces_ens"), (f) => cmpTauxCell(f, F)]' not in vc:
         bad.append("comparator: the official rate row or its note")
     # the indexable twin
     seo = c.mod("seo")
@@ -935,7 +935,6 @@ def mutants():
         ("report total ignored for a bac", js, 'return b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)', 'return false && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)', "CJ4"),
         ("masked report total read", js, 'return b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)', 'return b && b.source === "rapport" && Number.isFinite(b.taux)', "CJ4"),
         ("comparator rate unmarked across the break", js, "${cmpTauxMixte(F) && s < r.depuis ? ", "${false && s < r.depuis ? ", "CJ6"),
-        ("comparator note dropped", js, "</table></div>${cmpRuptureNote(F)}</div>", "</table></div></div>", "CJ6"),
         ("comparator marks one calculation", js, "return !!r && ss.some((s) => s >= r.depuis) && ss.some((s) => s < r.depuis);", "return !!r;", "CJ6"),
         ("pair chart joined across the break", js, "values: vals, marks, cut: cutD > 0,", "values: vals, marks,", "CJ6"),
         ("call card without the note", js, '${ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS, "ne comparez pas les rangs et la part de la liste appelée de part et d\'autre")}', "", "CJ6"),
@@ -985,6 +984,8 @@ def mutants():
         ("page sentence typed", js, "pour ${fmt(100 * a.egal, 1)} % des ${fmt(a.n)} formations comparées", "pour 99,9 % des ${fmt(a.n)} formations comparées", "CJ6"),
         ("page sentence without the measured gap", js, "le dépassait de ${fmt(b.ecart, 1)} points", "le dépassait de 4 points", "CJ6"),
         ("comparator joined", js, "lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}", "lineChart(years, series)}", "CJ6"),
+        ("comparator table silent", js, "</table></div>${cmpNote}</div>", "</table></div></div>", "CJ6"),
+        ("comparator table note on every table", js, "const cmpNote = ruptureNote(cmpSessions, RUPT_TAUX,", "const cmpNote = ruptureNote(META.years, RUPT_TAUX,", "CJ6"),
         ("history table silent", js, "</table></div>${ruptureNote(d.history.map((h) => h.session))}</div>`, ANS.historique],", "</table></div></div>`, ANS.historique],", "CJ6"),
         ("indexable arrow across", seo, "    if cut is None:\n        return _arrow(", "    if True:\n        return _arrow(", "CJ6"),
         ("an announcement", rup, "nous n'avons pas trouvé d'annonce du ", "le ministère a annoncé ce changement. Le ", "CJ7"),

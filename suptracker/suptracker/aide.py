@@ -9,6 +9,9 @@ Rules (scripts/redteam_langage.py):
   - phone numbers as published by the service, checked against the red team's own table; a `tel:` link dials the
     number shown; opening hours are NOT printed (they change during the campaign): the page sends to the service's site;
   - every fact was checked on the services' sites on CHECKED; SupCompass never claims to answer itself;
+  - an association is never listed among the public services: ASSOCIATIONS (owner, 2026-12-13: Inspire's student
+    volunteers) has its own block, says « association » and « pas un service public », only what its own site says,
+    an https address on ASSO_HOSTS, never a phone number;
   - vouvoiement, short sentences, every string escaped.
 """
 from __future__ import annotations
@@ -67,6 +70,21 @@ SERVICES = (
      "tel": ("0 800 235 236", "0800235236"), "url": "https://www.filsantejeunes.com/", "lien": "Fil Santé Jeunes"},
 )
 
+
+# ---- owner, 2026-12-13: talking with students. An association, kept apart from the public services above. ----
+# Only what inspire-orientation.org says of itself (read on ASSO_CHECKED): free sign-up, volunteer students who answer
+# questions, a programme of the association Article 1. Never a label, a number of students or a promise of an answer.
+ASSO_CHECKED = "13 décembre 2026"
+ASSO_HOSTS = ("inspire-orientation.org",)
+ASSO_INTRO = ("Ce ne sont pas des services publics. Ce sont des associations : elles complètent les personnes citées plus "
+              "haut, elles ne les remplacent pas.")
+ASSOCIATIONS = (
+    {"id": "inspire", "titre": "Parler avec des étudiants : Inspire",
+     "pour": "Les lycéens. L'inscription est gratuite.",
+     "comment": "Des étudiants bénévoles répondent à vos questions sur leur formation et sur la vie étudiante. Il faut "
+                "créer un compte sur le site. Inspire est un programme de l'association Article 1.",
+     "url": "https://inspire-orientation.org/", "lien": "Inspire : échanger avec des étudiants"},
+)
 
 # ---- audit PR 6 (owner, 2026-11-24): an adult who goes back to studies or changes jobs ----
 # The services that help an adult. Every link is an official page READ by the suptracker-aides workflow (data/aides, the
@@ -139,6 +157,18 @@ def _adulte(s: dict) -> str:
             f'<p><strong>Pour qui :</strong> {esc(s["pour"])}</p><p>{esc(s["comment"])}</p><ul>{links}</ul></section>')
 
 
+def _asso(a: dict) -> str:
+    return (f'<section class="aide-asso" id="aide-{esc(a["id"])}"><h3>{esc(a["titre"])}</h3>'
+            f'<p><strong>Pour qui :</strong> {esc(a["pour"])}</p><p>{esc(a["comment"])}</p>'
+            f'<p><a href="{esc(a["url"])}" rel="noopener">{esc(a["lien"])}</a></p></section>')
+
+
+def associations_html() -> str:
+    return (f'<h2 id="aide-associations">Des associations qui peuvent aussi vous aider</h2><p>{esc(ASSO_INTRO)}</p>'
+            f'{"".join(_asso(a) for a in ASSOCIATIONS)}'
+            f'<p class="muted small">Site de l\'association lu le {ASSO_CHECKED}.</p>')
+
+
 def adultes_html() -> str:
     return (f'<h2 id="aide-adultes">Vous reprenez des études ou vous changez de métier</h2><p>{esc(ADULTES_INTRO)}</p>'
             f'{"".join(_adulte(s) for s in ADULTES)}<p class="muted small">Pages officielles lues le {ADULTES_CHECKED}.</p>')
@@ -151,6 +181,7 @@ vœux, parlez-en à une personne : c'est gratuit, et ces services sont faits pou
 <p>Avant un rendez-vous, préparez <a href="/#/voeux">votre liste Mes vœux</a> : vous pouvez la partager ou l'imprimer pour la
 montrer.</p>
 {''.join(_service(s) for s in SERVICES)}
+{associations_html()}
 {adultes_html()}
 <p class="muted small">Coordonnées vérifiées sur les sites officiels le {CHECKED}. Les horaires changent pendant l'année :
-consultez le site de chaque service avant d'appeler. SupCompass n'est lié à aucun de ces services.</p>"""
+consultez le site de chaque service avant d'appeler. SupCompass n'est lié à aucun de ces services ni à ces associations.</p>"""

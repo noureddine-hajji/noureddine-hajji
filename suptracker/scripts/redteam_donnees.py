@@ -140,6 +140,8 @@ PROBLEMS = {
     "dernière mise à jour des données": {"last_build": {"conclusion": "failure", "date": NOW, "url": "https://x/run"}},
     "nouvelles données en attente": {"fingerprint_changed": True, "waiting_since": NOW - dt_.timedelta(days=3, minutes=5)},
     "fiches Parcoursup lues": {"fiches": (101, 1000)},
+    "lecteur des fiches Parcoursup": {"lecteur": {"status": "lecteur_a_revoir", "raison": ["grille"],
+                                                   "perdus": {"grille": {"relues": 50, "perdues": 40}, "labels": {"relues": 48, "perdues": 0}}}},
     "aides officielles": {"aides": (["bourse"], ["ifsi_fpc"])},
     "carte Parcoursup": {"carto_garde": {"session_nouvelle": 2027, "session_precedente": 2026, "connues": 100, "retrouvees": 80,
                                          "couverture": 0.8, "seuil": 0.9, "retenue": True}},
@@ -180,6 +182,19 @@ def ds2(c: Ctx):
         p.write_text("cod_aff_form,status\n1,ok\n2,failed\n3,hors_campagne\n4,hors_campagne\n5,sans_grille\n")
         if F.fiches_unread(p) != (1, 3):
             bad.append(("fiches_unread", F.fiches_unread(p)))
+    with tempfile.TemporaryDirectory() as t:     # the breaker's status is read from the harvest's own log; any other log is fine
+        p = Path(t) / "last_run.json"
+        got = [F.reader_broken(p)]
+        for body in ('{"status": "open", "lues": 3}', '{"status": "closed"}', "not json", '["lecteur_a_revoir"]'):
+            p.write_text(body)
+            got.append(F.reader_broken(p))
+        p.write_text('{"status": "lecteur_a_revoir", "perdus": {"grille": {"relues": 50, "perdues": 40}}}')
+        hit = F.reader_broken(p)
+        if any(g is not None for g in got) or not hit or hit["perdus"]["grille"]["perdues"] != 40:
+            bad.append(("reader_broken", got, hit))
+    said = {n: d for n, _, d in F.verdicts({**base_measures(), **PROBLEMS["lecteur des fiches Parcoursup"]}, NOW)}
+    if "40 sur 50" not in said["lecteur des fiches Parcoursup"] or "grille" not in said["lecteur des fiches Parcoursup"]:
+        bad.append(("breaker counts not said", said["lecteur des fiches Parcoursup"]))
     since = F.waiting_since(NOW - dt_.timedelta(days=5), [NOW - dt_.timedelta(days=6), NOW - dt_.timedelta(days=2), NOW - dt_.timedelta(days=1)])
     if since != NOW - dt_.timedelta(days=2):
         bad.append(("waiting_since", since))
@@ -403,6 +418,10 @@ def mutants():
          lambda f: (lambda *a, **k: (lambda g: {**g, "couverture": g["retrouvees"] / max(1, g["connues"] + 1)})(f(*a, **k))), {"DS1"})
     attr("wait 5 days", F, "WAIT_DAYS", 5, {"DS2"})
     attr("unread limit 20 %", F, "FICHES_MAX", 0.20, {"DS2"})
+    attr("breaker status never read", F, "reader_broken", lambda f: (lambda p: None), {"DS2"})
+    attr("any last run is a broken reader", F, "reader_broken", lambda f: (lambda p: {"status": "lecteur_a_revoir", "perdus": {}}), {"DS2"})
+    attr("breaker stop never alarms", F, "verdicts",
+         lambda f: (lambda m, now: [(n, True if n == "lecteur des fiches Parcoursup" else ok, d) for n, ok, d in f(m, now)]), {"DS2"})
     attr("waiting aids alarm", F, "verdicts",
          lambda f: (lambda m, now: [(n, ok and not (n == "aides officielles" and m.get("aides", ([], []))[1]), d) for n, ok, d in f(m, now)]),
          {"DS2"})
