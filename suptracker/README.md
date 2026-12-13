@@ -3110,6 +3110,10 @@ Changes:
   The numbers were checked on the services' sites on 13 November 2026. Opening hours are not printed because they change: the
   page sends to each service's site.
 
+  Owner, 13 December 2026: a block « Des associations qui peuvent aussi vous aider » comes after the public services, with Inspire
+  (volunteer students who answer questions, a programme of the association Article 1). It says « pas des services publics », only
+  what the association's own site says, never a label, a figure or a phone number (`aide.ASSOCIATIONS`, red team LA5).
+
 Red team `scripts/redteam_langage.py` (LA1-LA8):
 - LA1 reads 3,594 student-facing texts and finds no banned word. The texts come from the page script's visible strings (a small
   tokenizer, `scripts/jstext.py`, equal to acorn's reading), index.html, the method texts, the glossary, every legal.py page and

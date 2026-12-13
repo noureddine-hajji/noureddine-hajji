@@ -678,7 +678,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   LA2's ESTIMATE_RENDERERS. Zone meanings come from `zoneHelp` (written from ZONE_RULES, never a typed threshold); pills and badges
   carry it as a title; the folded `zoneLegend()` sits on every page that shows zones. "Et maintenant ?" (`nextSteps(kind)`): links
   only, no figure, always ending with the help page. Help page `aide.py` (`/aide`, `#/info/aide`): official services and hosts only,
-  numbers as the services publish them (red team's own table), never opening hours. Short texts: sentences <= 30 words,
+  numbers as the services publish them (red team's own table), never opening hours. An association is never among them: `aide.ASSOCIATIONS` (owner, 2026-12-13: Inspire's student volunteers) is its own block after the public services, « pas des services publics », only what the association's site says, its https host in `ASSO_HOSTS`, never a label, a figure or a phone number (LA5). Short texts: sentences <= 30 words,
   Kandel-Moles >= 70. Audit PR 3 (2026-11-23): no raw code or internal label either: no « (PP) » / « (PC) » (« phase
   principale / complémentaire »), « cohorte finale », « cod_aff_form », « an(s) », « n<10 », gate names (« Atypique… »), « Reconnu »;
   specialty codes printed by their short names (`SPE_SHORT` = `journey.SPECIALTY_SHORT`, `speName`); report labels through ONE
