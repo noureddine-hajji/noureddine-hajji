@@ -1804,13 +1804,21 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   for SIES (not published on 2026-12-06: `fr-esr-parcoursup` holds 2025) and decision 7 (not before 11 March).
 - **Calendar:** the Parcoursup map opens 17 December 2026; FREEZE 18 January - 11 March 2027 (fixes only); `config.YEARS` ends in
   2025 until 11 March included.
-- **Left open by the A1 red team (minor, not fixed):** « frais à lire » also flags a fee the line says a Region covers (about 13
-  formations) and a sum that passes 1,000 EUR only with one-off fees (5). The other items were fixed on 2026-12-12 (rule above).
+- **Fees someone else pays, the comparator across the break (owner, 2026-12-13, fixed).** `vie.pas_frais_annuels`: an amount the
+  line says the Region / Conseil régional / OPCO / État pays (« pris en charge par », « couverts par »), an allowance received
+  (« allocation … (1 200 €) ») and a one-off « frais de dossier » are no year's fee of the reader: never « frais à lire » on them, and
+  a plain sum over FRAIS_SEUIL only thanks to its application fee is not flagged (16 formations lose a wrong badge, none gains one).
+  The fee of students NOT eligible to the Region's funding (>= FRAIS_SEUIL) KEEPS « frais à lire » (owner, 2026-12-13), written « selon
+  le financement » with `FRAIS_NE_HELP` (who pays: an employer or a training body may; funded students do not), `/api/frais`
+  `non_eligibles`. The comparator names the row « Taux d'accès officiel »; a rate of
+  the former calculation beside one of the new (a formation absent from the latest campaign) is marked « ancien calcul, <year> »
+  (`cmpTauxMixte`, `cmpTauxCell`); the note under the table is PR #218's `cmpNote`. Red teams PD4 (cases, oracles, 7 mutants), CJ6.
 - **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
   fingerprint, missed-run alarms, the bundle check and the contact cap):
   - Figures: fixed by sprint A3 (rule above). The national pair ratio, which had no skill over the bac général access
     alone, was removed on 2026-12-13 (rule « Doublettes »). Left to the owner: a bac techno / pro zone reads the estimate even where the report publishes the route total;
-    the comparator table says it since 2026-12-13 (`cmpNote`: `ruptureNote` under the table only when its formations' sessions sit on both sides, CJ6).
+    the comparator table says it since 2026-12-13 (`cmpNote`: `ruptureNote` under the table only when its formations' sessions sit on both sides, CJ6;
+    the older rate marked « ancien calcul », rule « Fees someone else pays » above).
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
 - **Awaiting the owner's decision (each reverses or amends an earlier choice):** Robustesse 2035 out of the admission flow or cut

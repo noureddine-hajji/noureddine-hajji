@@ -7080,6 +7080,24 @@ side. It answers a search drowned in double licences, and brings visitors from s
   fresh SQL read and an independent formatter, order and addresses, escaping, the served pages (canonical, ItemList, cache, 404, the
   router), the map link, the twins with app.js, 15 mutants; DP9 (browser, nightly) follows the formation page's link and the map link.
 
+### Fees someone else pays and the comparator across the break (13 December 2026)
+
+Two findings left open by the earlier red teams, fixed on the owner's request:
+
+- **« frais à lire »** (`vie.pas_frais_annuels`): fixed rules on the fee line's own words drop an amount the line says someone else
+  pays (« pris en charge par la région / le Conseil régional / les OPCO / l'État », « couverts par »), an allowance the student
+  receives, and a one-off « frais de dossier ». A plain sum that passes 1,000 € only with its application fee is no longer flagged.
+  On the real warehouse 16 formations lose a wrong badge (social-work and health schools whose training cost a Region pays, three
+  with a State allowance, one plain sum with its application fee); none gains one.
+- **Fee of the students the Region does not fund** (owner, 13 December 2026: kept): a line giving 1,000 € or more for students
+  « non éligibles au financement de la Région » keeps « frais à lire », written « frais à lire : selon le financement », its « i »
+  saying whom it concerns (for example an adult returning to studies), that an employer or a vocational-training body may pay it,
+  and that students the Region funds do not (`/api/frais` lists them in `non_eligibles`; 3 nursing institutes today).
+- **Comparator**: the row is named « Taux d'accès officiel », like every other page. A formation the latest campaign no longer
+  publishes is compared on its own latest campaign; when the table puts a rate of the former calculation beside one of the new, the
+  older one is marked « ancien calcul, <year> » (the note under the table came with PR #218; sprint A3: nothing crosses a break unsaid).
+- Red teams: `redteam_debloques.py` PD4 (new cases, own oracles for the application fee and the non-eligible fee, seven new
+  mutants), `redteam_justes.py` CJ6 (two new mutants).
 ### The search page points to the diploma page (owner, 5 December 2026)
 
 The search page shows a « Diplômes » line instead of a third tab, which would have been confused with « Formations ».

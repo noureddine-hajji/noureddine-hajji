@@ -252,7 +252,25 @@ def own_cited(texte: str) -> list[int]:
     return out
 
 
-OWN_EXCUSE = re.compile(r"hors|extra|trang|internationa|CFP|XPF|\d\s*F\b|franc|heure", re.I)
+OWN_NE = re.compile(r"non[\s-]+[ée]ligibles?\b[^€]{0,120}?(\d[\d\s.\u202f\u00a0]{2,})\s*(?:€|euros?)", re.I)
+
+
+def own_non_eligible(texte):
+    """An amount of 1,000 € or more that the line gives for students not eligible to the Region's funding (own reading)."""
+    for m in OWN_NE.finditer(texte or ""):
+        n = re.sub(r"[\s.\u202f\u00a0]", "", m.group(1))
+        if n.isdigit() and int(n) >= 1000:
+            return True
+    return False
+
+
+OWN_EXCUSE = re.compile(r"hors|extra|trang|internationa|CFP|XPF|\d\s*F\b|franc|heure|r[ée]gion|opco|allocation|couverts?|dossier", re.I)
+# owner's list of 2026-12-13: a one-off application fee never lifts a plain sum over the threshold (own reading, independent)
+OWN_DOSSIER = re.compile(r"(\d[\d \u00a0]*)\s*(?:€|euros?)\s*(?:de\s+)?frais\s+de\s+dossier|frais\s+de\s+dossier\s*:\s*(\d[\d \u00a0]*)\s*(?:€|euros?)", re.I)
+
+
+def own_dossier(texte: str | None) -> int:
+    return sum(int(re.sub(r"\D", "", a or b)) for a, b in OWN_DOSSIER.findall(texte or ""))
 
 
 def own_large(texte: str) -> bool:
@@ -293,6 +311,14 @@ A_LIRE = [
     ("10 700 £ (Montant pour 2025/2026)", True), ("£10,965 par an", True), ("environ 10.600£ par année universitaire", True),
     ("71 500 F", False), ("150 000 CFP", False), ("178 euros (Montant pour 2025/2026)", False), ("Gratuit (arrêté du 19 avril 2019)", False),
     ("970 (Montant pour 2025/2026)", False), ("Tarif 2025 : 600", False), ("2019.60 (Montant pour 2025/2026)", True), ("1200 heures de cours, 170 €", False), ("", False), (None, False),
+    # owner's list of 2026-12-13: what someone else pays, the non-eligible fee, an allowance, a one-off application fee
+    ("8200 € frais de formation (pris en charge généralement par la région Grand Est) + 170 € frais d’inscription par année + 100 € CVEC", False),
+    ("178€ Droits inscription. coût de la formation: 7200 euros/an pris en charge par le Conseil Régional ou les OPCO", False),
+    ("Droits d'inscription IFSI : 178 € - Acquittement CVEC : 105 € - Etudiants non éligibles au financement Région : 9700 € tarif 2026/2027", False),
+    ("Les frais de formation (990 € + 130 € de frais administratifs) sont couverts par l'allocation de stage versée par l'état (1 200 €).", False),
+    ("65€ frais de dossier et 1625€ pour un externe /année", True), ("1500 euros (frais de dossier d'inscription : 100 euros)", True),
+    ("Frais de dossier : 55 euros, Contribution familiale : 1 500 euros", True),
+    ("Candidats financés par la Région : 1ère année : 1070 €, 2ème et 3ème année : 920 € + Droits d'inscription : 175 €/an", True),
     ("9" * 50000 + " euro", False), ("1 111 " * 20000 + "€", True), (HOSTILE + " 1200€", True),
 ]
 
@@ -327,7 +353,7 @@ def pd4(c: Ctx):
         con = con_of(c)
         d = V.signal(con)
         seuil = d["seuil"]
-        if seuil != 1000 or set(d) != {"seuil", "frais"}:
+        if seuil != 1000 or set(d) != {"seuil", "frais", "non_eligibles"}:
             bad.append(("payload", seuil, sorted(d)))
         last = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
         rows = {}
@@ -340,11 +366,21 @@ def pd4(c: Ctx):
             if contrat in PAID:
                 continue
             if montant is not None:
-                if montant >= 1000:
+                if montant >= 1000 and montant - own_dossier(texte) >= 1000:
                     want[cod] = montant
             elif own_large(texte):
                 want[cod] = 0
         got = d["frais"]
+        # owner, 2026-12-13: the fee of students the Region does not fund keeps « à lire », listed apart so the page says whom it concerns
+        ne = d["non_eligibles"]
+        own_ne = sorted(k for k, (contrat, texte, montant) in rows.items()
+                        if contrat not in PAID and montant is None and own_non_eligible(texte))
+        if ne != own_ne:
+            bad.append(("non-eligible list differs from the independent reading", ne[:5], own_ne[:5]))
+        for k in own_ne:
+            want[k] = 0
+        if ne != sorted(set(ne)) or any(got.get(k) != 0 or not re.search(r"non[\s-]+[ée]ligible", rows.get(k, (0, "", 0))[1] or "", re.I) for k in ne):
+            bad.append(("non-eligible list", ne[:5]))
         n, n_lire = len(got), sum(1 for v in got.values() if v == 0)
         diff = [(k, got.get(k), want.get(k)) for k in set(got) | set(want) if got.get(k) != want.get(k)]
         # the looser reading (any number of 1,000 or more that is not a year) sees amounts the module rightly leaves out:
@@ -359,13 +395,15 @@ def pd4(c: Ctx):
             bad.append(("unexpectedly few", n, n_lire))
         con.close()
     # the page: escapes, ignores what is not a number, never a figure for 0
-    prog = defs(c.js, ["esc", "fmt", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge"]) + """
+    prog = defs(c.js, ["esc", "fmt", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "FRAIS_NE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge"]) + """
 const wait = fraisBadge(IN.H, " · ");                  // before the answer: an empty hidden mark, escaped, no figure
-Object.assign(FRAIS, IN.F, { lu: true });
-process.stdout.write(JSON.stringify({ wait, a: fraisBadge("1"), z: fraisBadge("2"), h: fraisBadge("3"), neg: fraisBadge("4"), none: fraisBadge("9"),
+Object.assign(FRAIS, IN.F, { lu: true, ne: new Set(["5"]) });
+process.stdout.write(JSON.stringify({ wait, a: fraisBadge("1"), z: fraisBadge("2"), ne: fraisBadge("5"), h: fraisBadge("3"), neg: fraisBadge("4"), none: fraisBadge("9"),
   proto: fraisBadge("constructor"), paid: paidBadge({ paid: true, cod_aff_form: "1" }), free: paidBadge({ paid: false, cod_aff_form: "1" }, " · "),
   nocode: paidBadge({ paid: false }) }));"""
-    o = node(prog, {"H": HOSTILE, "F": {"seuil": 1000, "frais": {"1": 7800, "2": 0, "3": HOSTILE, "4": -5}}})
+    o = node(prog, {"H": HOSTILE, "F": {"seuil": 1000, "frais": {"1": 7800, "2": 0, "3": HOSTILE, "4": -5, "5": 0}}})
+    if "selon le financement" not in o["ne"] or "non éligibles au financement de la Région" not in o["ne"] or "selon le financement" in o["z"]:
+        bad.append(("the non-eligible fee badge does not say whom it concerns", o["ne"][-80:]))
     if "7\u202f800 € par an" not in o["a"] and "7 800 € par an" not in o["a"].replace("\u00a0", " ").replace("\u202f", " "):
         bad.append(("amount badge", o["a"][-60:]))
     if not re.fullmatch(r'<span data-frais="[^"<>]*" data-sep=" · " hidden></span>', o["wait"]) or "<img" in o["wait"]:
@@ -660,7 +698,14 @@ def mutants(c: Ctx):
     yield "PD4", "the marks never filled", dict(js=_mut(js, "FRAIS.lu = true;\n    fraisFill();", "FRAIS.lu = true;"))
     yield "PD4", "the mark unescaped", dict(js=_mut(js, '`<span data-frais="${esc(cod)}" data-sep="${esc(sep)}" hidden></span>`', '`<span data-frais="${cod}" data-sep="${sep}" hidden></span>`'))
     yield "PD4", "paid contracts flagged too", dict(py={"vie": _mut(vie, 'if contrat in planb.PAID_CONTRACTS or cod in out["frais"]:', 'if cod in out["frais"]:')})
-    yield "PD4", "no threshold on a read amount", dict(py={"vie": _mut(vie, "                if montant >= FRAIS_SEUIL:\n", "                if montant >= 0:\n")})
+    yield "PD4", "no threshold on a read amount", dict(py={"vie": _mut(vie, "                if montant >= FRAIS_SEUIL and montant - dossier >= FRAIS_SEUIL:\n", "                if montant >= 0:\n")})
+    yield "PD4", "a Region-paid amount read as a fee", dict(py={"vie": _mut(vie, "        why = (\"couvert\" if _COUVERT.search(after) else ", "        why = (None if _COUVERT.search(after) else ")})
+    yield "PD4", "the non-eligible fee dropped (owner: kept)", dict(py={"vie": _mut(vie, '            elif any(a >= FRAIS_SEUIL and why == "non_eligible" for a, why in pas_frais_annuels(texte)):', '            elif False:')})
+    yield "PD4", "the non-eligible badge unexplained", dict(js=_mut(js, '  if (m === 0 && FRAIS.ne && FRAIS.ne.has(String(cod))) return', '  if (false) return'))
+    yield "PD4", "the non-eligible fee read", dict(py={"vie": _mut(vie, "\"non_eligible\" if _NON_ELIGIBLE.search(before)", "None if _NON_ELIGIBLE.search(before)")})
+    yield "PD4", "an allowance read as a fee", dict(py={"vie": _mut(vie, "\"allocation\" if _ALLOCATION.search(before)", "None if _ALLOCATION.search(before)")})
+    yield "PD4", "the application fee lifts a plain sum", dict(py={"vie": _mut(vie, " and montant - dossier >= FRAIS_SEUIL:", ":")})
+    yield "PD4", "« dossier » anywhere before an amount", dict(py={"vie": _mut(vie, "\"dossier\" if _DOSSIER_AVANT.search(dbefore)", "\"dossier\" if _DOSSIER.search(dbefore)")})
     yield "PD4", "older campaigns", dict(py={"vie": _mut(vie, "JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session = ?\n                WHERE lower", "JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session <= ?\n                WHERE lower")})
     yield "PD4", "decimals read as euros", dict(py={"vie": _mut(vie, r"(?:[.,]\d{1,2})?\s*(?:€|euros?\b)", r"\s*(?:€|euros?\b)")})
     yield "PD4", "badge unescaped number check", dict(js=_mut(js, "if (m === null || !Number.isFinite(m) || m < 0) return \"\";", "if (m === null) return \"\";"))

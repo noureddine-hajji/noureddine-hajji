@@ -3434,12 +3434,13 @@ function absBadge(cod) {
 // fiche » with no figure. A fact printed by the fiche: it never hides, orders or judges (the paid rule stays planb.paid).
 // No page waits for it (red team of A1: a slow /api/frais delayed the search list by its own time): a row drawn before the
 // answer carries an empty mark (`data-frais`) that fraisFill completes when the answer comes; the router asks on every page.
-const FRAIS = { seuil: null, frais: {}, lu: false };
+const FRAIS = { seuil: null, frais: {}, ne: new Set(), lu: false };
 let FRAIS_P = null;
 // memoised; never rejects (no badge when the answer does not come; asked again on the next page)
 function fraisLoad() {
   if (!FRAIS_P) FRAIS_P = api("/api/frais").then((d) => {
-    FRAIS.seuil = d.seuil; FRAIS.frais = d.frais && typeof d.frais === "object" ? d.frais : {}; FRAIS.lu = true;
+    FRAIS.seuil = d.seuil; FRAIS.frais = d.frais && typeof d.frais === "object" ? d.frais : {};
+    FRAIS.ne = new Set(Array.isArray(d.non_eligibles) ? d.non_eligibles.map(String) : []); FRAIS.lu = true;
     fraisFill();
   }).catch(() => { FRAIS_P = null; });
   return FRAIS_P;
@@ -3451,6 +3452,9 @@ function fraisFill() {
 }
 const FRAIS_HELP = "Montant de la ligne « Par année » de la fiche Parcoursup de cette formation. Il peut être différent pour les boursiers. La fiche fait foi : lisez « Combien ça coûte » sur la page de la formation.";
 const FRAIS_LIRE_HELP = "La fiche Parcoursup de cette formation cite des frais par année qui ne se résument pas à un seul montant. Lisez-les dans « Combien ça coûte » sur la page de la formation : la fiche fait foi.";
+// owner, 2026-12-13: a training cost the fiche gives only for students the Region does not fund keeps the badge, saying whom it
+// concerns and who may pay it instead (never an amount: the fiche prevails)
+const FRAIS_NE_HELP = "La fiche Parcoursup cite un coût de formation de plus de 1 000 € par an pour les étudiants non éligibles au financement de la Région. C'est le cas par exemple de certaines personnes en reprise d'études. Un employeur ou un organisme de formation professionnelle peut alors le prendre en charge. Les étudiants éligibles à ce financement ne le paient pas. La fiche fait foi : lisez « Combien ça coûte » sur la page de la formation.";
 function fraisBadge(cod, sep = "") {
   if (!FRAIS.lu) {                 // asked by the first row that needs it, never before a page's first screen (VT6: the phone's list)
     if (typeof fraisLoad === "function") fraisLoad();
@@ -3458,6 +3462,7 @@ function fraisBadge(cod, sep = "") {
   }
   const m = Object.prototype.hasOwnProperty.call(FRAIS.frais, cod) ? FRAIS.frais[cod] : null;
   if (m === null || !Number.isFinite(m) || m < 0) return "";
+  if (m === 0 && FRAIS.ne && FRAIS.ne.has(String(cod))) return `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_NE_HELP)}">frais à lire : selon le financement</span>${tipTxt(FRAIS_NE_HELP)}`;
   return m > 0 ? `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_HELP)}">frais : ${fmt(m)} € par an</span>${tipTxt(FRAIS_HELP)}`
     : `${sep}<span class="badge warnb frais-b" title="${esc(FRAIS_LIRE_HELP)}">frais à lire sur la fiche</span>${tipTxt(FRAIS_LIRE_HELP)}`;
 }
@@ -5323,6 +5328,18 @@ async function viewEvolution(cod) {
   </div>`;
 }
 
+// Owner's list of 2026-12-13 (audit of 2026-12-05): a formation the latest campaign no longer publishes is compared on its own
+// latest campaign, so the table could put the official access rate of two calculations side by side unsaid (sprint A3: nothing
+// crosses a break). The row carries the pages' name; a rate of the former calculation beside one of the new is marked (the
+// note under the table is PR #218's cmpNote).
+function cmpTauxMixte(F) {
+  const r = ruptureOf(RUPT_TAUX), ss = F.map((f) => Number(f.record.session));
+  return !!r && ss.some((s) => s >= r.depuis) && ss.some((s) => s < r.depuis);
+}
+function cmpTauxCell(f, F) {
+  const r = ruptureOf(RUPT_TAUX), s = Number(f.record.session);
+  return `${pct(f.record.taux_acces_ens)}${cmpTauxMixte(F) && s < r.depuis ? ` <span class="muted small">(ancien calcul, ${esc(String(s))})</span>` : ""}`;
+}
 async function viewCompare() {
   const ids = basket.get();
   if (!ids.length) { $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted">Ajoutez des formations depuis leur fiche (jusqu'à 6).</p></div>`; return; }
@@ -5339,7 +5356,7 @@ async function viewCompare() {
   const metric = (f, m) => f.peers.find((p) => p.metric === m) || {};
   const rowsDef = [
     ["Session", (f) => f.record.session], ["Filière", (f) => esc(f.record.fil_lib_voe_acc)],
-    ["Taux d'accès (phase principale) " + tip("taux_acces_ens"), (f) => pct(f.record.taux_acces_ens)],
+    ["Taux d'accès officiel " + tip("taux_acces_ens"), (f) => cmpTauxCell(f, F)],
     ["… percentile filière", (f) => metric(f, "taux_acces_ens").peer_percentile != null ? "P" + fmt(metric(f, "taux_acces_ens").peer_percentile) : "—"],
     [partVoieLabel(bacProfile()), (f) => pct(f.record[partVoie(bacProfile())[0]])],
     ["Vœux (toutes phases)", (f) => fmt(f.record.voe_tot) + (f.record.subwish_flag ? ' <span class="badge warnb">sous-vœu</span>' : "")],

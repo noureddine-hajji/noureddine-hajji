@@ -316,6 +316,15 @@ SOURCES = (
     # backtest T1-p, vintage material (owner upload, 2026-12-07): forecasts and exposure studies as they stood around the 2015
     # origin, and Eurostat's employment by age x ISCO-08 (pre-registration v1: a control of T2). Step 3a of v3 7 (2026-12-08):
     # Métiers 2022 Tableau B, Frey-Osborne's appendix and BMO 2015 are read into data/sources/epoque/ (robustesse_t1, red team TP).
+    # owner, 2026-12-13: CSV files of the LIFT's AI trackers (HEC Paris), among them the series « offres mentionnant l'IA »
+    # (share and count per month, 2019-01 to 2025-09), in data/sources/epoque/ (outside F9's top-level scan, like the era files).
+    # Pre-registration 27 reads the share as a CONTROL of the adoption curve, never as its level (under 0.1 % of offers).
+    {"key": "lift_offres_ia", "title": "LIFT (HEC Paris), trackers IA : offres d'emploi qui mentionnent l'IA, par mois (2019-2025), par secteur, métier ROME, zone d'emploi, taille d'entreprise et compétence",
+     "producer": "LIFT, HEC Paris", "access": "owner_upload",
+     "granularity": "mois × type d'IA (générative, générale, vision, langage), France ; secteur NAF, fiche ROME, zone d'emploi, taille d'entreprise",
+     "keys": ("ROME", "NAF", "zone d'emploi"), "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
+     "role": "pré-enregistrement 27, section 5 : la part mensuelle des offres qui mentionnent l'IA générative (data/sources/epoque/offres_ia_share_2026-12-13.csv) contrôle la courbe d'adoption A du module 3.3 ; elle n'en est jamais le niveau (moins de 0,1 % des offres)",
+     "licence": "CC BY 4.0 (LIFT, citer la source)", "url": "https://heclift.github.io/website/ai-trackers/"},
     {"key": "t1_previsions_2015", "title": "Prévision d'époque pour l'origine 2015 : France Stratégie et Dares, « Les métiers en 2022 » (avril 2015), créations nettes et postes à pourvoir par famille FAP-87",
      "producer": "France Stratégie et Dares", "access": "owner_upload",
      "file_glob": "*Les m*tiers en 2022*.pdf",

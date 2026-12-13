@@ -840,6 +840,20 @@ def cj6(c: Ctx):
         bad.append("« Où je me situe » sparkline or the history table")
     if "avant, autre calcul : ${obsArrow(a.taux_median, t.serie[obsCut - 1].taux_median, pct)}" not in top(c.js, "viewObservatoire"):
         bad.append("observatoire arrow across the break")
+    # the comparator (owner's list of 2026-12-13): a formation absent from the latest campaign is compared on its own latest one;
+    # a rate of the former calculation beside one of the new is marked, the table carries the note; one calculation = nothing
+    F = lambda *ss: "[" + ", ".join(f"{{ record: {{ session: {y}, taux_acces_ens: {v} }} }}" for y, v in ss) + "]"
+    cm = node(c.js, RUPT_NAMES + ("cmpTauxMixte", "cmpTauxCell"), f"""(() => {{
+      const mixed = {F((2024, 61.5), (2025, 40))}, same = {F((2025, 61.5), (2025, 40))}, old = {F((2024, 61.5), (2023, 40))};
+      return {{ m: mixed.map((f) => cmpTauxCell(f, mixed)), s: same.map((f) => cmpTauxCell(f, same)), o: old.map((f) => cmpTauxCell(f, old)) }};
+    }})()""", meta, CHART_PRE)
+    if "ancien calcul, 2024" not in cm["m"][0] or "ancien calcul" in cm["m"][1]:
+        bad.append(("comparator across the break unmarked", cm["m"]))
+    if any("ancien calcul" in x for x in cm["s"] + cm["o"]):
+        bad.append(("comparator: a mark inside one calculation", cm["s"], cm["o"]))
+    vc = top(c.js, "viewCompare")
+    if '["Taux d\'accès officiel " + tip("taux_acces_ens"), (f) => cmpTauxCell(f, F)]' not in vc:
+        bad.append("comparator: the official rate row or its note")
     # the indexable twin
     seo = c.mod("seo")
     serie = [{"session": y, "taux_median": v} for y, v in zip(ys, (60, 62, 61, 50))]
@@ -923,6 +937,8 @@ def mutants():
         ("forecast errors across the break", ("src", "prevision"), "if not CAL.config.meme_calcul(col, target - 1, target):", "if False:", "CJ2"),
         ("report total ignored for a bac", js, 'return b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)', 'return false && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)', "CJ4"),
         ("masked report total read", js, 'return b && b.source === "rapport" && !b.masque && Number.isFinite(b.taux)', 'return b && b.source === "rapport" && Number.isFinite(b.taux)', "CJ4"),
+        ("comparator rate unmarked across the break", js, "${cmpTauxMixte(F) && s < r.depuis ? ", "${false && s < r.depuis ? ", "CJ6"),
+        ("comparator marks one calculation", js, "return !!r && ss.some((s) => s >= r.depuis) && ss.some((s) => s < r.depuis);", "return !!r;", "CJ6"),
         ("pair chart joined across the break", js, "values: vals, marks, cut: cutD > 0,", "values: vals, marks,", "CJ6"),
         ("call card without the note", js, '${ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS, "ne comparez pas les rangs et la part de la liste appelée de part et d\'autre")}', "", "CJ6"),
         ("gap sign flipped", rup, "avg(f.{TAUX} - 100.0 * r.en_position / r.confirmes) AS ecart", "avg(100.0 * r.en_position / r.confirmes - f.{TAUX}) AS ecart", "CJ1"),
