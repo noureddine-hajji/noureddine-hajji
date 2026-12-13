@@ -157,15 +157,15 @@ def _adulte(s: dict) -> str:
             f'<p><strong>Pour qui :</strong> {esc(s["pour"])}</p><p>{esc(s["comment"])}</p><ul>{links}</ul></section>')
 
 
-def _asso(s: dict) -> str:
-    return (f'<section class="aide-asso" id="aide-{esc(s["id"])}"><h3>{esc(s["titre"])}</h3>'
-            f'<p><strong>Pour qui :</strong> {esc(s["pour"])}</p><p>{esc(s["comment"])}</p>'
-            f'<p><a href="{esc(s["url"])}" rel="noopener">{esc(s["lien"])}</a></p></section>')
+def _asso(a: dict) -> str:
+    return (f'<section class="aide-asso" id="aide-{esc(a["id"])}"><h3>{esc(a["titre"])}</h3>'
+            f'<p><strong>Pour qui :</strong> {esc(a["pour"])}</p><p>{esc(a["comment"])}</p>'
+            f'<p><a href="{esc(a["url"])}" rel="noopener">{esc(a["lien"])}</a></p></section>')
 
 
 def associations_html() -> str:
     return (f'<h2 id="aide-associations">Des associations qui peuvent aussi vous aider</h2><p>{esc(ASSO_INTRO)}</p>'
-            f'{"".join(_asso(s) for s in ASSOCIATIONS)}'
+            f'{"".join(_asso(a) for a in ASSOCIATIONS)}'
             f'<p class="muted small">Site de l\'association lu le {ASSO_CHECKED}.</p>')
 
 
