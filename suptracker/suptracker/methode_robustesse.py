@@ -400,7 +400,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le stock reçoit tous les postes à pourvoir, pas seulement les débutants (module 3.4)"),
                      ("39", "14 décembre 2026", "docs/robustesse/preenregistrement-v39.md",
                       "ae7e25a1ecc6a106042b15cf181a610a1893ed1319bb945690ec4b9458935521",
-                      "la version 38 complétée des nombres gelés de la version 0 qu'elle omettait (module 3.4)"))
+                      "la version 38 complétée des nombres gelés de la version 0 qu'elle omettait (module 3.4)"),
+                     ("40", "14 décembre 2026", "docs/robustesse/preenregistrement-v40.md",
+                      "6cda3d1cbe3105c9bf23f2711ac3b1dcce3ec9b060a7cb2e1515dde8e9cca4de",
+                      "le niveau de tension de chaque famille, lu dans l'API de France Travail (module 3.4)"))
 
 
 def _ordered(d: dict | None) -> list:
