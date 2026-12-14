@@ -121,8 +121,10 @@ def ch1(c: Ctx):
         bad.append("the formation page's route table does not print the card's rate under the card's name")
     if "Propositions reçues, toutes phases" not in dbl or 'data-label="${acc ? "Propositions reçues, toutes phases" : "Taux de proposition"}"' not in dbl:
         bad.append("the ministry's proposal rate is not named for what it is beside the card's rate")
-    if "le chiffre de la carte de recherche" not in dbl:
-        bad.append("the route table does not say its first figure is the search card's")
+    # audit 8 (second pass): the card's big figure may be the student's own line, not the route's rate: the table names the
+    # card's per-bac list, never « le chiffre de la carte de recherche » alone
+    if "le chiffre de la liste « Taux d'accès par bac » de la carte de recherche" not in dbl or "le chiffre de la carte de recherche," in dbl:
+        bad.append("the route table does not say its first figure is the search card's per-bac list")
     if "seriesPos(L.s, 1, cdf)" not in share or "L.kt / L.n" not in share:
         bad.append("mentionShareOf is not the zone's reading with no average (the band's top)")
     if "mentionShareOf(L)" not in pos:

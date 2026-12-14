@@ -241,6 +241,12 @@ input.wide { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1p
 .tabbar, .more-menu { display: none; }
 a[aria-current="page"] { font-weight: 700; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* audit 8 (second pass): a coloured tile keeps the light theme's accent inside, but its OWN focus ring is drawn on the page around
+   it: the page's accent (resolved on :root, inherited as a colour), so it stays visible in the dark theme */
+:root { --focus-ring: var(--accent); }
+.doors .door:focus-visible, .summary .sum-tile:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+/* audit 8 (second pass): a fixed bar never hides the element the keyboard lands on (WCAG 2.4.11, 200 % zoom) */
+html { scroll-padding-top: 72px; scroll-padding-bottom: 96px; }
 
 @media (max-width: 720px) {
   body { font-size: var(--fs-md); padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
@@ -482,6 +488,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .cprof > .cf-k { font-size: var(--fs-sm); color: var(--ink); font-weight: 700; }
 .cprof-src { flex-basis: 100%; min-width: 0; }
 .cprof-src .estim { display: inline; }
+.cprof-src .estim-bloc { display: block; }      /* audit 8 (second pass, Karim): the apprenticeship note on its own line, never glued */
 .cof-petit { display: block; }
 /* owner, 2026-12-13 (option A): two bubbles side by side, the profile's figure (official rate in small type under it) and the
    admits at or below the student's level; every note in the bubbles is the same small type */
@@ -752,7 +759,7 @@ footer .legal-links a { min-height: 24px; display: inline-flex; align-items: cen
 /* sprint 4: quotes of the fiche (immersions, mini-stages, disability support), verbatim */
 .imm-list { list-style: none; padding-left: 0; margin: 6px 0; }
 .imm-list li { margin: 8px 0; }
-.imm-q { margin: 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--line); font-style: normal; }
+.imm-q { margin: 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--line); font-style: normal; overflow-wrap: anywhere; }
 /* sprint 5: « Avant de confirmer sur Parcoursup », one line per check, its status in words (never a colour alone) */
 .vf-list { list-style: none; padding-left: 0; margin: 6px 0; display: grid; gap: 10px; }
 .vf-list li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }

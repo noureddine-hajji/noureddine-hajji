@@ -25,6 +25,9 @@
       ZONE_RULES, never a figure of ours); « Compléter ma liste » reads « Economie » with « Economie et gestion » and a double
       licence under each of its disciplines (voeux.filiere_keys, run here; on the real warehouse a Lyon list gets Saint-Étienne)
   AU10 mutation test: every seeded bug is caught by the check it targets
+  AU12 the average among the admits of the student's own bac (lire's position_serie) on every page, a fragile count said
+  AU13 the shared list in the third person, whole-bac figures named so, the kit's shared computer, an adult's calendar lines
+  AU14 focus ring, scroll padding under the fixed bars, no « n<10 », the money block links the adults' block
   AU11 money has a door (owner, 2026-12-14): « Financer ses études » first on the help page, naming the formation's cost tab as the
       page names it, then the official pages the aids workflow reads (aides.PAGES), each by the page's own stored title
 """
@@ -307,6 +310,67 @@ def au11(c: Ctx):
     return not bad, f"{len(bad)} problems {bad}"
 
 
+@check("AU12 the average is placed among the admits of the student's OWN bac wherever the page has that reading (lire keeps "
+       "position_serie, the search card, L'essentiel, Mes vœux, Plan B and the one-page list print it), a fragile count is said, "
+       "and the tile's explanation names « Admis sous votre moyenne » when an average is given")
+def au12(c: Ctx):
+    js, bad = c.js, []
+    lire = fn_body(js, "lire")
+    if "position_serie: r.sp && su ?" not in lire:
+        bad.append("lire drops the series position")
+    if "p = x.position_serie || x.position" not in fn_body(js, "cartePosition"):
+        bad.append("the search card reads every bac's position")
+    if "_pm: r.position_serie ?" not in js:
+        bad.append("Mes vœux reads every bac's position")
+    if "serie: !!p.serie" not in fn_body(js, "vxPos"):
+        bad.append("Mes vœux does not say whose admits")
+    if "const POS_FRAGILE_N = 30;" not in js or "pos.n < POS_FRAGILE_N" not in js:
+        bad.append("no fragile threshold")
+    if "${posFragile(pos)}${estimTag" not in fn_body(js, "cartePosFigure"):
+        bad.append("the figure hides a fragile count")
+    if 'estimTag("", false, true)}${posFragile(pos)}' not in js:
+        bad.append("L'essentiel hides a fragile count")
+    if "const posTxt = duo && isNum(lectureOf(prof).g) ? POS_EXPLAIN_MOY : POS_EXPLAIN;" not in js:
+        bad.append("the tile explains the mention when an average is given")
+    return not bad, f"{len(bad)} problems {bad}"
+
+
+@check("AU13 the shared list speaks of the student in the third person (LISTE_TIERS), names a whole-bac figure as such, "
+       "the kit says « Ordinateur partagé », an adult's calendar reads its own lines, the report's « Autres » row is named "
+       "for the student's bac")
+def au13(c: Ctx):
+    js, bad = c.js, []
+    if "const LISTE_TIERS" not in js or js.count("tiers(") < 2:
+        bad.append("the shared list speaks to its reader as the student")
+    up = fn_body(js, "upFig")
+    if "tout le bac général · fiche Parcoursup" not in up or "tout le ${" not in up:
+        bad.append("a whole-bac figure named as the student's own")
+    if "coche d'abord « Ordinateur partagé »" not in js:
+        bad.append("the kit forgets the shared computer")
+    if "CAL_REO[e.key] ? CAL_REO[e.key]" not in js:
+        bad.append("an adult reads the lycée calendar lines")
+    if "Autres séries" not in js or "Autres spécialités" not in js:
+        bad.append("« Autres paires » printed to a bac techno or pro")
+    if "[...new Set((p.regles" not in js:
+        bad.append("the route's rules repeated")
+    return not bad, f"{len(bad)} problems {bad}"
+
+
+@check("AU14 accessibility and wording of the second pass: a visible focus ring on the home doors and summary tiles, "
+       "scroll padding under the fixed bars, no « n<10 » printed, the help page's money block links the adults' block")
+def au14(c: Ctx):
+    bad = []
+    if not re.search(r"\.doors \.door:focus-visible[^{]*\{[^}]*outline: 3px", c.css):
+        bad.append("no focus ring on the doors")
+    if "scroll-padding-top: 72px" not in c.css or "scroll-padding-bottom: 96px" not in c.css:
+        bad.append("anchors hide under the fixed bars")
+    if "n&lt;${META.low_n_threshold}" in c.js or "const LOW_N_TXT" not in c.js:
+        bad.append("a raw « n<10 » printed")
+    if '<a href="#aide-adultes">' not in c.aide:
+        bad.append("the money block does not lead an adult to their block")
+    return not bad, f"{len(bad)} problems {bad}"
+
+
 def _mut(s: str, a: str, b: str) -> str:
     if a not in s:
         raise ValueError(f"mutant anchor not found: {a[:60]}")
@@ -321,7 +385,7 @@ def mutants(c: Ctx):
     yield "AU1", "own position", dict(js=_mut(js, "${cartePosFigure(vxPos(a, local), false, serie)}", "${a.bounds ? pc1(a.bounds[0]) : pc1(a.position)}"))
     yield "AU1", "average dropped", dict(js=_mut(js, "position_moyenne: a._pm", "position_moyenne: null"))
     yield "AU2", "autre again", dict(js=_mut(js, "carteZoneBadge(f.zone, CARTE_OTHER.label)", "carteZoneBadge(null, CARTE_OTHER.label)"))
-    yield "AU3", "no summary", dict(js=_mut(js, "${zoned && d.lecture ? upZonesHtml(d.lecture, d.voeux) : \"\"}", ""))
+    yield "AU3", "no summary", dict(js=_mut(js, "${zoned && d.lecture ? tiers(upZonesHtml(d.lecture, d.voeux)) : \"\"}", ""))
     yield "AU3", "uncertain uncounted", dict(js=_mut(js, "(v.uncertain || v.small_cohort)", "false"))
     yield "AU3", "no figure", dict(js=_mut(js, "${upFig(v, prof, false)}", "—"))
     yield "AU4", "kit plain", dict(js=_mut(js, "Ma liste contient au moins un vœu de sécurité solide", "Ma liste contient au moins un vœu de sécurité"))
@@ -353,6 +417,18 @@ def mutants(c: Ctx):
     yield "AU11", "a page outside the register", dict(aide=_mut(c.aide, '{"page": "regions",', '{"page": "region",'))
     yield "AU11", "tab misnamed", dict(aide=_mut(c.aide, "l'onglet « Combien ça coûte »", "l'onglet « Coût »"))
     yield "AU11", "no block", dict(aide=_mut(c.aide, "{financer_html()}\n", ""))
+    yield "AU12", "series dropped", dict(js=_mut(js, "position_serie: r.sp && su ?", "position_serie: false ?"))
+    yield "AU12", "card reads all bacs", dict(js=_mut(js, "p = x.position_serie || x.position", "p = x.position"))
+    yield "AU12", "vœux reads all bacs", dict(js=_mut(js, "_pm: r.position_serie ?", "_pm: false ?"))
+    yield "AU12", "fragile hidden", dict(js=_mut(js, "${posFragile(pos)}${estimTag", "${estimTag"))
+    yield "AU12", "mention text with an average", dict(js=_mut(js, "? POS_EXPLAIN_MOY : POS_EXPLAIN;", "? POS_EXPLAIN : POS_EXPLAIN;"))
+    yield "AU13", "second person", dict(js=js.replace("tiers(", "(("))
+    yield "AU13", "whole bac as own", dict(js=_mut(js, "tout le bac général · fiche Parcoursup", "votre bac · fiche Parcoursup"))
+    yield "AU13", "lycée calendar to adults", dict(js=_mut(js, "CAL_REO[e.key] ? CAL_REO[e.key]", "false ? CAL_REO[e.key]"))
+    yield "AU13", "autres paires everywhere", dict(js=js.replace("Autres séries", "Autres paires de spécialités"))
+    yield "AU14", "no focus ring", dict(css=re.sub(r"(\.doors \.door:focus-visible[^{]*\{[^}]*)outline: 3px", r"\1outline: 0px", c.css, 1))
+    yield "AU14", "no scroll padding", dict(css=_mut(c.css, "scroll-padding-top: 72px", "scroll-padding-top: 0px"))
+    yield "AU14", "no adults link", dict(aide=_mut(c.aide, '<a href="#aide-adultes">', "<a>"))
     yield "AU9", "any comma split", dict(voeux=_mut(voeux, "if len(parts) > 1 and all(x in singles for x in parts):", "if len(parts) > 1:"))
 
 
