@@ -356,7 +356,7 @@ def _page_text(js: str) -> str:
 DISPLAY_SPOTS = (
     r"zonePillHtml\(target\.zone, weak, target\.large && !weak\)",       # audit 7 round 5: the weak reading, never large
     r"Formation visée\$\{[^\n]*\} : \$\{zoneBadgeOf\(d\.target\)\}",       # PR T4: every zone through zoneBadgeOf (small cohort said)
-    r"zoneBadge\(a\.zone, false, a\.large && !a\.uncertain\)",
+    r"zoneBadgeOf\(a\)\}\$\{zoneAxisNote\(a\)\}",                           # audit 8: Plan B through zoneBadgeOf (large, uncertain, small cohort)
     r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",
     # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
     r"\$\{v\.status === \"ok\" \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",

@@ -187,7 +187,9 @@ def au7(c: Ctx):
     reo = fn_body(c.js, "viewReorientation")
     if "kept.filter((f) => withPaid || !isPaid(f))" not in reo or 'id="rpaid"' not in reo or "withPaid = true; draw();" not in reo:
         bad.append("« Je me réoriente » shows paid formations by default")
-    if "${r.src}${REO_VOIE_SCOLAIRE}" not in fn_body(c.js, "carteProfil") or "voie scolaire" not in body(c.js, "REO_VOIE_SCOLAIRE"):
+    if ("${r.src}${REO_VOIE_SCOLAIRE}" not in fn_body(c.js, "carteProfil") or "voie scolaire" not in body(c.js, "REO_VOIE_SCOLAIRE")
+            or "ctx.app.has(f.cod_aff_form)" not in fn_body(c.js, "carteProfil")
+            or 'app: carteWantsApp() && typeof RECO !== "undefined" && RECO && RECO.app ? RECO.app : null' not in c.js):
         bad.append("an apprenticeship search reads the school route's figure as its own")
     if "Hors terminale, pour lire votre liste, la page envoie seulement les codes des formations" not in fn_body(c.js, "viewProfil"):
         bad.append("« Mon profil » tells an adult the page sends a bac")
@@ -294,6 +296,7 @@ def mutants(c: Ctx):
     yield "AU7", "care only", dict(js=_mut(js, "Vous travaillez déjà ? Une voie d'entrée hors Parcoursup", "Vous travaillez déjà dans le soin ?"))
     yield "AU7", "paid shown", dict(js=_mut(js, "kept.filter((f) => withPaid || !isPaid(f))", "kept"))
     yield "AU7", "school route unsaid", dict(js=_mut(js, "src: app ? `${r.src}${REO_VOIE_SCOLAIRE}` : r.src", "src: r.src"))
+    yield "AU7", "context never asks for apprenticeship", dict(js=_mut(js, 'app: carteWantsApp() && typeof RECO !== "undefined" && RECO && RECO.app ? RECO.app : null', "app: null"))
     yield "AU7", "18-20 to adults", dict(js=_mut(js, "const a18 = adulte ? o.ages.length - 1 : ", "const a18 = "))
     yield "AU7", "adult not passed", dict(js=_mut(js, 'appVoeuxCard(d, cal, isReo(store.get("profile", null)))', "appVoeuxCard(d, cal)"))
     yield "AU7", "no student entry", dict(aide=_mut(c.aide, '{"id": "etudiant",', '{"id": "etudiant-x",'))
