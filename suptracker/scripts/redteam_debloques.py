@@ -528,7 +528,7 @@ def pd6(c: Ctx):
             txt = (S.metier_description(d) + S.metier_body(d)).replace("\u202f", " ").replace("\u00a0", " ")
             if got != want or len(routes) != (len(p.get("routes") or []) if want else 0):
                 bad.append(("count", mid, got, want))
-            elif want and (f"{want:,}".replace(",", " ") + " formation(s) Parcoursup") not in txt:
+            elif want and (f"{want:,}".replace(",", " ") + (" formations Parcoursup" if want > 1 else " formation Parcoursup")) not in txt:
                 bad.append(("the page does not print the app's count", mid, want))
             if p.get("statut") == "sans_postbac" and "ne demande pas d’études" not in txt:
                 bad.append(("a job without studies no longer says so", mid))

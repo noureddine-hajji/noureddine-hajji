@@ -122,7 +122,7 @@ process.stdout.write(JSON.stringify(D.map((v) => vxVoieFigure(v, prof))));""", c
     if o is None:
         return True, "skipped (node not installed)"
     a, b, f, n, x = o
-    if not ("31,2" in a and "26 sur 83" in a and "34" not in a and "estimation" not in a):
+    if not ("31,2" in a and "26 candidats sur 83 classés assez haut" in a and "34" not in a and "estimation" not in a):
         bad.append(("report line: published only", a[:160]))
     if not ("34" in b and "estimation" in b and "rapport public" not in b):
         bad.append(("no report: the estimate, labelled", b[:160]))
@@ -135,7 +135,7 @@ process.stdout.write(JSON.stringify(D.map((v) => vxVoieFigure(v, prof))));""", c
     v = view_voeux(c.js)
     if 'serie === "bg" ? v.taux_acces_ens : v.taux_acces_all' not in v:
         bad.append("the rate column is not the official rate for a bac techno / pro")
-    if "Pour votre bac (cette formation)" not in v or "Votre bac dans le rapport du jury (cette formation)" in v:
+    if '<th class="num">Pour votre bac</th>' not in v or "Votre bac dans le rapport du jury (cette formation)" in v:
         bad.append("the bac column header")
     tbl = v[v.index("const rows = d.voeux.map"): v.index("$view.innerHTML = `${head}\n  <section")]
     if "${rate}" in tbl:
@@ -220,7 +220,7 @@ def uc3(c: Ctx):
         tv = pctre.findall(tile.replace(" ", " ").replace("\xa0", " "))
         if not lv or not tv or lv[0] != tv[0]:
             bad.append(("lead and L'essentiel differ", pr["kind"], lv[:1], tv[:1]))
-        if pr["source"] == "rapport" and "54 sur 89" not in lead:
+        if pr["source"] == "rapport" and "54 candidats sur 89 classés assez haut" not in lead:
             bad.append("the report's counts are not beside the percent")
         if pr["source"] == "semblables" and "estimation" not in lead:
             bad.append(("estimate not labelled", pr["source"]))

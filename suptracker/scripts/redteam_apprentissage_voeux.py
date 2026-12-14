@@ -503,7 +503,7 @@ def av7(c: Ctx, js: str | None = None):
     if "${f.stats === false ? appVoeuButton(f.cod_aff_form) :" not in card:
         bad.append("the offer's search card has no button")
     ap = top(js, "apprentiCard")
-    if "appVoeuButton(o.cod_aff_form)" not in ap or "${appOfficiel(a.officiel, false)}" not in ap:
+    if "appVoeuButton(o.cod_aff_form)" not in ap or "${appOfficiel(a.officiel, false, adulte)}" not in ap:
         bad.append("the formation page's apprenticeship card")
     if "appVoeuButton(o.cod_aff_form)" not in top(js, "appOffers"):
         bad.append("the search card's CFA lines")

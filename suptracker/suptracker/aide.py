@@ -94,6 +94,12 @@ ASSOCIATIONS = (
 ADULTES_CHECKED = "24 novembre 2026"
 SP = "https://www.service-public.gouv.fr/particuliers/vosdroits/"
 ADULTES = (
+    # audit 8 (Sophie): a student who changes course during the year had no entry of her own (the others are for working adults)
+    {"id": "etudiant", "titre": "Vous êtes étudiant et voulez changer de formation",
+     "pour": "Les étudiants qui veulent se réorienter pendant ou après leur première année.",
+     "comment": "Le secrétariat de votre université vous indique sa procédure de réorientation. La page officielle explique ce qui "
+                "est possible pendant la première année, et plus tard avec Parcoursup.",
+     "liens": ({"texte": "Service Public : se réorienter pendant la première année d'université", "url": SP + "F31063"},)},
     {"id": "cep", "titre": "Faire le point avec un conseiller : le conseil en évolution professionnelle (CEP)",
      "pour": "Toute personne qui veut faire le point sur sa situation professionnelle. C'est gratuit.",
      "comment": "Un conseiller vous aide à préciser votre projet, par exemple une reconversion. Il vérifie avec vous qu'il est "
@@ -129,7 +135,8 @@ ADULTES = (
      "liens": ({"texte": "Service Public : la validation des acquis de l'expérience", "url": SP + "F2401"},)},
 )
 # the official page each link was read on, and the words its title must carry (red team RP3)
-ADULTES_TITRES = {SP + "F32457": "Conseil en évolution professionnelle (CEP)", SP + "R60574": "Trouver son opérateur CEP",
+ADULTES_TITRES = {SP + "F31063": "se réorienter pendant la première année d'université",
+                  SP + "F32457": "Conseil en évolution professionnelle (CEP)", SP + "R60574": "Trouver son opérateur CEP",
                   SP + "F32846": "Que peut faire un jeune de plus de 16 ans déscolarisé et sans diplôme ?",
                   SP + "F12382": "Compte personnel de formation (CPF) d'un demandeur d'emploi",
                   SP + "F760": "aide de France Travail pendant sa formation",

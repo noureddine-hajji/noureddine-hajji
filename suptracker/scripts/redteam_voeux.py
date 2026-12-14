@@ -400,6 +400,24 @@ def _rows(con, dkey, mention, tk, academie, serie):
     return _STAGE2[k]
 
 
+def _related_labels(con, fil):
+    """{label: type keys} of the latest campaign's filières sharing a discipline with `fil` (the owner's two rules)."""
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    pairs = con.execute("""SELECT DISTINCT fy.fil_lib_voe_acc, r.spe_type_key FROM core.formation_year fy
+        LEFT JOIN core.taxonomy_link t USING (session, cod_aff_form) LEFT JOIN core.taxonomy_rule r USING (rule_id)
+        WHERE fy.session = ? AND fy.fil_lib_voe_acc IS NOT NULL""", [latest]).fetchall()
+    alone = {lab for lab, _ in pairs if "," not in lab}
+    same = lambda x: "Economie et gestion" if x == "Economie" else x          # noqa: E731
+    def disc(lab):
+        bits = [b.strip() for b in lab.split(",")]
+        return {same(b) for b in bits} if len(bits) > 1 and all(b in alone for b in bits) else {same(lab)}
+    want, out = disc(fil), {fil: set()}
+    for lab, tk in pairs:
+        if disc(lab) & want:
+            out.setdefault(lab, set()).add(tk)
+    return out
+
+
 def ref_completer(con, ev, *, serie, dkey, mention, academie, include_paid, limit=3):
     """The red team's own suggestions: safety read with certainty, same programme, solid reading, not listed, not the same
     concours pool, paid only on request, 2 per establishment, 3 per filière, entirely remote last, then académie then nearest
@@ -414,12 +432,23 @@ def ref_completer(con, ev, *, serie, dkey, mention, academie, include_paid, limi
         if v["status"] == "ok" and v.get("type_key") and v.get("filiere") and (v["type_key"], v["filiere"]) not in keys:
             keys.append((v["type_key"], v["filiere"]))
     for tk, fil in keys:
-        rows = _rows(con, dkey, mention, tk, academie, serie)
+        # audit 8 (owner, 2026-12-14): « Economie » = « Economie et gestion », and a double licence « A, B » (both parts filière
+        # labels of their own) belongs to A and to B; each formation read in its own type (independent code)
+        fam = _related_labels(con, fil)
+        rows, got = [], set()
+        for t in [tk] + sorted({x for xs in fam.values() for x in xs if x and x != tk}):
+            for r in _rows(con, dkey, mention, t, academie, serie):
+                if r["cod_aff_form"] not in got:
+                    got.add(r["cod_aff_form"]); rows.append(r)
+        if any(None in xs for xs in fam.values()):
+            for r in J.stage2(con, dkey, mention, J.SANS_TYPE, academie, serie=serie, only=J.untyped_codes(con, sorted(fam)))["formations"]:
+                if r["cod_aff_form"] not in got:
+                    got.add(r["cod_aff_form"]); rows.append(r)
         mine = [r for r in rows if r["cod_aff_form"] in listed and r["filiere"] == fil]
         ok = []
         for f in rows:
             pos = f["spos"]["cdf_used"] if f.get("spos") else f.get("cdf")
-            if (f["filiere"] != fil or f["cod_aff_form"] in listed or f["zone"] != "securite" or f["uncertain"] is not False
+            if (f["filiere"] not in fam or f["cod_aff_form"] in listed or f["zone"] != "securite" or f["uncertain"] is not False
                     or f.get("rate_fragile") or f.get("small_cohort") or f.get("taux_acces_ens") is None or pos is None):
                 continue
             if any(t.get("subwish_flag") and f.get("subwish_flag") and f.get("complement") and f.get("complement") == t.get("complement")
@@ -554,7 +583,7 @@ COMPLETER_MUTANTS = [
     ("uncertain safety proposed", 'if f["zone"] != "securite" or f["uncertain"]:', 'if f["zone"] != "securite":'),
     ("target zone proposed", 'if f["zone"] != "securite" or f["uncertain"]:', 'if f["zone"] not in ("securite", "cible") or f["uncertain"]:'),
     ("fragile reading proposed", 'or not PB.usable(f):', ':'),
-    ("another programme proposed", 'if f["filiere"] != fil or f["cod_aff_form"]', 'if f["cod_aff_form"]'),
+    ("another programme proposed", 'if f["filiere"] not in rel or f["cod_aff_form"]', 'if f["cod_aff_form"]'),
     ("paid institutions not hidden", "if PB.paid(f) and not include_paid:", "if False:"),
     ("same concours pool proposed", "if any(PB.same_pool(t, f) for t in targets):", "if False:"),
     ("no cap per establishment", "if per_etab.get(key, 0) >= PB.MAX_PER_ETABLISSEMENT:", "if False:"),
