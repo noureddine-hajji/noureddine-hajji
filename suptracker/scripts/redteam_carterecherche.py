@@ -356,8 +356,11 @@ def cr6(c: Ctx):
             oracle = {f["cod_aff_form"]: f for f in J.stage2(c.con, dk, band, tk, only=cods, moyenne=g)["formations"]}
             for cd, f in plain.items():
                 cases.append({"fn": "cartePosition", "args": [f["lec"], f["taux_acces_ens"], band, g]})
-                p = oracle[cd]["position"]
-                want.append(None if not p else (min(p["normale"], p["uniforme"]), max(p["normale"], p["uniforme"]), True))
+                p, so = oracle[cd]["position"], oracle[cd].get("spos")
+                # audit 8 (second pass): with the series bounds published, the student's own bac (the zone's reading, normal
+                # hypothesis = the server's spos.cdf_used, the uniform one the other end); else every bac
+                want.append(None if not p else ("serie", so) if so
+                            else (min(p["normale"], p["uniforme"]), max(p["normale"], p["uniforme"]), True))
                 cases.append({"fn": "cartePosition", "args": [f["lec"], f["taux_acces_ens"], band, None]})
                 # PR 2 of the audit: with no average, the share Mes vœux prints (planb._view): the series' bounds, else the
                 # all-bacs share, both read at the band's top like the zone
@@ -370,6 +373,11 @@ def cr6(c: Ctx):
     for o, w in zip(out, want):
         if isinstance(o, dict) and "__error__" in o:
             bad.append(o["__error__"][:120])
+        elif w and w[0] == "serie":
+            so = w[1]
+            if not o or not o.get("serie") or not o["moyenne"] or o.get("n") != so["n"] \
+                    or min(abs(o["lo"] - so["cdf_used"]), abs(o["hi"] - so["cdf_used"])) > 1e-9 or not 0 <= o["lo"] <= o["hi"] <= 1:
+                bad.append((o, ("serie", so["cdf_used"], so["bounds"], so["n"])))
         elif (o is None) != (w is None) or (o and (abs(o["lo"] - w[0]) > 1e-9 or abs(o["hi"] - w[1]) > 1e-9 or o["moyenne"] != w[2])):
             bad.append((o, w))
     return len(want) > 0 and not bad, f"{len(want)} positions compared with the server's reading; differing {bad[:3]}"

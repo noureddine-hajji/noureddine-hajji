@@ -13,7 +13,7 @@ and honest about distance teaching and far suggestions.
       by places; on real data « Chef de rayon » (MET.299) names its business schools' paid count, equal to SQL
   PC4 « Compléter » order and flags, re-derived from the pool answer (every candidate, its distance teaching, académie,
       distance and tie-break): a sure safety, paid ones left out, distance teaching LAST, then académie, distance, tie-break, two
-      per establishment; `loin` = farther than 200 km AND outside the student's académie (none stored = outside); the page's
+      per establishment; `loin` = farther than 150 km (audit 8 lot B; 200 until 2026-12-14) AND outside the student's académie (none stored = outside); the page's
       twins (pbOrder(…, true), loinDe, LOIN_KM) give the same on crafted rows; Plan B's order unchanged (no remote key)
   PC5 the page: one suggestion per filière, the others folded in « Voir les N autres suggestions »; « entièrement à distance »
       only for distance = "totale" (a partly remote formation is not), « loin de vos vœux » only for `loin`; the rule sentence
@@ -46,7 +46,7 @@ CHECKS = []
 STATIC = ROOT / "suptracker" / "static"
 MODS = {"voeux": "voeux.py", "planb": "planb.py", "parcours": "parcours.py", "carte": "carte.py", "harmonize": "harmonize.py"}
 PAID_LABELS = ("Privé enseignement supérieur", "Privé hors contrat")     # the oracle's own copy of the rule (CLAUDE.md, Plan B)
-LOIN = 200                                                               # the owner's threshold (2026-12-03), typed on purpose
+LOIN = 150                                                               # the owner's threshold (2026-12-03: 200; audit 8 lot B, 2026-12-14: 150), typed on purpose
 PER_ETAB = 2
 
 
@@ -314,7 +314,7 @@ def oracle_completer(pool_answer: dict, academie, per_filiere: int) -> dict:
     return out
 
 
-@check("PC4 Compléter: distance teaching last, then académie, distance, tie-break; `loin` > 200 km and outside the académie")
+@check("PC4 Compléter: distance teaching last, then académie, distance, tie-break; `loin` > 150 km and outside the académie")
 def pc4(c: Ctx):
     bad = []
     VX = c.mod("voeux")
@@ -351,7 +351,7 @@ def pc4(c: Ctx):
       cp: R.slice().sort(pbOrder("Lyon", false, true)).map((x) => x.cod_aff_form),
       pb: R.slice().sort(pbOrder("Lyon", false)).map((x) => x.cod_aff_form),
       loin: R.map((x) => loinDe(x.dist, x.academie, "Lyon")), loin0: R.map((x) => loinDe(x.dist, x.academie, null)),
-      edge: [loinDe(200, "X", "Lyon"), loinDe(200.5, "X", "Lyon"), loinDe(null, "X", "Lyon")], k: LOIN_KM }}""",
+      edge: [loinDe(150, "X", "Lyon"), loinDe(150.5, "X", "Lyon"), loinDe(null, "X", "Lyon")], k: LOIN_KM }}""",
                prelude="const R = " + json.dumps(rows) + ";\n")
     if out["cp"] != ["4", "3", "2", "1"]:
         bad.append(("page order", out["cp"]))
@@ -373,7 +373,7 @@ def pc4(c: Ctx):
 def pc5(c: Ctx):
     bad = []
     f = top(c.js, "loadCompleter")
-    for s in ("const [first, ...others] = g.formations;", "${table([first])}", '<details class="cp-more"><summary>Voir ',
+    for s in ("const { proches, loin } = cpSplit(g.formations);", "const [first, ...others] = proches;", "table([first])", '<details class="cp-more"><summary>Voir ',
               "autres suggestions", "les formations entièrement à distance viennent en dernier"):
         if s not in f:
             bad.append(("missing", s))
@@ -383,7 +383,7 @@ def pc5(c: Ctx):
     tot, part, auc, none_, far, near, empty = out
     if "entièrement à distance" not in tot or any([part, auc, none_]):
         bad.append(("remote badge", tot, part))
-    if "loin de vos vœux" not in far or "200 km" not in far or near or empty:
+    if "loin de vos vœux" not in far or "150 km" not in far or near or empty:
         bad.append(("far badge", far, near))
     H = c.mod("harmonize")
     dec = {s: H.carto_flags(None, None, s)["distance"] for s in
@@ -417,11 +417,11 @@ def mutants():
         ("remote not last (server)", ("src", "voeux"), "pool_.sort(key=lambda x: (1 if remote(x[0]) else 0, ", "pool_.sort(key=lambda x: (", "PC4"),
         ("partly remote last", ("src", "voeux"), 'return f.get("distance") == "totale"', 'return f.get("distance") in ("totale", "partielle")', "PC4"),
         ("loin in the académie", ("src", "voeux"), "and not (academie and f_academie == academie)", "", "PC4"),
-        ("loin threshold", ("src", "voeux"), "LOIN_KM = 200", "LOIN_KM = 100", "PC4"),
+        ("loin threshold", ("src", "voeux"), "LOIN_KM = 150", "LOIN_KM = 100", "PC4"),
         ("page twin not last", js, 'remoteLast && c.distance === "totale" ? 1 : 0', "0", "PC4"),
         ("Plan B made remote-last", js, "pool.sort(pbOrder(academie, true));", "pool.sort(pbOrder(academie, true, true));", "PC4"),
         ("page loin without académie", js, "km > LOIN_KM && !(academie && fAcademie === academie)", "km > LOIN_KM", "PC4"),
-        ("every suggestion shown", js, "const [first, ...others] = g.formations;", "const [first, ...others] = [g.formations[0]];", "PC5"),
+        ("every suggestion shown", js, "const [first, ...others] = proches;", "const [first, ...others] = [proches[0]];", "PC5"),
         ("partly remote badged", js, 'f && f.distance === "totale" ?', 'f && f.distance && f.distance !== "aucune" ?', "PC5"),
         ("rule sentence dropped", js, " ; les formations entièrement à distance viennent en dernier", "", "PC5"),
     ]

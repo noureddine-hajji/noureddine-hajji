@@ -89,5 +89,10 @@ def listing(con, diplome: str, mention: str | None = None) -> dict | None:
     blocks = for_codes(con, [f["cod_aff_form"] for f in forms])
     keep = ("cod_aff_form", "etablissement", "formation", "ville", "academie", "payant")
     slim = lambda b: b and {k: b[k] for k in LIST_KEYS}  # noqa: E731 - only what the page reads (5 000 BTS rows)
-    rows = [{**{k: f.get(k) for k in keep}, "reorientation": slim(blocks.get(f["cod_aff_form"]))} for f in forms]
+    # audit 8 lot B (owner, 2026-12-14: Karim looked for apprenticeship here): the apprenticeship offers the cartographie attaches
+    # to the formation (carte.offres_par_formation), code and establishment only, as the search card offers them
+    app = lambda f: [{"cod_aff_form": o["cod_aff_form"], "etablissement": o["etablissement"]}  # noqa: E731
+                     for o in (f.get("offres_app") or []) if str(o.get("cod_aff_form") or "").isdigit()]
+    rows = [{**{k: f.get(k) for k in keep}, "reorientation": slim(blocks.get(f["cod_aff_form"])), **({"app": a} if (a := app(f)) else {})}
+            for f in forms]
     return {"diplome": diplome, "mention": mention, "session": lay["session"], "min_candidats": MIN_CANDIDATS, "formations": rows}

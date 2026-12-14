@@ -23,7 +23,7 @@ Round 3 (audit 7, 88.4 / 100):
   RL10 the masters' jobs line NAMES up to 6 of their jobs (each once, escaped, linked to its job page, « par exemple »), the masters'
        fold says « Voir l'autre master » for one, the 2030 counts speak of « jeunes diplômés » (never « débutants »)
   RL11 a jobs list past 10 shows 8 and folds the others under a counted summary: every job is still there, once
-  RL12 plain words: the tile reads « dont N solides et M « sécurité large » », the header names the académie (« académie de … »),
+  RL12 plain words: the tile reads « dont N solides (M en « sécurité large ») », the header names the académie (« académie de … »),
        the card's fold says « Voir le détail », the year's total for a student outside terminale says the formation continue fee
        may be hers (no amount)
 """
@@ -366,7 +366,7 @@ def rl12(c: Ctx):
                  [[{"securite": 2}, 0, 2, "vœu", 2], [{"securite": 2}, 0, 1, "vœu", None]])
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {str(e)[-300:]}"
-    if "dont 2 solides et 2 « sécurité large »" not in o[0] or "dont 2 solides, dont" in o[0]:
+    if "dont 2 solides (toutes en « sécurité large »)" not in o[0] or "dont 2 solides, dont" in o[0] or " et 2 « sécurité large »" in o[0]:
         bad.append(("solid + large", o[0][-200:]))
     if ", dont 1 « sécurité large »" not in o[1]:
         bad.append(("large alone", o[1][-200:]))
@@ -418,7 +418,7 @@ def mutants(js: str):
     yield "RL10", "« débutants » again", dict(js=_js_mut(js, '"où les jeunes diplômés ne suffiraient pas à pourvoir les postes"', '"où les débutants ne suffiraient pas"'))
     yield "RL11", "folded jobs dropped", dict(js=_js_mut(js, 'autres métiers</summary><ul class="small">${li.slice(8).join("")}</ul>', 'autres métiers</summary><ul class="small"></ul>'))
     yield "RL11", "short list folded", dict(js=_js_mut(js, "${li.length <= 10 ?", "${li.length <= 0 ?"))
-    yield "RL12", "two « dont »", dict(js=_js_mut(js, '${so ? " et" : ", dont"}', '", dont"'))
+    yield "RL12", "two « dont »", dict(js=_js_mut(js, '(so ? ` (${large === sure', '(false ? ` (${large === sure'))
     yield "RL12", "académie bare", dict(js=_js_mut(js, " : esc(r.ville_etab)} · académie ${acadDe(r.acad_mies)} · ", " : esc(r.ville_etab)} · ${esc(acadLabel(r.acad_mies))} · "))
     yield "RL12", "fold unlabelled", dict(js=_js_mut(js, 'summary class="small">Voir le détail : ', 'summary class="small">'))
     yield "RL12", "adult note with an amount", dict(js=_js_mut(js, "peut être celui qui vous concerne", "de 9 000 € peut être celui qui vous concerne"))

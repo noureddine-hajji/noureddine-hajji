@@ -255,7 +255,7 @@ const PAGES = ["#/", "#/s/bts%20informatique", "#/f/" + cod, "#/parcours", "#/pr
     for (const h of PAGES) {
       await p.goto(base + "/" + h); await p.reload(); await p.waitForTimeout(h.startsWith("#/carte") ? 4500 : 2500);
       await p.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
-      const r = await p.evaluate(() => ({ h1: [...document.querySelectorAll("#view h1")].map((x) => x.textContent.replace(/\s+/g, " ").trim()), t: document.title }));
+      const r = await p.evaluate(() => ({ h1: [...document.querySelectorAll("#view h1")].map((x) => (x.dataset.title || x.textContent).replace(/\s+/g, " ").trim()), t: document.title }));
       if (r.h1.length !== 1) o.h1.push([mode, h, r.h1.length]);
       else if (r.t !== r.h1[0] + " — SupCompass") o.title.push([mode, h, r.t]);
       if (AXE) {

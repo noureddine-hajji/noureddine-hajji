@@ -577,8 +577,8 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
     js_mut("internal gate name back", 'label: "Peu courant avec vos spécialités"', 'label: "Atypique / prérequis non alignés"', {"LA9"})
     js_mut("search chip says Reconnu", 'sigle: "Mot compris"', 'sigle: "Reconnu"', {"LA9"})
     js_mut("route names through the report-label helper", "<tr><td>${esc(v.libelle)}</td>", "<tr><td>${esc(rpLabel(v.libelle))}</td>", {"LA9"})
-    js_mut("a report row printed raw", "<td>${esc(rpLabel(x.libelle))}", "<td>${esc(x.libelle)}", {"LA9"})
-    js_mut("Autres doublettes left as printed", '.replace(/^Autres doublettes$/i, "Autres paires de spécialités")', "", {"LA9"})
+    js_mut("a report row printed raw", "<td>${esc(rpLabel(x.libelle, v))}", "<td>${esc(x.libelle)}", {"LA9"})
+    js_mut("Autres doublettes left as printed", '.replace(/^Autres doublettes$/i, serie === "bt" ? "Autres séries" : serie === "bp" ? "Autres spécialités" : "Autres paires de spécialités")', "", {"LA9"})
     js_mut("STMG label left raw", '.replace(/Msgn\\/\\s*([^&·]+?)(?=\\s*(?:&|·|$))/g, "Management ($1)")', "", {"LA9"})
     js_mut("a specialty printed as its code", '${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}`', '${esc(p.spe1)} + ${esc(p.spe2)}`', {"LA9"})
     js_mut("a short name drifts from the vocabulary", '"MATHS": "Mathématiques", "PC"', '"MATHS": "Maths", "PC"', {"LA9"})
@@ -634,8 +634,8 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
 
 # ---------------------------------------------------------------- LA9 / LA10 (audit PR 3)
 RAW = re.compile(r"\((?:PP|PC)\)|cohorte finale|cod_aff_form|\ban\(s\)|n&lt;10|\bn<10\b|Atypique|Part de destination|prérequis non alignés|Msgn/", re.I)
-REPORT_PRINTS = ("<td>${esc(rpLabel(x.libelle))}", "<strong>${esc(rpLabel(m.libelle))}</strong>",
-                 "candidats « ${esc(rpLabel(mineV.libelle))} »", "candidats « ${esc(rpLabel(r.libelle))} »", "`<mark>${esc(rpLabel(x))}</mark>` : esc(rpLabel(x))",
+REPORT_PRINTS = ("<td>${esc(rpLabel(x.libelle, v))}", "<strong>${esc(rpLabel(m.libelle))}</strong>",
+                 "candidats « ${esc(rpLabel(mineV.libelle, myVoie))} »", "candidats « ${esc(rpLabel(r.libelle))} »", "`<mark>${esc(rpLabel(x))}</mark>` : esc(rpLabel(x))",
                  "${esc(rpLabel(lab))} (${fmt(c)})")
 # SupCompass's own labels that are NOT report lines: rpLabel never wraps them (CI, 2026-11-24: the BTS route comparison's
 # route names went through it by mistake).
@@ -929,7 +929,7 @@ TESTER_MUTANTS = [
     ("académie de Aix (audit 3)", "return /^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${esc(l)}` : `de ${esc(l)}`;", "return `de ${esc(l)}`;"),
     ("a group name raw (audit 3)", "</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.candidates)}", "</span><br>${esc(f.label)}<div class=\"muted small\">${fmt(f.candidates)}"),
     ("BUT Service (audit 3)", '"BUT Service": "BUT, secteur des services", ', ""),
-    ("the raw report label back in L'essentiel", "`votre bac, candidats « ${rpLabel(v.libelle)} »`", "`votre bac, candidats « ${v.libelle} »`"),
+    ("the raw report label back in L'essentiel", "`votre bac, candidats « ${rpLabel(v.libelle, serie)} »`", "`votre bac, candidats « ${v.libelle} »`"),
     ("« Pas de conclusion » back", 'incertain: "Prévisions divergentes" };', 'incertain: "Pas de conclusion" };'),
     ("an académie printed raw", "académie ${acadDe(r.acad_mies)} · ", "${esc(r.acad_mies)} · "),
     ("the reorientation home académie printed raw", "Seulement l'académie ${acadDe(home)}", "Seulement l'académie de ${esc(home)}"),

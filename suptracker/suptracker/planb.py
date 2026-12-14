@@ -85,7 +85,7 @@ def paid(f: dict) -> bool:
 
 def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention: str = "ab",
            academie: str | None = None, include_paid: bool = False, limit: int = DEFAULT_LIMIT,
-           moyenne: float | None = None, pool: bool = False) -> dict:
+           moyenne: float | None = None, pool: bool = False, voie: str | None = None) -> dict:
     """R6 `pool` (owner, 2026-11-12): the page keeps the student's average and reads the zones itself. Instead of the selection,
     the answer carries the target and EVERY candidate the rules that do not depend on the average keep (same filière, not the
     target, not the same concours pool, not closed, not fragile, not a small cohort, a published rate), each with its reading
@@ -105,7 +105,7 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
     # R9: a formation with no SIES type (CPES, CMI...) is read with the untyped formations of its own filière
     only = J.untyped_codes(con, [filiere]) if type_key is None else None
     type_key = type_key or J.SANS_TYPE
-    res = J.stage2(con, dkey, mention, type_key, academie, serie=serie, moyenne=moyenne, only=only)   # R5: the average
+    res = J.stage2(con, dkey, mention, type_key, academie, serie=serie, moyenne=moyenne, only=only, voie=voie)   # R5; audit 8 lot B
     by_cod = {f["cod_aff_form"]: f for f in res["formations"]}
     target = by_cod.get(cod)
     if target is None:

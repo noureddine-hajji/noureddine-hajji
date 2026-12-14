@@ -207,10 +207,18 @@ def r_logement(text: str, links: list) -> dict | None:
 def r_ifsi_fpc(text: str, links: list) -> dict | None:
     """The page's own sentence on the continuing-education route into an IFSI, verbatim (one sentence naming both
     « formation professionnelle continue » and « hors Parcoursup »); never rewritten, never a condition of our own."""
+    # audit 8 lot B (owner, 2026-12-14): the page's sentence on WHO applies on Parcoursup to resume studies (a bachelor whose entry
+    # is not already continuing education, « organisée pour les salariés, demandeurs d'emploi »), verbatim, beside it when found
+    reprise = None
+    for line in _lines(text):
+        r = re.search(r"[^.!?]*reprendre des études[^.!?]*Parcoursup[^.!?]*formation professionnelle continue[^.!?]*?etc\.|"
+                      r"[^.!?]*reprendre des études[^.!?]*Parcoursup[^.!?]*formation professionnelle continue[^.!?]*[.!?]", re.sub(r"\s+", " ", line))
+        if r and reprise is None:
+            reprise = r.group(0).strip()
     for line in _lines(text):
         m = re.search(r"[^.!?]*formation professionnelle continue[^.!?]*hors Parcoursup[^.!?]*[.!?]", re.sub(r"\s+", " ", line))
         if m:
-            return {"texte": m.group(0).strip(), "source": PAGES["ifsi_fpc"]}
+            return {"texte": m.group(0).strip(), "source": PAGES["ifsi_fpc"], **({"reprise": reprise} if reprise else {})}
     return None
 
 
