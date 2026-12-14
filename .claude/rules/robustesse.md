@@ -16,6 +16,9 @@ paths:
   - "suptracker/scripts/redteam_t4.py"
   - "suptracker/scripts/redteam_barriere.py"
   - "suptracker/tests/test_barriere.py"
+  - "suptracker/scripts/redteam_demande_offre.py"
+  - "suptracker/tests/test_demande_offre.py"
+  - "suptracker/scripts/demande_offre_calcul.py"
   - "suptracker/scripts/v16_chaine.py"
   - "suptracker/scripts/t1*.py"
   - "suptracker/scripts/t4*.py"
@@ -375,3 +378,32 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   table is FROZEN as `docs/robustesse/table-R.csv`, digest `EMPREINTE_R` (`table()` refuses another). 81 families, 55 corrected by
   the owner, R = 1 for V1Z and V2Z only (the owner: concours and posts opened are not training quotas; a rule covering part of a
   family is 0.5). A change = a new pre-registration. Shadow only. Red team `redteam_barriere.py` (RR1-RR6).
+- **Modules 3.3 and 3.4 in shadow (owner, 2026-12-14: « fige le pré-enregistrement 28 et code les modules »).**
+  `robustesse_demande_offre.py` (rm28) follows v27, v28 (families, passages, sources) and v29 (precisions frozen BEFORE the first real
+  run); numpy imported on first use (the method page reads `stored` only). `scripts/demande_offre_calcul.py` writes
+  `docs/robustesse/demande-offre-resultat.json` ONCE (refused unless v29 and v30 are registered and the faulty run is kept), digest in
+  its own commit (`EMPREINTE_RESULTAT`); estimates, prior checks and non-projecting criteria only: `projection()` refuses while the
+  version-2 gate is closed (v27 13). v30: the first run added Métiers 2030's entrants in THOUSANDS to the Dares employment in PERSONS
+  (stock criterion); kept apart (`demande-offre-resultat-code-fautif.json`, `EMPREINTE_FAUTIF`), unit converted (`MILLIERS`), rerun
+  differs only in the stock. v31 (Codex): υ residuals read each ρ_C law's MEAN after truncation to [0, 0.99]
+  (`esperance_loi`, `rho_moyens`, published as `esperance`), never its location; π weighs each FAP-2009 code of a ROME code equally,
+  then sums by family; v30's run kept apart (`demande-offre-resultat-code-fautif-v30.json`, `EMPREINTE_FAUTIF_V30`), the rerun differs
+  only in υ and the laws' means. v32 (Codex): a school's socle cell keeps its continuers `c` (`robustesse_socle._ecole`), read for
+  q_pours; v31's run kept apart (`EMPREINTE_FAUTIF_V31`), rerun after a warehouse rebuild, differs only in the continuation
+  shares and leavers per type. That run STOPPED itself (a master moved too: its title was the last row read, no fixed order);
+  v33: a master's title = its latest session's (`mention_recente`), the stopped run kept apart (`EMPREINTE_ARRETE_V32`), rerun on
+  the same warehouse moved only the masters' links. v34 (Codex): a capacity published at ZERO limits leavers to zero
+  (`capacite`: only an unpublished one is absent, never a truthiness test); v33's run kept apart (`EMPREINTE_FAUTIF_V33`), the
+  rerun moved only the leavers per type (a BPJEPS and a BTS). v35 (Codex): leavers read the latest campaign's candidate count, a
+  published ZERO included (`C_dernier`, `derniers_candidats`), never the campaign before; the ln C panel keeps positive counts;
+  v34's run kept apart (`EMPREINTE_FAUTIF_V34`), only leavers per type moved. v36 (Codex): a BTS's own continuation share needs ONE InserJeunes row for
+  its link, masked rows counted (`lignes_ij`, the socle's rule); v35's run kept apart (`EMPREINTE_FAUTIF_V35`); v36's run STOPPED
+  (the BTS count by continuation source, `q_pours`, moved too, unnamed in its list: `EMPREINTE_ARRETE_V36`); v37 names it, the rerun
+  equals the stopped run but the version. A rerun's allowed-difference list names EVERY field the fix touches, counts included. v39
+  (owner, after the stock diagnosis; v38 replaced, it omitted version-0 frozen numbers, DG7 `REMPLACEE_PAR`): the stock receives
+  every post to fill, departures + creations (`postes_a_pourvoir`; entrants alone replace ~93 % of departures); the projection adds
+  `autres_entrants`; two references for information only (2015 held, 2005-2015 trend); v37's run kept apart (`EMPREINTE_V37`). A published zero is a value: never a truthiness test
+  on a count, rate or capacity. Any read keyed on a non-unique column needs an explicit rule, never row order. Measured: prior checks pass, E[Λ − Λ̄] and T1 pass, the stock criterion FAILS (v39: 43 % in 2024, 80 % needed; references 37 % and 63 %):
+  module 3.4 not accepted; a correction = a new pre-registration. Units: every Métiers 2030 count is in thousands. Red team
+  `redteam_demande_offre.py` (DO1-DO12, 34 mutants; DO10 redoes the run: floats within 1e-9 relative, `REPRO_REL`, since the CI's
+  numpy build and CPU sum in another order, every other leaf exact).

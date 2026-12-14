@@ -31,6 +31,7 @@
  "tests/test_confiance.py": 1,
  "tests/test_conformite.py": 15,
  "tests/test_debloques.py": 252,
+ "tests/test_demande_offre.py": 25,
  "tests/test_design.py": 0,
  "tests/test_diplomes.py": 825,
  "tests/test_donnees.py": 6,
