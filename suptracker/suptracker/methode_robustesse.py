@@ -363,7 +363,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "une meilleure loi de remplacement du salaire et deux classements côte à côte, A et B"),
                      ("27", "14 décembre 2026", "docs/robustesse/preenregistrement-v27.md",
                       "04839dec78274b0252406d840970596bfb18ca89c5c3b980531141094edf185c",
-                      "la demande et l'offre (modules 3.3 et 3.4) : les sept points ouverts du cahier des charges"))
+                      "la demande et l'offre (modules 3.3 et 3.4) : les sept points ouverts du cahier des charges"),
+                     ("28", "14 décembre 2026", "docs/robustesse/preenregistrement-v28.md",
+                      "4579394feb9dd95abb2c9a534c79b641840190b1aace899403907d519f40f539",
+                      "les passages entre nomenclatures et les sources des modules 3.3 et 3.4"))
 
 
 def _ordered(d: dict | None) -> list:
