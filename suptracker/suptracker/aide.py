@@ -147,6 +147,20 @@ ADULTES_INTRO = ("Vous reprenez des études ou vous changez de métier : ces ser
                  "conditions d'accès d'une formation sont sur sa fiche Parcoursup, qui fait foi.")
 
 
+# audit 8 (Karim, owner 2026-12-14): money had no door of its own. A short block first on the page: the formation's cost tab, then
+# the official pages the aids workflow already reads (aides.PAGES), each named by the page's OWN title (red team AU11)
+FINANCER_CHECKED = "14 décembre 2026"
+FINANCER_INTRO = ("Pour une formation précise, son coût et les aides qui s'y appliquent sont dans l'onglet « Combien ça coûte » de sa fiche. "
+                  "Ces pages officielles expliquent chaque aide et comment la demander.")
+FINANCER = (
+    {"page": "bourse", "titre": "Étudiant : bourse sur critères sociaux"},
+    {"page": "logement", "titre": "Un étudiant peut-il bénéficier d'une aide au logement (APL, ALS, ALF) pour payer son loyer ?"},
+    {"page": "regions", "titre": "Aides des régions et des Outre-mer"},
+    {"page": "apprenti", "titre": "Contrat d'apprentissage"},
+)
+FINANCER_ADULTES = "Vous reprenez des études : le compte personnel de formation et le projet de transition professionnelle sont présentés plus bas."
+
+
 def esc(s) -> str:
     return html.escape("" if s is None else str(s), quote=True)
 
@@ -170,6 +184,14 @@ def _asso(a: dict) -> str:
             f'<p><a href="{esc(a["url"])}" rel="noopener">{esc(a["lien"])}</a></p></section>')
 
 
+def financer_html() -> str:
+    from .aides import PAGES
+    links = "".join(f'<li><a href="{esc(PAGES[x["page"]])}" rel="noopener">{esc(x["titre"])}</a></li>' for x in FINANCER)
+    return (f'<section class="aide-financer" id="aide-financer"><h2>Financer ses études</h2><p>{esc(FINANCER_INTRO)}</p>'
+            f'<ul>{links}</ul><p class="small">{esc(FINANCER_ADULTES)}</p>'
+            f'<p class="muted small">Pages officielles lues le {FINANCER_CHECKED}.</p></section>')
+
+
 def associations_html() -> str:
     return (f'<h2 id="aide-associations">Des associations qui peuvent aussi vous aider</h2><p>{esc(ASSO_INTRO)}</p>'
             f'{"".join(_asso(a) for a in ASSOCIATIONS)}'
@@ -187,6 +209,7 @@ def page() -> str:
 vœux, parlez-en à une personne : c'est gratuit, et ces services sont faits pour ça.</p>
 <p>Avant un rendez-vous, préparez <a href="/#/voeux">votre liste Mes vœux</a> : vous pouvez la partager ou l'imprimer pour la
 montrer.</p>
+{financer_html()}
 {''.join(_service(s) for s in SERVICES)}
 {associations_html()}
 {adultes_html()}

@@ -7896,6 +7896,10 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   words; plurals on the job page; no repository path in the glossary; the quality page calls a denominator check's gap expected;
   readable type names on the interests, quality and specialties pages; a line without JavaScript; the formation tabs scroll on a
   very low screen (200 % zoom).
+- **Money has a door (owner, 2026-12-14).** The help page opens with « Financer ses études »: the formation's « Combien ça coûte »
+  tab for one formation, then four official pages the aids workflow already reads (`aides.PAGES`: bourse, logement, régions,
+  apprentissage), each by the page's own stored title; adults are pointed to the CPF and PTP entries further down. No menu entry
+  (the « Plus » menu stays grouped, owner 2026-12-02). Red team AU11.
 - **The owner's four decisions (lot 3, 2026-12-14).** (1) For a bac without a mention, the « aucune sécurité » alert says why a
   sécurité solide is rare (from `ZONE_RULES.securite_cdf`); the threshold and the alert are unchanged. (2) Outside terminale, the
   apprentice pay's summary quotes the table's oldest age column (« 26 ans et plus »), never the 18-20 one. (3) « Compléter ma
