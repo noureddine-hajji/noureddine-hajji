@@ -1,0 +1,934 @@
+{
+ "annee_base": 2024,
+ "controles_prealables": {
+  "emploi": {
+   "bornes": [
+    -0.35,
+    0.35
+   ],
+   "parts": {
+    "2026-2030": 0.9997851851851852,
+    "2031-2035": 0.9998234567901234
+   },
+   "reussi": true,
+   "seuil": 0.95
+  },
+  "esperance_lambda": {
+   "max_abs_moyenne": 0.0012108462813526053,
+   "max_z": 1.683921472595819,
+   "reussi": true
+  },
+  "ia": {
+   "bornes": [
+    -0.15,
+    0.15
+   ],
+   "part": 0.9865827160493827,
+   "reussi": true,
+   "seuil": 0.95
+  },
+  "rayon": {
+   "part": 1.0,
+   "reussi": true,
+   "seuil": 0.9
+  },
+  "reussis": true,
+  "tirages": 10000
+ },
+ "criteres": {
+  "double_compte": {
+   "erreurs": [],
+   "reussi": true,
+   "sans_sortie": 1888
+  },
+  "esperance_lambda": {
+   "max_abs_moyenne": 0.0012108462813526053,
+   "max_z": 1.683921472595819,
+   "reussi": true
+  },
+  "rayon": {
+   "part": 1.0,
+   "reussi": true,
+   "seuil": 0.9
+  },
+  "stock": {
+   "ecart_median_2024": 0.12822298618705594,
+   "parts": {
+    "2015": 1.0,
+    "2016": 0.9259259259259259,
+    "2017": 0.8765432098765432,
+    "2018": 0.8148148148148148,
+    "2019": 0.7283950617283951,
+    "2020": 0.6419753086419753,
+    "2021": 0.5555555555555556,
+    "2022": 0.4444444444444444,
+    "2023": 0.41975308641975306,
+    "2024": 0.30864197530864196
+   },
+   "reussi": false,
+   "seuil": 0.8,
+   "tolerance": 0.1
+  },
+  "t1": {
+   "reussi": true,
+   "verdicts": {
+    "t1o-2012-resultat.json": "non concluant",
+    "t1p-resultat.json": "non concluant",
+    "t1r-b-resultat.json": "non concluant"
+   }
+  }
+ },
+ "eta": {
+  "et": 0.025106128478022502,
+  "n": 729
+ },
+ "familles": {
+  "R": {
+   "A0Z": 0.5,
+   "A1Z": 0.5,
+   "A2Z": 0.5,
+   "A3Z": 0.5,
+   "B0Z": 0.5,
+   "B1Z": 0.5,
+   "B2Z": 0.5,
+   "B3Z": 0.5,
+   "B4Z": 0.5,
+   "B5Z": 0.5,
+   "B6Z": 0.5,
+   "B7Z": 0.5,
+   "C0Z": 0.5,
+   "C1Z": 0.5,
+   "C2Z": 0.5,
+   "D0Z+D3Z": 0.0,
+   "D1Z": 0.0,
+   "D2Z": 0.5,
+   "D4Z": 0.5,
+   "D6Z": 0.5,
+   "E0Z": 0.5,
+   "E1Z": 0.5,
+   "E2Z": 0.5,
+   "F0Z+F1Z+F2Z+F3Z": 0.0,
+   "F4Z": 0.0,
+   "F5Z": 0.0,
+   "G0A": 0.5,
+   "G0B": 0.5,
+   "G1Z": 0.5,
+   "H0Z": 0.5,
+   "J0Z": 0.5,
+   "J1Z": 0.5,
+   "J3Z": 0.5,
+   "J4Z": 0.5,
+   "J5Z": 0.5,
+   "J6Z": 0.5,
+   "L0Z": 0.0,
+   "L1Z": 0.0,
+   "L2Z": 0.0,
+   "L3Z": 0.0,
+   "L4Z": 0.0,
+   "L5Z": 0.5,
+   "L6Z": 0.5,
+   "M0Z": 0.0,
+   "M1Z": 0.0,
+   "M2Z": 0.0,
+   "N0Z": 0.5,
+   "P0Z": 0.5,
+   "P1Z": 0.5,
+   "P2Z": 0.5,
+   "P3Z": 0.5,
+   "P4Z": 0.5,
+   "Q0Z": 0.5,
+   "Q1Z": 0.5,
+   "Q2Z": 0.5,
+   "R0Z": 0.0,
+   "R1Z": 0.5,
+   "R2Z": 0.5,
+   "R3Z": 0.5,
+   "R4Z": 0.5,
+   "S0Z": 0.5,
+   "S1Z": 0.0,
+   "S2Z": 0.0,
+   "S3Z": 0.5,
+   "T0Z": 0.5,
+   "T1Z": 0.0,
+   "T2A": 0.0,
+   "T2B": 0.5,
+   "T3Z": 0.5,
+   "T4Z": 0.5,
+   "T6Z": 0.5,
+   "U0Z": 0.5,
+   "U1Z": 0.5,
+   "V0Z": 0.5,
+   "V1Z": 1.0,
+   "V2Z": 1.0,
+   "V3Z": 0.5,
+   "V4Z": 0.5,
+   "V5Z": 0.5,
+   "W0Z": 0.5,
+   "W1Z": 0.5
+  },
+  "exposition": {
+   "a": {
+    "A0Z": -0.5509,
+    "A1Z": -0.9333,
+    "A2Z": -0.1117,
+    "A3Z": -0.5415,
+    "B0Z": -1.2625,
+    "B1Z": -1.2488,
+    "B2Z": -1.3244,
+    "B3Z": -1.1384,
+    "B4Z": -1.1384,
+    "B5Z": -0.7537,
+    "B6Z": 0.4552,
+    "B7Z": 0.5728,
+    "C0Z": -0.3484,
+    "C1Z": -0.3484,
+    "C2Z": 0.4991,
+    "D0Z+D3Z": -0.8578,
+    "D1Z": -1.0501,
+    "D2Z": -0.9282,
+    "D4Z": -0.7623,
+    "D6Z": -0.5766,
+    "E0Z": -0.583,
+    "E1Z": -0.5341,
+    "E2Z": 0.4151,
+    "F0Z+F1Z+F2Z+F3Z": -0.9238,
+    "F4Z": -0.1942,
+    "F5Z": 0.3479,
+    "G0A": -0.4906,
+    "G0B": -0.7052,
+    "G1Z": -0.298,
+    "H0Z": 0.4917,
+    "J0Z": -0.2758,
+    "J1Z": -0.1483,
+    "J3Z": -0.4267,
+    "J4Z": 0.6304,
+    "J5Z": 0.6598,
+    "J6Z": 0.6397,
+    "L0Z": 1.0069,
+    "L1Z": 1.3613,
+    "L2Z": 0.9598,
+    "L3Z": 0.9772,
+    "L4Z": 1.2301,
+    "L5Z": 1.3859,
+    "L6Z": 0.8237,
+    "M0Z": 0.9476,
+    "M1Z": 0.8333,
+    "M2Z": 0.8326,
+    "N0Z": 0.93,
+    "P0Z": 1.5128,
+    "P1Z": 1.1017,
+    "P2Z": 0.8928,
+    "P3Z": 1.3567,
+    "P4Z": 0.2035,
+    "Q0Z": 1.1995,
+    "Q1Z": 1.5198,
+    "Q2Z": 1.5087,
+    "R0Z": -0.1948,
+    "R1Z": 0.4456,
+    "R2Z": 0.7855,
+    "R3Z": 0.5483,
+    "R4Z": 0.8907,
+    "S0Z": -0.3714,
+    "S1Z": -0.7674,
+    "S2Z": -0.6316,
+    "S3Z": 0.2971,
+    "T0Z": -0.0102,
+    "T1Z": -0.4351,
+    "T2A": -0.1345,
+    "T2B": 0.1337,
+    "T3Z": 0.023,
+    "T4Z": -0.7336,
+    "T6Z": -0.1577,
+    "U0Z": 0.8676,
+    "U1Z": 0.215,
+    "V0Z": -0.1361,
+    "V1Z": 0.186,
+    "V2Z": 0.3244,
+    "V3Z": 0.169,
+    "V4Z": 0.5289,
+    "V5Z": 0.0672,
+    "W0Z": 0.9393,
+    "W1Z": 0.8364
+   },
+   "sans": [],
+   "se": {
+    "A0Z": 0.2178,
+    "A1Z": 0.2379,
+    "A2Z": 0.2234,
+    "A3Z": 0.2207,
+    "B0Z": 0.2457,
+    "B1Z": 0.2274,
+    "B2Z": 0.2572,
+    "B3Z": 0.2328,
+    "B4Z": 0.2328,
+    "B5Z": 0.2236,
+    "B6Z": 0.2277,
+    "B7Z": 0.2288,
+    "C0Z": 0.2168,
+    "C1Z": 0.2168,
+    "C2Z": 0.2299,
+    "D0Z+D3Z": 0.2203,
+    "D1Z": 0.2201,
+    "D2Z": 0.2209,
+    "D4Z": 0.2192,
+    "D6Z": 0.2196,
+    "E0Z": 0.2239,
+    "E1Z": 0.2215,
+    "E2Z": 0.2357,
+    "F0Z+F1Z+F2Z+F3Z": 0.2668,
+    "F4Z": 0.2237,
+    "F5Z": 0.2272,
+    "G0A": 0.2171,
+    "G0B": 0.2204,
+    "G1Z": 0.2185,
+    "H0Z": 0.2231,
+    "J0Z": 0.2191,
+    "J1Z": 0.2186,
+    "J3Z": 0.2235,
+    "J4Z": 0.2234,
+    "J5Z": 0.2225,
+    "J6Z": 0.2198,
+    "L0Z": 0.2406,
+    "L1Z": 0.2367,
+    "L2Z": 0.2342,
+    "L3Z": 0.2445,
+    "L4Z": 0.2364,
+    "L5Z": 0.2446,
+    "L6Z": 0.2292,
+    "M0Z": 0.246,
+    "M1Z": 0.2443,
+    "M2Z": 0.2398,
+    "N0Z": 0.2292,
+    "P0Z": 0.2357,
+    "P1Z": 0.2324,
+    "P2Z": 0.229,
+    "P3Z": 0.2432,
+    "P4Z": 0.2746,
+    "Q0Z": 0.2306,
+    "Q1Z": 0.2412,
+    "Q2Z": 0.2394,
+    "R0Z": 0.2183,
+    "R1Z": 0.2265,
+    "R2Z": 0.2222,
+    "R3Z": 0.2255,
+    "R4Z": 0.2253,
+    "S0Z": 0.2205,
+    "S1Z": 0.2201,
+    "S2Z": 0.2235,
+    "S3Z": 0.2179,
+    "T0Z": 0.2197,
+    "T1Z": 0.2215,
+    "T2A": 0.2181,
+    "T2B": 0.218,
+    "T3Z": 0.2196,
+    "T4Z": 0.2316,
+    "T6Z": 0.2305,
+    "U0Z": 0.2328,
+    "U1Z": 0.2345,
+    "V0Z": 0.2171,
+    "V1Z": 0.2192,
+    "V2Z": 0.2223,
+    "V3Z": 0.2238,
+    "V4Z": 0.233,
+    "V5Z": 0.2221,
+    "W0Z": 0.245,
+    "W1Z": 0.224
+   }
+  },
+  "n": 81,
+  "pont": {
+   "ecartes": [
+    "K0Z20",
+    "K0Z40",
+    "X0Z00",
+    "X0Z01"
+   ],
+   "part_hors": 0.0037484485532501186
+  }
+ },
+ "formations": {
+  "but_nationale": 0.5494983208686157,
+  "licence_nationale": 0.3971406124010172,
+  "n": 24312,
+  "par_type": {
+   "BPJEPS_CS": {
+    "n": 168,
+    "part_sortants_sans_lien": 0.4987857181726215,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 168
+    },
+    "sans_lien": 91,
+    "sortants": 1596.4,
+    "sortants_sans_lien": 796.3,
+    "tau": 1
+   },
+   "BTS": {
+    "n": 5351,
+    "part_sortants_sans_lien": 0.035040398081725176,
+    "q_dipl": [
+     0.586
+    ],
+    "q_pours": {
+     "inserjeunes": 2663,
+     "inserjeunes_moyenne": 2688
+    },
+    "sans_lien": 187,
+    "sortants": 32734.0,
+    "sortants_sans_lien": 1147.0,
+    "tau": 2
+   },
+   "BUT": {
+    "n": 820,
+    "part_sortants_sans_lien": 0.0,
+    "q_dipl": [
+     0.5495
+    ],
+    "q_pours": {
+     "but_etablissement": 802,
+     "but_nationale": 18
+    },
+    "sans_lien": 0,
+    "sortants": 11282.8,
+    "sortants_sans_lien": 0.0,
+    "tau": 3
+   },
+   "CPGE": {
+    "n": 986,
+    "part_sortants_sans_lien": null,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 986
+    },
+    "sans_lien": 986,
+    "sortants": 0.0,
+    "sortants_sans_lien": 0.0,
+    "tau": null
+   },
+   "DCG": {
+    "n": 96,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     0.43
+    ],
+    "q_pours": {
+     "zero": 96
+    },
+    "sans_lien": 96,
+    "sortants": 1422.5,
+    "sortants_sans_lien": 1422.5,
+    "tau": 3
+   },
+   "DE_paramedical": {
+    "n": 125,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 125
+    },
+    "sans_lien": 125,
+    "sortants": 4593.6,
+    "sortants_sans_lien": 4593.6,
+    "tau": 3
+   },
+   "DTS": {
+    "n": 34,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     0.586
+    ],
+    "q_pours": {
+     "inserjeunes_moyenne": 34
+    },
+    "sans_lien": 34,
+    "sortants": 306.4,
+    "sortants_sans_lien": 306.4,
+    "tau": 2
+   },
+   "EFTS": {
+    "n": 243,
+    "part_sortants_sans_lien": 0.0,
+    "q_dipl": [
+     0.89
+    ],
+    "q_pours": {
+     "zero": 243
+    },
+    "sans_lien": 0,
+    "sortants": 6019.1,
+    "sortants_sans_lien": 0.0,
+    "tau": 3
+   },
+   "Ecole d'Ingénieur": {
+    "n": 585,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "insersup": 281,
+     "nationale": 304
+    },
+    "sans_lien": 585,
+    "sortants": 18153.8,
+    "sortants_sans_lien": 18153.8,
+    "tau": 5
+   },
+   "Ecole de Commerce": {
+    "n": 256,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "insersup": 23,
+     "nationale": 233
+    },
+    "sans_lien": 256,
+    "sortants": 12325.1,
+    "sortants_sans_lien": 12325.1,
+    "tau": 5
+   },
+   "FCIL": {
+    "n": 111,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 111
+    },
+    "sans_lien": 111,
+    "sortants": 982.2,
+    "sortants_sans_lien": 982.2,
+    "tau": 1
+   },
+   "IFSI": {
+    "n": 344,
+    "part_sortants_sans_lien": 0.0,
+    "q_dipl": [
+     0.76
+    ],
+    "q_pours": {
+     "zero": 344
+    },
+    "sans_lien": 0,
+    "sortants": 22265.2,
+    "sortants_sans_lien": 0.0,
+    "tau": 3
+   },
+   "Licence": {
+    "n": 3052,
+    "part_sortants_sans_lien": 0.04242901393030156,
+    "q_dipl": [
+     0.101,
+     0.7349
+    ],
+    "q_pours": {
+     "insersup": 2777,
+     "nationale": 275
+    },
+    "sans_lien": 210,
+    "sortants": 16997.8,
+    "sortants_sans_lien": 721.2,
+    "tau": 3
+   },
+   "Licence_Las": {
+    "n": 513,
+    "part_sortants_sans_lien": null,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "insersup": 500,
+     "nationale": 13
+    },
+    "sans_lien": 65,
+    "sortants": 0.0,
+    "sortants_sans_lien": 0.0,
+    "tau": null
+   },
+   "PASS": {
+    "n": 287,
+    "part_sortants_sans_lien": null,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 287
+    },
+    "sans_lien": 287,
+    "sortants": 0.0,
+    "sortants_sans_lien": 0.0,
+    "tau": null
+   },
+   "autre": {
+    "n": 22,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 22
+    },
+    "sans_lien": 22,
+    "sortants": 913.9,
+    "sortants_sans_lien": 913.9,
+    "tau": 3
+   },
+   "autre_sans_duree": {
+    "n": 986,
+    "part_sortants_sans_lien": 0.8144258938053148,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 986
+    },
+    "sans_lien": 649,
+    "sortants": 16511.9,
+    "sortants_sans_lien": 13447.7,
+    "tau": 3
+   },
+   "ecole": {
+    "n": 119,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 119
+    },
+    "sans_lien": 119,
+    "sortants": 7153.6,
+    "sortants_sans_lien": 7153.6,
+    "tau": 5
+   },
+   "licence professionnelle": {
+    "n": 30,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "nationale": 30
+    },
+    "sans_lien": 30,
+    "sortants": 394.5,
+    "sortants_sans_lien": 394.5,
+    "tau": 1
+   },
+   "master": {
+    "n": 10060,
+    "part_sortants_sans_lien": 0.3064020443552775,
+    "q_dipl": [
+     0.78
+    ],
+    "q_pours": {
+     "nationale": 10060
+    },
+    "sans_lien": 3299,
+    "sortants": 114801.0,
+    "sortants_sans_lien": 35175.2,
+    "tau": 2
+   },
+   "orthophonie": {
+    "n": 22,
+    "part_sortants_sans_lien": 1.0,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 22
+    },
+    "sans_lien": 22,
+    "sortants": 968.4,
+    "sortants_sans_lien": 968.4,
+    "tau": 5
+   },
+   "preparatoire": {
+    "n": 102,
+    "part_sortants_sans_lien": null,
+    "q_dipl": [
+     1.0
+    ],
+    "q_pours": {
+     "zero": 102
+    },
+    "sans_lien": 102,
+    "sortants": 0.0,
+    "sortants_sans_lien": 0.0,
+    "tau": null
+   }
+  },
+  "pours_nationale": {
+   "BUT": 0.6873836736382061,
+   "Ecole d'Ingénieur": 0.14931784775272758,
+   "Ecole de Commerce": 0.1887623576523589,
+   "Licence": 0.8305598409270115,
+   "Licence_Las": 0.8305598409270115,
+   "licence professionnelle": 0.3997740591682553,
+   "master": 0.2625315843127611
+  },
+  "session": 2025
+ },
+ "graine": 2027,
+ "h": {
+  "domaines": 21,
+  "ecartes": [],
+  "h": 0.9441234592079537,
+  "loi": "normale tronquée",
+  "n": 273,
+  "se": 0.7018015774228427
+ },
+ "m_k": {
+  "n": 24295,
+  "se_median": 0.09305113981693003,
+  "une_campagne": 2798
+ },
+ "porte_ouverte": false,
+ "preenregistrement": {
+  "empreinte": "3c39ae35ee423abc74d08aaf4410fe86ea1f0673c9549c424bcc7d541671526d",
+  "v29": "db2806ba5aead25090d762802af9781101eb2cb994085ec694c7080472159bd3",
+  "v30": "57583bc30f80eae11db75d5f353c5651d04835abd187afa2c0238d550abd9fa5",
+  "v31": "954bce281e1f9adc548b27b8c100e2d256d38403da1dcce28e93d9190c23c6dc",
+  "v32": "2fff0efc0ea966889eed702d2d0cda7cfad9e32579b504429658708f0b311905",
+  "v33": "9310b3e45059bea755c5d2931e7348e0866d13d26c90f5a9f7e0828922565c7c",
+  "v34": "001ae7501996fe834755694b22481cff1a61a9a5af9e59d456f128ceec398352",
+  "v35": "6340d1799b58b57d49e0c160dc91cb26bdc744aa5d88a60c1819abff42c242b9",
+  "version": "36"
+ },
+ "projection": null,
+ "rho_c": {
+  "commune": {
+   "F": 12.68767405215083,
+   "n": 12131,
+   "rho": 4.735102140107362,
+   "se": 2.0350890407867204
+  },
+  "lois": {
+   "Autre formation": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "BTS": {
+    "esperance": 0.7771788491612718,
+    "et": 0.25873300600749943,
+    "loi": "normale tronquée",
+    "moyenne": 0.9724249471053829,
+    "source": "type"
+   },
+   "BUT": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "CPGE": {
+    "esperance": 0.022985445603202592,
+    "et": 0.11900543012107688,
+    "loi": "normale tronquée",
+    "moyenne": -0.5716366372666962,
+    "source": "type"
+   },
+   "EFTS": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "Ecole d'Ingénieur": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "Ecole de Commerce": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "IFSI": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "Licence": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "Licence_Las": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "PASS": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "_defaut": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   },
+   "master": {
+    "esperance": 0.5002231861094746,
+    "et": 8.140356163146881,
+    "loi": "normale tronquée",
+    "moyenne": 4.735102140107362,
+    "source": "commune"
+   }
+  },
+  "par_type": {
+   "Autre formation": {
+    "F": 0.17062067091794425,
+    "n": 1241,
+    "rho": -16.285474933214083,
+    "se": 2263.957362691416
+   },
+   "BTS": {
+    "F": 103.33885797797711,
+    "n": 5066,
+    "rho": 0.9724249471053829,
+    "se": 0.12936650300374972
+   },
+   "BUT": {
+    "F": 0.7637828554568407,
+    "n": 801,
+    "rho": -9.126883848017712,
+    "se": 1006.4208754053896
+   },
+   "CPGE": {
+    "F": 108.26303145286853,
+    "n": 952,
+    "rho": -0.5716366372666962,
+    "se": 0.05950271506053844
+   },
+   "EFTS": {
+    "F": 6.229727841275607,
+    "n": 207,
+    "rho": -0.24210862441059047,
+    "se": 1.655980439980693
+   },
+   "Ecole d'Ingénieur": {
+    "F": 5.016262222358517,
+    "n": 340,
+    "rho": 2.6071644201314363,
+    "se": 26008.215895952206
+   },
+   "Ecole de Commerce": {
+    "F": 2.0608290446286626,
+    "n": 153,
+    "rho": 1.953769946310195,
+    "se": 155.7244120292778
+   },
+   "IFSI": {
+    "F": 0.9935536296898059,
+    "n": 333,
+    "rho": -10.66414392018362,
+    "se": 3198.2220250124255
+   },
+   "Licence": {
+    "F": 2.8428462860923602,
+    "n": 2380,
+    "rho": -4.913056125474183,
+    "se": 82.1822649040049
+   },
+   "Licence_Las": {
+    "F": 0.04751021409400849,
+    "n": 417,
+    "rho": -23.12328248745345,
+    "se": 412.8500669763697
+   },
+   "PASS": {
+    "F": 2.261228632341524,
+    "n": 241,
+    "rho": -5.029734614504245,
+    "se": 45.142020545261815
+   }
+  }
+ },
+ "sigma_g": {
+  "n": 81,
+  "sans_prevision": [],
+  "sigma_g": 0.013945292888479021
+ },
+ "tirages_controles": 10000,
+ "upsilon": {
+  "Autre formation": {
+   "et": 0.2939061154735509,
+   "n": 4405
+  },
+  "BTS": {
+   "et": 0.3749364040862905,
+   "n": 15558
+  },
+  "BUT": {
+   "et": 0.18646836839978778,
+   "n": 2427
+  },
+  "CPGE": {
+   "et": 0.20973792773313907,
+   "n": 2893
+  },
+  "EFTS": {
+   "et": 0.3402400476940101,
+   "n": 682
+  },
+  "Ecole d'Ingénieur": {
+   "et": 0.1838476339770356,
+   "n": 1236
+  },
+  "Ecole de Commerce": {
+   "et": 0.21513648892459222,
+   "n": 542
+  },
+  "IFSI": {
+   "et": 0.11502136084753772,
+   "n": 1015
+  },
+  "Licence": {
+   "et": 0.21920782785318713,
+   "n": 7847
+  },
+  "Licence_Las": {
+   "et": 0.24308715042854168,
+   "n": 1377
+  },
+  "PASS": {
+   "et": 0.10840339342609796,
+   "n": 769
+  },
+  "master": {
+   "et": 0.30443127451512847,
+   "n": 13611
+  }
+ },
+ "version": "rm28"
+}

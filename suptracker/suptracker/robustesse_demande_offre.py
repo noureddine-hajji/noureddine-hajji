@@ -83,7 +83,7 @@ BRIDGE_TOL = 0.001                            # v28 section 2: the national tota
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
-EMPREINTE_RESULTAT = "31ded38b8b147ef236362961db5b7be4ed9b8b2f12bf34060dfe5ecadff5802a"   # v35, computed once, 14 December 2026
+EMPREINTE_RESULTAT = None   # v36: set in its own commit after the one rerun
 # v29's run (14 December 2026) added « Les métiers en 2030 »'s entrants in THOUSANDS to the Dares employment in PERSONS in the
 # stock criterion: kept apart with its digest (v30), read by nothing but the method page's mention
 RESULTAT_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif.json"
@@ -103,6 +103,10 @@ EMPREINTE_FAUTIF_V33 = "112e8d17dfb89cae8462d3f39576d0fe57dc06d273f9b0e6b879d4cb
 # v35: the v34 run (leavers read the latest campaign WITH candidates, a published zero skipped) kept apart
 RESULTAT_FAUTIF_V34 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif-v34.json"
 EMPREINTE_FAUTIF_V34 = "063518a737275c6b0f9b930957ccd92d24d1044c0d31112dd4b369bed7255c5f"
+RESULTAT_FAUTIF_V35 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif-v35.json"
+EMPREINTE_FAUTIF_V35 = "31ded38b8b147ef236362961db5b7be4ed9b8b2f12bf34060dfe5ecadff5802a"   # v35's run, a masked BTS row skipped (v36)
+RESULTAT_ARRETE_V36 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-arrete-v36.json"
+EMPREINTE_ARRETE_V36 = "ec901499b5fb06eee422fd06d91838dcba4766adbd8301064e94238299119b9c"   # v36's run, stopped by its own rule (v37)
 MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"
@@ -409,12 +413,7 @@ def formations(con, fams: list[dict], socle_cells: dict | None = None) -> dict:
     but_link = {c: e for c, e in q("SELECT cod_aff_form, etab FROM core.but_success_link WHERE session = ? AND etab IS NOT NULL",
                                    [session])}
     # continuation shares (v28 6 / v29 3)
-    ij_line = {}
-    ij_voie = collections.defaultdict(list)
-    for src, uai, libf, tp in q("SELECT source, uai, libelle_formation, taux_poursuite FROM core.inserjeunes_bts"):
-        if tp is not None:
-            ij_line.setdefault((src, uai, libf), []).append(tp / 100.0)
-            ij_voie[src].append(tp / 100.0)
+    ij_line, ij_voie = lignes_ij(q("SELECT source, uai, libelle_formation, taux_poursuite FROM core.inserjeunes_bts"))
     bts_links = collections.defaultdict(list)
     for c, s, u, lib in q("""SELECT cod_aff_form, ij_source, uai, ij_libelle FROM core.bts_insertion_link
                              WHERE session = ? AND status = 'ok' AND ij_source IS NOT NULL""", [session]):
@@ -497,12 +496,24 @@ def _pours_nationale(con) -> dict:
     return out
 
 
+def lignes_ij(rows) -> tuple[dict, dict]:
+    """v36: every InserJeunes row of a (source, UAI, title) link, a masked rate kept as None, so the single-row check is the
+    socle's; the voie mean reads the published rates only."""
+    ij_line, ij_voie = {}, collections.defaultdict(list)
+    for src, uai, libf, tp in rows:
+        ij_line.setdefault((src, uai, libf), []).append(None if tp is None else tp / 100.0)
+        if tp is not None:
+            ij_voie[src].append(tp / 100.0)
+    return ij_line, ij_voie
+
+
 def _q_pours(cod: str, typ: str, cell: dict, links: list, ij_line: dict, ij_voie: dict, nat: dict) -> tuple[float, str]:
     """v28 6 / v29 3: the formation's own continuation share, else its type's national one, else 0 (said)."""
     if typ in ("BTS", "DTS"):
         src = [x for x in links if x[0] == "lycee"] or [x for x in links if x[0] == "apprentissage"]
-        if len(src) == 1 and len(ij_line.get(tuple(src[0]), ())) == 1:
-            return ij_line[tuple(src[0])][0], "inserjeunes"
+        rows = ij_line.get(tuple(src[0]), ()) if len(src) == 1 else ()
+        if len(rows) == 1 and rows[0] is not None:   # v36: one row in all, masked rows counted, its rate published
+            return rows[0], "inserjeunes"
         voie = src[0][0] if src else "lycee"
         if ij_voie.get(voie):
             return float(np.mean(ij_voie[voie])), "inserjeunes_moyenne"
