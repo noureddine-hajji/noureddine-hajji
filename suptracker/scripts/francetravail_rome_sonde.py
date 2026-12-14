@@ -17,12 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from francetravail_sonde import summary, token  # noqa: E402
 
 API = "https://api.francetravail.io/partenaire"
-SCOPES = ("api_rome-metiersv1 nomenclatureRome", "api_rome-metiersv1",
-          "api_rome-substitutionsv1 nomenclatureRome", "api_rome-substitutionsv1",
-          "api_rome-substitution-entitesv1", "api_rome-substitutionv1")
-_SUBST = ("substitutions", "substitution")
-_ENTITES = ("", "/metier", "/metiers", "/appellation", "/appellations", "/competence", "/contexte-travail", "/savoir",
-            "/entite", "/entites")
+# Scopes as each API's documentation writes them (owner 2026-12-14, section Security, OAuth 2.0): Substitutions needs
+# « nomenclatureRomeSubstitutions », not « nomenclatureRome » (that one is granted but every call is insufficient_scope).
+SCOPES = ("api_rome-metiersv1 nomenclatureRome", "api_rome-substitutionsv1 nomenclatureRomeSubstitutions")
 # The owner's copy of the API documentation (2026-12-14): the entity is written in capitals.
 CHEMINS = tuple(f"/rome-substitutions/v1/substitution/{e}" for e in ("METIER", "APPELLATION", "COMPETENCE",
                                                                          "CONTEXTE-TRAVAIL"))
