@@ -680,8 +680,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   or not, reorientation list, job routes' rows = `entry_formations`' 10th value, Plan B, Compléter), ONE badge `paidBadge` (« privé
   payant »), never a hand-written one. Job routes COUNT their paid formations (`paPaidLine`), never reorder. Compléter: `distance` =
   « totale » last (`voeux.remote`, twin `pbOrder(…, true)`; never Plan B's order), badge « entièrement à distance »; « loin de vos
-  vœux » = > `LOIN_KM` (200) km from the nearest vœu of the filière AND outside the student's académie (`voeux.loin`, twin `loinDe`);
-  one suggestion per filière shown, the others folded; rules and introduction folded, the « pas des chances » line visible. Mes vœux's
+  vœux » = > `LOIN_KM` (150 since audit 8 lot B) km from the nearest vœu of the filière AND outside the student's académie (`voeux.loin`,
+  twin `loinDe`), folded behind « Voir quand même » (`cpSplit`), never shown first; one near suggestion per filière shown, the others folded; rules and introduction folded, the « pas des chances » line visible. Mes vœux's
   solide definition and counting caveat are folded under « Pas vos chances d'admission : comment lire ces repères ». The list's card
   starts within 2.5 phone screens (Pixel 5). Red team `redteam_payant.py` (PC1-PC7; PC7 nightly).
 - **Sales words in the search (PR T6, 2026-12-03).** A word of `search.CONCEPTS` (vente, vendre, vendeur/vendeuse, commerce,

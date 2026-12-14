@@ -481,7 +481,7 @@ process.stdout.write(JSON.stringify(out));
 
 
 def charts_ok(js: str) -> tuple[bool, str]:
-    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ")))
+    helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const LOW_N_TXT = ")))
     defs = [top(js, n) for n in ("COLORS", "DASHES", "seriesDash", "chartName", "PHONE_CHART", "lineChart", "stackedBars", "lineLegend")]
     r = node(helpers + "\n" + "\n".join(defs) + CHART_PROG)
     if r is None:
@@ -653,7 +653,7 @@ MUTANTS = [
      "const seriesDash = (s, i) => DASHES[i % DASHES.length];", (vi7,)),
     ("js", "the legend without dashes", '<line x1="1" y1="4" x2="21" y2="4" stroke="${k.color || COLORS[i]}" stroke-width="2.5"${seriesDash(k, i) ? ` stroke-dasharray="${seriesDash(k, i)}"` : ""}/>',
      '<line x1="1" y1="4" x2="21" y2="4" stroke="${k.color || COLORS[i]}" stroke-width="2.5"/>', (vi7,)),
-    ("js", "the emoji marker back", 'text-anchor="middle">n&lt;${META.low_n_threshold}</text>', 'text-anchor="middle">⚠ n&lt;${META.low_n_threshold}</text>', (vi7,)),
+    ("js", "the emoji marker back", 'text-anchor="middle">${LOW_N_TXT()}</text>', 'text-anchor="middle">⚠ ${LOW_N_TXT()}</text>', (vi7,)),
     ("js", "a colour-only legend on the comparator", "<h3>Taux d'accès ${yearsSpan()}</h3>${lineLegend(series)}", "<h3>Taux d'accès ${yearsSpan()}</h3>${legend(series)}", (vi7,)),
 ]
 

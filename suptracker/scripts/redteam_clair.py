@@ -869,7 +869,7 @@ def mutants(c: Ctx):
     yield "MC1", "two big figures", dict(js=_mut(js, "${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "${esc(ctx.session)} :</span> <strong class=\"cf-big\">${pct(f.taux_acces_ens)}</strong>"))
     yield "MC1", "bt line ignored", dict(js=_mut(js, "  if (pv) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }", "  if (false) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }"))
     yield "MC1", "the reo estimate unlabelled", dict(js=_mut(js, '  return { v: pct1(b.acces_estime), src: estimTag(', '  return { v: pct1(b.acces_estime), src: String('))
-    yield "MC1", "a line label unescaped", dict(js=_mut(js, "`candidats « ${esc(rpLabel(pv.libelle))} »`", "`candidats « ${rpLabel(pv.libelle)} »`"))
+    yield "MC1", "a line label unescaped", dict(js=_mut(js, "`candidats « ${esc(rpLabel(pv.libelle, ctx.serie))} »`", "`candidats « ${rpLabel(pv.libelle, ctx.serie)} »`"))
     yield "MC2", "the position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "MC2", "the position for a student outside terminale", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = cartePosLine(f, ctx);'))
     yield "MC2", "per-bac rates beside the figure", dict(js=_mut(js, '  return `<div class="crates cprofil${pos ? " cduo" : ""}">', '  return `${carteBacs(f)}<div class="crates cprofil${pos ? " cduo" : ""}">'))

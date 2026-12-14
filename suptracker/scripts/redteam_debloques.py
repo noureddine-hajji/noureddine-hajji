@@ -126,6 +126,7 @@ PB_FAKE = r"""
 const calls = [];
 const box = { innerHTML: "", dataset: {}, isConnected: true, querySelector: () => null, querySelectorAll: () => [] };
 const document = { getElementById: () => box };
+const voieParam = () => "";   // audit 8 lot B: the route key (none in these profiles)
 const store = { get: (k, d) => (k === "profile" ? IN.profile : d) };
 const api = async (u) => { calls.push(u); throw new Error("no server"); };
 const fraisLoad = () => Promise.resolve();

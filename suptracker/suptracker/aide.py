@@ -158,7 +158,9 @@ FINANCER = (
     {"page": "regions", "titre": "Aides des régions et des Outre-mer"},
     {"page": "apprenti", "titre": "Contrat d'apprentissage"},
 )
-FINANCER_ADULTES = "Vous reprenez des études : le compte personnel de formation et le projet de transition professionnelle sont présentés plus bas."
+# audit 8 (second pass): for an adult the adults' block moves first (AD7): never « plus bas », a link to the block wherever it is
+FINANCER_ADULTES = "Vous reprenez des études : le compte personnel de formation et le projet de transition professionnelle sont présentés dans"
+FINANCER_ADULTES_LIEN = "le bloc pour les adultes"
 
 
 def esc(s) -> str:
@@ -188,7 +190,7 @@ def financer_html() -> str:
     from .aides import PAGES
     links = "".join(f'<li><a href="{esc(PAGES[x["page"]])}" rel="noopener">{esc(x["titre"])}</a></li>' for x in FINANCER)
     return (f'<section class="aide-financer" id="aide-financer"><h2>Financer ses études</h2><p>{esc(FINANCER_INTRO)}</p>'
-            f'<ul>{links}</ul><p class="small">{esc(FINANCER_ADULTES)}</p>'
+            f'<ul>{links}</ul><p class="small">{esc(FINANCER_ADULTES)} <a href="#aide-adultes">{esc(FINANCER_ADULTES_LIEN)}</a>.</p>'
             f'<p class="muted small">Pages officielles lues le {FINANCER_CHECKED}.</p></section>')
 
 

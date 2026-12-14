@@ -186,6 +186,7 @@ const estimTag = () => '<span class="estim-tag">estimation</span>';
 const esc = (s) => String(s).replace(/</g, "&lt;");
 const nbspPct = (h) => String(h).replace(/(\d) %/g, "$1 %");
 const POS_AMB = "parmi les admis, pas parmi les candidats";
+const posFragile = () => "";
 let PROF = null;
 const bacProfile = () => PROF, vxProfile = (p) => ({ serie: p.serie }), lectureOf = (p) => ({ band: "ab", g: p.moyenne === undefined ? null : p.moyenne });
 const el = () => { const parts = {}; return { parts, querySelector: (s) => (parts[s] = parts[s] || { textContent: "", innerHTML: "" }) }; };
@@ -267,7 +268,7 @@ def mutants(js: str, css: str):
     yield "BB2", "two bubbles outside terminale", dict(js=_mut(js, "const accesDuo = (prof, pr) => !!prof && !isReo(prof)", "const accesDuo = (prof, pr) => !!prof"))
     yield "BB2", "official rate dropped", dict(js=_mut(js, '    : profileRateTile(pr, duo ? offLine : "", duo);', '    : profileRateTile(pr, "", duo);'))
     yield "BB2", "official half kept beside", dict(js=_mut(js, "${duo ? `${second}${POS_HALF}", "${duo ? `${off}${second}${POS_HALF}"))
-    yield "BB2", "second figure unexplained", dict(js=_mut(js, '${duo ? ` ${POS_EXPLAIN}` : ""}', ""))
+    yield "BB2", "second figure unexplained", dict(js=_mut(js, '${duo ? ` ${posTxt}` : ""}', ""))
     yield "BB3", "another row read", dict(js=_mut(js, "cartePosition(target.lec, target.taux_acces_ens, band, g)", "cartePosition(target.lec, target.taux_zone, band, g)"))
     yield "BB3", "average ignored", dict(js=_mut(js, "cartePosition(target.lec, target.taux_acces_ens, band, g)", "cartePosition(target.lec, target.taux_acces_ens, band, null)"))
     yield "BB3", "ambitious note dropped", dict(js=_mut(js, '${target.zone === "ambitieux" ? ` · ${POS_AMB}` : ""}', ""))

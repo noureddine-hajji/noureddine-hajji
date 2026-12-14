@@ -146,7 +146,7 @@ process.stdout.write(JSON.stringify(D.map((v) => vxVoieFigure(v, prof))));""", c
 
 
 # ------------------------------------------------------------------ UC2
-TWIN_NAMES = tuple(LE.TWINS) + ("mentionShareOf", "mentionShareTxt", "mentionWho", "cartePosition", "cartePosFigure", "vxPos")
+TWIN_NAMES = tuple(LE.TWINS) + ("mentionShareOf", "mentionShareTxt", "mentionWho", "cartePosition", "POS_FRAGILE_N", "posFragile", "cartePosFigure", "vxPos")
 UC2_PROFILES = [
     ({"serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab"}, [None, 12.0, 13.1, 13.9]),
     ({"serie": "bg", "spe1": "PC", "spe2": "SVT", "mention": "tb"}, [None, 16.0, 17.2]),
@@ -463,8 +463,8 @@ MUTANTS = [
      'v.taux_acces_ens) ? `${fmt(v.taux_acces_ens)} %`'),
     ("UC2", "Mes vœux prints the mention's bounds with an average", "  if (withAverage) {\n    const p = v.position_moyenne;",
      "  if (withAverage && false) {\n    const p = v.position_moyenne;"),
-    ("UC2", "one hypothesis only", "return p ? { lo: Math.min(p.normale, p.uniforme), hi: Math.max(p.normale, p.uniforme), moyenne: true } : null;\n  }\n  if (v.bounds)",
-     "return p ? { lo: p.normale, hi: p.normale, moyenne: true } : null;\n  }\n  if (v.bounds)"),
+    ("UC2", "one hypothesis only", "return p ? { lo: Math.min(p.normale, p.uniforme), hi: Math.max(p.normale, p.uniforme), moyenne: true, serie: !!p.serie, n: p.n } : null;\n  }\n  if (v.bounds)",
+     "return p ? { lo: p.normale, hi: p.normale, moyenne: true, serie: !!p.serie, n: p.n } : null;\n  }\n  if (v.bounds)"),
     ("UC3", "the lead shows another figure", "<strong class=\"pr-lead-v\">${pct1(pr.taux)}</strong>", "<strong class=\"pr-lead-v\">${pct1(pr.taux * 0.9)}</strong>"),
     ("UC3", "the lead forgets the report's counts", "<p class=\"muted small\">${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}. Le même",
      "<p class=\"muted small\">${esc(pr.what)}. Le même"),

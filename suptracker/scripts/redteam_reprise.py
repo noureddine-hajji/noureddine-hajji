@@ -198,7 +198,7 @@ def rp2(c: Ctx):
             bad.append((k, "estimate missing, or bac rates / majo / profile prompt shown"))
         if re.search(r"<(?:img|b|i|u)>|<img ", h):
             bad.append((k, "unescaped"))
-    if "51,4 %" not in txt["reo"] or "estimation" not in txt["reo"] or "23 propositions pour 47 candidats hors terminale" not in txt["reo"]:
+    if "51,4 %" not in txt["reo"] or "estimation" not in txt["reo"] or ("candidats hors terminale qui ont reçu une proposition : 23 propositions pour 47 candidats" not in txt["reo"]):   # audit 8 (second pass)
         bad.append("the estimate, its label or its counts")
     if "plafonnée à 100 %" not in txt["capped"]:
         bad.append("the cap is not said")

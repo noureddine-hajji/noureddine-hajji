@@ -245,7 +245,7 @@ def tu8(c: Ctx):
         if "ligne «" in top(c.js, fn):
             bad.append(f"{fn} says « ligne »")
     pr = top(c.js, "profileRate")
-    if "votre bac, ligne" in pr or "votre bac, candidats « ${rpLabel(v.libelle)} »" not in pr:
+    if "votre bac, ligne" in pr or "votre bac, candidats « ${rpLabel(v.libelle, serie)} »" not in pr:
         bad.append("profileRate's bac line")
     if "rapport public ${esc(rp.session)}, ligne « ${esc(rpLabel(mineV.libelle))}" in c.js:
         bad.append("« Selon votre bac » says « ligne »")
@@ -337,7 +337,7 @@ def mutants(js: str):
                                         "    if (false) {\n      F.lieuTxt = `Ma ville")
     yield "TU7", "for everyone", _mut(js, '(isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml', "JURY_REO + grHtml")
     yield "TU7", "a promise", _mut(js, "contactez-la directement.</p></div>`;", "contactez-la directement : vos chances sont réelles.</p></div>`;")
-    yield "TU8", "ligne back", _mut(js, "`candidats « ${esc(rpLabel(pv.libelle))} »`", "`ligne « ${esc(rpLabel(pv.libelle))} »`")
+    yield "TU8", "ligne back", _mut(js, "`candidats « ${esc(rpLabel(pv.libelle, ctx.serie))} »`", "`ligne « ${esc(rpLabel(pv.libelle, ctx.serie))} »`")
     yield "TU10", "rows dropped", js.replace("${name}${vmRowTag(v, d.voeux)}</td>", "${name}</td>")
     yield "TU10", "lone member tagged", _mut(js, "  if (n < 2) return \"\";\n", "")
     yield "TU10", "name unescaped", _mut(js, "Sous-vœu de «&nbsp;${esc(v.voeu_multiple.nom)}", "Sous-vœu de «&nbsp;${v.voeu_multiple.nom}")

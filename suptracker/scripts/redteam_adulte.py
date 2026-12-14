@@ -88,7 +88,7 @@ def ad1(c: Ctx):
     vf = top(c.js, "viewFormation")
     if 'const reoFirst = isReo(store.get("profile", null)) && !!d.reorientation;' not in vf:
         bad.append("reoFirst is not the stored profile outside terminale")
-    i_first, i_bac = vf.find("${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) : \"\"}"), vf.find("${doubletteCard(d.doublettes")
+    i_first, i_bac = vf.find("${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : \"\"}"), vf.find("${doubletteCard(d.doublettes")
     if i_first < 0 or i_bac < 0 or i_first > i_bac:
         bad.append("the estimate does not come before « Selon votre bac » outside terminale")
     more = vf[vf.find("Plus de chiffres sur l'admission"):]
@@ -380,7 +380,7 @@ def ad7(c: Ctx):
 
 # ------------------------------------------------------------------ AD8
 MUTANTS = [
-    ("js", "AD1", "the estimate after « Selon votre bac »", "  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) : \"\"}\n  ${doubletteCard(", "  ${doubletteCard("),
+    ("js", "AD1", "the estimate after « Selon votre bac »", "  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : \"\"}\n  ${doubletteCard(", "  ${doubletteCard("),
     ("js", "AD1", "the counts back before the estimate", '<div class="pr-lead"><span class="sum-label">Accès estimé hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>',
      '<p class="small">Calculé à partir des effectifs publiés</p><div class="pr-lead"><span class="sum-label">Accès estimé hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>'),
     ("py", "AD2", "an apprenticeship-free map read as absent", "AND NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?)",

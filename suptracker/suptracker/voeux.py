@@ -76,7 +76,7 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
             by_type.setdefault(meta[c]["type_key"] or J.SANS_TYPE, []).append(c)
     rows = {}
     for tk, cs in by_type.items():
-        for f in J.stage2(con, dkey, mention, tk, academie, serie=serie, only=cs, moyenne=moyenne)["formations"]:
+        for f in J.stage2(con, dkey, mention, tk, academie, serie=serie, only=cs, moyenne=moyenne, voie=voie)["formations"]:
             rows[f["cod_aff_form"]] = f
     figs = figures(con, [c for c in cods if c in rows], {c: meta[c]["type_key"] for c in meta}, serie=serie, dkey=dkey, voie=voie)
     out = []
@@ -92,7 +92,10 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
                         "complement": PB._view(f, None)["complement"],      # cleaned exactly as Plan B shows it
                         "position": position(f), "paid": meta[c]["paid"],
                         "bounds": f["spos"]["bounds"] if f.get("spos") else None, "capa_fin": meta[c]["capa_fin"],
-                        "position_moyenne": f.get("position"),     # R5: the average's range among the admits (estimation)
+                        # R5: the average's range among the admits (estimation); audit 8 (second pass): the student's own
+                        # bac when its bounds are published (twin of app.js lire's _pm), else every bac with its count
+                        "position_moyenne": ({**f["position_serie"], "serie": True} if f.get("position_serie")
+                                             else f.get("position") and {**f["position"], "n": f["lec"]["n"]}),
                         "lec": f["lec"],                           # R6: the page re-reads the zone with the average it keeps
                         "type_key": meta[c]["type_key"], **figs[c]})
     return {"session": latest, "serie": serie, "mention": mention, "moyenne": moyenne, "doublette": dkey, "academie": academie,
@@ -218,7 +221,7 @@ def read_list(voeux: list[dict]) -> dict:
 # académie or distance; one farther than LOIN_KM from the nearest vœu of its filière AND outside the student's académie (none
 # stored = outside) is flagged `loin` (« loin de vos vœux »), never dropped. Page twins: pbOrder(…, remoteLast), loinDe.
 SUGG_PER_FILIERE = 3
-LOIN_KM = 200
+LOIN_KM = 150   # audit 8 lot B (owner, 2026-12-14): 200 -> 150, and the page folds them behind « Voir quand même »
 
 
 def remote(f: dict) -> bool:
@@ -260,13 +263,13 @@ def related_filieres(con, latest, fil: str) -> dict:
 
 def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None, mention: str = "ab",
               academie: str | None = None, include_paid: bool = False, per_filiere: int = SUGG_PER_FILIERE,
-              moyenne: float | None = None, pool: bool = False) -> dict:
+              moyenne: float | None = None, pool: bool = False, voie: str | None = None) -> dict:
     """R6 `pool` (owner, 2026-11-12): the page keeps the average, reads the list itself and asks only when its own reading
     finds no sure safety. Per filière, the answer then carries EVERY candidate the rules that do not depend on the average keep
     (same filière, not listed, not the same concours pool as a listed vœu, not closed, not fragile, not a small cohort, a
     published rate), with its reading ingredients, its exact distance to the nearest vœu and its tie-break; the page's twin
     `completerLocal` applies the zone rule (a SURE safety), the paid filter, the order and the caps exactly as below."""
-    ev = evaluate(con, ids, serie=serie, dkey=dkey, mention=mention, academie=academie, moyenne=moyenne)
+    ev = evaluate(con, ids, serie=serie, dkey=dkey, mention=mention, academie=academie, moyenne=moyenne, voie=voie)
     needed = True if pool else any(m["code"] == "aucune_securite" for m in ev["lecture"]["messages"])
     base = {"session": ev["session"], "needed": needed, "include_paid": include_paid, "per_filiere": per_filiere,
             "filieres": [], "hidden_paid": 0, **({"pool": True} if pool else {})}
@@ -288,7 +291,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
         rows, seen = [], set()
         for t in sorted(reads, key=lambda x: (x != tk, str(x))):
             only = J.untyped_codes(con, sorted(rel)) if t == J.SANS_TYPE else None
-            for f in J.stage2(con, dkey, mention, t, academie, serie=serie, moyenne=moyenne, only=only)["formations"]:
+            for f in J.stage2(con, dkey, mention, t, academie, serie=serie, moyenne=moyenne, only=only, voie=voie)["formations"]:
                 if f["cod_aff_form"] not in seen:
                     seen.add(f["cod_aff_form"]); rows.append(f)
         by_cod = {f["cod_aff_form"]: f for f in rows}

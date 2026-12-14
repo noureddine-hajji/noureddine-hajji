@@ -7957,3 +7957,21 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   (`voeux.filiere_keys`, `voeux.related_filieres`), each formation still read in its own type: a Lyon « Economie et gestion » list
   now gets the Saint-Étienne licence Économie. (4) Mes vœux puts the profile's figure first, named as on the search card
   (« Vos deux spécialités », « Pour votre bac »).
+- **Second pass, lot A (78.9 on the same grid).** With an average, the admits' position is read among the admits of the
+  student's OWN bac wherever the page has that reading (`lire` keeps `position_serie`: the search card, L'essentiel, Mes vœux, Plan B
+  and the one-page list); under 30 admits it says « peu d'admis : chiffre fragile »; the shared list speaks of the student in the
+  third person; whole-bac figures are named so; the kit says « Ordinateur partagé »; an adult's calendar reads its own lines; the
+  report's « Autres » row is named for the student's bac; a focus ring on the home doors, scroll padding under the fixed bars.
+  Red team AU12-AU14.
+- **Second pass, lot B (owner's five decisions).** (1) A bac techno / pro zone reads the student's own series / specialty row of the
+  formation's cross-checked report when it has at least 20 confirmed candidates (`journey.voie_rates`), never the « Autres »
+  bucket; otherwise the route's published rate as before. Every route that reads zones takes the route key (`voie`, checked by
+  `voies.valid`): `/api/journey/stage2`, `/api/carte/zones` (memo keyed on it), `/api/carte/chiffres`, `/api/planb`,
+  `/api/voeux`, `/api/voeux/completer`; the page names the row (« la ligne de votre série dans le rapport public 2025 ») and the
+  zone has no measured stability. Measured before shipping on the 2025 campaign: 1.0 to 2.7 % of zones change for the five main
+  techno series, 0.4 to 1.0 % for the three main bac pro specialties (mention assez bien). (2) « peu d'admis » (lot A). (3)
+  « Compléter ma liste »: `LOIN_KM` 150 (was 200), and a far suggestion waits behind « Voir quand même » (`cpSplit`). (4) Adults:
+  the IFSI card adds the Parcoursup page's own sentence on who resumes studies there (`aides.r_ifsi_fpc` « reprise », after the
+  next aids run); outside terminale the formation page names the VAE and the CPF in the help page's own words; « Je me réoriente »
+  shows each formation's apprenticeship offer and its button (`reorientation.listing` « app »). (5) The apprentice pay summary
+  quotes the 18-20 AND the « 26 ans et plus » columns to an adult. Red team `redteam_audit8b.py` (AB1-AB9).

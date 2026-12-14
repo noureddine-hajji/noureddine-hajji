@@ -816,7 +816,7 @@ def zones_vide(lecture: bool = False) -> dict:
 
 
 def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac: str, serie: str,
-          moyenne: float | None = None, lecture: bool = False, codes: list[str] | None = None) -> dict:
+          moyenne: float | None = None, lecture: bool = False, codes: list[str] | None = None, voie: str | None = None) -> dict:
     """{code: zone} for the formations of a diploma (and mention): journey.stage2 on each formation's own type, `only` its
     codes, so every zone is the one "Mon parcours" shows. Formations without a SIES type are read under J.SANS_TYPE (R9).
     `codes` (sprint FV, 2026-11-30): only these formations (one page of the list, `chiffres`), each read exactly as in the
@@ -841,7 +841,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
         return {"zones": {}, "larges": [], "incertaines": [], "petites": [], **({"lectures": {}} if lecture else {})}
     # sprint Q3: every type of the diploma in one stage-2 query (each row is read from its own lineage, the same row)
     rows = J.stage2(con, dkey, mention_bac, next(iter(by_type)), None, serie=serie, only=cods, moyenne=moyenne,
-                    types=list(by_type), limit=len(cods) + 1)["formations"]
+                    types=list(by_type), limit=len(cods) + 1, voie=voie)["formations"]
     larges, incertaines, petites = [], [], []
     for f in rows:
         out[f["cod_aff_form"]] = f["zone"]

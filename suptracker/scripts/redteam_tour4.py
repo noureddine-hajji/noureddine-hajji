@@ -106,7 +106,8 @@ def rq1(c: Ctx):
                   [{"bounds": [0.1, 0.2]}, False], [{"position": 0.4}, False], [{"bounds": [0.1, 0.2]}, True]])
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {str(e)[-300:]}"
-    if o[0] != {"lo": 0.55, "hi": 0.62, "moyenne": True} or o[1]["lo"] != 0.1 or o[2]["lo"] != 0.4 or o[3] is not None:
+    # audit 8 (second pass): vxPos also says whose admits it counts (serie) and, with an average, how many (n)
+    if {k: o[0].get(k) for k in ("lo", "hi", "moyenne")} != {"lo": 0.55, "hi": 0.62, "moyenne": True} or o[1]["lo"] != 0.1 or o[2]["lo"] != 0.4 or o[3] is not None:
         bad.append(("vxPos", o))
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -316,7 +317,7 @@ def rq7(c: Ctx):
                  [OFF, no_eur, two, hostile])
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {str(e)[-300:]}"
-    if not o[0] or "« 43 % du Smic, soit 815,86 € » brut par mois" not in o[0] or "à 18-20 ans en 1re année" not in o[0]:
+    if not o[0] or "en 1re année, à 18-20 ans, « 43 % du Smic, soit 815,86 € » brut par mois" not in o[0]:   # audit 8 lot B: age after the year
         bad.append(("summary", o[0]))
     if any(x is None or "€" in x or "brut par mois" in x for x in (o[1], o[2])):
         bad.append(("an amount without a one-line euro cell", o[1], o[2]))
@@ -388,8 +389,8 @@ def mutants(js: str, css: str):
     yield "RQ6", "a cell unnamed", dict(js=_mut(js, '<td class="num" data-label="Emploi stable, parmi ceux en emploi salarié">', '<td class="num">'))
     yield "RQ6", "BUT table plain", dict(js=_mut(js, 'Insertion après le BUT ${tip("insertion")}</h3><div class="scroll"><table class="stack">', 'Insertion après le BUT ${tip("insertion")}</h3><div class="scroll"><table>'))
     yield "RQ6", "letters unexplained", dict(js=_mut(js, 'Tous les masters, France</strong>", x.france)}</table></div>${INS_FIAB}', 'Tous les masters, France</strong>", x.france)}</table></div>'))
-    yield "RQ7", "cell unescaped", dict(js=_mut(js, "« ${esc(c18[0])} » brut par mois", "« ${c18[0]} » brut par mois"))
-    yield "RQ7", "any cell quoted", dict(js=_mut(js, "c18.length === 1 && /€/.test(c18[0])", "c18.length >= 1"))
+    yield "RQ7", "cell unescaped", dict(js=_mut(js, "if (c.length === 1 && /€/.test(c[0])) return `à ${esc(o.ages[i])}, « ${esc(c[0])} »`;", "if (c.length === 1 && /€/.test(c[0])) return `à ${esc(o.ages[i])}, « ${c[0]} »`;"))
+    yield "RQ7", "any cell quoted", dict(js=_mut(js, ".filter((c) => Array.isArray(c) && c.length === 1 && /€/.test(c[0]))", ".filter((c) => Array.isArray(c) && c.length >= 1)"))
     yield "RQ8", "quote unescaped", dict(js=_mut(js, "continue : « ${esc(t.length > 140", "continue : « ${(t.length > 140"))
     yield "RQ8", "quote not cut", dict(js=_mut(js, "t.length > 140 ? `${t.slice(0, 139)}…` : t", "t"))
     yield "RQ8", "adult's total silent", dict(js=_mut(js, "`${FC_TOTAL_REO}.${fcQuote(fr)}`", "`${FC_TOTAL_REO}.`"))
