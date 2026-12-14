@@ -1,0 +1,48 @@
+{
+ "date": "2026-12-14T21:26Z",
+ "statuts": {
+  "200": 1924
+ },
+ "echecs": [],
+ "jetons": [
+  {
+   "scope": "api_rome-metiersv1 nomenclatureRome",
+   "status": 200,
+   "error": null,
+   "accorde": "nomenclatureRome api_rome-metiersv1"
+  },
+  {
+   "scope": "api_rome-metiersv1 nomenclatureRome",
+   "status": 200,
+   "error": null,
+   "accorde": "nomenclatureRome api_rome-metiersv1"
+  }
+ ],
+ "nb_liste": 1923,
+ "exemple": {
+  "appellations": [
+   {
+    "classification": "PRINCIPALE",
+    "code": "522777",
+    "competencesCles": [],
+    "emploiCadre": false,
+    "libelle": "Coordonnateur / Coordonnatrice zone avion",
+    "libelleCourt": "Coordonnateur / Coordonnatrice zone avion",
+    "transitionEcologique": false,
+    "transitionEcologiqueDetaillee": "EMPLOI_BRUN"
+   }
+  ],
+  "code": "N2215",
+  "domaineProfessionnel": {
+   "code": "N22",
+   "grandDomaine": {
+    "code": "N",
+    "libelle": "Transport et Logistique"
+   },
+   "libelle": "Personnel sédentaire du transport aérien"
+  },
+  "libelle": "Coordonnateur / Coordonnatrice zone avion",
+  "obsolete": false
+ },
+ "nb_fiches": 1923
+}
