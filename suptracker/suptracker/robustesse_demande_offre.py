@@ -83,7 +83,7 @@ BRIDGE_TOL = 0.001                            # v28 section 2: the national tota
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
-EMPREINTE_RESULTAT = "112e8d17dfb89cae8462d3f39576d0fe57dc06d273f9b0e6b879d4cb5128f51e"   # v33, computed once, 14 December 2026
+EMPREINTE_RESULTAT = None   # v34: set in its own commit once the result is written
 # v29's run (14 December 2026) added « Les métiers en 2030 »'s entrants in THOUSANDS to the Dares employment in PERSONS in the
 # stock criterion: kept apart with its digest (v30), read by nothing but the method page's mention
 RESULTAT_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif.json"
@@ -97,6 +97,9 @@ EMPREINTE_FAUTIF_V31 = "073fa840ac34feaafd61602fc3804fcdadccf090385706b7b2983f9a
 # v33: the v32 run stopped by its own rule (a master's title read from the last row, in no fixed order) kept apart
 RESULTAT_ARRETE_V32 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-arrete-v32.json"
 EMPREINTE_ARRETE_V32 = "45095a837d0e747305381b6a6e12d529a20271c602a3d07e063bcfe0fb700d05"
+# v34: the v33 run (a capacity published at ZERO read as absent, i.e. unlimited) kept apart, never read as the result
+RESULTAT_FAUTIF_V33 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif-v33.json"
+EMPREINTE_FAUTIF_V33 = "112e8d17dfb89cae8462d3f39576d0fe57dc06d273f9b0e6b879d4cb5128f51e"
 MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"
@@ -440,7 +443,7 @@ def formations(con, fams: list[dict], socle_cells: dict | None = None) -> dict:
             qp, qp_src = _q_pours(cod, typ, cells.get(cod) or {}, bts_links.get(cod) or [], ij_line, ij_voie, nat_pours)
         out.append({"cle": cod, "source": "parcoursup", "type": typ, "fili": fili, "tau": tau,
                     "C": {s: ser[s][0] for s in sorted(ser) if ser[s][0]}, "p": float(np.mean(ps)) if ps else None,
-                    "K": float(capa) if capa else None, "q_dipl": qd, "q_pours": qp, "q_pours_source": qp_src,
+                    "K": capacite(capa), "q_dipl": qd, "q_pours": qp, "q_pours_source": qp_src,
                     "pi": pi_formation(sorted(onisep.get(cod, ())), metiers, romes, faps, mem)})
     # MonMaster (v28 5-6, v29 2): one formation per ifc
     mm_on = collections.defaultdict(set)
@@ -791,6 +794,11 @@ def z_familles(s_bc: np.ndarray, s_cr: np.ndarray, beta_bc: np.ndarray, beta_cr:
 def delta_ln_emploi(g: np.ndarray, erreur_g: np.ndarray, z: np.ndarray, choc: np.ndarray, n: np.ndarray) -> np.ndarray:
     """Brief 3.1: Δln L = g + z + choc + n, g with its error (v27 4); shape (draw, family, year)."""
     return np.asarray(g)[None, :, None] + erreur_g + z[:, :, None] + choc + n
+
+
+def capacite(capa) -> float | None:
+    """v34: the latest campaign's published capacity; only an UNPUBLISHED one (None) is absent, a published 0 limits to 0."""
+    return None if capa is None else float(capa)
 
 
 def sortants(K, p, C, q_dipl, q_pours, tau=1) -> np.ndarray:

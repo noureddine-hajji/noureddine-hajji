@@ -3,9 +3,9 @@ criteria that project nothing ONCE and write them.
 
     python scripts/demande_offre_calcul.py     # writes docs/robustesse/demande-offre-resultat.json
 
-Refused unless v29 to v32 are published with their digests and the faulty runs of v29 (entrants in thousands added to
+Refused unless v29 to v34 are published with their digests and the faulty runs of v29 (entrants in thousands added to
 persons), v30 (υ at the truncated law's location, π per family) and v31 (schools' continuation share national) are kept apart
-with their digests, and v32's run, stopped by its own rule (v33), too; and once the result exists: it is published once, whatever it says. Its
+with their digests, and v32's run, stopped by its own rule (v33), and v33's (a published zero capacity read as absent, v34) too; and once the result exists: it is published once, whatever it says. Its
 SHA-256 then goes into `robustesse_demande_offre.EMPREINTE_RESULTAT` in its own commit. No 2035 projection is computed while
 the version-2 gate is closed (v27 section 13).
 """
@@ -27,7 +27,8 @@ from suptracker import robustesse_demande_offre as D  # noqa: E402
 
 PREENREGISTREMENTS = {"29": "docs/robustesse/preenregistrement-v29.md", "30": "docs/robustesse/preenregistrement-v30.md",
                       "31": "docs/robustesse/preenregistrement-v31.md", "32": "docs/robustesse/preenregistrement-v32.md",
-                      "33": "docs/robustesse/preenregistrement-v33.md"}
+                      "33": "docs/robustesse/preenregistrement-v33.md",
+                      "34": "docs/robustesse/preenregistrement-v34.md"}
 
 
 def main() -> int:
@@ -48,12 +49,15 @@ def main() -> int:
     if not D.RESULTAT_ARRETE_V32.exists() or hashlib.sha256(D.RESULTAT_ARRETE_V32.read_bytes()).hexdigest() != D.EMPREINTE_ARRETE_V32:
         print("v32's stopped run is not kept apart with its digest: nothing is computed (v33).")
         return 1
+    if not D.RESULTAT_FAUTIF_V33.exists() or hashlib.sha256(D.RESULTAT_FAUTIF_V33.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V33:
+        print("v33's faulty run is not kept apart with its digest: nothing is computed (v34).")
+        return 1
     if D.RESULTAT.exists():
         print("The result of modules 3.3 and 3.4 is already published: not recomputed.")
         return 1
     con = duckdb.connect(str(config.DB_PATH), read_only=True)
     res = D.calcule(con)
-    res["preenregistrement"] = {"version": "33", "empreinte": publies["33"], "v32": publies["32"], "v31": publies["31"],
+    res["preenregistrement"] = {"version": "34", "empreinte": publies["34"], "v33": publies["33"], "v32": publies["32"], "v31": publies["31"],
                                 "v30": publies["30"], "v29": publies["29"]}
     body = json.dumps(res, ensure_ascii=False, sort_keys=True, indent=1, default=float) + "\n"
     D.RESULTAT.write_text(body)
