@@ -1,0 +1,440 @@
+{
+ "date": "2026-12-14T20:12Z",
+ "jetons": [
+  {
+   "scope": "api_rome-metiersv1 nomenclatureRome",
+   "status": 200,
+   "error": null
+  },
+  {
+   "scope": "api_rome-metiersv1",
+   "status": 200,
+   "error": null
+  },
+  {
+   "scope": "api_rome-substitutionsv1 nomenclatureRome",
+   "status": 200,
+   "error": null
+  },
+  {
+   "scope": "api_rome-substitutionsv1",
+   "status": 200,
+   "error": null
+  },
+  {
+   "scope": "api_rome-substitution-entitesv1",
+   "status": 400,
+   "error": "invalid_scope"
+  },
+  {
+   "scope": "api_rome-substitutionv1",
+   "status": 400,
+   "error": "invalid_scope"
+  }
+ ],
+ "chemins": {
+  "/rome-metiers/v1/metiers/metier": [
+   {
+    "status": 200,
+    "champs": "liste",
+    "nb": 1923,
+    "exemples": [
+     {
+      "code": "N2215",
+      "libelle": "Coordonnateur / Coordonnatrice zone avion"
+     },
+     {
+      "code": "N4207",
+      "libelle": "Régulateur / Régulatrice poste central transport sanitaire de personnes"
+     },
+     {
+      "code": "L1321",
+      "libelle": "Directeur / Directrice de production de spectacles"
+     }
+    ],
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   }
+  ],
+  "/rome-metiers/v1/metiers/metier/A1102": [
+   {
+    "status": 429,
+    "texte": "",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ],
+  "/rome-metiers/v1/metiers/metier/A1101": [
+   {
+    "status": 200,
+    "champs": [
+     "accesEmploi",
+     "appellations",
+     "centresInterets",
+     "centresInteretsLies",
+     "code",
+     "codeIsco",
+     "competencesMobilisees",
+     "competencesMobiliseesEmergentes",
+     "competencesMobiliseesPrincipales",
+     "contextesTravail",
+     "definition",
+     "divisionsNaf",
+     "domaineProfessionnel",
+     "formacodes",
+     "libelle",
+     "obsolete",
+     "riasecMajeur",
+     "secteursActivites",
+     "secteursActivitesLies",
+     "themes",
+     "transitionEcologique",
+     "transitionEcologiqueDetaillee"
+    ],
+    "nb": 14,
+    "exemples": [
+     {
+      "classification": "SYNONYME",
+      "code": "140877",
+      "competencesCles": [
+       {
+        "competence": {
+         "type": "SAVOIR",
+         "code": "100003",
+         "codeOgr": "100003",
+         "libelle": "Fonctionnement des engins agricoles"
+        },
+        "frequence": 100
+       },
+       {
+        "competence": {
+         "type": "MACRO-SAVOIR-FAIRE",
+         "code": "300152",
+         "codeOgr": "300152",
+         "libelle": "Préparer du matériel en prévision d'un travail"
+        },
+        "frequence": 100
+       }
+      ],
+      "libelle": "Conducteur / Conductrice de tracteur enjambeur",
+      "libelleCourt": "Conducteur / Conductrice de tracteur enjambeur",
+      "transitionEcologique": false,
+      "transitionEcologiqueDetaillee": "EMPLOI_BLANC"
+     },
+     {
+      "classification": "PRINCIPALE",
+      "code": "404030",
+      "competencesCles": [
+       {
+        "competence": {
+         "type": "SAVOIR",
+         "code": "100003",
+         "codeOgr": "100003",
+         "libelle": "Fonctionnement des engins agricoles"
+        },
+        "frequence": 100
+       },
+       {
+        "competence": {
+         "type": "MACRO-SAVOIR-FAIRE",
+         "code": "300152",
+         "codeOgr": "300152",
+         "libelle": "Préparer du matériel en prévision d'un travail"
+        },
+        "frequence": 100
+       }
+      ],
+      "libelle": "Conducteur / Conductrice d'engins agricoles",
+      "libelleCourt": "Conducteur / Conductrice d'engins agricoles",
+      "transitionEcologique": false,
+      "transitionEcologiqueDetaillee": "EMPLOI_BLANC"
+     },
+     {
+      "classification": "SYNONYME",
+      "code": "38874",
+      "competencesCles": [
+       {
+        "competence": {
+         "type": "SAVOIR",
+         "code": "100003",
+         "codeOgr": "100003",
+         "libelle": "Fonctionnement des engins agricoles"
+        },
+        "frequence": 100
+       },
+       {
+        "competence": {
+         "type": "MACRO-SAVOIR-FAIRE",
+         "code": "300152",
+         "codeOgr": "300152",
+         "libelle": "Préparer du matériel en prévision d'un travail"
+        },
+        "frequence": 100
+       }
+      ],
+      "libelle": "Conducteur / Conductrice d'automoteur de récolte",
+      "libelleCourt": "Conducteur / Conductrice d'automoteur de récolte",
+      "transitionEcologique": false,
+      "transitionEcologiqueDetaillee": "EMPLOI_BLANC"
+     }
+    ],
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   }
+  ],
+  "/rome-metiers/v1/metiers/grand-domaine": [
+   {
+    "status": 200,
+    "champs": "liste",
+    "nb": 14,
+    "exemples": [
+     {
+      "code": "A",
+      "libelle": "Agriculture et Pêche, Espaces naturels et Espaces verts, Soins aux animaux"
+     },
+     {
+      "code": "B",
+      "libelle": "Arts et Façonnage d'ouvrages d'art"
+     },
+     {
+      "code": "C",
+      "libelle": "Banque, Assurance, Immobilier"
+     }
+    ],
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   }
+  ],
+  "/rome-metiers/v1/metiers/domaine-professionnel": [
+   {
+    "status": 429,
+    "texte": "",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ],
+  "/rome-metiers/v1/metiers/appellation": [
+   {
+    "status": 200,
+    "champs": "liste",
+    "nb": 14330,
+    "exemples": [
+     {
+      "code": "10438",
+      "libelle": "Agent / Agente de destruction d'insectes"
+     },
+     {
+      "code": "10439",
+      "libelle": "Agent / Agente de développement d'habitat social"
+     },
+     {
+      "code": "10441",
+      "libelle": "Agent / Agente de développement local"
+     }
+    ],
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   }
+  ],
+  "/rome-substitutions/v1/substitutions": [
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ],
+  "/rome-substitutions/v1/substitutions/metier": [
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ],
+  "/rome-substitutions/v1/substitution/metier": [
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ],
+  "/rome-substitutions/v1/substitutions/metiers": [
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ],
+  "/rome-substitutions/v1/substitutions/appellation": [
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ],
+  "/rome-substitution/v1/substitutions": [
+   {
+    "status": 401,
+    "texte": "TypeAuth invalide ou non renseigné",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 401,
+    "texte": "TypeAuth invalide ou non renseigné",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 401,
+    "texte": "TypeAuth invalide ou non renseigné",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 401,
+    "texte": "TypeAuth invalide ou non renseigné",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ],
+  "/rome-substitution-entites/v1/substitutions": [
+   {
+    "status": 401,
+    "texte": "TypeAuth invalide ou non renseigné",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 401,
+    "texte": "TypeAuth invalide ou non renseigné",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 401,
+    "texte": "TypeAuth invalide ou non renseigné",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 401,
+    "texte": "TypeAuth invalide ou non renseigné",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ],
+  "/rome-substitutions/v1/metiers": [
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-metiersv1"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome"
+   },
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1"
+   }
+  ]
+ }
+}
