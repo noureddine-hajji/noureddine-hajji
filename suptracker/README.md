@@ -4879,14 +4879,16 @@ and the run is redone once: only the continuation shares and leavers per type ma
 also moved. 26 masters change title across MonMaster sessions and the code kept the last row read, in no fixed order; v33 reads
 the latest session's title (`mention_recente`), keeps the stopped run apart (`demande-offre-resultat-arrete-v32.json`) and redoes
 the run once on the same warehouse: only the masters' links moved (281 engineering and 23 business schools now read their own
-continuation share).
+continuation share). v34 (Codex): a capacity published at ZERO was read as absent, i.e. unlimited (`capacite`: only an
+unpublished capacity is absent); v33's run is kept apart (`demande-offre-resultat-code-fautif-v33.json`) and the run redone once
+on the same warehouse: only the leavers of a BPJEPS and a BTS type moved (BPJEPS 1,600.3 -> 1,596.4).
 Measured: the three prior checks pass (employment 99.98 %, AI shock 98.7 %, radius 100 %), E[Λ − Λ̄] and the T1 verdicts pass, the
 STOCK criterion fails (81 % of families within 10 % up to 2018, 31 % in 2024): module 3.4 is not accepted. ρ_C: BTS 0.97 (F 103),
 prépas −0.57 (F 108), every other filière weak, the pooled estimate 4.7 (F 12.7) outside [0, 0.99], said on the page. The tension
 LEVEL per family waits for the Dares detailed file (only its change since 2025 is computed). Method page section `demande_offre_html`.
 Red team `scripts/redteam_demande_offre.py` (DO1-DO12: the v27 unit tests, an own 2SLS for Anderson-Hsiao, keyed draws, every
 equation re-derived, the unit of the stock, the published files and digests, the gate, the page, the real run redone exactly,
-v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, v33's master title, 27 mutants).
+v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, v33's master title, v34's zero capacity, 28 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
