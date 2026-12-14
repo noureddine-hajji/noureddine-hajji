@@ -1,0 +1,56 @@
+"""Modules 3.3 and 3.4 (pre-registration v29, section 7, « maintenant »): run the estimates, the three prior checks and the
+criteria that project nothing ONCE and write them.
+
+    python scripts/demande_offre_calcul.py     # writes docs/robustesse/demande-offre-resultat.json
+
+Refused unless v29 is published with its digest, and once the result exists: it is published once, whatever it says. Its
+SHA-256 then goes into `robustesse_demande_offre.EMPREINTE_RESULTAT` in its own commit. No 2035 projection is computed while
+the version-2 gate is closed (v27 section 13).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import duckdb  # noqa: E402
+
+from suptracker import config  # noqa: E402
+from suptracker import methode_robustesse as M  # noqa: E402
+from suptracker import robustesse_demande_offre as D  # noqa: E402
+
+V29 = "docs/robustesse/preenregistrement-v29.md"
+
+
+def main() -> int:
+    entree = [e for e in M.PREENREGISTREMENT if e[0] == "29"]
+    if not entree or hashlib.sha256((ROOT / V29).read_bytes()).hexdigest() != entree[0][3]:
+        print("Pre-registration v29 is not published with its digest: nothing is computed.")
+        return 1
+    if D.RESULTAT.exists():
+        print("The result of modules 3.3 and 3.4 is already published: not recomputed.")
+        return 1
+    con = duckdb.connect(str(config.DB_PATH), read_only=True)
+    res = D.calcule(con)
+    res["preenregistrement"] = {"version": "29", "empreinte": entree[0][3]}
+    body = json.dumps(res, ensure_ascii=False, sort_keys=True, indent=1, default=float) + "\n"
+    D.RESULTAT.write_text(body)
+    c = res["controles_prealables"]
+    print(json.dumps({"controles": {"emploi": c["emploi"]["parts"], "ia": c["ia"]["part"], "rayon": c["rayon"]["part"],
+                                    "reussis": c["reussis"]},
+                      "criteres": {k: v.get("reussi") for k, v in res["criteres"].items()},
+                      "h": [res["h"]["h"], res["h"]["se"], res["h"]["loi"]], "eta": res["eta"]["et"],
+                      "sigma_g": res["sigma_g"]["sigma_g"],
+                      "rho_c": {t: [round(e["rho"], 3), round(e["F"], 1), round(e["se"], 3), e["n"]]
+                                for t, e in res["rho_c"]["par_type"].items()},
+                      "rho_c_commune": res["rho_c"]["commune"]}, ensure_ascii=False, default=float))
+    print("SHA-256", hashlib.sha256(body.encode()).hexdigest())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
