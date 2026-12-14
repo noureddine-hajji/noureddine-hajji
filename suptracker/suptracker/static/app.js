@@ -4610,11 +4610,13 @@ async function loadPlanB(cod, opts = {}) {
     // audit 8 (Yanis, Inès): the rate printed is the one the zone was read on (tauxZone, its source under the badge), never the
     // older route estimate the row still carries in taux_acces_ens; the position is Mes vœux's and Compléter's (vxPos + cartePosFigure)
     const pbRateHead = "Taux retenu pour la zone";
+    // lisible2 RL2: a bac techno / pro rate with no published source is the route's estimate: said on its row (estimTag)
+    const pbEstim = (a) => (serie !== "bg" && !(a.taux_zone_source && zonePublie(a.taux_zone_source)) ? estimTag("", true, true) : "");
     const pbPosHead = local ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins";
     const pbHead = `<tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}</th><th class="num">${pbPosHead}</th><th class="num">Distance de la formation visée</th>${opts.onPin ? '<th><span class="sr-only">Actions</span></th>' : ""}</tr>`;
     const pbRow = (a) => `<tr><td><a href="#/f/${esc(a.cod_aff_form)}">${esc(a.etablissement)}</a><div class="muted small">${esc(a.complement || a.filiere)} · ${esc(a.ville)}${a.academie ? ` (${esc(acadLabel(a.academie))})` : ""}</div>${paidBadge(a)}${offerBadges(a, true)}</td>
       <td data-label="Zone">${zoneBadgeOf(a)}${zoneAxisNote(a)}<div class="muted small">${WHY[a.why] || ""}</div></td>
-      <td class="num" data-label="${pbRateHead}">${fmt(tauxZone(a))}\u00a0%</td>
+      <td class="num" data-label="${pbRateHead}">${fmt(tauxZone(a))}\u00a0%${pbEstim(a)}</td>
       <td class="num" data-label="${pbPosHead}">${cartePosFigure(vxPos(a, local), false, serie)}</td>
       <td class="num" data-label="Distance de la formation visée">${a.km != null ? `${fmt(a.km)} km` : "—"}</td>${opts.onPin ? `<td><button type="button" class="small" data-pbpin="${esc(a.cod_aff_form)}">${W.includes(a.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button></td>` : ""}</tr>`;
     // owner, 2026-12-04 (phone-light version): on a phone the formation page shows the first PB_PHONE plans B, the others
