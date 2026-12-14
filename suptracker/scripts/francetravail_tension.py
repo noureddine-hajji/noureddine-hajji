@@ -24,7 +24,16 @@ from francetravail_sonde import BASE, records, token  # noqa: E402
 TYPES_ACTIVITE = ("ROME", "FAP", "FAP2021", "FAP225", "FAP228", "FAP87")
 CORPS = {"codeTypeTerritoire": "NAT", "codeTerritoire": "FR", "codeTypePeriode": "ANNEE",
          "codeTypeNomenclature": "TYPE_TENSION"}
-PAUSE = 0.1
+INTERVALLE = 0.11            # seconds between the starts of two calls: the API allows 10 calls a second (owner 2026-12-14)
+_dernier = [0.0]
+
+
+def attendre() -> None:
+    """Wait until INTERVALLE has passed since the previous call started, whatever the call (token, referential, indicator)."""
+    reste = _dernier[0] + INTERVALLE - time.monotonic()
+    if reste > 0:
+        time.sleep(reste)
+    _dernier[0] = time.monotonic()
 CHAMPS = ("type_activite", "code", "libelle", "annee", "composante", "libelle_composante", "valeur", "niveau", "date_maj")
 
 
@@ -39,6 +48,7 @@ def rows_of(rec: dict, type_act: str) -> list:
 def ask(client, h: dict, type_act: str, code: str):
     """The records for one code; a 429 waits and asks again (three times at most)."""
     for essai in range(4):
+        attendre()
         r = client.post(f"{BASE}/indicateur/stat-perspective-employeur", headers=h,
                         json={**CORPS, "codeTypeActivite": type_act, "codeActivite": code})
         if r.status_code == 429:
@@ -71,6 +81,7 @@ def main(out_dir: str) -> int:
         h = {"Authorization": f"Bearer {tok}", "Accept": "application/json"}
         t0 = time.time()
         for type_act in TYPES_ACTIVITE:
+            attendre()
             ref = client.get(f"{BASE}/referentiel/activites/{type_act}", headers=h)
             if ref.status_code != 200:
                 log["types"][type_act] = {"referentiel": ref.status_code}
@@ -83,7 +94,6 @@ def main(out_dir: str) -> int:
                     h["Authorization"] = f"Bearer {tok}"
                     t0 = time.time()
                 status, rec = ask(client, h, type_act, code)
-                time.sleep(PAUSE)
                 if rec is None:
                     st["echecs"].append([code, status])
                 elif not rec:
