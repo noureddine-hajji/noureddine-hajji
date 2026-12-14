@@ -270,10 +270,16 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   reading; ONE zone summary for the shared and one-page lists (`upZonesHtml`); « sécurité solide » in the kit, parents' page and next
   steps; a profile figure's counts are « candidats … classés assez haut ». Owner's decisions: the « aucune sécurité » alert explains
   why for a bac without a mention (`vxSansMentionNote`, threshold unchanged); outside terminale the apprentice pay summary quotes the
-  OLDEST age column; « Compléter ma liste » reads related filières (`voeux.FILIERE_ALIAS`: Economie = Economie et gestion; a double
+  18-20 AND the oldest age columns (second pass, lot B); « Compléter ma liste » reads related filières (`voeux.FILIERE_ALIAS`: Economie = Economie et gestion; a double
   licence « A, B » whose parts are filière labels under each part; each formation in its own type; a new alias only with the owner);
   Mes vœux shows the profile's figure FIRST, named as on the search card. Money's door is a « Financer ses études » block first on the help page (an adult reads their own block first, AD7)
   (`aide.FINANCER`: official pages of `aides.PAGES` by their own titles, AU11), never a menu entry.
+  Second pass (78.9, owner « lance les lots A et B »): lot A = the average placed among the admits of the student's OWN bac
+  (`lire` `position_serie`), « peu d'admis : chiffre fragile » under 30 (AU12-AU14). Lot B (`redteam_audit8b.py` AB1-AB9): a bac
+  techno / pro zone reads the student's OWN series / specialty row (`journey.voie_rates`: cross-checked report, >= 20 confirmed,
+  never « Autres »; else the route's published rate), every zone route takes `voie` (`VO.valid`), no measured stability; Compléter's
+  `LOIN_KM` 150 and far suggestions behind « Voir quand même »; adults: the IFSI page's resumption sentence, VAE / CPF card in the
+  help page's words, apprenticeship offers on « Je me réoriente ».
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).

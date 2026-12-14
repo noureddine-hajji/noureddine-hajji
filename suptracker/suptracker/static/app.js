@@ -71,7 +71,7 @@ function estimTag(detail, block, plain) {
 function zoneSerie() {
   try { const b = typeof bacProfile === "function" ? bacProfile() : null; return b && ["bt", "bp"].includes(b.serie) ? b.serie : "bg"; } catch (_) { return "bg"; }
 }
-const ZONE_TAUX = { general: "Ce taux est celui de vos deux spécialités quand le rapport du jury le publie, sinon celui du bac général publié sur la fiche Parcoursup.", voie: "Ce taux est celui de votre bac publié sur la fiche Parcoursup, sinon l'accès estimé de votre bac, une estimation." };
+const ZONE_TAUX = { general: "Ce taux est celui de vos deux spécialités quand le rapport du jury le publie, sinon celui du bac général publié sur la fiche Parcoursup.", voie: "Ce taux est celui de votre série ou de votre spécialité quand le rapport du jury le publie, sinon celui de votre bac publié sur la fiche Parcoursup, sinon l'accès estimé de votre bac, une estimation." };
 function zoneHelp(z, serie = zoneSerie()) {
   const R = ZONE_RULES, sur100 = (x) => Math.round(x * 100), tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.general;
   return {
@@ -166,10 +166,12 @@ const zoneAxis = (serie = zoneSerie()) => (serie === "bt" || serie === "bp" ? ZO
 // then « Vos deux spécialités, cette formation 68 % »): where the row shows that very figure (`beside`), the note names it instead
 // PR 3 (owner, 2026-12-12): the zone read on the route's PUBLISHED rate (journey.profil_rates): the fiche Parcoursup's, else
 // the total of the route in the formation's own report; named in words wherever the zone's rate is named
-const zonePublie = (s) => !!s && (s.source === "fiche" || s.source === "rapport_bac");
+// audit 8 lot B: "voie" = the student's own series / specialty row of the report (journey.voie_rates), a published figure too
+const zonePublie = (s) => !!s && (s.source === "fiche" || s.source === "rapport_bac" || s.source === "voie");
 const ZONE_BAC_NOM = { bg: "du bac général", bt: "des bacs technologiques", bp: "des bacs professionnels" };
 function zonePublieTxt(s, serie) {
   const bac = ZONE_BAC_NOM[serie] || "de votre bac";
+  if (s.source === "voie") return `la ligne de votre ${serie === "bp" ? "spécialité" : "série"} dans le rapport public ${esc(s.session)}`;
   return s.source === "fiche" ? `le taux ${bac} publié sur la fiche Parcoursup ${esc(s.session)}` : `le total ${bac} du rapport public ${esc(s.session)}`;
 }
 // a sécurité whose OFFICIAL rate is under the sécurité threshold says the official rate is not the one read (bac général: the
@@ -539,6 +541,9 @@ function bacProfile() {
   const p = store.get("profile", null);
   return p && typeof p === "object" && !Array.isArray(p) && !isReo(p) ? p : null;
 }
+// audit 8 lot B (owner, 2026-12-14): the zone of a bac techno / pro reads the student's own series / specialty row of the report
+// (journey.voie_rates); every request that reads zones sends the route key the profile keeps (vxProfile: a known one, never « autre »)
+const voieParam = (p) => { const v = p && p.serie !== "bg" ? vxProfile(p).voie : null; return typeof v === "string" && v && v !== "autre" ? `&voie=${encodeURIComponent(v.slice(0, 120))}` : ""; };
 function vxQuery(ids, prof) {
   const qs = mentionParams(new URLSearchParams({ ids: ids.join(","), serie: prof.serie }), prof);
   if (prof.serie === "bg") { qs.set("spe1", prof.spe1 || "MATHS"); qs.set("spe2", prof.spe2 || "SES"); }
@@ -747,8 +752,9 @@ function planBLocal(d, p, academie) {
     reason: out.length ? null : "aucune formation de la même filière n'est plus accessible pour votre profil" };
 }
 // PR T5: « loin de vos vœux » = farther than LOIN_KM from the nearest vœu of the filière AND outside the student's académie
-// (none stored = outside): voeux.loin, the server's twin; a flag, never a filter
-const LOIN_KM = 200;
+// (none stored = outside): voeux.loin, the server's twin; never a filter: audit 8 lot B (owner, 2026-12-14) puts such a suggestion
+// behind « Voir quand même » and lowers the distance from 200 to 150 km
+const LOIN_KM = 150;
 const loinDe = (km, fAcademie, academie) => isNum(km) && km > LOIN_KM && !(academie && fAcademie === academie);
 function completerLocal(d, p, academie) {
   if (!d || !d.pool) return d;
@@ -2607,7 +2613,7 @@ async function viewCarte(dArg, mArg) {
   // R5: the profile's own codes ("sm" was never a profile value: a sans-mention student got no zone on the map)
   const VP = P ? vxProfile(P) : null;
   const ok = P && (serie !== "bg" || (P.spe1 && P.spe2 && P.spe1 !== P.spe2)) && MENTION_CODES.includes(VP && VP.mention);
-  const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}`;
+  const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}${voieParam(P)}`;
   const { band, g } = ok ? lectureOf(P) : { band: null, g: null };
   const seq = (carteUI.seq = (carteUI.seq || 0) + 1);
   carteUI.chiffres = carteUI.sq === sq && carteUI.chiffres ? carteUI.chiffres : new Map();
@@ -3344,7 +3350,9 @@ function fillZoneTile(target) {
   if (small) el.title = SMALL_COHORT_HELP;
   else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "lecture incertaine : la raison est dans « Pourquoi cette zone ? »";
   else if (target && zonePublie(target.taux_zone_source)) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "fiche"
-    ? `lue sur ${zoneTauxTxt(target)} : le taux de votre bac publié sur la fiche Parcoursup` : `lue sur ${zoneTauxTxt(target)} : le total de votre bac dans le rapport public`;
+    ? `lue sur ${zoneTauxTxt(target)} : le taux de votre bac publié sur la fiche Parcoursup`
+    : target.taux_zone_source.source === "voie" ? `lue sur ${zoneTauxTxt(target)} : la ligne de votre ${target.serie === "bp" ? "spécialité" : "série"} dans le rapport public`
+    : `lue sur ${zoneTauxTxt(target)} : le total de votre bac dans le rapport public`;
   else if (target && target.taux_zone_source) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "autres"
     ? `lue sur ${zoneTauxTxt(target)} : la ligne « Autres paires de spécialités » du rapport` : `lue sur ${zoneTauxTxt(target)} : le taux de vos deux spécialités (rapport public)`;
 }
@@ -4402,12 +4410,20 @@ function appOfficiel(o, open, adulte) {
   // audit 7 round 4 (Yanis): the summary names an amount, so a student who never opens the fold still reads one: the official
   // cell of the 18-20 column, first year, QUOTED as printed (« 43 % du Smic, soit 815,86 € »), only when it is one line naming
   // euros; never a salary computed for the student
-  // audit 8 (owner, 2026-12-14: Karim, 27, read the 18-20 cell): outside terminale the summary quotes the table's LAST age column
-  // (« 26 ans et plus »), its age printed with it; the whole table stays in the fold
-  const a18 = adulte ? o.ages.length - 1 : o.ages.findIndex((x) => /^18\b/.test(String(x || ""))), c18 = a18 >= 0 && o.annees[0] && o.annees[0].cellules ? o.annees[0].cellules[a18] : null;
-  // (the « 26 ans et plus » cell prints two lines: its first one, « 100 % du Smic », is quoted alone, verbatim)
-  const reoCell1 = !!adulte && Array.isArray(c18) && c18.length && /\bSmic\b/.test(c18[0]) && c18[0].length <= 60;
-  const ex = Array.isArray(c18) && ((c18.length === 1 && /€/.test(c18[0])) || reoCell1) ? ` : à ${esc(o.ages[a18])} en ${esc(o.annees[0].annee)}, « ${esc(c18[0])} » brut par mois` : "";
+  // audit 8 (owner, 2026-12-14: Karim, 27, read the 18-20 cell; second pass: Sophie, 20, then read the 26+ cell): outside
+  // terminale the summary quotes BOTH the 18-20 column and the table's LAST one (« 26 ans et plus »), each with its age; the
+  // whole table stays in the fold
+  const cellOf = (i) => (i >= 0 && o.annees[0] && Array.isArray(o.annees[0].cellules) ? o.annees[0].cellules[i] : null);
+  // a cell is quoted when it is one line naming euros, or (its first line) a short « … du Smic » line: verbatim, never computed
+  const quote = (i) => {
+    const c = cellOf(i);
+    if (!Array.isArray(c) || !c.length) return "";
+    if (c.length === 1 && /€/.test(c[0])) return `à ${esc(o.ages[i])}, « ${esc(c[0])} »`;
+    return /\bSmic\b/.test(c[0]) && c[0].length <= 60 ? `à ${esc(o.ages[i])}, « ${esc(c[0])} »` : "";
+  };
+  const i18 = o.ages.findIndex((x) => /^18\b/.test(String(x || ""))), iLast = o.ages.length - 1;
+  const parts = adulte ? [...new Set([i18, iLast])].map(quote).filter(Boolean) : [cellOf(i18)].filter((c) => Array.isArray(c) && c.length === 1 && /€/.test(c[0])).map(() => quote(i18));
+  const ex = parts.length && o.annees[0] ? ` : en ${esc(o.annees[0].annee)}, ${parts.join(" ; ")} brut par mois` : "";
   return `<details class="app-officiel"${open ? " open" : ""}><summary>Salaire minimum de l'apprenti (tableau officiel)${ex}${ex ? ". Tout le tableau et le contrat" : " et contrat"}, d'après service-public.gouv.fr</summary>
     <div class="grille-officielle">
     <p class="small"><strong>${esc(o.titre)}</strong>, selon l'âge de l'apprenti et l'année du contrat :</p>
@@ -4486,7 +4502,7 @@ async function viewFormation(cod, session, refresh) {
       <div><div class="muted small">${partVoieLabel(bacProfile())}</div><div class="big">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}</div>
       <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
     </div></div>
-  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) : ""}
+  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : ""}
   ${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}
   ${appelCard(d.appel)}
   <div id="planb"></div>
@@ -4587,6 +4603,7 @@ async function loadPlanB(cod, opts = {}) {
   const serie = pv.serie;
   const qs = mentionParams(new URLSearchParams({ serie }), pv);
   if (serie === "bg") { qs.set("spe1", prof.spe1); qs.set("spe2", prof.spe2); }
+  else if (voieParam(prof)) qs.set("voie", vxProfile(prof).voie.slice(0, 120));   // audit 8 lot B: the same zones as Mes vœux
   if (prof.academie) qs.set("academie", prof.academie);
   if (includePaid) qs.set("include_paid", "true");
   const pbProf = pv, local = lectureOf(pbProf).g !== null;
@@ -5707,7 +5724,7 @@ function repereCell(f, serie) {
   // the confirmation rate was measured with the bac-général reading of the zone (calibration.zone_of):
   // only comparable for bac général (bac techno and pro use an estimated series access)
   const conf = serie === "bg" && r.zone_confirmed != null ? `<div class="muted">zone confirmée l'année suivante dans ${pct0(100 * r.zone_confirmed)} des cas comparables</div>`
-    : zonePublie(f.taux_zone_source) ? '<div class="muted">stabilité de la zone non mesurée (taux lu sur la fiche)</div>' : "";
+    : zonePublie(f.taux_zone_source) ? `<div class="muted">stabilité de la zone non mesurée (taux lu sur ${f.taux_zone_source.source === "fiche" ? "la fiche" : "le rapport public"})</div>` : "";
   return `<div>${acc}</div>${pos}${conf}`;
 }
 function mathsExpertesNote(p, serie) {
@@ -5984,7 +6001,7 @@ async function viewParcours() {
   const s1 = serie !== "bg" || p.spe1 !== p.spe2 ? await api(`/api/journey/stage1?${sq}`) : null;
   if ($view.dataset.rendered !== mk) return;
   const drill = store.get("drill", null);
-  const s2 = s1 && drill ? stage2Local(await api(`/api/journey/stage2?${sq}&${mentionParams(new URLSearchParams(), vxProfile(p))}&type=${encodeURIComponent(drill.type)}&academie=${encodeURIComponent(p.academie || "")}`), p) : null;
+  const s2 = s1 && drill ? stage2Local(await api(`/api/journey/stage2?${sq}${voieParam(p)}&${mentionParams(new URLSearchParams(), vxProfile(p))}&type=${encodeURIComponent(drill.type)}&academie=${encodeURIComponent(p.academie || "")}`), p) : null;
   if ($view.dataset.rendered !== mk) return;
   // sprint 10: the positioning answers are served by the CDN, so the page sends the audience count itself
   if (s1) track("journey", { stage: "stage1" });
@@ -6783,6 +6800,8 @@ function cpPartiel(filieres) {
   return { head: `des vœux de sécurité possibles dans ${fmt(n - vides)} des ${fmt(n)} filières de vos vœux`,
     note: `<p class="small" id="cp-partiel">Dans ${vides > 1 ? `${fmt(vides)} filières de vos vœux` : "une filière de vos vœux"}, aucune autre formation n'est une sécurité solide pour votre profil : ${vides > 1 ? "elles sont indiquées" : "elle est indiquée"} plus bas. Pour en trouver ailleurs, <a href="#/parcours">« Où je me situe »</a> montre les filières qui recrutent le plus votre bac.</p>` };
 }
+// audit 8 lot B: the suggestions near the student's vœux (or in the académie), then the far ones, each in the order served
+const cpSplit = (fs) => ({ proches: fs.filter((f) => !f.loin), loin: fs.filter((f) => f.loin) });
 async function loadCompleter(qs, marker, rate, paid, prof) {
   const box = () => document.getElementById("vx-completer");
   // Codex (PR #44): the paid toggle can fire twice before the first answer; only the LATEST request may draw the card
@@ -6815,9 +6834,12 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
         <td class="acts"><button type="button" class="small" data-vxadd="${esc(f.cod_aff_form)}"${full ? " disabled" : ""}>ajouter à mes vœux</button></td></tr>`;
     };
     const table = (fs) => `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">${rate} ${d.session}</th><th class="num">${posHead}</th><th class="num">Distance</th><th><span class="sr-only">Actions</span></th></tr>${fs.map(row).join("")}</table></div>`;
-    // PR T5 (owner, 2026-12-03): the first suggestion of each filière, the others folded, so the student's own list comes soon
-    const [first, ...others] = g.formations;
-    return `<h3>${title}</h3>${table([first])}${others.length ? `<details class="cp-more"><summary>Voir ${others.length > 1 ? `les ${fmt(others.length)} autres suggestions` : "l'autre suggestion"}</summary>${table(others)}</details>` : ""}`;
+    // PR T5 (owner, 2026-12-03): the first suggestion of each filière, the others folded, so the student's own list comes soon;
+    // audit 8 lot B (owner, 2026-12-14): one « loin de vos vœux » is never shown first, it waits behind « Voir quand même »
+    const { proches, loin } = cpSplit(g.formations);
+    const [first, ...others] = proches;
+    const head = first ? table([first]) : `<p class="muted small cp-aucune-proche">Aucune suggestion à moins de ${fmt(LOIN_KM)} km de vos vœux de cette filière ou dans votre académie.</p>`;
+    return `<h3>${title}</h3>${head}${others.length ? `<details class="cp-more"><summary>Voir ${others.length > 1 ? `les ${fmt(others.length)} autres suggestions` : "l'autre suggestion"}</summary>${table(others)}</details>` : ""}${loin.length ? `<details class="cp-loin"><summary>Voir quand même ${loin.length > 1 ? `les ${fmt(loin.length)} suggestions loin de vos vœux` : "la suggestion loin de vos vœux"}</summary>${table(loin)}</details>` : ""}`;
   }).join("");
   // audit of 2026-12-05 (sprint A1): for a bac techno or pro most filières have no solid sécurité; the card then says so in its
   // heading (never « des vœux de sécurité possibles » above nothing) and where to look next; no figure, no other rule
@@ -7964,9 +7986,21 @@ function ifsiFpcCard(a) {
   if (!x || !/^https:\/\/www\.parcoursup\.gouv\.fr\//.test(x.source || "")) return "";
   // audit 8 (Karim, 8 years in retail): the official sentence names professionals in general: the heading never narrows it to care
   return `<div class="card"><h2>Vous travaillez déjà ? Une voie d'entrée hors Parcoursup</h2>
+    ${typeof x.reprise === "string" && x.reprise ? `<blockquote class="small ifsi-reprise">« ${esc(x.reprise)} »</blockquote>` : ""}
     <blockquote class="small">« ${esc(x.texte)} »</blockquote>
     <p class="small"><a href="${esc(x.source)}" target="_blank" rel="noopener">Lire la page officielle de Parcoursup ↗</a> · <a href="#/info/aide">Se faire aider</a></p>
-    <p class="muted small">Phrase recopiée de la page officielle, qui fait foi. Les dates et les épreuves sont données par chaque institut.</p></div>`;
+    <p class="muted small">${typeof x.reprise === "string" && x.reprise ? "Phrases recopiées" : "Phrase recopiée"} de la page officielle, qui fait foi. Les dates et les épreuves sont données par chaque institut.</p></div>`;
+}
+// audit 8 lot B (owner, 2026-12-14: Karim and Sophie): outside terminale, the formation page says that experience and continuing
+// education are other routes, in the help page's own words (aide.py ADULTES « vae » and « cpf », red team AB4), and leads to its
+// adults' block; never a claim that THIS diploma is open to VAE (the official page says which certifications are)
+const REO_VAE = "Votre expérience peut être reconnue par un diplôme ou par un titre professionnel.";
+const REO_CPF = "Il sert à suivre une formation tout au long de la vie active, y compris en période de chômage.";
+function reoVaeCard() {
+  return `<div class="card" id="reo-vae"><h2>Vous avez déjà une expérience ? D'autres voies que Parcoursup</h2>
+    <p class="small"><strong>La validation des acquis de l'expérience (VAE)</strong> : « ${esc(REO_VAE)} »</p>
+    <p class="small"><strong>Le compte personnel de formation (CPF)</strong> : « ${esc(REO_CPF)} »</p>
+    <p class="small"><a href="#/info/aide">Se faire aider : le bloc pour les adultes</a>, avec les pages officielles de Service Public.</p></div>`;
 }
 function reoCard(b) {
   if (!b) return "";
@@ -7984,6 +8018,13 @@ function reoSort(rows, home) {
   const by = (x) => `${x.etablissement || ""} ${x.formation || ""}`;
   return rows.slice().sort((a, b) => (home ? (b.academie === home) - (a.academie === home) : 0)
     || by(a).localeCompare(by(b), "fr", { sensitivity: "base" }) || String(a.cod_aff_form).localeCompare(String(b.cod_aff_form)));
+}
+// audit 8 lot B (owner, 2026-12-14: Karim looked for apprenticeship on « Je me réoriente »): the formation's apprenticeship offer and
+// its own button (the search card's carteAppTool), always shown here: an adult reading this page is the one who asked
+function reoAppTool(f) {
+  const o = (Array.isArray(f.app) ? f.app : []).filter((x) => /^\d{1,9}$/.test(x.cod_aff_form || ""));
+  if (!o.length) return "";
+  return `<div class="capp-tool small"><span class="muted">Aussi en apprentissage${o.length > 1 ? ` (${fmt(o.length)} offres, voir la fiche)` : ` : ${esc(o[0].etablissement || "")}`}</span> ${appVoeuButton(o[0].cod_aff_form)}</div>`;
 }
 async function viewReorientation(dArg, mArg) {
   const first = `reorientation-load:${location.hash}`;                 // set before any await (review: a late answer for a
@@ -8021,7 +8062,7 @@ async function viewReorientation(dArg, mArg) {
     const rows = reoSort(kept.filter((f) => withPaid || !isPaid(f)), home);
     const nEst = d.formations.filter((f) => f.reorientation && f.reorientation.acces_estime != null).length;
     const nAut = d.formations.filter((f) => f.reorientation && f.reorientation.autres_majoritaires).length;
-    const row = (f) => { const b = f.reorientation; return `<tr><td data-label="Formation"><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}</div>${b ? autresBadge(b) : ""}</td>
+    const row = (f) => { const b = f.reorientation; return `<tr><td data-label="Formation"><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}</div>${reoAppTool(f)}${b ? autresBadge(b) : ""}</td>
       <td class="num" data-label="Accès estimé hors terminale">${reoCell(b)}</td>
       <td class="num" data-label="Taux d'accès officiel, tous candidats">${pct(b && b.taux_acces_ens)}</td>
       <td class="num" data-label="Admis hors nouveaux bacheliers">${reoAutres(b)}</td>

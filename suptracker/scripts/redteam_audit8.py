@@ -17,7 +17,7 @@
   AU7 adults: the IFSI route outside Parcoursup is not narrowed to care workers; a student who changes course has an official
       entry (service-public F31063, read by the aides workflow); « Je me réoriente » hides paid formations by default and says
       how many; an apprenticeship search says the estimate is the school route's; « Mon profil » says what is sent outside
-      terminale; the apprentice pay's summary quotes the oldest age column to an adult; Mes vœux links « Mon profil »
+      terminale; the apprentice pay's summary quotes the 18-20 and the oldest age columns to an adult (lot B, AB5); Mes vœux links « Mon profil »
   AU8 routing and wording: an unknown info page and a later unknown job say « introuvable » in their own words; plurals on the
       job page; no file path in the glossary; the quality page calls the denominator checks' gaps expected; readable type names on
       the interests page; a no-JavaScript line; the formation tabs scroll on a very low screen (the search keeps its focus: lot 1, PR 11)
@@ -201,7 +201,7 @@ def au7(c: Ctx):
     ap = fn_body(c.js, "appOfficiel")
     passed = ('apprentiCard(d.apprenti, isReo(store.get("profile", null)))' in c.js
               and 'appVoeuxCard(d, cal, isReo(store.get("profile", null)))' in c.js and c.js.count("appOfficiel(") == c.js.count(", false, adulte)}") + 1)
-    if "const a18 = adulte ? o.ages.length - 1 :" not in ap or not passed:
+    if "const parts = adulte ? [...new Set([i18, iLast])]" not in ap or not passed:
         bad.append("the pay summary quotes the 18-20 column to an adult")
     if '<a href="#/profil">Modifier dans « Mon profil »</a>' not in fn_body(c.js, "viewVoeuxReo"):
         bad.append("Mes vœux sends an adult to « Je me réoriente » to edit the situation")
@@ -399,7 +399,7 @@ def mutants(c: Ctx):
     yield "AU7", "school route unsaid", dict(js=_mut(js, "src: app ? `${r.src}${REO_VOIE_SCOLAIRE}` : r.src", "src: r.src"))
     yield "AU7", "context never asks for apprenticeship", dict(js=_mut(js, 'app: () => (carteWantsApp() && typeof RECO !== "undefined" && RECO && RECO.app ? RECO.app : null)', "app: null"))
     yield "AU7", "apprenticeship codes frozen when the page opens", dict(js=_mut(js, 'app: () => (carteWantsApp() && typeof RECO !== "undefined" && RECO && RECO.app ? RECO.app : null)', 'app: ((x) => () => x)(carteWantsApp() && typeof RECO !== "undefined" && RECO && RECO.app ? RECO.app : null)'))
-    yield "AU7", "18-20 to adults", dict(js=_mut(js, "const a18 = adulte ? o.ages.length - 1 : ", "const a18 = "))
+    yield "AU7", "18-20 to adults", dict(js=_mut(js, "const parts = adulte ? [...new Set([i18, iLast])]", "const parts = adulte ? [i18]"))
     yield "AU7", "adult not passed", dict(js=_mut(js, 'appVoeuxCard(d, cal, isReo(store.get("profile", null)))', "appVoeuxCard(d, cal)"))
     yield "AU7", "no student entry", dict(aide=_mut(c.aide, '{"id": "etudiant",', '{"id": "etudiant-x",'))
     yield "AU8", "à propos", dict(js=_mut(js, "return viewIntrouvable(NF_WHAT.info);", 'slug = "a-propos";'))

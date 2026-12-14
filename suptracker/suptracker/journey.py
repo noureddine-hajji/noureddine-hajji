@@ -653,7 +653,40 @@ def pair_rates(con, codes: list[str], session: int, dkey: str | None) -> dict:
     return out
 
 
-OFFICIEL_SOURCES = ("fiche", "rapport_bac")
+def voie_rates(con, codes: list[str], session: int, serie: str, voie: str | None) -> dict:
+    """Audit 8 lot B (owner, 2026-12-14): {cod: the student's OWN series / specialty row} of the formations' cross-checked reports
+    of `session` (bac techno / pro tables), like pair_rates for a pair: the row keyed like voies.pick_voie (voies.voie_key on its
+    label), never the « Autres » bucket (the zone then reads the route's published rate), never a table holding a label no rule
+    knows, never a rate over fewer than PAIR_MIN_CONFIRMED confirmed candidates. "source" "voie"."""
+    if serie not in ("bt", "bp") or not voie or voie == "autre" or not codes:
+        return {}
+    from . import voies as VO
+    try:
+        rows = con.execute("""SELECT d.cod_aff_form, d.libelle, d.autres, d.confirmes, d.en_position
+            FROM core.rapport_doublette d JOIN core.rapport r USING (cod_aff_form, session)
+            WHERE d.session = ? AND d.bac = ? AND r.recoupe AND list_contains(?, d.cod_aff_form)""",
+                           [session, serie, list(codes)]).fetchall()
+    except duckdb.CatalogException:                  # a warehouse built without the reports
+        return {}
+    by: dict = {}
+    for cod, lab, autres, conf, pos in rows:
+        by.setdefault(cod, []).append((VO.voie_key(serie, lab, bool(autres)), bool(autres), conf, pos))
+    out = {}
+    for cod, rs in by.items():
+        if any(k is None and not a for k, a, _, _ in rs):
+            continue                                 # an unknown label may be the student's row: never claim another
+        mine = next((r for r in rs if not r[1] and r[0] == voie), None)
+        if mine is None:
+            continue
+        _k, _a, conf, pos = mine
+        if not conf or conf < PAIR_MIN_CONFIRMED or pos is None or pos > conf:
+            continue
+        out[cod] = {"taux": round(100.0 * pos / conf, 6), "source": "voie", "confirmes": int(conf), "en_position": int(pos),
+                    "session": session}
+    return out
+
+
+OFFICIEL_SOURCES = ("fiche", "rapport_bac", "voie")
 
 
 def profil_rates(con, codes: list[str], session: int, serie: str) -> dict:
@@ -855,7 +888,7 @@ def untyped_codes(con, filieres: list[str] | None = None) -> list[str]:
 
 def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | None = None,
            sex: str | None = None, limit: int = 4000, serie: str = "bg", only: list[str] | None = None,
-           moyenne: float | None = None, types: list[str] | None = None) -> dict:
+           moyenne: float | None = None, types: list[str] | None = None, voie: str | None = None) -> dict:
     """Formations of one type for a student. serie='bg' (doublette `dkey` used for calling groups)
     or 'bt' / 'bp' (B4: the series' official access rate, groups and mention position).
     `only` (sprint 11, "Mes vœux"): restrict to these formation codes. Every row is computed from its
@@ -927,7 +960,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "cod_uai", "pct_etab_orig",
             "n_known", "k_cum", "k_exact", "neobac", "bg", "brs", "years", "trend", "bg_margins", "s_sum"]
     # owner, 2026-11-19: the zone reads the student's pair rate when the formation's own report publishes it (bac général)
-    prates = pair_rates(con, [r[0] for r in rows], latest, dkey) if serie == "bg" and dkey else {}
+    prates = (pair_rates(con, [r[0] for r in rows], latest, dkey) if serie == "bg" and dkey
+              # audit 8 lot B (owner, 2026-12-14): bac techno / pro, the student's own series / specialty row (voie_rates)
+              else voie_rates(con, [r[0] for r in rows], latest, serie, voie))
     # PR 3 (owner, 2026-12-12): without a pair line, the route's PUBLISHED rate (fiche, else the report's total), every bac
     orates = profil_rates(con, [r[0] for r in rows], latest, serie)
     from . import carte as CA              # sprint 1: the town of the point (and of its distance): carte.ville_cours

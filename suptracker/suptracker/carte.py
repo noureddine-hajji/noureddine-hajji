@@ -816,7 +816,7 @@ def zones_vide(lecture: bool = False) -> dict:
 
 
 def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac: str, serie: str,
-          moyenne: float | None = None, lecture: bool = False, codes: list[str] | None = None) -> dict:
+          moyenne: float | None = None, lecture: bool = False, codes: list[str] | None = None, voie: str | None = None) -> dict:
     """{code: zone} for the formations of a diploma (and mention): journey.stage2 on each formation's own type, `only` its
     codes, so every zone is the one "Mon parcours" shows. Formations without a SIES type are read under J.SANS_TYPE (R9).
     `codes` (sprint FV, 2026-11-30): only these formations (one page of the list, `chiffres`), each read exactly as in the
@@ -841,7 +841,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
         return {"zones": {}, "larges": [], "incertaines": [], "petites": [], **({"lectures": {}} if lecture else {})}
     # sprint Q3: every type of the diploma in one stage-2 query (each row is read from its own lineage, the same row)
     rows = J.stage2(con, dkey, mention_bac, next(iter(by_type)), None, serie=serie, only=cods, moyenne=moyenne,
-                    types=list(by_type), limit=len(cods) + 1)["formations"]
+                    types=list(by_type), limit=len(cods) + 1, voie=voie)["formations"]
     larges, incertaines, petites = [], [], []
     for f in rows:
         out[f["cod_aff_form"]] = f["zone"]
@@ -872,7 +872,7 @@ def chiffres_codes(codes: list[str]) -> list[str]:
     return cods
 
 
-def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: str | None = None) -> dict:
+def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: str | None = None, voie: str | None = None) -> dict:
     """R9 (owner, 2026-11-12): for the formations of one page of the map's list, the figure for the student's doublette
     (bac général): voeux.figures, the function Mes vœux reads, so the map, Mes vœux and the formation page show one figure.
     Bac techno / pro: the report's lines of that bac (`voies`), the page picks the student's line itself (pickVoie): the
@@ -898,6 +898,7 @@ def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: s
     if mention_bac:
         # sprint FV (2026-11-30): the reading ingredients of THESE formations (the cards' « admis avec votre mention ou
         # moins »), so a profile without an average no longer downloads them for all 14,000 (/api/carte/zones lecture)
-        lz = zones(con, TOUS, None, dkey, mention_bac, serie, None, lecture=True, codes=cods)["lectures"]
+        # audit 8 lot B: with the student's route key, the very zones /api/carte/zones serves (voie_rates)
+        lz = zones(con, TOUS, None, dkey, mention_bac, serie, None, lecture=True, codes=cods, voie=voie)["lectures"]
         out["lectures"] = {c: {"lec": x["lec"], "taux_zone": x["taux_zone"], "taux_acces_ens": x["taux_acces_ens"]} for c, x in lz.items()}
     return out

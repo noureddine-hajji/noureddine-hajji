@@ -1231,7 +1231,7 @@ def _reco_body(con) -> dict:
 # warehouse and kept as bytes (garde.Memo, 24 MB at most); two computations at a time, the others wait their turn at most
 # ZONES_WAIT seconds and are then told to retry (503, Retry-After, never cached). An answer read for an AVERAGE is personal:
 # bounded the same way, never kept.
-ZONES_PARAMS = frozenset(("diplome", "mention_bac", "mention", "spe1", "spe2", "serie", "moyenne", "lecture"))
+ZONES_PARAMS = frozenset(("diplome", "mention_bac", "mention", "spe1", "spe2", "serie", "moyenne", "lecture", "voie"))
 ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT = 24_000_000, 2, 8.0
 ZONES_QUEUE = 8                  # requests waiting at once; one more is refused at once (each holds a worker thread, 40 in all)
 ZONES_MEMO = GD.Memo(ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT, ZONES_QUEUE)
@@ -1256,7 +1256,8 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
                 mention_bac: str = Query(..., alias="mention_bac", pattern="^(sm|rattrapage|sansmention|ab|b|tb|tbf)$"),
                 mention: str | None = Query(None, max_length=300), spe1: str | None = Query(None, max_length=40),
                 spe2: str | None = Query(None, max_length=40),
-                serie: str = Query("bg", pattern="^(bg|bt|bp)$"), moyenne: float | None = MOYENNE, lecture: bool = False):
+                serie: str = Query("bg", pattern="^(bg|bt|bp)$"), moyenne: float | None = MOYENNE, lecture: bool = False,
+                voie: str | None = Query(None, max_length=120)):
     """Sprint "Carte": the zones of "Mon parcours" for these formations (journey.stage2 on their own types).
     R6 `lecture`: each zone with its reading ingredients, so the page reads it with the average it keeps."""
     qp = request.query_params
@@ -1271,18 +1272,19 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
     # R5: "sm" was the map's old code for "sans mention", never accepted by stage 2 (the map showed no zone for it)
     band, moy = _mention("sansmention" if mention_bac == "sm" else mention_bac, moyenne)
     con = _con()
+    vk = VO.valid(con.cursor(), serie, voie)              # audit 8 lot B: bac techno / pro zones read the student's own row
     key = CA.zone_key(con.cursor(), diplome, mention or None)
     if key is None:                  # no formation of this type (and mention): the empty answer, nothing computed or kept
         return CA.zones_vide(lecture)
 
     def build() -> bytes:
-        return _json_bytes(CA.zones(con.cursor(), key[0], key[1], dkey, band, serie, moy, lecture=lecture))
+        return _json_bytes(CA.zones(con.cursor(), key[0], key[1], dkey, band, serie, moy, lecture=lecture, voie=vk))
 
     try:
         if moy is not None:
             body = ZONES_MEMO.run(build)
         else:
-            body = ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK["epoch"]), (*key, dkey, band, serie, bool(lecture)), build)
+            body = ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK["epoch"]), (*key, dkey, band, serie, bool(lecture), vk), build)
     except GD.Occupe:                                     # no turn in time: ask again
         return _occupe()
     except duckdb.OutOfMemoryException:                   # DuckDB's own limit reached: ask again, and say it in the logs
@@ -1294,10 +1296,11 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
 @app.get("/api/carte/chiffres")
 def carte_chiffres(codes: str = Query(..., max_length=600), serie: str = Query("bg", pattern="^(bg|bt|bp)$"),
                    spe1: str | None = None, spe2: str | None = None,
-                   mention_bac: str | None = Query(None, pattern="^(sansmention|ab|b|tb|tbf)$")):
+                   mention_bac: str | None = Query(None, pattern="^(sansmention|ab|b|tb|tbf)$"),
+                   voie: str | None = Query(None, max_length=120)):
     """R9: for one page of the map's list (at most 40 codes), the figure for the student's doublette or line, exactly as
     Mes vœux shows it; bac techno / pro: the report's lines, the page picks its own. A coarse profile only (no average, no
-    académie, no series line), like /api/carte/zones."""
+    académie), like /api/carte/zones; audit 8 lot B: the route key of a bac techno / pro."""
     _journey_ready()
     dkey = None
     if serie == "bg":
@@ -1307,7 +1310,8 @@ def carte_chiffres(codes: str = Query(..., max_length=600), serie: str = Query("
     try:
         # sprint FV: with the mention band, also the cards' reading ingredients for these codes (no average: a coarse profile)
         cods = CA.chiffres_codes(codes.split(","))        # refused before any turn is taken
-        return CHIFFRES_GARDE.run(lambda: CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac))
+        vk = VO.valid(_con().cursor(), serie, voie)       # audit 8 lot B: the cards' ingredients read the zones' own row
+        return CHIFFRES_GARDE.run(lambda: CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac, voie=vk))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     except GD.Occupe:
@@ -1377,7 +1381,7 @@ def journey_stage2(type: str, mention: str | None = Query(None, pattern=MENTION_
                    spe1: str | None = None, spe2: str | None = None,
                    serie: str = Query("bg", pattern="^(bg|bt|bp)$"),
                    academie: str | None = None, sex: str | None = Query(None, pattern="^[FM]$"),
-                   moyenne: float | None = MOYENNE):
+                   moyenne: float | None = MOYENNE, voie: str | None = Query(None, max_length=120)):
     _journey_ready()
     if serie == "bg" and (not spe1 or not spe2):
         raise HTTPException(422, "Choisir deux enseignements de spécialité distincts")
@@ -1385,7 +1389,8 @@ def journey_stage2(type: str, mention: str | None = Query(None, pattern=MENTION_
     given = moyenne
     mention, moyenne = _mention(mention, moyenne, default=None)
     try:
-        res = J.stage2(_con().cursor(), dkey, mention, type, academie, sex, serie=serie, moyenne=moyenne)
+        res = J.stage2(_con().cursor(), dkey, mention, type, academie, sex, serie=serie, moyenne=moyenne,
+                       voie=VO.valid(_con().cursor(), serie, voie))        # audit 8 lot B: the zone reads the student's own row
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     CAL.attach(_con().cursor(), res, mention, continuous=moyenne is not None)
@@ -1422,7 +1427,7 @@ def lycees():
 def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
           serie: str = Query("bg", pattern="^(bg|bt|bp)$"), spe1: str | None = None, spe2: str | None = None,
           academie: str | None = Query(None, max_length=80), include_paid: bool = False, moyenne: float | None = MOYENNE,
-          pool: bool = False):
+          pool: bool = False, voie: str | None = Query(None, max_length=120)):
     """Plan B: the same programme elsewhere, more accessible for the student's profile.
     R6 `pool`: the candidates with their reading ingredients, for the page that keeps the average (planb.plan_b)."""
     _journey_ready()
@@ -1434,7 +1439,8 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
     try:
         band, moy = _mention(mention, moyenne)
         return {**PB.plan_b(_con().cursor(), cod, serie=serie, dkey=dkey, mention=band, academie=academie or None,
-                            include_paid=include_paid, moyenne=moy, pool=pool), "moyenne": moyenne}   # R5 (review): the average given
+                            include_paid=include_paid, moyenne=moy, pool=pool, voie=VO.valid(_con().cursor(), serie, voie)),
+                "moyenne": moyenne}   # R5 (review): the average given
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from None
 
@@ -1624,7 +1630,7 @@ def reorientation_voeux(ids: str = Query("", max_length=200)):
 def voeux_completer(ids: str = Query("", max_length=200), mention: str | None = Query(None, pattern=MENTION_PATTERN),
                     serie: str = Query("bg", pattern="^(bg|bt|bp)$"), spe1: str | None = None, spe2: str | None = None,
                     academie: str | None = Query(None, max_length=80), paid: int = Query(0, ge=0, le=1),
-                    voie: str | None = Query(None, max_length=120),   # sent by the same page query; not used here
+                    voie: str | None = Query(None, max_length=120),   # audit 8 lot B: the zones read the student's own row
                     moyenne: float | None = MOYENNE, pool: bool = False):
     """"Compléter ma liste": when the list has no sure safety, safety vœux of the same filières (Plan B's rules). Same
     inputs as /api/voeux, no analytics event, never shared-cached."""
@@ -1635,7 +1641,8 @@ def voeux_completer(ids: str = Query("", max_length=200), mention: str | None = 
     try:
         band, moy = _mention(mention, moyenne)
         return VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
-                            academie=academie or None, include_paid=bool(paid), moyenne=moy, pool=pool)
+                            academie=academie or None, include_paid=bool(paid), moyenne=moy, pool=pool,
+                            voie=VO.valid(_con().cursor(), serie, voie))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
 
