@@ -1,0 +1,42 @@
+# France Travail « Marché du travail » API probe (owner 2026-12-14: the owner subscribed to it and stored the application keys as
+# the secrets FRANCE_TRAVAIL_CLIENT_ID / FRANCE_TRAVAIL_CLIENT_SECRET). api.francetravail.io is blocked in the development sandbox,
+# so this job asks the API what it really serves and commits a short summary (data/francetravail/sonde.json, no key, no token).
+# Never triggered by a pull request (it reads secrets): by hand, or by a push of data/francetravail/request.json on a claude/ branch.
+name: suptracker-francetravail
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["suptracker/data/francetravail/request.json"]
+permissions:
+  contents: write
+concurrency:
+  group: suptracker-francetravail
+  cancel-in-progress: false
+jobs:
+  sonde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: suptracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - name: Ask the API what it serves
+        env:
+          FT_CLIENT_ID: ${{ secrets.FRANCE_TRAVAIL_CLIENT_ID }}
+          FT_CLIENT_SECRET: ${{ secrets.FRANCE_TRAVAIL_CLIENT_SECRET }}
+        run: python scripts/francetravail_sonde.py data/francetravail
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/francetravail/sonde.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "France Travail API probe ($(date -u +%Y-%m-%d))"
+          bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile
