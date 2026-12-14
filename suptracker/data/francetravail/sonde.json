@@ -1,5 +1,5 @@
 {
- "date": "2026-12-14T16:08Z",
+ "date": "2026-12-14T16:09Z",
  "base": "https://api.francetravail.io/partenaire/stats-offres-demandes-emploi/v1",
  "corps": {
   "codeTypeTerritoire": "NAT",
@@ -177,137 +177,5870 @@
    ]
   }
  },
+ "nomenclatures": [
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ACCESEMP",
+   "codeNomenclature": "12M",
+   "libelleNomenclature": "12 Mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ACCESEMP",
+   "codeNomenclature": "6M",
+   "libelleNomenclature": "6 mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ACCESEMPxDUREEEMP",
+   "codeNomenclature": "6M",
+   "libelleNomenclature": "6 mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ACCESEMPxDUREEEMP",
+   "codeNomenclature": "12M",
+   "libelleNomenclature": "12 Mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ACCESEMPxDUREEEMP",
+   "codeNomenclature": "12M-SUPP6M",
+   "libelleNomenclature": "12 Mois-  Emploi > 6 mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ACCESEMPxDUREEEMP",
+   "codeNomenclature": "6M-SUPP6M",
+   "libelleNomenclature": "6 mois- Emploi > 6 mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ACCESEMPxDUREEEMP",
+   "codeNomenclature": "6M-TOUTE",
+   "libelleNomenclature": "6 mois- Toute durée d'emploi"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ACCESEMPxDUREEEMP",
+   "codeNomenclature": "12M-TOUTE",
+   "libelleNomenclature": "12 Mois- Toute durée d'emploi"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "CUMUL 12 MOIS",
+   "libelleNomenclature": "cumul sur l'axe des activites sur les 12 derniers mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "TOUT",
+   "libelleNomenclature": "Tout type de candidat à l'emploi (DE et hors DE)"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "A",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégorie A"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "MOYENNE 12 MOIS",
+   "libelleNomenclature": "Moyenne  sur l'axe des activités sur les 12 derniers mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "B",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégorie B"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "AB",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégories  A OU B"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "E",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégorie E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "F",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégorie F"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "D",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégorie D"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "ABC",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégories A,B ou C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "MOIS EN COURS",
+   "libelleNomenclature": "dernier mois disponible"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "G",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégorie G"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "C",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégorie C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "BC",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégories B ou C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "ABCDE",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégories A,B,C,D et E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCAND",
+   "codeNomenclature": "ABCDEFG",
+   "libelleNomenclature": "Demandeurs d'Emploi toutes catégories"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCANDxDUREEEMP",
+   "codeNomenclature": "ABCDE-TOUTE",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégories A,B,C,D et E - toutes durées de contrat"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCANDxDUREEEMP",
+   "codeNomenclature": "TOUT-TOUTE",
+   "libelleNomenclature": "Candidats inscrits à France Travail ou non - Toutes durées de contrat"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCANDxDUREEEMP",
+   "codeNomenclature": "ABCDE-SUP1M",
+   "libelleNomenclature": "Demandeurs d'Emploi en catégories A,B,C,D et E - contrats > 1 mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCANDxDUREEEMP",
+   "codeNomenclature": "ABCDEFG-TOUTE",
+   "libelleNomenclature": "Demandeurs d'Emploi toutes catégories - Toutes durées de contrat"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCANDxDUREEEMP",
+   "codeNomenclature": "ABCDEFG-SUP1M",
+   "libelleNomenclature": "Demandeurs d'Emploi toutes catégories - Contrats > 1 mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "CATCANDxDUREEEMP",
+   "codeNomenclature": "TOUT-SUP1M",
+   "libelleNomenclature": "Candidats inscrits à France Travail ou non - Contrats > 1 mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "DUREEEMP",
+   "codeNomenclature": "SUP1M",
+   "libelleNomenclature": "Emploi > 1 mois"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "DUREEEMP",
+   "codeNomenclature": "TOUTE",
+   "libelleNomenclature": "Toute durée d'emploi"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "DUREEEMP",
+   "codeNomenclature": "SUP6M",
+   "libelleNomenclature": "Emploi > 6 mois (durable)"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "DYNEMP",
+   "codeNomenclature": "1",
+   "libelleNomenclature": "Très faible",
+   "ordreNomenclature": 1
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "DYNEMP",
+   "codeNomenclature": "2",
+   "libelleNomenclature": "Faible",
+   "ordreNomenclature": 2
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "DYNEMP",
+   "codeNomenclature": "3",
+   "libelleNomenclature": "Moyen",
+   "ordreNomenclature": 3
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "DYNEMP",
+   "codeNomenclature": "4",
+   "libelleNomenclature": "Elevé",
+   "ordreNomenclature": 4
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "DYNEMP",
+   "codeNomenclature": "5",
+   "libelleNomenclature": "Très élevé",
+   "ordreNomenclature": 5
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ORIGINEOFF",
+   "codeNomenclature": "TOFF-CUMUL12MOIS",
+   "libelleNomenclature": "Cumul 12 derniers mois toutes offres"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ORIGINEOFF",
+   "codeNomenclature": "TOFF",
+   "libelleNomenclature": "Toutes offres"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ORIGINEOFF",
+   "codeNomenclature": "PE-CUMUL12MOIS",
+   "libelleNomenclature": "Cumul 12 derniers mois offres France Travail"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ORIGINEOFF",
+   "codeNomenclature": "PART",
+   "libelleNomenclature": "Offres Partenaires"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "ORIGINEOFF",
+   "codeNomenclature": "PE",
+   "libelleNomenclature": "Offres France Travail"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PERSPRECRUT",
+   "codeNomenclature": "1",
+   "libelleNomenclature": "Difficulté de recrutement très faible",
+   "ordreNomenclature": 1
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PERSPRECRUT",
+   "codeNomenclature": "2",
+   "libelleNomenclature": "Difficulté de recrutement faible",
+   "ordreNomenclature": 2
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PERSPRECRUT",
+   "codeNomenclature": "3",
+   "libelleNomenclature": "Difficulté de recrutement moyenne",
+   "ordreNomenclature": 3
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PERSPRECRUT",
+   "codeNomenclature": "4",
+   "libelleNomenclature": "Difficulté de recrutement élevée",
+   "ordreNomenclature": 4
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PERSPRECRUT",
+   "codeNomenclature": "5",
+   "libelleNomenclature": "Difficulté de recrutement très élevée",
+   "ordreNomenclature": 5
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_D",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée en catégorie D"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_D",
+   "libelleNomenclature": "Seniors (+55 ans) en catégorie D"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_ABCDEFG",
+   "libelleNomenclature": "Plan d'Investissement Compétences, toutes catégories"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_F",
+   "libelleNomenclature": "Bénéficiaires du RSA en catégorie F"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_E",
+   "libelleNomenclature": "Plan d'Investissement Compétences en catégorie E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_G",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée en catégorie G"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_E",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée en catégorie E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_ABCDE",
+   "libelleNomenclature": "Plan d'Investissement Compétences, catégories A,B,C,D et E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_AB",
+   "libelleNomenclature": "Bénéficiaire du RSA en catégorie AB"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_A",
+   "libelleNomenclature": "Travailleurs en situation d'handicap en catégorie A"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_ABCDEFG",
+   "libelleNomenclature": "Seniorss (+55 ans) toutes catégories"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_F",
+   "libelleNomenclature": "Seniorss (+55 ans) en catégorie F"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_ABCDEFG",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville toutes catégories"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_G",
+   "libelleNomenclature": "Seniorss (+55 ans) en catégorie G"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_B",
+   "libelleNomenclature": "Travailleurs en situation d'handicap en catégorie B"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_E",
+   "libelleNomenclature": "Travailleurs en situation d'handicap en catégorie E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_D",
+   "libelleNomenclature": "Plan d'Investissement Compétences en catégorie D"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_ABCDE",
+   "libelleNomenclature": "Jeunes (-25 ans), catégories A,B,C,D et E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_A",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée en catégorie A"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_B",
+   "libelleNomenclature": "Seniors (+55 ans) en catégorie B"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_ABCDE",
+   "libelleNomenclature": "Séniors, catégories A,B,C,D et E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_E",
+   "libelleNomenclature": "Jeunes (-25 ans) en catégorie E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_C",
+   "libelleNomenclature": "Jeunes (-25 ans) en catégorie C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_ABCDE",
+   "libelleNomenclature": "Travailleurs en situation de handicap, catégories A,B,C,D et E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_A",
+   "libelleNomenclature": "Jeunes (-25 ans) en catégorie A"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_AB",
+   "libelleNomenclature": "Seniors (+55 ans) en catégorie AB"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_D",
+   "libelleNomenclature": "Travailleurs en situation d'handicap en catégorie D"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_AB",
+   "libelleNomenclature": "Plan d'Investissement Compétences en catégorie AB"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_E",
+   "libelleNomenclature": "Bénéficiaire du RSA en catégorie E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_A",
+   "libelleNomenclature": "Seniors (+55 ans) en catégorie A"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_ABCDE",
+   "libelleNomenclature": "Bénéficiaires du RSA, catégories A,B,C,D et E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_ABCDEFG",
+   "libelleNomenclature": "Cumul 12 mois Jeunes (-25 ans) toutes catégories"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_F",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville en catégorie F"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_D",
+   "libelleNomenclature": "Jeunes (-25 ans) en catégorie D"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_D",
+   "libelleNomenclature": "Bénéficiaire du RSA en catégorie D"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_AB",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée en catégorie AB"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_G",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville en catégorie G"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_F",
+   "libelleNomenclature": "Plan d'Investissement Compétences, catégorie F"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_B",
+   "libelleNomenclature": "Bénéficiaire du RSA en catégorie B"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_D",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville en catégorie D"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_C",
+   "libelleNomenclature": "Seniors (+55 ans) en catégorie C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_E",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville en catégorie E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_ABC",
+   "libelleNomenclature": "Bénéficiaire du RSA en catégorie ABC"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_ABCDEFG",
+   "libelleNomenclature": "Travailleurs en situation de handicap toutes catégories"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_ABC",
+   "libelleNomenclature": "Plan d'Investissement Compétences en catégorie ABC"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_G",
+   "libelleNomenclature": "Travailleurs en situation de handicap en catégorie G"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_G",
+   "libelleNomenclature": "Bénéficiaires du RSA en catégorie G"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_F",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée en catégorie F"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_ABCDE",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée, catégories A,B,C,D et E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_C",
+   "libelleNomenclature": "Plan d'Investissement Compétences en catégorie C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_AB",
+   "libelleNomenclature": "Travailleurs en situation d'handicap en catégorie AB"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_B",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville en catégorie B"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_C",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville en catégorie C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_AB",
+   "libelleNomenclature": "Jeunes (-25 ans) en catégorie AB"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_C",
+   "libelleNomenclature": "Bénéficiaire du RSA en catégorie C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_ABC",
+   "libelleNomenclature": "Seniors (+55 ans) en catégorie ABC"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_ABC",
+   "libelleNomenclature": "Travailleurs en situation d'handicap en catégorie ABC"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_G",
+   "libelleNomenclature": "Jeunes (-25 ans) en catégorie G"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_AB",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville en catégorie AB"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_ABC",
+   "libelleNomenclature": "Jeunes (-25 ans) en catégorie ABC"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_ABC",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée en catégorie ABC"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_B",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée en catégorie B"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_ABCDEFG",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée toutes catégories"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_G",
+   "libelleNomenclature": "Plan d'Investissement Compétences, catégorie G"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_ABCDEFG",
+   "libelleNomenclature": "Bénéficiaires du RSA toutes catégories"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "DELD_C",
+   "libelleNomenclature": "Demandeurs d'emploi longue durée en catégorie C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "RSA_A",
+   "libelleNomenclature": "Bénéficiaire du RSA en catégorie A"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_B",
+   "libelleNomenclature": "Jeunes (-25 ans) en catégorie B"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_ABCDE",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville, catégories A,B,C,D et E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "JEUNE_F",
+   "libelleNomenclature": "Jeunes (-25 ans) en catégorie F"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_F",
+   "libelleNomenclature": "Travailleurs en situation de handicap en catégorie F"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_B",
+   "libelleNomenclature": "Plan d'Investissement Compétences en catégorie B"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_ABC",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville en catégorie ABC"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "SENIOR_E",
+   "libelleNomenclature": "Seniors (+55 ans) en catégorie E"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "TH_C",
+   "libelleNomenclature": "Travailleurs en situation d'handicap en catégorie C"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "PIC_A",
+   "libelleNomenclature": "Plan d'Investissement Compétences en catégorie A"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROF_SPECxCATCAND",
+   "codeNomenclature": "QPV_A",
+   "libelleNomenclature": "Quartiers Prioritaires de la Ville en catégorie A"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROJRECRUT",
+   "codeNomenclature": "D",
+   "libelleNomenclature": "Projets difficiles"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROJRECRUT",
+   "codeNomenclature": "S",
+   "libelleNomenclature": "Projets saisonniers"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "PROJRECRUT",
+   "codeNomenclature": "SD",
+   "libelleNomenclature": "Projets saisonniers difficiles"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPESALAIRE",
+   "codeNomenclature": "SAL3",
+   "libelleNomenclature": "Tout âge"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPESALAIRE",
+   "codeNomenclature": "SAL2",
+   "libelleNomenclature": "35 ans et +"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPESALAIRE",
+   "codeNomenclature": "SAL1",
+   "libelleNomenclature": "Moins de 35 ans"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPEVALEUR",
+   "codeNomenclature": "PCT_ACT",
+   "libelleNomenclature": "% par activité : c'est le poids d'une valeur sur une activité donnée par rapport au total des valeurs (cumul toutes actvités). Il est éventuellement décliné en caractéristiques."
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPEVALEUR",
+   "codeNomenclature": "TAUX",
+   "libelleNomenclature": "% spécifique (taus de retour, taux de satisfaction .). Il est éventuellement décliné en caractéristiques."
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPEVALEUR",
+   "codeNomenclature": "DOMAINE",
+   "libelleNomenclature": "Domaine de valeurs, ordonnées ou non."
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPEVALEUR",
+   "codeNomenclature": "RANG_ACT",
+   "libelleNomenclature": "Rang de classement sur l'axe des activités."
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPEVALEUR",
+   "codeNomenclature": "NB_ET_PCT",
+   "libelleNomenclature": "Nombre et % de répartition de ce nombre par caractéristiques."
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPEVALEUR",
+   "codeNomenclature": "NB",
+   "libelleNomenclature": "Nombre. Il est éventuellement décliné en caractéristiques."
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPEVALEUR",
+   "codeNomenclature": "MONTANT",
+   "libelleNomenclature": "Montant. Il est éventuellement décliné en caractéristiques."
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPE_TENSION",
+   "codeNomenclature": "MISMATCH_GEO",
+   "libelleNomenclature": "Inadéquation géographique"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPE_TENSION",
+   "codeNomenclature": "INT_EMB",
+   "libelleNomenclature": "Intensité d'embauche"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPE_TENSION",
+   "codeNomenclature": "MAIN_OEUVRE",
+   "libelleNomenclature": "Manque de main d'oeuvre"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPE_TENSION",
+   "codeNomenclature": "SPECIF_FORM_EMPL",
+   "libelleNomenclature": "Lien formation - métier"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPE_TENSION",
+   "codeNomenclature": "DUR_EMPL",
+   "libelleNomenclature": "Durabilité de l'emploi"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPE_TENSION",
+   "codeNomenclature": "ATTR_SALARIALE",
+   "libelleNomenclature": "Attractivité salariale"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPE_TENSION",
+   "codeNomenclature": "PERSPECTIVE",
+   "libelleNomenclature": "Indicateur principal tension"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "TYPE_TENSION",
+   "codeNomenclature": "COND_TRAVAIL",
+   "libelleNomenclature": "Conditions de travail"
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "VALMASQUEE",
+   "codeNomenclature": "M5",
+   "libelleNomenclature": "Moins de 5",
+   "ordreNomenclature": -5
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "VALMASQUEE",
+   "codeNomenclature": "NC",
+   "libelleNomenclature": "Non communiquée",
+   "ordreNomenclature": -2
+  },
+  {
+   "datMaj": "2026-09-23T11:04:13.000+02:00",
+   "codeTypeNomenclature": "VALMASQUEE",
+   "codeNomenclature": "P5",
+   "libelleNomenclature": "Plus de 5",
+   "ordreNomenclature": -1
+  }
+ ],
+ "types_caracteristique": [
+  "AGE",
+  "AGEACT",
+  "AGEPOP",
+  "CHOMANC",
+  "CHOMANC_SPEC",
+  "CPDE",
+  "DISPFORM",
+  "GENRE",
+  "GENRExAGE",
+  "GENRExAGEACT",
+  "GENRExAGEPOP",
+  "GENRExSPEC_AGE",
+  "GRSEC",
+  "INDEMN",
+  "NIVEXP",
+  "NIVEXP7T",
+  "NIVFORM",
+  "NIVFORMXT",
+  "NIVQUAL",
+  "NIVQUAL2T",
+  "OBJFORM",
+  "OBJFORMxGENRE",
+  "PCS",
+  "SALAIRE",
+  "SPEC_AGE",
+  "TAILLEETAB",
+  "THOE",
+  "TYPECTR",
+  "TYPECTR7T",
+  "TYPECTRxTAILLEETAB",
+  "TYPERET",
+  "TYPOFORM",
+  "VULNERABILITE"
+ ],
  "indicateurs": {
   "stat-offres": {
-   "status": 500,
-   "champs": [
-    "codeErreur",
-    "codeHttp",
-    "message"
+   "reussi": {
+    "corps": {
+     "codeTypeTerritoire": "NAT",
+     "codeTerritoire": "FR",
+     "codeTypeActivite": "ROME",
+     "codeActivite": "M1607",
+     "codeTypePeriode": "TRIMESTRE",
+     "codeTypeNomenclature": "ORIGINEOFF"
+    },
+    "status": 200,
+    "champs": [
+     "codeFamille",
+     "codeIndicateur",
+     "datMaj",
+     "libIndicateur",
+     "listeValeursParPeriode"
+    ],
+    "nb": 88,
+    "exemples": [
+     {
+      "datMaj": "2026-09-23T09:03:04.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "PE",
+      "libNomenclature": "Offres France Travail",
+      "codeTypePeriode": "TRIMESTRE",
+      "codePeriode": "2026T2",
+      "libPeriode": "2ème trimestre 2026",
+      "valeurPrincipaleNombre": 9800,
+      "valeurSecondairePourcentage": 1.0,
+      "listeValeurParCaract": [
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDI",
+        "libCaract": "CDI",
+        "nombre": 3180,
+        "pourcentage": 34.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD1",
+        "libCaract": "CDD < 1 mois",
+        "nombre": 70,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD2",
+        "libCaract": "CDD de 1 à 6 mois",
+        "nombre": 2690,
+        "pourcentage": 29.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD3",
+        "libCaract": "CDD > 6 mois",
+        "nombre": 760,
+        "pourcentage": 8.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "AUTR",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage)",
+        "nombre": 2710,
+        "pourcentage": 29.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB1",
+        "libCaract": "0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB2",
+        "libCaract": "10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB3",
+        "libCaract": "50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB4",
+        "libCaract": "250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB1",
+        "libCaract": "CDI - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB1",
+        "libCaract": "CDD < 1 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB1",
+        "libCaract": "CDD de 1 à 6 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB1",
+        "libCaract": "CDD > 6 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB1",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB2",
+        "libCaract": "CDI - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB2",
+        "libCaract": "CDD < 1 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB2",
+        "libCaract": "CDD de 1 à 6 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB2",
+        "libCaract": "CDD > 6 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB2",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB3",
+        "libCaract": "CDI - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB3",
+        "libCaract": "CDD < 1 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB3",
+        "libCaract": "CDD de 1 à 6 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB3",
+        "libCaract": "CDD > 6 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB3",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB4",
+        "libCaract": "CDI - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB4",
+        "libCaract": "CDD < 1 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB4",
+        "libCaract": "CDD de 1 à 6 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB4",
+        "libCaract": "CDD > 6 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB4",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "SANS",
+        "libCaract": "< CAP-BEP",
+        "nombre": 60,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "CAPBEP",
+        "libCaract": "CAP-BEP",
+        "nombre": 190,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC",
+        "libCaract": "Bac",
+        "nombre": 1440,
+        "pourcentage": 42.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC2",
+        "libCaract": "Bac + 2",
+        "nombre": 1680,
+        "pourcentage": 48.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC3EP",
+        "libCaract": "bac+3 / bac+4",
+        "nombre": 80,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR1",
+        "libCaract": "salaire <=914",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR2",
+        "libCaract": "salaire entre 915 et 1219",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR3",
+        "libCaract": "salaire entre 1220 et 1829",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR4",
+        "libCaract": "salaire entre 1830 et 3049",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR5",
+        "libCaract": "salaire >=3050",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR6",
+        "libCaract": "SALAIRE non renseignée",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ONQ",
+        "libCaract": "Ouvriers non qualifiés",
+        "nombre": 610,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "OQ",
+        "libCaract": "Ouvriers qualifiés",
+        "nombre": 110,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ENQ",
+        "libCaract": "Employés non qualifiés",
+        "nombre": 2160,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "EQ",
+        "libCaract": "Employés qualifiés",
+        "nombre": 6100,
+        "pourcentage": 62.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "TECH",
+        "libCaract": "Agents de maîtrise / Techniciens",
+        "nombre": 770,
+        "pourcentage": 8.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "CADRE",
+        "libCaract": "Cadres",
+        "nombre": 40,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "Q",
+        "libCaract": "Ouvriers et Employés qualifiés",
+        "nombre": 6210,
+        "pourcentage": 63.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "NQ",
+        "libCaract": "Ouvriers et Employés non qualifiés",
+        "nombre": 2770,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP1",
+        "libCaract": "Non renseigné",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP2",
+        "libCaract": "Moins d'un an",
+        "nombre": 6850,
+        "pourcentage": 70.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP3",
+        "libCaract": "1 à 2 ans",
+        "nombre": 2000,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP4",
+        "libCaract": "2 à 4 ans",
+        "nombre": 630,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP5",
+        "libCaract": "4 ans et +",
+        "nombre": 320,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "EXP1A4",
+        "libCaract": "Expérience de 1 à 4 ans",
+        "nombre": 2630,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_D10",
+        "libCaract": "Premier décile",
+        "nombre": 1802,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_D90",
+        "libCaract": "Neuvième décile",
+        "nombre": 2275,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC5EP",
+        "libCaract": ">= Bac + 5",
+        "nombre": 20,
+        "pourcentage": 1.0,
+        "masque": false
+       }
+      ]
+     },
+     {
+      "datMaj": "2026-09-23T09:03:05.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "PE-CUMUL12MOIS",
+      "libNomenclature": "Cumul 12 derniers mois offres France Travail",
+      "codeTypePeriode": "TRIMESTRE",
+      "codePeriode": "2026T2",
+      "libPeriode": "2ème trimestre 2026",
+      "valeurPrincipaleNombre": 37590,
+      "valeurSecondairePourcentage": 1.0,
+      "listeValeurParCaract": [
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDI",
+        "libCaract": "CDI",
+        "nombre": 13290,
+        "pourcentage": 36.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD1",
+        "libCaract": "CDD < 1 mois",
+        "nombre": 390,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD2",
+        "libCaract": "CDD de 1 à 6 mois",
+        "nombre": 9820,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD3",
+        "libCaract": "CDD > 6 mois",
+        "nombre": 3160,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "AUTR",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage)",
+        "nombre": 9820,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB1",
+        "libCaract": "0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB2",
+        "libCaract": "10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB3",
+        "libCaract": "50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB4",
+        "libCaract": "250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB1",
+        "libCaract": "CDI - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB1",
+        "libCaract": "CDD < 1 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB1",
+        "libCaract": "CDD de 1 à 6 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB1",
+        "libCaract": "CDD > 6 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB1",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB2",
+        "libCaract": "CDI - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB2",
+        "libCaract": "CDD < 1 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB2",
+        "libCaract": "CDD de 1 à 6 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB2",
+        "libCaract": "CDD > 6 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB2",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB3",
+        "libCaract": "CDI - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB3",
+        "libCaract": "CDD < 1 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB3",
+        "libCaract": "CDD de 1 à 6 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB3",
+        "libCaract": "CDD > 6 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB3",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB4",
+        "libCaract": "CDI - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB4",
+        "libCaract": "CDD < 1 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB4",
+        "libCaract": "CDD de 1 à 6 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB4",
+        "libCaract": "CDD > 6 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB4",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "SANS",
+        "libCaract": "< CAP-BEP",
+        "nombre": 250,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "CAPBEP",
+        "libCaract": "CAP-BEP",
+        "nombre": 780,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC",
+        "libCaract": "Bac",
+        "nombre": 5700,
+        "pourcentage": 40.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC2",
+        "libCaract": "Bac + 2",
+        "nombre": 6930,
+        "pourcentage": 49.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC3EP",
+        "libCaract": "bac+3 / bac+4",
+        "nombre": 390,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR1",
+        "libCaract": "salaire <=914",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR2",
+        "libCaract": "salaire entre 915 et 1219",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR3",
+        "libCaract": "salaire entre 1220 et 1829",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR4",
+        "libCaract": "salaire entre 1830 et 3049",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR5",
+        "libCaract": "salaire >=3050",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR6",
+        "libCaract": "SALAIRE non renseignée",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ONQ",
+        "libCaract": "Ouvriers non qualifiés",
+        "nombre": 2300,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "OQ",
+        "libCaract": "Ouvriers qualifiés",
+        "nombre": 380,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ENQ",
+        "libCaract": "Employés non qualifiés",
+        "nombre": 8190,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "EQ",
+        "libCaract": "Employés qualifiés",
+        "nombre": 23480,
+        "pourcentage": 62.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "TECH",
+        "libCaract": "Agents de maîtrise / Techniciens",
+        "nombre": 3100,
+        "pourcentage": 8.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "CADRE",
+        "libCaract": "Cadres",
+        "nombre": 140,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "Q",
+        "libCaract": "Ouvriers et Employés qualifiés",
+        "nombre": 23860,
+        "pourcentage": 63.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "NQ",
+        "libCaract": "Ouvriers et Employés non qualifiés",
+        "nombre": 10480,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP1",
+        "libCaract": "Non renseigné",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP2",
+        "libCaract": "Moins d'un an",
+        "nombre": 25910,
+        "pourcentage": 69.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP3",
+        "libCaract": "1 à 2 ans",
+        "nombre": 7960,
+        "pourcentage": 21.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP4",
+        "libCaract": "2 à 4 ans",
+        "nombre": 2460,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP5",
+        "libCaract": "4 ans et +",
+        "nombre": 1250,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "EXP1A4",
+        "libCaract": "Expérience de 1 à 4 ans",
+        "nombre": 10420,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_D10",
+        "libCaract": "Premier décile",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_D90",
+        "libCaract": "Neuvième décile",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC5EP",
+        "libCaract": ">= Bac + 5",
+        "nombre": 80,
+        "pourcentage": 1.0,
+        "masque": false
+       }
+      ]
+     },
+     {
+      "datMaj": "2026-09-23T09:03:04.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "TOFF",
+      "libNomenclature": "Toutes offres",
+      "codeTypePeriode": "TRIMESTRE",
+      "codePeriode": "2026T2",
+      "libPeriode": "2ème trimestre 2026",
+      "valeurPrincipaleNombre": 23450,
+      "valeurSecondairePourcentage": 1.0,
+      "listeValeurParCaract": [
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDI",
+        "libCaract": "CDI",
+        "nombre": 8730,
+        "pourcentage": 38.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD1",
+        "libCaract": "CDD < 1 mois",
+        "nombre": 100,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD2",
+        "libCaract": "CDD de 1 à 6 mois",
+        "nombre": 4380,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD3",
+        "libCaract": "CDD > 6 mois",
+        "nombre": 3070,
+        "pourcentage": 13.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "AUTR",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage)",
+        "nombre": 6800,
+        "pourcentage": 29.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB1",
+        "libCaract": "0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB2",
+        "libCaract": "10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB3",
+        "libCaract": "50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB4",
+        "libCaract": "250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB1",
+        "libCaract": "CDI - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB1",
+        "libCaract": "CDD < 1 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB1",
+        "libCaract": "CDD de 1 à 6 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB1",
+        "libCaract": "CDD > 6 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB1",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB2",
+        "libCaract": "CDI - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB2",
+        "libCaract": "CDD < 1 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB2",
+        "libCaract": "CDD de 1 à 6 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB2",
+        "libCaract": "CDD > 6 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB2",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB3",
+        "libCaract": "CDI - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB3",
+        "libCaract": "CDD < 1 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB3",
+        "libCaract": "CDD de 1 à 6 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB3",
+        "libCaract": "CDD > 6 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB3",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB4",
+        "libCaract": "CDI - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB4",
+        "libCaract": "CDD < 1 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB4",
+        "libCaract": "CDD de 1 à 6 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB4",
+        "libCaract": "CDD > 6 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB4",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "SANS",
+        "libCaract": "< CAP-BEP",
+        "nombre": 60,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "CAPBEP",
+        "libCaract": "CAP-BEP",
+        "nombre": 170,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC",
+        "libCaract": "Bac",
+        "nombre": 1350,
+        "pourcentage": 41.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC2",
+        "libCaract": "Bac + 2",
+        "nombre": 1620,
+        "pourcentage": 49.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC3EP",
+        "libCaract": "bac+3 / bac+4",
+        "nombre": 80,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR1",
+        "libCaract": "salaire <=914",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR2",
+        "libCaract": "salaire entre 915 et 1219",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR3",
+        "libCaract": "salaire entre 1220 et 1829",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR4",
+        "libCaract": "salaire entre 1830 et 3049",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR5",
+        "libCaract": "salaire >=3050",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_TR6",
+        "libCaract": "SALAIRE non renseignée",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ONQ",
+        "libCaract": "Ouvriers non qualifiés",
+        "nombre": 610,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "OQ",
+        "libCaract": "Ouvriers qualifiés",
+        "nombre": 110,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ENQ",
+        "libCaract": "Employés non qualifiés",
+        "nombre": 2160,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "EQ",
+        "libCaract": "Employés qualifiés",
+        "nombre": 6100,
+        "pourcentage": 26.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "TECH",
+        "libCaract": "Agents de maîtrise / Techniciens",
+        "nombre": 770,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "CADRE",
+        "libCaract": "Cadres",
+        "nombre": 40,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "Q",
+        "libCaract": "Ouvriers et Employés qualifiés",
+        "nombre": 6210,
+        "pourcentage": 26.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "NQ",
+        "libCaract": "Ouvriers et Employés non qualifiés",
+        "nombre": 2770,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP1",
+        "libCaract": "Non renseigné",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP2",
+        "libCaract": "Moins d'un an",
+        "nombre": 6850,
+        "pourcentage": 29.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP3",
+        "libCaract": "1 à 2 ans",
+        "nombre": 2000,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP4",
+        "libCaract": "2 à 4 ans",
+        "nombre": 630,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP5",
+        "libCaract": "4 ans et +",
+        "nombre": 320,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "EXP1A4",
+        "libCaract": "Expérience de 1 à 4 ans",
+        "nombre": 2630,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_D10",
+        "libCaract": "Premier décile",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "SALAIRE",
+        "codeCaract": "SAL_D90",
+        "libCaract": "Neuvième décile",
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC5EP",
+        "libCaract": ">= Bac + 5",
+        "nombre": 20,
+        "pourcentage": 1.0,
+        "masque": false
+       }
+      ]
+     }
+    ]
+   },
+   "essais_200": [
+    [
+     "TRIMESTRE",
+     "ORIGINEOFF",
+     200
+    ]
    ],
-   "nb": 0,
-   "exemples": [],
-   "reponse": {
-    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-offres'. Status code = 500, message = Le serveur n'a pas pu trouver la liste",
-    "codeErreur": "JUN0000G",
-    "codeHttp": 500
-   }
+   "statuts": [
+    200,
+    400,
+    500
+   ]
   },
   "stat-demandeurs": {
-   "status": 500,
-   "champs": [
-    "codeErreur",
-    "codeHttp",
-    "message"
+   "reussi": {
+    "corps": {
+     "codeTypeTerritoire": "NAT",
+     "codeTerritoire": "FR",
+     "codeTypeActivite": "ROME",
+     "codeActivite": "M1607",
+     "codeTypePeriode": "TRIMESTRE",
+     "codeTypeNomenclature": "CATCAND"
+    },
+    "status": 200,
+    "champs": [
+     "codeFamille",
+     "codeIndicateur",
+     "datMaj",
+     "libIndicateur",
+     "listeValeursParPeriode"
+    ],
+    "nb": 188,
+    "exemples": [
+     {
+      "datMaj": "2026-09-21T11:20:51.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "A",
+      "libNomenclature": "Demandeurs d'Emploi en catégorie A",
+      "codeTypePeriode": "TRIMESTRE",
+      "codePeriode": "2026T2",
+      "libPeriode": "2ème trimestre 2026",
+      "valeurPrincipaleNombre": 120340,
+      "valeurSecondairePourcentage": 51.0,
+      "listeValeurParCaract": [
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "H",
+        "libCaract": "Hommes",
+        "nombre": 14560,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "F",
+        "libCaract": "Femmes",
+        "nombre": 105780,
+        "pourcentage": 88.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE1",
+        "libCaract": "15-24 ans",
+        "nombre": 10070,
+        "pourcentage": 8.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE2",
+        "libCaract": "25-49 ans",
+        "nombre": 72110,
+        "pourcentage": 60.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE3",
+        "libCaract": "50 ans et +",
+        "nombre": 38160,
+        "pourcentage": 32.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE4",
+        "libCaract": "25-34 ans",
+        "nombre": 32260,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE5",
+        "libCaract": "35-49 ans",
+        "nombre": 39850,
+        "pourcentage": 33.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE6",
+        "libCaract": "50-54 ans",
+        "nombre": 12220,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE7",
+        "libCaract": "55 ans et +",
+        "nombre": 25940,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE1",
+        "libCaract": "Hommes - 15-24 ans",
+        "nombre": 1590,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE2",
+        "libCaract": "Hommes - 25-49 ans",
+        "nombre": 8370,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE3",
+        "libCaract": "Hommes - 50 ans et +",
+        "nombre": 4590,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE4",
+        "libCaract": "Hommes - 25-34 ans",
+        "nombre": 4250,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE5",
+        "libCaract": "Hommes - 35-49 ans",
+        "nombre": 4130,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE6",
+        "libCaract": "Hommes - 50-54 ans",
+        "nombre": 1520,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE7",
+        "libCaract": "Hommes - 55 ans et +",
+        "nombre": 3070,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE1",
+        "libCaract": "Femmes - 15-24 ans",
+        "nombre": 8480,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE2",
+        "libCaract": "Femmes - 25-49 ans",
+        "nombre": 63740,
+        "pourcentage": 53.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE3",
+        "libCaract": "Femmes - 50 ans et +",
+        "nombre": 33570,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE4",
+        "libCaract": "Femmes - 25-34 ans",
+        "nombre": 28010,
+        "pourcentage": 23.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE5",
+        "libCaract": "Femmes - 35-49 ans",
+        "nombre": 35730,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE6",
+        "libCaract": "Femmes - 50-54 ans",
+        "nombre": 10700,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE7",
+        "libCaract": "Femmes - 55 ans et +",
+        "nombre": 22870,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "SANS",
+        "libCaract": "< CAP-BEP",
+        "nombre": 8360,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "CAPBEP",
+        "libCaract": "CAP-BEP",
+        "nombre": 18650,
+        "pourcentage": 16.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC",
+        "libCaract": "Bac",
+        "nombre": 42840,
+        "pourcentage": 36.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC2",
+        "libCaract": "Bac + 2",
+        "nombre": 31420,
+        "pourcentage": 26.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC3EP",
+        "libCaract": "bac+3 / bac+4",
+        "nombre": 13760,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM1",
+        "libCaract": "Moins de 3 mois",
+        "nombre": 21450,
+        "pourcentage": 18.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM2",
+        "libCaract": "De 3 mois à moins de 6 mois",
+        "nombre": 15640,
+        "pourcentage": 13.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM3",
+        "libCaract": "De 6 mois à moins de 12 mois",
+        "nombre": 23260,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM4",
+        "libCaract": "De 1 an à moins de 2 ans",
+        "nombre": 26250,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM5",
+        "libCaract": "2 ans et +",
+        "nombre": 33740,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ONQ",
+        "libCaract": "Ouvriers non qualifiés",
+        "nombre": 740,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "OQ",
+        "libCaract": "Ouvriers qualifiés",
+        "nombre": 770,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ENQ",
+        "libCaract": "Employés non qualifiés",
+        "nombre": 25950,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "EQ",
+        "libCaract": "Employés qualifiés",
+        "nombre": 84240,
+        "pourcentage": 71.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "TECH",
+        "libCaract": "Agents de maîtrise / Techniciens",
+        "nombre": 5350,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "CADRE",
+        "libCaract": "Cadres",
+        "nombre": 1920,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "NQ",
+        "libCaract": "Ouvriers et Employés non qualifiés",
+        "nombre": 26680,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "Q",
+        "libCaract": "Ouvriers et Employés qualifiés",
+        "nombre": 85010,
+        "pourcentage": 71.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP1",
+        "libCaract": "Non renseigné",
+        "nombre": 7870,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP2",
+        "libCaract": "Moins d'un an",
+        "nombre": 32500,
+        "pourcentage": 29.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP3",
+        "libCaract": "1 à 2 ans",
+        "nombre": 11850,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP4",
+        "libCaract": "2 à 4 ans",
+        "nombre": 19170,
+        "pourcentage": 17.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP5",
+        "libCaract": "4 ans et +",
+        "nombre": 48950,
+        "pourcentage": 44.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "THOE",
+        "codeCaract": "THOE",
+        "libCaract": "Travailleurs handicapés bénéficiaires de l'obligation d'emploi",
+        "nombre": 27930,
+        "pourcentage": 23.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "JEUNE",
+        "libCaract": "Jeune (-26 ans)",
+        "nombre": 13360,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "SENIOR",
+        "libCaract": "Senior (+55 ans)",
+        "nombre": 25940,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "NONQAL",
+        "libCaract": "Non Qualifié",
+        "nombre": 39390,
+        "pourcentage": 33.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "BAC2EP",
+        "libCaract": "Bac+2 et plus",
+        "nombre": 50480,
+        "pourcentage": 42.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "EXP2ANS",
+        "libCaract": "Expérience > 2 ans",
+        "nombre": 68120,
+        "pourcentage": 57.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "LONGUEDUREE",
+        "libCaract": "Longue durée",
+        "nombre": 59990,
+        "pourcentage": 50.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "RSA",
+        "libCaract": "Bénéficiaire du RSA",
+        "nombre": 23390,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "HANDI",
+        "libCaract": "Travailleurs en situation d'handicap",
+        "nombre": 27930,
+        "pourcentage": 23.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "QPV",
+        "libCaract": "Quartiers Prioritaires de la Ville",
+        "nombre": 14670,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "EXP1A4",
+        "libCaract": "Expérience de 1 à 4 ans",
+        "nombre": 31020,
+        "pourcentage": 26.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "PIC",
+        "libCaract": "Plan d'Investissement Compétences",
+        "nombre": 39390,
+        "pourcentage": 33.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC5EP",
+        "libCaract": ">= Bac + 5",
+        "nombre": 5310,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP6",
+        "libCaract": "1 à 4 ans",
+        "nombre": 31020,
+        "pourcentage": 28.0,
+        "masque": false
+       }
+      ]
+     },
+     {
+      "datMaj": "2026-09-21T11:20:52.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "ABC",
+      "libNomenclature": "Demandeurs d'Emploi en catégories A,B ou C",
+      "codeTypePeriode": "TRIMESTRE",
+      "codePeriode": "2026T2",
+      "libPeriode": "2ème trimestre 2026",
+      "valeurPrincipaleNombre": 198420,
+      "valeurSecondairePourcentage": 83.0,
+      "listeValeurParCaract": [
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "H",
+        "libCaract": "Hommes",
+        "nombre": 20780,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "F",
+        "libCaract": "Femmes",
+        "nombre": 177650,
+        "pourcentage": 90.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE1",
+        "libCaract": "15-24 ans",
+        "nombre": 16240,
+        "pourcentage": 8.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE2",
+        "libCaract": "25-49 ans",
+        "nombre": 121620,
+        "pourcentage": 61.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE3",
+        "libCaract": "50 ans et +",
+        "nombre": 60560,
+        "pourcentage": 31.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE4",
+        "libCaract": "25-34 ans",
+        "nombre": 51390,
+        "pourcentage": 26.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE5",
+        "libCaract": "35-49 ans",
+        "nombre": 70230,
+        "pourcentage": 35.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE6",
+        "libCaract": "50-54 ans",
+        "nombre": 21390,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE7",
+        "libCaract": "55 ans et +",
+        "nombre": 39170,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE1",
+        "libCaract": "Hommes - 15-24 ans",
+        "nombre": 2410,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE2",
+        "libCaract": "Hommes - 25-49 ans",
+        "nombre": 12500,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE3",
+        "libCaract": "Hommes - 50 ans et +",
+        "nombre": 5860,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE4",
+        "libCaract": "Hommes - 25-34 ans",
+        "nombre": 6370,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE5",
+        "libCaract": "Hommes - 35-49 ans",
+        "nombre": 6130,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE6",
+        "libCaract": "Hommes - 50-54 ans",
+        "nombre": 2050,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE7",
+        "libCaract": "Hommes - 55 ans et +",
+        "nombre": 3810,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE1",
+        "libCaract": "Femmes - 15-24 ans",
+        "nombre": 13830,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE2",
+        "libCaract": "Femmes - 25-49 ans",
+        "nombre": 109120,
+        "pourcentage": 55.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE3",
+        "libCaract": "Femmes - 50 ans et +",
+        "nombre": 54700,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE4",
+        "libCaract": "Femmes - 25-34 ans",
+        "nombre": 45020,
+        "pourcentage": 23.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE5",
+        "libCaract": "Femmes - 35-49 ans",
+        "nombre": 64100,
+        "pourcentage": 32.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE6",
+        "libCaract": "Femmes - 50-54 ans",
+        "nombre": 19340,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE7",
+        "libCaract": "Femmes - 55 ans et +",
+        "nombre": 35350,
+        "pourcentage": 18.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "SANS",
+        "libCaract": "< CAP-BEP",
+        "nombre": 12330,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "CAPBEP",
+        "libCaract": "CAP-BEP",
+        "nombre": 28430,
+        "pourcentage": 14.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC",
+        "libCaract": "Bac",
+        "nombre": 69940,
+        "pourcentage": 35.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC2",
+        "libCaract": "Bac + 2",
+        "nombre": 55270,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC3EP",
+        "libCaract": "bac+3 / bac+4",
+        "nombre": 23590,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM1",
+        "libCaract": "Moins de 3 mois",
+        "nombre": 29220,
+        "pourcentage": 15.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM2",
+        "libCaract": "De 3 mois à moins de 6 mois",
+        "nombre": 23580,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM3",
+        "libCaract": "De 6 mois à moins de 12 mois",
+        "nombre": 37600,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM4",
+        "libCaract": "De 1 an à moins de 2 ans",
+        "nombre": 45670,
+        "pourcentage": 23.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM5",
+        "libCaract": "2 ans et +",
+        "nombre": 62340,
+        "pourcentage": 31.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ONQ",
+        "libCaract": "Ouvriers non qualifiés",
+        "nombre": 1190,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "OQ",
+        "libCaract": "Ouvriers qualifiés",
+        "nombre": 1280,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ENQ",
+        "libCaract": "Employés non qualifiés",
+        "nombre": 39460,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "EQ",
+        "libCaract": "Employés qualifiés",
+        "nombre": 141230,
+        "pourcentage": 72.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "TECH",
+        "libCaract": "Agents de maîtrise / Techniciens",
+        "nombre": 10050,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "CADRE",
+        "libCaract": "Cadres",
+        "nombre": 3190,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "NQ",
+        "libCaract": "Ouvriers et Employés non qualifiés",
+        "nombre": 40650,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "Q",
+        "libCaract": "Ouvriers et Employés qualifiés",
+        "nombre": 142510,
+        "pourcentage": 72.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP1",
+        "libCaract": "Non renseigné",
+        "nombre": 12150,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP2",
+        "libCaract": "Moins d'un an",
+        "nombre": 50060,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP3",
+        "libCaract": "1 à 2 ans",
+        "nombre": 19600,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP4",
+        "libCaract": "2 à 4 ans",
+        "nombre": 31900,
+        "pourcentage": 17.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP5",
+        "libCaract": "4 ans et +",
+        "nombre": 84710,
+        "pourcentage": 45.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "THOE",
+        "codeCaract": "THOE",
+        "libCaract": "Travailleurs handicapés bénéficiaires de l'obligation d'emploi",
+        "nombre": 38780,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "JEUNE",
+        "libCaract": "Jeune (-26 ans)",
+        "nombre": 21460,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "SENIOR",
+        "libCaract": "Senior (+55 ans)",
+        "nombre": 39170,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "NONQAL",
+        "libCaract": "Non Qualifié",
+        "nombre": 60180,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "BAC2EP",
+        "libCaract": "Bac+2 et plus",
+        "nombre": 87720,
+        "pourcentage": 44.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "EXP2ANS",
+        "libCaract": "Expérience > 2 ans",
+        "nombre": 116610,
+        "pourcentage": 59.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "LONGUEDUREE",
+        "libCaract": "Longue durée",
+        "nombre": 108010,
+        "pourcentage": 54.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "RSA",
+        "libCaract": "Bénéficiaire du RSA",
+        "nombre": 28260,
+        "pourcentage": 14.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "HANDI",
+        "libCaract": "Travailleurs en situation d'handicap",
+        "nombre": 38780,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "QPV",
+        "libCaract": "Quartiers Prioritaires de la Ville",
+        "nombre": 20470,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "EXP1A4",
+        "libCaract": "Expérience de 1 à 4 ans",
+        "nombre": 51500,
+        "pourcentage": 26.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "PIC",
+        "libCaract": "Plan d'Investissement Compétences",
+        "nombre": 60180,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC5EP",
+        "libCaract": ">= Bac + 5",
+        "nombre": 8860,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP6",
+        "libCaract": "1 à 4 ans",
+        "nombre": 51500,
+        "pourcentage": 28.0,
+        "masque": false
+       }
+      ]
+     },
+     {
+      "datMaj": "2026-09-21T11:20:51.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "ABCDE",
+      "libNomenclature": "Demandeurs d'Emploi en catégories A,B,C,D et E",
+      "codeTypePeriode": "TRIMESTRE",
+      "codePeriode": "2026T2",
+      "libPeriode": "2ème trimestre 2026",
+      "valeurPrincipaleNombre": 219430,
+      "valeurSecondairePourcentage": 92.0,
+      "listeValeurParCaract": [
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "H",
+        "libCaract": "Hommes",
+        "nombre": 22580,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "F",
+        "libCaract": "Femmes",
+        "nombre": 196850,
+        "pourcentage": 90.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE1",
+        "libCaract": "15-24 ans",
+        "nombre": 17930,
+        "pourcentage": 8.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE2",
+        "libCaract": "25-49 ans",
+        "nombre": 135950,
+        "pourcentage": 62.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE3",
+        "libCaract": "50 ans et +",
+        "nombre": 65550,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE4",
+        "libCaract": "25-34 ans",
+        "nombre": 57260,
+        "pourcentage": 26.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE5",
+        "libCaract": "35-49 ans",
+        "nombre": 78690,
+        "pourcentage": 36.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE6",
+        "libCaract": "50-54 ans",
+        "nombre": 23480,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE7",
+        "libCaract": "55 ans et +",
+        "nombre": 42070,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE1",
+        "libCaract": "Hommes - 15-24 ans",
+        "nombre": 2700,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE2",
+        "libCaract": "Hommes - 25-49 ans",
+        "nombre": 13680,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE3",
+        "libCaract": "Hommes - 50 ans et +",
+        "nombre": 6190,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE4",
+        "libCaract": "Hommes - 25-34 ans",
+        "nombre": 6990,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE5",
+        "libCaract": "Hommes - 35-49 ans",
+        "nombre": 6690,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE6",
+        "libCaract": "Hommes - 50-54 ans",
+        "nombre": 2170,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE7",
+        "libCaract": "Hommes - 55 ans et +",
+        "nombre": 4020,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE1",
+        "libCaract": "Femmes - 15-24 ans",
+        "nombre": 15230,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE2",
+        "libCaract": "Femmes - 25-49 ans",
+        "nombre": 122270,
+        "pourcentage": 56.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE3",
+        "libCaract": "Femmes - 50 ans et +",
+        "nombre": 59360,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE4",
+        "libCaract": "Femmes - 25-34 ans",
+        "nombre": 50260,
+        "pourcentage": 23.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE5",
+        "libCaract": "Femmes - 35-49 ans",
+        "nombre": 72000,
+        "pourcentage": 33.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE6",
+        "libCaract": "Femmes - 50-54 ans",
+        "nombre": 21300,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE7",
+        "libCaract": "Femmes - 55 ans et +",
+        "nombre": 38060,
+        "pourcentage": 17.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "SANS",
+        "libCaract": "< CAP-BEP",
+        "nombre": 13920,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "CAPBEP",
+        "libCaract": "CAP-BEP",
+        "nombre": 30950,
+        "pourcentage": 14.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC",
+        "libCaract": "Bac",
+        "nombre": 77080,
+        "pourcentage": 35.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC2",
+        "libCaract": "Bac + 2",
+        "nombre": 61430,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC3EP",
+        "libCaract": "bac+3 / bac+4",
+        "nombre": 26190,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM1",
+        "libCaract": "Moins de 3 mois",
+        "nombre": 35850,
+        "pourcentage": 16.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM2",
+        "libCaract": "De 3 mois à moins de 6 mois",
+        "nombre": 28620,
+        "pourcentage": 13.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM3",
+        "libCaract": "De 6 mois à moins de 12 mois",
+        "nombre": 43160,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM4",
+        "libCaract": "De 1 an à moins de 2 ans",
+        "nombre": 48140,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM5",
+        "libCaract": "2 ans et +",
+        "nombre": 63650,
+        "pourcentage": 29.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ONQ",
+        "libCaract": "Ouvriers non qualifiés",
+        "nombre": 1320,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "OQ",
+        "libCaract": "Ouvriers qualifiés",
+        "nombre": 1410,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ENQ",
+        "libCaract": "Employés non qualifiés",
+        "nombre": 43540,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "EQ",
+        "libCaract": "Employés qualifiés",
+        "nombre": 155950,
+        "pourcentage": 72.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "TECH",
+        "libCaract": "Agents de maîtrise / Techniciens",
+        "nombre": 11320,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "CADRE",
+        "libCaract": "Cadres",
+        "nombre": 3620,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "NQ",
+        "libCaract": "Ouvriers et Employés non qualifiés",
+        "nombre": 44860,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL2T",
+        "codeCaract": "Q",
+        "libCaract": "Ouvriers et Employés qualifiés",
+        "nombre": 157360,
+        "pourcentage": 72.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP1",
+        "libCaract": "Non renseigné",
+        "nombre": 14000,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP2",
+        "libCaract": "Moins d'un an",
+        "nombre": 55240,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP3",
+        "libCaract": "1 à 2 ans",
+        "nombre": 21490,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP4",
+        "libCaract": "2 à 4 ans",
+        "nombre": 35080,
+        "pourcentage": 17.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP5",
+        "libCaract": "4 ans et +",
+        "nombre": 93620,
+        "pourcentage": 46.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "THOE",
+        "codeCaract": "THOE",
+        "libCaract": "Travailleurs handicapés bénéficiaires de l'obligation d'emploi",
+        "nombre": 42170,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "JEUNE",
+        "libCaract": "Jeune (-26 ans)",
+        "nombre": 23680,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "SENIOR",
+        "libCaract": "Senior (+55 ans)",
+        "nombre": 42070,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "NONQAL",
+        "libCaract": "Non Qualifié",
+        "nombre": 66280,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "BAC2EP",
+        "libCaract": "Bac+2 et plus",
+        "nombre": 97470,
+        "pourcentage": 44.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "EXP2ANS",
+        "libCaract": "Expérience > 2 ans",
+        "nombre": 128700,
+        "pourcentage": 59.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "LONGUEDUREE",
+        "libCaract": "Longue durée",
+        "nombre": 111790,
+        "pourcentage": 51.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "RSA",
+        "libCaract": "Bénéficiaire du RSA",
+        "nombre": 30120,
+        "pourcentage": 14.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "HANDI",
+        "libCaract": "Travailleurs en situation d'handicap",
+        "nombre": 42170,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "QPV",
+        "libCaract": "Quartiers Prioritaires de la Ville",
+        "nombre": 22190,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "EXP1A4",
+        "libCaract": "Expérience de 1 à 4 ans",
+        "nombre": 56570,
+        "pourcentage": 26.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "PIC",
+        "libCaract": "Plan d'Investissement Compétences",
+        "nombre": 66280,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC5EP",
+        "libCaract": ">= Bac + 5",
+        "nombre": 9850,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP6",
+        "libCaract": "1 à 4 ans",
+        "nombre": 56570,
+        "pourcentage": 28.0,
+        "masque": false
+       }
+      ]
+     }
+    ]
+   },
+   "essais_200": [
+    [
+     "TRIMESTRE",
+     "CATCAND",
+     200
+    ]
    ],
-   "nb": 0,
-   "exemples": [],
-   "reponse": {
-    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-demandeurs'. Status code = 500, message = Le serveur n'a pas pu trouver la liste",
-    "codeErreur": "JUN0000G",
-    "codeHttp": 500
-   }
+   "statuts": [
+    200,
+    400,
+    500
+   ]
   },
   "stat-dynamique-emploi": {
-   "status": 500,
-   "champs": [
-    "codeErreur",
-    "codeHttp",
-    "message"
-   ],
-   "nb": 0,
-   "exemples": [],
-   "reponse": {
-    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-dynamique-emploi'. Status code = 500, message = Le serveur n'a pas pu trouver la liste",
-    "codeErreur": "JUN0000G",
-    "codeHttp": 500
-   }
+   "reussi": null,
+   "essais_200": [],
+   "statuts": [
+    400,
+    500
+   ]
   },
   "stat-embauches": {
-   "status": 400,
-   "champs": [
-    "codeHttp",
-    "message"
+   "reussi": {
+    "corps": {
+     "codeTypeTerritoire": "NAT",
+     "codeTerritoire": "FR",
+     "codeTypeActivite": "ROME",
+     "codeActivite": "M1607",
+     "codeTypePeriode": "TRIMESTRE",
+     "codeTypeNomenclature": "CATCANDxDUREEEMP"
+    },
+    "status": 200,
+    "champs": [
+     "codeFamille",
+     "codeIndicateur",
+     "datMaj",
+     "libIndicateur",
+     "listeValeursParPeriode"
+    ],
+    "nb": 84,
+    "exemples": [
+     {
+      "datMaj": "2026-09-22T14:45:43.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "ABCDEFG-SUP1M",
+      "libNomenclature": "Demandeurs d'Emploi toutes catégories - Contrats > 1 mois",
+      "codeTypePeriode": "TRIMESTRE",
+      "codePeriode": "2025T3",
+      "libPeriode": "3ème trimestre 2025",
+      "valeurPrincipaleNombre": 27860,
+      "valeurSecondairePourcentage": 45.0,
+      "listeValeurParCaract": [
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "H",
+        "libCaract": "Hommes",
+        "nombre": 2560,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "F",
+        "libCaract": "Femmes",
+        "nombre": 25300,
+        "pourcentage": 91.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE1",
+        "libCaract": "15-24 ans",
+        "nombre": 4490,
+        "pourcentage": 16.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE2",
+        "libCaract": "25-49 ans",
+        "nombre": 17970,
+        "pourcentage": 64.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE3",
+        "libCaract": "50 ans et +",
+        "nombre": 5400,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE4",
+        "libCaract": "25-34 ans",
+        "nombre": 8870,
+        "pourcentage": 32.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE5",
+        "libCaract": "35-49 ans",
+        "nombre": 9100,
+        "pourcentage": 33.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE6",
+        "libCaract": "50-54 ans",
+        "nombre": 2550,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE7",
+        "libCaract": "55 ans et +",
+        "nombre": 2850,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE1",
+        "libCaract": "Hommes - 15-24 ans",
+        "nombre": 560,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE2",
+        "libCaract": "Hommes - 25-49 ans",
+        "nombre": 1680,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE3",
+        "libCaract": "Hommes - 50 ans et +",
+        "nombre": 310,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE4",
+        "libCaract": "Hommes - 25-34 ans",
+        "nombre": 1070,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE5",
+        "libCaract": "Hommes - 35-49 ans",
+        "nombre": 610,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE6",
+        "libCaract": "Hommes - 50-54 ans",
+        "nombre": 130,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE7",
+        "libCaract": "Hommes - 55 ans et +",
+        "nombre": 180,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE1",
+        "libCaract": "Femmes - 15-24 ans",
+        "nombre": 3920,
+        "pourcentage": 14.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE2",
+        "libCaract": "Femmes - 25-49 ans",
+        "nombre": 16280,
+        "pourcentage": 58.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE3",
+        "libCaract": "Femmes - 50 ans et +",
+        "nombre": 5090,
+        "pourcentage": 18.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE4",
+        "libCaract": "Femmes - 25-34 ans",
+        "nombre": 7790,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE5",
+        "libCaract": "Femmes - 35-49 ans",
+        "nombre": 8490,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE6",
+        "libCaract": "Femmes - 50-54 ans",
+        "nombre": 2420,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE7",
+        "libCaract": "Femmes - 55 ans et +",
+        "nombre": 2680,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDI",
+        "libCaract": "CDI",
+        "nombre": 11690,
+        "pourcentage": 42.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD1",
+        "libCaract": "CDD < 1 mois",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD2",
+        "libCaract": "CDD de 1 à 6 mois",
+        "nombre": 10420,
+        "pourcentage": 37.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD3",
+        "libCaract": "CDD > 6 mois",
+        "nombre": 5750,
+        "pourcentage": 21.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "AUTR",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage)",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB1",
+        "libCaract": "0 à 9 salariés",
+        "nombre": 15240,
+        "pourcentage": 64.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB2",
+        "libCaract": "10 à 49 salariés",
+        "nombre": 3190,
+        "pourcentage": 13.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB3",
+        "libCaract": "50 à 250 salariés",
+        "nombre": 3170,
+        "pourcentage": 13.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB4",
+        "libCaract": "250+ salariés",
+        "nombre": 2110,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB1",
+        "libCaract": "CDI - 0 à 9 salariés",
+        "nombre": 6830,
+        "pourcentage": 25.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB1",
+        "libCaract": "CDD < 1 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB1",
+        "libCaract": "CDD de 1 à 6 mois - 0 à 9 salariés",
+        "nombre": 5420,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB1",
+        "libCaract": "CDD > 6 mois - 0 à 9 salariés",
+        "nombre": 2990,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB1",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB2",
+        "libCaract": "CDI - 10 à 49 salariés",
+        "nombre": 1250,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB2",
+        "libCaract": "CDD < 1 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB2",
+        "libCaract": "CDD de 1 à 6 mois - 10 à 49 salariés",
+        "nombre": 1250,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB2",
+        "libCaract": "CDD > 6 mois - 10 à 49 salariés",
+        "nombre": 690,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB2",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB3",
+        "libCaract": "CDI - 50 à 250 salariés",
+        "nombre": 920,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB3",
+        "libCaract": "CDD < 1 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB3",
+        "libCaract": "CDD de 1 à 6 mois - 50 à 250 salariés",
+        "nombre": 1420,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB3",
+        "libCaract": "CDD > 6 mois - 50 à 250 salariés",
+        "nombre": 830,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB3",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB4",
+        "libCaract": "CDI - 250+ salariés",
+        "nombre": 360,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB4",
+        "libCaract": "CDD < 1 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB4",
+        "libCaract": "CDD de 1 à 6 mois - 250+ salariés",
+        "nombre": 1150,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB4",
+        "libCaract": "CDD > 6 mois - 250+ salariés",
+        "nombre": 600,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB4",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "SANS",
+        "libCaract": "< CAP-BEP",
+        "nombre": 1660,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "CAPBEP",
+        "libCaract": "CAP-BEP",
+        "nombre": 3450,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC",
+        "libCaract": "Bac",
+        "nombre": 10220,
+        "pourcentage": 37.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC2",
+        "libCaract": "Bac + 2",
+        "nombre": 8030,
+        "pourcentage": 29.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC3EP",
+        "libCaract": "bac+3 / bac+4",
+        "nombre": 3380,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM1",
+        "libCaract": "Moins de 3 mois",
+        "nombre": 4980,
+        "pourcentage": 18.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM2",
+        "libCaract": "De 3 mois à moins de 6 mois",
+        "nombre": 4170,
+        "pourcentage": 15.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM3",
+        "libCaract": "De 6 mois à moins de 12 mois",
+        "nombre": 6360,
+        "pourcentage": 23.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM4",
+        "libCaract": "De 1 an à moins de 2 ans",
+        "nombre": 6860,
+        "pourcentage": 25.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM5",
+        "libCaract": "2 ans et +",
+        "nombre": 5490,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ONQ",
+        "libCaract": "Ouvriers non qualifiés",
+        "nombre": 200,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "OQ",
+        "libCaract": "Ouvriers qualifiés",
+        "nombre": 200,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ENQ",
+        "libCaract": "Employés non qualifiés",
+        "nombre": 5820,
+        "pourcentage": 21.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "EQ",
+        "libCaract": "Employés qualifiés",
+        "nombre": 19350,
+        "pourcentage": 69.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "TECH",
+        "libCaract": "Agents de maîtrise / Techniciens",
+        "nombre": 1470,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "CADRE",
+        "libCaract": "Cadres",
+        "nombre": 560,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP1",
+        "libCaract": "Non renseigné",
+        "nombre": 1860,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP2",
+        "libCaract": "Moins d'un an",
+        "nombre": 7610,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP3",
+        "libCaract": "1 à 2 ans",
+        "nombre": 3230,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP4",
+        "libCaract": "2 à 4 ans",
+        "nombre": 5030,
+        "pourcentage": 18.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP5",
+        "libCaract": "4 ans et +",
+        "nombre": 10120,
+        "pourcentage": 36.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "JEUNE",
+        "libCaract": "Jeune (-26 ans)",
+        "nombre": 5630,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "NONQAL",
+        "libCaract": "Non Qualifié",
+        "nombre": 7850,
+        "pourcentage": 28.0,
+        "masque": false
+       }
+      ]
+     },
+     {
+      "datMaj": "2026-09-22T14:45:43.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "ABCDEFG-TOUTE",
+      "libNomenclature": "Demandeurs d'Emploi toutes catégories - Toutes durées de contrat",
+      "codeTypePeriode": "TRIMESTRE",
+      "codePeriode": "2025T3",
+      "libPeriode": "3ème trimestre 2025",
+      "valeurPrincipaleNombre": 61560,
+      "valeurSecondairePourcentage": 100.0,
+      "listeValeurParCaract": [
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "H",
+        "libCaract": "Hommes",
+        "nombre": 5720,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "F",
+        "libCaract": "Femmes",
+        "nombre": 55840,
+        "pourcentage": 91.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE1",
+        "libCaract": "15-24 ans",
+        "nombre": 9280,
+        "pourcentage": 15.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE2",
+        "libCaract": "25-49 ans",
+        "nombre": 38500,
+        "pourcentage": 63.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE3",
+        "libCaract": "50 ans et +",
+        "nombre": 13780,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE4",
+        "libCaract": "25-34 ans",
+        "nombre": 18290,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE5",
+        "libCaract": "35-49 ans",
+        "nombre": 20210,
+        "pourcentage": 33.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE6",
+        "libCaract": "50-54 ans",
+        "nombre": 6050,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE7",
+        "libCaract": "55 ans et +",
+        "nombre": 7730,
+        "pourcentage": 13.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE1",
+        "libCaract": "Hommes - 15-24 ans",
+        "nombre": 1110,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE2",
+        "libCaract": "Hommes - 25-49 ans",
+        "nombre": 3600,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE3",
+        "libCaract": "Hommes - 50 ans et +",
+        "nombre": 1010,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE4",
+        "libCaract": "Hommes - 25-34 ans",
+        "nombre": 2060,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE5",
+        "libCaract": "Hommes - 35-49 ans",
+        "nombre": 1550,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE6",
+        "libCaract": "Hommes - 50-54 ans",
+        "nombre": 360,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE7",
+        "libCaract": "Hommes - 55 ans et +",
+        "nombre": 650,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE1",
+        "libCaract": "Femmes - 15-24 ans",
+        "nombre": 8170,
+        "pourcentage": 13.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE2",
+        "libCaract": "Femmes - 25-49 ans",
+        "nombre": 34900,
+        "pourcentage": 57.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE3",
+        "libCaract": "Femmes - 50 ans et +",
+        "nombre": 12780,
+        "pourcentage": 21.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE4",
+        "libCaract": "Femmes - 25-34 ans",
+        "nombre": 16240,
+        "pourcentage": 26.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE5",
+        "libCaract": "Femmes - 35-49 ans",
+        "nombre": 18660,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE6",
+        "libCaract": "Femmes - 50-54 ans",
+        "nombre": 5690,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE7",
+        "libCaract": "Femmes - 55 ans et +",
+        "nombre": 7080,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDI",
+        "libCaract": "CDI",
+        "nombre": 11690,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD1",
+        "libCaract": "CDD < 1 mois",
+        "nombre": 33700,
+        "pourcentage": 55.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD2",
+        "libCaract": "CDD de 1 à 6 mois",
+        "nombre": 10420,
+        "pourcentage": 17.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD3",
+        "libCaract": "CDD > 6 mois",
+        "nombre": 5750,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "AUTR",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage)",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB1",
+        "libCaract": "0 à 9 salariés",
+        "nombre": 33440,
+        "pourcentage": 62.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB2",
+        "libCaract": "10 à 49 salariés",
+        "nombre": 7410,
+        "pourcentage": 14.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB3",
+        "libCaract": "50 à 250 salariés",
+        "nombre": 9190,
+        "pourcentage": 17.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB4",
+        "libCaract": "250+ salariés",
+        "nombre": 3950,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB1",
+        "libCaract": "CDI - 0 à 9 salariés",
+        "nombre": 6830,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB1",
+        "libCaract": "CDD < 1 mois - 0 à 9 salariés",
+        "nombre": 18200,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB1",
+        "libCaract": "CDD de 1 à 6 mois - 0 à 9 salariés",
+        "nombre": 5420,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB1",
+        "libCaract": "CDD > 6 mois - 0 à 9 salariés",
+        "nombre": 2990,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB1",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB2",
+        "libCaract": "CDI - 10 à 49 salariés",
+        "nombre": 1250,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB2",
+        "libCaract": "CDD < 1 mois - 10 à 49 salariés",
+        "nombre": 4230,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB2",
+        "libCaract": "CDD de 1 à 6 mois - 10 à 49 salariés",
+        "nombre": 1250,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB2",
+        "libCaract": "CDD > 6 mois - 10 à 49 salariés",
+        "nombre": 690,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB2",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB3",
+        "libCaract": "CDI - 50 à 250 salariés",
+        "nombre": 920,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB3",
+        "libCaract": "CDD < 1 mois - 50 à 250 salariés",
+        "nombre": 6030,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB3",
+        "libCaract": "CDD de 1 à 6 mois - 50 à 250 salariés",
+        "nombre": 1420,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB3",
+        "libCaract": "CDD > 6 mois - 50 à 250 salariés",
+        "nombre": 830,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB3",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB4",
+        "libCaract": "CDI - 250+ salariés",
+        "nombre": 360,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB4",
+        "libCaract": "CDD < 1 mois - 250+ salariés",
+        "nombre": 1840,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB4",
+        "libCaract": "CDD de 1 à 6 mois - 250+ salariés",
+        "nombre": 1150,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB4",
+        "libCaract": "CDD > 6 mois - 250+ salariés",
+        "nombre": 600,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB4",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "SANS",
+        "libCaract": "< CAP-BEP",
+        "nombre": 3660,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "CAPBEP",
+        "libCaract": "CAP-BEP",
+        "nombre": 8700,
+        "pourcentage": 14.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC",
+        "libCaract": "Bac",
+        "nombre": 23320,
+        "pourcentage": 38.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC2",
+        "libCaract": "Bac + 2",
+        "nombre": 16490,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC3EP",
+        "libCaract": "bac+3 / bac+4",
+        "nombre": 6990,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM1",
+        "libCaract": "Moins de 3 mois",
+        "nombre": 10560,
+        "pourcentage": 17.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM2",
+        "libCaract": "De 3 mois à moins de 6 mois",
+        "nombre": 8660,
+        "pourcentage": 14.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM3",
+        "libCaract": "De 6 mois à moins de 12 mois",
+        "nombre": 13200,
+        "pourcentage": 21.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM4",
+        "libCaract": "De 1 an à moins de 2 ans",
+        "nombre": 14880,
+        "pourcentage": 24.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM5",
+        "libCaract": "2 ans et +",
+        "nombre": 14260,
+        "pourcentage": 23.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ONQ",
+        "libCaract": "Ouvriers non qualifiés",
+        "nombre": 410,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "OQ",
+        "libCaract": "Ouvriers qualifiés",
+        "nombre": 360,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ENQ",
+        "libCaract": "Employés non qualifiés",
+        "nombre": 13780,
+        "pourcentage": 22.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "EQ",
+        "libCaract": "Employés qualifiés",
+        "nombre": 42440,
+        "pourcentage": 69.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "TECH",
+        "libCaract": "Agents de maîtrise / Techniciens",
+        "nombre": 2780,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "CADRE",
+        "libCaract": "Cadres",
+        "nombre": 1220,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP1",
+        "libCaract": "Non renseigné",
+        "nombre": 4690,
+        "pourcentage": 8.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP2",
+        "libCaract": "Moins d'un an",
+        "nombre": 17970,
+        "pourcentage": 29.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP3",
+        "libCaract": "1 à 2 ans",
+        "nombre": 6740,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP4",
+        "libCaract": "2 à 4 ans",
+        "nombre": 10910,
+        "pourcentage": 18.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP5",
+        "libCaract": "4 ans et +",
+        "nombre": 21260,
+        "pourcentage": 35.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "JEUNE",
+        "libCaract": "Jeune (-26 ans)",
+        "nombre": 11620,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "NONQAL",
+        "libCaract": "Non Qualifié",
+        "nombre": 18780,
+        "pourcentage": 31.0,
+        "masque": false
+       }
+      ]
+     },
+     {
+      "datMaj": "2026-09-22T14:45:43.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "TOUT-SUP1M",
+      "libNomenclature": "Candidats inscrits à France Travail ou non - Contrats > 1 mois",
+      "codeTypePeriode": "TRIMESTRE",
+      "codePeriode": "2025T3",
+      "libPeriode": "3ème trimestre 2025",
+      "valeurPrincipaleNombre": 27860,
+      "valeurSecondairePourcentage": 45.0,
+      "listeValeurParCaract": [
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "H",
+        "libCaract": "Hommes",
+        "nombre": 2560,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRE",
+        "codeCaract": "F",
+        "libCaract": "Femmes",
+        "nombre": 25300,
+        "pourcentage": 91.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE1",
+        "libCaract": "15-24 ans",
+        "nombre": 4490,
+        "pourcentage": 16.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE2",
+        "libCaract": "25-49 ans",
+        "nombre": 17970,
+        "pourcentage": 64.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE3",
+        "libCaract": "50 ans et +",
+        "nombre": 5400,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE4",
+        "libCaract": "25-34 ans",
+        "nombre": 8870,
+        "pourcentage": 32.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE5",
+        "libCaract": "35-49 ans",
+        "nombre": 9100,
+        "pourcentage": 33.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE6",
+        "libCaract": "50-54 ans",
+        "nombre": 2550,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "AGE",
+        "codeCaract": "AGE7",
+        "libCaract": "55 ans et +",
+        "nombre": 2850,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE1",
+        "libCaract": "Hommes - 15-24 ans",
+        "nombre": 560,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE2",
+        "libCaract": "Hommes - 25-49 ans",
+        "nombre": 1680,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE3",
+        "libCaract": "Hommes - 50 ans et +",
+        "nombre": 310,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE4",
+        "libCaract": "Hommes - 25-34 ans",
+        "nombre": 1070,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE5",
+        "libCaract": "Hommes - 35-49 ans",
+        "nombre": 610,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE6",
+        "libCaract": "Hommes - 50-54 ans",
+        "nombre": 130,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "H-AGE7",
+        "libCaract": "Hommes - 55 ans et +",
+        "nombre": 180,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE1",
+        "libCaract": "Femmes - 15-24 ans",
+        "nombre": 3920,
+        "pourcentage": 14.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE2",
+        "libCaract": "Femmes - 25-49 ans",
+        "nombre": 16280,
+        "pourcentage": 58.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE3",
+        "libCaract": "Femmes - 50 ans et +",
+        "nombre": 5090,
+        "pourcentage": 18.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE4",
+        "libCaract": "Femmes - 25-34 ans",
+        "nombre": 7790,
+        "pourcentage": 28.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE5",
+        "libCaract": "Femmes - 35-49 ans",
+        "nombre": 8490,
+        "pourcentage": 30.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE6",
+        "libCaract": "Femmes - 50-54 ans",
+        "nombre": 2420,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "GENRExAGE",
+        "codeCaract": "F-AGE7",
+        "libCaract": "Femmes - 55 ans et +",
+        "nombre": 2680,
+        "pourcentage": 10.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDI",
+        "libCaract": "CDI",
+        "nombre": 11690,
+        "pourcentage": 42.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD1",
+        "libCaract": "CDD < 1 mois",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD2",
+        "libCaract": "CDD de 1 à 6 mois",
+        "nombre": 10420,
+        "pourcentage": 37.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "CDD3",
+        "libCaract": "CDD > 6 mois",
+        "nombre": 5750,
+        "pourcentage": 21.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTR",
+        "codeCaract": "AUTR",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage)",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB1",
+        "libCaract": "0 à 9 salariés",
+        "nombre": 15240,
+        "pourcentage": 64.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB2",
+        "libCaract": "10 à 49 salariés",
+        "nombre": 3190,
+        "pourcentage": 13.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB3",
+        "libCaract": "50 à 250 salariés",
+        "nombre": 3170,
+        "pourcentage": 13.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TAILLEETAB",
+        "codeCaract": "ETB4",
+        "libCaract": "250+ salariés",
+        "nombre": 2110,
+        "pourcentage": 9.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB1",
+        "libCaract": "CDI - 0 à 9 salariés",
+        "nombre": 6830,
+        "pourcentage": 25.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB1",
+        "libCaract": "CDD < 1 mois - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB1",
+        "libCaract": "CDD de 1 à 6 mois - 0 à 9 salariés",
+        "nombre": 5420,
+        "pourcentage": 19.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB1",
+        "libCaract": "CDD > 6 mois - 0 à 9 salariés",
+        "nombre": 2990,
+        "pourcentage": 11.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB1",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 0 à 9 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB2",
+        "libCaract": "CDI - 10 à 49 salariés",
+        "nombre": 1250,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB2",
+        "libCaract": "CDD < 1 mois - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB2",
+        "libCaract": "CDD de 1 à 6 mois - 10 à 49 salariés",
+        "nombre": 1250,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB2",
+        "libCaract": "CDD > 6 mois - 10 à 49 salariés",
+        "nombre": 690,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB2",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 10 à 49 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB3",
+        "libCaract": "CDI - 50 à 250 salariés",
+        "nombre": 920,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB3",
+        "libCaract": "CDD < 1 mois - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB3",
+        "libCaract": "CDD de 1 à 6 mois - 50 à 250 salariés",
+        "nombre": 1420,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB3",
+        "libCaract": "CDD > 6 mois - 50 à 250 salariés",
+        "nombre": 830,
+        "pourcentage": 3.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB3",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 50 à 250 salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDI-ETB4",
+        "libCaract": "CDI - 250+ salariés",
+        "nombre": 360,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD1-ETB4",
+        "libCaract": "CDD < 1 mois - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD2-ETB4",
+        "libCaract": "CDD de 1 à 6 mois - 250+ salariés",
+        "nombre": 1150,
+        "pourcentage": 4.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "CDD3-ETB4",
+        "libCaract": "CDD > 6 mois - 250+ salariés",
+        "nombre": 600,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "TYPECTRxTAILLEETAB",
+        "codeCaract": "AUTR-ETB4",
+        "libCaract": "Autres (intérim, emplois aidés, apprentissage) - 250+ salariés",
+        "nombre": 0,
+        "pourcentage": 0.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "SANS",
+        "libCaract": "< CAP-BEP",
+        "nombre": 1660,
+        "pourcentage": 6.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "CAPBEP",
+        "libCaract": "CAP-BEP",
+        "nombre": 3450,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC",
+        "libCaract": "Bac",
+        "nombre": 10220,
+        "pourcentage": 37.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC2",
+        "libCaract": "Bac + 2",
+        "nombre": 8030,
+        "pourcentage": 29.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVFORM",
+        "codeCaract": "BAC3EP",
+        "libCaract": "bac+3 / bac+4",
+        "nombre": 3380,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM1",
+        "libCaract": "Moins de 3 mois",
+        "nombre": 4980,
+        "pourcentage": 18.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM2",
+        "libCaract": "De 3 mois à moins de 6 mois",
+        "nombre": 4170,
+        "pourcentage": 15.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM3",
+        "libCaract": "De 6 mois à moins de 12 mois",
+        "nombre": 6360,
+        "pourcentage": 23.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM4",
+        "libCaract": "De 1 an à moins de 2 ans",
+        "nombre": 6860,
+        "pourcentage": 25.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CHOMANC",
+        "codeCaract": "CHM5",
+        "libCaract": "2 ans et +",
+        "nombre": 5490,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ONQ",
+        "libCaract": "Ouvriers non qualifiés",
+        "nombre": 200,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "OQ",
+        "libCaract": "Ouvriers qualifiés",
+        "nombre": 200,
+        "pourcentage": 1.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "ENQ",
+        "libCaract": "Employés non qualifiés",
+        "nombre": 5820,
+        "pourcentage": 21.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "EQ",
+        "libCaract": "Employés qualifiés",
+        "nombre": 19350,
+        "pourcentage": 69.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "TECH",
+        "libCaract": "Agents de maîtrise / Techniciens",
+        "nombre": 1470,
+        "pourcentage": 5.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVQUAL",
+        "codeCaract": "CADRE",
+        "libCaract": "Cadres",
+        "nombre": 560,
+        "pourcentage": 2.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP1",
+        "libCaract": "Non renseigné",
+        "nombre": 1860,
+        "pourcentage": 7.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP2",
+        "libCaract": "Moins d'un an",
+        "nombre": 7610,
+        "pourcentage": 27.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP3",
+        "libCaract": "1 à 2 ans",
+        "nombre": 3230,
+        "pourcentage": 12.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP4",
+        "libCaract": "2 à 4 ans",
+        "nombre": 5030,
+        "pourcentage": 18.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "NIVEXP",
+        "codeCaract": "EXP5",
+        "libCaract": "4 ans et +",
+        "nombre": 10120,
+        "pourcentage": 36.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "JEUNE",
+        "libCaract": "Jeune (-26 ans)",
+        "nombre": 5630,
+        "pourcentage": 20.0,
+        "masque": false
+       },
+       {
+        "codeTypeCaract": "CPDE",
+        "codeCaract": "NONQAL",
+        "libCaract": "Non Qualifié",
+        "nombre": 7850,
+        "pourcentage": 28.0,
+        "masque": false
+       }
+      ]
+     }
+    ]
+   },
+   "essais_200": [
+    [
+     "TRIMESTRE",
+     "CATCANDxDUREEEMP",
+     200
+    ]
    ],
-   "nb": 0,
-   "exemples": [],
-   "reponse": {
-    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-embauches'. Status code = 400, message = Le code type periode choisi n'est pas disponible pour cet indicateur.",
-    "codeHttp": 400
-   }
+   "statuts": [
+    200,
+    400,
+    500
+   ]
   },
   "stat-perspective-employeur": {
-   "status": 400,
-   "champs": [
-    "codeHttp",
-    "message"
+   "reussi": {
+    "corps": {
+     "codeTypeTerritoire": "NAT",
+     "codeTerritoire": "FR",
+     "codeTypeActivite": "ROME",
+     "codeActivite": "M1607",
+     "codeTypePeriode": "ANNEE",
+     "codeTypeNomenclature": "TYPE_TENSION"
+    },
+    "status": 200,
+    "champs": [
+     "codeFamille",
+     "codeIndicateur",
+     "datMaj",
+     "libIndicateur",
+     "listeValeursParPeriode"
+    ],
+    "nb": 80,
+    "exemples": [
+     {
+      "datMaj": "2026-09-23T11:01:15.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "ATTR_SALARIALE",
+      "libNomenclature": "Attractivité salariale",
+      "codeTypePeriode": "ANNEE",
+      "codePeriode": "2025",
+      "libPeriode": "ANNEE 2025",
+      "valeurPrincipaleDecimale": 0.04,
+      "valeurPrincipaleNombre": 4
+     },
+     {
+      "datMaj": "2026-09-23T11:01:15.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "COND_TRAVAIL",
+      "libNomenclature": "Conditions de travail",
+      "codeTypePeriode": "ANNEE",
+      "codePeriode": "2025",
+      "libPeriode": "ANNEE 2025",
+      "valeurPrincipaleDecimale": -0.11,
+      "valeurPrincipaleNombre": 1
+     },
+     {
+      "datMaj": "2026-09-23T11:01:16.000+02:00",
+      "codeTypeTerritoire": "NAT",
+      "codeTerritoire": "FR",
+      "libTerritoire": "France",
+      "codeTypeActivite": "ROME",
+      "codeActivite": "M1607",
+      "libActivite": "Assistant administratif / Assistante administrative",
+      "codeNomenclature": "DUR_EMPL",
+      "libNomenclature": "Durabilité de l'emploi",
+      "codeTypePeriode": "ANNEE",
+      "codePeriode": "2025",
+      "libPeriode": "ANNEE 2025",
+      "valeurPrincipaleDecimale": -0.01,
+      "valeurPrincipaleNombre": 3
+     }
+    ]
+   },
+   "essais_200": [
+    [
+     "ANNEE",
+     "TYPE_TENSION",
+     200
+    ]
    ],
-   "nb": 0,
-   "exemples": [],
-   "reponse": {
-    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-perspective-employeur'. Status code = 400, message = Le code nomenclature choisi n'est pas disponible pour cet indicateur.",
-    "codeHttp": 400
-   }
-  },
-  "stat-tension": {
-   "status": 404,
-   "champs": [
-    "classeOrigine",
-    "codeHttp",
-    "message"
-   ],
-   "nb": 0,
-   "exemples": [],
-   "reponse": {
-    "classeOrigine": "javax.ws.rs.NotFoundException",
-    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/indicateur/stat-tension",
-    "codeHttp": 404
-   }
-  },
-  "stat-tensions": {
-   "status": 404,
-   "champs": [
-    "classeOrigine",
-    "codeHttp",
-    "message"
-   ],
-   "nb": 0,
-   "exemples": [],
-   "reponse": {
-    "classeOrigine": "javax.ws.rs.NotFoundException",
-    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/indicateur/stat-tensions",
-    "codeHttp": 404
-   }
-  },
-  "salaire-rome-fap": {
-   "status": 404,
-   "champs": [
-    "classeOrigine",
-    "codeHttp",
-    "message"
-   ],
-   "nb": 0,
-   "exemples": [],
-   "reponse": {
-    "classeOrigine": "javax.ws.rs.NotFoundException",
-    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/indicateur/salaire-rome-fap",
-    "codeHttp": 404
-   }
-  },
-  "stat-demandeurs-entrants": {
-   "status": 404,
-   "champs": [
-    "classeOrigine",
-    "codeHttp",
-    "message"
-   ],
-   "nb": 0,
-   "exemples": [],
-   "reponse": {
-    "classeOrigine": "javax.ws.rs.NotFoundException",
-    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/indicateur/stat-demandeurs-entrants",
-    "codeHttp": 404
-   }
+   "statuts": [
+    200,
+    400,
+    500
+   ]
   }
  }
 }
