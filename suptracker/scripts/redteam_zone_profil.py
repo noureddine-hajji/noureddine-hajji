@@ -436,7 +436,7 @@ MUTANTS = [
      'p = "paire:" if src else ""', "ZF4"),
     ("calibration", "published route rate reads the official stability", 'p = "publie:" if src and src.get("source") in J.OFFICIEL_SOURCES else "paire:" if src else ""',
      'p = "" if src and src.get("source") in J.OFFICIEL_SOURCES else "paire:" if src else ""', "ZF4"),
-    ("js", "page silent on the stability", "'<div class=\"muted\">stabilité de la zone non mesurée (taux lu sur la fiche)</div>'", "''", "ZF4"),
+    ("js", "page silent on the stability", "`<div class=\"muted\">stabilité de la zone non mesurée (taux lu sur ${f.taux_zone_source.source === \"fiche\" ? \"la fiche\" : \"le rapport public\"})</div>`", "''", "ZF4"),
     ("planb", "Plan B on the rate of before", '    v = f.get("taux_zone")\n    return v if v is not None else f.get("taux_acces_ens")',
      '    return f.get("taux_acces_ens")', "ZF5"),
     ("carte", "map lectures on the rate of before", '"taux_zone": f["taux_zone"], "lec": f["lec"]}', '"taux_zone": f["taux_acces_ens"], "lec": f["lec"]}', "ZF5"),

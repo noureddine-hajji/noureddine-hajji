@@ -421,7 +421,7 @@ def mutants():
         ("page twin not last", js, 'remoteLast && c.distance === "totale" ? 1 : 0', "0", "PC4"),
         ("Plan B made remote-last", js, "pool.sort(pbOrder(academie, true));", "pool.sort(pbOrder(academie, true, true));", "PC4"),
         ("page loin without académie", js, "km > LOIN_KM && !(academie && fAcademie === academie)", "km > LOIN_KM", "PC4"),
-        ("every suggestion shown", js, "const [first, ...others] = g.formations;", "const [first, ...others] = [g.formations[0]];", "PC5"),
+        ("every suggestion shown", js, "const [first, ...others] = proches;", "const [first, ...others] = [proches[0]];", "PC5"),
         ("partly remote badged", js, 'f && f.distance === "totale" ?', 'f && f.distance && f.distance !== "aucune" ?', "PC5"),
         ("rule sentence dropped", js, " ; les formations entièrement à distance viennent en dernier", "", "PC5"),
     ]

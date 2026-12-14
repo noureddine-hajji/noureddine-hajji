@@ -71,7 +71,7 @@ function estimTag(detail, block, plain) {
 function zoneSerie() {
   try { const b = typeof bacProfile === "function" ? bacProfile() : null; return b && ["bt", "bp"].includes(b.serie) ? b.serie : "bg"; } catch (_) { return "bg"; }
 }
-const ZONE_TAUX = { general: "Ce taux est celui de vos deux spécialités quand le rapport du jury le publie, sinon celui du bac général publié sur la fiche Parcoursup.", voie: "Ce taux est celui de votre série ou de votre spécialité quand le rapport du jury le publie, sinon celui de votre bac publié sur la fiche Parcoursup, sinon l'accès estimé de votre bac, une estimation." };
+const ZONE_TAUX = { general: "Ce taux est celui de vos deux spécialités quand le rapport du jury le publie, sinon celui du bac général publié sur la fiche Parcoursup.", voie: "Ce taux est celui de la ligne de votre bac dans le rapport du jury, quand il la publie. Sinon, c'est celui de votre bac publié sur la fiche Parcoursup, ou à défaut l'accès estimé de votre bac : une estimation." };
 function zoneHelp(z, serie = zoneSerie()) {
   const R = ZONE_RULES, sur100 = (x) => Math.round(x * 100), tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.general;
   return {
@@ -159,7 +159,7 @@ const ZONE_NOT_CHANCE = "Votre niveau, c'est votre mention, ou votre moyenne si 
 // owner, 2026-11-19: the rate a zone is read on
 // PR 3 (owner, 2026-12-12): a zone read on the fiche's rate has no measured stability (the fiche exists for one campaign): said in both
 const ZONE_AXIS = "Le taux lu est celui de vos deux spécialités quand le rapport public de la formation le publie, pour au moins 20 candidats. Sinon, c'est le taux du bac général publié sur la fiche Parcoursup, puis le taux d'accès officiel. La stabilité d'une zone lue sur la fiche n'est pas mesurée : la fiche ne publie ce taux que pour une campagne.";
-const ZONE_AXIS_VOIE = "Pour un bac technologique ou professionnel, le taux lu est celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public. Sinon, c'est l'accès estimé de votre bac : le taux d'accès officiel ajusté par le taux de proposition des candidats de votre bac, une estimation. La stabilité d'une zone lue sur la fiche n'est pas mesurée : la fiche ne publie ce taux que pour une campagne.";
+const ZONE_AXIS_VOIE = "Pour un bac technologique ou professionnel, le taux lu est celui de la ligne de votre bac dans le rapport public, à partir de 20 candidats. Sinon, c'est celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public. Sinon, c'est l'accès estimé de votre bac : le taux d'accès officiel ajusté par le taux de proposition des candidats de votre bac, une estimation. La stabilité d'une zone lue sur la fiche n'est pas mesurée : la fiche ne publie ce taux que pour une campagne.";
 const zoneAxis = (serie = zoneSerie()) => (serie === "bt" || serie === "bp" ? ZONE_AXIS_VOIE : ZONE_AXIS);
 // what the zone was read on, said beside it when it is the student's pair rate (journey.pick_pair), never a figure of our own
 // audit 7 round 5 (Léa): Mes vœux printed the same figure twice per vœu (« lue sur vos deux spécialités : 68 % » under the zone,
