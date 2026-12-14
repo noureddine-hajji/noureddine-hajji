@@ -4872,14 +4872,17 @@ Codex then found two code faults in that run: the υ residuals read each ρ_C la
 [0, 0.99] (4.735 instead of 0.500 for the pooled law), and π weighed each family reached by a ROME code equally instead of each
 FAP-2009 code (H2912: 1/3 D1Z, 2/3 D6Z). v31 declares both before any recomputation; v30's run is kept apart
 (`demande-offre-resultat-code-fautif-v30.json`), the run is redone once and differs only in υ (0.11 to 0.37 instead of 0.11 to
-1.47) and the laws' means, now published beside each law.
+1.47) and the laws' means, now published beside each law. Codex then found that a school's socle cell kept its leavers `n` but
+not its continuers `c`, so every engineering and business school read its type's national continuation share; v32 declares it,
+the socle's school cell keeps `c`, the warehouse is rebuilt, v31's run is kept apart (`demande-offre-resultat-code-fautif-v31.json`)
+and the run is redone once: only the continuation shares and leavers per type may differ.
 Measured: the three prior checks pass (employment 99.98 %, AI shock 98.7 %, radius 100 %), E[Λ − Λ̄] and the T1 verdicts pass, the
 STOCK criterion fails (81 % of families within 10 % up to 2018, 31 % in 2024): module 3.4 is not accepted. ρ_C: BTS 0.97 (F 103),
 prépas −0.57 (F 108), every other filière weak, the pooled estimate 4.7 (F 12.7) outside [0, 0.99], said on the page. The tension
 LEVEL per family waits for the Dares detailed file (only its change since 2025 is computed). Method page section `demande_offre_html`.
 Red team `scripts/redteam_demande_offre.py` (DO1-DO12: the v27 unit tests, an own 2SLS for Anderson-Hsiao, keyed draws, every
 equation re-derived, the unit of the stock, the published files and digests, the gate, the page, the real run redone exactly,
-v31's truncated means, υ residuals and π per FAP-2009 code re-derived, 25 mutants).
+v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, 26 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

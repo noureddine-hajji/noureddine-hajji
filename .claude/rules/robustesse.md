@@ -388,6 +388,8 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   differs only in the stock. v31 (Codex): υ residuals read each ρ_C law's MEAN after truncation to [0, 0.99]
   (`esperance_loi`, `rho_moyens`, published as `esperance`), never its location; π weighs each FAP-2009 code of a ROME code equally,
   then sums by family; v30's run kept apart (`demande-offre-resultat-code-fautif-v30.json`, `EMPREINTE_FAUTIF_V30`), the rerun differs
-  only in υ and the laws' means. Measured: prior checks pass, E[Λ − Λ̄] and T1 pass, the stock criterion FAILS (31 % in 2024, 80 % needed):
+  only in υ and the laws' means. v32 (Codex): a school's socle cell keeps its continuers `c` (`robustesse_socle._ecole`), read for
+  q_pours; v31's run kept apart (`EMPREINTE_FAUTIF_V31`), rerun after a warehouse rebuild, differs only in the continuation
+  shares and leavers per type. Measured: prior checks pass, E[Λ − Λ̄] and T1 pass, the stock criterion FAILS (31 % in 2024, 80 % needed):
   module 3.4 not accepted; a correction = a new pre-registration. Units: every Métiers 2030 count is in thousands. Red team
-  `redteam_demande_offre.py` (DO1-DO12, 25 mutants).
+  `redteam_demande_offre.py` (DO1-DO12, 26 mutants).

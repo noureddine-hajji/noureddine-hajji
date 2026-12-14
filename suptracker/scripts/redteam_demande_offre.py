@@ -1,4 +1,4 @@
-"""Red team of modules 3.3 and 3.4 in shadow (pre-registrations v27 to v31; `suptracker/robustesse_demande_offre.py`).
+"""Red team of modules 3.3 and 3.4 in shadow (pre-registrations v27 to v32; `suptracker/robustesse_demande_offre.py`).
 
   DO1  the unit tests of v27 section 10, on the module's pure equations: ΔA = 0 gives no AI effect; R = 1 gives Λ = 0; ρ = 1 gives
        a zero employment-weighted sum of the AI effects; a student in L3 then in a master is counted once; a very large C saturates
@@ -13,10 +13,11 @@
        moves too much.
   DO6  units (v30): the stock criterion converts the entrants published in thousands into persons (a crafted steady state stays
        exact).
-  DO7  the published files: the result's digest is `EMPREINTE_RESULTAT`, the faulty runs' are `EMPREINTE_FAUTIF` (v29) and
-       `EMPREINTE_FAUTIF_V30`; v29's run differs from v30's only in the stock criterion, v30's from the result only in υ, the laws'
-       means and the pre-registration key (v31); v29, v30 and v31 are registered with their files' digests; every verdict follows
-       its parts and thresholds; `stored` refuses an altered copy.
+  DO7  the published files: the result's digest is `EMPREINTE_RESULTAT`, the faulty runs' are `EMPREINTE_FAUTIF` (v29),
+       `EMPREINTE_FAUTIF_V30` and `EMPREINTE_FAUTIF_V31`; v29's run differs from v30's only in the stock criterion, v30's from
+       v31's only in υ and the laws' means, v31's from the result only in the continuation shares and leavers per type (v32);
+       v29 to v32 are registered with their files' digests; every verdict follows its parts and thresholds; `stored` refuses an
+       altered copy.
   DO8  the gate: no projection while `porte.franchie` is false (v27 section 13).
   DO9  the method page: it follows the file (a verdict changed in a copy changes the sentence), escapes what it prints, names every
        type, and its rendering imports no numpy.
@@ -26,7 +27,8 @@
   DO12 the two code faults of v31 (Codex): a ρ_C law's mean is its TRUNCATED expectation (own numerical integration of the density
        on [0, 0.99], the published laws included: 0.500 for the pooled one), the υ residuals read it (own residuals on crafted
        panels), and π weighs each FAP-2009 code of a ROME code equally before summing by family (H2912: 1/3 D1Z, 2/3 D6Z; own
-       re-derivation on random crafted links).
+       re-derivation on random crafted links). v32: a school's socle cell keeps its continuers `c` (a crafted InserSup row read by
+       `robustesse_socle._ecole`), and a cell with `n` and `c` reads `c / (n + c)` (source « insersup »).
 
 Run: python scripts/redteam_demande_offre.py [--real]
 """
@@ -47,7 +49,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-SRC = {"d": ROOT / "suptracker" / "robustesse_demande_offre.py", "m": ROOT / "suptracker" / "methode_robustesse.py"}
+SRC = {"d": ROOT / "suptracker" / "robustesse_demande_offre.py", "m": ROOT / "suptracker" / "methode_robustesse.py",
+       "s": ROOT / "suptracker" / "robustesse_socle.py"}
 CHECKS = []
 
 
@@ -74,6 +77,13 @@ class Ctx:
         self.src = src or {k: p.read_text(encoding="utf-8") for k, p in SRC.items()}
         self.D = load("d", self.src["d"])
         self._M = None
+        self._S = None
+
+    @property
+    def S(self):
+        if self._S is None:
+            self._S = load("s", self.src["s"])
+        return self._S
 
     @property
     def M(self):
@@ -294,7 +304,7 @@ def _diff(a, b, p=""):
     return out
 
 
-@check("DO7 the published files: digests, v29 to v31 registered, each rerun differs only where declared, verdicts follow their figures")
+@check("DO7 the published files: digests, v29 to v32 registered, each rerun differs only where declared, verdicts follow their figures")
 def do7(c: Ctx):
     D, M = c.D, c.M
     bad = []
@@ -306,23 +316,32 @@ def do7(c: Ctx):
             hashlib.sha256(D.RESULTAT_FAUTIF_V30.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V30:
         bad.append("v30 faulty digest")
     reg = {e[0]: e for e in M.PREENREGISTREMENT}
-    for v in ("29", "30", "31"):
+    for v in ("29", "30", "31", "32"):
         e = reg.get(v)
         if not e or hashlib.sha256((ROOT / e[2]).read_bytes()).hexdigest() != e[3]:
             bad.append(f"v{v} not registered")
     r, f = json.loads(D.RESULTAT.read_text()), json.loads(D.RESULTAT_FAUTIF.read_text())
     f30 = json.loads(D.RESULTAT_FAUTIF_V30.read_text())
+    if not D.RESULTAT_FAUTIF_V31.exists() or \
+            hashlib.sha256(D.RESULTAT_FAUTIF_V31.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V31:
+        bad.append("v31 faulty digest")
+    f31 = json.loads(D.RESULTAT_FAUTIF_V31.read_text())
     extra = [p for p in _diff(f30, f) if not (p.startswith("/criteres/stock/") or p.startswith("/preenregistrement/"))]
     if extra:
         bad.append(f"v30 differs from v29 outside the stock {extra[:3]}")
-    extra = [p for p in _diff(r, f30) if not (p.startswith("/upsilon/") or p.startswith("/preenregistrement/")
-                                               or (p.startswith("/rho_c/lois/") and p.endswith("/esperance")))]
+    extra = [p for p in _diff(f31, f30) if not (p.startswith("/upsilon/") or p.startswith("/preenregistrement/")
+                                                 or (p.startswith("/rho_c/lois/") and p.endswith("/esperance")))]
     if extra:
         bad.append(f"v31 differs from v30 outside υ and the laws' means {extra[:3]}")
+    pours = ("q_pours", "sortants", "sortants_sans_lien", "part_sortants_sans_lien")
+    extra = [p for p in _diff(r, f31) if not (p.startswith("/preenregistrement/") or
+                                              (p.startswith("/formations/par_type/") and p.split("/")[4] in pours))]
+    if extra:
+        bad.append(f"v32 differs from v31 outside the continuation shares {extra[:3]}")
     if not all("esperance" in l for l in r["rho_c"]["lois"].values()):
         bad.append("a law without its mean")
-    if r["preenregistrement"]["version"] != "31" or r.get("projection") is not None:
-        bad.append("not the v31 run, or a projection present")
+    if r["preenregistrement"]["version"] != "32" or r.get("projection") is not None:
+        bad.append("not the v32 run, or a projection present")
     cp = r["controles_prealables"]
     e_ok = all(v >= cp["emploi"]["seuil"] for v in cp["emploi"]["parts"].values())
     if e_ok != cp["emploi"]["reussi"] or (cp["ia"]["part"] >= cp["ia"]["seuil"]) != cp["ia"]["reussi"] or \
@@ -501,7 +520,19 @@ def do12(c: Ctx):
         if set(got) != set(own) or any(abs(got[k] - own[k]) > 1e-12 for k in own):
             bad.append("π re-derived")
             break
-    return not bad, f"failed {bad}" if bad else "truncated means (published laws included), υ residuals, π per FAP-2009 code"
+    S = c.S
+    row = {"pid": "P1", "type": "Diplôme d'ingénieurs", "diplome": "all", "promo": "2021", "libelle": "x", "uai": "u",
+           "uo_lib": "y", "tx_sal_30": 90.0, "tx_stable_30": 80.0, "tx_ns_30": 5.0, "nb_sortants_30": 120.0,
+           "nb_poursuivants_30": 30.0}
+    inp = {"links": {"ecole": {"K": "P1"}}, "ins_by": {("P1", "Diplôme d'ingénieurs"): [row]}}
+    cell = S._ecole("K", {"fili": "Ecole d'Ingénieur", "titre": "Diplôme d'ingénieur Bac + 5"}, inp)
+    if cell.get("n") != 120.0 or cell.get("c") != 30.0 or abs(cell.get("e1", 0) - 77.0) > 1e-9:
+        bad.append(f"school cell {cell}")
+    q, src = D._q_pours("K", "Ecole d'Ingénieur", cell, [], {}, {}, {"Ecole d'Ingénieur": 0.9})
+    if src != "insersup" or abs(q - 30 / 150) > 1e-12:
+        bad.append(f"school q_pours {q} {src}")
+    return not bad, f"failed {bad}" if bad else ("truncated means (published laws included), υ residuals, π per FAP-2009 code, "
+                                                "the school cell's continuers")
 
 
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
@@ -538,6 +569,8 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "the law's mean printed from its location",
      'f\'<td data-label="Moyenne de la loi">{fr(loi["esperance"], 2) if "esperance" in loi else "—"}</td>\'',
      'f\'<td data-label="Moyenne de la loi">{fr(loi["moyenne"], 2)}</td>\'', {"DO9"}),
+    ("s", "school cell drops c (v31)", '("e1", "h", "promo", "n", "c", "cumul", "court", "ligne")',
+     '("e1", "h", "promo", "n", "cumul", "court", "ligne")', {"DO12"}),
     ("m", "stock sentence inverted", '{"Réussi." if st["reussi"] else "Raté : le module de l\'offre n\'est pas accepté."}',
      '{"Raté : le module de l\'offre n\'est pas accepté." if st["reussi"] else "Réussi."}', {"DO9"}),
     ("m", "T1 verdicts not escaped", '{esc(v) for v in k["t1"]["verdicts"].values()}', '{v for v in k["t1"]["verdicts"].values()}',
