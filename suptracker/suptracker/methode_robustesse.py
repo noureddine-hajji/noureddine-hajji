@@ -379,7 +379,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "deux erreurs de code des modules 3.3 et 3.4 (υ et π)"),
                      ("32", "14 décembre 2026", "docs/robustesse/preenregistrement-v32.md",
                       "2fff0efc0ea966889eed702d2d0cda7cfad9e32579b504429658708f0b311905",
-                      "la poursuite d'études des écoles (modules 3.3 et 3.4)"))
+                      "la poursuite d'études des écoles (modules 3.3 et 3.4)"),
+                     ("33", "14 décembre 2026", "docs/robustesse/preenregistrement-v33.md",
+                      "9310b3e45059bea755c5d2931e7348e0866d13d26c90f5a9f7e0828922565c7c",
+                      "l'intitulé d'un master lu sur sa dernière session (modules 3.3 et 3.4)"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1977,21 +1980,26 @@ observé pour au moins {pct(st["seuil"])} des familles, chaque année. En {an[-1
                  if tient and tient == an[:len(tient)] else "")
         out += f"""<p>{jusqu}La règle ne change pas au vu de ce résultat : une correction sera une nouvelle version, et le module
 de l'offre ne servira à aucune projection tant qu'il n'est pas accepté.</p>"""
-    if r.get("preenregistrement", {}).get("version") in ("30", "31") and DO.RESULTAT_FAUTIF.exists():
+    if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33") and DO.RESULTAT_FAUTIF.exists():
         out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige
 l'unité, et seul le critère du stock a changé.</p>"""
-    if r.get("preenregistrement", {}).get("version") in ("31", "32") and DO.RESULTAT_FAUTIF_V30.exists():
+    if r.get("preenregistrement", {}).get("version") in ("31", "32", "33") and DO.RESULTAT_FAUTIF_V30.exists():
         out += f"""<p>Le deuxième calcul, celui du pré-enregistrement 30, avait deux erreurs de code trouvées à la relecture : le bruit
 des candidatures était mesuré avec le centre de la loi de la persistance au lieu de sa moyenne, et la part de chaque famille de
 métiers ne comptait pas chaque code de métier à part égale. Il est gardé à part avec son empreinte
 (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V30)}</code>) ; le pré-enregistrement 31 corrige les deux, et seuls le bruit des
 candidatures et ces parts ont changé.</p>"""
-    if r.get("preenregistrement", {}).get("version") == "32" and DO.RESULTAT_FAUTIF_V31.exists():
+    if r.get("preenregistrement", {}).get("version") in ("32", "33") and DO.RESULTAT_FAUTIF_V31.exists():
         out += f"""<p>Le troisième calcul, celui du pré-enregistrement 31, donnait à toutes les écoles d'ingénieurs et de commerce la part
 nationale de diplômés qui poursuivent leurs études, même quand l'école publie la sienne. Il est gardé à part avec son empreinte
 (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V31)}</code>) ; le pré-enregistrement 32 corrige la lecture, et seuls cette part et
 le nombre de diplômés qui en découle ont changé.</p>"""
+    if r.get("preenregistrement", {}).get("version") == "33" and DO.RESULTAT_ARRETE_V32.exists():
+        out += f"""<p>Ce quatrième calcul s'est arrêté de lui-même : un master changeait aussi, alors que seule la poursuite d'études des
+écoles devait changer. La cause : 26 masters ont changé d'intitulé d'une année à l'autre, et le code gardait le dernier lu, dans un
+ordre qui n'était pas fixé. Il est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_ARRETE_V32)}</code>) ;
+le pré-enregistrement 33 prend l'intitulé de la session la plus récente.</p>"""
     h = r["h"]
     rl = r["rho_c"]
     lignes = []

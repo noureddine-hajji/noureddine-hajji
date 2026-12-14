@@ -94,6 +94,9 @@ EMPREINTE_FAUTIF_V30 = "bd908acae1b1bc0ad7d99b54f5b7c4d0b84f1b46c3282b90fdfc1052
 # v32: the v31 run (every school read its type's national continuation share: the socle's school cell had no `c`) kept apart
 RESULTAT_FAUTIF_V31 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif-v31.json"
 EMPREINTE_FAUTIF_V31 = "073fa840ac34feaafd61602fc3804fcdadccf090385706b7b2983f9ae32f6458"
+# v33: the v32 run stopped by its own rule (a master's title read from the last row, in no fixed order) kept apart
+RESULTAT_ARRETE_V32 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-arrete-v32.json"
+EMPREINTE_ARRETE_V32 = "45095a837d0e747305381b6a6e12d529a20271c602a3d07e063bcfe0fb700d05"
 MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"
@@ -340,6 +343,16 @@ def q_dipl_de(typ: str, licence_rate: float | None = None, but_rate: float | Non
     return Q_DIPL.get(typ, 1.0)
 
 
+def mention_recente(rows) -> dict:
+    """v33: {ifc: the title of its LATEST MonMaster session}, whatever the rows' order (26 masters change title over sessions)."""
+    best: dict = {}
+    for ifc, s, mention in rows:
+        k = int(s)
+        if ifc not in best or k > best[ifc][0] or (k == best[ifc][0] and str(mention) > str(best[ifc][1])):
+            best[ifc] = (k, mention)
+    return {ifc: m for ifc, (_k, m) in best.items()}
+
+
 def pi_formation(for_ids: list[str], metiers: dict, romes: dict, faps: dict, membres: dict) -> dict:
     """v28 5: {family: share} through the sheet's jobs (equal), their ROME codes (equal), their FAP-2009 codes (equal)."""
     out: dict = collections.defaultdict(float)
@@ -434,12 +447,10 @@ def formations(con, fams: list[dict], socle_cells: dict | None = None) -> dict:
     for mention, fid in q("SELECT mention, for_id FROM core.master_onisep WHERE for_id IS NOT NULL"):
         mm_on[mention].add(fid)
     mm = collections.defaultdict(dict)
-    mm_mention = {}
-    for s, ifc, mention, n_can, n_acc in q("SELECT session, ifc, mention, n_can, n_accept FROM core.monmaster"):
-        if ifc is None:
-            continue
+    rows_mm = [r for r in q("SELECT session, ifc, mention, n_can, n_accept FROM core.monmaster") if r[1] is not None]
+    for s, ifc, mention, n_can, n_acc in rows_mm:
         mm[ifc][int(s)] = (n_can, n_acc)
-        mm_mention[ifc] = mention
+    mm_mention = mention_recente((ifc, s, mention) for s, ifc, mention, _c, _a in rows_mm)
     for ifc in sorted(mm):
         ser = mm[ifc]
         ps = [a / c for c, a in ser.values() if c and a is not None and c > 0]
