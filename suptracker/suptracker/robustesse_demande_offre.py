@@ -83,7 +83,7 @@ BRIDGE_TOL = 0.001                            # v28 section 2: the national tota
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
-EMPREINTE_RESULTAT = "073fa840ac34feaafd61602fc3804fcdadccf090385706b7b2983f9ae32f6458"   # v31, computed once, 14 December 2026
+EMPREINTE_RESULTAT: str | None = None   # v32: set in its own commit once the result is computed
 # v29's run (14 December 2026) added « Les métiers en 2030 »'s entrants in THOUSANDS to the Dares employment in PERSONS in the
 # stock criterion: kept apart with its digest (v30), read by nothing but the method page's mention
 RESULTAT_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif.json"
@@ -91,6 +91,9 @@ EMPREINTE_FAUTIF = "7a924ae197dc896524e3d37572138b21954aa412339193ede266984e267a
 # v31: the v30 run (υ residuals at the truncated law's location, π weighted per family) kept apart, never read as the result
 RESULTAT_FAUTIF_V30 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif-v30.json"
 EMPREINTE_FAUTIF_V30 = "bd908acae1b1bc0ad7d99b54f5b7c4d0b84f1b46c3282b90fdfc1052e6cfed54"
+# v32: the v31 run (every school read its type's national continuation share: the socle's school cell had no `c`) kept apart
+RESULTAT_FAUTIF_V31 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif-v31.json"
+EMPREINTE_FAUTIF_V31 = "073fa840ac34feaafd61602fc3804fcdadccf090385706b7b2983f9ae32f6458"
 MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"

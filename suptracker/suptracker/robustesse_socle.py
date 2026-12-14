@@ -296,7 +296,8 @@ def _ecole(cod: str, f: dict, inp: dict) -> dict:
     ce = cell_e1(_ins(inp, pid, present[0], True))
     if not ce or "raison" in ce:
         return {"lien": True, "raison": (ce or {}).get("raison", "masque"), "source": "insersup"}
-    return {"lien": True, "source": "insersup", **{k: ce[k] for k in ("e1", "h", "promo", "n", "cumul", "court", "ligne")}}
+    # v32: `c` kept too (the continuers of the same row, horizon and promotion), read by modules 3.3/3.4 for q_pours (v29 3)
+    return {"lien": True, "source": "insersup", **{k: ce[k] for k in ("e1", "h", "promo", "n", "c", "cumul", "court", "ligne")}}
 
 
 # --------------------------------------------------------------------------------------------------------- coverage
