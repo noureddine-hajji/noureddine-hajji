@@ -1955,8 +1955,9 @@ Ils sont <strong>{"réussis" if c["reussis"] else "ratés"}</strong>.</p>
     st = k["stock"]
     an = sorted(st["parts"])
     out += f"""<p>Les critères qui ne projettent rien :</p><ul>
-<li>L'effet moyen de l'IA est bien nul en moyenne : écart le plus grand {fr(c["esperance_lambda"]["max_z"], 1)} erreurs de
-Monte-Carlo, pour 3 au plus. {"Réussi." if k["esperance_lambda"]["reussi"] else "Raté : le calcul est faux."}</li>
+<li>L'effet de l'IA d'une famille, comparé à la moyenne, est bien nul en moyenne : le plus grand écart vaut
+{fr(c["esperance_lambda"]["max_z"], 1)} fois son erreur de Monte-Carlo, pour 3 au plus.
+{"Réussi." if k["esperance_lambda"]["reussi"] else "Raté : le calcul est faux."}</li>
 <li>Les tests sur le passé (T1) ne sont pas ratés : {", ".join(sorted({esc(v) for v in k["t1"]["verdicts"].values()}))}.
 {"Réussi." if k["t1"]["reussi"] else "Raté."}</li>
 <li>Aucun diplômé compté deux fois. {"Réussi." if k["double_compte"]["reussi"] else "Raté."}</li>
@@ -1964,10 +1965,16 @@ Monte-Carlo, pour 3 au plus. {"Réussi." if k["esperance_lambda"]["reussi"] else
 observé pour au moins {pct(st["seuil"])} des familles, chaque année. En {an[-1]}, {pct(st["parts"][an[-1]])} des familles y sont
 (écart médian {pct(st["ecart_median_2024"])}). <strong>{"Réussi." if st["reussi"] else "Raté : le module de l'offre n'est pas accepté."}</strong></li>
 </ul>"""
+    tient = [a for a in an if st["parts"][a] >= st["seuil"]]
     if not st["reussi"]:
-        out += """<p>Ce critère ajoute chaque année les débutants publiés par « Les métiers en 2030 » et retire les départs en fin de
-carrière. Les autres sorties d'un métier (changements de métier, chômage) ne sont pas comptées : le stock refait s'éloigne de
-l'emploi observé. La règle ne change pas au vu de ce résultat : une correction sera une nouvelle version.</p>"""
+        jusqu = (f"Il tient jusqu'en {tient[-1]}, puis la part des familles à {pct(st['tolerance'])} près baisse chaque année. "
+                 if tient and tient == an[:len(tient)] else "")
+        out += f"""<p>{jusqu}La règle ne change pas au vu de ce résultat : une correction sera une nouvelle version, et le module
+de l'offre ne servira à aucune projection tant qu'il n'est pas accepté.</p>"""
+    if r.get("preenregistrement", {}).get("version") == "30" and DO.RESULTAT_FAUTIF.exists():
+        out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
+est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige
+l'unité, et seul le critère du stock a changé.</p>"""
     h = r["h"]
     rl = r["rho_c"]
     lignes = []

@@ -4857,6 +4857,25 @@ comment's first line « Monopole x Quota y Responsabilité z R = w »; any doubt
 for 18. Red team `scripts/redteam_barriere.py` (RR1-RR6: an own reading of the workbook, the frozen file and its digest, 7 hostile
 workbooks refused, the pre-registration and the register, the warehouse's Métiers 2030 families, 10 mutants).
 
+**Modules 3.3 and 3.4 coded and computed in shadow (owner, 2026-12-14: « fige le pré-enregistrement 28 et code les modules »).**
+Pre-registration v28 fixes the families and passages (81 Métiers 2030 families, the Dares FAP-2021 employment bridged to them with the
+total kept to 0.1 %, exposure `a` through ROME -> ISCO -> module 3.1, the leavers' π through Onisep sheets, the owner's compilation of
+national completion rates); v29 fixes, before the first real run, every precision left open (base year 2024, candidates panels, ρ_C
+by filière, keyed generators, prior checks, criteria, and what runs while the gate is closed). `suptracker/robustesse_demande_offre.py`
+(rm28) has three layers: loaders, draws (one generator per group, seed 2027, keyed by formation block and draw chunk), pure equations
+(Δln L, the AI shock, leavers, stock, tension change, E2, spectral radius); numpy is imported on first use (the method page reads
+`stored` only). `scripts/demande_offre_calcul.py` runs ONCE into `docs/robustesse/demande-offre-resultat.json`, its digest in its own
+commit (`EMPREINTE_RESULTAT`); `projection()` refuses while the version-2 gate is closed (v27 section 13): no 2035 figure exists.
+The first run added Métiers 2030's entrants (THOUSANDS) to the Dares employment (PERSONS) in the stock criterion: kept apart with its
+digest (`demande-offre-resultat-code-fautif.json`), v30 converts the unit, the run is redone once and differs only in the stock.
+Measured: the three prior checks pass (employment 99.98 %, AI shock 98.7 %, radius 100 %), E[Λ − Λ̄] and the T1 verdicts pass, the
+STOCK criterion fails (81 % of families within 10 % up to 2018, 31 % in 2024): module 3.4 is not accepted. ρ_C: BTS 0.97 (F 103),
+prépas −0.57 (F 108), every other filière weak, the pooled estimate 4.7 (F 12.7) outside [0, 0.99], said on the page. The tension
+LEVEL per family waits for the Dares detailed file (only its change since 2025 is computed). Method page section `demande_offre_html`.
+Red team `scripts/redteam_demande_offre.py` (DO1-DO11: the v27 unit tests, an own 2SLS for Anderson-Hsiao, keyed draws, every
+equation re-derived, the unit of the stock, the published files and digests, the gate, the page, the real run redone exactly,
+21 mutants).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

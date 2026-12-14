@@ -16,6 +16,9 @@ paths:
   - "suptracker/scripts/redteam_t4.py"
   - "suptracker/scripts/redteam_barriere.py"
   - "suptracker/tests/test_barriere.py"
+  - "suptracker/scripts/redteam_demande_offre.py"
+  - "suptracker/tests/test_demande_offre.py"
+  - "suptracker/scripts/demande_offre_calcul.py"
   - "suptracker/scripts/v16_chaine.py"
   - "suptracker/scripts/t1*.py"
   - "suptracker/scripts/t4*.py"
@@ -375,3 +378,13 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   table is FROZEN as `docs/robustesse/table-R.csv`, digest `EMPREINTE_R` (`table()` refuses another). 81 families, 55 corrected by
   the owner, R = 1 for V1Z and V2Z only (the owner: concours and posts opened are not training quotas; a rule covering part of a
   family is 0.5). A change = a new pre-registration. Shadow only. Red team `redteam_barriere.py` (RR1-RR6).
+- **Modules 3.3 and 3.4 in shadow (owner, 2026-12-14: « fige le pré-enregistrement 28 et code les modules »).**
+  `robustesse_demande_offre.py` (rm28) follows v27, v28 (families, passages, sources) and v29 (precisions frozen BEFORE the first real
+  run); numpy imported on first use (the method page reads `stored` only). `scripts/demande_offre_calcul.py` writes
+  `docs/robustesse/demande-offre-resultat.json` ONCE (refused unless v29 and v30 are registered and the faulty run is kept), digest in
+  its own commit (`EMPREINTE_RESULTAT`); estimates, prior checks and non-projecting criteria only: `projection()` refuses while the
+  version-2 gate is closed (v27 13). v30: the first run added Métiers 2030's entrants in THOUSANDS to the Dares employment in PERSONS
+  (stock criterion); kept apart (`demande-offre-resultat-code-fautif.json`, `EMPREINTE_FAUTIF`), unit converted (`MILLIERS`), rerun
+  differs only in the stock. Measured: prior checks pass, E[Λ − Λ̄] and T1 pass, the stock criterion FAILS (31 % in 2024, 80 % needed):
+  module 3.4 not accepted; a correction = a new pre-registration. Units: every Métiers 2030 count is in thousands. Red team
+  `redteam_demande_offre.py` (DO1-DO11, 21 mutants).

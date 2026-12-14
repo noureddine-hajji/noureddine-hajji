@@ -826,7 +826,7 @@ def controles_prealables(fams: list[dict], expo: dict, R: dict, poids: np.ndarra
             "ia": {"part": ia_part, "seuil": CTRL_IA[2], "bornes": [CTRL_IA[0], CTRL_IA[1]], "reussi": ok_i},
             "rayon": {"part": ray_part, "seuil": CTRL_RAYON, "reussi": ok_r},
             "reussis": bool(ok_e and ok_i and ok_r),
-            "esperance_lambda": {"max_abs_moyenne": float(np.abs(moy).max()), "max_z": float(np.max(np.abs(moy) / se_mc)),
+            "esperance_lambda": {"max_abs_moyenne": float(np.abs(moy).max()), "max_z": float(np.max(np.divide(np.abs(moy), se_mc, out=np.zeros_like(moy), where=se_mc > 0))),
                                   "reussi": bool(np.all(np.abs(moy) < 3 * se_mc))}}
 
 

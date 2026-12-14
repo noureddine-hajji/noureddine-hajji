@@ -1,0 +1,497 @@
+"""Red team of modules 3.3 and 3.4 in shadow (pre-registrations v27, v28, v29, v30; `suptracker/robustesse_demande_offre.py`).
+
+  DO1  the unit tests of v27 section 10, on the module's pure equations: ΔA = 0 gives no AI effect; R = 1 gives Λ = 0; ρ = 1 gives
+       a zero employment-weighted sum of the AI effects; a student in L3 then in a master is counted once; a very large C saturates
+       at K; a formation « sans sortie » has no leavers.
+  DO2  the adoption curve, re-derived: ΔA is 0 before 2026, its sum over 2026-2035 is D, a later middle year moves it later.
+  DO3  Anderson-Hsiao by an OWN two-stage least squares (constant in both stages, numpy lstsq): same ρ̂ and F = t², ρ recovered on
+       crafted panels; the weak-instrument rule (type → pooled with doubled sd → uniform) and the masters' pooled law.
+  DO4  draws: one generator per group = SeedSequence(2027).spawn(6), a keyed one = the nested spawn; same numbers twice; a
+       truncated normal stays in its bounds.
+  DO5  the other equations re-derived by own code on random arrays: Λ̄ weighted, Δln L, the stock loop with η × N, the tension
+       change summed from 2026, E2's window 2031-2035, the spectral radius; the prior checks fail when a crafted family's employment
+       moves too much.
+  DO6  units (v30): the stock criterion converts the entrants published in thousands into persons (a crafted steady state stays
+       exact).
+  DO7  the published files: the result's digest is `EMPREINTE_RESULTAT`, the faulty run's is `EMPREINTE_FAUTIF`, the two differ only
+       in the stock criterion and the pre-registration key; v29 and v30 are registered with their files' digests; every verdict
+       follows its parts and thresholds; `stored` refuses an altered copy.
+  DO8  the gate: no projection while `porte.franchie` is false (v27 section 13).
+  DO9  the method page: it follows the file (a verdict changed in a copy changes the sentence), escapes what it prints, names every
+       type, and its rendering imports no numpy.
+  DO10 real data: the calculation redone gives the published result exactly; every latest-campaign Parcoursup formation and every
+       MonMaster formation is there.
+  DO11 mutation test: every seeded bug is caught.
+
+Run: python scripts/redteam_demande_offre.py [--real]
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+SRC = {"d": ROOT / "suptracker" / "robustesse_demande_offre.py", "m": ROOT / "suptracker" / "methode_robustesse.py"}
+CHECKS = []
+
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+def load(key: str, src: str, extra: dict | None = None):
+    m = types.ModuleType(f"suptracker._rt_{key}")
+    m.__file__, m.__package__ = str(SRC[key]), "suptracker"
+    exec(compile(src, str(SRC[key]), "exec"), m.__dict__)
+    for k, v in (extra or {}).items():
+        setattr(m, k, v)
+    return m
+
+
+class Ctx:
+    def __init__(self, real: bool, src: dict | None = None):
+        self.real = real
+        self.src = src or {k: p.read_text(encoding="utf-8") for k, p in SRC.items()}
+        self.D = load("d", self.src["d"])
+        self._M = None
+
+    @property
+    def M(self):
+        if self._M is None:
+            self._M = load("m", self.src["m"], {"DO": self.D})
+        return self._M
+
+
+@check("DO1 the unit tests of v27 section 10 hold on the module's equations")
+def do1(c: Ctx):
+    D = c.D
+    rng = np.random.default_rng(11)
+    n, F = 300, 6
+    a, R, w = rng.normal(0, 1, F), np.array([0, .5, 1, 0, .5, 0.]), rng.uniform(1, 9, F)
+    u, lam, rho = rng.normal(0, .2, (n, F)), rng.normal(0, .15, n), rng.uniform(0, 1, n)
+    dA = D.delta_A(rng.uniform(.2, .8, n), rng.uniform(2027, 2032, n))
+    L = D.lambda_familles(lam, R, a, u)
+    Lb = D.lambda_moyen(L, w)
+    bad = []
+    if np.abs(D.choc_ia(L, Lb, rho, np.zeros_like(dA))).max() != 0:
+        bad.append("ΔA = 0")
+    if np.abs(L[:, R == 1]).max() != 0:
+        bad.append("R = 1")
+    ch1 = D.choc_ia(L, Lb, np.ones(n), dA)
+    if np.abs(np.einsum("dft,f->dt", ch1, w)).max() > 1e-12:
+        bad.append("ρ = 1")
+    # a cohort of 100 entering a licence: 60 go on to a master, all 60 graduate there; 40 leave after the licence
+    lic = float(D.sortants(None, 1.0, 100.0, 1.0, 0.6, 3))
+    mas = float(D.sortants(None, 1.0, 60.0, 1.0, 0.0, 2))
+    if abs(lic + mas - 100.0) > 1e-9:
+        bad.append(f"L3 + master {lic + mas}")
+    if float(D.sortants(50.0, 0.5, 1e9, 1.0, 0.0, 2)) != 50.0:
+        bad.append("C large not saturated at K")
+    if float(np.sum(D.sortants(50.0, 0.5, 500.0, 1.0, 0.0, None))) != 0.0:
+        bad.append("sans sortie has leavers")
+    return not bad, f"failed {bad}"
+
+
+@check("DO2 the adoption curve: 0 before 2026, sums to D, a later middle year moves it later")
+def do2(c: Ctx):
+    D = c.D
+    Dv, tm = np.array([.2, .5, .8, .8]), np.array([2027., 2029.5, 2032., 2027.])
+    dA = D.delta_A(Dv, tm)
+    ann = list(D.ANNEES)
+    own = np.zeros_like(dA)
+    Fl = lambda t, m: 1 / (1 + math.exp(-0.8 * (t - m)))   # noqa: E731
+    for i in range(len(Dv)):
+        den = Fl(2035, tm[i]) - Fl(2025, tm[i])
+        for j, t in enumerate(ann):
+            own[i, j] = 0.0 if t < 2026 else Dv[i] * (Fl(t, tm[i]) - Fl(t - 1, tm[i])) / den
+    bad = []
+    if np.abs(dA - own).max() > 1e-12:
+        bad.append("formula")
+    if np.abs(dA.sum(1) - Dv).max() > 1e-12:
+        bad.append("sum")
+    if dA[:, ann.index(2025)].any():
+        bad.append("2025")
+    late, early = D.delta_A(np.array([.5]), np.array([2032.]))[0], D.delta_A(np.array([.5]), np.array([2027.]))[0]
+    if not (np.argmax(late) > np.argmax(early)):
+        bad.append("t_m")
+    return not bad, f"failed {bad}; max gap {np.abs(dA - own).max():.2e}"
+
+
+def own_2sls(y, x, z):
+    """Two stages with a constant: x on (1, z); y on (1, x̂); F = t² of z in the first stage."""
+    n = len(y)
+    Z = np.column_stack([np.ones(n), z])
+    g, *_ = np.linalg.lstsq(Z, x, rcond=None)
+    xh = Z @ g
+    b, *_ = np.linalg.lstsq(np.column_stack([np.ones(n), xh]), y, rcond=None)
+    res = x - xh
+    s2 = res @ res / (n - 2)
+    var = s2 * np.linalg.inv(Z.T @ Z)[1, 1]
+    return float(b[1]), float(g[1] ** 2 / var)
+
+
+def panel(rng, n, rho, dev=1.5, fili="BTS"):
+    mu = rng.normal(5, 1, n)
+    x = np.zeros((n, 4))
+    x[:, 0] = mu + rng.normal(0, dev, n)
+    for t in range(1, 4):
+        x[:, t] = (1 - rho) * mu + rho * x[:, t - 1] + rng.normal(0, .2, n)
+    return [{"source": "parcoursup", "fili": fili, "C": {2022 + t: float(math.exp(min(x[i, t], 12))) for t in range(4)}}
+            for i in range(n)]
+
+
+@check("DO3 Anderson-Hsiao: own 2SLS agrees, ρ recovered, weak instruments fall back as written")
+def do3(c: Ctx):
+    D = c.D
+    rng = np.random.default_rng(5)
+    bad = []
+    for rho in (0.3, 0.6, 0.9):
+        fs = panel(rng, 6000, rho)
+        p = D.panel_ah(fs)["BTS"]
+        r_m, f_m = D._ah(D._dm(p["y"]), D._dm(p["x"]), D._dm(p["z"]))
+        r_o, f_o = own_2sls(p["y"], p["x"], p["z"])
+        if abs(r_m - r_o) > 1e-8 or abs(f_m - f_o) / f_o > 1e-6:
+            bad.append(f"ρ {rho}: module ({r_m:.6f}, {f_m:.2f}) own ({r_o:.6f}, {f_o:.2f})")
+        if abs(r_m - rho) > 0.03:
+            bad.append(f"ρ {rho} not recovered: {r_m:.3f}")
+    # a strong type, a weak type (no initial deviation): the weak one takes the pooled law, sd doubled
+    fs = panel(rng, 4000, 0.6, 1.5, "BTS") + panel(rng, 300, 0.6, 0.0, "IFSI")
+    est = D.estime_rho_c(D.panel_ah(fs), n_boot=50)
+    lb, li, lm = est["lois"]["BTS"], est["lois"]["IFSI"], est["lois"]["master"]
+    if est["par_type"]["IFSI"]["F"] >= D.F_FAIBLE:
+        bad.append("crafted weak type is not weak")
+    if lb["source"] != "type" or li["source"] != "commune" or lm["source"] != "commune":
+        bad.append(f"sources {lb['source']} {li['source']} {lm['source']}")
+    cm = est["commune"]
+    if abs(li["et"] - 2 * max(2 * cm["se"], D.RHO_C_MIN_ET)) > 1e-12 or abs(li["moyenne"] - cm["rho"]) > 1e-12:
+        bad.append("pooled law not doubled")
+    if abs(lb["et"] - max(2 * est["par_type"]["BTS"]["se"], D.RHO_C_MIN_ET)) > 1e-12:
+        bad.append("type law sd")
+    weak = D.loi_rho_c({"rho": .5, "F": 1.0, "se": .1}, {"rho": .5, "F": 2.0, "se": .1})
+    if weak["loi"] != "uniforme" or weak["bornes"] != [0.0, 0.99]:
+        bad.append("pooled weak not uniform")
+    return not bad, f"failed {bad}"
+
+
+@check("DO4 draws: generators keyed as written, reproducible, truncation in bounds")
+def do4(c: Ctx):
+    D = c.D
+    bad = []
+    kids = np.random.SeedSequence(2027).spawn(6)
+    for i, g in enumerate(D.GROUPES):
+        a = D._gen(g).random(5)
+        b = np.random.Generator(np.random.PCG64(kids[i])).random(5)
+        if not np.array_equal(a, b):
+            bad.append(f"group {g}")
+    nested = np.random.SeedSequence(2027).spawn(6)[3].spawn(3)[2].spawn(4)[3]
+    if not np.array_equal(D._gen("comportement", 2, 3).random(5), np.random.Generator(np.random.PCG64(nested)).random(5)):
+        bad.append("keyed generator")
+    t = D._tronquee(np.random.default_rng(1), 0.95, 0.5, 0.0, 0.99, 20000)
+    if t.min() < 0 or t.max() > 0.99:
+        bad.append("truncation")
+    fams = [{"code": f"F{i}", "beta_bc": 0.0, "beta_cr": 0.0, "g": 0.0, "d": 0.03} for i in range(3)]
+    expo = {"a": {f["code"]: 0.0 for f in fams}, "se": {f["code"]: 0.1 for f in fams}}
+    lois = {"BTS": {"loi": "uniforme", "bornes": [0.0, 0.99]}}
+    x1 = D.tire_familles(fams, expo, 50, 0.01, 0.02, lois, {"loi": "demi-normale"})
+    x2 = D.tire_familles(fams, expo, 50, 0.01, 0.02, lois, {"loi": "demi-normale"})
+    if any(not np.array_equal(x1[k], x2[k]) for k in x1 if k != "rho_c"):
+        bad.append("not reproducible")
+    if not np.array_equal(x1["lambda_ia"], D._gen("technologie").normal(0.0, D.LAMBDA_ET, 50)):
+        bad.append("λ_IA not first in the technology generator")
+    return not bad, f"failed {bad}"
+
+
+@check("DO5 the other equations re-derived; the prior checks can fail")
+def do5(c: Ctx):
+    D = c.D
+    rng = np.random.default_rng(9)
+    n, F = 40, 5
+    ann = list(D.ANNEES)
+    T = len(ann)
+    bad = []
+    L, w = rng.normal(0, 1, (n, F)), rng.uniform(1, 5, F)
+    if np.abs(D.lambda_moyen(L, w) - (L * w).sum(1) / w.sum()).max() > 1e-12:
+        bad.append("Λ̄")
+    g, eg, z, ch, nn = rng.normal(0, .01, F), rng.normal(0, .01, (n, F, T)), rng.normal(0, .01, (n, F)), \
+        rng.normal(0, .01, (n, F, T)), rng.normal(0, .01, (n, F, T))
+    own = g[None, :, None] + eg + z[:, :, None] + ch + nn
+    if np.abs(D.delta_ln_emploi(g, eg, z, ch, nn) - own).max() > 1e-15:
+        bad.append("Δln L")
+    N0, d = rng.uniform(100, 200, F), rng.uniform(.01, .05, F)
+    flux, eta = rng.uniform(0, 5, (n, F, 4)), rng.normal(0, .02, (n, F, 4))
+    Nm = D.stock(N0[None, :], d, flux, eta)
+    No = np.zeros((n, F, 5))
+    No[:, :, 0] = N0
+    for t in range(4):
+        No[:, :, t + 1] = No[:, :, t] * (1 - d) + flux[:, :, t] + eta[:, :, t] * No[:, :, t]
+    if np.abs(Nm - No).max() > 1e-9:
+        bad.append("stock")
+    h, dl, dn = rng.uniform(0, 2, n), rng.normal(0, .02, (n, F, T)), rng.normal(0, .02, (n, F, T))
+    ot = np.zeros((n, F, T))
+    acc = np.zeros((n, F))
+    for j, a in enumerate(ann):
+        if a >= 2026:
+            acc = acc + (dl[:, :, j] - dn[:, :, j])
+        ot[:, :, j] = h[:, None] * acc
+    if np.abs(D.variation_tension(h, dl, dn) - ot).max() > 1e-12:
+        bad.append("tension")
+    win = [j for j, a in enumerate(ann) if 2031 <= a <= 2035]
+    de = rng.normal(-0.021, 0.03, (400, F, T))   # five-year sums near ln 0.9, so a shifted window changes E2
+    if np.abs(D.e2(de) - (de[:, :, win].sum(-1) < math.log(0.9)).mean(0)).max() > 0:
+        bad.append("E2")
+    rc = rng.uniform(0, .99, (n, 3))
+    if np.abs(D.rayon_spectral(rc, d) - np.maximum(rc.max(1), (1 - d).max())).max() > 0:
+        bad.append("rayon")
+    # prior checks on crafted families: a scenario sensitivity of 0.2 a year moves the employment far beyond ±35 % in five years
+    fams = [{"code": f"F{i}", "beta_bc": (0.2 if i == 0 else 0.0), "beta_cr": 0.0, "g": 0.0, "d": 0.03} for i in range(2)]
+    expo = {"a": {f["code"]: 0.0 for f in fams}, "se": {f["code"]: 0.0 for f in fams}}
+    calm = D.controles_prealables([{**f, "beta_bc": 0.0} for f in fams], expo, {"F0": 0.0, "F1": 0.0}, np.ones(2), 0.0,
+                                  0.0, ["BTS"], n=2000)
+    loud = D.controles_prealables(fams, expo, {"F0": 0.0, "F1": 0.0}, np.ones(2), 0.0, 0.0, ["BTS"], n=2000)
+    if not calm["reussis"] or loud["reussis"] or loud["emploi"]["reussi"]:
+        bad.append(f"prior checks calm {calm['reussis']} loud {loud['reussis']}")
+    return not bad, f"failed {bad}"
+
+
+@check("DO6 units: the stock criterion converts the entrants published in thousands (v30)")
+def do6(c: Ctx):
+    D = c.D
+    # steady state in persons: N = 1,000,000, d = 0.02, entrants 220 thousand over 11 years = 20,000 a year = d × N
+    fams = [{"code": "A", "d": 0.02, "debutants": 220.0}]
+    emp = {"annees": tuple(range(2004, 2025)), "emploi": np.full((1, 21), 1_000_000.0)}
+    r = D.reconstitue_stock(fams, emp)
+    ok = r["reussi"] and r["ecart_median_2024"] < 1e-9
+    return ok, f"criterion {r['reussi']}, gap 2024 {r['ecart_median_2024']:.3g}"
+
+
+def _diff(a, b, p=""):
+    out = []
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in sorted(set(a) | set(b)):
+            out += _diff(a.get(k), b.get(k), f"{p}/{k}")
+    elif a != b:
+        out.append(p)
+    return out
+
+
+@check("DO7 the published files: digests, v29 and v30 registered, only the stock differs, verdicts follow their figures")
+def do7(c: Ctx):
+    D, M = c.D, c.M
+    bad = []
+    if not D.RESULTAT.exists() or hashlib.sha256(D.RESULTAT.read_bytes()).hexdigest() != D.EMPREINTE_RESULTAT:
+        bad.append("result digest")
+    if not D.RESULTAT_FAUTIF.exists() or hashlib.sha256(D.RESULTAT_FAUTIF.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF:
+        bad.append("faulty digest")
+    reg = {e[0]: e for e in M.PREENREGISTREMENT}
+    for v in ("29", "30"):
+        e = reg.get(v)
+        if not e or hashlib.sha256((ROOT / e[2]).read_bytes()).hexdigest() != e[3]:
+            bad.append(f"v{v} not registered")
+    r, f = json.loads(D.RESULTAT.read_text()), json.loads(D.RESULTAT_FAUTIF.read_text())
+    extra = [p for p in _diff(r, f) if not (p.startswith("/criteres/stock/") or p.startswith("/preenregistrement/"))]
+    if extra:
+        bad.append(f"differs outside the stock {extra[:3]}")
+    if r["preenregistrement"]["version"] != "30" or r.get("projection") is not None:
+        bad.append("not the v30 run, or a projection present")
+    cp = r["controles_prealables"]
+    e_ok = all(v >= cp["emploi"]["seuil"] for v in cp["emploi"]["parts"].values())
+    if e_ok != cp["emploi"]["reussi"] or (cp["ia"]["part"] >= cp["ia"]["seuil"]) != cp["ia"]["reussi"] or \
+            (cp["rayon"]["part"] >= cp["rayon"]["seuil"]) != cp["rayon"]["reussi"] or \
+            cp["reussis"] != (cp["emploi"]["reussi"] and cp["ia"]["reussi"] and cp["rayon"]["reussi"]):
+        bad.append("prior verdicts")
+    st = r["criteres"]["stock"]
+    if st["reussi"] != all(v >= st["seuil"] for v in st["parts"].values()) or sorted(st["parts"]) != [str(a) for a in range(2015, 2025)]:
+        bad.append("stock verdict")
+    if r["criteres"]["t1"]["reussi"] != all(v not in (None, "raté") for v in r["criteres"]["t1"]["verdicts"].values()):
+        bad.append("T1 verdict")
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "x.json"
+        p.write_bytes(D.RESULTAT.read_bytes().replace(b'"reussi": false', b'"reussi": true', 1))
+        try:
+            D.stored(p)
+            bad.append("an altered copy is read")
+        except ValueError:
+            pass
+    return not bad, f"failed {bad}"
+
+
+@check("DO8 the gate: no projection while the version-2 gate is closed")
+def do8(c: Ctx):
+    D = c.D
+    bad = []
+    if D.porte_ouverte():
+        return True, "the gate is open: nothing to check here (a new version decides)"
+    try:
+        D.projection()
+        bad.append("projection ran")
+    except PermissionError:
+        pass
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"wrong refusal {type(e).__name__}")
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "v16.json"
+        p.write_text(json.dumps({"porte": {"franchie": True}}))
+        if not D.porte_ouverte(p):
+            bad.append("open gate not read")
+        p.write_text(json.dumps({"porte": {"franchie": False}}))
+        if D.porte_ouverte(p):
+            bad.append("closed gate read as open")
+    return not bad, f"failed {bad}"
+
+
+def _render(c: Ctx, r: dict) -> str:
+    D = c.D
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "r.json"
+        body = json.dumps(r, ensure_ascii=False, sort_keys=True, indent=1).encode()
+        p.write_bytes(body)
+        old = (D.RESULTAT, D.EMPREINTE_RESULTAT)
+        D.RESULTAT, D.EMPREINTE_RESULTAT = p, hashlib.sha256(body).hexdigest()
+        try:
+            return c.M.demande_offre_html()
+        finally:
+            D.RESULTAT, D.EMPREINTE_RESULTAT = old
+
+
+@check("DO9 the method page follows the file, escapes, names every type, imports no numpy")
+def do9(c: Ctx):
+    bad = []
+    r = json.loads(c.D.RESULTAT.read_text())
+    h = _render(c, r)
+    if ("Raté : le module de l'offre" in h) == r["criteres"]["stock"]["reussi"]:
+        bad.append("stock sentence")
+    r2 = copy.deepcopy(r)
+    r2["criteres"]["stock"]["reussi"] = not r["criteres"]["stock"]["reussi"]
+    if ("Raté : le module de l'offre" in _render(c, r2)) == r2["criteres"]["stock"]["reussi"]:
+        bad.append("stock sentence does not follow the file")
+    r3 = copy.deepcopy(r)
+    r3["controles_prealables"]["reussis"] = not r["controles_prealables"]["reussis"]
+    word = "réussis" if r3["controles_prealables"]["reussis"] else "ratés"
+    if f"<strong>{word}</strong>" not in _render(c, r3):
+        bad.append("prior sentence does not follow the file")
+    r4 = copy.deepcopy(r)
+    r4["criteres"]["t1"]["verdicts"]["t1p-resultat.json"] = "<b>x</b>"
+    if "<b>x</b>" in _render(c, r4):
+        bad.append("T1 verdict not escaped")
+    r5 = copy.deepcopy(r)
+    r5["rho_c"]["lois"]["Inconnu"] = r5["rho_c"]["lois"]["BTS"]
+    try:
+        _render(c, r5)
+        bad.append("unknown type printed")
+    except ValueError:
+        pass
+    prog = ("import sys; sys.path.insert(0, %r); from suptracker import methode_robustesse as M; M.demande_offre_html(); "
+            "print('numpy' in sys.modules)") % str(ROOT)
+    out = subprocess.run([sys.executable, "-c", prog], capture_output=True, text=True, timeout=300)
+    if out.returncode != 0 or out.stdout.strip() != "False":
+        bad.append(f"rendering imports numpy or fails: {out.stdout.strip()} {out.stderr[-200:]}")
+    return not bad, f"failed {bad}"
+
+
+@check("DO10 real data: the calculation redone gives the published result; every formation is there")
+def do10(c: Ctx):
+    if not c.real:
+        return True, "skipped (no --real)"
+    import duckdb
+    from suptracker import config
+    D = c.D
+    con = duckdb.connect(str(config.DB_PATH), read_only=True)
+    pub = json.loads(D.RESULTAT.read_text())
+    new = json.loads(json.dumps(D.calcule(con), ensure_ascii=False, sort_keys=True, default=float))
+    gaps = [p for p in _diff(new, pub) if not p.startswith("/preenregistrement")]
+    s = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    nps = con.execute("SELECT count(DISTINCT cod_aff_form) FROM core.formation_year WHERE session = ?", [s]).fetchone()[0]
+    nmm = con.execute("SELECT count(DISTINCT ifc) FROM core.monmaster WHERE ifc IS NOT NULL").fetchone()[0]
+    n = pub["formations"]["n"]
+    ok = not gaps and n == nps + nmm
+    return ok, f"differences {gaps[:5]}; formations {n} = {nps} Parcoursup + {nmm} MonMaster"
+
+
+MUTANTS = [  # (key, name, old, new, checks expected to catch it)
+    ("d", "ΔA from 2025", "np.zeros_like(D) if a < ADOPTION_DEBUT else", "np.zeros_like(D) if a < 2025 else", {"DO2"}),
+    ("d", "Λ without (1 − R)", "* (1.0 - np.asarray(R))[None, :] *", "* np.ones_like(np.asarray(R, dtype=float))[None, :] *", {"DO1"}),
+    ("d", "reallocation (1 − ρ) dropped", "(1.0 - np.asarray(rho))[:, None] * Lbar", "np.asarray(rho)[:, None] * Lbar", {"DO1"}),
+    ("d", "Λ̄ unweighted", "return L @ w / w.sum()", "return L.mean(axis=1)", {"DO5"}),
+    ("d", "no saturation at K", "np.minimum(K, np.asarray(p) * np.asarray(C))", "(np.asarray(p) * np.asarray(C))", {"DO1"}),
+    ("d", "continuers counted as leavers", "* q_dipl * (1.0 - q_pours)", "* q_dipl", {"DO1"}),
+    ("d", "η not relative", "+ eta[..., t] * N[..., t]", "+ eta[..., t]", {"DO5"}),
+    ("d", "tension summed from 2025", "m = np.array([a >= ADOPTION_DEBUT for a in annees], dtype=float)",
+     "m = np.array([True for a in annees], dtype=float)", {"DO5"}),
+    ("d", "E2 window one year early", "m = np.array([E2_FENETRE[0] <= a <= E2_FENETRE[1] for a in annees])",
+     "m = np.array([E2_FENETRE[0] - 1 <= a <= E2_FENETRE[1] for a in annees])", {"DO5"}),
+    ("d", "F not squared", "f = (b * b * szz / s2)", "f = (b * szz / s2)", {"DO3"}),
+    ("d", "AH ratio inverted", "rho = float(z @ y) / float(z @ x)", "rho = float(z @ x) / float(z @ y)", {"DO3"}),
+    ("d", "weak type kept", 'if e is not None and e["F"] >= F_FAIBLE', "if e is not None", {"DO3"}),
+    ("d", "pooled sd not doubled", '"et": float(2 * et if double else et)', '"et": float(et)', {"DO3"}),
+    ("d", "entrants left in thousands", "* MILLIERS / 11)", "/ 11)", {"DO6"}),
+    ("d", "digest not enforced", "if EMPREINTE_RESULTAT is None or hashlib.sha256(body).hexdigest() != EMPREINTE_RESULTAT:",
+     "if EMPREINTE_RESULTAT is None:", {"DO7"}),
+    ("d", "gate removed", "    if not porte_ouverte():\n        raise PermissionError", "    if False:\n        raise PermissionError",
+     {"DO8"}),
+    ("d", "truncation ignored", "    out = rng.normal(m, e)\n    bad = (out < bas) | (out > haut)",
+     "    out = rng.normal(m, e)\n    bad = out != out", {"DO4"}),
+    ("d", "generator key reordered", "spawn_key=(GROUPES.index(groupe),) + tuple(cle)",
+     "spawn_key=tuple(cle) + (GROUPES.index(groupe),)", {"DO4"}),
+    ("d", "prior checks pass when one passes", "bool(ok_e and ok_i and ok_r)", "bool(ok_e or ok_i or ok_r)", {"DO5"}),
+    ("m", "stock sentence inverted", '{"Réussi." if st["reussi"] else "Raté : le module de l\'offre n\'est pas accepté."}',
+     '{"Raté : le module de l\'offre n\'est pas accepté." if st["reussi"] else "Réussi."}', {"DO9"}),
+    ("m", "T1 verdicts not escaped", '{esc(v) for v in k["t1"]["verdicts"].values()}', '{v for v in k["t1"]["verdicts"].values()}',
+     {"DO9"}),
+]
+
+
+def run(real: bool = False, src: dict | None = None, only: set | None = None) -> list[tuple[str, bool, str]]:
+    c = Ctx(real, src)
+    out = []
+    for fn in CHECKS:
+        tag = fn.check_name.split()[0]
+        if only and tag not in only:
+            continue
+        try:
+            ok, msg = fn(c)
+        except Exception as e:  # noqa: BLE001
+            ok, msg = False, f"crash: {type(e).__name__}: {e}"
+        out.append((fn.check_name, ok, msg))
+    return out
+
+
+@check("DO11 mutation test: every seeded bug is caught")
+def do11(c: Ctx):
+    missed = []
+    for key, name, old, new, expect in MUTANTS:
+        if c.src[key].count(old) != 1:
+            missed.append(f"{name}: anchor found {c.src[key].count(old)} times")
+            continue
+        res = run(False, {**c.src, key: c.src[key].replace(old, new)}, only=expect)
+        if all(ok for _, ok, _ in res):
+            missed.append(name)
+    return not missed, f"{len(MUTANTS) - len(missed)}/{len(MUTANTS)} caught; missed {missed}"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--real", action="store_true")
+    a = ap.parse_args()
+    res = run(a.real)
+    for name, ok, msg in res:
+        print(("PASS " if ok else "FAIL ") + name + "\n     " + msg)
+    return 0 if all(ok for _, ok, _ in res) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
