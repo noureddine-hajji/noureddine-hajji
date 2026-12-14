@@ -4901,11 +4901,25 @@ accepted; exploratory (the years were read before).
 Measured: the three prior checks pass (employment 99.98 %, AI shock 98.7 %, radius 100 %), E[Λ − Λ̄] and the T1 verdicts pass, the
 STOCK criterion fails (v39: 81 % of families within 10 % up to 2018, 43 % in 2024): module 3.4 is not accepted. ρ_C: BTS 0.97 (F 103),
 prépas −0.57 (F 108), every other filière weak, the pooled estimate 4.7 (F 12.7) outside [0, 0.99], said on the page. The tension
-LEVEL per family waits for the Dares detailed file (only its change since 2025 is computed). Method page section `demande_offre_html`.
+LEVEL per family comes from the France Travail API (pre-registration v40, below). Method page section `demande_offre_html`.
 Red team `scripts/redteam_demande_offre.py` (DO1-DO12: the v27 unit tests, an own 2SLS for Anderson-Hsiao, keyed draws, every
 equation re-derived, the unit of the stock, the published files and digests, the gate, the page, the real run redone exactly,
 v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, v33's master title, v34's zero capacity, v35's zero candidate count, v36's masked BTS row, v39's stock fed by every post to fill and its references, 34 mutants; DO10 compares floats within 1e-9 relative, the CI's numpy build
 summing in another order).
+
+**The tension level per family (pre-registration v40, owner 2026-12-14).** The Dares publishes its 2025 tension for 59 jobs only;
+the France Travail API « Marché du travail » serves the same official indicator for every ROME code (1,794 codes, 2016-2025). The
+download (`suptracker-francetravail.yml`, the owner's key as GitHub secrets only, never in the repository; at most 10 calls per
+second, 1 per second for the ROME APIs) is stored in `data/francetravail/tension_rome.csv` and frozen by its digest. Only the ROME
+codes of the official Dares tables are read: the ROME 4.0 sheets added since have no official link (the « Substitutions » API lists
+no job replacement; a link through the sheets' ISCO code or titles was measured and added nothing). A family's raw level is the
+simple mean of its codes; the line `Dares = α + β × API`, fitted on the 59 published jobs at the 228-family level, puts it on the
+Dares scale; below a rank agreement of 0.5, or with β <= 0, no level would be kept. Computed once (`scripts/tension_niveau_calcul.py`
+-> `docs/robustesse/tension-niveau.json`, digest in its own commit): agreement 0.78, R² 0.57, 77 of the 81 families; the four
+public-service families (P0Z, P1Z, P2Z, P4Z) have none, France Travail does not measure them. The v39 run is not redone. Shadow
+only: the method page (`tension_niveau_html`). Red team `scripts/redteam_tension_niveau.py` (TN1-TN8: own readers of both files, an
+own line and rank correlation with a hand case, a crafted warehouse re-derived end to end, the frozen digests, the real result
+re-derived, the page's figures, 13 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

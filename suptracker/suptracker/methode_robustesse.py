@@ -28,6 +28,7 @@ from . import robustesse_t1 as T1
 from . import robustesse_t4 as T4
 from . import robustesse_v16 as V16
 from . import robustesse_v8 as V8
+from . import robustesse_barriere as RBA
 from . import robustesse_demande_offre as DO
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
@@ -1955,6 +1956,50 @@ DO_SOURCES = {"type": "son propre calcul", "commune": "le calcul commun, écart-
               "instrument faible": "aucun calcul utilisable : loi uniforme"}
 
 
+def tension_niveau_phrase() -> str:
+    """v40: one sentence on the tension level, read from the stored file (never typed)."""
+    t = DO.stored_niveau()
+    if not t:
+        return ("Le niveau de tension de chaque famille n'est pas encore calculé : seule sa variation depuis 2025 le "
+                "sera.")
+    if not t["publie"]:
+        return ("Le niveau de tension lu dans l'API de France Travail ne suit pas assez le classement de la Dares : il "
+                "n'est pas retenu, seule la variation depuis 2025 sera calculée.")
+    return ("Le niveau de tension de chaque famille en " + str(t["annee"]) + " vient de l'API de France Travail "
+            "(pré-enregistrement 40, détail plus bas).")
+
+
+def tension_niveau_html() -> str:
+    """v40: the tension level per family, every figure read from the stored file."""
+    t = DO.stored_niveau()
+    if not t:
+        return ""
+    d = t["droite"]
+    noms = {c: v["famille"] for c, v in RBA.familles().items()}
+    sans = ", ".join(f"{esc(noms.get(c, c))} ({esc(c)})" for c in t["sans_code"])
+    accord = (f"Le classement des métiers selon l'API suit celui de la Dares avec une corrélation de rang de "
+              f"{fr(d['spearman'], 2)} sur {nb(d['n'])} métiers publiés")
+    if t["publie"]:
+        verdict = (f"{accord}, au-dessus du seuil fixé avant le calcul ({fr(t['seuil_accord'], 1)}) : le niveau est retenu.")
+        echelle = (f"<p>Les deux sources n'ont pas la même échelle. Une droite ajustée sur ces {nb(d['n'])} métiers passe de "
+                   f"l'une à l'autre : niveau = {fr(d['alpha'], 3)} + {fr(d['beta'], 2)} × valeur de l'API "
+                   f"(R² {fr(d['r2'], 2)}).</p>")
+    else:
+        verdict = f"{accord}, sous le seuil fixé avant le calcul ({fr(t['seuil_accord'], 1)}) : aucun niveau n'est retenu."
+        echelle = ""
+    vals = sorted(t["niveau"].values())
+    etendue = (f" Les niveaux vont de {fr(vals[0], 2)} à {fr(vals[-1], 2)} sur l'échelle de la Dares." if vals else "")
+    return f"""<details class="more-card"><summary>Le niveau de tension de chaque famille (pré-enregistrement 40)</summary>
+<p>La tension vient de l'indicateur principal de France Travail, servi par son API « Marché du travail » pour chaque fiche métier
+(année {t["annee"]}). Seules les fiches de la table officielle de la Dares sont lues ({nb(t["codes_lus"])} fiches) ; les fiches
+ajoutées par la réforme du répertoire (ROME 4.0) ne le sont pas : aucune table officielle ne les rattache. Le niveau d'une famille est la moyenne simple de ses
+fiches.</p>
+<p>{verdict}</p>{echelle}
+<p>{nb(len(t["niveau"]) if t["publie"] else len(t["brut"]))} familles ont un niveau.{etendue} Sans niveau : {sans}. France Travail
+ne mesure pas ces métiers de la fonction publique. Ce calcul a été fait après avoir lu les données : il reste exploratoire.</p>
+</details>"""
+
+
 def demande_offre_html() -> str:
     out = """<h3>La demande et l'offre de 2025 à 2035 (modules 3.3 et 3.4, en préparation)</h3>
 <p>Ces deux modules décrivent l'avenir de chaque famille de métiers : l'emploi (la demande) et les diplômés qui arrivent (l'offre).
@@ -2067,8 +2112,7 @@ pré-enregistrement 39 fait entrer tous les postes à pourvoir publiés. Le calc
     cm = rl["commune"]
     out += f"""<details class="more-card"><summary>Les réglages estimés</summary>
 <p>Passage de l'emploi à la tension : {fr(h["h"], 2)} (erreur type {fr(h["se"], 2)}, {nb(h["n"])} couples domaine × année,
-loi {esc(h["loi"])}). Le niveau de tension de chaque famille attend le fichier complet de la Dares : seule sa variation depuis 2025
-sera calculée.</p>
+loi {esc(h["loi"])}). {tension_niveau_phrase()}</p>
 <p>Bruit annuel de l'emploi : écart-type {fr(r["eta"]["et"], 3)}. Erreur de la croissance prévue, mesurée sur « Les métiers en 2020 » :
 {fr(r["sigma_g"]["sigma_g"], 3)} par an.</p>
 <p>Persistance des candidatures d'une année à l'autre, par type de formation. Un F sous {fr(DO.F_FAIBLE, 0)} veut dire que le
@@ -2078,6 +2122,7 @@ calcul est trop fragile. Le calcul commun donne {fr(cm["rho"], 2)} (F = {fr(cm["
 <tbody>{"".join(lignes)}</tbody></table></div>
 <p>La moyenne de la loi est celle de la loi tronquée entre 0 et 0,99. Le bruit annuel est l'écart-type de ce que la persistance
 n'explique pas, mesuré avec cette moyenne.</p></details>"""
+    out += tension_niveau_html()
     sl = [(t, v) for t, v in r["formations"]["par_type"].items() if v["tau"] is not None and v["part_sortants_sans_lien"]]
     out += f"""<p>Limites dites. Une formation sans fiche Onisep reliée n'envoie ses diplômés vers aucun métier : c'est le cas
 de {nb(sum(v["sans_lien"] for _t, v in sl))} formations qui ont une sortie. MonMaster ne publie pas de capacité, la persistance

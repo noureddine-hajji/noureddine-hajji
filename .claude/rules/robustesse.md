@@ -407,3 +407,14 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   module 3.4 not accepted; a correction = a new pre-registration. Units: every Métiers 2030 count is in thousands. Red team
   `redteam_demande_offre.py` (DO1-DO12, 34 mutants; DO10 redoes the run: floats within 1e-9 relative, `REPRO_REL`, since the CI's
   numpy build and CPU sum in another order, every other leaf exact).
+- **Tension level per family, pre-registration v40 (owner, 2026-12-14: « Oui »).** The France Travail API « Marché du travail »
+  (indicator `stat-perspective-employeur`, component PERSPECTIVE, national, 2025) downloaded by `suptracker-francetravail.yml`
+  (secrets `FRANCE_TRAVAIL_CLIENT_ID` / `_SECRET` only; at most 10 calls/s, ROME APIs 1 call/s) into
+  `data/francetravail/tension_rome.csv`, frozen by `EMPREINTE_TENSION_API`. Only the ROME codes of the official Dares tables are read
+  (ROME 4.0 sheets added since: no official link, the Substitutions API lists 0 job replacements); a family's raw level = the SIMPLE mean
+  of its codes (a code in two families counts in each); the Dares scale by an OLS line on its 59 published 2025 jobs at the 228 level
+  (a 341 code's first five characters = its parent); no level when the rank agreement < 0.5 or β <= 0. Written ONCE by
+  `scripts/tension_niveau_calcul.py` into `docs/robustesse/tension-niveau.json` (`EMPREINTE_NIVEAU`, own commit); the v39 3.3/3.4 run is
+  NOT redone. Measured: agreement 0.78, R² 0.57, 77 of 81 families; P0Z, P1Z, P2Z, P4Z without (public service, not measured by France
+  Travail), named on the method page (`tension_niveau_html`, family labels from table R). Shadow only. Red team
+  `redteam_tension_niveau.py` (TN1-TN8, 13 mutants).
