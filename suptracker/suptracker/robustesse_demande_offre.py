@@ -426,6 +426,24 @@ def stored_niveau(path: Path | None = None) -> dict | None:
     return json.loads(body)
 
 
+def niveaux_complets(t: dict | None = None) -> dict | None:
+    """v41: every family's 2025 tension level. A family v40 left without any code read gets the MEDIAN of the measured levels
+    and their standard deviation (n − 1), confidence « faible »; nothing is filled when v40 published no level."""
+    t = stored_niveau() if t is None else t
+    if not t:
+        return None
+    mesures = dict(t["niveau"]) if t["publie"] else {}
+    vals = sorted(mesures.values())
+    if len(vals) < 2:
+        return {"niveau": mesures, "imputees": {}, "mediane": None, "ecart_type": None}
+    k = len(vals)
+    med = vals[k // 2] if k % 2 else (vals[k // 2 - 1] + vals[k // 2]) / 2
+    moy = sum(vals) / k
+    et = math.sqrt(sum((v - moy) ** 2 for v in vals) / (k - 1))
+    imp = {c: {"niveau": med, "ecart_type": et, "confiance": "faible"} for c in t["sans_code"]}
+    return {"niveau": mesures | {c: med for c in imp}, "imputees": imp, "mediane": med, "ecart_type": et}
+
+
 def calibre_h(tension: dict, emploi_dom: dict, annees=tuple(range(2012, 2025))) -> dict:
     """v27 section 1: Δtension on Δln employment by domain, no constant, weighted by employment; laws of h."""
     xs, ys, ws, dom = [], [], [], []

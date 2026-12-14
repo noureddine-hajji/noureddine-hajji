@@ -15,6 +15,8 @@
       is a public-service family (P); every 341-level code's first five characters are its 228-level parent.
   TN7 the method page follows the stored figures (agreement, number of jobs, α, β, R², families with a level, each family without
       one named) and never says the level waits for the Dares file; a crafted unpublished result says no level is kept.
+  TN9 v41: a family nobody measures gets the median and the standard deviation (n − 1) of the measured levels, confidence
+      « faible », odd and even counts, nothing when v40 published no level; the page says it, the v41 digest is registered.
   TN8 mutation test: every seeded bug is caught.
 
 Run: python scripts/redteam_tension_niveau.py [--real]
@@ -361,6 +363,48 @@ def tn7(c: Ctx):
     return not miss, f"{miss or 'every figure and family on the page'}"
 
 
+def own_fill(t: dict) -> dict:
+    vals = sorted(t["niveau"].values()) if t["publie"] else []
+    if len(vals) < 2:
+        return {}
+    n = len(vals)
+    med = (vals[(n - 1) // 2] + vals[n // 2]) / 2
+    sd = math.sqrt(sum((v - sum(vals) / n) ** 2 for v in vals) / (n - 1))
+    return {c: (med, sd) for c in t["sans_code"]}
+
+
+@check("TN9 v41: a family nobody measures gets the median and the spread of the measured ones, low confidence, said")
+def tn9(c: Ctx):
+    bad = []
+    cases = [{"publie": True, "niveau": {"A": 1.0, "B": 3.0, "C": -2.0}, "sans_code": ["P"]},
+             {"publie": True, "niveau": {"A": 1.0, "B": 3.0, "C": -2.0, "D": 0.5}, "sans_code": ["P", "Q"]},
+             {"publie": False, "niveau": {}, "sans_code": ["P"]}]
+    for t in cases:
+        got, own = c.D.niveaux_complets(t), own_fill(t)
+        imp = got["imputees"]
+        if set(imp) != set(own) or any(not close(imp[k]["niveau"], own[k][0]) or not close(imp[k]["ecart_type"], own[k][1])
+                                       or imp[k]["confiance"] != "faible" for k in own):
+            bad.append(f"case {t}: {imp} vs {own}")
+        if any(got["niveau"][k] != v for k, v in t["niveau"].items()):
+            bad.append("a measured level was changed")
+    s = c.D.stored_niveau()
+    full = c.D.niveaux_complets()
+    own = own_fill(s)
+    if set(full["imputees"]) != set(s["sans_code"]) or len(full["niveau"]) != len(s["niveau"]) + len(s["sans_code"]):
+        bad.append("real: imputed families")
+    page = c.M.demande_offre_html()
+    k = next(iter(own))
+    for need in (f"médiane des familles mesurées ({c.M.fr(own[k][0], 2)})", f"({c.M.fr(own[k][1], 2)})", "pré-enregistrement 41",
+                 "non mesurée"):
+        if need not in page:
+            bad.append(f"page lacks {need!r}")
+    reg = {v[0]: v[3] for v in c.M.PREENREGISTREMENT}
+    v41 = ROOT / "docs" / "robustesse" / "preenregistrement-v41.md"
+    if hashlib.sha256(v41.read_bytes()).hexdigest() != reg.get("41"):
+        bad.append("v41 text differs from its registered digest")
+    return not bad, f"{bad or 'odd, even and unpublished cases, the real families and the page agree'}"
+
+
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("do", "another component read", 'r["composante"] == TENSION_COMPOSANTE', 'r["composante"] != "DUR_EMPL"', {"TN1"}),
     ("do", "a code twice kept", 'if r["code"] in out:\n                    raise', 'if False:\n                    raise', {"TN1"}),
@@ -381,6 +425,15 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
      "corrélation de rang de \"\n              f\"0,8", {"TN7"}),
     ("m", "families without level not named", 'sans = ", ".join(f"{esc(noms.get(c, c))} ({esc(c)})" for c in t["sans_code"])',
      'sans = "quelques familles"', {"TN7"}),
+    ("do", "median of an even count taken high", "med = vals[k // 2] if k % 2 else (vals[k // 2 - 1] + vals[k // 2]) / 2",
+     "med = vals[k // 2]", {"TN9"}),
+    ("do", "spread over n", "et = math.sqrt(sum((v - moy) ** 2 for v in vals) / (k - 1))",
+     "et = math.sqrt(sum((v - moy) ** 2 for v in vals) / k)", {"TN9"}),
+    ("do", "filled although nothing was published", "mesures = dict(t[\"niveau\"]) if t[\"publie\"] else {}",
+     "mesures = dict(t[\"niveau\"]) if t[\"publie\"] else {\"Z\": 0.0, \"Y\": 1.0}", {"TN9"}),
+    ("do", "confidence not lowered", '"confiance": "faible"}', '"confiance": "normale"}', {"TN9"}),
+    ("m", "median not said on the page", "f\"Leur confiance est faible (pré-enregistrement 41).</p>\")",
+     "f\"</p>\")", {"TN9"}),
     ("m", "unpublished result shown as kept", '    if not t["publie"]:\n        return ("Le niveau de tension lu',
      '    if False:\n        return ("Le niveau de tension lu', {"TN7"}),
 ]

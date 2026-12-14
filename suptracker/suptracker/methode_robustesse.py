@@ -1998,9 +1998,20 @@ def tension_niveau_html() -> str:
 ajoutées par la réforme du répertoire (ROME 4.0) ne le sont pas : aucune table officielle ne les rattache. Le niveau d'une famille est la moyenne simple de ses
 fiches.</p>
 <p>{verdict}</p>{echelle}
-<p>{nb(len(t["niveau"]) if t["publie"] else len(t["brut"]))} familles ont un niveau.{etendue} Sans niveau : {sans}. France Travail
-ne mesure pas ces métiers de la fonction publique. Ce calcul a été fait après avoir lu les données : il reste exploratoire.</p>
+<p>{nb(len(t["niveau"]) if t["publie"] else len(t["brut"]))} familles ont un niveau mesuré.{etendue} Sans mesure : {sans}. France
+Travail ne mesure pas ces métiers de la fonction publique, qui recrutent par concours. Ce calcul a été fait après avoir lu les
+données : il reste exploratoire.</p>{imputees_html()}
 </details>"""
+
+
+def imputees_html() -> str:
+    """v41: the families nobody measures, their median value and its spread, read from `niveaux_complets`."""
+    c = DO.niveaux_complets()
+    if not c or not c["imputees"]:
+        return ""
+    return (f"<p>Ces familles reçoivent une valeur neutre, non mesurée : la médiane des familles mesurées "
+            f"({fr(c['mediane'], 2)}). Son incertitude est l'écart-type de ces familles ({fr(c['ecart_type'], 2)}). "
+            f"Leur confiance est faible (pré-enregistrement 41).</p>")
 
 
 def demande_offre_html() -> str:

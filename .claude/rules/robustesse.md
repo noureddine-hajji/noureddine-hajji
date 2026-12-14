@@ -417,4 +417,11 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   `scripts/tension_niveau_calcul.py` into `docs/robustesse/tension-niveau.json` (`EMPREINTE_NIVEAU`, own commit); the v39 3.3/3.4 run is
   NOT redone. Measured: agreement 0.78, R² 0.57, 77 of 81 families; P0Z, P1Z, P2Z, P4Z without (public service, not measured by France
   Travail), named on the method page (`tension_niveau_html`, family labels from table R). Shadow only. Red team
-  `redteam_tension_niveau.py` (TN1-TN8, 13 mutants).
+  `redteam_tension_niveau.py` (TN1-TN9, 18 mutants).
+- **Families nobody measures, pre-registration v41 (owner, 2026-12-14: « je suis tes recommandations pour les 4 familles »).** A
+  family v40 leaves without any code read (P0Z, P1Z, P2Z, P4Z: recruitment by concours; no value in the API, the Dares or BMO 2026; a
+  Métiers 2030 imbalance proxy ranks at 0.06 with the measured levels, not used) gets the MEDIAN of the measured levels and their
+  standard deviation (n − 1) as its law, confidence « faible », computed at read time from v40's frozen file
+  (`robustesse_demande_offre.niveaux_complets`, no new result file); nothing is filled when v40 published no level. The method page
+  says « valeur neutre, non mesurée » (`imputees_html`), never a measure. Replaced only by a new pre-registration (e.g. DGAFP
+  candidates per post, if the owner uploads them). TN9.

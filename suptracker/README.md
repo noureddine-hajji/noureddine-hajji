@@ -4921,6 +4921,14 @@ only: the method page (`tension_niveau_html`). Red team `scripts/redteam_tension
 own line and rank correlation with a hand case, a crafted warehouse re-derived end to end, the frozen digests, the real result
 re-derived, the page's figures, 13 mutants).
 
+**Families nobody measures (pre-registration v41, owner 2026-12-14).** The four public-service families recruit by concours: no
+public source measures their tension (no value in the API for their sheets, none at the Dares or in BMO 2026, and an imbalance proxy
+from « Les métiers en 2030 » does not follow the measured families: rank correlation 0.06). Each gets a neutral value, never shown
+as a measure: the median of the 77 measured levels (0.48 on the Dares scale), with their standard deviation (0.78) as its
+uncertainty and a low confidence (`niveaux_complets`, computed at read time from v40's frozen file). A tension built from the
+concours (candidates per post, DGAFP) would replace it through a new pre-registration. Red team TN9 (odd, even and unpublished
+cases, the real families, the page; 18 mutants in all).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
