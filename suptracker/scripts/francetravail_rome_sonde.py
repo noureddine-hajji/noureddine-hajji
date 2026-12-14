@@ -50,12 +50,14 @@ def main(out_dir: str) -> int:
             if tok:
                 toks.append((sc, tok))
             time.sleep(INTERVALLE)
-        jeton = {sc.split()[0]: tok for sc, tok in toks}
+        jeton = {}
+        for sc, tok in toks:     # the first token of an API carries « nomenclatureRome »: without it every call is a 403
+            jeton.setdefault(sc.split()[0], (sc, tok))   # « insufficient_scope » (second run, 2026-12-14)
         for path in CHEMINS:
             sc = "api_rome-metiersv1" if path.startswith("/rome-metiers/") else "api_rome-substitutionsv1"
-            tok = jeton.get(sc)
-            if not tok:
+            if sc not in jeton:
                 continue
+            sc, tok = jeton[sc]
             for attente in ATTENTES_429 + (None,):
                 r = client.get(API + path, headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"})
                 time.sleep(INTERVALLE)
