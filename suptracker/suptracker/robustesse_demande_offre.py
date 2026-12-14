@@ -121,7 +121,7 @@ TENSION_COMPOSANTE = "PERSPECTIVE"
 TENSION_ACCORD_MIN = 0.5                      # v40 section 3: below this rank correlation (or β <= 0) no level is published
 DARES_TABLEAUX = (("Tableau 1", "FAP228", "Tension"), ("Tableau A", "Code FAP", "Tension (valeur)"))
 NIVEAU = ROOT / "docs" / "robustesse" / "tension-niveau.json"
-EMPREINTE_NIVEAU = None                       # set in its own commit once the level is computed
+EMPREINTE_NIVEAU = "e9cda23deb34ce66d9c9440c62b49c52466d2c39191f37e0a3946c0687759ad4"                       # set in its own commit once the level is computed
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
