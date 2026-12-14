@@ -126,7 +126,9 @@ def rl2(c: Ctx):
     # the first cell (the formation's name) and the action cell need no label; every other one does
     if len(cells) < 5 or len(named) < 4 or any("data-label" not in x for x in cells[1:5]):
         bad.append(("cells", cells))
-    if not re.search(r'const pbRateHead = serie === "bg" \? "Taux d\'accès" : "[^"]*estimation[^"]*";', pb):
+    # audit 8: one head (the zone's rate); a bac techno / pro row whose rate has no published source says « estimation » itself
+    if ('const pbEstim = (a) => (serie !== "bg" && !(a.taux_zone_source && zonePublie(a.taux_zone_source)) ? estimTag("", true, true) : "");' not in pb
+            or "${fmt(tauxZone(a))}\\u00a0%${pbEstim(a)}</td>" not in pb):
         bad.append("the bac techno / pro rate head does not say estimation")
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -393,7 +395,8 @@ def mutants(js: str):
     yield "RL2", "table back to plain", dict(js=_js_mut(js, 'const pbHead = `<tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}',
                                                        'const pbHead = `<tr><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}'))
     yield "RL2", "a figure cell unnamed", dict(js=_js_mut(js, '<td class="num" data-label="${pbRateHead}">', '<td class="num">'))
-    yield "RL2", "estimate unsaid", dict(js=_js_mut(js, '"Accès estimé de votre bac (estimation)"', '"Accès estimé"'))
+    yield "RL2", "estimate unsaid", dict(js=_js_mut(js, "%${pbEstim(a)}</td>", "%</td>"))
+    yield "RL2", "estimate said on a published rate", dict(js=_js_mut(js, '!(a.taux_zone_source && zonePublie(a.taux_zone_source))', "true"))
     yield "RL3", "line on every sécurité", dict(js=_js_mut(js, ' || !(f.taux_acces_ens < ZONE_RULES.securite_access)) return "";', ') return "";'))
     yield "RL3", "line with no official rate", dict(js=_js_mut(js, ' || typeof f.taux_acces_ens !== "number"', ""))
     yield "RL3", "line without a profile", dict(js=_js_mut(js, 'if (!ctx.ok || z !== "securite"', 'if (z !== "securite"'))

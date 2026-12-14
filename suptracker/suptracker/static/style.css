@@ -1475,3 +1475,9 @@ table.dp-table .dp-lib { display: block; }
 .fm-list li.fm-me { list-style: none; margin-left: -20px; padding: 6px 10px; border: var(--bw) solid var(--edge); border-radius: var(--r-sm); background: var(--select); color: var(--select-ink); }
 .fm-more { margin: 8px 0; }
 .fm-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 700; }
+
+/* audit 8 (measures): at 200 % zoom (683 x 384) the sticky tab bar and the phone bar covered 47 % of the screen: on a very low
+   screen the formation page's tab bar scrolls with the page (the phone bar stays: it is the navigation) */
+@media (max-height: 450px) {
+  .tabs { position: static; }
+}

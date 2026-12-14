@@ -37,6 +37,7 @@ import argparse
 import itertools
 import json
 import random
+import re
 import sys
 import types
 import unicodedata
@@ -931,7 +932,10 @@ def in11(c: Ctx):
     bad = []
     from urllib.parse import quote
     want_jobs = [f"#/metiers/{quote(p['metiers'][i][0], safe='')}" for i, _k in r["metiers"]]
-    want_fams = [p["familles"][f][2] for f, *_ in r["familles"]] + [p["familles"][f][2] for f, _n in r["generales"]]
+    # audit 8: the page prints a family's name in plain words (« BTS - BTSA - BTSM » -> « BTS (dont agricoles et maritimes) »,
+    # « HGG / ESH » -> « HGG ou ESH »): the red team's own rule, display only
+    shown = lambda t: re.sub(r"\s+/\s+", " ou ", re.sub(r"^BTS - BTSA - BTSM\b", "BTS (dont agricoles et maritimes)", t))  # noqa: E731
+    want_fams = [shown(p["familles"][f][2]) for f, *_ in r["familles"]] + [shown(p["familles"][f][2]) for f, _n in r["generales"]]
     for k in ("light", "dark", "phone"):
         v = m[k]
         if v["h1"] != ["Je ne sais pas quoi faire"] or v["hs"] or v["tab"] != ["home"] * len(v["tab"]) or not v["tab"]:

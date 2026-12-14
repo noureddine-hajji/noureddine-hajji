@@ -265,6 +265,14 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Only « complet » writes the `test` check (a failed plan makes it red); « rapide » answers « tests rapides ». Fixing a red PR:
   convert it to draft, push, mark it ready again (one full run on the final head). A new always-needed file goes in `BROAD` or
   `ALWAYS`. Red team `redteam_paliers.py` (TI1-TI7).
+- **Audit 8 (owner, 2026-12-14; red team `redteam_audit8.py` AU1-AU10).** Plan B prints `tauxZone` (never a row's `taux_acces_ens`,
+  the older route estimate for bac techno / pro), `zoneBadgeOf` and Mes vœux's position; the search card names a formation's own
+  reading; ONE zone summary for the shared and one-page lists (`upZonesHtml`); « sécurité solide » in the kit, parents' page and next
+  steps; a profile figure's counts are « candidats … classés assez haut ». Owner's decisions: the « aucune sécurité » alert explains
+  why for a bac without a mention (`vxSansMentionNote`, threshold unchanged); outside terminale the apprentice pay summary quotes the
+  OLDEST age column; « Compléter ma liste » reads related filières (`voeux.FILIERE_ALIAS`: Economie = Economie et gestion; a double
+  licence « A, B » whose parts are filière labels under each part; each formation in its own type; a new alias only with the owner);
+  Mes vœux shows the profile's figure FIRST, named as on the search card.
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).

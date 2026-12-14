@@ -229,6 +229,35 @@ def loin(km: float | None, f_academie: str | None, academie: str | None) -> bool
     return km is not None and km > LOIN_KM and not (academie and f_academie == academie)
 
 
+# audit 8 (owner, 2026-12-14): « Économie » and « Économie et gestion » are ONE filière for « Compléter ma liste », and a double
+# licence (« Droit, Economie »: two published filière labels joined by « , ») is read under EACH of its two disciplines. A filière's
+# keys are its label (aliased), or its two parts when every part is a filière label of its own; two filières are related when their
+# keys meet. Zones stay read in each formation's own type (stage 2); nothing else of the rule changes.
+FILIERE_ALIAS = {"Economie": "Economie et gestion"}
+
+
+def filiere_keys(fil: str, singles: set) -> set:
+    parts = [x.strip() for x in str(fil or "").split(",")]
+    if len(parts) > 1 and all(x in singles for x in parts):
+        return {FILIERE_ALIAS.get(x, x) for x in parts}
+    return {FILIERE_ALIAS.get(fil, fil)}
+
+
+def related_filieres(con, latest, fil: str) -> dict:
+    """{label: set of type keys (None = no SIES type)} of the latest campaign's filières related to `fil` (itself included)."""
+    rows = con.execute("""SELECT DISTINCT fy.fil_lib_voe_acc, r.spe_type_key FROM core.formation_year fy
+        LEFT JOIN core.taxonomy_link t USING (session, cod_aff_form) LEFT JOIN core.taxonomy_rule r USING (rule_id)
+        WHERE fy.session = ? AND fy.fil_lib_voe_acc IS NOT NULL""", [latest]).fetchall()
+    singles = {lab for lab, _ in rows if "," not in lab}
+    want = filiere_keys(fil, singles)
+    out = {}
+    for lab, tk in rows:
+        if filiere_keys(lab, singles) & want:
+            out.setdefault(lab, set()).add(tk)
+    out.setdefault(fil, set())
+    return out
+
+
 def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None, mention: str = "ab",
               academie: str | None = None, include_paid: bool = False, per_filiere: int = SUGG_PER_FILIERE,
               moyenne: float | None = None, pool: bool = False) -> dict:
@@ -251,14 +280,23 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
     hidden = 0
     for (tk, fil), mine in groups.items():
         # R9: a formation with no SIES type is completed from the untyped formations of its own filière
-        only = J.untyped_codes(con, [fil]) if tk == J.SANS_TYPE else None
-        rows = J.stage2(con, dkey, mention, tk, academie, serie=serie, moyenne=moyenne, only=only)["formations"]
+        # audit 8: plus the related filières (FILIERE_ALIAS, double licences), each read in its own type
+        rel = related_filieres(con, ev["session"], fil)
+        reads = {tk}
+        for lab, tks in rel.items():
+            reads |= {x or J.SANS_TYPE for x in tks}
+        rows, seen = [], set()
+        for t in sorted(reads, key=lambda x: (x != tk, str(x))):
+            only = J.untyped_codes(con, sorted(rel)) if t == J.SANS_TYPE else None
+            for f in J.stage2(con, dkey, mention, t, academie, serie=serie, moyenne=moyenne, only=only)["formations"]:
+                if f["cod_aff_form"] not in seen:
+                    seen.add(f["cod_aff_form"]); rows.append(f)
         by_cod = {f["cod_aff_form"]: f for f in rows}
         targets = [by_cod[c] for c in mine if c in by_cod]
         if pool:
             cands = []
             for f in rows:
-                if (f["filiere"] != fil or f["cod_aff_form"] in listed or any(PB.same_pool(t, f) for t in targets)
+                if (f["filiere"] not in rel or f["cod_aff_form"] in listed or any(PB.same_pool(t, f) for t in targets)
                         or f["lec"]["ferme"] or f.get("rate_fragile") or f.get("small_cohort") or f.get("taux_acces_ens") is None):
                     continue
                 kms = [PB.haversine_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in targets]
@@ -269,7 +307,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
             continue
         pool_ = []
         for f in rows:
-            if f["filiere"] != fil or f["cod_aff_form"] in listed or not PB.usable(f):
+            if f["filiere"] not in rel or f["cod_aff_form"] in listed or not PB.usable(f):
                 continue
             if f["zone"] != "securite" or f["uncertain"]:
                 continue

@@ -140,7 +140,7 @@ def al1(c: Ctx):
 CARD_ANCHORS = (
     '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}\n    '
     '${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}',
-    'reo: isReo(store.get("profile", null)), fold: narrow() };',
+    'reo: isReo(store.get("profile", null)), fold: narrow(),',
     # owner, 2026-12-13 (option A): the admits' position is the card's second bubble, beside the profile's figure (no longer folded)
     '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span> <strong class="cpos-v">${nbspPct(cartePosFigure(pos, true, ctx.serie))}</strong>',
     'const pos = ctx.reo ? "" : cartePosLine(f, ctx);',
@@ -245,7 +245,7 @@ def vx_cases(js: str):
 @check("AL4 Mes vœux: alerts never folded and first, 2+ remarks folded counted, each once; tiles open; places in the name block")
 def al4(c: Ctx):
     bad = missing(c.js, VX_ANCHORS)
-    pre = "const ZONE_RULES = new Proxy({}, { get: () => 10 });\n" + helper_lines(c.js, ("const esc = ", "const fmt = ")) + "\n" + top(c.js, "VX_MSG") + "\n" + top(c.js, "vxMessages")
+    pre = "const ZONE_RULES = new Proxy({}, { get: () => 10 });\n" + helper_lines(c.js, ("const esc = ", "const fmt = ")) + "\n" + top(c.js, "VX_MSG") + "\n" + "const vxSansMentionNote = () => '';  // audit 8: the no-mention note (redteam_audit8 AU9)\n" + top(c.js, "vxMessages")
     lists = vx_cases(c.js)
     got = node(VX_PROG % pre, [[L, p] for L in lists for p in (False, True)])
     for n, L in enumerate(lists):

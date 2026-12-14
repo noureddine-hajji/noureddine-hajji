@@ -490,7 +490,7 @@ JS_MUTANTS = [
     ("profile prompt kept outside terminale", "  if (ctx.reo) {\n    if (f.reo === undefined)", "  if (false) {\n    if (f.reo === undefined)"),
     ("no loading line", "if (f.reo === undefined) return { k: \"Accès estimé hors terminale\", v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };",
      "if (f.reo === undefined) return { k: \"Accès estimé hors terminale\", v: '<span class=\"muted\">…</span>', src: \"\", wait: true };"),
-    ("status not read", 'reo: isReo(store.get("profile", null)), fold: narrow() };', "reo: false, fold: narrow() };"),
+    ("status not read", 'reo: isReo(store.get("profile", null)), fold: narrow(),', "reo: false, fold: narrow(),"),
     ("loading forever when the details fail", " if (f.reo === undefined) f.reo = false; });", " });"),
     ("a failed load shown as loading", "    if (f.reo === false) return { k: \"Accès estimé hors terminale\", v: \"—\"",
      "    if (f.reo === 1) return { k: \"Accès estimé hors terminale\", v: \"—\""),

@@ -156,7 +156,7 @@ def bb2(c: Ctx):
     o = node(band_prog(c.js))
     if o["duo"] != [False, False, False, False, True, True]:
         bad.append(("accesDuo", o["duo"]))
-    bg = o["bg"]
+    bg = o["bg"].replace("\xa0", " ")                    # audit 8: the percent sign is held to its number by a nbsp
     i_prof, i_off, i_pos, i_nc = (bg.find("Pour votre profil"), bg.find("Taux d'accès officiel 2025 : 76 %"), bg.find('id="sum-pos"'),
                                   bg.find("pas vos chances d'admission"))
     if "sum-duo" not in bg or not (0 <= i_prof < i_off < i_pos < i_nc):
