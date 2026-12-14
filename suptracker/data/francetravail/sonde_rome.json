@@ -1,5 +1,5 @@
 {
- "date": "2026-12-14T20:52Z",
+ "date": "2026-12-14T20:53Z",
  "jetons": [
   {
    "scope": "api_rome-metiersv1 nomenclatureRome",
@@ -35,21 +35,190 @@
  "chemins": {
   "/rome-metiers/v1/metiers/metier/A1102": [
    {
-    "status": 403,
-    "texte": "",
-    "scope": "api_rome-metiersv1",
+    "status": 200,
+    "champs": [
+     "accesEmploi",
+     "appellations",
+     "centresInterets",
+     "centresInteretsLies",
+     "code",
+     "competencesMobilisees",
+     "competencesMobiliseesEmergentes",
+     "competencesMobiliseesPrincipales",
+     "contextesTravail",
+     "definition",
+     "divisionsNaf",
+     "domaineProfessionnel",
+     "formacodes",
+     "libelle",
+     "obsolete",
+     "riasecMajeur",
+     "secteursActivites",
+     "secteursActivitesLies",
+     "themes",
+     "transitionEcologique",
+     "transitionEcologiqueDetaillee"
+    ],
+    "nb": 13,
+    "exemples": [
+     {
+      "classification": "SYNONYME",
+      "code": "517967",
+      "competencesCles": [
+       {
+        "competence": {
+         "type": "MACRO-SAVOIR-FAIRE",
+         "code": "300297",
+         "codeOgr": "300297",
+         "libelle": "Aménager, entretenir un espace naturel, une forêt"
+        },
+        "frequence": 100
+       },
+       {
+        "competence": {
+         "type": "MACRO-SAVOIR-FAIRE",
+         "code": "300152",
+         "codeOgr": "300152",
+         "libelle": "Préparer du matériel en prévision d'un travail"
+        },
+        "frequence": 99
+       },
+       {
+        "competence": {
+         "type": "SAVOIR",
+         "code": "107058",
+         "codeOgr": "107058",
+         "libelle": "Véhicules agricoles, forestiers"
+        },
+        "frequence": 94
+       }
+      ],
+      "libelle": "Chauffeur d'abatteuse / Chauffeuse d'abatteuse",
+      "libelleCourt": "Chauffeur d'abatteuse / Chauffeuse d'abatteuse",
+      "transitionEcologique": true,
+      "transitionEcologiqueDetaillee": "EMPLOI_STRATEGIQUE"
+     },
+     {
+      "classification": "SYNONYME",
+      "code": "13887",
+      "competencesCles": [
+       {
+        "competence": {
+         "type": "SAVOIR",
+         "code": "100017",
+         "codeOgr": "100017",
+         "libelle": "Règles de sécurité"
+        },
+        "frequence": 72
+       },
+       {
+        "competence": {
+         "type": "SAVOIR",
+         "code": "107058",
+         "codeOgr": "107058",
+         "libelle": "Véhicules agricoles, forestiers"
+        },
+        "frequence": 100
+       },
+       {
+        "competence": {
+         "type": "MACRO-SAVOIR-FAIRE",
+         "code": "300152",
+         "codeOgr": "300152",
+         "libelle": "Préparer du matériel en prévision d'un travail"
+        },
+        "frequence": 86
+       }
+      ],
+      "libelle": "Débardeur forestier / Débardeuse forestière",
+      "libelleCourt": "Débardeur forestier / Débardeuse forestière",
+      "transitionEcologique": true,
+      "transitionEcologiqueDetaillee": "EMPLOI_STRATEGIQUE"
+     },
+     {
+      "classification": "SYNONYME",
+      "code": "404027",
+      "competencesCles": [
+       {
+        "competence": {
+         "type": "MACRO-SAVOIR-FAIRE",
+         "code": "300152",
+         "codeOgr": "300152",
+         "libelle": "Préparer du matériel en prévision d'un travail"
+        },
+        "frequence": 100
+       },
+       {
+        "competence": {
+         "type": "MACRO-SAVOIR-FAIRE",
+         "code": "300264",
+         "codeOgr": "300264",
+         "libelle": "Manipuler un engin de manutention ou de chantier"
+        },
+        "frequence": 95
+       },
+       {
+        "competence": {
+         "type": "COMPETENCE-DETAILLEE",
+         "code": "107141",
+         "codeOgr": "107141",
+         "libelle": "Entretenir les mécanismes d'un engin motorisé"
+        },
+        "frequence": 89
+       },
+       {
+        "competence": {
+         "type": "COMPETENCE-DETAILLEE",
+         "code": "402131",
+         "codeOgr": "402131",
+         "libelle": "Assurer la maintenance préventive de base des équipements"
+        },
+        "frequence": 95
+       },
+       {
+        "competence": {
+         "type": "SAVOIR",
+         "code": "107058",
+         "codeOgr": "107058",
+         "libelle": "Véhicules agricoles, forestiers"
+        },
+        "frequence": 94
+       }
+      ],
+      "libelle": "Conducteur / Conductrice de tracteur forestier",
+      "libelleCourt": "Conducteur / Conductrice de tracteur forestier",
+      "transitionEcologique": true,
+      "transitionEcologiqueDetaillee": "EMPLOI_STRATEGIQUE"
+     }
+    ],
+    "scope": "api_rome-metiersv1 nomenclatureRome",
     "en_tetes": {
-     "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
+     "content-type": "application/json"
     }
    }
   ],
   "/rome-metiers/v1/metiers/domaine-professionnel": [
    {
-    "status": 403,
-    "texte": "",
-    "scope": "api_rome-metiersv1",
+    "status": 200,
+    "champs": "liste",
+    "nb": 110,
+    "exemples": [
+     {
+      "code": "A11",
+      "libelle": "Engins agricoles et forestiers"
+     },
+     {
+      "code": "A12",
+      "libelle": "Espaces naturels et espaces verts"
+     },
+     {
+      "code": "A13",
+      "libelle": "Etudes et assistance technique"
+     }
+    ],
+    "scope": "api_rome-metiersv1 nomenclatureRome",
     "en_tetes": {
-     "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
+     "content-type": "application/json"
     }
    }
   ],
@@ -57,7 +226,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -67,7 +236,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -77,7 +246,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -87,7 +256,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -97,7 +266,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -107,7 +276,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -117,7 +286,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -127,7 +296,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -137,7 +306,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -147,7 +316,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -157,7 +326,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -167,7 +336,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -177,7 +346,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -187,7 +356,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -197,7 +366,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -207,7 +376,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -217,7 +386,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -227,7 +396,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -237,7 +406,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -247,7 +416,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -257,7 +426,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -267,7 +436,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
@@ -277,7 +446,7 @@
    {
     "status": 403,
     "texte": "",
-    "scope": "api_rome-substitutionsv1",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
     "en_tetes": {
      "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
     }
