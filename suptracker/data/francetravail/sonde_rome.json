@@ -1,5 +1,5 @@
 {
- "date": "2026-12-14T20:55Z",
+ "date": "2026-12-14T21:16Z",
  "jetons": [
   {
    "scope": "api_rome-metiersv1 nomenclatureRome",
@@ -39,7 +39,7 @@
   }
  ],
  "chemins": {
-  "/rome-substitutions/v1/substitutions": [
+  "/rome-substitutions/v1/substitution/METIER": [
    {
     "status": 403,
     "texte": "",
@@ -49,7 +49,7 @@
     }
    }
   ],
-  "/rome-substitutions/v1/substitutions/metier": [
+  "/rome-substitutions/v1/substitution/APPELLATION": [
    {
     "status": 403,
     "texte": "",
@@ -59,7 +59,17 @@
     }
    }
   ],
-  "/rome-substitutions/v1/substitutions/appellation": [
+  "/rome-substitutions/v1/substitution/COMPETENCE": [
+   {
+    "status": 403,
+    "texte": "",
+    "scope": "api_rome-substitutionsv1 nomenclatureRome",
+    "en_tetes": {
+     "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
+    }
+   }
+  ],
+  "/rome-substitutions/v1/substitution/CONTEXTE-TRAVAIL": [
    {
     "status": 403,
     "texte": "",
