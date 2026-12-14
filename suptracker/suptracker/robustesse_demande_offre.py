@@ -112,6 +112,16 @@ EMPREINTE_V37 = "a5a8a45238908dc1b5adaf88fe14510e657d64af28a6998eeae1871f03e8126
 MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"
+# v40: each family's 2025 tension level from the France Travail API « Marché du travail » (indicator stat-perspective-employeur,
+# component PERSPECTIVE, national), the file downloaded on 14 December 2026 and frozen by its digest; computed ONCE into NIVEAU
+TENSION_API = ROOT / "data" / "francetravail" / "tension_rome.csv"
+EMPREINTE_TENSION_API = "17e426029b03cb06b919ff3eb04db88288cbe12cd726a4ba62322796aa80e3e5"
+TENSION_ANNEE = 2025
+TENSION_COMPOSANTE = "PERSPECTIVE"
+TENSION_ACCORD_MIN = 0.5                      # v40 section 3: below this rank correlation (or β <= 0) no level is published
+DARES_TABLEAUX = (("Tableau 1", "FAP228", "Tension"), ("Tableau A", "Code FAP", "Tension (valeur)"))
+NIVEAU = ROOT / "docs" / "robustesse" / "tension-niveau.json"
+EMPREINTE_NIVEAU = None                       # set in its own commit once the level is computed
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
@@ -276,6 +286,144 @@ def domaines_tension(path: Path | None = None) -> dict:
         if all(isinstance(v, (int, float)) for v in vals):
             out[str(r[0]).strip()] = dict(zip(annees, (float(v) for v in vals)))
     return out
+
+
+def tension_api(path: Path | None = None, annee: int = TENSION_ANNEE) -> dict:
+    """v40 section 1: {ROME code: the API's tension indicator of `annee`}; a file whose digest is not the frozen one stops."""
+    import csv
+    p = path or TENSION_API
+    if not p.exists():
+        raise DonneeManquante("tension de l'API France Travail absente")
+    if path is None and hashlib.sha256(p.read_bytes()).hexdigest() != EMPREINTE_TENSION_API:
+        raise DonneeManquante("tension de l'API France Travail : fichier différent de celui du pré-enregistrement 40")
+    out = {}
+    with open(p, newline="", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            if (r["type_activite"] == "ROME" and r["composante"] == TENSION_COMPOSANTE and r["annee"] == str(annee)
+                    and (r["valeur"] or "").strip() != ""):
+                if r["code"] in out:
+                    raise DonneeManquante(f"tension de l'API : code {r['code']} en double")
+                out[r["code"]] = float(r["valeur"])
+    return out
+
+
+def tension_dares(path: Path | None = None) -> dict:
+    """v40 section 3: {FAP-2021 228-level code: tension} of the jobs the Dares publishes for 2025 (tables 1 and A)."""
+    import openpyxl
+    p = path or SOURCES / TENSIONS
+    if not p.exists():
+        raise DonneeManquante("publication de la Dares sur les tensions absente")
+    wb = openpyxl.load_workbook(p, read_only=True, data_only=True)
+    out = {}
+    for feuille, col_code, col_val in DARES_TABLEAUX:
+        ic = iv = None
+        for r in wb[feuille].iter_rows(values_only=True):
+            if ic is None:
+                cells = [str(v).strip() if v is not None else "" for v in r]
+                if col_code in cells and col_val in cells:
+                    ic, iv = cells.index(col_code), cells.index(col_val)
+                continue
+            code, val = r[ic] if ic < len(r) else None, r[iv] if iv < len(r) else None
+            if code is None or val is None or str(code).strip() == "":
+                continue
+            try:
+                v = float(val)
+            except (TypeError, ValueError):
+                continue
+            code = str(code).strip()
+            if code in out and abs(out[code] - v) > 1e-9:
+                raise DonneeManquante(f"publication de la Dares : {code} a deux tensions")
+            out[code] = v
+        if ic is None:
+            raise DonneeManquante(f"publication de la Dares : colonnes de {feuille} introuvables")
+    return out
+
+
+def _rangs_moyens(v: list[float]) -> list[float]:
+    o = sorted(range(len(v)), key=lambda i: v[i])
+    r = [0.0] * len(v)
+    i = 0
+    while i < len(o):
+        j = i
+        while j + 1 < len(o) and v[o[j + 1]] == v[o[i]]:
+            j += 1
+        for k in o[i:j + 1]:
+            r[k] = (i + j) / 2
+        i = j + 1
+    return r
+
+
+def _pearson(x: list[float], y: list[float]) -> float:
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    sxy = sum((a - mx) * (b - my) for a, b in zip(x, y))
+    sx = math.sqrt(sum((a - mx) ** 2 for a in x))
+    sy = math.sqrt(sum((b - my) ** 2 for b in y))
+    return sxy / (sx * sy)
+
+
+def droite_dares(api_fap: dict, dares: dict) -> dict:
+    """v40 section 3: y = α + β x by ordinary least squares on the published jobs both have; R², rank correlation."""
+    codes = sorted(set(api_fap) & set(dares))
+    if len(codes) < 3:
+        raise DonneeManquante("échelle de la Dares : trop peu de métiers publiés retrouvés")
+    x, y = [api_fap[c] for c in codes], [dares[c] for c in codes]
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    sxx = sum((a - mx) ** 2 for a in x)
+    beta = sum((a - mx) * (b - my) for a, b in zip(x, y)) / sxx
+    alpha = my - beta * mx
+    res = sum((b - alpha - beta * a) ** 2 for a, b in zip(x, y))
+    tot = sum((b - my) ** 2 for b in y)
+    rho = _pearson(_rangs_moyens(x), _rangs_moyens(y))
+    return {"alpha": alpha, "beta": beta, "r2": 1 - res / tot, "spearman": rho, "n": len(codes),
+            "n_publies": len(dares), "absents": sorted(set(dares) - set(api_fap))}
+
+
+def niveaux_tension(con, fams: list[dict], api: dict | None = None, dares: dict | None = None) -> dict:
+    """v40 sections 2-3: each family's raw level = simple mean of its ROME codes' API values (codes of the official Dares
+    ROME -> FAP-2009 table only), put on the Dares scale by the line fitted on the Dares' published jobs."""
+    api = tension_api() if api is None else api
+    dares = tension_dares() if dares is None else dares
+    mem = membre_de(fams)
+    rome_fam = collections.defaultdict(set)
+    for rome, fap in con.execute("SELECT DISTINCT rome, fap2009 FROM core.nomen_rome_fap2009").fetchall():
+        f = famille_de(fap, mem)
+        if f:
+            rome_fam[f].add(rome)
+    lus = {r for (r,) in con.execute("SELECT DISTINCT rome FROM core.nomen_rome_fap2009").fetchall()}
+    fap_rome = collections.defaultdict(set)
+    for rome, fap in con.execute("SELECT DISTINCT rome, fap341 FROM core.nomen_rome_fap2021").fetchall():
+        if fap:
+            fap_rome[fap[:5]].add(rome)
+    api_fap = {}
+    for j, romes in fap_rome.items():
+        v = [api[r] for r in sorted(romes) if r in api]
+        if v:
+            api_fap[j] = sum(v) / len(v)
+    d = droite_dares(api_fap, dares)
+    publie = d["spearman"] >= TENSION_ACCORD_MIN and d["beta"] > 0
+    brut, n_codes, sans = {}, {}, []
+    for f in fams:
+        v = [api[r] for r in sorted(rome_fam.get(f["code"], ())) if r in api]
+        if not v:
+            sans.append(f["code"])
+            continue
+        brut[f["code"]] = sum(v) / len(v)
+        n_codes[f["code"]] = len(v)
+    niveau = {c: d["alpha"] + d["beta"] * b for c, b in brut.items()} if publie else {}
+    return {"annee": TENSION_ANNEE, "composante": TENSION_COMPOSANTE, "codes_lus": len(lus & set(api)),
+            "codes_api": len(api), "droite": d, "publie": publie, "seuil_accord": TENSION_ACCORD_MIN,
+            "brut": brut, "niveau": niveau, "n_codes": n_codes, "sans_code": sans}
+
+
+def stored_niveau(path: Path | None = None) -> dict | None:
+    """v40: the published tension levels; None when absent; a file whose digest is not `EMPREINTE_NIVEAU` raises."""
+    p = path or NIVEAU
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_NIVEAU is None or hashlib.sha256(body).hexdigest() != EMPREINTE_NIVEAU:
+        raise ValueError("niveau de tension : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
 
 
 def calibre_h(tension: dict, emploi_dom: dict, annees=tuple(range(2012, 2025))) -> dict:
