@@ -23,9 +23,8 @@ SCOPES = ("api_rome-metiersv1 nomenclatureRome", "api_rome-metiersv1",
 _SUBST = ("substitutions", "substitution")
 _ENTITES = ("", "/metier", "/metiers", "/appellation", "/appellations", "/competence", "/contexte-travail", "/savoir",
             "/entite", "/entites")
-CHEMINS = ("/rome-metiers/v1/metiers/metier/A1102", "/rome-metiers/v1/metiers/domaine-professionnel") + tuple(
-    f"/rome-substitutions/v1/{r}{e}" for r in _SUBST for e in _ENTITES) + (
-    "/rome-substitutions/v1/metier", "/rome-substitutions/v1/appellation", "/rome-substitutions/v1/metiers/metier")
+CHEMINS = ("/rome-substitutions/v1/substitutions", "/rome-substitutions/v1/substitutions/metier",
+           "/rome-substitutions/v1/substitutions/appellation")
 # Second run (owner 2026-12-14): the first one met a 429 on its 8th call, and every later call answered 403, even a path
 # that answered 200 before: the ROME 4.0 APIs allow fewer calls per second than « Marché du travail ». One call every
 # 1.2 s, a 429 waits then retries, and each path is asked with the token of its own API only.

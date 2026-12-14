@@ -91,7 +91,12 @@ def token(client, cid: str, secret: str, scopes=SCOPES) -> tuple[str | None, lis
             err = r.json().get("error")
         except ValueError:
             pass
-        log.append({"scope": scope, "status": r.status_code, "error": err})
+        accorde = None
+        try:
+            accorde = r.json().get("scope")     # the scopes the server really granted (no secret in it)
+        except ValueError:
+            pass
+        log.append({"scope": scope, "status": r.status_code, "error": err, "accorde": accorde})
         if r.status_code == 200:
             return r.json().get("access_token"), log
     return None, log
