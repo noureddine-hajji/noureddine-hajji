@@ -276,7 +276,7 @@ const out = IN.rows.map(([v, prof, reo]) => ({ top: upJuryTop(v), fig: upFig(v, 
 process.stdout.write(JSON.stringify(out));
 """
 FIG_NAMES = ("esc", "fmt", "isNum", "pct1", "ZERO_RARE", "ESTIM_DEF", "estimTag", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "rpLabel", "dblParts", "dblFigure",
-             "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zeroPublieTxt", "voieFigure", "vxVoieFigure", "reoWhy", "reoParts", "reoCell", "upJuryTop", "upFig", "upOfficiel")
+             "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zeroPublieTxt", "voieFigure", "zoneRatePick", "vxVoieFigure", "reoWhy", "reoShare", "reoParts", "reoCell", "upJuryTop", "upFig", "upOfficiel")
 
 
 def lead(html: str) -> str:
@@ -326,10 +326,10 @@ def fig_problems(c: Ctx) -> list[str]:
             bad.append(f"case {i}: official rate {o['off']!r} != {want!r} (where the route puts it)")
         if lead(o["fig"]) != lead(o["mv"]):
             bad.append(f"case {i}: {lead(o['fig'])!r} != Mes vœux {lead(o['mv'])!r}")
-        # Codex, PR #220: the bac général route figure under the « Vos deux spécialités » head is NAMED, estimate or not
-        if prof.get("serie") == "bg" and not reo and v.get("route") and not any(v.get(k) for k in ("rapport", "semblable", "fiche", "rapport_bac", "bg_table")) \
-                and "votre bac général" not in text(o["fig"]):
-            bad.append(f"case {i}: the whole-bac figure is not named « votre bac général »: {text(o['fig'])!r}")
+        # audit 8 third pass (owner, D1): with no published figure for the pair or the bac, the official rate, NAMED official
+        if prof.get("serie") == "bg" and not reo and v.get("status") == "ok" and not any(v.get(k) for k in ("rapport", "fiche", "rapport_bac")) \
+                and "taux officiel" not in text(o["fig"]):
+            bad.append(f"case {i}: the official rate is not named official: {text(o['fig'])!r}")
         est_mv, est_up = "estimation" in text(o["mv"]), "estimation" in text(o["fig"])
         if est_mv != est_up:
             bad.append(f"case {i}: estimation label {est_up} != Mes vœux {est_mv}")
@@ -414,9 +414,9 @@ def mutants():
          "return w.filter(([, x]) => x === m).slice(0, 1).map(([t]) => esc(t)).join(\", \")", "UP3"),
         ("reo official rate read at the top level", "js", "  if (reo) return v.reorientation ? v.reorientation.taux_acces_ens : null;", "  if (reo) return v.taux_acces_ens;", "UP3"),
         ("estimate unlabelled", "js", "  return `${pct1(v.taux_acces_ens)}${tag(\"estimation\")}`;\n}", "  return `${pct1(v.taux_acces_ens)}`;\n}", "UP3"),
-        ("the route figure not named", "js", '<div class="muted small">votre bac général</div>`   // Codex', '`   // Codex', "UP3"),
-        ("semblable read as published", "js", "`${p.v}${tag(p.kind, p.source === \"fiche\" ? \"tout le bac · fiche Parcoursup\"",
-         "`${p.v}${tag(\"publie\", p.source === \"fiche\" ? \"tout le bac · fiche Parcoursup\"", "UP3"),
+        ("the official rate not named", "js", '<div class="muted small">taux officiel, tous candidats</div>`   // Codex', '`   // Codex', "UP3"),
+        ("the route's estimate read as published (bac techno)", "js", "return `${pct1(v.taux_acces_ens)}${tag(\"estimation\")}`;",
+         "return `${pct1(v.taux_acces_ens)}${tag(\"publie\", \"rapport public\")}`;", "UP3"),
         ("default profile", "js", 'const ids = voeux.get(), raw = store.get("profile", null);', 'const ids = voeux.get(), raw = store.get("profile", { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab" });', "UP4"),
         ("average printed at once", "js", "pour : <span id=\"up-who\">${who(false)}</span>", "pour : <span id=\"up-who\">${who(true)}</span>", "UP4"),
         ("QR carries the profile", "js", "shareLink(ids, pb && pb.checked ? prof : reo ? prof : null)", "shareLink(ids, prof)", "UP4"),

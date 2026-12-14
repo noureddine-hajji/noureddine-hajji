@@ -1489,3 +1489,5 @@ table.dp-table .dp-lib { display: block; }
 @media (max-height: 450px) {
   .tabs { position: static; }
 }
+/* audit 8, third pass: a long word or link on the project page never widens a 320 px phone */
+.projet, .projet li, .projet a { overflow-wrap: anywhere; }

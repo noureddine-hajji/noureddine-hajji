@@ -1051,7 +1051,7 @@ def voie_ok(js: str, con, rapports_src):
         bad.append(("voieYears", o["voieYears"], want))
     if o["voieVals"] != [40, 35, 25.0, None] or o["voieMarks"] != [None, None, "pub", None]:
         bad.append(("card values", o["voieVals"], o["voieMarks"]))
-    if "carré : ligne de votre bac" not in o["voie"] or "rare, pas fermée" not in o["voie"]:
+    if "carré : chiffre de votre bac" not in o["voie"] or "rare, pas fermée" not in o["voie"]:
         bad.append("key or « rare »")
     n = 0
     if con is not None:

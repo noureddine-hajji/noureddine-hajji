@@ -139,7 +139,9 @@ def payload(con, cod: str, session: int) -> dict:
     from suptracker import carte as CA
     latest = cur.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     return {"doublettes": DB.for_formation(cur, cod, session), "rapport": RP.for_formation(cur, cod, session),
-            "semblables": SB.for_formation(cur, cod, session), "record": {"cod_aff_form": cod, "session": session},
+            "semblables": SB.for_formation(cur, cod, session),
+            "record": {"cod_aff_form": cod, "session": session, "taux_acces_ens": cur.execute(
+                "SELECT taux_acces_ens FROM core.formation_year WHERE cod_aff_form = ? AND session = ?", [cod, session]).fetchone()[0]},
             # sprint A3: the search card's rate per bac, as /api/formation serves it (latest campaign only)
             "bacs": (CA.bac_lines(cur).get(cod) or {}).get("bacs") if session == latest else None,
             # PR 2: the fiche's usable rate per bac route, as /api/formation serves it (the page's own campaign)
@@ -245,10 +247,14 @@ def reference(d: dict, p: dict) -> dict:
     def at(trend):
         return next((t for t in trend or [] if t["session"] == session), None)
 
-    # PR 2 (owner, 2026-12-11): the student's own report line from 20 confirmed candidates, else the fiche's published
-    # rate of the route, else a weaker line, else the report's total of the route, last the estimates
+    # audit 8 third pass (owner, 2026-12-14, D1): the figure the zone reads, in journey.stage2's order: the student's own
+    # report line from 20 confirmed candidates (recoupée; a bac techno / pro own row, never « Autres »), else the fiche's
+    # published rate of the route, else the report's total of the route (20 candidates), else the official rate (bac
+    # général) or the route's estimate (bac techno / pro); no similar-formations estimate any more
+    recoupe = not rp or rp.get("recoupe") is not False
+
     def strong(x):
-        return bool(x) and x.get("taux") is not None and (x.get("confirmes") or 0) >= 20
+        return bool(x) and x.get("taux") is not None and (x.get("confirmes") or 0) >= 20 and recoupe
 
     def fiche():
         f = (d.get("fiche_profil") or {}).get(p["serie"])
@@ -256,46 +262,26 @@ def reference(d: dict, p: dict) -> dict:
 
     def route_pub():
         b = (d.get("bacs") or {}).get(p["serie"]) or {}
-        if b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None:
+        if b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None and (b.get("n") or 0) >= 20:
             return {"kind": "publie", "source": "rapport_bac", "taux": b["taux"]}
         return None
 
-    def route():                                     # sprint A3: ONE bac figure, the route's estimated access (the zone's rate)
-        if route_pub():                              # ... after the report's own total for the route, when published
-            return route_pub()
-        v = at((series.get(p["serie"]) or {}).get("trend"))
-        return {"kind": "serie", "source": "voie", "taux": v["acces"]} if v and v.get("acces") is not None else {"kind": "aucun"}
-
-    def est_at(e):
-        t = at(e["trend"]) if e else None
-        return t["taux"] if t and t["taux"] is not None else None
     if p["serie"] == "bg":
         # two identical specialties (the form refuses them; ART+ART exists nationally, see README): no doublette at all
         if p["spe1"].upper() == p["spe2"].upper():
             return {"kind": "incomplet"}
-        dkey = dkey_of(p)
-        if rp and rp["doublettes"].get("bg"):
-            x = RP.pick(rp, dkey)
-            if strong(x):
-                return {"kind": "publie", "source": "rapport", "taux": x["taux"]}
-            if fiche():
-                return fiche()
-            if x:
-                return {"kind": "publie", "source": "rapport", "taux": x["taux"]}
-            return route_pub() or {"kind": "aucun"}
-        if fiche() or route_pub():
-            return fiche() or route_pub()
-        # audit 7 round 8: an estimate from fewer than 20 bac général candidates is never printed (its base is no rate)
-        e = SB.estimate(series.get("bg"), sem, dkey)
-        if est_at(e) is not None and not e.get("fragile"):
-            return {"kind": "estimation", "source": "semblables", "taux": est_at(e)}
-        # owner, 2026-12-13: no estimate from the pair's national ratio: the route's figure
-        return route()
+        x = RP.pick(rp, dkey_of(p)) if rp and rp["doublettes"].get("bg") else None
+        if strong(x):
+            return {"kind": "publie", "source": "rapport", "taux": x["taux"]}
+        off = d["record"].get("taux_acces_ens")
+        return fiche() or route_pub() or ({"kind": "publie", "source": "officiel", "taux": off} if off is not None else {"kind": "aucun"})
     v = VO.pick_voie(rp, p["serie"], p.get("voie"))
-    if not strong(v) and fiche():
-        return fiche()
-    return {"kind": "publie", "source": "rapport", "taux": v["taux"]} if v else route()
-
+    if strong(v) and v.get("source") == "voie":
+        return {"kind": "publie", "source": "rapport", "taux": v["taux"]}
+    if fiche() or route_pub():
+        return fiche() or route_pub()
+    t = next((t for t in (series.get(p["serie"]) or {}).get("trend") or [] if t["session"] == session), None)
+    return {"kind": "serie", "source": "voie", "taux": t["acces"]} if t and t.get("acces") is not None else {"kind": "aucun"}
 
 def harness(js: str) -> str:
     """The page's own code for the doublette card and the profile tile (no copy)."""
@@ -355,7 +341,7 @@ def z1(c: Ctx):
             bad.append((d["record"]["cod_aff_form"], p, ref, {k: pr.get(k) for k in ("kind", "source", "taux")}))
     olds = sum(1 for d, _ in cases if any(t["session"] > d["record"]["session"]
                                              for t in (((d["doublettes"] or {}).get("series") or {}).get("bg") or {}).get("trend") or []))
-    need = {("bg", "publie", "rapport"), ("bg", "estimation", "semblables"), ("bt", "publie", "rapport"), ("bp", "publie", "rapport"),
+    need = {("bg", "publie", "rapport"), ("bg", "publie", "officiel"), ("bt", "publie", "rapport"), ("bp", "publie", "rapport"),
             ("bt", "serie", "voie"), ("bp", "serie", "voie")}
     need |= {("bg", "publie", "fiche"), ("bt", "publie", "fiche"), ("bp", "publie", "fiche")}      # PR 2
     missing = need - set(kinds)
@@ -398,6 +384,12 @@ def z2(c: Ctx):
             row = ROUTE_ROW.search(card.replace("\u202f", " "))
             if not row or abs(to_num(row.group(1)) - pr["taux"]) > 0.051:
                 bad.append(("the card's lead differs from the report's route total", d["record"]["cod_aff_form"], p, pr.get("taux"), row and row.group(1)))
+        elif pr.get("source") == "officiel":
+            # audit 8 third pass (owner, D1): no published figure for the pair or the bac: the tile is the official rate,
+            # the card in « Y entrer » keeps its detail (an estimate there says so), the tile never carries an estimate
+            if "estimation" in g["tile"]:
+                bad.append(("an estimate in the tile beside the official rate", d["record"]["cod_aff_form"], p))
+            continue
         elif pr.get("kind") in ("publie", "estimation"):
             if pr.get("taux") is not None and not any(abs(h - pr["taux"]) < 0.051 for h in heads):
                 bad.append(("card headline differs", d["record"]["cod_aff_form"], p, pr.get("taux"), heads))
@@ -478,7 +470,7 @@ process.stdout.write(JSON.stringify(out));
 
 
 def band_ok(js: str):
-    extra = "\n".join(top(js, n) for n in ("admisBar", "reoWhy") if re.search(rf"^function {n}\(", js, re.M))
+    extra = "\n".join(top(js, n) for n in ("admisBar", "reoWhy", "reoShare") if re.search(rf"^function {n}\(", js, re.M))
     # owner, 2026-11-18: the access cell and the robustesse tile of the summary
     # (accesTile, ROB_SUM and formationRobTile sit inside the R2 block the harness already reads)
     extra += "\n" + top(js, "robNum")
@@ -508,7 +500,7 @@ def band_ok(js: str):
     if "Taux d'accès officiel 2025 : 76 %" not in acc.replace("\u00a0", " ") or acc.find("Taux d'accès officiel") > acc.find("Admis avec votre mention ou moins") \
             or "pas vos chances" not in acc:
         bad.append(("the official rate not in the profile's bubble, or no « pas vos chances »", acc[:300]))
-    if "Pour votre profil" in labels["reo"] or "Votre zone" in " ".join(labels["reo"]) or "Accès estimé hors terminale" not in labels["reo"]:
+    if "Pour votre profil" in labels["reo"] or "Votre zone" in " ".join(labels["reo"]) or "Propositions reçues hors terminale" not in labels["reo"]:
         bad.append(("outside terminale", labels["reo"]))
     return not bad, f"tiles {count}; {len(bad)} problems {bad[:2]}"
 
@@ -535,8 +527,11 @@ def z4(c: Ctx):
     # review: the figure is the card's, for the page's own campaign; never the latest campaign's Plan B estimate
     if "target" in pr or "planb" in pr.lower() or "fillProfileTile" in js:
         bad.append("the tile reads Plan B (another campaign, a figure the card does not show)")
-    order = [pr.find(x) for x in ("ownHasBg(rp)", "estimateSemblable(", "return route();")]
-    if -1 in order or order != sorted(order) or "estimateDoublette" in js or "pickVoie(rp, serie, prof.voie || null)" not in pr:
+    # audit 8 third pass (owner, D1): the zone's own order: the report line, the fiche, the report's route total, then the
+    # official rate (bac général) or the route's estimate; no similar-formations estimate in the tile any more
+    order = [pr.find(x) for x in ("ownHasBg(rp)", 'zoneRatePick("bg"', 'if (pick === "fiche") return fiche();', 'source: "officiel"')]
+    if -1 in order or order != sorted(order) or "estimateDoublette" in js or "estimateSemblable(" in pr \
+            or "pickVoie(rp, serie, prof.voie || null)" not in pr:
         bad.append(("the published-first order", order))
     if ".sum-grid:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }" not in c.css \
             or ".sum-grid > :nth-child(5):last-child { grid-column: span 2; }" not in c.css:
@@ -630,21 +625,20 @@ def z5(c: Ctx):
 
 
 MUTANTS = [
-    ("estimate before the published figure", "    if (ownHasBg(rp)) {\n      const x = pickRapport(rp, dkey);",
-     "    if (false) {\n      const x = pickRapport(rp, dkey);", ("z1", "z2")),
-    ("similar formations skipped", "    const sem = estimateSemblable(series, d.semblables, dkey);",
-     "    const sem = null;", ("z1", "z2")),
+    ("the student's own line skipped (D1)", "const x = ownHasBg(rp) ? pickRapport(rp, dkey) : null;", "const x = null;", ("z1",)),
+    ("official rate replaced by the route's estimate (D1)", '    return isNum(off) ? { kind: "publie", taux: off, what: "tous les candidats", source: "officiel" }',
+     '    return isNum(off) ? estimate()', ("z1",)),
     ("bac techno line ignored", "  const v = pickVoie(rp, serie, prof.voie || null);", "  const v = null;", ("z1", "z2")),
     ("route row of another bac", "    const v = series && series[serie] && at(series[serie].trend);", "    const v = series && series.bg && at(series.bg.trend);", ("z1", "z2")),
     ("the lineage's latest campaign on an older page", "  const at = (trend) => (trend || []).find((t) => t.session === session) || null;",
      "  const at = (trend) => (trend || []).slice(-1)[0] || null;", ("z1",)),
-    ("series rate shown for a missing report row", '      return tot || { kind: "aucun", what: "vos deux spécialités", why: `pas de ligne dans le rapport ${rp.session}` };',
-     "      return tot || route();", ("z1",)),
-    ("fiche before the student's own line", "      if (ligneForte(x)) return line();\n      if (fiche()) return fiche();", "      if (fiche()) return fiche();\n      if (ligneForte(x)) return line();", ("z1",)),
+    ("report's route total skipped (D1)", '  if (pick === "rapport_bac") return routePub();\n  return estimate();', '  return estimate();', ("z1",)),
+    ("fiche before the student's own line (D1)", 'if (line && ligneForte(line) && line.recoupe !== false && (serie === "bg" || line.source === "voie")) return "ligne";',
+     'if (fiche && Number.isFinite(fiche.taux)) return "fiche";\n  if (line && ligneForte(line) && line.recoupe !== false && (serie === "bg" || line.source === "voie")) return "ligne";', ("z1",)),
     ("pair estimate in sight beside the fiche's rate", 'pr && ["fiche", "rapport_bac"].includes(pr.source)', "pr && false", ("z2",)),
     ("fiche never read (formation page)", "    const fp = d.fiche_profil && d.fiche_profil[serie];", "    const fp = null;", ("z1",)),
     ("identical specialties read as a doublette", '    if (!dkey) return { kind: "incomplet" };', "", ("z1",)),
-    ("estimate called published", 'if (sem && estAt(sem) !== null && !sem.fragile) return { kind: "estimation",', 'if (sem && estAt(sem) !== null && !sem.fragile) return { kind: "publie",', ("z1", "z2")),
+    ("a bac techno « Autres » line read as the student's (D1)", '(serie === "bg" || line.source === "voie")', "true", ("z1",)),
     ("row label unescaped", "|| PR_COUNTS.voie} : `}${esc(pr.what)} ·", "|| PR_COUNTS.voie} : `}${pr.what} ·", ("z3",)),
     ("a jury report read as offers received", 'const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition",',
      'const PR_COUNTS = { rapport: "ont reçu une proposition",', ("z3",)),

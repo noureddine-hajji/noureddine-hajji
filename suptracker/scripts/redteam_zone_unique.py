@@ -372,7 +372,7 @@ def zu5(c: Ctx):
             bad.append((k, out[k]))
     if "348" not in out["a"] or "348" not in out["t"] or "2025" not in out["t"]:
         bad.append(("count", out["a"], out["t"]))
-    pages = node(c.js, BASE + ("pct1", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "vxVoieFigure", "PR_SOURCE",
+    pages = node(c.js, BASE + ("pct1", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "zoneRatePick", "vxVoieFigure", "PR_SOURCE",
                                "PR_COUNTS", "profileRateTile"), """{
       vx: vxVoieFigure({ status: "ok", taux_acces_ens: 0, zero_publie: { candidats: 348, session: 2025 } }, {}),
       vxEst: vxVoieFigure({ status: "ok", taux_acces_ens: 12.5 }, {}),
@@ -383,7 +383,7 @@ def zu5(c: Ctx):
             bad.append((k, pages[k][:160]))
     if "aucune proposition" in pages["vxEst"] or "aucune proposition" in pages["tileRate"]:
         bad.append("a published zero said for a positive rate")
-    if "${f.zero_publie ? `aucune proposition" not in c.js:
+    if "${f.zero_publie ? `aucune proposition" not in c.js and "if (f.zero_publie && !zonePublie(s)) return `aucune proposition" not in top(c.js, "situeTaux"):
         bad.append("Où je me situe: an estimated 0 % for a published zero")
     if "zero_publie" in JR.STAGE2_DROPPED:
         bad.append("public stage 2 drops zero_publie")

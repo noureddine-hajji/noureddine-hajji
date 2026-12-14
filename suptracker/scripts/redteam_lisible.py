@@ -280,9 +280,11 @@ def ls7(c: Ctx):
     if "if (small) el.title = SMALL_COHORT_HELP;" not in top(c.js, "fillZoneTile"):     # a title: the phone's tabs stay within 2.2 screens (MB5)
         bad.append("L'essentiel's zone tile does not carry the help")
     reo = top(c.js, "reoParts")                                   # sprint A4: reoCell = reoParts' value + source
-    i, j = reo.find("taux d'accès officiel de la formation, ajusté"), reo.find("propositions pour")
-    if i < 0 or j < 0 or i > j:
-        bad.append("reorientation estimate not named before its counts")
+    # audit 8 third pass (owner, D4): the published counts lead, then the estimate, named as the adjusted official rate
+    i, j = reo.find("le taux d'accès officiel de la formation ajusté"), reo.find("propositions pour")
+    k = reo.find("${est}`")                                       # where the estimate is printed: after the counts
+    if i < 0 or j < 0 or k < 0 or j > k or "accès estimé" not in reo:
+        bad.append("reorientation: the counts first, then the estimate named as the adjusted official rate")
     return not bad, f"{len(bad)} problems {bad}"
 
 
@@ -371,7 +373,7 @@ def mutants(js: str, css: str):
     yield "LS5", "type unescaped", dict(js=_js_mut(js, "`${esc(FILI_TXT[v.fili] || v.fili)} · `", "`${FILI_TXT[v.fili] || v.fili} · `"))
     yield "LS6", "12 months typed again", dict(js=_js_mut(js, "(durée de conservation indiquée sur cette page)", ", au bout de 12 mois"))
     yield "LS7", "zone tile without the help", dict(js=_js_mut(js, "if (small) el.title = SMALL_COHORT_HELP;", ""))
-    yield "LS7", "adjusted rate unnamed", dict(js=_js_mut(js, "le taux d'accès officiel de la formation, ajusté à la part des candidats hors terminale qui ont reçu une proposition : ", ""))
+    yield "LS7", "adjusted rate unnamed", dict(js=_js_mut(js, ", le taux d'accès officiel de la formation ajusté à cette part", ""))
     yield "LS8", "jobs counted twice", dict(js=_js_mut(js, "if (e && e.id && !seen.has(e.id)) seen.set(e.id, e);", "if (e && e.id) seen.set(e.id + \"#\" + seen.size, e);"))
     yield "LS8", "card id dropped", dict(js=_js_mut(js, '<div class="card" id="lm-card">', '<div class="card">'))
     yield "LS9", "contract first again", dict(js=_js_mut(js, '<div class="grille-officielle">\n', '<div class="grille-officielle">\n    ${(o.contrat || []).map((x) => `<p>« ${esc(x)} »</p>`).join("")}\n'))

@@ -153,7 +153,7 @@ données du site dans votre navigateur.</p>
 besoin :</p>
 <ul class="legal-list">
 <li>la série, les spécialités et la tranche de mention, pour situer chaque formation ;</li>
-<li>la ligne de votre bac technologique ou professionnel (série et spécialités, ou spécialité), pour lire votre zone sur le taux de votre série ou de votre spécialité quand le rapport du jury le publie, et pour lire votre liste de vœux ;</li>
+<li>votre série et vos spécialités de bac technologique, ou votre spécialité de bac professionnel, pour lire votre zone sur le taux de votre série ou de votre spécialité quand le rapport du jury le publie, et pour lire votre liste de vœux ;</li>
 <li>votre académie, si vous l'avez indiquée, avec le plan B, « Où je me situe », votre liste de vœux et la recherche de
 formations, pour présenter d'abord les formations de votre académie (pour « Je me réoriente », elle reste dans votre navigateur) ;</li>
 <li>les codes des formations de votre liste de vœux, pour la lire, et ceux de votre liste à part de vœux en apprentissage ;</li>
@@ -163,7 +163,7 @@ formations, pour présenter d'abord les formations de votre académie (pour « J
 celles de la page « Préparer mes projets » sont envoyées dans le corps de la demande, jamais dans son adresse : elles ne
 figurent donc pas dans les journaux techniques de l'hébergeur. Pour situer les
 formations (« Où je me situe », la carte, le plan B), la page met dans l'adresse votre série, vos spécialités, votre tranche
-de mention et votre académie si vous l'avez indiquée ; pour un bac technologique ou professionnel, aussi la ligne de votre bac. Ces adresses ne contiennent aucune formation de votre liste. Les
+de mention et votre académie si vous l'avez indiquée ; pour un bac technologique ou professionnel, aussi votre série ou votre spécialité. Ces adresses ne contiennent aucune formation de votre liste. Les
 réponses sont les mêmes pour tous les élèves du même profil : l'hébergeur peut les garder en mémoire, et le site reste rapide. Il
 peut aussi garder ces adresses, avec l'adresse IP, brièvement dans ses journaux techniques.</p>
 <p>La recherche de formations envoie les mots que vous tapez et, si vous l'avez indiquée dans votre profil, votre académie :

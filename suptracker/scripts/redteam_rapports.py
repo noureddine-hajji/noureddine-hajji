@@ -357,7 +357,7 @@ PY_MUTANTS = [
     ("not cross-checked shown as verified", '"source": "live" if r.get("source") == "live" else "archive", "recoupe": ok}', '"source": "live" if r.get("source") == "live" else "archive", "recoupe": True}'),
 ]
 JS_MUTANTS = [
-    ("label unescaped", "<td>${esc(rpLabel(x.libelle, v))}", "<td>${rpLabel(x.libelle, v)}"),
+    ("label unescaped", "<td>${esc(rpRowLabel(x, v))}", "<td>${rpRowLabel(x, v)}"),
     ("jury text unescaped", 'const rpText = (t) => esc(t || "")', 'const rpText = (t) => String(t || "")'),
     ("criterion unescaped", '<td data-label="Critère">${esc(c.critere)}</td>', '<td data-label="Critère">${c.critere}</td>'),
     # « estimate kept beside the published figure »: its object, the national-ratio estimate, is removed (owner, 2026-12-13);

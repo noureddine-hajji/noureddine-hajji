@@ -339,8 +339,8 @@ def w5(c: Ctx):
     js = c.js
     try:
         lib = "\n".join(top(js, n) for n in ("narrow", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "pct", "VOIES", "pct1", "rateBar", "voiePill", "profileDkey", "pickRapport",
-                                             "pickVoie", "VOIE_WORD", "RP_CAVEAT", "rpPending", "rapportSource", "SPE_SHORT", "speName", "rpLabel", "rapportDoublettes",
-                                             "REO_LABEL", "isReo", "profileLine", "vxQuery", "voieFigure", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "vxVoieFigure", "vxVoieCell", "voieFromForm",
+                                             "pickVoie", "VOIE_WORD", "RP_CAVEAT", "rpPending", "rapportSource", "SPE_SHORT", "speName", "rpLabel", "rpRowLabel", "rapportDoublettes",
+                                             "REO_LABEL", "isReo", "profileLine", "vxQuery", "voieFigure", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zoneRatePick", "vxVoieFigure", "vxVoieCell", "voieFromForm",
                                              "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "relireVue", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT", "vxProfile"))
     except KeyError as e:
         return False, f"missing definition {e}"
@@ -358,8 +358,11 @@ out.line = profileLine({ serie: "bt", voie_label: "<img src=x>", mention: "ab" }
 out.qbt = vxQuery(["1"], { serie: "bt", mention: "ab", voie: "stmg_merc" }).toString();
 out.qbg = vxQuery(["1"], { serie: "bg", mention: "ab", spe1: "MATHS", spe2: "SES", voie: "stmg_merc" }).toString();
 const r1 = { session: 2026, source: "autres", taux: 40.0, confirmes: 50, en_position: 20, recoupe: false, libelle: "<b>Autres</b>" };
-out.cell = vxVoieCell({ status: "ok", rapport: r1 }, { voie: "stmg_merc" });
-out.cellNone = vxVoieCell({ status: "ok", rapport: null }, { voie: null });
+// audit 8 third pass (owner, D1): the line renderer itself, then Mes vœux's cell, which prints the zone's rate only: an
+// « Autres » row or a row not cross-checked is never a bac techno student's figure there
+out.cell = voieFigure(r1, { voie: "stmg_merc" });
+out.cellNone = voieFigure(null, { voie: null });
+out.cellD1 = vxVoieCell({ status: "ok", rapport: r1, taux_acces_ens: 33.3 }, { serie: "bt", voie: "stmg_merc" });
 const fd = (o) => ({ get: (k) => (k in o ? o[k] : null) });
 out.formSame = voieFromForm(fd({ serie: "bt", voie: "sti2d" }), "bt", "STI2D, Ingénierie");
 out.formNew = voieFromForm(fd({ serie: "bp", voie: "sti2d" }), "bt", "STI2D, Ingénierie");
@@ -394,7 +397,8 @@ process.stdout.write(JSON.stringify(out));"""
     esc_ok = all("<img" not in o[k] for k in ("own", "bucket", "none", "masked", "bg", "line", "hostile")) and "candidats « &lt;img" in o["hostile"]
     query = "voie=stmg_merc" in o["qbt"] and "voie=" not in o["qbg"]
     cell = ("40 %" in o["cell"] or "40,0 %" in o["cell"]) and "20 candidats sur 50 classés assez haut" in o["cell"] and "pas encore recoupé avec les chiffres de 2026" in o["cell"] \
-        and "&lt;b&gt;Autres" in o["cell"] and "indiquez votre série" in o["cellNone"]
+        and "&lt;b&gt;Autres" in o["cell"] and "indiquez votre série" in o["cellNone"] \
+        and "40" not in o["cellD1"] and "33,3" in o["cellD1"]
     form = o["formSame"] == {"voie": "sti2d", "voie_label": "STI2D, Ingénierie"} and o["formNew"] == {"voie": None, "voie_label": None}
     stored = o["stale"]["voie"] is None and o["stale"]["voie_label"] is None and o["autre"]["voie"] == "autre"
     older = "n'apparaît pas dans les rapports de la session 2025" in o["oldSession"] and not mine(o["oldSession"])
@@ -517,7 +521,7 @@ JS_MUTANTS = [
     ("page twin without the bucket", "  const other = rows.find((x) => x.autres);\n  return other ? { ...other, source: \"autres\" } : null;\n}\nconst VOIE_WORD",
      "  return null;\n}\nconst VOIE_WORD"),
     ("every row marked", "const meV = v === myVoie && mineV && (mineV.source === \"voie\" ? x.voie === vkey : x.autres);", "const meV = v === myVoie && mineV;"),
-    ("row label unescaped", "candidats « ${esc(rpLabel(mineV.libelle, myVoie))} »${mineV.source", "candidats « ${rpLabel(mineV.libelle, myVoie)} »${mineV.source"),
+    ("row label unescaped", "candidats « ${esc(rpRowLabel(mineV, myVoie))} »${mineV.source", "candidats « ${rpRowLabel(mineV, myVoie)} »${mineV.source"),
     ("masked table not said", "la formation n'a pas publié son tableau (effectifs trop faibles)", "aucun chiffre"),
     ("route sent for bac général", 'if (prof.serie !== "bg" && typeof prof.voie === "string" && prof.voie)', 'if (typeof prof.voie === "string" && prof.voie)'),
     ("profile label unescaped", ': p.voie_label ? esc(p.voie_label) : "", men', ': p.voie_label ? p.voie_label : "", men'),

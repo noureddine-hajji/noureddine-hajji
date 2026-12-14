@@ -263,14 +263,15 @@ def related_filieres(con, latest, fil: str) -> dict:
 
 def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None, mention: str = "ab",
               academie: str | None = None, include_paid: bool = False, per_filiere: int = SUGG_PER_FILIERE,
-              moyenne: float | None = None, pool: bool = False, voie: str | None = None) -> dict:
+              moyenne: float | None = None, pool: bool = False, voie: str | None = None, plus: bool = False) -> dict:
     """R6 `pool` (owner, 2026-11-12): the page keeps the average, reads the list itself and asks only when its own reading
     finds no sure safety. Per filière, the answer then carries EVERY candidate the rules that do not depend on the average keep
     (same filière, not listed, not the same concours pool as a listed vœu, not closed, not fragile, not a small cohort, a
     published rate), with its reading ingredients, its exact distance to the nearest vœu and its tie-break; the page's twin
     `completerLocal` applies the zone rule (a SURE safety), the paid filter, the order and the caps exactly as below."""
     ev = evaluate(con, ids, serie=serie, dkey=dkey, mention=mention, academie=academie, moyenne=moyenne, voie=voie)
-    needed = True if pool else any(m["code"] == "aucune_securite" for m in ev["lecture"]["messages"])
+    # audit 8 third pass (Léa): `plus` = the student opened the folded card of a list that has a sure safety already
+    needed = True if pool or plus else any(m["code"] == "aucune_securite" for m in ev["lecture"]["messages"])
     base = {"session": ev["session"], "needed": needed, "include_paid": include_paid, "per_filiere": per_filiere,
             "filieres": [], "hidden_paid": 0, **({"pool": True} if pool else {})}
     if not needed:

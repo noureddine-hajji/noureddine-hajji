@@ -1630,9 +1630,10 @@ def voeux_completer(ids: str = Query("", max_length=200), mention: str | None = 
                     serie: str = Query("bg", pattern="^(bg|bt|bp)$"), spe1: str | None = None, spe2: str | None = None,
                     academie: str | None = Query(None, max_length=80), paid: int = Query(0, ge=0, le=1),
                     voie: str | None = Query(None, max_length=120),   # audit 8 lot B: the zones read the student's own row
-                    moyenne: float | None = MOYENNE, pool: bool = False):
+                    moyenne: float | None = MOYENNE, pool: bool = False, plus: bool = False):
     """"Compléter ma liste": when the list has no sure safety, safety vœux of the same filières (Plan B's rules). Same
-    inputs as /api/voeux, no analytics event, never shared-cached."""
+    inputs as /api/voeux, no analytics event, never shared-cached. `plus` (audit 8 third pass): the student opened the folded
+    card of a list that already has a sure safety: the suggestions are read all the same."""
     _journey_ready()
     if serie == "bg" and (not spe1 or not spe2):
         raise HTTPException(422, "Choisir deux enseignements de spécialité distincts")
@@ -1641,7 +1642,7 @@ def voeux_completer(ids: str = Query("", max_length=200), mention: str | None = 
         band, moy = _mention(mention, moyenne)
         return VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
                             academie=academie or None, include_paid=bool(paid), moyenne=moy, pool=pool,
-                            voie=VO.valid(_con().cursor(), serie, voie))
+                            voie=VO.valid(_con().cursor(), serie, voie), plus=plus)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
 

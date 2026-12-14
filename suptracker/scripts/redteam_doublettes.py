@@ -539,14 +539,16 @@ def d10(c: Ctx):
             if v.get("route") != {"acces": t.get("acces"), "candidats": t.get("candidats"), "taux": t.get("taux")}:
                 bad.append((cod, k, "route", v.get("route")))
             n += 1
-    # the page's fallback: named for the bac général, an estimation, never « Vos deux spécialités » on the search card
+    # the page's fallback (audit 8 third pass, D1): the rate the zone reads, last of all the formation's official rate, named as
+    # such, never « Vos deux spécialités » nor an estimate dressed as the pair's figure
     parts = _top(c.js, "dblParts")
-    words = "ajusté à votre bac général : pas de chiffre pour vos deux spécialités" in parts and 'source: "route"' in parts \
-        and '["fiche", "rapport_bac", "route"].includes(d.source) ? "Votre bac général" : k' in c.js \
-        and "const est = sEst;" in c.js
-    order = [parts.find(x) for x in ("  if (v.semblable && !v.semblable.fragile) return {", "const r = v.route;")]
+    words = "pas de chiffre publié pour vos deux spécialités ni pour le bac général" in parts and 'source: "officiel"' in parts \
+        and 'd.source === "officiel" ? "Taux d\'accès officiel"' in c.js \
+        and '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : k' in c.js \
+        and "const est = sEst;" in c.js and "v.semblable" not in parts and "v.route" not in parts
+    order = [parts.find(x) for x in ('if (pick === "ligne")', 'if (pick === "fiche")', 'if (pick === "rapport_bac")', 'kind: "officiel"')]
     if -1 in order or order != sorted(order):
-        bad.append(("the route figure must come last, after the similar formations", order))
+        bad.append(("the official rate must come last, after the pair line, the fiche and the report's total", order))
     ok = not bad and words
     return ok, f"{n} formation × pair cases; {bad[:3]}; fallback named and labelled {words}"
 
@@ -583,9 +585,9 @@ JOURNEY_MUTANTS = [
 ]
 JS_MUTANTS = [
     ("the national-ratio estimate is back in the evolution chart", "    const est = sEst;", "    const est = sEst || (g ? estimateDoublette(d.series, g, dk) : null);"),
-    ("the route fallback called « vos deux spécialités » on the search card", '["fiche", "rapport_bac", "route"].includes(d.source)', '["fiche", "rapport_bac"].includes(d.source)'),
-    ("the route fallback without its words", "ajusté à votre bac général : pas de chiffre pour vos deux spécialités", "pour vos deux spécialités"),
-    ("the route fallback before the similar formations", "  if (v.semblable && !v.semblable.fragile) return", "  if (v.semblable && !v.semblable.fragile && !v.route) return"),
+    ("the official fallback called « Votre bac général » on the search card", 'd.source === "officiel" ? "Taux d\'accès officiel"', 'd.source === "nope" ? "Taux d\'accès officiel"'),
+    ("the official fallback without its words", "tous candidats : pas de chiffre publié pour vos deux spécialités ni pour le bac général</div>' };\n}", "tous candidats</div>' };\n}"),
+    ("the official rate before the fiche", 'if (pick === "fiche") return { v: pct1(v.fiche.taux), kind: "publie", source: "fiche"', 'if (pick === "fiche" && false) return { v: pct1(v.fiche.taux), kind: "publie", source: "fiche"'),
     ("page uses the bucket for a common doublette", "if (mine && !mine.rare) return", "if (mine && false) return"),
     ("route coloured like a zone", 'bg: { label: "Bac général", color: "var(--voie-bg)" }', 'bg: { label: "Bac général", color: "var(--zone-cible)" }'),
     ("national caveat dropped", "Chiffre national du groupe, pas propre à cet établissement. ", ""),

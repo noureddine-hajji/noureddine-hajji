@@ -276,4 +276,13 @@ def for_formation(con, cod: str, session: int | None) -> dict | None:
                       **({"holdout": ho, "rupture": max(CAL.config.RUPTURES[ind])}
                          if ind in CAL.config.RUPTURES and ho is not None and ho != HOLDOUT else {})})
     return {"target": rows[0][1], "last_session": rows[0][2], "level": LEVEL, "holdout": HOLDOUT,
-            "calibration": CALIBRATION_TARGET, "indicators": items}
+            "calibration": CALIBRATION_TARGET, "indicators": items, "passee": passee(rows[0][1])}
+
+
+def passee(target: int, today=None) -> bool:
+    """Audit 8 third pass (owner, 2026-12-14, D3): the campaign `target` is over (its admissions end in the summer: from 1
+    September of that year) while its official figures are not loaded yet: the page hides the ranges and says when they move
+    to the next campaign (config.YEARS gains `target`, the forecast reads target + 1)."""
+    import datetime as _dt
+    d = today or _dt.date.today()
+    return (d.year, d.month) >= (int(target), 9)

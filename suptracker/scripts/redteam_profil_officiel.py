@@ -563,23 +563,18 @@ def t9(c):
 
 
 def page_order(parts: dict, bg: bool) -> str:
-    """The owner's order (2026-12-11), re-derived: own line from 20 candidates, fiche, weaker line, report total, estimates."""
-    line, strong = parts.get("rapport"), False
-    if line:
-        strong = (line.get("confirmes") or 0) >= 20
-    if line and strong:
+    """The zone's order (audit 8 third pass, owner 2026-12-14, D1), re-derived: own line from 20 candidates (a bac techno row of
+    its own, never « Autres »), the fiche, the report's route total from 20, then the official rate (bac général) or the
+    route's estimate (bac techno / pro); a weaker line never leads any more."""
+    line = parts.get("rapport")
+    if line and (line.get("confirmes") or 0) >= 20 and (bg or line.get("source") == "voie"):
         return "ligne"
     if parts.get("fiche"):
         return "fiche"
-    if line:
-        return "ligne"
-    if bg and parts.get("bg_table"):
-        return "rapport_bac" if parts.get("rapport_bac") else "dash"
-    if parts.get("rapport_bac"):
+    rb = parts.get("rapport_bac")
+    if rb and (rb.get("n") or 0) >= 20:
         return "rapport_bac"
-    if bg:
-        return "semblable" if parts.get("semblable") else "route" if (parts.get("route") or {}).get("acces") is not None else "none"
-    return "estimation"
+    return "officiel" if bg else "estimation"
 
 
 ORDER_PROG = r"""
@@ -590,11 +585,11 @@ const esc = (x) => String(x), fmt = (x) => String(x), pct1 = (x) => x + ' %', rp
 const estimTag = (t) => '<est>' + t + '</est>';
 const zeroPublieTxt = () => 'zero';
 __SRC__
-const tagOf = (h) => (h === null ? 'none' : /fiche Parcoursup/.test(h) ? 'fiche'
+const tagOf = (h) => (h === null ? 'none' : /fiche Parcoursup/.test(h) ? 'fiche' : /taux d'accès officiel de la formation, tous candidats/.test(h) ? 'officiel'
   : /<est>/.test(h) ? (/formations semblables/.test(h) ? 'semblable' : /ajusté à votre bac général/.test(h) ? 'route' : 'estimation')
   : /pas de ligne pour vos deux/.test(h) ? 'dash' : /rapport du jury/.test(h) ? 'rapport_bac' : /rapport public/.test(h) ? 'ligne' : 'other:' + h);
 process.stdout.write(JSON.stringify(cases.map(([v, bg]) => {
-  if (bg) { const p = dblParts(v); return [tagOf(p ? p.v + p.src : null), p ? p.v : null]; }
+  if (bg) { const p = dblParts({ taux_acces_ens: 61, ...v }); return [tagOf(p ? p.v + p.src : null), p ? p.v : null]; }
   const h = vxVoieFigure({ status: 'ok', taux_acces_ens: 33.3, ...v }, { serie: 'bt', voie: 'sti2d' });
   return [tagOf(h), h.split('<')[0]];
 })));
@@ -612,6 +607,8 @@ def order_cases() -> list:
                                                        (None, {"acces": 52.5, "candidats": 40, "taux": 50.0}), (True, False)):
         if rap and bg and not tb:
             continue                                         # a pair line comes from the formation's own bac général table
+        if rap and not bg:
+            rap = {**rap, "source": "voie"}                   # D1: a bac techno / pro reads its own row, never « Autres »
         out.append([{"rapport": rap, "fiche": fi, "rapport_bac": rb, "bg_table": tb if bg else None, "semblable": sem if bg else None,
                      "doublette": {"taux": 30} if bg else None, "route": nat if bg else None}, bg])
     return out
@@ -626,7 +623,8 @@ def js_order(js: str):
     grab = lambda pat: re.search(pat, js, re.M | re.S).group(0)  # noqa: E731
     src = "\n".join([grab(r"^const ligneForte = .*?$"), grab(r"^const FICHE_BAC = .*?$"), grab(r"^const ficheWho = .*?$"),
                      grab(r"^const ficheSrc = .*?$"), grab(r"^function dblParts\(v\) \{.*?^\}"),
-                     grab(r"^function voieFigure\(r, prof\) \{.*?^\}"), grab(r"^function vxVoieFigure\(v, prof\) \{.*?^\}")])
+                     grab(r"^function voieFigure\(r, prof\) \{.*?^\}"), grab(r"^function vxVoieFigure\(v, prof\) \{.*?^\}"),
+                     grab(r"^function zoneRatePick\(serie, line, fiche, bac\) \{.*?^\}")])
     cases = order_cases()
     r = nodefile.run([exe, "-e", ORDER_PROG.replace("__SRC__", src)], input=json.dumps(cases), capture_output=True, text=True)
     if r.returncode:
@@ -649,15 +647,13 @@ def fo10(js: str) -> list[str]:
             bad.append(f"{'bg' if bg else 'bt'} {({k: bool(v) for k, v in parts.items()})}: {tag} for {want}")
         if want == "fiche" and val != "57 %":
             bad.append(f"the fiche's rate is not printed as published: {val}")
-    need = {(True, k) for k in ("ligne", "fiche", "rapport_bac", "dash", "semblable", "route", "none")} | \
-        {(False, k) for k in ("ligne", "fiche", "rapport_bac", "estimation")}
+    need = {(True, k) for k in ("ligne", "fiche", "rapport_bac", "officiel")} | {(False, k) for k in ("ligne", "fiche", "rapport_bac", "estimation")}
     if need - seen:
         bad.append(f"uncovered {sorted(need - seen)}")
-    for anchor in ("if (ligneForte(x)) return line();\n      if (fiche()) return fiche();\n      if (x) return line();",
-                   "if (fiche()) return fiche();\n    if (routePub()) return routePub();\n    const sem",
-                   "if (!ligneForte(v) && fiche()) return fiche();",
-                   "if (!ligneForte(pv) && ch.fiche) return {",
-                   "if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}${tag(\"publie\", \"tout le bac · fiche Parcoursup\")}`;",
+    for anchor in ('L && ligneForte(L) && L.recoupe !== false ? "ligne" : v.fiche && Number.isFinite(v.fiche.taux) ? "fiche"',
+                   'if (line && ligneForte(line) && line.recoupe !== false && (serie === "bg" || line.source === "voie")) return "ligne";\n  if (fiche && Number.isFinite(fiche.taux)) return "fiche";',
+                   'const pick = zoneRatePick(prof.serie, v.rapport, v.fiche, v.rapport_bac);\n  if (pick === "ligne") return voieFigure(v.rapport, prof);',
+                   "const pick = zoneRatePick(ctx.serie, pv && { ...pv, recoupe: ch.voies.recoupe }, ch.fiche, bac);",
                    "fiche: (pr) => ficheSrc(pr, pr.serie),"):
         if js.count(anchor) != 1:
             bad.append(f"the order is not written as expected: {anchor[:50]!r} found {js.count(anchor)} times")
@@ -667,19 +663,19 @@ def fo10(js: str) -> list[str]:
 
 
 JS_MUTANTS = [
-    ("fiche before a strong line (list)", "  if (!ligneForte(v.rapport) && v.fiche) return fp();", "  if (v.fiche) return fp();"),
-    ("fiche never read (list)", "  if (!ligneForte(v.rapport) && v.fiche) return fp();", "  if (false) return fp();"),
+    ("fiche before a strong line (bac général)", 'L && ligneForte(L) && L.recoupe !== false ? "ligne" : v.fiche && Number.isFinite(v.fiche.taux) ? "fiche"',
+     'v.fiche && Number.isFinite(v.fiche.taux) ? "fiche" : L && ligneForte(L) && L.recoupe !== false ? "ligne"'),
+    ("fiche never read (bac général)", 'v.fiche && Number.isFinite(v.fiche.taux) ? "fiche"', 'false ? "fiche"'),
     ("every line strong", "(x.confirmes || 0) >= DBL_SEUIL;", "(x.confirmes || 0) >= 0;"),
     ("threshold above 20", "(x.confirmes || 0) >= DBL_SEUIL;", "(x.confirmes || 0) > DBL_SEUIL;"),
-    ("estimate before the report total (bg)", "  if (v.rapport_bac) return { v: pct1(v.rapport_bac.taux), kind: \"publie\", source: \"rapport_bac\", src: `<div class=\"estim\">publié · rapport du jury ·",
-     "  if (false) return { v: pct1(v.rapport_bac.taux), kind: \"publie\", source: \"rapport_bac\", src: `<div class=\"estim\">publié · rapport du jury ·"),
-    ("own table without the line hides the total", "  if (v.bg_table && v.rapport_bac) return {", "  if (false) return {"),
-    ("fiche before a strong line (bac techno)", "  if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}<div", "  if (v.fiche) return `${pct1(v.fiche.taux)}<div"),
-    ("fiche never read (bac techno)", "  if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}<div", "  if (false) return `${pct1(v.fiche.taux)}<div"),
-    ("estimate before the report total (bac techno)", "  if (!v.rapport && v.rapport_bac) return `${pct1(v.rapport_bac.taux)}<div", "  if (false) return `${pct1(v.rapport_bac.taux)}<div"),
-    ("the fiche's rate rounded away", "const fp = () => ({ v: pct1(v.fiche.taux),", "const fp = () => ({ v: pct1(v.fiche.taux + 1),"),
-    ("formation page: fiche before a strong line", "if (ligneForte(x)) return line();\n      if (fiche()) return fiche();", "if (fiche()) return fiche();\n      if (ligneForte(x)) return line();"),
-    ("search card: fiche before a strong line", "if (!ligneForte(pv) && ch.fiche) return {", "if (ch.fiche) return {"),
+    ("report total skipped (bac général)", ': B && isNum(B.taux) && (isNum(B.n) ? B.n : B.confirmes || 0) >= DBL_SEUIL ? "rapport_bac" : "taux";', ': "taux";'),
+    ("fiche before a strong line (bac techno)", 'if (line && ligneForte(line) && line.recoupe !== false && (serie === "bg" || line.source === "voie")) return "ligne";\n  if (fiche && Number.isFinite(fiche.taux)) return "fiche";',
+     'if (fiche && Number.isFinite(fiche.taux)) return "fiche";\n  if (line && ligneForte(line) && line.recoupe !== false && (serie === "bg" || line.source === "voie")) return "ligne";'),
+    ("fiche never read (bac techno)", '  if (fiche && Number.isFinite(fiche.taux)) return "fiche";\n', ""),
+    ("report total skipped (bac techno)", '  if (pick === "rapport_bac") return `${pct1(v.rapport_bac.taux)}<div', '  if (false) return `${pct1(v.rapport_bac.taux)}<div'),
+    ("the fiche's rate rounded away", 'if (pick === "fiche") return { v: pct1(v.fiche.taux),', 'if (pick === "fiche") return { v: pct1(v.fiche.taux + 1),'),
+    ("the official rate read as an estimate", "kind: \"officiel\", source: \"officiel\", src: '<div class=\"estim\">taux d\\'accès officiel de la formation, tous candidats",
+     "kind: \"officiel\", source: \"officiel\", src: '<div class=\"estim\">taux d\\'accès de la formation"),
     ("who is counted not said", ", phase principale (${fmt(fp.candidats)} candidats)`;", " (${fmt(fp.candidats)} candidats)`;"),
 ]
 PY_MUTANTS = [

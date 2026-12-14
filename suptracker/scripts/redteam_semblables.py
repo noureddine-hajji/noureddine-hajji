@@ -302,7 +302,10 @@ def k5(c: Ctx):
     evo = "const est = sEst;" in js \
         and "const vals = own.map((o, i) => (o ? (o.absent ? null : o.taux) : estAt[i]));" in js \
         and "${doubletteCharts(f.doublettes, years, f.semblables, lin.rapports, \"paire\")}" in js
-    vx = "if (v.semblable && !v.semblable.fragile) return { v: pct1(v.semblable.taux)" in js     # sprint A4: dblParts, shared by the search card and Mes vœux
+    # audit 8 third pass (owner, D1): the search card and Mes vœux print the zone's rate (dblParts): the similar formations'
+    # estimate stays on the formation page's card, never in the lists
+    dp = js[js.index("function dblParts(v) {"):js.index("\n}", js.index("function dblParts(v) {"))]
+    vx = "v.semblable" not in dp and 'source: "officiel"' in dp
     py = (ROOT / "suptracker" / "voeux.py").read_text()
     vx_py = 'if b and (b["doublettes"].get("bg") or []):\n            return None' in py and "SB.estimate(DB.series(con, cod)[\"bg\"], SB.for_formation(con, cod), dkey)" in py
     api = '"semblables": SB.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"])' in (ROOT / "suptracker" / "api.py").read_text()

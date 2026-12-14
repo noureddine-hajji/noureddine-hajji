@@ -144,7 +144,7 @@ def fr1(v) -> str:
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
 CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "dblParts",
-            "reoParts", "WAIT_SRC", "carteProfil", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
+            "reoShare", "reoParts", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "carteProfil", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";
@@ -168,12 +168,13 @@ def card_cases():
         ("no profile", {**base}, {"ok": False}, ("none",)),
         ("bg own report line", {**base, "bacs": bacs}, {"ch": {"rapport": rap, "semblable": {"taux": 70, "n_rapports": 4}}}, (37.5, "publie")),
         ("bg report « Autres » line", {**base, "bacs": bacs}, {"ch": {"rapport": {**rap, "source": "autres", "taux": 22.5}}}, (22.5, "publie")),
-        ("bg similar formations", {**base, "bacs": bacs}, {"ch": {"semblable": {"taux": 48.5, "n_rapports": 5}, "doublette": {"taux": 9}}}, (48.5, "estimation")),
-        ("bg no pair figure: the route's estimate, never the national ratio", {**base, "bacs": {}}, {"ch": {"doublette": {"taux": 30, "formation": {"taux": 52.5}}, "route": {"acces": 41.5, "candidats": 60, "taux": 40.0}}}, (41.5, "estimation")),
+        # audit 8 third pass (owner, D1): the zone's figure: the report's route total before any estimate, else the official rate
+        ("bg similar formations: the report's route total first", {**base, "bacs": bacs}, {"ch": {"semblable": {"taux": 48.5, "n_rapports": 5}, "doublette": {"taux": 9}}}, (44.0, "publie")),
+        ("bg no pair figure: the official rate, never an estimate", {**base, "bacs": {}}, {"ch": {"doublette": {"taux": 30, "formation": {"taux": 52.5}}, "route": {"acces": 41.5, "candidats": 60, "taux": 40.0}}}, (61.0, "officiel")),
         ("bg national group alone: the route, as L'essentiel", {**base, "bacs": bacs}, {"ch": {"doublette": {"taux": 33.5}}}, (44.0, "publie")),
-        ("bg own table, no pair line: said", {**base, "bacs": bacs}, {"ch": {"bg_table": 2025, "doublette": {"taux": 30, "formation": {"taux": 52.5}}}}, ("dash", "pas de ligne")),
+        ("bg own table, no pair line: the route total", {**base, "bacs": bacs}, {"ch": {"bg_table": 2025, "doublette": {"taux": 30, "formation": {"taux": 52.5}}}}, (44.0, "publie")),
         ("bg nothing: the route's report total", {**base, "bacs": bacs}, {"ch": {}}, (44.0, "publie")),
-        ("bg nothing, no bac line", {**base, "bacs": {}}, {"ch": {}}, ("dash",)),
+        ("bg nothing, no bac line: the official rate", {**base, "bacs": {}}, {"ch": {}}, (61.0, "officiel")),
         ("bg figures not loaded", {**base, "bacs": bacs}, {"ch": None}, ("wait",)),
         ("bg figures failed", {**base, "bacs": bacs}, {"ch": False}, ("dash", "indisponible")),
         ("bg details failed", {**base, "bacs": None, "bacsKo": True}, {"ch": {}}, ("dash", "indisponible")),
@@ -183,7 +184,8 @@ def card_cases():
         ("bp masked: the route's estimation", {**base, "bacs": bacs}, {"serie": "bp", "ch": {"route": {"acces": 23.5, "candidats": 30, "taux": 20}}}, (23.5, "estimation")),
         ("bp masked, no estimate", {**base, "bacs": bacs}, {"serie": "bp", "ch": {"route": {"acces": None, "candidats": 0, "taux": None}}}, ("dash",)),
         ("bp published zero", {**base, "bacs": {"bp": {"taux": None, "zero": True, "n": 7, "source": "publie"}}}, {"serie": "bp", "ch": {"route": {"acces": 0, "candidats": 7, "taux": 0}}}, ("zero",)),
-        ("reo estimate", {**base, "reo": {"acces_estime": 27.5, "propositions": 11, "candidats": 40}}, {"reo": True}, (27.5, "estimation")),
+        # D4: outside terminale the published share (11 / 40) leads, the estimate under it
+        ("reo share then estimate", {**base, "reo": {"acces_estime": 31.5, "propositions": 11, "candidats": 40}}, {"reo": True}, (27.5, "reo")),
         ("reo not loaded", {**base}, {"reo": True}, ("wait",)),
         ("reo too few", {**base, "reo": {"acces_estime": None}}, {"reo": True}, ("dash",)),
     ]
@@ -213,7 +215,7 @@ process.stdout.write(JSON.stringify(out));"""
             if P is not None or fr1(f["taux_acces_ens"]) != bigs[0] or 'href="#/profil"' not in html or "cprof" in html:
                 bad.append((name, "no profile: the official rate big and the prompt", bigs[0]))
             continue
-        if "cprof" not in html or f"<strong>{fr1(f['taux_acces_ens'])}</strong>" not in html or "officiel" not in html:
+        if exp[-1] != "officiel" and ("cprof" not in html or f"<strong>{fr1(f['taux_acces_ens'])}</strong>" not in html or "officiel" not in html):
             bad.append((name, "the official rate small under the figure"))
         if exp[0] == "wait":
             if "…" not in bigs[0] or "chargement" not in html:
@@ -235,12 +237,16 @@ process.stdout.write(JSON.stringify(out));"""
                 bad.append((name, "a computed figure without its « estimation » label"))
             if kind == "publie" and (("publié" not in src and "rapport public" not in src) or "estim-tag" in src):
                 bad.append((name, "a published figure must say « publié » and not « estimation »"))
+            if kind == "officiel" and ("officiel" not in src or "estim-tag" in src or html.count(fr1(v)) != 1):
+                bad.append((name, "the official rate as the figure: said official, once, no estimate"))
+            if kind == "reo" and ("publié" not in src or "estim-tag" not in src or "31,5" not in src or src.find("publié") > src.find("31,5")):
+                bad.append((name, "outside terminale: the published share, then the labelled estimate"))
         if re.search(r"chances? d'admission|probabilit", html, re.I) and "pas" not in html:
             bad.append((name, "a chance"))
     # hostile strings stay text
     o = node(prog, {"cases": [["hostile", {"cod_aff_form": HOSTILE, "taux_acces_ens": 50, "stats": True, "bacs": {}},
                                 {"serie": "bt", "voie": "X", "ch": {"voies": {"session": HOSTILE, "doublettes": {"bt": [
-                                    {"voie": "X", "libelle": HOSTILE, "taux": 10, "en_position": 1, "confirmes": 10}]}}}}]]})
+                                    {"voie": "X", "libelle": HOSTILE, "taux": 10, "en_position": 3, "confirmes": 30}]}}}}]]})   # D1: a strong line is the one printed
     if "<img" in o[0]["html"]:
         bad.append("a stored string unescaped in the card")
     return not bad, f"{len(cases)} crafted cards; problems {bad[:5]}"
@@ -856,20 +862,20 @@ def _mut(s: str, old: str, new: str) -> str:
 
 def mutants(c: Ctx):
     js, html, an, seo, legal, api = c.js, c.html, c.src("analytics"), c.src("seo"), c.src("legal"), c.src("api")
-    yield "MC1", "semblable before the own report", dict(js=_mut(js, "  if (v.rapport) return { v: pct1(v.rapport.taux)", "  if (v.semblable) return { v: pct1(v.semblable.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  if (v.rapport) return { v: pct1(v.rapport.taux)"))
-    yield "MC1", "national group alone shown again", dict(js=_mut(js, "  const r = v.route;\n", "  if (v.doublette) return { v: pct1(v.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  return null;"))
-    yield "MC1", "own table without the line: an estimate", dict(js=_mut(js, "  if (v.bg_table) return {", "  if (false) return {"))
-    yield "MC1", "an estimate unlabelled", dict(js=_mut(js, 'src: estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true) };', 'src: `<div>${fmt(v.semblable.n_rapports)} rapports de formations semblables</div>` };'))
+    yield "MC1", "semblable estimate before the published figures (D1)", dict(js=_mut(js, "  const off = v.taux_acces_ens, L = v.rapport, B = v.rapport_bac;", "  const off = v.taux_acces_ens, L = v.rapport, B = v.rapport_bac;\n  if (v.semblable) return { v: pct1(v.semblable.taux), kind: \"estimation\", src: estimTag(\"x\", true) };"))
+    yield "MC1", "national group alone shown again", dict(js=_mut(js, "  if (!isNum(off)) return null;\n", "  if (v.doublette) return { v: pct1(v.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  if (!isNum(off)) return null;\n"))
+    yield "MC1", "the report's route total skipped (D1)", dict(js=_mut(js, ': B && isNum(B.taux) && (isNum(B.n) ? B.n : B.confirmes || 0) >= DBL_SEUIL ? "rapport_bac" : "taux";', ': "taux";'))
+    yield "MC1", "the official rate not said official (D1)", dict(js=_mut(js, """src: '<div class="estim">taux d\\'accès officiel de la formation, tous candidats""", """src: '<div class="estim">taux de la formation, tous candidats"""))
     yield "MC1", "the route's estimation said published", dict(js=_mut(js, '    return { k, v: pct1(r.acces), kind: "estimation", src: estimTag(', '    return { k, v: pct1(r.acces), kind: "publie", src: String('))
-    yield "MC1", "a masked line: no estimate", dict(js=_mut(js, '    if (b && b.source === "rapport" && !b.masque && isNum(b.taux)) return', '    if (b && b.masque) return { k, v: "—", src: "" };\n    if (b && b.source === "rapport" && !b.masque && isNum(b.taux)) return'))
+    yield "MC1", "an estimated route rate read as the report's", dict(js=_mut(js, '  const bac = b && b.source === "rapport" && !b.masque && isNum(b.taux)', '  const bac = b && isNum(b.taux)'))
     yield "MC1", "a failed load shown as loading", dict(js=_mut(js, "  if (ch === false) return { k, v: \"—\"", "  if (ch === 1) return { k, v: \"—\""))
-    yield "MC1", "failed details read as no figure", dict(js=_mut(js, "    if (f.bacs === null && f.bacsKo) return", "    if (false) return"))
+    yield "MC1", "failed details read as no figure", dict(js=_mut(js, '  if (f.bacsKo) return { k, v: "—"', '  if (false) return { k, v: "—"'))
     yield "MC1", "not loaded = the route", dict(js=_mut(js, "  if (ch === undefined || ch === null) return { k, v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };", "  if (ch === undefined || ch === null) return null;"))
     yield "MC1", "the official rate dropped", dict(js=_mut(js, "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}</span>"))
     yield "MC1", "two big figures", dict(js=_mut(js, "${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "${esc(ctx.session)} :</span> <strong class=\"cf-big\">${pct(f.taux_acces_ens)}</strong>"))
-    yield "MC1", "bt line ignored", dict(js=_mut(js, "  if (pv) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }", "  if (false) return pub({ ...pv, session: ch.voies.session, recoupe: ch.voies.recoupe }"))
-    yield "MC1", "the reo estimate unlabelled", dict(js=_mut(js, '  return { v: pct1(b.acces_estime), src: estimTag(', '  return { v: pct1(b.acces_estime), src: String('))
-    yield "MC1", "a line label unescaped", dict(js=_mut(js, "`candidats « ${esc(rpLabel(pv.libelle, ctx.serie))} »`", "`candidats « ${rpLabel(pv.libelle, ctx.serie)} »`"))
+    yield "MC1", "bt line ignored", dict(js=_mut(js, '  if (pick === "ligne") return pub({ ...pv, session: ch.voies.session', '  if (false) return pub({ ...pv, session: ch.voies.session'))
+    yield "MC1", "the reo estimate unlabelled", dict(js=_mut(js, "const est = b.acces_estime != null ? estimTag(`accès estimé", "const est = b.acces_estime != null ? String(`accès estimé"))
+    yield "MC1", "a line label unescaped", dict(js=_mut(js, "`candidats « ${esc(rpRowLabel(pv, ctx.serie))} »`", "`candidats « ${rpRowLabel(pv, ctx.serie)} »`"))
     yield "MC2", "the position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "MC2", "the position for a student outside terminale", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = cartePosLine(f, ctx);'))
     yield "MC2", "per-bac rates beside the figure", dict(js=_mut(js, '  return `<div class="crates cprofil${pos ? " cduo" : ""}">', '  return `${carteBacs(f)}<div class="crates cprofil${pos ? " cduo" : ""}">'))
