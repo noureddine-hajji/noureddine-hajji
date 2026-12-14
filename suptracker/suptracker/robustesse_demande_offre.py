@@ -83,7 +83,7 @@ BRIDGE_TOL = 0.001                            # v28 section 2: the national tota
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
-EMPREINTE_RESULTAT = "a5a8a45238908dc1b5adaf88fe14510e657d64af28a6998eeae1871f03e81261"   # v37, computed once, 14 December 2026
+EMPREINTE_RESULTAT = None   # v39: set in its own commit after the one rerun
 # v29's run (14 December 2026) added « Les métiers en 2030 »'s entrants in THOUSANDS to the Dares employment in PERSONS in the
 # stock criterion: kept apart with its digest (v30), read by nothing but the method page's mention
 RESULTAT_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif.json"
@@ -107,6 +107,8 @@ RESULTAT_FAUTIF_V35 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-cod
 EMPREINTE_FAUTIF_V35 = "31ded38b8b147ef236362961db5b7be4ed9b8b2f12bf34060dfe5ecadff5802a"   # v35's run, a masked BTS row skipped (v36)
 RESULTAT_ARRETE_V36 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-arrete-v36.json"
 EMPREINTE_ARRETE_V36 = "ec901499b5fb06eee422fd06d91838dcba4766adbd8301064e94238299119b9c"   # v36's run, stopped by its own rule (v37)
+RESULTAT_V37 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-v37.json"
+EMPREINTE_V37 = "a5a8a45238908dc1b5adaf88fe14510e657d64af28a6998eeae1871f03e81261"   # v37's run, v28's stock rule (not faulty; replaced by v39)
 MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"
@@ -131,7 +133,7 @@ def familles(con) -> list[dict]:
         if not e19 or e19 <= 0 or None in (cr, dep, deb, dref, dbc, dcv):
             raise DonneeManquante(f"« Les métiers en 2030 » : famille {code} incomplète")
         out.append({"code": code, "libelle": lib, "membres": tuple(m.strip() for m in (mem or code).split(",") if m.strip()),
-                    "emploi_2019": e19, "debutants": deb,
+                    "emploi_2019": e19, "debutants": deb, "departs": dep, "creations": cr,
                     "g": math.log((e19 + cr) / e19) / 11,           # v27 section 4
                     "d": dep / e19 / 11,
                     "beta_bc": (dbc - dref) / e19 / 11,             # v27 section 3
@@ -895,21 +897,46 @@ def controles_prealables(fams: list[dict], expo: dict, R: dict, poids: np.ndarra
                                   "reussi": bool(np.all(np.abs(moy) < 3 * se_mc))}}
 
 
+def postes_a_pourvoir(fams: list[dict]) -> np.ndarray:
+    """v39 1: the yearly inflow of each family's stock = (departures + net creations) of « Les métiers en 2030 » / 11, in persons
+    (published in thousands, v30): the posts are filled by the entrants AND by other entrants."""
+    return np.array([(f["departs"] + f["creations"]) for f in fams]) * MILLIERS / 11
+
+
+def autres_entrants(fams: list[dict]) -> np.ndarray:
+    """v39 1: what the projection adds to the formations' leavers each year: (departures + creations − entrants) / 11, persons."""
+    return np.array([(f["departs"] + f["creations"] - f["debutants"]) for f in fams]) * MILLIERS / 11
+
+
+def _parts(M: np.ndarray, obs: np.ndarray, annees) -> dict:
+    e = np.abs(M - obs) / obs
+    return {str(annees[0] + t): float((e[:, t] <= CRIT_STOCK[0]).mean()) for t in range(obs.shape[1])}
+
+
 def reconstitue_stock(fams: list[dict], emp: dict, annees=STOCK_ANNEES) -> dict:
-    """v28 8 / v30: N[t + 1] = N[t] (1 − d) + débutants / 11 from the Dares 2015 employment, η = 0; within 10 % for >= 80 % each
-    year. The entrants are published in thousands, the employment in persons (v30)."""
+    """v28 8 / v30 / v39: N[t + 1] = N[t] (1 − d) + (départs + créations) / 11 from the Dares 2015 employment, η = 0; within 10 %
+    for >= 80 % each year (the criterion unchanged). Published in thousands, the employment in persons (v30). Two references,
+    published for information and in no verdict (v39 3): the 2015 employment held, and the 2015 employment carried by each
+    family's 2005-2015 trend."""
     ys = list(emp["annees"])
     i0 = ys.index(annees[0])
     steps = annees[1] - annees[0]
     obs = emp["emploi"][:, i0:i0 + steps + 1]
     d = np.array([f["d"] for f in fams])
-    flux = np.repeat((np.array([f["debutants"] for f in fams]) * MILLIERS / 11)[None, :, None], steps, axis=2)   # v30
+    flux = np.repeat(postes_a_pourvoir(fams)[None, :, None], steps, axis=2)   # v39
     N = stock(obs[:, 0][None, :], d, flux, np.zeros_like(flux))[0]
     ecart = np.abs(N - obs) / obs
-    parts = {str(annees[0] + t): float((ecart[:, t] <= CRIT_STOCK[0]).mean()) for t in range(steps + 1)}
+    parts = _parts(N, obs, annees)
+    E = emp["emploi"]
+    j0 = ys.index(annees[0] - 10)
+    pente = np.log(E[:, i0] / E[:, j0]) / 10
+    t = np.arange(steps + 1)[None, :]
     return {"parts": parts, "seuil": CRIT_STOCK[1], "tolerance": CRIT_STOCK[0],
             "reussi": all(v >= CRIT_STOCK[1] for v in parts.values()),
-            "ecart_median_2024": float(np.median(ecart[:, -1]))}
+            "ecart_median_2024": float(np.median(ecart[:, -1])),
+            "reperes": {"emploi_initial": _parts(np.repeat(obs[:, [0]], steps + 1, axis=1), obs, annees),
+                        "tendance_passee": _parts(obs[:, [0]] * np.exp(pente[:, None] * t), obs, annees),
+                        "tendance_annees": [annees[0] - 10, annees[0]]}}
 
 
 def verdicts_t1(dossier: Path | None = None) -> dict:
