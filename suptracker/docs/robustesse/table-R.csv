@@ -1,0 +1,82 @@
+fap87,famille,monopole,quota,responsabilite,R,verdict,raison
+A0Z,"Agriculteurs, éleveurs, sylviculteurs",0.5,0,0,0.5,Non,Le Certiphyto est obligatoire pour les agriculteurs qui utilisent les produits phytopharmaceutiques visés. Les autres exploitants peuvent exercer sans ce certificat.
+A1Z,"Maraîchers, viticulteurs, jardiniers",0.5,0,0,0.5,Non,"Le Certiphyto s’impose aux viticulteurs, maraîchers et jardiniers qui utilisent les produits concernés à titre professionnel."
+A2Z,Techniciens et cadres de l’agriculture,0.5,0,0.5,0.5,Non,Le titre d’expert foncier et agricole ou d’expert forestier exige une inscription sur liste et engage la responsabilité de l’expert. Certains conseillers doivent aussi détenir le Certiphyto.
+A3Z,"Marins, pêcheurs, aquaculteurs",0.5,0,0.5,0.5,Non,Les marins doivent détenir les titres correspondant à leur fonction. Le capitaine a une obligation personnelle d’assistance en mer. Ces règles ne couvrent pas toute l’aquaculture.
+B0Z,"OPQ du gros œuvre du bâtiment, travaux publics, béton et extraction",0.5,0,0,0.5,Non,"La famille inclut les travaux subaquatiques (I1502). En milieu hyperbare, chaque intervenant doit avoir un certificat d’aptitude."
+B1Z,"OQ des travaux publics, du béton et de l’extraction",0.5,0,0.5,0.5,Non,"Les travaux en milieu hyperbare exigent un certificat. La décennale s’impose à certains artisans du terrassement intervenant sur des ouvrages assurables, avec des exclusions en travaux publics."
+B2Z,OQ du gros œuvre du bâtiment,0.5,0,0.5,0.5,Non,Les travaux de maçonnerie et de couverture exigent une qualification ou un contrôle qualifié. Les artisans qui engagent leur responsabilité décennale doivent s’assurer.
+B3Z,OPQ du second œuvre du bâtiment,0.5,0,0,0.5,Non,"Cette famille inclut l’électricité du bâtiment (F1602). Certaines opérations exigent une habilitation individuelle, y compris pour un salarié peu qualifié."
+B4Z,OQ du second œuvre du bâtiment,0.5,0,0.5,0.5,Non,La plomberie et l’électricité du bâtiment exigent une qualification ou un contrôle qualifié. La décennale couvre les artisans concernés selon les travaux réalisés.
+B5Z,Conducteurs d’engins du bâtiment et des travaux publics,0.5,0,0,0.5,Non,"Pour certains engins, le conducteur doit obtenir une autorisation de son employeur. Le Caces est un moyen de vérifier ses compétences."
+B6Z,Techniciens et AM du bâtiment et des travaux publics,0.5,0,0.5,0.5,Non,La famille inclut le diagnostic technique du bâtiment (F1103). Les diagnostics réglementés exigent une certification et une assurance de responsabilité civile.
+B7Z,Architectes et cadres du bâtiment et des travaux publics,0.5,0,0.5,0.5,Non,Les obligations d’inscription à l’Ordre et d’assurance des architectes ne s’étendent pas à tous les cadres du BTP.
+C0Z,OPQ de l’électricité et de l’électronique,0.5,0,0,0.5,Oui,habilitation électrique obligatoire pour intervenir sur une installation
+C1Z,OQ de l’électricité et de l’électronique,0.5,0,0,0.5,Oui,habilitation électrique obligatoire pour intervenir sur une installation
+C2Z,Techniciens et AM de l’électricité et de l’électronique,0.5,0,0,0.5,Non,Certains techniciens effectuent des essais sur installation électrique (H1504) nécessitant une habilitation. Les dessinateurs ne sont pas tous concernés.
+D0Z+D3Z,familles regroupées du domaine D,0,0,0,0,Oui,
+D1Z,OQ travaillant par enlèvement de métal,0,0,0,0,Oui,
+D2Z,OQ travaillant par formage de métal,0.5,0,0.5,0.5,Non,Certains assemblages d’équipements sous pression exigent un soudeur dont la qualification est approuvée. Une partie des artisans métalliers engage sa responsabilité décennale sur les ouvrages du bâtiment.
+D4Z,OQ de la mécanique,0.5,0,0,0.5,Non,Les ouvriers de contrôle et d’essais (624e) doivent être approuvés pour certains contrôles non destructifs sur les équipements sous pression de catégories III et IV.
+D6Z,Techniciens et AM des industries mécaniques,0.5,0,0,0.5,Non,Les techniciens de contrôle qualité (474c) doivent être approuvés pour certains contrôles non destructifs sur les équipements sous pression de catégories III et IV.
+E0Z,OPQ des industries de process,0.5,0,0,0.5,Non,Cette famille inclut les ouvriers d’abattoir (H2101). Certaines fonctions imposent un certificat individuel de compétence en protection animale.
+E1Z,OQ des industries de process,0.5,0,0,0.5,Non,"Dans la production d’énergie et de chaleur, l’exploitation de certains générateurs de vapeur exige une habilitation de l’opérateur."
+E2Z,Techniciens et AM des industries de process,0.5,0,0,0.5,Non,Les techniciens de production d’énergie et de chauffage (485a) affectés à l’exploitation de certains générateurs de vapeur doivent être habilités.
+F0Z+F1Z+F2Z+F3Z,familles regroupées du domaine F,0,0,0,0,Oui,
+F4Z,Ouvriers des industries graphiques,0,0,0,0,Oui,
+F5Z,"Techniciens et AM des matériaux souples, bois et ind. graphiques",0,0,0,0,Oui,
+G0A,OQ de la maintenance,0.5,0,0,0.5,Non,La famille comprend les électriciens de maintenance (G0A41). Les interventions visées sur les installations électriques exigent une habilitation.
+G0B,OQ de la réparation automobile,0.5,0,0.5,0.5,Non,La réparation automobile exige une qualification ou un contrôle qualifié. Le garagiste doit assurer sa responsabilité pour les dommages causés aux tiers par les véhicules confiés.
+G1Z,Techniciens et AM de la maintenance,0.5,0,0.5,0.5,Non,La famille comprend des experts automobiles (479b). Certains actes exigent l’inscription sur la liste nationale et ces experts doivent être assurés.
+H0Z,Ingénieurs et cadres techniques de l’industrie,0.5,0,0,0.5,Non,"Parmi les cadres de la prévention industrielle (H1302), le salarié désigné comme personne compétente en radioprotection doit être certifié."
+J0Z,OPQ de la manutention,0.5,0,0,0.5,Non,"Cette famille inclut la conduite d’engins de manutention (N1101). Pour un chariot automoteur à conducteur porté, l’employeur doit délivrer une autorisation."
+J1Z,OQ de la manutention,0.5,0,0,0.5,Non,Les caristes qui conduisent un chariot automoteur à conducteur porté doivent être autorisés par l’employeur. Les autres magasiniers ne sont pas tous concernés.
+J3Z,Conducteurs de véhicules,0.5,0,0.5,0.5,Oui,permis de conduire de la catégorie et FIMO / FCO pour le transport de personnes ou de marchandises; le conducteur répond personnellement des infractions de conduite
+J4Z,Agents d’exploitation des transports,0.5,0,0,0.5,Non,"Pour dresser un procès-verbal, un contrôleur de l’exploitant doit être assermenté. Les autres agents d’exploitation n’ont pas tous cette obligation."
+J5Z,Agents administr. et commerciaux des transports et du tourisme,0.5,0,0.5,0.5,Non,"En transport aérien commercial européen, le personnel de cabine doit détenir le certificat CCA. Les opérateurs de voyages indépendants doivent souscrire une assurance professionnelle."
+J6Z,"Cadres des transports, de la logistique et navigants de l’aviation",0.5,0,0.5,0.5,Non,Le commandant de bord répond de l’exécution du vol. Cette responsabilité particulière ne concerne pas les cadres de la logistique.
+L0Z,Secrétaires,0,0,0,0,Oui,
+L1Z,Employés de la comptabilité,0,0,0,0,Oui,
+L2Z,Employés administratifs d’entreprise,0,0,0,0,Oui,
+L3Z,Secrétaires de direction,0,0,0,0,Oui,
+L4Z,"Techniciens des services administratifs, comptables et financiers",0,0,0,0,Oui,
+L5Z,"Cadres des services administratifs, comptables et financiers",0.5,0,0.5,0.5,Oui,expertise comptable réservée aux membres de l'Ordre ; les autres cadres de la famille n'ont pas de monopole; experts-comptables : assurance de responsabilité obligatoire
+L6Z,Dirigeants d’entreprise,0.5,0,0.5,0.5,Non,La direction d’une entreprise de sécurité privée exige un agrément. Les gérants de SARL peuvent engager leur responsabilité personnelle pour faute de gestion.
+M0Z,Employés et opérateurs de l’informatique,0,0,0,0,Oui,
+M1Z,Techniciens de l’informatique,0,0,0,0,Oui,
+M2Z,Ingénieurs de l’informatique,0,0,0,0,Oui,
+N0Z,Personnels d’étude et de recherche,0.5,0,0,0.5,Non,Le CNRS recrute ses chercheurs titulaires par concours avec des conditions de diplôme ou d’équivalence. Cette règle ne s’étend pas à la recherche privée.
+P0Z,Employés administratifs de la fonction publique (cat. C et assimilés),0.5,0,0,0.5,Non,Certains premiers grades de catégorie C sont accessibles sans concours. Le nombre de postes ouverts au recrutement ne fixe pas de quota de formation.
+P1Z,Professions intermédiaires administratives de la fonction publique (catégorie B et assimilés),0.5,0,0,0.5,Non,"Le concours concerne les titulaires, avec des dérogations et des emplois contractuels. Les postes de catégorie B ouverts au recrutement ne constituent pas un quota de formation."
+P2Z,Cadres de la fonction publique (catégorie A et assimilés),0.5,0,0.5,0.5,Non,"Le concours ne couvre pas tous les emplois. Les places aux concours des instituts régionaux d’administration correspondent à des recrutements. La famille inclut aussi les officiers (P2Z92), responsables des ordres donnés."
+P3Z,Professionnels du droit (hors juristes en entreprise),0.5,0,0.5,0.5,Non,"La PCS 312g inclut des généalogistes sans monopole ni assurance imposée. Les offices, le recrutement à l’ENM et l’examen d’accès au CRFPA ne fixent pas de quota de formation."
+P4Z,"Militaires, policiers, pompiers",0.5,0,0.5,0.5,Non,Certains militaires du rang sont recrutés sans diplôme ni concours. Les postes à pourvoir ne fixent pas un quota de formation. Le commandement entraîne une responsabilité propre.
+Q0Z,Employés de la banque et des assurances,0.5,0,0,0.5,Non,Les employés qui proposent des contrats d’assurance doivent justifier de compétences dès leur entrée en fonction. Cette obligation ne vise pas tout le personnel administratif.
+Q1Z,Techniciens de la banque et des assurances,0.5,0,0,0.5,Oui,"certaines activités demandent une certification (AMF, intermédiaire en assurance ou en crédit)"
+Q2Z,Cadres de la banque et des assurances,0.5,0,0.5,0.5,Non,"La famille inclut les courtiers indépendants (226a). Ils doivent disposer d’une assurance de responsabilité professionnelle, sauf couverture ou prise en charge équivalente prévue par la loi."
+R0Z,"Caissiers, employés de libre-service",0,0,0,0,Oui,
+R1Z,Vendeurs,0.5,0,0,0.5,Non,La famille inclut la poissonnerie (D1105). Préparer des produits frais exige une qualification ou le contrôle effectif d’une personne qualifiée. La simple vente reste distincte.
+R2Z,Attachés commerciaux et représentants,0.5,0,0,0.5,Non,Les visiteurs médicaux (D1405) doivent justifier de connaissances scientifiques par un titre ou une voie reconnue pour promouvoir des médicaments.
+R3Z,Maîtrise des magasins et intermédiaires du commerce,0.5,0,0,0.5,Non,La famille comprend les débitants de tabac (223g). La vente au détail sous monopole exige une habilitation des douanes et un contrat de gérance.
+R4Z,Cadres commerciaux et technico-commerciaux,0.5,0,0.5,0.5,Non,Les agents immobiliers et syndics professionnels (R4Z93) doivent détenir une carte professionnelle et souscrire une assurance de responsabilité civile.
+S0Z,"Bouchers, charcutiers, boulangers",0.5,0,0,0.5,Oui,"boulanger, boucher : qualification professionnelle exigée pour s'installer à son compte"
+S1Z,Cuisiniers,0,0,0,0,Oui,
+S2Z,Employés et AM de l'hôtellerie et de la restauration,0,0,0,0,Oui,
+S3Z,"Patrons et cadres d'hôtels, cafés, restaurants",0.5,0,0,0.5,Non,"Le déclarant d’un débit de boissons ou d’un restaurant servant de l’alcool doit, dans les cas prévus par la loi, obtenir un permis d’exploitation."
+T0Z,"Coiffeurs, esthéticiens",0.5,0,0,0.5,Oui,coiffeur : diplôme (BP) ou expérience exigés pour ouvrir un salon
+T1Z,Personnels de ménage,0,0,0,0,Oui,
+T2A,Aides à domicile,0,0,0,0,Oui,
+T2B,Assistantes maternelles,0.5,0,0.5,0.5,Non,La famille inclut les gardes d’enfants chez les parents (563a). L’agrément et l’assurance obligatoire de l’assistante maternelle employée par un particulier ne s’étendent pas à ces gardes.
+T3Z,Agents de gardiennage et de sécurité,0.5,0,0,0.5,Non,La carte du CNAPS concerne la sécurité privée réglementée. La famille inclut aussi les concierges et gardiens d’immeuble (T3Z60). L’assurance de l’entreprise ne s’impose pas à chaque salarié.
+T4Z,Agents d’entretien,0.5,0,0,0.5,Non,Les agents traitant les nuisibles (K2305) doivent détenir le Certibiocide nuisibles pour utiliser certains produits réservés aux professionnels.
+T6Z,Employés des services divers,0.5,0.5,0,0.5,Non,La famille inclut les thanatopracteurs (K2603). Ils doivent détenir le diplôme national. L’État a limité à 70 les places en formation pratique pour la session 2026.
+U0Z,Professionnels de la communication et de l’information,0.5,0,0,0.5,Non,La famille inclut les traducteurs (U0Z81). Certaines démarches exigent une traduction agréée par un expert inscrit sur une liste judiciaire.
+U1Z,Professionnels des arts et spectacles,0.5,0,0,0.5,Non,"La famille inclut les professeurs d’art hors établissement scolaire. Enseigner la danse classique, contemporaine ou jazz exige un diplôme, une équivalence ou une dispense."
+V0Z,Aides-soignants,0.5,0.5,0,0.5,Oui,aide-soignant : diplôme d'État exigé pour exercer en établissement de santé; places en IFAS fixées par la Région
+V1Z,Infirmiers et sages-femmes,1,0.5,1,1,Non,"Les places en soins infirmiers sont encadrées. En maïeutique, l’université fixe la capacité annuelle dans un cadre public. Le quota direct ne couvre donc qu’une partie de la famille."
+V2Z,Médecins et assimilés,1,0.5,1,1,Non,"Les universités déterminent les capacités en médecine, pharmacie et odontologie. L’État fixe les places des écoles nationales vétérinaires. Le quota direct est donc partiel."
+V3Z,Professions paramédicales (hors infirmiers),0.5,0.5,0.5,0.5,Non,"Les kinésithérapeutes sont inscrits à l’Ordre et leurs instituts ont une capacité autorisée. Ces obligations ne s’appliquent pas uniformément aux préparateurs, prothésistes et psychologues."
+V4Z,Professionnels de l’action sociale et de l’orientation,0.5,0.5,0.5,0.5,Non,L’agrément régional précise les places autorisées en travail social. Les mandataires judiciaires indépendants à la protection des majeurs (K1102) doivent garantir leur responsabilité civile.
+V5Z,"Professionnels de l’action culturelle, sportive et surveillants",0.5,0,0.5,0.5,Non,"L’encadrement sportif rémunéré exige une qualification reconnue, sauf exception. Les exploitants d’établissements sportifs doivent assurer leur responsabilité civile."
+W0Z,Enseignants,0.5,0,0,0.5,Non,Les enseignants contractuels peuvent être recrutés sans concours. Les postes ouverts au concours de recrutement ne fixent pas le nombre de places de formation pour la profession.
+W1Z,Formateurs,0.5,0,0,0.5,Non,La famille inclut les moniteurs d’auto-école (423a). L’enseignement rémunéré de la conduite exige une autorisation administrative.
