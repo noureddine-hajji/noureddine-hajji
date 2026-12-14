@@ -2383,7 +2383,9 @@ function carteProfil(f, ctx) {
     if (f.reo === false) return { k: "Accès estimé hors terminale", v: "—", src: '<div class="estim">indisponible pour le moment : rechargez la page plus tard</div>' };
     const r = reoParts(f.reo && { ...f.reo, taux_acces_ens: f.taux_acces_ens });        // the same wording as every other reo figure
     // audit 8 (Karim): a search that asks for apprenticeship read this figure as the apprenticeship route's: it is the school route's
-    const app = r.v !== "—" && !!(ctx.app && ctx.app.has(f.cod_aff_form));                   // ctx.app: the apprenticeship codes when the search asks for them
+    // ctx.app() is read at each draw (Codex, PR 224): the reconnaissance codes and the search filters can arrive or change after the page opens
+    const codes = r.v !== "—" && typeof ctx.app === "function" ? ctx.app() : null;
+    const app = !!(codes && codes.has(f.cod_aff_form));
     return { k: "Accès estimé hors terminale", ...r, src: app ? `${r.src}${REO_VOIE_SCOLAIRE}` : r.src, kind: r.v === "—" ? undefined : "estimation" };
   }
   if (!ctx.ok) return null;
@@ -2654,7 +2656,7 @@ async function viewCarte(dArg, mArg) {
   };
   const session = C.session, offre = C.offre_apprentissage;
   const ctx = { ok, prof: P || {}, serie, chiffres: carteUI.chiffres, lec, band, g, session, reo: isReo(store.get("profile", null)), fold: narrow(),
-    app: carteWantsApp() && typeof RECO !== "undefined" && RECO && RECO.app ? RECO.app : null };
+    app: () => (carteWantsApp() && typeof RECO !== "undefined" && RECO && RECO.app ? RECO.app : null) };
   CARTE_ACADS.splice(0, CARTE_ACADS.length, ...[...new Set(C.rows.map((f) => f.academie).filter(Boolean))].sort(FR_COLL.compare));
   const firstStore = store.get("carteFiltres2", null) !== null;      // sprint A4: a filter was stored before (not a first visit)
   const F = { ...CARTE_DEFAULT, ...(store.get("carteFiltres2", {}) || {}) };
