@@ -20,14 +20,18 @@ API = "https://api.francetravail.io/partenaire"
 SCOPES = ("api_rome-metiersv1 nomenclatureRome", "api_rome-metiersv1",
           "api_rome-substitutionsv1 nomenclatureRome", "api_rome-substitutionsv1",
           "api_rome-substitution-entitesv1", "api_rome-substitutionv1")
-CHEMINS = ("/rome-metiers/v1/metiers/metier", "/rome-metiers/v1/metiers/metier/A1102",
-           "/rome-metiers/v1/metiers/metier/A1101", "/rome-metiers/v1/metiers/grand-domaine",
-           "/rome-metiers/v1/metiers/domaine-professionnel", "/rome-metiers/v1/metiers/appellation",
-           "/rome-substitutions/v1/substitutions", "/rome-substitutions/v1/substitutions/metier",
-           "/rome-substitutions/v1/substitution/metier", "/rome-substitutions/v1/substitutions/metiers",
-           "/rome-substitutions/v1/substitutions/appellation", "/rome-substitution/v1/substitutions",
-           "/rome-substitution-entites/v1/substitutions", "/rome-substitutions/v1/metiers")
-INTERVALLE = 0.11
+_SUBST = ("substitutions", "substitution")
+_ENTITES = ("", "/metier", "/metiers", "/appellation", "/appellations", "/competence", "/contexte-travail", "/savoir",
+            "/entite", "/entites")
+CHEMINS = ("/rome-metiers/v1/metiers/metier/A1102", "/rome-metiers/v1/metiers/domaine-professionnel") + tuple(
+    f"/rome-substitutions/v1/{r}{e}" for r in _SUBST for e in _ENTITES) + (
+    "/rome-substitutions/v1/metier", "/rome-substitutions/v1/appellation", "/rome-substitutions/v1/metiers/metier")
+# Second run (owner 2026-12-14): the first one met a 429 on its 8th call, and every later call answered 403, even a path
+# that answered 200 before: the ROME 4.0 APIs allow fewer calls per second than « Marché du travail ». One call every
+# 1.2 s, a 429 waits then retries, and each path is asked with the token of its own API only.
+INTERVALLE = 1.2
+ATTENTES_429 = (15, 30, 60)
+EN_TETES = ("content-type", "retry-after", "www-authenticate", "allow")
 
 
 def main(out_dir: str) -> int:
@@ -46,15 +50,22 @@ def main(out_dir: str) -> int:
             if tok:
                 toks.append((sc, tok))
             time.sleep(INTERVALLE)
+        jeton = {sc.split()[0]: tok for sc, tok in toks}
         for path in CHEMINS:
-            for sc, tok in toks:
+            sc = "api_rome-metiersv1" if path.startswith("/rome-metiers/") else "api_rome-substitutionsv1"
+            tok = jeton.get(sc)
+            if not tok:
+                continue
+            for attente in ATTENTES_429 + (None,):
                 r = client.get(API + path, headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"})
                 time.sleep(INTERVALLE)
-                sm = summary(r)
-                sm["scope"] = sc
-                out["chemins"].setdefault(path, []).append(sm)
-                if r.status_code == 200:
+                if r.status_code != 429 or attente is None:
                     break
+                time.sleep(attente)
+            sm = summary(r)
+            sm["scope"] = sc
+            sm["en_tetes"] = {h: r.headers[h] for h in EN_TETES if h in r.headers}
+            out["chemins"].setdefault(path, []).append(sm)
     text = json.dumps(out, ensure_ascii=False, indent=1)
     for s in (cid, secret):
         if s and s in text:
