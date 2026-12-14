@@ -308,6 +308,33 @@ def _diff(a, b, p=""):
     return out
 
 
+REPRO_REL = 1e-9   # DO10: a reproduced float may differ from the published one by this relative gap, no more
+
+
+def _ecarts(a, b, p="") -> tuple[list, float]:
+    """DO10: the paths where a and b differ (floats beyond REPRO_REL, anything else at all) and the largest relative float gap."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        out, m = [], 0.0
+        for k in sorted(set(a) | set(b)):
+            o, e = _ecarts(a.get(k), b.get(k), f"{p}/{k}")
+            out += o
+            m = max(m, e)
+        return out, m
+    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+        out, m = [], 0.0
+        for i, (x, y) in enumerate(zip(a, b)):
+            o, e = _ecarts(x, y, f"{p}/{i}")
+            out += o
+            m = max(m, e)
+        return out, m
+    if isinstance(a, float) and isinstance(b, float) and not isinstance(a, bool):
+        if a == b:
+            return [], 0.0
+        e = abs(a - b) / max(abs(a), abs(b))
+        return ([p] if e > REPRO_REL else []), e
+    return ([] if a == b else [p]), 0.0
+
+
 @check("DO7 the published files: digests, v29 to v35 registered, each rerun differs only where declared, verdicts follow their figures")
 def do7(c: Ctx):
     D, M = c.D, c.M
@@ -483,13 +510,16 @@ def do10(c: Ctx):
     con = duckdb.connect(str(config.DB_PATH), read_only=True)
     pub = json.loads(D.RESULTAT.read_text())
     new = json.loads(json.dumps(D.calcule(con), ensure_ascii=False, sort_keys=True, default=float))
-    gaps = [p for p in _diff(new, pub) if not p.startswith("/preenregistrement")]
+    # floats within REPRO_REL (another numpy build or CPU sums in another order: 2.5.3 here, 2.5.5 on the CI's runners), every
+    # other leaf exact; the largest relative gap is printed (IT8's precedent: exact where reproduced, a tolerance elsewhere)
+    gaps, ecart = _ecarts(new, pub)
+    gaps = [p for p in gaps if not p.startswith("/preenregistrement")]
     s = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     nps = con.execute("SELECT count(DISTINCT cod_aff_form) FROM core.formation_year WHERE session = ?", [s]).fetchone()[0]
     nmm = con.execute("SELECT count(DISTINCT ifc) FROM core.monmaster WHERE ifc IS NOT NULL").fetchone()[0]
     n = pub["formations"]["n"]
     ok = not gaps and n == nps + nmm
-    return ok, f"differences {gaps[:5]}; formations {n} = {nps} Parcoursup + {nmm} MonMaster"
+    return ok, f"differences {gaps[:5]}; largest relative float gap {ecart:.1e}; formations {n} = {nps} Parcoursup + {nmm} MonMaster"
 
 
 def _esperance_num(m: float, s: float, a: float = 0.0, b: float = 0.99, n: int = 200_001) -> float:

@@ -4891,7 +4891,8 @@ prépas −0.57 (F 108), every other filière weak, the pooled estimate 4.7 (F 1
 LEVEL per family waits for the Dares detailed file (only its change since 2025 is computed). Method page section `demande_offre_html`.
 Red team `scripts/redteam_demande_offre.py` (DO1-DO12: the v27 unit tests, an own 2SLS for Anderson-Hsiao, keyed draws, every
 equation re-derived, the unit of the stock, the published files and digests, the gate, the page, the real run redone exactly,
-v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, v33's master title, v34's zero capacity, v35's zero candidate count, 29 mutants).
+v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, v33's master title, v34's zero capacity, v35's zero candidate count, 29 mutants; DO10 compares floats within 1e-9 relative, the CI's numpy build
+summing in another order).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

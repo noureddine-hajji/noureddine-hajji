@@ -113,7 +113,7 @@ SOURCES = (
      "status": "depose", "sprint": "RM",
      "role": "pré-enregistrement 27, section 8 : figée dans docs/robustesse/table-R.csv (empreinte robustesse_barriere.EMPREINTE_R), relue par le contrôle RR1",
      "licence": "document de travail du site", "url": None},
-    {"key": "taux_nationaux_superieur", "title": "Taux nationaux de réussite, de diplomation et d'insertion du supérieur hors licence et BUT, 2022-2025 (compilation)",
+    {"key": "taux_nationaux_superieur", "title": "Taux nationaux de réussite, de diplomation et d'insertion du supérieur hors licence et BUT (compilation du fichier déposé, années indiquées ligne par ligne)",
      "producer": "SupCompass (compilation du responsable du site : SIES, DEPP, DREES, SIEC)", "access": "owner_upload",
      "file_glob": ("audit_superieur_hors_licence_but_2022_2025.csv", "Réussite et Insertion du Supérieur.pdf"),
      "granularity": "type de diplôme, national", "keys": ("type_diplome",), "feeds": ("robustesse_2035",),

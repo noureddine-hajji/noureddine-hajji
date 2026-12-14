@@ -399,4 +399,5 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   v34's run kept apart (`EMPREINTE_FAUTIF_V34`), only leavers per type moved. A published zero is a value: never a truthiness test
   on a count, rate or capacity. Any read keyed on a non-unique column needs an explicit rule, never row order. Measured: prior checks pass, E[Λ − Λ̄] and T1 pass, the stock criterion FAILS (31 % in 2024, 80 % needed):
   module 3.4 not accepted; a correction = a new pre-registration. Units: every Métiers 2030 count is in thousands. Red team
-  `redteam_demande_offre.py` (DO1-DO12, 29 mutants).
+  `redteam_demande_offre.py` (DO1-DO12, 29 mutants; DO10 redoes the run: floats within 1e-9 relative, `REPRO_REL`, since the CI's
+  numpy build and CPU sum in another order, every other leaf exact).
