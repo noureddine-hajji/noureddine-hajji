@@ -1,5 +1,5 @@
 {
- "date": "2026-12-14T21:16Z",
+ "date": "2026-12-14T21:22Z",
  "jetons": [
   {
    "scope": "api_rome-metiersv1 nomenclatureRome",
@@ -8,74 +8,90 @@
    "accorde": "nomenclatureRome api_rome-metiersv1"
   },
   {
-   "scope": "api_rome-metiersv1",
+   "scope": "api_rome-substitutionsv1 nomenclatureRomeSubstitutions",
    "status": 200,
    "error": null,
-   "accorde": "api_rome-metiersv1"
-  },
-  {
-   "scope": "api_rome-substitutionsv1 nomenclatureRome",
-   "status": 200,
-   "error": null,
-   "accorde": "api_rome-substitutionsv1 nomenclatureRome"
-  },
-  {
-   "scope": "api_rome-substitutionsv1",
-   "status": 200,
-   "error": null,
-   "accorde": "api_rome-substitutionsv1"
-  },
-  {
-   "scope": "api_rome-substitution-entitesv1",
-   "status": 400,
-   "error": "invalid_scope",
-   "accorde": null
-  },
-  {
-   "scope": "api_rome-substitutionv1",
-   "status": 400,
-   "error": "invalid_scope",
-   "accorde": null
+   "accorde": "api_rome-substitutionsv1 nomenclatureRomeSubstitutions"
   }
  ],
  "chemins": {
   "/rome-substitutions/v1/substitution/METIER": [
    {
-    "status": 403,
-    "texte": "",
-    "scope": "api_rome-substitutionsv1 nomenclatureRome",
+    "status": 200,
+    "champs": "liste",
+    "nb": 0,
+    "exemples": [],
+    "scope": "api_rome-substitutionsv1 nomenclatureRomeSubstitutions",
     "en_tetes": {
-     "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
+     "content-type": "application/json"
     }
    }
   ],
   "/rome-substitutions/v1/substitution/APPELLATION": [
    {
-    "status": 403,
-    "texte": "",
-    "scope": "api_rome-substitutionsv1 nomenclatureRome",
+    "status": 200,
+    "champs": "liste",
+    "nb": 22,
+    "exemples": [
+     {
+      "code": "19122",
+      "codeSubstitution": "19121",
+      "typeEntite": "APPELLATION"
+     },
+     {
+      "code": "488828",
+      "codeSubstitution": "15894",
+      "typeEntite": "APPELLATION"
+     },
+     {
+      "code": "404431",
+      "codeSubstitution": "12262",
+      "typeEntite": "APPELLATION"
+     }
+    ],
+    "scope": "api_rome-substitutionsv1 nomenclatureRomeSubstitutions",
     "en_tetes": {
-     "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
+     "content-type": "application/json"
     }
    }
   ],
   "/rome-substitutions/v1/substitution/COMPETENCE": [
    {
-    "status": 403,
-    "texte": "",
-    "scope": "api_rome-substitutionsv1 nomenclatureRome",
+    "status": 200,
+    "champs": "liste",
+    "nb": 2687,
+    "exemples": [
+     {
+      "code": "515582",
+      "codeSubstitution": "515551",
+      "typeEntite": "COMPETENCE"
+     },
+     {
+      "code": "515902",
+      "codeSubstitution": "515805",
+      "typeEntite": "COMPETENCE"
+     },
+     {
+      "code": "515480",
+      "codeSubstitution": "479092",
+      "typeEntite": "COMPETENCE"
+     }
+    ],
+    "scope": "api_rome-substitutionsv1 nomenclatureRomeSubstitutions",
     "en_tetes": {
-     "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
+     "content-type": "application/json"
     }
    }
   ],
   "/rome-substitutions/v1/substitution/CONTEXTE-TRAVAIL": [
    {
-    "status": 403,
-    "texte": "",
-    "scope": "api_rome-substitutionsv1 nomenclatureRome",
+    "status": 200,
+    "champs": "liste",
+    "nb": 0,
+    "exemples": [],
+    "scope": "api_rome-substitutionsv1 nomenclatureRomeSubstitutions",
     "en_tetes": {
-     "www-authenticate": "Bearer error=\"insufficient_scope\", error_description=\"The request requires higher privileges than provided by the access token.\", error_uri=\"https://tools.ietf.org/html/rfc6750#section-3.1\""
+     "content-type": "application/json"
     }
    }
   ]
