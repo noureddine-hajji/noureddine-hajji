@@ -303,10 +303,10 @@ def metier_ok(html: str, url: str, api_d: dict) -> tuple[bool, str]:
     ld_ok = bool(ld) and ld[0].get("@type") == "Occupation" and ld[0].get("name") == api_d["nom"]
     distinct = len(known)                                   # each formation once, whatever the number of its diplomas
     desc = h.meta.get("description") or ""
-    m = re.search(r"([\d\u202f]+) formation\(s\) Parcoursup", desc)
+    m = re.search(r"([\d\u202f]+) formations? Parcoursup", desc)
     if postbac:                                             # the app's own count and number of routes, in the app's words
         distinct = pc["n_depart"]
-        v = re.search(r"pour commencer, par ([\d\u202f]+) voie\(s\)", desc)
+        v = re.search(r"pour commencer, par ([\d\u202f]+) voies?\b", desc)
         voies_ok = bool(v) and int(v.group(1).replace("\u202f", "")) == len(routes) and "Pour commencer sur Parcoursup" in h.text
     else:
         voies_ok = "pour commencer" not in desc and "Pour commencer sur Parcoursup" not in h.text

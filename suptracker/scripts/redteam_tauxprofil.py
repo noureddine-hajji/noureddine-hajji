@@ -504,7 +504,7 @@ def band_ok(js: str):
     if labels["bg"][0:3] != ["Pour votre profil", "Admis avec votre mention ou moins", "Votre zone"] or labels["none"][1] != "Pour votre profil":
         bad.append(("the two bubbles, then the zone", labels))
     acc = o["bg"].split('class="sum-tile sum-acces', 1)[1].split('class="sum-tile', 1)[0] if 'class="sum-tile sum-acces' in o["bg"] else ""
-    if "Taux d'accès officiel 2025 : 76 %" not in acc or acc.find("Taux d'accès officiel") > acc.find("Admis avec votre mention ou moins") \
+    if "Taux d'accès officiel 2025 : 76 %" not in acc.replace("\u00a0", " ") or acc.find("Taux d'accès officiel") > acc.find("Admis avec votre mention ou moins") \
             or "pas vos chances" not in acc:
         bad.append(("the official rate not in the profile's bubble, or no « pas vos chances »", acc[:300]))
     if "Pour votre profil" in labels["reo"] or "Votre zone" in " ".join(labels["reo"]) or "Accès estimé hors terminale" not in labels["reo"]:

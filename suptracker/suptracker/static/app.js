@@ -2331,12 +2331,7 @@ function carteJump(n) {
   const el = document.getElementById("carte-count");
   // audit 7 round 6 (Sarah, 1366x768): on a laptop the twelve filters filled the first screen and no result showed: the page also
   // scrolls there when the count is below the screen's lower half (a wide screen that already shows it does not move)
-  if (el && (narrow() || el.getBoundingClientRect().top > window.innerHeight * 0.5)) {
-    el.scrollIntoView({ block: "start" });
-    // audit 8 (measures): on a wide screen the scroll left the keyboard focus in the keyword field, out of view: it follows the
-    // count there (a phone keeps the focus where it was: lot 1, PR 11)
-    if (!narrow()) { if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); }
-  }
+  if (el && (narrow() || el.getBoundingClientRect().top > window.innerHeight * 0.5)) el.scrollIntoView({ block: "start" });
 }
 // lot 1, PR 13 (Léa read « Mot compris : licence » as « only licence was understood »): every typed word the search used is
 // said, the recognised ones (acronyms, places, corrections) first, then « Mots cherchés » for the plain words; with a keyword
@@ -4364,7 +4359,7 @@ function kmFromHome(lat, lon) {
 }
 // sprint V2: doing the formation as an apprentice (apprentissage.py): free tuition and a salary, the CFA that teach it here,
 // where to find a company; official links only, never a computed salary
-function apprentiCard(a) {
+function apprentiCard(a, adulte) {
   if (!a || !a.propose) return "";
   const offres = (a.offres || []).length ? `<p class="small">${a.offres.length > 1 ? "Ces établissements la proposent" : "Cet établissement la propose"} en apprentissage (pas de statistiques d'admission publiées pour cette voie) :</p>
     <ul class="small">${a.offres.map((o) => { const url = carteFiche(o);
@@ -4374,14 +4369,14 @@ function apprentiCard(a) {
       <li><strong>Pas de frais de formation</strong> : la formation d'un apprenti est gratuite pour lui (Code du travail, article L6211-1).</li>
       <li><strong>Un salaire</strong> : un pourcentage du Smic qui dépend de votre âge et de l'année de formation. <a href="${esc(a.liens.salaire)}" target="_blank" rel="noopener">Calculer votre salaire d'apprenti ↗</a></li>
       <li><strong>Il faut un employeur</strong> : on signe un contrat d'apprentissage avec une entreprise, puis on alterne cours et travail. <a href="${esc(a.liens.entreprises)}" target="_blank" rel="noopener">Trouver une entreprise qui recrute des apprentis (La bonne alternance) ↗</a></li>
-    </ul>${appOfficiel(a.officiel, false)}
+    </ul>${appOfficiel(a.officiel, false, adulte)}
     ${a.sies_apprentissage ? '<p class="small">Cette formation est elle-même proposée en apprentissage.</p>' : ""}${offres}
     <p class="muted small">Pour en savoir plus sur le salaire et les droits de l'apprenti : <a href="${esc(a.liens.guide)}" target="_blank" rel="noopener">guide officiel de La bonne alternance ↗</a>. Une formation en apprentissage a sa propre fiche Parcoursup : vérifiez-la.</p></div>`;
 }
 // PR 18 (owner, 2026-11-28): the contract and the minimum pay AS service-public.gouv.fr PRINTS THEM (aides.r_apprenti): the
 // page's own sentences and table cells, its « Vérifié le » date and links. A quote, never a salary computed for the student.
 const SP_HOST = /^https:\/\/www\.service-public\.gouv\.fr\//;
-function appOfficiel(o, open) {
+function appOfficiel(o, open, adulte) {
   if (!o || !Array.isArray(o.ages) || !Array.isArray(o.annees) || !SP_HOST.test(o.source || "")) return "";
   const link = (u, t) => (SP_HOST.test(u || "") ? ` <a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>` : "");
   const years = o.annees.map((r) => `<div class="app-annee"><p class="small"><strong>${esc(r.annee)}</strong></p><ul class="small">${r.cellules.map((c, j) => `<li><strong>${esc(o.ages[j] || "")}</strong> : ${c.map((x) => esc(x)).join("<br>")}</li>`).join("")}</ul></div>`).join("");
@@ -4391,9 +4386,9 @@ function appOfficiel(o, open) {
   // euros; never a salary computed for the student
   // audit 8 (owner, 2026-12-14: Karim, 27, read the 18-20 cell): outside terminale the summary quotes the table's LAST age column
   // (« 26 ans et plus »), its age printed with it; the whole table stays in the fold
-  const a18 = isReo(store.get("profile", null)) ? o.ages.length - 1 : o.ages.findIndex((x) => /^18\b/.test(String(x || ""))), c18 = a18 >= 0 && o.annees[0] && o.annees[0].cellules ? o.annees[0].cellules[a18] : null;
+  const a18 = adulte ? o.ages.length - 1 : o.ages.findIndex((x) => /^18\b/.test(String(x || ""))), c18 = a18 >= 0 && o.annees[0] && o.annees[0].cellules ? o.annees[0].cellules[a18] : null;
   // (the « 26 ans et plus » cell prints two lines: its first one, « 100 % du Smic », is quoted alone, verbatim)
-  const reoCell1 = isReo(store.get("profile", null)) && Array.isArray(c18) && c18.length && /\bSmic\b/.test(c18[0]) && c18[0].length <= 60;
+  const reoCell1 = !!adulte && Array.isArray(c18) && c18.length && /\bSmic\b/.test(c18[0]) && c18[0].length <= 60;
   const ex = Array.isArray(c18) && ((c18.length === 1 && /€/.test(c18[0])) || reoCell1) ? ` : à ${esc(o.ages[a18])} en ${esc(o.annees[0].annee)}, « ${esc(c18[0])} » brut par mois` : "";
   return `<details class="app-officiel"${open ? " open" : ""}><summary>Salaire minimum de l'apprenti (tableau officiel)${ex}${ex ? ". Tout le tableau et le contrat" : " et contrat"}, d'après service-public.gouv.fr</summary>
     <div class="grille-officielle">
@@ -4503,7 +4498,7 @@ async function viewFormation(cod, session, refresh) {
   </details>
 `, ANS.admission],
     ["jury", "Ce que regarde le jury", juryHtml, ANS.jury],
-    ["cout", "Combien ça coûte", coutCard(d.vie, r) + transportsCard(d.vie) + aidesCard(d.aides, d.vie) + apprentiCard(d.apprenti), ANS.cout],
+    ["cout", "Combien ça coûte", coutCard(d.vie, r) + transportsCard(d.vie) + aidesCard(d.aides, d.vie) + apprentiCard(d.apprenti, isReo(store.get("profile", null))), ANS.cout],
     ["reussite", "Réussir et poursuivre", `
   ${recoCard(d.reconnaissance)}
   ${handicapCard(d.handicap)}
@@ -6562,10 +6557,10 @@ async function loadAppVoeux(marker) {
     return;
   }
   if ($view.dataset.rendered !== marker || !box()) return;              // the student left meanwhile
-  box().innerHTML = appVoeuxCard(d, cal);
+  box().innerHTML = appVoeuxCard(d, cal, isReo(store.get("profile", null)));
   box().querySelectorAll("[data-appdel]").forEach((el) => { el.onclick = () => { voeuxApp.remove(el.dataset.appdel); transferRefresh(); loadAppVoeux(marker); }; });
 }
-function appVoeuxCard(d, cal) {
+function appVoeuxCard(d, cal, adulte) {
   const R = (cal && cal.regles) || {}, n = d.voeux.length;
   const max = Number.isInteger(R.apprentissage_max) ? R.apprentissage_max : null;
   const fin = listeDate(cal, "fin_voeux");
@@ -6585,7 +6580,7 @@ function appVoeuxCard(d, cal) {
     <p class="small">Ces offres ne publient aucune statistique d'admission. Elles n'ont donc ni zone ni taux, et ne comptent jamais comme vœu de sécurité dans la lecture de votre liste. Pour entrer en formation, il faut aussi signer un contrat d'apprentissage avec un employeur.</p>
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation en apprentissage</th><th>Même formation sans apprentissage</th><th><span class="sr-only">Actions</span></th></tr>${rows}</table></div>
     <p class="muted small">Chaque offre a sa propre fiche Parcoursup : elle fait foi. Cette liste reste dans ce navigateur. Pour la lire, la page envoie seulement les codes de ces offres, et rien n'en est enregistré.</p>
-    ${appOfficiel(d.officiel, false)}
+    ${appOfficiel(d.officiel, false, adulte)}
     <p class="small"><a href="${esc(d.liens.entreprises)}" target="_blank" rel="noopener">Trouver une entreprise qui recrute des apprentis (La bonne alternance) ↗</a></p>`;
 }
 

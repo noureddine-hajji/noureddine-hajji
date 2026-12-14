@@ -97,8 +97,8 @@ ADULTES = (
     # audit 8 (Sophie): a student who changes course during the year had no entry of her own (the others are for working adults)
     {"id": "etudiant", "titre": "Vous êtes étudiant et voulez changer de formation",
      "pour": "Les étudiants qui veulent se réorienter pendant ou après leur première année.",
-     "comment": "Le service d'orientation de votre université peut vous recevoir. La page officielle explique ce qui est possible "
-                "pendant la première année.",
+     "comment": "Le secrétariat de votre université vous indique sa procédure de réorientation. La page officielle explique ce qui "
+                "est possible pendant la première année, et plus tard avec Parcoursup.",
      "liens": ({"texte": "Service Public : se réorienter pendant la première année d'université", "url": SP + "F31063"},)},
     {"id": "cep", "titre": "Faire le point avec un conseiller : le conseil en évolution professionnelle (CEP)",
      "pour": "Toute personne qui veut faire le point sur sa situation professionnelle. C'est gratuit.",

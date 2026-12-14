@@ -20,7 +20,7 @@
       terminale; the apprentice pay's summary quotes the oldest age column to an adult; Mes vœux links « Mon profil »
   AU8 routing and wording: an unknown info page and a later unknown job say « introuvable » in their own words; plurals on the
       job page; no file path in the glossary; the quality page calls the denominator checks' gaps expected; readable type names on
-      the interests page; a no-JavaScript line; the formation tabs scroll on a very low screen; the focus follows a wide search jump
+      the interests page; a no-JavaScript line; the formation tabs scroll on a very low screen (the search keeps its focus: lot 1, PR 11)
   AU9 the owner's decisions of 2026-12-14: the « aucune sécurité » alert explains why for a bac without a mention (from
       ZONE_RULES, never a figure of ours); « Compléter ma liste » reads « Economie » with « Economie et gestion » and a double
       licence under each of its disciplines (voeux.filiere_keys, run here; on the real warehouse a Lyon list gets Saint-Étienne)
@@ -192,14 +192,16 @@ def au7(c: Ctx):
     if "Hors terminale, pour lire votre liste, la page envoie seulement les codes des formations" not in fn_body(c.js, "viewProfil"):
         bad.append("« Mon profil » tells an adult the page sends a bac")
     ap = fn_body(c.js, "appOfficiel")
-    if 'isReo(store.get("profile", null)) ? o.ages.length - 1' not in ap:
+    passed = ('apprentiCard(d.apprenti, isReo(store.get("profile", null)))' in c.js
+              and 'appVoeuxCard(d, cal, isReo(store.get("profile", null)))' in c.js and c.js.count("appOfficiel(") == c.js.count(", false, adulte)}") + 1)
+    if "const a18 = adulte ? o.ages.length - 1 :" not in ap or not passed:
         bad.append("the pay summary quotes the 18-20 column to an adult")
     if '<a href="#/profil">Modifier dans « Mon profil »</a>' not in fn_body(c.js, "viewVoeuxReo"):
         bad.append("Mes vœux sends an adult to « Je me réoriente » to edit the situation")
     return not bad, f"{len(bad)} problems {bad}"
 
 
-@check("AU8 routing and wording: not-found pages, plurals, glossary, quality, type names, no-JS line, low screen, focus")
+@check("AU8 routing and wording: not-found pages, plurals, glossary, quality, type names, no-JS line, low screen")
 def au8(c: Ctx):
     bad = []
     if "return viewIntrouvable(NF_WHAT.info)" not in fn_body(c.js, "viewInfo") or 'slug = "a-propos"' in fn_body(c.js, "viewInfo"):
@@ -218,8 +220,6 @@ def au8(c: Ctx):
         bad.append("no line without JavaScript")
     if not re.search(r"@media \(max-height: 450px\) \{\s*\.tabs \{ position: static; \}", c.css):
         bad.append("the tab bar stays sticky on a very low screen")
-    if "el.focus({ preventScroll: true })" not in fn_body(c.js, "carteJump"):
-        bad.append("the focus stays out of view after a wide search jump")
     return not bad, f"{len(bad)} problems {bad}"
 
 
@@ -294,7 +294,8 @@ def mutants(c: Ctx):
     yield "AU7", "care only", dict(js=_mut(js, "Vous travaillez déjà ? Une voie d'entrée hors Parcoursup", "Vous travaillez déjà dans le soin ?"))
     yield "AU7", "paid shown", dict(js=_mut(js, "kept.filter((f) => withPaid || !isPaid(f))", "kept"))
     yield "AU7", "school route unsaid", dict(js=_mut(js, "src: app ? `${r.src}${REO_VOIE_SCOLAIRE}` : r.src", "src: r.src"))
-    yield "AU7", "18-20 to adults", dict(js=_mut(js, 'isReo(store.get("profile", null)) ? o.ages.length - 1 : ', ""))
+    yield "AU7", "18-20 to adults", dict(js=_mut(js, "const a18 = adulte ? o.ages.length - 1 : ", "const a18 = "))
+    yield "AU7", "adult not passed", dict(js=_mut(js, 'appVoeuxCard(d, cal, isReo(store.get("profile", null)))', "appVoeuxCard(d, cal)"))
     yield "AU7", "no student entry", dict(aide=_mut(c.aide, '{"id": "etudiant",', '{"id": "etudiant-x",'))
     yield "AU8", "à propos", dict(js=_mut(js, "return viewIntrouvable(NF_WHAT.info);", 'slug = "a-propos";'))
     yield "AU8", "stale 404", dict(js=_mut(js, "routedOnce ? null :", ""))
