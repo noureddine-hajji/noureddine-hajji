@@ -360,3 +360,10 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
 - **Pre-registration v4 (PR #183):** frozen and computed in shadow (rule above). Licence rules: 22 validated on 2026-12-07
   in two rounds (78 licences): 9 from the same-title master, 13 from the licence's own row of the ministry's « Principaux diplômes »
   table; Droit-Économie and two titles with no row stay without; the confirmatory BTS test waits for the next Inserjeunes vintage.
+- **Modules 3.3 and 3.4, pre-registration v27 (owner, 2026-12-13: « Oui pour le pré-enregistrement 27 »).** Frozen before any
+  calculation (`docs/robustesse/preenregistrement-v27.md`, digest in `PREENREGISTREMENT`): the seven open points of CDC rev 125
+  (h, ρ_C/μ_k/υ/ψ/η/n, z = published Métiers 2030 scenarios only, g and d after 2030, A an S curve, σ = 0, τ_k), the stock = Dares
+  employment 2015-2024, tension from 2025, outputs as quantiles (seed 2027). The LIFT « offres mentionnant l'IA » series
+  (`lift_offres_ia`, CC BY 4.0) CONTROLS the adoption curve's direction, never its level (< 0.1 % of offers). The R table is shown to
+  the owner before any run; the France Travail API is a cross-check only, its key a GitHub secret (never in the repository). Shadow
+  only, version 2 (gate closed): nothing a student reads changes.

@@ -4826,6 +4826,26 @@ calculation). Nothing a student reads changes; only the method page prints it (r
   a dense normal oracle and a simulated world, ELECTRE by a scalar oracle, small rules, a whole T3 perturbation, page sentences,
   real-data reproduction, v26's adoption test, classement B, gate and freshness on the model cells, 56 mutants).
 
+### Demand and supply, modules 3.3 and 3.4: pre-registration v27 (owner, 2026-12-13)
+
+`docs/robustesse/preenregistrement-v27.md` (digest in `methode_robustesse.PREENREGISTREMENT`) freezes, before any calculation, the
+seven points CDC rev 125 leaves open for modules 3.3 (demand) and 3.4 (supply), as the owner's development brief lists them, and the
+answers to its data checks:
+
+1. **h** (from the demand-supply gap to tension): the Dares 2025 per-family tension level (228 -> 87 by published employment), h
+   calibrated on the domains' yearly tension changes 2012-2024 against employment growth, a positive normal around the estimate.
+2. **ρ_C, μ_k, υ, ψ, η, n**: ρ_C an AR(1) per diploma type on Parcoursup candidates 2022-2025 (MonMaster 2024-2026 for masters),
+   half-panel jackknife; ψ the CDC priors; η from the Dares employment series 2015-2024; n centred, 2 % a year.
+3. **z**: only the scenarios « Les métiers en 2030 » publishes per family (low-carbon, crisis); the rest left out and said.
+4. **g and d after 2030**: the 2019-2030 yearly pace, an error growing each year, sized on Métiers 2020 vs Dares.
+5. **A** (AI adoption): an S curve with a random end point; the LIFT series of job offers citing AI (under 0.1 % of offers) is a
+   CONTROL of its direction, never its level (a scale of 0 to 1 is adoption, not offers).
+6. **σ = 0** while the gate is closed, sensitivities up to 0.3.
+7. **τ_k** per diploma (BTS 2, BUT 3, licence 3, LP 1, master 2, schools 5, IFSI 3, BPJEPS 1); prépas, PASS and L.AS are not exits.
+
+Outputs are kept as quantiles (seed 2027). The France Travail API, when used, is a cross-check only, its key a GitHub secret.
+Nothing is computed yet; the R table (manual inputs) is shown to the owner before any run. Nothing a student reads changes.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
