@@ -505,8 +505,8 @@
      "zero": 111
     },
     "sans_lien": 111,
-    "sortants": 985.3,
-    "sortants_sans_lien": 985.3,
+    "sortants": 982.2,
+    "sortants_sans_lien": 982.2,
     "tau": 1
    },
    "IFSI": {
@@ -584,7 +584,7 @@
    },
    "autre_sans_duree": {
     "n": 986,
-    "part_sortants_sans_lien": 0.8143382167711274,
+    "part_sortants_sans_lien": 0.8144258938053148,
     "q_dipl": [
      1.0
     ],
@@ -592,7 +592,7 @@
      "zero": 986
     },
     "sans_lien": 649,
-    "sortants": 16513.7,
+    "sortants": 16511.9,
     "sortants_sans_lien": 13447.7,
     "tau": 3
    },
@@ -626,7 +626,7 @@
    },
    "master": {
     "n": 10060,
-    "part_sortants_sans_lien": 0.3064187257031097,
+    "part_sortants_sans_lien": 0.3064020443552775,
     "q_dipl": [
      0.78
     ],
@@ -634,8 +634,8 @@
      "nationale": 10060
     },
     "sans_lien": 3299,
-    "sortants": 114803.7,
-    "sortants_sans_lien": 35178.0,
+    "sortants": 114801.0,
+    "sortants_sans_lien": 35175.2,
     "tau": 2
    },
    "orthophonie": {
@@ -694,13 +694,14 @@
  },
  "porte_ouverte": false,
  "preenregistrement": {
-  "empreinte": "001ae7501996fe834755694b22481cff1a61a9a5af9e59d456f128ceec398352",
+  "empreinte": "6340d1799b58b57d49e0c160dc91cb26bdc744aa5d88a60c1819abff42c242b9",
   "v29": "db2806ba5aead25090d762802af9781101eb2cb994085ec694c7080472159bd3",
   "v30": "57583bc30f80eae11db75d5f353c5651d04835abd187afa2c0238d550abd9fa5",
   "v31": "954bce281e1f9adc548b27b8c100e2d256d38403da1dcce28e93d9190c23c6dc",
   "v32": "2fff0efc0ea966889eed702d2d0cda7cfad9e32579b504429658708f0b311905",
   "v33": "9310b3e45059bea755c5d2931e7348e0866d13d26c90f5a9f7e0828922565c7c",
-  "version": "34"
+  "v34": "001ae7501996fe834755694b22481cff1a61a9a5af9e59d456f128ceec398352",
+  "version": "35"
  },
  "projection": null,
  "rho_c": {

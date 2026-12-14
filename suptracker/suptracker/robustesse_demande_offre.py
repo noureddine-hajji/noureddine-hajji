@@ -83,7 +83,7 @@ BRIDGE_TOL = 0.001                            # v28 section 2: the national tota
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
-EMPREINTE_RESULTAT = "063518a737275c6b0f9b930957ccd92d24d1044c0d31112dd4b369bed7255c5f"   # v34, computed once, 14 December 2026
+EMPREINTE_RESULTAT = None   # v35: set in its own commit once the result is written
 # v29's run (14 December 2026) added « Les métiers en 2030 »'s entrants in THOUSANDS to the Dares employment in PERSONS in the
 # stock criterion: kept apart with its digest (v30), read by nothing but the method page's mention
 RESULTAT_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif.json"
@@ -100,6 +100,9 @@ EMPREINTE_ARRETE_V32 = "45095a837d0e747305381b6a6e12d529a20271c602a3d07e063bcfe0
 # v34: the v33 run (a capacity published at ZERO read as absent, i.e. unlimited) kept apart, never read as the result
 RESULTAT_FAUTIF_V33 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif-v33.json"
 EMPREINTE_FAUTIF_V33 = "112e8d17dfb89cae8462d3f39576d0fe57dc06d273f9b0e6b879d4cb5128f51e"
+# v35: the v34 run (leavers read the latest campaign WITH candidates, a published zero skipped) kept apart
+RESULTAT_FAUTIF_V34 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif-v34.json"
+EMPREINTE_FAUTIF_V34 = "063518a737275c6b0f9b930957ccd92d24d1044c0d31112dd4b369bed7255c5f"
 MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"
@@ -443,6 +446,7 @@ def formations(con, fams: list[dict], socle_cells: dict | None = None) -> dict:
             qp, qp_src = _q_pours(cod, typ, cells.get(cod) or {}, bts_links.get(cod) or [], ij_line, ij_voie, nat_pours)
         out.append({"cle": cod, "source": "parcoursup", "type": typ, "fili": fili, "tau": tau,
                     "C": {s: ser[s][0] for s in sorted(ser) if ser[s][0]}, "p": float(np.mean(ps)) if ps else None,
+                    "C_dernier": ser[int(session)][0],   # v35: the latest campaign's count, a published 0 kept
                     "K": capacite(capa), "q_dipl": qd, "q_pours": qp, "q_pours_source": qp_src,
                     "pi": pi_formation(sorted(onisep.get(cod, ())), metiers, romes, faps, mem)})
     # MonMaster (v28 5-6, v29 2): one formation per ifc
@@ -459,6 +463,7 @@ def formations(con, fams: list[dict], socle_cells: dict | None = None) -> dict:
         ps = [a / c for c, a in ser.values() if c and a is not None and c > 0]
         out.append({"cle": f"mm:{ifc}", "source": "monmaster", "type": "master", "fili": "master", "tau": 2,
                     "C": {s: ser[s][0] for s in sorted(ser) if ser[s][0]}, "p": float(np.mean(ps)) if ps else None,
+                    "C_dernier": ser[max(ser)][0],   # v35: its latest session's count, a published 0 kept
                     "K": None, "q_dipl": Q_DIPL["master"], "q_pours": nat_pours.get("master", 0.0),
                     "q_pours_source": "nationale" if "master" in nat_pours else "zero",
                     "pi": pi_formation(sorted(mm_on.get(mm_mention[ifc], ())), metiers, romes, faps, mem)})
@@ -934,6 +939,13 @@ def double_compte(formations: list[dict]) -> dict:
     return {"sans_sortie": len(sans), "erreurs": bad_sans + bad_pours, "reussi": not bad_sans and not bad_pours}
 
 
+def derniers_candidats(f: dict) -> float:
+    """v35: the candidates of the formation's latest published campaign, a published 0 kept (never the campaign before);
+    `C` (the ln C panel) keeps positive counts only, a log of 0 does not exist."""
+    c = f.get("C_dernier")
+    return 0.0 if c is None else float(c)
+
+
 def resume_formations(F: list[dict]) -> dict:
     """Counts per type: formations, τ, q_dipl, q_pours sources, the leavers' share with no family link (v28 5)."""
     out: dict = {}
@@ -943,7 +955,7 @@ def resume_formations(F: list[dict]) -> dict:
         t["n"] += 1
         t["q_dipl"].add(round(f["q_dipl"], 4) if f["q_dipl"] is not None else None)
         t["q_pours"][f["q_pours_source"]] += 1
-        last = f["C"][max(f["C"])] if f["C"] else 0.0
+        last = derniers_candidats(f)
         g = float(sortants(f["K"], f["p"] or 0.0, last, f["q_dipl"] or 0.0, f["q_pours"], f["tau"]))
         t["sortants"] += g
         if not f["pi"]:
