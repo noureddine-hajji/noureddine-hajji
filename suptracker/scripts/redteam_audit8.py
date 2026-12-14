@@ -426,7 +426,7 @@ def mutants(c: Ctx):
     yield "AU13", "whole bac as own", dict(js=_mut(js, "tout le bac général · fiche Parcoursup", "votre bac · fiche Parcoursup"))
     yield "AU13", "lycée calendar to adults", dict(js=_mut(js, "CAL_REO[e.key] ? CAL_REO[e.key]", "false ? CAL_REO[e.key]"))
     yield "AU13", "autres paires everywhere", dict(js=js.replace("Autres séries", "Autres paires de spécialités"))
-    yield "AU14", "no focus ring", dict(css=re.sub(r"(\.doors \.door:focus-visible[^{]*\{[^}]*)outline: 3px", r"\1outline: 0px", c.css, 1))
+    yield "AU14", "no focus ring", dict(css=re.sub(r"(\.doors \.door:focus-visible[^{]*\{[^}]*)outline: 3px", r"\1outline: 0px", c.css, count=1))
     yield "AU14", "no scroll padding", dict(css=_mut(c.css, "scroll-padding-top: 72px", "scroll-padding-top: 0px"))
     yield "AU14", "no adults link", dict(aide=_mut(c.aide, '<a href="#aide-adultes">', "<a>"))
     yield "AU9", "any comma split", dict(voeux=_mut(voeux, "if len(parts) > 1 and all(x in singles for x in parts):", "if len(parts) > 1:"))

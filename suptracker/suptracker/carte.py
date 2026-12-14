@@ -872,7 +872,7 @@ def chiffres_codes(codes: list[str]) -> list[str]:
     return cods
 
 
-def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: str | None = None, voie: str | None = None) -> dict:
+def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: str | None = None) -> dict:
     """R9 (owner, 2026-11-12): for the formations of one page of the map's list, the figure for the student's doublette
     (bac général): voeux.figures, the function Mes vœux reads, so the map, Mes vœux and the formation page show one figure.
     Bac techno / pro: the report's lines of that bac (`voies`), the page picks the student's line itself (pickVoie): the
@@ -898,7 +898,6 @@ def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: s
     if mention_bac:
         # sprint FV (2026-11-30): the reading ingredients of THESE formations (the cards' « admis avec votre mention ou
         # moins »), so a profile without an average no longer downloads them for all 14,000 (/api/carte/zones lecture)
-        # audit 8 lot B: with the student's route key, the very zones /api/carte/zones serves (voie_rates)
-        lz = zones(con, TOUS, None, dkey, mention_bac, serie, None, lecture=True, codes=cods, voie=voie)["lectures"]
+        lz = zones(con, TOUS, None, dkey, mention_bac, serie, None, lecture=True, codes=cods)["lectures"]
         out["lectures"] = {c: {"lec": x["lec"], "taux_zone": x["taux_zone"], "taux_acces_ens": x["taux_acces_ens"]} for c, x in lz.items()}
     return out

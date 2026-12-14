@@ -92,7 +92,10 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
                         "complement": PB._view(f, None)["complement"],      # cleaned exactly as Plan B shows it
                         "position": position(f), "paid": meta[c]["paid"],
                         "bounds": f["spos"]["bounds"] if f.get("spos") else None, "capa_fin": meta[c]["capa_fin"],
-                        "position_moyenne": f.get("position"),     # R5: the average's range among the admits (estimation)
+                        # R5: the average's range among the admits (estimation); audit 8 (second pass): the student's own
+                        # bac when its bounds are published (twin of app.js lire's _pm), else every bac with its count
+                        "position_moyenne": ({**f["position_serie"], "serie": True} if f.get("position_serie")
+                                             else f.get("position") and {**f["position"], "n": f["lec"]["n"]}),
                         "lec": f["lec"],                           # R6: the page re-reads the zone with the average it keeps
                         "type_key": meta[c]["type_key"], **figs[c]})
     return {"session": latest, "serie": serie, "mention": mention, "moyenne": moyenne, "doublette": dkey, "academie": academie,

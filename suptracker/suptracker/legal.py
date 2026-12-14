@@ -153,7 +153,7 @@ données du site dans votre navigateur.</p>
 besoin :</p>
 <ul class="legal-list">
 <li>la série, les spécialités et la tranche de mention, pour situer chaque formation ;</li>
-<li>la ligne de votre bac technologique ou professionnel (série et spécialités, ou spécialité), pour lire votre zone sur le taux de votre ligne quand le rapport du jury le publie, et pour lire votre liste de vœux ;</li>
+<li>la ligne de votre bac technologique ou professionnel (série et spécialités, ou spécialité), pour lire votre zone sur le taux de votre série ou de votre spécialité quand le rapport du jury le publie, et pour lire votre liste de vœux ;</li>
 <li>votre académie, si vous l'avez indiquée, avec le plan B, « Où je me situe », votre liste de vœux et la recherche de
 formations, pour présenter d'abord les formations de votre académie (pour « Je me réoriente », elle reste dans votre navigateur) ;</li>
 <li>les codes des formations de votre liste de vœux, pour la lire, et ceux de votre liste à part de vœux en apprentissage ;</li>

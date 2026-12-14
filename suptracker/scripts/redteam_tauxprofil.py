@@ -302,12 +302,13 @@ def harness(js: str) -> str:
     blk = js[js.index('// ---- Sprint "Doublettes"'):js.index("// ---- lot 2 (Claude design guidelines)")]
     r2 = js[js.index("// R2 (owner, 2026-11-11): ONE sourced figure"):js.index("function summaryBand(")]
     helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const narrow = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pc1 = ", "const pct = ",
-                                                                          "const isReo = ", "const REO_LABEL = ")))
+                                                                          "const isReo = ", "const REO_LABEL = ", "const isNum = ")))
     bac = re.search(r"^function bacProfile\(\) \{.*?^\}", js, re.M | re.S).group(0)
     # sprint Q4: the one estimation label the card and the tile use
     bac += "\n" + re.search(r"^const ESTIM_DEF = .*$", js, re.M).group(0) + "\n" + re.search(r"^function estimTag\(.*?^\}", js, re.M | re.S).group(0)
     return helpers + "\nlet PROFILE = null; const store = { get: (k, d) => (k === 'profile' ? PROFILE : d) };\n" \
-        + "const tip = () => ''; const legend = () => ''; const lineChart = () => ''; const zoneLegend = () => '';\n" + bac + "\n" + blk + "\n" + r2
+        + "const tip = () => ''; const legend = () => ''; const lineChart = () => ''; const zoneLegend = () => '';\n" \
+        + "const lectureOf = (p) => ({ g: p && typeof p.moyenne === 'number' ? p.moyenne : null });\n" + bac + "\n" + blk + "\n" + r2
 
 
 Z1_PROG = r"""

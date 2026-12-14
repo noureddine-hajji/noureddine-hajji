@@ -180,7 +180,7 @@ def al2(c: Ctx):
 PAGE_ANCHORS = (
     # the access tile: the sentence folded under a question on a phone, as before otherwise
     '${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>',
-    'const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}${duo ? ` ${POS_EXPLAIN}` : ""}</p>`;',
+    'const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}${duo ? ` ${posTxt}` : ""}</p>`;',
     # who the admits are: heading + share + label in the summary
     'if (narrow()) return `<details class="adm adm-fold"><summary class="small">${head}${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>',
     # the report: the student's own line (head, headV) before the fold

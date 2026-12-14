@@ -2613,7 +2613,8 @@ async function viewCarte(dArg, mArg) {
   // R5: the profile's own codes ("sm" was never a profile value: a sans-mention student got no zone on the map)
   const VP = P ? vxProfile(P) : null;
   const ok = P && (serie !== "bg" || (P.spe1 && P.spe2 && P.spe1 !== P.spe2)) && MENTION_CODES.includes(VP && VP.mention);
-  const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}${voieParam(P)}`;
+  const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}`;
+  const vq = ok ? voieParam(P) : "";   // audit 8 lot B: the route key reads the zones only (the figures and their ingredients do not use it)
   const { band, g } = ok ? lectureOf(P) : { band: null, g: null };
   const seq = (carteUI.seq = (carteUI.seq || 0) + 1);
   carteUI.chiffres = carteUI.sq === sq && carteUI.chiffres ? carteUI.chiffres : new Map();
@@ -2630,7 +2631,7 @@ async function viewCarte(dArg, mArg) {
   // are read here with it); without one the served zones are the zones, and the cards' ingredients come page by page with
   // their figures (/api/carte/chiffres, `figures`): 454 KB less on a phone, the zones 2 s sooner on slow 4G
   const avg = ok && lectureOf(VP).g !== null;
-  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}|${bandParam(VP)}|${avg}`, () => apiPatient(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
+  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}${vq}|${bandParam(VP)}|${avg}`, () => apiPatient(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
   // R10: no diploma ticked = every diploma
   const tous = !sel.d.length;
   const dips = tous ? FAC.diplomes.map((d) => d.label) : sel.d;
@@ -4476,7 +4477,7 @@ async function viewFormation(cod, session, refresh) {
   const ANS = ficheAnswers(r, d);                                      // sprint A4: each tab opens on its answer
   $view.innerHTML = `
   <div class="card fhead">
-    <h1 data-title="${esc(`${r.lib_for_voe_ins} · ${r.g_ea_lib_vx}`)}">${esc(r.g_ea_lib_vx)}</h1>
+    <h1 data-title="${esc(r.lib_for_voe_ins + " · " + r.g_ea_lib_vx)}">${esc(r.g_ea_lib_vx)}</h1>
     <div class="fhead-lib">${lasBadge(r.fili === "Licence_Las")}${r.fili === "Licence_Las" ? " " : ""}${esc(r.lib_for_voe_ins)}${d.complement ? `<span class="fhead-parcours"> · ${esc(d.complement)}</span>` : ""}${d.apprentissage && d.apprentissage.length ? ` ${voieBadges({ initiale: r.apprentissage !== true, apprentissage: true })}` : ""}</div>
     ${d.reconnaissance ? `<div class="fhead-reco">${recoPill(d.reconnaissance.categorie, d.reconnaissance.libelle, d.reconnaissance.explication)}</div>` : ""}
     <div class="muted small">${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)} · académie ${acadDe(r.acad_mies)} · ${esc(r.contrat_etab)} · ${esc(r.select_form)} · n° Parcoursup ${esc(r.cod_aff_form)}</div>

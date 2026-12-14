@@ -129,7 +129,8 @@ def ch1(c: Ctx):
         bad.append("mentionShareOf is not the zone's reading with no average (the band's top)")
     if "mentionShareOf(L)" not in pos:
         bad.append("the search card reads its own mention range")
-    if "mentionShareTxt(pos.lo, pos.hi)" not in fig or "mentionWho(pos.serie, serie)" not in fig:
+    # audit 8 (second pass): both branches (with and without an average) name whose admits the share counts
+    if "mentionShareTxt(pos.lo, pos.hi)" not in fig or fig.count("mentionWho(pos.serie, serie)") < 2:
         bad.append("the card's mention share is not drawn by the shared formatter with who it counts")
     if '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, true, ctx.serie)" not in mes \
             or "cartePosLine(f, ctx)" not in top(js, "carteFigures"):   # owner, 2026-12-13 (option A): the card's second bubble
@@ -342,7 +343,7 @@ MUTANTS = [
     ("js", "proposal rate called the access rate", 'data-label="${acc ? "Propositions reçues, toutes phases" : "Taux de proposition"}"', 'data-label="Taux d\'accès de ce bac"', "ch1"),
     ("js", "card back to its [lower ; lower or equal] range", "  const m = mentionShareOf(L);\n  return m && { ...m, moyenne: false };",
      "  return { lo: (L.kt - L.kb) / L.n, hi: L.kt / L.n, moyenne: false };", "ch1"),
-    ("js", "card's share without who it counts", "${mentionShareTxt(pos.lo, pos.hi)} <span class=\"muted small\">(${mentionWho(pos.serie, serie)})</span>", "${mentionShareTxt(pos.lo, pos.hi)}", "ch1"),
+    ("js", "card's share without who it counts", "${mentionShareTxt(pos.lo, pos.hi)} <span class=\"muted small\">(${mentionWho(pos.serie, serie)})</span>`;", "${mentionShareTxt(pos.lo, pos.hi)}`;", "ch1"),
     ("js", "old card name back", '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"', '"Admis sous votre moyenne" : "Votre mention parmi les admis"', "ch1"),
     ("js", "Mes vœux header renamed", 'const posHead = avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins";', 'const posHead = avg ? "Admis sous votre moyenne" : "Votre mention ou moins parmi les admis";', "ch1"),
     ("js", "formation page keeps the card's figures to itself", "  if (d.doublettes && d.bacs) d.doublettes = { ...d.doublettes, acces: d.bacs };", "", "ch1"),

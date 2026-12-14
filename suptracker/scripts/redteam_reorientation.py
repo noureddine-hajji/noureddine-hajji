@@ -263,8 +263,13 @@ def e2(c: Ctx):
                 b = f["reorientation"]
                 if men and f.get("mention", men) != men:
                     bad.append((dip, men, "mention", f["cod_aff_form"]))
-                if set(f) != {"cod_aff_form", "etablissement", "formation", "ville", "academie", "payant", "reorientation"}:
+                if set(f) - {"app"} != {"cod_aff_form", "etablissement", "formation", "ville", "academie", "payant", "reorientation"}:
                     bad.append(("row keys", sorted(f)))
+                if "app" in f and not f["app"]:
+                    bad.append(("empty app list", f["cod_aff_form"]))
+                for o in f.get("app", []):
+                    if not o or set(o) != {"cod_aff_form", "etablissement"} or not str(o["cod_aff_form"]).isdigit():
+                        bad.append(("app offer", f["cod_aff_form"], o))
                 if b is None or set(b) != set(M["RO"].LIST_KEYS) or not same(b, T[(f["cod_aff_form"], c.latest)]):
                     bad.append((dip, f["cod_aff_form"], "block"))
         for hostile in ("Licence pro", HOSTILE, ""):
@@ -333,7 +338,7 @@ def page_prog(c: Ctx) -> str:
     js = c.js
     parts = [top(js, n) for n in ("narrow", "fmt", "pct", "pct1", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "relireVue", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT")]   # R5: the average
     parts += [top(js, "vxProfile"), top(js, "REO_LABEL"), top(js, "isReo"), top(js, "bacProfile"), top(js, "profileDkey"), top(js, "AUTRES_LABEL"), top(js, "autresBadge"),
-              top(js, "voeuButton"), top(js, "bindVoeuButton"), top(js, "profileLine"),
+              top(js, "voeuButton"), top(js, "bindVoeuButton"), top(js, "profileLine"), top(js, "appVoeuLabel"), top(js, "appVoeuButton"),
               ]
     parts += [top(js, n) for n in ("vmKey", "vmRowTag", "vxCompte", "vxCompteTxt", "vxTitre",       # audit PR 8: the list's count, one wording
                                    "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt")                  # PR T5: one paid badge
@@ -349,7 +354,7 @@ let JV = null, PAGE = 3, CALLS = [], PROFILE = null, VOEUX = [], PARCOURS = 0;
 const viewParcours = () => { PARCOURS++; };
 const loadVerifier = () => {};   // sprint 5's list check (redteam_liste reads it)
 const loadJpoListe = () => {};   // PR 16: the open days of the list (redteam_portes reads it)
-const APP_SECTION = ""; const loadAppVoeux = () => {}; const voeuxApp = { get: () => [], MAX: 10 };   // PR 18: the separate apprenticeship list (redteam_apprentissage_voeux reads it)
+const APP_SECTION = ""; const loadAppVoeux = () => {}; const voeuxApp = { get: () => [], has: () => false, MAX: 10 };   // PR 18: the separate apprenticeship list (redteam_apprentissage_voeux reads it)
 const store = { d: {}, get(k, x) { return (k in this.d ? JSON.parse(JSON.stringify(this.d[k])) : undefined) ?? x; }, set(k, v) { this.d[k] = v; } };
 const voeux = { MAX: 10, get: () => VOEUX.slice(), has: (c) => VOEUX.includes(c), add: (c) => { VOEUX.push(c); return true; }, remove: (c) => { VOEUX = VOEUX.filter((x) => x !== c); } };
 const els = {};
@@ -676,7 +681,8 @@ def e6(c: Ctx):
     if '${reoFirst ? "" : reoCard(d.reorientation)' not in more or "${reoFirst ? reoCard(d.reorientation)" not in c.js \
             or c.js.index("${reoFirst ? reoCard(d.reorientation)") > c.js.index("${doubletteCard(d.doublettes"):
         bad.append("the calculation card is not first outside terminale, folded in terminale")
-    if HOSTILE in r["card"] or r["cardNone"] or (b["candidats"] is not None and r["card"].count(f"pour {r['candFmt']} candidats hors terminale") < 2) \
+    if HOSTILE in r["card"] or r["cardNone"] or (b["candidats"] is not None and (r["card"].count(f"pour {r['candFmt']} candidats hors terminale") < 1
+                                                                       or r["card"].count(f"pour {r['candFmt']} candidats") < 2)) \
             or "plafonné à 100 %" not in r["card"]:
         bad.append("the calculation card: counts, method or escaping")
     return not bad, f"formation {cod} (estimate {est}); {len(bad)} problems {bad[:3]}"

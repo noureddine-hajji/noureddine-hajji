@@ -562,6 +562,11 @@ def lecture_bounds(serie: str, mention: str, margins: list[dict]) -> list[list]:
     return out
 
 
+def _position_serie(sp: dict, su: dict | None) -> dict | None:
+    """audit 8 (second pass): the average's range among the admits of the student's bac, normal (sp) and uniform (su)."""
+    return None if not su else {"normale": sp["cdf_used"], "uniforme": su["cdf_used"], "n": sp["n"]}
+
+
 def zone_reading(serie: str, mention: str, k: float, n: float, margins: list[dict], w: float = 1.0,
                  camps: list[list] | None = None) -> dict:
     """The mention share a zone is read from, shared by stage2 and the sprint-5 back-test so the
@@ -1000,6 +1005,10 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "position": None if moyenne is None or not n else {
                 "normale": k / n, "uniforme": (k_top - (1.0 - w_u) * k_band) / n,
                 "bornes": [(k_top - k_band) / n, k_top / n]},
+            # audit 8 (second pass): the same range among the admits of the student's own bac when the series bounds are
+            # usable (the share the zone reads), each within-band hypothesis read the same way; twin of app.js lire
+            "position_serie": None if moyenne is None or not n or not spos else _position_serie(
+                spos, zone_reading(serie, mention, k_top - (1.0 - w_u) * k_band, n, margins, w_u, camps)["spos"]),
             "bg": spos if serie == "bg" else None, "spos": spos,
             "pct_bg": pct_bg, "pct_serie": pct_serie,
             "pct_boursiers": (x["brs"] / x["neobac"]) if x["neobac"] else None,

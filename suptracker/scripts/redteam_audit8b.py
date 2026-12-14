@@ -241,7 +241,7 @@ def ab1(c: Ctx):
     if CAL.persistence_key({"zone": "securite", "uncertain": False, "taux_zone_source": {"source": "voie"}})[0] != "publie:securite":
         bad.append("a series-read zone reads a measured stability")
     js = c.js
-    if "${voieParam(P)}" not in js or "${sq}${voieParam(p)}&" not in js or 'else if (voieParam(prof)) qs.set("voie"' not in js:
+    if "const vq = ok ? voieParam(P) : \"\";" not in js or "&${sq}${vq}&mention" not in js or "${sq}${voieParam(p)}&" not in js or 'else if (voieParam(prof)) qs.set("voie"' not in js:
         bad.append("the page does not send the route key with its zones")
     out = node(js, ("esc", "ZONE_BAC_NOM", "zonePublie", "zonePublieTxt"), """[zonePublie({ source: "voie" }), zonePublieTxt({ source: "voie", session: 2025 }, "bt"),
       zonePublieTxt({ source: "voie", session: 2025 }, "bp"), zonePublie({ source: "autres" })]""")

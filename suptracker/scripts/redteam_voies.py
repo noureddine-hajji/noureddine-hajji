@@ -385,8 +385,9 @@ process.stdout.write(JSON.stringify(out));"""
     own = (mine(o["own"]) == ['Management (Mercatique) + Droit et Economie <span class="estim">votre bac</span>']
            and "Votre bac dans cette formation : 36,1 %" in o["own"] and "candidats « Management (Mercatique) + Droit et Economie »" in o["own"]
            and "70 candidats sur 194 de votre série" in o["own"])
-    bucket = (mine(o["bucket"]) == ['Autres paires de spécialités <span class="estim">votre série en fait partie</span>']
-              and "candidats « Autres paires de spécialités » de la formation" in o["bucket"] and "la vôtre est comptée avec les autres" in o["bucket"])
+    # audit 8 (second pass): a bac techno's bucket is named « Autres séries » (rpLabel reads the student's bac)
+    bucket = (mine(o["bucket"]) == ['Autres séries <span class="estim">votre série en fait partie</span>']
+              and "candidats « Autres séries » de la formation" in o["bucket"] and "la vôtre est comptée avec les autres" in o["bucket"])
     none = not mine(o["none"]) and "Indiquez votre série et vos spécialités</a> pour voir le chiffre de votre bac" in o["none"]
     masked = "la formation n'a pas publié son tableau" in o["masked"] and not mine(o["masked"])
     bg = mine(o["bg"]) == ['Mathématiques + SES <span class="estim">vos deux spécialités</span>'] and "Votre ligne dans" not in o["bg"] and "Votre bac dans" not in o["bg"]
@@ -516,7 +517,7 @@ JS_MUTANTS = [
     ("page twin without the bucket", "  const other = rows.find((x) => x.autres);\n  return other ? { ...other, source: \"autres\" } : null;\n}\nconst VOIE_WORD",
      "  return null;\n}\nconst VOIE_WORD"),
     ("every row marked", "const meV = v === myVoie && mineV && (mineV.source === \"voie\" ? x.voie === vkey : x.autres);", "const meV = v === myVoie && mineV;"),
-    ("row label unescaped", "candidats « ${esc(rpLabel(mineV.libelle))} »${mineV.source", "candidats « ${rpLabel(mineV.libelle)} »${mineV.source"),
+    ("row label unescaped", "candidats « ${esc(rpLabel(mineV.libelle, myVoie))} »${mineV.source", "candidats « ${rpLabel(mineV.libelle, myVoie)} »${mineV.source"),
     ("masked table not said", "la formation n'a pas publié son tableau (effectifs trop faibles)", "aucun chiffre"),
     ("route sent for bac général", 'if (prof.serie !== "bg" && typeof prof.voie === "string" && prof.voie)', 'if (typeof prof.voie === "string" && prof.voie)'),
     ("profile label unescaped", ': p.voie_label ? esc(p.voie_label) : "", men', ': p.voie_label ? p.voie_label : "", men'),

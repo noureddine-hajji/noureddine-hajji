@@ -186,6 +186,7 @@ const estimTag = () => '<span class="estim-tag">estimation</span>';
 const esc = (s) => String(s).replace(/</g, "&lt;");
 const nbspPct = (h) => String(h).replace(/(\d) %/g, "$1 %");
 const POS_AMB = "parmi les admis, pas parmi les candidats";
+const posFragile = () => "";
 let PROF = null;
 const bacProfile = () => PROF, vxProfile = (p) => ({ serie: p.serie }), lectureOf = (p) => ({ band: "ab", g: p.moyenne === undefined ? null : p.moyenne });
 const el = () => { const parts = {}; return { parts, querySelector: (s) => (parts[s] = parts[s] || { textContent: "", innerHTML: "" }) }; };

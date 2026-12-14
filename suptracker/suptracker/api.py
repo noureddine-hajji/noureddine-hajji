@@ -1296,11 +1296,11 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
 @app.get("/api/carte/chiffres")
 def carte_chiffres(codes: str = Query(..., max_length=600), serie: str = Query("bg", pattern="^(bg|bt|bp)$"),
                    spe1: str | None = None, spe2: str | None = None,
-                   mention_bac: str | None = Query(None, pattern="^(sansmention|ab|b|tb|tbf)$"),
-                   voie: str | None = Query(None, max_length=120)):
+                   mention_bac: str | None = Query(None, pattern="^(sansmention|ab|b|tb|tbf)$")):
     """R9: for one page of the map's list (at most 40 codes), the figure for the student's doublette or line, exactly as
     Mes vœux shows it; bac techno / pro: the report's lines, the page picks its own. A coarse profile only (no average, no
-    académie), like /api/carte/zones; audit 8 lot B: the route key of a bac techno / pro."""
+    académie, no route key: the cards read only `lec` from the ingredients, which the route key does not change), like
+    /api/carte/zones."""
     _journey_ready()
     dkey = None
     if serie == "bg":
@@ -1310,8 +1310,7 @@ def carte_chiffres(codes: str = Query(..., max_length=600), serie: str = Query("
     try:
         # sprint FV: with the mention band, also the cards' reading ingredients for these codes (no average: a coarse profile)
         cods = CA.chiffres_codes(codes.split(","))        # refused before any turn is taken
-        vk = VO.valid(_con().cursor(), serie, voie)       # audit 8 lot B: the cards' ingredients read the zones' own row
-        return CHIFFRES_GARDE.run(lambda: CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac, voie=vk))
+        return CHIFFRES_GARDE.run(lambda: CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     except GD.Occupe:

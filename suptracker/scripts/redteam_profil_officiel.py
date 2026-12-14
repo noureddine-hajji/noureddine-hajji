@@ -657,7 +657,7 @@ def fo10(js: str) -> list[str]:
                    "if (fiche()) return fiche();\n    if (routePub()) return routePub();\n    const sem",
                    "if (!ligneForte(v) && fiche()) return fiche();",
                    "if (!ligneForte(pv) && ch.fiche) return {",
-                   "if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}${tag(\"publie\", \"fiche Parcoursup\")}`;",
+                   "if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}${tag(\"publie\", `tout le ${{ bt: \"bac techno\", bp: \"bac pro\" }[prof.serie] || \"bac\"} · fiche Parcoursup`)}`;",
                    "fiche: (pr) => ficheSrc(pr, pr.serie),"):
         if js.count(anchor) != 1:
             bad.append(f"the order is not written as expected: {anchor[:50]!r} found {js.count(anchor)} times")
