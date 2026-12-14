@@ -25,6 +25,8 @@
       ZONE_RULES, never a figure of ours); « Compléter ma liste » reads « Economie » with « Economie et gestion » and a double
       licence under each of its disciplines (voeux.filiere_keys, run here; on the real warehouse a Lyon list gets Saint-Étienne)
   AU10 mutation test: every seeded bug is caught by the check it targets
+  AU11 money has a door (owner, 2026-12-14): « Financer ses études » first on the help page, naming the formation's cost tab as the
+      page names it, then the official pages the aids workflow reads (aides.PAGES), each by the page's own stored title
 """
 from __future__ import annotations
 
@@ -270,6 +272,41 @@ def au9(c: Ctx):
     return not bad, f"{len(bad)} problems {bad}"
 
 
+def _aide_ns(aide_src: str) -> dict:
+    ns = {"__name__": "aide_rt"}
+    exec(compile(aide_src.replace("from __future__ import annotations", "").replace("from .aides import PAGES", "from suptracker.aides import PAGES"),
+                 "aide", "exec"), ns)
+    return ns
+
+
+@check("AU11 money has a door: « Financer ses études » first on the help page, the cost tab named as the page names it, official pages by their own titles")
+def au11(c: Ctx):
+    from suptracker import aides as AIDS
+    bad = []
+    ns = _aide_ns(c.aide)
+    page = ns["page"]()
+    i, j = page.find('id="aide-financer"'), page.find('class="aide-service"')
+    if i < 0 or not (0 <= i < j) or "<h2>Financer ses études</h2>" not in page:
+        bad.append("the block is missing or not before the services")
+    tab = re.search(r'\["cout", "([^"]+)"', c.js)
+    if not tab or f"« {tab.group(1)} »" not in ns["FINANCER_INTRO"]:
+        bad.append(("the cost tab is not named as the formation page names it", tab and tab.group(1)))
+    if len(ns["FINANCER"]) < 3:
+        bad.append("fewer than three official pages")
+    for x in ns["FINANCER"]:
+        url = AIDS.PAGES.get(x["page"])
+        if not url or not re.match(r"^https://(www\.service-public\.gouv\.fr|www\.etudiant\.gouv\.fr)/", url):
+            bad.append(("not an official page the aids workflow reads", x))
+            continue
+        if f'href="{url}"' not in page:
+            bad.append(("link not printed", url))
+        f = ROOT / "data" / "aides" / AIDS._file(url)
+        title = f.read_text().split(" | ", 1)[0].strip() if f.exists() else None
+        if title != x["titre"]:
+            bad.append(("the link's text is not the page's own title", x["titre"], title))
+    return not bad, f"{len(bad)} problems {bad}"
+
+
 def _mut(s: str, a: str, b: str) -> str:
     if a not in s:
         raise ValueError(f"mutant anchor not found: {a[:60]}")
@@ -311,6 +348,11 @@ def mutants(c: Ctx):
     yield "AU9", "typed threshold", dict(js=_mut(js, "${Math.round(ZONE_RULES.securite_cdf * 100)} admis sur 100", "50 admis sur 100"))
     yield "AU9", "économie apart", dict(voeux=_mut(voeux, 'FILIERE_ALIAS = {"Economie": "Economie et gestion"}', "FILIERE_ALIAS = {}"))
     yield "AU9", "one discipline", dict(voeux=_mut(voeux, "if len(parts) > 1 and all(x in singles for x in parts):", "if False:"))
+    yield "AU11", "block after the services", dict(aide=_mut(c.aide, "{financer_html()}\n{''.join(_service(s) for s in SERVICES)}", "{''.join(_service(s) for s in SERVICES)}\n{financer_html()}"))
+    yield "AU11", "a title of ours", dict(aide=_mut(c.aide, '"titre": "Aides des régions et des Outre-mer"', '"titre": "Les aides de votre région"'))
+    yield "AU11", "a page outside the register", dict(aide=_mut(c.aide, '{"page": "regions",', '{"page": "region",'))
+    yield "AU11", "tab misnamed", dict(aide=_mut(c.aide, "l'onglet « Combien ça coûte »", "l'onglet « Coût »"))
+    yield "AU11", "no block", dict(aide=_mut(c.aide, "{financer_html()}\n", ""))
     yield "AU9", "any comma split", dict(voeux=_mut(voeux, "if len(parts) > 1 and all(x in singles for x in parts):", "if len(parts) > 1:"))
 
 
