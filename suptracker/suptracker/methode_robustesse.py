@@ -1977,15 +1977,15 @@ def tension_niveau_html() -> str:
     d = t["droite"]
     noms = {c: v["famille"] for c, v in RBA.familles().items()}
     sans = ", ".join(f"{esc(noms.get(c, c))} ({esc(c)})" for c in t["sans_code"])
-    accord = (f"Le classement des métiers selon l'API suit celui de la Dares avec une corrélation de rang de "
-              f"{fr(d['spearman'], 2)} sur {nb(d['n'])} métiers publiés")
+    accord = (f"L'API classe les métiers dans un ordre proche de celui de la Dares : corrélation de rang de "
+              f"{fr(d['spearman'], 2)} sur {nb(d['n'])} métiers publiés.")
     if t["publie"]:
-        verdict = (f"{accord}, au-dessus du seuil fixé avant le calcul ({fr(t['seuil_accord'], 1)}) : le niveau est retenu.")
+        verdict = f"{accord} Le seuil fixé avant le calcul est {fr(t['seuil_accord'], 1)} : le niveau est retenu."
         echelle = (f"<p>Les deux sources n'ont pas la même échelle. Une droite ajustée sur ces {nb(d['n'])} métiers passe de "
                    f"l'une à l'autre : niveau = {fr(d['alpha'], 3)} + {fr(d['beta'], 2)} × valeur de l'API "
                    f"(R² {fr(d['r2'], 2)}).</p>")
     else:
-        verdict = f"{accord}, sous le seuil fixé avant le calcul ({fr(t['seuil_accord'], 1)}) : aucun niveau n'est retenu."
+        verdict = f"{accord} C'est sous le seuil fixé avant le calcul ({fr(t['seuil_accord'], 1)}) : aucun niveau n'est retenu."
         echelle = ""
     vals = sorted(t["niveau"].values())
     etendue = (f" Les niveaux vont de {fr(vals[0], 2)} à {fr(vals[-1], 2)} sur l'échelle de la Dares." if vals else "")
