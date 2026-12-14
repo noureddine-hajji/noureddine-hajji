@@ -228,14 +228,18 @@ def ab1(c: Ctx):
     api = (PKG / "api.py").read_text()
     for s_ in ("voie=VO.valid(_con().cursor(), serie, voie))        # audit 8 lot B",
                "voie=VO.valid(_con().cursor(), serie, voie)),", "(*key, dkey, band, serie, bool(lecture), vk), build)",
-               "lecture=lecture, voie=vk))", '"lecture", "voie"))', "mention_bac, voie=vk))"):
+               "lecture=lecture, voie=vk))", '"lecture", "voie"))'):
         if s_ not in api:
             bad.append(("route", s_[:50]))
+    # the figures endpoint stays a coarse profile (no route key): the cards read only `lec` from its ingredients
+    ch = api[api.index("def carte_chiffres("):api.index("def carte_chiffres(") + 2500]
+    if "voie" in ch[:ch.index("except ValueError")]:
+        bad.append("the figures endpoint takes the route key")
     if api.count("voie=VO.valid(_con().cursor(), serie, voie)") < 4:
         bad.append("a zone route without the route key")
     for mod, s_ in (("planb", "only=only, voie=voie)"), ("voeux", "only=cs, moyenne=moyenne, voie=voie)"),
                     ("voeux", "moyenne=moyenne, voie=voie)"), ("voeux", "only=only, voie=voie)"), ("carte", "limit=len(cods) + 1, voie=voie)"),
-                    ("carte", "codes=cods, voie=voie)")):
+                    ):
         if s_ not in (PKG / f"{mod}.py").read_text():
             bad.append((mod, s_))
     if CAL.persistence_key({"zone": "securite", "uncertain": False, "taux_zone_source": {"source": "voie"}})[0] != "publie:securite":
@@ -339,7 +343,7 @@ def mutants(c: Ctx):
     yield "AB1", "no minimum", dict(journey=_mut(jr, "if not conf or conf < PAIR_MIN_CONFIRMED or pos is None or pos > conf:\n            continue\n        out[cod] = {\"taux\": round(100.0 * pos / conf, 6), \"source\": \"voie\"", "if not conf or pos is None or pos > conf:\n            continue\n        out[cod] = {\"taux\": round(100.0 * pos / conf, 6), \"source\": \"voie\""))
     yield "AB1", "unknown label ignored", dict(journey=_mut(jr, "        if any(k is None and not a for k, a, _, _ in rs):\n            continue                                 # an unknown label may be the student's row: never claim another\n", ""))
     yield "AB1", "rate rounded", dict(journey=_mut(jr, 'out[cod] = {"taux": round(100.0 * pos / conf, 6), "source": "voie"', 'out[cod] = {"taux": round(100.0 * pos / conf), "source": "voie"'))
-    yield "AB1", "page sends no key to the map", dict(js=_mut(js, "`serie=${encodeURIComponent(serie)}${voieParam(P)}`", "`serie=${encodeURIComponent(serie)}`"))
+    yield "AB1", "page sends no key to the map", dict(js=_mut(js, "const vq = ok ? voieParam(P) : \"\";", "const vq = \"\";"))
     yield "AB1", "Plan B without the key", dict(js=_mut(js, 'else if (voieParam(prof)) qs.set("voie"', 'else if (false) qs.set("voie"'))
     yield "AB1", "row named as the route", dict(js=_mut(js, 'if (s.source === "voie") return `la ligne de votre', 'if (false) return `la ligne de votre'))
     yield "AB1", "not published", dict(js=_mut(js, '|| s.source === "rapport_bac" || s.source === "voie");', '|| s.source === "rapport_bac");'))

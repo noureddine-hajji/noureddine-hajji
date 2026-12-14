@@ -343,7 +343,7 @@ def au13(c: Ctx):
     if "const LISTE_TIERS" not in js or js.count("tiers(") < 2:
         bad.append("the shared list speaks to its reader as the student")
     up = fn_body(js, "upFig")
-    if "tout le bac général · fiche Parcoursup" not in up or "tout le ${" not in up:
+    if up.count("tout le bac · fiche Parcoursup") < 2 or "tout le bac · rapport public" not in up:
         bad.append("a whole-bac figure named as the student's own")
     if "coche d'abord « Ordinateur partagé »" not in js:
         bad.append("the kit forgets the shared computer")
@@ -423,7 +423,7 @@ def mutants(c: Ctx):
     yield "AU12", "fragile hidden", dict(js=_mut(js, "${posFragile(pos)}${estimTag", "${estimTag"))
     yield "AU12", "mention text with an average", dict(js=_mut(js, "? POS_EXPLAIN_MOY : POS_EXPLAIN;", "? POS_EXPLAIN : POS_EXPLAIN;"))
     yield "AU13", "second person", dict(js=js.replace("tiers(", "(("))
-    yield "AU13", "whole bac as own", dict(js=_mut(js, "tout le bac général · fiche Parcoursup", "votre bac · fiche Parcoursup"))
+    yield "AU13", "whole bac as own", dict(js=_mut(js, "? \"tout le bac · fiche Parcoursup\"", "? \"votre bac · fiche Parcoursup\""))
     yield "AU13", "lycée calendar to adults", dict(js=_mut(js, "CAL_REO[e.key] ? CAL_REO[e.key]", "false ? CAL_REO[e.key]"))
     yield "AU13", "autres paires everywhere", dict(js=js.replace("Autres séries", "Autres paires de spécialités"))
     yield "AU14", "no focus ring", dict(css=re.sub(r"(\.doors \.door:focus-visible[^{]*\{[^}]*)outline: 3px", r"\1outline: 0px", c.css, count=1))

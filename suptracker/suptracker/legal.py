@@ -162,8 +162,8 @@ formations, pour présenter d'abord les formations de votre académie (pour « J
 <p><strong>Votre liste de vœux</strong> (les codes de ses formations, avec votre profil), les formations du comparateur et
 celles de la page « Préparer mes projets » sont envoyées dans le corps de la demande, jamais dans son adresse : elles ne
 figurent donc pas dans les journaux techniques de l'hébergeur. Pour situer les
-formations (« Où je me situe », la carte, le plan B), la page met dans l'adresse votre série, vos spécialités ou la ligne de votre bac technologique ou professionnel, votre tranche
-de mention et votre académie si vous l'avez indiquée. Ces adresses ne contiennent aucune formation de votre liste. Les
+formations (« Où je me situe », la carte, le plan B), la page met dans l'adresse votre série, vos spécialités, votre tranche
+de mention et votre académie si vous l'avez indiquée ; pour un bac technologique ou professionnel, aussi la ligne de votre bac. Ces adresses ne contiennent aucune formation de votre liste. Les
 réponses sont les mêmes pour tous les élèves du même profil : l'hébergeur peut les garder en mémoire, et le site reste rapide. Il
 peut aussi garder ces adresses, avec l'adresse IP, brièvement dans ses journaux techniques.</p>
 <p>La recherche de formations envoie les mots que vous tapez et, si vous l'avez indiquée dans votre profil, votre académie :

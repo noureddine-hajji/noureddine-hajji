@@ -8618,9 +8618,9 @@ function upFig(v, prof, reo) {
     const p = dblParts(v);
     return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : p.source === "route" ? `${p.v}${p.kind === "estimation" ? estimTag("", true, true) : ""}<div class="muted small">votre bac général</div>`   // Codex, PR #220: the whole bac's figure is named, estimate or not
       // audit 8 (second pass, M. Dubois): a figure of the whole bac général under « Vos deux spécialités » is named so on paper
-      : `${p.v}${tag(p.kind, p.source === "fiche" ? "tout le bac général · fiche Parcoursup" : p.source === "rapport_bac" ? "tout le bac général · rapport public" : v.rapport && v.rapport.source === "autres" ? "autres paires · rapport public" : "rapport public")}`;
+      : `${p.v}${tag(p.kind, p.source === "fiche" ? "tout le bac · fiche Parcoursup" : p.source === "rapport_bac" ? "tout le bac · rapport public" : v.rapport && v.rapport.source === "autres" ? "autres paires · rapport public" : "rapport public")}`;
   }
-  if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}${tag("publie", `tout le ${{ bt: "bac techno", bp: "bac pro" }[prof.serie] || "bac"} · fiche Parcoursup`)}`;
+  if (!ligneForte(v.rapport) && v.fiche) return `${pct1(v.fiche.taux)}${tag("publie", "tout le bac · fiche Parcoursup")}`;
   if (!v.rapport && v.rapport_bac) return `${pct1(v.rapport_bac.taux)}${tag("publie", "rapport public")}`;
   if (v.rapport) return `${pct1(v.rapport.taux)}${tag("publie", "rapport public")}`;
   if (!isNum(v.taux_acces_ens)) return '<span class="muted small">pas de ligne publiée</span>';
