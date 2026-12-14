@@ -35,6 +35,7 @@ jobs:
         run: |
           mode=$(python -c 'import json; print(json.load(open("data/francetravail/request.json")).get("mode", "sonde"))')
           if [ "$mode" = "tension" ]; then python scripts/francetravail_tension.py data/francetravail
+          elif [ "$mode" = "rome" ]; then python scripts/francetravail_rome_sonde.py data/francetravail
           else python scripts/francetravail_sonde.py data/francetravail; fi
       - name: Commit
         if: always()

@@ -81,9 +81,9 @@ def balayage(client, h: dict, types_nomen: list) -> dict:
     return out
 
 
-def token(client, cid: str, secret: str) -> tuple[str | None, list]:
+def token(client, cid: str, secret: str, scopes=SCOPES) -> tuple[str | None, list]:
     log = []
-    for scope in SCOPES:
+    for scope in scopes:
         r = client.post(TOKEN_URL, data={"grant_type": "client_credentials", "client_id": cid, "client_secret": secret,
                                          "scope": scope})
         err = None
