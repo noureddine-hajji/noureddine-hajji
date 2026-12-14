@@ -366,7 +366,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "la demande et l'offre (modules 3.3 et 3.4) : les sept points ouverts du cahier des charges"),
                      ("28", "14 décembre 2026", "docs/robustesse/preenregistrement-v28.md",
                       "4579394feb9dd95abb2c9a534c79b641840190b1aace899403907d519f40f539",
-                      "les passages entre nomenclatures et les sources des modules 3.3 et 3.4"))
+                      "les passages entre nomenclatures et les sources des modules 3.3 et 3.4"),
+                     ("29", "14 décembre 2026", "docs/robustesse/preenregistrement-v29.md",
+                      "db2806ba5aead25090d762802af9781101eb2cb994085ec694c7080472159bd3",
+                      "les précisions de calcul des modules 3.3 et 3.4"))
 
 
 def _ordered(d: dict | None) -> list:
