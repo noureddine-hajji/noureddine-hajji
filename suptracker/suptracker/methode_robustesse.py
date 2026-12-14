@@ -385,7 +385,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "l'intitulé d'un master lu sur sa dernière session (modules 3.3 et 3.4)"),
                      ("34", "14 décembre 2026", "docs/robustesse/preenregistrement-v34.md",
                       "001ae7501996fe834755694b22481cff1a61a9a5af9e59d456f128ceec398352",
-                      "une capacité publiée à zéro reste zéro (modules 3.3 et 3.4)"))
+                      "une capacité publiée à zéro reste zéro (modules 3.3 et 3.4)"),
+                     ("35", "14 décembre 2026", "docs/robustesse/preenregistrement-v35.md",
+                      "6340d1799b58b57d49e0c160dc91cb26bdc744aa5d88a60c1819abff42c242b9",
+                      "un nombre de candidats publié à zéro reste zéro (modules 3.3 et 3.4)"))
 
 
 def _ordered(d: dict | None) -> list:
