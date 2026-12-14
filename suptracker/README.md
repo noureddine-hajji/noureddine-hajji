@@ -4848,6 +4848,15 @@ answers to its data checks:
 Outputs are kept as quantiles (seed 2027). The France Travail API, when used, is a cross-check only, its key a GitHub secret.
 Nothing is computed yet; the R table (manual inputs) is shown to the owner before any run. Nothing a student reads changes.
 
+**Table R frozen (owner, 2026-12-14).** The owner checked the proposed table row by row
+(`data/sources/table-R-barriere-reglementaire-verifiee.xlsx`): 26 rows kept, 55 corrected with their reason (e.g. Certiphyto for
+farmers, electrical clearances, the CNAPS card covers only private security, concours and posts opened are NOT training quotas, a rule
+covering part of a family is 0.5). `suptracker/robustesse_barriere.py` reads it (« Oui » = the proposed scores, « Non » = the
+comment's first line « Monopole x Quota y Responsabilité z R = w »; any doubt raises) and freezes it as `docs/robustesse/table-R.csv`
+(SHA-256 in `EMPREINTE_R`; `table()` refuses another file). 81 families: R = 1 for nurses/midwives and doctors only, 0.5 for 61, 0
+for 18. Red team `scripts/redteam_barriere.py` (RR1-RR6: an own reading of the workbook, the frozen file and its digest, 7 hostile
+workbooks refused, the pre-registration and the register, the warehouse's Métiers 2030 families, 10 mutants).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
