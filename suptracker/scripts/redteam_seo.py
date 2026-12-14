@@ -332,7 +332,7 @@ def g3(c: Ctx):
     # a job with no route to count (sprint A1: the routes' count comes first): a formation preparing two of its diplomas
     # still counts once (Codex), on a payload made for it
     two = {"nom": "x", "diplomes": [{"formations": [{"cod_aff_form": "1"}, {"cod_aff_form": "2"}]}, {"formations": [{"cod_aff_form": "1"}]}]}
-    if "2 formation(s) Parcoursup" not in SEO.metier_description(two):
+    if "2 formations Parcoursup" not in SEO.metier_description(two):
         bad.append(("crafted", "a formation of two diplomas is not counted once"))
     return not bad, f"{len(c.job_sample)} jobs; problems {bad[:2]}"
 

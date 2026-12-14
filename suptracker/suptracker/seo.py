@@ -41,6 +41,11 @@ COD = re.compile(r"^\d{1,9}$")
 MAX_RELATED = 12
 
 
+def _pl(n, one: str, many: str) -> str:
+    """audit 8: « 1 094 formations », « 1 voie », never a plural in brackets."""
+    return one if (n or 0) <= 1 else many
+
+
 def esc(s) -> str:
     return html.escape("" if s is None else str(s), quote=True)
 
@@ -441,13 +446,13 @@ def metier_description(d: dict) -> str:
     lvl = f"Niveau d'études minimum : {d['niveau_acces_min']}. " if d.get("niveau_acces_min") else ""
     n, routes = metier_depart(d)
     if n:
-        return (f"{d['nom']} : {lvl}{num(n)} formation(s) Parcoursup pour commencer, par {num(len(routes))} voie(s), "
+        return (f"{d['nom']} : {lvl}{num(n)} {_pl(n, 'formation', 'formations')} Parcoursup pour commencer, par {num(len(routes))} {_pl(len(routes), 'voie', 'voies')}, "
                 f"d'après les fiches de l'Onisep. Liste nationale, pas une promesse d'emploi.")
     # a formation linked to several diploma sheets of the job counts once (Codex): the job page's own distinct count
     n_f = d.get("n_formations")
     if n_f is None:
         n_f = len({f["cod_aff_form"] for x in d.get("diplomes") or [] for f in (x.get("formations") or [])})
-    return (f"{d['nom']} : {lvl}{num(len(d.get('diplomes') or []))} diplôme(s) d'après l'Onisep, {num(n_f)} formation(s) Parcoursup "
+    return (f"{d['nom']} : {lvl}{num(len(d.get('diplomes') or []))} {_pl(len(d.get('diplomes') or []), 'diplôme', 'diplômes')} d'après l'Onisep, {num(n_f)} {_pl(n_f, 'formation', 'formations')} Parcoursup "
             f"pour s'y préparer. Liste nationale, pas une promesse d'emploi.")
 
 
@@ -475,10 +480,10 @@ def metier_routes_html(d: dict) -> str:
             rest = len(firsts) - len(shown)
             autres = f" ({esc(num(rest))} autres établissements dans l’application)" if rest > 0 else ""
             links = f'<li class="muted small">Par exemple, dans l’ordre des académies{autres} :</li>' + links
-        return (f'<li>{esc(e.get("libelle") or "")}<span class="muted small"> · {esc(num(e.get("n_formations") or 0))} formation(s) '
+        return (f'<li>{esc(e.get("libelle") or "")}<span class="muted small"> · {esc(num(e.get("n_formations") or 0))} {_pl(e.get("n_formations"), "formation", "formations")} '
                 f'Parcoursup{places}{" · puis " + steps if steps else ""}</span>{"<ul>" + links + "</ul>" if links else ""}</li>')
     return (f'<section class="card"><h2>Pour commencer sur Parcoursup</h2>{sans}'
-            f'<p>{esc(num(n))} formation(s) Parcoursup où commencer les études qui mènent à ce métier, par {esc(num(len(routes)))} voie(s). '
+            f'<p>{esc(num(n))} {_pl(n, 'formation', 'formations')} Parcoursup où commencer les études qui mènent à ce métier, par {esc(num(len(routes)))} {_pl(len(routes), 'voie', 'voies')}. '
             f'Une formation n’est comptée qu’une fois.</p><ul>{"".join(one(x) for x in routes)}</ul>'
             f'<p class="muted small">Les places sont celles publiées pour la dernière campagne. Ce ne sont pas des chances d’admission, '
             f'ni une promesse d’emploi.</p></section>')
@@ -487,7 +492,7 @@ def metier_routes_html(d: dict) -> str:
 def metier_body(d: dict) -> str:
     items = "".join(
         f'<li>{esc(x.get("libelle"))}<span class="muted small"> · {esc(x.get("niveau") or "niveau non précisé")}'
-        f'{" · " + esc(num(len(x.get("formations") or []))) + " formation(s) Parcoursup" if x.get("parcoursup") else " · hors Parcoursup"}</span>'
+        f'{" · " + esc(num(len(x.get("formations") or []))) + (" formations Parcoursup" if len(x.get("formations") or []) > 1 else " formation Parcoursup") if x.get("parcoursup") else " · hors Parcoursup"}</span>'
         + ("<ul>" + "".join(f'<li><a href="/formation/{esc(f["cod_aff_form"])}">{esc(f["etablissement"])}</a> · {esc(f.get("ville"))}</li>'
                             for f in (x.get("formations") or [])[:MAX_RELATED]) + "</ul>" if x.get("parcoursup") and x.get("formations") else "")
         + "</li>" for x in d.get("diplomes") or [])

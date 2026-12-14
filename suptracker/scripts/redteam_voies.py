@@ -392,7 +392,7 @@ process.stdout.write(JSON.stringify(out));"""
     bg = mine(o["bg"]) == ['Mathématiques + SES <span class="estim">vos deux spécialités</span>'] and "Votre ligne dans" not in o["bg"] and "Votre bac dans" not in o["bg"]
     esc_ok = all("<img" not in o[k] for k in ("own", "bucket", "none", "masked", "bg", "line", "hostile")) and "candidats « &lt;img" in o["hostile"]
     query = "voie=stmg_merc" in o["qbt"] and "voie=" not in o["qbg"]
-    cell = ("40 %" in o["cell"] or "40,0 %" in o["cell"]) and "20 sur 50" in o["cell"] and "pas encore recoupé avec les chiffres de 2026" in o["cell"] \
+    cell = ("40 %" in o["cell"] or "40,0 %" in o["cell"]) and "20 candidats sur 50 classés assez haut" in o["cell"] and "pas encore recoupé avec les chiffres de 2026" in o["cell"] \
         and "&lt;b&gt;Autres" in o["cell"] and "indiquez votre série" in o["cellNone"]
     form = o["formSame"] == {"voie": "sti2d", "voie_label": "STI2D, Ingénierie"} and o["formNew"] == {"voie": None, "voie_label": None}
     stored = o["stale"]["voie"] is None and o["stale"]["voie_label"] is None and o["autre"]["voie"] == "autre"
@@ -420,7 +420,7 @@ def w6(c: Ctx):
 def w7(c: Ctx):
     js = c.js
     form = 'select name="voie"' in top(js, "profileForm") and "return { ...voieFromForm(fd, serie, vsel ? vsel.selectedOptions[0].textContent : null)," in top(js, "readForm")
-    column = 'data-label="Pour votre bac, cette formation"' in js and "Pour votre bac (cette formation)" in js        # lot 1, PR 11: one column
+    column = 'data-label="Pour votre bac"' in js and '<th class="num">Pour votre bac</th>' in js        # lot 1, PR 11: one column
     appr = 'serie === "bp" ? ` Beaucoup de BTS se préparent aussi en apprentissage' in js
     vocab = '"voies": VO.choices(_con().cursor())' in c.api
     voeux = "x = VO.pick_voie(b, serie, voie)" in c.vx and "voie=VO.valid(_con().cursor(), serie, voie)" in c.api

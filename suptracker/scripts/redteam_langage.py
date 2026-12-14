@@ -567,7 +567,7 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
     js_mut("jargon back on the formation page", "Vos deux spécialités dans cette formation", "Votre doublette dans cette formation", {"LA1"})
     js_mut("'en position de' back", "qui ont été classés assez haut pour recevoir une proposition en phase principale : le taux d'accès",
            "qui ont été en position de recevoir une proposition en phase principale : le taux d'accès", {"LA1"})
-    js_mut("'votre ligne' back in a header", "Pour votre bac (cette formation)", "Votre ligne (cette formation)", {"LA1"})
+    js_mut("'votre ligne' back in a header", '<th class="num">Pour votre bac</th>', '<th class="num">Votre ligne</th>', {"LA1"})
     ctx_mut("jargon in the glossary", lambda c: c.glossary.__setitem__("x", ("Votre ligne", "La ligne du rapport.")), {"LA1"})
     ctx_mut("jargon in a method text", lambda c: c.methodology.__setitem__("x", "Part de la doublette parmi les admis."), {"LA1"})
     js_mut("(PP) back in a header", '["Classés (phase principale)",', '["Classés (PP)",', {"LA9"})

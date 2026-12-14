@@ -7855,3 +7855,42 @@ figure: none changes.
 **Guards.** Red team D10 (`redteam_doublettes.py`) fails if the estimate, its ratio or its wording come back, and re-reads
 `route` from `doublettes.series`; CJ3 (`redteam_justes.py`) re-measures on real data that the access alone is no worse than
 the ratio was; Z (`redteam_tauxprofil.py`), MC1 / MC13 (`redteam_clair.py`), FO10, TU1, TU11, UP3, K5 follow the new order.
+
+## Audit 8: what the five testers read wrong (owner, 14 December 2026)
+
+An elite red team of five independent testers ran on the real data and the code of `main` on 13 December 2026: a bac général
+student, a bac techno and a bac pro student, two adults (one changing career, one changing course), a teacher and a parent, and a
+measurement member (cross-page consistency on 40 formations x 3 profiles, axe-core in both themes, keyboard, 320 px and 200 % zoom,
+phone speed, about 750 page loads, a wording sweep). Each tester scored the site out of 100 (understanding 25, accuracy and honesty
+20, tasks done alone 25, phone 15, trust 15; measurements: consistency 30, accessibility 25, speed 20, robustness 15, wording 10).
+Global score = 0.8 x the testers' mean + 0.2 x the measurements: **78.9** (80, 79.5, 78.5, 72; measurements 84.5). This grid is not
+audit 7's (no formula of audit 7 was kept), so the two scores are not comparable; the re-audit uses the same grid.
+
+What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
+
+- **Plan B on the zone's rate (lot 1).** Plan B printed the row's `taux_acces_ens`, which for a bac techno / pro row is the older
+  route estimate (96 % beside a zone read on 64 %): every row and the target now print `tauxZone` with `zoneAxisNote`, the zone's
+  own badge (`zoneBadgeOf`: an uncertain sécurité is named so) and the admits' position of Mes vœux and Compléter
+  (`cartePosFigure(vxPos(...))`; `planBLocal` keeps the average's position).
+- **One zone, everywhere (lot 1).** The search card names a formation's own reading (« Hors-profil », « Indéterminé ») instead of
+  « Autre ou non situé »; the shared list (`#/liste`) gets the one-page list's zone summary (`upZonesHtml`: counts, « N solides, M
+  incertaines », the « aucune sécurité » alert), what each zone was read on and the profile's figure; the kit, the parents' page and
+  the next steps ask for a « sécurité solide »; the definition of a sécurité solide names « le taux retenu »; L'essentiel's zone tile
+  prints the rate the zone was read on.
+- **The profile's figure says what it counts (lot 1).** « 864 candidats sur 1 514 classés assez haut »; the line under the card's
+  two figures says « Une part de candidats et une part d'admis, pas vos chances d'admission ».
+- **Adults and wording (lot 2).** The IFSI route outside Parcoursup is headed « Vous travaillez déjà ? » (the official sentence
+  names professionals in general); a student who changes course has an entry of her own on the help page (service-public F31063,
+  read by the `suptracker-aides` workflow); « Je me réoriente » hides paid formations by default and says how many; an
+  apprenticeship search says the estimate outside terminale is the school route's; « Mon profil » says what is sent outside
+  terminale; Mes vœux sends an adult to « Mon profil »; an unknown info page or a later unknown job says « introuvable » in its own
+  words; plurals on the job page; no repository path in the glossary; the quality page calls a denominator check's gap expected;
+  readable type names on the interests, quality and specialties pages; a line without JavaScript; the formation tabs scroll on a
+  very low screen (200 % zoom); the focus follows a wide search's jump to the count.
+- **The owner's four decisions (lot 3, 2026-12-14).** (1) For a bac without a mention, the « aucune sécurité » alert says why a
+  sécurité solide is rare (from `ZONE_RULES.securite_cdf`); the threshold and the alert are unchanged. (2) Outside terminale, the
+  apprentice pay's summary quotes the table's oldest age column (« 26 ans et plus »), never the 18-20 one. (3) « Compléter ma
+  liste » reads « Economie » with « Economie et gestion » and a double licence (« Droit, Economie ») under each of its disciplines
+  (`voeux.filiere_keys`, `voeux.related_filieres`), each formation still read in its own type: a Lyon « Economie et gestion » list
+  now gets the Saint-Étienne licence Économie. (4) Mes vœux puts the profile's figure first, named as on the search card
+  (« Vos deux spécialités », « Pour votre bac »).

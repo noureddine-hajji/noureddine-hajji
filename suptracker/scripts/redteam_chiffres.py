@@ -263,7 +263,7 @@ const [base, cod, words] = process.argv.slice(2);
   });
   await p.goto(base + "/#/voeux"); await p.waitForSelector('td[data-label="Admis avec votre mention ou moins"]', { timeout: 60000 }).catch(() => {});
   out.voeux = await p.evaluate(() => ({ mention: (document.querySelector('td[data-label="Admis avec votre mention ou moins"]') || {}).textContent,
-    pair: (document.querySelector('td[data-label="Vos deux spécialités, cette formation"]') || {}).textContent }));
+    pair: (document.querySelector('td[data-label="Vos deux spécialités"]') || {}).textContent }));
   process.stdout.write(JSON.stringify({ errs, out })); await b.close();
 })();
 """
