@@ -610,6 +610,13 @@ def esperance_loi(loi: dict) -> float:
     return m + s * (phi(al) - phi(be)) / z
 
 
+def rho_moyens(lois: dict) -> dict:
+    """v29 2 / v31: the ρ_C the υ residuals read, per type = its law's mean (`esperance_loi`), also stored beside the law."""
+    for loi in lois.values():
+        loi["esperance"] = esperance_loi(loi)
+    return {t: loi["esperance"] for t, loi in lois.items()}
+
+
 def m_k(c: dict) -> tuple[float | None, float]:
     """v29 2: the mean of ln C over the formation's published campaigns, its standard error (within sd / √n; 0 with one)."""
     v = [math.log(x) for x in c.values() if x and x > 0]
@@ -950,10 +957,7 @@ def calcule(con, facteur: dict | None = None) -> dict:
     F = fo["formations"]
     pan = panel_ah(F)
     rc = estime_rho_c(pan)
-    for l in rc["lois"].values():
-        l["esperance"] = esperance_loi(l)
-    rho_moy = {t: l["esperance"] for t, l in rc["lois"].items()}
-    ups = residus_upsilon(F, rho_moy)
+    ups = residus_upsilon(F, rho_moyens(rc["lois"]))
     mks = [m_k(f["C"]) for f in F]
     types = sorted({("master" if f["source"] == "monmaster" else f["fili"]) for f in F})
     prior = controles_prealables(fams, expo, Rt, poids, sg["sigma_g"], eta["et"], types)

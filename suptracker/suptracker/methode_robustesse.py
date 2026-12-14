@@ -1974,10 +1974,16 @@ observé pour au moins {pct(st["seuil"])} des familles, chaque année. En {an[-1
                  if tient and tient == an[:len(tient)] else "")
         out += f"""<p>{jusqu}La règle ne change pas au vu de ce résultat : une correction sera une nouvelle version, et le module
 de l'offre ne servira à aucune projection tant qu'il n'est pas accepté.</p>"""
-    if r.get("preenregistrement", {}).get("version") == "30" and DO.RESULTAT_FAUTIF.exists():
+    if r.get("preenregistrement", {}).get("version") in ("30", "31") and DO.RESULTAT_FAUTIF.exists():
         out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige
 l'unité, et seul le critère du stock a changé.</p>"""
+    if r.get("preenregistrement", {}).get("version") == "31" and DO.RESULTAT_FAUTIF_V30.exists():
+        out += f"""<p>Le deuxième calcul, celui du pré-enregistrement 30, avait deux erreurs de code trouvées à la relecture : le bruit
+des candidatures était mesuré avec le centre de la loi de la persistance au lieu de sa moyenne, et la part de chaque famille de
+métiers ne comptait pas chaque code de métier à part égale. Il est gardé à part avec son empreinte
+(<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V30)}</code>) ; le pré-enregistrement 31 corrige les deux, et seuls le bruit des
+candidatures et ces parts ont changé.</p>"""
     h = r["h"]
     rl = r["rho_c"]
     lignes = []
@@ -1985,8 +1991,11 @@ l'unité, et seul le critère du stock a changé.</p>"""
         e = rl["par_type"].get(t)
         loi = rl["lois"][t]
         est = (f"{fr(e['rho'], 2)} (F = {fr(e['F'], 1)}, {nb(e['n'])} formations)" if e else "—")
+        u = r["upsilon"].get(t)
         lignes.append(f'<tr><th scope="row" data-label="Type">{esc(DO_TYPES[t])}</th><td data-label="Estimation">{est}</td>'
-                      f'<td data-label="Loi retenue">{esc(DO_SOURCES.get(loi["source"], loi["source"]))}</td></tr>')
+                      f'<td data-label="Loi retenue">{esc(DO_SOURCES.get(loi["source"], loi["source"]))}</td>'
+                      f'<td data-label="Moyenne de la loi">{fr(loi["esperance"], 2) if "esperance" in loi else "—"}</td>'
+                      f'<td data-label="Bruit annuel">{fr(u["et"], 2) if u else "—"}</td></tr>')
     cm = rl["commune"]
     out += f"""<details class="more-card"><summary>Les réglages estimés</summary>
 <p>Passage de l'emploi à la tension : {fr(h["h"], 2)} (erreur type {fr(h["se"], 2)}, {nb(h["n"])} couples domaine × année,
@@ -1997,7 +2006,10 @@ sera calculée.</p>
 <p>Persistance des candidatures d'une année à l'autre, par type de formation. Un F sous {fr(DO.F_FAIBLE, 0)} veut dire que le
 calcul est trop fragile. Le calcul commun donne {fr(cm["rho"], 2)} (F = {fr(cm["F"], 1)}){" : hors des bornes 0 à 0,99, sa loi tronquée reste presque plate" if not (0 <= cm["rho"] <= DO.RHO_C_BORNES[1]) else ""}.</p>
 <div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Type</th><th scope="col">Estimation</th>
-<th scope="col">Loi retenue</th></tr></thead><tbody>{"".join(lignes)}</tbody></table></div></details>"""
+<th scope="col">Loi retenue</th><th scope="col">Moyenne de la loi</th><th scope="col">Bruit annuel</th></tr></thead>
+<tbody>{"".join(lignes)}</tbody></table></div>
+<p>La moyenne de la loi est celle de la loi tronquée entre 0 et 0,99. Le bruit annuel est l'écart-type de ce que la persistance
+n'explique pas, mesuré avec cette moyenne.</p></details>"""
     sl = [(t, v) for t, v in r["formations"]["par_type"].items() if v["tau"] is not None and v["part_sortants_sans_lien"]]
     out += f"""<p>Limites dites. Une formation sans fiche Onisep reliée n'envoie ses diplômés vers aucun métier : c'est le cas
 de {nb(sum(v["sans_lien"] for _t, v in sl))} formations qui ont une sortie. MonMaster ne publie pas de capacité, la persistance

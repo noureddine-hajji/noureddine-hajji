@@ -1,4 +1,4 @@
-"""Red team of modules 3.3 and 3.4 in shadow (pre-registrations v27, v28, v29, v30; `suptracker/robustesse_demande_offre.py`).
+"""Red team of modules 3.3 and 3.4 in shadow (pre-registrations v27 to v31; `suptracker/robustesse_demande_offre.py`).
 
   DO1  the unit tests of v27 section 10, on the module's pure equations: ΔA = 0 gives no AI effect; R = 1 gives Λ = 0; ρ = 1 gives
        a zero employment-weighted sum of the AI effects; a student in L3 then in a master is counted once; a very large C saturates
@@ -13,15 +13,20 @@
        moves too much.
   DO6  units (v30): the stock criterion converts the entrants published in thousands into persons (a crafted steady state stays
        exact).
-  DO7  the published files: the result's digest is `EMPREINTE_RESULTAT`, the faulty run's is `EMPREINTE_FAUTIF`, the two differ only
-       in the stock criterion and the pre-registration key; v29 and v30 are registered with their files' digests; every verdict
-       follows its parts and thresholds; `stored` refuses an altered copy.
+  DO7  the published files: the result's digest is `EMPREINTE_RESULTAT`, the faulty runs' are `EMPREINTE_FAUTIF` (v29) and
+       `EMPREINTE_FAUTIF_V30`; v29's run differs from v30's only in the stock criterion, v30's from the result only in υ, the laws'
+       means and the pre-registration key (v31); v29, v30 and v31 are registered with their files' digests; every verdict follows
+       its parts and thresholds; `stored` refuses an altered copy.
   DO8  the gate: no projection while `porte.franchie` is false (v27 section 13).
   DO9  the method page: it follows the file (a verdict changed in a copy changes the sentence), escapes what it prints, names every
        type, and its rendering imports no numpy.
   DO10 real data: the calculation redone gives the published result exactly; every latest-campaign Parcoursup formation and every
        MonMaster formation is there.
   DO11 mutation test: every seeded bug is caught.
+  DO12 the two code faults of v31 (Codex): a ρ_C law's mean is its TRUNCATED expectation (own numerical integration of the density
+       on [0, 0.99], the published laws included: 0.500 for the pooled one), the υ residuals read it (own residuals on crafted
+       panels), and π weighs each FAP-2009 code of a ROME code equally before summing by family (H2912: 1/3 D1Z, 2/3 D6Z; own
+       re-derivation on random crafted links).
 
 Run: python scripts/redteam_demande_offre.py [--real]
 """
@@ -289,7 +294,7 @@ def _diff(a, b, p=""):
     return out
 
 
-@check("DO7 the published files: digests, v29 and v30 registered, only the stock differs, verdicts follow their figures")
+@check("DO7 the published files: digests, v29 to v31 registered, each rerun differs only where declared, verdicts follow their figures")
 def do7(c: Ctx):
     D, M = c.D, c.M
     bad = []
@@ -297,17 +302,27 @@ def do7(c: Ctx):
         bad.append("result digest")
     if not D.RESULTAT_FAUTIF.exists() or hashlib.sha256(D.RESULTAT_FAUTIF.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF:
         bad.append("faulty digest")
+    if not D.RESULTAT_FAUTIF_V30.exists() or \
+            hashlib.sha256(D.RESULTAT_FAUTIF_V30.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V30:
+        bad.append("v30 faulty digest")
     reg = {e[0]: e for e in M.PREENREGISTREMENT}
-    for v in ("29", "30"):
+    for v in ("29", "30", "31"):
         e = reg.get(v)
         if not e or hashlib.sha256((ROOT / e[2]).read_bytes()).hexdigest() != e[3]:
             bad.append(f"v{v} not registered")
     r, f = json.loads(D.RESULTAT.read_text()), json.loads(D.RESULTAT_FAUTIF.read_text())
-    extra = [p for p in _diff(r, f) if not (p.startswith("/criteres/stock/") or p.startswith("/preenregistrement/"))]
+    f30 = json.loads(D.RESULTAT_FAUTIF_V30.read_text())
+    extra = [p for p in _diff(f30, f) if not (p.startswith("/criteres/stock/") or p.startswith("/preenregistrement/"))]
     if extra:
-        bad.append(f"differs outside the stock {extra[:3]}")
-    if r["preenregistrement"]["version"] != "30" or r.get("projection") is not None:
-        bad.append("not the v30 run, or a projection present")
+        bad.append(f"v30 differs from v29 outside the stock {extra[:3]}")
+    extra = [p for p in _diff(r, f30) if not (p.startswith("/upsilon/") or p.startswith("/preenregistrement/")
+                                               or (p.startswith("/rho_c/lois/") and p.endswith("/esperance")))]
+    if extra:
+        bad.append(f"v31 differs from v30 outside υ and the laws' means {extra[:3]}")
+    if not all("esperance" in l for l in r["rho_c"]["lois"].values()):
+        bad.append("a law without its mean")
+    if r["preenregistrement"]["version"] != "31" or r.get("projection") is not None:
+        bad.append("not the v31 run, or a projection present")
     cp = r["controles_prealables"]
     e_ok = all(v >= cp["emploi"]["seuil"] for v in cp["emploi"]["parts"].values())
     if e_ok != cp["emploi"]["reussi"] or (cp["ia"]["part"] >= cp["ia"]["seuil"]) != cp["ia"]["reussi"] or \
@@ -395,6 +410,11 @@ def do9(c: Ctx):
         bad.append("unknown type printed")
     except ValueError:
         pass
+    r6 = copy.deepcopy(r)
+    r6["rho_c"]["lois"]["BTS"]["esperance"] = 0.4321
+    cell = 'data-label="Moyenne de la loi">0,43<'
+    if cell not in _render(c, r6) or cell in h:
+        bad.append("the law's mean does not follow the file")
     prog = ("import sys; sys.path.insert(0, %r); from suptracker import methode_robustesse as M; M.demande_offre_html(); "
             "print('numpy' in sys.modules)") % str(ROOT)
     out = subprocess.run([sys.executable, "-c", prog], capture_output=True, text=True, timeout=300)
@@ -420,6 +440,68 @@ def do10(c: Ctx):
     n = pub["formations"]["n"]
     ok = not gaps and n == nps + nmm
     return ok, f"differences {gaps[:5]}; formations {n} = {nps} Parcoursup + {nmm} MonMaster"
+
+
+def _esperance_num(m: float, s: float, a: float = 0.0, b: float = 0.99, n: int = 200_001) -> float:
+    x = np.linspace(a, b, n)
+    w = np.exp(-0.5 * ((x - m) / s) ** 2)
+    return float(np.sum((x * w)[1:] + (x * w)[:-1]) / np.sum(w[1:] + w[:-1]))   # trapezoids on an even grid
+
+
+@check("DO12 v31: a law's mean is its truncated expectation, υ reads it, π weighs each FAP-2009 code equally")
+def do12(c: Ctx):
+    D = c.D
+    bad = []
+    rng = np.random.default_rng(31)
+    for m, s in [(4.735102140107362, 8.140356163146881), (0.9724249471053829, 0.25873300600749943),
+                 (-0.5716366372666962, 0.11900543012107688)] + [(float(rng.uniform(-3, 4)), float(rng.uniform(0.05, 9))) for _ in range(8)]:
+        e, o = D.esperance_loi({"loi": "normale tronquée", "moyenne": m, "et": s}), _esperance_num(m, s)
+        if abs(e - o) > 1e-6:
+            bad.append(f"mean of N({m:.3f}, {s:.3f}) {e:.5f} vs {o:.5f}")
+    if abs(D.esperance_loi({"loi": "uniforme"}) - 0.495) > 1e-12:
+        bad.append("uniform's mean")
+    if D.RESULTAT.exists():
+        for t, l in json.loads(D.RESULTAT.read_text())["rho_c"]["lois"].items():
+            if l["loi"] != "uniforme" and abs(l.get("esperance", 9) - _esperance_num(l["moyenne"], l["et"])) > 1e-6:
+                bad.append(f"published mean of {t}")
+    lois = {"A": {"loi": "normale tronquée", "moyenne": 4.735, "et": 8.14}, "B": {"loi": "uniforme"}}
+    rm = D.rho_moyens(copy.deepcopy(lois))
+    if abs(rm["A"] - _esperance_num(4.735, 8.14)) > 1e-6 or abs(rm["B"] - 0.495) > 1e-12:
+        bad.append("υ does not read the laws' means")
+    F = [{"source": "parcoursup", "fili": "A", "C": {str(2022 + i): float(v) for i, v in enumerate(rng.integers(5, 400, 4))}}
+         for _ in range(40)]
+    u = D.residus_upsilon(F, {"A": 0.5})["A"]
+    res = []
+    for f in F:
+        c_ = {int(k): v for k, v in f["C"].items()}
+        mm = float(np.mean([math.log(v) for v in c_.values()]))
+        res += [math.log(c_[a]) - 0.5 * math.log(c_[a - 1]) - 0.5 * mm for a in sorted(c_) if a - 1 in c_]
+    if u["n"] != len(res) or abs(u["et"] - float(np.std(res, ddof=1))) > 1e-9:
+        bad.append("υ residuals")
+    mem = D.membre_de([{"code": "D1Z", "membres": ["D1Z"]}, {"code": "D6Z", "membres": ["D6Z"]}])
+    p = D.pi_formation(["f"], {"f": {"m"}}, {"m": {"H2912"}}, {"H2912": {"D1Z40", "D6Z70", "D6Z80"}}, mem)
+    if abs(p.get("D1Z", 0) - 1 / 3) > 1e-12 or abs(p.get("D6Z", 0) - 2 / 3) > 1e-12:
+        bad.append(f"H2912 gives {p}")
+    fams = [{"code": f"F{i}", "membres": [f"F{i}Z"]} for i in range(5)]
+    mem = D.membre_de(fams)
+    for _ in range(30):
+        jobs = {f"m{j}": {f"R{j}{k}" for k in range(int(rng.integers(1, 4)))} for j in range(int(rng.integers(1, 4)))}
+        faps = {r_: {f"F{int(rng.integers(0, 6))}Z{int(rng.integers(10, 99))}" for _ in range(int(rng.integers(1, 5)))}
+                for rs in jobs.values() for r_ in rs}
+        own: dict = {}
+        for m_ in sorted(jobs):
+            for r_ in sorted(jobs[m_]):
+                for fp in sorted(faps[r_]):
+                    fam = mem.get(fp[:3])
+                    if fam:
+                        own[fam] = own.get(fam, 0.0) + 1 / len(jobs) / len(jobs[m_]) / len(faps[r_])
+        tot = sum(own.values())
+        own = {k: v / tot for k, v in own.items()} if tot else {}
+        got = D.pi_formation(["f"], {"f": set(jobs)}, jobs, faps, mem)
+        if set(got) != set(own) or any(abs(got[k] - own[k]) > 1e-12 for k in own):
+            bad.append("π re-derived")
+            break
+    return not bad, f"failed {bad}" if bad else "truncated means (published laws included), υ residuals, π per FAP-2009 code"
 
 
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
@@ -448,6 +530,14 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("d", "generator key reordered", "spawn_key=(GROUPES.index(groupe),) + tuple(cle)",
      "spawn_key=tuple(cle) + (GROUPES.index(groupe),)", {"DO4"}),
     ("d", "prior checks pass when one passes", "bool(ok_e and ok_i and ok_r)", "bool(ok_e or ok_i or ok_r)", {"DO5"}),
+    ("d", "υ at the law's location (v30)", "    return m + s * (phi(al) - phi(be)) / z", "    return m", {"DO12"}),
+    ("d", "υ residuals ignore the laws' means", 'return {t: loi["esperance"] for t, loi in lois.items()}',
+     'return {t: (loi.get("moyenne") if loi["loi"] != "uniforme" else 0.495) for t, loi in lois.items()}', {"DO12"}),
+    ("d", "π per family (v30)", "                if fam is not None:\n                    out[fam] += 1.0 / len(jobs) / len(rs) / len(fps)",
+     "                if fam is not None:\n                    out[fam] = 1.0 / len(jobs) / len(rs)", {"DO12"}),
+    ("m", "the law's mean printed from its location",
+     'f\'<td data-label="Moyenne de la loi">{fr(loi["esperance"], 2) if "esperance" in loi else "—"}</td>\'',
+     'f\'<td data-label="Moyenne de la loi">{fr(loi["moyenne"], 2)}</td>\'', {"DO9"}),
     ("m", "stock sentence inverted", '{"Réussi." if st["reussi"] else "Raté : le module de l\'offre n\'est pas accepté."}',
      '{"Raté : le module de l\'offre n\'est pas accepté." if st["reussi"] else "Réussi."}', {"DO9"}),
     ("m", "T1 verdicts not escaped", '{esc(v) for v in k["t1"]["verdicts"].values()}', '{v for v in k["t1"]["verdicts"].values()}',
