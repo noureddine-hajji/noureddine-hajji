@@ -4857,6 +4857,48 @@ comment's first line « Monopole x Quota y Responsabilité z R = w »; any doubt
 for 18. Red team `scripts/redteam_barriere.py` (RR1-RR6: an own reading of the workbook, the frozen file and its digest, 7 hostile
 workbooks refused, the pre-registration and the register, the warehouse's Métiers 2030 families, 10 mutants).
 
+**Modules 3.3 and 3.4 coded and computed in shadow (owner, 2026-12-14: « fige le pré-enregistrement 28 et code les modules »).**
+Pre-registration v28 fixes the families and passages (81 Métiers 2030 families, the Dares FAP-2021 employment bridged to them with the
+total kept to 0.1 %, exposure `a` through ROME -> ISCO -> module 3.1, the leavers' π through Onisep sheets, the owner's compilation of
+national completion rates); v29 fixes, before the first real run, every precision left open (base year 2024, candidates panels, ρ_C
+by filière, keyed generators, prior checks, criteria, and what runs while the gate is closed). `suptracker/robustesse_demande_offre.py`
+(rm28) has three layers: loaders, draws (one generator per group, seed 2027, keyed by formation block and draw chunk), pure equations
+(Δln L, the AI shock, leavers, stock, tension change, E2, spectral radius); numpy is imported on first use (the method page reads
+`stored` only). `scripts/demande_offre_calcul.py` runs ONCE into `docs/robustesse/demande-offre-resultat.json`, its digest in its own
+commit (`EMPREINTE_RESULTAT`); `projection()` refuses while the version-2 gate is closed (v27 section 13): no 2035 figure exists.
+The first run added Métiers 2030's entrants (THOUSANDS) to the Dares employment (PERSONS) in the stock criterion: kept apart with its
+digest (`demande-offre-resultat-code-fautif.json`), v30 converts the unit, the run is redone once and differs only in the stock.
+Codex then found two code faults in that run: the υ residuals read each ρ_C law's location instead of its mean once truncated to
+[0, 0.99] (4.735 instead of 0.500 for the pooled law), and π weighed each family reached by a ROME code equally instead of each
+FAP-2009 code (H2912: 1/3 D1Z, 2/3 D6Z). v31 declares both before any recomputation; v30's run is kept apart
+(`demande-offre-resultat-code-fautif-v30.json`), the run is redone once and differs only in υ (0.11 to 0.37 instead of 0.11 to
+1.47) and the laws' means, now published beside each law. Codex then found that a school's socle cell kept its leavers `n` but
+not its continuers `c`, so every engineering and business school read its type's national continuation share; v32 declares it,
+the socle's school cell keeps `c`, the warehouse is rebuilt, v31's run is kept apart (`demande-offre-resultat-code-fautif-v31.json`)
+and the run is redone once: only the continuation shares and leavers per type may differ. That run STOPPED itself: one master
+also moved. 26 masters change title across MonMaster sessions and the code kept the last row read, in no fixed order; v33 reads
+the latest session's title (`mention_recente`), keeps the stopped run apart (`demande-offre-resultat-arrete-v32.json`) and redoes
+the run once on the same warehouse: only the masters' links moved (281 engineering and 23 business schools now read their own
+continuation share). v34 (Codex): a capacity published at ZERO was read as absent, i.e. unlimited (`capacite`: only an
+unpublished capacity is absent); v33's run is kept apart (`demande-offre-resultat-code-fautif-v33.json`) and the run redone once
+on the same warehouse: only the leavers of a BPJEPS and a BTS type moved (BPJEPS 1,600.3 -> 1,596.4). v35 (Codex): the leavers
+skipped a latest campaign published with ZERO candidates and read the one before; they now read the latest campaign's count, zero
+included (`C_dernier`, `derniers_candidats`; the ln C panel keeps positive counts, a log of 0 does not exist); v34's run kept apart
+(`demande-offre-resultat-code-fautif-v34.json`), only leavers per type moved (3 Parcoursup formations, 19 masters).
+v36 (Codex): a BTS's own continuation share needs ONE InserJeunes row for its link, masked rows counted (`lignes_ij`), as the socle's
+single-row rule; the code dropped masked rows first, so 135 BTS read a rate that was not their link's only row. v35's run kept apart
+(`demande-offre-resultat-code-fautif-v35.json`); v36's run stopped by its own rule (the BTS count by continuation source moved too,
+not named in v36's list: `demande-offre-resultat-arrete-v36.json`); v37 adds that count to the list, and the one rerun equals the
+stopped run but for the version (BTS leavers 32,702.5 -> 32,734.0).
+Measured: the three prior checks pass (employment 99.98 %, AI shock 98.7 %, radius 100 %), E[Λ − Λ̄] and the T1 verdicts pass, the
+STOCK criterion fails (81 % of families within 10 % up to 2018, 31 % in 2024): module 3.4 is not accepted. ρ_C: BTS 0.97 (F 103),
+prépas −0.57 (F 108), every other filière weak, the pooled estimate 4.7 (F 12.7) outside [0, 0.99], said on the page. The tension
+LEVEL per family waits for the Dares detailed file (only its change since 2025 is computed). Method page section `demande_offre_html`.
+Red team `scripts/redteam_demande_offre.py` (DO1-DO12: the v27 unit tests, an own 2SLS for Anderson-Hsiao, keyed draws, every
+equation re-derived, the unit of the stock, the published files and digests, the gate, the page, the real run redone exactly,
+v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, v33's master title, v34's zero capacity, v35's zero candidate count, v36's masked BTS row, 31 mutants; DO10 compares floats within 1e-9 relative, the CI's numpy build
+summing in another order).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

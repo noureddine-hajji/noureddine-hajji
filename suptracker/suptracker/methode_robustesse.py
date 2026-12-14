@@ -28,6 +28,7 @@ from . import robustesse_t1 as T1
 from . import robustesse_t4 as T4
 from . import robustesse_v16 as V16
 from . import robustesse_v8 as V8
+from . import robustesse_demande_offre as DO
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
@@ -363,7 +364,37 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "une meilleure loi de remplacement du salaire et deux classements côte à côte, A et B"),
                      ("27", "14 décembre 2026", "docs/robustesse/preenregistrement-v27.md",
                       "04839dec78274b0252406d840970596bfb18ca89c5c3b980531141094edf185c",
-                      "la demande et l'offre (modules 3.3 et 3.4) : les sept points ouverts du cahier des charges"))
+                      "la demande et l'offre (modules 3.3 et 3.4) : les sept points ouverts du cahier des charges"),
+                     ("28", "14 décembre 2026", "docs/robustesse/preenregistrement-v28.md",
+                      "4579394feb9dd95abb2c9a534c79b641840190b1aace899403907d519f40f539",
+                      "les passages entre nomenclatures et les sources des modules 3.3 et 3.4"),
+                     ("29", "14 décembre 2026", "docs/robustesse/preenregistrement-v29.md",
+                      "db2806ba5aead25090d762802af9781101eb2cb994085ec694c7080472159bd3",
+                      "les précisions de calcul des modules 3.3 et 3.4"),
+                     ("30", "14 décembre 2026", "docs/robustesse/preenregistrement-v30.md",
+                      "57583bc30f80eae11db75d5f353c5651d04835abd187afa2c0238d550abd9fa5",
+                      "une erreur d'unité dans le critère du stock (modules 3.3 et 3.4)"),
+                     ("31", "14 décembre 2026", "docs/robustesse/preenregistrement-v31.md",
+                      "954bce281e1f9adc548b27b8c100e2d256d38403da1dcce28e93d9190c23c6dc",
+                      "deux erreurs de code des modules 3.3 et 3.4 (υ et π)"),
+                     ("32", "14 décembre 2026", "docs/robustesse/preenregistrement-v32.md",
+                      "2fff0efc0ea966889eed702d2d0cda7cfad9e32579b504429658708f0b311905",
+                      "la poursuite d'études des écoles (modules 3.3 et 3.4)"),
+                     ("33", "14 décembre 2026", "docs/robustesse/preenregistrement-v33.md",
+                      "9310b3e45059bea755c5d2931e7348e0866d13d26c90f5a9f7e0828922565c7c",
+                      "l'intitulé d'un master lu sur sa dernière session (modules 3.3 et 3.4)"),
+                     ("34", "14 décembre 2026", "docs/robustesse/preenregistrement-v34.md",
+                      "001ae7501996fe834755694b22481cff1a61a9a5af9e59d456f128ceec398352",
+                      "une capacité publiée à zéro reste zéro (modules 3.3 et 3.4)"),
+                     ("35", "14 décembre 2026", "docs/robustesse/preenregistrement-v35.md",
+                      "6340d1799b58b57d49e0c160dc91cb26bdc744aa5d88a60c1819abff42c242b9",
+                      "un nombre de candidats publié à zéro reste zéro (modules 3.3 et 3.4)"),
+                     ("36", "14 décembre 2026", "docs/robustesse/preenregistrement-v36.md",
+                      "3c39ae35ee423abc74d08aaf4410fe86ea1f0673c9549c424bcc7d541671526d",
+                      "une ligne Inserjeunes masquée compte dans le rattachement unique d'un BTS (modules 3.3 et 3.4)"),
+                     ("37", "14 décembre 2026", "docs/robustesse/preenregistrement-v37.md",
+                      "c0df8220256d09047eb13ec224a4816f5f04bed9eb6fd770f46c64aa710114ee",
+                      "le décompte des BTS par source de leur taux de poursuite peut bouger (modules 3.3 et 3.4)"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1886,6 +1917,7 @@ et l'IA n'en est pas la seule cause.</p>
 {t1r_html()}
 {t4_html()}
 {v16_html()}
+{demande_offre_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
@@ -1902,3 +1934,131 @@ chiffres n'entrent pas dans le score : ils décrivent des promotions passées, q
 <p class="muted small">Version actuelle : {esc(RJ.MODEL_VERSION)} pour les métiers, {esc(RF.MODEL_VERSION)} pour les formations.
 Les sources et leurs années sont données sur chaque page, sous « D'où vient ce chiffre ? ». Pour en parler à quelqu'un, voyez
 <a href="/#/info/aide">Se faire aider</a>.</p>"""
+
+
+# modules 3.3 and 3.4 (pre-registrations v27, v28, v29): read from the file scripts/demande_offre_calcul.py writes once, every
+# sentence follows it; no 2035 projection while the version-2 gate is closed; nothing a student reads uses it
+DO_TYPES = {"BTS": "BTS", "BUT": "BUT", "Licence": "Licence", "Licence_Las": "Licence accès santé (L.AS)", "PASS": "PASS",
+            "CPGE": "Prépas (CPGE)", "Ecole d'Ingénieur": "Écoles d'ingénieurs", "Ecole de Commerce": "Écoles de commerce",
+            "IFSI": "Instituts infirmiers (IFSI)", "EFTS": "Formations sociales (EFTS)", "Autre formation": "Autres formations",
+            "master": "Masters (MonMaster)"}
+DO_SOURCES = {"type": "son propre calcul", "commune": "le calcul commun, écart-type doublé",
+              "instrument faible": "aucun calcul utilisable : loi uniforme"}
+
+
+def demande_offre_html() -> str:
+    out = """<h3>La demande et l'offre de 2025 à 2035 (modules 3.3 et 3.4, en préparation)</h3>
+<p>Ces deux modules décrivent l'avenir de chaque famille de métiers : l'emploi (la demande) et les diplômés qui arrivent (l'offre).
+Les pré-enregistrements 27, 28 et 29 ont fixé chaque règle avant le calcul.</p>"""
+    r = DO.stored()
+    if not r:
+        return out + "<p>Le premier calcul n'est pas encore fait : il sera publié ici.</p>"
+    unknown = [t for t in r["rho_c"]["lois"] if t not in DO_TYPES and not t.startswith("_")]
+    if unknown:
+        raise ValueError(f"modules 3.3-3.4: type without a name: {unknown}")
+    c = r["controles_prealables"]
+    k = r["criteres"]
+    porte = "ouverte" if r["porte_ouverte"] else "fermée"
+    out += f"""<p>La porte de la version 2 est <strong>{porte}</strong>. {"Aucune projection jusqu'en 2035 n'est donc calculée : seuls les réglages, les contrôles et les critères qui ne projettent rien le sont." if not r["porte_ouverte"] else ""}</p>"""
+    lignes = []
+    for nom, part, seuil, ok in (
+            ("Emploi sur cinq ans entre −35 % et +35 %, de 2026 à 2030", c["emploi"]["parts"]["2026-2030"], c["emploi"]["seuil"], None),
+            ("Emploi sur cinq ans entre −35 % et +35 %, de 2031 à 2035", c["emploi"]["parts"]["2031-2035"], c["emploi"]["seuil"], None),
+            ("Choc de l'IA entre −15 % et +15 %", c["ia"]["part"], c["ia"]["seuil"], c["ia"]["reussi"]),
+            ("Boucle stable (rayon spectral sous 1)", c["rayon"]["part"], c["rayon"]["seuil"], c["rayon"]["reussi"])):
+        ok = part >= seuil if ok is None else ok
+        lignes.append(f'<tr><th scope="row" data-label="Contrôle">{esc(nom)}</th><td data-label="Mesuré">{pct(part)}</td>'
+                      f'<td data-label="Demandé">au moins {pct(seuil)}</td><td data-label="Verdict">{"réussi" if ok else "raté"}</td></tr>')
+    out += f"""<p>Les trois contrôles préalables tirent {nb(c["tirages"])} fois les seules lois de départ (graine {r["graine"]}).
+Ils sont <strong>{"réussis" if c["reussis"] else "ratés"}</strong>.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Contrôle</th><th scope="col">Mesuré</th>
+<th scope="col">Demandé</th><th scope="col">Verdict</th></tr></thead><tbody>{"".join(lignes)}</tbody></table></div>"""
+    st = k["stock"]
+    an = sorted(st["parts"])
+    out += f"""<p>Les critères qui ne projettent rien :</p><ul>
+<li>L'effet de l'IA d'une famille, comparé à la moyenne, est bien nul en moyenne : le plus grand écart vaut
+{fr(c["esperance_lambda"]["max_z"], 1)} fois son erreur de Monte-Carlo, pour 3 au plus.
+{"Réussi." if k["esperance_lambda"]["reussi"] else "Raté : le calcul est faux."}</li>
+<li>Les tests sur le passé (T1) ne sont pas ratés : {", ".join(sorted({esc(v) for v in k["t1"]["verdicts"].values()}))}.
+{"Réussi." if k["t1"]["reussi"] else "Raté."}</li>
+<li>Aucun diplômé compté deux fois. {"Réussi." if k["double_compte"]["reussi"] else "Raté."}</li>
+<li>Le stock refait de {an[0]} à {an[-1]} avec les débutants publiés doit rester à {pct(st["tolerance"])} près de l'emploi
+observé pour au moins {pct(st["seuil"])} des familles, chaque année. En {an[-1]}, {pct(st["parts"][an[-1]])} des familles y sont
+(écart médian {pct(st["ecart_median_2024"])}). <strong>{"Réussi." if st["reussi"] else "Raté : le module de l'offre n'est pas accepté."}</strong></li>
+</ul>"""
+    tient = [a for a in an if st["parts"][a] >= st["seuil"]]
+    if not st["reussi"]:
+        jusqu = (f"Il tient jusqu'en {tient[-1]}, puis la part des familles à {pct(st['tolerance'])} près baisse chaque année. "
+                 if tient and tient == an[:len(tient)] else "")
+        out += f"""<p>{jusqu}La règle ne change pas au vu de ce résultat : une correction sera une nouvelle version, et le module
+de l'offre ne servira à aucune projection tant qu'il n'est pas accepté.</p>"""
+    if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33", "34", "35", "36", "37") and DO.RESULTAT_FAUTIF.exists():
+        out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
+est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige
+l'unité, et seul le critère du stock a changé.</p>"""
+    if r.get("preenregistrement", {}).get("version") in ("31", "32", "33", "34", "35", "36", "37") and DO.RESULTAT_FAUTIF_V30.exists():
+        out += f"""<p>Le deuxième calcul, celui du pré-enregistrement 30, avait deux erreurs de code trouvées à la relecture. Le bruit
+des candidatures était mesuré avec le centre de la loi de la persistance au lieu de sa moyenne. La part de chaque famille de
+métiers ne comptait pas chaque code de métier à part égale. Il est gardé à part avec son empreinte
+(<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V30)}</code>) ; le pré-enregistrement 31 corrige les deux, et seuls le bruit des
+candidatures et ces parts ont changé.</p>"""
+    if r.get("preenregistrement", {}).get("version") in ("32", "33", "34", "35", "36", "37") and DO.RESULTAT_FAUTIF_V31.exists():
+        out += f"""<p>Le troisième calcul, celui du pré-enregistrement 31, donnait à chaque école d'ingénieurs ou de commerce la part
+nationale de diplômés qui poursuivent leurs études. Il le faisait même quand l'école publie la sienne. Il est gardé à part avec son
+empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V31)}</code>) ; le pré-enregistrement 32 corrige la lecture. Seuls cette
+part et le nombre de diplômés qui en découle ont changé.</p>"""
+    if r.get("preenregistrement", {}).get("version") in ("33", "34", "35", "36", "37") and DO.RESULTAT_ARRETE_V32.exists():
+        out += f"""<p>Le quatrième calcul, celui du pré-enregistrement 32, s'est arrêté de lui-même : un master changeait aussi, alors que seule la poursuite d'études des
+écoles devait changer. La cause : 26 masters ont changé d'intitulé d'une année à l'autre, et le code gardait le dernier lu, dans un
+ordre qui n'était pas fixé. Il est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_ARRETE_V32)}</code>) ;
+le pré-enregistrement 33 prend l'intitulé de la session la plus récente.</p>"""
+    if r.get("preenregistrement", {}).get("version") in ("34", "35", "36", "37") and DO.RESULTAT_FAUTIF_V33.exists():
+        out += f"""<p>Le cinquième calcul, celui du pré-enregistrement 33, lisait une capacité publiée à zéro comme une capacité
+absente, donc sans limite : deux formations (un BPJEPS et un BTS) gardaient des diplômés sortants. Il est gardé à part avec son
+empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V33)}</code>) ; le pré-enregistrement 34 corrige la lecture, et seuls
+les sortants de ces deux types ont changé.</p>"""
+    if r.get("preenregistrement", {}).get("version") in ("35", "36", "37") and DO.RESULTAT_FAUTIF_V34.exists():
+        out += f"""<p>Le sixième calcul, celui du pré-enregistrement 34, sautait une dernière campagne publiée avec zéro candidat et
+lisait celle d'avant : trois formations Parcoursup et des masters gardaient des diplômés sortants. Il est gardé à part avec son
+empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V34)}</code>) ; le pré-enregistrement 35 lit la dernière campagne, zéro
+compris, et seuls les sortants par type ont changé.</p>"""
+    if r.get("preenregistrement", {}).get("version") in ("36", "37") and DO.RESULTAT_FAUTIF_V35.exists():
+        out += f"""<p>Le septième calcul, celui du pré-enregistrement 35, retirait les lignes Inserjeunes au taux masqué avant de
+vérifier qu'un BTS n'avait qu'une ligne. Ainsi, 135 BTS prenaient le taux de poursuite d'une ligne qui n'était pas la seule. Il
+est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V35)}</code>).</p>"""
+    if r.get("preenregistrement", {}).get("version") == "37" and DO.RESULTAT_ARRETE_V36.exists():
+        out += f"""<p>Le huitième calcul, celui du pré-enregistrement 36, compte toutes les lignes, masquées comprises. Il s'est
+arrêté de lui-même : le décompte des BTS par source de leur taux bougeait aussi, ce que sa liste n'avait pas nommé. Il est gardé à
+part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_ARRETE_V36)}</code>). Le pré-enregistrement 37 ajoute ce
+décompte à la liste ; le calcul refait ne diffère du huitième que par son numéro de version.</p>"""
+    h = r["h"]
+    rl = r["rho_c"]
+    lignes = []
+    for t in sorted(t for t in rl["lois"] if not t.startswith("_")):
+        e = rl["par_type"].get(t)
+        loi = rl["lois"][t]
+        est = (f"{fr(e['rho'], 2)} (F = {fr(e['F'], 1)}, {nb(e['n'])} formations)" if e else "—")
+        u = r["upsilon"].get(t)
+        lignes.append(f'<tr><th scope="row" data-label="Type">{esc(DO_TYPES[t])}</th><td data-label="Estimation">{est}</td>'
+                      f'<td data-label="Loi retenue">{esc(DO_SOURCES.get(loi["source"], loi["source"]))}</td>'
+                      f'<td data-label="Moyenne de la loi">{fr(loi["esperance"], 2) if "esperance" in loi else "—"}</td>'
+                      f'<td data-label="Bruit annuel">{fr(u["et"], 2) if u else "—"}</td></tr>')
+    cm = rl["commune"]
+    out += f"""<details class="more-card"><summary>Les réglages estimés</summary>
+<p>Passage de l'emploi à la tension : {fr(h["h"], 2)} (erreur type {fr(h["se"], 2)}, {nb(h["n"])} couples domaine × année,
+loi {esc(h["loi"])}). Le niveau de tension de chaque famille attend le fichier complet de la Dares : seule sa variation depuis 2025
+sera calculée.</p>
+<p>Bruit annuel de l'emploi : écart-type {fr(r["eta"]["et"], 3)}. Erreur de la croissance prévue, mesurée sur « Les métiers en 2020 » :
+{fr(r["sigma_g"]["sigma_g"], 3)} par an.</p>
+<p>Persistance des candidatures d'une année à l'autre, par type de formation. Un F sous {fr(DO.F_FAIBLE, 0)} veut dire que le
+calcul est trop fragile. Le calcul commun donne {fr(cm["rho"], 2)} (F = {fr(cm["F"], 1)}){" : hors des bornes 0 à 0,99, sa loi tronquée reste presque plate" if not (0 <= cm["rho"] <= DO.RHO_C_BORNES[1]) else ""}.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Type</th><th scope="col">Estimation</th>
+<th scope="col">Loi retenue</th><th scope="col">Moyenne de la loi</th><th scope="col">Bruit annuel</th></tr></thead>
+<tbody>{"".join(lignes)}</tbody></table></div>
+<p>La moyenne de la loi est celle de la loi tronquée entre 0 et 0,99. Le bruit annuel est l'écart-type de ce que la persistance
+n'explique pas, mesuré avec cette moyenne.</p></details>"""
+    sl = [(t, v) for t, v in r["formations"]["par_type"].items() if v["tau"] is not None and v["part_sortants_sans_lien"]]
+    out += f"""<p>Limites dites. Une formation sans fiche Onisep reliée n'envoie ses diplômés vers aucun métier : c'est le cas
+de {nb(sum(v["sans_lien"] for _t, v in sl))} formations qui ont une sortie. MonMaster ne publie pas de capacité, la persistance
+des masters vient du calcul commun, et la part qui va au bout des écoles vaut 1 faute de taux national.</p>"""
+    return out
