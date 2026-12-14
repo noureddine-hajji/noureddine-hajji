@@ -83,7 +83,7 @@ BRIDGE_TOL = 0.001                            # v28 section 2: the national tota
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
-EMPREINTE_RESULTAT = None                     # set in its own commit after the one run of v30
+EMPREINTE_RESULTAT = "bd908acae1b1bc0ad7d99b54f5b7c4d0b84f1b46c3282b90fdfc1052e6cfed54"   # v30, computed once, 14 December 2026
 # v29's run (14 December 2026) added « Les métiers en 2030 »'s entrants in THOUSANDS to the Dares employment in PERSONS in the
 # stock criterion: kept apart with its digest (v30), read by nothing but the method page's mention
 RESULTAT_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif.json"
