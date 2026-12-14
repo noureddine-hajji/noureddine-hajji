@@ -1,0 +1,313 @@
+{
+ "date": "2026-12-14T16:08Z",
+ "base": "https://api.francetravail.io/partenaire/stats-offres-demandes-emploi/v1",
+ "corps": {
+  "codeTypeTerritoire": "NAT",
+  "codeTerritoire": "FR",
+  "codeTypeActivite": "ROME",
+  "codeActivite": "M1607",
+  "codeTypePeriode": "ANNEE"
+ },
+ "jeton": [
+  {
+   "scope": "api_stats-offres-demandes-emploiv1 offresetdemandesemploi",
+   "status": 200,
+   "error": null
+  }
+ ],
+ "referentiels": {
+  "/referentiel/types-territoire": {
+   "status": 404,
+   "champs": [
+    "classeOrigine",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "classeOrigine": "javax.ws.rs.NotFoundException",
+    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/referentiel/types-territoire",
+    "codeHttp": 404
+   }
+  },
+  "/referentiel/territoires/NAT": {
+   "status": 200,
+   "champs": [
+    "territoires"
+   ],
+   "nb": 3,
+   "exemples": [
+    {
+     "datMaj": "2026-09-23T11:04:04.000+02:00",
+     "codeTypeTerritoire": "NAT",
+     "codeTerritoire": "DOM",
+     "libelleTerritoire": "Départements d'outre-mer",
+     "codeTypeTerritoireParent": "NAT",
+     "codeTerritoireParent": "FR"
+    },
+    {
+     "datMaj": "2026-09-23T11:04:04.000+02:00",
+     "codeTypeTerritoire": "NAT",
+     "codeTerritoire": "FMO",
+     "libelleTerritoire": "France métropole",
+     "codeTypeTerritoireParent": "NAT",
+     "codeTerritoireParent": "FR"
+    },
+    {
+     "datMaj": "2026-09-23T11:04:04.000+02:00",
+     "codeTypeTerritoire": "NAT",
+     "codeTerritoire": "FR",
+     "libelleTerritoire": "France"
+    }
+   ]
+  },
+  "/referentiel/types-activite": {
+   "status": 404,
+   "champs": [
+    "classeOrigine",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "classeOrigine": "javax.ws.rs.NotFoundException",
+    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/referentiel/types-activite",
+    "codeHttp": 404
+   }
+  },
+  "/referentiel/activites/ROME": {
+   "status": 200,
+   "champs": [
+    "activites"
+   ],
+   "nb": 1911,
+   "exemples": [
+    {
+     "datMaj": "2026-09-23T11:04:05.000+02:00",
+     "codeTypeActivite": "ROME",
+     "codeActivite": "A1101",
+     "libelleActivite": "Conducteur / Conductrice d'engins agricoles"
+    },
+    {
+     "datMaj": "2026-09-23T11:04:03.000+02:00",
+     "codeTypeActivite": "ROME",
+     "codeActivite": "A1102",
+     "libelleActivite": "Conducteur / Conductrice d'engins d'exploitation forestière"
+    },
+    {
+     "datMaj": "2026-09-23T11:04:03.000+02:00",
+     "codeTypeActivite": "ROME",
+     "codeActivite": "A1201",
+     "libelleActivite": "Bûcheron / Bûcheronne"
+    }
+   ]
+  },
+  "/referentiel/types-periode": {
+   "status": 404,
+   "champs": [
+    "classeOrigine",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "classeOrigine": "javax.ws.rs.NotFoundException",
+    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/referentiel/types-periode",
+    "codeHttp": 404
+   }
+  },
+  "/referentiel/nomenclatures": {
+   "status": 200,
+   "champs": [
+    "nomenclatures"
+   ],
+   "nb": 149,
+   "exemples": [
+    {
+     "datMaj": "2026-09-23T11:04:13.000+02:00",
+     "codeTypeNomenclature": "ACCESEMP",
+     "codeNomenclature": "12M",
+     "libelleNomenclature": "12 Mois"
+    },
+    {
+     "datMaj": "2026-09-23T11:04:13.000+02:00",
+     "codeTypeNomenclature": "ACCESEMP",
+     "codeNomenclature": "6M",
+     "libelleNomenclature": "6 mois"
+    },
+    {
+     "datMaj": "2026-09-23T11:04:13.000+02:00",
+     "codeTypeNomenclature": "ACCESEMPxDUREEEMP",
+     "codeNomenclature": "6M",
+     "libelleNomenclature": "6 mois"
+    }
+   ]
+  },
+  "/referentiel/caracteristiques": {
+   "status": 200,
+   "champs": [
+    "caracteristiques"
+   ],
+   "nb": 237,
+   "exemples": [
+    {
+     "datMaj": "2026-09-23T11:04:12.000+02:00",
+     "codeTypeCaracteristique": "AGE",
+     "codeCaracteristique": "AGE1",
+     "libelleCaracteristique": "15-24 ans",
+     "masque": false
+    },
+    {
+     "datMaj": "2026-09-23T11:04:12.000+02:00",
+     "codeTypeCaracteristique": "AGE",
+     "codeCaracteristique": "AGE2",
+     "libelleCaracteristique": "25-49 ans",
+     "masque": false
+    },
+    {
+     "datMaj": "2026-09-23T11:04:12.000+02:00",
+     "codeTypeCaracteristique": "AGE",
+     "codeCaracteristique": "AGE3",
+     "libelleCaracteristique": "50 ans et +",
+     "masque": false
+    }
+   ]
+  }
+ },
+ "indicateurs": {
+  "stat-offres": {
+   "status": 500,
+   "champs": [
+    "codeErreur",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-offres'. Status code = 500, message = Le serveur n'a pas pu trouver la liste",
+    "codeErreur": "JUN0000G",
+    "codeHttp": 500
+   }
+  },
+  "stat-demandeurs": {
+   "status": 500,
+   "champs": [
+    "codeErreur",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-demandeurs'. Status code = 500, message = Le serveur n'a pas pu trouver la liste",
+    "codeErreur": "JUN0000G",
+    "codeHttp": 500
+   }
+  },
+  "stat-dynamique-emploi": {
+   "status": 500,
+   "champs": [
+    "codeErreur",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-dynamique-emploi'. Status code = 500, message = Le serveur n'a pas pu trouver la liste",
+    "codeErreur": "JUN0000G",
+    "codeHttp": 500
+   }
+  },
+  "stat-embauches": {
+   "status": 400,
+   "champs": [
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-embauches'. Status code = 400, message = Le code type periode choisi n'est pas disponible pour cet indicateur.",
+    "codeHttp": 400
+   }
+  },
+  "stat-perspective-employeur": {
+   "status": 400,
+   "champs": [
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "message": "[FiltreErreurSldng] Erreur  lors de l'appel de l'Api REST 'POST:http://da084.z8-prod-mop.k8s.pole-emploi.intra/da084-smartemploi-sldng/v1/indicateur/stat-perspective-employeur'. Status code = 400, message = Le code nomenclature choisi n'est pas disponible pour cet indicateur.",
+    "codeHttp": 400
+   }
+  },
+  "stat-tension": {
+   "status": 404,
+   "champs": [
+    "classeOrigine",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "classeOrigine": "javax.ws.rs.NotFoundException",
+    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/indicateur/stat-tension",
+    "codeHttp": 404
+   }
+  },
+  "stat-tensions": {
+   "status": 404,
+   "champs": [
+    "classeOrigine",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "classeOrigine": "javax.ws.rs.NotFoundException",
+    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/indicateur/stat-tensions",
+    "codeHttp": 404
+   }
+  },
+  "salaire-rome-fap": {
+   "status": 404,
+   "champs": [
+    "classeOrigine",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "classeOrigine": "javax.ws.rs.NotFoundException",
+    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/indicateur/salaire-rome-fap",
+    "codeHttp": 404
+   }
+  },
+  "stat-demandeurs-entrants": {
+   "status": 404,
+   "champs": [
+    "classeOrigine",
+    "codeHttp",
+    "message"
+   ],
+   "nb": 0,
+   "exemples": [],
+   "reponse": {
+    "classeOrigine": "javax.ws.rs.NotFoundException",
+    "message": "RESTEASY003210: Could not find resource for full path: http://ex096.z8-prod-mop.k8s.pole-emploi.intra/api-smartemploi/v1/indicateur/stat-demandeurs-entrants",
+    "codeHttp": 404
+   }
+  }
+ }
+}
