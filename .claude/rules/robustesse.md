@@ -394,6 +394,9 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   v33: a master's title = its latest session's (`mention_recente`), the stopped run kept apart (`EMPREINTE_ARRETE_V32`), rerun on
   the same warehouse moved only the masters' links. v34 (Codex): a capacity published at ZERO limits leavers to zero
   (`capacite`: only an unpublished one is absent, never a truthiness test); v33's run kept apart (`EMPREINTE_FAUTIF_V33`), the
-  rerun moved only the leavers per type (a BPJEPS and a BTS). Any read keyed on a non-unique column needs an explicit rule, never row order. Measured: prior checks pass, E[Λ − Λ̄] and T1 pass, the stock criterion FAILS (31 % in 2024, 80 % needed):
+  rerun moved only the leavers per type (a BPJEPS and a BTS). v35 (Codex): leavers read the latest campaign's candidate count, a
+  published ZERO included (`C_dernier`, `derniers_candidats`), never the campaign before; the ln C panel keeps positive counts;
+  v34's run kept apart (`EMPREINTE_FAUTIF_V34`), only leavers per type moved. A published zero is a value: never a truthiness test
+  on a count, rate or capacity. Any read keyed on a non-unique column needs an explicit rule, never row order. Measured: prior checks pass, E[Λ − Λ̄] and T1 pass, the stock criterion FAILS (31 % in 2024, 80 % needed):
   module 3.4 not accepted; a correction = a new pre-registration. Units: every Métiers 2030 count is in thousands. Red team
-  `redteam_demande_offre.py` (DO1-DO12, 28 mutants).
+  `redteam_demande_offre.py` (DO1-DO12, 29 mutants).
