@@ -1991,16 +1991,16 @@ de l'offre ne servira à aucune projection tant qu'il n'est pas accepté.</p>"""
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige
 l'unité, et seul le critère du stock a changé.</p>"""
     if r.get("preenregistrement", {}).get("version") in ("31", "32", "33", "34", "35") and DO.RESULTAT_FAUTIF_V30.exists():
-        out += f"""<p>Le deuxième calcul, celui du pré-enregistrement 30, avait deux erreurs de code trouvées à la relecture : le bruit
-des candidatures était mesuré avec le centre de la loi de la persistance au lieu de sa moyenne, et la part de chaque famille de
+        out += f"""<p>Le deuxième calcul, celui du pré-enregistrement 30, avait deux erreurs de code trouvées à la relecture. Le bruit
+des candidatures était mesuré avec le centre de la loi de la persistance au lieu de sa moyenne. La part de chaque famille de
 métiers ne comptait pas chaque code de métier à part égale. Il est gardé à part avec son empreinte
 (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V30)}</code>) ; le pré-enregistrement 31 corrige les deux, et seuls le bruit des
 candidatures et ces parts ont changé.</p>"""
     if r.get("preenregistrement", {}).get("version") in ("32", "33", "34", "35") and DO.RESULTAT_FAUTIF_V31.exists():
-        out += f"""<p>Le troisième calcul, celui du pré-enregistrement 31, donnait à toutes les écoles d'ingénieurs et de commerce la part
-nationale de diplômés qui poursuivent leurs études, même quand l'école publie la sienne. Il est gardé à part avec son empreinte
-(<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V31)}</code>) ; le pré-enregistrement 32 corrige la lecture, et seuls cette part et
-le nombre de diplômés qui en découle ont changé.</p>"""
+        out += f"""<p>Le troisième calcul, celui du pré-enregistrement 31, donnait à chaque école d'ingénieurs ou de commerce la part
+nationale de diplômés qui poursuivent leurs études. Il le faisait même quand l'école publie la sienne. Il est gardé à part avec son
+empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V31)}</code>) ; le pré-enregistrement 32 corrige la lecture. Seuls cette
+part et le nombre de diplômés qui en découle ont changé.</p>"""
     if r.get("preenregistrement", {}).get("version") in ("33", "34", "35") and DO.RESULTAT_ARRETE_V32.exists():
         out += f"""<p>Le quatrième calcul, celui du pré-enregistrement 32, s'est arrêté de lui-même : un master changeait aussi, alors que seule la poursuite d'études des
 écoles devait changer. La cause : 26 masters ont changé d'intitulé d'une année à l'autre, et le code gardait le dernier lu, dans un
