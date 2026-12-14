@@ -1,4 +1,4 @@
-"""Red team of modules 3.3 and 3.4 in shadow (pre-registrations v27 to v32; `suptracker/robustesse_demande_offre.py`).
+"""Red team of modules 3.3 and 3.4 in shadow (pre-registrations v27 to v33; `suptracker/robustesse_demande_offre.py`).
 
   DO1  the unit tests of v27 section 10, on the module's pure equations: ΔA = 0 gives no AI effect; R = 1 gives Λ = 0; ρ = 1 gives
        a zero employment-weighted sum of the AI effects; a student in L3 then in a master is counted once; a very large C saturates
@@ -15,9 +15,10 @@
        exact).
   DO7  the published files: the result's digest is `EMPREINTE_RESULTAT`, the faulty runs' are `EMPREINTE_FAUTIF` (v29),
        `EMPREINTE_FAUTIF_V30` and `EMPREINTE_FAUTIF_V31`; v29's run differs from v30's only in the stock criterion, v30's from
-       v31's only in υ and the laws' means, v31's from the result only in the continuation shares and leavers per type (v32);
-       v29 to v32 are registered with their files' digests; every verdict follows its parts and thresholds; `stored` refuses an
-       altered copy.
+       v31's only in υ and the laws' means, v31's from v32's stopped run only in the continuation shares and leavers per type and
+       the masters' links (v32), the stopped run from the result only in the masters' links (v33, `EMPREINTE_ARRETE_V32`); v29 to
+       v33 are registered with their files' digests; every verdict follows its parts and thresholds; `stored` refuses an altered
+       copy.
   DO8  the gate: no projection while `porte.franchie` is false (v27 section 13).
   DO9  the method page: it follows the file (a verdict changed in a copy changes the sentence), escapes what it prints, names every
        type, and its rendering imports no numpy.
@@ -28,7 +29,8 @@
        on [0, 0.99], the published laws included: 0.500 for the pooled one), the υ residuals read it (own residuals on crafted
        panels), and π weighs each FAP-2009 code of a ROME code equally before summing by family (H2912: 1/3 D1Z, 2/3 D6Z; own
        re-derivation on random crafted links). v32: a school's socle cell keeps its continuers `c` (a crafted InserSup row read by
-       `robustesse_socle._ecole`), and a cell with `n` and `c` reads `c / (n + c)` (source « insersup »).
+       `robustesse_socle._ecole`), and a cell with `n` and `c` reads `c / (n + c)` (source « insersup »). v33: a master's title is
+       its latest session's whatever the rows' order (`mention_recente`, every permutation of crafted rows).
 
 Run: python scripts/redteam_demande_offre.py [--real]
 """
@@ -304,7 +306,7 @@ def _diff(a, b, p=""):
     return out
 
 
-@check("DO7 the published files: digests, v29 to v32 registered, each rerun differs only where declared, verdicts follow their figures")
+@check("DO7 the published files: digests, v29 to v33 registered, each rerun differs only where declared, verdicts follow their figures")
 def do7(c: Ctx):
     D, M = c.D, c.M
     bad = []
@@ -316,7 +318,7 @@ def do7(c: Ctx):
             hashlib.sha256(D.RESULTAT_FAUTIF_V30.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V30:
         bad.append("v30 faulty digest")
     reg = {e[0]: e for e in M.PREENREGISTREMENT}
-    for v in ("29", "30", "31", "32"):
+    for v in ("29", "30", "31", "32", "33"):
         e = reg.get(v)
         if not e or hashlib.sha256((ROOT / e[2]).read_bytes()).hexdigest() != e[3]:
             bad.append(f"v{v} not registered")
@@ -326,6 +328,10 @@ def do7(c: Ctx):
             hashlib.sha256(D.RESULTAT_FAUTIF_V31.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V31:
         bad.append("v31 faulty digest")
     f31 = json.loads(D.RESULTAT_FAUTIF_V31.read_text())
+    if not D.RESULTAT_ARRETE_V32.exists() or \
+            hashlib.sha256(D.RESULTAT_ARRETE_V32.read_bytes()).hexdigest() != D.EMPREINTE_ARRETE_V32:
+        bad.append("v32 stopped digest")
+    a32 = json.loads(D.RESULTAT_ARRETE_V32.read_text())
     extra = [p for p in _diff(f30, f) if not (p.startswith("/criteres/stock/") or p.startswith("/preenregistrement/"))]
     if extra:
         bad.append(f"v30 differs from v29 outside the stock {extra[:3]}")
@@ -334,14 +340,20 @@ def do7(c: Ctx):
     if extra:
         bad.append(f"v31 differs from v30 outside υ and the laws' means {extra[:3]}")
     pours = ("q_pours", "sortants", "sortants_sans_lien", "part_sortants_sans_lien")
-    extra = [p for p in _diff(r, f31) if not (p.startswith("/preenregistrement/") or
-                                              (p.startswith("/formations/par_type/") and p.split("/")[4] in pours))]
+    lien = ("sans_lien", "sortants_sans_lien", "part_sortants_sans_lien")
+    extra = [p for p in _diff(a32, f31) if not (p.startswith("/preenregistrement/") or
+                                                (p.startswith("/formations/par_type/") and p.split("/")[4] in pours)
+                                                or (p.startswith("/formations/par_type/master/") and p.split("/")[4] in lien))]
     if extra:
-        bad.append(f"v32 differs from v31 outside the continuation shares {extra[:3]}")
+        bad.append(f"v32 differs from v31 outside the continuation shares and the masters' links {extra[:3]}")
+    extra = [p for p in _diff(r, a32) if not (p.startswith("/preenregistrement/") or
+                                              (p.startswith("/formations/par_type/master/") and p.split("/")[4] in lien))]
+    if extra:
+        bad.append(f"v33 differs from v32's stopped run outside the masters' links {extra[:3]}")
     if not all("esperance" in l for l in r["rho_c"]["lois"].values()):
         bad.append("a law without its mean")
-    if r["preenregistrement"]["version"] != "32" or r.get("projection") is not None:
-        bad.append("not the v32 run, or a projection present")
+    if r["preenregistrement"]["version"] != "33" or r.get("projection") is not None:
+        bad.append("not the v33 run, or a projection present")
     cp = r["controles_prealables"]
     e_ok = all(v >= cp["emploi"]["seuil"] for v in cp["emploi"]["parts"].values())
     if e_ok != cp["emploi"]["reussi"] or (cp["ia"]["part"] >= cp["ia"]["seuil"]) != cp["ia"]["reussi"] or \
@@ -531,8 +543,14 @@ def do12(c: Ctx):
     q, src = D._q_pours("K", "Ecole d'Ingénieur", cell, [], {}, {}, {"Ecole d'Ingénieur": 0.9})
     if src != "insersup" or abs(q - 30 / 150) > 1e-12:
         bad.append(f"school q_pours {q} {src}")
+    import itertools
+    rows = [("A", "2024", "VIEUX"), ("A", "2026", "NEUF"), ("A", "2025", "MILIEU"), ("B", "2025", "SEUL")]
+    for perm in itertools.permutations(rows):
+        if D.mention_recente(perm) != {"A": "NEUF", "B": "SEUL"}:
+            bad.append(f"master title depends on the order {perm}")
+            break
     return not bad, f"failed {bad}" if bad else ("truncated means (published laws included), υ residuals, π per FAP-2009 code, "
-                                                "the school cell's continuers")
+                                                "the school cell's continuers, the master's latest title")
 
 
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
@@ -569,6 +587,7 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "the law's mean printed from its location",
      'f\'<td data-label="Moyenne de la loi">{fr(loi["esperance"], 2) if "esperance" in loi else "—"}</td>\'',
      'f\'<td data-label="Moyenne de la loi">{fr(loi["moyenne"], 2)}</td>\'', {"DO9"}),
+    ("d", "master title = last row read (v32)", "if ifc not in best or k > best[ifc][0] or", "if True or", {"DO12"}),
     ("s", "school cell drops c (v31)", '("e1", "h", "promo", "n", "c", "cumul", "court", "ligne")',
      '("e1", "h", "promo", "n", "cumul", "court", "ligne")', {"DO12"}),
     ("m", "stock sentence inverted", '{"Réussi." if st["reussi"] else "Raté : le module de l\'offre n\'est pas accepté."}',
