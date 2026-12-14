@@ -83,11 +83,14 @@ BRIDGE_TOL = 0.001                            # v28 section 2: the national tota
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
-EMPREINTE_RESULTAT = "bd908acae1b1bc0ad7d99b54f5b7c4d0b84f1b46c3282b90fdfc1052e6cfed54"   # v30, computed once, 14 December 2026
+EMPREINTE_RESULTAT: str | None = None   # v31: set in its own commit once the result is computed
 # v29's run (14 December 2026) added « Les métiers en 2030 »'s entrants in THOUSANDS to the Dares employment in PERSONS in the
 # stock criterion: kept apart with its digest (v30), read by nothing but the method page's mention
 RESULTAT_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif.json"
 EMPREINTE_FAUTIF = "7a924ae197dc896524e3d37572138b21954aa412339193ede266984e267a24ee"
+# v31: the v30 run (υ residuals at the truncated law's location, π weighted per family) kept apart, never read as the result
+RESULTAT_FAUTIF_V30 = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif-v30.json"
+EMPREINTE_FAUTIF_V30 = "bd908acae1b1bc0ad7d99b54f5b7c4d0b84f1b46c3282b90fdfc1052e6cfed54"
 MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"
@@ -341,9 +344,11 @@ def pi_formation(for_ids: list[str], metiers: dict, romes: dict, faps: dict, mem
     for m in jobs:
         rs = sorted(romes.get(m, ()))
         for r in rs:
-            fs = sorted({famille_de(fp, membres) for fp in faps.get(r, ())} - {None})
-            for fam in fs:
-                out[fam] += 1.0 / len(jobs) / len(rs) / len(fs)
+            fps = sorted(faps.get(r, ()))   # v28 5 / v31: each FAP-2009 code of the ROME code weighs the same, then summed by family
+            for fp in fps:
+                fam = famille_de(fp, membres)
+                if fam is not None:
+                    out[fam] += 1.0 / len(jobs) / len(rs) / len(fps)
     tot = sum(out.values())
     return {k: v / tot for k, v in sorted(out.items())} if tot > 0 else {}
 
@@ -588,6 +593,21 @@ def loi_rho_c(e: dict | None, commune: dict) -> dict:
     if pooled_ok:
         return normale(commune["rho"], commune["se"], double=True, source="commune")
     return {"loi": "uniforme", "bornes": list(RHO_C_BORNES), "source": "instrument faible"}
+
+
+def esperance_loi(loi: dict) -> float:
+    """v29 2 / v31: the mean of a ρ_C law: the uniform's middle, else the expectation of the normal truncated to RHO_C_BORNES."""
+    a, b = RHO_C_BORNES
+    if loi["loi"] == "uniforme":
+        return (a + b) / 2.0
+    m, s = float(loi["moyenne"]), float(loi["et"])
+    al, be = (a - m) / s, (b - m) / s
+    phi = lambda x: math.exp(-x * x / 2.0) / math.sqrt(2.0 * math.pi)   # noqa: E731
+    Phi = lambda x: 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))         # noqa: E731
+    z = Phi(be) - Phi(al)
+    if not z > 0:
+        raise ValueError("loi de ρ_C vide sur [0 ; 0,99]")
+    return m + s * (phi(al) - phi(be)) / z
 
 
 def m_k(c: dict) -> tuple[float | None, float]:
@@ -930,7 +950,9 @@ def calcule(con, facteur: dict | None = None) -> dict:
     F = fo["formations"]
     pan = panel_ah(F)
     rc = estime_rho_c(pan)
-    rho_moy = {t: (l["moyenne"] if l["loi"] != "uniforme" else float(np.mean(RHO_C_BORNES))) for t, l in rc["lois"].items()}
+    for l in rc["lois"].values():
+        l["esperance"] = esperance_loi(l)
+    rho_moy = {t: l["esperance"] for t, l in rc["lois"].items()}
     ups = residus_upsilon(F, rho_moy)
     mks = [m_k(f["C"]) for f in F]
     types = sorted({("master" if f["source"] == "monmaster" else f["fili"]) for f in F})

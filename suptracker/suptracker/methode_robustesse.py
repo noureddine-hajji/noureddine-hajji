@@ -373,7 +373,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les précisions de calcul des modules 3.3 et 3.4"),
                      ("30", "14 décembre 2026", "docs/robustesse/preenregistrement-v30.md",
                       "57583bc30f80eae11db75d5f353c5651d04835abd187afa2c0238d550abd9fa5",
-                      "une erreur d'unité dans le critère du stock (modules 3.3 et 3.4)"))
+                      "une erreur d'unité dans le critère du stock (modules 3.3 et 3.4)"),
+                     ("31", "14 décembre 2026", "docs/robustesse/preenregistrement-v31.md",
+                      "954bce281e1f9adc548b27b8c100e2d256d38403da1dcce28e93d9190c23c6dc",
+                      "deux erreurs de code des modules 3.3 et 3.4 (υ et π)"))
 
 
 def _ordered(d: dict | None) -> list:
