@@ -19,6 +19,7 @@ ce que lit un élève ne change.
 | Stock = emploi (section 8) | avant | 13 décembre 2026 | aucune série ouverte d'actifs par famille ; la série d'emploi de la Dares (enquête Emploi) va de 2004 à 2024, 2025 manque |
 | Variables de scénario réduites aux scénarios publiés (section 3) | avant | 13 décembre 2026 | « Les métiers en 2030 » ne publie par famille que les scénarios de référence, d'avant crise, Covid, bas-carbone et Covid + bas-carbone |
 | Adoption de l'IA : la série d'offres du LIFT en contrôle, pas en niveau (section 5) | avant | 13 décembre 2026 | la part mensuelle des offres qui mentionnent l'IA (tracker du LIFT, 2019-01 à 2025-09) : en-têtes et quelques mois lus ; elle reste sous 0,1 % des offres |
+| ρ_C par l'estimateur d'Anderson et Hsiao, pas le jackknife de demi-panel (section 2) | avant | 14 décembre 2026 | aucune donnée : la relecture automatique de ce document (Codex) a montré qu'un demi-panel de deux campagnes n'identifie pas la pente ; corrigé avant la fusion |
 | Sorties gardées en quantiles, pas en tables longues (section 9) | avant | 13 décembre 2026 | 10 000 tirages × 87 familles × 14 années dépassent la taille d'un fichier du dépôt ; les tirages se refont à l'identique depuis la graine |
 
 Aucun calcul décrit ici n'a été lancé avant le dépôt de ce document. Pour la section 9 du brief, seuls ont été lus les en-têtes,
@@ -40,13 +41,24 @@ les premières lignes et les années couvertes des fichiers cités ; aucune esti
 
 - **Candidats `C[k, t]`** : les vœux confirmés en phase principale (`nb_voe_pp`) de chaque formation Parcoursup, campagnes 2022 à
   2025 (ce champ n'est pas touché par la rupture de calcul de 2025) ; les masters lisent MonMaster 2024 à 2026 (candidats des deux
-  phases). Une formation n'entre que présente dans au moins trois campagnes consécutives avec au moins 20 vœux chaque fois.
+  phases). Une formation n'entre que présente dans les quatre campagnes avec au moins 20 vœux chaque fois (voir ρ_C).
 - **ρ_C.** Modèle AR(1) de ln C avec effet propre par formation, estimé séparément par type de diplôme (même liste que le socle),
-  avec la correction du biais des panels courts par le jackknife de demi-panel (Dhaene et Jochmans, 2015). Loi : normale centrée sur
-  l'estimation corrigée, écart-type = le plus grand de 2 × son erreur type et 0,05, tronquée à [0 ; 0,99].
+  par l'estimateur en différences premières d'Anderson et Hsiao (1981) : la variation 2024 → 2025 de ln C régressée sur la variation
+  2023 → 2024, instrumentée par le niveau de 2022, une équation par formation (quatre campagnes Parcoursup ; une formation doit donc
+  être présente dans les quatre, avec au moins 20 vœux chaque fois). L'effet propre disparaît dans les différences ; l'instrument est
+  antérieur aux deux variations. Erreur type : bootstrap par formation, 1 000 tirages, graine 2027.
+  - **Instrument faible.** Si le F de première étape d'un type est inférieur à 10, ce type prend l'estimation commune à tous les
+    types Parcoursup (même estimateur sur toutes les formations, effet du type dans les deux étapes), écart-type doublé ; si ce F commun
+    est lui aussi inférieur à 10, ρ_C suit une loi uniforme sur [0 ; 0,99] pour tous les types, et la page le dit.
+  - **Masters.** MonMaster n'a que trois sessions (2024 à 2026) : l'estimateur n'est pas identifié (il faut quatre campagnes). Les
+    masters prennent l'estimation commune Parcoursup, écart-type doublé, et la page le dit ; ils auront la leur quand MonMaster
+    publiera une quatrième session.
+  - Loi : normale centrée sur l'estimation, écart-type = le plus grand de 2 × son erreur type et 0,05, tronquée à [0 ; 0,99].
+  - Le jackknife de demi-panel d'une première rédaction n'est pas identifiable avec si peu de campagnes (un demi-panel de deux années
+    ne laisse aucune variation une fois l'effet propre retiré) : il a été remplacé avant la fusion de ce document, avant tout calcul.
 - **μ_k.** Lié à ρ_C : `μ_k = (1 − ρ_C) × m_k`, où `m_k` est la moyenne de ln C de la formation sur ses campagnes ; `m_k` suit une
   normale de moyenne sa valeur et d'écart-type son erreur type (écart-type intra-formation / racine du nombre de campagnes).
-- **υ.** Normale centrée, écart-type = l'écart-type des résidus de l'ajustement de son type de diplôme.
+- **υ.** Normale centrée, écart-type = l'écart-type, par type de diplôme, des résidus du modèle en niveau `ln C[k,t] − ρ_C ln C[k,t−1] − μ_k` (ρ_C estimé, μ_k = (1 − ρ_C) × m_k), sur les années qui ont une année précédente (2023 à 2025 ; 2025 et 2026 pour les masters).
 - **ψ1, ψ2, ψ3.** Les lois du cahier des charges, sans réestimation : moins de cinq sessions sont disponibles.
 - **η.** Normale centrée, indépendante par famille et par année ; écart-type = l'écart-type, toutes familles confondues, des
   variations annuelles du logarithme de l'emploi Dares de 2015 à 2024, chacune diminuée de la moyenne de sa famille sur ces années.

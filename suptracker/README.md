@@ -4834,8 +4834,10 @@ answers to its data checks:
 
 1. **h** (from the demand-supply gap to tension): the Dares 2025 per-family tension level (228 -> 87 by published employment), h
    calibrated on the domains' yearly tension changes 2012-2024 against employment growth, a positive normal around the estimate.
-2. **ρ_C, μ_k, υ, ψ, η, n**: ρ_C an AR(1) per diploma type on Parcoursup candidates 2022-2025 (MonMaster 2024-2026 for masters),
-   half-panel jackknife; ψ the CDC priors; η from the Dares employment series 2015-2024; n centred, 2 % a year.
+2. **ρ_C, μ_k, υ, ψ, η, n**: ρ_C an AR(1) per diploma type on Parcoursup candidates 2022-2025 by Anderson-Hsiao
+   first differences (2025 change on 2024 change, instrumented by 2022; weak instrument = the pooled estimate, else uniform; masters,
+   three MonMaster sessions only, take the pooled estimate, sd doubled; the half-panel jackknife first written was not identified,
+   replaced before the merge after Codex's review); ψ the CDC priors; η from the Dares employment series 2015-2024; n centred, 2 % a year.
 3. **z**: only the scenarios « Les métiers en 2030 » publishes per family (low-carbon, crisis); the rest left out and said.
 4. **g and d after 2030**: the 2019-2030 yearly pace, an error growing each year, sized on Métiers 2020 vs Dares.
 5. **A** (AI adoption): an S curve with a random end point; the LIFT series of job offers citing AI (under 0.1 % of offers) is a

@@ -362,7 +362,7 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "894a045fee7f7a60959374bc786b83ae84deb5c92639a5a8714543471b7f0753",
                       "une meilleure loi de remplacement du salaire et deux classements côte à côte, A et B"),
                      ("27", "14 décembre 2026", "docs/robustesse/preenregistrement-v27.md",
-                      "7bcd72decca4305a09ace60994445b467af253688461e3ea4b143e9c4e48b114",
+                      "04839dec78274b0252406d840970596bfb18ca89c5c3b980531141094edf185c",
                       "la demande et l'offre (modules 3.3 et 3.4) : les sept points ouverts du cahier des charges"))
 
 
