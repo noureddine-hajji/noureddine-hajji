@@ -21,8 +21,9 @@ SCOPES = ("api_stats-offres-demandes-emploiv1 offresetdemandesemploi", "api_stat
 REFERENTIELS = ("/referentiel/types-territoire", "/referentiel/territoires/NAT", "/referentiel/types-activite",
                 "/referentiel/activites/ROME", "/referentiel/types-periode", "/referentiel/nomenclatures",
                 "/referentiel/caracteristiques")
-INDICATEURS = ("stat-offres", "stat-demandeurs", "stat-dynamique-emploi", "stat-embauches", "stat-perspective-employeur",
-               "stat-tension", "stat-tensions", "salaire-rome-fap", "stat-demandeurs-entrants")
+INDICATEURS = ("stat-offres", "stat-demandeurs", "stat-dynamique-emploi", "stat-embauches", "stat-perspective-employeur")
+PERIODES = ("ANNEE", "TRIMESTRE", "MOIS")
+PAUSE = 0.12                                     # seconds between two calls of the sweep (the API counts calls per second)
 CORPS = {"codeTypeTerritoire": "NAT", "codeTerritoire": "FR", "codeTypeActivite": "ROME", "codeActivite": "M1607",
          "codeTypePeriode": "ANNEE"}
 MAX_RECORDS = 3
@@ -56,6 +57,30 @@ def summary(resp) -> dict:
     return out
 
 
+def balayage(client, h: dict, types_nomen: list) -> dict:
+    """Each indicator tried with every period type, first without a nomenclature then with each nomenclature type: the
+    status of every try, and the first answer that carries records (its fields and three records)."""
+    import time
+    out = {}
+    for ind in INDICATEURS:
+        essais, trouve = [], None
+        for per in PERIODES:
+            for nom in (None, *types_nomen):
+                corps = {**CORPS, "codeTypePeriode": per, **({"codeTypeNomenclature": nom} if nom else {})}
+                r = client.post(f"{BASE}/indicateur/{ind}", headers=h, json=corps)
+                time.sleep(PAUSE)
+                essais.append([per, nom, r.status_code])
+                if r.status_code == 200 and trouve is None:
+                    sm = summary(r)
+                    if sm.get("nb") or sm.get("champs"):
+                        trouve = {"corps": corps, **sm}
+                if r.status_code == 429:
+                    time.sleep(2)
+        out[ind] = {"reussi": trouve, "essais_200": [e for e in essais if e[2] == 200],
+                    "statuts": sorted({e[2] for e in essais})}
+    return out
+
+
 def token(client, cid: str, secret: str) -> tuple[str | None, list]:
     log = []
     for scope in SCOPES:
@@ -85,8 +110,11 @@ def main(out_dir: str) -> int:
             if tok:
                 h = {"Authorization": f"Bearer {tok}", "Accept": "application/json"}
                 out["referentiels"] = {p: summary(client.get(BASE + p, headers=h)) for p in REFERENTIELS}
-                out["indicateurs"] = {i: summary(client.post(f"{BASE}/indicateur/{i}", headers=h, json=CORPS))
-                                      for i in INDICATEURS}
+                nomen = records(client.get(BASE + "/referentiel/nomenclatures", headers=h).json())
+                carac = records(client.get(BASE + "/referentiel/caracteristiques", headers=h).json())
+                out["nomenclatures"] = nomen                     # 149 short rows: every type of breakdown the API knows
+                out["types_caracteristique"] = sorted({c.get("codeTypeCaracteristique") for c in carac})
+                out["indicateurs"] = balayage(client, h, sorted({n.get("codeTypeNomenclature") for n in nomen}))
     p = Path(out_dir)
     p.mkdir(parents=True, exist_ok=True)
     text = json.dumps(out, ensure_ascii=False, indent=1)
@@ -95,7 +123,7 @@ def main(out_dir: str) -> int:
             text = text.replace(s, "[masqué]")
     (p / "sonde.json").write_text(text + "\n", encoding="utf-8")
     print(json.dumps({"jeton": out.get("jeton"), "erreur": out.get("erreur"),
-                      "indicateurs": {k: v.get("status") for k, v in out.get("indicateurs", {}).items()}}, ensure_ascii=False))
+                      "indicateurs": {k: v.get("statuts") for k, v in out.get("indicateurs", {}).items()}}, ensure_ascii=False))
     return 0 if "indicateurs" in out else 1
 
 
