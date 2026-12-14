@@ -4890,13 +4890,21 @@ single-row rule; the code dropped masked rows first, so 135 BTS read a rate that
 (`demande-offre-resultat-code-fautif-v35.json`); v36's run stopped by its own rule (the BTS count by continuation source moved too,
 not named in v36's list: `demande-offre-resultat-arrete-v36.json`); v37 adds that count to the list, and the one rerun equals the
 stopped run but for the version (BTS leavers 32,702.5 -> 32,734.0).
+v38/v39 (owner, after the stock diagnosis): the entrants published by « Les métiers en 2030 » replace only ~93 % of the
+departures (median), so the reconstructed stock fell (26.3 -> 26.0 million, 2015-2024) while the Dares employment rose to 28.6
+million. The stock now receives every post to fill, departures + creations (`postes_a_pourvoir`); the projection, once the gate
+opens, adds the other entrants (`autres_entrants`) to the formations' leavers. v38 omitted three version-0 frozen numbers: v39
+restates them and replaces it (DG7 `REMPLACEE_PAR`). The 80 % threshold is unchanged; two references are published for
+information (2015 held: 37 % in 2024; each family's 2005-2015 trend: 63 %). v37's run kept apart (`demande-offre-resultat-v37.json`,
+not faulty: v28's rule), the one rerun moved only the stock: 43 % of families within 10 % in 2024 (31 % before), still NOT
+accepted; exploratory (the years were read before).
 Measured: the three prior checks pass (employment 99.98 %, AI shock 98.7 %, radius 100 %), E[Λ − Λ̄] and the T1 verdicts pass, the
-STOCK criterion fails (81 % of families within 10 % up to 2018, 31 % in 2024): module 3.4 is not accepted. ρ_C: BTS 0.97 (F 103),
+STOCK criterion fails (v39: 81 % of families within 10 % up to 2018, 43 % in 2024): module 3.4 is not accepted. ρ_C: BTS 0.97 (F 103),
 prépas −0.57 (F 108), every other filière weak, the pooled estimate 4.7 (F 12.7) outside [0, 0.99], said on the page. The tension
 LEVEL per family waits for the Dares detailed file (only its change since 2025 is computed). Method page section `demande_offre_html`.
 Red team `scripts/redteam_demande_offre.py` (DO1-DO12: the v27 unit tests, an own 2SLS for Anderson-Hsiao, keyed draws, every
 equation re-derived, the unit of the stock, the published files and digests, the gate, the page, the real run redone exactly,
-v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, v33's master title, v34's zero capacity, v35's zero candidate count, v36's masked BTS row, 31 mutants; DO10 compares floats within 1e-9 relative, the CI's numpy build
+v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, v33's master title, v34's zero capacity, v35's zero candidate count, v36's masked BTS row, v39's stock fed by every post to fill and its references, 34 mutants; DO10 compares floats within 1e-9 relative, the CI's numpy build
 summing in another order).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)

@@ -535,6 +535,9 @@ def dg6(c: Ctx):
     return not bad, f"{bad[:4]}"
 
 
+REMPLACEE_PAR = {"38": "39"}   # a frozen version that omitted frozen numbers -> the version that replaces it and restates them
+
+
 @check("DG7 pre-registration: the published SHA-256 is the file's, the document states the module's thresholds")
 def dg7(c: Ctx):
     bad = []
@@ -552,6 +555,14 @@ def dg7(c: Ctx):
             later = p.read_text()
             keep = ["s'ajoute", "version 0", "0,12 point", "M̄ = 1", "graine 2027", "5 000"]
             miss = [k for k in keep if k not in later]
+            rep = REMPLACEE_PAR.get(v)
+            if miss and rep:
+                # a version that left a frozen number out passes only when the version replacing it names it, says it replaces
+                # it, and restates every number itself (v38 -> v39, 14 December 2026)
+                e = next((x for x in c.MR.PREENREGISTREMENT if x[0] == rep), None)
+                t = (ROOT / e[2]).read_text() if e and (ROOT / e[2]).exists() else ""
+                if f"la version {v} est remplacée par ce texte" in t and all(k in t for k in keep):
+                    miss = []
             if miss:
                 bad.append(f"version {v} does not restate {miss}")
     doc = (ROOT / c.MR.PREENREGISTREMENT[0][2]).read_text()

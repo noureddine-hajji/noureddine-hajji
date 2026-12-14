@@ -394,7 +394,13 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "une ligne Inserjeunes masquée compte dans le rattachement unique d'un BTS (modules 3.3 et 3.4)"),
                      ("37", "14 décembre 2026", "docs/robustesse/preenregistrement-v37.md",
                       "c0df8220256d09047eb13ec224a4816f5f04bed9eb6fd770f46c64aa710114ee",
-                      "le décompte des BTS par source de leur taux de poursuite peut bouger (modules 3.3 et 3.4)"))
+                      "le décompte des BTS par source de leur taux de poursuite peut bouger (modules 3.3 et 3.4)"),
+                     ("38", "14 décembre 2026", "docs/robustesse/preenregistrement-v38.md",
+                      "7215c7d4e5515f6fc9c2f23a74f93f2d1f53031865ca7b689134df4a9b973bbd",
+                      "le stock reçoit tous les postes à pourvoir, pas seulement les débutants (module 3.4)"),
+                     ("39", "14 décembre 2026", "docs/robustesse/preenregistrement-v39.md",
+                      "ae7e25a1ecc6a106042b15cf181a610a1893ed1319bb945690ec4b9458935521",
+                      "la version 38 complétée des nombres gelés de la version 0 qu'elle omettait (module 3.4)"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1982,7 +1988,7 @@ Ils sont <strong>{"réussis" if c["reussis"] else "ratés"}</strong>.</p>
 <li>Les tests sur le passé (T1) ne sont pas ratés : {", ".join(sorted({esc(v) for v in k["t1"]["verdicts"].values()}))}.
 {"Réussi." if k["t1"]["reussi"] else "Raté."}</li>
 <li>Aucun diplômé compté deux fois. {"Réussi." if k["double_compte"]["reussi"] else "Raté."}</li>
-<li>Le stock refait de {an[0]} à {an[-1]} avec les débutants publiés doit rester à {pct(st["tolerance"])} près de l'emploi
+<li>Le stock est refait de {an[0]} à {an[-1]} {"avec les postes à pourvoir publiés" if "reperes" in st else "avec les débutants publiés"}. Il doit rester à {pct(st["tolerance"])} près de l'emploi
 observé pour au moins {pct(st["seuil"])} des familles, chaque année. En {an[-1]}, {pct(st["parts"][an[-1]])} des familles y sont
 (écart médian {pct(st["ecart_median_2024"])}). <strong>{"Réussi." if st["reussi"] else "Raté : le module de l'offre n'est pas accepté."}</strong></li>
 </ul>"""
@@ -1992,45 +1998,57 @@ observé pour au moins {pct(st["seuil"])} des familles, chaque année. En {an[-1
                  if tient and tient == an[:len(tient)] else "")
         out += f"""<p>{jusqu}La règle ne change pas au vu de ce résultat : une correction sera une nouvelle version, et le module
 de l'offre ne servira à aucune projection tant qu'il n'est pas accepté.</p>"""
-    if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33", "34", "35", "36", "37") and DO.RESULTAT_FAUTIF.exists():
+    rp = st.get("reperes")
+    if rp:
+        ta = rp["tendance_annees"]
+        out += f"""<p>Deux repères simples, à titre d'information seulement : ils n'entrent dans aucun verdict. En {an[-1]},
+l'emploi de {an[0]} gardé tel quel laisse {pct(rp["emploi_initial"][an[-1]])} des familles à {pct(st["tolerance"])} près. La
+tendance {ta[0]}-{ta[1]} de chaque famille en laisse {pct(rp["tendance_passee"][an[-1]])}. Ces années ont été lues avant le
+pré-enregistrement 39 : cette comparaison est exploratoire.</p>"""
+    if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33", "34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF.exists():
         out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige
 l'unité, et seul le critère du stock a changé.</p>"""
-    if r.get("preenregistrement", {}).get("version") in ("31", "32", "33", "34", "35", "36", "37") and DO.RESULTAT_FAUTIF_V30.exists():
+    if r.get("preenregistrement", {}).get("version") in ("31", "32", "33", "34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF_V30.exists():
         out += f"""<p>Le deuxième calcul, celui du pré-enregistrement 30, avait deux erreurs de code trouvées à la relecture. Le bruit
 des candidatures était mesuré avec le centre de la loi de la persistance au lieu de sa moyenne. La part de chaque famille de
 métiers ne comptait pas chaque code de métier à part égale. Il est gardé à part avec son empreinte
 (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V30)}</code>) ; le pré-enregistrement 31 corrige les deux, et seuls le bruit des
 candidatures et ces parts ont changé.</p>"""
-    if r.get("preenregistrement", {}).get("version") in ("32", "33", "34", "35", "36", "37") and DO.RESULTAT_FAUTIF_V31.exists():
+    if r.get("preenregistrement", {}).get("version") in ("32", "33", "34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF_V31.exists():
         out += f"""<p>Le troisième calcul, celui du pré-enregistrement 31, donnait à chaque école d'ingénieurs ou de commerce la part
 nationale de diplômés qui poursuivent leurs études. Il le faisait même quand l'école publie la sienne. Il est gardé à part avec son
 empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V31)}</code>) ; le pré-enregistrement 32 corrige la lecture. Seuls cette
 part et le nombre de diplômés qui en découle ont changé.</p>"""
-    if r.get("preenregistrement", {}).get("version") in ("33", "34", "35", "36", "37") and DO.RESULTAT_ARRETE_V32.exists():
+    if r.get("preenregistrement", {}).get("version") in ("33", "34", "35", "36", "37", "39") and DO.RESULTAT_ARRETE_V32.exists():
         out += f"""<p>Le quatrième calcul, celui du pré-enregistrement 32, s'est arrêté de lui-même : un master changeait aussi, alors que seule la poursuite d'études des
 écoles devait changer. La cause : 26 masters ont changé d'intitulé d'une année à l'autre, et le code gardait le dernier lu, dans un
 ordre qui n'était pas fixé. Il est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_ARRETE_V32)}</code>) ;
 le pré-enregistrement 33 prend l'intitulé de la session la plus récente.</p>"""
-    if r.get("preenregistrement", {}).get("version") in ("34", "35", "36", "37") and DO.RESULTAT_FAUTIF_V33.exists():
+    if r.get("preenregistrement", {}).get("version") in ("34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF_V33.exists():
         out += f"""<p>Le cinquième calcul, celui du pré-enregistrement 33, lisait une capacité publiée à zéro comme une capacité
 absente, donc sans limite : deux formations (un BPJEPS et un BTS) gardaient des diplômés sortants. Il est gardé à part avec son
 empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V33)}</code>) ; le pré-enregistrement 34 corrige la lecture, et seuls
 les sortants de ces deux types ont changé.</p>"""
-    if r.get("preenregistrement", {}).get("version") in ("35", "36", "37") and DO.RESULTAT_FAUTIF_V34.exists():
+    if r.get("preenregistrement", {}).get("version") in ("35", "36", "37", "39") and DO.RESULTAT_FAUTIF_V34.exists():
         out += f"""<p>Le sixième calcul, celui du pré-enregistrement 34, sautait une dernière campagne publiée avec zéro candidat et
 lisait celle d'avant : trois formations Parcoursup et des masters gardaient des diplômés sortants. Il est gardé à part avec son
 empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V34)}</code>) ; le pré-enregistrement 35 lit la dernière campagne, zéro
 compris, et seuls les sortants par type ont changé.</p>"""
-    if r.get("preenregistrement", {}).get("version") in ("36", "37") and DO.RESULTAT_FAUTIF_V35.exists():
+    if r.get("preenregistrement", {}).get("version") in ("36", "37", "39") and DO.RESULTAT_FAUTIF_V35.exists():
         out += f"""<p>Le septième calcul, celui du pré-enregistrement 35, retirait les lignes Inserjeunes au taux masqué avant de
 vérifier qu'un BTS n'avait qu'une ligne. Ainsi, 135 BTS prenaient le taux de poursuite d'une ligne qui n'était pas la seule. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF_V35)}</code>).</p>"""
-    if r.get("preenregistrement", {}).get("version") == "37" and DO.RESULTAT_ARRETE_V36.exists():
+    if r.get("preenregistrement", {}).get("version") in ("37", "39") and DO.RESULTAT_ARRETE_V36.exists():
         out += f"""<p>Le huitième calcul, celui du pré-enregistrement 36, compte toutes les lignes, masquées comprises. Il s'est
 arrêté de lui-même : le décompte des BTS par source de leur taux bougeait aussi, ce que sa liste n'avait pas nommé. Il est gardé à
 part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_ARRETE_V36)}</code>). Le pré-enregistrement 37 ajoute ce
 décompte à la liste ; le calcul refait ne diffère du huitième que par son numéro de version.</p>"""
+    if r.get("preenregistrement", {}).get("version") == "39" and DO.RESULTAT_V37.exists():
+        out += f"""<p>Le calcul du pré-enregistrement 37 suivait la règle du stock de la version 28 : seuls les débutants y
+entraient. Or ils ne remplacent qu'une partie des départs, et le stock calculé baissait quand l'emploi observé montait. Le
+pré-enregistrement 39 fait entrer tous les postes à pourvoir publiés. Le calcul 37 est gardé à part avec son empreinte
+(<code class="empreinte">{esc(DO.EMPREINTE_V37)}</code>) ; seul le critère du stock a changé.</p>"""
     h = r["h"]
     rl = r["rho_c"]
     lignes = []
