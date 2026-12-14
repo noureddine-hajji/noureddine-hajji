@@ -11,8 +11,8 @@
   DO5  the other equations re-derived by own code on random arrays: Λ̄ weighted, Δln L, the stock loop with η × N, the tension
        change summed from 2026, E2's window 2031-2035, the spectral radius; the prior checks fail when a crafted family's employment
        moves too much.
-  DO6  units (v30): the stock criterion converts the entrants published in thousands into persons (a crafted steady state stays
-       exact).
+  DO6  units (v30) and v39: the stock is fed by every post to fill (departures + creations, published in thousands, converted
+       into persons): a crafted steady state stays exact, a growing family is re-derived, the two references are re-derived.
   DO7  the published files: the result's digest is `EMPREINTE_RESULTAT`, the faulty runs' are `EMPREINTE_FAUTIF` (v29),
        `EMPREINTE_FAUTIF_V30` and `EMPREINTE_FAUTIF_V31`; v29's run differs from v30's only in the stock criterion, v30's from
        v31's only in υ and the laws' means, v31's from v32's stopped run only in the continuation shares and leavers per type and
@@ -21,7 +21,8 @@
        v34's run from v35's only in the leavers per type (v35, `EMPREINTE_FAUTIF_V34`: a published zero candidate count
        skipped), v35's run from v36's stopped run only in the leavers per type and the continuation-source counts (v36,
        `EMPREINTE_FAUTIF_V35`: a masked InserJeunes row skipped in a BTS's single-row link), the stopped run from the result only
-       in the version (v37, `EMPREINTE_ARRETE_V36`); v29 to v37 are registered with their files' digests; every verdict follows its parts and thresholds; `stored` refuses an altered
+       in the version (v37, `EMPREINTE_ARRETE_V36`), v37's run from the result only in the stock criterion (v39, `EMPREINTE_V37`:
+       the stock fed by every post to fill, references published); v29 to v39 are registered with their files' digests; every verdict follows its parts and thresholds; `stored` refuses an altered
        copy.
   DO8  the gate: no projection while `porte.franchie` is false (v27 section 13).
   DO9  the method page: it follows the file (a verdict changed in a copy changes the sentence), escapes what it prints, names every
@@ -289,15 +290,46 @@ def do5(c: Ctx):
     return not bad, f"failed {bad}"
 
 
-@check("DO6 units: the stock criterion converts the entrants published in thousands (v30)")
+@check("DO6 units (v30) and the v39 stock: every post to fill in persons, a growing family and the references re-derived")
 def do6(c: Ctx):
     D = c.D
-    # steady state in persons: N = 1,000,000, d = 0.02, entrants 220 thousand over 11 years = 20,000 a year = d × N
-    fams = [{"code": "A", "d": 0.02, "debutants": 220.0}]
+    # v39 steady state in persons: N = 1,000,000, d = 0.02, posts to fill = departures 220 thousand + creations 0 over 11 years
+    # = 20,000 a year = d × N; the entrants (150 thousand) alone would make it shrink (v37's rule)
+    fams = [{"code": "A", "d": 0.02, "debutants": 150.0, "departs": 220.0, "creations": 0.0}]
     emp = {"annees": tuple(range(2004, 2025)), "emploi": np.full((1, 21), 1_000_000.0)}
     r = D.reconstitue_stock(fams, emp)
-    ok = r["reussi"] and r["ecart_median_2024"] < 1e-9
-    return ok, f"criterion {r['reussi']}, gap 2024 {r['ecart_median_2024']:.3g}"
+    bad = []
+    if not (r["reussi"] and r["ecart_median_2024"] < 1e-9):
+        bad.append(f"steady state {r['reussi']} {r['ecart_median_2024']:.3g}")
+    # growing family: creations 110 thousand over 11 years on top of the departures -> + 10,000 a year exactly
+    g = [{"code": "B", "d": 0.02, "debutants": 150.0, "departs": 220.0, "creations": 110.0}]
+    E = np.array([[1_000_000.0 + 10_000.0 * max(0, a - 2015) for a in range(2004, 2025)]])
+    rg = D.reconstitue_stock(g, {"annees": tuple(range(2004, 2025)), "emploi": E})
+    N, want = 1_000_000.0, []
+    for t in range(10):
+        want.append(N)
+        N = N * 0.98 + 30_000.0
+    obs = E[0, 11:21]
+    mine = [float(abs(w - o) / o <= 0.10) for w, o in zip(want, obs)]
+    if [rg["parts"][str(2015 + t)] for t in range(10)] != mine:
+        bad.append(f"growing family {rg['parts']}")
+    if abs(float(D.postes_a_pourvoir(g)[0]) - 30_000.0) > 1e-9 or abs(float(D.autres_entrants(g)[0]) - 16_363.636363636364) > 1e-6:
+        bad.append("posts to fill / other entrants")
+    # the references (v39 3): the 2015 employment held, and the 2005-2015 trend of each family
+    E2 = np.array([[100.0 * 1.02 ** (a - 2004) for a in range(2004, 2025)]])
+    r2 = D.reconstitue_stock(fams, {"annees": tuple(range(2004, 2025)), "emploi": E2})
+    held = {str(2015 + t): float(abs(E2[0, 11] - E2[0, 11 + t]) / E2[0, 11 + t] <= 0.10) for t in range(10)}
+    if r2["reperes"]["emploi_initial"] != held or set(r2["reperes"]["tendance_passee"].values()) != {1.0} or \
+            r2["reperes"]["tendance_annees"] != [2005, 2015]:
+        bad.append(f"references {r2['reperes']}")
+    # a trend that stops in 2010: the 2005-2015 slope is not the 2010-2015 one
+    E3 = np.array([[100.0 * 1.05 ** (min(a, 2010) - 2004) for a in range(2004, 2025)]])
+    r3 = D.reconstitue_stock(fams, {"annees": tuple(range(2004, 2025)), "emploi": E3})
+    pente = np.log(E3[0, 11] / E3[0, 1]) / 10
+    tend = {str(2015 + t): float(abs(E3[0, 11] * np.exp(pente * t) - E3[0, 11 + t]) / E3[0, 11 + t] <= 0.10) for t in range(10)}
+    if r3["reperes"]["tendance_passee"] != tend or min(tend.values()) != 0.0:
+        bad.append(f"trend reference {r3['reperes']['tendance_passee']}")
+    return not bad, f"failed {bad}" if bad else f"criterion {r['reussi']}, gap 2024 {r['ecart_median_2024']:.3g}; growing family and references re-derived"
 
 
 def _diff(a, b, p=""):
@@ -337,7 +369,7 @@ def _ecarts(a, b, p="") -> tuple[list, float]:
     return ([] if a == b else [p]), 0.0
 
 
-@check("DO7 the published files: digests, v29 to v37 registered, each rerun differs only where declared, verdicts follow their figures")
+@check("DO7 the published files: digests, v29 to v39 registered, each rerun differs only where declared, verdicts follow their figures")
 def do7(c: Ctx):
     D, M = c.D, c.M
     bad = []
@@ -349,7 +381,7 @@ def do7(c: Ctx):
             hashlib.sha256(D.RESULTAT_FAUTIF_V30.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V30:
         bad.append("v30 faulty digest")
     reg = {e[0]: e for e in M.PREENREGISTREMENT}
-    for v in ("29", "30", "31", "32", "33", "34", "35", "36", "37"):
+    for v in ("29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39"):
         e = reg.get(v)
         if not e or hashlib.sha256((ROOT / e[2]).read_bytes()).hexdigest() != e[3]:
             bad.append(f"v{v} not registered")
@@ -379,6 +411,9 @@ def do7(c: Ctx):
             hashlib.sha256(D.RESULTAT_ARRETE_V36.read_bytes()).hexdigest() != D.EMPREINTE_ARRETE_V36:
         bad.append("v36 stopped digest")
     a36 = json.loads(D.RESULTAT_ARRETE_V36.read_text())
+    if not D.RESULTAT_V37.exists() or hashlib.sha256(D.RESULTAT_V37.read_bytes()).hexdigest() != D.EMPREINTE_V37:
+        bad.append("v37 digest")
+    r37 = json.loads(D.RESULTAT_V37.read_text())
     extra = [p for p in _diff(f30, f) if not (p.startswith("/criteres/stock/") or p.startswith("/preenregistrement/"))]
     if extra:
         bad.append(f"v30 differs from v29 outside the stock {extra[:3]}")
@@ -410,13 +445,16 @@ def do7(c: Ctx):
                                                 (p.startswith("/formations/par_type/") and p.split("/")[4] in sorties + ("q_pours",)))]
     if extra:
         bad.append(f"v36 differs from v35's run outside the leavers and the continuation sources {extra[:3]}")
-    extra = [p for p in _diff(r, a36) if not p.startswith("/preenregistrement/")]
+    extra = [p for p in _diff(r37, a36) if not p.startswith("/preenregistrement/")]
     if extra:
         bad.append(f"v37 differs from v36's stopped run outside the version {extra[:3]}")
+    extra = [p for p in _diff(r, r37) if not (p.startswith("/preenregistrement/") or p.startswith("/criteres/stock/"))]
+    if extra:
+        bad.append(f"v39 differs from v37's run outside the stock criterion {extra[:3]}")
     if not all("esperance" in l for l in r["rho_c"]["lois"].values()):
         bad.append("a law without its mean")
-    if r["preenregistrement"]["version"] != "37" or r.get("projection") is not None:
-        bad.append("not the v37 run, or a projection present")
+    if r["preenregistrement"]["version"] != "39" or r.get("projection") is not None:
+        bad.append("not the v39 run, or a projection present")
     cp = r["controles_prealables"]
     e_ok = all(v >= cp["emploi"]["seuil"] for v in cp["emploi"]["parts"].values())
     if e_ok != cp["emploi"]["reussi"] or (cp["ia"]["part"] >= cp["ia"]["seuil"]) != cp["ia"]["reussi"] or \
@@ -662,7 +700,7 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("d", "AH ratio inverted", "rho = float(z @ y) / float(z @ x)", "rho = float(z @ x) / float(z @ y)", {"DO3"}),
     ("d", "weak type kept", 'if e is not None and e["F"] >= F_FAIBLE', "if e is not None", {"DO3"}),
     ("d", "pooled sd not doubled", '"et": float(2 * et if double else et)', '"et": float(et)', {"DO3"}),
-    ("d", "entrants left in thousands", "* MILLIERS / 11)", "/ 11)", {"DO6"}),
+    ("d", "posts to fill left in thousands", 'for f in fams]) * MILLIERS / 11\n\n\ndef autres_entrants', 'for f in fams]) / 11\n\n\ndef autres_entrants', {"DO6"}),
     ("d", "digest not enforced", "if EMPREINTE_RESULTAT is None or hashlib.sha256(body).hexdigest() != EMPREINTE_RESULTAT:",
      "if EMPREINTE_RESULTAT is None:", {"DO7"}),
     ("d", "gate removed", "    if not porte_ouverte():\n        raise PermissionError", "    if False:\n        raise PermissionError",
@@ -691,6 +729,11 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
      "        ij_line.setdefault((src, uai, libf), []).append(None if tp is None else tp / 100.0)\n        if tp is not None:",
      "        if tp is not None:\n            ij_line.setdefault((src, uai, libf), []).append(tp / 100.0)", {"DO12"}),
     ("d", "a single masked row read as a rate", "if len(rows) == 1 and rows[0] is not None:", "if len(rows) == 1:", {"DO12"}),
+    ("d", "stock fed by the entrants alone (v37)", "flux = np.repeat(postes_a_pourvoir(fams)[None, :, None], steps, axis=2)",
+     "flux = np.repeat((np.array([f['debutants'] for f in fams]) * MILLIERS / 11)[None, :, None], steps, axis=2)", {"DO6"}),
+    ("d", "other entrants keep the entrants", 'return np.array([(f["departs"] + f["creations"] - f["debutants"]) for f in fams])',
+     'return np.array([(f["departs"] + f["creations"]) for f in fams])', {"DO6"}),
+    ("d", "trend reference over 5 years", "j0 = ys.index(annees[0] - 10)", "j0 = ys.index(annees[0] - 5)", {"DO6"}),
     ("m", "stock sentence inverted", '{"Réussi." if st["reussi"] else "Raté : le module de l\'offre n\'est pas accepté."}',
      '{"Raté : le module de l\'offre n\'est pas accepté." if st["reussi"] else "Réussi."}', {"DO9"}),
     ("m", "T1 verdicts not escaped", '{esc(v) for v in k["t1"]["verdicts"].values()}', '{v for v in k["t1"]["verdicts"].values()}',
