@@ -28,6 +28,7 @@ from . import robustesse_t1 as T1
 from . import robustesse_t4 as T4
 from . import robustesse_v16 as V16
 from . import robustesse_v8 as V8
+from . import robustesse_demande_offre as DO
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
@@ -369,7 +370,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les passages entre nomenclatures et les sources des modules 3.3 et 3.4"),
                      ("29", "14 décembre 2026", "docs/robustesse/preenregistrement-v29.md",
                       "db2806ba5aead25090d762802af9781101eb2cb994085ec694c7080472159bd3",
-                      "les précisions de calcul des modules 3.3 et 3.4"))
+                      "les précisions de calcul des modules 3.3 et 3.4"),
+                     ("30", "14 décembre 2026", "docs/robustesse/preenregistrement-v30.md",
+                      "57583bc30f80eae11db75d5f353c5651d04835abd187afa2c0238d550abd9fa5",
+                      "une erreur d'unité dans le critère du stock (modules 3.3 et 3.4)"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1892,6 +1896,7 @@ et l'IA n'en est pas la seule cause.</p>
 {t1r_html()}
 {t4_html()}
 {v16_html()}
+{demande_offre_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
@@ -1908,3 +1913,83 @@ chiffres n'entrent pas dans le score : ils décrivent des promotions passées, q
 <p class="muted small">Version actuelle : {esc(RJ.MODEL_VERSION)} pour les métiers, {esc(RF.MODEL_VERSION)} pour les formations.
 Les sources et leurs années sont données sur chaque page, sous « D'où vient ce chiffre ? ». Pour en parler à quelqu'un, voyez
 <a href="/#/info/aide">Se faire aider</a>.</p>"""
+
+
+# modules 3.3 and 3.4 (pre-registrations v27, v28, v29): read from the file scripts/demande_offre_calcul.py writes once, every
+# sentence follows it; no 2035 projection while the version-2 gate is closed; nothing a student reads uses it
+DO_TYPES = {"BTS": "BTS", "BUT": "BUT", "Licence": "Licence", "Licence_Las": "Licence accès santé (L.AS)", "PASS": "PASS",
+            "CPGE": "Prépas (CPGE)", "Ecole d'Ingénieur": "Écoles d'ingénieurs", "Ecole de Commerce": "Écoles de commerce",
+            "IFSI": "Instituts infirmiers (IFSI)", "EFTS": "Formations sociales (EFTS)", "Autre formation": "Autres formations",
+            "master": "Masters (MonMaster)"}
+DO_SOURCES = {"type": "son propre calcul", "commune": "le calcul commun, écart-type doublé",
+              "instrument faible": "aucun calcul utilisable : loi uniforme"}
+
+
+def demande_offre_html() -> str:
+    out = """<h3>La demande et l'offre de 2025 à 2035 (modules 3.3 et 3.4, en préparation)</h3>
+<p>Ces deux modules décrivent l'avenir de chaque famille de métiers : l'emploi (la demande) et les diplômés qui arrivent (l'offre).
+Les pré-enregistrements 27, 28 et 29 ont fixé chaque règle avant le calcul.</p>"""
+    r = DO.stored()
+    if not r:
+        return out + "<p>Le premier calcul n'est pas encore fait : il sera publié ici.</p>"
+    unknown = [t for t in r["rho_c"]["lois"] if t not in DO_TYPES and not t.startswith("_")]
+    if unknown:
+        raise ValueError(f"modules 3.3-3.4: type without a name: {unknown}")
+    c = r["controles_prealables"]
+    k = r["criteres"]
+    porte = "ouverte" if r["porte_ouverte"] else "fermée"
+    out += f"""<p>La porte de la version 2 est <strong>{porte}</strong>. {"Aucune projection jusqu'en 2035 n'est donc calculée : seuls les réglages, les contrôles et les critères qui ne projettent rien le sont." if not r["porte_ouverte"] else ""}</p>"""
+    lignes = []
+    for nom, part, seuil, ok in (
+            ("Emploi sur cinq ans entre −35 % et +35 %, de 2026 à 2030", c["emploi"]["parts"]["2026-2030"], c["emploi"]["seuil"], None),
+            ("Emploi sur cinq ans entre −35 % et +35 %, de 2031 à 2035", c["emploi"]["parts"]["2031-2035"], c["emploi"]["seuil"], None),
+            ("Choc de l'IA entre −15 % et +15 %", c["ia"]["part"], c["ia"]["seuil"], c["ia"]["reussi"]),
+            ("Boucle stable (rayon spectral sous 1)", c["rayon"]["part"], c["rayon"]["seuil"], c["rayon"]["reussi"])):
+        ok = part >= seuil if ok is None else ok
+        lignes.append(f'<tr><th scope="row" data-label="Contrôle">{esc(nom)}</th><td data-label="Mesuré">{pct(part)}</td>'
+                      f'<td data-label="Demandé">au moins {pct(seuil)}</td><td data-label="Verdict">{"réussi" if ok else "raté"}</td></tr>')
+    out += f"""<p>Les trois contrôles préalables tirent {nb(c["tirages"])} fois les seules lois de départ (graine {r["graine"]}).
+Ils sont <strong>{"réussis" if c["reussis"] else "ratés"}</strong>.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Contrôle</th><th scope="col">Mesuré</th>
+<th scope="col">Demandé</th><th scope="col">Verdict</th></tr></thead><tbody>{"".join(lignes)}</tbody></table></div>"""
+    st = k["stock"]
+    an = sorted(st["parts"])
+    out += f"""<p>Les critères qui ne projettent rien :</p><ul>
+<li>L'effet moyen de l'IA est bien nul en moyenne : écart le plus grand {fr(c["esperance_lambda"]["max_z"], 1)} erreurs de
+Monte-Carlo, pour 3 au plus. {"Réussi." if k["esperance_lambda"]["reussi"] else "Raté : le calcul est faux."}</li>
+<li>Les tests sur le passé (T1) ne sont pas ratés : {", ".join(sorted({esc(v) for v in k["t1"]["verdicts"].values()}))}.
+{"Réussi." if k["t1"]["reussi"] else "Raté."}</li>
+<li>Aucun diplômé compté deux fois. {"Réussi." if k["double_compte"]["reussi"] else "Raté."}</li>
+<li>Le stock refait de {an[0]} à {an[-1]} avec les débutants publiés doit rester à {pct(st["tolerance"])} près de l'emploi
+observé pour au moins {pct(st["seuil"])} des familles, chaque année. En {an[-1]}, {pct(st["parts"][an[-1]])} des familles y sont
+(écart médian {pct(st["ecart_median_2024"])}). <strong>{"Réussi." if st["reussi"] else "Raté : le module de l'offre n'est pas accepté."}</strong></li>
+</ul>"""
+    if not st["reussi"]:
+        out += """<p>Ce critère ajoute chaque année les débutants publiés par « Les métiers en 2030 » et retire les départs en fin de
+carrière. Les autres sorties d'un métier (changements de métier, chômage) ne sont pas comptées : le stock refait s'éloigne de
+l'emploi observé. La règle ne change pas au vu de ce résultat : une correction sera une nouvelle version.</p>"""
+    h = r["h"]
+    rl = r["rho_c"]
+    lignes = []
+    for t in sorted(t for t in rl["lois"] if not t.startswith("_")):
+        e = rl["par_type"].get(t)
+        loi = rl["lois"][t]
+        est = (f"{fr(e['rho'], 2)} (F = {fr(e['F'], 1)}, {nb(e['n'])} formations)" if e else "—")
+        lignes.append(f'<tr><th scope="row" data-label="Type">{esc(DO_TYPES[t])}</th><td data-label="Estimation">{est}</td>'
+                      f'<td data-label="Loi retenue">{esc(DO_SOURCES.get(loi["source"], loi["source"]))}</td></tr>')
+    cm = rl["commune"]
+    out += f"""<details class="more-card"><summary>Les réglages estimés</summary>
+<p>Passage de l'emploi à la tension : {fr(h["h"], 2)} (erreur type {fr(h["se"], 2)}, {nb(h["n"])} couples domaine × année,
+loi {esc(h["loi"])}). Le niveau de tension de chaque famille attend le fichier complet de la Dares : seule sa variation depuis 2025
+sera calculée.</p>
+<p>Bruit annuel de l'emploi : écart-type {fr(r["eta"]["et"], 3)}. Erreur de la croissance prévue, mesurée sur « Les métiers en 2020 » :
+{fr(r["sigma_g"]["sigma_g"], 3)} par an.</p>
+<p>Persistance des candidatures d'une année à l'autre, par type de formation. Un F sous {fr(DO.F_FAIBLE, 0)} veut dire que le
+calcul est trop fragile. Le calcul commun donne {fr(cm["rho"], 2)} (F = {fr(cm["F"], 1)}){" : hors des bornes 0 à 0,99, sa loi tronquée reste presque plate" if not (0 <= cm["rho"] <= DO.RHO_C_BORNES[1]) else ""}.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Type</th><th scope="col">Estimation</th>
+<th scope="col">Loi retenue</th></tr></thead><tbody>{"".join(lignes)}</tbody></table></div></details>"""
+    sl = [(t, v) for t, v in r["formations"]["par_type"].items() if v["tau"] is not None and v["part_sortants_sans_lien"]]
+    out += f"""<p>Limites dites. Une formation sans fiche Onisep reliée n'envoie ses diplômés vers aucun métier : c'est le cas
+de {nb(sum(v["sans_lien"] for _t, v in sl))} formations qui ont une sortie. MonMaster ne publie pas de capacité, la persistance
+des masters vient du calcul commun, et la part qui va au bout des écoles vaut 1 faute de taux national.</p>"""
+    return out

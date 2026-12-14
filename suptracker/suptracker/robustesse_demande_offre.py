@@ -19,13 +19,24 @@ runs it.
 from __future__ import annotations
 
 import collections
+import hashlib
 import json
 import math
 import re
 import unicodedata
 from pathlib import Path
 
-import numpy as np
+
+
+class _NumpyAuBesoin:
+    """numpy is imported on first use: the method page (a serving route, no numpy on Vercel) reads `stored` only."""
+
+    def __getattr__(self, nom):
+        import numpy
+        return getattr(numpy, nom)
+
+
+np = _NumpyAuBesoin()
 
 VERSION = "rm28"
 SEED = 2027                                   # v27 section 9 / v8: one seed, one generator per group
@@ -72,7 +83,12 @@ BRIDGE_TOL = 0.001                            # v28 section 2: the national tota
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
-EMPREINTE_RESULTAT = "7a924ae197dc896524e3d37572138b21954aa412339193ede266984e267a24ee"   # computed once, 14 December 2026
+EMPREINTE_RESULTAT = None                     # set in its own commit after the one run of v30
+# v29's run (14 December 2026) added « Les métiers en 2030 »'s entrants in THOUSANDS to the Dares employment in PERSONS in the
+# stock criterion: kept apart with its digest (v30), read by nothing but the method page's mention
+RESULTAT_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif.json"
+EMPREINTE_FAUTIF = "7a924ae197dc896524e3d37572138b21954aa412339193ede266984e267a24ee"
+MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
@@ -815,13 +831,14 @@ def controles_prealables(fams: list[dict], expo: dict, R: dict, poids: np.ndarra
 
 
 def reconstitue_stock(fams: list[dict], emp: dict, annees=STOCK_ANNEES) -> dict:
-    """v28 8: N[t + 1] = N[t] (1 − d) + débutants / 11 from the Dares 2015 employment, η = 0; within 10 % for >= 80 % each year."""
+    """v28 8 / v30: N[t + 1] = N[t] (1 − d) + débutants / 11 from the Dares 2015 employment, η = 0; within 10 % for >= 80 % each
+    year. The entrants are published in thousands, the employment in persons (v30)."""
     ys = list(emp["annees"])
     i0 = ys.index(annees[0])
     steps = annees[1] - annees[0]
     obs = emp["emploi"][:, i0:i0 + steps + 1]
     d = np.array([f["d"] for f in fams])
-    flux = np.repeat((np.array([f["debutants"] for f in fams]) / 11)[None, :, None], steps, axis=2)
+    flux = np.repeat((np.array([f["debutants"] for f in fams]) * MILLIERS / 11)[None, :, None], steps, axis=2)   # v30
     N = stock(obs[:, 0][None, :], d, flux, np.zeros_like(flux))[0]
     ecart = np.abs(N - obs) / obs
     parts = {str(annees[0] + t): float((ecart[:, t] <= CRIT_STOCK[0]).mean()) for t in range(steps + 1)}
@@ -943,3 +960,14 @@ def calcule(con, facteur: dict | None = None) -> dict:
                      "rayon": prior["rayon"]},
         "projection": None,
     }
+
+
+def stored(path: Path | None = None) -> dict | None:
+    """The published result for the method page: None when absent; a file whose digest is not `EMPREINTE_RESULTAT` raises."""
+    p = path or RESULTAT
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_RESULTAT is None or hashlib.sha256(body).hexdigest() != EMPREINTE_RESULTAT:
+        raise ValueError("modules 3.3 et 3.4 : le résultat publié n'a pas l'empreinte gelée")
+    return json.loads(body)
