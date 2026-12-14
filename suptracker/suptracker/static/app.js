@@ -9167,7 +9167,9 @@ function aideAdultesFirst() {
     if (n.matches("p.muted.small") && /Pages officielles lues/.test(n.textContent)) { parts.push(n); break; }
     parts.push(n);
   }
-  for (const n of parts) first.before(n);
+  // the adults' block goes before « Financer ses études » too: an adult reads their own block first (AD7)
+  const top = art.querySelector("#aide-financer") || first;
+  for (const n of parts) top.before(n);
   h.dataset.moved = "1";
   first.insertAdjacentHTML("beforebegin", '<h2 id="aide-lycee">Les services pour les lycéens et leurs familles</h2>');
 }

@@ -272,7 +272,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   why for a bac without a mention (`vxSansMentionNote`, threshold unchanged); outside terminale the apprentice pay summary quotes the
   OLDEST age column; « Compléter ma liste » reads related filières (`voeux.FILIERE_ALIAS`: Economie = Economie et gestion; a double
   licence « A, B » whose parts are filière labels under each part; each formation in its own type; a new alias only with the owner);
-  Mes vœux shows the profile's figure FIRST, named as on the search card. Money's door is a « Financer ses études » block first on the help page
+  Mes vœux shows the profile's figure FIRST, named as on the search card. Money's door is a « Financer ses études » block first on the help page (an adult reads their own block first, AD7)
   (`aide.FINANCER`: official pages of `aides.PAGES` by their own titles, AU11), never a menu entry.
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
