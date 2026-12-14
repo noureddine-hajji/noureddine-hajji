@@ -10,6 +10,7 @@
  "tests/test_appel.py": 160,
  "tests/test_apprentissage_voeux.py": 3,
  "tests/test_apresjuin.py": 3,
+ "tests/test_barriere.py": 30,
  "tests/test_bmo.py": 960,
  "tests/test_bulles.py": 8,
  "tests/test_but.py": 8,

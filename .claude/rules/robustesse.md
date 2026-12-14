@@ -14,6 +14,8 @@ paths:
   - "suptracker/scripts/redteam_v16.py"
   - "suptracker/scripts/redteam_t1*.py"
   - "suptracker/scripts/redteam_t4.py"
+  - "suptracker/scripts/redteam_barriere.py"
+  - "suptracker/tests/test_barriere.py"
   - "suptracker/scripts/v16_chaine.py"
   - "suptracker/scripts/t1*.py"
   - "suptracker/scripts/t4*.py"
@@ -367,3 +369,9 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   (`lift_offres_ia`, CC BY 4.0) CONTROLS the adoption curve's direction, never its level (< 0.1 % of offers). The R table is shown to
   the owner before any run; the France Travail API is a cross-check only, its key a GitHub secret (never in the repository). Shadow
   only, version 2 (gate closed): nothing a student reads changes.
+- **Table R, the regulatory barrier (pre-registration v27 section 8; owner-validated 2026-12-14).** `robustesse_barriere.py` reads the
+  owner's checked workbook (`data/sources/table-R-barriere-reglementaire-verifiee.xlsx`: « Oui » keeps the proposed scores, « Non »
+  takes the comment's first line « Monopole x Quota y Responsabilité z R = w », the rest is the reason; any doubt raises) and the
+  table is FROZEN as `docs/robustesse/table-R.csv`, digest `EMPREINTE_R` (`table()` refuses another). 81 families, 55 corrected by
+  the owner, R = 1 for V1Z and V2Z only (the owner: concours and posts opened are not training quotas; a rule covering part of a
+  family is 0.5). A change = a new pre-registration. Shadow only. Red team `redteam_barriere.py` (RR1-RR6).
