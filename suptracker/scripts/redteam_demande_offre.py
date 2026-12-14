@@ -18,8 +18,10 @@
        v31's only in υ and the laws' means, v31's from v32's stopped run only in the continuation shares and leavers per type and
        the masters' links (v32), the stopped run from v33's run only in the masters' links (v33, `EMPREINTE_ARRETE_V32`), v33's
        run from v34's only in the leavers per type (v34, `EMPREINTE_FAUTIF_V33`: a published zero capacity read as absent),
-       v34's run from the result only in the leavers per type (v35, `EMPREINTE_FAUTIF_V34`: a published zero candidate count
-       skipped); v29 to v35 are registered with their files' digests; every verdict follows its parts and thresholds; `stored` refuses an altered
+       v34's run from v35's only in the leavers per type (v35, `EMPREINTE_FAUTIF_V34`: a published zero candidate count
+       skipped), v35's run from v36's stopped run only in the leavers per type and the continuation-source counts (v36,
+       `EMPREINTE_FAUTIF_V35`: a masked InserJeunes row skipped in a BTS's single-row link), the stopped run from the result only
+       in the version (v37, `EMPREINTE_ARRETE_V36`); v29 to v37 are registered with their files' digests; every verdict follows its parts and thresholds; `stored` refuses an altered
        copy.
   DO8  the gate: no projection while `porte.franchie` is false (v27 section 13).
   DO9  the method page: it follows the file (a verdict changed in a copy changes the sentence), escapes what it prints, names every
@@ -335,7 +337,7 @@ def _ecarts(a, b, p="") -> tuple[list, float]:
     return ([] if a == b else [p]), 0.0
 
 
-@check("DO7 the published files: digests, v29 to v35 registered, each rerun differs only where declared, verdicts follow their figures")
+@check("DO7 the published files: digests, v29 to v37 registered, each rerun differs only where declared, verdicts follow their figures")
 def do7(c: Ctx):
     D, M = c.D, c.M
     bad = []
@@ -347,7 +349,7 @@ def do7(c: Ctx):
             hashlib.sha256(D.RESULTAT_FAUTIF_V30.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V30:
         bad.append("v30 faulty digest")
     reg = {e[0]: e for e in M.PREENREGISTREMENT}
-    for v in ("29", "30", "31", "32", "33", "34", "35"):
+    for v in ("29", "30", "31", "32", "33", "34", "35", "36", "37"):
         e = reg.get(v)
         if not e or hashlib.sha256((ROOT / e[2]).read_bytes()).hexdigest() != e[3]:
             bad.append(f"v{v} not registered")
@@ -369,6 +371,14 @@ def do7(c: Ctx):
             hashlib.sha256(D.RESULTAT_FAUTIF_V34.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V34:
         bad.append("v34 faulty digest")
     f34 = json.loads(D.RESULTAT_FAUTIF_V34.read_text())
+    if not D.RESULTAT_FAUTIF_V35.exists() or \
+            hashlib.sha256(D.RESULTAT_FAUTIF_V35.read_bytes()).hexdigest() != D.EMPREINTE_FAUTIF_V35:
+        bad.append("v35 faulty digest")
+    f35 = json.loads(D.RESULTAT_FAUTIF_V35.read_text())
+    if not D.RESULTAT_ARRETE_V36.exists() or \
+            hashlib.sha256(D.RESULTAT_ARRETE_V36.read_bytes()).hexdigest() != D.EMPREINTE_ARRETE_V36:
+        bad.append("v36 stopped digest")
+    a36 = json.loads(D.RESULTAT_ARRETE_V36.read_text())
     extra = [p for p in _diff(f30, f) if not (p.startswith("/criteres/stock/") or p.startswith("/preenregistrement/"))]
     if extra:
         bad.append(f"v30 differs from v29 outside the stock {extra[:3]}")
@@ -392,14 +402,21 @@ def do7(c: Ctx):
                                                 (p.startswith("/formations/par_type/") and p.split("/")[4] in sorties))]
     if extra:
         bad.append(f"v34 differs from v33's run outside the leavers per type {extra[:3]}")
-    extra = [p for p in _diff(r, f34) if not (p.startswith("/preenregistrement/") or
-                                              (p.startswith("/formations/par_type/") and p.split("/")[4] in sorties))]
+    extra = [p for p in _diff(f35, f34) if not (p.startswith("/preenregistrement/") or
+                                                (p.startswith("/formations/par_type/") and p.split("/")[4] in sorties))]
     if extra:
         bad.append(f"v35 differs from v34's run outside the leavers per type {extra[:3]}")
+    extra = [p for p in _diff(a36, f35) if not (p.startswith("/preenregistrement/") or
+                                                (p.startswith("/formations/par_type/") and p.split("/")[4] in sorties + ("q_pours",)))]
+    if extra:
+        bad.append(f"v36 differs from v35's run outside the leavers and the continuation sources {extra[:3]}")
+    extra = [p for p in _diff(r, a36) if not p.startswith("/preenregistrement/")]
+    if extra:
+        bad.append(f"v37 differs from v36's stopped run outside the version {extra[:3]}")
     if not all("esperance" in l for l in r["rho_c"]["lois"].values()):
         bad.append("a law without its mean")
-    if r["preenregistrement"]["version"] != "35" or r.get("projection") is not None:
-        bad.append("not the v35 run, or a projection present")
+    if r["preenregistrement"]["version"] != "37" or r.get("projection") is not None:
+        bad.append("not the v37 run, or a projection present")
     cp = r["controles_prealables"]
     e_ok = all(v >= cp["emploi"]["seuil"] for v in cp["emploi"]["parts"].values())
     if e_ok != cp["emploi"]["reussi"] or (cp["ia"]["part"] >= cp["ia"]["seuil"]) != cp["ia"]["reussi"] or \
@@ -611,8 +628,22 @@ def do12(c: Ctx):
     if D.resume_formations([zero])["BTS"]["sortants"] != 0.0 or \
             abs(D.resume_formations([{**zero, "C_dernier": 60.0}])["BTS"]["sortants"] - 24.0) > 1e-9:
         bad.append("leavers under a published zero candidate count")
+    # v36: a BTS's own continuation share only when its link has ONE InserJeunes row in all, masked rows counted
+    lk = [("lycee", "U1", "BTS X")]
+    voie = {"lycee": [0.5, 0.9]}
+    for rows_, want in (([0.10, None], (0.7, "inserjeunes_moyenne")), ([None, 0.10], (0.7, "inserjeunes_moyenne")),
+                        ([None], (0.7, "inserjeunes_moyenne")), ([0.10], (0.10, "inserjeunes")),
+                        ([0.10, 0.20], (0.7, "inserjeunes_moyenne"))):
+        got = D._q_pours("B", "BTS", {}, lk, {lk[0]: rows_}, voie, {})
+        if got[1] != want[1] or abs(got[0] - want[0]) > 1e-12:
+            bad.append(f"BTS single-row link {rows_} -> {got}")
+    il, iv = D.lignes_ij([("lycee", "U1", "BTS X", 10.0), ("lycee", "U1", "BTS X", None), ("lycee", "U2", "BTS Y", 90.0)])
+    if il.get(lk[0]) != [0.10, None] or sorted(iv["lycee"]) != [0.10, 0.90] or \
+            D._q_pours("B", "BTS", {}, lk, il, iv, {}) != (0.5, "inserjeunes_moyenne"):
+        bad.append(f"InserJeunes rows read {il} {dict(iv)}")
     return not bad, f"failed {bad}" if bad else ("truncated means (published laws included), υ residuals, π per FAP-2009 code, "
-                                                "the school cell's continuers, the master's latest title, a published zero capacity, a published zero candidate count")
+                                                "the school cell's continuers, the master's latest title, a published zero capacity, a published zero candidate count, "
+                                                "a masked BTS row in the single-row link")
 
 
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
@@ -656,6 +687,10 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
      "return float(capa) if capa else None", {"DO12"}),
     ("d", "leavers skip a published zero count (v34)", '    c = f.get("C_dernier")\n    return 0.0 if c is None else float(c)',
      '    return float(f["C"][max(f["C"])]) if f["C"] else 0.0', {"DO12"}),
+    ("d", "masked BTS rows dropped before the single-row check (v35)",
+     "        ij_line.setdefault((src, uai, libf), []).append(None if tp is None else tp / 100.0)\n        if tp is not None:",
+     "        if tp is not None:\n            ij_line.setdefault((src, uai, libf), []).append(tp / 100.0)", {"DO12"}),
+    ("d", "a single masked row read as a rate", "if len(rows) == 1 and rows[0] is not None:", "if len(rows) == 1:", {"DO12"}),
     ("m", "stock sentence inverted", '{"Réussi." if st["reussi"] else "Raté : le module de l\'offre n\'est pas accepté."}',
      '{"Raté : le module de l\'offre n\'est pas accepté." if st["reussi"] else "Réussi."}', {"DO9"}),
     ("m", "T1 verdicts not escaped", '{esc(v) for v in k["t1"]["verdicts"].values()}', '{v for v in k["t1"]["verdicts"].values()}',
