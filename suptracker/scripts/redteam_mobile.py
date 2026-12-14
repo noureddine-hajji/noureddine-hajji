@@ -43,6 +43,7 @@ import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 STATIC = ROOT / "suptracker" / "static"
 CHECKS = []
 
@@ -376,7 +377,7 @@ def mb6(c: Ctx):
 @check("MB7 docs: README section with the manual screen-reader protocol, CLAUDE.md rule, durations entry")
 def mb7(c: Ctx):
     readme = (ROOT / "README.md").read_text()
-    claude = (ROOT.parent / "CLAUDE.md").read_text()
+    claude = memoire.texte()
     dur = json.loads((ROOT / "tests" / "durations.json").read_text())
     sec = readme[readme.find("## Sprint Q5"):]
     ok = ("## Sprint Q5" in readme and "NVDA" in sec and "VoiceOver" in sec and "redteam_mobile.py" in sec

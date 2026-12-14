@@ -55,6 +55,7 @@ import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 STATIC = ROOT / "suptracker" / "static"
 REVIEW = ROOT / "scripts" / "evolution_review.json"
 CHECKS = []
@@ -1275,7 +1276,7 @@ def ev12(c: Ctx):
     dur = '"tests/test_evolution.py"' in (ROOT / "tests" / "durations.json").read_text()
     nightly = '"evolution": ("EV9",)' in (ROOT / "scripts" / "browser_nightly.py").read_text()
     readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-    claude = (ROOT.parent / "CLAUDE.md").read_text() if (ROOT.parent / "CLAUDE.md").exists() else ""
+    claude = memoire.texte() if bool(memoire.fichiers()) else ""
     doc = "redteam_evolution" in readme and "redteam_evolution" in claude
     return test and dur and nightly and doc, f"test {test}; durations {dur}; nightly {nightly}; README + CLAUDE.md {doc}"
 

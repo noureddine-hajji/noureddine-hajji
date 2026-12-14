@@ -41,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 HOSTILE = "<img src=x onerror=alert(1)>"
 DIR = ROOT / "data" / "aides"
@@ -539,7 +540,7 @@ def ai7(c: Ctx):
     readme = (ROOT / "README.md").read_text()
     if "redteam_aides.py" not in readme or "Financer vos études" not in readme:
         bad.append("README section missing")
-    if "redteam_aides.py" not in (REPO / "CLAUDE.md").read_text():
+    if "redteam_aides.py" not in memoire.texte():
         bad.append("CLAUDE.md rule missing")
     if not (ROOT / "tests" / "test_aides.py").exists() or "tests/test_aides.py" not in json.loads((ROOT / "tests" / "durations.json").read_text()):
         bad.append("test file or its duration missing")

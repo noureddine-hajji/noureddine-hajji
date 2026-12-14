@@ -44,6 +44,7 @@ import nodefile  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CHECKS = []
 HOSTILE = '<img src=x onerror=alert(1)>"\''
@@ -422,7 +423,7 @@ def fm6(c: Ctx):
     readme = (ROOT / "README.md").read_text()
     if "Filtre des mentions allégé" not in readme or "redteam_filtres_mentions.py" not in readme:
         bad.append("README")
-    cl = (ROOT.parent / "CLAUDE.md").read_text()
+    cl = memoire.texte()
     if "carte.groupes_of" not in cl or "redteam_filtres_mentions.py" not in cl:
         bad.append("CLAUDE.md")
     if "tests/test_filtres_mentions.py" not in json.loads((ROOT / "tests" / "durations.json").read_text()):

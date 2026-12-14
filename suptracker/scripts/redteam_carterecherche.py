@@ -47,6 +47,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 from suptracker import carte as CA  # noqa: E402
 from suptracker import domaines as DOM  # noqa: E402
@@ -761,7 +762,7 @@ def cr9(c: Ctx):
 @check("CR10 docs: README section and CLAUDE.md rule")
 def cr10(c: Ctx):
     readme = (ROOT / "README.md").read_text()
-    claude = (ROOT.parent / "CLAUDE.md").read_text() if (ROOT.parent / "CLAUDE.md").exists() else ""
+    claude = memoire.texte() if bool(memoire.fichiers()) else ""
     a = "Sprint R9" in readme and "redteam_carterecherche.py" in readme
     b = "redteam_carterecherche.py" in claude and "SANS_TYPE" in claude
     return a and b, f"README {a}, CLAUDE.md {b}"

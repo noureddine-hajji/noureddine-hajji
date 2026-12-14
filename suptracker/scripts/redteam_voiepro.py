@@ -42,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 HOSTILE = "<img src=x onerror=alert(1)>"
 
@@ -526,7 +527,7 @@ def vp7(c: Ctx):
     if "communes_geo" not in {k for s in sources.SOURCES for k in s.get("datasets", ())}:
         bad.append("API Géo not in the source register")
     readme = (ROOT / "README.md").read_text()
-    claude = (REPO / "CLAUDE.md").read_text()
+    claude = memoire.texte()
     if "redteam_voiepro.py" not in readme or "VP1-VP8" not in claude:
         bad.append("README or CLAUDE.md does not describe the sprint")
     dur = json.loads((ROOT / "tests" / "durations.json").read_text())

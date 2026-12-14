@@ -35,6 +35,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CHECKS = []
 BTS = "BTS - BTSA - BTSM"
@@ -217,7 +218,7 @@ def ty4(c: Ctx):
     bad = []
     if "Types en liste" not in (ROOT / "README.md").read_text() or "redteam_types_liste.py" not in (ROOT / "README.md").read_text():
         bad.append("README")
-    cl = (ROOT.parent / "CLAUDE.md").read_text()
+    cl = memoire.texte()
     if "carte.part_votes" not in cl or "redteam_types_liste.py" not in cl:
         bad.append("CLAUDE.md")
     if "tests/test_types_liste.py" not in json.loads((ROOT / "tests" / "durations.json").read_text()):

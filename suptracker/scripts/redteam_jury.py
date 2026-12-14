@@ -37,6 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 
 import nodefile  # noqa: E402
@@ -527,7 +528,7 @@ def ju8(c: Ctx):
         bad.append("CI duration")
     if "## Ce que regarde le jury (owner, 2026-11-27)" not in (ROOT / "README.md").read_text():
         bad.append("README section")
-    if "**Ce que regarde le jury (owner, 2026-11-27).**" not in (ROOT.parent / "CLAUDE.md").read_text():
+    if "**Ce que regarde le jury (owner, 2026-11-27).**" not in memoire.texte():
         bad.append("CLAUDE.md rule")
     if '"jury": ("JU6",)' not in (ROOT / "scripts" / "browser_nightly.py").read_text():
         bad.append("nightly suite")

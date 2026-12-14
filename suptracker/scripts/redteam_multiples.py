@@ -40,6 +40,7 @@ import nodefile  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CHECKS = []
 HOSTILE = '<img src=x onerror=alert(1)>"\''
@@ -380,7 +381,7 @@ def vm7(c: Ctx):
     if 'r.get("voeu_multiple") or None, r.get("voeu_multiple_formation") or None' not in c.src["reconnaissance"]:
         bad.append("fiche_identite columns")
     readme = (ROOT / "README.md").read_text()
-    claude = (ROOT.parent / "CLAUDE.md").read_text()
+    claude = memoire.texte()
     dur = json.loads((ROOT / "tests" / "durations.json").read_text())
     for x, ok in (("README", "multiples.py" in readme and "vœu multiple" in readme), ("CLAUDE.md", "redteam_multiples.py" in claude),
                   ("durations", "tests/test_multiples.py" in dur), ("test", (ROOT / "tests" / "test_multiples.py").exists())):

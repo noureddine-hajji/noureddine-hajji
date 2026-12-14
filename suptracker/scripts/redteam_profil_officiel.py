@@ -44,6 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "suptracker.duckdb"
@@ -723,7 +724,7 @@ def t7(c):
     bad = []
     if "profil_officiel.py" not in (ROOT / "README.md").read_text(encoding="utf-8"):
         bad.append("README")
-    if "redteam_profil_officiel.py" not in (REPO / "CLAUDE.md").read_text(encoding="utf-8"):
+    if "redteam_profil_officiel.py" not in memoire.texte():
         bad.append("CLAUDE.md")
     if not (ROOT / "tests" / "test_profil_officiel.py").exists():
         bad.append("test file")

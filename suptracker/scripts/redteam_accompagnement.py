@@ -38,6 +38,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 from suptracker import calendrier as CAL  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
@@ -722,8 +723,7 @@ def t7(c: Ctx):
     readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
     if "Sprint 22" not in readme:
         bad.append("README")
-    claude = ROOT.parent / "CLAUDE.md"
-    if claude.exists() and "calendrier.py" not in claude.read_text():
+    if memoire.fichiers() and "calendrier.py" not in memoire.texte():
         bad.append("CLAUDE.md")
     return not bad, f"{len(bad)} problems {bad[:5]}"
 

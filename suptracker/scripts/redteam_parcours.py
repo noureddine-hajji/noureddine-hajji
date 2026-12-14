@@ -39,6 +39,7 @@ import nodefile  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 
 
@@ -467,7 +468,7 @@ def pa7(c: Ctx):
         bad.append("source register")
     if "## From each job to its first formations on Parcoursup" not in (ROOT / "README.md").read_text(encoding="utf-8"):
         bad.append("README")
-    if "parcours.py" not in (REPO / "CLAUDE.md").read_text(encoding="utf-8"):
+    if "parcours.py" not in memoire.texte():
         bad.append("CLAUDE.md")
     if "tests/test_parcours.py" not in json.loads((ROOT / "tests" / "durations.json").read_text()):
         bad.append("durations.json")

@@ -1,0 +1,218 @@
+"""Red team of the split project memory (A5.3, owner 2026-12-13: « allège la mémoire du projet »).
+
+CLAUDE.md (loaded at every launch) keeps what every session needs; `.claude/rules/*.md` keep each domain's rules and load only
+when Claude Code reads or edits a file their `paths` frontmatter names. Red teams read the whole memory through `memoire.texte()`.
+
+  MM1 the launch-loaded memory stays under 40,000 characters and names every rule file
+  MM2 every rule file has a `paths` frontmatter that parses, and every pattern matches a tracked file
+  MM3 every rule (a top-level « - ** » bullet) is written exactly once across the memory
+  MM4 no red team or test reads CLAUDE.md directly: every reader goes through `memoire`
+  MM5 `memoire.texte()` = CLAUDE.md then every rule file (independent re-read), and every package module a rule file names is in
+      its `paths` (the rule loads with the module it is about)
+  MM6 mutation test: each seeded bug is caught
+"""
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = ROOT.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402
+
+LIMIT = 40_000          # Claude Code warns at launch above this size (200K window)
+DIRECT = re.compile(r'"CLAUDE\.md"\)\s*\.\s*(read_text|exists)|/ "CLAUDE\.md"\s*$', re.M)
+
+CHECKS = []
+
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+class Ctx:
+    """The memory as files (name -> text) and the readers' texts; mutants replace either."""
+
+    def __init__(self, repo: Path = REPO):
+        self.repo = repo
+        self.core = (repo / "CLAUDE.md").read_text(encoding="utf-8")
+        self.rules = {p.relative_to(repo).as_posix(): p.read_text(encoding="utf-8")
+                      for p in sorted((repo / ".claude" / "rules").rglob("*.md"))}
+        self.readers = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
+                        for p in sorted(list((ROOT / "scripts").glob("*.py")) + list((ROOT / "tests").glob("*.py")))
+                        if p.name not in ("memoire.py", "redteam_memoire.py")}
+        self.tracked = subprocess.run(["git", "ls-files"], cwd=repo, capture_output=True, text=True).stdout.split("\n")
+        self.texte = memoire.texte(repo)
+        self.modules = {p.stem for p in (ROOT / "suptracker").glob("*.py")}
+
+
+def frontmatter(text: str) -> tuple[dict | None, str]:
+    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    if not m:
+        return None, text
+    try:
+        return yaml.safe_load(m.group(1)), text[m.end():]
+    except yaml.YAMLError:
+        return None, text
+
+
+def glob_match(pattern: str, path: str) -> bool:
+    """Claude Code's glob, relative to the repository root: « ** » crosses folders, « * » does not."""
+    rx = re.escape(pattern).replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
+    return re.fullmatch(rx, path) is not None
+
+
+@check("MM1 the launch-loaded memory stays under 40,000 characters and names every rule file")
+def mm1(c: Ctx):
+    names = [Path(k).name for k in c.rules]
+    missing = [n for n in names if f"`{n}`" not in c.core]
+    return len(c.core) < LIMIT and names and not missing, f"{len(c.core)} characters (limit {LIMIT}); rule files {names}; not named {missing}"
+
+
+@check("MM2 every rule file has a `paths` frontmatter that parses, and every pattern matches a tracked file")
+def mm2(c: Ctx):
+    bad, stale = [], []
+    for name, text in c.rules.items():
+        fm, _ = frontmatter(text)
+        if not isinstance(fm, dict) or not isinstance(fm.get("paths"), list) or not fm["paths"]:
+            bad.append(name)
+            continue
+        for p in fm["paths"]:
+            if not any(glob_match(p, t) for t in c.tracked if t):
+                stale.append((name, p))
+    return not bad and not stale, f"{len(c.rules)} rule files; no valid paths {bad}; patterns matching no file {stale[:5]}"
+
+
+@check("MM3 every rule (a top-level « - ** » bullet) is written exactly once across the memory")
+def mm3(c: Ctx):
+    heads = re.findall(r"^- \*\*[^\n]{0,80}", c.core + "\n" + "\n".join(frontmatter(t)[1] for t in c.rules.values()), re.M)
+    from collections import Counter
+    dup = [h for h, n in Counter(heads).items() if n > 1]
+    return len(heads) > 100 and not dup, f"{len(heads)} rules; written twice {dup[:3]}"
+
+
+@check("MM4 no red team or test reads CLAUDE.md directly: every reader goes through `memoire`")
+def mm4(c: Ctx):
+    direct = [k for k, t in c.readers.items() if DIRECT.search(t)]
+    users = [k for k, t in c.readers.items() if "memoire.texte()" in t or "memoire.fichiers()" in t]
+    unimported = [k for k in users if not re.search(r"^import memoire\b", c.readers[k], re.M)]
+    return not direct and len(users) > 50 and not unimported, f"{len(users)} readers through memoire; direct reads {direct[:5]}; not imported {unimported[:3]}"
+
+
+@check("MM5 memoire.texte() = CLAUDE.md then every rule file; every module a rule file names is in its paths")
+def mm5(c: Ctx):
+    own = "\n".join([c.core] + [c.rules[k] for k in sorted(c.rules)])
+    orphan = []
+    for name, text in c.rules.items():
+        fm, body = frontmatter(text)
+        paths = (fm or {}).get("paths") or []
+        named = {m for m in re.findall(r"\b([a-z_0-9]+)\.py\b", body) if m in c.modules}
+        for m in sorted(named):
+            if not any(glob_match(p, f"suptracker/suptracker/{m}.py") for p in paths):
+                orphan.append((Path(name).name, m))
+    # a module named by robustesse rules only as a neighbour (carte, parcours, poursuite) has its own domain file
+    orphan = [o for o in orphan if not (o[0] == "robustesse.md" and o[1] in {"carte", "parcours", "poursuite"})]
+    return c.texte == own and not orphan, f"texte equal to the files: {c.texte == own}; named modules outside paths {orphan[:5]}"
+
+
+def run_on(c: Ctx, fns) -> dict:
+    return {fn.check_name.split()[0]: fn(c)[0] for fn in fns}
+
+
+@check("MM6 mutation test: each seeded bug is caught")
+def mm6(c: Ctx):
+    import copy
+    mutants = []
+
+    def m_big(x):
+        x.core = x.core + "x" * LIMIT
+    mutants.append(("core over the launch limit", m_big, "MM1"))
+
+    def m_unnamed(x):
+        k = sorted(x.rules)[0]
+        x.core = x.core.replace(f"`{Path(k).name}`", "`?`")
+    mutants.append(("a rule file not named in CLAUDE.md", m_unnamed, "MM1"))
+
+    def m_stale(x):
+        k = sorted(x.rules)[0]
+        x.rules[k] = x.rules[k].replace("paths:\n", 'paths:\n  - "suptracker/nothing_here/*.py"\n', 1)
+    mutants.append(("a pattern matching no file", m_stale, "MM2"))
+
+    def m_nofm(x):
+        k = sorted(x.rules)[0]
+        x.rules[k] = frontmatter(x.rules[k])[1]
+    mutants.append(("a rule file without frontmatter", m_nofm, "MM2"))
+
+    def m_dup(x):
+        k = sorted(x.rules)[-1]
+        first = re.search(r"^- \*\*[^\n]+", frontmatter(x.rules[k])[1], re.M).group(0)
+        x.core = x.core + "\n" + first
+    mutants.append(("a rule written twice", m_dup, "MM3"))
+
+    def m_direct(x):
+        k = sorted(x.readers)[0]
+        x.readers[k] = x.readers[k] + '\nclaude = (ROOT.parent / "CLAUDE.md").read_text()\n'
+    mutants.append(("a red team reading CLAUDE.md alone", m_direct, "MM4"))
+
+    def m_texte(x):
+        x.texte = x.core
+    mutants.append(("memoire.texte() reading CLAUDE.md only", m_texte, "MM5"))
+
+    def m_orphan(x):
+        k = next(k for k in sorted(x.rules) if k.endswith("donnees.md"))
+        fm, body = frontmatter(x.rules[k])
+        named = sorted(m for m in re.findall(r"\b([a-z_0-9]+)\.py\b", body) if m in x.modules)
+        drop = f'  - "suptracker/suptracker/{named[0]}.py"\n'
+        x.rules[k] = x.rules[k].replace(drop, "", 1)
+    mutants.append(("a named module left out of its rule file's paths", m_orphan, "MM5"))
+
+    fns = [mm1, mm2, mm3, mm4, mm5]
+    base = run_on(c, fns)
+    missed = []
+    for name, fn, want in mutants:
+        x = copy.copy(c)
+        x.rules, x.readers = dict(c.rules), dict(c.readers)
+        fn(x)
+        if run_on(x, fns)[want]:
+            missed.append(name)
+    return all(base.values()) and not missed, f"baseline {base}; {len(mutants)} mutants; missed {missed}"
+
+
+def run(checks: set | None = None) -> list[dict]:
+    c = Ctx()
+    out = []
+    for fn in CHECKS:
+        if checks and fn.check_name.split()[0] not in checks:
+            continue
+        try:
+            ok, detail = fn(c)
+        except Exception as e:  # noqa: BLE001
+            ok, detail = False, f"crashed: {type(e).__name__}: {e}"
+        out.append({"check": fn.check_name, "ok": bool(ok), "detail": detail})
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--checks", default="")
+    a = ap.parse_args(argv)
+    res = run(set(a.checks.split(",")) - {""} or None)
+    for r in res:
+        print(("PASS " if r["ok"] else "FAIL ") + r["check"] + "\n       " + str(r["detail"])[:1200])
+    print(f"\n{sum(r['ok'] for r in res)}/{len(res)} checks passed")
+    return 0 if all(r["ok"] for r in res) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

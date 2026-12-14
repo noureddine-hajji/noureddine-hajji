@@ -42,6 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 from suptracker import journey as JR  # noqa: E402  the REAL journey: the oracle never reads a mutant
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
@@ -437,7 +438,7 @@ def sl6(c: Ctx):
     readme = (ROOT / "README.md").read_text()
     if "## Sécurité large" not in readme:
         bad.append("README")
-    if "« Sécurité large » (owner, 2026-11-19)" not in (REPO / "CLAUDE.md").read_text():
+    if "« Sécurité large » (owner, 2026-11-19)" not in memoire.texte():
         bad.append("CLAUDE.md")
     dur = json.loads((ROOT / "tests" / "durations.json").read_text())
     if "tests/test_securite_large.py" not in dur or not (ROOT / "tests" / "test_securite_large.py").exists():

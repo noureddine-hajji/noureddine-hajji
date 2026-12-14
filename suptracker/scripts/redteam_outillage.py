@@ -40,6 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CHECKS = []
 BROKE_IN_PR8 = ("vitesse", "carte", "carterecherche", "masque", "reorientation", "admis", "securite_large", "ux", "multiples", "liste")
@@ -57,7 +58,7 @@ class Ctx:
     def __init__(self):
         self.src = {k: (ROOT / "scripts" / f"{k}.py").read_text() for k in ("nodefile", "blast")}
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-        self.claude = (REPO / "CLAUDE.md").read_text() if (REPO / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
         self.durations = (ROOT / "tests" / "durations.json").read_text()
         self.scripts = {p: Path(p).read_text() for p in glob.glob(str(ROOT / "scripts" / "*.py"))}
         self.page = {n: (ROOT / "suptracker" / "static" / n).read_text() for n in ("app.js", "stats.js")}

@@ -62,6 +62,7 @@ import nodefile  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CHECKS = []
 HOSTILE = '<img src=x onerror=alert(1)>"\''
@@ -93,7 +94,7 @@ class Ctx:
         self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("planb", "api", "voeux", "multiples", "carte")}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-        self.claude = (ROOT.parent / "CLAUDE.md").read_text() if (ROOT.parent / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
         self.durations = (ROOT / "tests" / "durations.json").read_text()
         self.nightly = (ROOT / "scripts" / "browser_nightly.py").read_text()
 

@@ -44,6 +44,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 from suptracker import filtres as FI  # noqa: E402
 from suptracker import journey as J  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
@@ -77,7 +78,7 @@ class Ctx:
         self.api = (ROOT / "suptracker" / "api.py").read_text()
         self.release = (ROOT / "tests" / "test_release.py").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-        self.claude = (ROOT.parent / "CLAUDE.md").read_text() if (ROOT.parent / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
 
 
 def load_module(src: str):

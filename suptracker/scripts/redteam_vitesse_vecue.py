@@ -51,6 +51,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 STATIC = ROOT / "suptracker" / "static"
 CHECKS = []
 
@@ -81,7 +82,7 @@ class Ctx:
         self.cache = (ROOT / "suptracker" / "cache.py").read_text()
         self.monitor = (ROOT / "scripts" / "monitor.py").read_text()
         self.readme = (ROOT / "README.md").read_text()
-        self.claude = (REPO / "CLAUDE.md").read_text() if (REPO / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
 
     def A(self):
         """analytics.py as written in this context (a mutant may change it), as a module of the suptracker package."""

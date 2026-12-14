@@ -41,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 import redteam_robustesse as RB  # noqa: E402
 
@@ -524,7 +525,7 @@ def av7(c: Ctx, js: str | None = None):
     if '"apprenti": r_apprenti' not in c.src["aides"].replace("\n         ", " "):
         bad.append("aides.RULES")
     readme = (ROOT / "README.md").read_text()
-    claude = (REPO / "CLAUDE.md").read_text()
+    claude = memoire.texte()
     if "Mes vœux en apprentissage" not in readme or "redteam_apprentissage_voeux" not in readme:
         bad.append("README")
     if "Mes vœux en apprentissage (PR 18" not in claude or "never \"Mes vœux\"" in claude:

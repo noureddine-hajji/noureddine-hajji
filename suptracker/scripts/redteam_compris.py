@@ -48,6 +48,7 @@ import nodefile  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 
 import redteam_chiffres as CH  # noqa: E402
@@ -485,7 +486,7 @@ def sc6(c: Ctx):
         bad.append("CI duration")
     if "## The search says what it understood (lot 1, PR 13" not in (ROOT / "README.md").read_text():
         bad.append("README section")
-    if "**The search says what it understood (lot 1, PR 13" not in (ROOT.parent / "CLAUDE.md").read_text():
+    if "**The search says what it understood (lot 1, PR 13" not in memoire.texte():
         bad.append("CLAUDE.md rule")
     if '"compris": ("SC4",)' not in (ROOT / "scripts" / "browser_nightly.py").read_text():
         bad.append("nightly suite")

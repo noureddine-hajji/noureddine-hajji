@@ -28,6 +28,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
@@ -50,7 +51,7 @@ class Ctx:
         self.script = SCRIPT.read_text()
         self.workflows = {p.name: p.read_text() for p in sorted(WORKFLOWS.glob("*.yml"))}
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-        self.claude = (REPO / "CLAUDE.md").read_text() if (REPO / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
         self.durations = (ROOT / "tests" / "durations.json").read_text()
 
 

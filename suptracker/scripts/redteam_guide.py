@@ -39,6 +39,7 @@ import nodefile  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 STATIC = ROOT / "suptracker" / "static"
 CHECKS = []
@@ -101,7 +102,7 @@ class Ctx:
         self.analytics = (ROOT / "suptracker" / "analytics.py").read_text()
         self.release = (ROOT / "tests" / "test_release.py").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
-        self.claude = (ROOT.parent / "CLAUDE.md").read_text() if (ROOT.parent / "CLAUDE.md").exists() else ""
+        self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
 
 
 # ------------------------------------------------------------------ GU1 the steps

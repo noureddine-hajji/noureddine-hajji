@@ -32,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 
 CHECKS = []
@@ -361,7 +362,7 @@ def ov7(c: Ctx):
         bad.append("durations.json")
     if "redteam_ouverts.py" not in (ROOT / "README.md").read_text():
         bad.append("README")
-    if "redteam_ouverts.py" not in (ROOT.parent / "CLAUDE.md").read_text():
+    if "redteam_ouverts.py" not in memoire.texte():
         bad.append("CLAUDE.md")
     bn = (ROOT / "scripts" / "browser_nightly.py").read_text()
     if '"ouverts": ("OV6",)' not in bn or '"ouverts":' not in bn.split("SECONDS = ", 1)[1]:
