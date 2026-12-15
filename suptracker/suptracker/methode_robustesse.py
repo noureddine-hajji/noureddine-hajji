@@ -417,7 +417,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le critère du stock lu sur l'emploi lissé sur trois ans (module 3.4)"),
                      ("44", "15 décembre 2026", "docs/robustesse/preenregistrement-v44.md",
                       "732c04b18980e6b14aa6291154b6a315325380656d38cf6caa41fc4105b51f2c",
-                      "le critère du stock nourri par « Les métiers en 2022 », la prévision de la période testée (module 3.4)"))
+                      "le critère du stock nourri par « Les métiers en 2022 », la prévision de la période testée (module 3.4)"),
+                     ("45", "15 décembre 2026", "docs/robustesse/preenregistrement-v45.md",
+                      "245961941388b8bbb52a3c633801fcbb7f08be373e74703b32fdc849e0f48ba6",
+                      "le stock jugé contre deux méthodes simples et sur sa dérive, la part de l'emploi publiée à côté (module 3.4)"))
 
 
 def _ordered(d: dict | None) -> list:
