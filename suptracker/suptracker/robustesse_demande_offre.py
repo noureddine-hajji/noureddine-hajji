@@ -143,12 +143,14 @@ EMPREINTE_STOCK_V46 = "a25d65c7d549d1840898ef5bdab5753bf97beee194f5f5936d7e9c8a0
 STOCK_V46_CONF = ROOT / "docs" / "robustesse" / "stock-v46-confirmatoire.json"
 V46_POIDS = 0.5                                 # v46 2.2: equal weights, in logarithm, of v39's reconstitution and the trend
 PONT_V47 = ROOT / "docs" / "robustesse" / "pont-v47.json"     # v47 6: the corrected bridge, its adoption and v46's reading on it
-EMPREINTE_PONT_V47 = "30fbabcd426ff28e09833cd2cfc35d663f8c1364f129767a85016bd3cbab0a00"                       # v47 6: set in its own commit once computed
+PONT_V47_ERREUR = ROOT / "docs" / "robustesse" / "pont-v47-erreur.json"   # v47 first run, anchored on the 2022 projection by mistake
+EMPREINTE_PONT_V47_ERREUR = "30fbabcd426ff28e09833cd2cfc35d663f8c1364f129767a85016bd3cbab0a00"
+EMPREINTE_PONT_V47 = None                       # v47 6: set in its own commit once computed
 V47_PLANCHER = 0.5                              # v47 3: no family under half of its published 2019 employment
 V47_MEDIANE_MAX = 0.135                         # v47 3: median relative gap to the published 2019 employment, v28's value
 V47_ANNEE_CONTROLE = 2019                       # v47 3: « Les métiers en 2030 » publishes emploi_2019
 POIDS_V47 = ROOT / "docs" / "robustesse" / "pont-v47-poids.json"   # v47 5: the sub-code weights frozen at adoption (Codex)
-EMPREINTE_POIDS_V47 = "7d5b1c55b35ff76e6341b785406d3425ada138f151cd4a892f63d6578507628b"                     # v47 5: set in its own commit once written
+EMPREINTE_POIDS_V47 = None                     # v47 5: set in its own commit once written
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
@@ -226,8 +228,9 @@ def derniere_annee_dares(path=None) -> int:
 
 
 def tableau_b_familles(fams: list[dict], tableau_b: list[dict]) -> dict:
-    """v47 2: each family's employment in « Les métiers en 2022 » Tableau B (2010-2012, thousands x 1,000): the sum of the rows
-    of its members, a merged row (« D0Z-D3Z ») counted once. A family with a member no row covers raises."""
+    """v47 2: each family's employment in « Les métiers en 2022 » Tableau B at its 2010-2012 base (thousands x 1,000): the sum of
+    the rows of its members, a merged row (« D0Z-D3Z ») counted once. Tableau B prints employment IN 2022 (the central projection),
+    so the base is `emploi_2022 - creations_central`, as v44 reads it (Codex). A family with a member no row covers raises."""
     rows = [r for r in tableau_b if r.get("niveau") == "famille"]
     out = {}
     for f in fams:
@@ -238,7 +241,7 @@ def tableau_b_familles(fams: list[dict], tableau_b: list[dict]) -> dict:
                 raise DonneeManquante(f"tableau B : aucune ligne pour {m}")
             if r["code"] not in [u["code"] for u in used]:
                 used.append(r)
-        out[f["code"]] = 1000.0 * sum(float(r["emploi_2022"]) for r in used)
+        out[f["code"]] = 1000.0 * sum(float(r["emploi_2022"]) - float(r["creations_central"]) for r in used)
     return out
 
 
@@ -1512,6 +1515,17 @@ def poids_v47_geles(path: Path | None = None) -> tuple[list[str], np.ndarray] | 
         raise ValueError("pont corrigé, version 47 : les poids publiés n'ont pas l'empreinte gelée")
     d = json.loads(body)
     return list(d["souscodes"]), np.array(d["x"], dtype=float)
+
+
+def stored_pont_v47_erreur() -> dict | None:
+    """The first v47 run (block B anchored on Tableau B's 2022 projection instead of its 2010-2012 base), kept as published and
+    said on the method page; never read by any judgement."""
+    if not PONT_V47_ERREUR.exists():
+        return None
+    body = PONT_V47_ERREUR.read_bytes()
+    if hashlib.sha256(body).hexdigest() != EMPREINTE_PONT_V47_ERREUR:
+        raise ValueError("pont corrigé, version 47 : le premier calcul publié n'a pas son empreinte")
+    return json.loads(body)
 
 
 def pont_adopte() -> str:

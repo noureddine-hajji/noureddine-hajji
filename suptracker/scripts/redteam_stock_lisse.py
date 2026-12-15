@@ -961,11 +961,17 @@ def own_nnls(M: list[list[float]], iters: int = 200000) -> list[float]:
 def sl18(c: Ctx):
     import numpy as np
     D, bad = c.D, []
-    tb = [{"niveau": "famille", "code": "D0Z-D3Z", "emploi_2022": 100}, {"niveau": "famille", "code": "A0Z", "emploi_2022": 40},
-          {"niveau": "domaine", "code": "A", "emploi_2022": 999}]
+    tb = [{"niveau": "famille", "code": "D0Z-D3Z", "emploi_2022": 100, "creations_central": 10},
+          {"niveau": "famille", "code": "A0Z", "emploi_2022": 40, "creations_central": -5},
+          {"niveau": "domaine", "code": "A", "emploi_2022": 999, "creations_central": 0}]
     got = D.tableau_b_familles([{"code": "D0Z+D3Z", "membres": ("D0Z", "D3Z")}, {"code": "A0Z", "membres": ("A0Z",)}], tb)
-    if got != {"D0Z+D3Z": 100000.0, "A0Z": 40000.0}:
-        bad.append(f"Tableau B per family {got}")
+    if got != {"D0Z+D3Z": 90000.0, "A0Z": 45000.0}:
+        bad.append(f"Tableau B per family is not the 2010-2012 base (2022 projection minus central creations): {got}")
+    from suptracker import robustesse_t1 as T
+    # the printed Tableau B (data/sources/epoque/metiers2022_tableau_b.txt): A0Z 443 thousand in 2022, central creations −90
+    reel = D.tableau_b_familles([{"code": "A0Z", "membres": ("A0Z",)}], T.metiers2022())
+    if reel != {"A0Z": 533000.0}:
+        bad.append(f"real Tableau B: A0Z base {reel}, the printed table gives 443 − (−90) = 533 thousand")
     try:
         D.tableau_b_familles([{"code": "Q9Z", "membres": ("Q9Z",)}], tb)
         bad.append("a family no Tableau B row covers does not raise")
@@ -1219,6 +1225,8 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "v44 v39 column shows v44", '<td data-label="Version 39">{pct(pr["version_39"][a])}</td>',
      '<td data-label="Version 39">{pct(ob["parts"][a])}</td>', {"SL8"}),
     ("m", "v44 block not on the page", "    out += stock_m2022_html()\n", "", {"SL8"}),
+    ("do", "v47 Tableau B read at its 2022 projection", 'float(r["emploi_2022"]) - float(r["creations_central"]) for r in used',
+     'float(r["emploi_2022"]) for r in used', {"SL18"}),
     ("do", "v47 frozen weights ignored", "        gel = poids_v47_geles()\n", "        gel = None\n", {"SL22"}),
     ("do", "v47 weights digest not checked", 'if EMPREINTE_POIDS_V47 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_POIDS_V47:',
      'if False:', {"SL22"}),

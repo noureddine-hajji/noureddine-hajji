@@ -7,6 +7,8 @@ exists yet. It first redoes v46's published reading on v28's bridge (same draws)
 writes nothing (v47 section 6). It then computes v47's bridge, its adoption rule against « Les métiers en 2030 » 2019 employment
 (section 3), v28's figures under the same rule for comparison, and, only when adopted, v46's reading on the new bridge (section 4).
 The result is published once, whatever it says; its SHA-256 then goes into `robustesse_demande_offre.EMPREINTE_PONT_V47`.
+A first run anchored block B on Tableau B's 2022 projection instead of its 2010-2012 base (Codex on PR #234); it is kept as
+`pont-v47-erreur.json` and this corrected run names it.
 """
 from __future__ import annotations
 
@@ -47,6 +49,9 @@ def main() -> int:
     if hashlib.sha256(T.M2022_CSV.read_bytes()).hexdigest() != D.EMPREINTE_TABLEAU_B:
         print("Tableau B is not the frozen file: nothing is computed.")
         return 1
+    if not D.stored_pont_v47_erreur():
+        print("The first v47 run is not kept as published: nothing is computed.")
+        return 1
     v46 = D.stored_stock_v46()
     if not v46:
         print("v46's reading is not published: nothing is computed.")
@@ -63,7 +68,9 @@ def main() -> int:
     adoption = D.adoption_v47(fams, emp47, publie)
     res = {"adoption": adoption, "adoption_v28": D.adoption_v47(fams, emp28, publie),
            "lecture_v46": D.stock_v46(fams, emp47) if adoption["adopte"] else None,
-           "preenregistrement": {"version": "47", "empreinte": empreinte}}
+           "preenregistrement": {"version": "47", "empreinte": empreinte},
+           "premier_calcul": {"empreinte": D.EMPREINTE_PONT_V47_ERREUR,
+                              "erreur": "bloc B ancré sur l'emploi projeté de 2022 du tableau B au lieu de sa base 2010-2012"}}
     body = json.dumps(res, ensure_ascii=False, sort_keys=True, indent=1, default=float) + "\n"
     D.PONT_V47.write_text(body)
     a = adoption
