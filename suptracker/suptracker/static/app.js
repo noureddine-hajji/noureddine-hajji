@@ -2076,8 +2076,9 @@ function carteLieuNom(lieux, L) {
 function kwTownMove(kw, q, lieux) {
   const it = (kw.interp || []).find((i) => i.type === "lieu" && carteLieu(lieux, i.value) && carteLieu(lieux, i.value).t === "ville");
   if (!it) return null;
-  const L = carteLieu(lieux, it.value), gone = new Set(foldTxt(it.value).split(" "));
-  const rest = String(q).split(/\s+/).filter((w) => w && !foldTxt(w).split(" ").every((x) => gone.has(x))).join(" ").trim();
+  // Codex (PR 237): the place matcher's own reading (lieuKey: « St » = « saint »), so « BTS St Étienne » leaves « BTS »
+  const L = carteLieu(lieux, it.value), gone = new Set(lieuKey(it.value).split(" "));
+  const rest = String(q).split(/\s+/).filter((w) => w && !lieuKey(w).split(" ").every((x) => gone.has(x))).join(" ").trim();
   if (!rest) return null;
   const label = [...lieux.keys()].find((k) => lieux.get(k) === L) || it.value;
   return { q: rest, L, label };

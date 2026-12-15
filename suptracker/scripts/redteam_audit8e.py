@@ -166,14 +166,18 @@ def ae2(c: Ctx):
 @check("AE3 a typed town replaces the home circle: its words leave the query, the circle moves, km kept")
 def ae3(c: Ctx):
     data = {"lieux": [["Grenoble (38)", {"t": "ville", "v": "Grenoble", "lat": 45.19, "lon": 5.72}],
-                      ["Isère (38)", {"t": "dep", "v": "38"}]]}
+                      ["Isère (38)", {"t": "dep", "v": "38"}],
+                      ["Saint-Étienne (42)", {"t": "ville", "v": "Saint-Étienne", "lat": 45.43, "lon": 4.39}]]}
     names = ["foldText", "foldTxt", "lieuKey", "carteLieu", "kwTownMove"]
     out = node(c.js, names, """[
       kwTownMove({interp: [{type: "lieu", value: "grenoble"}]}, "licence economie Grenoble", new Map(IN.lieux)),
       kwTownMove({interp: [{type: "lieu", value: "isere"}]}, "licence isere", new Map(IN.lieux)),
-      kwTownMove({interp: [{type: "lieu", value: "grenoble"}]}, "Grenoble", new Map(IN.lieux))]""", data)
+      kwTownMove({interp: [{type: "lieu", value: "grenoble"}]}, "Grenoble", new Map(IN.lieux)),
+      kwTownMove({interp: [{type: "lieu", value: "saint etienne"}]}, "BTS St Étienne", new Map(IN.lieux))]""", data)
     bad = []
-    a, b, z = out
+    a, b, z, st = out
+    if not st or st.get("q") != "BTS":            # Codex (PR 237): « St » read as « saint » like the place matcher
+        bad.append(f"« BTS St Étienne » keeps a town word: {st}")
     if not a or a.get("q") != "licence economie" or a.get("label") != "Grenoble (38)":
         bad.append(f"town not moved out of the query: {a}")
     if b is not None:
@@ -315,7 +319,8 @@ def mutants(c: Ctx):
     yield "AE2", "place unset before the retry", {"search": m(c.search, "    place = None    # Codex (PR 237)", "    # Codex (PR 237)")}
     yield "AE2", "retry on the stripped query", {"search": m(c.search, "again = search(con, typed, fili=fili,", "again = search(con, q, fili=fili,")}
     yield "AE2", "saint as a place prefix", {"search": c.search.replace('"saint", ', "", 1)}
-    yield "AE3", "town words kept", {"js": m(js, "!foldTxt(w).split(\" \").every((x) => gone.has(x))", "true")}
+    yield "AE3", "town words kept", {"js": m(js, "!lieuKey(w).split(\" \").every((x) => gone.has(x))", "true")}
+    yield "AE3", "abbreviation kept in the query", {"js": m(js, "!lieuKey(w).split(\" \").every((x) => gone.has(x))", "!foldTxt(w).split(\" \").every((x) => gone.has(x))")}
     yield "AE3", "search never moves", {"js": m(js, "kwTownMove(kw, q, lieux) : null;", "null : null;")}
     yield "AE3", "départements moved", {"js": m(js, '&& carteLieu(lieux, i.value).t === "ville"', "")}
     yield "AE4", "planb public again", {"api": m(c.api, '"/api/planb"', '"/api/planb-x"')}
