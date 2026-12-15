@@ -8653,13 +8653,14 @@ function upFig(v, prof, reo) {
   if (reo) {
     const b = v.reorientation;
     // audit 8 third pass (owner, D4): the published share of proposals first, the estimate under it, labelled
-    if (reoShare(b) === "—") return `—<div class="muted small">${esc(reoWhy(b, ""))}</div>`;
-    return `${reoShare(b)}<div class="muted small">propositions reçues, publié</div>${b.acces_estime != null ? estimTag(`accès estimé ${pct1(b.acces_estime)}`, true, true) : ""}`;
+    // short on paper (UP6: ten rows on ONE A4 page): the column names the published share; the estimate in one labelled line
+    if (reoShare(b) === "—") return `—<div class="muted small">${b && b.candidats != null && b.candidats < (b.min_candidats || 20) ? "peu de candidats : pas d'estimation" : "pas d'estimation"}</div>`;
+    return `${reoShare(b)}${b.acces_estime != null ? estimTag(`accès ${pct1(b.acces_estime)}`, true, true) : ""}`;
   }
   if (v.status !== "ok") return "—";
   if (prof.serie === "bg") {
     const p = dblParts(v);
-    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : p.source === "officiel" ? `${p.v}<div class="muted small">taux officiel, tous candidats</div>`   // Codex, PR #220: the whole bac's figure is named, estimate or not
+    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : p.source === "officiel" ? `${p.v}<div class="muted small">taux officiel</div>`   // Codex, PR #220: the whole bac's figure is named, estimate or not
       // audit 8 (second pass, M. Dubois): a figure of the whole bac général under « Vos deux spécialités » is named so on paper
       : `${p.v}${tag(p.kind, p.source === "fiche" ? "tout le bac · fiche Parcoursup" : p.source === "rapport_bac" ? "tout le bac · rapport public" : v.rapport && v.rapport.source === "autres" ? "autres paires · rapport public" : "rapport public")}`;
   }

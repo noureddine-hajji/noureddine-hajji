@@ -96,6 +96,16 @@ class Ctx:
                         for x in (d2["rapport"]["doublettes"].get(b) or []):
                             x["confirmes"] = max(x.get("confirmes") or 0, 40)
                     self._cases.append(({**d2, "fiche_profil": fp(d, p)}, p))
+            # audit 8 third pass (D1): no strong own line, no fiche, the report's total of the route published (30 confirmed):
+            # the total must come before the estimate / the official rate (the synthetic fixture has no such page)
+            for d, p in part[:12]:
+                if p["serie"] in ("bg", "bt", "bp") and not (p["serie"] == "bg" and p["spe1"].upper() == p["spe2"].upper()):
+                    d3 = copy.deepcopy(d)
+                    for b in ("bg", "bt", "bp"):
+                        for x in (((d3.get("rapport") or {}).get("doublettes") or {}).get(b) or []):
+                            x["confirmes"] = min(x.get("confirmes") or 0, 5)
+                    d3["bacs"] = {**(d3.get("bacs") or {}), p["serie"]: {"source": "rapport", "masque": False, "taux": 44.4, "n": 30}}
+                    self._cases.append(({**d3, "fiche_profil": None}, p))
         return self._cases
 
 
@@ -344,6 +354,7 @@ def z1(c: Ctx):
     need = {("bg", "publie", "rapport"), ("bg", "publie", "officiel"), ("bt", "publie", "rapport"), ("bp", "publie", "rapport"),
             ("bt", "serie", "voie"), ("bp", "serie", "voie")}
     need |= {("bg", "publie", "fiche"), ("bt", "publie", "fiche"), ("bp", "publie", "fiche")}      # PR 2
+    need |= {(x, "publie", "rapport_bac") for x in ("bg", "bt", "bp") if any(p["serie"] == x for _, p in cases)}   # D1
     missing = need - set(kinds)
     ok = not bad and not missing and len(cases) >= 20 and olds >= 5
     return ok, f"{len(cases)} cases ({olds} on older pages); kinds {dict(sorted(kinds.items(), key=str))}; uncovered {sorted(missing)}; {len(bad)} differences {bad[:2]}"
