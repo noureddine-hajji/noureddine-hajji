@@ -1096,6 +1096,13 @@ def sl21(c: Ctx):
     finally:
         D.stored_pont_v47 = orig
     st = D.stored_pont_v47() if D.PONT_V47.exists() else None
+    err = D.stored_pont_v47_erreur()
+    if st and err:
+        p3 = " ".join(sentences(M.pont_v47_html()))
+        if st.get("premier_calcul", {}).get("empreinte") != D.EMPREINTE_PONT_V47_ERREUR:
+            bad.append("the corrected bridge does not name the first run")
+        if "Un premier calcul avait pris par erreur" not in p3 or M.pct1(err["adoption"]["mediane"]).lstrip("+") not in p3:
+            bad.append("the first run's error and its median are not said")
     if st:
         page = M.pont_v47_html()
         if page not in M.demande_offre_html():
@@ -1225,6 +1232,7 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "v44 v39 column shows v44", '<td data-label="Version 39">{pct(pr["version_39"][a])}</td>',
      '<td data-label="Version 39">{pct(ob["parts"][a])}</td>', {"SL8"}),
     ("m", "v44 block not on the page", "    out += stock_m2022_html()\n", "", {"SL8"}),
+    ("m", "v47 first run not said", '    if err and r.get("premier_calcul"):\n', '    if False:\n', {"SL21"}),
     ("do", "v47 Tableau B read at its 2022 projection", 'float(r["emploi_2022"]) - float(r["creations_central"]) for r in used',
      'float(r["emploi_2022"]) for r in used', {"SL18"}),
     ("do", "v47 frozen weights ignored", "        gel = poids_v47_geles()\n", "        gel = None\n", {"SL22"}),

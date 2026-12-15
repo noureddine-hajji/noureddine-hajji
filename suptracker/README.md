@@ -5005,9 +5005,11 @@ thresholds, B on the two-class one); exploratory, it cannot open the gate. The g
 same solver (`poids_souscodes_v47`, `nnls_relatif`, `emploi_familles(pont="v47")`). Adoption judged on « Les métiers en 2030 »'s 2019
 employment, which the bridge never reads (`adoption_v47`): no family under half of it and a median gap <= 13.5 % (v28's). Written ONCE
 by `scripts/pont_v47_calcul.py` (which first finds v46's published reading again on v28) into `docs/robustesse/pont-v47.json`
-(`EMPREINTE_PONT_V47`): **adopted**, median gap 9.3 % (v28 13.5 %), no family under half (v28: 8), 57 % within 10 % (v28: 43 %).
-v46's combined stock redone once on it: score 0.059 against 0.065 for the trend, A1/A2/D1 met, **D2 not** (slope −0.38 point a
-year, interval −0.74 to −0.01): module 3.4 stays not accepted; exploratory. The confirmatory runs read the adopted bridge
+(`EMPREINTE_PONT_V47`): **adopted**, median gap 8.3 % (v28 13.5 %), no family under half (v28: 8), 58 % within 10 % (v28: 43 %).
+v46's combined stock redone once on it: score 0.059 against 0.065 for the trend, **A1, A2, D1 and D2 met** (slope −0.41 point a
+year, interval −0.76 to +0.04): **module 3.4 accepted, exploratory** (the confirmatory year decides). Block B reads Tableau B's
+2010-2012 base (`emploi_2022 − créations centrales`, as v44): a first run read its 2022 projection by mistake (Codex), gave 9.3 %
+and D2 failed; it is kept as `docs/robustesse/pont-v47-erreur.json` (`EMPREINTE_PONT_V47_ERREUR`) and said on the page. The confirmatory runs read the adopted bridge
 (`pont_adopte()`) with the sub-code weights frozen at adoption (`docs/robustesse/pont-v47-poids.json`, written once by
 `scripts/pont_v47_poids.py` after checking they give the published adoption, `EMPREINTE_POIDS_V47`; Codex), never a refit on a
 revised Dares history. T1-p keeps its own weights. Method page `pont_v47_html`; red team SL18-SL22.

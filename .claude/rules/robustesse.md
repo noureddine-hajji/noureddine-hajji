@@ -475,6 +475,8 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   2022 » employment (merged rows once) x block A's total ratio; relative rows; same NNLS (`poids_souscodes_v47`, `nnls_relatif`).
   Adopted only if, against M2030's 2019 employment (never read by the bridge), no family is under half and the median gap <= 0.135.
   Written ONCE by `scripts/pont_v47_calcul.py` (reproduces v46 on v28 first) into `pont-v47.json` (`EMPREINTE_PONT_V47`): adopted
-  (9.3 %, none under half; v28 13.5 %, 8 under half); v46 redone on it: D2 still fails (−0.38 point/year), module 3.4 not accepted.
+  (8.3 %, none under half; v28 13.5 %, 8 under half); v46 redone on it: A1, A2, D1, D2 met: module 3.4 ACCEPTED, exploratory.
+  Tableau B is read at its 2010-2012 base (`emploi_2022 − creations_central`), NEVER its 2022 projection: a first run did (Codex),
+  kept as `pont-v47-erreur.json` (`EMPREINTE_PONT_V47_ERREUR`), said on the page.
   The confirmatory runs read `pont_adopte()` with the weights FROZEN at adoption (`pont-v47-poids.json`, `EMPREINTE_POIDS_V47`,
   `poids_v47_geles` read before any refit; Codex). T1-p keeps its own weights. Page `pont_v47_html`; red team SL18-SL22.

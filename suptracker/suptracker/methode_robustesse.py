@@ -2244,6 +2244,10 @@ de chaque famille publié dans « Les métiers en 2022 ».</p>
 <th scope="col">À 10 % près</th><th scope="col">Sous la moitié</th></tr></thead><tbody>{lignes}</tbody></table></div>
 <p><strong>{"Adopté" if adopte else "Non adopté"} :</strong> {"le nouveau calcul remplace l'ancien pour le stock."
             if adopte else "l'ancien calcul reste en place."}</p>"""
+    err = DO.stored_pont_v47_erreur()
+    if err and r.get("premier_calcul"):
+        out += f"""<p>Un premier calcul avait pris par erreur l'emploi prévu pour 2022 au lieu de celui de 2010-2012. Il donnait
+un écart médian de {pct1(err["adoption"]["mediane"]).lstrip("+")}. Il a été refait une fois, comme le texte le demande.</p>"""
     l = r.get("lecture_v46")
     if adopte and l:
         m, g = l["module"], l["regles"]
