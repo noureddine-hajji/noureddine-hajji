@@ -407,7 +407,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le niveau de tension de chaque famille, lu dans l'API de France Travail (module 3.4)"),
                      ("41", "14 décembre 2026", "docs/robustesse/preenregistrement-v41.md",
                       "aed452db793267ce15c6d534624350e09c0bea2423880b26b463a942f692200f",
-                      "un niveau de tension pour les familles que personne ne mesure : la médiane, confiance faible (module 3.4)"))
+                      "un niveau de tension pour les familles que personne ne mesure : la médiane, confiance faible (module 3.4)"),
+                     ("42", "15 décembre 2026", "docs/robustesse/preenregistrement-v42.md",
+                      "eb75e465029260017ca25f2fed015df737d9ab42d9d17183add97dbb6e673a2b",
+                      "la tension des familles de la fonction publique, lue dans les concours de la DGAFP (module 3.4)"))
 
 
 def _ordered(d: dict | None) -> list:
