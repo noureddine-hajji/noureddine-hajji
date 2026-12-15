@@ -123,7 +123,7 @@ DARES_TABLEAUX = (("Tableau 1", "FAP228", "Tension"), ("Tableau A", "Code FAP", 
 NIVEAU = ROOT / "docs" / "robustesse" / "tension-niveau.json"
 EMPREINTE_NIVEAU = "e9cda23deb34ce66d9c9440c62b49c52466d2c39191f37e0a3946c0687759ad4"                       # set in its own commit once the level is computed
 STOCK_LISSE = ROOT / "docs" / "robustesse" / "stock-lisse-v43.json"
-EMPREINTE_STOCK_LISSE = None                    # v43 4: set in its own commit once the smoothed reading is computed
+EMPREINTE_STOCK_LISSE = "92fc42f9990bf84863aa1c12dbd51542346f7b584e19b93c85763e90e2249297"                    # v43 4: set in its own commit once the smoothed reading is computed
 LISSAGE = 3                                     # v43 2: the trailing mean over t − 2, t − 1, t
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
