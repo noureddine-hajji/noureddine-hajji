@@ -32,7 +32,7 @@ EMPREINTE_SOURCE = "b1a4b0876c3657778332eb925575a3cd959e619cdc6b47f3f553b6cc5c14
 TABLE = ROOT / "docs" / "robustesse" / "table-concours-familles.csv"
 EMPREINTE_TABLE = "8f7587afcf2ddac0ac720671ef62d5a88da179451a83ae7c83ca05d244fcd5e4"
 RESULTAT = ROOT / "docs" / "robustesse" / "tension-concours.json"
-EMPREINTE_RESULTAT = None                       # set in its own commit once the result is computed
+EMPREINTE_RESULTAT = "984570e93cc14591fbc1add2a35b36c2361e4cddd2f373a2384d0399cf08a0cf"   # set in its own commit once the result is computed
 
 CLASSEUR_FPT = "RA2026_Recrutements_externes_donnees_comp_FPT.xlsx"
 CLASSEUR_SERIES = "RA2026_Recrutements_externes_donnees_comp_indicateurs_pour_certains_concours.xlsx"
