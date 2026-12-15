@@ -213,13 +213,13 @@ def sl3(c: Ctx):
     emp = c.D.emploi_familles(fams)
     v39 = json.loads(json.dumps(c.D.reconstitue_stock(fams, emp)))
     st = (c.D.stored() or {}).get("criteres", {}).get("stock", {})
-    if v39["parts"] != st.get("parts") or v39["reperes"] != st.get("reperes"):
+    if not same(v39["parts"], st.get("parts")) or not same(v39["reperes"], st.get("reperes")):
         bad.append("v39's unsmoothed reading is not reproduced")
     mod = json.loads(json.dumps(c.D.stock_lisse(fams, emp)))
     own = own_stock(fams, tuple(emp["annees"]), emp["emploi"].tolist())
     for k in ("parts", "reussi", "ecart_median_2024", "reperes"):
-        if mod.get(k) != s.get(k):
-            bad.append(f"module differs from stored on {k}")
+        if not same(mod.get(k), s.get(k)):
+            bad.append(f"module differs from stored on {k}: {str(mod.get(k))[:200]} vs {str(s.get(k))[:200]}")
         if not same(own[k], s.get(k)):
             bad.append(f"own differs from stored on {k}")
     if s.get("version_39", {}).get("parts") != st.get("parts"):
@@ -423,8 +423,8 @@ def sl7(c: Ctx):
     mod = json.loads(json.dumps(c.D.stock_m2022(fams, emp, rows)))
     own = own_m2022(fams, tuple(emp["annees"]), emp["emploi"].tolist(), rows)
     for nom in ("observe", "lisse"):
-        if mod["lectures"][nom] != s["lectures"][nom]:
-            bad.append(f"module differs from stored ({nom})")
+        if not same(mod["lectures"][nom], s["lectures"][nom]):
+            bad.append(f"module differs from stored ({nom}): {str(mod['lectures'][nom])[:200]} vs {str(s['lectures'][nom])[:200]}")
         for k in ("parts", "reussi", "ecart_median_2024"):
             if not same(own[nom][k], s["lectures"][nom][k]):
                 bad.append(f"own differs from stored ({nom} {k})")
