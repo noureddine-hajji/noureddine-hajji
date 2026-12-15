@@ -7986,3 +7986,17 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   full, « tous bacs » named, « Compléter ma liste » folded, plain source names on the sources page, wrapping of long project
   names. Robustesse 2035 stays in L'essentiel (owner: « je souhaite maintenir la robustesse »). Red team
   `redteam_audit8c.py` (AC1-AC7).
+- **Fourth pass, lots E and F (81.1 on the same grid; owner « Oui lance e et f », 2026-12-15).** (F1) Plan B reads the related
+  filières as « Compléter ma liste » does (`voeux.related_filieres`: Économie = Économie et gestion, a double licence under each
+  part), each suggestion in its own type. (F2) An official 100 % access rate makes every bac's estimated rate 100
+  (`journey.series_access_sql`). (F3) Outside terminale an estimate above 1.5 times the published share (`REO_FAR`) is folded
+  under « Une estimation bien plus haute : laquelle lire ? ». (F4) The Robustesse tiles say « un repère sur l'emploi, pas un
+  risque de perdre son emploi » (`ROB_PAS_RISQUE`); Robustesse stays in L'essentiel. Lot E: the call card says what its rank is
+  (not proposals, not the access rate), a stored profile that could not have been entered is no profile (`profileOk`: no
+  made-up pair), a shared link's values are capped, a formation page drops a stale answer, the official rate is named on Mes
+  vœux and the one-page list, a zero published rate says « aucune proposition », the legend says which badges are solid
+  sécurités, a bac techno's report row names its series (`rpRowLabel`), the apprenticeship age limit quoted from the official
+  page (`aides.r_apprenti` `age`), the IFSI continuing-education route linked, adult wording on the home door and the one-page
+  list, « (L.AS) » on the search card, « Où je me situe » says « chiffre fragile » under 30 admits and folds its method note,
+  the licence success sentence, and printing (the shared list and the kit flow across pages, « Imprimer la fiche élève
+  seule »). Red team `redteam_audit8d.py` (AD1-AD8).

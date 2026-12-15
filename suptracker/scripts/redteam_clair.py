@@ -144,7 +144,7 @@ def fr1(v) -> str:
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
 CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "dblParts",
-            "reoShare", "reoParts", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "carteProfil", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
+            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";
@@ -289,7 +289,7 @@ const eurosRange = (a, b) => `${a}-${b} €`;
 @check("MC3 formation tabs open on an answer: official rate + « pas vos chances », labelled estimates, top jury field, escaped")
 def mc3(c: Ctx):
     bad = []
-    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO", "ficheAnswers", "tabbed"]) + ANS_STUBS + """
+    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO", "ficheAnswers", "REO_FAR", "reoFar", "REO_FAR_TXT", "tabbed"]) + ANS_STUBS + """
 const A = ficheAnswers(IN.r, IN.d);
 const T = tabbed("t", [["a", "A", "<p>x</p>", A.admission], ["b", "B", "", "lonely answer"], ["c", "C", "<p>y</p>", ""]]);
 process.stdout.write(JSON.stringify({ A, T }));"""

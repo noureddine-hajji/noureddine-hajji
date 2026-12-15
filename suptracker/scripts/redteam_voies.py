@@ -339,7 +339,7 @@ def w5(c: Ctx):
     js = c.js
     try:
         lib = "\n".join(top(js, n) for n in ("narrow", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "pct", "VOIES", "pct1", "rateBar", "voiePill", "profileDkey", "pickRapport",
-                                             "pickVoie", "VOIE_WORD", "RP_CAVEAT", "rpPending", "rapportSource", "SPE_SHORT", "speName", "rpLabel", "rpRowLabel", "rapportDoublettes",
+                                             "pickVoie", "VOIE_WORD", "RP_CAVEAT", "rpPending", "rapportSource", "SPE_SHORT", "speName", "rpLabel", "rpRowLabel", "BT_SERIES", "rapportDoublettes",
                                              "REO_LABEL", "isReo", "profileLine", "vxQuery", "voieFigure", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zoneRatePick", "vxVoieFigure", "vxVoieCell", "voieFromForm",
                                              "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "relireVue", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT", "vxProfile"))
     except KeyError as e:

@@ -156,7 +156,7 @@ def rv1(c: Ctx):
 
 
 PAGE = ("esc", "fmt", "fmt2", "robNum", "ECHELLE", "echIdx", "echelleSpan", "echelleJauge", "ECHELLE_M", "ROB_SI", "metierNiveau",
-        "ROB_REGIME", "ROB_REGIME_COURT", "ROB_MANQUE", "robManque", "robManqueHtml", "robustesseTile", "metierIaTile",
+        "ROB_REGIME", "ROB_REGIME_COURT", "ROB_MANQUE", "robManque", "robManqueHtml", "robustesseTile", "ROB_PAS_RISQUE", "metierIaTile",
         "metierEmploiTile", "metierSources")
 STUB = 'const estimTag = (d) => `<span class="estim">estimation</span> ${d || ""}`;\n' \
        "const emploi2030Card = (x) => x ? '<div class=\"card\">E2030</div>' : '';\nconst bmoCard = (x) => x ? '<div class=\"card\">BMO</div>' : '';\n" \

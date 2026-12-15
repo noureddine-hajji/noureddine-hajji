@@ -290,8 +290,23 @@ def r_apprenti(text: str, links: list) -> dict | None:
         if not m:
             return None
         contrat.append(_clean(m.group(0)))
+    # audit 8 fourth pass (Karim, 27): « 26 ans et plus : 100 % du Smic » read as « no age limit »; the page's « Âge maximum »
+    # sentence and its « pas d'âge maximum » cases, QUOTED, when the page prints them in that order (else none: never typed)
+    age = {}
+    k = next((j for j, x in enumerate(L) if x == "Âge maximum"), None)
+    if k is not None and k + 1 < len(L) and re.match(r"^L'apprenti doit être âgé au maximum de \d{2} ans révolus\b[^.]*\.$", L[k + 1]):
+        age["maximum"] = _clean(L[k + 1])
+        d = next((j for j, x in enumerate(L) if x.startswith("Il n'y a pas d'âge maximum dans les cas suivants")), None)
+        if d is not None and d > k:
+            cas = []
+            for x in L[d + 1:d + 8]:
+                if not x.startswith("Apprenti "):
+                    break
+                cas.append(_clean(x).rstrip("."))
+            if cas:
+                age["sans_maximum"] = {"phrase": _clean(L[d]), "cas": cas}
     return {"titre": "Rémunération brute mensuelle minimale d'un apprenti", "ages": ages, "annees": annees, "notes": notes,
-            "contrat": contrat, "entreprises": _link(links, "Trouver une entreprise qui recrute en alternance"),
+            "contrat": contrat, "age": age or None, "entreprises": _link(links, "Trouver une entreprise qui recrute en alternance"),
             "simulateur": _link(links, "Estimer le salaire d'un salarié en contrat d'apprentissage"),
             "verifie": _verifie(text), "source": PAGES["apprenti"]}
 

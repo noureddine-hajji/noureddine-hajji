@@ -64,11 +64,24 @@ def runs(con):
     return _RUNS[key]
 
 
+def related(con, cod):
+    """audit 8 fourth pass (owner, F1): the target's filière and its related ones (voeux.related_filieres), read independently"""
+    from suptracker import voeux as VX
+    latest, fil = con.execute("""SELECT session, fil_lib_voe_acc FROM core.formation_year WHERE cod_aff_form = ?
+        AND session = (SELECT max(session) FROM core.formation_year)""", [cod]).fetchone()
+    return VX.related_filieres(con, latest, fil)
+
+
 def stage_view(con, cod, prof):
     t = con.execute("""SELECT r.spe_type_key FROM core.taxonomy_link l JOIN core.taxonomy_rule r USING (rule_id)
         WHERE l.cod_aff_form = ? AND l.session = (SELECT max(session) FROM core.formation_year)""", [cod]).fetchone()
     res = J.stage2(con, prof.get("dkey"), prof["mention"], t[0], prof.get("academie"), serie=prof["serie"])
-    return {f["cod_aff_form"]: f for f in res["formations"]}
+    out = {f["cod_aff_form"]: f for f in res["formations"]}
+    # each related filière is read in its own type (as plan_b does): a suggestion keeps the zone of ITS type
+    for tk in sorted({x for tks in related(con, cod).values() for x in tks if x and x != t[0]}):
+        for f in J.stage2(con, prof.get("dkey"), prof["mention"], tk, prof.get("academie"), serie=prof["serie"])["formations"]:
+            out.setdefault(f["cod_aff_form"], f)
+    return out
 
 
 @check("B1 every suggestion is more accessible for the profile, re-derived independently from 'Mon parcours'")
@@ -95,15 +108,16 @@ def b1(con, real):
     return not bad, f"{len(bad)} not more accessible {bad[:2]}" if bad else f"{n} suggestions verified"
 
 
-@check("B2 same programme: every suggestion has exactly the target's detailed programme")
+@check("B2 same programme: every suggestion has the target's detailed programme or a related one (voeux.related_filieres)")
 def b2(con, real):
     bad = n = 0
     for cod, prof, paid, r, _ in runs(con):
+        rel = set(related(con, cod)) if r["alternatives"] else set()
         for a in r["alternatives"]:
             n += 1
             f = con.execute("""SELECT fil_lib_voe_acc FROM core.formation_year WHERE cod_aff_form = ?
                                AND session = (SELECT max(session) FROM core.formation_year)""", [a["cod_aff_form"]]).fetchone()[0]
-            bad += f != r["filiere"]
+            bad += f not in rel or r["filiere"] not in rel
     return bad == 0, f"{bad}/{n} from another programme"
 
 

@@ -1064,7 +1064,7 @@ def rf11(c: Ctx):
 
 @check("RF12 L'essentiel: the robustesse tile (the level in words + gauge, estimation; no score; none invented), opens « Emploi et métiers »")
 def rf12(c: Ctx):
-    names = ECH_NAMES + ("robNum", "formationRobTile")
+    names = ECH_NAMES + ("robNum", "formationRobTile", "ROB_PAS_RISQUE")
     if not all(RB.top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     full, same, none = page_data()
@@ -1634,7 +1634,7 @@ def rf16(c: Ctx):
         bad.append(f"rules {F.ABSENT_RULES}")
     if 'ROBF.for_formation(_con().cursor(), rec["cod_aff_form"]) or ROBF.absent(rec)' not in c.src["api"]:
         bad.append("the formation answer does not carry the reason when there is no block")
-    prog = RB.STUB + "\n".join(RB.top(c.js, n) for n in NAMES + ("ROB_SUM", "formationRobTile")) + """
+    prog = RB.STUB + "\n".join(RB.top(c.js, n) for n in NAMES + ("ROB_SUM", "formationRobTile", "ROB_PAS_RISQUE")) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       process.stdout.write(JSON.stringify([formationRobustesseCard(D.a), formationRobustesseCard(D.u), formationRobTile(D.a), formationRobTile(D.u)]));"""
     out = RB.node(prog, {"a": {"absent": "bachelor_ecole_ingenieur"}, "u": {"absent": "inconnu" + HOSTILE}})
@@ -2131,7 +2131,7 @@ def rf19(c: Ctx):
     if nb.get("score") is not None or (nb.get("manque") or {}).get("cle") != "liens_indirects":
         bad.append(f"a neighbour's block under 0.4 does not say why: {nb.get('manque')}")
     # the page: L'essentiel's tile, the card, the search card line and Mes vœux say why; an unknown key says nothing more
-    names = NAMES + ("formationRobTile", "robCardLine", "ROB_WORD", "ROB_RAISON", "robDecode", "FILI_TXT", "filiTxt", "robVoeuxCard")
+    names = NAMES + ("formationRobTile", "ROB_PAS_RISQUE", "robCardLine", "ROB_WORD", "ROB_RAISON", "robDecode", "FILI_TXT", "filiTxt", "robVoeuxCard")
     if not all(RB.top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     prog = RB.STUB + "\n".join(RB.top(c.js, n) for n in names) + """

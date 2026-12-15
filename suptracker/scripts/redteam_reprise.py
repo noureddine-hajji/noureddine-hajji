@@ -178,7 +178,7 @@ def card_prog(js: str) -> str:
     sec = js[js.index('// ---- Sprint "Carte"'):js.index("// ---- lot 2 (Claude design guidelines)")]
     extra = js[js.index("function voeuButton(cod, primary) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
         + js[js.index("function dblParts(v) {"):js.index("\nfunction vxVoieCell(")]
-    reo = "\n".join(LA.defn(js, n) for n in ("reoWhy", "reoShare", "reoParts", "reoCell"))
+    reo = "\n".join(LA.defn(js, n) for n in ("reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell"))
     return VI.base_defs(js) + "\n" + extra + "\n" + reo + "\n" + sec + CARD_PROG
 
 
