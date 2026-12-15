@@ -2277,10 +2277,11 @@ def observee_html() -> str:
     ij = r.get("inserjeunes") or {}
     return f"""<h2>Sur la fiche formation : ce que les anciens élèves sont devenus</h2>
 <p>La fiche formation montre, sans aucune classe, la part des sortants en emploi stable (en emploi salarié pour un BTS) et la
-part qui va au bout. Un chiffre publié n'est affiché seul que si son groupe a passé le test S1 du pré-enregistrement 48 :
-comparé à la promotion publiée juste avant (mêmes règles, même horizon), au moins {pct(OBV.S1_PART_PROCHE)} des formations
-doivent bouger de {fr(OBV.S1_PROCHE, 0)} points au plus, et au plus {pct(OBV.S1_PART_LOIN)} de plus de {fr(OBV.S1_LOIN, 0)}
-points ({nb(OBV.S1_MIN)} formations testées au moins). Calculé une seule fois. Pour les BTS, les sortants
+part qui va au bout. Un chiffre publié n'est affiché seul que si son groupe a passé le test S1 du pré-enregistrement 48. Le
+test compare chaque chiffre à celui de la promotion publiée juste avant, avec les mêmes règles et le même horizon. Au moins
+{pct(OBV.S1_PART_PROCHE)} des formations doivent bouger de {fr(OBV.S1_PROCHE, 0)} points au plus. Au plus
+{pct(OBV.S1_PART_LOIN)} peuvent bouger de plus de {fr(OBV.S1_LOIN, 0)} points. Il faut au moins {nb(OBV.S1_MIN)} formations
+testées. Le test a été calculé une seule fois. Pour les BTS, les sortants
 {esc((ij.get("affiche") or "").replace("cumul ", ""))} sont comparés à ceux de {esc((ij.get("precedent") or "").replace("cumul ", ""))}.</p>
 <div class="scroll"><table><tr><th>Groupe</th><th class="num">Testées</th><th class="num">À 10 points près</th>
 <th class="num">À plus de 20 points</th><th>Résultat</th></tr>{"".join(rows)}</table></div>
