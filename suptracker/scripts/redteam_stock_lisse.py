@@ -894,8 +894,10 @@ def _run_confirmatoire(c: Ctx, key: str, fin: int) -> tuple[int, list, bool]:
     import tempfile
     asked, tmp = [], Path(tempfile.mkdtemp())
 
-    def emploi(fams, annee_max=2024):
+    def emploi(fams, annee_max=2024, pont="v28"):
         asked.append(annee_max)
+        if pont != "v47":
+            raise AssertionError("the confirmatory run does not read the adopted bridge (v47 5)")
         if annee_max > fin:
             raise c.D.DonneeManquante(f"no Dares year {annee_max}")
         return {"annees": tuple(range(2004, annee_max + 1))}
@@ -906,7 +908,7 @@ def _run_confirmatoire(c: Ctx, key: str, fin: int) -> tuple[int, list, bool]:
         ANNEE_BASE=c.D.ANNEE_BASE, DonneeManquante=c.D.DonneeManquante, familles=lambda con: [],
         STOCK_CONFIRMATOIRE=tmp / "c45.json", STOCK_V46_CONF=tmp / "c46.json", STOCK_CRITERES=tmp / "x45.json",
         STOCK_V46=tmp / "x46.json", stored_stock_criteres=lambda: {"ok": 1}, stored_stock_v46=lambda: {"ok": 1},
-        derniere_annee_dares=lambda path=None: fin, emploi_familles=emploi, confirmatoire_v45=conf, confirmatoire_v46=conf)
+        derniere_annee_dares=lambda path=None: fin, emploi_familles=emploi, pont_adopte=lambda: "v47", confirmatoire_v45=conf, confirmatoire_v46=conf)
     g = {"__name__": f"rt_{key}", "__file__": str(SRC[key])}
     exec(compile(c.src[key], str(SRC[key]), "exec"), g)
     g["D"], g["duckdb"] = fake, types.SimpleNamespace(connect=lambda *a, **k: None)
@@ -935,6 +937,118 @@ def sl17(c: Ctx):
         if code != 0 or not wrote or asked != [2026]:
             return False, f"{key}: with a series ending in 2026 (code {code}, asked {asked}, wrote {wrote})"
     return True, "2024: nothing asked past it, nothing written; 2026: the years to 2026 read and the judgement written"
+
+
+def own_nnls(M: list[list[float]], iters: int = 200000) -> list[float]:
+    """Own coordinate descent for min ||M x - 1||^2, x >= 0 (pure Python)."""
+    n, rows = len(M[0]), len(M)
+    H = [[sum(M[r][i] * M[r][j] for r in range(rows)) for j in range(n)] for i in range(n)]
+    b = [sum(M[r][i] for r in range(rows)) for i in range(n)]
+    x = [1.0] * n
+    for _ in range(iters):
+        moved = 0.0
+        for j in range(n):
+            g = sum(H[j][k] * x[k] for k in range(n)) - b[j]
+            new = max(0.0, x[j] - g / H[j][j])
+            moved = max(moved, abs(new - x[j]))
+            x[j] = new
+        if moved < 1e-13:
+            break
+    return x
+
+
+@check("SL18 v47 bridge: Tableau B per family (merged rows once, a missing member raises), relative stacked NNLS = an own solver")
+def sl18(c: Ctx):
+    import numpy as np
+    D, bad = c.D, []
+    tb = [{"niveau": "famille", "code": "D0Z-D3Z", "emploi_2022": 100}, {"niveau": "famille", "code": "A0Z", "emploi_2022": 40},
+          {"niveau": "domaine", "code": "A", "emploi_2022": 999}]
+    got = D.tableau_b_familles([{"code": "D0Z+D3Z", "membres": ("D0Z", "D3Z")}, {"code": "A0Z", "membres": ("A0Z",)}], tb)
+    if got != {"D0Z+D3Z": 100000.0, "A0Z": 40000.0}:
+        bad.append(f"Tableau B per family {got}")
+    try:
+        D.tableau_b_familles([{"code": "Q9Z", "membres": ("Q9Z",)}], tb)
+        bad.append("a family no Tableau B row covers does not raise")
+    except D.DonneeManquante:
+        pass
+    # four sub-codes, block A alone leaves one degree of freedom; families F1 = {s1}, F2 = {s2}, F3 = {s3, s4}
+    A = np.array([[1.0, 1.0, 0, 0], [0, 0, 1.0, 0], [0, 1.0, 0, 1.0]])
+    y = np.array([100.0, 50.0, 60.0])
+    B = np.array([[1.0, 0, 0, 0], [0, 1.0, 0, 0], [0, 0, 1.0, 1.0]])
+    m = np.array([70.0, 30.0, 80.0])
+    kappa = y.sum() / m.sum()
+    x = D.nnls_relatif(A, y, B, kappa * m, 20000)
+    M = [list(r / t) for r, t in zip(A, y)] + [list(r / t) for r, t in zip(B, kappa * m)]
+    own = own_nnls(M)
+    if any(abs(a - b) > 1e-3 * max(1.0, abs(b)) for a, b in zip(x, own)):
+        bad.append(f"stacked NNLS {list(np.round(x, 3))} != own {[round(v, 3) for v in own]}")
+    if min(x) <= 0:
+        bad.append("a sub-code anchored by its family gets no weight")
+    return not bad, "; ".join(bad) or "Tableau B per family, the relative stacked NNLS = an own coordinate descent"
+
+
+@check("SL19 v47 adoption: floor at half the published 2019 employment, median gap <= 0.135, share within 10 % beside")
+def sl19(c: Ctx):
+    import numpy as np
+    D, bad = c.D, []
+    fams = [{"code": k} for k in ("A", "B", "C", "D")]
+
+    def emp(vals):
+        return {"annees": (2018, 2019, 2020), "emploi": np.array([[0, v, 0] for v in vals], dtype=float)}
+    pub = {"A": 100, "B": 100, "C": 100, "D": 100}
+    r = D.adoption_v47(fams, emp([100000, 105000, 113500, 92000]), pub)
+    if not r["adopte"] or abs(r["mediane"] - 0.065) > 1e-12 or r["part_10"] != 0.75:
+        bad.append(f"a fine bridge is not adopted or misread ({r['mediane']}, {r['part_10']})")
+    r = D.adoption_v47(fams, emp([100000, 100000, 100000, 49000]), pub)
+    if r["adopte"] or r["sous_plancher"] != ["D"]:
+        bad.append("a family under half of its published employment does not refuse the bridge")
+    r = D.adoption_v47(fams, emp([100000, 100000, 100000, 50000]), pub)
+    if r["sous_plancher"]:
+        bad.append("exactly half is under the floor")
+    r = D.adoption_v47(fams, emp([114000, 114000, 114000, 114000]), pub)
+    if r["adopte"]:
+        bad.append("a median gap above 0.135 adopts the bridge")
+    r = D.adoption_v47(fams, emp([113500, 113500, 113500, 113500]), pub)
+    if not r["adopte"]:
+        bad.append("a median gap of exactly 0.135 refuses the bridge")
+    return not bad, "; ".join(bad) or "floor, median boundary and the share within 10 % follow the frozen rule"
+
+
+@check("SL20 v47 published bridge: digest, its own verdict, the bridge the confirmatory runs read, v46 redone only if adopted")
+def sl20(c: Ctx):
+    import tempfile
+    D, bad = c.D, []
+    tmp = Path(tempfile.mkdtemp()) / "pont.json"
+    tmp.write_text('{"adoption": {"adopte": true}}')
+    keep = D.EMPREINTE_PONT_V47
+    try:
+        D.EMPREINTE_PONT_V47 = "00" * 32
+        try:
+            D.stored_pont_v47(tmp)
+            bad.append("a bridge file without the frozen digest is read")
+        except ValueError:
+            pass
+    finally:
+        D.EMPREINTE_PONT_V47 = keep
+    st = D.stored_pont_v47() if D.PONT_V47.exists() else None
+    if c.real and D.PONT_V47.exists() and st is None:
+        bad.append("the published bridge is not read")
+    if st:
+        a = st["adoption"]
+        fam = a["familles"]
+        ec = sorted(abs(v["pont"] - v["publie"]) / v["publie"] for v in fam.values())
+        n = len(ec)
+        med = ec[n // 2] if n % 2 else (ec[n // 2 - 1] + ec[n // 2]) / 2
+        sous = sorted(k for k, v in fam.items() if v["pont"] / v["publie"] < 0.5)
+        if abs(med - a["mediane"]) > 1e-12 or sous != a["sous_plancher"] or a["adopte"] != (not sous and med <= 0.135 + 1e-12):
+            bad.append("the published adoption disagrees with its own families")
+        if (st["lecture_v46"] is not None) != a["adopte"]:
+            bad.append("v46's reading is redone without adoption, or missing with it")
+        if st["lecture_v46"] and st["lecture_v46"]["reussi"] != all(st["lecture_v46"]["module"]["regles"].values()):
+            bad.append("the redone reading's verdict disagrees with its rules")
+        if D.pont_adopte() != ("v47" if a["adopte"] else "v28"):
+            bad.append("the confirmatory runs do not read the adopted bridge")
+    return not bad, "; ".join(bad) or ("the published bridge follows its own figures" if st else "digest refused; nothing published yet")
 
 
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
@@ -1013,8 +1127,8 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
      "v39 = _juge(t39, obs, obs[:, 0], dom, graine + 1, tirages)", {"SL14"}),
     ("do", "v46 bound on the point ratio", '"borne_A2_construction": (v39["intervalles"]["R_T"][1] + 1) / 2,',
      '"borne_A2_construction": (v39["R_T"] + 1) / 2,', {"SL14"}),
-    ("do", "v46 confirmatory D2 on the year alone", 'regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef stored_stock_v46',
-     'regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": seul["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef stored_stock_v46', {"SL14"}),
+    ("do", "v46 confirmatory D2 on the year alone", 'regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef adoption_v47',
+     'regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": seul["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef adoption_v47', {"SL14"}),
     ("do", "v46 digest not checked", "if EMPREINTE_STOCK_V46 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_V46:",
      "if EMPREINTE_STOCK_V46 is None:", {"SL14"}),
     ("do", "v46 trend over five years", 'pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 10)]) / 10\n    t39, obs',
@@ -1025,11 +1139,20 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "v46 bound not said", "La règle A2 était atteinte d'avance : la borne de la combinaison\nne pouvait pas dépasser {fr(r[\"borne_A2_construction\"])}. ",
      "", {"SL16"}),
     ("m", "v46 block not on the page", "    out += stock_v46_html()\n", "", {"SL16"}),
-    ("s45", "v45 confirmatory asks a year past the file", "D.emploi_familles(fams, annee_max=fin)",
-     "D.emploi_familles(fams, annee_max=2100)", {"SL17"}),
-    ("s46", "v46 confirmatory asks a year past the file", "D.emploi_familles(fams, annee_max=fin)",
-     "D.emploi_familles(fams, annee_max=2100)", {"SL17"}),
+    ("s45", "v45 confirmatory asks a year past the file", "D.emploi_familles(fams, annee_max=fin, pont=D.pont_adopte())",
+     "D.emploi_familles(fams, annee_max=2100, pont=D.pont_adopte())", {"SL17"}),
+    ("s46", "v46 confirmatory asks a year past the file", "D.emploi_familles(fams, annee_max=fin, pont=D.pont_adopte())",
+     "D.emploi_familles(fams, annee_max=2100, pont=D.pont_adopte())", {"SL17"}),
     ("s46", "v46 confirmatory never judges", "res = None if fin <= D.ANNEE_BASE else", "res = None if True else", {"SL17"}),
+    ("do", "v47 merged Tableau B row counted twice", '            if r["code"] not in [u["code"] for u in used]:\n                used.append(r)',
+     "            used.append(r)", {"SL18"}),
+    ("do", "v47 absolute rows", "    M = np.vstack([A / y[:, None], B / yb[:, None]])", "    M = np.vstack([A, B])", {"SL18"}),
+    ("do", "v47 block B dropped", "    M = np.vstack([A / y[:, None], B / yb[:, None]])", "    M = A / y[:, None]", {"SL18"}),
+    ("do", "v47 floor inverted", "sous = sorted(c for c in pont if ratio[c] < V47_PLANCHER)",
+     "sous = sorted(c for c in pont if ratio[c] <= V47_PLANCHER)", {"SL19"}),
+    ("do", "v47 median rule dropped", '"adopte": (not sous) and med <= V47_MEDIANE_MAX + 1e-12}', '"adopte": not sous}', {"SL19"}),
+    ("do", "v47 bridge file read without digest", "    if EMPREINTE_PONT_V47 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_PONT_V47:\n        raise ValueError(\"pont",
+     "    if False:\n        raise ValueError(\"pont", {"SL20"}),
     ("do", "last Dares year typed", "    return max(r[0] for r in T.portraits(annee_max=2100, path=path))",
      "    return 2024", {"SL17"}),
 ]

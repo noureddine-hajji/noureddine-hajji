@@ -60,7 +60,7 @@ def main(argv: list[str]) -> int:
             print("The exploratory reading is not published: nothing is computed.")
             return 1
         fin = D.derniere_annee_dares()
-        res = None if fin <= D.ANNEE_BASE else D.confirmatoire_v46(fams, D.emploi_familles(fams, annee_max=fin))
+        res = None if fin <= D.ANNEE_BASE else D.confirmatoire_v46(fams, D.emploi_familles(fams, annee_max=fin, pont=D.pont_adopte()))
         if res is None:
             print("The Dares series still ends in 2024: nothing is written (v46 section 2.5).")
             return 1
