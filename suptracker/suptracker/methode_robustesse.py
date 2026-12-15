@@ -1966,10 +1966,23 @@ def stabilite_simple() -> str:
     autre = (f" Avec une autre mesure de l'IA, environ {round(10 * (1 - oc))} sur 10 en changent." if oc is not None else "")
     une, deux = pt.get("une_classe") or 0, pt.get("deux_classes") or 0
     voisin = (f", environ {round(10 * une / (une + deux))} fois sur 10 pour un niveau voisin" if une + deux else "")
-    return (f"<li>Si l'on change un peu la part donnée à chaque question, environ {bouge} formations sur 10 changent de "
+    return (f"<li><strong>La stabilité du niveau affiché.</strong> Si l'on change un peu la part donnée à chaque question, environ {bouge} formations sur 10 changent de "
             f"niveau{voisin}.{autre} Notre propre règle demandait que {seuil} sur 10 le "
             "gardent : ce test est raté. <strong>Un seul niveau d'écart entre deux formations ne veut donc presque rien "
             "dire.</strong></li>")
+
+
+def stabilite_courte() -> str:
+    """One plain sentence on the displayed level's stability for the top of the page (audit round 5: the figures and « ce test est
+    raté » live in « Ce que nous avons vérifié », the reader meets the idea first, with why the level stays shown)."""
+    st = (RD.stored() or {}).get("stabilite") or {}
+    pt = ((st.get("perturbations") or {}).get("poids") or {}).get("formations")
+    if not pt:
+        return ""
+    if pt.get("reussi"):
+        return "Ce niveau bouge peu quand on change un peu la façon de calculer."
+    return ("Ce niveau peut bouger d'un cran selon la façon de calculer : notre propre test de stabilité n'est pas réussi. Nous "
+            "l'affichons parce qu'il aide à poser des questions sur les métiers visés, pas pour décider à votre place.")
 
 
 def nouvelle_simple() -> str:
@@ -2000,13 +2013,14 @@ def page() -> str:
     sur10 = round(10 * (1 - p2))
     nat = RF.W_JOBS / (RF.W_JOBS + RF.W_DIV)
     ans = sorted(RJ.SOURCE_YEAR.values())
-    fiab = stabilite_simple()
-    verifs = embauches_simple() + passe_simple() + nouvelle_simple()
+    court = stabilite_courte()
+    verifs = stabilite_simple() + embauches_simple() + passe_simple() + nouvelle_simple()
     return f"""<h1>Comment on calcule la robustesse 2035</h1>
 <p><strong>En bref.</strong> La robustesse 2035 regarde les métiers auxquels mène une formation. Elle pose deux questions :
-l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce travail ? Y aura-t-il des embauches d'ici 2035 ?</p>
+l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce travail ? Y aura-t-il des embauches d'ici 2035 ? Elle
+regarde aussi si ces métiers sont variés. Environ {e1} des formations sont toujours classées « très exposées ».</p>
 <p>Le niveau est une place dans un classement national, entre toutes les formations de Parcoursup. C'est une estimation, pas une
-note sur vous, ni une chance d'admission, ni une promesse d'emploi.</p>
+note sur vous, ni une chance d'admission, ni une promesse d'emploi. {court}</p>
 <h2>À retenir</h2>
 <ul>
 <li>« Plus exposée » et « Très exposée » veulent dire que les métiers de la formation posent plus de questions que ceux de la
@@ -2020,7 +2034,7 @@ lycées qui le proposent. Regardez plutôt, sur la page de la formation, l'emplo
 <h2>Votre vœu est « Plus exposée » ou « Très exposée » : que faire ?</h2>
 <ul>
 <li><strong>Ce que cela veut dire :</strong> l'IA pourrait faire beaucoup de tâches de ses métiers, il y aurait moins
-d'embauches, ou ses métiers sont peu variés.</li>
+d'embauches, ou ses métiers se ressemblent trop (par exemple, tous dans la vente).</li>
 <li><strong>Ce que cela ne veut pas dire :</strong> cela ne veut pas dire que le métier va disparaître, ni que la formation est
 moins bonne. Il y a toujours environ {e1} de formations « très exposées », même quand l'emploi va bien.</li>
 <li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Est-ce ceux que vous visez ? Une
@@ -2028,7 +2042,8 @@ formation proche mène-t-elle à d'autres métiers ? Les deux premières répons
 « Robustesse 2035 ». Quand il donne seulement un nombre de métiers, leur liste est sur la fiche Onisep du diplôme. Pour la troisième, tapez le domaine dans la recherche du site, par exemple
 « informatique », et ouvrez d'autres formations.</li>
 <li>Si la formation vous plaît, gardez-la dans vos vœux. Vous pouvez dire : « Ce niveau me pose une question sur mes futurs
-métiers, pas sur ma formation. » Parlez-en à votre professeur principal ou à un psychologue de l'Éducation nationale.</li>
+métiers, pas sur ma formation. » Parlez-en à votre professeur principal ou à un psychologue de l'Éducation nationale, au lycée ou dans un centre d'information
+et d'orientation (CIO).</li>
 </ul>
 <h2>Un exemple</h2>
 <p>Cet exemple est inventé pour expliquer. Une formation mène à trois métiers : deux où l'IA pourrait faire beaucoup de tâches,
@@ -2046,15 +2061,16 @@ groupe, par exemple tous ingénieurs, comptent comme peu variés.</li>
 <li><strong>Trois avenirs :</strong> l'avenir que prévoient les sources, un avenir où l'IA progresse plus vite, et un avenir où
 la lutte contre la pollution change vite l'économie. Ce dernier ajoute des embauches dans certains métiers et en retire dans
 d'autres. Si ces
-avenirs ne donnent pas le même niveau, la page donne les deux plus éloignés, par exemple « entre robuste et dans la moyenne ».</li>
+avenirs ne donnent pas le même niveau, la page l'écrit, par exemple « entre robuste et dans la moyenne ».</li>
 </ul>
 <h2>À quel point c'est fiable</h2>
 <ul>
-{fiab}
-<li>Nous l'affichons quand même parce qu'il aide à poser des questions sur les métiers visés. Il rassemble des prévisions
-publiques que peu de familles ont le temps de lire. Lisez-le comme un ordre de grandeur, pas pour décider à votre place.</li>
+<li>Le niveau rassemble des prévisions publiques que peu de familles ont le temps de lire. Il peut bouger d'un cran : ne
+comparez jamais deux formations à un seul niveau d'écart. Deux niveaux d'écart ou plus sont un signal plus net : regardez alors
+de près les métiers des deux formations. Les chiffres de nos tests sont dans « Ce que nous avons vérifié ».</li>
 <li>À côté du niveau, la confiance (« haute », « moyenne » ou « réduite ») dit si les informations sur ses métiers sont
-complètes, récentes et d'accord entre elles. Elle ne dit pas que le niveau ne bougera pas. Avec une confiance « réduite », regardez surtout la liste des métiers.
+complètes, récentes et d'accord entre elles. Par exemple, elle baisse quand une source manque pour plusieurs de ses métiers.
+Elle ne dit pas que le niveau ne bougera pas. Avec une confiance « réduite », regardez surtout la liste des métiers.
 Si elle est trop basse, la page écrit « données insuffisantes » et ne donne aucun niveau.</li>
 <li>Pour une licence, le niveau regarde les métiers des masters de la même université : il suppose une poursuite en master, qui
 est sélectif. Si vous ne visez pas de master, regardez plutôt la liste des métiers. Pour une prépa ou une école, les métiers
@@ -2062,6 +2078,10 @@ comptés arrivent souvent après d'autres études, jusqu'à bac+5.</li>
 <li>Le classement est national : il ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
 change vite : un niveau peut bouger d'une année à l'autre.</li>
 </ul>
+<h2>En trois phrases, pour les parents et les enseignants</h2>
+<p>La robustesse 2035 classe les formations selon leurs métiers : l'IA pourrait-elle en faire une grande partie, y aura-t-il
+des embauches, ces métiers sont-ils variés ? C'est une estimation qui peut bouger d'un cran, ni une note, ni une chance
+d'admission, ni une promesse d'emploi. Elle sert à poser des questions sur les métiers visés, pas à retirer un vœu qui plaît.</p>
 <details><summary>Quels métiers pour quelle formation ?</summary>
 <ul>
 <li>BTS, BUT et la plupart des diplômes : les métiers que l'Onisep, le service public d'information sur les métiers, relie au
@@ -2077,11 +2097,13 @@ sûr, et la confiance baisse. Un bachelor d'école d'ingénieurs prend le niveau
 <ul>
 <li>L'IA : l'Organisation internationale du travail, une agence de l'ONU, dit quelles tâches de chaque métier l'IA pourrait
 faire. Une étude d'Anthropic, une entreprise d'IA, compte aussi dans cette question. Elle lit des conversations anonymes avec
-son assistant : l'IA y aide-t-elle, ou fait-elle toute la tâche ? Rien ne vient des personnes qui utilisent ce site.</li>
-<li>Les embauches prévues : les prévisions d'une agence de l'Union européenne, par grands groupes de métiers, vont jusqu'en
-2035. L'étude « Les métiers en 2030 » de l'État, plus détaillée, s'arrête en 2030.</li>
+son assistant : l'IA y aide-t-elle, ou fait-elle toute la tâche ? Comme elle vient d'une entreprise d'IA, elle est toujours
+croisée avec la mesure publique de l'Organisation internationale du travail. Rien ne vient des personnes qui utilisent ce site.</li>
+<li>Les embauches prévues : les prévisions du Cedefop, une agence de l'Union européenne, par grands groupes de métiers, vont
+jusqu'en 2035. L'étude « Les métiers en 2030 » de l'État, plus détaillée, s'arrête en 2030.</li>
 <li>Les recrutements difficiles, relevés par France Travail : plus les employeurs peinent à recruter, plus le métier est jugé
-recherché.</li>
+recherché. Un métier peut aussi peiner à recruter parce qu'il paie mal : cette source ne compte que pour {pc(RJ.W_BMO)} de la
+question sur les embauches.</li>
 <li>Quand une information manque, le calcul se fait avec les autres et la confiance baisse. Un métier sans niveau ne compte pas
 dans la moyenne de ses formations, mais il compte pour leur variété.</li>
 </ul>
@@ -2092,7 +2114,8 @@ sert à comparer des formations de la même filière. Il ajoute ce qu'on sait fa
 sert dans d'autres métiers et, pour une licence, l'emploi stable des diplômés de master {INS.SERVED_HORIZON} mois après.</p>
 </details>
 <details><summary>Ce que nous avons vérifié</summary>
-<p>En résumé : rien n'est encore prouvé, et nous continuons à vérifier.</p>
+<p>En résumé : rien n'est encore prouvé, et nous continuons à vérifier. Il y a trois calculs : le niveau affiché, et deux
+méthodes en préparation, qui ne sont pas montrées.</p>
 <ul>
 {verifs}
 </ul>
