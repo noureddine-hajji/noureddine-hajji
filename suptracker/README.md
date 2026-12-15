@@ -8137,3 +8137,18 @@ When the formation publishes its OWN insertion figures (an Inserjeunes rate for 
 university, its BUT), the card is folded under its title with « (chiffres nationaux, pour comparer) »; one tap opens it,
 nothing is removed. Otherwise it stays open. The travel-cost and immersion cards stay as they are. Red team: C7 in
 `scripts/redteam_cereq.py` (seven cases, the same content folded or not, escaping, six mutants caught).
+
+## Robustesse 2035: a method page for families, a technical page apart (owner, 2026-12-15)
+
+The owner asked for a method page « accessible au plus grand nombre », without jargon or version history.
+`/robustesse` (`#/info/robustesse`) is now written for parents and lycéens. In order: a short « En bref », four points
+« À retenir » (what « Plus exposée » means, the level can move by one step so never choose between two formations one level
+apart, « Très robuste » is no promise, the level does not judge the school), what to do with an exposed vœu, one invented example,
+how the level is built (the jobs, then their variety over ten broad groups; five levels; three futures), and how reliable it is.
+Every figure is read from the modules or the stored results: the weights, the level shares, the displayed method's failed
+stability test, the hiring check, the three tests on the past and the new method's stability and gate. Sources, the
+« Détail du calcul », the checks and the exact weights are folded.
+`/robustesse-technique` (`#/info/robustesse-technique`) keeps the former full page: every source, formula, test and model version.
+Four independent readers (a parent, a lycéen, a teacher, a statistician) scored each version on a frozen rubric, and the page was
+revised after each round. Red team: RF10 in `scripts/redteam_robustesse_formations.py` (both pages, whole-word jargon list, figures
+read from the modules, the one-level rule, no promise either way, both slugs served; mutants in RF8).
