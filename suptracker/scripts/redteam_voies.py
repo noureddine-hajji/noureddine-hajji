@@ -385,8 +385,8 @@ process.stdout.write(JSON.stringify(out));"""
     twin = o["picks"] == py
     mine = lambda h: re.findall(r'<tr class="dbl-mine"><td>(.*?)</td>', h)  # noqa: E731
     # audit PR 3: the report's label is printed readable (rpLabel), its key unchanged; audit 7: the pair sides joined by « + »
-    own = (mine(o["own"]) == ['Management (Mercatique) + Droit et Economie <span class="estim">votre bac</span>']
-           and "Votre bac dans cette formation : 36,1 %" in o["own"] and "candidats « Management (Mercatique) + Droit et Economie »" in o["own"]
+    own = (mine(o["own"]) == ['STMG, Management (Mercatique) + Droit et Economie <span class="estim">votre bac</span>']   # audit 8 E: the series named
+           and "Votre bac dans cette formation : 36,1 %" in o["own"] and "candidats « STMG, Management (Mercatique) + Droit et Economie »" in o["own"]
            and "70 candidats sur 194 de votre série" in o["own"])
     # audit 8 (second pass): a bac techno's bucket is named « Autres séries » (rpLabel reads the student's bac)
     bucket = (mine(o["bucket"]) == ['Autres séries <span class="estim">votre série en fait partie</span>']
@@ -394,7 +394,7 @@ process.stdout.write(JSON.stringify(out));"""
     none = not mine(o["none"]) and "Indiquez votre série et vos spécialités</a> pour voir le chiffre de votre bac" in o["none"]
     masked = "la formation n'a pas publié son tableau" in o["masked"] and not mine(o["masked"])
     bg = mine(o["bg"]) == ['Mathématiques + SES <span class="estim">vos deux spécialités</span>'] and "Votre ligne dans" not in o["bg"] and "Votre bac dans" not in o["bg"]
-    esc_ok = all("<img" not in o[k] for k in ("own", "bucket", "none", "masked", "bg", "line", "hostile")) and "candidats « &lt;img" in o["hostile"]
+    esc_ok = all("<img" not in o[k] for k in ("own", "bucket", "none", "masked", "bg", "line", "hostile")) and "candidats « STI2D, &lt;img" in o["hostile"]
     query = "voie=stmg_merc" in o["qbt"] and "voie=" not in o["qbg"]
     cell = ("40 %" in o["cell"] or "40,0 %" in o["cell"]) and "20 candidats sur 50 classés assez haut" in o["cell"] and "pas encore recoupé avec les chiffres de 2026" in o["cell"] \
         and "&lt;b&gt;Autres" in o["cell"] and "indiquez votre série" in o["cellNone"] \

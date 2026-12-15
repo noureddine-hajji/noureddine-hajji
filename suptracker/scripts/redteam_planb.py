@@ -78,8 +78,11 @@ def stage_view(con, cod, prof):
     res = J.stage2(con, prof.get("dkey"), prof["mention"], t[0], prof.get("academie"), serie=prof["serie"])
     out = {f["cod_aff_form"]: f for f in res["formations"]}
     # each related filière is read in its own type (as plan_b does): a suggestion keeps the zone of ITS type
-    for tk in sorted({x for tks in related(con, cod).values() for x in tks if x and x != t[0]}):
-        for f in J.stage2(con, prof.get("dkey"), prof["mention"], tk, prof.get("academie"), serie=prof["serie"])["formations"]:
+    rel = related(con, cod)
+    # a related filière without a SIES type is read in the untyped pool, restricted to the related filières' codes (as plan_b)
+    for tk in sorted({x or J.SANS_TYPE for tks in rel.values() for x in tks} - {t[0]}, key=str):
+        only = J.untyped_codes(con, sorted(rel)) if tk == J.SANS_TYPE else None
+        for f in J.stage2(con, prof.get("dkey"), prof["mention"], tk, prof.get("academie"), serie=prof["serie"], only=only)["formations"]:
             out.setdefault(f["cod_aff_form"], f)
     return out
 

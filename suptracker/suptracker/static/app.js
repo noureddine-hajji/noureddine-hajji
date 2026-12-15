@@ -3320,7 +3320,7 @@ function formationRobTile(rb) {
     : !s ? esc(robManque(rb.manque, "formation") ? `données insuffisantes : ${robManque(rb.manque, "formation").court}` : "données insuffisantes pour une estimation sûre")
     : !words ? `pas de niveau pour cette formation ${estimTag("", false, true)}`
     : `${echelleJauge(niv)}<span class="sr-only">Sur une échelle de cinq niveaux, de très exposée à très robuste. </span>${esc(vois)}${esc(echelleNote(niv))} ${estimTag("", false, true)}`;
-  return `<button type="button" class="sum-tile sum-rob" data-goto="emploi" data-goto-card="robustesse"><span class="sum-label">Robustesse 2035</span><span class="sum-value sum-words">${words ? esc(words) : "—"}</span><span class="sum-note">${note}</span>${words ? `<span class="sum-note">${ROB_PAS_RISQUE}</span>` : ""}</button>`;
+  return `<button type="button" class="sum-tile sum-rob" data-goto="emploi" data-goto-card="robustesse"><span class="sum-label">Robustesse 2035</span><span class="sum-value sum-words">${words ? esc(words) : "—"}</span><span class="sum-note">${note}</span></button>`;
 }
 function summaryBand(r, d) {
   const prof = store.get("profile", null);
@@ -3342,7 +3342,7 @@ function summaryBand(r, d) {
     ${d.apprenti && d.apprenti.propose ? `<p class="small sum-app"><button type="button" class="linkish" data-goto="cout" data-goto-card="app-card">${d.apprenti.sies_apprentissage ? "Cette formation se fait en apprentissage" : "Cette formation se fait aussi en apprentissage"} : formation gratuite et salaire →</button></p>` : ""}
     ${jpoLine(d.jpo)}
     ${d.vie && d.vie.lat != null && villeDepart() ? `<p class="small sum-dist"><button type="button" class="linkish" data-goto="cout">À ${fmt(Math.round(haversineKm(villeDepart().lat, villeDepart().lon, d.vie.lat, d.vie.lon)))} km de ${esc(villeLabel(villeDepart()))} à vol d'oiseau : loyer et transports →</button></p>` : ""}
-    <p class="muted small">Des résultats des campagnes passées, pas des chances d'admission.</p></section>`;
+    <p class="muted small">Des résultats des campagnes passées, pas des chances d'admission.${d.robustesse && d.robustesse.score ? ` Robustesse : ${esc(ROB_PAS_RISQUE_COURT)}.` : ""}</p></section>`;
 }
 // sprint V2: how many vœux the formation received for each place, placed among its type (tension.py): demand, never a chance
 function tensionCard(t, session) {
@@ -7404,6 +7404,7 @@ function robEmbauches(l) {
 // audit 8 fourth pass (owner, F4: Robustesse stays in L'essentiel, five levels): under its tile, the words the AI tile already
 // says, so a 17-year-old does not read a level as a job loss
 const ROB_PAS_RISQUE = "un repère sur l'emploi, pas un risque de perdre son emploi";
+const ROB_PAS_RISQUE_COURT = "pas un risque de perdre son emploi";
 function robustesseTile(r) {
   if (!r) return "";
   const n = r.score ? metierNiveau(r.echelle) : null;

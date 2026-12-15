@@ -403,7 +403,10 @@ def e4(c: Ctx):
                mk(2, cod_aff_form="900006", etablissement="Epsilon", academie="Autre", reorientation=None),
                mk(0, cod_aff_form="900007", etablissement="Eta", academie="Autre", reorientation={**base, "acces_estime": 12.3,
                   "plafonne": False, "taux_acces_ens": 77, "part_admis_autres": 61.5, "admis_autres": 8, "admis": 13, "propositions": 5,
-                  "candidats": 41})]
+                  "candidats": 41}),
+               # audit 8 fourth pass: a capped estimate NEAR the published share (not folded) still says it is capped
+               mk(1, cod_aff_form="900008", etablissement="Theta", academie="Autre", reorientation={**base, "acces_estime": 100.0,
+                  "plafonne": True, "candidats": 30, "propositions": 25})]
     data = {"rows": rows + crafted, "fac": fac, "jv": jv, "acad": acad, "session": d["session"], "hostile": HOSTILE}
     script = r"""
     JV = IN.jv; API = { "/api/carte": IN.fac, "/api/journey/vocab": IN.jv };
@@ -477,7 +480,7 @@ def e4(c: Ctx):
         for td in re.findall(r"<td(?![^>]*data-label=)[^>]*>", h):
             bad.append((k, "cell without data-label", td)); break
     h = r["plain"]
-    if "estimation" not in h or "(plafonné à 100 %)" not in h or "moins de 20 candidats hors terminale (7)" not in h \
+    if "estimation" not in h or h.count("(plafonné à 100 %)") < 2 or "moins de 20 candidats hors terminale (7)" not in h \
             or "effectifs publiés incohérents" not in h or "pas de chiffres pour cette formation" not in h:
         bad.append("an estimate, the cap or a reason is not said")
     if "C'est ma situation" not in h or "Ordre : le nom de l'établissement" not in H.unescape(h):
@@ -632,10 +635,10 @@ def e6(c: Ctx):
     # sprint R2: the summary's "Pour votre profil" tile and the page's own helpers it calls
     r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
                                        "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "PR_SOURCE", "PR_COUNTS", "ZERO_RARE", "zeroPublieTxt", "profileRateTile",
-                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "nbspPct", "reoShare", "accesTile", "REO_FAR", "reoFar", "REO_FAR_TXT", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile", "ROB_PAS_RISQUE"))
+                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "nbspPct", "reoShare", "accesTile", "ROB_PAS_RISQUE_COURT", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile", "ROB_PAS_RISQUE"))
     pre = r2 + page_prog(c)
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"
-    draw = "".join(top(js, n) for n in ("zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml", "ZONE_AXIS", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote") if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
+    draw = "".join(top(js, n) for n in ("zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml", "ZONE_AXIS", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote", "SOLIDE_BADGES") if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
     harness = r2 + jstext.q4_defs(js, present=pre) + zones + draw \
         + top(js, "admisBar") + top(js, "summaryBand") \
         + "".join(top(js, n) for n in ("villeLabel", "villeDepart", "haversineKm", "localIso", "fr1er", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")
@@ -762,8 +765,9 @@ JS_MUTANTS = [
      '<a href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}${f.academie ?'),
     ("cell without label", '<td class="num" data-label="Admis hors nouveaux bacheliers">${reoAutres(b)}</td>\n      <td class="acts" data-label="Mes vœux">${voeuButton',
      '<td class="num">${reoAutres(b)}</td>\n      <td class="acts" data-label="Mes vœux">${voeuButton'),
-    ("estimation word dropped", 'const est = b.acces_estime != null ? estimTag(`', 'const est = b.acces_estime != null ? (() => "")(`'),
-    ("cap not said", '${b.plafonne ? " (plafonné à 100 %)" : ""}', ""),
+    ("estimation word dropped", ': estimTag(`accès estimé : ${pct1(b.acces_estime)}', ': (() => "")(`accès estimé : ${pct1(b.acces_estime)}'),
+    ("cap not said", 'Accès estimé : ${pct1(b.acces_estime)}${b.plafonne ? " (plafonné à 100 %)" : ""}.</p>', 'Accès estimé : ${pct1(b.acces_estime)}.</p>'),
+    ("cap not said (near estimate)", '${pct1(b.acces_estime)}${b.plafonne ? " (plafonné à 100 %)" : ""}, le taux', '${pct1(b.acces_estime)}, le taux'),
     ("threshold reason dropped", "`moins de ${b.min_candidats} candidats hors terminale (${b.candidats}) : pas d'estimation`", '"pas d\'estimation"'),
     ("paging broken", "rows.slice(0, shown).map(row)", "rows.map(row)"),
     ("other-admits filter ignored", "(!onlyAutres || (f.reorientation && f.reorientation.autres_majoritaires))", "true"),

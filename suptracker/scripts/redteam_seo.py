@@ -445,7 +445,7 @@ process.stdout.write(JSON.stringify(cases.map(([p, h]) => pathRoute(p, h))));"""
     want = ["/f/2882", "/f/2882", "/metiers/MET.798", None, None, None, None, None, "/f/2882", None, "/observatoire", "/observatoire", None, None,
             "/kit", "/kit", None, None]
     rt = js[js.index("async function route()"):js.index("window.addEventListener(\"hashchange\", route);")]   # owner, 2026-11-15: no top bar
-    wired = ("(pathRoute(location.pathname, location.hash) || location.hash.slice(1) || \"/\")" in rt
+    wired = ("(pathRoute(location.pathname, location.hash) || location.hash.slice(1).split(\"?\")[0] || \"/\")" in rt
              and 'history.replaceState(null, "", "/" + location.hash)' in rt and "document.title = " in rt)
     boot = js[js.index("window.addEventListener(\"hashchange\", route);"):]
     se = re.search(r"function showError\(e(?:, a)?\) \{.*?\n\}", js, re.S)
@@ -534,7 +534,7 @@ API_MUTANTS = [
     ("HEAD refused", '    head = request.method == "HEAD" and SEC.head_as_get(path)', '    head = False'),
 ]
 JS_MUTANTS = [
-    ("router ignores the path", "(pathRoute(location.pathname, location.hash) || location.hash.slice(1) || \"/\")", "(location.hash.slice(1) || \"/\")"),
+    ("router ignores the path", "(pathRoute(location.pathname, location.hash) || location.hash.slice(1).split(\"?\")[0] || \"/\")", "(location.hash.slice(1).split(\"?\")[0] || \"/\")"),
     ("job path not mapped", "if (m) return `/metiers/${m[1]}`;", "if (m) return null;"),
     ("a failed data load erases the server summary", "  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }", "  } catch (e) {\n    if (seq === routeSeq) $view.innerHTML = `<div class=\"warn\">${esc(e.message)}</div>`;\n  }"),
     ("observatoire path not mapped", 'if (/^\\/observatoire\\/?$/.test(pathname)) return "/observatoire";', ""),

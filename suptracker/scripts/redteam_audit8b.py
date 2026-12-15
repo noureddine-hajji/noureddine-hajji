@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import html
 import json
 import re
 import sys
@@ -129,11 +130,14 @@ def ab5(c: Ctx):
         bad.append(("columns out of the table's order", out["adulte"]))
     if q18 not in out["lyceen"] or qlast in out["lyceen"]:
         bad.append(("lycéen summary", out["lyceen"]))
-    if "«" in out["long"]:
+    # audit 8 fourth pass: an adult's summary also quotes the official age limit (aides.r_apprenti « age »), word for word
+    age = (o.get("age") or {}).get("maximum")
+    age_q = f"Âge : « {age} »" if age else None
+    if "«" in html.unescape(out["long"]).replace(age_q or "\0", ""):
         bad.append(("a long cell quoted", out["long"]))
     for k in ("adulte", "lyceen"):
-        for q in re.findall(r"« ([^»]+) »", out[k]):
-            if not any(q == x[0] for x in cells):
+        for q in re.findall(r"« ([^»]+) »", html.unescape(out[k])):
+            if not any(q == x[0] for x in cells) and not (k == "adulte" and q == age):
                 bad.append(("a quote not in the table", q))
     return not bad, f"{len(bad)} problems {bad}"
 

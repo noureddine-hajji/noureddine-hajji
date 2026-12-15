@@ -300,7 +300,9 @@ def ad6(c: Ctx):
     rt = top(c.js, "ROB_PAS_RISQUE")
     if "pas un risque de perdre son emploi" not in rt:
         bad.append("the Robustesse caution is missing")
-    if "${ROB_PAS_RISQUE}" not in top(c.js, "formationRobTile") or "${ROB_PAS_RISQUE}" not in top(c.js, "robustesseTile"):
+    # the formation's L'essentiel says it in its closing line (a line under the tile pushed the tabs past MB5's 2.2 phone screens)
+    if "pas un risque de perdre son emploi" not in top(c.js, "ROB_PAS_RISQUE_COURT") \
+            or "${esc(ROB_PAS_RISQUE_COURT)}" not in top(c.js, "summaryBand") or "${ROB_PAS_RISQUE}" not in top(c.js, "robustesseTile"):
         bad.append("a Robustesse tile without its caution")
     if "formationRobTile(" not in top(c.js, "summaryBand"):
         bad.append("Robustesse left L'essentiel (D5 was refused)")
@@ -357,6 +359,7 @@ def mutants(c: Ctx):
     yield "AD6", "Plan B same filière only", {"planb": c.planb.replace('c["filiere"] not in fils', 'c["filiere"] != filiere')}
     yield "AD6", "F2 dropped", {"journey": m(c.journey, 'WHEN {alias}.taux_acces_ens >= 100 THEN 100.0 ', "")}
     yield "AD6", "Robustesse caution gone", {"js": m(js, '${n ? `<span class="sum-note">${ROB_PAS_RISQUE}</span>` : ""}', "")}
+    yield "AD6", "Robustesse caution gone from L'essentiel", {"js": m(js, '` Robustesse : ${esc(ROB_PAS_RISQUE_COURT)}.`', '""')}
     yield "AD7", "cards never flow", {"css": m(css, ".card.print-flow { break-inside: auto; }", ".card.print-flow { }")}
     yield "AD7", "save bar sticky", {"css": m(css, "  .pf-saved { position: static; }", "")}
 
