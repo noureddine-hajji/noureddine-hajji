@@ -19,7 +19,7 @@
       `seo.rp_label` = app.js `rpLabel` (Node) on hand cases and every real label
   PP5 mutation test: every seeded bug in PP1-PP4 is caught by the check it targets
   PP6 (--browser): « Enregistrer mon profil » visible on the first phone screen, above the tab bar, and still visible after a scroll
-      (Pixel 5, light and dark); /kit and a formation page read WITHOUT JavaScript show the kit's four sessions and the report;
+      (Pixel 5, light and dark); /kit and a formation page read WITHOUT JavaScript show the kit's four sessions, its vigilance points and the report;
       0 JS errors, no horizontal scroll
 """
 from __future__ import annotations
@@ -654,7 +654,7 @@ def pp6(c: Ctx):
             o = m[cs][when]
             if o["top"] < 0 or o["bottom"] > o["tab"] or o["hs"]:
                 bad.append((cs, when, o))
-    if m["kit"][0] != 4 or m["kit"][2]:
+    if m["kit"][0] != 5 or m["kit"][2]:                   # four sessions + « Points de vigilance » (audit 8 fifth pass)
         bad.append(("kit without JS", m["kit"]))
     if cod and (not m["f"][0] or not m["f"][1] or m["f"][2]):
         bad.append(("formation without JS", cod, m["f"]))
