@@ -247,7 +247,7 @@ def mq4(c: Ctx):
     shown = len(re.findall(r'<li class="pa-f">', h0)) - 2, len(re.findall(r'<li class="pa-f" hidden>', h0))
     if shown != (10, 4) or "Voir les 4 autres formations" not in h0:
         bad.append(f"first rows shown / hidden {shown}")
-    if "Taux d'accès 30 %" not in h0 or "Taux d'accès non publié" not in h0:
+    if "Taux d'accès officiel 30 %" not in h0 or "Taux d'accès officiel non publié" not in h0:   # audit 8 lot G: « officiel » said
         bad.append("the official rate is not printed as published")
     return not bad, f"{bad[:4]}"
 

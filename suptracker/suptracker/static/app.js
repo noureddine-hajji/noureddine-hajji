@@ -6587,7 +6587,7 @@ async function viewVoeux() {
   // audit 8 fifth pass (measures M1): without a stored profile, the list is never read for an invented one (it coloured zones
   // and raised « aucune sécurité » for a bac général Maths + SES): the page asks for the profile, as the one-page list does
   if (!store.get("profile", null)) {
-    $view.innerHTML = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1><p>${ids.length ? `Votre liste compte ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}. ` : "Votre liste est vide. "}Pour la lire, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p></div>${APP_SECTION}${transferCard()}`;
+    $view.innerHTML = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1><p>${ids.length ? `Votre liste compte ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}. ` : "Aucune formation dans votre liste pour l'instant. "}Pour la lire, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p></div>${APP_SECTION}${transferCard()}`;
     $view.dataset.rendered = "voeux:noprofile";
     loadAppVoeux("voeux:noprofile");
     bindTransfer();
