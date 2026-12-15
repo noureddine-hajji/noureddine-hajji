@@ -31,7 +31,7 @@ EMPREINTE_RESULTAT = "8baf3a621561ada5e979a3a58f1d58280e938d9b4a2db95b56e0ac617c
 # pre-registration v49 (owner 2026-12-15, « Je t'autorise à recalculer »): a licence's level-C range on its LEAVERS alone
 PREENREG_49 = "docs/robustesse/preenregistrement-v49.md"
 LICENCE = "docs/robustesse/licence-sortants-v49.json"
-EMPREINTE_LICENCE = None        # SHA-256 of LICENCE, set in its own commit after the single run (v49 4)
+EMPREINTE_LICENCE = "b56d366e46649d5090b44d719bb9ade4f9dc3f28a5ced6350be80f43f989cb20"        # SHA-256 of LICENCE, set in its own commit after the single run (v49 4)
 FILI_LICENCE = ("Licence", "Licence_Las")
 FAUTIF = "docs/robustesse/observee-stabilite-code-fautif.json"
 EMPREINTE_FAUTIF = "546d572b6abdb28684a522234216165d9e68d3a6f75214188ea821245c6d8d61"
