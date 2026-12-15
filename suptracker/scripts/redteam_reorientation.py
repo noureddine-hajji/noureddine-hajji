@@ -672,8 +672,14 @@ def e6(c: Ctx):
     want = "—" if est is None else f"{est:.1f}".replace(".", ",").replace(",0", "") + " %"
     if "Propositions reçues hors terminale" not in r["reo"] or 'id="sum-zone"' in r["reo"] or "Votre zone" in r["reo"]:
         bad.append("outside terminale: no estimate tile, or a zone tile")
-    if est is not None and want.split()[0] not in r["reo"]:
+    rb = d["reorientation"]
+    share = 100 * rb["propositions"] / rb["candidats"] if rb.get("candidats") and rb.get("propositions") is not None else None
+    # audit 8 fourth pass (owner, F3): an estimate above 1.5 times the published share leaves L'essentiel, folded in the card
+    far = est is not None and share is not None and est > 1.5 * share
+    if est is not None and not far and want.split()[0] not in r["reo"]:
         bad.append(("the estimate is not the block's", want))
+    if far and want.replace(" ", "\u00a0") in r["reo"].split('class="reo-far', 1)[0].replace(" ", "\u00a0"):
+        bad.append(("a far estimate shown unfolded in L'essentiel", want))
     if "moins de 20 candidats hors terminale (3)" not in r["none"]:
         bad.append("no reason when there is no estimate")
     if 'id="sum-zone"' not in r["term"] or "Propositions reçues hors terminale" in r["term"]:
