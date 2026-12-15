@@ -28,6 +28,11 @@ RESULTAT = "docs/robustesse/observee-stabilite.json"
 EMPREINTE_RESULTAT = "8baf3a621561ada5e979a3a58f1d58280e938d9b4a2db95b56e0ac617cc6f0c1"        # SHA-256 of RESULTAT, set in its own commit after the single run (v48 5)
 # the first run read a BTS's previous cumul at the first horizon it publishes (24 months) instead of the displayed one (12):
 # against v48's « même horizon », every BTS came out « autre horizon ». Kept apart, read by nothing; only the BTS group differs.
+# pre-registration v49 (owner 2026-12-15, « Je t'autorise à recalculer »): a licence's level-C range on its LEAVERS alone
+PREENREG_49 = "docs/robustesse/preenregistrement-v49.md"
+LICENCE = "docs/robustesse/licence-sortants-v49.json"
+EMPREINTE_LICENCE = None        # SHA-256 of LICENCE, set in its own commit after the single run (v49 4)
+FILI_LICENCE = ("Licence", "Licence_Las")
 FAUTIF = "docs/robustesse/observee-stabilite-code-fautif.json"
 EMPREINTE_FAUTIF = "546d572b6abdb28684a522234216165d9e68d3a6f75214188ea821245c6d8d61"
 
@@ -214,6 +219,86 @@ def run(con, src: Path) -> dict:
             "formations": {c: {k: v for k, v in p.items() if k != "groupe"} | {"g": p["groupe"]} for c, p in sorted(prs.items())}}
 
 
+def licence_sortants(inp12: dict, lad: dict, t_d: dict) -> dict:
+    """v49 1-2: version 13's level-C model, effects, folds, reference horizon and test on the licences' LEAVERS (e1_licence at
+    h_licence); accepted = every licence the v14 ladder puts at level C reads it, else version 13's level D (stored δ, w)."""
+    from . import robustesse_echelle as E12
+    from . import robustesse_echelle13 as E13
+    forms, cells = inp12["forms"], inp12["cells"]
+    units = []
+    for c in sorted(forms):
+        f, cell = forms[c], cells.get(c) or {}
+        if f["fili"] not in FILI_LICENCE or (lad.get(c) or {}).get("niveau") != "A" or cell.get("e1_licence") is None:
+            continue
+        units.append({"code": c, "e1": cell["e1_licence"], "y": E12.logit(cell["e1_licence"]), "h": cell.get("h_licence"),
+                      "discipline": E13.discipline(f), "etab": f.get("etab_cle"), "region": f.get("region")})
+    if any(u["h"] is None for u in units):
+        raise SystemExit("a licence cell has no h_licence: the socle must be recomputed with the current code")
+    eff = E13.C_EFFETS["licence"]
+    test = E13.c_test(units, eff) if len(units) >= 2 else {"n": 0, "accepte": False}
+    cibles = sorted(c for c, e in lad.items() if e.get("niveau") == "C" and e.get("famille") == "licence")
+    out: dict = {}
+    if test["accepte"]:
+        m, href = E12.c_fit(units, eff), E13.ref_horizon("licence", units)
+        for c in cibles:
+            f = forms[c]
+            p = E12.c_predict(m, {"discipline": E13.discipline(f), "etab": f.get("etab_cle"), "region": f.get("region")}, href)
+            out[c] = {"niveau": "C", "e1": round(p["e1"], 2), "bas": round(p["b80"][0], 2), "haut": round(p["b80"][1], 2),
+                      "h": p["h"], "confiance": E13.CONFIANCE["C"]}
+        regle = "C_sortants"
+    else:
+        cer = E12.cereq_e1(inp12.get("cereq") or [])
+        delta, w = t_d.get("delta"), t_d.get("demi_largeur")
+        for c in cibles:
+            gs, rule = E12.d_groups(forms[c])
+            vals = [cer.get(g) for g in gs]
+            if t_d.get("accepte") and vals and all(v is not None for v in vals):
+                corr = [E12._clip(v - delta) for v in vals]
+                out[c] = {"niveau": "D", "groupes": list(gs), "regle": rule, "e1": corr[0] if len(gs) == 1 else None,
+                          "bas": E12._clip(min(corr) - w), "haut": E12._clip(max(corr) + w), "confiance": E13.CONFIANCE["D"]}
+            else:
+                out[c] = {"niveau": None, "raison": "d_refuse" if not t_d.get("accepte") else "groupe_sans_chiffre"}
+        regle = "D_repli"
+    return {"version": VERSION, "unites": len(units), "test": test, "regle": regle, "cibles": len(cibles), "formations": out}
+
+
+def run_licence(con, src: Path) -> dict:
+    """v49 4: the single real run (the script calls it once). The socle is recomputed with the current code (h_licence), after
+    checking it gives back every stored level-A licence figure."""
+    from . import robustesse_echelle as E12
+    from . import robustesse_echelle13 as E13
+    from . import robustesse_echelle14 as E14
+    inp = S.inputs(con, {}, Path(src))
+    if inp is None or "forms" not in inp:
+        raise SystemExit("socle inputs missing")
+    det = S.compute(inp)[1]
+    stored = (S.detail(con) or {}).get("cellules") or {}
+    lad = (E14.detail(con) or {}).get("formations") or {}
+    differ = [c for c, e in lad.items() if e.get("niveau") == "A" and (inp["forms"].get(c) or {}).get("fili") in FILI_LICENCE
+              and (det["cellules"].get(c) or {}).get("e1") != (stored.get(c) or {}).get("e1")]
+    if differ:
+        raise SystemExit(f"{len(differ)} stored licence cells not reproduced (e.g. {differ[:3]}): rebuild the warehouse first")
+    inp12 = E12.inputs(con, inp, det)
+    t_d = ((E13.stored(con) or {}).get("tests") or {}).get("D") or {}
+    res = licence_sortants(inp12, lad, t_d)
+    res["preenregistrement"] = hashlib.sha256((ROOT / PREENREG_49).read_bytes()).hexdigest()
+    return res
+
+
+_LIC: dict = {}
+
+
+def licence_resultat() -> dict | None:
+    """v49's single run, only when its digest is the frozen one (else the pooled range with its disclosure)."""
+    if "r" not in _LIC:
+        p = ROOT / LICENCE
+        r = None
+        if p.exists() and EMPREINTE_LICENCE and hashlib.sha256(p.read_bytes()).hexdigest() == EMPREINTE_LICENCE:
+            r = json.loads(p.read_text())
+        _LIC["r"] = r
+    return _LIC["r"]
+
+
 def _by(inp: dict) -> dict:
     by: dict = {}
     for r in inp["ins"]:
@@ -338,7 +423,14 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
         emploi.update(kind="estime", bas=max(0, round(bas)), haut=min(100, round(haut)), famille=e.get("famille"),
                       voie=e.get("voie"))
         if g == "licence":
-            # Codex, PR #236: the ladder's licence model (v13, frozen) learnt the socle's E1, which pools the leavers with the
-            # university's master graduates: the range says it mixes both, never the leavers' own rate
-            emploi["portee"] = "licence_master"
+            lr = ((licence_resultat() or {}).get("formations") or {}).get(str(cod)) if e.get("famille") == "licence" else None
+            if lr and lr.get("bas") is not None and lr.get("haut") is not None:
+                # v49: the licence's range on its leavers alone (level C refit on e1_licence, or v13's level D on Céreq leavers)
+                emploi.update(bas=max(0, round(lr["bas"])), haut=min(100, round(lr["haut"])), niveau=lr["niveau"],
+                              confiance=lr.get("confiance"), h=lr.get("h"), sortants=True)
+            elif lr is not None:
+                return None             # v49: no leavers' figure for this licence (said on the page as « no figure »)
+            else:
+                # Codex, PR #236: before v49's file, the ladder's licence model (v13) learnt the socle's pooled E1: said
+                emploi["portee"] = "licence_master"
     return {"version": VERSION, "emploi": emploi, "bout": _bout(con, str(cod), fili or "", titre)}

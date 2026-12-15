@@ -8,6 +8,8 @@ OB4  the frozen file: written once, its digest the frozen one, the pre-registrat
 OB5  serving: a published figure alone only when its group passed, else with the previous promotion (or « une seule promotion »);
      an estimate always a range; a BTS never « stable »; no class, no score, no chance (crafted ladder + real warehouse with --real).
 OB6  the page: tile + card wording, escaping, one figure per question (browser with --browser).
+OB7  v49: a licence's estimate learns its LEAVERS (e1_licence at h_licence), never the pooled E1; a refused test falls back to
+     version 13's level D with its stored δ and w; the page serves the frozen file's range, or nothing for a target without one.
 Mutants: each seeded bug must be caught.
 """
 from __future__ import annotations
@@ -324,6 +326,92 @@ const { chromium } = require("playwright");
 """
 
 
+def ob7_inputs():
+    """80 level-A licences: leavers around 30 + discipline, the pooled E1 25 points higher; three level-C targets."""
+    forms, cells, lad = {}, {}, {}
+    import random
+    rnd = random.Random(7)
+    disc = ("droit", "eco", "lettres")
+    for i in range(120):
+        c = 1000 + i
+        d = disc[i % 3]
+        e1l = round(30.0 + 10 * (i % 3) + rnd.gauss(0, 5), 1)
+        forms[c] = {"fili": "Licence", "discipline": d, "etab_cle": f"E{i % 16}", "region": f"R{i % 4}", "titre": "Licence"}
+        cells[c] = {"e1": e1l + 25, "e1_licence": e1l, "h": 18, "h_licence": 30, "horizons_meles": True}
+        lad[c] = {"niveau": "A", "e1": e1l + 25, "famille": "licence"}
+    for j, d in enumerate(disc):
+        c = 2000 + j
+        forms[c] = {"fili": "Licence", "discipline": d, "etab_cle": f"E{j}", "region": "R0", "titre": "Licence"}
+        lad[c] = {"niveau": "C", "e1": 70.0, "bas": 60.0, "haut": 80.0, "famille": "licence"}
+    cereq = [{"code": 441, "horizon": 3, "taux_emploi": 80.0, "taux_edi": 75.0}]
+    return {"forms": forms, "cells": cells, "cereq": cereq}, lad
+
+
+@check("OB7 v49: the licence estimate learns the leavers alone; refused = level D; serving reads the frozen range")
+def ob7(c):
+    from suptracker import robustesse_echelle13 as E13
+    inp12, lad = ob7_inputs()
+    seen = {}
+    real_test = E13.c_test
+
+    def spy(units, eff):
+        seen["u"] = units
+        return real_test(units, eff)
+    E13.c_test = spy
+    try:
+        r = O.licence_sortants(inp12, lad, {"accepte": True, "delta": 16.86, "demi_largeur": 12})
+    finally:
+        E13.c_test = real_test
+    us = seen.get("u") or []
+    bad = []
+    if sorted(u["code"] for u in us) != sorted(k for k in lad if lad[k]["niveau"] == "A"):
+        bad.append("units are not the level-A licences")
+    if any(u["e1"] != inp12["cells"][u["code"]]["e1_licence"] or u["h"] != 30 for u in us):
+        bad.append("a unit is not its leavers' E1 at h_licence")
+    f = r["formations"]
+    if sorted(f) != [2000, 2001, 2002] or r["cibles"] != 3:
+        bad.append(f"targets {sorted(f)}")
+    if r["regle"] == "C_sortants":
+        for k, v in f.items():
+            # leavers' mean is ~40, the pooled one ~65: a range learnt on the leavers stays well under 60
+            if not (v["niveau"] == "C" and v["bas"] <= v["e1"] <= v["haut"] < 60 and v["h"] == 30):
+                bad.append(f"{k} {v}")
+    else:
+        bad.append(f"crafted test refused: {r['test']}")
+    # refused test: v13's level D, Céreq 80 x 75 / 100 = 60, minus δ 16.86, ± 12
+    E13.c_test = lambda units, eff: {"n": len(units), "accepte": False}
+    try:
+        rd = O.licence_sortants(inp12, lad, {"accepte": True, "delta": 16.86, "demi_largeur": 12})
+        rn = O.licence_sortants(inp12, lad, {"accepte": False, "delta": 16.86, "demi_largeur": 12})
+    finally:
+        E13.c_test = real_test
+    for k, v in rd["formations"].items():
+        if not (v["niveau"] == "D" and abs(v["e1"] - 43.14) < 0.01 and abs(v["bas"] - 31.14) < 0.01 and abs(v["haut"] - 55.14) < 0.01):
+            bad.append(f"D {k} {v}")
+    if rd["regle"] != "D_repli" or any(v["niveau"] is not None for v in rn["formations"].values()):
+        bad.append("refused D not left without a figure")
+    # serving: the frozen file's range, sortants said, no pooled disclosure; a target without a figure = nothing
+    ladder = {"s": {"niveau": "C", "e1": 70.0, "bas": 60.0, "haut": 80.0, "confiance": "réduite", "famille": "licence"},
+              "n": {"niveau": "C", "e1": 70.0, "bas": 60.0, "haut": 80.0, "confiance": "réduite", "famille": "licence"}}
+    old = dict(O._LIC)
+    O._LIC.clear()
+    O._LIC["r"] = {"formations": {"s": {"niveau": "C", "e1": 41.2, "bas": 33.4, "haut": 49.6, "h": 30, "confiance": "réduite"},
+                                  "n": {"niveau": None, "raison": "d_refuse"}}}
+    try:
+        with served(ladder, {}, {"groupes": {}, "formations": {}}):
+            es = O.for_formation(FakeCon(), "s", "Licence")
+            en = O.for_formation(FakeCon(), "n", "Licence")
+    finally:
+        O._LIC.clear()
+        O._LIC.update(old)
+    e = (es or {}).get("emploi") or {}
+    if not (e.get("bas") == 33 and e.get("haut") == 50 and e.get("h") == 30 and e.get("sortants") and "portee" not in e):
+        bad.append(f"served {e}")
+    if en is not None:
+        bad.append("a target without a leavers' figure is served")
+    return not bad, "; ".join(bad[:4]) or f"{len(us)} units, C {sorted(f)}, D and serving as frozen"
+
+
 def browser_codes(db) -> list[str]:
     """One formation per display: a published licence (with masters), a BTS shown on two promotions, an estimate, a licence estimate."""
     import duckdb
@@ -472,7 +560,25 @@ def mutants():
         "BTS read as stable": ("for_formation", lambda con, cod, fili, titre=None: _stable(fff(con, cod, fili, titre))),
         "scope of a pooled figure not said": ("for_formation", lambda con, cod, fili, titre=None: _no_scope(fff(con, cod, fili, titre))),
         "licence shows the pooled horizon": ("for_formation", lambda con, cod, fili, titre=None: _pooled_h(fff(con, cod, fili, titre), cod)),
+        "v49 units read the pooled E1": ("licence_sortants", _lic_pooled),
+        "v49 level D without δ": ("licence_sortants", lambda inp12, lad, t_d: LIC(inp12, lad, dict(t_d, delta=0.0))),
+        "v49 file ignored on the page": ("licence_resultat", lambda: None),
+        "v49 no-figure target falls back to the pooled range": ("licence_resultat", _lic_drop_none),
     }
+
+
+LIC = O.licence_sortants
+LIC_RES = O.licence_resultat
+
+
+def _lic_pooled(inp12, lad, t_d):
+    cells = {k: dict(v, e1_licence=v["e1"]) for k, v in inp12["cells"].items()}
+    return LIC(dict(inp12, cells=cells), lad, t_d)
+
+
+def _lic_drop_none():
+    r = LIC_RES()
+    return r and dict(r, formations={k: v for k, v in r["formations"].items() if v.get("niveau") is not None})
 
 
 def _force_range(r):
@@ -530,7 +636,7 @@ def run_mutants(c) -> list[str]:
             val = _paires_first if val == "first" else _paires_no_horizon
         setattr(O, attr, val)
         try:
-            ok = all(f(c)[0] for n, f in CHECKS if n.startswith(("OB1", "OB2", "OB5")))
+            ok = all(f(c)[0] for n, f in CHECKS if n.startswith(("OB1", "OB2", "OB5", "OB7")))
         except Exception:  # noqa: BLE001 - a crash is a catch
             ok = False
         finally:

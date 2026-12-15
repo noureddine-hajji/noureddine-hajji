@@ -3352,6 +3352,7 @@ function apresCard(o, rb) {
   const qui = e.portee === "universite" ? "des sortants de licence de cette université, toutes disciplines confondues,"
     : e.portee === "ecole" ? "des diplômés de cette école à ce niveau, toutes ses formations confondues,"
     : e.portee === "licence_master" ? "des anciens étudiants, sortis après la licence ou après un master de l'université,"
+    : e.sortants ? "des étudiants sortis des études après la licence"
     : "des anciens élèves sortis des études";
   const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
     : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
