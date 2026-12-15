@@ -72,7 +72,9 @@ def main() -> int:
     inp = V.socle_inputs(con, SRC)
     mw = V.master_weights(con)
     prof16 = json.loads((ROOT / V.PROFILS_JSON).read_text())
-    again = V.profils(r, inp, ann, mw)
+    # v50 6.1: the published profiles were written on 11 December 2026 with the MonMaster session then latest (2025); the code
+    # must find them exactly with that session's weights. The v50 profiles and the laws read today's latest session.
+    again = V.profils(r, inp, ann, V.master_weights(con, V.SESSION_PROFILS_V19))
     if again["profils"] != prof16["profils"] or again["bts"] != prof16["bts"]:
         print("The published profiles are not reproduced: nothing is written (v50 6.1).")
         return 1
@@ -99,7 +101,9 @@ def main() -> int:
     porte = V.porte_v50(cov, res_t4, t3)
     par = resume(rows_, t3, porte)
     repartition = {n: sum(1 for v in par.values() if v[4] == n) for n in V.NIVEAUX_CONF_V50}
+    from suptracker import passerelles as PA
     res = {"preenregistrement": {"version": "50", "empreinte": empreinte}, "entrees": publie["entrees"],
+           "session_monmaster": {"profils_publies": V.SESSION_PROFILS_V19, "calcul": PA.latest_session(con)},
            "fenetres": {"e1": {str(h): list(v) for h, v in fen["e1"].items()}, "bts": list(fen["bts"])},
            "profils": prof["profils"], "bts": prof["bts"], "seuils_salaire": prof["seuils_salaire"],
            "comptes": V.counts(rows_), "comptes_B": V.counts(rows_, cle="classeB"),

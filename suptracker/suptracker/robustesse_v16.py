@@ -63,6 +63,7 @@ EMPREINTE_T3_V46 = "a6779267c4675cbf46767b12b358c2fdb65bc9b38b3d495e33bb714d41b0
 DOC50 = "docs/robustesse/preenregistrement-v50.md"
 PORTE_V50_JSON = "docs/robustesse/porte-v50.json"
 EMPREINTE_PORTE_V50: str | None = None
+SESSION_PROFILS_V19 = "2025"                          # v50 6.1: the MonMaster session the published profiles were written with
 PROMO_MIN_V50 = 2019                                   # v50 2: every promotion published from 2019 on
 GRAINE_V50, GRAINE_CONTROLE_V50 = 2028, 2029           # v50 3 and 5
 CONF_ENSEMBLE_V50 = ((0.90, 0.01, "élevée"), (0.85, 0.02, "moyenne"))     # v50 4.2: (stables >=, two apart <=, level)
@@ -702,11 +703,12 @@ def socle_inputs(con, src: Path) -> dict | None:
     return inp
 
 
-def master_weights(con) -> dict:
-    """v17 2.7: {(Paysage id, discipline, normalised title): MonMaster admits of the latest session}."""
+def master_weights(con, session: str | None = None) -> dict:
+    """v17 2.7: {(Paysage id, discipline, normalised title): MonMaster admits of the latest session}; `session` reads another one
+    (v50 6.1: the profiles of v19 were written on 11 December 2026 with session 2025, the latest then)."""
     from suptracker import licence_master as LM
     from suptracker import passerelles as PA
-    s = PA.latest_session(con)
+    s = session or PA.latest_session(con)
     out = {}
     for pid, disc, mention, acc in con.execute("""SELECT id_paysage, discipline, mention, sum(n_accept) FROM core.monmaster
                                                  WHERE session = ? GROUP BY 1, 2, 3""", [s]).fetchall():
