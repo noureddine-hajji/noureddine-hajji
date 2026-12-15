@@ -70,7 +70,7 @@ PY_TEXT = ["voeux.py", "planb.py", "journey.py", "reorientation.py", "voies.py",
 CODE_STRING = re.compile(r"\b(?:SELECT|CREATE|INSERT|FROM|WHERE|JOIN)\b|^[\w.:/-]*$")
 # every renderer of a computed figure, with its number of computed figures (each one labelled by estimTag)
 ESTIMATE_RENDERERS = {"doubletteCard": 2, "cartePosFigure": 1, "PR_SOURCE": 2, "stage1Matrix": 1, "vxVoieFigure": 1,
-                      "viewParcours": 1, "dblParts": 2, "reoParts": 1, "carteProfil": 1, "tensionCard": 1, "distanceText": 1, "apprentiInsertionCard": 1, "aidesCard": 1}
+                      "situeTaux": 1, "reoParts": 1, "carteProfil": 1, "tensionCard": 1, "distanceText": 1, "apprentiInsertionCard": 1, "aidesCard": 1}
 NEXT_PAGES = {"formation": ("viewFormation",), "parcours": ("viewParcours",), "voeux": ("viewVoeux", "viewVoeuxReo"),
               "reorientation": ("viewReorientation",), "metier": ("viewMetier",), "premiere": ("viewPremiere",),
               "observatoire": ("viewObservatoire",), "apresjuin": ("viewApresJuin",), "chiffres": ("viewChiffres",)}
@@ -562,8 +562,8 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
            '${pct1(semEst.taux)}</strong> <span class="estim">estimation</span>', {"LA2"})
     js_mut("estimTag without its explanation", 'const tipBtn = plain ? "" : `<button', 'const tipBtn = true ? "" : `<button', {"LA2"})
     js_mut("explanation says nothing of officialness", "Ce n'est pas un chiffre officiel, ni une chance d'admission.", "C'est un repère.", {"LA2"})
-    js_mut("a renderer drops the label", 'src: estimTag(`${fmt(v.semblable.n_rapports)} rapports de formations semblables`, true) }',
-           'src: `<div class="estim">${fmt(v.semblable.n_rapports)} rapports</div>` }', {"LA2"})
+    js_mut("a renderer drops the label", 'estimTag(`officiel tous candidats ${fmt(f.taux_acces_all)} %, ajusté à votre bac`, false, true)',
+           '`<span class="estim">officiel ajusté</span>`', {"LA2"})
     js_mut("jargon back on the formation page", "Vos deux spécialités dans cette formation", "Votre doublette dans cette formation", {"LA1"})
     js_mut("'en position de' back", "qui ont été classés assez haut pour recevoir une proposition en phase principale : le taux d'accès",
            "qui ont été en position de recevoir une proposition en phase principale : le taux d'accès", {"LA1"})
@@ -577,7 +577,7 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
     js_mut("internal gate name back", 'label: "Peu courant avec vos spécialités"', 'label: "Atypique / prérequis non alignés"', {"LA9"})
     js_mut("search chip says Reconnu", 'sigle: "Mot compris"', 'sigle: "Reconnu"', {"LA9"})
     js_mut("route names through the report-label helper", "<tr><td>${esc(v.libelle)}</td>", "<tr><td>${esc(rpLabel(v.libelle))}</td>", {"LA9"})
-    js_mut("a report row printed raw", "<td>${esc(rpLabel(x.libelle, v))}", "<td>${esc(x.libelle)}", {"LA9"})
+    js_mut("a report row printed raw", "<td>${esc(rpRowLabel(x, v))}", "<td>${esc(x.libelle)}", {"LA9"})
     js_mut("Autres doublettes left as printed", '.replace(/^Autres doublettes$/i, serie === "bt" ? "Autres séries" : serie === "bp" ? "Autres spécialités" : "Autres paires de spécialités")', "", {"LA9"})
     js_mut("STMG label left raw", '.replace(/Msgn\\/\\s*([^&·]+?)(?=\\s*(?:&|·|$))/g, "Management ($1)")', "", {"LA9"})
     js_mut("a specialty printed as its code", '${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}`', '${esc(p.spe1)} + ${esc(p.spe2)}`', {"LA9"})
@@ -634,8 +634,11 @@ def mutants(base: Ctx) -> tuple[int, list[str]]:
 
 # ---------------------------------------------------------------- LA9 / LA10 (audit PR 3)
 RAW = re.compile(r"\((?:PP|PC)\)|cohorte finale|cod_aff_form|\ban\(s\)|n&lt;10|\bn<10\b|Atypique|Part de destination|prérequis non alignés|Msgn/", re.I)
-REPORT_PRINTS = ("<td>${esc(rpLabel(x.libelle, v))}", "<strong>${esc(rpLabel(m.libelle))}</strong>",
-                 "candidats « ${esc(rpLabel(mineV.libelle, myVoie))} »", "candidats « ${esc(rpLabel(r.libelle))} »", "`<mark>${esc(rpLabel(x))}</mark>` : esc(rpLabel(x))",
+# audit 8 third pass: a report row of the student's bac prints through rpRowLabel, which names a bac techno row by its series
+# (META.voies) and otherwise is rpLabel itself
+REPORT_PRINTS = ("<td>${esc(rpRowLabel(x, v))}", "<strong>${esc(rpLabel(m.libelle))}</strong>",
+                 "candidats « ${esc(rpRowLabel(mineV, myVoie))} »", "candidats « ${esc(rpLabel(r.libelle, prof && prof.serie))} »",
+                 "return c ? c.label : rpLabel(x && x.libelle, serie);", "`<mark>${esc(rpLabel(x))}</mark>` : esc(rpLabel(x))",
                  "${esc(rpLabel(lab))} (${fmt(c)})")
 # SupCompass's own labels that are NOT report lines: rpLabel never wraps them (CI, 2026-11-24: the BTS route comparison's
 # route names went through it by mistake).
@@ -848,7 +851,7 @@ process.stdout.write(JSON.stringify([rpLabel("Systemes d''information"), frStamp
     if 'nodefile.run([node, "-e", SCAN2_JS' not in Path(__file__).read_text():         # Codex, PR #121: require from the repository
         bad.append("LA12's browser program is not run through nodefile")
     pr = defn(c.js, "profileRate")
-    if pr.count("rpLabel(") < 3:
+    if pr.count("rpLabel(") + pr.count("rpRowLabel(") < 2:      # audit 8 third pass (D1): the pair line and the series row
         bad.append("profileRate prints a report label without rpLabel")
     return not bad, f"{len(bad)} problems {bad[:4]}"
 
@@ -929,7 +932,7 @@ TESTER_MUTANTS = [
     ("académie de Aix (audit 3)", "return /^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${esc(l)}` : `de ${esc(l)}`;", "return `de ${esc(l)}`;"),
     ("a group name raw (audit 3)", "</span><br>${esc(typeName(f.label))}<div class=\"muted small\">${fmt(f.candidates)}", "</span><br>${esc(f.label)}<div class=\"muted small\">${fmt(f.candidates)}"),
     ("BUT Service (audit 3)", '"BUT Service": "BUT, secteur des services", ', ""),
-    ("the raw report label back in L'essentiel", "`votre bac, candidats « ${rpLabel(v.libelle, serie)} »`", "`votre bac, candidats « ${v.libelle} »`"),
+    ("the raw report label back in L'essentiel", "`votre bac, candidats « ${rpRowLabel(v, serie)} »`", "`votre bac, candidats « ${v.libelle} »`"),
     ("« Pas de conclusion » back", 'incertain: "Prévisions divergentes" };', 'incertain: "Pas de conclusion" };'),
     ("an académie printed raw", "académie ${acadDe(r.acad_mies)} · ", "${esc(r.acad_mies)} · "),
     ("the reorientation home académie printed raw", "Seulement l'académie ${acadDe(home)}", "Seulement l'académie de ${esc(home)}"),

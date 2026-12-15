@@ -87,26 +87,23 @@ const ligneForte = (x) => !!x && (x.confirmes || 0) >= 20;
 def tu1(c: Ctx):
     bad = []
     # owner, 2026-12-13: no estimate from the pair's national ratio; the bac général route figure says its few candidates
+    # audit 8 third pass (owner, 2026-12-14, D1): with no published figure for the pair or the bac, the lists print the
+    # official rate, said official: no pair estimate, fragile or not, and no route estimate for a bac général
     est = lambda fr: {"doublette": {"taux": 39.9, "source": "doublette", "formation": {"taux": 61.0, "fragile": fr}},  # noqa: E731
-                      "route": {"acces": 31.0, "candidats": 5 if fr else 50, "taux": 30.0},
+                      "route": {"acces": 31.0, "candidats": 5 if fr else 50, "taux": 30.0}, "taux_acces_ens": 57,
                       "rapport": None, "semblable": None, "bg_table": None, "fiche": None, "rapport_bac": None}
     sem = lambda fr: {"doublette": None, "rapport": None, "semblable": {"taux": 12.0, "n_rapports": 4, "fragile": fr},  # noqa: E731
-                      "bg_table": None, "fiche": None, "rapport_bac": None}
+                      "bg_table": None, "fiche": None, "rapport_bac": None, "taux_acces_ens": 57}
     try:
         o = node(PRE + 'const DBL_SEUIL = 20; const zeroPublieTxt = () => "aucune";\n' + top(c.js, "dblParts") + "\nprocess.stdout.write(JSON.stringify(IN.map((v) => { const p = dblParts(v); return p ? p.v + '|' + p.src : null; })));",
                  [est(True), est(False), sem(True), sem(False)])
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {str(e)[-300:]}"
-    if o[2] is not None:
-        bad.append(("a fragile estimate printed", o))
-    if not o[3] or "12,0" not in o[3]:
-        bad.append(("a solid estimate lost", o))
-    if not o[0] or not o[1] or not all("31,0" in x and "61,0" not in x and "ajusté à votre bac général" in x for x in o[:2]) \
-            or "peu de candidats (5)" not in o[0] or "peu de candidats" in o[1]:
-        bad.append(("the route figure: few candidates not said, or the national-ratio estimate back", o[:2]))
+    if any(not x or not x.startswith("57") or "officiel" not in x or "estim" in x.split("|")[1].replace('class="estim"', "") for x in o):
+        bad.append(("an estimate in the lists where the official rate belongs", o))
     pr = top(c.js, "profileRate")
-    if "estAt(sem) !== null && !sem.fragile" not in pr or "estimateDoublette" in c.js:
-        bad.append("profileRate prints a fragile estimate (L'essentiel and the card would differ)")
+    if "estimateSemblable(" in pr or 'source: "officiel" }' not in pr or "estimateDoublette" in c.js:
+        bad.append("profileRate prints an estimate where the official rate belongs (L'essentiel and the card would differ)")
     return not bad, f"{o}; problems {bad}"
 
 
@@ -245,7 +242,7 @@ def tu8(c: Ctx):
         if "ligne «" in top(c.js, fn):
             bad.append(f"{fn} says « ligne »")
     pr = top(c.js, "profileRate")
-    if "votre bac, ligne" in pr or "votre bac, candidats « ${rpLabel(v.libelle, serie)} »" not in pr:
+    if "votre bac, ligne" in pr or "votre bac, candidats « ${rpRowLabel(v, serie)} »" not in pr:
         bad.append("profileRate's bac line")
     if "rapport public ${esc(rp.session)}, ligne « ${esc(rpLabel(mineV.libelle))}" in c.js:
         bad.append("« Selon votre bac » says « ligne »")
@@ -302,15 +299,15 @@ process.stdout.write(JSON.stringify([zoneTiles({securite: 1}, 0, 0, "vœu", 0), 
 @check("TU11 a figure for every bac général candidate is not labelled « Vos deux spécialités »")
 def tu11(c: Ctx):
     body = top(c.js, "carteProfil")
-    i = body.find("const d = dblParts(ch);")
+    i = body.find("const d = dblParts({ ...ch")
     seg = body[i:i + 600] if i >= 0 else ""
     bad = []
-    if '["fiche", "rapport_bac", "route"].includes(d.source) ? "Votre bac général" : k' not in seg:
+    if '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : k' not in seg or 'd.source === "officiel" ? "Taux d\'accès officiel"' not in seg:
         bad.append("the fiche / report total keeps the pair's label")
     if 'k = bg ? "Vos deux spécialités" : "Votre bac"' not in body:
         bad.append("the pair's label is gone")
     src = top(c.js, "dblParts")
-    if 'source: "fiche"' not in src or src.count('source: "rapport_bac"') < 2:
+    if 'source: "fiche"' not in src or 'source: "rapport_bac"' not in src or 'source: "officiel"' not in src:
         bad.append("dblParts no longer names its sources")
     return not bad, f"problems {bad}"
 
@@ -321,9 +318,8 @@ def _mut(js: str, old: str, new: str) -> str:
 
 
 def mutants(js: str):
-    yield "TU1", "card prints fragile", _mut(js, "pas de chiffre pour vos deux spécialités${(r.candidats || 0) < DBL_SEUIL ?", "pas de chiffre pour vos deux spécialités${false ?")
-    yield "TU1", "semblable fragile", _mut(js, "if (v.semblable && !v.semblable.fragile)", "if (v.semblable)")
-    yield "TU1", "profileRate fragile", _mut(js, "estAt(sem) !== null && !sem.fragile", "estAt(sem) !== null")
+    yield "TU1", "a pair estimate back in the lists", _mut(js, "  const off = v.taux_acces_ens, L = v.rapport, B = v.rapport_bac;", "  const off = v.taux_acces_ens, L = v.rapport, B = v.rapport_bac;\n  if (v.semblable) return { v: pct1(v.semblable.taux), kind: \"estimation\", src: estimTag(\"x\", true) };")
+    yield "TU1", "profileRate: the route estimate for a bac général", _mut(js, '    return isNum(off) ? { kind: "publie", taux: off, what: "tous les candidats", source: "officiel" }', "    return isNum(off) ? estimate()")
     yield "TU2", "no seulement", _mut(js, '${odd ? "seulement " : ""}', "")
     yield "TU2", "always seulement", _mut(js, '${odd ? "seulement " : ""}', "seulement ")
     yield "TU3", "no tip", _mut(js, "vérifiez qu'elle existe toujours</span>${tipTxt(absenteText(ABS.session))}`", "vérifiez qu'elle existe toujours</span>`")
@@ -337,13 +333,13 @@ def mutants(js: str):
                                         "    if (false) {\n      F.lieuTxt = `Ma ville")
     yield "TU7", "for everyone", _mut(js, '(isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml', "JURY_REO + grHtml")
     yield "TU7", "a promise", _mut(js, "contactez-la directement.</p></div>`;", "contactez-la directement : vos chances sont réelles.</p></div>`;")
-    yield "TU8", "ligne back", _mut(js, "`candidats « ${esc(rpLabel(pv.libelle, ctx.serie))} »`", "`ligne « ${esc(rpLabel(pv.libelle, ctx.serie))} »`")
+    yield "TU8", "ligne back", _mut(js, "`candidats « ${esc(rpRowLabel(pv, ctx.serie))} »`", "`ligne « ${esc(rpRowLabel(pv, ctx.serie))} »`")
     yield "TU10", "rows dropped", js.replace("${name}${vmRowTag(v, d.voeux)}</td>", "${name}</td>")
     yield "TU10", "lone member tagged", _mut(js, "  if (n < 2) return \"\";\n", "")
     yield "TU10", "name unescaped", _mut(js, "Sous-vœu de «&nbsp;${esc(v.voeu_multiple.nom)}", "Sous-vœu de «&nbsp;${v.voeu_multiple.nom}")
     yield "TU10", "grey again", _mut(js, '(sure === 0 ? `, <strong class="vx-nosolid">dont 0 solide</strong>` : ', "(false ? '' : ")
-    yield "TU11", "pair label everywhere", _mut(js, '["fiche", "rapport_bac", "route"].includes(d.source) ? "Votre bac général" : k', "k")
-    yield "TU11", "fiche only", _mut(js, '["fiche", "rapport_bac", "route"].includes(d.source) ? "Votre bac général" : k', '["fiche"].includes(d.source) ? "Votre bac général" : k')
+    yield "TU11", "pair label everywhere", _mut(js, '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : k', "k")
+    yield "TU11", "fiche only", _mut(js, '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : k', '["fiche"].includes(d.source) ? "Votre bac général" : k')
     yield "TU8", "method unfolded", _mut(js, '<details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary><p>', "")
 
 

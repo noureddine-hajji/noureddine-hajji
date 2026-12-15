@@ -280,6 +280,12 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   never « Autres »; else the route's published rate), every zone route takes `voie` (`VO.valid`), no measured stability; Compléter's
   `LOIN_KM` 150 and far suggestions behind « Voir quand même »; adults: the IFSI page's resumption sentence, VAE / CPF card in the
   help page's words, apprenticeship offers on « Je me réoriente ».
+  Third pass (78.2, owner « Lancer lots C et D », 2026-12-14; red team `redteam_audit8c.py`): D1 the profile figure on every page is
+  the rate the zone reads (`zoneRatePick` = journey.stage2's chain: own line >= 20 recoupée, fiche, report's route total >= 20, then
+  the official rate for bac général / the route's estimate for techno-pro; reverses 2026-12-11's « Autres » before the route);
+  D2 a bac général share under MIN_GENERAL_SHARE with candidates classés = « rare » (indéterminé), never « non ouvert »; D3
+  « Prévision » hidden once its campaign is over (`prevision.passee`); D4 outside terminale the PUBLISHED share of proposals leads
+  (`reoShare`), the estimate second. D5 REFUSED (owner: « je souhaite maintenir la robustesse »): Robustesse 2035 stays in L'essentiel.
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).
@@ -304,11 +310,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
     the older rate marked « ancien calcul », rule « Fees someone else pays » above).
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
-- **Awaiting the owner's decision (each reverses or amends an earlier choice):** Robustesse 2035 out of the admission flow or cut
-  to three levels (28 November, 2 December; kept as it is for A1 and A2); the three cards decided 2026-12-15 (owner follows the
-  recommendation): travel costs and immersion KEPT; the Céreq card (national, by highest diploma) is FOLDED under its title when
-  the formation publishes its own insertion figures (`ownInsertion`: an Inserjeunes rate, InserSup masters, a BUT), open
-  otherwise (red team Céreq C7). Decided 2026-12-15: EVERY date useful to a student stays shown on the formation page
-  (open days on site and online, webinars, the concours's sessions, dates read on the establishment's site marked « à
-  vérifier »): no « Onisep-confirmed only » default; « Après le 1er juin » stays shown (not hidden until May).
+- **Decided:** Robustesse 2035 stays where it is, five levels, in L'essentiel too (owner, 2026-12-14). The three cards (owner,
+  2026-12-15, follows the recommendation): travel costs and immersion KEPT; the Céreq card (national, by highest diploma) is FOLDED
+  under its title when the formation publishes its own insertion figures (`ownInsertion`: an Inserjeunes rate, InserSup masters, a
+  BUT), open otherwise (red team Céreq C7). EVERY date useful to a student stays shown on the formation page (open days on site and
+  online, webinars, the concours's sessions, dates read on the establishment's site marked « à vérifier »): no « Onisep-confirmed
+  only » default; « Après le 1er juin » stays shown (not hidden until May).
 - **History:** sprint 9 removed (2026-11-02); C-AIOE not computed (needs a validated positive AIOE scale).

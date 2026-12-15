@@ -97,13 +97,15 @@ def ad1(c: Ctx):
         bad.append("in terminale the cards are not folded where they were")
     b = {"session": "2025", "candidats": 4836, "propositions": 783, "taux_proposition": 16.2, "taux_proposition_tous": 22.0,
          "acces_estime": 19.6, "plafonne": False}
-    o = node(c.js, ("REO_METHOD", "REO_NO_ZONE", "reoWhy", "reoParts", "reoCell", "reoCard"), "process.stdout.write(JSON.stringify(reoCard(D)));", b)
+    o = node(c.js, ("REO_METHOD", "REO_NO_ZONE", "reoWhy", "reoShare", "reoParts", "reoCell", "reoCard"), "process.stdout.write(JSON.stringify(reoCard(D)));", b)
     if o is None:
         return True, "skipped (node not installed)"
     t = re.sub(r"<[^>]+>", " ", o)
-    lead, calc = t.find("Accès estimé hors terminale"), t.find("Calculé à partir des effectifs publiés")
-    if lead < 0 or calc < 0 or lead > calc or "19,6" not in t[lead:calc]:
-        bad.append("the card does not lead with the estimate, its counts under it")
+    lead, calc = t.find("Propositions reçues hors terminale"), t.find("Calculé à partir des effectifs publiés")
+    # audit 8 third pass (owner, D4): the published share leads (783 / 4836 = 16,2 %), the estimate second
+    if lead < 0 or calc < 0 or lead > calc or "16,2" not in t[lead:calc] or "19,6" not in t[lead:calc] \
+            or t.find("16,2", lead) > t.find("19,6", lead):
+        bad.append("the card does not lead with the published share, then the estimate, its counts under it")
     # audit 7 round 6 (Sarah): the tile opens the card itself (the open days' cards come first in the tab)
     if "son calcul dans l'onglet « Y entrer »" not in top(c.js, "accesTile") or 'data-goto-card="reo-card"' not in top(c.js, "accesTile") \
             or 'id="reo-card"' not in top(c.js, "reoCard"):
@@ -381,8 +383,9 @@ def ad7(c: Ctx):
 # ------------------------------------------------------------------ AD8
 MUTANTS = [
     ("js", "AD1", "the estimate after « Selon votre bac »", "  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : \"\"}\n  ${doubletteCard(", "  ${doubletteCard("),
-    ("js", "AD1", "the counts back before the estimate", '<div class="pr-lead"><span class="sum-label">Accès estimé hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>',
-     '<p class="small">Calculé à partir des effectifs publiés</p><div class="pr-lead"><span class="sum-label">Accès estimé hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>'),
+    ("js", "AD1", "the estimate leads again (D4)", "return { v: reoShare(b), src:", "return { v: b.acces_estime != null ? pct1(b.acces_estime) : reoShare(b), src:"),
+    ("js", "AD1", "the counts back before the estimate", '<div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>',
+     '<p class="small">Calculé à partir des effectifs publiés</p><div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>'),
     ("py", "AD2", "an apprenticeship-free map read as absent", "AND NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?)",
      "AND NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ? - 1)"),
     ("py", "AD2", "no map = absent", "    if session is None:\n        return None\n", "    if session is None:\n        return False\n"),

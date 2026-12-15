@@ -10,7 +10,7 @@ screens on a phone); and the page was the one under the readability bar.
   RP1 the card's figure (Python): the map layer's `reo` detail of every latest-campaign SIES formation = the reorientation red
       team's independent SQL reading (candidates and proposals outside terminale, the estimate, its cap); a detail key on both
       sides (carte.DETAIL_KEYS = app.js CARTE_DETAIL_KEYS); the card keys are list keys
-  RP2 the card (Node): outside terminale the card shows « Accès estimé hors terminale » through reoCell (the same cell as the
+  RP2 the card (Node): outside terminale the card shows « Propositions reçues hors terminale » through reoCell (the same cell as the
       page and Mes vœux), never the rates per bac, the most represented line or « Indiquez votre profil »; « chargement… » before
       the details, the reason when there is no estimate, escaped; in terminale the card is unchanged; the page reads the status
   RP3 the adults' services (Python): every link is an official page READ by the suptracker-aides workflow (fetch_log status 200,
@@ -178,7 +178,7 @@ def card_prog(js: str) -> str:
     sec = js[js.index('// ---- Sprint "Carte"'):js.index("// ---- lot 2 (Claude design guidelines)")]
     extra = js[js.index("function voeuButton(cod, primary) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
         + js[js.index("function dblParts(v) {"):js.index("\nfunction vxVoieCell(")]
-    reo = "\n".join(LA.defn(js, n) for n in ("reoWhy", "reoParts", "reoCell"))
+    reo = "\n".join(LA.defn(js, n) for n in ("reoWhy", "reoShare", "reoParts", "reoCell"))
     return VI.base_defs(js) + "\n" + extra + "\n" + reo + "\n" + sec + CARD_PROG
 
 
@@ -194,13 +194,15 @@ def rp2(c: Ctx):
     txt = {k: re.sub(r"<[^>]+>", " ", h) for k, h in o.items()}
     for k in ("reo", "capped", "few", "none"):
         h = o[k]
-        if "Accès estimé hors terminale" not in h or 'class="cbacs"' in h or "Indiquez votre profil" in h or 'class="cmajo' in h:
+        if "Propositions reçues hors terminale" not in h or 'class="cbacs"' in h or "Indiquez votre profil" in h or 'class="cmajo' in h:
             bad.append((k, "estimate missing, or bac rates / majo / profile prompt shown"))
         if re.search(r"<(?:img|b|i|u)>|<img ", h):
             bad.append((k, "unescaped"))
-    if "51,4 %" not in txt["reo"] or "estimation" not in txt["reo"] or ("candidats hors terminale qui ont reçu une proposition : 23 propositions pour 47 candidats" not in txt["reo"]):   # audit 8 (second pass)
+    # audit 8 third pass (owner, D4): the published share first (23 / 47 = 48,9 %), then the labelled estimate
+    if "48,9 %" not in txt["reo"] or "accès estimé : 51,4 %" not in txt["reo"] or "estimation" not in txt["reo"] \
+            or "23 propositions pour 47 candidats hors terminale" not in txt["reo"] or txt["reo"].find("48,9 %") > txt["reo"].find("51,4 %"):
         bad.append("the estimate, its label or its counts")
-    if "plafonnée à 100 %" not in txt["capped"]:
+    if "(plafonné à 100 %)" not in txt["capped"]:
         bad.append("the cap is not said")
     if "moins de 20 candidats hors terminale (7)" not in txt["few"] or "pas de chiffres" not in txt["none"]:
         bad.append("no reason when there is no estimate")
@@ -211,9 +213,9 @@ def rp2(c: Ctx):
         bad.append("a failed details load keeps « chargement »")
     if "if (f.reo === undefined) f.reo = false;" not in c.js:
         bad.append("the details failure path does not clear the estimate's loading line")
-    if "Accès estimé hors terminale" in o["term"] or 'class="cbacs"' not in o["term"] or "Indiquez votre profil" not in o["term"]:
+    if "Propositions reçues hors terminale" in o["term"] or 'class="cbacs"' not in o["term"] or "Indiquez votre profil" not in o["term"]:
         bad.append("the terminale card changed")
-    if "Accès estimé hors terminale" in o["offer"]:
+    if "Propositions reçues hors terminale" in o["offer"]:
         bad.append("an apprenticeship offer listed apart got the estimate")
     if not re.search(r"const ctx = \{[^\n]*reo: isReo\(store\.get\(\"profile\", null\)\)", c.js):
         bad.append("the search page does not read the status")
@@ -488,12 +490,12 @@ JS_MUTANTS = [
      "reoParts(f.reo && { ...f.reo, acces_estime: f.taux_acces_ens, taux_acces_ens: f.taux_acces_ens })"),
     ("bac rates kept outside terminale", '${reo ? "" : `${carteBacs(f)}${carteMajo(f)}`}', "${carteBacs(f)}${carteMajo(f)}"),
     ("profile prompt kept outside terminale", "  if (ctx.reo) {\n    if (f.reo === undefined)", "  if (false) {\n    if (f.reo === undefined)"),
-    ("no loading line", "if (f.reo === undefined) return { k: \"Accès estimé hors terminale\", v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };",
-     "if (f.reo === undefined) return { k: \"Accès estimé hors terminale\", v: '<span class=\"muted\">…</span>', src: \"\", wait: true };"),
+    ("no loading line", "if (f.reo === undefined) return { k: \"Propositions reçues hors terminale\", v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };",
+     "if (f.reo === undefined) return { k: \"Propositions reçues hors terminale\", v: '<span class=\"muted\">…</span>', src: \"\", wait: true };"),
     ("status not read", 'reo: isReo(store.get("profile", null)), fold: narrow(),', "reo: false, fold: narrow(),"),
     ("loading forever when the details fail", " if (f.reo === undefined) f.reo = false; });", " });"),
-    ("a failed load shown as loading", "    if (f.reo === false) return { k: \"Accès estimé hors terminale\", v: \"—\"",
-     "    if (f.reo === 1) return { k: \"Accès estimé hors terminale\", v: \"—\""),
+    ("a failed load shown as loading", "    if (f.reo === false) return { k: \"Propositions reçues hors terminale\", v: \"—\"",
+     "    if (f.reo === 1) return { k: \"Propositions reçues hors terminale\", v: \"—\""),
     ("detail key missing in the page", 'const CARTE_DETAIL_KEYS = ["bacs", "majo", "offres_app", "fiche", "reo", "precision"];',
      'const CARTE_DETAIL_KEYS = ["bacs", "majo", "offres_app", "fiche", "precision"];'),
     ("hero line dropped", "${homeCta()}${homeReo()}</section>", "${homeCta()}</section>"),

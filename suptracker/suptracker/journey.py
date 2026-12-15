@@ -994,9 +994,16 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         # reserved to bac techno by regulation). Not for techno / pro students: a licence de droit
         # with 3 % of bac techno admits is open to them; it is flagged rare, and its estimated access
         # and the mention position say how it stands.
+        # audit 8 third pass (owner, 2026-12-14, D2): « rare, never closed » for a bac général too when the formation's own
+        # published figure for the profile (taux_zone_source) shows bac général candidates classés assez haut: no zone
+        # (indéterminé), flagged rare; without one it stays « non ouvert » (CPGE ECT)
+        rare_bg = False
         if (serie == "bg" and eligible is not False and pct_serie is not None
                 and pct_serie < MIN_GENERAL_SHARE):
-            eligible = False
+            if pr and (pr.get("taux") or 0) > 0:
+                rare_bg = True
+            else:
+                eligible = False
         x.update({
             "open_to_general": eligible, "open_to_serie": eligible, "serie": serie,
             "cdf": cdf, "cdf_ci": [lo, hi], "exact_share": (x["k_exact"] / n) if n else None,
@@ -1018,10 +1025,11 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "limited_comparability": bool(x["neobac"]) and (pct_serie or 0) < 0.5,
             "home_academie": bool(academie) and x["academie"] == academie,
             "non_selective": x["select_form"] == "formation non sélective",
-            **(classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone) if eligible is not False
-               else {"zone": "non_ouvert", "uncertain": False}),
+            **({"zone": "non_ouvert", "uncertain": False} if eligible is False
+               else {"zone": "indetermine", "uncertain": True} if rare_bg
+               else classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone)),
             "rate_fragile": serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES,
-            "rare_for_serie": serie != "bg" and pct_serie is not None and pct_serie < MIN_GENERAL_SHARE,
+            "rare_for_serie": rare_bg or (serie != "bg" and pct_serie is not None and pct_serie < MIN_GENERAL_SHARE),
             # PR T4 (owner, 2026-12-02): the ministry published NO proposal to the route's candidates in the latest campaign: the
             # estimated access is 0 by construction; the page prints the published counts and « rare », never « 0 % » or « fermé »
             "zero_publie": ({"candidats": int(x["serie_candidates"]), "session": latest}
@@ -1031,7 +1039,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             # counts (all-series admits up to the band, in the band, with a known mention), each campaign's bounds of the
             # series reading for the band and for the band below, and the two rules that do not depend on the average
             "lec": {"n": n, "kt": k_top, "kb": k_band, "s": camps,
-                    "ferme": eligible is False, "fragile": serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES},
+                    "ferme": eligible is False, "rare": rare_bg,
+                    "fragile": rare_bg or (serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES)},
         })
         x.pop("s_sum")
         lo_u = lo_zone

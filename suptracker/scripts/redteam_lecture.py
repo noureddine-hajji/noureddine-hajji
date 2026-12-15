@@ -248,8 +248,11 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             continue
                         p = J.series_cdf_bounds(serie, prev, x[4]) if prev else (0, 0)
                         s.append([b[0], b[1], None if p is None else p[0], None if p is None else p[1], x[4][f"acc_{serie}"]])
-                    want = {"n": n, "kt": kt, "kb": kb, "s": s, "ferme": f["zone"] == "non_ouvert",
-                            "fragile": bool(f.get("rate_fragile"))}
+                    # audit 8 third pass (D2): a bac général share under MIN_GENERAL_SHARE with candidates classés is « rare »
+                    # (rare_for_serie on a bac général row), fragile too, never « non ouvert »
+                    rare = serie == "bg" and bool(f.get("rare_for_serie"))
+                    want = {"n": n, "kt": kt, "kb": kb, "s": s, "ferme": f["zone"] == "non_ouvert", "rare": rare,
+                            "fragile": bool(f.get("rate_fragile")) or rare}
                     if jsonable(L) != jsonable(want):
                         bad.append((tk, serie, band, f["cod_aff_form"], L, want))
                     elif not (0 <= kb <= kt <= n) or any(not (0 <= a <= b_ <= g) for a, b_, *_, g in s) \

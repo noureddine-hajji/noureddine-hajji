@@ -8013,6 +8013,17 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   next aids run); outside terminale the formation page names the VAE and the CPF in the help page's own words; « Je me réoriente »
   shows each formation's apprenticeship offer and its button (`reorientation.listing` « app »). (5) The apprentice pay summary
   quotes the 18-20 AND the « 26 ans et plus » columns to an adult. Red team `redteam_audit8b.py` (AB1-AB9).
+- **Third pass, lots C and D (78.2 on the same grid; owner « Lancer lots C et D »).** (D1) The profile figure on every page is
+  the rate the zone reads (`zoneRatePick`, the page twin of `journey.stage2`'s chain): the student's own line from 20 confirmed
+  candidates and cross-checked, else the bac's published rate on the Parcoursup fiche, else the report's total for the bac from
+  20, else the formation's official rate (bac général, named « Taux d'accès officiel ») or the route's estimate (techno / pro,
+  labelled). The « Autres » line and weaker lines stay in the formation page's report detail. (D2) A bac général share under
+  `MIN_GENERAL_SHARE` with candidates classés reads « rare » (no zone), never « non ouvert ». (D3) « Prévision » is hidden once
+  its campaign is over (`prevision.passee`). (D4) Outside terminale the published share of proposals leads (« Propositions reçues
+  hors terminale », `reoShare`), the estimated access second. Lot C: a loading badge while zones arrive, series written in
+  full, « tous bacs » named, « Compléter ma liste » folded, plain source names on the sources page, wrapping of long project
+  names. Robustesse 2035 stays in L'essentiel (owner: « je souhaite maintenir la robustesse »). Red team
+  `redteam_audit8c.py` (AC1-AC7).
 
 ## The rates a fiche prints, read for 2027 (owner, 15 December 2026)
 

@@ -249,7 +249,7 @@ def ab1(c: Ctx):
         bad.append("the page does not send the route key with its zones")
     out = node(js, ("esc", "ZONE_BAC_NOM", "zonePublie", "zonePublieTxt"), """[zonePublie({ source: "voie" }), zonePublieTxt({ source: "voie", session: 2025 }, "bt"),
       zonePublieTxt({ source: "voie", session: 2025 }, "bp"), zonePublie({ source: "autres" })]""")
-    if out != [True, "la ligne de votre série dans le rapport public 2025", "la ligne de votre spécialité dans le rapport public 2025", False]:
+    if out != [True, "le chiffre de votre série dans le rapport public 2025", "le chiffre de votre spécialité dans le rapport public 2025", False]:
         bad.append(("page names", out))
     # crafted reports: every guard of the reader, on rows built here (real or synthetic data alike)
     import duckdb
@@ -345,7 +345,7 @@ def mutants(c: Ctx):
     yield "AB1", "rate rounded", dict(journey=_mut(jr, 'out[cod] = {"taux": round(100.0 * pos / conf, 6), "source": "voie"', 'out[cod] = {"taux": round(100.0 * pos / conf), "source": "voie"'))
     yield "AB1", "page sends no key to the map", dict(js=_mut(js, "const vq = ok ? voieParam(P) : \"\";", "const vq = \"\";"))
     yield "AB1", "Plan B without the key", dict(js=_mut(js, 'else if (voieParam(prof)) qs.set("voie"', 'else if (false) qs.set("voie"'))
-    yield "AB1", "row named as the route", dict(js=_mut(js, 'if (s.source === "voie") return `la ligne de votre', 'if (false) return `la ligne de votre'))
+    yield "AB1", "row named as the route", dict(js=_mut(js, 'if (s.source === "voie") return `le chiffre de votre', 'if (false) return `le chiffre de votre'))
     yield "AB1", "not published", dict(js=_mut(js, '|| s.source === "rapport_bac" || s.source === "voie");', '|| s.source === "rapport_bac");'))
     yield "AB3", "far shown first", dict(js=_mut(js, "const [first, ...others] = proches;", "const [first, ...others] = g.formations;"))
     yield "AB3", "far dropped", dict(js=_mut(js, "${table(loin)}", ""))
