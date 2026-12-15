@@ -1914,7 +1914,7 @@ def embauches_simple() -> str:
     j, r = v["jeunes"], v["jeunes_moins_30_49"]
     sens = lambda x: -1 if x <= -VAL_LIEN else 1 if x >= VAL_LIEN else 0  # noqa: E731
     so, sl = sens(j["oit"]), sens(j["lift"])
-    debut = (f"Nous avons comparé la mesure de l'IA de l'Organisation internationale du travail aux embauches de jeunes en "
+    debut = (f"<strong>Sur les embauches récentes.</strong> Nous avons comparé la mesure de l'IA de l'Organisation internationale du travail aux embauches de jeunes en "
              f"contrat à durée indéterminée, de {_mois(v['reference'])} à {_mois(v['mois'])}.")
     if so == sl == -1:
         meme_age = abs(r["oit"]) < VAL_AGE and abs(r["lift"]) < VAL_AGE
@@ -1943,9 +1943,10 @@ def passe_simple() -> str:
         verdict = "Ils sont réussis, sur des données déjà connues : il faudra le confirmer sur de nouvelles années."
     else:
         verdict = "Les résultats sont partagés : elle n'a pas encore prouvé qu'elle fait mieux que les prévisions publiques."
-    return (f"<li>Nous avons fait {nb(n)} tests sur des années passées avec la partie « embauches » de cette nouvelle méthode : "
-            f"aurait-elle annoncé les métiers qui ont ensuite recruté ? {verdict} Le niveau affiché aujourd'hui n'a pas été "
-            "testé ainsi, et la partie sur l'IA ne peut pas l'être : les IA qui écrivent des textes sont trop récentes.</li>")
+    return (f"<li><strong>Sur le passé.</strong> Nous préparons aussi une meilleure mesure des embauches prévues. Nous l'avons "
+            f"testée {nb(n)} fois sur des années passées : aurait-elle annoncé les métiers qui ont ensuite recruté ? {verdict} "
+            "Ces tests ne portaient pas sur le niveau affiché. La question sur l'IA ne peut pas être testée ainsi : les IA qui "
+            "écrivent des textes sont trop récentes.</li>")
 
 
 def stabilite_simple() -> str:
@@ -1975,11 +1976,11 @@ def nouvelle_simple() -> str:
     if not porte:
         return ""
     if porte.get("franchie"):
-        return ("<li>Une nouvelle méthode, plus complète, a passé ses tests. Elle part de l'emploi et des salaires observés "
+        return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, a passé ses tests. Elle part de l'emploi et des salaires observés "
                 "des diplômés de chaque formation.</li>")
-    return ("<li>Une nouvelle méthode, plus complète, est en préparation. Elle part de l'emploi et des salaires observés des "
-            "diplômés de chaque formation. Elle n'est pas encore affichée : son classement change aussi trop quand on "
-            "modifie un peu ses réglages. Elle ne sera montrée que si elle tient sur des chiffres nouveaux.</li>")
+    return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, part de l'emploi et des salaires observés "
+            "des diplômés de chaque formation. Il n'est pas encore affiché : lui aussi change trop quand on modifie un peu ses "
+            "réglages. Il ne sera montré que s'il tient sur des chiffres nouveaux.</li>")
 
 
 def page() -> str:
@@ -1996,23 +1997,30 @@ def page() -> str:
     fiab = stabilite_simple()
     verifs = embauches_simple() + passe_simple() + nouvelle_simple()
     return f"""<h1>Comment on calcule la robustesse 2035</h1>
-<p><strong>La réponse courte.</strong> « Plus exposée » veut dire que les métiers de la formation posent un peu plus de
-questions que la moyenne. Ce n'est pas une raison d'abandonner une formation qui vous plaît.</p>
 <p><strong>En bref.</strong> La robustesse 2035 regarde les métiers auxquels mène une formation. Elle pose deux questions :
 l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce travail ? Y aura-t-il des embauches d'ici 2035 ?</p>
 <p>Le niveau est une place dans un classement national, entre toutes les formations de Parcoursup. C'est une estimation, pas une
-note sur vous, ni une chance d'admission, ni une promesse d'emploi. Il ne juge ni l'établissement ni l'emploi de ses anciens
-élèves : pour cela, regardez sur la page de la formation l'encadré sur l'insertion, quand il existe.</p>
+note sur vous, ni une chance d'admission, ni une promesse d'emploi.</p>
+<h2>À retenir</h2>
+<ul>
+<li>« Plus exposée » veut dire que les métiers de la formation posent un peu plus de questions que la moyenne. Ce n'est pas une
+raison d'abandonner une formation qui vous plaît.</li>
+<li><strong>Le niveau peut bouger d'un cran selon la façon de calculer. Ne choisissez jamais entre deux formations à un seul
+niveau d'écart.</strong></li>
+<li>« Très robuste » n'est pas non plus une promesse d'emploi.</li>
+<li>Le niveau ne juge ni l'établissement ni ce que deviennent ses anciens élèves. Pour cela, regardez sur la page de la formation
+les chiffres d'emploi de ses diplômés, quand ils sont publiés.</li>
+</ul>
 <h2>Votre vœu est « Plus exposée » ou « Très exposée » : que faire ?</h2>
 <ul>
-<li><strong>Ce que cela veut dire :</strong> l'IA pourrait faire beaucoup de tâches de ses métiers, il y aurait moins de postes
-à pourvoir, ou ses métiers sont peu variés.</li>
-<li><strong>Ce que cela ne veut pas dire :</strong> le métier ne va pas disparaître, et la formation n'est pas moins bonne. Il y
-a toujours environ {e1} de formations « très exposées », même quand l'emploi va bien.</li>
+<li><strong>Ce que cela veut dire :</strong> l'IA pourrait faire beaucoup de tâches de ses métiers, il y aurait moins
+d'embauches, ou ses métiers sont peu variés.</li>
+<li><strong>Ce que cela ne veut pas dire :</strong> cela ne veut pas dire que le métier va disparaître, ni que la formation est
+moins bonne. Il y a toujours environ {e1} de formations « très exposées », même quand l'emploi va bien.</li>
 <li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Est-ce ceux que vous visez ? Une
-formation proche mène-t-elle à d'autres métiers ? Les deux premières réponses sont sur la page de la formation, dans la carte
-« Robustesse 2035 » et la liste de ses métiers. Pour la troisième, cherchez des formations du même domaine dans la recherche du
-site, puis ouvrez leur carte.</li>
+formation proche mène-t-elle à d'autres métiers ? Les deux premières réponses sont sur la page de la formation, dans l'encadré
+« Robustesse 2035 » et la liste de ses métiers. Pour la troisième, tapez le domaine dans la recherche du site, par exemple
+« informatique », et ouvrez d'autres formations.</li>
 <li>Si la formation vous plaît, gardez-la dans vos vœux. Vous pouvez dire : « Ce niveau me pose une question sur mes futurs
 métiers, pas sur ma formation. » Parlez-en à votre professeur principal ou à un psychologue de l'Éducation nationale.</li>
 </ul>
@@ -2024,22 +2032,25 @@ elle est classée « Plus exposée ». Si vous visez justement le troisième mé
 <ul>
 <li><strong>Pour un métier :</strong> on combine les deux questions, l'IA un peu plus que les embauches.</li>
 <li><strong>Pour une formation :</strong> on part de ses métiers, puis on regarde s'ils sont variés. On les range dans dix grands
-groupes, par exemple les techniciens, les employés de bureau, les ouvriers qualifiés ou les métiers de la vente. Une formation
-dont les métiers se répartissent sur plusieurs groupes dépend moins d'un seul.</li>
+groupes, par exemple les techniciens, les employés de bureau, les ouvriers qualifiés ou les métiers de la vente. Si un groupe
+embauche moins, une formation qui mène à plusieurs groupes garde d'autres portes ouvertes.</li>
 <li><strong>Cinq niveaux :</strong> très robuste ({e1} des formations), robuste ({e2}), dans la moyenne ({e3}), plus exposée
 ({e2}) et très exposée ({e1}). La page d'un métier utilise les mêmes parts, en comparant ce métier aux autres métiers.</li>
-<li><strong>Trois avenirs :</strong> on fait le calcul avec l'avenir que prévoient les sources, puis avec une IA qui progresse
-plus vite, puis avec un passage rapide à une économie moins polluante. Si le niveau change, la page donne les deux, par exemple
-« entre robuste et dans la moyenne ».</li>
+<li><strong>Trois avenirs :</strong> l'avenir que prévoient les sources, un avenir où l'IA progresse plus vite, et un avenir où
+la lutte contre la pollution change vite l'économie. Ce dernier ajoute des embauches dans certains métiers et en retire dans
+d'autres. Si ces
+avenirs ne donnent pas le même niveau, la page donne les deux plus éloignés, par exemple « entre robuste et dans la moyenne ».</li>
 </ul>
 <h2>À quel point c'est fiable</h2>
 <ul>
 {fiab}
 <li>Nous l'affichons quand même parce qu'il aide à poser des questions sur les métiers visés. Il rassemble des prévisions
 publiques que peu de familles ont le temps de lire. Lisez-le comme un ordre de grandeur, pas pour décider à votre place.</li>
-<li>La confiance (« haute », « moyenne » ou « réduite ») dit si nous avions toutes les informations sur ses métiers. Elle ne dit
-pas que le niveau ne bougera pas. Si elle est trop basse, la page écrit « données insuffisantes » et ne donne aucun niveau.</li>
-<li>Pour une licence, le niveau suppose que vous poursuivrez en master, qui est sélectif.</li>
+<li>À côté du niveau, la confiance (« haute », « moyenne » ou « réduite ») dit si nous avions toutes les informations sur ses
+métiers. Elle ne dit pas que le niveau ne bougera pas. Avec une confiance « réduite », regardez surtout la liste des métiers.
+Si elle est trop basse, la page écrit « données insuffisantes » et ne donne aucun niveau.</li>
+<li>Pour une licence, le niveau regarde les métiers des masters de la même université : il suppose une poursuite en master, qui
+est sélectif. Si vous ne visez pas de master, regardez plutôt la liste des métiers.</li>
 <li>Le classement est national : il ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
 change vite : un niveau peut bouger d'une année à l'autre.</li>
 </ul>
@@ -2051,16 +2062,17 @@ diplôme. À défaut, ceux de sa fiche officielle de diplôme.</li>
 d'étudiants compte plus. Sans master décrit, on garde les métiers de la licence.</li>
 <li>Prépa et formations sans fiche : les métiers dont les études commencent souvent par ce type de formation. Ce lien est moins
 sûr, et la confiance baisse.</li>
-<li>Pour les autres formations, chaque métier de la fiche compte autant, quel que soit le nombre de diplômés qui y vont.</li>
+<li>Sauf pour la licence, chaque métier de la liste compte autant, quel que soit le nombre de diplômés qui y vont.</li>
 </ul>
 </details>
 <details><summary>D'où viennent les chiffres ?</summary>
 <ul>
 <li>L'IA : l'Organisation internationale du travail, une agence de l'ONU, dit quelles tâches de chaque métier l'IA pourrait
-faire. On regarde aussi une étude publiée par une entreprise d'IA, faite sur des conversations anonymes avec son assistant :
-les gens s'y font-ils aider, ou lui confient-ils toute la tâche ? Rien ne vient des personnes qui utilisent ce site.</li>
-<li>Les postes à pourvoir : les prévisions d'une agence de l'Union européenne, par grands groupes de métiers et jusqu'en 2035.
-Et l'étude « Les métiers en 2030 » de l'État, qui s'arrête en 2030.</li>
+faire. On regarde aussi l'Anthropic Economic Index, publié par l'entreprise d'IA Anthropic. Il lit des conversations anonymes
+avec son assistant : les gens s'y font-ils aider, ou lui confient-ils toute la tâche ? Rien ne vient des personnes qui utilisent
+ce site.</li>
+<li>Les embauches prévues : les prévisions d'une agence de l'Union européenne, par grands groupes de métiers, vont jusqu'en
+2035. L'étude « Les métiers en 2030 » de l'État, plus détaillée, s'arrête en 2030.</li>
 <li>Les recrutements difficiles, relevés par France Travail : plus les employeurs peinent à recruter, plus le métier est jugé
 recherché.</li>
 <li>Quand une information manque, le calcul se fait avec les autres et la confiance baisse. Un métier sans niveau ne compte pas
@@ -2068,10 +2080,12 @@ dans la moyenne de ses formations, mais il compte pour leur variété.</li>
 </ul>
 </details>
 <details><summary>Et le « Détail du calcul » d'une formation ?</summary>
-<p>Ce n'est pas lui qui donne le niveau. Il sert à comparer des formations de la même filière. Il ajoute ce qu'on sait faire et qui
+<p>Sur la page d'une formation, le volet « Détail du calcul » montre un score sur 100. Ce n'est pas lui qui donne le niveau. Il
+sert à comparer des formations de la même filière. Il ajoute ce qu'on sait faire et qui
 sert dans d'autres métiers et, pour une licence, l'emploi stable des diplômés de master {INS.SERVED_HORIZON} mois après.</p>
 </details>
 <details><summary>Ce que nous avons vérifié</summary>
+<p>En résumé : rien n'est encore prouvé, et nous continuons à vérifier.</p>
 <ul>
 {verifs}
 </ul>
@@ -2083,7 +2097,7 @@ sert dans d'autres métiers et, pour une licence, l'emploi stable des diplômés
 <li>Dans le « Détail du calcul » : les métiers visés comptent pour {pc(RF.W_JOBS)}.
 L'emploi des diplômés, pour une licence seulement, compte pour {pc(RF.W_INS)}. La diversité des débouchés compte pour
 {pc(RF.W_DIV)}. Les compétences transférables comptent pour {pc(RF.W_COMP)} : ce qu'on sait faire et qui sert ailleurs. Quand
-une partie manque, les autres gardent les mêmes proportions entre elles.</li>
+une partie manque, on calcule avec les autres.</li>
 </ul>
 </details>
 <p class="muted small">Pour en parler avec quelqu'un, voyez <a href="/#/info/aide">Se faire aider</a>. Pour les spécialistes :
@@ -2109,8 +2123,8 @@ publiée par l'OIT. Elle tient compte de la part des usages où l'IA aide le tra
 Economic Index).</li>
 <li>La demande d'ici 2035 compte pour {pc(RJ.W_DEM / (RJ.W_IA + RJ.W_DEM))}. Elle réunit les postes à pourvoir selon le Cedefop
 ({pc(RJ.W_CED)}), selon « Les métiers en 2030 » ({pc(RJ.W_M2030)}) et les recrutements jugés difficiles en 2026 ({pc(RJ.W_BMO)}).</li>
-<li>Trois scénarios sont calculés : IA accélérée, central, transition bas-carbone. La page montre le score du milieu, avec
-l'écart entre le moins et le plus favorable.</li>
+<li>Trois scénarios sont calculés : IA accélérée, central, transition bas-carbone. La page d'un métier montre le niveau du
+scénario central, et l'autre niveau quand un scénario en donne un différent.</li>
 </ul>
 <h2>Pour une formation</h2>
 <ul>
@@ -2125,8 +2139,8 @@ baisse.</li>
 </ul>
 <h2>Ce que la page montre en premier</h2>
 <p>Les scores sont proches les uns des autres : un ou deux points d'écart ne veulent rien dire. La page montre donc d'abord un
-niveau, jamais le score. Pour un métier, c'est un repère en trois niveaux : parmi les {lo} les plus robustes, dans la moyenne, ou
-parmi les {lo} les moins robustes des métiers estimés.</p>
+niveau, jamais le score. Pour un métier, c'est aussi un niveau parmi cinq, avec les mêmes parts, parmi les métiers estimés.
+Le repère des {lo} les plus robustes et des {lo} les moins robustes reste dans « Détail du calcul ».</p>
 <p>Pour une formation, c'est un niveau parmi cinq. Il la situe parmi les formations Parcoursup notées sur les métiers visés et
 leur diversité.</p>
 <ul>

@@ -912,9 +912,11 @@ def rf10(c: Ctx):
     lvl = txt[k:txt.find("Cinq niveaux", k)] if k >= 0 else ""
     if not lvl or "emploi" in lvl or "Ce n'est pas lui qui donne le niveau" not in txt.replace("&#39;", "'"):
         bad.append("the page does not say the displayed level reads the outlets and their variety only")
-    for need in ("ni une promesse d'emploi", "pas une note sur vous", "ne veut pas dire « sans avenir »", "Se faire aider",
-                 "pas une raison de la retirer de vos vœux", "classement national, entre toutes les formations de Parcoursup",
-                 "Cet exemple est inventé"):
+    # audit rounds 3-4 (parent, lycéen, teacher): the one-level rule, no promise either way, keep a liked vœu
+    for need in ("ni une promesse d'emploi", "pas une note sur vous", "cela ne veut pas dire que le métier va disparaître",
+                 "Se faire aider", "gardez-la dans vos vœux", "classement national, entre toutes les formations de Parcoursup",
+                 "Cet exemple est inventé", "Ne choisissez jamais entre deux formations à un seul niveau d'écart",
+                 "« Très robuste » n'est pas non plus une promesse d'emploi"):
         if need not in txt.replace("&#39;", "'"):
             bad.append(f"the simple page does not say « {need} »")
     if 'href="/#/info/robustesse-technique"' not in html or 'href="/#/info/robustesse"' not in tech:
@@ -924,7 +926,7 @@ def rf10(c: Ctx):
     if t and t.get("non concluant") == sum(t.values()) and "rien ne prouve encore" not in txt.replace("&#39;", "'"):
         bad.append("the tests on the past are inconclusive but the page does not say the method is not proven")
     porte = ((M.V16.stored() or {}).get("classes") or {}).get("porte") or {}
-    if porte and not porte.get("franchie") and "n'est pas encore affichée" not in txt.replace("&#39;", "'"):
+    if porte and not porte.get("franchie") and "n'est pas encore affiché" not in txt.replace("&#39;", "'"):
         bad.append("the new method's gate is closed but the page does not say it is not shown")
     # the DISPLAYED method's own stability (diagnostics RM2, weights drawn around their values) is said, its count read from
     # the stored test (statistician, audit round 1: the page implied the live method was stable)
@@ -1217,13 +1219,14 @@ SOURCE_MUTANTS = [
     ("js", "comparator complement unescaped", '` · ${esc(v.complement)}` : ""}</div>`}</td>\n      ${zcol', '` · ${v.complement}` : ""}</div>`}</td>\n      ${zcol', "RF9"),
     ("js", "no comparator in Mes vœux", "${robVoeuxCard(d.voeux, (v) =>", "${(() => \"\")(d.voeux, (v) =>", "RF9"),
     ("methode", "a version missing from the changelog", '    ("2027.11-f", "9 décembre 2026",', '    ("2027.10b-f", "9 décembre 2026",', "RF10"),
-    ("methode", "a version number on the simple page", '<p class="muted small">Pour les spécialistes :',
-     '<p class="muted small">Version {RJ.MODEL_VERSION}. Pour les spécialistes :', "RF10"),
-    ("methode", "jargon on the simple page", "d'après l'Organisation internationale du travail.", "d'après l'OIT (ISCO-08).", "RF10"),
+    ("methode", "a version number on the simple page", '<p class="muted small">Pour en parler avec quelqu',
+     '<p class="muted small">Version {RJ.MODEL_VERSION}. Pour en parler avec quelqu', "RF10"),
+    ("methode", "jargon on the simple page", "l'Organisation internationale du travail, une agence de l'ONU,",
+     "l'OIT (ISCO-08), une agence de l'ONU,", "RF10"),
     ("methode", "no link to the technical page", 'href="/#/info/robustesse-technique"', 'href="/#/info/robustesse"', "RF10"),
     ("methode", "inconclusive tests said proven", 'if t.get("non concluant") == n:', 'if False:', "RF10"),
     ("methode", "closed gate not said", '    if porte.get("franchie"):', '    if True:', "RF10"),
-    ("methode", "the live method's instability hidden", '    if pt.get("reussi"):\n        return ("<li>Nous avons changé un peu les poids', '    if True:\n        return ("<li>Nous avons changé un peu les poids', "RF10"),
+    ("methode", "the live method's instability hidden", '    if pt.get("reussi"):\n        return ("<li>Si l\'on change un peu la part', '    if True:\n        return ("<li>Si l\'on change un peu la part', "RF10"),
     ("methode", "the instability count typed", '    bouge = round(10 * (1 - pt["meme_classe"]))', '    bouge = 1', "RF10"),
     ("methode", "a job weight typed", "la question sur l'IA compte pour {pc(wi)}", "la question sur l'IA compte pour 60 %", "RF10"),
     ("methode", "the displayed level's weights typed", "ses métiers comptent pour {pc(nat)}", "ses métiers comptent pour 60 %", "RF10"),
