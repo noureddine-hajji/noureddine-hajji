@@ -414,7 +414,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "la tension des familles de la fonction publique, lue dans les concours de la DGAFP (module 3.4)"),
                      ("43", "15 décembre 2026", "docs/robustesse/preenregistrement-v43.md",
                       "95057ca449cee7fa48fadc9f91499ac3903dcfc18e6526c1722a9d62316484da",
-                      "le critère du stock lu sur l'emploi lissé sur trois ans (module 3.4)"))
+                      "le critère du stock lu sur l'emploi lissé sur trois ans (module 3.4)"),
+                     ("44", "15 décembre 2026", "docs/robustesse/preenregistrement-v44.md",
+                      "732c04b18980e6b14aa6291154b6a315325380656d38cf6caa41fc4105b51f2c",
+                      "le critère du stock nourri par « Les métiers en 2022 », la prévision de la période testée (module 3.4)"))
 
 
 def _ordered(d: dict | None) -> list:
