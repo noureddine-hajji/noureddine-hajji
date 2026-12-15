@@ -649,6 +649,7 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
     raw = fold(q)
     interp: list[dict] = []
     notes: list[str] = []
+    place = None    # Codex (PR 237): a UAI or option-only query never reaches the place reading, yet the retry below reads it
     apprenti = bool(_APPRENTI.search(raw))
     if apprenti:
         notes.append(APPRENTICESHIP_NOTE)

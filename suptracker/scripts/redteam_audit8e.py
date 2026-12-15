@@ -147,6 +147,12 @@ def ae2(c: Ctx):
             bad.append("« BTS Saint-Etienne » lost its place")
         if S.search(k, "xyz grenoble", limit=5)["total"]:
             bad.append("« xyz grenoble » finds formations")
+        # Codex (PR 237): a query that never reads a place (a UAI, an option alone) still answers
+        for q in ("0750654D", "internat", "apprentissage"):
+            try:
+                S.search(k, q, limit=5)
+            except Exception as e:      # noqa: BLE001
+                bad.append(f"« {q} » raises {type(e).__name__}")
     finally:
         k.close()
     return not bad, "; ".join(bad) or "names read as names, towns kept, junk empty"
@@ -302,6 +308,7 @@ def mutants(c: Ctx):
     yield "AE1", "made-up pair in Mes vœux", {"js": m(js, "  const p = store.get(\"profile\", null);\n  const prof = vxProfile(p);", "  const p = store.get(\"profile\", { spe1: \"MATHS\", spe2: \"SES\" });\n  const prof = vxProfile(p);")}
     yield "AE2", "no retry", {"search": m(c.search, "if place and not ranked and places and place.split()[0] in NAME_STARTS:",
                                          "if False:")}
+    yield "AE2", "place unset before the retry", {"search": m(c.search, "    place = None    # Codex (PR 237)", "    # Codex (PR 237)")}
     yield "AE2", "saint as a place prefix", {"search": c.search.replace('"saint", ', "", 1)}
     yield "AE3", "town words kept", {"js": m(js, "!foldTxt(w).split(\" \").every((x) => gone.has(x))", "true")}
     yield "AE3", "search never moves", {"js": m(js, "kwTownMove(kw, q, lieux) : null;", "null : null;")}
