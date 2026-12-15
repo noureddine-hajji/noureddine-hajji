@@ -427,7 +427,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le test de stabilité jugé sur la lecture affichée, un stock qui combine les flux et la tendance"),
                      ("47", "15 décembre 2026", "docs/robustesse/preenregistrement-v47.md",
                       "ce1df34fc08c370ea56b26f57078a0e4af18b55da511e3a2405e3c1983abba8d",
-                      "un pont vers les familles de métiers ancré sur l'emploi publié de chaque famille"))
+                      "un pont vers les familles de métiers ancré sur l'emploi publié de chaque famille"),
+                     ("48", "15 décembre 2026", "docs/robustesse/preenregistrement-v48.md",
+                      "317551310200b30267c367b88915e295540173927df3a33a7a3a8a67e3cc2416",
+                      "la stabilité du chiffre d'emploi affiché sur la fiche formation"))
 
 
 def _ordered(d: dict | None) -> list:
