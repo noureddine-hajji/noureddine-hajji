@@ -1656,6 +1656,9 @@ des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les
     tc = c.get("t3_confirmatoire")
     if tc:
         out += t3_v26_html(tc, "confirmatoire")
+    t46 = st.get("t3_v46")
+    if t46:
+        out += t3_lecture_html(t46, "exploratoire")
     pt = c["porte"]
     if "classement" in pt:
         t3_txt = ("T3 confirmatoire réussi par le classement " + pt["classement"] if pt["classement"]
@@ -1687,6 +1690,22 @@ def t3_v26_html(t: dict, statut: str) -> str:
         out += "<p>La perturbation des poids ne change pas le classement B, qui n'a pas de poids.</p>"
     if statut == "exploratoire":
         out += "<p>Ce test est exploratoire : il ne peut pas ouvrir la porte.</p>"
+    return out
+
+
+def t3_lecture_html(t: dict, statut: str) -> str:
+    """v46 part 1: T3 judged on the reading shown to the student (one class, or « Entre X et Y »), classements A and B."""
+    def ligne(nom: str, x: dict) -> str:
+        return (f"<li>Classement {nom} : pour {pct(x['stables'])} des formations, la classe la plus probable reste dans ce qui "
+                f"est affiché ({pct(V16.T3_MEME)} demandés). Pour {fr(100 * x['deux_classes'], 1)} %, elle s'en éloigne de "
+                f"deux classes ou plus ({pct(V16.T3_DEUX)} au plus). Le test est "
+                f"<strong>{'réussi' if x['reussi'] else 'raté'}</strong>.</li>")
+    lb = (t.get("B") or {}).get("lecture")
+    out = (f"<p>Le même test jugé sur ce que lit l'élève (pré-enregistrement 46), {statut}. On affiche une classe seule quand elle "
+           f"est assez sûre, sinon « Entre X et Y ». Classe seule affichée pour {pct(t['lecture']['classe_seule'])} des "
+           f"formations dans le classement A.</p><ul>" + ligne("A", t["lecture"]) + (ligne("B", lb) if lb else "") + "</ul>")
+    if statut == "exploratoire":
+        out += "<p>Ce test a été écrit après avoir vu les résultats : il ne peut pas ouvrir la porte.</p>"
     return out
 
 

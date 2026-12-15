@@ -460,3 +460,10 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   exploratory. CONFIRMATORY = `confirmatoire_v45` on the first Dares year after 2024 (A1/A2/D1 on that year alone, D2 on 2016..a, seed
   2028), written once by `--confirmatoire` into `stock-criteres-v45-confirmatoire.json`. Method page `stock_criteres_html`. Red team
   SL10-SL13 (40 mutants in all).
+- **Pre-registration v46 (owner, 2026-12-15: « Figer le 46 »), two parts.** STOCK: `stock_v46` = exp(0.5 ln N39 + 0.5 ln NT)
+  (`combine_v46`, `V46_POIDS`), judged by v45's `_juge` unchanged (seed 2027, 5,000 domain draws); written ONCE by
+  `scripts/stock_v46_calcul.py` (`EMPREINTE_STOCK_V46`), which first finds v45's published reading of v39 on the same draws. A2 passes
+  by construction (bound (R_T39 upper + 1) / 2), said on the page. Measured: A1/A2/D1 met, D2 NOT (slope −0.41 point/year, interval
+  excludes 0): module 3.4 stays not accepted. Confirmatory `confirmatoire_v46` (seed 2028). Both confirmatory scripts read
+  `derniere_annee_dares()` first, never a year the file lacks (Codex; SL17). Page `stock_v46_html`; red team SL14-SL17.
+  T3: see the next item.

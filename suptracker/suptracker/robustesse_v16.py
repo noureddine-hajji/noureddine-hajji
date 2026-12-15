@@ -926,7 +926,8 @@ def stored(root: Path | None = None) -> dict:
     e = load(EDM_JSON, EMPREINTE_EDM) if EMPREINTE_EDM else None
     return {"profils": prof, "edm": e, "resultat": load(RESULTAT_JSON, None) if e else None,
             "previsions": {"visees": CONF, "empreinte": EMPREINTE_PREVISIONS} if EMPREINTE_PREVISIONS else None,
-            "classes": load(CLASSES_JSON, None) if prof else None, "t3_fautif": load(T3_FAUTIF_JSON, EMPREINTE_T3_FAUTIF)}
+            "classes": load(CLASSES_JSON, None) if prof else None, "t3_fautif": load(T3_FAUTIF_JSON, EMPREINTE_T3_FAUTIF),
+            "t3_v46": load(T3_V46_JSON, EMPREINTE_T3_V46) if EMPREINTE_T3_V46 else None}
 
 
 # ----------------------------------------------------------------------------------------------- classes (v16 6)

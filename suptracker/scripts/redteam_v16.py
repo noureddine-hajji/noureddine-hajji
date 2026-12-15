@@ -814,12 +814,28 @@ def fake_files():
           "porte": {"couverture": 0.6006, "couverture_ok": True, "t4_ok": True, "t3_ok": True, "t3_statut": "confirmatoire",
                     "classement": "A", "franchie": True}}
     fautif = {"t3": {"meme_classe": 0.8243, "deux_classes": 0.0495}}
-    return {"profils": prof, "edm": edm, "resultat": res, "previsions": {"empreinte": "ab" * 32}, "classes": cl, "t3_fautif": fautif}
+    t46 = {"lecture": {"stables": 0.934, "stables_p5": 0.9, "deux_classes": 0.0031, "classe_seule": 0.41, "reussi": True},
+           "B": {"lecture": {"stables": 0.877, "stables_p5": 0.85, "deux_classes": 0.012, "classe_seule": 0.5, "reussi": False}}}
+    return {"profils": prof, "edm": edm, "resultat": res, "previsions": {"empreinte": "ab" * 32}, "classes": cl, "t3_fautif": fautif,
+            "t3_v46": t46}
 
 
 @check("VK8 method page: sentences follow the files, pending without them, inconsistent verdict raises, escaped, <= 30 words")
 def vk8(c: Ctx):
     MR, V, bad = c.MR, c.V, []
+    tmp = Path(tempfile.mkdtemp())
+    (tmp / V.T3_V46_JSON).parent.mkdir(parents=True)
+    (tmp / V.T3_V46_JSON).write_text('{"lecture": {}}')
+    keep_dg = V.EMPREINTE_T3_V46
+    try:
+        V.EMPREINTE_T3_V46 = "00" * 32
+        if V.stored(tmp)["t3_v46"] is not None:
+            bad.append("a v46 reading whose digest is not the frozen one is read")
+        V.EMPREINTE_T3_V46 = hashlib.sha256((tmp / V.T3_V46_JSON).read_bytes()).hexdigest()
+        if V.stored(tmp)["t3_v46"] != {"lecture": {}}:
+            bad.append("the v46 reading with the frozen digest is not read")
+    finally:
+        V.EMPREINTE_T3_V46 = keep_dg
     full = fake_files()
     orig = V.stored
     try:
@@ -843,6 +859,10 @@ def vk8(c: Ctx):
                   "Test de stabilité T3 confirmatoire, sur 5 000 perturbations (graine 2028)", "Classement B : 88 %",
                   "Ce test est exploratoire : il ne peut pas ouvrir la porte", "qui n'a pas de poids",
                   "T3 confirmatoire réussi par le classement A",
+                  "Le même test jugé sur ce que lit l'élève (pré-enregistrement 46), exploratoire",
+                  "Classe seule affichée pour 41 % des formations", "pour 93 % des formations, la classe la plus probable",
+                  "Pour 0,3 %, elle s'en éloigne", "Classement B : pour 88 % des formations", "Pour 1,2 %, elle s'en éloigne",
+                  "il ne peut pas ouvrir la porte", "2,0 % changent de deux classes ou plus (1 % au plus). Le test est raté",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -1039,7 +1059,11 @@ MUTANTS = [
     ("v", "v46 stable = the reading's first class", "        stab += c in ref_l[cod]", "        stab += c == ref_l[cod][0]", {"VK7"}),
     ("v", "v46 distance to the farthest shown class", "    return min(abs(c - x) for x in lu)", "    return max(abs(c - x) for x in lu)",
      {"VK7"}),
-    ("v", "v46 B reading measure on A's reading", "        stab_b += cb in ref_lb[cod]", "        stab_b += cb in ref_l[cod]", {"VK7"}),
+    ("v", "v46 B reading measure on A's reading", "        stab_b += cb in ref_lb[cod]", "        stab_b += cb in ref_l[cod]", {"VK7"}),    ("mr", "v46 reading block not on the page", '        out += t3_lecture_html(t46, "exploratoire")\n', "        pass\n", {"VK8"}),
+    ("mr", "v46 B line reads A", 'ligne("A", t["lecture"]) + (ligne("B", lb) if lb else "")',
+     'ligne("A", t["lecture"]) + (ligne("B", t["lecture"]) if lb else "")', {"VK8"}),
+    ("mr", "v46 stable share typed", "pour {pct(x['stables'])} des formations", "pour 93 % des formations", {"VK8"}),
+    ("v", "v46 reading read without its digest", "load(T3_V46_JSON, EMPREINTE_T3_V46)", "load(T3_V46_JSON, None)", {"VK8"}),
 ]
 
 

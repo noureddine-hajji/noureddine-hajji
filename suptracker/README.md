@@ -4982,6 +4982,16 @@ held 41 %, trend 65 %. The CONFIRMATORY judgement (same rules on the first Dares
 `scripts/redteam_stock_lisse.py` (own pure-Python scores, weighted medians, slopes, the same domain draws and type-7 quantiles;
 a steady drift refused by D2 alone; 40 mutants in all).
 
+**Two parts of pre-registration v46 (owner 2026-12-15: « Figer le 46 »).** Frozen before any figure, declared in the journal as
+decided after reading. (1) The stock COMBINED: `ln Ñ = 0.5 ln N39 + 0.5 ln NT` (v39's reconstitution and the 2005-2015 trend,
+equal weights), judged by v45's rules unchanged (`robustesse_demande_offre.stock_v46`, written ONCE by `scripts/stock_v46_calcul.py`,
+which first reproduces v45's reading of v39 on the same draws, into `docs/robustesse/stock-v46.json`, `EMPREINTE_STOCK_V46`). A2 is
+met by construction (its bound cannot exceed (upper R_T of v39 + 1) / 2 = 1.115), said on the page. Measured: score 0.062 against
+0.065 for the trend and 0.081 for the employment held; A1 met (0.76, upper 0.89), A2 met (0.94), D1 met (−2.1 %), **D2 not** (slope
+−0.41 point a year, interval −0.92 to −0.01, excluding 0): **not met, module 3.4 stays not accepted**; exploratory. The confirmatory
+runs of v45 and v46 read only the years the Dares file holds (`derniere_annee_dares`, Codex). Method page `stock_v46_html`. Red team
+SL14-SL17. (2) T3 judged on the DISPLAYED reading: see below.
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four
