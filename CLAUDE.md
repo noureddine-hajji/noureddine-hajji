@@ -306,5 +306,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
     suite costs ~970 runner-minutes per merged PR.
 - **Awaiting the owner's decision (each reverses or amends an earlier choice):** Robustesse 2035 out of the admission flow or cut
   to three levels (28 November, 2 December; kept as it is for A1 and A2); travel costs, the Céreq card and the immersion card
-  removed; the open-days agenda showing Onisep-confirmed dates only by default; « Après le 1er juin » hidden until May.
+  removed (owner asked why, 2026-12-15). Decided 2026-12-15: EVERY date useful to a student stays shown on the formation page
+  (open days on site and online, webinars, the concours's sessions, dates read on the establishment's site marked « à
+  vérifier »): no « Onisep-confirmed only » default; « Après le 1er juin » stays shown (not hidden until May).
 - **History:** sprint 9 removed (2026-11-02); C-AIOE not computed (needs a validated positive AIOE scale).

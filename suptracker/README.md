@@ -7997,3 +7997,19 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   next aids run); outside terminale the formation page names the VAE and the CPF in the help page's own words; « Je me réoriente »
   shows each formation's apprenticeship offer and its button (`reorientation.listing` « app »). (5) The apprentice pay summary
   quotes the 18-20 AND the « 26 ans et plus » columns to an adult. Red team `redteam_audit8b.py` (AB1-AB9).
+
+## The rates a fiche prints, read for 2027 (owner, 15 December 2026)
+
+Every Parcoursup fiche prints, under « Action mise en œuvre pour favoriser l'égalité d'accès dans l'enseignement supérieur »,
+the rates the law applies to this formation for the campaign: « 14% de boursiers au minimum en 2026 », « 50% de candidats
+non résidents dans l'académie au maximum en 2026 », and on BUT and BTS fiches « 50% de bacheliers technologiques en 2026 » /
+« 60% de bacheliers professionnels en 2026 » (places prioritised; the line names no « minimum »).
+
+- **Reader version 6** (`scripts/fiche_parse.py`, `quotas`): the callout's explanatory dialogs are removed first; each bold
+  line gives a rate between 0 and 100 and its words verbatim; who, direction and campaign are read only when the words say
+  them. A new 2027 wording is kept as printed, never dropped. The version bump makes the daily harvest read every fiche again.
+- **Stored** in `data/fiches/quotas.csv` (masked like every fiche text), replaced when the fiche is read again.
+- **Not shown yet:** the card waits for the 2027 fiches (map open 17 December) so that every wording is seen before it is
+  written for students.
+- Red team: GR13 in `scripts/redteam_grilles.py` (an independent BeautifulSoup reading agrees on every saved fiche, ground
+  truth on four fiches, hostile lines, the harvest writes and replaces the rows, 11 mutants caught).
