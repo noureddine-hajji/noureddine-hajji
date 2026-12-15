@@ -671,8 +671,8 @@ def mutants():
     page_mut("the dashboard linked from the footer", "html", "(Do Not Track respecté).<nav", '(Do Not Track respecté). <a href="#/stats">Audience</a><nav', {"QC9"})
     page_mut("the token form names the variable", "stats", "Saisissez votre jeton d'accès", "Saisissez SUPTRACKER_STATS_TOKEN", {"QC9"})
     page_mut("no report link on the formation page", "js", '${feedbackBox("fiche")}${reportLink(r.cod_aff_form)}', '${feedbackBox("fiche")}', {"QC9"})
-    page_mut("an address that does not open in the app", "js", "(a-propos|contact|mentions-legales|confidentialite|accessibilite|aide|nos-chiffres|robustesse)",
-             "(a-propos|contact|mentions-legales|confidentialite|aide|nos-chiffres|robustesse)", {"QC9"})
+    page_mut("an address that does not open in the app", "js", "(a-propos|contact|mentions-legales|confidentialite|accessibilite|aide|nos-chiffres|robustesse|robustesse-technique)",
+             "(a-propos|contact|mentions-legales|confidentialite|aide|nos-chiffres|robustesse|robustesse-technique)", {"QC9"})
     page_mut("tutoiement in the form", "js", "Votre message <span", "Ton message <span", {"QC9"})
     page_mut("the app's title keeps the old tagline", "js", "const HOME_TITLE = \"SupCompass — ", "const HOME_TITLE = \"SupCompass — les vrais chiffres ", {"QC8"})
     return out
