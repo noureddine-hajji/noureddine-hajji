@@ -299,6 +299,12 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
     if e.get("niveau") == "A":
         val = c.get("e1_licence") if g == "licence" and c.get("e1_licence") is not None else e["e1"]
         emploi.update(kind="publie", valeur=round(val), promo=c.get("promo"), source=c.get("source"))
+        # Codex, PR #236: InserSup publishes a licence for the whole university (all disciplines) and a school's level for all its
+        # programmes of that level (socle ECARTS « licence_universite »): the page says whose figure it is
+        if g == "licence":
+            emploi["portee"] = "universite"
+        elif g == "ecoles":
+            emploi["portee"] = "ecole"
         if g == "licence" and c.get("e1_licence") is not None:
             # Codex, PR #236: the licence's own horizon, never the minimum pooled with its masters'; a warehouse built before
             # h_licence existed says no month when the horizons were mixed

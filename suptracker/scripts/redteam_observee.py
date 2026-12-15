@@ -21,7 +21,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 
+import nodefile                                         # noqa: E402
 from suptracker import observee as O                    # noqa: E402
 from suptracker import robustesse_socle as S            # noqa: E402
 
@@ -251,6 +253,8 @@ def ob5(c):
     if (d.get("bas"), d.get("haut")) != (19, 56):
         bad.append(f"a range without a point must still be shown: {d}")
     lic, old = out[True]["l"]["emploi"], out[True]["m"]["emploi"]
+    if lic.get("portee") != "universite" or out[True]["a"]["emploi"].get("portee") != "ecole" or "portee" in out[True]["u"]["emploi"]:
+        bad.append("a licence's figure is the whole university's, a school's the whole level's: the block must say so (Codex)")
     if lic.get("valeur") != 28 or lic.get("h") != 30:
         bad.append(f"a licence's tile must carry the leavers' own horizon (30), not the pooled one: {lic}")
     if old.get("h") is not None:
@@ -346,8 +350,6 @@ def ob6(c):
     import subprocess
     import time
     from suptracker import config
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import nodefile
     if not c.browser:
         return True, "skipped (run with --browser)"
     codes = browser_codes(config.DB_PATH)
@@ -389,6 +391,8 @@ def ob6(c):
             bad.append((cod, "horizontal scroll", v["wide"]))
         if e.get("kind") == "estime" and "estimation" not in v["tile"]["text"]:
             bad.append((cod, "an estimate without its estimation tag"))
+        if e.get("portee") == "universite" and ("toutes disciplines" not in (v["card"] or "") or "université" not in v["tile"]["text"]):
+            bad.append((cod, "a licence's university-wide figure not said as such"))
         if "chance" in (v["card"] or "").lower().replace("pas des chances", ""):
             bad.append((cod, "« chance » in the card"))
     return not bad, f"{codes}; {bad[:4]}"
@@ -461,6 +465,7 @@ def mutants():
         "range kept for a passed group": ("for_formation", lambda con, cod, fili, titre=None: _force_range(fff(con, cod, fili, titre))),
         "range without a point dropped": ("for_formation", lambda con, cod, fili, titre=None: None if cod == "d" else fff(con, cod, fili, titre)),
         "BTS read as stable": ("for_formation", lambda con, cod, fili, titre=None: _stable(fff(con, cod, fili, titre))),
+        "scope of a pooled figure not said": ("for_formation", lambda con, cod, fili, titre=None: _no_scope(fff(con, cod, fili, titre))),
         "licence shows the pooled horizon": ("for_formation", lambda con, cod, fili, titre=None: _pooled_h(fff(con, cod, fili, titre), cod)),
     }
 
@@ -468,6 +473,12 @@ def mutants():
 def _force_range(r):
     if r and r["emploi"].get("kind") == "publie" and "plage" not in r["emploi"]:
         r["emploi"]["plage"] = [r["emploi"]["valeur"] - 1, r["emploi"]["valeur"]]
+    return r
+
+
+def _no_scope(r):
+    if r:
+        r["emploi"].pop("portee", None)
     return r
 
 

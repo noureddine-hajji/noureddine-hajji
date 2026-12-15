@@ -3332,8 +3332,11 @@ function obsOrigin(e) {
   const promo = e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
   return `publié, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;
 }
+// whose figure a published one is (Codex, PR #236): InserSup gives a licence for the whole university, a school's level for all its programmes
+const OBS_PORTEE = {universite: "toutes les licences de l'université", ecole: "toutes les formations de l'école à ce niveau"};
 function obsNote(e) {
-  return e.kind === "estime" ? `${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(obsWhen(e))}, ${esc(obsOrigin(e))}`;
+  const who = OBS_PORTEE[e.portee] ? `${OBS_PORTEE[e.portee]}, ` : "";
+  return e.kind === "estime" ? `${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(who)}${esc(obsWhen(e))}, ${esc(obsOrigin(e))}`;
 }
 function observeeTile(o) {
   if (!o || !o.emploi) return "";
@@ -3345,8 +3348,12 @@ function observeeTile(o) {
 function apresCard(o, rb) {
   if (!o || !o.emploi) return "";
   const e = o.emploi, b = o.bout, m = e.master;
-  const who = e.stable ? "des anciens élèves sortis des études ont un emploi stable (CDI, fonctionnaire ou indépendant)"
-    : "des anciens élèves sortis des études ont un emploi salarié (le ministère ne publie pas s'il est stable)";
+  const qui = e.portee === "universite" ? "des sortants de licence de cette université, toutes disciplines confondues,"
+    : e.portee === "ecole" ? "des diplômés de cette école à ce niveau, toutes ses formations confondues,"
+    : "des anciens élèves sortis des études";
+  const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
+    : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
+  const scope = e.portee ? `Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}. ` : "";
   const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>`
     : `<p class="muted small">Aucun chiffre public ne dit quelle part des inscrits va au bout de cette formation.</p>`;
   const lic = m ? `<p class="small">Si vous obtenez ensuite un master de cette université : <strong>${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)}</strong> en emploi stable${m.n_masters ? ` (moyenne de ses ${fmt(m.n_masters)} masters de la discipline)` : ""}.</p>` : "";
@@ -3358,7 +3365,7 @@ function apresCard(o, rb) {
     <h3 class="small">Aller au bout</h3>${bout}
     <h3 class="small">Trouver un emploi</h3>${job}
     <h3 class="small">Les métiers visés en 2035</h3>${rob}
-    <p class="muted small">Ces chiffres décrivent les anciens élèves de cette formation, pas ce qu'elle vous apportera à vous. Ceux qui travaillent à l'étranger ne sont pas comptés. Ce sont des promotions passées, pas une promesse d'emploi.</p>
+    <p class="muted small">${esc(scope)}Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. Ceux qui travaillent à l'étranger ne sont pas comptés. Ce sont des promotions passées, pas une promesse d'emploi.</p>
     <p class="muted small">Sources : InserSup (ministère de l'Enseignement supérieur), Inserjeunes (ministère de l'Éducation nationale), Céreq ; la méthode est sur la page <a href="/robustesse">Comment on calcule la robustesse 2035</a>.</p></div>`;
 }
 // owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel: its score (median of the three scenarios) and its two

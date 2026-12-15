@@ -494,4 +494,6 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   `observee-stabilite.json`, digest `EMPREINTE_RESULTAT`): licence, masters, schools passed; BTS failed = its two latest cumuls;
   BUT = « une seule promotion, chiffre provisoire ». S1 is never re-run; a rule change is a new pre-registration. A licence tile
   shows the leavers' figure, the master figure beside it. Aller au bout: licence own (`success` reussite34), else national;
-  BUT/BTS/IFSI cohort shares, EFTS/DCG exam rates said as such (`BOUT_NATIONAL`). Red team `redteam_observee.py` (OB1-OB6).
+  BUT/BTS/IFSI cohort shares, EFTS/DCG exam rates said as such (`BOUT_NATIONAL`). Codex, PR #236: a licence's figure is the whole
+  university's (all disciplines) and a school's the whole level's: `portee` says it on the tile and the card; a licence's tile
+  carries the leavers' own horizon (`h_licence`), never the minimum pooled with its masters'. Red team `redteam_observee.py` (OB1-OB6).
