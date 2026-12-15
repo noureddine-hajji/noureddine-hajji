@@ -58,7 +58,7 @@ EMPREINTE_PREVISIONS_V16 = "8d72873c3ef04bf0447a5ce4e96c42864e00d949b6d891aa04ed
 PREVISIONS_JSON = "docs/robustesse/t4-v20-previsions-2025.json"
 CLASSES_JSON = "docs/robustesse/v16-classes.json"
 T3_V46_JSON = "docs/robustesse/t3-v46.json"           # v46 1.5: the exploratory T3 judged on the reading shown, written once
-EMPREINTE_T3_V46 = None                                 # v46 1.5: set in its own commit once the reading is computed
+EMPREINTE_T3_V46 = "a6779267c4675cbf46767b12b358c2fdb65bc9b38b3d495e33bb714d41b078d6"  # v46 1.5
 # SHA-256 of each file, set in its own commit after the file is written (v16 6, 5); a later step refuses to run before
 EMPREINTE_PROFILS: str | None = "60f2b0cb62c1e231a77781d2d216b2a4eb08d58fa5ffa202c41bbe1ee1789d03"
 EMPREINTE_EDM: str | None = "e82b542272c2f267418e9d91530a9798808fc361c49aa8a134707ece39ad891c"
