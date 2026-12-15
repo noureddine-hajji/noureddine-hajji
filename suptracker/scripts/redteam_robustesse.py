@@ -560,7 +560,7 @@ const estimTag = (d) => `<span class="estim">estimation</span> ${d || ""}`;
 @check("RB5 page: escaped, estimation, median and range, confidence with its components, sources and version, no alarm word")
 def rb5(c: Ctx):
     names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE", "robFaits",
-             "robustesseTile", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
+             "robustesseTile", "ROB_PAS_RISQUE", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     R = c.R()
@@ -1636,7 +1636,7 @@ def rb15(c: Ctx):
     from suptracker import robustesse_formation as RF
     keys = sorted(set(R.MANQUE) | set(RF.MANQUE))
     names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE",
-             "robFaits", "robustesseTile", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
+             "robFaits", "robustesseTile", "ROB_PAS_RISQUE", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     prog = STUB + "\n".join(top(c.js, n) for n in names) + """
@@ -1822,7 +1822,7 @@ def rb16(c: Ctx):
     # the page: the card says « Confiance réduite », the source kept, the observed growth and years; the other row « écartée »;
     # the tile carries « confiance réduite »; hostile fields leak nothing; a job not arbitrated says none of it
     names = ("ROB_REGIME", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_MOIS", "robMois", "robTrend", "robEmbauches", "ROB_REPERE",
-             "robFaits", "robustesseTile", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
+             "robFaits", "robustesseTile", "ROB_PAS_RISQUE", "robustesseCard") + MANQUE_NAMES + ECH_NAMES
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     prog = STUB + "\n".join(top(c.js, n) for n in names) + """

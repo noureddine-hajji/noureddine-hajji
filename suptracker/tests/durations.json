@@ -13,6 +13,7 @@
  "tests/test_audit8.py": 5,
  "tests/test_audit8b.py": 8,
  "tests/test_audit8c.py": 30,
+ "tests/test_audit8d.py": 30,
  "tests/test_barriere.py": 30,
  "tests/test_bmo.py": 960,
  "tests/test_bulles.py": 8,

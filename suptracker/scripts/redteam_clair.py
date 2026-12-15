@@ -144,7 +144,7 @@ def fr1(v) -> str:
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
 CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "dblParts",
-            "reoShare", "reoParts", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "carteProfil", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
+            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";
@@ -289,7 +289,7 @@ const eurosRange = (a, b) => `${a}-${b} €`;
 @check("MC3 formation tabs open on an answer: official rate + « pas vos chances », labelled estimates, top jury field, escaped")
 def mc3(c: Ctx):
     bad = []
-    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO", "ficheAnswers", "tabbed"]) + ANS_STUBS + """
+    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO", "ficheAnswers", "reoWhy", "reoShare", "REO_FAR", "reoFar", "REO_FAR_TXT", "ifsiFpcCard", "tabbed"]) + ANS_STUBS + """
 const A = ficheAnswers(IN.r, IN.d);
 const T = tabbed("t", [["a", "A", "<p>x</p>", A.admission], ["b", "B", "", "lonely answer"], ["c", "C", "<p>y</p>", ""]]);
 process.stdout.write(JSON.stringify({ A, T }));"""
@@ -874,7 +874,7 @@ def mutants(c: Ctx):
     yield "MC1", "the official rate dropped", dict(js=_mut(js, "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}</span>"))
     yield "MC1", "two big figures", dict(js=_mut(js, "${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "${esc(ctx.session)} :</span> <strong class=\"cf-big\">${pct(f.taux_acces_ens)}</strong>"))
     yield "MC1", "bt line ignored", dict(js=_mut(js, '  if (pick === "ligne") return pub({ ...pv, session: ch.voies.session', '  if (false) return pub({ ...pv, session: ch.voies.session'))
-    yield "MC1", "the reo estimate unlabelled", dict(js=_mut(js, "const est = b.acces_estime != null ? estimTag(`accès estimé", "const est = b.acces_estime != null ? String(`accès estimé"))
+    yield "MC1", "the reo estimate unlabelled", dict(js=_mut(js, ": estimTag(`accès estimé : ${pct1(b.acces_estime)}", ": String(`accès estimé : ${pct1(b.acces_estime)}"))
     yield "MC1", "a line label unescaped", dict(js=_mut(js, "`candidats « ${esc(rpRowLabel(pv, ctx.serie))} »`", "`candidats « ${rpRowLabel(pv, ctx.serie)} »`"))
     yield "MC2", "the position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "MC2", "the position for a student outside terminale", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = cartePosLine(f, ctx);'))

@@ -323,7 +323,7 @@ process.stdout.write(JSON.stringify([pvLine(D, 'taux_acces_ens'), pvLine(D, 'acc
 # ------------------------------------------------------------------ UC7
 @check("UC7 shared list: the bac route rides the link and returns with its label; unknown route dropped; never the average; zones said read without it")
 def uc7(c: Ctx):
-    o = node(c.js, ("MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "vxProfile", "REO_LABEL", "isReo", "SHARE_KEYS", "shareCodes", "shareProfile", "shareLink"),
+    o = node(c.js, ("MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "vxProfile", "REO_LABEL", "isReo", "SHARE_KEYS", "shareCodes", "shareProfile", "SHARE_VAL_MAX", "shareLink"),
              READ_STDIN + """
 JV = D.jv; const voeux = { MAX: 10 };
 global.location = { origin: 'https://x.fr', pathname: '/' };

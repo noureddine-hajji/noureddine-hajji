@@ -102,7 +102,7 @@ JS_NAMES = ("esc", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne"
             "localAverage", "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum",
             "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "relire", "relireVue", "lectureOf", "readList", "carteZonesLocal",
             "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
-            "zoneBadge", "zoneLegend", "VX_MSG", "zoneTiles")
+            "zoneBadge", "zoneLegend", "SOLIDE_BADGES", "VX_MSG", "zoneTiles")
 DISPATCH = r"""
 const F = { lire, relire, relireVue, readList, carteZonesLocal, zonePillHtml, zoneBadge, zoneLegend, zoneHelp, zoneTiles,
             msg: (k) => VX_MSG[k] };
@@ -350,7 +350,7 @@ def _zone(years, sessions, mention, taux):
 
 def _page_text(js: str) -> str:
     """The strings of the zone help, the legend and the Mes vœux messages (where a typed rate would be read by a student)."""
-    return "\n".join(top(js, n) for n in ("zoneHelp", "zoneLegend", "VX_MSG", "zoneTiles"))
+    return "\n".join(top(js, n) for n in ("zoneHelp", "zoneLegend", "SOLIDE_BADGES", "VX_MSG", "zoneTiles"))
 
 
 DISPLAY_SPOTS = (
