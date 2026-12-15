@@ -1227,7 +1227,7 @@ SOURCE_MUTANTS = [
     ("methode", "no link to the technical page", 'href="/#/info/robustesse-technique"', 'href="/#/info/robustesse"', "RF10"),
     ("methode", "inconclusive tests said proven", 'if t.get("non concluant") == n:', 'if False:', "RF10"),
     ("methode", "closed gate not said", '    if porte.get("franchie"):', '    if True:', "RF10"),
-    ("methode", "the live method's instability hidden", '    if pt.get("reussi"):\n        return ("<li>Si l\'on change un peu la part', '    if True:\n        return ("<li>Si l\'on change un peu la part', "RF10"),
+    ("methode", "the live method's instability hidden", '    if pt.get("reussi"):\n        return ("<li>Si l\'on change un peu les parts', '    if True:\n        return ("<li>Si l\'on change un peu les parts', "RF10"),
     ("methode", "the instability count typed", '    bouge = round(10 * (1 - pt["meme_classe"]))', '    bouge = 1', "RF10"),
     ("methode", "a job weight typed", "la question sur l'IA compte pour {pc(wi)}", "la question sur l'IA compte pour 60 %", "RF10"),
     ("methode", "the displayed level's weights typed", "ses métiers comptent pour {pc(nat)}", "ses métiers comptent pour 60 %", "RF10"),
