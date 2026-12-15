@@ -122,9 +122,9 @@ def au2(c: Ctx):
 def au3(c: Ctx):
     li, up, z = fn_body(c.js, "viewListe"), fn_body(c.js, "viewUnePage"), fn_body(c.js, "upZonesHtml")
     bad = []
-    if "upZonesHtml(d.lecture, d.voeux)" not in li:
+    if "upZonesHtml(d.lecture, d.voeux, prof)" not in li:
         bad.append("the shared list has no zone summary")
-    if "upZonesHtml(L, d.voeux)" not in up:
+    if "upZonesHtml(L, d.voeux, prof)" not in up:
         bad.append("the one-page list draws its own summary")
     if "${zoneAxisNote(v)}" not in li:
         bad.append("the shared list does not say what a zone was read on")
@@ -233,7 +233,7 @@ def au8(c: Ctx):
 def _filiere_ns(src: str) -> dict:
     a = src.index("FILIERE_ALIAS = ")
     b = src.index("\ndef related_filieres(")
-    ns = {}
+    ns = {"re": re}
     exec(src[a:b], ns)
     return ns
 
@@ -385,7 +385,7 @@ def mutants(c: Ctx):
     yield "AU1", "own position", dict(js=_mut(js, "${cartePosFigure(vxPos(a, local), false, serie)}", "${a.bounds ? pc1(a.bounds[0]) : pc1(a.position)}"))
     yield "AU1", "average dropped", dict(js=_mut(js, "position_moyenne: a._pm", "position_moyenne: null"))
     yield "AU2", "autre again", dict(js=_mut(js, "carteZoneBadge(f.zone, CARTE_OTHER.label)", "carteZoneBadge(null, CARTE_OTHER.label)"))
-    yield "AU3", "no summary", dict(js=_mut(js, "${zoned && d.lecture ? tiers(upZonesHtml(d.lecture, d.voeux)) : \"\"}", ""))
+    yield "AU3", "no summary", dict(js=_mut(js, "${zoned && d.lecture ? tiers(upZonesHtml(d.lecture, d.voeux, prof)) : \"\"}", ""))
     yield "AU3", "uncertain uncounted", dict(js=_mut(js, "(v.uncertain || v.small_cohort)", "false"))
     yield "AU3", "no figure", dict(js=_mut(js, "${upFig(v, prof, false)}", "—"))
     yield "AU4", "kit plain", dict(js=_mut(js, "Ma liste contient au moins un vœu de sécurité solide", "Ma liste contient au moins un vœu de sécurité"))
