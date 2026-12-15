@@ -62,7 +62,7 @@ EMPREINTE_T3_V46 = "a6779267c4675cbf46767b12b358c2fdb65bc9b38b3d495e33bb714d41b0
 # v50: today's public data, the open gate and the confidence index (written once by scripts/porte_v50_calcul.py)
 DOC50 = "docs/robustesse/preenregistrement-v50.md"
 PORTE_V50_JSON = "docs/robustesse/porte-v50.json"
-EMPREINTE_PORTE_V50: str | None = None
+EMPREINTE_PORTE_V50: str | None = "7c97a20895932aaf7bcc62d9a3cf1cf1e6850187c5384655e56b69fc86c9cc15"
 SESSION_PROFILS_V19 = "2025"                          # v50 6.1: the MonMaster session the published profiles were written with
 PROMO_MIN_V50 = 2019                                   # v50 2: every promotion published from 2019 on
 GRAINE_V50, GRAINE_CONTROLE_V50 = 2028, 2029           # v50 3 and 5
