@@ -2020,7 +2020,7 @@ def page() -> str:
 l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce travail ? Y aura-t-il des embauches d'ici 2035 ? Elle
 regarde aussi si ces métiers sont variés.</p>
 <p>C'est un rang, pas une mesure : le niveau est une place dans un classement national, entre toutes les formations de
-Parcoursup. Comme dans une classe, il y a toujours un bas du classement : environ {e1} des formations sont « très exposées »,
+Parcoursup. Comme dans une classe, il y a toujours un bas du classement : environ {e1} des formations sont « très exposées »,
 même quand l'emploi va bien. C'est une estimation, pas une
 note sur vous, ni une chance d'admission, ni une promesse d'emploi. {court}</p>
 <h2>À retenir</h2>
