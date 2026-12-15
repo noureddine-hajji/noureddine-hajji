@@ -433,7 +433,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "la stabilité du chiffre d'emploi affiché sur la fiche formation"),
                      ("49", "15 décembre 2026", "docs/robustesse/preenregistrement-v49.md",
                       "eb9acd76edb10d94b4d851af4bf8e091ca695230ae1fc06575bc26e9ace241a6",
-                      "l'estimation d'une licence sur ses seuls sortants"))
+                      "l'estimation d'une licence sur ses seuls sortants"),
+                     ("50", "15 décembre 2026", "docs/robustesse/preenregistrement-v50.md",
+                      "52a7852d6ddf84530869ccf89205e1e8cd0874ab1af9907ade4eb32ed2381925",
+                      "tout juger avec les données publiques d'aujourd'hui : une porte ouverte et un indice de confiance"))
 
 
 def _ordered(d: dict | None) -> list:
