@@ -57,6 +57,8 @@ PREVISIONS_V16_JSON = "docs/robustesse/t4-v16-previsions-2025.json"
 EMPREINTE_PREVISIONS_V16 = "8d72873c3ef04bf0447a5ce4e96c42864e00d949b6d891aa04edcbdbb34e61eb"
 PREVISIONS_JSON = "docs/robustesse/t4-v20-previsions-2025.json"
 CLASSES_JSON = "docs/robustesse/v16-classes.json"
+T3_V46_JSON = "docs/robustesse/t3-v46.json"           # v46 1.5: the exploratory T3 judged on the reading shown, written once
+EMPREINTE_T3_V46 = None                                 # v46 1.5: set in its own commit once the reading is computed
 # SHA-256 of each file, set in its own commit after the file is written (v16 6, 5); a later step refuses to run before
 EMPREINTE_PROFILS: str | None = "60f2b0cb62c1e231a77781d2d216b2a4eb08d58fa5ffa202c41bbe1ee1789d03"
 EMPREINTE_EDM: str | None = "e82b542272c2f267418e9d91530a9798808fc361c49aa8a134707ece39ad891c"
@@ -1310,20 +1312,32 @@ def affichee(p: list[float]) -> list[int]:
     return sorted([order[0] + 1, order[1] + 1])
 
 
+def lecture(cls) -> list[int]:
+    """v46 1.2: the reading shown, from a formation's draws (v16 6's rule on these draws)."""
+    return affichee(list(np.bincount(cls, minlength=6)[1:] / len(cls)))
+
+
+def ecart_lecture(c: int, lu: list[int]) -> int:
+    """v46 1.2: the distance from a class to the nearest class of a reading."""
+    return min(abs(c - x) for x in lu)
+
+
 _G: dict = {}
 
 
 def _t3_one(i: int) -> tuple:
     """One T3 perturbation (v16 7, v17 2.10), for classements A and B on the SAME perturbation and draws (v26 3):
-    (A same class, A two apart, formations, B same class, B two apart)."""
+    (A same class, A two apart, formations, B same class, B two apart, then v46 1.2's reading measure: A stable, A two apart,
+    B stable, B two apart)."""
     laws, prof, ref, ref_b = _G["laws"], _G["prof"], _G["ref"], _G["ref_b"]
+    ref_l, ref_lb = _G["ref_l"], _G["ref_lb"]
     rng = np.random.default_rng([_G.get("graine", GRAINE), i])
     a = (1 - POIDS[0]) / (POIDS[0] * T3_CV ** 2) - 1          # CV of the largest weight = 25 %
     w = tuple(rng.dirichlet([a * x for x in POIDS]))
     retrait = "inserjeunes" if rng.random() < 0.5 else "salaire"
     facteur = float(rng.uniform(*T3_SEUIL))
     h_alt = bool(rng.random() < 0.5)
-    same = deux = tot = same_b = deux_b = 0
+    same = deux = tot = same_b = deux_b = stab = deux_l = stab_b = deux_lb = 0
     for cod in _G["codes"]:
         rec = laws[cod]
         tbl = rec.get("src") == 1 and rng.random() < T3_TABLES
@@ -1339,21 +1353,29 @@ def _t3_one(i: int) -> tuple:
         deux += abs(c - ref[cod]) >= 2
         same_b += cb == ref_b[cod]
         deux_b += abs(cb - ref_b[cod]) >= 2
-    return same / tot, deux / tot, tot, same_b / tot, deux_b / tot
+        stab += c in ref_l[cod]
+        deux_l += ecart_lecture(c, ref_l[cod]) >= 2
+        stab_b += cb in ref_lb[cod]
+        deux_lb += ecart_lecture(cb, ref_lb[cod]) >= 2
+    return (same / tot, deux / tot, tot, same_b / tot, deux_b / tot,
+            stab / tot, deux_l / tot, stab_b / tot, deux_lb / tot)
 
 
 def t3(laws: dict, prof: dict, sd_sal: float, ref_change: float | None, n: int = N_T3, procs: int = 4,
        graine: int = GRAINE, statut: str = "exploratoire") -> dict:
     """v16 7: 5,000 perturbations on the formations' first 500 draws (common draws), against the unperturbed most probable class;
-    v26 3: classement B on the same perturbations (key "B"), the status said (exploratoire / confirmatoire, seed 2027 / 2028)."""
+    v26 3: classement B on the same perturbations (key "B"), the status said (exploratoire / confirmatoire, seed 2027 / 2028);
+    v46 1.2-1.3: the reading measure (key "lecture", for A and in "B") on the same perturbations and draws."""
     import multiprocessing as mp
-    ref, ref_b = {}, {}
+    ref, ref_b, ref_l, ref_lb = {}, {}, {}, {}
     for cod, rec in laws.items():
         cls, _ = classify(rec, prof, sd_sal, None, k=N_T3_TIRAGES)
         if cls is not None:
-            ref[cod] = probable(cls)
-            ref_b[cod] = probable(classify(rec, prof, sd_sal, None, k=N_T3_TIRAGES, regle="B")[0])
-    _G.update(laws=laws, prof=prof, ref=ref, ref_b=ref_b, sd_sal=sd_sal, codes=sorted(ref), graine=graine)
+            cls_b = classify(rec, prof, sd_sal, None, k=N_T3_TIRAGES, regle="B")[0]
+            ref[cod], ref_b[cod] = probable(cls), probable(cls_b)
+            ref_l[cod], ref_lb[cod] = lecture(cls), lecture(cls_b)
+    _G.update(laws=laws, prof=prof, ref=ref, ref_b=ref_b, ref_l=ref_l, ref_lb=ref_lb, sd_sal=sd_sal, codes=sorted(ref),
+              graine=graine)
     if procs > 1:
         with mp.get_context("fork").Pool(procs) as pool:
             res = pool.map(_t3_one, range(n), chunksize=max(1, n // (procs * 8)))
@@ -1365,10 +1387,20 @@ def t3(laws: dict, prof: dict, sd_sal: float, ref_change: float | None, n: int =
         o["reussi"] = bool(o["meme_classe"] >= T3_MEME and o["deux_classes"] <= T3_DEUX
                            and ref_change is not None and 1 - o["meme_classe"] <= ref_change / 2)
         return o
+    def lecture_v46(stab, deux, refs) -> dict:
+        o = {"stables": round(float(stab.mean()), 4), "stables_p5": round(float(np.percentile(stab, 5)), 4),
+             "deux_classes": round(float(deux.mean()), 4),
+             "classe_seule": round(sum(1 for v in refs.values() if len(v) == 1) / len(refs), 4)}
+        o["reussi"] = bool(o["stables"] >= T3_MEME and o["deux_classes"] <= T3_DEUX
+                           and ref_change is not None and 1 - o["stables"] <= ref_change / 2)
+        return o
+    col = lambda j: np.array([x[j] for x in res])
     out = {"perturbations": n, "tirages": N_T3_TIRAGES, "graine": graine, "formations": len(ref), "statut": statut,
            "reference_changements": ref_change,
-           **verdict(np.array([x[0] for x in res]), np.array([x[1] for x in res])),
-           "B": verdict(np.array([x[3] for x in res]), np.array([x[4] for x in res]))}
+           **verdict(col(0), col(1)),
+           "B": verdict(col(3), col(4))}
+    out["lecture"] = lecture_v46(col(5), col(6), ref_l)
+    out["B"]["lecture"] = lecture_v46(col(7), col(8), ref_lb)
     return out
 
 
@@ -1450,13 +1482,15 @@ def counts(rows_: dict, cle: str = "classe") -> dict:
 
 
 def porte(couverture: float | None, resultat: dict | None, t3_conf: dict | None) -> dict:
-    """v16 9 and v26 3: coverage and T4 as v16; the T3 condition reads only the CONFIRMATORY T3 (an exploratory one never opens
-    the gate): A passes -> open with A; else B passes -> open with B (the CDC gap recalled); else closed."""
+    """v16 9, v26 3 and v46 1.4: coverage and T4 as v16; the T3 condition reads only the CONFIRMATORY T3's reading measure (an
+    exploratory one never opens the gate): A passes -> open with A; else B passes -> open with B (the CDC gap recalled); else closed."""
     c1 = couverture is not None and couverture >= PORTE_COUVERTURE
     c2 = bool(resultat and resultat.get("porte_t4", {}).get("reussie"))
     conf = t3_conf if (t3_conf and t3_conf.get("statut") == "confirmatoire") else None
-    a_ok = bool(conf and conf.get("reussi"))
-    b_ok = bool(conf and (conf.get("B") or {}).get("reussi"))
+    # v46 1.4: the gate reads the reading measure of the confirmatory T3; v16's measure no longer decides (a confirmatory T3
+    # stored without it cannot open the gate)
+    a_ok = bool(conf and (conf.get("lecture") or {}).get("reussi"))
+    b_ok = bool(conf and ((conf.get("B") or {}).get("lecture") or {}).get("reussi"))
     classement = "A" if a_ok else "B" if b_ok else None
     return {"couverture": couverture, "couverture_ok": c1, "t4_ok": c2, "t3_ok": classement is not None,
             "t3_statut": "confirmatoire" if conf else "en attente", "classement": classement,

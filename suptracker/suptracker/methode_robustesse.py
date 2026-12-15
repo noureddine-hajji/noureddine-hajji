@@ -2165,6 +2165,44 @@ est comparé à deux méthodes simples : garder l'emploi de 2015, ou prolonger l
 {pct(C["P"][fin])} pour l'emploi gardé, {pct(C["T"][fin])} pour la tendance. Règles atteintes par les autres lectures, à titre d'information : {info}.</p>"""
 
 
+def stock_v46_html() -> str:
+    """v46 section 2: the combined stock (half v39's reconstitution, half the trend, in logarithm) judged by v45's rules."""
+    r = DO.stored_stock_v46()
+    if not r:
+        return ""
+    m, g, iv = r["module"], r["regles"], r["module"]["intervalles"]
+    fin = str(r["annees"][1])
+    etat = lambda ok: "réussi" if ok else "raté"
+    lignes = []
+    for cle, nom, mesure, inter, demande in (
+            ("A1", "Meilleur que l'emploi de 2015 gardé", fr(m["R_P"]), f"{fr(iv['R_P'][0])} à {fr(iv['R_P'][1])}",
+             "borne haute sous 1"),
+            ("A2", "Pas nettement pire que la tendance passée", fr(m["R_T"]), f"{fr(iv['R_T'][0])} à {fr(iv['R_T'][1])}",
+             f"borne haute au plus {fr(g['A2_marge'])}"),
+            ("D1", f"Centré en {fin}", pct1(m["m_fin"]), f"{pct1(iv['m_fin'][0])} à {pct1(iv['m_fin'][1])}",
+             f"au plus {pct(g['D1'])} d'écart"),
+            ("D2", "Sans dérive au fil des ans", f"{fr(100 * m['pente'])} point par an",
+             f"{fr(100 * iv['pente'][0])} à {fr(100 * iv['pente'][1])}", f"au plus {fr(100 * g['D2'], 0)} point, zéro compris")):
+        lignes.append(f'<tr><th scope="row" data-label="Règle">{cle}. {esc(nom)}</th><td data-label="Mesuré">{mesure}</td>'
+                      f'<td data-label="Intervalle à 90 %">{inter}</td><td data-label="Demandé">{demande}</td>'
+                      f'<td data-label="Verdict">{etat(m["regles"][cle])}</td></tr>')
+    rates = [c for c, ok in m["regles"].items() if not ok]
+    verdict = ("Réussi : le critère du stock est atteint par le stock combiné, à titre exploratoire." if r["reussi"]
+               else f"Raté ({', '.join(rates)}) : le module de l'offre reste non accepté.")
+    mieux = "fait mieux" if m["scores"]["module"] < m["scores"]["T"] else "ne fait pas mieux"
+    conf = ("Le vrai jugement se fera sur la première année publiée après " + fin + ", avec les mêmes règles et la graine 2028."
+            if not DO.STOCK_V46_CONF.exists() else "Le jugement confirmatoire est publié dans son propre fichier.")
+    return f"""<p>Le pré-enregistrement 46 prend un autre stock : la moyenne, à parts égales et en logarithme, de l'addition des flux et
+de la tendance passée. Il garde les règles du pré-enregistrement 45 telles quelles.</p>
+<p>De 2016 à {fin}, l'erreur moyenne pondérée vaut {fr(m["scores"]["module"], 3)} pour ce stock combiné,
+{fr(m["scores"]["P"], 3)} pour l'emploi gardé et {fr(m["scores"]["T"], 3)} pour la tendance. Il {mieux} que la tendance seule.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Règle</th><th scope="col">Mesuré</th>
+<th scope="col">Intervalle à 90 %</th><th scope="col">Demandé</th><th scope="col">Verdict</th></tr></thead><tbody>{"".join(lignes)}</tbody></table></div>
+<p><strong>{verdict}</strong> Cette lecture reste exploratoire. La règle A2 était atteinte d'avance : la borne de la combinaison
+ne pouvait pas dépasser {fr(r["borne_A2_construction"])}. {conf}</p>
+<p>Part de l'emploi de {fin} dans les familles à {pct(g["tolerance_C"])} près : {pct(m["C"]["module"][fin])} pour le stock combiné.</p>"""
+
+
 def pct1(x: float) -> str:
     """A signed share with one decimal (v45's median errors)."""
     return f"{100 * x:+.1f} %".replace(".", ",").replace("-", "\u2212")
@@ -2226,6 +2264,7 @@ pré-enregistrement 39 : cette comparaison est exploratoire.</p>"""
     out += stock_lisse_html()
     out += stock_m2022_html()
     out += stock_criteres_html()
+    out += stock_v46_html()
     if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33", "34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF.exists():
         out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige

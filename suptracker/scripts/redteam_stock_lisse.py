@@ -714,7 +714,7 @@ def sl13(c: Ctx):
             bad.append(f"row {cle}")
     if ("reste non accepté" in plain) == bool(s["reussi"]):
         bad.append("verdict wording")
-    if "pré-enregistrement 45" not in M.demande_offre_html():
+    if "Le pré-enregistrement 45 change la règle" not in M.demande_offre_html():
         bad.append("the block is not on the method page")
     long = [x for x in sentences(re.sub(r"<table.*?</table>", " ", page, flags=re.S)) if len(x.split()) > 30]
     if long:
@@ -740,7 +740,7 @@ def own_v46(fams, annees, E, seed=2027, tirages=200, a0=2015, a1=2024) -> dict:
     obs = [r[i0:i0 + steps + 1] for r in E]
     pente = [math.log(r[i0] / r[i0 - 10]) / 10 for r in E]
     t39 = own_traj(obs, [f["d"] for f in fams], [(f["departs"] + f["creations"]) * 1000 / 11 for f in fams], pente)
-    comb = [[math.sqrt(a * b) for a, b in zip(ra, rb)] for ra, rb in zip(t39["module"], t39["T"])]
+    comb = [[math.exp(0.5 * (math.log(a) + math.log(b))) for a, b in zip(ra, rb)] for ra, rb in zip(t39["module"], t39["T"])]
     tr = {"module": comb, "P": t39["P"], "T": t39["T"]}
     j = own_juge(tr, obs, dom, seed, tirages)
     j["C"] = {k: {str(a0 + t): sum(obs[i][t] for i in range(len(obs)) if abs(v[i][t] - obs[i][t]) / obs[i][t] <= 0.10)
@@ -767,6 +767,15 @@ def sl14(c: Ctx):
             bad.append(f"v46 lacks {need!r}")
     if D.V46_POIDS != 0.5:
         bad.append("weight differs from v46")
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "x.json"
+        p.write_text(D.STOCK_V46.read_text().replace('"reussi": false', '"reussi": true', 1))
+        try:
+            D.stored_stock_v46(p)
+            bad.append("a doctored v46 result is read")
+        except ValueError:
+            pass
     fams, annees, E = crafted_fams()
     emp = {"annees": annees, "emploi": np.array(E)}
     mod = D.stock_v46(fams, emp, tirages=200)
@@ -790,7 +799,7 @@ def sl14(c: Ctx):
         obs = [r[i0:] for r in E2]
         t39 = own_traj(obs, [f["d"] for f in fams], [(f["departs"] + f["creations"]) * 1000 / 11 for f in fams],
                        [math.log(r[i0] / r[i0 - 10]) / 10 for r in E2])
-        tr = {"module": [[math.sqrt(a * b) for a, b in zip(ra, rb)] for ra, rb in zip(t39["module"], t39["T"])],
+        tr = {"module": [[math.exp(0.5 * (math.log(a) + math.log(b))) for a, b in zip(ra, rb)] for ra, rb in zip(t39["module"], t39["T"])],
               "P": t39["P"], "T": t39["T"]}
         seul = own_juge(tr, obs, [f["code"][0] for f in fams], 2028, 50, cols=[10])
         serie = own_juge(tr, obs, [f["code"][0] for f in fams], 2028, 50)
@@ -802,6 +811,79 @@ def sl14(c: Ctx):
     if D.confirmatoire_v46(fams, emp, tirages=5) is not None:
         bad.append("a series ending in 2024 gives a confirmatory judgement")
     return not bad, f"{bad or 'v46 frozen; crafted: combined = own, v39 on the same draws, bound holds, confirmatory reads 2025'}"
+
+
+@check("SL15 v46 real data: the stored reading = the module = an own re-derivation; v39 equals v45's published reading")
+def sl15(c: Ctx):
+    if not c.real:
+        return True, "skipped (crafted mode)"
+    import duckdb
+    from suptracker import config
+    if not Path(config.DB_PATH).exists():
+        return True, "skipped (no warehouse)"
+    bad = []
+    s = c.D.stored_stock_v46()
+    if s.get("preenregistrement") != {"version": "46", "empreinte": hashlib.sha256(V46.read_bytes()).hexdigest()}:
+        bad.append("result not tied to v46's digest")
+    con = duckdb.connect(str(config.DB_PATH), read_only=True)
+    fams = c.D.familles(con)
+    emp = c.D.emploi_familles(fams)
+    mod = json.loads(json.dumps(c.D.stock_v46(fams, emp)))
+    for k in ("module", "version_39", "reussi", "borne_A2_construction", "regles", "annees", "poids", "graine", "tirages"):
+        if not same(mod[k], s[k]):
+            bad.append(f"module differs from stored ({k})")
+    own = own_v46(fams, tuple(emp["annees"]), emp["emploi"].tolist(), tirages=5000)
+    bad += [f"own {k}" for k in compare_v45(s["module"], own["module"])]
+    v45 = c.D.stored_stock_criteres()["module"]
+    bad += [f"v39 vs v45 {k}" for k in compare_v45(s["version_39"], v45, JUGE_KEYS)]
+    if s["module"]["intervalles"]["R_T"][1] > s["borne_A2_construction"] + 1e-12:
+        bad.append("A2's bound does not hold")
+    if c.D.confirmatoire_v46(fams, emp) is not None:
+        bad.append("a confirmatory judgement on a series ending in 2024")
+    return not bad, f"{bad or 'stored = module = own (5,000 draws); v39 = v45 published'}"
+
+
+@check("SL16 the method page's v46 stock block follows the stored figures; A2 said decided in advance; short sentences")
+def sl16(c: Ctx):
+    bad = []
+    M = c.M
+    s = c.D.stored_stock_v46()
+    m = s["module"]
+    page = M.stock_v46_html()
+    plain = " ".join(sentences(page))
+    fin = str(s["annees"][1])
+    for need in ("pré-enregistrement 46", "exploratoire", "graine 2028", "atteinte d'avance",
+                 f"{M.fr(m['scores']['module'], 3)} pour ce stock combiné", f"{M.fr(m['scores']['T'], 3)} pour la tendance",
+                 f"ne pouvait pas dépasser {M.fr(s['borne_A2_construction'])}", f"{M.pct(m['C']['module'][fin])} pour le stock combiné"):
+        if need not in plain:
+            bad.append(f"page lacks {need!r}")
+    if ("fait mieux que la tendance seule" in plain) != (m["scores"]["module"] < m["scores"]["T"]):
+        bad.append("better-than-trend wording")
+    for cle, val in (("A1", M.fr(m["R_P"])), ("A2", M.fr(m["R_T"])), ("D1", M.pct1(m["m_fin"])),
+                     ("D2", f"{M.fr(100 * m['pente'])} point par an")):
+        row = re.search(rf'data-label="Règle">{cle}\.[^<]*</th><td data-label="Mesuré">([^<]+)</td>.*?'
+                        rf'<td data-label="Verdict">(\w+)</td>', page)
+        if not row or row.group(1) != val or row.group(2) != ("réussi" if m["regles"][cle] else "raté"):
+            bad.append(f"row {cle}")
+    if ("reste non accepté" in plain) == bool(s["reussi"]):
+        bad.append("verdict wording")
+    if "Le pré-enregistrement 46 prend un autre stock" not in M.demande_offre_html():
+        bad.append("the block is not on the method page")
+    long = [x for x in sentences(re.sub(r"<table.*?</table>", " ", page, flags=re.S)) if len(x.split()) > 30]
+    if long:
+        bad.append(f"sentences over 30 words {long[:2]}")
+    orig = c.D.stored_stock_v46
+    try:
+        c.D.stored_stock_v46 = lambda path=None: dict(s, reussi=True, module=dict(m, regles={k: True for k in m["regles"]}))
+        if "est atteint" not in " ".join(sentences(M.stock_v46_html())):
+            bad.append("a passed reading is not said")
+        c.D.stored_stock_v46 = lambda path=None: dict(s, module=dict(m, scores={**m["scores"], "module": 0.5}))
+        p3 = " ".join(sentences(M.stock_v46_html()))
+        if "0,500 pour ce stock combiné" not in p3 or "ne fait pas mieux que la tendance seule" not in p3:
+            bad.append("the scores and the comparison are not read from the stored result")
+    finally:
+        c.D.stored_stock_v46 = orig
+    return not bad, f"{bad or 'figures, rules, verdict and wording follow the stored result'}"
 
 
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
@@ -882,6 +964,16 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
      '"borne_A2_construction": (v39["R_T"] + 1) / 2,', {"SL14"}),
     ("do", "v46 confirmatory D2 on the year alone", 'regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef stored_stock_v46',
      'regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": seul["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef stored_stock_v46', {"SL14"}),
+    ("do", "v46 digest not checked", "if EMPREINTE_STOCK_V46 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_V46:",
+     "if EMPREINTE_STOCK_V46 is None:", {"SL14"}),
+    ("do", "v46 trend over five years", 'pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 10)]) / 10\n    t39, obs',
+     'pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 5)]) / 5\n    t39, obs', {"SL14", "SL15"}),
+    ("m", "v46 combined score typed", '{fr(m["scores"]["module"], 3)} pour ce stock combiné', "0,062 pour ce stock combiné", {"SL16"}),
+    ("m", "v46 better-than-trend always", 'mieux = "fait mieux" if m["scores"]["module"] < m["scores"]["T"] else "ne fait pas mieux"',
+     'mieux = "fait mieux"', {"SL16"}),
+    ("m", "v46 bound not said", "La règle A2 était atteinte d'avance : la borne de la combinaison\nne pouvait pas dépasser {fr(r[\"borne_A2_construction\"])}. ",
+     "", {"SL16"}),
+    ("m", "v46 block not on the page", "    out += stock_v46_html()\n", "", {"SL16"}),
 ]
 
 
@@ -907,7 +999,7 @@ def sl9(c: Ctx):
         if c.src[key].count(old) != 1:
             missed.append(f"{name}: anchor found {c.src[key].count(old)} times")
             continue
-        res = run(c.real and expect <= {"SL3", "SL7", "SL12"}, {**c.src, key: c.src[key].replace(old, new)}, only=expect)
+        res = run(c.real and expect <= {"SL3", "SL7", "SL12", "SL15"}, {**c.src, key: c.src[key].replace(old, new)}, only=expect)
         if all(ok for _, ok, _ in res):
             missed.append(name)
     return not missed, f"{len(MUTANTS) - len(missed)}/{len(MUTANTS)} caught; missed {missed}"
