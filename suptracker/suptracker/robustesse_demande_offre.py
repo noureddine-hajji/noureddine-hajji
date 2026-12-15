@@ -128,6 +128,16 @@ STOCK_M2022 = ROOT / "docs" / "robustesse" / "stock-m2022-v44.json"
 EMPREINTE_STOCK_M2022 = "dfa41d71bb1515a2d289a2f95afbe5544e751863e8fc657f77a8d6add30dfce6"                    # v44 4: set in its own commit once the reading is computed
 EMPREINTE_TABLEAU_B = "35d2b47104e1880121d0105bd9dc52fc51c48c65bf1b1b7a34a0fcb863a28349"   # v5 / v44 1: « Les métiers en 2022 »
 LISSAGE = 3                                     # v43 2: the trailing mean over t − 2, t − 1, t
+STOCK_CRITERES = ROOT / "docs" / "robustesse" / "stock-criteres-v45.json"
+EMPREINTE_STOCK_CRITERES = None                 # v45 6: set in its own commit once the reading is computed
+STOCK_CONFIRMATOIRE = ROOT / "docs" / "robustesse" / "stock-criteres-v45-confirmatoire.json"
+V45_TIRAGES = 5000                              # v45 3: draws of professional domains (the family code's letter), with replacement
+V45_GRAINE = 2027                               # v45 3 (exploratory); the confirmatory judgement uses 2028 (v45 5)
+V45_GRAINE_CONF = 2028
+V45_A2_MARGE = 1.15                             # v45 4: non-inferiority margin against the trend
+V45_D1 = 0.05                                   # v45 4: |weighted median signed log error| of the last year
+V45_D2 = 0.01                                   # v45 4: |slope| of the yearly weighted medians, per year
+V45_NIVEAU = (0.05, 0.95)                       # v45 3: a 90 % interval = the 5 % and 95 % quantiles of the draws
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
@@ -1201,6 +1211,146 @@ def stock_m2022(fams: list[dict], emp: dict, tableau_b: list[dict], annees=STOCK
     return {"seuil": CRIT_STOCK[1], "tolerance": CRIT_STOCK[0], "scenario": "central", "reussi": lectures["observe"]["reussi"],
             "lectures": lectures,
             "flux": {k: {"postes": v["postes"], "departs": v["departs"], "d": v["d"], "lignes": v["lignes"]} for k, v in fx.items()}}
+
+
+def mediane_ponderee(x, w) -> float:
+    """v45 3: the weighted median = the smallest value whose cumulative weight reaches half the total (lower median)."""
+    x = np.asarray(x, dtype=float)
+    w = np.asarray(w, dtype=float)
+    o = np.argsort(x, kind="stable")
+    c = np.cumsum(w[o])
+    return float(x[o][np.searchsorted(c, 0.5 * c[-1])])
+
+
+def pente_ols(y) -> float:
+    """v45 4: the least-squares slope of y on the horizon h = 1 … len(y)."""
+    y = np.asarray(y, dtype=float)
+    h = np.arange(1, len(y) + 1, dtype=float)
+    hc = h - h.mean()
+    return float((hc * (y - y.mean())).sum() / (hc * hc).sum())
+
+
+def _juge(traj: dict, obs, poids, domaines, graine: int, tirages: int = V45_TIRAGES, colonnes=None) -> dict:
+    """v45 3-4 on one reading: `traj` = {"module", "P", "T"} -> families x years (from the origin), `obs` the same shape, `poids`
+    the origin weights, `domaines` the family's domain letter; `colonnes` the years scored (default every year after the origin).
+    Point figures on all families, intervals over domain draws with weights renormalised in each draw."""
+    obs = np.asarray(obs, dtype=float)
+    cols = list(range(1, obs.shape[1])) if colonnes is None else list(colonnes)
+    E = {k: np.log(np.asarray(v, dtype=float) / obs)[:, cols] for k, v in traj.items()}
+    w = np.asarray(poids, dtype=float)
+    noms = sorted(set(domaines))
+    idx = {n: np.array([i for i, d in enumerate(domaines) if d == n]) for n in noms}
+
+    def mesure(sel):
+        ws = w[sel] / w[sel].sum()
+        S = {k: float((ws[:, None] * np.abs(e[sel])).sum(0).mean()) for k, e in E.items()}
+        m = [mediane_ponderee(E["module"][sel, j], ws) for j in range(len(cols))]
+        return {"S": S, "R_P": S["module"] / S["P"], "R_T": S["module"] / S["T"], "m": m, "m_fin": m[-1],
+                "pente": pente_ols(m) if len(m) > 1 else 0.0}
+
+    tout = mesure(np.arange(len(w)))
+    rng = np.random.default_rng(graine)
+    R_P, R_T, m_fin, pentes = [], [], [], []
+    for _ in range(tirages):
+        sel = np.concatenate([idx[noms[k]] for k in rng.integers(0, len(noms), len(noms))])
+        r = mesure(sel)
+        R_P.append(r["R_P"]); R_T.append(r["R_T"]); m_fin.append(r["m_fin"]); pentes.append(r["pente"])
+    q = lambda v: [float(np.quantile(v, V45_NIVEAU[0])), float(np.quantile(v, V45_NIVEAU[1]))]
+    iv = {"R_P": q(R_P), "R_T": q(R_T), "m_fin": q(m_fin), "pente": q(pentes)}
+    regles = {"A1": iv["R_P"][1] < 1.0,
+              "A2": iv["R_T"][1] <= V45_A2_MARGE,
+              "D1": abs(tout["m_fin"]) <= V45_D1,
+              "D2": abs(tout["pente"]) <= V45_D2 and iv["pente"][0] <= 0.0 <= iv["pente"][1]}
+    return {"scores": tout["S"], "R_P": tout["R_P"], "R_T": tout["R_T"], "medianes": tout["m"], "m_fin": tout["m_fin"],
+            "pente": tout["pente"], "intervalles": iv, "regles": regles, "reussi": all(regles.values())}
+
+
+def part_emploi(N, obs, tolerance: float = CRIT_STOCK[0]) -> list[float]:
+    """v45 4 (C): per year, the share of the year's observed employment in the families within `tolerance`."""
+    N = np.asarray(N, dtype=float)
+    obs = np.asarray(obs, dtype=float)
+    ok = np.abs(N - obs) / obs <= tolerance
+    return [float((obs[:, t] * ok[:, t]).sum() / obs[:, t].sum()) for t in range(obs.shape[1])]
+
+
+def _trajectoires(N0, d, flux_par_an, E, ys, i0, steps, pente):
+    """The module and the two simple methods from the origin column `obs[:, 0]` of E."""
+    obs = E[:, i0:i0 + steps + 1]
+    flux = np.repeat(np.asarray(flux_par_an, dtype=float)[None, :, None], steps, axis=2)
+    N = stock(obs[:, 0][None, :], d, flux, np.zeros_like(flux))[0]
+    t = np.arange(steps + 1)[None, :]
+    return {"module": N, "P": np.repeat(obs[:, [0]], steps + 1, axis=1), "T": obs[:, [0]] * np.exp(pente[:, None] * t)}, obs
+
+
+def criteres_v45(fams: list[dict], emp: dict, tableau_b: list[dict], annees=STOCK_ANNEES, graine: int = V45_GRAINE,
+                 tirages: int = V45_TIRAGES) -> dict:
+    """v45 2-4: v39's reconstitution (observed employment) judged by A1, A2, D1, D2 against the 2015 employment held (P) and
+    the 2005-2015 trend (T); C and v27's family shares published beside; v44's and v43's reconstitutions read the same way for
+    information (v43 on the smoothed employment with its own references)."""
+    ys = list(emp["annees"])
+    i0 = ys.index(annees[0])
+    steps = annees[1] - annees[0]
+    E = np.asarray(emp["emploi"], dtype=float)
+    dom = [f["code"][0] for f in fams]
+    d39 = np.array([f["d"] for f in fams])
+    pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 10)]) / 10
+
+    def lecture(traj, obs):
+        j = _juge(traj, obs, obs[:, 0], dom, graine, tirages)
+        j["C"] = {k: dict(zip((str(annees[0] + t) for t in range(steps + 1)), part_emploi(v, obs))) for k, v in traj.items()}
+        j["parts_familles"] = {k: _parts(v, obs, annees) for k, v in traj.items()}
+        return j
+
+    traj, obs = _trajectoires(None, d39, postes_a_pourvoir(fams), E, ys, i0, steps, pente)
+    module = lecture(traj, obs)
+    fx = flux_m2022(fams, tableau_b)
+    d44 = np.array([fx[f["code"]]["d"] for f in fams])
+    t44, o44 = _trajectoires(None, d44, np.array([fx[f["code"]]["postes"] for f in fams]) * MILLIERS / 10, E, ys, i0, steps, pente)
+    S = lisse(E)
+    if np.isnan(S[:, i0:i0 + steps + 1]).any() or np.isnan(S[:, ys.index(annees[0] - 9)]).any():
+        raise DonneeManquante("emploi lissé incomplet")
+    p43 = np.log(S[:, i0] / S[:, ys.index(annees[0] - 9)]) / 9
+    t43, o43 = _trajectoires(None, d39, postes_a_pourvoir(fams), S, ys, i0, steps, p43)
+    return {"module": module, "reussi": module["reussi"], "annees": list(annees), "tirages": tirages, "graine": graine,
+            "regles": {"A2_marge": V45_A2_MARGE, "D1": V45_D1, "D2": V45_D2, "niveau": list(V45_NIVEAU),
+                       "tolerance_C": CRIT_STOCK[0]},
+            "information": {"version_44": lecture(t44, o44), "version_43": lecture(t43, o43)}}
+
+
+def confirmatoire_v45(fams: list[dict], emp: dict, annees=STOCK_ANNEES, graine: int = V45_GRAINE_CONF,
+                      tirages: int = V45_TIRAGES) -> dict | None:
+    """v45 5: at the first warehouse whose Dares series has a year a after 2024, the same reconstitution carried one more step
+    with the same flow and P and T carried, judged on year a alone (A1, A2, D1) and on the slope of the yearly medians from 2016
+    to a (D2); seed 2028. None while no year after 2024 exists."""
+    ys = list(emp["annees"])
+    apres = [a for a in ys if a > annees[1]]
+    if not apres:
+        return None
+    a = apres[0]
+    i0 = ys.index(annees[0])
+    steps = a - annees[0]
+    E = np.asarray(emp["emploi"], dtype=float)
+    if np.isnan(E[:, i0:i0 + steps + 1]).any():
+        raise DonneeManquante(f"série d'emploi de la Dares incomplète jusqu'en {a}")
+    dom = [f["code"][0] for f in fams]
+    pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 10)]) / 10
+    traj, obs = _trajectoires(None, np.array([f["d"] for f in fams]), postes_a_pourvoir(fams), E, ys, i0, steps, pente)
+    seul = _juge(traj, obs, obs[:, 0], dom, graine, tirages, colonnes=[steps])
+    serie = _juge(traj, obs, obs[:, 0], dom, graine, tirages)
+    regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}
+    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),
+            "graine": graine, "tirages": tirages}
+
+
+def stored_stock_criteres(path: Path | None = None) -> dict | None:
+    """v45 6: the published reading; None when absent; a file whose digest is not `EMPREINTE_STOCK_CRITERES` raises."""
+    p = path or STOCK_CRITERES
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_STOCK_CRITERES is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_CRITERES:
+        raise ValueError("stock, version 45 : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
 
 
 def stored_stock_m2022(path: Path | None = None) -> dict | None:
