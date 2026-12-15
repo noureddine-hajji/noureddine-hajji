@@ -532,6 +532,16 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     50 simultaneous visitors without error, ~12 requests/s at saturation. Every answer built once per warehouse goes through
     `carte.once` (one build under a re-entrant lock: 50 first requests built the map layer at once, red team SO9).
   - Red team `redteam_solidite.py` (SO1-SO8), grilles GR11.
+- **Printed rates of the fiche (PR 1.4, owner 2026-12-15: « prépare le lecteur des fiches 2027 »).** Reader version 6
+  (`fiche_parse.quotas`) reads the « Action mise en œuvre pour favoriser l'égalité d'accès » callout, its « En savoir plus »
+  dialogs removed first (their titles are headings): one row per bold line, rate 0-100 (« 12,5 % » = 12.5; anything else is not
+  a rate), the words VERBATIM, and who / direction / campaign when they read « de <who> [au minimum|maximum] en <year> ». Seen on
+  2026 fiches: « boursiers au minimum », « candidats non résidents dans l'académie au maximum », « bacheliers technologiques »
+  (BUT) and « bacheliers professionnels » (BTS: places prioritised) with NO direction word (kept `sens` empty, never guessed).
+  An unknown wording is kept with `qui` empty (a 2027 form is seen, never dropped). Harvest: `data/fiches/quotas.csv`
+  (masked), replaced at each reading. NOT built or shown yet: the build and the card come once the 2027 fiches show every form
+  (then the file enters the warehouse fingerprint). Red team GR13 (grilles: BeautifulSoup re-reading of every saved fiche,
+  hostile lines, harvest write and replace, 11 mutants).
 - **Handicap, ambassador, immersions (sprint 4, owner 2026-11-21).** Fiche reader version 4 reads the « Contacter » tab
   (`fiche_parse.contact`, `data/fiches/contact.csv`, in both fingerprints).
   - `handicap.py`: the disability callout verbatim, whether a referent's contact is printed (oui / néant = non / no line = unknown,

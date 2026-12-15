@@ -17,7 +17,9 @@ and stored in data/fiches/:
   * contact.csv   one row per code (reader version 4, sprint 4, owner 2026-11-21): the disability callout's text id, whether a
                   disability referent's contact is printed (oui / non / empty: no such line; the contact itself is never kept),
                   whether a student ambassador is (same), the « Informations supplémentaires » text id and its paragraphs
-                  speaking of disability (JSON: text id, http(s) links).
+                  speaking of disability (JSON: text id, http(s) links);
+  * quotas.csv    the rates of the « égalité d'accès » callout (reader version 6, owner 2026-12-15): rank, rate, the line's
+                  words verbatim, who / direction / campaign when the line reads « de <who> [au minimum|maximum] en <year> ».
 A fiche is read again when its last reading is older than REFRESH_DAYS (the grids change with each campaign: the 2027 fiches open
 in December). Closed site (three fiches answer 404 / "indisponible"): nothing is written. Polite: one request at a time, paced,
 the shared generic User-Agent.
@@ -38,7 +40,7 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).parent))
-from fiche_parse import VERSION, parse  # noqa: E402
+from fiche_parse import VERSION, mask, parse  # noqa: E402
 from rapports_harvest import UA, write  # noqa: E402
 from rapports_live import FICHE, FICHE_HOSTS, codes  # noqa: E402
 from rapports_harvest import call  # noqa: E402
@@ -56,6 +58,7 @@ ATT_COLS = ["cod_aff_form", "session", "nationaux_id", "complementaires_id", "co
 ID_COLS = ["cod_aff_form", "session", "etab_type", "bourses", "labels_codes", "labels_textes", "voeu_multiple", "voeu_multiple_formation"]
 FRAIS_COLS = ["cod_aff_form", "session", "rang", "titre", "rubrique", "texte_id"]
 CONTACT_COLS = ["cod_aff_form", "session", "handicap_id", "referent", "ambassadeur", "infos_id", "handicap_infos"]
+QUOTA_COLS = ["cod_aff_form", "session", "rang", "taux", "texte", "qui", "sens", "annee"]
 
 
 def is_fiche(resp) -> bool:
@@ -169,6 +172,9 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
     for r in read_rows(out / "frais.csv"):
         fees.setdefault(r["cod_aff_form"], []).append(r)
     contacts = {r["cod_aff_form"]: clean_contact(r) for r in read_rows(out / "contact.csv")}
+    quots: dict = {}
+    for r in read_rows(out / "quotas.csv"):
+        quots.setdefault(r["cod_aff_form"], []).append(r)
     ids = known_ids(out / "textes.csv.gz")
     new_texts: list[dict] = []
     old = (datetime.now(timezone.utc) - timedelta(days=refresh_days)).strftime("%Y%m%d%H%M%S")
@@ -271,6 +277,10 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
                        "infos_id": text_id(ct.get("infos")),
                        "handicap_infos": json.dumps([{"texte_id": text_id(x["texte"]), "liens": x["liens"]}
                                                      for x in ct.get("handicap_infos") or []], ensure_ascii=False)}
+        # version 6: the fiche's printed rates, replaced at each reading (a fiche that prints none leaves no row)
+        quots[c] = [{"cod_aff_form": c, "session": p["session"] or "", "rang": x["rang"], "taux": f"{x['taux']:g}",
+                     "texte": mask(x["texte"]), "qui": x["qui"] or "", "sens": x["sens"] or "", "annee": x["annee"] or ""}
+                    for x in p.get("quotas") or []]
         if not p["ok"]:
             r["status"] = "sans_grille" if p["reason"] == "pas de grille" else "rejetee"
             r["raison"] = p["reason"]
@@ -284,9 +294,9 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
         n += 1
         if n % 500 == 0:
             print(f"{n} fiches lues, {time.time() - t0:.0f} s", flush=True)
-            _save(out, etat, champs, crits, atts, new_texts, idents, fees, contacts)
+            _save(out, etat, champs, crits, atts, new_texts, idents, fees, contacts, quots)
             new_texts = []
-    _save(out, etat, champs, crits, atts, new_texts, idents, fees, contacts)
+    _save(out, etat, champs, crits, atts, new_texts, idents, fees, contacts, quots)
     by: dict = {}
     for r in etat.values():
         by[r["status"]] = by.get(r["status"], 0) + 1
@@ -296,7 +306,7 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
 
 
 def _save(out: Path, etat: dict, champs: dict, crits: dict, atts: dict, new_texts: list, idents: dict | None = None,
-          fees: dict | None = None, contacts: dict | None = None) -> None:
+          fees: dict | None = None, contacts: dict | None = None, quots: dict | None = None) -> None:
     key = lambda c: (len(c), c)  # noqa: E731  numeric order of the codes
     append_texts(out / "textes.csv.gz", new_texts)
     write(out / "etat.csv", ETAT_COLS, [etat[c] for c in sorted(etat, key=key)])
@@ -309,6 +319,8 @@ def _save(out: Path, etat: dict, champs: dict, crits: dict, atts: dict, new_text
         write(out / "frais.csv", FRAIS_COLS, [x for c in sorted(fees, key=key) for x in fees[c]])
     if contacts:
         write(out / "contact.csv", CONTACT_COLS, [contacts[c] for c in sorted(contacts, key=key)])
+    if quots is not None and (quots or (out / "quotas.csv").exists()):
+        write(out / "quotas.csv", QUOTA_COLS, [x for c in sorted(quots, key=key) for x in quots[c]])
 
 
 def sample(http, out: Path, per_status: int = 6, pause: float = 1.0, codes: list | None = None) -> dict:

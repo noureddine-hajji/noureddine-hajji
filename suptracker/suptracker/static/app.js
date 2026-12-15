@@ -4621,7 +4621,7 @@ async function viewFormation(cod, session, refresh) {
   ${insertionCard(d.insertion)}
   ${apprentiInsertionCard(d.apprenti)}
   ${salairesCard(d.salaires, d.cereq)}
-  ${cereqCard(d.cereq)}
+  ${cereqCard(d.cereq, ownInsertion(d))}
   ${formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}`, ANS.emploi],
     ["historique", "Historique", `
   <div class="card"><h2>Historique de la lignée ${tip("lineage")}</h2><p class="muted small">Code de l'établissement (UAI) : ${esc(r.cod_uai)}</p><div class="scroll"><table>
@@ -5075,8 +5075,24 @@ const CQ_RULE = {
   cpge_scientifique: "Chiffres des diplômés d'écoles d'ingénieurs, où entrent la plupart des élèves de cette classe.",
   cpge_economique: "Chiffres des diplômés d'écoles de commerce, où entrent la plupart des élèves de cette classe.",
 };
-function cereqCard(c) {
+// owner, 2026-12-15: the Céreq figures are national, by highest diploma, not this formation's. When the formation publishes its
+// OWN insertion figures (Inserjeunes for this BTS here, InserSup for its university's masters or its BUT), the Céreq card is
+// FOLDED under its title (one tap opens it, nothing removed); otherwise it stays open, being then the only figure.
+function ownInsertion(d) {
+  const x = d && d.insertion, but = d && d.but && d.but.insertion;
+  const rateKeys = ["taux_emploi_6", "taux_emploi_12", "taux_emploi_24"];
+  const bts = !!(x && Array.isArray(x.rows) && x.rows.some((r) => rateKeys.some((k) => r[k] != null)));
+  const masters = !!(x && !x.rows && x.status === "ok" && ((x.masters || []).length || x.total));
+  const butOwn = !!(but && (but.specialite || but.total));
+  return bts || masters || butOwn;
+}
+function cereqCard(c, folded) {
   if (!c) return "";
+  if (folded) {
+    const body = cereqCard(c, false);
+    return body ? body.replace(/^<div class="card"><h2>([\s\S]*?)<\/h2>/, '<details class="card vx-fold cq-fold"><summary><h2>$1</h2> <span class="small muted">(chiffres nationaux, pour comparer)</span></summary>')
+      .replace(/<\/div>$/, "</details>") : "";
+  }
   const head = `Le métier correspond-il à la formation ? ${tip("cereq")}`;
   if (c.status !== "ok") {
     return c.regle === "but_absent_de_la_generation_2017" ? `<div class="card"><h2>${head}</h2><p class="small muted">Pas de chiffre : le BUT a été créé en 2021, il n'existait pas pour les jeunes sortis d'études en 2017 qu'interroge le Céreq.</p></div>` : "";
@@ -9294,7 +9310,7 @@ async function viewKit(choix) {
 // ---- sprint Q1 (owner, 2026-11-13): trust and compliance pages and the contact form ----
 // The five pages (À propos, Contact, Mentions légales, Confidentialité, Accessibilité) come from legal.py, the same HTML as their
 // server page (/a-propos…). The contact form sends only what it shows; a message that was not stored is said, never a fake success.
-const INFO_SLUGS = ["a-propos", "contact", "mentions-legales", "confidentialite", "accessibilite", "aide", "nos-chiffres", "robustesse"];   // "aide": sprint Q4; "nos-chiffres": owner, 2026-11-16; "robustesse": owner, 2026-11-17
+const INFO_SLUGS = ["a-propos", "contact", "mentions-legales", "confidentialite", "accessibilite", "aide", "nos-chiffres", "robustesse", "robustesse-technique"];   // "aide": sprint Q4; "nos-chiffres": owner, 2026-11-16; "robustesse": owner, 2026-11-17
 const CONTACT_TYPES = [["erreur", "Une erreur dans un chiffre ou un texte"], ["question", "Une question sur le site"],
   ["suggestion", "Une suggestion"], ["autre", "Autre chose"]];
 const CONTACT_MAX = 1000, CONTACT_MIN = 10;
@@ -9510,7 +9526,7 @@ function pathRoute(pathname, hash) {
   if (dp) return `/diplome/${dp[1]}/${dp[2]}`;
   if (/^\/diplomes\/?$/.test(pathname)) return "/diplomes";
   if (/^\/kit\/?$/.test(pathname)) return "/kit";                                       // PR T9 (owner, 2026-12-03): the public kit
-  const i = /^\/(a-propos|contact|mentions-legales|confidentialite|accessibilite|aide|nos-chiffres|robustesse)\/?$/.exec(pathname);   // sprint Q1, Q4
+  const i = /^\/(a-propos|contact|mentions-legales|confidentialite|accessibilite|aide|nos-chiffres|robustesse|robustesse-technique)\/?$/.exec(pathname);   // sprint Q1, Q4
   if (i) return `/info/${i[1]}`;
   return null;
 }

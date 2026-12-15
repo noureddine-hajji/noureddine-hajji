@@ -13,6 +13,7 @@ import html
 import json
 from pathlib import Path
 
+from . import insertion as INS
 from . import robustesse as RJ
 from . import robustesse_diagnostics as RD
 from . import robustesse_indices as RI
@@ -28,7 +29,9 @@ from . import robustesse_t1 as T1
 from . import robustesse_t4 as T4
 from . import robustesse_v16 as V16
 from . import robustesse_v8 as V8
+from . import robustesse_barriere as RBA
 from . import robustesse_demande_offre as DO
+from . import robustesse_concours as RCO
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
@@ -400,7 +403,31 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le stock reçoit tous les postes à pourvoir, pas seulement les débutants (module 3.4)"),
                      ("39", "14 décembre 2026", "docs/robustesse/preenregistrement-v39.md",
                       "ae7e25a1ecc6a106042b15cf181a610a1893ed1319bb945690ec4b9458935521",
-                      "la version 38 complétée des nombres gelés de la version 0 qu'elle omettait (module 3.4)"))
+                      "la version 38 complétée des nombres gelés de la version 0 qu'elle omettait (module 3.4)"),
+                     ("40", "14 décembre 2026", "docs/robustesse/preenregistrement-v40.md",
+                      "6cda3d1cbe3105c9bf23f2711ac3b1dcce3ec9b060a7cb2e1515dde8e9cca4de",
+                      "le niveau de tension de chaque famille, lu dans l'API de France Travail (module 3.4)"),
+                     ("41", "14 décembre 2026", "docs/robustesse/preenregistrement-v41.md",
+                      "aed452db793267ce15c6d534624350e09c0bea2423880b26b463a942f692200f",
+                      "un niveau de tension pour les familles que personne ne mesure : la médiane, confiance faible (module 3.4)"),
+                     ("42", "15 décembre 2026", "docs/robustesse/preenregistrement-v42.md",
+                      "eb75e465029260017ca25f2fed015df737d9ab42d9d17183add97dbb6e673a2b",
+                      "la tension des familles de la fonction publique, lue dans les concours de la DGAFP (module 3.4)"),
+                     ("43", "15 décembre 2026", "docs/robustesse/preenregistrement-v43.md",
+                      "95057ca449cee7fa48fadc9f91499ac3903dcfc18e6526c1722a9d62316484da",
+                      "le critère du stock lu sur l'emploi lissé sur trois ans (module 3.4)"),
+                     ("44", "15 décembre 2026", "docs/robustesse/preenregistrement-v44.md",
+                      "732c04b18980e6b14aa6291154b6a315325380656d38cf6caa41fc4105b51f2c",
+                      "le critère du stock nourri par « Les métiers en 2022 », la prévision de la période testée (module 3.4)"),
+                     ("45", "15 décembre 2026", "docs/robustesse/preenregistrement-v45.md",
+                      "245961941388b8bbb52a3c633801fcbb7f08be373e74703b32fdc849e0f48ba6",
+                      "le stock jugé contre deux méthodes simples et sur sa dérive, la part de l'emploi publiée à côté (module 3.4)"),
+                     ("46", "15 décembre 2026", "docs/robustesse/preenregistrement-v46.md",
+                      "ac0ad3ea8e1e37d551a900a650c882df471434a41bc973dd9b6e64f280124865",
+                      "le test de stabilité jugé sur la lecture affichée, un stock qui combine les flux et la tendance"),
+                     ("47", "15 décembre 2026", "docs/robustesse/preenregistrement-v47.md",
+                      "ce1df34fc08c370ea56b26f57078a0e4af18b55da511e3a2405e3c1983abba8d",
+                      "un pont vers les familles de métiers ancré sur l'emploi publié de chaque famille"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1633,6 +1660,9 @@ des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les
     tc = c.get("t3_confirmatoire")
     if tc:
         out += t3_v26_html(tc, "confirmatoire")
+    t46 = st.get("t3_v46")
+    if t46:
+        out += t3_lecture_html(t46, "exploratoire")
     pt = c["porte"]
     if "classement" in pt:
         t3_txt = ("T3 confirmatoire réussi par le classement " + pt["classement"] if pt["classement"]
@@ -1664,6 +1694,22 @@ def t3_v26_html(t: dict, statut: str) -> str:
         out += "<p>La perturbation des poids ne change pas le classement B, qui n'a pas de poids.</p>"
     if statut == "exploratoire":
         out += "<p>Ce test est exploratoire : il ne peut pas ouvrir la porte.</p>"
+    return out
+
+
+def t3_lecture_html(t: dict, statut: str) -> str:
+    """v46 part 1: T3 judged on the reading shown to the student (one class, or « Entre X et Y »), classements A and B."""
+    def ligne(nom: str, x: dict) -> str:
+        return (f"<li>Classement {nom} : pour {pct(x['stables'])} des formations, la classe la plus probable reste dans ce qui "
+                f"est affiché ({pct(V16.T3_MEME)} demandés). Pour {fr(100 * x['deux_classes'], 1)} %, elle s'en éloigne de "
+                f"deux classes ou plus ({pct(V16.T3_DEUX)} au plus). Le test est "
+                f"<strong>{'réussi' if x['reussi'] else 'raté'}</strong>.</li>")
+    lb = (t.get("B") or {}).get("lecture")
+    out = (f"<p>Le même test jugé sur ce que lit l'élève (pré-enregistrement 46), {statut}. On affiche une classe seule quand elle "
+           f"est assez sûre, sinon « Entre X et Y ». Classe seule affichée pour {pct(t['lecture']['classe_seule'])} des "
+           f"formations dans le classement A.</p><ul>" + ligne("A", t["lecture"]) + (ligne("B", lb) if lb else "") + "</ul>")
+    if statut == "exploratoire":
+        out += "<p>Ce test a été écrit après avoir vu les résultats : il ne peut pas ouvrir la porte.</p>"
     return out
 
 
@@ -1843,13 +1889,274 @@ calcul est publié à part, sans verdict.</p>
     return out
 
 
+# owner, 2026-12-15: « simplifie la page de méthode … accessible au plus grand nombre … supprimer tout le jargon et
+# l'historique du versioning » : /robustesse speaks to parents and lycéens; every test, model and version moved to
+# /robustesse-technique (technique()), linked at the bottom. Every number below is read from the modules or the stored results.
+T1_RESULTATS = ("t1p-resultat.json", "t1o-2012-resultat.json", "t1r-b-resultat.json")
+
+
+def tests_passe() -> dict:
+    """The stored verdicts of the three tests on the past (T1), read from their frozen files: {verdict: count}."""
+    out: dict = {}
+    for nom in T1_RESULTATS:
+        r = _t1p_json(nom)
+        if r and r.get("verdict"):
+            out[r["verdict"]] = out.get(r["verdict"], 0) + 1
+    return out
+
+
+def embauches_simple() -> str:
+    """The hirings check (validation_html) told in plain sentences, same rules as validation_html. Audit round 3: the OIT
+    measure is the one compared (not the whole AI part), and the 30-49 comparison said in words a class can follow."""
+    v = RJ.validation()
+    if not v:
+        return ""
+    j, r = v["jeunes"], v["jeunes_moins_30_49"]
+    sens = lambda x: -1 if x <= -VAL_LIEN else 1 if x >= VAL_LIEN else 0  # noqa: E731
+    so, sl = sens(j["oit"]), sens(j["lift"])
+    debut = (f"<strong>Sur les embauches récentes.</strong> Nous avons comparé la mesure de l'IA de l'Organisation internationale du travail aux embauches de jeunes en "
+             f"contrat à durée indéterminée, de {_mois(v['reference'])} à {_mois(v['mois'])}.")
+    if so == sl == -1:
+        meme_age = abs(r["oit"]) < VAL_AGE and abs(r["lift"]) < VAL_AGE
+        # Codex: jeunes_moins_30_49 is young - mid, so its sign says which age fell more (same rule as validation_html)
+        suite = ("Les métiers les plus exposés ont davantage réduit ces embauches. Mais ils ont autant réduit celles des 30-49 "
+                 "ans : ce n'est donc pas propre aux jeunes, et on ne sait pas si l'IA y est pour quelque chose." if meme_age else
+                 "Les métiers les plus exposés ont moins embauché de jeunes, et plus que pour les 30-49 ans. C'est un signal à "
+                 "suivre, pas encore une preuve que l'IA en est la cause." if r["lift"] < 0 else
+                 "Les métiers les plus exposés ont moins embauché de jeunes, mais moins que pour les 30-49 ans : ce n'est donc "
+                 "pas propre aux jeunes, et on ne sait pas si l'IA y est pour quelque chose.")
+    elif so == sl == 1:
+        suite = "Les métiers les plus exposés ont plutôt plus embauché de jeunes. Cela ne prouve pas que l'IA en est la cause."
+    else:
+        suite = "Le lien entre l'exposition et ces embauches est faible ou incertain."
+    return f"<li>{debut} {suite}</li>"
+
+
+def passe_simple() -> str:
+    """The tests on the past in one plain item, from the stored verdicts (audit round 3: the method in preparation is the
+    same one as nouvelle_simple, and what it did not beat is the public forecasts, not the trend)."""
+    t = tests_passe()
+    if not t:
+        return ""
+    n = sum(t.values())
+    if t.get("non concluant") == n:
+        verdict = ("Ces tests manquent de données pour trancher : rien ne prouve encore qu'elle fasse mieux que les "
+                   "prévisions publiques existantes.")
+    elif t.get("réussi") == n:
+        verdict = "Ils sont réussis, sur des données déjà connues : il faudra le confirmer sur de nouvelles années."
+    else:
+        verdict = "Les résultats sont partagés : elle n'a pas encore prouvé qu'elle fait mieux que les prévisions publiques."
+    return (f"<li><strong>Sur le passé.</strong> Nous préparons aussi une meilleure mesure des embauches prévues. Nous l'avons "
+            f"testée {nb(n)} fois sur des années passées : aurait-elle annoncé les métiers qui ont ensuite recruté ? {verdict} "
+            "Le plus souvent, elle ne fait pas nettement mieux qu'une partie du calcul affiché, refaite avec les chiffres de l'époque. La question sur l'IA ne peut pas être testée ainsi : les IA qui écrivent des textes "
+            "sont trop récentes.</li>")
+
+
+def stabilite_simple() -> str:
+    """The displayed method's own stability (diagnostics RM2, « poids »: the weights drawn around their values), said plainly,
+    with WHY the level stays shown (audit round 3: parent, teacher)."""
+    st = (RD.stored() or {}).get("stabilite") or {}
+    pt = ((st.get("perturbations") or {}).get("poids") or {}).get("formations")
+    if not pt:
+        return ""
+    bouge = round(10 * (1 - pt["meme_classe"]))
+    if pt.get("reussi"):
+        return ("<li>Si l'on change un peu les parts de l'IA, des embauches et de la variété, presque toutes les formations "
+                "gardent leur niveau.</li>")
+    seuil = round(10 * ((st.get("criteres") or {}).get("meme_classe_min") or 0.9))
+    oc = (((st.get("perturbations") or {}).get("exposition_ocde") or {}).get("formations") or {}).get("meme_classe")
+    autre = (f" Avec une autre mesure de l'IA, environ {round(10 * (1 - oc))} sur 10 en changent." if oc is not None else "")
+    une, deux = pt.get("une_classe") or 0, pt.get("deux_classes") or 0
+    voisin = (f" Environ {round(10 * une / (une + deux))} fois sur 10, c'est pour un niveau voisin." if une + deux else "")
+    return (f"<li><strong>La stabilité du niveau affiché.</strong> Si l'on change un peu les parts de l'IA, des embauches et de "
+            f"la variété, environ {bouge} formations sur 10 changent de niveau.{voisin}{autre} Notre propre règle demandait que "
+            f"{seuil} sur 10 le "
+            "gardent : ce test est raté. <strong>Un seul niveau d'écart entre deux formations ne veut donc presque rien "
+            "dire.</strong></li>")
+
+
+def stabilite_courte() -> str:
+    """One plain sentence on the displayed level's stability for the top of the page (audit round 5: the figures and « ce test est
+    raté » live in « Ce que nous avons vérifié », the reader meets the idea first, with why the level stays shown)."""
+    st = (RD.stored() or {}).get("stabilite") or {}
+    pt = ((st.get("perturbations") or {}).get("poids") or {}).get("formations")
+    if not pt:
+        return ""
+    if pt.get("reussi"):
+        return "Ce niveau bouge peu quand on change un peu la façon de calculer."
+    return ("Ce niveau n'est pas précis : selon la façon de calculer, il peut changer d'un niveau, parfois de deux. Nous "
+            "l'affichons parce qu'il aide à poser des questions sur les métiers visés, pas pour décider à votre place.")
+
+
+def nouvelle_simple() -> str:
+    """The new, fuller method: said shown or not, from the stored gate (robustesse_v16)."""
+    st = V16.stored() or {}
+    porte = (st.get("classes") or {}).get("porte") or {}
+    if not porte:
+        return ""
+    if porte.get("franchie"):
+        return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, a passé ses tests. Elle part de l'emploi et des salaires observés "
+                "des diplômés de chaque formation.</li>")
+    t3 = (st.get("classes") or {}).get("t3") or {}
+    garde = (f" Il garde mieux ses niveaux que le calcul affiché, environ {round(10 * t3['meme_classe'])} formations sur 10 "
+             "quand on modifie un peu ses réglages, mais pas encore les 9 sur 10 demandés." if t3.get("meme_classe") else "")
+    return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, part de l'emploi et des salaires observés "
+            f"des diplômés de chaque formation. Il n'est pas encore affiché.{garde} Il ne sera montré que s'il tient sur des "
+            "chiffres nouveaux.</li>")
+
+
 def page() -> str:
+    """/robustesse: the method for parents and lycéens (owner, 2026-12-15), no jargon, no version history. Audit rounds 1-3
+    (parent, lycéen, teacher, statistician): one answer first, the level names as the site prints them, what « exposée » means
+    and what to do, why the level stays shown despite its failed test, where the counted jobs are, the limits a family needs;
+    the details folded, the exact weights last."""
+    wi = RJ.W_IA / (RJ.W_IA + RJ.W_DEM)
+    p1, p2 = RF.ECHELLE_PARTS
+    e1, e2, e3 = pc(p1), pc(p2 - p1), pc(1 - 2 * p2)
+    sur10, sur10b = round(10 * (1 - p2)), round(10 * (1 - p1))
+    nat = RF.W_JOBS / (RF.W_JOBS + RF.W_DIV)
+    ans = sorted(RJ.SOURCE_YEAR.values())
+    court = stabilite_courte()
+    verifs = stabilite_simple() + embauches_simple() + passe_simple() + nouvelle_simple()
+    return f"""<h1>Comment on calcule la robustesse 2035</h1>
+<p><strong>En bref.</strong> La robustesse 2035 regarde les métiers auxquels mène une formation. Elle pose deux questions :
+l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce travail ? Y aura-t-il des embauches d'ici 2035 ? Elle
+regarde aussi si ces métiers sont variés.</p>
+<p>C'est un rang, pas une mesure : le niveau est une place dans un classement national, entre toutes les formations de
+Parcoursup. Comme dans une classe, il y a toujours un bas du classement : environ {e1} des formations sont « très exposées »,
+même quand l'emploi va bien. C'est une estimation, pas une
+note sur vous, ni une chance d'admission, ni une promesse d'emploi. {court}</p>
+<h2>À retenir</h2>
+<ul>
+<li>« Plus exposée » et « Très exposée » veulent dire que les métiers de la formation posent plus de questions que ceux de la
+plupart des autres. Ce n'est pas une raison d'abandonner une formation qui vous plaît.</li>
+<li><strong>Ne choisissez jamais entre deux formations à un seul niveau d'écart.</strong></li>
+<li>« Très robuste » n'est pas non plus une promesse d'emploi.</li>
+<li>Pour une licence, le niveau suppose une poursuite en master, qui est sélectif.</li>
+<li>Le niveau ne juge ni l'établissement ni ce que deviennent ses anciens élèves : un même BTS a le même niveau dans tous les
+lycées qui le proposent. Regardez plutôt, sur la page de la formation, l'emploi de ses diplômés quand il est publié.</li>
+</ul>
+<h2>En trois phrases, pour les parents et les enseignants</h2>
+<p>La robustesse 2035 classe les formations selon leurs métiers : l'IA pourrait-elle en faire une grande partie, y aura-t-il
+des embauches, ces métiers sont-ils variés ? C'est une estimation qui peut bouger d'un cran, ni une note, ni une chance
+d'admission, ni une promesse d'emploi. Elle sert à poser des questions sur les métiers visés, pas à retirer un vœu qui plaît.</p>
+<h2>Votre vœu est « Plus exposée » ou « Très exposée » : que faire ?</h2>
+<ul>
+<li><strong>Ce que cela veut dire :</strong> l'IA pourrait faire beaucoup de tâches de ses métiers, il y aurait moins
+d'embauches, ou ses métiers se ressemblent trop (par exemple, tous dans la vente).</li>
+<li><strong>Ce que cela ne veut pas dire :</strong> cela ne veut pas dire que le métier va disparaître, ni que la formation est
+moins bonne.</li>
+<li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Est-ce ceux que vous visez ? Une
+formation proche mène-t-elle à d'autres métiers ? Les deux premières réponses sont sur la page de la formation, dans l'encadré
+« Robustesse 2035 ». Au-delà de huit métiers, l'encadré donne seulement leur nombre. Pour un BTS ou un BUT, la liste est
+alors sur la fiche Onisep du diplôme. Pour une prépa ou une école, demandez à l'établissement où vont ses anciens élèves. Pour la troisième, tapez le domaine dans la recherche du site, par exemple
+« informatique », et ouvrez d'autres formations.</li>
+<li>Si la formation vous plaît, gardez-la dans vos vœux. Vous pouvez dire : « Ce niveau me pose une question sur mes futurs
+métiers, pas sur ma formation. » Parlez-en à votre professeur principal ou à un psychologue de l'Éducation nationale, au lycée ou dans un centre d'information
+et d'orientation (CIO).</li>
+</ul>
+<h2>Un exemple</h2>
+<p>Cet exemple est inventé pour expliquer. Une formation mène à trois métiers : deux où l'IA pourrait faire beaucoup de tâches,
+un où les embauches progressent. En moyenne, ses métiers sont plus exposés que ceux de {sur10} à {sur10b} formations sur 10 :
+elle est classée « Plus exposée ». Si vous visez justement le troisième métier, ce niveau vous concerne moins.</p>
+<h2>Comment on calcule</h2>
+<ul>
+<li><strong>Pour un métier :</strong> on combine les deux questions, l'IA un peu plus que les embauches.</li>
+<li><strong>Pour une formation :</strong> on part de ses métiers, puis on regarde s'ils sont variés. On les range dans dix grands
+groupes, par exemple les techniciens, les employés de bureau, les ouvriers qualifiés ou les métiers de la vente. Si un groupe
+embauche moins, une formation qui mène à plusieurs groupes garde d'autres portes ouvertes. Des métiers nombreux mais du même
+groupe, par exemple tous ingénieurs, comptent comme peu variés.</li>
+<li><strong>Cinq niveaux :</strong> très robuste ({e1} des formations), robuste ({e2}), dans la moyenne ({e3}), plus exposée
+({e2}) et très exposée ({e1}). La page d'un métier utilise les mêmes parts, en comparant ce métier aux autres métiers.</li>
+<li><strong>Trois avenirs :</strong> l'avenir que prévoient les sources, un avenir où l'IA progresse plus vite, et un avenir où
+la France réduit vite ses émissions de gaz à effet de serre. Ce dernier ajoute des embauches dans certains métiers et en retire dans
+d'autres. Si ces
+avenirs ne donnent pas le même niveau, la page l'écrit, par exemple « entre robuste et dans la moyenne ».</li>
+</ul>
+<h2>À quel point c'est fiable</h2>
+<ul>
+<li>Le niveau rassemble des prévisions publiques que peu de familles ont le temps de lire. Nos tests montrent qu'il n'est pas
+assez stable pour départager deux formations proches. Deux niveaux d'écart ou plus sont un signal plus net : regardez alors de
+près les métiers des deux formations. Les chiffres sont dans « Ce que nous avons vérifié ».</li>
+<li>Quand la page de la formation publie l'emploi de ses diplômés, regardez-le d'abord : c'est un chiffre observé, pas une
+prévision.</li>
+<li>La confiance est dans le volet « Détail du calcul » de la formation. Elle dit si les informations sur ses métiers sont
+complètes, récentes et d'accord entre elles. Presque toutes les formations ont une confiance « haute » ou « moyenne ».
+« Réduite » signale un niveau emprunté, par exemple au cycle ingénieur de l'école pour un bachelor. La confiance ne dit pas
+que le niveau ne bougera pas.
+Si elle est trop basse, la page écrit « données insuffisantes » et ne donne aucun niveau.</li>
+<li>Pour une licence, le niveau regarde les métiers des masters de la même université. Si vous ne visez pas de master, regardez
+plutôt la liste des métiers. Pour une prépa ou une école, les métiers
+comptés arrivent souvent après d'autres études, souvent bac+5 ou plus.</li>
+<li>Ne comparez pas le niveau d'un BTS avec celui d'une licence ou d'une prépa. Une formation qui mène à des dizaines de
+métiers fait une moyenne de beaucoup de métiers : elle est rarement tout en haut ou tout en bas du classement. C'est pourquoi
+les BTS sont plus souvent « très exposés » que les prépas : cela ne vise pas les BTS.</li>
+<li>La question sur l'IA porte sur les IA qui écrivent des textes ou répondent à des questions. Les robots et les machines ne
+sont pas comptés : « très robuste » ne veut pas dire à l'abri de l'automatisation.</li>
+<li>Le classement est national : il ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
+change vite : un niveau peut bouger d'une année à l'autre.</li>
+</ul>
+<details><summary>Quels métiers pour quelle formation ?</summary>
+<ul>
+<li>BTS, BUT et la plupart des diplômes : les métiers que l'Onisep, le service public d'information sur les métiers, relie au
+diplôme. À défaut, ceux de sa fiche officielle de diplôme.</li>
+<li>Licence : on compte les métiers des masters de la même université et de la même discipline ; un master qui accueille plus
+d'étudiants compte plus. Sans master décrit, on garde les métiers de la licence.</li>
+<li>Prépa et formations sans fiche : les métiers dont les études peuvent commencer par ce type de formation. Ce lien est moins
+sûr. Un bachelor d'école d'ingénieurs prend le niveau du cycle ingénieur de son école.</li>
+<li>Sauf pour la licence, chaque métier de la liste compte autant, quel que soit le nombre de diplômés qui y vont.</li>
+</ul>
+</details>
+<details><summary>D'où viennent les chiffres ?</summary>
+<ul>
+<li>L'IA : l'Organisation internationale du travail, une agence de l'ONU, dit quelles tâches de chaque métier l'IA pourrait
+faire. Une étude d'Anthropic, une entreprise d'IA, compte aussi dans cette question. Elle lit des conversations anonymes avec
+son assistant, dans le monde entier : l'IA y aide-t-elle, ou fait-elle toute la tâche ? Comme elle vient d'une entreprise d'IA, elle est toujours
+croisée avec la mesure publique de l'Organisation internationale du travail. Rien ne vient des personnes qui utilisent ce site.</li>
+<li>Les embauches prévues : les prévisions du Cedefop, une agence de l'Union européenne, pour la France et par grands groupes
+de métiers, vont jusqu'en 2035. L'étude « Les métiers en 2030 » de l'État, plus détaillée, s'arrête en 2030.</li>
+<li>Les recrutements difficiles, relevés par France Travail : plus les employeurs peinent à recruter, plus le métier est jugé
+recherché. Un métier peut aussi peiner à recruter parce qu'il paie mal : cette source ne compte que pour {pc(RJ.W_BMO)} de la
+question sur les embauches.</li>
+<li>Sans information sur l'IA, un métier n'a pas de niveau : il ne compte pas dans la moyenne de ses formations, mais il compte
+pour leur variété. Si une source sur les embauches manque, on calcule avec les autres et la confiance baisse.</li>
+</ul>
+</details>
+<details><summary>Et le « Détail du calcul » d'une formation ?</summary>
+<p>Sur la page d'une formation, le volet « Détail du calcul » montre un score sur 100. Ce n'est pas lui qui donne le niveau. Il
+sert à comparer des formations de la même filière. Il ajoute ce qu'on sait faire et qui
+sert dans d'autres métiers et, pour une licence, l'emploi stable des diplômés de master {INS.SERVED_HORIZON} mois après.</p>
+</details>
+<details><summary>Ce que nous avons vérifié</summary>
+<p>En résumé : rien n'est encore prouvé, et nous continuons à vérifier. Il y a trois calculs : le niveau affiché, et deux
+méthodes en préparation, qui ne sont pas montrées.</p>
+<ul>
+{verifs}
+</ul>
+</details>
+<details><summary>Les poids exacts</summary>
+<ul>
+<li>Pour un métier, la question sur l'IA compte pour {pc(wi)}, celle sur les embauches pour {pc(1 - wi)}.</li>
+<li>Pour le niveau d'une formation, ses métiers comptent pour {pc(nat)} et leur variété pour {pc(1 - nat)}.</li>
+<li>Le « Détail du calcul » ajoute d'autres parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.
+L'emploi des diplômés compte pour {pc(RF.W_INS)}, pour une licence seulement. La diversité des débouchés compte pour
+{pc(RF.W_DIV)}. Les compétences transférables comptent pour {pc(RF.W_COMP)} : ce qu'on sait faire et qui sert ailleurs. Quand
+une partie manque, on calcule avec les autres.</li>
+</ul>
+</details>
+<p class="muted small">Pour en parler avec quelqu'un, voyez <a href="/#/info/aide">Se faire aider</a>. Pour les spécialistes :
+<a href="/#/info/robustesse-technique">la méthode détaillée, ses tests et ses versions</a>.</p>"""
+
+
+def technique() -> str:
+    """/robustesse-technique: the full method, every test and the model versions (the former /robustesse page)."""
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
     # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
     p1, p2 = RF.ECHELLE_PARTS
     e1, e2, e3 = pc(p1), pc(p2 - p1), pc(1 - 2 * p2)
     versions = "".join(f"<li><strong>{esc(v)}</strong> ({esc(d)}) : {esc(t)}</li>" for v, d, t in CHANGELOG)
-    return f"""<h1>Comment on calcule la robustesse 2035</h1>
+    return f"""<h1>Robustesse 2035 : la méthode détaillée</h1>
+<p class="muted small">Cette page est écrite pour les spécialistes. La <a href="/#/info/robustesse">version simple</a> explique la méthode en quelques minutes.</p>
 <p>La robustesse 2035 est une estimation du modèle de SupCompass. Elle dit si un métier, ou les métiers auxquels mène une
 formation, devraient garder de la valeur sur le marché du travail entre 2030 et 2035. Ce n'est ni une prévision pour une
 personne, ni une promesse d'emploi, ni une chance d'admission.</p>
@@ -1860,8 +2167,8 @@ publiée par l'OIT. Elle tient compte de la part des usages où l'IA aide le tra
 Economic Index).</li>
 <li>La demande d'ici 2035 compte pour {pc(RJ.W_DEM / (RJ.W_IA + RJ.W_DEM))}. Elle réunit les postes à pourvoir selon le Cedefop
 ({pc(RJ.W_CED)}), selon « Les métiers en 2030 » ({pc(RJ.W_M2030)}) et les recrutements jugés difficiles en 2026 ({pc(RJ.W_BMO)}).</li>
-<li>Trois scénarios sont calculés : IA accélérée, central, transition bas-carbone. La page montre le score du milieu, avec
-l'écart entre le moins et le plus favorable.</li>
+<li>Trois scénarios sont calculés : IA accélérée, central, transition bas-carbone. La page d'un métier montre le niveau du
+scénario central, et l'autre niveau quand un scénario en donne un différent.</li>
 </ul>
 <h2>Pour une formation</h2>
 <ul>
@@ -1876,8 +2183,8 @@ baisse.</li>
 </ul>
 <h2>Ce que la page montre en premier</h2>
 <p>Les scores sont proches les uns des autres : un ou deux points d'écart ne veulent rien dire. La page montre donc d'abord un
-niveau, jamais le score. Pour un métier, c'est un repère en trois niveaux : parmi les {lo} les plus robustes, dans la moyenne, ou
-parmi les {lo} les moins robustes des métiers estimés.</p>
+niveau, jamais le score. Pour un métier, c'est aussi un niveau parmi cinq, avec les mêmes parts, parmi les métiers estimés.
+Le repère des {lo} les plus robustes et des {lo} les moins robustes reste dans « Détail du calcul ».</p>
 <p>Pour une formation, c'est un niveau parmi cinq. Il la situe parmi les formations Parcoursup notées sur les métiers visés et
 leur diversité.</p>
 <ul>
@@ -1952,6 +2259,277 @@ DO_SOURCES = {"type": "son propre calcul", "commune": "le calcul commun, écart-
               "instrument faible": "aucun calcul utilisable : loi uniforme"}
 
 
+def tension_niveau_phrase() -> str:
+    """v40: one sentence on the tension level, read from the stored file (never typed)."""
+    t = DO.stored_niveau()
+    if not t:
+        return ("Le niveau de tension de chaque famille n'est pas encore calculé : seule sa variation depuis 2025 le "
+                "sera.")
+    if not t["publie"]:
+        return ("Le niveau de tension lu dans l'API de France Travail ne suit pas assez le classement de la Dares : il "
+                "n'est pas retenu, seule la variation depuis 2025 sera calculée.")
+    return ("Le niveau de tension de chaque famille en " + str(t["annee"]) + " vient de l'API de France Travail "
+            "(pré-enregistrement 40, détail plus bas).")
+
+
+def tension_niveau_html() -> str:
+    """v40: the tension level per family, every figure read from the stored file."""
+    t = DO.stored_niveau()
+    if not t:
+        return ""
+    d = t["droite"]
+    noms = {c: v["famille"] for c, v in RBA.familles().items()}
+    sans = ", ".join(f"{esc(noms.get(c, c))} ({esc(c)})" for c in t["sans_code"])
+    accord = (f"L'API classe les métiers dans un ordre proche de celui de la Dares : corrélation de rang de "
+              f"{fr(d['spearman'], 2)} sur {nb(d['n'])} métiers publiés.")
+    if t["publie"]:
+        verdict = f"{accord} Le seuil fixé avant le calcul est {fr(t['seuil_accord'], 1)} : le niveau est retenu."
+        echelle = (f"<p>Les deux sources n'ont pas la même échelle. Une droite ajustée sur ces {nb(d['n'])} métiers passe de "
+                   f"l'une à l'autre : niveau = {fr(d['alpha'], 3)} + {fr(d['beta'], 2)} × valeur de l'API "
+                   f"(R² {fr(d['r2'], 2)}).</p>")
+    else:
+        verdict = f"{accord} C'est sous le seuil fixé avant le calcul ({fr(t['seuil_accord'], 1)}) : aucun niveau n'est retenu."
+        echelle = ""
+    vals = sorted(t["niveau"].values())
+    etendue = (f" Les niveaux vont de {fr(vals[0], 2)} à {fr(vals[-1], 2)} sur l'échelle de la Dares." if vals else "")
+    return f"""<details class="more-card"><summary>Le niveau de tension de chaque famille (pré-enregistrement 40)</summary>
+<p>La tension vient de l'indicateur principal de France Travail, servi par son API « Marché du travail » pour chaque fiche métier
+(année {t["annee"]}). Seules les fiches de la table officielle de la Dares sont lues ({nb(t["codes_lus"])} fiches) ; les fiches
+ajoutées par la réforme du répertoire (ROME 4.0) ne le sont pas : aucune table officielle ne les rattache. Le niveau d'une famille est la moyenne simple de ses
+fiches.</p>
+<p>{verdict}</p>{echelle}
+<p>{nb(len(t["niveau"]) if t["publie"] else len(t["brut"]))} familles ont un niveau mesuré.{etendue} Sans mesure : {sans}. France
+Travail ne mesure pas ces métiers de la fonction publique, qui recrutent par concours. Ce calcul a été fait après avoir lu les
+données : il reste exploratoire.</p>{imputees_html()}
+</details>"""
+
+
+def imputees_html() -> str:
+    """v41: the families nobody measures, their median value and its spread, read from `niveaux_complets`; a family v42
+    measures in the concours is no longer said neutral (v42 section 4)."""
+    c = DO.niveaux_complets()
+    if not c or not c["imputees"]:
+        return ""
+    v42 = RCO.niveaux_publies()
+    reste = [f for f in sorted(c["imputees"]) if f not in v42]
+    v41 = (f"la médiane des familles mesurées ({fr(c['mediane'], 2)}), avec pour incertitude leur écart-type "
+           f"({fr(c['ecart_type'], 2)}), confiance faible")
+    if not reste:
+        return (f"<p>Le pré-enregistrement 41 leur donnait une valeur neutre, non mesurée : {v41}. Le pré-enregistrement 42 "
+                f"la remplace par un niveau lu dans les concours (ci-dessous).</p>{concours_html()}")
+    noms = {k: v["famille"] for k, v in RBA.familles().items()}
+    liste = ", ".join(f"{esc(noms.get(f, f))} ({esc(f)})" for f in reste)
+    return (f"<p>Ces familles reçoivent une valeur neutre, non mesurée : {v41} (pré-enregistrement 41). C'est encore le cas "
+            f"de : {liste}.</p>{concours_html()}")
+
+
+def concours_html() -> str:
+    """v42: the public-service families' tension read in the DGAFP concours, every figure read from the frozen result."""
+    r = RCO.stored()
+    if not r:
+        return ""
+    cal = r["calage"]
+    noms = {k: v["famille"] for k, v in RBA.familles().items()}
+    p = r["poids"]
+    out = (f"<p>Ces familles recrutent par concours. Le pré-enregistrement 42 lit leur tension dans le rapport annuel 2026 de la "
+           f"fonction publique (DGAFP), concours par concours. Le responsable du site a validé ligne par ligne le tableau des "
+           f"concours lus. L'indice d'un concours mêle trois mesures : peu de candidats présents par poste ({pct(p['rarete'])}), des postes "
+           f"non pourvus ({pct(p['non_pourvus'])}) et des inscrits absents ({pct(p['absenteisme'])}). Une famille prend la moyenne "
+           f"de ses concours, pondérée par leurs postes.</p>")
+    accord = (f"Des concours de {nb(cal['n'])} familles que France Travail mesure déjà servent de repères. Leur classement suit "
+              f"celui de France Travail : corrélation de rang de {fr(cal['spearman'], 2)}")
+    if cal["publie"]:
+        out += (f"<p>{accord}, pour un seuil de {fr(cal['seuil_accord'], 1)} fixé avant le calcul. Une droite passe de l'indice "
+                f"des concours à l'échelle de la Dares (R² {fr(cal['r2'], 2)}). Son écart-type résiduel, "
+                f"{fr(cal['ecart_type'], 2)}, donne l'incertitude de chaque niveau.</p>")
+        lignes = "".join(
+            f'<tr><th scope="row" data-label="Famille">{esc(noms.get(f, f))} ({esc(f)})</th>'
+            f'<td data-label="Niveau">{fr(v["niveau"], 2)}</td>'
+            f'<td data-label="Concours">{nb(len(r["familles"][f]["concours"]))}</td>'
+            f'<td data-label="Confiance">{esc(v["confiance"])}</td></tr>'
+            for f, v in sorted(cal["niveaux"].items()))
+        out += f"""<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Famille</th>
+<th scope="col">Niveau</th><th scope="col">Concours lus</th><th scope="col">Confiance</th></tr></thead><tbody>{lignes}</tbody>
+</table></div>
+<p>La confiance est faible quand une famille ne repose que sur un seul concours. Les concours lus ne couvrent pas
+{esc(r["non_couvert"])}.</p>"""
+    else:
+        out += (f"<p>{accord}. C'est sous le seuil fixé avant le calcul ({fr(cal['seuil_accord'], 1)}) ou avec trop peu de "
+                f"familles : la valeur neutre reste.</p>")
+    return out
+
+
+def stock_lisse_html() -> str:
+    """v43: the stock criterion read on the Dares employment smoothed over three years, beside v39's reading (exploratory)."""
+    sl = DO.stored_stock_lisse()
+    if not sl:
+        return ""
+    an = sorted(sl["parts"])
+    rp = sl["reperes"]
+    ta = rp["tendance_annees"]
+    tol, seuil, fin = pct(sl["tolerance"]), pct(sl["seuil"]), an[-1]
+    tient = [a for a in an if sl["parts"][a] >= sl["seuil"]]
+    jusqu = (f" Il tient jusqu'en {tient[-1]}." if tient and tient == an[:len(tient)] and not sl["reussi"] else "")
+    verdict = ("Réussi : le module de l'offre est accepté en lecture lissée, à titre exploratoire." if sl["reussi"]
+               else "Raté : le module de l'offre reste non accepté.")
+    lignes = "".join(f'<tr><th scope="row" data-label="Année">{a}</th><td data-label="Emploi d\'une année">{pct(sl["version_39"]["parts"][a])}</td>'
+                     f'<td data-label="Emploi lissé">{pct(sl["parts"][a])}</td></tr>' for a in an)
+    return f"""<p>L'emploi d'une famille vient d'un sondage : il bouge chaque année sans que l'emploi réel change d'autant. Le
+pré-enregistrement 43 refait donc le critère du stock sur l'emploi lissé, moyenne des trois dernières années, au départ comme à
+l'arrivée. L'équation et le seuil ne changent pas. Ces années avaient été lues avant : cette lecture est exploratoire.</p>
+<p>En {fin}, {pct(sl["parts"][fin])} des familles restent à {tol} près de l'emploi lissé, pour {seuil} demandés (écart médian
+{pct(sl["ecart_median_2024"])}).{jusqu} <strong>{verdict}</strong> Aucune autre fenêtre de lissage ne sera essayée sur ces années.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Année</th><th scope="col">Emploi d'une année
+(version 39)</th><th scope="col">Emploi lissé (version 43)</th></tr></thead><tbody>{lignes}</tbody></table></div>
+<p>Les deux repères refaits sur l'emploi lissé, à titre d'information : en {fin}, l'emploi lissé de {an[0]} gardé tel quel
+laisse {pct(rp["emploi_initial"][fin])} des familles à {tol} près. La tendance {ta[0]}-{ta[1]} de chaque famille en laisse
+{pct(rp["tendance_passee"][fin])}.</p>"""
+
+
+def stock_m2022_html() -> str:
+    """v44: the stock criterion fed by « Les métiers en 2022 » (the tested period's forecast), the three readings side by side."""
+    sm = DO.stored_stock_m2022()
+    if not sm:
+        return ""
+    ob, li, pr = sm["lectures"]["observe"], sm["lectures"]["lisse"], sm["precedentes"]
+    an = sorted(ob["parts"])
+    fin, tol, seuil = an[-1], pct(sm["tolerance"]), pct(sm["seuil"])
+    verdict = ("Réussi : le module de l'offre est accepté, à titre exploratoire." if sm["reussi"]
+               else "Raté : le module de l'offre reste non accepté.")
+    lignes = "".join(f'<tr><th scope="row" data-label="Année">{a}</th><td data-label="Version 39">{pct(pr["version_39"][a])}</td>'
+                     f'<td data-label="Version 43">{pct(pr["version_43"][a])}</td><td data-label="Version 44">{pct(ob["parts"][a])}</td></tr>'
+                     for a in an)
+    return f"""<p>Les deux lectures précédentes nourrissent le stock avec « Les métiers en 2030 », une prévision pour 2019-2030. Le
+pré-enregistrement 44 le nourrit avec « Les métiers en 2022 », publié en 2015 pour la période testée (scénario central). Le seuil ne
+change pas, et cette lecture reste exploratoire.</p>
+<p>En {fin}, {pct(ob["parts"][fin])} des familles restent à {tol} près de l'emploi observé, pour {seuil} demandés (écart médian
+{pct(ob["ecart_median_2024"])}). <strong>{verdict}</strong> Sur l'emploi lissé, la même reconstitution en garde
+{pct(li["parts"][fin])}. Aucun autre scénario ni aucune autre règle ne sera essayé sur ces années.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Année</th><th scope="col">Version 39</th>
+<th scope="col">Version 43 (lissé)</th><th scope="col">Version 44</th></tr></thead><tbody>{lignes}</tbody></table></div>"""
+
+
+def stock_criteres_html() -> str:
+    """v45: the stock judged against two simple methods (A) and on its drift (D); C and the earlier readings for information."""
+    r = DO.stored_stock_criteres()
+    if not r:
+        return ""
+    m, g, iv = r["module"], r["regles"], r["module"]["intervalles"]
+    fin = str(r["annees"][1])
+    oui = lambda ok: "réussi" if ok else "raté"
+    lignes = []
+    for cle, nom, mesure, inter, demande in (
+            ("A1", "Meilleur que l'emploi de 2015 gardé", fr(m["R_P"]), f"{fr(iv['R_P'][0])} à {fr(iv['R_P'][1])}",
+             "borne haute sous 1"),
+            ("A2", "Pas nettement pire que la tendance passée", fr(m["R_T"]), f"{fr(iv['R_T'][0])} à {fr(iv['R_T'][1])}",
+             f"borne haute au plus {fr(g['A2_marge'])}"),
+            ("D1", f"Centré en {fin}", pct1(m["m_fin"]), f"{pct1(iv['m_fin'][0])} à {pct1(iv['m_fin'][1])}",
+             f"au plus {pct(g['D1'])} d'écart"),
+            ("D2", "Sans dérive au fil des ans", f"{fr(100 * m['pente'])} point par an",
+             f"{fr(100 * iv['pente'][0])} à {fr(100 * iv['pente'][1])}", f"au plus {fr(100 * g['D2'], 0)} point, zéro compris")):
+        lignes.append(f'<tr><th scope="row" data-label="Règle">{cle}. {esc(nom)}</th><td data-label="Mesuré">{mesure}</td>'
+                      f'<td data-label="Intervalle à 90 %">{inter}</td><td data-label="Demandé">{demande}</td>'
+                      f'<td data-label="Verdict">{oui(m["regles"][cle])}</td></tr>')
+    verdict = ("Réussi : le critère du stock est atteint, à titre exploratoire." if r["reussi"]
+               else "Raté : le module de l'offre reste non accepté.")
+    info = " ; ".join(f"version {k.split('_')[1]}, {', '.join(c for c, ok in v['regles'].items() if ok) or 'aucune'}"
+                      for k, v in sorted(r["information"].items()))
+    C = m["C"]
+    conf = ("Le vrai jugement se fera sur la première année publiée après " + fin + ", avec les mêmes règles et la graine 2028."
+            if not DO.STOCK_CONFIRMATOIRE.exists() else "Le jugement confirmatoire est publié dans son propre fichier.")
+    return f"""<p>Le pré-enregistrement 45 change la règle qui décide, à la demande du propriétaire, après avoir vu ces résultats. Le stock
+est comparé à deux méthodes simples : garder l'emploi de 2015, ou prolonger la tendance de 2005 à 2015.</p>
+<p>De 2016 à {fin}, l'erreur moyenne pondérée par l'emploi vaut {fr(m["scores"]["module"], 3)} pour le module,
+{fr(m["scores"]["P"], 3)} pour l'emploi gardé et {fr(m["scores"]["T"], 3)} pour la tendance (en logarithme). Les intervalles tirent
+{nb(r["tirages"])} fois les domaines de métiers (graine {r["graine"]}).</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Règle</th><th scope="col">Mesuré</th>
+<th scope="col">Intervalle à 90 %</th><th scope="col">Demandé</th><th scope="col">Verdict</th></tr></thead><tbody>{"".join(lignes)}</tbody></table></div>
+<p><strong>{verdict}</strong> Cette lecture reste exploratoire. {conf}</p>
+<p>Part de l'emploi de {fin} dans les familles à {pct(g["tolerance_C"])} près : {pct(C["module"][fin])} pour le module,
+{pct(C["P"][fin])} pour l'emploi gardé, {pct(C["T"][fin])} pour la tendance. Règles atteintes par les autres lectures, à titre d'information : {info}.</p>"""
+
+
+def stock_v46_html() -> str:
+    """v46 section 2: the combined stock (half v39's reconstitution, half the trend, in logarithm) judged by v45's rules."""
+    r = DO.stored_stock_v46()
+    if not r:
+        return ""
+    m, g, iv = r["module"], r["regles"], r["module"]["intervalles"]
+    fin = str(r["annees"][1])
+    etat = lambda ok: "réussi" if ok else "raté"
+    lignes = []
+    for cle, nom, mesure, inter, demande in (
+            ("A1", "Meilleur que l'emploi de 2015 gardé", fr(m["R_P"]), f"{fr(iv['R_P'][0])} à {fr(iv['R_P'][1])}",
+             "borne haute sous 1"),
+            ("A2", "Pas nettement pire que la tendance passée", fr(m["R_T"]), f"{fr(iv['R_T'][0])} à {fr(iv['R_T'][1])}",
+             f"borne haute au plus {fr(g['A2_marge'])}"),
+            ("D1", f"Centré en {fin}", pct1(m["m_fin"]), f"{pct1(iv['m_fin'][0])} à {pct1(iv['m_fin'][1])}",
+             f"au plus {pct(g['D1'])} d'écart"),
+            ("D2", "Sans dérive au fil des ans", f"{fr(100 * m['pente'])} point par an",
+             f"{fr(100 * iv['pente'][0])} à {fr(100 * iv['pente'][1])}", f"au plus {fr(100 * g['D2'], 0)} point, zéro compris")):
+        lignes.append(f'<tr><th scope="row" data-label="Règle">{cle}. {esc(nom)}</th><td data-label="Mesuré">{mesure}</td>'
+                      f'<td data-label="Intervalle à 90 %">{inter}</td><td data-label="Demandé">{demande}</td>'
+                      f'<td data-label="Verdict">{etat(m["regles"][cle])}</td></tr>')
+    rates = [c for c, ok in m["regles"].items() if not ok]
+    verdict = ("Réussi : le critère du stock est atteint par le stock combiné, à titre exploratoire." if r["reussi"]
+               else f"Raté ({', '.join(rates)}) : le module de l'offre reste non accepté.")
+    mieux = "fait mieux" if m["scores"]["module"] < m["scores"]["T"] else "ne fait pas mieux"
+    conf = ("Le vrai jugement se fera sur la première année publiée après " + fin + ", avec les mêmes règles et la graine 2028."
+            if not DO.STOCK_V46_CONF.exists() else "Le jugement confirmatoire est publié dans son propre fichier.")
+    return f"""<p>Le pré-enregistrement 46 prend un autre stock : la moyenne, à parts égales et en logarithme, de l'addition des flux et
+de la tendance passée. Il garde les règles du pré-enregistrement 45 telles quelles.</p>
+<p>De 2016 à {fin}, l'erreur moyenne pondérée vaut {fr(m["scores"]["module"], 3)} pour ce stock combiné,
+{fr(m["scores"]["P"], 3)} pour l'emploi gardé et {fr(m["scores"]["T"], 3)} pour la tendance. Il {mieux} que la tendance seule.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Règle</th><th scope="col">Mesuré</th>
+<th scope="col">Intervalle à 90 %</th><th scope="col">Demandé</th><th scope="col">Verdict</th></tr></thead><tbody>{"".join(lignes)}</tbody></table></div>
+<p><strong>{verdict}</strong> Cette lecture reste exploratoire. La règle A2 était atteinte d'avance : la borne de la combinaison
+ne pouvait pas dépasser {fr(r["borne_A2_construction"])}. {conf}</p>
+<p>Part de l'emploi de {fin} dans les familles à {pct(g["tolerance_C"])} près : {pct(m["C"]["module"][fin])} pour le stock combiné.</p>"""
+
+
+def pont_v47_html() -> str:
+    """v47: the employment bridge anchored on « Les métiers en 2022 », its adoption against « Les métiers en 2030 », v46 redone."""
+    r = DO.stored_pont_v47()
+    if not r:
+        return ""
+    a, v = r["adoption"], r["adoption_v28"]
+    sous = lambda x: f'{len(x["sous_plancher"])} famille{"s" if len(x["sous_plancher"]) > 1 else ""}' if x["sous_plancher"] else "aucune"
+    lignes = "".join(
+        f'<tr><th scope="row" data-label="Calcul">{nom}</th><td data-label="Écart médian">{pct1(x["mediane"]).lstrip("+")}</td>'
+        f'<td data-label="À 10 % près">{pct(x["part_10"])}</td><td data-label="Sous la moitié">{esc(sous(x))}</td></tr>'
+        for nom, x in (("Ancien calcul (version 28)", v), ("Nouveau calcul (version 47)", a)))
+    adopte = a["adopte"]
+    out = f"""<p>Le pré-enregistrement 47 corrige le passage de l'emploi de la Dares aux 81 familles. Le calcul retrouve aussi l'emploi
+de chaque famille publié dans « Les métiers en 2022 ».</p>
+<p>Il est jugé sur l'emploi de {a["annee"]} publié dans « Les métiers en 2030 », que le calcul n'utilise pas.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Calcul</th><th scope="col">Écart médian</th>
+<th scope="col">À 10 % près</th><th scope="col">Sous la moitié</th></tr></thead><tbody>{lignes}</tbody></table></div>
+<p><strong>{"Adopté" if adopte else "Non adopté"} :</strong> {"le nouveau calcul remplace l'ancien pour le stock."
+            if adopte else "l'ancien calcul reste en place."}</p>"""
+    err = DO.stored_pont_v47_erreur()
+    if err and r.get("premier_calcul"):
+        out += f"""<p>Un premier calcul avait pris par erreur l'emploi prévu pour 2022 au lieu de celui de 2010-2012. Il donnait
+un écart médian de {pct1(err["adoption"]["mediane"]).lstrip("+")}. Il a été refait une fois, comme le texte le demande.</p>"""
+    l = r.get("lecture_v46")
+    if adopte and l:
+        m, g = l["module"], l["regles"]
+        rates = [c for c, ok in m["regles"].items() if not ok]
+        iv = m["intervalles"]["pente"]
+        verdict = ("Réussi : le module de l'offre est accepté, à titre exploratoire." if l["reussi"]
+                   else f"Raté ({', '.join(rates)}) : le module de l'offre reste non accepté.")
+        out += f"""<p>Le stock combiné du pré-enregistrement 46 est relu une fois sur ce calcul. Son erreur moyenne vaut
+{fr(m["scores"]["module"], 3)}, contre {fr(m["scores"]["T"], 3)} pour la tendance seule.</p>
+<p>La dérive vaut {fr(100 * m["pente"])} point par an, entre {fr(100 * iv[0])} et {fr(100 * iv[1])} à 90 %. La règle demande
+au plus {fr(100 * g["D2"], 0)} point, zéro compris.</p>
+<p><strong>{verdict}</strong> Cette lecture reste exploratoire.</p>"""
+    return out
+
+
+def pct1(x: float) -> str:
+    """A signed share with one decimal (v45's median errors)."""
+    return f"{100 * x:+.1f} %".replace(".", ",").replace("-", "\u2212")
+
+
 def demande_offre_html() -> str:
     out = """<h3>La demande et l'offre de 2025 à 2035 (modules 3.3 et 3.4, en préparation)</h3>
 <p>Ces deux modules décrivent l'avenir de chaque famille de métiers : l'emploi (la demande) et les diplômés qui arrivent (l'offre).
@@ -2005,6 +2583,11 @@ de l'offre ne servira à aucune projection tant qu'il n'est pas accepté.</p>"""
 l'emploi de {an[0]} gardé tel quel laisse {pct(rp["emploi_initial"][an[-1]])} des familles à {pct(st["tolerance"])} près. La
 tendance {ta[0]}-{ta[1]} de chaque famille en laisse {pct(rp["tendance_passee"][an[-1]])}. Ces années ont été lues avant le
 pré-enregistrement 39 : cette comparaison est exploratoire.</p>"""
+    out += stock_lisse_html()
+    out += stock_m2022_html()
+    out += stock_criteres_html()
+    out += stock_v46_html()
+    out += pont_v47_html()
     if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33", "34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF.exists():
         out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige
@@ -2064,8 +2647,7 @@ pré-enregistrement 39 fait entrer tous les postes à pourvoir publiés. Le calc
     cm = rl["commune"]
     out += f"""<details class="more-card"><summary>Les réglages estimés</summary>
 <p>Passage de l'emploi à la tension : {fr(h["h"], 2)} (erreur type {fr(h["se"], 2)}, {nb(h["n"])} couples domaine × année,
-loi {esc(h["loi"])}). Le niveau de tension de chaque famille attend le fichier complet de la Dares : seule sa variation depuis 2025
-sera calculée.</p>
+loi {esc(h["loi"])}). {tension_niveau_phrase()}</p>
 <p>Bruit annuel de l'emploi : écart-type {fr(r["eta"]["et"], 3)}. Erreur de la croissance prévue, mesurée sur « Les métiers en 2020 » :
 {fr(r["sigma_g"]["sigma_g"], 3)} par an.</p>
 <p>Persistance des candidatures d'une année à l'autre, par type de formation. Un F sous {fr(DO.F_FAIBLE, 0)} veut dire que le
@@ -2075,6 +2657,7 @@ calcul est trop fragile. Le calcul commun donne {fr(cm["rho"], 2)} (F = {fr(cm["
 <tbody>{"".join(lignes)}</tbody></table></div>
 <p>La moyenne de la loi est celle de la loi tronquée entre 0 et 0,99. Le bruit annuel est l'écart-type de ce que la persistance
 n'explique pas, mesuré avec cette moyenne.</p></details>"""
+    out += tension_niveau_html()
     sl = [(t, v) for t, v in r["formations"]["par_type"].items() if v["tau"] is not None and v["part_sortants_sans_lien"]]
     out += f"""<p>Limites dites. Une formation sans fiche Onisep reliée n'envoie ses diplômés vers aucun métier : c'est le cas
 de {nb(sum(v["sans_lien"] for _t, v in sl))} formations qui ont une sortie. MonMaster ne publie pas de capacité, la persistance

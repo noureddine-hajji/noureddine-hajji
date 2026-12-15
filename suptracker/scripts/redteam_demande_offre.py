@@ -515,16 +515,19 @@ def _render(c: Ctx, r: dict) -> str:
             D.RESULTAT, D.EMPREINTE_RESULTAT = old
 
 
+RATE39 = "Raté : le module de l'offre n'est pas accepté."   # v39's own sentence (v43 and v44 print their own verdicts)
+
+
 @check("DO9 the method page follows the file, escapes, names every type, imports no numpy")
 def do9(c: Ctx):
     bad = []
     r = json.loads(c.D.RESULTAT.read_text())
     h = _render(c, r)
-    if ("Raté : le module de l'offre" in h) == r["criteres"]["stock"]["reussi"]:
+    if (RATE39 in h) == r["criteres"]["stock"]["reussi"]:
         bad.append("stock sentence")
     r2 = copy.deepcopy(r)
     r2["criteres"]["stock"]["reussi"] = not r["criteres"]["stock"]["reussi"]
-    if ("Raté : le module de l'offre" in _render(c, r2)) == r2["criteres"]["stock"]["reussi"]:
+    if (RATE39 in _render(c, r2)) == r2["criteres"]["stock"]["reussi"]:
         bad.append("stock sentence does not follow the file")
     r3 = copy.deepcopy(r)
     r3["controles_prealables"]["reussis"] = not r["controles_prealables"]["reussis"]
@@ -729,8 +732,8 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
      "        ij_line.setdefault((src, uai, libf), []).append(None if tp is None else tp / 100.0)\n        if tp is not None:",
      "        if tp is not None:\n            ij_line.setdefault((src, uai, libf), []).append(tp / 100.0)", {"DO12"}),
     ("d", "a single masked row read as a rate", "if len(rows) == 1 and rows[0] is not None:", "if len(rows) == 1:", {"DO12"}),
-    ("d", "stock fed by the entrants alone (v37)", "flux = np.repeat(postes_a_pourvoir(fams)[None, :, None], steps, axis=2)",
-     "flux = np.repeat((np.array([f['debutants'] for f in fams]) * MILLIERS / 11)[None, :, None], steps, axis=2)", {"DO6"}),
+    ("d", "stock fed by the entrants alone (v37)", "flux = np.repeat(postes_a_pourvoir(fams)[None, :, None], steps, axis=2)   # v39",
+     "flux = np.repeat((np.array([f['debutants'] for f in fams]) * MILLIERS / 11)[None, :, None], steps, axis=2)   # v39", {"DO6"}),
     ("d", "other entrants keep the entrants", 'return np.array([(f["departs"] + f["creations"] - f["debutants"]) for f in fams])',
      'return np.array([(f["departs"] + f["creations"]) for f in fams])', {"DO6"}),
     ("d", "trend reference over 5 years", "j0 = ys.index(annees[0] - 10)", "j0 = ys.index(annees[0] - 5)", {"DO6"}),

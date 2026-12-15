@@ -449,8 +449,11 @@ def qc9(c: Ctx):
     with client(c.db) as (cl, _):
         for p in ("/", *(f"/{s}" for s in LG.SLUGS)):
             page = cl.get(p).text
-            if not all(f'href="/{s}"' in page for s in LG.SLUGS) or "<!--legal-->" in page:
+            # owner 2026-12-15: the technical robustesse page is for specialists; it is reached from /robustesse, not the footer
+            if not all(f'href="/{s}"' in page for s in LG.SLUGS if s != "robustesse-technique") or "<!--legal-->" in page:
                 bad.append(("footer", p))
+            if p == "/robustesse" and 'href="/robustesse-technique"' not in page and "#/info/robustesse-technique" not in page:
+                bad.append(("technical page not linked from /robustesse", p))
             if p != "/" and page.count("<h1") != 1:
                 bad.append(("one h1", p))
     pr = fn_src(c.js, "pathRoute")
@@ -671,8 +674,8 @@ def mutants():
     page_mut("the dashboard linked from the footer", "html", "(Do Not Track respecté).<nav", '(Do Not Track respecté). <a href="#/stats">Audience</a><nav', {"QC9"})
     page_mut("the token form names the variable", "stats", "Saisissez votre jeton d'accès", "Saisissez SUPTRACKER_STATS_TOKEN", {"QC9"})
     page_mut("no report link on the formation page", "js", '${feedbackBox("fiche")}${reportLink(r.cod_aff_form)}', '${feedbackBox("fiche")}', {"QC9"})
-    page_mut("an address that does not open in the app", "js", "(a-propos|contact|mentions-legales|confidentialite|accessibilite|aide|nos-chiffres|robustesse)",
-             "(a-propos|contact|mentions-legales|confidentialite|aide|nos-chiffres|robustesse)", {"QC9"})
+    page_mut("an address that does not open in the app", "js", "(a-propos|contact|mentions-legales|confidentialite|accessibilite|aide|nos-chiffres|robustesse|robustesse-technique)",
+             "(a-propos|contact|mentions-legales|confidentialite|aide|nos-chiffres|robustesse|robustesse-technique)", {"QC9"})
     page_mut("tutoiement in the form", "js", "Votre message <span", "Ton message <span", {"QC9"})
     page_mut("the app's title keeps the old tagline", "js", "const HOME_TITLE = \"SupCompass — ", "const HOME_TITLE = \"SupCompass — les vrais chiffres ", {"QC8"})
     return out

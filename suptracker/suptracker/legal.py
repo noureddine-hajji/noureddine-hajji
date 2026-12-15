@@ -36,7 +36,7 @@ TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "
          "policy": "https://osmfoundation.org/wiki/Privacy_Policy"}
 DEFENSEUR = "https://formulaire.defenseurdesdroits.fr/"
 CNIL = "https://www.cnil.fr/fr/plaintes"
-SLUGS = ("a-propos", "contact", "mentions-legales", "confidentialite", "accessibilite", "aide", "nos-chiffres", "robustesse")   # "aide": Q4 (aide.py); "nos-chiffres": chiffres.py; "robustesse": methode_robustesse.py
+SLUGS = ("a-propos", "contact", "mentions-legales", "confidentialite", "accessibilite", "aide", "nos-chiffres", "robustesse", "robustesse-technique")   # "aide": Q4 (aide.py); "nos-chiffres": chiffres.py; "robustesse": methode_robustesse.py
 FOOTER = (("aide", "Se faire aider"), ("nos-chiffres", "Nos chiffres et Parcoursup"), ("robustesse", "Méthode de la robustesse 2035"), ("a-propos", "À propos"), ("contact", "Contact"), ("mentions-legales", "Mentions légales"),
           ("confidentialite", "Confidentialité"), ("accessibilite", "Accessibilité : non conforme"))
 
@@ -282,6 +282,9 @@ PAGES = {
                      "que ses chiffres ajoutent à ceux de la fiche Parcoursup.", CH.page),
     "robustesse": ("Comment on calcule la robustesse 2035", "La méthode de l'estimation de robustesse 2035 des métiers et des "
                    "formations, ses sources, ses garde-fous et les versions du modèle.", MR.page),
+    # owner, 2026-12-15: /robustesse is written for parents and lycéens; the full method, its tests and versions live here
+    "robustesse-technique": ("Robustesse 2035 : la méthode détaillée", "Pour les spécialistes : les sources, les formules, les "
+                             "tests de la robustesse 2035 et les versions du modèle.", MR.technique),
 }
 
 

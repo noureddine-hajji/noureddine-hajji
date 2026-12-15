@@ -4901,11 +4901,118 @@ accepted; exploratory (the years were read before).
 Measured: the three prior checks pass (employment 99.98 %, AI shock 98.7 %, radius 100 %), E[Λ − Λ̄] and the T1 verdicts pass, the
 STOCK criterion fails (v39: 81 % of families within 10 % up to 2018, 43 % in 2024): module 3.4 is not accepted. ρ_C: BTS 0.97 (F 103),
 prépas −0.57 (F 108), every other filière weak, the pooled estimate 4.7 (F 12.7) outside [0, 0.99], said on the page. The tension
-LEVEL per family waits for the Dares detailed file (only its change since 2025 is computed). Method page section `demande_offre_html`.
+LEVEL per family comes from the France Travail API (pre-registration v40, below). Method page section `demande_offre_html`.
 Red team `scripts/redteam_demande_offre.py` (DO1-DO12: the v27 unit tests, an own 2SLS for Anderson-Hsiao, keyed draws, every
 equation re-derived, the unit of the stock, the published files and digests, the gate, the page, the real run redone exactly,
 v31's truncated means, υ residuals and π per FAP-2009 code re-derived, v32's school cell, v33's master title, v34's zero capacity, v35's zero candidate count, v36's masked BTS row, v39's stock fed by every post to fill and its references, 34 mutants; DO10 compares floats within 1e-9 relative, the CI's numpy build
 summing in another order).
+
+**The tension level per family (pre-registration v40, owner 2026-12-14).** The Dares publishes its 2025 tension for 59 jobs only;
+the France Travail API « Marché du travail » serves the same official indicator for every ROME code (1,794 codes, 2016-2025). The
+download (`suptracker-francetravail.yml`, the owner's key as GitHub secrets only, never in the repository; at most 10 calls per
+second, 1 per second for the ROME APIs) is stored in `data/francetravail/tension_rome.csv` and frozen by its digest. Only the ROME
+codes of the official Dares tables are read: the ROME 4.0 sheets added since have no official link (the « Substitutions » API lists
+no job replacement; a link through the sheets' ISCO code or titles was measured and added nothing). A family's raw level is the
+simple mean of its codes; the line `Dares = α + β × API`, fitted on the 59 published jobs at the 228-family level, puts it on the
+Dares scale; below a rank agreement of 0.5, or with β <= 0, no level would be kept. Computed once (`scripts/tension_niveau_calcul.py`
+-> `docs/robustesse/tension-niveau.json`, digest in its own commit): agreement 0.78, R² 0.57, 77 of the 81 families; the four
+public-service families (P0Z, P1Z, P2Z, P4Z) have none, France Travail does not measure them. The v39 run is not redone. Shadow
+only: the method page (`tension_niveau_html`). Red team `scripts/redteam_tension_niveau.py` (TN1-TN8: own readers of both files, an
+own line and rank correlation with a hand case, a crafted warehouse re-derived end to end, the frozen digests, the real result
+re-derived, the page's figures, 13 mutants).
+
+**Families nobody measures (pre-registration v41, owner 2026-12-14).** The four public-service families recruit by concours: no
+public source measures their tension (no value in the API for their sheets, none at the Dares or in BMO 2026, and an imbalance proxy
+from « Les métiers en 2030 » does not follow the measured families: rank correlation 0.06). Each gets a neutral value, never shown
+as a measure: the median of the 77 measured levels (0.48 on the Dares scale), with their standard deviation (0.78) as its
+uncertainty and a low confidence (`niveaux_complets`, computed at read time from v40's frozen file). A tension built from the
+concours (candidates per post, DGAFP) would replace it through a new pre-registration. Red team TN9 (odd, even and unpublished
+cases, the real families, the page; 18 mutants in all).
+
+**Public-service families read in the concours (pre-registration v42, owner 2026-12-15).** The DGAFP's annual report 2026
+(« Recrutements externes », owner upload `data/sources/ra_2026_*`) gives, per concours, the posts offered, the registered, the
+present and the admitted. A table of 62 corps, validated line by line by the owner (`docs/robustesse/table-concours-familles.csv`,
+frozen), sends each concours to a family: P0Z, P1Z, P2Z, P4Z are MEASURED this way; 15 families France Travail already measures
+serve as REPÈRES. Per concours: 0.45 scarcity (−ln present per post) + 0.40 unfilled posts (1 − admitted per post, floored at 0) +
+0.15 absence (1 − present per registered), each a z-score over the retained concours (a missing component: the weights brought
+back to 1); the long series use their last three sessions; fewer than 10 posts or no one present = set aside. A family = the
+posts-weighted mean of its concours. An OLS line on the repère families puts it on the Dares scale, used only with >= 8 families,
+a rank agreement >= 0.5 and β > 0. Computed ONCE (`scripts/tension_concours_calcul.py` -> `docs/robustesse/tension-concours.json`,
+`EMPREINTE_RESULTAT`): 55 concours, agreement 0.82 on 15 families, R² 0.50, residual sd 0.59 (the measured families' law);
+P0Z 0.36 and P1Z −0.19 (one concours each: confidence « faible »), P2Z 0.40 and P4Z 0.42 (« réduite »). Not covered: national
+police, gendarmerie, armed forces and State corps other than attachés and administrateurs (said on the page). v41's neutral value
+stays for a family v42 does not measure. Shadow only: the method page (`concours_html`). Red team
+`scripts/redteam_tension_concours.py` (TC1-TC7: own readers of the workbooks, own index and calibration, crafted ties, a session
+without registered, a negative slope; 21 mutants).
+
+**The stock criterion on the smoothed employment (pre-registration v43, owner 2026-12-15).** The Dares employment of a family comes
+from a survey and moves about 2 % a year on its own, and v39's stock criterion read that noise twice (start and target). v43,
+frozen before any smoothed reading was computed, starts v39's unchanged equation from the smoothed 2015 employment (trailing mean
+2013-2015) and compares each year with the smoothed employment (t − 2 to t); threshold unchanged (10 %, 80 % of the families, every
+year 2015-2024); one attempt, no other window. Computed ONCE (`scripts/stock_lisse_calcul.py`, which first reproduces v39's
+published shares exactly) into `docs/robustesse/stock-lisse-v43.json` (`EMPREINTE_STOCK_LISSE`): 48 % of the families within 10 %
+in 2024 (v39: 43 %), it holds until 2018; references 40 % (2015 held) and 68 % (2006-2015 trend). **Not met: module 3.4 stays not
+accepted.** Exploratory (the years were read before). Method page only (`stock_lisse_html`, both readings side by side). Red team
+`scripts/redteam_stock_lisse.py` (SL1-SL5: an own pure-Python re-derivation on crafted and real data, v39 reproduced; 12 mutants).
+
+**The stock fed by « Les métiers en 2022 » (pre-registration v44, owner 2026-12-15).** v39 fed the stock with Métiers 2030's posts
+to fill, a forecast for 2019-2030 applied to 2015-2024. v44, frozen before any reading, feeds it with the forecast of the tested
+period itself: « Les métiers en 2022 » (Tableau B, April 2015, central scenario, 2012-2022). Its families are mapped onto v39's
+(a pair « X-Y » is X and Y; « AUTRES » left out; D0Z+D3Z and F0Z-F3Z by their pairs); departure rate d = (posts − creations) /
+2012 employment / 10, with 2012 employment = 2022 employment − creations; N[t+1] = N[t](1 − d) + posts / 10, the same flux kept for
+2023-2024. Verdict on the observed employment (v39's reading), the smoothed reading (v43) printed for information; one attempt.
+Computed ONCE (`scripts/stock_m2022_calcul.py`, which first checks Tableau B's frozen digest and reproduces v39) into
+`docs/robustesse/stock-m2022-v44.json` (`EMPREINTE_STOCK_M2022`): 42 % of the families within 10 % in 2024 (median gap 13 %),
+47 % on the smoothed reading. **Not met: module 3.4 stays not accepted.** Exploratory. Method page `stock_m2022_html` (versions
+39, 43 and 44 side by side). Red team SL6-SL9 in the same file (own Tableau B reading and reconstitution, crafted and real; 23
+mutants in all).
+
+**The stock judged against two simple methods and on its drift (pre-registration v45, owner 2026-12-15).** After versions 39, 43
+and 44 all missed « 80 % of families within 10 % », the owner chose a new acceptance rule (« Figer A D et C »), frozen before any of
+its figures was computed and declared in the journal as decided after reading. v39's reconstitution (the one the projection would
+use, observed employment) is scored by the mean absolute log error over 2016-2024, weighted by 2015 employment, against the 2015
+employment held (P) and the 2005-2015 trend (T); intervals by 5,000 draws of professional domains (seed 2027). Met when A1 (ratio
+to P, upper bound < 1), A2 (ratio to T, upper bound <= 1.15), D1 (|weighted median signed error of 2024| <= 5 %) and D2 (|slope of
+the yearly medians| <= 1 point a year, interval containing 0) all hold; C (share of employment within 10 %) and v27's shares are
+published beside. Computed ONCE (`scripts/stock_criteres_calcul.py`, which first reproduces v39's shares and both references) into
+`docs/robustesse/stock-criteres-v45.json` (`EMPREINTE_STOCK_CRITERES`): A1 met (0.84, upper 0.98), **A2 not** (1.04, upper 1.23),
+D1 met (−3.9 %), D2 met (−0.52 point a year): **not met, module 3.4 stays not accepted**; exploratory. C in 2024: module 50 %,
+held 41 %, trend 65 %. The CONFIRMATORY judgement (same rules on the first Dares year after 2024, seed 2028) is written once by
+`--confirmatoire`, which refuses while the series ends in 2024. Method page `stock_criteres_html`. Red team SL10-SL13 in
+`scripts/redteam_stock_lisse.py` (own pure-Python scores, weighted medians, slopes, the same domain draws and type-7 quantiles;
+a steady drift refused by D2 alone; 40 mutants in all).
+
+**Two parts of pre-registration v46 (owner 2026-12-15: « Figer le 46 »).** Frozen before any figure, declared in the journal as
+decided after reading. (1) The stock COMBINED: `ln Ñ = 0.5 ln N39 + 0.5 ln NT` (v39's reconstitution and the 2005-2015 trend,
+equal weights), judged by v45's rules unchanged (`robustesse_demande_offre.stock_v46`, written ONCE by `scripts/stock_v46_calcul.py`,
+which first reproduces v45's reading of v39 on the same draws, into `docs/robustesse/stock-v46.json`, `EMPREINTE_STOCK_V46`). A2 is
+met by construction (its bound cannot exceed (upper R_T of v39 + 1) / 2 = 1.115), said on the page. Measured: score 0.062 against
+0.065 for the trend and 0.081 for the employment held; A1 met (0.76, upper 0.89), A2 met (0.94), D1 met (−2.1 %), **D2 not** (slope
+−0.41 point a year, interval −0.92 to −0.01, excluding 0): **not met, module 3.4 stays not accepted**; exploratory. The confirmatory
+runs of v45 and v46 read only the years the Dares file holds (`derniere_annee_dares`, Codex). Method page `stock_v46_html`. Red team
+SL14-SL17. (2) T3 judged on the DISPLAYED reading (`robustesse_v16.t3`, `lecture`, `ecart_lecture`): under each perturbation a
+formation is stable when its most probable class stays inside what it shows unperturbed (one class at >= 70 %, else « Entre X et
+Y »), two apart when it falls two classes or more from it; thresholds, perturbations, the 70 % rule and both classements unchanged.
+Written ONCE by `scripts/t3_v46_calcul.py`, which first reproduced v26's published T3 exactly, into `docs/robustesse/t3-v46.json`
+(`EMPREINTE_T3_V46`): classement A 88.3 % stable, 2.2 % two apart; B 91.3 % stable, 1.3 % two apart: **both fail** (A on both
+thresholds, B on the two-class one); exploratory, it cannot open the gate. The gate now reads this measure in the CONFIRMATORY T3
+(seed 2028). Method page `t3_lecture_html`; red team VK7-VK9 (`redteam_v16.py`, 65 mutants).
+
+**The anchored employment bridge, pre-registration v47 (owner 2026-12-15: « Valide la robustesse avant tout »).** v28's bridge
+(multiplicative NNLS of the FAP-2009 sub-code weights on the FAP-2021 employment of 2014-2015) gave five sub-codes a weight of zero
+(not identified), so five families had almost no employment. v47 stacks a second block: each family's sub-codes sum to its
+« Les métiers en 2022 » employment (Tableau B, 2010-2012, merged rows once), scaled to block A's total; rows divided by their target,
+same solver (`poids_souscodes_v47`, `nnls_relatif`, `emploi_familles(pont="v47")`). Adoption judged on « Les métiers en 2030 »'s 2019
+employment, which the bridge never reads (`adoption_v47`): no family under half of it and a median gap <= 13.5 % (v28's). Written ONCE
+by `scripts/pont_v47_calcul.py` (which first finds v46's published reading again on v28) into `docs/robustesse/pont-v47.json`
+(`EMPREINTE_PONT_V47`): **adopted**, median gap 8.3 % (v28 13.5 %), no family under half (v28: 8), 58 % within 10 % (v28: 43 %).
+v46's combined stock redone once on it: score 0.059 against 0.065 for the trend, **A1, A2, D1 and D2 met** (slope −0.41 point a
+year, interval −0.76 to +0.04): **module 3.4 accepted, exploratory** (the confirmatory year decides). Block B reads Tableau B's
+2010-2012 base (`emploi_2022 − créations centrales`, as v44): a first run read its 2022 projection by mistake (Codex), gave 9.3 %
+and D2 failed; it is kept as `docs/robustesse/pont-v47-erreur.json` (`EMPREINTE_PONT_V47_ERREUR`) and said on the page. The confirmatory runs read the adopted bridge
+(`pont_adopte()`) with the sub-code weights frozen at adoption (`docs/robustesse/pont-v47-poids.json`, written once by
+`scripts/pont_v47_poids.py` after checking they give the published adoption, `EMPREINTE_POIDS_V47`; Codex), never a refit on a
+revised Dares history. T1-p keeps its own weights. Method page `pont_v47_html`; red team SL18-SL22.
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
@@ -8022,3 +8129,42 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   vigilance » are one list (`KIT_VIGILANCE`) printed by the app and by `/kit`. Decision 2: nothing about the IFSI three-year
   condition until an official page we read says it. Not done: the grant's age condition (not in the pages `aides.py` reads),
   the speed and the specialty filter of « Où je me situe » for the BTS. Red team `redteam_audit8e.py` (AE1-AE9).
+
+## The rates a fiche prints, read for 2027 (owner, 15 December 2026)
+
+Every Parcoursup fiche prints, under « Action mise en œuvre pour favoriser l'égalité d'accès dans l'enseignement supérieur »,
+the rates the law applies to this formation for the campaign: « 14% de boursiers au minimum en 2026 », « 50% de candidats
+non résidents dans l'académie au maximum en 2026 », and on BUT and BTS fiches « 50% de bacheliers technologiques en 2026 » /
+« 60% de bacheliers professionnels en 2026 » (places prioritised; the line names no « minimum »).
+
+- **Reader version 6** (`scripts/fiche_parse.py`, `quotas`): the callout's explanatory dialogs are removed first; each bold
+  line gives a rate between 0 and 100 and its words verbatim; who, direction and campaign are read only when the words say
+  them. A new 2027 wording is kept as printed, never dropped. The version bump makes the daily harvest read every fiche again.
+- **Stored** in `data/fiches/quotas.csv` (masked like every fiche text), replaced when the fiche is read again.
+- **Not shown yet:** the card waits for the 2027 fiches (map open 17 December) so that every wording is seen before it is
+  written for students.
+- Red team: GR13 in `scripts/redteam_grilles.py` (an independent BeautifulSoup reading agrees on every saved fiche, ground
+  truth on four fiches, hostile lines, the harvest writes and replaces the rows, 11 mutants caught).
+
+## The Céreq card folded when the formation has its own figures (owner, 15 December 2026)
+
+The Céreq card (« Le métier correspond-il à la formation ? ») reads national figures by highest diploma, not this formation's.
+When the formation publishes its OWN insertion figures (an Inserjeunes rate for this BTS here, the InserSup masters of its
+university, its BUT), the card is folded under its title with « (chiffres nationaux, pour comparer) »; one tap opens it,
+nothing is removed. Otherwise it stays open. The travel-cost and immersion cards stay as they are. Red team: C7 in
+`scripts/redteam_cereq.py` (seven cases, the same content folded or not, escaping, six mutants caught).
+
+## Robustesse 2035: a method page for families, a technical page apart (owner, 2026-12-15)
+
+The owner asked for a method page « accessible au plus grand nombre », without jargon or version history.
+`/robustesse` (`#/info/robustesse`) is now written for parents and lycéens. In order: a short « En bref », four points
+« À retenir » (what « Plus exposée » means, the level can move by one step so never choose between two formations one level
+apart, « Très robuste » is no promise, the level does not judge the school), what to do with an exposed vœu, one invented example,
+how the level is built (the jobs, then their variety over ten broad groups; five levels; three futures), and how reliable it is.
+Every figure is read from the modules or the stored results: the weights, the level shares, the displayed method's failed
+stability test, the hiring check, the three tests on the past and the new method's stability and gate. Sources, the
+« Détail du calcul », the checks and the exact weights are folded.
+`/robustesse-technique` (`#/info/robustesse-technique`) keeps the former full page: every source, formula, test and model version.
+Four independent readers (a parent, a lycéen, a teacher, a statistician) scored each version on a frozen rubric, and the page was
+revised after each round. Red team: RF10 in `scripts/redteam_robustesse_formations.py` (both pages, whole-word jargon list, figures
+read from the modules, the one-level rule, no promise either way, both slugs served; mutants in RF8).

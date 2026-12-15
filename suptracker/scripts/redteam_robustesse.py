@@ -1328,7 +1328,7 @@ def rb13(c: Ctx):
         RJm.etudes = lambda con=None: rows  # noqa: E731
         mr.RJ = RJm
         h = mr.etudes_html()
-        page = mr.page()
+        page = mr.technique()   # owner, 2026-12-15: the controls live on the technical page
     finally:
         RJm.etudes = keep
     if HOSTILE in h or "<b>A</b>" in h or "javascript:" in h or 'href="https://a.example/x"' not in h \
@@ -1563,7 +1563,7 @@ def rb14(c: Ctx):
         if mr.validation_html() != "":
             bad.append("a section without a stored check")
         RJm.validation = lambda con=None, cle="lift_embauches": VAL_CASES[0][1] if cle == "lift_embauches" else None  # noqa: E731
-        if mr.validation_html() not in mr.page() or "Notre vérification avec les embauches" not in mr.page():
+        if mr.validation_html() not in mr.technique() or "Notre vérification avec les embauches" not in mr.technique():
             bad.append("the section is not on the method page")
     finally:
         RJm.validation = keep

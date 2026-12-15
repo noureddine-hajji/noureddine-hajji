@@ -105,6 +105,12 @@ def table(path: Path = TABLE) -> dict:
     return out
 
 
+def familles(path: Path = TABLE) -> dict:
+    """{fap87: {"famille": label}} from the frozen file (its digest checked by `table`)."""
+    table(path)
+    return {r["fap87"]: {"famille": r["famille"]} for r in csv.DictReader(io.StringIO(path.read_text(encoding="utf-8")))}
+
+
 if __name__ == "__main__":       # write the frozen file from the owner's workbook (once; a change = a new pre-registration)
     TABLE.write_text(csv_texte(lire_classeur()), encoding="utf-8")
     print(TABLE, empreinte())
