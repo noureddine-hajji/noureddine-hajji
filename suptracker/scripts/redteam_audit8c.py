@@ -202,7 +202,7 @@ def ac3(c: Ctx):
 
 
 # ------------------------------------------------------------------ AC4
-REO_NAMES = ("reoWhy", "reoShare", "reoParts")
+REO_NAMES = ("reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT")
 
 
 @check("AC4 D4: outside terminale the published share leads, the estimate second (labelled, cap said); « — » with a reason")
@@ -288,7 +288,7 @@ def mutants(c: Ctx):
     yield "AC4", "the estimate leads again", {"js": m(js, "return { v: reoShare(b), src:", "return { v: b.acces_estime != null ? pct1(b.acces_estime) : reoShare(b), src:")}
     yield "AC4", "share not rounded once", {"js": m(js, "pct1(Math.round(1000 * b.propositions / b.candidats) / 10)", "`${100 * b.propositions / b.candidats} %`")}
     yield "AC4", "a share from too few candidates", {"js": m(js, "b.candidats >= (b.min_candidats || 20) &&", "")}
-    yield "AC4", "the estimate unlabelled", {"js": m(js, "const est = b.acces_estime != null ? estimTag(`accès estimé", "const est = b.acces_estime != null ? String(`accès estimé")}
+    yield "AC4", "the estimate unlabelled", {"js": m(js, ": estimTag(`accès estimé : ${pct1(b.acces_estime)}", ": String(`accès estimé : ${pct1(b.acces_estime)}")}
     yield "AC5", "workflow path back in the glossary", {"sources": c.sources.replace("(relevé par SupCompass à la source officielle)", "(fetched by the suptracker-aides workflow into data/aides/)", 1)}
     yield "AC5", "Robustesse removed from L'essentiel", {"js": m(js, "${formationRobTile(d.robustesse)}", "")}
     yield "AC5", "loading badge dropped", {"js": m(js, "!(f.zone === null && typeof ctx.ready === \"function\" && !ctx.ready())", "true")}

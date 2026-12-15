@@ -381,7 +381,7 @@ const ZONES = { securite: { label: "Vœu de sécurité", color: "var(--zone-secu
 def page_prog(c: Ctx) -> str:
     js = c.js
     parts = [top(js, n) for n in ("fmt", "pct", "pct1", "pc1", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "vxQuery", "REO_LABEL", "isReo", "profileLine",
-                                  "REO_NO_ZONE", "reoWhy", "reoShare", "reoParts", "reoCell",
+                                  "REO_NO_ZONE", "reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell",
                                   # R6: the list is read in the browser with the average the profile keeps
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
                                   "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "relireVue",
@@ -390,7 +390,7 @@ def page_prog(c: Ctx) -> str:
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"
                                   "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "NEXT_SELF", "nextSteps",
                                   # audit 7 round 7: a shared list read with zones carries the folded zone legend
-                                  "zonePillHtml", "ZONE_AXIS", "zoneAxis", "ZONE_NOT_CHANCE", "zoneLegend", "zoneAxisNote", "zonePublie", "zoneOffNote", "dblParts", "ligneForte", "DBL_SEUIL", "zoneRatePick")]
+                                  "zonePillHtml", "ZONE_AXIS", "zoneAxis", "ZONE_NOT_CHANCE", "zoneLegend", "SOLIDE_BADGES", "zoneAxisNote", "zonePublie", "zoneOffNote", "dblParts", "ligneForte", "DBL_SEUIL", "zoneRatePick")]
     import jstext   # PR T3: the campaign-span helpers the page calls
     return HARNESS + jstext.years_defs(js) + "\n".join(parts) + block(js, BLOCK_START, BLOCK_END)
 

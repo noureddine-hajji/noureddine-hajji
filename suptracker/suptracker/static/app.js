@@ -232,7 +232,7 @@ function zoneWhyData(f, p) {
   }
   if (c.zone !== f.zone || !!unc !== !!f.uncertain) return null;
   return { zone: c.zone, unc, alt, altShare, taux, share: r.cz, ci: r.ciz, bounds: r.sp ? r.sp.bounds : null, avg, serie: f.serie,
-    src: f.taux_zone_source || null, large: !!f.large, small: !!f.small_cohort };
+    src: f.taux_zone_source || null, large: !!f.large, small: !!f.small_cohort, zero: f.zero_publie || null };
 }
 const ZW_NO_ZONE = {
   fragile: "Pas de zone : moins de 20 candidats de votre bac, trop peu pour lire un taux.",
@@ -252,6 +252,7 @@ function zoneWhyHtml(f, p, id) {
   const T = (v) => zwNum(v, thrT), S = (v) => zwNum(100 * v, thrS, 1), P = (v) => `${fmt(100 * v)} %`;
   const voie = x.serie === "bt" || x.serie === "bp";
   const srcTxt = zonePublie(x.src) ? zonePublieTxt(x.src, x.serie).replace(/^le /, "")
+    : voie && x.zero && x.taux === 0 ? `aucune proposition à ${x.zero.candidats > 1 ? `${fmt(x.zero.candidats)} candidats` : "un candidat"} de votre bac, chiffres publiés`   // audit 8 fourth pass: a published zero is no estimate
     : voie ? "accès estimé de votre bac, une estimation"
     : x.src ? (x.src.source === "autres" ? `ligne « Autres paires de spécialités » du rapport public ${x.src.session}` : `taux de vos deux spécialités, rapport public ${x.src.session}`)
     : "taux d'accès officiel, phase principale";
@@ -283,9 +284,11 @@ function zoneWhyHtml(f, p, id) {
   if (x.large && !x.unc && !x.small) more.push(`Sécurité large : taux d'au moins ${fmt(R.large_access)} % et, même au plus bas (${S(x.ci[0])}), au moins ${P(R.large_cdf_lo)} des admis avaient ${lvl}.`);
   return open(`<ul class="zwhy-list">${lines.join("")}</ul><p class="small"><strong>Donc « ${esc(label)} »</strong> : ${esc(concl)}</p>${more.map((m) => `<p class="small">${esc(m)}</p>`).join("")}`);
 }
+// audit 8 fourth pass (Léa): the alert asks for a « sécurité solide », no badge says « solide »: the legend says which badges are
+const SOLIDE_BADGES = "Sécurité solide : les badges « Vœu de sécurité » et « Vœu de sécurité large » en sont. Un badge « Sécurité incertaine » n'en est pas une.";
 function zoneLegend() {
   return `<details class="zone-legend"><summary>Que veulent dire les zones ?</summary><ul>${["securite", "cible", "ambitieux", "hors_profil"].map((z) =>
-    `<li>${zonePillHtml(z)} ${esc(zoneHelp(z))}</li>`).join("")}<li>${zonePillHtml("securite", false, true)} ${esc(zoneHelp("securite_large"))}</li></ul><p class="small muted">${esc(zoneAxis())}</p><p class="small muted">${esc(ZONE_NOT_CHANCE)}</p></details>`;
+    `<li>${zonePillHtml(z)} ${esc(zoneHelp(z))}</li>`).join("")}<li>${zonePillHtml("securite", false, true)} ${esc(zoneHelp("securite_large"))}</li></ul><p class="small">${esc(SOLIDE_BADGES)}</p><p class="small muted">${esc(zoneAxis())}</p><p class="small muted">${esc(ZONE_NOT_CHANCE)}</p></details>`;
 }
 // "Et maintenant ?": a few next actions, always ending with a person to talk to. Links only (no figure, no ranking).
 const AIDE_STEP = { href: "#/info/aide", text: "En parler à quelqu'un : professeur principal, psychologue de l'Éducation nationale, CIO, Mon orientation en ligne" };
@@ -548,7 +551,7 @@ function bacProfile() {
 const voieParam = (p) => { const v = p && p.serie !== "bg" ? vxProfile(p).voie : null; return typeof v === "string" && v && v !== "autre" ? `&voie=${encodeURIComponent(v.slice(0, 120))}` : ""; };
 function vxQuery(ids, prof) {
   const qs = mentionParams(new URLSearchParams({ ids: ids.join(","), serie: prof.serie }), prof);
-  if (prof.serie === "bg") { qs.set("spe1", prof.spe1 || "MATHS"); qs.set("spe2", prof.spe2 || "SES"); }
+  if (prof.serie === "bg") { if (prof.spe1) qs.set("spe1", prof.spe1); if (prof.spe2) qs.set("spe2", prof.spe2); }   // never a made-up pair (audit 8, fourth pass)
   if (prof.academie) qs.set("academie", prof.academie);
   if (prof.serie !== "bg" && typeof prof.voie === "string" && prof.voie) qs.set("voie", prof.voie.slice(0, 120));   // sprint 20
   return qs;
@@ -1331,7 +1334,7 @@ function viewHome() {
     <a class="door" href="#/metiers"><span class="door-ico" aria-hidden="true">${ICONS.job}</span><strong>Je pars d'un métier</strong>
       <span>Développeur, infirmière, juriste… voyez les formations qui y mènent.</span></a>
     <a class="door" href="#/parcours"><span class="door-ico" aria-hidden="true">${ICONS.compass}</span><strong>Je veux savoir où je me situe</strong>
-      <span>Votre bac, vos spécialités, votre mention : voyez où se situaient les admis des années passées.</span></a>
+      <span>${isReo(store.get("profile", null)) ? "Votre situation hors terminale : voyez la part des candidats comme vous qui ont reçu une proposition." : "Votre bac, vos spécialités, votre mention : voyez où se situaient les admis des années passées."}</span></a>
     <a class="door" href="#/reorientation"><span class="door-ico" aria-hidden="true">${ICONS.reorientation}</span><strong>Je me réoriente ou je reprends mes études</strong>
       <span>Vous n'êtes plus en terminale : voyez les formations qui accueillent des candidats comme vous.</span></a>
     <a class="door door-wide" href="#/interets"><span class="door-ico" aria-hidden="true">${ICONS.idea}</span><strong>Je ne sais pas quoi faire</strong>
@@ -1609,7 +1612,7 @@ function doubletteCard(d, rp, sem, pr) {
       ${top.map((x) => row(esc(x.label), x, "var(--voie-bg)")).join("")}
       ${g.autres.candidats ? row(`Autres paires de spécialités <span class="estim">(${fmt(g.autres.n_doublettes)} paires de moins de ${DBL_SEUIL} candidats)</span>`, g.autres, "var(--voie-bg)") : ""}
       </table></div>
-      ${!dkey && !["bt", "bp"].includes((bacProfile() || {}).serie) ? `<p class="small"><a href="#/profil">Indiquez vos spécialités dans « Mon profil »</a> pour voir vos deux spécialités en premier.</p>` : ""}
+      ${!dkey && !isReo(store.get("profile", null)) && !["bt", "bp"].includes((bacProfile() || {}).serie) ? `<p class="small"><a href="#/profil">Indiquez vos spécialités dans « Mon profil »</a> pour voir vos deux spécialités en premier.</p>` : ""}
       <p class="muted small">${DBL_CAVEAT}</p>`;
   }
   const voiesBlock = `<h3>Par voie de bac, pour cette formation${last ? ` (campagne ${esc(last.session)})` : ""}</h3>
@@ -1719,7 +1722,10 @@ const speName = (c) => SPE_SHORT[c] || String(c ?? "");
 const rpLabel = (x, serie) => { const s = String(x ?? "").replace(/''/g, "'").replace(/^Autres doublettes$/i, serie === "bt" ? "Autres séries" : serie === "bp" ? "Autres spécialités" : "Autres paires de spécialités").replace(/Msgn\/\s*([^&·]+?)(?=\s*(?:&|·|$))/g, "Management ($1)"); if (!s.includes("&")) return s; const SHORT = { "mathematiques": "Mathématiques", "physique chimie": "Physique-Chimie", "sciences de la vie et de la terre": "SVT", "sciences economiques et sociales": "SES", "histoire geographie geopolitique et sciences politiques": "HGGSP", "langues litteratures et cultures etrangeres et regionales": "LLCER", "humanites litterature et philosophie": "HLP", "numerique et sciences informatiques": "NSI", "sciences de l ingenieur et sciences physiques": "Sciences de l'ingénieur", "litterature et langues et cultures de l antiquite": "LLCA", "education physique pratiques et culture sportives": "EPPCS", "biologie ecologie": "Biologie-écologie" }; const key = (p) => p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\bspecialite\b/g, "").replace(/[^a-z0-9]+/g, " ").trim(); return s.split("&").map((p) => { const t = p.trim(); return SHORT[key(t)] || t.replace(/\s+Spécialité$/, "").replace(/(\S)- /g, "$1-"); }).join(" + "); };
 // audit 8 third pass (Yanis): a bac techno row is named by its series first (« STI2D, Ingénierie, innovation… », voies.choices),
 // never by its two specialties alone, which read like a bac général pair
-const rpRowLabel = (x, serie) => { const c = serie === "bt" && x && x.voie && typeof META !== "undefined" && META && META.voies && (META.voies.bt || []).find((v) => v.code === x.voie); return c ? c.label : rpLabel(x && x.libelle, serie); };
+// audit 8 fourth pass: META carries no route list, so the series is read from the row's own route key (voies.voie_key:
+// « sti2d », « stmg_merc »…), on every page and for every bac
+const BT_SERIES = ["STI2D", "STMG", "ST2S", "STL", "STD2A", "STAV", "STHR", "S2TMD"];
+const rpRowLabel = (x, serie) => { const k = x && typeof x.voie === "string" ? x.voie.split("_")[0].toUpperCase() : "", c = BT_SERIES.includes(k) ? { label: `${k}, ${rpLabel(x.libelle, "bt").replace(/^Management \((.*)\)$/, "$1")}` } : null; return c ? c.label : rpLabel(x && x.libelle, serie); };
 const RP_SPE = {"MATHS": "Mathématiques Spécialité", "PC": "Physique-Chimie Spécialité", "SVT": "Sciences de la vie et de la Terre Spécialité", "SES": "Sciences Economiques et Sociales Spécialité", "HGGSP": "Histoire-Géographie, Géopolitique et Sciences politiques", "LLCER": "Langues, littératures et cultures étrangères et régionales", "HLP": "Humanités, Littérature et Philosophie", "NSI": "Numérique et Sciences Informatiques", "SI": "Sciences de l'ingénieur et sciences physiques", "LLCA": "Littérature et langues et cultures de l'Antiquité", "EPPCS": "Éducation physique, pratiques et culture sportives", "ART": "Art", "BIOECO": "Biologie/Ecologie"};
 const RP_IMP = ["Essentiel", "Très important", "Important", "Complémentaire"];
 const RP_OPTIONS = { maths_expertes: "Mathématiques expertes", maths_complementaires: "Mathématiques complémentaires", dgemc: "Droit et grands enjeux du monde contemporain",
@@ -2517,7 +2523,7 @@ function carteCard(f, ctx, pinned) {
   return `<div class="result rc carte-rc${zc ? " rc-z" : ""}${pinned ? " carte-pinned" : ""}"${zc ? ` style="--zc:${zc}"` : ""} role="listitem" data-pick="${esc(f.cod_aff_form)}" data-rdip="${esc(f.diplome || "")}" data-groupe="${esc(f.groupe || "")}"${carteUI.sel === f.cod_aff_form ? ' aria-current="true"' : ""}>
     <div class="rc-badges">${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
     <div class="rc-main">${title}
-      <div class="rc-sub">${esc(f.formation)}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
+      <div class="rc-sub">${esc(f.formation)}${f.diplome === "Licence Accès Santé (L.AS)" && !/\bL\.?AS\b/i.test(String(f.formation || "")) ? " (L.AS)" : ""}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
       <div class="rc-tags small"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     </div>
@@ -3251,7 +3257,7 @@ function profileRate(d, prof) {
   return estimate();
 }
 const PR_SOURCE = {
-  rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}${pr.recoupe ? "" : ", pas encore recoupé"} · ${fmt(pr.en_position)} candidats sur ${fmt(pr.confirmes)} classés assez haut`,
+  rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}${pr.recoupe ? "" : ", pas encore recoupé"} · ${fmt(pr.en_position)} candidats sur ${fmt(pr.confirmes)} classés assez haut pour recevoir une proposition`,
   semblables: (pr) => estimTag(`rapports de ${fmt(pr.n_rapports)} formations semblables`, false, true),
   voie: (pr) => `${estimTag("taux d'accès officiel de cette formation, ajusté à votre bac", false, true)}${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}`,
   rapport_bac: (pr) => `publié · rapport du jury ${esc(pr.session)} · tous les candidats de votre bac${Number.isFinite(pr.confirmes) ? ` (${fmt(pr.confirmes)} confirmés${pr.fragile ? ", peu de candidats" : ""})` : ""}`,
@@ -3292,7 +3298,7 @@ function accesTile(r, d, prof, pr) {
   const off = `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Taux d'accès ${r.session}</span><span class="sum-value">${pct(r.taux_acces_ens)}</span><span class="sum-note">officiel, tous candidats, phase principale</span></button>`;
   const reo = isReo(prof), duo = accesDuo(prof, pr);
   const offLine = `<span class="sum-note sum-off">Taux d'accès officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))}, tous candidats</span>`;
-  const second = reo ? `<button type="button" class="sum-part" data-goto="admission" data-goto-card="reo-card"><span class="sum-label">Propositions reçues hors terminale</span><span class="sum-value">${reoShare(d.reorientation)}</span><span class="sum-note">${reoShare(d.reorientation) === "—" ? reoWhy(d.reorientation, "") : `publié, effectifs des deux phases${d.reorientation.acces_estime != null ? ` · accès estimé ${pct1(d.reorientation.acces_estime)}${d.reorientation.plafonne ? ", plafonné à 100 %" : ""}` : ""}, pas une zone : son calcul dans l'onglet « Y entrer »`}</span></button>`
+  const second = reo ? `<button type="button" class="sum-part" data-goto="admission" data-goto-card="reo-card"><span class="sum-label">Propositions reçues hors terminale</span><span class="sum-value">${reoShare(d.reorientation)}</span><span class="sum-note">${reoShare(d.reorientation) === "—" ? reoWhy(d.reorientation, "") : `publié, effectifs des deux phases${d.reorientation.acces_estime != null && !reoFar(d.reorientation) ? ` · accès estimé ${pct1(d.reorientation.acces_estime)}${d.reorientation.plafonne ? ", plafonné à 100 %" : ""}` : ""}, pas une zone : son calcul dans l'onglet « Y entrer »`}</span></button>`
     : profileRateTile(pr, duo ? offLine : "", duo);
   const why = reo ? "Hors terminale : la part des candidats qui ne sont pas en terminale et qui ont reçu une proposition, puis une estimation."
     : "Pour votre profil : le même taux, pour les candidats qui ont votre bac ou vos deux spécialités. Ce n'est pas une chance d'admission.";
@@ -3300,7 +3306,7 @@ function accesTile(r, d, prof, pr) {
   // audit 8 (second pass, Léa): with an average the tile is « Admis sous votre moyenne », and so is its explanation
   const posTxt = duo && isNum(lectureOf(prof).g) ? POS_EXPLAIN_MOY : POS_EXPLAIN;
   const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}${duo ? ` ${posTxt}` : ""}</p>`;
-  return `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}<p class="sum-nc">${CARTE_NOT_CHANCE}</p>` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
+  return `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}<p class="sum-nc">${CARTE_NOT_CHANCE}</p>` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
 }
 // owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel: its score (median of the three scenarios) and its two
 // repères (within its filière, among all formations), always an estimation of the model; the detail stays in « Emploi et métiers »
@@ -3336,7 +3342,7 @@ function summaryBand(r, d) {
     ${d.apprenti && d.apprenti.propose ? `<p class="small sum-app"><button type="button" class="linkish" data-goto="cout" data-goto-card="app-card">${d.apprenti.sies_apprentissage ? "Cette formation se fait en apprentissage" : "Cette formation se fait aussi en apprentissage"} : formation gratuite et salaire →</button></p>` : ""}
     ${jpoLine(d.jpo)}
     ${d.vie && d.vie.lat != null && villeDepart() ? `<p class="small sum-dist"><button type="button" class="linkish" data-goto="cout">À ${fmt(Math.round(haversineKm(villeDepart().lat, villeDepart().lon, d.vie.lat, d.vie.lon)))} km de ${esc(villeLabel(villeDepart()))} à vol d'oiseau : loyer et transports →</button></p>` : ""}
-    <p class="muted small">Des résultats des campagnes passées, pas des chances d'admission.</p></section>`;
+    <p class="muted small">Des résultats des campagnes passées, pas des chances d'admission.${d.robustesse && d.robustesse.score ? ` Robustesse : ${esc(ROB_PAS_RISQUE_COURT)}.` : ""}</p></section>`;
 }
 // sprint V2: how many vœux the formation received for each place, placed among its type (tension.py): demand, never a chance
 function tensionCard(t, session) {
@@ -3398,7 +3404,11 @@ function ficheAnswers(r, d) {
   const off = `taux d'accès officiel ${esc(r.session)} : <strong>${pct(r.taux_acces_ens)}</strong> des candidats de la phase principale classés assez haut pour recevoir une proposition`;
   const places = isNum(r.acc_tot) ? ` ${fmt(r.acc_tot)} admis${isNum(r.capa_fin) ? ` pour ${fmt(r.capa_fin)} places` : ""}.` : "";
   const A = {};
-  if (reo && d.reorientation && isNum(d.reorientation.acces_estime)) {
+  if (reo && d.reorientation && reoShare(d.reorientation) !== "—") {
+    // audit 8 fourth pass: the published share leads here too (D4), the estimate only when it is not far above it (reoFar)
+    const b = d.reorientation;
+    A.admission = `Hors terminale, propositions reçues : <strong>${reoShare(b)}</strong> des candidats (publié)${isNum(b.acces_estime) && !reoFar(b) ? ` ; accès estimé ${pct1(b.acces_estime)} ${estimTag("", false, true)}` : ""} ; ${off}.${places}`;
+  } else if (reo && d.reorientation && isNum(d.reorientation.acces_estime)) {
     A.admission = `Hors terminale, accès estimé : <strong>${pct1(d.reorientation.acces_estime)}</strong> ${estimTag("", false, true)} ; ${off}.${places}`;
   } else if (pr && isNum(pr.taux) && !(pr.source === "voie" && pr.zero)) {
     // elite red team: the tile's caveats come with the figure (few candidates, a report not yet cross-checked)
@@ -3408,6 +3418,9 @@ function ficheAnswers(r, d) {
     A.admission = `${off.charAt(0).toUpperCase()}${off.slice(1)}.${places}`;
   }
   A.admission += " Des résultats passés, pas vos chances d'admission.";
+  // audit 8 fourth pass (Karim): outside terminale, an IFSI page's route for working people is named in L'essentiel and leads
+  // to its card (the official sentences, ifsiFpcCard); no condition of ours is written here
+  if (reo && ifsiFpcCard(d.aides)) A.admission += ` <button type="button" class="linkish" data-goto="admission" data-goto-card="ifsi-fpc">Vous travaillez déjà ? Une voie d'entrée hors Parcoursup existe : voir la page officielle citée</button>`;
   const champs = d.grille && d.grille.grille ? (d.grille.champs || []).filter((c) => isNum(c.poids)) : [];
   if (champs.length) {
     const top = Math.max(...champs.map((c) => c.poids)), first = champs.filter((c) => c.poids === top);
@@ -4451,12 +4464,18 @@ function appOfficiel(o, open, adulte) {
   const i18 = o.ages.findIndex((x) => /^18\b/.test(String(x || ""))), iLast = o.ages.length - 1;
   const parts = adulte ? [...new Set([i18, iLast])].map(quote).filter(Boolean) : [cellOf(i18)].filter((c) => Array.isArray(c) && c.length === 1 && /€/.test(c[0])).map(() => quote(i18));
   const ex = parts.length && o.annees[0] ? ` : en ${esc(o.annees[0].annee)}, ${parts.join(" ; ")} brut par mois` : "";
-  return `<details class="app-officiel"${open ? " open" : ""}><summary>Salaire minimum de l'apprenti (tableau officiel)${ex}${ex ? ". Tout le tableau et le contrat" : " et contrat"}, d'après service-public.gouv.fr</summary>
+  // audit 8 fourth pass (Karim): the page's own « Âge maximum » sentence, quoted (aides.r_apprenti `age`); outside terminale in
+  // the summary itself, beside the « 26 ans et plus » cell it bounds; the « pas d'âge maximum » cases in the fold
+  const ag = o.age && typeof o.age.maximum === "string" ? o.age : null;
+  const agSum = adulte && ag ? `. Âge : « ${esc(ag.maximum)} »` : "";
+  const agFold = ag ? `<p class="small">« ${esc(ag.maximum)} »${ag.sans_maximum && Array.isArray(ag.sans_maximum.cas) ? ` « ${esc(ag.sans_maximum.phrase)} »</p><ul class="small">${ag.sans_maximum.cas.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "</p>"}` : "";
+  return `<details class="app-officiel"${open ? " open" : ""}><summary>Salaire minimum de l'apprenti (tableau officiel)${ex}${agSum}${ex ? ". Tout le tableau et le contrat" : " et contrat"}, d'après service-public.gouv.fr</summary>
     <div class="grille-officielle">
     <p class="small"><strong>${esc(o.titre)}</strong>, selon l'âge de l'apprenti et l'année du contrat :</p>
     <div class="app-grille">${years}</div>
     ${(o.notes || []).map((x) => `<p class="small">« ${esc(x)} »</p>`).join("")}
     ${(o.contrat || []).map((x) => `<p class="small">« ${esc(x)} »</p>`).join("")}
+    ${agFold}
     <p class="muted small">Citation de la page officielle${o.verifie ? `, vérifiée le ${esc(o.verifie)} par service-public.gouv.fr` : ""} :${link(o.source, "Contrat d'apprentissage")}. Ce sont des minimums bruts publiés : SupCompass ne calcule pas votre salaire.${link(o.simulateur, "Estimer le salaire d'un apprenti")}${link(o.entreprises, "Trouver une entreprise qui recrute en alternance")}</p></div></details>`;
 }
 function apprentiInsertionCard(a) {
@@ -4480,7 +4499,9 @@ async function viewFormation(cod, session, refresh) {
     $view.innerHTML = `<div class="card fhead"><h1>Fiche formation</h1><p class="small muted" role="status">Chargement de la fiche…</p></div>`;
     document.title = "Fiche formation — SupCompass";               // the tab names the page while it loads (R8 rule)
   }
+  const seq = routeSeq;                                               // audit 8 fourth pass: a tap on another page while the fiche
   const d = await api(`/api/formation/${encodeURIComponent(cod)}${session ? `?session=${session}` : ""}`);
+  if (seq !== routeSeq) return;                                       // loads drew that page, then the fiche over it (5 times in 7)
   if (d.doublettes && d.bacs) d.doublettes = { ...d.doublettes, acces: d.bacs };   // « Selon votre bac » prints the card's figure (PR 2)
   store.set("guideVu", true);                                         // R7: step 2 of "Construire ma liste" (this browser only)
   const r = d.record, inBasket = basket.get().includes(r.cod_aff_form);
@@ -4534,7 +4555,7 @@ async function viewFormation(cod, session, refresh) {
   ${appelCard(d.appel)}
   <div id="planb"></div>
   ${offerCard(r, d.apprentissage)}
-  <details class="more-card"><summary><strong>Plus de chiffres sur l'admission</strong> <span class="muted small">candidats par place, votre moyenne parmi les admis, moyennes de terminale des élèves entrés, prévision, calendrier des propositions, lycées d'origine, étapes de la sélection, comparaison avec la filière, candidats hors terminale</span></summary>
+  <details class="more-card"><summary><strong>Plus de chiffres sur l'admission</strong> <span class="muted small">candidats par place, ${isReo(store.get("profile", null)) ? "" : "votre moyenne parmi les admis, "}moyennes de terminale des élèves entrés, prévision, calendrier des propositions, lycées d'origine, étapes de la sélection, comparaison avec la filière, candidats hors terminale</span></summary>
   ${tensionCard(d.tension, r.session)}
   ${isReo(store.get("profile", null)) ? "" : moyenneCard(r)}
   ${ficheMoyennesCard(d.fiche_moyennes, r)}
@@ -5542,8 +5563,25 @@ async function viewQualite() {
 
 
 // ---- student positioning journey -------------------------------------------
+// audit 8 fourth pass: a stored profile the form could not have written (an older save, a hand edit: one specialty, two
+// identical ones, an old series, a mention that does not exist) was read four ways by four pages (a figure with a zone that
+// never came, « SES » made up, « Mathématiques + », an error page). ONE reading: such a profile is no profile, on every page.
+const SPE_CODE = /^[A-Z0-9_-]{1,20}$/;
+function profileOk(p) {
+  if (!p || typeof p !== "object" || Array.isArray(p)) return false;
+  if (p.statut === "reorientation") return true;
+  if (!["bg", "bt", "bp"].includes(p.serie)) return false;
+  if (p.mention !== undefined && p.mention !== null && !MENTION_CODES.includes(p.mention) && validMoyenne(p.moyenne) === null) return false;
+  if (p.serie !== "bg") return true;
+  return typeof p.spe1 === "string" && typeof p.spe2 === "string" && SPE_CODE.test(p.spe1) && SPE_CODE.test(p.spe2) && p.spe1 !== p.spe2;
+}
 const store = {
-  get(k, d) { try { return JSON.parse(lsStore().getItem(k)) ?? d; } catch (_) { return d; } },
+  get(k, d) {
+    try {
+      const v = JSON.parse(lsStore().getItem(k)) ?? d;
+      return k === "profile" && v !== d && !profileOk(v) ? d : v;
+    } catch (_) { return d; }
+  },
   set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); } catch (_) { /* storage blocked */ } if (k === "profile") profileBar.render(); },
 };
 const pc1 = (v) => (v === null || v === undefined) ? "—" : `${fmt(100 * v, 1)} %`;
@@ -5961,13 +5999,16 @@ function moyRange(pos) {
 }
 function bgCell(f) {
   if (!f.spos) {
-    return `${pc1(f.cdf)}<div class="muted small">tous bacs · [${pc1(f.cdf_ci[0])} ; ${pc1(f.cdf_ci[1])}] · n=${fmt(f.n_known)}</div>`;
+    // audit 8 fourth pass (Yanis): no « [a ; b] · n=3 » for a 17-year-old; the margin stays in the title, the count is said in words
+    return `${pc1(f.cdf)}<div class="muted small" title="Marge d'échantillonnage : ${pc1(f.cdf_ci[0])} – ${pc1(f.cdf_ci[1])}">tous bacs · ${f.n_known < 30 ? `seulement ${fmt(f.n_known)} admis : chiffre fragile` : `${fmt(f.n_known)} admis`}</div>`;
   }
   const b = f.spos, exact = b.width < 0.005;
   return `<strong>${exact ? pc1(b.bounds[0]) : `${pc1(b.bounds[0])} – ${pc1(b.bounds[1])}`}</strong>
-    <div class="muted small" title="${exact ? "Valeur exacte" : "Encadrement exact : toute répartition compatible avec les chiffres publiés tombe dans cet intervalle"} ; marge d'échantillonnage ${pc1(b.ci[0])} – ${pc1(b.ci[1])}${Math.abs((f.cdf ?? 0) - b.cdf_used) >= 0.005 ? ` ; tous bacs confondus : ${pc1(f.cdf)}` : ""}">marge ${fmt(100 * b.ci[0], 0)}–${fmt(100 * b.ci[1], 0)} % · ${fmt(b.n)} ${{ bg: "bac G", bt: "bac techno", bp: "bac pro" }[f.serie || "bg"]}</div>`;
+    <div class="muted small" title="${exact ? "Valeur exacte" : "Encadrement exact : toute répartition compatible avec les chiffres publiés tombe dans cet intervalle"} ; marge d'échantillonnage ${pc1(b.ci[0])} – ${pc1(b.ci[1])}${Math.abs((f.cdf ?? 0) - b.cdf_used) >= 0.005 ? ` ; tous bacs confondus : ${pc1(f.cdf)}` : ""}">sur ${fmt(b.n)} admis ${{ bg: "du bac général", bt: "du bac techno", bp: "du bac pro" }[f.serie || "bg"]}${b.n < 30 ? " : chiffre fragile" : ""}</div>`;
 }
 
+// audit 8 fourth pass (Inès, bac pro): an open licence shows a high access; it says nothing of success after it
+const LICENCE_REUSSITE = "Une licence accepte souvent presque tous les candidats : un accès élevé ne dit rien de la réussite. Sur la fiche, la carte « Réussite en licence » montre le passage en deuxième année dans cette université.";
 function scatter(F, onPick) {
   const avg = vxProfile(store.get("profile", {}) || {}).moyenne !== null;   // R5 (review): the student's own average, never the rattrapage's implicit 10
   const W = 640, H = 420, L = 46, R = 14, T = 14, B = 40, Z = JV.zone_rules;
@@ -6052,22 +6093,22 @@ async function viewParcours() {
     ${!s1 ? `<div class="warn">Vos deux spécialités sont identiques : <a href="#/profil">choisissez deux spécialités distinctes dans « Mon profil »</a>.</div>` : serie === "bg"
       ? `<p class="small muted">Spécialités ${esc(s1.doublette.split("+").map(speName).join(" + "))} : ${fmt(s1.national.candidates)} candidats bacheliers généraux sur ${s1.national.years} campagnes, ${pc1(s1.national.national_share)} des admis, taux de proposition toutes filières confondues ${pc1(s1.national.offer_rate)}.</p>`
       : `<p class="small muted">${fmt(s1.national.accepted)} ${SERIE_SHORT[serie]} admis sur ${s1.national.years} campagnes, ${pc1(s1.national.national_share)} des nouveaux bacheliers admis. Le ministère regroupe toutes les séries ${serie === "bt" ? "technologiques (STMG, STI2D, ST2S…)" : "et spécialités du bac professionnel"} : le site ne peut pas les distinguer. ${tip("serie_offer")}</p>
-        <p class="small">Une part faible veut dire « rare », pas « fermé ». Le chiffre de votre bac publié dans le rapport du jury de chaque formation s'affiche sur sa fiche et dans « Mes vœux »${p.voie ? "" : ` : indiquez votre ${serie === "bt" ? "série et vos spécialités" : "spécialité de bac pro"} dans <a href="#/profil">« Mon profil »</a>`}.${serie === "bp" ? ` Beaucoup de BTS se préparent aussi en apprentissage : <a href="#/carte/${encodeURIComponent("BTS - BTSA - BTSM")}">voir les offres sur la carte</a> (filtre « Apprentissage »).` : ""}</p>`}</div>
+        <p class="small">Une part faible veut dire « rare », pas « fermé ». ${LICENCE_REUSSITE} Le chiffre de votre bac publié dans le rapport du jury de chaque formation s'affiche sur sa fiche et dans « Mes vœux »${p.voie ? "" : ` : indiquez votre ${serie === "bt" ? "série et vos spécialités" : "spécialité de bac pro"} dans <a href="#/profil">« Mon profil »</a>`}.${serie === "bp" ? ` Beaucoup de BTS se préparent aussi en apprentissage : <a href="#/carte/${encodeURIComponent("BTS - BTSA - BTSM")}">voir les offres sur la carte</a> (filtre « Apprentissage »).` : ""}</p>`}</div>
   ${lyceeCard(p)}
   ${s1 ? `<div class="card"><h2>2 · Filières qui recrutent ${serie === "bg" ? "vos deux spécialités" : `les ${SERIE_SHORT[serie]}`} ${tip(serie === "bg" ? "journey_stage1" : "serie_offer")} ${tip("journey_gate")}</h2>${serie === "bg" ? stage1Matrix(s1, show, allF) : stage1SeriesMatrix(s1, show, allF)}</div>` : ""}
   ${s2 ? `<div class="card" id="stage3"><h2>3 · Positionnement : ${esc(typeName(drill.label))} ${tip("journey_cdf")} ${tip("journey_zones")}</h2>
-    <p class="small muted">Mention visée : ${esc(mLabel)}. ${fmt(F.length)} formations en ${s2.session}, profils cumulés sur ${yearsSpan()}. Chaque point est placé parmi les ${SERIE_SHORT[serie]} admis ; le trait vertical montre l'encadrement exact quand les données ne permettent pas d'être plus précis. Les formes pâles sont incertaines (intervalle à 95 %) ou ont moins de 10 ${SERIE_SHORT[serie]} admis ; un anneau vide est hors des trois zones${serie !== "bg" ? " ; l'axe horizontal est l'accès estimé pour votre série, pas le taux d'accès officiel" : ""}${p.academie ? " ; les cercles épais sont dans votre académie" : ""}. Cliquez sur un point pour l'ajouter à « Mes vœux ».${closed ? ` ${closed} formation(s) fermées à votre série par leurs groupes d'appel${serie === "bg" ? " ou parce que les bacheliers généraux y représentent moins de 5 % des admis ${yearsSpan()} (ex. CPGE ECT)" : ""} sont exclues.` : ""}</p>
+    <p class="small muted">Mention visée : ${esc(mLabel)}. ${fmt(F.length)} formations en ${s2.session}, profils cumulés sur ${yearsSpan()}. Chaque point est placé parmi les ${SERIE_SHORT[serie]} admis ; le trait vertical montre l'encadrement exact quand les données ne permettent pas d'être plus précis. Les formes pâles sont incertaines (avec une autre lecture des chiffres, la zone pourrait changer) ou ont moins de 10 ${SERIE_SHORT[serie]} admis ; un anneau vide est hors des trois zones${serie !== "bg" ? " ; l'axe horizontal est l'accès estimé pour votre série, pas le taux d'accès officiel" : ""}${p.academie ? " ; les cercles épais sont dans votre académie" : ""}. Cliquez sur un point pour l'ajouter à « Mes vœux ».${closed ? ` ${closed} formation(s) fermées à votre série par leurs groupes d'appel${serie === "bg" ? " ou parce que les bacheliers généraux y représentent moins de 5 % des admis ${yearsSpan()} (ex. CPGE ECT)" : ""} sont exclues.` : ""}</p>
     <div class="toolbar">${p.academie ? `<label><input type="checkbox" id="oh" ${onlyHome ? "checked" : ""}> Seulement l'académie ${acadDe(p.academie)}</label>` : ""}<a href="#/carte/t/${encodeURIComponent(drill.type)}">Voir ces formations sur la carte →</a></div>
     <div class="legend">${Object.entries(ZONES).map(([k, z]) => `<span style="color:${z.color}">${zoneMark(k)}<span class="lg-text">${z.label} (${F.filter((f) => f.zone === k).length})</span></span>`).join("")}</div>
     ${zoneLegend()}
-    ${repereNote(s2.calibration)}
+    ${repereNote(s2.calibration) ? `<details class="more-card"><summary class="small">Comment les fourchettes « Repère » ont été testées</summary>${repereNote(s2.calibration)}</details>` : ""}
     ${scatter(F, (f) => pin(f))}
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">Taux lu pour votre bac ${tip("serie_offer")}</th><th class="num">${serie === "bg" ? "Bacs généraux" : serie === "bt" ? "Bacs technos" : "Bacs pros"} admis ${vp.moyenne !== null ? "sous votre moyenne (estimation)" : "avec votre mention ou moins"} ${tip("journey_bg")}</th><th class="num">Mention exacte</th><th class="num">${serie === "bg" ? "Bac général" : `Part ${SERIE_SHORT[serie]}`}</th><th class="num">${p.boursier ? "<strong>Boursiers</strong>" : "Boursiers"}</th><th>Votre groupe d'appel ${tip("journey_groups")}</th>${s2.calibration ? `<th>Repère ${esc(s2.calibration.target)} ${tip("repere")}</th>` : ""}<th>Évolution</th><th><span class="sr-only">Actions</span></th></tr>
     ${F.slice().sort((a, b) => (pos(b) ?? -1) - (pos(a) ?? -1)).slice(0, allPos ? 80 : 20).map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.filiere)} · ${esc(f.ville)}${f.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${p.lycee && f.cod_uai === p.lycee.uai ? ` · <span class="badge exact">dans votre lycée${f.pct_etab_orig != null ? ` · ${fmt(f.pct_etab_orig)} % des admis en venaient` : ""}</span>` : ""}${f.non_selective && f.home_academie ? ` · ${fmt(f.pct_aca_orig)} % d'admis de l'académie` : ""}</div>${offerBadges(f, true)}</td>
-      <td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}${f.rate_fragile ? ' <span class="badge warnb" title="Moins de 20 candidats de votre série : taux fragile">peu de candidats</span>' : ""}${f.rare_for_serie ? ` <span class="badge warnb" title="Moins de 5 % des admis ${yearsSpan()} viennent de votre série">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${f.limited_comparability && !f.spos ? ' <span class="badge warnb" title="Moins de 50 % de bacheliers généraux parmi les admis : la distribution des mentions mêle surtout d\'autres séries">comparabilité limitée</span>' : ""}</td>
+      <td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}${f.rate_fragile ? ' <span class="badge warnb" title="Moins de 20 candidats de votre série : taux fragile">peu de candidats</span>' : ""}${f.rare_for_serie ? ` <span class="badge warnb" title="Moins de 5 % des admis ${yearsSpan()} viennent de votre série">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${f.limited_comparability && !f.spos ? ' <span class="badge warnb" title="Moins de 50 % de bacheliers généraux parmi les admis : la distribution des mentions mêle surtout d\'autres séries">peu de bacheliers généraux parmi les admis</span>' : ""}</td>
       <td class="num" data-label="Taux lu pour votre bac">${situeTaux(f, serie)}</td><td class="num" data-label="${vp.moyenne !== null ? "Admis sous votre moyenne (estimation)" : "Admis avec votre mention ou moins"}">${bgCell(f)}${moyRange(f.position)}</td>
       <td class="num" data-label="Mention exacte">${pc1(f.exact_share)}</td><td class="num" data-label="${serie === "bg" ? "Bac général" : "Part de votre série"}">${pc1(serie === "bg" ? f.pct_bg : f.pct_serie)}</td><td class="num" data-label="Boursiers">${pc1(f.pct_boursiers)}</td>
-      <td class="small" data-label="Groupe d'appel">${f.group && !f.group.ambiguous ? `${esc(f.group.label)}<div class="muted">dernier appelé : rang ${fmt(f.group.last_called_rank)}</div>` : '<span class="muted">non déterminé</span>'}</td>
+      <td class="small" data-label="Groupe d'appel">${f.group && !f.group.ambiguous ? `${esc(String(f.group.label).replace(/\bseries\b/g, "séries"))}<div class="muted">dernier appelé : rang ${fmt(f.group.last_called_rank)}</div>` : '<span class="muted">non déterminé</span>'}</td>
       ${s2.calibration ? `<td class="small" data-label="Repère">${repereCell(f, serie)}</td>` : ""}
       <td data-label="Évolution">${spark(f.trend, "cdf")}${spark(f.trend, "taux_acces_ens", 100, RUPT_TAUX)}</td>
       <td class="acts"><button data-pin="${esc(f.cod_aff_form)}" class="small">${W.includes(f.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button>${PLANB_ZONES.includes(f.zone) ? `<button type="button" data-planb="${esc(f.cod_aff_form)}" class="small planb-btn" aria-expanded="false">Voir un plan B</button>` : ""}</td></tr>`).join("")}
@@ -6435,7 +6476,7 @@ function dblParts(v) {
   const off = v.taux_acces_ens, L = v.rapport, B = v.rapport_bac;
   const pick = L && ligneForte(L) && L.recoupe !== false ? "ligne" : v.fiche && Number.isFinite(v.fiche.taux) ? "fiche"
     : B && isNum(B.taux) && (isNum(B.n) ? B.n : B.confirmes || 0) >= DBL_SEUIL ? "rapport_bac" : "taux";
-  if (pick === "ligne") return { v: pct1(v.rapport.taux), kind: "publie", src: `<div class="estim">${isNum(v.rapport.en_position) && isNum(v.rapport.confirmes) ? `${fmt(v.rapport.en_position)} candidats sur ${fmt(v.rapport.confirmes)} classés assez haut · ` : ""}rapport public ${esc(v.rapport.session)} de la formation${v.rapport.source === "autres" ? ", autres paires de spécialités" : ""}${v.rapport.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(v.rapport.session)}` : ""}</div>` };
+  if (pick === "ligne") return { v: pct1(v.rapport.taux), kind: "publie", src: `<div class="estim">${isNum(v.rapport.en_position) && isNum(v.rapport.confirmes) ? `${fmt(v.rapport.en_position)} candidats sur ${fmt(v.rapport.confirmes)} classés assez haut pour recevoir une proposition · ` : ""}rapport public ${esc(v.rapport.session)}${v.rapport.source === "autres" ? ", autres paires de spécialités" : ""}${v.rapport.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(v.rapport.session)}` : ""}</div>` };
   if (pick === "fiche") return { v: pct1(v.fiche.taux), kind: "publie", source: "fiche", src: `<div class="estim">${ficheSrc(v.fiche, "bg")}</div>` };
   if (pick === "rapport_bac") return { v: pct1(v.rapport_bac.taux), kind: "publie", source: "rapport_bac", src: `<div class="estim">publié · rapport du jury${v.bg_table ? ` ${esc(v.bg_table)}` : ""} · tous les candidats de votre bac${isNum(v.rapport_bac.n) ? ` (${fmt(v.rapport_bac.n)} confirmés)` : ""}</div>` };
   if (!isNum(off)) return null;
@@ -6447,7 +6488,7 @@ function dblFigure(v) {
 }
 // ... and of the student's line in the report for bac techno / pro
 function voieFigure(r, prof) {
-  return r ? `${pct1(r.taux)}<div class="estim">${fmt(r.en_position)} candidats sur ${fmt(r.confirmes)} classés assez haut · rapport public ${esc(r.session)} de la formation${r.source === "autres" ? `, candidats « ${esc(rpLabel(r.libelle, prof && prof.serie))} »` : ""}${r.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(r.session)}` : ""}</div>` : prof.voie ? '<span class="muted small">pas de ligne publiée</span>' : '<a class="small" href="#/profil">indiquez votre série</a>';
+  return r ? `${pct1(r.taux)}<div class="estim">${fmt(r.en_position)} candidats sur ${fmt(r.confirmes)} classés assez haut pour recevoir une proposition · rapport public ${esc(r.session)} de la formation${r.source === "autres" ? `, candidats « ${esc(rpLabel(r.libelle, prof && prof.serie))} »` : ""}${r.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(r.session)}` : ""}</div>` : prof.voie ? '<span class="muted small">pas de ligne publiée</span>' : '<a class="small" href="#/profil">indiquez votre série</a>';
 }
 // lot 1, PR 11: ONE figure for the student's bac in Mes vœux: the report's line (published), else the estimated access the zone
 // reads (taux d'accès officiel x the series' proposal ratio), said; never both side by side (the audit's 34 % beside 31,2 %)
@@ -6504,7 +6545,7 @@ async function viewVoeux() {
   const prof = vxProfile(p);                                             // stored profile: never trusted
   if (isReo(prof)) return viewVoeuxReo(ids, prof);                      // sprint 21: no zone, no Plan B, no "Compléter"
   const { serie, mention } = prof;
-  const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? ` ${esc(speName(p.spe1 || "MATHS"))} + ${esc(speName(p.spe2 || "SES"))}` : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
+  const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? (p.spe1 && p.spe2 ? ` ${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : "") : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   // owner, 2026-12-13 (option A): on a phone the three tools fold under one line (never removed)
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
     <p class="small">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
@@ -6543,7 +6584,7 @@ async function viewVoeux() {
       : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}${v.capa_fin != null ? `<span class="vx-pl"> · ${fmt(v.capa_fin)} places ${d.session}</span>` : ""}</div>${recoBadge(v.cod_aff_form)}${tensionBadge(v.cod_aff_form)}${appBadge(v.cod_aff_form)}`;
     const flags = v.status !== "ok" ? "" : `${v.rate_fragile ? ' <span class="badge warnb">peu de candidats de votre série</span>' : ""}${v.rare_for_serie ? ` <span class="badge warnb">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${autresBadge(v)}`;
     return `<tr><td>${name}${vmRowTag(v, d.voeux)}</td><td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}${v.status === "ok" ? zoneAxisNote(v, serie === "bg" ? v.rapport : null) : ""}${flags}</td>
-      ${serie === "bg" ? `<td class="num" data-label="Vos deux spécialités">${dblFigure(v)}</td>` : vxVoieCell(v, prof)}
+      ${serie === "bg" ? `<td class="num" data-label="${(dblParts(v) || {}).source === "officiel" ? "Taux d'accès officiel" : "Vos deux spécialités"}">${dblFigure(v)}</td>` : vxVoieCell(v, prof)}
       <td class="num" data-label="Taux d'accès officiel">${v.status === "ok" && isNum(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) ? `${fmt(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all)} %` : "—"}</td>
       <td class="num" data-label="${posHead}">${v.status === "ok" ? `${cartePosFigure(vxPos(v, avg), false, serie)}${vxPos(v, avg) ? posAmb(v.zone) : ""}` : "—"}</td>
       <td class="num vx-places" data-label="Places">${v.capa_fin != null ? fmt(v.capa_fin) : "—"}</td>
@@ -7360,6 +7401,10 @@ function robEmbauches(l) {
   const v = l.jeunes_min === l.jeunes_max ? robTrend(l.jeunes_min) : `de ${robTrend(l.jeunes_min)} à ${robTrend(l.jeunes_max)} selon la profession`;
   return `Embauches en CDI des 21-29 ans dans ce métier, entre ${d} : ${v} (Dares, via le LIFT). Ce n'est pas un effet prouvé de l'IA : la conjoncture compte aussi.`;
 }
+// audit 8 fourth pass (owner, F4: Robustesse stays in L'essentiel, five levels): under its tile, the words the AI tile already
+// says, so a 17-year-old does not read a level as a job loss
+const ROB_PAS_RISQUE = "un repère sur l'emploi, pas un risque de perdre son emploi";
+const ROB_PAS_RISQUE_COURT = "pas un risque de perdre son emploi";
 function robustesseTile(r) {
   if (!r) return "";
   const n = r.score ? metierNiveau(r.echelle) : null;
@@ -7367,7 +7412,7 @@ function robustesseTile(r) {
     : esc(robManque(r.manque, "metier") ? `données insuffisantes : ${robManque(r.manque, "metier").court}` : "données insuffisantes");
   const reduite = n && r.arbitrage ? `<span class="sum-note">confiance réduite</span>` : "";
   return `<button type="button" class="sum-tile sum-rob" data-goto="avenir"><span class="sum-label">Robustesse 2035</span>
-    <span class="sum-value sum-words">${n ? esc(n.mot) : "—"}</span><span class="sum-note">${note}</span>${reduite}</button>`;
+    <span class="sum-value sum-words">${n ? esc(n.mot) : "—"}</span><span class="sum-note">${note}</span>${reduite}${n ? `<span class="sum-note">${ROB_PAS_RISQUE}</span>` : ""}</button>`;
 }
 function robustesseCard(r) {
   if (!r) return "";
@@ -7696,7 +7741,7 @@ function appelCard(rows) {
   const last = ok[ok.length - 1], called = last.groupes.reduce((a, g) => a + g.rang, 0);
   const lead = last.toute_la_liste
     ? `En ${esc(last.session)}, <strong>toute la liste</strong> des ${fmt(last.classes)} candidats classés a reçu une proposition`
-    : last.profondeur != null ? `En ${esc(last.session)}, <strong>${pct(last.profondeur)}</strong> des ${fmt(last.classes)} candidats classés ont reçu une proposition (comptés parmi les classés seulement : ce n'est pas le taux d'accès)` : "";
+    : last.profondeur != null ? `En ${esc(last.session)}, la liste a été appelée jusqu'au rang <strong>${fmt(called)}</strong> sur ${fmt(last.classes)} candidats classés (${pct(last.profondeur)} de la liste). Les candidats déjà partis avant leur tour ne reçoivent rien : ce n'est ni le nombre de propositions, ni le taux d'accès` : "";
   const places = last.places && called > last.places ? `, pour ${fmt(last.places)} places : la liste descend bien au-delà du nombre de places, car beaucoup de candidats choisissent une autre formation` : "";
   return `<div class="card"><h2>Jusqu'où la liste a-t-elle été appelée ?</h2>
     <p class="small">Le jury classe les candidats ; les propositions partent dans l'ordre du classement, au fil des places libérées. Le rang du dernier appelé de chaque groupe d'appel est publié.</p>
@@ -8001,11 +8046,21 @@ function reoShare(b) {
   const ok = b && Number.isFinite(b.candidats) && Number.isFinite(b.propositions) && b.candidats >= (b.min_candidats || 20) && b.propositions <= b.candidats;
   return ok ? pct1(Math.round(1000 * b.propositions / b.candidats) / 10) : "—";
 }
+// audit 8 fourth pass (owner, F: « je suis tes recommandations »): an estimate more than 1.5 times the published share (BUT CS
+// Périgueux: 29,6 % published, 64,5 % estimated; 229 formations) is folded behind a question, never shown at the same size
+const REO_FAR = 1.5;
+function reoFar(b) {
+  if (reoShare(b) === "—" || !b || !Number.isFinite(b.acces_estime)) return false;
+  return b.acces_estime > REO_FAR * (100 * b.propositions / b.candidats);
+}
+const REO_FAR_TXT = "Lisez d'abord le chiffre publié. Cette estimation part du taux d'accès officiel de la formation. Elle dépasse ici de beaucoup la part publiée : elle est donc peu sûre.";
 function reoParts(b) {
   // audit 8, third pass (owner, 2026-12-14, D4): the published share first (proposals / candidates outside terminale, both
   // phases, counts as published), the estimate second, labelled; under min_candidats the share is not shown (too few people)
   if (reoShare(b) === "—") return { v: "—", src: `<div class="estim">${esc(reoWhy(b, ""))}</div>` };
-  const est = b.acces_estime != null ? estimTag(`accès estimé : ${pct1(b.acces_estime)}${b.plafonne ? " (plafonné à 100 %)" : ""}, le taux d'accès officiel de la formation ajusté à cette part`, true) : "";
+  const est = b.acces_estime == null ? "" : reoFar(b)
+    ? `<details class="reo-far small"><summary>Une estimation bien plus haute : laquelle lire ?</summary><p>${esc(REO_FAR_TXT)} Accès estimé : ${pct1(b.acces_estime)}${b.plafonne ? " (plafonné à 100 %)" : ""}.</p></details>`
+    : estimTag(`accès estimé : ${pct1(b.acces_estime)}${b.plafonne ? " (plafonné à 100 %)" : ""}, le taux d'accès officiel de la formation ajusté à cette part`, true);
   return { v: reoShare(b), src: `<div class="small reo-pub">publié : ${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale, deux phases${b.propositions === 0 ? " : rare cette année-là, pas forcément fermé" : ""}</div>${est}`, publie: true };
 }
 function reoCell(b) { const p = reoParts(b); return `${p.v}${p.src}`; }
@@ -8027,7 +8082,7 @@ function ifsiFpcCard(a) {
   const x = a && a.ifsi_fpc;
   if (!x || !/^https:\/\/www\.parcoursup\.gouv\.fr\//.test(x.source || "")) return "";
   // audit 8 (Karim, 8 years in retail): the official sentence names professionals in general: the heading never narrows it to care
-  return `<div class="card"><h2>Vous travaillez déjà ? Une voie d'entrée hors Parcoursup</h2>
+  return `<div class="card" id="ifsi-fpc"><h2>Vous travaillez déjà ? Une voie d'entrée hors Parcoursup</h2>
     ${typeof x.reprise === "string" && x.reprise ? `<blockquote class="small ifsi-reprise">« ${esc(x.reprise)} »</blockquote>` : ""}
     <blockquote class="small">« ${esc(x.texte)} »</blockquote>
     <p class="small"><a href="${esc(x.source)}" target="_blank" rel="noopener">Lire la page officielle de Parcoursup ↗</a> · <a href="#/info/aide">Se faire aider</a></p>
@@ -8594,6 +8649,9 @@ async function viewPremiere() {
 // a shared list: "#/liste/<codes>[/<profile>]"; codes validated like the stored list; the profile only if the student joined it
 // lot 1, PR 11: v = the bac techno / pro route (validated by vxProfile against the vocabulary), so the reader sees the same bac
 const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie" };
+// audit 8 fourth pass: a bac pro specialty code runs up to 98 characters (14 of 62 beyond 60, 58 % of bac pro candidates);
+// the 60 cap dropped it and the reader saw the whole bac's rates. Every value a link carries is checked against a vocabulary.
+const SHARE_VAL_MAX = 120;
 function shareCodes(raw) {
   const out = [];
   for (const c0 of String(raw || "").split(",")) { const c = c0.trim(); if (/^\d{1,9}$/.test(c) && !out.includes(c) && out.length < voeux.MAX) out.push(c); }
@@ -8602,7 +8660,7 @@ function shareCodes(raw) {
 function shareProfile(raw) {
   if (!raw) return null;
   const q = new URLSearchParams(raw), p = {};
-  for (const [k, f] of Object.entries(SHARE_KEYS)) { const v = q.get(k); if (v && v.length <= 60) p[f] = v; }
+  for (const [k, f] of Object.entries(SHARE_KEYS)) { const v = q.get(k); if (v && v.length <= SHARE_VAL_MAX) p[f] = v; }
   if (p.statut === "r") return vxProfile({ statut: "reorientation" });   // outside terminale: no bac is read (sprint 21)
   if (!["bg", "bt", "bp"].includes(p.serie) || !MENTION_CODES.includes(p.mention)) return null;   // never a default; the average is never shared
   const codes = JV && JV.specialties ? new Set(JV.specialties.map((x) => x.code)) : null;
@@ -8655,12 +8713,12 @@ function upFig(v, prof, reo) {
     // audit 8 third pass (owner, D4): the published share of proposals first, the estimate under it, labelled
     // short on paper (UP6: ten rows on ONE A4 page): the column names the published share; the estimate in one labelled line
     if (reoShare(b) === "—") return `—<div class="muted small">${b && b.candidats != null && b.candidats < (b.min_candidats || 20) ? "peu de candidats : pas d'estimation" : "pas d'estimation"}</div>`;
-    return `${reoShare(b)}${b.acces_estime != null ? estimTag(`accès ${pct1(b.acces_estime)}`, true, true) : ""}`;
+    return `${reoShare(b)}${b.acces_estime != null && !reoFar(b) ? estimTag(`accès ${pct1(b.acces_estime)}`, true, true) : ""}`;
   }
   if (v.status !== "ok") return "—";
   if (prof.serie === "bg") {
     const p = dblParts(v);
-    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : p.source === "officiel" ? `${p.v}<div class="muted small">taux officiel</div>`   // Codex, PR #220: the whole bac's figure is named, estimate or not
+    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : p.source === "officiel" ? `${p.v}<div class="muted small">taux d'accès officiel</div>`   // Codex, PR #220: the whole bac's figure is named, estimate or not
       // audit 8 (second pass, M. Dubois): a figure of the whole bac général under « Vos deux spécialités » is named so on paper
       : `${p.v}${tag(p.kind, p.source === "fiche" ? "tout le bac · fiche Parcoursup" : p.source === "rapport_bac" ? "tout le bac · rapport public" : v.rapport && v.rapport.source === "autres" ? "autres paires · rapport public" : "rapport public")}`;
   }
@@ -8701,7 +8759,7 @@ async function viewUnePage() {
   const ids = voeux.get(), raw = store.get("profile", null);
   const marker = `une-page:${ids.join(",")}`;
   $view.dataset.rendered = marker;
-  const intro = '<p class="small no-print">Une page à imprimer, ou à montrer sur cet écran, pour parler de votre liste avec votre professeur principal, un parent ou un conseiller.</p>';
+  const intro = `<p class="small no-print">Une page à imprimer, ou à montrer sur cet écran, pour parler de votre liste avec ${isReo(raw) ? "la personne qui vous accompagne, un proche ou un conseiller" : "votre professeur principal, un parent ou un conseiller"}.</p>`;
   const h1 = '<h1>Ma liste de vœux en une page</h1>';
   if (!ids.length) {
     $view.innerHTML = `<div class="card">${h1}${intro}<p class="muted">Votre liste est vide : ajoutez des formations depuis leur fiche, puis revenez ici.</p><p><a href="#/voeux">Mes vœux</a></p></div>`;
@@ -8782,7 +8840,7 @@ function shareLink(ids, prof) {
   if (isReo(prof)) q.set("t", "r");
   else {
     q.set("s", prof.serie); q.set("m", prof.mention);
-    if (prof.serie === "bg") { q.set("a", prof.spe1 || "MATHS"); q.set("b", prof.spe2 || "SES"); }
+    if (prof.serie === "bg") { if (prof.spe1) q.set("a", prof.spe1); if (prof.spe2) q.set("b", prof.spe2); }   // never a made-up pair
     else if (prof.voie && prof.voie !== "autre") q.set("v", prof.voie);      // « autre » (not in the list) never travels
   }
   return `${base}/${q.toString()}`;
@@ -8848,7 +8906,7 @@ async function viewListe(rawCodes, rawProfile) {
     return tiers(`<tr><td data-label="Formation">${name}</td>${third}<td class="num" data-label="Taux d'accès officiel ${esc(d.session)}">${pct(rate)}</td>${fig}</tr>`);
   }).join("");
   const mine = voeux.get(), fresh = ids.filter((c) => !mine.includes(c)), room = voeux.MAX - mine.length;
-  $view.innerHTML = `${head}${zoned && d.lecture ? tiers(upZonesHtml(d.lecture, d.voeux)) : ""}<div class="card"><h2>${fmt(d.voeux.length)} formation${d.voeux.length > 1 ? "s" : ""}</h2>
+  $view.innerHTML = `${head}${zoned && d.lecture ? tiers(upZonesHtml(d.lecture, d.voeux)) : ""}<div class="card print-flow"><h2>${fmt(d.voeux.length)} formation${d.voeux.length > 1 ? "s" : ""}</h2>
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th>${zoned ? "<th>Zone pour ce profil</th>" : isReo(prof) ? `<th class="num">Propositions reçues hors terminale</th>` : ""}<th class="num">Taux d'accès officiel ${esc(d.session)}</th>${zoned ? `<th class="num">${esc(listeFigHead)}</th>` : ""}</tr>${rows}</table></div>
     <p class="muted small">Des parts d'admis des campagnes passées, pas des chances d'admission. Les vœux Parcoursup ne sont pas classés : l'ordre de la liste ne veut rien dire.</p>
     ${zoned ? zoneLegend() : ""}
@@ -8897,7 +8955,7 @@ function transferRead(raw) {
   const s = String(raw || "");
   if (!s || s.length > TRANSFER_MAX) return null;
   const q = new URLSearchParams(s), p = {}, notes = [];
-  for (const [k, f] of Object.entries(TRANSFER_KEYS)) { const v = q.get(k); if (v && v.length <= 60) p[f] = v; }
+  for (const [k, f] of Object.entries(TRANSFER_KEYS)) { const v = q.get(k); if (v && v.length <= SHARE_VAL_MAX) p[f] = v; }
   const ids = shareCodes(q.get("l") || ""), app = shareCodes(q.get("p") || "");
   let prof = null;
   if (p.statut === "r") prof = vxProfile({ statut: "reorientation" });
@@ -9153,13 +9211,13 @@ async function viewKit(choix) {
   const when = auto ? `D'après le calendrier officiel, la période actuelle est : <strong>${esc(KIT_SESSIONS[auto].titre.toLowerCase())}</strong>.`
     : "Les dates du calendrier officiel n'ont pas pu être lues : choisissez la séance qui correspond à la période.";
   const countdown = cal ? calLine(cal, today) : "";
-  $view.innerHTML = `<div class="card"><h1>Kit pour une séance en classe</h1>
+  $view.innerHTML = `<div class="card print-flow"><h1>Kit pour une séance en classe</h1>
     <p>${esc(KIT_INTRO)}</p>
     <p>${when}</p>${countdown ? `<p class="small cal-next">${countdown}</p>` : ""}
     <div class="obs-pills kit-choix no-print" role="group" aria-label="Choisir la séance">${KIT_ORDER.map((k) => `<button type="button" data-kit="${k}" aria-pressed="${k === key}">${esc(KIT_SESSIONS[k].titre)}</button>`).join("")}</div>
-    <div class="toolbar no-print"><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><a href="#/accompagner">Accompagner un élève</a></div></div>
-  <section class="card"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
-  <section class="card"><h2>Points de vigilance</h2><ul>
+    <div class="toolbar no-print"><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><button type="button" id="kit-print-sheet">Imprimer la fiche élève seule</button><a href="#/accompagner">Accompagner un élève</a></div></div>
+  <section class="card print-flow"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
+  <section class="card print-flow"><h2>Points de vigilance</h2><ul>
     <li>Une zone n'est jamais une chance d'admission : le jury lit tout le dossier, et chaque année est différente.</li>
     <li>La fiche de la formation sur Parcoursup fait foi, comme le <a href="#/calendrier">calendrier officiel</a>.</li>
     <li>Un élève qui n'est plus en terminale passe par « <a href="#/reorientation">Je me réoriente</a> » : le site ne lui montre pas de zone.</li>
@@ -9175,6 +9233,12 @@ async function viewKit(choix) {
     ${cal ? `<p class="small">${calLine(cal, today, false)}</p>` : ""}
     <p class="small">Des parts d'admis des campagnes passées, pas des chances d'admission. La fiche de chaque formation sur Parcoursup fait foi.</p></section>`;
   document.getElementById("kit-print").onclick = () => window.print();
+  // audit 8 fourth pass (M. Dubois): 30 copies of the student sheet without the teacher's pages
+  document.getElementById("kit-print-sheet").onclick = () => {
+    document.body.classList.add("print-sheet-only");
+    window.addEventListener("afterprint", () => document.body.classList.remove("print-sheet-only"), { once: true });
+    window.print();
+  };
   $view.querySelectorAll("[data-kit]").forEach((b) => { b.onclick = () => viewKit(b.dataset.kit); });
   if (choix) $view.querySelector(`[data-kit="${key}"]`)?.focus();     // a session chosen by hand keeps the focus on its button
   try {
@@ -9518,7 +9582,8 @@ async function route() {
   if (backTo === null) window.scrollTo(0, 0);
   if (!pathRoute(location.pathname, location.hash)) document.title = HOME_TITLE;
   // Split before decoding: a pasted fiche URL is one %2F-encoded segment.
-  const [, a, b, c] = (pathRoute(location.pathname, location.hash) || location.hash.slice(1) || "/").split("/").map(safeDecode);
+  // audit 8 fourth pass: text pasted after a page's address (« #/parcours?x=1 ») is not part of it; the app's own links encode « ? »
+  const [, a, b, c] = (pathRoute(location.pathname, location.hash) || location.hash.slice(1).split("?")[0] || "/").split("/").map(safeDecode);
   trackView(ROUTE_NAME[a] || "home", a === "f" ? b : null);
   // every navigation invalidates the render marker: only the view that sets it again may still be
   // filled by a late async answer (the lycée suggestion of a search, found in review)

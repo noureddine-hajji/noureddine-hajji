@@ -439,6 +439,7 @@ def base_sql(serie: str) -> str:
     """The oracle's own formula (written out, not journey's helper): official rate x route proposal rate / all proposal rate."""
     return (f"CASE WHEN fy.taux_acces_ens IS NULL OR (fy.nb_voe_pp_{serie} + coalesce(fy.nb_voe_pc_{serie}, 0)) = 0 "
             f"OR fy.prop_tot_{serie} IS NULL OR fy.prop_tot IS NULL OR fy.prop_tot = 0 OR (fy.nb_voe_pp + coalesce(fy.nb_voe_pc, 0)) = 0 THEN NULL "
+            f"WHEN fy.taux_acces_ens >= 100 THEN 100.0 "      # audit 8 fourth pass (owner, F2): an official 100 % is 100 for every bac
             f"ELSE least(100.0, fy.taux_acces_ens * (1.0 * fy.prop_tot_{serie} / (fy.nb_voe_pp_{serie} + coalesce(fy.nb_voe_pc_{serie}, 0))) "
             f"/ (1.0 * fy.prop_tot / (fy.nb_voe_pp + coalesce(fy.nb_voe_pc, 0)))) END")
 

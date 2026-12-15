@@ -145,7 +145,7 @@ process.stdout.write(JSON.stringify(out));
 def band_prog(js: str) -> str:
     import redteam_tauxprofil as T
     h = T.harness(js)
-    extra = "\n".join(top(js, n) for n in ("reoWhy", "reoShare", "POS_AMB", "CARTE_NOT_CHANCE")
+    extra = "\n".join(top(js, n) for n in ("reoWhy", "reoShare", "POS_AMB", "CARTE_NOT_CHANCE", "REO_FAR", "reoFar", "REO_FAR_TXT", "ROB_PAS_RISQUE", "ROB_PAS_RISQUE_COURT")
                        if re.search(rf"^(?:function|const) {n}\b", js, re.M) and not re.search(rf"^(?:function|const) {n}\b", h, re.M))
     return h + "\n" + extra + "\n" + BAND_PROG
 
@@ -165,9 +165,11 @@ def bb2(c: Ctx):
         bad.append("the official rate kept its own half beside the two bubbles")
     if "Admis avec votre mention ou moins :" not in bg:
         bad.append("the explanation does not say what the second figure counts")
-    for k in ("none", "reo"):
-        if "sum-duo" in o[k] or 'id="sum-pos"' in o[k] or not o[k].split('class="sum-label">', 1)[1].startswith("Taux d'accès 2025"):
-            bad.append((k, "not as before: the official rate first, no second bubble", o[k][:200]))
+    # audit 8 D4 / fourth pass: outside terminale the published share of proposals leads, the official rate next; no second bubble
+    for k, first in (("none", "Taux d'accès 2025"), ("reo", "Propositions reçues hors terminale")):
+        if "sum-duo" in o[k] or 'id="sum-pos"' in o[k] or not o[k].split('class="sum-label">', 1)[1].startswith(first) \
+                or (k == "reo" and "Taux d'accès 2025" not in o[k]):
+            bad.append((k, f"not as before: {first} first, no second bubble", o[k][:200]))
     if "sum-duo" in o["inc"] or 'id="sum-pos"' in o["inc"]:
         bad.append("an incomplete profile reads two bubbles")
     if not re.search(r"\.summary \.sum-tile\.sum-acces\.sum-duo\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)", c.css):

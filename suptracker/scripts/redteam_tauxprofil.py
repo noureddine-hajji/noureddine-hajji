@@ -485,6 +485,9 @@ def band_ok(js: str):
     # owner, 2026-11-18: the access cell and the robustesse tile of the summary
     # (accesTile, ROB_SUM and formationRobTile sit inside the R2 block the harness already reads)
     extra += "\n" + top(js, "robNum")
+    # audit 8 fourth pass: the summary folds a far estimate outside terminale (F3) and says what Robustesse is not (F4)
+    extra += "\n" + "\n".join(top(js, n) for n in ("REO_FAR", "reoFar", "REO_FAR_TXT", "ROB_PAS_RISQUE", "ROB_PAS_RISQUE_COURT")
+                               if not re.search(rf"^(?:const|function) {n}\b", harness(js), re.M))
     # the open days' summary line (owner, 2026-11-16) and the date helpers it reads
     extra += "\n" + "\n".join(top(js, n) for n in ("localIso", "fr1er", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")
                                if not re.search(rf"^(?:const|function) {n}\b", harness(js), re.M))
@@ -503,8 +506,11 @@ def band_ok(js: str):
         bad.append(("tile counts", count))
     # owner, 2026-12-13 (option A): with a terminale profile the access cell is two bubbles, the profile's figure (the official rate
     # in small type under it, said official) then the admits at or below the level; without a profile the official rate keeps its half
-    if any(not labels[k] or not labels[k][0].startswith("Taux d'accès") for k in ("none", "reo")):
-        bad.append(("official rate not first without a terminale profile", labels))
+    if not labels["none"] or not labels["none"][0].startswith("Taux d'accès"):
+        bad.append(("official rate not first without a profile", labels))
+    # audit 8 D4 (owner, 2026-12-14) and fourth pass: outside terminale the PUBLISHED share of proposals leads, the official rate next
+    if labels["reo"][0:1] != ["Propositions reçues hors terminale"] or len(labels["reo"]) < 2 or not labels["reo"][1].startswith("Taux d'accès"):
+        bad.append(("outside terminale: the published share first, then the official rate", labels["reo"]))
     if labels["bg"][0:3] != ["Pour votre profil", "Admis avec votre mention ou moins", "Votre zone"] or labels["none"][1] != "Pour votre profil":
         bad.append(("the two bubbles, then the zone", labels))
     acc = o["bg"].split('class="sum-tile sum-acces', 1)[1].split('class="sum-tile', 1)[0] if 'class="sum-tile sum-acces' in o["bg"] else ""
@@ -654,7 +660,7 @@ MUTANTS = [
     ("a jury report read as offers received", 'const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition",',
      'const PR_COUNTS = { rapport: "ont reçu une proposition",', ("z3",)),
     ("source not said", "  rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}", "  rapport: (pr) => `${esc(pr.session)}", ("z3",)),
-    ("report counts dropped", " · ${fmt(pr.en_position)} candidats sur ${fmt(pr.confirmes)} classés assez haut`,", "`,", ("z3",)),
+    ("report counts dropped", " · ${fmt(pr.en_position)} candidats sur ${fmt(pr.confirmes)} classés assez haut pour recevoir une proposition`,", "`,", ("z3",)),
     ("not-cross-checked report hidden", '${pr.recoupe ? "" : ", pas encore recoupé"}', "", ("z3",)),
     ("few candidates not said", '${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}', "", ("z3",)),
     ("profile figure out of the access cell", '    : profileRateTile(pr, duo ? offLine : "", duo);\n  const why', "    : \"\";\n  const why", ("z3", "z4")),

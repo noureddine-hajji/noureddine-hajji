@@ -1,7 +1,8 @@
 """Plan B: the same programme elsewhere, more accessible for the student's profile.
 
 For a target formation and a student profile (bac series, specialties for bac général, expected
-mention, académie), the formations of the *same detailed programme* (fil_lib_voe_acc) are placed
+mention, académie), the formations of the *same detailed programme* (fil_lib_voe_acc) and of its related ones (audit 8, fourth
+pass: voeux.related_filieres, each read in its own type) are placed
 with the "Mon parcours" engine (journey.stage2), and those that are more accessible for this
 profile are proposed. Nothing here is a probability: zones and shares describe past admitted
 cohorts, exactly as in "Mon parcours".
@@ -102,11 +103,24 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
         raise LookupError(f"formation {cod} absente de la campagne {latest}")
     type_key, filiere, etab, lat, lon = row
     base = {"cod_aff_form": cod, "filiere": filiere, "session": latest, "serie": serie, "mention": mention, "moyenne": moyenne}
-    # R9: a formation with no SIES type (CPES, CMI...) is read with the untyped formations of its own filière
-    only = J.untyped_codes(con, [filiere]) if type_key is None else None
+    # audit 8 fourth pass (owner, F1: « je suis tes recommandations »): the related filières too, as « Compléter ma liste » reads
+    # them (voeux.related_filieres: FILIERE_ALIAS, a double licence under each discipline), each read in its own type
+    from . import voeux as VX
+    rel = VX.related_filieres(con, latest, filiere)
+    fils = set(rel)
+    # R9: a formation with no SIES type (CPES, CMI...) is read with the untyped formations of its own filière AND of the related
+    # ones (Codex, PR 232: the untyped pool is read once, so it must hold every related filière's untyped codes)
+    only = J.untyped_codes(con, sorted(rel)) if type_key is None else None
     type_key = type_key or J.SANS_TYPE
     res = J.stage2(con, dkey, mention, type_key, academie, serie=serie, moyenne=moyenne, only=only, voie=voie)   # R5; audit 8 lot B
-    by_cod = {f["cod_aff_form"]: f for f in res["formations"]}
+    rows, seen = list(res["formations"]), {f["cod_aff_form"] for f in res["formations"]}
+    for t in sorted({x or J.SANS_TYPE for tks in rel.values() for x in tks} - {type_key}, key=str):
+        only_t = J.untyped_codes(con, sorted(rel)) if t == J.SANS_TYPE else None
+        for f in J.stage2(con, dkey, mention, t, academie, serie=serie, moyenne=moyenne, only=only_t, voie=voie)["formations"]:
+            if f["cod_aff_form"] not in seen:
+                seen.add(f["cod_aff_form"])
+                rows.append(f)
+    by_cod = {f["cod_aff_form"]: f for f in rows}
     target = by_cod.get(cod)
     if target is None:
         return {**base, "status": "non_disponible", "reason": "formation absente du positionnement",
@@ -116,8 +130,8 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
     if pool:
         here = (lat, lon)
         cands = []
-        for c in res["formations"]:
-            if (c["cod_aff_form"] == cod or c["filiere"] != filiere or same_pool(target, c) or c["lec"]["ferme"]
+        for c in rows:
+            if (c["cod_aff_form"] == cod or c["filiere"] not in fils or same_pool(target, c) or c["lec"]["ferme"]
                     or c.get("rate_fragile") or c.get("small_cohort") or c.get("taux_acces_ens") is None):
                 continue
             km = haversine_km(here, (c["lat"], c["lon"]))
@@ -133,8 +147,8 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
                 "reason": "la formation visée est déjà un vœu de sécurité pour votre profil"}
     here = (lat, lon)
     pool, hidden_paid = [], 0
-    for c in res["formations"]:
-        if c["cod_aff_form"] == cod or c["filiere"] != filiere or not usable(c):
+    for c in rows:
+        if c["cod_aff_form"] == cod or c["filiere"] not in fils or not usable(c):
             continue
         if same_pool(target, c):
             continue

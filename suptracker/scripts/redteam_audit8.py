@@ -394,7 +394,7 @@ def mutants(c: Ctx):
     yield "AU5", "tile silent", dict(js=js.replace("lue sur ${zoneTauxTxt(target)} : ", "lue sur "))
     yield "AU6", "bare counts", dict(js=_mut(js, "${fmt(v.rapport.en_position)} candidats sur ${fmt(v.rapport.confirmes)} classés assez haut", "${fmt(v.rapport.en_position)} sur ${fmt(v.rapport.confirmes)}"))
     yield "AU6", "admits only", dict(js=_mut(js, "Une part de candidats et une part d'admis, pas vos chances d'admission.", "Des parts d'admis, pas vos chances d'admission."))
-    yield "AU7", "care only", dict(js=_mut(js, "Vous travaillez déjà ? Une voie d'entrée hors Parcoursup", "Vous travaillez déjà dans le soin ?"))
+    yield "AU7", "care only", dict(js=_mut(js, "<h2>Vous travaillez déjà ? Une voie d'entrée hors Parcoursup</h2>", "<h2>Vous travaillez déjà dans le soin ?</h2>"))
     yield "AU7", "paid shown", dict(js=_mut(js, "kept.filter((f) => withPaid || !isPaid(f))", "kept"))
     yield "AU7", "school route unsaid", dict(js=_mut(js, "src: app ? `${r.src}${REO_VOIE_SCOLAIRE}` : r.src", "src: r.src"))
     yield "AU7", "context never asks for apprenticeship", dict(js=_mut(js, 'app: () => (carteWantsApp() && typeof RECO !== "undefined" && RECO && RECO.app ? RECO.app : null)', "app: null"))

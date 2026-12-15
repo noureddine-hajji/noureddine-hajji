@@ -75,7 +75,7 @@ class Ctx:
 
 # ------------------------------------------------------------------ the Node harness
 NAMES = ("MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "vxProfile", "isReo", "shareCodes", "TRANSFER_KEYS", "TRANSFER_MAX",
-         "voeuxApp", "transferLink", "transferRead", "transferProfile", "transferApply", "qrMatrix", "KIT_SESSIONS", "KIT_STEPS", "KIT_CHECK")
+         "voeuxApp", "transferLink", "transferRead", "SHARE_VAL_MAX", "transferProfile", "transferApply", "qrMatrix", "KIT_SESSIONS", "KIT_STEPS", "KIT_CHECK")
 STUB = r"""
 const location = { origin: "%s", pathname: "/" };
 const fmt = (x) => String(x);

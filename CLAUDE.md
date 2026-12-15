@@ -168,7 +168,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   - Apprenticeship is nearly absent from SIES stats after 2022, so search has no filter (note). The map lists the cartographie's
     apprenticeship offers apart, with no figure (see Carte).
 - **Plan B.**
-  - Same `fil_lib_voe_acc`, a strictly better zone or +15 points; no fragile or closed readings;
+  - Same `fil_lib_voe_acc` or a related one (`voeux.related_filieres`, audit 8 F1), a strictly better zone or +15 points; no fragile or closed readings;
     no same concours pool (`same_pool`).
   - At most 2 per establishment; académie, then distance.
   - Fee-charging private institutions ("Privé enseignement supérieur" / "hors contrat") only on
@@ -286,6 +286,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   D2 a bac général share under MIN_GENERAL_SHARE with candidates classés = « rare » (indéterminé), never « non ouvert »; D3
   « Prévision » hidden once its campaign is over (`prevision.passee`); D4 outside terminale the PUBLISHED share of proposals leads
   (`reoShare`), the estimate second. D5 REFUSED (owner: « je souhaite maintenir la robustesse »): Robustesse 2035 stays in L'essentiel.
+  Fourth pass (81.1, owner « Oui lance e et f », 2026-12-15; red team `redteam_audit8d.py`): F1 Plan B reads related filières
+  (`voeux.related_filieres`, amends the « same `fil_lib_voe_acc` » rule); F2 an official 100 % = 100 for every bac
+  (`series_access_sql`); F3 outside terminale an estimate > `REO_FAR` (1.5) × the published share is folded; F4 « pas un risque de
+  perdre son emploi » under the Robustesse tiles. A stored profile must be one a student could enter (`profileOk`): never a default pair.
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).
