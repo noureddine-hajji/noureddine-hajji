@@ -62,6 +62,7 @@ POLICY = [
     (r"/api/journey/vocab", PUBLIC, "vocabulary"),
     (r"/api/journey/stage1", PUBLIC, "positioning (the audience count is sent by the page)"),
     (r"/api/journey/stage2", PUBLIC, "positioning (the audience count is sent by the page)"),
+    (r"/api/planb", NO_STORE, "audit 8 fifth pass: plan B with the vœu's code in the body (POST): never shared-cached"),
     (r"/api/planb/[^/]+", PUBLIC, "plan B for one formation and a coarse profile"),
     (r"/api/carte", PUBLIC, "map: the types of diploma and their mentions (no parameter)"),
     (r"/api/frais", PUBLIC, "sprint A1: fees of at least a threshold printed by the fiches outside the paid contracts (no parameter)"),

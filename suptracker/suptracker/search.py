@@ -509,6 +509,12 @@ def offer_terms(q: str) -> list[list[str]]:
     return out[:MAX_TERMS]
 
 
+PLACE_AS_WORDS = "Aucune formation à « {place} » ne correspond : ces mots sont lus comme une partie d'un nom."
+# words that start place names AND establishment names: a prefix of places only, never a place by itself
+NAME_STARTS = frozenset({"saint", "sainte", "st", "ste", "saints", "nouvelle", "nouveau", "grand", "grande", "petit", "mont", "port",
+                         "val", "bourg", "notre", "pont", "fort", "villa", "ville"})
+
+
 def _extract_place(idx: Index, toks: list[str]) -> tuple[list[str], str | None, dict[int, float] | None]:
     """Longest n-gram (<= 4 tokens) naming a place. A single word is taken as a place only
     when it names more formations' locations than it appears in programme labels
@@ -521,7 +527,9 @@ def _extract_place(idx: Index, toks: list[str]) -> tuple[list[str], str | None, 
             if gram not in idx.places:
                 # "aix" alone is only a prefix of real places ("aix en provence", "aix les bains"):
                 # same test as for exact names, against all the places it prefixes
-                pref = sum(len(v) for k, v in idx.places.items() if k.startswith(gram + " ")) if n == 1 and len(gram) >= 3 else 0
+                # audit 8 fifth pass (« LGT Saint-Stanislas », « Sorbonne Nouvelle » = 0): a word that only STARTS place names
+                # (« saint », « nouvelle ») is never a place on its own; it starts establishment names as often
+                pref = sum(len(v) for k, v in idx.places.items() if k.startswith(gram + " ")) if n == 1 and len(gram) >= 3 and gram not in NAME_STARTS else 0
                 if not pref or idx.label_df.get(stem(gram), 0) >= pref or gram in STOP or gram in SOFT:
                     continue
                 ids = {}
@@ -628,8 +636,9 @@ def _either(per_term: list) -> tuple[list, set[int]] | None:
 
 def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, academie: str | None = None,
            selective: bool | None = None, near: str | None = None, options: tuple[str, ...] = (),
-           offset: int = 0, limit: int = 40) -> dict:
-    """options: offer options that must all hold (keys of OPTIONS; unknown keys raise ValueError).
+           offset: int = 0, limit: int = 40, places: bool = True) -> dict:
+    """places=False: no word is read as a place (the second try below).
+    options: offer options that must all hold (keys of OPTIONS; unknown keys raise ValueError).
     near: the student's home académie (from their profile). It only breaks ties between
     equally relevant results; it never filters and never outranks a better match."""
     bad = [o for o in options if o not in OPTIONS]
@@ -674,7 +683,7 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
         phrased = _apply_phrases(corrected, origin)
         said = _typed_phrases(corrected)
         # places are matched on unstemmed words ("paris", "nantes", "tours"), then the rest is stemmed
-        toks, place, place_ids = _extract_place(idx, phrased.split())
+        toks, place, place_ids = _extract_place(idx, phrased.split()) if places else (phrased.split(), None, None)
         toks = [t if t.startswith("t_") else stem(t) for t in toks]
         place_w = place_ids or {}
         if place:
@@ -785,6 +794,14 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
                     key=lambda d: (-round(scores[d], 6), -(idx.docs[d]["session"] or 0),
                                    0 if near and idx.docs[d]["acad_mies"] == near else 1,
                                    _tiebreak(idx.docs[d]["cod_aff_form"])))
+    if place and not ranked and places and place.split()[0] in NAME_STARTS:
+        # audit 8 fifth pass (« lycée Saint-Louis prépa » = 0: Saint-Louis is also a town): a place that leaves nothing is read
+        # again as words of a name, and the page says so
+        again = search(con, q, fili=fili, academie=academie, selective=selective, near=near, options=options,
+                       offset=offset, limit=limit, places=False)
+        if again["total"]:
+            again["notes"] = [*again["notes"], PLACE_AS_WORDS.format(place=place)]
+            return again
     page = ranked[offset: offset + limit]
     return {
         "mode": "uai" if uai else "text", "query": q, "terms": terms, "interpretation": interp,

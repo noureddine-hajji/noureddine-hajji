@@ -368,7 +368,7 @@ def mutants(c: Ctx):
     yield "AD4", "published zero as estimate", {"js": m(js, "voie && x.zero && x.taux === 0 ?", "false ?")}
     yield "AD4", "STI2D unnamed", {"js": m(js, "c = BT_SERIES.includes(k) ?", "c = false ?")}
     yield "AD4", "classés assez haut for nothing", {"js": m(js, "${fmt(pr.confirmes)} classés assez haut pour recevoir une proposition", "${fmt(pr.confirmes)} classés assez haut")}
-    yield "AD5", "far estimate shown", {"js": m(js, "return b.acces_estime > REO_FAR * (100 * b.propositions / b.candidats);", "return false;")}
+    yield "AD5", "far estimate shown", {"js": m(js, "return b.acces_estime >= 100 || b.acces_estime > REO_FAR * (100 * b.propositions / b.candidats);", "return false;")}
     yield "AD5", "ratio 2 instead of 1.5", {"js": m(js, "const REO_FAR = 1.5;", "const REO_FAR = 2;")}
     yield "AD5", "estimate leads L'essentiel", {"js": m(js, 'if (reo && d.reorientation && reoShare(d.reorientation) !== "—") {', "if (false) {")}
     yield "AD5", "age summary dropped", {"js": m(js, "${ex}${agSum}", "${ex}")}

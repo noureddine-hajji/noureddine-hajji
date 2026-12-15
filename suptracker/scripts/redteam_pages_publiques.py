@@ -185,7 +185,7 @@ NODE_KIT = r"""
 const src = require('fs').readFileSync(process.argv[1] || 0, 'utf8');
 const a = src.indexOf('\nconst KIT_INTRO = '), b = src.indexOf('\nconst KIT_ORDER = ');
 const e = src.indexOf('\n', src.indexOf('];', b));
-const f = new Function(src.slice(a, e) + '\nreturn {KIT_INTRO, KIT_SESSIONS, KIT_ORDER};');
+const f = new Function(src.slice(a, e) + '\nreturn {KIT_INTRO, KIT_SESSIONS, KIT_VIGILANCE, KIT_ORDER};');
 process.stdout.write(JSON.stringify(f()));
 """
 

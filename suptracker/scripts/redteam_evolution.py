@@ -979,7 +979,7 @@ def six_inputs():
            {"session": 2025, "voie_keys": {"bt": ["STMG"]}, "doublettes": {"bt": [row(None, False, 30, 3), row(None, True, 50, 20)]}}]
     cases = [{"rps": rps, "bac": "bt", "key": "STMG"}, {"rps": rps, "bac": "bt", "key": "STI2D"}, {"rps": rps, "bac": "bt", "key": "STL"},
              {"rps": rps, "bac": "bt", "key": None}]
-    return {"rows": rows, "ctx": ctx, "prev": prev, "d": d, "rps": rps, "cases": cases, "prudence": "Beaucoup de vœux par place ne veut pas dire peu de chances.",
+    return {"rows": rows, "ctx": ctx, "prev": prev, "d": d, "rps": rps, "cases": cases, "prudence": "Beaucoup de vœux par place ne veut pas dire un accès fermé.",
             "profile": {"serie": "bt", "mention": "ab", "statut": "terminale", "voie": "STMG"}}
 
 

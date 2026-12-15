@@ -387,7 +387,7 @@ def ob10(c: Ctx):
 
 
 SAMPLE = {
-    "sessions": [2022, 2025], "session": 2025, "tous": "Toutes les formations", "prudence": "Beaucoup de vœux par place ne veut pas dire peu de chances.",
+    "sessions": [2022, 2025], "session": 2025, "tous": "Toutes les formations", "prudence": "Beaucoup de vœux par place ne veut pas dire un accès fermé.",
     "seuils": {"type": 20, "academie_formations": 5, "academie_places": 100, "min_neobac": 100, "proximite_formations": 5},
     "tendances": [{"diplome": HOSTILE, "serie": [{"session": 2022, "formations": 30, "voeux_par_place": 10.0, "taux_median": 50.0},
                                                 {"session": 2025, "formations": 35, "voeux_par_place": 12.5, "taux_median": 45.0}]}]

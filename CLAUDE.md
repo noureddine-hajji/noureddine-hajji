@@ -283,7 +283,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Third pass (78.2, owner « Lancer lots C et D », 2026-12-14; red team `redteam_audit8c.py`): D1 the profile figure on every page is
   the rate the zone reads (`zoneRatePick` = journey.stage2's chain: own line >= 20 recoupée, fiche, report's route total >= 20, then
   the official rate for bac général / the route's estimate for techno-pro; reverses 2026-12-11's « Autres » before the route);
-  D2 a bac général share under MIN_GENERAL_SHARE with candidates classés = « rare » (indéterminé), never « non ouvert »; D3
+  D2 a bac général share under MIN_GENERAL_SHARE = « rare » (indéterminé) when bac général got proposals in the latest campaign
+  (`bg_prop_latest`) or the profile has a figure; else « non ouvert » (CPGE ECT; fifth pass, lot G decision 1, 2026-12-15); D3
   « Prévision » hidden once its campaign is over (`prevision.passee`); D4 outside terminale the PUBLISHED share of proposals leads
   (`reoShare`), the estimate second. D5 REFUSED (owner: « je souhaite maintenir la robustesse »): Robustesse 2035 stays in L'essentiel.
   Fourth pass (81.1, owner « Oui lance e et f », 2026-12-15; red team `redteam_audit8d.py`): F1 Plan B reads related filières
@@ -292,6 +293,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   perdre son emploi » under the Robustesse tiles. A stored profile must be one a student could enter (`profileOk`): never a default pair.
   Follow-up (owner, 2026-12-15): « Je ne sais pas quoi faire » ranks families within a tier by the smoothed share of their jobs
   (`interets.LISSAGE` 10); « Où je me situe » puts the student's académie first. Nothing added for a réorienté's grades or IFSI 3 years.
+  Fifth pass (80.2, owner « Lancer le lot G », 2026-12-15; red team `redteam_audit8e.py`): Mes vœux asks for a profile, never reads
+  a made-up one; Plan B is a private route (PRIVE_ROUTES); « Saint- » / « Nouvelle » searched as names when the place finds nothing
+  (`search.NAME_STARTS`); a typed town moves the circle (`kwTownMove`); the pooled admits share says « campagnes réunies »; a capped
+  estimate outside terminale is folded; the kit's vigilance points are ONE list (`KIT_VIGILANCE`). Nothing on IFSI 3 years (decision 2).
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).

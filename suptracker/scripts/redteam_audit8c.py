@@ -8,8 +8,8 @@ robustesse »: D5 dropped, Robustesse 2035 stays in L'essentiel).
       row only, never « Autres »; then the fiche; then the report's route total >= 20; then the official rate / the route's
       estimate); dblParts follows the same order inline, prints the official rate « officiel » with no estimate tag; the
       formation page, the search card, Mes vœux and the one-page list all read it
-  AC2 D2 a bac général share under MIN_GENERAL_SHARE: « rare » (no zone, never « non ouvert ») only when the profile's
-      published figure shows candidates classés; the page explains « rare » as « pas fermée »
+  AC2 D2 a bac général share under MIN_GENERAL_SHARE: « rare » (no zone); « non ouvert » only when bac général candidates
+      got no proposal in the latest campaign (amended by the fifth pass, lot G decision 1); the page explains « rare » as « pas fermée »
   AC3 D3 « Prévision » hidden once its campaign is over (prevision.passee: from 1 September of the target year), said with the
       next campaign; the formation page's other readers of the forecast skip it then
   AC4 D4 outside terminale the PUBLISHED share of proposals leads (reoShare, rounded once), the estimate second and labelled, the
@@ -157,15 +157,17 @@ def ac1(c: Ctx):
 
 
 # ------------------------------------------------------------------ AC2
-@check("AC2 D2: a rare bac général reads « rare » (no zone) only with classés candidates; otherwise « non ouvert »")
+@check("AC2 D2: a rare bac général reads « rare » (no zone); « non ouvert » only when bac général got no proposal")
 def ac2(c: Ctx):
     bad = []
     j = c.journey
     i = j.find("rare_bg = False")
-    blk = j[i:i + 600] if i >= 0 else ""
-    if not re.search(r'if pr and \(pr\.get\("taux"\) or 0\) > 0:\s*\n\s*rare_bg = True\s*\n\s*else:\s*\n\s*eligible = False', blk) \
+    blk = j[i:i + 1000] if i >= 0 else ""
+    # audit 8 fifth pass (owner, lot G decision 1): « non ouvert » only when bac général candidates got no proposal
+    if not re.search(r'if \(pr and \(pr\.get\("taux"\) or 0\) > 0\) or \(x\["bg_prop_latest"\] or 0\) > 0:\s*\n\s*rare_bg = True'
+                     r'\s*\n\s*else:\s*\n\s*eligible = False', blk) \
             or "pct_serie < MIN_GENERAL_SHARE" not in blk:
-        bad.append("journey: the rare rule is not « classés => rare, else non ouvert »")
+        bad.append("journey: the rare rule is not « a figure or proposals to bac général => rare, else non ouvert »")
     if '{"zone": "indetermine", "uncertain": True} if rare_bg' not in j or '"rare": rare_bg' not in j \
             or '"rare_for_serie": rare_bg or' not in j:
         bad.append("journey: a rare bac général is not indéterminé, flagged rare")
@@ -174,8 +176,8 @@ def ac2(c: Ctx):
         bad.append("the page does not explain « rare »")
     nz = top(c.js, "ZW_NO_ZONE")
     rare = re.search(r'rare: "([^"]+)"', nz)
-    if not rare or "pas fermée" not in rare.group(1) or "classés assez haut" not in rare.group(1):
-        bad.append("« rare » not said « pas fermée » with classés candidates")
+    if not rare or "pas fermée" not in rare.group(1) or "reçu une proposition" not in rare.group(1):
+        bad.append("« rare » not said « pas fermée » with candidates of the bac who got a proposal")
     return not bad, f"problems {bad}"
 
 
@@ -279,7 +281,7 @@ def mutants(c: Ctx):
     yield "AC1", "dblParts: official rate as an estimate", {"js": m(js, "kind: \"officiel\", source: \"officiel\", src: '<div class=\"estim\">taux d\\'accès officiel",
                                                                        "kind: \"officiel\", source: \"officiel\", src: '<div class=\"estim\"><span class=\"estim-tag\">estimation</span>taux d\\'accès officiel")}
     yield "AC1", "Mes vœux techno off the chain", {"js": m(js, "function vxVoieFigure(", "function vxVoieFigureOld(")}
-    yield "AC2", "rare without classés candidates", {"journey": m(J, 'if pr and (pr.get("taux") or 0) > 0:\n                rare_bg = True', 'if True:\n                rare_bg = True')}
+    yield "AC2", "rare without classés candidates", {"journey": m(J, 'if (pr and (pr.get("taux") or 0) > 0) or (x["bg_prop_latest"] or 0) > 0:\n                rare_bg = True', 'if True:\n                rare_bg = True')}
     yield "AC2", "rare read as closed again", {"journey": m(J, '{"zone": "indetermine", "uncertain": True} if rare_bg', '{"zone": "non_ouvert", "uncertain": False} if rare_bg')}
     yield "AC2", "« rare » unexplained", {"js": m(js, 'if (L.rare) return f.zone === "indetermine" ? { zone: "indetermine", why: "rare" } : null;', "")}
     yield "AC3", "over from 1 January", {"prevision": m(c.prevision, ">= (int(target), 9)", ">= (int(target), 1)")}
