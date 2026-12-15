@@ -8189,3 +8189,23 @@ failed its stability test (T3) and stays in shadow.
   have fallen back to v13's level D. The v14 ladder itself is unchanged.
 - Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB7, 19
   mutants; OB6 in the browser suite); `tests/test_observee.py`.
+
+## Robustesse 2035: judged with today's public data, the gate kept open (owner, 2026-12-15, pre-registration v50)
+
+The owner asked that the robustesse be computed and judged with the open public data available today, never waiting for a
+future file, and that the gate towards version 2 stay open with a confidence index.
+
+- **Profiles on every published promotion.** The class boundaries (centiles 10, 30, 70, 90) read every promotion published from
+  2019 (InserSup up to 2023 at 24-30 months, 2024 at 12-18 months; Inserjeunes 2019-2023). The salary threshold is unchanged.
+- **The T3 of the day.** Classes A and B recomputed once, then v46's stability test on the reading shown (5,000 perturbations,
+  seed 2028), with each formation's own stability. Written once by `scripts/porte_v50_calcul.py` into
+  `docs/robustesse/porte-v50.json` (digest `EMPREINTE_PORTE_V50`), « mesuré sur des données déjà vues ». The script first finds
+  the published profiles exactly (MonMaster session 2025, the one they were written with) and checks the warehouse is the one the
+  published classes were built on.
+- **The gate.** Coverage >= 60 % and T4 open it; the T3 no longer closes it (a gap to the specification, the owner's decision).
+  Classement A if A passes v46's rule, else B.
+- **Confidence index.** Overall: élevée when v46's rule passes, moyenne from 85 % stable and 2 % two classes apart, else faible.
+  Per formation: élevée from 90 % / 1 %, moyenne from 70 % / 5 %, faible otherwise, never above the overall index.
+- **Later data are controls.** InserSup 2025, the Dares employment after 2024, Céreq Génération 2021, LIFT: a passed control
+  adds « confirmé », a failed one lowers the overall index by one level.
+- Nothing changes for students before the owner sees a mockup. Red team `scripts/redteam_porte_v50.py` (PV1-PV5, 8 mutants).

@@ -93,6 +93,7 @@
  "tests/test_pic.py": 54,
  "tests/test_pipeline.py": 562,
  "tests/test_pipeline_verif.py": 1482,
+ "tests/test_porte_v50.py": 20,
  "tests/test_portes.py": 380,
  "tests/test_portes_mutants_1.py": 1084,
  "tests/test_portes_mutants_2.py": 650,

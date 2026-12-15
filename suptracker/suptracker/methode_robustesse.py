@@ -1672,6 +1672,9 @@ des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les
     t46 = st.get("t3_v46")
     if t46:
         out += t3_lecture_html(t46, "exploratoire")
+    p50 = st.get("porte_v50")
+    if p50:
+        return out + porte_v50_html(p50)
     pt = c["porte"]
     if "classement" in pt:
         t3_txt = ("T3 confirmatoire réussi par le classement " + pt["classement"] if pt["classement"]
@@ -1703,6 +1706,43 @@ def t3_v26_html(t: dict, statut: str) -> str:
         out += "<p>La perturbation des poids ne change pas le classement B, qui n'a pas de poids.</p>"
     if statut == "exploratoire":
         out += "<p>Ce test est exploratoire : il ne peut pas ouvrir la porte.</p>"
+    return out
+
+
+def porte_v50_html(p: dict) -> str:
+    """Pre-registration v50: today's public data, the T3 of the day per classement, the open gate and the confidence indices."""
+    t, pt = p["t3"], p["porte"]
+    fin = max(max(v) for v in p["fenetres"]["e1"].values())
+
+    def ligne(nom: str, x: dict) -> str:
+        return (f"<li>Classement {nom} : pour {pct(x['stables'])} des formations, la classe perturbée reste dans ce qui est "
+                f"affiché ({pct(V16.T3_MEME)} pour réussir). Pour {fr(100 * x['deux_classes'], 2)} %, elle s'en éloigne de deux "
+                f"classes ou plus ({pct(V16.T3_DEUX)} au plus). Règle du pré-enregistrement 46 : "
+                f"<strong>{'réussie' if x['reussi'] else 'ratée'}</strong>.</li>")
+    ens = V16.CONF_ENSEMBLE_V50
+    fo = V16.CONF_FORMATION_V50
+    rep = p["confiance_formations"]
+    out = f"""<h4>La porte jugée avec les données d'aujourd'hui (pré-enregistrement 50)</h4>
+<p>Le propriétaire a demandé que la robustesse se calcule avec les seules données publiques disponibles aujourd'hui. Les repères
+des classes lisent donc toutes les promotions publiées depuis {V16.PROMO_MIN_V50}, jusqu'à {fin}. Le seuil de salaire ne change pas.</p>
+<p>Test de stabilité du jour, sur {nb(t['perturbations'])} perturbations (graine {t['graine']}). Il est
+<strong>mesuré sur des données déjà vues</strong> : elles avaient servi à construire le classement.</p><ul>{ligne("A", t["lecture"])}{ligne("B", t["B"]["lecture"])}</ul>"""
+    if pt["franchie"]:
+        retenu = ("le classement A, qui réussit la règle" if pt["classement"] == "A"
+                  else "le classement B, car le classement A ne réussit pas la règle")
+        out += f"""<p>La porte vers la version 2 est <strong>ouverte</strong>. La couverture est de {pct(pt["couverture"] or 0)}
+({pct(V16.PORTE_COUVERTURE)} demandés) et le test de prévision T4 est réussi. Le test de stabilité ne ferme plus la porte : c'est
+un choix du propriétaire, qui s'écarte du cahier des charges. Il fixe un indice de confiance. Classement retenu : {retenu}.</p>
+<p>Indice de confiance d'ensemble : <strong>{esc(pt["confiance"])}</strong>. Il est « élevée » si la règle est réussie, « moyenne »
+à partir de {pct(ens[1][0])} de formations stables et {fr(100 * ens[1][1], 0)} % au plus à deux classes d'écart, « faible » sinon.</p>
+<p>Indice de chaque formation, selon la part des perturbations où sa classe reste dans ce qui est affiché : « élevée » à partir de
+{pct(fo[0][0])}, « moyenne » à partir de {pct(fo[1][0])}, « faible » sinon. Il ne dépasse jamais l'indice d'ensemble. Élevée :
+{nb(rep.get("élevée", 0))} formations ; moyenne : {nb(rep.get("moyenne", 0))} ; faible : {nb(rep.get("faible", 0))}.</p>"""
+    else:
+        out += f"""<p>La porte vers la version 2 reste <strong>fermée</strong> : la couverture ({pct(pt["couverture"] or 0)}) ou le test
+de prévision T4 ne suffit pas. Le calcul reste sur ce qui est observé.</p>"""
+    out += ("<p>Les données publiées plus tard (insertion 2025, emploi de la Dares, Céreq, LIFT) serviront de contrôles. "
+            "Un contrôle raté abaisse la confiance d'un niveau.</p>")
     return out
 
 

@@ -65,6 +65,9 @@ paths:
   - "suptracker/scripts/t1r_essai.py"
   - "suptracker/tests/test_robustesse_formations*.py"
   - "suptracker/tests/test_robustesse_vue*.py"
+  - "suptracker/scripts/porte_v50_calcul.py"
+  - "suptracker/scripts/redteam_porte_v50.py"
+  - "suptracker/tests/test_porte_v50.py"
 ---
 # Robustesse rules (split from CLAUDE.md, A5.3)
 
@@ -502,3 +505,14 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   BUT/BTS/IFSI cohort shares, EFTS/DCG exam rates said as such (`BOUT_NATIONAL`). Codex, PR #236: a licence's figure is the whole
   university's (all disciplines) and a school's the whole level's; a licence's estimate (v13 model, frozen) pools leavers and master graduates (`licence_master`): `portee` says each on the tile and the card; a licence's tile
   carries the leavers' own horizon (`h_licence`), never the minimum pooled with its masters'. v49 (owner « Je t'autorise a recalculer »): a level-C licence reads v13's model refit on its LEAVERS (`e1_licence` at `h_licence`), written once by `scripts/licence_sortants_calcul.py` (`licence-sortants-v49.json`, `EMPREINTE_LICENCE`; accepted, 288 licences, `sortants`); a target with no figure there is not served. L'essentiel on a phone (MB5): « Emploi stable » REPLACES « Métiers visés », order zone, robustesse, admis, emploi; the tile's note drops « publié » (the card keeps it). Red team `redteam_observee.py` (OB1-OB7).
+- **Today's public data, the gate kept open (owner 2026-12-15: « La robustesse doit pouvoir être calculée à partir des données en
+  source ouverte et publique disponibles à ce jour », « je souhaiterais que la porte reste ouverte avec un indicateur de
+  confiance »; pre-registration v50).** Nothing waits for a future file: the profiles read every promotion published from 2019
+  (`fenetres_v50`; the salary threshold unchanged), the classes A and B are recomputed once, the T3 of the day (v46's reading, seed
+  2028) is written once by `scripts/porte_v50_calcul.py` (`porte-v50.json`, `EMPREINTE_PORTE_V50`), labelled « mesuré sur des
+  données déjà vues ». The gate opens on coverage and T4 alone; A if A passes v46's rule, else B; T3 sets the confidence index
+  (overall 90/1 élevée, 85/2 moyenne; per formation 90/1, 70/5, never above the overall one). Later data (InserSup 2025, Dares,
+  Céreq, LIFT) are CONTROLS: a failed one lowers the overall index by one level. The published profiles reproduce with MonMaster
+  session 2025 (`SESSION_PROFILS_V19`), the session they were written with; the v50 profiles and the laws read today's latest. The
+  projection is shown on the method page first; nothing changes for students before the owner sees a mockup. Red team
+  `redteam_porte_v50.py` (PV1-PV5).
