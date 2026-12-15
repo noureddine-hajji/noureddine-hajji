@@ -150,7 +150,7 @@ V47_PLANCHER = 0.5                              # v47 3: no family under half of
 V47_MEDIANE_MAX = 0.135                         # v47 3: median relative gap to the published 2019 employment, v28's value
 V47_ANNEE_CONTROLE = 2019                       # v47 3: « Les métiers en 2030 » publishes emploi_2019
 POIDS_V47 = ROOT / "docs" / "robustesse" / "pont-v47-poids.json"   # v47 5: the sub-code weights frozen at adoption (Codex)
-EMPREINTE_POIDS_V47 = None                     # v47 5: set in its own commit once written
+EMPREINTE_POIDS_V47 = "52057ab67c84f09a623ec1ba7eefbd786934803b7ba43d6b9d0d80846eb8147d"                    # v47 5: set in its own commit once written
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
