@@ -1501,7 +1501,7 @@ succès est {"remplie" if ru["regle"] else "manquée"}.</p>
 <details class="more-card"><summary>Chaque origine, et les origines sans 2020</summary>
 <p>Ces calculs sont publiés à part, sans verdict. Les fenêtres des origines 2016, 2017 et 2020 touchent l'année 2020 (Covid).</p>
 {"".join(f"<h5>{esc(t)}</h5>{_t1r_table(r[k], ordre)}" for k, t in T1R_LOTS if k in r)}</details>"""
-    from . import robustesse_t1r as T1R
+    from . import robustesse_t1r_gel as T1R   # never robustesse_t1r here: it imports NumPy, which the site does not serve
     f = T1P_DIR / "t1r-c-previsions-2024.json"
     c = _t1p_json("t1r-c-previsions-2024.json")
     dg_c = None
