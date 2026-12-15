@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -178,6 +179,11 @@ def pv5(c):
             bad.append(want)
     if "<b>moyenne</b>" in h:
         bad.append("unescaped")
+    # sentences <= 30 words, read like RF10 (the suite's page check caught a 33-word one on PR #238)
+    prose = re.sub(r"<[^>]+>", " ", re.sub(r"(?i)</(?:summary|h[1-6]|li)>", " . ", h))
+    long = [x for x in re.split(r"(?<=[.!?:])\s+", " ".join(prose.split())) if len(x.split()) > 30]
+    if long:
+        bad.append(f"sentence over 30 words: {long[0][:80]}")
     low = h.lower()
     for w in ("chance", "probabilité d'admission"):
         if w in low:
@@ -236,7 +242,10 @@ def mutants():
         q = json.loads(json.dumps(p))
         q["porte"]["confiance"] = "moyenne"
         return orig_html(q).replace("moyenne</strong>", "<b>moyenne</b></strong>")
+    def html_long(p):
+        return orig_html(p).replace("est réussie. Il est\n« moyenne »", "est réussie, « moyenne »")
     return {"overall index thresholds moved": (V, "confiance_ensemble_v50", ens_shift),
+            "page: a sentence over 30 words": (M, "porte_v50_html", html_long),
             "formation index not capped by the overall one": (V, "confiance_formation_v50", form_nocap),
             "formation index: two-apart bound dropped, 60 %": (V, "confiance_formation_v50", form_70),
             "a failed T3 closes the gate": (V, "porte_v50", porte_closes),

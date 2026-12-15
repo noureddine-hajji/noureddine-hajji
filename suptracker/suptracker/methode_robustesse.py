@@ -1743,8 +1743,8 @@ des classes lisent donc toutes les promotions publiées depuis {V16.PROMO_MIN_V5
         out += f"""<p>La porte vers la version 2 est <strong>ouverte</strong>. La couverture est de {pct(pt["couverture"] or 0)}
 ({pct(V16.PORTE_COUVERTURE)} demandés) et le test de prévision T4 est réussi. Le test de stabilité ne ferme plus la porte : c'est
 un choix du propriétaire, qui s'écarte du cahier des charges. Il fixe un indice de confiance. Classement retenu : {retenu}.</p>
-<p>Indice de confiance d'ensemble : <strong>{esc(pt["confiance"])}</strong>. Il est « élevée » si la règle est réussie, « moyenne »
-à partir de {pct(ens[1][0])} de formations stables et {fr(100 * ens[1][1], 0)} % au plus à deux classes d'écart, « faible » sinon.</p>
+<p>Indice de confiance d'ensemble : <strong>{esc(pt["confiance"])}</strong>. Il est « élevée » si la règle est réussie. Il est
+« moyenne » à partir de {pct(ens[1][0])} de formations stables et {fr(100 * ens[1][1], 0)} % au plus à deux classes d'écart, « faible » sinon.</p>
 <p>Indice de chaque formation, selon la part des perturbations où sa classe reste dans ce qui est affiché : « élevée » à partir de
 {pct(fo[0][0])}, « moyenne » à partir de {pct(fo[1][0])}, « faible » sinon. Il ne dépasse jamais l'indice d'ensemble. Élevée :
 {nb(rep.get("élevée", 0))} formations ; moyenne : {nb(rep.get("moyenne", 0))} ; faible : {nb(rep.get("faible", 0))}.</p>"""
