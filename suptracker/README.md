@@ -8013,3 +8013,11 @@ non résidents dans l'académie au maximum en 2026 », and on BUT and BTS fiches
   written for students.
 - Red team: GR13 in `scripts/redteam_grilles.py` (an independent BeautifulSoup reading agrees on every saved fiche, ground
   truth on four fiches, hostile lines, the harvest writes and replaces the rows, 11 mutants caught).
+
+## The Céreq card folded when the formation has its own figures (owner, 15 December 2026)
+
+The Céreq card (« Le métier correspond-il à la formation ? ») reads national figures by highest diploma, not this formation's.
+When the formation publishes its OWN insertion figures (an Inserjeunes rate for this BTS here, the InserSup masters of its
+university, its BUT), the card is folded under its title with « (chiffres nationaux, pour comparer) »; one tap opens it,
+nothing is removed. Otherwise it stays open. The travel-cost and immersion cards stay as they are. Red team: C7 in
+`scripts/redteam_cereq.py` (seven cases, the same content folded or not, escaping, six mutants caught).

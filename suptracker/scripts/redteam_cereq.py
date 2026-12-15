@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from suptracker import cereq as CQ  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+import nodefile  # noqa: E402  (owner 2026-12-15, check C7: Node through a file)
 from suptracker.insertion import bts_key  # noqa: E402
 
 APP_JS = ROOT / "suptracker" / "static" / "app.js"
@@ -244,7 +246,7 @@ def ui(js: str) -> tuple[bool, str]:
                                     "déclaré par les jeunes en emploi", "pas des chances", "parmi ceux en emploi",
                                     "parmi tous les sortants", "le BUT a été créé en 2021"))
     summed = re.findall(r"pos_cadres[^\n]*\+[^\n]*pos_prof_int|pos_prof_int[^\n]*\+[^\n]*pos_cadres", code)
-    wired = "${cereqCard(d.cereq)}" in js
+    wired = "${cereqCard(d.cereq, ownInsertion(d))}" in js
     ok = not raw and words and not summed and wired
     return ok, f"unescaped {raw[:3]}; wording {words}; published shares summed {summed[:1]}; wired {wired}"
 
@@ -260,7 +262,7 @@ UI_MUTANTS = [
     ("denominator of the employment rate dropped", '"En emploi, 6 ans après", "parmi tous les sortants"', '"En emploi, 6 ans après", "parmi ceux en emploi"'),
     ("cadres and intermediate professions summed", '["a6ans", "pos_cadres", "Cadres", "parmi ceux en emploi, 6 ans après"],',
      '["a6ans", "pos_cadres", "Cadres", "parmi ceux en emploi, 6 ans après"], // v = pos_cadres + pos_prof_int\n  ["a6ans", "cadres_pi", "Cadres", "x"],'),
-    ("card not wired", "${cereqCard(d.cereq)}", ""),
+    ("card not wired", "${cereqCard(d.cereq, ownInsertion(d))}", ""),
 ]
 
 
@@ -340,6 +342,82 @@ def c6(c: Ctx):
     CQ.build_links(c.work)
     n = len(UI_MUTANTS) + len(link_mutants) + 3
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
+
+
+# owner, 2026-12-15: the Céreq card is FOLDED when the formation publishes its own insertion figures, open otherwise
+FOLD_PROG = r"""
+const fs = require("fs");
+const src = fs.readFileSync(0, "utf8");
+const grab = (n) => { const i = src.indexOf("function " + n + "("); if (i < 0) throw new Error("missing " + n);
+  let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; if (src[k] === "}" && !--d) return src.slice(i, k + 1); } };
+const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const tip = () => ""; const CQ_RULE = {}; const CQ_ROWS = [["a3ans", "tx", "En emploi", "parmi tous"]]; const cqVal = () => "50";
+eval(grab("ownInsertion") + grab("cereqCard"));
+const c = { status: "ok", groupe: { label: "<b>BTS</b>" }, ensemble: { label: "Tous" }, generation: 2017, enquetes: { 3: 2020, 6: 2023 }, regle: "" };
+const cases = {
+  bts_rate: { insertion: { rows: [{ taux_emploi_6: null, taux_emploi_12: 61 }] } },
+  bts_masked: { insertion: { rows: [{ taux_emploi_6: null, taux_emploi_12: null, taux_emploi_24: null, taux_poursuite: 40 }] } },
+  bts_none: { insertion: { rows: [] } },
+  masters: { insertion: { status: "ok", masters: [{ libelle: "x" }] } },
+  ins_missing: { insertion: { status: "absent" } },
+  but: { but: { insertion: { specialite: { promo: 2022 } } } },
+  nothing: {},
+};
+const out = {};
+for (const [k, d] of Object.entries(cases)) {
+  const own = ownInsertion(d), h = cereqCard(c, own);
+  out[k] = { own, folded: h.startsWith('<details class="card vx-fold cq-fold">') && h.endsWith("</details>"),
+    open: h.startsWith('<div class="card">'), same: h.replace(/<details[^>]*><summary>|<\/summary>|<\/details>$|<div class="card">|<\/div>$| <span class="small muted">\(chiffres nationaux, pour comparer\)<\/span>/g, "")
+      === cereqCard(c, false).replace(/<div class="card">|<\/div>$/g, ""), raw: h.includes("<b>BTS</b>") };
+}
+out.empty = cereqCard(null, true);
+console.log(JSON.stringify(out));
+"""
+WANT_FOLD = {"bts_rate": True, "bts_masked": False, "bts_none": False, "masters": True, "ins_missing": False, "but": True, "nothing": False}
+
+
+def fold_check(js: str) -> tuple[bool, str]:
+    import json as _json
+    import shutil as _shutil
+    node = _shutil.which("node")
+    if not node:
+        return False, "node not found"
+    r = nodefile.run([node, "-e", FOLD_PROG], input=js, capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return False, f"node: {r.stderr[-300:]}"
+    got = _json.loads(r.stdout)
+    bad = [k for k, want in WANT_FOLD.items() if got[k]["own"] != want or got[k]["folded"] != want or got[k]["open"] == want
+           or not got[k]["same"] or got[k]["raw"]]
+    if got["empty"] != "":
+        bad.append("a missing Céreq block renders")
+    if "${cereqCard(d.cereq, ownInsertion(d))}" not in js:
+        bad.append("the formation page does not pass ownInsertion(d)")
+    return not bad, f"folded when own figures (BTS rate, masters, BUT), open otherwise; same content, escaped; {bad[:3]}"
+
+
+FOLD_MUTANTS = [
+    ("never folded", "function cereqCard(c, folded) {\n  if (!c) return \"\";\n  if (folded) {", "function cereqCard(c, folded) {\n  if (!c) return \"\";\n  if (false) {"),
+    ("masked BTS counts as own", "rateKeys.some((k) => r[k] != null)", "true"),
+    ("masters ignored", "  return bts || masters || butOwn;", "  return bts || butOwn;"),
+    ("BUT ignored", "  return bts || masters || butOwn;", "  return bts || masters;"),
+    ("folded card loses its body", '      .replace(/<\\/div>$/, "</details>") : "";', '      .replace(/[\\s\\S]*<\\/h2>[\\s\\S]*$/, "</summary></details>") : "";'),
+    ("not wired", "${cereqCard(d.cereq, ownInsertion(d))}", "${cereqCard(d.cereq, false)}"),
+]
+
+
+@check("C7 fold (owner 2026-12-15): the Céreq card folds when the formation has its own insertion figures, same content; mutants caught")
+def c7(c):
+    js = APP_JS.read_text()
+    ok, detail = fold_check(js)
+    if not ok:
+        return False, detail
+    missed = []
+    for name, old, new in FOLD_MUTANTS:
+        if old not in js:
+            missed.append(f"{name} (anchor gone)")
+        elif fold_check(js.replace(old, new, 1))[0]:
+            missed.append(name)
+    return not missed, f"{detail}; {len(FOLD_MUTANTS) - len(missed)}/{len(FOLD_MUTANTS)} mutants caught {missed}"
 
 
 def run(db: Path, real: bool = False, source: Path | None = None) -> list[dict]:

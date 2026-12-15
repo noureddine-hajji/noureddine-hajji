@@ -305,8 +305,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
 - **Awaiting the owner's decision (each reverses or amends an earlier choice):** Robustesse 2035 out of the admission flow or cut
-  to three levels (28 November, 2 December; kept as it is for A1 and A2); travel costs, the Céreq card and the immersion card
-  removed (owner asked why, 2026-12-15). Decided 2026-12-15: EVERY date useful to a student stays shown on the formation page
+  to three levels (28 November, 2 December; kept as it is for A1 and A2); the three cards decided 2026-12-15 (owner follows the
+  recommendation): travel costs and immersion KEPT; the Céreq card (national, by highest diploma) is FOLDED under its title when
+  the formation publishes its own insertion figures (`ownInsertion`: an Inserjeunes rate, InserSup masters, a BUT), open
+  otherwise (red team Céreq C7). Decided 2026-12-15: EVERY date useful to a student stays shown on the formation page
   (open days on site and online, webinars, the concours's sessions, dates read on the establishment's site marked « à
   vérifier »): no « Onisep-confirmed only » default; « Après le 1er juin » stays shown (not hidden until May).
 - **History:** sprint 9 removed (2026-11-02); C-AIOE not computed (needs a validated positive AIOE scale).
