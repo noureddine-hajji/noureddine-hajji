@@ -145,7 +145,7 @@ process.stdout.write(JSON.stringify(out));
 def band_prog(js: str) -> str:
     import redteam_tauxprofil as T
     h = T.harness(js)
-    extra = "\n".join(top(js, n) for n in ("reoWhy", "POS_AMB", "CARTE_NOT_CHANCE")
+    extra = "\n".join(top(js, n) for n in ("reoWhy", "reoShare", "POS_AMB", "CARTE_NOT_CHANCE")
                        if re.search(rf"^(?:function|const) {n}\b", js, re.M) and not re.search(rf"^(?:function|const) {n}\b", h, re.M))
     return h + "\n" + extra + "\n" + BAND_PROG
 
@@ -260,8 +260,8 @@ def _mut(text: str, old: str, new: str) -> str:
 def mutants(js: str, css: str):
     yield "BB1", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "BB1", "no « pas vos chances »", dict(js=_mut(js, '${CARTE_NOT_CHANCE}</p>` : ""}', '</p>` : ""}'))
-    yield "BB1", "official rate out of the bubble", dict(js=_mut(js, '<div class="cprof-src small">${P.src}</div>\n    <div class="cof-petit small">',
-                                                               '<div class="cprof-src small">${P.src}</div></div>\n    <div class="cof-petit small">'))
+    yield "BB1", "official rate out of the bubble", dict(js=_mut(js, '<div class="cprof-src small">${P.src}</div>\n    ${P.officiel ? "" : `<div class="cof-petit small">',
+                                                               '<div class="cprof-src small">${P.src}</div></div>\n    ${P.officiel ? "" : `<div class="cof-petit small">'))
     yield "BB1", "« % » may wrap alone", dict(js=_mut(js, 'replace(/(\\d) %/g, "$1\\u00a0%")', 'replace(/(\\d) %/g, "$1 %")'))
     yield "BB1", "bubbles unequal", dict(css=_mut(css, ".cprofil.cduo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", ".cprofil.cduo { display: grid; grid-template-columns: auto 1fr;"))
     yield "BB2", "two bubbles without a profile", dict(js=_mut(js, "const accesDuo = (prof, pr) => !!prof && !isReo(prof)", "const accesDuo = (prof, pr) => !isReo(prof)"))

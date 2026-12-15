@@ -592,7 +592,7 @@ const base = process.argv[2], cod = process.argv[3];
   o.parcours = await p.evaluate(() => { const c = document.getElementById("stage3"); return c ? { rows: c.querySelectorAll("tr").length, range: /dans la mention : /.test(c.innerText) } : null; });
   await p.goto(base + "/#/f/" + cod); await p.waitForTimeout(3500);
   await p.evaluate(() => document.querySelectorAll("details.more-card").forEach((d) => (d.open = true)));
-  o.card = await p.evaluate(() => [...document.querySelectorAll("h2")].some((h) => h.textContent.startsWith("Votre moyenne parmi les admis")));
+  o.card = await p.evaluate(() => [...document.querySelectorAll("h2")].some((h) => h.textContent.startsWith("Votre moyenne parmi tous les admis")));
   await p.evaluate(() => localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "sansmention", statut: "terminale" })));
   const zreq = [];
   p.on("request", (r) => { if (r.url().includes("/api/carte/zones")) zreq.push(r.url()); });

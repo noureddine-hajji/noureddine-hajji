@@ -116,7 +116,7 @@ def uc1(c: Ctx):
              {"status": "ok", "rapport": None, "taux_acces_ens": 34.0, "rate_fragile": True},
              {"status": "ok", "rapport": None, "taux_acces_ens": None},
              {"status": "absente"}]
-    o = node(c.js, ("isNum", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "ZERO_RARE", "zeroPublieTxt", "vxVoieFigure"), READ_STDIN + """
+    o = node(c.js, ("isNum", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "ZERO_RARE", "zeroPublieTxt", "zoneRatePick", "vxVoieFigure"), READ_STDIN + """
 const prof = { serie: 'bt', voie: 'stmg_merc' };
 process.stdout.write(JSON.stringify(D.map((v) => vxVoieFigure(v, prof))));""", cases)
     if o is None:
@@ -456,9 +456,9 @@ def uc8(c: Ctx):
 
 # ------------------------------------------------------------------ UC9
 MUTANTS = [
-    ("UC1", "both figures for a bac techno", "  if (v.rapport || !isNum(v.taux_acces_ens)) return voieFigure(v.rapport, prof);",
-     "  if (!isNum(v.taux_acces_ens)) return voieFigure(v.rapport, prof);\n  if (v.rapport) return voieFigure(v.rapport, prof) + pct1(v.taux_acces_ens);"),
-    ("UC1", "the estimate unlabelled", "${pct1(v.taux_acces_ens)}${estimTag(`accès estimé pour votre série", "${pct1(v.taux_acces_ens)}${(`accès estimé pour votre série"),
+    ("UC1", "both figures for a bac techno", '  if (pick === "ligne") return voieFigure(v.rapport, prof);',
+     '  if (pick === "ligne") return voieFigure(v.rapport, prof) + pct1(v.taux_acces_ens);'),
+    ("UC1", "the estimate unlabelled", "${pct1(v.taux_acces_ens)}${estimTag(`accès estimé pour votre bac", "${pct1(v.taux_acces_ens)}${(`accès estimé pour votre bac"),
     ("UC1", "the estimate back as the rate column", 'serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) ? `${fmt(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all)} %`',
      'v.taux_acces_ens) ? `${fmt(v.taux_acces_ens)} %`'),
     ("UC2", "Mes vœux prints the mention's bounds with an average", "  if (withAverage) {\n    const p = v.position_moyenne;",
@@ -471,8 +471,8 @@ MUTANTS = [
     ("UC3", "the route table no longer folded", "${lead ? `<details class=\"more-card\"><summary>Les chiffres de chaque voie de bac, pour comparer</summary>${voiesBlock}</details>` : voiesBlock}",
      "${voiesBlock}"),
     ("UC4", "a bare rank", '${esc(g.label || "Groupe")} : <span class="nowrap">rang ${fmt(g.rang)}</span>', '${esc(g.label || "Groupe")} : ${fmt(g.rang)}'),
-    ("UC5", "the per-bac rates back outside the fold", '<span class="muted">${pos ? "" : nonSel}</span></div></div>${pos}</div>',
-     '<span class="muted">${pos ? "" : nonSel}</span></div></div>${pos}${carteBacs(f)}</div>'),
+    ("UC5", "the per-bac rates back outside the fold", '<span class="muted">${pos ? "" : nonSel}</span></div>`}</div>${pos}</div>',
+     '<span class="muted">${pos ? "" : nonSel}</span></div>`}</div>${pos}${carteBacs(f)}</div>'),
     ("UC5", "the offers lost", "  const app = appOffers(f.offres_app), jury = carteJury(f);", '  const app = "", jury = carteJury(f);'),
     ("UC5", "per-bac rates outside terminale", '${reo ? "" : `${carteBacs(f)}${carteMajo(f)}`}', "${carteBacs(f)}${carteMajo(f)}"),
     ("UC6", "the prévision headline unfolded", '`<details class="pv-fold small"><summary>Prévision ${esc(p.target)}</summary>', '`<div class="small"><span>Prévision ${esc(p.target)}</span>'),

@@ -477,7 +477,7 @@ def e4(c: Ctx):
         for td in re.findall(r"<td(?![^>]*data-label=)[^>]*>", h):
             bad.append((k, "cell without data-label", td)); break
     h = r["plain"]
-    if "estimation" not in h or "plafonnée à 100 %" not in h or "moins de 20 candidats hors terminale (7)" not in h \
+    if "estimation" not in h or "(plafonné à 100 %)" not in h or "moins de 20 candidats hors terminale (7)" not in h \
             or "effectifs publiés incohérents" not in h or "pas de chiffres pour cette formation" not in h:
         bad.append("an estimate, the cap or a reason is not said")
     if "C'est ma situation" not in h or "Ordre : le nom de l'établissement" not in H.unescape(h):
@@ -504,10 +504,12 @@ def e4(c: Ctx):
     eta = re.search(r'href="#/f/900007">.*?</tr>', r["plain"], re.S)
     cells = re.findall(r'data-label="([^"]+)">(.*?)</td>', eta.group(0), re.S) if eta else []
     got = {k: re.sub(r"<[^>]+>", " ", v) for k, v in cells}
-    if not eta or not got.get("Accès estimé hors terminale", "").strip().startswith("12,3 %") \
-            or "estimation" not in got.get("Accès estimé hors terminale", "") \
-            or "5 propositions pour 41 candidats" not in got.get("Accès estimé hors terminale", "") \
-            or "appliquée au taux" in got.get("Accès estimé hors terminale", "") \
+    # audit 8 third pass (owner, D4): the published share (5 / 41 = 12,2 %) leads, the estimate (12,3 %) after it, labelled
+    if not eta or not got.get("Propositions reçues hors terminale", "").strip().startswith("12,2 %") \
+            or "accès estimé : 12,3 %" not in got.get("Propositions reçues hors terminale", "") \
+            or "estimation" not in got.get("Propositions reçues hors terminale", "") \
+            or "5 propositions pour 41 candidats" not in got.get("Propositions reçues hors terminale", "") \
+            or "appliquée au taux" in got.get("Propositions reçues hors terminale", "") \
             or got.get("Taux d'accès officiel, tous candidats", "").strip() != "77 %" \
             or not got.get("Admis hors nouveaux bacheliers", "").strip().startswith("61,5 %") or "8 sur 13 admis" not in got.get("Admis hors nouveaux bacheliers", ""):
         bad.append(("a figure in the wrong cell", got))
@@ -630,7 +632,7 @@ def e6(c: Ctx):
     # sprint R2: the summary's "Pour votre profil" tile and the page's own helpers it calls
     r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
                                        "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "PR_SOURCE", "PR_COUNTS", "ZERO_RARE", "zeroPublieTxt", "profileRateTile",
-                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "nbspPct", "accesTile", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile"))
+                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "nbspPct", "reoShare", "accesTile", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile"))
     pre = r2 + page_prog(c)
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"
     draw = "".join(top(js, n) for n in ("zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml", "ZONE_AXIS", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote") if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
@@ -665,15 +667,15 @@ def e6(c: Ctx):
     bad = []
     est = d["reorientation"]["acces_estime"]
     want = "—" if est is None else f"{est:.1f}".replace(".", ",").replace(",0", "") + " %"
-    if "Accès estimé hors terminale" not in r["reo"] or 'id="sum-zone"' in r["reo"] or "Votre zone" in r["reo"]:
+    if "Propositions reçues hors terminale" not in r["reo"] or 'id="sum-zone"' in r["reo"] or "Votre zone" in r["reo"]:
         bad.append("outside terminale: no estimate tile, or a zone tile")
     if est is not None and want.split()[0] not in r["reo"]:
         bad.append(("the estimate is not the block's", want))
     if "moins de 20 candidats hors terminale (3)" not in r["none"]:
         bad.append("no reason when there is no estimate")
-    if 'id="sum-zone"' not in r["term"] or "Accès estimé hors terminale" in r["term"]:
+    if 'id="sum-zone"' not in r["term"] or "Propositions reçues hors terminale" in r["term"]:
         bad.append("in terminale: the zone tile is gone or the estimate shows")
-    if "Accès estimé hors terminale" in r["nop"]:
+    if "Propositions reçues hors terminale" in r["nop"]:
         bad.append("no profile: the estimate shows")
     b = d["reorientation"]
     # lot 1, PR 12: outside terminale the calculation card opens « Y entrer » (before « Selon votre bac »); in terminale it
@@ -760,8 +762,8 @@ JS_MUTANTS = [
      '<a href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}${f.academie ?'),
     ("cell without label", '<td class="num" data-label="Admis hors nouveaux bacheliers">${reoAutres(b)}</td>\n      <td class="acts" data-label="Mes vœux">${voeuButton',
      '<td class="num">${reoAutres(b)}</td>\n      <td class="acts" data-label="Mes vœux">${voeuButton'),
-    ("estimation word dropped", 'src: estimTag(`${b.plafonne', 'src: (() => "")(`${b.plafonne'),
-    ("cap not said", '${b.plafonne ? "plafonnée à 100 % · " : ""}', ""),
+    ("estimation word dropped", 'const est = b.acces_estime != null ? estimTag(`', 'const est = b.acces_estime != null ? (() => "")(`'),
+    ("cap not said", '${b.plafonne ? " (plafonné à 100 %)" : ""}', ""),
     ("threshold reason dropped", "`moins de ${b.min_candidats} candidats hors terminale (${b.candidats}) : pas d'estimation`", '"pas d\'estimation"'),
     ("paging broken", "rows.slice(0, shown).map(row)", "rows.map(row)"),
     ("other-admits filter ignored", "(!onlyAutres || (f.reorientation && f.reorientation.autres_majoritaires))", "true"),
@@ -782,7 +784,7 @@ JS_MUTANTS = [
     ("chance wording", "Les chiffres ci-dessous sont des parts", "Vous serez admis : les chiffres ci-dessous sont des parts"),
     ("tutoiement", "<p>Vous n'êtes plus en terminale", "<p>Tu n'es plus en terminale"),
     # independent review's gaps
-    ("official rate shown as the estimate", 'v: pct1(b.acces_estime), src: estimTag(', 'v: pct1(b.taux_acces_ens), src: estimTag('),
+    ("official rate shown as the share (D4)", "return { v: reoShare(b), src:", "return { v: pct1(b.taux_acces_ens), src:"),
     ("share of other admits reversed", "`${pct1(b.part_admis_autres)}<div", "`${pct1(100 - b.part_admis_autres)}<div"),
     ("race guard dropped (list)", "  if ($view.dataset.rendered !== first) return;\n  JV = V;", "  JV = V;"),
     ("race guard dropped (Mes vœux)", "  if ($view.dataset.rendered !== marker) return;\n  const ok = d.voeux", "  const ok = d.voeux"),

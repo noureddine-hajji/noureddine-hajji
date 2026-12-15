@@ -812,6 +812,8 @@ def browser_ok(c: Ctx):
         return False, r.stderr[-600:]
     d = json.loads(r.stdout)
     want = sum(1 for rp in d["rapports"] if py_pick(rp, "MATHS+SES") and py_pick(rp, "MATHS+SES")["taux"] is not None)
+    from suptracker import config as _CF, prevision as _PV
+    want_range = 0 if _PV.passee(max(_CF.YEARS) + 1) else 1
     bad = [("JS errors", d["errs"][:2])] if d["errs"] else []
     for k, v in d["o"].items():
         if v["hs"] or not v["named"] or v["charts"] < 5:
@@ -821,7 +823,8 @@ def browser_ok(c: Ctx):
         if k.endswith("/reo") and v["mention"]:
             bad.append((k, "a mention card outside terminale"))
         six = ("Combien de vœux pour une place", "Jusqu'où la liste", "Quand arrivent les propositions")
-        if not all(any(t.startswith(x) for t in v["titles"]) for x in six) or v["ranges"] != 1 or v["bands"] < 1:
+        # audit 8 third pass (D3): no next-campaign range once that campaign is over (prevision.passee), else exactly one
+        if not all(any(t.startswith(x) for t in v["titles"]) for x in six) or v["ranges"] != want_range or v["bands"] < 1:
             bad.append((k, "the context cards, the range or the band are missing", v["ranges"], v["bands"]))
         if k.endswith("/bt") != any(t.startswith("Votre bac, année par année") for t in v["titles"]):
             bad.append((k, "« Votre bac » shown to the wrong profile"))
@@ -1051,7 +1054,7 @@ def voie_ok(js: str, con, rapports_src):
         bad.append(("voieYears", o["voieYears"], want))
     if o["voieVals"] != [40, 35, 25.0, None] or o["voieMarks"] != [None, None, "pub", None]:
         bad.append(("card values", o["voieVals"], o["voieMarks"]))
-    if "carré : ligne de votre bac" not in o["voie"] or "rare, pas fermée" not in o["voie"]:
+    if "carré : chiffre de votre bac" not in o["voie"] or "rare, pas fermée" not in o["voie"]:
         bad.append("key or « rare »")
     n = 0
     if con is not None:

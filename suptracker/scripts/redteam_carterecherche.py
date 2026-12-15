@@ -398,7 +398,7 @@ def cr7(c: Ctx):
     pos_ok = ("estimation" in pos or "estimTag(" in pos) and "taux d'accès" not in pos.lower() and "chance" not in pos.lower()
     labels = all(x in sec for x in ("Taux d'accès ${esc(ctx.session)}", '"Vos deux spécialités"', '"Admis sous votre moyenne"', '"Admis avec votre mention ou moins"'))
     footnote = "aucun taux d'accès par moyenne n'est publié" in sec and "pas une chance d'admission" in sec and "jamais par chances" in sec
-    official = "officiel" in sec and "dblParts(ch)" in sec and "pickVoie(ch.voies" in sec
+    official = "officiel" in sec and "dblParts({ ...ch" in sec and "pickVoie(ch.voies" in sec
     # Codex: the chosen formation's figures are asked whatever chose it (a map marker can be on no loaded page of the list)
     show = sec[sec.index("function showSel(fromMap) {"): sec.index("\n  }", sec.index("function showSel(fromMap) {"))]
     picked = "if (f) figures([f]);" in show and "focus && f) figures" not in show
@@ -427,7 +427,7 @@ const base = process.argv[2];
       sideTop: top("#cfilters"), listTop: top(".carte-results"),
       cpes: [...document.querySelectorAll('.carte-rc[data-rdip="CPES"]')].map((e) => e.classList.contains("rc-z")),
       dips: [...document.querySelectorAll("[data-dip]:checked")].map((e) => e.dataset.dip),
-      figs: [...document.querySelectorAll(".carte-results .carte-rc")].filter((e) => !/apprentissage/.test(e.querySelector(".rc-badges").innerText)).every((e) => e.querySelector(".cprof .cf-big") && e.querySelector(".cof-petit") && e.querySelectorAll(".cc-more .cbacs li").length === 3 && e.querySelector(".cprofil .cpos") && !e.querySelector(".cc-more .cpos") && e.querySelector("[data-cmp]")) }; });
+      figs: [...document.querySelectorAll(".carte-results .carte-rc")].filter((e) => !/apprentissage/.test(e.querySelector(".rc-badges").innerText)).every((e) => e.querySelector(".cprof .cf-big") && (e.querySelector(".cof-petit") || /Taux d'accès officiel/.test(e.querySelector(".cprof").innerText)) && e.querySelectorAll(".cc-more .cbacs li").length === 3 && e.querySelector(".cprofil .cpos") && !e.querySelector(".cc-more .cpos") && e.querySelector("[data-cmp]")) }; });
   // tick one mention group of Double licence: only that group stays among the double licences
   const box = await p.$('[data-mdip="Double licence"]');
   // sprint H: the mention boxes sit in a dropdown (<details class="dd">); a student opens it first
@@ -719,9 +719,9 @@ JS_MUTANTS = [
     ("mention filter ignored", "(!(sel.m[f.diplome] || []).length || carteGroupes(f).some((g) => sel.m[f.diplome].includes(g)))", "true", "CR4"),
     ("stored diploma trusted", "(stored && Array.isArray(stored.d) ? stored.d : []).filter((x) => typeof x === \"string\" && known(x))", "(stored && Array.isArray(stored.d) ? stored.d : [])", "CR4"),
     ("series line sent to the server", "apiPatient(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}${band}`)", "apiPatient(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}${band}&voie=${encodeURIComponent(ctx.prof.voie || \"\")}`)", "CR5"),
-    ("position called a chance", 'estimTag(compact ? "" : "des admis nouveaux bacheliers avaient', 'estimTag(compact ? "vos chances d\'être admis" : "des admis nouveaux bacheliers avaient', "CR7"),
+    ("position called a chance", 'estimTag(compact ? "" : `${pos.serie ?', 'estimTag(compact ? "vos chances d\'être admis" : `${pos.serie ?', "CR7"),
     ("footnote without the caveat", "aucun taux d'accès par moyenne n'est publié", "", "CR7"),
-    ("doublette figure not Mes vœux's", "const d = dblParts(ch);", "const d = ch.doublette && { v: pct(ch.doublette.taux), src: \"\" };", "CR7"),
+    ("doublette figure not Mes vœux's", "const d = dblParts({ ...ch, rapport_bac: ch.rapport_bac || (bac && { taux: bac.taux, n: bac.n }), taux_acces_ens: f.taux_acces_ens });", "const d = ch.doublette && { v: pct(ch.doublette.taux), src: \"\" };", "CR7"),
     ("marker choice never asks its figures (Codex)", "    if (f) figures([f]);", "    if (focus && f) figures([f]);", "CR7"),
     ("masked table shown as a dash", "x.masque ? '<span class=\"muted\">non publié</span>'", "x.masque ? '<span class=\"muted\">—</span>'", "CR12"),
     ("estimation not named", "'<span class=\"sr-only\"> (estimation)</span>'", "''", "CR12"),

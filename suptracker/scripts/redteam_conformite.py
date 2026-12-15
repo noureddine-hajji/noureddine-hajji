@@ -66,7 +66,7 @@ STORE_NAME = "Upstash"                                        # analytics.py / c
 OPERATOR = {"tile.openstreetmap.org": "OpenStreetMap Foundation"}   # every host a page loads -> who runs it
 # personal parameters a page may send -> the words the privacy page must use for it (a parameter sent and not said fails QC2)
 PERSONAL = {"serie": ("la série",), "spe1": ("les spécialités",), "spe2": ("les spécialités",), "mention": ("tranche de mention",),
-            "mention_bac": ("tranche de mention",), "moyenne": ("moyenne exacte",), "voie": ("la ligne de votre bac technologique",),
+            "mention_bac": ("tranche de mention",), "moyenne": ("moyenne exacte",), "voie": ("votre série et vos spécialités de bac technologique",),
             "academie": ("votre académie, si vous l'avez indiquée",), "near": ("votre académie, si vous l'avez indiquée",),
             "ids": ("les codes des formations de votre liste",), "lycee": ("\x00never",), "lat": ("\x00never",), "lon": ("\x00never",)}
 
