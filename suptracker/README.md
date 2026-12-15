@@ -8175,6 +8175,10 @@ failed its stability test (T3) and stays in shadow.
   BTS shows its two latest cumuls (« 78 à 85 % selon la promotion »); BUT: one promotion only, « chiffre provisoire ». A first
   run read a BTS's previous cumul at 24 months instead of the displayed 12 (against v48's « même horizon »): kept apart as
   `observee-stabilite-code-fautif.json` (`EMPREINTE_FAUTIF`), only the BTS group differs.
+- **Phone budget (MB5, tabs within 2.2 screens):** « Emploi stable » takes the « Métiers visés » tile's place in L'essentiel (the jobs
+  stay first in « Emploi et métiers » and in « Après la formation »); the zone sits beside the robustesse and the places beside the
+  employment; the tile's note drops « publié » (the card keeps it). The faulty S1 file and README.md are out of the Vercel bundle
+  (TP7: 225 MB).
 - **Whose figure (Codex, PR #236):** a licence's published figure is its university's (all disciplines) and a school's covers its
   whole level: the tile and the card say so (`portee`); a licence's month is its leavers' own (`h_licence`).
 - **A licence's estimate on its leavers (pre-registration v49, owner: « Je t'autorise a recalculer »):** v13's level-C model learnt

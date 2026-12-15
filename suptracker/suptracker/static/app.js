@@ -3333,16 +3333,16 @@ function obsOrigin(e) {
   return `publié, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;
 }
 // whose figure a published one is (Codex, PR #236): InserSup gives a licence for the whole university, a school's level for all its programmes
-const OBS_PORTEE = {universite: "toutes les licences de l'université", ecole: "toutes les formations de l'école à ce niveau",
+const OBS_PORTEE = {universite: "toute l'université", ecole: "toute l'école à ce niveau",
   licence_master: "sortants de licence et diplômés de master mêlés"};
 function obsNote(e) {
   const who = OBS_PORTEE[e.portee] ? `${OBS_PORTEE[e.portee]}, ` : "";
-  return e.kind === "estime" ? `${esc(who)}${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(who)}${esc(obsWhen(e))}, ${esc(obsOrigin(e))}`;
+  return e.kind === "estime" ? `${esc(who)}${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(who)}${esc(obsWhen(e))}, ${esc(obsOrigin(e).replace(/^publié, /, ""))}`;   // the card says « Publié » (the phone's budget)
 }
 function observeeTile(o) {
   if (!o || !o.emploi) return "";
   const e = o.emploi, m = e.master;
-  const extra = m ? ` · ${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)} avec un master de l'université` : "";
+  const extra = m ? ` · ${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)} avec un master` : "";
   return `<button type="button" class="sum-tile sum-obs" data-goto="emploi" data-goto-card="apres"><span class="sum-label">${obsLabel(e)}</span><span class="sum-value">${obsValue(e)}</span><span class="sum-note">${obsNote(e)}${extra}</span></button>`;
 }
 // the card « Après la formation »: three lines (go to the end, find a job, the jobs aimed at in 2035) + what the figures are not
@@ -3392,14 +3392,18 @@ function summaryBand(r, d) {
   const jobs = d.metiers && d.metiers.status === "ok" ? d.metiers.metiers.length : null;
   const tile = (tab, label, value, note, extra = "") => `<button type="button" class="sum-tile" data-goto="${tab}"${extra}>
       <span class="sum-label">${label}</span><span class="sum-value">${value}</span><span class="sum-note">${note}</span></button>`;
+  const admisT = tile("admission", `Admis ${r.session}`, fmt(r.acc_tot), r.capa_fin != null ? `pour ${fmt(r.capa_fin)} places${d.tension ? ` · ${fmt(d.tension.par_place)} vœux par place${d.tension.libelle ? ` <span class="badge tension">${esc(d.tension.libelle)}</span>` : ""}` : ""}` : "places non publiées");
+  // « version observée » (owner 2026-12-15): « Emploi stable » takes the « Métiers visés » tile's place (the jobs stay first in
+  // « Emploi et métiers » and in « Après la formation »); on a phone the zone sits beside the robustesse and the places beside the
+  // employment, so the tabs stay within 2.2 screens (MB5)
+  const obsT = observeeTile(d.observee);
   return `<section class="card summary" aria-label="L'essentiel en 30 secondes"><h2>L'essentiel</h2>
     <div class="sum-grid">
       ${accesTile(r, d, prof, pr)}
       ${!isReo(prof) && prof ? tile("admission", "Votre zone", '<span class="muted">…</span>', "selon votre profil, d'après les admis passés", ' id="sum-zone" data-goto-card="zone-why"') : ""}
-      ${tile("admission", `Admis ${r.session}`, fmt(r.acc_tot), r.capa_fin != null ? `pour ${fmt(r.capa_fin)} places${d.tension ? ` · ${fmt(d.tension.par_place)} vœux par place${d.tension.libelle ? ` <span class="badge tension">${esc(d.tension.libelle)}</span>` : ""}` : ""}` : "places non publiées")}
-      ${observeeTile(d.observee)}
+      ${obsT ? "" : admisT}
       ${formationRobTile(d.robustesse)}
-      ${tile("emploi", "Métiers visés", jobs != null ? fmt(jobs) : "—", jobs != null ? "d'après la fiche Onisep du diplôme" : "pas de fiche Onisep pour ce diplôme")}
+      ${obsT ? `${admisT}${obsT}` : tile("emploi", "Métiers visés", jobs != null ? fmt(jobs) : "—", jobs != null ? "d'après la fiche Onisep du diplôme" : "pas de fiche Onisep pour ce diplôme")}
     </div>
     ${prof && !isReo(prof) ? zoneLegend() : ""}
     ${admisBar(d.admis)}

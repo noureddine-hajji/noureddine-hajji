@@ -2,6 +2,11 @@
 paths:
   - "suptracker/suptracker/robustesse*.py"
   - "suptracker/suptracker/methode_robustesse.py"
+  - "suptracker/suptracker/observee.py"
+  - "suptracker/scripts/redteam_observee.py"
+  - "suptracker/scripts/observee_stabilite.py"
+  - "suptracker/scripts/licence_sortants_calcul.py"
+  - "suptracker/tests/test_observee.py"
   - "suptracker/docs/robustesse/**"
   - "suptracker/scripts/redteam_robustesse*.py"
   - "suptracker/scripts/redteam_regle38.py"
@@ -496,4 +501,4 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   shows the leavers' figure, the master figure beside it. Aller au bout: licence own (`success` reussite34), else national;
   BUT/BTS/IFSI cohort shares, EFTS/DCG exam rates said as such (`BOUT_NATIONAL`). Codex, PR #236: a licence's figure is the whole
   university's (all disciplines) and a school's the whole level's; a licence's estimate (v13 model, frozen) pools leavers and master graduates (`licence_master`): `portee` says each on the tile and the card; a licence's tile
-  carries the leavers' own horizon (`h_licence`), never the minimum pooled with its masters'. v49 (owner « Je t'autorise a recalculer »): a level-C licence reads v13's model refit on its LEAVERS (`e1_licence` at `h_licence`), written once by `scripts/licence_sortants_calcul.py` (`licence-sortants-v49.json`, `EMPREINTE_LICENCE`; accepted, 288 licences, `sortants`); a target with no figure there is not served. Red team `redteam_observee.py` (OB1-OB7).
+  carries the leavers' own horizon (`h_licence`), never the minimum pooled with its masters'. v49 (owner « Je t'autorise a recalculer »): a level-C licence reads v13's model refit on its LEAVERS (`e1_licence` at `h_licence`), written once by `scripts/licence_sortants_calcul.py` (`licence-sortants-v49.json`, `EMPREINTE_LICENCE`; accepted, 288 licences, `sortants`); a target with no figure there is not served. L'essentiel on a phone (MB5): « Emploi stable » REPLACES « Métiers visés », order zone, robustesse, admis, emploi; the tile's note drops « publié » (the card keeps it). Red team `redteam_observee.py` (OB1-OB7).

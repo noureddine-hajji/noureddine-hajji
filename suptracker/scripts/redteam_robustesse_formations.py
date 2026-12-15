@@ -1256,8 +1256,8 @@ SOURCE_MUTANTS = [
     ("js", "fiche link not checked", '/^RNCP\\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null', '(rn.fiche || "").slice(4) || null', "RF5"),
     ("js", "no diploma-alone block", '<h3>Avec ce diplôme seul</h3>', '<h3>Débouchés</h3>', "RF5"),
     ("js", "blocks unescaped", "rn.blocs.map((b) => `<li>${esc(b)}</li>`)", "rn.blocs.map((b) => `<li>${b}</li>`)", "RF5"),
-    ("js", "card before the jobs", "  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}",
-     "  ${formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}\n  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}", "RF6"),
+    ("js", "card before the jobs", "  ${metiersCard(d.metiers)}\n  ${apresCard(d.observee, d.robustesse)}",
+     "  ${formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}\n  ${metiersCard(d.metiers)}\n  ${apresCard(d.observee, d.robustesse)}", "RF6"),
     ("js", "card dropped from Emploi", "\n  ${formationRobustesseCard(d.robustesse, { ins: d.insertion, but: d.but && d.but.insertion })}`, ANS.emploi],", "`, ANS.emploi],", "RF6"),
     # RF11 (owner, 2026-11-18): published insertion beside the score, robustesse filters and card line on the search page
     ("js", "options not named", "${many ? `${esc(r.libelle_formation)} : ` : \"\"}", "", "RF11"),

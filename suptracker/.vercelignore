@@ -23,3 +23,5 @@ requirements-pipeline.txt
 **/docs/robustesse/t4-v16-previsions-*.json
 **/docs/robustesse/t4-v20-previsions-*.json
 **/data/francetravail/
+README.md
+**/docs/robustesse/observee-stabilite-code-fautif.json

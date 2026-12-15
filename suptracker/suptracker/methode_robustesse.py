@@ -2286,7 +2286,7 @@ test compare chaque chiffre à celui de la promotion publiée juste avant, avec 
 {pct(OBV.S1_PART_LOIN)} peuvent bouger de plus de {fr(OBV.S1_LOIN, 0)} points. Il faut au moins {nb(OBV.S1_MIN)} formations
 testées. Le test a été calculé une seule fois. Pour les BTS, les sortants
 {esc((ij.get("affiche") or "").replace("cumul ", ""))} sont comparés à ceux de {esc((ij.get("precedent") or "").replace("cumul ", ""))}.</p>
-<div class="scroll"><table><tr><th>Groupe</th><th class="num">Testées</th><th class="num">À 10 points près</th>
+<div class="scroll" tabindex="0" role="region" aria-label="Test de stabilité S1 par groupe"><table><tr><th>Groupe</th><th class="num">Testées</th><th class="num">À 10 points près</th>
 <th class="num">À plus de 20 points</th><th>Résultat</th></tr>{"".join(rows)}</table></div>
 <p class="muted small">Un premier calcul lisait le cumul précédent d'un BTS à 24 mois au lieu des 12 mois affichés. Il est gardé
 à part avec son empreinte (<code class="empreinte">{esc(OBV.EMPREINTE_FAUTIF)}</code>) ; seul le groupe des BTS a changé. Les

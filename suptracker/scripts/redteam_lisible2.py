@@ -401,8 +401,8 @@ def mutants(js: str):
     yield "RL3", "line with no official rate", dict(js=_js_mut(js, ' || typeof f.taux_acces_ens !== "number"', ""))
     yield "RL3", "line without a profile", dict(js=_js_mut(js, 'if (!ctx.ok || z !== "securite"', 'if (z !== "securite"'))
     yield "RL3", "card does not call it", dict(js=_js_mut(js, "${pos}</div>${carteZaxis(f, z, ctx)}", "${pos}</div>"))
-    yield "RL4", "line back under the cards", dict(js=_js_mut(js, "  ${lmJobsHint(d.licence_master)}\n  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}\n",
-                                                               "  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}\n  ${lmJobsHint(d.licence_master)}\n"))
+    yield "RL4", "line back under the cards", dict(js=_js_mut(js, "  ${lmJobsHint(d.licence_master)}\n  ${metiersCard(d.metiers)}\n  ${apresCard(d.observee, d.robustesse)}\n  ${insertionCard(d.insertion)}\n",
+                                                               "  ${metiersCard(d.metiers)}\n  ${apresCard(d.observee, d.robustesse)}\n  ${insertionCard(d.insertion)}\n  ${lmJobsHint(d.licence_master)}\n"))
     yield "RL5", "point rounded to 4 decimals", dict(vie_round=4)
     yield "RL6", "every BUT page kept", dict(jpo_rule=lambda u, lab: False)
     yield "RL6", "MT2E spelt in the singular", dict(jpo_rule=_singular_mt2e)

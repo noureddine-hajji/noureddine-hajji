@@ -70,7 +70,7 @@ class Ctx:
 
 
 # ------------------------------------------------------------------ FT1 Emploi tab order
-EMPLOI_ORDER = ("metiersCard(d.metiers)", "insertionCard(d.insertion)", "apprentiInsertionCard(d.apprenti)", "cereqCard(d.cereq, ownInsertion(d))",
+EMPLOI_ORDER = ("metiersCard(d.metiers)", "apresCard(d.observee, d.robustesse)", "insertionCard(d.insertion)", "apprentiInsertionCard(d.apprenti)", "cereqCard(d.cereq, ownInsertion(d))",
                 "formationRobustesseCard(d.robustesse,")
 
 
@@ -317,12 +317,13 @@ def ft5(c: Ctx):
         else:
             caught += 1
 
-    mut("robustesse back first", "  ${metiersCard(d.metiers)}\n  ${insertionCard(d.insertion)}",
-        "  ${insertionCard(d.insertion)}\n  ${metiersCard(d.metiers)}", emploi_ok)
+    mut("robustesse back first", "  ${metiersCard(d.metiers)}\n  ${apresCard(d.observee, d.robustesse)}",
+        "  ${apresCard(d.observee, d.robustesse)}\n  ${metiersCard(d.metiers)}", emploi_ok)
     mut("jobs card dropped", "  ${metiersCard(d.metiers)}\n", "", emploi_ok)
     mut("apprenticeship link without its card", 'data-goto="cout" data-goto-card="app-card">', 'data-goto="cout">', landing_ok)
     mut("apprenticeship card without its id", '<div class="card app-card" id="app-card">', '<div class="card app-card">', landing_ok)
-    mut("robustesse tile lands on the tab start", 'data-goto="emploi" data-goto-card="robustesse">', 'data-goto="emploi">', landing_ok)
+    mut("robustesse tile lands on the tab start", 'class="sum-tile sum-rob" data-goto="emploi" data-goto-card="robustesse">',
+        'class="sum-tile sum-rob" data-goto="emploi">', landing_ok)
     mut("no scroll to the card", "window.scrollBy(0, card.getBoundingClientRect().top - bar.offsetHeight - 8);", "void 0;", landing_ok)
     mut("Compléter back at the bottom", '$view.querySelector("section.summary").insertAdjacentHTML("afterend", \'<section class="card" id="vx-completer"',
         '$view.querySelector(".next-steps").insertAdjacentHTML("beforebegin", \'<section class="card" id="vx-completer"', completer_ok)
