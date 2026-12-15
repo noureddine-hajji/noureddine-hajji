@@ -25,7 +25,7 @@ VERSION = "obs-1"
 ROOT = Path(__file__).resolve().parents[1]
 PREENREG = "docs/robustesse/preenregistrement-v48.md"
 RESULTAT = "docs/robustesse/observee-stabilite.json"
-EMPREINTE_RESULTAT = None        # SHA-256 of RESULTAT, set in its own commit after the single run (v48 5)
+EMPREINTE_RESULTAT = "8baf3a621561ada5e979a3a58f1d58280e938d9b4a2db95b56e0ac617cc6f0c1"        # SHA-256 of RESULTAT, set in its own commit after the single run (v48 5)
 # the first run read a BTS's previous cumul at the first horizon it publishes (24 months) instead of the displayed one (12):
 # against v48's « même horizon », every BTS came out « autre horizon ». Kept apart, read by nothing; only the BTS group differs.
 FAUTIF = "docs/robustesse/observee-stabilite-code-fautif.json"
