@@ -211,6 +211,13 @@ def pont_emploi(bascule: list[tuple[str, str, float]], sous_codes: list[str], x:
     return js, part, hors, sorted(ecartes)
 
 
+def derniere_annee_dares(path=None) -> int:
+    """The last year the Dares employment file holds (v45 5, v46 2.5: the confirmatory reading takes every year it holds,
+    never a year it lacks; Codex P2)."""
+    from . import robustesse_t1 as T
+    return max(r[0] for r in T.portraits(annee_max=2100, path=path))
+
+
 def emploi_familles(fams: list[dict], annee_max: int = ANNEE_BASE) -> dict:
     """v28 section 2: the Dares employment 2004..annee_max on the 81 families. Stops when the bridge loses the total."""
     from . import robustesse_t1 as T

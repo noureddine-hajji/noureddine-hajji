@@ -27,7 +27,6 @@ from suptracker import robustesse_demande_offre as D  # noqa: E402
 from suptracker import robustesse_t1 as T  # noqa: E402
 
 V45 = "docs/robustesse/preenregistrement-v45.md"
-ANNEE_LOIN = 2100        # the confirmatory reading takes every year the Dares file holds
 
 
 def _publie() -> str | None:
@@ -51,7 +50,8 @@ def main(argv: list[str]) -> int:
         if not D.stored_stock_criteres():
             print("The exploratory reading is not published: nothing is computed.")
             return 1
-        res = D.confirmatoire_v45(fams, D.emploi_familles(fams, annee_max=ANNEE_LOIN))
+        fin = D.derniere_annee_dares()
+        res = None if fin <= D.ANNEE_BASE else D.confirmatoire_v45(fams, D.emploi_familles(fams, annee_max=fin))
         if res is None:
             print("The Dares series still ends in 2024: nothing is written (v45 section 5).")
             return 1

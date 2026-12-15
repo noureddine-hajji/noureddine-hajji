@@ -35,7 +35,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-SRC = {"do": ROOT / "suptracker" / "robustesse_demande_offre.py", "m": ROOT / "suptracker" / "methode_robustesse.py"}
+SRC = {"do": ROOT / "suptracker" / "robustesse_demande_offre.py", "m": ROOT / "suptracker" / "methode_robustesse.py",
+       "s45": ROOT / "scripts" / "stock_criteres_calcul.py", "s46": ROOT / "scripts" / "stock_v46_calcul.py"}
 V43 = ROOT / "docs" / "robustesse" / "preenregistrement-v43.md"
 V45 = ROOT / "docs" / "robustesse" / "preenregistrement-v45.md"
 V46 = ROOT / "docs" / "robustesse" / "preenregistrement-v46.md"
@@ -886,6 +887,56 @@ def sl16(c: Ctx):
     return not bad, f"{bad or 'figures, rules, verdict and wording follow the stored result'}"
 
 
+def _run_confirmatoire(c: Ctx, key: str, fin: int) -> tuple[int, list, bool]:
+    """Run a script's --confirmatoire branch against a fake data module whose Dares file ends in `fin`: (exit code, the
+    annee_max values asked of emploi_familles, whether a judgement was written). emploi_familles refuses a year past `fin`,
+    as the real one does (it builds every year up to annee_max)."""
+    import tempfile
+    asked, tmp = [], Path(tempfile.mkdtemp())
+
+    def emploi(fams, annee_max=2024):
+        asked.append(annee_max)
+        if annee_max > fin:
+            raise c.D.DonneeManquante(f"no Dares year {annee_max}")
+        return {"annees": tuple(range(2004, annee_max + 1))}
+
+    def conf(fams, emp, *a, **k):
+        return None if emp["annees"][-1] <= 2024 else {"annee": 2025, "regles": {}, "reussi": False}
+    fake = types.SimpleNamespace(
+        ANNEE_BASE=c.D.ANNEE_BASE, DonneeManquante=c.D.DonneeManquante, familles=lambda con: [],
+        STOCK_CONFIRMATOIRE=tmp / "c45.json", STOCK_V46_CONF=tmp / "c46.json", STOCK_CRITERES=tmp / "x45.json",
+        STOCK_V46=tmp / "x46.json", stored_stock_criteres=lambda: {"ok": 1}, stored_stock_v46=lambda: {"ok": 1},
+        derniere_annee_dares=lambda path=None: fin, emploi_familles=emploi, confirmatoire_v45=conf, confirmatoire_v46=conf)
+    g = {"__name__": f"rt_{key}", "__file__": str(SRC[key])}
+    exec(compile(c.src[key], str(SRC[key]), "exec"), g)
+    g["D"], g["duckdb"] = fake, types.SimpleNamespace(connect=lambda *a, **k: None)
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        code = g["main"](["--confirmatoire"])
+    return code, asked, any(p.exists() for p in (fake.STOCK_CONFIRMATOIRE, fake.STOCK_V46_CONF))
+
+
+@check("SL17 the confirmatory runs (v45, v46) read only the years the Dares file holds: 2024 writes nothing, 2026 judges")
+def sl17(c: Ctx):
+    from suptracker import robustesse_t1 as T
+    keep = T.portraits
+    try:
+        T.portraits = lambda annee_max=2015, path=None: [(2023, "A0Z", "x", 1.0), (2026, "A0Z", "x", 1.0)]
+        if c.D.derniere_annee_dares() != 2026:
+            return False, "derniere_annee_dares does not read the file's last year"
+    finally:
+        T.portraits = keep
+    for key in ("s45", "s46"):
+        code, asked, wrote = _run_confirmatoire(c, key, 2024)
+        if code != 1 or wrote or any(a > 2024 for a in asked):
+            return False, f"{key}: with a series ending in 2024 (code {code}, asked {asked}, wrote {wrote})"
+        code, asked, wrote = _run_confirmatoire(c, key, 2026)
+        if code != 0 or not wrote or asked != [2026]:
+            return False, f"{key}: with a series ending in 2026 (code {code}, asked {asked}, wrote {wrote})"
+    return True, "2024: nothing asked past it, nothing written; 2026: the years to 2026 read and the judgement written"
+
+
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("do", "window of two years", "LISSAGE = 3 ", "LISSAGE = 2 ", {"SL1", "SL2"}),
     ("do", "centred window", "out[:, j] = E[:, j - fenetre + 1:j + 1].mean(axis=1)",
@@ -974,6 +1025,13 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "v46 bound not said", "La règle A2 était atteinte d'avance : la borne de la combinaison\nne pouvait pas dépasser {fr(r[\"borne_A2_construction\"])}. ",
      "", {"SL16"}),
     ("m", "v46 block not on the page", "    out += stock_v46_html()\n", "", {"SL16"}),
+    ("s45", "v45 confirmatory asks a year past the file", "D.emploi_familles(fams, annee_max=fin)",
+     "D.emploi_familles(fams, annee_max=2100)", {"SL17"}),
+    ("s46", "v46 confirmatory asks a year past the file", "D.emploi_familles(fams, annee_max=fin)",
+     "D.emploi_familles(fams, annee_max=2100)", {"SL17"}),
+    ("s46", "v46 confirmatory never judges", "res = None if fin <= D.ANNEE_BASE else", "res = None if True else", {"SL17"}),
+    ("do", "last Dares year typed", "    return max(r[0] for r in T.portraits(annee_max=2100, path=path))",
+     "    return 2024", {"SL17"}),
 ]
 
 
