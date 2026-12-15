@@ -33,6 +33,8 @@ GENERALE = 0.15          # a family >= 15 % of the jobs with a route start from:
 MIN_METIERS = 3          # a family is named from 3 jobs of the selection...
 PETIT = 12               # ...unless the selection has fewer than 12 jobs with a route (then every family is shown)
 PEU = 0.25               # under a quarter of the selection's jobs have a Parcoursup route: said
+LISSAGE = 10             # audit 8 fourth pass (owner: « je te laisse évaluer le meilleur ordre »): a family's share of matching jobs
+                         # is read as n_tier / (its jobs + 10), so a family of 1 to 5 jobs no longer leads on one or two jobs
 VARIANTES = ("Double licence", "Licence Accès Santé (L.AS)")   # reached through the licence's own page, never a family
 _PAYLOAD: dict = {}
 
@@ -107,7 +109,7 @@ def _build(con) -> dict:
 
 def regles() -> dict:
     """The constants of the reading, served so that the page's twin never types one."""
-    return {"choix_max": CHOIX_MAX, "generale": GENERALE, "min_metiers": MIN_METIERS, "petit": PETIT, "peu": PEU}
+    return {"choix_max": CHOIX_MAX, "generale": GENERALE, "min_metiers": MIN_METIERS, "petit": PETIT, "peu": PEU, "lissage": LISSAGE}
 
 
 def payload(con) -> dict:
@@ -155,12 +157,12 @@ def lire(p: dict, choix) -> dict | None:
         elif n_sel < PETIT or (n >= MIN_METIERS and n * p["n_parcours"] > fam[6] * n_sel):   # named, and more often than average
             familles.append([f, tier, n_tier, n])
 
-    # the most ticked interests first; then the jobs of that tier against all the jobs that start there (n_tier / base,
-    # compared as a product of integers: exact, the same in the page); then the served order (the family's name)
+    # the most ticked interests first; then the jobs of that tier against all the jobs that start there, smoothed
+    # (n_tier / (base + LISSAGE), compared as a product of integers: exact, the same in the page); then the served order
     def cmp(a, b):
         if a[1] != b[1]:
             return b[1] - a[1]
-        x, y = a[2] * p["familles"][b[0]][6], b[2] * p["familles"][a[0]][6]
+        x, y = a[2] * (p["familles"][b[0]][6] + LISSAGE), b[2] * (p["familles"][a[0]][6] + LISSAGE)
         return (y > x) - (y < x) or a[0] - b[0]
 
     familles.sort(key=functools.cmp_to_key(cmp))

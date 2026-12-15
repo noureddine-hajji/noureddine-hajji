@@ -21,6 +21,8 @@
       every bac's estimate 100; F4 both Robustesse tiles say « pas un risque de perdre son emploi », Robustesse kept
   AD7 print and zoom: long cards flow over printed pages, the kit prints the student sheet alone, the profile's save bar
       scrolls on a very low screen
+  AD9 small settings (owner, 2026-12-15): « Où je me situe » lists the student's académie first and numbers its steps 1-4;
+      « Je ne sais pas quoi faire » says each diploma's share of jobs and why the order (interets.LISSAGE, red team IN3)
   AD8 mutation test: every seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -328,6 +330,22 @@ def ad7(c: Ctx):
     return not bad, f"problems {bad}"
 
 
+# ------------------------------------------------------------------ AD9 (owner, 2026-12-15: « je te laisse évaluer »)
+@check("AD9 small settings: « Où je me situe » lists the student's académie first and numbers its steps 1-4; a diploma says its share")
+def ad9(c: Ctx):
+    bad = []
+    vp = top(c.js, "viewParcours")
+    if "F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || (pos(b) ?? -1) - (pos(a) ?? -1))" not in vp:
+        bad.append("the position list does not start with the student's académie")
+    if not re.search(r': s1 \? `<div class="card" id="stage3-vide"><h2>3 · Positionnement</h2><p class="muted">Choisissez une filière', vp):
+        bad.append("step 3 missing until a filière is chosen (steps read 1, 2, 4)")
+    if ", sur les ${fmt(fam[6])} auxquels ce diplôme mène" not in top(c.js, "interetsFamille"):
+        bad.append("a diploma does not say how many of its jobs it is read on")
+    if "un diplôme qui mène à peu de métiers ne passe pas devant pour un ou deux" not in top(c.js, "interetsResult"):
+        bad.append("the diplomas' order is not explained")
+    return not bad, f"problems {bad}"
+
+
 # ------------------------------------------------------------------ AD8
 def mutants(c: Ctx):
     js, css = c.js, c.css
@@ -362,6 +380,9 @@ def mutants(c: Ctx):
     yield "AD6", "Robustesse caution gone from L'essentiel", {"js": m(js, '` Robustesse : ${esc(ROB_PAS_RISQUE_COURT)}.`', '""')}
     yield "AD7", "cards never flow", {"css": m(css, ".card.print-flow { break-inside: auto; }", ".card.print-flow { }")}
     yield "AD7", "save bar sticky", {"css": m(css, "  .pf-saved { position: static; }", "")}
+    yield "AD9", "académie not first", {"js": m(js, "(b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || (pos(b)", "(pos(b)")}
+    yield "AD9", "no step 3 placeholder", {"js": m(js, ': s1 ? `<div class="card" id="stage3-vide">', ': false ? `<div class="card" id="stage3-vide">')}
+    yield "AD9", "share unsaid", {"js": m(js, "${fam[6] > n ? `, sur les ${fmt(fam[6])} auxquels ce diplôme mène` : \"\"}", "")}
 
 
 @check("AD8 mutation test: every seeded bug is caught by the check it targets")
