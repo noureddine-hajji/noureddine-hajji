@@ -2066,6 +2066,33 @@ def concours_html() -> str:
     return out
 
 
+def stock_lisse_html() -> str:
+    """v43: the stock criterion read on the Dares employment smoothed over three years, beside v39's reading (exploratory)."""
+    sl = DO.stored_stock_lisse()
+    if not sl:
+        return ""
+    an = sorted(sl["parts"])
+    rp = sl["reperes"]
+    ta = rp["tendance_annees"]
+    tol, seuil, fin = pct(sl["tolerance"]), pct(sl["seuil"]), an[-1]
+    tient = [a for a in an if sl["parts"][a] >= sl["seuil"]]
+    jusqu = (f" Il tient jusqu'en {tient[-1]}." if tient and tient == an[:len(tient)] and not sl["reussi"] else "")
+    verdict = ("Réussi : le module de l'offre est accepté en lecture lissée, à titre exploratoire." if sl["reussi"]
+               else "Raté : le module de l'offre reste non accepté.")
+    lignes = "".join(f'<tr><th scope="row" data-label="Année">{a}</th><td data-label="Emploi d\'une année">{pct(sl["version_39"]["parts"][a])}</td>'
+                     f'<td data-label="Emploi lissé">{pct(sl["parts"][a])}</td></tr>' for a in an)
+    return f"""<p>L'emploi d'une famille vient d'un sondage : il bouge chaque année sans que l'emploi réel change d'autant. Le
+pré-enregistrement 43 refait donc le critère du stock sur l'emploi lissé, moyenne des trois dernières années, au départ comme à
+l'arrivée. L'équation et le seuil ne changent pas. Ces années avaient été lues avant : cette lecture est exploratoire.</p>
+<p>En {fin}, {pct(sl["parts"][fin])} des familles restent à {tol} près de l'emploi lissé, pour {seuil} demandés (écart médian
+{pct(sl["ecart_median_2024"])}).{jusqu} <strong>{verdict}</strong> Aucune autre fenêtre de lissage ne sera essayée sur ces années.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Année</th><th scope="col">Emploi d'une année
+(version 39)</th><th scope="col">Emploi lissé (version 43)</th></tr></thead><tbody>{lignes}</tbody></table></div>
+<p>Les deux repères refaits sur l'emploi lissé, à titre d'information : en {fin}, l'emploi lissé de {an[0]} gardé tel quel
+laisse {pct(rp["emploi_initial"][fin])} des familles à {tol} près. La tendance {ta[0]}-{ta[1]} de chaque famille en laisse
+{pct(rp["tendance_passee"][fin])}.</p>"""
+
+
 def demande_offre_html() -> str:
     out = """<h3>La demande et l'offre de 2025 à 2035 (modules 3.3 et 3.4, en préparation)</h3>
 <p>Ces deux modules décrivent l'avenir de chaque famille de métiers : l'emploi (la demande) et les diplômés qui arrivent (l'offre).
@@ -2119,6 +2146,7 @@ de l'offre ne servira à aucune projection tant qu'il n'est pas accepté.</p>"""
 l'emploi de {an[0]} gardé tel quel laisse {pct(rp["emploi_initial"][an[-1]])} des familles à {pct(st["tolerance"])} près. La
 tendance {ta[0]}-{ta[1]} de chaque famille en laisse {pct(rp["tendance_passee"][an[-1]])}. Ces années ont été lues avant le
 pré-enregistrement 39 : cette comparaison est exploratoire.</p>"""
+    out += stock_lisse_html()
     if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33", "34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF.exists():
         out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige

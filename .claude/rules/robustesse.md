@@ -435,3 +435,10 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   agreement 0.82, P0Z/P1Z « faible » (one concours), P2Z/P4Z « réduite », residual sd 0.59. It REPLACES v41's neutral value only for
   the families it measures (`imputees_html` says which); the v39 3.3/3.4 run is not redone. Method page only. Red team
   `redteam_tension_concours.py` (TC1-TC7, 21 mutants); TN7 reads the v40 sentence itself (the v42 table names the families too).
+- **Stock criterion on the smoothed employment, pre-registration v43 (owner, 2026-12-15: « oui, prépare le pré-enregistrement 43 »).**
+  `robustesse_demande_offre.stock_lisse`: v39's equation started from the smoothed 2015 employment and compared with the smoothed
+  employment (`lisse`, trailing mean over `LISSAGE` = 3 years, never centred); references on the same reading (trend 2006-2015 over
+  nine years). Frozen before any smoothed reading; ONE attempt (no other window, tolerance or centring: a new try = a new version).
+  `scripts/stock_lisse_calcul.py` writes `docs/robustesse/stock-lisse-v43.json` once, after reproducing v39's shares exactly
+  (`EMPREINTE_STOCK_LISSE`). Measured: 48 % in 2024 (v39 43 %), references 40 % / 68 %: NOT met, module 3.4 stays not accepted;
+  exploratory. Method page `stock_lisse_html` (both readings). Red team `redteam_stock_lisse.py` (SL1-SL5, 12 mutants).

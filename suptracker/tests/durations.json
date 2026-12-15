@@ -141,6 +141,7 @@
  "tests/test_series.py": 657,
  "tests/test_shards.py": 54,
  "tests/test_solidite.py": 74,
+ "tests/test_stock_lisse.py": 5,
  "tests/test_success.py": 844,
  "tests/test_tauxprofil.py": 158,
  "tests/test_tenir.py": 246,

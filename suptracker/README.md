@@ -4945,6 +4945,16 @@ stays for a family v42 does not measure. Shadow only: the method page (`concours
 `scripts/redteam_tension_concours.py` (TC1-TC7: own readers of the workbooks, own index and calibration, crafted ties, a session
 without registered, a negative slope; 21 mutants).
 
+**The stock criterion on the smoothed employment (pre-registration v43, owner 2026-12-15).** The Dares employment of a family comes
+from a survey and moves about 2 % a year on its own, and v39's stock criterion read that noise twice (start and target). v43,
+frozen before any smoothed reading was computed, starts v39's unchanged equation from the smoothed 2015 employment (trailing mean
+2013-2015) and compares each year with the smoothed employment (t − 2 to t); threshold unchanged (10 %, 80 % of the families, every
+year 2015-2024); one attempt, no other window. Computed ONCE (`scripts/stock_lisse_calcul.py`, which first reproduces v39's
+published shares exactly) into `docs/robustesse/stock-lisse-v43.json` (`EMPREINTE_STOCK_LISSE`): 48 % of the families within 10 %
+in 2024 (v39: 43 %), it holds until 2018; references 40 % (2015 held) and 68 % (2006-2015 trend). **Not met: module 3.4 stays not
+accepted.** Exploratory (the years were read before). Method page only (`stock_lisse_html`, both readings side by side). Red team
+`scripts/redteam_stock_lisse.py` (SL1-SL5: an own pure-Python re-derivation on crafted and real data, v39 reproduced; 12 mutants).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

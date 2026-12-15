@@ -1,0 +1,15 @@
+"""The stock criterion read on the smoothed Dares employment (pre-registration v43): red team SL1-SL5 on crafted data, the frozen
+files and, when the warehouse is here, the real families and Dares series."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import redteam_stock_lisse as R  # noqa: E402
+
+
+def test_red_team():
+    failed = [(n, m) for n, ok, m in R.run(True) if not ok]
+    assert not failed, failed
