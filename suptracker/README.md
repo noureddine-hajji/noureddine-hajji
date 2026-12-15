@@ -8175,5 +8175,13 @@ failed its stability test (T3) and stays in shadow.
   BTS shows its two latest cumuls (« 78 à 85 % selon la promotion »); BUT: one promotion only, « chiffre provisoire ». A first
   run read a BTS's previous cumul at 24 months instead of the displayed 12 (against v48's « même horizon »): kept apart as
   `observee-stabilite-code-fautif.json` (`EMPREINTE_FAUTIF`), only the BTS group differs.
-- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB6, 13
+- **Whose figure (Codex, PR #236):** a licence's published figure is its university's (all disciplines) and a school's covers its
+  whole level: the tile and the card say so (`portee`); a licence's month is its leavers' own (`h_licence`).
+- **A licence's estimate on its leavers (pre-registration v49, owner: « Je t'autorise a recalculer »):** v13's level-C model learnt
+  the socle's pooled figure (leavers + master graduates). v49 refits the SAME model, effects, folds and test on `e1_licence` at
+  `h_licence`, run ONCE by `scripts/licence_sortants_calcul.py` into `docs/robustesse/licence-sortants-v49.json` (digest
+  `observee.EMPREINTE_LICENCE`): 3,277 licences, 80 % coverage 97.0 %, 50 % coverage 78.2 %, error 5.54 vs 5.61 naive: accepted;
+  the 288 licences at level C read it (median range 30 points instead of 36, median 31 % instead of 39 %). A refused test would
+  have fallen back to v13's level D. The v14 ladder itself is unchanged.
+- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB7, 19
   mutants; OB6 in the browser suite); `tests/test_observee.py`.

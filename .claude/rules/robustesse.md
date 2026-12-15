@@ -496,4 +496,4 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   shows the leavers' figure, the master figure beside it. Aller au bout: licence own (`success` reussite34), else national;
   BUT/BTS/IFSI cohort shares, EFTS/DCG exam rates said as such (`BOUT_NATIONAL`). Codex, PR #236: a licence's figure is the whole
   university's (all disciplines) and a school's the whole level's; a licence's estimate (v13 model, frozen) pools leavers and master graduates (`licence_master`): `portee` says each on the tile and the card; a licence's tile
-  carries the leavers' own horizon (`h_licence`), never the minimum pooled with its masters'. Red team `redteam_observee.py` (OB1-OB6).
+  carries the leavers' own horizon (`h_licence`), never the minimum pooled with its masters'. v49 (owner « Je t'autorise a recalculer »): a level-C licence reads v13's model refit on its LEAVERS (`e1_licence` at `h_licence`), written once by `scripts/licence_sortants_calcul.py` (`licence-sortants-v49.json`, `EMPREINTE_LICENCE`; accepted, 288 licences, `sortants`); a target with no figure there is not served. Red team `redteam_observee.py` (OB1-OB7).

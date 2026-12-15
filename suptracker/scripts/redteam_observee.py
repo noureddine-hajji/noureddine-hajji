@@ -409,6 +409,18 @@ def ob7(c):
         bad.append(f"served {e}")
     if en is not None:
         bad.append("a target without a leavers' figure is served")
+    # the frozen file: its digest the frozen one, v49's digest inside, accepted C or D for every target
+    fp = ROOT / O.LICENCE
+    if fp.exists():
+        if hashlib.sha256(fp.read_bytes()).hexdigest() != O.EMPREINTE_LICENCE:
+            bad.append("v49 file digest is not EMPREINTE_LICENCE")
+        fr = json.loads(fp.read_text())
+        if fr.get("preenregistrement") != hashlib.sha256((ROOT / O.PREENREG_49).read_bytes()).hexdigest():
+            bad.append("v49 file does not carry v49's digest")
+        if fr.get("regle") != ("C_sortants" if fr["test"]["accepte"] else "D_repli"):
+            bad.append("v49 rule does not follow its test")
+        if O.licence_resultat() is None:
+            bad.append("v49 file not read")
     return not bad, "; ".join(bad[:4]) or f"{len(us)} units, C {sorted(f)}, D and serving as frozen"
 
 

@@ -2290,7 +2290,25 @@ testées. Le test a été calculé une seule fois. Pour les BTS, les sortants
 <th class="num">À plus de 20 points</th><th>Résultat</th></tr>{"".join(rows)}</table></div>
 <p class="muted small">Un premier calcul lisait le cumul précédent d'un BTS à 24 mois au lieu des 12 mois affichés. Il est gardé
 à part avec son empreinte (<code class="empreinte">{esc(OBV.EMPREINTE_FAUTIF)}</code>) ; seul le groupe des BTS a changé. Les
-chiffres estimés sont toujours des fourchettes : leur couverture a été mesurée par les pré-enregistrements 12 à 14.</p>"""
+chiffres estimés sont toujours des fourchettes : leur couverture a été mesurée par les pré-enregistrements 12 à 14.</p>{_licence_v49()}"""
+
+
+def _licence_v49() -> str:
+    """Pre-registration v49: a licence's estimate refit on its leavers alone; every figure read from the file written once."""
+    from . import observee as OBV
+    r = OBV.licence_resultat()
+    if not r:
+        return ""
+    t = r["test"]
+    if r["regle"] == "C_sortants":
+        verdict = (f"Le modèle a passé son test : {fr(100 * t['couv80'], 1)} % des licences testées tombent dans leur fourchette à "
+                   f"80 % et {fr(100 * t['couv50'], 1)} % dans celle à 50 %. Son erreur moyenne est de {fr(t['eam'], 1)} points, "
+                   f"contre {fr(t['eam_naive'], 1)} pour la médiane seule.")
+    else:
+        verdict = "Le modèle n'a pas passé son test : ces licences lisent le repère national du Céreq corrigé, avec sa fourchette."
+    return f"""<p>Pour une licence sans chiffre publié, la fourchette vient d'un modèle appris sur les licences qui en ont un. Le
+pré-enregistrement 49 l'a refait sur les seuls sortants de licence, sans les diplômés de master. Il porte sur
+{nb(r['cibles'])} licences et a été calculé une seule fois sur {nb(r['unites'])} licences avec chiffre publié. {verdict}</p>"""
 
 
 # modules 3.3 and 3.4 (pre-registrations v27, v28, v29): read from the file scripts/demande_offre_calcul.py writes once, every
