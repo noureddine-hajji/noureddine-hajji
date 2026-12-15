@@ -329,7 +329,7 @@ def vp3(c: Ctx):
         bad.append("a card or badge shown with nothing to show")
     if 'class="estim"' not in tc or 'class="estim"' not in ic:
         bad.append("a computed figure (ratio, median) without the estimation label")
-    if "pas dire un taux d'accès bas" not in tc:
+    if "pas dire un taux d'accès bas" not in __import__("html").unescape(tc):        # the page escapes the apostrophe
         bad.append("the demand card does not say it is not a chance")
     outside = re.sub(r'<div class="grille-officielle">.*?</div></details>', "", ac, flags=re.S)
     # audit 7 round 4: the summary may QUOTE one official cell (« … » brut par mois); it is checked verbatim by AV5 and RQ7
