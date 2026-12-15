@@ -4955,6 +4955,18 @@ in 2024 (v39: 43 %), it holds until 2018; references 40 % (2015 held) and 68 % (
 accepted.** Exploratory (the years were read before). Method page only (`stock_lisse_html`, both readings side by side). Red team
 `scripts/redteam_stock_lisse.py` (SL1-SL5: an own pure-Python re-derivation on crafted and real data, v39 reproduced; 12 mutants).
 
+**The stock fed by « Les métiers en 2022 » (pre-registration v44, owner 2026-12-15).** v39 fed the stock with Métiers 2030's posts
+to fill, a forecast for 2019-2030 applied to 2015-2024. v44, frozen before any reading, feeds it with the forecast of the tested
+period itself: « Les métiers en 2022 » (Tableau B, April 2015, central scenario, 2012-2022). Its families are mapped onto v39's
+(a pair « X-Y » is X and Y; « AUTRES » left out; D0Z+D3Z and F0Z-F3Z by their pairs); departure rate d = (posts − creations) /
+2012 employment / 10, with 2012 employment = 2022 employment − creations; N[t+1] = N[t](1 − d) + posts / 10, the same flux kept for
+2023-2024. Verdict on the observed employment (v39's reading), the smoothed reading (v43) printed for information; one attempt.
+Computed ONCE (`scripts/stock_m2022_calcul.py`, which first checks Tableau B's frozen digest and reproduces v39) into
+`docs/robustesse/stock-m2022-v44.json` (`EMPREINTE_STOCK_M2022`): 42 % of the families within 10 % in 2024 (median gap 13 %),
+47 % on the smoothed reading. **Not met: module 3.4 stays not accepted.** Exploratory. Method page `stock_m2022_html` (versions
+39, 43 and 44 side by side). Red team SL6-SL9 in the same file (own Tableau B reading and reconstitution, crafted and real; 23
+mutants in all).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

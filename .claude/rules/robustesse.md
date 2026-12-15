@@ -442,3 +442,10 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   `scripts/stock_lisse_calcul.py` writes `docs/robustesse/stock-lisse-v43.json` once, after reproducing v39's shares exactly
   (`EMPREINTE_STOCK_LISSE`). Measured: 48 % in 2024 (v39 43 %), references 40 % / 68 %: NOT met, module 3.4 stays not accepted;
   exploratory. Method page `stock_lisse_html` (both readings). Red team `redteam_stock_lisse.py` (SL1-SL5, 12 mutants).
+- **Stock fed by « Les métiers en 2022 », pre-registration v44 (owner, 2026-12-15: « Préparer le 44 »).**
+  `robustesse_demande_offre.stock_m2022`: v39's stock fed by the forecast of the tested period (Tableau B 2012-2022, central, digest
+  `EMPREINTE_TABLEAU_B`); pairs « X-Y » = X and Y, « AUTRES » out, a pair across two v39 families or a missing family raises
+  (`flux_m2022`); d = (posts − creations) / emploi_2012 / 10, emploi_2012 = emploi_2022 − creations; verdict on the OBSERVED
+  employment, the smoothed reading published beside. `scripts/stock_m2022_calcul.py` writes `docs/robustesse/stock-m2022-v44.json` once
+  (`EMPREINTE_STOCK_M2022`). Measured: 42 % in 2024 (smoothed 47 %): NOT met, module 3.4 stays not accepted; exploratory. Method page
+  `stock_m2022_html`. Red team SL6-SL9 (23 mutants in all).

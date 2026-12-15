@@ -2096,6 +2096,29 @@ laisse {pct(rp["emploi_initial"][fin])} des familles à {tol} près. La tendance
 {pct(rp["tendance_passee"][fin])}.</p>"""
 
 
+def stock_m2022_html() -> str:
+    """v44: the stock criterion fed by « Les métiers en 2022 » (the tested period's forecast), the three readings side by side."""
+    sm = DO.stored_stock_m2022()
+    if not sm:
+        return ""
+    ob, li, pr = sm["lectures"]["observe"], sm["lectures"]["lisse"], sm["precedentes"]
+    an = sorted(ob["parts"])
+    fin, tol, seuil = an[-1], pct(sm["tolerance"]), pct(sm["seuil"])
+    verdict = ("Réussi : le module de l'offre est accepté, à titre exploratoire." if sm["reussi"]
+               else "Raté : le module de l'offre reste non accepté.")
+    lignes = "".join(f'<tr><th scope="row" data-label="Année">{a}</th><td data-label="Version 39">{pct(pr["version_39"][a])}</td>'
+                     f'<td data-label="Version 43">{pct(pr["version_43"][a])}</td><td data-label="Version 44">{pct(ob["parts"][a])}</td></tr>'
+                     for a in an)
+    return f"""<p>Les deux lectures précédentes nourrissent le stock avec « Les métiers en 2030 », une prévision pour 2019-2030. Le
+pré-enregistrement 44 le nourrit avec « Les métiers en 2022 », publié en 2015 pour la période testée (scénario central). Le seuil ne
+change pas, et cette lecture reste exploratoire.</p>
+<p>En {fin}, {pct(ob["parts"][fin])} des familles restent à {tol} près de l'emploi observé, pour {seuil} demandés (écart médian
+{pct(ob["ecart_median_2024"])}). <strong>{verdict}</strong> Sur l'emploi lissé, la même reconstitution en garde
+{pct(li["parts"][fin])}. Aucun autre scénario ni aucune autre règle ne sera essayé sur ces années.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Année</th><th scope="col">Version 39</th>
+<th scope="col">Version 43 (lissé)</th><th scope="col">Version 44</th></tr></thead><tbody>{lignes}</tbody></table></div>"""
+
+
 def demande_offre_html() -> str:
     out = """<h3>La demande et l'offre de 2025 à 2035 (modules 3.3 et 3.4, en préparation)</h3>
 <p>Ces deux modules décrivent l'avenir de chaque famille de métiers : l'emploi (la demande) et les diplômés qui arrivent (l'offre).
@@ -2150,6 +2173,7 @@ l'emploi de {an[0]} gardé tel quel laisse {pct(rp["emploi_initial"][an[-1]])} d
 tendance {ta[0]}-{ta[1]} de chaque famille en laisse {pct(rp["tendance_passee"][an[-1]])}. Ces années ont été lues avant le
 pré-enregistrement 39 : cette comparaison est exploratoire.</p>"""
     out += stock_lisse_html()
+    out += stock_m2022_html()
     if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33", "34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF.exists():
         out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige
