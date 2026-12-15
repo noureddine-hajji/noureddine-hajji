@@ -1981,7 +1981,7 @@ def stabilite_courte() -> str:
         return ""
     if pt.get("reussi"):
         return "Ce niveau bouge peu quand on change un peu la façon de calculer."
-    return ("Ce niveau peut bouger d'un cran, parfois de deux, selon la façon de calculer : notre propre test de stabilité n'est pas réussi. Nous "
+    return ("Ce niveau n'est pas précis : selon la façon de calculer, il peut changer d'un niveau, parfois de deux. Nous "
             "l'affichons parce qu'il aide à poser des questions sur les métiers visés, pas pour décider à votre place.")
 
 
@@ -2018,25 +2018,31 @@ def page() -> str:
     return f"""<h1>Comment on calcule la robustesse 2035</h1>
 <p><strong>En bref.</strong> La robustesse 2035 regarde les métiers auxquels mène une formation. Elle pose deux questions :
 l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce travail ? Y aura-t-il des embauches d'ici 2035 ? Elle
-regarde aussi si ces métiers sont variés. Environ {e1} des formations sont toujours classées « très exposées ».</p>
-<p>Le niveau est une place dans un classement national, entre toutes les formations de Parcoursup. C'est une estimation, pas une
+regarde aussi si ces métiers sont variés.</p>
+<p>C'est un rang, pas une mesure : le niveau est une place dans un classement national, entre toutes les formations de
+Parcoursup. Comme dans une classe, il y a toujours un bas du classement : environ {e1} des formations sont « très exposées »,
+même quand l'emploi va bien. C'est une estimation, pas une
 note sur vous, ni une chance d'admission, ni une promesse d'emploi. {court}</p>
 <h2>À retenir</h2>
 <ul>
 <li>« Plus exposée » et « Très exposée » veulent dire que les métiers de la formation posent plus de questions que ceux de la
 plupart des autres. Ce n'est pas une raison d'abandonner une formation qui vous plaît.</li>
-<li><strong>Le niveau peut bouger d'un cran, parfois de deux, selon la façon de calculer. Ne choisissez jamais entre deux
-formations à un seul niveau d'écart.</strong></li>
+<li><strong>Ne choisissez jamais entre deux formations à un seul niveau d'écart.</strong></li>
 <li>« Très robuste » n'est pas non plus une promesse d'emploi.</li>
+<li>Pour une licence, le niveau suppose une poursuite en master, qui est sélectif.</li>
 <li>Le niveau ne juge ni l'établissement ni ce que deviennent ses anciens élèves : un même BTS a le même niveau dans tous les
 lycées qui le proposent. Regardez plutôt, sur la page de la formation, l'emploi de ses diplômés quand il est publié.</li>
 </ul>
+<h2>En trois phrases, pour les parents et les enseignants</h2>
+<p>La robustesse 2035 classe les formations selon leurs métiers : l'IA pourrait-elle en faire une grande partie, y aura-t-il
+des embauches, ces métiers sont-ils variés ? C'est une estimation qui peut bouger d'un cran, ni une note, ni une chance
+d'admission, ni une promesse d'emploi. Elle sert à poser des questions sur les métiers visés, pas à retirer un vœu qui plaît.</p>
 <h2>Votre vœu est « Plus exposée » ou « Très exposée » : que faire ?</h2>
 <ul>
 <li><strong>Ce que cela veut dire :</strong> l'IA pourrait faire beaucoup de tâches de ses métiers, il y aurait moins
 d'embauches, ou ses métiers se ressemblent trop (par exemple, tous dans la vente).</li>
 <li><strong>Ce que cela ne veut pas dire :</strong> cela ne veut pas dire que le métier va disparaître, ni que la formation est
-moins bonne. Il y a toujours environ {e1} de formations « très exposées », même quand l'emploi va bien.</li>
+moins bonne.</li>
 <li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Est-ce ceux que vous visez ? Une
 formation proche mène-t-elle à d'autres métiers ? Les deux premières réponses sont sur la page de la formation, dans l'encadré
 « Robustesse 2035 ». Pour un BTS ou un BUT, la liste complète est aussi sur la fiche Onisep du diplôme. Pour une prépa ou une
@@ -2066,25 +2072,23 @@ avenirs ne donnent pas le même niveau, la page l'écrit, par exemple « entre r
 </ul>
 <h2>À quel point c'est fiable</h2>
 <ul>
-<li>Le niveau rassemble des prévisions publiques que peu de familles ont le temps de lire. Il peut bouger d'un cran, parfois
-de deux : ne comparez jamais deux formations à un seul niveau d'écart. Deux niveaux d'écart ou plus sont un signal plus net : regardez alors
-de près les métiers des deux formations. Les chiffres de nos tests sont dans « Ce que nous avons vérifié ».</li>
+<li>Le niveau rassemble des prévisions publiques que peu de familles ont le temps de lire. Nos tests montrent qu'il n'est pas
+assez stable pour départager deux formations proches. Deux niveaux d'écart ou plus sont un signal plus net : regardez alors de
+près les métiers des deux formations. Les chiffres sont dans « Ce que nous avons vérifié ».</li>
+<li>Quand la page de la formation publie l'emploi de ses diplômés, regardez-le d'abord : c'est un chiffre observé, pas une
+prévision.</li>
 <li>La confiance est dans le volet « Détail du calcul » de la formation. Elle dit si les informations sur ses métiers sont
 complètes, récentes et d'accord entre elles : « haute », « moyenne » ou « réduite ». Par exemple, elle baisse quand une source manque pour plusieurs de ses métiers.
 Elle ne dit pas que le niveau ne bougera pas. Avec une confiance « réduite », regardez surtout la liste des métiers.
 Si elle est trop basse, la page écrit « données insuffisantes » et ne donne aucun niveau.</li>
-<li>Pour une licence, le niveau regarde les métiers des masters de la même université : il suppose une poursuite en master, qui
-est sélectif. Si vous ne visez pas de master, regardez plutôt la liste des métiers. Pour une prépa ou une école, les métiers
+<li>Pour une licence, le niveau regarde les métiers des masters de la même université. Si vous ne visez pas de master, regardez
+plutôt la liste des métiers. Pour une prépa ou une école, les métiers
 comptés arrivent souvent après d'autres études, jusqu'à bac+5.</li>
 <li>Ne comparez pas le niveau d'un BTS avec celui d'une licence ou d'une prépa. Une formation qui mène à des dizaines de
-métiers fait une moyenne de beaucoup de métiers : elle est rarement aux extrémités du classement.</li>
+métiers fait une moyenne de beaucoup de métiers : elle est rarement tout en haut ou tout en bas du classement.</li>
 <li>Le classement est national : il ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
 change vite : un niveau peut bouger d'une année à l'autre.</li>
 </ul>
-<h2>En trois phrases, pour les parents et les enseignants</h2>
-<p>La robustesse 2035 classe les formations selon leurs métiers : l'IA pourrait-elle en faire une grande partie, y aura-t-il
-des embauches, ces métiers sont-ils variés ? C'est une estimation qui peut bouger d'un cran, ni une note, ni une chance
-d'admission, ni une promesse d'emploi. Elle sert à poser des questions sur les métiers visés, pas à retirer un vœu qui plaît.</p>
 <details><summary>Quels métiers pour quelle formation ?</summary>
 <ul>
 <li>BTS, BUT et la plupart des diplômes : les métiers que l'Onisep, le service public d'information sur les métiers, relie au
