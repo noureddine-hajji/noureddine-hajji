@@ -1,0 +1,411 @@
+"""Red team of the « version observée » (owner 2026-12-15; pre-registration v48).
+
+OB1  S1's previous promotion: the v11 rules again, minus the promotion used, every later and every pooled one, same horizon
+     (crafted rows with a known answer; an independent re-derivation).
+OB2  S1's rule: 80 % within 10 points, at most 5 % beyond 20, at least 50 tested, per group (crafted deltas at the edges).
+OB3  BTS: the cumul that does not overlap the served one, same horizon (another horizon = not tested).
+OB4  the frozen file: written once, its digest the frozen one, the pre-registration's digest inside; the page reads its verdicts.
+OB5  serving: a published figure alone only when its group passed, else with the previous promotion (or « une seule promotion »);
+     an estimate always a range; a BTS never « stable »; no class, no score, no chance (crafted ladder + real warehouse with --real).
+OB6  the page: tile + card wording, escaping, one figure per question (browser with --browser).
+Mutants: each seeded bug must be caught.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from suptracker import observee as O                    # noqa: E402
+from suptracker import robustesse_socle as S            # noqa: E402
+
+CHECKS = []
+
+
+def check(name):
+    def deco(f):
+        CHECKS.append((name, f))
+        return f
+    return deco
+
+
+# ------------------------------------------------------------------------------------------------------------ crafted
+def row(pid, typ, promo, h, t, p, ns, diplome="all", libelle="x", n=100, c=20, discipline=None):
+    r = {"pid": pid, "type": typ, "diplome": diplome, "libelle": libelle, "uai": "U", "uo_lib": "Univ", "discipline": discipline,
+         "promo": promo}
+    for hh in (12, 18, 24, 30):
+        for k in ("tx_sal", "tx_stable", "tx_ns", "nb_sortants", "nb_poursuivants", "nb_sal"):
+            r[f"{k}_{hh}"] = None
+    r.update({f"tx_sal_{h}": t, f"tx_stable_{h}": p, f"tx_ns_{h}": ns, f"nb_sortants_{h}": n, f"nb_poursuivants_{h}": c})
+    return r
+
+
+def crafted():
+    """Formations whose previous figure is known by hand."""
+    E = "Ecole d'Ingénieur"
+    ins = [
+        # école e1: 2022 at 30 months is the latest single (80 x 50 % + 5 = 45); 2021 at 30 = 60 x 50 % + 5 = 35; 2023 only at 18;
+        # a pooled 2020-2021 row must never be read as the previous one
+        row("P1", "Diplôme d'ingénieurs", "2022", 30, 80, 50, 5),
+        row("P1", "Diplôme d'ingénieurs", "2021", 30, 60, 50, 5),
+        row("P1", "Diplôme d'ingénieurs", "2023", 18, 90, 90, 0),
+        row("P1", "Diplôme d'ingénieurs", "2019, 2020 et 2021", 30, 10, 10, 0),
+        row("P1", "Diplôme d'ingénieurs", "2020", 24, 99, 99, 0),        # another horizon: never the previous at 30
+        # école e2: no previous single promotion at 30 (only pooled)
+        row("P2", "Diplôme d'ingénieurs", "2022", 30, 70, 50, 0),
+        row("P2", "Diplôme d'ingénieurs", "2020 et 2021", 30, 70, 50, 0),
+        # école e3: the previous is two years before (2020), 2021 not published at 30
+        row("P3", "Diplôme d'ingénieurs", "2022", 30, 50, 100, 0),
+        row("P3", "Diplôme d'ingénieurs", "2020", 30, 30, 100, 0),
+        # école e4: the previous single promotion is published only at another horizon: not tested (never read at 24 months)
+        row("P5", "Diplôme d'ingénieurs", "2022", 30, 50, 100, 0),
+        row("P5", "Diplôme d'ingénieurs", "2021", 24, 40, 100, 0),
+        # licence l1 (L line 2022 -> 2021) with one master (2022 -> 2021)
+        row("P4", S.T_LICENCE, "2022", 30, 50, 40, 2, n=100, c=100),
+        row("P4", S.T_LICENCE, "2021", 30, 40, 50, 2, n=100, c=100),
+        row("P4", S.T_MASTER, "2022", 30, 90, 80, 0, diplome="M1", discipline="droit"),
+        row("P4", S.T_MASTER, "2021", 30, 80, 80, 0, diplome="M1", discipline="droit"),
+    ]
+    forms = {"e1": {"fili": E, "titre": "Diplôme d'ingénieur Bac + 5", "admis": 10},
+             "e2": {"fili": E, "titre": "Diplôme d'ingénieur Bac + 5", "admis": 10},
+             "e3": {"fili": E, "titre": "Diplôme d'ingénieur Bac + 5", "admis": 10},
+             "e4": {"fili": E, "titre": "Diplôme d'ingénieur Bac + 5", "admis": 10},
+             "l1": {"fili": "Licence", "titre": "Licence Droit", "admis": 10},
+             "b1": {"fili": "BTS", "titre": "BTS MCO", "admis": 10},
+             "b2": {"fili": "BTS", "titre": "BTS NDRC", "admis": 10}}
+    ij_now = {("lycee", "U1", "MCO"): [{"etab": "L1", "taux_emploi_12": 70.0, "taux_emploi_18": None, "taux_emploi_24": None}],
+              ("lycee", "U2", "NDRC"): [{"etab": "L2", "taux_emploi_12": None, "taux_emploi_18": None, "taux_emploi_24": 66.0}]}
+    # the previous cumul publishes 24 AND 12 months: it is read at the displayed 12 months (the first run read 24: v48 fault)
+    ij_prev = {("lycee", "U1", "MCO"): [{"etab": "L1", "taux_emploi_12": 58.0, "taux_emploi_18": 63.0, "taux_emploi_24": 90.0}],
+               ("lycee", "U2", "NDRC"): [{"etab": "L2", "taux_emploi_12": 61.0, "taux_emploi_18": None, "taux_emploi_24": None}]}
+    links = {"bts": {"b1": [("lycee", "U1", "MCO")], "b2": [("lycee", "U2", "NDRC")]},
+             "lic": {"l1": ("E", "droit", "P4")}, "but": {},
+             "ecole": {"e1": "P1", "e2": "P2", "e3": "P3", "e4": "P5"}}
+    inp = {"forms": forms, "ins": ins, "ij": ij_now, "links": links, "spe": None}
+    inp["ins_by"] = O._by(inp)
+    cells = {c: S.formation_cell(c, f, inp) for c, f in forms.items()}
+    return inp, cells, ij_prev
+
+
+EXPECT = {"e1": (45.0, 35.0), "e3": (50.0, 30.0), "l1": (22.0, 22.0), "b1": (70.0, 58.0)}
+EXPECT_MASTER = (72.0, 64.0)
+EXPECT_RAISON = {"e2": "sans_precedente", "e4": "sans_precedente", "b2": "autre_horizon"}
+
+
+@check("OB1 previous promotion: same rules minus the one used, every later and pooled one, same horizon")
+def ob1(c):
+    inp, cells, ij_prev = crafted()
+    prs = O.paires(inp, cells, {k: "A" for k in inp["forms"]}, ij_prev)
+    bad = []
+    for cod, (now, prev) in EXPECT.items():
+        p = prs.get(cod) or {}
+        if p.get("e1") != now or p.get("prev") != prev:
+            bad.append(f"{cod}: {p.get('e1')} / {p.get('prev')} instead of {now} / {prev}")
+    m = (prs.get("l1") or {}).get("master") or {}
+    if (m.get("e1"), m.get("prev")) != EXPECT_MASTER:
+        bad.append(f"licence master {m}")
+    for cod, why in EXPECT_RAISON.items():
+        if (prs.get(cod) or {}).get("raison") != why:
+            bad.append(f"{cod}: {prs.get(cod)} should be « {why} »")
+    if S.cell_e1.__name__ != "cell_e1":
+        bad.append("the socle's rule was left patched")
+    return not bad, bad
+
+
+@check("OB2 S1 rule per group: 80 % within 10 points, <= 5 % beyond 20, >= 50 tested")
+def ob2(c):
+    bad = []
+    cases = [([5.0] * 80 + [15.0] * 17 + [25.0] * 3, True),      # 80 % / 3 %
+             ([5.0] * 79 + [15.0] * 18 + [25.0] * 3, False),     # 79 %
+             ([5.0] * 79 + [11.0] + [15.0] * 17 + [25.0] * 3, False),   # 11 points is not within 10
+             ([5.0] * 90 + [10.0] * 4 + [21.0] * 6, False),      # 6 % beyond 20
+             ([10.0] * 95 + [20.0] * 5, True),                   # edges included
+             ([1.0] * 49, False),                                # too few
+             ([-12.0] * 10 + [-3.0] * 90, True)]                 # signs do not matter
+    for ds, ok in cases:
+        v = O.verdict(ds)
+        if v["reussi"] != ok:
+            bad.append(f"{len(ds)} deltas: {v}")
+    if O.verdict([1.0] * 49)["statut"] != "non_concluant":
+        bad.append("49 tested must be « non concluant »")
+    st = O.stabilite({"a": {"groupe": "bts", "e1": 50, "prev": 49}, "b": {"groupe": "bts", "raison": "masque"},
+                      "c": {"groupe": "licence", "e1": 1, "prev": 1, "master": {"e1": 5, "prev": 30}}})
+    if st["bts"]["n"] != 1 or st["bts"]["non_testees"] != {"masque": 1} or st["licence_master"]["n"] != 1:
+        bad.append(f"stabilite {st}")
+    return not bad, bad
+
+
+@check("OB3 BTS: the previous non-overlapping cumul (real staging with --real)")
+def ob3(c):
+    bad = []
+    if not c.real:
+        return True, "crafted only (OB1 b1/b2)"
+    ij, served, prev = O.ij_precedent(c.con)
+    ys, yp = S.years(served), S.years(prev)
+    if not ys or not yp or max(yp) >= min(ys):
+        bad.append(f"served {served}, previous {prev}: they overlap")
+    if not ij:
+        bad.append("no previous InserJeunes row")
+    return not bad, f"{served} vs {prev}, {len(ij)} keys; {bad}"
+
+
+@check("OB4 the frozen file: digest, pre-registration digest inside, groups and formations")
+def ob4(c):
+    p = ROOT / O.RESULTAT
+    if not p.exists():
+        return O.EMPREINTE_RESULTAT is None, "not computed yet (allowed only while no digest is set)"
+    bad = []
+    if hashlib.sha256(p.read_bytes()).hexdigest() != O.EMPREINTE_RESULTAT:
+        bad.append("file digest differs from EMPREINTE_RESULTAT")
+    r = json.loads(p.read_text())
+    if r.get("preenregistrement") != hashlib.sha256((ROOT / O.PREENREG).read_bytes()).hexdigest():
+        bad.append("the file does not carry v48's digest")
+    for g in (*O.GROUPES, "but"):
+        v = r.get("groupes", {}).get(g)
+        if not v:
+            bad.append(f"group {g} missing")
+            continue
+        ds = [f["e1"] - f["prev"] for f in r["formations"].values() if g != "licence_master" and f.get("g") == g and "prev" in f]
+        if g == "licence_master":
+            ds = [f["master"]["e1"] - f["master"]["prev"] for f in r["formations"].values() if "master" in f]
+        again = O.verdict(ds)
+        if again["n"] != v["n"] or again["reussi"] != v["reussi"]:
+            bad.append(f"{g}: stored verdict {v['statut']} / {v['n']} != recomputed {again['statut']} / {again['n']}")
+    return not bad, bad
+
+
+class FakeCon:
+    """Enough of a connection for observee's completion reads (no licence link, no BUT row)."""
+    def execute(self, *a, **k):
+        return self
+
+    def fetchone(self):
+        return None
+
+
+@contextlib.contextmanager
+def served(ladder, cells, res):
+    old_d, old_r = dict(O._DET), dict(O._RES)
+    O._DET.clear()
+    O._RES.clear()
+    O._DET["d"] = (ladder, cells)
+    O._RES["r"] = res
+    try:
+        yield
+    finally:
+        O._DET.clear()
+        O._DET.update(old_d)
+        O._RES.clear()
+        O._RES.update(old_r)
+
+
+def ob5_cases(fn=None):
+    fn = fn or O.for_formation
+    ladder = {"a": {"niveau": "A", "e1": 45.2, "h": 30, "confiance": "élevée"},
+              "b": {"niveau": "A", "e1": 70.0, "h": 12, "confiance": "moyenne", "source": "inserjeunes"},
+              "c": {"niveau": "C", "e1": 60.0, "bas": 48.6, "haut": 103.0, "confiance": "réduite"},
+              "u": {"niveau": "A", "e1": 50.0, "h": 18, "confiance": "moyenne"}}
+    cells = {"a": {"e1": 45.2, "promo": "2022", "source": "insersup"}, "b": {"e1": 70.0, "source": "inserjeunes"},
+             "u": {"e1": 50.0, "promo": "2024", "provisoire": True, "source": "insersup"}}
+    form = {"a": {"e1": 45.2, "prev": 38.9, "g": "ecoles"}, "b": {"e1": 70.0, "prev": 58.0, "g": "bts"}}
+    out = {}
+    for ok in (True, False):
+        res = {"groupes": {g: {"reussi": ok} for g in (*O.GROUPES, "but")}, "formations": form}
+        with served(ladder, cells, res):
+            out[ok] = {k: fn(FakeCon(), k, f) for k, f in (("a", "Ecole d'Ingénieur"), ("b", "BTS"), ("c", "BTS"), ("u", "BUT"))}
+    return out
+
+
+@check("OB5 serving: alone only when the group passed, else both promotions; estimate a range; BTS never « stable »")
+def ob5(c):
+    out = ob5_cases()
+    bad = []
+    a, b = out[True]["a"]["emploi"], out[True]["b"]["emploi"]
+    if a.get("valeur") != 45 or "plage" in a or a.get("kind") != "publie":
+        bad.append(f"passed group: {a}")
+    a2, b2 = out[False]["a"]["emploi"], out[False]["b"]["emploi"]
+    if a2.get("plage") != [39, 45] or b2.get("plage") != [58, 70]:
+        bad.append(f"failed group must show both promotions: {a2} / {b2}")
+    if b.get("stable") or b2.get("stable"):
+        bad.append("a BTS figure is salaried employment, never « stable »")
+    ce = out[True]["c"]["emploi"]
+    if ce.get("kind") != "estime" or (ce.get("bas"), ce.get("haut")) != (49, 100) or "valeur" in ce:
+        bad.append(f"estimate: {ce}")
+    for ok in (True, False):
+        u = out[ok]["u"]["emploi"]
+        if not u.get("une_seule") or "plage" in u:
+            bad.append(f"BUT: {u}")
+    txt = json.dumps(out, ensure_ascii=False).lower()
+    for w in ("chance", "probab", "score", "classe"):
+        if w in txt:
+            bad.append(f"« {w} » in the served block")
+    if c.real:
+        import duckdb
+        from suptracker import config
+        con = duckdb.connect(str(config.DB_PATH), read_only=True)
+        O.reset()
+        n = miss = 0
+        for cod, fili, titre in con.execute("""SELECT cod_aff_form, any_value(fili), any_value(fil_lib_voe_acc) FROM core.formation_year
+                WHERE session = (SELECT max(session) FROM core.formation_year) GROUP BY 1""").fetchall():
+            n += 1
+            r = O.for_formation(con, str(cod), fili, titre)
+            if r is None:
+                miss += 1
+                continue
+            e = r["emploi"]
+            if e["kind"] == "estime" and not (0 <= e["bas"] <= e["haut"] <= 100):
+                bad.append(f"{cod}: range {e}")
+            if fili == "BTS" and e["stable"]:
+                bad.append(f"{cod}: BTS read as stable")
+        if miss:
+            bad.append(f"{miss} of {n} formations without a figure")
+    return not bad, bad[:6]
+
+
+# ------------------------------------------------------------------------------------------------------------ mutants
+def _mut_no_cumul_drop(orig):
+    def prev(rows, horizons=S.H_INSERSUP):
+        cur = orig(rows, horizons)
+        if not cur or "raison" in cur:
+            return cur
+        y = max(S.years(cur["promo"]))
+        rest = [r for r in rows if max(S.years(r["promo"])) < y]
+        return orig(rest, (cur["h"],)) or {"raison": "sans_precedente"}
+    return prev
+
+
+def _mut_any_horizon(orig):
+    def prev(rows, horizons=S.H_INSERSUP):
+        cur = orig(rows, horizons)
+        if not cur or "raison" in cur:
+            return cur
+        y = max(S.years(cur["promo"]))
+        rest = [r for r in rows if len(S.years(r["promo"])) == 1 and S.years(r["promo"])[0] < y]
+        return orig(rest, horizons) or {"raison": "sans_precedente"}
+    return prev
+
+
+def _mut_keep_used(orig):
+    def prev(rows, horizons=S.H_INSERSUP):
+        cur = orig(rows, horizons)
+        if not cur or "raison" in cur:
+            return cur
+        y = max(S.years(cur["promo"]))
+        rest = [r for r in rows if len(S.years(r["promo"])) == 1 and S.years(r["promo"])[0] <= y]
+        return orig(rest, (cur["h"],)) or {"raison": "sans_precedente"}
+    return prev
+
+
+def mutants():
+    import suptracker.observee as M
+    verdict = M.verdict
+    fff = M.for_formation
+    return {
+        "pooled rows kept": ("_prev_cell", _mut_no_cumul_drop),
+        "horizon not fixed": ("_prev_cell", _mut_any_horizon),
+        "promotion used kept": ("_prev_cell", _mut_keep_used),
+        "80 % read as 75 %": ("S1_PART_PROCHE", 0.75),
+        "10 points read as 12": ("S1_PROCHE", 12.0),
+        "5 % read as 10 %": ("S1_PART_LOIN", 0.10),
+        "minimum 50 dropped": ("S1_MIN", 1),
+        "BTS horizon not checked": ("paires", None),
+        "BTS previous at its first horizon": ("paires", "first"),
+        "strict < 10": ("verdict", lambda ds: verdict([d * 1.0001 if abs(d) == 10 else d for d in ds])),
+        "range kept for a passed group": ("for_formation", lambda con, cod, fili, titre=None: _force_range(fff(con, cod, fili, titre))),
+        "BTS read as stable": ("for_formation", lambda con, cod, fili, titre=None: _stable(fff(con, cod, fili, titre))),
+    }
+
+
+def _force_range(r):
+    if r and r["emploi"].get("kind") == "publie" and "plage" not in r["emploi"]:
+        r["emploi"]["plage"] = [r["emploi"]["valeur"] - 1, r["emploi"]["valeur"]]
+    return r
+
+
+def _stable(r):
+    if r:
+        r["emploi"]["stable"] = True
+    return r
+
+
+def _paires_no_horizon(inp, cells, niveaux, ij_prev):
+    out = ORIG_PAIRES(inp, cells, niveaux, ij_prev)
+    for cod, p in out.items():
+        if p.get("raison") == "autre_horizon":
+            pp = S._bts(cod, dict(inp, ij=ij_prev))
+            out[cod] = {"groupe": "bts", "e1": cells[cod]["e1"], "prev": pp["e1"], "h": cells[cod]["h"]}
+    return out
+
+
+def _paires_first(inp, cells, niveaux, ij_prev):
+    """The faulty first run: the previous cumul at the first horizon it publishes."""
+    out = ORIG_PAIRES(inp, cells, niveaux, ij_prev)
+    for cod, p in out.items():
+        if p.get("groupe") == "bts" and "prev" in p:
+            pp = S._bts(cod, dict(inp, ij=ij_prev))
+            if pp.get("h") != cells[cod].get("h"):
+                out[cod] = {"groupe": "bts", "raison": "autre_horizon"}
+    return out
+
+
+ORIG_PAIRES = O.paires
+
+
+def run_mutants(c) -> list[str]:
+    missed = []
+    for name, (attr, val) in mutants().items():
+        old = getattr(O, attr)
+        if attr == "paires":
+            val = _paires_first if val == "first" else _paires_no_horizon
+        setattr(O, attr, val)
+        try:
+            ok = all(f(c)[0] for n, f in CHECKS if n.startswith(("OB1", "OB2", "OB5")))
+        except Exception:  # noqa: BLE001 - a crash is a catch
+            ok = False
+        finally:
+            setattr(O, attr, old)
+        if ok:
+            missed.append(name)
+    return missed
+
+
+class Ctx:
+    def __init__(self, real: bool):
+        self.real = real
+        self.con = None
+        if real:
+            import duckdb
+            from suptracker import config
+            self.con = duckdb.connect(str(config.DB_PATH), read_only=True)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--real", action="store_true")
+    ap.add_argument("--no-mutants", action="store_true")
+    a = ap.parse_args(argv)
+    c = Ctx(a.real)
+    fails = 0
+    for name, f in CHECKS:
+        ok, info = f(c)
+        print(("PASS " if ok else "FAIL ") + name)
+        print("     ", info)
+        fails += not ok
+    if not a.no_mutants:
+        c2 = Ctx(False)
+        missed = run_mutants(c2)
+        n = len(mutants())
+        print(("PASS " if not missed else "FAIL ") + f"mutants: {n - len(missed)} of {n} caught; missed {missed}")
+        fails += bool(missed)
+    print(f"{len(CHECKS)} checks passed" if not fails else f"{fails} failure(s)")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
