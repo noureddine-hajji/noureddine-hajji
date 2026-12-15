@@ -381,6 +381,21 @@ def ob6(c):
     return not bad, f"{codes}; {bad[:4]}"
 
 
+def run(real: bool = True, browser: bool = False, checks: set | None = None) -> list[dict]:
+    """The nightly suite's entry point (browser_nightly.call_run): each check as {check, ok, detail}, a crash a failure."""
+    c = Ctx(real, browser)
+    out = []
+    for name, f in CHECKS:
+        if checks and name.split()[0] not in checks:
+            continue
+        try:
+            ok, info = f(c)
+        except Exception as exc:  # noqa: BLE001
+            ok, info = False, f"{type(exc).__name__}: {exc}"
+        out.append({"check": name, "ok": bool(ok), "detail": str(info)})
+    return out
+
+
 # ------------------------------------------------------------------------------------------------------------ mutants
 def _mut_no_cumul_drop(orig):
     def prev(rows, horizons=S.H_INSERSUP):
