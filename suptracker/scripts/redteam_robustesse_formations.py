@@ -866,7 +866,22 @@ def rf9(c: Ctx):
     return not bad, f"differences {bad[:5]}"
 
 
-@check("RF10 method page: a trust page, numbers read from the modules, every model version in the changelog, plain words")
+# owner, 2026-12-15: /robustesse is written for parents and lycéens (no jargon, no version history); the full method, its tests
+# and the model versions moved to /robustesse-technique (M.technique()), linked from the simple page and back
+JARGON = ("pré-enregistrement", "ELECTRE", "écart-type", "T1-", "T3", "T4", "OIT", "ROME", "RNCP", "LIFT", "quantile",
+          "bootstrap", "Kalman", "exploratoire", "confirmatoire", "Version du modèle", "versions du modèle :")
+
+
+def _prose_long(html: str) -> list:
+    # a table's cells are figures, not a sentence (module 3.1's comparison tables, PR #175): the 30-word rule reads the prose only
+    # a folded block's heading (<summary>) or a heading ends before the text under it: never one sentence with it (rule 3.8's
+    # shadow section, PR #181: a 9-word heading + a 22-word caption read as 31 words)
+    prose = re.sub(r"(?i)</(?:summary|h[1-6]|li)>", " . ", re.sub(r"(?s)<table\b.*?</table>", " ", html))
+    prose = re.sub(r"<[^>]+>", " ", prose)
+    return [x for x in re.split(r"(?<=[.!?:])\s+", " ".join(prose.split())) if len(x.split()) > 30]
+
+
+@check("RF10 method pages: a simple page for families (numbers read from the modules, no jargon, no version, honest checks) and a technical page apart (every version, the controls), both trust pages, plain words")
 def rf10(c: Ctx):
     F = c.F()
     M = c.M(F)
@@ -874,38 +889,87 @@ def rf10(c: Ctx):
     from suptracker import legal as LG
     from suptracker import robustesse as RJ
     bad = []
-    html = M.page()
+    html, tech = M.page(), M.technique()
     pct = lambda x: f"{round(100 * x)} %"  # noqa: E731
-    # each weight in ITS OWN sentence: a bare "60 %" is also a measured share elsewhere on the page (the stability test, PR #175)
-    for label, w in (("Les métiers visés comptent pour", F.W_JOBS), ("diplôme de sortie compte pour", F.W_INS),
-                     ("La diversité des débouchés compte pour", F.W_DIV), ("compétences transférables pour", F.W_COMP)):
-        if f"{label} {pct(w)}" not in html:
-            bad.append(f"the page does not print « {label} {pct(w)} » read from the modules")
-    if pct(RJ.REPERE_SHARE) not in html:
-        bad.append(f"the page does not print {pct(RJ.REPERE_SHARE)} read from the modules")
-    if f"{round(100 * RJ.RANK_GAP)} points d'écart" not in html:
+    # each weight in ITS OWN sentence: a bare "60 %" is also a level share elsewhere on the page
+    wi = RJ.W_IA / (RJ.W_IA + RJ.W_DEM)
+    for label, w in (("Les métiers visés comptent pour", F.W_JOBS), ("L'emploi des diplômés compte pour", F.W_INS),
+                     ("La diversité des débouchés compte pour", F.W_DIV), ("Les compétences transférables comptent pour", F.W_COMP),
+                     ("la question sur l'IA compte pour", wi), ("celle sur les embauches pour", 1 - wi),
+                     ("ses métiers comptent pour", F.W_JOBS / (F.W_JOBS + F.W_DIV)), ("leur variété pour", F.W_DIV / (F.W_JOBS + F.W_DIV))):
+        if f"{label} {pct(w)}" not in " ".join(html.replace("&#39;", "'").split()):
+            bad.append(f"the simple page does not print « {label} {pct(w)} » read from the modules")
+    p1, p2 = F.ECHELLE_PARTS
+    if f"très robuste ({pct(p1)} des formations)" not in html or f"dans la moyenne ({pct(1 - 2 * p2)})" not in html:
+        bad.append("the five levels' shares are not read from the module")
+    txt = " ".join(re.sub(r"<[^>]+>", " ", html).split())
+    # whole words: « promesse » is not ROME, « soit » is not OIT; acronyms in their own case
+    jar = [w for w in JARGON if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w])", txt, 0 if w.isupper() or w[:2].isupper() else re.I)]
+    if jar or RJ.MODEL_VERSION in html or F.MODEL_VERSION in html:
+        bad.append(f"jargon or a version number on the simple page: {jar[:4]}")
+    # the displayed level reads the outlets and their variety only (robustesse_formation.with_echelle: « nationaux »): the page
+    # never says it uses the graduates' employment or the skills (statistician, audit round 1)
+    k = txt.find("Pour une formation :")
+    lvl = txt[k:txt.find("Cinq niveaux", k)] if k >= 0 else ""
+    if not lvl or "emploi" in lvl or "Ce n'est pas lui qui donne le niveau" not in txt.replace("&#39;", "'"):
+        bad.append("the page does not say the displayed level reads the outlets and their variety only")
+    # audit rounds 3-4 (parent, lycéen, teacher): the one-level rule, no promise either way, keep a liked vœu
+    for need in ("ni une promesse d'emploi", "pas une note sur vous", "cela ne veut pas dire que le métier va disparaître",
+                 "Se faire aider", "gardez-la dans vos vœux", "classement national, entre toutes les formations de Parcoursup",
+                 "Cet exemple est inventé", "Ne choisissez jamais entre deux formations à un seul niveau d'écart",
+                 "« Très robuste » n'est pas non plus une promesse d'emploi"):
+        if need not in txt.replace("&#39;", "'"):
+            bad.append(f"the simple page does not say « {need} »")
+    if 'href="/#/info/robustesse-technique"' not in html or 'href="/#/info/robustesse"' not in tech:
+        bad.append("the two pages do not link to each other")
+    # the checks are told from the stored results, never typed: a test not proven is never said proven
+    t = M.tests_passe()
+    if t and t.get("non concluant") == sum(t.values()) and "rien ne prouve encore" not in txt.replace("&#39;", "'"):
+        bad.append("the tests on the past are inconclusive but the page does not say the method is not proven")
+    porte = ((M.V16.stored() or {}).get("classes") or {}).get("porte") or {}
+    if porte and not porte.get("franchie") and "n'est pas encore affiché" not in txt.replace("&#39;", "'"):
+        bad.append("the new method's gate is closed but the page does not say it is not shown")
+    # the DISPLAYED method's own stability (diagnostics RM2, weights drawn around their values) is said, its count read from
+    # the stored test (statistician, audit round 1: the page implied the live method was stable)
+    pt = (((M.RD.stored() or {}).get("stabilite") or {}).get("perturbations") or {}).get("poids", {}).get("formations")
+    if pt and not pt.get("reussi") and (f"environ {round(10 * (1 - pt['meme_classe']))} formations sur 10 changent de niveau" not in txt
+                                         or "ce test est raté" not in txt):
+        bad.append("the displayed method's failed stability is not said, or its count is not read from the stored test")
+    # the technical page keeps every control and every version
+    if pct(RJ.REPERE_SHARE) not in tech:
+        bad.append(f"the technical page does not print {pct(RJ.REPERE_SHARE)} read from the modules")
+    if f"{round(100 * RJ.RANK_GAP)} points d'écart" not in tech:
         bad.append("the rank gap is not printed in points")
     versions = " ".join(v for v, _, _ in M.CHANGELOG)
     for v in (RJ.MODEL_VERSION, F.MODEL_VERSION):
-        if v not in versions or v not in html:
-            bad.append(f"model version {v} missing from the changelog or the page")
-    if "robustesse" not in LG.SLUGS or LG.page("robustesse") is None or (CA.policy("/robustesse") or (None,))[0] != CA.PAGE:
-        bad.append("not served as a trust page (slug, page, cache policy)")
-    if '"robustesse"];' not in c.js or "|nos-chiffres|robustesse)" not in c.js:
-        bad.append("the app does not open #/info/robustesse or /robustesse")
-    txt = re.sub(r"<[^>]+>", " ", html)
-    if re.search(r"\b(?:tu|ton|ta|tes|toi)\b", txt, re.I) or re.search(r"(?i)probabilit|garanti|vos chances", txt):
-        bad.append("tutoiement, a probability or a promise")
-    # a table's cells are figures, not a sentence (module 3.1's comparison tables, PR #175): the 30-word rule reads the prose only
-    # a folded block's heading (<summary>) or a heading ends before the text under it: never one sentence with it (rule 3.8's
-    # shadow section, PR #181: a 9-word heading + a 22-word caption read as 31 words)
-    prose = re.sub(r"(?i)</(?:summary|h[1-6])>", " . ", re.sub(r"(?s)<table\b.*?</table>", " ", html))
-    prose = re.sub(r"<[^>]+>", " ", prose)
-    long = [x for x in re.split(r"(?<=[.!?:])\s+", " ".join(prose.split())) if len(x.split()) > 30]
-    if long:
-        bad.append(f"sentences over 30 words: {long[:1]}")
-    if "<script" in html or "javascript:" in html:
-        bad.append("script in the page")
+        if v not in versions or v not in tech:
+            bad.append(f"model version {v} missing from the changelog or the technical page")
+    for slug in ("robustesse", "robustesse-technique"):
+        if slug not in LG.SLUGS or LG.page(slug) is None or (CA.policy("/" + slug) or (None,))[0] != CA.PAGE:
+            bad.append(f"{slug}: not served as a trust page (slug, page, cache policy)")
+    if '"robustesse", "robustesse-technique"];' not in c.js or "|nos-chiffres|robustesse|robustesse-technique)" not in c.js:
+        bad.append("the app does not open #/info/robustesse, #/info/robustesse-technique or their paths")
+    for name, h in (("simple", html), ("technical", tech)):
+        tx = re.sub(r"<[^>]+>", " ", h)
+        if re.search(r"\b(?:tu|ton|ta|tes|toi)\b", tx, re.I) or re.search(r"(?i)probabilit|garanti|vos chances", tx):
+            bad.append(f"{name}: tutoiement, a probability or a promise")
+        long = _prose_long(h)
+        if long:
+            bad.append(f"{name}: sentences over 30 words: {long[:1]}")
+        if "<script" in h or "javascript:" in h:
+            bad.append(f"{name}: script in the page")
+    # Codex: the hirings sentence reads WHICH age fell more from the sign of young - mid, never from its size alone
+    keep = RJ.validation
+    try:
+        for diff, want in ((-0.35, "et plus que pour les 30-49 ans"), (0.35, "mais moins que pour les 30-49 ans"),
+                           (0.0, "autant réduit celles des 30-49")):
+            RJ.validation = lambda d=diff: {"jeunes": {"oit": -0.4, "lift": -0.4}, "jeunes_moins_30_49": {"oit": d, "lift": d},  # noqa: E731
+                                            "reference": "2022-11", "mois": "2026-03"}
+            got = M.embauches_simple()
+            if want not in got:
+                bad.append(f"hirings sentence with young - mid = {diff}: no « {want} »")
+    finally:
+        RJ.validation = keep
     return not bad, f"differences {bad[:5]}"
 
 
@@ -1168,9 +1232,25 @@ SOURCE_MUTANTS = [
     ("js", "comparator complement unescaped", '` · ${esc(v.complement)}` : ""}</div>`}</td>\n      ${zcol', '` · ${v.complement}` : ""}</div>`}</td>\n      ${zcol', "RF9"),
     ("js", "no comparator in Mes vœux", "${robVoeuxCard(d.voeux, (v) =>", "${(() => \"\")(d.voeux, (v) =>", "RF9"),
     ("methode", "a version missing from the changelog", '    ("2027.11-f", "9 décembre 2026",', '    ("2027.10b-f", "9 décembre 2026",', "RF10"),
-    ("methode", "a weight typed on the page", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "<li>Les métiers visés comptent pour 50 %.", "RF10"),
-    ("methode", "a prose sentence over 30 words (tables aside)", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.",
-     "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}" + " et encore" * 15 + ".", "RF10"),
+    ("methode", "a version number on the simple page", '<p class="muted small">Pour en parler avec quelqu',
+     '<p class="muted small">Version {RJ.MODEL_VERSION}. Pour en parler avec quelqu', "RF10"),
+    ("methode", "jargon on the simple page", "l'Organisation internationale du travail, une agence de l'ONU,",
+     "l'OIT (ISCO-08), une agence de l'ONU,", "RF10"),
+    ("methode", "no link to the technical page", 'href="/#/info/robustesse-technique"', 'href="/#/info/robustesse"', "RF10"),
+    ("methode", "inconclusive tests said proven", 'if t.get("non concluant") == n:', 'if False:', "RF10"),
+    ("methode", "closed gate not said", '    if porte.get("franchie"):', '    if True:', "RF10"),
+    ("methode", "the live method's instability hidden", '    if pt.get("reussi"):\n        return ("<li>Si l\'on change un peu les parts', '    if True:\n        return ("<li>Si l\'on change un peu les parts', "RF10"),
+    ("methode", "the instability count typed", '    bouge = round(10 * (1 - pt["meme_classe"]))', '    bouge = 1', "RF10"),
+    ("methode", "a job weight typed", "la question sur l'IA compte pour {pc(wi)}", "la question sur l'IA compte pour 60 %", "RF10"),
+    ("methode", "the displayed level's weights typed", "ses métiers comptent pour {pc(nat)}", "ses métiers comptent pour 60 %", "RF10"),
+    ("methode", "the level said to use every element", "<li><strong>Pour une formation :</strong> on part de ses métiers,",
+     "<li><strong>Pour une formation :</strong> on part de l'emploi des diplômés et de ses métiers,", "RF10"),
+    ("methode", "level shares typed", "très robuste ({e1} des formations)", "très robuste (5 % des formations)", "RF10"),
+    ("methode", "a weight typed on the page", "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "parties. Les métiers visés comptent pour 50 %.", "RF10"),
+    ("methode", "a prose sentence over 30 words (tables aside)", "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.",
+     "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}" + " et encore" * 15 + ".", "RF10"),
+    ("methode", "the hirings sentence ignores which age fell more", "en est la cause.\" if r[\"lift\"] < 0 else", "en est la cause.\" if True else", "RF10"),
+    ("methode", "the one-level rule dropped", "Ne choisissez jamais entre deux formations à un seul", "Comparez deux formations à un seul", "RF10"),
     ("js", "score in the lead", "${succ}${lvl}${list}${robInsPublie", "${succ}${score}${lvl}${list}${robInsPublie", "RF5"),
     ("js", "filière unescaped", "` (${esc(q.filiere.replace(\"_\", \" \"))})`", "` (${q.filiere})`", "RF5"),
     ("js", "fiche link not checked", '/^RNCP\\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null', '(rn.fiche || "").slice(4) || null', "RF5"),

@@ -13,6 +13,7 @@ import html
 import json
 from pathlib import Path
 
+from . import insertion as INS
 from . import robustesse as RJ
 from . import robustesse_diagnostics as RD
 from . import robustesse_indices as RI
@@ -1888,13 +1889,274 @@ calcul est publié à part, sans verdict.</p>
     return out
 
 
+# owner, 2026-12-15: « simplifie la page de méthode … accessible au plus grand nombre … supprimer tout le jargon et
+# l'historique du versioning » : /robustesse speaks to parents and lycéens; every test, model and version moved to
+# /robustesse-technique (technique()), linked at the bottom. Every number below is read from the modules or the stored results.
+T1_RESULTATS = ("t1p-resultat.json", "t1o-2012-resultat.json", "t1r-b-resultat.json")
+
+
+def tests_passe() -> dict:
+    """The stored verdicts of the three tests on the past (T1), read from their frozen files: {verdict: count}."""
+    out: dict = {}
+    for nom in T1_RESULTATS:
+        r = _t1p_json(nom)
+        if r and r.get("verdict"):
+            out[r["verdict"]] = out.get(r["verdict"], 0) + 1
+    return out
+
+
+def embauches_simple() -> str:
+    """The hirings check (validation_html) told in plain sentences, same rules as validation_html. Audit round 3: the OIT
+    measure is the one compared (not the whole AI part), and the 30-49 comparison said in words a class can follow."""
+    v = RJ.validation()
+    if not v:
+        return ""
+    j, r = v["jeunes"], v["jeunes_moins_30_49"]
+    sens = lambda x: -1 if x <= -VAL_LIEN else 1 if x >= VAL_LIEN else 0  # noqa: E731
+    so, sl = sens(j["oit"]), sens(j["lift"])
+    debut = (f"<strong>Sur les embauches récentes.</strong> Nous avons comparé la mesure de l'IA de l'Organisation internationale du travail aux embauches de jeunes en "
+             f"contrat à durée indéterminée, de {_mois(v['reference'])} à {_mois(v['mois'])}.")
+    if so == sl == -1:
+        meme_age = abs(r["oit"]) < VAL_AGE and abs(r["lift"]) < VAL_AGE
+        # Codex: jeunes_moins_30_49 is young - mid, so its sign says which age fell more (same rule as validation_html)
+        suite = ("Les métiers les plus exposés ont davantage réduit ces embauches. Mais ils ont autant réduit celles des 30-49 "
+                 "ans : ce n'est donc pas propre aux jeunes, et on ne sait pas si l'IA y est pour quelque chose." if meme_age else
+                 "Les métiers les plus exposés ont moins embauché de jeunes, et plus que pour les 30-49 ans. C'est un signal à "
+                 "suivre, pas encore une preuve que l'IA en est la cause." if r["lift"] < 0 else
+                 "Les métiers les plus exposés ont moins embauché de jeunes, mais moins que pour les 30-49 ans : ce n'est donc "
+                 "pas propre aux jeunes, et on ne sait pas si l'IA y est pour quelque chose.")
+    elif so == sl == 1:
+        suite = "Les métiers les plus exposés ont plutôt plus embauché de jeunes. Cela ne prouve pas que l'IA en est la cause."
+    else:
+        suite = "Le lien entre l'exposition et ces embauches est faible ou incertain."
+    return f"<li>{debut} {suite}</li>"
+
+
+def passe_simple() -> str:
+    """The tests on the past in one plain item, from the stored verdicts (audit round 3: the method in preparation is the
+    same one as nouvelle_simple, and what it did not beat is the public forecasts, not the trend)."""
+    t = tests_passe()
+    if not t:
+        return ""
+    n = sum(t.values())
+    if t.get("non concluant") == n:
+        verdict = ("Ces tests manquent de données pour trancher : rien ne prouve encore qu'elle fasse mieux que les "
+                   "prévisions publiques existantes.")
+    elif t.get("réussi") == n:
+        verdict = "Ils sont réussis, sur des données déjà connues : il faudra le confirmer sur de nouvelles années."
+    else:
+        verdict = "Les résultats sont partagés : elle n'a pas encore prouvé qu'elle fait mieux que les prévisions publiques."
+    return (f"<li><strong>Sur le passé.</strong> Nous préparons aussi une meilleure mesure des embauches prévues. Nous l'avons "
+            f"testée {nb(n)} fois sur des années passées : aurait-elle annoncé les métiers qui ont ensuite recruté ? {verdict} "
+            "Le plus souvent, elle ne fait pas nettement mieux qu'une partie du calcul affiché, refaite avec les chiffres de l'époque. La question sur l'IA ne peut pas être testée ainsi : les IA qui écrivent des textes "
+            "sont trop récentes.</li>")
+
+
+def stabilite_simple() -> str:
+    """The displayed method's own stability (diagnostics RM2, « poids »: the weights drawn around their values), said plainly,
+    with WHY the level stays shown (audit round 3: parent, teacher)."""
+    st = (RD.stored() or {}).get("stabilite") or {}
+    pt = ((st.get("perturbations") or {}).get("poids") or {}).get("formations")
+    if not pt:
+        return ""
+    bouge = round(10 * (1 - pt["meme_classe"]))
+    if pt.get("reussi"):
+        return ("<li>Si l'on change un peu les parts de l'IA, des embauches et de la variété, presque toutes les formations "
+                "gardent leur niveau.</li>")
+    seuil = round(10 * ((st.get("criteres") or {}).get("meme_classe_min") or 0.9))
+    oc = (((st.get("perturbations") or {}).get("exposition_ocde") or {}).get("formations") or {}).get("meme_classe")
+    autre = (f" Avec une autre mesure de l'IA, environ {round(10 * (1 - oc))} sur 10 en changent." if oc is not None else "")
+    une, deux = pt.get("une_classe") or 0, pt.get("deux_classes") or 0
+    voisin = (f" Environ {round(10 * une / (une + deux))} fois sur 10, c'est pour un niveau voisin." if une + deux else "")
+    return (f"<li><strong>La stabilité du niveau affiché.</strong> Si l'on change un peu les parts de l'IA, des embauches et de "
+            f"la variété, environ {bouge} formations sur 10 changent de niveau.{voisin}{autre} Notre propre règle demandait que "
+            f"{seuil} sur 10 le "
+            "gardent : ce test est raté. <strong>Un seul niveau d'écart entre deux formations ne veut donc presque rien "
+            "dire.</strong></li>")
+
+
+def stabilite_courte() -> str:
+    """One plain sentence on the displayed level's stability for the top of the page (audit round 5: the figures and « ce test est
+    raté » live in « Ce que nous avons vérifié », the reader meets the idea first, with why the level stays shown)."""
+    st = (RD.stored() or {}).get("stabilite") or {}
+    pt = ((st.get("perturbations") or {}).get("poids") or {}).get("formations")
+    if not pt:
+        return ""
+    if pt.get("reussi"):
+        return "Ce niveau bouge peu quand on change un peu la façon de calculer."
+    return ("Ce niveau n'est pas précis : selon la façon de calculer, il peut changer d'un niveau, parfois de deux. Nous "
+            "l'affichons parce qu'il aide à poser des questions sur les métiers visés, pas pour décider à votre place.")
+
+
+def nouvelle_simple() -> str:
+    """The new, fuller method: said shown or not, from the stored gate (robustesse_v16)."""
+    st = V16.stored() or {}
+    porte = (st.get("classes") or {}).get("porte") or {}
+    if not porte:
+        return ""
+    if porte.get("franchie"):
+        return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, a passé ses tests. Elle part de l'emploi et des salaires observés "
+                "des diplômés de chaque formation.</li>")
+    t3 = (st.get("classes") or {}).get("t3") or {}
+    garde = (f" Il garde mieux ses niveaux que le calcul affiché, environ {round(10 * t3['meme_classe'])} formations sur 10 "
+             "quand on modifie un peu ses réglages, mais pas encore les 9 sur 10 demandés." if t3.get("meme_classe") else "")
+    return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, part de l'emploi et des salaires observés "
+            f"des diplômés de chaque formation. Il n'est pas encore affiché.{garde} Il ne sera montré que s'il tient sur des "
+            "chiffres nouveaux.</li>")
+
+
 def page() -> str:
+    """/robustesse: the method for parents and lycéens (owner, 2026-12-15), no jargon, no version history. Audit rounds 1-3
+    (parent, lycéen, teacher, statistician): one answer first, the level names as the site prints them, what « exposée » means
+    and what to do, why the level stays shown despite its failed test, where the counted jobs are, the limits a family needs;
+    the details folded, the exact weights last."""
+    wi = RJ.W_IA / (RJ.W_IA + RJ.W_DEM)
+    p1, p2 = RF.ECHELLE_PARTS
+    e1, e2, e3 = pc(p1), pc(p2 - p1), pc(1 - 2 * p2)
+    sur10, sur10b = round(10 * (1 - p2)), round(10 * (1 - p1))
+    nat = RF.W_JOBS / (RF.W_JOBS + RF.W_DIV)
+    ans = sorted(RJ.SOURCE_YEAR.values())
+    court = stabilite_courte()
+    verifs = stabilite_simple() + embauches_simple() + passe_simple() + nouvelle_simple()
+    return f"""<h1>Comment on calcule la robustesse 2035</h1>
+<p><strong>En bref.</strong> La robustesse 2035 regarde les métiers auxquels mène une formation. Elle pose deux questions :
+l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce travail ? Y aura-t-il des embauches d'ici 2035 ? Elle
+regarde aussi si ces métiers sont variés.</p>
+<p>C'est un rang, pas une mesure : le niveau est une place dans un classement national, entre toutes les formations de
+Parcoursup. Comme dans une classe, il y a toujours un bas du classement : environ {e1} des formations sont « très exposées »,
+même quand l'emploi va bien. C'est une estimation, pas une
+note sur vous, ni une chance d'admission, ni une promesse d'emploi. {court}</p>
+<h2>À retenir</h2>
+<ul>
+<li>« Plus exposée » et « Très exposée » veulent dire que les métiers de la formation posent plus de questions que ceux de la
+plupart des autres. Ce n'est pas une raison d'abandonner une formation qui vous plaît.</li>
+<li><strong>Ne choisissez jamais entre deux formations à un seul niveau d'écart.</strong></li>
+<li>« Très robuste » n'est pas non plus une promesse d'emploi.</li>
+<li>Pour une licence, le niveau suppose une poursuite en master, qui est sélectif.</li>
+<li>Le niveau ne juge ni l'établissement ni ce que deviennent ses anciens élèves : un même BTS a le même niveau dans tous les
+lycées qui le proposent. Regardez plutôt, sur la page de la formation, l'emploi de ses diplômés quand il est publié.</li>
+</ul>
+<h2>En trois phrases, pour les parents et les enseignants</h2>
+<p>La robustesse 2035 classe les formations selon leurs métiers : l'IA pourrait-elle en faire une grande partie, y aura-t-il
+des embauches, ces métiers sont-ils variés ? C'est une estimation qui peut bouger d'un cran, ni une note, ni une chance
+d'admission, ni une promesse d'emploi. Elle sert à poser des questions sur les métiers visés, pas à retirer un vœu qui plaît.</p>
+<h2>Votre vœu est « Plus exposée » ou « Très exposée » : que faire ?</h2>
+<ul>
+<li><strong>Ce que cela veut dire :</strong> l'IA pourrait faire beaucoup de tâches de ses métiers, il y aurait moins
+d'embauches, ou ses métiers se ressemblent trop (par exemple, tous dans la vente).</li>
+<li><strong>Ce que cela ne veut pas dire :</strong> cela ne veut pas dire que le métier va disparaître, ni que la formation est
+moins bonne.</li>
+<li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Est-ce ceux que vous visez ? Une
+formation proche mène-t-elle à d'autres métiers ? Les deux premières réponses sont sur la page de la formation, dans l'encadré
+« Robustesse 2035 ». Au-delà de huit métiers, l'encadré donne seulement leur nombre. Pour un BTS ou un BUT, la liste est
+alors sur la fiche Onisep du diplôme. Pour une prépa ou une école, demandez à l'établissement où vont ses anciens élèves. Pour la troisième, tapez le domaine dans la recherche du site, par exemple
+« informatique », et ouvrez d'autres formations.</li>
+<li>Si la formation vous plaît, gardez-la dans vos vœux. Vous pouvez dire : « Ce niveau me pose une question sur mes futurs
+métiers, pas sur ma formation. » Parlez-en à votre professeur principal ou à un psychologue de l'Éducation nationale, au lycée ou dans un centre d'information
+et d'orientation (CIO).</li>
+</ul>
+<h2>Un exemple</h2>
+<p>Cet exemple est inventé pour expliquer. Une formation mène à trois métiers : deux où l'IA pourrait faire beaucoup de tâches,
+un où les embauches progressent. En moyenne, ses métiers sont plus exposés que ceux de {sur10} à {sur10b} formations sur 10 :
+elle est classée « Plus exposée ». Si vous visez justement le troisième métier, ce niveau vous concerne moins.</p>
+<h2>Comment on calcule</h2>
+<ul>
+<li><strong>Pour un métier :</strong> on combine les deux questions, l'IA un peu plus que les embauches.</li>
+<li><strong>Pour une formation :</strong> on part de ses métiers, puis on regarde s'ils sont variés. On les range dans dix grands
+groupes, par exemple les techniciens, les employés de bureau, les ouvriers qualifiés ou les métiers de la vente. Si un groupe
+embauche moins, une formation qui mène à plusieurs groupes garde d'autres portes ouvertes. Des métiers nombreux mais du même
+groupe, par exemple tous ingénieurs, comptent comme peu variés.</li>
+<li><strong>Cinq niveaux :</strong> très robuste ({e1} des formations), robuste ({e2}), dans la moyenne ({e3}), plus exposée
+({e2}) et très exposée ({e1}). La page d'un métier utilise les mêmes parts, en comparant ce métier aux autres métiers.</li>
+<li><strong>Trois avenirs :</strong> l'avenir que prévoient les sources, un avenir où l'IA progresse plus vite, et un avenir où
+la France réduit vite ses émissions de gaz à effet de serre. Ce dernier ajoute des embauches dans certains métiers et en retire dans
+d'autres. Si ces
+avenirs ne donnent pas le même niveau, la page l'écrit, par exemple « entre robuste et dans la moyenne ».</li>
+</ul>
+<h2>À quel point c'est fiable</h2>
+<ul>
+<li>Le niveau rassemble des prévisions publiques que peu de familles ont le temps de lire. Nos tests montrent qu'il n'est pas
+assez stable pour départager deux formations proches. Deux niveaux d'écart ou plus sont un signal plus net : regardez alors de
+près les métiers des deux formations. Les chiffres sont dans « Ce que nous avons vérifié ».</li>
+<li>Quand la page de la formation publie l'emploi de ses diplômés, regardez-le d'abord : c'est un chiffre observé, pas une
+prévision.</li>
+<li>La confiance est dans le volet « Détail du calcul » de la formation. Elle dit si les informations sur ses métiers sont
+complètes, récentes et d'accord entre elles. Presque toutes les formations ont une confiance « haute » ou « moyenne ».
+« Réduite » signale un niveau emprunté, par exemple au cycle ingénieur de l'école pour un bachelor. La confiance ne dit pas
+que le niveau ne bougera pas.
+Si elle est trop basse, la page écrit « données insuffisantes » et ne donne aucun niveau.</li>
+<li>Pour une licence, le niveau regarde les métiers des masters de la même université. Si vous ne visez pas de master, regardez
+plutôt la liste des métiers. Pour une prépa ou une école, les métiers
+comptés arrivent souvent après d'autres études, souvent bac+5 ou plus.</li>
+<li>Ne comparez pas le niveau d'un BTS avec celui d'une licence ou d'une prépa. Une formation qui mène à des dizaines de
+métiers fait une moyenne de beaucoup de métiers : elle est rarement tout en haut ou tout en bas du classement. C'est pourquoi
+les BTS sont plus souvent « très exposés » que les prépas : cela ne vise pas les BTS.</li>
+<li>La question sur l'IA porte sur les IA qui écrivent des textes ou répondent à des questions. Les robots et les machines ne
+sont pas comptés : « très robuste » ne veut pas dire à l'abri de l'automatisation.</li>
+<li>Le classement est national : il ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
+change vite : un niveau peut bouger d'une année à l'autre.</li>
+</ul>
+<details><summary>Quels métiers pour quelle formation ?</summary>
+<ul>
+<li>BTS, BUT et la plupart des diplômes : les métiers que l'Onisep, le service public d'information sur les métiers, relie au
+diplôme. À défaut, ceux de sa fiche officielle de diplôme.</li>
+<li>Licence : on compte les métiers des masters de la même université et de la même discipline ; un master qui accueille plus
+d'étudiants compte plus. Sans master décrit, on garde les métiers de la licence.</li>
+<li>Prépa et formations sans fiche : les métiers dont les études peuvent commencer par ce type de formation. Ce lien est moins
+sûr. Un bachelor d'école d'ingénieurs prend le niveau du cycle ingénieur de son école.</li>
+<li>Sauf pour la licence, chaque métier de la liste compte autant, quel que soit le nombre de diplômés qui y vont.</li>
+</ul>
+</details>
+<details><summary>D'où viennent les chiffres ?</summary>
+<ul>
+<li>L'IA : l'Organisation internationale du travail, une agence de l'ONU, dit quelles tâches de chaque métier l'IA pourrait
+faire. Une étude d'Anthropic, une entreprise d'IA, compte aussi dans cette question. Elle lit des conversations anonymes avec
+son assistant, dans le monde entier : l'IA y aide-t-elle, ou fait-elle toute la tâche ? Comme elle vient d'une entreprise d'IA, elle est toujours
+croisée avec la mesure publique de l'Organisation internationale du travail. Rien ne vient des personnes qui utilisent ce site.</li>
+<li>Les embauches prévues : les prévisions du Cedefop, une agence de l'Union européenne, pour la France et par grands groupes
+de métiers, vont jusqu'en 2035. L'étude « Les métiers en 2030 » de l'État, plus détaillée, s'arrête en 2030.</li>
+<li>Les recrutements difficiles, relevés par France Travail : plus les employeurs peinent à recruter, plus le métier est jugé
+recherché. Un métier peut aussi peiner à recruter parce qu'il paie mal : cette source ne compte que pour {pc(RJ.W_BMO)} de la
+question sur les embauches.</li>
+<li>Sans information sur l'IA, un métier n'a pas de niveau : il ne compte pas dans la moyenne de ses formations, mais il compte
+pour leur variété. Si une source sur les embauches manque, on calcule avec les autres et la confiance baisse.</li>
+</ul>
+</details>
+<details><summary>Et le « Détail du calcul » d'une formation ?</summary>
+<p>Sur la page d'une formation, le volet « Détail du calcul » montre un score sur 100. Ce n'est pas lui qui donne le niveau. Il
+sert à comparer des formations de la même filière. Il ajoute ce qu'on sait faire et qui
+sert dans d'autres métiers et, pour une licence, l'emploi stable des diplômés de master {INS.SERVED_HORIZON} mois après.</p>
+</details>
+<details><summary>Ce que nous avons vérifié</summary>
+<p>En résumé : rien n'est encore prouvé, et nous continuons à vérifier. Il y a trois calculs : le niveau affiché, et deux
+méthodes en préparation, qui ne sont pas montrées.</p>
+<ul>
+{verifs}
+</ul>
+</details>
+<details><summary>Les poids exacts</summary>
+<ul>
+<li>Pour un métier, la question sur l'IA compte pour {pc(wi)}, celle sur les embauches pour {pc(1 - wi)}.</li>
+<li>Pour le niveau d'une formation, ses métiers comptent pour {pc(nat)} et leur variété pour {pc(1 - nat)}.</li>
+<li>Le « Détail du calcul » ajoute d'autres parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.
+L'emploi des diplômés compte pour {pc(RF.W_INS)}, pour une licence seulement. La diversité des débouchés compte pour
+{pc(RF.W_DIV)}. Les compétences transférables comptent pour {pc(RF.W_COMP)} : ce qu'on sait faire et qui sert ailleurs. Quand
+une partie manque, on calcule avec les autres.</li>
+</ul>
+</details>
+<p class="muted small">Pour en parler avec quelqu'un, voyez <a href="/#/info/aide">Se faire aider</a>. Pour les spécialistes :
+<a href="/#/info/robustesse-technique">la méthode détaillée, ses tests et ses versions</a>.</p>"""
+
+
+def technique() -> str:
+    """/robustesse-technique: the full method, every test and the model versions (the former /robustesse page)."""
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
     # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
     p1, p2 = RF.ECHELLE_PARTS
     e1, e2, e3 = pc(p1), pc(p2 - p1), pc(1 - 2 * p2)
     versions = "".join(f"<li><strong>{esc(v)}</strong> ({esc(d)}) : {esc(t)}</li>" for v, d, t in CHANGELOG)
-    return f"""<h1>Comment on calcule la robustesse 2035</h1>
+    return f"""<h1>Robustesse 2035 : la méthode détaillée</h1>
+<p class="muted small">Cette page est écrite pour les spécialistes. La <a href="/#/info/robustesse">version simple</a> explique la méthode en quelques minutes.</p>
 <p>La robustesse 2035 est une estimation du modèle de SupCompass. Elle dit si un métier, ou les métiers auxquels mène une
 formation, devraient garder de la valeur sur le marché du travail entre 2030 et 2035. Ce n'est ni une prévision pour une
 personne, ni une promesse d'emploi, ni une chance d'admission.</p>
@@ -1905,8 +2167,8 @@ publiée par l'OIT. Elle tient compte de la part des usages où l'IA aide le tra
 Economic Index).</li>
 <li>La demande d'ici 2035 compte pour {pc(RJ.W_DEM / (RJ.W_IA + RJ.W_DEM))}. Elle réunit les postes à pourvoir selon le Cedefop
 ({pc(RJ.W_CED)}), selon « Les métiers en 2030 » ({pc(RJ.W_M2030)}) et les recrutements jugés difficiles en 2026 ({pc(RJ.W_BMO)}).</li>
-<li>Trois scénarios sont calculés : IA accélérée, central, transition bas-carbone. La page montre le score du milieu, avec
-l'écart entre le moins et le plus favorable.</li>
+<li>Trois scénarios sont calculés : IA accélérée, central, transition bas-carbone. La page d'un métier montre le niveau du
+scénario central, et l'autre niveau quand un scénario en donne un différent.</li>
 </ul>
 <h2>Pour une formation</h2>
 <ul>
@@ -1921,8 +2183,8 @@ baisse.</li>
 </ul>
 <h2>Ce que la page montre en premier</h2>
 <p>Les scores sont proches les uns des autres : un ou deux points d'écart ne veulent rien dire. La page montre donc d'abord un
-niveau, jamais le score. Pour un métier, c'est un repère en trois niveaux : parmi les {lo} les plus robustes, dans la moyenne, ou
-parmi les {lo} les moins robustes des métiers estimés.</p>
+niveau, jamais le score. Pour un métier, c'est aussi un niveau parmi cinq, avec les mêmes parts, parmi les métiers estimés.
+Le repère des {lo} les plus robustes et des {lo} les moins robustes reste dans « Détail du calcul ».</p>
 <p>Pour une formation, c'est un niveau parmi cinq. Il la situe parmi les formations Parcoursup notées sur les métiers visés et
 leur diversité.</p>
 <ul>

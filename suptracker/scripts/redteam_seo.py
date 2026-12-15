@@ -208,7 +208,7 @@ def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: l
     # sprint Q4: plus the help page (Se faire aider)
     want = ({f"{base}/formation/{c}" for c in latest} | {f"{base}/metier/{m}" for m in jobs}
             | {f"{base}/{s}" for s in ("a-propos", "contact", "mentions-legales", "confidentialite", "accessibilite", "aide", "nos-chiffres",
-                                      "robustesse", "observatoire", "kit")}
+                                      "robustesse", "robustesse-technique", "observatoire", "kit")}
             | {f"{base}{p}" for p in diplomes})      # owner, 2026-12-05: /diplomes and the diploma pages (red team DP3 re-derives them)
     got = set(locs)
     ok = (root.tag == f"{ns}urlset" and len(locs) == len(got) and got == want and len(locs) <= 50000

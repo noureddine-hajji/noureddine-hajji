@@ -108,6 +108,12 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   SEPARATE cells, list order kept, never one mark, from `/api/reconnaissance` (`robustesse` key, `robustesse_formation.compact`; no
   new request). Method page `methode_robustesse.py` (`/robustesse`, a legal.SLUGS page): weights read from the constants, `CHANGELOG`
   lists every MODEL_VERSION (bump the version AND the changelog together). RF9-RF10.
+  Owner, 2026-12-15 (« accessible au plus grand nombre »): `/robustesse` = `page()`, for parents and lycéens: no jargon (RF10
+  `JARGON`, whole words), no model version, the level names as the site prints them (« Plus exposée » for a formation), every
+  figure read from the modules or stored results (weights, level shares, `stabilite_simple` from RD.stored, the hiring check, T1
+  verdicts with today's formula as their comparator, v16's T3 and gate), the one-level rule (« Ne choisissez jamais entre deux
+  formations à un seul niveau d'écart »), no promise either way. `/robustesse-technique` = `technique()`: every source, formula,
+  test and the CHANGELOG. Audited by 4 readers (parent, lycéen, teacher, statistician), rubric in the PR.
   A licence goes through its masters with >= MIN_MASTERS masters or >= MIN_MASTER_JOBS jobs (`enough_masters`; owner 2026-11-18:
   first 2 / 5, re-set the same day to 1 / 1, model 2027.4-f); otherwise its own jobs (else family), masters kept, reason said.
   Owner, 2026-11-18: the formation card shows the PUBLISHED insertion of a BTS (Inserjeunes, own establishment, each option apart)
