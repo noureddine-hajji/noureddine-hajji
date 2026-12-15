@@ -903,7 +903,8 @@ def rf10(c: Ctx):
     if f"très robuste ({pct(p1)} des formations)" not in html or f"dans la moyenne ({pct(1 - 2 * p2)})" not in html:
         bad.append("the five levels' shares are not read from the module")
     txt = " ".join(re.sub(r"<[^>]+>", " ", html).split())
-    jar = [w for w in JARGON if w.lower() in txt.lower()]
+    # whole words: « promesse » is not ROME, « soit » is not OIT; acronyms in their own case
+    jar = [w for w in JARGON if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w])", txt, 0 if w.isupper() or w[:2].isupper() else re.I)]
     if jar or RJ.MODEL_VERSION in html or F.MODEL_VERSION in html:
         bad.append(f"jargon or a version number on the simple page: {jar[:4]}")
     # the displayed level reads the outlets and their variety only (robustesse_formation.with_echelle: « nationaux »): the page
@@ -1233,9 +1234,10 @@ SOURCE_MUTANTS = [
     ("methode", "the level said to use every element", "<li><strong>Pour une formation :</strong> on part de ses métiers,",
      "<li><strong>Pour une formation :</strong> on part de l'emploi des diplômés et de ses métiers,", "RF10"),
     ("methode", "level shares typed", "très robuste ({e1} des formations)", "très robuste (5 % des formations)", "RF10"),
-    ("methode", "a weight typed on the page", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "<li>Les métiers visés comptent pour 50 %.", "RF10"),
-    ("methode", "a prose sentence over 30 words (tables aside)", "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}.",
-     "<li>Les métiers visés comptent pour {pc(RF.W_JOBS)}" + " et encore" * 15 + ".", "RF10"),
+    ("methode", "a weight typed on the page", "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "parties. Les métiers visés comptent pour 50 %.", "RF10"),
+    ("methode", "a prose sentence over 30 words (tables aside)", "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.",
+     "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}" + " et encore" * 15 + ".", "RF10"),
+    ("methode", "the one-level rule dropped", "Ne choisissez jamais entre deux formations à un seul", "Comparez deux formations à un seul", "RF10"),
     ("js", "score in the lead", "${succ}${lvl}${list}${robInsPublie", "${succ}${score}${lvl}${list}${robInsPublie", "RF5"),
     ("js", "filière unescaped", "` (${esc(q.filiere.replace(\"_\", \" \"))})`", "` (${q.filiere})`", "RF5"),
     ("js", "fiche link not checked", '/^RNCP\\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null', '(rn.fiche || "").slice(4) || null', "RF5"),

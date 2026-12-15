@@ -2094,8 +2094,8 @@ sert dans d'autres métiers et, pour une licence, l'emploi stable des diplômés
 <ul>
 <li>Pour un métier, la question sur l'IA compte pour {pc(wi)}, celle sur les embauches pour {pc(1 - wi)}.</li>
 <li>Pour le niveau d'une formation, ses métiers comptent pour {pc(nat)} et leur variété pour {pc(1 - nat)}.</li>
-<li>Dans le « Détail du calcul » : les métiers visés comptent pour {pc(RF.W_JOBS)}.
-L'emploi des diplômés, pour une licence seulement, compte pour {pc(RF.W_INS)}. La diversité des débouchés compte pour
+<li>Le « Détail du calcul » ajoute d'autres parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.
+L'emploi des diplômés compte pour {pc(RF.W_INS)}, pour une licence seulement. La diversité des débouchés compte pour
 {pc(RF.W_DIV)}. Les compétences transférables comptent pour {pc(RF.W_COMP)} : ce qu'on sait faire et qui sert ailleurs. Quand
 une partie manque, on calcule avec les autres.</li>
 </ul>
