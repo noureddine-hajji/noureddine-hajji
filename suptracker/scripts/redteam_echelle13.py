@@ -89,7 +89,9 @@ def ek1(c: Ctx):
         return False, "the method page does not print version 13 after version 12"
     bad = []
     for p in (ROOT / "suptracker").rglob("*.py"):
-        if p.name in ("robustesse_echelle13.py", "robustesse_echelle14.py", "methode_robustesse.py", "build.py"):
+        # observee.py (pre-registration v49, owner 2026-12-15): refits version 13's level-C model on the licences' leavers, ONCE, by a
+        # script; the page reads only the frozen file
+        if p.name in ("robustesse_echelle13.py", "robustesse_echelle14.py", "methode_robustesse.py", "build.py", "observee.py"):
             continue
         t = p.read_text()
         if "robustesse_echelle13" in t or "r13_echelle" in t or "r13_detail" in t:

@@ -23,5 +23,5 @@ requirements-pipeline.txt
 **/docs/robustesse/t4-v16-previsions-*.json
 **/docs/robustesse/t4-v20-previsions-*.json
 **/data/francetravail/
-# 2026-12-15: the README is documentation, never read by the site (0.7 MB of the 225 MB function)
-**/README.md
+README.md
+**/docs/robustesse/observee-stabilite-code-fautif.json

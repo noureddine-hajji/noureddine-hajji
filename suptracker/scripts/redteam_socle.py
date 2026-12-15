@@ -173,8 +173,9 @@ def sk1(c: Ctx):
         # robustesse_v16.py (pre-registrations v16-v18) reads the socle's links in shadow too, method page only (redteam_v16 VK1)
         # robustesse_demande_offre.py (pre-registrations v28-v30) reads the socle's cells for the continuation share (v29 section 3),
         # in shadow too: a frozen file the method page prints, no route, no student page (redteam_demande_offre DO9)
+        # observee.py (pre-registration v48, owner 2026-12-15) serves the « version observée » on the formation page: the ONE student-facing reader
         if p.name in ("robustesse_socle.py", "methode_robustesse.py", "build.py", "robustesse_echelle.py", "robustesse_echelle14.py",
-                      "robustesse_t4.py", "robustesse_v16.py", "robustesse_demande_offre.py"):
+                      "robustesse_t4.py", "robustesse_v16.py", "robustesse_demande_offre.py", "observee.py"):
             continue
         t = p.read_text()
         if "robustesse_socle" in t or "r11_socle" in t or "r11_detail" in t:
@@ -273,7 +274,7 @@ def sk4(c: Ctx):
     want = round((100 * eL + 50 * em) / 150, 4)
     if L.get("e1") != want:
         bad.append(f"licence E1 {L.get('e1')} vs {want}")
-    if L.get("h") != 18 or not L.get("horizons_meles") or L.get("n_masters") != 2:
+    if L.get("h") != 18 or not L.get("horizons_meles") or L.get("n_masters") != 2 or L.get("h_masters") != 18 or L.get("h_licence") != 30:
         bad.append(f"horizon / masters: {L.get('h')} {L.get('horizons_meles')} {L.get('n_masters')}")
     w2 = world(S)
     w2["ins"] = [r for r in w2["ins"] if r["type"] != "Master LMD"]

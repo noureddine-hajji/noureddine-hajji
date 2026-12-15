@@ -83,6 +83,8 @@ def bn1(c: Ctx):
             bad.append((n, "no such red team"))
             continue
         src = f.read_text()
+        if not re.search(r"^def run\(", src, re.M):
+            bad.append((n, "no run() for browser_nightly.call_run"))
         if len(set(ids)) != len(ids) or not ids:
             bad.append((n, "a check listed twice or none"))
         for i in ids:
