@@ -1102,6 +1102,84 @@ def sl21(c: Ctx):
     return not bad, "; ".join(bad) or "the v47 block follows the stored bridge in every case"
 
 
+@check("SL22 v47 weights frozen at adoption (Codex): digest enforced, the bridge reads them, they give the published adoption")
+def sl22(c: Ctx):
+    import tempfile
+    import numpy as np
+    D, bad = c.D, []
+    tmp = Path(tempfile.mkdtemp()) / "poids.json"
+    tmp.write_text('{"souscodes": ["A"], "x": [1.0]}')
+    keep = D.EMPREINTE_POIDS_V47
+    try:
+        D.EMPREINTE_POIDS_V47 = "00" * 32
+        try:
+            D.poids_v47_geles(tmp)
+            bad.append("weights without the frozen digest are read")
+        except ValueError:
+            pass
+    finally:
+        D.EMPREINTE_POIDS_V47 = keep
+    if D.poids_v47_geles(Path(tempfile.mkdtemp()) / "absent.json") is not None:
+        bad.append("absent weights are not None")
+    class Stop(Exception):
+        pass
+    saved = (D.poids_v47_geles, D.poids_souscodes_v47, D.pont_emploi)
+    seen = []
+    try:
+        def refit(*a, **k):
+            seen.append("refit")
+            return ["S"], np.array([2.0])
+
+        def stop(b, sous, x, *a, **k):
+            seen.append((list(sous), list(x)))
+            raise Stop
+        D.poids_souscodes_v47, D.pont_emploi = refit, stop
+        for gel, want in (((["S"], np.array([1.0])), (["S"], [1.0])), (None, "refit")):
+            seen.clear()
+            D.poids_v47_geles = lambda path=None, g=gel: g
+            try:
+                D.emploi_familles([{"code": "A", "membres": ["A"]}], pont="v47")
+            except Stop:
+                pass
+            if want == "refit" and seen[:1] != ["refit"]:
+                bad.append("without frozen weights the bridge does not refit")
+            if want != "refit" and (not seen or seen[0] != want):
+                bad.append("the v47 bridge does not read the frozen weights first")
+    finally:
+        D.poids_v47_geles, D.poids_souscodes_v47, D.pont_emploi = saved
+    if D.POIDS_V47.exists():
+        g = D.poids_v47_geles()
+        d = json.loads(D.POIDS_V47.read_text())
+        if d.get("pont_v47") != D.EMPREINTE_PONT_V47:
+            bad.append("the weights are not tied to the published bridge")
+        if not g or len(g[0]) != len(g[1]) or not np.all(g[1] > 0):
+            bad.append("weights missing or not all positive")
+        if c.real:
+            import duckdb
+            from suptracker import config
+            if Path(config.DB_PATH).exists():
+                con = duckdb.connect(str(config.DB_PATH), read_only=True)
+                fams = D.familles(con)
+                pub = {k: e for k, e in con.execute("SELECT fap87, emploi_2019 FROM core.m2030_famille").fetchall()}
+                orig = D.poids_souscodes_v47
+                try:
+                    def refuse(*a, **k):
+                        raise AssertionError("refit")
+                    D.poids_souscodes_v47 = refuse
+                    try:
+                        emp = D.emploi_familles(fams, pont="v47")
+                    except AssertionError:
+                        emp = None
+                        bad.append("the v47 bridge refits instead of reading the frozen weights")
+                finally:
+                    D.poids_souscodes_v47 = orig
+                if emp is not None:
+                    a = json.loads(json.dumps(D.adoption_v47(fams, emp, pub), default=float))
+                    if not same(a, D.stored_pont_v47()["adoption"]):
+                        bad.append("the frozen weights do not give the published adoption")
+    return not bad, "; ".join(bad) or "frozen weights read first, digest enforced, published adoption reproduced"
+
+
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("do", "window of two years", "LISSAGE = 3 ", "LISSAGE = 2 ", {"SL1", "SL2"}),
     ("do", "centred window", "out[:, j] = E[:, j - fenetre + 1:j + 1].mean(axis=1)",
@@ -1141,6 +1219,9 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "v44 v39 column shows v44", '<td data-label="Version 39">{pct(pr["version_39"][a])}</td>',
      '<td data-label="Version 39">{pct(ob["parts"][a])}</td>', {"SL8"}),
     ("m", "v44 block not on the page", "    out += stock_m2022_html()\n", "", {"SL8"}),
+    ("do", "v47 frozen weights ignored", "        gel = poids_v47_geles()\n", "        gel = None\n", {"SL22"}),
+    ("do", "v47 weights digest not checked", 'if EMPREINTE_POIDS_V47 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_POIDS_V47:',
+     'if False:', {"SL22"}),
     ("m", "v47 block not on the page", "    out += pont_v47_html()\n", "", {"SL21"}),
     ("m", "v47 columns swapped", 'for nom, x in (("Ancien calcul (version 28)", v), ("Nouveau calcul (version 47)", a)))',
      'for nom, x in (("Ancien calcul (version 28)", a), ("Nouveau calcul (version 47)", v)))', {"SL21"}),

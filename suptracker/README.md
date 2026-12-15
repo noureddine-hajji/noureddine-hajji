@@ -5008,7 +5008,9 @@ by `scripts/pont_v47_calcul.py` (which first finds v46's published reading again
 (`EMPREINTE_PONT_V47`): **adopted**, median gap 9.3 % (v28 13.5 %), no family under half (v28: 8), 57 % within 10 % (v28: 43 %).
 v46's combined stock redone once on it: score 0.059 against 0.065 for the trend, A1/A2/D1 met, **D2 not** (slope −0.38 point a
 year, interval −0.74 to −0.01): module 3.4 stays not accepted; exploratory. The confirmatory runs read the adopted bridge
-(`pont_adopte()`). T1-p keeps its own weights. Method page `pont_v47_html`; red team SL18-SL21.
+(`pont_adopte()`) with the sub-code weights frozen at adoption (`docs/robustesse/pont-v47-poids.json`, written once by
+`scripts/pont_v47_poids.py` after checking they give the published adoption, `EMPREINTE_POIDS_V47`; Codex), never a refit on a
+revised Dares history. T1-p keeps its own weights. Method page `pont_v47_html`; red team SL18-SL22.
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

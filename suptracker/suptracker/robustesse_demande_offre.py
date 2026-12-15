@@ -147,6 +147,8 @@ EMPREINTE_PONT_V47 = "30fbabcd426ff28e09833cd2cfc35d663f8c1364f129767a85016bd3cb
 V47_PLANCHER = 0.5                              # v47 3: no family under half of its published 2019 employment
 V47_MEDIANE_MAX = 0.135                         # v47 3: median relative gap to the published 2019 employment, v28's value
 V47_ANNEE_CONTROLE = 2019                       # v47 3: « Les métiers en 2030 » publishes emploi_2019
+POIDS_V47 = ROOT / "docs" / "robustesse" / "pont-v47-poids.json"   # v47 5: the sub-code weights frozen at adoption (Codex)
+EMPREINTE_POIDS_V47 = None                     # v47 5: set in its own commit once written
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
@@ -289,7 +291,8 @@ def emploi_familles(fams: list[dict], annee_max: int = ANNEE_BASE, pont: str = "
     for y, c, _l, v in rows:
         emp[c][y] = v
     if pont == "v47":
-        sous, x = poids_souscodes_v47(emp, fams, T.metiers2022())
+        gel = poids_v47_geles()
+        sous, x = gel if gel else poids_souscodes_v47(emp, fams, T.metiers2022())
     elif pont == "v28":
         sous, x = P.poids_souscodes(emp)
     else:
@@ -1496,6 +1499,19 @@ def stored_pont_v47(path: Path | None = None) -> dict | None:
     if EMPREINTE_PONT_V47 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_PONT_V47:
         raise ValueError("pont corrigé, version 47 : le fichier publié n'a pas l'empreinte gelée")
     return json.loads(body)
+
+
+def poids_v47_geles(path: Path | None = None) -> tuple[list[str], np.ndarray] | None:
+    """v47 5: the sub-code weights frozen at adoption (Codex), which the confirmatory runs read instead of a refit on a revised
+    Dares history. None when not yet frozen; a file whose digest is not `EMPREINTE_POIDS_V47` raises."""
+    p = path or POIDS_V47
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_POIDS_V47 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_POIDS_V47:
+        raise ValueError("pont corrigé, version 47 : les poids publiés n'ont pas l'empreinte gelée")
+    d = json.loads(body)
+    return list(d["souscodes"]), np.array(d["x"], dtype=float)
 
 
 def pont_adopte() -> str:
