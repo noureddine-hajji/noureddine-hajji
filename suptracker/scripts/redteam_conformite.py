@@ -449,8 +449,11 @@ def qc9(c: Ctx):
     with client(c.db) as (cl, _):
         for p in ("/", *(f"/{s}" for s in LG.SLUGS)):
             page = cl.get(p).text
-            if not all(f'href="/{s}"' in page for s in LG.SLUGS) or "<!--legal-->" in page:
+            # owner 2026-12-15: the technical robustesse page is for specialists; it is reached from /robustesse, not the footer
+            if not all(f'href="/{s}"' in page for s in LG.SLUGS if s != "robustesse-technique") or "<!--legal-->" in page:
                 bad.append(("footer", p))
+            if p == "/robustesse" and 'href="/robustesse-technique"' not in page and "#/info/robustesse-technique" not in page:
+                bad.append(("technical page not linked from /robustesse", p))
             if p != "/" and page.count("<h1") != 1:
                 bad.append(("one h1", p))
     pr = fn_src(c.js, "pathRoute")
