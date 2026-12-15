@@ -139,7 +139,7 @@ V45_D1 = 0.05                                   # v45 4: |weighted median signed
 V45_D2 = 0.01                                   # v45 4: |slope| of the yearly weighted medians, per year
 V45_NIVEAU = (0.05, 0.95)                       # v45 3: a 90 % interval = the 5 % and 95 % quantiles of the draws
 STOCK_V46 = ROOT / "docs" / "robustesse" / "stock-v46.json"
-EMPREINTE_STOCK_V46 = None                      # v46 2.7: set in its own commit once the reading is computed
+EMPREINTE_STOCK_V46 = "a25d65c7d549d1840898ef5bdab5753bf97beee194f5f5936d7e9c8a01f320e7"  # v46 2.7: set in its own commit once the reading is computed
 STOCK_V46_CONF = ROOT / "docs" / "robustesse" / "stock-v46-confirmatoire.json"
 V46_POIDS = 0.5                                 # v46 2.2: equal weights, in logarithm, of v39's reconstitution and the trend
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
