@@ -61,6 +61,9 @@ DOCS = T.ROOT / "docs" / "robustesse"
 EDM_B = DOCS / "edm-t1r-b.json"
 RESULTAT_B = DOCS / "t1r-b-resultat.json"
 PREVISIONS_C = DOCS / "t1r-c-previsions-2024.json"
+# The forecasts file (4.4 MB) is left out of the Vercel function (.vercelignore, v50: the bundle limit); the method page prints
+# its frozen digest and this summary, which the red team TR checks against the file wherever the file is present
+PREVISIONS_C_RESUME = {"concurrents": ["tendance", "metiers2030", "reference", "poids_egaux"], "familles": 86}
 EDM_C = DOCS / "edm-t1r-c.json"
 
 

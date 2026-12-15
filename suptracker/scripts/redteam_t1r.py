@@ -551,11 +551,19 @@ def tr11(c: Ctx):
            "repetitions": 1000, "graine": 2027, "puissance_visee": 0.8}
     lot = {"concurrents": {k: {"gain": 0.1, "gain_p5": -0.01, "rangs_ok": True} for k in M.T1R_NOMS}, "regle": False,
            "couverture_50": {"part": 0.5}, "couverture_80": {"part": 0.8}, "calage_ok": True}
+    from suptracker import robustesse_t1r as T1R
+    old_dg = T1R.EMPREINTE_PREVISIONS_C
     try:
         M._t1p_json = lambda nom: None
+        T1R.EMPREINTE_PREVISIONS_C = None
         h = M.t1r_html()
         if "en cours de calcul" not in h or "pas encore gelées" not in h:
             bad.append("missing files are not said")
+        # the forecasts file is not shipped (bundle size): its frozen digest and summary are printed instead
+        T1R.EMPREINTE_PREVISIONS_C = old_dg
+        h = M.t1r_html()
+        if old_dg and (old_dg not in h or f"{T1R.PREVISIONS_C_RESUME['familles']} familles" not in h):
+            bad.append("without the file, the frozen digest and summary are not printed")
         M._t1p_json = lambda nom: edm if nom == "edm-t1r-b.json" else (
             {"verdict": "réussi", "reunies": lot} if nom == "t1r-b-resultat.json" else None)
         try:
@@ -570,6 +578,13 @@ def tr11(c: Ctx):
             bad.append("the published effect and verdict are not followed")
     finally:
         M._t1p_json = old
+        T1R.EMPREINTE_PREVISIONS_C = old_dg
+    if R_PREV_FILE.exists():
+        d = json.loads(R_PREV_FILE.read_text())
+        if hashlib.sha256(R_PREV_FILE.read_bytes()).hexdigest() != T1R.EMPREINTE_PREVISIONS_C:
+            bad.append("the forecasts file differs from its frozen digest")
+        if {"concurrents": d["concurrents"], "familles": len(d["familles"])} != T1R.PREVISIONS_C_RESUME:
+            bad.append("the printed summary differs from the forecasts file")
     if c.real and R_PREV_FILE.exists():
         h = M.t1r_html()
         if hashlib.sha256(R_PREV_FILE.read_bytes()).hexdigest() not in h:

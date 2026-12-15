@@ -1501,18 +1501,28 @@ succès est {"remplie" if ru["regle"] else "manquée"}.</p>
 <details class="more-card"><summary>Chaque origine, et les origines sans 2020</summary>
 <p>Ces calculs sont publiés à part, sans verdict. Les fenêtres des origines 2016, 2017 et 2020 touchent l'année 2020 (Covid).</p>
 {"".join(f"<h5>{esc(t)}</h5>{_t1r_table(r[k], ordre)}" for k, t in T1R_LOTS if k in r)}</details>"""
+    from . import robustesse_t1r as T1R
     f = T1P_DIR / "t1r-c-previsions-2024.json"
     c = _t1p_json("t1r-c-previsions-2024.json")
+    dg_c = None
+    if c:
+        import hashlib
+        dg_c = hashlib.sha256(f.read_bytes()).hexdigest()
+        if T1R.EMPREINTE_PREVISIONS_C and dg_c != T1R.EMPREINTE_PREVISIONS_C:
+            raise ValueError("test C: the forecasts file differs from its frozen digest")
+    elif T1R.EMPREINTE_PREVISIONS_C:
+        # the file is not shipped with the site (bundle size): its frozen digest and summary are printed instead
+        c = {"concurrents": T1R.PREVISIONS_C_RESUME["concurrents"], "familles": [None] * T1R.PREVISIONS_C_RESUME["familles"]}
+        dg_c = T1R.EMPREINTE_PREVISIONS_C
     if not c:
         out += "<p>Les prévisions du test C ne sont pas encore gelées : elles seront publiées ici avec leur empreinte.</p>"
     else:
-        import hashlib
         unknown = [k for k in c["concurrents"] if k not in T1R_NOMS_C]
         if unknown:
             raise ValueError(f"test C: competitor without a name: {unknown}")
         conc = [esc(T1R_NOMS_C[k]) for k in c["concurrents"]]
         out += f"""<p>Les prévisions du test C sont gelées dans <code class="empreinte">docs/robustesse/t1r-c-previsions-2024.json</code>
-(SHA-256 <code class="empreinte">{hashlib.sha256(f.read_bytes()).hexdigest()}</code>). Elles couvrent {nb(len(c["familles"]))} familles de
+(SHA-256 <code class="empreinte">{dg_c}</code>). Elles couvrent {nb(len(c["familles"]))} familles de
 métiers, de 2023-2024 jusqu'à 2027-2028.</p>
 <p>Elles seront comparées à l'emploi que publiera la Dares, année après année. Le résultat principal porte sur 2027-2028 ; les
 années d'avant sont des points d'étape. Les concurrents : {", ".join(conc[:-1])} et {conc[-1]}.</p>
