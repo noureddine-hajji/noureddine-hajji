@@ -147,6 +147,10 @@ def ae2(c: Ctx):
             bad.append("« BTS Saint-Etienne » lost its place")
         if S.search(k, "xyz grenoble", limit=5)["total"]:
             bad.append("« xyz grenoble » finds formations")
+        # Codex (PR 237, second review): the name retry keeps the apprenticeship option the query named
+        r = S.search(k, "lycée Saint-Louis prépa apprentissage", limit=5)
+        if not r["apprentissage"] or not any("lus comme une partie d'un nom" in n for n in r["notes"]):
+            bad.append("the name retry lost « apprentissage »")
         # Codex (PR 237): a query that never reads a place (a UAI, an option alone) still answers
         for q in ("0750654D", "internat", "apprentissage"):
             try:
@@ -309,6 +313,7 @@ def mutants(c: Ctx):
     yield "AE2", "no retry", {"search": m(c.search, "if place and not ranked and places and place.split()[0] in NAME_STARTS:",
                                          "if False:")}
     yield "AE2", "place unset before the retry", {"search": m(c.search, "    place = None    # Codex (PR 237)", "    # Codex (PR 237)")}
+    yield "AE2", "retry on the stripped query", {"search": m(c.search, "again = search(con, typed, fili=fili,", "again = search(con, q, fili=fili,")}
     yield "AE2", "saint as a place prefix", {"search": c.search.replace('"saint", ', "", 1)}
     yield "AE3", "town words kept", {"js": m(js, "!foldTxt(w).split(\" \").every((x) => gone.has(x))", "true")}
     yield "AE3", "search never moves", {"js": m(js, "kwTownMove(kw, q, lieux) : null;", "null : null;")}

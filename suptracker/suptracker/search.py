@@ -646,6 +646,7 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
         raise ValueError(f"unknown option(s): {', '.join(map(str, bad))}")
     idx = get_index(con)
     q = (q or "")[:MAX_QUERY_CHARS]
+    typed = q                         # Codex (PR 237): the name retry starts from what was typed (« apprentissage » kept)
     raw = fold(q)
     interp: list[dict] = []
     notes: list[str] = []
@@ -798,7 +799,7 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
     if place and not ranked and places and place.split()[0] in NAME_STARTS:
         # audit 8 fifth pass (« lycée Saint-Louis prépa » = 0: Saint-Louis is also a town): a place that leaves nothing is read
         # again as words of a name, and the page says so
-        again = search(con, q, fili=fili, academie=academie, selective=selective, near=near, options=options,
+        again = search(con, typed, fili=fili, academie=academie, selective=selective, near=near, options=options,
                        offset=offset, limit=limit, places=False)
         if again["total"]:
             again["notes"] = [*again["notes"], PLACE_AS_WORDS.format(place=place)]
