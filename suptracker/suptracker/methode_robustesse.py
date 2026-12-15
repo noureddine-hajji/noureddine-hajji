@@ -423,7 +423,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le stock jugé contre deux méthodes simples et sur sa dérive, la part de l'emploi publiée à côté (module 3.4)"),
                      ("46", "15 décembre 2026", "docs/robustesse/preenregistrement-v46.md",
                       "ac0ad3ea8e1e37d551a900a650c882df471434a41bc973dd9b6e64f280124865",
-                      "le test de stabilité jugé sur la lecture affichée, un stock qui combine les flux et la tendance"))
+                      "le test de stabilité jugé sur la lecture affichée, un stock qui combine les flux et la tendance"),
+                     ("47", "15 décembre 2026", "docs/robustesse/preenregistrement-v47.md",
+                      "ce1df34fc08c370ea56b26f57078a0e4af18b55da511e3a2405e3c1983abba8d",
+                      "un pont vers les familles de métiers ancré sur l'emploi publié de chaque famille"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -2222,6 +2225,44 @@ ne pouvait pas dépasser {fr(r["borne_A2_construction"])}. {conf}</p>
 <p>Part de l'emploi de {fin} dans les familles à {pct(g["tolerance_C"])} près : {pct(m["C"]["module"][fin])} pour le stock combiné.</p>"""
 
 
+def pont_v47_html() -> str:
+    """v47: the employment bridge anchored on « Les métiers en 2022 », its adoption against « Les métiers en 2030 », v46 redone."""
+    r = DO.stored_pont_v47()
+    if not r:
+        return ""
+    a, v = r["adoption"], r["adoption_v28"]
+    sous = lambda x: f'{len(x["sous_plancher"])} famille{"s" if len(x["sous_plancher"]) > 1 else ""}' if x["sous_plancher"] else "aucune"
+    lignes = "".join(
+        f'<tr><th scope="row" data-label="Calcul">{nom}</th><td data-label="Écart médian">{pct1(x["mediane"]).lstrip("+")}</td>'
+        f'<td data-label="À 10 % près">{pct(x["part_10"])}</td><td data-label="Sous la moitié">{esc(sous(x))}</td></tr>'
+        for nom, x in (("Ancien calcul (version 28)", v), ("Nouveau calcul (version 47)", a)))
+    adopte = a["adopte"]
+    out = f"""<p>Le pré-enregistrement 47 corrige le passage de l'emploi de la Dares aux 81 familles. Le calcul retrouve aussi l'emploi
+de chaque famille publié dans « Les métiers en 2022 ».</p>
+<p>Il est jugé sur l'emploi de {a["annee"]} publié dans « Les métiers en 2030 », que le calcul n'utilise pas.</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Calcul</th><th scope="col">Écart médian</th>
+<th scope="col">À 10 % près</th><th scope="col">Sous la moitié</th></tr></thead><tbody>{lignes}</tbody></table></div>
+<p><strong>{"Adopté" if adopte else "Non adopté"} :</strong> {"le nouveau calcul remplace l'ancien pour le stock."
+            if adopte else "l'ancien calcul reste en place."}</p>"""
+    err = DO.stored_pont_v47_erreur()
+    if err and r.get("premier_calcul"):
+        out += f"""<p>Un premier calcul avait pris par erreur l'emploi prévu pour 2022 au lieu de celui de 2010-2012. Il donnait
+un écart médian de {pct1(err["adoption"]["mediane"]).lstrip("+")}. Il a été refait une fois, comme le texte le demande.</p>"""
+    l = r.get("lecture_v46")
+    if adopte and l:
+        m, g = l["module"], l["regles"]
+        rates = [c for c, ok in m["regles"].items() if not ok]
+        iv = m["intervalles"]["pente"]
+        verdict = ("Réussi : le module de l'offre est accepté, à titre exploratoire." if l["reussi"]
+                   else f"Raté ({', '.join(rates)}) : le module de l'offre reste non accepté.")
+        out += f"""<p>Le stock combiné du pré-enregistrement 46 est relu une fois sur ce calcul. Son erreur moyenne vaut
+{fr(m["scores"]["module"], 3)}, contre {fr(m["scores"]["T"], 3)} pour la tendance seule.</p>
+<p>La dérive vaut {fr(100 * m["pente"])} point par an, entre {fr(100 * iv[0])} et {fr(100 * iv[1])} à 90 %. La règle demande
+au plus {fr(100 * g["D2"], 0)} point, zéro compris.</p>
+<p><strong>{verdict}</strong> Cette lecture reste exploratoire.</p>"""
+    return out
+
+
 def pct1(x: float) -> str:
     """A signed share with one decimal (v45's median errors)."""
     return f"{100 * x:+.1f} %".replace(".", ",").replace("-", "\u2212")
@@ -2284,6 +2325,7 @@ pré-enregistrement 39 : cette comparaison est exploratoire.</p>"""
     out += stock_m2022_html()
     out += stock_criteres_html()
     out += stock_v46_html()
+    out += pont_v47_html()
     if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33", "34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF.exists():
         out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige

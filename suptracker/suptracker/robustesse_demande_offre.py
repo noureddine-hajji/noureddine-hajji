@@ -142,6 +142,15 @@ STOCK_V46 = ROOT / "docs" / "robustesse" / "stock-v46.json"
 EMPREINTE_STOCK_V46 = "a25d65c7d549d1840898ef5bdab5753bf97beee194f5f5936d7e9c8a01f320e7"  # v46 2.7: set in its own commit once the reading is computed
 STOCK_V46_CONF = ROOT / "docs" / "robustesse" / "stock-v46-confirmatoire.json"
 V46_POIDS = 0.5                                 # v46 2.2: equal weights, in logarithm, of v39's reconstitution and the trend
+PONT_V47 = ROOT / "docs" / "robustesse" / "pont-v47.json"     # v47 6: the corrected bridge, its adoption and v46's reading on it
+PONT_V47_ERREUR = ROOT / "docs" / "robustesse" / "pont-v47-erreur.json"   # v47 first run, anchored on the 2022 projection by mistake
+EMPREINTE_PONT_V47_ERREUR = "30fbabcd426ff28e09833cd2cfc35d663f8c1364f129767a85016bd3cbab0a00"
+EMPREINTE_PONT_V47 = "ad394be8a38204da6a11aa2413bc24ddfa929e57070356fb79099228ea153df0"                      # v47 6: set in its own commit once computed
+V47_PLANCHER = 0.5                              # v47 3: no family under half of its published 2019 employment
+V47_MEDIANE_MAX = 0.135                         # v47 3: median relative gap to the published 2019 employment, v28's value
+V47_ANNEE_CONTROLE = 2019                       # v47 3: « Les métiers en 2030 » publishes emploi_2019
+POIDS_V47 = ROOT / "docs" / "robustesse" / "pont-v47-poids.json"   # v47 5: the sub-code weights frozen at adoption (Codex)
+EMPREINTE_POIDS_V47 = "52057ab67c84f09a623ec1ba7eefbd786934803b7ba43d6b9d0d80846eb8147d"                    # v47 5: set in its own commit once written
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
@@ -218,15 +227,79 @@ def derniere_annee_dares(path=None) -> int:
     return max(r[0] for r in T.portraits(annee_max=2100, path=path))
 
 
-def emploi_familles(fams: list[dict], annee_max: int = ANNEE_BASE) -> dict:
-    """v28 section 2: the Dares employment 2004..annee_max on the 81 families. Stops when the bridge loses the total."""
+def tableau_b_familles(fams: list[dict], tableau_b: list[dict]) -> dict:
+    """v47 2: each family's employment in « Les métiers en 2022 » Tableau B at its 2010-2012 base (thousands x 1,000): the sum of
+    the rows of its members, a merged row (« D0Z-D3Z ») counted once. Tableau B prints employment IN 2022 (the central projection),
+    so the base is `emploi_2022 - creations_central`, as v44 reads it (Codex). A family with a member no row covers raises."""
+    rows = [r for r in tableau_b if r.get("niveau") == "famille"]
+    out = {}
+    for f in fams:
+        used = []
+        for m in f["membres"]:
+            r = next((r for r in rows if r["code"] == m or m in r["code"].split("-")), None)
+            if r is None:
+                raise DonneeManquante(f"tableau B : aucune ligne pour {m}")
+            if r["code"] not in [u["code"] for u in used]:
+                used.append(r)
+        out[f["code"]] = 1000.0 * sum(float(r["emploi_2022"]) - float(r["creations_central"]) for r in used)
+    return out
+
+
+def poids_souscodes_v47(emp: dict, fams: list[dict], tableau_b: list[dict]) -> tuple[list[str], np.ndarray]:
+    """v47 2: x(s) per FAP-2009 sub-code by multiplicative NNLS on two stacked blocks, each row divided by its target: block A
+    = v5's rows (FAP-2021 228-post employment, mean of 2014 and 2015); block B = for each family r, the sum of its sub-codes =
+    kappa x Tableau B employment, kappa = block A's total / the families' total. Same iterations and uniform start as v5."""
+    from . import robustesse_t1 as T
+    from . import robustesse_t1p as P
+    b = T.bascule(sheet="FAP2009_FAP228")
+    src = sorted({a for a, _, _ in b})
+    tg = sorted({t for _, t, _ in b})
+    si, ti = {s: i for i, s in enumerate(src)}, {t: i for i, t in enumerate(tg)}
+    A = np.zeros((len(tg), len(src)))
+    for a, t, p in b:
+        A[ti[t], si[a]] += p
+    y = np.array([(emp[t][2014] + emp[t][2015]) / 2 if 2014 in emp.get(t, {}) and 2015 in emp.get(t, {}) else np.nan
+                  for t in tg])
+    ok = ~np.isnan(y)
+    Ao, yo = A[ok], y[ok]
+    m = tableau_b_familles(fams, tableau_b)
+    kappa = yo.sum() / sum(m.values())
+    membres = membre_de(fams)
+    B = np.zeros((len(fams), len(src)))
+    for s, i in si.items():
+        f = famille_de(s, membres)
+        if f is not None:
+            B[[g["code"] for g in fams].index(f), i] = 1.0
+    yb = np.array([kappa * m[g["code"]] for g in fams])
+    return src, nnls_relatif(Ao, yo, B, yb, P.NNLS_ITER)
+
+
+def nnls_relatif(A: np.ndarray, y: np.ndarray, B: np.ndarray, yb: np.ndarray, iters: int) -> np.ndarray:
+    """v47 2: multiplicative NNLS on the stacked rows [A / y ; B / yb] against ones (relative errors), uniform start y.sum() / n."""
+    M = np.vstack([A / y[:, None], B / yb[:, None]])
+    x = np.full(A.shape[1], y.sum() / A.shape[1])
+    aty = M.T @ np.ones(M.shape[0])
+    for _ in range(iters):
+        x *= aty / np.maximum(M.T @ (M @ x), 1e-12)
+    return x
+
+
+def emploi_familles(fams: list[dict], annee_max: int = ANNEE_BASE, pont: str = "v28") -> dict:
+    """v28 section 2: the Dares employment 2004..annee_max on the 81 families. Stops when the bridge loses the total.
+    `pont` = « v47 » takes v47's sub-code weights (anchored on Tableau B), « v28 » v5's."""
     from . import robustesse_t1 as T
     from . import robustesse_t1p as P
     rows = T.portraits(annee_max=annee_max)
     emp = collections.defaultdict(dict)
     for y, c, _l, v in rows:
         emp[c][y] = v
-    sous, x = P.poids_souscodes(emp)
+    if pont == "v47":
+        gel = poids_v47_geles()
+        sous, x = gel if gel else poids_souscodes_v47(emp, fams, T.metiers2022())
+    elif pont == "v28":
+        sous, x = P.poids_souscodes(emp)
+    else:
+        raise ValueError(f"pont inconnu : {pont!r}")
     codes = [f["code"] for f in fams]
     js, part, hors, ecartes = pont_emploi(T.bascule(), sous, x, codes, membre_de(fams))
     annees = tuple(range(2004, annee_max + 1))
@@ -1402,6 +1475,63 @@ def confirmatoire_v46(fams: list[dict], emp: dict, annees=STOCK_ANNEES, graine: 
     regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}
     return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),
             "graine": graine, "tirages": tirages}
+
+
+def adoption_v47(fams: list[dict], emp: dict, publie_2019: dict) -> dict:
+    """v47 3: the bridge's 2019 employment per family against « Les métiers en 2030 » (thousands): adopted when no family is
+    under V47_PLANCHER of it and the median relative gap is at most V47_MEDIANE_MAX; the share within 10 % published beside."""
+    ys = list(emp["annees"])
+    i = ys.index(V47_ANNEE_CONTROLE)
+    pont = {f["code"]: float(emp["emploi"][k][i]) for k, f in enumerate(fams)}
+    ref = {c: 1000.0 * float(publie_2019[c]) for c in pont}
+    ecart = {c: abs(pont[c] - ref[c]) / ref[c] for c in pont}
+    ratio = {c: pont[c] / ref[c] for c in pont}
+    med = float(np.median(list(ecart.values())))
+    sous = sorted(c for c in pont if ratio[c] < V47_PLANCHER)
+    return {"annee": V47_ANNEE_CONTROLE, "mediane": med, "sous_plancher": sous, "part_10": float(np.mean([e <= 0.10 for e in ecart.values()])),
+            "familles": {c: {"pont": pont[c], "publie": ref[c]} for c in sorted(pont)},
+            "adopte": (not sous) and med <= V47_MEDIANE_MAX + 1e-12}
+
+
+def stored_pont_v47(path: Path | None = None) -> dict | None:
+    """v47 6: the published bridge result; None when absent; a file whose digest is not `EMPREINTE_PONT_V47` raises."""
+    p = path or PONT_V47
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_PONT_V47 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_PONT_V47:
+        raise ValueError("pont corrigé, version 47 : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
+
+
+def poids_v47_geles(path: Path | None = None) -> tuple[list[str], np.ndarray] | None:
+    """v47 5: the sub-code weights frozen at adoption (Codex), which the confirmatory runs read instead of a refit on a revised
+    Dares history. None when not yet frozen; a file whose digest is not `EMPREINTE_POIDS_V47` raises."""
+    p = path or POIDS_V47
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_POIDS_V47 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_POIDS_V47:
+        raise ValueError("pont corrigé, version 47 : les poids publiés n'ont pas l'empreinte gelée")
+    d = json.loads(body)
+    return list(d["souscodes"]), np.array(d["x"], dtype=float)
+
+
+def stored_pont_v47_erreur() -> dict | None:
+    """The first v47 run (block B anchored on Tableau B's 2022 projection instead of its 2010-2012 base), kept as published and
+    said on the method page; never read by any judgement."""
+    if not PONT_V47_ERREUR.exists():
+        return None
+    body = PONT_V47_ERREUR.read_bytes()
+    if hashlib.sha256(body).hexdigest() != EMPREINTE_PONT_V47_ERREUR:
+        raise ValueError("pont corrigé, version 47 : le premier calcul publié n'a pas son empreinte")
+    return json.loads(body)
+
+
+def pont_adopte() -> str:
+    """v47 5: the bridge the confirmatory judgements read: « v47 » once v47's bridge is published and adopted, else « v28 »."""
+    st = stored_pont_v47()
+    return "v47" if st and st.get("adoption", {}).get("adopte") else "v28"
 
 
 def stored_stock_v46(path: Path | None = None) -> dict | None:
