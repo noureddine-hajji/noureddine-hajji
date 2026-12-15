@@ -1945,7 +1945,7 @@ def passe_simple() -> str:
         verdict = "Les résultats sont partagés : elle n'a pas encore prouvé qu'elle fait mieux que les prévisions publiques."
     return (f"<li><strong>Sur le passé.</strong> Nous préparons aussi une meilleure mesure des embauches prévues. Nous l'avons "
             f"testée {nb(n)} fois sur des années passées : aurait-elle annoncé les métiers qui ont ensuite recruté ? {verdict} "
-            "Elle ne fait pas toujours mieux qu'une partie du calcul affiché, refaite avec les chiffres de l'époque. La question sur l'IA ne peut pas être testée ainsi : les IA qui écrivent des textes "
+            "Le plus souvent, elle ne fait pas nettement mieux qu'une partie du calcul affiché, refaite avec les chiffres de l'époque. La question sur l'IA ne peut pas être testée ainsi : les IA qui écrivent des textes "
             "sont trop récentes.</li>")
 
 
@@ -2045,8 +2045,8 @@ d'embauches, ou ses métiers se ressemblent trop (par exemple, tous dans la vent
 moins bonne.</li>
 <li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Est-ce ceux que vous visez ? Une
 formation proche mène-t-elle à d'autres métiers ? Les deux premières réponses sont sur la page de la formation, dans l'encadré
-« Robustesse 2035 ». Pour un BTS ou un BUT, la liste complète est aussi sur la fiche Onisep du diplôme. Pour une prépa ou une
-école, l'encadré donne parfois seulement un nombre de métiers : demandez à l'établissement où vont ses anciens élèves. Pour la troisième, tapez le domaine dans la recherche du site, par exemple
+« Robustesse 2035 ». Au-delà de huit métiers, l'encadré donne seulement leur nombre. Pour un BTS ou un BUT, la liste est
+alors sur la fiche Onisep du diplôme. Pour une prépa ou une école, demandez à l'établissement où vont ses anciens élèves. Pour la troisième, tapez le domaine dans la recherche du site, par exemple
 « informatique », et ouvrez d'autres formations.</li>
 <li>Si la formation vous plaît, gardez-la dans vos vœux. Vous pouvez dire : « Ce niveau me pose une question sur mes futurs
 métiers, pas sur ma formation. » Parlez-en à votre professeur principal ou à un psychologue de l'Éducation nationale, au lycée ou dans un centre d'information
@@ -2066,7 +2066,7 @@ groupe, par exemple tous ingénieurs, comptent comme peu variés.</li>
 <li><strong>Cinq niveaux :</strong> très robuste ({e1} des formations), robuste ({e2}), dans la moyenne ({e3}), plus exposée
 ({e2}) et très exposée ({e1}). La page d'un métier utilise les mêmes parts, en comparant ce métier aux autres métiers.</li>
 <li><strong>Trois avenirs :</strong> l'avenir que prévoient les sources, un avenir où l'IA progresse plus vite, et un avenir où
-la lutte contre la pollution change vite l'économie. Ce dernier ajoute des embauches dans certains métiers et en retire dans
+la France réduit vite ses émissions de gaz à effet de serre. Ce dernier ajoute des embauches dans certains métiers et en retire dans
 d'autres. Si ces
 avenirs ne donnent pas le même niveau, la page l'écrit, par exemple « entre robuste et dans la moyenne ».</li>
 </ul>
@@ -2078,14 +2078,18 @@ près les métiers des deux formations. Les chiffres sont dans « Ce que nous av
 <li>Quand la page de la formation publie l'emploi de ses diplômés, regardez-le d'abord : c'est un chiffre observé, pas une
 prévision.</li>
 <li>La confiance est dans le volet « Détail du calcul » de la formation. Elle dit si les informations sur ses métiers sont
-complètes, récentes et d'accord entre elles : « haute », « moyenne » ou « réduite ». Par exemple, elle baisse quand une source manque pour plusieurs de ses métiers.
-Elle ne dit pas que le niveau ne bougera pas. Avec une confiance « réduite », regardez surtout la liste des métiers.
+complètes, récentes et d'accord entre elles. Presque toutes les formations ont une confiance « haute » ou « moyenne ».
+« Réduite » signale un niveau emprunté, par exemple au cycle ingénieur de l'école pour un bachelor. La confiance ne dit pas
+que le niveau ne bougera pas.
 Si elle est trop basse, la page écrit « données insuffisantes » et ne donne aucun niveau.</li>
 <li>Pour une licence, le niveau regarde les métiers des masters de la même université. Si vous ne visez pas de master, regardez
 plutôt la liste des métiers. Pour une prépa ou une école, les métiers
-comptés arrivent souvent après d'autres études, jusqu'à bac+5.</li>
+comptés arrivent souvent après d'autres études, souvent bac+5 ou plus.</li>
 <li>Ne comparez pas le niveau d'un BTS avec celui d'une licence ou d'une prépa. Une formation qui mène à des dizaines de
-métiers fait une moyenne de beaucoup de métiers : elle est rarement tout en haut ou tout en bas du classement.</li>
+métiers fait une moyenne de beaucoup de métiers : elle est rarement tout en haut ou tout en bas du classement. C'est pourquoi
+les BTS sont plus souvent « très exposés » que les prépas : cela ne vise pas les BTS.</li>
+<li>La question sur l'IA porte sur les IA qui écrivent des textes ou répondent à des questions. Les robots et les machines ne
+sont pas comptés : « très robuste » ne veut pas dire à l'abri de l'automatisation.</li>
 <li>Le classement est national : il ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
 change vite : un niveau peut bouger d'une année à l'autre.</li>
 </ul>
