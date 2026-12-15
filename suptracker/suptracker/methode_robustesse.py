@@ -1945,8 +1945,9 @@ def passe_simple() -> str:
         verdict = "Les résultats sont partagés : elle n'a pas encore prouvé qu'elle fait mieux que les prévisions publiques."
     return (f"<li><strong>Sur le passé.</strong> Nous préparons aussi une meilleure mesure des embauches prévues. Nous l'avons "
             f"testée {nb(n)} fois sur des années passées : aurait-elle annoncé les métiers qui ont ensuite recruté ? {verdict} "
-            "Ces tests ne portaient pas sur le niveau affiché. La question sur l'IA ne peut pas être testée ainsi : les IA qui "
-            "écrivent des textes sont trop récentes.</li>")
+            "Nous avions aussi refait le calcul affiché aujourd'hui avec les sources de l'époque : la nouvelle mesure ne fait pas "
+            "clairement mieux que lui. La question sur l'IA ne peut pas être testée ainsi : les IA qui écrivent des textes "
+            "sont trop récentes.</li>")
 
 
 def stabilite_simple() -> str:
@@ -1963,8 +1964,10 @@ def stabilite_simple() -> str:
     seuil = round(10 * ((st.get("criteres") or {}).get("meme_classe_min") or 0.9))
     oc = (((st.get("perturbations") or {}).get("exposition_ocde") or {}).get("formations") or {}).get("meme_classe")
     autre = (f" Avec une autre mesure de l'IA, environ {round(10 * (1 - oc))} sur 10 en changent." if oc is not None else "")
+    une, deux = pt.get("une_classe") or 0, pt.get("deux_classes") or 0
+    voisin = (f", environ {round(10 * une / (une + deux))} fois sur 10 pour un niveau voisin" if une + deux else "")
     return (f"<li>Si l'on change un peu la part donnée à chaque question, environ {bouge} formations sur 10 changent de "
-            f"niveau, presque toujours pour un niveau voisin.{autre} Notre propre règle demandait que {seuil} sur 10 le "
+            f"niveau{voisin}.{autre} Notre propre règle demandait que {seuil} sur 10 le "
             "gardent : ce test est raté. <strong>Un seul niveau d'écart entre deux formations ne veut donc presque rien "
             "dire.</strong></li>")
 
@@ -1978,9 +1981,12 @@ def nouvelle_simple() -> str:
     if porte.get("franchie"):
         return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, a passé ses tests. Elle part de l'emploi et des salaires observés "
                 "des diplômés de chaque formation.</li>")
+    t3 = (st.get("classes") or {}).get("t3") or {}
+    garde = (f" Il garde mieux ses niveaux que le calcul affiché, environ {round(10 * t3['meme_classe'])} formations sur 10 "
+             "quand on modifie un peu ses réglages, mais pas encore les 9 sur 10 demandés." if t3.get("meme_classe") else "")
     return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, part de l'emploi et des salaires observés "
-            "des diplômés de chaque formation. Il n'est pas encore affiché : lui aussi change trop quand on modifie un peu ses "
-            "réglages. Il ne sera montré que s'il tient sur des chiffres nouveaux.</li>")
+            f"des diplômés de chaque formation. Il n'est pas encore affiché.{garde} Il ne sera montré que s'il tient sur des "
+            "chiffres nouveaux.</li>")
 
 
 def page() -> str:
@@ -2003,13 +2009,13 @@ l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce tra
 note sur vous, ni une chance d'admission, ni une promesse d'emploi.</p>
 <h2>À retenir</h2>
 <ul>
-<li>« Plus exposée » veut dire que les métiers de la formation posent un peu plus de questions que la moyenne. Ce n'est pas une
-raison d'abandonner une formation qui vous plaît.</li>
+<li>« Plus exposée » et « Très exposée » veulent dire que les métiers de la formation posent plus de questions que ceux de la
+plupart des autres. Ce n'est pas une raison d'abandonner une formation qui vous plaît.</li>
 <li><strong>Le niveau peut bouger d'un cran selon la façon de calculer. Ne choisissez jamais entre deux formations à un seul
 niveau d'écart.</strong></li>
 <li>« Très robuste » n'est pas non plus une promesse d'emploi.</li>
-<li>Le niveau ne juge ni l'établissement ni ce que deviennent ses anciens élèves. Pour cela, regardez sur la page de la formation
-les chiffres d'emploi de ses diplômés, quand ils sont publiés.</li>
+<li>Le niveau ne juge ni l'établissement ni ce que deviennent ses anciens élèves : un même BTS a le même niveau dans tous les
+lycées qui le proposent. Regardez plutôt, sur la page de la formation, l'emploi de ses diplômés quand il est publié.</li>
 </ul>
 <h2>Votre vœu est « Plus exposée » ou « Très exposée » : que faire ?</h2>
 <ul>
@@ -2019,7 +2025,7 @@ d'embauches, ou ses métiers sont peu variés.</li>
 moins bonne. Il y a toujours environ {e1} de formations « très exposées », même quand l'emploi va bien.</li>
 <li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Est-ce ceux que vous visez ? Une
 formation proche mène-t-elle à d'autres métiers ? Les deux premières réponses sont sur la page de la formation, dans l'encadré
-« Robustesse 2035 » et la liste de ses métiers. Pour la troisième, tapez le domaine dans la recherche du site, par exemple
+« Robustesse 2035 ». Quand il donne seulement un nombre de métiers, leur liste est sur la fiche Onisep du diplôme. Pour la troisième, tapez le domaine dans la recherche du site, par exemple
 « informatique », et ouvrez d'autres formations.</li>
 <li>Si la formation vous plaît, gardez-la dans vos vœux. Vous pouvez dire : « Ce niveau me pose une question sur mes futurs
 métiers, pas sur ma formation. » Parlez-en à votre professeur principal ou à un psychologue de l'Éducation nationale.</li>
@@ -2033,7 +2039,8 @@ elle est classée « Plus exposée ». Si vous visez justement le troisième mé
 <li><strong>Pour un métier :</strong> on combine les deux questions, l'IA un peu plus que les embauches.</li>
 <li><strong>Pour une formation :</strong> on part de ses métiers, puis on regarde s'ils sont variés. On les range dans dix grands
 groupes, par exemple les techniciens, les employés de bureau, les ouvriers qualifiés ou les métiers de la vente. Si un groupe
-embauche moins, une formation qui mène à plusieurs groupes garde d'autres portes ouvertes.</li>
+embauche moins, une formation qui mène à plusieurs groupes garde d'autres portes ouvertes. Des métiers nombreux mais du même
+groupe, par exemple tous ingénieurs, comptent comme peu variés.</li>
 <li><strong>Cinq niveaux :</strong> très robuste ({e1} des formations), robuste ({e2}), dans la moyenne ({e3}), plus exposée
 ({e2}) et très exposée ({e1}). La page d'un métier utilise les mêmes parts, en comparant ce métier aux autres métiers.</li>
 <li><strong>Trois avenirs :</strong> l'avenir que prévoient les sources, un avenir où l'IA progresse plus vite, et un avenir où
@@ -2046,11 +2053,12 @@ avenirs ne donnent pas le même niveau, la page donne les deux plus éloignés, 
 {fiab}
 <li>Nous l'affichons quand même parce qu'il aide à poser des questions sur les métiers visés. Il rassemble des prévisions
 publiques que peu de familles ont le temps de lire. Lisez-le comme un ordre de grandeur, pas pour décider à votre place.</li>
-<li>À côté du niveau, la confiance (« haute », « moyenne » ou « réduite ») dit si nous avions toutes les informations sur ses
-métiers. Elle ne dit pas que le niveau ne bougera pas. Avec une confiance « réduite », regardez surtout la liste des métiers.
+<li>À côté du niveau, la confiance (« haute », « moyenne » ou « réduite ») dit si les informations sur ses métiers sont
+complètes, récentes et d'accord entre elles. Elle ne dit pas que le niveau ne bougera pas. Avec une confiance « réduite », regardez surtout la liste des métiers.
 Si elle est trop basse, la page écrit « données insuffisantes » et ne donne aucun niveau.</li>
 <li>Pour une licence, le niveau regarde les métiers des masters de la même université : il suppose une poursuite en master, qui
-est sélectif. Si vous ne visez pas de master, regardez plutôt la liste des métiers.</li>
+est sélectif. Si vous ne visez pas de master, regardez plutôt la liste des métiers. Pour une prépa ou une école, les métiers
+comptés arrivent souvent après d'autres études, jusqu'à bac+5.</li>
 <li>Le classement est national : il ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
 change vite : un niveau peut bouger d'une année à l'autre.</li>
 </ul>
@@ -2061,16 +2069,15 @@ diplôme. À défaut, ceux de sa fiche officielle de diplôme.</li>
 <li>Licence : on compte les métiers des masters de la même université et de la même discipline ; un master qui accueille plus
 d'étudiants compte plus. Sans master décrit, on garde les métiers de la licence.</li>
 <li>Prépa et formations sans fiche : les métiers dont les études commencent souvent par ce type de formation. Ce lien est moins
-sûr, et la confiance baisse.</li>
+sûr, et la confiance baisse. Un bachelor d'école d'ingénieurs prend le niveau du cycle ingénieur de son école.</li>
 <li>Sauf pour la licence, chaque métier de la liste compte autant, quel que soit le nombre de diplômés qui y vont.</li>
 </ul>
 </details>
 <details><summary>D'où viennent les chiffres ?</summary>
 <ul>
 <li>L'IA : l'Organisation internationale du travail, une agence de l'ONU, dit quelles tâches de chaque métier l'IA pourrait
-faire. On regarde aussi l'Anthropic Economic Index, publié par l'entreprise d'IA Anthropic. Il lit des conversations anonymes
-avec son assistant : les gens s'y font-ils aider, ou lui confient-ils toute la tâche ? Rien ne vient des personnes qui utilisent
-ce site.</li>
+faire. Une étude d'Anthropic, une entreprise d'IA, compte aussi dans cette question. Elle lit des conversations anonymes avec
+son assistant : l'IA y aide-t-elle, ou fait-elle toute la tâche ? Rien ne vient des personnes qui utilisent ce site.</li>
 <li>Les embauches prévues : les prévisions d'une agence de l'Union européenne, par grands groupes de métiers, vont jusqu'en
 2035. L'étude « Les métiers en 2030 » de l'État, plus détaillée, s'arrête en 2030.</li>
 <li>Les recrutements difficiles, relevés par France Travail : plus les employeurs peinent à recruter, plus le métier est jugé
