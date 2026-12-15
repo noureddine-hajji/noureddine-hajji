@@ -299,6 +299,10 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
     if e.get("niveau") == "A":
         val = c.get("e1_licence") if g == "licence" and c.get("e1_licence") is not None else e["e1"]
         emploi.update(kind="publie", valeur=round(val), promo=c.get("promo"), source=c.get("source"))
+        if g == "licence" and c.get("e1_licence") is not None:
+            # Codex, PR #236: the licence's own horizon, never the minimum pooled with its masters'; a warehouse built before
+            # h_licence existed says no month when the horizons were mixed
+            emploi["h"] = c.get("h_licence") or (None if c.get("horizons_meles") else e.get("h"))
         if g == "but" or c.get("provisoire"):
             emploi["une_seule"] = True
             emploi["provisoire"] = True
@@ -313,7 +317,7 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
             else:
                 emploi["une_seule"] = True
         if g == "licence" and c.get("e1_masters") is not None:
-            m = {"valeur": round(c["e1_masters"]), "n_masters": c.get("n_masters")}
+            m = {"valeur": round(c["e1_masters"]), "n_masters": c.get("n_masters"), "h": c.get("h_masters")}
             gm = (res or {}).get("groupes", {}).get("licence_master", {})
             pm = mine.get("master") or {}
             if not gm.get("reussi") and pm.get("prev") is not None and abs(pm["e1"] - c["e1_masters"]) < 0.01:

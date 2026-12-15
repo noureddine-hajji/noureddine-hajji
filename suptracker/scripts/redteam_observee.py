@@ -211,16 +211,24 @@ def ob5_cases(fn=None):
               "b": {"niveau": "A", "e1": 70.0, "h": 12, "confiance": "moyenne", "source": "inserjeunes"},
               "c": {"niveau": "C", "e1": 60.0, "bas": 48.6, "haut": 103.0, "confiance": "réduite"},
               "u": {"niveau": "A", "e1": 50.0, "h": 18, "confiance": "moyenne"},
-              "d": {"niveau": "D", "e1": None, "bas": 19.3, "haut": 55.9, "confiance": "faible"}}
+              "d": {"niveau": "D", "e1": None, "bas": 19.3, "haut": 55.9, "confiance": "faible"},
+              "l": {"niveau": "A", "e1": 40.0, "h": 18, "confiance": "élevée"},
+              "m": {"niveau": "A", "e1": 40.0, "h": 18, "confiance": "élevée"}}
     cells = {"a": {"e1": 45.2, "promo": "2022", "source": "insersup"}, "b": {"e1": 70.0, "source": "inserjeunes"},
-             "u": {"e1": 50.0, "promo": "2024", "provisoire": True, "source": "insersup"}}
+             "u": {"e1": 50.0, "promo": "2024", "provisoire": True, "source": "insersup"},
+             # a licence at 30 months whose masters publish at 18: the pooled h is 18, the leavers' figure is at 30 (Codex)
+             "l": {"e1": 40.0, "e1_licence": 28.0, "e1_masters": 49.0, "n_masters": 2, "h": 18, "h_licence": 30, "h_masters": 18,
+                   "horizons_meles": True, "promo": "2023", "source": "insersup"},
+             # the same, stored before h_licence existed: no month rather than the masters' one
+             "m": {"e1": 40.0, "e1_licence": 28.0, "e1_masters": 49.0, "n_masters": 2, "h": 18, "horizons_meles": True,
+                   "promo": "2023", "source": "insersup"}}
     form = {"a": {"e1": 45.2, "prev": 38.9, "g": "ecoles"}, "b": {"e1": 70.0, "prev": 58.0, "g": "bts"}}
     out = {}
     for ok in (True, False):
         res = {"groupes": {g: {"reussi": ok} for g in (*O.GROUPES, "but")}, "formations": form}
         with served(ladder, cells, res):
             out[ok] = {k: fn(FakeCon(), k, f) for k, f in (("a", "Ecole d'Ingénieur"), ("b", "BTS"), ("c", "BTS"), ("u", "BUT"),
-                                                                    ("d", "PASS"))}
+                                                                    ("d", "PASS"), ("l", "Licence"), ("m", "Licence"))}
     return out
 
 
@@ -242,6 +250,11 @@ def ob5(c):
     d = (out[True].get("d") or {}).get("emploi") or {}
     if (d.get("bas"), d.get("haut")) != (19, 56):
         bad.append(f"a range without a point must still be shown: {d}")
+    lic, old = out[True]["l"]["emploi"], out[True]["m"]["emploi"]
+    if lic.get("valeur") != 28 or lic.get("h") != 30:
+        bad.append(f"a licence's tile must carry the leavers' own horizon (30), not the pooled one: {lic}")
+    if old.get("h") is not None:
+        bad.append(f"mixed horizons with no h_licence stored must say no month: {old}")
     for ok in (True, False):
         u = out[ok]["u"]["emploi"]
         if not u.get("une_seule") or "plage" in u:
@@ -448,12 +461,19 @@ def mutants():
         "range kept for a passed group": ("for_formation", lambda con, cod, fili, titre=None: _force_range(fff(con, cod, fili, titre))),
         "range without a point dropped": ("for_formation", lambda con, cod, fili, titre=None: None if cod == "d" else fff(con, cod, fili, titre)),
         "BTS read as stable": ("for_formation", lambda con, cod, fili, titre=None: _stable(fff(con, cod, fili, titre))),
+        "licence shows the pooled horizon": ("for_formation", lambda con, cod, fili, titre=None: _pooled_h(fff(con, cod, fili, titre), cod)),
     }
 
 
 def _force_range(r):
     if r and r["emploi"].get("kind") == "publie" and "plage" not in r["emploi"]:
         r["emploi"]["plage"] = [r["emploi"]["valeur"] - 1, r["emploi"]["valeur"]]
+    return r
+
+
+def _pooled_h(r, cod):
+    if r and cod in ("l", "m"):
+        r["emploi"]["h"] = 18
     return r
 
 
