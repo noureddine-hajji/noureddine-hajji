@@ -971,11 +971,14 @@ const out = IN.cases.map(([prof, cod, f, ch]) => {
   const want = !pr || pr.kind === "aucun" || pr.taux === null || pr.taux === undefined ? "—"
     : pr.source === "voie" && (pr.taux === 0 || pr.zero) && Number.isFinite(pr.candidats) && pr.candidats > 0 ? "aucune proposition" : pct1(pr.taux);
   const kind = !pr || want === "—" || want === "aucune proposition" ? null : pr.kind === "publie" ? "publie" : "estimation";
-  return { cod: f.cod_aff_form, serie: prof.serie, spe: prof.spe1 || "", got: P && P.v, want, gk: P && P.kind || null, kind };
+  return { cod: f.cod_aff_form, serie: prof.serie, spe: prof.spe1 || "", got: P && P.v, want, gk: P && P.kind || null, kind, ps: pr && pr.source || null };
 });
 process.stdout.write(JSON.stringify(out));"""
     res = node_file(prog, {"forms": forms, "cases": cases})
-    bad = [r for r in res if r["got"] != r["want"] or (r["kind"] and r["gk"] != r["kind"])]
+    # audit 8 third pass (D1): the card's « officiel » fallback is L'essentiel's published official rate (kind publie, source officiel)
+    kind_of = lambda k: "publie" if k == "officiel" else k   # noqa: E731
+    bad = [r for r in res if r["got"] != r["want"] or (r["kind"] and kind_of(r["gk"]) != r["kind"])
+           or (r["gk"] == "officiel") != (r.get("ps") == "officiel" and r["kind"] is not None)]
     n = {k: sum(1 for r in res if r["serie"] == k) for k in ("bg", "bt", "bp")}
     srcs = {k: sum(1 for r in res if r["got"] == k) for k in ("—", "aucune proposition")}
     return len(res) > 400 and not bad, f"{len(res)} cards compared {n}, « — » {srcs['—']}, zero {srcs['aucune proposition']}; differ {len(bad)} {bad[:4]}"
