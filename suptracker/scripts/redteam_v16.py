@@ -516,7 +516,8 @@ def vk7(c: Ctx):
             seen.append(w[0])
             raise StopIteration
         V.classify = spy
-        V._G.update(laws={"x": {"src": 2}}, prof={}, ref={"x": 3}, ref_b={"x": 3}, codes=["x"], sd_sal=0.1)
+        V._G.update(laws={"x": {"src": 2}}, prof={}, ref={"x": 3}, ref_b={"x": 3}, ref_l={"x": [3]}, ref_lb={"x": [3]}, codes=["x"],
+                   sd_sal=0.1)
         for i in range(4000):
             try:
                 V._t3_one(i)
@@ -541,10 +542,21 @@ def vk7(c: Ctx):
             "ladder": law(src=3, e1_pub=False, sal_pub=False),
             "bts": {"src": 1, "echelle": "bts", "e1": rg.normal(70, 3, 600), "e1_pub": True, "pred_e1": rg.normal(68, 6, 600)}}
     try:
-        V._G.update(laws=laws, prof=prof, ref={k: 3 for k in laws}, ref_b={k: 3 for k in laws}, codes=sorted(laws), sd_sal=0.08)
+        V._G.update(laws=laws, prof=prof, ref={k: 3 for k in laws}, ref_b={k: 3 for k in laws}, ref_l={k: [3] for k in laws},
+                    ref_lb={k: [3] for k in laws}, codes=sorted(laws), sd_sal=0.08)
         outs = [V._t3_one(i) for i in range(40)]
         if any(o[2] != len(laws) for o in outs):
             bad.append(f"a T3 perturbation dropped formations: {sorted({o[2] for o in outs})}")
+        # v46 1.2: a one-class reading equal to the reference class gives v16's measure; a five-class reading is always stable
+        if any((o[5], o[6], o[7], o[8]) != (o[0], o[1], o[3], o[4]) for o in outs):
+            bad.append("v46 reading measure: a one-class reading does not give v16's measure")
+        V._G.update(ref_l={k: [1, 2, 3, 4, 5] for k in laws}, ref_b={k: 2 for k in laws}, ref_lb={k: [2] for k in laws})
+        outs = [V._t3_one(i) for i in range(40)]
+        if any((o[5], o[6]) != (1.0, 0.0) or (o[7], o[8]) != (o[3], o[4]) for o in outs) or all(o[3] == 1.0 for o in outs):
+            bad.append("v46 reading measure: membership, B's own reading or distance to the nearest shown class wrong")
+        V._G.update(ref_lb={k: [2, 4] for k in laws})
+        if any(V._t3_one(i)[8] != 0.0 for i in range(40)):
+            bad.append("v46 reading measure: two classes apart counted from a class that is not the nearest")
     except Exception as e:  # noqa: BLE001
         bad.append(f"a T3 perturbation fails: {type(e).__name__}: {e}")
     finally:
@@ -747,14 +759,17 @@ def v26_checks(V) -> list[str]:
     if (cls(rec(0.97)), cls(rec(0.97), regle="B"), cls(rec(0.80), regle="B")) != (3, 4, 2) \
             or cls(rec(0.97), regle="B", w=(0.0, 1.0)) != 4 or cls(rec(0.97), w=(1.0, 0.0)) != 4:
         bad.append("classify: classement B is not E1 alone with the salary veto, or it reads the perturbed weights (v26 2)")
-    ex = {"statut": "exploratoire", "reussi": True, "B": {"reussi": True}}
-    cf = lambda a, b: {"statut": "confirmatoire", "reussi": a, "B": {"reussi": b}}
+    # v46 1.4: the gate reads the reading measure ("lecture"), never v16's measure (set opposite here)
+    ex = {"statut": "exploratoire", "reussi": True, "lecture": {"reussi": True}, "B": {"reussi": True, "lecture": {"reussi": True}}}
+    cf = lambda a, b: {"statut": "confirmatoire", "reussi": not a, "lecture": {"reussi": a},
+                       "B": {"reussi": not b, "lecture": {"reussi": b}}}
     t4 = {"porte_t4": {"reussie": True}}
     got = [(V.porte(0.61, t4, x)["classement"], V.porte(0.61, t4, x)["franchie"])
            for x in (ex, cf(True, True), cf(False, True), cf(True, False), cf(False, False), None)]
     if got != [(None, False), ("A", True), ("B", True), ("A", True), (None, False), (None, False)] \
-            or V.porte(0.61, t4, ex)["t3_statut"] != "en attente" or V.porte(0.5, t4, cf(True, True))["franchie"]:
-        bad.append(f"porte: the gate does not follow v26 3 (confirmatory only, A then B) {got}")
+            or V.porte(0.61, t4, ex)["t3_statut"] != "en attente" or V.porte(0.5, t4, cf(True, True))["franchie"] \
+            or V.porte(0.61, t4, {"statut": "confirmatoire", "reussi": True, "B": {"reussi": True}})["franchie"]:
+        bad.append(f"porte: the gate does not follow v26 3 / v46 1.4 (confirmatory reading measure only, A then B) {got}")
     # freshness is read on the model cells (Codex, PR #210): a newer national row or a fully masked one is not a cell
     seen = [{"source": "insersup", "t": 2024}, {"source": "inserjeunes", "t": 2023}]
     if V.donnees_nouvelles(seen) or not V.donnees_nouvelles(seen + [{"source": "inserjeunes", "t": 2025}]) \
@@ -799,12 +814,28 @@ def fake_files():
           "porte": {"couverture": 0.6006, "couverture_ok": True, "t4_ok": True, "t3_ok": True, "t3_statut": "confirmatoire",
                     "classement": "A", "franchie": True}}
     fautif = {"t3": {"meme_classe": 0.8243, "deux_classes": 0.0495}}
-    return {"profils": prof, "edm": edm, "resultat": res, "previsions": {"empreinte": "ab" * 32}, "classes": cl, "t3_fautif": fautif}
+    t46 = {"lecture": {"stables": 0.934, "stables_p5": 0.9, "deux_classes": 0.0031, "classe_seule": 0.41, "reussi": True},
+           "B": {"lecture": {"stables": 0.877, "stables_p5": 0.85, "deux_classes": 0.012, "classe_seule": 0.5, "reussi": False}}}
+    return {"profils": prof, "edm": edm, "resultat": res, "previsions": {"empreinte": "ab" * 32}, "classes": cl, "t3_fautif": fautif,
+            "t3_v46": t46}
 
 
 @check("VK8 method page: sentences follow the files, pending without them, inconsistent verdict raises, escaped, <= 30 words")
 def vk8(c: Ctx):
     MR, V, bad = c.MR, c.V, []
+    tmp = Path(tempfile.mkdtemp())
+    (tmp / V.T3_V46_JSON).parent.mkdir(parents=True)
+    (tmp / V.T3_V46_JSON).write_text('{"lecture": {}}')
+    keep_dg = V.EMPREINTE_T3_V46
+    try:
+        V.EMPREINTE_T3_V46 = "00" * 32
+        if V.stored(tmp)["t3_v46"] is not None:
+            bad.append("a v46 reading whose digest is not the frozen one is read")
+        V.EMPREINTE_T3_V46 = hashlib.sha256((tmp / V.T3_V46_JSON).read_bytes()).hexdigest()
+        if V.stored(tmp)["t3_v46"] != {"lecture": {}}:
+            bad.append("the v46 reading with the frozen digest is not read")
+    finally:
+        V.EMPREINTE_T3_V46 = keep_dg
     full = fake_files()
     orig = V.stored
     try:
@@ -828,6 +859,10 @@ def vk8(c: Ctx):
                   "Test de stabilité T3 confirmatoire, sur 5 000 perturbations (graine 2028)", "Classement B : 88 %",
                   "Ce test est exploratoire : il ne peut pas ouvrir la porte", "qui n'a pas de poids",
                   "T3 confirmatoire réussi par le classement A",
+                  "Le même test jugé sur ce que lit l'élève (pré-enregistrement 46), exploratoire",
+                  "Classe seule affichée pour 41 % des formations", "pour 93 % des formations, la classe la plus probable",
+                  "Pour 0,3 %, elle s'en éloigne", "Classement B : pour 88 % des formations", "Pour 1,2 %, elle s'en éloigne",
+                  "il ne peut pas ouvrir la porte", "2,0 % changent de deux classes ou plus (1 % au plus). Le test est raté",
                   "&lt;b&gt;x&lt;/b&gt;", "60 %"):
             if s not in (h if s.startswith("&") else t):
                 bad.append(f"the page does not say {s!r}")
@@ -923,6 +958,22 @@ def vk9(c: Ctx):
             if x.get("classe") and (abs(sum(x["p"]) - 1) > 1e-3 or x["classe"] != V.affichee(x["p"])):
                 bad.append(f"{cod}: probabilities or class shown inconsistent")
                 break
+        t46p = ROOT / V.T3_V46_JSON
+        if t46p.exists():
+            t46 = V.stored().get("t3_v46")
+            if t46 is None:
+                bad.append("the v46 T3 reading is published without its frozen digest")
+            else:
+                keys = ("meme_classe", "meme_classe_p5", "deux_classes", "reussi")
+                if any(t46[k] != cl["t3"][k] for k in keys) or any(t46["B"][k] != cl["t3"]["B"][k] for k in keys) \
+                        or t46["formations"] != cl["t3"]["formations"]:
+                    bad.append("the v46 reading does not carry v26's published T3 (v46 1.5)")
+                for x in (t46["lecture"], t46["B"]["lecture"]):
+                    if x["reussi"] != (x["stables"] >= V.T3_MEME and x["deux_classes"] <= V.T3_DEUX
+                                       and 1 - x["stables"] <= t46["reference_changements"] / 2):
+                        bad.append("a v46 reading verdict disagrees with its own figures")
+                if t46.get("statut") != "exploratoire" or t46.get("graine") != 2027:
+                    bad.append("the v46 reading is not the exploratory one (seed 2027)")
     con.close()
     return not bad, "; ".join(bad + notes) or "profiles reproduced, digests, classes current"
 
@@ -1017,6 +1068,18 @@ MUTANTS = [
     ("mr", "unescaped list", "        items = [esc(x) + (", "        items = [x + (", {"VK8"}),
     ("mr", "page not printed", "{t4_html()}\n{v16_html()}", "{t4_html()}", {"VK1"}),
     ("v", "NumPy at import", "np = _NumpyOnFirstUse()", "import numpy as np", {"VK1"}),
+    ("v", "v46 gate reads v16's measure", '    a_ok = bool(conf and (conf.get("lecture") or {}).get("reussi"))',
+     '    a_ok = bool(conf and conf.get("reussi"))', {"VK7"}),
+    ("v", "v46 B gate reads v16's measure", '    b_ok = bool(conf and ((conf.get("B") or {}).get("lecture") or {}).get("reussi"))',
+     '    b_ok = bool(conf and (conf.get("B") or {}).get("reussi"))', {"VK7"}),
+    ("v", "v46 stable = the reading's first class", "        stab += c in ref_l[cod]", "        stab += c == ref_l[cod][0]", {"VK7"}),
+    ("v", "v46 distance to the farthest shown class", "    return min(abs(c - x) for x in lu)", "    return max(abs(c - x) for x in lu)",
+     {"VK7"}),
+    ("v", "v46 B reading measure on A's reading", "        stab_b += cb in ref_lb[cod]", "        stab_b += cb in ref_l[cod]", {"VK7"}),    ("mr", "v46 reading block not on the page", '        out += t3_lecture_html(t46, "exploratoire")\n', "        pass\n", {"VK8"}),
+    ("mr", "v46 B line reads A", 'ligne("A", t["lecture"]) + (ligne("B", lb) if lb else "")',
+     'ligne("A", t["lecture"]) + (ligne("B", t["lecture"]) if lb else "")', {"VK8"}),
+    ("mr", "v46 stable share typed", "pour {pct(x['stables'])} des formations", "pour 93 % des formations", {"VK8"}),
+    ("v", "v46 reading read without its digest", "load(T3_V46_JSON, EMPREINTE_T3_V46)", "load(T3_V46_JSON, None)", {"VK8"}),
 ]
 
 

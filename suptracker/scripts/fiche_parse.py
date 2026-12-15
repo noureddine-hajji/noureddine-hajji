@@ -35,12 +35,15 @@ SESSION = re.compile(r"analysent les candidatures en [^.]*?(20\d\d)")
 # sprint 3 (2026-11-21): 7,735 fiches read « ok » (apprenticeship offers SIES does not publish) print no « analysent les
 # candidatures » line: the campaign is then read on the capacity line the fiche prints for it (« 359 places en 2026 »)
 SESSION_ALT = re.compile(r"\b\d[\d\s]*\s+places?\s+en\s+(20\d\d)\b")
-VERSION = 5          # 2 (2026-11-14): one-field grids without "Au total", the "Candidater" notice, error pages are not fiches
+VERSION = 6          # 2 (2026-11-14): one-field grids without "Au total", the "Candidater" notice, error pages are not fiches
 #                      3 (2026-11-15): the identity badges (State label, establishment, grants) and the tuition fees
 #                      4 (2026-11-21, sprints 3-4): the « Contacter » tab (disability support, student ambassador, the
 #                        establishment's « Informations supplémentaires ») and the campaign read from the capacity line
 #                      5 (2026-11-25, audit PR 7): the fiche's heading names its vœu multiple (« Regroupement IFSI Université de
 #                        Lille », « Réseau ScPo – concours commun », « Concours Geipi Polytech ») in place of the establishment
+#                      6 (2026-12-15, owner « prépare le lecteur des fiches 2027 »): the rates the fiche prints in its
+#                        « égalité d'accès » callout (« 14% de boursiers au minimum en 2026 », « 50% de candidats non résidents
+#                        dans l'académie au maximum en 2026 »), every line kept, an unknown wording verbatim
 
 
 def text(fragment: str) -> str:
@@ -119,6 +122,42 @@ def badges(page: str) -> dict:
     return out
 
 
+# owner, 2026-12-15 (PR 1.4): the rates Parcoursup applies by law, printed under « Action mise en œuvre pour favoriser
+# l'égalité d'accès dans l'enseignement supérieur » as a list of bold lines: « <span class="fr-text--xl">14%</span> de boursiers
+# au minimum  en 2026 ». The callout ends at its list; its two « En savoir plus » dialogs hold the law's general wording, not
+# a rate of this formation (they are skipped: only the list's bold lines count).
+_EGALITE = re.compile(r"<h[3-6][^>]*>\s*Action mise en (?:œ|oe)uvre pour favoriser l.égalité d.accès[^<]*</h[3-6]>(.*?)(?=<h[1-4][\s>]|<section|$)", re.S)
+_TAUX_LINE = re.compile(r'<p class="fr-text--bold[^"]*">\s*<span class="fr-text--xl">\s*([^<]*?)\s*</span>(.*?)</p>', re.S)
+_TAUX = re.compile(r"(\d{1,3}(?:[,.]\d{1,2})?)\s*%")
+# « 60% de bacheliers professionnels en 2026 » (a BTS fiche, 2026-12-15) names no direction: kept with `sens` None
+_TAUX_TEXT = re.compile(r"(?:de |d['’])(.+?)(?:\s+au (minimum|maximum))?\s+en (20\d\d)")
+
+
+def quotas(page: str) -> list[dict]:
+    """The rates of the « égalité d'accès » callout, one per bold line, in the fiche's order: the rate (a number between 0 and
+    100), the words after it VERBATIM (`texte`), and, when they read « de <who> [au minimum|maximum] en <year> », who, the
+    direction (None when the line names none) and the campaign. A line worded otherwise is kept with `qui` None (a 2027 wording is seen, never dropped); a
+    line whose rate is not a percentage between 0 and 100 is not a rate (skipped). A fiche with no callout prints none."""
+    # the dialogs explaining the law sit inside the callout (their titles are headings): drop them before reading the list
+    m = _EGALITE.search(re.sub(r"<dialog\b.*?</dialog>", "", page, flags=re.S))
+    if not m:
+        return []
+    zone = m.group(1)
+    out = []
+    for raw_rate, raw_rest in _TAUX_LINE.findall(zone):
+        r = _TAUX.fullmatch(text(raw_rate))
+        if not r:
+            continue
+        taux = float(r.group(1).replace(",", "."))
+        if not 0 <= taux <= 100:
+            continue
+        rest = text(raw_rest)
+        t = _TAUX_TEXT.fullmatch(rest)
+        out.append({"rang": len(out) + 1, "taux": taux, "texte": rest, "qui": t.group(1) if t else None,
+                    "sens": t.group(2) if t else None, "annee": int(t.group(3)) if t else None})
+    return out
+
+
 def frais(page: str) -> list[dict]:
     """The tuition-fee callout ("Frais de scolarité", sometimes "... au titre de la double inscription en Licence"): each
     printed line as (heading, text), VERBATIM (the amounts are free text: "178 euros + 800 euros de frais spécifiques",
@@ -191,7 +230,7 @@ def contact(page: str) -> dict:
 def parse(page: str) -> dict:
     out = {"ok": False, "reason": "", "session": None, "champs": [], "criteres": [], "attendus_nationaux": None,
            "attendus_complementaires": None, "conseils": None, "info": None, "badges": None, "frais": [], "contact": None,
-           "voeu_multiple": None}
+           "voeu_multiple": None, "quotas": []}
     t = re.search(r"<title>(.*?)</title>", page, re.S)
     if not t or not text(t.group(1)).startswith("Fiche formation"):
         out["reason"] = "pas une fiche"          # "Oups..." or "Mise à jour de données": an error page, read again later
@@ -202,6 +241,7 @@ def parse(page: str) -> dict:
     out["frais"] = frais(page)
     out["contact"] = contact(page)        # version 4: read on every fiche, grid or not
     out["voeu_multiple"] = voeu_multiple(page)   # version 5: read on every fiche, grid or not
+    out["quotas"] = quotas(page)                 # version 6: read on every fiche, grid or not
     out["attendus_nationaux"] = mask(_section(page, "Les attendus nationaux"))
     out["attendus_complementaires"] = mask(_section(page, "Les attendus complémentaires"))
     # the notice under "Candidater à la formation" (e.g. an apprenticeship formation that examines no application)

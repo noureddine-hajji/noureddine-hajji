@@ -112,6 +112,36 @@ EMPREINTE_V37 = "a5a8a45238908dc1b5adaf88fe14510e657d64af28a6998eeae1871f03e8126
 MILLIERS = 1000.0                             # v30: « Les métiers en 2030 » publishes thousands, the Dares series persons
 TENSIONS = "Dares Résultats_données_Les tensions sur le marché du travail en 2025.xlsx"
 FACTEUR = ROOT / "docs" / "robustesse" / "facteur-resultat.json"
+# v40: each family's 2025 tension level from the France Travail API « Marché du travail » (indicator stat-perspective-employeur,
+# component PERSPECTIVE, national), the file downloaded on 14 December 2026 and frozen by its digest; computed ONCE into NIVEAU
+TENSION_API = ROOT / "data" / "francetravail" / "tension_rome.csv"
+EMPREINTE_TENSION_API = "17e426029b03cb06b919ff3eb04db88288cbe12cd726a4ba62322796aa80e3e5"
+TENSION_ANNEE = 2025
+TENSION_COMPOSANTE = "PERSPECTIVE"
+TENSION_ACCORD_MIN = 0.5                      # v40 section 3: below this rank correlation (or β <= 0) no level is published
+DARES_TABLEAUX = (("Tableau 1", "FAP228", "Tension"), ("Tableau A", "Code FAP", "Tension (valeur)"))
+NIVEAU = ROOT / "docs" / "robustesse" / "tension-niveau.json"
+EMPREINTE_NIVEAU = "e9cda23deb34ce66d9c9440c62b49c52466d2c39191f37e0a3946c0687759ad4"                       # set in its own commit once the level is computed
+STOCK_LISSE = ROOT / "docs" / "robustesse" / "stock-lisse-v43.json"
+EMPREINTE_STOCK_LISSE = "92fc42f9990bf84863aa1c12dbd51542346f7b584e19b93c85763e90e2249297"                    # v43 4: set in its own commit once the smoothed reading is computed
+STOCK_M2022 = ROOT / "docs" / "robustesse" / "stock-m2022-v44.json"
+EMPREINTE_STOCK_M2022 = "dfa41d71bb1515a2d289a2f95afbe5544e751863e8fc657f77a8d6add30dfce6"                    # v44 4: set in its own commit once the reading is computed
+EMPREINTE_TABLEAU_B = "35d2b47104e1880121d0105bd9dc52fc51c48c65bf1b1b7a34a0fcb863a28349"   # v5 / v44 1: « Les métiers en 2022 »
+LISSAGE = 3                                     # v43 2: the trailing mean over t − 2, t − 1, t
+STOCK_CRITERES = ROOT / "docs" / "robustesse" / "stock-criteres-v45.json"
+EMPREINTE_STOCK_CRITERES = "76683cbac421bd51921af86811a9f8827ec1dfb39074ad469093523e8098da5d"                # v45 6: set in its own commit once the reading is computed
+STOCK_CONFIRMATOIRE = ROOT / "docs" / "robustesse" / "stock-criteres-v45-confirmatoire.json"
+V45_TIRAGES = 5000                              # v45 3: draws of professional domains (the family code's letter), with replacement
+V45_GRAINE = 2027                               # v45 3 (exploratory); the confirmatory judgement uses 2028 (v45 5)
+V45_GRAINE_CONF = 2028
+V45_A2_MARGE = 1.15                             # v45 4: non-inferiority margin against the trend
+V45_D1 = 0.05                                   # v45 4: |weighted median signed log error| of the last year
+V45_D2 = 0.01                                   # v45 4: |slope| of the yearly weighted medians, per year
+V45_NIVEAU = (0.05, 0.95)                       # v45 3: a 90 % interval = the 5 % and 95 % quantiles of the draws
+STOCK_V46 = ROOT / "docs" / "robustesse" / "stock-v46.json"
+EMPREINTE_STOCK_V46 = "a25d65c7d549d1840898ef5bdab5753bf97beee194f5f5936d7e9c8a01f320e7"  # v46 2.7: set in its own commit once the reading is computed
+STOCK_V46_CONF = ROOT / "docs" / "robustesse" / "stock-v46-confirmatoire.json"
+V46_POIDS = 0.5                                 # v46 2.2: equal weights, in logarithm, of v39's reconstitution and the trend
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
@@ -179,6 +209,13 @@ def pont_emploi(bascule: list[tuple[str, str, float]], sous_codes: list[str], x:
         else:
             part[:, ri[f]] += col
     return js, part, hors, sorted(ecartes)
+
+
+def derniere_annee_dares(path=None) -> int:
+    """The last year the Dares employment file holds (v45 5, v46 2.5: the confirmatory reading takes every year it holds,
+    never a year it lacks; Codex P2)."""
+    from . import robustesse_t1 as T
+    return max(r[0] for r in T.portraits(annee_max=2100, path=path))
 
 
 def emploi_familles(fams: list[dict], annee_max: int = ANNEE_BASE) -> dict:
@@ -276,6 +313,162 @@ def domaines_tension(path: Path | None = None) -> dict:
         if all(isinstance(v, (int, float)) for v in vals):
             out[str(r[0]).strip()] = dict(zip(annees, (float(v) for v in vals)))
     return out
+
+
+def tension_api(path: Path | None = None, annee: int = TENSION_ANNEE) -> dict:
+    """v40 section 1: {ROME code: the API's tension indicator of `annee`}; a file whose digest is not the frozen one stops."""
+    import csv
+    p = path or TENSION_API
+    if not p.exists():
+        raise DonneeManquante("tension de l'API France Travail absente")
+    if path is None and hashlib.sha256(p.read_bytes()).hexdigest() != EMPREINTE_TENSION_API:
+        raise DonneeManquante("tension de l'API France Travail : fichier différent de celui du pré-enregistrement 40")
+    out = {}
+    with open(p, newline="", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            if (r["type_activite"] == "ROME" and r["composante"] == TENSION_COMPOSANTE and r["annee"] == str(annee)
+                    and (r["valeur"] or "").strip() != ""):
+                if r["code"] in out:
+                    raise DonneeManquante(f"tension de l'API : code {r['code']} en double")
+                out[r["code"]] = float(r["valeur"])
+    return out
+
+
+def tension_dares(path: Path | None = None) -> dict:
+    """v40 section 3: {FAP-2021 228-level code: tension} of the jobs the Dares publishes for 2025 (tables 1 and A)."""
+    import openpyxl
+    p = path or SOURCES / TENSIONS
+    if not p.exists():
+        raise DonneeManquante("publication de la Dares sur les tensions absente")
+    wb = openpyxl.load_workbook(p, read_only=True, data_only=True)
+    out = {}
+    for feuille, col_code, col_val in DARES_TABLEAUX:
+        ic = iv = None
+        for r in wb[feuille].iter_rows(values_only=True):
+            if ic is None:
+                cells = [str(v).strip() if v is not None else "" for v in r]
+                if col_code in cells and col_val in cells:
+                    ic, iv = cells.index(col_code), cells.index(col_val)
+                continue
+            code, val = r[ic] if ic < len(r) else None, r[iv] if iv < len(r) else None
+            if code is None or val is None or str(code).strip() == "":
+                continue
+            try:
+                v = float(val)
+            except (TypeError, ValueError):
+                continue
+            code = str(code).strip()
+            if code in out and abs(out[code] - v) > 1e-9:
+                raise DonneeManquante(f"publication de la Dares : {code} a deux tensions")
+            out[code] = v
+        if ic is None:
+            raise DonneeManquante(f"publication de la Dares : colonnes de {feuille} introuvables")
+    return out
+
+
+def _rangs_moyens(v: list[float]) -> list[float]:
+    o = sorted(range(len(v)), key=lambda i: v[i])
+    r = [0.0] * len(v)
+    i = 0
+    while i < len(o):
+        j = i
+        while j + 1 < len(o) and v[o[j + 1]] == v[o[i]]:
+            j += 1
+        for k in o[i:j + 1]:
+            r[k] = (i + j) / 2
+        i = j + 1
+    return r
+
+
+def _pearson(x: list[float], y: list[float]) -> float:
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    sxy = sum((a - mx) * (b - my) for a, b in zip(x, y))
+    sx = math.sqrt(sum((a - mx) ** 2 for a in x))
+    sy = math.sqrt(sum((b - my) ** 2 for b in y))
+    return sxy / (sx * sy)
+
+
+def droite_dares(api_fap: dict, dares: dict) -> dict:
+    """v40 section 3: y = α + β x by ordinary least squares on the published jobs both have; R², rank correlation."""
+    codes = sorted(set(api_fap) & set(dares))
+    if len(codes) < 3:
+        raise DonneeManquante("échelle de la Dares : trop peu de métiers publiés retrouvés")
+    x, y = [api_fap[c] for c in codes], [dares[c] for c in codes]
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    sxx = sum((a - mx) ** 2 for a in x)
+    beta = sum((a - mx) * (b - my) for a, b in zip(x, y)) / sxx
+    alpha = my - beta * mx
+    res = sum((b - alpha - beta * a) ** 2 for a, b in zip(x, y))
+    tot = sum((b - my) ** 2 for b in y)
+    rho = _pearson(_rangs_moyens(x), _rangs_moyens(y))
+    return {"alpha": alpha, "beta": beta, "r2": 1 - res / tot, "spearman": rho, "n": len(codes),
+            "n_publies": len(dares), "absents": sorted(set(dares) - set(api_fap))}
+
+
+def niveaux_tension(con, fams: list[dict], api: dict | None = None, dares: dict | None = None) -> dict:
+    """v40 sections 2-3: each family's raw level = simple mean of its ROME codes' API values (codes of the official Dares
+    ROME -> FAP-2009 table only), put on the Dares scale by the line fitted on the Dares' published jobs."""
+    api = tension_api() if api is None else api
+    dares = tension_dares() if dares is None else dares
+    mem = membre_de(fams)
+    rome_fam = collections.defaultdict(set)
+    for rome, fap in con.execute("SELECT DISTINCT rome, fap2009 FROM core.nomen_rome_fap2009").fetchall():
+        f = famille_de(fap, mem)
+        if f:
+            rome_fam[f].add(rome)
+    lus = {r for (r,) in con.execute("SELECT DISTINCT rome FROM core.nomen_rome_fap2009").fetchall()}
+    fap_rome = collections.defaultdict(set)
+    for rome, fap in con.execute("SELECT DISTINCT rome, fap341 FROM core.nomen_rome_fap2021").fetchall():
+        if fap:
+            fap_rome[fap[:5]].add(rome)
+    api_fap = {}
+    for j, romes in fap_rome.items():
+        v = [api[r] for r in sorted(romes) if r in api]
+        if v:
+            api_fap[j] = sum(v) / len(v)
+    d = droite_dares(api_fap, dares)
+    publie = d["spearman"] >= TENSION_ACCORD_MIN and d["beta"] > 0
+    brut, n_codes, sans = {}, {}, []
+    for f in fams:
+        v = [api[r] for r in sorted(rome_fam.get(f["code"], ())) if r in api]
+        if not v:
+            sans.append(f["code"])
+            continue
+        brut[f["code"]] = sum(v) / len(v)
+        n_codes[f["code"]] = len(v)
+    niveau = {c: d["alpha"] + d["beta"] * b for c, b in brut.items()} if publie else {}
+    return {"annee": TENSION_ANNEE, "composante": TENSION_COMPOSANTE, "codes_lus": len(lus & set(api)),
+            "codes_api": len(api), "droite": d, "publie": publie, "seuil_accord": TENSION_ACCORD_MIN,
+            "brut": brut, "niveau": niveau, "n_codes": n_codes, "sans_code": sans}
+
+
+def stored_niveau(path: Path | None = None) -> dict | None:
+    """v40: the published tension levels; None when absent; a file whose digest is not `EMPREINTE_NIVEAU` raises."""
+    p = path or NIVEAU
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_NIVEAU is None or hashlib.sha256(body).hexdigest() != EMPREINTE_NIVEAU:
+        raise ValueError("niveau de tension : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
+
+
+def niveaux_complets(t: dict | None = None) -> dict | None:
+    """v41: every family's 2025 tension level. A family v40 left without any code read gets the MEDIAN of the measured levels
+    and their standard deviation (n − 1), confidence « faible »; nothing is filled when v40 published no level."""
+    t = stored_niveau() if t is None else t
+    if not t:
+        return None
+    mesures = dict(t["niveau"]) if t["publie"] else {}
+    vals = sorted(mesures.values())
+    if len(vals) < 2:
+        return {"niveau": mesures, "imputees": {}, "mediane": None, "ecart_type": None}
+    k = len(vals)
+    med = vals[k // 2] if k % 2 else (vals[k // 2 - 1] + vals[k // 2]) / 2
+    moy = sum(vals) / k
+    et = math.sqrt(sum((v - moy) ** 2 for v in vals) / (k - 1))
+    imp = {c: {"niveau": med, "ecart_type": et, "confiance": "faible"} for c in t["sans_code"]}
+    return {"niveau": mesures | {c: med for c in imp}, "imputees": imp, "mediane": med, "ecart_type": et}
 
 
 def calibre_h(tension: dict, emploi_dom: dict, annees=tuple(range(2012, 2025))) -> dict:
@@ -937,6 +1130,322 @@ def reconstitue_stock(fams: list[dict], emp: dict, annees=STOCK_ANNEES) -> dict:
             "reperes": {"emploi_initial": _parts(np.repeat(obs[:, [0]], steps + 1, axis=1), obs, annees),
                         "tendance_passee": _parts(obs[:, [0]] * np.exp(pente[:, None] * t), obs, annees),
                         "tendance_annees": [annees[0] - 10, annees[0]]}}
+
+
+def lisse(E: np.ndarray, fenetre: int = LISSAGE) -> np.ndarray:
+    """v43 2: the trailing mean over `fenetre` consecutive years (columns), NaN where the window is not complete."""
+    E = np.asarray(E, dtype=float)
+    out = np.full(E.shape, np.nan)
+    for j in range(fenetre - 1, E.shape[1]):
+        out[:, j] = E[:, j - fenetre + 1:j + 1].mean(axis=1)
+    return out
+
+
+def stock_lisse(fams: list[dict], emp: dict, annees=STOCK_ANNEES) -> dict:
+    """v43 2-3: v39's equation started from the smoothed 2015 employment and compared, year by year, with the smoothed employment
+    (three-year trailing mean); the criterion unchanged (10 %, 80 %, every year 2015-2024). References for information: the
+    smoothed 2015 held, and carried by each family's trend from the smoothed 2006 to the smoothed 2015 (nine years)."""
+    ys = list(emp["annees"])
+    S = lisse(emp["emploi"])
+    i0 = ys.index(annees[0])
+    steps = annees[1] - annees[0]
+    obs = S[:, i0:i0 + steps + 1]
+    if np.isnan(obs).any():
+        raise DonneeManquante("emploi lissé incomplet sur 2015-2024")
+    d = np.array([f["d"] for f in fams])
+    flux = np.repeat(postes_a_pourvoir(fams)[None, :, None], steps, axis=2)
+    N = stock(obs[:, 0][None, :], d, flux, np.zeros_like(flux))[0]
+    parts = _parts(N, obs, annees)
+    a_tend = annees[0] - 9
+    j0 = ys.index(a_tend)
+    if np.isnan(S[:, j0]).any():
+        raise DonneeManquante(f"emploi lissé de {a_tend} absent")
+    pente = np.log(S[:, i0] / S[:, j0]) / 9
+    t = np.arange(steps + 1)[None, :]
+    return {"parts": parts, "seuil": CRIT_STOCK[1], "tolerance": CRIT_STOCK[0], "fenetre": LISSAGE,
+            "reussi": all(v >= CRIT_STOCK[1] for v in parts.values()),
+            "ecart_median_2024": float(np.median(np.abs(N[:, -1] - obs[:, -1]) / obs[:, -1])),
+            "reperes": {"emploi_initial": _parts(np.repeat(obs[:, [0]], steps + 1, axis=1), obs, annees),
+                        "tendance_passee": _parts(obs[:, [0]] * np.exp(pente[:, None] * t), obs, annees),
+                        "tendance_annees": [a_tend, annees[0]]}}
+
+
+def flux_m2022(fams: list[dict], tableau_b: list[dict]) -> dict:
+    """v44 2: per family of the 81, the central scenario of « Les métiers en 2022 » (2012-2022, thousands) summed over its Tableau B
+    rows (a pair « X-Y » is X and Y; every code must be a member); departures = posts − creations, employment 2012 = employment
+    2022 − creations, d = departures / employment 2012 / 10. A family with no row, or a row read twice, stops."""
+    lignes = [r for r in tableau_b if r["niveau"] == "famille" and r["code"] != "AUTRES"]
+    mem = membre_de(fams)
+    par = collections.defaultdict(list)
+    for r in lignes:
+        codes = r["code"].split("-")
+        fs = {mem.get(c) for c in codes}
+        if len(fs) != 1 or None in fs:
+            raise DonneeManquante(f"« Les métiers en 2022 » : {r['code']} ne tombe pas dans une seule famille")
+        par[fs.pop()].append(r)
+    out = {}
+    for f in fams:
+        rs = par.get(f["code"])
+        if not rs:
+            raise DonneeManquante(f"« Les métiers en 2022 » : aucune ligne pour {f['code']}")
+        lus = [c for r in rs for c in r["code"].split("-")]
+        if len(lus) != len(set(lus)) or set(lus) != set(f["membres"]):
+            raise DonneeManquante(f"« Les métiers en 2022 » : {f['code']} lu {lus}, membres {f['membres']}")
+        postes = sum(r["postes_central"] for r in rs)
+        creations = sum(r["creations_central"] for r in rs)
+        emploi_2012 = sum(r["emploi_2022"] for r in rs) - creations
+        if emploi_2012 <= 0:
+            raise DonneeManquante(f"« Les métiers en 2022 » : emploi 2012 non positif pour {f['code']}")
+        out[f["code"]] = {"postes": postes, "creations": creations, "departs": postes - creations, "emploi_2012": emploi_2012,
+                          "d": (postes - creations) / emploi_2012 / 10, "lignes": sorted(r["code"] for r in rs)}
+    return out
+
+
+def stock_m2022(fams: list[dict], emp: dict, tableau_b: list[dict], annees=STOCK_ANNEES) -> dict:
+    """v44 2: N[t + 1] = N[t] (1 − d) + posts / 10 (persons) with « Les métiers en 2022 »'s central flows, from the Dares 2015
+    employment, compared with the observed employment (the verdict) and, for information, the same from and to the smoothed one."""
+    fx = flux_m2022(fams, tableau_b)
+    ys = list(emp["annees"])
+    i0 = ys.index(annees[0])
+    steps = annees[1] - annees[0]
+    d = np.array([fx[f["code"]]["d"] for f in fams])
+    flux = np.repeat((np.array([fx[f["code"]]["postes"] for f in fams]) * MILLIERS / 10)[:, None], steps, axis=1)[None]
+    lectures = {}
+    for nom, E in (("observe", emp["emploi"]), ("lisse", lisse(emp["emploi"]))):
+        obs = E[:, i0:i0 + steps + 1]
+        if np.isnan(obs).any():
+            raise DonneeManquante(f"emploi {nom} incomplet sur 2015-2024")
+        N = stock(obs[:, 0][None, :], d, flux, np.zeros_like(flux))[0]
+        parts = _parts(N, obs, annees)
+        lectures[nom] = {"parts": parts, "reussi": all(v >= CRIT_STOCK[1] for v in parts.values()),
+                         "ecart_median_2024": float(np.median(np.abs(N[:, -1] - obs[:, -1]) / obs[:, -1]))}
+    return {"seuil": CRIT_STOCK[1], "tolerance": CRIT_STOCK[0], "scenario": "central", "reussi": lectures["observe"]["reussi"],
+            "lectures": lectures,
+            "flux": {k: {"postes": v["postes"], "departs": v["departs"], "d": v["d"], "lignes": v["lignes"]} for k, v in fx.items()}}
+
+
+def mediane_ponderee(x, w) -> float:
+    """v45 3: the weighted median = the smallest value whose cumulative weight reaches half the total (lower median)."""
+    x = np.asarray(x, dtype=float)
+    w = np.asarray(w, dtype=float)
+    o = np.argsort(x, kind="stable")
+    c = np.cumsum(w[o])
+    return float(x[o][np.searchsorted(c, 0.5 * c[-1])])
+
+
+def pente_ols(y) -> float:
+    """v45 4: the least-squares slope of y on the horizon h = 1 … len(y)."""
+    y = np.asarray(y, dtype=float)
+    h = np.arange(1, len(y) + 1, dtype=float)
+    hc = h - h.mean()
+    return float((hc * (y - y.mean())).sum() / (hc * hc).sum())
+
+
+def _juge(traj: dict, obs, poids, domaines, graine: int, tirages: int = V45_TIRAGES, colonnes=None) -> dict:
+    """v45 3-4 on one reading: `traj` = {"module", "P", "T"} -> families x years (from the origin), `obs` the same shape, `poids`
+    the origin weights, `domaines` the family's domain letter; `colonnes` the years scored (default every year after the origin).
+    Point figures on all families, intervals over domain draws with weights renormalised in each draw."""
+    obs = np.asarray(obs, dtype=float)
+    cols = list(range(1, obs.shape[1])) if colonnes is None else list(colonnes)
+    E = {k: np.log(np.asarray(v, dtype=float) / obs)[:, cols] for k, v in traj.items()}
+    w = np.asarray(poids, dtype=float)
+    noms = sorted(set(domaines))
+    idx = {n: np.array([i for i, d in enumerate(domaines) if d == n]) for n in noms}
+
+    def mesure(sel):
+        ws = w[sel] / w[sel].sum()
+        S = {k: float((ws[:, None] * np.abs(e[sel])).sum(0).mean()) for k, e in E.items()}
+        m = [mediane_ponderee(E["module"][sel, j], ws) for j in range(len(cols))]
+        return {"S": S, "R_P": S["module"] / S["P"], "R_T": S["module"] / S["T"], "m": m, "m_fin": m[-1],
+                "pente": pente_ols(m) if len(m) > 1 else 0.0}
+
+    tout = mesure(np.arange(len(w)))
+    rng = np.random.default_rng(graine)
+    R_P, R_T, m_fin, pentes = [], [], [], []
+    for _ in range(tirages):
+        sel = np.concatenate([idx[noms[k]] for k in rng.integers(0, len(noms), len(noms))])
+        r = mesure(sel)
+        R_P.append(r["R_P"]); R_T.append(r["R_T"]); m_fin.append(r["m_fin"]); pentes.append(r["pente"])
+    q = lambda v: [float(np.quantile(v, V45_NIVEAU[0])), float(np.quantile(v, V45_NIVEAU[1]))]
+    iv = {"R_P": q(R_P), "R_T": q(R_T), "m_fin": q(m_fin), "pente": q(pentes)}
+    regles = {"A1": iv["R_P"][1] < 1.0,
+              "A2": iv["R_T"][1] <= V45_A2_MARGE,
+              "D1": abs(tout["m_fin"]) <= V45_D1,
+              "D2": abs(tout["pente"]) <= V45_D2 and iv["pente"][0] <= 0.0 <= iv["pente"][1]}
+    return {"scores": tout["S"], "R_P": tout["R_P"], "R_T": tout["R_T"], "medianes": tout["m"], "m_fin": tout["m_fin"],
+            "pente": tout["pente"], "intervalles": iv, "regles": regles, "reussi": all(regles.values())}
+
+
+def part_emploi(N, obs, tolerance: float = CRIT_STOCK[0]) -> list[float]:
+    """v45 4 (C): per year, the share of the year's observed employment in the families within `tolerance`."""
+    N = np.asarray(N, dtype=float)
+    obs = np.asarray(obs, dtype=float)
+    ok = np.abs(N - obs) / obs <= tolerance
+    return [float((obs[:, t] * ok[:, t]).sum() / obs[:, t].sum()) for t in range(obs.shape[1])]
+
+
+def _trajectoires(N0, d, flux_par_an, E, ys, i0, steps, pente):
+    """The module and the two simple methods from the origin column `obs[:, 0]` of E."""
+    obs = E[:, i0:i0 + steps + 1]
+    flux = np.repeat(np.asarray(flux_par_an, dtype=float)[None, :, None], steps, axis=2)
+    N = stock(obs[:, 0][None, :], d, flux, np.zeros_like(flux))[0]
+    t = np.arange(steps + 1)[None, :]
+    return {"module": N, "P": np.repeat(obs[:, [0]], steps + 1, axis=1), "T": obs[:, [0]] * np.exp(pente[:, None] * t)}, obs
+
+
+def criteres_v45(fams: list[dict], emp: dict, tableau_b: list[dict], annees=STOCK_ANNEES, graine: int = V45_GRAINE,
+                 tirages: int = V45_TIRAGES) -> dict:
+    """v45 2-4: v39's reconstitution (observed employment) judged by A1, A2, D1, D2 against the 2015 employment held (P) and
+    the 2005-2015 trend (T); C and v27's family shares published beside; v44's and v43's reconstitutions read the same way for
+    information (v43 on the smoothed employment with its own references)."""
+    ys = list(emp["annees"])
+    i0 = ys.index(annees[0])
+    steps = annees[1] - annees[0]
+    E = np.asarray(emp["emploi"], dtype=float)
+    dom = [f["code"][0] for f in fams]
+    d39 = np.array([f["d"] for f in fams])
+    pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 10)]) / 10
+
+    def lecture(traj, obs):
+        j = _juge(traj, obs, obs[:, 0], dom, graine, tirages)
+        j["C"] = {k: dict(zip((str(annees[0] + t) for t in range(steps + 1)), part_emploi(v, obs))) for k, v in traj.items()}
+        j["parts_familles"] = {k: _parts(v, obs, annees) for k, v in traj.items()}
+        return j
+
+    traj, obs = _trajectoires(None, d39, postes_a_pourvoir(fams), E, ys, i0, steps, pente)
+    module = lecture(traj, obs)
+    fx = flux_m2022(fams, tableau_b)
+    d44 = np.array([fx[f["code"]]["d"] for f in fams])
+    t44, o44 = _trajectoires(None, d44, np.array([fx[f["code"]]["postes"] for f in fams]) * MILLIERS / 10, E, ys, i0, steps, pente)
+    S = lisse(E)
+    if np.isnan(S[:, i0:i0 + steps + 1]).any() or np.isnan(S[:, ys.index(annees[0] - 9)]).any():
+        raise DonneeManquante("emploi lissé incomplet")
+    p43 = np.log(S[:, i0] / S[:, ys.index(annees[0] - 9)]) / 9
+    t43, o43 = _trajectoires(None, d39, postes_a_pourvoir(fams), S, ys, i0, steps, p43)
+    return {"module": module, "reussi": module["reussi"], "annees": list(annees), "tirages": tirages, "graine": graine,
+            "regles": {"A2_marge": V45_A2_MARGE, "D1": V45_D1, "D2": V45_D2, "niveau": list(V45_NIVEAU),
+                       "tolerance_C": CRIT_STOCK[0]},
+            "information": {"version_44": lecture(t44, o44), "version_43": lecture(t43, o43)}}
+
+
+def confirmatoire_v45(fams: list[dict], emp: dict, annees=STOCK_ANNEES, graine: int = V45_GRAINE_CONF,
+                      tirages: int = V45_TIRAGES) -> dict | None:
+    """v45 5: at the first warehouse whose Dares series has a year a after 2024, the same reconstitution carried one more step
+    with the same flow and P and T carried, judged on year a alone (A1, A2, D1) and on the slope of the yearly medians from 2016
+    to a (D2); seed 2028. None while no year after 2024 exists."""
+    ys = list(emp["annees"])
+    apres = [a for a in ys if a > annees[1]]
+    if not apres:
+        return None
+    a = apres[0]
+    i0 = ys.index(annees[0])
+    steps = a - annees[0]
+    E = np.asarray(emp["emploi"], dtype=float)
+    if np.isnan(E[:, i0:i0 + steps + 1]).any():
+        raise DonneeManquante(f"série d'emploi de la Dares incomplète jusqu'en {a}")
+    dom = [f["code"][0] for f in fams]
+    pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 10)]) / 10
+    traj, obs = _trajectoires(None, np.array([f["d"] for f in fams]), postes_a_pourvoir(fams), E, ys, i0, steps, pente)
+    seul = _juge(traj, obs, obs[:, 0], dom, graine, tirages, colonnes=[steps])
+    serie = _juge(traj, obs, obs[:, 0], dom, graine, tirages)
+    regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}
+    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),
+            "graine": graine, "tirages": tirages}
+
+
+def combine_v46(n39, nt, poids: float = V46_POIDS):
+    """v46 2.2: ln Ñ = 0.5 ln N39 + 0.5 ln NT, so the combined log error is the mean of the two (v46 2.4)."""
+    return np.exp(poids * np.log(np.asarray(n39, dtype=float)) + (1 - poids) * np.log(np.asarray(nt, dtype=float)))
+
+
+def _v46_traj(fams: list[dict], emp: dict, annees, steps: int):
+    ys = list(emp["annees"])
+    i0 = ys.index(annees[0])
+    E = np.asarray(emp["emploi"], dtype=float)
+    if np.isnan(E[:, i0:i0 + steps + 1]).any() or np.isnan(E[:, ys.index(annees[0] - 10)]).any():
+        raise DonneeManquante("série d'emploi de la Dares incomplète")
+    pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 10)]) / 10
+    t39, obs = _trajectoires(None, np.array([f["d"] for f in fams]), postes_a_pourvoir(fams), E, ys, i0, steps, pente)
+    return {"module": combine_v46(t39["module"], t39["T"]), "P": t39["P"], "T": t39["T"]}, t39, obs
+
+
+def stock_v46(fams: list[dict], emp: dict, annees=STOCK_ANNEES, graine: int = V45_GRAINE, tirages: int = V45_TIRAGES) -> dict:
+    """v46 2.2-2.4: the combined stock judged by v45's rules A1, A2, D1, D2 as they stand (same measures, weights, domain draws,
+    references, seed 2027); C and v27's family shares published beside; v39's own reading redone on the SAME draws (it must equal
+    the published v45 reading) and the bound A2 has by construction, (upper R_T of v39 + 1) / 2."""
+    steps = annees[1] - annees[0]
+    traj, t39, obs = _v46_traj(fams, emp, annees, steps)
+    dom = [f["code"][0] for f in fams]
+    j = _juge(traj, obs, obs[:, 0], dom, graine, tirages)
+    j["C"] = {k: dict(zip((str(annees[0] + t) for t in range(steps + 1)), part_emploi(v, obs))) for k, v in traj.items()}
+    j["parts_familles"] = {k: _parts(v, obs, annees) for k, v in traj.items()}
+    v39 = _juge(t39, obs, obs[:, 0], dom, graine, tirages)
+    return {"module": j, "reussi": j["reussi"], "poids": V46_POIDS, "annees": list(annees), "tirages": tirages, "graine": graine,
+            "version_39": v39, "borne_A2_construction": (v39["intervalles"]["R_T"][1] + 1) / 2,
+            "regles": {"A2_marge": V45_A2_MARGE, "D1": V45_D1, "D2": V45_D2, "niveau": list(V45_NIVEAU),
+                       "tolerance_C": CRIT_STOCK[0]}}
+
+
+def confirmatoire_v46(fams: list[dict], emp: dict, annees=STOCK_ANNEES, graine: int = V45_GRAINE_CONF,
+                      tirages: int = V45_TIRAGES) -> dict | None:
+    """v46 2.5: v45 section 5 applied to the combined stock (year a alone for A1, A2, D1; slope 2016..a for D2; seed 2028).
+    None while the Dares series ends in 2024."""
+    apres = [a for a in emp["annees"] if a > annees[1]]
+    if not apres:
+        return None
+    a = apres[0]
+    steps = a - annees[0]
+    traj, _, obs = _v46_traj(fams, emp, annees, steps)
+    dom = [f["code"][0] for f in fams]
+    seul = _juge(traj, obs, obs[:, 0], dom, graine, tirages, colonnes=[steps])
+    serie = _juge(traj, obs, obs[:, 0], dom, graine, tirages)
+    regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}
+    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),
+            "graine": graine, "tirages": tirages}
+
+
+def stored_stock_v46(path: Path | None = None) -> dict | None:
+    """v46 2.7: the published reading; None when absent; a file whose digest is not `EMPREINTE_STOCK_V46` raises."""
+    p = path or STOCK_V46
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_STOCK_V46 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_V46:
+        raise ValueError("stock combiné, version 46 : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
+
+
+def stored_stock_criteres(path: Path | None = None) -> dict | None:
+    """v45 6: the published reading; None when absent; a file whose digest is not `EMPREINTE_STOCK_CRITERES` raises."""
+    p = path or STOCK_CRITERES
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_STOCK_CRITERES is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_CRITERES:
+        raise ValueError("stock, version 45 : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
+
+
+def stored_stock_m2022(path: Path | None = None) -> dict | None:
+    """v44 4: the published reading; None when absent; a file whose digest is not `EMPREINTE_STOCK_M2022` raises."""
+    p = path or STOCK_M2022
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_STOCK_M2022 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_M2022:
+        raise ValueError("stock « Les métiers en 2022 » : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
+
+
+def stored_stock_lisse(path: Path | None = None) -> dict | None:
+    """v43 4: the published smoothed reading; None when absent; a file whose digest is not `EMPREINTE_STOCK_LISSE` raises."""
+    p = path or STOCK_LISSE
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_STOCK_LISSE is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_LISSE:
+        raise ValueError("stock lissé : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
 
 
 def verdicts_t1(dossier: Path | None = None) -> dict:

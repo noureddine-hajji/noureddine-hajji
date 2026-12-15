@@ -118,9 +118,17 @@ def test_a_harvest_reaches_the_site():
                         "suptracker-rncp": ["data/rncp/export-fiches-csv.zip"]}.items():
         assert name in rebuilt_after, name
         assert all(p in hfp for p in paths), name
+    # a workflow whose files are FROZEN inputs of one-shot scripts (their digest in the code, never read by the build) needs no
+    # rebuild: it never runs on a schedule nor on a push to main, and the build reads none of its files (v40, France Travail)
+    one_shot = {"suptracker-francetravail": "data/francetravail"}
+    for name, path in one_shot.items():
+        text = (DATA_WF.parent / f"{name}.yml").read_text()
+        assert "schedule:" not in text and "workflow_run:" not in text, name
+        assert re.search(r'push:\n\s+branches: \["claude/\*\*"\]', text), name
+        assert path not in (ROOT / "suptracker" / "build.py").read_text() and path not in hfp, name
     for f in DATA_WF.parent.glob("suptracker-*.yml"):
         text = f.read_text()                                              # audit PR A: pushes go through the retry script
-        if ("git push" in text or "git_push_retry.sh" in text) and f.stem not in ("suptracker-data", "suptracker-calendrier"):
+        if ("git push" in text or "git_push_retry.sh" in text) and f.stem not in ("suptracker-data", "suptracker-calendrier", *one_shot):
             assert f.stem in rebuilt_after, f"{f.stem} pushes to main but no rebuild follows it"
     assert wf.count("bash scripts/harvest_fingerprint.sh") == 2            # the check and the value written read ONE list
     assert "github.event.workflow_run.conclusion == 'success'" in wf

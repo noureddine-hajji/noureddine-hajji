@@ -790,6 +790,130 @@ def gr11(c: Ctx):
     return not bad, f"{len(c.pages)} fiches switched to 2027 at the next run; campaign read from the capacity line; {bad[:3]}"
 
 
+# --------------------------------------------------------------------------------------------------------------------- GR13
+# owner, 2026-12-15 (PR 1.4, « prépare le lecteur des fiches 2027 »): the rates the fiche prints under « Action mise en œuvre
+# pour favoriser l'égalité d'accès » (boursiers au minimum, non-résidents au maximum, bacheliers technologiques or
+# professionnels), read by reader version 6 and stored in quotas.csv
+ECHANTILLON = FICHES / "echantillon"
+
+
+def bs_quotas(page: str) -> list[tuple]:
+    """Independent reading: the callout found by its heading's text, its dialogs removed, each bold line's big number and the
+    words after it."""
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(page, "html.parser")
+    for d in soup.find_all("dialog"):
+        d.decompose()
+    h = next((x for x in soup.find_all(["h3", "h4", "h5", "h6"])
+              if norm(x.get_text()).startswith("Action mise en œuvre pour favoriser l") and "égalité d" in x.get_text()), None)
+    if h is None:
+        return []
+    box = h.find_parent("div")
+    out = []
+    for p in box.find_all("p"):
+        big = p.find("span", class_="fr-text--xl")
+        if "fr-text--bold" not in (p.get("class") or []) or big is None:
+            continue
+        m = re.fullmatch(r"(\d{1,3}(?:[,.]\d{1,2})?)\s*%", norm(big.get_text()))
+        if not m or float(m.group(1).replace(",", ".")) > 100:
+            continue
+        big.extract()
+        out.append((float(m.group(1).replace(",", ".")), norm(p.get_text(" "))))
+    return out
+
+
+def _quota_pages(c: Ctx) -> dict:
+    pages = {f"live/{k}": v for k, v in c.pages.items()}
+    pages.update({f"cas/{k}": v for k, v in c.cas.items()})
+    if ECHANTILLON.exists():
+        pages.update({f"echantillon/{p.stem}": p.read_text(encoding="utf-8", errors="ignore") for p in sorted(ECHANTILLON.glob("*.html"))})
+    return pages
+
+
+def _rate_line(rate: str, words: str) -> str:
+    return f'<li><p class="fr-text--bold fr-mb-0"><span class="fr-text--xl">{rate}</span> {words}</p></li>'
+
+
+@check("GR13 printed rates (reader 6): BeautifulSoup agrees on every saved fiche; hostile lines; quotas.csv written and replaced")
+def gr13(c: Ctx):
+    fp, bad = c.mod("fp"), []
+    if fp.VERSION < 6:
+        bad.append(f"reader version {fp.VERSION}: version 6 reads the rates, an older stored fiche must be read again")
+    pages, n_lines = _quota_pages(c), 0
+    for k, page in pages.items():
+        got = fp.quotas(page)
+        theirs = bs_quotas(page)
+        n_lines += len(theirs)
+        if [(x["taux"], x["texte"]) for x in got] != theirs:
+            bad.append(f"{k}: reader {[(x['taux'], x['texte']) for x in got]} vs BeautifulSoup {theirs}")
+        for i, x in enumerate(got):
+            t = re.fullmatch(r"(?:de |d['’])(.+?)(?: au (minimum|maximum))? en (20\d\d)", x["texte"])
+            want = (t.group(1), t.group(2), int(t.group(3))) if t else (None, None, None)
+            if (x["qui"], x["sens"], x["annee"]) != want or x["rang"] != i + 1:
+                bad.append(f"{k}: parts {x}")
+    # ground truth read by eye on the saved fiches (2026-12-15)
+    truth = {"live/28451": [(16.0, "boursiers", "minimum"), (3.0, "candidats non résidents dans l'académie", "maximum")],
+             "live/2986": [(9.0, "boursiers", "minimum"), (30.0, "bacheliers professionnels", None)],
+             "live/4100": [(17.0, "boursiers", "minimum"), (50.0, "bacheliers technologiques", None)],
+             "live/20772": []}
+    for k, want in truth.items():
+        got = [(x["taux"], x["qui"], x["sens"]) for x in fp.quotas(pages[k])] if k in pages else None
+        if got != want:
+            bad.append(f"{k}: {got} != {want}")
+    # hostile lines, on a real fiche's callout
+    base = pages["live/28451"]
+    anchor = '<span class="fr-text--xl">16%</span> de boursiers au minimum  en 2026</p>'
+    if anchor not in base:
+        bad.append("the ground-truth fiche changed: hostile lines not tested")
+    else:
+        extra = (_rate_line("150%", "de boursiers au minimum en 2026") + _rate_line("12,5 %", "de places pour les sportifs en 2027")
+                 + _rate_line("8%", "réservés aux sportifs de haut niveau") + _rate_line("douze", "de boursiers au minimum en 2026")
+                 + '<dialog id="x"><h1>Titre</h1><p class="fr-text--bold"><span class="fr-text--xl">99%</span> de tout le monde en 2026</p></dialog>')
+        host = base.replace(anchor, anchor + extra, 1)
+        got = [(x["taux"], x["texte"], x["qui"], x["sens"], x["annee"]) for x in fp.quotas(host)]
+        want = [(16.0, "de boursiers au minimum en 2026", "boursiers", "minimum", 2026),
+                (12.5, "de places pour les sportifs en 2027", "places pour les sportifs", None, 2027),
+                (8.0, "réservés aux sportifs de haut niveau", None, None, None),
+                (3.0, "de candidats non résidents dans l'académie au maximum en 2026", "candidats non résidents dans l'académie", "maximum", 2026)]
+        if got != want:
+            bad.append(f"hostile callout: {got}")
+        other = re.sub(r"pour favoriser l.égalité d.accès", "pour favoriser la réussite", base, count=1)
+        if other == base or fp.quotas(other) or fp.quotas(base.replace("Action mise en œuvre pour favoriser", "Autre encadré pour favoriser", 1)):
+            bad.append("rates read outside the « égalité d'accès » callout")
+        if fp.parse(host).get("quotas") != fp.quotas(host):
+            bad.append("parse() does not carry the rates")
+    # the harvest: quotas.csv holds what the reader read, masked; a fiche read again without rates loses its rows
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "fiches"
+        sub = {k: c.pages[k] for k in ("28451", "2986", "20772", "4100")}
+        mail = re.sub(r"(de bacheliers professionnels\s+en 2026)", r"\1 contact@ecole.fr", sub["2986"], count=1)
+        if mail == sub["2986"]:
+            bad.append("the fiche 2986 no longer prints its bac pro rate: masking not tested")
+        _fake_harvest(c, out, dict(sub, **{"2986": mail}))
+        rows = list(csv.DictReader(open(out / "quotas.csv", encoding="utf-8"))) if (out / "quotas.csv").exists() else []
+        got = [(r["cod_aff_form"], r["rang"], r["taux"], r["qui"], r["sens"], r["annee"]) for r in rows]
+        want = [(k, str(x["rang"]), f"{x['taux']:g}", x["qui"] or "", x["sens"] or "", str(x["annee"] or ""))
+                for k in sorted(sub, key=lambda x: (len(x), x)) for x in fp.quotas(dict(sub, **{"2986": mail})[k])]
+        if got != want:
+            bad.append(f"quotas.csv {got} != {want}")
+        if any("@" in r["texte"] for r in rows) or not any("[adresse sur la fiche Parcoursup]" in r["texte"] for r in rows):
+            bad.append("an e-mail address printed beside a rate is not masked")
+        if any(r["session"] != "2026" for r in rows):
+            bad.append(f"sessions {sorted({r['session'] for r in rows})}")
+        # read again 30 days later, the fiche 28451 now prints no rate: its rows go
+        gone = dict(sub, **{"28451": sub["28451"].replace("Action mise en œuvre pour favoriser", "Autre encadré pour favoriser", 1)})
+        _fake_harvest(c, out, gone, now_shift_days=30)
+        rows2 = list(csv.DictReader(open(out / "quotas.csv", encoding="utf-8")))
+        if any(r["cod_aff_form"] == "28451" for r in rows2) or not any(r["cod_aff_form"] == "4100" for r in rows2):
+            bad.append(f"rows after a re-reading: {sorted({r['cod_aff_form'] for r in rows2})}")
+    if c.real and (FICHES / "quotas.csv").exists():
+        rows = list(csv.DictReader(open(FICHES / "quotas.csv", encoding="utf-8")))
+        odd = [r for r in rows if not 0 <= float(r["taux"]) <= 100 or "@" in r["texte"]]
+        if odd:
+            bad.append(f"harvested rows out of range or unmasked: {odd[:3]}")
+    return not bad, f"{len(pages)} saved fiches, {n_lines} printed rates, both readings agree; {bad[:3]}"
+
+
 SOURCE_MUTANTS = [
     ("js", "report criteria beside the grid", "  const crit = grid ? `${G.global}${G.detail}${R.critHtml ? `",
      "  const crit = grid ? `${G.global}${G.detail}${R.critHtml}${R.critHtml ? `", "GR10"),
@@ -943,6 +1067,17 @@ SOURCE_MUTANTS += [
     ("fg", "stopped run saves", "                return res\n", "                _save(out, etat, champs, crits, atts, new_texts, idents, fees, contacts)\n                return res\n", "GR12"),
     ("fg", "breaker reads the status, not the stored grid", "had_grid, had_labels = bool(champs.get(c)),", 'had_grid, had_labels = r["status"] == "ok",', "GR12"),
     ("fg", "checkpoint not undone", "                    if (out / name).read_bytes() != body:\n                        (out / name).write_bytes(body)\n", "", "GR12"),
+    ("fp", "rates: dialogs read", '    m = _EGALITE.search(re.sub(r"<dialog\\b.*?</dialog>", "", page, flags=re.S))', "    m = _EGALITE.search(page)", "GR13"),
+    ("fp", "rates: no 0-100 bound", "        if not 0 <= taux <= 100:", "        if taux < 0:", "GR13"),
+    ("fp", "rates: unknown wording dropped", "        t = _TAUX_TEXT.fullmatch(rest)\n", "        t = _TAUX_TEXT.fullmatch(rest)\n        if not t:\n            continue\n", "GR13"),
+    ("fp", "rates: comma decimal misread", 'taux = float(r.group(1).replace(",", "."))', 'taux = float(r.group(1).split(",")[0])', "GR13"),
+    ("fp", "rates: direction forced", "(?:\\s+au (minimum|maximum))?", "\\s+au (minimum|maximum)", "GR13"),
+    ("fp", "rates: any callout", "pour favoriser l.égalité d.accès[^<]*</h[3-6]>", "pour favoriser[^<]*</h[3-6]>", "GR13"),
+    ("fp", "rates not in parse", '    out["quotas"] = quotas(page)', '    out["quotas"] = []', "GR13"),
+    ("fp", "reader version not bumped", "VERSION = 6 ", "VERSION = 5 ", "GR13"),
+    ("fg", "rates not masked", '"texte": mask(x["texte"])', '"texte": x["texte"]', "GR13"),
+    ("fg", "rates kept after a re-reading", "        quots[c] = [", "        quots[c] = quots.get(c) or [", "GR13"),
+    ("fg", "rates not saved", "    if quots is not None and (quots or", "    if False and (quots or", "GR13"),
     ("fg", "stop not recorded", '                (out / "last_run.json").write_text(json.dumps(res, indent=1), encoding="utf-8")\n                return res', "                return res", "GR12"),
 ]
 

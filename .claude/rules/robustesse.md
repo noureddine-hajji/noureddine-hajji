@@ -407,3 +407,67 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   module 3.4 not accepted; a correction = a new pre-registration. Units: every Métiers 2030 count is in thousands. Red team
   `redteam_demande_offre.py` (DO1-DO12, 34 mutants; DO10 redoes the run: floats within 1e-9 relative, `REPRO_REL`, since the CI's
   numpy build and CPU sum in another order, every other leaf exact).
+- **Tension level per family, pre-registration v40 (owner, 2026-12-14: « Oui »).** The France Travail API « Marché du travail »
+  (indicator `stat-perspective-employeur`, component PERSPECTIVE, national, 2025) downloaded by `suptracker-francetravail.yml`
+  (secrets `FRANCE_TRAVAIL_CLIENT_ID` / `_SECRET` only; at most 10 calls/s, ROME APIs 1 call/s) into
+  `data/francetravail/tension_rome.csv`, frozen by `EMPREINTE_TENSION_API`. Only the ROME codes of the official Dares tables are read
+  (ROME 4.0 sheets added since: no official link, the Substitutions API lists 0 job replacements); a family's raw level = the SIMPLE mean
+  of its codes (a code in two families counts in each); the Dares scale by an OLS line on its 59 published 2025 jobs at the 228 level
+  (a 341 code's first five characters = its parent); no level when the rank agreement < 0.5 or β <= 0. Written ONCE by
+  `scripts/tension_niveau_calcul.py` into `docs/robustesse/tension-niveau.json` (`EMPREINTE_NIVEAU`, own commit); the v39 3.3/3.4 run is
+  NOT redone. Measured: agreement 0.78, R² 0.57, 77 of 81 families; P0Z, P1Z, P2Z, P4Z without (public service, not measured by France
+  Travail), named on the method page (`tension_niveau_html`, family labels from table R). Shadow only. Red team
+  `redteam_tension_niveau.py` (TN1-TN9, 18 mutants).
+- **Families nobody measures, pre-registration v41 (owner, 2026-12-14: « je suis tes recommandations pour les 4 familles »).** A
+  family v40 leaves without any code read (P0Z, P1Z, P2Z, P4Z: recruitment by concours; no value in the API, the Dares or BMO 2026; a
+  Métiers 2030 imbalance proxy ranks at 0.06 with the measured levels, not used) gets the MEDIAN of the measured levels and their
+  standard deviation (n − 1) as its law, confidence « faible », computed at read time from v40's frozen file
+  (`robustesse_demande_offre.niveaux_complets`, no new result file); nothing is filled when v40 published no level. The method page
+  says « valeur neutre, non mesurée » (`imputees_html`), never a measure. Replaced only by a new pre-registration (e.g. DGAFP
+  candidates per post, if the owner uploads them). TN9.
+- **Public-service families from the concours, pre-registration v42 (owner, 2026-12-15: « Voici le fichier revu »).**
+  `robustesse_concours.py` (rm42) reads the DGAFP « Recrutements externes » 2026 zip (owner upload, `EMPREINTE_SOURCE`) through the
+  owner-validated corps table frozen as `docs/robustesse/table-concours-familles.csv` (`EMPREINTE_TABLE`; a row's role: mesurée,
+  repère or écarté; readers FPT figure 4, Ville de Paris figure 7, the long series by block name, a trailing « * » ignored). Index =
+  0.45 z(−ln present/posts) + 0.40 z(max(0, 1 − admitted/posts)) + 0.15 z(1 − present/registered), session means, pooled z (n − 1),
+  missing component = weights back to 1; < 10 posts or no one present set aside; family = POSTS-weighted mean; OLS on the repère
+  families (>= 8, Spearman >= 0.5, β > 0). Written ONCE by `scripts/tension_concours_calcul.py` (`EMPREINTE_RESULTAT`). Measured:
+  agreement 0.82, P0Z/P1Z « faible » (one concours), P2Z/P4Z « réduite », residual sd 0.59. It REPLACES v41's neutral value only for
+  the families it measures (`imputees_html` says which); the v39 3.3/3.4 run is not redone. Method page only. Red team
+  `redteam_tension_concours.py` (TC1-TC7, 21 mutants); TN7 reads the v40 sentence itself (the v42 table names the families too).
+- **Stock criterion on the smoothed employment, pre-registration v43 (owner, 2026-12-15: « oui, prépare le pré-enregistrement 43 »).**
+  `robustesse_demande_offre.stock_lisse`: v39's equation started from the smoothed 2015 employment and compared with the smoothed
+  employment (`lisse`, trailing mean over `LISSAGE` = 3 years, never centred); references on the same reading (trend 2006-2015 over
+  nine years). Frozen before any smoothed reading; ONE attempt (no other window, tolerance or centring: a new try = a new version).
+  `scripts/stock_lisse_calcul.py` writes `docs/robustesse/stock-lisse-v43.json` once, after reproducing v39's shares exactly
+  (`EMPREINTE_STOCK_LISSE`). Measured: 48 % in 2024 (v39 43 %), references 40 % / 68 %: NOT met, module 3.4 stays not accepted;
+  exploratory. Method page `stock_lisse_html` (both readings). Red team `redteam_stock_lisse.py` (SL1-SL5, 12 mutants).
+- **Stock fed by « Les métiers en 2022 », pre-registration v44 (owner, 2026-12-15: « Préparer le 44 »).**
+  `robustesse_demande_offre.stock_m2022`: v39's stock fed by the forecast of the tested period (Tableau B 2012-2022, central, digest
+  `EMPREINTE_TABLEAU_B`); pairs « X-Y » = X and Y, « AUTRES » out, a pair across two v39 families or a missing family raises
+  (`flux_m2022`); d = (posts − creations) / emploi_2012 / 10, emploi_2012 = emploi_2022 − creations; verdict on the OBSERVED
+  employment, the smoothed reading published beside. `scripts/stock_m2022_calcul.py` writes `docs/robustesse/stock-m2022-v44.json` once
+  (`EMPREINTE_STOCK_M2022`). Measured: 42 % in 2024 (smoothed 47 %): NOT met, module 3.4 stays not accepted; exploratory. Method page
+  `stock_m2022_html`. Red team SL6-SL9 (23 mutants in all).
+- **Stock judged against simple methods and on its drift, pre-registration v45 (owner, 2026-12-15: « Figer A D et C »).**
+  `robustesse_demande_offre.criteres_v45` judges v39's reconstitution (observed employment) by the mean absolute LOG error 2016-2024
+  weighted by 2015 employment (`_juge`): A1 ratio to the 2015 employment held, upper bound (95 %) < 1; A2 ratio to the 2005-2015 trend,
+  upper bound <= `V45_A2_MARGE` (1.15); D1 |lower weighted median signed error of 2024| <= 0.05 (`mediane_ponderee`); D2 |OLS slope of
+  the yearly medians| <= 0.01 AND its 90 % interval contains 0; intervals = 5,000 draws of DOMAINS (the code's letter, weights
+  renormalised), seed 2027. C (employment share within 10 %, `part_emploi`) and v27's family shares published, never deciding; v44
+  and v43 read the same way for information. Written ONCE by `scripts/stock_criteres_calcul.py` (`EMPREINTE_STOCK_CRITERES`). Measured:
+  A1 0.84 (upper 0.98) met, A2 1.04 (upper 1.23) NOT, D1 −3.9 % met, D2 −0.52 point/year met: not met, module 3.4 stays not accepted;
+  exploratory. CONFIRMATORY = `confirmatoire_v45` on the first Dares year after 2024 (A1/A2/D1 on that year alone, D2 on 2016..a, seed
+  2028), written once by `--confirmatoire` into `stock-criteres-v45-confirmatoire.json`. Method page `stock_criteres_html`. Red team
+  SL10-SL13 (40 mutants in all).
+- **Pre-registration v46 (owner, 2026-12-15: « Figer le 46 »), two parts.** STOCK: `stock_v46` = exp(0.5 ln N39 + 0.5 ln NT)
+  (`combine_v46`, `V46_POIDS`), judged by v45's `_juge` unchanged (seed 2027, 5,000 domain draws); written ONCE by
+  `scripts/stock_v46_calcul.py` (`EMPREINTE_STOCK_V46`), which first finds v45's published reading of v39 on the same draws. A2 passes
+  by construction (bound (R_T39 upper + 1) / 2), said on the page. Measured: A1/A2/D1 met, D2 NOT (slope −0.41 point/year, interval
+  excludes 0): module 3.4 stays not accepted. Confirmatory `confirmatoire_v46` (seed 2028). Both confirmatory scripts read
+  `derniere_annee_dares()` first, never a year the file lacks (Codex; SL17). Page `stock_v46_html`; red team SL14-SL17.
+  T3: judged on the DISPLAYED reading (`t3` keys `lecture`, `B.lecture`; `lecture()` = `affichee` of the unperturbed first 500
+  draws, `ecart_lecture` = distance to the nearest shown class); same thresholds, perturbations and 70 % rule; the gate (`porte`)
+  reads the confirmatory `lecture.reussi` (A, else B), never v16's same-class measure. Written ONCE by `scripts/t3_v46_calcul.py`
+  (reproduces v26's T3 first) into `t3-v46.json` (`EMPREINTE_T3_V46`): A 88.3 % / 2.2 %, B 91.3 % / 1.3 %: both fail; exploratory.
+  Page `t3_lecture_html`; red team VK7-VK9.

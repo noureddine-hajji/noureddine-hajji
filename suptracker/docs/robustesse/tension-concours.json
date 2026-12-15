@@ -1,0 +1,1001 @@
+{
+ "calage": {
+  "alpha": 0.5967001625943917,
+  "beta": 0.6500369340734784,
+  "ecart_type": 0.5894648878210182,
+  "n": 15,
+  "niveaux": {
+   "P0Z": {
+    "confiance": "faible",
+    "ecart_type": 0.5894648878210182,
+    "niveau": 0.36350714412474094
+   },
+   "P1Z": {
+    "confiance": "faible",
+    "ecart_type": 0.5894648878210182,
+    "niveau": -0.18869109090027858
+   },
+   "P2Z": {
+    "confiance": "réduite",
+    "ecart_type": 0.5894648878210182,
+    "niveau": 0.40102439140027696
+   },
+   "P4Z": {
+    "confiance": "réduite",
+    "ecart_type": 0.5894648878210182,
+    "niveau": 0.4165389148520913
+   }
+  },
+  "publie": true,
+  "r2": 0.5023104807713742,
+  "repere": [
+   "A0Z",
+   "A1Z",
+   "B6Z",
+   "G0A",
+   "L0Z",
+   "M1Z",
+   "M2Z",
+   "T2B",
+   "U0Z",
+   "V0Z",
+   "V1Z",
+   "V2Z",
+   "V3Z",
+   "V4Z",
+   "V5Z"
+  ],
+  "seuil_accord": 0.5,
+  "seuil_familles": 8,
+  "spearman": 0.8214285714285714
+ },
+ "concours": {
+  "1": {
+   "absenteisme": 0.4580041807313436,
+   "corps": "Attaché territorial (concours externe)",
+   "famille": "P2Z",
+   "indice": -0.2408251637772873,
+   "non_pourvus": 0.14991093267894787,
+   "postes": 1411.3333333333333,
+   "rarete": -1.2835102001113097,
+   "role": "mesurée",
+   "sessions": [
+    2021,
+    2022,
+    2024
+   ]
+  },
+  "10": {
+   "absenteisme": 0.014716703458425351,
+   "corps": "Secrétaire administratif (Ville de Paris)",
+   "famille": "P1Z",
+   "indice": -1.2082255827726427,
+   "non_pourvus": 0.03703703703703709,
+   "postes": 108.0,
+   "rarete": -2.5175471185669527,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  },
+  "11": {
+   "absenteisme": 0.3518439413356116,
+   "corps": "Adjoint administratif principal de 2e classe",
+   "famille": "P0Z",
+   "indice": -0.35873810586167604,
+   "non_pourvus": 0.13327814569536423,
+   "postes": 1208.0,
+   "rarete": -1.3266005973114066,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  },
+  "12": {
+   "absenteisme": 0.4564606741573034,
+   "corps": "Gardien-brigadier de police municipale",
+   "famille": "P4Z",
+   "indice": -0.34562242757023415,
+   "non_pourvus": 0.0661577608142494,
+   "postes": 786.0,
+   "rarete": -1.2373780496558886,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  },
+  "13": {
+   "absenteisme": 0.0328738069989396,
+   "corps": "Agent de police municipale (Ville de Paris)",
+   "famille": "P4Z",
+   "indice": 0.0276256965681701,
+   "non_pourvus": 0.5777777777777777,
+   "postes": 225.0,
+   "rarete": -1.3995395878699113,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  },
+  "14": {
+   "absenteisme": 0.024271844660194164,
+   "corps": "Chef de service de police municipale (Ville de Paris)",
+   "famille": "P4Z",
+   "indice": -0.5675178940956453,
+   "non_pourvus": 0.34615384615384615,
+   "postes": 26.0,
+   "rarete": -2.0452083700375936,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  },
+  "15": {
+   "absenteisme": 0.7468354430379747,
+   "corps": "Directeur de police municipale",
+   "famille": "P4Z",
+   "indice": 1.6104573669780882,
+   "non_pourvus": 0.9090909090909091,
+   "postes": 22.0,
+   "rarete": 0.0953101798043249,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  },
+  "16": {
+   "absenteisme": 0.47440519105984136,
+   "corps": "Lieutenant de 1re classe de sapeurs-pompiers professionnels",
+   "famille": "P4Z",
+   "indice": -0.5630622698445219,
+   "non_pourvus": 0.0,
+   "postes": 150.0,
+   "rarete": -1.5810384379124025,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  },
+  "17": {
+   "absenteisme": 0.44705882352941173,
+   "corps": "Garde champêtre",
+   "famille": "P4Z",
+   "indice": -0.569789949926223,
+   "non_pourvus": 0.0,
+   "postes": 20.0,
+   "rarete": -1.547562508716013,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  },
+  "18": {
+   "absenteisme": 0.20956719817767655,
+   "corps": "Infirmier en soins généraux",
+   "famille": "V1Z",
+   "indice": 0.3857937388488198,
+   "non_pourvus": 0.3668639053254438,
+   "postes": 338.0,
+   "rarete": -0.026278884463840434,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "19": {
+   "absenteisme": 0.0,
+   "corps": "Infirmier en soins généraux (CASVP)",
+   "famille": "V1Z",
+   "indice": 0.827386296088043,
+   "non_pourvus": 0.6382978723404256,
+   "postes": 47.0,
+   "rarete": 0.48285177172358457,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "2": {
+   "absenteisme": 0.6062682508084205,
+   "corps": "Administrateur territorial (Inet)",
+   "famille": "P2Z",
+   "indice": -0.8545497181908449,
+   "non_pourvus": 0.0,
+   "postes": 24.0,
+   "rarete": -2.5713534106022613,
+   "role": "mesurée",
+   "sessions": [
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "20": {
+   "absenteisme": 0.40740740740740744,
+   "corps": "Puéricultrice (Ville de Paris)",
+   "famille": "V1Z",
+   "indice": 0.9363192314591571,
+   "non_pourvus": 0.52,
+   "postes": 25.0,
+   "rarete": 0.4462871026284195,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "21": {
+   "absenteisme": 0.2770562770562758,
+   "corps": "Cadre de santé paramédical",
+   "famille": "V1Z",
+   "indice": 1.1891564517029418,
+   "non_pourvus": 0.6799999999999999,
+   "postes": 50.0,
+   "rarete": 0.7399393420667025,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "22": {
+   "absenteisme": 0.10526315789473684,
+   "corps": "Médecin (Ville de Paris)",
+   "famille": "V2Z",
+   "indice": 0.5881870445964322,
+   "non_pourvus": 0.45833333333333337,
+   "postes": 24.0,
+   "rarete": 0.3448404862917295,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "23": {
+   "absenteisme": 0.0,
+   "corps": "Médecin de protection maternelle et infantile (Ville de Paris)",
+   "famille": "V2Z",
+   "indice": 0.9992321485762049,
+   "non_pourvus": 0.7,
+   "postes": 10.0,
+   "rarete": 0.6931471805599453,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "24": {
+   "absenteisme": 0.15463917525773196,
+   "corps": "Pédicure-podologue, psychomotricien, ergothérapeute…",
+   "famille": "V3Z",
+   "indice": 0.07693016841628578,
+   "non_pourvus": 0.34615384615384615,
+   "postes": 130.0,
+   "rarete": -0.6377970854767804,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "25": {
+   "absenteisme": 0.4285714285714286,
+   "corps": "Masseur-kinésithérapeute et orthoptiste",
+   "famille": "V3Z",
+   "indice": 2.0276203949112452,
+   "non_pourvus": 0.8571428571428572,
+   "postes": 28.0,
+   "rarete": 1.9459101490553135,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "26": {
+   "absenteisme": 0.18927397669554824,
+   "corps": "Assistant socio-éducatif",
+   "famille": "V4Z",
+   "indice": -0.3576538942275631,
+   "non_pourvus": 0.08976034858387805,
+   "postes": 2295.0,
+   "rarete": -0.8606536515687593,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "27": {
+   "absenteisme": 0.17430762009075218,
+   "corps": "Éducateur de jeunes enfants",
+   "famille": "V4Z",
+   "indice": -0.6120602183250307,
+   "non_pourvus": 0.0,
+   "postes": 716.0,
+   "rarete": -1.1501350060578193,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "28": {
+   "absenteisme": 0.6848739495798319,
+   "corps": "Assistant de service social (Ville de Paris)",
+   "famille": "V4Z",
+   "indice": 1.0742064939646494,
+   "non_pourvus": 0.550561797752809,
+   "postes": 89.0,
+   "rarete": 0.17114825619582946,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "29": {
+   "absenteisme": 0.1428571428571429,
+   "corps": "Éducateur de jeunes enfants (Ville de Paris)",
+   "famille": "V4Z",
+   "indice": -0.054098980788307785,
+   "non_pourvus": 0.21250000000000002,
+   "postes": 80.0,
+   "rarete": -0.4542552722775964,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "3": {
+   "absenteisme": 0.5341125428772774,
+   "corps": "Attaché d'administration de l'État (IRA)",
+   "famille": "P2Z",
+   "indice": -0.32627540230899615,
+   "non_pourvus": null,
+   "postes": 501.3333333333333,
+   "rarete": -1.7568602879127535,
+   "role": "mesurée",
+   "sessions": [
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "30": {
+   "absenteisme": 0.28421052631578947,
+   "corps": "Éducateur spécialisé (Ville de Paris)",
+   "famille": "V4Z",
+   "indice": 0.18975946462727827,
+   "non_pourvus": 0.3513513513513513,
+   "postes": 37.0,
+   "rarete": -0.6085897925318823,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "31": {
+   "absenteisme": 0.0,
+   "corps": "Éducateur de jeunes enfants (CASVP)",
+   "famille": "V4Z",
+   "indice": -0.5327793415860483,
+   "non_pourvus": 0.0,
+   "postes": 15.0,
+   "rarete": -0.6241543090729939,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "32": {
+   "absenteisme": 0.6097560975609756,
+   "corps": "Assistant socio-éducatif – éducateur spécialisé (CASVP)",
+   "famille": "V4Z",
+   "indice": 0.7088939904754334,
+   "non_pourvus": 0.4,
+   "postes": 15.0,
+   "rarete": -0.06453852113757116,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "33": {
+   "absenteisme": 0.24494259158009846,
+   "corps": "Auxiliaire de puériculture",
+   "famille": "V0Z",
+   "indice": -0.06287510684020281,
+   "non_pourvus": 0.1323221757322176,
+   "postes": 1912.0,
+   "rarete": -0.3678052403578908,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "34": {
+   "absenteisme": 0.15384615384615385,
+   "corps": "Aide-soignant",
+   "famille": "V0Z",
+   "indice": 0.059601098667015295,
+   "non_pourvus": 0.21635883905013198,
+   "postes": 379.0,
+   "rarete": -0.1980286859993126,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "35": {
+   "absenteisme": 0.3041474654377887,
+   "corps": "Auxiliaire de soins principal de 2e classe",
+   "famille": "V0Z",
+   "indice": 1.0448444817940192,
+   "non_pourvus": 0.6103896103896104,
+   "postes": 77.0,
+   "rarete": 0.5792885535341286,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "36": {
+   "absenteisme": 0.2564102564102564,
+   "corps": "Auxiliaire de puériculture (Ville de Paris)",
+   "famille": "V0Z",
+   "indice": 0.41184352668354096,
+   "non_pourvus": 0.39428571428571424,
+   "postes": 350.0,
+   "rarete": -0.14842000511827322,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "37": {
+   "absenteisme": 0.31481481481481477,
+   "corps": "Aide-soignant (CASVP)",
+   "famille": "V0Z",
+   "indice": 0.4952502757117252,
+   "non_pourvus": 0.39252336448598135,
+   "postes": 107.0,
+   "rarete": -0.03670136685042796,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "38": {
+   "absenteisme": 0.5333333333333333,
+   "corps": "Aide-soignant auxiliaire de puériculture (CASVP)",
+   "famille": "V0Z",
+   "indice": 0.9634575464365461,
+   "non_pourvus": 0.5,
+   "postes": 10.0,
+   "rarete": 0.35667494393873245,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "39": {
+   "absenteisme": 0.25476190476190474,
+   "corps": "Éducateur des activités physiques et sportives",
+   "famille": "V5Z",
+   "indice": -0.6485735299047868,
+   "non_pourvus": 0.0,
+   "postes": 311.0,
+   "rarete": -1.3927046394808096,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "4": {
+   "absenteisme": 0.47663550309824526,
+   "corps": "Attaché d'administration hospitalière",
+   "famille": "P2Z",
+   "indice": 0.2471820212228734,
+   "non_pourvus": 0.25423728813559326,
+   "postes": 59.0,
+   "rarete": -0.45722774859939325,
+   "role": "mesurée",
+   "sessions": [
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "40": {
+   "absenteisme": 0.5518518518518518,
+   "corps": "Éducateur des APS principal de 2e classe",
+   "famille": "V5Z",
+   "indice": 0.1529317049783434,
+   "non_pourvus": 0.21311475409836067,
+   "postes": 122.0,
+   "rarete": -0.6849166814234299,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "41": {
+   "absenteisme": 0.3076923076923077,
+   "corps": "Animateur (Ville de Paris)",
+   "famille": "V5Z",
+   "indice": 0.12470525374965413,
+   "non_pourvus": 0.45833333333333337,
+   "postes": 24.0,
+   "rarete": -1.2163953243244932,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "42": {
+   "absenteisme": 0.1954022988505747,
+   "corps": "Éducateur des APS, activités aquatiques (Ville de Paris)",
+   "famille": "V5Z",
+   "indice": -0.7493102294120844,
+   "non_pourvus": 0.0,
+   "postes": 15.0,
+   "rarete": -1.540445040947149,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "43": {
+   "absenteisme": 0.5221674876847291,
+   "corps": "Conservateur de bibliothèques",
+   "famille": "U0Z",
+   "indice": -0.6670447190884211,
+   "non_pourvus": 0.0,
+   "postes": 14.0,
+   "rarete": -1.9356536488881242,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "44": {
+   "absenteisme": 0.37285223367697595,
+   "corps": "Conservateur du patrimoine",
+   "famille": "U0Z",
+   "indice": -1.1892880799025658,
+   "non_pourvus": 0.0714285714285714,
+   "postes": 14.0,
+   "rarete": -3.260840023967233,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "45": {
+   "absenteisme": 0.5625,
+   "corps": "Ingénieur des systèmes d'information et du numérique (Ville de Paris)",
+   "famille": "M2Z",
+   "indice": -0.10007908132867951,
+   "non_pourvus": 0.0,
+   "postes": 12.0,
+   "rarete": -0.5596157879354227,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "46": {
+   "absenteisme": 0.3787878787878788,
+   "corps": "Technicien supérieur principal en informatique (Ville de Paris)",
+   "famille": "M1Z",
+   "indice": -0.9874661266655363,
+   "non_pourvus": 0.0,
+   "postes": 17.0,
+   "rarete": -2.4897966350821923,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "47": {
+   "absenteisme": 0.6756756756756757,
+   "corps": "Technicien supérieur principal en génie urbain (Ville de Paris)",
+   "famille": "B6Z",
+   "indice": 0.8060873644851502,
+   "non_pourvus": 0.41666666666666663,
+   "postes": 12.0,
+   "rarete": 0.0,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "48": {
+   "absenteisme": 0.5769230769230769,
+   "corps": "Technicien supérieur principal en construction-bâtiment (Ville de Paris)",
+   "famille": "B6Z",
+   "indice": 0.7829283341624012,
+   "non_pourvus": 0.6363636363636364,
+   "postes": 11.0,
+   "rarete": -0.6931471805599453,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "49": {
+   "absenteisme": 0.2471910112359551,
+   "corps": "Adjoint technique principal jardinier (Ville de Paris)",
+   "famille": "A1Z",
+   "indice": -0.17767269868100385,
+   "non_pourvus": 0.08536585365853655,
+   "postes": 82.0,
+   "rarete": -0.4911205526866582,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "5": {
+   "absenteisme": null,
+   "corps": "Administrateur de l'État (INSP)",
+   "famille": "P2Z",
+   "indice": -1.5672579782711773,
+   "non_pourvus": 0.0,
+   "postes": 33.333333333333336,
+   "rarete": -3.2841965014255514,
+   "role": "mesurée",
+   "sessions": [
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "50": {
+   "absenteisme": 0.5714285714285714,
+   "corps": "Adjoint technique principal élagueur (Ville de Paris)",
+   "famille": "A0Z",
+   "indice": 1.7922987714945349,
+   "non_pourvus": 0.8518518518518519,
+   "postes": 27.0,
+   "rarete": 1.0986122886681098,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "51": {
+   "absenteisme": 0.3111111111111111,
+   "corps": "Adjoint technique principal électrotechnique (Ville de Paris)",
+   "famille": "G0A",
+   "indice": 0.7394672236361509,
+   "non_pourvus": 0.6842105263157895,
+   "postes": 19.0,
+   "rarete": -0.4895482253187058,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "52": {
+   "absenteisme": 0.11845730027548207,
+   "corps": "Agent spécialisé des écoles maternelles (Ville de Paris)",
+   "famille": "T2B",
+   "indice": -0.5491080424161957,
+   "non_pourvus": 0.0,
+   "postes": 132.0,
+   "rarete": -0.8855190732074014,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "53": {
+   "absenteisme": 0.2542572377788319,
+   "corps": "ATSEM principal de 2e classe",
+   "famille": "T2B",
+   "indice": -0.8266055827538733,
+   "non_pourvus": 0.0011350737797957144,
+   "postes": 881.0,
+   "rarete": -1.8515539026776542,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "54": {
+   "absenteisme": 0.2821576763485477,
+   "corps": "Agent territorial spécialisé des écoles maternelles",
+   "famille": "T2B",
+   "indice": -0.7670103548206265,
+   "non_pourvus": 0.0,
+   "postes": 181.0,
+   "rarete": -1.7465540324600082,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "55": {
+   "absenteisme": 0.026277372262773713,
+   "corps": "Secrétaire médico-social (Ville de Paris)",
+   "famille": "L0Z",
+   "indice": -1.6213006568873256,
+   "non_pourvus": 0.0,
+   "postes": 21.0,
+   "rarete": -3.458267608192201,
+   "role": "repère",
+   "sessions": [
+    2024
+   ]
+  },
+  "6": {
+   "absenteisme": 0.43655798729961165,
+   "corps": "Directeur d'hôpital",
+   "famille": "P2Z",
+   "indice": -0.42379868017039896,
+   "non_pourvus": 0.03589743589743588,
+   "postes": 59.666666666666664,
+   "rarete": -1.2880064118569152,
+   "role": "mesurée",
+   "sessions": [
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "7": {
+   "absenteisme": 0.4733157983459067,
+   "corps": "Directeur d'établissement sanitaire, social et médico-social",
+   "famille": "P2Z",
+   "indice": -0.29519128343593587,
+   "non_pourvus": 0.0,
+   "postes": 56.666666666666664,
+   "rarete": -0.8935673436289924,
+   "role": "mesurée",
+   "sessions": [
+    2023,
+    2024,
+    2025
+   ]
+  },
+  "8": {
+   "absenteisme": 0.6628787878787878,
+   "corps": "Ingénieur en chef territorial",
+   "famille": "P2Z",
+   "indice": 0.04245383276741571,
+   "non_pourvus": 0.25,
+   "postes": 24.0,
+   "rarete": -1.3105825393841943,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  },
+  "9": {
+   "absenteisme": 0.019977802441731418,
+   "corps": "Attaché (Ville de Paris)",
+   "famille": "P2Z",
+   "indice": -1.4464376808125587,
+   "non_pourvus": 0.0,
+   "postes": 44.0,
+   "rarete": -2.9991355666856987,
+   "role": "mesurée",
+   "sessions": [
+    2024
+   ]
+  }
+ },
+ "ecartes": {},
+ "familles": {
+  "A0Z": {
+   "concours": [
+    50
+   ],
+   "indice": 1.7922987714945349,
+   "postes": 27.0,
+   "role": "repère"
+  },
+  "A1Z": {
+   "concours": [
+    49
+   ],
+   "indice": -0.17767269868100385,
+   "postes": 82.0,
+   "role": "repère"
+  },
+  "B6Z": {
+   "concours": [
+    47,
+    48
+   ],
+   "indice": 0.7950113065047049,
+   "postes": 23.0,
+   "role": "repère"
+  },
+  "G0A": {
+   "concours": [
+    51
+   ],
+   "indice": 0.7394672236361509,
+   "postes": 19.0,
+   "role": "repère"
+  },
+  "L0Z": {
+   "concours": [
+    55
+   ],
+   "indice": -1.6213006568873256,
+   "postes": 21.0,
+   "role": "repère"
+  },
+  "M1Z": {
+   "concours": [
+    46
+   ],
+   "indice": -0.9874661266655363,
+   "postes": 17.0,
+   "role": "repère"
+  },
+  "M2Z": {
+   "concours": [
+    45
+   ],
+   "indice": -0.10007908132867953,
+   "postes": 12.0,
+   "role": "repère"
+  },
+  "P0Z": {
+   "concours": [
+    11
+   ],
+   "indice": -0.35873810586167604,
+   "postes": 1208.0,
+   "role": "mesurée"
+  },
+  "P1Z": {
+   "concours": [
+    10
+   ],
+   "indice": -1.2082255827726427,
+   "postes": 108.0,
+   "role": "mesurée"
+  },
+  "P2Z": {
+   "concours": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "indice": -0.3010225433928899,
+   "postes": 2213.333333333333,
+   "role": "mesurée"
+  },
+  "P4Z": {
+   "concours": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "indice": -0.27715540194510774,
+   "postes": 1229.0,
+   "role": "mesurée"
+  },
+  "T2B": {
+   "concours": [
+    52,
+    53,
+    54
+   ],
+   "indice": -0.7868933452492743,
+   "postes": 1194.0,
+   "role": "repère"
+  },
+  "U0Z": {
+   "concours": [
+    43,
+    44
+   ],
+   "indice": -0.9281663994954934,
+   "postes": 28.0,
+   "role": "repère"
+  },
+  "V0Z": {
+   "concours": [
+    33,
+    34,
+    35,
+    36,
+    37,
+    38
+   ],
+   "indice": 0.06687697584452554,
+   "postes": 2835.0,
+   "role": "repère"
+  },
+  "V1Z": {
+   "concours": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "indice": 0.5481548761275329,
+   "postes": 460.0,
+   "role": "repère"
+  },
+  "V2Z": {
+   "concours": [
+    22,
+    23
+   ],
+   "indice": 0.7090826634140124,
+   "postes": 34.0,
+   "role": "repère"
+  },
+  "V3Z": {
+   "concours": [
+    24,
+    25
+   ],
+   "indice": 0.4226221072888103,
+   "postes": 158.0,
+   "role": "repère"
+  },
+  "V4Z": {
+   "concours": [
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32
+   ],
+   "indice": -0.35667124242335696,
+   "postes": 3247.0,
+   "role": "repère"
+  },
+  "V5Z": {
+   "concours": [
+    39,
+    40,
+    41,
+    42
+   ],
+   "indice": -0.4052869219157211,
+   "postes": 472.0,
+   "role": "repère"
+  }
+ },
+ "non_couvert": "la police nationale, la gendarmerie, l'armée et les corps de l'État autres que les attachés et les administrateurs",
+ "poids": {
+  "absenteisme": 0.15,
+  "non_pourvus": 0.4,
+  "rarete": 0.45
+ },
+ "postes_min": 10,
+ "preenregistrement": {
+  "empreinte": "eb75e465029260017ca25f2fed015df737d9ab42d9d17183add97dbb6e673a2b",
+  "version": "42"
+ },
+ "sessions_serie": 3,
+ "sources": {
+  "niveaux_v40": {
+   "empreinte": "e9cda23deb34ce66d9c9440c62b49c52466d2c39191f37e0a3946c0687759ad4",
+   "fichier": "docs/robustesse/tension-niveau.json"
+  },
+  "rapport": {
+   "empreinte": "b1a4b0876c3657778332eb925575a3cd959e619cdc6b47f3f553b6cc5c148373",
+   "fichier": "data/sources/ra_2026_recrutements_externes.zip"
+  },
+  "tableau": {
+   "empreinte": "8f7587afcf2ddac0ac720671ef62d5a88da179451a83ae7c83ca05d244fcd5e4",
+   "fichier": "docs/robustesse/table-concours-familles.csv"
+  }
+ },
+ "version": "rm42"
+}
