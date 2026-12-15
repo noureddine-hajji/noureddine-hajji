@@ -567,7 +567,8 @@ class _HeadOnly(Response):
 # shared-cached route (its coarse profile is what makes it cacheable: said on the privacy page).
 PRIVE_ROUTES = ("/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux", "/api/apres-juin/voeux",
                 "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
-                "/api/compare", "/api/projet/liste")      # sprint A4: the comparator's basket and the projets' list too
+                "/api/compare", "/api/projet/liste",      # sprint A4: the comparator's basket and the projets' list too
+                "/api/planb")                             # audit 8 fifth pass: a vœu's code beside the profile, never in an address
 PRIVE_MAX = 2000
 
 
@@ -1423,6 +1424,17 @@ def lycees():
         by.setdefault(r[0], []).append([*r[1:], g])
     body = {"fields": LYCEE_FIELDS, "rows": [list(r) for r in rows], "ival_fields": (*IVAL_FIELDS, "fiabilite"), "ival": by}
     return JSONResponse(body, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/api/planb")
+def planb_prive(cod: str = Query(..., max_length=9), mention: str | None = Query(None, pattern=MENTION_PATTERN),
+                serie: str = Query("bg", pattern="^(bg|bt|bp)$"), spe1: str | None = None, spe2: str | None = None,
+                academie: str | None = Query(None, max_length=80), include_paid: bool = False, moyenne: float | None = MOYENNE,
+                pool: bool = False, voie: str | None = Query(None, max_length=120)):
+    """Audit 8 fifth pass (owner, lot G; privacy page: « jamais une formation de votre liste dans une adresse »): the page asks
+    Plan B with POST (PRIVE_ROUTES), the code in the body beside the profile. Same answer as /api/planb/<code>."""
+    return planb(cod, mention=mention, serie=serie, spe1=spe1, spe2=spe2, academie=academie, include_paid=include_paid,
+                 moyenne=moyenne, pool=pool, voie=voie)
 
 
 @app.get("/api/planb/{cod}")

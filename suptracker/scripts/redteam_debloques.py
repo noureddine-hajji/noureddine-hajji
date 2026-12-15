@@ -171,7 +171,8 @@ def pd2(c: Ctx):
         bad.append(("an older bac général profile is no longer read", o3["calls"]))
     # with a profile the request leaves, as before
     o2 = node(prog, {"profile": {"statut": "terminale", "serie": "bt", "mention": "ab", "academie": ""}})
-    if len(o2["calls"]) != 1 or not o2["calls"][0].startswith("/api/planb/1234?"):
+    # audit 8 lot G: Plan B is a private route, the vœu's code in the query (never in the path)
+    if len(o2["calls"]) != 1 or not o2["calls"][0].startswith("/api/planb?") or "cod=1234" not in o2["calls"][0]:
         bad.append(("with a profile", o2["calls"]))
     return not bad, f"problems {bad}"
 

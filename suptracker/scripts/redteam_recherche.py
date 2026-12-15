@@ -469,7 +469,9 @@ def order_ok(js: str) -> tuple[bool, str]:
         bad.append("a failed keyword request")
     # one token per submission: an earlier keyword's late answer is dropped (Codex)
     if "const mine = carteUI.kwTok = (carteUI.kwTok || 0) + 1;" not in vc \
-            or "if (mine !== carteUI.kwTok || seq !== carteUI.seq" not in vc or vc.index("if (mine !== carteUI.kwTok") > vc.index("carteUI.kw = kw;"):
+            or "if (mine !== carteUI.kwTok || seq !== carteUI.seq" not in vc or vc.index("if (mine !== carteUI.kwTok") > vc.index("carteUI.kw = kw;") \
+            or "kw = q ? await kwLoad(q) : null; } catch (e) { err = apiErrorText(e); }\n    if (mine !== carteUI.kwTok || seq !== carteUI.seq" not in vc:
+        # audit 8 lot G: the town retry repeats the guard; the FIRST answer must be guarded too
         bad.append("a superseded keyword answer can overwrite the latest")
     if "carteUI.lieuBad = lt && !L ? lt : \"\";" not in vc or "Lieu non reconnu : « ${esc(carteUI.lieuBad)} »" not in vc:
         bad.append("an unknown place is not said (or not escaped)")
@@ -833,8 +835,9 @@ JS_MUTANTS = [
     ("old link: words not saved (Codex)", 'carteUI.pendingQ = null; store.set("carteFiltres2", F); }', "carteUI.pendingQ = null; }", "rs4"),
     ("order: by the official rate", '|| byName(a, b));', '|| (b.taux_acces_ens ?? 0) - (a.taux_acces_ens ?? 0));', "rs5"),
     ("order: relevance ignored", "(kw ? (kw.rank.get(a.cod_aff_form) ?? 1e9) - (kw.rank.get(b.cod_aff_form) ?? 1e9) : 0)", "0", "rs5"),
-    ("failure: the list emptied", "catch (e) { err = apiErrorText(e); }", "catch (e) { err = apiErrorText(e); kw = { codes: new Set(), rank: new Map(), words: [], interp: [], notes: [] }; }", "rs5"),
-    ("a superseded answer kept (Codex)", "if (mine !== carteUI.kwTok || seq !== carteUI.seq", "if (seq !== carteUI.seq", "rs5"),
+    # audit 8 lot G: the town retry repeats both lines; the anchors name the FIRST load (« kwLoad(q) »)
+    ("failure: the list emptied", "kw = q ? await kwLoad(q) : null; } catch (e) { err = apiErrorText(e); }", "kw = q ? await kwLoad(q) : null; } catch (e) { err = apiErrorText(e); kw = { codes: new Set(), rank: new Map(), words: [], interp: [], notes: [] }; }", "rs5"),
+    ("a superseded answer kept (Codex)", "kw = q ? await kwLoad(q) : null; } catch (e) { err = apiErrorText(e); }\n    if (mine !== carteUI.kwTok || seq !== carteUI.seq", "kw = q ? await kwLoad(q) : null; } catch (e) { err = apiErrorText(e); }\n    if (seq !== carteUI.seq", "rs5"),
     ("unknown place unescaped", "Lieu non reconnu : « ${esc(carteUI.lieuBad)} »", "Lieu non reconnu : « ${carteUI.lieuBad} »", "rs5"),
     ("the académie dropdown dropped (owner, 2026-11-16)", '["acad", "Académie", CARTE_ACADS.map((a) => [a, acadLabel(a)])], ', "", "rs9"),
     ("the apprenticeship group dropped", '  ["app", "Apprentissage", [["non", "Formations hors apprentissage"], ["oui", "Formations en apprentissage"]]],\n', "", "rs9"),

@@ -168,7 +168,7 @@ def vp1(c: Ctx):
     if not f or f["voeux"] != 307 or f["places"] != 12 or abs(f["par_place"] - round(307 / 12, 1)) > 1e-9 or f["n_type"] != 30 \
             or f["classe"] != want[("1029", 2025)][1] or (f["classe"] and not f["libelle"]):
         bad.append(f"for_formation {f}")
-    if "pas dire peu de chances" not in (f or {}).get("prudence", ""):
+    if "pas dire un taux d'accès bas" not in (f or {}).get("prudence", ""):
         bad.append("the caveat (demand is not a chance) is missing")
     comp = ts.compact(con)
     latest = sorted(cod for (cod, s), (_r, cl) in want.items() if s == 2025 and cl == "tres")
@@ -293,7 +293,7 @@ def vp3(c: Ctx):
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     t = {"voeux": 300, "places": 10, "par_place": 30, "type": "BTS", "n_type": 5000, "classe": "tres", "libelle": "Forte " + HOSTILE,
-         "explication": "Expl " + HOSTILE, "prudence": "Beaucoup de vœux par place ne veut pas dire peu de chances " + HOSTILE}
+         "explication": "Expl " + HOSTILE, "prudence": "Beaucoup de vœux par place ne veut pas dire un taux d'accès bas " + HOSTILE}
     officiel = official_quote()                            # PR 18: the official table, quoted (its euro amounts only inside the quote)
     a = {"propose": True, "sies_apprentissage": False, "officiel": officiel,
          "offres": [{"cod_aff_form": "77", "etablissement": "CFA " + HOSTILE, "ville": HOSTILE, "fiche": "javascript:alert(1)", "parcours": ["Parcours " + HOSTILE]}],
@@ -329,7 +329,7 @@ def vp3(c: Ctx):
         bad.append("a card or badge shown with nothing to show")
     if 'class="estim"' not in tc or 'class="estim"' not in ic:
         bad.append("a computed figure (ratio, median) without the estimation label")
-    if "pas dire peu de chances" not in tc:
+    if "pas dire un taux d'accès bas" not in __import__("html").unescape(tc):        # the page escapes the apostrophe
         bad.append("the demand card does not say it is not a chance")
     outside = re.sub(r'<div class="grille-officielle">.*?</div></details>', "", ac, flags=re.S)
     # audit 7 round 4: the summary may QUOTE one official cell (« … » brut par mois); it is checked verbatim by AV5 and RQ7
@@ -550,7 +550,7 @@ SOURCE_MUTANTS = [
     ("ts", "small types positioned", "or n_type < MIN_TYPE:", "or n_type < 0:", "VP1"),
     ("ts", "p75 as the top class", "    if par_place >= p90:\n        return \"tres\"", "    if par_place >= p75:\n        return \"tres\"", "VP1"),
     ("ts", "lists from every class", "AND classe = 'tres' ORDER BY", "AND classe IS NOT NULL ORDER BY", "VP1"),
-    ("ts", "caveat dropped", 'PRUDENCE = ("Beaucoup de vœux par place ne veut pas dire peu de chances', 'PRUDENCE = ("Beaucoup de vœux par place', "VP1"),
+    ("ts", "caveat dropped", 'PRUDENCE = ("Beaucoup de vœux par place ne veut pas dire un taux d\'accès bas', 'PRUDENCE = ("Beaucoup de vœux par place', "VP1"),
     ("ap", "mean for median", "median(emploi), quantile_cont", "avg(emploi), quantile_cont", "VP2"),
     ("ap", "rows counted as establishments", "GROUP BY cle, source, uai)", "GROUP BY cle, source, uai, taux_emploi_6, taux_poursuite)", "VP2"),
     ("build", "built before Inserjeunes", "        insertion.build(con, raw_dir)\n        apprentissage.build(con)",

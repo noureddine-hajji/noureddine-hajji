@@ -82,7 +82,7 @@ class Ctx:
             "/api/verification": "/api/verification", "/api/journey/persona": "/api/journey/persona",
             "/api/journey/vocab": "/api/journey/vocab", "/api/journey/stage1": f"/api/journey/stage1?{bg}",
             "/api/journey/stage2": f"/api/journey/stage2?{bg}&mention=ab&type={self.type_key}",
-            "/api/lycees": "/api/lycees", "/api/planb/{cod}": f"/api/planb/{c}?{bg}",
+            "/api/lycees": "/api/lycees", "/api/planb/{cod}": f"/api/planb/{c}?{bg}", "/api/planb": f"/api/planb?cod={c}&{bg}",
             "/api/voeux": f"/api/voeux?{bg}&ids={c}", "/api/voeux/completer": f"/api/voeux/completer?{bg}&ids={c}",
             "/api/continuity": "/api/continuity",
             "/api/metiers": "/api/metiers", "/api/interets": "/api/interets", "/api/metier/{met_id}": f"/api/metier/{self.met_id}",

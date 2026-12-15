@@ -660,7 +660,7 @@ MUTANTS = [
     ("a jury report read as offers received", 'const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition",',
      'const PR_COUNTS = { rapport: "ont reçu une proposition",', ("z3",)),
     ("source not said", "  rapport: (pr) => `publié · rapport du jury ${esc(pr.session)}", "  rapport: (pr) => `${esc(pr.session)}", ("z3",)),
-    ("report counts dropped", " · ${fmt(pr.en_position)} candidats sur ${fmt(pr.confirmes)} classés assez haut pour recevoir une proposition`,", "`,", ("z3",)),
+    ("report counts dropped", ' · ${fmt(pr.en_position)} candidat${Number(pr.en_position) > 1 ? "s" : ""} sur ${fmt(pr.confirmes)} classés assez haut pour recevoir une proposition`,', "`,", ("z3",)),
     ("not-cross-checked report hidden", '${pr.recoupe ? "" : ", pas encore recoupé"}', "", ("z3",)),
     ("few candidates not said", '${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}', "", ("z3",)),
     ("profile figure out of the access cell", '    : profileRateTile(pr, duo ? offLine : "", duo);\n  const why', "    : \"\";\n  const why", ("z3", "z4")),

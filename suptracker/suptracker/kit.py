@@ -1,6 +1,6 @@
 """PR T9 (owner, 2026-12-03): the teachers' kit at a public address, `/kit`, readable without JavaScript and in the sitemap.
 
-The kit has ONE source: the page code (`static/app.js`: KIT_INTRO, KIT_SESSIONS, KIT_ORDER, PR 17 and PR T8). This module reads
+The kit has ONE source: the page code (`static/app.js`: KIT_INTRO, KIT_SESSIONS, KIT_VIGILANCE, KIT_ORDER, PR 17 and PR T8). This module reads
 those three literals from that file (a small reader for the subset they use: objects, arrays, double-quoted strings, bare keys,
 trailing commas; anything else raises) and renders the server summary of `/kit`: the introduction, then each session with its
 period, its timed steps, the students' three actions and their check list. When the script loads, the app draws the full kit over it
@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 
 APP_JS = Path(__file__).parent / "static" / "app.js"
-NAMES = ("KIT_INTRO", "KIT_SESSIONS", "KIT_ORDER")
+NAMES = ("KIT_INTRO", "KIT_SESSIONS", "KIT_VIGILANCE", "KIT_ORDER")
 TITLE = "Kit pour une séance en classe"
 
 
@@ -119,6 +119,7 @@ def body(path: Path = APP_JS) -> str:
 <p>Quatre séances, une par période du calendrier officiel de Parcoursup.</p>
 <p><a href="/#/kit">Ouvrir le kit complet</a> : la séance de la période, la fiche élève à imprimer et son QR code.</p></div>
 {''.join(secs)}
+<section class="card"><h2>Points de vigilance</h2><ul>{"".join(f"<li>{esc(x)}</li>" for x in k["KIT_VIGILANCE"])}</ul></section>
 <p class="muted small">Des parts d'admis des campagnes passées, pas des chances d'admission. La fiche de chaque formation sur Parcoursup
 fait foi, comme le calendrier officiel publié sur parcoursup.gouv.fr.</p>
 </article>"""

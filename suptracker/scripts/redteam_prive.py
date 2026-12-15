@@ -48,7 +48,8 @@ NODE = shutil.which("node")
 # written here, independently of api.py: the routes that read the student's list (codes) -> a list route never in an address
 OWN_ROUTES = {"/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux", "/api/apres-juin/voeux",
               "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
-              "/api/compare", "/api/projet/liste"}                  # sprint A4: the comparator's basket, the projets' list
+              "/api/compare", "/api/projet/liste",                  # sprint A4: the comparator's basket, the projets' list
+              "/api/planb"}                                         # audit 8 fifth pass: a vœu's code beside the profile
 
 
 def check(name):

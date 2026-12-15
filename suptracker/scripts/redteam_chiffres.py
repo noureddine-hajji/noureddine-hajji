@@ -339,7 +339,7 @@ def ch4(c: Ctx):
 MUTANTS = [
     ("js", "card draws its own per-bac rate", "  const cell = (b) => `<li class=\"cb cb-${b}\"><span class=\"cb-k\">${{ bg: \"Bac général\", bt: \"Bac techno\", bp: \"Bac pro\" }[b]}</span> ${bacAccesHtml(f.bacs[b])}</li>`;",
      "  const cell = (b) => `<li class=\"cb cb-${b}\"><span class=\"cb-k\">${{ bg: \"Bac général\", bt: \"Bac techno\", bp: \"Bac pro\" }[b]}</span> <strong>${pct1((f.bacs[b] || {}).taux)}</strong></li>`;", "ch1"),
-    ("js", "the page's route table loses the card's rate", "${acc ? `<td class=\"num\" data-label=\"Taux d'accès de ce bac\">${bacAccesHtml(acc[s])}</td>` : \"\"}", "", "ch1"),
+    ("js", "the page's route table loses the card's rate", "${acc ? `<td class=\"num\" data-label=\"Taux d'accès de ce bac\">${bacAccesHtml(acc[s])}", "${acc ? `<td class=\"num\" data-label=\"Taux d'accès de ce bac\">", "ch1"),
     ("js", "proposal rate called the access rate", 'data-label="${acc ? "Propositions reçues, toutes phases" : "Taux de proposition"}"', 'data-label="Taux d\'accès de ce bac"', "ch1"),
     ("js", "card back to its [lower ; lower or equal] range", "  const m = mentionShareOf(L);\n  return m && { ...m, moyenne: false };",
      "  return { lo: (L.kt - L.kb) / L.n, hi: L.kt / L.n, moyenne: false };", "ch1"),

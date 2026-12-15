@@ -911,7 +911,7 @@ def mutants(c: Ctx):
     yield "MC9", "words kept 400 days (Lua)", dict(py={"analytics": _mut(an, "    if op == 'w' then kt = %w end\n", "")})
     yield "MC9", "an expired row read (SQLite)", dict(py={"analytics": _mut(an, 'FROM h WHERE k = ? AND (exp IS NULL OR exp >= ?)", [k, time.time()]', 'FROM h WHERE k = ?", [k]')})
     yield "MC9", "words with the long op", dict(py={"analytics": _mut(an, '''ops.append(("w", k["q"], p["q"]''', '''ops.append(("o", k["q"], p["q"]''')})
-    yield "MC9", "comparator in the address", dict(js=_mut(js, '  "/api/compare", "/api/projet/liste"];', '  "/api/projet/liste"];'), py={"api": _mut(api, '"/api/compare", "/api/projet/liste")', '"/api/projet/liste")')})
+    yield "MC9", "comparator in the address", dict(js=_mut(js, '  "/api/compare", "/api/projet/liste",', '  "/api/projet/liste",'), py={"api": _mut(api, '"/api/compare", "/api/projet/liste",', '"/api/projet/liste",')})
     yield "MC9", "one address per vœu", dict(js=_mut(js, "  const all = await api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}`).catch(() => null);", "  const all = { formations: await Promise.all(ids.map((c) => api(`/api/projet/${encodeURIComponent(c)}`).catch(() => null))) };"))
     yield "MC9", "old words read by the dashboard (Codex)", dict(py={"analytics": _mut(an, '+ ([K[d]["q"], K[d]["q0"]] if query_day_kept(d) else [])', '+ [K[d]["q"], K[d]["q0"]]').replace('        if not query_day_kept(d):\n            H[K[d]["q"]] = H[K[d]["q0"]] = {}\n', '')})
     yield "MC9", "old words never purged (SQLite, Codex)", dict(py={"analytics": _mut(an, "            self._forget_old_members(c)\n            self._purge_queries(c)\n", "            self._forget_old_members(c)\n")})
