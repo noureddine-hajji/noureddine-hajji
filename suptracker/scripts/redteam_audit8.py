@@ -90,9 +90,9 @@ def fn_body(js: str, name: str) -> str:
 def au1(c: Ctx):
     pb, loc = fn_body(c.js, "loadPlanB"), fn_body(c.js, "planBLocal")
     bad = []
-    if "${fmt(tauxZone(a))}" not in pb or "fmt(a.taux_acces_ens)" in pb:
+    if "${pct1(tauxZone(a))}" not in pb or "fmt(a.taux_acces_ens)" in pb:
         bad.append("a row's rate is not the zone's")
-    if "taux retenu pour la zone ${fmt(tauxZone(d.target))}" not in pb or "fmt(d.target.taux_acces_ens)" in pb:
+    if "taux retenu pour la zone ${pct1(tauxZone(d.target))}" not in pb or "fmt(d.target.taux_acces_ens)" in pb:
         bad.append("the target's rate is not the zone's")
     if "${zoneBadgeOf(a)}" not in pb or "zoneBadge(a.zone, false" in pb:
         bad.append("an uncertain reading drawn as a plain zone")
@@ -168,11 +168,11 @@ def au5(c: Ctx):
 @check("AU6 the profile's counts are candidates classed high enough; the line under the card names both shares")
 def au6(c: Ctx):
     bad = []
-    if "candidats sur ${fmt(v.rapport.confirmes)} classés assez haut" not in fn_body(c.js, "dblParts"):
+    if 'candidat${Number(v.rapport.en_position) > 1 ? "s" : ""} sur ${fmt(v.rapport.confirmes)} classés assez haut' not in fn_body(c.js, "dblParts"):
         bad.append("dblParts")
-    if "candidats sur ${fmt(r.confirmes)} classés assez haut" not in fn_body(c.js, "voieFigure"):
+    if 'candidat${Number(r.en_position) > 1 ? "s" : ""} sur ${fmt(r.confirmes)} classés assez haut' not in fn_body(c.js, "voieFigure"):
         bad.append("voieFigure")
-    if "candidats sur ${fmt(pr.confirmes)} classés assez haut" not in body(c.js, "PR_SOURCE"):
+    if 'candidat${Number(pr.en_position) > 1 ? "s" : ""} sur ${fmt(pr.confirmes)} classés assez haut' not in body(c.js, "PR_SOURCE"):
         bad.append("PR_SOURCE")
     if "Une part de candidats et une part d'admis" not in body(c.js, "CARTE_NOT_CHANCE") or "chances" not in body(c.js, "CARTE_NOT_CHANCE"):
         bad.append("CARTE_NOT_CHANCE")
@@ -379,8 +379,8 @@ def _mut(s: str, a: str, b: str) -> str:
 
 def mutants(c: Ctx):
     js, voeux = c.js, c.voeux
-    yield "AU1", "row rate back", dict(js=_mut(js, "${fmt(tauxZone(a))}", "${fmt(a.taux_acces_ens)}"))
-    yield "AU1", "target rate back", dict(js=_mut(js, "taux retenu pour la zone ${fmt(tauxZone(d.target))}", "accès estimé ${fmt(d.target.taux_acces_ens)}"))
+    yield "AU1", "row rate back", dict(js=_mut(js, "${pct1(tauxZone(a))}", "${fmt(a.taux_acces_ens)}"))
+    yield "AU1", "target rate back", dict(js=_mut(js, "taux retenu pour la zone ${pct1(tauxZone(d.target))}", "accès estimé ${fmt(d.target.taux_acces_ens)}"))
     yield "AU1", "uncertainty dropped", dict(js=_mut(js, "${zoneBadgeOf(a)}${zoneAxisNote(a)}", "${zoneBadge(a.zone, false, a.large)}${zoneAxisNote(a)}"))
     yield "AU1", "own position", dict(js=_mut(js, "${cartePosFigure(vxPos(a, local), false, serie)}", "${a.bounds ? pc1(a.bounds[0]) : pc1(a.position)}"))
     yield "AU1", "average dropped", dict(js=_mut(js, "position_moyenne: a._pm", "position_moyenne: null"))
@@ -392,7 +392,7 @@ def mutants(c: Ctx):
     yield "AU4", "parents plain", dict(js=_mut(js, "un ou plusieurs vœux de sécurité solides ?", "un ou plusieurs vœux de sécurité ?"))
     yield "AU5", "official rate", dict(js=_mut(js, "le taux retenu pour votre profil atteignait", "le taux d'accès atteignait"))
     yield "AU5", "tile silent", dict(js=js.replace("lue sur ${zoneTauxTxt(target)} : ", "lue sur "))
-    yield "AU6", "bare counts", dict(js=_mut(js, "${fmt(v.rapport.en_position)} candidats sur ${fmt(v.rapport.confirmes)} classés assez haut", "${fmt(v.rapport.en_position)} sur ${fmt(v.rapport.confirmes)}"))
+    yield "AU6", "bare counts", dict(js=_mut(js, '${fmt(v.rapport.en_position)} candidat${Number(v.rapport.en_position) > 1 ? "s" : ""} sur ${fmt(v.rapport.confirmes)} classés assez haut', "${fmt(v.rapport.en_position)} sur ${fmt(v.rapport.confirmes)}"))
     yield "AU6", "admits only", dict(js=_mut(js, "Une part de candidats et une part d'admis, pas vos chances d'admission.", "Des parts d'admis, pas vos chances d'admission."))
     yield "AU7", "care only", dict(js=_mut(js, "<h2>Vous travaillez déjà ? Une voie d'entrée hors Parcoursup</h2>", "<h2>Vous travaillez déjà dans le soin ?</h2>"))
     yield "AU7", "paid shown", dict(js=_mut(js, "kept.filter((f) => withPaid || !isPaid(f))", "kept"))

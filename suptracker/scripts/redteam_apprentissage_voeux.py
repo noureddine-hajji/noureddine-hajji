@@ -499,7 +499,8 @@ def av7(c: Ctx, js: str | None = None):
     bad = []
     for v in ("viewVoeux", "viewVoeuxReo"):
         body = top(js, v)
-        if body.count("${APP_SECTION}") != 2 or body.count("loadAppVoeux(") != 2:
+        n = 3 if v == "viewVoeux" else 2          # audit 8 lot G: Mes vœux without a profile carries the section too
+        if body.count("${APP_SECTION}") != n or body.count("loadAppVoeux(") != n:
             bad.append(("both states of", v))
     card = top(js, "carteCard")
     if "${f.stats === false ? appVoeuButton(f.cod_aff_form) :" not in card:

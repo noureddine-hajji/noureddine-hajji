@@ -676,7 +676,7 @@ def e6(c: Ctx):
     rb = d["reorientation"]
     share = 100 * rb["propositions"] / rb["candidats"] if rb.get("candidats") and rb.get("propositions") is not None else None
     # audit 8 fourth pass (owner, F3): an estimate above 1.5 times the published share leaves L'essentiel, folded in the card
-    far = est is not None and share is not None and est > 1.5 * share
+    far = est is not None and share is not None and (est >= 100 or est > 1.5 * share)
     if est is not None and not far and want.split()[0] not in r["reo"]:
         bad.append(("the estimate is not the block's", want))
     if far and want.replace(" ", "\u00a0") in r["reo"].split('class="reo-far', 1)[0].replace(" ", "\u00a0"):
@@ -774,7 +774,8 @@ JS_MUTANTS = [
      '<td class="num">${reoAutres(b)}</td>\n      <td class="acts" data-label="Mes vœux">${voeuButton'),
     ("estimation word dropped", ': estimTag(`accès estimé : ${pct1(b.acces_estime)}', ': (() => "")(`accès estimé : ${pct1(b.acces_estime)}'),
     ("cap not said", 'Accès estimé : ${pct1(b.acces_estime)}${b.plafonne ? " (plafonné à 100 %)" : ""}.</p>', 'Accès estimé : ${pct1(b.acces_estime)}.</p>'),
-    ("cap not said (near estimate)", '${pct1(b.acces_estime)}${b.plafonne ? " (plafonné à 100 %)" : ""}, le taux', '${pct1(b.acces_estime)}, le taux'),
+    # audit 8 fifth pass (lot G): a capped estimate is always folded (reoFar), so the near estimate never carries the cap
+    ("capped estimate shown near", "return b.acces_estime >= 100 || b.acces_estime >", "return b.acces_estime >"),
     ("threshold reason dropped", "`moins de ${b.min_candidats} candidats hors terminale (${b.candidats}) : pas d'estimation`", '"pas d\'estimation"'),
     ("paging broken", "rows.slice(0, shown).map(row)", "rows.map(row)"),
     ("other-admits filter ignored", "(!onlyAutres || (f.reorientation && f.reorientation.autres_majoritaires))", "true"),

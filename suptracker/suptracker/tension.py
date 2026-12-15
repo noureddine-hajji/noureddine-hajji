@@ -21,7 +21,7 @@ EXPLICATION = {
     "tres": "Parmi les 10 % des formations de ce type qui reçoivent le plus de vœux par place.",
     "forte": "Parmi les 25 % des formations de ce type qui reçoivent le plus de vœux par place.",
 }
-PRUDENCE = ("Beaucoup de vœux par place ne veut pas dire peu de chances : chaque candidat fait plusieurs vœux et la plupart "
+PRUDENCE = ("Beaucoup de vœux par place ne veut pas dire un taux d'accès bas : chaque candidat fait plusieurs vœux et la plupart "
             "partent ailleurs. Le taux d'accès dit quelle part des candidats a été classée assez haut pour recevoir une proposition.")
 
 

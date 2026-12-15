@@ -953,6 +953,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
            t.select_form, {taux("t")} AS taux, t.acc_bg, t.acc_neobac, t.pct_aca_orig, t.lat, t.lon, t.fiche_url,
            t.taux_acces_ens AS taux_all, t.acc_{serie} AS s_latest, {n_cand} AS s_candidates,
            {"NULL" if serie == "bg" else series_rate_sql(serie, "t")} AS s_rate,
+           t.nb_voe_pp_bg AS bg_cand_latest, t.prop_tot_bg AS bg_prop_latest,
            t.lib_grp1, t.ran_grp1, t.lib_grp2, t.ran_grp2, t.lib_grp3, t.ran_grp3, t.subwish_flag,
            t.internat, t.distance, t.apprentissage, t.contrat_etab, t.fili, t.form_lib_voe_acc, t.detail_forma,
            t.cod_uai, t.pct_etab_orig,
@@ -962,7 +963,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                                                     "only": list(only) if only is not None else None}).fetchall()
     cols = ["cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "select_form",
             "taux_acces_ens", "acc_bg_latest", "acc_neobac_latest", "pct_aca_orig", "lat", "lon", "fiche_url",
-            "taux_acces_all", "acc_serie_latest", "serie_candidates", "serie_proposal_rate",
+            "taux_acces_all", "acc_serie_latest", "serie_candidates", "serie_proposal_rate", "bg_cand_latest", "bg_prop_latest",
             "lib_grp1", "ran_grp1", "lib_grp2", "ran_grp2", "lib_grp3", "ran_grp3", "subwish_flag",
             "internat", "distance", "apprentissage", "contrat_etab", "fili", "form_lib_voe_acc", "detail_forma",
             "cod_uai", "pct_etab_orig",
@@ -1003,7 +1004,10 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         rare_bg = False
         if (serie == "bg" and eligible is not False and pct_serie is not None
                 and pct_serie < MIN_GENERAL_SHARE):
-            if pr and (pr.get("taux") or 0) > 0:
+            # audit 8 fifth pass (owner, lot G: « jamais non ouvert quand un chiffre existe »): « non ouvert » only when bac
+            # général candidates got NO proposal in the latest campaign (CPGE ECT); a formation whose bac général candidates
+            # got proposals (licence LEA 23577: 18) is rare, never closed (the latest campaign's own published counts)
+            if (pr and (pr.get("taux") or 0) > 0) or (x["bg_prop_latest"] or 0) > 0:
                 rare_bg = True
             else:
                 eligible = False
@@ -1121,7 +1125,8 @@ def stage1_series(con, serie: str) -> dict:
 # fields the page never reads are dropped and floats are rounded to 6 decimals (far below what is shown,
 # one decimal of a percent). The zones are computed BEFORE, on full precision; Plan B and "Mes vœux" use
 # stage2 itself, never this view (red team S4-S5).
-STAGE2_DROPPED = ("bg", "acc_bg_latest", "acc_neobac_latest", "acc_serie_latest", "serie_candidates", "form_lib_voe_acc",
+STAGE2_DROPPED = ("bg", "acc_bg_latest", "acc_neobac_latest", "acc_serie_latest", "serie_candidates", "bg_cand_latest",
+                  "bg_prop_latest", "form_lib_voe_acc",
                   "detail_forma", "k_cum", "k_exact", "neobac", "brs", "open_to_general", "open_to_serie")
 PUBLIC_DECIMALS = 6
 

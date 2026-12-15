@@ -8113,6 +8113,22 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   auxquels ce diplôme mène » and the page says why; « Où je me situe » lists the student's académie first, then the closest to
   the student's average, and says what to do before a filière is chosen. The owner added nothing for a réorienté's grades or the
   IFSI 3-year condition (no official text). Red teams `redteam_interets.py` (IN3, mutants) and `redteam_audit8d.py` AD9.
+- **Fifth pass, lot G (80.2 on the same grid; owner « Lancer le lot G », 2026-12-15).** Mes vœux never reads the list for a
+  made-up profile: without a stored one it asks for it (the one-page list did already). The search reads a name that starts like
+  a town (« Saint- », « Nouvelle », `search.NAME_STARTS`) as part of a name when the place gives nothing, and says so
+  (`PLACE_AS_WORDS`); a town typed in the search words (« licence économie Grenoble ») becomes the place and moves the circle,
+  the radius kept (`kwTownMove`). Plan B is a private route (`/api/planb`, POST with the code in the body; the old path route
+  stays for links). Decision 1 (« jamais non ouvert quand un chiffre existe »): a bac général formation with few bac général admits
+  reads « rare » (no zone) when its bac général candidates got proposals in the latest campaign or the profile has a published
+  figure; « non ouvert » only otherwise (CPGE ECT, routes reserved to a bac techno). For Maths + SES: 883 formations move from
+  « non ouvert » to « rare », 354 stay « non ouvert ».
+  The admits' mention share says « campagnes réunies » (it pools the formation's campaigns); counts are singular for 0 and 1;
+  the comparator names its rank and mention rows in words; the per-bac bar is drawn under the bold access figure; Plan B prints
+  the zone's rate rounded like the other lists; the demand caution says « un taux d'accès bas », never « chances ». Adults: a
+  capped 100 % estimate is folded like a far one, and the one-page list puts the published share first. The kit's « Points de
+  vigilance » are one list (`KIT_VIGILANCE`) printed by the app and by `/kit`. Decision 2: nothing about the IFSI three-year
+  condition until an official page we read says it. Not done: the grant's age condition (not in the pages `aides.py` reads),
+  the speed and the specialty filter of « Où je me situe » for the BTS. Red team `redteam_audit8e.py` (AE1-AE9).
 
 ## The rates a fiche prints, read for 2027 (owner, 15 December 2026)
 
