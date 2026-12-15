@@ -1051,6 +1051,57 @@ def sl20(c: Ctx):
     return not bad, "; ".join(bad) or ("the published bridge follows its own figures" if st else "digest refused; nothing published yet")
 
 
+@check("SL21 the method page's v47 block follows the stored bridge: both medians, counts under half, adoption, v46 redone")
+def sl21(c: Ctx):
+    M, D, bad = c.M, c.D, []
+    fam = lambda k, x: {"mediane": x[0], "part_10": x[1], "sous_plancher": x[2], "annee": 2019, "adopte": x[3]}
+    lect = {"module": {"scores": {"module": 0.0587, "T": 0.0649}, "pente": -0.0038, "intervalles": {"pente": [-0.0074, -0.0001]},
+                       "regles": {"A1": True, "A2": True, "D1": True, "D2": False}}, "regles": {"D2": 0.01}, "reussi": False}
+    cas = {"adopted": {"adoption": fam("a", (0.0929, 0.568, [], True)), "adoption_v28": fam("v", (0.1348, 0.432, ["B3Z", "C1Z"], False)),
+                       "lecture_v46": lect},
+           "refused": {"adoption": fam("a", (0.2, 0.3, ["X"], False)), "adoption_v28": fam("v", (0.1348, 0.432, ["B3Z"], False)),
+                       "lecture_v46": None}}
+    orig = D.stored_pont_v47
+    try:
+        D.stored_pont_v47 = lambda path=None: cas["adopted"]
+        p = " ".join(sentences(M.pont_v47_html()))
+        page = M.pont_v47_html()
+        for need in ("pré-enregistrement 47", "« Les métiers en 2022 »", "« Les métiers en 2030 »", "Adopté", "exploratoire",
+                     "0,059, contre 0,065 pour la tendance seule", "−0,38 point par an", "entre −0,74 et −0,01",
+                     "Raté (D2)", "reste non accepté"):
+            if need not in p:
+                bad.append(f"adopted page lacks {need!r}")
+        for nom, med, part, sous in (("version 28", "13,5 %", "43 %", "2 familles"), ("version 47", "9,3 %", "57 %", "aucune")):
+            row = re.search(rf"{nom}\)</th><td[^>]*>([^<]+)</td><td[^>]*>([^<]+)</td><td[^>]*>([^<]+)</td>", page)
+            if not row or row.groups() != (med, part, sous):
+                bad.append(f"row {nom}: {row.groups() if row else None}")
+        if re.search(r"\b[A-Z]\d[A-Z]\b", page):
+            bad.append("a raw family code is printed")
+        D.stored_pont_v47 = lambda path=None: dict(cas["adopted"], lecture_v46=dict(lect, reussi=True))
+        if "le module de l'offre est accepté" not in " ".join(sentences(M.pont_v47_html())):
+            bad.append("a passed redone reading is not said")
+        D.stored_pont_v47 = lambda path=None: cas["refused"]
+        p2 = " ".join(sentences(M.pont_v47_html()))
+        if "Non adopté" not in p2 or "l'ancien calcul reste en place" not in p2 or "relu une fois" in p2:
+            bad.append("a refused bridge is not said, or v46 is said redone")
+        D.stored_pont_v47 = lambda path=None: None
+        if M.pont_v47_html():
+            bad.append("a block without a published bridge")
+    finally:
+        D.stored_pont_v47 = orig
+    st = D.stored_pont_v47() if D.PONT_V47.exists() else None
+    if st:
+        page = M.pont_v47_html()
+        if page not in M.demande_offre_html():
+            bad.append("the block is not on the method page")
+        if M.pct1(st["adoption"]["mediane"]).lstrip("+") not in page:
+            bad.append("the stored median is not printed")
+        long = [x for x in sentences(re.sub(r"<table.*?</table>", " ", page, flags=re.S)) if len(x.split()) > 30]
+        if long:
+            bad.append(f"sentences over 30 words {long[:2]}")
+    return not bad, "; ".join(bad) or "the v47 block follows the stored bridge in every case"
+
+
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("do", "window of two years", "LISSAGE = 3 ", "LISSAGE = 2 ", {"SL1", "SL2"}),
     ("do", "centred window", "out[:, j] = E[:, j - fenetre + 1:j + 1].mean(axis=1)",
@@ -1090,6 +1141,14 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "v44 v39 column shows v44", '<td data-label="Version 39">{pct(pr["version_39"][a])}</td>',
      '<td data-label="Version 39">{pct(ob["parts"][a])}</td>', {"SL8"}),
     ("m", "v44 block not on the page", "    out += stock_m2022_html()\n", "", {"SL8"}),
+    ("m", "v47 block not on the page", "    out += pont_v47_html()\n", "", {"SL21"}),
+    ("m", "v47 columns swapped", 'for nom, x in (("Ancien calcul (version 28)", v), ("Nouveau calcul (version 47)", a)))',
+     'for nom, x in (("Ancien calcul (version 28)", a), ("Nouveau calcul (version 47)", v)))', {"SL21"}),
+    ("m", "v47 adoption always said", '<p><strong>{"Adopté" if adopte else "Non adopté"} :</strong>', "<p><strong>Adopté :</strong>", {"SL21"}),
+    ("m", "v47 redone reading shown without adoption", "    if adopte and l:\n", "    if l or True:\n", {"SL21"}),
+    ("m", "v47 redone verdict always failed", 'verdict = ("Réussi : le module de l\'offre est accepté, à titre exploratoire." if l["reussi"]',
+     'verdict = ("Réussi : le module de l\'offre est accepté, à titre exploratoire." if False', {"SL21"}),
+    ("m", "v47 trend score instead of the module", '{fr(m["scores"]["module"], 3)}, contre', '{fr(m["scores"]["T"], 3)}, contre', {"SL21"}),
     ("do", "v45 A2 margin 1.25", "V45_A2_MARGE = 1.15 ", "V45_A2_MARGE = 1.25 ", {"SL10"}),
     ("do", "v45 upper bound of A1 at or under 1", '"A1": iv["R_P"][1] < 1.0,', '"A1": iv["R_P"][0] < 1.0,', {"SL11", "SL12"}),
     ("do", "v45 A2 on the point ratio", '"A2": iv["R_T"][1] <= V45_A2_MARGE,', '"A2": tout["R_T"] <= V45_A2_MARGE,', {"SL12"}),
