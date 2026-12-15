@@ -3333,10 +3333,11 @@ function obsOrigin(e) {
   return `publié, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;
 }
 // whose figure a published one is (Codex, PR #236): InserSup gives a licence for the whole university, a school's level for all its programmes
-const OBS_PORTEE = {universite: "toutes les licences de l'université", ecole: "toutes les formations de l'école à ce niveau"};
+const OBS_PORTEE = {universite: "toutes les licences de l'université", ecole: "toutes les formations de l'école à ce niveau",
+  licence_master: "sortants de licence et diplômés de master mêlés"};
 function obsNote(e) {
   const who = OBS_PORTEE[e.portee] ? `${OBS_PORTEE[e.portee]}, ` : "";
-  return e.kind === "estime" ? `${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(who)}${esc(obsWhen(e))}, ${esc(obsOrigin(e))}`;
+  return e.kind === "estime" ? `${esc(who)}${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(who)}${esc(obsWhen(e))}, ${esc(obsOrigin(e))}`;
 }
 function observeeTile(o) {
   if (!o || !o.emploi) return "";
@@ -3350,10 +3351,12 @@ function apresCard(o, rb) {
   const e = o.emploi, b = o.bout, m = e.master;
   const qui = e.portee === "universite" ? "des sortants de licence de cette université, toutes disciplines confondues,"
     : e.portee === "ecole" ? "des diplômés de cette école à ce niveau, toutes ses formations confondues,"
+    : e.portee === "licence_master" ? "des anciens étudiants, sortis après la licence ou après un master de l'université,"
     : "des anciens élèves sortis des études";
   const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
     : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
-  const scope = e.portee ? `Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}. ` : "";
+  const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université. "
+    : e.portee ? `Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}. ` : "";
   const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>`
     : `<p class="muted small">Aucun chiffre public ne dit quelle part des inscrits va au bout de cette formation.</p>`;
   const lic = m ? `<p class="small">Si vous obtenez ensuite un master de cette université : <strong>${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)}</strong> en emploi stable${m.n_masters ? ` (moyenne de ses ${fmt(m.n_masters)} masters de la discipline)` : ""}.</p>` : "";

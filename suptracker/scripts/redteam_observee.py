@@ -212,6 +212,7 @@ def ob5_cases(fn=None):
     ladder = {"a": {"niveau": "A", "e1": 45.2, "h": 30, "confiance": "élevée"},
               "b": {"niveau": "A", "e1": 70.0, "h": 12, "confiance": "moyenne", "source": "inserjeunes"},
               "c": {"niveau": "C", "e1": 60.0, "bas": 48.6, "haut": 103.0, "confiance": "réduite"},
+              "k": {"niveau": "C", "e1": 55.0, "bas": 45.0, "haut": 66.0, "confiance": "réduite", "famille": "licence"},
               "u": {"niveau": "A", "e1": 50.0, "h": 18, "confiance": "moyenne"},
               "d": {"niveau": "D", "e1": None, "bas": 19.3, "haut": 55.9, "confiance": "faible"},
               "l": {"niveau": "A", "e1": 40.0, "h": 18, "confiance": "élevée"},
@@ -230,7 +231,7 @@ def ob5_cases(fn=None):
         res = {"groupes": {g: {"reussi": ok} for g in (*O.GROUPES, "but")}, "formations": form}
         with served(ladder, cells, res):
             out[ok] = {k: fn(FakeCon(), k, f) for k, f in (("a", "Ecole d'Ingénieur"), ("b", "BTS"), ("c", "BTS"), ("u", "BUT"),
-                                                                    ("d", "PASS"), ("l", "Licence"), ("m", "Licence"))}
+                                                                    ("d", "PASS"), ("l", "Licence"), ("m", "Licence"), ("k", "Licence"))}
     return out
 
 
@@ -253,6 +254,8 @@ def ob5(c):
     if (d.get("bas"), d.get("haut")) != (19, 56):
         bad.append(f"a range without a point must still be shown: {d}")
     lic, old = out[True]["l"]["emploi"], out[True]["m"]["emploi"]
+    if out[True]["k"]["emploi"].get("portee") != "licence_master" or "portee" in out[True]["c"]["emploi"]:
+        bad.append("a licence's estimate pools leavers and master graduates (the ladder learnt the socle's E1): it must say so (Codex)")
     if lic.get("portee") != "universite" or out[True]["a"]["emploi"].get("portee") != "ecole" or "portee" in out[True]["u"]["emploi"]:
         bad.append("a licence's figure is the whole university's, a school's the whole level's: the block must say so (Codex)")
     if lic.get("valeur") != 28 or lic.get("h") != 30:
@@ -322,21 +325,21 @@ const { chromium } = require("playwright");
 
 
 def browser_codes(db) -> list[str]:
-    """One formation per display: a published licence (with masters), a BTS shown on two promotions, an estimate."""
+    """One formation per display: a published licence (with masters), a BTS shown on two promotions, an estimate, a licence estimate."""
     import duckdb
     con = duckdb.connect(str(db), read_only=True)
     O.reset()
     lad, _cells = O._details(con)
     rows = con.execute("""SELECT cod_aff_form, any_value(fili) FROM core.formation_year
                           WHERE session = (SELECT max(session) FROM core.formation_year) GROUP BY 1 ORDER BY 1""").fetchall()
-    want, got = {"lic": None, "bts": None, "est": None}, []
+    want, got = {"lic": None, "bts": None, "est": None, "lest": None}, []
     for cod, fili in rows:
         o = O.for_formation(con, str(cod), fili)
         if not o:
             continue
         e = o["emploi"]
         k = ("lic" if fili == "Licence" and e.get("master") else "bts" if fili == "BTS" and e.get("plage")
-             else "est" if e["kind"] == "estime" else None)
+             else "lest" if fili == "Licence" and e["kind"] == "estime" else "est" if e["kind"] == "estime" else None)
         if k and want[k] is None:
             want[k] = str(cod)
     O.reset()
@@ -391,6 +394,8 @@ def ob6(c):
             bad.append((cod, "horizontal scroll", v["wide"]))
         if e.get("kind") == "estime" and "estimation" not in v["tile"]["text"]:
             bad.append((cod, "an estimate without its estimation tag"))
+        if e.get("portee") == "licence_master" and "master" not in v["tile"]["text"]:
+            bad.append((cod, "a licence's pooled estimate not said as such"))
         if e.get("portee") == "universite" and ("toutes disciplines" not in (v["card"] or "") or "université" not in v["tile"]["text"]):
             bad.append((cod, "a licence's university-wide figure not said as such"))
         if "chance" in (v["card"] or "").lower().replace("pas des chances", ""):

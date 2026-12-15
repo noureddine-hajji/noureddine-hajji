@@ -337,4 +337,8 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
             return None
         emploi.update(kind="estime", bas=max(0, round(bas)), haut=min(100, round(haut)), famille=e.get("famille"),
                       voie=e.get("voie"))
+        if g == "licence":
+            # Codex, PR #236: the ladder's licence model (v13, frozen) learnt the socle's E1, which pools the leavers with the
+            # university's master graduates: the range says it mixes both, never the leavers' own rate
+            emploi["portee"] = "licence_master"
     return {"version": VERSION, "emploi": emploi, "bout": _bout(con, str(cod), fili or "", titre)}
