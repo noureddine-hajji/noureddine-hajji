@@ -4929,6 +4929,22 @@ uncertainty and a low confidence (`niveaux_complets`, computed at read time from
 concours (candidates per post, DGAFP) would replace it through a new pre-registration. Red team TN9 (odd, even and unpublished
 cases, the real families, the page; 18 mutants in all).
 
+**Public-service families read in the concours (pre-registration v42, owner 2026-12-15).** The DGAFP's annual report 2026
+(« Recrutements externes », owner upload `data/sources/ra_2026_*`) gives, per concours, the posts offered, the registered, the
+present and the admitted. A table of 62 corps, validated line by line by the owner (`docs/robustesse/table-concours-familles.csv`,
+frozen), sends each concours to a family: P0Z, P1Z, P2Z, P4Z are MEASURED this way; 15 families France Travail already measures
+serve as REPÈRES. Per concours: 0.45 scarcity (−ln present per post) + 0.40 unfilled posts (1 − admitted per post, floored at 0) +
+0.15 absence (1 − present per registered), each a z-score over the retained concours (a missing component: the weights brought
+back to 1); the long series use their last three sessions; fewer than 10 posts or no one present = set aside. A family = the
+posts-weighted mean of its concours. An OLS line on the repère families puts it on the Dares scale, used only with >= 8 families,
+a rank agreement >= 0.5 and β > 0. Computed ONCE (`scripts/tension_concours_calcul.py` -> `docs/robustesse/tension-concours.json`,
+`EMPREINTE_RESULTAT`): 55 concours, agreement 0.82 on 15 families, R² 0.50, residual sd 0.59 (the measured families' law);
+P0Z 0.36 and P1Z −0.19 (one concours each: confidence « faible »), P2Z 0.40 and P4Z 0.42 (« réduite »). Not covered: national
+police, gendarmerie, armed forces and State corps other than attachés and administrateurs (said on the page). v41's neutral value
+stays for a family v42 does not measure. Shadow only: the method page (`concours_html`). Red team
+`scripts/redteam_tension_concours.py` (TC1-TC7: own readers of the workbooks, own index and calibration, crafted ties, a session
+without registered, a negative slope; 21 mutants).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

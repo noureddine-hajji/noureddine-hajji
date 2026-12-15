@@ -425,3 +425,13 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   (`robustesse_demande_offre.niveaux_complets`, no new result file); nothing is filled when v40 published no level. The method page
   says « valeur neutre, non mesurée » (`imputees_html`), never a measure. Replaced only by a new pre-registration (e.g. DGAFP
   candidates per post, if the owner uploads them). TN9.
+- **Public-service families from the concours, pre-registration v42 (owner, 2026-12-15: « Voici le fichier revu »).**
+  `robustesse_concours.py` (rm42) reads the DGAFP « Recrutements externes » 2026 zip (owner upload, `EMPREINTE_SOURCE`) through the
+  owner-validated corps table frozen as `docs/robustesse/table-concours-familles.csv` (`EMPREINTE_TABLE`; a row's role: mesurée,
+  repère or écarté; readers FPT figure 4, Ville de Paris figure 7, the long series by block name, a trailing « * » ignored). Index =
+  0.45 z(−ln present/posts) + 0.40 z(max(0, 1 − admitted/posts)) + 0.15 z(1 − present/registered), session means, pooled z (n − 1),
+  missing component = weights back to 1; < 10 posts or no one present set aside; family = POSTS-weighted mean; OLS on the repère
+  families (>= 8, Spearman >= 0.5, β > 0). Written ONCE by `scripts/tension_concours_calcul.py` (`EMPREINTE_RESULTAT`). Measured:
+  agreement 0.82, P0Z/P1Z « faible » (one concours), P2Z/P4Z « réduite », residual sd 0.59. It REPLACES v41's neutral value only for
+  the families it measures (`imputees_html` says which); the v39 3.3/3.4 run is not redone. Method page only. Red team
+  `redteam_tension_concours.py` (TC1-TC7, 21 mutants); TN7 reads the v40 sentence itself (the v42 table names the families too).

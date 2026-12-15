@@ -348,8 +348,11 @@ def tn7(c: Ctx):
     fr, nb = c.M.fr, c.M.nb
     d = s["droite"]
     need = [f"corrélation de rang de {fr(d['spearman'], 2)} sur {nb(d['n'])} métiers publiés", fr(d["alpha"], 3), fr(d["beta"], 2), fr(d["r2"], 2),
-            f"{nb(len(s['niveau']))} familles ont un niveau", "pré-enregistrement 40"] + [f"({x})" for x in s["sans_code"]]
+            f"{nb(len(s['niveau']))} familles ont un niveau", "pré-enregistrement 40"]
     miss = [n for n in need if n not in page]
+    # the v40 card's own sentence names each family without a level (v42's concours table names them too: read the sentence only)
+    sans = page.split("Sans mesure : ", 1)[1].split(". France", 1)[0] if "Sans mesure : " in page else ""
+    miss += [f"({x}) not in the v40 sentence" for x in s["sans_code"] if f"({x})" not in sans]
     if "attend le fichier complet" in page:
         miss.append("still says the level waits for the Dares file")
     orig = c.D.stored_niveau
@@ -432,8 +435,8 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("do", "filled although nothing was published", "mesures = dict(t[\"niveau\"]) if t[\"publie\"] else {}",
      "mesures = dict(t[\"niveau\"]) if t[\"publie\"] else {\"Z\": 0.0, \"Y\": 1.0}", {"TN9"}),
     ("do", "confidence not lowered", '"confiance": "faible"}', '"confiance": "normale"}', {"TN9"}),
-    ("m", "median not said on the page", "f\"Leur confiance est faible (pré-enregistrement 41).</p>\")",
-     "f\"</p>\")", {"TN9"}),
+    ("m", "median not said on the page", "v41 = (f\"la médiane des familles mesurées ({fr(c['mediane'], 2)}), avec pour incertitude",
+     "v41 = (f\"une valeur ({fr(c['mediane'], 2)}), avec pour incertitude", {"TN9"}),
     ("m", "unpublished result shown as kept", '    if not t["publie"]:\n        return ("Le niveau de tension lu',
      '    if False:\n        return ("Le niveau de tension lu', {"TN7"}),
 ]

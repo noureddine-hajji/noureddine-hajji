@@ -30,6 +30,7 @@ from . import robustesse_v16 as V16
 from . import robustesse_v8 as V8
 from . import robustesse_barriere as RBA
 from . import robustesse_demande_offre as DO
+from . import robustesse_concours as RCO
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
@@ -2008,13 +2009,58 @@ données : il reste exploratoire.</p>{imputees_html()}
 
 
 def imputees_html() -> str:
-    """v41: the families nobody measures, their median value and its spread, read from `niveaux_complets`."""
+    """v41: the families nobody measures, their median value and its spread, read from `niveaux_complets`; a family v42
+    measures in the concours is no longer said neutral (v42 section 4)."""
     c = DO.niveaux_complets()
     if not c or not c["imputees"]:
         return ""
-    return (f"<p>Ces familles reçoivent une valeur neutre, non mesurée : la médiane des familles mesurées "
-            f"({fr(c['mediane'], 2)}). Son incertitude est l'écart-type de ces familles ({fr(c['ecart_type'], 2)}). "
-            f"Leur confiance est faible (pré-enregistrement 41).</p>")
+    v42 = RCO.niveaux_publies()
+    reste = [f for f in sorted(c["imputees"]) if f not in v42]
+    v41 = (f"la médiane des familles mesurées ({fr(c['mediane'], 2)}), avec pour incertitude leur écart-type "
+           f"({fr(c['ecart_type'], 2)}), confiance faible")
+    if not reste:
+        return (f"<p>Le pré-enregistrement 41 leur donnait une valeur neutre, non mesurée : {v41}. Le pré-enregistrement 42 "
+                f"la remplace par un niveau lu dans les concours (ci-dessous).</p>{concours_html()}")
+    noms = {k: v["famille"] for k, v in RBA.familles().items()}
+    liste = ", ".join(f"{esc(noms.get(f, f))} ({esc(f)})" for f in reste)
+    return (f"<p>Ces familles reçoivent une valeur neutre, non mesurée : {v41} (pré-enregistrement 41). C'est encore le cas "
+            f"de : {liste}.</p>{concours_html()}")
+
+
+def concours_html() -> str:
+    """v42: the public-service families' tension read in the DGAFP concours, every figure read from the frozen result."""
+    r = RCO.stored()
+    if not r:
+        return ""
+    cal = r["calage"]
+    noms = {k: v["famille"] for k, v in RBA.familles().items()}
+    p = r["poids"]
+    out = (f"<p>Ces familles recrutent par concours. Le pré-enregistrement 42 lit leur tension dans le rapport annuel 2026 de la "
+           f"fonction publique (DGAFP), concours par concours. Le responsable du site a validé ligne par ligne le tableau des "
+           f"concours lus. L'indice d'un concours mêle trois mesures : peu de candidats présents par poste ({pct(p['rarete'])}), des postes "
+           f"non pourvus ({pct(p['non_pourvus'])}) et des inscrits absents ({pct(p['absenteisme'])}). Une famille prend la moyenne "
+           f"de ses concours, pondérée par leurs postes.</p>")
+    accord = (f"Des concours de {nb(cal['n'])} familles que France Travail mesure déjà servent de repères. Leur classement suit "
+              f"celui de France Travail : corrélation de rang de {fr(cal['spearman'], 2)}")
+    if cal["publie"]:
+        out += (f"<p>{accord}, pour un seuil de {fr(cal['seuil_accord'], 1)} fixé avant le calcul. Une droite passe de l'indice "
+                f"des concours à l'échelle de la Dares (R² {fr(cal['r2'], 2)}). Son écart-type résiduel, "
+                f"{fr(cal['ecart_type'], 2)}, donne l'incertitude de chaque niveau.</p>")
+        lignes = "".join(
+            f'<tr><th scope="row" data-label="Famille">{esc(noms.get(f, f))} ({esc(f)})</th>'
+            f'<td data-label="Niveau">{fr(v["niveau"], 2)}</td>'
+            f'<td data-label="Concours">{nb(len(r["familles"][f]["concours"]))}</td>'
+            f'<td data-label="Confiance">{esc(v["confiance"])}</td></tr>'
+            for f, v in sorted(cal["niveaux"].items()))
+        out += f"""<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Famille</th>
+<th scope="col">Niveau</th><th scope="col">Concours lus</th><th scope="col">Confiance</th></tr></thead><tbody>{lignes}</tbody>
+</table></div>
+<p>La confiance est faible quand une famille ne repose que sur un seul concours. Les concours lus ne couvrent pas
+{esc(r["non_couvert"])}.</p>"""
+    else:
+        out += (f"<p>{accord}. C'est sous le seuil fixé avant le calcul ({fr(cal['seuil_accord'], 1)}) ou avec trop peu de "
+                f"familles : la valeur neutre reste.</p>")
+    return out
 
 
 def demande_offre_html() -> str:
