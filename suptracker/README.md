@@ -4967,6 +4967,21 @@ Computed ONCE (`scripts/stock_m2022_calcul.py`, which first checks Tableau B's f
 39, 43 and 44 side by side). Red team SL6-SL9 in the same file (own Tableau B reading and reconstitution, crafted and real; 23
 mutants in all).
 
+**The stock judged against two simple methods and on its drift (pre-registration v45, owner 2026-12-15).** After versions 39, 43
+and 44 all missed « 80 % of families within 10 % », the owner chose a new acceptance rule (« Figer A D et C »), frozen before any of
+its figures was computed and declared in the journal as decided after reading. v39's reconstitution (the one the projection would
+use, observed employment) is scored by the mean absolute log error over 2016-2024, weighted by 2015 employment, against the 2015
+employment held (P) and the 2005-2015 trend (T); intervals by 5,000 draws of professional domains (seed 2027). Met when A1 (ratio
+to P, upper bound < 1), A2 (ratio to T, upper bound <= 1.15), D1 (|weighted median signed error of 2024| <= 5 %) and D2 (|slope of
+the yearly medians| <= 1 point a year, interval containing 0) all hold; C (share of employment within 10 %) and v27's shares are
+published beside. Computed ONCE (`scripts/stock_criteres_calcul.py`, which first reproduces v39's shares and both references) into
+`docs/robustesse/stock-criteres-v45.json` (`EMPREINTE_STOCK_CRITERES`): A1 met (0.84, upper 0.98), **A2 not** (1.04, upper 1.23),
+D1 met (−3.9 %), D2 met (−0.52 point a year): **not met, module 3.4 stays not accepted**; exploratory. C in 2024: module 50 %,
+held 41 %, trend 65 %. The CONFIRMATORY judgement (same rules on the first Dares year after 2024, seed 2028) is written once by
+`--confirmatoire`, which refuses while the series ends in 2024. Method page `stock_criteres_html`. Red team SL10-SL13 in
+`scripts/redteam_stock_lisse.py` (own pure-Python scores, weighted medians, slopes, the same domain draws and type-7 quantiles;
+a steady drift refused by D2 alone; 40 mutants in all).
+
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 
 Five elite reviews (orientation adviser, four personas on a phone, competition, data and law, product and engineering) found four

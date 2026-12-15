@@ -2122,6 +2122,51 @@ change pas, et cette lecture reste exploratoire.</p>
 <th scope="col">Version 43 (lissé)</th><th scope="col">Version 44</th></tr></thead><tbody>{lignes}</tbody></table></div>"""
 
 
+def stock_criteres_html() -> str:
+    """v45: the stock judged against two simple methods (A) and on its drift (D); C and the earlier readings for information."""
+    r = DO.stored_stock_criteres()
+    if not r:
+        return ""
+    m, g, iv = r["module"], r["regles"], r["module"]["intervalles"]
+    fin = str(r["annees"][1])
+    oui = lambda ok: "réussi" if ok else "raté"
+    lignes = []
+    for cle, nom, mesure, inter, demande in (
+            ("A1", "Meilleur que l'emploi de 2015 gardé", fr(m["R_P"]), f"{fr(iv['R_P'][0])} à {fr(iv['R_P'][1])}",
+             "borne haute sous 1"),
+            ("A2", "Pas nettement pire que la tendance passée", fr(m["R_T"]), f"{fr(iv['R_T'][0])} à {fr(iv['R_T'][1])}",
+             f"borne haute au plus {fr(g['A2_marge'])}"),
+            ("D1", f"Centré en {fin}", pct1(m["m_fin"]), f"{pct1(iv['m_fin'][0])} à {pct1(iv['m_fin'][1])}",
+             f"au plus {pct(g['D1'])} d'écart"),
+            ("D2", "Sans dérive au fil des ans", f"{fr(100 * m['pente'])} point par an",
+             f"{fr(100 * iv['pente'][0])} à {fr(100 * iv['pente'][1])}", f"au plus {fr(100 * g['D2'], 0)} point, zéro compris")):
+        lignes.append(f'<tr><th scope="row" data-label="Règle">{cle}. {esc(nom)}</th><td data-label="Mesuré">{mesure}</td>'
+                      f'<td data-label="Intervalle à 90 %">{inter}</td><td data-label="Demandé">{demande}</td>'
+                      f'<td data-label="Verdict">{oui(m["regles"][cle])}</td></tr>')
+    verdict = ("Réussi : le critère du stock est atteint, à titre exploratoire." if r["reussi"]
+               else "Raté : le module de l'offre reste non accepté.")
+    info = " ; ".join(f"version {k.split('_')[1]}, {', '.join(c for c, ok in v['regles'].items() if ok) or 'aucune'}"
+                      for k, v in sorted(r["information"].items()))
+    C = m["C"]
+    conf = ("Le vrai jugement se fera sur la première année publiée après " + fin + ", avec les mêmes règles et la graine 2028."
+            if not DO.STOCK_CONFIRMATOIRE.exists() else "Le jugement confirmatoire est publié dans son propre fichier.")
+    return f"""<p>Le pré-enregistrement 45 change la règle qui décide, à la demande du propriétaire, après avoir vu ces résultats. Le stock
+est comparé à deux méthodes simples : garder l'emploi de 2015, ou prolonger la tendance de 2005 à 2015.</p>
+<p>De 2016 à {fin}, l'erreur moyenne pondérée par l'emploi vaut {fr(m["scores"]["module"], 3)} pour le module,
+{fr(m["scores"]["P"], 3)} pour l'emploi gardé et {fr(m["scores"]["T"], 3)} pour la tendance (en logarithme). Les intervalles tirent
+{nb(r["tirages"])} fois les domaines de métiers (graine {r["graine"]}).</p>
+<div class="scroll"><table class="stack"><thead><tr class="stack-head"><th scope="col">Règle</th><th scope="col">Mesuré</th>
+<th scope="col">Intervalle à 90 %</th><th scope="col">Demandé</th><th scope="col">Verdict</th></tr></thead><tbody>{"".join(lignes)}</tbody></table></div>
+<p><strong>{verdict}</strong> Cette lecture reste exploratoire. {conf}</p>
+<p>Part de l'emploi de {fin} dans les familles à {pct(g["tolerance_C"])} près : {pct(C["module"][fin])} pour le module,
+{pct(C["P"][fin])} pour l'emploi gardé, {pct(C["T"][fin])} pour la tendance. Règles atteintes par les autres lectures, à titre d'information : {info}.</p>"""
+
+
+def pct1(x: float) -> str:
+    """A signed share with one decimal (v45's median errors)."""
+    return f"{100 * x:+.1f} %".replace(".", ",").replace("-", "\u2212")
+
+
 def demande_offre_html() -> str:
     out = """<h3>La demande et l'offre de 2025 à 2035 (modules 3.3 et 3.4, en préparation)</h3>
 <p>Ces deux modules décrivent l'avenir de chaque famille de métiers : l'emploi (la demande) et les diplômés qui arrivent (l'offre).
@@ -2177,6 +2222,7 @@ tendance {ta[0]}-{ta[1]} de chaque famille en laisse {pct(rp["tendance_passee"][
 pré-enregistrement 39 : cette comparaison est exploratoire.</p>"""
     out += stock_lisse_html()
     out += stock_m2022_html()
+    out += stock_criteres_html()
     if r.get("preenregistrement", {}).get("version") in ("30", "31", "32", "33", "34", "35", "36", "37", "39") and DO.RESULTAT_FAUTIF.exists():
         out += f"""<p>Un premier calcul, le 14 décembre 2026, ajoutait les débutants en milliers à un emploi compté en personnes. Il
 est gardé à part avec son empreinte (<code class="empreinte">{esc(DO.EMPREINTE_FAUTIF)}</code>) ; le pré-enregistrement 30 corrige

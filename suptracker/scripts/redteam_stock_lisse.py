@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 SRC = {"do": ROOT / "suptracker" / "robustesse_demande_offre.py", "m": ROOT / "suptracker" / "methode_robustesse.py"}
 V43 = ROOT / "docs" / "robustesse" / "preenregistrement-v43.md"
+V45 = ROOT / "docs" / "robustesse" / "preenregistrement-v45.md"
 CHECKS = []
 TOL = 1e-12
 
@@ -472,6 +473,265 @@ def sl8(c: Ctx):
     return not bad, f"{bad or 'figures, rows, verdict and wording follow the stored result'}"
 
 
+# ---- v45: the stock judged against two simple methods (A) and on its drift (D) ---------------------------------------------
+def own_wmedian(x: list[float], w: list[float]) -> float:
+    o = sorted(range(len(x)), key=lambda i: x[i])
+    tot, acc = sum(w), 0.0
+    for i in o:
+        acc += w[i]
+        if acc >= 0.5 * tot:
+            return x[i]
+    return x[o[-1]]
+
+
+def own_slope(y: list[float]) -> float:
+    h = list(range(1, len(y) + 1))
+    hm, ym = sum(h) / len(h), sum(y) / len(y)
+    return sum((a - hm) * (b - ym) for a, b in zip(h, y)) / sum((a - hm) ** 2 for a in h)
+
+
+def own_quantile(v: list[float], q: float) -> float:
+    v = sorted(v)
+    pos = q * (len(v) - 1)
+    lo = math.floor(pos)
+    hi = min(lo + 1, len(v) - 1)
+    return v[lo] + (v[hi] - v[lo]) * (pos - lo)
+
+
+def own_traj(obs: list[list[float]], d: list[float], flux: list[float], pente: list[float]) -> dict:
+    steps = len(obs[0]) - 1
+    mod = []
+    for o, di, fi in zip(obs, d, flux):
+        n, row = o[0], [o[0]]
+        for _ in range(steps):
+            n = n * (1 - di) + fi
+            row.append(n)
+        mod.append(row)
+    return {"module": mod, "P": [[o[0]] * (steps + 1) for o in obs],
+            "T": [[o[0] * math.exp(p * t) for t in range(steps + 1)] for o, p in zip(obs, pente)]}
+
+
+def own_juge(traj: dict, obs, dom: list[str], seed: int, tirages: int, cols=None) -> dict:
+    import numpy as np
+    n = len(obs)
+    cols = list(range(1, len(obs[0]))) if cols is None else cols
+    e = {k: [[math.log(v[i][t] / obs[i][t]) for t in cols] for i in range(n)] for k, v in traj.items()}
+    w0 = [o[0] for o in obs]
+    noms = sorted(set(dom))
+
+    def mes(sel):
+        tw = sum(w0[i] for i in sel)
+        ws = [w0[i] / tw for i in sel]
+        S = {k: sum(sum(ws[j] * abs(e[k][i][t]) for j, i in enumerate(sel)) for t in range(len(cols))) / len(cols) for k in e}
+        m = [own_wmedian([e["module"][i][t] for i in sel], ws) for t in range(len(cols))]
+        return S, m
+
+    S, m = mes(list(range(n)))
+    rng = np.random.default_rng(seed)
+    rp, rt, mf, pe = [], [], [], []
+    for _ in range(tirages):
+        pick = rng.integers(0, len(noms), len(noms))
+        sel = [i for k in pick for i in range(n) if dom[i] == noms[int(k)]]
+        Sb, mb = mes(sel)
+        rp.append(Sb["module"] / Sb["P"]); rt.append(Sb["module"] / Sb["T"]); mf.append(mb[-1])
+        pe.append(own_slope(mb) if len(mb) > 1 else 0.0)
+    iv = {k: [own_quantile(v, 0.05), own_quantile(v, 0.95)] for k, v in (("R_P", rp), ("R_T", rt), ("m_fin", mf), ("pente", pe))}
+    pente = own_slope(m) if len(m) > 1 else 0.0
+    regles = {"A1": iv["R_P"][1] < 1.0, "A2": iv["R_T"][1] <= 1.15, "D1": abs(m[-1]) <= 0.05,
+              "D2": abs(pente) <= 0.01 and iv["pente"][0] <= 0.0 <= iv["pente"][1]}
+    return {"scores": S, "R_P": S["module"] / S["P"], "R_T": S["module"] / S["T"], "medianes": m, "m_fin": m[-1],
+            "pente": pente, "intervalles": iv, "regles": regles, "reussi": all(regles.values())}
+
+
+def own_v45(fams, annees, E, rows, seed=2027, tirages=200, a0=2015, a1=2024) -> dict:
+    i0 = annees.index(a0)
+    steps = a1 - a0
+    dom = [f["code"][0] for f in fams]
+
+    def lecture(M_, d, flux, recul):
+        obs = [r[i0:i0 + steps + 1] for r in M_]
+        pente = [math.log(r[i0] / r[i0 - recul]) / recul for r in M_]
+        tr = own_traj(obs, d, flux, pente)
+        j = own_juge(tr, obs, dom, seed, tirages)
+        j["C"] = {k: {str(a0 + t): sum(obs[i][t] for i in range(len(obs)) if abs(v[i][t] - obs[i][t]) / obs[i][t] <= 0.10)
+                      / sum(o[t] for o in obs) for t in range(steps + 1)} for k, v in tr.items()}
+        j["parts_familles"] = {k: own_parts(v, obs, a0) for k, v in tr.items()}
+        return j
+
+    d39 = [f["d"] for f in fams]
+    f39 = [(f["departs"] + f["creations"]) * 1000 / 11 for f in fams]
+    fx = own_flux(fams, rows)
+    S = [own_lisse(r) for r in E]
+    return {"module": lecture(E, d39, f39, 10),
+            "version_44": lecture(E, [fx[f["code"]][1] for f in fams], [fx[f["code"]][0] * 1000 / 10 for f in fams], 10),
+            "version_43": lecture(S, d39, f39, 9)}
+
+
+JUGE_KEYS = ("scores", "R_P", "R_T", "medianes", "m_fin", "pente", "intervalles", "regles", "reussi")
+
+
+def compare_v45(mod: dict, own: dict, keys=JUGE_KEYS + ("C", "parts_familles")) -> list[str]:
+    bad = []
+    for k in keys:
+        if not same(json.loads(json.dumps(mod[k])), json.loads(json.dumps(own[k]))):
+            bad.append(k)
+    return bad
+
+
+@check("SL10 v45 frozen: registered, its rules stated, constants equal to the text; the result's digest enforced")
+def sl10(c: Ctx):
+    bad = []
+    D = c.D
+    pub = {e[0]: e[3] for e in c.M.PREENREGISTREMENT}
+    dig = hashlib.sha256(V45.read_bytes()).hexdigest()
+    if pub.get("45") != dig:
+        bad.append("v45 digest not registered")
+    t = V45.read_text(encoding="utf-8")
+    for need in ("A1", "A2", "D1", "D2", "sous 1", "au plus 1,15", "≤ 0,05", "≤ 0,01", "5 000 tirages, graine 2027", "graine 2028",
+                 "domaine professionnel", "E[r, 2015] / Σ E[2015]", "ln(E[r, 2015] / E[r, 2005]) / 10", "Une seule tentative",
+                 "exploratoire", "confirmatoire", "après lecture", "2016 à 2024"):
+        if need not in t:
+            bad.append(f"v45 lacks {need!r}")
+    if (D.V45_TIRAGES, D.V45_GRAINE, D.V45_GRAINE_CONF, D.V45_A2_MARGE, D.V45_D1, D.V45_D2, tuple(D.V45_NIVEAU)) != \
+            (5000, 2027, 2028, 1.15, 0.05, 0.01, (0.05, 0.95)):
+        bad.append("constants differ from v45")
+    s = D.stored_stock_criteres()
+    if not s:
+        bad.append("no stored result")
+    else:
+        if s.get("preenregistrement") != {"version": "45", "empreinte": dig}:
+            bad.append("result not tied to v45's digest")
+        if s.get("tirages") != 5000 or s.get("graine") != 2027:
+            bad.append("result not drawn as frozen")
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "x.json"
+            p.write_text(D.STOCK_CRITERES.read_text().replace('"reussi": false', '"reussi": true', 1))
+            try:
+                D.stored_stock_criteres(p)
+                bad.append("a doctored result is read")
+            except ValueError:
+                pass
+    return not bad, f"{bad or 'v45 frozen, constants and result digest enforced'}"
+
+
+@check("SL11 v45 crafted: an own re-derivation equals the module (scores, ratios, medians, slope, intervals, rules, C)")
+def sl11(c: Ctx):
+    import numpy as np
+    bad = []
+    fams, annees, E = crafted_fams()
+    rows = crafted_b(fams)
+    emp = {"annees": annees, "emploi": np.array(E)}
+    mod = c.D.criteres_v45(fams, emp, rows, tirages=200)
+    own = own_v45(fams, annees, E, rows, tirages=200)
+    bad += [f"module {k}" for k in compare_v45(mod["module"], own["module"])]
+    for v in ("version_44", "version_43"):
+        bad += [f"{v} {k}" for k in compare_v45(mod["information"][v], own[v])]
+    if mod["reussi"] is not mod["module"]["reussi"]:
+        bad.append("the verdict is not the module's")
+    # a steady drift of 0.5 point a year in every family: |slope| <= 0.01 but the interval excludes 0, so D2 fails
+    o = [[1000.0] * 10 for _ in range(4)]
+    drift = c.D._juge({"module": [[1000.0 * math.exp(0.005 * h) for h in range(10)] for _ in range(4)],
+                       "P": [[1100.0] * 10 for _ in range(4)], "T": [[1100.0] * 10 for _ in range(4)]},
+                      o, [1000.0] * 4, ["A", "B", "C", "D"], 2027, 50)
+    if drift["regles"]["D2"] or not drift["regles"]["D1"] or not drift["regles"]["A1"]:
+        bad.append(f"a steady drift is not refused by D2 alone ({drift['regles']})")
+    if c.D.mediane_ponderee([1, 2, 3, 4], [1, 1, 1, 1]) != 2.0 or c.D.mediane_ponderee([1, 2, 3], [1, 1, 5]) != 3.0:
+        bad.append("weighted median is not the lower one")
+    E2 = [row + [row[-1] * 1.01] for row in E]
+    conf = c.D.confirmatoire_v45(fams, {"annees": tuple(range(2004, 2026)), "emploi": np.array(E2)}, tirages=50)
+    if not conf or conf["annee"] != 2025 or conf["graine"] != 2028:
+        bad.append("the confirmatory judgement does not read 2025 with seed 2028")
+    else:
+        i0 = 11
+        obs = [r[i0:] for r in E2]
+        tr = own_traj(obs, [f["d"] for f in fams], [(f["departs"] + f["creations"]) * 1000 / 11 for f in fams],
+                      [math.log(r[i0] / r[i0 - 10]) / 10 for r in E2])
+        seul = own_juge(tr, obs, [f["code"][0] for f in fams], 2028, 50, cols=[10])
+        serie = own_juge(tr, obs, [f["code"][0] for f in fams], 2028, 50)
+        if compare_v45(conf["annee_seule"], seul, JUGE_KEYS) or compare_v45(conf["serie"], serie, JUGE_KEYS):
+            bad.append("confirmatory differs from the own re-derivation")
+        want = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}
+        if conf["regles"] != want or conf["reussi"] != all(want.values()):
+            bad.append("confirmatory rules")
+    if c.D.confirmatoire_v45(fams, emp, tirages=5) is not None:
+        bad.append("a series ending in 2024 gives a confirmatory judgement")
+    return not bad, f"{bad or 'crafted: module = own re-derivation, a steady drift refused, confirmatory reads 2025'}"
+
+
+@check("SL12 v45 real data: module and own re-derivation equal the stored result; v39's shares reproduced")
+def sl12(c: Ctx):
+    if not c.real:
+        return True, "skipped (crafted mode)"
+    import duckdb
+    from suptracker import config
+    from suptracker import robustesse_t1 as T
+    if not Path(config.DB_PATH).exists():
+        return True, "skipped (no warehouse)"
+    bad = []
+    s = c.D.stored_stock_criteres()
+    con = duckdb.connect(str(config.DB_PATH), read_only=True)
+    fams = c.D.familles(con)
+    emp = c.D.emploi_familles(fams)
+    rows = T.metiers2022()
+    mod = json.loads(json.dumps(c.D.criteres_v45(fams, emp, rows)))
+    for k in ("module", "information", "reussi", "regles", "annees"):
+        if not same(mod[k], s[k]):
+            bad.append(f"module differs from stored ({k})")
+    own = own_v45(fams, tuple(emp["annees"]), emp["emploi"].tolist(), rows, tirages=5000)
+    bad += [f"own module {k}" for k in compare_v45(s["module"], own["module"])]
+    for v in ("version_44", "version_43"):
+        bad += [f"own {v} {k}" for k in compare_v45(s["information"][v], own[v])]
+    v39 = (c.D.stored() or {})["criteres"]["stock"]
+    pf = s["module"]["parts_familles"]
+    if pf["module"] != v39["parts"] or pf["P"] != v39["reperes"]["emploi_initial"] or pf["T"] != v39["reperes"]["tendance_passee"]:
+        bad.append("v39's published shares are not reproduced")
+    if c.D.confirmatoire_v45(fams, emp) is not None:
+        bad.append("a confirmatory judgement on a series ending in 2024")
+    return not bad, f"{bad or f'{len(fams)} families: stored = module = own (5,000 draws)'}"
+
+
+@check("SL13 the method page's v45 block follows the stored figures; exploratory, the confirmatory year and short sentences")
+def sl13(c: Ctx):
+    bad = []
+    M = c.M
+    s = c.D.stored_stock_criteres()
+    m = s["module"]
+    page = M.stock_criteres_html()
+    plain = " ".join(sentences(page))
+    fin = str(s["annees"][1])
+    for need in ("pré-enregistrement 45", "exploratoire", "graine 2028", f"{M.fr(m['scores']['module'], 3)} pour le module",
+                 f"{M.fr(m['scores']['P'], 3)} pour l'emploi gardé", f"{M.fr(m['scores']['T'], 3)} pour la tendance",
+                 f"{M.pct(m['C']['module'][fin])} pour le module", "5 000 fois"):
+        if need not in plain:
+            bad.append(f"page lacks {need!r}")
+    for cle, val in (("A1", M.fr(m["R_P"])), ("A2", M.fr(m["R_T"])), ("D1", M.pct1(m["m_fin"])),
+                     ("D2", f"{M.fr(100 * m['pente'])} point par an")):
+        row = re.search(rf'data-label="Règle">{cle}\.[^<]*</th><td data-label="Mesuré">([^<]+)</td>.*?'
+                        rf'<td data-label="Verdict">(\w+)</td>', page)
+        if not row or row.group(1) != val or row.group(2) != ("réussi" if m["regles"][cle] else "raté"):
+            bad.append(f"row {cle}")
+    if ("reste non accepté" in plain) == bool(s["reussi"]):
+        bad.append("verdict wording")
+    if "pré-enregistrement 45" not in M.demande_offre_html():
+        bad.append("the block is not on the method page")
+    long = [x for x in sentences(re.sub(r"<table.*?</table>", " ", page, flags=re.S)) if len(x.split()) > 30]
+    if long:
+        bad.append(f"sentences over 30 words {long[:2]}")
+    orig = c.D.stored_stock_criteres
+    try:
+        c.D.stored_stock_criteres = lambda path=None: dict(s, module=dict(m, scores={**m["scores"], "module": 0.5}))
+        if "0,500 pour le module" not in " ".join(sentences(M.stock_criteres_html())):
+            bad.append("the scores are not read from the stored result")
+        c.D.stored_stock_criteres = lambda path=None: dict(s, reussi=True, module=dict(m, regles={k: True for k in m["regles"]}))
+        p2 = " ".join(sentences(M.stock_criteres_html()))
+        if "est atteint" not in p2 or "raté" in M.stock_criteres_html():
+            bad.append("a passed reading is not said")
+    finally:
+        c.D.stored_stock_criteres = orig
+    return not bad, f"{bad or 'figures, rules, verdict and wording follow the stored result'}"
+
+
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("do", "window of two years", "LISSAGE = 3 ", "LISSAGE = 2 ", {"SL1", "SL2"}),
     ("do", "centred window", "out[:, j] = E[:, j - fenetre + 1:j + 1].mean(axis=1)",
@@ -511,6 +771,32 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "v44 v39 column shows v44", '<td data-label="Version 39">{pct(pr["version_39"][a])}</td>',
      '<td data-label="Version 39">{pct(ob["parts"][a])}</td>', {"SL8"}),
     ("m", "v44 block not on the page", "    out += stock_m2022_html()\n", "", {"SL8"}),
+    ("do", "v45 A2 margin 1.25", "V45_A2_MARGE = 1.15 ", "V45_A2_MARGE = 1.25 ", {"SL10"}),
+    ("do", "v45 upper bound of A1 at or under 1", '"A1": iv["R_P"][1] < 1.0,', '"A1": iv["R_P"][0] < 1.0,', {"SL11", "SL12"}),
+    ("do", "v45 A2 on the point ratio", '"A2": iv["R_T"][1] <= V45_A2_MARGE,', '"A2": tout["R_T"] <= V45_A2_MARGE,', {"SL12"}),
+    ("do", "v45 D2 without the interval", 'abs(tout["pente"]) <= V45_D2 and iv["pente"][0] <= 0.0 <= iv["pente"][1]',
+     'abs(tout["pente"]) <= V45_D2', {"SL11"}),
+    ("do", "v45 unweighted median", "return float(x[o][np.searchsorted(c, 0.5 * c[-1])])", "return float(np.median(x))",
+     {"SL11", "SL12"}),
+    ("do", "v45 draws by family, not domain", "sel = np.concatenate([idx[noms[k]] for k in rng.integers(0, len(noms), len(noms))])",
+     "sel = rng.integers(0, len(w), len(w))", {"SL12"}),
+    ("do", "v45 relative instead of log error", "E = {k: np.log(np.asarray(v, dtype=float) / obs)[:, cols] for k, v in traj.items()}",
+     "E = {k: (np.asarray(v, dtype=float) / obs - 1)[:, cols] for k, v in traj.items()}", {"SL11", "SL12"}),
+    ("do", "v45 the origin year scored", "cols = list(range(1, obs.shape[1])) if colonnes is None else list(colonnes)",
+     "cols = list(range(0, obs.shape[1])) if colonnes is None else list(colonnes)", {"SL11", "SL12"}),
+    ("do", "v45 trend over five years", "pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 10)]) / 10\n\n    def lecture",
+     "pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 5)]) / 5\n\n    def lecture", {"SL11", "SL12"}),
+    ("do", "v45 C weighted by the origin", "return [float((obs[:, t] * ok[:, t]).sum() / obs[:, t].sum()) for t in range(obs.shape[1])]",
+     "return [float((obs[:, 0] * ok[:, t]).sum() / obs[:, 0].sum()) for t in range(obs.shape[1])]", {"SL11", "SL12"}),
+    ("do", "v45 confirmatory with seed 2027", "V45_GRAINE_CONF = 2028", "V45_GRAINE_CONF = 2027", {"SL10", "SL11"}),
+    ("do", "v45 confirmatory D2 on the last year alone", '"D2": serie["regles"]["D2"]}', '"D2": seul["regles"]["D2"]}', {"SL11"}),
+    ("do", "v45 digest not checked", "if EMPREINTE_STOCK_CRITERES is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_CRITERES:",
+     "if EMPREINTE_STOCK_CRITERES is None:", {"SL10"}),
+    ("m", "v45 A2 verdict typed", '<td data-label="Verdict">{oui(m["regles"][cle])}</td>', '<td data-label="Verdict">réussi</td>', {"SL13"}),
+    ("m", "v45 module score typed", '{fr(m["scores"]["module"], 3)} pour le module', "0,068 pour le module", {"SL13"}),
+    ("m", "v45 verdict always failed", 'verdict = ("Réussi : le critère du stock est atteint, à titre exploratoire." if r["reussi"]',
+     'verdict = ("Réussi : le critère du stock est atteint, à titre exploratoire." if False', {"SL13"}),
+    ("m", "v45 block not on the page", "    out += stock_criteres_html()\n", "", {"SL13"}),
 ]
 
 
@@ -536,7 +822,7 @@ def sl9(c: Ctx):
         if c.src[key].count(old) != 1:
             missed.append(f"{name}: anchor found {c.src[key].count(old)} times")
             continue
-        res = run(c.real and expect <= {"SL3", "SL7"}, {**c.src, key: c.src[key].replace(old, new)}, only=expect)
+        res = run(c.real and expect <= {"SL3", "SL7", "SL12"}, {**c.src, key: c.src[key].replace(old, new)}, only=expect)
         if all(ok for _, ok, _ in res):
             missed.append(name)
     return not missed, f"{len(MUTANTS) - len(missed)}/{len(MUTANTS)} caught; missed {missed}"

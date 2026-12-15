@@ -449,3 +449,14 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   employment, the smoothed reading published beside. `scripts/stock_m2022_calcul.py` writes `docs/robustesse/stock-m2022-v44.json` once
   (`EMPREINTE_STOCK_M2022`). Measured: 42 % in 2024 (smoothed 47 %): NOT met, module 3.4 stays not accepted; exploratory. Method page
   `stock_m2022_html`. Red team SL6-SL9 (23 mutants in all).
+- **Stock judged against simple methods and on its drift, pre-registration v45 (owner, 2026-12-15: « Figer A D et C »).**
+  `robustesse_demande_offre.criteres_v45` judges v39's reconstitution (observed employment) by the mean absolute LOG error 2016-2024
+  weighted by 2015 employment (`_juge`): A1 ratio to the 2015 employment held, upper bound (95 %) < 1; A2 ratio to the 2005-2015 trend,
+  upper bound <= `V45_A2_MARGE` (1.15); D1 |lower weighted median signed error of 2024| <= 0.05 (`mediane_ponderee`); D2 |OLS slope of
+  the yearly medians| <= 0.01 AND its 90 % interval contains 0; intervals = 5,000 draws of DOMAINS (the code's letter, weights
+  renormalised), seed 2027. C (employment share within 10 %, `part_emploi`) and v27's family shares published, never deciding; v44
+  and v43 read the same way for information. Written ONCE by `scripts/stock_criteres_calcul.py` (`EMPREINTE_STOCK_CRITERES`). Measured:
+  A1 0.84 (upper 0.98) met, A2 1.04 (upper 1.23) NOT, D1 −3.9 % met, D2 −0.52 point/year met: not met, module 3.4 stays not accepted;
+  exploratory. CONFIRMATORY = `confirmatoire_v45` on the first Dares year after 2024 (A1/A2/D1 on that year alone, D2 on 2016..a, seed
+  2028), written once by `--confirmatoire` into `stock-criteres-v45-confirmatoire.json`. Method page `stock_criteres_html`. Red team
+  SL10-SL13 (40 mutants in all).

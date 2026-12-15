@@ -1,4 +1,4 @@
-"""The stock criterion read on the smoothed Dares employment (pre-registration v43) and fed by « Les métiers en 2022 » (v44): red team SL1-SL9 on crafted data, the frozen
+"""The stock criterion read on the smoothed Dares employment (pre-registration v43) fed by « Les métiers en 2022 » (v44) and judged by A and D (v45): red team SL1-SL13 on crafted data, the frozen
 files and, when the warehouse is here, the real families and Dares series."""
 import sys
 from pathlib import Path
