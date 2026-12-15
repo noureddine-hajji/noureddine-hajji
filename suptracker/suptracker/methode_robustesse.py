@@ -427,7 +427,13 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le test de stabilité jugé sur la lecture affichée, un stock qui combine les flux et la tendance"),
                      ("47", "15 décembre 2026", "docs/robustesse/preenregistrement-v47.md",
                       "ce1df34fc08c370ea56b26f57078a0e4af18b55da511e3a2405e3c1983abba8d",
-                      "un pont vers les familles de métiers ancré sur l'emploi publié de chaque famille"))
+                      "un pont vers les familles de métiers ancré sur l'emploi publié de chaque famille"),
+                     ("48", "15 décembre 2026", "docs/robustesse/preenregistrement-v48.md",
+                      "317551310200b30267c367b88915e295540173927df3a33a7a3a8a67e3cc2416",
+                      "la stabilité du chiffre d'emploi affiché sur la fiche formation"),
+                     ("49", "15 décembre 2026", "docs/robustesse/preenregistrement-v49.md",
+                      "eb9acd76edb10d94b4d851af4bf8e091ca695230ae1fc06575bc26e9ace241a6",
+                      "l'estimation d'une licence sur ses seuls sortants"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -2231,6 +2237,7 @@ et l'IA n'en est pas la seule cause.</p>
 {t4_html()}
 {v16_html()}
 {demande_offre_html()}
+{observee_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
@@ -2247,6 +2254,61 @@ chiffres n'entrent pas dans le score : ils décrivent des promotions passées, q
 <p class="muted small">Version actuelle : {esc(RJ.MODEL_VERSION)} pour les métiers, {esc(RF.MODEL_VERSION)} pour les formations.
 Les sources et leurs années sont données sur chaque page, sous « D'où vient ce chiffre ? ». Pour en parler à quelqu'un, voyez
 <a href="/#/info/aide">Se faire aider</a>.</p>"""
+
+
+# « version observée » (pre-registration v48): the stability test S1, read from the file written once; every sentence follows it
+OBS_GROUPES = {"licence": "Licences (chiffre des sortants de licence)", "licence_master": "Licences, chiffre « avec un master de "
+               "l'université »", "ecoles": "Écoles d'ingénieurs et de commerce", "bts": "BTS (cumuls InserJeunes qui ne se recoupent pas)",
+               "but": "BUT"}
+
+
+def observee_html() -> str:
+    from . import observee as OBV
+    r = OBV.resultat()
+    if not r:
+        return ""
+    rows = []
+    for g, lab in OBS_GROUPES.items():
+        v = r["groupes"].get(g) or {}
+        if not v.get("n"):
+            res = "non testé : une seule promotion publiée" if g == "but" else "non concluant"
+            rows.append(f"<tr><td>{esc(lab)}</td><td class=\"num\">0</td><td class=\"num\">—</td><td class=\"num\">—</td><td>{res}</td></tr>")
+            continue
+        res = "réussi : chiffre publié seul" if v["reussi"] else "raté : les deux dernières promotions sont affichées"
+        rows.append(f"<tr><td>{esc(lab)}</td><td class=\"num\">{nb(v['n'])}</td><td class=\"num\">{fr(100 * v['part_proche'], 1)} %</td>"
+                    f"<td class=\"num\">{fr(100 * v['part_loin'], 1)} %</td><td>{res}</td></tr>")
+    ij = r.get("inserjeunes") or {}
+    return f"""<h2>Sur la fiche formation : ce que les anciens élèves sont devenus</h2>
+<p>La fiche formation montre, sans aucune classe, la part des sortants en emploi stable (en emploi salarié pour un BTS) et la
+part qui va au bout. Un chiffre publié n'est affiché seul que si son groupe a passé le test S1 du pré-enregistrement 48. Le
+test compare chaque chiffre à celui de la promotion publiée juste avant, avec les mêmes règles et le même horizon. Au moins
+{pct(OBV.S1_PART_PROCHE)} des formations doivent bouger de {fr(OBV.S1_PROCHE, 0)} points au plus. Au plus
+{pct(OBV.S1_PART_LOIN)} peuvent bouger de plus de {fr(OBV.S1_LOIN, 0)} points. Il faut au moins {nb(OBV.S1_MIN)} formations
+testées. Le test a été calculé une seule fois. Pour les BTS, les sortants
+{esc((ij.get("affiche") or "").replace("cumul ", ""))} sont comparés à ceux de {esc((ij.get("precedent") or "").replace("cumul ", ""))}.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Test de stabilité S1 par groupe"><table><tr><th>Groupe</th><th class="num">Testées</th><th class="num">À 10 points près</th>
+<th class="num">À plus de 20 points</th><th>Résultat</th></tr>{"".join(rows)}</table></div>
+<p class="muted small">Un premier calcul lisait le cumul précédent d'un BTS à 24 mois au lieu des 12 mois affichés. Il est gardé
+à part avec son empreinte (<code class="empreinte">{esc(OBV.EMPREINTE_FAUTIF)}</code>) ; seul le groupe des BTS a changé. Les
+chiffres estimés sont toujours des fourchettes : leur couverture a été mesurée par les pré-enregistrements 12 à 14.</p>{_licence_v49()}"""
+
+
+def _licence_v49() -> str:
+    """Pre-registration v49: a licence's estimate refit on its leavers alone; every figure read from the file written once."""
+    from . import observee as OBV
+    r = OBV.licence_resultat()
+    if not r:
+        return ""
+    t = r["test"]
+    if r["regle"] == "C_sortants":
+        verdict = (f"Le modèle a passé son test : {fr(100 * t['couv80'], 1)} % des licences testées tombent dans leur fourchette à "
+                   f"80 % et {fr(100 * t['couv50'], 1)} % dans celle à 50 %. Son erreur moyenne est de {fr(t['eam'], 1)} points, "
+                   f"contre {fr(t['eam_naive'], 1)} pour la médiane seule.")
+    else:
+        verdict = "Le modèle n'a pas passé son test : ces licences lisent le repère national du Céreq corrigé, avec sa fourchette."
+    return f"""<p>Pour une licence sans chiffre publié, la fourchette vient d'un modèle appris sur les licences qui en ont un. Le
+pré-enregistrement 49 l'a refait sur les seuls sortants de licence, sans les diplômés de master. Il porte sur
+{nb(r['cibles'])} licences et a été calculé une seule fois sur {nb(r['unites'])} licences avec chiffre publié. {verdict}</p>"""
 
 
 # modules 3.3 and 3.4 (pre-registrations v27, v28, v29): read from the file scripts/demande_offre_calcul.py writes once, every

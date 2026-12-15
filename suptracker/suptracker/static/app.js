@@ -3308,6 +3308,70 @@ function accesTile(r, d, prof, pr) {
   const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}${duo ? ` ${posTxt}` : ""}</p>`;
   return `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}<p class="sum-nc">${CARTE_NOT_CHANCE}</p>` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
 }
+// « version observée » (owner, 2026-12-15, pre-registration v48; observee.py): the employment of past leavers, PUBLISHED or ESTIMATED,
+// never a class, a score or a chance. A published figure is shown alone only when its group passed v48's stability test (licence,
+// masters, schools); a BTS (not stable from one cumul to the next) shows its two latest published cumuls; an estimate is a range.
+const OBS_SRC = { C: "d'après des formations semblables qui publient leurs chiffres",
+  D: "d'après les enquêtes nationales du Céreq sur ce niveau de diplôme" };
+const obsSrc = (e) => (e.niveau === "E" ? (e.voie ? "d'après les écoles où vont ses élèves et leurs chiffres publiés"
+  : "d'après l'enquête nationale de ce diplôme") : OBS_SRC[e.niveau] || "d'après des chiffres publiés");
+const obsLabel = (e) => (e.stable ? "Emploi stable" : "En emploi");
+const obsRange = (a, b) => nbspPct(`${fmt(a)} à ${fmt(b)} %`);
+function obsValue(e) {
+  if (e.kind === "estime") return obsRange(e.bas, e.haut);
+  return e.plage ? obsRange(e.plage[0], e.plage[1]) : nbspPct(`${fmt(e.valeur)} %`);
+}
+// when the figure is read: the horizon published, else the source's own (Céreq: 3 years; a prépa: after the school that follows)
+function obsWhen(e) {
+  if (e.h) return `${fmt(e.h)} mois après la sortie`;
+  if (e.niveau === "D") return "3 ans après la sortie";
+  return e.voie ? "après l'école ou le diplôme qui suit" : "après la formation";
+}
+function obsOrigin(e) {
+  if (e.kind === "estime") return `estimé ${obsSrc(e)}, confiance ${e.confiance || "réduite"}`;
+  const promo = e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
+  return `publié, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;
+}
+// whose figure a published one is (Codex, PR #236): InserSup gives a licence for the whole university, a school's level for all its programmes
+const OBS_PORTEE = {universite: "toute l'université", ecole: "toute l'école à ce niveau",
+  licence_master: "sortants de licence et diplômés de master mêlés"};
+function obsNote(e) {
+  const who = OBS_PORTEE[e.portee] ? `${OBS_PORTEE[e.portee]}, ` : "";
+  return e.kind === "estime" ? `${esc(who)}${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(who)}${esc(obsWhen(e))}, ${esc(obsOrigin(e).replace(/^publié, /, ""))}`;   // the card says « Publié » (the phone's budget)
+}
+function observeeTile(o) {
+  if (!o || !o.emploi) return "";
+  const e = o.emploi, m = e.master;
+  const extra = m ? ` · ${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)} avec un master` : "";
+  return `<button type="button" class="sum-tile sum-obs" data-goto="emploi" data-goto-card="apres"><span class="sum-label">${obsLabel(e)}</span><span class="sum-value">${obsValue(e)}</span><span class="sum-note">${obsNote(e)}${extra}</span></button>`;
+}
+// the card « Après la formation »: three lines (go to the end, find a job, the jobs aimed at in 2035) + what the figures are not
+function apresCard(o, rb) {
+  if (!o || !o.emploi) return "";
+  const e = o.emploi, b = o.bout, m = e.master;
+  const qui = e.portee === "universite" ? "des sortants de licence de cette université, toutes disciplines confondues,"
+    : e.portee === "ecole" ? "des diplômés de cette école à ce niveau, toutes ses formations confondues,"
+    : e.portee === "licence_master" ? "des anciens étudiants, sortis après la licence ou après un master de l'université,"
+    : e.sortants ? "des étudiants sortis des études après la licence"
+    : "des anciens élèves sortis des études";
+  const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
+    : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
+  const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université. "
+    : e.portee ? `Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}. ` : "";
+  const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>`
+    : `<p class="muted small">Aucun chiffre public ne dit quelle part des inscrits va au bout de cette formation.</p>`;
+  const lic = m ? `<p class="small">Si vous obtenez ensuite un master de cette université : <strong>${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)}</strong> en emploi stable${m.n_masters ? ` (moyenne de ses ${fmt(m.n_masters)} masters de la discipline)` : ""}.</p>` : "";
+  const orig = obsOrigin(e);
+  const job = `<p><strong>${obsValue(e)}</strong> ${who}, ${esc(obsWhen(e))}.</p><p class="small muted">${esc(orig.charAt(0).toUpperCase() + orig.slice(1))}.${e.kind === "estime" ? ` ${estimTag("", false, false)}` : ""}</p>${lic}`;
+  const rob = rb && rb.score ? `<p class="small"><button type="button" class="linkish" data-goto="emploi" data-goto-card="robustesse">Voir la robustesse 2035 des métiers visés →</button></p>`
+    : `<p class="small muted">Pas d'estimation de robustesse 2035 pour les métiers de cette formation.</p>`;
+  return `<div class="card" id="apres"><h2>Après la formation</h2>
+    <h3 class="small">Aller au bout</h3>${bout}
+    <h3 class="small">Trouver un emploi</h3>${job}
+    <h3 class="small">Les métiers visés en 2035</h3>${rob}
+    <p class="muted small">${esc(scope)}Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. Ceux qui travaillent à l'étranger ne sont pas comptés. Ce sont des promotions passées, pas une promesse d'emploi.</p>
+    <p class="muted small">Sources : InserSup (ministère de l'Enseignement supérieur), Inserjeunes (ministère de l'Éducation nationale), Céreq ; la méthode est sur la page <a href="/robustesse">Comment on calcule la robustesse 2035</a>.</p></div>`;
+}
 // owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel: its score (median of the three scenarios) and its two
 // repères (within its filière, among all formations), always an estimation of the model; the detail stays in « Emploi et métiers »
 function formationRobTile(rb) {
@@ -3328,13 +3392,18 @@ function summaryBand(r, d) {
   const jobs = d.metiers && d.metiers.status === "ok" ? d.metiers.metiers.length : null;
   const tile = (tab, label, value, note, extra = "") => `<button type="button" class="sum-tile" data-goto="${tab}"${extra}>
       <span class="sum-label">${label}</span><span class="sum-value">${value}</span><span class="sum-note">${note}</span></button>`;
+  const admisT = tile("admission", `Admis ${r.session}`, fmt(r.acc_tot), r.capa_fin != null ? `pour ${fmt(r.capa_fin)} places${d.tension ? ` · ${fmt(d.tension.par_place)} vœux par place${d.tension.libelle ? ` <span class="badge tension">${esc(d.tension.libelle)}</span>` : ""}` : ""}` : "places non publiées");
+  // « version observée » (owner 2026-12-15): « Emploi stable » takes the « Métiers visés » tile's place (the jobs stay first in
+  // « Emploi et métiers » and in « Après la formation »); on a phone the zone sits beside the robustesse and the places beside the
+  // employment, so the tabs stay within 2.2 screens (MB5)
+  const obsT = observeeTile(d.observee);
   return `<section class="card summary" aria-label="L'essentiel en 30 secondes"><h2>L'essentiel</h2>
     <div class="sum-grid">
       ${accesTile(r, d, prof, pr)}
       ${!isReo(prof) && prof ? tile("admission", "Votre zone", '<span class="muted">…</span>', "selon votre profil, d'après les admis passés", ' id="sum-zone" data-goto-card="zone-why"') : ""}
-      ${tile("admission", `Admis ${r.session}`, fmt(r.acc_tot), r.capa_fin != null ? `pour ${fmt(r.capa_fin)} places${d.tension ? ` · ${fmt(d.tension.par_place)} vœux par place${d.tension.libelle ? ` <span class="badge tension">${esc(d.tension.libelle)}</span>` : ""}` : ""}` : "places non publiées")}
+      ${obsT ? "" : admisT}
       ${formationRobTile(d.robustesse)}
-      ${tile("emploi", "Métiers visés", jobs != null ? fmt(jobs) : "—", jobs != null ? "d'après la fiche Onisep du diplôme" : "pas de fiche Onisep pour ce diplôme")}
+      ${obsT ? `${admisT}${obsT}` : tile("emploi", "Métiers visés", jobs != null ? fmt(jobs) : "—", jobs != null ? "d'après la fiche Onisep du diplôme" : "pas de fiche Onisep pour ce diplôme")}
     </div>
     ${prof && !isReo(prof) ? zoneLegend() : ""}
     ${admisBar(d.admis)}
@@ -4593,6 +4662,7 @@ async function viewFormation(cod, session, refresh) {
     ["emploi", "Emploi et métiers", `
   ${lmJobsHint(d.licence_master)}
   ${metiersCard(d.metiers)}
+  ${apresCard(d.observee, d.robustesse)}
   ${insertionCard(d.insertion)}
   ${apprentiInsertionCard(d.apprenti)}
   ${salairesCard(d.salaires, d.cereq)}

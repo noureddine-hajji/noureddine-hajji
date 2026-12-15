@@ -220,7 +220,8 @@ def el1(c: Ctx):
     bad = []
     for p in (ROOT / "suptracker").rglob("*.py"):
         # robustesse_v16.py (pre-registrations v16-v18) reads the ladder as its source 3: shadow too, method page only (VK1)
-        if p.name in ("robustesse_echelle14.py", "methode_robustesse.py", "build.py", "robustesse_v16.py"):
+        # observee.py (pre-registration v48, owner 2026-12-15) serves the « version observée » on the formation page: the ONE student-facing reader
+        if p.name in ("robustesse_echelle14.py", "methode_robustesse.py", "build.py", "robustesse_v16.py", "observee.py"):
             continue
         t = p.read_text()
         if "robustesse_echelle14" in t or "r14_echelle" in t or "r14_detail" in t:

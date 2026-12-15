@@ -2,6 +2,11 @@
 paths:
   - "suptracker/suptracker/robustesse*.py"
   - "suptracker/suptracker/methode_robustesse.py"
+  - "suptracker/suptracker/observee.py"
+  - "suptracker/scripts/redteam_observee.py"
+  - "suptracker/scripts/observee_stabilite.py"
+  - "suptracker/scripts/licence_sortants_calcul.py"
+  - "suptracker/tests/test_observee.py"
   - "suptracker/docs/robustesse/**"
   - "suptracker/scripts/redteam_robustesse*.py"
   - "suptracker/scripts/redteam_regle38.py"
@@ -486,3 +491,14 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   kept as `pont-v47-erreur.json` (`EMPREINTE_PONT_V47_ERREUR`), said on the page.
   The confirmatory runs read `pont_adopte()` with the weights FROZEN at adoption (`pont-v47-poids.json`, `EMPREINTE_POIDS_V47`,
   `poids_v47_geles` read before any refit; Codex). T1-p keeps its own weights. Page `pont_v47_html`; red team SL18-SL22.
+- **« Version observée » on the formation page (owner 2026-12-15: « Coder cette version », « N'oublie pas de passer le test de
+  stabilité »; pre-registration v48).** `observee.py`: a tile « Emploi stable » (« En emploi » for a BTS) in L'essentiel and the
+  card « Après la formation » (aller au bout / trouver un emploi / métiers visés en 2035) in « Emploi et métiers »; NEVER a class,
+  a score or a chance. Figure = the v14 ladder: A published, C/D/E an estimated range (a D line spanning two Céreq groups has a
+  range and no point: still shown). A published figure is alone only when its group passed v48's S1 (frozen file
+  `observee-stabilite.json`, digest `EMPREINTE_RESULTAT`): licence, masters, schools passed; BTS failed = its two latest cumuls;
+  BUT = « une seule promotion, chiffre provisoire ». S1 is never re-run; a rule change is a new pre-registration. A licence tile
+  shows the leavers' figure, the master figure beside it. Aller au bout: licence own (`success` reussite34), else national;
+  BUT/BTS/IFSI cohort shares, EFTS/DCG exam rates said as such (`BOUT_NATIONAL`). Codex, PR #236: a licence's figure is the whole
+  university's (all disciplines) and a school's the whole level's; a licence's estimate (v13 model, frozen) pools leavers and master graduates (`licence_master`): `portee` says each on the tile and the card; a licence's tile
+  carries the leavers' own horizon (`h_licence`), never the minimum pooled with its masters'. v49 (owner « Je t'autorise a recalculer »): a level-C licence reads v13's model refit on its LEAVERS (`e1_licence` at `h_licence`), written once by `scripts/licence_sortants_calcul.py` (`licence-sortants-v49.json`, `EMPREINTE_LICENCE`; accepted, 288 licences, `sortants`); a target with no figure there is not served. L'essentiel on a phone (MB5): « Emploi stable » REPLACES « Métiers visés », order zone, robustesse, admis, emploi; the tile's note drops « publié » (the card keeps it). Red team `redteam_observee.py` (OB1-OB7).

@@ -78,6 +78,7 @@
  "tests/test_navigation.py": 6,
  "tests/test_nomenclatures.py": 1200,
  "tests/test_observatoire.py": 446,
+ "tests/test_observee.py": 30,
  "tests/test_offer.py": 664,
  "tests/test_onisep.py": 350,
  "tests/test_outillage.py": 14,

@@ -257,7 +257,9 @@ def _licence(cod: str, inp: dict) -> dict:
         em = sum(p["e1"] * p["n"] for p in parts) / nm
         out.update(e1=round((s * cl["e1"] + c * em) / (s + c), 4), e1_masters=round(em, 4))
         hs += [p["h"] for p in parts]
+        out["h_masters"] = min(p["h"] for p in parts)
     out["h"] = min(hs)
+    out["h_licence"] = cl["h"]      # the leavers' own horizon (the page shows e1_licence with it; « h » is the pooled minimum)
     out["court"] = out["h"] < 30
     out["horizons_meles"] = len(set(hs)) > 1
     return out
