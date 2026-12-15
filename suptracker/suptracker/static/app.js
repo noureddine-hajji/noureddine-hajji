@@ -6120,7 +6120,7 @@ async function viewParcours() {
     ${repereNote(s2.calibration) ? `<details class="more-card"><summary class="small">Comment les fourchettes « Repère » ont été testées</summary>${repereNote(s2.calibration)}</details>` : ""}
     ${scatter(F, (f) => pin(f))}
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">Taux lu pour votre bac ${tip("serie_offer")}</th><th class="num">${serie === "bg" ? "Bacs généraux" : serie === "bt" ? "Bacs technos" : "Bacs pros"} admis ${vp.moyenne !== null ? "sous votre moyenne (estimation)" : "avec votre mention ou moins"} ${tip("journey_bg")}</th><th class="num">Mention exacte</th><th class="num">${serie === "bg" ? "Bac général" : `Part ${SERIE_SHORT[serie]}`}</th><th class="num">${p.boursier ? "<strong>Boursiers</strong>" : "Boursiers"}</th><th>Votre groupe d'appel ${tip("journey_groups")}</th>${s2.calibration ? `<th>Repère ${esc(s2.calibration.target)} ${tip("repere")}</th>` : ""}<th>Évolution</th><th><span class="sr-only">Actions</span></th></tr>
-    ${F.slice().sort((a, b) => (pos(b) ?? -1) - (pos(a) ?? -1)).slice(0, allPos ? 80 : 20).map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.filiere)} · ${esc(f.ville)}${f.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${p.lycee && f.cod_uai === p.lycee.uai ? ` · <span class="badge exact">dans votre lycée${f.pct_etab_orig != null ? ` · ${fmt(f.pct_etab_orig)} % des admis en venaient` : ""}</span>` : ""}${f.non_selective && f.home_academie ? ` · ${fmt(f.pct_aca_orig)} % d'admis de l'académie` : ""}</div>${offerBadges(f, true)}</td>
+    ${F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || (pos(b) ?? -1) - (pos(a) ?? -1)).slice(0, allPos ? 80 : 20).map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.filiere)} · ${esc(f.ville)}${f.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${p.lycee && f.cod_uai === p.lycee.uai ? ` · <span class="badge exact">dans votre lycée${f.pct_etab_orig != null ? ` · ${fmt(f.pct_etab_orig)} % des admis en venaient` : ""}</span>` : ""}${f.non_selective && f.home_academie ? ` · ${fmt(f.pct_aca_orig)} % d'admis de l'académie` : ""}</div>${offerBadges(f, true)}</td>
       <td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}${f.rate_fragile ? ' <span class="badge warnb" title="Moins de 20 candidats de votre série : taux fragile">peu de candidats</span>' : ""}${f.rare_for_serie ? ` <span class="badge warnb" title="Moins de 5 % des admis ${yearsSpan()} viennent de votre série">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${f.limited_comparability && !f.spos ? ' <span class="badge warnb" title="Moins de 50 % de bacheliers généraux parmi les admis : la distribution des mentions mêle surtout d\'autres séries">peu de bacheliers généraux parmi les admis</span>' : ""}</td>
       <td class="num" data-label="Taux lu pour votre bac">${situeTaux(f, serie)}</td><td class="num" data-label="${vp.moyenne !== null ? "Admis sous votre moyenne (estimation)" : "Admis avec votre mention ou moins"}">${bgCell(f)}${moyRange(f.position)}</td>
       <td class="num" data-label="Mention exacte">${pc1(f.exact_share)}</td><td class="num" data-label="${serie === "bg" ? "Bac général" : "Part de votre série"}">${pc1(serie === "bg" ? f.pct_bg : f.pct_serie)}</td><td class="num" data-label="Boursiers">${pc1(f.pct_boursiers)}</td>
@@ -6130,7 +6130,7 @@ async function viewParcours() {
       <td class="acts"><button data-pin="${esc(f.cod_aff_form)}" class="small">${W.includes(f.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button>${PLANB_ZONES.includes(f.zone) ? `<button type="button" data-planb="${esc(f.cod_aff_form)}" class="small planb-btn" aria-expanded="false">Voir un plan B</button>` : ""}</td></tr>`).join("")}
     </table></div>${F.length > 20 ? `<p><button type="button" id="allpos">${allPos ? "Afficher les 20 premières" : `Afficher ${F.length > 80 ? "les 80 premières" : `les ${fmt(F.length)}`} formations`}</button></p>` : ""}
     ${F.length > (allPos ? 80 : 20) ? `<p class="muted small">${allPos ? 80 : 20} premières formations affichées (toutes figurent sur la matrice).</p>` : ""}
-    ${p.boursier ? `<p class="small muted">Boursier : la part de boursiers parmi les admis est affichée à titre d'information. Les taux minimaux de boursiers fixés par les recteurs ne sont pas publiés formation par formation dans ces données ; aucun ajustement n'est appliqué.</p>` : ""}</div>` : ""}
+    ${p.boursier ? `<p class="small muted">Boursier : la part de boursiers parmi les admis est affichée à titre d'information. Les taux minimaux de boursiers fixés par les recteurs ne sont pas publiés formation par formation dans ces données ; aucun ajustement n'est appliqué.</p>` : ""}</div>` : s1 ? `<div class="card" id="stage3-vide"><h2>3 · Positionnement</h2><p class="muted">Choisissez une filière ci-dessus pour voir où vous vous situez dans chacune de ses formations.</p></div>` : ""}
   <div class="card"><h2>4 · Mes vœux</h2><p id="wishlist">${W.length ? `${fmt(W.length)} vœu(x) dans votre liste.` : "Votre liste est vide : ajoutez des formations depuis le tableau ou un plan B."} <a href="#/voeux">Voir la lecture de ma liste pour ce profil →</a></p>
     <p class="muted small">La liste est relue pour votre profil actuel à chaque visite (${voeux.MAX} vœux au maximum sur Parcoursup).</p></div>${nextSteps("parcours")}${feedbackBox("parcours")}`;
 
@@ -8418,7 +8418,7 @@ function interetsLire(p, sel) {
     if (fam[7]) generales.push([f, n]);
     else if (nSel < R.petit || (n >= R.min_metiers && n * p.n_parcours > fam[6] * nSel)) familles.push([f, tier, nTier, n]);
   }
-  familles.sort((a, b) => b[1] - a[1] || b[2] * p.familles[a[0]][6] - a[2] * p.familles[b[0]][6] || a[0] - b[0]);
+  familles.sort((a, b) => b[1] - a[1] || b[2] * (p.familles[a[0]][6] + R.lissage) - a[2] * (p.familles[b[0]][6] + R.lissage) || a[0] - b[0]);
   generales.sort((a, b) => a[0] - b[0]);
   const par = {};
   for (const [, k] of hits) par[k] = (par[k] || 0) + 1;
@@ -8434,7 +8434,7 @@ function interetsFamille(p, lec, f, n, tier) {
   const page = /^\/diplome\//.test(fam[3]) ? ` · <a href="#${esc(fam[3])}">La page du diplôme</a>` : "";
   const best = tier !== null && lec.choix > 1 && tier === lec.choix ? ` <span class="badge">des métiers qui portent vos ${lec.choix} choix</span>` : "";
   return `<li class="int-fam"><strong>${esc(famNom(fam[2]))}</strong>${best}
-    <div class="small">${intPlural(n, "métier de votre sélection commence", "métiers de votre sélection commencent")} par là${ex.length ? `, par exemple : ${ex.join(", ")}` : ""}.</div>
+    <div class="small">${intPlural(n, "métier de votre sélection commence", "métiers de votre sélection commencent")} par là${fam[6] > n ? `, sur les ${fmt(fam[6])} auxquels ce diplôme mène` : ""}${ex.length ? `, par exemple : ${ex.join(", ")}` : ""}.</div>
     <div class="small">${intPlural(fam[5], "formation", "formations")} sur Parcoursup · <a href="${esc(fam[4].replace(/^\//, ""))}">Voir ces formations</a>${page}</div></li>`;
 }
 function interetsResult(p, sel) {
@@ -8458,7 +8458,7 @@ function interetsResult(p, sel) {
       <p class="small">${intPlural(lec.n, "métier porte", "métiers portent")} au moins un de vos choix. Ceux qui en portent le plus viennent d'abord, puis par ordre alphabétique.</p>
       ${tiers.join("")}</section>
     <section class="card" id="int-diplomes"><h2>Les diplômes par lesquels ces métiers commencent</h2>
-      <p class="small">D'abord les diplômes des métiers les plus proches de vos choix, puis ceux qui mènent surtout à ces métiers-là. Ce sont des pistes à explorer, pas des conseils ni des chances d'admission.</p>
+      <p class="small">D'abord les diplômes des métiers les plus proches de vos choix. Ensuite, ceux dont une grande part des métiers vous correspond : un diplôme qui mène à peu de métiers ne passe pas devant pour un ou deux. Ce sont des pistes à explorer, pas des conseils ni des chances d'admission.</p>
       ${peu}${fams.length ? `<ul class="int-fams">${fams.slice(0, INT_FAMS).join("")}</ul>
       ${fams.length > INT_FAMS ? `<details class="int-more"><summary>Voir les ${fmt(fams.length - INT_FAMS)} autres diplômes</summary><ul class="int-fams">${fams.slice(INT_FAMS).join("")}</ul></details>` : ""}`
     : `<p class="muted">Aucun diplôme de Parcoursup ne ressort pour ces choix.</p>`}

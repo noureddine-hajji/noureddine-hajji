@@ -278,7 +278,7 @@ def ref_lire(p: dict, sel: list[int]) -> dict:
             continue
         share, average = Fraction(n, len(avec)), Fraction(fam[6], p["n_parcours"])
         if len(avec) < r["petit"] or (n >= r["min_metiers"] and share > average):
-            named.append((-tier, -Fraction(ks.count(tier), fam[6]), f, [f, tier, ks.count(tier), n]))
+            named.append((-tier, -Fraction(ks.count(tier), fam[6] + r["lissage"]), f, [f, tier, ks.count(tier), n]))   # audit 8 (4th pass): smoothed
     named.sort(key=lambda x: x[:3])
     par = {}
     for _i, k in hits:
@@ -349,6 +349,9 @@ def in3(c: Ctx):
     cases = list(crafted()) + ([(c.p, [[i] for i in range(len(c.p["interets"]))] +
                                  [list(x) for x in itertools.islice(itertools.combinations(range(len(c.p["interets"])), 3), 0, None, 37)])]
                                 if c.has() else [])
+    # audit 8, fourth pass: the smoothing the owner left to SupCompass (« je te laisse évaluer le meilleur ordre »), measured
+    if IN.regles().get("lissage") != 10:
+        bad.append(("smoothing", IN.regles().get("lissage")))
     for p, sels in cases:
         for sel in sels:
             n += 1
@@ -459,7 +462,10 @@ MUTANTS = [
     ("jobs by title only", "hits.sort(key=lambda x: (-x[1], ", "hits.sort(key=lambda x: (0, "),
     ("fewest ticked interests first", "hits.sort(key=lambda x: (-x[1], ", "hits.sort(key=lambda x: (x[1], "),
     ("a general family named", "        if fam[7]:\n            generales.append([f, n])\n        elif ", "        if "),
-    ("families by raw count", "x, y = a[2] * p[\"familles\"][b[0]][6], b[2] * p[\"familles\"][a[0]][6]", "x, y = a[2], b[2]"),
+    ("families by raw count", "x, y = a[2] * (p[\"familles\"][b[0]][6] + LISSAGE), b[2] * (p[\"familles\"][a[0]][6] + LISSAGE)", "x, y = a[2], b[2]"),
+    ("families not smoothed", "x, y = a[2] * (p[\"familles\"][b[0]][6] + LISSAGE), b[2] * (p[\"familles\"][a[0]][6] + LISSAGE)",
+     "x, y = a[2] * p[\"familles\"][b[0]][6], b[2] * p[\"familles\"][a[0]][6]"),
+    ("smoothing changed", "LISSAGE = 10 ", "LISSAGE = 0 "),
     ("families: tier ignored", "        if a[1] != b[1]:\n            return b[1] - a[1]\n", ""),
     ("below-average family named", "n * p[\"n_parcours\"] > fam[6] * n_sel", "True"),
     ("a family of one job named", "(n >= MIN_METIERS and ", "(n >= 1 and "),
@@ -708,8 +714,9 @@ JS_MUTANTS = [
     ("a family of one job named", "n >= R.min_metiers", "n >= 1"),
     ("small selection hides families", "nSel < R.petit || ", ""),
     ("families: tier ignored", "familles.sort((a, b) => b[1] - a[1] || ", "familles.sort((a, b) => "),
-    ("families by raw count", "b[2] * p.familles[a[0]][6] - a[2] * p.familles[b[0]][6]", "b[2] - a[2]"),
-    ("families: least specific first", "b[2] * p.familles[a[0]][6] - a[2] * p.familles[b[0]][6]", "a[2] * p.familles[b[0]][6] - b[2] * p.familles[a[0]][6]"),
+    ("families not smoothed (page)", "(p.familles[a[0]][6] + R.lissage) - a[2] * (p.familles[b[0]][6] + R.lissage)", "p.familles[a[0]][6] - a[2] * p.familles[b[0]][6]"),
+    ("families by raw count", "b[2] * (p.familles[a[0]][6] + R.lissage) - a[2] * (p.familles[b[0]][6] + R.lissage)", "b[2] - a[2]"),
+    ("families: least specific first", "b[2] * (p.familles[a[0]][6] + R.lissage) - a[2] * (p.familles[b[0]][6] + R.lissage)", "a[2] * (p.familles[b[0]][6] + R.lissage) - b[2] * (p.familles[a[0]][6] + R.lissage)"),
     ("best tier is the last job's", "if (k > c[1]) { c[1] = k; c[2] = 1; } else if (k === c[1]) c[2] += 1;", "c[1] = k; c[2] = 1;"),
     ("peu never said", "hits.length > 0 && nSel < R.peu * hits.length", "false"),
     ("four interests kept", "out.length < INT_MAX", "out.length < INT_MAX + 1"),
