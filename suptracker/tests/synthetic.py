@@ -94,7 +94,7 @@ def _series_candidates(rng: random.Random, r: dict) -> dict:
     for s in ser:                       # every admit was a main-phase candidate who got a proposal
         extra_pp = rng.randint(0, max(0, left["pp"]) // 3)
         extra_prop = min(rng.randint(0, max(0, left["prop"]) // 3), acc[s] + extra_pp - acc[s])
-        if s == "bg" and "ECT" in str(r.get("form_lib_voe_acc") or ""):
+        if s == "bg" and "ECT" in f'{r.get("form_lib_voe_acc") or ""} {r.get("fil_lib_voe_acc") or ""}':
             extra_prop = 0              # like the real exports: no CPGE ECT gave a bac général a proposal (48 of 48 in 2025)
         c_pc = rng.randint(0, max(0, left["pc"]) // 3)
         out.update({f"nb_voe_pp_{s}": acc[s] + extra_pp, f"nb_voe_pc_{s}": c_pc, f"prop_tot_{s}": acc[s] + extra_prop})
