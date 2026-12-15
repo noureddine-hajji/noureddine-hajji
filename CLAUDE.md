@@ -290,6 +290,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   (`voeux.related_filieres`, amends the « same `fil_lib_voe_acc` » rule); F2 an official 100 % = 100 for every bac
   (`series_access_sql`); F3 outside terminale an estimate > `REO_FAR` (1.5) × the published share is folded; F4 « pas un risque de
   perdre son emploi » under the Robustesse tiles. A stored profile must be one a student could enter (`profileOk`): never a default pair.
+  Follow-up (owner, 2026-12-15): « Je ne sais pas quoi faire » ranks families within a tier by the smoothed share of their jobs
+  (`interets.LISSAGE` 10); « Où je me situe » puts the student's académie first. Nothing added for a réorienté's grades or IFSI 3 years.
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).

@@ -8000,3 +8000,9 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   list, « (L.AS) » on the search card, « Où je me situe » says « chiffre fragile » under 30 admits and folds its method note,
   the licence success sentence, and printing (the shared list and the kit flow across pages, « Imprimer la fiche élève
   seule »). Red team `redteam_audit8d.py` (AD1-AD8).
+  Follow-up (owner, 2026-12-15: « je te laisse évaluer le meilleur ordre » for « Je ne sais pas quoi faire »; « l'académie par
+  défaut sur « Où je me situe » »): within a tier, a diplome family ranks by the share of ITS jobs that match the choices,
+  smoothed (`interets.LISSAGE` = 10 jobs: a diploma leading to 3 jobs does not pass ahead for 1 or 2), the card says « sur les N
+  auxquels ce diplôme mène » and the page says why; « Où je me situe » lists the student's académie first, then the closest to
+  the student's average, and says what to do before a filière is chosen. The owner added nothing for a réorienté's grades or the
+  IFSI 3-year condition (no official text). Red teams `redteam_interets.py` (IN3, mutants) and `redteam_audit8d.py` AD9.
