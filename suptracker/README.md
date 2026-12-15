@@ -4990,7 +4990,13 @@ met by construction (its bound cannot exceed (upper R_T of v39 + 1) / 2 = 1.115)
 0.065 for the trend and 0.081 for the employment held; A1 met (0.76, upper 0.89), A2 met (0.94), D1 met (−2.1 %), **D2 not** (slope
 −0.41 point a year, interval −0.92 to −0.01, excluding 0): **not met, module 3.4 stays not accepted**; exploratory. The confirmatory
 runs of v45 and v46 read only the years the Dares file holds (`derniere_annee_dares`, Codex). Method page `stock_v46_html`. Red team
-SL14-SL17. (2) T3 judged on the DISPLAYED reading: see below.
+SL14-SL17. (2) T3 judged on the DISPLAYED reading (`robustesse_v16.t3`, `lecture`, `ecart_lecture`): under each perturbation a
+formation is stable when its most probable class stays inside what it shows unperturbed (one class at >= 70 %, else « Entre X et
+Y »), two apart when it falls two classes or more from it; thresholds, perturbations, the 70 % rule and both classements unchanged.
+Written ONCE by `scripts/t3_v46_calcul.py`, which first reproduced v26's published T3 exactly, into `docs/robustesse/t3-v46.json`
+(`EMPREINTE_T3_V46`): classement A 88.3 % stable, 2.2 % two apart; B 91.3 % stable, 1.3 % two apart: **both fail** (A on both
+thresholds, B on the two-class one); exploratory, it cannot open the gate. The gate now reads this measure in the CONFIRMATORY T3
+(seed 2028). Method page `t3_lecture_html`; red team VK7-VK9 (`redteam_v16.py`, 65 mutants).
 
 ## Sprint 1, PR 1.1: quick fixes from the roadmap review (owner, 2026-11-29)
 

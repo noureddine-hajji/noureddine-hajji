@@ -466,4 +466,8 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   by construction (bound (R_T39 upper + 1) / 2), said on the page. Measured: A1/A2/D1 met, D2 NOT (slope −0.41 point/year, interval
   excludes 0): module 3.4 stays not accepted. Confirmatory `confirmatoire_v46` (seed 2028). Both confirmatory scripts read
   `derniere_annee_dares()` first, never a year the file lacks (Codex; SL17). Page `stock_v46_html`; red team SL14-SL17.
-  T3: see the next item.
+  T3: judged on the DISPLAYED reading (`t3` keys `lecture`, `B.lecture`; `lecture()` = `affichee` of the unperturbed first 500
+  draws, `ecart_lecture` = distance to the nearest shown class); same thresholds, perturbations and 70 % rule; the gate (`porte`)
+  reads the confirmatory `lecture.reussi` (A, else B), never v16's same-class measure. Written ONCE by `scripts/t3_v46_calcul.py`
+  (reproduces v26's T3 first) into `t3-v46.json` (`EMPREINTE_T3_V46`): A 88.3 % / 2.2 %, B 91.3 % / 1.3 %: both fail; exploratory.
+  Page `t3_lecture_html`; red team VK7-VK9.

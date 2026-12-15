@@ -1,0 +1,36 @@
+{
+ "B": {
+  "deux_classes": 0.0242,
+  "lecture": {
+   "classe_seule": 0.2689,
+   "deux_classes": 0.0132,
+   "reussi": false,
+   "stables": 0.9125,
+   "stables_p5": 0.844
+  },
+  "meme_classe": 0.8453,
+  "meme_classe_p5": 0.7235,
+  "reussi": false
+ },
+ "deux_classes": 0.0482,
+ "formations": 14252,
+ "graine": 2027,
+ "lecture": {
+  "classe_seule": 0.2396,
+  "deux_classes": 0.022,
+  "reussi": false,
+  "stables": 0.8827,
+  "stables_p5": 0.8117
+ },
+ "meme_classe": 0.8131,
+ "meme_classe_p5": 0.739,
+ "perturbations": 5000,
+ "preenregistrement": {
+  "empreinte": "ac0ad3ea8e1e37d551a900a650c882df471434a41bc973dd9b6e64f280124865",
+  "version": "46"
+ },
+ "reference_changements": 0.2926,
+ "reussi": false,
+ "statut": "exploratoire",
+ "tirages": 500
+}

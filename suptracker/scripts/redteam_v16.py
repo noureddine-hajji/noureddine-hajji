@@ -958,6 +958,22 @@ def vk9(c: Ctx):
             if x.get("classe") and (abs(sum(x["p"]) - 1) > 1e-3 or x["classe"] != V.affichee(x["p"])):
                 bad.append(f"{cod}: probabilities or class shown inconsistent")
                 break
+        t46p = ROOT / V.T3_V46_JSON
+        if t46p.exists():
+            t46 = V.stored().get("t3_v46")
+            if t46 is None:
+                bad.append("the v46 T3 reading is published without its frozen digest")
+            else:
+                keys = ("meme_classe", "meme_classe_p5", "deux_classes", "reussi")
+                if any(t46[k] != cl["t3"][k] for k in keys) or any(t46["B"][k] != cl["t3"]["B"][k] for k in keys) \
+                        or t46["formations"] != cl["t3"]["formations"]:
+                    bad.append("the v46 reading does not carry v26's published T3 (v46 1.5)")
+                for x in (t46["lecture"], t46["B"]["lecture"]):
+                    if x["reussi"] != (x["stables"] >= V.T3_MEME and x["deux_classes"] <= V.T3_DEUX
+                                       and 1 - x["stables"] <= t46["reference_changements"] / 2):
+                        bad.append("a v46 reading verdict disagrees with its own figures")
+                if t46.get("statut") != "exploratoire" or t46.get("graine") != 2027:
+                    bad.append("the v46 reading is not the exploratory one (seed 2027)")
     con.close()
     return not bad, "; ".join(bad + notes) or "profiles reproduced, digests, classes current"
 
