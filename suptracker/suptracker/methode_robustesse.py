@@ -1917,8 +1917,8 @@ def embauches_simple() -> str:
              f"indéterminée, de {_mois(v['reference'])} à {_mois(v['mois'])}.")
     if so == sl == -1:
         meme_age = abs(r["oit"]) < VAL_AGE and abs(r["lift"]) < VAL_AGE
-        suite = ("Dans les métiers les plus exposés, ces embauches ont baissé, mais autant pour les 30-49 ans. Rien ne montre donc "
-                 "que l'IA prenne déjà la place des débutants." if meme_age else
+        suite = ("Les métiers les plus exposés ont davantage réduit ces embauches, mais aussi celles des 30-49 ans. Un lien ne "
+                 "prouve pas une cause : on ne sait pas si l'IA y est pour quelque chose." if meme_age else
                  "Les métiers les plus exposés ont moins embauché de jeunes, et plus que pour les 30-49 ans. C'est un signal à "
                  "suivre, pas encore une preuve.")
     elif so == sl == 1:
@@ -1941,9 +1941,9 @@ def passe_simple() -> str:
         verdict = "Ils sont réussis, sur des données déjà connues : il faudra le confirmer sur de nouvelles années."
     else:
         verdict = "Les résultats sont partagés : la méthode n'a pas encore prouvé qu'elle prévoit mieux qu'un calcul simple."
-    return (f"<li>Une méthode en préparation, pas celle affichée : nous avons testé sa partie « embauches » sur {nb(n)} périodes "
-            f"passées. Aurait-elle annoncé les métiers qui ont ensuite recruté ? {verdict} Sa partie sur l'IA n'a pas pu être "
-            f"testée : les IA qui écrivent des textes sont trop récentes.</li>")
+    return (f"<li>Le niveau affiché n'a jamais été testé sur des années passées. Nous avons fait {nb(n)} tests de ce genre sur la "
+            f"partie « embauches » d'une méthode en préparation : aurait-elle annoncé les métiers qui ont ensuite recruté ? "
+            f"{verdict} La partie sur l'IA ne peut pas être testée ainsi : les IA qui écrivent des textes sont trop récentes.</li>")
 
 
 def stabilite_simple() -> str:
@@ -1955,8 +1955,13 @@ def stabilite_simple() -> str:
     bouge = round(10 * (1 - pt["meme_classe"]))
     if pt.get("reussi"):
         return ("<li>Si l'on change un peu les réglages du calcul, presque toutes les formations gardent leur niveau.</li>")
+    seuil = round(10 * ((st.get("criteres") or {}).get("meme_classe_min") or 0.9))
+    oc = (((st.get("perturbations") or {}).get("exposition_ocde") or {}).get("formations") or {}).get("meme_classe")
+    autre = (f" Avec une autre mesure de l'IA, celle de l'OCDE, environ {round(10 * (1 - oc))} sur 10 en changent."
+             if oc is not None else "")
     return (f"<li>Si l'on change un peu les réglages du calcul, environ {bouge} formations sur 10 changent de niveau, presque "
-            "toujours pour un niveau voisin. Lisez donc le niveau comme un ordre de grandeur, pas comme une mesure précise.</li>")
+            f"toujours pour un niveau voisin.{autre} Notre propre règle demandait que {seuil} sur 10 le gardent : ce test est "
+            "raté. Lisez donc le niveau comme un ordre de grandeur, pas comme une mesure précise.</li>")
 
 
 def nouvelle_simple() -> str:
@@ -1991,10 +1996,10 @@ l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce tra
 note sur vous, ni une chance d'admission, ni une promesse d'emploi.</p>
 <h2>Votre vœu est « Plus exposé » ou « Très exposé » : que faire ?</h2>
 <ul>
-<li><strong>Ce que cela veut dire :</strong> ses métiers posent plus de questions que d'autres. L'IA y sait faire beaucoup de
-tâches, ou les embauches devraient y progresser moins vite.</li>
+<li><strong>Ce que cela veut dire :</strong> ses métiers posent plus de questions que d'autres. L'IA pourrait y faire beaucoup de
+tâches, il y aurait moins de postes à pourvoir, ou les métiers visés sont peu variés.</li>
 <li><strong>Ce que cela ne veut pas dire :</strong> le métier ne va pas disparaître, et la formation n'est pas moins bonne. Il y
-a toujours {e1} de « très exposés », même quand l'emploi va bien.</li>
+a toujours environ {e1} de « très exposés », même quand l'emploi va bien.</li>
 <li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Est-ce ceux que vous visez ? Une
 formation proche mène-t-elle à d'autres métiers ? « Détail du calcul », sur la page de la formation, répond aux deux premières.</li>
 <li>Si la formation vous plaît, ce niveau n'est pas une raison de la retirer de vos vœux. Parlez-en à votre professeur principal
@@ -2008,8 +2013,8 @@ Si vous visez justement le troisième métier, ce niveau vous concerne moins.</p
 <h2>Comment on calcule</h2>
 <ul>
 <li><strong>Pour un métier :</strong> on combine les deux questions, l'IA un peu plus que les embauches.</li>
-<li><strong>Pour une formation :</strong> on part de ses métiers, puis on tient compte du nombre de métiers différents. Plus il y
-en a, moins la formation dépend d'un seul.</li>
+<li><strong>Pour une formation :</strong> on part de ses métiers, puis on regarde s'ils sont variés : sur dix grands groupes de
+métiers, combien sont touchés. Plus ils sont variés, moins la formation dépend d'un seul.</li>
 <li><strong>Cinq niveaux :</strong> très robuste ({e1} des formations), robuste ({e2}), dans la moyenne ({e3}), plus exposé
 ({e2}) et très exposé ({e1}). Un métier est classé de la même façon parmi les métiers.</li>
 <li><strong>Trois avenirs :</strong> on fait le calcul pour un avenir du milieu, puis avec une IA qui progresse plus vite, puis
@@ -2028,20 +2033,25 @@ de familles ont le temps de lire : servez-vous-en pour poser des questions, pas 
 <ul>
 <li>BTS, BUT et la plupart des diplômes : les métiers que l'Onisep, le service public d'information sur les métiers, relie au
 diplôme. À défaut, ceux de sa fiche officielle au répertoire national des diplômes.</li>
-<li>Licence : elle mène le plus souvent à un master. On compte les métiers des masters de la même université, si vous y êtes
-admis : le master est sélectif. Sans master décrit, on garde les métiers de la licence.</li>
-<li>Prépa et formations sans fiche : les métiers des formations de la même famille.</li>
-<li>Chaque métier compte autant, quel que soit le nombre de diplômés qui y vont.</li>
+<li>Licence : elle mène le plus souvent à un master. On compte les métiers des masters de la même université et de la même
+discipline ; un master qui accueille plus d'étudiants compte plus. Ce niveau suppose donc un master, qui est sélectif. Sans master
+décrit, on garde les métiers de la licence.</li>
+<li>Prépa et formations sans fiche : les métiers dont les études commencent souvent par ce type de formation. Ce lien est moins
+sûr, et la confiance baisse.</li>
+<li>Pour les autres formations, chaque métier de la fiche compte autant, quel que soit le nombre de diplômés qui y vont.</li>
 </ul>
 </details>
 <details><summary>D'où viennent les chiffres ?</summary>
 <ul>
 <li>L'IA : l'Organisation internationale du travail, une agence de l'ONU, dit quelles tâches de chaque métier l'IA pourrait
-faire. L'usage réel d'un assistant d'IA dit si elle aide les personnes plutôt qu'elle ne les remplace.</li>
-<li>Les embauches : les prévisions d'une agence européenne de l'emploi, qui vont jusqu'en 2035, et l'étude « Les métiers en
-2030 » de l'État. On ajoute la part des recrutements que les employeurs jugent difficiles, relevée par France Travail.</li>
+faire. On regarde aussi, dans les conversations avec un assistant d'IA, si les gens se font aider ou lui confient toute la
+tâche.</li>
+<li>Les postes à pourvoir : les prévisions d'une agence de l'Union européenne, le Cedefop, par grands groupes de métiers et
+jusqu'en 2035. Et l'étude « Les métiers en 2030 » de l'État, qui s'arrête en 2030.</li>
+<li>Les recrutements difficiles, relevés par France Travail : plus les employeurs peinent à recruter, plus le métier est jugé
+recherché.</li>
 <li>Quand une information manque, le calcul se fait avec les autres et la confiance baisse. Sans donnée sur l'IA, un métier
-n'a aucun niveau.</li>
+n'a aucun niveau, et il n'entre pas dans le calcul de ses formations.</li>
 </ul>
 </details>
 <details><summary>Et le « Détail du calcul » d'une formation ?</summary>

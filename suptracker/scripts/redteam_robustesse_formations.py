@@ -929,7 +929,8 @@ def rf10(c: Ctx):
     # the DISPLAYED method's own stability (diagnostics RM2, weights drawn around their values) is said, its count read from
     # the stored test (statistician, audit round 1: the page implied the live method was stable)
     pt = (((M.RD.stored() or {}).get("stabilite") or {}).get("perturbations") or {}).get("poids", {}).get("formations")
-    if pt and not pt.get("reussi") and f"Environ {round(10 * (1 - pt['meme_classe']))} formations sur 10 changent alors de niveau" not in txt:
+    if pt and not pt.get("reussi") and (f"environ {round(10 * (1 - pt['meme_classe']))} formations sur 10 changent de niveau" not in txt
+                                         or "ce test est raté" not in txt):
         bad.append("the displayed method's failed stability is not said, or its count is not read from the stored test")
     # the technical page keeps every control and every version
     if pct(RJ.REPERE_SHARE) not in tech:
