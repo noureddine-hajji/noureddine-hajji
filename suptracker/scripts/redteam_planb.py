@@ -75,12 +75,15 @@ def related(con, cod):
 def stage_view(con, cod, prof):
     t = con.execute("""SELECT r.spe_type_key FROM core.taxonomy_link l JOIN core.taxonomy_rule r USING (rule_id)
         WHERE l.cod_aff_form = ? AND l.session = (SELECT max(session) FROM core.formation_year)""", [cod]).fetchone()
-    res = J.stage2(con, prof.get("dkey"), prof["mention"], t[0], prof.get("academie"), serie=prof["serie"])
+    rel = related(con, cod)
+    # an untyped target is read in the untyped pool of its own AND its related filières (Codex, PR 232)
+    tk0 = t[0] if t and t[0] else J.SANS_TYPE
+    only0 = J.untyped_codes(con, sorted(rel)) if tk0 == J.SANS_TYPE else None
+    res = J.stage2(con, prof.get("dkey"), prof["mention"], tk0, prof.get("academie"), serie=prof["serie"], only=only0)
     out = {f["cod_aff_form"]: f for f in res["formations"]}
     # each related filière is read in its own type (as plan_b does): a suggestion keeps the zone of ITS type
-    rel = related(con, cod)
     # a related filière without a SIES type is read in the untyped pool, restricted to the related filières' codes (as plan_b)
-    for tk in sorted({x or J.SANS_TYPE for tks in rel.values() for x in tks} - {t[0]}, key=str):
+    for tk in sorted({x or J.SANS_TYPE for tks in rel.values() for x in tks} - {tk0}, key=str):
         only = J.untyped_codes(con, sorted(rel)) if tk == J.SANS_TYPE else None
         for f in J.stage2(con, prof.get("dkey"), prof["mention"], tk, prof.get("academie"), serie=prof["serie"], only=only)["formations"]:
             out.setdefault(f["cod_aff_form"], f)
@@ -353,6 +356,46 @@ def b16(con, real):
 
 
 # Seeded bugs: each must be caught by the check named next to it.
+def untyped_reads(con, mod, limit=12):
+    """The untyped targets whose related filières hold untyped codes of their own: every code of the untyped pool of the target's
+    filière and its related ones must be offered to the untyped read (`only`), spied on J.stage2. Returns the misses."""
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    rows = con.execute("""SELECT fy.cod_aff_form, fy.fil_lib_voe_acc FROM core.formation_year fy
+        LEFT JOIN core.taxonomy_link l USING (session, cod_aff_form) LEFT JOIN core.taxonomy_rule r USING (rule_id)
+        WHERE fy.session = ? AND r.spe_type_key IS NULL ORDER BY 1""", [latest]).fetchall()
+    cases = []
+    for cod, fil in rows:
+        rel = related(con, cod)
+        want = set(J.untyped_codes(con, sorted(rel)))
+        if want - set(J.untyped_codes(con, [fil])):
+            cases.append((cod, want))
+        if len(cases) >= limit:
+            break
+    real_stage2, misses = J.stage2, []
+    for cod, want in cases:
+        seen = set()
+        def spy(con_, dkey, mention, tk, acad, **kw):
+            if tk == J.SANS_TYPE and kw.get("only") is not None:
+                seen.update(kw["only"])
+            return real_stage2(con_, dkey, mention, tk, acad, **kw)
+        J.stage2 = spy
+        try:
+            mod.plan_b(con, cod, serie="bg", dkey="MATHS|SES", mention="ab")
+        except LookupError:
+            pass
+        finally:
+            J.stage2 = real_stage2
+        if want - seen:
+            misses.append(f"{cod}: {len(want - seen)} related untyped codes never read")
+    return cases, misses
+
+
+@check("B18 an untyped target reads the untyped formations of its related filières too (Codex, PR 232)")
+def b18(con, real):
+    cases, misses = untyped_reads(con, PB)
+    return not misses, f"{len(cases)} untyped targets with related untyped filières" + (f"; {misses[:3]}" if misses else "")
+
+
 UI_MUTANTS = [
     ("drop the late-answer guard", "if (!box.isConnected || box.dataset.req !== req) return;", "", ui_race),
     ("stamp the box after the request", "  box.dataset.req = req;\n", "", ui_race),
@@ -398,6 +441,21 @@ def b17(con, real):
             os.environ.pop("REDTEAM_PLANB_N", None)
         else:
             os.environ["REDTEAM_PLANB_N"] = saved[2]
+    # the Codex bug of PR 232, seeded in a copy of planb.py: the untyped read restricted to the target's own filière
+    src = Path(PB.__file__).read_text()
+    old = "only = J.untyped_codes(con, sorted(rel)) if type_key is None else None"
+    if old not in src:
+        missed.append("untyped read of the own filière only (pattern gone)")
+    else:
+        import types
+        mod = types.ModuleType("suptracker.planb_mutant")
+        mod.__package__ = "suptracker"
+        mod.__file__ = PB.__file__
+        exec(compile(src.replace(old, "only = J.untyped_codes(con, [filiere]) if type_key is None else None", 1), PB.__file__, "exec"), mod.__dict__)
+        cases, misses = untyped_reads(con, mod)
+        if cases and not misses:
+            missed.append("untyped read of the own filière only")
+    rule_mutants = rule_mutants + [("untyped read of the own filière only", {})]
     n = len(UI_MUTANTS) + len(rule_mutants)
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
 

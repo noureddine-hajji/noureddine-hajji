@@ -103,15 +103,16 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
         raise LookupError(f"formation {cod} absente de la campagne {latest}")
     type_key, filiere, etab, lat, lon = row
     base = {"cod_aff_form": cod, "filiere": filiere, "session": latest, "serie": serie, "mention": mention, "moyenne": moyenne}
-    # R9: a formation with no SIES type (CPES, CMI...) is read with the untyped formations of its own filière
-    only = J.untyped_codes(con, [filiere]) if type_key is None else None
-    type_key = type_key or J.SANS_TYPE
-    res = J.stage2(con, dkey, mention, type_key, academie, serie=serie, moyenne=moyenne, only=only, voie=voie)   # R5; audit 8 lot B
     # audit 8 fourth pass (owner, F1: « je suis tes recommandations »): the related filières too, as « Compléter ma liste » reads
     # them (voeux.related_filieres: FILIERE_ALIAS, a double licence under each discipline), each read in its own type
     from . import voeux as VX
     rel = VX.related_filieres(con, latest, filiere)
     fils = set(rel)
+    # R9: a formation with no SIES type (CPES, CMI...) is read with the untyped formations of its own filière AND of the related
+    # ones (Codex, PR 232: the untyped pool is read once, so it must hold every related filière's untyped codes)
+    only = J.untyped_codes(con, sorted(rel)) if type_key is None else None
+    type_key = type_key or J.SANS_TYPE
+    res = J.stage2(con, dkey, mention, type_key, academie, serie=serie, moyenne=moyenne, only=only, voie=voie)   # R5; audit 8 lot B
     rows, seen = list(res["formations"]), {f["cod_aff_form"] for f in res["formations"]}
     for t in sorted({x or J.SANS_TYPE for tks in rel.values() for x in tks} - {type_key}, key=str):
         only_t = J.untyped_codes(con, sorted(rel)) if t == J.SANS_TYPE else None
