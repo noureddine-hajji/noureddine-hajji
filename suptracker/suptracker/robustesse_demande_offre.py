@@ -124,6 +124,9 @@ NIVEAU = ROOT / "docs" / "robustesse" / "tension-niveau.json"
 EMPREINTE_NIVEAU = "e9cda23deb34ce66d9c9440c62b49c52466d2c39191f37e0a3946c0687759ad4"                       # set in its own commit once the level is computed
 STOCK_LISSE = ROOT / "docs" / "robustesse" / "stock-lisse-v43.json"
 EMPREINTE_STOCK_LISSE = "92fc42f9990bf84863aa1c12dbd51542346f7b584e19b93c85763e90e2249297"                    # v43 4: set in its own commit once the smoothed reading is computed
+STOCK_M2022 = ROOT / "docs" / "robustesse" / "stock-m2022-v44.json"
+EMPREINTE_STOCK_M2022 = None                    # v44 4: set in its own commit once the reading is computed
+EMPREINTE_TABLEAU_B = "35d2b47104e1880121d0105bd9dc52fc51c48c65bf1b1b7a34a0fcb863a28349"   # v5 / v44 1: « Les métiers en 2022 »
 LISSAGE = 3                                     # v43 2: the trailing mean over t − 2, t − 1, t
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
@@ -1144,6 +1147,71 @@ def stock_lisse(fams: list[dict], emp: dict, annees=STOCK_ANNEES) -> dict:
             "reperes": {"emploi_initial": _parts(np.repeat(obs[:, [0]], steps + 1, axis=1), obs, annees),
                         "tendance_passee": _parts(obs[:, [0]] * np.exp(pente[:, None] * t), obs, annees),
                         "tendance_annees": [a_tend, annees[0]]}}
+
+
+def flux_m2022(fams: list[dict], tableau_b: list[dict]) -> dict:
+    """v44 2: per family of the 81, the central scenario of « Les métiers en 2022 » (2012-2022, thousands) summed over its Tableau B
+    rows (a pair « X-Y » is X and Y; every code must be a member); departures = posts − creations, employment 2012 = employment
+    2022 − creations, d = departures / employment 2012 / 10. A family with no row, or a row read twice, stops."""
+    lignes = [r for r in tableau_b if r["niveau"] == "famille" and r["code"] != "AUTRES"]
+    mem = membre_de(fams)
+    par = collections.defaultdict(list)
+    for r in lignes:
+        codes = r["code"].split("-")
+        fs = {mem.get(c) for c in codes}
+        if len(fs) != 1 or None in fs:
+            raise DonneeManquante(f"« Les métiers en 2022 » : {r['code']} ne tombe pas dans une seule famille")
+        par[fs.pop()].append(r)
+    out = {}
+    for f in fams:
+        rs = par.get(f["code"])
+        if not rs:
+            raise DonneeManquante(f"« Les métiers en 2022 » : aucune ligne pour {f['code']}")
+        lus = [c for r in rs for c in r["code"].split("-")]
+        if len(lus) != len(set(lus)) or set(lus) != set(f["membres"]):
+            raise DonneeManquante(f"« Les métiers en 2022 » : {f['code']} lu {lus}, membres {f['membres']}")
+        postes = sum(r["postes_central"] for r in rs)
+        creations = sum(r["creations_central"] for r in rs)
+        emploi_2012 = sum(r["emploi_2022"] for r in rs) - creations
+        if emploi_2012 <= 0:
+            raise DonneeManquante(f"« Les métiers en 2022 » : emploi 2012 non positif pour {f['code']}")
+        out[f["code"]] = {"postes": postes, "creations": creations, "departs": postes - creations, "emploi_2012": emploi_2012,
+                          "d": (postes - creations) / emploi_2012 / 10, "lignes": sorted(r["code"] for r in rs)}
+    return out
+
+
+def stock_m2022(fams: list[dict], emp: dict, tableau_b: list[dict], annees=STOCK_ANNEES) -> dict:
+    """v44 2: N[t + 1] = N[t] (1 − d) + posts / 10 (persons) with « Les métiers en 2022 »'s central flows, from the Dares 2015
+    employment, compared with the observed employment (the verdict) and, for information, the same from and to the smoothed one."""
+    fx = flux_m2022(fams, tableau_b)
+    ys = list(emp["annees"])
+    i0 = ys.index(annees[0])
+    steps = annees[1] - annees[0]
+    d = np.array([fx[f["code"]]["d"] for f in fams])
+    flux = np.repeat((np.array([fx[f["code"]]["postes"] for f in fams]) * MILLIERS / 10)[:, None], steps, axis=1)[None]
+    lectures = {}
+    for nom, E in (("observe", emp["emploi"]), ("lisse", lisse(emp["emploi"]))):
+        obs = E[:, i0:i0 + steps + 1]
+        if np.isnan(obs).any():
+            raise DonneeManquante(f"emploi {nom} incomplet sur 2015-2024")
+        N = stock(obs[:, 0][None, :], d, flux, np.zeros_like(flux))[0]
+        parts = _parts(N, obs, annees)
+        lectures[nom] = {"parts": parts, "reussi": all(v >= CRIT_STOCK[1] for v in parts.values()),
+                         "ecart_median_2024": float(np.median(np.abs(N[:, -1] - obs[:, -1]) / obs[:, -1]))}
+    return {"seuil": CRIT_STOCK[1], "tolerance": CRIT_STOCK[0], "scenario": "central", "reussi": lectures["observe"]["reussi"],
+            "lectures": lectures,
+            "flux": {k: {"postes": v["postes"], "departs": v["departs"], "d": v["d"], "lignes": v["lignes"]} for k, v in fx.items()}}
+
+
+def stored_stock_m2022(path: Path | None = None) -> dict | None:
+    """v44 4: the published reading; None when absent; a file whose digest is not `EMPREINTE_STOCK_M2022` raises."""
+    p = path or STOCK_M2022
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_STOCK_M2022 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_M2022:
+        raise ValueError("stock « Les métiers en 2022 » : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
 
 
 def stored_stock_lisse(path: Path | None = None) -> dict | None:
