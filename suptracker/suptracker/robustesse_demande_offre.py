@@ -122,6 +122,9 @@ TENSION_ACCORD_MIN = 0.5                      # v40 section 3: below this rank c
 DARES_TABLEAUX = (("Tableau 1", "FAP228", "Tension"), ("Tableau A", "Code FAP", "Tension (valeur)"))
 NIVEAU = ROOT / "docs" / "robustesse" / "tension-niveau.json"
 EMPREINTE_NIVEAU = "e9cda23deb34ce66d9c9440c62b49c52466d2c39191f37e0a3946c0687759ad4"                       # set in its own commit once the level is computed
+STOCK_LISSE = ROOT / "docs" / "robustesse" / "stock-lisse-v43.json"
+EMPREINTE_STOCK_LISSE = None                    # v43 4: set in its own commit once the smoothed reading is computed
+LISSAGE = 3                                     # v43 2: the trailing mean over t − 2, t − 1, t
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
@@ -1103,6 +1106,55 @@ def reconstitue_stock(fams: list[dict], emp: dict, annees=STOCK_ANNEES) -> dict:
             "reperes": {"emploi_initial": _parts(np.repeat(obs[:, [0]], steps + 1, axis=1), obs, annees),
                         "tendance_passee": _parts(obs[:, [0]] * np.exp(pente[:, None] * t), obs, annees),
                         "tendance_annees": [annees[0] - 10, annees[0]]}}
+
+
+def lisse(E: np.ndarray, fenetre: int = LISSAGE) -> np.ndarray:
+    """v43 2: the trailing mean over `fenetre` consecutive years (columns), NaN where the window is not complete."""
+    E = np.asarray(E, dtype=float)
+    out = np.full(E.shape, np.nan)
+    for j in range(fenetre - 1, E.shape[1]):
+        out[:, j] = E[:, j - fenetre + 1:j + 1].mean(axis=1)
+    return out
+
+
+def stock_lisse(fams: list[dict], emp: dict, annees=STOCK_ANNEES) -> dict:
+    """v43 2-3: v39's equation started from the smoothed 2015 employment and compared, year by year, with the smoothed employment
+    (three-year trailing mean); the criterion unchanged (10 %, 80 %, every year 2015-2024). References for information: the
+    smoothed 2015 held, and carried by each family's trend from the smoothed 2006 to the smoothed 2015 (nine years)."""
+    ys = list(emp["annees"])
+    S = lisse(emp["emploi"])
+    i0 = ys.index(annees[0])
+    steps = annees[1] - annees[0]
+    obs = S[:, i0:i0 + steps + 1]
+    if np.isnan(obs).any():
+        raise DonneeManquante("emploi lissé incomplet sur 2015-2024")
+    d = np.array([f["d"] for f in fams])
+    flux = np.repeat(postes_a_pourvoir(fams)[None, :, None], steps, axis=2)
+    N = stock(obs[:, 0][None, :], d, flux, np.zeros_like(flux))[0]
+    parts = _parts(N, obs, annees)
+    a_tend = annees[0] - 9
+    j0 = ys.index(a_tend)
+    if np.isnan(S[:, j0]).any():
+        raise DonneeManquante(f"emploi lissé de {a_tend} absent")
+    pente = np.log(S[:, i0] / S[:, j0]) / 9
+    t = np.arange(steps + 1)[None, :]
+    return {"parts": parts, "seuil": CRIT_STOCK[1], "tolerance": CRIT_STOCK[0], "fenetre": LISSAGE,
+            "reussi": all(v >= CRIT_STOCK[1] for v in parts.values()),
+            "ecart_median_2024": float(np.median(np.abs(N[:, -1] - obs[:, -1]) / obs[:, -1])),
+            "reperes": {"emploi_initial": _parts(np.repeat(obs[:, [0]], steps + 1, axis=1), obs, annees),
+                        "tendance_passee": _parts(obs[:, [0]] * np.exp(pente[:, None] * t), obs, annees),
+                        "tendance_annees": [a_tend, annees[0]]}}
+
+
+def stored_stock_lisse(path: Path | None = None) -> dict | None:
+    """v43 4: the published smoothed reading; None when absent; a file whose digest is not `EMPREINTE_STOCK_LISSE` raises."""
+    p = path or STOCK_LISSE
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_STOCK_LISSE is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_LISSE:
+        raise ValueError("stock lissé : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
 
 
 def verdicts_t1(dossier: Path | None = None) -> dict:
