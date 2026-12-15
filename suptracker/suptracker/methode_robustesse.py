@@ -1918,10 +1918,13 @@ def embauches_simple() -> str:
              f"contrat à durée indéterminée, de {_mois(v['reference'])} à {_mois(v['mois'])}.")
     if so == sl == -1:
         meme_age = abs(r["oit"]) < VAL_AGE and abs(r["lift"]) < VAL_AGE
+        # Codex: jeunes_moins_30_49 is young - mid, so its sign says which age fell more (same rule as validation_html)
         suite = ("Les métiers les plus exposés ont davantage réduit ces embauches. Mais ils ont autant réduit celles des 30-49 "
                  "ans : ce n'est donc pas propre aux jeunes, et on ne sait pas si l'IA y est pour quelque chose." if meme_age else
                  "Les métiers les plus exposés ont moins embauché de jeunes, et plus que pour les 30-49 ans. C'est un signal à "
-                 "suivre, pas encore une preuve que l'IA en est la cause.")
+                 "suivre, pas encore une preuve que l'IA en est la cause." if r["lift"] < 0 else
+                 "Les métiers les plus exposés ont moins embauché de jeunes, mais moins que pour les 30-49 ans : ce n'est donc "
+                 "pas propre aux jeunes, et on ne sait pas si l'IA y est pour quelque chose.")
     elif so == sl == 1:
         suite = "Les métiers les plus exposés ont plutôt plus embauché de jeunes. Cela ne prouve pas que l'IA en est la cause."
     else:

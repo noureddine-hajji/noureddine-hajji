@@ -958,6 +958,18 @@ def rf10(c: Ctx):
             bad.append(f"{name}: sentences over 30 words: {long[:1]}")
         if "<script" in h or "javascript:" in h:
             bad.append(f"{name}: script in the page")
+    # Codex: the hirings sentence reads WHICH age fell more from the sign of young - mid, never from its size alone
+    keep = RJ.validation
+    try:
+        for diff, want in ((-0.35, "et plus que pour les 30-49 ans"), (0.35, "mais moins que pour les 30-49 ans"),
+                           (0.0, "autant réduit celles des 30-49")):
+            RJ.validation = lambda d=diff: {"jeunes": {"oit": -0.4, "lift": -0.4}, "jeunes_moins_30_49": {"oit": d, "lift": d},  # noqa: E731
+                                            "reference": "2022-11", "mois": "2026-03"}
+            got = M.embauches_simple()
+            if want not in got:
+                bad.append(f"hirings sentence with young - mid = {diff}: no « {want} »")
+    finally:
+        RJ.validation = keep
     return not bad, f"differences {bad[:5]}"
 
 
@@ -1237,6 +1249,7 @@ SOURCE_MUTANTS = [
     ("methode", "a weight typed on the page", "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "parties. Les métiers visés comptent pour 50 %.", "RF10"),
     ("methode", "a prose sentence over 30 words (tables aside)", "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.",
      "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}" + " et encore" * 15 + ".", "RF10"),
+    ("methode", "the hirings sentence ignores which age fell more", "en est la cause.\" if r[\"lift\"] < 0 else", "en est la cause.\" if True else", "RF10"),
     ("methode", "the one-level rule dropped", "Ne choisissez jamais entre deux formations à un seul", "Comparez deux formations à un seul", "RF10"),
     ("js", "score in the lead", "${succ}${lvl}${list}${robInsPublie", "${succ}${score}${lvl}${list}${robInsPublie", "RF5"),
     ("js", "filière unescaped", "` (${esc(q.filiere.replace(\"_\", \" \"))})`", "` (${q.filiere})`", "RF5"),
