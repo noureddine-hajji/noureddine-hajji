@@ -38,6 +38,7 @@ sys.path.insert(0, str(ROOT))
 SRC = {"do": ROOT / "suptracker" / "robustesse_demande_offre.py", "m": ROOT / "suptracker" / "methode_robustesse.py"}
 V43 = ROOT / "docs" / "robustesse" / "preenregistrement-v43.md"
 V45 = ROOT / "docs" / "robustesse" / "preenregistrement-v45.md"
+V46 = ROOT / "docs" / "robustesse" / "preenregistrement-v46.md"
 CHECKS = []
 TOL = 1e-12
 
@@ -732,6 +733,77 @@ def sl13(c: Ctx):
     return not bad, f"{bad or 'figures, rules, verdict and wording follow the stored result'}"
 
 
+def own_v46(fams, annees, E, seed=2027, tirages=200, a0=2015, a1=2024) -> dict:
+    i0 = annees.index(a0)
+    steps = a1 - a0
+    dom = [f["code"][0] for f in fams]
+    obs = [r[i0:i0 + steps + 1] for r in E]
+    pente = [math.log(r[i0] / r[i0 - 10]) / 10 for r in E]
+    t39 = own_traj(obs, [f["d"] for f in fams], [(f["departs"] + f["creations"]) * 1000 / 11 for f in fams], pente)
+    comb = [[math.sqrt(a * b) for a, b in zip(ra, rb)] for ra, rb in zip(t39["module"], t39["T"])]
+    tr = {"module": comb, "P": t39["P"], "T": t39["T"]}
+    j = own_juge(tr, obs, dom, seed, tirages)
+    j["C"] = {k: {str(a0 + t): sum(obs[i][t] for i in range(len(obs)) if abs(v[i][t] - obs[i][t]) / obs[i][t] <= 0.10)
+                  / sum(o[t] for o in obs) for t in range(steps + 1)} for k, v in tr.items()}
+    j["parts_familles"] = {k: own_parts(v, obs, a0) for k, v in tr.items()}
+    v39 = own_juge(t39, obs, dom, seed, tirages)
+    return {"module": j, "version_39": v39, "borne": (v39["intervalles"]["R_T"][1] + 1) / 2}
+
+
+@check("SL14 v46 frozen and crafted: the combined stock = an own re-derivation; v39 read on the same draws; A2's bound holds")
+def sl14(c: Ctx):
+    import numpy as np
+    bad = []
+    D = c.D
+    pub = {e[0]: e[3] for e in c.M.PREENREGISTREMENT}
+    dig = hashlib.sha256(V46.read_bytes()).hexdigest()
+    if pub.get("46") != dig:
+        bad.append("v46 digest not registered")
+    t = V46.read_text(encoding="utf-8")
+    for need in ("ln Ñ[r, t] = 0,5 × ln N39[r, t] + 0,5 × ln NT[r, t]", "A2 est atteinte par construction", "(R + 1) / 2",
+                 "règles A1, A2, D1 et D2 de la version 45", "Une seule tentative", "graine 2028", "après lecture",
+                 "`c′` appartient à `L`", "au moins **90 %**", "au plus **1 %**", "500 tirages communs"):
+        if need not in t:
+            bad.append(f"v46 lacks {need!r}")
+    if D.V46_POIDS != 0.5:
+        bad.append("weight differs from v46")
+    fams, annees, E = crafted_fams()
+    emp = {"annees": annees, "emploi": np.array(E)}
+    mod = D.stock_v46(fams, emp, tirages=200)
+    own = own_v46(fams, annees, E, tirages=200)
+    bad += [f"module {k}" for k in compare_v45(mod["module"], own["module"])]
+    bad += [f"v39 {k}" for k in compare_v45(mod["version_39"], own["version_39"], JUGE_KEYS)]
+    ref = D.criteres_v45(fams, emp, crafted_b(fams), tirages=200)["module"]
+    bad += [f"v39 on v45's draws {k}" for k in compare_v45(mod["version_39"], ref, JUGE_KEYS)]
+    if not same(mod["borne_A2_construction"], own["borne"]):
+        bad.append("bound")
+    if mod["module"]["intervalles"]["R_T"][1] > mod["borne_A2_construction"] + 1e-12:
+        bad.append("A2's upper bound exceeds the construction bound")
+    if mod["reussi"] is not mod["module"]["reussi"] or (mod["tirages"], mod["graine"], mod["poids"]) != (200, 2027, 0.5):
+        bad.append("verdict or settings")
+    E2 = [row + [row[-1] * 1.01] for row in E]
+    conf = D.confirmatoire_v46(fams, {"annees": tuple(range(2004, 2026)), "emploi": np.array(E2)}, tirages=50)
+    if not conf or conf["annee"] != 2025 or conf["graine"] != 2028:
+        bad.append("the confirmatory judgement does not read 2025 with seed 2028")
+    else:
+        i0 = 11
+        obs = [r[i0:] for r in E2]
+        t39 = own_traj(obs, [f["d"] for f in fams], [(f["departs"] + f["creations"]) * 1000 / 11 for f in fams],
+                       [math.log(r[i0] / r[i0 - 10]) / 10 for r in E2])
+        tr = {"module": [[math.sqrt(a * b) for a, b in zip(ra, rb)] for ra, rb in zip(t39["module"], t39["T"])],
+              "P": t39["P"], "T": t39["T"]}
+        seul = own_juge(tr, obs, [f["code"][0] for f in fams], 2028, 50, cols=[10])
+        serie = own_juge(tr, obs, [f["code"][0] for f in fams], 2028, 50)
+        if compare_v45(conf["annee_seule"], seul, JUGE_KEYS) or compare_v45(conf["serie"], serie, JUGE_KEYS):
+            bad.append("confirmatory differs from the own re-derivation")
+        want = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}
+        if conf["regles"] != want:
+            bad.append("confirmatory rules")
+    if D.confirmatoire_v46(fams, emp, tirages=5) is not None:
+        bad.append("a series ending in 2024 gives a confirmatory judgement")
+    return not bad, f"{bad or 'v46 frozen; crafted: combined = own, v39 on the same draws, bound holds, confirmatory reads 2025'}"
+
+
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("do", "window of two years", "LISSAGE = 3 ", "LISSAGE = 2 ", {"SL1", "SL2"}),
     ("do", "centred window", "out[:, j] = E[:, j - fenetre + 1:j + 1].mean(axis=1)",
@@ -789,7 +861,9 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("do", "v45 C weighted by the origin", "return [float((obs[:, t] * ok[:, t]).sum() / obs[:, t].sum()) for t in range(obs.shape[1])]",
      "return [float((obs[:, 0] * ok[:, t]).sum() / obs[:, 0].sum()) for t in range(obs.shape[1])]", {"SL11", "SL12"}),
     ("do", "v45 confirmatory with seed 2027", "V45_GRAINE_CONF = 2028", "V45_GRAINE_CONF = 2027", {"SL10", "SL11"}),
-    ("do", "v45 confirmatory D2 on the last year alone", '"D2": serie["regles"]["D2"]}', '"D2": seul["regles"]["D2"]}', {"SL11"}),
+    ("do", "v45 confirmatory D2 on the last year alone",
+     '"D2": serie["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef combine_v46',
+     '"D2": seul["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef combine_v46', {"SL11"}),
     ("do", "v45 digest not checked", "if EMPREINTE_STOCK_CRITERES is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_CRITERES:",
      "if EMPREINTE_STOCK_CRITERES is None:", {"SL10"}),
     ("m", "v45 A2 verdict typed", '<td data-label="Verdict">{oui(m["regles"][cle])}</td>', '<td data-label="Verdict">réussi</td>', {"SL13"}),
@@ -797,6 +871,17 @@ MUTANTS = [  # (key, name, old, new, checks expected to catch it)
     ("m", "v45 verdict always failed", 'verdict = ("Réussi : le critère du stock est atteint, à titre exploratoire." if r["reussi"]',
      'verdict = ("Réussi : le critère du stock est atteint, à titre exploratoire." if False', {"SL13"}),
     ("m", "v45 block not on the page", "    out += stock_criteres_html()\n", "", {"SL13"}),
+    ("do", "v46 weight 0.6", "V46_POIDS = 0.5 ", "V46_POIDS = 0.6 ", {"SL14"}),
+    ("do", "v46 arithmetic mean", "return np.exp(poids * np.log(np.asarray(n39, dtype=float)) + (1 - poids) * np.log(np.asarray(nt, dtype=float)))",
+     "return poids * np.asarray(n39, dtype=float) + (1 - poids) * np.asarray(nt, dtype=float)", {"SL14"}),
+    ("do", "v46 combined with the held employment", 'return {"module": combine_v46(t39["module"], t39["T"]), "P": t39["P"], "T": t39["T"]}, t39, obs',
+     'return {"module": combine_v46(t39["module"], t39["P"]), "P": t39["P"], "T": t39["T"]}, t39, obs', {"SL14"}),
+    ("do", "v46 v39 read with another seed", "v39 = _juge(t39, obs, obs[:, 0], dom, graine, tirages)",
+     "v39 = _juge(t39, obs, obs[:, 0], dom, graine + 1, tirages)", {"SL14"}),
+    ("do", "v46 bound on the point ratio", '"borne_A2_construction": (v39["intervalles"]["R_T"][1] + 1) / 2,',
+     '"borne_A2_construction": (v39["R_T"] + 1) / 2,', {"SL14"}),
+    ("do", "v46 confirmatory D2 on the year alone", 'regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef stored_stock_v46',
+     'regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": seul["regles"]["D2"]}\n    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),\n            "graine": graine, "tirages": tirages}\n\n\ndef stored_stock_v46', {"SL14"}),
 ]
 
 

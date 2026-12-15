@@ -138,6 +138,10 @@ V45_A2_MARGE = 1.15                             # v45 4: non-inferiority margin 
 V45_D1 = 0.05                                   # v45 4: |weighted median signed log error| of the last year
 V45_D2 = 0.01                                   # v45 4: |slope| of the yearly weighted medians, per year
 V45_NIVEAU = (0.05, 0.95)                       # v45 3: a 90 % interval = the 5 % and 95 % quantiles of the draws
+STOCK_V46 = ROOT / "docs" / "robustesse" / "stock-v46.json"
+EMPREINTE_STOCK_V46 = None                      # v46 2.7: set in its own commit once the reading is computed
+STOCK_V46_CONF = ROOT / "docs" / "robustesse" / "stock-v46-confirmatoire.json"
+V46_POIDS = 0.5                                 # v46 2.2: equal weights, in logarithm, of v39's reconstitution and the trend
 Z80 = 1.2815515655446004                      # the normal's 90th centile: an 80 % interval is ± Z80 sd
 
 
@@ -1340,6 +1344,68 @@ def confirmatoire_v45(fams: list[dict], emp: dict, annees=STOCK_ANNEES, graine: 
     regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}
     return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),
             "graine": graine, "tirages": tirages}
+
+
+def combine_v46(n39, nt, poids: float = V46_POIDS):
+    """v46 2.2: ln Ñ = 0.5 ln N39 + 0.5 ln NT, so the combined log error is the mean of the two (v46 2.4)."""
+    return np.exp(poids * np.log(np.asarray(n39, dtype=float)) + (1 - poids) * np.log(np.asarray(nt, dtype=float)))
+
+
+def _v46_traj(fams: list[dict], emp: dict, annees, steps: int):
+    ys = list(emp["annees"])
+    i0 = ys.index(annees[0])
+    E = np.asarray(emp["emploi"], dtype=float)
+    if np.isnan(E[:, i0:i0 + steps + 1]).any() or np.isnan(E[:, ys.index(annees[0] - 10)]).any():
+        raise DonneeManquante("série d'emploi de la Dares incomplète")
+    pente = np.log(E[:, i0] / E[:, ys.index(annees[0] - 10)]) / 10
+    t39, obs = _trajectoires(None, np.array([f["d"] for f in fams]), postes_a_pourvoir(fams), E, ys, i0, steps, pente)
+    return {"module": combine_v46(t39["module"], t39["T"]), "P": t39["P"], "T": t39["T"]}, t39, obs
+
+
+def stock_v46(fams: list[dict], emp: dict, annees=STOCK_ANNEES, graine: int = V45_GRAINE, tirages: int = V45_TIRAGES) -> dict:
+    """v46 2.2-2.4: the combined stock judged by v45's rules A1, A2, D1, D2 as they stand (same measures, weights, domain draws,
+    references, seed 2027); C and v27's family shares published beside; v39's own reading redone on the SAME draws (it must equal
+    the published v45 reading) and the bound A2 has by construction, (upper R_T of v39 + 1) / 2."""
+    steps = annees[1] - annees[0]
+    traj, t39, obs = _v46_traj(fams, emp, annees, steps)
+    dom = [f["code"][0] for f in fams]
+    j = _juge(traj, obs, obs[:, 0], dom, graine, tirages)
+    j["C"] = {k: dict(zip((str(annees[0] + t) for t in range(steps + 1)), part_emploi(v, obs))) for k, v in traj.items()}
+    j["parts_familles"] = {k: _parts(v, obs, annees) for k, v in traj.items()}
+    v39 = _juge(t39, obs, obs[:, 0], dom, graine, tirages)
+    return {"module": j, "reussi": j["reussi"], "poids": V46_POIDS, "annees": list(annees), "tirages": tirages, "graine": graine,
+            "version_39": v39, "borne_A2_construction": (v39["intervalles"]["R_T"][1] + 1) / 2,
+            "regles": {"A2_marge": V45_A2_MARGE, "D1": V45_D1, "D2": V45_D2, "niveau": list(V45_NIVEAU),
+                       "tolerance_C": CRIT_STOCK[0]}}
+
+
+def confirmatoire_v46(fams: list[dict], emp: dict, annees=STOCK_ANNEES, graine: int = V45_GRAINE_CONF,
+                      tirages: int = V45_TIRAGES) -> dict | None:
+    """v46 2.5: v45 section 5 applied to the combined stock (year a alone for A1, A2, D1; slope 2016..a for D2; seed 2028).
+    None while the Dares series ends in 2024."""
+    apres = [a for a in emp["annees"] if a > annees[1]]
+    if not apres:
+        return None
+    a = apres[0]
+    steps = a - annees[0]
+    traj, _, obs = _v46_traj(fams, emp, annees, steps)
+    dom = [f["code"][0] for f in fams]
+    seul = _juge(traj, obs, obs[:, 0], dom, graine, tirages, colonnes=[steps])
+    serie = _juge(traj, obs, obs[:, 0], dom, graine, tirages)
+    regles = {"A1": seul["regles"]["A1"], "A2": seul["regles"]["A2"], "D1": seul["regles"]["D1"], "D2": serie["regles"]["D2"]}
+    return {"annee": a, "annee_seule": seul, "serie": serie, "regles": regles, "reussi": all(regles.values()),
+            "graine": graine, "tirages": tirages}
+
+
+def stored_stock_v46(path: Path | None = None) -> dict | None:
+    """v46 2.7: the published reading; None when absent; a file whose digest is not `EMPREINTE_STOCK_V46` raises."""
+    p = path or STOCK_V46
+    if not p.exists():
+        return None
+    body = p.read_bytes()
+    if EMPREINTE_STOCK_V46 is None or hashlib.sha256(body).hexdigest() != EMPREINTE_STOCK_V46:
+        raise ValueError("stock combiné, version 46 : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
 
 
 def stored_stock_criteres(path: Path | None = None) -> dict | None:
