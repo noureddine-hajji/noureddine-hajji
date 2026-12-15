@@ -210,7 +210,8 @@ def ob5_cases(fn=None):
     ladder = {"a": {"niveau": "A", "e1": 45.2, "h": 30, "confiance": "élevée"},
               "b": {"niveau": "A", "e1": 70.0, "h": 12, "confiance": "moyenne", "source": "inserjeunes"},
               "c": {"niveau": "C", "e1": 60.0, "bas": 48.6, "haut": 103.0, "confiance": "réduite"},
-              "u": {"niveau": "A", "e1": 50.0, "h": 18, "confiance": "moyenne"}}
+              "u": {"niveau": "A", "e1": 50.0, "h": 18, "confiance": "moyenne"},
+              "d": {"niveau": "D", "e1": None, "bas": 19.3, "haut": 55.9, "confiance": "faible"}}
     cells = {"a": {"e1": 45.2, "promo": "2022", "source": "insersup"}, "b": {"e1": 70.0, "source": "inserjeunes"},
              "u": {"e1": 50.0, "promo": "2024", "provisoire": True, "source": "insersup"}}
     form = {"a": {"e1": 45.2, "prev": 38.9, "g": "ecoles"}, "b": {"e1": 70.0, "prev": 58.0, "g": "bts"}}
@@ -218,7 +219,8 @@ def ob5_cases(fn=None):
     for ok in (True, False):
         res = {"groupes": {g: {"reussi": ok} for g in (*O.GROUPES, "but")}, "formations": form}
         with served(ladder, cells, res):
-            out[ok] = {k: fn(FakeCon(), k, f) for k, f in (("a", "Ecole d'Ingénieur"), ("b", "BTS"), ("c", "BTS"), ("u", "BUT"))}
+            out[ok] = {k: fn(FakeCon(), k, f) for k, f in (("a", "Ecole d'Ingénieur"), ("b", "BTS"), ("c", "BTS"), ("u", "BUT"),
+                                                                    ("d", "PASS"))}
     return out
 
 
@@ -237,6 +239,9 @@ def ob5(c):
     ce = out[True]["c"]["emploi"]
     if ce.get("kind") != "estime" or (ce.get("bas"), ce.get("haut")) != (49, 100) or "valeur" in ce:
         bad.append(f"estimate: {ce}")
+    d = (out[True].get("d") or {}).get("emploi") or {}
+    if (d.get("bas"), d.get("haut")) != (19, 56):
+        bad.append(f"a range without a point must still be shown: {d}")
     for ok in (True, False):
         u = out[ok]["u"]["emploi"]
         if not u.get("une_seule") or "plage" in u:
@@ -266,6 +271,114 @@ def ob5(c):
         if miss:
             bad.append(f"{miss} of {n} formations without a figure")
     return not bad, bad[:6]
+
+
+BROWSER = r"""
+const { chromium } = require("playwright");
+(async () => {
+  const [base, codes] = [process.argv[1], JSON.parse(process.argv[2])];
+  const b = await chromium.launch();
+  const out = {}, errs = [];
+  for (const cod of codes) {
+    const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+    p.on("pageerror", (e) => errs.push(String(e)));
+    p.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+    await p.goto(`${base}/#/f/${cod}`, { waitUntil: "networkidle" });
+    await p.waitForSelector("section.summary", { timeout: 30000 });
+    const api = await p.evaluate(async (c) => (await (await fetch(`/api/formation/${c}`)).json()).observee, cod);
+    const tile = await p.$eval(".sum-obs", (e) => ({ text: e.innerText, h: e.getBoundingClientRect().height })).catch(() => null);
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    let card = null, inView = false;
+    if (tile) {
+      await p.click(".sum-obs");
+      await p.waitForTimeout(600);
+      card = await p.$eval("#apres", (e) => e.innerText).catch(() => null);
+      inView = await p.$eval("#apres", (e) => { const r = e.getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0; }).catch(() => false);
+    }
+    out[cod] = { api, tile, wide, card, inView };
+    await p.close();
+  }
+  console.log(JSON.stringify({ out, errs }));
+  await b.close();
+})();
+"""
+
+
+def browser_codes(db) -> list[str]:
+    """One formation per display: a published licence (with masters), a BTS shown on two promotions, an estimate."""
+    import duckdb
+    con = duckdb.connect(str(db), read_only=True)
+    O.reset()
+    lad, _cells = O._details(con)
+    rows = con.execute("""SELECT cod_aff_form, any_value(fili) FROM core.formation_year
+                          WHERE session = (SELECT max(session) FROM core.formation_year) GROUP BY 1 ORDER BY 1""").fetchall()
+    want, got = {"lic": None, "bts": None, "est": None}, []
+    for cod, fili in rows:
+        o = O.for_formation(con, str(cod), fili)
+        if not o:
+            continue
+        e = o["emploi"]
+        k = ("lic" if fili == "Licence" and e.get("master") else "bts" if fili == "BTS" and e.get("plage")
+             else "est" if e["kind"] == "estime" else None)
+        if k and want[k] is None:
+            want[k] = str(cod)
+    O.reset()
+    return [c for c in want.values() if c]
+
+
+@check("OB6 browser: the tile says the served figure, opens « Après la formation » in sight, phone width, no JS error")
+def ob6(c):
+    import os
+    import socket
+    import subprocess
+    import time
+    from suptracker import config
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import nodefile
+    if not c.browser:
+        return True, "skipped (run with --browser)"
+    codes = browser_codes(config.DB_PATH)
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "suptracker.api:app", "--port", str(port), "--log-level", "warning"],
+                           cwd=str(ROOT), env=dict(os.environ))
+    try:
+        for _ in range(120):
+            try:
+                socket.create_connection(("127.0.0.1", port), 0.5).close()
+                break
+            except OSError:
+                time.sleep(0.5)
+        r = nodefile.run(["node", "-e", BROWSER, f"http://127.0.0.1:{port}", json.dumps(codes)], capture_output=True, text=True,
+                         timeout=600)
+    finally:
+        srv.terminate()
+    if r.returncode:
+        return False, r.stderr[-400:]
+    o = json.loads(r.stdout)
+    bad = list(o["errs"])
+    for cod, v in o["out"].items():
+        e = (v["api"] or {}).get("emploi") or {}
+        if not v["tile"]:
+            bad.append((cod, "no tile"))
+            continue
+        lo_hi = e.get("plage") or ([e["bas"], e["haut"]] if e.get("kind") == "estime" else None)
+        want = f"{lo_hi[0]} à {lo_hi[1]}" if lo_hi else f"{e.get('valeur')}"
+        if want not in v["tile"]["text"].replace("\u00a0", " "):
+            bad.append((cod, "the tile does not say the served figure", want, v["tile"]["text"][:80]))
+        if v["tile"]["h"] < 44:
+            bad.append((cod, "tile under 44 px"))
+        if not v["card"] or "Après la formation" not in v["card"] or not v["inView"]:
+            bad.append((cod, "the card is missing or out of sight"))
+        if v["wide"] > 0:
+            bad.append((cod, "horizontal scroll", v["wide"]))
+        if e.get("kind") == "estime" and "estimation" not in v["tile"]["text"]:
+            bad.append((cod, "an estimate without its estimation tag"))
+        if "chance" in (v["card"] or "").lower().replace("pas des chances", ""):
+            bad.append((cod, "« chance » in the card"))
+    return not bad, f"{codes}; {bad[:4]}"
 
 
 # ------------------------------------------------------------------------------------------------------------ mutants
@@ -318,6 +431,7 @@ def mutants():
         "BTS previous at its first horizon": ("paires", "first"),
         "strict < 10": ("verdict", lambda ds: verdict([d * 1.0001 if abs(d) == 10 else d for d in ds])),
         "range kept for a passed group": ("for_formation", lambda con, cod, fili, titre=None: _force_range(fff(con, cod, fili, titre))),
+        "range without a point dropped": ("for_formation", lambda con, cod, fili, titre=None: None if cod == "d" else fff(con, cod, fili, titre)),
         "BTS read as stable": ("for_formation", lambda con, cod, fili, titre=None: _stable(fff(con, cod, fili, titre))),
     }
 
@@ -376,8 +490,9 @@ def run_mutants(c) -> list[str]:
 
 
 class Ctx:
-    def __init__(self, real: bool):
+    def __init__(self, real: bool, browser: bool = False):
         self.real = real
+        self.browser = browser
         self.con = None
         if real:
             import duckdb
@@ -389,8 +504,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", action="store_true")
     ap.add_argument("--no-mutants", action="store_true")
+    ap.add_argument("--browser", action="store_true")
     a = ap.parse_args(argv)
-    c = Ctx(a.real)
+    c = Ctx(a.real, a.browser)
     fails = 0
     for name, f in CHECKS:
         ok, info = f(c)

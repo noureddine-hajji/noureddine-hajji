@@ -8152,3 +8152,28 @@ stability test, the hiring check, the three tests on the past and the new method
 Four independent readers (a parent, a lycéen, a teacher, a statistician) scored each version on a frozen rubric, and the page was
 revised after each round. Red team: RF10 in `scripts/redteam_robustesse_formations.py` (both pages, whole-word jargon list, figures
 read from the modules, the one-level rule, no promise either way, both slugs served; mutants in RF8).
+
+## « Version observée »: what past leavers did, on the formation page (owner, 2026-12-15)
+
+The owner chose to show the OBSERVED side of the robustesse work on every formation page, without any class: the v16 classement
+failed its stability test (T3) and stays in shadow.
+
+- **L'essentiel** gains a tile « Emploi stable » (« En emploi » for a BTS: InserJeunes publishes no stability) beside
+  « Robustesse 2035 ». **« Emploi et métiers »** gains the card « Après la formation »: aller au bout, trouver un emploi, the jobs
+  aimed at in 2035 (a link to the robustesse card, unchanged).
+- **The figure** is the confidence ladder's (v14): level A = the formation's PUBLISHED figure (a licence: its leavers' figure,
+  with the figure « si vous obtenez un master de cette université » beside it); levels C, D and E = an ESTIMATED range, always a
+  range, with its confidence and the site's « estimation » tag. Every formation of the campaign has one.
+- **Aller au bout:** a licence's own share in 3 or 4 years (its university and discipline, the « Réussir et poursuivre » figure);
+  BUT, BTS and IFSI national cohort shares; social work and DCG national EXAM pass rates, said as such; nothing for schools and
+  prépas (« aucun chiffre public »).
+- **Stability test S1 (pre-registration v48, frozen before any delta was computed):** each published figure against the previous
+  published promotion (the v11 rules applied again without the promotion used, later or pooled ones; same horizon; a BTS's
+  non-overlapping cumul). Rule per group: >= 80 % within 10 points, <= 5 % beyond 20, >= 50 tested. Run ONCE by
+  `scripts/observee_stabilite.py` into `docs/robustesse/observee-stabilite.json` (digest `observee.EMPREINTE_RESULTAT`):
+  licence 100 % / 0 %, licence with master 87.8 % / 1.8 %, schools 92.3 % / 0.7 %: shown alone; BTS 59.7 % / 11.1 %: FAILED, a
+  BTS shows its two latest cumuls (« 78 à 85 % selon la promotion »); BUT: one promotion only, « chiffre provisoire ». A first
+  run read a BTS's previous cumul at 24 months instead of the displayed 12 (against v48's « même horizon »): kept apart as
+  `observee-stabilite-code-fautif.json` (`EMPREINTE_FAUTIF`), only the BTS group differs.
+- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB6, 13
+  mutants; OB6 in the browser suite); `tests/test_observee.py`.

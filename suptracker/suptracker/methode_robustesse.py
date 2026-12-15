@@ -2234,6 +2234,7 @@ et l'IA n'en est pas la seule cause.</p>
 {t4_html()}
 {v16_html()}
 {demande_offre_html()}
+{observee_html()}
 <h2>Dans « Mes vœux »</h2>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
@@ -2250,6 +2251,42 @@ chiffres n'entrent pas dans le score : ils décrivent des promotions passées, q
 <p class="muted small">Version actuelle : {esc(RJ.MODEL_VERSION)} pour les métiers, {esc(RF.MODEL_VERSION)} pour les formations.
 Les sources et leurs années sont données sur chaque page, sous « D'où vient ce chiffre ? ». Pour en parler à quelqu'un, voyez
 <a href="/#/info/aide">Se faire aider</a>.</p>"""
+
+
+# « version observée » (pre-registration v48): the stability test S1, read from the file written once; every sentence follows it
+OBS_GROUPES = {"licence": "Licences (chiffre des sortants de licence)", "licence_master": "Licences, chiffre « avec un master de "
+               "l'université »", "ecoles": "Écoles d'ingénieurs et de commerce", "bts": "BTS (cumuls InserJeunes qui ne se recoupent pas)",
+               "but": "BUT"}
+
+
+def observee_html() -> str:
+    from . import observee as OBV
+    r = OBV.resultat()
+    if not r:
+        return ""
+    rows = []
+    for g, lab in OBS_GROUPES.items():
+        v = r["groupes"].get(g) or {}
+        if not v.get("n"):
+            res = "non testé : une seule promotion publiée" if g == "but" else "non concluant"
+            rows.append(f"<tr><td>{esc(lab)}</td><td class=\"num\">0</td><td class=\"num\">—</td><td class=\"num\">—</td><td>{res}</td></tr>")
+            continue
+        res = "réussi : chiffre publié seul" if v["reussi"] else "raté : les deux dernières promotions sont affichées"
+        rows.append(f"<tr><td>{esc(lab)}</td><td class=\"num\">{nb(v['n'])}</td><td class=\"num\">{fr(100 * v['part_proche'], 1)} %</td>"
+                    f"<td class=\"num\">{fr(100 * v['part_loin'], 1)} %</td><td>{res}</td></tr>")
+    ij = r.get("inserjeunes") or {}
+    return f"""<h2>Sur la fiche formation : ce que les anciens élèves sont devenus</h2>
+<p>La fiche formation montre, sans aucune classe, la part des sortants en emploi stable (en emploi salarié pour un BTS) et la
+part qui va au bout. Un chiffre publié n'est affiché seul que si son groupe a passé le test S1 du pré-enregistrement 48 :
+comparé à la promotion publiée juste avant (mêmes règles, même horizon), au moins {pct(OBV.S1_PART_PROCHE)} des formations
+doivent bouger de {fr(OBV.S1_PROCHE, 0)} points au plus, et au plus {pct(OBV.S1_PART_LOIN)} de plus de {fr(OBV.S1_LOIN, 0)}
+points ({nb(OBV.S1_MIN)} formations testées au moins). Calculé une seule fois. Pour les BTS, les sortants
+{esc((ij.get("affiche") or "").replace("cumul ", ""))} sont comparés à ceux de {esc((ij.get("precedent") or "").replace("cumul ", ""))}.</p>
+<div class="scroll"><table><tr><th>Groupe</th><th class="num">Testées</th><th class="num">À 10 points près</th>
+<th class="num">À plus de 20 points</th><th>Résultat</th></tr>{"".join(rows)}</table></div>
+<p class="muted small">Un premier calcul lisait le cumul précédent d'un BTS à 24 mois au lieu des 12 mois affichés. Il est gardé
+à part avec son empreinte (<code class="empreinte">{esc(OBV.EMPREINTE_FAUTIF)}</code>) ; seul le groupe des BTS a changé. Les
+chiffres estimés sont toujours des fourchettes : leur couverture a été mesurée par les pré-enregistrements 12 à 14.</p>"""
 
 
 # modules 3.3 and 3.4 (pre-registrations v27, v28, v29): read from the file scripts/demande_offre_calcul.py writes once, every

@@ -290,8 +290,8 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
     except Exception:  # noqa: BLE001 - older warehouse without the ladder
         return None
     e = lad.get(str(cod))
-    if not e or e.get("e1") is None:
-        return None
+    if not e or (e.get("e1") is None and (e.get("bas") is None or e.get("haut") is None)):
+        return None            # a level-D line spanning two Céreq groups has a range and no point: the range is shown
     c = cells.get(str(cod)) or {}
     g = groupe(fili or "")
     stable = not (fili == "BTS" or e.get("source") == "inserjeunes" or c.get("source") == "inserjeunes")

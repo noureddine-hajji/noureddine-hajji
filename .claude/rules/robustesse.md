@@ -486,3 +486,12 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   kept as `pont-v47-erreur.json` (`EMPREINTE_PONT_V47_ERREUR`), said on the page.
   The confirmatory runs read `pont_adopte()` with the weights FROZEN at adoption (`pont-v47-poids.json`, `EMPREINTE_POIDS_V47`,
   `poids_v47_geles` read before any refit; Codex). T1-p keeps its own weights. Page `pont_v47_html`; red team SL18-SL22.
+- **« Version observée » on the formation page (owner 2026-12-15: « Coder cette version », « N'oublie pas de passer le test de
+  stabilité »; pre-registration v48).** `observee.py`: a tile « Emploi stable » (« En emploi » for a BTS) in L'essentiel and the
+  card « Après la formation » (aller au bout / trouver un emploi / métiers visés en 2035) in « Emploi et métiers »; NEVER a class,
+  a score or a chance. Figure = the v14 ladder: A published, C/D/E an estimated range (a D line spanning two Céreq groups has a
+  range and no point: still shown). A published figure is alone only when its group passed v48's S1 (frozen file
+  `observee-stabilite.json`, digest `EMPREINTE_RESULTAT`): licence, masters, schools passed; BTS failed = its two latest cumuls;
+  BUT = « une seule promotion, chiffre provisoire ». S1 is never re-run; a rule change is a new pre-registration. A licence tile
+  shows the leavers' figure, the master figure beside it. Aller au bout: licence own (`success` reussite34), else national;
+  BUT/BTS/IFSI cohort shares, EFTS/DCG exam rates said as such (`BOUT_NATIONAL`). Red team `redteam_observee.py` (OB1-OB6).

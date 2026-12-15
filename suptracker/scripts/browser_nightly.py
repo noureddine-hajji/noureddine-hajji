@@ -74,6 +74,7 @@ SUITE = {
     "mobile": ("MB5", "MB6"),
     "moyenne": ("MO7",),
     "navigation": ("U6",),
+    "observee": ("OB6",),
     "recherche": ("RS6",),
     "securite": ("SE9",),
     "seo": ("G11",),
@@ -88,7 +89,7 @@ SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
 SECONDS = {"a11y": 207, "interets": 45, "carterecherche": 60, "chiffres": 53, "coherence": 43, "conformite": 28, "design": 68, "evolution": 22,
            "fiche_telephone": 20, "filtres": 34, "guide": 36, "langage": 245, "unchiffre": 50, "adulte": 30, "compris": 20,
            "jury": 18, "portes": 50, "transfert": 12, "prive": 30, "partage": 30, "payant": 40, "pages_courtes": 20, "unepage": 45, "allege": 45, "zone_pourquoi": 20, "debloques": 45, "ouverts": 25, "clair": 60, "reperes": 25, "pages_publiques": 30, "diplomes": 20, "apercu": 40, "vitesse_vecue": 25, "lecture": 22, "masque": 40, "reprise": 15,
-           "mobile": 15, "moyenne": 23, "navigation": 32, "recherche": 38, "securite": 41, "seo": 181, "tauxprofil": 35,
+           "mobile": 15, "moyenne": 23, "observee": 30, "navigation": 32, "recherche": 38, "securite": 41, "seo": 181, "tauxprofil": 35,
            "ux": 89, "visuel": 42, "vitesse": 38}
 SECONDS_DEFAULT = 40
 DETAIL_MAX = 2000  # characters of a failure kept in the report (240 until 2026-11-30 cut MB5's reason off)
