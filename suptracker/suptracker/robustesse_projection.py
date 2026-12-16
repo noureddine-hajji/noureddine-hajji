@@ -25,9 +25,9 @@ import numpy as np
 
 from . import robustesse_demande_offre as D
 
-VERSION = "rm52"
+VERSION = "rm53"
 ROOT = D.ROOT
-DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v52.md"     # v52: the rerun follows v51 and v52
+DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v53.md"     # the rerun follows v51, v52 and v53
 from .robustesse_projection_gel import (EMPREINTE_PROJECTION, EMPREINTE_PROJECTION_FORMATIONS,  # noqa: E402,F401
                                         PROJECTION, PROJECTION_FORMATIONS, stored)
 TENSION_CONCOURS = ROOT / "docs" / "robustesse" / "tension-concours.json"
@@ -109,6 +109,34 @@ def ecarts_v52(ancien, nouveau, chemin: tuple = ()) -> list[str]:
             out += ecarts_v52(a, b, chemin + (str(i),))
         return out
     return [] if ancien == nouveau else [".".join(chemin) or "(racine)"]
+
+
+def ecarts_v53(ancien, nouveau, absents: set, formations: bool = False) -> list[str]:
+    """v53 2: v52's list plus, in the formations file, `G_sort` of the formations absent from their source's latest campaign."""
+    if not formations:
+        return ecarts_v52(ancien, nouveau)
+    out = []
+    a_rows, n_rows = ancien.get("formations") or {}, nouveau.get("formations") or {}
+    reste_a = {k: v for k, v in ancien.items() if k != "formations"}
+    reste_n = {k: v for k, v in nouveau.items() if k != "formations"}
+    out += ecarts_v52(reste_a, reste_n)
+    out += [f"formations.{k}" for k in sorted(set(a_rows) ^ set(n_rows))]
+    for k in sorted(set(a_rows) & set(n_rows)):
+        ra, rn = dict(a_rows[k]), dict(n_rows[k])
+        if k in absents:
+            ra.pop("G_sort", None)
+            rn.pop("G_sort", None)
+        out += [f"formations.{k}.{e}" for e in ecarts_v52(ra, rn)]
+    return out
+
+
+def absents_derniere(F: list[dict]) -> set:
+    """v52 1 / v53 2: the formations whose own last campaign precedes their source's latest campaign."""
+    last_src: dict = {}
+    for f in F:
+        if f["C"]:
+            last_src[f["source"]] = max(last_src.get(f["source"], 0), max(int(s) for s in f["C"]))
+    return {f["cle"] for f in F if f.get("derniere") is not None and int(f["derniere"]) < last_src.get(f["source"], 0)}
 
 
 class Refus(RuntimeError):

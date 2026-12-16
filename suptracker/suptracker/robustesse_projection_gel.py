@@ -1,6 +1,6 @@
 """Frozen facts of the v51 projection (robustesse_projection) that the method page prints, kept apart so the page never
 imports NumPy (red team TR12: the site does not serve it). The digests are set in their own commit once the single run of
-`scripts/projection_v52_calcul.py` is written (v51 9, v52 2)."""
+`scripts/projection_v53_calcul.py` is written (v51 9, v52 2, v53 2)."""
 from __future__ import annotations
 
 import hashlib

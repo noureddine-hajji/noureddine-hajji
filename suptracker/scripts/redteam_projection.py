@@ -142,7 +142,7 @@ def hand_G(f, C: dict):
 
 # ------------------------------------------------------------------------------------------------- checks
 
-@check("PJ1 frozen numbers: the module's constants are v51's, v51 and v52 digests registered, the module follows v52")
+@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v53 digests registered, the module follows v53")
 def pj1(c):
     P = c.P
     from suptracker import methode_robustesse as M
@@ -152,9 +152,14 @@ def pj1(c):
     bad = []
     if reg.get("51") != hashlib.sha256(v51.read_bytes()).hexdigest():
         bad.append("v51 digest")
-    if P.DOC.name != "preenregistrement-v52.md" or reg.get("52") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+    v52p = P.DOC.parent / "preenregistrement-v52.md"
+    if reg.get("52") != hashlib.sha256(v52p.read_bytes()).hexdigest():
         bad.append("v52 digest")
-    v52 = P.DOC.read_text(encoding="utf-8")
+    if P.DOC.name != "preenregistrement-v53.md" or reg.get("53") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+        bad.append("v53 digest")
+    if "`G_sort`" not in P.DOC.read_text(encoding="utf-8"):
+        bad.append("v53 does not name G_sort")
+    v52 = v52p.read_text(encoding="utf-8")
     for champ in ("stock_2035_median", "variation_tension_2035_mediane", "niveau_tension", "variation_tension"):
         if f"`{champ}`" not in v52:
             bad.append(f"v52 does not name {champ}")
@@ -538,8 +543,25 @@ def pj8(c):
         d[path[-1]] = 9
         if ".".join(path) not in P.ecarts_v52(old, n2):
             return False, f"v52 rule lets {'.'.join(path)} move"
+    fo_a = {"preenregistrement": "x", "formations": {"m": {"G_sort": [1], "lie": False, "type": "master"},
+                                                       "k": {"G_sort": [1], "lie": True, "E2": 0.1, "type": "BTS"}}}
+    fo_n = json.loads(json.dumps(fo_a))
+    fo_n["preenregistrement"] = "y"
+    fo_n["formations"]["m"]["G_sort"] = [2]
+    if P.ecarts_v53(fo_a, fo_n, {"m"}, formations=True):
+        return False, "v53 rule refuses an absent master's leavers"
+    for k, champ in (("k", "G_sort"), ("k", "E2"), ("m", "lie")):
+        n2 = json.loads(json.dumps(fo_n))
+        n2["formations"][k][champ] = 9
+        if not P.ecarts_v53(fo_a, n2, {"m"}, formations=True):
+            return False, f"v53 rule lets {k}.{champ} move"
+    F = [{"cle": "a", "source": "monmaster", "C": {2025: 3}, "derniere": 2025},
+         {"cle": "b", "source": "monmaster", "C": {2026: 3}, "derniere": 2026},
+         {"cle": "c", "source": "parcoursup", "C": {2025: 3}, "derniere": 2025}]
+    if P.absents_derniere(F) != {"a"}:
+        return False, f"absent set {P.absents_derniere(F)}"
     if not c.real:
-        return True, "crafted run: the v52 rule lets only its named fields move; the files are read with --real"
+        return True, "crafted run: the v52/v53 rules let only their named fields move; the files are read with --real"
     if not P.PROJECTION.exists():
         return True, "not written yet"
     bad = []
@@ -558,8 +580,12 @@ def pj8(c):
         if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
             bad.append(f"v51 run kept apart: {path.name}")
     if not bad:
-        ec = (P.ecarts_v52(json.loads(G.PROJECTION_V51_FAUTIF.read_text()), fam)
-              + P.ecarts_v52(json.loads(G.PROJECTION_FORMATIONS_V51_FAUTIF.read_text()), fo))
+        import duckdb
+        from suptracker import config
+        con = duckdb.connect(str(config.DB_PATH), read_only=True)
+        absents = P.absents_derniere(P.entrees(con)["formations"])
+        ec = (P.ecarts_v53(json.loads(G.PROJECTION_V51_FAUTIF.read_text()), fam, absents)
+              + P.ecarts_v53(json.loads(G.PROJECTION_FORMATIONS_V51_FAUTIF.read_text()), fo, absents, formations=True))
         if ec:
             bad.append(f"v52 moved outside its list: {ec[:3]}")
         old = json.loads(G.PROJECTION_V51_FAUTIF.read_text())
@@ -674,6 +700,8 @@ MUTANTS = {
     "Sobol seed key 8 for A": ("SOBOL_CLES = (7, 8, 9)", "SOBOL_CLES = (8, 8, 9)"),
     "v52: absent master keeps candidates": ("zfrom[i] = min(zfrom[i], years.index(lastc + 1))", "pass"),
     "v52: own last campaign ignored": ('lastc = int(f["derniere"]) if f.get("derniere") is not None else src_last', "lastc = src_last"),
+    "v53: any formation's leavers may move": ("        if k in absents:\n            ra.pop", "        if True:\n            ra.pop"),
+    "v53: absent set empty": ("int(f[\"derniere\"]) < last_src", "int(f[\"derniere\"]) < 0 and last_src"),
     "v52: a moving field outside the list": ('("familles", "*", "stock"), ', '("familles", "*", "stock"), ("familles", "*", "E2"), '),
 }
 

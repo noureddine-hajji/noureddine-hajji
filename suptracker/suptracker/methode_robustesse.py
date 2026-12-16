@@ -443,7 +443,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "la projection 2035 des familles de métiers et des formations, et les entrées du stock corrigées"),
                      ("52", "16 décembre 2026", "docs/robustesse/preenregistrement-v52.md",
                       "2e4198ae0aeddc71527cfe3f692e667104f6ad718c013b403b0d02956e86beb0",
-                      "les masters absents de la dernière session MonMaster : zéro candidat après leur dernière session"))
+                      "les masters absents de la dernière session MonMaster : zéro candidat après leur dernière session"),
+                     ("53", "16 décembre 2026", "docs/robustesse/preenregistrement-v53.md",
+                      "3ba9eb96c53d83597bbacf35531568e02be05260a0ef466d1d6057ed552f0f6c",
+                      "la liste complétée des champs que la correction des masters peut changer"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1783,12 +1786,12 @@ def projection_html(pj: dict | None = None) -> str:
     rep = pj.get("confiance_formations") or {}
     lift = pj["controle_lift"]["moyennes"]
     ans = sorted(lift)
-    out = f"""<h4>La projection 2035 (pré-enregistrements 51 et 52)</h4>
+    out = f"""<h4>La projection 2035 (pré-enregistrements 51 à 53)</h4>
 <p>La porte étant ouverte, la projection a été calculée sur {nb(pj["tirages"])} tirages (graine {pj["graine"]}).
 Elle n'est montrée que sur cette page : rien ne change pour les élèves.</p>
 <p>Un premier calcul donnait encore des candidats à des masters absents de la dernière session MonMaster. Il est gardé à part
 (SHA-256 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V51_FAUTIF)}</code>). Le calcul a été refait une fois
-(pré-enregistrement 52) : seuls le stock et la tension pouvaient changer.</p>
+(pré-enregistrements 52 et 53) : seuls le stock, la tension et les sortants des masters concernés pouvaient changer.</p>
 <p>Indice de confiance : <strong>{esc(pj["porte"]["confiance"])}</strong>, celui du pré-enregistrement 50. Il est
 <strong>mesuré sur des données déjà vues</strong>. Formations : élevée {nb(rep.get("élevée", 0))} ; moyenne
 {nb(rep.get("moyenne", 0))} ; faible {nb(rep.get("faible", 0))}.</p>

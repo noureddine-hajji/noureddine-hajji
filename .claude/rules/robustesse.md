@@ -527,4 +527,7 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   v52 (Codex, PR #241): a formation's last campaign is its OWN (MonMaster: its code's latest session, `avec_derniere`), 0 candidates
   from the year after when the source published a later one; the v51 run kept apart (`*-v51-code-fautif.json`, out of the bundle);
   the rerun (`scripts/projection_v52_calcul.py`) may move only `V52_CHAMPS_MOBILES`, else it writes nothing (`ecarts_v52`, PJ8).
+  v53: that rerun STOPPED (92,878 differences, all the per-formation `G_sort` of masters absent from the latest session, unnamed);
+  v53 adds them for those formations only (`ecarts_v53`, `absents_derniere`); a stopped run is kept apart, never written as the result;
+  `scripts/projection_v53_calcul.py`.
 
