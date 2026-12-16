@@ -452,7 +452,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les liens entre formations et métiers validés par le propriétaire, et la projection refaite une fois avec eux"),
                      ("55", "16 décembre 2026", "docs/robustesse/preenregistrement-v55.md",
                       "96d4a667540f139d31356d1c48a91a4942661003c6337b8ecfa97ab0e4c5d2bc",
-                      "le type de diplôme dans les résultats par formation (relecture de Codex), et la projection refaite une fois"))
+                      "le type de diplôme dans les résultats par formation (relecture de Codex), et la projection refaite une fois"),
+                     ("56", "16 décembre 2026", "docs/robustesse/preenregistrement-v56.md",
+                      "7b63fdabc9908dfd7dab6d915dc9c7c14541727c0f2ef4d1d0c918ea34996a11",
+                      "les liens repris par le propriétaire (règle de niveau, formations sans double compte), et la projection refaite une fois"))
 
 
 def _ordered(d: dict | None) -> list:
