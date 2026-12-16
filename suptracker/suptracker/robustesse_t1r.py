@@ -34,8 +34,8 @@ from suptracker import robustesse_t1p as P
 VERSION = "t1r-0"
 # SHA-256 of docs/robustesse/edm-t1r-b.json, published in its own commit; test B is refused until it is set (scripts/t1r_essai.py)
 EMPREINTE_EDM_B: str | None = "5ea32e6ec49e13260ffda79db25148baa00a41507882c6a24e8ddb4426d6145e"
-# SHA-256 of docs/robustesse/t1r-c-previsions-2024.json, published in its own commit; the judgement of C reads only this file
-EMPREINTE_PREVISIONS_C: str | None = "536b0c4530eb087243824d58b01c88bad3dce4e4961c233d2c20ff6bcb4cb8f1"
+# the forecasts' frozen digest and summary live in a NumPy-free module the method page reads (robustesse_t1r_gel)
+from suptracker.robustesse_t1r_gel import EMPREINTE_PREVISIONS_C, PREVISIONS_C_RESUME  # noqa: E402
 # SHA-256 of docs/robustesse/edm-t1r-c.json (v10 4.3: published before the first judgement); C is never judged until it is set
 EMPREINTE_EDM_C: str | None = None
 

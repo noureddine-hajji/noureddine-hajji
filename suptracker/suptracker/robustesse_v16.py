@@ -59,6 +59,16 @@ PREVISIONS_JSON = "docs/robustesse/t4-v20-previsions-2025.json"
 CLASSES_JSON = "docs/robustesse/v16-classes.json"
 T3_V46_JSON = "docs/robustesse/t3-v46.json"           # v46 1.5: the exploratory T3 judged on the reading shown, written once
 EMPREINTE_T3_V46 = "a6779267c4675cbf46767b12b358c2fdb65bc9b38b3d495e33bb714d41b078d6"  # v46 1.5
+# v50: today's public data, the open gate and the confidence index (written once by scripts/porte_v50_calcul.py)
+DOC50 = "docs/robustesse/preenregistrement-v50.md"
+PORTE_V50_JSON = "docs/robustesse/porte-v50.json"
+EMPREINTE_PORTE_V50: str | None = "7c97a20895932aaf7bcc62d9a3cf1cf1e6850187c5384655e56b69fc86c9cc15"
+SESSION_PROFILS_V19 = "2025"                          # v50 6.1: the MonMaster session the published profiles were written with
+PROMO_MIN_V50 = 2019                                   # v50 2: every promotion published from 2019 on
+GRAINE_V50, GRAINE_CONTROLE_V50 = 2028, 2029           # v50 3 and 5
+CONF_ENSEMBLE_V50 = ((0.90, 0.01, "élevée"), (0.85, 0.02, "moyenne"))     # v50 4.2: (stables >=, two apart <=, level)
+CONF_FORMATION_V50 = ((0.90, 0.01, "élevée"), (0.70, 0.05, "moyenne"))    # v50 4.3
+NIVEAUX_CONF_V50 = ("faible", "moyenne", "élevée")
 # SHA-256 of each file, set in its own commit after the file is written (v16 6, 5); a later step refuses to run before
 EMPREINTE_PROFILS: str | None = "60f2b0cb62c1e231a77781d2d216b2a4eb08d58fa5ffa202c41bbe1ee1789d03"
 EMPREINTE_EDM: str | None = "e82b542272c2f267418e9d91530a9798808fc361c49aa8a134707ece39ad891c"
@@ -693,11 +703,12 @@ def socle_inputs(con, src: Path) -> dict | None:
     return inp
 
 
-def master_weights(con) -> dict:
-    """v17 2.7: {(Paysage id, discipline, normalised title): MonMaster admits of the latest session}."""
+def master_weights(con, session: str | None = None) -> dict:
+    """v17 2.7: {(Paysage id, discipline, normalised title): MonMaster admits of the latest session}; `session` reads another one
+    (v50 6.1: the profiles of v19 were written on 11 December 2026 with session 2025, the latest then)."""
     from suptracker import licence_master as LM
     from suptracker import passerelles as PA
-    s = PA.latest_session(con)
+    s = session or PA.latest_session(con)
     out = {}
     for pid, disc, mention, acc in con.execute("""SELECT id_paysage, discipline, mention, sum(n_accept) FROM core.monmaster
                                                  WHERE session = ? GROUP BY 1, 2, 3""", [s]).fetchall():
@@ -776,8 +787,21 @@ def observed_units(inp: dict) -> dict:
     return out
 
 
-def profils(r: dict, inp: dict, annual: dict, mweights: dict) -> dict:
-    """v16 6 and v17 2.5, 2.8: frozen profiles per horizon for E1 (points) and the salary ratio, and the BTS scale."""
+def fenetres_v50(r: dict) -> dict:
+    """v50 2: every promotion from 2019 on that the warehouse holds (InserSup for E1 and the salary at every horizon, Inserjeunes
+    for the BTS); a cell the source does not publish is skipped as before."""
+    ins = tuple(sorted({d["t"] for d in r["insersup"] if d["t"] is not None and d["t"] >= PROMO_MIN_V50}))
+    ij = tuple(sorted({d["t"] for d in r["inserjeunes"] if d["t"] is not None and d["t"] >= PROMO_MIN_V50}))
+    return {"e1": {h: ins for h in H_PROFILS}, "salaire": {h: ins for h in H_PROFILS}, "bts": ij}
+
+
+def profils(r: dict, inp: dict, annual: dict, mweights: dict, fenetres: dict | None = None) -> dict:
+    """v16 6 and v17 2.5, 2.8: frozen profiles per horizon for E1 (points) and the salary ratio, and the BTS scale.
+    v50 2: `fenetres` ({"e1": {h: promos}, "salaire": {h: promos}, "bts": promos}) widens the promotions read; the salary
+    threshold is never widened (it reads v17/v18's promotions whatever the window)."""
+    fen_e1 = (lambda h: fenetres["e1"][h]) if fenetres else (lambda h: PROMOS_PROFILS)
+    fen_sal = (lambda h: fenetres["salaire"][h]) if fenetres else promos_salaire
+    fen_bts = fenetres["bts"] if fenetres else PROMOS_PROFILS
     seuils = thresholds(r, annual)
     by_line: dict = {}
     for d in r["insersup"]:
@@ -801,15 +825,15 @@ def profils(r: dict, inp: dict, annual: dict, mweights: dict) -> dict:
         # promotion of the window counts (v16 6); v18 1: E1 and the salary read their own promotions
         if not w:
             return
-        if t in PROMOS_PROFILS and e1 is not None:
+        if t in fen_e1(h) and e1 is not None:
             vals.setdefault(h, {}).setdefault(key + (t,), (e1, w))
-        if t in promos_salaire(h) and ratio is not None:
+        if t in fen_sal(h) and ratio is not None:
             vals_s.setdefault(h, {}).setdefault(key + (t,), (ratio, w))
 
     for cod, u in sorted(obs.items()):
         if u["kind"] == "bts":
             continue
-        for t in sorted(set(PROMOS_PROFILS) | set(PROMOS_SALAIRE_COURT)):
+        for t in sorted({x for h_ in H_PROFILS for x in (*fen_e1(h_), *fen_sal(h_))}):
             for h in H_PROFILS:
                 if u["kind"] == "licence":
                     L = [d for d in r["insersup"] if d["pid"] == u["pid"] and d["type"] == T_LICENCE and d["diplome"] == "all"
@@ -861,10 +885,12 @@ def profils(r: dict, inp: dict, annual: dict, mweights: dict) -> dict:
         prof[str(h)] = {"e1": [round(weighted_centile([a for a, _ in e], [b for _, b in e], c), 4) for c in CENTILES],
                         "salaire": [round(weighted_centile([a for a, _ in s_], [b for _, b in s_], c), 4) for c in CENTILES]
                         if s_ else None, "valeurs": len(e), "valeurs_salaire": len(s_)}
-    bts = [d.get("taux_emploi_24") for d in r["inserjeunes"] if d["t"] in PROMOS_PROFILS and d.get("taux_emploi_24") is not None]
+    bts = [d.get("taux_emploi_24") for d in r["inserjeunes"] if d["t"] in fen_bts and d.get("taux_emploi_24") is not None]
     prof_bts = {"e1": [round(weighted_centile(bts, [1.0] * len(bts), c), 4) for c in CENTILES], "valeurs": len(bts), "h": 24}
-    return {"version": VERSION, "promotions": list(PROMOS_PROFILS),
-            "promotions_salaire": {str(h): list(promos_salaire(h)) for h in H_PROFILS},
+    return {"version": VERSION, "promotions": list(PROMOS_PROFILS) if not fenetres else
+            {str(h): list(fen_e1(h)) for h in H_PROFILS},
+            "promotions_salaire": {str(h): list(fen_sal(h)) for h in H_PROFILS},
+            **({"promotions_bts": list(fen_bts)} if fenetres else {}),
             "centiles": list(CENTILES), "profils": prof, "bts": prof_bts,
             "seuils_salaire": {f"{t}|{h}": round(v, 2) for (t, h), v in sorted(seuils.items())},
             "ipc": {str(y): round(v, 4) for y, v in sorted(annual.items())}}
@@ -927,7 +953,8 @@ def stored(root: Path | None = None) -> dict:
     return {"profils": prof, "edm": e, "resultat": load(RESULTAT_JSON, None) if e else None,
             "previsions": {"visees": CONF, "empreinte": EMPREINTE_PREVISIONS} if EMPREINTE_PREVISIONS else None,
             "classes": load(CLASSES_JSON, None) if prof else None, "t3_fautif": load(T3_FAUTIF_JSON, EMPREINTE_T3_FAUTIF),
-            "t3_v46": load(T3_V46_JSON, EMPREINTE_T3_V46) if EMPREINTE_T3_V46 else None}
+            "t3_v46": load(T3_V46_JSON, EMPREINTE_T3_V46) if EMPREINTE_T3_V46 else None,
+            "porte_v50": load(PORTE_V50_JSON, EMPREINTE_PORTE_V50) if EMPREINTE_PORTE_V50 else None}
 
 
 # ----------------------------------------------------------------------------------------------- classes (v16 6)
@@ -1339,7 +1366,11 @@ def _t3_one(i: int) -> tuple:
     facteur = float(rng.uniform(*T3_SEUIL))
     h_alt = bool(rng.random() < 0.5)
     same = deux = tot = same_b = deux_b = stab = deux_l = stab_b = deux_lb = 0
-    for cod in _G["codes"]:
+    pf = _G.get("par_formation")
+    if pf:
+        # v50 3.4: per formation, whether its perturbed class stays in its reading and whether it is two classes away (A, B)
+        f_st, f_dx, f_stb, f_dxb = (np.zeros(len(_G["codes"]), dtype=np.uint8) for _ in range(4))
+    for j, cod in enumerate(_G["codes"]):
         rec = laws[cod]
         tbl = rec.get("src") == 1 and rng.random() < T3_TABLES
         e1_pred = tbl or (retrait == "inserjeunes" and rec.get("echelle") == "bts" and rec.get("src") == 1)
@@ -1358,12 +1389,16 @@ def _t3_one(i: int) -> tuple:
         deux_l += ecart_lecture(c, ref_l[cod]) >= 2
         stab_b += cb in ref_lb[cod]
         deux_lb += ecart_lecture(cb, ref_lb[cod]) >= 2
-    return (same / tot, deux / tot, tot, same_b / tot, deux_b / tot,
-            stab / tot, deux_l / tot, stab_b / tot, deux_lb / tot)
+        if pf:
+            f_st[j], f_dx[j] = c in ref_l[cod], ecart_lecture(c, ref_l[cod]) >= 2
+            f_stb[j], f_dxb[j] = cb in ref_lb[cod], ecart_lecture(cb, ref_lb[cod]) >= 2
+    out = (same / tot, deux / tot, tot, same_b / tot, deux_b / tot,
+           stab / tot, deux_l / tot, stab_b / tot, deux_lb / tot)
+    return out + ((f_st, f_dx, f_stb, f_dxb),) if pf else out
 
 
 def t3(laws: dict, prof: dict, sd_sal: float, ref_change: float | None, n: int = N_T3, procs: int = 4,
-       graine: int = GRAINE, statut: str = "exploratoire") -> dict:
+       graine: int = GRAINE, statut: str = "exploratoire", par_formation: bool = False) -> dict:
     """v16 7: 5,000 perturbations on the formations' first 500 draws (common draws), against the unperturbed most probable class;
     v26 3: classement B on the same perturbations (key "B"), the status said (exploratoire / confirmatoire, seed 2027 / 2028);
     v46 1.2-1.3: the reading measure (key "lecture", for A and in "B") on the same perturbations and draws."""
@@ -1376,12 +1411,30 @@ def t3(laws: dict, prof: dict, sd_sal: float, ref_change: float | None, n: int =
             ref[cod], ref_b[cod] = probable(cls), probable(cls_b)
             ref_l[cod], ref_lb[cod] = lecture(cls), lecture(cls_b)
     _G.update(laws=laws, prof=prof, ref=ref, ref_b=ref_b, ref_l=ref_l, ref_lb=ref_lb, sd_sal=sd_sal, codes=sorted(ref),
-              graine=graine)
-    if procs > 1:
+              graine=graine, par_formation=par_formation)
+    acc = None
+    if par_formation:
+        # v50 3.4: the per-formation counts are summed as the perturbations arrive (never 5,000 arrays held at once)
+        acc = [np.zeros(len(_G["codes"]), dtype=np.int64) for _ in range(4)]
+        res = []
+
+        def take(x):
+            for a, b in zip(acc, x[9]):
+                a += b
+            res.append(x[:9])
+        if procs > 1:
+            with mp.get_context("fork").Pool(procs) as pool:
+                for x in pool.imap(_t3_one, range(n), chunksize=max(1, n // (procs * 8))):
+                    take(x)
+        else:
+            for i in range(n):
+                take(_t3_one(i))
+    elif procs > 1:
         with mp.get_context("fork").Pool(procs) as pool:
             res = pool.map(_t3_one, range(n), chunksize=max(1, n // (procs * 8)))
     else:
         res = [_t3_one(i) for i in range(n)]
+    _G["par_formation"] = False
     def verdict(same, deux) -> dict:
         o = {"meme_classe": round(float(same.mean()), 4), "meme_classe_p5": round(float(np.percentile(same, 5)), 4),
              "deux_classes": round(float(deux.mean()), 4)}
@@ -1402,7 +1455,44 @@ def t3(laws: dict, prof: dict, sd_sal: float, ref_change: float | None, n: int =
            "B": verdict(col(3), col(4))}
     out["lecture"] = lecture_v46(col(5), col(6), ref_l)
     out["B"]["lecture"] = lecture_v46(col(7), col(8), ref_lb)
+    if acc is not None:
+        codes = _G["codes"]
+        out["par_formation"] = {k: {cod: [round(float(st[j]) / n, 4), round(float(dx[j]) / n, 4)] for j, cod in enumerate(codes)}
+                                for k, st, dx in (("A", acc[0], acc[1]), ("B", acc[2], acc[3]))}
     return out
+
+
+def confiance_ensemble_v50(lec: dict) -> str:
+    """v50 4.2: élevée when v46's rule passes (>= 90 % stable, <= 1 % two apart), moyenne from 85 % / 2 %, else faible."""
+    for st, dx, niveau in CONF_ENSEMBLE_V50:
+        if lec["stables"] >= st - 1e-12 and lec["deux_classes"] <= dx + 1e-12:
+            return niveau
+    return "faible"
+
+
+def confiance_formation_v50(stab: float, deux: float, ensemble: str) -> str:
+    """v50 4.3: per formation, élevée from 90 % / 1 %, moyenne from 70 % / 5 %, else faible; never above the overall index."""
+    niveau = "faible"
+    for st, dx, n_ in CONF_FORMATION_V50:
+        if stab >= st - 1e-12 and deux <= dx + 1e-12:
+            niveau = n_
+            break
+    return min(niveau, ensemble, key=NIVEAUX_CONF_V50.index)
+
+
+def porte_v50(couverture: float | None, resultat: dict | None, t3_jour: dict | None) -> dict:
+    """v50 4.1: coverage >= 60 % and v16's T4 open the gate; the T3 of the day no longer closes it. Classement A when A passes
+    v46's rule, else B (v26's order, no other choice); the overall confidence index of the classement kept (4.2)."""
+    c1 = couverture is not None and couverture >= PORTE_COUVERTURE
+    c2 = bool(resultat and resultat.get("porte_t4", {}).get("reussie"))
+    if not t3_jour:
+        return {"couverture": couverture, "couverture_ok": c1, "t4_ok": c2, "classement": None, "confiance": None,
+                "franchie": False, "raison": "pas de test de stabilité du jour"}
+    a_ok = bool((t3_jour.get("lecture") or {}).get("reussi"))
+    classement = "A" if a_ok else "B"
+    lec = t3_jour["lecture"] if classement == "A" else t3_jour["B"]["lecture"]
+    return {"couverture": couverture, "couverture_ok": c1, "t4_ok": c2, "classement": classement,
+            "t3_reussi": bool(lec.get("reussi")), "confiance": confiance_ensemble_v50(lec), "franchie": c1 and c2}
 
 
 def reference_change() -> float | None:

@@ -1078,7 +1078,8 @@ MUTANTS = [
     ("v", "v46 B reading measure on A's reading", "        stab_b += cb in ref_lb[cod]", "        stab_b += cb in ref_l[cod]", {"VK7"}),    ("mr", "v46 reading block not on the page", '        out += t3_lecture_html(t46, "exploratoire")\n', "        pass\n", {"VK8"}),
     ("mr", "v46 B line reads A", 'ligne("A", t["lecture"]) + (ligne("B", lb) if lb else "")',
      'ligne("A", t["lecture"]) + (ligne("B", t["lecture"]) if lb else "")', {"VK8"}),
-    ("mr", "v46 stable share typed", "pour {pct(x['stables'])} des formations", "pour 93 % des formations", {"VK8"}),
+    ("mr", "v46 stable share typed", "pour {pct(x['stables'])} des formations, la classe la plus probable",
+     "pour 93 % des formations, la classe la plus probable", {"VK8"}),
     ("v", "v46 reading read without its digest", "load(T3_V46_JSON, EMPREINTE_T3_V46)", "load(T3_V46_JSON, None)", {"VK8"}),
 ]
 

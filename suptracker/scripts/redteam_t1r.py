@@ -48,7 +48,9 @@ from suptracker import robustesse_t1 as T  # noqa: E402
 from suptracker import robustesse_t1o as O  # noqa: E402
 from suptracker import robustesse_t1p as P  # noqa: E402
 
-SRC = {"t1r": ROOT / "suptracker" / "robustesse_t1r.py"}
+SRC = {"t1r": ROOT / "suptracker" / "robustesse_t1r.py", "mr": ROOT / "suptracker" / "methode_robustesse.py"}
+# libraries the pipeline uses but the site does not serve (requirements.txt): a page module never reaches them at import
+PIPELINE_ONLY = {"numpy", "scipy", "pandas", "sklearn", "statsmodels", "openpyxl", "pyarrow", "matplotlib", "xlrd", "odf"}
 V10 = ROOT / "docs" / "robustesse" / "preenregistrement-v10.md"
 CHECKS = []
 
@@ -551,11 +553,19 @@ def tr11(c: Ctx):
            "repetitions": 1000, "graine": 2027, "puissance_visee": 0.8}
     lot = {"concurrents": {k: {"gain": 0.1, "gain_p5": -0.01, "rangs_ok": True} for k in M.T1R_NOMS}, "regle": False,
            "couverture_50": {"part": 0.5}, "couverture_80": {"part": 0.8}, "calage_ok": True}
+    from suptracker import robustesse_t1r_gel as T1R
+    old_dg = T1R.EMPREINTE_PREVISIONS_C
     try:
         M._t1p_json = lambda nom: None
+        T1R.EMPREINTE_PREVISIONS_C = None
         h = M.t1r_html()
         if "en cours de calcul" not in h or "pas encore gelées" not in h:
             bad.append("missing files are not said")
+        # the forecasts file is not shipped (bundle size): its frozen digest and summary are printed instead
+        T1R.EMPREINTE_PREVISIONS_C = old_dg
+        h = M.t1r_html()
+        if old_dg and (old_dg not in h or f"{T1R.PREVISIONS_C_RESUME['familles']} familles" not in h):
+            bad.append("without the file, the frozen digest and summary are not printed")
         M._t1p_json = lambda nom: edm if nom == "edm-t1r-b.json" else (
             {"verdict": "réussi", "reunies": lot} if nom == "t1r-b-resultat.json" else None)
         try:
@@ -570,6 +580,13 @@ def tr11(c: Ctx):
             bad.append("the published effect and verdict are not followed")
     finally:
         M._t1p_json = old
+        T1R.EMPREINTE_PREVISIONS_C = old_dg
+    if R_PREV_FILE.exists():
+        d = json.loads(R_PREV_FILE.read_text())
+        if hashlib.sha256(R_PREV_FILE.read_bytes()).hexdigest() != T1R.EMPREINTE_PREVISIONS_C:
+            bad.append("the forecasts file differs from its frozen digest")
+        if {"concurrents": d["concurrents"], "familles": len(d["familles"])} != T1R.PREVISIONS_C_RESUME:
+            bad.append("the printed summary differs from the forecasts file")
     if c.real and R_PREV_FILE.exists():
         h = M.t1r_html()
         if hashlib.sha256(R_PREV_FILE.read_bytes()).hexdigest() not in h:
@@ -622,7 +639,74 @@ MUTANTS = [
     ("t1r", "verdict ignores the effect", 'if edm_publie.get("non_concluant", True):\n        return "non concluant"\n    return "réussi" if resultat["reunies"]',
      'if edm_publie.get("non_concluant", False):\n        return "non concluant"\n    return "réussi" if resultat["reunies"]', {"TR8"}),
 ]
+MUTANTS += [
+    ("mr", "page imports the NumPy module", "    from . import robustesse_t1r_gel as T1R",
+     "    from . import robustesse_t1r as T1R", {"TR12"}),
+]
 REAL_ONLY = {"masked rows kept in the share", "repeats counted twice", "weights one year off", "M 2030 over ten years"}
+
+
+def _page_reaches(src: str) -> list[str]:
+    """Pipeline-only libraries the method page reaches: every suptracker module it imports (anywhere in its source, the
+    inline imports run at render), then their module-level imports, transitively."""
+    import ast
+    pkg = ROOT / "suptracker"
+
+    def mods(tree, top_only):
+        nodes = tree.body if top_only else list(ast.walk(tree))
+        out = set()
+        for n in nodes:
+            if isinstance(n, ast.Import):
+                out |= {a.name for a in n.names}
+            elif isinstance(n, ast.ImportFrom):
+                base = n.module or ""
+                if n.level or base == "suptracker" or base.startswith("suptracker."):
+                    base = base.removeprefix("suptracker").lstrip(".")
+                    out |= {"suptracker." + (f"{base}.{a.name}" if base else a.name) if not base else "suptracker." + base
+                            for a in n.names}
+                else:
+                    out.add(base)
+            elif isinstance(n, (ast.If, ast.Try)) and top_only:
+                out |= mods(ast.Module(body=getattr(n, "body", []) + getattr(n, "orelse", []), type_ignores=[]), True)
+        return out
+
+    bad, seen, todo = [], set(), [("suptracker.methode_robustesse", ast.parse(src), False)]
+    while todo:
+        name, tree, top_only = todo.pop()
+        for m in mods(tree, top_only):
+            root = m.split(".")[0]
+            if root in PIPELINE_ONLY:
+                bad.append(f"{name} -> {m}")
+            elif root == "suptracker" and m not in seen:
+                seen.add(m)
+                f = pkg / (m.split(".", 1)[1].replace(".", "/") + ".py") if "." in m else None
+                if f and f.exists():
+                    todo.append((m, ast.parse(f.read_text()), True))
+    return sorted(set(bad))
+
+
+@check("TR12 the method page reaches no pipeline-only library (the site serves requirements.txt only; Codex, PR #238)")
+def tr12(c: Ctx):
+    bad = _page_reaches(c.src["mr"])
+    if bad:
+        return False, f"reached: {bad[:5]}"
+    if c.src["mr"] != SRC["mr"].read_text():
+        return True, "mutated source: imports read only"
+    blocker = ("import sys, importlib.abc\n"
+               "class B(importlib.abc.MetaPathFinder):\n"
+               "    def find_spec(self, name, path=None, target=None):\n"
+               f"        if name.split('.')[0] in {sorted(PIPELINE_ONLY)!r}:\n"
+               "            raise ModuleNotFoundError(name)\n"
+               "sys.meta_path.insert(0, B())\n"
+               "from suptracker import methode_robustesse as M\n"
+               "h = M.page() + M.technique()\n"
+               "assert 'Robustesse' in h or 'robustesse' in h\n")
+    import subprocess
+    r = subprocess.run([sys.executable, "-c", blocker], cwd=ROOT, capture_output=True, text=True, timeout=600,
+                       env={**__import__("os").environ, "PYTHONPATH": str(ROOT)})
+    if r.returncode:
+        return False, "the pages fail without the pipeline libraries: " + r.stderr.strip().splitlines()[-1][:200]
+    return True, "simple and technical pages render with NumPy, SciPy and pandas blocked"
 
 
 @check("TR10 mutation test: every seeded bug is caught")

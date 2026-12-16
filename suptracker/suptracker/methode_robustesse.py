@@ -433,7 +433,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "la stabilité du chiffre d'emploi affiché sur la fiche formation"),
                      ("49", "15 décembre 2026", "docs/robustesse/preenregistrement-v49.md",
                       "eb9acd76edb10d94b4d851af4bf8e091ca695230ae1fc06575bc26e9ace241a6",
-                      "l'estimation d'une licence sur ses seuls sortants"))
+                      "l'estimation d'une licence sur ses seuls sortants"),
+                     ("50", "15 décembre 2026", "docs/robustesse/preenregistrement-v50.md",
+                      "52a7852d6ddf84530869ccf89205e1e8cd0874ab1af9907ade4eb32ed2381925",
+                      "tout juger avec les données publiques d'aujourd'hui : une porte ouverte et un indice de confiance"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1498,18 +1501,28 @@ succès est {"remplie" if ru["regle"] else "manquée"}.</p>
 <details class="more-card"><summary>Chaque origine, et les origines sans 2020</summary>
 <p>Ces calculs sont publiés à part, sans verdict. Les fenêtres des origines 2016, 2017 et 2020 touchent l'année 2020 (Covid).</p>
 {"".join(f"<h5>{esc(t)}</h5>{_t1r_table(r[k], ordre)}" for k, t in T1R_LOTS if k in r)}</details>"""
+    from . import robustesse_t1r_gel as T1R   # never robustesse_t1r here: it imports NumPy, which the site does not serve
     f = T1P_DIR / "t1r-c-previsions-2024.json"
     c = _t1p_json("t1r-c-previsions-2024.json")
+    dg_c = None
+    if c:
+        import hashlib
+        dg_c = hashlib.sha256(f.read_bytes()).hexdigest()
+        if T1R.EMPREINTE_PREVISIONS_C and dg_c != T1R.EMPREINTE_PREVISIONS_C:
+            raise ValueError("test C: the forecasts file differs from its frozen digest")
+    elif T1R.EMPREINTE_PREVISIONS_C:
+        # the file is not shipped with the site (bundle size): its frozen digest and summary are printed instead
+        c = {"concurrents": T1R.PREVISIONS_C_RESUME["concurrents"], "familles": [None] * T1R.PREVISIONS_C_RESUME["familles"]}
+        dg_c = T1R.EMPREINTE_PREVISIONS_C
     if not c:
         out += "<p>Les prévisions du test C ne sont pas encore gelées : elles seront publiées ici avec leur empreinte.</p>"
     else:
-        import hashlib
         unknown = [k for k in c["concurrents"] if k not in T1R_NOMS_C]
         if unknown:
             raise ValueError(f"test C: competitor without a name: {unknown}")
         conc = [esc(T1R_NOMS_C[k]) for k in c["concurrents"]]
         out += f"""<p>Les prévisions du test C sont gelées dans <code class="empreinte">docs/robustesse/t1r-c-previsions-2024.json</code>
-(SHA-256 <code class="empreinte">{hashlib.sha256(f.read_bytes()).hexdigest()}</code>). Elles couvrent {nb(len(c["familles"]))} familles de
+(SHA-256 <code class="empreinte">{dg_c}</code>). Elles couvrent {nb(len(c["familles"]))} familles de
 métiers, de 2023-2024 jusqu'à 2027-2028.</p>
 <p>Elles seront comparées à l'emploi que publiera la Dares, année après année. Le résultat principal porte sur 2027-2028 ; les
 années d'avant sont des points d'étape. Les concurrents : {", ".join(conc[:-1])} et {conc[-1]}.</p>
@@ -1669,6 +1682,9 @@ des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les
     t46 = st.get("t3_v46")
     if t46:
         out += t3_lecture_html(t46, "exploratoire")
+    p50 = st.get("porte_v50")
+    if p50:
+        return out + porte_v50_html(p50)
     pt = c["porte"]
     if "classement" in pt:
         t3_txt = ("T3 confirmatoire réussi par le classement " + pt["classement"] if pt["classement"]
@@ -1700,6 +1716,43 @@ def t3_v26_html(t: dict, statut: str) -> str:
         out += "<p>La perturbation des poids ne change pas le classement B, qui n'a pas de poids.</p>"
     if statut == "exploratoire":
         out += "<p>Ce test est exploratoire : il ne peut pas ouvrir la porte.</p>"
+    return out
+
+
+def porte_v50_html(p: dict) -> str:
+    """Pre-registration v50: today's public data, the T3 of the day per classement, the open gate and the confidence indices."""
+    t, pt = p["t3"], p["porte"]
+    fin = max(max(v) for v in p["fenetres"]["e1"].values())
+
+    def ligne(nom: str, x: dict) -> str:
+        return (f"<li>Classement {nom} : pour {pct(x['stables'])} des formations, la classe perturbée reste dans ce qui est "
+                f"affiché ({pct(V16.T3_MEME)} pour réussir). Pour {fr(100 * x['deux_classes'], 2)} %, elle s'en éloigne de deux "
+                f"classes ou plus ({pct(V16.T3_DEUX)} au plus). Règle du pré-enregistrement 46 : "
+                f"<strong>{'réussie' if x['reussi'] else 'ratée'}</strong>.</li>")
+    ens = V16.CONF_ENSEMBLE_V50
+    fo = V16.CONF_FORMATION_V50
+    rep = p["confiance_formations"]
+    out = f"""<h4>La porte jugée avec les données d'aujourd'hui (pré-enregistrement 50)</h4>
+<p>Le propriétaire a demandé que la robustesse se calcule avec les seules données publiques disponibles aujourd'hui. Les repères
+des classes lisent donc toutes les promotions publiées depuis {V16.PROMO_MIN_V50}, jusqu'à {fin}. Le seuil de salaire ne change pas.</p>
+<p>Test de stabilité du jour, sur {nb(t['perturbations'])} perturbations (graine {t['graine']}). Il est
+<strong>mesuré sur des données déjà vues</strong> : elles avaient servi à construire le classement.</p><ul>{ligne("A", t["lecture"])}{ligne("B", t["B"]["lecture"])}</ul>"""
+    if pt["franchie"]:
+        retenu = ("le classement A, qui réussit la règle" if pt["classement"] == "A"
+                  else "le classement B, car le classement A ne réussit pas la règle")
+        out += f"""<p>La porte vers la version 2 est <strong>ouverte</strong>. La couverture est de {pct(pt["couverture"] or 0)}
+({pct(V16.PORTE_COUVERTURE)} demandés) et le test de prévision T4 est réussi. Le test de stabilité ne ferme plus la porte : c'est
+un choix du propriétaire, qui s'écarte du cahier des charges. Il fixe un indice de confiance. Classement retenu : {retenu}.</p>
+<p>Indice de confiance d'ensemble : <strong>{esc(pt["confiance"])}</strong>. Il est « élevée » si la règle est réussie. Il est
+« moyenne » à partir de {pct(ens[1][0])} de formations stables et {fr(100 * ens[1][1], 0)} % au plus à deux classes d'écart, « faible » sinon.</p>
+<p>Indice de chaque formation, selon la part des perturbations où sa classe reste dans ce qui est affiché : « élevée » à partir de
+{pct(fo[0][0])}, « moyenne » à partir de {pct(fo[1][0])}, « faible » sinon. Il ne dépasse jamais l'indice d'ensemble. Élevée :
+{nb(rep.get("élevée", 0))} formations ; moyenne : {nb(rep.get("moyenne", 0))} ; faible : {nb(rep.get("faible", 0))}.</p>"""
+    else:
+        out += f"""<p>La porte vers la version 2 reste <strong>fermée</strong> : la couverture ({pct(pt["couverture"] or 0)}) ou le test
+de prévision T4 ne suffit pas. Le calcul reste sur ce qui est observé.</p>"""
+    out += ("<p>Les données publiées plus tard (insertion 2025, emploi de la Dares, Céreq, LIFT) serviront de contrôles. "
+            "Un contrôle raté abaisse la confiance d'un niveau.</p>")
     return out
 
 
