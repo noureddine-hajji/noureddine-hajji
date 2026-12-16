@@ -6895,11 +6895,13 @@ const PLACES_PRIO = {
   bt: { fili: "BUT", txt: "En BUT, un nombre de places est priorisé pour les bacheliers technologiques avec un objectif de 50 % par établissement." },
 };
 let vxLastRows = [];                       // the list Mes vœux last read: « Compléter ma liste » quotes the reserved places from it
-function placesPrioNote(vx, given) {
+function placesPrioNote(vx, given, court) {
   const raw = given !== undefined && given !== null ? given : store.get("profile", null);
   const p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? vxProfile(raw) : null, P = p && PLACES_PRIO[p.serie];
   const v = P && (vx || []).find((x) => x && x.status === "ok" && x.fili === P.fili && /^https:\/\/[a-z.]*parcoursup\.fr\//.test(x.fiche_url || ""));
   if (!v) return "";
+  // the one-page sheet prints on ONE A4 page (red team unepage UP6): the quote alone, the percentage « sur sa fiche »
+  if (court) return `<span class="no-print"> Fiches Parcoursup : « ${esc(P.txt)} »</span>`;
   return ` Les fiches Parcoursup le disent : « ${esc(P.txt)} » Le pourcentage fixé pour chaque ${esc(P.fili)} est écrit sur sa fiche, par exemple <a href="${esc(v.fiche_url)}" target="_blank" rel="noopener">${esc(v.etablissement || "la fiche")} ↗</a>.`;
 }
 function vxMessages(L, phone, vx) {
@@ -8922,7 +8924,7 @@ function upZonesHtml(L, vx, prof) {
   const alert = L.messages.some((m) => m.code === "aucune_securite")
     // audit 8 sixth pass (M1, the printout and the shared list): the same « why » as Mes vœux for a bac without a mention, and the
     // reserved places of the fiches for a bac pro / techno list holding BTS / BUT
-    ? `<div class="warn vx-alert">Aucun vœu de sécurité solide dans cette liste : à en parler en premier.${esc(vxSansMentionNote(prof || null))}${placesPrioNote(vx, prof)}</div>` : "";
+    ? `<div class="warn vx-alert">Aucun vœu de sécurité solide dans cette liste : à en parler en premier.${esc(vxSansMentionNote(prof || null))}${placesPrioNote(vx, prof, true)}</div>` : "";
   return `<section class="card up-zones" aria-label="Zones de la liste"><p class="up-zline"><strong>Zones pour ce profil :</strong> ${zoneBadge("securite")} ${fmt(z.securite || 0)}${so} · ${zoneBadge("cible")} ${fmt(z.cible || 0)} · ${zoneBadge("ambitieux")} ${fmt(z.ambitieux || 0)} · autres ${fmt(other)}</p>${alert}
       <p class="muted small">Une zone dit où se situe ce profil parmi les admis des campagnes ${yearsSpan()}, pas une chance d'admission.</p></section>`;
 }

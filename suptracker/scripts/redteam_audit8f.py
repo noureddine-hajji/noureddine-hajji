@@ -145,7 +145,7 @@ def af1(c: Ctx):
         bad.append(f"node: {e}")
     if "placesPrioNote(vx)" not in top(c.js, "vxMessages"):
         bad.append("Mes vœux's alert does not quote it")
-    if "placesPrioNote(vx, prof)" not in top(c.js, "upZonesHtml"):
+    if "placesPrioNote(vx, prof, true)" not in top(c.js, "upZonesHtml"):
         bad.append("the one-page / shared list alert does not quote it")
     if "placesPrioNote(vxLastRows)" not in top(c.js, "loadCompleter"):
         bad.append("Compléter does not quote it")
