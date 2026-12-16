@@ -370,7 +370,7 @@ def mutants(js: str, css: str):
     yield "RQ1", "cell without the average", dict(js=_mut(js, "${cartePosFigure(vxPos(f, local), false, serie)}", "${cartePosFigure(vxPos(f, false), false, serie)}"))
     yield "RQ1", "cell unlabelled", dict(js=_mut(js, '<td class="num" data-label="${posHead}">${cartePosFigure(', '<td class="num">${cartePosFigure('))
     yield "RQ2", "« admis » bare", dict(js=_mut(js, "élèves de votre bac y sont finalement entrés`;", "admis de votre bac`;"))
-    yield "RQ2", "short badge bare", dict(js=_mut(js, "de votre bac y sont entrés`;", "admis de votre bac`;"))
+    yield "RQ2", "short badge bare", dict(js=_mut(js, "de votre bac (toutes séries) y sont entrés`;", "admis de votre bac`;"))
     yield "RQ5", "draft collision filled (Codex)", dict(js=_mut(js, '  if (!fill) return "";', ""))
     yield "RQ5", "draft flag dropped (Codex)", dict(js=_mut(js, 'fd.get("spe2"), p.spe1, !!raw)', 'fd.get("spe2"), p.spe1)'))
     yield "RQ3", "names not told apart", dict(js=_mut(js, "const named = vs.map((v) => [v, base.get(v.etablissement || \"\") > 1", "const named = vs.map((v) => [v, false"))

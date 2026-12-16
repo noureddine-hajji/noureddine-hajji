@@ -1482,7 +1482,7 @@ const SMALL_COHORT_TXT = `moins de ${SMALL_COHORT} élèves de votre bac y sont 
 // being admitted (many take another offer), said in the help and in L'essentiel's note
 const SMALL_COHORT_HELP = `Lecture moins solide : moins de ${SMALL_COHORT} élèves de votre bac y sont finalement entrés (les admis, qui ont accepté une place) lors de la dernière campagne. Être classé assez haut pour recevoir une proposition ne veut pas dire être admis : beaucoup de candidats choisissent une autre formation. Ce vœu ne compte pas comme une sécurité solide.`;
 // a search card (short: it must fit one phone screen, UC8) says it in fewer words; the title keeps the whole sentence
-const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} de votre bac y sont entrés`;
+const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} de votre bac (toutes séries) y sont entrés`;   // audit 8 pass 8: who is counted
 const smallCohortBadge = (court) => ` <span class="badge warnb" title="${esc(SMALL_COHORT_HELP)}">${esc(court ? SMALL_COHORT_COURT : SMALL_COHORT_TXT)}</span>`;
 const READ_ZONES = ["securite", "cible", "ambitieux"];
 // PR T5 (owner, 2026-12-03): ONE badge for a fee-charging private establishment (planb.paid: « Privé enseignement supérieur » or
@@ -1639,6 +1639,9 @@ function profileLead(pr) {
   return `<div class="pr-lead"><p class="small"><span class="sum-label">Pour votre profil</span> <strong class="pr-lead-v">${pct1(pr.taux)}</strong></p>
     <p class="muted small">${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}. Le même chiffre que dans « L'essentiel ». ${["voie", "rapport_bac", "fiche"].includes(pr.source) ? "Le tableau replié ci-dessous donne aussi les propositions reçues toutes phases confondues : une autre mesure, pour comparer." : "Les chiffres repliés ci-dessous comptent d'autres candidats (tout votre bac, toutes les phases) : ils servent à comparer."}</p></div>`;
 }
+// audit 8, eighth pass (Inès): the route table counts the WHOLE route (« Pour votre profil » may be her own specialty's line):
+// its row is named for who it counts, never « votre bac » beside a figure of another population
+const VOIE_TOUS = { bg: "tous les bacs généraux, dont le vôtre", bt: "tous les bacs technos, dont le vôtre", bp: "tous les bacs pros, dont le vôtre" };
 function doubletteCard(d, rp, sem, pr) {
   if (!d) return "";
   const lead = profileLead(pr);
@@ -1650,7 +1653,7 @@ function doubletteCard(d, rp, sem, pr) {
   // the ministry's proposal rate (every phase, every candidate of the route) second, named for what it is
   const acc = d.acces || null;
   const voies = ["bg", "bt", "bp"].map((s) => { const v = d.series[s];
-    return `<tr${s === myVoie ? ' class="dbl-mine"' : ""}><td>${voiePill(s)}${s === myVoie ? ' <span class="estim">votre bac</span>' : ""}</td>
+    return `<tr${s === myVoie ? ' class="dbl-mine"' : ""}><td>${voiePill(s)}${s === myVoie ? ` <span class="estim">${VOIE_TOUS[s]}</span>` : ""}</td>
       ${acc ? `<td class="num" data-label="Taux d'accès de ce bac">${bacAccesHtml(acc[s])}${acc[s] && isNum(acc[s].taux) && !acc[s].masque ? rateBar(acc[s].taux, VOIES[s].color) : ""}${acc[s] && isNum(acc[s].n) && acc[s].n > 0 && !acc[s].zero ? ` <span class="muted small">${fmt(acc[s].n)} candidat${acc[s].n > 1 ? "s" : ""}</span>` : ""}</td>` : ""}
       <td class="num" data-label="${acc ? "Propositions reçues, toutes phases" : "Taux de proposition"}">${pct1(v.taux)}${!acc && v.taux !== null && v.taux !== undefined ? rateBar(v.taux, VOIES[s].color) : ""}</td>
       <td class="num" data-label="Candidats">${fmt(v.candidats)}${v.fragile && v.candidats ? ' <span class="badge warnb">peu de candidats</span>' : ""}</td></tr>`; }).join("");
@@ -3394,7 +3397,7 @@ function profileRateTile(pr, extra = "", short = false) {
   const tile = (value, note) => `<button type="button" class="sum-part sum-profil" data-goto="admission">
       <span class="sum-label">${head}</span><span class="sum-value">${value}</span><span class="sum-note">${note}</span>${extra}</button>`;
   const link = (note) => `<a class="sum-part sum-profil" href="#/profil"><span class="sum-label">Pour votre profil</span><span class="sum-value">—</span><span class="sum-note">${note}</span></a>`;
-  if (!pr) return link("créez votre profil dans « Mon profil » : votre zone et le chiffre de votre bac");
+  if (!pr) return link("créez votre profil dans « Mon profil » : votre zone et le chiffre de votre bac, ou, après la terminale, la part des candidats comme vous");
   if (pr.kind === "incomplet") return link("indiquez vos deux spécialités dans « Mon profil »");
   if (pr.kind === "aucun" || pr.taux === null || pr.taux === undefined) return tile("—", `${esc(pr.what)} · ${esc(pr.why || "pas de chiffre")}`);
   // PR T4: no proposal published to the route's candidates this campaign: the counts, « rare », never a « 0 % » read as closed
@@ -3632,7 +3635,8 @@ function ficheAnswers(r, d) {
   A.admission += " Des résultats passés, pas vos chances d'admission.";
   // audit 8 fourth pass (Karim): outside terminale, an IFSI page's route for working people is named in L'essentiel and leads
   // to its card (the official sentences, ifsiFpcCard); no condition of ours is written here
-  if (reo && ifsiFpcCard(d.aides)) A.admission += ` <button type="button" class="linkish" data-goto="admission" data-goto-card="ifsi-fpc">Vous travaillez déjà ? Une voie d'entrée hors Parcoursup existe : voir la page officielle citée</button>`;
+  // audit 8 eighth pass (Karim, no profile yet): an adult arriving from a search engine sees the route too, before any profile
+  if ((reo || !store.get("profile", null)) && ifsiFpcCard(d.aides)) A.admission += ` <button type="button" class="linkish" data-goto="admission" data-goto-card="ifsi-fpc">Vous travaillez déjà ? Une voie d'entrée hors Parcoursup existe : voir la page officielle citée</button>`;
   const champs = d.grille && d.grille.grille ? (d.grille.champs || []).filter((c) => isNum(c.poids)) : [];
   if (champs.length) {
     const top = Math.max(...champs.map((c) => c.poids)), first = champs.filter((c) => c.poids === top);
@@ -4764,7 +4768,7 @@ async function viewFormation(cod, session, refresh) {
       <div><div class="muted small">${partVoieLabel(bacProfile())}</div><div class="big">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}</div>
       <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
     </div></div>
-  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : ""}
+  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
   ${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}
   ${appelCard(d.appel)}
   <div id="planb"></div>
@@ -4774,7 +4778,7 @@ async function viewFormation(cod, session, refresh) {
   ${isReo(store.get("profile", null)) ? "" : moyenneCard(r)}
   ${ficheMoyennesCard(d.fiche_moyennes, r)}
   ${previsionCard(d.prevision)}
-  ${reoFirst ? "" : reoCard(d.reorientation) + ifsiFpcCard(d.aides)}
+  ${reoFirst ? "" : reoCard(d.reorientation) + (store.get("profile", null) ? ifsiFpcCard(d.aides) : "")}
   ${timingCard(r, d.history)}
   ${lyceeHere(r)}
   <div class="card"><h2>Entonnoir · trois étapes distinctes ${tip("funnel")}</h2>
@@ -8408,6 +8412,9 @@ function reoAdultesCard() {
 // the formation page's folded card: the published counts, the estimate and its method (review: never a figure without them)
 // lot 1, PR 12: an IFSI page tells a working professional the official route (formation professionnelle continue, outside
 // Parcoursup): the official page's own sentence, quoted (aides.r_ifsi_fpc), its link (.gouv.fr only); never a condition of ours
+// audit 8 eighth pass (Karim): staying paid during the course is the working adult's question; the help page's PTP block answers
+// it in its own words (aide.py ADULTES « ptp »: salaried, conditions on the official site): one line leads there
+const IFSI_PTP = "Salarié : le projet de transition professionnelle permet de suivre une formation certifiante en restant rémunéré, sous conditions. Il est présenté dans";
 function ifsiFpcCard(a) {
   const x = a && a.ifsi_fpc;
   if (!x || !/^https:\/\/www\.parcoursup\.gouv\.fr\//.test(x.source || "")) return "";
@@ -8416,6 +8423,7 @@ function ifsiFpcCard(a) {
     ${typeof x.reprise === "string" && x.reprise ? `<blockquote class="small ifsi-reprise">« ${esc(x.reprise)} »</blockquote>` : ""}
     <blockquote class="small">« ${esc(x.texte)} »</blockquote>
     <p class="small"><a href="${esc(x.source)}" target="_blank" rel="noopener">Lire la page officielle de Parcoursup ↗</a> · <a href="#/info/aide">Se faire aider</a></p>
+    <p class="small">${esc(IFSI_PTP)} <a href="#/info/aide">« Se faire aider »</a>.</p>
     <p class="muted small">${typeof x.reprise === "string" && x.reprise ? "Phrases recopiées" : "Phrase recopiée"} de la page officielle, qui fait foi. Les dates et les épreuves sont données par chaque institut.</p></div>`;
 }
 // audit 8 lot B (owner, 2026-12-14: Karim and Sophie): outside terminale, the formation page says that experience and continuing
@@ -9967,7 +9975,8 @@ async function routeView(a, b, c) {
     if (a === "stats") { await loadStatsJs(); return await viewStats(b); }
     if (a === "s") return await viewSearch(b || "", c || "");
     if (a === "recherche") return viewRecherche(b || "");
-    if (a === "f") return await viewFormation(b, c);
+    // audit 8 eighth pass: a formation code is digits; anything else is « Page introuvable » at once, never an API call
+    if (a === "f") return /^\d{1,9}$/.test(b || "") ? await viewFormation(b, c) : viewIntrouvable();
     if (a === "evolution") return await viewEvolution(b);
     if (a === "compare") return await viewCompare();
     if (a === "specialites") return await viewSpecialites(b, c);
