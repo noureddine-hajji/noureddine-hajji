@@ -85,7 +85,11 @@ _LOOKUP: dict = {}
 def lookup(con, raw: bytes) -> bytes | None:
     """The brotli body stored at build for exactly these JSON bytes, else None. Memoised per digest (the bodies are built
     once per warehouse and never change)."""
-    d = digest(raw)
+    return lookup_digest(con, digest(raw))
+
+
+def lookup_digest(con, d: str) -> bytes | None:
+    """The brotli body stored at build under this digest (lookup's own table), else None."""
     if d in _LOOKUP:
         return _LOOKUP[d]
     out = None
@@ -180,11 +184,13 @@ def build_corps(con, textes: Path | None, stamp: str, bodies: dict) -> int:
         gz = gzip.compress(raw, 6, mtime=0)
         if gzip.decompress(gz) != raw:
             raise RuntimeError("precomp: gzip round trip failed")
-        etag = '"' + digest(raw)[:20] + '"'
-        rows.append([stamp, name, etag, len(raw), gz, compress(raw)])
+        d = digest(raw)
+        # the brotli body is the one build() already stored under this digest (precomp_br): never a second copy here (the
+        # Vercel function was at its 225 MB limit with it, red team tenir TP7)
+        rows.append([stamp, name, '"' + d[:20] + '"', len(raw), gz, d])
 
     def write(c, prefix):
-        c.execute(f"CREATE OR REPLACE TABLE {prefix}{CORPS} (stamp VARCHAR, name VARCHAR, etag VARCHAR, n_json BIGINT, gz BLOB, br BLOB)")
+        c.execute(f"CREATE OR REPLACE TABLE {prefix}{CORPS} (stamp VARCHAR, name VARCHAR, etag VARCHAR, n_json BIGINT, gz BLOB, digest VARCHAR)")
         if rows:
             c.executemany(f"INSERT INTO {prefix}{CORPS} VALUES (?, ?, ?, ?, ?, ?)", rows)
 
@@ -231,9 +237,9 @@ def stored(con, name: str) -> dict | None:
             c, t = _side(con), CORPS
             if c is None or not _has(c, CORPS):
                 c = None
-        r = c.execute(f"SELECT etag, gz, br FROM {t} WHERE stamp = ? AND name = ?", [st, name]).fetchone() if c is not None else None
+        r = c.execute(f"SELECT etag, gz, digest FROM {t} WHERE stamp = ? AND name = ?", [st, name]).fetchone() if c is not None else None
         if r and r[1] is not None:
-            out = {"json": None, "gzip": bytes(r[1]), "br": bytes(r[2]) if r[2] is not None else None, "etag": r[0]}
+            out = {"json": None, "gzip": bytes(r[1]), "br": lookup_digest(con, r[2]) if r[2] else None, "etag": r[0]}
     except Exception:                                      # an unreadable side file: built as before
         out = None
     if len(_CORPS) > 8:

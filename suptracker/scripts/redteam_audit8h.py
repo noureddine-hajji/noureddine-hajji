@@ -326,7 +326,11 @@ def ah8(c: Ctx):
     if PC.stored(k, "carte_couche_base") is not None:
         bad.append("served without a stamp")
     st = PC.new_stamp()
+    PC.build(k, None, raw)                               # the brotli bodies, once, keyed by digest (as build.py does first)
     PC.build_corps(k, None, st, raw)
+    cols = [r[0] for r in k.execute(f"SELECT column_name FROM information_schema.columns WHERE table_name = '{PC.CORPS}'").fetchall()]
+    if "br" in cols or "digest" not in cols:
+        bad.append(("second brotli copy stored", cols))   # TP7: the Vercel function at its limit with a duplicate
     if PC.stored(k, "carte_couche_base") is not None:
         bad.append("served with no stamp in the warehouse")
     k.execute("INSERT INTO meta.build VALUES ('corps_stamp', ?)", [st])
@@ -337,13 +341,12 @@ def ah8(c: Ctx):
         if x is None or gzip.decompress(x["gzip"]) != r or x["etag"] != '"' + hashlib.sha256(r).hexdigest()[:20] + '"':
             bad.append(("bytes", name))
             continue
-        if x["br"] is not None:
-            try:
-                import brotli
-                if brotli.decompress(x["br"]) != r:
-                    bad.append(("br", name))
-            except ImportError:
-                pass
+        try:
+            import brotli
+            if x["br"] is None or brotli.decompress(x["br"]) != r:
+                bad.append(("br", name))                 # served by digest from the build's own brotli table
+        except ImportError:
+            pass
     k.execute("UPDATE meta.build SET value = 'autre' WHERE key = 'corps_stamp'")
     PC._CORPS.clear()
     if PC.stored(k, "carte_couche_base") is not None:
@@ -385,6 +388,7 @@ def mutants(c: Ctx):
     yield "AH6", "Plan B late", {"js": m(js, "  if (!refresh) loadPlanB(cod, { early: true });", "")}
     yield "AH7", "one query per type", {"voeux": m(c.voeux, "moyenne=moyenne, voie=voie, types=tks)", "moyenne=moyenne, voie=voie)")}
     yield "AH7", "memo dropped", {"voeux": m(c.voeux, "    memo = {}\n", "")}
+    yield "AH8", "brotli stored twice", {"precomp": m(c.precomp, "n_json BIGINT, gz BLOB, digest VARCHAR)", "n_json BIGINT, gz BLOB, digest VARCHAR, br BLOB)")}
     yield "AH8", "any stamp served", {"precomp": m(c.precomp, 'WHERE stamp = ? AND name = ?", [st, name]', 'WHERE name = ? OR stamp = ?", [name, st]')}
     yield "AH8", "route ignores store", {"api": m(c.api, "st = PC.stored(con, f\"carte_couche_{partie}\")", "st = None")}
 

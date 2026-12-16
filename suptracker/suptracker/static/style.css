@@ -1478,8 +1478,7 @@ table.dp-table .dp-lib { display: block; }
   .up-page .warn::before, .up-page .info::before { display: none; }
   /* audit 8 eighth pass: the zone cell names « (toutes séries) » and the admits' range: the table's notes in 9 px and tighter lines,
      still one A4 page with 5 % free (red team unepage UP6) */
-  .up-page .up-table td { line-height: 1.05; }
-  .up-table td .small, .up-table .badge.warnb { font-size: 0.82em; }   /* about 9 px in the 11 px table */
+  .up-page .up-table td { line-height: 1.05; --fs-xs: 9px; }   /* the table's notes (.small, badges) read the scaled token */
   .up-page h2 { margin: 0 0 2px; }
   .up-page .card { margin: 0 0 3px; }
   .up-table th:nth-child(1) { width: 31%; }
