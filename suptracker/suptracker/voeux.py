@@ -246,6 +246,16 @@ def filiere_keys(fil: str, singles: set) -> set:
     return {FILIERE_ALIAS.get(fil, fil)}
 
 
+DOUBLE_LICENCE = re.compile(r"Double licence\s*-\s*([^/]+?)\s*/\s*([^/]+?)\s*-")
+
+
+def double_parts(complement: str | None) -> list[str]:
+    """Audit 8 sixth pass (Léa, Lyon 1 « Double licence - Mathématiques / Economie - » filed by SIES under Mathématiques alone): the
+    two disciplines a double licence's own name gives; « Compléter ma liste » reads it under each part that is a filière label."""
+    m = DOUBLE_LICENCE.search(str(complement or ""))
+    return [m.group(1).strip(), m.group(2).strip()] if m else []
+
+
 def related_filieres(con, latest, fil: str) -> dict:
     """{label: set of type keys (None = no SIES type)} of the latest campaign's filières related to `fil` (itself included)."""
     rows = con.execute("""SELECT DISTINCT fy.fil_lib_voe_acc, r.spe_type_key FROM core.formation_year fy
@@ -286,6 +296,12 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
         # R9: a formation with no SIES type is completed from the untyped formations of its own filière
         # audit 8: plus the related filières (FILIERE_ALIAS, double licences), each read in its own type
         rel = related_filieres(con, ev["session"], fil)
+        parts = {x for v in ev["voeux"] if v["cod_aff_form"] in mine for x in double_parts(v.get("complement"))}
+        for part in sorted(parts - {fil}):
+            more = related_filieres(con, ev["session"], part)
+            if len(more) > 1 or part in more and more[part]:   # a published filière label, never a free word of the name
+                for lab, tks in more.items():
+                    rel.setdefault(lab, set()).update(tks)
         reads = {tk}
         for lab, tks in rel.items():
             reads |= {x or J.SANS_TYPE for x in tks}

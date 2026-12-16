@@ -727,6 +727,14 @@ def profil_rates(con, codes: list[str], session: int, serie: str) -> dict:
     return out
 
 
+def _prev_route_ok(trend: list | None, latest: int) -> bool:
+    """Audit 8 sixth pass, owner's decision 2: the campaign before the latest one published an access for the student's route (the
+    route's estimate of the trend) at or above the sécurité threshold. False when that campaign is missing or below it."""
+    prev = next((t for t in (trend or []) if t and t.get("session") == latest - 1), None)
+    v = prev.get("taux_acces_ens") if prev else None
+    return v is not None and v >= ZONE_RULES["securite_access"]
+
+
 def is_large(zone: str, uncertain: bool, taux: float | None, ci_lo: float | None) -> bool:
     """« Sécurité large »: a sure sécurité (not uncertain) whose access rate and the LOWER bound of whose share both clear the
     large thresholds. The bound, not the point: the nuance must hold in the least favourable reading the interval allows."""
@@ -1047,6 +1055,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             # series reading for the band and for the band below, and the two rules that do not depend on the average
             "lec": {"n": n, "kt": k_top, "kb": k_band, "s": camps,
                     "ferme": eligible is False, "rare": rare_bg,
+                    # audit 8 sixth pass, owner's decision 2 (2026-12-15): a bac techno / pro sécurité is solid only when the
+                    # previous campaign's access of the route also reached the sécurité threshold (two campaigns); else « incertaine »
+                    "une": serie != "bg" and not _prev_route_ok(x.get("trend"), latest),
                     "fragile": rare_bg or (serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES)},
         })
         x.pop("s_sum")
@@ -1056,6 +1067,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             alt = classify_zone(x["taux_zone"], rd_u["cdf_zone"], *rd_u["ci_zone"])["zone"]
             x["uncertain"] = alt != x["zone"]                # R5: the within-band hypothesis decides the zone
             lo_u = rd_u["ci_zone"][0]
+        if x["lec"]["une"] and x["zone"] == "securite":
+            x["uncertain"] = True
         if x["rate_fragile"] and x["zone"] != "non_ouvert":
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone
             x["zone"], x["uncertain"] = "indetermine", True

@@ -87,7 +87,7 @@ const fillPosHalf = () => {};   // option A (2026-12-13): L'essentiel's second b
 @check("RT1 L'essentiel's zone tile draws an uncertain sécurité as uncertain")
 def rt1(c: Ctx):
     try:
-        o = node(FAKE_DOC + top(c.js, "zonePublie") + "\n" + top(c.js, "fillZoneTile") + "\nprocess.stdout.write(JSON.stringify(IN.map((t) => { fillZoneTile(t); return JSON.parse(el.v.innerHTML); })));",
+        o = node(FAKE_DOC + top(c.js, "READ_ZONES") + "\n" + top(c.js, "zonePublie") + "\n" + top(c.js, "fillZoneTile") + "\nprocess.stdout.write(JSON.stringify(IN.map((t) => { fillZoneTile(t); return JSON.parse(el.v.innerHTML); })));",
                  [{"zone": "securite", "uncertain": True}, {"zone": "securite", "small_cohort": True},
                   {"zone": "securite", "large": True}, {"zone": "cible", "uncertain": True}, {"zone": "cible", "small_cohort": True}])
     except Exception as e:  # noqa: BLE001
@@ -231,7 +231,7 @@ def rt7(c: Ctx):
         bad.append("kwTown: a typed-place guard, lieu interpretations, towns only")
     if "const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? haversineKm(kt.lat, kt.lon, f.lat, f.lon) : 1e9);" not in vc:
         bad.append("kdist")
-    m = re.search(r"\.sort\(\(a, b\) => \(a\.stats === false\) - \(b\.stats === false\) \|\| \(kw \? \(kw\.mots[^\n]*\n(?:\s*\|\| \(kw \? kwFit\(b, typed\) - kwFit\(a, typed\) : 0\)\n)?\s*\|\| \(F\.autour \? \(a\.dist \?\? 1e9\) - \(b\.dist \?\? 1e9\) : kt \? kdist\(a\) - kdist\(b\) : 0\)\n\s*\|\| \(kw \? \(kw\.rank", vc)
+    m = re.search(r"\.sort\(\(a, b\) => \(a\.stats === false\) - \(b\.stats === false\) \|\| \(kw \? \(kw\.mots[^\n]*\n(?:\s*\|\| \(myAcad \? \(b\.academie === myAcad\) - \(a\.academie === myAcad\) : 0\)\n)?(?:\s*\|\| \(kw \? kwFit\(b, typed\) - kwFit\(a, typed\) : 0\)\n)?\s*\|\| \(F\.autour \? \(a\.dist \?\? 1e9\) - \(b\.dist \?\? 1e9\) : kt \? kdist\(a\) - kdist\(b\) : 0\)\n\s*\|\| \(kw \? \(kw\.rank", vc)
     if not m:
         bad.append("the sort: words, then the typed place or the keyword's town, then the engine")
     if "kwChips(kw, F.autour || kt)" not in vc:

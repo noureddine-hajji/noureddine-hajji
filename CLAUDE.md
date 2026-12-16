@@ -297,6 +297,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   a made-up one; Plan B is a private route (PRIVE_ROUTES); « Saint- » / « Nouvelle » searched as names when the place finds nothing
   (`search.NAME_STARTS`); a typed town moves the circle (`kwTownMove`); the pooled admits share says « campagnes réunies »; a capped
   estimate outside terminale is folded; the kit's vigilance points are ONE list (`KIT_VIGILANCE`). Nothing on IFSI 3 years (decision 2).
+  Sixth pass (83.7, owner « Ok », 2026-12-15; red team `redteam_audit8f.py`): reserved places of a bac pro in BTS / bac techno in BUT
+  QUOTED from the fiches' sentence with a fiche link (`PLACES_PRIO`, never typed percentages); a bac techno / pro sécurité is solid
+  only on TWO campaigns (`lec.une`: the previous campaign's route access >= 70, else « Sécurité incertaine »).
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).

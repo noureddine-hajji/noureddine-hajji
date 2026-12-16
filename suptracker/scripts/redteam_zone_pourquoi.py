@@ -86,7 +86,8 @@ RUN = """process.stdout.write(JSON.stringify(IN.map(([f, p]) => {
 R_ = {"hors_profil_cdf": 0.02, "ambitieux_access": 30.0, "ambitieux_cdf": 0.15, "securite_access": 70.0, "securite_cdf": 0.50,
       "large_access": 85.0, "large_cdf_lo": 0.60}
 LABEL = {"securite": "Vœu de sécurité", "cible": "Vœu cible", "ambitieux": "Vœu ambitieux", "hors_profil": "Hors-profil"}
-UNC = {"securite": "Sécurité incertaine", "cible": "Cible incertaine", "ambitieux": "Ambitieux incertain"}
+UNC = {"securite": "Sécurité incertaine", "cible": "Cible incertaine", "ambitieux": "Ambitieux incertain",
+       "hors_profil": "Hors-profil incertain"}   # audit 8 sixth pass (AF3)
 
 
 def lec(n, kt, kb=0, s=None, ferme=False, fragile=False):
