@@ -88,12 +88,12 @@ def ad1(c: Ctx):
     vf = top(c.js, "viewFormation")
     if 'const reoFirst = isReo(store.get("profile", null)) && !!d.reorientation;' not in vf:
         bad.append("reoFirst is not the stored profile outside terminale")
-    i_first, i_bac = vf.find("${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : \"\"}"), vf.find("${doubletteCard(d.doublettes")
+    i_first, i_bac = vf.find('${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}'), vf.find("${doubletteCard(d.doublettes")
     if i_first < 0 or i_bac < 0 or i_first > i_bac:
         bad.append("the estimate does not come before « Selon votre bac » outside terminale")
     more = vf[vf.find("Plus de chiffres sur l'admission"):]
     more = more[:more.find("</details>")]
-    if '${reoFirst ? "" : reoCard(d.reorientation) + ifsiFpcCard(d.aides)}' not in more:
+    if '${reoFirst ? "" : reoCard(d.reorientation) + (store.get("profile", null) ? ifsiFpcCard(d.aides) : "")}' not in more:
         bad.append("in terminale the cards are not folded where they were")
     b = {"session": "2025", "candidats": 4836, "propositions": 783, "taux_proposition": 16.2, "taux_proposition_tous": 22.0,
          "acces_estime": 19.6, "plafonne": False}
@@ -234,7 +234,7 @@ def ad5(c: Ctx):
         bad.append("rule or page not registered")
     if 'out["ifsi_fpc"] = A.get("ifsi_fpc") if fili == "IFSI" else None' not in c.aides_src:
         bad.append("not limited to IFSI formations")
-    o = node(c.js, ("ifsiFpcCard",), "process.stdout.write(JSON.stringify(D.map((a) => ifsiFpcCard(a))));",
+    o = node(c.js, ("IFSI_PTP", "ifsiFpcCard"), "process.stdout.write(JSON.stringify(D.map((a) => ifsiFpcCard(a))));",
              [{"ifsi_fpc": {"texte": SENT + HOSTILE, "source": ai.PAGES["ifsi_fpc"]}},
               {"ifsi_fpc": {"texte": SENT, "source": "https://evil.example/x"}}, {"ifsi_fpc": None}, None])
     if o is None:
@@ -382,7 +382,7 @@ def ad7(c: Ctx):
 
 # ------------------------------------------------------------------ AD8
 MUTANTS = [
-    ("js", "AD1", "the estimate after « Selon votre bac »", "  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : \"\"}\n  ${doubletteCard(", "  ${doubletteCard("),
+    ("js", "AD1", "the estimate after « Selon votre bac »", '  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard() : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}\n  ${doubletteCard(', "  ${doubletteCard("),
     ("js", "AD1", "the estimate leads again (D4)", "return { v: reoShare(b), src:", "return { v: b.acces_estime != null ? pct1(b.acces_estime) : reoShare(b), src:"),
     ("js", "AD1", "the counts back before the estimate", '<div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>',
      '<p class="small">Calculé à partir des effectifs publiés</p><div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>'),

@@ -1193,14 +1193,21 @@ def carte_couche(request: Request, partie: str = Query("base", pattern="^(base|d
     warehouse: "base" (the list, the map, the filters) then "details" (the cards); base + details = the same formations and
     values as /api/carte/formations for every type of diploma (red team VT1)."""
     con = _con().cursor()
-    return _body(request, con, CA.couche(con, ADM.mark, partie))
+    # audit 8, eighth pass (owner's decision 4): the answers this warehouse's build stored, when they are its own (same stamp)
+    st = PC.stored(con, f"carte_couche_{partie}")
+    return _body(request, con, st if st is not None else CA.couche(con, ADM.mark, partie))
 
 
 def _body(request: Request, con, c: dict) -> Response:
     """An answer built and compressed once per warehouse ({"json", "gzip", "etag"}): a matching If-None-Match is a 304;
     sprint Vitesse: the brotli body stored at build for exactly these JSON bytes (precomp) goes to a browser that accepts
     it, with its own ETag; else gzip, else plain JSON. Every variant decodes to the same bytes."""
-    br = PC.lookup(con, c["json"]) if PC.accepts_br(request) else None
+    if not PC.accepts_br(request):
+        br = None
+    elif "br" in c:                                  # a body stored with its warehouse (decision 4): its own brotli, if any
+        br = c["br"]
+    else:
+        br = PC.lookup(con, c["json"])
     etag = c["etag"][:-1] + '-br"' if br is not None else c["etag"]
     if request.headers.get("if-none-match") in (etag, c["etag"]):
         return Response(status_code=304, headers={"ETag": etag, "Vary": "Accept-Encoding"})
@@ -1211,6 +1218,9 @@ def _body(request: Request, con, c: dict) -> Response:
     if "gzip" in (request.headers.get("accept-encoding") or "").lower():
         headers["Content-Encoding"] = "gzip"
         return Response(c["gzip"], media_type="application/json", headers=headers)
+    if c["json"] is None:                            # a stored body: the plain JSON is its gzip, decompressed (rare client)
+        import gzip as _gz
+        return Response(_gz.decompress(c["gzip"]), media_type="application/json", headers=headers)
     return Response(c["json"], media_type="application/json", headers=headers)
 
 
@@ -1631,10 +1641,16 @@ def reorientation_voeux(ids: str = Query("", max_length=200)):
     blocks = RO.for_codes(_con().cursor(), cods)
     # audit 8 seventh pass (Léa): a shared list without a profile showed two Lyon 2 licences under one name: the parcours too
     meta = {r["cod_aff_form"]: r for r in rows("""SELECT cod_aff_form, g_ea_lib_vx AS etablissement, lib_for_voe_ins AS formation,
-        fil_lib_voe_acc AS filiere, lib_comp_voe_ins AS complement, ville_etab AS ville, acad_mies AS academie, contrat_etab, fili FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
+        fil_lib_voe_acc AS filiere, lib_comp_voe_ins AS complement, ville_etab AS ville, acad_mies AS academie, contrat_etab, fili,
+        form_lib_voe_acc, detail_forma FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
         AND list_contains(?, cod_aff_form)""", [cods])} if cods else {}
     for r in meta.values():                       # PR T5: Plan B's paid rule, the one badge of every list
         r["paid"] = PB.paid({"contrat_etab": r.pop("contrat_etab")})
+        # audit 8 eighth pass (Léa): the full SIES label printed « Université … – Université … - Licence - … (code …) » and two Lyon 2
+        # licences read alike: the complement cleaned by Plan B's one rule (complement_of), as /api/voeux serves it
+        r["complement"] = PB.complement_of({"lib_comp_voe_ins": r.get("complement"), "g_ea_lib_vx": r.get("etablissement"),
+                                            "fili": r.get("fili"), "fil_lib_voe_acc": r.get("filiere"),
+                                            "form_lib_voe_acc": r.pop("form_lib_voe_acc"), "detail_forma": r.pop("detail_forma")})
     session = rows("SELECT max(session) AS s FROM core.formation_year")[0]["s"]
     voeux = _with_groups([{"cod_aff_form": c, "status": "ok", **meta[c], "reorientation": blocks.get(c)} if c in meta
                           else {"cod_aff_form": c, "status": "absente"} for c in cods])

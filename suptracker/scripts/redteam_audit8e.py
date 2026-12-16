@@ -205,9 +205,9 @@ def ae4(c: Ctx):
         bad.append(f"private lists differ: {sorted(py ^ jsr)}")
     if '@app.get("/api/planb")' not in c.api:
         bad.append("no /api/planb route")
-    if re.search(r"api\(`/api/planb/\$\{", c.js):
+    if re.search(r"(?:api|planbAsk)\(`/api/planb/\$\{", c.js):
         bad.append("the page puts the code in the path")
-    if 'api(`/api/planb?${qs}`)' not in c.js:
+    if 'planbAsk(`/api/planb?${qs}`)' not in c.js:
         bad.append("the page does not ask /api/planb?…")
     return not bad, "; ".join(bad) or "Plan B posted, code in the body"
 
@@ -314,8 +314,9 @@ def mutants(c: Ctx):
         return src.replace(a, b, 1)
     yield "AE1", "default profile back", {"js": m(js, 'if (!store.get("profile", null))', 'if (false)')}
     yield "AE1", "made-up pair in Mes vœux", {"js": m(js, "  const p = store.get(\"profile\", null);\n  const prof = vxProfile(p);", "  const p = store.get(\"profile\", { spe1: \"MATHS\", spe2: \"SES\" });\n  const prof = vxProfile(p);")}
-    yield "AE2", "no retry", {"search": m(c.search, "if place and not ranked and places and place.split()[0] in NAME_STARTS:",
+    yield "AE2", "no retry", {"search": m(c.search, "if place and not ranked and places:",
                                          "if False:")}
+    yield "AE2", "partial name retry kept", {"search": m(c.search, 'if again["total"] and not again["partial"]:', 'if again["total"]:')}
     yield "AE2", "place unset before the retry", {"search": m(c.search, "    place = None    # Codex (PR 237)", "    # Codex (PR 237)")}
     yield "AE2", "retry on the stripped query", {"search": m(c.search, "again = search(con, typed, fili=fili,", "again = search(con, q, fili=fili,")}
     yield "AE2", "saint as a place prefix", {"search": c.search.replace('"saint", ', "", 1)}
@@ -324,8 +325,8 @@ def mutants(c: Ctx):
     yield "AE3", "search never moves", {"js": m(js, "kwTownMove(kw, q, lieux) : null;", "null : null;")}
     yield "AE3", "départements moved", {"js": m(js, '&& carteLieu(lieux, i.value).t === "ville"', "")}
     yield "AE4", "planb public again", {"api": m(c.api, '"/api/planb"', '"/api/planb-x"')}
-    yield "AE4", "code in the path", {"js": m(js, "d = await api(`/api/planb?${qs}`)",
-                                          "d = await api(`/api/planb/${encodeURIComponent(cod)}?${qs}`)")}
+    yield "AE4", "code in the path", {"js": m(js, "d = await planbAsk(`/api/planb?${qs}`)",
+                                          "d = await planbAsk(`/api/planb/${encodeURIComponent(cod)}?${qs}`)")}
     yield "AE5", "old rule", {"journey": m(c.journey, ' or (x["bg_prop_latest"] or 0) > 0:', ":")}
     yield "AE5", "always rare", {"journey": m(c.journey, ' or (x["bg_prop_latest"] or 0) > 0:', " or True:")}
     yield "AE6", "campaigns unsaid", {"js": m(js, ' : "tous bacs"}, campagnes réunies`;', ' : "tous bacs"}`;')}

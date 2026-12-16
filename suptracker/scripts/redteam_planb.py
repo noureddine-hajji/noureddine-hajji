@@ -299,7 +299,11 @@ def _parcours_block(js: str) -> str:
 def ui_race(js: str) -> tuple[bool, str]:
     """A late answer (other formation, superseded toggle, closed row) never fills or rebinds a box."""
     block = _planb_block(js)
-    before, after = block.split("await api(", 1)
+    # audit 8 eighth pass: Plan B asks through planbAsk (the answer asked early, kept for the click), which calls api()
+    parts = re.split(r"await (?:api|planbAsk)\(", block, maxsplit=1)
+    if len(parts) != 2:
+        return False, "no awaited request in the Plan B block"
+    before, after = parts
     stamped = re.search(r"box\.dataset\.req = req", before) is not None and "++planbSeq" in before
     guard = re.search(r"if \(!box\.isConnected \|\| box\.dataset\.req !== req\) return;", after) is not None
     scoped = 'box.querySelector("[data-pbpaid]")' in after and "getElementById(\"pbpaid\")" not in block

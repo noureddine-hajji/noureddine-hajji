@@ -1476,6 +1476,11 @@ table.dp-table .dp-lib { display: block; }
   .up-page .up-zones { border: 0; box-shadow: none; padding: 0 10px; }
   .up-page .warn, .up-page .info { padding: 2px 8px; margin: 2px 0; }
   .up-page .warn::before, .up-page .info::before { display: none; }
+  /* audit 8 eighth pass: the zone cell names « (toutes séries) » and the admits' range: the table's notes in 9 px and tighter lines,
+     still one A4 page with 5 % free (red team unepage UP6) */
+  .up-page .up-table td { line-height: 1.05; --fs-xs: 9px; }   /* the table's notes (.small, badges) read the scaled token */
+  .up-page h2 { margin: 0 0 2px; }
+  .up-page .card { margin: 0 0 3px; }
   .up-table th:nth-child(1) { width: 31%; }
   .up-table th:nth-child(2) { width: 23%; }
   .up-table th.num { width: 9%; }
@@ -1505,3 +1510,13 @@ table.dp-table .dp-lib { display: block; }
 /* audit 8, third pass: a long word or link on the project page never widens a 320 px phone */
 .projet, .projet li, .projet a { overflow-wrap: anywhere; }
 .mt-tags .badge { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+/* audit 8 eighth pass (Yanis m2): a profile figure read on few candidates is never in the large type */
+.sum-value .sum-fragile { font-size: var(--fs-md); font-weight: 600; }
+.sum-value .sum-fragile-w { font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
+/* audit 8 eighth pass, owner's decision (2026-12-16): « pas vos chances d'admission » once per list of search cards, under the
+      first card that shows the two figures (19 times a list read as noise); every card keeps it for a screen reader: visually hidden,
+   never display:none (Codex, PR 243) */
+.carte-rc:has(.cnc-nc) ~ .carte-rc .cnc-nc { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* one line under the two figures (the pill names the zone; « Votre zone : » is for a screen reader): the phone fiche keeps its
+   tabs within 2.2 screens (red team mobile MB5) */
+.sum-zone-mini { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }

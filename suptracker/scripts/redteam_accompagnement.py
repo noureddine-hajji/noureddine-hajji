@@ -390,7 +390,7 @@ def page_prog(c: Ctx) -> str:
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"
                                   "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "NEXT_SELF", "nextSteps",
                                   # audit 7 round 7: a shared list read with zones carries the folded zone legend
-                                  "zonePillHtml", "ZONE_AXIS", "zoneAxis", "ZONE_NOT_CHANCE", "zoneLegend", "SOLIDE_BADGES", "zoneAxisNote", "zonePublie", "zoneOffNote", "dblParts", "ligneForte", "DBL_SEUIL", "zoneRatePick", "tauxZone", "mentionWho", "zwNum", "zoneWhyData", "ZW_NO_ZONE", "zonePublieTxt", "ZONE_BAC_NOM", "zoneShareLine")]
+                                  "zonePillHtml", "ZONE_AXIS", "zoneAxis", "ZONE_NOT_CHANCE", "zoneLegend", "SOLIDE_BADGES", "zoneAxisNote", "zonePublie", "zoneOffNote", "dblParts", "ligneForte", "DBL_SEUIL", "zoneRatePick", "tauxZone", "mentionWho", "zwNum", "zoneWhyData", "ZW_NO_ZONE", "zonePublieTxt", "ZONE_BAC_NOM", "mentionShareOf", "cartePosition", "mentionShareTxt", "nbspPct", "zoneShareLine")]   # audit 8 pass 8: the card's range
     import jstext   # PR T3: the campaign-span helpers the page calls
     return HARNESS + jstext.years_defs(js) + "\n".join(parts) + block(js, BLOCK_START, BLOCK_END)
 
@@ -790,7 +790,7 @@ JS_MUTANTS += [
 TEXT_MUTANTS = [("cache", "calendar shared nowhere", '(r"/api/calendrier", PUBLIC,', '(r"/api/calendrier", NO_STORE,'),
                 ("css", "print keeps the menus", "  header, nav, .tabbar,", "  header,"),
                 ("css", "print in dark colours", "  :root:root:root { --bg: #ffffff;", "  :root:root:root { --bgx: #ffffff;"),
-                ("html", "menu link dropped", '  <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>\n  <a href="#/info/aide"', '  <a href="#/info/aide"')]
+                ("html", "menu link dropped", '  <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>\n  <a href="#/reorientation"', '  <a href="#/reorientation"')]
 
 
 def mutated(old: str, new: str):

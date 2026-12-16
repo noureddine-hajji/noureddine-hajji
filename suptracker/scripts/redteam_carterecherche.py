@@ -419,7 +419,10 @@ const base = process.argv[2];
   await p.route(/tile\.openstreetmap\.org/, (r) => r.abort());
   // a cold server takes longer than any fixed delay (nightly run): wait for the map and the first cards themselves
   await p.goto(base + "/#/carte"); await p.waitForSelector("#carte-osm", { timeout: 60000 });
-  await p.waitForFunction(() => document.querySelectorAll(".carte-results .carte-rc").length > 0, null, { timeout: 60000 }); await p.waitForTimeout(2000);
+  await p.waitForFunction(() => document.querySelectorAll(".carte-results .carte-rc").length > 0, null, { timeout: 60000 });
+  // audit 8 eighth pass: the layer now comes from the build (1 s on a cold server instead of 6 s), so the cards are drawn while the
+  // zones are still computed: wait for the first zoned card (never a fixed delay), then 2 s for the rest
+  await p.waitForFunction(() => document.querySelector(".carte-results .carte-rc.rc-z"), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(2000);
   o.layout = await p.evaluate(() => { const x = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().left : null; };
     const m = document.getElementById("carte-osm").getBoundingClientRect();
     const top = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().top : null; };

@@ -915,3 +915,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the chip. forte = a sure reading and not a small cohort (for a sécurité EXACTLY « sécurité solide »: the alert, its count and
   `securite_sure` unchanged); faible = the reading itself hesitates between two zones (`hesite`, set before the two-campaign and
   own-series rules); moyenne = every other uncertain or small-cohort zone. Red team `redteam_fiabilite.py` (FB1-FB5).
+- **Audit 8, eighth pass (owner, 2026-12-16: « Lancer J et V »; red team `redteam_audit8h.py` AH1-AH9).** The profile figure's source
+  says « fiche Parcoursup <year> » / « rapport du jury <year> » (`prSrcShort`); the official rate standing for a profile is never
+  « Pour votre profil »; the zone pill with a reliability = full name + chip. Owner's decisions: (1) `CARTE_NOT_CHANCE` stays in
+  every card (`.cnc-nc`) and the stylesheet shows it ONCE per list (amends 2026-12-13 option A's « under both » for the list); (2)
+  phone: `ZONE_MINI` (zone chip) on the access tile; (3) « Je me réoriente » in « Plus »; (4) the layer's finished answers are served
+  under the warehouse's own stamp (`precomp.stored`, `meta.build` `corps_stamp`), built as before otherwise. Speed: stats.js loaded
+  by `loadStatsJs` on #/stats only (never a shell tag); `/api/meta` preloaded; `fmt` / `fmt2` / `localIso` keep their Intl formatter
+  (ONE line each: red teams copy them alone); the phone's filter counts are drawn when « Filtrer » opens (`carteUI.panelDue`);
+  Mes vœux in one stage 2 query, Compléter's types memoised within ONE request (never across); `apiKept` keeps Mes vœux's three
+  slow answers in the tab only; Plan B asked beside the fiche (`planbAsk`, one slot). An IFSI's working-adults box shows without a
+  profile; a non-numeric `#/f/` is « Page introuvable » at once.

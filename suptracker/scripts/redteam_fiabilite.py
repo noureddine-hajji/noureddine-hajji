@@ -220,7 +220,7 @@ def mutants(c: Ctx):
     yield "FB2", "page ignores hesite", {"js": m(js, '  if (f.hesite) return "faible";\n', "")}
     yield "FB2", "page hesite after route", {"js": m(js, "hesite: hesite0 && FIAB_ZONES.includes(zone),", "hesite: uncertain && FIAB_ZONES.includes(zone),")}
     yield "FB3", "badge keeps incertaine", {"js": m(js, "const name = fiab ? zz.label : (uncertain && zz.unc) || zz.label;", "const name = (uncertain && zz.unc) || zz.label;")}
-    yield "FB3", "badge without chip", {"js": m(js, "${L ? \" large\" : \"\"}</span>${fiabChip(fiab)}`;", "${L ? \" large\" : \"\"}</span>`;")}
+    yield "FB3", "badge without chip", {"js": m(js, 'style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;', 'style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>`;')}
     yield "FB3", "card loses hesite", {"js": m(js, "small_cohort: f.small_cohort, hesite: f.hesite }, true)", "small_cohort: f.small_cohort }, true)")}
     yield "FB3", "map list dropped", {"carte": m(c.carte, '"hesitantes": sorted(hesitantes),', "")}
     yield "FB3", "Plan B view", {"planb": m(c.planb, '"hesite", "fiabilite",', "")}

@@ -344,7 +344,7 @@ def report_ok(con, cod: str, page: str) -> list[str]:
     if [g for g in got] != [w for _, w in order]:
         bad.append(f"rows differ: {got[:1]} vs {[w for _, w in order][:1]}")
     for b in masked - {r[0] for r in rows}:
-        if f"{BACS[b]} : chiffres non publiés" not in sec:
+        if f"{BACS[b]} : pas de ligne dans le rapport du jury" not in sec:
             bad.append(f"masked {b} not said")
     for tb in re.findall(r"<table[^>]*>.*?</table>", sec, flags=re.S):
         if 'class="stack"' not in tb or '<tr class="stack-head">' not in tb or "<caption" not in tb:
@@ -416,7 +416,7 @@ def pp4(c: Ctx):
         if "<script>alert" in page or page.count(H.escape(HOSTILE)) < 2:
             bad.append("hostile strings raw")
         sec = section(page, "<h2>Le rapport public du jury")
-        for w in ("Bac professionnel : chiffres non publiés", "commun à plusieurs formations d'un même concours", "Management (RH)",
+        for w in ("Bac professionnel : pas de ligne dans le rapport du jury", "commun à plusieurs formations d'un même concours", "Management (RH)",
                   "37,5 %", "40 candidats sur 100", "01/07/2025", "pas des chances d'admission"):
             if w not in sec:
                 bad.append(f"crafted: missing {w}")
@@ -480,7 +480,7 @@ KIT_MUT = [
     ("check list dropped", '<h3>Avant de partir</h3><ul class="kit-check">{check}</ul>', ""),
 ]
 SEO_MUT = [
-    ("rate from another column", 'esc(pct(x["taux"]))', 'esc(pct(x["en_position"]))'),
+    ("rate from another column", 'data-label="Taux d’accès">{esc(pct(x["taux"]))}', 'data-label="Taux d’accès">{esc(pct(x["en_position"]))}'),
     ("another session's report", 'rp["session"] == session and rp["recoupe"]', 'rp["recoupe"]'),
     ("unchecked report", 'rp["session"] == session and rp["recoupe"]', 'rp["session"] == session'),
     ("masked bacs silent", 'if b in (rp.get("masques") or []):', "if False:"),

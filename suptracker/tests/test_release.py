@@ -86,7 +86,7 @@ def test_every_feature_is_wired():
     js = (STATIC / "app.js").read_text()
     assert "${butCard(d.but)}" in js and "${masterCard(d.master)}" in js and "${passerellesCard(d.passerelles)}" in js and "${insertionCard(d.insertion)}" in js and "${previsionCard(d.prevision)}" in js and "${cereqCard(d.cereq, ownInsertion(d))}" in js and "${metiersCard(d.metiers)}" in js
     assert "loadPlanB(r.cod_aff_form)" in js and "${timingCard(r, d.history)}" in js and "${offerCard(r, d.apprentissage)}" in js and "${appelCard(d.appel)}" in js
-    assert 'if (a === "stats") return await viewStats(b)' in js
+    assert 'if (a === "stats") { const seq = routeSeq; await loadStatsJs(); if (seq !== routeSeq) return; return await viewStats(b); }' in js
     assert 'if (a === "voeux") return await viewVoeux()' in js and "${voeuButton(r.cod_aff_form, true)}" in js
     # R1: the jobs are one of the Explorer views (list, map, jobs), no longer a menu entry of their own
     assert 'href="#/voeux"' in (STATIC / "index.html").read_text() and 'carte: "#/carte", metiers: "#/metiers"' in js
@@ -97,7 +97,9 @@ def test_every_feature_is_wired():
     assert 'if (a === "interets") return await viewInterets();' in js and '<a class="door door-wide" href="#/interets">' in js   # « Je ne sais pas quoi faire »
     assert 'if (a === "projet") return await viewProjet(b || "")' in js and '<a href="#/projet">Préparer mes projets de formation motivés</a>' in js
     assert "${codesCard(d.codes)}" in js and "${emploi2030Card(d.emploi2030)}" in js and "${bmoCard(d.bmo)}" in js and "${iaCard(d.ia)}" in js and "${licenceMasterCard(d.licence_master)}" in js
-    assert '<script src="/static/stats.js"></script>' in (STATIC / "index.html").read_text()
+    # audit 8 pass 8 (speed): stats.js is loaded by the dashboard route only, never by the page shell
+    assert "/static/stats.js" not in (STATIC / "index.html").read_text()
+    assert "/static/stats.js${v ? `?v=${v}` : \"\"}" in js
 
 
 def test_page_versions_its_assets_and_is_not_cached(monkeypatch):
