@@ -138,7 +138,7 @@ def ah2(c: Ctx):
     if re.search(r"^\.cnc-nc\s*\{[^}]*(position:\s*absolute|clip:)", c.css, re.M):
         bad.append("first sentence hidden too")
     if "const ZONE_MINI = '<div class=\"sum-zone-mini small\" id=\"sum-zone-mini\" hidden>" not in c.js \
-            or '${narrow() ? ZONE_MINI : ""}' not in c.js or 'document.getElementById("sum-zone-mini")' not in body(c.js, "fillZoneTile"):
+            or '${narrow() ? ZONE_MINI : `<p class="sum-nc">${CARTE_NOT_CHANCE}</p>`}' not in c.js or 'document.getElementById("sum-zone-mini")' not in body(c.js, "fillZoneTile"):
         bad.append("phone zone chip")
     if '<a href="#/reorientation">Je me réoriente</a>' not in c.html:
         bad.append("Plus entry")
@@ -370,7 +370,7 @@ def mutants(c: Ctx):
     yield "AH2", "every sentence hidden", {"css": c.css + "\n.cnc-nc { position: absolute; clip: rect(0 0 0 0); }\n"}
     yield "AH2", "repeats removed for screen readers", {"css": m(c.css, '.carte-rc:has(.cnc-nc) ~ .carte-rc .cnc-nc { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }', ".carte-rc:has(.cnc-nc) ~ .carte-rc .cnc-nc { display: none; }")}
     yield "AH6", "stats view drawn after navigation", {"js": m(c.js, "await loadStatsJs(); if (seq !== routeSeq) return; return await viewStats(b);", "await loadStatsJs(); return await viewStats(b);")}
-    yield "AH2", "phone chip gone", {"js": m(js, '${narrow() ? ZONE_MINI : ""}', "")}
+    yield "AH2", "phone chip gone", {"js": m(js, '${narrow() ? ZONE_MINI : `<p class="sum-nc">', '${narrow() ? "" : `<p class="sum-nc">')}
     yield "AH2", "Plus entry gone", {"html": m(c.html, '<a href="#/reorientation">Je me réoriente</a>', "")}
     yield "AH3", "box only with profile", {"js": m(js, '(store.get("profile", null) ? "" : ifsiFpcCard(d.aides))', '""')}
     yield "AH3", "PTP line gone", {"js": m(js, '<p class="small">${esc(IFSI_PTP)} <a href="#/info/aide">« Se faire aider »</a>.</p>', "")}
