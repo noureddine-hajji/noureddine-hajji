@@ -1808,8 +1808,8 @@ l'incertitude : son effet réel n'est pas encore mesuré.</p>
         f"{fr(100 * lift[a]['moyenne'], 3)} % en {a}" for a in ans if lift[a]["moyenne"] is not None) + (
         f". Elle {'monte' if pj['controle_lift']['monte'] else 'ne monte pas'} chaque année, comme le suppose la courbe "
         "d'adoption.</li></ul>")
-    out += """<p>E2 est la part des tirages où l'emploi baisse de plus de 10 % entre 2030 et 2035. Ces parts ne sont ni une
-probabilité pour une personne, ni une chance d'emploi : elles ne disent rien du parcours d'un élève.</p>"""
+    out += """<p>E2 est la part des tirages où l'emploi baisse de plus de 10 % entre 2030 et 2035. Ces parts ne sont ni le
+risque d'une personne, ni une chance d'emploi : elles ne disent rien du parcours d'un élève.</p>"""
     lignes = []
     for c in sorted(fams, key=lambda k: (-fams[k]["E2"], k)):
         f = fams[c]

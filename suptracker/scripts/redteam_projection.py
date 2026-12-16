@@ -654,7 +654,7 @@ def pj9(c):
         return not bad, f"{bad}" if bad else "no numpy import (the block is read with --real)"
     html = M.projection_html()
     txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<table.*?</table>", " ", html, flags=re.S)))
-    for w in ("données déjà vues", "ne sont ni une probabilité"):
+    for w in ("données déjà vues", "ne sont ni le risque d'une personne"):
         if w not in txt:
             bad.append(f"missing « {w} »")
     if re.search(r"\bchances?\b", txt, re.I) and "ni une chance" not in txt:
