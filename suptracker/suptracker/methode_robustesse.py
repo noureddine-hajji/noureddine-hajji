@@ -1781,21 +1781,33 @@ VARIANTES_NOMS = {"reference_2000": "Référence (2 000 premiers tirages)", "t_m
 
 def projection_html(pj: dict | None = None) -> str:
     """Pre-registration v51: the 2035 projection of the job families and of the formations, method page only."""
-    pj = pj if pj is not None else PJ.stored()
+    if pj is None:
+        pj = PJ.stored_v54() or PJ.stored()
     if not pj:
         return ""
     fams, fo, ctrl = pj["familles"], pj["formations"], pj["controles"]
+    li = pj.get("liens_v54")
     noms = {c: v["famille"] for c, v in RBA.familles().items()}
     rep = pj.get("confiance_formations") or {}
     lift = pj["controle_lift"]["moyennes"]
     ans = sorted(lift)
-    out = f"""<h4>La projection 2035 (pré-enregistrements 51 à 53)</h4>
+    out = f"""<h4>La projection 2035 (pré-enregistrements 51 à {"54" if li else "53"})</h4>
 <p>La porte étant ouverte, la projection a été calculée sur {nb(pj["tirages"])} tirages (graine {pj["graine"]}).
 Elle n'est montrée que sur cette page : rien ne change pour les élèves.</p>
 <p>Un premier calcul donnait encore des candidats à des masters absents de la dernière session MonMaster. Il est gardé à part
 (SHA-256 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V51_FAUTIF)}</code>). Le calcul a été refait une fois
-(pré-enregistrements 52 et 53) : seuls le stock, la tension et les sortants des masters concernés pouvaient changer.</p>
-<p>Indice de confiance : <strong>{esc(pj["porte"]["confiance"])}</strong>, celui du pré-enregistrement 50. Il est
+(pré-enregistrements 52 et 53) : seuls le stock, la tension et les sortants des masters concernés pouvaient changer.</p>"""
+    if li:
+        st = li.get("statuts") or {}
+        sans = st.get("a_reprendre", 0) + st.get("sans_lien", 0) + st.get("aucune_cible", 0)
+        out += f"""<p>Le pré-enregistrement 54 ajoute les liens vérifiés par le propriétaire du site. {nb(li["nouvelles"])} formations
+qui n'avaient aucun lien en reçoivent un. Les formations déjà reliées gardent exactement leurs tirages.</p>
+<p>{nb(li["dn_made"])} DN MADE rangés avec les BPJEPS prennent leur vrai type. {nb(li["sans_sortie"])} années préparatoires et
+diplômes d'établissement n'ont plus de sortants : leurs élèves poursuivent leurs études.</p>
+<p>{nb(sans)} formations restent sans lien, à reprendre. Le calcul de la version 53 reste publié (SHA-256
+<code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION)}</code>) ; celui-ci le remplace comme référence.</p>
+"""
+    out += f"""<p>Indice de confiance : <strong>{esc(pj["porte"]["confiance"])}</strong>, celui du pré-enregistrement 50. Il est
 <strong>mesuré sur des données déjà vues</strong>. Formations : élevée {nb(rep.get("élevée", 0))} ; moyenne
 {nb(rep.get("moyenne", 0))} ; faible {nb(rep.get("faible", 0))}.</p>
 <p>Le centre de la projection suit la croissance publiée de « Les métiers en 2030 », entre ses scénarios. L'IA n'y ajoute que de

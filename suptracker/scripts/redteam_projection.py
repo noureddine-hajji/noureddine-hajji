@@ -594,6 +594,32 @@ def pj8(c):
         old = json.loads(G.PROJECTION_V51_FAUTIF.read_text())
         if all(old["familles"][k]["stock"] == fam["familles"][k]["stock"] for k in fam["familles"]):
             bad.append("v52 moved no stock")
+    # v54 6: the reference run with the owner's links, its digests, its pre-registration, and v53 moved only where v54 says
+    if G.PROJECTION_V54.exists():
+        for path, frozen in ((G.PROJECTION_V54, G.EMPREINTE_PROJECTION_V54),
+                             (G.PROJECTION_FORMATIONS_V54, G.EMPREINTE_PROJECTION_FORMATIONS_V54)):
+            if frozen is None or hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
+                bad.append(f"digest {path.name}")
+        f54 = json.loads(G.PROJECTION_V54.read_text())
+        o54 = json.loads(G.PROJECTION_FORMATIONS_V54.read_text())
+        s54 = hashlib.sha256((P.DOC.parent / "preenregistrement-v54.md").read_bytes()).hexdigest()
+        if f54["preenregistrement"] != s54 or o54["preenregistrement"] != s54 or f54["version"] != "rm54":
+            bad.append("v54 digest or version inside")
+        if not bad:
+            import duckdb
+            from suptracker import config
+            F = P.entrees(duckdb.connect(str(config.DB_PATH), read_only=True))["formations"]
+            nouv = {str(f["cle"]) for f in F if f.get("nouveau")}
+            ret = {str(f["cle"]) for f in F if f.get("retype")}
+            ec = P.ecarts_v54(fam, f54, nouv, ret) + P.ecarts_v54(fo, o54, nouv, ret, formations=True)
+            if ec:
+                bad.append(f"v54 moved outside its list: {ec[:3]}")
+            gained = {k for k, r in o54["formations"].items() if r["lie"] and not fo["formations"][k]["lie"]}
+            if gained != nouv or f54["liens_v54"]["nouvelles"] != len(nouv) or f54["formations"]["reliees"] != (
+                    sum(r["lie"] for r in o54["formations"].values())):
+                bad.append("v54 linked formations")
+            if any(f54["familles"][k]["E2"] != fam["familles"][k]["E2"] for k in fam["familles"]):
+                bad.append("v54 moved a family's E2")
     rows = fo["formations"]
     lie = [r for r in rows.values() if r["lie"]]
     res = fam["formations"]
@@ -663,9 +689,14 @@ def pj9(c):
         if len(s.split()) > 30 and not re.search(r"\d+ %.*\d+ %.*\d+ %", s):
             bad.append(f"long: {s[:60]}")
             break
-    fam = json.loads(c.P.PROJECTION.read_text())
+    from suptracker import robustesse_projection_gel as G
+    ref = G.PROJECTION_V54 if G.PROJECTION_V54.exists() else c.P.PROJECTION      # v54 6: the reference the page prints
+    fam = json.loads(ref.read_text())
     if f"{fam['formations']['reliees']:,}".replace(",", "\u202f") not in html:
         bad.append("linked count not read from the file")
+    if "liens_v54" in fam and (f"{fam['liens_v54']['nouvelles']:,}".replace(",", "\u202f") not in html
+                               or G.EMPREINTE_PROJECTION not in html):
+        bad.append("v54 counts or the v53 digest not printed")
     return not bad, f"{bad}" if bad else "block read from the files, wording and imports"
 
 

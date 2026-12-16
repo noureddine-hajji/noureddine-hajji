@@ -35,3 +35,14 @@ def stored(path: Path | None = None) -> dict | None:
     if hashlib.sha256(body).hexdigest() != EMPREINTE_PROJECTION:
         raise ValueError("projection 2035 : le fichier publié n'a pas l'empreinte gelée")
     return json.loads(body)
+
+
+def stored_v54(path: Path | None = None) -> dict | None:
+    """v54 6: the reference families file (the owner's validated links); None when absent or before its digest is frozen."""
+    p = path or PROJECTION_V54
+    if not p.exists() or EMPREINTE_PROJECTION_V54 is None:
+        return None
+    body = p.read_bytes()
+    if hashlib.sha256(body).hexdigest() != EMPREINTE_PROJECTION_V54:
+        raise ValueError("projection 2035 (version 54) : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)

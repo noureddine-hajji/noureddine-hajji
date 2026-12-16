@@ -8288,4 +8288,7 @@ The owner asked to freeze pre-registration v51 and compute the projection once, 
   « sans sortie ». A new link draws π̃ on its own stream (the structure key followed by 54), so every formation linked before draws
   exactly what it drew in v53. `scripts/projection_v54_calcul.py` redoes the projection once against the published v53 run
   (`ecarts_v54`); v53 stays published beside it. Red teams `redteam_liens.py` (LI1-LI6, 13 mutants) and PJ10 (40 mutants).
+  Run once (2026-12-16, 52 min): no difference outside v54's list; family employment, E2 and Sobol unchanged; the stock moved in 47
+  families (2035 median: W0Z −3.7 %, every other within 0.4 %); 967 formations remain without a link (507 to rework, 458 « Sans
+  lien », 2 whose codes reach no target). The method page prints v54 as the reference (`stored_v54`) and v53's digest.
 

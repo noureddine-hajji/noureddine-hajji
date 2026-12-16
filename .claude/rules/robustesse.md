@@ -544,5 +544,6 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   A NEW link draws π̃ from its own stream (`_gen_formation(..., v54=True)`, key + `V54_FLUX` 54): the formations linked before
   keep their exact v53 draws (a gamma of shape 0 draws nothing). `scripts/projection_v54_calcul.py` writes
   `demande-offre-projection*-v54.json` (digests in `robustesse_projection_gel`), v53 kept published. Red teams
-  `redteam_liens.py` (LI1-LI6) and PJ10.
+  `redteam_liens.py` (LI1-LI6) and PJ10. Measured (single run, 2026-12-16): nothing moved outside v54's list, 47 families' stock moved
+  (W0Z −3.7 % in 2035), employment / E2 / Sobol unchanged; the method page reads v54 first (`robustesse_projection_gel.stored_v54`).
 
