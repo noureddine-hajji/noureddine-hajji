@@ -8268,3 +8268,10 @@ The owner asked to freeze pre-registration v51 and compute the projection once, 
   `suptracker/robustesse_projection_gel.py`. The site never imports NumPy: the method page reads the files through that module.
 - Method page only (`projection_html`, after the gate): nothing a student reads changes. Red team
   `scripts/redteam_projection.py` (PJ1-PJ9, 27 mutants).
+- **Pre-registration v52 (Codex, PR #241).** A MonMaster code absent from the latest session kept its own last count in 2026
+  (the source's last session) and a projection after it, against v51's first writing precision; measured: 786 masters last seen
+  in 2024, 1,807 in 2025. Its last campaign is now its OWN (`avec_derniere`), 0 candidates from the year after. The v51 run is
+  kept apart (`demande-offre-projection*-v51-code-fautif.json`, digests in `robustesse_projection_gel`); the projection was redone
+  once by `scripts/projection_v52_calcul.py`, which writes nothing if a field moves outside `V52_CHAMPS_MOBILES` (stock, tension
+  and their sensitivities). Red team PJ1, PJ2, PJ4, PJ8 (30 mutants).
+

@@ -524,4 +524,7 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   law). Written by `scripts/projection_v51_calcul.py` (refuses an existing file); digests in `robustesse_projection_gel.py`, the ONLY
   reader the site imports (TR12: never NumPy). The per-formation file is in `.vercelignore`. Method page only (`projection_html`);
   E2 is never « une chance ». Red team `redteam_projection.py` (PJ1-PJ9, 27 mutants).
+  v52 (Codex, PR #241): a formation's last campaign is its OWN (MonMaster: its code's latest session, `avec_derniere`), 0 candidates
+  from the year after when the source published a later one; the v51 run kept apart (`*-v51-code-fautif.json`, out of the bundle);
+  the rerun (`scripts/projection_v52_calcul.py`) may move only `V52_CHAMPS_MOBILES`, else it writes nothing (`ecarts_v52`, PJ8).
 

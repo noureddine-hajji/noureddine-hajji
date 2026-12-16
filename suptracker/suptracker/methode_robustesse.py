@@ -1783,9 +1783,12 @@ def projection_html(pj: dict | None = None) -> str:
     rep = pj.get("confiance_formations") or {}
     lift = pj["controle_lift"]["moyennes"]
     ans = sorted(lift)
-    out = f"""<h4>La projection 2035 (pré-enregistrement 51)</h4>
-<p>La porte étant ouverte, la projection a été calculée une seule fois, sur {nb(pj["tirages"])} tirages (graine {pj["graine"]}).
+    out = f"""<h4>La projection 2035 (pré-enregistrements 51 et 52)</h4>
+<p>La porte étant ouverte, la projection a été calculée sur {nb(pj["tirages"])} tirages (graine {pj["graine"]}).
 Elle n'est montrée que sur cette page : rien ne change pour les élèves.</p>
+<p>Un premier calcul donnait encore des candidats à des masters absents de la dernière session MonMaster. Il est gardé à part
+(SHA-256 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V51_FAUTIF)}</code>). Le calcul a été refait une fois
+(pré-enregistrement 52) : seuls le stock et la tension pouvaient changer.</p>
 <p>Indice de confiance : <strong>{esc(pj["porte"]["confiance"])}</strong>, celui du pré-enregistrement 50. Il est
 <strong>mesuré sur des données déjà vues</strong>. Formations : élevée {nb(rep.get("élevée", 0))} ; moyenne
 {nb(rep.get("moyenne", 0))} ; faible {nb(rep.get("faible", 0))}.</p>

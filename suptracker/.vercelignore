@@ -25,6 +25,8 @@ requirements-pipeline.txt
 **/docs/robustesse/t1r-c-previsions-*.json
 # v51 8: one row per formation, not served (bundle headroom); the method page prints its digest
 **/docs/robustesse/demande-offre-projection-formations.json
+**/docs/robustesse/demande-offre-projection-v51-code-fautif.json
+**/docs/robustesse/demande-offre-projection-formations-v51-code-fautif.json
 **/docs/robustesse/liens-v52-a-valider.xlsx
 **/data/francetravail/
 README.md

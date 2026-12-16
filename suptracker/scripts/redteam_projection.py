@@ -75,6 +75,9 @@ def formations_crafted() -> list[dict]:
         {**base, "cle": "e", "C": {2022: 80, 2023: 90, 2024: 100, 2025: 110}, "C_dernier": 110, "K": 0.0, "pi": {"F3": 1.0}},
         {**base, "cle": "f", "tau": None, "C": {2022: 200, 2025: 300}, "C_dernier": 300, "pi": {"F1": 0.2, "F3": 0.8}},
         {**base, "cle": "g", "C": {2023: 40, 2025: 44}, "C_dernier": 44, "pi": {}},
+        # v52: a master absent from the latest MonMaster session (its own last session 2024): 0 from 2025
+        {**base, "cle": "h", "source": "monmaster", "fili": "master", "type": "master", "C": {2023: 20, 2024: 25},
+         "C_dernier": 25, "derniere": 2024, "pi": {"F2": 1.0}},
     ]
 
 
@@ -95,8 +98,10 @@ def last_src(F):
     return out
 
 
-def hand_lnC(f, last, m, rc, ups: dict, choc: float):
-    """Candidates by entry year 2019..2034, written from v29 and v51's precisions without the module."""
+def hand_lnC(f, src_last, m, rc, ups: dict, choc: float):
+    """Candidates by entry year 2019..2034, written from v29 and v51's precisions without the module; v52: the formation's
+    OWN last campaign, and 0 from the year after it when the source published a later one."""
+    last = f.get("derniere", src_last)
     c = {y: v for y, v in f["C"].items() if v and v > 0}
     if not c:
         return {y: 0.0 for y in YEARS}
@@ -117,6 +122,8 @@ def hand_lnC(f, last, m, rc, ups: dict, choc: float):
             out[y] = (1 - rc) * m + rc * out[y - 1] + ups.get(y, 0.0) + choc
         prev = out[y]
     del prev
+    if last < src_last:
+        zero_from = last + 1 if zero_from is None else min(zero_from, last + 1)
     C = {y: (0.0 if (zero_from is not None and y >= zero_from) else math.exp(v)) for y, v in out.items()}
     return C
 
@@ -135,15 +142,22 @@ def hand_G(f, C: dict):
 
 # ------------------------------------------------------------------------------------------------- checks
 
-@check("PJ1 frozen numbers: the module's constants are v51's, v51's digest registered")
+@check("PJ1 frozen numbers: the module's constants are v51's, v51 and v52 digests registered, the module follows v52")
 def pj1(c):
     P = c.P
     from suptracker import methode_robustesse as M
-    doc = P.DOC.read_text(encoding="utf-8")
+    v51 = P.DOC.parent / "preenregistrement-v51.md"
+    doc = v51.read_text(encoding="utf-8")
     reg = {v: d for v, _, f, d, *_ in M.PREENREGISTREMENT}
     bad = []
-    if reg.get("51") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+    if reg.get("51") != hashlib.sha256(v51.read_bytes()).hexdigest():
         bad.append("v51 digest")
+    if P.DOC.name != "preenregistrement-v52.md" or reg.get("52") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+        bad.append("v52 digest")
+    v52 = P.DOC.read_text(encoding="utf-8")
+    for champ in ("stock_2035_median", "variation_tension_2035_mediane", "niveau_tension", "variation_tension"):
+        if f"`{champ}`" not in v52:
+            bad.append(f"v52 does not name {champ}")
     for cond, name in ((P.N == 10_000 and "10 000 tirages" in doc, "draws"), (D.SEED == 2027 and "graine 2027" in doc, "seed"),
                        (P.N_SENS == 2000 and "2 000 premiers tirages" in doc, "sensitivities"),
                        (P.SOBOL_N == 2048 and "2 048 points" in doc, "Sobol points"),
@@ -196,7 +210,7 @@ def pj2(c):
                 if not math.isclose(Gm[d, i, j], G[j], rel_tol=1e-9, abs_tol=1e-9):
                     bad.append(f"G {f['cle']} {2024 + j}: {Gm[d, i, j]} vs {G[j]}")
                     break
-    exp_cl = {"a": -0.5, "b": 2.0, "c": -2.0, "d": 0.0, "e": 1.0, "f": 0.0, "g": 0.0}
+    exp_cl = {"a": -0.5, "b": 2.0, "c": -2.0, "d": 0.0, "e": 1.0, "f": 0.0, "g": 0.0, "h": 0.0}
     for i, f in enumerate(F):
         if not math.isclose(fp["cl"][i], exp_cl[f["cle"]]):
             bad.append(f"cl {f['cle']} {fp['cl'][i]}")
@@ -500,11 +514,32 @@ def pj7(c):
     return not bad, f"accepted: {bad}" if bad else "another tag, another file, another gate digest and a closed gate refused"
 
 
-@check("PJ8 the written files: digests, v51 inside, summary from the formations file, ordered centiles, E2, v50 split")
+@check("PJ8 the written files: digests, v52 inside, v51 run kept apart and differing only where v52 says, summary from the formations file, ordered centiles, E2, v50 split")
 def pj8(c):
     P = c.P
+    old = {"familles": {"A": {"stock": [1], "niveau_tension": [1], "variation_tension": [1], "E2": 0.1, "emploi": [5]}},
+           "sensibilites": {"s": {"familles": {"A": {"stock_2035_median": 1, "variation_tension_2035_mediane": 1, "E2": 0.1,
+                                                     "emploi_2035_median": 5}}, "formations": {"E2_centiles": [0]}}},
+           "version": "rm51", "preenregistrement": "x", "precisions": ["a"], "sobol": {"A": 1}}
+    new = json.loads(json.dumps(old))
+    for k in ("stock", "niveau_tension", "variation_tension"):
+        new["familles"]["A"][k] = [2]
+    for k in ("stock_2035_median", "variation_tension_2035_mediane"):
+        new["sensibilites"]["s"]["familles"]["A"][k] = 2
+    new.update(version="rm52", preenregistrement="y", precisions=["a", "b"])
+    if P.ecarts_v52(old, new):
+        return False, f"v52 rule refuses a named field: {P.ecarts_v52(old, new)}"
+    for path in (("familles", "A", "E2"), ("familles", "A", "emploi"), ("sobol", "A"),
+                 ("sensibilites", "s", "familles", "A", "E2"), ("sensibilites", "s", "familles", "A", "emploi_2035_median")):
+        n2 = json.loads(json.dumps(new))
+        d = n2
+        for k in path[:-1]:
+            d = d[k]
+        d[path[-1]] = 9
+        if ".".join(path) not in P.ecarts_v52(old, n2):
+            return False, f"v52 rule lets {'.'.join(path)} move"
     if not c.real:
-        return True, "crafted run: the files are read with --real"
+        return True, "crafted run: the v52 rule lets only its named fields move; the files are read with --real"
     if not P.PROJECTION.exists():
         return True, "not written yet"
     bad = []
@@ -516,7 +551,20 @@ def pj8(c):
     fo = json.loads(P.PROJECTION_FORMATIONS.read_text())
     sha = hashlib.sha256(P.DOC.read_bytes()).hexdigest()
     if fam["preenregistrement"] != sha or fo["preenregistrement"] != sha:
-        bad.append("v51 digest inside")
+        bad.append("v52 digest inside")
+    # v52 2: the v51 run kept apart with its digests, and the rerun differs from it only in the fields v52 names
+    for path, frozen in ((G.PROJECTION_V51_FAUTIF, G.EMPREINTE_PROJECTION_V51_FAUTIF),
+                         (G.PROJECTION_FORMATIONS_V51_FAUTIF, G.EMPREINTE_PROJECTION_FORMATIONS_V51_FAUTIF)):
+        if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
+            bad.append(f"v51 run kept apart: {path.name}")
+    if not bad:
+        ec = (P.ecarts_v52(json.loads(G.PROJECTION_V51_FAUTIF.read_text()), fam)
+              + P.ecarts_v52(json.loads(G.PROJECTION_FORMATIONS_V51_FAUTIF.read_text()), fo))
+        if ec:
+            bad.append(f"v52 moved outside its list: {ec[:3]}")
+        old = json.loads(G.PROJECTION_V51_FAUTIF.read_text())
+        if all(old["familles"][k]["stock"] == fam["familles"][k]["stock"] for k in fam["familles"]):
+            bad.append("v52 moved no stock")
     rows = fo["formations"]
     lie = [r for r in rows.values() if r["lie"]]
     res = fam["formations"]
@@ -624,6 +672,9 @@ MUTANTS = {
     "warehouse tag not checked": ('if ptr.get("tag") != ENTREPOT_TAG:', "if False:"),
     "closed gate accepted": ('if not (out.get("porte") or {}).get("franchie"):', "if False:"),
     "Sobol seed key 8 for A": ("SOBOL_CLES = (7, 8, 9)", "SOBOL_CLES = (8, 8, 9)"),
+    "v52: absent master keeps candidates": ("zfrom[i] = min(zfrom[i], years.index(lastc + 1))", "pass"),
+    "v52: own last campaign ignored": ('lastc = int(f["derniere"]) if f.get("derniere") is not None else src_last', "lastc = src_last"),
+    "v52: a moving field outside the list": ('("familles", "*", "stock"), ', '("familles", "*", "stock"), ("familles", "*", "E2"), '),
 }
 
 

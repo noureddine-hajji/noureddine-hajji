@@ -25,9 +25,9 @@ import numpy as np
 
 from . import robustesse_demande_offre as D
 
-VERSION = "rm51"
+VERSION = "rm52"
 ROOT = D.ROOT
-DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v51.md"
+DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v52.md"     # v52: the rerun follows v51 and v52
 from .robustesse_projection_gel import (EMPREINTE_PROJECTION, EMPREINTE_PROJECTION_FORMATIONS,  # noqa: E402,F401
                                         PROJECTION, PROJECTION_FORMATIONS, stored)
 TENSION_CONCOURS = ROOT / "docs" / "robustesse" / "tension-concours.json"
@@ -79,7 +79,36 @@ PRECISIONS = (
     "Une loi de ρ_C dont la probabilité d'être dans [0 ; 0,99] est sous 10⁻³ (les prépas : 7,8 × 10⁻⁷) est tirée par inversion "
     "de sa fonction de répartition : c'est la même loi, le tirage par rejet ne finirait pas.",
     "Un type de formation sans résidu υ publié tire υ avec un écart-type nul.",
+    "Version 52 : la dernière campagne d'une formation est la sienne (MonMaster : la dernière session de son code) ; absente de "
+    "la dernière campagne de sa source, elle a 0 candidat à partir de l'année qui suit.",
 )
+
+# v52 2: the only fields the rerun may change against the v51 run kept apart (paths with « * » for any key)
+V52_CHAMPS_MOBILES = (
+    ("familles", "*", "stock"), ("familles", "*", "niveau_tension"), ("familles", "*", "variation_tension"),
+    ("sensibilites", "*", "familles", "*", "stock_2035_median"),
+    ("sensibilites", "*", "familles", "*", "variation_tension_2035_mediane"),
+    ("preenregistrement",), ("version",), ("precisions",),
+)
+
+
+def ecarts_v52(ancien, nouveau, chemin: tuple = ()) -> list[str]:
+    """v52 2: every path where the rerun differs from the v51 run outside V52_CHAMPS_MOBILES (empty = allowed)."""
+    def mobile(c):
+        return any(len(m) == len(c) and all(a == "*" or a == b for a, b in zip(m, c)) for m in V52_CHAMPS_MOBILES)
+    if mobile(chemin):
+        return []
+    if isinstance(ancien, dict) and isinstance(nouveau, dict):
+        out = [".".join(chemin + (k,)) for k in sorted(set(ancien) ^ set(nouveau))]
+        for k in sorted(set(ancien) & set(nouveau)):
+            out += ecarts_v52(ancien[k], nouveau[k], chemin + (k,))
+        return out
+    if isinstance(ancien, list) and isinstance(nouveau, list) and len(ancien) == len(nouveau):
+        out = []
+        for i, (a, b) in enumerate(zip(ancien, nouveau)):
+            out += ecarts_v52(a, b, chemin + (str(i),))
+        return out
+    return [] if ancien == nouveau else [".".join(chemin) or "(racine)"]
 
 
 class Refus(RuntimeError):
@@ -151,6 +180,7 @@ def entrees(con) -> dict:
     fo = D.formations(con, fams, (S.detail() or {}).get("cellules") or {})
     F = fo["formations"]
     ups = D.residus_upsilon(F, D.rho_moyens({t: dict(v) for t, v in lois.items()}))
+    F = avec_derniere(con, F, fo["session"])
     return {
         "r": r, "fams": fams, "codes": codes, "L0": L0, "g10": g10, "poids": L0,
         "d": np.array([f["d"] for f in fams]), "P": D.postes_a_pourvoir(fams),
@@ -194,6 +224,24 @@ def _type(f: dict) -> str:
     return "master" if f["source"] == "monmaster" else f["fili"]
 
 
+def derniere_session_masters(con) -> dict:
+    """v52 1: each MonMaster code's OWN latest published session (a session published with 0 candidates counts)."""
+    return {f"mm:{ifc}": int(s) for ifc, s in con.execute(
+        "SELECT ifc, max(CAST(session AS INTEGER)) FROM core.monmaster WHERE ifc IS NOT NULL GROUP BY ifc").fetchall()}
+
+
+def avec_derniere(con, F: list[dict], session) -> list[dict]:
+    """v52 1: copies of the formations with `derniere`, their own latest campaign (Parcoursup: the latest campaign, every
+    formation read is in it; MonMaster: its code's latest session). Read by `prepare_formations`, never by version 39."""
+    mm = derniere_session_masters(con)
+    out = []
+    for f in F:
+        g = dict(f)
+        g["derniere"] = mm[f["cle"]] if f["source"] == "monmaster" else int(session)
+        out.append(g)
+    return out
+
+
 def prepare_formations(F: list[dict], codes: list[str], lois: dict, ups: dict, classes: dict | None = None) -> dict:
     """Arrays over the formations sorted by key (v51 4): observed ln C per entry year, start year, type index, G_sort
     parameters, the π support (family index, declared share) padded with -1 / 0, and the B class coded −2..+2 (v51 6)."""
@@ -231,7 +279,8 @@ def prepare_formations(F: list[dict], codes: list[str], lois: dict, ups: dict, c
         sd[i] = (ups.get(_type(f)) or {}).get("et", 0.0)
         c = {int(s): v for s, v in f["C"].items() if v and v > 0}
         m, s = D.m_k(c)
-        lastc = last_src.get(f["source"], max(c) if c else PREMIERE_ENTREE)
+        src_last = last_src.get(f["source"], max(c) if c else PREMIERE_ENTREE)
+        lastc = int(f["derniere"]) if f.get("derniere") is not None else src_last   # v52 1: its OWN latest campaign
         last[i] = lastc
         if m is None:
             zero[i] = True                                       # precision 1: no positive campaign
@@ -250,6 +299,8 @@ def prepare_formations(F: list[dict], codes: list[str], lois: dict, ups: dict, c
                 lnC[i, years.index(lastc)] = math.log(dc)
             else:
                 zfrom[i] = years.index(lastc)                    # precision 1: 0 at the last campaign and after
+            if lastc < src_last:                                 # v52 1: absent from the source's latest campaign
+                zfrom[i] = min(zfrom[i], years.index(lastc + 1))
         if f["tau"] is not None:
             sortie[i] = True
             tau[i] = int(f["tau"])
