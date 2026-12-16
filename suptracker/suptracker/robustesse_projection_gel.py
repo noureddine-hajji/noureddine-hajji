@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECTION = ROOT / "docs" / "robustesse" / "demande-offre-projection.json"
 # One row per formation, left out of the Vercel function (.vercelignore, v51 8: bundle headroom); the page prints its digest
 PROJECTION_FORMATIONS = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations.json"
-EMPREINTE_PROJECTION: str | None = None
-EMPREINTE_PROJECTION_FORMATIONS: str | None = None
+EMPREINTE_PROJECTION: str | None = "fb19de0bfefd2bcfbf9a91440156546fb39432a28d72c486f668cd0c41363e2b"
+EMPREINTE_PROJECTION_FORMATIONS: str | None = "f62fe7ff479bca255274a6fe67165810fece002654416da5b3181ecf92f90eb0"
 # v52 2: the single v51 run, kept apart (masters absent from the latest MonMaster session kept candidates), read by no page
 # as a result; the v52 rerun must equal it except in the fields v52 names
 PROJECTION_V51_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-projection-v51-code-fautif.json"
