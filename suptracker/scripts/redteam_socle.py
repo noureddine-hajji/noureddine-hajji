@@ -175,7 +175,8 @@ def sk1(c: Ctx):
         # in shadow too: a frozen file the method page prints, no route, no student page (redteam_demande_offre DO9)
         # observee.py (pre-registration v48, owner 2026-12-15) serves the « version observée » on the formation page: the ONE student-facing reader
         if p.name in ("robustesse_socle.py", "methode_robustesse.py", "build.py", "robustesse_echelle.py", "robustesse_echelle14.py",
-                      "robustesse_t4.py", "robustesse_v16.py", "robustesse_demande_offre.py", "observee.py"):
+                      "robustesse_t4.py", "robustesse_v16.py", "robustesse_demande_offre.py", "observee.py",
+                      "robustesse_projection.py"):     # v51/v52: run by its own script, the build never imports it
             continue
         t = p.read_text()
         if "robustesse_socle" in t or "r11_socle" in t or "r11_detail" in t:
