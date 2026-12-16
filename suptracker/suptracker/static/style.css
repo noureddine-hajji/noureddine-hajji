@@ -519,6 +519,10 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .cc-more > summary, .jobs-more > summary, .cs-lire > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
 /* audit 7 round 3: an uncertain zone is one badge, drawn with a dashed edge (its name says « incertaine ») */
 .zbadge.z-unc, .zone-pill.z-unc { border-style: dashed; }
+/* owner, 2026-12-16: the zone's reliability, beside its category (never a colour alone: the word says it) */
+.fiab { display: inline-block; font-size: .8rem; color: var(--muted); white-space: nowrap; margin-left: .15rem; }
+.fiab-forte { font-weight: 600; color: inherit; }
+.fiab-faible { font-style: italic; }
 .cc-more[open] > summary { margin-bottom: 4px; }
 .cfigs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
 .cf { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

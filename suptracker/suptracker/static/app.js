@@ -638,6 +638,7 @@ function lire(L, taux, band, g, bg) {
     uncertain = classifyZone(taux, u.cz, u.ciz[0], u.ciz[1]).zone !== zone;      // R5: the within-band hypothesis decides
     loU = u.ciz[0];
   }
+  const hesite0 = uncertain;   // journey.stage2: the reading itself hesitates (« fiabilité faible »)
   if ((L.une || L.route) && zone === "securite") uncertain = true;   // journey: two campaigns, and the student's own series row           // journey: a bac techno / pro sécurité needs two campaigns
   if (L.fragile && zone !== "non_ouvert") { zone = "indetermine"; uncertain = true; }
   const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]) && isLarge(zone, uncertain, taux, loU);   // both hypotheses, like « incertain »
@@ -645,7 +646,7 @@ function lire(L, taux, band, g, bg) {
   // audit 8 (second pass): with an average, the share printed beside the zone is the one the zone reads: the student's own bac
   // (series bounds) when they are published, each within-band hypothesis read the same way; else every bac
   const su = r.sp ? at(wu).sp : null;
-  return { ...r, w, wu, zone, uncertain, large,
+  return { ...r, w, wu, zone, uncertain, large, hesite: hesite0 && FIAB_ZONES.includes(zone),
     position: !n ? null : { normale: r.k / n, uniforme: (L.kt - (1 - wu) * L.kb) / n, bornes: [(L.kt - L.kb) / n, L.kt / n] },
     position_serie: r.sp && su ? { normale: r.sp.cdf_used, uniforme: su.cdf_used, n: r.sp.n } : null };
 }
@@ -665,7 +666,7 @@ function situeTaux(f, serie) {
 function relire(f, band, g) {
   if (!f || !f.lec || g === null) return f;
   const r = lire(f.lec, tauxZone(f), band, g, f.serie === "bg");
-  return { ...f, zone: r.zone, uncertain: r.uncertain, large: r.large, cdf: r.cdf, cdf_ci: [r.lo, r.hi], spos: r.sp, position: r.position,
+  return { ...f, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, fiabilite: fiabiliteOf({ ...f, ...r }), cdf: r.cdf, cdf_ci: [r.lo, r.hi], spos: r.sp, position: r.position,
     trend: Array.isArray(f.trend) ? f.trend.map((t) => (isNum(t.kt) ? { ...t, cdf: t.n ? (t.kt - (1 - r.w) * t.kb) / t.n : null } : t)) : f.trend,
     // calibration.attach(continuous): the share's ranges and the zone's stability were measured on the band's reading
     repere: f.repere ? { ...f.repere, cdf_hat: null, cdf_lo: null, cdf_hi: null, zone_confirmed: null, zone_n: null, continu: true } : f.repere };
@@ -674,7 +675,7 @@ function relire(f, band, g) {
 function relireVue(v, band, g) {
   if (!v || !v.lec || g === null) return v;
   const r = lire(v.lec, tauxZone(v), band, g, v.serie === "bg");
-  return { ...v, zone: r.zone, uncertain: r.uncertain, large: r.large, position: r.sp ? r.sp.cdf_used : r.cdf, bounds: r.sp ? r.sp.bounds : null,
+  return { ...v, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, fiabilite: fiabiliteOf({ ...v, ...r }), position: r.sp ? r.sp.cdf_used : r.cdf, bounds: r.sp ? r.sp.bounds : null,
     _pm: r.position_serie ? { ...r.position_serie, serie: true } : r.position && { ...r.position, n: v.lec.n } };
 }
 // the profile's reading: the band sent, the average kept (null = no average: the answer is used as it came)
@@ -809,15 +810,16 @@ function completerLocal(d, p, academie) {
 function carteZonesLocal(z, p) {
   const { band, g } = lectureOf(p);
   if (!z || g === null || !z.lectures) return z;
-  const zones = {}, larges = [], incertaines = [], bg = vxProfile(p).serie === "bg";
+  const zones = {}, larges = [], incertaines = [], hesitantes = [], bg = vxProfile(p).serie === "bg";
   for (const [cod, x] of Object.entries(z.lectures)) {
     const r = lire(x.lec, tauxZone(x), band, g, bg);
     zones[cod] = r.zone;
     if (r.large) larges.push(cod);
     if (r.uncertain) incertaines.push(cod);
+    if (r.hesite) hesitantes.push(cod);
   }
   // PR T4: fewer than 10 admits of the student's bac does not depend on the average: the server's list is kept
-  return { zones, larges: larges.sort(), incertaines: incertaines.sort(), petites: z.petites || [] };
+  return { zones, larges: larges.sort(), incertaines: incertaines.sort(), petites: z.petites || [], hesitantes: hesitantes.sort() };
 }
 const PB_ZONES = ["securite", "cible", "ambitieux"];
 const profileBar = {
@@ -1471,14 +1473,33 @@ const paidBadge = (x, sep = "") => (x && (x.paid === true || x.payant === true) 
 // `serie`: the bac the zone was read for when it is not the stored profile's (a shared list read for its joined profile: Codex)
 function zoneBadgeOf(f, court, serie) {
   const small = !!(f && f.small_cohort && READ_ZONES.includes(f.zone));    // a reading zone only, never « indéterminé »
-  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie)}${small ? smallCohortBadge(court) : ""}`;
+  // owner, 2026-12-16: the category, then its reliability (forte / moyenne / faible) beside it, never « incertaine » in the name
+  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))}${small ? smallCohortBadge(court) : ""}`;
+}
+// owner, 2026-12-16: the zone's reliability, apart from its category (journey.fiabilite): « forte » = the reading is sure and the
+// cohort not small (for a sécurité exactly « sécurité solide »), « faible » = the reading hesitates between two zones, « moyenne »
+// = every other uncertain or small-cohort zone
+const FIAB_ZONES = ["securite", "cible", "ambitieux", "hors_profil"];
+function fiabiliteOf(f) {
+  if (!f || !FIAB_ZONES.includes(f.zone)) return null;
+  if (f.hesite) return "faible";
+  return f.uncertain || f.small_cohort ? "moyenne" : "forte";
+}
+const FIAB_HELP = {
+  forte: "Fiabilité forte : la lecture est nette et assez d'admis de votre bac la soutiennent.",
+  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne, ou sur un chiffre qui n'est pas celui de votre propre série.",
+  faible: "Fiabilité faible : les chiffres hésitent entre deux zones.",
+};
+function fiabChip(lvl) {
+  return lvl ? ` <span class="fiab fiab-${lvl}" title="${esc(FIAB_HELP[lvl])}">fiabilité&nbsp;: ${lvl}</span>` : "";
 }
 // a zone badge (tables): outlined in the zone's token, its shape, its full name
-function zoneBadge(z, uncertain, large, serie) {
+function zoneBadge(z, uncertain, large, serie, fiab) {
   const zz = ZONES[z];
   if (!zz) return '<span class="badge">non situé</span>';
   const L = isLargeShown(z, uncertain, large), h = zoneHelp(L ? "securite_large" : z, serie || zoneSerie());
-  return `<span class="badge zbadge${uncertain ? " z-unc" : ""}" style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label)}${L ? " large" : ""}</span>`;
+  const name = fiab ? zz.label : (uncertain && zz.unc) || zz.label;
+  return `<span class="badge zbadge${uncertain ? " z-unc" : ""}" style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;
 }
 
 
@@ -1967,7 +1988,7 @@ const carteZone = (f) => (CARTE_ZONES.includes(f.zone) ? f.zone : "autre");
 const carteLabel = (z) => (z === "autre" ? CARTE_OTHER.label : ZONES[z].label);
 // R4: a map formation outside the three zones: its own reading when it has one (hors-profil...), else the "autre" badge (a ring)
 // audit 8 seventh pass: an uncertain hors-profil is named « Hors-profil incertain » on the card too, as on every other page
-const carteZoneBadge = (zone, fallback, uncertain) => (zone && ZONES[zone] ? zoneBadge(zone, !!uncertain)
+const carteZoneBadge = (zone, fallback, uncertain, fiab) => (zone && ZONES[zone] ? zoneBadge(zone, !!uncertain, false, undefined, fiab)
   : `<span class="badge zbadge" style="--zc:var(--zone-autre)">${zoneMark("autre")}${esc(fallback)}</span>`);
 const carteColor = (z) => (z === "autre" ? CARTE_OTHER.color : ZONES[z].color);
 // the zone of each formation is the one of "Mon parcours" (stage 2 rows), as is; none without a profile (red team C1)
@@ -2561,7 +2582,7 @@ function carteCard(f, ctx, pinned) {
     : `<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>`;
   const sel = f.select_form === "formation sélective" ? '<span class="badge sel">Sélective</span>' : f.select_form === "formation non sélective" ? '<span class="badge" title="Non sélective : le dossier ne peut pas faire refuser un candidat. Quand il y a plus de candidats que de places, la formation les classe et les appelle dans l\'ordre.">Non sélective</span>' : "";
   return `<div class="result rc carte-rc${zc ? " rc-z" : ""}${pinned ? " carte-pinned" : ""}"${zc ? ` style="--zc:${zc}"` : ""} role="listitem" data-pick="${esc(f.cod_aff_form)}" data-rdip="${esc(f.diplome || "")}" data-groupe="${esc(f.groupe || "")}"${carteUI.sel === f.cod_aff_form ? ' aria-current="true"' : ""}>
-    <div class="rc-badges">${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
+    <div class="rc-badges">${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
     <div class="rc-main">${title}
       <div class="rc-sub">${esc(f.formation)}${f.diplome === "Licence Accès Santé (L.AS)" && !/\bL\.?AS\b/i.test(String(f.formation || "")) ? " (L.AS)" : ""}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
@@ -2731,7 +2752,7 @@ async function viewCarte(dArg, mArg) {
   let lastCards = null;                           // the list the cards were last drawn from (drawCards)
   // the zones, read with the average the page keeps, land on the same rows when they come (navigation race checked)
   const applyZones = (zs) => {
-    const zone = {}, larges = new Set(), incertaines = new Set(), petites = new Set();
+    const zone = {}, larges = new Set(), incertaines = new Set(), petites = new Set(), hesitantes = new Set();
     zs.forEach((Zraw) => {
       if (!Zraw) return;
       const Z = carteZonesLocal(Zraw, VP);
@@ -2739,11 +2760,13 @@ async function viewCarte(dArg, mArg) {
       (Z.larges || []).forEach((c) => larges.add(c));
       (Z.incertaines || []).forEach((c) => incertaines.add(c));
       (Z.petites || []).forEach((c) => petites.add(c));
+      (Z.hesitantes || []).forEach((c) => hesitantes.add(c));
       Object.entries(Zraw.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });
     });
     rows.forEach((f) => {
       f.zone = ok ? (zone[f.cod_aff_form] || null) : null; f.large = ok && f.zone === "securite" && larges.has(f.cod_aff_form);
       f.uncertain = ok && !!f.zone && incertaines.has(f.cod_aff_form); f.small_cohort = ok && !!f.zone && petites.has(f.cod_aff_form);
+      f.hesite = ok && !!f.zone && hesitantes.has(f.cod_aff_form); f.fiabilite = ok ? fiabiliteOf(f) : null;
     });
     zonesReady = true;
     return zs.some(Boolean);
