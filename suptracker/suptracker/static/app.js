@@ -1491,7 +1491,7 @@ const FIAB_HELP = {
   faible: "Fiabilité faible : les chiffres hésitent entre deux zones.",
 };
 function fiabChip(lvl) {
-  return lvl ? ` <span class="fiab fiab-${lvl}" title="${esc(FIAB_HELP[lvl])}">fiabilité&nbsp;: ${lvl}</span>` : "";
+  return lvl ? ` <span class="zfiab zfiab-${lvl}" title="${esc(FIAB_HELP[lvl])}">fiabilité&nbsp;: ${lvl}</span>` : "";
 }
 // a zone badge (tables): outlined in the zone's token, its shape, its full name
 function zoneBadge(z, uncertain, large, serie, fiab) {
