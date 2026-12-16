@@ -9973,7 +9973,8 @@ function loadStatsJs() {
 }
 async function routeView(a, b, c) {
   {
-    if (a === "stats") { await loadStatsJs(); return await viewStats(b); }
+    // Codex (PR 243): a tap elsewhere while stats.js downloads must not draw the dashboard (or its token form) over that page
+    if (a === "stats") { const seq = routeSeq; await loadStatsJs(); if (seq !== routeSeq) return; return await viewStats(b); }
     if (a === "s") return await viewSearch(b || "", c || "");
     if (a === "recherche") return viewRecherche(b || "");
     // audit 8 eighth pass: a formation code is digits; anything else is « Page introuvable » at once, never an API call
