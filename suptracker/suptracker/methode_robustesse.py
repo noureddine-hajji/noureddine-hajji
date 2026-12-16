@@ -32,6 +32,7 @@ from . import robustesse_v8 as V8
 from . import robustesse_barriere as RBA
 from . import robustesse_demande_offre as DO
 from . import robustesse_concours as RCO
+from . import robustesse_projection_gel as PJ
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
@@ -436,7 +437,22 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "l'estimation d'une licence sur ses seuls sortants"),
                      ("50", "15 décembre 2026", "docs/robustesse/preenregistrement-v50.md",
                       "52a7852d6ddf84530869ccf89205e1e8cd0874ab1af9907ade4eb32ed2381925",
-                      "tout juger avec les données publiques d'aujourd'hui : une porte ouverte et un indice de confiance"))
+                      "tout juger avec les données publiques d'aujourd'hui : une porte ouverte et un indice de confiance"),
+                     ("51", "16 décembre 2026", "docs/robustesse/preenregistrement-v51.md",
+                      "9c5c59c2fb00f74ec7e41885a4ba9eed6a614d67c20879d1a0c866ba52d9e437",
+                      "la projection 2035 des familles de métiers et des formations, et les entrées du stock corrigées"),
+                     ("52", "16 décembre 2026", "docs/robustesse/preenregistrement-v52.md",
+                      "2e4198ae0aeddc71527cfe3f692e667104f6ad718c013b403b0d02956e86beb0",
+                      "les masters absents de la dernière session MonMaster : zéro candidat après leur dernière session"),
+                     ("53", "16 décembre 2026", "docs/robustesse/preenregistrement-v53.md",
+                      "3ba9eb96c53d83597bbacf35531568e02be05260a0ef466d1d6057ed552f0f6c",
+                      "la liste complétée des champs que la correction des masters peut changer"),
+                     ("54", "16 décembre 2026", "docs/robustesse/preenregistrement-v54.md",
+                      "b19049af495cd067ae687d1d3f2c94e811e03eabee28c49e8c9368609760ad8b",
+                      "les liens entre formations et métiers validés par le propriétaire, et la projection refaite une fois avec eux"),
+                     ("55", "16 décembre 2026", "docs/robustesse/preenregistrement-v55.md",
+                      "96d4a667540f139d31356d1c48a91a4942661003c6337b8ecfa97ab0e4c5d2bc",
+                      "le type de diplôme dans les résultats par formation (relecture de Codex), et la projection refaite une fois"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1684,7 +1700,7 @@ des admis de la dernière campagne. {nb(k["seules"])} ont une classe seule ; les
         out += t3_lecture_html(t46, "exploratoire")
     p50 = st.get("porte_v50")
     if p50:
-        return out + porte_v50_html(p50)
+        return out + porte_v50_html(p50) + projection_html()
     pt = c["porte"]
     if "classement" in pt:
         t3_txt = ("T3 confirmatoire réussi par le classement " + pt["classement"] if pt["classement"]
@@ -1753,6 +1769,137 @@ un choix du propriétaire, qui s'écarte du cahier des charges. Il fixe un indic
 de prévision T4 ne suffit pas. Le calcul reste sur ce qui est observé.</p>"""
     out += ("<p>Les données publiées plus tard (insertion 2025, emploi de la Dares, Céreq, LIFT) serviront de contrôles. "
             "Un contrôle raté abaisse la confiance d'un niveau.</p>")
+    return out
+
+
+GROUPES_NOMS = {"technologie": "technologie (IA)", "macro": "économie", "demographie": "démographie",
+                "comportement": "choix des candidats", "mesure": "mesure", "structure": "répartition entre métiers"}
+VARIANTES_NOMS = {"reference_2000": "Référence (2 000 premiers tirages)", "t_m_2026": "Adoption rapide de l'IA (milieu en 2026)",
+                  "concentration_2": "Répartition entre métiers plus incertaine (concentration 2)",
+                  "concentration_20": "Répartition entre métiers moins incertaine (concentration 20)",
+                  "sigma_0.1": "Effet de la classe sur les candidatures, σ = 0,1",
+                  "sigma_0.2": "Effet de la classe sur les candidatures, σ = 0,2",
+                  "sigma_0.3": "Effet de la classe sur les candidatures, σ = 0,3"}
+
+
+def projection_html(pj: dict | None = None, empreintes: tuple | None = None) -> str:
+    """Pre-registration v51: the 2035 projection of the job families and of the formations, method page only. The digests
+    printed are those of the files shown (v55 2, Codex): `PJ.affichee()` gives both."""
+    if pj is None:
+        pj, e_fam, e_form = PJ.affichee()
+    else:
+        e_fam, e_form = empreintes or (None, None)
+    if not pj:
+        return ""
+    v55 = pj.get("version") == "rm55"
+    fams, fo, ctrl = pj["familles"], pj["formations"], pj["controles"]
+    li = pj.get("liens_v54")
+    noms = {c: v["famille"] for c, v in RBA.familles().items()}
+    rep = pj.get("confiance_formations") or {}
+    lift = pj["controle_lift"]["moyennes"]
+    ans = sorted(lift)
+    out = f"""<h4>La projection 2035 (pré-enregistrements 51 à {"55" if v55 else "54" if li else "53"})</h4>
+<p>La porte étant ouverte, la projection a été calculée sur {nb(pj["tirages"])} tirages (graine {pj["graine"]}).
+Elle n'est montrée que sur cette page : rien ne change pour les élèves.</p>
+<p>Un premier calcul donnait encore des candidats à des masters absents de la dernière session MonMaster. Il est gardé à part
+(SHA-256 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V51_FAUTIF)}</code>). Le calcul a été refait une fois
+(pré-enregistrements 52 et 53) : seuls le stock, la tension et les sortants des masters concernés pouvaient changer.</p>"""
+    if li:
+        st = li.get("statuts") or {}
+        sans = st.get("a_reprendre", 0) + st.get("sans_lien", 0) + st.get("aucune_cible", 0)
+        out += f"""<p>Le pré-enregistrement 54 ajoute les liens vérifiés par le propriétaire du site. {nb(li["nouvelles"])} formations
+qui n'avaient aucun lien en reçoivent un. Les formations déjà reliées gardent exactement leurs tirages.</p>
+<p>{nb(li["dn_made"])} DN MADE rangés avec les BPJEPS prennent leur vrai type. {nb(li["sans_sortie"])} années préparatoires et
+diplômes d'établissement n'ont plus de sortants : leurs élèves poursuivent leurs études.</p>
+<p>{nb(sans)} formations restent sans lien, à reprendre. Le calcul de la version 53 reste publié (SHA-256
+<code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION)}</code>) ; celui-ci le remplace comme référence.</p>
+"""
+    if v55:
+        out += f"""<p>Le pré-enregistrement 55 corrige le type écrit pour chaque formation : c'est maintenant le type de diplôme
+(DCG, diplôme d'État paramédical, DN MADE…), et non plus la filière Parcoursup. Rien d'autre ne change. Le calcul de la
+version 54 reste publié (SHA-256 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V54)}</code>).</p>
+"""
+    out += f"""<p>Indice de confiance : <strong>{esc(pj["porte"]["confiance"])}</strong>, celui du pré-enregistrement 50. Il est
+<strong>mesuré sur des données déjà vues</strong>. Formations : élevée {nb(rep.get("élevée", 0))} ; moyenne
+{nb(rep.get("moyenne", 0))} ; faible {nb(rep.get("faible", 0))}.</p>
+<p>Le centre de la projection suit la croissance publiée de « Les métiers en 2030 », entre ses scénarios. L'IA n'y ajoute que de
+l'incertitude : son effet réel n'est pas encore mesuré.</p>
+<ul><li>Contrôles préalables refaits avec les valeurs de la version 39 : ils retrouvent exactement le résultat publié.</li>
+<li>Les mêmes contrôles avec l'emploi du pont de la version 47 : <strong>{"réussis" if ctrl["reussis"] else "ratés"}</strong>.</li>
+<li>Le stock de chaque famille reste stable (rayon spectral sous 1) dans {pct(pj["rayon_spectral"]["part_sous_1"])} des tirages
+({pct(pj["rayon_spectral"]["seuil"])} demandés).</li>
+<li>Part des offres d'emploi qui citent l'IA générative (LIFT) : """ + " ; ".join(
+        f"{fr(100 * lift[a]['moyenne'], 3)} % en {a}" for a in ans if lift[a]["moyenne"] is not None) + (
+        f". Elle {'monte' if pj['controle_lift']['monte'] else 'ne monte pas'} chaque année, comme le suppose la courbe "
+        "d'adoption.</li></ul>")
+    out += """<p>E2 est la part des tirages où l'emploi baisse de plus de 10 % entre 2030 et 2035. Ces parts ne sont ni le
+risque d'une personne, ni une chance d'emploi : elles ne disent rien du parcours d'un élève.</p>"""
+    lignes = []
+    for c in sorted(fams, key=lambda k: (-fams[k]["E2"], k)):
+        f = fams[c]
+        e5, _, e50, _, e95 = f["emploi"][-1]
+        t50 = f["niveau_tension"][-1][2]
+        g3 = ", ".join(GROUPES_NOMS.get(g, g) for g in (f["sobol"]["trois_groupes"] or [])) or "non défini"
+        lignes.append(f"<tr><td>{esc(noms.get(c, c))}</td><td>{nb(round(e50))} ({nb(round(e5))} à {nb(round(e95))})</td>"
+                      f"<td>{pct(f['E2'])}</td><td>{fr(t50, 2)}</td><td>{esc(g3)}</td></tr>")
+    out += ("<details class=\"more-card\"><summary>Les " + nb(len(fams)) + " familles de métiers en 2035</summary>"
+            "<div class=\"table-wrap\"><table><thead><tr><th>Famille</th><th>Emploi en 2035 : médiane (5 % à 95 % des tirages)"
+            "</th><th>E2</th><th>Tension en 2035 (médiane)</th><th>Ce qui pèse le plus</th></tr></thead><tbody>"
+            + "".join(lignes) + "</tbody></table></div></details>")
+    q = fo["variation_mediane_centiles"]
+    e2q = fo["E2_centiles"]
+    out += f"""<p>{nb(fo["reliees"])} formations sur {nb(fo["formations"])} sont reliées à des métiers. Leur perspective est la
+variation moyenne de l'emploi des métiers visés de 2030 à 2035, pondérée par la répartition des sortants entre familles.</p>
+<p>Pour la moitié des formations reliées, cette variation médiane est entre {fr(100 * q[1], 1)} % et {fr(100 * q[3], 1)} %.
+Pour 95 % d'entre elles, E2 est sous {pct(e2q[4])}.</p>
+<p>{nb(fo["dependantes"])} formations dépendent surtout de la méthode : leur résultat tient d'abord à la répartition de leurs
+sortants entre métiers.</p>"""
+    sp = fo.get("sortants_par_type") or {}
+    rows = "".join(
+        f"<tr><td>{esc(PJ_TYPES.get(t, t))}</td><td>{nb(v['n'])}</td><td>{nb(v['sans_lien'])}</td><td>"
+        f"{pct(sp[t]['part_sortants_sans_lien']) if t in sp and sp[t].get('part_sortants_sans_lien') is not None else '—'}</td></tr>"
+        for t, v in sorted(fo["par_type"].items()))
+    out += ("<details class=\"more-card\"><summary>Les formations sans lien vers des métiers, par type</summary>"
+            "<div class=\"table-wrap\"><table><thead><tr><th>Type</th><th>Formations</th><th>Sans lien</th>"
+            "<th>Part des sortants sans lien</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+            "<p>Une formation sans lien n'a pas de perspective. Un lien nouveau passera par un pré-enregistrement à part.</p></details>")
+    sens = pj["sensibilites"]
+    srows = "".join(
+        f"<tr><td>{esc(VARIANTES_NOMS.get(k, k))}</td>"
+        f"<td>{pct(sum(f['E2'] for f in v['familles'].values()) / max(1, len(v['familles'])))}</td>"
+        f"<td>{fr(100 * v['formations']['variation_mediane_centiles'][2], 1)} %</td>"
+        f"<td>{pct(v['formations']['E2_centiles'][4])}</td></tr>"
+        for k, v in sorted(sens.items(), key=lambda kv: list(VARIANTES_NOMS).index(kv[0]) if kv[0] in VARIANTES_NOMS else 99))
+    out += ("<details class=\"more-card\"><summary>Les sensibilités, à côté de la référence</summary>"
+            "<p>Chacune reprend les 2 000 premiers tirages et ne change qu'un paramètre. Aucune ne remplace la référence.</p>"
+            "<div class=\"table-wrap\"><table><thead><tr><th>Variante</th><th>E2 moyen des familles</th>"
+            "<th>Variation médiane des formations</th><th>E2 des formations (95e centile)</th></tr></thead><tbody>"
+            + srows + "</tbody></table></div>")
+    ref = sens.get("reference_2000", {}).get("familles", {})
+    sig = [k for k in sens if k.startswith("sigma_")]
+    if ref and sig:
+        ecart = max(abs(sens[k]["familles"][c]["stock_2035_median"] - ref[c]["stock_2035_median"]) / ref[c]["stock_2035_median"]
+                    for k in sig for c in ref if ref[c]["stock_2035_median"])
+        out += (f"<p>L'effet de la classe ne joue que sur les candidats, donc sur le stock et la tension, jamais sur l'emploi. Il "
+                f"déplace le stock médian de 2035 d'au plus {fr(100 * ecart, 2)} %.</p>")
+    out += "</details>"
+    so = pj["sobol"]
+    premiers: dict = {}
+    for f in fams.values():
+        g = (f["sobol"]["trois_groupes"] or [None])[0]
+        if g:
+            premiers[g] = premiers.get(g, 0) + 1
+    out += (f"<p>Indices de Sobol sur {nb(so['points'])} points ({nb(so['evaluations'])} évaluations). Le groupe qui pèse le plus "
+            "pour l'emploi d'une famille : " + " ; ".join(
+                f"{esc(GROUPES_NOMS.get(g, g))} pour {nb(n)} familles" for g, n in sorted(premiers.items(), key=lambda x: -x[1]))
+            + ".</p>")
+    out += """<p>Le classement de la version 2 et la variante de Shapley ne sont pas calculés ici. L'incertitude des tables de
+passage entre nomenclatures et l'erreur de sondage de l'emploi ne sont pas propagées. La dérive bornée et les indices de Sobol de
+E2 ne sont pas calculés non plus.</p>"""
+    if e_fam and e_form:
+        out += (f"<p>Fichier des familles : SHA-256 <code class=\"empreinte\">{esc(e_fam)}</code>. Fichier par "
+                f"formation, non servi par le site : SHA-256 <code class=\"empreinte\">{esc(e_form)}"
+                "</code>.</p>")
     return out
 
 
@@ -2370,6 +2517,12 @@ DO_TYPES = {"BTS": "BTS", "BUT": "BUT", "Licence": "Licence", "Licence_Las": "Li
             "CPGE": "Prépas (CPGE)", "Ecole d'Ingénieur": "Écoles d'ingénieurs", "Ecole de Commerce": "Écoles de commerce",
             "IFSI": "Instituts infirmiers (IFSI)", "EFTS": "Formations sociales (EFTS)", "Autre formation": "Autres formations",
             "master": "Masters (MonMaster)"}
+# v55 2: the classified diploma types of the projection's per-type table (the filière names above plus the classified ones)
+PJ_TYPES = {**DO_TYPES, "BPJEPS_CS": "BPJEPS et certificats de spécialisation", "DCG": "DCG",
+            "DE_paramedical": "Diplômes d'État paramédicaux", "DTS": "DTS", "FCIL": "FCIL",
+            "autre": "Autres diplômes", "autre_sans_duree": "Autres diplômes (durée lue sur la fiche : DN MADE…)",
+            "ecole": "Écoles (autres)", "licence professionnelle": "Licences professionnelles",
+            "orthophonie": "Orthophonie", "preparatoire": "Années préparatoires"}
 DO_SOURCES = {"type": "son propre calcul", "commune": "le calcul commun, écart-type doublé",
               "instrument faible": "aucun calcul utilisable : loi uniforme"}
 

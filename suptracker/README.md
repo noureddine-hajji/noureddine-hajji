@@ -8263,6 +8263,58 @@ future file, and that the gate towards version 2 stay open with a confidence ind
   adds « confirmé », a failed one lowers the overall index by one level.
 - Nothing changes for students before the owner sees a mockup. Red team `scripts/redteam_porte_v50.py` (PV1-PV5, 8 mutants).
 
+## Robustesse 2035: the 2035 projection (owner, 2026-12-16, pre-registration v51)
+
+The owner asked to freeze pre-registration v51 and compute the projection once, with the gate of v50 open.
+
+- **What is projected.** For each of the 81 job families and each year 2026-2035: employment, the stock of workers able to fill
+  it, the tension, and E2 (the share of draws where employment in 2035 is more than 10 % under 2030). For each formation linked to
+  jobs: its « perspective », the change in its jobs' employment between 2030 and 2035, as a 5-95 % range, and its E2.
+- **How.** `suptracker/robustesse_projection.py` (rm51): 10,000 joint draws (seed 2027, generators keyed by group, formations by
+  blocks of 500), the stock by v46's rule (half v39's flows, half the 2005-2015 trend) on v47's adopted bridge, the tension from
+  2026 on v40/v42's 2025 levels, the AI shock widening the range around the public Métiers 2030 centre (the T2 test has no result
+  yet). Four sensitivities on the first 2,000 draws (fast adoption, concentration 2 and 20, the class effect on candidates) and
+  first-order and total Sobol indices on six groups (2,048 points); a formation is « dépendante de la méthode » when the structure
+  group wins in at least 90 % of 200 bootstrap resamples.
+- **Checks before the run.** v39's values reproduce its published checks exactly; with v47's bridge the checks pass; spectral
+  radius under 1 in every draw; the LIFT series of offers mentioning AI rises (0.002 % in 2023 to 0.017 % in 2025).
+- **Measured.** 24,312 formations, 17,036 linked to jobs (the others by type on the page), 784 « dépendantes de la méthode ».
+  Families: employment 2025-2035 from −22.6 % (P0Z) to +29.2 % (B7Z); the « macro » group weighs most for all 81.
+- **Files, written once.** `scripts/projection_v51_calcul.py` writes `docs/robustesse/demande-offre-projection.json` and the
+  per-formation `demande-offre-projection-formations.json` (9.5 MB, out of the Vercel bundle), digests frozen in
+  `suptracker/robustesse_projection_gel.py`. The site never imports NumPy: the method page reads the files through that module.
+- Method page only (`projection_html`, after the gate): nothing a student reads changes. Red team
+  `scripts/redteam_projection.py` (PJ1-PJ9, 27 mutants).
+- **Pre-registration v52 (Codex, PR #241).** A MonMaster code absent from the latest session kept its own last count in 2026
+  (the source's last session) and a projection after it, against v51's first writing precision; measured: 786 masters last seen
+  in 2024, 1,807 in 2025. Its last campaign is now its OWN (`avec_derniere`), 0 candidates from the year after. The v51 run is
+  kept apart (`demande-offre-projection*-v51-code-fautif.json`, digests in `robustesse_projection_gel`); the projection was redone
+  once by `scripts/projection_v52_calcul.py`, which writes nothing if a field moves outside `V52_CHAMPS_MOBILES` (stock, tension
+  and their sensitivities). Red team PJ1, PJ2, PJ4, PJ8 (30 mutants).
+- **Pre-registration v53.** The v52 rerun stopped itself: 92,878 differences, all the per-formation leavers (`G_sort`) of the
+  masters absent from the latest session, a field v52 had not named; it wrote nothing. v53 names that field for those formations
+  only (`ecarts_v53`, `absents_derniere`) and keeps any stopped run apart. Rerun once by `scripts/projection_v53_calcul.py`
+  (2,593 formations absent from their source's last campaign): the stock moved in 37 families, employment, E2, Sobol and the 784
+  « dépendantes de la méthode » did not. Red team PJ1, PJ8 (32 mutants).
+- **Pre-registration v54: the owner's validated links (2026-12-16).** `robustesse_liens.py` reads the owner's table
+  (`data/sources/liens-v52-verifies.xlsx`) and the frozen formation-to-row table `docs/robustesse/liens-v52-proposes.csv` (5,482
+  formations), both by SHA-256: « Oui » keeps the proposed ROME codes, a correcting « Non » takes the right ones, only the target
+  families the codes reach are kept, each code then each kept FAP code weighs the same; every other row stays without a link,
+  counted. `robustesse_projection.applique_liens_v54` gives a π only to a formation that had none (4,515 newly linked, 17,036 ->
+  21,551), retypes 9 DN MADE « Animation » (with the BPJEPS until now) and makes 113 preparatory years and établissement diplomas
+  « sans sortie ». A new link draws π̃ on its own stream (the structure key followed by 54), so every formation linked before draws
+  exactly what it drew in v53. `scripts/projection_v54_calcul.py` redoes the projection once against the published v53 run
+  (`ecarts_v54`); v53 stays published beside it. Red teams `redteam_liens.py` (LI1-LI6, 13 mutants) and PJ10 (40 mutants).
+  Run once (2026-12-16, 52 min): no difference outside v54's list; family employment, E2 and Sobol unchanged; the stock moved in 47
+  families (2035 median: W0Z −3.7 %, every other within 0.4 %); 967 formations remain without a link (507 to rework, 458 « Sans
+  lien », 2 whose codes reach no target). The method page prints v54 as the reference (`stored_v54`) and v53's digest.
+- **Pre-registration v55 (Codex, PR #241).** The per-formation results and their per-type summary wrote the filière that picks
+  the ρ_C law, so DCG, paramedical diplomas, DN MADE and others sat under « Autre formation » (1,815 formations) and the page
+  could not join their leavers' share. v55 (frozen first) writes the classified diploma type (`type_nom` = `f["type"]`, the
+  leavers' summary's), ρ_C still by filière; the page prints the digests of the files it shows (`robustesse_projection_gel.affichee`).
+  `scripts/projection_v55_calcul.py` redid the projection once against the published v54 files (`ecarts_v55`: only `par_type`
+  and each row's `type` may move): 1,815 types changed, nothing else. v54 stays published. Red team PJ11 (43 mutants in all).
+
 ## Zone reliability: forte, moyenne, faible (owner, 2026-12-16)
 
 A zone keeps its category (sécurité, cible, ambitieux, hors-profil) and its reliability is said beside it:
