@@ -23,6 +23,20 @@ requirements-pipeline.txt
 **/docs/robustesse/t4-v16-previsions-*.json
 **/docs/robustesse/t4-v20-previsions-*.json
 **/docs/robustesse/t1r-c-previsions-*.json
+# v51 8: one row per formation, not served (bundle headroom); the method page prints its digest
+**/docs/robustesse/demande-offre-projection-formations.json
+**/docs/robustesse/demande-offre-projection-v51-code-fautif.json
+**/docs/robustesse/demande-offre-projection-formations-v51-code-fautif.json
+**/docs/robustesse/liens-v52-a-valider.xlsx
 **/data/francetravail/
 README.md
 **/docs/robustesse/observee-stabilite-code-fautif.json
+**/docs/robustesse/liens-v54-a-reprendre.xlsx
+**/docs/robustesse/demande-offre-projection-formations-v54.json
+**/docs/robustesse/demande-offre-projection-formations-v54-arrete.json
+**/docs/robustesse/demande-offre-projection-v54-arrete.json
+**/docs/robustesse/demande-offre-projection-v54-arrete-ecarts.json
+**/docs/robustesse/demande-offre-projection-formations-v55.json
+**/docs/robustesse/demande-offre-projection-formations-v55-arrete.json
+**/docs/robustesse/demande-offre-projection-v55-arrete.json
+**/docs/robustesse/demande-offre-projection-v55-arrete-ecarts.json

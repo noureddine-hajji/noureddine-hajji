@@ -1000,9 +1000,37 @@ def _tronquee(rng: np.random.Generator, moyenne, et, bas: float, haut: float, si
     raise RuntimeError("tirage par rejet : loi presque vide")
 
 
+RHO_C_INVERSION = 1e-3      # v51 precision: below this acceptance a ρ_C law is drawn by inversion (same law, rejection never ends)
+
+
+def _acceptation(m: float, s: float, bas: float, haut: float) -> float:
+    Q = lambda x: 0.5 * math.erfc(x / math.sqrt(2.0))                     # noqa: E731
+    return Q((bas - m) / s) - Q((haut - m) / s)
+
+
+def _tronquee_inverse(rng: np.random.Generator, m: float, s: float, bas: float, haut: float, n: int) -> np.ndarray:
+    """The SAME truncated normal drawn by inverting its distribution function, on the far tail's side (survival function
+    when the interval lies above the mean), so a law with almost no mass on [bas, haut] is drawn exactly."""
+    from statistics import NormalDist
+    nd = NormalDist()
+    a, b = (bas - m) / s, (haut - m) / s
+    Q = lambda x: 0.5 * math.erfc(x / math.sqrt(2.0))                     # noqa: E731
+    if a > 0:
+        u = rng.uniform(Q(b), Q(a), n)
+        z = np.array([-nd.inv_cdf(x) for x in u])
+    else:
+        P = lambda x: 0.5 * math.erfc(-x / math.sqrt(2.0))                # noqa: E731
+        u = rng.uniform(P(a), P(b), n)
+        z = np.array([nd.inv_cdf(x) for x in u])
+    return np.clip(m + s * z, bas, haut)
+
+
 def tire_rho_c(rng: np.random.Generator, loi: dict, n: int) -> np.ndarray:
     if loi["loi"] == "uniforme":
         return rng.uniform(*loi["bornes"], n)
+    m, s = float(loi["moyenne"]), float(loi["et"])
+    if _acceptation(m, s, *RHO_C_BORNES) < RHO_C_INVERSION:
+        return _tronquee_inverse(rng, m, s, *RHO_C_BORNES, n)
     return _tronquee(rng, loi["moyenne"], loi["et"], *RHO_C_BORNES, n)
 
 
@@ -1014,13 +1042,17 @@ def tire_h(rng: np.random.Generator, loi: dict, n: int) -> np.ndarray:
 
 
 def tire_familles(fams: list[dict], expo: dict, n: int, sigma_g_: float, et_eta_: float, lois_rho_c: dict,
-                  loi_h: dict, annees=ANNEES) -> dict:
+                  loi_h: dict, annees=ANNEES, gen=None, extra: dict | None = None) -> dict:
     """The family-level parameters of n draws, each group from its own generator, in a FIXED order (v29 4).
 
     technologie: λ_IA, ρ, D, t_m; macro: s_bc, s_cr, g's error, n, η; comportement: ρ_C per type (sorted types), h;
-    mesure: u. Démographie is empty (d as published)."""
+    mesure: u. Démographie is empty (d as published).
+    v51 4: `gen` replaces the generator of a group (Sobol's matrices A and B); `extra` = {"ten_P": (means, sds)} appends,
+    AFTER every existing draw of its group, ψ3 (comportement) and the four drawn 2025 tension levels (mesure): nothing drawn
+    before them changes, so the published prior checks stay as they are."""
     F, T = len(fams), len(annees)
-    tech, mac, comp, mes = _gen("technologie"), _gen("macro"), _gen("comportement"), _gen("mesure")
+    g_ = gen or _gen
+    tech, mac, comp, mes = g_("technologie"), g_("macro"), g_("comportement"), g_("mesure")
     out = {"lambda_ia": tech.normal(0.0, LAMBDA_ET, n), "rho": tech.uniform(0.0, 1.0, n),
            "D": tech.uniform(*ADOPTION_D, n), "t_m": tech.uniform(*ADOPTION_TM, n)}
     out["s_bc"] = mac.uniform(0.0, 1.0, n)
@@ -1032,8 +1064,13 @@ def tire_familles(fams: list[dict], expo: dict, n: int, sigma_g_: float, et_eta_
     types = sorted(lois_rho_c)
     out["rho_c"] = {t: tire_rho_c(comp, lois_rho_c[t], n) for t in types}
     out["h"] = tire_h(comp, loi_h, n)
+    if extra is not None:
+        out["psi3"] = _tronquee(comp, PSI["psi3"][0], PSI["psi3"][1], 0.0, np.inf, n)
     se = np.array([expo["se"][f["code"]] for f in fams])
     out["u"] = mes.normal(0.0, 1.0, (n, F)) * se[None, :]
+    if extra is not None:
+        mu, et = (np.asarray(x, dtype=float) for x in extra["ten_P"])
+        out["ten_P"] = mu[None, :] + mes.normal(0.0, 1.0, (n, len(mu))) * et[None, :]
     return out
 
 

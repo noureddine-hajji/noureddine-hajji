@@ -82,8 +82,13 @@ def vk1(c: Ctx):
         bad.append("the build imports the v16 chain (it must never estimate)")
     if "{t4_html()}\n{v16_html()}" not in c.src["mr"]:
         bad.append("the method page does not print the v16 chain right after T4")
+    # robustesse_projection (v51/v52) reads the v50 gate's classes through the v16 chain; it is run by its own script only and
+    # the build never imports it
+    if "robustesse_projection" in c.src["build"]:
+        bad.append("the build imports the 2035 projection (it must never estimate)")
     for p in sorted((ROOT / "suptracker").rglob("*.py")):
-        if p.name not in ("robustesse_v16.py", "methode_robustesse.py") and "robustesse_v16" in p.read_text():
+        if (p.name not in ("robustesse_v16.py", "methode_robustesse.py", "robustesse_projection.py")
+                and "robustesse_v16" in p.read_text()):
             bad.append(f"{p.name} reads the v16 chain")
     for p in (ROOT / "suptracker" / "static").glob("*.js"):
         if "v16" in p.read_text() and re.search(r"robustesse_v16|v16-classes|profils-v16", p.read_text()):
