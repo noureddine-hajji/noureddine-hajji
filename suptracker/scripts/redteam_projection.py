@@ -623,7 +623,7 @@ def pj8(c):
                     bad.append(f"digest {path.name}")
             f55 = json.loads(G.PROJECTION_V55.read_text())
             o55 = json.loads(G.PROJECTION_FORMATIONS_V55.read_text())
-            s55 = hashlib.sha256(P.DOC.read_bytes()).hexdigest()
+            s55 = hashlib.sha256((P.DOC.parent / "preenregistrement-v55.md").read_bytes()).hexdigest()
             if f55["preenregistrement"] != s55 or o55["preenregistrement"] != s55 or f55["version"] != "rm55":
                 bad.append("v55 digest or version inside")
             ec = P.ecarts_v55(f54, f55) + P.ecarts_v55(o54, o55, formations=True)
@@ -632,6 +632,32 @@ def pj8(c):
             sp = set(f55["formations"]["sortants_par_type"])
             if set(f55["formations"]["par_type"]) != sp or not set(r["type"] for r in o55["formations"].values()) <= sp:
                 bad.append("v55 types are not the leavers' diploma types")
+            # v56 6: the owner's reprises, its digests, and v55 moved only where v56 says
+            if G.PROJECTION_V56.exists():
+                for path, frozen in ((G.PROJECTION_V56, G.EMPREINTE_PROJECTION_V56),
+                                     (G.PROJECTION_FORMATIONS_V56, G.EMPREINTE_PROJECTION_FORMATIONS_V56)):
+                    if frozen is None or hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
+                        bad.append(f"digest {path.name}")
+                f56 = json.loads(G.PROJECTION_V56.read_text())
+                o56 = json.loads(G.PROJECTION_FORMATIONS_V56.read_text())
+                s56 = hashlib.sha256((P.DOC.parent / "preenregistrement-v56.md").read_bytes()).hexdigest()
+                if f56["preenregistrement"] != s56 or o56["preenregistrement"] != s56 or f56["version"] != "rm56":
+                    bad.append("v56 digest or version inside")
+                from suptracker import robustesse_liens as LI
+                rep = LI.reprises()
+                nouv56 = {k for k, v in rep.items() if v["statut"] == "relie" and o56["formations"][k]["lie"]}
+                ss56 = {k for k, v in rep.items() if v["statut"] == "sans_sortie"}
+                ec = P.ecarts_v56(f55, f56, nouv56, ss56) + P.ecarts_v56(o55, o56, nouv56, ss56, formations=True)
+                if ec:
+                    bad.append(f"v56 moved outside its list: {ec[:3]}")
+                gained = {k for k, r in o56["formations"].items() if r["lie"] and not o55["formations"][k]["lie"]}
+                if gained != nouv56 or len(gained) != f56["liens_v56"]["nouvelles"]:
+                    bad.append("v56 linked formations")
+                if any(o56["formations"][k]["G_sort"] is not None for k in ss56):
+                    bad.append("a « sans double compte » formation kept its leavers")
+                if any(f56["familles"][k]["E2"] != f55["familles"][k]["E2"]
+                       or f56["familles"][k]["emploi"] != f55["familles"][k]["emploi"] for k in f55["familles"]):
+                    bad.append("v56 moved a family's employment or E2")
         if not bad:
             import duckdb
             from suptracker import config

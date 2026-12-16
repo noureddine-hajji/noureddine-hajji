@@ -32,8 +32,8 @@ EMPREINTE_PROJECTION_FORMATIONS_V55: str | None = "15263938a15de398dd028615d6fff
 # v56 6: the v55 run redone once with the owner's reprised links; v55 stays published
 PROJECTION_V56 = ROOT / "docs" / "robustesse" / "demande-offre-projection-v56.json"
 PROJECTION_FORMATIONS_V56 = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations-v56.json"
-EMPREINTE_PROJECTION_V56: str | None = None
-EMPREINTE_PROJECTION_FORMATIONS_V56: str | None = None
+EMPREINTE_PROJECTION_V56: str | None = "655b01a16ff5dd685053932a99a4b29e63f15165d63abdade44124de94119a6a"
+EMPREINTE_PROJECTION_FORMATIONS_V56: str | None = "d66a23ec11f8cdad5c399ee4e264d965568e5cccea5baf98111ded42df0cecb4"
 
 
 def stored(path: Path | None = None) -> dict | None:
