@@ -76,7 +76,7 @@ Compte personnel de formation (CPF) d'un salarié du secteur privé
 Vérifié le 27 juin 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre)
 Possible augmentation de la participation forfaitaire obligatoire
 Le projet de loi de finances pour 2027 prévoit, selon votre situation et la formation choisie, une majoration de la participation forfaitaire obligatoire pour une demande d'utilisation du CPF en 2027, mais aussi pour une demande de formation validée à compter du 2 octobre 2026 .
-Dans l’attente de l'examen du projet de loi de finances par le Parlement, les informations présentées sur cette page restent valables.
+Dans l’attente de l'examen du projet de loi de finances par le Parlement puis de la publication d’un décret, les informations présentées sur cette page restent valables.
 Vous souhaitez suivre une formation pour évoluer professionnellement ? Sachez que toute personne dispose, dès son entrée sur le marché du travail et jusqu'à son départ à la retraite, d'un compte personnel de formation (CPF). Ce compte a remplacé le droit individuel à la formation (Dif). Le CPF est utilisable tout au long de votre vie active (y compris en période de chômage) pour suivre une formation certifiante : titleContent ou non certifiante (exemple : bilan de compétences). Nous vous présentons les règles à connaître.
 À noter
 Les informations présentées ici concernent le compte personnel de formation (CPF) pour le salarié du secteur privé. Les agents (titulaires et contractuels) de la fonction publique bénéficient aussi d'un droit au CPF, mais sous d'autres conditions .
@@ -561,29 +561,12 @@ cette
 réglementation
 Cette page ne correspond pas à ma
 situation
-Il manque des informations
-(préciser lesquelles)
+Il manque des
+informations
 Les informations ne sont pas
-claires (préciser
-lesquelles)
+claires
 Il y a une erreur dans la
-page (préciser
-laquelle)
-Avez-vous des suggestions pour améliorer la page ?
-Je suggère une modification à une rédactrice ou un rédacteur
-Service Public Saisie complémentaire requise – affichage automatique
-Les informations demandées sont obligatoires .
-Les réponses apportées par Service Public sont rédigées en français . Nous vous invitons également à nous écrire en français .
-Des exemples nous permettent d’améliorer les pages plus facilement : « Je n’ai pas compris la partie
-sur... » , « Je cherchais des informations plus précises/plus claires sur... » .
-Votre suggestion
-Ne mentionnez pas de données personnelles (nom, adresse, numéros de téléphone, numéro de sécurité sociale, numéro fiscal, lieu et date de naissance...) à l'exception, bien sûr, de votre adresse de messagerie. 1000 caractères restants
-Comment pouvons-nous vous répondre ?
-Votre adresse électronique
-Exemple : nom@exemple.com
-Protection des données personnelles
-Les informations recueillies à partir de ce formulaire sont traitées par la DILA pour répondre à
-votre demande. Pour connaitre et exercer vos droits, veuillez consulter la rubrique données personnelles et sécurité .
+page
 Envoyer vos remarques
 Opco :
 Opérateur de compétences

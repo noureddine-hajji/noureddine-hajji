@@ -227,6 +227,16 @@ def zf1(c: Ctx):
     return not bad and not vacuous, f"readings {dict(kinds)}; fiche rows never read {dict(left)}; problems {bad[:3]}"
 
 
+def une_of(serie: str, f: dict) -> bool:
+    """Audit 8 sixth pass (owner's decision 2), re-derived from the row's trend: a bac techno / pro sécurité needs the previous
+    campaign's route access >= 70 too."""
+    tr = [t for t in (f.get("trend") or []) if t]
+    if serie == "bg" or not tr:
+        return serie != "bg"
+    last = max(t["session"] for t in tr)
+    return not any(t["session"] == last - 1 and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70 for t in tr)
+
+
 @check("ZF2 the zone: classify_zone on that rate; fewer than 20 candidates of the route stay « indéterminé »")
 def zf2(c: Ctx):
     J = c.mod("journey")
@@ -244,6 +254,8 @@ def zf2(c: Ctx):
         L = f["lec"]
         rd = JR.zone_reading(serie, "ab", L["kt"], L["n"], [], 1.0, L["s"])
         want = JR.classify_zone(f["taux_zone"], rd["cdf_zone"], *rd["ci_zone"])
+        if want["zone"] == "securite" and une_of(serie, f):
+            want = {**want, "uncertain": True}
         if (f["zone"], f["uncertain"]) != (want["zone"], want["uncertain"]):
             bad.append((tk, dkey, serie, f["cod_aff_form"], f["zone"], want["zone"]))
         if publie(f):

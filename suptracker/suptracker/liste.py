@@ -84,4 +84,18 @@ def verifier(con, ids: list[str]) -> dict:
                     "concours": concours(r[1]) if r else None, "apprentissage": bool(r[2]) if r else False,
                     "voeu_multiple": groupes.get(cod)})
     # audit PR 7: the sub-wishes of one vœu multiple the fiches name count once (multiples.py)
-    return {"session": latest, "carte_session": carte, "voeux": out, "n_voeux": MU.compte(out)}
+    return {"session": latest, "carte_session": carte, "voeux": out, "n_voeux": MU.compte(out), "carte_suivante": carte_suivante(carte)}
+
+
+def carte_suivante(carte: int | None) -> dict | None:
+    """Audit 8 sixth pass (M2): the opening of the NEXT campaign's map, from the official calendar (calendrier.py, a date only when
+    every version agrees), when the warehouse's map is older: past that day « figure dans la carte <carte> » proves nothing."""
+    from . import calendrier as CAL
+    try:
+        cal = CAL.calendar()
+    except Exception:                                   # no calendar read: nothing said, as before
+        return None
+    e = next((x for x in cal.get("evenements", []) if x.get("key") == "carte" and x.get("verifie") and x.get("debut")), None)
+    if not e or carte is None or int(carte) >= int(cal["campagne"]):
+        return None
+    return {"campagne": int(cal["campagne"]), "debut": e["debut"]}

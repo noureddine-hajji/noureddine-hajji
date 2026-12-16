@@ -1496,3 +1496,4 @@ table.dp-table .dp-lib { display: block; }
 }
 /* audit 8, third pass: a long word or link on the project page never widens a 320 px phone */
 .projet, .projet li, .projet a { overflow-wrap: anywhere; }
+.mt-tags .badge { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }

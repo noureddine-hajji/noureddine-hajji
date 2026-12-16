@@ -3,32 +3,32 @@
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12214",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12214",
-  "sha256": "38261df54befba540fc98316cd293c9142cafdd13bc8f45357da0e5b65dbc517",
-  "fetched": "2026-12-14T10:39:00+00:00",
+  "sha256": "51c8393ed104ab37a92b487589d941d93d5fffc48161045ca496231e2e800bbc",
+  "fetched": "2026-12-16T02:28:40+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F12214.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1010",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1010",
-  "sha256": "b91aaeaf50db43b561b1e1d9cdbab3a16d2a5a3d3cf5a2e4b48aa157c0550599",
-  "fetched": "2026-12-14T10:39:00+00:00",
+  "sha256": "dbd8c58b02b9576cedde230988e7115e3dd0141168989a44e0af9b675e7bb9bd",
+  "fetched": "2026-12-16T02:28:40+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F1010.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F34643",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F34643",
-  "sha256": "e1b0aa4df0ba268601c8bd47165f0f891da2789e1dd6ac90bf904677058458f8",
-  "fetched": "2026-12-14T10:39:00+00:00",
+  "sha256": "d7164894c97adc944e972140cda6db3a1185e6e0d434f7ba2793362205b35f8e",
+  "fetched": "2026-12-16T02:28:41+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F34643.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2865",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2865",
-  "sha256": "e5a861175d4a766194ebc6d9ef6c5b2a4a063666682a0633032a212a12938211",
-  "fetched": "2026-12-14T10:39:01+00:00",
+  "sha256": "8b597277381e457c7fcd1666869b6c153cc57e29c6b8e7958fdb99fe1caeb94b",
+  "fetched": "2026-12-16T02:28:41+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F2865.txt"
  },
  {
@@ -36,7 +36,7 @@
   "status": 200,
   "final_url": "https://www.etudiant.gouv.fr/fr/aide-au-merite-1291",
   "sha256": "c5d4f7f28448d9296e7cfddab42baf084f31bc5e41db92918459b63ba7bcbcc3",
-  "fetched": "2026-12-14T10:39:16+00:00",
+  "fetched": "2026-12-16T02:28:42+00:00",
   "file": "www.etudiant.gouv.fr_fr_aide-au-merite-1291.txt"
  },
  {
@@ -44,15 +44,15 @@
   "status": 200,
   "final_url": "https://www.etudiant.gouv.fr/fr/aide-la-mobilite-parcoursup-1447",
   "sha256": "a790422c3f3babf313551225bb686e7fc2c7c33e04b88ed884a14907f80005df",
-  "fetched": "2026-12-14T10:39:16+00:00",
+  "fetched": "2026-12-16T02:28:42+00:00",
   "file": "www.etudiant.gouv.fr_fr_aide-la-mobilite-parcoursup-1447.txt"
  },
  {
   "url": "https://cvec.etudiant.gouv.fr/",
   "status": 200,
   "final_url": "https://cvec.etudiant.gouv.fr/",
-  "sha256": "b38a1bd44ac644ec6c5a7cf58fa93b1fe0ee995c447da91700feece091b97de0",
-  "fetched": "2026-12-14T10:39:17+00:00",
+  "sha256": "d647d2b027e9ae885827cbad7a44ad001f74e86ab95f5a95348c90570d733eda",
+  "fetched": "2026-12-16T02:28:44+00:00",
   "file": "cvec.etudiant.gouv.fr_.txt"
  },
  {
@@ -60,7 +60,7 @@
   "status": 200,
   "final_url": "https://www.etudiant.gouv.fr/fr/comment-beneficier-du-repas-crous-1-eu-3123",
   "sha256": "7d3f8cb2c095428dd7b2aea5dfd4985256345b562bfda5d6ae4cdd5dbbdef0ce",
-  "fetched": "2026-12-14T10:39:18+00:00",
+  "fetched": "2026-12-16T02:28:44+00:00",
   "file": "www.etudiant.gouv.fr_fr_comment-beneficier-du-repas-crous-1-eu-3123.txt"
  },
  {
@@ -68,39 +68,39 @@
   "status": 200,
   "final_url": "https://www.etudiant.gouv.fr/fr/aides-des-regions-et-des-outre-mer-2006",
   "sha256": "8908b5bab2b41de57a924e31606d926429448aa29214e82856e851cdea8a37f2",
-  "fetched": "2026-12-14T10:39:18+00:00",
+  "fetched": "2026-12-16T02:28:45+00:00",
   "file": "www.etudiant.gouv.fr_fr_aides-des-regions-et-des-outre-mer-2006.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1563",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1563",
-  "sha256": "696852d3cb598432733223698af7881e50d98ebf0960d48d7a23bc195270882b",
-  "fetched": "2026-12-14T10:39:18+00:00",
+  "sha256": "3a47c95d1adaa55e2b96622c499397812b296ebaa7d9d64fce84ce76d800cc53",
+  "fetched": "2026-12-16T02:28:45+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F1563.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10705",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10705",
-  "sha256": "0fdd6fa4bb9c4fc6ec1f0d604311cea7407e075a2799b835cc020ab5ab84cc60",
-  "fetched": "2026-12-14T10:39:18+00:00",
+  "sha256": "6975033fa671914b37ba43ac62cdec3033ea2f81858b0378476755b2140ad51e",
+  "fetched": "2026-12-16T02:28:46+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F10705.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F14018",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F14018",
-  "sha256": "8f202f4ee1bc28380f8a3256f480c83a0d3e11ab46483ac5b5d93c2c6fe37e90",
-  "fetched": "2026-12-14T10:39:19+00:00",
+  "sha256": "f3b80e6fac0121d02c4addac3de8627f3f9277ca8894d735a37505dcfa586f93",
+  "fetched": "2026-12-16T02:28:46+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F14018.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F32457",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F32457",
-  "sha256": "b62c8003a99c2f310b293a351cbdc51f34838dc7a8096076a7a61666116c6de8",
-  "fetched": "2026-12-14T10:39:19+00:00",
+  "sha256": "828c1991baa15d363b31901745d5170021578558d5344d78f065638fc350f4ea",
+  "fetched": "2026-12-16T02:28:47+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F32457.txt"
  },
  {
@@ -108,23 +108,23 @@
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/R60574",
   "sha256": "de4b423836b2cd262573a8ef6b7f90ec9ef550b8b82dbb050103c5780f1f333a",
-  "fetched": "2026-12-14T10:39:19+00:00",
+  "fetched": "2026-12-16T02:28:47+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_R60574.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12382",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12382",
-  "sha256": "18bbfc04699a53cc9808dc51edaff07248dadfcd99f2f07b0bac1711cafba961",
-  "fetched": "2026-12-14T10:39:19+00:00",
+  "sha256": "3c385db5d335d9a277d8e7cd1c521651dc7ba80a323d6ed441ed0e0de1a6be0b",
+  "fetched": "2026-12-16T02:28:47+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F12382.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F17556",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F17556",
-  "sha256": "dc63727f82b3b64f54ae4efaa8c6b5448c72cb822c7253b42aa17751ca42f92f",
-  "fetched": "2026-12-14T10:39:19+00:00",
+  "sha256": "beff37f316cdbc7114f886318f1821eecbe9b44e2f8c092de5d9ef1840341b1a",
+  "fetched": "2026-12-16T02:28:48+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F17556.txt"
  },
  {
@@ -132,7 +132,7 @@
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/N19806",
   "sha256": "f610bcd5634a241aa1ef2fcbb852b7f6e53024f0120aec62fc063b39e48607e9",
-  "fetched": "2026-12-14T10:39:19+00:00",
+  "fetched": "2026-12-16T02:28:48+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_N19806.txt"
  },
  {
@@ -140,23 +140,23 @@
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/N19805",
   "sha256": "915416195b826cc70920768f27879b7c1a264a381216ca5054ca100f6ab60100",
-  "fetched": "2026-12-14T10:39:19+00:00",
+  "fetched": "2026-12-16T02:28:48+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_N19805.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F3087",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F3087",
-  "sha256": "07895e2f5eca079607c5269a33da58d0f0c216fc09f2adf1f770963d9c327472",
-  "fetched": "2026-12-14T10:39:19+00:00",
+  "sha256": "ffceff92c22e75a3431af3334b5184e889ae6d98e4276df93b4942f879436199",
+  "fetched": "2026-12-16T02:28:49+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F3087.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2401",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2401",
-  "sha256": "bd64d18901f094ddcbcaed4e80d7cbd3f4a6dfb118608adcccec37e7c2d61ebf",
-  "fetched": "2026-12-14T10:39:20+00:00",
+  "sha256": "9c95d68bef8e768e436aa4ae28851e4bf2412c71376e703d5eaa62f6bfd83c6a",
+  "fetched": "2026-12-16T02:28:49+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F2401.txt"
  },
  {
@@ -164,15 +164,15 @@
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/N177",
   "sha256": "71456802c50840bf9e8003bdfa2f52aaff4ef85f07eb96d17131f3f0204257ff",
-  "fetched": "2026-12-14T10:39:20+00:00",
+  "fetched": "2026-12-16T02:28:49+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_N177.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F32846",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F32846",
-  "sha256": "369b7ec54277ed5d327dcc6784efdf99ad584ae848bcc3e12424a35291435195",
-  "fetched": "2026-12-14T10:39:20+00:00",
+  "sha256": "2a5fef8b20b86e476d51e1e6f1bed3fb5a8b1f8ea2a417e717c299046676b1fc",
+  "fetched": "2026-12-16T02:28:49+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F32846.txt"
  },
  {
@@ -180,7 +180,7 @@
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/N58",
   "sha256": "e3fb763dd579acf99a098306251ab5f03aebb64f56b2d94164b35be29a41e3c1",
-  "fetched": "2026-12-14T10:39:20+00:00",
+  "fetched": "2026-12-16T02:28:50+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_N58.txt"
  },
  {
@@ -188,15 +188,15 @@
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/R31528",
   "sha256": "02de894249f173a83bca2e3d6b7b1fe5540fd3057ad733c11485d9d518e5d9c8",
-  "fetched": "2026-12-14T10:39:20+00:00",
+  "fetched": "2026-12-16T02:28:50+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_R31528.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F760",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F760",
-  "sha256": "7792a6d61e88f018817acc6bd366326e0aefea919dd72b36a231f6fa0ee6fdbb",
-  "fetched": "2026-12-14T10:39:20+00:00",
+  "sha256": "7ea6bf5e37b46dd8b2b41035e9b3f456cab4a7b02e4dcb43321025140569066e",
+  "fetched": "2026-12-16T02:28:51+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F760.txt"
  },
  {
@@ -207,31 +207,31 @@
   "depot": "les-formations-en-soins-1652.html",
   "live_status": 403,
   "sha256": "175d3e42aa1a5dfa00e4918bf2c86b31647426493c71172536e16c9225f5b01a",
-  "fetched": "2026-12-14T10:39:21+00:00",
+  "fetched": "2026-12-16T02:28:52+00:00",
   "file": "www.parcoursup.gouv.fr_trouver-une-formation_zoom-sur-des-formations-en-sante-pass-las-et-ifsi_les-formations-en-soins-1652.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2918",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2918",
-  "sha256": "0b09519177bae5ee713fe5a96b994ccea0b806c17d5e0b6e722b130546b4490d",
-  "fetched": "2026-12-14T10:39:21+00:00",
+  "sha256": "7fb7f388aba3955f2139f80beaa0a4857ee574e7c5af53d3d76d499c8b086124",
+  "fetched": "2026-12-16T02:28:53+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F2918.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2861",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2861",
-  "sha256": "e31344a83aef7b19475f61d4d28fece8e98e90025e9e84da4546d1ff78323b6f",
-  "fetched": "2026-12-14T10:39:22+00:00",
+  "sha256": "cdac92d3c19f0e0954359e0750e36a3b0951f473736c90263e7b543e94d09878",
+  "fetched": "2026-12-16T02:28:53+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F2861.txt"
  },
  {
   "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31063",
   "status": 200,
   "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31063",
-  "sha256": "cf7898ce8d2e176f98c1b7a1068ca0575cb71293f5f30246abd9747bc99d80ec",
-  "fetched": "2026-12-14T10:39:22+00:00",
+  "sha256": "4392cbbe5efeabe0ad1a62afdd57fe119d06b639c16f035dc11cfaf806de3503",
+  "fetched": "2026-12-16T02:28:53+00:00",
   "file": "www.service-public.gouv.fr_particuliers_vosdroits_F31063.txt"
  }
 ]

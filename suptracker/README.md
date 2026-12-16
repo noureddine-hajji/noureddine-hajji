@@ -8130,6 +8130,26 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   condition until an official page we read says it. Not done: the grant's age condition (not in the pages `aides.py` reads),
   the speed and the specialty filter of « Où je me situe » for the BTS. Red team `redteam_audit8e.py` (AE1-AE9).
 
+  Sixth pass (83.7, owner « Ok » to lot H and its two decisions, 2026-12-15). Decision 1: the « aucune sécurité » alert (Mes vœux,
+  the one-page and shared lists) and « Compléter ma liste » quote the Parcoursup fiches' own sentence on reserved places for a bac
+  pro in BTS (« En BTS, un nombre de places est priorisé pour les bacheliers professionnels. ») and a bac techno in BUT (« … avec un
+  objectif de 50 % par établissement »), with the link to the fiche of one such vœu of the list, where the percentage is written
+  (`PLACES_PRIO`, read on live fiches 2608 and 7438). Decision 2: a bac techno / pro « sécurité » counts as solid only when the
+  previous campaign's access of the route also reached 70 % (`journey._prev_route_ok`, `lec.une`, the page's `lire` twin);
+  otherwise « Sécurité incertaine », and « Pourquoi cette zone ? » says why. Measured on the warehouse (generic series, every
+  type): STI2D-like bac techno 599 → 486 sure sécurités with mention AB (912 → 727 with B, 380 → 312 without mention); bac pro
+  287 → 253 with AB (553 → 470 with B, 14 → 14 without mention).
+  Lot H: the official rate as the profile's figure is named « Taux d'accès officiel » on L'essentiel and printed once; hors-profil
+  has an uncertain name; the small-cohort note sits under reading zones only; the one-page and shared lists say why a solid
+  sécurité is rare without a mention; « Avant de confirmer » says « à vérifier » once the next campaign's map is open (official
+  calendar, `liste.carte_suivante`); with no place typed the search puts the profile's académie before the share of typed words; a
+  stored place or stored words fit the map on a fresh page (an overseas search no longer opens empty); « Compléter ma liste » reads
+  a double licence under both disciplines its name gives (`voeux.double_parts`); the click to Parcoursup sends no formation code
+  and the privacy page names the click, the vote and the error count; adults get one factual line from published shares in Mes
+  vœux, the adult reading help on the search page and a pointer to the help page for « VAE », « CPF », « reconversion »; the step
+  counter says « sans objet » apart; the one-page caption says « candidats » outside terminale and prints the next step once;
+  focus returns to « Ajouter à mes vœux »; the job page's interest badges wrap at 320 px. Red team `redteam_audit8f.py` (AF1-AF9).
+
 ## The rates a fiche prints, read for 2027 (owner, 15 December 2026)
 
 Every Parcoursup fiche prints, under « Action mise en œuvre pour favoriser l'égalité d'accès dans l'enseignement supérieur »,

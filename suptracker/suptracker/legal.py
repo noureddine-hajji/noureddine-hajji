@@ -188,7 +188,8 @@ normalisées (e-mails, adresses web et nombres masqués), gardées {A.QUERY_RETE
 seule fois disparaît donc au bout de {A.QUERY_RETENTION_DAYS} jours), et n'apparaissent dans les statistiques que si elles ont été tapées au
 moins {A.K_ANON} fois, par des visiteurs différents ou des jours différents (un visiteur compte une fois par jour).</p>
 <p>Le site compte aussi quelques actions, sans jamais la formation concernée : un vœu ajouté à la liste, un plan B ouvert,
-un onglet de fiche ouvert. Quand vous lisez votre liste dans « Mes vœux », il compte une seule réponse, oui ou non : votre
+un onglet de fiche ouvert, un clic vers le site Parcoursup, un vote « Cette page vous a aidé ? » et le nombre d'erreurs du site
+dans votre navigateur. Quand vous lisez votre liste dans « Mes vœux », il compte une seule réponse, oui ou non : votre
 liste a-t-elle au moins un vœu de sécurité solide ? Ni la liste ni ses formations ne sont envoyées pour cela. Une réponse est
 comptée par visiteur et par jour, et le résultat n'est affiché que s'il y a au moins {A.K_ANON} réponses.</p>
 <p>Il mesure aussi la vitesse du site telle que vous la vivez. Votre navigateur mesure lui-même chaque chargement de page :

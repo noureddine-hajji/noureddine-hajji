@@ -535,7 +535,7 @@ def z4(c: Ctx):
     sb = top(js, "summaryBand")
     # owner, 2026-11-18: the profile's figure is the second half of ONE access cell beside the official rate
     if "const pr = profileRate(d, bacProfile());" not in sb or "${accesTile(r, d, prof, pr)}" not in sb \
-            or ': profileRateTile(pr, duo ? offLine : "", duo);' not in top(js, "accesTile"):
+            or ': profileRateTile(pr, duo && !(pr && pr.source === "officiel") ? offLine : "", duo);' not in top(js, "accesTile"):
         bad.append("the tile does not read the validated profile")
     lp = js[js.index("async function loadPlanB("):js.index("async function loadPlanB(") + 4000]
     if "fillZoneTile(null);" not in lp or "fillZoneTile(d.target);" not in lp:
@@ -663,8 +663,8 @@ MUTANTS = [
     ("report counts dropped", ' · ${fmt(pr.en_position)} candidat${Number(pr.en_position) > 1 ? "s" : ""} sur ${fmt(pr.confirmes)} classés assez haut pour recevoir une proposition`,', "`,", ("z3",)),
     ("not-cross-checked report hidden", '${pr.recoupe ? "" : ", pas encore recoupé"}', "", ("z3",)),
     ("few candidates not said", '${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}', "", ("z3",)),
-    ("profile figure out of the access cell", '    : profileRateTile(pr, duo ? offLine : "", duo);\n  const why', "    : \"\";\n  const why", ("z3", "z4")),
-    ("official rate dropped from the profile's bubble", '    : profileRateTile(pr, duo ? offLine : "", duo);', '    : profileRateTile(pr, "", duo);', ("z3",)),
+    ("profile figure out of the access cell", '    : profileRateTile(pr, duo && !(pr && pr.source === "officiel") ? offLine : "", duo);\n  const why', "    : \"\";\n  const why", ("z3", "z4")),
+    ("official rate dropped from the profile's bubble", '    : profileRateTile(pr, duo && !(pr && pr.source === "officiel") ? offLine : "", duo);', '    : profileRateTile(pr, "", duo);', ("z3",)),
     ("chance wording", 'semblables: (pr) => estimTag(`rapports de ${fmt(pr.n_rapports)} formations semblables`, false, true),',
      'semblables: (pr) => "vos chances d\'être admis",', ("z3", "z4")),
     ("raw profile read", "  const pr = profileRate(d, bacProfile());", "  const pr = profileRate(d, prof);", ("z4",)),
