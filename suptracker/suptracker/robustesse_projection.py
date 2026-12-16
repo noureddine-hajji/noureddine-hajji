@@ -28,10 +28,8 @@ from . import robustesse_demande_offre as D
 VERSION = "rm51"
 ROOT = D.ROOT
 DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v51.md"
-PROJECTION = ROOT / "docs" / "robustesse" / "demande-offre-projection.json"
-PROJECTION_FORMATIONS = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations.json"
-EMPREINTE_PROJECTION: str | None = None                # set in its own commit once the single run is written (v51 9)
-EMPREINTE_PROJECTION_FORMATIONS: str | None = None
+from .robustesse_projection_gel import (EMPREINTE_PROJECTION, EMPREINTE_PROJECTION_FORMATIONS,  # noqa: E402,F401
+                                        PROJECTION, PROJECTION_FORMATIONS, stored)
 TENSION_CONCOURS = ROOT / "docs" / "robustesse" / "tension-concours.json"
 LIFT_OFFRES = ROOT / "data" / "sources" / "epoque" / "offres_ia_share_2026-12-13.csv"
 
@@ -671,16 +669,3 @@ def calcule(con, sobol_n: int = SOBOL_N, n: int = N, n_sens: int = N_SENS, verif
 
 def doc_sha() -> str:
     return hashlib.sha256(DOC.read_bytes()).hexdigest()
-
-
-# ------------------------------------------------------------------------------------------------- readers for the site
-
-def stored(path: Path | None = None) -> dict | None:
-    """The published families file; None when absent; a file whose digest is not the frozen one raises."""
-    p = path or PROJECTION
-    if not p.exists():
-        return None
-    body = p.read_bytes()
-    if EMPREINTE_PROJECTION is None or hashlib.sha256(body).hexdigest() != EMPREINTE_PROJECTION:
-        raise ValueError("projection 2035 : le fichier publié n'a pas l'empreinte gelée")
-    return json.loads(body)

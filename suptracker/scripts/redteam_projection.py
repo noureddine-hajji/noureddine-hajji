@@ -508,7 +508,8 @@ def pj8(c):
     if not P.PROJECTION.exists():
         return True, "not written yet"
     bad = []
-    for path, frozen in ((P.PROJECTION, P.EMPREINTE_PROJECTION), (P.PROJECTION_FORMATIONS, P.EMPREINTE_PROJECTION_FORMATIONS)):
+    from suptracker import robustesse_projection_gel as G
+    for path, frozen in ((G.PROJECTION, G.EMPREINTE_PROJECTION), (G.PROJECTION_FORMATIONS, G.EMPREINTE_PROJECTION_FORMATIONS)):
         if frozen is None or hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
             bad.append(f"digest {path.name}")
     fam = json.loads(P.PROJECTION.read_text())
