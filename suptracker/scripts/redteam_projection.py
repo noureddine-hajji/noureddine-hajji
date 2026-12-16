@@ -718,9 +718,13 @@ def pj9(c):
         bad.append("the digests printed are not the shown files'")
     if pj.get("version") == "rm55":
         sp = pj["formations"]["sortants_par_type"]
-        if any(t in sp and sp[t].get("part_sortants_sans_lien") is not None and "<td>—</td></tr>" in html.split(
-                M.PJ_TYPES.get(t, t), 1)[-1][:400] for t in pj["formations"]["par_type"]):
-            bad.append("a type's share of leavers without a link is not joined")
+        lignes = dict(re.findall(r"<tr><td>([^<]+)</td><td>[^<]*</td><td>[^<]*</td><td>([^<]*)</td></tr>", html))
+        for t in pj["formations"]["par_type"]:
+            part = (sp.get(t) or {}).get("part_sortants_sans_lien")
+            lu = lignes.get(M.esc(M.PJ_TYPES.get(t, t)))
+            if lu is None or (part is not None and lu == "—"):
+                bad.append(f"type {t}: its share of leavers without a link is not joined")
+                break
     if f"{fam['formations']['reliees']:,}".replace(",", "\u202f") not in html:
         bad.append("linked count not read from the file")
     if "liens_v54" in fam and (f"{fam['liens_v54']['nouvelles']:,}".replace(",", "\u202f") not in html

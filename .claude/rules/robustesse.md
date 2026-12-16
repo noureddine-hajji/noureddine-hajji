@@ -546,4 +546,8 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   `demande-offre-projection*-v54.json` (digests in `robustesse_projection_gel`), v53 kept published. Red teams
   `redteam_liens.py` (LI1-LI6) and PJ10. Measured (single run, 2026-12-16): nothing moved outside v54's list, 47 families' stock moved
   (W0Z −3.7 % in 2035), employment / E2 / Sobol unchanged; the method page reads v54 first (`robustesse_projection_gel.stored_v54`).
+  v55 (Codex): the per-formation `type` and `par_type` are the classified diploma type (`type_nom` = `f["type"]`), never the
+  filière `_type` (which only picks ρ_C); the rerun `scripts/projection_v55_calcul.py` may move only those (`ecarts_v55`); the page
+  shows v55, else v54, else v53, with THAT version's digests (`affichee`). The owner's `liens-v54-reprises-final.xlsx` is registered,
+  not read: a later version fixes its rules.
 

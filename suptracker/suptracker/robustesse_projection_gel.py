@@ -27,8 +27,8 @@ EMPREINTE_PROJECTION_FORMATIONS_V54: str | None = "f7a6842bf91af2bf26f748173e6dd
 # v55 3: the v54 run redone once with the classified diploma type in the per-formation results (Codex); v54 stays published
 PROJECTION_V55 = ROOT / "docs" / "robustesse" / "demande-offre-projection-v55.json"
 PROJECTION_FORMATIONS_V55 = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations-v55.json"
-EMPREINTE_PROJECTION_V55: str | None = None
-EMPREINTE_PROJECTION_FORMATIONS_V55: str | None = None
+EMPREINTE_PROJECTION_V55: str | None = "1e8bb4c9b2d826f67f6769b840c79af8a3115175df4995740cdfb25b8765f209"
+EMPREINTE_PROJECTION_FORMATIONS_V55: str | None = "15263938a15de398dd028615d6fffcbad16ed2d051c0d41c2d135c247fd1bf30"
 
 
 def stored(path: Path | None = None) -> dict | None:

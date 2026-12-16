@@ -8308,6 +8308,12 @@ The owner asked to freeze pre-registration v51 and compute the projection once, 
   Run once (2026-12-16, 52 min): no difference outside v54's list; family employment, E2 and Sobol unchanged; the stock moved in 47
   families (2035 median: W0Z −3.7 %, every other within 0.4 %); 967 formations remain without a link (507 to rework, 458 « Sans
   lien », 2 whose codes reach no target). The method page prints v54 as the reference (`stored_v54`) and v53's digest.
+- **Pre-registration v55 (Codex, PR #241).** The per-formation results and their per-type summary wrote the filière that picks
+  the ρ_C law, so DCG, paramedical diplomas, DN MADE and others sat under « Autre formation » (1,815 formations) and the page
+  could not join their leavers' share. v55 (frozen first) writes the classified diploma type (`type_nom` = `f["type"]`, the
+  leavers' summary's), ρ_C still by filière; the page prints the digests of the files it shows (`robustesse_projection_gel.affichee`).
+  `scripts/projection_v55_calcul.py` redid the projection once against the published v54 files (`ecarts_v55`: only `par_type`
+  and each row's `type` may move): 1,815 types changed, nothing else. v54 stays published. Red team PJ11 (43 mutants in all).
 
 ## Zone reliability: forte, moyenne, faible (owner, 2026-12-16)
 
