@@ -8274,4 +8274,9 @@ The owner asked to freeze pre-registration v51 and compute the projection once, 
   kept apart (`demande-offre-projection*-v51-code-fautif.json`, digests in `robustesse_projection_gel`); the projection was redone
   once by `scripts/projection_v52_calcul.py`, which writes nothing if a field moves outside `V52_CHAMPS_MOBILES` (stock, tension
   and their sensitivities). Red team PJ1, PJ2, PJ4, PJ8 (30 mutants).
+- **Pre-registration v53.** The v52 rerun stopped itself: 92,878 differences, all the per-formation leavers (`G_sort`) of the
+  masters absent from the latest session, a field v52 had not named; it wrote nothing. v53 names that field for those formations
+  only (`ecarts_v53`, `absents_derniere`) and keeps any stopped run apart. Rerun once by `scripts/projection_v53_calcul.py`
+  (2,593 formations absent from their source's last campaign): the stock moved in 37 families, employment, E2, Sobol and the 784
+  « dépendantes de la méthode » did not. Red team PJ1, PJ8 (32 mutants).
 

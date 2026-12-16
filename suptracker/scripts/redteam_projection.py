@@ -519,7 +519,7 @@ def pj7(c):
     return not bad, f"accepted: {bad}" if bad else "another tag, another file, another gate digest and a closed gate refused"
 
 
-@check("PJ8 the written files: digests, v52 inside, v51 run kept apart and differing only where v52 says, summary from the formations file, ordered centiles, E2, v50 split")
+@check("PJ8 the written files: digests, v52 inside, v51 run kept apart and differing only where v52 and v53 say, summary from the formations file, ordered centiles, E2, v50 split")
 def pj8(c):
     P = c.P
     old = {"familles": {"A": {"stock": [1], "niveau_tension": [1], "variation_tension": [1], "E2": 0.1, "emploi": [5]}},
