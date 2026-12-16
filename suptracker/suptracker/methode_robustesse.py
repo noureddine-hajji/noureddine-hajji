@@ -1838,7 +1838,15 @@ sortants entre métiers.</p>"""
             "<p>Chacune reprend les 2 000 premiers tirages et ne change qu'un paramètre. Aucune ne remplace la référence.</p>"
             "<div class=\"table-wrap\"><table><thead><tr><th>Variante</th><th>E2 moyen des familles</th>"
             "<th>Variation médiane des formations</th><th>E2 des formations (95e centile)</th></tr></thead><tbody>"
-            + srows + "</tbody></table></div></details>")
+            + srows + "</tbody></table></div>")
+    ref = sens.get("reference_2000", {}).get("familles", {})
+    sig = [k for k in sens if k.startswith("sigma_")]
+    if ref and sig:
+        ecart = max(abs(sens[k]["familles"][c]["stock_2035_median"] - ref[c]["stock_2035_median"]) / ref[c]["stock_2035_median"]
+                    for k in sig for c in ref if ref[c]["stock_2035_median"])
+        out += (f"<p>L'effet de la classe ne joue que sur les candidats, donc sur le stock et la tension, jamais sur l'emploi. Il "
+                f"déplace le stock médian de 2035 d'au plus {fr(100 * ecart, 2)} %.</p>")
+    out += "</details>"
     so = pj["sobol"]
     premiers: dict = {}
     for f in fams.values():

@@ -516,3 +516,12 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   session 2025 (`SESSION_PROFILS_V19`), the session they were written with; the v50 profiles and the laws read today's latest. The
   projection is shown on the method page first; nothing changes for students before the owner sees a mockup. Red team
   `redteam_porte_v50.py` (PV1-PV5).
+- **The 2035 projection, pre-registration v51 (owner 2026-12-16: « Fige le 51 et calcule »).** `robustesse_projection.py` (rm51)
+  computes ONCE, gate of v50 open (`porte_v50`), warehouse pinned (`ENTREPOT_TAG`/`ENTREPOT_SHA`): families (employment, stock by
+  v46 on v47's bridge, tension from v40/v42's 2025 levels, E2) and formations (perspective 2030-2035, E2; unlinked counted by type),
+  10,000 draws seed 2027 keyed by group, 4 sensitivities, Sobol (6 groups, « dépendante de la méthode » >= 90 % of 200 resamples).
+  Writing precisions committed BEFORE the run are in `PRECISIONS` (a ρ_C law with acceptance < 1e-3 is drawn by inversion: the same
+  law). Written by `scripts/projection_v51_calcul.py` (refuses an existing file); digests in `robustesse_projection_gel.py`, the ONLY
+  reader the site imports (TR12: never NumPy). The per-formation file is in `.vercelignore`. Method page only (`projection_html`);
+  E2 is never « une chance ». Red team `redteam_projection.py` (PJ1-PJ9, 27 mutants).
+

@@ -576,7 +576,7 @@ def pj9(c):
     if not c.real or not c.P.PROJECTION.exists():
         return not bad, f"{bad}" if bad else "no numpy import (the block is read with --real)"
     html = M.projection_html()
-    txt = re.sub(r"<[^>]+>", " ", html)
+    txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<table.*?</table>", " ", html, flags=re.S)))
     for w in ("données déjà vues", "ne sont ni une probabilité"):
         if w not in txt:
             bad.append(f"missing « {w} »")
