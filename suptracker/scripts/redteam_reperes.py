@@ -598,7 +598,9 @@ def rc6(c: Ctx):
     bad = []
     for cs in ("light", "dark"):
         o = m[cs]
-        if len(o["tile"]) != 2 or not o["tile"][0].startswith("Privé") or not o["tile"][1].startswith("Fonction publique") or not o["tab"]:
+        # audit 8 seventh pass: the published under-30 private line may sit between the two sectors' lines
+        t = [x for x in o["tile"] if not x.startswith("Privé, moins de 30 ans")]
+        if len(t) != 2 or not t[0].startswith("Privé") or not t[1].startswith("Fonction publique") or not o["tab"] or len(o["tile"]) > 3:
             bad.append((cs, "tile", o["tile"], o["tab"]))
         # the calendar may lack verified dates in a crafted warehouse's data dir: then nothing shows, said by the page
         for k in ("home", "voeux"):
