@@ -239,7 +239,7 @@ def sx8(c: Ctx):
     if not (o[0] == 1 and o[2] == 1 and 0 < o[1] < 0.5 and o[3] == 0 and o[4] == 0 and o[5] == 0):
         bad.append(("fit", o))
     vc = top(c.js, "viewCarte")
-    m = re.search(r"\(kw \? \(kw\.mots\.get\(b\.cod_aff_form\).*?\n(\s*)\|\| \(kw \? kwFit\(b, typed\) - kwFit\(a, typed\) : 0\)\n\s*\|\| \(F\.autour \?", vc)
+    m = re.search(r"\(kw \? \(kw\.mots\.get\(b\.cod_aff_form\).*?\n(?:\s*\|\| \(myAcad \? \(b\.academie === myAcad\) - \(a\.academie === myAcad\) : 0\)\n)?(\s*)\|\| \(kw \? kwFit\(b, typed\) - kwFit\(a, typed\) : 0\)\n\s*\|\| \(F\.autour \?", vc)
     if not m:
         bad.append("the fit is not between the typed words and the distance")
     if "const typed = new Set(dpWords(F.q || \"\"));" not in vc:

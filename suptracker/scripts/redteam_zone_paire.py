@@ -152,6 +152,16 @@ def hostile_reports(J) -> list:
     return [] if got == {"1": (25.0, "paire", 2025)} else [("hostile reports", got)]
 
 
+def une_of(serie: str, f: dict) -> bool:
+    """Audit 8 sixth pass (owner's decision 2), re-derived from the row's trend: a bac techno / pro sécurité needs the previous
+    campaign's route access >= 70 too."""
+    tr = [t for t in (f.get("trend") or []) if t]
+    if serie == "bg" or not tr:
+        return serie != "bg"
+    last = max(t["session"] for t in tr)
+    return not any(t["session"] == last - 1 and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70 for t in tr)
+
+
 @check("ZP2 the zone: classify_zone on taux_zone (the official rate would give another zone on a counted share)")
 def zp2(c: Ctx):
     J = c.mod("journey")
@@ -162,6 +172,8 @@ def zp2(c: Ctx):
         L = f["lec"]
         rd = JR.zone_reading(serie, "ab", L["kt"], L["n"], [], 1.0, L["s"])
         want = JR.classify_zone(f["taux_zone"], rd["cdf_zone"], *rd["ci_zone"])
+        if want["zone"] == "securite" and une_of(serie, f):
+            want = {**want, "uncertain": True}
         off = JR.classify_zone(f["taux_acces_ens"], rd["cdf_zone"], *rd["ci_zone"])
         n += 1
         changed += off["zone"] != want["zone"]
