@@ -1193,14 +1193,21 @@ def carte_couche(request: Request, partie: str = Query("base", pattern="^(base|d
     warehouse: "base" (the list, the map, the filters) then "details" (the cards); base + details = the same formations and
     values as /api/carte/formations for every type of diploma (red team VT1)."""
     con = _con().cursor()
-    return _body(request, con, CA.couche(con, ADM.mark, partie))
+    # audit 8, eighth pass (owner's decision 4): the answers this warehouse's build stored, when they are its own (same stamp)
+    st = PC.stored(con, f"carte_couche_{partie}")
+    return _body(request, con, st if st is not None else CA.couche(con, ADM.mark, partie))
 
 
 def _body(request: Request, con, c: dict) -> Response:
     """An answer built and compressed once per warehouse ({"json", "gzip", "etag"}): a matching If-None-Match is a 304;
     sprint Vitesse: the brotli body stored at build for exactly these JSON bytes (precomp) goes to a browser that accepts
     it, with its own ETag; else gzip, else plain JSON. Every variant decodes to the same bytes."""
-    br = PC.lookup(con, c["json"]) if PC.accepts_br(request) else None
+    if not PC.accepts_br(request):
+        br = None
+    elif "br" in c:                                  # a body stored with its warehouse (decision 4): its own brotli, if any
+        br = c["br"]
+    else:
+        br = PC.lookup(con, c["json"])
     etag = c["etag"][:-1] + '-br"' if br is not None else c["etag"]
     if request.headers.get("if-none-match") in (etag, c["etag"]):
         return Response(status_code=304, headers={"ETag": etag, "Vary": "Accept-Encoding"})
@@ -1211,6 +1218,9 @@ def _body(request: Request, con, c: dict) -> Response:
     if "gzip" in (request.headers.get("accept-encoding") or "").lower():
         headers["Content-Encoding"] = "gzip"
         return Response(c["gzip"], media_type="application/json", headers=headers)
+    if c["json"] is None:                            # a stored body: the plain JSON is its gzip, decompressed (rare client)
+        import gzip as _gz
+        return Response(_gz.decompress(c["gzip"]), media_type="application/json", headers=headers)
     return Response(c["json"], media_type="application/json", headers=headers)
 
 

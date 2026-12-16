@@ -38,7 +38,10 @@ const typeName = (l) => String(TYPE_WORDS[l] || l || "").replace(/\bl (?=[aeiouy
 const acadDe = (a) => { const l = String(acadLabel(a) || ""); return /^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${esc(l)}` : `de ${esc(l)}`; };
 // the place an académie is in the search's place list (displayed words; unescaped, it fills an input's value); « Étranger » is no académie
 const acadLieu = (a) => { const l = String(acadLabel(a) || ""); return a === "Etranger" ? l : `Académie ${/^[AEIOUYÀÂÉÈÊÎÔ]/i.test(l) ? `d'${l}` : `de ${l}`}`; };
-const fmt = (v, d = 0) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
+// audit 8, eighth pass (speed): ONE Intl formatter per number of decimals, kept (toLocaleString with options built one per call:
+// 142 ms on the phone's search list); the same formatter and options, hence the same text
+// (self-contained: the red teams copy `fmt` alone into their programs)
+const fmt = ((nf) => (v, d = 0) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : (nf.get(d) || nf.set(d, new Intl.NumberFormat("fr-FR", { maximumFractionDigits: d })).get(d)).format(Number(v)))(new Map());
 const pct = (v) => (v === null || v === undefined) ? "—" : `${fmt(v, 1)} %`;
 const tip = (key) => {
   const t = META?.methodology?.[key];
@@ -370,6 +373,19 @@ async function api(path) {
     throw apiError(r, msg);
   }
   return r.json();
+}
+// audit 8, eighth pass (speed): Mes vœux's three slow answers (« Compléter ma liste », « Avant de confirmer », the list's open
+// days) are kept in this tab's memory under their EXACT address (list + profile): a return to Mes vœux redraws at once. Never
+// stored on disk or sent anywhere; a failed answer is forgotten (asked again next time); the 8 latest addresses are kept.
+const API_KEPT = new Map();
+function apiKept(path) {
+  if (!API_KEPT.has(path)) {
+    const p = api(path);
+    API_KEPT.set(path, p);
+    p.catch(() => { if (API_KEPT.get(path) === p) API_KEPT.delete(path); });
+    while (API_KEPT.size > 8) API_KEPT.delete(API_KEPT.keys().next().value);
+  }
+  return API_KEPT.get(path);
 }
 // sprint A2 « Tenir le pic »: the map's zones are computed by few requests at a time; a request that waited too long for its
 // turn is answered 503 « réessayez ». The page asks ONCE more after API_RETRY_MS, then gives up like any failed load.
@@ -2915,8 +2931,25 @@ async function viewCarte(dArg, mArg) {
   // the filter panel: Parcoursup's groups, each option with its count among the formations the OTHER filters keep
   // the filters, one dropdown per group (owner, 2026-11-15), each option with its count among the formations the OTHER filters
   // keep; one dropdown open at a time, kept open while its boxes are ticked
+  // audit 8, eighth pass (speed): the counts of the filters are computed only for a panel the student sees: on a phone, while
+  // « Filtrer » is folded, the panel is marked due (its active count still written on the fold) and drawn when it is opened
+  // (0.6 s of the phone's first list); a filter changed meanwhile leaves it due, never stale
+  const foldActive = () => {
+    const menDips = sel.d.map((d) => FAC.diplomes.find((x) => x.label === d)).filter((D) => D && D.mentions.length > 1);
+    const moved = (gr) => JSON.stringify(F[gr] || []) !== JSON.stringify(CARTE_DEFAULT[gr] || []);
+    return [sel.d.length, menDips.length && sel.d.some((d) => (sel.m[d] || []).length), (F.zones || []).length,
+      ...carteGroups().map(([gr]) => moved(gr))].filter(Boolean).length;
+  };
   function panel() {
     if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cfilters")) return;
+    const ddFold = document.getElementById("dd-fold");
+    if (narrow() && ddFold && !ddFold.open) {
+      const n = foldActive();
+      carteUI.panelDue = true;
+      document.getElementById("dd-fold-n").textContent = n ? `(${n} actif${n > 1 ? "s" : ""})` : "";
+      return;
+    }
+    carteUI.panelDue = false;
     const base = shown(), kw = carteUI.kw, bar = document.getElementById("cfilters");
     const facetOpts = Object.fromEntries(carteGroups().map(([gr, , opts]) => [gr, opts.map(([o]) => o)]));
     if (ok) facetOpts.zones = [...CARTE_ZONES, "autre"];
@@ -2954,8 +2987,7 @@ async function viewCarte(dArg, mArg) {
       ${noGrid ? `<p class="muted small">${fmt(noGrid)} formation${noGrid > 1 ? "s" : ""} sans grille publiée sur leur fiche ${noGrid > 1 ? "ne sont" : "n'est"} pas retenue${noGrid > 1 ? "s" : ""}.</p>` : ""}`, jn > 0) : "";
     const zones = ok ? dd("zones", "Votre zone", (F.zones || []).length, `${clear("zones")}${[...CARTE_ZONES, "autre"].map((z) => box2("zones", z, zoneLabel(z))).join("")}<p class="muted small">${esc(FI_HELP.zone)}</p>`) : "";
     // the count of active groups, said on the "Filtrer" fold that hides the dropdowns on a phone
-    const active = [sel.d.length, menDips.length && sel.d.some((d) => (sel.m[d] || []).length), (F.zones || []).length,
-      ...carteGroups().map(([gr]) => moved(gr))].filter(Boolean).length;
+    const active = foldActive();
     const changed = active > 0;
     document.getElementById("dd-fold-n").textContent = active ? `(${active} actif${active > 1 ? "s" : ""})` : "";
     bar.innerHTML = `${dips}${mens}${groups[0]}${zones}${groups.slice(1).join("")}${jury}${changed ? '<button type="button" class="linkish dd-reset" id="dd-reset">Réinitialiser les filtres</button>' : ""}
@@ -3153,7 +3185,10 @@ async function viewCarte(dArg, mArg) {
   const resetFilters = () => { for (const [gr] of carteGroups()) F[gr] = [...(CARTE_DEFAULT[gr] || [])]; F.zones = []; carteUI.open = null; carteUI.restored = [];
     store.set("carteFiltres2", F); sel.d = []; sel.m = {}; reselect(); };
   const form = document.getElementById("cs-form"), qEl = document.getElementById("cs-q"), lieuEl = document.getElementById("cs-lieu");
-  document.getElementById("dd-fold").addEventListener("toggle", (e) => { if (narrow()) carteUI.fold = e.target.open; });
+  document.getElementById("dd-fold").addEventListener("toggle", (e) => {
+    if (narrow()) carteUI.fold = e.target.open;
+    if (e.target.open && carteUI.panelDue) panel();
+  });
   const kmEl = document.getElementById("cs-km"), kmBox = form.querySelector(".cs-km");
   async function doSearch() {
     const q = qEl.value.trim().slice(0, 200), lt = lieuEl.value.trim(), L = carteLieu(lieux, lt);
@@ -3244,11 +3279,7 @@ async function viewCarte(dArg, mArg) {
     if (!R || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
     const robF = (F.robn || []).length > 0, fold = document.getElementById("dd-fold");
     if (!robF && ok && !zonesReady) { drawCards(); return; }
-    if (!robF && fold && !fold.open) {
-      drawCards();
-      fold.addEventListener("toggle", () => { if (fold.open) panel(); }, { once: true });
-      return;
-    }
+    if (!robF && fold && !fold.open) { drawCards(); carteUI.panelDue = true; return; }   // drawn when « Filtrer » is opened
     panel();
     if (robF) { carteUI.page = 0; draw(); } else drawCards();  // a filter applied late starts again on page 1, as save() (Codex)
   });
@@ -3256,7 +3287,7 @@ async function viewCarte(dArg, mArg) {
 // ---- lot 2 (Claude design guidelines): the summary comes before the detail; details live in tabs ----
 // summaryBand: four figures read at a glance (official access rate, the student's zone, admits, jobs); every tile opens its tab.
 // The zone tile is filled by the Plan B answer (same profile, same zone as « Mon parcours »); without a stored profile it asks for one.
-const fmt2 = (x) => Number(x).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt2 = ((nf) => (x) => nf.format(Number(x)))(new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 // who the admits are (owner, 2026-11-10): the PUBLISHED counts of nouveaux bacheliers and other admits (admis.py on the server);
 // the bar is drawn only when they add up to the published total; the label in lists comes from the server's fixed rule
 const AUTRES_LABEL = "Majorité d'admis hors nouveaux bacheliers";
@@ -4008,7 +4039,7 @@ async function loadJpoListe(ids, marker) {
   const box = $view.querySelector("#vx-jpo");
   let L;
   try {
-    L = await api(`/api/jpo/liste?${new URLSearchParams({ ids: ids.join(",") })}`);
+    L = await apiKept(`/api/jpo/liste?${new URLSearchParams({ ids: ids.join(",") })}`);
   } catch (e) {
     if ($view.dataset.rendered === marker && box && box.isConnected) box.remove();
     return;
@@ -4682,6 +4713,7 @@ async function viewFormation(cod, session, refresh) {
     document.title = "Fiche formation — SupCompass";               // the tab names the page while it loads (R8 rule)
   }
   const seq = routeSeq;                                               // audit 8 fourth pass: a tap on another page while the fiche
+  if (!refresh) loadPlanB(cod, { early: true });                      // audit 8, eighth pass: Plan B beside the fiche (speed)
   const d = await api(`/api/formation/${encodeURIComponent(cod)}${session ? `?session=${session}` : ""}`);
   if (seq !== routeSeq) return;                                       // loads drew that page, then the fiche over it (5 times in 7)
   if (d.doublettes && d.bacs) d.doublettes = { ...d.doublettes, acces: d.bacs };   // « Selon votre bac » prints the card's figure (PR 2)
@@ -4809,12 +4841,23 @@ async function viewFormation(cod, session, refresh) {
 const WHY = { zone: "zone plus favorable", acces: "nettement plus accessible" };
 let planbSeq = 0;
 const PB_PHONE = 2;
+// audit 8, eighth pass (speed): the formation page asks Plan B BESIDE its fiche (`early`: the same address, computed by the same
+// lines, the request only started); the card's own call then takes that answer (one slot, used once): the zone tile of
+// L'essentiel no longer waits for the fiche, then Plan B (about 0.8 s on a phone). Nothing else changes: the card, its checks and
+// its count are drawn as before, when the card is drawn
+let planbEarly = null;
+function planbAsk(path, early = false) {
+  if (early) { const p = api(path); p.catch(() => null); planbEarly = { path, p }; return p; }
+  if (planbEarly && planbEarly.path === path) { const { p } = planbEarly; planbEarly = null; return p; }
+  return api(path);
+}
 async function loadPlanB(cod, opts = {}) {
   const box = opts.box || document.getElementById("planb");
-  if (!box) return;
+  if (!box && !opts.early) return;
   const includePaid = !!opts.includePaid;
   const p = opts.profile || store.get("profile", null);
   if (isReo(p)) {                                                     // sprint 21: Plan B compares zones, none exists outside terminale
+    if (opts.early) return;
     box.innerHTML = `${opts.inline ? "" : '<div class="card"><h2>Plan B</h2>'}<p class="muted small">${REO_NO_ZONE} Le plan B compare des zones : il n'est pas proposé. Comparez plutôt l'accès estimé hors terminale des formations dans « <a href="#/reorientation">Je me réoriente</a> ».</p>${opts.inline ? "" : "</div>"}`;
     return;
   }
@@ -4827,6 +4870,7 @@ async function loadPlanB(cod, opts = {}) {
     && (MENTION_CODES.includes(p.mention) || pv.moyenne !== null)
     && (pv.serie !== "bg" || (typeof p.spe1 === "string" && typeof p.spe2 === "string" && !!p.spe1 && !!p.spe2 && p.spe1 !== p.spe2));
   if (!lisible) {
+    if (opts.early) return;
     box.innerHTML = opts.inline ? "" : `<div class="card" id="planb-sans-profil"><h2>Plan B : la même filière, plus accessible pour vous ${tip("planb")}</h2>
     <p class="small">Le plan B compare cette formation aux autres formations de la même filière pour <strong>votre</strong> bac et votre mention. Sans profil, il n'y a rien à comparer : aucun plan B n'est affiché.</p>
     <p class="toolbar"><a class="btnlink" href="#/profil">Créer mon profil</a></p></div>`;
@@ -4841,6 +4885,7 @@ async function loadPlanB(cod, opts = {}) {
   if (includePaid) qs.set("include_paid", "true");
   const pbProf = pv, local = lectureOf(pbProf).g !== null;
   if (local) qs.set("pool", "true");                                  // R6: the candidates, read here with the average kept
+  if (opts.early) { qs.set("cod", cod); planbAsk(`/api/planb?${qs}`, true); return; }
   // every request stamps its box: only the latest request made for a box still on the page may
   // fill it (a late answer for formation A, or for a superseded toggle, is dropped)
   const req = String(++planbSeq);
@@ -4848,7 +4893,7 @@ async function loadPlanB(cod, opts = {}) {
   if (opts.inline) box.innerHTML = `<p class="muted small">Recherche d'un plan B…</p>`;
   let d;
   qs.set("cod", cod);
-  try { d = await api(`/api/planb?${qs}`); if (local) d = planBLocal(d, pbProf, prof.academie || null); } catch (e) {
+  try { d = await planbAsk(`/api/planb?${qs}`); if (local) d = planBLocal(d, pbProf, prof.academie || null); } catch (e) {
     if (box.isConnected && box.dataset.req === req) {
       box.innerHTML = opts.inline ? `<p class="muted small">Plan B indisponible pour le moment.</p>` : "";
       if (!opts.inline && p) fillZoneTile(null);                      // no zone tile left on "…"
@@ -7109,7 +7154,7 @@ async function loadVerifier(ids, marker, opts) {
   const box = $view.querySelector("#vx-verifier");
   let f, cal;
   try {
-    [f, cal] = await Promise.all([api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`), calLoad().catch(() => null)]);
+    [f, cal] = await Promise.all([apiKept(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`), calLoad().catch(() => null)]);
   } catch (e) {
     if ($view.dataset.rendered === marker && box && box.isConnected) box.remove();
     return;
@@ -7150,7 +7195,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const local = lectureOf(prof).g !== null;                            // R6: the page read the list itself: every candidate, read here
   if (local) q.set("pool", "true");
   let d;
-  try { d = await api(`/api/voeux/completer?${q}`); if (local) d = completerLocal(d, prof, prof.academie || null); } catch (e) {
+  try { d = await apiKept(`/api/voeux/completer?${q}`); if (local) d = completerLocal(d, prof, prof.academie || null); } catch (e) {
     if (current()) box().innerHTML = `<p class="muted small">Suggestions indisponibles pour le moment.</p>`;
     return;
   }
@@ -8567,7 +8612,7 @@ async function viewVoeuxReo(ids, prof) {
 const pad2 = (n) => String(n).padStart(2, "0");
 // Parcoursup's dates are Paris dates: a student in Nouméa or Papeete must not read a deadline as past while it is still open (review)
 const localIso = (t = new Date()) => {
-  try { return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(t); }
+  try { return (localIso.f = localIso.f || new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" })).format(t); }
   catch (_) { return `${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`; }
 };
 // audit 5 (Dubois): « jeudi 1er avril », the French ordinal of the first of the month
