@@ -104,6 +104,7 @@
  "tests/test_probe.py": 0,
  "tests/test_profil.py": 7,
  "tests/test_profil_officiel.py": 42,
+ "tests/test_projection.py": 20,
  "tests/test_projet.py": 62,
  "tests/test_public.py": 50,
  "tests/test_rapports.py": 895,

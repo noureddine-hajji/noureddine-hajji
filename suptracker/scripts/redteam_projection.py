@@ -1,0 +1,675 @@
+"""Red team of pre-registration v51: the 2035 projection of the job families and of the formations.
+
+PJ1  the frozen numbers: the module's constants are v51's (draws, seed, sensitivities, Sobol, warehouse pin, P families), v51's
+     digest is the registered one.
+PJ2  candidates and leavers re-derived by hand on crafted formations: the AR path after the last campaign, a gap year, the years
+     before the first campaign, a last campaign at 0 (then 0), no positive campaign, MonMaster's later campaign, K = 0, no exit,
+     ψ3 σ cl added each projected year; the B class coded −2..+2, masters 0.
+PJ3  π̃: rows sum to 1 on the support π > 0 and 0 outside, mean ≈ π, an all-zero gamma row takes π.
+PJ4  one simulation re-derived independently: the generator keys (g, bloc, paquet), the family inflow deviation Σ π̃ ΔG from
+     2024, the outlook V[k] (NaN without a link), the G_sort centiles, the first draws equal whatever n (the sensitivities reuse
+     the reference's first 2,000), Σ(2031..2035).
+PJ5  the stock: N39 by hand, NT the 2014-2024 trend, Ñ the log mean, a non-positive N39 stops; the 2025 level with P0Z-P4Z drawn,
+     the tension change, the published centiles and E2.
+PJ6  Sobol: Saltelli first order and Jansen total on a function with known indices, « non défini » on a zero variance, the three
+     groups, the « dépendante de la méthode » rule, AB_g swaps only group g.
+PJ7  the refusals: another warehouse tag or file, a gate file with another digest, a closed gate.
+PJ8  (--real, files present) the written files: digests frozen, v51's digest inside, the summary re-derived from the formations
+     file, centiles ordered, E2 in [0, 1], the v50 confidence split, linked + unlinked = all.
+PJ9  the method page block: read from the files, « données déjà vues », E2 never a chance, no numpy import, sentences <= 30 words.
+Mutants: each seeded bug (a copy of the module's source with one change) must be caught.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import re
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from suptracker import robustesse_demande_offre as D   # noqa: E402
+from suptracker import robustesse_projection as P0     # noqa: E402
+
+CHECKS = []
+SRC = Path(P0.__file__).read_text(encoding="utf-8")
+
+
+def check(name):
+    def deco(f):
+        CHECKS.append((name, f))
+        return f
+    return deco
+
+
+class Ctx:
+    def __init__(self, real: bool, mod=P0):
+        self.real = real
+        self.P = mod
+
+
+# ------------------------------------------------------------------------------------------------- crafted data
+
+YEARS = list(range(2019, 2035))
+LOIS = {t: {"loi": "uniforme", "bornes": [0.0, 0.99]} for t in ("BTS", "Licence", "_defaut", "master")}
+
+
+def formations_crafted() -> list[dict]:
+    base = {"source": "parcoursup", "type": "BTS", "fili": "BTS", "tau": 2, "K": None, "p": 0.5, "q_dipl": 0.8,
+            "q_pours": 0.25, "q_pours_source": "nationale"}
+    return [
+        {**base, "cle": "a", "tau": 1, "C": {2022: 100, 2024: 120, 2025: 150}, "C_dernier": 150, "pi": {"F1": 0.7, "F2": 0.3}},
+        {**base, "cle": "b", "fili": "Licence", "type": "Licence", "tau": 3, "C": {2022: 50, 2023: 60, 2024: 70},
+         "C_dernier": 0, "K": 40.0, "pi": {"F2": 1.0}},
+        {**base, "cle": "c", "C": {}, "C_dernier": None, "pi": {"F1": 1.0}},
+        {**base, "cle": "d", "source": "monmaster", "fili": "master", "type": "master", "C": {2024: 30, 2025: 40, 2026: 50},
+         "C_dernier": 50, "pi": {"F1": 0.5, "F3": 0.5}},
+        {**base, "cle": "e", "C": {2022: 80, 2023: 90, 2024: 100, 2025: 110}, "C_dernier": 110, "K": 0.0, "pi": {"F3": 1.0}},
+        {**base, "cle": "f", "tau": None, "C": {2022: 200, 2025: 300}, "C_dernier": 300, "pi": {"F1": 0.2, "F3": 0.8}},
+        {**base, "cle": "g", "C": {2023: 40, 2025: 44}, "C_dernier": 44, "pi": {}},
+    ]
+
+
+CODES = ["F1", "F2", "F3"]
+UPS = {"BTS": {"et": 0.2}, "Licence": {"et": 0.1}, "master": {"et": 0.3}}
+CLASSES = {"a": "23", "b": "5", "c": "1", "d": "5", "e": "4", "f": "3"}
+
+
+def fp_crafted(P):
+    return P.prepare_formations(formations_crafted(), CODES, LOIS, UPS, CLASSES)
+
+
+def last_src(F):
+    out = {}
+    for f in F:
+        if f["C"]:
+            out[f["source"]] = max(out.get(f["source"], 0), max(f["C"]))
+    return out
+
+
+def hand_lnC(f, last, m, rc, ups: dict, choc: float):
+    """Candidates by entry year 2019..2034, written from v29 and v51's precisions without the module."""
+    c = {y: v for y, v in f["C"].items() if v and v > 0}
+    if not c:
+        return {y: 0.0 for y in YEARS}
+    first = min(c)
+    out, prev, zero_from = {}, None, None
+    for y in YEARS:
+        if y < last:
+            pub = [z for z in c if z <= y]
+            out[y] = math.log(c[max(pub)] if pub else c[first])
+        elif y == last:
+            dc = f["C_dernier"] or 0
+            if dc > 0:
+                out[y] = math.log(dc)
+            else:
+                zero_from = y
+                out[y] = float("nan")
+        else:
+            out[y] = (1 - rc) * m + rc * out[y - 1] + ups.get(y, 0.0) + choc
+        prev = out[y]
+    del prev
+    C = {y: (0.0 if (zero_from is not None and y >= zero_from) else math.exp(v)) for y, v in out.items()}
+    return C
+
+
+def hand_G(f, C: dict):
+    out = []
+    for t in range(2024, 2036):
+        if f["tau"] is None:
+            out.append(0.0)
+            continue
+        e = max(2019, t - f["tau"])
+        K = math.inf if f["K"] is None else f["K"]
+        out.append(min(K, f["p"] * C[e]) * f["q_dipl"] * (1 - f["q_pours"]))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- checks
+
+@check("PJ1 frozen numbers: the module's constants are v51's, v51's digest registered")
+def pj1(c):
+    P = c.P
+    from suptracker import methode_robustesse as M
+    doc = P.DOC.read_text(encoding="utf-8")
+    reg = {v: d for v, _, f, d, *_ in M.PREENREGISTREMENT}
+    bad = []
+    if reg.get("51") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+        bad.append("v51 digest")
+    for cond, name in ((P.N == 10_000 and "10 000 tirages" in doc, "draws"), (D.SEED == 2027 and "graine 2027" in doc, "seed"),
+                       (P.N_SENS == 2000 and "2 000 premiers tirages" in doc, "sensitivities"),
+                       (P.SOBOL_N == 2048 and "2 048 points" in doc, "Sobol points"),
+                       (P.SOBOL_PAQUET == 512 and "paquets de 512" in doc, "Sobol paquets"),
+                       (P.SOBOL_BOOT == 200 and "200 rééchantillonnages" in doc, "bootstrap"),
+                       (P.SOBOL_SEUIL == 0.90 and "au moins 90 %" in doc, "dependence threshold"),
+                       (P.SOBOL_CLES == (7, 8, 9), "Sobol keys"),
+                       (P.BLOC == 500 and P.PAQUET == 500 and "blocs de 500" in doc, "blocks"),
+                       (D.CONCENTRATION_PI == 5.0 and tuple(P.CONC_SENS) == (2.0, 20.0), "concentration"),
+                       (tuple(P.SIGMA_SENS) == (0.1, 0.2, 0.3) and "0,1, 0,2 et 0,3" in doc, "sigma"),
+                       (P.TM_SENS == 2026.0, "t_m"),
+                       (P.ENTREPOT_TAG in doc and P.ENTREPOT_SHA in doc, "warehouse pin"),
+                       (tuple(P.P_FAMILLES) == ("P0Z", "P1Z", "P2Z", "P4Z") and "P0Z, P1Z, P2Z, P4Z" in doc, "P families"),
+                       (tuple(P.FENETRE_V) == (2031, 2035) and abs(D.E2_SEUIL - math.log(0.9)) < 1e-15, "E2 window"),
+                       (tuple(P.CENTILES) == (5, 25, 50, 75, 95), "centiles"),
+                       (P.ANNEE_REF == 2024 and tuple(P.SORTIES) == tuple(range(2024, 2036)), "years"),
+                       (tuple(P.UPS_ANNEES) == tuple(range(2026, 2036)), "υ years")):
+        if not cond:
+            bad.append(name)
+    return not bad, f"wrong: {bad}" if bad else "every frozen number found in the module and in v51"
+
+
+@check("PJ2 candidates and leavers by hand (gap, before first, last at 0, none, MonMaster, K = 0, no exit, ψ3 σ cl), classes")
+def pj2(c):
+    P = c.P
+    F = sorted(formations_crafted(), key=lambda f: f["cle"])
+    fp = fp_crafted(P)
+    ls = last_src(F)
+    rng = np.random.default_rng(5)
+    nd, nf = 4, len(F)
+    m = rng.normal(4.0, 0.3, (nd, nf))
+    ups = rng.normal(0, 0.2, (nd, nf, len(P.UPS_ANNEES)))
+    rc = rng.uniform(0, 0.99, (nd, nf))
+    choc = rng.normal(0, 0.05, (nd, nf))
+    sl = slice(0, nf)
+    Cm = P.chemins_candidats(fp, sl, rc, m, ups, choc)
+    Gm = P.sortants_annees(fp, sl, Cm)
+    bad = []
+    for i, f in enumerate(F):
+        last = ls[f["source"]]
+        for d in range(nd):
+            u = {y: ups[d, i, P.UPS_ANNEES.index(y)] for y in P.UPS_ANNEES}
+            C = hand_lnC(f, last, m[d, i], rc[d, i], u, choc[d, i])
+            G = hand_G(f, C)
+            for j, y in enumerate(YEARS):
+                if not math.isclose(Cm[d, i, j], C[y], rel_tol=1e-9, abs_tol=1e-9):
+                    bad.append(f"C {f['cle']} {y}: {Cm[d, i, j]} vs {C[y]}")
+                    break
+            for j in range(12):
+                if not math.isclose(Gm[d, i, j], G[j], rel_tol=1e-9, abs_tol=1e-9):
+                    bad.append(f"G {f['cle']} {2024 + j}: {Gm[d, i, j]} vs {G[j]}")
+                    break
+    exp_cl = {"a": -0.5, "b": 2.0, "c": -2.0, "d": 0.0, "e": 1.0, "f": 0.0, "g": 0.0}
+    for i, f in enumerate(F):
+        if not math.isclose(fp["cl"][i], exp_cl[f["cle"]]):
+            bad.append(f"cl {f['cle']} {fp['cl'][i]}")
+    if not (fp["lie"].tolist() == [bool(f["pi"]) for f in F]):
+        bad.append("links")
+    return not bad, f"{bad[:4]}" if bad else f"{nf} formations x {nd} draws equal by hand; B classes coded −2..+2, masters 0"
+
+
+@check("PJ3 π̃: sums to 1 on the support, 0 outside, mean π, an all-zero gamma row takes π")
+def pj3(c):
+    P = c.P
+    pis = np.array([[0.7, 0.3, 0.0], [1.0, 0.0, 0.0], [0.2, 0.5, 0.3]])
+    rng = np.random.default_rng(3)
+    pt = P.tire_pi(rng, pis, 40_000, 5.0)
+    bad = []
+    if not np.allclose(pt.sum(-1), 1.0):
+        bad.append("sum")
+    if np.any(pt[:, pis == 0] != 0):
+        bad.append("outside the support")
+    if np.abs(pt.mean(0) - pis).max() > 0.01:
+        bad.append(f"mean {pt.mean(0).round(3).tolist()}")
+    v_hand = pis * (1 - pis) / (5.0 + 1)
+    if np.abs(pt.var(0) - v_hand).max() > 0.004:
+        bad.append("variance (concentration)")
+    z = P.tire_pi(np.random.default_rng(1), np.array([[0.5, 0.5]]), 3, 1e-320)
+    if not np.allclose(z, 0.5):
+        bad.append("all-zero row")
+    return not bad, f"{bad}" if bad else "Dirichlet(5 π) on the support; fallback to π"
+
+
+def tp_crafted(nd, F, P, seed=11):
+    rng = np.random.default_rng(seed)
+    return {"rho_c": {t: rng.uniform(0, 0.99, nd) for t in sorted(LOIS)}, "psi3": np.abs(rng.normal(0.05, 0.05, nd))}
+
+
+@check("PJ4 one simulation re-derived: keys (g, bloc, paquet), Σ π̃ ΔG from 2024, V[k], G_sort centiles, first draws fixed")
+def pj4(c):
+    P = c.P
+    F = sorted(formations_crafted(), key=lambda f: f["cle"])
+    fp = fp_crafted(P)
+    ls = last_src(F)
+    nd, pq = 7, 3
+    tp = tp_crafted(nd, F, P)
+    Sv = np.random.default_rng(2).normal(0, 0.1, (nd, len(CODES)))
+    bad = []
+    for sigma in (0.0, 0.2):
+        flux, Gq, Vs = P.simule(fp, tp, Sv, len(CODES), nd, paquet=pq, sigma=sigma)
+        fl_h = np.zeros_like(flux)
+        V_h = np.full((nd, len(F)), np.nan)
+        G_h = np.zeros((nd, len(F), 11))
+        for q in range(math.ceil(nd / pq)):
+            d0, d1 = q * pq, min(nd, (q + 1) * pq)
+            k = d1 - d0
+            key = (D.GROUPES.index("comportement"), 0, q)
+            rngc = np.random.Generator(np.random.PCG64(np.random.SeedSequence(2027, spawn_key=key)))
+            m = rngc.normal(fp["mk"][None, :], fp["mse"][None, :], (k, len(F)))
+            u = rngc.normal(0.0, 1.0, (k, len(F), 10)) * fp["sd"][None, :, None]
+            rngs = np.random.Generator(np.random.PCG64(np.random.SeedSequence(2027, spawn_key=(5, 0, q))))
+            alpha = 5.0 * fp["pi"]
+            gam = rngs.standard_gamma(alpha[None], size=(k,) + alpha.shape)
+            pt = gam / np.where(gam.sum(-1, keepdims=True) > 0, gam.sum(-1, keepdims=True), 1)
+            for dd in range(k):
+                d = d0 + dd
+                for i, f in enumerate(F):
+                    t = f["fili"] if f["source"] != "monmaster" else "master"
+                    rc = tp["rho_c"][t if t in LOIS else "_defaut"][d]
+                    ch = tp["psi3"][d] * sigma * fp["cl"][i]
+                    uu = {y: u[dd, i, P.UPS_ANNEES.index(y)] for y in P.UPS_ANNEES}
+                    G = hand_G(f, hand_lnC(f, ls[f["source"]], m[dd, i], rc, uu, ch))
+                    G_h[d, i] = G[1:]
+                    sup = sorted(f["pi"])
+                    if sup:
+                        V_h[d, i] = sum(pt[dd, i, j] * Sv[d, CODES.index(r)] for j, r in enumerate(sup))
+                    for j, r in enumerate(sup):
+                        for s in range(11):
+                            fl_h[d, CODES.index(r), s] += pt[dd, i, j] * (G[s] - G[0])
+        if not np.allclose(flux, fl_h, rtol=1e-9, atol=1e-9):
+            bad.append(f"flux σ={sigma} max diff {np.nanmax(np.abs(flux - fl_h))}")
+        if not np.allclose(Vs, V_h, rtol=1e-5, atol=1e-6, equal_nan=True):
+            bad.append(f"V σ={sigma}")
+        if not np.allclose(Gq, np.percentile(G_h, P.CENTILES, axis=0).transpose(1, 2, 0), rtol=1e-5, atol=1e-4):
+            bad.append(f"G centiles σ={sigma}")
+    f6, _, V6 = P.simule(fp, tp, Sv, len(CODES), 6, paquet=pq)
+    f3, _, V3 = P.simule(fp, {k: (v if not isinstance(v, dict) else v) for k, v in tp.items()}, Sv, len(CODES), 3, paquet=pq)
+    if not (np.allclose(f6[:3], f3) and np.allclose(V6[:3], V3, equal_nan=True)):
+        bad.append("first draws depend on n")
+    dl = np.random.default_rng(4).normal(0, 0.01, (5, 3, 11))
+    if not np.allclose(P.somme_fenetre(dl), dl[:, :, 6:11].sum(-1)):
+        bad.append("Σ(2031..2035)")
+    return not bad, f"{bad}" if bad else "flux, V, centiles and keys equal an independent loop; σ = 0 and 0.2; Σ 2031-2035"
+
+
+def e_crafted():
+    return {"codes": ["A1Z", "P0Z", "P1Z", "P2Z", "P4Z", "B2Z"], "L0": np.array([1000.0, 500, 400, 300, 200, 800]),
+            "d": np.array([0.03, 0.02, 0.025, 0.02, 0.03, 0.04]), "P": np.array([40.0, 12, 11, 6, 7, 30]),
+            "g10": np.array([0.01, -0.005, 0.0, 0.02, 0.003, -0.01]),
+            "niveau2025": np.array([0.3, np.nan, np.nan, np.nan, np.nan, -0.4])}
+
+
+@check("PJ5 stock N39 / NT / Ñ by hand, a non-positive N39 stops; levels with P0Z-P4Z drawn, tension, centiles, E2")
+def pj5(c):
+    P = c.P
+    e = e_crafted()
+    rng = np.random.default_rng(8)
+    nd, F = 300, 6
+    flux = rng.normal(0, 3, (nd, F, 11))
+    eta = rng.normal(0, 0.02, (nd, F, 11))
+    st = P.stock_v51(e, flux, eta)
+    bad = []
+    N = np.zeros((nd, F, 12))
+    N[:, :, 0] = e["L0"]
+    for t in range(11):
+        N[:, :, t + 1] = N[:, :, t] * (1 - e["d"]) + e["P"] + flux[:, :, t] + eta[:, :, t] * N[:, :, t]
+    NT = e["L0"][:, None] * np.exp(e["g10"][:, None] * np.arange(12))
+    if not np.allclose(st["N39"], N):
+        bad.append("N39")
+    if not np.allclose(st["NT"], NT):
+        bad.append("NT")
+    if not np.allclose(st["N"], np.sqrt(N * NT[None])):
+        bad.append("Ñ")
+    try:
+        P.stock_v51(e, np.full((2, F, 11), -1e6), np.zeros((2, F, 11)))
+        bad.append("no stop on N39 <= 0")
+    except P.Refus:
+        pass
+    dl = rng.normal(0.005, 0.01, (nd, F, 11))
+    ch = rng.normal(0, 0.002, (nd, F, 11))
+    tp = {"h": np.abs(rng.normal(1, 0.3, nd)), "eta": eta, "ten_P": rng.normal(0.4, 0.5, (nd, 4))}
+    fam, raw = P.sorties_familles(e, tp, dl, ch, flux)
+    lnN = np.log(np.sqrt(N * NT[None]))
+    var = tp["h"][:, None, None] * np.cumsum((dl - np.diff(lnN, axis=-1)) * (np.arange(2025, 2036) >= 2026)[None, None, :], axis=-1)
+    lv = np.tile(e["niveau2025"], (nd, 1))
+    lv[:, 1:5] = tp["ten_P"]
+    lvl = lv[:, :, None] + var
+    Lp = e["L0"][None, :, None] * np.exp(np.cumsum(dl, -1))
+    for i, code in enumerate(e["codes"]):
+        q = lambda x: np.percentile(x, P.CENTILES, axis=0).T   # noqa: E731
+        if not np.allclose(fam[code]["niveau_tension"], q(lvl[:, i, :]), atol=1e-4):
+            bad.append(f"level {code}")
+        if not np.allclose(fam[code]["variation_tension"], q(var[:, i, :]), atol=1e-4):
+            bad.append(f"tension {code}")
+        if not np.allclose(fam[code]["emploi"], q(Lp[:, i, :]), atol=0.51):
+            bad.append(f"employment {code}")
+        if not np.allclose(fam[code]["stock"], q(np.sqrt(N * NT[None])[:, i, 1:]), atol=0.51):
+            bad.append(f"stock {code}")
+        if not np.allclose(fam[code]["choc_ia_cumule"], q(np.expm1(np.cumsum(ch, -1))[:, i, :]), atol=1e-5):
+            bad.append(f"AI shock {code}")
+        e2 = float((dl[:, i, 6:11].sum(-1) < math.log(0.9)).mean())
+        if abs(fam[code]["E2"] - e2) > 1e-4:
+            bad.append(f"E2 {code}")
+    return not bad, f"{bad[:5]}" if bad else "stock, trend, log mean, stop rule, drawn P levels, tension and centiles by hand"
+
+
+@check("PJ6 Sobol: Saltelli / Jansen on known indices, « non défini », three groups, dependence rule, AB_g swaps g only")
+def pj6(c):
+    P = c.P
+    rng = np.random.default_rng(21)
+    n = 40_000
+    A, B = rng.uniform(-1, 1, (n, 3)), rng.uniform(-1, 1, (n, 3))
+    f = lambda X: np.stack([X[:, 0] + 2 * X[:, 1], np.zeros(len(X)), X[:, 0] * X[:, 1]], 1)  # noqa: E731
+    AB = {}
+    for j, g in enumerate(("technologie", "macro", "mesure")):
+        X = A.copy()
+        X[:, j] = B[:, j]
+        AB[g] = f(X)
+    ix = P.indices(f(A), f(B), AB)
+    bad = []
+    s1 = [ix[g][0][0] for g in ("technologie", "macro", "mesure")]
+    stt = [ix[g][1][0] for g in ("technologie", "macro", "mesure")]
+    if not (abs(s1[0] - 0.2) < 0.03 and abs(s1[1] - 0.8) < 0.03 and abs(s1[2]) < 0.03):
+        bad.append(f"S1 {np.round(s1, 3)}")
+    if not (abs(stt[0] - 0.2) < 0.03 and abs(stt[1] - 0.8) < 0.03 and abs(stt[2]) < 0.03):
+        bad.append(f"ST {np.round(stt, 3)}")
+    if not all(math.isnan(ix[g][0][1]) and math.isnan(ix[g][1][1]) for g in ix):
+        bad.append("zero variance not « non défini »")
+    s1x = [ix[g][0][2] for g in ("technologie", "macro")]
+    if not (abs(s1x[0]) < 0.03 and abs(s1x[1]) < 0.03 and abs(ix["technologie"][1][2] - 1) < 0.05):
+        bad.append(f"interaction {np.round(s1x, 3)}")
+    tot = {"technologie": np.array([0.1]), "macro": np.array([0.5]), "mesure": np.array([0.3]), "structure": np.array([0.3])}
+    if P.trois_groupes(tot, 0) != ["macro", "mesure", "structure"]:
+        bad.append(f"three groups {P.trois_groupes(tot, 0)}")
+    m = 400
+    xa, xb = rng.normal(0, 1, (m, 2)), rng.normal(0, 1, (m, 2))
+    VA = np.stack([3 * xa[:, 0] + 0.2 * xa[:, 1], 0.2 * xa[:, 0] + 3 * xa[:, 1]], 1)
+    VB = np.stack([3 * xb[:, 0] + 0.2 * xb[:, 1], 0.2 * xb[:, 0] + 3 * xb[:, 1]], 1)
+    s_ab = np.stack([3 * xa[:, 0] + 0.2 * xb[:, 1], 0.2 * xa[:, 0] + 3 * xb[:, 1]], 1)
+    t_ab = np.stack([3 * xb[:, 0] + 0.2 * xa[:, 1], 0.2 * xb[:, 0] + 3 * xa[:, 1]], 1)
+    w = (1.0, 1.0)
+    VA = np.concatenate([VA, (w[0] * xa[:, 0] + w[1] * xa[:, 1])[:, None]], 1)
+    VB = np.concatenate([VB, (w[0] * xb[:, 0] + w[1] * xb[:, 1])[:, None]], 1)
+    s_ab = np.concatenate([s_ab, (w[0] * xa[:, 0] + w[1] * xb[:, 1])[:, None]], 1)
+    t_ab = np.concatenate([t_ab, (w[0] * xb[:, 0] + w[1] * xa[:, 1])[:, None]], 1)
+    dep = P.dependante(VA, VB, {"structure": s_ab, "technologie": t_ab, "demographie": VA}, chunk=1)
+    # by hand on the third output: the share of the 200 bootstraps (key (9,)) where structure's total index wins
+    br = np.random.Generator(np.random.PCG64(np.random.SeedSequence(2027, spawn_key=(9,))))
+    idx = br.integers(0, m, (200, m))
+    wins = 0
+    for i in idx:
+        a_, b_, s_, t_ = VA[i, 2], VB[i, 2], s_ab[i, 2], t_ab[i, 2]
+        v = np.var(np.concatenate([a_, b_]), ddof=1)
+        wins += np.mean((a_ - s_) ** 2) > max(np.mean((a_ - t_) ** 2), np.mean((a_ - a_) ** 2))
+        del v
+    frac = wins / 200
+    if not 0.4 < frac < 0.9:
+        bad.append(f"borderline output not borderline ({frac})")
+    if dep.tolist() != [False, True, frac >= 0.9]:
+        bad.append(f"dependence {dep.tolist()} (third: {frac})")
+    # which arrays each group's generator draws, found by drawing (not read from the module's table)
+    fams = [{"code": "X", "beta_bc": 0, "beta_cr": 0}, {"code": "Y", "beta_bc": 0, "beta_cr": 0}]
+    expo = {"se": {"X": 0.1, "Y": 0.2}}
+    extra = {"ten_P": ([0.1, 0.2, 0.3, 0.4], [0.5, 0.5, 0.5, 0.5])}
+
+    def gens(swap):
+        def g(groupe):
+            key = (8 if groupe == swap else 7, D.GROUPES.index(groupe))
+            return np.random.Generator(np.random.PCG64(np.random.SeedSequence(2027, spawn_key=key)))
+        return g
+    args = (fams, expo, 50, 0.01, 0.02, LOIS, {"loi": "demi-normale"})
+    tA = D.tire_familles(*args, gen=gens(None), extra=extra)
+    owner = {}
+    for g in D.GROUPES:
+        tg = D.tire_familles(*args, gen=gens(g), extra=extra)
+        for k in tA:
+            same = (all(np.array_equal(tA[k][t], tg[k][t]) for t in tA[k]) if isinstance(tA[k], dict)
+                    else np.array_equal(tA[k], tg[k]))
+            if not same:
+                owner.setdefault(g, set()).add(k)
+    for g in D.GROUPES:
+        if owner.get(g, set()) != set(P.GROUPE_CLES[g]):
+            bad.append(f"group {g}: drawn {sorted(owner.get(g, set()))}, swapped {sorted(P.GROUPE_CLES[g])}")
+    tB = D.tire_familles(*args, gen=gens("ALL"), extra=extra)
+    for g in D.GROUPES:
+        mx = P.melange(tA, tB, g)
+        if {k for k in mx if mx[k] is tB[k]} != owner.get(g, set()):
+            bad.append(f"AB {g}")
+    return not bad, f"{bad}" if bad else f"S1 0.2/0.8/0, ST equal, interaction only in ST, NaN on 0 variance, rule 90 % of 200 (borderline {frac})"
+
+
+@check("PJ7 refusals: another warehouse tag or file, a gate file with another digest, a closed gate")
+def pj7(c):
+    P = c.P
+    from suptracker import robustesse_v16 as V
+    bad = []
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        db = td / "x.duckdb"
+        db.write_bytes(b"not the warehouse")
+        ptr = td / "e.json"
+        ptr.write_text(json.dumps({"tag": "entrepot-2026-12-16-ffffffffffff"}))
+        for name, args in (("tag", (ptr, db)),):
+            try:
+                P.entrepot_ok(*args)
+                bad.append(name)
+            except P.Refus:
+                pass
+        ptr.write_text(json.dumps({"tag": P.ENTREPOT_TAG}))
+        try:
+            P.entrepot_ok(ptr, db)
+            bad.append("file digest")
+        except P.Refus:
+            pass
+        old_sha = P.ENTREPOT_SHA
+        try:
+            P.ENTREPOT_SHA = hashlib.sha256(db.read_bytes()).hexdigest()
+            P.entrepot_ok(ptr, db)                                   # right tag, right file: accepted
+            ptr.write_text(json.dumps({"tag": "entrepot-2026-12-16-ffffffffffff"}))
+            try:
+                P.entrepot_ok(ptr, db)
+                bad.append("tag alone")
+            except P.Refus:
+                pass
+        except P.Refus:
+            bad.append("the pinned pair refused")
+        finally:
+            P.ENTREPOT_SHA = old_sha
+        gate = td / "porte.json"
+        body = json.dumps({"porte": {"franchie": False}}).encode()
+        gate.write_bytes(body)
+        old = (V.PORTE_V50_JSON, V.EMPREINTE_PORTE_V50)
+        try:
+            V.PORTE_V50_JSON = str(gate)
+            V.EMPREINTE_PORTE_V50 = "0" * 64
+            try:
+                P.porte_v50()
+                bad.append("gate digest")
+            except P.Refus:
+                pass
+            V.EMPREINTE_PORTE_V50 = hashlib.sha256(body).hexdigest()
+            try:
+                P.porte_v50()
+                bad.append("closed gate")
+            except P.Refus:
+                pass
+            ok = json.dumps({"porte": {"franchie": True}}).encode()
+            gate.write_bytes(ok)
+            V.EMPREINTE_PORTE_V50 = hashlib.sha256(ok).hexdigest()
+            if not P.porte_v50()["porte"]["franchie"]:
+                bad.append("open gate refused")
+        finally:
+            V.PORTE_V50_JSON, V.EMPREINTE_PORTE_V50 = old
+    return not bad, f"accepted: {bad}" if bad else "another tag, another file, another gate digest and a closed gate refused"
+
+
+@check("PJ8 the written files: digests, v51 inside, summary from the formations file, ordered centiles, E2, v50 split")
+def pj8(c):
+    P = c.P
+    if not c.real:
+        return True, "crafted run: the files are read with --real"
+    if not P.PROJECTION.exists():
+        return True, "not written yet"
+    bad = []
+    for path, frozen in ((P.PROJECTION, P.EMPREINTE_PROJECTION), (P.PROJECTION_FORMATIONS, P.EMPREINTE_PROJECTION_FORMATIONS)):
+        if frozen is None or hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
+            bad.append(f"digest {path.name}")
+    fam = json.loads(P.PROJECTION.read_text())
+    fo = json.loads(P.PROJECTION_FORMATIONS.read_text())
+    sha = hashlib.sha256(P.DOC.read_bytes()).hexdigest()
+    if fam["preenregistrement"] != sha or fo["preenregistrement"] != sha:
+        bad.append("v51 digest inside")
+    rows = fo["formations"]
+    lie = [r for r in rows.values() if r["lie"]]
+    res = fam["formations"]
+    if res["formations"] != len(rows) or res["reliees"] != len(lie):
+        bad.append("counts")
+    if res["dependantes"] != sum(1 for r in lie if r.get("dependante")):
+        bad.append("dependent count")
+    pt: dict = {}
+    for r in rows.values():
+        d = pt.setdefault(r["type"], {"n": 0, "sans_lien": 0})
+        d["n"] += 1
+        d["sans_lien"] += int(not r["lie"])
+    if pt != res["par_type"]:
+        bad.append("per type")
+    e2 = np.array([r["E2"] for r in lie])
+    if not np.allclose(np.percentile(e2, P.CENTILES), res["E2_centiles"], atol=1e-4):
+        bad.append("E2 centiles")
+    med = np.array([r["variation_metiers"][2] for r in lie])
+    if not np.allclose(np.percentile(med, P.CENTILES), res["variation_mediane_centiles"], atol=2e-4):
+        bad.append("median change centiles")
+    if not all(0 <= r["E2"] <= 1 for r in lie):
+        bad.append("E2 range")
+    for r in lie:
+        v = r["variation_metiers"]
+        if v != sorted(v):
+            bad.append("unordered V centiles")
+            break
+    for code, f in fam["familles"].items():
+        for key in ("emploi", "stock", "variation_tension", "niveau_tension", "choc_ia_cumule"):
+            if any(row != sorted(row) for row in f[key]) or len(f[key]) != 11:
+                bad.append(f"{key} {code}")
+        if not 0 <= f["E2"] <= 1:
+            bad.append(f"E2 {code}")
+    if len(fam["familles"]) != 81:
+        bad.append("81 families")
+    from suptracker import robustesse_v16 as V
+    pv = json.loads(Path(V.PORTE_V50_JSON).read_text())
+    if fam["confiance_formations"] != pv["confiance_formations"] or fam["porte"] != pv["porte"]:
+        bad.append("v50 confidence or gate")
+    return not bad, f"{bad[:6]}" if bad else f"{len(rows)} formations, {len(lie)} linked, 81 families, digests and summaries"
+
+
+@check("PJ9 the method page block: read from the files, « données déjà vues », E2 never a chance, no numpy, short sentences")
+def pj9(c):
+    from suptracker import methode_robustesse as M
+    if not hasattr(M, "projection_html"):
+        return True, "page block not written yet"
+    import ast
+    src = Path(M.__file__).read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    bad = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = [a.name for a in node.names] + ([node.module] if isinstance(node, ast.ImportFrom) and node.module else [])
+            if any(n and (n == "numpy" or n.endswith("robustesse_projection")) for n in names):
+                bad.append("imports numpy or the projection module")
+    if not c.real or not c.P.PROJECTION.exists():
+        return not bad, f"{bad}" if bad else "no numpy import (the block is read with --real)"
+    html = M.projection_html()
+    txt = re.sub(r"<[^>]+>", " ", html)
+    for w in ("données déjà vues", "ne sont ni une probabilité"):
+        if w not in txt:
+            bad.append(f"missing « {w} »")
+    if re.search(r"\bchances?\b", txt, re.I) and "ni une chance" not in txt:
+        bad.append("a chance")
+    for s in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", txt)):
+        if len(s.split()) > 30 and not re.search(r"\d+ %.*\d+ %.*\d+ %", s):
+            bad.append(f"long: {s[:60]}")
+            break
+    fam = json.loads(c.P.PROJECTION.read_text())
+    if f"{fam['formations']['reliees']:,}".replace(",", "\u202f") not in html:
+        bad.append("linked count not read from the file")
+    return not bad, f"{bad}" if bad else "block read from the files, wording and imports"
+
+
+# ------------------------------------------------------------------------------------------------- mutants
+
+MUTANTS = {
+    "AR: ρ and 1 − ρ swapped": ("(1.0 - rc) * m + rc * out[:, :, j - 1]", "rc * m + (1.0 - rc) * out[:, :, j - 1]"),
+    "years before the first campaign not filled": ("prev = math.log(c[first])", "prev = float('nan')"),
+    "a gap year takes nothing": ("                if y in c:\n                    prev = math.log(c[y])",
+                                 "                if y in c:\n                    prev = math.log(c[y])\n                else:\n                    prev = float('nan')"),
+    "last campaign at 0 ignored": ("    C[:, np.arange(C.shape[2])[None, :] >= zf[:, None]] = 0.0", "    pass"),
+    "projection starts at the last campaign": ("proj = y > last", "proj = y >= last"),
+    "exit year off by one": ("e = t - tau", "e = t - tau + 1"),
+    "inflow measured from 2025": ("G[:, :, :-1] - G[:, :, [0]]", "G[:, :, :-1] - G[:, :, [1]]"),
+    "π̃ not normalised": ("np.divide(gam, s, out=", "np.divide(gam, s * 0 + 1, out="),
+    "concentration ignored": ("alpha = conc * pis", "alpha = 5.0 * pis"),
+    "V includes 2030": ("FENETRE_V[0] <= a", "FENETRE_V[0] - 1 <= a"),
+    "unlinked formation gets V = 0": ("v[:, ~lie[:, 0]] = np.nan", "v[:, ~lie[:, 0]] = 0.0"),
+    "trend starts one year late": ("t = np.arange(len(SORTIES))[None, :]", "t = np.arange(1, len(SORTIES) + 1)[None, :]"),
+    "Ñ weights 0.7 / 0.3": ("D.combine_v46(N39, NT[None])", "D.combine_v46(N39, NT[None], 0.7)"),
+    "no stop on N39 <= 0": ("if not np.all(N39 > 0):", "if False:"),
+    "P0Z-P4Z levels not drawn": ('lv[:, e["codes"].index(c)] = tp["ten_P"][:, j]', "pass"),
+    "posts P left out": ('inflow = e["P"][None, :, None] + flux', "inflow = flux"),
+    "ψ3 σ cl not added": ('choc = tp["psi3"][d0:d1][:, None] * sigma * fp["cl"][sl][None, :]', "choc = None"),
+    "class coded from 2": ("- 3.0", "- 2.0"),
+    "master gets a class": ('if classes is not None and f["source"] != "monmaster":', "if classes is not None:"),
+    "comportement key is structure's": ('rngc = _gen_formation("comportement", b, q, cle)', 'rngc = _gen_formation("structure", b, q, cle)'),
+    "Saltelli reads fA": ("np.mean(fB * (f - fA), 0)", "np.mean(fA * (f - fA), 0)"),
+    "Jansen without the 2": ("np.mean((fA - f) ** 2, 0) / (2 * np.where(ok, var, 1)), np.nan)",
+                             "np.mean((fA - f) ** 2, 0) / (1 * np.where(ok, var, 1)), np.nan)"),
+    "dependence at 40 %": ("wins / boot >= seuil", "wins / boot >= seuil - 0.5"),
+    "AB_g swaps one more array": ('"mesure": ("u", "ten_P"),', '"mesure": ("u", "ten_P", "h"),'),
+    "warehouse tag not checked": ('if ptr.get("tag") != ENTREPOT_TAG:', "if False:"),
+    "closed gate accepted": ('if not (out.get("porte") or {}).get("franchie"):', "if False:"),
+    "Sobol seed key 8 for A": ("SOBOL_CLES = (7, 8, 9)", "SOBOL_CLES = (8, 8, 9)"),
+}
+
+
+def mutant_module(old: str, new: str):
+    assert SRC.count(old) >= 1, old
+    src = SRC.replace(old, new, 1)
+    mod = types.ModuleType("suptracker.robustesse_projection_mutant")
+    mod.__package__ = "suptracker"
+    mod.__file__ = P0.__file__
+    exec(compile(src, P0.__file__, "exec"), mod.__dict__)     # noqa: S102 - a red team's own mutant
+    return mod
+
+
+def run_mutants() -> list[str]:
+    missed = []
+    for name, (old, new) in MUTANTS.items():
+        mod = mutant_module(old, new)
+        c = Ctx(False, mod)
+        try:
+            ok = all(f(c)[0] for n, f in CHECKS)
+        except Exception:  # noqa: BLE001 - a crash is a catch
+            ok = False
+        if ok:
+            missed.append(name)
+    return missed
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--real", action="store_true")
+    ap.add_argument("--no-mutants", action="store_true")
+    a = ap.parse_args(argv)
+    c = Ctx(a.real)
+    fails = 0
+    for name, f in CHECKS:
+        ok, info = f(c)
+        print(("PASS " if ok else "FAIL ") + name)
+        print("     ", info)
+        fails += not ok
+    if not a.no_mutants:
+        missed = run_mutants()
+        n = len(MUTANTS)
+        print(("PASS " if not missed else "FAIL ") + f"mutants: {n - len(missed)} of {n} caught; missed {missed}")
+        fails += bool(missed)
+    print(f"{len(CHECKS)} checks passed" if not fails else f"{fails} failure(s)")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
