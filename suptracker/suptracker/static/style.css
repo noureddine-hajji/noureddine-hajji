@@ -1476,6 +1476,12 @@ table.dp-table .dp-lib { display: block; }
   .up-page .up-zones { border: 0; box-shadow: none; padding: 0 10px; }
   .up-page .warn, .up-page .info { padding: 2px 8px; margin: 2px 0; }
   .up-page .warn::before, .up-page .info::before { display: none; }
+  /* audit 8 eighth pass: the zone cell names « (toutes séries) » and the admits' range: the table's notes in 9 px and tighter lines,
+     still one A4 page with 5 % free (red team unepage UP6) */
+  .up-page .up-table td { line-height: 1.05; }
+  .up-table td .small, .up-table .badge.warnb { font-size: 9px; }
+  .up-page h2 { margin: 0 0 2px; }
+  .up-page .card { margin: 0 0 3px; }
   .up-table th:nth-child(1) { width: 31%; }
   .up-table th:nth-child(2) { width: 23%; }
   .up-table th.num { width: 9%; }
