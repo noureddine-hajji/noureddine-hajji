@@ -3425,7 +3425,7 @@ const accesDuo = (prof, pr) => !!prof && !isReo(prof) && !!pr && pr.kind !== "in
 const POS_HALF = `<div class="sum-part sum-pos" id="sum-pos"><span class="sum-label">Admis avec votre mention ou moins</span><span class="sum-value"><span class="muted">…</span></span><span class="sum-note">selon votre profil, d'après les admis passés</span></div>`;
 // audit 8 eighth pass, owner's decision (2026-12-16; Mme Martin: « 92 % » first in large type, « Cible incertaine » below the fold): on a
 // phone the zone and its reliability are repeated inside the access tile, under the two figures; the zone tile keeps its place
-const ZONE_MINI = '<div class="sum-zone-mini small" id="sum-zone-mini" hidden><span class="muted">Votre zone :</span> <span class="szm-v"></span></div>';
+const ZONE_MINI = '<div class="sum-zone-mini small" id="sum-zone-mini" hidden><span class="sr-only">Votre zone :</span><span class="szm-v"></span></div>';
 function accesTile(r, d, prof, pr) {
   const off = `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Taux d'accès ${r.session}</span><span class="sum-value">${pct(r.taux_acces_ens)}</span><span class="sum-note">officiel, tous candidats, phase principale</span></button>`;
   const reo = isReo(prof), duo = accesDuo(prof, pr);
@@ -3438,7 +3438,9 @@ function accesTile(r, d, prof, pr) {
   // audit 8 (second pass, Léa): with an average the tile is « Admis sous votre moyenne », and so is its explanation
   const posTxt = duo && isNum(lectureOf(prof).g) ? POS_EXPLAIN_MOY : POS_EXPLAIN;
   const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}${duo ? ` ${posTxt}` : ""}</p>`;
-  return `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}${narrow() ? ZONE_MINI : ""}<p class="sum-nc">${CARTE_NOT_CHANCE}</p>` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
+  // a phone says « pas vos chances d'admission » once, in the folded block's title right under the two figures (red team MB5:
+  // the fiche's tabs within 2.2 screens once the zone chip joined this tile); a wide screen keeps the sentence and the open text
+  return `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}${narrow() ? ZONE_MINI : `<p class="sum-nc">${CARTE_NOT_CHANCE}</p>`}` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
 }
 // « version observée » (owner, 2026-12-15, pre-registration v48; observee.py): the employment of past leavers, PUBLISHED or ESTIMATED,
 // never a class, a score or a chance. A published figure is shown alone only when its group passed v48's stability test (licence,

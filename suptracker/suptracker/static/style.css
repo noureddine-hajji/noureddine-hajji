@@ -1512,4 +1512,6 @@ table.dp-table .dp-lib { display: block; }
       first card that shows the two figures (19 times a list read as noise); every card keeps it for a screen reader: visually hidden,
    never display:none (Codex, PR 243) */
 .carte-rc:has(.cnc-nc) ~ .carte-rc .cnc-nc { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.sum-zone-mini { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+/* one line under the two figures (the pill names the zone; « Votre zone : » is for a screen reader): the phone fiche keeps its
+   tabs within 2.2 screens (red team mobile MB5) */
+.sum-zone-mini { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
