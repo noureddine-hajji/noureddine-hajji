@@ -199,7 +199,7 @@ def complement_fiche(rec: dict) -> str | None:
 
 
 def _view(f: dict, reason: str | None, km: float | None = None) -> dict:
-    keys = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "zone", "uncertain", "large",
+    keys = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "zone", "uncertain", "large", "hesite", "fiabilite",
             "taux_acces_ens", "taux_zone", "taux_zone_source", "taux_acces_all", "serie", "internat", "distance", "apprentissage")
     v = {k: f.get(k) for k in keys}
     v["small_cohort"] = bool(f.get("small_cohort"))     # PR T4: L'essentiel's zone tile says it, as every page that draws the zone

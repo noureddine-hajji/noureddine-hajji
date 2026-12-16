@@ -221,7 +221,7 @@ def zones_case(c: Ctx, M, serie: str):
 
 
 PAGE_NAMES = BASE + ("ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark",
-                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf",
+                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP",
                      "zoneBadge")
 
 
@@ -253,7 +253,8 @@ def zu3(c: Ctx):
       s: zoneBadgeOf({ zone: "securite", small_cohort: true, large: true }), c: zoneBadgeOf({ zone: "cible", small_cohort: true }),
       plain: zoneBadgeOf({ zone: "securite", large: true }), none: zoneBadgeOf({ zone: null, small_cohort: true }),
       ind: zoneBadgeOf({ zone: "indetermine", small_cohort: true }), n: SMALL_COHORT }""")
-    if "incertain" not in out["s"] or " large" in out["s"] or "moins de 10 élèves de votre bac y sont finalement entrés" not in out["s"]:
+    # owner, 2026-12-16: the small sécurité is drawn uncertain (dashed) and its reliability says « moyenne »
+    if "z-unc" not in out["s"] or "fiabilité&nbsp;: moyenne" not in out["s"] or " large" in out["s"] or "moins de 10 élèves de votre bac y sont finalement entrés" not in out["s"]:
         bad.append(("small sécurité", out["s"][-160:]))
     if "incertain" in out["c"] or "moins de 10 élèves de votre bac y sont finalement entrés" not in out["c"]:
         bad.append(("small cible", out["c"][-160:]))
@@ -261,7 +262,7 @@ def zu3(c: Ctx):
         bad.append(("plain", out["plain"][-120:], out["none"]))
     if out["n"] != JR.SMALL_COHORT or JR.SMALL_COHORT != SMALL or c.mod("calibration").SOLIDE_MIN_ADMIS != JR.SMALL_COHORT:
         bad.append(("threshold", out["n"], JR.SMALL_COHORT))
-    renderers = {"search card": (top(c.js, "carteCard"), "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort }, true)"),
+    renderers = {"search card": (top(c.js, "carteCard"), "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite }, true)"),
                  "Où je me situe": (c.js, '<td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}'),
                  "Mes vœux": (c.js, '<td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v) :'),
                  "L'essentiel": (top(c.js, "fillZoneTile"), "${SMALL_COHORT_TXT} : lecture moins solide"),
@@ -425,9 +426,9 @@ def mutants():
         ("map zones without petites", ("src", "carte"), "        if f.get(\"small_cohort\"):\n            petites.append(f[\"cod_aff_form\"])\n", "", "ZU3"),
         ("map zones without incertaines", ("src", "carte"), "        if f.get(\"uncertain\"):\n            incertaines.append(f[\"cod_aff_form\"])\n", "", "ZU3"),
         ("small badge on « indéterminé »", js, "f.small_cohort && READ_ZONES.includes(f.zone)", "f.small_cohort && ZONES[f.zone]", "ZU3"),
-        ("search card without the badge", js, "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort }, true)", "zoneBadge(z, false, f.large)", "ZU3"),
-        ("small sécurité drawn large", js, 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie)', "zoneBadge(f && f.zone, !!(f && f.uncertain), f && f.large, serie)", "ZU3"),
-        ("badge drops the bac read", js, 'f && f.large, serie)}${small ?', 'f && f.large)}${small ?', "ZU4"),
+        ("search card without the badge", js, "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite }, true)", "zoneBadge(z, false, f.large)", "ZU3"),
+        ("small sécurité drawn large", js, 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))', "zoneBadge(f && f.zone, !!(f && f.uncertain), f && f.large, serie, fiabiliteOf(f))", "ZU3"),
+        ("badge drops the bac read", js, 'f && f.large, serie, fiabiliteOf(f))}${small ?', 'f && f.large, undefined, fiabiliteOf(f))}${small ?', "ZU4"),
         ("badge help ignores the bac read", js, 'zoneHelp(L ? "securite_large" : z, serie || zoneSerie())', 'zoneHelp(L ? "securite_large" : z)', "ZU4"),
         ("shared list reads the reader's bac", js, "zoneBadgeOf(v, false, prof.serie)", "zoneBadgeOf(v)", "ZU4"),
         ("L'essentiel silent", js, "if (small) el.querySelector(\".sum-note\").textContent", "if (false) el.querySelector(\".sum-note\").textContent", "ZU3"),

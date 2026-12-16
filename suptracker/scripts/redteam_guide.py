@@ -48,7 +48,7 @@ TU = re.compile(r"(?i)\b(tu|ton|ta|tes|toi)\b")
 NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "bandParam", "mentionParams",
          "localAverage", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "REO_LABEL", "isReo", "vxQuery", "profileLine", "ICO",
          "ICONS", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone",
-         "seriesPos", "lecAt", "isLarge", "lire", "tauxZone", "relireVue", "lectureOf", "readList", "voeuxLocal",
+         "seriesPos", "lecAt", "isLarge", "lire", "FIAB_ZONES", "tauxZone", "relireVue", "fiabiliteOf", "lectureOf", "readList", "voeuxLocal",
          "SMALL_COHORT", "solideDef", "solideStab", "RUPT_TAUX", "ruptureOf", "STRATE_VOIE", "solideStrates", "solideNote", "GUIDE_STEPS", "guideCount", "GUIDE_STATUT", "profileReady", "guideState", "guideFlags", "guideHtml", "viewGuide", "guideBarLecture", "guideCard")
 HARNESS = r"""
 let STORE = {}, CALLS = [], API = {}, $view = { innerHTML: "", dataset: {} }, IDS = [], JV = null;

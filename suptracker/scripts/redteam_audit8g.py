@@ -165,9 +165,10 @@ def ag1(c: Ctx):
 @check("AG2 the search card names an uncertain hors-profil")
 def ag2(c: Ctx):
     bad = []
-    if "const carteZoneBadge = (zone, fallback, uncertain) => (zone && ZONES[zone] ? zoneBadge(zone, !!uncertain)" not in c.js:
+    # owner, 2026-12-16: the flag and the reliability (« fiabilité : … ») travel together to the badge
+    if "const carteZoneBadge = (zone, fallback, uncertain, fiab) => (zone && ZONES[zone] ? zoneBadge(zone, !!uncertain, false, undefined, fiab)" not in c.js:
         bad.append("carteZoneBadge drops the uncertain flag")
-    if "carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain)" not in top(c.js, "carteCard"):
+    if "carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite)" not in top(c.js, "carteCard"):
         bad.append("the card does not pass the row's flag")
     return not bad, "; ".join(bad) or "the card's badge carries the flag"
 
@@ -291,7 +292,7 @@ def mutants(c: Ctx):
     yield "AG1", "why silent", {"js": m(js, '  if (!unc && L.route && c.zone === "securite") unc = "route";', "")}
     yield "AG1", "no series hint", {"js": m(js, "vxSansMentionNote() + vxVoieNote()", "vxSansMentionNote()")}
     yield "AG1", "hint for everyone", {"js": m(js, 'if (!p || !["bt", "bp"].includes(p.serie) || p.voie) return "";', 'if (!p) return "";')}
-    yield "AG2", "flag dropped", {"js": m(js, "carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain)", "carteZoneBadge(f.zone, CARTE_OTHER.label)")}
+    yield "AG2", "flag dropped", {"js": m(js, "carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite)", "carteZoneBadge(f.zone, CARTE_OTHER.label)")}
     yield "AG3", "uncertain kept", {"js": m(js, ' && !(o === "securite" && (f.uncertain || f.small_cohort))', "")}
     yield "AG3", "small cohort kept", {"js": m(js, '(f.uncertain || f.small_cohort))', 'f.uncertain)')}
     yield "AG3", "strip silent", {"js": m(js, "${solid(k2)}</span>`);", "</span>`);")}

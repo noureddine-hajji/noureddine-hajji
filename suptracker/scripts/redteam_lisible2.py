@@ -285,7 +285,7 @@ def rl9(c: Ctx):
     bad = []
     stub = "const zoneMark = () => ''; const isLargeShown = () => false; const zoneHelp = () => ''; const zoneSerie = () => 'bg';\n"
     try:
-        o = node(stub + defs(c.js, ["esc", "ZONES", "zonePillHtml", "zoneBadge"]) + """
+        o = node(stub + defs(c.js, ["esc", "ZONES", "zonePillHtml", "zoneBadge", "fiabChip", "FIAB_HELP"]) + """
 process.stdout.write(JSON.stringify({p: IN.map(([z, u]) => zonePillHtml(z, u, false)), b: IN.map(([z, u]) => zoneBadge(z, u, false, "bg"))}));""",
                  [["securite", True], ["cible", True], ["ambitieux", True], ["securite", False], ["cible", False]])
     except Exception as e:  # noqa: BLE001
@@ -408,7 +408,7 @@ def mutants(js: str):
     yield "RL6", "MT2E spelt in the singular", dict(jpo_rule=_singular_mt2e)
     yield "RL6", "every BUT-marked page dropped", dict(jpo_rule=lambda u, lab: bool(u and lab and re.search(r"b-u-t|(^|[^a-z])but([^a-z]|$)", u.lower())))
     yield "RL7", "total silent", dict(js=_js_mut(js, '${hasFc(fr) ? (isReo(store.get("profile", null)) ? `${FC_TOTAL_REO}.${fcQuote(fr)}` : FC_TOTAL) : ""}', ""))
-    yield "RL9", "« incertain » back beside the zone", dict(js=_js_mut(js, '${esc((uncertain && zz.unc) || zz.label)}${L ? " large" : ""}</span>`;',
+    yield "RL9", "« incertain » back beside the zone", dict(js=_js_mut(js, '${esc(name)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;',
                                                                      '${esc(zz.label)}${L ? " large" : ""}</span>${uncertain ? \' <span class="badge">incertain</span>\' : ""}`;'))
     yield "RL9", "pill ignores the uncertain name", dict(js=_js_mut(js, "${esc((uncertain && zz.unc) || zz.label.replace(", "${esc((false && zz.unc) || zz.label.replace("))
     yield "RL10", "job names unescaped", dict(js=_js_mut(js, ">${esc(e.nom)}</a>`).join", ">${e.nom}</a>`).join"))

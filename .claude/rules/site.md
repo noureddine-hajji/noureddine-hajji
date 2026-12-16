@@ -910,3 +910,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `non_eligibles`. The comparator names the row « Taux d'accès officiel »; a rate of
   the former calculation beside one of the new (a formation absent from the latest campaign) is marked « ancien calcul, <year> »
   (`cmpTauxMixte`, `cmpTauxCell`); the note under the table is PR #218's `cmpNote`. Red teams PD4 (cases, oracles, 7 mutants), CJ6.
+- **Zone reliability (owner, 2026-12-16).** A zone keeps its category; its reliability is printed beside it, « fiabilité :
+  forte / moyenne / faible » (`journey.fiabilite`, page `fiabiliteOf` + `fiabChip`), never « incertaine » in a name that carries
+  the chip. forte = a sure reading and not a small cohort (for a sécurité EXACTLY « sécurité solide »: the alert, its count and
+  `securite_sure` unchanged); faible = the reading itself hesitates between two zones (`hesite`, set before the two-campaign and
+  own-series rules); moyenne = every other uncertain or small-cohort zone. Red team `redteam_fiabilite.py` (FB1-FB5).
