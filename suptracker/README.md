@@ -8277,8 +8277,8 @@ A zone keeps its category (sécurité, cible, ambitieux, hors-profil) and its re
 
 The server sets `hesite` and `fiabilite` on every stage-2 row (`journey.fiabilite`); Plan B views, Mes vœux rows and the
 map's zones (`hesitantes`) carry them. The page reads the same level for an average (`lire`, `fiabiliteOf`) and prints
-it with `fiabChip` after the zone's name in `zoneBadgeOf` and on the search card; the one-page list counts its sécurités
-by reliability. Measured on 2025, mention assez bien: bac général Maths + SES 1,632 / 1,929 / 1,262 sécurités forte /
+it with `fiabChip` after the zone's name in `zoneBadgeOf` and on the search card; the one-page list says how many of its
+sécurités are of « fiabilité forte » (the server's sure count), each row printing its own level: still one A4 page. Measured on 2025, mention assez bien: bac général Maths + SES 1,632 / 1,929 / 1,262 sécurités forte /
 moyenne / faible; STI2D 83 / 2,198 / 1,322.
 
 Red team `scripts/redteam_fiabilite.py` (FB1-FB5): the level re-derived from the row's ingredients, a « forte »

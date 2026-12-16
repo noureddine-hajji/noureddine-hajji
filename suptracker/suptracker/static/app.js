@@ -8990,11 +8990,9 @@ function upFig(v, prof, reo) {
 // like the badges below it (a sécurité drawn « Sécurité incertaine »: uncertain or a small cohort), the « aucune sécurité » alert
 function upZonesHtml(L, vx, prof) {
   const z = L.zones, other = z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, sure = L.securite_sure;
-  // owner, 2026-12-16: the sécurités counted by reliability; « forte » is the server's sure count (securite_sure), the alert's rule
-  const lv = (k) => (vx || []).filter((v) => v.status === "ok" && v.zone === "securite" && fiabiliteOf(v) === k).length;
-  const parts = [typeof sure === "number" ? `${fmt(sure)} forte${sure > 1 ? "s" : ""} (solide${sure > 1 ? "s" : ""})` : "",
-    lv("moyenne") ? `${fmt(lv("moyenne"))} moyenne${lv("moyenne") > 1 ? "s" : ""}` : "", lv("faible") ? `${fmt(lv("faible"))} faible${lv("faible") > 1 ? "s" : ""}` : ""].filter(Boolean);
-  const so = z.securite && parts.length ? ` (fiabilité : ${parts.join(", ")})` : "";
+  // owner, 2026-12-16: the sécurités of « fiabilité forte » (the server's sure count, securite_sure: the alert's rule); each row
+  // prints its own level, so the line stays one line on paper
+  const so = z.securite && typeof sure === "number" ? ` (dont ${fmt(sure)} de fiabilité forte)` : "";
   const alert = L.messages.some((m) => m.code === "aucune_securite")
     // audit 8 sixth pass (M1, the printout and the shared list): the same « why » as Mes vœux for a bac without a mention, and the
     // reserved places of the fiches for a bac pro / techno list holding BTS / BUT

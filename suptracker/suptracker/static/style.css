@@ -1466,6 +1466,7 @@ table.dp-table .dp-lib { display: block; }
   .up-table td[data-label="Zone"] > .small { display: inline; }   /* audit 8 seventh pass: the zone's notes and second figure run on, still one A4 page */
   .up-table td[data-label="Zone"] > .small + .small::before { content: " · "; }
   .up-table td[data-label="Zone"] { width: 34%; }
+  .up-table .zfiab { margin-left: 0; }   /* owner, 2026-12-16: the reliability runs on after the badge, still one A4 page */
   .up-page .vf-st { padding: 0 4px; }
   .up-page .vf-list li:has(.vf-ok), .up-page .vf-list li:has(.vf-info) { display: none; }   /* paper: what is left to check (the screen keeps all) */
   .up-qr .qr { width: 22mm; }

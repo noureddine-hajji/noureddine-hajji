@@ -160,7 +160,7 @@ def fb3(c: Ctx):
                  "zoneBadgeOf({zone:'securite'}), zoneBadgeOf({zone:'ambitieux',small_cohort:true}), zoneBadgeOf({zone:'indetermine',uncertain:true})]")
         want = ["faible", "moyenne", "forte", "moyenne", None]
         for html, w in zip(o, want):
-            got = re.search(r"fiabilité&nbsp;: (\w+)", html)
+            got = re.search(r"fiabilité&nbsp;: (\w+)", re.sub(r"<[^>]+>", "", html))
             if (got.group(1) if got else None) != w or (w and "incertain" in html):
                 bad.append((w, html[:160]))
     except RuntimeError as e:
@@ -178,8 +178,8 @@ def fb3(c: Ctx):
         if '"hesite", "fiabilite",' not in src:
             bad.append(f"{name} drops the level")
     up = top(c.js, "upZonesHtml")
-    if 'fiabiliteOf(v) === k' not in up or "(fiabilité : " not in up or "${fmt(sure)} forte" not in up:
-        bad.append("the one-page list does not count its sécurités by reliability")
+    if "(dont ${fmt(sure)} de fiabilité forte)" not in up or "sure = L.securite_sure" not in up:
+        bad.append("the one-page list does not count its sécurités of « fiabilité forte » (the server's sure count)")
     for fn in ("relire", "relireVue"):
         if "fiabilite: fiabiliteOf(" not in top(c.js, fn):
             bad.append(f"{fn} drops the level")
@@ -225,7 +225,7 @@ def mutants(c: Ctx):
     yield "FB3", "map list dropped", {"carte": m(c.carte, '"hesitantes": sorted(hesitantes),', "")}
     yield "FB3", "Plan B view", {"planb": m(c.planb, '"hesite", "fiabilite",', "")}
     yield "FB3", "Mes vœux rows", {"voeux": m(c.voeux, '"hesite", "fiabilite",', "")}
-    yield "FB3", "one-page count", {"js": m(js, "(fiabilité : ${parts.join", "(${parts.join")}
+    yield "FB3", "one-page count", {"js": m(js, "(dont ${fmt(sure)} de fiabilité forte)", "(dont ${fmt(sure)})")}
     yield "FB4", "forte unnamed", {"js": m(js, " Pour un vœu de sécurité, c'est une « sécurité solide ».", "")}
     yield "FB4", "chance said", {"js": m(js, "les chiffres hésitent entre deux zones.", "vos chances hésitent entre deux zones.")}
 
