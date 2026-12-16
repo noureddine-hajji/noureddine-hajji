@@ -681,7 +681,7 @@ def lot3_ui(js: str, css: str) -> tuple[bool, str]:
 const ZONES = { securite: { label: "Vœu de sécurité", color: "var(--zone-securite)" }, cible: { label: "Vœu cible", color: "var(--zone-cible)" },
   ambitieux: { label: "Vœu ambitieux", color: "var(--zone-ambitieux)" } };
 let WIDE = false; globalThis.matchMedia = () => ({ matches: !WIDE });
-""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml", "MENTION_CODES", "BANDS",
+""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "FIAB_HELP", "fiabChip", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml", "MENTION_CODES", "BANDS",
                                          "validMoyenne", "bandOf", "moyenneText", "MENTION_SHORT")) + "\n" + blk + """
 const out = {};
 out.tiles = zoneTiles({ securite: 1, cible: 0, ambitieux: 2 }, 3);

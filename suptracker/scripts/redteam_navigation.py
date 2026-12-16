@@ -126,13 +126,14 @@ def u1(c: Ctx):
         bad.append(("phone bar", bar))
     if 'id="more-btn"' not in c.html or 'aria-controls="more-menu"' not in c.html:
         bad.append("no Plus button")
-    if more != COMP + ["#/accompagner", "#/info/aide"]:                 # sprint Q4: the help page
+    # owner, 2026-12-16 (audit 8 pass 8, decision 3): « Je me réoriente » in « Plus » only (a « Mon profil » page: never marked there)
+    if more != COMP + ["#/accompagner", "#/reorientation", "#/info/aide"]:                 # sprint Q4: the help page
         bad.append(("Plus menu", more))
     if comp != COMP or 'id="comp-btn"' not in c.html or 'aria-controls="comp-menu"' not in c.html:
         bad.append(("Comprendre menu", comp))
     if topnav != MAIN + COMP + ["#/accompagner", "#/info/aide"]:
         bad.append(("wide-screen menu", topnav))
-    if set(bar) | set(more) != set(topnav):
+    if set(bar) | set(more) != set(topnav) | {"#/reorientation"}:
         bad.append("a page of one menu is missing from the other")
     for label in ("Explorer", "Mon profil", "Mes vœux", "Calendrier", "Parents et professeurs"):
         if c.html.count(f">{label}<") + c.html.count(f">{label} <") + len(re.findall(rf"</svg>{label}(?:<|$)", c.html, re.M)) < 2:
