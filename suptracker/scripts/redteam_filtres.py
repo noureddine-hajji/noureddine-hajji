@@ -278,7 +278,7 @@ def page_ok(c: Ctx):
     helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ")))
     zones = re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0)
     parts = [top(js, n) for n in ("FI_TITLE", "FI_HELP", "fiOptions", "CARTE_GROUPS", "CARTE_ACADS", "CARTE_R3", "ECHELLE", "CARTE_ROB", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryGroups", "carteGroups", "zoneSerie", "ZONE_TAUX", "zoneHelp", "zoneShape",
-                                  "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml", "ZONE_RULES")]
+                                  "ZONE_FILLED", "zoneMark", "isLargeShown", "FIAB_HELP", "fiabChip", "zonePillHtml", "ZONE_RULES")]
     prog = helpers + "\n" + zones + "\n" + "\n".join(parts) + r"""
 const META = { filtres: JSON.parse(process.env.VOCAB) };
 const H = "<img src=x onerror=alert(1)>";
@@ -382,6 +382,9 @@ const PROF = { serie: 'bg', spe1: 'MATHS', spe2: 'NSI', mention: 'b', statut: 't
     await p.waitForFunction(() => [...document.querySelectorAll('#carte-items .zone-pill, #carte-items .zbadge')]
       .some((x) => /sécurité|cible|ambitieux/i.test(x.textContent)), null, { timeout: 120000 });
     await p.waitForTimeout(500);
+    // audit 8 eighth pass (speed): on a phone the filter bar is drawn when « Filtrer » is opened, as a student does first
+    await p.evaluate(() => { const f = document.getElementById('dd-fold'); if (f && !f.open) f.querySelector('summary').click(); });
+    await p.waitForSelector('details.dd[data-dd="zones"] > summary', { timeout: 10000 });
     await p.$eval('details.dd[data-dd="zones"] > summary', (s) => s.click()); await p.waitForTimeout(400);
     const chipTxt = await p.$eval('details.dd[data-dd="zones"] input[data-o="securite"]', (i) => i.closest('label').textContent);
     await p.$eval('details.dd[data-dd="zones"] input[data-o="securite"]', (i) => i.click()); await p.waitForTimeout(2500);

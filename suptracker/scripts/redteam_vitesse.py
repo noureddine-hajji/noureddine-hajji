@@ -405,6 +405,9 @@ const { chromium, devices } = require('playwright');
   out.keyword = Date.now() - t0;
   await p.waitForTimeout(1500);
   t0 = Date.now();
+  // audit 8 eighth pass: on a phone the filter bar is drawn when « Filtrer » is opened; the opening counts in the filter's time
+  await p.evaluate(() => { const f = document.getElementById('dd-fold'); if (f && !f.open) f.querySelector('summary').click(); });
+  await p.waitForSelector('#cfilters details.dd input[data-g]', { state: 'attached', timeout: 10000 }).catch(() => {});
   await p.evaluate(() => { const b = document.querySelectorAll('#cfilters details.dd input[data-g]'); b[b.length - 1].click(); });
   await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   out.filter = Date.now() - t0;
