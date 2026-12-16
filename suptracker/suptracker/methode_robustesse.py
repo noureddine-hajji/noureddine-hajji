@@ -1794,14 +1794,15 @@ def projection_html(pj: dict | None = None, empreintes: tuple | None = None) -> 
         e_fam, e_form = empreintes or (None, None)
     if not pj:
         return ""
-    v55 = pj.get("version") == "rm55"
+    vn = int(str(pj.get("version") or "rm0")[2:] or 0)
+    v55, v56 = vn >= 55, vn >= 56
     fams, fo, ctrl = pj["familles"], pj["formations"], pj["controles"]
     li = pj.get("liens_v54")
     noms = {c: v["famille"] for c, v in RBA.familles().items()}
     rep = pj.get("confiance_formations") or {}
     lift = pj["controle_lift"]["moyennes"]
     ans = sorted(lift)
-    out = f"""<h4>La projection 2035 (pré-enregistrements 51 à {"55" if v55 else "54" if li else "53"})</h4>
+    out = f"""<h4>La projection 2035 (pré-enregistrements 51 à {vn if v55 else "54" if li else "53"})</h4>
 <p>La porte étant ouverte, la projection a été calculée sur {nb(pj["tirages"])} tirages (graine {pj["graine"]}).
 Elle n'est montrée que sur cette page : rien ne change pour les élèves.</p>
 <p>Un premier calcul donnait encore des candidats à des masters absents de la dernière session MonMaster. Il est gardé à part
@@ -1821,6 +1822,24 @@ diplômes d'établissement n'ont plus de sortants : leurs élèves poursuivent l
         out += f"""<p>Le pré-enregistrement 55 corrige le type écrit pour chaque formation : c'est maintenant le type de diplôme
 (DCG, diplôme d'État paramédical, DN MADE…), et non plus la filière Parcoursup. Rien d'autre ne change. Le calcul de la
 version 54 reste publié (SHA-256 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V54)}</code>).</p>
+"""
+    l6 = pj.get("liens_v56") if v56 else None
+    if l6:
+        st6, cf6 = l6.get("statuts") or {}, l6.get("confiance") or {}
+        out += f"""<p>Le pré-enregistrement 56 lit les liens repris par le propriétaire du site pour les formations restées sans
+lien. {nb(l6["nouvelles"])} formations en reçoivent un ; les formations déjà reliées gardent exactement leurs tirages.</p>
+<p>Chaque formation ne garde que les familles de métiers du niveau de son diplôme (cadres pour un Bac + 5, par exemple).
+{nb(l6["replis_niveau"])} codes métiers n'ont aucune famille à ce niveau : ils gardent toutes les leurs.
+{nb(l6["codes_sans_famille"])} codes ne mènent qu'à des familles hors du modèle ; {nb(st6.get("aucune_famille", 0))} formation(s)
+restent ainsi sans lien.</p>
+<p>{nb(l6["sans_sortie"])} formations n'ont plus de sortants : leurs élèves poursuivent dans une formation déjà comptée
+(mise à niveau en hôtellerie-restauration, préparations), pour ne pas les compter deux fois.</p>
+<p>Confiance donnée par le propriétaire : haute {nb(cf6.get("haute", 0))}, moyenne {nb(cf6.get("moyenne", 0))}, non dite
+{nb(cf6.get("non dite", 0))}. Elle est comptée, jamais utilisée comme un poids.</p>"""
+        if l6.get("a_verifier"):
+            out += f"""<p>Lignes que le propriétaire signale à vérifier : {esc(l6["a_verifier"])}</p>"""
+        out += f"""<p>Le calcul de la version 55 reste publié (SHA-256
+<code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V55)}</code>).</p>
 """
     out += f"""<p>Indice de confiance : <strong>{esc(pj["porte"]["confiance"])}</strong>, celui du pré-enregistrement 50. Il est
 <strong>mesuré sur des données déjà vues</strong>. Formations : élevée {nb(rep.get("élevée", 0))} ; moyenne
