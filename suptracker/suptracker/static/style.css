@@ -1505,3 +1505,10 @@ table.dp-table .dp-lib { display: block; }
 /* audit 8, third pass: a long word or link on the project page never widens a 320 px phone */
 .projet, .projet li, .projet a { overflow-wrap: anywhere; }
 .mt-tags .badge { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+/* audit 8 eighth pass (Yanis m2): a profile figure read on few candidates is never in the large type */
+.sum-value .sum-fragile { font-size: var(--fs-md); font-weight: 600; }
+.sum-value .sum-fragile-w { font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
+/* audit 8 eighth pass, owner's decision (2026-12-16): « pas vos chances d'admission » once per list of search cards, under the
+   first card that shows the two figures (19 times a list read as noise); every card keeps it in its HTML for a reader alone */
+.carte-rc:has(.cnc-nc) ~ .carte-rc .cnc-nc { display: none; }
+.sum-zone-mini { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }

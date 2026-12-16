@@ -879,7 +879,7 @@ def mutants(c: Ctx):
     yield "MC2", "the position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "MC2", "the position for a student outside terminale", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = cartePosLine(f, ctx);'))
     yield "MC2", "per-bac rates beside the figure", dict(js=_mut(js, '  return `<div class="crates cprofil${pos ? " cduo" : ""}">', '  return `${carteBacs(f)}<div class="crates cprofil${pos ? " cduo" : ""}">'))
-    yield "MC2", "no « pas vos chances » under the two figures", dict(js=_mut(js, '${CARTE_NOT_CHANCE}</p>` : ""}', '</p>` : ""}'))
+    yield "MC2", "no « pas vos chances » under the two figures", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}', '</p>` : ""}'))
     yield "MC3", "no chance caveat", dict(js=_mut(js, '  A.admission += " Des résultats passés, pas vos chances d\'admission.";', ""))
     yield "MC3", "the lowest weight", dict(js=_mut(js, "const top = Math.max(...champs.map((c) => c.poids))", "const top = Math.min(...champs.map((c) => c.poids))"))
     yield "MC3", "a field unescaped", dict(js=_mut(js, "`« <strong>${esc(c.champ)}</strong> »`", "`« <strong>${c.champ}</strong> »`"))

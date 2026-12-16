@@ -109,6 +109,9 @@ def formation(con, cod: str) -> dict | None:
     rec["admis"] = dict(zip(ADMIS_COLS, con.execute(f"""SELECT {", ".join(ADMIS_COLS)} FROM core.formation_year
                                                          WHERE cod_aff_form = ? AND session = ?""", [cod, rec["session"]]).fetchone()))
     rec["rapport"] = rapport_of(con, cod, rec["session"])
+    # audit 8 eighth pass (Mme Martin): the rate per bac the formation's Parcoursup fiche publishes (the app's « Taux d'accès de ce
+    # bac »), read by the same function as /api/formation (profil_officiel.route), on the page of that campaign only
+    rec["fiche_profil"] = fiche_profil_of(con, cod, rec["session"])
     rec["indexable"] = rec["session"] == last
     rec["metiers"] = []
     has = {t for (t,) in con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'core'").fetchall()}
@@ -167,6 +170,29 @@ RP_SHORT = {
     "litterature et langues et cultures de l antiquite": "LLCA", "education physique pratiques et culture sportives": "EPPCS",
     "biologie ecologie": "Biologie-écologie",
 }
+
+
+def fiche_profil_of(con, cod: str, session: int) -> dict | None:
+    """Per bac route, the published fiche rate (profil_officiel.route: usable rows only); None when the fiche gives none."""
+    from . import profil_officiel as PO
+    try:
+        out = {b: PO.route(con, [cod], b, session).get(cod) for b in PO.BACS}
+    except Exception:                                    # a warehouse without the fiche tables: the page reads as before
+        return None
+    return out if any(out.values()) else None
+
+
+def fiche_html(r: dict) -> str:
+    """The rate per bac as the formation's Parcoursup fiche publishes it, the same figure as the app's formation page."""
+    fp = r.get("fiche_profil") or {}
+    items = [(BAC_NAMES[b], fp[b]) for b in ("bg", "bt", "bp") if fp.get(b)]
+    if not items:
+        return ""
+    annee = items[0][1].get("annee")
+    li = "".join(f'<li>{esc(n)} : {esc(pct(x["taux"]))} ({esc(num(x["candidats"]))} candidats)</li>' for n, x in items)
+    return (f'<section class="card"><h2>Taux d’accès par bac · fiche Parcoursup {esc(annee)}</h2>'
+            f'<p class="small">Part des lycéens de terminale de chaque bac classés assez haut pour recevoir une proposition, phase '
+            f'principale, telle que la fiche Parcoursup la publie :</p><ul class="small">{li}</ul><p class="muted small">{CAVEAT}</p></section>')
 
 
 def rapport_of(con, cod: str, session: int) -> dict | None:
@@ -367,6 +393,7 @@ def formation_body(r: dict) -> str:
 {tile(f"Admis {esc(r['session'])}", esc(num(r['acc_tot'])), places)}
 </div><p class="muted small">{CAVEAT}</p></section>
 {admis_html(r)}
+{fiche_html(r)}
 {rapport_html(r)}
 {f'<section class="card"><h2>Métiers visés par ce diplôme</h2><p class="muted small">Liste nationale de la fiche Onisep du diplôme, pas une promesse d’emploi.</p><ul>{jobs}</ul></section>' if jobs else ""}
 {f'<section class="card"><h2>{esc(r["fil_lib_voe_acc"])} : autres formations de l’académie de {esc(r["acad_mies"])}</h2><ul>{rel}</ul></section>' if rel else ""}
@@ -401,7 +428,9 @@ def rapport_html(r: dict) -> str:
         rows = (rp.get("doublettes") or {}).get(b) or []
         if not rows:
             if b in (rp.get("masques") or []):
-                blocks.append(f'<p class="small">{BAC_NAMES[b]} : chiffres non publiés par la formation (effectifs trop faibles).</p>')
+                blocks.append(f'<p class="small">{BAC_NAMES[b]} : pas de ligne dans le rapport du jury (effectifs trop faibles)'
+                              + (" ; le taux publié sur la fiche Parcoursup est donné plus haut" if (r.get("fiche_profil") or {}).get(b) else "")
+                              + '.</p>')
             continue
         body = "".join(f'<tr><td>{esc(rp_label(x["libelle"]))}</td><td class="num" data-label="Taux d’accès">{esc(pct(x["taux"]))}</td>'
                        f'<td class="num" data-label="Candidats">{esc(num(x["en_position"]))} sur {esc(num(x["confirmes"]))}</td></tr>'

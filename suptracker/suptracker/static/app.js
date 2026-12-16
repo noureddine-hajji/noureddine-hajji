@@ -247,7 +247,11 @@ const ZW_NO_ZONE = {
 function zoneShareLine(f, p) {
   const x = zoneWhyData(f, p);
   if (!x || !isNum(x.share)) return "";
-  return `<div class="small muted zs-line">${x.avg ? "Admis sous cette moyenne" : "Admis à cette mention ou moins"} : ${fmt(Math.round(100 * x.share))}&nbsp;%</div>`;
+  // audit 8 eighth pass (mesures M2, Léa, M. Dubois): the same share as the search card, L'essentiel and Mes vœux (cartePosition's
+  // range, its label), never a rounded single figure nor « cette moyenne » on a sheet that hides the average
+  const lc = lectureOf(p), pos = cartePosition(f.lec, f.taux_acces_ens, lc.band, lc.g);
+  const txt = pos ? nbspPct(mentionShareTxt(pos.lo, pos.hi)) : `${fmt(Math.round(100 * x.share))}&nbsp;%`;
+  return `<div class="small muted zs-line">${x.avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"} : ${txt}</div>`;
 }
 function zoneWhyHtml(f, p, id) {
   const x = zoneWhyData(f, p);
@@ -1441,11 +1445,14 @@ function zoneMark(z, large) {
 // the « sécurité large » nuance: only on a sure sécurité, never on an uncertain one
 const isLargeShown = (z, uncertain, large) => !!large && z === "securite" && !uncertain;
 // a zone pill: filled with the zone's token, its shape, its name
-function zonePillHtml(z, uncertain, large) {
+function zonePillHtml(z, uncertain, large, fiab) {
   const zz = ZONES[z];
   if (!zz) return "";
   const L = isLargeShown(z, uncertain, large), h = zoneHelp(L ? "securite_large" : z);
-  return `<span class="zone-pill${uncertain ? " z-unc" : ""}" style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label.replace(/^Vœu /, ""))}${L ? " large" : ""}</span>`;
+  // audit 8 eighth pass (mesures M1, m1; Yanis M5): with a reliability (L'essentiel's tile), the zone's full name as on the search
+  // card and in Mes vœux (« Vœu de sécurité »), then « fiabilité : … », never « Sécurité incertaine »; legends keep the short name
+  const name = fiab ? zz.label : (uncertain && zz.unc) || zz.label.replace(/^Vœu /, "");
+  return `<span class="zone-pill${uncertain ? " z-unc" : ""}" style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;
 }
 // PR T4 (owner, 2026-12-02): one zone, one answer. Every page that draws a formation's zone for the profile (search cards, « Où je
 // me situe », Mes vœux, L'essentiel) draws it through zoneBadgeOf: a sécurité read on fewer than SMALL_COHORT admits of the
@@ -2562,7 +2569,7 @@ function carteFigures(f, ctx) {
   const pos = ctx.reo ? "" : cartePosLine(f, ctx);
   return `<div class="crates cprofil${pos ? " cduo" : ""}">
     <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(P.k)}</span> <strong class="cf-big">${P.v}</strong><div class="cprof-src small">${P.src}</div>
-    ${P.officiel ? "" : `<div class="cof-petit small"><span class="muted">Taux d'accès officiel ${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong><span class="muted">${pos ? "" : nonSel}</span></div>`}</div>${pos}</div>${carteZaxis(f, z, ctx)}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}${CARTE_NOT_CHANCE}</p>` : ""}`;
+    ${P.officiel ? "" : `<div class="cof-petit small"><span class="muted">Taux d'accès officiel ${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong><span class="muted">${pos ? "" : nonSel}</span></div>`}</div>${pos}</div>${carteZaxis(f, z, ctx)}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}`;
 }
 function compareButton(cod) {
   const inB = basket.get().includes(cod), full = !inB && basket.get().length >= 6;
@@ -3365,7 +3372,10 @@ function profileRateTile(pr, extra = "", short = false) {
   // rate is en position / confirmés (classés assez haut pour recevoir une proposition); sprint A3: so is every other source
   // owner, 2026-12-13 (option A): in the two-bubble cell the note is short (what and its source); what the figure counts is said in
   // the cell's explanation, right under the bubbles
-  return tile(pct1(pr.taux), `${short ? "" : `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : `}${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}`);
+  // audit 8 eighth pass (Yanis m2: « Votre bac 100 % » in large type from ONE candidate): a figure read on fewer than DBL_SEUIL
+  // candidates keeps its value (the same on every page) but never the large type, and says so first
+  const v = pr.fragile ? `<span class="sum-fragile">${pct1(pr.taux)}<span class="sum-fragile-w"> · peu de candidats</span></span>` : pct1(pr.taux);
+  return tile(v, `${short ? "" : `${PR_COUNTS[pr.source] || PR_COUNTS.voie} : `}${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}`);
 }
 // owner, 2026-11-18: the official access rate and the profile's figure in ONE cell, with one short sentence saying what each is
 // (outside terminale the second half is the estimated access of sprint 21); never a chance
@@ -3378,6 +3388,9 @@ const POS_EXPLAIN = "Admis avec votre mention ou moins : la part des admis des c
 const POS_EXPLAIN_MOY = "Admis sous votre moyenne : une estimation de la part des admis des campagnes passées qui avaient une moyenne plus basse que la vôtre ; elle ne dit rien des candidats refusés.";
 const accesDuo = (prof, pr) => !!prof && !isReo(prof) && !!pr && pr.kind !== "incomplet";
 const POS_HALF = `<div class="sum-part sum-pos" id="sum-pos"><span class="sum-label">Admis avec votre mention ou moins</span><span class="sum-value"><span class="muted">…</span></span><span class="sum-note">selon votre profil, d'après les admis passés</span></div>`;
+// audit 8 eighth pass, owner's decision (2026-12-16; Mme Martin: « 92 % » first in large type, « Cible incertaine » below the fold): on a
+// phone the zone and its reliability are repeated inside the access tile, under the two figures; the zone tile keeps its place
+const ZONE_MINI = '<div class="sum-zone-mini small" id="sum-zone-mini" hidden><span class="muted">Votre zone :</span> <span class="szm-v"></span></div>';
 function accesTile(r, d, prof, pr) {
   const off = `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Taux d'accès ${r.session}</span><span class="sum-value">${pct(r.taux_acces_ens)}</span><span class="sum-note">officiel, tous candidats, phase principale</span></button>`;
   const reo = isReo(prof), duo = accesDuo(prof, pr);
@@ -3390,7 +3403,7 @@ function accesTile(r, d, prof, pr) {
   // audit 8 (second pass, Léa): with an average the tile is « Admis sous votre moyenne », and so is its explanation
   const posTxt = duo && isNum(lectureOf(prof).g) ? POS_EXPLAIN_MOY : POS_EXPLAIN;
   const explain = `<p class="sum-explain">${ACCES_EXPLAIN} ${why}${duo ? ` ${posTxt}` : ""}</p>`;
-  return `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}<p class="sum-nc">${CARTE_NOT_CHANCE}</p>` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
+  return `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}${narrow() ? ZONE_MINI : ""}<p class="sum-nc">${CARTE_NOT_CHANCE}</p>` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
 }
 // « version observée » (owner, 2026-12-15, pre-registration v48; observee.py): the employment of past leavers, PUBLISHED or ESTIMATED,
 // never a class, a score or a chance. A published figure is shown alone only when its group passed v48's stability test (licence,
@@ -3529,13 +3542,17 @@ function fillZoneTile(target) {
   const small = !!(z && target.small_cohort && READ_ZONES.includes(target.zone)), weak = !!(target && target.uncertain) || (small && target.zone === "securite");
   // audit 7 round 5 (Yanis): the tile drew an uncertain sécurité as a plain « de sécurité » while the search card and Mes vœux said
   // « Sécurité incertaine » (zoneBadgeOf): the pill now takes the same weak reading, one zone, one answer on every page
-  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak) : "—";
+  const fiab = fiabiliteOf(target);
+  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";
+  const mini = document.getElementById("sum-zone-mini");
+  if (mini && z) { mini.querySelector(".szm-v").innerHTML = zonePillHtml(target.zone, weak, target.large && !weak, fiab); mini.hidden = false; }
   fillPosHalf(target);
   if (small) el.querySelector(".sum-note").textContent = `${SMALL_COHORT_TXT} : lecture moins solide${target.uncertain ? ", incertaine" : ""}`;
     // audit 7 (Yanis): « moins de 10 admis » beside « N classés assez haut »: the tile's help says that classed is not admitted (a
     // title, not a line: the phone's tabs stay within 2.2 screens, MB5)
   if (small) el.title = SMALL_COHORT_HELP;
-  else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "lecture incertaine : la raison est dans « Pourquoi cette zone ? »";
+  else if (target && target.uncertain && fiab) el.querySelector(".sum-note").textContent = `fiabilité ${fiab} : la raison est dans « Pourquoi cette zone ? »`;
+  else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "pas de zone lue : la raison est dans « Pourquoi cette zone ? »";
   else if (target && zonePublie(target.taux_zone_source)) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "fiche"
     ? `lue sur ${zoneTauxTxt(target)} : le taux de votre bac publié sur la fiche Parcoursup`
     : target.taux_zone_source.source === "voie" ? `lue sur ${zoneTauxTxt(target)} : le chiffre de votre ${target.serie === "bp" ? "spécialité" : "série"} dans le rapport public`
@@ -3553,6 +3570,13 @@ function tabbed(id, groups) {
     ${kept.map(([k, , html, answer], n) => `<div class="tabpanel" role="tabpanel" id="panel-${id}-${k}" aria-labelledby="tab-${id}-${k}"${n ? " hidden" : ""}>${answer ? `<p class="tab-answer">${answer}</p>` : ""}${html}</div>`).join("")}`;
 }
 // sprint A4: the answer of each tab of the formation page, from what the page already holds (never a new figure, never a chance)
+// audit 8 eighth pass (mesures M3, M. Dubois, Léa): the short source of the profile's figure, named after where it really comes from
+// (the fiche Parcoursup of its year, the jury's report of its campaign), never « rapport du jury » for a fiche's figure
+function prSrcShort(pr) {
+  if (pr.kind !== "publie") return estimTag("", false, true);
+  if (pr.source === "fiche") return `publié, fiche Parcoursup${pr.annee ? ` ${esc(pr.annee)}` : ""}`;
+  return `publié, rapport du jury${pr.session ? ` ${esc(pr.session)}` : ""}${pr.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(pr.session)}` : ""}`;
+}
 function ficheAnswers(r, d) {
   const prof = store.get("profile", null), reo = isReo(prof), pr = reo ? null : profileRate(d, bacProfile());
   const off = `taux d'accès officiel ${esc(r.session)} : <strong>${pct(r.taux_acces_ens)}</strong> des candidats de la phase principale classés assez haut pour recevoir une proposition`;
@@ -3566,8 +3590,11 @@ function ficheAnswers(r, d) {
     A.admission = `Hors terminale, accès estimé : <strong>${pct1(d.reorientation.acces_estime)}</strong> ${estimTag("", false, true)} ; ${off}.${places}`;
   } else if (pr && isNum(pr.taux) && !(pr.source === "voie" && pr.zero)) {
     // elite red team: the tile's caveats come with the figure (few candidates, a report not yet cross-checked)
-    const src = `${pr.kind === "publie" ? `publié, rapport du jury ${esc(pr.session)}${pr.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(pr.session)}` : ""}` : estimTag("", false, true)}${pr.fragile ? ", peu de candidats" : ""}`;
-    A.admission = `Pour votre profil (${esc(pr.what)}) : <strong>${pct1(pr.taux)}</strong> classés assez haut pour recevoir une proposition, ${src}. Pour tous les candidats, ${off}.${places}`;
+    const src = `${prSrcShort(pr)}${pr.fragile ? ", peu de candidats" : ""}`;
+    // audit 8 eighth pass (mesures M3): the official rate, when it is the profile's figure, is named as such, never « Pour votre profil »
+    A.admission = pr.source === "officiel"
+      ? `Pas de chiffre publié pour votre profil : ${off}.${places}`
+      : `Pour votre profil (${esc(pr.what)}) : <strong>${pct1(pr.taux)}</strong> classés assez haut pour recevoir une proposition, ${src}. Pour tous les candidats, ${off}.${places}`;
   } else {
     A.admission = `${off.charAt(0).toUpperCase()}${off.slice(1)}.${places}`;
   }
@@ -6778,7 +6805,9 @@ async function viewVoeux() {
   if ($view.dataset.rendered !== marker) return;                       // the user navigated meanwhile
   const L = d.lecture, z = L.zones;
   // audit 8 fifth pass (Léa: « Taux d'accès 61 % » beside Mes vœux's « Vos deux spécialités 86,2 % »): the column says it is the official rate
-  const rate = serie === "bg" ? "Taux d'accès officiel" : "Accès estimé pour votre série";    // the Compléter table's own column (its figure)
+  // audit 8 eighth pass (Yanis M3: « lue sur le rapport public : 85,4 % » beside « Accès estimé pour votre série 100 % »): for a bac
+  // techno / pro the column is the rate the zone is read on (tauxZone), named as in Mes vœux, one figure for the student's bac
+  const rate = serie === "bg" ? "Taux d'accès officiel" : "Pour votre bac";    // the Compléter table's own column (its figure)
   const avg = d.moyenne !== null && d.moyenne !== undefined;
   const posHead = avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins";
   // owner, 2026-12-04 (phone-light version): on a phone a vœu reads shorter: the places join the name block (their own cell is
@@ -6973,7 +7002,9 @@ function placesPrioNote(vx, given, court) {
   return ` Les fiches Parcoursup le disent : « ${esc(P.txt)} » Le pourcentage fixé pour chaque ${esc(P.fili)} est écrit sur sa fiche, par exemple <a href="${esc(v.fiche_url)}" target="_blank" rel="noopener">${esc(v.etablissement || "la fiche")} ↗</a>.`;
 }
 function vxMessages(L, phone, vx) {
-  const one = (m) => `<div class="${m.niveau === "warn" ? "warn" : "info"}${m.code === "aucune_securite" ? " vx-alert" : ""}">${esc(VX_MSG[m.code] || "")}${m.code === "aucune_securite" ? placesPrioNote(vx) : ""}${m.code === "aucune_securite" && (L.zones.securite || 0) > 0 ? " Vos vœux de sécurité reposent sur moins de 10 admis de votre bac ou sur une lecture incertaine : ils ne comptent pas comme solides." : ""}${m.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""}</div>`;
+  // audit 8 eighth pass (Inès M1): the alert is a flex box (its « ! » mark): its words sit in ONE span, so a quote's link never
+  // becomes a column of its own; its reason names the reliability the rows show (Inès M2), never only « moins de 10 admis »
+  const one = (m) => `<div class="${m.niveau === "warn" ? "warn" : "info"}${m.code === "aucune_securite" ? " vx-alert" : ""}"><span>${esc(VX_MSG[m.code] || "")}${m.code === "aucune_securite" ? placesPrioNote(vx) : ""}${m.code === "aucune_securite" && (L.zones.securite || 0) > 0 ? " Vos vœux de sécurité ont une fiabilité moyenne ou faible : peu d'admis de votre bac, une seule campagne, un chiffre qui n'est pas celui de votre propre série, ou des chiffres qui hésitent. Ils ne comptent donc pas comme solides." : ""}${m.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""}</span></div>`;
   const open = L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite"), info = L.messages.filter((m) => !open.includes(m));
   if (!phone || info.length < 2) return L.messages.map(one).join("");
   return `${open.map(one).join("")}<details class="vx-infos"><summary class="small">${fmt(info.length)} remarques sur votre liste</summary>${info.map(one).join("")}</details>`;
@@ -7134,7 +7165,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
     const row = (f) => {
       return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}${cpRemote(f)}${cpLoin(f)}</div></td>
         <td data-label="Zone">${zoneBadge("securite", false, f.large)}${zoneAxisNote(f, null, true)}</td>
-        <td class="num" data-label="${rate}">${fmt(f.taux_acces_ens)} %</td>
+        <td class="num" data-label="${rate}">${isNum(serie === "bg" ? f.taux_acces_ens : tauxZone(f)) ? `${fmt(serie === "bg" ? f.taux_acces_ens : tauxZone(f))} %` : "—"}</td>
         <td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), false, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>
         <td class="num" data-label="Distance au plus proche de vos vœux">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
         <td class="acts"><button type="button" class="small" data-vxadd="${esc(f.cod_aff_form)}"${full ? " disabled" : ""}>ajouter à mes vœux</button></td></tr>`;
@@ -9870,9 +9901,25 @@ async function route() {
   nfServer = "";
   if (seq === routeSeq) a11yAfterRoute();
 }
+// audit 8 eighth pass (speed): the owner's dashboard (stats.js) loads on #/stats only, never on a student's page; its address
+// carries the same ?v= fingerprint as app.js (read from this script's own tag, set by the server's shell)
+const APP_SRC = (document.currentScript && document.currentScript.src) || "";
+let statsJsP = null;
+function loadStatsJs() {
+  if (typeof viewStats === "function") return Promise.resolve();
+  if (!statsJsP) statsJsP = new Promise((ok, ko) => {
+    const el = document.createElement("script");
+    const v = (APP_SRC.match(/[?&]v=([0-9a-f]+)/) || [])[1];
+    el.src = `/static/stats.js${v ? `?v=${v}` : ""}`;
+    el.onload = () => ok();
+    el.onerror = () => { statsJsP = null; ko(new Error("Le tableau de bord n'a pas pu se charger.")); };
+    document.body.appendChild(el);
+  });
+  return statsJsP;
+}
 async function routeView(a, b, c) {
   {
-    if (a === "stats") return await viewStats(b);
+    if (a === "stats") { await loadStatsJs(); return await viewStats(b); }
     if (a === "s") return await viewSearch(b || "", c || "");
     if (a === "recherche") return viewRecherche(b || "");
     if (a === "f") return await viewFormation(b, c);

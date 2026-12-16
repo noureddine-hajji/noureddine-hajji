@@ -261,7 +261,7 @@ def _mut(text: str, old: str, new: str) -> str:
 
 def mutants(js: str, css: str):
     yield "BB1", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
-    yield "BB1", "no « pas vos chances »", dict(js=_mut(js, '${CARTE_NOT_CHANCE}</p>` : ""}', '</p>` : ""}'))
+    yield "BB1", "no « pas vos chances »", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}', '</p>` : ""}'))
     yield "BB1", "official rate out of the bubble", dict(js=_mut(js, '<div class="cprof-src small">${P.src}</div>\n    ${P.officiel ? "" : `<div class="cof-petit small">',
                                                                '<div class="cprof-src small">${P.src}</div></div>\n    ${P.officiel ? "" : `<div class="cof-petit small">'))
     yield "BB1", "« % » may wrap alone", dict(js=_mut(js, 'replace(/(\\d) %/g, "$1\\u00a0%")', 'replace(/(\\d) %/g, "$1 %")'))

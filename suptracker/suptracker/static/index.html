@@ -6,6 +6,9 @@
 <title>SupCompass — Les chiffres officiels de l'orientation post-bac, expliqués</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%225%22 y=%225%22 width=%2225%22 height=%2225%22 fill=%22%23000%22/%3E%3Crect x=%222%22 y=%222%22 width=%2225%22 height=%2225%22 fill=%22%23c4b5fd%22 stroke=%22%23000%22 stroke-width=%222.5%22/%3E%3Cpath d=%22M14.5 6l4 8.5-4 8.5-4-8.5z%22 fill=%22%23ff6b6b%22 stroke=%22%23000%22 stroke-width=%221.5%22/%3E%3Ccircle cx=%2214.5%22 cy=%2214.5%22 r=%222%22 fill=%22%23000%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/style.css">
+<!-- audit 8, eighth pass (speed): every page reads /api/meta before its first screen; the browser asks it while app.js downloads
+     (same request as app.js's fetch: same origin, same credentials, so the answer is reused, never asked twice) -->
+<link rel="preload" href="/api/meta" as="fetch" crossorigin="anonymous">
 </head>
 <body>
 <a class="skip" href="#view">Aller au contenu</a>
@@ -44,6 +47,7 @@
   <a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>
   <a href="#/glossaire" data-tab="glossaire">Glossaire</a>
   <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>
+  <a href="#/reorientation" data-tab="reorientation">Je me réoriente</a>
   <a href="#/info/aide" data-tab="aide">Se faire aider</a>
 </nav>
 <aside id="profile-bar" class="profile-bar" aria-label="Votre profil et vos vœux" hidden></aside>
@@ -53,6 +57,5 @@
 <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
 <footer>SupCompass est un site indépendant, non affilié à Parcoursup ni au ministère de l'Enseignement supérieur. Données : SIES / MESR, open data Parcoursup (licence ouverte Etalab). Les indicateurs officiels sont repris tels quels. Mesure d'audience sans cookie, par un pseudonyme qui change chaque jour (Do Not Track respecté).<nav class="legal-links" aria-label="Informations sur le site"><!--legal--></nav><!--version--></footer>
 <script src="/static/app.js"></script>
-<script src="/static/stats.js"></script>
 </body>
 </html>
