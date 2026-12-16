@@ -1629,8 +1629,9 @@ def reorientation_voeux(ids: str = Query("", max_length=200)):
     except ValueError as exc:                     # a bad code or more than 10: a 422, never a 500 (red team E3)
         raise HTTPException(422, str(exc)) from exc
     blocks = RO.for_codes(_con().cursor(), cods)
+    # audit 8 seventh pass (Léa): a shared list without a profile showed two Lyon 2 licences under one name: the parcours too
     meta = {r["cod_aff_form"]: r for r in rows("""SELECT cod_aff_form, g_ea_lib_vx AS etablissement, lib_for_voe_ins AS formation,
-        ville_etab AS ville, acad_mies AS academie, contrat_etab, fili FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
+        fil_lib_voe_acc AS filiere, lib_comp_voe_ins AS complement, ville_etab AS ville, acad_mies AS academie, contrat_etab, fili FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
         AND list_contains(?, cod_aff_form)""", [cods])} if cods else {}
     for r in meta.values():                       # PR T5: Plan B's paid rule, the one badge of every list
         r["paid"] = PB.paid({"contrat_etab": r.pop("contrat_etab")})

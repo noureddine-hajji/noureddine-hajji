@@ -244,7 +244,7 @@ def au9(c: Ctx):
     n = fn_body(c.js, "vxSansMentionNote")
     if '["sansmention", "rattrapage"].includes(p.mention)' not in n or "ZONE_RULES.securite_cdf * 100" not in n or "!isReo(raw)" not in n:
         bad.append("the no-mention note")
-    if 'm.code === "aucune_securite" ? vxSansMentionNote() : ""' not in fn_body(c.js, "vxMessages"):
+    if 'm.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""' not in fn_body(c.js, "vxMessages"):
         bad.append("the note is not under the alert")
     ns = _filiere_ns(c.voeux)
     k = ns["filiere_keys"]
@@ -408,7 +408,7 @@ def mutants(c: Ctx):
     yield "AU8", "no noscript", dict(html=c.html.replace("<noscript>", "<div>").replace("</noscript>", "</div>"))
     yield "AU8", "sticky", dict(css=_mut(c.css, ".tabs { position: static; }", ".tabs { position: sticky; }"))
     yield "AU8", "raw types", dict(js=_mut(js, "esc(famNom(fam[2]))", "esc(fam[2])"))
-    yield "AU9", "note gone", dict(js=_mut(js, 'm.code === "aucune_securite" ? vxSansMentionNote() : ""', '""'))
+    yield "AU9", "note gone", dict(js=_mut(js, 'm.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""', '""'))
     yield "AU9", "typed threshold", dict(js=_mut(js, "${Math.round(ZONE_RULES.securite_cdf * 100)} admis sur 100", "50 admis sur 100"))
     yield "AU9", "économie apart", dict(voeux=_mut(voeux, 'FILIERE_ALIAS = {"Economie": "Economie et gestion"}', "FILIERE_ALIAS = {}"))
     yield "AU9", "one discipline", dict(voeux=_mut(voeux, "if len(parts) > 1 and all(x in singles for x in parts):", "if False:"))
