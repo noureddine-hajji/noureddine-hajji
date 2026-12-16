@@ -344,7 +344,7 @@ def li5(c: Ctx):
     if "securite: null" not in reo:
         bad.append("a safety line outside terminale")
     lv = top(js, "loadVerifier")
-    if 'api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`)' not in lv or 'calLoad().catch(() => null)' not in lv:   # PR T8: the shared, memoised calendar
+    if 'apiKept(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`)' not in lv or 'calLoad().catch(() => null)' not in lv:   # PR T8: the shared, memoised calendar
         bad.append("requests")
     if "if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;" not in lv:
         bad.append("race guard")
@@ -395,8 +395,8 @@ MUTANTS = [
      "Votre liste est valide.", "LI4"),
     ("js", "race unguarded", "  if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;   // the student left or changed the list meanwhile\n  box.outerHTML = verifierCard(",
      "  box.outerHTML = verifierCard(", "LI5"),
-    ("js", "profile sent", 'api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`)',
-     'api(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(","), mention: (opts.profil || {}).mention })}`)', "LI5"),
+    ("js", "profile sent", 'apiKept(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`)',
+     'apiKept(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(","), mention: (opts.profil || {}).mention })}`)', "LI5"),
     ("js", "reo view not wired", "  loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status === \"ok\")", "  void (0, { noms: vxNoms(d.voeux.filter((v) => v.status === \"ok\")", "LI5"),
 ]
 

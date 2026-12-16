@@ -241,7 +241,7 @@ def ab1(c: Ctx):
         bad.append("the figures endpoint takes the route key")
     if api.count("voie=VO.valid(_con().cursor(), serie, voie)") < 4:
         bad.append("a zone route without the route key")
-    for mod, s_ in (("planb", "only=only, voie=voie)"), ("voeux", "only=cs, moyenne=moyenne, voie=voie)"),
+    for mod, s_ in (("planb", "only=only, voie=voie)"), ("voeux", "moyenne=moyenne, voie=voie, types=tks)"),
                     ("voeux", "moyenne=moyenne, voie=voie)"), ("voeux", "only=only, voie=voie)"), ("carte", "limit=len(cods) + 1, voie=voie)"),
                     ):
         if s_ not in (PKG / f"{mod}.py").read_text():
@@ -359,7 +359,7 @@ def mutants(c: Ctx):
     yield "AB4", "reprise dropped", dict(js=_mut(js, '<blockquote class="small ifsi-reprise">« ${esc(x.reprise)} »</blockquote>', ""))
     yield "AB4", "reprise unescaped", dict(js=_mut(js, "« ${esc(x.reprise)} »", "« ${x.reprise} »"))
     yield "AB4", "VAE words of ours", dict(js=_mut(js, '"Votre expérience peut être reconnue par un diplôme ou par un titre professionnel."', '"La VAE vous donne ce diplôme."'))
-    yield "AB4", "VAE card for everyone", dict(js=_mut(js, "${reoFirst ? \"\" : reoCard(d.reorientation) + ifsiFpcCard(d.aides)}", "${reoFirst ? \"\" : reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard()}"))
+    yield "AB4", "VAE card for everyone", dict(js=_mut(js, '${reoFirst ? "" : reoCard(d.reorientation) + (store.get("profile", null) ? ifsiFpcCard(d.aides) : "")}', '${reoFirst ? "" : reoCard(d.reorientation) + (store.get("profile", null) ? ifsiFpcCard(d.aides) : "") + reoVaeCard()}'))
     yield "AB4", "no tool", dict(js=_mut(js, "${reoAppTool(f)}", ""))
     yield "AB4", "hostile code kept", dict(js=_mut(js, '.filter((x) => /^\\d{1,9}$/.test(x.cod_aff_form || ""));\n  if (!o.length) return "";\n  return `<div class="capp-tool small"><span class="muted">Aussi', '.filter(Boolean);\n  if (!o.length) return "";\n  return `<div class="capp-tool small"><span class="muted">Aussi'))
     yield "AB5", "26+ dropped", dict(js=_mut(js, "[...new Set([i18, iLast])]", "[i18]"))

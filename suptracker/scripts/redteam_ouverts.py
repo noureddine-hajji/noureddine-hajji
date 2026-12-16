@@ -393,7 +393,7 @@ def mutants(c: Ctx):
     yield "OV3", "the note not printed", dict(js=_mut(js, "${ailleurs}${partielNote}${groups}", "${ailleurs}${groups}"))
     yield "OV3", "no way out", dict(js=_mut(js, 'plus bas. Pour en trouver ailleurs, <a href="#/parcours">« Où je me situe »</a> montre les filières qui recrutent le plus votre bac.</p>`', 'plus bas.</p>`'))
     yield "OV3", "the all-empty heading lost", dict(js=_mut(js, '  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };\n', ""))
-    yield "OV4", "the route without fili", dict(py={"api": _mut(api_src, "contrat_etab, fili FROM core.formation_year", "contrat_etab FROM core.formation_year")})
+    yield "OV4", "the route without fili", dict(py={"api": _mut(api_src, "contrat_etab, fili,\n        form_lib_voe_acc", "contrat_etab,\n        form_lib_voe_acc")})
     yield "OV4", "the row without filiTxt", dict(js=_mut(js, '<div class="muted small">${filiTxt(v)}${esc(v.formation)} · ${esc(v.ville)}', '<div class="muted small">${esc(v.formation)} · ${esc(v.ville)}'))
     yield "OV5", "the cell's « i » gone", dict(js=_mut(js, '<span class="tip-stack"> ${tip("serie_offer")}</span></td>', "</td>"))
     yield "OV5", "two « i » on a wide screen", dict(css=_mut(css, ".tip-stack { display: none; }", ".tip-stack { display: inline; }"))

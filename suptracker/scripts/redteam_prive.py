@@ -371,7 +371,7 @@ def mutants():
         ("api() bypasses the transport", "js", "const r = await apiFetch(path);", "const r = await fetch(path);", {"PV3"}),
         ("the .ics back to a link", "js", '`<button type="button" class="btn-sec" data-jpoics="${esc(q.toString())}">Ajouter ces dates à mon agenda (.ics)</button>`',
          '`<a class="btnlink" href="/api/jpo/liste.ics?${q}" download>Ajouter ces dates à mon agenda (.ics)</a>`', {"PV4"}),
-        ("a list fetched by hand", "js", "L = await api(`/api/jpo/liste?", "L = await (await fetch(`/api/jpo/liste?", {"PV4"}),
+        ("a list fetched by hand", "js", "L = await apiKept(`/api/jpo/liste?", "L = await (await fetch(`/api/jpo/liste?", {"PV4"}),
         ("the privacy page silent on the body", "legal", "sont envoyées dans le corps de la demande, jamais dans son adresse",
          "sont envoyées au site", {"PV5"}),
         ("the pseudonym's inputs not said", "legal", "à partir de\nvotre adresse IP, du nom de votre navigateur et de la date du jour",

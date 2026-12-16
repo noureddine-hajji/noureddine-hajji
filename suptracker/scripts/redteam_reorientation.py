@@ -804,7 +804,7 @@ JS_MUTANTS = [
     ("terminale profile invented", 'else store.set("profile", null);', 'else store.set("profile", { ...(p0 || {}), statut: st });'),
     ("bacProfile ignores the status", "!Array.isArray(p) && !isReo(p) ? p : null;", "!Array.isArray(p) ? p : null;"),
     ("map reads the raw profile", "  const P = bacProfile();", '  const P = store.get("profile", null);'),
-    ("calculation card dropped", "  ${reoFirst ? \"\" : reoCard(d.reorientation) + ifsiFpcCard(d.aides)}\n", ""),
+    ("calculation card dropped", '  ${reoFirst ? "" : reoCard(d.reorientation) + (store.get("profile", null) ? ifsiFpcCard(d.aides) : "")}\n', ""),
     ("calculation card without counts", "${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale (${pct1(b.taux_proposition)} d'entre eux",
      "des propositions (${pct1(b.taux_proposition)} d'entre eux"),
 ]

@@ -266,7 +266,7 @@ def ui(js: str) -> tuple[bool, str]:
     zone_guard = '${v.status === "ok" ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}' in b \
         and 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))' in js and "if (!zz) return '<span class=\"badge\">non situé</span>';" in js
     rate_label = bool(re.search(r'const rate = serie === "bg" \? "Taux d\'accès officiel" : "Pour votre bac";', b)) \
-        and 'tauxZone(f)' in b
+        and 'isNum(serie === "bg" ? f.taux_acces_ens : tauxZone(f))' in js   # the Compléter rows (past this block's end)
     words = all(w in b for w in ("pas des chances d'admission", "les vœux ne sont pas classés", "ne se combinent pas en une probabilité",
                                  "rien n'en est enregistré sur le serveur", "sans savoir de quelle formation il s'agit",
                                  '"Pour votre bac"'))

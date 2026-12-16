@@ -883,7 +883,7 @@ def mutants(c: Ctx):
     yield "MC3", "no chance caveat", dict(js=_mut(js, '  A.admission += " Des résultats passés, pas vos chances d\'admission.";', ""))
     yield "MC3", "the lowest weight", dict(js=_mut(js, "const top = Math.max(...champs.map((c) => c.poids))", "const top = Math.min(...champs.map((c) => c.poids))"))
     yield "MC3", "a field unescaped", dict(js=_mut(js, "`« <strong>${esc(c.champ)}</strong> »`", "`« <strong>${c.champ}</strong> »`"))
-    yield "MC3", "an estimate unlabelled", dict(js=_mut(js, ': estimTag("", false, true)}${pr.fragile', ': ""}${pr.fragile'))
+    yield "MC3", "an estimate unlabelled", dict(js=_mut(js, 'if (pr.kind !== "publie") return estimTag("", false, true);', 'if (pr.kind !== "publie") return "";'))
     yield "MC3", "the answer after the cards", dict(js=_mut(js, '${answer ? `<p class="tab-answer">${answer}</p>` : ""}${html}</div>`', '${html}${answer ? `<p class="tab-answer">${answer}</p>` : ""}</div>`'))
     yield "MC3", "the official rate dropped with a profile", dict(js=_mut(js, " Pour tous les candidats, ${off}.${places}`;", "${places}`;"))
     yield "MC4", "25 km again", dict(js=js.replace("const CARTE_KM_DEFAULT = 50;", "const CARTE_KM_DEFAULT = 25;", 1))

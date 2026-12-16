@@ -275,8 +275,8 @@ def mutants(js: str, css: str):
     yield "BB3", "average ignored", dict(js=_mut(js, "cartePosition(target.lec, target.taux_acces_ens, band, g)", "cartePosition(target.lec, target.taux_acces_ens, band, null)"))
     yield "BB3", "ambitious note dropped", dict(js=_mut(js, '${target.zone === "ambitieux" ? ` · ${POS_AMB}` : ""}', ""))
     yield "BB3", "left waiting on failure", dict(js=_mut(js, '  if (!document.getElementById("sum-zone")) fillPosHalf(target);\n', "")
-                                                 .replace('  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak) : "—";\n  fillPosHalf(target);',
-                                                          '  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak) : "—";'))
+                                                 .replace('  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";\n  const mini = document.getElementById("sum-zone-mini");',
+                                                          '  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";'))
     yield "BB4", "fees back in the badge row", dict(js=_mut(js, "recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null",
                                                             "recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form)}${f.lat == null").replace("${autresBadge(f)}${absBadge(f.cod_aff_form)}`}",
                                                                                                                                           "${autresBadge(f)}${absBadge(f.cod_aff_form)}${fraisBadge(f.cod_aff_form)}`}"))

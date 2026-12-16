@@ -1482,7 +1482,8 @@ const SMALL_COHORT_TXT = `moins de ${SMALL_COHORT} élèves de votre bac y sont 
 // being admitted (many take another offer), said in the help and in L'essentiel's note
 const SMALL_COHORT_HELP = `Lecture moins solide : moins de ${SMALL_COHORT} élèves de votre bac y sont finalement entrés (les admis, qui ont accepté une place) lors de la dernière campagne. Être classé assez haut pour recevoir une proposition ne veut pas dire être admis : beaucoup de candidats choisissent une autre formation. Ce vœu ne compte pas comme une sécurité solide.`;
 // a search card (short: it must fit one phone screen, UC8) says it in fewer words; the title keeps the whole sentence
-const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} de votre bac (toutes séries) y sont entrés`;   // audit 8 pass 8: who is counted
+// audit 8 pass 8: the short form says who is counted (every series of the bac)
+const SMALL_COHORT_COURT = `moins de ${SMALL_COHORT} de votre bac (toutes séries) y sont entrés`;
 const smallCohortBadge = (court) => ` <span class="badge warnb" title="${esc(SMALL_COHORT_HELP)}">${esc(court ? SMALL_COHORT_COURT : SMALL_COHORT_TXT)}</span>`;
 const READ_ZONES = ["securite", "cible", "ambitieux"];
 // PR T5 (owner, 2026-12-03): ONE badge for a fee-charging private establishment (planb.paid: « Privé enseignement supérieur » or

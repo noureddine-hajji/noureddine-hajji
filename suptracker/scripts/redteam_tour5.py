@@ -275,7 +275,7 @@ def _mut(s: str, old: str, new: str) -> str:
 
 
 def mutants(js: str, css: str, html: str):
-    yield "RT1", "the tile's plain pill", dict(js=_mut(js, "zonePillHtml(target.zone, weak, target.large && !weak)", "zonePillHtml(target.zone, false, target.large && !weak)"))
+    yield "RT1", "the tile's plain pill", dict(js=_mut(js, "zonePillHtml(target.zone, weak, target.large && !weak, fiab)", "zonePillHtml(target.zone, false, target.large && !weak, fiab)"))
     yield "RT1", "small cohort not weak", dict(js=_mut(js, "weak = !!(target && target.uncertain) || (small && target.zone === \"securite\");", "weak = !!(target && target.uncertain);"))
     yield "RT2", "the figure twice", dict(js=_mut(js, 'zoneAxisNote(v, serie === "bg" ? v.rapport : null)', "zoneAxisNote(v)"))
     yield "RT2", "another session hidden", dict(js=_mut(js, " && String(beside.session) === String(s.session))", ")"))

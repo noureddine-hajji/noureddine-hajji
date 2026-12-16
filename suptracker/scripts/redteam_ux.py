@@ -555,7 +555,7 @@ DESIGN_MUTANTS = [
     ("emoji marker back", "internat: ICONS.internat,", 'internat: "🛏️",', ("js", (x11,))),
     ("summary dropped before the tabs", "  ${summaryBand(r, d)}\n  <p class=\"small fhead-links\">", "  <p class=\"small fhead-links\">", ("js", (x12,))),
     ("caveat dropped from the summary", "Des résultats des campagnes passées, pas des chances d'admission.", "Des résultats des campagnes passées.", ("js", (x12,))),
-    ("zone pill unescaped", "${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label.replace(/^Vœu /, \"\"))}", "${zoneMark(z, L)}${zz.label}", ("js", (x12,))),
+    ("zone pill unescaped", 'style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}', 'style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${name}', ("js", (x12,))),
     ("empty tab kept", 'const kept = groups.filter(([, , html]) => html.replace(/<div id="planb"><\\/div>/, "x").trim());', "const kept = groups;", ("js", (x12,))),
     ("every panel shown", '${n ? " hidden" : ""}>${answer ?', ">${answer ?", ("js", (x12,))),
     ("job summary counts a formation once per diploma", "const nForm = d.n_formations;",
