@@ -1782,19 +1782,23 @@ VARIANTES_NOMS = {"reference_2000": "Référence (2 000 premiers tirages)", "t_m
                   "sigma_0.3": "Effet de la classe sur les candidatures, σ = 0,3"}
 
 
-def projection_html(pj: dict | None = None) -> str:
-    """Pre-registration v51: the 2035 projection of the job families and of the formations, method page only."""
+def projection_html(pj: dict | None = None, empreintes: tuple | None = None) -> str:
+    """Pre-registration v51: the 2035 projection of the job families and of the formations, method page only. The digests
+    printed are those of the files shown (v55 2, Codex): `PJ.affichee()` gives both."""
     if pj is None:
-        pj = PJ.stored_v54() or PJ.stored()
+        pj, e_fam, e_form = PJ.affichee()
+    else:
+        e_fam, e_form = empreintes or (None, None)
     if not pj:
         return ""
+    v55 = pj.get("version") == "rm55"
     fams, fo, ctrl = pj["familles"], pj["formations"], pj["controles"]
     li = pj.get("liens_v54")
     noms = {c: v["famille"] for c, v in RBA.familles().items()}
     rep = pj.get("confiance_formations") or {}
     lift = pj["controle_lift"]["moyennes"]
     ans = sorted(lift)
-    out = f"""<h4>La projection 2035 (pré-enregistrements 51 à {"54" if li else "53"})</h4>
+    out = f"""<h4>La projection 2035 (pré-enregistrements 51 à {"55" if v55 else "54" if li else "53"})</h4>
 <p>La porte étant ouverte, la projection a été calculée sur {nb(pj["tirages"])} tirages (graine {pj["graine"]}).
 Elle n'est montrée que sur cette page : rien ne change pour les élèves.</p>
 <p>Un premier calcul donnait encore des candidats à des masters absents de la dernière session MonMaster. Il est gardé à part
@@ -1809,6 +1813,11 @@ qui n'avaient aucun lien en reçoivent un. Les formations déjà reliées garden
 diplômes d'établissement n'ont plus de sortants : leurs élèves poursuivent leurs études.</p>
 <p>{nb(sans)} formations restent sans lien, à reprendre. Le calcul de la version 53 reste publié (SHA-256
 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION)}</code>) ; celui-ci le remplace comme référence.</p>
+"""
+    if v55:
+        out += f"""<p>Le pré-enregistrement 55 corrige le type écrit pour chaque formation : c'est maintenant le type de diplôme
+(DCG, diplôme d'État paramédical, DN MADE…), et non plus la filière Parcoursup. Rien d'autre ne change. Le calcul de la
+version 54 reste publié (SHA-256 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V54)}</code>).</p>
 """
     out += f"""<p>Indice de confiance : <strong>{esc(pj["porte"]["confiance"])}</strong>, celui du pré-enregistrement 50. Il est
 <strong>mesuré sur des données déjà vues</strong>. Formations : élevée {nb(rep.get("élevée", 0))} ; moyenne
@@ -1847,7 +1856,7 @@ Pour 95 % d'entre elles, E2 est sous {pct(e2q[4])}.</p>
 sortants entre métiers.</p>"""
     sp = fo.get("sortants_par_type") or {}
     rows = "".join(
-        f"<tr><td>{esc(t)}</td><td>{nb(v['n'])}</td><td>{nb(v['sans_lien'])}</td><td>"
+        f"<tr><td>{esc(PJ_TYPES.get(t, t))}</td><td>{nb(v['n'])}</td><td>{nb(v['sans_lien'])}</td><td>"
         f"{pct(sp[t]['part_sortants_sans_lien']) if t in sp and sp[t].get('part_sortants_sans_lien') is not None else '—'}</td></tr>"
         for t, v in sorted(fo["par_type"].items()))
     out += ("<details class=\"more-card\"><summary>Les formations sans lien vers des métiers, par type</summary>"
@@ -1887,9 +1896,10 @@ sortants entre métiers.</p>"""
     out += """<p>Le classement de la version 2 et la variante de Shapley ne sont pas calculés ici. L'incertitude des tables de
 passage entre nomenclatures et l'erreur de sondage de l'emploi ne sont pas propagées. La dérive bornée et les indices de Sobol de
 E2 ne sont pas calculés non plus.</p>"""
-    out += (f"<p>Fichier des familles : SHA-256 <code class=\"empreinte\">{esc(PJ.EMPREINTE_PROJECTION)}</code>. Fichier par "
-            f"formation, non servi par le site : SHA-256 <code class=\"empreinte\">{esc(PJ.EMPREINTE_PROJECTION_FORMATIONS)}"
-            "</code>.</p>")
+    if e_fam and e_form:
+        out += (f"<p>Fichier des familles : SHA-256 <code class=\"empreinte\">{esc(e_fam)}</code>. Fichier par "
+                f"formation, non servi par le site : SHA-256 <code class=\"empreinte\">{esc(e_form)}"
+                "</code>.</p>")
     return out
 
 
@@ -2507,6 +2517,12 @@ DO_TYPES = {"BTS": "BTS", "BUT": "BUT", "Licence": "Licence", "Licence_Las": "Li
             "CPGE": "Prépas (CPGE)", "Ecole d'Ingénieur": "Écoles d'ingénieurs", "Ecole de Commerce": "Écoles de commerce",
             "IFSI": "Instituts infirmiers (IFSI)", "EFTS": "Formations sociales (EFTS)", "Autre formation": "Autres formations",
             "master": "Masters (MonMaster)"}
+# v55 2: the classified diploma types of the projection's per-type table (the filière names above plus the classified ones)
+PJ_TYPES = {**DO_TYPES, "BPJEPS_CS": "BPJEPS et certificats de spécialisation", "DCG": "DCG",
+            "DE_paramedical": "Diplômes d'État paramédicaux", "DTS": "DTS", "FCIL": "FCIL",
+            "autre": "Autres diplômes", "autre_sans_duree": "Autres diplômes (durée lue sur la fiche : DN MADE…)",
+            "ecole": "Écoles (autres)", "licence professionnelle": "Licences professionnelles",
+            "orthophonie": "Orthophonie", "preparatoire": "Années préparatoires"}
 DO_SOURCES = {"type": "son propre calcul", "commune": "le calcul commun, écart-type doublé",
               "instrument faible": "aucun calcul utilisable : loi uniforme"}
 

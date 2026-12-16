@@ -142,7 +142,7 @@ def hand_G(f, C: dict):
 
 # ------------------------------------------------------------------------------------------------- checks
 
-@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v54 digests registered, the module follows v54")
+@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v55 digests registered, the module follows v55")
 def pj1(c):
     P = c.P
     from suptracker import methode_robustesse as M
@@ -160,8 +160,13 @@ def pj1(c):
         bad.append("v53 digest")
     if "`G_sort`" not in v53p.read_text(encoding="utf-8"):
         bad.append("v53 does not name G_sort")
-    if P.DOC.name != "preenregistrement-v54.md" or reg.get("54") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+    v54p = P.DOC.parent / "preenregistrement-v54.md"
+    if reg.get("54") != hashlib.sha256(v54p.read_bytes()).hexdigest():
         bad.append("v54 digest")
+    if P.DOC.name != "preenregistrement-v55.md" or reg.get("55") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+        bad.append("v55 digest")
+    if P.VERSION != "rm55" or "`par_type`" not in P.DOC.read_text(encoding="utf-8"):
+        bad.append("v55 version or its named field")
     v52 = v52p.read_text(encoding="utf-8")
     for champ in ("stock_2035_median", "variation_tension_2035_mediane", "niveau_tension", "variation_tension"):
         if f"`{champ}`" not in v52:
@@ -605,6 +610,23 @@ def pj8(c):
         s54 = hashlib.sha256((P.DOC.parent / "preenregistrement-v54.md").read_bytes()).hexdigest()
         if f54["preenregistrement"] != s54 or o54["preenregistrement"] != s54 or f54["version"] != "rm54":
             bad.append("v54 digest or version inside")
+        # v55 3: the reference run with the diploma types, its digests, and v54 moved only in the types
+        if G.PROJECTION_V55.exists():
+            for path, frozen in ((G.PROJECTION_V55, G.EMPREINTE_PROJECTION_V55),
+                                 (G.PROJECTION_FORMATIONS_V55, G.EMPREINTE_PROJECTION_FORMATIONS_V55)):
+                if frozen is None or hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
+                    bad.append(f"digest {path.name}")
+            f55 = json.loads(G.PROJECTION_V55.read_text())
+            o55 = json.loads(G.PROJECTION_FORMATIONS_V55.read_text())
+            s55 = hashlib.sha256(P.DOC.read_bytes()).hexdigest()
+            if f55["preenregistrement"] != s55 or o55["preenregistrement"] != s55 or f55["version"] != "rm55":
+                bad.append("v55 digest or version inside")
+            ec = P.ecarts_v55(f54, f55) + P.ecarts_v55(o54, o55, formations=True)
+            if ec:
+                bad.append(f"v55 moved outside its list: {ec[:3]}")
+            sp = set(f55["formations"]["sortants_par_type"])
+            if set(f55["formations"]["par_type"]) != sp or not set(r["type"] for r in o55["formations"].values()) <= sp:
+                bad.append("v55 types are not the leavers' diploma types")
         if not bad:
             import duckdb
             from suptracker import config
@@ -690,14 +712,61 @@ def pj9(c):
             bad.append(f"long: {s[:60]}")
             break
     from suptracker import robustesse_projection_gel as G
-    ref = G.PROJECTION_V54 if G.PROJECTION_V54.exists() else c.P.PROJECTION      # v54 6: the reference the page prints
-    fam = json.loads(ref.read_text())
+    pj, e_fam, e_form = G.affichee()                       # v55 2: the file shown and ITS digests
+    fam = pj
+    if e_fam not in html or e_form not in html:
+        bad.append("the digests printed are not the shown files'")
+    if pj.get("version") == "rm55":
+        sp = pj["formations"]["sortants_par_type"]
+        if any(t in sp and sp[t].get("part_sortants_sans_lien") is not None and "<td>—</td></tr>" in html.split(
+                M.PJ_TYPES.get(t, t), 1)[-1][:400] for t in pj["formations"]["par_type"]):
+            bad.append("a type's share of leavers without a link is not joined")
     if f"{fam['formations']['reliees']:,}".replace(",", "\u202f") not in html:
         bad.append("linked count not read from the file")
     if "liens_v54" in fam and (f"{fam['liens_v54']['nouvelles']:,}".replace(",", "\u202f") not in html
                                or G.EMPREINTE_PROJECTION not in html):
         bad.append("v54 counts or the v53 digest not printed")
     return not bad, f"{bad}" if bad else "block read from the files, wording and imports"
+
+
+@check("PJ11 v55: the diploma type in the results, the allowed differences, the page prints the shown file's digests")
+def pj11(c):
+    P = c.P
+    bad = []
+    F = formations_crafted()
+    F[1]["fili"], F[1]["type"] = "Autre formation", "DCG"          # a DCG in the filière « Autre formation »
+    lois = {**LOIS, "Autre formation": LOIS["BTS"], "DCG": LOIS["BTS"]}     # both have a law: ρ_C must take the filière's
+    fp = P.prepare_formations(F, CODES, lois, UPS)
+    j = fp["cles"].index(F[1]["cle"])
+    if fp["type_nom"][j] != "DCG":
+        bad.append(f"type written {fp['type_nom'][j]!r}, the diploma type is DCG")
+    if fp["types"][fp["typ"][j]] != "Autre formation":
+        bad.append("ρ_C no longer read by the filière")
+    a_fam = {"formations": {"par_type": {"Autre formation": {"n": 1}}, "reliees": 1}, "familles": {"A": {"E2": 0.1}},
+             "version": "rm54", "preenregistrement": "x"}
+    n_fam = {"formations": {"par_type": {"DCG": {"n": 1}}, "reliees": 1}, "familles": {"A": {"E2": 0.1}},
+             "version": "rm55", "preenregistrement": "y"}
+    if P.ecarts_v55(a_fam, n_fam):
+        bad.append("par_type and the version should be free")
+    for m in ({**n_fam, "familles": {"A": {"E2": 0.2}}}, {**n_fam, "formations": {"par_type": {}, "reliees": 2}}):
+        if not P.ecarts_v55(a_fam, m):
+            bad.append("a family or count change passed")
+    a_rows = {"formations": {"1": {"type": "Autre formation", "E2": 0.1, "lie": True}}, "version": "rm54"}
+    n_rows = {"formations": {"1": {"type": "DCG", "E2": 0.1, "lie": True}}, "version": "rm55"}
+    if P.ecarts_v55(a_rows, n_rows, formations=True):
+        bad.append("a row's type should be free")
+    if not P.ecarts_v55(a_rows, {"formations": {"1": {"type": "DCG", "E2": 0.2, "lie": True}}, "version": "rm55"},
+                        formations=True):
+        bad.append("a row's E2 change passed")
+    from suptracker import methode_robustesse as M
+    if c.real and c.P.PROJECTION.exists():
+        from suptracker import robustesse_projection_gel as G
+        pj, e_fam, e_form = G.affichee()
+        html = M.projection_html(pj, ("e" * 64, "f" * 64))
+        if "e" * 64 not in html or "f" * 64 not in html or (G.EMPREINTE_PROJECTION_FORMATIONS in html
+                                                             and G.EMPREINTE_PROJECTION_FORMATIONS != e_form):
+            bad.append("the page prints other digests than the ones given")
+    return not bad, f"{bad}" if bad else "diploma type written, ρ_C by filière, v55's allowed differences, digests followed"
 
 
 # ------------------------------------------------------------------------------------------------- mutants
@@ -827,6 +896,9 @@ MUTANTS = {
     "v54: « sans sortie » keeps its exit": ('g["tau"], g["retype"] = None, True', 'g["retype"] = True'),
     "v54: every row's leavers may move": ("(V54_LIGNE_RETYPEE if k in retypees else ())", "V54_LIGNE_RETYPEE"),
     "v54: family E2 allowed to move": ('("formations",), ("sobol", "dependantes")', '("formations",), ("familles", "*", "E2"), ("sobol", "dependantes")'),
+    "v55: the filière written again": ('"type_nom": [f["type"] for f in F]}', '"type_nom": [_type(f) for f in F]}'),
+    "v55: a row's E2 may move": ('("formations", "*", "type"))', '("formations", "*", "type"), ("formations", "*", "E2"))'),
+    "v55: family E2 may move": ('V55_CHAMPS_MOBILES = (("formations", "par_type"),', 'V55_CHAMPS_MOBILES = (("formations", "par_type"), ("familles", "*", "E2"),'),
     "v52: a moving field outside the list": ('("familles", "*", "stock"), ', '("familles", "*", "stock"), ("familles", "*", "E2"), '),
 }
 

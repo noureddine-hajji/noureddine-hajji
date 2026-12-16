@@ -25,9 +25,9 @@ import numpy as np
 
 from . import robustesse_demande_offre as D
 
-VERSION = "rm54"
+VERSION = "rm55"
 ROOT = D.ROOT
-DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v54.md"     # the rerun follows v51 to v54
+DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v55.md"     # the rerun follows v51 to v55
 from .robustesse_projection_gel import (EMPREINTE_PROJECTION, EMPREINTE_PROJECTION_FORMATIONS,  # noqa: E402,F401
                                         PROJECTION, PROJECTION_FORMATIONS, stored)
 TENSION_CONCOURS = ROOT / "docs" / "robustesse" / "tension-concours.json"
@@ -90,6 +90,8 @@ PRECISIONS = (
     "τ = 3 ; une formation de la feuille « Sans lien » dont la ligne est une année préparatoire ou un diplôme d'établissement "
     "(« Diplôme d'Etablissement », « Diplôme d'Université ») sans aucune source garde son type et n'a plus de sortie (τ absent).",
     "Version 54 : υ et le résumé comparé à la version 39 sont lus avant les liens et les types corrigés.",
+    "Version 55 : le type écrit dans chaque ligne par formation et dans le résumé par type est le type de diplôme classé (celui "
+    "du résumé des sortants) ; la loi de ρ_C suit toujours la filière.",
 )
 
 # v52 2: the only fields the rerun may change against the v51 run kept apart (paths with « * » for any key)
@@ -192,6 +194,33 @@ def ecarts_v54(ancien, nouveau, nouvelles: set, retypees: set, formations: bool 
         rn = {c: v for c, v in n_rows[k].items() if c not in libres}
         out += [f"formations.{k}.{e}" for e in ecarts(ra, rn, ())]
     return out
+
+
+# v55 3: the only fields the rerun may change against the published v54 run
+V55_CHAMPS_MOBILES = (("formations", "par_type"), ("preenregistrement",), ("version",), ("precisions",))
+V55_LIGNE = ("type",)
+
+
+def ecarts_v55(ancien, nouveau, formations: bool = False) -> list[str]:
+    """v55 3: every difference with the v54 run outside `par_type` (families file) and each row's `type` (formations file)."""
+    def rec(x, y, ch, mobiles):
+        if any(len(m) == len(ch) and all(a == "*" or a == b for a, b in zip(m, ch)) for m in mobiles):
+            return []
+        if isinstance(x, dict) and isinstance(y, dict):
+            out = [".".join(ch + (k,)) for k in sorted(set(x) ^ set(y))]
+            for k in sorted(set(x) & set(y)):
+                out += rec(x[k], y[k], ch + (k,), mobiles)
+            return out
+        if isinstance(x, list) and isinstance(y, list) and len(x) == len(y):
+            out = []
+            for i, (u, v) in enumerate(zip(x, y)):
+                out += rec(u, v, ch + (str(i),), mobiles)
+            return out
+        return [] if x == y else [".".join(ch) or "(racine)"]
+    if not formations:
+        return rec(ancien, nouveau, (), V55_CHAMPS_MOBILES)
+    mob = (("preenregistrement",), ("version",), ("formations", "*", "type"))
+    return rec(ancien, nouveau, (), mob)
 
 
 def applique_liens_v54(con, fams: list[dict], F: list[dict], liens: dict | None = None,
@@ -443,7 +472,7 @@ def prepare_formations(F: list[dict], codes: list[str], lois: dict, ups: dict, c
             "last": last, "zfrom": zfrom, "mk": mk, "mse": mse, "sup": sup, "pi": pis, "lie": sup[:, 0] >= 0, "tau": tau, "sortie": sortie,
             "nouveau": nouveau, "pi_ancien": np.where(nouveau[:, None], 0.0, pis),
             "K": K, "p": p, "qd": qd, "qp": qp, "cl": cl, "n": n,
-            "type_nom": [_type(f) for f in F]}
+            "type_nom": [f["type"] for f in F]}                  # v55 2: the classified diploma type, never `_type`
 
 
 V54_FLUX = 54                                          # v54 precision: the newly linked formations' π stream
