@@ -538,4 +538,11 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   limit; « Séparer », replis, « Vérifier le diplôme lu », « pas de consensus » and the « Sans lien » proposals stay WITHOUT link,
   counted (505 formations, 56 proposals; `docs/robustesse/liens-v54-a-reprendre.xlsx`, back as `liens-v54-reprises.xlsx` = a later
   version). The projection is redone ONCE; it stops without writing if a field moves outside v54's list. Method page only.
+  Code: `robustesse_liens.py` (`table`, `proposes`, `sans_sortie`, `liens`; every proposed row matched before the warehouse is
+  read) and `robustesse_projection.applique_liens_v54` (after υ and the v39 summary): π only where it was empty, DN MADE typed with
+  the BPJEPS -> « autre_sans_duree » τ 3, the « Sans lien » preparatory years / établissement diplomas with no source -> τ None.
+  A NEW link draws π̃ from its own stream (`_gen_formation(..., v54=True)`, key + `V54_FLUX` 54): the formations linked before
+  keep their exact v53 draws (a gamma of shape 0 draws nothing). `scripts/projection_v54_calcul.py` writes
+  `demande-offre-projection*-v54.json` (digests in `robustesse_projection_gel`), v53 kept published. Red teams
+  `redteam_liens.py` (LI1-LI6) and PJ10.
 

@@ -8279,4 +8279,13 @@ The owner asked to freeze pre-registration v51 and compute the projection once, 
   only (`ecarts_v53`, `absents_derniere`) and keeps any stopped run apart. Rerun once by `scripts/projection_v53_calcul.py`
   (2,593 formations absent from their source's last campaign): the stock moved in 37 families, employment, E2, Sobol and the 784
   « dépendantes de la méthode » did not. Red team PJ1, PJ8 (32 mutants).
+- **Pre-registration v54: the owner's validated links (2026-12-16).** `robustesse_liens.py` reads the owner's table
+  (`data/sources/liens-v52-verifies.xlsx`) and the frozen formation-to-row table `docs/robustesse/liens-v52-proposes.csv` (5,482
+  formations), both by SHA-256: « Oui » keeps the proposed ROME codes, a correcting « Non » takes the right ones, only the target
+  families the codes reach are kept, each code then each kept FAP code weighs the same; every other row stays without a link,
+  counted. `robustesse_projection.applique_liens_v54` gives a π only to a formation that had none (4,515 newly linked, 17,036 ->
+  21,551), retypes 9 DN MADE « Animation » (with the BPJEPS until now) and makes 113 preparatory years and établissement diplomas
+  « sans sortie ». A new link draws π̃ on its own stream (the structure key followed by 54), so every formation linked before draws
+  exactly what it drew in v53. `scripts/projection_v54_calcul.py` redoes the projection once against the published v53 run
+  (`ecarts_v54`); v53 stays published beside it. Red teams `redteam_liens.py` (LI1-LI6, 13 mutants) and PJ10 (40 mutants).
 

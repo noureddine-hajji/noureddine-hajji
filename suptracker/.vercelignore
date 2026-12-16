@@ -32,3 +32,7 @@ requirements-pipeline.txt
 README.md
 **/docs/robustesse/observee-stabilite-code-fautif.json
 **/docs/robustesse/liens-v54-a-reprendre.xlsx
+**/docs/robustesse/demande-offre-projection-formations-v54.json
+**/docs/robustesse/demande-offre-projection-formations-v54-arrete.json
+**/docs/robustesse/demande-offre-projection-v54-arrete.json
+**/docs/robustesse/demande-offre-projection-v54-arrete-ecarts.json

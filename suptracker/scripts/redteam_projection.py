@@ -142,7 +142,7 @@ def hand_G(f, C: dict):
 
 # ------------------------------------------------------------------------------------------------- checks
 
-@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v53 digests registered, the module follows v53")
+@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v54 digests registered, the module follows v54")
 def pj1(c):
     P = c.P
     from suptracker import methode_robustesse as M
@@ -155,10 +155,13 @@ def pj1(c):
     v52p = P.DOC.parent / "preenregistrement-v52.md"
     if reg.get("52") != hashlib.sha256(v52p.read_bytes()).hexdigest():
         bad.append("v52 digest")
-    if P.DOC.name != "preenregistrement-v53.md" or reg.get("53") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+    v53p = P.DOC.parent / "preenregistrement-v53.md"
+    if reg.get("53") != hashlib.sha256(v53p.read_bytes()).hexdigest():
         bad.append("v53 digest")
-    if "`G_sort`" not in P.DOC.read_text(encoding="utf-8"):
+    if "`G_sort`" not in v53p.read_text(encoding="utf-8"):
         bad.append("v53 does not name G_sort")
+    if P.DOC.name != "preenregistrement-v54.md" or reg.get("54") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+        bad.append("v54 digest")
     v52 = v52p.read_text(encoding="utf-8")
     for champ in ("stock_2035_median", "variation_tension_2035_mediane", "niveau_tension", "variation_tension"):
         if f"`{champ}`" not in v52:
@@ -571,9 +574,9 @@ def pj8(c):
             bad.append(f"digest {path.name}")
     fam = json.loads(P.PROJECTION.read_text())
     fo = json.loads(P.PROJECTION_FORMATIONS.read_text())
-    sha = hashlib.sha256(P.DOC.read_bytes()).hexdigest()
+    sha = hashlib.sha256((P.DOC.parent / "preenregistrement-v53.md").read_bytes()).hexdigest()   # the v53 run
     if fam["preenregistrement"] != sha or fo["preenregistrement"] != sha:
-        bad.append("v52 digest inside")
+        bad.append("v53 digest inside")
     # v52 2: the v51 run kept apart with its digests, and the rerun differs from it only in the fields v52 names
     for path, frozen in ((G.PROJECTION_V51_FAUTIF, G.EMPREINTE_PROJECTION_V51_FAUTIF),
                          (G.PROJECTION_FORMATIONS_V51_FAUTIF, G.EMPREINTE_PROJECTION_FORMATIONS_V51_FAUTIF)):
@@ -668,6 +671,89 @@ def pj9(c):
 
 # ------------------------------------------------------------------------------------------------- mutants
 
+@check("PJ10 v54: links only where π was empty, DN MADE and « sans sortie » types, new links on their own stream, the allowed differences")
+def pj10(c):
+    P = c.P
+    bad = []
+    F = formations_crafted()
+    for f in F:
+        f["cle"] = {"a": "1", "b": "2", "c": "3", "d": "mm:4", "e": "5", "f": "6", "g": "7", "h": "mm:8"}[f["cle"]]
+    F[0]["type"], F[0]["tau"] = "BPJEPS_CS", 1              # « 1 » is a DN MADE typed with the BPJEPS
+    liens = {"1": {"statut": "oui", "pi": {"F3": 1.0}}, "7": {"statut": "corrige", "pi": {"F1": 0.25, "F2": 0.75}},
+             "5": {"statut": "a_reprendre", "pi": {}}, "2": {"statut": "sans_lien", "pi": {}}}
+    props = {"2": ("Sans lien", "Licence", "Cycle préparatoire"), "5": ("Écoles", "X", "Y")}
+    labels = {"1": "DN MADE - Animation", "2": "Licence - Animation"}
+    G, cpt = P.applique_liens_v54(None, [], F, liens=liens, sans_sortie={("Licence", "Cycle préparatoire")}, props=props,
+                                  labels=labels)
+    by = {g["cle"]: g for g in G}
+    if by["1"]["pi"] != {"F1": 0.7, "F2": 0.3} or by["1"].get("nouveau"):
+        bad.append("a formation with a π took the link")
+    if by["7"]["pi"] != {"F1": 0.25, "F2": 0.75} or not by["7"].get("nouveau"):
+        bad.append("an empty π did not take the validated link")
+    if (by["1"]["type"], by["1"]["tau"]) != ("autre_sans_duree", 3) or not by["1"].get("retype"):
+        bad.append("DN MADE not retyped")
+    if by["2"]["tau"] is not None or not by["2"].get("retype") or by["2"]["type"] != "Licence":
+        bad.append("preparatory year not « sans sortie »")
+    if by["5"]["tau"] != 2 or by["5"].get("retype") or by["5"]["pi"] != {"F3": 1.0}:
+        bad.append("a formation to rework changed")
+    if F[0]["type"] != "BPJEPS_CS" or F[6]["pi"]:
+        bad.append("the input formations were modified")
+    if cpt["nouvelles"] != 1 or cpt["dn_made"] != 1 or cpt["sans_sortie"] != 1:
+        bad.append(f"counts {cpt}")
+    # the separate stream: formations linked before draw exactly what they drew without the new link
+    G53 = [dict(g, pi=dict(f["pi"])) for g, f in zip(G, F)]
+    for g in G53:
+        g.pop("nouveau", None)
+    fp54 = P.prepare_formations(G, CODES, LOIS, UPS)
+    fp53 = P.prepare_formations(G53, CODES, LOIS, UPS)
+    nd, pq = 6, 4
+    Sv = np.random.default_rng(3).normal(0, 0.1, (nd, len(CODES)))
+    _, _, V54 = P.simule(fp54, {}, Sv, len(CODES), nd, paquet=pq, garder=False, pi_only=True)
+    _, _, V53 = P.simule(fp53, {}, Sv, len(CODES), nd, paquet=pq, garder=False, pi_only=True)
+    old = fp53["lie"]
+    if not np.array_equal(V54[:, old], V53[:, old], equal_nan=True):
+        bad.append("an already linked formation's draws moved")
+    j = fp54["cles"].index("7")
+    exp = np.zeros(nd)
+    for q in range(math.ceil(nd / pq)):
+        d0, d1 = q * pq, min(nd, (q + 1) * pq)
+        r = np.random.Generator(np.random.PCG64(np.random.SeedSequence(2027, spawn_key=(5, 0, q, 54))))
+        gam = r.standard_gamma(np.array([5.0 * 0.25, 5.0 * 0.75])[None], size=(d1 - d0, 2))
+        pt = gam / gam.sum(-1, keepdims=True)
+        exp[d0:d1] = pt[:, 0] * Sv[d0:d1, 0] + pt[:, 1] * Sv[d0:d1, 1]
+    if not np.allclose(V54[:, j], exp, rtol=1e-5, atol=1e-6):
+        bad.append("the new link is not drawn on key (5, bloc, paquet, 54)")
+    # the allowed differences
+    old_f = {"familles": {"A": {"stock": 1, "E2": 0.1}}, "formations": {"n": 1}, "sobol": {"dependantes": 3, "points": 2},
+             "version": "rm53", "sensibilites": {"x": {"formations": {"E2_centiles": [1]}, "familles": {"A": {"E2": 1}}}}}
+    new_f = {"familles": {"A": {"stock": 2, "E2": 0.1}}, "formations": {"n": 2}, "sobol": {"dependantes": 4, "points": 2},
+             "version": "rm54", "liens_v54": {}, "sensibilites": {"x": {"formations": {"E2_centiles": [2]},
+                                                                         "familles": {"A": {"E2": 1}}}}}
+    if P.ecarts_v54(old_f, new_f, set(), set()):
+        bad.append("an allowed family-file field flagged")
+    for chemin, val in ((("familles", "A", "E2"), 0.2), (("sobol", "points"), 3),
+                        (("sensibilites", "x", "familles", "A", "E2"), 2)):
+        m = json.loads(json.dumps(new_f))
+        o = m
+        for k in chemin[:-1]:
+            o = o[k]
+        o[chemin[-1]] = val
+        if not P.ecarts_v54(old_f, m, set(), set()):
+            bad.append(f"{'.'.join(chemin)} allowed to move")
+    row = {"type": "BTS", "lie": False, "G_sort": [[1.0]]}
+    a_rows = {"formations": {"7": dict(row), "6": dict(row), "1": dict(row)}, "version": "rm53"}
+    n_rows = {"formations": {"7": {**row, "lie": True, "E2": 0.3}, "6": {**row, "G_sort": None},
+                             "1": dict(row)}, "version": "rm54"}
+    if P.ecarts_v54(a_rows, n_rows, {"7"}, {"6"}, formations=True):
+        bad.append("a new or retyped formation's row flagged")
+    if not P.ecarts_v54(a_rows, n_rows, {"6"}, {"7"}, formations=True):
+        bad.append("rows moved outside their own allowance")
+    n_rows["formations"]["1"] = {**row, "G_sort": [[2.0]]}
+    if not P.ecarts_v54(a_rows, n_rows, {"7"}, {"6"}, formations=True):
+        bad.append("an untouched formation's leavers allowed to move")
+    return not bad, f"{bad}" if bad else "rules of v54 sections 3-6 on crafted rows; old draws identical; key (5, b, q, 54)"
+
+
 MUTANTS = {
     "AR: ρ and 1 − ρ swapped": ("(1.0 - rc) * m + rc * out[:, :, j - 1]", "rc * m + (1.0 - rc) * out[:, :, j - 1]"),
     "years before the first campaign not filled": ("prev = math.log(c[first])", "prev = float('nan')"),
@@ -702,6 +788,14 @@ MUTANTS = {
     "v52: own last campaign ignored": ('lastc = int(f["derniere"]) if f.get("derniere") is not None else src_last', "lastc = src_last"),
     "v53: any formation's leavers may move": ("        if k in absents:\n            ra.pop", "        if True:\n            ra.pop"),
     "v53: absent set empty": ("int(f[\"derniere\"]) < last_src", "int(f[\"derniere\"]) < 0 and last_src"),
+    "v54: new links on the reference stream": ("cle, v54=True),", "cle, v54=False),"),
+    "v54: old rows drawn with the new π": ('fp["pi_ancien"][sl] if nv is not None else fp["pi"][sl]', 'fp["pi"][sl]'),
+    "v54: stream key 55": ("V54_FLUX = 54 ", "V54_FLUX = 55 "),
+    "v54: a link overwrites a π": ('if li["pi"] and not f.get("pi"):', 'if li["pi"]:'),
+    "v54: DN MADE keeps τ 1": ('"autre_sans_duree", 3, True', '"autre_sans_duree", 1, True'),
+    "v54: « sans sortie » keeps its exit": ('g["tau"], g["retype"] = None, True', 'g["retype"] = True'),
+    "v54: every row's leavers may move": ("(V54_LIGNE_RETYPEE if k in retypees else ())", "V54_LIGNE_RETYPEE"),
+    "v54: family E2 allowed to move": ('("formations",), ("sobol", "dependantes")', '("formations",), ("familles", "*", "E2"), ("sobol", "dependantes")'),
     "v52: a moving field outside the list": ('("familles", "*", "stock"), ', '("familles", "*", "stock"), ("familles", "*", "E2"), '),
 }
 

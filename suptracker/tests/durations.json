@@ -61,6 +61,7 @@
  "tests/test_langage.py": 30,
  "tests/test_lecture.py": 593,
  "tests/test_licence_master.py": 1380,
+ "tests/test_liens.py": 15,
  "tests/test_lisible.py": 4,
  "tests/test_lisible2.py": 318,
  "tests/test_liste.py": 29,

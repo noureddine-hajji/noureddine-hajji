@@ -19,6 +19,11 @@ PROJECTION_V51_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-projection
 PROJECTION_FORMATIONS_V51_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations-v51-code-fautif.json"
 EMPREINTE_PROJECTION_V51_FAUTIF = "e3bdf60181957a05c4d1cec5be725e31f41d6b26948e8778a765d7a1feb76750"
 EMPREINTE_PROJECTION_FORMATIONS_V51_FAUTIF = "404877342db94516a00a1379697c3615d1018bed3a192e40c091fca6e7dd40f0"
+# v54 6: the projection redone once with the owner's validated links (the reference); v53's files stay published beside it
+PROJECTION_V54 = ROOT / "docs" / "robustesse" / "demande-offre-projection-v54.json"
+PROJECTION_FORMATIONS_V54 = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations-v54.json"
+EMPREINTE_PROJECTION_V54: str | None = None
+EMPREINTE_PROJECTION_FORMATIONS_V54: str | None = None
 
 
 def stored(path: Path | None = None) -> dict | None:
