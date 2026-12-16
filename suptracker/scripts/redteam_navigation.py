@@ -679,7 +679,7 @@ MUTANTS = [
     ("js", "position never saved", 'window.addEventListener("scroll", () => {', 'window.addEventListener("scrollend-never", () => {', "u9"),
     ("html", "Mon profil dropped from the phone bar", '<a href="#/profil" data-tab="profil"><svg', '<a href="#/parcours" data-tab="profil"><svg', "u1"),
     ("html", "glossary missing from Comprendre", '        <a href="#/glossaire" data-tab="glossaire">Glossaire</a>\n      </div>', "      </div>", "u1"),
-    ("html", "adult page missing from Plus", '  <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>\n  <a href="#/info/aide"', '  <a href="#/info/aide"', "u1"),
+    ("html", "adult page missing from Plus", '  <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>\n  <a href="#/reorientation"', '  <a href="#/reorientation"', "u1"),
     ("js", "the chip's name replaces its visible text", 'el.removeAttribute("aria-label");', 'el.setAttribute("aria-label", "Votre profil, le modifier");', "u3"),
     ("js", "map unreachable from Explorer", 'carte: "#/carte", metiers', 'carte: "#/", metiers', "u1"),
     ("js", "an old search link loses its keyword", 'carteUI.pendingQ = q;\n  location.replace("#/carte");', 'location.replace("#/carte");', "u1"),

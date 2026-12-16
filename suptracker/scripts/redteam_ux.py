@@ -525,7 +525,8 @@ process.stdout.write(JSON.stringify(out));"""
     words = all(w in o["profile"] for w in ("Taux d'accès 2025", "Votre zone", "Admis 2025", "Métiers visés", "pas des chances d'admission"))
     figures = all(w in o["profile"] for w in ("43", "319", "pour 320 places", ">3<"))
     zone_slot = 'id="sum-zone"' in o["profile"] and 'href="#/profil"' in o["noProfile"] and 'id="sum-zone"' not in o["noProfile"]
-    pill = 'class="zone-pill" style="background:var(--zone-cible)"' in o["pill"] and (">cible<" in o["pill"] or ">Vœu cible<" in o["pill"])   # audit 8 pass 8: with its reliability, the full name
+    pill = 'class="zone-pill" style="background:var(--zone-cible)"' in o["pill"] and (">cible<" in o["pill"] or ">Vœu cible<" in o["pill"]) \
+        and "${zoneMark(z, L)}${esc(name)}" in top_def(js, "zonePillHtml")   # audit 8 pass 8: with its reliability, the full name; escaped
     neutral = "var(--zone-autre)" in o["pill2"] and 'class="zmark"' in o["pill2"] and ("incertaine" in o["note2"] or "Pourquoi cette zone" in o["note2"])   # R4: its own readable token and its ring
     tabs = o["tabs"]
     roles = tabs.count('role="tab"') == 2 and tabs.count('role="tabpanel"') == 2 and "Vide" not in tabs
