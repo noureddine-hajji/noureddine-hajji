@@ -188,7 +188,7 @@ def ab4(c: Ctx):
     if AI.r_ifsi_fpc(IFSI_PAGE.split("\n", 2)[2], []).get("reprise") is not None:
         bad.append("a reprise invented without the sentence")
     hostile = "<img src=x onerror=alert(1)>"
-    out = node(c.js, ("esc", "ifsiFpcCard"), f"""[ifsiFpcCard({{ ifsi_fpc: {{ texte: "T", reprise: "R{hostile}", source: "https://www.parcoursup.gouv.fr/x" }} }}),
+    out = node(c.js, ("esc", "IFSI_PTP", "ifsiFpcCard"), f"""[ifsiFpcCard({{ ifsi_fpc: {{ texte: "T", reprise: "R{hostile}", source: "https://www.parcoursup.gouv.fr/x" }} }}),
       ifsiFpcCard({{ ifsi_fpc: {{ texte: "T", reprise: 3, source: "https://www.parcoursup.gouv.fr/x" }} }}),
       ifsiFpcCard({{ ifsi_fpc: {{ texte: "T", source: "https://www.parcoursup.gouv.fr/x" }} }})]""")
     if "« R&lt;img" not in out[0] or "<img" in out[0] or out[0].index("« R") > out[0].index("« T"):

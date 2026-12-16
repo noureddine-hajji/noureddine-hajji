@@ -242,7 +242,7 @@ def pv4(c: Ctx):
             if m.group(2) not in OWN_ROUTES:
                 continue
             before = src[max(0, m.start() - 10): m.start()]
-            if not re.search(r"\b(api|apiFetch)\($", before):
+            if not re.search(r"\b(api|apiFetch|apiKept|planbAsk)\($", before):   # apiKept and planbAsk call api() (audit 8 pass 8)
                 bad.append((name, src[max(0, m.start() - 40): m.end() + 10].replace("\n", " ")))
     card = fn_src(c.js, "jpoListeCard")
     if 'data-jpoics="${esc(q.toString())}"' not in card or "href=\"/api/jpo/liste.ics" in c.js:

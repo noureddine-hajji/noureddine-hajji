@@ -146,7 +146,8 @@ def pd2(c: Ctx):
     fn = top(c.js, "loadPlanB")
     if "profil par défaut" in c.js or '"MATHS"' in fn or '"SES"' in fn or 'mention: "ab"' in fn:
         bad.append("a default profile is still read")
-    prog = PB_FAKE + fn + """
+    # audit 8 pass 8: loadPlanB asks through planbAsk (the request sent beside the fiche), which calls api()
+    prog = PB_FAKE + "let planbEarly = null;\n" + top(c.js, "planbAsk") + fn + """
 (async () => {
   await loadPlanB("1234");
   process.stdout.write(JSON.stringify({ calls, html: box.innerHTML }));

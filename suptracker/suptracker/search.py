@@ -802,7 +802,8 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
         # that leaves nothing, not only one starting with a NAME_STARTS word (a result found WITH the place is never re-read)
         again = search(con, typed, fili=fili, academie=academie, selective=selective, near=near, options=options,
                        offset=offset, limit=limit, places=False)
-        if again["total"]:
+        # every typed word must then be found (never a partial answer: « xyz grenoble » is not a name of Grenoble's formations)
+        if again["total"] and not again["partial"]:
             again["notes"] = [*again["notes"], PLACE_AS_WORDS.format(place=place)]
             return again
     page = ranked[offset: offset + limit]

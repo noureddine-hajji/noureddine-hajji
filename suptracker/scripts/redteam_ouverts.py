@@ -207,7 +207,7 @@ def ov4(c: Ctx):
     api_src = c.src("api")
     m = re.search(r'def reorientation_voeux\(.*?\n(?=@app\.|\ndef )', api_src, re.S)
     body = m.group(0) if m else ""
-    if not re.search(r"contrat_etab, fili FROM core\.formation_year", body):
+    if not re.search(r"contrat_etab, fili\b[^\n]*\n?[^\n]*FROM core\.formation_year", body):
         bad.append("the route does not serve fili")
     fn = top(c.js, "viewReorientationVoeux") if re.search(r"^(async )?function viewReorientationVoeux\(", c.js, re.M) else ""
     if not fn:

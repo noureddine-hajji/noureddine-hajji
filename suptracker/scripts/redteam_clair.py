@@ -289,7 +289,7 @@ const eurosRange = (a, b) => `${a}-${b} €`;
 @check("MC3 formation tabs open on an answer: official rate + « pas vos chances », labelled estimates, top jury field, escaped")
 def mc3(c: Ctx):
     bad = []
-    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO", "ficheAnswers", "reoWhy", "reoShare", "REO_FAR", "reoFar", "REO_FAR_TXT", "ifsiFpcCard", "tabbed"]) + ANS_STUBS + """
+    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO", "prSrcShort", "ficheAnswers", "reoWhy", "reoShare", "REO_FAR", "reoFar", "REO_FAR_TXT", "ifsiFpcCard", "tabbed"]) + ANS_STUBS + """
 const A = ficheAnswers(IN.r, IN.d);
 const T = tabbed("t", [["a", "A", "<p>x</p>", A.admission], ["b", "B", "", "lonely answer"], ["c", "C", "<p>y</p>", ""]]);
 process.stdout.write(JSON.stringify({ A, T }));"""

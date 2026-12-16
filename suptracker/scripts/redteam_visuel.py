@@ -639,7 +639,7 @@ MUTANTS = [
     ("css", "a colour literal in a rule", ".cbacs sup.est { color: var(--muted); }", ".cbacs sup.est { color: #333333; }", (vi1,)),
     ("js", "every zone a circle", 'return z === "cible" ? `<rect', 'return z === "nope" ? `<rect', (vi4,)),
     ("js", "the pill without its mark", 'style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}', 'style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${esc(name)}', (vi4,)),
-    ("js", "the badge without its name", '${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>', '${zoneMark(z, L)}${L ? " large" : ""}</span>', (vi4,)),
+    ("js", "the badge without its name", 'style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;', 'style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;', (vi4,)),
     ("js", "the scatter in circles only", "g += zoneShape(f.zone, x(tx)", 'g += zoneShape("securite", x(tx)', (vi4,)),
     ("js", "a card title unescaped", '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>',
      '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a>', (vi5,)),
