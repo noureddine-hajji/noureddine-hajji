@@ -137,7 +137,7 @@ def ah2(c: Ctx):
     if "const ZONE_MINI = '<div class=\"sum-zone-mini small\" id=\"sum-zone-mini\" hidden>" not in c.js \
             or '${narrow() ? ZONE_MINI : ""}' not in c.js or 'document.getElementById("sum-zone-mini")' not in body(c.js, "fillZoneTile"):
         bad.append("phone zone chip")
-    if '<a href="#/reorientation" data-tab="reorientation">Je me réoriente</a>' not in c.html:
+    if '<a href="#/reorientation">Je me réoriente</a>' not in c.html:
         bad.append("Plus entry")
     return not bad, f"problems {bad}"
 
@@ -366,7 +366,7 @@ def mutants(c: Ctx):
     yield "AH2", "sentence once dropped", {"css": m(c.css, ".carte-rc:has(.cnc-nc) ~ .carte-rc .cnc-nc { display: none; }", "")}
     yield "AH2", "every sentence hidden", {"css": c.css + "\n.cnc-nc { display: none; }\n"}
     yield "AH2", "phone chip gone", {"js": m(js, '${narrow() ? ZONE_MINI : ""}', "")}
-    yield "AH2", "Plus entry gone", {"html": m(c.html, '<a href="#/reorientation" data-tab="reorientation">Je me réoriente</a>', "")}
+    yield "AH2", "Plus entry gone", {"html": m(c.html, '<a href="#/reorientation">Je me réoriente</a>', "")}
     yield "AH3", "box only with profile", {"js": m(js, '(store.get("profile", null) ? "" : ifsiFpcCard(d.aides))', '""')}
     yield "AH3", "PTP line gone", {"js": m(js, '<p class="small">${esc(IFSI_PTP)} <a href="#/info/aide">« Se faire aider »</a>.</p>', "")}
     yield "AH3", "bad address asks", {"js": m(js, '/^\\d{1,9}$/.test(b || "") ? await viewFormation(b, c) : viewIntrouvable();', "await viewFormation(b, c);")}
