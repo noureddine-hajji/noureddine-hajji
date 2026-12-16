@@ -102,8 +102,10 @@ def block(profs, status="ok", moins_sur=False):
     def span(s):
         v = [p[s]["moyenne"] for p in profs if p.get(s)]
         return [min(v), max(v)] if v else None
+    m30 = [p["prive"]["moins_30"] for p in profs if p.get("prive") and p["prive"].get("moins_30") is not None]
     return {"status": status, "moins_sur": moins_sur, "professions": profs, "a_son_compte": [], "sans_chiffre": [],
             "fourchette": {"prive": span("prive"), "public": span("public")},
+            "fourchette_moins_30": [min(m30), max(m30)] if m30 else None,
             "annees": {"prive": 2025 if any(p.get("prive") for p in profs) else None, "public": 2024 if any(p.get("public") for p in profs) else None}}
 
 
@@ -169,6 +171,16 @@ def tile_problems(name, b, h) -> list:
         want += [year] + ([lo] if lo == hi else [lo, hi])
         if f"{label} {year}" not in txt:
             bad.append((name, "the sector or its own year missing", label, year))
+        if s == "prive":
+            # audit 8 seventh pass: the PUBLISHED under-30 means of the private sector, their own line, never computed
+            u = [p["prive"]["moins_30"] for p in profs if p.get("prive") and p["prive"].get("moins_30") is not None]
+            if u:
+                ulo, uhi = euros(min(u)), euros(max(u))
+                want += [30, year] + ([ulo] if ulo == uhi else [ulo, uhi])
+                if f"Privé, moins de 30 ans {year}" not in txt:
+                    bad.append((name, "the under-30 line or its year missing"))
+            elif "moins de 30 ans" in txt:
+                bad.append((name, "an under-30 line without a published under-30 mean"))
     if got != want:
         bad.append((name, "figures != min / max of the published means", got, want))
     if "Insee" not in txt or "net par mois" not in txt or "temps plein" not in txt:
@@ -443,6 +455,8 @@ def mutants():
         ("tile: average of the two bounds", "js", "const span = (r) => (r[0] === r[1] ? salEur(r[0]) : `${fmt(r[0])} à ${salEur(r[1])}`);\n  const line = (k, label)",
          "const span = (r) => salEur((r[0] + r[1]) / 2);\n  const line = (k, label)", "RC1"),
         ("tile: private only", "js", '${line("public", "Fonction publique")}', "", "RC1"),
+        ("tile: under-30 line dropped", "js", '${line("prive", "Privé")}${m30}', '${line("prive", "Privé")}', "RC1"),
+        ("tile: under-30 line on all-ages means", "js", '${span(x.fourchette_moins_30)}</span>` : "";', '${span(fr.prive)}</span>` : "";', "RC1"),
         ("tile: one year for both", "js", '${label}${an[k] ? ` ${esc(an[k])}` : ""}', '${label}${an.prive ? ` ${esc(an.prive)}` : ""}', "RC1"),
         ("tile: no reason for a self-employed job", "js", '"surtout exercé à son compte : pas de salaire publié"', '"—"', "RC1"),
         ("tile: left out of L'essentiel", "js", "      ${metierSalaireTile(d, tile)}\n", "", "RC1"),
@@ -584,7 +598,9 @@ def rc6(c: Ctx):
     bad = []
     for cs in ("light", "dark"):
         o = m[cs]
-        if len(o["tile"]) != 2 or not o["tile"][0].startswith("Privé") or not o["tile"][1].startswith("Fonction publique") or not o["tab"]:
+        # audit 8 seventh pass: the published under-30 private line may sit between the two sectors' lines
+        t = [x for x in o["tile"] if not x.startswith("Privé, moins de 30 ans")]
+        if len(t) != 2 or not t[0].startswith("Privé") or not t[1].startswith("Fonction publique") or not o["tab"] or len(o["tile"]) > 3:
             bad.append((cs, "tile", o["tile"], o["tab"]))
         # the calendar may lack verified dates in a crafted warehouse's data dir: then nothing shows, said by the page
         for k in ("home", "voeux"):

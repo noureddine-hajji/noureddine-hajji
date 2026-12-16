@@ -535,7 +535,7 @@ MUTANTS = [
      'const k = vxQuery(ids, prof).toString() + "&moyenne=" + prof.moyenne;                               // the profile bar', "gu3"),
     ("the visit flag never set", '  store.set("guideVu", true);', "", "gu4"),
     ("the guide records an event", "  draw(null);\n", '  draw(null);\n  track("action", { a: "guide" });\n', "gu4"),
-    ("the share flag only on copy", '() => { store.set("guidePartage", true); window.print(); }', "() => window.print()", "gu4"),
+    ("the share flag only on copy", '() => { store.set("guidePartage", true); location.hash = "#/une-page"; }', '() => { location.hash = "#/une-page"; }', "gu4"),
     ("the home card dropped", "  ${guideCard()}\n", "", "gu5"),
     ("the Mes vœux link dropped", '<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · ', '<p class="small no-print">', "gu5"),
     ("outside terminale: a safety step to do", 'securite: reo ? "sans_objet"', 'securite: false ? "sans_objet"', "gu7"),

@@ -229,7 +229,7 @@ def pc1(c: Ctx):
 RENDERERS = {
     "Mes vœux": "${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : \"\"}${paidBadge(v, \" · \")}${v.capa_fin != null ? `<span class=\"vx-pl\">",
     "Mes vœux outside terminale": "${v.academie ? ` (${esc(acadLabel(v.academie))})` : \"\"}${paidBadge(v, \" · \")}</div>${v.reorientation",
-    "shared list": "${esc(v.filiere || v.formation || \"\")} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : \"\"}${paidBadge(v, \" · \")}</div>",
+    "shared list": "${esc(v.filiere || v.formation || \"\")}${v.complement ? ` · ${esc(v.complement)}` : \"\"} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : \"\"}${paidBadge(v, \" · \")}</div>",
     "reorientation list": "${f.academie ? ` (${esc(acadLabel(f.academie))})` : \"\"}${paidBadge(f, \" · \")}</div>",
     "Plan B": "${paidBadge(a)}",
     "Compléter": "${paidBadge(f, \" · \")}${cpRemote(f)}${cpLoin(f)}</div>",

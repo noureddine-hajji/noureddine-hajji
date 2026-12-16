@@ -93,6 +93,8 @@ def r_bourse(text: str, links: list) -> dict | None:
     mens = re.search(r"La bourse est versée à l'étudiant en (\d+) mensualités", text)
     om = re.search(r"les montants annuels indiqués sont majorés de " + EURO, text)
     dem = re.search(r"vous devez saisir votre demande entre (le 1 ?er \w+ et le \d{1,2} \w+ \d{4})", text)
+    # audit 8 seventh pass (Karim, 27): the age condition, quoted as the page writes it (never typed here)
+    age = re.search(r"Vous devez avoir moins de (\d{2}) ans lors de votre 1 ?re demande de bourse( \(au 1 ?er septembre de l'année des études\))?\.", text)
     sim, dse = _link(links, "Étudiant : calculer votre droit à bourse"), _link(links, "Mes services étudiant : constituer son Dossier Social")
     if not (mens and om and sim and dse):
         return None
@@ -101,6 +103,7 @@ def r_bourse(text: str, links: list) -> dict | None:
         r["mensuel"] = round(r["annuel"] / n, 2)
     return {"annee": annee, "echelons": rows, "mensualites": n, "outre_mer": _euros(om.group(1)),
             "demande": dem.group(1).replace("1 er", "1er") if dem else None,
+            "age": {"max": int(age.group(1)), "texte": age.group(0).replace("1 re", "1re").replace("1 er", "1er")} if age else None,
             "condition_etab": "L'établissement est un établissement d'enseignement public ou privé habilité à recevoir des boursiers"
             if "L'établissement est un établissement d'enseignement public ou privé habilité à recevoir des boursiers" in text else None,
             "liens": {"simulateur": sim, "dse": dse}, "verifie": _verifie(text), "source": PAGES["bourse"]}

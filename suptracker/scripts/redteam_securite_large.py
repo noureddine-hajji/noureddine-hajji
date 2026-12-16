@@ -164,8 +164,11 @@ def readings(c: Ctx, J) -> list[tuple]:
                     continue
                 for f in J.stage2(cur, "MATHS+SES", band, tk, None, serie="bg", moyenne=g)["formations"]:
                     out.append((tk, "bg", band, g, f))
-        for f in J.stage2(cur, None, "b", tk, None, serie="bt")["formations"]:
-            out.append((tk, "bt", "b", None, f))
+        # audit 8 seventh pass: a bac techno sécurité is sure only on the student's own series row, so the student names one
+        # (without it no sécurité is sure, and the « bac techno read large » mutant would have no witness)
+        for v in (None, "sti2d", "stmg_merc"):
+            for f in J.stage2(cur, None, "b", tk, None, serie="bt", voie=v)["formations"]:
+                out.append((tk, "bt", "b", None, f))
     return out
 
 

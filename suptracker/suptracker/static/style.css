@@ -1459,6 +1459,9 @@ table.dp-table .dp-lib { display: block; }
   .up-page .estim { margin-top: 0; }
   .up-what { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }   /* the screen keeps it whole */
   .up-table .badge { white-space: normal; }
+  .up-table td[data-label="Zone"] > .small { display: inline; }   /* audit 8 seventh pass: the zone's notes and second figure run on, still one A4 page */
+  .up-table td[data-label="Zone"] > .small + .small::before { content: " · "; }
+  .up-table td[data-label="Zone"] { width: 34%; }
   .up-page .vf-st { padding: 0 4px; }
   .up-page .vf-list li:has(.vf-ok), .up-page .vf-list li:has(.vf-info) { display: none; }   /* paper: what is left to check (the screen keeps all) */
   .up-qr .qr { width: 22mm; }

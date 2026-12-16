@@ -300,6 +300,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Sixth pass (83.7, owner « Ok », 2026-12-15; red team `redteam_audit8f.py`): reserved places of a bac pro in BTS / bac techno in BUT
   QUOTED from the fiches' sentence with a fiche link (`PLACES_PRIO`, never typed percentages); a bac techno / pro sécurité is solid
   only on TWO campaigns (`lec.une`: the previous campaign's route access >= 70, else « Sécurité incertaine »).
+  Seventh pass (83.2, owner « Lance le lot I », 2026-12-16; red team `redteam_audit8g.py`): a bac techno / pro sécurité is solid
+  only when read on the student's OWN series / specialty row (`lec.route`: not in `voie_rates`; no series given = none solid,
+  `vxVoieNote` asks for it); the job salary tile adds the published under-30 means (private) beside the all-ages range.
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).

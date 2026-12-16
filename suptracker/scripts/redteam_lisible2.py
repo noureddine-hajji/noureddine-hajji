@@ -389,7 +389,7 @@ def _js_mut(js: str, old: str, new: str) -> str:
 
 def mutants(js: str):
     yield "RL1", "solid count dropped", dict(js=_js_mut(js, "const so = typeof sure", "const so = false && typeof sure"))
-    yield "RL1", "plural lost", dict(js=_js_mut(js, ' solide${sure > 1 ? "s" : ""}', " solide"))
+    yield "RL1", "plural lost", dict(js=_js_mut(js, ', dont ${fmt(sure)} solide${sure > 1 ? "s" : ""}', ", dont ${fmt(sure)} solide"))
     yield "RL1", "count not passed", dict(js=_js_mut(js, ', L.securite_sure)}', ")}"))
     yield "RL1", "« sûre » again", dict(js=_js_mut(js, "de sécurité solide${n > 1", "de sécurité sûre${n > 1"))
     yield "RL2", "table back to plain", dict(js=_js_mut(js, 'const pbHead = `<tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}',

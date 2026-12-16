@@ -386,11 +386,11 @@ def page_prog(c: Ctx) -> str:
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
                                   "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "relireVue",
                                   "lectureOf", "readList", "voeuxLocal",
-                                  "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "vxSansMentionNote", "PLACES_PRIO", "placesPrioNote", "READ_ZONES", "zoneBadgeOf", "zoneBadge", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt", "vxNoms",   # R4 (audit 7: the diploma type) (+ PR T5: the paid badge): zones drawn through the shared helpers
+                                  "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "vxSansMentionNote", "vxVoieNote", "PLACES_PRIO", "placesPrioNote", "READ_ZONES", "zoneBadgeOf", "zoneBadge", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt", "vxNoms",   # R4 (audit 7: the diploma type) (+ PR T5: the paid badge): zones drawn through the shared helpers
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"
                                   "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "NEXT_SELF", "nextSteps",
                                   # audit 7 round 7: a shared list read with zones carries the folded zone legend
-                                  "zonePillHtml", "ZONE_AXIS", "zoneAxis", "ZONE_NOT_CHANCE", "zoneLegend", "SOLIDE_BADGES", "zoneAxisNote", "zonePublie", "zoneOffNote", "dblParts", "ligneForte", "DBL_SEUIL", "zoneRatePick")]
+                                  "zonePillHtml", "ZONE_AXIS", "zoneAxis", "ZONE_NOT_CHANCE", "zoneLegend", "SOLIDE_BADGES", "zoneAxisNote", "zonePublie", "zoneOffNote", "dblParts", "ligneForte", "DBL_SEUIL", "zoneRatePick", "tauxZone", "mentionWho", "zwNum", "zoneWhyData", "ZW_NO_ZONE", "zonePublieTxt", "ZONE_BAC_NOM", "zoneShareLine")]
     import jstext   # PR T3: the campaign-span helpers the page calls
     return HARNESS + jstext.years_defs(js) + "\n".join(parts) + block(js, BLOCK_START, BLOCK_END)
 
