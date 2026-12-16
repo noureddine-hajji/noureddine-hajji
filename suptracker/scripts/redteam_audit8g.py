@@ -179,8 +179,8 @@ def ag3(c: Ctx):
     try:
         o = node(c.js, ("CARTE_ZONES", "carteZone", "carteHas"),
                  "[carteHas({zone:'securite'},'zones','securite'), carteHas({zone:'securite',uncertain:true},'zones','securite'),"
-                 " carteHas({zone:'cible',uncertain:true},'zones','cible')]")
-        if o != [True, False, True]:
+                 " carteHas({zone:'cible',uncertain:true},'zones','cible'), carteHas({zone:'securite',small_cohort:true},'zones','securite')]")
+        if o != [True, False, True, False]:
             bad.append(f"carteHas zones {o}")
     except RuntimeError as e:
         bad.append(f"node: {e}")
@@ -292,7 +292,8 @@ def mutants(c: Ctx):
     yield "AG1", "no series hint", {"js": m(js, "vxSansMentionNote() + vxVoieNote()", "vxSansMentionNote()")}
     yield "AG1", "hint for everyone", {"js": m(js, 'if (!p || !["bt", "bp"].includes(p.serie) || p.voie) return "";', 'if (!p) return "";')}
     yield "AG2", "flag dropped", {"js": m(js, "carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain)", "carteZoneBadge(f.zone, CARTE_OTHER.label)")}
-    yield "AG3", "uncertain kept", {"js": m(js, ' && !(o === "securite" && f.uncertain)', "")}
+    yield "AG3", "uncertain kept", {"js": m(js, ' && !(o === "securite" && (f.uncertain || f.small_cohort))', "")}
+    yield "AG3", "small cohort kept", {"js": m(js, '(f.uncertain || f.small_cohort))', 'f.uncertain)')}
     yield "AG3", "strip silent", {"js": m(js, "${solid(k2)}</span>`);", "</span>`);")}
     yield "AG4", "one-page without share", {"js": m(js, "zoneBadgeOf(v, true) + zoneShareLine(v, prof)", "zoneBadgeOf(v, true)")}
     yield "AG4", "shared without share", {"js": m(js, "${zoneShareLine(v, prof)}${zoneAxisNote(v)}", "${zoneAxisNote(v)}")}

@@ -2228,8 +2228,9 @@ function carteHas(f, g, o) {
   if (g === "internat") return f.internat === o;
   if (g === "amenag") return o === "presentiel" ? (!f.distance || f.distance === "aucune") : o === "sport" ? !!f.amenag_sport : o === "art" ? !!f.amenag_art : f.distance === o;
   if (g === "select") return f.select_form === (o === "oui" ? "formation sélective" : "formation non sélective");   // unknown: neither
-  // audit 8 seventh pass (Inès): « Vœu de sécurité » keeps the SOLID sécurités only (an uncertain one « n'en est pas une »)
-  if (g === "zones") return carteZone(f) === o && !(o === "securite" && f.uncertain);
+  // audit 8 seventh pass (Inès): « Vœu de sécurité » keeps the SOLID sécurités only (an uncertain one « n'en est pas une »), the rule
+  // of voeux.read_list: never one read on fewer than 10 admits of the student's bac either (Codex)
+  if (g === "zones") return carteZone(f) === o && !(o === "securite" && (f.uncertain || f.small_cohort));
   if (g === "capacite") return filtreBand(f.capa_fin, fiOptions("capacite")) === o;
   if (g === "taux") return filtreBand(f.taux_acces_ens, fiOptions("taux")) === o;
   if (g.startsWith("jury_")) return Array.isArray(f.jury) && juryLevel(f.jury[JURY_KEYS.indexOf(g.slice(5))], juryCuts(g)) === o;   // no grid: no level
