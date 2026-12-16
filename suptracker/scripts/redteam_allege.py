@@ -425,6 +425,8 @@ const { chromium, devices } = require('playwright');
   out.search = await H();
   // owner, 2026-12-13 (option A): the card's two bubbles sit side by side, their notes in one small type; L'essentiel's second
   // bubble prints the SAME admits' share as the search card for the same formation and profile (one figure on every page)
+  // the admits' share fills in after the zones and figures arrive (a cold CI server is slower than the fixed wait above)
+  await page.waitForFunction(() => [...document.querySelectorAll('.carte-rc')].some((x) => x.querySelector('.cduo .cpos-v') && !/…/.test(x.textContent)), null, { timeout: 60000 }).catch(() => {});
   out.duo = await page.evaluate(() => { const c = [...document.querySelectorAll('.carte-rc')].find((x) => x.querySelector('.cduo .cpos-v') && !/…/.test(x.textContent));
     if (!c) return null; const [a, b] = c.querySelectorAll('.cduo > .cprof, .cduo > .cpos'); const fs = (e) => e ? getComputedStyle(e).fontSize : null;
     const v = c.querySelector('.cpos-v').cloneNode(true); v.querySelectorAll('.muted, .estim, .estim-tag, .sr-only').forEach((x) => x.remove());
