@@ -172,7 +172,9 @@ def zp2(c: Ctx):
         L = f["lec"]
         rd = JR.zone_reading(serie, "ab", L["kt"], L["n"], [], 1.0, L["s"])
         want = JR.classify_zone(f["taux_zone"], rd["cdf_zone"], *rd["ci_zone"])
-        if want["zone"] == "securite" and une_of(serie, f):
+        # audit 8 seventh pass: a bac techno / pro sécurité read off the student's own series row is « incertaine »
+        route = serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie"
+        if want["zone"] == "securite" and (une_of(serie, f) or route):
             want = {**want, "uncertain": True}
         off = JR.classify_zone(f["taux_acces_ens"], rd["cdf_zone"], *rd["ci_zone"])
         n += 1
