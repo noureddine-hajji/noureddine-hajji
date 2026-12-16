@@ -530,4 +530,12 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   v53: that rerun STOPPED (92,878 differences, all the per-formation `G_sort` of masters absent from the latest session, unnamed);
   v53 adds them for those formations only (`ecarts_v53`, `absents_derniere`); a stopped run is kept apart, never written as the result;
   `scripts/projection_v53_calcul.py`.
+- **Links between formations and jobs, pre-registration v54 (owner 2026-12-16: « Figer le 54 »).** Frozen before any projection
+  with them. The owner's consolidated table `data/sources/liens-v52-verifies.xlsx` (three reviews, registered
+  `liens_formations_metiers_verifies`) is read by exact sheet and column names under five rules: « Oui » keeps the proposed codes;
+  « Non » of type « Codes ROME à corriger » / « filtrer les familles par niveau » takes « Codes justes (ROME v3) »; only the row's
+  « Familles FAP-2009 cibles » reached by its codes in the Dares table are kept (level rule); equal weight per code (v31), said as a
+  limit; « Séparer », replis, « Vérifier le diplôme lu », « pas de consensus » and the « Sans lien » proposals stay WITHOUT link,
+  counted (505 formations, 56 proposals; `docs/robustesse/liens-v54-a-reprendre.xlsx`, back as `liens-v54-reprises.xlsx` = a later
+  version). The projection is redone ONCE; it stops without writing if a field moves outside v54's list. Method page only.
 

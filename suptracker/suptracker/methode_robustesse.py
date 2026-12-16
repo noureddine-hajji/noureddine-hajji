@@ -446,7 +446,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les masters absents de la dernière session MonMaster : zéro candidat après leur dernière session"),
                      ("53", "16 décembre 2026", "docs/robustesse/preenregistrement-v53.md",
                       "3ba9eb96c53d83597bbacf35531568e02be05260a0ef466d1d6057ed552f0f6c",
-                      "la liste complétée des champs que la correction des masters peut changer"))
+                      "la liste complétée des champs que la correction des masters peut changer"),
+                     ("54", "16 décembre 2026", "docs/robustesse/preenregistrement-v54.md",
+                      "b19049af495cd067ae687d1d3f2c94e811e03eabee28c49e8c9368609760ad8b",
+                      "les liens entre formations et métiers validés par le propriétaire, et la projection refaite une fois avec eux"))
 
 
 def _ordered(d: dict | None) -> list:
