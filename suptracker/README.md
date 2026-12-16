@@ -3705,7 +3705,7 @@ Red teams: the page is one of `legal.SLUGS` (conformité QC1-QC11, langage LA1-L
 Each formation page shows the open days of its establishment: a line in « L'essentiel » (the next date, or the usual period) and a
 card « Les portes ouvertes » at the top of the « Combien ça coûte » tab.
 
-**Sources** (`suptracker/jpo.py`, fetched by the `suptracker-jpo` workflow, blocked in the development sandbox):
+**Sources** (`suptracker/jpo.py`, fetched by the `suptracker-jpo` workflow on Monday, Wednesday and Friday, every 48 to 72 hours and never more often (owner, 2026-12-16), blocked in the development sandbox):
 - Onisep, *Idéo-Structures d'enseignement supérieur* and *d'enseignement secondaire* (the lycées that host BTS and CPGE), ODbL. The
   field « journées portes ouvertes » reads « le 06/02/2027 de 09h00 à 16h00 (sur inscription) voir https://… | le … ». Every version
   whose content changed is kept in `data/jpo/onisep/` (`versions.csv`); older versions are read from the Internet Archive (CDX, one

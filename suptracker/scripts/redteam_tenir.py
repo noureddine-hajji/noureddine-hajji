@@ -616,7 +616,10 @@ def cadence_hours(cron: str) -> int:
     if dom.isdigit():
         return 31 * 24
     if dow != "*":
-        return 7 * 24
+        days = sorted({int(x) % 7 for x in dow.split(",")}) if re.fullmatch(r"\d(,\d)*", dow) else []
+        if len(days) < 2:
+            return 7 * 24
+        return 24 * max((b - a) % 7 or 7 for a, b in zip(days, days[1:] + days[:1]))
     if h.startswith("*/"):
         return int(h[2:])
     return 24 if h.isdigit() else 1
@@ -909,7 +912,7 @@ def mutants(c: Ctx):
     yield "TP5", "every file again", dict(py={"workflow": _mut(wf, "git ls-files -s -- $inputs scripts/verify_ground_truth.py scripts/verify_persona.py 'requirements*.txt'", "git ls-files -s -- 'suptracker/*.py' scripts 'requirements*.txt'")})
     yield "TP5", "the requirements out of the fingerprint", dict(py={"workflow": _mut(wf, "scripts/verify_persona.py 'requirements*.txt' pyproject.toml data/sources", "scripts/verify_persona.py data/sources")})
     yield "TP6", "the monitor not watched", dict(py={"fraicheur": _mut(fr, '    "suptracker-monitor.yml": ("surveillance du site", 30 * H),\n', "")})
-    yield "TP6", "a limit under the schedule", dict(py={"fraicheur": _mut(fr, '("récolte des portes ouvertes", 2 * D)', '("récolte des portes ouvertes", 12 * H)')})
+    yield "TP6", "a limit under the schedule", dict(py={"fraicheur": _mut(fr, '("récolte des portes ouvertes", 4 * D)', '("récolte des portes ouvertes", 2 * D)')})
     yield "TP6", "a limit of a year", dict(py={"fraicheur": _mut(fr, '("récolte des aides officielles", 9 * D)', '("récolte des aides officielles", 365 * D)')})
     yield "TP6", "late never said", dict(py={"fraicheur": _mut(fr, "        if hours > lim:\n", "        if False:\n")})
     yield "TP6", "a workflow never run alarms", dict(py={"fraicheur": _mut(fr, "        if last is None:\n            unread.append(wf.removesuffix(\".yml\"))\n            continue\n", "        if last is None:\n            last = now - dt_.timedelta(days=999)\n")})

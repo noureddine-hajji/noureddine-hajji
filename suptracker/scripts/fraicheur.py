@@ -54,7 +54,7 @@ VEILLE = {
     "suptracker-monitor.yml": ("surveillance du site", 30 * H),
     "suptracker-enligne.yml": ("vitesse du site en ligne", 2 * D),
     "suptracker-browser.yml": ("contrôles navigateur de la nuit", 2 * D),
-    "suptracker-jpo.yml": ("récolte des portes ouvertes", 2 * D),
+    "suptracker-jpo.yml": ("récolte des portes ouvertes", 4 * D),     # Mon, Wed, Fri: 72 h at most between two runs
     "suptracker-rapports.yml": ("récolte des rapports et des fiches", 9 * D),
     "suptracker-aides.yml": ("récolte des aides officielles", 9 * D),
     "suptracker-calendrier.yml": ("récolte du calendrier officiel", 9 * D),
