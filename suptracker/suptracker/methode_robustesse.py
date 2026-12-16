@@ -449,7 +449,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "la liste complétée des champs que la correction des masters peut changer"),
                      ("54", "16 décembre 2026", "docs/robustesse/preenregistrement-v54.md",
                       "b19049af495cd067ae687d1d3f2c94e811e03eabee28c49e8c9368609760ad8b",
-                      "les liens entre formations et métiers validés par le propriétaire, et la projection refaite une fois avec eux"))
+                      "les liens entre formations et métiers validés par le propriétaire, et la projection refaite une fois avec eux"),
+                     ("55", "16 décembre 2026", "docs/robustesse/preenregistrement-v55.md",
+                      "96d4a667540f139d31356d1c48a91a4942661003c6337b8ecfa97ab0e4c5d2bc",
+                      "le type de diplôme dans les résultats par formation (relecture de Codex), et la projection refaite une fois"))
 
 
 def _ordered(d: dict | None) -> list:
