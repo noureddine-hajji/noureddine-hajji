@@ -100,9 +100,9 @@ def top(js: str, name: str) -> str:
 
 JS_NAMES = ("esc", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam",
             "localAverage", "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum",
-            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "relire", "relireVue", "lectureOf", "readList", "carteZonesLocal",
+            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "fiabiliteOf", "relireVue", "lectureOf", "readList", "carteZonesLocal",
             "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
-            "zoneBadge", "zoneLegend", "SOLIDE_BADGES", "VX_MSG", "zoneTiles")
+            "zoneBadge", "fiabChip", "FIAB_HELP", "zoneLegend", "SOLIDE_BADGES", "VX_MSG", "zoneTiles")
 DISPATCH = r"""
 const F = { lire, relire, relireVue, readList, carteZonesLocal, zonePillHtml, zoneBadge, zoneLegend, zoneHelp, zoneTiles,
             msg: (k) => VX_MSG[k] };
@@ -363,10 +363,10 @@ DISPLAY_SPOTS = (
     r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",
     # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
     r"\$\{v\.status === \"ok\" \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",
-    r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie\)",
+    r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie, fiabiliteOf\(f\)\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(\"securite\", false, f\.large\)",
-    r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort \}, true\)",
+    r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort, hesite: f\.hesite \}, true\)",
     r"f\.large = ok && f\.zone === \"securite\" && larges\.has\(f\.cod_aff_form\)",
     r"zoneTiles\(z, z\.hors_profil \+ z\.non_ouvert \+ z\.indetermine \+ z\.non_situe, L\.securite_large[,)]",
 )
@@ -494,7 +494,7 @@ MUTANTS = [
      '    return (p + z["zone"], bool(z.get("uncertain")))', "SL4"),
     ("calibration", "large read on the point", '    return {**z, "large": serie == "bg" and J.is_large(z["zone"], z["uncertain"], taux, rd["ci_zone"][0])}',
      '    return {**z, "large": serie == "bg" and J.is_large(z["zone"], z["uncertain"], taux, rd["cdf_zone"])}', "SL4"),
-    ("planb", "Plan B view drops the flag", '"zone", "uncertain", "large",\n            "taux_acces_ens", "taux_zone"', '"zone", "uncertain",\n            "taux_acces_ens", "taux_zone"', "SL6"),
+    ("planb", "Plan B view drops the flag", '"zone", "uncertain", "large", "hesite", "fiabilite",\n            "taux_acces_ens", "taux_zone"', '"zone", "uncertain", "hesite", "fiabilite",\n            "taux_acces_ens", "taux_zone"', "SL6"),
     ("carte", "map answer drops the flag", '    return {"zones": out, "larges": sorted(larges), ', '    return {"zones": out, ', "SL6"),
     ("js", "page twin ignores the uniform hypothesis", "const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]) && isLarge(zone, uncertain, taux, loU);",
      "const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]);", "SL2"),
