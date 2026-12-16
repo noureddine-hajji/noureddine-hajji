@@ -8149,6 +8149,23 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   vœux, the adult reading help on the search page and a pointer to the help page for « VAE », « CPF », « reconversion »; the step
   counter says « sans objet » apart; the one-page caption says « candidats » outside terminale and prints the next step once;
   focus returns to « Ajouter à mes vœux »; the job page's interest badges wrap at 320 px. Red team `redteam_audit8f.py` (AF1-AF9).
+  Seventh pass (83.2, owner « Lance le lot I », 2026-12-16; red team `redteam_audit8g.py` AG1-AG8). Owner's decision: a bac
+  techno / pro « sécurité » counts as solid only when it is read on the student's OWN series or specialty row of the jury report
+  (`voie_rates`, at least 20 confirmed candidates; `lec.route` otherwise, the page's `lire` twin); read on the whole route's rate
+  it is « Sécurité incertaine », and « Pourquoi cette zone ? » says why; a profile without its series is told to give it
+  (`vxVoieNote`). Measured on the warehouse (every type, sure sécurités before → after): STI2D 313 → 33 without mention, 491 → 83
+  with AB, 749 → 157 with B; STMG (mercatique) 305 → 125, 474 → 172, 713 → 211; bac pro (gestion des organisations) 14 → 4,
+  257 → 32, 476 → 45; a bac techno / pro profile without its series has none. Owner's decision: the job page's salary tile adds
+  the PUBLISHED under-30 means of the same professions (private sector) beside the all-ages range.
+  Lot I: the search card names an uncertain hors-profil « Hors-profil incertain »; the zone filter « Vœu de sécurité » keeps the
+  solid sécurités only and says so; the header strip says how many sécurités are solid; the one-page and shared lists print the
+  second figure each zone reads (« Admis à cette mention ou moins », `zoneShareLine`) and what a zone crosses; the shared list
+  speaks of the student in the third person (spécialité, professeur principal) and prints its legend open; « Imprimer » in Mes
+  vœux opens the one-page sheet; the cost tab quotes the grant's age condition from Service-public (`aides.r_bourse` `age`); the
+  Céreq-based employment estimate says it is corrected downward; the adults' method says to read the published share first and
+  glosses « deux phases »; a range in « Admis avec votre mention ou moins » is explained; « Où je me situe » folds its plot and
+  each row's secondary figures under « Plus de chiffres » on a phone; the privacy page names the « Où je me situe » step; the
+  shared list without a profile carries the parcours.
 
 ## The rates a fiche prints, read for 2027 (owner, 15 December 2026)
 
@@ -8292,3 +8309,23 @@ The owner asked to freeze pre-registration v51 and compute the projection once, 
   families (2035 median: W0Z −3.7 %, every other within 0.4 %); 967 formations remain without a link (507 to rework, 458 « Sans
   lien », 2 whose codes reach no target). The method page prints v54 as the reference (`stored_v54`) and v53's digest.
 
+## Zone reliability: forte, moyenne, faible (owner, 2026-12-16)
+
+A zone keeps its category (sécurité, cible, ambitieux, hors-profil) and its reliability is said beside it:
+« fiabilité : forte », « moyenne » or « faible ».
+
+- **forte**: the reading is sure and enough admits of the student's bac stand behind it. For a sécurité this is exactly
+  a « sécurité solide », so the « aucune sécurité solide » alert and its count are unchanged.
+- **faible**: the figures themselves hesitate between two zones (the share's interval, or the two within-band
+  hypotheses when an average is given).
+- **moyenne**: every other uncertain or small-cohort zone: one campaign only, the route's rate instead of the student's
+  own series row, fewer than 10 admits of the student's bac.
+
+The server sets `hesite` and `fiabilite` on every stage-2 row (`journey.fiabilite`); Plan B views, Mes vœux rows and the
+map's zones (`hesitantes`) carry them. The page reads the same level for an average (`lire`, `fiabiliteOf`) and prints
+it with `fiabChip` after the zone's name in `zoneBadgeOf` and on the search card; the one-page list says how many of its
+sécurités are of « fiabilité forte » (the server's sure count), each row printing its own level: still one A4 page. Measured on 2025, mention assez bien: bac général Maths + SES 1,632 / 1,929 / 1,262 sécurités forte /
+moyenne / faible; STI2D 83 / 2,198 / 1,322.
+
+Red team `scripts/redteam_fiabilite.py` (FB1-FB5): the level re-derived from the row's ingredients, a « forte »
+sécurité equal to a « sécurité solide », the page twin with an average, the wiring, the wording, 15 seeded bugs.

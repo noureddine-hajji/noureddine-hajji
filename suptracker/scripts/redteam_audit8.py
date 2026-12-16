@@ -111,9 +111,9 @@ def au1(c: Ctx):
 def au2(c: Ctx):
     card, badge = fn_body(c.js, "carteCard"), body(c.js, "carteZoneBadge")
     bad = []
-    if 'z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label)' not in card:
+    if 'z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label' not in card:
         bad.append("the card's « autre » badge ignores the formation's zone")
-    if "zone && ZONES[zone] ? zoneBadge(zone)" not in badge:
+    if "zone && ZONES[zone] ? zoneBadge(zone" not in badge:
         bad.append("carteZoneBadge no longer names a known zone")
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -130,7 +130,7 @@ def au3(c: Ctx):
         bad.append("the shared list does not say what a zone was read on")
     if "upFig(v, prof, false)" not in li:
         bad.append("the shared list has no profile figure")
-    for w in ("solide", "incertaine", "v.uncertain || v.small_cohort", 'm.code === "aucune_securite"', "Aucun vœu de sécurité solide"):
+    for w in ("solide", "de fiabilité forte", "securite_sure", 'm.code === "aucune_securite"', "Aucun vœu de sécurité solide"):
         if w not in z:
             bad.append(("summary", w))
     return not bad, f"{len(bad)} problems {bad}"
@@ -244,7 +244,7 @@ def au9(c: Ctx):
     n = fn_body(c.js, "vxSansMentionNote")
     if '["sansmention", "rattrapage"].includes(p.mention)' not in n or "ZONE_RULES.securite_cdf * 100" not in n or "!isReo(raw)" not in n:
         bad.append("the no-mention note")
-    if 'm.code === "aucune_securite" ? vxSansMentionNote() : ""' not in fn_body(c.js, "vxMessages"):
+    if 'm.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""' not in fn_body(c.js, "vxMessages"):
         bad.append("the note is not under the alert")
     ns = _filiere_ns(c.voeux)
     k = ns["filiere_keys"]
@@ -384,9 +384,9 @@ def mutants(c: Ctx):
     yield "AU1", "uncertainty dropped", dict(js=_mut(js, "${zoneBadgeOf(a)}${zoneAxisNote(a)}", "${zoneBadge(a.zone, false, a.large)}${zoneAxisNote(a)}"))
     yield "AU1", "own position", dict(js=_mut(js, "${cartePosFigure(vxPos(a, local), false, serie)}", "${a.bounds ? pc1(a.bounds[0]) : pc1(a.position)}"))
     yield "AU1", "average dropped", dict(js=_mut(js, "position_moyenne: a._pm", "position_moyenne: null"))
-    yield "AU2", "autre again", dict(js=_mut(js, "carteZoneBadge(f.zone, CARTE_OTHER.label)", "carteZoneBadge(null, CARTE_OTHER.label)"))
+    yield "AU2", "autre again", dict(js=_mut(js, "carteZoneBadge(f.zone, CARTE_OTHER.label", "carteZoneBadge(null, CARTE_OTHER.label"))
     yield "AU3", "no summary", dict(js=_mut(js, "${zoned && d.lecture ? tiers(upZonesHtml(d.lecture, d.voeux, prof)) : \"\"}", ""))
-    yield "AU3", "uncertain uncounted", dict(js=_mut(js, "(v.uncertain || v.small_cohort)", "false"))
+    yield "AU3", "uncertain uncounted", dict(js=_mut(js, " de fiabilité forte)", ")"))
     yield "AU3", "no figure", dict(js=_mut(js, "${upFig(v, prof, false)}", "—"))
     yield "AU4", "kit plain", dict(js=_mut(js, "Ma liste contient au moins un vœu de sécurité solide", "Ma liste contient au moins un vœu de sécurité"))
     yield "AU4", "parents plain", dict(js=_mut(js, "un ou plusieurs vœux de sécurité solides ?", "un ou plusieurs vœux de sécurité ?"))
@@ -408,7 +408,7 @@ def mutants(c: Ctx):
     yield "AU8", "no noscript", dict(html=c.html.replace("<noscript>", "<div>").replace("</noscript>", "</div>"))
     yield "AU8", "sticky", dict(css=_mut(c.css, ".tabs { position: static; }", ".tabs { position: sticky; }"))
     yield "AU8", "raw types", dict(js=_mut(js, "esc(famNom(fam[2]))", "esc(fam[2])"))
-    yield "AU9", "note gone", dict(js=_mut(js, 'm.code === "aucune_securite" ? vxSansMentionNote() : ""', '""'))
+    yield "AU9", "note gone", dict(js=_mut(js, 'm.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""', '""'))
     yield "AU9", "typed threshold", dict(js=_mut(js, "${Math.round(ZONE_RULES.securite_cdf * 100)} admis sur 100", "50 admis sur 100"))
     yield "AU9", "économie apart", dict(voeux=_mut(voeux, 'FILIERE_ALIAS = {"Economie": "Economie et gestion"}', "FILIERE_ALIAS = {}"))
     yield "AU9", "one discipline", dict(voeux=_mut(voeux, "if len(parts) > 1 and all(x in singles for x in parts):", "if False:"))

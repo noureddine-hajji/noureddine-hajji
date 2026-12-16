@@ -48,7 +48,7 @@ TU = re.compile(r"(?i)\b(tu|ton|ta|tes|toi)\b")
 NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "bandParam", "mentionParams",
          "localAverage", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "REO_LABEL", "isReo", "vxQuery", "profileLine", "ICO",
          "ICONS", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone",
-         "seriesPos", "lecAt", "isLarge", "lire", "tauxZone", "relireVue", "lectureOf", "readList", "voeuxLocal",
+         "seriesPos", "lecAt", "isLarge", "lire", "FIAB_ZONES", "tauxZone", "relireVue", "fiabiliteOf", "lectureOf", "readList", "voeuxLocal",
          "SMALL_COHORT", "solideDef", "solideStab", "RUPT_TAUX", "ruptureOf", "STRATE_VOIE", "solideStrates", "solideNote", "GUIDE_STEPS", "guideCount", "GUIDE_STATUT", "profileReady", "guideState", "guideFlags", "guideHtml", "viewGuide", "guideBarLecture", "guideCard")
 HARNESS = r"""
 let STORE = {}, CALLS = [], API = {}, $view = { innerHTML: "", dataset: {} }, IDS = [], JV = null;
@@ -535,7 +535,7 @@ MUTANTS = [
      'const k = vxQuery(ids, prof).toString() + "&moyenne=" + prof.moyenne;                               // the profile bar', "gu3"),
     ("the visit flag never set", '  store.set("guideVu", true);', "", "gu4"),
     ("the guide records an event", "  draw(null);\n", '  draw(null);\n  track("action", { a: "guide" });\n', "gu4"),
-    ("the share flag only on copy", '() => { store.set("guidePartage", true); window.print(); }', "() => window.print()", "gu4"),
+    ("the share flag only on copy", '() => { store.set("guidePartage", true); location.hash = "#/une-page"; }', '() => { location.hash = "#/une-page"; }', "gu4"),
     ("the home card dropped", "  ${guideCard()}\n", "", "gu5"),
     ("the Mes vœux link dropped", '<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · ', '<p class="small no-print">', "gu5"),
     ("outside terminale: a safety step to do", 'securite: reo ? "sans_objet"', 'securite: false ? "sans_objet"', "gu7"),

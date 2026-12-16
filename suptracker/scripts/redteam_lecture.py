@@ -62,7 +62,7 @@ GRID = (8.0, 9.2, 9.9, 10.0, 11.0, 11.9, 12.0, 12.6, 13.0, 13.9, 14.4, 15.3, 16.
 GRID_SHORT = (9.2, 11.0, 12.6, 13.9, 15.3, 17.2)
 TWINS = ("MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam", "localAverage",
          "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "SAME_ZONE_ACCESS_GAIN", "VX_SITUATED", "wilsonCI", "zoneOf",
-         "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "relire", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
+         "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "fiabiliteOf", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
          "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "planBLocal", "completerLocal", "carteZonesLocal")
 DISPATCH = r"""
 const F = { stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos };
@@ -256,7 +256,9 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             # audit 8 sixth pass (decision 2): the previous campaign's route access >= 70 for a bac techno / pro
                             "une": serie != "bg" and not any(t and t.get("session") == max(x["session"] for x in f["trend"] if x) - 1
                                                              and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70
-                                                             for t in (f.get("trend") or []))}
+                                                             for t in (f.get("trend") or [])),
+                            # audit 8 seventh pass (owner, 2026-12-16): read off the student's own series / specialty row
+                            "route": serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie"}
                     if jsonable(L) != jsonable(want):
                         bad.append((tk, serie, band, f["cod_aff_form"], L, want))
                     elif not (0 <= kb <= kt <= n) or any(not (0 <= a <= b_ <= g) for a, b_, *_, g in s) \

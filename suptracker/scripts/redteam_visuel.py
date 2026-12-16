@@ -265,7 +265,7 @@ def base_defs(js: str) -> str:
     helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ", "const AUTRES_LABEL = ", "const autresBadge = ")))
     zones = re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0)
     parts = [top(js, n) for n in ("ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
-                                  "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "zoneBadge")]                     # sprint Q4: zone titles and the estimation label
+                                  "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP", "zoneBadge")]                     # sprint Q4: zone titles and the estimation label
     return helpers + "\n" + zones + "\n" + "\n".join(parts)
 
 
@@ -639,7 +639,7 @@ MUTANTS = [
     ("css", "a colour literal in a rule", ".cbacs sup.est { color: var(--muted); }", ".cbacs sup.est { color: #333333; }", (vi1,)),
     ("js", "every zone a circle", 'return z === "cible" ? `<rect', 'return z === "nope" ? `<rect', (vi4,)),
     ("js", "the pill without its mark", '${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label.replace(', '${esc((uncertain && zz.unc) || zz.label.replace(', (vi4,)),
-    ("js", "the badge without its name", '${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label)}${L ? " large" : ""}</span>', '${zoneMark(z, L)}${L ? " large" : ""}</span>', (vi4,)),
+    ("js", "the badge without its name", '${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>', '${zoneMark(z, L)}${L ? " large" : ""}</span>', (vi4,)),
     ("js", "the scatter in circles only", "g += zoneShape(f.zone, x(tx)", 'g += zoneShape("securite", x(tx)', (vi4,)),
     ("js", "a card title unescaped", '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>',
      '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a>', (vi5,)),

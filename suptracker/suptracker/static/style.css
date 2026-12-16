@@ -519,6 +519,10 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .cc-more > summary, .jobs-more > summary, .cs-lire > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
 /* audit 7 round 3: an uncertain zone is one badge, drawn with a dashed edge (its name says « incertaine ») */
 .zbadge.z-unc, .zone-pill.z-unc { border-style: dashed; }
+/* owner, 2026-12-16: the zone's reliability, beside its category (never a colour alone: the word says it) */
+.zfiab { display: inline-block; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; margin-left: 2px; }
+.zfiab-forte { font-weight: 600; color: inherit; }
+.zfiab-faible { font-style: italic; }
 .cc-more[open] > summary { margin-bottom: 4px; }
 .cfigs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
 .cf { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -1459,6 +1463,10 @@ table.dp-table .dp-lib { display: block; }
   .up-page .estim { margin-top: 0; }
   .up-what { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }   /* the screen keeps it whole */
   .up-table .badge { white-space: normal; }
+  .up-table td[data-label="Zone"] > .small { display: inline; }   /* audit 8 seventh pass: the zone's notes and second figure run on, still one A4 page */
+  .up-table td[data-label="Zone"] > .small + .small::before { content: " · "; }
+  .up-table td[data-label="Zone"] { width: 34%; }
+  .up-table .zfiab { margin-left: 0; }   /* owner, 2026-12-16: the reliability runs on after the badge, still one A4 page */
   .up-page .vf-st { padding: 0 4px; }
   .up-page .vf-list li:has(.vf-ok), .up-page .vf-list li:has(.vf-info) { display: none; }   /* paper: what is left to check (the screen keeps all) */
   .up-qr .qr { width: 22mm; }

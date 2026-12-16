@@ -902,6 +902,21 @@ def untyped_codes(con, filieres: list[str] | None = None) -> list[str]:
           AND (? IS NULL OR list_contains(?, fy.fil_lib_voe_acc)) ORDER BY 1""", [filieres, filieres]).fetchall()]
 
 
+RELIABILITY_ZONES = ("securite", "cible", "ambitieux", "hors_profil")
+
+
+def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: bool) -> str | None:
+    """Owner, 2026-12-16: the zone's reliability, apart from its category. « forte » = the reading is sure and the cohort is
+    not small (for a sécurité: exactly « sécurité solide », the alert's rule, unchanged); « faible » = the reading itself
+    hesitates between two zones; « moyenne » = every other uncertain or small-cohort zone (one campaign, the route's rate
+    instead of the student's own series row, fewer than 10 admits of the student's bac). None outside a reading zone."""
+    if zone not in RELIABILITY_ZONES:
+        return None
+    if hesite:
+        return "faible"
+    return "moyenne" if uncertain or small_cohort else "forte"
+
+
 def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | None = None,
            sex: str | None = None, limit: int = 4000, serie: str = "bg", only: list[str] | None = None,
            moyenne: float | None = None, types: list[str] | None = None, voie: str | None = None) -> dict:
@@ -1058,6 +1073,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     # audit 8 sixth pass, owner's decision 2 (2026-12-15): a bac techno / pro sécurité is solid only when the
                     # previous campaign's access of the route also reached the sécurité threshold (two campaigns); else « incertaine »
                     "une": serie != "bg" and not _prev_route_ok(x.get("trend"), latest),
+                    # audit 8 seventh pass, owner's decision (2026-12-16): a bac techno / pro sécurité is solid only when it is read
+                    # on the student's OWN series / specialty row (voie_rates); read on the whole route's rate it is « incertaine »
+                    "route": serie != "bg" and x["cod_aff_form"] not in prates,
                     "fragile": rare_bg or (serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES)},
         })
         x.pop("s_sum")
@@ -1067,11 +1085,16 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             alt = classify_zone(x["taux_zone"], rd_u["cdf_zone"], *rd_u["ci_zone"])["zone"]
             x["uncertain"] = alt != x["zone"]                # R5: the within-band hypothesis decides the zone
             lo_u = rd_u["ci_zone"][0]
-        if x["lec"]["une"] and x["zone"] == "securite":
+        # owner, 2026-12-16 (« fiabilité : forte / moyenne / faible »): the reading itself hesitates between two zones (its
+        # interval, or the two within-band hypotheses), before the two-campaign and own-series rules make a sécurité uncertain
+        hesite = bool(x["uncertain"])
+        if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":
             x["uncertain"] = True
         if x["rate_fragile"] and x["zone"] != "non_ouvert":
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone
             x["zone"], x["uncertain"] = "indetermine", True
+        x["hesite"] = hesite and x["zone"] in RELIABILITY_ZONES
+        x["fiabilite"] = fiabilite(x["zone"], x["hesite"], x["uncertain"], x["small_cohort"])
         # « sécurité large » (owner, 2026-11-19): read under BOTH within-band hypotheses, like « incertain »; bac général only
         # (its thresholds were chosen on the bac général back-test; bac techno / pro read an ESTIMATED access rate)
         x["large"] = (serie == "bg" and is_large(x["zone"], x["uncertain"], x["taux_zone"], lo_zone)
