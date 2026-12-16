@@ -111,9 +111,9 @@ def au1(c: Ctx):
 def au2(c: Ctx):
     card, badge = fn_body(c.js, "carteCard"), body(c.js, "carteZoneBadge")
     bad = []
-    if 'z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label)' not in card:
+    if 'z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label' not in card:
         bad.append("the card's « autre » badge ignores the formation's zone")
-    if "zone && ZONES[zone] ? zoneBadge(zone)" not in badge:
+    if "zone && ZONES[zone] ? zoneBadge(zone" not in badge:
         bad.append("carteZoneBadge no longer names a known zone")
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -384,7 +384,7 @@ def mutants(c: Ctx):
     yield "AU1", "uncertainty dropped", dict(js=_mut(js, "${zoneBadgeOf(a)}${zoneAxisNote(a)}", "${zoneBadge(a.zone, false, a.large)}${zoneAxisNote(a)}"))
     yield "AU1", "own position", dict(js=_mut(js, "${cartePosFigure(vxPos(a, local), false, serie)}", "${a.bounds ? pc1(a.bounds[0]) : pc1(a.position)}"))
     yield "AU1", "average dropped", dict(js=_mut(js, "position_moyenne: a._pm", "position_moyenne: null"))
-    yield "AU2", "autre again", dict(js=_mut(js, "carteZoneBadge(f.zone, CARTE_OTHER.label)", "carteZoneBadge(null, CARTE_OTHER.label)"))
+    yield "AU2", "autre again", dict(js=_mut(js, "carteZoneBadge(f.zone, CARTE_OTHER.label", "carteZoneBadge(null, CARTE_OTHER.label"))
     yield "AU3", "no summary", dict(js=_mut(js, "${zoned && d.lecture ? tiers(upZonesHtml(d.lecture, d.voeux, prof)) : \"\"}", ""))
     yield "AU3", "uncertain uncounted", dict(js=_mut(js, "(v.uncertain || v.small_cohort)", "false"))
     yield "AU3", "no figure", dict(js=_mut(js, "${upFig(v, prof, false)}", "—"))
