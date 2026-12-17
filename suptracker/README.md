@@ -8405,7 +8405,7 @@ Lot W (speed):
 - The deploy writes brotli copies of `app.js`, `stats.js` and `style.css` (`scripts/assets_br.py`, checked before the build). The
   server sends one only when the browser accepts brotli and the copy's SHA-256 still names the file (`api.static_asset`).
   app.js goes from 993 KB to 239 KB on the wire.
-- After the search index, the background warm thread builds the diploma catalogue and the map's Python layer: the first
-  formation page of a new instance drops from about 3.5 s to under 1 s.
+- The background warm thread builds the search index only. Warming the diploma catalogue there too (tried in this pass) held
+  a fresh instance's Python while it served the home: on CI the home had no heading after 2.5 s (a11y A4), so it was removed.
 - « Does this table exist? » and the warehouse fingerprint are asked once per warehouse file (`suptracker/tables.py`, keyed by
   the files' size and modification time, the WAL included; an absent table is asked again; an in-memory database is never kept).

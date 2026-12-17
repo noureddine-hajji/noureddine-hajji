@@ -666,12 +666,8 @@ def _warm_search_index():
             S.get_index(_con().cursor())
         except Exception:  # noqa: BLE001 - warming is best effort; search builds on demand anyway
             pass
-        # audit 8 ninth pass (lot W, speed): then the diploma catalogue, which builds the map's Python layer (2.4 s + 0.3 s on a
-        # fresh instance, paid by the first formation page, zones, figures and vœux); best effort, never awaited
-        try:
-            DIP._cat(_con().cursor())
-        except Exception:  # noqa: BLE001 - each route builds it on demand anyway
-            pass
+        # audit 8 ninth pass: the diploma catalogue (the map's Python layer) is NOT warmed here: its 2.7 s of Python held the
+        # GIL while a fresh instance served the home's first requests (CI: no h1 after 2.5 s, red team a11y A4, twice)
     threading.Thread(target=run, daemon=True).start()
 
 

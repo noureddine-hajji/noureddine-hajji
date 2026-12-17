@@ -208,7 +208,7 @@ def ai4(c: Ctx):
 
 
 # ------------------------------------------------------------------ AI5
-@check("AI5 speed: brotli copies served only when they match, the layer warmed, table checks once per warehouse file")
+@check("AI5 speed: brotli copies served only when they match, the index warmed alone, table checks once per warehouse file")
 def ai5(c: Ctx):
     bad = []
     try:
@@ -258,8 +258,9 @@ def ai5(c: Ctx):
     if i < 0 or j < 0 or i > j or "python scripts/assets_br.py --verifier" not in wf:
         bad.append("the deploy does not write and check the copies before the build")
     warm = re.search(r"def _warm_search_index\(\):.*?threading\.Thread", c.api, re.S)
-    if not warm or "DIP._cat(_con().cursor())" not in warm.group(0) or warm.group(0).find("S.get_index") > warm.group(0).find("DIP._cat"):
-        bad.append("the layer is not warmed after the search index")
+    # the catalogue is never warmed beside the first page's requests (CI, a11y A4: the home had no h1 after 2.5 s)
+    if not warm or "S.get_index" not in warm.group(0) or "DIP._cat(" in warm.group(0):
+        bad.append("the warm thread builds the diploma catalogue beside the first page (or no longer warms the index)")
     # tables: once per file, a later table still seen, memory never kept
     import duckdb
     TB = c.module("tables", c.tables)
@@ -336,7 +337,7 @@ def mutants(c: Ctx):
     yield "AI5", "stale copy served", {"api": m(c.api, '        if (STATIC / f"{name}.br.sha256").read_text().strip() != sha:\n            return None\n', "")}
     yield "AI5", "br to anyone", {"api": m(c.api, "hit = _asset_br(name) if PC.accepts_br(request) else None", "hit = _asset_br(name)")}
     yield "AI5", "verifier blind", {"assets": m(c.assets, "        if sha != hashlib.sha256(raw).hexdigest() or brotli.decompress(br) != raw:", "        if False:")}
-    yield "AI5", "no warm", {"api": m(c.api, "            DIP._cat(_con().cursor())\n", "            pass\n")}
+    yield "AI5", "catalogue warmed", {"api": m(c.api, "            S.get_index(_con().cursor())\n", "            S.get_index(_con().cursor()); DIP._cat(_con().cursor())\n")}
     yield "AI5", "absent kept", {"tables": m(c.tables, "    if ok and s is not None:", "    if s is not None:")}
     yield "AI5", "memory stamped", {"tables": m(c.tables, "            return None                                   # an in-memory database: never kept", "            return ((\"memory\", 0, 0),)")}
     yield "AI5", "stamp ignores size", {"tables": m(c.tables, "        out.append((f, st.st_mtime_ns, st.st_size))", "        out.append((f,))")}
