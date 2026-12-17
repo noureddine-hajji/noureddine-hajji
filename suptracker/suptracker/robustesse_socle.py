@@ -55,7 +55,7 @@ LIFT_ZIP = "ia-metiers.zip"
 LIFT_DIR = "ia-metiers/data/lift/"
 
 # v11 9: the schemas read on 10 December 2026 (one column more or less = no socle, said)
-SCHEMA_INSERSUP = (
+SCHEMA_INSERSUP_V11 = (
     "date_jeu", "reg_nom", "aca_nom", "uo_lib", "type_diplome_long", "dom_lib", "discipli_lib", "sectdis_lib", "libelle_diplome",
     "source", "obtention_diplome", "genre", "nationalite", "regime_inscription", "promo",
     *(f"nb_sortants_{h}" for h in (6, 12, 18, 24, 30)), *(f"nb_poursuivants_{h}" for h in (6, 12, 18, 24, 30)),
@@ -67,6 +67,35 @@ SCHEMA_INSERSUP = (
     *(f"tx_sortants_en_emploi_{h}" for h in (6, 12, 18)), *(f"tx_sortants_en_emploi_etranger_{h}" for h in (6, 12, 18)),
     "reg_id", "aca_id", "id_paysage", "id_paysage_actuel", "uo_lib_actuel", "etablissement", "denomination_principale", "type_diplome",
     "dom", "discipli", "sectdis", "diplome", "id", "uai_fresq", "inf", "in_fresq")
+# v57 (owner, 2026-12-17: « Adapter la liste »): the 139 columns of the InserSup file republished on 17 December 2026 (2026_S2;
+# 38 added, `id` removed, every column read before unchanged); v11's 101 columns stay in `SCHEMA_INSERSUP_V11`. Still EXACT.
+SCHEMA_INSERSUP = (
+    "date_jeu", "reg_nom", "aca_nom", "dep_nom", "uo_lib", "type_diplome_long", "dom_lib", "discipli_lib", "sectdis_lib",
+    "libelle_diplome", "source", "obtention_diplome", "genre", "nationalite", "regime_inscription", "promo", "nb_sortants_6",
+    "nb_sortants_12", "nb_sortants_18", "nb_sortants_24", "nb_sortants_30", "nb_poursuivants_6", "nb_poursuivants_12",
+    "nb_poursuivants_18", "nb_poursuivants_24", "nb_poursuivants_30", "flag_6", "flag_12", "flag_18", "flag_24", "flag_30",
+    "exception_6", "exception_12", "exception_18", "exception_24", "exception_30", "nb_sortants_en_emploi_sal_fr_6",
+    "nb_sortants_en_emploi_sal_fr_12", "nb_sortants_en_emploi_sal_fr_18", "nb_sortants_en_emploi_sal_fr_24",
+    "nb_sortants_en_emploi_sal_fr_30", "nb_stagiaires_tardifs_6", "tx_sortants_en_emploi_sal_fr_6",
+    "tx_sortants_en_emploi_sal_fr_12", "tx_sortants_en_emploi_sal_fr_18", "tx_sortants_en_emploi_sal_fr_24",
+    "tx_sortants_en_emploi_sal_fr_30", "nb_sortants_en_emploi_non_sal_6", "nb_sortants_en_emploi_non_sal_12",
+    "nb_sortants_en_emploi_non_sal_18", "nb_sortants_en_emploi_non_sal_24", "nb_sortants_en_emploi_non_sal_30",
+    "tx_sortants_en_emploi_non_sal_6", "tx_sortants_en_emploi_non_sal_12", "tx_sortants_en_emploi_non_sal_18",
+    "tx_sortants_en_emploi_non_sal_24", "tx_sortants_en_emploi_non_sal_30", "nb_sortants_en_emploi_stable_6",
+    "nb_sortants_en_emploi_stable_12", "nb_sortants_en_emploi_stable_18", "nb_sortants_en_emploi_stable_24",
+    "nb_sortants_en_emploi_stable_30", "tx_sortants_en_emploi_stable_6", "tx_sortants_en_emploi_stable_12",
+    "tx_sortants_en_emploi_stable_18", "tx_sortants_en_emploi_stable_24", "tx_sortants_en_emploi_stable_30", "salaire_q1_6",
+    "salaire_q1_12", "salaire_q1_18", "salaire_q1_24", "salaire_q1_30", "salaire_q2_6", "salaire_q2_12", "salaire_q2_18",
+    "salaire_q2_24", "salaire_q2_30", "salaire_q3_6", "salaire_q3_12", "salaire_q3_18", "salaire_q3_24", "salaire_q3_30",
+    "part_cadres_6", "part_cadres_12", "part_cadres_18", "part_cadres_24", "part_cadres_30", "naf_top1_6", "part_top1_6",
+    "naf_top2_6", "part_top2_6", "naf_top3_6", "part_top3_6", "naf_top1_12", "part_top1_12", "naf_top2_12", "part_top2_12",
+    "naf_top3_12", "part_top3_12", "naf_top1_18", "part_top1_18", "naf_top2_18", "part_top2_18", "naf_top3_18", "part_top3_18",
+    "naf_top1_24", "part_top1_24", "naf_top2_24", "part_top2_24", "naf_top3_24", "part_top3_24", "naf_top1_30", "part_top1_30",
+    "naf_top2_30", "part_top2_30", "naf_top3_30", "part_top3_30", "tx_sortants_en_emploi_6", "tx_sortants_en_emploi_12",
+    "tx_sortants_en_emploi_18", "tx_sortants_en_emploi_etranger_6", "tx_sortants_en_emploi_etranger_12",
+    "tx_sortants_en_emploi_etranger_18", "reg_id", "aca_id", "dep_id", "id_paysage", "id_paysage_actuel", "uo_lib_actuel",
+    "etablissement", "denomination_principale", "type_diplome", "dom", "discipli", "sectdis", "diplome", "uai_fresq", "inf",
+    "in_fresq")
 _IJ = ("annee", "uai", "libelle", "region")
 _IJ2 = ("type_diplome", "libelle_formation", "duree_formation", "diplome_renove_ou_nouveau", "part_en_poursuite_d_etudes",
         "part_en_emploi_6_mois_apres_la_sortie", "part_des_autres_situations", "taux_poursuite_etudes", "taux_emploi_6_mois",
