@@ -1,4 +1,4 @@
-# Persona verification: Mathématiques + SES, mention Assez bien (2026-12-16T22:02:59+00:00)
+# Persona verification: Mathématiques + SES, mention Assez bien (2026-12-17T12:09:21+00:00)
 
 | check | result | detail |
 |---|---|---|
