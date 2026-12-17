@@ -559,4 +559,7 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   v57/v58 (owner 2026-12-17): the 60 « sans sortie » BORROW an outlook (`emprunts_v57`: MAN → BTS MHR of the same UAI, CUPGE 36350 →
   35541/35543/36346, PPPE 36321/45906 → W0Z), still without exit (no double count); an arrival must be LINKED (v58), not have its own
   exit. Only the 60 rows and « sans lien » counts may move (`ecarts_v57`). Red team PJ13.
+  v59 (owner 2026-12-17, live site, model 2027.12-f): `cupge_cpge` (CUPGE « Sciences » → CPGE of its discipline by title) and
+  `pppe_professeur_ecoles` (ROME K2106) keep the borrowed confidence, read « réduite » (`VOISIN_REDUITE`): a x 0.8 cut falls under
+  the 0.4 floor. Measured 20 CUPGE and 4 PPPE. Red team RF15.
 

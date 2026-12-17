@@ -37,6 +37,11 @@ from . import robustesse_projection_gel as PJ
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
+    ("2027.12-f", "17 décembre 2026",
+     "Un cycle préparatoire scientifique de l'université (CUPGE) sans niveau prend celui de la classe préparatoire de sa discipline : "
+     "MP2I pour l'informatique, BCPST pour les sciences de la vie, PCSI pour la chimie, PTSI pour les sciences de l'ingénieur, MPSI sinon. "
+     "Une préparation au professorat sans niveau prend celui du métier de professeur des écoles, après un master et un concours. "
+     "Dans les deux cas, la confiance de la formation d'appui est gardée et dite « réduite » (pré-enregistrement 59)."),
     ("2027.11-f", "9 décembre 2026",
      "Le bachelor d'une école d'ingénieurs prend le niveau du cycle ingénieur de la même école, à la même adresse. Ce niveau "
      "vaut si l'élève y poursuit : le passage n'est pas automatique. C'est le niveau du cycle ingénieur, pas celui de la spécialité "
