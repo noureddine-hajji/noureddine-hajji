@@ -25,9 +25,9 @@ import numpy as np
 
 from . import robustesse_demande_offre as D
 
-VERSION = "rm56"
+VERSION = "rm57"
 ROOT = D.ROOT
-DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v56.md"     # the rerun follows v51 to v56
+DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v57.md"     # the rerun follows v51 to v57
 from .robustesse_projection_gel import (EMPREINTE_PROJECTION, EMPREINTE_PROJECTION_FORMATIONS,  # noqa: E402,F401
                                         PROJECTION, PROJECTION_FORMATIONS, stored)
 TENSION_CONCOURS = ROOT / "docs" / "robustesse" / "tension-concours.json"
@@ -96,6 +96,10 @@ PRECISIONS = (
     "B1402 ne mènent qu'aux artisans, K0Z, hors des 81 familles) reste sans lien et garde sa sortie ; elle est comptée.",
     "Version 56 : les liens repris sont appliqués après ceux de la version 54 ; π d'une formation reliée par la version 56 est "
     "tiré avec un générateur à part (clé du groupe « structure » suivie de 56), même loi et même graine.",
+    "Version 57 : V d'une formation qui emprunte est, à chaque tirage, la moyenne simple des V de ses formations d'arrivée (ou "
+    "Σ Δln L de la famille d'arrivée) ; aucun π n'est tiré pour elle, donc aucun tirage des autres formations ne bouge. Elle "
+    "reste sans sortie et hors des résumés (centiles par type, sensibilités, comptes de Sobol) ; ses indices de Sobol et sa "
+    "marque « dépendante » lisent ses V empruntées, colonne par colonne.",
 )
 
 # v52 2: the only fields the rerun may change against the v51 run kept apart (paths with « * » for any key)
@@ -249,6 +253,27 @@ def ecarts_v56(ancien, nouveau, nouvelles: set, sans_sortie: set, formations: bo
     return out
 
 
+V57_CHAMPS_MOBILES = (("preenregistrement",), ("version",), ("precisions",), ("formations", "par_type", "*", "sans_lien"))
+V57_NOUVELLES_CLES = ("emprunts_v57",)
+V57_LIGNE_EMPRUNT = ("lie", "variation_metiers", "E2", "trois_groupes", "dependante", "emprunt")
+
+
+def ecarts_v57(ancien, nouveau, emprunteuses: set, formations: bool = False) -> list[str]:
+    """v57 4: every difference with the v56 run outside the borrowers' own rows (section 2), the per-type count of formations
+    without link nor exit, and the new `emprunts_v57` counts."""
+    if not formations:
+        return _ecarts_arbre(ancien, {k: v for k, v in nouveau.items() if k not in V57_NOUVELLES_CLES}, V57_CHAMPS_MOBILES)
+    a_rows, n_rows = ancien.get("formations") or {}, nouveau.get("formations") or {}
+    out = _ecarts_arbre({k: v for k, v in ancien.items() if k != "formations"},
+                        {k: v for k, v in nouveau.items() if k != "formations"}, (("preenregistrement",), ("version",)))
+    out += [f"formations.{k}" for k in sorted(set(a_rows) ^ set(n_rows))]
+    for k in sorted(set(a_rows) & set(n_rows)):
+        libres = V57_LIGNE_EMPRUNT if k in emprunteuses else ()
+        out += [f"formations.{k}.{e}" for e in _ecarts_arbre({c: v for c, v in a_rows[k].items() if c not in libres},
+                                                             {c: v for c, v in n_rows[k].items() if c not in libres}, ())]
+    return out
+
+
 def ecarts_v55(ancien, nouveau, formations: bool = False) -> list[str]:
     """v55 3: every difference with the v54 run outside `par_type` (families file) and each row's `type` (formations file)."""
     def rec(x, y, ch, mobiles):
@@ -354,6 +379,91 @@ def applique_liens_v56(con, fams: list[dict], F: list[dict], liens: dict | None 
     return out, cpt
 
 
+# v57 3: the arrival of each formation that borrows (section 3), fixed before the run
+V57_MHR = ("Mise à niveau", "Hôtellerie restauration")              # (form_lib_voe_acc, fil_lib_voe_acc) of the borrowers
+V57_BTS_MHR = ("BTS - Services", "Management en hôtellerie restauration")
+V57_CUPGE = "36350"
+V57_CUPGE_ARRIVEES = ("35541", "35543", "36346")
+V57_CUPGE_MOTS = ("informatique", "mathematiques")
+V57_PPPE = ("36321", "45906")
+V57_PPPE_FAMILLE = "W0Z"                                          # ROME K2106 « Enseignement des écoles » -> W0Z80
+V57_CONFIANCE = "faible"
+
+
+def _pli(x) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(x or "")) if unicodedata.category(c) != "Mn").lower()
+
+
+def emprunts_v57(con, F: list[dict], codes: list[str], session=None) -> tuple[dict, dict]:
+    """v57 2-3: {key: {"vers": [keys] | "famille": code, "regle", "confiance"}} for the 60 formations v56 left without exit,
+    and their counts. Every « retype56 » formation must be one of the three groups; an arrival absent, unlinked or without
+    exit stops the run (Refus)."""
+    q = "SELECT CAST(cod_aff_form AS VARCHAR), cod_uai, form_lib_voe_acc, fil_lib_voe_acc FROM core.formation_year WHERE session = "
+    q += "?" if session is not None else "(SELECT max(session) FROM core.formation_year)"
+    info = {r[0]: r[1:] for r in con.execute(q, [session] if session is not None else []).fetchall()}
+    par_cle = {str(f["cle"]): f for f in F}
+    relie = {c for c, f in par_cle.items() if f.get("pi") and f.get("tau") is not None}
+    out, cpt = {}, {"formations": 0, "par_regle": {}, "arrivees": 0}
+    for c in sorted(c for c, f in par_cle.items() if f.get("retype56")):
+        uai, form, fil = info.get(c, (None, None, None))
+        if (form, fil) == V57_MHR:
+            vers = sorted(k for k, (u, fo, fl) in info.items() if u == uai and (fo, fl) == V57_BTS_MHR and k in par_cle)
+            e = {"vers": vers, "regle": "mise_a_niveau_bts_mhr"}
+        elif c == V57_CUPGE:
+            vers = sorted(k for k, (u, fo, fl) in info.items() if u == uai and k != c and k in par_cle
+                          and any(m in _pli(fl).split() for m in V57_CUPGE_MOTS))
+            if tuple(vers) != V57_CUPGE_ARRIVEES:
+                raise Refus(f"version 57 : arrivées du CUPGE {c} : {vers}, attendues {list(V57_CUPGE_ARRIVEES)}")
+            e = {"vers": vers, "regle": "cupge_licence"}
+        elif c in V57_PPPE:
+            if V57_PPPE_FAMILLE not in codes:
+                raise Refus(f"version 57 : famille {V57_PPPE_FAMILLE} absente")
+            e = {"famille": V57_PPPE_FAMILLE, "regle": "pppe_professeur_ecoles"}
+        else:
+            raise Refus(f"version 57 : formation sans sortie hors des trois groupes : {c}")
+        if "vers" in e:
+            if not e["vers"]:
+                raise Refus(f"version 57 : aucune formation d'arrivée pour {c}")
+            bad = [k for k in e["vers"] if k not in relie]
+            if bad:
+                raise Refus(f"version 57 : formation d'arrivée sans lien ou sans sortie : {bad[0]}")
+            cpt["arrivees"] += len(e["vers"])
+        e["confiance"] = V57_CONFIANCE
+        out[c] = e
+        cpt["formations"] += 1
+        cpt["par_regle"][e["regle"]] = cpt["par_regle"].get(e["regle"], 0) + 1
+    cpt["par_regle"] = dict(sorted(cpt["par_regle"].items()))
+    return out, cpt
+
+
+def resume_par_type(types: list, cles: list, lie, emp: dict) -> dict:
+    """Formations and those without link per type; a v57 borrower has a (borrowed) outlook, so it is not « sans lien »."""
+    out: dict = {}
+    for t, c, ok in zip(types, cles, lie):
+        d = out.setdefault(t, {"n": 0, "sans_lien": 0})
+        d["n"] += 1
+        d["sans_lien"] += int(not ok and str(c) not in emp)
+    return out
+
+
+def emprunte(V: np.ndarray, cles: list, S: np.ndarray, codes: list[str], emp: dict) -> np.ndarray:
+    """v57 2: the borrowed V per (draw, borrower), borrowers in sorted key order: the mean of the arrivals' V columns, or the
+    arrival family's Σ Δln L (S). An arrival whose V is missing in a draw stops the run."""
+    pos = {str(c): i for i, c in enumerate(cles)}
+    out = np.empty((V.shape[0], len(emp)), dtype=np.float32)
+    for j, c in enumerate(sorted(emp)):
+        e = emp[c]
+        if "famille" in e:
+            out[:, j] = S[:, codes.index(e["famille"])]
+        else:
+            cols = V[:, [pos[k] for k in e["vers"]]].astype(float)
+            if not np.isfinite(cols).all():
+                raise Refus(f"version 57 : V absente pour une arrivée de {c}")
+            out[:, j] = cols.mean(1)
+    return out
+
+
 class Refus(RuntimeError):
     """A v51 precondition is not met: nothing is written."""
 
@@ -427,6 +537,7 @@ def entrees(con) -> dict:
     F = avec_derniere(con, F, fo["session"])
     F, liens_v54 = applique_liens_v54(con, fams, F)            # v54: after υ and the v39 summary (precision)
     F, liens_v56 = applique_liens_v56(con, fams, F)            # v56: after v54's links
+    emp, emp_cpt = emprunts_v57(con, F, codes, fo["session"])  # v57: who borrows from whom (no π, no draw)
     return {
         "r": r, "fams": fams, "codes": codes, "L0": L0, "g10": g10, "poids": L0,
         "d": np.array([f["d"] for f in fams]), "P": D.postes_a_pourvoir(fams),
@@ -440,6 +551,7 @@ def entrees(con) -> dict:
         "formations": F, "session": fo["session"], "upsilon": ups,
         "upsilon_identique": json.dumps(ups, sort_keys=True) == json.dumps(r["upsilon"], sort_keys=True),
         "resume_identique": resume_ok, "liens_v54": liens_v54, "liens_v56": liens_v56,
+        "emprunts_v57": emp, "emprunts_v57_comptes": emp_cpt,
     }
 
 
@@ -844,6 +956,17 @@ def sobol(e: dict, fp: dict, n: int = SOBOL_N) -> dict:
     VAl, VBl = VA[:, lie].astype(float), VB[:, lie].astype(float)
     form_ix = indices(VAl, VBl, {g: v[:, lie].astype(float) for g, v in VAB.items()})
     dep = dependante(VAl, VBl, {g: v[:, lie] for g, v in VAB.items()})
+    emp = e.get("emprunts_v57") or {}
+    emprunts = {}
+    if emp:                                                     # v57: the borrowers' columns, read apart (precision)
+        SAB = {g: (yA if g in ("structure", "demographie") else yAB[g]) for g in D.GROUPES}
+        bA = emprunte(VA, fp["cles"], yA, e["codes"], emp).astype(float)
+        bB = emprunte(VB, fp["cles"], yB, e["codes"], emp).astype(float)
+        bAB = {g: emprunte(VAB[g], fp["cles"], SAB[g], e["codes"], emp).astype(float) for g in D.GROUPES}
+        ixb = indices(bA, bB, bAB)
+        depb = dependante(bA, bB, bAB)
+        totb = {g: v[1] for g, v in ixb.items()}
+        emprunts = {c: {"trois_groupes": trois_groupes(totb, j), "dependante": bool(depb[j])} for j, c in enumerate(sorted(emp))}
     fam = {}
     tot_f = {g: v[1] for g, v in fam_ix.items()}
     for i, c in enumerate(e["codes"]):
@@ -853,7 +976,7 @@ def sobol(e: dict, fp: dict, n: int = SOBOL_N) -> dict:
     cles_l = [c for c, ok in zip(fp["cles"], lie) if ok]
     form = {c: {"trois_groupes": trois_groupes(tot_k, j), "dependante": bool(dep[j])} for j, c in enumerate(cles_l)}
     return {"points": n, "evaluations": n * (len(D.GROUPES) + 2), "familles": fam, "formations": form,
-            "dependantes": int(dep.sum()), "formations_reliees": int(lie.sum())}
+            "dependantes": int(dep.sum()), "formations_reliees": int(lie.sum()), "emprunts": emprunts}
 
 
 def _nan(x) -> float | None:
@@ -927,6 +1050,10 @@ def calcule(con, sobol_n: int = SOBOL_N, n: int = N, n_sens: int = N_SENS, verif
     lie = fp["lie"]
     e2k = (Vs[:, lie] < D.E2_SEUIL).mean(0)
     Vq = np.percentile(np.expm1(Vs[:, lie].astype(float)), CENTILES, axis=0)
+    emp = e.get("emprunts_v57") or {}
+    Vemp = emprunte(Vs, fp["cles"], Sv, e["codes"], emp) if emp else np.zeros((n, 0))
+    e2b = (Vemp < D.E2_SEUIL).mean(0)
+    Vqb = np.percentile(np.expm1(Vemp.astype(float)), CENTILES, axis=0) if emp else None
     log("sensibilités")
     sens = {}
     base = _cut(tp, n_sens)
@@ -955,12 +1082,10 @@ def calcule(con, sobol_n: int = SOBOL_N, n: int = N, n_sens: int = N_SENS, verif
                         **sob["formations"].get(c, {})})
             jl += 1
         rows[c] = row
-    par_type: dict = {}
-    for i, c in enumerate(fp["cles"]):
-        t = fp["type_nom"][i]
-        d = par_type.setdefault(t, {"n": 0, "sans_lien": 0})
-        d["n"] += 1
-        d["sans_lien"] += int(not lie[i])
+    for j, c in enumerate(sorted(emp)):                     # v57 2: a borrowed outlook, still without exit (G_sort null)
+        rows[c].update({"lie": True, "variation_metiers": _r(Vqb[:, j], 4), "E2": round(float(e2b[j]), 4),
+                        **sob["emprunts"].get(c, {}), "emprunt": dict(emp[c])})
+    par_type = resume_par_type(fp["type_nom"], fp["cles"], lie, emp)
     resume = {"formations": fp["n"], "reliees": int(lie.sum()), "par_type": par_type,
               "sortants_par_type": D.resume_formations(e["formations"]),
               "E2_centiles": _r(np.percentile(e2k, CENTILES), 4),
@@ -975,10 +1100,10 @@ def calcule(con, sobol_n: int = SOBOL_N, n: int = N, n_sens: int = N_SENS, verif
         "controle_lift": controle_lift(),
         "calibrages": {"eta_v47": e["eta47"], "sigma_g_v47": e["sg47"], "eta_v39": e["eta39"], "sigma_g_v39": e["sg39"]},
         "upsilon_identique_v39": e["upsilon_identique"], "liens_v54": e.get("liens_v54"),
-        "liens_v56": e.get("liens_v56"),
+        "liens_v56": e.get("liens_v56"), "emprunts_v57": e.get("emprunts_v57_comptes"),
         "familles": {c: {**fam[c], "sobol": sob["familles"][c]} for c in e["codes"]},
         "formations": resume, "sensibilites": sens,
-        "sobol": {k: v for k, v in sob.items() if k not in ("familles", "formations")},
+        "sobol": {k: v for k, v in sob.items() if k not in ("familles", "formations", "emprunts")},
     }
     return fam_file, {"version": VERSION, "preenregistrement": doc_sha(), "centiles": list(CENTILES),
                       "sorties": list(SORTIES[1:]), "formations": rows}

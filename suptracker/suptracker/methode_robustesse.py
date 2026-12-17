@@ -1799,7 +1799,7 @@ def projection_html(pj: dict | None = None, empreintes: tuple | None = None) -> 
     if not pj:
         return ""
     vn = int(str(pj.get("version") or "rm0")[2:] or 0)
-    v55, v56 = vn >= 55, vn >= 56
+    v55, v56, v57 = vn >= 55, vn >= 56, vn >= 57
     fams, fo, ctrl = pj["familles"], pj["formations"], pj["controles"]
     li = pj.get("liens_v54")
     noms = {c: v["famille"] for c, v in RBA.familles().items()}
@@ -1845,6 +1845,19 @@ lien. {nb(l6["nouvelles"])} formations en reçoivent un ; les formations déjà 
             out += f"""<p>Lignes de la feuille « À reprendre » que le propriétaire signale à vérifier : {esc(", ".join(av))}.</p>"""
         out += f"""<p>Le calcul de la version 55 reste publié (SHA-256
 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V55)}</code>).</p>
+"""
+    e7 = pj.get("emprunts_v57") if v57 else None
+    if e7:
+        r7 = e7.get("par_regle") or {}
+        out += f"""<p>Le pré-enregistrement 57 donne une perspective à ces {nb(e7["formations"])} formations sans sortants. C'est
+celle de la formation où vont leurs élèves : on la dit « empruntée », avec une confiance faible.</p>
+<ul><li>{nb(r7.get("mise_a_niveau_bts_mhr", 0))} mises à niveau en hôtellerie-restauration prennent celle du BTS
+« Management en hôtellerie restauration » du même établissement.</li>
+<li>{nb(r7.get("cupge_licence", 0))} cycle préparatoire universitaire prend la moyenne des licences d'informatique et de
+mathématiques de son université.</li>
+<li>{nb(r7.get("pppe_professeur_ecoles", 0))} préparations au professorat prennent celle de la famille des enseignants.</li></ul>
+<p>Leurs élèves ne sont toujours comptés qu'une fois, à la sortie de la formation suivante. Rien d'autre ne change. Le calcul de
+la version 56 reste publié (SHA-256 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V56)}</code>).</p>
 """
     out += f"""<p>Indice de confiance : <strong>{esc(pj["porte"]["confiance"])}</strong>, celui du pré-enregistrement 50. Il est
 <strong>mesuré sur des données déjà vues</strong>. Formations : élevée {nb(rep.get("élevée", 0))} ; moyenne
