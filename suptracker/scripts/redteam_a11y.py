@@ -359,7 +359,7 @@ def a4(c: Ctx):
         bad.append(("focus after a navigation", nav))
     if o.get("menuOpen") != ["true", False] or o.get("menuClosed") != ["false", True, "comp-btn"]:
         bad.append(("menu with the keyboard", o.get("menuOpen"), o.get("menuClosed")))
-    if "tipName" in o and (not o["tipName"].startswith("Méthodologie : ") or len(o["tipName"]) < 40 or o["tipShown"] == "none" or o["tipHidden"] != "none"):
+    if "tipName" in o and (not o["tipName"].startswith("i : Méthodologie : ") or len(o["tipName"]) < 40 or o["tipShown"] == "none" or o["tipHidden"] != "none"):
         bad.append(("tooltip", o.get("tipName", "")[:40], o.get("tipShown"), o.get("tipHidden")))
     stale = o.get("stale") or {}
     if stale.get("id") != "mq" or not stale.get("same"):

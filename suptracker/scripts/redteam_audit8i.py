@@ -6,8 +6,7 @@
       badge with « fiabilité : forte »; « Pourquoi cette zone ? » concludes on the badge's own name (category · fiabilité), never
       « Sécurité incertaine »; a bac techno / pro reads ITS definition (own series row, two campaigns, stability not measured) and
       no stratum measured on the old rule
-  AI2 the admits' share: a wide published interval for the student's bac is said (« d'après l'ensemble des admis ; pour les bacs
-      généraux seuls, les chiffres publiés disent entre … »), a narrow one keeps the bac's own label; Compléter prints each
+  AI2 the admits' share: a wide published interval for the student's bac is said (« tous bacs ; bacs généraux seuls : entre … (publié) »), a narrow one keeps the bac's own label; Compléter prints each
       suggestion's own title when it is not the searched filière
   AI3 adults and the kit: the all-candidates share beside the published share outside terminale, the list counts formations, no
       « vœu de sécurité » clause for an adult's apprenticeship offers, « Discipline (mention du diplôme) », a student pointed
@@ -133,13 +132,13 @@ def ai2(c: Ctx):
         posWhoTxt({moyenne: 13, serie: true, bornes: [0.20, 0.50]}, 'bt'),
         posWhoTxt({moyenne: null, serie: true, bornes: [0.1, 0.9]}, 'bg')]""")
     wide, narrow, wide_bt, nomoy = out
-    if "d'après l'ensemble des admis" not in wide or "pour les bacs généraux seuls" not in wide or "30 %" not in wide.replace("\u202f", " ").replace("\xa0", " "):
+    if not wide.startswith("tous bacs ; bacs généraux seuls : entre ") or "(publié)" not in wide or "30 %" not in wide.replace("\u202f", " ").replace("\xa0", " "):
         bad.append(f"wide interval not said: {wide}")
-    if "bacs généraux admis" not in narrow or "ensemble" in narrow:
+    if "bacs généraux admis" not in narrow or "seuls" in narrow:
         bad.append(f"narrow interval relabelled: {narrow}")
-    if "bacs technos seuls" not in wide_bt:
+    if "bacs technos seuls : entre" not in wide_bt:
         bad.append(f"bac techno wide interval: {wide_bt}")
-    if "ensemble" in nomoy:
+    if "seuls" in nomoy:
         bad.append("no average, yet the wide label")
     if "${posWhoTxt(pos, serie)}" not in body(c.js, "cartePosFigure"):
         bad.append("the figure does not use posWhoTxt")
