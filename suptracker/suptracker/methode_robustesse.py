@@ -462,7 +462,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "la perspective empruntée des 60 formations sans sortie (formation ou famille d'arrivée), et deux règles d'emprunt du site"),
                      ("58", "17 décembre 2026", "docs/robustesse/preenregistrement-v58.md",
                       "842d1e4c170987ca7047e370942f8279c48ae15db8f3e8b7867e33a005f4431e",
-                      "une formation d'arrivée reliée sans sortants à elle (la licence 35543 du CUPGE de Vannes)"))
+                      "une formation d'arrivée reliée sans sortants à elle (la licence 35543 du CUPGE de Vannes)"),
+                     ("59", "17 décembre 2026", "docs/robustesse/preenregistrement-v59.md",
+                      "2d3f3d4ee5c5c11ca628323689d6eb24ec6b2e64f6297e1445984fc6810041c2",
+                      "le niveau du site des CUPGE (la prépa de leur discipline) et des préparations au professorat (le métier de professeur des écoles)"))
 
 
 def _ordered(d: dict | None) -> list:
