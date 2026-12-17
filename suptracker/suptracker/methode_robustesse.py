@@ -457,8 +457,8 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                      ("56", "16 décembre 2026", "docs/robustesse/preenregistrement-v56.md",
                       "7b63fdabc9908dfd7dab6d915dc9c7c14541727c0f2ef4d1d0c918ea34996a11",
                       "les liens repris par le propriétaire (règle de niveau, formations sans double compte), et la projection refaite une fois"),
-                     ("57", "17 décembre 2026", "docs/robustesse/preenregistrement-v57.md",
-                      "dd8de402d4c9a3eda412464e8ade4f65c3bb6ca9f8744c24075e524eecea7ed8",
+                     ("60", "17 décembre 2026", "docs/robustesse/preenregistrement-v60.md",
+                      "0575059247c8a9b4e982fab01695af9b18d72c2cec35d4d814eba87885d1472e",
                       "le fichier InserSup republié par le ministère : la liste exacte de ses 139 colonnes"))
 
 

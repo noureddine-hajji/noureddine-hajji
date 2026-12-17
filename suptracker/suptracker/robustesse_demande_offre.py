@@ -85,7 +85,7 @@ SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
 EMPREINTE_RESULTAT = "93518dbe8d9998c71c527f07747f57f22a3e33449982939b20682da06cc3e0a4"   # v39, computed once, 14 December 2026
 # The InserSup rows the published result was computed on (main's warehouse of 16 December 2026: 38,874 rows, 101 columns). The
-# ministry republished the file on 17 December 2026 (2026_S2, pre-registration v57): the result stands as published, never re-run
+# ministry republished the file on 17 December 2026 (2026_S2, pre-registration v60): the result stands as published, never re-run
 # on the new rows (owner, 2026-12-17: « Oui »; IT8's precedent). Red team DO10.
 EMPREINTE_INSERSUP = "caa95691adcf561ddd324043bfa6d29f0a9fa717bce710f9f281f3e8ac3d0003"
 

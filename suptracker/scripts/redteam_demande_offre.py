@@ -29,7 +29,7 @@
        type, and its rendering imports no numpy.
   DO10 real data: the calculation redone gives the published result exactly; every latest-campaign Parcoursup formation and every
        MonMaster formation is there. Only on the InserSup rows it was computed on (`EMPREINTE_INSERSUP`, digest order-independent
-       and value-sensitive, checked on crafted rows): the ministry republished InserSup on 17 December 2026 (v57), the result
+       and value-sensitive, checked on crafted rows): the ministry republished InserSup on 17 December 2026 (v60), the result
        stands as published there (IT8's precedent), the formation count still checked.
   DO11 mutation test: every seeded bug is caught.
   DO12 the two code faults of v31 (Codex): a ρ_C law's mean is its TRUNCATED expectation (own numerical integration of the density
@@ -582,7 +582,7 @@ def do10(c: Ctx):
     nps = con.execute("SELECT count(DISTINCT cod_aff_form) FROM core.formation_year WHERE session = ?", [s]).fetchone()[0]
     nmm = con.execute("SELECT count(DISTINCT ifc) FROM core.monmaster WHERE ifc IS NOT NULL").fetchone()[0]
     if D.empreinte_insersup(con) != D.EMPREINTE_INSERSUP:
-        # v57: the ministry republished InserSup on 17 December 2026; the result stands as computed (IT8's precedent)
+        # v60: the ministry republished InserSup on 17 December 2026; the result stands as computed (IT8's precedent)
         n = pub["formations"]["n"]
         return n == nps + nmm, ("the InserSup rows changed since 16 December 2026: the published result stands as computed (said, "
                                 f"not re-run); formations {n} = {nps} Parcoursup + {nmm} MonMaster")

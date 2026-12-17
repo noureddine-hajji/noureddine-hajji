@@ -67,7 +67,7 @@ SCHEMA_INSERSUP_V11 = (
     *(f"tx_sortants_en_emploi_{h}" for h in (6, 12, 18)), *(f"tx_sortants_en_emploi_etranger_{h}" for h in (6, 12, 18)),
     "reg_id", "aca_id", "id_paysage", "id_paysage_actuel", "uo_lib_actuel", "etablissement", "denomination_principale", "type_diplome",
     "dom", "discipli", "sectdis", "diplome", "id", "uai_fresq", "inf", "in_fresq")
-# v57 (owner, 2026-12-17: « Adapter la liste »): the 139 columns of the InserSup file republished on 17 December 2026 (2026_S2;
+# v60 (owner, 2026-12-17: « Adapter la liste »): the 139 columns of the InserSup file republished on 17 December 2026 (2026_S2;
 # 38 added, `id` removed, every column read before unchanged); v11's 101 columns stay in `SCHEMA_INSERSUP_V11`. Still EXACT.
 SCHEMA_INSERSUP = (
     "date_jeu", "reg_nom", "aca_nom", "dep_nom", "uo_lib", "type_diplome_long", "dom_lib", "discipli_lib", "sectdis_lib",

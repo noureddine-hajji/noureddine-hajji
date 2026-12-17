@@ -216,13 +216,13 @@ def sk2(c: Ctx):
         bad.append("the schools' rule differs from version 4's")
     if len(S.SCHEMA_INSERSUP_V11) != 101 or "les 101 colonnes" not in doc:
         bad.append(f"v11's InserSup schema has {len(S.SCHEMA_INSERSUP_V11)} columns")
-    # v57 (owner, 2026-12-17): the republished file's 139 columns, frozen by the digest the version prints
-    v57 = (ROOT / "docs" / "robustesse" / "preenregistrement-v57.md").read_text(encoding="utf-8")
+    # v60 (owner, 2026-12-17): the republished file's 139 columns, frozen by the digest the version prints
+    v60 = (ROOT / "docs" / "robustesse" / "preenregistrement-v60.md").read_text(encoding="utf-8")
     dig = hashlib.sha256("\n".join(S.SCHEMA_INSERSUP).encode()).hexdigest()
-    if len(S.SCHEMA_INSERSUP) != 139 or "139 colonnes" not in v57 or dig not in v57:
-        bad.append(f"v57's InserSup schema: {len(S.SCHEMA_INSERSUP)} columns, digest {dig[:12]} not the version's")
+    if len(S.SCHEMA_INSERSUP) != 139 or "139 colonnes" not in v60 or dig not in v60:
+        bad.append(f"v60's InserSup schema: {len(S.SCHEMA_INSERSUP)} columns, digest {dig[:12]} not the version's")
     if set(S.SCHEMA_INSERSUP_V11) - set(S.SCHEMA_INSERSUP) != {"id"}:
-        bad.append("v57 drops a column other than id")
+        bad.append("v60 drops a column other than id")
     if [len(S.SCHEMA_IJ[k]) for k in ("inserjeunes_lycee", "inserjeunes_cfa")] != [17, 18]:
         bad.append("InserJeunes schemas")
     row_ = [r for r in c.MR.PREENREGISTREMENT if r[2].endswith("preenregistrement-v11.md")]
