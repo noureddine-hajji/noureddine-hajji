@@ -30,6 +30,8 @@ formation to a group is a fixed rule per filière:
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 import re
 from pathlib import Path
 
@@ -221,8 +223,7 @@ def build(con, path=_FIND) -> dict:
 
 
 def _has(con, schema, table) -> bool:
-    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = ?",
-                            [schema, table]).fetchone()[0])
+    return TB.has(con, schema, table)          # audit 8 ninth pass (lot W): once per warehouse file
 
 
 # ------------------------------------------------------------------------- serving

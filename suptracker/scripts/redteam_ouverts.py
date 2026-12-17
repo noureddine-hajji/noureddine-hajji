@@ -125,7 +125,9 @@ def ov1(c: Ctx):
         m = re.search(r'<span class="badge[^"]*" title="([^"]*)">[^<]+</span><button type="button" class="tip" aria-label="([^"]*)" '
                       r'data-tip="([^"]*)">i</button>$', h)
         want = o["help"][help_k]
-        if not m or not (unesc(m.group(1)) == unesc(m.group(2)) == unesc(m.group(3)) == want):
+        # audit 8 ninth pass (A1, WCAG 2.5.3): the button's name starts with its visible « i », then the badge's own text
+        if not m or not (unesc(m.group(1)) == unesc(m.group(2)).removeprefix("i : ") == unesc(m.group(3)) == want) \
+                or not m.group(2).startswith("i : "):
             bad.append((k, h[-160:]))
     for k in ("lasNo", "none"):
         if o[k]:
@@ -382,7 +384,7 @@ def mutants(c: Ctx):
     yield "OV1", "the L.AS « i » gone", dict(js=_mut(js, "L.AS · option accès santé</span>${tipTxt(LAS_HELP)}`", "L.AS · option accès santé</span>`"))
     yield "OV1", "the fee « i » says another text", dict(js=_mut(js, "frais : ${fmt(m)} € par an</span>${tipTxt(FRAIS_HELP)}`", "frais : ${fmt(m)} € par an</span>${tipTxt(PAID_HELP)}`"))
     yield "OV1", "the « à lire » « i » gone", dict(js=_mut(js, "frais à lire sur la fiche</span>${tipTxt(FRAIS_LIRE_HELP)}`", "frais à lire sur la fiche</span>`"))
-    yield "OV1", "the « i » unescaped", dict(js=_mut(js, 'aria-label="${esc(t)}" data-tip="${esc(t)}">i</button>` : "");', 'aria-label="${t}" data-tip="${t}">i</button>` : "");'))
+    yield "OV1", "the « i » unescaped", dict(js=_mut(js, 'aria-label="i : ${esc(t)}" data-tip="${esc(t)}">i</button>` : "");', 'aria-label="i : ${t}" data-tip="${t}">i</button>` : "");'))
     yield "OV1", "an « i » without a badge", dict(js=_mut(js, 'L.AS · option accès santé</span>${tipTxt(LAS_HELP)}` : "");', 'L.AS · option accès santé</span>${tipTxt(LAS_HELP)}` : tipTxt(LAS_HELP));'))
     yield "OV2", "the tab bar wraps again", dict(css=_mut(css, "  .tabbar { flex-wrap: nowrap; }\n", ""))
     yield "OV2", "items cannot shrink", dict(css=_mut(css, "  .tabbar a, .tabbar button { min-width: 0; }\n", ""))

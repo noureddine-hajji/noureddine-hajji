@@ -27,6 +27,8 @@ candidates are the ministry's (`concorde`). They describe who joined, never a re
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 import csv
 import json
 from pathlib import Path
@@ -191,8 +193,7 @@ def build(con, src: Path | None = SRC) -> dict:
 
 
 def _has(con, table: str = "fiche_profil") -> bool:
-    return bool(con.execute("""SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core'
-        AND table_name = ?""", [table]).fetchone()[0])
+    return TB.has(con, "core", table)
 
 
 def moyennes(con, cod: str, annee: int) -> dict | None:

@@ -20,8 +20,10 @@ from . import carte as CA
 
 MIN_CANDIDATS = 20
 # the block keys a list row carries (the formation page and Mes vœux get the whole block)
+# audit 8 ninth pass (Karim, Sophie): the same share for ALL candidates (both phases) travels with the list row, so the card
+# compares like with like (the official rate counts the main phase of every candidate: not the same denominator)
 LIST_KEYS = ("candidats", "propositions", "acces_estime", "plafonne", "taux_acces_ens", "admis", "admis_autres",
-             "part_admis_autres", "autres_majoritaires", "min_candidats")
+             "part_admis_autres", "autres_majoritaires", "min_candidats", "taux_proposition_tous")
 FIELDS = ("nb_voe_pp", "nb_voe_pc", "prop_tot", "taux_acces_ens", "acc_tot", "acc_neobac", "acc_at",
           "nb_voe_pp_at", "nb_voe_pc_at", "prop_tot_at")
 

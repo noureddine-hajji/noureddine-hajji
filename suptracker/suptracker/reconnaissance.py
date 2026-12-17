@@ -22,6 +22,8 @@ Rules:
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 import csv
 import re
 import unicodedata
@@ -138,8 +140,7 @@ def build(con, src: Path | None = FICHES) -> dict:
 
 
 def _has(con) -> bool:
-    return bool(con.execute("""SELECT count(*) FROM duckdb_tables() WHERE schema_name = 'core'
-        AND table_name = 'fiche_identite'""").fetchone()[0])
+    return TB.has(con, "core", "fiche_identite")
 
 
 def for_formation(con, cod: str) -> dict | None:

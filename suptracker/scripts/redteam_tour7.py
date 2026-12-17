@@ -125,7 +125,7 @@ def ts3(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------------- TS4 zone why
-ZW_NAMES = ["esc", "fmt", "isNum", "ZONE_NOT_CHANCE", "zwNum", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneWhyHtml"]
+ZW_NAMES = ["esc", "fmt", "isNum", "ZONE_NOT_CHANCE", "zwNum", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "FIAB_ZONES", "fiabiliteOf", "zoneWhyHtml"]
 ZW_HARNESS = r"""
 const ZONE_RULES = { ambitieux_access: 40, securite_access: 70, large_access: 85, hors_profil_cdf: 0.1, ambitieux_cdf: 0.3, securite_cdf: 0.7, large_cdf_lo: 0.6 };
 const ZONES = { securite: { label: "Vœu de sécurité", unc: "Sécurité incertaine" }, cible: { label: "Vœu cible", unc: "Cible incertaine" },
@@ -134,7 +134,7 @@ const SMALL_COHORT_TXT = "moins de 10 élèves de votre bac y sont finalement en
 const ZW_NO_ZONE = {};
 const mentionWho = () => "bacs généraux";
 let X = null; const zoneWhyData = () => X;
-const out = IN.map((x) => { X = x; return zoneWhyHtml({}, {}); });
+const out = IN.map((x) => { X = x; return zoneWhyHtml(x.f, {}); });
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -142,10 +142,12 @@ process.stdout.write(JSON.stringify(out));
 @check("TS4 « Pourquoi cette zone ? » says why an uncertain name")
 def ts4(c: Ctx):
     base = {"serie": "bg", "taux": 80, "share": 0.8, "bounds": None, "avg": False, "ci": [0.7, 0.9], "src": None}
-    cases = [dict(base, zone="securite", small=True, unc=None),          # small cohort: « Sécurité incertaine », moins solide
-             dict(base, zone="securite", small=False, unc="intervalle", alt="cible", ci=[0.5, 0.9]),
-             dict(base, zone="securite", small=False, unc=None),          # plain: no « Mais »
-             dict(base, zone="cible", taux=60, share=0.5, small=False, unc="intervalle", alt="ambitieux", ci=[0.2, 0.6])]
+    # audit 8 ninth pass: the conclusion names the badge as it is printed since 2026-12-16: the category, then « fiabilité : … »
+    # (`f` = the formation row fiabiliteOf reads), never the retired « Sécurité incertaine »
+    cases = [dict(base, zone="securite", small=True, unc=None, f=dict(zone="securite", small_cohort=True)),   # small cohort: moins solide
+             dict(base, zone="securite", small=False, unc="intervalle", alt="cible", ci=[0.5, 0.9], f=dict(zone="securite", uncertain=True, hesite=True)),
+             dict(base, zone="securite", small=False, unc=None, f=dict(zone="securite")),          # plain: no « Mais »
+             dict(base, zone="cible", taux=60, share=0.5, small=False, unc="intervalle", alt="ambitieux", ci=[0.2, 0.6], f=dict(zone="cible", uncertain=True))]
     try:
         o = node(defs(c.js, ZW_NAMES) + ZW_HARNESS, cases)
     except Exception as e:  # noqa: BLE001
@@ -155,13 +157,13 @@ def ts4(c: Ctx):
         return False, f"no conclusion {[bool(x) for x in concl]}"
     got = [(m.group(1), m.group(2)) for m in concl]
     bad = []
-    if got[0][0] != "Sécurité incertaine" or "moins solide" not in got[0][1]:
+    if got[0][0] != "Vœu de sécurité · fiabilité : moyenne" or "moins solide" not in got[0][1]:
         bad.append(("small cohort", got[0]))
-    if got[1][0] != "Sécurité incertaine" or "incertaine" not in got[1][1]:
+    if got[1][0] != "Vœu de sécurité · fiabilité : faible" or "incertaine" not in got[1][1]:
         bad.append(("interval", got[1]))
-    if got[2][0] != "Vœu de sécurité" or "Mais" in got[2][1]:
+    if got[2][0] != "Vœu de sécurité · fiabilité : forte" or "Mais" in got[2][1]:
         bad.append(("plain", got[2]))
-    if got[3][0] != "Cible incertaine" or "incertaine" not in got[3][1]:
+    if got[3][0] != "Vœu cible · fiabilité : moyenne" or "incertaine" not in got[3][1]:
         bad.append(("cible", got[3]))
     return not bad, f"{got}; problems {bad}"
 
@@ -226,8 +228,8 @@ def mutants(js: str):
     yield "TS2", "peu de données", _mut(js, "fiabilité ${fiab} : la raison est dans « Pourquoi cette zone ? »", "fiabilité ${fiab} : peu de données")
     yield "TS3", "accepted back", _mut(js, "élèves de votre bac y sont finalement entrés`;", "candidats de votre bac ont accepté une place`;")
     yield "TS3", "help loses accepted", _mut(js, "(les admis, qui ont accepté une place)", "(les admis)")
-    yield "TS4", "no Mais", _mut(js, ' + (label !== ZONES[x.zone].label ? ` Mais la lecture est ${x.unc ? "incertaine" : "moins solide"} : voir ci-dessous.` : "")', "")
-    yield "TS4", "always Mais", _mut(js, "(label !== ZONES[x.zone].label ? ` Mais", "(true ? ` Mais")
+    yield "TS4", "no Mais", _mut(js, ' + (weak ? ` Mais la lecture est ${x.unc ? "incertaine" : "moins solide"} : voir ci-dessous.` : "")', "")
+    yield "TS4", "always Mais", _mut(js, "(weak ? ` Mais", "(true ? ` Mais")
     yield "TS5", "legend dropped", _mut(js, '    ${zoned ? zoneLegend() : ""}\n', "")
     yield "TS5", "legend always", _mut(js, '${zoned ? zoneLegend() : ""}', "${zoneLegend()}")
     yield "TS6", "card reads nothing", _mut(js, "guideState(raw, ids, guideBarLecture(raw, ids), guideFlags())", "guideState(raw, ids, null, guideFlags())")

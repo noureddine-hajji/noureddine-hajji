@@ -193,7 +193,7 @@ def ad4(c: Ctx):
     if "classée assez haut pour recevoir une proposition" not in T.PRUDENCE or "combien de candidats ont reçu" in T.PRUDENCE:
         bad.append("the demand caution misdefines the access rate")
     sb = top(c.js, "SOLIDE_BADGES")
-    if "${esc(SOLIDE_BADGES)}" not in top(c.js, "zoneLegend") or "« Vœu de sécurité »" not in sb or "« Sécurité incertaine » n'en est pas" not in sb:
+    if "${esc(SOLIDE_BADGES)}" not in top(c.js, "zoneLegend") or "« Vœu de sécurité »" not in sb or "« fiabilité : forte »" not in sb or "ce n'est pas une sécurité solide" not in sb:
         bad.append("the zone legend does not say which badges are a sécurité solide")
     for where, frag in (("PR_SOURCE", "${fmt(pr.confirmes)} classés assez haut pour recevoir une proposition"),
                         ("dblParts", "${fmt(v.rapport.confirmes)} classés assez haut pour recevoir une proposition"),

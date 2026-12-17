@@ -23,6 +23,8 @@ page uses it only where the own report lacks the part (red team S2).
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 import json
 from pathlib import Path
 
@@ -57,8 +59,7 @@ def rate(p, c):
 
 
 def _has(con, schema, table):
-    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = ?",
-                            [schema, table]).fetchone()[0])
+    return TB.has(con, schema, table)          # audit 8 ninth pass (lot W): once per warehouse file
 
 
 def _reports(con):

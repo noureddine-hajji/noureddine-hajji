@@ -117,6 +117,15 @@ jobs:
           python scripts/entrepot.py verifier
       # `vercel build` on a runner packs EVERY file of the project's folder: .vercelignore applies only to a git
       # deployment's upload (first run, 2026-12-08: 521.88 MB for Vercel's 500). Delete what it drops, the scripts included.
+      # audit 8 ninth pass (lot W, speed): brotli copies of app.js, stats.js and style.css beside them (-0.6 s on a first visit
+      # measured); served only when their digest names the file (api.static_asset), checked here before the build
+      - name: Brotli copies of the front-end files
+        if: steps.utile.outputs.deploy == 'true'
+        working-directory: suptracker
+        run: |
+          pip install brotli==1.2.1
+          python scripts/assets_br.py
+          python scripts/assets_br.py --verifier
       - name: Leave out what .vercelignore drops
         if: steps.utile.outputs.deploy == 'true'
         working-directory: suptracker

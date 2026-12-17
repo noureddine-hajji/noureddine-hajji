@@ -18,6 +18,8 @@ Never a chance: "parmi les candidats ayant cette doublette, X % ont reçu au moi
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 from . import journey as J
 
 THRESHOLD = 20                     # candidates over the campaigns, same rule as the series (journey.MIN_SERIES_CANDIDATES)
@@ -32,8 +34,7 @@ VOIES = ("bg", "bt", "bp")
 
 
 def _has(con, schema: str, table: str) -> bool:
-    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = ?",
-                            [schema, table]).fetchone()[0])
+    return TB.has(con, schema, table)          # audit 8 ninth pass (lot W): once per warehouse file
 
 
 def label(dkey: str | None) -> str:

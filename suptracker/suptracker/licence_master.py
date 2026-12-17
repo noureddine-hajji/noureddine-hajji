@@ -23,6 +23,8 @@ Per-job axes are computed at build (core.metier_axes) from metiers.detail, so th
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 import re
 import unicodedata
 
@@ -114,8 +116,7 @@ def build_axes(con, details: dict | None = None) -> int:
 
 # ------------------------------------------------------------------------- serving
 def _has(con, table: str) -> bool:
-    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core' AND table_name = ?",
-                            [table]).fetchone()[0])
+    return TB.has(con, "core", table)
 
 
 def jobs_of(con, for_id: str | None) -> dict | None:
