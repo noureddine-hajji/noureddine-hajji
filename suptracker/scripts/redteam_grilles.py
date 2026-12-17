@@ -818,7 +818,8 @@ def bs_quotas(page: str) -> list[tuple]:
         if not m or float(m.group(1).replace(",", ".")) > 100:
             continue
         big.extract()
-        out.append((float(m.group(1).replace(",", ".")), norm(p.get_text(" "))))
+        # the 2027 fiches (17 Dec 2026) print the words first, then « : » and the rate: the colon is not part of the words
+        out.append((float(m.group(1).replace(",", ".")), re.sub(r"\s*:$", "", norm(p.get_text(" ")))))
     return out
 
 
@@ -849,13 +850,21 @@ def gr13(c: Ctx):
         for i, x in enumerate(got):
             t = re.fullmatch(r"(?:de |d['’])(.+?)(?: au (minimum|maximum))? en (20\d\d)", x["texte"])
             want = (t.group(1), t.group(2), int(t.group(3))) if t else (None, None, None)
+            if x["texte"].startswith("Taux "):        # the 2027 wording, its own reading: direction first, then who
+                u = re.fullmatch(r"Taux (minimum|maximum) (?:de |d['’])(.+?)(?: fixé)?(?: pour cette formation(?: de \S+)?| de la formation)? en (20\d\d)", x["texte"])
+                want = (u.group(2), u.group(1), int(u.group(3))) if u else (None, None, None)
             if (x["qui"], x["sens"], x["annee"]) != want or x["rang"] != i + 1:
                 bad.append(f"{k}: parts {x}")
     # ground truth read by eye on the saved fiches (2026-12-15)
     truth = {"live/28451": [(16.0, "boursiers", "minimum"), (3.0, "candidats non résidents dans l'académie", "maximum")],
              "live/2986": [(9.0, "boursiers", "minimum"), (30.0, "bacheliers professionnels", None)],
              "live/4100": [(17.0, "boursiers", "minimum"), (50.0, "bacheliers technologiques", None)],
-             "live/20772": []}
+             "live/20772": [],
+             # the 2027 layout (read by eye on fiches saved on 17 Dec 2026): the words, a colon, then the rate
+             "echantillon/code_13883": [(36.0, "lycéens boursiers", "minimum"),
+                                        (3.0, "candidats ayant leur résidence hors du secteur géographique de référence", "maximum")],
+             "echantillon/code_11355": [(20.0, "lycéens boursiers", "minimum"), (50.0, "bacheliers technologiques", "minimum")],
+             "echantillon/code_6747": [(10.0, "lycéens boursiers", "minimum")]}
     for k, want in truth.items():
         got = [(x["taux"], x["qui"], x["sens"]) for x in fp.quotas(pages[k])] if k in pages else None
         if got != want:
@@ -914,6 +923,50 @@ def gr13(c: Ctx):
     return not bad, f"{len(pages)} saved fiches, {n_lines} printed rates, both readings agree; {bad[:3]}"
 
 
+# --------------------------------------------------------------------------------------------------------------------- GR14
+# the 2027 fiches (17 Dec 2026): the 5,139 fiches read again that morning lost 30 % of their State labels (the run stopped,
+# GR12): the image now carries a content hash. 36 fiches that had a label were saved (« grilles_echantillon »)
+@check("GR14 2027 fiches (reader 7): the State label through the hashed image name, the campaign from the report line")
+def gr14(c: Ctx):
+    fp, bad = c.mod("fp"), []
+    if fp.VERSION < 7:
+        bad.append(f"reader version {fp.VERSION}: version 7 reads the 2027 fiches, the fiches read by 6 must be read again")
+    ident = {r["cod_aff_form"]: r for r in csv.DictReader(open(FICHES / "identite.csv", encoding="utf-8"))} if (FICHES / "identite.csv").exists() else {}
+    from bs4 import BeautifulSoup
+    n = n27 = 0
+    for p in sorted(ECHANTILLON.glob("code_*.html")) if ECHANTILLON.exists() else []:
+        page = p.read_text(encoding="utf-8", errors="ignore")
+        code = p.stem.split("_", 1)[1]
+        soup = BeautifulSoup(page, "html.parser")
+        head = soup.find(id="header-ff-liste-badges")
+        # the red team's own reading: each label image's file name up to its first dot
+        theirs = [img.get("src", "").rsplit("/", 1)[-1].split(".")[0] for img in head.find_all("img", class_="img_labellisation")] if head else []
+        got = [x["code"] for x in fp.badges(page)["labels"]]
+        if got != theirs:
+            bad.append(f"{p.stem}: labels {got} vs {theirs}")
+        stored = (ident.get(code) or {}).get("labels_codes")
+        if stored:
+            n += 1
+            if "|".join(got) != stored:
+                bad.append(f"{p.stem}: stored label {stored}, read {got}")
+        t = norm(soup.get_text(" "))
+        a = re.search(r"analysent les candidatures en [^.]*?(20\d\d)", t) or re.search(r"\b\d[\d\s]*\s+places?\s+en\s+(20\d\d)\b", t)
+        r = re.search(r"rapport public d.analyse des candidatures de la session (20\d\d)", t)
+        want = int(a.group(1)) if a else (int(r.group(1)) + 1 if r else None)
+        if fp.parse(page)["session"] != want:
+            bad.append(f"{p.stem}: session {fp.parse(page)['session']} != {want}")
+        n27 += want == 2027
+    if c.real and n < 20:
+        bad.append(f"only {n} saved fiches with a stored label")
+    # hostile: a hash that is not hexadecimal is not a label image name; an old name still reads
+    base = '<div id="header-ff-liste-badges"><div class="d-flex"><img class="img_labellisation" src="https://x/labellisation/{}" alt=""/></div><div><span class="fr-badge">Diplôme</span></div></div><h2>'
+    for name, want in (("DL_01.svg", ["DL_01"]), ("DL_01.01bd7026564d7fe8.svg", ["DL_01"]), ("DL_01.zz.svg", [])):
+        got = [x["code"] for x in fp.badges(base.format(name))["labels"]]
+        if got != want:
+            bad.append(f"{name}: {got} != {want}")
+    return not bad, f"{n} saved fiches with a stored label read back the same, {n27} read as 2027; {bad[:3]}"
+
+
 SOURCE_MUTANTS = [
     ("js", "report criteria beside the grid", "  const crit = grid ? `${G.global}${G.detail}${R.critHtml ? `",
      "  const crit = grid ? `${G.global}${G.detail}${R.critHtml}${R.critHtml ? `", "GR10"),
@@ -935,7 +988,7 @@ SOURCE_MUTANTS = [
     ("fp", "elements from the wrong cell", '"elements": mask(text(tds[0]))', '"elements": mask(text(tds[-1]))', "GR1"),
     ("fp", "complementary read as national", 'out["attendus_complementaires"] = mask(_section(page, "Les attendus complémentaires"))',
      'out["attendus_complementaires"] = mask(_section(page, "Les attendus nationaux"))', "GR1"),
-    ("fp", "no session", "out[\"session\"] = int(s.group(1)) if s else None", "out[\"session\"] = None", "GR2"),
+    ("fp", "no session", "        out[\"session\"] = int(s.group(1))\n", "        out[\"session\"] = None\n", "GR2"),
     ("fp", "every grid needs 'Au total'", "if not champs or len(total) > 1 or (len(champs) > 1 and not total)", "if not champs or len(total) != 1", "GR4"),
     ("fp", "several fields without 'Au total' accepted", " or (len(champs) > 1 and not total)", "", "GR4"),
     ("fp", "error page read as a fiche", 'if not t or not text(t.group(1)).startswith("Fiche formation"):', "if False:", "GR4"),
@@ -1068,13 +1121,18 @@ SOURCE_MUTANTS += [
     ("fg", "breaker reads the status, not the stored grid", "had_grid, had_labels = bool(champs.get(c)),", 'had_grid, had_labels = r["status"] == "ok",', "GR12"),
     ("fg", "checkpoint not undone", "                    if (out / name).read_bytes() != body:\n                        (out / name).write_bytes(body)\n", "", "GR12"),
     ("fp", "rates: dialogs read", '    m = _EGALITE.search(re.sub(r"<dialog\\b.*?</dialog>", "", page, flags=re.S))', "    m = _EGALITE.search(page)", "GR13"),
-    ("fp", "rates: no 0-100 bound", "        if not 0 <= taux <= 100:", "        if taux < 0:", "GR13"),
+    ("fp", "rates: no 0-100 bound", "    if not 0 <= taux <= 100:", "    if taux < 0:", "GR13"),
     ("fp", "rates: unknown wording dropped", "        t = _TAUX_TEXT.fullmatch(rest)\n", "        t = _TAUX_TEXT.fullmatch(rest)\n        if not t:\n            continue\n", "GR13"),
     ("fp", "rates: comma decimal misread", 'taux = float(r.group(1).replace(",", "."))', 'taux = float(r.group(1).split(",")[0])', "GR13"),
     ("fp", "rates: direction forced", "(?:\\s+au (minimum|maximum))?", "\\s+au (minimum|maximum)", "GR13"),
     ("fp", "rates: any callout", "pour favoriser l.égalité d.accès[^<]*</h[3-6]>", "pour favoriser[^<]*</h[3-6]>", "GR13"),
     ("fp", "rates not in parse", '    out["quotas"] = quotas(page)', '    out["quotas"] = []', "GR13"),
-    ("fp", "reader version not bumped", "VERSION = 6 ", "VERSION = 5 ", "GR13"),
+    ("fp", "reader version not bumped", "VERSION = 7 ", "VERSION = 6 ", "GR14"),
+    ("fp", "2027: label hash not read", "(?:\\.[0-9a-f]{8,})?\\.svg", "\\.svg", "GR14"),
+    ("fp", "2027: rate lines not read", "    if not lines:      # the 2027 layout", "    if False:      # the 2027 layout", "GR13"),
+    ("fp", "2027: rate words read as the old wording", "            t = _TAUX_TEXT_2027.fullmatch(words)", "            t = _TAUX_TEXT.fullmatch(words)", "GR13"),
+    ("fp", "2027: report session taken as the fiche's", "out[\"session\"] = int(s.group(1)) + 1 if s else None", "out[\"session\"] = int(s.group(1)) if s else None", "GR14"),
+    ("fp", "2027: no report session", "        s = SESSION_RAPPORT.search(text(page))", "        s = None", "GR14"),
     ("fg", "rates not masked", '"texte": mask(x["texte"])', '"texte": x["texte"]', "GR13"),
     ("fg", "rates kept after a re-reading", "        quots[c] = [", "        quots[c] = quots.get(c) or [", "GR13"),
     ("fg", "rates not saved", "    if quots is not None and (quots or", "    if False and (quots or", "GR13"),

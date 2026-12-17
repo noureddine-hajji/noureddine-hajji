@@ -8178,6 +8178,18 @@ non résidents dans l'académie au maximum en 2026 », and on BUT and BTS fiches
   line gives a rate between 0 and 100 and its words verbatim; who, direction and campaign are read only when the words say
   them. A new 2027 wording is kept as printed, never dropped. The version bump makes the daily harvest read every fiche again.
 - **Stored** in `data/fiches/quotas.csv` (masked like every fiche text), replaced when the fiche is read again.
+- **Reader version 7** (2026-12-17, the 2027 fiches). The daily harvest of 17 December stopped itself (circuit breaker,
+  « lecteur_a_revoir »): of 5,086 fiches read again that had a State label, 1,526 lost it. 36 such fiches were saved
+  (`grilles_echantillon`): the label is still printed, but its image now carries a content hash (« DL_01.01bd70….svg »),
+  which the reader's pattern missed. Three changes: the hash is accepted; the rates are read in the new layout too (the words
+  first, then « : » and the rate: « Taux minimum de lycéens boursiers fixé pour cette formation en 2026 : 36% », « Taux minimum
+  de bacheliers technologiques pour cette formation de BUT en 2026 », « Taux maximum de candidats ayant leur résidence hors du
+  secteur géographique de référence de la formation en 2026 »; who, direction and year read from those words); and a licence
+  fiche printing neither campaign line is dated from the previous session's public report it links (« … de la session 2026 »
+  = the 2027 campaign; 21 of 21 fiches printing both agree). The rates are still the 2026 ones on 17 December. The version
+  bump makes the next harvest read every fiche again. Red team grilles GR13 (2027 truths) and GR14 (52 of 52 saved labels
+  read back the same; the campaign read independently; hostile image names), 6 more mutants; vie V-checks read the label
+  from the image's file name.
 - **Not shown yet:** the card waits for the 2027 fiches (map open 17 December) so that every wording is seen before it is
   written for students.
 - Red team: GR13 in `scripts/redteam_grilles.py` (an independent BeautifulSoup reading agrees on every saved fiche, ground
@@ -8327,6 +8339,15 @@ The owner asked to freeze pre-registration v51 and compute the projection once, 
   (B1302/B1402 lead only to K0Z, outside the 81 families), 76 level fallbacks; nothing moved outside v56's list; families'
   employment and E2 unchanged, 45 families' 2035 stock median moved (−0.02 % to +0.14 %); 22,223 of 24,312 formations linked.
   v55 stays published. Red teams LI7-LI9 (27 mutants) and PJ12 (52 mutants in all).
+
+
+  v57 / v58 (owner 2026-12-17, « Figer le 57 », « Figer le 58 »): the 60 formations « sans sortie » of v56 BORROW an outlook
+  (`emprunts_v57`, `emprunte`): the 57 mises à niveau hôtellerie-restauration take the BTS MHR of their own UAI, the CUPGE of Vannes
+  (36350) the mean of 35541, 35543 and 36346, the two preparations for teaching (36321, 45906) the family W0Z. They stay without exit
+  (no double count: stock, tension and families unchanged); `lie` True, `emprunt` names the arrivals; confidence low. v58 amends v57:
+  an arrival must be LINKED, not have its own exit (licence 35543 is a L.AS, linked, no exit of its own). Run
+  `scripts/projection_v58_calcul.py` once against v56 (`ecarts_v57`: only the 60 rows and `par_type` « sans lien » may move).
+  Red team PJ13.
 
 ## Zone reliability: forte, moyenne, faible (owner, 2026-12-16)
 

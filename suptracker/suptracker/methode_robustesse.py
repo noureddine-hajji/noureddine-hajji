@@ -456,7 +456,16 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le type de diplôme dans les résultats par formation (relecture de Codex), et la projection refaite une fois"),
                      ("56", "16 décembre 2026", "docs/robustesse/preenregistrement-v56.md",
                       "7b63fdabc9908dfd7dab6d915dc9c7c14541727c0f2ef4d1d0c918ea34996a11",
-                      "les liens repris par le propriétaire (règle de niveau, formations sans double compte), et la projection refaite une fois"))
+                      "les liens repris par le propriétaire (règle de niveau, formations sans double compte), et la projection refaite une fois"),
+                     ("57", "17 décembre 2026", "docs/robustesse/preenregistrement-v57.md",
+                      "3daae2eab7a91163414186c96a3b63d1158f7fa57117c80f3568087607257bcb",
+                      "la perspective empruntée des 60 formations sans sortie (formation ou famille d'arrivée), et deux règles d'emprunt du site"),
+                     ("58", "17 décembre 2026", "docs/robustesse/preenregistrement-v58.md",
+                      "842d1e4c170987ca7047e370942f8279c48ae15db8f3e8b7867e33a005f4431e",
+                      "une formation d'arrivée reliée sans sortants à elle (la licence 35543 du CUPGE de Vannes)"),
+                     ("59", "17 décembre 2026", "docs/robustesse/preenregistrement-v59.md",
+                      "2d3f3d4ee5c5c11ca628323689d6eb24ec6b2e64f6297e1445984fc6810041c2",
+                      "le niveau du site des CUPGE (la prépa de leur discipline) et des préparations au professorat (le métier de professeur des écoles)"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1796,7 +1805,7 @@ def projection_html(pj: dict | None = None, empreintes: tuple | None = None) -> 
     if not pj:
         return ""
     vn = int(str(pj.get("version") or "rm0")[2:] or 0)
-    v55, v56 = vn >= 55, vn >= 56
+    v55, v56, v57 = vn >= 55, vn >= 56, vn >= 58
     fams, fo, ctrl = pj["familles"], pj["formations"], pj["controles"]
     li = pj.get("liens_v54")
     noms = {c: v["famille"] for c, v in RBA.familles().items()}
@@ -1842,6 +1851,19 @@ lien. {nb(l6["nouvelles"])} formations en reçoivent un ; les formations déjà 
             out += f"""<p>Lignes de la feuille « À reprendre » que le propriétaire signale à vérifier : {esc(", ".join(av))}.</p>"""
         out += f"""<p>Le calcul de la version 55 reste publié (SHA-256
 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V55)}</code>).</p>
+"""
+    e7 = pj.get("emprunts_v57") if v57 else None
+    if e7:
+        r7 = e7.get("par_regle") or {}
+        out += f"""<p>Les pré-enregistrements 57 et 58 donnent une perspective à ces {nb(e7["formations"])} formations sans sortants. C'est
+celle de la formation où vont leurs élèves : on la dit « empruntée », avec une confiance faible.</p>
+<ul><li>{nb(r7.get("mise_a_niveau_bts_mhr", 0))} mises à niveau en hôtellerie-restauration prennent celle du BTS
+« Management en hôtellerie restauration » du même établissement.</li>
+<li>{nb(r7.get("cupge_licence", 0))} cycle préparatoire universitaire prend la moyenne des licences d'informatique et de
+mathématiques de son université.</li>
+<li>{nb(r7.get("pppe_professeur_ecoles", 0))} préparations au professorat prennent celle de la famille des enseignants.</li></ul>
+<p>Leurs élèves ne sont toujours comptés qu'une fois, à la sortie de la formation suivante. Rien d'autre ne change. Le calcul de
+la version 56 reste publié (SHA-256 <code class="empreinte">{esc(PJ.EMPREINTE_PROJECTION_V56)}</code>).</p>
 """
     out += f"""<p>Indice de confiance : <strong>{esc(pj["porte"]["confiance"])}</strong>, celui du pré-enregistrement 50. Il est
 <strong>mesuré sur des données déjà vues</strong>. Formations : élevée {nb(rep.get("élevée", 0))} ; moyenne
