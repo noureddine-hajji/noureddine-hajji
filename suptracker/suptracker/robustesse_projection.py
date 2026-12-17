@@ -25,9 +25,9 @@ import numpy as np
 
 from . import robustesse_demande_offre as D
 
-VERSION = "rm57"
+VERSION = "rm58"
 ROOT = D.ROOT
-DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v57.md"     # the rerun follows v51 to v57
+DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v58.md"     # the rerun follows v51 to v58
 from .robustesse_projection_gel import (EMPREINTE_PROJECTION, EMPREINTE_PROJECTION_FORMATIONS,  # noqa: E402,F401
                                         PROJECTION, PROJECTION_FORMATIONS, stored)
 TENSION_CONCOURS = ROOT / "docs" / "robustesse" / "tension-concours.json"
@@ -403,7 +403,7 @@ def emprunts_v57(con, F: list[dict], codes: list[str], session=None) -> tuple[di
     q += "?" if session is not None else "(SELECT max(session) FROM core.formation_year)"
     info = {r[0]: r[1:] for r in con.execute(q, [session] if session is not None else []).fetchall()}
     par_cle = {str(f["cle"]): f for f in F}
-    relie = {c for c, f in par_cle.items() if f.get("pi") and f.get("tau") is not None}
+    relie = {c for c, f in par_cle.items() if f.get("pi")}             # v58 2: linked; no exit of its own needed
     out, cpt = {}, {"formations": 0, "par_regle": {}, "arrivees": 0}
     for c in sorted(c for c, f in par_cle.items() if f.get("retype56")):
         uai, form, fil = info.get(c, (None, None, None))
@@ -427,7 +427,7 @@ def emprunts_v57(con, F: list[dict], codes: list[str], session=None) -> tuple[di
                 raise Refus(f"version 57 : aucune formation d'arrivée pour {c}")
             bad = [k for k in e["vers"] if k not in relie]
             if bad:
-                raise Refus(f"version 57 : formation d'arrivée sans lien ou sans sortie : {bad[0]}")
+                raise Refus(f"version 58 : formation d'arrivée sans lien : {bad[0]}")
             cpt["arrivees"] += len(e["vers"])
         e["confiance"] = V57_CONFIANCE
         out[c] = e

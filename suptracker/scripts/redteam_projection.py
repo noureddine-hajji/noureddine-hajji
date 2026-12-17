@@ -142,7 +142,7 @@ def hand_G(f, C: dict):
 
 # ------------------------------------------------------------------------------------------------- checks
 
-@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v57 digests registered, the module follows v57")
+@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v58 digests registered, the module follows v58")
 def pj1(c):
     P = c.P
     from suptracker import methode_robustesse as M
@@ -173,10 +173,14 @@ def pj1(c):
     from suptracker import robustesse_liens as LI
     if LI.EMPREINTE_REPRISES not in v56 or "suivie de 56" not in v56 or P.V56_FLUX != 56:
         bad.append("v56 reprises digest or its stream")
-    if P.DOC.name != "preenregistrement-v57.md" or reg.get("57") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+    v57p = P.DOC.parent / "preenregistrement-v57.md"
+    if reg.get("57") != hashlib.sha256(v57p.read_bytes()).hexdigest():
         bad.append("v57 digest")
-    v57 = P.DOC.read_text(encoding="utf-8")
-    if (P.VERSION != "rm57" or P.V57_CONFIANCE != "faible" or "faible" not in v57
+    v57 = v57p.read_text(encoding="utf-8")
+    if P.DOC.name != "preenregistrement-v58.md" or reg.get("58") != hashlib.sha256(P.DOC.read_bytes()).hexdigest() \
+            or "35543" not in P.DOC.read_text(encoding="utf-8"):
+        bad.append("v58 digest")
+    if (P.VERSION != "rm58" or P.V57_CONFIANCE != "faible" or "faible" not in v57
             or any(k not in v57 for k in (*P.V57_CUPGE_ARRIVEES, P.V57_CUPGE, *P.V57_PPPE, "K2106"))):
         bad.append("v57 version, confidence or its named formations")
     v52 = v52p.read_text(encoding="utf-8")
@@ -951,9 +955,9 @@ def pj13(c):
         except P.Refus:
             return True
     F = _f57()
-    F[1]["tau"] = None                                          # the BTS MHR of U1 without exit
-    if not refuse(F):
-        bad.append("an arrival without exit accepted")
+    F[5]["tau"] = None                                          # v58 2: a linked licence without exit of its own stays an arrival
+    if refuse(F) or P.emprunts_v57(_con_v57(V57_ROWS), F, codes, 2025)[0] != exp:
+        bad.append("a linked arrival without exit of its own refused (v58)")
     F = _f57()
     F[1]["pi"] = {}
     if not refuse(F):
@@ -1030,16 +1034,16 @@ def pj13(c):
         bad.append("an arrival's row allowed to move")
     if c.real:
         from suptracker import robustesse_projection_gel as G
-        if G.PROJECTION_V57.exists() and G.EMPREINTE_PROJECTION_V57:
-            for path, frozen in ((G.PROJECTION_V57, G.EMPREINTE_PROJECTION_V57),
-                                 (G.PROJECTION_FORMATIONS_V57, G.EMPREINTE_PROJECTION_FORMATIONS_V57)):
+        if G.PROJECTION_V58.exists() and G.EMPREINTE_PROJECTION_V58:
+            for path, frozen in ((G.PROJECTION_V58, G.EMPREINTE_PROJECTION_V58),
+                                 (G.PROJECTION_FORMATIONS_V58, G.EMPREINTE_PROJECTION_FORMATIONS_V58)):
                 if hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
                     bad.append(f"digest {path.name}")
             f56, o56 = json.loads(G.PROJECTION_V56.read_text()), json.loads(G.PROJECTION_FORMATIONS_V56.read_text())
-            f57, o57 = json.loads(G.PROJECTION_V57.read_text()), json.loads(G.PROJECTION_FORMATIONS_V57.read_text())
+            f57, o57 = json.loads(G.PROJECTION_V58.read_text()), json.loads(G.PROJECTION_FORMATIONS_V58.read_text())
             s57 = hashlib.sha256(P.DOC.read_bytes()).hexdigest()
-            if f57["preenregistrement"] != s57 or o57["preenregistrement"] != s57 or f57["version"] != "rm57":
-                bad.append("v57 digest or version inside")
+            if f57["preenregistrement"] != s57 or o57["preenregistrement"] != s57 or f57["version"] != "rm58":
+                bad.append("v58 digest or version inside")
             emp57 = {k for k, r in o57["formations"].items() if r.get("emprunt")}
             ss56 = {k for k, r in o56["formations"].items() if r["G_sort"] is None and not r["lie"]
                     and r["type"] != "master"}
@@ -1209,6 +1213,7 @@ MUTANTS = {
     "v55: family E2 may move": ('V55_CHAMPS_MOBILES = (("formations", "par_type"),', 'V55_CHAMPS_MOBILES = (("formations", "par_type"), ("familles", "*", "E2"),'),
     "v57: a BTS MHR of another UAI": ("if u == uai and (fo, fl) == V57_BTS_MHR", "if (fo, fl) == V57_BTS_MHR"),
     "v57: an unlinked arrival read": ('bad = [k for k in e["vers"] if k not in relie]', 'bad = []'),
+    "v58: an arrival needs its own exit again": ('if f.get("pi")}             # v58 2', 'if f.get("pi") and f.get("tau") is not None}  # v58 2'),
     "v57: a fourth group read": ('raise Refus(f"version 57 : formation sans sortie hors des trois groupes', 'continue\n            raise Refus(f"version 57 : formation sans sortie hors des trois groupes'),
     "v57: CUPGE arrivals not checked": ("if tuple(vers) != V57_CUPGE_ARRIVEES:", "if False:"),
     "v57: borrowed V is the first arrival": ("out[:, j] = cols.mean(1)", "out[:, j] = cols[:, 0]"),

@@ -459,7 +459,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "les liens repris par le propriétaire (règle de niveau, formations sans double compte), et la projection refaite une fois"),
                      ("57", "17 décembre 2026", "docs/robustesse/preenregistrement-v57.md",
                       "3daae2eab7a91163414186c96a3b63d1158f7fa57117c80f3568087607257bcb",
-                      "la perspective empruntée des 60 formations sans sortie (formation ou famille d'arrivée), et deux règles d'emprunt du site"))
+                      "la perspective empruntée des 60 formations sans sortie (formation ou famille d'arrivée), et deux règles d'emprunt du site"),
+                     ("58", "17 décembre 2026", "docs/robustesse/preenregistrement-v58.md",
+                      "842d1e4c170987ca7047e370942f8279c48ae15db8f3e8b7867e33a005f4431e",
+                      "une formation d'arrivée reliée sans sortants à elle (la licence 35543 du CUPGE de Vannes)"))
 
 
 def _ordered(d: dict | None) -> list:
@@ -1799,7 +1802,7 @@ def projection_html(pj: dict | None = None, empreintes: tuple | None = None) -> 
     if not pj:
         return ""
     vn = int(str(pj.get("version") or "rm0")[2:] or 0)
-    v55, v56, v57 = vn >= 55, vn >= 56, vn >= 57
+    v55, v56, v57 = vn >= 55, vn >= 56, vn >= 58
     fams, fo, ctrl = pj["familles"], pj["formations"], pj["controles"]
     li = pj.get("liens_v54")
     noms = {c: v["famille"] for c, v in RBA.familles().items()}
@@ -1849,7 +1852,7 @@ lien. {nb(l6["nouvelles"])} formations en reçoivent un ; les formations déjà 
     e7 = pj.get("emprunts_v57") if v57 else None
     if e7:
         r7 = e7.get("par_regle") or {}
-        out += f"""<p>Le pré-enregistrement 57 donne une perspective à ces {nb(e7["formations"])} formations sans sortants. C'est
+        out += f"""<p>Les pré-enregistrements 57 et 58 donnent une perspective à ces {nb(e7["formations"])} formations sans sortants. C'est
 celle de la formation où vont leurs élèves : on la dit « empruntée », avec une confiance faible.</p>
 <ul><li>{nb(r7.get("mise_a_niveau_bts_mhr", 0))} mises à niveau en hôtellerie-restauration prennent celle du BTS
 « Management en hôtellerie restauration » du même établissement.</li>
