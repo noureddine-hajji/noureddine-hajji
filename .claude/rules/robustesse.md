@@ -559,4 +559,7 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   key absent or already linked), « Non » without code = « sans sortie » (τ None); new links draw on key + `V56_FLUX` 56. The
   rerun `scripts/projection_v56_calcul.py` may move only `ecarts_v56`'s list; v55 stays published, the page shows v56
   (`affichee`). Measured: 672 linked, 60 without exit, 1 without family, 22,223 of 24,312 linked. Red teams LI7-LI9, PJ12.
+  v57/v58 (owner 2026-12-17): the 60 « sans sortie » BORROW an outlook (`emprunts_v57`: MAN → BTS MHR of the same UAI, CUPGE 36350 →
+  35541/35543/36346, PPPE 36321/45906 → W0Z), still without exit (no double count); an arrival must be LINKED (v58), not have its own
+  exit. Only the 60 rows and « sans lien » counts may move (`ecarts_v57`). Red team PJ13.
 

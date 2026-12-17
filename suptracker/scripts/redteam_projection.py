@@ -142,7 +142,7 @@ def hand_G(f, C: dict):
 
 # ------------------------------------------------------------------------------------------------- checks
 
-@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v56 digests registered, the module follows v56")
+@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v58 digests registered, the module follows v58")
 def pj1(c):
     P = c.P
     from suptracker import methode_robustesse as M
@@ -166,12 +166,23 @@ def pj1(c):
     v55p = P.DOC.parent / "preenregistrement-v55.md"
     if reg.get("55") != hashlib.sha256(v55p.read_bytes()).hexdigest() or "`par_type`" not in v55p.read_text(encoding="utf-8"):
         bad.append("v55 digest or its named field")
-    if P.DOC.name != "preenregistrement-v56.md" or reg.get("56") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+    v56p = P.DOC.parent / "preenregistrement-v56.md"
+    if reg.get("56") != hashlib.sha256(v56p.read_bytes()).hexdigest():
         bad.append("v56 digest")
-    v56 = P.DOC.read_text(encoding="utf-8")
+    v56 = v56p.read_text(encoding="utf-8")
     from suptracker import robustesse_liens as LI
-    if P.VERSION != "rm56" or LI.EMPREINTE_REPRISES not in v56 or "suivie de 56" not in v56 or P.V56_FLUX != 56:
-        bad.append("v56 version, the reprises digest or its stream")
+    if LI.EMPREINTE_REPRISES not in v56 or "suivie de 56" not in v56 or P.V56_FLUX != 56:
+        bad.append("v56 reprises digest or its stream")
+    v57p = P.DOC.parent / "preenregistrement-v57.md"
+    if reg.get("57") != hashlib.sha256(v57p.read_bytes()).hexdigest():
+        bad.append("v57 digest")
+    v57 = v57p.read_text(encoding="utf-8")
+    if P.DOC.name != "preenregistrement-v58.md" or reg.get("58") != hashlib.sha256(P.DOC.read_bytes()).hexdigest() \
+            or "35543" not in P.DOC.read_text(encoding="utf-8"):
+        bad.append("v58 digest")
+    if (P.VERSION != "rm58" or P.V57_CONFIANCE != "faible" or "faible" not in v57
+            or any(k not in v57 for k in (*P.V57_CUPGE_ARRIVEES, P.V57_CUPGE, *P.V57_PPPE, "K2106"))):
+        bad.append("v57 version, confidence or its named formations")
     v52 = v52p.read_text(encoding="utf-8")
     for champ in ("stock_2035_median", "variation_tension_2035_mediane", "niveau_tension", "variation_tension"):
         if f"`{champ}`" not in v52:
@@ -892,6 +903,175 @@ def pj12(c):
     return not bad, f"{bad}" if bad else "v56 sections 2-6 on crafted rows; earlier draws identical; key (5, b, q, 56)"
 
 
+def _con_v57(rows):
+    import duckdb
+    con = duckdb.connect(":memory:")
+    con.execute("CREATE SCHEMA core")
+    con.execute("CREATE TABLE core.formation_year (session INTEGER, cod_aff_form INTEGER, cod_uai VARCHAR, "
+                "form_lib_voe_acc VARCHAR, fil_lib_voe_acc VARCHAR)")
+    con.executemany("INSERT INTO core.formation_year VALUES (?, ?, ?, ?, ?)", rows)
+    return con
+
+
+V57_ROWS = [(2025, 10, "U1", "Mise à niveau", "Hôtellerie restauration"),
+            (2025, 11, "U1", "BTS - Services", "Management en hôtellerie restauration"),
+            (2025, 12, "U2", "BTS - Services", "Management en hôtellerie restauration"),
+            (2025, 13, "U1", "BTS - Services", "Tourisme"),
+            (2025, 36350, "V", "CUPGE", "Parcours Informatique / Mathématiques"),
+            (2025, 35541, "V", "Licence", "Informatique"), (2025, 35543, "V", "Licence", "Informatique"),
+            (2025, 36346, "V", "CMI", "Mathématiques"), (2025, 39999, "V", "Licence", "Droit"),
+            (2025, 36321, "S", "Licence", "Sciences et société"),
+            (2024, 14, "U1", "BTS - Services", "Management en hôtellerie restauration")]
+
+
+def _f57():
+    lien = {"pi": {"A": 1.0}, "tau": 2}
+    F = [{"cle": "10", "pi": {}, "tau": None, "retype56": True}, {"cle": "11", **lien}, {"cle": "12", **lien},
+         {"cle": "13", **lien}, {"cle": "36350", "pi": {}, "tau": None, "retype56": True},
+         {"cle": "35541", **lien}, {"cle": "35543", **lien}, {"cle": "36346", **lien}, {"cle": "39999", **lien},
+         {"cle": "36321", "pi": {}, "tau": None, "retype56": True}, {"cle": "14", **lien}]
+    return F
+
+
+@check("PJ13 v57: the 60 borrowers' arrivals (same UAI BTS, the CUPGE's licences, W0Z), the borrowed V, refusals, the allowed differences")
+def pj13(c):
+    P = c.P
+    bad = []
+    codes = ["A", "W0Z", "B"]
+    con = _con_v57(V57_ROWS)
+    emp, cpt = P.emprunts_v57(con, _f57(), codes, 2025)
+    exp = {"10": {"vers": ["11"], "regle": "mise_a_niveau_bts_mhr", "confiance": "faible"},
+           "36350": {"vers": ["35541", "35543", "36346"], "regle": "cupge_licence", "confiance": "faible"},
+           "36321": {"famille": "W0Z", "regle": "pppe_professeur_ecoles", "confiance": "faible"}}
+    if emp != exp:
+        bad.append(f"arrivals {emp}")
+    if cpt != {"formations": 3, "arrivees": 4,
+               "par_regle": {"cupge_licence": 1, "mise_a_niveau_bts_mhr": 1, "pppe_professeur_ecoles": 1}}:
+        bad.append(f"counts {cpt}")
+    def refuse(F, rows=V57_ROWS, cds=codes):
+        try:
+            P.emprunts_v57(_con_v57(rows), F, cds, 2025)
+            return False
+        except P.Refus:
+            return True
+    F = _f57()
+    F[5]["tau"] = None                                          # v58 2: a linked licence without exit of its own stays an arrival
+    if refuse(F) or P.emprunts_v57(_con_v57(V57_ROWS), F, codes, 2025)[0] != exp:
+        bad.append("a linked arrival without exit of its own refused (v58)")
+    F = _f57()
+    F[1]["pi"] = {}
+    if not refuse(F):
+        bad.append("an unlinked arrival accepted")
+    F = _f57()
+    F[3]["retype56"] = True                                     # a sans-sortie formation outside the three groups
+    if not refuse(F):
+        bad.append("a fourth group accepted")
+    if not refuse(_f57(), cds=["A", "B"]):
+        bad.append("W0Z absent accepted")
+    if not refuse(_f57(), rows=[r for r in V57_ROWS if r[1] != 36346]):
+        bad.append("the CUPGE's arrivals changed and accepted")
+    if not refuse(_f57(), rows=[r for r in V57_ROWS if r[1] != 11]):
+        bad.append("a mise à niveau without BTS accepted")
+    # the borrowed V: mean of the arrivals' columns, or the family's Σ Δln L; a missing arrival V stops
+    cles = [f["cle"] for f in _f57()]
+    nd = 5
+    rng = np.random.default_rng(4)
+    V = rng.normal(0, 0.1, (nd, len(cles))).astype(np.float32)
+    V[:, cles.index("10")] = np.nan
+    S = rng.normal(0, 0.1, (nd, len(codes)))
+    B = P.emprunte(V, cles, S, codes, exp)
+    ix = {k: cles.index(k) for k in cles}
+    want = np.stack([V[:, ix["11"]],                                     # sorted keys: "10", "36321", "36350"
+                     S[:, codes.index("W0Z")],
+                     (V[:, ix["35541"]].astype(float) + V[:, ix["35543"]] + V[:, ix["36346"]]) / 3], axis=1)
+    if B.shape != (nd, 3) or not np.allclose(B, want, atol=1e-6):
+        bad.append("borrowed V")
+    V2 = V.copy()
+    V2[2, ix["35543"]] = np.nan
+    try:
+        P.emprunte(V2, cles, S, codes, exp)
+        bad.append("a missing arrival V read")
+    except P.Refus:
+        pass
+    pt = P.resume_par_type(["MAN", "MAN", "BTS"], ["10", "15", "11"], [False, False, True], exp)
+    if pt != {"MAN": {"n": 2, "sans_lien": 1}, "BTS": {"n": 1, "sans_lien": 0}}:
+        bad.append(f"per type {pt}")
+    # the allowed differences against v56
+    old_f = {"familles": {"A": {"E2": 0.1}}, "version": "rm56", "precisions": ["a"],
+             "formations": {"reliees": 5, "par_type": {"BTS": {"n": 3, "sans_lien": 2}}}, "sobol": {"dependantes": 3}}
+    new_f = {"familles": {"A": {"E2": 0.1}}, "version": "rm57", "precisions": ["a", "b"],
+             "formations": {"reliees": 5, "par_type": {"BTS": {"n": 3, "sans_lien": 1}}}, "sobol": {"dependantes": 3},
+             "emprunts_v57": {"formations": 1}}
+    if P.ecarts_v57(old_f, new_f, {"10"}):
+        bad.append(f"an allowed family-file field flagged: {P.ecarts_v57(old_f, new_f, {'10'})}")
+    for path in (("familles", "A", "E2"), ("formations", "reliees"), ("sobol", "dependantes"),
+                 ("formations", "par_type", "BTS", "n")):
+        n2 = json.loads(json.dumps(new_f))
+        d = n2
+        for k in path[:-1]:
+            d = d[k]
+        d[path[-1]] = 99
+        if not P.ecarts_v57(old_f, n2, {"10"}):
+            bad.append(f"{'.'.join(path)} allowed to move")
+    row = {"type": "Mise à niveau", "lie": False, "G_sort": None}
+    a_rows = {"formations": {"10": dict(row), "11": {"type": "BTS", "lie": True, "E2": 0.2, "G_sort": [1]}}, "version": "rm56"}
+    n_rows = {"formations": {"10": {**row, "lie": True, "E2": 0.3, "variation_metiers": [0, 1, 2, 3, 4],
+                                    "trois_groupes": ["structure"], "dependante": False,
+                                    "emprunt": {"vers": ["11"], "regle": "mise_a_niveau_bts_mhr", "confiance": "faible"}},
+                             "11": {"type": "BTS", "lie": True, "E2": 0.2, "G_sort": [1]}}, "version": "rm57"}
+    if P.ecarts_v57(a_rows, n_rows, {"10"}, formations=True):
+        bad.append("a borrower's own row flagged")
+    if not P.ecarts_v57(a_rows, n_rows, set(), formations=True):
+        bad.append("a borrower's row moved outside the list")
+    for champ, val in (("G_sort", [1]), ("type", "X")):
+        n2 = json.loads(json.dumps(n_rows))
+        n2["formations"]["10"][champ] = val
+        if not P.ecarts_v57(a_rows, n2, {"10"}, formations=True):
+            bad.append(f"a borrower's {champ} allowed to move")
+    n2 = json.loads(json.dumps(n_rows))
+    n2["formations"]["11"]["E2"] = 0.4
+    if not P.ecarts_v57(a_rows, n2, {"10"}, formations=True):
+        bad.append("an arrival's row allowed to move")
+    if c.real:
+        from suptracker import robustesse_projection_gel as G
+        if G.PROJECTION_V58.exists() and G.EMPREINTE_PROJECTION_V58:
+            for path, frozen in ((G.PROJECTION_V58, G.EMPREINTE_PROJECTION_V58),
+                                 (G.PROJECTION_FORMATIONS_V58, G.EMPREINTE_PROJECTION_FORMATIONS_V58)):
+                if hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
+                    bad.append(f"digest {path.name}")
+            f56, o56 = json.loads(G.PROJECTION_V56.read_text()), json.loads(G.PROJECTION_FORMATIONS_V56.read_text())
+            f57, o57 = json.loads(G.PROJECTION_V58.read_text()), json.loads(G.PROJECTION_FORMATIONS_V58.read_text())
+            s57 = hashlib.sha256(P.DOC.read_bytes()).hexdigest()
+            if f57["preenregistrement"] != s57 or o57["preenregistrement"] != s57 or f57["version"] != "rm58":
+                bad.append("v58 digest or version inside")
+            emp57 = {k for k, r in o57["formations"].items() if r.get("emprunt")}
+            ss56 = {k for k, r in o56["formations"].items() if r["G_sort"] is None and not r["lie"]
+                    and r["type"] != "master"}
+            if len(emp57) != 60 or f57["emprunts_v57"]["formations"] != 60:
+                bad.append(f"{len(emp57)} borrowers")
+            ec = P.ecarts_v57(f56, f57, emp57) + P.ecarts_v57(o56, o57, emp57, formations=True)
+            if ec:
+                bad.append(f"v57 moved outside its list: {ec[:3]}")
+            for k in emp57:
+                r = o57["formations"][k]
+                if not r["lie"] or r["G_sort"] is not None or r["emprunt"]["confiance"] != "faible" \
+                        or r["variation_metiers"] != sorted(r["variation_metiers"]) or not 0 <= r["E2"] <= 1:
+                    bad.append(f"borrower {k}")
+                    break
+                if "vers" in r["emprunt"] and r["emprunt"]["regle"] == "mise_a_niveau_bts_mhr" and len(r["emprunt"]["vers"]) == 1:
+                    a = o57["formations"][r["emprunt"]["vers"][0]]
+                    if a["variation_metiers"][2] is None or abs(a["variation_metiers"][2] - r["variation_metiers"][2]) > 1e-4:
+                        bad.append(f"borrower {k} is not its BTS's median")
+                        break
+            pt56, pt57 = f56["formations"]["par_type"], f57["formations"]["par_type"]
+            if sum(v["sans_lien"] for v in pt56.values()) - sum(v["sans_lien"] for v in pt57.values()) != 60:
+                bad.append("par_type sans_lien did not drop by 60")
+            if f57["formations"]["reliees"] != f56["formations"]["reliees"]:
+                bad.append("the own-linked count moved")
+    return not bad, f"{bad[:6]}" if bad else "v57 sections 2-4 on crafted rows; refusals; allowed differences" + (
+        " ; real files read" if c.real else "")
+
+
 # ------------------------------------------------------------------------------------------------- mutants
 
 @check("PJ10 v54: links only where π was empty, DN MADE and « sans sortie » types, new links on their own stream, the allowed differences")
@@ -1031,6 +1211,17 @@ MUTANTS = {
     "v55: the filière written again": ('"type_nom": [f["type"] for f in F]}', '"type_nom": [_type(f) for f in F]}'),
     "v55: a row's E2 may move": ('("formations", "*", "type"))', '("formations", "*", "type"), ("formations", "*", "E2"))'),
     "v55: family E2 may move": ('V55_CHAMPS_MOBILES = (("formations", "par_type"),', 'V55_CHAMPS_MOBILES = (("formations", "par_type"), ("familles", "*", "E2"),'),
+    "v57: a BTS MHR of another UAI": ("if u == uai and (fo, fl) == V57_BTS_MHR", "if (fo, fl) == V57_BTS_MHR"),
+    "v57: an unlinked arrival read": ('bad = [k for k in e["vers"] if k not in relie]', 'bad = []'),
+    "v58: an arrival needs its own exit again": ('if f.get("pi")}             # v58 2', 'if f.get("pi") and f.get("tau") is not None}  # v58 2'),
+    "v57: a fourth group read": ('raise Refus(f"version 57 : formation sans sortie hors des trois groupes', 'continue\n            raise Refus(f"version 57 : formation sans sortie hors des trois groupes'),
+    "v57: CUPGE arrivals not checked": ("if tuple(vers) != V57_CUPGE_ARRIVEES:", "if False:"),
+    "v57: borrowed V is the first arrival": ("out[:, j] = cols.mean(1)", "out[:, j] = cols[:, 0]"),
+    "v57: missing arrival V read": ("            if not np.isfinite(cols).all():\n", "            if False:\n"),
+    "v57: borrowers counted without link": ('d["sans_lien"] += int(not ok and str(c) not in emp)', 'd["sans_lien"] += int(not ok)'),
+    "v57: an arrival row may move": ("libres = V57_LIGNE_EMPRUNT if k in emprunteuses else ()", "libres = V57_LIGNE_EMPRUNT"),
+    "v57: borrower's G_sort free": ('V57_LIGNE_EMPRUNT = ("lie",', 'V57_LIGNE_EMPRUNT = ("G_sort", "lie",'),
+    "v57: confidence moyenne": ('V57_CONFIANCE = "faible"', 'V57_CONFIANCE = "moyenne"'),
     "v52: a moving field outside the list": ('("familles", "*", "stock"), ', '("familles", "*", "stock"), ("familles", "*", "E2"), '),
 }
 

@@ -544,6 +544,10 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   (masked), replaced at each reading. NOT built or shown yet: the build and the card come once the 2027 fiches show every form
   (then the file enters the warehouse fingerprint). Red team GR13 (grilles: BeautifulSoup re-reading of every saved fiche,
   hostile lines, harvest write and replace, 11 mutants).
+  Reader version 7 (2026-12-17, the 2027 fiches): the label image's name carries a content hash (« DL_01.<hex>.svg »); the rates
+  print the words first (« Taux minimum de lycéens boursiers fixé pour cette formation en 2026 : 36% »: `_TAUX_LINE_2027`,
+  `_TAUX_TEXT_2027`, one `_rate` helper for both layouts); a fiche printing no campaign line is dated from the previous
+  session's report (`SESSION_RAPPORT` + 1). Red team GR14 (saved 2027 fiches: stored labels read back, campaign re-derived).
 - **Handicap, ambassador, immersions (sprint 4, owner 2026-11-21).** Fiche reader version 4 reads the « Contacter » tab
   (`fiche_parse.contact`, `data/fiches/contact.csv`, in both fingerprints).
   - `handicap.py`: the disability callout verbatim, whether a referent's contact is printed (oui / néant = non / no line = unknown,

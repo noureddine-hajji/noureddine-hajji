@@ -35,7 +35,10 @@ SESSION = re.compile(r"analysent les candidatures en [^.]*?(20\d\d)")
 # sprint 3 (2026-11-21): 7,735 fiches read « ok » (apprenticeship offers SIES does not publish) print no « analysent les
 # candidatures » line: the campaign is then read on the capacity line the fiche prints for it (« 359 places en 2026 »)
 SESSION_ALT = re.compile(r"\b\d[\d\s]*\s+places?\s+en\s+(20\d\d)\b")
-VERSION = 6          # 2 (2026-11-14): one-field grids without "Au total", the "Candidater" notice, error pages are not fiches
+# the 2027 fiches of some licences print neither (17 Dec 2026): the previous campaign's public report is linked, « le rapport
+# public d'analyse des candidatures de la session 2026 »: the fiche is the NEXT campaign's (checked on 21 fiches printing both)
+SESSION_RAPPORT = re.compile(r"rapport public d.analyse des candidatures de la session (20\d\d)")
+VERSION = 7          # 2 (2026-11-14): one-field grids without "Au total", the "Candidater" notice, error pages are not fiches
 #                      3 (2026-11-15): the identity badges (State label, establishment, grants) and the tuition fees
 #                      4 (2026-11-21, sprints 3-4): the « Contacter » tab (disability support, student ambassador, the
 #                        establishment's « Informations supplémentaires ») and the campaign read from the capacity line
@@ -44,6 +47,9 @@ VERSION = 6          # 2 (2026-11-14): one-field grids without "Au total", the "
 #                      6 (2026-12-15, owner « prépare le lecteur des fiches 2027 »): the rates the fiche prints in its
 #                        « égalité d'accès » callout (« 14% de boursiers au minimum en 2026 », « 50% de candidats non résidents
 #                        dans l'académie au maximum en 2026 »), every line kept, an unknown wording verbatim
+#                      7 (2026-12-17, the 2027 fiches): the State label's image carries a content hash (« DL_01.01bd70….svg »),
+#                        the rates print the words first (« Taux minimum de lycéens boursiers fixé pour cette formation en
+#                        2026 : 36% »), and some licences' campaign is read from the previous session's public report
 
 
 def text(fragment: str) -> str:
@@ -117,7 +123,8 @@ def badges(page: str) -> dict:
             out["bourses"] = True
         elif re.fullmatch(r"Formation n.ouvrant pas droit aux bourses", x):
             out["bourses"] = False
-    for code, lab in re.findall(r'labellisation/([A-Za-z0-9_]+)\.svg".*?<span[^>]*\bfr-badge\b[^>]*>(.*?)</span>', b, re.S):
+    # the 2027 fiches (17 Dec 2026) name the image with a content hash: « labellisation/DL_01.01bd70….svg »
+    for code, lab in re.findall(r'labellisation/([A-Za-z0-9_]+)(?:\.[0-9a-f]{8,})?\.svg".*?<span[^>]*\bfr-badge\b[^>]*>(.*?)</span>', b, re.S):
         out["labels"].append({"code": code, "texte": text(lab)})
     return out
 
@@ -131,6 +138,22 @@ _TAUX_LINE = re.compile(r'<p class="fr-text--bold[^"]*">\s*<span class="fr-text-
 _TAUX = re.compile(r"(\d{1,3}(?:[,.]\d{1,2})?)\s*%")
 # « 60% de bacheliers professionnels en 2026 » (a BTS fiche, 2026-12-15) names no direction: kept with `sens` None
 _TAUX_TEXT = re.compile(r"(?:de |d['’])(.+?)(?:\s+au (minimum|maximum))?\s+en (20\d\d)")
+# the 2027 fiches (17 Dec 2026) print the words FIRST and the rate after a colon: « Taux minimum de lycéens boursiers fixé pour
+# cette formation en 2026 : <span class="fr-text--xl">36%</span> », « Taux minimum de bacheliers technologiques pour cette formation
+# de BUT en 2026 », « Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026 »
+_TAUX_LINE_2027 = re.compile(r'<p class="fr-text--bold[^"]*">\s*([^<]*?)\s*:\s*<span class="fr-text--xl">\s*([^<]*?)\s*</span>\s*</p>', re.S)
+_TAUX_TEXT_2027 = re.compile(r"Taux (minimum|maximum) (?:de |d['’])(.+?)(?: fixé)?(?: pour cette formation(?: de [^ ]+)?| de la formation)? en (20\d\d)")
+
+
+def _rate(raw: str) -> float | None:
+    """A printed rate: a percentage between 0 and 100 (« 12,5 % » reads 12.5), else not a rate."""
+    r = _TAUX.fullmatch(text(raw))
+    if not r:
+        return None
+    taux = float(r.group(1).replace(",", "."))
+    if not 0 <= taux <= 100:
+        return None
+    return taux
 
 
 def quotas(page: str) -> list[dict]:
@@ -144,12 +167,20 @@ def quotas(page: str) -> list[dict]:
         return []
     zone = m.group(1)
     out = []
-    for raw_rate, raw_rest in _TAUX_LINE.findall(zone):
-        r = _TAUX.fullmatch(text(raw_rate))
-        if not r:
-            continue
-        taux = float(r.group(1).replace(",", "."))
-        if not 0 <= taux <= 100:
+    lines = _TAUX_LINE.findall(zone)
+    if not lines:      # the 2027 layout: the words, a colon, then the rate
+        for raw_words, raw_rate in _TAUX_LINE_2027.findall(zone):
+            taux = _rate(raw_rate)
+            if taux is None:
+                continue
+            words = text(raw_words)
+            t = _TAUX_TEXT_2027.fullmatch(words)
+            out.append({"rang": len(out) + 1, "taux": taux, "texte": words, "qui": t.group(2) if t else None,
+                        "sens": t.group(1) if t else None, "annee": int(t.group(3)) if t else None})
+        return out
+    for raw_rate, raw_rest in lines:
+        taux = _rate(raw_rate)
+        if taux is None:
             continue
         rest = text(raw_rest)
         t = _TAUX_TEXT.fullmatch(rest)
@@ -236,7 +267,11 @@ def parse(page: str) -> dict:
         out["reason"] = "pas une fiche"          # "Oups..." or "Mise à jour de données": an error page, read again later
         return out
     s = SESSION.search(text(page)) or SESSION_ALT.search(text(page))
-    out["session"] = int(s.group(1)) if s else None
+    if s:
+        out["session"] = int(s.group(1))
+    else:
+        s = SESSION_RAPPORT.search(text(page))
+        out["session"] = int(s.group(1)) + 1 if s else None
     out["badges"] = badges(page)          # read on every fiche, grid or not (version 3)
     out["frais"] = frais(page)
     out["contact"] = contact(page)        # version 4: read on every fiche, grid or not

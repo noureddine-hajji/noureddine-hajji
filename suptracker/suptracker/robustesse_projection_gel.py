@@ -34,6 +34,11 @@ PROJECTION_V56 = ROOT / "docs" / "robustesse" / "demande-offre-projection-v56.js
 PROJECTION_FORMATIONS_V56 = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations-v56.json"
 EMPREINTE_PROJECTION_V56: str | None = "655b01a16ff5dd685053932a99a4b29e63f15165d63abdade44124de94119a6a"
 EMPREINTE_PROJECTION_FORMATIONS_V56: str | None = "d66a23ec11f8cdad5c399ee4e264d965568e5cccea5baf98111ded42df0cecb4"
+# v57 4 / v58 3: the v56 run redone once with the borrowed outlook of the 60 formations without exit; v56 stays published
+PROJECTION_V58 = ROOT / "docs" / "robustesse" / "demande-offre-projection-v58.json"
+PROJECTION_FORMATIONS_V58 = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations-v58.json"
+EMPREINTE_PROJECTION_V58: str | None = "ab90749669c7b8eac00d92536d0befe0a252f5b77ddce7db711316f5a0bde99b"
+EMPREINTE_PROJECTION_FORMATIONS_V58: str | None = "a09e2841ddc5428b06446e4f9bed794d9f068256902ba3d3027319f9135d5c2a"
 
 
 def stored(path: Path | None = None) -> dict | None:
@@ -80,9 +85,21 @@ def stored_v56(path: Path | None = None) -> dict | None:
     return json.loads(body)
 
 
+def stored_v58(path: Path | None = None) -> dict | None:
+    """v57 4 / v58 3: the borrowed outlooks' families file; None when absent or before its digest is frozen."""
+    p = path or PROJECTION_V58
+    if not p.exists() or EMPREINTE_PROJECTION_V58 is None:
+        return None
+    body = p.read_bytes()
+    if hashlib.sha256(body).hexdigest() != EMPREINTE_PROJECTION_V58:
+        raise ValueError("projection 2035 (version 58) : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
+
+
 def affichee() -> tuple[dict | None, str | None, str | None]:
-    """The projection the method page shows (v56, else v55, v54, v53) with ITS two digests (v55 2, Codex)."""
-    for lire, fam, form in ((stored_v56, EMPREINTE_PROJECTION_V56, EMPREINTE_PROJECTION_FORMATIONS_V56),
+    """The projection the method page shows (v58, else v56, v55, v54, v53) with ITS two digests (v55 2, Codex)."""
+    for lire, fam, form in ((stored_v58, EMPREINTE_PROJECTION_V58, EMPREINTE_PROJECTION_FORMATIONS_V58),
+                            (stored_v56, EMPREINTE_PROJECTION_V56, EMPREINTE_PROJECTION_FORMATIONS_V56),
                             (stored_v55, EMPREINTE_PROJECTION_V55, EMPREINTE_PROJECTION_FORMATIONS_V55),
                             (stored_v54, EMPREINTE_PROJECTION_V54, EMPREINTE_PROJECTION_FORMATIONS_V54),
                             (stored, EMPREINTE_PROJECTION, EMPREINTE_PROJECTION_FORMATIONS)):
