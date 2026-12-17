@@ -1560,7 +1560,16 @@ def rt_fold(x):
     return re.sub(r"[^a-z0-9]+", " ", __import__("unicodedata").normalize("NFKD", x or "").encode("ascii", "ignore").decode().lower()).strip()
 
 
-def oracle_neighbours(sies, rows):
+RT_CUPGE = (("BCPST", ("vie", "agro", "veto")), ("MP2I", ("informatique",)), ("PCSI", ("chimie",)),
+            ("PTSI", ("sciences pour l ingenieur",)))       # pre-registration 59, section 2, as the red team reads it
+
+
+def rt_cupge(*texts):
+    t = " " + re.sub(r"[^a-z]+", " ", " ".join(rt_fold(x) for x in texts if x)) + " "
+    return next((cp for cp, mots in RT_CUPGE if any(f" {m} " in t for m in mots)), "MPSI")
+
+
+def oracle_neighbours(sies, rows, titles=None):
     """The red team's own reading of the owner rules (CMI -> licence of the same mention and UAI; mise à niveau
     hôtellerie-restauration -> every BTS MHR, confidence x 0.8; owner 2026-12-09: an engineering school's bachelor -> every
     engineering cycle of the same UAI, confidence kept and read « réduite »), every neighbour scored and identical."""
@@ -1577,12 +1586,15 @@ def oracle_neighbours(sies, rows):
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "BTS" and rt_fold(fl) == "management en hotellerie restauration"]
         elif bach(fili, fil):
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "Ecole d'Ingénieur" and u and u == uai and not bach(fi, fl)]
+        elif re.sub(r"[^a-z]+", " ", rt_fold(form)).startswith("cupge sciences"):
+            cp = rt_cupge(fil, (titles or {}).get(cod))
+            cands = [c for c, fi, fo, fl, u, _ in sies if fi == "CPGE" and fl == cp]
         else:
             continue
         if not cands or any(not (rows.get(c) or {}).get("score") for c in cands) or len({json.dumps(rows[c], sort_keys=True) for c in cands}) != 1:
             continue
         src = rows[sorted(cands)[0]]
-        b = bach(fili, fil)
+        b = bach(fili, fil) or re.sub(r"[^a-z]+", " ", rt_fold(form)).startswith("cupge sciences")   # confidence kept, « réduite »
         v = round(src["confiance"]["valeur"] * (1.0 if b else 0.8), 3)
         nat = src.get("score_national") if v >= 0.4 else None
         out[cod] = {"valeur": v, "score": src["score"] if v >= 0.4 else None,
@@ -1736,11 +1748,19 @@ def rf15(c: Ctx):
             session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
             sies_r = [tuple(r) for r in con.execute("""SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc), any_value(fil_lib_voe_acc),
                 any_value(cod_uai), '' FROM core.formation_year WHERE session = ? GROUP BY 1 ORDER BY 1""", [session]).fetchall()]
+            titles_r = dict(con.execute("SELECT cod_aff_form, any_value(lib_for_voe_ins) FROM core.formation_year WHERE session = ? GROUP BY 1",
+                                        [session]).fetchall())
         finally:
             con.close()
         own = {k: v for k, v in stored.items() if not v.get("voisine") and not v.get("herite") and not v.get("diplome_offre") and not v.get("certification")}
-        exp_r = oracle_neighbours(sies_r, own)
-        got_r = {k: v for k, v in stored.items() if v.get("voisine")}
+        exp_r = oracle_neighbours(sies_r, own, titles_r)
+        got_r = {k: v for k, v in stored.items() if v.get("voisine") and v["voisine"].get("regle") != "pppe_professeur_ecoles"}
+        # pre-registration 59, section 3: the preparations for teaching are read through the teacher's job, apart
+        pp = {k: v for k, v in stored.items() if (v.get("voisine") or {}).get("regle") == "pppe_professeur_ecoles"}
+        pp_exp = {k for k, t in titles_r.items() if k not in own and k not in exp_r
+                  and ("professorat" in rt_fold(t) or re.search(r"\bpppe\b", rt_fold(t)))}
+        if not pp or not set(pp) <= pp_exp or any((v.get("confiance") or {}).get("niveau") not in ("reduite", "faible") for v in pp.values()):
+            bad.append(f"real: {len(pp)} preparations for teaching borrow the teacher's job, not all named by their title or not « réduite »")
         if set(got_r) != set(exp_r):
             bad.append(f"real: {len(got_r)} borrowed vs {len(exp_r)} expected, e.g. {sorted(set(got_r) ^ set(exp_r))[:3]}")
         for k, e in exp_r.items():
@@ -1749,7 +1769,8 @@ def rf15(c: Ctx):
                     or (g.get("repere_national") or {}).get("apres_etudes") != e["apres"]:
                 bad.append(f"real {k}: confidence, score or later studies")
                 break
-        real = f"; real: {len(got_r)} formations borrow a neighbour's block ({sum(1 for v in got_r.values() if v.get('score'))} with a score)"
+        real = (f"; real: {len(got_r)} formations borrow a neighbour's block ({sum(1 for v in got_r.values() if v.get('score'))} with a score), "
+                f"{sum(1 for v in got_r.values() if v['voisine'].get('regle') == 'cupge_cpge')} CUPGE, {len(pp)} preparations for teaching")
     return not bad, f"differences {bad[:4]}{real}"
 
 
