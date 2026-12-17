@@ -2,18 +2,18 @@
  "depot": "noureddine-hajji/noureddine-hajji",
  "fichiers": {
   "rapport_textes.duckdb": {
-   "sha256": "b8db37b8d6666f55e13083bdef9278bdb358e2099ef38eb9b4430dcc744fd107",
+   "sha256": "a34c945b919620148b55a25fc13fd75e64019ab72ef5afa504e1c0cf4d3c8507",
    "taille": 47722496
   },
   "sources_brutes.duckdb": {
-   "sha256": "4d933a9cffdd3c355753d9fc6402862a7aca3306501c2fad459bbbe26776dd8f",
+   "sha256": "92c47f1e0dc00425222fd64e1f2bba2fc1dd7b6edadb1cf666ac1e106328aa9f",
    "taille": 20721664
   },
   "suptracker.duckdb": {
-   "sha256": "85911b4eccc7bbd56938ea2e25d3a0befdc810c3b5e5b019483b647c538a17e3",
-   "taille": 78131200
+   "sha256": "25adecdfd4dc27f12aa09aa0d0e85e8fcebfb8ae74f47ff756743177b1db523b",
+   "taille": 77869056
   }
  },
- "tag": "entrepot-2026-12-17-c2669c18ecf0",
+ "tag": "entrepot-2026-12-17-8e2119d0c961",
  "version": 1
 }
