@@ -37,8 +37,8 @@ EMPREINTE_PROJECTION_FORMATIONS_V56: str | None = "d66a23ec11f8cdad5c399ee4e264d
 # v57 4 / v58 3: the v56 run redone once with the borrowed outlook of the 60 formations without exit; v56 stays published
 PROJECTION_V58 = ROOT / "docs" / "robustesse" / "demande-offre-projection-v58.json"
 PROJECTION_FORMATIONS_V58 = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations-v58.json"
-EMPREINTE_PROJECTION_V58: str | None = None
-EMPREINTE_PROJECTION_FORMATIONS_V58: str | None = None
+EMPREINTE_PROJECTION_V58: str | None = "ab90749669c7b8eac00d92536d0befe0a252f5b77ddce7db711316f5a0bde99b"
+EMPREINTE_PROJECTION_FORMATIONS_V58: str | None = "a09e2841ddc5428b06446e4f9bed794d9f068256902ba3d3027319f9135d5c2a"
 
 
 def stored(path: Path | None = None) -> dict | None:
