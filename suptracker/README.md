@@ -8348,3 +8348,34 @@ moyenne / faible; STI2D 83 / 2,198 / 1,322.
 
 Red team `scripts/redteam_fiabilite.py` (FB1-FB5): the level re-derived from the row's ingredients, a « forte »
 sécurité equal to a « sécurité solide », the page twin with an average, the wiring, the wording, 15 seeded bugs.
+
+## Audit 8, eighth pass: clearer words, adults, and a faster site (owner, 16 December 2026)
+
+The eighth pass of the audit (score 82.25) gave two lots, launched by the owner with his four decisions (« Lancer J et V »).
+Red team `scripts/redteam_audit8h.py` (AH1-AH9, 25 mutants), test `tests/test_audit8h.py`.
+
+**Lot J (quality).**
+- The profile's figure says where it was read: « publié, fiche Parcoursup 2025 », « publié, rapport du jury 2025 », or the estimate's
+  label (`prSrcShort`). When no figure is published for the profile, the official rate is named as such, never « Pour votre profil ».
+- L'essentiel's zone pill carries the zone's full name and « fiabilité : … » (the 2026-12-16 rule), never « Sécurité incertaine ».
+- The one-page list prints the same range as the other pages for « Admis sous votre moyenne ».
+- The « Selon votre bac » route table names its row « tous les bacs … dont le vôtre »; the short small-cohort badge says « toutes séries ».
+- Adults: an IFSI's « Vous travaillez déjà ? » box shows without a profile, with one line leading to the help page's projet de
+  transition professionnelle; the no-profile tile names the figure for candidates after terminale.
+- The indexable page `/formation/<code>` prints the fiche's per-bac rates with their candidates, like the app.
+- The search reads a school name as words when the place it took finds nothing (« INSA Rouen », « Lycée Albert de Mun »).
+- A formation address that is not a code is « Page introuvable » at once.
+
+**Owner's decisions.** (1) « Des résultats passés, pas vos chances d'admission » is shown once per list of search cards (every card
+keeps it for a screen reader; the stylesheet hides the repeats). (2) On a phone the zone sits on the same tile as the profile's figure.
+(3) « Je me réoriente » is in « Plus ». (4) The map layer's finished answers (gzip, brotli, ETag) are stored at build under a stamp
+the warehouse itself carries (`meta.build` `corps_stamp`, `precomp.build_corps` / `stored`): a cold server sends them in 0.01 s
+instead of rebuilding the layer for 5-12 s; another stamp or none = built as before.
+
+**Lot V (speed).**
+- The dashboard's script loads on `#/stats` only; `/api/meta` is preloaded while `app.js` downloads (same request mode).
+- The number and date formatters are kept (same text); on a phone the filter counts wait for « Filtrer » to be opened.
+- Mes vœux reads its list in ONE stage 2 query (`types` + `only`) and « Compléter » reads a type once per request: the same
+  answers on 18 real lists, 40 % and 28 % faster; its three slow answers are kept in the tab's memory (never on disk).
+- The formation page asks Plan B beside its fiche (one slot, used once): the zone tile no longer waits for the fiche.
+- `/api/interets` is warmed after each production deployment.

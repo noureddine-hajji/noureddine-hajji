@@ -126,13 +126,14 @@ def u1(c: Ctx):
         bad.append(("phone bar", bar))
     if 'id="more-btn"' not in c.html or 'aria-controls="more-menu"' not in c.html:
         bad.append("no Plus button")
-    if more != COMP + ["#/accompagner", "#/info/aide"]:                 # sprint Q4: the help page
+    # owner, 2026-12-16 (audit 8 pass 8, decision 3): « Je me réoriente » in « Plus » only (a « Mon profil » page: never marked there)
+    if more != COMP + ["#/accompagner", "#/reorientation", "#/info/aide"]:                 # sprint Q4: the help page
         bad.append(("Plus menu", more))
     if comp != COMP or 'id="comp-btn"' not in c.html or 'aria-controls="comp-menu"' not in c.html:
         bad.append(("Comprendre menu", comp))
     if topnav != MAIN + COMP + ["#/accompagner", "#/info/aide"]:
         bad.append(("wide-screen menu", topnav))
-    if set(bar) | set(more) != set(topnav):
+    if set(bar) | set(more) != set(topnav) | {"#/reorientation"}:
         bad.append("a page of one menu is missing from the other")
     for label in ("Explorer", "Mon profil", "Mes vœux", "Calendrier", "Parents et professeurs"):
         if c.html.count(f">{label}<") + c.html.count(f">{label} <") + len(re.findall(rf"</svg>{label}(?:<|$)", c.html, re.M)) < 2:
@@ -679,7 +680,7 @@ MUTANTS = [
     ("js", "position never saved", 'window.addEventListener("scroll", () => {', 'window.addEventListener("scrollend-never", () => {', "u9"),
     ("html", "Mon profil dropped from the phone bar", '<a href="#/profil" data-tab="profil"><svg', '<a href="#/parcours" data-tab="profil"><svg', "u1"),
     ("html", "glossary missing from Comprendre", '        <a href="#/glossaire" data-tab="glossaire">Glossaire</a>\n      </div>', "      </div>", "u1"),
-    ("html", "adult page missing from Plus", '  <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>\n  <a href="#/info/aide"', '  <a href="#/info/aide"', "u1"),
+    ("html", "adult page missing from Plus", '  <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>\n  <a href="#/reorientation"', '  <a href="#/reorientation"', "u1"),
     ("js", "the chip's name replaces its visible text", 'el.removeAttribute("aria-label");', 'el.setAttribute("aria-label", "Votre profil, le modifier");', "u3"),
     ("js", "map unreachable from Explorer", 'carte: "#/carte", metiers', 'carte: "#/", metiers', "u1"),
     ("js", "an old search link loses its keyword", 'carteUI.pendingQ = q;\n  location.replace("#/carte");', 'location.replace("#/carte");', "u1"),

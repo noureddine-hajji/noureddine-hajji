@@ -357,7 +357,7 @@ def _page_text(js: str) -> str:
 
 
 DISPLAY_SPOTS = (
-    r"zonePillHtml\(target\.zone, weak, target\.large && !weak\)",       # audit 7 round 5: the weak reading, never large
+    r"zonePillHtml\(target\.zone, weak, target\.large && !weak(?:, fiab)?\)",       # audit 7 round 5: the weak reading, never large
     r"Formation visée\$\{[^\n]*\} : \$\{zoneBadgeOf\(d\.target\)\}",       # PR T4: every zone through zoneBadgeOf (small cohort said)
     r"zoneBadgeOf\(a\)\}\$\{zoneAxisNote\(a\)\}",                           # audit 8: Plan B through zoneBadgeOf (large, uncertain, small cohort)
     r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",

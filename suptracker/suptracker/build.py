@@ -111,8 +111,13 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
         # sprint Vitesse: the map layer and the lists' badges compressed once (brotli), beside the warehouse, keyed by digest
         # PR 16 (owner, 2026-11-27): every open day of the season for the formations of the search page, built once (beside)
         jpo.build_agenda(con, textes=rapports.textes_path(db_path))
-        precomp.build(con, rapports.textes_path(db_path), precomp.bodies(con))
+        corps = precomp.bodies(con)
+        precomp.build(con, rapports.textes_path(db_path), corps)
+        # audit 8, eighth pass (owner's decision 4): the layer's finished answers under a stamp the warehouse carries
+        stamp = precomp.new_stamp()
+        precomp.build_corps(con, rapports.textes_path(db_path), stamp, corps)
         con.execute("CREATE OR REPLACE TABLE meta.build (key VARCHAR, value VARCHAR)")
+        con.execute("INSERT INTO meta.build VALUES ('corps_stamp', ?)", [stamp])
         con.execute("INSERT INTO meta.build VALUES ('built_at', ?), ('manifest', ?), ('years', ?), ('success_source', ?), ('poursuite_sources', ?)", [
             datetime.now(timezone.utc).isoformat(timespec="seconds"),
             json.dumps(load_manifest(raw_dir), ensure_ascii=False),

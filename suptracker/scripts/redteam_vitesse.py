@@ -155,9 +155,18 @@ fs.writeFileSync(process.argv[4], JSON.stringify(C.rows));""")
 @check("VT1 the compact layer (base + details), decoded by the server and by the page's twin, = every per-diploma answer, in order")
 def vt1(c: Ctx):
     bad = []
-    with client(c.db) as (cl, _):
+    with client(c.db) as (cl, api):
         want = expected(cl)
         base, det = cl.get("/api/carte/couche").json(), cl.get("/api/carte/couche?partie=details").json()
+        # audit 8 eighth pass (owner's decision 4): the route serves the answer stored with the warehouse; the one built today
+        # must be the same bytes (a stale store, or a defect in the builder, would otherwise hide behind the store)
+        con = api._con().cursor()
+        CA._COUCHE.clear()
+        built = {p: CA.couche(con, api.ADM.mark, p) for p in ("base", "details")}
+        served = {"base": base, "details": det}
+        for p_, b_ in built.items():
+            if json.loads(b_["json"]) != served[p_]:
+                bad.append(("stored answer differs from the one built today", p_))
     py = [CA.dec(r, base["kinds"], base["strings"], top=True) for r in base["rows"]]
     pyd = {x["cod_aff_form"]: x for x in (CA.dec(r, det["kinds"], det["strings"], top=True) for r in det["rows"])}
     whole = []
@@ -405,6 +414,9 @@ const { chromium, devices } = require('playwright');
   out.keyword = Date.now() - t0;
   await p.waitForTimeout(1500);
   t0 = Date.now();
+  // audit 8 eighth pass: on a phone the filter bar is drawn when « Filtrer » is opened; the opening counts in the filter's time
+  await p.evaluate(() => { const f = document.getElementById('dd-fold'); if (f && !f.open) f.querySelector('summary').click(); });
+  await p.waitForSelector('#cfilters details.dd input[data-g]', { state: 'attached', timeout: 10000 }).catch(() => {});
   await p.evaluate(() => { const b = document.querySelectorAll('#cfilters details.dd input[data-g]'); b[b.length - 1].click(); });
   await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   out.filter = Date.now() - t0;

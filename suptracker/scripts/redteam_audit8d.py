@@ -268,7 +268,7 @@ def ad5(c: Ctx):
     ao = top(c.js, "appOfficiel")
     if "const agSum = adulte && ag ?" not in ao or "${ex}${agSum}" not in ao or "${agFold}" not in ao:
         bad.append("the age limit is not printed beside the pay")
-    if 'data-goto-card="ifsi-fpc"' not in fa or 'id="ifsi-fpc"' not in top(c.js, "ifsiFpcCard") or "if (reo && ifsiFpcCard(d.aides))" not in fa:
+    if 'data-goto-card="ifsi-fpc"' not in fa or 'id="ifsi-fpc"' not in top(c.js, "ifsiFpcCard") or 'if ((reo || !store.get("profile", null)) && ifsiFpcCard(d.aides))' not in fa:
         bad.append("the IFSI route is not named in L'essentiel")
     if "la personne qui vous accompagne" not in top(c.js, "viewUnePage"):
         bad.append("the one-page list names the professeur principal to an adult")
@@ -373,7 +373,7 @@ def mutants(c: Ctx):
     yield "AD5", "estimate leads L'essentiel", {"js": m(js, 'if (reo && d.reorientation && reoShare(d.reorientation) !== "—") {', "if (false) {")}
     yield "AD5", "age summary dropped", {"js": m(js, "${ex}${agSum}", "${ex}")}
     yield "AD5", "age sentence typed", {"aides": m(c.aides, 'age["maximum"] = _clean(L[k + 1])', 'age["maximum"] = "L\'apprenti doit être âgé au maximum de 29 ans révolus."')}
-    yield "AD5", "IFSI link gone", {"js": m(js, "if (reo && ifsiFpcCard(d.aides)) A.admission +=", "if (false) A.admission +=")}
+    yield "AD5", "IFSI link gone", {"js": m(js, 'if ((reo || !store.get("profile", null)) && ifsiFpcCard(d.aides)) A.admission +=', "if (false) A.admission +=")}
     yield "AD6", "Plan B same filière only", {"planb": c.planb.replace('c["filiere"] not in fils', 'c["filiere"] != filiere')}
     yield "AD6", "F2 dropped", {"journey": m(c.journey, 'WHEN {alias}.taux_acces_ens >= 100 THEN 100.0 ', "")}
     yield "AD6", "Robustesse caution gone", {"js": m(js, '${n ? `<span class="sum-note">${ROB_PAS_RISQUE}</span>` : ""}', "")}

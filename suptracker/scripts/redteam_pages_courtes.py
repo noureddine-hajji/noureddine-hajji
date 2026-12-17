@@ -43,7 +43,7 @@ STATIC = ROOT / "suptracker" / "static"
 # the oracle's own copy of the owner's decision (2026-12-02): which pages, in which order, behind which entry
 FIVE = ["#/comprendre", "#/selectivite", "#/observatoire", "#/specialites", "#/qualite"]
 COMP = ["#/compare", "#/chiffres", "#/glossaire"]
-MORE = COMP + ["#/accompagner", "#/info/aide"]
+MORE = COMP + ["#/accompagner", "#/reorientation", "#/info/aide"]
 FOLDED = {"robVoeuxCard": ("vx-robustesse", "Admission et avenir des métiers, côte à côte", "jamais réunis en une seule note"),
           "shareCard": ("vx-share", "Partager ou imprimer ma liste", "n'est jamais envoyé au serveur"),
           "transferCard": ("vx-transfer", "Transférer sur mon autre appareil", "Ce lien est pour vous seul")}

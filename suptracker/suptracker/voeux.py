@@ -75,8 +75,12 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
         if c in meta:          # R9: a formation with no SIES type is read under J.SANS_TYPE (its own published counts)
             by_type.setdefault(meta[c]["type_key"] or J.SANS_TYPE, []).append(c)
     rows = {}
-    for tk, cs in by_type.items():
-        for f in J.stage2(con, dkey, mention, tk, academie, serie=serie, only=cs, moyenne=moyenne, voie=voie)["formations"]:
+    # audit 8, eighth pass (speed): the whole list in ONE stage 2 query (`types` + `only`): each row is read from its own lineage
+    # under its own type, so it is the row of one query per type (red team VT2); measured 0.37 -> 0.06 s for a list of ten
+    if by_type:
+        tks = sorted(by_type, key=str)
+        for f in J.stage2(con, dkey, mention, tks[0], academie, serie=serie, only=[c for t in tks for c in by_type[t]],
+                          moyenne=moyenne, voie=voie, types=tks)["formations"]:
             rows[f["cod_aff_form"]] = f
     figs = figures(con, [c for c in cods if c in rows], {c: meta[c]["type_key"] for c in meta}, serie=serie, dkey=dkey, voie=voie)
     out = []
@@ -292,6 +296,15 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
         if v["status"] == "ok" and v.get("filiere"):
             groups.setdefault((v.get("type_key") or J.SANS_TYPE, v["filiere"]), []).append(v["cod_aff_form"])
     hidden = 0
+    # audit 8, eighth pass (speed): one filière's related types are often another's (Économie and Économie et gestion): a type
+    # read once in THIS request is reused (same arguments, same rows); nothing is kept after the answer
+    memo = {}
+
+    def stage2_of(t, only):
+        key = (t, tuple(only) if only is not None else None)
+        if key not in memo:
+            memo[key] = J.stage2(con, dkey, mention, t, academie, serie=serie, moyenne=moyenne, only=only, voie=voie)["formations"]
+        return memo[key]
     for (tk, fil), mine in groups.items():
         # R9: a formation with no SIES type is completed from the untyped formations of its own filière
         # audit 8: plus the related filières (FILIERE_ALIAS, double licences), each read in its own type
@@ -308,7 +321,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
         rows, seen = [], set()
         for t in sorted(reads, key=lambda x: (x != tk, str(x))):
             only = J.untyped_codes(con, sorted(rel)) if t == J.SANS_TYPE else None
-            for f in J.stage2(con, dkey, mention, t, academie, serie=serie, moyenne=moyenne, only=only, voie=voie)["formations"]:
+            for f in stage2_of(t, only):
                 if f["cod_aff_form"] not in seen:
                     seen.add(f["cod_aff_form"]); rows.append(f)
         by_cod = {f["cod_aff_form"]: f for f in rows}

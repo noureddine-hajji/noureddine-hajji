@@ -85,7 +85,11 @@ _LOOKUP: dict = {}
 def lookup(con, raw: bytes) -> bytes | None:
     """The brotli body stored at build for exactly these JSON bytes, else None. Memoised per digest (the bodies are built
     once per warehouse and never change)."""
-    d = digest(raw)
+    return lookup_digest(con, digest(raw))
+
+
+def lookup_digest(con, d: str) -> bytes | None:
+    """The brotli body stored at build under this digest (lookup's own table), else None."""
     if d in _LOOKUP:
         return _LOOKUP[d]
     out = None
@@ -150,3 +154,95 @@ def accepts_br(request) -> bool:
                     q = 0.0
         return q > 0
     return False
+
+
+# ---- audit 8, eighth pass (owner's decision 4, 2026-12-16: « servir la couche par l'empreinte de l'entrepôt ») ----
+# A fresh serverless process rebuilt the 4 MB map layer (5-12 s, including its round-trip check) only to find its stored brotli
+# body by digest: a CDN miss on a cold instance waited that long. The build now also stores the layer's FINISHED answers (gzip,
+# brotli, ETag) under a STAMP drawn once per build and written into the warehouse itself (meta.build `corps_stamp`). The server
+# serves them when the warehouse it opened carries the SAME stamp (the side file and the warehouse come from one build); any
+# other case (no stamp, another side file, a test warehouse) builds the layer as before. The bodies are those the server
+# would build: same JSON bytes (checked at build: gzip and brotli decompress to them), same ETag.
+CORPS = "precomp_corps"
+CORPS_NAMES = ("carte_couche_base", "carte_couche_details")
+_CORPS: dict = {}
+
+
+def new_stamp() -> str:
+    import secrets
+    return secrets.token_hex(16)
+
+
+def build_corps(con, textes: Path | None, stamp: str, bodies: dict) -> int:
+    """Store the finished answers {name: json bytes} of CORPS_NAMES under `stamp` (side file, or core.* in tests without it)."""
+    import gzip
+    rows = []
+    for name in CORPS_NAMES:
+        raw = bodies.get(name)
+        if raw is None:
+            continue
+        gz = gzip.compress(raw, 6, mtime=0)
+        if gzip.decompress(gz) != raw:
+            raise RuntimeError("precomp: gzip round trip failed")
+        d = digest(raw)
+        # the brotli body is the one build() already stored under this digest (precomp_br): never a second copy here (the
+        # Vercel function was at its 225 MB limit with it, red team tenir TP7)
+        rows.append([stamp, name, '"' + d[:20] + '"', len(raw), gz, d])
+
+    def write(c, prefix):
+        c.execute(f"CREATE OR REPLACE TABLE {prefix}{CORPS} (stamp VARCHAR, name VARCHAR, etag VARCHAR, n_json BIGINT, gz BLOB, digest VARCHAR)")
+        if rows:
+            c.executemany(f"INSERT INTO {prefix}{CORPS} VALUES (?, ?, ?, ?, ?, ?)", rows)
+
+    if textes is None or not Path(textes).exists():
+        write(con, "core.")
+    else:
+        import duckdb
+        from . import rapports as RP
+        RP._texts_con.cache_clear()
+        tc = duckdb.connect(str(textes))
+        try:
+            write(tc, "")
+            tc.execute("CHECKPOINT")
+        finally:
+            tc.close()
+    _CORPS.clear()
+    return len(rows)
+
+
+def stamp_of(con) -> str | None:
+    """The warehouse's own stamp (meta.build `corps_stamp`), else None."""
+    try:
+        if not _has(con, "meta.build"):
+            return None
+        r = con.execute("SELECT value FROM meta.build WHERE key = 'corps_stamp'").fetchone()
+        return r[0] if r and r[0] else None
+    except Exception:
+        return None
+
+
+def stored(con, name: str) -> dict | None:
+    """{"json": None, "gzip", "br", "etag"} stored by THIS warehouse's build for `name`, else None (the caller builds)."""
+    st = stamp_of(con)
+    if st is None:
+        return None
+    key = (st, name)
+    if key in _CORPS:
+        return _CORPS[key]
+    out = None
+    try:
+        if _has(con, f"core.{CORPS}"):
+            c, t = con, f"core.{CORPS}"
+        else:
+            c, t = _side(con), CORPS
+            if c is None or not _has(c, CORPS):
+                c = None
+        r = c.execute(f"SELECT etag, gz, digest FROM {t} WHERE stamp = ? AND name = ?", [st, name]).fetchone() if c is not None else None
+        if r and r[1] is not None:
+            out = {"json": None, "gzip": bytes(r[1]), "br": lookup_digest(con, r[2]) if r[2] else None, "etag": r[0]}
+    except Exception:                                      # an unreadable side file: built as before
+        out = None
+    if len(_CORPS) > 8:
+        _CORPS.clear()
+    _CORPS[key] = out
+    return out

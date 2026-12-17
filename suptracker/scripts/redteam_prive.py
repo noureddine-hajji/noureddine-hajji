@@ -242,7 +242,7 @@ def pv4(c: Ctx):
             if m.group(2) not in OWN_ROUTES:
                 continue
             before = src[max(0, m.start() - 10): m.start()]
-            if not re.search(r"\b(api|apiFetch)\($", before):
+            if not re.search(r"\b(api|apiFetch|apiKept|planbAsk)\($", before):   # apiKept and planbAsk call api() (audit 8 pass 8)
                 bad.append((name, src[max(0, m.start() - 40): m.end() + 10].replace("\n", " ")))
     card = fn_src(c.js, "jpoListeCard")
     if 'data-jpoics="${esc(q.toString())}"' not in card or "href=\"/api/jpo/liste.ics" in c.js:
@@ -371,7 +371,7 @@ def mutants():
         ("api() bypasses the transport", "js", "const r = await apiFetch(path);", "const r = await fetch(path);", {"PV3"}),
         ("the .ics back to a link", "js", '`<button type="button" class="btn-sec" data-jpoics="${esc(q.toString())}">Ajouter ces dates à mon agenda (.ics)</button>`',
          '`<a class="btnlink" href="/api/jpo/liste.ics?${q}" download>Ajouter ces dates à mon agenda (.ics)</a>`', {"PV4"}),
-        ("a list fetched by hand", "js", "L = await api(`/api/jpo/liste?", "L = await (await fetch(`/api/jpo/liste?", {"PV4"}),
+        ("a list fetched by hand", "js", "L = await apiKept(`/api/jpo/liste?", "L = await (await fetch(`/api/jpo/liste?", {"PV4"}),
         ("the privacy page silent on the body", "legal", "sont envoyées dans le corps de la demande, jamais dans son adresse",
          "sont envoyées au site", {"PV5"}),
         ("the pseudonym's inputs not said", "legal", "à partir de\nvotre adresse IP, du nom de votre navigateur et de la date du jour",

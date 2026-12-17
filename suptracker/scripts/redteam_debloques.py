@@ -146,7 +146,8 @@ def pd2(c: Ctx):
     fn = top(c.js, "loadPlanB")
     if "profil par défaut" in c.js or '"MATHS"' in fn or '"SES"' in fn or 'mention: "ab"' in fn:
         bad.append("a default profile is still read")
-    prog = PB_FAKE + fn + """
+    # audit 8 pass 8: loadPlanB asks through planbAsk (the request sent beside the fiche), which calls api()
+    prog = PB_FAKE + "let planbEarly = null;\n" + top(c.js, "planbAsk") + fn + """
 (async () => {
   await loadPlanB("1234");
   process.stdout.write(JSON.stringify({ calls, html: box.innerHTML }));
@@ -679,7 +680,7 @@ def mutants(c: Ctx):
     js, vie, seo = c.js, c.src("vie"), c.src("seo")
     yield "PD1", "bare table", dict(js=_mut(js, '<div class="scroll"><table class="stack"><tr class="stack-head"><th>Filière</th><th>Où vont les ${sl} admis</th>', '<div class="scroll"><table><tr><th>Filière</th><th>Où vont les ${sl} admis</th>'))
     yield "PD1", "a cell without its label", dict(js=_mut(js, '<td class="num" data-label="Part des ${sl} parmi les admis">', '<td class="num">'))
-    yield "PD2", "default profile back", dict(js=_mut(js, "  if (!lisible) {\n    box.innerHTML = opts.inline", "  if (false) {\n    box.innerHTML = opts.inline").replace("  const prof = p;\n", '  const prof = p || { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", academie: "" };\n', 1).replace("const pv = p && typeof p === \"object\" ? vxProfile(p) : null;", "const pv = vxProfile(p && typeof p === \"object\" ? p : { serie: \"bg\", spe1: \"MATHS\", spe2: \"SES\", mention: \"ab\" });", 1))
+    yield "PD2", "default profile back", dict(js=_mut(js, "  if (!lisible) {\n    if (opts.early) return;\n    box.innerHTML = opts.inline", "  if (false) {\n    if (opts.early) return;\n    box.innerHTML = opts.inline").replace("  const prof = p;\n", '  const prof = p || { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", academie: "" };\n', 1).replace("const pv = p && typeof p === \"object\" ? vxProfile(p) : null;", "const pv = vxProfile(p && typeof p === \"object\" ? p : { serie: \"bg\", spe1: \"MATHS\", spe2: \"SES\", mention: \"ab\" });", 1))
     yield "PD2", "a bac général without specialties read", dict(js=_mut(js, "    && (pv.serie !== \"bg\" || (typeof p.spe1 === \"string\" && typeof p.spe2 === \"string\" && !!p.spe1 && !!p.spe2 && p.spe1 !== p.spe2));", "    ;"))
     yield "PD2", "a profile without a mention read", dict(js=_mut(js, "    && (MENTION_CODES.includes(p.mention) || pv.moyenne !== null)\n", "\n"))
     yield "PD2", "the prompt without its link", dict(js=_mut(js, '<p class="toolbar"><a class="btnlink" href="#/profil">Créer mon profil</a></p></div>`;\n    return;', '</div>`;\n    return;'))

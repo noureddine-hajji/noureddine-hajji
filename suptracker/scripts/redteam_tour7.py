@@ -99,8 +99,8 @@ def ts2(c: Ctx):
     bad = []
     if "peu de données" in js:
         bad.append("« peu de données » still printed")
-    m = re.search(r'else if \(target && target\.uncertain\) el\.querySelector\("\.sum-note"\)\.textContent = "([^"]*)";', js)
-    if not m or "Pourquoi cette zone" not in m.group(1) or "incertaine" not in m.group(1):
+    m = re.search(r'else if \(target && target\.uncertain(?: && fiab)?\) el\.querySelector\("\.sum-note"\)\.textContent = [`"]([^`"]*)[`"];', js)
+    if not m or "Pourquoi cette zone" not in m.group(1) or ("incertaine" not in m.group(1) and "fiabilité" not in m.group(1)):
         bad.append(("note", m and m.group(1)))
     return not bad, f"problems {bad}"
 
@@ -223,7 +223,7 @@ def mutants(js: str):
     yield "TS1", "plus bas back", _mut(js, "souvent plus élevé, indiqué plus loin\"", "plus bas\"")
     yield "TS1", "total cheaper", _mut(js, "(le tarif de formation continue, souvent plus élevé, est indiqué plus loin)", "(formation continue : voir les frais plus bas)")
     yield "TS1", "adult total amount", _mut(js, "(indiqué plus loin, souvent plus élevé)", "(9 000 €, indiqué plus loin, souvent plus élevé)")
-    yield "TS2", "peu de données", _mut(js, "lecture incertaine : la raison est dans « Pourquoi cette zone ? »", "lecture incertaine : peu de données")
+    yield "TS2", "peu de données", _mut(js, "fiabilité ${fiab} : la raison est dans « Pourquoi cette zone ? »", "fiabilité ${fiab} : peu de données")
     yield "TS3", "accepted back", _mut(js, "élèves de votre bac y sont finalement entrés`;", "candidats de votre bac ont accepté une place`;")
     yield "TS3", "help loses accepted", _mut(js, "(les admis, qui ont accepté une place)", "(les admis)")
     yield "TS4", "no Mais", _mut(js, ' + (label !== ZONES[x.zone].label ? ` Mais la lecture est ${x.unc ? "incertaine" : "moins solide"} : voir ci-dessous.` : "")', "")

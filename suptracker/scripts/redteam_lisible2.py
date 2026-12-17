@@ -410,7 +410,7 @@ def mutants(js: str):
     yield "RL7", "total silent", dict(js=_js_mut(js, '${hasFc(fr) ? (isReo(store.get("profile", null)) ? `${FC_TOTAL_REO}.${fcQuote(fr)}` : FC_TOTAL) : ""}', ""))
     yield "RL9", "« incertain » back beside the zone", dict(js=_js_mut(js, '${esc(name)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;',
                                                                      '${esc(zz.label)}${L ? " large" : ""}</span>${uncertain ? \' <span class="badge">incertain</span>\' : ""}`;'))
-    yield "RL9", "pill ignores the uncertain name", dict(js=_js_mut(js, "${esc((uncertain && zz.unc) || zz.label.replace(", "${esc((false && zz.unc) || zz.label.replace("))
+    yield "RL9", "pill ignores the uncertain name", dict(js=_js_mut(js, "(uncertain && zz.unc) || zz.label.replace(/^Vœu /", "(false && zz.unc) || zz.label.replace(/^Vœu /"))
     yield "RL10", "job names unescaped", dict(js=_js_mut(js, ">${esc(e.nom)}</a>`).join", ">${e.nom}</a>`).join"))
     yield "RL10", "a job named twice", dict(js=_js_mut(js, "if (e && e.id && !seen.has(e.id)) seen.set(e.id, e);", "if (e && e.id) seen.set(e.id + \"#\" + seen.size, e);"))
     yield "RL10", "no example", dict(js=_js_mut(js, '${n > 1 ? `, par exemple : ${ex}', '${n > 1 ? `${""}'))

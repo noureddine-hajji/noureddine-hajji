@@ -80,7 +80,8 @@ const document = { getElementById: () => el };
 const ZONES = { securite: {}, cible: {}, ambitieux: {} };
 const zonePillHtml = (z, u, l) => JSON.stringify([z, !!u, !!l]);
 const SMALL_COHORT_TXT = "moins de 10"; const SMALL_COHORT_HELP = "aide";
-const fillPosHalf = () => {};   // option A (2026-12-13): L'essentiel's second bubble, red team bulles BB3
+const fillPosHalf = () => {};
+const fiabiliteOf = () => null;   // audit 8 pass 8: the reliability chip, red team fiabilite FB3   // option A (2026-12-13): L'essentiel's second bubble, red team bulles BB3
 """
 
 
@@ -275,7 +276,7 @@ def _mut(s: str, old: str, new: str) -> str:
 
 
 def mutants(js: str, css: str, html: str):
-    yield "RT1", "the tile's plain pill", dict(js=_mut(js, "zonePillHtml(target.zone, weak, target.large && !weak)", "zonePillHtml(target.zone, false, target.large && !weak)"))
+    yield "RT1", "the tile's plain pill", dict(js=_mut(js, "zonePillHtml(target.zone, weak, target.large && !weak, fiab)", "zonePillHtml(target.zone, false, target.large && !weak, fiab)"))
     yield "RT1", "small cohort not weak", dict(js=_mut(js, "weak = !!(target && target.uncertain) || (small && target.zone === \"securite\");", "weak = !!(target && target.uncertain);"))
     yield "RT2", "the figure twice", dict(js=_mut(js, 'zoneAxisNote(v, serie === "bg" ? v.rapport : null)', "zoneAxisNote(v)"))
     yield "RT2", "another session hidden", dict(js=_mut(js, " && String(beside.session) === String(s.session))", ")"))

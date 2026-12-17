@@ -289,7 +289,7 @@ const eurosRange = (a, b) => `${a}-${b} €`;
 @check("MC3 formation tabs open on an answer: official rate + « pas vos chances », labelled estimates, top jury field, escaped")
 def mc3(c: Ctx):
     bad = []
-    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO", "ficheAnswers", "reoWhy", "reoShare", "REO_FAR", "reoFar", "REO_FAR_TXT", "ifsiFpcCard", "tabbed"]) + ANS_STUBS + """
+    prog = defs(c.js, ["esc", "fmt", "pct", "pct1", "isNum", "pc1d", "ESTIM_DEF", "estimTag", "FC_RE", "hasFc", "FC_TOTAL", "FC_TOTAL_REO", "prSrcShort", "ficheAnswers", "reoWhy", "reoShare", "REO_FAR", "reoFar", "REO_FAR_TXT", "ifsiFpcCard", "tabbed"]) + ANS_STUBS + """
 const A = ficheAnswers(IN.r, IN.d);
 const T = tabbed("t", [["a", "A", "<p>x</p>", A.admission], ["b", "B", "", "lonely answer"], ["c", "C", "<p>y</p>", ""]]);
 process.stdout.write(JSON.stringify({ A, T }));"""
@@ -879,11 +879,11 @@ def mutants(c: Ctx):
     yield "MC2", "the position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "MC2", "the position for a student outside terminale", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = cartePosLine(f, ctx);'))
     yield "MC2", "per-bac rates beside the figure", dict(js=_mut(js, '  return `<div class="crates cprofil${pos ? " cduo" : ""}">', '  return `${carteBacs(f)}<div class="crates cprofil${pos ? " cduo" : ""}">'))
-    yield "MC2", "no « pas vos chances » under the two figures", dict(js=_mut(js, '${CARTE_NOT_CHANCE}</p>` : ""}', '</p>` : ""}'))
+    yield "MC2", "no « pas vos chances » under the two figures", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}', '</p>` : ""}'))
     yield "MC3", "no chance caveat", dict(js=_mut(js, '  A.admission += " Des résultats passés, pas vos chances d\'admission.";', ""))
     yield "MC3", "the lowest weight", dict(js=_mut(js, "const top = Math.max(...champs.map((c) => c.poids))", "const top = Math.min(...champs.map((c) => c.poids))"))
     yield "MC3", "a field unescaped", dict(js=_mut(js, "`« <strong>${esc(c.champ)}</strong> »`", "`« <strong>${c.champ}</strong> »`"))
-    yield "MC3", "an estimate unlabelled", dict(js=_mut(js, ': estimTag("", false, true)}${pr.fragile', ': ""}${pr.fragile'))
+    yield "MC3", "an estimate unlabelled", dict(js=_mut(js, 'if (pr.kind !== "publie") return estimTag("", false, true);', 'if (pr.kind !== "publie") return "";'))
     yield "MC3", "the answer after the cards", dict(js=_mut(js, '${answer ? `<p class="tab-answer">${answer}</p>` : ""}${html}</div>`', '${html}${answer ? `<p class="tab-answer">${answer}</p>` : ""}</div>`'))
     yield "MC3", "the official rate dropped with a profile", dict(js=_mut(js, " Pour tous les candidats, ${off}.${places}`;", "${places}`;"))
     yield "MC4", "25 km again", dict(js=js.replace("const CARTE_KM_DEFAULT = 50;", "const CARTE_KM_DEFAULT = 25;", 1))

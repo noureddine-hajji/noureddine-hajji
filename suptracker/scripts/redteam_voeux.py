@@ -265,10 +265,11 @@ def ui(js: str) -> tuple[bool, str]:
     # PR T4: through zoneBadgeOf (the small-cohort badge; a small sécurité drawn incertaine), which calls zoneBadge
     zone_guard = '${v.status === "ok" ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}' in b \
         and 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))' in js and "if (!zz) return '<span class=\"badge\">non situé</span>';" in js
-    rate_label = bool(re.search(r'const rate = serie === "bg" \? "Taux d\'accès officiel" : "Accès estimé pour votre série";', b))
+    rate_label = bool(re.search(r'const rate = serie === "bg" \? "Taux d\'accès officiel" : "Pour votre bac";', b)) \
+        and 'isNum(serie === "bg" ? f.taux_acces_ens : tauxZone(f))' in js   # the Compléter rows (past this block's end)
     words = all(w in b for w in ("pas des chances d'admission", "les vœux ne sont pas classés", "ne se combinent pas en une probabilité",
                                  "rien n'en est enregistré sur le serveur", "sans savoir de quelle formation il s'agit",
-                                 "Accès estimé pour votre série"))
+                                 '"Pour votre bac"'))
     msg = re.search(r"const VX_MSG = \{(.*?)\n\};", b, re.S)
     codes_ok = bool(msg) and all(f"{k}:" in msg.group(1) or f"get {k}()" in msg.group(1) for k in ("aucune_securite", "majorite_ambitieuse", "hors_profil", "non_ouvert",
                                                                   "non_situe", "aucune_cible", "equilibree", "aucune_securite_large"))
@@ -298,7 +299,7 @@ UI_MUTANTS = [
     ("navigation race unguarded", "if ($view.dataset.rendered !== marker) return;", ""),
     ("no-chance caveat dropped", "Ils ne disent pas vos chances d'être admis quelque part : les zones décrivent les admis des campagnes passées, et vos vœux ne se combinent pas en une probabilité.", ""),
     ("ranking caveat dropped", "Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.", ""),
-    ("techno / pro rate labelled as official", '"Accès estimé pour votre série"', '"Taux d\'accès"'),
+    ("techno / pro rate labelled as official", ': "Pour votre bac";', ': "Taux d\'accès";'),
     ("a message left out", "  aucune_cible: \"Aucun vœu cible pour l'instant.\",\n", ""),
     ("a chance promised", "equilibree: \"Votre liste combine", "equilibree: \"Vous avez 90 % de chances d'être admis : votre liste combine"),
     ("route not wired", 'if (a === "voeux") return await viewVoeux();', ""),

@@ -926,7 +926,7 @@ def mutants(c: Ctx):
     yield "TP6", "the verdict always green", dict(py={"fraicheur": _mut(fr, '        out.append(("tâches planifiées", not late,', '        out.append(("tâches planifiées", True,')})
     yield "TP6", "any branch's run counts", dict(py={"fraicheur": _mut(fr, "/runs?branch=main&event=schedule&per_page=1", "/runs?event=schedule&per_page=1")})
     yield "TP6", "one failed read loses them all", dict(py={"fraicheur": _mut(fr, "        except Exception as e:  # noqa: BLE001\n            print(f\"GitHub API ({wf})", "        except ZeroDivisionError as e:  # noqa: BLE001\n            print(f\"GitHub API ({wf})")})
-    yield "TP7", "the limit at Vercel's own", dict(py={"bundle": _mut(bu, "LIMIT = 225_000_000", "LIMIT = 250_000_000")})
+    yield "TP7", "the limit at Vercel's own", dict(py={"bundle": _mut(bu, "LIMIT = 240_000_000", "LIMIT = 250_000_000")})
     yield "TP7", "an unmeasured library counts for nothing", dict(py={"bundle": _mut(bu, '    if m["manquantes"]:\n', "    if False:\n")})
     yield "TP7", "libraries not counted", dict(py={"bundle": _mut(bu, "    n_files, n_libs = sum(s for _, s in files), sum(s for _, s in libs)", "    n_files, n_libs = sum(s for _, s in files), 0")})
     yield "TP7", "ignored files counted", dict(py={"bundle": _mut(bu, "            if (root / f).is_file() and not vercel_ignored(f\"{base}/{f}\", ignore_text)]", "            if (root / f).is_file()]")})

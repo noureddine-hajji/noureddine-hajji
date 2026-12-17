@@ -131,6 +131,10 @@ def block(js: str, marker: str) -> str:
     return js[i: js.index("\n// ---- ", i + 1)]
 
 
+# owner, 2026-12-16 (audit 8 pass 8, decision 3): « Je me réoriente » in « Plus » only, the wide menu unchanged
+PLUS_ONLY = {"#/reorientation"}
+
+
 @check("X3 navigation: bottom bar (Explorer, Mon profil, Mes vœux, Calendrier + Plus), every top-menu page reachable on a phone, current tab marked")
 def x3(c: Ctx):
     def hrefs(sel_open: str):
@@ -147,7 +151,7 @@ def x3(c: Ctx):
     mobile = mobile_css(c.css)
     css = bool(re.search(r"\.topnav\s*\{\s*display:\s*none", mobile)) and bool(re.search(r"\.tabbar\s*\{[^}]*position:\s*fixed", mobile)) \
         and bool(re.search(r"body\s*\{[^}]*padding-bottom", mobile))
-    ok = bar == main and plus and reach and len(more) == len(set(top) - set(main)) and marked and css
+    ok = bar == main and plus and reach and len([h for h in more if h not in PLUS_ONLY]) == len(set(top) - set(main)) and marked and css
     return ok, f"bar {bar}; Plus button {plus}; Plus menu {more}; every top page reachable {reach}; tab marked {marked}; phone CSS {css}"
 
 
@@ -184,7 +188,11 @@ def top_def(js: str, name: str) -> str:
     if not m:
         return ""
     if js[m.start():].startswith("const "):
-        return js[m.start(): js.index("\n", m.start())]
+        line = js[m.start(): js.index("\n", m.start())]
+        if line.rstrip().endswith(("{", "[")):   # a multi-line object or list (FIAB_HELP): up to its closing line
+            close = "\n};" if line.rstrip().endswith("{") else "\n];"
+            return js[m.start(): js.index(close, m.start()) + len(close)]
+        return line
     return js[m.start(): js.find("\n}", m.start()) + 2]
 
 
@@ -493,7 +501,7 @@ let PROFILE = null;
 const store = { get: (k, d) => (k === "profile" ? PROFILE : d) };
 const ZONES = { cible: { label: "Vœu cible", color: "var(--zone-cible)" }, indetermine: { label: "Indéterminé", color: "var(--zone-autre)" } };
 const els = {}, document = { getElementById: (id) => els[id] || null, querySelectorAll: () => [] };
-""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml")) + "\n" + r2_defs(js) + blk + """
+""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "READ_ZONES", "FIAB_ZONES", "fiabiliteOf", "FIAB_HELP", "fiabChip", "zonePillHtml")) + "\n" + r2_defs(js) + blk + """
 const out = {};
 out.noProfile = summaryBand(P.r, P.d);
 PROFILE = { serie: "bg" };
@@ -517,8 +525,9 @@ process.stdout.write(JSON.stringify(out));"""
     words = all(w in o["profile"] for w in ("Taux d'accès 2025", "Votre zone", "Admis 2025", "Métiers visés", "pas des chances d'admission"))
     figures = all(w in o["profile"] for w in ("43", "319", "pour 320 places", ">3<"))
     zone_slot = 'id="sum-zone"' in o["profile"] and 'href="#/profil"' in o["noProfile"] and 'id="sum-zone"' not in o["noProfile"]
-    pill = 'class="zone-pill" style="background:var(--zone-cible)"' in o["pill"] and ">cible<" in o["pill"]
-    neutral = "var(--zone-autre)" in o["pill2"] and 'class="zmark"' in o["pill2"] and "incertaine" in o["note2"]   # R4: its own readable token and its ring
+    pill = 'class="zone-pill" style="background:var(--zone-cible)"' in o["pill"] and (">cible<" in o["pill"] or ">Vœu cible<" in o["pill"]) \
+        and "${zoneMark(z, L)}${esc(name)}" in top_def(js, "zonePillHtml")   # audit 8 pass 8: with its reliability, the full name; escaped
+    neutral = "var(--zone-autre)" in o["pill2"] and 'class="zmark"' in o["pill2"] and ("incertaine" in o["note2"] or "Pourquoi cette zone" in o["note2"])   # R4: its own readable token and its ring
     tabs = o["tabs"]
     roles = tabs.count('role="tab"') == 2 and tabs.count('role="tabpanel"') == 2 and "Vide" not in tabs
     first_open = re.search(r'id="panel-fiche-a"[^>]*>', tabs) and " hidden" not in re.search(r'id="panel-fiche-a"[^>]*>', tabs).group(0) \
@@ -555,7 +564,7 @@ DESIGN_MUTANTS = [
     ("emoji marker back", "internat: ICONS.internat,", 'internat: "🛏️",', ("js", (x11,))),
     ("summary dropped before the tabs", "  ${summaryBand(r, d)}\n  <p class=\"small fhead-links\">", "  <p class=\"small fhead-links\">", ("js", (x12,))),
     ("caveat dropped from the summary", "Des résultats des campagnes passées, pas des chances d'admission.", "Des résultats des campagnes passées.", ("js", (x12,))),
-    ("zone pill unescaped", "${zoneMark(z, L)}${esc((uncertain && zz.unc) || zz.label.replace(/^Vœu /, \"\"))}", "${zoneMark(z, L)}${zz.label}", ("js", (x12,))),
+    ("zone pill unescaped", 'style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}', 'style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${name}', ("js", (x12,))),
     ("empty tab kept", 'const kept = groups.filter(([, , html]) => html.replace(/<div id="planb"><\\/div>/, "x").trim());', "const kept = groups;", ("js", (x12,))),
     ("every panel shown", '${n ? " hidden" : ""}>${answer ?', ">${answer ?", ("js", (x12,))),
     ("job summary counts a formation once per diploma", "const nForm = d.n_formations;",
@@ -672,7 +681,7 @@ def lot3_ui(js: str, css: str) -> tuple[bool, str]:
 const ZONES = { securite: { label: "Vœu de sécurité", color: "var(--zone-securite)" }, cible: { label: "Vœu cible", color: "var(--zone-cible)" },
   ambitieux: { label: "Vœu ambitieux", color: "var(--zone-ambitieux)" } };
 let WIDE = false; globalThis.matchMedia = () => ({ matches: !WIDE });
-""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml", "MENTION_CODES", "BANDS",
+""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "FIAB_HELP", "fiabChip", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml", "MENTION_CODES", "BANDS",
                                          "validMoyenne", "bandOf", "moyenneText", "MENTION_SHORT")) + "\n" + blk + """
 const out = {};
 out.tiles = zoneTiles({ securite: 1, cible: 0, ambitieux: 2 }, 3);

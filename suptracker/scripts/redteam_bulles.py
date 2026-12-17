@@ -261,7 +261,7 @@ def _mut(text: str, old: str, new: str) -> str:
 
 def mutants(js: str, css: str):
     yield "BB1", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
-    yield "BB1", "no « pas vos chances »", dict(js=_mut(js, '${CARTE_NOT_CHANCE}</p>` : ""}', '</p>` : ""}'))
+    yield "BB1", "no « pas vos chances »", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}', '</p>` : ""}'))
     yield "BB1", "official rate out of the bubble", dict(js=_mut(js, '<div class="cprof-src small">${P.src}</div>\n    ${P.officiel ? "" : `<div class="cof-petit small">',
                                                                '<div class="cprof-src small">${P.src}</div></div>\n    ${P.officiel ? "" : `<div class="cof-petit small">'))
     yield "BB1", "« % » may wrap alone", dict(js=_mut(js, 'replace(/(\\d) %/g, "$1\\u00a0%")', 'replace(/(\\d) %/g, "$1 %")'))
@@ -275,8 +275,8 @@ def mutants(js: str, css: str):
     yield "BB3", "average ignored", dict(js=_mut(js, "cartePosition(target.lec, target.taux_acces_ens, band, g)", "cartePosition(target.lec, target.taux_acces_ens, band, null)"))
     yield "BB3", "ambitious note dropped", dict(js=_mut(js, '${target.zone === "ambitieux" ? ` · ${POS_AMB}` : ""}', ""))
     yield "BB3", "left waiting on failure", dict(js=_mut(js, '  if (!document.getElementById("sum-zone")) fillPosHalf(target);\n', "")
-                                                 .replace('  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak) : "—";\n  fillPosHalf(target);',
-                                                          '  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak) : "—";'))
+                                                 .replace('  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";\n  const mini = document.getElementById("sum-zone-mini");',
+                                                          '  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";'))
     yield "BB4", "fees back in the badge row", dict(js=_mut(js, "recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null",
                                                             "recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form)}${f.lat == null").replace("${autresBadge(f)}${absBadge(f.cod_aff_form)}`}",
                                                                                                                                           "${autresBadge(f)}${absBadge(f.cod_aff_form)}${fraisBadge(f.cod_aff_form)}`}"))
