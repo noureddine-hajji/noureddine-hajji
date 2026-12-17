@@ -139,9 +139,13 @@ jobs:
           vercel build $flag --token="$VERCEL_TOKEN"
           # the function's TRUE unpacked size (scripts/bundle.py only estimates it before the build; its LIMIT keeps 25 MB
           # for what it cannot see). Vercel refuses a function over 250 MB unpacked. Printed only, never a failure here.
-          for f in .vercel/output/functions/*.func; do
-            [ -d "$f" ] && echo "Taille de la fonction ($(basename "$f")) : $(du -sbL "$f" | cut -f1) octets (limite de Vercel 250000000)" | tee -a "$GITHUB_STEP_SUMMARY"
-          done || true
+          # a prebuilt function keeps its own folder small and lists the project files it carries in .vc-config.json (filePathMap)
+          python3 -c 'import glob,json,os
+          for f in glob.glob(".vercel/output/functions/*.func"):
+              own=sum(os.path.getsize(os.path.join(r,x)) for r,_,xs in os.walk(f, followlinks=True) for x in xs)
+              cfg=os.path.join(f,".vc-config.json"); m=json.load(open(cfg)).get("filePathMap",{}) if os.path.exists(cfg) else {}
+              ext=sum(os.path.getsize(v) for v in set(m.values()) if os.path.isfile(v))
+              print("Taille de la fonction %s : %.1f Mo (dossier %.1f Mo + fichiers listés %.1f Mo, %d) ; limite de Vercel 250 Mo" % (os.path.basename(f), (own+ext)/1e6, own/1e6, ext/1e6, len(m)))' | tee -a "$GITHUB_STEP_SUMMARY" || true
           # the footer and /api/version read SUPTRACKER_COMMIT when Vercel's git variables are absent (a CLI deployment);
           # the metadata commit + branche are what the next run compares with (scripts/deploiement.py precedent)
           url=$(vercel deploy --prebuilt $flag --env SUPTRACKER_COMMIT="$SHA" --meta commit="$SHA" --meta branche="$BRANCHE" --token="$VERCEL_TOKEN")
