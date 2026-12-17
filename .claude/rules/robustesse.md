@@ -419,7 +419,10 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   `autres_entrants`; two references for information only (2015 held, 2005-2015 trend); v37's run kept apart (`EMPREINTE_V37`). A published zero is a value: never a truthiness test
   on a count, rate or capacity. Any read keyed on a non-unique column needs an explicit rule, never row order. Measured: prior checks pass, E[Λ − Λ̄] and T1 pass, the stock criterion FAILS (v39: 43 % in 2024, 80 % needed; references 37 % and 63 %):
   module 3.4 not accepted; a correction = a new pre-registration. Units: every Métiers 2030 count is in thousands. Red team
-  `redteam_demande_offre.py` (DO1-DO12, 34 mutants; DO10 redoes the run: floats within 1e-9 relative, `REPRO_REL`, since the CI's
+  `redteam_demande_offre.py` (DO1-DO12, 36 mutants; DO10 redoes the run: floats within 1e-9 relative, `REPRO_REL`, since the CI's
+  InserSup republished (owner 2026-12-17, « Oui »): DO10 reproduces only on the rows the result was computed on
+  (`EMPREINTE_INSERSUP`, order-independent digest of the staged rows); on other rows the v39 result stands as published (IT8's
+  precedent), the formation count still checked.
   numpy build and CPU sum in another order, every other leaf exact).
 - **Tension level per family, pre-registration v40 (owner, 2026-12-14: « Oui »).** The France Travail API « Marché du travail »
   (indicator `stat-perspective-employeur`, component PERSPECTIVE, national, 2025) downloaded by `suptracker-francetravail.yml`

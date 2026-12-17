@@ -84,6 +84,21 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ROOT / "data" / "sources"
 RESULTAT = ROOT / "docs" / "robustesse" / "demande-offre-resultat.json"
 EMPREINTE_RESULTAT = "93518dbe8d9998c71c527f07747f57f22a3e33449982939b20682da06cc3e0a4"   # v39, computed once, 14 December 2026
+# The InserSup rows the published result was computed on (main's warehouse of 16 December 2026: 38,874 rows, 101 columns). The
+# ministry republished the file on 17 December 2026 (2026_S2, pre-registration v57): the result stands as published, never re-run
+# on the new rows (owner, 2026-12-17: « Oui »; IT8's precedent). Red team DO10.
+EMPREINTE_INSERSUP = "caa95691adcf561ddd324043bfa6d29f0a9fa717bce710f9f281f3e8ac3d0003"
+
+
+def empreinte_insersup(con, rel: str | None = None) -> str | None:
+    """SHA-256 of the staged InserSup rows, whatever their order: each row's text (column names included) hashed, the hashes
+    sorted. None when the warehouse holds no InserSup table."""
+    if rel is None:
+        from . import staging
+        rel = staging.relation(con, "insersup")
+    if rel is None:
+        return None
+    return con.execute(f"SELECT sha256(string_agg(h, ',' ORDER BY h)) FROM (SELECT md5(CAST(r AS VARCHAR)) h FROM {rel} r)").fetchone()[0]
 # v29's run (14 December 2026) added « Les métiers en 2030 »'s entrants in THOUSANDS to the Dares employment in PERSONS in the
 # stock criterion: kept apart with its digest (v30), read by nothing but the method page's mention
 RESULTAT_FAUTIF = ROOT / "docs" / "robustesse" / "demande-offre-resultat-code-fautif.json"

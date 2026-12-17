@@ -244,7 +244,7 @@ def i4(c: Ctx):
     return n > 0 and not bad and len(st) == len(df), f"{n} values compared, {len(bad)} differ {bad[:3]}; stored {len(st)} vs staged {len(df)}"
 
 
-@check("I5 InserSup identities: employment rate = employed / leavers, stable rate = stable / salaried employed, rates within [0, 100], salary quartiles ordered, pooling flag = two classes")
+@check("I5 InserSup identities: employment rate = employed / leavers, stable rate = stable / salaried employed, employment rates within [0, 100] (stable rates above 100 counted), salary quartiles ordered, pooling flag = two classes")
 def i5(c: Ctx):
     bad, quirks = [], []
     for r in c.rows("insersup"):
@@ -252,8 +252,9 @@ def i5(c: Ctx):
             n_, e_, t_ = r[f"nb_sortants_{h}"], r[f"nb_sortants_en_emploi_sal_fr_{h}"], r[f"tx_sortants_en_emploi_sal_fr_{h}"]
             if None not in (n_, e_, t_) and n_ > 0 and abs(100 * e_ / n_ - t_) > 0.011:
                 bad.append(("rate", r["id_paysage"], r["diplome"], r["promo"], h))
-        # stable rates: SIES publishes 103-106 % for a few 2019-2020 classes at 24-30 months (not served): served horizon only
-        for k, hs in (("tx_sortants_en_emploi_sal_fr", I.HORIZONS), ("tx_sortants_en_emploi_stable", (H,))):
+        # stable rates: SIES publishes 103-106 % for a few 2019-2020 classes at 24-30 months, and the 2026_S2 file (17 December
+        # 2026) 101-107 % for 7 rows at 18 months: counted below, never served (`licence_master.taux_publie`, red team L3)
+        for k, hs in (("tx_sortants_en_emploi_sal_fr", I.HORIZONS),):
             for h in hs:
                 v = r[f"{k}_{h}"]
                 if v is not None and not 0 <= v <= 100:

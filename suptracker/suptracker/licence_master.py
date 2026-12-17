@@ -169,6 +169,12 @@ def _insersup(con, pid: str, disc: str) -> tuple[dict, int | None]:
     return {k: v[0] for k, v in by.items() if len(v) == 1}, year
 
 
+
+def taux_publie(v):
+    """A published rate as served: None when SIES publishes an impossible one (outside [0, 100]: the 2026_S2 InserSup file has
+    stable rates of 101-107 % at 18 months, owner 2026-12-17), never clamped or recomputed. Red team L3."""
+    return v if v is None or 0 <= v <= 100 else None
+
 def for_licence(con, cod: str, fili: str | None, contrat: str | None, paysage: dict | None = None) -> dict | None:
     if fili not in SU.LICENCE_FILI or not (_has(con, "monmaster") and _has(con, "master_onisep") and _has(con, "metier_axes")):
         return None
@@ -200,8 +206,8 @@ def for_licence(con, cod: str, fili: str | None, contrat: str | None, paysage: d
             "mention": mention, "n_offres": n_off, "n_can": n_can, "n_accept": n_acc,
             "onisep": {"for_id": f, "regle": regle} if f else None, "metiers": jobs,
             "insertion": None if r is None else {
-                "sortants": r[f"nb_sortants_{h}"], "taux_emploi": r[f"tx_sortants_en_emploi_sal_fr_{h}"],
-                "taux_stable": r[f"tx_sortants_en_emploi_stable_{h}"], "promo": r["promo"], "regroupe": bool(r["pooled"])},
+                "sortants": r[f"nb_sortants_{h}"], "taux_emploi": taux_publie(r[f"tx_sortants_en_emploi_sal_fr_{h}"]),
+                "taux_stable": taux_publie(r[f"tx_sortants_en_emploi_stable_{h}"]), "promo": r["promo"], "regroupe": bool(r["pooled"])},
             "reperes": reperes(out["licence"], jobs)})
     if not out["mentions"]:
         out.update(status="aucun_master", reason="MonMaster ne publie pas de master de cette discipline pour cette université")
