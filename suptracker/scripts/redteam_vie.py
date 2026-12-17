@@ -119,7 +119,8 @@ def bs_read(page: str) -> dict | None:
             elif re.fullmatch(r"Formation n.ouvrant pas droit aux bourses", x):
                 out["bourses"] = False
         for img in head.find_all("img", class_="img_labellisation"):
-            code = re.search(r"labellisation/([A-Za-z0-9_]+)\.svg", img.get("src", "")).group(1)
+            # the file name up to its first dot: « DL_01.svg » (2026) and « DL_01.01bd70….svg » (2027 fiches, 17 Dec 2026)
+            code = img.get("src", "").rsplit("/", 1)[-1].split(".")[0]
             sp = img.find_parent("div", class_="d-flex").find_next("span", class_="fr-badge")
             out["labels"].append((code, " ".join(sp.get_text(" ").split())))
     for title in soup.find_all(class_="fr-callout__title"):
