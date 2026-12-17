@@ -2448,7 +2448,9 @@ const posWide = (pos) => !!(pos && pos.moyenne && pos.serie && Array.isArray(pos
 function posWhoTxt(pos, serie) {
   if (!posWide(pos)) return mentionWho(pos.serie, serie);
   const nom = { bg: "bacs généraux", bt: "bacs technos", bp: "bacs pros" }[serie || "bg"];
-  return `tous bacs ; ${nom} seuls : entre ${mentionShareTxt(pos.bornes[0], pos.bornes[1])} (publié)`;
+  // Codex (PR 246): the figure is the all-bacs share CLAMPED into the bac's bounds, an estimate for the student's bac: never
+  // labelled « tous bacs »; the wide published range for that bac is given beside it
+  return `${nom}, campagnes réunies : estimé, publié ${mentionShareTxt(pos.bornes[0], pos.bornes[1])}`;
 }
 const posFragile = (pos) => (pos && isNum(pos.n) && pos.n < POS_FRAGILE_N ? ` <span class="muted small pos-fragile">· peu d'admis (${fmt(pos.n)}) : chiffre fragile</span>` : "");
 function cartePosFigure(pos, compact, serie) {

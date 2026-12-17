@@ -8390,8 +8390,8 @@ Lot K (quality):
   everywhere, the legend defines it by its badge, and « Pourquoi cette zone ? » ends on the badge's own name.
 - A bac techno or pro reads its own definition (its series or specialty row in the jury's report, two campaigns in a row, the
   stability not measured yet); no stratum measured on the old rule is printed for it.
-- « Admis sous votre moyenne »: when the published bounds for the student's bac are wide, the line says the figure comes from all
-  admits and gives the bac's own published range.
+- « Admis sous votre moyenne »: when the published bounds for the student's bac are wide, the line says the figure is an estimate
+  for that bac (the all-bacs share placed within its bounds, never labelled « tous bacs », Codex) and gives its published range.
 - Compléter prints each suggestion's own title when it is not the searched filière.
 - Adults: the all-candidates share beside the published share, a list that counts formations, no « vœu de sécurité » clause for
   their apprenticeship offers, the filter « Discipline (mention du diplôme) », a student pointed to the university's orientation
