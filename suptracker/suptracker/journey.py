@@ -567,7 +567,8 @@ def lecture_bounds(serie: str, mention: str, margins: list[dict]) -> list[list]:
 
 def _position_serie(sp: dict, su: dict | None) -> dict | None:
     """audit 8 (second pass): the average's range among the admits of the student's bac, normal (sp) and uniform (su)."""
-    return None if not su else {"normale": sp["cdf_used"], "uniforme": su["cdf_used"], "n": sp["n"]}
+    # audit 8 ninth pass (Léa F1): the bac's own published interval, beside the value placed in it (the page prints it when wide)
+    return None if not su else {"normale": sp["cdf_used"], "uniforme": su["cdf_used"], "n": sp["n"], "bornes": sp.get("bounds")}
 
 
 def zone_reading(serie: str, mention: str, k: float, n: float, margins: list[dict], w: float = 1.0,

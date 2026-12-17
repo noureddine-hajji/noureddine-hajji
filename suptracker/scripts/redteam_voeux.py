@@ -593,8 +593,8 @@ COMPLETER_MUTANTS = [
     ("suggests even with a sure safety", "    if not needed:\n        return base", "    if False:\n        return base"),
 ]
 COMPLETER_UI_MUTANTS = [
-    ("unescaped establishment", '<a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${f.complement',
-     '<a href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a><div class="muted small">${f.complement'),
+    ("unescaped establishment", '<a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>${own}<div class="muted small">${f.complement',
+     '<a href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a>${own}<div class="muted small">${f.complement'),
     ("unescaped filière title", "${esc(g.filiere)}", "${g.filiere}"),
     ("race unguarded", "if (!current()) return;", ""),
     ("an older paid-toggle answer drawn (Codex)", " && box().dataset.req === req;", ";"),

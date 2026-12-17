@@ -17,3 +17,7 @@ data/analytics/
 
 # resume files of long one-off computations (never published)
 docs/robustesse/.*-reprise.json*
+
+# audit 8 ninth pass (lot W): brotli copies of the front-end files, written at deploy (scripts/assets_br.py)
+suptracker/static/*.br
+suptracker/static/*.br.sha256

@@ -941,7 +941,7 @@ def in11(c: Ctx):
     want_jobs = [f"#/metiers/{quote(p['metiers'][i][0], safe='')}" for i, _k in r["metiers"]]
     # audit 8: the page prints a family's name in plain words (« BTS - BTSA - BTSM » -> « BTS (dont agricoles et maritimes) »,
     # « HGG / ESH » -> « HGG ou ESH »): the red team's own rule, display only
-    shown = lambda t: re.sub(r"\s+/\s+", " ou ", re.sub(r"^BTS - BTSA - BTSM\b", "BTS (dont agricoles et maritimes)", t))  # noqa: E731
+    shown = lambda t: re.sub(r"\s+/\s+", " ou ", re.sub(r"^BTS - BTSA - BTSM\b", "BTS", t))  # noqa: E731
     want_fams = [shown(p["familles"][f][2]) for f, *_ in r["familles"]] + [shown(p["familles"][f][2]) for f, _n in r["generales"]]
     for k in ("light", "dark", "phone"):
         v = m[k]

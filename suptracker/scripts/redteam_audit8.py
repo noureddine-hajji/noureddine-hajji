@@ -130,7 +130,7 @@ def au3(c: Ctx):
         bad.append("the shared list does not say what a zone was read on")
     if "upFig(v, prof, false)" not in li:
         bad.append("the shared list has no profile figure")
-    for w in ("solide", "de fiabilité forte", "securite_sure", 'm.code === "aucune_securite"', "Aucun vœu de sécurité solide"):
+    for w in ("solide", "(dont ${fmt(sure)} solide", "securite_sure", 'm.code === "aucune_securite"', "Aucun vœu de sécurité solide"):
         if w not in z:
             bad.append(("summary", w))
     return not bad, f"{len(bad)} problems {bad}"
@@ -221,7 +221,7 @@ def au8(c: Ctx):
         bad.append("the glossary prints repository paths")
     if "écart attendu : ce contrôle compare à un autre total" not in fn_body(c.js, "verificationCard"):
         bad.append("the quality page calls an expected gap an inconsistency")
-    if "esc(famNom(fam[2]))" not in fn_body(c.js, "interetsFamille") or "BTS (dont agricoles et maritimes)" not in body(c.js, "famNom"):
+    if "esc(famNom(fam[2]))" not in fn_body(c.js, "interetsFamille") or '"BTS")' not in body(c.js, "famNom"):
         bad.append("raw type names on the interests page")
     if "<noscript>" not in c.html or "/nos-chiffres" not in c.html[c.html.find("<noscript>"):c.html.find("</noscript>")]:
         bad.append("no line without JavaScript")
@@ -386,7 +386,7 @@ def mutants(c: Ctx):
     yield "AU1", "average dropped", dict(js=_mut(js, "position_moyenne: a._pm", "position_moyenne: null"))
     yield "AU2", "autre again", dict(js=_mut(js, "carteZoneBadge(f.zone, CARTE_OTHER.label", "carteZoneBadge(null, CARTE_OTHER.label"))
     yield "AU3", "no summary", dict(js=_mut(js, "${zoned && d.lecture ? tiers(upZonesHtml(d.lecture, d.voeux, prof)) : \"\"}", ""))
-    yield "AU3", "uncertain uncounted", dict(js=_mut(js, " de fiabilité forte)", ")"))
+    yield "AU3", "uncertain uncounted", dict(js=_mut(js, '(dont ${fmt(sure)} solide${sure > 1 ? "s" : ""})', "(dont ${fmt(sure)})"))
     yield "AU3", "no figure", dict(js=_mut(js, "${upFig(v, prof, false)}", "—"))
     yield "AU4", "kit plain", dict(js=_mut(js, "Ma liste contient au moins un vœu de sécurité solide", "Ma liste contient au moins un vœu de sécurité"))
     yield "AU4", "parents plain", dict(js=_mut(js, "un ou plusieurs vœux de sécurité solides ?", "un ou plusieurs vœux de sécurité ?"))

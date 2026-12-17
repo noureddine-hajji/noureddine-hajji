@@ -30,6 +30,8 @@ not this establishment's, and it is no promise of a job.
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 import csv
 import io
 import re
@@ -405,8 +407,7 @@ def build(con, sources: dict | None = None) -> dict:
 
 # ------------------------------------------------------------------------- serving
 def _has(con, table) -> bool:
-    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core' AND table_name = ?",
-                            [table]).fetchone()[0])
+    return TB.has(con, "core", table)
 
 
 def for_formation(con, cod: str) -> dict | None:

@@ -704,16 +704,20 @@ def cj5(c: Ctx):
     if thin != [("bg", STRATE_MIN)]:
         bad.append(("thin or unmeasured stratum served", thin))
     # the page: crafted measures, so every branch is read (the real ones may all be absent on a small fixture)
+    # another bac's strata FIRST: a filter that forgets the bac would print them for the bac général
     meta = {"solide": {"n": 500, "taux": 0.871, "transitions": [[2022, 2023], [2023, 2024]], "min_admis": 10, "strates": [
+        {"serie": "bt", "selective": True, "n": 150, "taux": 0.718}, {"serie": "bt", "selective": False, "n": 150, "taux": 0.655},
         {"serie": "bg", "selective": False, "n": 300, "taux": 0.918}, {"serie": "bg", "selective": True, "n": 200, "taux": 0.792},
-        {"serie": "bt", "selective": True, "n": 150, "taux": 0.718}, {"serie": "bp", "selective": False, "n": 0, "taux": 0.5}]}}
+        {"serie": "bp", "selective": False, "n": 0, "taux": 0.5}]}}
     pre = PRE + "const ZONE_RULES = {securite_access: 70, securite_cdf: 0.5}; const SMALL_COHORT = 10;\n"
     out = node(c.js, STRATE_JS, "[solideStrates('bg'), solideStrates('bt'), solideStrates('bp'), solideNote('bt', true), solideNote('bg', true)]", meta, pre)
     if "92 fois sur 100 dans les formations non sélectives" not in out[0] or "79 fois sur 100 dans les formations sélectives" not in out[0]:
         bad.append(("bac général strata", out[0]))
-    if "72 fois sur 100 dans les formations sélectives" not in out[1] or "non sélectives" in out[1] or "Bac technologique" not in out[1] or "2023 → 2024" not in out[1]:
-        bad.append(("bac techno strata", out[1]))
-    if out[2] != "" or "72 fois sur 100" not in out[3] or "92 fois sur 100" not in out[4]:
+    # audit 8 ninth pass: a bac techno / pro sécurité is solid on the student's own series row over two campaigns since lots B and I;
+    # the strata were measured on the old route rule, so they are NOT printed for them (solideDef says « pas encore mesurée »)
+    if out[1] != "":
+        bad.append(("bac techno strata printed (measured on the old rule)", out[1]))
+    if out[2] != "" or "72 fois sur 100" in out[3] or "92 fois sur 100" not in out[4]:
         bad.append(("unmeasured stratum printed or note empty", out[2:]))
     none = node(c.js, STRATE_JS, "[solideStrates('bg'), solideStrates('bt')]", {"solide": {"n": 5, "taux": 0.8, "transitions": []}}, pre)
     if none != ["", ""]:

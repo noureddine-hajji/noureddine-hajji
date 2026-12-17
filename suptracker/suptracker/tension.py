@@ -14,6 +14,8 @@ Fixed rule, one function (`classe`), the page reads the class the build stored; 
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 MIN_TYPE = 20
 SEUILS = (("tres", 0.90), ("forte", 0.75))
 LIBELLE = {"tres": "Forte demande", "forte": "Demande élevée"}
@@ -70,8 +72,7 @@ def build(con) -> dict:
 
 
 def _has(con) -> bool:
-    return bool(con.execute("""SELECT count(*) FROM duckdb_tables() WHERE schema_name = 'mart'
-        AND table_name = 'tension'""").fetchone()[0])
+    return TB.has(con, "mart", "tension")
 
 
 def for_formation(con, cod: str, session: int) -> dict | None:

@@ -41,6 +41,12 @@ COD = re.compile(r"^\d{1,9}$")
 MAX_RELATED = 12
 
 
+
+def _acad_de(a) -> str:
+    """« de Lyon », « d'Amiens » (audit 8 ninth pass: « académie de Amiens »), escaped; twin of diplomes.acad_de."""
+    a = str(a or "")
+    return f"d’{esc(a)}" if re.match(r"[AEIOUYÀÂÉÈÊÎÔ]", a, re.I) else f"de {esc(a)}"
+
 def _pl(n, one: str, many: str) -> str:
     """audit 8: « 1 094 formations », « 1 voie », never a plural in brackets."""
     return one if (n or 0) <= 1 else many
@@ -396,7 +402,7 @@ def formation_body(r: dict) -> str:
 {fiche_html(r)}
 {rapport_html(r)}
 {f'<section class="card"><h2>Métiers visés par ce diplôme</h2><p class="muted small">Liste nationale de la fiche Onisep du diplôme, pas une promesse d’emploi.</p><ul>{jobs}</ul></section>' if jobs else ""}
-{f'<section class="card"><h2>{esc(r["fil_lib_voe_acc"])} : autres formations de l’académie de {esc(r["acad_mies"])}</h2><ul>{rel}</ul></section>' if rel else ""}
+{f'<section class="card"><h2>{esc(r["fil_lib_voe_acc"])} : autres formations de l’académie {_acad_de(r["acad_mies"])}</h2><ul>{rel}</ul></section>' if rel else ""}
 </article>"""
 
 

@@ -690,7 +690,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
     --zone-ambitieux: #c2410c; --zone-autre: #6f6977; color-scheme: light;
     --c1: #2a2430; --c2: #4d4655; --c3: #71697a; --c4: #958d9e; --c5: #b7b0bf; --c6: #d4cedb;
     --k1: #1f2f57; --k2: #d0475f; --k3: #2b8cbe; --k4: #71697a; --m1: #2b1a10; --m2: #5e3a20; --m3: #a0703f; --m4: #dcae78; --m5: #f6e3c4; }   /* beats the dark theme's tokens (review) */
-  header, nav, .tabbar, .more-menu, #profile-bar, footer, .feedback, .no-print, button { display: none !important; }
+  header, nav, .tabbar, .more-menu, #profile-bar, footer, .feedback, .no-print, .rel-jour, button { display: none !important; }
   .print-only { display: block; }
   body, .card { background: #fff !important; color: #000 !important; box-shadow: none !important; }
   .card { border: 1px solid #999; break-inside: avoid; }
@@ -1180,7 +1180,10 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
   :root { --fs-xs: 14px; }
   .brand span { line-height: 1.25; }
   /* Space Grotesk sets wider than the earlier body face: the summary's notes and the official title read a little tighter */
-  .card.summary { margin-bottom: 14px; }
+  .card.summary { margin-bottom: 8px; }
+  /* 2026-12-17: the day's data lengthened a fiche's summary and its tabs started 1 px past 2.2 screens (MB5): the closing
+     « pas des chances » line keeps its text, with less space around it */
+  .summary > p.muted:last-child { margin: 8px 0 0; }
   .card.summary, .card.fhead { line-height: 1.4; }
   .summary .sum-grid { gap: 6px; }
   .summary .sum-tile { padding: 7px 8px; border-width: 2px; }
@@ -1377,6 +1380,10 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
   .vx-table .vx-pl { display: inline; }
   table.stack.vx-table td.vx-places { display: none; }
   .vx-infos > summary, .vx-notes > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+}
+/* audit 8 ninth pass (Léa F6): at 320 px the « Vœu de sécurité » pill wrapped and its count touched it: the count goes under */
+@media (max-width: 359px) {
+  .vx-read .sum-grid > .sum-tile { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
 }
 /* owner, 2026-12-04 (phone-light version), open days near me: on a phone the filters fold under one summary and each day is a
    heading over its establishments */
