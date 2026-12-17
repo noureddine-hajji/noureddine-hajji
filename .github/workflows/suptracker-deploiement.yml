@@ -137,6 +137,11 @@ jobs:
           # the project's settings (root directory suptracker, FastAPI preset) come from Vercel; run from the repository root
           vercel pull --yes --environment="$env" --token="$VERCEL_TOKEN"
           vercel build $flag --token="$VERCEL_TOKEN"
+          # the function's TRUE unpacked size (scripts/bundle.py only estimates it before the build; its LIMIT keeps 25 MB
+          # for what it cannot see). Vercel refuses a function over 250 MB unpacked. Printed only, never a failure here.
+          for f in .vercel/output/functions/*.func; do
+            [ -d "$f" ] && echo "Taille de la fonction ($(basename "$f")) : $(du -sbL "$f" | cut -f1) octets (limite de Vercel 250000000)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done || true
           # the footer and /api/version read SUPTRACKER_COMMIT when Vercel's git variables are absent (a CLI deployment);
           # the metadata commit + branche are what the next run compares with (scripts/deploiement.py precedent)
           url=$(vercel deploy --prebuilt $flag --env SUPTRACKER_COMMIT="$SHA" --meta commit="$SHA" --meta branche="$BRANCHE" --token="$VERCEL_TOKEN")
