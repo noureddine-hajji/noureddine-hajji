@@ -1180,7 +1180,10 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
   :root { --fs-xs: 14px; }
   .brand span { line-height: 1.25; }
   /* Space Grotesk sets wider than the earlier body face: the summary's notes and the official title read a little tighter */
-  .card.summary { margin-bottom: 14px; }
+  .card.summary { margin-bottom: 8px; }
+  /* 2026-12-17: the day's data lengthened a fiche's summary and its tabs started 1 px past 2.2 screens (MB5): the closing
+     « pas des chances » line keeps its text, with less space around it */
+  .summary > p.muted:last-child { margin: 8px 0 0; }
   .card.summary, .card.fhead { line-height: 1.4; }
   .summary .sum-grid { gap: 6px; }
   .summary .sum-tile { padding: 7px 8px; border-width: 2px; }
