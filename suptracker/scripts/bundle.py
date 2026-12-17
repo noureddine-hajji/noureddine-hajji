@@ -8,8 +8,10 @@ carries: every committed file `.vercelignore` keeps, plus the serving libraries 
   python scripts/bundle.py --json
   python scripts/bundle.py --elaguer  deletes, in a throwaway checkout, every file .vercelignore drops (deploy workflow)
 
-LIMIT (225 MB) leaves 25 MB under Vercel's own limit for what cannot be measured here (the Python runtime's own files, byte
-code); ALERT (210 MB) is said as a warning, in time to make room before a campaign adds its 8 MB.
+LIMIT (240 MB) leaves 10 MB under Vercel's own limit (owner, 2026-12-17: it was 225 MB with a 25 MB reserve for what this
+script cannot see; the deploy workflow now prints the TRUE unpacked size after `vercel build`, 218.9 MB on 2026-12-17 when
+this estimate read about 224 MB, so the estimate runs ABOVE the real size); ALERT (230 MB) is said as a warning, in time to
+make room before a campaign adds its 8 MB.
 """
 from __future__ import annotations
 
@@ -25,8 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 VERCEL_MAX = 250_000_000      # Vercel's limit for a function, unpacked
-LIMIT = 225_000_000
-ALERT = 210_000_000
+LIMIT = 240_000_000
+ALERT = 230_000_000
 PIN = re.compile(r"^([A-Za-z0-9_.-]+)==")
 
 

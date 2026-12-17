@@ -829,7 +829,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `SUPTRACKER_DUCKDB_MEMORY`, closed shape, default 512 MB; spill folder in the system temp; settings SET only when they differ).
   Data fingerprint = `scripts/build_inputs.py` (import closure of ingest + build): a module the build imports through a COMPUTED
   name would be missed (TP5 forbids one). `fraicheur.VEILLE`: every scheduled workflow has a limit or an exemption with its reason
-  (a new scheduled workflow goes there). `scripts/bundle.py` in the data workflow: alert 210 MB, fail 225 MB of Vercel's 250.
+  (a new scheduled workflow goes there). `scripts/bundle.py` in the data workflow: alert 230 MB, fail 240 MB of Vercel's 250 (owner, 2026-12-17: the deploy workflow prints the true unpacked size after `vercel build`, 218.9 MB that day for an estimate of about 224 MB).
   Contact cap per address (`contact.cap_address`, IPv6 /64), never the User-Agent. Red team `redteam_tenir.py` (TP1-TP11).
 - **Moins de chiffres, plus clair (sprint A4, owner 2026-12-06).** A search card shows ONE figure big, the profile's
   (`carteProfil` = L'essentiel's `profileRate`, red team MC13 on 652 real cards: bac général = `dblParts`: own report pair
