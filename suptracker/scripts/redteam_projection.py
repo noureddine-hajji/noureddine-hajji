@@ -142,7 +142,7 @@ def hand_G(f, C: dict):
 
 # ------------------------------------------------------------------------------------------------- checks
 
-@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v55 digests registered, the module follows v55")
+@check("PJ1 frozen numbers: the module's constants are v51's, v51 to v56 digests registered, the module follows v56")
 def pj1(c):
     P = c.P
     from suptracker import methode_robustesse as M
@@ -163,10 +163,15 @@ def pj1(c):
     v54p = P.DOC.parent / "preenregistrement-v54.md"
     if reg.get("54") != hashlib.sha256(v54p.read_bytes()).hexdigest():
         bad.append("v54 digest")
-    if P.DOC.name != "preenregistrement-v55.md" or reg.get("55") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
-        bad.append("v55 digest")
-    if P.VERSION != "rm55" or "`par_type`" not in P.DOC.read_text(encoding="utf-8"):
-        bad.append("v55 version or its named field")
+    v55p = P.DOC.parent / "preenregistrement-v55.md"
+    if reg.get("55") != hashlib.sha256(v55p.read_bytes()).hexdigest() or "`par_type`" not in v55p.read_text(encoding="utf-8"):
+        bad.append("v55 digest or its named field")
+    if P.DOC.name != "preenregistrement-v56.md" or reg.get("56") != hashlib.sha256(P.DOC.read_bytes()).hexdigest():
+        bad.append("v56 digest")
+    v56 = P.DOC.read_text(encoding="utf-8")
+    from suptracker import robustesse_liens as LI
+    if P.VERSION != "rm56" or LI.EMPREINTE_REPRISES not in v56 or "suivie de 56" not in v56 or P.V56_FLUX != 56:
+        bad.append("v56 version, the reprises digest or its stream")
     v52 = v52p.read_text(encoding="utf-8")
     for champ in ("stock_2035_median", "variation_tension_2035_mediane", "niveau_tension", "variation_tension"):
         if f"`{champ}`" not in v52:
@@ -618,7 +623,7 @@ def pj8(c):
                     bad.append(f"digest {path.name}")
             f55 = json.loads(G.PROJECTION_V55.read_text())
             o55 = json.loads(G.PROJECTION_FORMATIONS_V55.read_text())
-            s55 = hashlib.sha256(P.DOC.read_bytes()).hexdigest()
+            s55 = hashlib.sha256((P.DOC.parent / "preenregistrement-v55.md").read_bytes()).hexdigest()
             if f55["preenregistrement"] != s55 or o55["preenregistrement"] != s55 or f55["version"] != "rm55":
                 bad.append("v55 digest or version inside")
             ec = P.ecarts_v55(f54, f55) + P.ecarts_v55(o54, o55, formations=True)
@@ -627,6 +632,32 @@ def pj8(c):
             sp = set(f55["formations"]["sortants_par_type"])
             if set(f55["formations"]["par_type"]) != sp or not set(r["type"] for r in o55["formations"].values()) <= sp:
                 bad.append("v55 types are not the leavers' diploma types")
+            # v56 6: the owner's reprises, its digests, and v55 moved only where v56 says
+            if G.PROJECTION_V56.exists():
+                for path, frozen in ((G.PROJECTION_V56, G.EMPREINTE_PROJECTION_V56),
+                                     (G.PROJECTION_FORMATIONS_V56, G.EMPREINTE_PROJECTION_FORMATIONS_V56)):
+                    if frozen is None or hashlib.sha256(path.read_bytes()).hexdigest() != frozen:
+                        bad.append(f"digest {path.name}")
+                f56 = json.loads(G.PROJECTION_V56.read_text())
+                o56 = json.loads(G.PROJECTION_FORMATIONS_V56.read_text())
+                s56 = hashlib.sha256((P.DOC.parent / "preenregistrement-v56.md").read_bytes()).hexdigest()
+                if f56["preenregistrement"] != s56 or o56["preenregistrement"] != s56 or f56["version"] != "rm56":
+                    bad.append("v56 digest or version inside")
+                from suptracker import robustesse_liens as LI
+                rep = LI.reprises()
+                nouv56 = {k for k, v in rep.items() if v["statut"] == "relie" and o56["formations"][k]["lie"]}
+                ss56 = {k for k, v in rep.items() if v["statut"] == "sans_sortie"}
+                ec = P.ecarts_v56(f55, f56, nouv56, ss56) + P.ecarts_v56(o55, o56, nouv56, ss56, formations=True)
+                if ec:
+                    bad.append(f"v56 moved outside its list: {ec[:3]}")
+                gained = {k for k, r in o56["formations"].items() if r["lie"] and not o55["formations"][k]["lie"]}
+                if gained != nouv56 or len(gained) != f56["liens_v56"]["nouvelles"]:
+                    bad.append("v56 linked formations")
+                if any(o56["formations"][k]["G_sort"] is not None for k in ss56):
+                    bad.append("a « sans double compte » formation kept its leavers")
+                if any(f56["familles"][k]["E2"] != f55["familles"][k]["E2"]
+                       or f56["familles"][k]["emploi"] != f55["familles"][k]["emploi"] for k in f55["familles"]):
+                    bad.append("v56 moved a family's employment or E2")
         if not bad:
             import duckdb
             from suptracker import config
@@ -773,6 +804,94 @@ def pj11(c):
     return not bad, f"{bad}" if bad else "diploma type written, ρ_C by filière, v55's allowed differences, digests followed"
 
 
+@check("PJ12 v56: reprised links only where π was empty, sans sortie, their own stream (… 56), the allowed differences")
+def pj12(c):
+    P = c.P
+    bad = []
+    F = formations_crafted()
+    for f in F:
+        f["cle"] = {"a": "1", "b": "2", "c": "3", "d": "mm:4", "e": "5", "f": "6", "g": "7", "h": "mm:8"}[f["cle"]]
+    F[4]["pi"], F[4]["nouveau"] = {"F2": 1.0}, True              # « 5 »: linked by v54 on stream 54
+    liens = {"7": {"statut": "relie", "feuille": "À reprendre", "pi": {"F1": 0.25, "F2": 0.75}, "confiance": "haute",
+                   "codes": 2, "codes_sans_famille": 0, "replis_niveau": 1, "niveau_lu": True},
+             "2": {"statut": "sans_sortie", "feuille": "Sans lien – formations", "pi": {}, "confiance": None,
+                   "codes": 0, "codes_sans_famille": 0, "replis_niveau": 0, "niveau_lu": False},
+             "3": {"statut": "aucune_famille", "feuille": "Sans lien – formations", "pi": {}, "confiance": None,
+                   "codes": 1, "codes_sans_famille": 1, "replis_niveau": 0, "niveau_lu": False}}
+    for k in ("7", "2", "3"):
+        next(f for f in F if f["cle"] == k)["pi"] = {}
+    tau2 = next(f for f in F if f["cle"] == "2")["tau"]
+    G, cpt = P.applique_liens_v56(None, [], F, liens=liens, verifier="lignes 24")
+    by = {g["cle"]: g for g in G}
+    if by["7"]["pi"] != {"F1": 0.25, "F2": 0.75} or not by["7"].get("nouveau56") or by["7"].get("nouveau"):
+        bad.append("an empty π did not take the reprised link")
+    if by["2"]["tau"] is not None or not by["2"].get("retype56") or by["2"].get("pi"):
+        bad.append("« sans double compte » keeps its exit")
+    if by["3"]["pi"] or by["3"].get("nouveau56") or by["3"]["tau"] != next(f for f in F if f["cle"] == "3")["tau"]:
+        bad.append("a formation with no family changed")
+    if next(f for f in F if f["cle"] == "2")["tau"] != tau2 or tau2 is None or next(f for f in F if f["cle"] == "7")["pi"]:
+        bad.append("the input formations were modified")
+    if (cpt["nouvelles"], cpt["sans_sortie"], cpt["replis_niveau"], cpt["codes_sans_famille"], cpt["a_verifier"]) != (
+            1, 1, 1, 1, "lignes 24") or cpt["statuts"] != {"aucune_famille": 1, "relie": 1, "sans_sortie": 1}:
+        bad.append(f"counts {cpt}")
+    for nom, li in (("absent", {**liens, "99": liens["2"]}), ("already linked", {**liens, "1": liens["7"]})):
+        try:
+            P.applique_liens_v56(None, [], F, liens=li, verifier="")
+            bad.append(f"{nom} formation read")
+        except P.Refus:
+            pass
+    # the streams: v54's new link and the old ones draw exactly what they drew before v56; v56's on (5, b, q, 56)
+    G55 = [dict(g) for g in G]
+    for g, f in zip(G55, F):
+        g["pi"], g["tau"] = dict(f["pi"]), f["tau"]
+        g.pop("nouveau56", None)
+        g.pop("retype56", None)
+    fp56 = P.prepare_formations(G, CODES, LOIS, UPS)
+    fp55 = P.prepare_formations(G55, CODES, LOIS, UPS)
+    nd, pq = 6, 4
+    Sv = np.random.default_rng(3).normal(0, 0.1, (nd, len(CODES)))
+    _, _, V56 = P.simule(fp56, {}, Sv, len(CODES), nd, paquet=pq, garder=False, pi_only=True)
+    _, _, V55 = P.simule(fp55, {}, Sv, len(CODES), nd, paquet=pq, garder=False, pi_only=True)
+    old = fp55["lie"]
+    if not np.array_equal(V56[:, old], V55[:, old], equal_nan=True):
+        bad.append("a formation linked before v56 drew differently")
+    j = fp56["cles"].index("7")
+    exp = np.zeros(nd)
+    for q in range(math.ceil(nd / pq)):
+        d0, d1 = q * pq, min(nd, (q + 1) * pq)
+        r = np.random.Generator(np.random.PCG64(np.random.SeedSequence(2027, spawn_key=(5, 0, q, 56))))
+        gam = r.standard_gamma(np.array([5.0 * 0.25, 5.0 * 0.75])[None], size=(d1 - d0, 2))
+        pt = gam / gam.sum(-1, keepdims=True)
+        exp[d0:d1] = pt[:, 0] * Sv[d0:d1, 0] + pt[:, 1] * Sv[d0:d1, 1]
+    if not np.allclose(V56[:, j], exp, rtol=1e-5, atol=1e-6):
+        bad.append("the reprised link is not drawn on key (5, bloc, paquet, 56)")
+    # the allowed differences against v55
+    old_f = {"familles": {"A": {"stock": 1, "E2": 0.1}}, "formations": {"n": 1}, "sobol": {"dependantes": 3, "points": 2},
+             "version": "rm55", "liens_v54": {"n": 1}}
+    new_f = {"familles": {"A": {"stock": 2, "E2": 0.1}}, "formations": {"n": 2}, "sobol": {"dependantes": 4, "points": 2},
+             "version": "rm56", "liens_v54": {"n": 1}, "liens_v56": {"x": 1}}
+    if P.ecarts_v56(old_f, new_f, set(), set()):
+        bad.append("an allowed family-file field flagged")
+    for m in ({**new_f, "familles": {"A": {"stock": 2, "E2": 0.2}}}, {**new_f, "liens_v54": {"n": 2}},
+              {**new_f, "sobol": {"dependantes": 4, "points": 3}}):
+        if not P.ecarts_v56(old_f, m, set(), set()):
+            bad.append("a frozen family-file field allowed to move")
+    row = {"type": "BTS", "lie": False, "G_sort": [[1.0]]}
+    a_rows = {"formations": {"7": dict(row), "6": dict(row), "1": dict(row)}, "version": "rm55"}
+    n_rows = {"formations": {"7": {**row, "lie": True, "E2": 0.3}, "6": {**row, "G_sort": None}, "1": dict(row)},
+              "version": "rm56"}
+    if P.ecarts_v56(a_rows, n_rows, {"7"}, {"6"}, formations=True):
+        bad.append("a reprised or sans-sortie row flagged")
+    if not P.ecarts_v56(a_rows, n_rows, {"6"}, {"7"}, formations=True):
+        bad.append("rows moved outside their own allowance")
+    for m in ({**row, "type": "X", "G_sort": None}, ):
+        n2 = json.loads(json.dumps(n_rows))
+        n2["formations"]["6"] = m
+        if not P.ecarts_v56(a_rows, n2, {"7"}, {"6"}, formations=True):
+            bad.append("a sans-sortie row's type allowed to move")
+    return not bad, f"{bad}" if bad else "v56 sections 2-6 on crafted rows; earlier draws identical; key (5, b, q, 56)"
+
+
 # ------------------------------------------------------------------------------------------------- mutants
 
 @check("PJ10 v54: links only where π was empty, DN MADE and « sans sortie » types, new links on their own stream, the allowed differences")
@@ -898,6 +1017,15 @@ MUTANTS = {
     "v54: a link overwrites a π": ('if li["pi"] and not f.get("pi"):', 'if li["pi"]:'),
     "v54: DN MADE keeps τ 1": ('"autre_sans_duree", 3, True', '"autre_sans_duree", 1, True'),
     "v54: « sans sortie » keeps its exit": ('g["tau"], g["retype"] = None, True', 'g["retype"] = True'),
+    "v56: reprised links on stream 54": ("cle, v56=True),", "cle, v54=True),"),
+    "v56: stream key 57": ("V56_FLUX = 56 ", "V56_FLUX = 57 "),
+    "v56: old rows drawn with the reprised π": ('np.where((nouveau | nouveau56)[:, None], 0.0, pis)', 'np.where(nouveau[:, None], 0.0, pis)'),
+    "v56: a reprise overwrites a π": ("    if deja:\n        raise Refus", "    if False:\n        raise Refus"),
+    "v56: absent formation ignored": ("    if absentes:\n        raise Refus(f\"version 56", "    if False:\n        raise Refus(f\"version 56"),
+    "v56: sans sortie keeps its exit": ('g["tau"], g["retype56"] = None, True', 'g["retype56"] = True'),
+    "v56: no-family formation linked": ('            if st == "relie":\n                g["pi"], g["nouveau56"]', '            if st != "sans_sortie":\n                g["pi"], g["nouveau56"]'),
+    "v56: sans-sortie rows' type free": ('V56_LIGNE_SANS_SORTIE = ("G_sort",)', 'V56_LIGNE_SANS_SORTIE = ("G_sort", "type")'),
+    "v56: liens_v54 may move": ("V56_CHAMPS_MOBILES = V54_CHAMPS_MOBILES", "V56_CHAMPS_MOBILES = V54_CHAMPS_MOBILES + ((\"liens_v54\",),)"),
     "v54: every row's leavers may move": ("(V54_LIGNE_RETYPEE if k in retypees else ())", "V54_LIGNE_RETYPEE"),
     "v54: family E2 allowed to move": ('("formations",), ("sobol", "dependantes")', '("formations",), ("familles", "*", "E2"), ("sobol", "dependantes")'),
     "v55: the filière written again": ('"type_nom": [f["type"] for f in F]}', '"type_nom": [_type(f) for f in F]}'),

@@ -549,5 +549,11 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   v55 (Codex): the per-formation `type` and `par_type` are the classified diploma type (`type_nom` = `f["type"]`), never the
   filière `_type` (which only picks ρ_C); the rerun `scripts/projection_v55_calcul.py` may move only those (`ecarts_v55`); the page
   shows v55, else v54, else v53, with THAT version's digests (`affichee`). The owner's `liens-v54-reprises-final.xlsx` is registered,
-  not read: a later version fixes its rules.
+  not read: a later version fixes its rules (v56 below).
+  v56 (owner 2026-12-16, « Figer le 56 »): that file is READ by `robustesse_liens.reprises` (digest `EMPREINTE_REPRISES`, exact
+  sheet and column names, codes found anywhere in a cell) and `liens_v56` (level rule `NIVEAUX_FAP` on the FAP code's fourth
+  character, fallback to all families counted, `pi_niveau`); `applique_liens_v56` runs after v54 (π only where empty, refuses a
+  key absent or already linked), « Non » without code = « sans sortie » (τ None); new links draw on key + `V56_FLUX` 56. The
+  rerun `scripts/projection_v56_calcul.py` may move only `ecarts_v56`'s list; v55 stays published, the page shows v56
+  (`affichee`). Measured: 672 linked, 60 without exit, 1 without family, 22,223 of 24,312 linked. Red teams LI7-LI9, PJ12.
 

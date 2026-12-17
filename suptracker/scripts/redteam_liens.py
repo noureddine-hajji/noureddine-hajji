@@ -7,6 +7,12 @@ LI3  rules 3 and 4 by hand: only the targets reached by the codes, equal weight 
 LI4  the frozen inputs: another table or another proposed-links file is refused; a missing sheet or column stops the reading.
 LI5  section 4: the « Sans lien » rows read as « sans sortie » (preparatory year, établissement diploma, no source only).
 LI6  --real: the owner's table and the frozen CSV carry their digests; rows and statuses as measured before the run.
+LI7  v56 on a crafted reprises workbook: every code of a cell whatever the separator; « À reprendre » codes; a group's « Oui »,
+     « Non » with codes, « Non » without; a formation's « Oui » takes its group, its own « Non » codes, « Non » without = sans
+     sortie; duplicates, unknown answers, a missing group, sheet or column stop the reading; the digest is checked.
+LI8  v56 level rule by hand: « Bac + N » before the type, the FAP level by its fourth character, the kept levels per diploma
+     level, a code with none at that level keeps all (counted), no level read keeps all, equal weights, families outside the model.
+LI9  --real: the reprises file by digest; 505 + 228 formations, 672 linked, 60 sans sortie, 76 fallbacks, 1 left without family.
 """
 from __future__ import annotations
 
@@ -211,6 +217,155 @@ def li6(c):
     return not bad, f"{bad}" if bad else f"{len(t)} rows {stat}, {len(p)} formations, {len(s)} « sans sortie » rows"
 
 
+def reprises_wb(path: Path, mut=None):
+    """A crafted reprises workbook with the frozen sheet and column names; `mut(sheets)` changes it before writing."""
+    import openpyxl
+    sh = {
+        "À reprendre": [["Code formation", "Type", "Formation", "Codes ROME justes", "Commentaire"],
+                        ["mm:1", "master", "MANAGEMENT", "M1302 M1205, K1101\nM1302", "[Confiance haute] ok"],
+                        ["10", "Ecole de Commerce", "Formation des écoles de commerce Bac + 3", "D1401", "[Confiance moyenne] x"]],
+        "Sans lien – propositions": [["Type", "Formation", "Correct ?", "Proposition (codes ROME v3)", "Codes ROME justes",
+                                      "Commentaire"],
+                                     ["Licence", "Arts", "Oui", "L1302 E1104", "", ""],
+                                     ["BTS", "Hôtel", "Non", "G1601", "G1602", ""],
+                                     ["autre_sans_duree", "Mise à niveau", "Non", "G1601", None, "[Confiance haute] pas de lien"]],
+        "Sans lien – formations": [["Type", "Formation", "Code formation", "Correct ?", "Codes ROME justes", "Commentaire"],
+                                   ["Licence", "Arts", "20", "Oui", None, ""],
+                                   ["Licence", "Arts", "21", "Non", "K2111", ""],
+                                   ["BTS", "Hôtel", "22", "Oui", None, ""],
+                                   ["autre_sans_duree", "Mise à niveau", "23", "Oui", None, ""],
+                                   ["Licence", "Arts", "24", "Non", None, ""]],
+        "Méthode et sources": [["Lignes à vérifier", "lignes 24 et 25"]],
+    }
+    if mut:
+        mut(sh)
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)
+    for nom, rows in sh.items():
+        ws = wb.create_sheet(nom)
+        for r in rows:
+            ws.append(r)
+    wb.save(path)
+    return path
+
+
+@check("LI7 v56 reading: codes whatever the separator, group and formation answers, sans sortie, every stop")
+def li7(c):
+    L = c.L
+    bad = []
+    if L.codes_tous("M1302 M1205, K1101\nM1302 x A12345 Z1234") != ["M1302", "M1205", "K1101"]:
+        bad.append(f"codes_tous {L.codes_tous('M1302 M1205, K1101 M1302 x A12345 Z1234')}")
+    with tempfile.TemporaryDirectory() as td:
+        r = L.reprises(reprises_wb(Path(td) / "r.xlsx"))
+        exp = {"mm:1": ("relie", ["M1302", "M1205", "K1101"], 5, "haute"),
+               "10": ("relie", ["D1401"], 3, "moyenne"),
+               "20": ("relie", ["L1302", "E1104"], 3, None), "21": ("relie", ["K2111"], 3, None),
+               "22": ("relie", ["G1602"], 2, None), "23": ("sans_sortie", [], None, None),
+               "24": ("sans_sortie", [], 3, None)}
+        got = {k: (v["statut"], v["codes"], v["niveau"], v["confiance"]) for k, v in r.items()}
+        if got != exp:
+            bad.append(f"reprises {got}")
+        if L.lignes_a_verifier(Path(td) / "r.xlsx") != "lignes 24 et 25":
+            bad.append("lignes à vérifier not read")
+        stops = {
+            "duplicate key": lambda sh: sh["Sans lien – formations"].append(["BTS", "Hôtel", "10", "Oui", None, ""]),
+            "unknown answer": lambda sh: sh["Sans lien – formations"].append(["BTS", "Hôtel", "30", "Peut-être", None, ""]),
+            "unknown group answer": lambda sh: sh["Sans lien – propositions"].append(["BTS", "X", "?", "G1601", "", ""]),
+            "group absent": lambda sh: sh["Sans lien – formations"].append(["BTS", "Inconnu", "31", "Oui", None, ""]),
+            "duplicate group": lambda sh: sh["Sans lien – propositions"].append(["BTS", "Hôtel", "Oui", "G1601", "", ""]),
+            "no code to rework": lambda sh: sh["À reprendre"].append(["40", "master", "X", "aucun", ""]),
+            "missing column": lambda sh: sh["À reprendre"][0].__setitem__(3, "Codes"),
+            "missing sheet": lambda sh: sh.pop("Sans lien – propositions"),
+            "empty key": lambda sh: sh["À reprendre"].append([None, "master", "X", "M1302", ""]),
+        }
+        for nom, mut in stops.items():
+            try:
+                L.reprises(reprises_wb(Path(td) / f"{len(nom)}.xlsx", mut))
+                bad.append(f"{nom} read")
+            except L.Refus:
+                pass
+        try:
+            L.reprises.__defaults__                      # the frozen file: another file at the default path is refused
+            p0 = L.REPRISES
+            L.REPRISES = reprises_wb(Path(td) / "autre.xlsx")
+            try:
+                L.reprises()
+                bad.append("another reprises file read without its digest")
+            except L.Refus:
+                pass
+            finally:
+                L.REPRISES = p0
+        except Exception as e:  # noqa: BLE001
+            bad.append(f"digest check crashed {e}")
+    return not bad, f"{bad}" if bad else "every rule of v56 sections 1, 2 and 4 on a crafted file; nine stops"
+
+
+@check("LI8 v56 level rule by hand: Bac + N before the type, FAP level by its fourth character, fallback counted")
+def li8(c):
+    L = c.L
+    bad = []
+    for (t, f), n in {("master", "X"): 5, ("Licence", "X"): 3, ("BUT", "X"): 3, ("BTS", "X"): 2, ("autre", "X"): None,
+                      ("Ecole de Commerce", "Formation Bac + 4"): 4, ("master", "Bac+3 x"): 3, ("BPJEPS_CS", "X"): None}.items():
+        if L.niveau_diplome(t, f) != n:
+            bad.append(f"niveau {t}/{f}: {L.niveau_diplome(t, f)}")
+    for code, lv in {"M2Z90": "cadres", "M1Z80": "intermediaires", "J4Z70": "intermediaires", "M0Z60": "employes_ouvriers",
+                     "A0Z40": "employes_ouvriers"}.items():
+        if L.niveau_fap(code) != lv:
+            bad.append(f"FAP level {code}")
+    faps = {"M1805": {"M0Z60", "M1Z80", "M2Z90"}, "D1401": {"L0Z60", "L3Z80"}, "G1601": {"S1Z40", "S2Z60"},
+            "B1302": {"K0Z20"}, "J1506": {"V0Z60", "V1Z80", "V2Z90"}}
+    mem = {"M0Z": "M0Z", "M1Z": "M1Z", "M2Z": "M2Z", "L0Z": "L0Z", "L3Z": "L3Z", "S1Z": "S1Z", "S2Z": "S2Z",
+           "V0Z": "V0Z", "V1Z": "V1Z", "V2Z": "V2Z", "K0Z": None}
+    cas = [
+        (["M1805", "D1401"], 5, {"M2Z": 0.5, "L0Z": 0.25, "L3Z": 0.25}, 1, 0),       # D1401 has no cadre: all kept
+        (["M1805", "J1506"], 3, {"M1Z": 0.25, "M2Z": 0.25, "V1Z": 0.25, "V2Z": 0.25}, 0, 0),
+        (["M1805"], 2, {"M1Z": 1.0}, 0, 0),
+        (["G1601", "B1302"], 2, {"S1Z": 0.5, "S2Z": 0.5}, 1, 1),                    # B1302 outside the model
+        (["M1805"], None, {"M0Z": 1 / 3, "M1Z": 1 / 3, "M2Z": 1 / 3}, 0, 0),
+        (["B1302"], 5, {}, 0, 1),
+    ]
+    for codes, niv, pi_exp, replis, sans in cas:
+        pi, cpt = L.pi_niveau(codes, niv, faps, mem)
+        if set(pi) != set(pi_exp) or any(abs(pi[k] - v) > 1e-12 for k, v in pi_exp.items()):
+            bad.append(f"π {codes} {niv}: {pi}")
+        if (cpt["replis_niveau"], cpt["codes_sans_famille"], cpt["niveau_lu"]) != (replis, sans, niv in (2, 3, 4, 5)):
+            bad.append(f"counts {codes} {niv}: {cpt}")
+        if pi and abs(sum(pi.values()) - 1) > 1e-12:
+            bad.append(f"π {codes} does not sum to 1")
+    return not bad, f"{bad}" if bad else "levels read, kept per diploma level, fallbacks and out-of-model codes counted"
+
+
+@check("LI9 --real: the reprises file by digest; formations, links and fallbacks as measured before the run")
+def li9(c):
+    if not c.real:
+        return True, "skipped without --real"
+    L = c.L
+    import collections
+    import duckdb
+    from suptracker import config
+    from suptracker import robustesse_demande_offre as D
+    bad = []
+    if hashlib.sha256(L.REPRISES.read_bytes()).hexdigest() != L.EMPREINTE_REPRISES:
+        bad.append("reprises digest")
+    r = L.reprises()
+    cnt = collections.Counter((v["feuille"], v["statut"]) for v in r.values())
+    if cnt != {("À reprendre", "relie"): 505, ("Sans lien – formations", "relie"): 168,
+               ("Sans lien – formations", "sans_sortie"): 60}:
+        bad.append(f"rows {dict(cnt)}")
+    con = duckdb.connect(str(config.DB_PATH), read_only=True)
+    li = L.liens_v56(con, D.familles(con), r)
+    st = collections.Counter(v["statut"] for v in li.values())
+    if st != {"relie": 672, "sans_sortie": 60, "aucune_famille": 1}:
+        bad.append(f"statuses {dict(st)}")
+    if sum(v["replis_niveau"] for v in li.values()) != 76 or sum(v["codes_sans_famille"] for v in li.values()) != 14:
+        bad.append("fallbacks or out-of-model codes")
+    if any(abs(sum(v["pi"].values()) - 1) > 1e-9 for v in li.values() if v["statut"] == "relie"):
+        bad.append("a π does not sum to 1")
+    if "446" not in (L.lignes_a_verifier() or ""):
+        bad.append("lignes à vérifier")
+    return not bad, f"{bad}" if bad else "505 + 228 formations: 672 linked, 60 sans sortie, 76 fallbacks, 1 without family"
+
+
 MUTANTS = {
     "Oui takes the right codes": ('return {"statut": "oui", "codes": codes_rome(row.get(COL_PROPOSES))',
                                   'return {"statut": "oui", "codes": codes_rome(row.get(COL_JUSTES))'),
@@ -229,6 +384,25 @@ MUTANTS = {
     "sans sortie with a source": ("!= AUCUNE_SOURCE:", "== 'jamais':"),
     "proposed-link row becomes sans sortie": ("== STATUT_PREPARATOIRE or", "!= 'x' or"),
     "unmatched rows not checked": ("    if absentes:  ", "    if False:  "),
+    "v56: codes read at line starts only": (r'_ROME_TOUS = re.compile(r"\b([A-N]\d{4})\b")',
+                                            r'_ROME_TOUS = re.compile(r"^([A-N]\d{4})\b", re.M)'),
+    "v56: title level ignored": ("return int(m.group(1)) if m else NIVEAU_TYPE", "return None if m else NIVEAU_TYPE"),
+    "v56: Bac + 5 keeps the intermediate level": ('NIVEAUX_FAP = {5: ("cadres",),', 'NIVEAUX_FAP = {5: ("intermediaires", "cadres"),'),
+    "v56: 8 read as cadre": ('"cadres" if c == "9" else', '"cadres" if c in "89" else'),
+    "v56: no fallback": ("            kept, replis = tous, replis + 1", "            continue"),
+    "v56: fallback not counted": ("kept, replis = tous, replis + 1", "kept, replis = tous, replis"),
+    "v56: group Oui takes the right codes": ("            codes = codes_tous(r[COL_PROPOSITION_V56])",
+                                            "            codes = codes_tous(r[COL_JUSTES_V56])"),
+    "v56: formation Oui reads its own cell": ("        if ok == \"Oui\":\n            codes = groupes[k]",
+                                              "        if ok == \"Oui\":\n            codes = codes_tous(r[COL_JUSTES_V56])"),
+    "v56: Non without codes stays linked": ('"statut": "relie" if codes else "sans_sortie"', '"statut": "relie"'),
+    "v56: duplicates allowed": ('        if cle in out:\n            raise Refus', '        if False:\n            raise Refus'),
+    "v56: missing group allowed": ("        if k not in groupes:\n            raise", "        if False:\n            raise"),
+    "v56: unknown answer read as Non": ('            raise Refus(f"réponse inconnue : {F_FORMATIONS}', '            codes = []\n            pass  # Refus(f"réponse inconnue : {F_FORMATIONS}'),
+    "v56: reprises digest not checked": ('if path is None and _sha(p) != EMPREINTE_REPRISES:\n        raise Refus("le fichier des reprises n\'est pas celui du pré-enregistrement 56")\n    wb = openpyxl.load_workbook(p, read_only=True, data_only=True)\n    out: dict = {}',
+                                         'if False:\n        pass\n    wb = openpyxl.load_workbook(p, read_only=True, data_only=True)\n    out: dict = {}'),
+    "v56: weight per FAP code not shared": ("out[membres[fp[:3]]] += 1.0 / len(gard) / len(kept)\n    return ({k",
+                                            "out[membres[fp[:3]]] += 1.0 / len(gard)\n    return ({k"),
 }
 
 
