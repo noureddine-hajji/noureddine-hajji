@@ -125,7 +125,7 @@ SOURCES = (
      "file_glob": "liens-v54-reprises-final.xlsx",
      "granularity": "formation (code, UAI) ou titre × codes ROME", "keys": ("UAI", "ROME"), "feeds": ("robustesse_2035",),
      "status": "depose", "sprint": "RM",
-     "role": "déposé, pas encore lu : un pré-enregistrement à venir (après le 54) fixera ses règles avant toute projection",
+     "role": "lu par le pré-enregistrement 56 (règle de niveau, formations sans double compte), qui refait une fois la projection 2035",
      "licence": "document de travail du site", "url": None},
     {"key": "taux_nationaux_superieur", "title": "Taux nationaux de réussite, de diplomation et d'insertion du supérieur hors licence et BUT (compilation du fichier déposé, années indiquées ligne par ligne)",
      "producer": "SupCompass (compilation du responsable du site : SIES, DEPP, DREES, SIEC)", "access": "owner_upload",

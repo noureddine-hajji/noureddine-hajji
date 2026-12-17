@@ -1,13 +1,14 @@
 # Journées portes ouvertes (owner, 2026-11-16): the Onisep Idéo-Structures files (enseignement supérieur and secondaire, ODbL), their
 # older copies kept by the Internet Archive, and the lines around « portes ouvertes » on the establishments' own sites (robots.txt
 # honoured), fetched into suptracker/data/jpo/ (these hosts are blocked in the development sandbox). The dates are read from these
-# files at build by the fixed rules of suptracker/jpo.py. Triggered by workflow_dispatch, a daily schedule (default branch: the sites
-# are visited oldest check first, a share every day), or a push of data/jpo/request.json on a claude/ branch.
+# files at build by the fixed rules of suptracker/jpo.py. Triggered by workflow_dispatch, a schedule on Monday, Wednesday and Friday
+# (owner, 2026-12-16: every 48 to 72 hours, never more often; default branch: the sites are visited oldest check first, a share
+# each run), or a push of data/jpo/request.json on a claude/ branch.
 name: suptracker-jpo
 on:
   workflow_dispatch:
   schedule:
-    - cron: "41 4 * * *"
+    - cron: "41 4 * * 1,3,5"
   push:
     branches: ["claude/**"]
     paths: ["suptracker/data/jpo/request.json"]

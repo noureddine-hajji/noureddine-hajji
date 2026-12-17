@@ -29,6 +29,11 @@ PROJECTION_V55 = ROOT / "docs" / "robustesse" / "demande-offre-projection-v55.js
 PROJECTION_FORMATIONS_V55 = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations-v55.json"
 EMPREINTE_PROJECTION_V55: str | None = "1e8bb4c9b2d826f67f6769b840c79af8a3115175df4995740cdfb25b8765f209"
 EMPREINTE_PROJECTION_FORMATIONS_V55: str | None = "15263938a15de398dd028615d6fffcbad16ed2d051c0d41c2d135c247fd1bf30"
+# v56 6: the v55 run redone once with the owner's reprised links; v55 stays published
+PROJECTION_V56 = ROOT / "docs" / "robustesse" / "demande-offre-projection-v56.json"
+PROJECTION_FORMATIONS_V56 = ROOT / "docs" / "robustesse" / "demande-offre-projection-formations-v56.json"
+EMPREINTE_PROJECTION_V56: str | None = "655b01a16ff5dd685053932a99a4b29e63f15165d63abdade44124de94119a6a"
+EMPREINTE_PROJECTION_FORMATIONS_V56: str | None = "d66a23ec11f8cdad5c399ee4e264d965568e5cccea5baf98111ded42df0cecb4"
 
 
 def stored(path: Path | None = None) -> dict | None:
@@ -64,9 +69,21 @@ def stored_v55(path: Path | None = None) -> dict | None:
     return json.loads(body)
 
 
+def stored_v56(path: Path | None = None) -> dict | None:
+    """v56 6: the reference families file (the owner's reprised links); None when absent or before its digest is frozen."""
+    p = path or PROJECTION_V56
+    if not p.exists() or EMPREINTE_PROJECTION_V56 is None:
+        return None
+    body = p.read_bytes()
+    if hashlib.sha256(body).hexdigest() != EMPREINTE_PROJECTION_V56:
+        raise ValueError("projection 2035 (version 56) : le fichier publié n'a pas l'empreinte gelée")
+    return json.loads(body)
+
+
 def affichee() -> tuple[dict | None, str | None, str | None]:
-    """The projection the method page shows (v55, else v54, else v53) with ITS two digests (v55 2, Codex)."""
-    for lire, fam, form in ((stored_v55, EMPREINTE_PROJECTION_V55, EMPREINTE_PROJECTION_FORMATIONS_V55),
+    """The projection the method page shows (v56, else v55, v54, v53) with ITS two digests (v55 2, Codex)."""
+    for lire, fam, form in ((stored_v56, EMPREINTE_PROJECTION_V56, EMPREINTE_PROJECTION_FORMATIONS_V56),
+                            (stored_v55, EMPREINTE_PROJECTION_V55, EMPREINTE_PROJECTION_FORMATIONS_V55),
                             (stored_v54, EMPREINTE_PROJECTION_V54, EMPREINTE_PROJECTION_FORMATIONS_V54),
                             (stored, EMPREINTE_PROJECTION, EMPREINTE_PROJECTION_FORMATIONS)):
         pj = lire()

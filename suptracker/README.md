@@ -3705,7 +3705,7 @@ Red teams: the page is one of `legal.SLUGS` (conformité QC1-QC11, langage LA1-L
 Each formation page shows the open days of its establishment: a line in « L'essentiel » (the next date, or the usual period) and a
 card « Les portes ouvertes » at the top of the « Combien ça coûte » tab.
 
-**Sources** (`suptracker/jpo.py`, fetched by the `suptracker-jpo` workflow, blocked in the development sandbox):
+**Sources** (`suptracker/jpo.py`, fetched by the `suptracker-jpo` workflow on Monday, Wednesday and Friday, every 48 to 72 hours and never more often (owner, 2026-12-16), blocked in the development sandbox):
 - Onisep, *Idéo-Structures d'enseignement supérieur* and *d'enseignement secondaire* (the lycées that host BTS and CPGE), ODbL. The
   field « journées portes ouvertes » reads « le 06/02/2027 de 09h00 à 16h00 (sur inscription) voir https://… | le … ». Every version
   whose content changed is kept in `data/jpo/onisep/` (`versions.csv`); older versions are read from the Internet Archive (CDX, one
@@ -8314,6 +8314,19 @@ The owner asked to freeze pre-registration v51 and compute the projection once, 
   leavers' summary's), ρ_C still by filière; the page prints the digests of the files it shows (`robustesse_projection_gel.affichee`).
   `scripts/projection_v55_calcul.py` redid the projection once against the published v54 files (`ecarts_v55`: only `par_type`
   and each row's `type` may move): 1,815 types changed, nothing else. v54 stays published. Red team PJ11 (43 mutants in all).
+- **Pre-registration v56 (owner, 2026-12-16: « Figer le 56 »).** The owner's reprises of the links v54 left open
+  (`data/sources/liens-v54-reprises-final.xlsx`, digest `EMPREINTE_REPRISES`) are read by `robustesse_liens.reprises` /
+  `liens_v56`: « À reprendre » takes every code of « Codes ROME justes » (any separator, `codes_tous`); a « Sans lien » group's
+  « Oui » keeps its proposal, « Non » takes the right codes; a formation's « Oui » takes its group, « Non » its own codes,
+  « Non » without code becomes « sans sortie » (no double count: hôtellerie mise à niveau, CUPGE, professorat preparations).
+  Level rule: « Bac + N » in the title, else master 5 / licence and BUT 3 / BTS 2; FAP-2009 level = its fourth character
+  (9 cadres, 7-8 intermediate); Bac + 5 keeps cadres, Bac + 3/4 intermediate and cadres, Bac + 2 intermediate; a code with
+  none at that level keeps all its families (counted). `robustesse_projection.applique_liens_v56` applies them after v54's
+  links (π only where empty), new links on their own stream (key + 56); `scripts/projection_v56_calcul.py` redid the
+  projection once against v55 (`ecarts_v56`). Measured: 672 formations linked, 60 without an exit, 1 left without a family
+  (B1302/B1402 lead only to K0Z, outside the 81 families), 76 level fallbacks; nothing moved outside v56's list; families'
+  employment and E2 unchanged, 45 families' 2035 stock median moved (−0.02 % to +0.14 %); 22,223 of 24,312 formations linked.
+  v55 stays published. Red teams LI7-LI9 (27 mutants) and PJ12 (52 mutants in all).
 
 ## Zone reliability: forte, moyenne, faible (owner, 2026-12-16)
 

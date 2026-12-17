@@ -24,7 +24,7 @@ on:
     - cron: "37 10 * * *"
   # Campaign 2027 readiness: the daily live harvest commits new report PDFs to main; rebuild then, so they reach the site
   # the same day (a push made with the workflow token never triggers another workflow, a completed run does).
-  # The other scheduled fetches commit build inputs to main too (open days daily, student aids weekly, fares monthly, RNCP):
+  # The other scheduled fetches commit build inputs to main too (open days on Monday, Wednesday and Friday, student aids weekly, fares monthly, RNCP):
   # without a rebuild, main kept a warehouse older than its own data until Monday (red team J9 red on every PR).
   workflow_run:
     workflows: [suptracker-aides, suptracker-transports, suptracker-rncp, suptracker-salaires]

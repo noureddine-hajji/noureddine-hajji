@@ -25,9 +25,9 @@ import numpy as np
 
 from . import robustesse_demande_offre as D
 
-VERSION = "rm55"
+VERSION = "rm56"
 ROOT = D.ROOT
-DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v55.md"     # the rerun follows v51 to v55
+DOC = ROOT / "docs" / "robustesse" / "preenregistrement-v56.md"     # the rerun follows v51 to v56
 from .robustesse_projection_gel import (EMPREINTE_PROJECTION, EMPREINTE_PROJECTION_FORMATIONS,  # noqa: E402,F401
                                         PROJECTION, PROJECTION_FORMATIONS, stored)
 TENSION_CONCOURS = ROOT / "docs" / "robustesse" / "tension-concours.json"
@@ -92,6 +92,10 @@ PRECISIONS = (
     "Version 54 : υ et le résumé comparé à la version 39 sont lus avant les liens et les types corrigés.",
     "Version 55 : le type écrit dans chaque ligne par formation et dans le résumé par type est le type de diplôme classé (celui "
     "du résumé des sortants) ; la loi de ρ_C suit toujours la filière.",
+    "Version 56 : une formation du fichier des reprises dont les codes n'atteignent aucune des familles du modèle (B1302 et "
+    "B1402 ne mènent qu'aux artisans, K0Z, hors des 81 familles) reste sans lien et garde sa sortie ; elle est comptée.",
+    "Version 56 : les liens repris sont appliqués après ceux de la version 54 ; π d'une formation reliée par la version 56 est "
+    "tiré avec un générateur à part (clé du groupe « structure » suivie de 56), même loi et même graine.",
 )
 
 # v52 2: the only fields the rerun may change against the v51 run kept apart (paths with « * » for any key)
@@ -200,6 +204,50 @@ def ecarts_v54(ancien, nouveau, nouvelles: set, retypees: set, formations: bool 
 V55_CHAMPS_MOBILES = (("formations", "par_type"), ("preenregistrement",), ("version",), ("precisions",))
 V55_LIGNE = ("type",)
 
+# v56 6: the fields the rerun may change against the published v55 run
+V56_CHAMPS_MOBILES = V54_CHAMPS_MOBILES
+V56_NOUVELLES_CLES = ("liens_v56",)
+V56_LIGNE_NOUVELLE = V54_LIGNE_NOUVELLE
+V56_LIGNE_SANS_SORTIE = ("G_sort",)
+
+
+def _ecarts_arbre(a, b, mobiles) -> list[str]:
+    """Every path where a and b differ, outside the mobile paths (« * » = any key)."""
+    def mobile(c):
+        return any(len(m) == len(c) and all(x == "*" or x == y for x, y in zip(m, c)) for m in mobiles)
+
+    def rec(x, y, ch):
+        if mobile(ch):
+            return []
+        if isinstance(x, dict) and isinstance(y, dict):
+            out = [".".join(ch + (k,)) for k in sorted(set(x) ^ set(y))]
+            for k in sorted(set(x) & set(y)):
+                out += rec(x[k], y[k], ch + (k,))
+            return out
+        if isinstance(x, list) and isinstance(y, list) and len(x) == len(y):
+            out = []
+            for i, (u, v) in enumerate(zip(x, y)):
+                out += rec(u, v, ch + (str(i),))
+            return out
+        return [] if x == y else [".".join(ch) or "(racine)"]
+    return rec(a, b, ())
+
+
+def ecarts_v56(ancien, nouveau, nouvelles: set, sans_sortie: set, formations: bool = False) -> list[str]:
+    """v56 6: every difference with the v55 run outside π and the linked list, the exits removed by section 4 and what follows
+    from them (the families' stock and tension, the per-type summary, Sobol's linked list, the new rows' own figures)."""
+    if not formations:
+        return _ecarts_arbre(ancien, {k: v for k, v in nouveau.items() if k not in V56_NOUVELLES_CLES}, V56_CHAMPS_MOBILES)
+    a_rows, n_rows = ancien.get("formations") or {}, nouveau.get("formations") or {}
+    out = _ecarts_arbre({k: v for k, v in ancien.items() if k != "formations"},
+                        {k: v for k, v in nouveau.items() if k != "formations"}, (("preenregistrement",), ("version",)))
+    out += [f"formations.{k}" for k in sorted(set(a_rows) ^ set(n_rows))]
+    for k in sorted(set(a_rows) & set(n_rows)):
+        libres = (V56_LIGNE_NOUVELLE if k in nouvelles else ()) + (V56_LIGNE_SANS_SORTIE if k in sans_sortie else ())
+        out += [f"formations.{k}.{e}" for e in _ecarts_arbre({c: v for c, v in a_rows[k].items() if c not in libres},
+                                                             {c: v for c, v in n_rows[k].items() if c not in libres}, ())]
+    return out
+
 
 def ecarts_v55(ancien, nouveau, formations: bool = False) -> list[str]:
     """v55 3: every difference with the v54 run outside `par_type` (families file) and each row's `type` (formations file)."""
@@ -259,6 +307,50 @@ def applique_liens_v54(con, fams: list[dict], F: list[dict], liens: dict | None 
         out.append(g)
     cpt["cibles_non_atteintes"] = dict(sorted(cpt["cibles_non_atteintes"].items()))
     cpt["statuts"] = dict(sorted(cpt["statuts"].items()))
+    return out, cpt
+
+
+def applique_liens_v56(con, fams: list[dict], F: list[dict], liens: dict | None = None,
+                       verifier: str | None = None) -> tuple[list[dict], dict]:
+    """v56 2-4: copies of the formations with the owner's reprised links (π where it was empty) and the « sans double compte »
+    formations without an exit. Every key of the file must be a formation without a link, else nothing is read. Returns
+    (formations, counts); `nouveau56` marks a formation linked here, `retype56` one that loses its exit."""
+    from . import robustesse_liens as LI
+    liens = LI.liens_v56(con, fams) if liens is None else liens
+    par_cle = {str(f["cle"]): f for f in F}
+    absentes = sorted(k for k in liens if k not in par_cle)
+    if absentes:
+        raise Refus(f"version 56 : formation absente de la projection : {absentes[0]}")
+    deja = sorted(k for k in liens if par_cle[k].get("pi"))
+    if deja:
+        raise Refus(f"version 56 : formation déjà reliée : {deja[0]}")
+    cpt = {"statuts": {}, "par_feuille": {}, "confiance": {}, "nouvelles": 0, "sans_sortie": 0, "codes": 0,
+           "codes_sans_famille": 0, "replis_niveau": 0, "niveau_lu": 0}
+    out = []
+    for f in F:
+        g = dict(f)
+        li = liens.get(str(f["cle"]))
+        if li is not None:
+            st = li["statut"]
+            cpt["statuts"][st] = cpt["statuts"].get(st, 0) + 1
+            fe = cpt["par_feuille"].setdefault(li["feuille"], {})
+            fe[st] = fe.get(st, 0) + 1
+            c = li.get("confiance") or "non dite"
+            cpt["confiance"][c] = cpt["confiance"].get(c, 0) + 1
+            for k in ("codes", "codes_sans_famille", "replis_niveau"):
+                cpt[k] += int(li.get(k) or 0)
+            cpt["niveau_lu"] += int(bool(li.get("niveau_lu")))
+            if st == "relie":
+                g["pi"], g["nouveau56"] = dict(li["pi"]), True
+                cpt["nouvelles"] += 1
+            elif st == "sans_sortie":
+                g["tau"], g["retype56"] = None, True
+                cpt["sans_sortie"] += 1
+        out.append(g)
+    for k in ("statuts", "confiance"):
+        cpt[k] = dict(sorted(cpt[k].items()))
+    cpt["a_verifier"] = LI.lignes_a_verifier() if verifier is None else verifier
+    cpt["par_feuille"] = {k: dict(sorted(v.items())) for k, v in sorted(cpt["par_feuille"].items())}
     return out, cpt
 
 
@@ -334,6 +426,7 @@ def entrees(con) -> dict:
     resume_ok = json.dumps(D.resume_formations(F), sort_keys=True) == json.dumps(r["formations"]["par_type"], sort_keys=True)
     F = avec_derniere(con, F, fo["session"])
     F, liens_v54 = applique_liens_v54(con, fams, F)            # v54: after υ and the v39 summary (precision)
+    F, liens_v56 = applique_liens_v56(con, fams, F)            # v56: after v54's links
     return {
         "r": r, "fams": fams, "codes": codes, "L0": L0, "g10": g10, "poids": L0,
         "d": np.array([f["d"] for f in fams]), "P": D.postes_a_pourvoir(fams),
@@ -346,7 +439,7 @@ def entrees(con) -> dict:
         "niveau2025": np.array([niv.get(c, np.nan) if c not in P_FAMILLES else np.nan for c in codes]),
         "formations": F, "session": fo["session"], "upsilon": ups,
         "upsilon_identique": json.dumps(ups, sort_keys=True) == json.dumps(r["upsilon"], sort_keys=True),
-        "resume_identique": resume_ok, "liens_v54": liens_v54,
+        "resume_identique": resume_ok, "liens_v54": liens_v54, "liens_v56": liens_v56,
     }
 
 
@@ -416,6 +509,7 @@ def prepare_formations(F: list[dict], codes: list[str], lois: dict, ups: dict, c
     sup = np.full((n, kmax), -1, dtype=int)
     pis = np.zeros((n, kmax))
     nouveau = np.array([bool(f.get("nouveau")) for f in F], dtype=bool)
+    nouveau56 = np.array([bool(f.get("nouveau56")) for f in F], dtype=bool)
     tau = np.zeros(n, dtype=int)
     sortie = np.zeros(n, dtype=bool)
     K = np.full(n, np.inf)
@@ -470,19 +564,22 @@ def prepare_formations(F: list[dict], codes: list[str], lois: dict, ups: dict, c
                 cl[i] = float(np.mean([int(ch) for ch in str(v)])) - 3.0
     return {"cles": [f["cle"] for f in F], "types": types, "typ": typ, "sd": sd, "years": years, "lnC": lnC, "zero": zero,
             "last": last, "zfrom": zfrom, "mk": mk, "mse": mse, "sup": sup, "pi": pis, "lie": sup[:, 0] >= 0, "tau": tau, "sortie": sortie,
-            "nouveau": nouveau, "pi_ancien": np.where(nouveau[:, None], 0.0, pis),
+            "nouveau": nouveau, "nouveau56": nouveau56, "pi_ancien": np.where((nouveau | nouveau56)[:, None], 0.0, pis),
             "K": K, "p": p, "qd": qd, "qp": qp, "cl": cl, "n": n,
             "type_nom": [f["type"] for f in F]}                  # v55 2: the classified diploma type, never `_type`
 
 
 V54_FLUX = 54                                          # v54 precision: the newly linked formations' π stream
+V56_FLUX = 56                                          # v56 6: the formations linked by v56 draw on their own stream
 
 
-def _gen_formation(groupe: str, bloc: int, paquet: int, cle: int | None = None, v54: bool = False) -> np.random.Generator:
-    """v29 4 / v51 4: the reference keys (g, bloc, paquet); Sobol's (7 | 8, g, bloc, paquet); v54's new links add 54."""
+def _gen_formation(groupe: str, bloc: int, paquet: int, cle: int | None = None, v54: bool = False,
+                   v56: bool = False) -> np.random.Generator:
+    """v29 4 / v51 4: the reference keys (g, bloc, paquet); Sobol's (7 | 8, g, bloc, paquet); v54's new links add 54, v56's 56."""
     g = D.GROUPES.index(groupe)
     key = (g, bloc, paquet) if cle is None else (cle, g, bloc, paquet)
     key = key + (V54_FLUX,) if v54 else key
+    key = key + (V56_FLUX,) if v56 else key
     return np.random.Generator(np.random.PCG64(np.random.SeedSequence(D.SEED, spawn_key=key)))
 
 
@@ -571,6 +668,11 @@ def simule(fp: dict, tp: dict, S_v: np.ndarray, nF: int, nd: int, conc: float = 
                 pn = tire_pi(_gen_formation("structure", b, q, cle, v54=True),
                              np.where(nv[:, None], fp["pi"][sl], 0.0), k, conc)
                 pt = np.where(nv[None, :, None], pn, pt)
+            n56 = fp["nouveau56"][sl] if "nouveau56" in fp else None
+            if n56 is not None and n56.any():                     # v56: the reprised links on their own stream
+                pn = tire_pi(_gen_formation("structure", b, q, cle, v56=True),
+                             np.where(n56[:, None], fp["pi"][sl], 0.0), k, conc)
+                pt = np.where(n56[None, :, None], pn, pt)
             sup = fp["sup"][sl]
             lie = sup >= 0
             supc = np.where(lie, sup, 0)
@@ -873,6 +975,7 @@ def calcule(con, sobol_n: int = SOBOL_N, n: int = N, n_sens: int = N_SENS, verif
         "controle_lift": controle_lift(),
         "calibrages": {"eta_v47": e["eta47"], "sigma_g_v47": e["sg47"], "eta_v39": e["eta39"], "sigma_g_v39": e["sg39"]},
         "upsilon_identique_v39": e["upsilon_identique"], "liens_v54": e.get("liens_v54"),
+        "liens_v56": e.get("liens_v56"),
         "familles": {c: {**fam[c], "sobol": sob["familles"][c]} for c in e["codes"]},
         "formations": resume, "sensibilites": sens,
         "sobol": {k: v for k, v in sob.items() if k not in ("familles", "formations")},

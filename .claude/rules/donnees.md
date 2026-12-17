@@ -284,7 +284,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   every vœux file is kept only if its own `session` column is the registry year (`ingest.check_session`); a year reads its frozen
   `_<year>` id first. `parcoursup_<NEXT_YEAR>` is an optional slot: ingested and flagged ("Nouvelle campagne SIES"), never built
   until `config.YEARS` is updated by hand. The warehouse fingerprint includes `data/rapports/harvest`; the data workflow runs
-  weekly, after the rare fetches (aides, transports, RNCP), and ONCE a day at 10:37 UTC for the two daily ones (reports, open days;
+  weekly, after the rare fetches (aides, transports, RNCP), and ONCE a day at 10:37 UTC after the reports (daily) and the open days (Monday, Wednesday, Friday;
   owner 2026-11-27: one build a day at most), always only when the harvest changed. The live harvest reads first the fiches with no
   report of the newest report session read. Tests: `tests/test_campaign.py`.
 - **Doublettes.** The SIES specialty column "voeux" counts CANDIDATES (`n_candidats`; acceptations = formations' bac général
@@ -455,7 +455,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   sentence, no Crous table; overseas = +majoration on every échelon. Mention, bac route and académie are compared in the browser
   (`aidesHint`), never sent. vie.py's CVEC and meal must equal the official pages. Page links: `.gouv.fr` https only.
   Red team `redteam_aides.py` (AI1-AI8).
-- **Journées portes ouvertes (owner, 2026-11-16).** `jpo.py`, workflow `suptracker-jpo` (daily; `jpo_fetch.py`): Onisep Idéo-Structures
+- **Journées portes ouvertes (owner, 2026-11-16).** `jpo.py`, workflow `suptracker-jpo` (Monday, Wednesday, Friday: every 48 to 72 h, never more often, owner 2026-12-16; `jpo_fetch.py`): Onisep Idéo-Structures
   sup + secondaire (ODbL credit on the card), every changed version kept, older ones from the Internet Archive; the establishments'
   sites (Onisep « voir » link, cartographie site; robots.txt, masked lines around « portes ouvertes » only). Season = 1 September Y-1 to
   1 May Y included (owner); the season shown contains today else the next. A future date must be in the LATEST Onisep version (or on
