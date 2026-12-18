@@ -789,6 +789,21 @@ def vt13(c: Ctx):
         fast = CA._zone_types(con)
         if {(f["cod_aff_form"], f["type_key"]) for f in fast} != lay or any(f.get("stats") is not True for f in fast):
             bad.append(("_zone_types differs from the layer's stats rows", len(fast), len(lay)))
+        # a crafted warehouse: an untyped formation stays (type None), a formation of two types gives two rows, an older
+        # campaign is not read (the synthetic fixture types every formation: the untyped case is written here)
+        mem = duckdb.connect()
+        mem.execute("CREATE SCHEMA core")
+        mem.execute("CREATE TABLE core.formation_year (cod_aff_form VARCHAR, session INTEGER)")
+        mem.execute("INSERT INTO core.formation_year VALUES ('A', 2025), ('B', 2025), ('C', 2025), ('D', 2024)")
+        mem.execute("CREATE TABLE core.taxonomy_link (cod_aff_form VARCHAR, session INTEGER, rule_id INTEGER)")
+        mem.execute("INSERT INTO core.taxonomy_link VALUES ('A', 2025, 1), ('C', 2025, 1), ('C', 2025, 2), ('D', 2024, 1)")
+        mem.execute("CREATE TABLE core.taxonomy_rule (rule_id INTEGER, spe_type_key VARCHAR)")
+        mem.execute("INSERT INTO core.taxonomy_rule VALUES (1, 'bts'), (2, 'but')")
+        want = [("A", "bts"), ("B", None), ("C", "bts"), ("C", "but")]
+        got_c = [(x["cod_aff_form"], x["type_key"]) for x in CA._zone_types(mem)]
+        if got_c != want:
+            bad.append(("_zone_types on a crafted warehouse", got_c))
+        mem.close()
         # zone_key of every diploma and the zones of every diploma never build the layer
         CA._LAYER.clear()
         CA._ZONE_TYPES.clear()
