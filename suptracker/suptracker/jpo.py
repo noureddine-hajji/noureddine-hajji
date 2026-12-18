@@ -921,6 +921,25 @@ def _one_line(t) -> str:
     return re.sub(r"\s+", " ", str(t or "")).strip()
 
 
+# independent review 11: hours are the establishment's own clock; written in UTC so a calendar elsewhere shows them right.
+# The zone comes from the UAI's département (overseas), else metropolitan France.
+ICS_TZ = {"971": "America/Guadeloupe", "972": "America/Martinique", "973": "America/Cayenne", "974": "Indian/Reunion",
+          "975": "America/Miquelon", "976": "Indian/Mayotte", "986": "Pacific/Wallis", "987": "Pacific/Tahiti",
+          "988": "Pacific/Noumea"}
+
+
+def ics_tz(x: dict) -> str:
+    return ICS_TZ.get(str(x.get("uai") or "")[:3], "Europe/Paris")
+
+
+def ics_utc(day: str, hhmmss: str, tz: str) -> str:
+    from datetime import timezone
+    from zoneinfo import ZoneInfo
+    d = date.fromisoformat(day)
+    t = datetime(d.year, d.month, d.day, int(hhmmss[:2]), int(hhmmss[2:4]), tzinfo=ZoneInfo(tz)).astimezone(timezone.utc)
+    return f"{t:%Y%m%dT%H%M%S}Z"
+
+
 def ics_agenda(events: list, formations: dict, today: str) -> str:
     from . import calendrier as CAL
     stamp = today.replace("-", "") + "T000000Z"
@@ -941,7 +960,7 @@ def ics_agenda(events: list, formations: dict, today: str) -> str:
         d1 = date.fromisoformat(x["date"])
         end = date.fromordinal(date.fromisoformat(x.get("fin") or x["date"]).toordinal() + 1)
         hh = ics_heures(x)
-        when = ([f"DTSTART:{d1:%Y%m%d}T{hh[0]}", f"DTEND:{d1:%Y%m%d}T{hh[1]}"] if hh
+        when = ([f"DTSTART:{ics_utc(x['date'], hh[0], ics_tz(x))}", f"DTEND:{ics_utc(x['date'], hh[1], ics_tz(x))}"] if hh
                 else [f"DTSTART;VALUE=DATE:{d1:%Y%m%d}", f"DTEND;VALUE=DATE:{end:%Y%m%d}"])
         lieu = "En ligne" if x.get("virtuel") else (f"{nom}, {ville}" if ville else "")
         uid = f"jpo-{re.sub(r'[^A-Za-z0-9]', '', str(x.get('uai') or ''))}-{x['date']}-{'l' if x.get('virtuel') else 'p'}"

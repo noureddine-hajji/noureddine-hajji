@@ -4262,6 +4262,17 @@ function poIcsHeures(x) {
   const t = (h, mn) => `${String(h).padStart(2, "0")}${String(mn).padStart(2, "0")}00`;
   return [t(h1, m1), t(h2, m2)];
 }
+// independent review 11: the hours are the establishment's clock (its UAI's département overseas, else Paris), written in UTC
+// so a calendar set elsewhere shows them right (twin of jpo.ICS_TZ / ics_utc)
+const PO_TZ = { "971": "America/Guadeloupe", "972": "America/Martinique", "973": "America/Cayenne", "974": "Indian/Reunion",
+  "975": "America/Miquelon", "976": "Indian/Mayotte", "986": "Pacific/Wallis", "987": "Pacific/Tahiti", "988": "Pacific/Noumea" };
+function poUtc(iso, hms, tz) {
+  const [y, mo, d] = iso.split("-").map(Number), guess = Date.UTC(y, mo - 1, d, +hms.slice(0, 2), +hms.slice(2, 4));
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const off = (t) => { const p = Object.fromEntries(f.formatToParts(t).map((o) => [o.type, o.value])); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t; };
+  let t = guess - off(guess); t = guess - off(t);
+  return `${new Date(t).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+}
 const icsDay = (iso, plus = 0) => new Date(Date.parse(`${iso}T00:00:00Z`) + plus * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
 function poIcs(xs, A, today) {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SupCompass//Portes ouvertes et webinaires//FR", "CALSCALE:GREGORIAN",
@@ -4276,7 +4287,8 @@ function poIcs(xs, A, today) {
     const desc = `${kind} : ${nom}${ville ? `, ${ville}` : ""}${heures ? `, de ${heures}` : ""}${rem ? ` (${rem})` : ""}.${pour ? ` Pour : ${pour}.` : ""} Source : ${PO_SRC_WORDS[x.source] || "Onisep"}. ${x.virtuel ? "Vérifiez l'horaire et le lien de connexion sur le site de l'établissement." : "À vérifier sur le site de l'établissement avant de vous déplacer."}${url ? ` ${url}` : ""}`;
     const uid = `jpo-${String(x.uai || "").replace(/[^A-Za-z0-9]/g, "")}-${x.date}-${x.virtuel ? "l" : "p"}`;
     const hh = poIcsHeures(x), lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : ""), summary = icsText(`${kind} : ${nom}`);
-    const when = hh ? [`DTSTART:${icsDay(x.date)}T${hh[0]}`, `DTEND:${icsDay(x.date)}T${hh[1]}`]
+    const tz = PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";
+    const when = hh ? [`DTSTART:${poUtc(x.date, hh[0], tz)}`, `DTEND:${poUtc(x.date, hh[1], tz)}`]
       : [`DTSTART;VALUE=DATE:${icsDay(x.date)}`, `DTEND;VALUE=DATE:${icsDay(x.fin || x.date, 1)}`];
     for (const ln of ["BEGIN:VEVENT", `UID:${uid}@supcompass`, `DTSTAMP:${today.replace(/-/g, "")}T000000Z`, ...when, `SUMMARY:${summary}`,
       ...(lieu ? [`LOCATION:${icsText(lieu)}`] : []), `DESCRIPTION:${icsText(desc)}`, ...(url ? [`URL:${url}`] : []),
@@ -4478,9 +4490,10 @@ async function viewPortesOuvertes() {
     const icsAll = document.getElementById("po-ics-all"), icsN = kept.filter((k) => poIcsOk(k.x, today)).length;
     // (more than PO_ICS_MAX: no button, each date keeps its own; a calendar is not filled with a whole region's season)
     // independent review 10: the over-cap line sits UNDER the list (never a negative first line), the button names the gap
-    const icsGap = kept.length - icsN;
+    const gapPast = kept.filter((k) => (k.x.fin || k.x.date) < today).length, gapLong = kept.length - icsN - gapPast;
+    const gapTxt = [gapPast ? `${fmt(gapPast)} déjà passée${gapPast > 1 ? "s" : ""}` : "", gapLong ? `${fmt(gapLong)} sur plus de deux semaines` : ""].filter(Boolean).join(" et ");
     if (icsAll) icsAll.innerHTML = !icsN ? "" : icsN > PO_ICS_MAX ? `<span class="muted small">${ICONS.calendar}Tout ajouter à votre agenda : ${fmt(PO_ICS_MAX)} dates au plus (précisez le lieu ou la formation).</span>`
-      : `<button type="button" class="btn-sec" data-po-icsall="1">${ICONS.calendar}Ajouter ${icsN > 1 ? `ces ${fmt(icsN)} dates` : "cette date"} à mon agenda (.ics)</button>${icsGap > 0 ? `<span class="muted small po-icsgap"> Sans ${icsGap > 1 ? `les ${fmt(icsGap)} dates passées ou` : "la date passée ou"} sur plusieurs semaines.</span>` : ""}`;
+      : `<button type="button" class="btn-sec" data-po-icsall="1">${ICONS.calendar}Ajouter ${icsN > 1 ? `ces ${fmt(icsN)} dates` : "cette date"} à mon agenda (.ics)</button>${gapTxt ? `<span class="muted small po-icsgap"> Hors agenda : ${gapTxt} (voyez-les dans la liste).</span>` : ""}`;
     const icsFar = document.getElementById("po-ics-far");
     if (icsFar) icsFar.textContent = icsN > PO_ICS_MAX ? `Pour ajouter la liste à votre agenda, précisez un lieu ou une formation (${fmt(PO_ICS_MAX)} dates au plus).` : "";
     const nov = document.querySelector(".po-noville"); if (nov) nov.hidden = poUI.lieu !== undefined;
@@ -4508,7 +4521,7 @@ async function viewPortesOuvertes() {
         : '<p class="muted small">Aucune session de concours ne correspond à vos critères.</p>';
       const jump = document.getElementById("po-jumps");
       const nConc = shown.reduce((s, c) => s + c.dates.length, 0);
-      if (jump) jump.innerHTML = nConc ? `<button type="button" class="linkish" data-po-jump="po-conc-h">Concours : ${nDates(nConc)} ↓</button>` : "";
+      if (jump) jump.innerHTML = nConc ? `<button type="button" class="linkish" data-po-jump="po-conc-h">Concours : ${nDates(nConc)} <span aria-hidden="true">↓</span></button>` : "";
     }
     // « Voir les jours suivants » is said too (review 4): the count, then how many dates were added
     if (opt.added && status) { const add = (poShown[opt.added] || 0) - opt.from; if (add > 0) status.textContent = `${countTxt} ${fmt(add)} de plus affichée${add > 1 ? "s" : ""} ci-dessous.`; }
@@ -4521,7 +4534,7 @@ async function viewPortesOuvertes() {
   // owner, 2026-12-18: the place is chosen here (a town or a département), « Mon profil »'s town written in it at first
   const lieuMsg = () => (home ? `Votre ville de « Mon profil » : ${esc(villeLabel(home))}. Choisir un autre lieu ici ne la change pas.` : 'Vide : toute la France. <a href="#/profil">Enregistrer ma ville dans Mon profil</a>');
   const poLieu = `<div class="po-lieuf"><label for="po-lieu">Ville ou département</label>
-      <input type="search" id="po-lieu" list="po-lieux" autocomplete="off" placeholder="ex. Lyon (69) ou Rhône" value="${esc(poLieuLabel(C()))}">
+      <input type="search" id="po-lieu" list="po-lieux" aria-describedby="po-lieu-out" autocomplete="off" placeholder="ex. Lyon (69) ou Rhône" value="${esc(poLieuLabel(C()))}">
       <datalist id="po-lieux"></datalist><p class="small po-lieuout" id="po-lieu-out" aria-live="polite">${lieuMsg()}</p>
       ${home ? `<button type="button" class="linkish po-lieuhome" id="po-lieu-home"${poUI.lieu === undefined ? " hidden" : ""}>Revenir à ma ville : ${esc(villeLabel(home))}</button>` : ""}</div>`;
   $view.innerHTML = `<div class="card po-top"><h1>Portes ouvertes et webinaires près de chez moi</h1>
@@ -4618,7 +4631,7 @@ async function viewPortesOuvertes() {
         }
         lbox.removeAttribute("aria-invalid");
         poUI.lieu = L; poUI.n = step; poUI.nl = step; poUI.np = step;
-        if (lout) lout.textContent = !L ? "Toute la France." : L.t === "dep" ? `Dates du département : ${L.nom} (${L.v}).` : `Autour ${poDe(villeLabel(L))}${home && L.lat === home.lat && L.lon === home.lon ? ", votre ville" : ""}.`;
+        if (lout) lout.textContent = !L ? "Toute la France." : L.t === "dep" ? `Dates du département : ${L.nom} (${L.v}).` : `Autour ${poDe(villeLabel(L))}${home && L.lat === home.lat && L.lon === home.lon ? ", votre ville" : ""}.${PO_ARR.test(txt.replace(/\s*\(\w{1,3}\)\s*$/, "").trim()) ? " L'arrondissement n'est pas distingué : la distance part du centre de la commune." : ""}`;
         draw();
       }, PO_TYPE_MS);
     };

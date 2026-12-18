@@ -390,7 +390,7 @@ def pu8(c: Ctx):
         bad.append("a request carries the place")
     if '.map((o) => `<option value="${esc(o)}">`)' not in v:
         bad.append("the place suggestions unescaped")
-    if 'id="po-lieu" list="po-lieux" autocomplete="off"' not in v or "lieuMsg()" not in v or "Choisir un autre lieu ici ne la change pas." not in v:
+    if 'id="po-lieu" list="po-lieux" aria-describedby="po-lieu-out" autocomplete="off"' not in v or "lieuMsg()" not in v or "Choisir un autre lieu ici ne la change pas." not in v:
         bad.append("the place box and what it says about « Mon profil »")
     # the server: each place's département = the commune of the same name nearest the point (<= DEP_KM), re-derived from the UAI
     from suptracker import jpo
@@ -436,7 +436,7 @@ def pu8(c: Ctx):
 
 
 # ------------------------------------------------------------------ PU9
-ICS_TWINS = ("PO_LONG_DAYS", "poDays", "PO_SRC_WORDS", "PO_ICS_FORMS", "icsText", "icsFold", "poIcsHeures", "icsDay", "poIcs", "poIcsOk", "poTxt", "jpoUrl")
+ICS_TWINS = ("PO_LONG_DAYS", "poDays", "PO_SRC_WORDS", "PO_ICS_FORMS", "icsText", "icsFold", "poIcsHeures", "PO_TZ", "poUtc", "icsDay", "poIcs", "poIcsOk", "poTxt", "jpoUrl")
 
 
 @check("PU9 the agenda file: written here, = jpo.ics_agenda byte for byte, RFC 5545 lines, never a passed date or weeks, capped")
@@ -453,6 +453,8 @@ def pu9(c: Ctx):
                {"date": "2027-02-27", "fin": "2027-03-01", "virtuel": True, "uai": "<0>", "nom": "Université " + "très longue " * 12,
                 "ville": "Lyon", "heures": None, "remarque": None, "source": "onisep", "voir": "javascript:alert(1)",
                 "formations": [str(i) for i in range(14)]},
+               {"date": "2027-01-09", "fin": None, "virtuel": False, "uai": "9741101D", "nom": "Lycée de La Réunion", "ville": "Saint-Denis",
+                "heures": "14h00 à 16h30", "source": "onisep", "voir": "https://o.fr/r", "formations": ["3"]},
                {"date": "2027-03-05", "fin": None, "virtuel": False, "uai": None, "nom": "", "ville": None, "source": "fiche_site",
                 "voir": "https://o.fr/a b", "formations": []}]
     forms = {"1": ["BTS « Ventes », option ; 2", True], "1b": ["BTS « Ventes », option ; 2", True], "2": [HOSTILE, False], **{str(i): [f"Licence {i} — 🎓", True] for i in range(3, 14)}}
@@ -515,7 +517,7 @@ def pu9(c: Ctx):
             m = re.match(r"^(\d{1,2})h(\d{2}) à (\d{1,2})h(\d{2})$", re.sub(r"\s+", " ", str(x.get("heures") or "")).strip())
             if m and not x.get("fin") and int(m.group(1)) * 60 + int(m.group(2)) < int(m.group(3)) * 60 + int(m.group(4)) <= 23 * 60 + 59:
                 own_timed += 1
-        if len(re.findall(r"\r\nDTSTART:\d{8}T\d{6}\r\nDTEND:\d{8}T\d{6}\r\n", unfolded)) != own_timed:
+        if len(re.findall(r"\r\nDTSTART:\d{8}T\d{6}Z\r\nDTEND:\d{8}T\d{6}Z\r\n", unfolded)) != own_timed:
             bad.append((name, "timed events: one per single day with readable hours", own_timed))
         from datetime import date
         want_ok = [(x.get("fin") or x["date"]) >= today and ((date.fromisoformat(x["fin"]) - date.fromisoformat(x["date"])).days if x.get("fin") else 0) <= 14 for x in xs]
@@ -530,6 +532,17 @@ def pu9(c: Ctx):
                  + "\nconst D = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify(D.xs.map((x) => poIcsOk(x, '2026-12-18'))));", {"xs": extra})
     if eo is not None and eo != [False, False, True, True, False]:
         bad.append(("poIcsOk: passed dates and ranges of weeks", eo))
+    # review 11: the establishment's clock written in UTC (Paris winter + 1 h, summer + 2 h, Réunion + 4 h), twins equal
+    utc = [("2026-12-19", "090000", "Europe/Paris", "20261219T080000Z"), ("2027-06-05", "090000", "Europe/Paris", "20270605T070000Z"),
+           ("2027-01-09", "140000", "Indian/Reunion", "20270109T100000Z"), ("2027-01-09", "090000", "America/Martinique", "20270109T130000Z"),
+           ("2027-03-28", "010000", "Europe/Paris", "20270328T000000Z"), ("2027-03-28", "040000", "Europe/Paris", "20270328T020000Z")]
+    if [jpo.ics_utc(d, h, z) for d, h, z, _ in utc] != [w for *_, w in utc]:
+        bad.append(("jpo.ics_utc", [jpo.ics_utc(d, h, z) for d, h, z, _ in utc]))
+    ju = RB.node(RB.STUB + top(c.js, "poUtc") + "\nconst D = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify(D.map((u) => poUtc(u[0], u[1], u[2]))));", utc)
+    if ju is not None and ju != [w for *_, w in utc]:
+        bad.append(("poUtc", ju))
+    if jpo.ics_tz({"uai": "9741101D"}) != "Indian/Reunion" or jpo.ics_tz({"uai": "0751234X"}) != "Europe/Paris" or jpo.ics_tz({}) != "Europe/Paris":
+        bad.append("jpo.ics_tz")
     if "et 4 autres" not in jpo.ics_agenda(hostile[1:2], forms, "2026-12-18").replace("\r\n ", ""):
         bad.append("the formations named are not capped (ICS_FORMS)")
     # the page: one button per coming date, the whole list only up to PO_ICS_MAX, the file written here (nothing sent)
@@ -539,6 +552,10 @@ def pu9(c: Ctx):
     if 'if (icsAll) icsAll.innerHTML = !icsN ? "" : icsN > PO_ICS_MAX ? `<span class="muted small">${ICONS.calendar}Tout ajouter' not in v or 'icsN > PO_ICS_MAX ? `Pour ajouter la liste' not in v \
             or v.find('id="po-list"') > v.find('id="po-ics-far"') or "const PO_ICS_FORMS = 10, PO_ICS_MAX = 200;" not in c.js:
         bad.append("the whole list in one file only up to PO_ICS_MAX")
+    # review 11: the gap named by kind (passed, ranges), the place's message tied to its box
+    if "gapPast ? `${fmt(gapPast)} déjà passée" not in v or "gapLong ? `${fmt(gapLong)} sur plus de deux semaines` " not in v \
+            or 'aria-describedby="po-lieu-out"' not in v or "Sans la date passée" in v:
+        bad.append("the agenda gap by kind, the place's message tied to its box")
     hs = v[v.find("if (results) results.onclick"):v.find("// the place box")]
     if "poSave(poIcs([x], A, today)" not in hs or "poSave(poIcs(xs, A, today)" not in hs or re.search(r"\bapi(Fetch)?\(", hs):
         bad.append("the file is written in the browser, never asked to the server")
@@ -773,6 +790,10 @@ MUTANTS = [
     ("js", "PU9", "a range of months to the agenda", "&& poDays(x) <= PO_LONG_DAYS;", ";"),
     ("js", "PU9", "a whole region in one file", 'icsN > PO_ICS_MAX ? `<span class="muted small">${ICONS.calendar}Tout ajouter', 'false ? `<span class="muted small">${ICONS.calendar}Tout ajouter'),
     ("js", "PU9", "LOCATION is the town alone", 'lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : "")', 'lieu = x.virtuel ? "En ligne" : ville'),
+    ("js", "PU9", "hours written in local time", 'return `${new Date(t).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;', 'return `${iso.replace(/-/g, "")}T${hms}`;'),
+    ("js", "PU9", "overseas read as Paris", 'const tz = PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";', 'const tz = "Europe/Paris";'),
+    ("js", "PU8", "the place's message not tied to its box", 'aria-describedby="po-lieu-out"', ''),
+    ("js", "PU9", "the gap said as one lump", 'gapPast ? `${fmt(gapPast)} déjà passée', 'false ? `${fmt(gapPast)} déjà passée'),
     ("js", "PU9", "the file drops the URL", '...(url ? [`URL:${url}`] : []),', ''),
     ("js", "PU9", "the file asked to the server", 'poSave(poIcs([x], A, today), `portes-ouvertes-${x.date}.ics`);', 'api(`/api/jpo/ics?d=${x.date}`);'),
     ("js", "PU9", "the formations unlimited", "names.slice(0, PO_ICS_FORMS).join", "names.join"),

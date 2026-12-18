@@ -6568,7 +6568,7 @@ independent red team (a separate reviewer, screenshots and code) scored the page
 - PU1-PU3 are Node twins with an oracle;
 - PU4 checks the page statically;
 - PU5 checks the browser (wide, dark, phone, 320 px), nightly and in `browser_nightly.SUITE`;
-- PU6 is the mutation test (76/76 caught);
+- PU6 is the mutation test (80/80 caught);
 - PU8 checks the place chosen on the page, PU9 the agenda file;
 - `tests/test_portes_ui.py` runs them.
 
@@ -6611,9 +6611,14 @@ Six independent reviews, each by a reviewer who had not seen the earlier scores:
   - Independent review 10 (87/100): the « trop de dates » line moved UNDER the list (never the first line), the list's
     button says which dates it leaves out (passed, ranges of weeks), and the file's LOCATION names the establishment and
     its town, with the page the date was read on as URL.
+  - Independent reviews 11 and 12 (84/100): hours are the establishment's own clock written in UTC (`jpo.ICS_TZ` from the
+    UAI's département overseas, else Paris; `ics_utc`, twin `poUtc`), so a calendar in La Réunion shows a Paris webinar
+    right; the list's button names what it leaves out (passed dates, ranges of weeks); over 200 dates one neutral line says
+    how to add the list; the place's message is tied to its box (`aria-describedby`) and still says which list shows under
+    an ambiguous name; « Lyon 7e » says the arrondissement is not distinguished.
   - Red team PU8 (the place; the server's départements re-derived from the UAI) and PU9 (the file, byte for byte against
     the oracle on 431 real and hostile dates, RFC 5545 lines); PU5 types a département, another town and downloads both
-    files in a browser; PU6 now catches 76 seeded bugs out of 76.
+    files in a browser; PU6 now catches 80 seeded bugs out of 80.
 
 ## Transférer ma liste sur un autre appareil et kit pour la classe (owner, 2026-11-27, PR 17)
 
