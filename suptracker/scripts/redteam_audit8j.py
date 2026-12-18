@@ -172,11 +172,15 @@ def aj3(c: Ctx):
     if "Nom : ______________________ &nbsp; Classe : __________" not in js or "tiers(zoneLegend())" not in js:
         bad.append("the shared list lacks the Nom / Classe line or its legend is not in the third person")
     o = node(c.js, ["cpDedup"], """cpDedup([
-      { filiere: "Economie", formations: [{ cod_aff_form: "1", km: 91 }, { cod_aff_form: "2", km: 30 }] },
-      { filiere: "Economie et gestion", formations: [{ cod_aff_form: "1", km: 68 }, { cod_aff_form: "3", km: 10 }] }])""")
+      { filiere: "Economie", formations: [{ cod_aff_form: "1", km: 250, loin: true }, { cod_aff_form: "2", km: 30 }, { cod_aff_form: "4", km: 300, loin: true }] },
+      { filiere: "Economie et gestion", formations: [{ cod_aff_form: "1", km: 68, loin: false }, { cod_aff_form: "3", km: 10 }, { cod_aff_form: "4", km: 200, loin: true }] }])""")
     codes = [f["cod_aff_form"] for g in o for f in g["formations"]]
     one = next((f for g in o for f in g["formations"] if f["cod_aff_form"] == "1"), None)
-    if sorted(codes) != ["1", "2", "3"] or not one or one.get("km") != 68:
+    four = next((f for g in o for f in g["formations"] if f["cod_aff_form"] == "4"), None)
+    # Codex (PR 250): the merged suggestion is near when any of its filières is near, far only when all are
+    if not one or one.get("loin") is not False or not four or four.get("loin") is not True or four.get("km") != 200:
+        bad.append(("Compléter keeps a far flag beside the nearest distance", one, four))
+    if sorted(codes) != ["1", "2", "3", "4"] or not one or one.get("km") != 68:
         bad.append(("Compléter shows a formation twice or not at its nearest distance", o))
     if 'fiabiliteOf({ ...f, zone: f.zone || "securite" })' not in js:
         bad.append("Compléter's badge has no reliability")
@@ -337,6 +341,7 @@ def mutants(c: Ctx):
     yield "AJ3", "wide range unsaid", {"js": m(js, "const SHARE_WIDE = 0.2;", "const SHARE_WIDE = 2;")}
     yield "AJ3", "no Nom / Classe", {"js": m(js, "Nom : ______________________ &nbsp; Classe : __________", "")}
     yield "AJ3", "Compléter twice", {"js": m(js, "function cpDedup(filieres) {", "function cpDedup(filieres) { return filieres;")}
+    yield "AJ3", "far flag of the first filière kept (Codex)", {"js": m(js, "loin: loin.get(f.cod_aff_form) }))", "}))")}
     yield "AJ4", "estimate open again", {"js": m(js, '<details class="reo-cmp small"><summary>Pour comparer avec tous les candidats</summary>${tous}${est}</details>', "${tous}${est}")}
     yield "AJ4", "every académie counted", {"js": m(js, "const n = home ? by[home] || 0 :", "const n = home ? Object.values(by).reduce((a, x) => a + x, 0) :")}
     yield "AJ4", "link without apprenticeship", {"js": m(js, '  qs.set("f_app", "oui");\n', "")}

@@ -7296,15 +7296,18 @@ function cpPartiel(filieres) {
 // was suggested under each, with each filière's own nearest vœu (91, 94, 68 km): shown ONCE, under the first filière that
 // suggests it, with the nearest of all the list's vœux (the smallest distance served for it)
 function cpDedup(filieres) {
-  const best = new Map();
+  // Codex (PR 250): the nearest distance AND the « far » flag reconciled: a formation near the vœux of ANY of its filières is
+  // never far (voeux.loin is « far from the nearest vœu of its filière »: near for one filière is near for the student)
+  const best = new Map(), loin = new Map();
   for (const g of filieres) for (const f of g.formations) {
     const k = f.cod_aff_form, b = best.get(k);
     if (b === undefined || (f.km != null && (b == null || f.km < b))) best.set(k, f.km != null ? f.km : (b === undefined ? null : b));
+    loin.set(k, (loin.has(k) ? loin.get(k) : true) && !!f.loin);
   }
   const seen = new Set();
   return filieres.map((g) => {
     const kept = g.formations.filter((f) => !seen.has(f.cod_aff_form) && seen.add(f.cod_aff_form));
-    return { ...g, formations: kept.map((f) => ({ ...f, km: best.get(f.cod_aff_form) })), deja: g.formations.length - kept.length };
+    return { ...g, formations: kept.map((f) => ({ ...f, km: best.get(f.cod_aff_form), loin: loin.get(f.cod_aff_form) })), deja: g.formations.length - kept.length };
   });
 }
 // audit 8 lot B: the suggestions near the student's vœux (or in the académie), then the far ones, each in the order served
