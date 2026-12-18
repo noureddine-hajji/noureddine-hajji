@@ -4352,7 +4352,7 @@ function poIcsHeures(x) {
 // independent review 11: the hours are the establishment's clock (its UAI's département overseas, else Paris), written in UTC
 // so a calendar set elsewhere shows them right (twin of jpo.ICS_TZ / ics_utc)
 const PO_TZ = { "971": "America/Guadeloupe", "972": "America/Martinique", "973": "America/Cayenne", "974": "Indian/Reunion",
-  "975": "America/Miquelon", "976": "Indian/Mayotte", "986": "Pacific/Wallis", "987": "Pacific/Tahiti", "988": "Pacific/Noumea" };
+  "975": "America/Miquelon", "976": "Indian/Mayotte", "983": "Pacific/Noumea", "984": "Pacific/Tahiti", "986": "Pacific/Wallis" };
 function poUtc(iso, hms, tz) {
   const [y, mo, d] = iso.split("-").map(Number), guess = Date.UTC(y, mo - 1, d, +hms.slice(0, 2), +hms.slice(2, 4));
   const f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });

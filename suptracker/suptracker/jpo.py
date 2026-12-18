@@ -924,8 +924,7 @@ def _one_line(t) -> str:
 # independent review 11: hours are the establishment's own clock; written in UTC so a calendar elsewhere shows them right.
 # The zone comes from the UAI's département (overseas), else metropolitan France.
 ICS_TZ = {"971": "America/Guadeloupe", "972": "America/Martinique", "973": "America/Cayenne", "974": "Indian/Reunion",
-          "975": "America/Miquelon", "976": "Indian/Mayotte", "986": "Pacific/Wallis", "987": "Pacific/Tahiti",
-          "988": "Pacific/Noumea"}
+          "975": "America/Miquelon", "976": "Indian/Mayotte", "983": "Pacific/Noumea", "984": "Pacific/Tahiti", "986": "Pacific/Wallis"}
 
 
 def ics_tz(x: dict) -> str:

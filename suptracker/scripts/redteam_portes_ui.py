@@ -29,6 +29,7 @@ visuellement plus agréable et clairement compréhensible »; an independent red
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import re
@@ -559,6 +560,25 @@ def pu9(c: Ctx):
         bad.append(("poUtc", ju))
     if jpo.ics_tz({"uai": "9741101D"}) != "Indian/Reunion" or jpo.ics_tz({"uai": "0751234X"}) != "Europe/Paris" or jpo.ics_tz({}) != "Europe/Paris":
         bad.append("jpo.ics_tz")
+    # Codex (PR #251): the map is keyed by UAI prefixes, not département codes: New Caledonia's establishments are 983…, French
+    # Polynesia's 984… (the Onisep file). Every overseas prefix of the open-days files has a zone, and the twins carry the same map.
+    if jpo.ics_tz({"uai": "9830705Z"}) != "Pacific/Noumea" or jpo.ics_tz({"uai": "9840349G"}) != "Pacific/Tahiti":
+        bad.append(("jpo.ics_tz: Pacific UAI prefixes", jpo.ics_tz({"uai": "9830705Z"}), jpo.ics_tz({"uai": "9840349G"})))
+    pj = RB.node(RB.STUB + top(c.js, "PO_TZ") + "\nprocess.stdout.write(JSON.stringify(PO_TZ));", None)
+    if pj is not None and pj != jpo.ICS_TZ:
+        bad.append(("PO_TZ differs from jpo.ICS_TZ", pj))
+    import gzip as _gz
+    seen_pre = set()
+    for f in sorted((ROOT / "data" / "jpo").rglob("*.csv.gz")):
+        try:
+            for row in csv.DictReader(_gz.open(f, "rt", encoding="utf-8")):
+                u = (row.get("uai") or "")[:3]
+                if len(u) == 3 and u[:2] in ("97", "98"):
+                    seen_pre.add(u)
+        except (OSError, csv.Error, UnicodeDecodeError):
+            continue
+    if seen_pre - set(jpo.ICS_TZ):
+        bad.append(("overseas UAI prefixes without a zone", sorted(seen_pre - set(jpo.ICS_TZ))))
     if "et 4 autres" not in jpo.ics_agenda(hostile[1:2], forms, "2026-12-18").replace("\r\n ", ""):
         bad.append("the formations named are not capped (ICS_FORMS)")
     # the page: one button per coming date, the whole list only up to PO_ICS_MAX, the file written here (nothing sent)
@@ -817,6 +837,7 @@ MUTANTS = [
     ("js", "PU9", "a whole region in one file", 'icsN > PO_ICS_MAX ? `<span class="muted small">${ICONS.calendar}Tout ajouter', 'false ? `<span class="muted small">${ICONS.calendar}Tout ajouter'),
     ("js", "PU9", "LOCATION is the town alone", 'lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : "")', 'lieu = x.virtuel ? "En ligne" : ville'),
     ("js", "PU9", "hours written in local time", 'return `${new Date(t).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;', 'return `${iso.replace(/-/g, "")}T${hms}`;'),
+    ("js", "PU9", "Pacific keyed by département code", '"983": "Pacific/Noumea", "984": "Pacific/Tahiti"', '"988": "Pacific/Noumea", "987": "Pacific/Tahiti"'),
     ("js", "PU9", "overseas read as Paris", 'const tz = PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";', 'const tz = "Europe/Paris";'),
     ("js", "PU8", "the place's message not tied to its box", 'aria-describedby="po-lieu-out"', ''),
     ("js", "PU9", "the gap said as one lump", 'gapPast ? `${fmt(gapPast)} déjà passée', 'false ? `${fmt(gapPast)} déjà passée'),
