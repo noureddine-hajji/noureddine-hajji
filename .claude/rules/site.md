@@ -950,3 +950,15 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the figure with an average (`posMainTxt`, reverses pass 10's « range in Pourquoi only »); absent formations last without a
   keyword (`absLast`); a medium / weak reliability is drawn dashed and lighter. /api/communes and /api/jpo/agenda go through
   `_body` with the build's brotli (`precomp.bodies`).
+- **Audit 8, twelfth pass (owner, 2026-12-18: « Lancer le lot N ainsi que tes recommandations sauf le 9, il faut que les zones soient
+  affichées »; red team `redteam_audit8l.py` AL1-AL8).** Lot N part 1: a town word moves to the place only when the engine's best
+  match lies in its circle (`kwTownMove(…, rows, km)`), a moved town (`F.autoTown`) is dropped at the next search whose words
+  changed, an empty list names the place; a zero profile figure is « aucune proposition … rare » everywhere (`profileLead`,
+  `profileRateTile`); job pages put Onisep's own routes before the family rules and say « tous candidats »; no VAE card on a
+  nursing page; the one-page sheet prints the next official dates (`upDates`) and its QR caption follows the profile box; the
+  profile column is « Pour votre profil ». Owner's rule changes: (1) L'essentiel's large figure is a published one: when the
+  profile's figure is an estimate (`ESTIM_SOURCES`: semblables, voie) the official rate is large and the estimate folded
+  (`estimLeadTile`; the zone still reads the estimate); (2) Robustesse 2035 left L'essentiel; (4) Plan B by distance first
+  (server and `planBLocal`); (7) the search page shows paid private establishments by default with their badge (a filter
+  stored with the former default moves, a student's own choice `statutChoisi` never); Plan B and « Compléter » keep them on
+  request. Rule 9 (zones asked after the layer) REFUSED: the zones stay. Rules 3, 5, 6, 8 follow in their own pull request.

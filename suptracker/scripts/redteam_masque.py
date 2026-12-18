@@ -358,7 +358,7 @@ def py_hidden(rows, statut, kwd) -> int:
 def paid_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
     js = c.js if js is None else js
     bad = []
-    D = ["public", "contrat", "prive_app"]
+    D = ["public", "contrat", "prive_app"]     # the paid box unticked by the student (the default ticks it since 2026-12-18)
     cases = [(D, None), (D, [["4", "5"], [], False]), ([], None), (D + ["prive"], None), (["public"], [["1", "5"], [], True]),
              (D, [["1"], [[" bts "]], False])]
     rows = crafted()
@@ -392,8 +392,8 @@ def paid_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
         bad.append("« les afficher » does not tick the paid box")
     if "const paid = carteHiddenPaid(shown(), F, kw)," not in js:
         bad.append("the count is not the shown rows' (the other criteria applied)")
-    if 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };' not in js:
-        bad.append("the paid box is ticked by default (Plan B's rule)")
+    if 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };' not in js:
+        bad.append("the paid box is not ticked by default (owner, 2026-12-18)")
     return not bad, f"crafted {got if not c.real else 'ok'}; real {real}; problems {bad[:3]}"
 
 
@@ -412,7 +412,7 @@ process.stdout.write(JSON.stringify(D.map((F) => carteActive(F))));"""
 def restored_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
     js = c.js if js is None else js
     bad = []
-    D = ["public", "contrat", "prive_app"]
+    D = ["public", "contrat", "prive_app", "prive"]     # owner, 2026-12-18: the default shows the paid ones
     Fs = [{"statut": D, "zones": []}, {"statut": D, "zones": ["cible"]}, {"statut": ["public"], "zones": [], "internat": ["mixte"]},
           {"statut": D + ["prive"], "zones": ["securite"], "acad": ["Lyon"]}, {"statut": [], "zones": []}]
     want = [[], ["Votre zone"], ["Types d'établissement", "Internat"], ["Votre zone", "Types d'établissement", "Académie"], ["Types d'établissement"]]
@@ -569,7 +569,7 @@ def mq6(c: Ctx):
     st, cnt = o["app"]
     if "Option : apprentissage" not in st or "Ignoré" in st or "statut scolaire" in st:
         bad.append(("apprenticeship", st[:200]))
-    if "Types d'établissement" not in o["restored"] or "Internat" not in o["restored"] or o["restoredAfter"] or o["stored"] != ["public", "contrat", "prive_app"]:
+    if "Types d'établissement" not in o["restored"] or "Internat" not in o["restored"] or o["restoredAfter"] or o["stored"] != ["public", "contrat", "prive_app", "prive"]:
         bad.append(("restored filters", o["restored"], o["restoredAfter"], o["stored"]))
     if o.get("raceErrs"):
         bad.append(("a JS error after leaving during a search", d["errs"][:2]))
@@ -635,8 +635,8 @@ def mq7(c: Ctx):
     js_mut("hidden count with paid ticked", '|| F.statut.includes("prive")) return 0;', ") return 0;", P)
     js_mut("paid line without its button", 'masquée"} — <button type="button" class="linkish" id="cs-paid" data-show-paid>les afficher</button>', 'masquée"}', P)
     js_mut("button does not tick the box", '[...new Set([...F.statut, "prive"])]', "[...F.statut]", P)
-    js_mut("paid ticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };',
-           'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };', P)
+    js_mut("paid unticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };',
+           'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };', P)
     js_mut("zone filter not named", 'return (F.zones || []).length ? ["Votre zone", ...out] : out;', "return out;", R)
     js_mut("notice for a shared link", "carteUI.restored = shareRaw != null ? [] : carteRestored(F);", "carteUI.restored = carteRestored(F);", R)
     js_mut("notice never cleared", "function save(repanel = true) { carteUI.restored = []; ", "function save(repanel = true) { ", R)

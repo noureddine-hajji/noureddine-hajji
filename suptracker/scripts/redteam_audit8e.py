@@ -322,7 +322,7 @@ def mutants(c: Ctx):
     yield "AE2", "saint as a place prefix", {"search": c.search.replace('"saint", ', "", 1)}
     yield "AE3", "town words kept", {"js": m(js, "!lieuKey(w).split(\" \").every((x) => gone.has(x))", "true")}
     yield "AE3", "abbreviation kept in the query", {"js": m(js, "!lieuKey(w).split(\" \").every((x) => gone.has(x))", "!foldTxt(w).split(\" \").every((x) => gone.has(x))")}
-    yield "AE3", "search never moves", {"js": m(js, "kwTownMove(kw, q, lieux) : null;", "null : null;")}
+    yield "AE3", "search never moves", {"js": m(js, "kwTownMove(kw, q, lieux, C.rows, ktKm) : null;", "null : null;")}
     yield "AE3", "départements moved", {"js": m(js, '&& carteLieu(lieux, i.value).t === "ville"', "")}
     yield "AE4", "planb public again", {"api": m(c.api, '"/api/planb"', '"/api/planb-x"')}
     yield "AE4", "code in the path", {"js": m(js, "d = await planbAsk(`/api/planb?${qs}`)",
