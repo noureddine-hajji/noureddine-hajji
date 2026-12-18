@@ -962,3 +962,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (`zoneStabTxt`, `prevOk`). Adults: the comparison share and the estimate are ONE fold on every row (`reo-cmp`); standalone
   apprenticeship offers are counted per académie (`app_seules`, never a row). The Céreq card says it does not compare with
   « Emploi stable » (`cqVsObs`). Open-day hours over several days go through `jpoHeures`. `carte.once` locks per cache.
+- **Audit 8, eleventh pass (owner, 2026-12-18: « Lancer M et Y »; red team `redteam_audit8k.py` AK1-AK9).** The search indexes
+  the cartographie's commune and the arrondissement (« paris 12e », only with its suffix or « arrondissement »: « Paris 1 » is a
+  university). The one-page share carries `estimTag` and `posFragile`; the shared link is said to read the mention only. A
+  published zero reaches the search card (`zeros`, `smallCohortCourt`); « toutes spécialités » for a bac pro; `placesPrioFiche`
+  on a BUT / BTS page. Compléter's distance counts every placed vœu. Owner's decisions: a wide published bracket (`posWide`) is
+  the figure with an average (`posMainTxt`, reverses pass 10's « range in Pourquoi only »); absent formations last without a
+  keyword (`absLast`); a medium / weak reliability is drawn dashed and lighter. /api/communes and /api/jpo/agenda go through
+  `_body` with the build's brotli (`precomp.bodies`).

@@ -1626,15 +1626,23 @@ _JPO_AGENDA: dict = {}
 JPO_EMPTY = {"aujourdhui": None, "saison": None, "n_formations": 0, "n_avec_date": 0, "evenements": [], "formations": {}, "concours": {}}
 
 
+def _bytes_body(store: dict, con, make) -> dict:
+    """A parameter-less answer as bytes ({"json", "gzip", "etag"}), built once per warehouse; _body then sends the brotli body
+    the build stored for exactly these bytes (precomp.bodies), else gzip (audit 8 eleventh pass, lot Y)."""
+    import gzip
+    import hashlib
+
+    def build():
+        raw = PC.json_bytes(make(), sort_keys=True)
+        return {"json": raw, "gzip": gzip.compress(raw, 6, mtime=0), "etag": '"' + hashlib.sha256(raw).hexdigest()[:20] + '"'}
+    return CA.once(store, CA._fingerprint(con), build)
+
+
 @app.get("/api/jpo/agenda")
-def jpo_agenda():
+def jpo_agenda(request: Request):
     """Every open day of the season (built at build, jpo.agenda), read once per warehouse; empty before the first build."""
     con = _con().cursor()
-    def build():
-        A = JPO.agenda_payload(con)
-        # owner, 2026-12-18: each place's département (official commune list), for the page's « ville ou département » box
-        return JPO.with_departements(A, VIE.communes(con), JPO.departements(con)) if A else None
-    return CA.once(_JPO_AGENDA, CA._fingerprint(con), build) or JPO_EMPTY
+    return _body(request, con, _bytes_body(_JPO_AGENDA, con, lambda: PC.jpo_agenda_payload(con) or JPO_EMPTY))
 
 
 @app.get("/api/reorientation/voeux")
@@ -1685,11 +1693,15 @@ def voeux_completer(ids: str = Query("", max_length=200), mention: str | None = 
         raise HTTPException(422, str(exc)) from None
 
 
+_COMMUNES: dict = {}
+
+
 @app.get("/api/communes")
-def communes_liste():
+def communes_liste(request: Request):
     """Sprint V2: every commune and its centre, for the distance from the student's town (computed in the browser, the
     town is never sent). No parameter, shared-cached."""
-    return {"source": "API Géo (geo.api.gouv.fr), centre de chaque commune", "communes": VIE.communes(_con().cursor())}
+    con = _con().cursor()
+    return _body(request, con, _bytes_body(_COMMUNES, con, lambda: PC.communes_payload(con)))
 
 
 @app.get("/api/transports")
