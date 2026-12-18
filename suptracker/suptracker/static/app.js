@@ -4322,7 +4322,9 @@ function poUtc(iso, hms, tz) {
   return `${new Date(t).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
 }
 const icsDay = (iso, plus = 0) => new Date(Date.parse(`${iso}T00:00:00Z`) + plus * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
-function poIcs(xs, A, today) {
+// independent review 13: a date with no page of its own links the SupCompass page of its first formation that has one
+const poPage = (x, A, origin) => { const c = (x.formations || []).find((k) => /^\d+$/.test(k) && (A.formations[k] || [])[1] !== false); return c && origin ? `${origin}/formation/${c}` : ""; };
+function poIcs(xs, A, today, origin = "") {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SupCompass//Portes ouvertes et webinaires//FR", "CALSCALE:GREGORIAN",
     "X-WR-CALNAME:Portes ouvertes et webinaires"];
   for (const x of xs) {
@@ -4331,8 +4333,8 @@ function poIcs(xs, A, today) {
     const names = [...new Set((x.formations || []).map((c) => poTxt((A.formations[c] || [c])[0])))];
     const pour = names.slice(0, PO_ICS_FORMS).join(" ; ") + (names.length > PO_ICS_FORMS ? ` et ${names.length - PO_ICS_FORMS} autres` : "");
     const ville = x.virtuel ? "" : poTxt(x.ville), heures = poTxt(x.heures), rem = poTxt(x.remarque);
-    const url = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir);
-    const desc = `${kind} : ${nom}${ville ? `, ${ville}` : ""}${heures ? `, de ${heures}` : ""}${rem ? ` (${rem})` : ""}.${pour ? ` Pour : ${pour}.` : ""} Source : ${PO_SRC_WORDS[x.source] || "Onisep"}. ${x.virtuel ? "Vérifiez l'horaire et le lien de connexion sur le site de l'établissement." : "À vérifier sur le site de l'établissement avant de vous déplacer."}${url ? ` ${url}` : ""}`;
+    const src = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir), page = src ? "" : poPage(x, A, origin), url = src || page;
+    const desc = `${kind} : ${nom}${ville ? `, ${ville}` : ""}${heures ? `, de ${heures}` : ", horaires non indiqués"}${rem ? ` (${rem})` : ""}.${pour ? ` Pour : ${pour}.` : ""} Source : ${PO_SRC_WORDS[x.source] || "Onisep"}. ${x.virtuel ? "Vérifiez l'horaire et le lien de connexion sur le site de l'établissement." : "À vérifier sur le site de l'établissement avant de vous déplacer."}${src ? ` ${src}` : page ? ` Page de la formation : ${page}` : ""}`;
     const uid = `jpo-${String(x.uai || "").replace(/[^A-Za-z0-9]/g, "")}-${x.date}-${x.virtuel ? "l" : "p"}`;
     const hh = poIcsHeures(x), lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : ""), summary = icsText(`${kind} : ${nom}`);
     const tz = PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";
@@ -4638,13 +4640,13 @@ async function viewPortesOuvertes() {
     const one = e.target.closest("button[data-po-ics]"), all = e.target.closest("button[data-po-icsall]");
     if (one && rows.has(one.dataset.poIcs)) {
       const x = rows.get(one.dataset.poIcs);
-      poSave(poIcs([x], A, today), `portes-ouvertes-${x.date}.ics`);
+      poSave(poIcs([x], A, today, location.origin), `portes-ouvertes-${x.date}.ics`);
       icsOut(`Fichier prêt : ouvrez-le pour ajouter le ${jpoWhen(x)} à votre agenda.`);
     }
     if (all) {
       const xs = evs.filter((x) => poKeep(x, A, C(), poUI, today) && poIcsOk(x, today)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
       if (xs.length && xs.length <= PO_ICS_MAX) {
-        poSave(poIcs(xs, A, today), "portes-ouvertes.ics");
+        poSave(poIcs(xs, A, today, location.origin), "portes-ouvertes.ics");
         icsOut(`Fichier prêt : ouvrez-le pour ajouter ${xs.length > 1 ? `ces ${fmt(xs.length)} dates` : "cette date"} à votre agenda.`);
       }
     }

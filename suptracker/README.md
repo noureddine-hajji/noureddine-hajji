@@ -6568,7 +6568,7 @@ independent red team (a separate reviewer, screenshots and code) scored the page
 - PU1-PU3 are Node twins with an oracle;
 - PU4 checks the page statically;
 - PU5 checks the browser (wide, dark, phone, 320 px), nightly and in `browser_nightly.SUITE`;
-- PU6 is the mutation test (80/80 caught);
+- PU6 is the mutation test (83/83 caught);
 - PU8 checks the place chosen on the page, PU9 the agenda file;
 - `tests/test_portes_ui.py` runs them.
 
@@ -6616,9 +6616,12 @@ Six independent reviews, each by a reviewer who had not seen the earlier scores:
     right; the list's button names what it leaves out (passed dates, ranges of weeks); over 200 dates one neutral line says
     how to add the list; the place's message is tied to its box (`aria-describedby`) and still says which list shows under
     an ambiguous name; « Lyon 7e » says the arrondissement is not distinguished.
+  - Independent review 13 (86/100): a date with no page of its own links, in the file, the SupCompass page of its first
+    formation that has one (`/formation/<code>` on the page's origin, `jpo.ics_page`, twin `poPage`; never an
+    apprenticeship offer); a date without hours says « horaires non indiqués ».
   - Red team PU8 (the place; the server's départements re-derived from the UAI) and PU9 (the file, byte for byte against
     the oracle on 431 real and hostile dates, RFC 5545 lines); PU5 types a département, another town and downloads both
-    files in a browser; PU6 now catches 80 seeded bugs out of 80.
+    files in a browser; PU6 now catches 83 seeded bugs out of 83.
 
 ## Transférer ma liste sur un autre appareil et kit pour la classe (owner, 2026-11-27, PR 17)
 
