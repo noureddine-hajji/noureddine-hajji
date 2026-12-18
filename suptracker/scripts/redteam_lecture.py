@@ -648,7 +648,7 @@ ANCHORS = ("const d = this.data && !this.data.error ? voeuxLocal(this.data, prof
            "api(`/api/voeux?${k}`)).then((d) => { if (this.key === k) { this.data = d; this.render(); guideCardRefresh(); } })",   # round 7: the guide card re-reads it through voeuxLocal (guideBarLecture)
            "try { d = voeuxLocal(await req, prof); }",
            "d = zoned ? voeuxLocal(await api(`/api/voeux?${vxQuery(ids, prof)}`), prof)",
-           "stage2Local(await api(`/api/journey/stage2?",
+           "const s2 = s1 && s2raw ? stage2Local(s2raw, p) : null;",     # audit 8 tenth pass: stage 2 fetched beside stage 1
            "if (local) d = planBLocal(d, pbProf, prof.academie || null);",
            "if (local) d = completerLocal(d, prof, prof.academie || null);",
            "const Z = carteZonesLocal(Zraw, VP);\n      Object.assign(zone, Z.zones);",

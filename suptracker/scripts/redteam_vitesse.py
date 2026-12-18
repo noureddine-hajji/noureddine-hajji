@@ -515,7 +515,9 @@ def vt9(c: Ctx):
     wiring = {
         "the panel counts in one pass": "const facets = carteFacets(base, F, kw, facetOpts);" in panel and "facets[gr].get(o)" in panel
                                         and "carteFilter(base, F, gr" not in panel,
-        "zones beside the layer": "const zonesP = Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ));" in view
+        # audit 8 tenth pass: the light zones beside the layer; the heavy ones (an average: every formation's reading
+        # ingredients, ~480 KB) after it, never sharing the phone's line with it
+        "zones beside the layer": "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();" in view
                                   and "coucheP.then(() => Promise.all(" not in view,
         "details after the zones with a profile": "(ok ? zonesP.catch(() => null) : Promise.resolve()).then(() => loadDetails(C))" in view,
         # 2026-12-08: the badges (131 KB) shared the phone's slow line with the layer and the list went past 9 s: asked after it,
@@ -797,8 +799,10 @@ def mutants():
     page_mut("the counts ignore the place and the keyword", "if (k > 1 || !carteCommon(f, F, kw)) continue;", "if (k > 1) continue;", {"VT9"})
     page_mut("the name rank splits names the collator calls equal", "if (i === 0 || FR_COLL.compare(names[i - 1], n) !== 0) k++;", "k++;", {"VT9"})
     page_mut("the folded-name cache never refreshed", "if (x && x[0] === raw) return x[1];", "if (x) return x[1];", {"VT9"})
-    page_mut("the zones wait for the layer again", "const zonesP = Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ));",
-             "const zonesP = coucheP.then(() => Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ)), () => []);", {"VT9"})
+    page_mut("the light zones wait for the layer again", "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();",
+             "const zonesP = coucheP.then(askZ, askZ);", {"VT9"})
+    page_mut("the heavy zones share the layer's line again", "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();",
+             "const zonesP = askZ();", {"VT9"})
     page_mut("the details race the zones", "(ok ? zonesP.catch(() => null) : Promise.resolve()).then(() => loadDetails(C))", "loadDetails(C)", {"VT9"})
     page_mut("the badges delay the heading again", '  const FAC = await api("/api/carte");\n', '  const FAC = await api("/api/carte");\n  await recoLoad();\n', {"VT9"})
     page_mut("the badges awaited with the layer again", "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);",

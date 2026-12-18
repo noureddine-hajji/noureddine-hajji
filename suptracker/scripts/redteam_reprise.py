@@ -385,7 +385,7 @@ const { chromium, devices } = require('playwright');
     await p.goto(base + "/#/carte/BTS"); await p.waitForSelector(".cprof .cf-big", { timeout: 90000 });
     await p.waitForFunction(() => ![...document.querySelectorAll(".cprof")].some((e) => /chargement/.test(e.textContent)), null, { timeout: 60000 }).catch(() => {});
     out[tag + "Card"] = await p.evaluate(() => { const c = document.querySelector(".carte-rc[data-pick]");
-      return { cod: c.dataset.pick, txt: c.querySelector(".cprof").innerText, bacs: !!c.querySelector(".cbacs"), prompt: c.innerText.includes("Indiquez votre profil"),
+      return { cod: c.dataset.pick, txt: c.querySelector(".cprof").textContent.replace(/\u00a0/g, " "), bacs: !!c.querySelector(".cbacs"), prompt: c.innerText.includes("Indiquez votre profil"),
         sw: document.documentElement.scrollWidth, vw: innerWidth }; });
     await p.goto(base + "/#/reorientation"); await p.waitForSelector("table.stack", { timeout: 90000 });
     await p.click(".reo-adultes > summary");
@@ -434,6 +434,7 @@ def rp6(c: Ctx):
             bad.append((tag, "hero link below the first screen", round(h["bottom"]), h["vh"]))
         b = got.get(card["cod"]) or {}
         want = f"{b.get('acces_estime'):.1f}".replace(".", ",") + " %" if b.get("acces_estime") is not None else "—"
+        # audit 8 tenth pass: the estimate sits in the row's fold « Pour comparer avec tous les candidats » (read as text)
         if want not in card["txt"] or card["bacs"] or card["prompt"]:
             bad.append((tag, "card", card["cod"], card["txt"][:80], want))
         if reo["links"] < sum(len(s["liens"]) for s in M["AI"].ADULTES):

@@ -963,6 +963,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
              sum({known}) AS n_known, sum({cum}) AS k_cum, sum(coalesce(fy.acc_{mention}, 0)) AS k_exact,
              sum(fy.acc_neobac) AS neobac, sum(fy.acc_bg) AS bg, sum(fy.acc_brs) AS brs,
              sum(fy.acc_{serie}) AS s_sum,
+             -- audit 8 lot L (owner, 2026-12-18): campaigns with candidates of the route, and those of them with no proposal
+             {"NULL" if serie == "bg" else f"count(CASE WHEN {series_candidates_sql(serie, 'fy')} > 0 THEN 1 END)"} AS s_camps,
+             {"NULL" if serie == "bg" else f"count(CASE WHEN {series_candidates_sql(serie, 'fy')} > 0 AND fy.prop_tot_{serie} = 0 THEN 1 END)"} AS s_zero_camps,
              -- A3: the margins of the mention x series table, campaign by campaign
              list({bg_struct} ORDER BY fy.session) AS bg_margins,
              count(*) AS years,
@@ -981,7 +984,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
            t.lib_grp1, t.ran_grp1, t.lib_grp2, t.ran_grp2, t.lib_grp3, t.ran_grp3, t.subwish_flag,
            t.internat, t.distance, t.apprentissage, t.contrat_etab, t.fili, t.form_lib_voe_acc, t.detail_forma,
            t.cod_uai, t.pct_etab_orig,
-           h.n_known, h.k_cum, h.k_exact, h.neobac, h.bg, h.brs, h.years, h.trend, h.bg_margins, h.s_sum
+           h.n_known, h.k_cum, h.k_exact, h.neobac, h.bg, h.brs, h.years, h.trend, h.bg_margins, h.s_sum, h.s_camps, h.s_zero_camps
     FROM target t JOIN hist h USING (lineage_id)
     ORDER BY taux NULLS LAST, t.cod_aff_form LIMIT {int(limit)}""", {"latest": latest, "types": tlist,
                                                     "only": list(only) if only is not None else None}).fetchall()
@@ -991,7 +994,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "lib_grp1", "ran_grp1", "lib_grp2", "ran_grp2", "lib_grp3", "ran_grp3", "subwish_flag",
             "internat", "distance", "apprentissage", "contrat_etab", "fili", "form_lib_voe_acc", "detail_forma",
             "cod_uai", "pct_etab_orig",
-            "n_known", "k_cum", "k_exact", "neobac", "bg", "brs", "years", "trend", "bg_margins", "s_sum"]
+            "n_known", "k_cum", "k_exact", "neobac", "bg", "brs", "years", "trend", "bg_margins", "s_sum", "s_camps", "s_zero_camps"]
     # owner, 2026-11-19: the zone reads the student's pair rate when the formation's own report publishes it (bac général)
     prates = (pair_rates(con, [r[0] for r in rows], latest, dkey) if serie == "bg" and dkey
               # audit 8 lot B (owner, 2026-12-14): bac techno / pro, the student's own series / specialty row (voie_rates)
@@ -1063,7 +1066,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "rare_for_serie": rare_bg or (serie != "bg" and pct_serie is not None and pct_serie < MIN_GENERAL_SHARE),
             # PR T4 (owner, 2026-12-02): the ministry published NO proposal to the route's candidates in the latest campaign: the
             # estimated access is 0 by construction; the page prints the published counts and « rare », never « 0 % » or « fermé »
-            "zero_publie": ({"candidats": int(x["serie_candidates"]), "session": latest}
+            "zero_publie": ({"candidats": int(x["serie_candidates"]), "session": latest,
+                             # how many published campaigns had candidates of the route, how many of them no proposal
+                             "campagnes": int(x["s_camps"] or 0), "sans": int(x["s_zero_camps"] or 0)}
                             if serie != "bg" and (x["serie_candidates"] or 0) > 0 and x["serie_proposal_rate"] == 0 else None),
             "group": student_group(x, spe, sex, serie),
             # R6 (owner, 2026-11-12): what the page needs to read the zone with an average it never sends: the published

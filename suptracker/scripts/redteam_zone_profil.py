@@ -375,7 +375,7 @@ def _sentences(t: str) -> list[str]:
 def zf6(c: Ctx):
     bad = []
     if shutil.which("node"):
-        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote",
+        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneStabTxt", "zoneAxisNote",
                  "ZONE_AXIS", "ZONE_AXIS_VOIE", "ZONE_TAUX")
         prog = "\n".join(SL.top(c.js, n) for n in names) + """
 process.stdout.write(JSON.stringify([
@@ -456,7 +456,7 @@ MUTANTS = [
      '    return f.get("taux_acces_ens")', "ZF5"),
     ("carte", "map lectures on the rate of before", '"taux_zone": f["taux_zone"], "lec": f["lec"]}', '"taux_zone": f["taux_acces_ens"], "lec": f["lec"]}', "ZF5"),
     ("js", "note not escaped", "publié sur la fiche Parcoursup ${esc(s.session)}`", "publié sur la fiche Parcoursup ${s.session}`", "ZF6"),
-    ("js", "note silent on the stability", "${zoneOffNote(f)} · stabilité non mesurée</div>`", "${zoneOffNote(f)}</div>`", "ZF6"),
+    ("js", "note silent on the stability", "${zoneOffNote(f)} · ${zoneStabTxt(f)}</div>`", "${zoneOffNote(f)}</div>`", "ZF6"),
     ("js", "estimate named « officiel » for a bac techno", 'return f.serie !== "bt" && f.serie !== "bp" && f.zone === "securite"', 'return f.zone === "securite"', "ZF6"),
     ("js", "legend silent on the fiche", "Sinon, c'est le taux du bac général publié sur la fiche Parcoursup, puis le taux d'accès officiel. ",
      "Sinon, c'est le taux d'accès officiel. ", "ZF6"),

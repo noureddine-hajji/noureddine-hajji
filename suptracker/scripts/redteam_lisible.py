@@ -282,8 +282,9 @@ def ls7(c: Ctx):
     reo = top(c.js, "reoParts")                                   # sprint A4: reoCell = reoParts' value + source
     # audit 8 third pass (owner, D4): the published counts lead, then the estimate, named as the adjusted official rate
     i, j = reo.find("le taux d'accès officiel de la formation ajusté"), reo.find("propositions pour")
-    k = reo.find("${est}`")                                       # where the estimate is printed: after the counts
-    if i < 0 or j < 0 or k < 0 or j > k or "accès estimé" not in reo:
+    k = reo.find("${est}")                                         # where the estimate is printed: after the counts
+    k = reo.find("${est}", reo.find("<details class=\"reo-cmp"))  # audit 8 tenth pass: in the folded comparison, after the counts
+    if i < 0 or j < 0 or k < 0 or reo.find("${cmp}") < reo.find("propositions pour ${") or "accès estimé" not in reo:
         bad.append("reorientation: the counts first, then the estimate named as the adjusted official rate")
     return not bad, f"{len(bad)} problems {bad}"
 

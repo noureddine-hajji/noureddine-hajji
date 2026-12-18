@@ -955,3 +955,10 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   deploy (`scripts/assets_br.py`) and served only when their digest names the file; a table check goes through `tables.has` and
   the fingerprint through `tables.fingerprint` (once per warehouse file); the warm thread builds the search index only, never `diplomes._cat` (it delayed the home on a fresh instance, a11y A4).
 
+
+- **Audit 8, tenth pass (owner, 2026-12-18: « Lancer L et X avec tes recommandations »; red team `redteam_audit8j.py` AJ1-AJ8).**
+  A published zero carries its campaigns (`zero_publie.campagnes` / `sans`, `zeroCampsTxt`) and replaces « moins de 10 »
+  (`smallCohortTxt`); Plan B's `_view` keeps `zero_publie`. A bac techno / pro sécurité that held the previous campaign says so
+  (`zoneStabTxt`, `prevOk`). Adults: the comparison share and the estimate are ONE fold on every row (`reo-cmp`); standalone
+  apprenticeship offers are counted per académie (`app_seules`, never a row). The Céreq card says it does not compare with
+  « Emploi stable » (`cqVsObs`). Open-day hours over several days go through `jpoHeures`. `carte.once` locks per cache.
