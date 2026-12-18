@@ -8737,7 +8737,7 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
   or the next page is still read), extra points, the Fiche Avenir grid (values per level and coefficient, or « non pris en
   compte », or oui/non), files handled, computed, modified, typed, ranked and refused, the threshold. A class « sans calcul »
   is said as such. Template: blocks 01 to 04, 06 and the usual admits, the template's instructions removed, masked.
-- **Harvest** (mode `criteres`, daily at 12:47 UTC from December to March, 300 minutes): each fiche once, its descriptions
+- **Harvest** (mode `criteres`, daily at 00:47 UTC (its 355-minute job ends before the 10:37 data build) from December to March, 300 minutes): each fiche once, its descriptions
   after it; the fiches already in the 2027 campaign first; a fiche with no link yet looked at again after a week; a fiche or
   a description that does not answer keeps what was read. Rows in `data/criteres/*.csv`; no PDF kept.
 - **Red team** `redteam_criteres.py`: CR1 the 24 documents (coefficients add up to the printed total, ranked + refused =

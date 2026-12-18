@@ -343,7 +343,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     points, the Fiche Avenir grid, files handled / ranked / refused, the ranking threshold; a class « sans calcul » is read by
     hand) and « libre » (the national template: blocks 01-04, 06 and the usual admits, the template's instructions removed).
     Kept: text (contacts as printed, `coordonnees.RETIRES` masked) and rows under `data/criteres/` (documents, evaluations, matieres, modulations, fiche_avenir, libre +
-    etat), NEVER a PDF. Mode « criteres » of suptracker-rapports, daily at 12:47 UTC from December to March: each fiche once (the
+    etat), NEVER a PDF. Mode « criteres » of suptracker-rapports, daily at 00:47 UTC from December to March: each fiche once (the
     2026 descriptions do not change), the newest campaign's fiches first, a fiche with no link looked at again after a week,
     a fiche that does not answer keeps its rows. Probe material: `data/criteres/probe/docs` (24 documents of 2026-12-18).
   - Not yet cross-checked (owner's choice, 2026-11-09): a LIVE report of a session SIES has not published (session > SIES's
