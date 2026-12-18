@@ -342,6 +342,15 @@ def zu5(c: Ctx):
         rows = J.stage2(c.con, None, "ab", types_[0], None, serie=b, only=sample, types=types_, limit=len(sample) + 1)["formations"]
         for f in rows:
             want = {"candidats": zero[f["cod_aff_form"]], "session": latest} if f["cod_aff_form"] in zero else None
+            if want:
+                # audit 8 lot L: the campaigns of the formation's lineage with candidates of the route, and those with none
+                # proposed, re-read here from core.formation_year (never from journey's SQL)
+                n, z = c.con.execute(f"""SELECT count(*) FILTER (WHERE fy.nb_voe_pp_{b} + coalesce(fy.nb_voe_pc_{b}, 0) > 0),
+                    count(*) FILTER (WHERE fy.nb_voe_pp_{b} + coalesce(fy.nb_voe_pc_{b}, 0) > 0 AND fy.prop_tot_{b} = 0)
+                    FROM core.lineage l JOIN core.formation_year fy USING (session, cod_aff_form)
+                    WHERE l.lineage_id = (SELECT lineage_id FROM core.lineage WHERE cod_aff_form = ? AND session = ?)""",
+                    [f["cod_aff_form"], latest]).fetchone()
+                want = {**want, "campagnes": n, "sans": z}
             if f.get("zero_publie") != want:
                 bad.append((b, f["cod_aff_form"], f.get("zero_publie"), want))
         if zero and not any(f.get("zero_publie") for f in rows):
@@ -364,16 +373,22 @@ def zu5(c: Ctx):
             n_zero += got
             if got != want or (got and (x["bacs"][b]["n"] != zero[cod] or x["bacs"][b]["taux"] is not None)):
                 bad.append(("bac line", cod, b, x["bacs"][b], want))
-    names = BASE + ("ZERO_RARE", "zeroPublieTxt", "bacAccesHtml")
+    names = BASE + ("ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "bacAccesHtml")
     out = node(c.js, names, """{ a: bacAccesHtml({ zero: true, n: 348, source: "publie", taux: null }),
-      one: bacAccesHtml({ zero: true, n: 1, source: "publie", taux: null }), t: zeroPublieTxt(348, 2025) }""",
+      one: bacAccesHtml({ zero: true, n: 1, source: "publie", taux: null }), t: zeroPublieTxt(348, 2025),
+      t4: zeroPublieTxt(348, 2025, { campagnes: 4, sans: 4 }), t2: zeroPublieTxt(348, 2025, { campagnes: 4, sans: 1 }),
+      t1: zeroPublieTxt(348, 2025, { campagnes: 1, sans: 1 }) }""",
                prelude='const pct1 = (v) => `${v} %`;\n')
     for k in ("a", "one", "t"):
         if "aucune proposition" not in out[k] or "%" in out[k] or "ferm" in out[k] or "rare" not in out[k]:
             bad.append((k, out[k]))
+    # audit 8 lot L: « 0 sur 4 » when every published campaign had no proposal, the count of campaigns with one otherwise,
+    # nothing for a single campaign
+    if "0 sur 4" not in out["t4"] or "3 des 4 campagnes" not in out["t2"] or "campagne" in out["t1"] or "rare" not in out["t4"]:
+        bad.append(("campaigns", out["t4"], out["t2"], out["t1"]))
     if "348" not in out["a"] or "348" not in out["t"] or "2025" not in out["t"]:
         bad.append(("count", out["a"], out["t"]))
-    pages = node(c.js, BASE + ("pct1", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "zoneRatePick", "vxVoieFigure", "PR_SOURCE",
+    pages = node(c.js, BASE + ("pct1", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "zoneRatePick", "vxVoieFigure", "PR_SOURCE",
                                "PR_COUNTS", "profileRateTile"), """{
       vx: vxVoieFigure({ status: "ok", taux_acces_ens: 0, zero_publie: { candidats: 348, session: 2025 } }, {}),
       vxEst: vxVoieFigure({ status: "ok", taux_acces_ens: 12.5 }, {}),
