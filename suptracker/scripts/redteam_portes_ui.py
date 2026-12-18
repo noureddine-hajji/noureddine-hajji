@@ -567,8 +567,18 @@ def pu9(c: Ctx):
             or 'aria-describedby="po-lieu-out"' not in v or "Sans la date passée" in v:
         bad.append("the agenda gap by kind, the place's message tied to its box")
     hs = v[v.find("if (results) results.onclick"):v.find("// the place box")]
-    if "poSave(poIcs([x], A, today, location.origin)" not in hs or "poSave(poIcs(xs, A, today, location.origin)" not in hs or re.search(r"\bapi(Fetch)?\(", hs):
+    if "poSave(poIcs([poAvecVille(x, C())], A, today, location.origin)" not in hs or "poSave(poIcs(xs.map((x) => poAvecVille(x, C())), A, today, location.origin)" not in hs or re.search(r"\bapi(Fetch)?\(", hs):
         bad.append("the file is written in the browser, never asked to the server")
+    # Codex, PR 251: the file writes the town the CARD shows (nearest campus, the département's campus), never the first one
+    ev = {"virtuel": False, "ville": "Lille", "lieux": [[50.63, 3.06, "Lille", "59"], [50.95, 1.86, "Calais", "62"]]}
+    cases = [[ev, {"t": "ville", "lat": 50.95, "lon": 1.85, "nom": "Calais"}], [ev, {"t": "dep", "v": "62", "nom": "Pas-de-Calais"}],
+             [ev, {"t": "dep", "v": "59", "nom": "Nord"}], [ev, None], [{**ev, "virtuel": True}, {"t": "ville", "lat": 50.95, "lon": 1.85}]]
+    vv = RB.node(RB.STUB + STUB + "\n".join(top(c.js, n) for n in ("haversineKm", "poLieux", "poNearest", "poVilleVue", "poAvecVille"))
+                 + "\nconst D = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify(D.map(([x, L]) => poAvecVille(x, L).ville)));", cases)
+    if vv is not None and vv != ["Calais", "Calais", "Lille", "Lille", "Lille"]:
+        bad.append(("poVilleVue: the card's town in the file", vv))
+    if "const ville = poVilleVue(x, L);" not in v:
+        bad.append("the card and the file read the town with ONE helper")
     if PO_SAVE_WANT not in top(c.js, "poSave"):
         bad.append("poSave: a text/calendar blob, its URL revoked")
     return not bad, f"{sum(len(x[1]) for x in sets)} dates; problems {bad[:3]}"
@@ -808,7 +818,8 @@ MUTANTS = [
     ("js", "PU9", "an offer linked as a page", '(A.formations[k] || [])[1] !== false', 'true'),
     ("js", "PU9", "no page when the date has no link", 'page = src ? "" : poPage(x, A, origin)', 'page = ""'),
     ("js", "PU9", "a date without hours silent", '", horaires non indiqués"}', '""}'),
-    ("js", "PU9", "the file asked to the server", 'poSave(poIcs([x], A, today, location.origin), `portes-ouvertes-${x.date}.ics`);', 'api(`/api/jpo/ics?d=${x.date}`);'),
+    ("js", "PU9", "the file writes the first campus, not the card's", 'return near && near.ville ? near.ville : inDep && inDep[2] ? inDep[2] : x.ville', 'return x.ville'),
+    ("js", "PU9", "the file asked to the server", 'poSave(poIcs([poAvecVille(x, C())], A, today, location.origin), `portes-ouvertes-${x.date}.ics`);', 'api(`/api/jpo/ics?d=${x.date}`);'),
     ("js", "PU9", "the formations unlimited", "names.slice(0, PO_ICS_FORMS).join", "names.join"),
     ("js", "PU9", "no reminder", '"TRIGGER:-P1D"', '"TRIGGER:PT0M"'),
     ("js", "PU9", "a range read as one timed day", "if (!m || x.fin) return null;", "if (!m) return null;"),

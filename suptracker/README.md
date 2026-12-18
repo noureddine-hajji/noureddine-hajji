@@ -6568,7 +6568,7 @@ independent red team (a separate reviewer, screenshots and code) scored the page
 - PU1-PU3 are Node twins with an oracle;
 - PU4 checks the page statically;
 - PU5 checks the browser (wide, dark, phone, 320 px), nightly and in `browser_nightly.SUITE`;
-- PU6 is the mutation test (83/83 caught);
+- PU6 is the mutation test (84/84 caught);
 - PU8 checks the place chosen on the page, PU9 the agenda file;
 - `tests/test_portes_ui.py` runs them.
 
@@ -6619,9 +6619,12 @@ Six independent reviews, each by a reviewer who had not seen the earlier scores:
   - Independent review 13 (86/100): a date with no page of its own links, in the file, the SupCompass page of its first
     formation that has one (`/formation/<code>` on the page's origin, `jpo.ics_page`, twin `poPage`; never an
     apprenticeship offer); a date without hours says « horaires non indiqués ».
+  - Codex (PR 251): an event of several campuses wrote its FIRST campus in the file while the card showed the nearest one
+    (a Calais card downloaded « Lille »). The card and both downloads now read the town with ONE helper (`poVilleVue`,
+    `poAvecVille`): the nearest campus to a chosen town, the campus inside a chosen département, else the event's own.
   - Red team PU8 (the place; the server's départements re-derived from the UAI) and PU9 (the file, byte for byte against
     the oracle on 431 real and hostile dates, RFC 5545 lines); PU5 types a département, another town and downloads both
-    files in a browser; PU6 now catches 83 seeded bugs out of 83.
+    files in a browser; PU6 now catches 84 seeded bugs out of 84.
 
 ## Transférer ma liste sur un autre appareil et kit pour la classe (owner, 2026-11-27, PR 17)
 
