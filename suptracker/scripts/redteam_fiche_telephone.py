@@ -70,7 +70,7 @@ class Ctx:
 
 
 # ------------------------------------------------------------------ FT1 Emploi tab order
-EMPLOI_ORDER = ("metiersCard(d.metiers)", "apresCard(d.observee, d.robustesse)", "insertionCard(d.insertion)", "apprentiInsertionCard(d.apprenti)", "cereqCard(d.cereq, ownInsertion(d))",
+EMPLOI_ORDER = ("metiersCard(d.metiers)", "apresCard(d.observee, d.robustesse)", "insertionCard(d.insertion)", "apprentiInsertionCard(d.apprenti)", "cereqCard(d.cereq, ownInsertion(d), d.observee && d.observee.emploi)",
                 "formationRobustesseCard(d.robustesse,")
 
 

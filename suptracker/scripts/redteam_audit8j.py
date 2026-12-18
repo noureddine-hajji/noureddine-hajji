@@ -231,7 +231,7 @@ def aj4(c: Ctx):
 @check("AJ5 IFSI and the teacher: Céreq vs « Emploi stable », a bac row's two figures and counts named")
 def aj5(c: Ctx):
     bad = []
-    o = node(c.js, ["esc", "cqVsObs"], "[cqVsObs({ stable: true, h: 18 }), cqVsObs({ stable: false }), cqVsObs(null)]",
+    o = node(c.js, ["esc", "CQ_VS_WHO", "cqVsObs"], "[cqVsObs({ stable: true, h: 18 }), cqVsObs({ stable: false }), cqVsObs(null)]",
              pre="function obsWhen() { return '18 mois après la sortie'; }")
     if "ne se compare pas" not in o[0] or "CDI" not in o[0] or "6 ans après" not in o[0] or "18 mois" not in o[0] or o[1] or o[2]:
         bad.append(("Céreq comparison sentence", o))
