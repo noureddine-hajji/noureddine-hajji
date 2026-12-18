@@ -104,13 +104,24 @@ def cal(camp, debut=None, verifie=True, key="carte"):
     return {"campagne": camp, "evenements": ev}
 
 
+def _quand(iso: str, jour: str, camp) -> str:
+    import datetime as _dt
+    return (f"Depuis le {jour}, la carte des formations {camp} est ouverte sur Parcoursup." if iso <= _dt.date.today().isoformat()
+            else f"Le {jour}, Parcoursup ouvre la carte des formations {camp}.")
+
+
 @check("PP1 Nos chiffres: next campaign's fiches, date only when verified, years from config, the fiche prevails")
 def pp1(c: Ctx):
     bad = []
     with years([2022, 2023, 2024, 2025]):
         a = CH.nouvelle_campagne(cal(2027, "2026-12-17"))
-        if "Le 17 décembre 2026, Parcoursup ouvre la carte des formations 2027." not in a:
+        if _quand("2026-12-17", "17 décembre 2026", 2027) not in a:
             bad.append("verified date not printed")
+        # audit 8 tenth pass (prof m6): the tense follows today's date: a coming date « ouvre », a past one « est ouverte »
+        fut, past = CH.nouvelle_campagne(cal(2027, "2099-12-17")), CH.nouvelle_campagne(cal(2027, "2000-12-17"))
+        if "Le 17 décembre 2099, Parcoursup ouvre la carte des formations 2027." not in fut \
+                or "Depuis le 17 décembre 2000, la carte des formations 2027 est ouverte sur Parcoursup." not in past:
+            bad.append("the opening sentence's tense does not follow the date")
         t = text_of(a)
         for w in ("ceux de 2026", "s'arrêtent à 2025", "Ceux de 2026 seront ajoutés", "« selon mon profil » est un outil de Parcoursup",
                   "lycéens de terminale seulement", "Si les deux ne disent pas la même chose, la fiche fait foi."):
@@ -168,7 +179,7 @@ def pp1(c: Ctx):
         real = {}
     ev = next((e for e in real.get("evenements") or [] if e.get("key") == "carte"), None)
     if real.get("campagne") and ev and ev.get("verifie") and ev.get("debut"):
-        want = f"Le {CH.fr_day(ev['debut'])}, Parcoursup ouvre la carte des formations {real['campagne']}."
+        want = _quand(str(ev["debut"])[:10], CH.fr_day(ev["debut"]), real["campagne"])
         if want not in page:
             bad.append(f"real verified date missing: {want}")
     import redteam_seo as RS

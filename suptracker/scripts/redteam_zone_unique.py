@@ -221,7 +221,7 @@ def zones_case(c: Ctx, M, serie: str):
 
 
 PAGE_NAMES = BASE + ("ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark",
-                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP",
+                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "smallCohortTxt", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP",
                      "zoneBadge")
 
 
@@ -265,7 +265,7 @@ def zu3(c: Ctx):
     renderers = {"search card": (top(c.js, "carteCard"), "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite }, true)"),
                  "Où je me situe": (c.js, '<td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}'),
                  "Mes vœux": (c.js, '<td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v) :'),
-                 "L'essentiel": (top(c.js, "fillZoneTile"), "${SMALL_COHORT_TXT} : lecture moins solide"),
+                 "L'essentiel": (top(c.js, "fillZoneTile"), "${smallCohortTxt(target)} : lecture moins solide"),
                  "map rows": (c.js, "f.small_cohort = ok && !!f.zone && petites.has(f.cod_aff_form)"),
                  "average reading keeps the list": (top(c.js, "carteZonesLocal"), "petites: z.petites || []")}
     bad += [f"{k}: no small-cohort badge" for k, (where, s) in renderers.items() if s not in where]

@@ -6,7 +6,7 @@
       badge with « fiabilité : forte »; « Pourquoi cette zone ? » concludes on the badge's own name (category · fiabilité), never
       « Sécurité incertaine »; a bac techno / pro reads ITS definition (own series row, two campaigns, stability not measured) and
       no stratum measured on the old rule
-  AI2 the admits' share: a wide published interval for the student's bac is said (« bacs généraux, campagnes réunies : estimation, publiée seulement en fourchette large », the range itself in « Pourquoi cette zone ? » only (pass 10, Léa M1), never « tous bacs »: Codex), a narrow one keeps the bac's own label; Compléter prints each
+  AI2 the admits' share: a wide published interval for the student's bac is said (« bacs généraux, campagnes réunies : estimation (fourchette publiée large) », the range itself in « Pourquoi cette zone ? » only (pass 10, Léa M1), never « tous bacs »: Codex), a narrow one keeps the bac's own label; Compléter prints each
       suggestion's own title when it is not the searched filière
   AI3 adults and the kit: the all-candidates share beside the published share outside terminale, the list counts formations, no
       « vœu de sécurité » clause for an adult's apprenticeship offers, « Discipline (mention du diplôme) », a student pointed
@@ -133,7 +133,7 @@ def ai2(c: Ctx):
         posWhoTxt({moyenne: null, serie: true, bornes: [0.1, 0.9]}, 'bg')]""")
     wide, narrow, wide_bt, nomoy = out
     # audit 8 tenth pass (Léa M1): the wide interval is SAID, never printed as a second figure beside the estimate (« Pourquoi »)
-    if wide != "bacs généraux, campagnes réunies : estimation, publiée seulement en fourchette large" or "%" in wide:
+    if wide != "bacs généraux, campagnes réunies : estimation (fourchette publiée large)" or "%" in wide:
         bad.append(f"wide interval not said, or printed as a second figure: {wide}")
     if "bacs généraux admis" not in narrow or "fourchette large" in narrow:
         bad.append(f"narrow interval relabelled: {narrow}")

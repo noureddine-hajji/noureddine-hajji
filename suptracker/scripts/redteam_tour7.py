@@ -133,6 +133,9 @@ const ZONES = { securite: { label: "Vœu de sécurité", unc: "Sécurité incert
 const SMALL_COHORT_TXT = "moins de 10 élèves de votre bac y sont finalement entrés";
 const ZW_NO_ZONE = {};
 const mentionWho = () => "bacs généraux";
+// audit 8 tenth pass: the share's who and the published zero (red teams zone_pourquoi and zone_unique run the real ones)
+const lectureOf = (p) => ({ band: null, g: null }); const cartePosition = () => null; const posWide = () => false;
+const smallCohortTxt = () => SMALL_COHORT_TXT; const zoneSerie = () => "bg";
 let X = null; const zoneWhyData = () => X;
 const out = IN.map((x) => { X = x; return zoneWhyHtml(x.f, {}); });
 process.stdout.write(JSON.stringify(out));
@@ -172,7 +175,9 @@ def ts4(c: Ctx):
 @check("TS5 a shared list read with zones carries the zone legend")
 def ts5(c: Ctx):
     vl = top(c.js, "viewListe")
-    ok = vl.count('${zoned ? zoneLegend() : ""}') == 1 and "zoneLegend()" not in vl.replace('${zoned ? zoneLegend() : ""}', "")
+    # audit 8 tenth pass: the shared list adds its reliability tiers to the legend (tiers(zoneLegend()))
+    LEG = '${zoned ? tiers(zoneLegend()) : ""}'
+    ok = vl.count(LEG) == 1 and "zoneLegend()" not in vl.replace(LEG, "")
     return ok, f"legend printed only with zones {ok}"
 
 
@@ -230,8 +235,8 @@ def mutants(js: str):
     yield "TS3", "help loses accepted", _mut(js, "(les admis, qui ont accepté une place)", "(les admis)")
     yield "TS4", "no Mais", _mut(js, ' + (weak ? ` Mais la lecture est ${x.unc ? "incertaine" : "moins solide"} : voir ci-dessous.` : "")', "")
     yield "TS4", "always Mais", _mut(js, "(weak ? ` Mais", "(true ? ` Mais")
-    yield "TS5", "legend dropped", _mut(js, '    ${zoned ? zoneLegend() : ""}\n', "")
-    yield "TS5", "legend always", _mut(js, '${zoned ? zoneLegend() : ""}', "${zoneLegend()}")
+    yield "TS5", "legend dropped", _mut(js, '    ${zoned ? tiers(zoneLegend()) : ""}\n', "")
+    yield "TS5", "legend always", _mut(js, '${zoned ? tiers(zoneLegend()) : ""}', "${tiers(zoneLegend())}")
     yield "TS6", "card reads nothing", _mut(js, "guideState(raw, ids, guideBarLecture(raw, ids), guideFlags())", "guideState(raw, ids, null, guideFlags())")
     yield "TS6", "any query", _mut(js, "if (profileBar.key !== vxQuery(ids, prof).toString() || !profileBar.data", "if (!profileBar.data")
     yield "TS6", "no redraw", _mut(js, "this.data = d; this.render(); guideCardRefresh();", "this.data = d; this.render();")

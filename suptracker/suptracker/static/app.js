@@ -272,7 +272,7 @@ function zoneShareLine(f, p) {
   // audit 8 tenth pass (Léa M3): on a shared list a range like « 12,6 % – 95,7 % » meant nothing to the parent: a range 20 points
   // wide or more says it is wide and that the mention alone cannot tell more (the zone's own reading is in « Pourquoi »)
   const wideM = pos && !x.avg && pos.hi - pos.lo >= SHARE_WIDE;
-  const txt = pos ? `${nbspPct(mentionShareTxt(pos.lo, pos.hi))}${wideM ? " <span class=\"zs-large\">(fourchette large : la mention seule ne permet pas de dire mieux)</span>" : ""}`
+  const txt = pos ? `${nbspPct(mentionShareTxt(pos.lo, pos.hi))}${wideM ? " <span class=\"zs-large\" title=\"La mention seule ne permet pas de dire mieux.\">(fourchette large)</span>" : ""}`
     : `${fmt(Math.round(100 * x.share))}&nbsp;%`;
   // audit 8 ninth pass (M. Dubois): a space before the block, so a copied or read-aloud text never says « fiabilité : forteAdmis »
   return ` <div class="small muted zs-line">${x.avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"} : ${txt}</div>`;
@@ -327,7 +327,7 @@ function zoneWhyHtml(f, p, id) {
   if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, l'accès de votre bac n'atteignait pas ${fmt(R.securite_access)} % (ou n'est pas publié). Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
   if (x.small) more.push(`Lecture moins solide : ${x.zero ? smallCohortTxt({ zero_publie: x.zero }) : `${SMALL_COHORT_TXT} lors de la dernière campagne`}. Elle n'est jamais comptée comme sécurité solide.`);
   if (x.prevOk) more.push(`Tenue sur deux campagnes : à la campagne précédente aussi, l'accès de votre bac atteignait ${fmt(R.securite_access)} %. C'est ce qui permet de la compter comme sécurité solide pour un bac technologique ou professionnel.`);
-  if (x.large && !x.unc && !x.small) more.push(`Sécurité large : taux d'au moins ${fmt(R.large_access)} % et, même en comptant large pour les petits effectifs (la part pourrait descendre à ${S(x.ci[0])}), au moins ${P(R.large_cdf_lo)} des admis avaient ${lvl}.`);
+  if (x.large && !x.unc && !x.small) more.push(`Sécurité large : taux d'au moins ${fmt(R.large_access)} %, et au moins ${P(R.large_cdf_lo)} des admis avaient ${lvl}. Cela tient même en comptant large pour les petits effectifs : la part pourrait descendre à ${S(x.ci[0])}.`);
   return open(`<ul class="zwhy-list">${lines.join("")}</ul><p class="small"><strong>Donc « ${esc(label)} »</strong> : ${esc(concl)}</p>${more.map((m) => `<p class="small">${esc(m)}</p>`).join("")}`);
 }
 // audit 8 fourth pass (Léa): the alert asks for a « sécurité solide », no badge says « solide »: the legend says which badges are
@@ -2479,7 +2479,7 @@ function posWhoTxt(pos, serie) {
   // labelled « tous bacs »; the wide published range for that bac is given beside it
   // audit 8 tenth pass (Léa M1): the published range beside it read as a second figure (« 40 % – 41,1 % … publié 12,5 % – 73 % »):
   // ONE figure here, the range itself in « Pourquoi cette zone ? » (zoneWhyHtml)
-  return `${nom}, campagnes réunies : estimation, publiée seulement en fourchette large`;
+  return `${nom}, campagnes réunies : estimation (fourchette publiée large)`;
 }
 const posFragile = (pos) => (pos && isNum(pos.n) && pos.n < POS_FRAGILE_N ? ` <span class="muted small pos-fragile">· peu d'admis (${fmt(pos.n)}) : chiffre fragile</span>` : "");
 function cartePosFigure(pos, compact, serie) {
@@ -2501,9 +2501,11 @@ const STATUT_LABEL = { public: "Public", contrat: "Privé sous contrat", prive: 
 // estimated « 0 % » (read as « fermée »: never said). One wording for the search card, « Selon votre bac », Mes vœux and « Où je me situe »
 const ZERO_RARE = "rare pour ce bac";
 // audit 8 lot L (owner, 2026-12-18): the published campaigns are counted beside « rare » (z = {campagnes, sans})
-const zeroCampsTxt = (z) => !z || !isNum(z.campagnes) || z.campagnes < 2 ? ""
-  : z.sans >= z.campagnes ? `, aucune non plus sur ${z.campagnes} campagnes publiées (0 sur ${z.campagnes})`
-  : `, au moins une proposition lors de ${z.campagnes - z.sans} des ${z.campagnes} campagnes publiées`;
+function zeroCampsTxt(z) {
+  return !z || !isNum(z.campagnes) || z.campagnes < 2 ? ""
+    : z.sans >= z.campagnes ? `, aucune non plus sur ${z.campagnes} campagnes publiées (0 sur ${z.campagnes})`
+    : `, au moins une proposition lors de ${z.campagnes - z.sans} des ${z.campagnes} campagnes publiées`;
+}
 const zeroPublieTxt = (n, session, z) => `aucune proposition à ${n > 1 ? `ses ${fmt(n)} candidats` : "son candidat"} de ce bac${session ? ` en ${session}` : ""} (chiffres publiés)${zeroCampsTxt(z)} : ${ZERO_RARE}`;
 function bacAccesHtml(x) {
   x = x || {};
@@ -9311,8 +9313,7 @@ async function viewUnePage() {
   const qsList = reo ? UP_QUESTIONS_REO : UP_QUESTIONS;
   $view.innerHTML = `<div class="up-page">
   <div class="card up-head">${h1}${intro}
-    <p class="print-only up-nom">Nom : ________________________________ Classe : ____________</p>
-    <p class="small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}, pour : <span id="up-who">${who(false)}</span>.</p>
+    <p class="small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}, pour : <span id="up-who">${who(false)}</span>.<span class="print-only up-nom"> Nom : ____________________ Classe : ________</span></p>
     ${moy ? '<label class="small no-print"><input type="checkbox" id="up-moy"> Montrer ma moyenne sur cette page</label>' : ""}
     <p class="no-print"><button type="button" id="up-print">Imprimer cette page</button> <a class="small" href="#/voeux">Retour à Mes vœux</a></p></div>
   ${zones}
@@ -9652,7 +9653,7 @@ const KIT_SESSIONS = {
       ["10 min", "Préparer la suite", "Chacun note les portes ouvertes de sa liste et les ajoute à son agenda. Il repère les attendus de chaque formation pour son projet motivé."],
       ["5 min", "Emporter sa liste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste »."],
     ],
-    actions: ["Sur un ordinateur de la salle : cocher « Je suis sur un ordinateur partagé » (en bas de « Mon profil »)", "Remplir « Mon profil »", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
+    actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, cocher aussi « Je suis sur un ordinateur partagé », en bas de la page)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
     check: ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "J'ai ouvert la fiche Parcoursup de chaque formation",
       "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ma liste sur mon téléphone ou je l'ai partagée"],
   },

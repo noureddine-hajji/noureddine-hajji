@@ -593,7 +593,7 @@ JS_MUTANTS = [
     ("national caveat dropped", "Chiffre national du groupe, pas propre à cet établissement. ", ""),
     ("group label unescaped", "« <strong>${esc(g.label)}</strong> »", "« <strong>${g.label}</strong> »"),
     ("doublette label unescaped", "top.map((x) => row(esc(x.label), x,", "top.map((x) => row(x.label, x,"),
-    ("figure without its label", '<td class="num" data-label="Candidats">${fmt(v.candidats)}', '<td class="num">${fmt(v.candidats)}'),
+    ("figure without its label", '<td class="num" data-label="${acc ? "Candidats, toutes phases" : "Candidats"}">${fmt(v.candidats)}', '<td class="num">${fmt(v.candidats)}'),
     ("stage 1 hides the rare doublette's filières", "const fewOnly = s1.filieres.length > 0", "const fewOnly = false && s1.filieres.length > 0"),
     ("rare note read from the gate, not the rare flags", "const allRare = fewOnly && s1.filieres.every((f) => f.rare);", "const allRare = fewOnly;"),
     ("fallback overrides the student's filters", 's1.filieres.every((f) => f.gate === "insuffisant") && !show.has("insuffisant")',

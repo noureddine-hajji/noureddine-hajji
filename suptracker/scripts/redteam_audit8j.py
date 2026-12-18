@@ -165,7 +165,7 @@ def aj2(c: Ctx):
 def aj3(c: Ctx):
     bad = []
     js = code(c.js)
-    if "const SHARE_WIDE = 0.2;" not in js or "(fourchette large : la mention seule ne permet pas de dire mieux)" not in js:
+    if "const SHARE_WIDE = 0.2;" not in js or 'title=\\"La mention seule ne permet pas de dire mieux.\\">(fourchette large)</span>' not in js:   # short: the bac techno sheet stays on one A4 page (UP6)
         bad.append("a wide mention-or-less range is not said")
     if "posWide(posW) ? ` Pour votre bac, les chiffres publiés disent seulement" not in js:
         bad.append("« Pourquoi » does not say the wide published range")
@@ -265,7 +265,7 @@ def aj6(c: Ctx):
         bad.append("the kit still promises the average never leaves the browser")
     if "(ou la série technologique, la spécialité de bac pro)" not in js:
         bad.append("the parents' page omits the techno / pro route among what is sent")
-    if 'actions: ["Sur un ordinateur de la salle : cocher « Je suis sur un ordinateur partagé »' not in js:
+    if 'actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, cocher aussi « Je suis sur un ordinateur partagé »' not in js:
         bad.append("the student sheet does not start with the shared computer")
     if "pas encore intégrée" in js or "· étape ${esc(s.sprint)}" in js:
         bad.append("the source register prints internal statuses")
@@ -330,7 +330,7 @@ def mutants(c: Ctx):
         assert a in text, a
         return text.replace(a, b, 1)
     js = c.js
-    yield "AJ1", "campaigns never counted", {"js": m(js, "const zeroCampsTxt = (z) => !z || !isNum(z.campagnes) || z.campagnes < 2 ? \"\"", "const zeroCampsTxt = (z) => true ? \"\"")}
+    yield "AJ1", "campaigns never counted", {"js": m(js, "  return !z || !isNum(z.campagnes) || z.campagnes < 2 ? \"\"", "  return true ? \"\"")}
     yield "AJ1", "one campaign counted", {"js": m(js, "z.campagnes < 2 ? \"\"", "z.campagnes < 1 ? \"\"")}
     yield "AJ1", "tile says moins de 10", {"js": m(js, "${smallCohortTxt(target)} : lecture moins solide", "${SMALL_COHORT_TXT} : lecture moins solide")}
     yield "AJ1", "Plan B drops the zero", {"planb": m(c.planb, '            "zero_publie")', '            )')}
