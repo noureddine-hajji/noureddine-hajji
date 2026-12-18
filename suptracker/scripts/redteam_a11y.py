@@ -195,9 +195,41 @@ PAIRS = (("ink", ("surface", "bg"), 4.5, "text"), ("muted", ("surface", "bg"), 4
          ("zone-ambitieux", ("surface",), 3.0, "zone mark"))
 
 
+# Faded rules that hold no text a student reads (a chart band, a bar, a disabled control: WCAG 1.4.3 exempts them).
+OPACITY_NO_TEXT = (".evo-band", ".ci ", '[aria-disabled="true"]')
+
+
+def _blend(fg: str, bg: str, a: float) -> str:
+    f = [int(fg.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    g = [int(bg.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(a * x + (1 - a) * y):02x}" for x, y in zip(f, g))
+
+
+def faded_ok(css: str, blocks: list) -> list:
+    """Every `opacity:` rule over text keeps the grey text (--muted) >= 4.5:1 on --surface and --bg, light and dark
+    (18 Dec 2026: past calendar steps at .7 put it at 4.03 once the map's date had passed)."""
+    bad = []
+    for sel, op in re.findall(r"(?m)^([^{}\n]+?)\s*\{[^}]*?(?<![-\w])opacity:\s*([0-9.]+)", css):
+        if any(k in sel + " " for k in OPACITY_NO_TEXT):
+            continue
+        for name, t in blocks:
+            for bg in ("surface", "bg"):
+                if "muted" in t and bg in t:
+                    r = ratio(_blend(_hex6(t["muted"]), _hex6(t[bg]), float(op)), _hex6(t[bg]))
+                    if r < 4.5:
+                        bad.append(("faded text", sel.strip(), op, name, bg, round(r, 2)))
+    return bad
+
+
+def _hex6(h: str) -> str:
+    h = h.lstrip("#")
+    return "#" + ("".join(c * 2 for c in h) if len(h) == 3 else h)
+
+
 def contrast_ok(css: str) -> tuple[bool, str]:
     bad, n = [], 0
     blocks = tokens(css)
+    bad += faded_ok(css, blocks)
     if len(blocks) < 3:
         bad.append(("the dark blocks", len(blocks)))
     for name, t in blocks:
@@ -402,6 +434,8 @@ MUTANTS = [
     ("css", "pale field edges", "--line-input: #000000;", "--line-input: #c9c4cf;"),
     ("css", "pale field edges in the dark", "--line-input: #fffdf5;", "--line-input: #4a4550;"),
     ("css", "a pale secondary text", "--muted: #47464f;", "--muted: #9a95a0;"),
+    ("css", "past calendar steps faded below 4.5:1 (18 Dec 2026)", ".cal-item.cal-passe { opacity: .8; }", ".cal-item.cal-passe { opacity: .7; }"),
+    ("css", "a new faded block of text", ".cal-item.cal-passe { opacity: .8; }", ".cal-item.cal-passe { opacity: .8; }\n.card.passee { opacity: .6; }"),
     ("css", "no focus ring", ":focus-visible { outline: 3px solid var(--accent);", ":focus-visible { outline: 0 solid var(--accent);"),
     ("css", "fields keep the pale edge", 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { border-color: var(--line-input); }', ""),
     ("css", "the skip link never shows", ".skip:focus { top: 8px; }", ""),
