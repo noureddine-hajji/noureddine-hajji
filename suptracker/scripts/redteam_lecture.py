@@ -756,7 +756,7 @@ def le8(c: Ctx):
 def js_mutants():
     return [
         ("the band's full share whatever the average", "const k = L.kt - (1 - ww) * L.kb,", "const k = L.kt,", "s2"),
-        ("the uniform hypothesis never checked", "uncertain = classifyZone(taux, u.cz, u.ciz[0], u.ciz[1]).zone !== zone;", "uncertain = uncertain;", "s2"),
+        ("the uniform hypothesis never checked", "uncertain = classifyZone(taux, u.cz, u.ciz[0], u.ciz[1], L.spe).zone !== zone;", "uncertain = uncertain;", "s2"),
         ("a closed formation read", 'L.ferme ? { zone: "non_ouvert", uncertain: false } :', "", "s2"),
         ("a fragile rate read", 'if (L.fragile && zone !== "non_ouvert") { zone = "indetermine"; uncertain = true; }', "", "s2"),
         ("the band below never mixed", "if (w < 1) {\n      if (p0", "if (w < 0) {\n      if (p0", "s2"),
