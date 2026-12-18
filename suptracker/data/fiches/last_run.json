@@ -1,18 +1,12 @@
 {
- "status": "lecteur_a_revoir",
- "checked_at": "20261217124204",
- "lues": 5139,
- "perdus": {
-  "grille": {
-   "relues": 5140,
-   "perdues": 0
-  },
-  "labels": {
-   "relues": 5086,
-   "perdues": 1526
-  }
- },
- "raison": [
-  "labels"
- ]
+ "status": "open",
+ "checked_at": "20261218125042",
+ "lues": 5742,
+ "total": 26509,
+ "by_status": {
+  "ok": 22035,
+  "hors_campagne": 716,
+  "sans_grille": 3515,
+  "failed": 243
+ }
 }
