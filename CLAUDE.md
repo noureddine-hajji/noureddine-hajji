@@ -303,6 +303,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Seventh pass (83.2, owner « Lance le lot I », 2026-12-16; red team `redteam_audit8g.py`): a bac techno / pro sécurité is solid
   only when read on the student's OWN series / specialty row (`lec.route`: not in `voie_rates`; no series given = none solid,
   `vxVoieNote` asks for it); the job salary tile adds the published under-30 means (private) beside the all-ages range.
+  Rule 3 (owner « Oui, applique la règle 3 », 2026-12-18; red team `redteam_regle3.py` R31-R35): a BAC PRO zone read on the
+  student's own specialty row (`lec.spe`) is a sécurité on the access threshold alone, no mention share (`journey._zone`, `zoneOf`).
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).
