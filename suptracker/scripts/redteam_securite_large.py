@@ -365,7 +365,7 @@ DISPLAY_SPOTS = (
     r"\$\{v\.status === \"ok\" \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",
     r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie, fiabiliteOf\(f\)\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
-    r"zoneBadge\(\"securite\", false, f\.large\)",
+    r"zoneBadge\(\"securite\", false, f\.large(\)|, null, fiabiliteOf\()",
     r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort, hesite: f\.hesite \}, true\)",
     r"f\.large = ok && f\.zone === \"securite\" && larges\.has\(f\.cod_aff_form\)",
     r"zoneTiles\(z, z\.hors_profil \+ z\.non_ouvert \+ z\.indetermine \+ z\.non_situe, L\.securite_large[,)]",
@@ -509,7 +509,7 @@ MUTANTS = [
     ("js", "same mark", '  if (large && z === "securite") return', '  if (false) return', "SL5"),
     ("js", "legend without the nuance", '<li>${zonePillHtml("securite", false, true)} ${esc(zoneHelp("securite_large"))}</li>', "", "SL5"),
     ("js", "typed threshold in the help", "taux d'accès d'au moins ${R.large_access} %.", "taux d'accès d'au moins 85 %.", "SL5"),
-    ("js", "a spot without the flag", "zoneBadge(\"securite\", false, f.large)", "zoneBadge(\"securite\")", "SL5"),
+    ("js", "a spot without the flag", "zoneBadge(\"securite\", false, f.large, null, fiabiliteOf", "zoneBadge(\"securite\", false, false, null, fiabiliteOf", "SL5"),
     ("js", "JS rules differ", "securite_cdf: 0.50, large_access: 85.0, large_cdf_lo: 0.60 };", "securite_cdf: 0.50, large_access: 85.0, large_cdf_lo: 0.55 };", "SL6"),
 ]
 

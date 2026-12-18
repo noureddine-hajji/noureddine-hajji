@@ -8603,3 +8603,41 @@ Lot W (speed):
   a fresh instance's Python while it served the home: on CI the home had no heading after 2.5 s (a11y A4), so it was removed.
 - « Does this table exist? » and the warehouse fingerprint are asked once per warehouse file (`suptracker/tables.py`, keyed by
   the files' size and modification time, the WAL included; an absent table is asked again; an in-memory database is never kept).
+
+## Audit 8, tenth pass: one figure per question, adults, and the server's locks (owner, 18 December 2026)
+
+The tenth pass of the audit (score 82.2) gave two lots, launched by the owner (« Lancer L et X avec tes recommandations »). Red
+team `scripts/redteam_audit8j.py` (AJ1-AJ8, 27 seeded bugs).
+
+Lot L (quality):
+- A published zero for the student's bac counts its campaigns beside « rare »: « aucune non plus sur 4 campagnes publiées
+  (0 sur 4) » or « au moins une proposition lors de 3 des 4 campagnes » (journey counts them on the formation's lineage). The
+  zone tile and « Pourquoi cette zone ? » say this zero instead of « moins de 10 élèves de votre bac », and Plan B's view carries
+  it, so the formation page never calls a published 0 % an estimate. « rare » is kept (owner).
+- A bac techno / pro sécurité read on the student's own row that held the previous campaign says so beside its rate and in
+  « Pourquoi » (« accès de votre bac d'au moins 70 % aussi à la campagne précédente »), never « stabilité non mesurée » beside
+  « fiabilité : forte ».
+- One admits' figure: a wide published range for the student's bac is said once, in « Pourquoi »; a mention-or-less share 20
+  points wide or more says « fourchette large ». The shared list prints a Nom / Classe line and its legend in the third person.
+  « Compléter ma liste » shows each formation once, at its nearest distance, its badge with its reliability.
+- Adults: on « Je me réoriente » the published share stays open; the all-candidates share and the estimate are folded on every
+  row. The apprenticeship offers attached to no formation (CFA, schools) are counted per académie (`reorientation.listing`,
+  `app_seules`) and one line links to the search with the type, the mention, apprenticeship and the académie ticked.
+- IFSI: the Céreq card says why it does not compare with « Emploi stable » (all jobs of the highest-diploma generation, France,
+  6 years after; there, CDI, civil servants and self-employed among this formation's former students). The threshold of a bac pro
+  without a mention is unchanged (owner).
+- A bac row names its two figures and counts (« lycéens de terminale » for the fiche's rate, « Candidats, toutes phases » for the
+  ministry's proposals) and says why they differ.
+- Small items: a multi-day open day never prints a backward range (« de 14h00 à 12h00 »); the privacy page names the referring
+  site; the kit says the average is never sent, and its student sheet starts with the shared computer; no internal status on
+  the source register; no « prévision » in the summary once it is over; an old campaign link opens the latest campaign and says
+  so; no early Plan B for an impossible code; past calendar events readable (opacity .8, as main already set); the example profile reads « ces deux
+  spécialités »; « sécurité large » reads as more margin; the trust page's tense follows the date.
+
+Lot X (speed):
+- One lock per cache in `carte.once` (an RLock per cache dict): a slow build of one cache no longer blocks another (META waited
+  2.7 s behind the map layer on a fresh instance).
+- « Où je me situe » asks its vocabulary, its two stages and the lycées together.
+- Without an average the light zones of the search start beside the map layer; with one they follow it.
+- Not done: the map layer rebuilt from stored brotli bodies (they drop keys the layer needs), and drawing Mes vœux before the
+  recognition data (a second draw would ask /api/voeux again).

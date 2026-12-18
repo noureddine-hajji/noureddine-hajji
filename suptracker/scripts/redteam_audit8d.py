@@ -139,11 +139,14 @@ def ad1(c: Ctx):
 def ad2(c: Ctx):
     bad = []
     vf = top(c.js, "viewFormation")
-    i_seq, i_api = vf.find("const seq = routeSeq;"), vf.find("const d = await api(`/api/formation/")
+    # audit 8 tenth pass: the fetch may retry once without its session (a link to a campaign no longer published);
+    # both fetches sit in the one try/catch, before the single route check, and nothing else awaits
+    i_seq, i_api = vf.find("const seq = routeSeq;"), vf.find("d = await api(`/api/formation/")
     i_chk = vf.find("if (seq !== routeSeq) return;")
-    if not (0 <= i_seq < i_api < i_chk) or i_chk - i_api > 200:
+    i_last = vf.rfind("await ", 0, i_chk) if i_chk >= 0 else -1
+    if not (0 <= i_seq < i_api <= i_last < i_chk) or i_chk - i_last > 400:
         bad.append("viewFormation does not check the route right after its fetch")
-    if vf.count("await ") != 1:
+    if vf.count("await ") != vf.count("d = await api(`/api/formation/") or vf.count("await ") > 2 or vf.find("await ", i_chk) >= 0:
         bad.append("viewFormation has another await: each needs the same check")
     if 'location.hash.slice(1).split("?")[0]' not in top(c.js, "route"):
         bad.append("the router keeps text pasted after « ? »")

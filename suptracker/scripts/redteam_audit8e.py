@@ -329,7 +329,7 @@ def mutants(c: Ctx):
                                           "d = await planbAsk(`/api/planb/${encodeURIComponent(cod)}?${qs}`)")}
     yield "AE5", "old rule", {"journey": m(c.journey, ' or (x["bg_prop_latest"] or 0) > 0:', ":")}
     yield "AE5", "always rare", {"journey": m(c.journey, ' or (x["bg_prop_latest"] or 0) > 0:', " or True:")}
-    yield "AE6", "campaigns unsaid", {"js": m(js, ' : "tous bacs"}, campagnes réunies`;', ' : "tous bacs"}`;')}
+    yield "AE6", "campaigns unsaid", {"js": m(js, ' : "tous bacs, pas de chiffre pour votre bac seul"}, campagnes réunies`;', ' : "tous bacs"}`;')}
     yield "AE6", "plural always", {"js": js.replace('${fmt(pr.en_position)} candidat${Number(pr.en_position) > 1 ? "s" : ""}', "${fmt(pr.en_position)} candidats").replace('candidat${Number(', "candidats${'' && Number(")}
     yield "AE6", "percentile back", {"js": m(js, '["… place parmi les formations de la même filière"', '["… percentile filière"')}
     yield "AE6", "chances back", {"tension": m(c.tension, "ne veut pas dire un taux d'accès bas", "ne veut pas dire peu de chances")}

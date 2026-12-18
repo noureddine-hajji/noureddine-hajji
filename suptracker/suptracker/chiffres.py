@@ -41,7 +41,10 @@ def nouvelle_campagne(cal: dict | None = None) -> str:
     latest = config.YEARS[-1]
     if not camp:
         return ""
-    when = (f"Le {esc(fr_day(ev['debut']))}, Parcoursup ouvre la carte des formations {esc(camp)}."
+    # audit 8 tenth pass (prof m6): read on 18 December, « ouvre » sounded out of date: the tense follows today's date
+    ouverte = bool(ev and ev.get("debut") and str(ev["debut"])[:10] <= date.today().isoformat())
+    when = (f"Depuis le {esc(fr_day(ev['debut']))}, la carte des formations {esc(camp)} est ouverte sur Parcoursup." if ouverte and ev.get("verifie")
+            else f"Le {esc(fr_day(ev['debut']))}, Parcoursup ouvre la carte des formations {esc(camp)}."
             if ev and ev.get("verifie") and ev.get("debut") else
             f"La date d'ouverture de la carte des formations {esc(camp)} est à vérifier sur parcoursup.gouv.fr.")
     newer = (f"<p>Chaque fiche donne les chiffres de la campagne précédente : celles lues le {esc(CHECKED)} montraient ceux de "
@@ -89,7 +92,7 @@ des repères : sécurité, cible ou ambitieux. Chaque chiffre dit d'où il vient
 mention « estimation ».</p>
 <h2>Ce que SupCompass ajoute</h2>
 <ul>
-<li>Plusieurs années : les campagnes {config.years_a()} côte à côte, et une fourchette pour la prochaine campagne.</li>
+<li>Plusieurs années : les campagnes {config.years_a()} côte à côte, et une fourchette pour la prochaine campagne quand elle est disponible.</li>
 <li>Le rapport public du jury, quand la formation l'a publié : les candidats de votre paire de spécialités, avec les
 effectifs.</li>
 <li>La grille d'analyse des candidatures de la fiche, réunie sur la page de la formation.</li>
