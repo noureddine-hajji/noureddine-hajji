@@ -1,0 +1,476 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0751717J&g_ti_cod=22938&c_ja_cod=18301&g_fa_typ_fic=1&i_cl_cod=Generale&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0751717J",
+  "g_ti_cod": "22938",
+  "c_ja_cod": "18301",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "Generale",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 272170,
+ "pdf": true,
+ "n_pages": 9,
+ "meta": {
+  "CreationDate": "D:20261211145851+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - Licence - Droit - Parcours Droit (EDS-IED) - Entièrement en distanciel – Université Paris 1 Panthéon Sorbonne"
+ },
+ "text": [
+  "Commission d’examen des vœux\nUniversité Paris 1 Panthéon Sorbonne (Paris 5e Arrondissement - 75)\nLicence - Droit - Parcours Droit (EDS-IED) - Entièrement en distanciel\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Générale\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Générale\"\nLes candidats de la série \"Générale\" ont été pré-classés par la commission d’examen des vœux de\ncette formation sur la base du calcul d’une note globale, calculée à partir des éléments suivants et\ndes coefficients associés.\nCoefficients\nNotes des bulletins et du bac\nÉvaluation appelée « Notes de terminales » calculée sur 20 9\nÉvaluation appelée « Epreuves français » calculée sur 20 6\nÉvaluation appelée « Notes de premieres » calculée sur 20 5\nTOTAL DES COEFFICIENTS 20\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Notes de premieres » calculée sur 20\nDNL Enseignement moral et civique (Bulletins de Première) 2\nDNL Enseignement scientifique (Bulletins de Première) 2\nDNL Histoire/Géographie (Bulletins de Première) 2\nDNL Histoire-Géographie, Géopolitique et Science politiques (Bulletins\n2\nde Première)\nDNL Humanités, Littérature et Philosophie (Bulletins de Première) 2\nDNL Littérature et langues et cultures de l’Antiquité; Grec (Bulletins de\n2\nPremière)\nDNL Littérature et langues et cultures de l’Antiquité; Latin (Bulletins de\n2\nPremière)\nDNL Mathématiques Spécialité (Bulletins de Première) 2\nDNL Sciences Economiques et Sociales Spécialité (Bulletins de Première) 2\nEnseignement moral et civique (Bulletins de Première) 1\nEnseignement scientifique (Bulletins de Première) 2\nEnseignement scientifique incluant mathématiques spécifiques\n4\n(Contrôle continu de Première) (Épreuve de baccaulauréat)\n3",
+  "Enseignement scientifique incluant mathématiques spécifiques\n4\n(Contrôle continu de Terminale) (Épreuve de baccaulauréat)\nEnseignement scientifique incluant mathématiques spécifiques\n4\n(épreuve ponctuelle de Première) (Épreuve de baccaulauréat)\nEnseignement scientifique incluant mathématiques spécifiques\n4\n(épreuve ponctuelle de Terminale) (Épreuve de baccaulauréat)\nFrançais (Bulletins de Première) 5\nHistoire des Arts Spécialité (Bulletins de Première) 1\nHistoire/Géographie (Bulletins de Première) 4\nHistoire-Géographie en langue de section (Bulletins de Première) 2\nHistoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n8\nPremière)\nHumanités, Littérature et Philosophie (Bulletins de Première) 8\nLangue et littérature étrangère en langue de section (Bulletins de\n2\nPremière)\nLangues et cultures de l'antiquité : Grec (Bulletins de Première) 2\nLangues et cultures de l'antiquité : Latin (Bulletins de Première) 2\nLangues, littératures et cultures étrangères et régionales (Bulletins de\n8\nPremière)\nLangue vivante A (Bulletins de Première) 4\nLangue vivante B (Bulletins de Première) 4\nLangue vivante C (Bulletins de Première) 2\nLittérature et langues et cultures de l'Antiquité: Grec (Bulletins de\n8\nPremière)\n4",
+  "Littérature et langues et cultures de l’Antiquité: Latin (Bulletins de\n8\nPremière)\nMathématiques Spécialité (Bulletins de Première) 8\nNumérique et Sciences Informatiques (Bulletins de Première) 1\nPhysique-Chimie Spécialité (Bulletins de Première) 1\nSciences de la vie et de la Terre Spécialité (Bulletins de Première) 1\nSciences de l'ingénieur (Bulletins de Première) 1\nSciences Economiques et Sociales Spécialité (Bulletins de Première) 8\nModulations (points supplémentaires) appliquées à l'évaluation « Notes de premieres »:\n+ 1 à tous les dossiers de la série \"Générale\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée « Notes de\npremieres » peut dépasser 20.\n« Notes de terminales » calculée sur 20\nDNL Enseignement moral et civique (Bulletins de Terminale) 2\nDNL Enseignement scientifique (Bulletins de Terminale) 2\nDNL Histoire/Géographie (Bulletins de Terminale) 2\nDNL Histoire-Géographie, Géopolitique et Science politiques (Bulletins\n2\nde Terminale)\nDNL Humanités, Littérature et Philosophie (Bulletins de Terminale) 2\nDNL Littérature et langues et cultures de l’Antiquité; Grec (Bulletins de\n2\nTerminale)\n5",
+  "DNL Littérature et langues et cultures de l’Antiquité; Latin (Bulletins de\n2\nTerminale)\nDNL Math Complementaire (Bulletins de Terminale) 2\nDNL Mathématiques Spécialité (Bulletins de Terminale) 2\nDNL Math Expertes (Bulletins de Terminale) 2\nDNL Philosophie (Bulletins de Terminale) 2\nDNL Sciences Economiques et Sociales Spécialité (Bulletins de\n2\nTerminale)\nDroits et Grands Enjeux du monde Contemporain facultatif (Bulletins\n3\nde Terminale)\nEnseignement moral et civique (Bulletins de Terminale) 1\nEnseignement scientifique (Bulletins de Terminale) 2\nEnseignement scientifique incluant mathématiques spécifiques\n4\n(Contrôle continu de Première) (Épreuve de baccaulauréat)\nEnseignement scientifique incluant mathématiques spécifiques\n4\n(Contrôle continu de Terminale) (Épreuve de baccaulauréat)\nEnseignement scientifique incluant mathématiques spécifiques\n4\n(épreuve ponctuelle de Première) (Épreuve de baccaulauréat)\nEnseignement scientifique incluant mathématiques spécifiques\n4\n(épreuve ponctuelle de Terminale) (Épreuve de baccaulauréat)\nHistoire/Géographie (Bulletins de Terminale) 6\nHistoire-Géographie en langue de section (Bulletins de Terminale) 3\nHistoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n9\nTerminale)\nHumanités, Littérature et Philosophie (Bulletins de Terminale) 9\n6",
+  "Langue et littérature étrangère en langue de section (Bulletins de\n3\nTerminale)\nLangues et cultures de l'antiquité : Grec (Bulletins de Terminale) 3\nLangues et cultures de l'antiquité : Latin (Bulletins de Terminale) 3\nLangues, littératures et cultures étrangères et régionales (Bulletins de\n9\nTerminale)\nLangue vivante A (Bulletins de Terminale) 5\nLangue vivante B (Bulletins de Terminale) 4\nLangue vivante C (Bulletins de Terminale) 3\nLittérature et langues et cultures de l'Antiquité: Grec (Bulletins de\n9\nTerminale)\nLittérature et langues et cultures de l’Antiquité: Latin (Bulletins de\n9\nTerminale)\nMathématiques Complémentaires (Bulletins de Terminale) 3\nMathématiques Expertes (Bulletins de Terminale) 3\nMathématiques Spécialité (Bulletins de Terminale) 9\nNumérique et Sciences Informatiques (Bulletins de Terminale) 1\nPhilosophie (Bulletins de Terminale) 6\nPhysique-Chimie Spécialité (Bulletins de Terminale) 1\nSciences de la vie et de la Terre Spécialité (Bulletins de Terminale) 1\nSciences de l'ingénieur et sciences physiques (Bulletins de Terminale) 1\n7",
+  "Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) 9\nModulations (points supplémentaires) appliquées à l'évaluation « Notes de terminales »:\n+ 1 à tous les dossiers de la série \"Générale\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée « Notes de\nterminales » peut dépasser 20.\n« Epreuves français » calculée sur 20\nFrançais écrit (Épreuve de baccaulauréat) 1\nFrançais oral (Épreuve de baccaulauréat) 1\n8",
+  "Détail des éléments de la Fiche Avenir pris en compte\nLa Fiche Avenir n'a pas été prise en compte.\nBilan du traitement des dossiers de la série \"Générale\"\nPour cette série, 3748 dossiers ont été traités via l’outil d’aide à la décision par la commission d’\nexamen des vœux. Dans le détail :\n2932 notes globales ont été calculées et non modifiées\n789 notes globales ont été calculées et modifiées ensuite manuellement\n27 notes globales n’ont pas été calculées et ont donc été saisies manuellement\nCommission d’examen des vœux\nUniversité Paris 1 Panthéon Sorbonne (Paris 5e Arrondissement - 75)\nLicence - Droit - Parcours Droit (EDS-IED) - Entièrement en distanciel 9"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nUniversité Paris 1 Panthéon Sorbonne (Paris 5e Arrondissement - 75)\nLicence - Droit - Parcours Droit (EDS-IED) - Entièrement en distanciel"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Générale\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Notes de terminales » calculée sur 20",
+     "9"
+    ],
+    [
+     "Évaluation appelée « Epreuves français » calculée sur 20 6",
+     null
+    ],
+    [
+     "Évaluation appelée « Notes de premieres » calculée sur 20",
+     "5"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "20"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Notes de premieres » calculée sur 20",
+     null
+    ],
+    [
+     "DNL Enseignement moral et civique (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "DNL Enseignement scientifique (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "DNL Histoire/Géographie (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "DNL Histoire-Géographie, Géopolitique et Science politiques (Bulletins\n2\nde Première)",
+     null
+    ],
+    [
+     "DNL Humanités, Littérature et Philosophie (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "DNL Littérature et langues et cultures de l’Antiquité; Grec (Bulletins de\n2\nPremière)",
+     null
+    ],
+    [
+     "DNL Littérature et langues et cultures de l’Antiquité; Latin (Bulletins de\nPremière)",
+     "2"
+    ],
+    [
+     "DNL Mathématiques Spécialité (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "DNL Sciences Economiques et Sociales Spécialité (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Enseignement moral et civique (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Enseignement scientifique (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Enseignement scientifique incluant mathématiques spécifiques\n4\n(Contrôle continu de Première) (Épreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Enseignement scientifique incluant mathématiques spécifiques\n(Contrôle continu de Terminale) (Épreuve de baccaulauréat)",
+     "4"
+    ],
+    [
+     "Enseignement scientifique incluant mathématiques spécifiques\n4\n(épreuve ponctuelle de Première) (Épreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "Enseignement scientifique incluant mathématiques spécifiques\n(épreuve ponctuelle de Terminale) (Épreuve de baccaulauréat)",
+     "4"
+    ],
+    [
+     "Français (Bulletins de Première) 5",
+     null
+    ],
+    [
+     "Histoire des Arts Spécialité (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première) 4",
+     null
+    ],
+    [
+     "Histoire-Géographie en langue de section (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n8\nPremière)",
+     null
+    ],
+    [
+     "Humanités, Littérature et Philosophie (Bulletins de Première)",
+     "8"
+    ],
+    [
+     "Langue et littérature étrangère en langue de section (Bulletins de\n2\nPremière)",
+     null
+    ],
+    [
+     "Langues et cultures de l'antiquité : Grec (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Langues et cultures de l'antiquité : Latin (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "Langues, littératures et cultures étrangères et régionales (Bulletins de\nPremière)",
+     "8"
+    ],
+    [
+     "Langue vivante A (Bulletins de Première) 4",
+     null
+    ],
+    [
+     "Langue vivante B (Bulletins de Première)",
+     "4"
+    ],
+    [
+     "Langue vivante C (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "Littérature et langues et cultures de l'Antiquité: Grec (Bulletins de\nPremière)",
+     "8"
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 5,
+   "rows": [
+    [
+     "Littérature et langues et cultures de l’Antiquité: Latin (Bulletins de\n8\nPremière)",
+     null
+    ],
+    [
+     "Mathématiques Spécialité (Bulletins de Première)",
+     "8"
+    ],
+    [
+     "Numérique et Sciences Informatiques (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Physique-Chimie Spécialité (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Sciences de la vie et de la Terre Spécialité (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Sciences de l'ingénieur (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Sciences Economiques et Sociales Spécialité (Bulletins de Première) 8",
+     null
+    ],
+    [
+     "Modulations (points supplémentaires) appliquées à l'évaluation « Notes de premieres »:\n+ 1 à tous les dossiers de la série \"Générale\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée « Notes de\npremieres » peut dépasser 20.",
+     null
+    ],
+    [
+     "« Notes de terminales » calculée sur 20",
+     null
+    ],
+    [
+     "DNL Enseignement moral et civique (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "DNL Enseignement scientifique (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "DNL Histoire/Géographie (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "DNL Histoire-Géographie, Géopolitique et Science politiques (Bulletins\n2\nde Terminale)",
+     null
+    ],
+    [
+     "DNL Humanités, Littérature et Philosophie (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "DNL Littérature et langues et cultures de l’Antiquité; Grec (Bulletins de\n2\nTerminale)",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 6,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "DNL Littérature et langues et cultures de l’Antiquité; Latin (Bulletins de\nTerminale)",
+     "2"
+    ],
+    [
+     "DNL Math Complementaire (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "DNL Mathématiques Spécialité (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "DNL Math Expertes (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "DNL Philosophie (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "DNL Sciences Economiques et Sociales Spécialité (Bulletins de\n2\nTerminale)",
+     null
+    ],
+    [
+     "Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins\nde Terminale)",
+     "3"
+    ],
+    [
+     "Enseignement moral et civique (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Enseignement scientifique (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "Enseignement scientifique incluant mathématiques spécifiques\n4\n(Contrôle continu de Première) (Épreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "Enseignement scientifique incluant mathématiques spécifiques\n(Contrôle continu de Terminale) (Épreuve de baccaulauréat)",
+     "4"
+    ],
+    [
+     "Enseignement scientifique incluant mathématiques spécifiques\n4\n(épreuve ponctuelle de Première) (Épreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "Enseignement scientifique incluant mathématiques spécifiques\n(épreuve ponctuelle de Terminale) (Épreuve de baccaulauréat)",
+     "4"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale) 6",
+     null
+    ],
+    [
+     "Histoire-Géographie en langue de section (Bulletins de Terminale)",
+     "3"
+    ],
+    [
+     "Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n9\nTerminale)",
+     null
+    ],
+    [
+     "Humanités, Littérature et Philosophie (Bulletins de Terminale)",
+     "9"
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 7,
+   "rows": [
+    [
+     "Langue et littérature étrangère en langue de section (Bulletins de\n3\nTerminale)",
+     null
+    ],
+    [
+     "Langues et cultures de l'antiquité : Grec (Bulletins de Terminale)",
+     "3"
+    ],
+    [
+     "Langues et cultures de l'antiquité : Latin (Bulletins de Terminale) 3",
+     null
+    ],
+    [
+     "Langues, littératures et cultures étrangères et régionales (Bulletins de\nTerminale)",
+     "9"
+    ],
+    [
+     "Langue vivante A (Bulletins de Terminale) 5",
+     null
+    ],
+    [
+     "Langue vivante B (Bulletins de Terminale)",
+     "4"
+    ],
+    [
+     "Langue vivante C (Bulletins de Terminale) 3",
+     null
+    ],
+    [
+     "Littérature et langues et cultures de l'Antiquité: Grec (Bulletins de\nTerminale)",
+     "9"
+    ],
+    [
+     "Littérature et langues et cultures de l’Antiquité: Latin (Bulletins de\n9\nTerminale)",
+     null
+    ],
+    [
+     "Mathématiques Complémentaires (Bulletins de Terminale)",
+     "3"
+    ],
+    [
+     "Mathématiques Expertes (Bulletins de Terminale) 3",
+     null
+    ],
+    [
+     "Mathématiques Spécialité (Bulletins de Terminale)",
+     "9"
+    ],
+    [
+     "Numérique et Sciences Informatiques (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Philosophie (Bulletins de Terminale)",
+     "6"
+    ],
+    [
+     "Physique-Chimie Spécialité (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 8,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Sciences Economiques et Sociales Spécialité (Bulletins de Terminale)",
+     "9"
+    ],
+    [
+     "Modulations (points supplémentaires) appliquées à l'évaluation « Notes de terminales »:\n+ 1 à tous les dossiers de la série \"Générale\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée « Notes de\nterminales » peut dépasser 20.",
+     null
+    ],
+    [
+     "« Epreuves français » calculée sur 20",
+     null
+    ],
+    [
+     "Français écrit (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Français oral (Épreuve de baccaulauréat)",
+     "1"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,414 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=I542018A&g_ti_cod=22997&c_ja_cod=18352&g_fa_typ_fic=1&i_cl_cod=Generale&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "I542018A",
+  "g_ti_cod": "22997",
+  "c_ja_cod": "18352",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "Generale",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 236030,
+ "pdf": true,
+ "n_pages": 8,
+ "meta": {
+  "CreationDate": "D:20261211150344+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - D.E Infirmier – Regroupement IFSI Université de Lorraine"
+ },
+ "text": [
+  "Commission d’examen des vœux\nRegroupement IFSI Université de Lorraine (Laxou - 54)\nD.E Infirmier\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Générale\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Générale\"\nLes candidats de la série \"Générale\" ont été pré-classés par la commission d’examen des vœux de\ncette formation sur la base du calcul d’une note globale, calculée à partir des éléments suivants et\ndes coefficients associés.\nCoefficients\nÉléments qualitatifs\nEvaluation qualitative n°1 calculée sur 20 2\nEvaluation qualitative n°2 calculée sur 20 1\nEvaluation qualitative n°3 calculée sur 20 1\nNotes des bulletins et du bac\nÉvaluation appelée « Notes des bulletins » calculée sur 20 4\nFiche Avenir\nÉvaluation appelée « Fiche Avenir » calculée sur 20 2\nTOTAL DES COEFFICIENTS 10\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Notes des bulletins » calculée sur 20\nBiologie/Ecologie (Bulletins de Première) 3\nBiologie/Ecologie (Bulletins de Terminale) 3\nBiologie-écologie (Épreuve de baccaulauréat) 3\nBiologie-écologie (EDS suivi uniquement en Première) (Épreuve de\n2\nbaccaulauréat)\nDNL Enseignement scientifique (Bulletins de Terminale) 4\nDNL Histoire/Géographie (Bulletins de Terminale) 2\nDNL Histoire-Géographie, Géopolitique et Science politiques (Bulletins\n3\nde Terminale)\nDNL Humanités, Littérature et Philosophie (Bulletins de Terminale) 4\nDNL Mathématiques Spécialité (Bulletins de Terminale) 5\nDNL Numérique et Sciences Informatiques (Bulletins de Terminale) 2\nDNL Philosophie (Bulletins de Terminale) 2\nDNL Physique-Chimie Spécialité (Bulletins de Terminale) 4\n3",
+  "DNL Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) 4\nDNL Sciences de l'ingénieur et sciences physiques (Bulletins de\n2\nTerminale)\nDNL Sciences Economiques et Sociales Spécialité (Bulletins de\n4\nTerminale)\nEnseignement scientifique (Bulletins de Première) 4\nEnseignement scientifique (Bulletins de Terminale) 4\nFrançais (Bulletins de Première) 2\nFrançais écrit (Épreuve de baccaulauréat) 2\nFrançais oral (Épreuve de baccaulauréat) 2\nHistoire/Géographie (Bulletins de Première) 2\nHistoire/Géographie (Bulletins de Terminale) 2\nHistoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n3\nPremière)\nHistoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n3\nTerminale)\nHistoire-géographie, géopolitique et sciences politiques (Épreuve de\n3\nbaccaulauréat)\nHistoire-géographie, géopolitique et sciences politiques (EDS suivi\n2\nuniquement en Première) (Épreuve de baccaulauréat)\nHumanités, Littérature et Philosophie (Bulletins de Première) 3\nHumanités, Littérature et Philosophie (Bulletins de Terminale) 3\nHumanités, littérature et philosophie (Épreuve de baccaulauréat) 3\n4",
+  "Humanités, littérature et philosophie (EDS suivi uniquement en\n2\nPremière) (Épreuve de baccaulauréat)\nLangue vivante A (Bulletins de Première) 2\nLangue vivante A (Bulletins de Terminale) 2\nMathématiques (Épreuve de baccaulauréat) 3\nMathématiques (EDS suivi uniquement en Première) (Épreuve de\n2\nbaccaulauréat)\nMathématiques Spécialité (Bulletins de Première) 3\nMathématiques Spécialité (Bulletins de Terminale) 3\nMathématiques Spécifiques (Bulletins de Première) 2\nNumérique et Sciences Informatiques (Bulletins de Première) 3\nNumérique et Sciences Informatiques (Bulletins de Terminale) 3\nNumérique et sciences informatiques (Épreuve de baccaulauréat) 3\nNumérique et sciences informatiques (EDS suivi uniquement en\n2\nPremière) (Épreuve de baccaulauréat)\nPhilosophie (Bulletins de Terminale) 2\nPhysique-Chimie (Épreuve de baccaulauréat) 3\nPhysique-Chimie (EDS suivi uniquement en Première) (Épreuve de\n2\nbaccaulauréat)\nSciences de la Vie et de la Terre (Épreuve de baccaulauréat) 2\nSciences de la Vie et de la Terre (EDS suivi uniquement en Première) (\n3\nÉpreuve de baccaulauréat)\n5",
+  "Sciences de la vie et de la Terre Spécialité (Bulletins de Première) 4\nSciences de la vie et de la Terre Spécialité (Bulletins de Terminale) 4\nSciences de l'ingénieur (Bulletins de Première) 2\nSciences de l'ingénieur (Bulletins de Terminale) 2\nSciences de l'ingénieur et sciences physiques (Bulletins de Terminale) 2\nSciences Economiques et Sociales Spécialité (Bulletins de Première) 4\nSciences Economiques et Sociales Spécialité (Bulletins de Terminale) 4\nModulations (points supplémentaires) appliquées à l'évaluation « Notes des bulletins »:\n+ 5 à tous les dossiers de la série \"Générale\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée « Notes des\nbulletins » peut dépasser 20.\n6",
+  "Détail des éléments de la Fiche Avenir pris en compte\nDans le détail, les éléments de la fiche Avenir pris en compte sont les suivants :\nÉvaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés\nÉlément de la Fiche Très Assez Peu\nSatisfaisant Coefficients\nAvenir satisfaisant satisfaisant démontrée\nMéthode de travail 10 6 4 0 1\nAutonomie 10 6 4 0 1\nEngagements et\nOui = 10 Non = 0 1\nresponsabilité\nCapacité à s’investir\n10 6 4 0 1\ndans le travail\nAvis du chef d’\nétablissement sur la 20 12 8 0 2\ncapacité à réussir\n7",
+  "Bilan du traitement des dossiers de la série \"Générale\"\nPour cette série, 3210 dossiers ont été traités via l’outil d’aide à la décision par la commission d’\nexamen des vœux. Dans le détail :\n3210 notes globales ont été calculées et non modifiées\n0 note globale a été calculée et modifiée ensuite manuellement\nParamétrage du seuil de classement\nLa commission d'examen des vœux a décidé que tous les candidats dont la note globale était\nsupérieure à 10.001 étaient classés. En conséquences :\n3088 candidats issus de la série \"Générale\" ont été classés\n122 candidats issus de la série \"Générale\" ont été refusés\nCommission d’examen des vœux\nRegroupement IFSI Université de Lorraine (Laxou - 54)\nD.E Infirmier 8"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nRegroupement IFSI Université de Lorraine (Laxou - 54)\nD.E Infirmier"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Générale\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Éléments qualitatifs",
+     null
+    ],
+    [
+     "Evaluation qualitative n°1 calculée sur 20",
+     "2"
+    ],
+    [
+     "Evaluation qualitative n°2 calculée sur 20 1",
+     null
+    ],
+    [
+     "Evaluation qualitative n°3 calculée sur 20",
+     "1"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Notes des bulletins » calculée sur 20",
+     "4"
+    ],
+    [
+     "Fiche Avenir",
+     null
+    ],
+    [
+     "Évaluation appelée « Fiche Avenir » calculée sur 20",
+     "2"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "10"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Notes des bulletins » calculée sur 20",
+     null
+    ],
+    [
+     "Biologie/Ecologie (Bulletins de Première)",
+     "3"
+    ],
+    [
+     "Biologie/Ecologie (Bulletins de Terminale) 3",
+     null
+    ],
+    [
+     "Biologie-écologie (Épreuve de baccaulauréat)",
+     "3"
+    ],
+    [
+     "Biologie-écologie (EDS suivi uniquement en Première) (Épreuve de\n2\nbaccaulauréat)",
+     null
+    ],
+    [
+     "DNL Enseignement scientifique (Bulletins de Terminale)",
+     "4"
+    ],
+    [
+     "DNL Histoire/Géographie (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "DNL Histoire-Géographie, Géopolitique et Science politiques (Bulletins\nde Terminale)",
+     "3"
+    ],
+    [
+     "DNL Humanités, Littérature et Philosophie (Bulletins de Terminale) 4",
+     null
+    ],
+    [
+     "DNL Mathématiques Spécialité (Bulletins de Terminale)",
+     "5"
+    ],
+    [
+     "DNL Numérique et Sciences Informatiques (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "DNL Philosophie (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "DNL Physique-Chimie Spécialité (Bulletins de Terminale) 4",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "DNL Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale)",
+     "4"
+    ],
+    [
+     "DNL Sciences de l'ingénieur et sciences physiques (Bulletins de\n2\nTerminale)",
+     null
+    ],
+    [
+     "DNL Sciences Economiques et Sociales Spécialité (Bulletins de\nTerminale)",
+     "4"
+    ],
+    [
+     "Enseignement scientifique (Bulletins de Première) 4",
+     null
+    ],
+    [
+     "Enseignement scientifique (Bulletins de Terminale)",
+     "4"
+    ],
+    [
+     "Français (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "Français écrit (Épreuve de baccaulauréat)",
+     "2"
+    ],
+    [
+     "Français oral (Épreuve de baccaulauréat) 2",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\nPremière)",
+     "3"
+    ],
+    [
+     "Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n3\nTerminale)",
+     null
+    ],
+    [
+     "Histoire-géographie, géopolitique et sciences politiques (Épreuve de\nbaccaulauréat)",
+     "3"
+    ],
+    [
+     "Histoire-géographie, géopolitique et sciences politiques (EDS suivi\n2\nuniquement en Première) (Épreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "Humanités, Littérature et Philosophie (Bulletins de Première)",
+     "3"
+    ],
+    [
+     "Humanités, Littérature et Philosophie (Bulletins de Terminale) 3",
+     null
+    ],
+    [
+     "Humanités, littérature et philosophie (Épreuve de baccaulauréat)",
+     "3"
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 5,
+   "rows": [
+    [
+     "Humanités, littérature et philosophie (EDS suivi uniquement en\n2\nPremière) (Épreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "Langue vivante A (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Langue vivante A (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "Mathématiques (Épreuve de baccaulauréat)",
+     "3"
+    ],
+    [
+     "Mathématiques (EDS suivi uniquement en Première) (Épreuve de\n2\nbaccaulauréat)",
+     null
+    ],
+    [
+     "Mathématiques Spécialité (Bulletins de Première)",
+     "3"
+    ],
+    [
+     "Mathématiques Spécialité (Bulletins de Terminale) 3",
+     null
+    ],
+    [
+     "Mathématiques Spécifiques (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Numérique et Sciences Informatiques (Bulletins de Première) 3",
+     null
+    ],
+    [
+     "Numérique et Sciences Informatiques (Bulletins de Terminale)",
+     "3"
+    ],
+    [
+     "Numérique et sciences informatiques (Épreuve de baccaulauréat) 3",
+     null
+    ],
+    [
+     "Numérique et sciences informatiques (EDS suivi uniquement en\nPremière) (Épreuve de baccaulauréat)",
+     "2"
+    ],
+    [
+     "Philosophie (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "Physique-Chimie (Épreuve de baccaulauréat)",
+     "3"
+    ],
+    [
+     "Physique-Chimie (EDS suivi uniquement en Première) (Épreuve de\n2\nbaccaulauréat)",
+     null
+    ],
+    [
+     "Sciences de la Vie et de la Terre (Épreuve de baccaulauréat)",
+     "2"
+    ],
+    [
+     "Sciences de la Vie et de la Terre (EDS suivi uniquement en Première) (\n3\nÉpreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 6,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Sciences de la vie et de la Terre Spécialité (Bulletins de Première)",
+     "4"
+    ],
+    [
+     "Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) 4",
+     null
+    ],
+    [
+     "Sciences de l'ingénieur (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Sciences de l'ingénieur (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "Sciences Economiques et Sociales Spécialité (Bulletins de Première) 4",
+     null
+    ],
+    [
+     "Sciences Economiques et Sociales Spécialité (Bulletins de Terminale)",
+     "4"
+    ],
+    [
+     "Modulations (points supplémentaires) appliquées à l'évaluation « Notes des bulletins »:\n+ 5 à tous les dossiers de la série \"Générale\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée « Notes des\nbulletins » peut dépasser 20.",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 7,
+   "rows": [
+    [
+     "Évaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Élément de la Fiche\nAvenir",
+     "Très\nsatisfaisant",
+     "Satisfaisant",
+     "Assez\nsatisfaisant",
+     "Peu\ndémontrée",
+     "Coefficients"
+    ],
+    [
+     "Méthode de travail 10 6 4 0 1",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Autonomie",
+     "10",
+     "6",
+     "4",
+     "0",
+     "1"
+    ],
+    [
+     "Engagements et\nOui = 10 Non = 0 1\nresponsabilité",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Capacité à s’investir\ndans le travail",
+     "10",
+     "6",
+     "4",
+     "0",
+     "1"
+    ],
+    [
+     "Avis du chef d’\nétablissement sur la 20 12 8 0 2\ncapacité à réussir",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ]
+}

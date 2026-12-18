@@ -1,0 +1,606 @@
+{
+ "checked_at": "2026-12-18T20:23:54Z",
+ "results": [
+  {
+   "fiche": "31389",
+   "status": 200,
+   "n_links": 1,
+   "classes": [
+    ""
+   ],
+   "typ": [
+    "0"
+   ]
+  },
+  {
+   "fiche": "20772",
+   "status": 200,
+   "n_links": 12,
+   "classes": [
+    "Generale",
+    "S2TMD",
+    "STAV",
+    "STHR",
+    "STI2D",
+    "ST2S",
+    "STL",
+    "STD2A",
+    "STMG",
+    "P",
+    "PA",
+    ""
+   ],
+   "typ": [
+    "1"
+   ]
+  },
+  {
+   "fiche": "4100",
+   "status": 200,
+   "n_links": 1,
+   "classes": [
+    ""
+   ],
+   "typ": [
+    "0"
+   ]
+  },
+  {
+   "fiche": "22938",
+   "status": 200,
+   "n_links": 13,
+   "classes": [
+    "Generale",
+    "E",
+    "S2TMD",
+    "STAV",
+    "STHR",
+    "STI2D",
+    "ST2S",
+    "STL",
+    "STD2A",
+    "STMG",
+    "P",
+    "PA",
+    ""
+   ],
+   "typ": [
+    "1"
+   ]
+  },
+  {
+   "fiche": "23193",
+   "status": 200,
+   "n_links": 16,
+   "classes": [
+    "Generale",
+    "L-LFA",
+    "E",
+    "S2TMD",
+    "STAV",
+    "STHR",
+    "STI2D",
+    "ST2S",
+    "STL",
+    "STD2A",
+    "STMG",
+    "P",
+    "PA",
+    "BT",
+    "BMA",
+    ""
+   ],
+   "typ": [
+    "1"
+   ]
+  },
+  {
+   "fiche": "28451",
+   "status": 200,
+   "n_links": 0,
+   "classes": [],
+   "typ": []
+  },
+  {
+   "fiche": "24991",
+   "status": 200,
+   "n_links": 1,
+   "classes": [
+    ""
+   ],
+   "typ": [
+    "0"
+   ]
+  },
+  {
+   "fiche": "2986",
+   "status": 200,
+   "n_links": 0,
+   "classes": [],
+   "typ": []
+  },
+  {
+   "fiche": "8710",
+   "status": 200,
+   "n_links": 8,
+   "classes": [
+    "Generale",
+    "E",
+    "STAV",
+    "STI2D",
+    "STL",
+    "STD2A",
+    "STMG",
+    ""
+   ],
+   "typ": [
+    "1"
+   ]
+  },
+  {
+   "fiche": "39487",
+   "status": 200,
+   "n_links": 1,
+   "classes": [
+    ""
+   ],
+   "typ": [
+    "0"
+   ]
+  },
+  {
+   "fiche": "4880",
+   "status": 200,
+   "n_links": 12,
+   "classes": [
+    "Generale",
+    "S2TMD",
+    "STAV",
+    "STHR",
+    "STI2D",
+    "ST2S",
+    "STL",
+    "STD2A",
+    "STMG",
+    "P",
+    "PA",
+    ""
+   ],
+   "typ": [
+    "1"
+   ]
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0912408Y&g_ti_cod=39487&c_ja_cod=31817&g_fa_typ_fic=0&i_cl_cod=&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0912408Y",
+    "g_ti_cod": "39487",
+    "c_ja_cod": "31817",
+    "g_fa_typ_fic": "0",
+    "i_cl_cod": "",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 40513,
+   "pdf": true,
+   "n_pages": 1,
+   "n_tables": 7,
+   "saved": "39487_0_tous.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0370800U&g_ti_cod=4880&c_ja_cod=3617&g_fa_typ_fic=1&i_cl_cod=Generale&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0370800U",
+    "g_ti_cod": "4880",
+    "c_ja_cod": "3617",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "Generale",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 92909,
+   "pdf": true,
+   "n_pages": 5,
+   "n_tables": 4,
+   "saved": "4880_1_Generale.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0670080Y&g_ti_cod=31389&c_ja_cod=24273&g_fa_typ_fic=0&i_cl_cod=&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0670080Y",
+    "g_ti_cod": "31389",
+    "c_ja_cod": "24273",
+    "g_fa_typ_fic": "0",
+    "i_cl_cod": "",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 78808,
+   "pdf": true,
+   "n_pages": 2,
+   "n_tables": 8,
+   "saved": "31389_0_tous.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0381629P&g_ti_cod=20772&c_ja_cod=16341&g_fa_typ_fic=1&i_cl_cod=Generale&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0381629P",
+    "g_ti_cod": "20772",
+    "c_ja_cod": "16341",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "Generale",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 195290,
+   "pdf": true,
+   "n_pages": 7,
+   "n_tables": 6,
+   "saved": "20772_1_Generale.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0381629P&g_ti_cod=20772&c_ja_cod=16341&g_fa_typ_fic=1&i_cl_cod=S2TMD&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0381629P",
+    "g_ti_cod": "20772",
+    "c_ja_cod": "16341",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "S2TMD",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 225031,
+   "pdf": true,
+   "n_pages": 8,
+   "n_tables": 7,
+   "saved": "20772_1_S2TMD.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0381629P&g_ti_cod=20772&c_ja_cod=16341&g_fa_typ_fic=1&i_cl_cod=STAV&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0381629P",
+    "g_ti_cod": "20772",
+    "c_ja_cod": "16341",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "STAV",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 167205,
+   "pdf": true,
+   "n_pages": 6,
+   "n_tables": 5,
+   "saved": "20772_1_STAV.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0381629P&g_ti_cod=20772&c_ja_cod=16341&g_fa_typ_fic=1&i_cl_cod=STHR&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0381629P",
+    "g_ti_cod": "20772",
+    "c_ja_cod": "16341",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "STHR",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 151468,
+   "pdf": true,
+   "n_pages": 6,
+   "n_tables": 5,
+   "saved": "20772_1_STHR.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0311086M&g_ti_cod=4100&c_ja_cod=2884&g_fa_typ_fic=0&i_cl_cod=&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0311086M",
+    "g_ti_cod": "4100",
+    "c_ja_cod": "2884",
+    "g_fa_typ_fic": "0",
+    "i_cl_cod": "",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 109128,
+   "pdf": true,
+   "n_pages": 4,
+   "n_tables": 10,
+   "saved": "4100_0_tous.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0751717J&g_ti_cod=22938&c_ja_cod=18301&g_fa_typ_fic=1&i_cl_cod=Generale&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0751717J",
+    "g_ti_cod": "22938",
+    "c_ja_cod": "18301",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "Generale",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 272170,
+   "pdf": true,
+   "n_pages": 9,
+   "n_tables": 8,
+   "saved": "22938_1_Generale.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0751717J&g_ti_cod=22938&c_ja_cod=18301&g_fa_typ_fic=1&i_cl_cod=E&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0751717J",
+    "g_ti_cod": "22938",
+    "c_ja_cod": "18301",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "E",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 39767,
+   "pdf": true,
+   "n_pages": 2,
+   "n_tables": 1,
+   "saved": "22938_1_E.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0751717J&g_ti_cod=22938&c_ja_cod=18301&g_fa_typ_fic=1&i_cl_cod=S2TMD&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0751717J",
+    "g_ti_cod": "22938",
+    "c_ja_cod": "18301",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "S2TMD",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 122173,
+   "pdf": true,
+   "n_pages": 5,
+   "n_tables": 4,
+   "saved": "22938_1_S2TMD.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0751717J&g_ti_cod=22938&c_ja_cod=18301&g_fa_typ_fic=1&i_cl_cod=STAV&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0751717J",
+    "g_ti_cod": "22938",
+    "c_ja_cod": "18301",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "STAV",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 40591,
+   "pdf": true,
+   "n_pages": 2,
+   "n_tables": 1,
+   "saved": "22938_1_STAV.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=I542018A&g_ti_cod=22997&c_ja_cod=18352&g_fa_typ_fic=1&i_cl_cod=Generale&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "I542018A",
+    "g_ti_cod": "22997",
+    "c_ja_cod": "18352",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "Generale",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 236030,
+   "pdf": true,
+   "n_pages": 8,
+   "n_tables": 7,
+   "saved": "22997_1_Generale.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=I542018A&g_ti_cod=22997&c_ja_cod=18352&g_fa_typ_fic=1&i_cl_cod=L-LFA&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "I542018A",
+    "g_ti_cod": "22997",
+    "c_ja_cod": "18352",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "L-LFA",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 145775,
+   "pdf": true,
+   "n_pages": 6,
+   "n_tables": 5,
+   "saved": "22997_1_L-LFA.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=I542018A&g_ti_cod=22997&c_ja_cod=18352&g_fa_typ_fic=1&i_cl_cod=E&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "I542018A",
+    "g_ti_cod": "22997",
+    "c_ja_cod": "18352",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "E",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 148125,
+   "pdf": true,
+   "n_pages": 6,
+   "n_tables": 5,
+   "saved": "22997_1_E.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=I542018A&g_ti_cod=22997&c_ja_cod=18352&g_fa_typ_fic=1&i_cl_cod=S2TMD&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "I542018A",
+    "g_ti_cod": "22997",
+    "c_ja_cod": "18352",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "S2TMD",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 142605,
+   "pdf": true,
+   "n_pages": 6,
+   "n_tables": 5,
+   "saved": "22997_1_S2TMD.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0754696X&g_ti_cod=24991&c_ja_cod=19787&g_fa_typ_fic=0&i_cl_cod=&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0754696X",
+    "g_ti_cod": "24991",
+    "c_ja_cod": "19787",
+    "g_fa_typ_fic": "0",
+    "i_cl_cod": "",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 180950,
+   "pdf": true,
+   "n_pages": 3,
+   "n_tables": 7,
+   "saved": "24991_0_tous.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0720083Z&g_ti_cod=8710&c_ja_cod=7269&g_fa_typ_fic=1&i_cl_cod=Generale&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0720083Z",
+    "g_ti_cod": "8710",
+    "c_ja_cod": "7269",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "Generale",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 230608,
+   "pdf": true,
+   "n_pages": 8,
+   "n_tables": 7,
+   "saved": "8710_1_Generale.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0720083Z&g_ti_cod=8710&c_ja_cod=7269&g_fa_typ_fic=1&i_cl_cod=E&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0720083Z",
+    "g_ti_cod": "8710",
+    "c_ja_cod": "7269",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "E",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 122904,
+   "pdf": true,
+   "n_pages": 5,
+   "n_tables": 4,
+   "saved": "8710_1_E.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0720083Z&g_ti_cod=8710&c_ja_cod=7269&g_fa_typ_fic=1&i_cl_cod=STAV&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0720083Z",
+    "g_ti_cod": "8710",
+    "c_ja_cod": "7269",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "STAV",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 102131,
+   "pdf": true,
+   "n_pages": 5,
+   "n_tables": 4,
+   "saved": "8710_1_STAV.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0720083Z&g_ti_cod=8710&c_ja_cod=7269&g_fa_typ_fic=1&i_cl_cod=STI2D&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0720083Z",
+    "g_ti_cod": "8710",
+    "c_ja_cod": "7269",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "STI2D",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 191372,
+   "pdf": true,
+   "n_pages": 7,
+   "n_tables": 6,
+   "saved": "8710_1_STI2D.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0370800U&g_ti_cod=4880&c_ja_cod=3617&g_fa_typ_fic=1&i_cl_cod=S2TMD&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0370800U",
+    "g_ti_cod": "4880",
+    "c_ja_cod": "3617",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "S2TMD",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 76669,
+   "pdf": true,
+   "n_pages": 4,
+   "n_tables": 3,
+   "saved": "4880_1_S2TMD.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0370800U&g_ti_cod=4880&c_ja_cod=3617&g_fa_typ_fic=1&i_cl_cod=STAV&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0370800U",
+    "g_ti_cod": "4880",
+    "c_ja_cod": "3617",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "STAV",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 77893,
+   "pdf": true,
+   "n_pages": 4,
+   "n_tables": 3,
+   "saved": "4880_1_STAV.json"
+  },
+  {
+   "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0370800U&g_ti_cod=4880&c_ja_cod=3617&g_fa_typ_fic=1&i_cl_cod=STHR&i_sp_cod=-1",
+   "params": {
+    "g_ea_cod_ges": "0370800U",
+    "g_ti_cod": "4880",
+    "c_ja_cod": "3617",
+    "g_fa_typ_fic": "1",
+    "i_cl_cod": "STHR",
+    "i_sp_cod": "-1"
+   },
+   "status": 200,
+   "type": "application/pdf",
+   "bytes": 40234,
+   "pdf": true,
+   "n_pages": 2,
+   "n_tables": 1,
+   "saved": "4880_1_STHR.json"
+  }
+ ]
+}
