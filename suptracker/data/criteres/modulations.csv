@@ -1,0 +1,1941 @@
+cod_aff_form,classe,evaluation,regle
+3160,STAV,bac,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3160,STAV,Enseignement général,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3161,STAV,bac,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3161,STAV,Enseignement général,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3162,Generale,Niveau scientifique,+ 1 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3162,Generale,Niveau scientifique,entre 0 et 20
+3162,Generale,Niveau scientifique,+ 1 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 0 et
+3162,Generale,Niveau scientifique,20
+3162,Generale,Niveau scientifique,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 0
+3162,Generale,Niveau scientifique,et 20
+3162,Generale,Niveau scientifique,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 0
+3162,Generale,Niveau scientifique,et 20
+3162,Generale,Niveau scientifique,+ 1 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3162,Generale,Niveau scientifique,comprise entre 0 et 20
+3162,Generale,Niveau scientifique,+ 2 si la note de Sciences de l'ingénieur (Bulletins de Terminale) est comprise entre 0 et
+3162,Generale,Niveau scientifique,20
+3162,Generale,Niveau scientifique,+ 2 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+3162,Generale,Niveau scientifique,comprise entre 0 et 20
+3162,Generale,Niveau scientifique,"+ 3 à tous les dossiers de la série ""Générale"""
+3162,STI2D,Niveau scientifique,+ 1 si la note de Architecture et construction (Bulletins de Terminale) est comprise entre
+3162,STI2D,Niveau scientifique,0 et 20
+3162,STI2D,Niveau scientifique,"+ 5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3162,STI2D,Niveau scientifique,"Développement Durable"""
+3169,Generale,"Résultats 1ère, T & Bac","+ 3 à tous les dossiers de la série ""Générale"""
+3169,STI2D,"Résultats 1ère, T & Bac","+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3169,STI2D,"Résultats 1ère, T & Bac","Développement Durable"""
+3170,Generale,Matières scientifiques,+ 2 si la note de Biologie/Ecologie (Bulletins de Première) est comprise entre 0 et 20
+3170,Generale,Matières scientifiques,+ 2 si la note de Biologie/Ecologie (Bulletins de Terminale) est comprise entre 0 et 20
+3170,Generale,Matières scientifiques,+ 2 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 0 et
+3170,Generale,Matières scientifiques,20
+3170,Generale,Matières scientifiques,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 0
+3170,Generale,Matières scientifiques,et 20
+3170,Generale,Matières scientifiques,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre 0
+3170,Generale,Matières scientifiques,et 20
+3170,Generale,Matières scientifiques,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 0
+3170,Generale,Matières scientifiques,et 20
+3170,Generale,Matières scientifiques,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3170,Generale,Matières scientifiques,comprise entre 0 et 20
+3170,Generale,Matières scientifiques,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3170,Generale,Matières scientifiques,comprise entre 0 et 20
+3170,Generale,Matières scientifiques,+ 2 si la note de Sciences de l'ingénieur (Bulletins de Première) est comprise entre 0 et 20
+3170,Generale,Matières scientifiques,+ 2 si la note de Sciences de l'ingénieur (Bulletins de Terminale) est comprise entre 0 et
+3170,Generale,Matières scientifiques,20
+3170,Generale,Matières scientifiques,"+ 8 à tous les dossiers de la série ""Générale"""
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Arts plastiques (Bulletins de Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Atelier artistique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Cinéma-Audiovisuel (Bulletins de Terminale) est comprise entre 10 et
+3171,Generale,COMP2 Littéraire,20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Danse (Bulletins de Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins
+3171,Generale,COMP2 Littéraire,de Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Histoire des arts (Bulletins de Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Langue des Signes (Bulletins de Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Grec (Bulletins de Terminale) est
+3171,Generale,COMP2 Littéraire,comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Langue vivante C (Bulletins de Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Littérature et langues et cultures de l’Antiquité: Latin (Bulletins de
+3171,Generale,COMP2 Littéraire,Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Musique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,+ 0.5 si la note de Théâtre (Bulletins de Terminale) est comprise entre 10 et 20
+3171,Generale,COMP2 Littéraire,"+ 2 à tous les dossiers de la série ""Générale"""
+3171,Generale,COMP3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3171,Generale,COMP3 EPS,comprise entre 10 et 20
+3171,Generale,COMP1 Scientifique,+ 0.5 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est
+3171,Generale,COMP1 Scientifique,comprise entre 10 et 20
+3171,Generale,COMP1 Scientifique,+ 0.5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+3171,Generale,COMP1 Scientifique,et 20
+3171,Generale,COMP1 Scientifique,"+ 2 à tous les dossiers de la série ""Générale"""
+3171,STAV,COMP2 Littéraire,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3171,STAV,COMP1 Scientifique,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Arts plastiques (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Atelier artistique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Cinéma-Audiovisuel (Bulletins de Terminale) est comprise entre 10 et
+3171,STI2D,COMP2 Littéraire,20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Danse (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins
+3171,STI2D,COMP2 Littéraire,de Terminale) est comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Histoire des arts (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Langue des Signes (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Grec (Bulletins de Terminale) est
+3171,STI2D,COMP2 Littéraire,comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Latin (Bulletins de Terminale) est
+3171,STI2D,COMP2 Littéraire,comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Langue vivante C (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Musique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,+ 0.5 si la note de Théâtre (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STI2D,COMP2 Littéraire,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3171,STI2D,COMP2 Littéraire,"Développement Durable"""
+3171,STI2D,COMP1 Scientifique,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3171,STI2D,COMP1 Scientifique,"Développement Durable"""
+3171,STI2D,COMP3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3171,STI2D,COMP3 EPS,est comprise entre 10 et 20
+3171,STI2D,COMP3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3171,STI2D,COMP3 EPS,comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Arts plastiques (Bulletins de Terminale) est comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Atelier artistique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Cinéma-Audiovisuel (Bulletins de Terminale) est comprise entre 10 et
+3171,ST2S,COMP2 Littéraire,20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Danse (Bulletins de Terminale) est comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins
+3171,ST2S,COMP2 Littéraire,de Terminale) est comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Histoire des arts (Bulletins de Terminale) est comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Langue des Signes (Bulletins de Terminale) est comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Grec (Bulletins de Terminale) est
+3171,ST2S,COMP2 Littéraire,comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Latin (Bulletins de Terminale) est
+3171,ST2S,COMP2 Littéraire,comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Langue vivante C (Bulletins de Terminale) est comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Musique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,+ 0.5 si la note de Théâtre (Bulletins de Terminale) est comprise entre 10 et 20
+3171,ST2S,COMP2 Littéraire,"+ 1 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3171,ST2S,COMP1 Scientifique,"+ 1 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3171,ST2S,COMP3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3171,ST2S,COMP3 EPS,est comprise entre 10 et 20
+3171,ST2S,COMP3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3171,ST2S,COMP3 EPS,comprise entre 10 et 20
+3171,STL,COMP3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3171,STL,COMP3 EPS,est comprise entre 10 et 20
+3171,STL,COMP3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3171,STL,COMP3 EPS,comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Arts plastiques (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Atelier artistique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Cinéma-Audiovisuel (Bulletins de Terminale) est comprise entre 10 et
+3171,STL,COMP2 Littéraire,20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Danse (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins
+3171,STL,COMP2 Littéraire,de Terminale) est comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Histoire des arts (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Langue des Signes (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Grec (Bulletins de Terminale) est
+3171,STL,COMP2 Littéraire,comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Latin (Bulletins de Terminale) est
+3171,STL,COMP2 Littéraire,comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Langue vivante C (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Musique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,+ 0.5 si la note de Théâtre (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STL,COMP2 Littéraire,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3171,STL,COMP1 Scientifique,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Arts plastiques (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Atelier artistique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Cinéma-Audiovisuel (Bulletins de Terminale) est comprise entre 10 et
+3171,STD2A,COMP2 Littéraire,20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Danse (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins
+3171,STD2A,COMP2 Littéraire,de Terminale) est comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Histoire des arts (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Langue des Signes (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Grec (Bulletins de Terminale) est
+3171,STD2A,COMP2 Littéraire,comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Latin (Bulletins de Terminale) est
+3171,STD2A,COMP2 Littéraire,comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Langue vivante C (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Musique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,+ 0.5 si la note de Théâtre (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STD2A,COMP2 Littéraire,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3171,STD2A,COMP2 Littéraire,"Appliqués"""
+3171,STD2A,COMP3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3171,STD2A,COMP3 EPS,est comprise entre 10 et 20
+3171,STD2A,COMP3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3171,STD2A,COMP3 EPS,comprise entre 10 et 20
+3171,STD2A,COMP1 Scientifique,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3171,STD2A,COMP1 Scientifique,"Appliqués"""
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Arts plastiques (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Atelier artistique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Cinéma-Audiovisuel (Bulletins de Terminale) est comprise entre 10 et
+3171,STMG,COMP2 Littéraire,20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Danse (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins
+3171,STMG,COMP2 Littéraire,de Terminale) est comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Histoire des arts (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Langue des Signes (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Grec (Bulletins de Terminale) est
+3171,STMG,COMP2 Littéraire,comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Langues et cultures de l'antiquité : Latin (Bulletins de Terminale) est
+3171,STMG,COMP2 Littéraire,comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Langue vivante C (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Musique (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,+ 0.5 si la note de Théâtre (Bulletins de Terminale) est comprise entre 10 et 20
+3171,STMG,COMP2 Littéraire,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3171,STMG,COMP2 Littéraire,"Gestion"""
+3171,STMG,COMP3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3171,STMG,COMP3 EPS,est comprise entre 10 et 20
+3171,STMG,COMP3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3171,STMG,COMP3 EPS,comprise entre 10 et 20
+3171,STMG,COMP1 Scientifique,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3171,STMG,COMP1 Scientifique,"Gestion"""
+3171,P,COMP3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3171,P,COMP3 EPS,comprise entre 10 et 20
+3172,Generale,mathematiques,"+ 10 à tous les dossiers de la série ""Générale"""
+3172,Generale,philosophie,"+ 10 à tous les dossiers de la série ""Générale"""
+3172,Generale,français,"+ 10 à tous les dossiers de la série ""Générale"""
+3172,Generale,SHS 1,"+ 10 à tous les dossiers de la série ""Générale"""
+3172,Generale,SHS 2,"+ 10 à tous les dossiers de la série ""Générale"""
+3172,STMG,philosophie,"+ 5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3172,STMG,philosophie,"Gestion"""
+3172,STMG,Economie,"+ 5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3172,STMG,Economie,"Gestion"""
+3172,STMG,HG,"+ 5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3172,STMG,HG,"Gestion"""
+3172,STMG,mathematiques,"+ 5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3172,STMG,mathematiques,"Gestion"""
+3172,STMG,français,"+ 5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3172,STMG,français,"Gestion"""
+3174,Generale,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,Generale,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,Generale,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3174,Generale,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,STAV,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,STAV,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,STAV,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3174,STAV,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,STHR,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,STHR,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3174,STHR,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,STHR,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,STI2D,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,STI2D,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3174,STI2D,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,STI2D,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,ST2S,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,ST2S,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,ST2S,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3174,ST2S,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,STL,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,STL,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3174,STL,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,STL,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,STD2A,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3174,STD2A,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,STD2A,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,STD2A,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,STMG,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,STMG,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3174,STMG,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,STMG,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,P,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,P,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,P,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3174,P,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,PA,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 13 et 20
+3174,PA,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 13 et 20
+3174,PA,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 13 et 20
+3174,PA,Note d'Italien,+ 3 si la note d'italien est comprise entre 13 et 20
+3184,Generale,Note d'Allemand,+ 4 si la note d'allemand est comprise entre 10 et 20
+3184,STI2D,Note d'Allemand,+ 4 si la note d'allemand est comprise entre 10 et 20
+3184,STL,Note d'Allemand,+ 4 si la note d'allemand est comprise entre 10 et 20
+3184,STMG,Note d'Allemand,+ 4 si la note d'allemand est comprise entre 10 et 20
+3184,PA,Note d'Allemand,+ 4 si la note d'allemand est comprise entre 10 et 20
+3185,Generale,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3185,STAV,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3185,STHR,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3185,STI2D,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3185,ST2S,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3185,STL,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3185,STD2A,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3185,STMG,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3185,P,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3185,PA,Note d'Allemand,+ 2 si la note d'allemand est comprise entre 13 et 20
+3187,Generale,Moyenne,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 10 et 20
+3187,Generale,Moyenne,+ 5 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 10 et 20
+3187,STHR,note globale,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,STHR,note globale,+ 5 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,STI2D,note globale,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,STI2D,note globale,+ 5 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,ST2S,note globale,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,ST2S,note globale,+ 5 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,STL,note globale,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,STL,note globale,+ 5 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,STMG,note globale,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,STMG,note globale,+ 5 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,P,Moyenne Pro,+ 5 si la note de Français (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,PA,note globale,+ 5 si la note de Expression (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3187,PA,note globale,+ 5 si la note de Français (Épreuve de baccaulauréat) est comprise entre 12 et 20
+3202,Generale,bulletins,+ 1.5 si la note de Agronomie-Economie-Territoires (Bulletins de Première) est comprise
+3202,Generale,bulletins,entre 10 et 20
+3202,Generale,bulletins,+ 1.5 si la note de Agronomie-Economie-Territoires (Bulletins de Terminale) est comprise
+3202,Generale,bulletins,entre 10 et 20
+3202,Generale,bulletins,+ 1.5 si la note de Biologie/Ecologie (Bulletins de Première) est comprise entre 10 et 20
+3202,Generale,bulletins,+ 1.5 si la note de Biologie/Ecologie (Bulletins de Terminale) est comprise entre 10 et 20
+3202,Generale,bulletins,+ 1.5 si la note de Français (Bulletins de Première) est comprise entre 10 et 20
+3202,Generale,bulletins,+ 5 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3202,Generale,bulletins,entre 10 et 20
+3202,Generale,bulletins,+ 4 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 10
+3202,Generale,bulletins,et 20
+3202,Generale,bulletins,+ 6 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3202,Generale,bulletins,et 20
+3202,Generale,bulletins,+ 1.5 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3202,Generale,bulletins,comprise entre 10 et 20
+3202,Generale,bulletins,+ 1.5 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3202,Generale,bulletins,comprise entre 10 et 20
+3202,Generale,bulletins,+ 2 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Première) est
+3202,Generale,bulletins,comprise entre 10 et 20
+3202,Generale,bulletins,+ 2 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+3202,Generale,bulletins,comprise entre 10 et 20
+3202,Generale,bulletins,"+ 3.2 à tous les dossiers de la série ""Générale"""
+3202,STAV,bulletins,"+ 10 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3202,STI2D,bulletins,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3202,STI2D,bulletins,"Développement Durable"""
+3202,PA,bulletins,"+ 8 à tous les dossiers de la série ""Professionnelle Agricole"""
+3203,Generale,bulletins générale,+ 2 si la note de Agronomie-Economie-Territoires (Bulletins de Première) est comprise
+3203,Generale,bulletins générale,entre 10 et 20
+3203,Generale,bulletins générale,+ 2 si la note de Agronomie-Economie-Territoires (Bulletins de Terminale) est comprise
+3203,Generale,bulletins générale,entre 10 et 20
+3203,Generale,bulletins générale,+ 2 si la note de Biologie/Ecologie (Bulletins de Première) est comprise entre 10 et 20
+3203,Generale,bulletins générale,+ 2 si la note de Biologie/Ecologie (Bulletins de Terminale) est comprise entre 10 et 20
+3203,Generale,bulletins générale,+ 0.01 si la note de Enseignement scientifique (Bulletins de Première) est comprise entre
+3203,Generale,bulletins générale,10 et 20
+3203,Generale,bulletins générale,+ 0.01 si la note de Enseignement scientifique (Bulletins de Terminale) est comprise entre
+3203,Generale,bulletins générale,10 et 20
+3203,Generale,bulletins générale,+ 0.5 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est
+3203,Generale,bulletins générale,comprise entre 10 et 20
+3203,Generale,bulletins générale,+ 0.5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+3203,Generale,bulletins générale,et 20
+3203,Generale,bulletins générale,+ 2 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 10
+3203,Generale,bulletins générale,et 20
+3203,Generale,bulletins générale,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3203,Generale,bulletins générale,et 20
+3203,Generale,bulletins générale,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre 10
+3203,Generale,bulletins générale,et 20
+3203,Generale,bulletins générale,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+3203,Generale,bulletins générale,et 20
+3203,Generale,bulletins générale,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3203,Generale,bulletins générale,comprise entre 10 et 20
+3203,Generale,bulletins générale,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3203,Generale,bulletins générale,comprise entre 10 et 20
+3203,STAV,bulletins,"+ 10 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3203,STI2D,bulletins,"+ 5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3203,STI2D,bulletins,"Développement Durable"""
+3203,PA,bulletins,"+ 8 à tous les dossiers de la série ""Professionnelle Agricole"""
+3235,Generale,Moy Sciences,+ 3 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3235,Generale,Moy Sciences,entre 10 et 20
+3235,Generale,Moy Sciences,+ 3 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+3235,Generale,Moy Sciences,et 20
+3235,Generale,Moy Sciences,+ 3 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3235,Generale,Moy Sciences,et 14.999
+3235,Generale,Moy Sciences,+ 5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 15
+3235,Generale,Moy Sciences,et 20
+3235,Generale,Moy Sciences,+ 3 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+3235,Generale,Moy Sciences,et 14.999
+3235,Generale,Moy Sciences,+ 5 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 15
+3235,Generale,Moy Sciences,et 20
+3235,Generale,Moy Sciences,+ 3 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+3235,Generale,Moy Sciences,comprise entre 10 et 14.999
+3235,Generale,Moy Sciences,+ 5 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+3235,Generale,Moy Sciences,comprise entre 15 et 20
+3235,Generale,Expressions,+ 3 si la note de Français (Bulletins de Première) est comprise entre 10 et 20
+3235,Generale,Expressions,+ 3 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 10 et 20
+3235,STI2D,Expressions,+ 3 si la note de Français (Bulletins de Première) est comprise entre 10 et 20
+3235,STI2D,Expressions,+ 3 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 10 et 20
+3235,STI2D,Moy Sciences,+ 3 si la note de Energies et environnement (Bulletins de Terminale) est comprise entre 10
+3235,STI2D,Moy Sciences,et 20
+3235,STI2D,Moy Sciences,+ 3 si la note de Innovation technologique et eco-concept (Bulletins de Terminale) est
+3235,STI2D,Moy Sciences,comprise entre 10 et 20
+3235,STI2D,Moy Sciences,+ 3 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 10 et 14.999
+3235,STI2D,Moy Sciences,+ 5 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 15 et 20
+3235,STI2D,Moy Sciences,+ 3 si la note de Physique/Chimie (Bulletins de Terminale) est comprise entre 10 et 14.999
+3235,STI2D,Moy Sciences,+ 5 si la note de Physique/Chimie (Bulletins de Terminale) est comprise entre 15 et 20
+3235,STI2D,Moy Sciences,+ 3 si la note de Physique-Chimie et Mathématiques (Bulletins de Terminale) est comprise
+3235,STI2D,Moy Sciences,entre 10 et 20
+3237,Generale,Moy Globale,+ 5 si la note de Biologie/Ecologie (Bulletins de Première) est comprise entre 10 et 20
+3237,Generale,Moy Globale,+ 5 si la note de Biologie/Ecologie (Bulletins de Terminale) est comprise entre 10 et 20
+3237,Generale,Moy Globale,+ 5 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3237,Generale,Moy Globale,entre 10 et 20
+3237,Generale,Moy Globale,+ 5 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 10
+3237,Generale,Moy Globale,et 20
+3237,Generale,Moy Globale,+ 5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3237,Generale,Moy Globale,et 20
+3237,Generale,Moy Globale,+ 5 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre 10
+3237,Generale,Moy Globale,et 20
+3237,Generale,Moy Globale,+ 5 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+3237,Generale,Moy Globale,et 20
+3237,Generale,Moy Globale,+ 5 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3237,Generale,Moy Globale,comprise entre 10 et 20
+3237,Generale,Moy Globale,+ 5 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3237,Generale,Moy Globale,comprise entre 10 et 20
+3237,STL,Moy Français / LV1,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3237,STL,Moy Physique Chimie,"+ 4 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3237,STL,Moy Mathématiques,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3238,Generale,Moyenne Générale,+ 4 si la note de Biologie/Ecologie (Bulletins de Première) est comprise entre 10 et 20
+3238,Generale,Moyenne Générale,+ 4 si la note de Biologie/Ecologie (Bulletins de Terminale) est comprise entre 10 et 20
+3238,Generale,Moyenne Générale,+ 0.1 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3238,Generale,Moyenne Générale,entre 10 et 20
+3238,Generale,Moyenne Générale,+ 4 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 10
+3238,Generale,Moyenne Générale,et 20
+3238,Generale,Moyenne Générale,+ 2.5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre
+3238,Generale,Moyenne Générale,10 et 20
+3238,Generale,Moyenne Générale,+ 4 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre 10
+3238,Generale,Moyenne Générale,et 20
+3238,Generale,Moyenne Générale,+ 4 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+3238,Generale,Moyenne Générale,et 20
+3238,Generale,Moyenne Générale,+ 4 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3238,Generale,Moyenne Générale,comprise entre 10 et 20
+3238,Generale,Moyenne Générale,+ 4 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3238,Generale,Moyenne Générale,comprise entre 10 et 20
+3238,STL,Moy Français / LV1,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3240,Generale,Moyenne,+ 1 si la note de Arts Plastiques Spécialité (Bulletins de Terminale) est comprise entre 16
+3240,Generale,Moyenne,et 20
+3240,Generale,Moyenne,+ 1 si la note de Cinéma-Audiovisuel Spécialité (Bulletins de Terminale) est comprise
+3240,Generale,Moyenne,entre 16 et 20
+3240,Generale,Moyenne,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 15 et 20
+3240,Generale,Moyenne,+ 1 si la note de Histoire des Arts Spécialité (Bulletins de Terminale) est comprise entre 16
+3240,Generale,Moyenne,et 20
+3240,Generale,Moyenne,+ 4 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3240,Generale,Moyenne,entre 14 et 20
+3240,Generale,Moyenne,+ 5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 13
+3240,Generale,Moyenne,et 20
+3240,Generale,Moyenne,+ 5 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3240,Generale,Moyenne,comprise entre 16 et 20
+3240,STAV,Moyenne,+ 1 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 15 et 20
+3240,STHR,Moyenne,+ 1 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 15 et 20
+3240,STI2D,Moyenne,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 15 et 20
+3240,STI2D,Moyenne,+ 5 si la note de Systemes d''information et numerique (Bulletins de Terminale) est
+3240,STI2D,Moyenne,comprise entre 13 et 20
+3240,ST2S,Moyenne,+ 2 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 15 et 20
+3240,STL,Moyenne,+ 2 si la note de Ecrit de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+3240,STL,Moyenne,comprise entre 15 et 20
+3240,STD2A,Moyenne,+ 1 si la note de Ecrit de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+3240,STD2A,Moyenne,comprise entre 15 et 20
+3240,STMG,Moyenne,+ 2 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 15 et 20
+3240,STMG,Moyenne,"+ 2 si la note de Management, sciences de gestion et numérique (Épreuve de"
+3240,STMG,Moyenne,baccaulauréat) est comprise entre 15 et 20
+3240,STMG,Moyenne,+ 2 si la note de Msgn/ Systèmes d'information et de Gestion (Bulletins de Terminale) est
+3240,STMG,Moyenne,comprise entre 15 et 20
+3240,STMG,Moyenne,+ 2 si la note de Systèmes d'information de gestion (Épreuve de baccaulauréat) est
+3240,STMG,Moyenne,comprise entre 15 et 20
+3240,P,Moyenne MMI,+ 1 si la note de Français (Épreuve de baccaulauréat) est comprise entre 15 et 20
+3262,Generale,Moyenne générale,"+ 1.51 à tous les dossiers de la série ""Générale"""
+3262,STI2D,Moyenne générale,"+ 0.69 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3262,STI2D,Moyenne générale,"Développement Durable"""
+3262,ST2S,Moyenne générale,"+ 0.69 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3262,STL,Moyenne générale,"+ 0.75 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3262,STMG,Moyenne générale,"+ 0.59 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3262,STMG,Moyenne générale,"Gestion"""
+3266,Generale,Notes bac,"+ 4 à tous les dossiers de la série ""Générale"""
+3266,E,Notes du Bac,"+ 0.9 à tous les dossiers de la série ""Préparation au Bac Européen"""
+3266,STAV,Notes bac,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3266,STAV,Notes bac,"vivant"""
+3266,STI2D,Notes bac,"+ 0.7 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3266,STI2D,Notes bac,"Développement Durable"""
+3266,ST2S,Notes bac,"+ 0.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3266,STL,Notes bac,"+ 0.8 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3266,STD2A,Notes bac,"+ 0.7 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3266,STD2A,Notes bac,"Appliqués"""
+3266,STMG,Notes bac,"+ 0.4 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3266,STMG,Notes bac,"Gestion"""
+3266,P,Notes du Bac,"+ 0.01 à tous les dossiers de la série ""Professionnelle"""
+3266,PA,Notes du Bac,"+ 0.01 à tous les dossiers de la série ""Professionnelle Agricole"""
+3268,P,Moyenne générale,"+ 1 à tous les dossiers de la série ""Professionnelle"""
+3268,PA,Moyenne générale,"+ 1 à tous les dossiers de la série ""Professionnelle Agricole"""
+3269,Generale,Résultats 1TB,+ 5 si la note de Biologie/Ecologie (Bulletins de Terminale) est comprise entre 12 et 20
+3269,Generale,Résultats 1TB,"+ 5 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+3269,Generale,Résultats 1TB,Terminale) est comprise entre 12 et 20
+3269,Generale,Résultats 1TB,+ 5 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3269,Generale,Résultats 1TB,comprise entre 12 et 20
+3269,Generale,Résultats 1TB,+ 5 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+3269,Generale,Résultats 1TB,comprise entre 12 et 20
+3269,Generale,Résultats 1TB,"+ 5 à tous les dossiers de la série ""Générale"""
+3269,E,Bac Européen,+ 5 si la note de Géographie (Bulletins de Terminale) est comprise entre 12 et 20
+3269,E,Bac Européen,"+ 5 à tous les dossiers de la série ""Préparation au Bac Européen"""
+3269,STAV,Résultats 1TB,"+ 5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3269,ST2S,Résultats 1TB,"+ 1 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3272,Generale,notes,"+ 2.5 à tous les dossiers de la série ""Générale"""
+3272,Generale,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Générale"""
+3272,E,Notes,"+ 2 à tous les dossiers de la série ""Préparation au Bac Européen"""
+3272,S2TMD,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Sciences et Techniques du Théâtre de la Musique et de"
+3272,S2TMD,Note d'Anglais,"la Danse"""
+3272,S2TMD,notes,"+ 0.5 à tous les dossiers de la série ""Sciences et Techniques du Théâtre de la Musique et"
+3272,S2TMD,notes,"de la Danse"""
+3272,STAV,notes,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3272,STAV,notes,"vivant"""
+3272,STAV,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3272,STHR,notes,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de l'Hôtellerie et de la"
+3272,STHR,notes,"Restauration"""
+3272,STHR,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'Hôtellerie et de la"
+3272,STHR,Note d'Anglais,"Restauration"""
+3272,STI2D,notes,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3272,STI2D,notes,"Développement Durable"""
+3272,STI2D,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3272,STI2D,Note d'Anglais,"Développement Durable"""
+3272,ST2S,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3272,ST2S,notes,"+ 0.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3272,STL,notes,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3272,STL,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3272,STD2A,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3272,STD2A,Note d'Anglais,"Appliqués"""
+3272,STD2A,notes,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3272,STD2A,notes,"Appliqués"""
+3272,STMG,notes,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3272,STMG,notes,"Gestion"""
+3272,STMG,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3272,STMG,Note d'Anglais,"Gestion"""
+3272,P,Notes,"+ 0.01 à tous les dossiers de la série ""Professionnelle"""
+3272,P,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Professionnelle"""
+3272,PA,notes,"+ 0.01 à tous les dossiers de la série ""Professionnelle Agricole"""
+3272,PA,Note d'Anglais,"+ 2 à tous les dossiers de la série ""Professionnelle Agricole"""
+3272,BMA,NOTES,"+ 0.5 à tous les dossiers de la série ""Brevet des Métiers d'Arts"""
+3273,P,Moyenne générale,"+ 1 à tous les dossiers de la série ""Professionnelle"""
+3273,PA,Moyenne générale,"+ 1 à tous les dossiers de la série ""Professionnelle Agricole"""
+3275,Generale,culture générale,+ 4 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins de
+3275,Generale,culture générale,Terminale) est comprise entre 10 et 20
+3275,Generale,culture générale,+ 4 si la note de Histoire/Géographie (Bulletins de Première) est comprise entre 10 et 20
+3275,Generale,culture générale,+ 4 si la note de Histoire/Géographie (Bulletins de Terminale) est comprise entre 10 et 20
+3275,Generale,culture générale,+ 2 si la note de Histoire-Géographie en langue de section (Bulletins de Première) est
+3275,Generale,culture générale,comprise entre 10 et 20
+3275,Generale,culture générale,+ 2 si la note de Histoire-Géographie en langue de section (Bulletins de Terminale) est
+3275,Generale,culture générale,comprise entre 10 et 20
+3275,Generale,culture générale,"+ 4 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+3275,Generale,culture générale,Première) est comprise entre 10 et 20
+3275,Generale,culture générale,"+ 4 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+3275,Generale,culture générale,Terminale) est comprise entre 10 et 20
+3275,Generale,culture générale,+ 3 si la note de Langue vivante A (Bulletins de Première) est comprise entre 10 et 20
+3275,Generale,culture générale,+ 3 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 10 et 20
+3275,Generale,culture générale,+ 3 si la note de Langue vivante B (Bulletins de Première) est comprise entre 10 et 20
+3275,Generale,culture générale,+ 3 si la note de Langue vivante B (Bulletins de Terminale) est comprise entre 10 et 20
+3275,Generale,culture générale,+ 4 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Première) est
+3275,Generale,culture générale,comprise entre 10 et 20
+3275,Generale,culture générale,+ 4 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+3275,Generale,culture générale,comprise entre 10 et 20
+3275,Generale,culture générale,"+ 4.85 à tous les dossiers de la série ""Générale"""
+3275,Generale,raisonnement,+ 1 si la note de Enseignement scientifique (Bulletins de Première) est comprise entre 10
+3275,Generale,raisonnement,et 20
+3275,Generale,raisonnement,+ 1 si la note de Enseignement scientifique (Bulletins de Terminale) est comprise entre 10
+3275,Generale,raisonnement,et 20
+3275,Generale,raisonnement,+ 2 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 10
+3275,Generale,raisonnement,et 20
+3275,Generale,raisonnement,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3275,Generale,raisonnement,et 20
+3275,Generale,raisonnement,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre 10
+3275,Generale,raisonnement,et 20
+3275,Generale,raisonnement,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+3275,Generale,raisonnement,et 20
+3275,Generale,raisonnement,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3275,Generale,raisonnement,comprise entre 10 et 20
+3275,Generale,raisonnement,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3275,Generale,raisonnement,comprise entre 10 et 20
+3275,Generale,raisonnement,"+ 4.85 à tous les dossiers de la série ""Générale"""
+3275,Generale,maîtrise de l'écrit,+ 3 si la note de Français (Bulletins de Première) est comprise entre 10 et 20
+3275,Generale,maîtrise de l'écrit,"+ 3 si la note de Humanités, Littérature et Philosophie (Bulletins de Première) est"
+3275,Generale,maîtrise de l'écrit,comprise entre 10 et 20
+3275,Generale,maîtrise de l'écrit,"+ 3 si la note de Humanités, Littérature et Philosophie (Bulletins de Terminale) est"
+3275,Generale,maîtrise de l'écrit,comprise entre 10 et 20
+3275,Generale,maîtrise de l'écrit,+ 1 si la note de Philosophie (Bulletins de Terminale) est comprise entre 10 et 20
+3275,Generale,maîtrise de l'écrit,"+ 4.85 à tous les dossiers de la série ""Générale"""
+3275,Generale,notes bac français,+ 4 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 10 et 20
+3275,Generale,notes bac français,+ 4 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 10 et 20
+3275,Generale,notes bac français,"+ 4.85 à tous les dossiers de la série ""Générale"""
+3275,STMG,notes des bulletins,+ 1 si la note de Droit et Economie (Bulletins de Première) est comprise entre 10 et 20
+3275,STMG,notes des bulletins,+ 1 si la note de Droit et Economie (Bulletins de Terminale) est comprise entre 10 et 20
+3275,STMG,notes des bulletins,+ 1 si la note de Droit et économie (Épreuve de baccaulauréat) est comprise entre 10 et
+3275,STMG,notes des bulletins,20
+3275,STMG,notes des bulletins,+ 1 si la note de Economie - Droit (Bulletins de Première) est comprise entre 10 et 20
+3275,STMG,notes des bulletins,+ 1 si la note de Economie - Droit (Bulletins de Terminale) est comprise entre 10 et 20
+3275,STMG,notes des bulletins,+ 1 si la note de Français (Bulletins de Première) est comprise entre 10 et 20
+3275,STMG,notes des bulletins,+ 1 si la note de Histoire/Géographie (Bulletins de Première) est comprise entre 10 et 20
+3275,STMG,notes des bulletins,+ 1 si la note de Histoire/Géographie (Bulletins de Terminale) est comprise entre 10 et 20
+3275,STMG,notes des bulletins,"+ 2 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3275,STMG,notes des bulletins,"Gestion"""
+3276,Generale,notes au bac de français,+ 4 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 10 et 20
+3276,Generale,notes au bac de français,+ 4 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 10 et 20
+3276,Generale,notes au bac de français,"+ 4.85 à tous les dossiers de la série ""Générale"""
+3276,Generale,culture générale,+ 4 si la note de Biologie-écologie (Épreuve de baccaulauréat) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 3 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins de
+3276,Generale,culture générale,Terminale) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 4 si la note de Histoire/Géographie (Bulletins de Première) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 4 si la note de Histoire/Géographie (Bulletins de Terminale) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 2 si la note de Histoire-Géographie en langue de section (Bulletins de Première) est
+3276,Generale,culture générale,comprise entre 10 et 20
+3276,Generale,culture générale,+ 2 si la note de Histoire-Géographie en langue de section (Bulletins de Terminale) est
+3276,Generale,culture générale,comprise entre 10 et 20
+3276,Generale,culture générale,"+ 2 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+3276,Generale,culture générale,Première) est comprise entre 10 et 20
+3276,Generale,culture générale,"+ 4 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+3276,Generale,culture générale,Terminale) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 2 si la note de Langue vivante A (Bulletins de Première) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 2 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 2 si la note de Langue vivante B (Bulletins de Première) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 2 si la note de Langue vivante B (Bulletins de Terminale) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 2 si la note de Physique-Chimie (Épreuve de baccaulauréat) est comprise entre 10 et 20
+3276,Generale,culture générale,+ 5 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Première) est
+3276,Generale,culture générale,comprise entre 10 et 20
+3276,Generale,culture générale,+ 5 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+3276,Generale,culture générale,comprise entre 10 et 20
+3276,Generale,culture générale,"+ 4.85 à tous les dossiers de la série ""Générale"""
+3276,Generale,raisonnement,+ 1 si la note de Enseignement scientifique (Bulletins de Première) est comprise entre 10
+3276,Generale,raisonnement,et 20
+3276,Generale,raisonnement,+ 1 si la note de Enseignement scientifique (Bulletins de Terminale) est comprise entre 10
+3276,Generale,raisonnement,et 20
+3276,Generale,raisonnement,+ 3 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3276,Generale,raisonnement,entre 10 et 20
+3276,Generale,raisonnement,+ 3 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+3276,Generale,raisonnement,et 20
+3276,Generale,raisonnement,+ 3 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 10
+3276,Generale,raisonnement,et 20
+3276,Generale,raisonnement,+ 3 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3276,Generale,raisonnement,et 20
+3276,Generale,raisonnement,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre 10
+3276,Generale,raisonnement,et 20
+3276,Generale,raisonnement,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+3276,Generale,raisonnement,et 20
+3276,Generale,raisonnement,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3276,Generale,raisonnement,comprise entre 10 et 20
+3276,Generale,raisonnement,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3276,Generale,raisonnement,comprise entre 10 et 20
+3276,Generale,raisonnement,"+ 4.85 à tous les dossiers de la série ""Générale"""
+3276,Generale,maîtrise de l'écrit,+ 3 si la note de Français (Bulletins de Première) est comprise entre 10 et 20
+3276,Generale,maîtrise de l'écrit,"+ 3 si la note de Humanités, Littérature et Philosophie (Bulletins de Première) est"
+3276,Generale,maîtrise de l'écrit,comprise entre 10 et 20
+3276,Generale,maîtrise de l'écrit,"+ 3 si la note de Humanités, Littérature et Philosophie (Bulletins de Terminale) est"
+3276,Generale,maîtrise de l'écrit,comprise entre 10 et 20
+3276,Generale,maîtrise de l'écrit,+ 1 si la note de Philosophie (Bulletins de Terminale) est comprise entre 10 et 20
+3276,Generale,maîtrise de l'écrit,"+ 4.85 à tous les dossiers de la série ""Générale"""
+3277,Generale,eco_socio_po,+ 5 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3277,Generale,eco_socio_po,entre 9.999 et 20
+3277,Generale,eco_socio_po,"+ 10 à tous les dossiers de la série ""Générale"""
+3277,Generale,ens science,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 12
+3277,Generale,ens science,et 20
+3277,Generale,ens science,+ 2 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+3277,Generale,ens science,comprise entre 12 et 20
+3277,Generale,ens science,"+ 10 à tous les dossiers de la série ""Générale"""
+3277,Generale,humanités,"+ 10 à tous les dossiers de la série ""Générale"""
+3277,STL,STL,"+ 7 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3328,Generale,Notes 1ère+T et Bac,"+ 3 à tous les dossiers de la série ""Générale"""
+3345,Generale,niveau général,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre
+3345,Generale,niveau général,9.5 et 11.499
+3345,Generale,niveau général,+ 3 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre
+3345,Generale,niveau général,11.5 et 20
+3345,Generale,niveau général,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3345,Generale,niveau général,comprise entre 9.5 et 11.999
+3345,Generale,niveau général,+ 4 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3345,Generale,niveau général,comprise entre 12 et 14.999
+3345,Generale,niveau général,+ 6 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3345,Generale,niveau général,comprise entre 15 et 20
+3345,Generale,niveau général,"+ 3 à tous les dossiers de la série ""Générale"""
+3345,ST2S,niveau général,+ 2 si la note de Biologie et physiopathologie humaines (Bulletins de Terminale) est
+3345,ST2S,niveau général,comprise entre 10 et 12.999
+3345,ST2S,niveau général,+ 3 si la note de Biologie et physiopathologie humaines (Bulletins de Terminale) est
+3345,ST2S,niveau général,comprise entre 13 et 20
+3345,ST2S,niveau général,"+ 2 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3345,STL,niveau général,+ 2 si la note de Biochimie-Biologie-Biotechnologie (Bulletins de Terminale) est comprise
+3345,STL,niveau général,entre 11 et 14.999
+3345,STL,niveau général,+ 4 si la note de Biochimie-Biologie-Biotechnologie (Bulletins de Terminale) est comprise
+3345,STL,niveau général,entre 15 et 20
+3362,ST2S,NOTES,"+ 5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3384,Generale,culture scientifique,+ 1 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 12
+3384,Generale,culture scientifique,et 20
+3384,Generale,culture scientifique,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 12
+3384,Generale,culture scientifique,et 20
+3384,Generale,culture scientifique,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre 12
+3384,Generale,culture scientifique,et 20
+3384,Generale,culture scientifique,+ 4 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 12
+3384,Generale,culture scientifique,et 20
+3384,Generale,culture scientifique,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3384,Generale,culture scientifique,comprise entre 12 et 20
+3384,Generale,culture scientifique,+ 4 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3384,Generale,culture scientifique,comprise entre 12 et 20
+3423,Generale,Note d'Anglais,+ 0.1 si la note d'anglais est comprise entre 0.001 et 5
+3423,Generale,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 5.001 et 8
+3423,Generale,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 8.001 et 12
+3423,Generale,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 12.001 et 14
+3423,Generale,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 14.001 et 20
+3423,STI2D,Note d'Anglais,+ 0.1 si la note d'anglais est comprise entre 0.001 et 5
+3423,STI2D,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 5.001 et 8
+3423,STI2D,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 8.001 et 12
+3423,STI2D,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 12.001 et 14
+3423,STI2D,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 14.001 et 20
+3423,STL,Note d'Anglais,+ 0.1 si la note d'anglais est comprise entre 0.001 et 5
+3423,STL,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 5.001 et 8
+3423,STL,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 8.001 et 12
+3423,STL,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 12.001 et 14
+3423,STL,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 14.001 et 20
+3423,STMG,Note d'Anglais,+ 0.1 si la note d'anglais est comprise entre 0.001 et 5
+3423,STMG,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 5.001 et 8
+3423,STMG,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 8.001 et 12
+3423,STMG,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 12.001 et 14
+3423,STMG,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 14.001 et 20
+3423,P,Note d'Anglais,+ 0.1 si la note d'anglais est comprise entre 0.001 et 5
+3423,P,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 5.001 et 8
+3423,P,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 8.001 et 12
+3423,P,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 12.001 et 14
+3423,P,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 14.001 et 20
+3423,PA,Note d'Anglais,+ 0.1 si la note d'anglais est comprise entre 0.001 et 5
+3423,PA,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 5.001 et 8
+3423,PA,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 8.001 et 12
+3423,PA,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 12.001 et 14
+3423,PA,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 14.001 et 20
+3434,S2TMD,Eval quantitative S2TMD,"+ 1 à tous les dossiers de la série ""Sciences et Techniques du Théâtre de la Musique et de"
+3434,S2TMD,Eval quantitative S2TMD,"la Danse"""
+3434,STAV,coefficients general,"+ 0.1 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3434,STAV,coefficients general,"vivant"""
+3434,STI2D,coefficients general,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3434,STI2D,coefficients general,"Développement Durable"""
+3434,ST2S,eval quantitative ST2S,"+ 0.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3434,STL,coefficients general,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3434,STD2A,coefficients general,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3434,STD2A,coefficients general,"Appliqués"""
+3434,STMG,coefficients general,"+ 0.8 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3434,STMG,coefficients general,"Gestion"""
+3434,P,moyennes choisies,"+ 1.5 à tous les dossiers de la série ""Professionnelle"""
+3434,PA,moyennes choisies,"+ 0.5 à tous les dossiers de la série ""Professionnelle Agricole"""
+3480,Generale,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3480,STAV,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3480,STI2D,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3480,ST2S,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3480,STMG,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3480,P,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3480,PA,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3482,Generale,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3482,STI2D,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3482,ST2S,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3482,STL,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3482,STMG,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3482,P,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3482,PA,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 10 et 20
+3492,Generale,moyennespe,"+ 1 à tous les dossiers de la série ""Générale"""
+3538,Generale,notes majeurs,+ 1 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3538,Generale,notes majeurs,entre 0 et 20
+3538,Generale,notes majeurs,+ 1 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 0 et
+3538,Generale,notes majeurs,20
+3538,Generale,notes majeurs,+ 1 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 0
+3538,Generale,notes majeurs,et 20
+3538,Generale,notes majeurs,+ 1 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre 0
+3538,Generale,notes majeurs,et 20
+3538,Generale,notes majeurs,+ 1 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 0
+3538,Generale,notes majeurs,et 20
+3538,Generale,notes majeurs,+ 1 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3538,Generale,notes majeurs,comprise entre 0 et 20
+3538,Generale,notes majeurs,+ 1 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3538,Generale,notes majeurs,comprise entre 0 et 20
+3538,Generale,notes majeurs,"+ 4 à tous les dossiers de la série ""Générale"""
+3538,P,Notes des bulletins,"+ 2 à tous les dossiers de la série ""Professionnelle"""
+3540,Generale,MoyenNouveauBac,+ 1 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3540,Generale,MoyenNouveauBac,entre 0 et 20
+3540,Generale,MoyenNouveauBac,+ 3 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 0 et
+3540,Generale,MoyenNouveauBac,20
+3540,Generale,MoyenNouveauBac,+ 3 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 0
+3540,Generale,MoyenNouveauBac,et 20
+3540,Generale,MoyenNouveauBac,"+ 3 à tous les dossiers de la série ""Générale"""
+3540,STMG,Moy Techno STMG,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3540,STMG,Moy Techno STMG,"Gestion"""
+3541,Generale,MoyNouveauBacDroit,"+ 4 à tous les dossiers de la série ""Générale"""
+3541,STAV,Moy Techno Agro,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3541,STHR,Moy Techno Hot,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'Hôtellerie et de la"
+3541,STHR,Moy Techno Hot,"Restauration"""
+3541,STI2D,Moy Techno Indus,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3541,STI2D,Moy Techno Indus,"Développement Durable"""
+3541,ST2S,Moy Techno ST2S,"+ 1 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3541,STL,Moy Techno Labo,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3541,STD2A,Moy Techno Arts,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3541,STD2A,Moy Techno Arts,"Appliqués"""
+3541,STMG,Moy Techno STMG,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3541,STMG,Moy Techno STMG,"Gestion"""
+3542,Generale,MoyAESNouveauBac,"+ 2 à tous les dossiers de la série ""Générale"""
+3553,Generale,résultats académiques,"+ 5 à tous les dossiers de la série ""Générale"""
+3553,STAV,résultats académiques,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3553,STI2D,résultats académiques,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3553,STI2D,résultats académiques,"Développement Durable"""
+3553,ST2S,résultats académiques,"+ 2 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3553,STD2A,résultats académiques,"+ 2 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3553,STD2A,résultats académiques,"Appliqués"""
+3553,STMG,résultats académiques,"+ 2 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3553,STMG,résultats académiques,"Gestion"""
+3585,STI2D,science_STI2D,"+ 6 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3585,STI2D,science_STI2D,"Développement Durable"""
+3585,STL,bac STL,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3585,P,SCIENCE_bac pro,"+ 4 à tous les dossiers de la série ""Professionnelle"""
+3587,Generale,Profil général,"+ 5.5 à tous les dossiers de la série ""Générale"""
+3587,Generale,Spécialités valorisées,"+ 4.5 à tous les dossiers de la série ""Générale"""
+3587,STI2D,Principale,+ 3 si la note de Systemes d''information et numerique (Bulletins de Terminale) est
+3587,STI2D,Principale,comprise entre 10 et 20
+3587,STI2D,Principale,"+ 3.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3587,STI2D,Principale,"Développement Durable"""
+3587,STD2A,Principale,"+ 5.5 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3587,STD2A,Principale,"Appliqués"""
+3587,STMG,Principale,+ 2 si la note de Msgn/ Systèmes d'information et de Gestion (Bulletins de Terminale) est
+3587,STMG,Principale,comprise entre 11 et 20
+3588,Generale,Bulletins série générale,"+ 3 à tous les dossiers de la série ""Générale"""
+3588,STMG,bulletins,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3588,STMG,bulletins,"Gestion"""
+3593,Generale,culture scientifique,+ 5 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 10
+3593,Generale,culture scientifique,et 20
+3593,Generale,culture scientifique,+ 7.5 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre
+3593,Generale,culture scientifique,10 et 20
+3593,Generale,culture scientifique,+ 10 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3593,Generale,culture scientifique,comprise entre 10 et 20
+3593,Generale,culture scientifique,+ 10 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3593,Generale,culture scientifique,comprise entre 10 et 20
+3593,Generale,culture scientifique,+ 7.5 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale)
+3593,Generale,culture scientifique,est comprise entre 10 et 20
+3593,STAV,culture scientifique,+ 5 si la note de Biologie/Ecologie (Bulletins de Première) est comprise entre 12 et 20
+3593,STAV,culture scientifique,+ 5 si la note de Biologie/Ecologie (Bulletins de Terminale) est comprise entre 13 et 20
+3593,STAV,culture scientifique,+ 5 si la note de Physique/Chimie (Bulletins de Première) est comprise entre 12 et 20
+3593,STAV,culture scientifique,+ 5 si la note de Physique/Chimie (Bulletins de Terminale) est comprise entre 12 et 20
+3647,Generale,Culture Scientifique,+ 1 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 7 et
+3647,Generale,Culture Scientifique,20
+3647,Generale,Culture Scientifique,+ 1 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 7
+3647,Generale,Culture Scientifique,et 20
+3647,Generale,Culture Scientifique,+ 0.33 si la note de Numérique et Sciences Informatiques (Bulletins de Première) est
+3647,Generale,Culture Scientifique,comprise entre 7 et 20
+3647,Generale,Culture Scientifique,+ 0.33 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3647,Generale,Culture Scientifique,comprise entre 7 et 20
+3647,Generale,Culture Scientifique,+ 0.33 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre
+3647,Generale,Culture Scientifique,7 et 20
+3647,Generale,Culture Scientifique,+ 0.33 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise
+3647,Generale,Culture Scientifique,entre 7 et 20
+3647,Generale,Culture Scientifique,+ 0.33 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+3647,Generale,Culture Scientifique,comprise entre 7 et 20
+3647,Generale,Culture Scientifique,+ 0.33 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+3647,Generale,Culture Scientifique,comprise entre 7 et 20
+3647,Generale,Culture Scientifique,+ 0.33 si la note de Sciences de l'ingénieur (Bulletins de Première) est comprise entre 7 et
+3647,Generale,Culture Scientifique,20
+3647,Generale,Culture Scientifique,+ 0.33 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale)
+3647,Generale,Culture Scientifique,est comprise entre 7 et 20
+3647,STI2D,Culture Scientifique,+ 1 si la note de Systemes d''information et numerique (Bulletins de Terminale) est
+3647,STI2D,Culture Scientifique,comprise entre 7 et 20
+3647,STMG,Culture Scientifique,+ 1 si la note de Msgn/ Systèmes d'information et de Gestion (Bulletins de Terminale) est
+3647,STMG,Culture Scientifique,comprise entre 7 et 20
+3666,Generale,Notes des bulletins,"+ 2 à tous les dossiers de la série ""Générale"""
+3667,Generale,Enseignements littéraires,"+ 1.5 à tous les dossiers de la série ""Générale"""
+3683,Generale,notes des bulletins,+ 2 si la note de Français (Bulletins de Première) est comprise entre 10 et 20
+3683,Generale,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 12 et 20
+3683,STAV,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 12 et 20
+3683,STI2D,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 12 et 20
+3683,STI2D,notes des bulletins,+ 2 si la note de Français (Bulletins de Première) est comprise entre 12 et 20
+3683,ST2S,notes des bulletins,+ 2 si la note de Français (Bulletins de Première) est comprise entre 12 et 20
+3683,ST2S,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 12 et 20
+3683,STMG,notes des bulletins,+ 2 si la note de Français (Bulletins de Première) est comprise entre 12 et 20
+3683,STMG,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 12 et 20
+3683,P,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 12 et 20
+3683,P,PRO,+ 2 si la note de Français (Bulletins de Terminale) est comprise entre 13 et 20
+3683,PA,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 12 et 20
+3683,PA,notes de français,+ 2 si la note de Français - Documentation (Bulletins de Terminale) est comprise entre 13
+3683,PA,notes de français,et 20
+3684,Generale,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3684,STAV,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3684,STI2D,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3684,ST2S,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3684,STMG,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3684,P,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3684,PA,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3687,Generale,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3687,Generale,Autres spécialités,+ 1 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3687,Generale,Autres spécialités,comprise entre 10 et 20
+3687,Generale,Autres spécialités,+ 2 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+3687,Generale,Autres spécialités,comprise entre 10 et 20
+3687,STI2D,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3687,STI2D,Autres spécialités,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3687,STI2D,Autres spécialités,"Développement Durable"""
+3687,STMG,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3687,P,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3688,Generale,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3688,Generale,Autres spécialités,+ 2 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3688,Generale,Autres spécialités,comprise entre 10 et 20
+3688,Generale,Autres spécialités,+ 1 si la note de Sciences de l'ingénieur (Bulletins de Terminale) est comprise entre 10 et
+3688,Generale,Autres spécialités,20
+3688,Generale,Autres spécialités,+ 1 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+3688,Generale,Autres spécialités,comprise entre 10 et 20
+3688,STI2D,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3688,STI2D,Autres spécialités,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3688,STI2D,Autres spécialités,"Développement Durable"""
+3688,STL,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3688,STMG,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3688,P,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3689,Generale,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3689,STI2D,Autres spécialités,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3689,STI2D,Autres spécialités,"Développement Durable"""
+3689,STI2D,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3689,STMG,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3689,P,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3690,Generale,Autres spécialités,+ 2 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3690,Generale,Autres spécialités,comprise entre 10 et 20
+3690,Generale,Autres spécialités,+ 1 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+3690,Generale,Autres spécialités,comprise entre 10 et 20
+3690,Generale,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3690,STI2D,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3690,ST2S,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3690,STMG,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3690,P,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 15 et 20
+3696,Generale,PRÉ REQUIS GDEA,+ 0.5 si la note de Mathématiques (Épreuve de baccaulauréat) est comprise entre 10 et 20
+3696,STAV,PRÉ REQUIS GDEA,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3696,STAV,PRÉ REQUIS GDEA,"vivant"""
+3696,P,PRE REQUIS GDEA,"+ 0.7 à tous les dossiers de la série ""Professionnelle"""
+3696,PA,PRE REQUIS GDEA,"+ 0.5 à tous les dossiers de la série ""Professionnelle Agricole"""
+3697,Generale,PRÉ REQUIS ACSE,+ 0.5 si la note de Sciences économiques et sociales (SES) (Épreuve de baccaulauréat) est
+3697,Generale,PRÉ REQUIS ACSE,comprise entre 10 et 20
+3697,STAV,PRÉ REQUIS ACSE,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3697,STAV,PRÉ REQUIS ACSE,"vivant"""
+3697,PA,PRE REQUIS ACSE,"+ 0.5 à tous les dossiers de la série ""Professionnelle Agricole"""
+3698,Generale,PRÉ REQUIS GEMEAU,+ 0.5 si la note de Physique-Chimie (Épreuve de baccaulauréat) est comprise entre 10 et
+3698,Generale,PRÉ REQUIS GEMEAU,20
+3698,STAV,PRÉ REQUIS GEMEAU,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3698,STAV,PRÉ REQUIS GEMEAU,"vivant"""
+3698,P,PRE REQUIS GEMEAU,"+ 3 à tous les dossiers de la série ""Professionnelle"""
+3698,PA,PRE REQUIS GEMEAU,"+ 0.5 à tous les dossiers de la série ""Professionnelle Agricole"""
+3711,STI2D,Notes,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3711,STI2D,Notes,"Développement Durable"""
+3711,ST2S,Notes,"+ 0.8 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3711,STL,Notes,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3711,STMG,Notes,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3711,STMG,Notes,"Gestion"""
+3711,P,notes terminale,"+ 10 à tous les dossiers de la série ""Professionnelle"" - spécialité Optique lunetterie"
+3774,Generale,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3774,STAV,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3774,STHR,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3774,STI2D,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3774,ST2S,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3774,STMG,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3774,P,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3774,PA,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 15 et 20
+3786,Generale,Culture scientifique,+ 2 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3786,Generale,Culture scientifique,entre 10 et 20
+3786,Generale,Culture scientifique,+ 2 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+3786,Generale,Culture scientifique,et 20
+3786,Generale,Culture scientifique,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3786,Generale,Culture scientifique,et 20
+3786,Generale,Culture scientifique,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+3786,Generale,Culture scientifique,et 20
+3786,Generale,Culture scientifique,+ 2 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+3786,Generale,Culture scientifique,comprise entre 10 et 20
+3786,STI2D,Culture scientifique,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3786,STI2D,Culture scientifique,"Développement Durable"""
+3787,Generale,Culture scientifique,+ 2 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3787,Generale,Culture scientifique,entre 10 et 20
+3787,Generale,Culture scientifique,+ 2 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+3787,Generale,Culture scientifique,et 20
+3787,Generale,Culture scientifique,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3787,Generale,Culture scientifique,et 20
+3787,Generale,Culture scientifique,+ 2 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3787,Generale,Culture scientifique,comprise entre 10 et 20
+3787,Generale,Culture scientifique,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+3787,Generale,Culture scientifique,et 20
+3787,Generale,Culture scientifique,+ 2 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+3787,Generale,Culture scientifique,comprise entre 10 et 20
+3788,Generale,Culture scientifique,+ 2 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3788,Generale,Culture scientifique,entre 10 et 20
+3788,Generale,Culture scientifique,+ 2 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+3788,Generale,Culture scientifique,et 20
+3788,Generale,Culture scientifique,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3788,Generale,Culture scientifique,et 20
+3788,Generale,Culture scientifique,+ 2 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3788,Generale,Culture scientifique,comprise entre 10 et 20
+3788,Generale,Culture scientifique,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+3788,Generale,Culture scientifique,et 20
+3788,Generale,Culture scientifique,+ 2 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+3788,Generale,Culture scientifique,comprise entre 10 et 20
+3788,STI2D,Culture scientifique,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3788,STI2D,Culture scientifique,"Développement Durable"""
+3809,Generale,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 10 et 14.999
+3809,Generale,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 15 et 20
+3809,STAV,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 10 et 14.999
+3809,STAV,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 15 et 20
+3809,STI2D,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 10 et 14.999
+3809,STI2D,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 15 et 20
+3809,ST2S,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 10 et 14.999
+3809,ST2S,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 15 et 20
+3809,STL,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 10 et 14.999
+3809,STL,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 15 et 20
+3809,STMG,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 10 et 14.999
+3809,STMG,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 15 et 20
+3809,P,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 10 et 14.999
+3809,P,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 15 et 20
+3809,PA,Note d'Anglais,+ 0.5 si la note d'anglais est comprise entre 10 et 14.999
+3809,PA,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 15 et 20
+3856,Generale,Bac série générale,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3856,Generale,Bac série générale,et 20
+3856,Generale,Bac série générale,"+ 1.5 à tous les dossiers de la série ""Générale"""
+3856,E,Bac Européen,+ 1.3 si la note de Histoire (Épreuve de baccaulauréat) est comprise entre 8 et 20
+3856,E,Bac Européen,"+ 1.5 à tous les dossiers de la série ""Préparation au Bac Européen"""
+3856,STAV,BAC série STAV,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3856,STAV,BAC série STAV,et 20
+3856,STAV,BAC série STAV,"+ 1.2 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3856,STAV,BAC série STAV,"vivant"""
+3856,STI2D,Bac sérue STI2D,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3856,STI2D,Bac sérue STI2D,et 20
+3856,STI2D,Bac sérue STI2D,"+ 1.2 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3856,STI2D,Bac sérue STI2D,"Développement Durable"""
+3856,ST2S,Bac série ST2S,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3856,ST2S,Bac série ST2S,et 20
+3856,ST2S,Bac série ST2S,"+ 1.2 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3856,STL,Bac série STL,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3856,STL,Bac série STL,et 20
+3856,STL,Bac série STL,"+ 1.2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3856,STD2A,évaluation,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3856,STD2A,évaluation,et 20
+3856,STD2A,évaluation,"+ 1.2 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3856,STD2A,évaluation,"Appliqués"""
+3856,STMG,Bac série STMG,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3856,STMG,Bac série STMG,et 20
+3856,STMG,Bac série STMG,"+ 1.2 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3856,STMG,Bac série STMG,"Gestion"""
+3856,P,Bac professionnel,+ 1.3 si la note de Histoire-Géographie-Education Civique (Épreuve de baccaulauréat) est
+3856,P,Bac professionnel,comprise entre 8 et 20
+3856,P,Bac professionnel,"+ 1 à tous les dossiers de la série ""Professionnelle"""
+3856,BMA,Evaluation BMA,"+ 1.3 si la note de Francais, Histoire Géographie (Bulletins de Terminale) est comprise"
+3856,BMA,Evaluation BMA,entre 8 et 20
+3856,BMA,Evaluation BMA,"+ 1 à tous les dossiers de la série ""Brevet des Métiers d'Arts"""
+3868,Generale,Note d'Espagnol,"+ 4 à tous les dossiers de la série ""Générale"""
+3868,S2TMD,Note d'Espagnol,"+ 4 à tous les dossiers de la série ""Sciences et Techniques du Théâtre de la Musique et de"
+3868,S2TMD,Note d'Espagnol,"la Danse"""
+3868,STAV,Note d'Espagnol,"+ 4 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3868,STI2D,Note d'Espagnol,"+ 4 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3868,STI2D,Note d'Espagnol,"Développement Durable"""
+3868,ST2S,Note d'Espagnol,"+ 4 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3868,STD2A,Note d'Espagnol,"+ 4 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3868,STD2A,Note d'Espagnol,"Appliqués"""
+3868,STMG,Note d'Espagnol,"+ 4 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3868,STMG,Note d'Espagnol,"Gestion"""
+3868,P,Note d'Espagnol,"+ 4 à tous les dossiers de la série ""Professionnelle"""
+3868,PA,Note d'Espagnol,"+ 4 à tous les dossiers de la série ""Professionnelle Agricole"""
+3869,Generale,MOYENNE PREM,"+ 5 si la note de DNL Humanités, Littérature et Philosophie (Bulletins de Première) est"
+3869,Generale,MOYENNE PREM,comprise entre 0 et 20
+3869,Generale,MOYENNE PREM,"+ 5 si la note de Humanités, Littérature et Philosophie (Bulletins de Première) est"
+3869,Generale,MOYENNE PREM,comprise entre 0 et 20
+3869,Generale,MOYENNE TERM,"+ 5 si la note de DNL Humanités, Littérature et Philosophie (Bulletins de Terminale) est"
+3869,Generale,MOYENNE TERM,comprise entre 0 et 20
+3869,Generale,MOYENNE TERM,"+ 5 si la note de Humanités, Littérature et Philosophie (Bulletins de Terminale) est"
+3869,Generale,MOYENNE TERM,comprise entre 0 et 20
+3873,Generale,Français bac écrit,+ 10 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 8 et 20
+3873,Generale,Français bac écrit,"+ 10 à tous les dossiers de la série ""Générale"""
+3873,Generale,LV,"+ 10 à tous les dossiers de la série ""Générale"""
+3873,Generale,Math 1ère Oui Si,+ 10 si la note de Mathématiques en Chinois (Section Internationale) (Bulletins de
+3873,Generale,Math 1ère Oui Si,Première) est comprise entre 8 et 20
+3873,Generale,Math 1ère Oui Si,+ 10 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 8
+3873,Generale,Math 1ère Oui Si,et 20
+3873,Generale,Math 1ère Oui Si,+ 10 si la note de Mathématiques Spécifiques (Bulletins de Première) est comprise entre 8
+3873,Generale,Math 1ère Oui Si,et 20
+3873,Generale,Math 1ère Oui Si,"+ 10 à tous les dossiers de la série ""Générale"""
+3873,Generale,Spécialités bac,+ 2 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins de
+3873,Generale,Spécialités bac,Terminale) est comprise entre 0 et 20
+3873,Generale,Spécialités bac,"+ 2 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+3873,Generale,Spécialités bac,Terminale) est comprise entre 0 et 20
+3873,Generale,Spécialités bac,+ 2 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3873,Generale,Spécialités bac,entre 0 et 20
+3873,Generale,Spécialités bac,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 0
+3873,Generale,Spécialités bac,et 20
+3873,Generale,Spécialités bac,+ 2 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+3873,Generale,Spécialités bac,comprise entre 0 et 20
+3873,Generale,Spécialités bac,"+ 10 à tous les dossiers de la série ""Générale"""
+3876,Generale,Comp 1 Scientifiques,+ 0.5 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est
+3876,Generale,Comp 1 Scientifiques,comprise entre 10 et 20
+3876,Generale,Comp 1 Scientifiques,+ 0.5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+3876,Generale,Comp 1 Scientifiques,et 20
+3876,Generale,Comp 1 Scientifiques,"+ 2 à tous les dossiers de la série ""Générale"""
+3876,Generale,Comp 3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3876,Generale,Comp 3 EPS,comprise entre 10 et 20
+3876,S2TMD,Comp 1 scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Techniques du Théâtre de la Musique et de"
+3876,S2TMD,Comp 1 scientifiques,"la Danse"""
+3876,STAV,Comp 1 scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3876,STHR,Comp 3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3876,STHR,Comp 3 EPS,est comprise entre 10 et 20
+3876,STHR,Comp 3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3876,STHR,Comp 3 EPS,comprise entre 10 et 20
+3876,STI2D,Comp 3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3876,STI2D,Comp 3 EPS,est comprise entre 10 et 20
+3876,STI2D,Comp 3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3876,STI2D,Comp 3 EPS,comprise entre 10 et 20
+3876,STI2D,Comp 1 scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3876,STI2D,Comp 1 scientifiques,"Développement Durable"""
+3876,ST2S,Comp 1 scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3876,ST2S,Comp 3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3876,ST2S,Comp 3 EPS,est comprise entre 10 et 20
+3876,ST2S,Comp 3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3876,ST2S,Comp 3 EPS,comprise entre 10 et 20
+3876,STL,Comp 1 scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3876,STL,Comp 3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3876,STL,Comp 3 EPS,est comprise entre 10 et 20
+3876,STL,Comp 3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3876,STL,Comp 3 EPS,comprise entre 10 et 20
+3876,STD2A,Comp 1 scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3876,STD2A,Comp 1 scientifiques,"Appliqués"""
+3876,STMG,Comp 3 EPS,+ 1 si la note de Education Physique et Sportive de complément (Bulletins de Terminale)
+3876,STMG,Comp 3 EPS,est comprise entre 10 et 20
+3876,STMG,Comp 3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3876,STMG,Comp 3 EPS,comprise entre 10 et 20
+3876,PA,Comp 3 EPS,+ 0.5 si la note de Education Physique et Sportive (facultatif) (Bulletins de Terminale) est
+3876,PA,Comp 3 EPS,comprise entre 10 et 20
+3878,Generale,maths,+ 0.5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 13
+3878,Generale,maths,et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de DNL Math Complementaire (Bulletins de Terminale) est comprise entre
+3881,Generale,Note quantitative,14 et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de DNL Mathématiques Spécialité (Bulletins de Terminale) est comprise
+3881,Generale,Note quantitative,entre 14 et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de DNL Math Expertes (Bulletins de Terminale) est comprise entre 14 et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est
+3881,Generale,Note quantitative,comprise entre 14 et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 14
+3881,Generale,Note quantitative,et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 14
+3881,Generale,Note quantitative,et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre
+3881,Generale,Note quantitative,14 et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de Mathématiques Spécifiques (Bulletins de Première) est comprise entre
+3881,Generale,Note quantitative,14 et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Première) est
+3881,Generale,Note quantitative,comprise entre 14 et 20
+3881,Generale,Note quantitative,+ 0.5 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale)
+3881,Generale,Note quantitative,est comprise entre 14 et 20
+3881,STMG,Note quantitative,+ 0.5 si la note de Economie - Droit (Bulletins de Première) est comprise entre 14 et 20
+3881,STMG,Note quantitative,+ 0.5 si la note de Economie - Droit (Bulletins de Terminale) est comprise entre 14 et 20
+3881,STMG,Note quantitative,+ 0.5 si la note de Mathématiques (Bulletins de Première) est comprise entre 14 et 20
+3881,STMG,Note quantitative,+ 0.5 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14 et 20
+3881,STMG,Note quantitative,+ 1 si la note de Msgn/ Gestion et Finance (Bulletins de Terminale) est comprise entre 14
+3881,STMG,Note quantitative,et 20
+3883,Generale,Ens. de spécialités,+ 5 si la note de Histoire/Géographie (Bulletins de Terminale) est comprise entre 10 et 20
+3883,Generale,Ens. de spécialités,"+ 5 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+3883,Generale,Ens. de spécialités,Terminale) est comprise entre 10 et 20
+3883,Generale,Ens. de spécialités,"+ 5 si la note de Humanités, Littérature et Philosophie (Bulletins de Terminale) est"
+3883,Generale,Ens. de spécialités,comprise entre 10 et 20
+3883,Generale,Ens. de spécialités,"+ 5 si la note de Langues, littératures et cultures étrangères et régionales (Bulletins de"
+3883,Generale,Ens. de spécialités,Terminale) est comprise entre 10 et 20
+3883,Generale,Ens. de spécialités,"+ 5 si la note de Langues, littératures et cultures étrangères et régionales (Bulletins de"
+3883,Generale,Ens. de spécialités,Terminale) est comprise entre 10 et 20
+3883,Generale,Ens. de spécialités,"+ 5 si la note de Langues, littératures et cultures étrangères et régionales (Bulletins de"
+3883,Generale,Ens. de spécialités,Terminale) est comprise entre 10 et 20
+3883,Generale,Ens. de spécialités,+ 5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+3883,Generale,Ens. de spécialités,et 20
+3883,Generale,Ens. de spécialités,+ 5 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3883,Generale,Ens. de spécialités,comprise entre 10 et 20
+3883,Generale,Ens. de spécialités,+ 5 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+3883,Generale,Ens. de spécialités,comprise entre 10 et 20
+3883,Generale,Mathématiques,+ 3 si la note de Enseignement scientifique (Bulletins de Terminale) est comprise entre 16
+3883,Generale,Mathématiques,et 20
+3883,Generale,Mathématiques,+ 3 si la note de Enseignement scientifique (Contrôle continu de Première) (Épreuve de
+3883,Generale,Mathématiques,baccaulauréat) est comprise entre 16 et 20
+3883,Generale,Mathématiques,+ 3 si la note de Enseignement scientifique (épreuve ponctuelle de Première) (Épreuve de
+3883,Generale,Mathématiques,baccaulauréat) est comprise entre 16 et 20
+3883,Generale,Mathématiques,+ 3 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+3883,Generale,Mathématiques,entre 16 et 20
+3883,Generale,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 16 et 20
+3883,Generale,Expression,+ 3 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 16 et 20
+3883,Generale,Expression,+ 3 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 16 et 20
+3883,STAV,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 16 et 20
+3883,STHR,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 16 et 20
+3883,STI2D,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 16 et 20
+3883,ST2S,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 16 et 20
+3883,STD2A,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 16 et 20
+3883,STMG,Mathématiques,+ 3 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 16 et 20
+3883,STMG,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 16 et 20
+3883,STMG,Ens. de spécialités,+ 3 si la note de Droit et économie (Épreuve de baccaulauréat) est comprise entre 16 et
+3883,STMG,Ens. de spécialités,20
+3883,STMG,Ens. de spécialités,+ 3 si la note de Economie - Droit (Épreuve de baccaulauréat) est comprise entre 16 et 20
+3883,STMG,Ens. de spécialités,"+ 3 si la note de Management, sciences de gestion et numérique (Épreuve de"
+3883,STMG,Ens. de spécialités,baccaulauréat) est comprise entre 16 et 20
+3883,STMG,Ens. de spécialités,+ 3 si la note de Sciences de gestion et numérique (Épreuve de baccaulauréat) est
+3883,STMG,Ens. de spécialités,comprise entre 16 et 20
+3883,STMG,Ens. de spécialités,"+ 10 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3883,STMG,Ens. de spécialités,"Gestion"""
+3883,STMG,Expression,+ 3 si la note de Ecrit de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+3883,STMG,Expression,comprise entre 16 et 20
+3883,STMG,Expression,+ 3 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 16 et 20
+3883,STMG,Expression,+ 3 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 16 et 20
+3883,STMG,Expression,+ 3 si la note de Oral de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+3883,STMG,Expression,comprise entre 16 et 20
+3887,Generale,TERM coef par Matières,+ 1.1 si la note de Arts du Cirque Spécialité (Bulletins de Terminale) est comprise entre 0
+3887,Generale,TERM coef par Matières,et 20
+3887,Generale,TERM coef par Matières,+ 1.1 si la note de Arts plastiques (Bulletins de Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.3 si la note de Arts Plastiques Spécialité (Bulletins de Terminale) est comprise entre 0
+3887,Generale,TERM coef par Matières,et 20
+3887,Generale,TERM coef par Matières,+ 1.1 si la note de Cinéma-Audiovisuel (Bulletins de Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.3 si la note de Cinéma-Audiovisuel Spécialité (Bulletins de Terminale) est comprise
+3887,Generale,TERM coef par Matières,entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.1 si la note de Danse (Bulletins de Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.3 si la note de Danse Spécialité (Bulletins de Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.5 si la note de Histoire des arts (Bulletins de Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.7 si la note de Histoire des Arts Spécialité (Bulletins de Terminale) est comprise entre
+3887,Generale,TERM coef par Matières,0 et 20
+3887,Generale,TERM coef par Matières,"+ 1.5 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+3887,Generale,TERM coef par Matières,Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,"+ 1.5 si la note de Humanités, Littérature et Philosophie (Bulletins de Terminale) est"
+3887,Generale,TERM coef par Matières,comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.5 si la note de Langues et cultures de l'antiquité : Grec (Bulletins de Terminale) est
+3887,Generale,TERM coef par Matières,comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.5 si la note de Langues et cultures de l'antiquité : Latin (Bulletins de Terminale) est
+3887,Generale,TERM coef par Matières,comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.7 si la note de Littérature et langues et cultures de l'Antiquité: Grec (Bulletins de
+3887,Generale,TERM coef par Matières,Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.7 si la note de Littérature et langues et cultures de l’Antiquité: Latin (Bulletins de
+3887,Generale,TERM coef par Matières,Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.1 si la note de Musique (Bulletins de Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.3 si la note de Musique Spécialité (Bulletins de Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.1 si la note de Théâtre (Bulletins de Terminale) est comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,+ 1.3 si la note de Théâtre-Expression dramatique Spécialité (Bulletins de Terminale) est
+3887,Generale,TERM coef par Matières,comprise entre 0 et 20
+3887,Generale,TERM coef par Matières,"+ 5.5 à tous les dossiers de la série ""Générale"""
+3887,STAV,TERM autres matières,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3887,STAV,TERM autres matières,"vivant"""
+3887,STAV,TERM Matières choisies,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3887,STAV,TERM Matières choisies,"vivant"""
+3887,STAV,TERM Histoire,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3887,STAV,TERM Histoire,"vivant"""
+3887,STI2D,TERM Histoire,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3887,STI2D,TERM Histoire,"Développement Durable"""
+3887,STI2D,TERM autres matières,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3887,STI2D,TERM autres matières,"Développement Durable"""
+3887,STI2D,TERM Matières choisies,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3887,STI2D,TERM Matières choisies,"Développement Durable"""
+3887,ST2S,TERM Matières choisies,"+ 2.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3887,ST2S,TERM Histoire,"+ 2.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3887,ST2S,TERM autres matières,"+ 2.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3887,STL,TERM autres matières,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3887,STL,TERM Matières choisies,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3887,STL,TERM Histoire,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3887,STD2A,TERM Histoire,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3887,STD2A,TERM Histoire,"Appliqués"""
+3887,STD2A,TERM Matières choisies,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3887,STD2A,TERM Matières choisies,"Appliqués"""
+3887,STD2A,TERM autres matières,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3887,STD2A,TERM autres matières,"Appliqués"""
+3887,STMG,TERM Matières choisies,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3887,STMG,TERM Matières choisies,"Gestion"""
+3887,STMG,TERM autres matières,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3887,STMG,TERM autres matières,"Gestion"""
+3887,STMG,TERM Histoire,"+ 2.5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3887,STMG,TERM Histoire,"Gestion"""
+3887,P,TERM autres matières,"+ 1 à tous les dossiers de la série ""Professionnelle"""
+3887,P,TERM Histoire,"+ 1 à tous les dossiers de la série ""Professionnelle"""
+3887,P,TERM Matières choisies,"+ 1 à tous les dossiers de la série ""Professionnelle"""
+3887,PA,TERM autres matières,"+ 1 à tous les dossiers de la série ""Professionnelle Agricole"""
+3887,PA,TERM Histoire,"+ 1 à tous les dossiers de la série ""Professionnelle Agricole"""
+3887,PA,TERM Matières choisies,"+ 1 à tous les dossiers de la série ""Professionnelle Agricole"""
+3887,BMA,TERM Matières choisies,"+ 3 à tous les dossiers de la série ""Brevet des Métiers d'Arts"""
+3887,BMA,TERM autres matières,"+ 3 à tous les dossiers de la série ""Brevet des Métiers d'Arts"""
+3887,BMA,TERM Histoire,"+ 3 à tous les dossiers de la série ""Brevet des Métiers d'Arts"""
+3888,Generale,Bac Série Générale,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3888,Generale,Bac Série Générale,et 20
+3888,Generale,Bac Série Générale,"+ 1.5 à tous les dossiers de la série ""Générale"""
+3888,STAV,Bac STAV,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3888,STAV,Bac STAV,et 20
+3888,STAV,Bac STAV,"+ 1.2 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3888,STAV,Bac STAV,"vivant"""
+3888,STI2D,Bac STI2D,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3888,STI2D,Bac STI2D,et 20
+3888,STI2D,Bac STI2D,"+ 1.2 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3888,STI2D,Bac STI2D,"Développement Durable"""
+3888,ST2S,Bac ST2S,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3888,ST2S,Bac ST2S,et 20
+3888,ST2S,Bac ST2S,"+ 1.2 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3888,STL,Bac STL,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3888,STL,Bac STL,et 20
+3888,STL,Bac STL,"+ 1.2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3888,STMG,Bac STMG,+ 1.3 si la note de Histoire-Géographie (Épreuve de baccaulauréat) est comprise entre 8
+3888,STMG,Bac STMG,et 20
+3888,STMG,Bac STMG,"+ 1.2 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+3888,STMG,Bac STMG,"Gestion"""
+3888,P,Bac professionnel,+ 1.3 si la note de Histoire-Géographie-Education Civique (Épreuve de baccaulauréat) est
+3888,P,Bac professionnel,comprise entre 8 et 20
+3888,P,Bac professionnel,"+ 1 à tous les dossiers de la série ""Professionnelle"""
+3888,BMA,Resultats en BMA,+ 1.3 si la note de Français (Épreuve de baccaulauréat) est comprise entre 8 et 20
+3888,BMA,Resultats en BMA,"+ 1 à tous les dossiers de la série ""Brevet des Métiers d'Arts"""
+3926,Generale,sciences,+ 10 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 7 et 20
+3926,Generale,sciences,+ 5 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 10 et 20
+3926,Generale,sciences,+ 10 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 13
+3926,Generale,sciences,et 20
+3926,Generale,sciences,+ 10 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 13
+3926,Generale,sciences,et 20
+3926,Generale,sciences,+ 10 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre
+3926,Generale,sciences,13 et 20
+3941,STAV,Note d'Anglais,"+ 0.01 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+3941,STAV,Note d'Anglais,"vivant"""
+3941,STD2A,Note d'Anglais,"+ 0.01 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+3941,STD2A,Note d'Anglais,"Appliqués"""
+3958,Generale,Bulletins de terminale,"+ 2.5 à tous les dossiers de la série ""Générale"""
+3958,Generale,Notes de bac,"+ 2.5 à tous les dossiers de la série ""Générale"""
+3958,Generale,Bulletins de première,"+ 2.5 à tous les dossiers de la série ""Générale"""
+3981,STAV,Résultats académiques,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3981,STHR,Résultats académiques,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'Hôtellerie et de la"
+3981,STHR,Résultats académiques,"Restauration"""
+3981,STI2D,Résultats académiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3981,STI2D,Résultats académiques,"Développement Durable"""
+3981,ST2S,Résultats académiques,"+ 0.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3981,STL,Résultats académiques,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3981,PA,Résultats académiques,"+ 3 à tous les dossiers de la série ""Professionnelle Agricole"""
+3982,STAV,Résultats en Sciences,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3982,ST2S,Résultats en Sciences,"+ 1 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+3982,STL,Résultats en Sciences,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+3983,STAV,Résultats académiques,"+ 5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+3983,STI2D,Résultats académiques,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+3983,STI2D,Résultats académiques,"Développement Durable"""
+3983,PA,Résultats académiques,"+ 3 à tous les dossiers de la série ""Professionnelle Agricole"""
+3985,Generale,Premiere-Science,+ 1 si la note de DNL Mathématiques Spécialité (Bulletins de Première) est comprise entre
+3985,Generale,Premiere-Science,0 et 20
+3985,Generale,Premiere-Science,+ 0.5 si la note de DNL Numérique et Sciences Informatiques (Bulletins de Première) est
+3985,Generale,Premiere-Science,comprise entre 0 et 20
+3985,Generale,Premiere-Science,+ 0.5 si la note de DNL Physique-Chimie Spécialité (Bulletins de Première) est comprise
+3985,Generale,Premiere-Science,entre 0 et 20
+3985,Generale,Premiere-Science,+ 1 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 0 et
+3985,Generale,Premiere-Science,20
+3985,Generale,Premiere-Science,+ 0.5 si la note de Numérique et Sciences Informatiques (Bulletins de Première) est
+3985,Generale,Premiere-Science,comprise entre 0 et 20
+3985,Generale,Premiere-Science,+ 0.5 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre 0
+3985,Generale,Premiere-Science,et 20
+3985,Generale,Terminale-Science,+ 1 si la note de DNL Mathématiques Spécialité (Bulletins de Terminale) est comprise
+3985,Generale,Terminale-Science,entre 0 et 20
+3985,Generale,Terminale-Science,+ 0.5 si la note de DNL Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3985,Generale,Terminale-Science,comprise entre 0 et 20
+3985,Generale,Terminale-Science,+ 0.5 si la note de DNL Physique-Chimie Spécialité (Bulletins de Terminale) est comprise
+3985,Generale,Terminale-Science,entre 0 et 20
+3985,Generale,Terminale-Science,+ 0.5 si la note de DNL Sciences de l'ingénieur et sciences physiques (Bulletins de
+3985,Generale,Terminale-Science,Terminale) est comprise entre 0 et 20
+3985,Generale,Terminale-Science,+ 0.5 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est
+3985,Generale,Terminale-Science,comprise entre 0 et 20
+3985,Generale,Terminale-Science,+ 0.5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 0
+3985,Generale,Terminale-Science,et 20
+3985,Generale,Terminale-Science,+ 1 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 0
+3985,Generale,Terminale-Science,et 20
+3985,Generale,Terminale-Science,+ 0.5 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+3985,Generale,Terminale-Science,comprise entre 0 et 20
+3985,Generale,Terminale-Science,+ 0.5 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre
+3985,Generale,Terminale-Science,0 et 20
+3985,Generale,Terminale-Science,+ 0.5 si la note de Sciences de l'ingénieur (Bulletins de Terminale) est comprise entre 0 et
+3985,Generale,Terminale-Science,20
+3992,STI2D,bulletins,+ 1 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 15 et 20
+3992,STI2D,bulletins,+ 0.5 si la note de Physique/Chimie (Bulletins de Première) est comprise entre 12 et 20
+3992,STL,bulletins,+ 1 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 15 et 20
+3992,STL,bulletins,+ 0.5 si la note de Sciences physiques et chimiques en laboratoire (Bulletins de Terminale)
+3992,STL,bulletins,est comprise entre 12 et 20
+3992,P,notes terminale,+ 3 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 15 et 20
+4017,Generale,Notes de bulletins,"+ 3 à tous les dossiers de la série ""Générale"""
+4017,Generale,Epreuves anticipées,"+ 3 à tous les dossiers de la série ""Générale"""
+4018,STAV,Résultats académiques,+ 2 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14 et 20
+4018,STAV,Résultats académiques,+ 2 si la note de Philosophie (Bulletins de Terminale) est comprise entre 14 et 20
+4018,STHR,Résultats académiques,+ 2 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14 et 20
+4018,STHR,Résultats académiques,+ 2 si la note de Philosophie (Bulletins de Terminale) est comprise entre 14 et 20
+4018,STI2D,Résultats académiques,+ 2 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14 et 20
+4018,STI2D,Résultats académiques,+ 2 si la note de Philosophie (Bulletins de Terminale) est comprise entre 14 et 20
+4018,ST2S,Résultats académiques,+ 2 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14 et 20
+4018,ST2S,Résultats académiques,+ 2 si la note de Philosophie (Bulletins de Terminale) est comprise entre 14 et 20
+4018,STL,Résultats académiques,+ 2 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14 et 20
+4018,STL,Résultats académiques,+ 2 si la note de Philosophie (Bulletins de Terminale) est comprise entre 14 et 20
+4018,STMG,Résultats académiques,+ 2 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14 et 20
+4018,STMG,Résultats académiques,+ 2 si la note de Philosophie (Bulletins de Terminale) est comprise entre 14 et 20
+4074,P,Terminale,+ 2 si la note de Economie - Droit (Bulletins de Terminale) est comprise entre 15 et 20
+4074,P,Terminale,+ 2 si la note de Français (Bulletins de Terminale) est comprise entre 15 et 20
+4074,P,Terminale,+ 1.5 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 15 et 20
+4076,Generale,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4076,STAV,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4076,STHR,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4076,STI2D,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4076,ST2S,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4076,STL,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4076,STD2A,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4076,STMG,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4076,P,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4076,PA,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 16 et 20
+4077,Generale,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4077,Generale,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,STAV,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4077,STAV,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,STHR,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,STHR,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4077,STI2D,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,STI2D,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4077,ST2S,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4077,ST2S,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,STL,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,STL,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4077,STD2A,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,STD2A,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4077,STMG,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,STMG,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4077,P,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,P,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4077,PA,Note d'Anglais,+ 3 si la note d'anglais est comprise entre 15 et 20
+4077,PA,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 17 et 20
+4078,Generale,Moyenne Premiere,+ 2 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 2 et
+4078,Generale,Moyenne Premiere,20
+4078,Generale,Moyenne Premiere,+ 2 si la note de Numérique et Sciences Informatiques (Bulletins de Première) est
+4078,Generale,Moyenne Premiere,comprise entre 2 et 20
+4078,Generale,Moyenne Premiere,+ 2 si la note de Sciences de l'ingénieur (Bulletins de Première) est comprise entre 2 et 20
+4078,Generale,Moyenne Premiere,+ 1 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Première) est
+4078,Generale,Moyenne Premiere,comprise entre 2 et 20
+4078,Generale,Moyenne Terminale,+ 2 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+4078,Generale,Moyenne Terminale,entre 2 et 20
+4078,Generale,Moyenne Terminale,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 2
+4078,Generale,Moyenne Terminale,et 20
+4078,Generale,Moyenne Terminale,+ 3 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+4078,Generale,Moyenne Terminale,comprise entre 2 et 20
+4078,Generale,Moyenne Terminale,+ 2 si la note de Sciences de l'ingénieur et sciences physiques (Bulletins de Terminale) est
+4078,Generale,Moyenne Terminale,comprise entre 2 et 20
+4078,Generale,Moyenne Terminale,+ 1 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+4078,Generale,Moyenne Terminale,comprise entre 2 et 20
+4078,STI2D,Moyenne Terminale,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4078,STI2D,Moyenne Terminale,"Développement Durable"" - spécialité Système informatique et numérique"
+4078,STMG,Moyenne Terminale,"+ 2 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+4078,STMG,Moyenne Terminale,"Gestion"" - spécialité Systèmes d'information et de gestion"
+4078,P,Moyenne Premiere,"+ 4 à tous les dossiers de la série ""Professionnelle"" - spécialité Cybersécurité,"
+4078,P,Moyenne Premiere,"informatique et réseaux, électronique"
+4078,P,Moyenne Terminale,"+ 4 à tous les dossiers de la série ""Professionnelle"" - spécialité Cybersécurité,"
+4078,P,Moyenne Terminale,"informatique et réseaux, électronique"
+4078,P,Moyenne Terminale,"+ 4 à tous les dossiers de la série ""Professionnelle"" - spécialité Systèmes numériques,"
+4078,P,Moyenne Terminale,option c: réseaux informatiques et systèmes communicants
+4078,P,Moyenne Première,"+ 4 à tous les dossiers de la série ""Professionnelle"" - spécialité Systèmes numériques,"
+4078,P,Moyenne Première,option c: réseaux informatiques et systèmes communicants
+4081,Generale,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4081,STAV,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4081,STHR,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4081,STI2D,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4081,ST2S,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4081,STL,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4081,STD2A,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4081,STMG,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4081,P,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4081,PA,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 20
+4110,Generale,Bloc scientifique,+ 2 si la note de Physique-Chimie (Épreuve de baccaulauréat) est comprise entre 10 et 20
+4110,Generale,Bloc scientifique,+ 2 si la note de Sciences de la Vie et de la Terre (Épreuve de baccaulauréat) est comprise
+4110,Generale,Bloc scientifique,entre 10 et 20
+4110,ST2S,Bloc scientifique,"+ 3 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+4110,STL,Bloc scientifique,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+4110,P,Bloc scientifique,+ 1 si la note de Prévention santé environnement (Épreuve de baccaulauréat) est
+4110,P,Bloc scientifique,comprise entre 12 et 20
+4110,P,Bloc scientifique,+ 1 si la note de Sciences physiques et chimiques (Épreuve de baccaulauréat) est
+4110,P,Bloc scientifique,comprise entre 12 et 20
+4110,PA,Bloc scientifique,+ 1 si la note de Physique/Chimie (Bulletins de Terminale) est comprise entre 10 et 20
+4117,Generale,Note d'Espagnol,+ 1 si la note d'espagnol est comprise entre 14 et 15.999
+4117,Generale,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 16 et 20
+4117,Generale,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 15.999
+4117,Generale,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 16 et 20
+4117,STAV,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 15.999
+4117,STAV,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 16 et 20
+4117,STAV,Note d'Espagnol,+ 1 si la note d'espagnol est comprise entre 14 et 15.999
+4117,STAV,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 16 et 20
+4117,STI2D,Note d'Espagnol,+ 1 si la note d'espagnol est comprise entre 14 et 15.999
+4117,STI2D,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 16 et 20
+4117,STI2D,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 15.999
+4117,STI2D,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 16 et 20
+4117,ST2S,Note d'Espagnol,+ 1 si la note d'espagnol est comprise entre 14 et 15.999
+4117,ST2S,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 16 et 20
+4117,ST2S,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 15.999
+4117,ST2S,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 16 et 20
+4117,STL,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 15.999
+4117,STL,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 16 et 20
+4117,STL,Note d'Espagnol,+ 1 si la note d'espagnol est comprise entre 14 et 15.999
+4117,STL,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 16 et 20
+4117,STD2A,Note d'Espagnol,+ 1 si la note d'espagnol est comprise entre 14 et 15.999
+4117,STD2A,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 16 et 20
+4117,STD2A,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 15.999
+4117,STD2A,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 16 et 20
+4117,STMG,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 15.999
+4117,STMG,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 16 et 20
+4117,STMG,Note d'Espagnol,+ 1 si la note d'espagnol est comprise entre 14 et 15.999
+4117,STMG,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 16 et 20
+4117,P,Note d'Espagnol,+ 1 si la note d'espagnol est comprise entre 14 et 15.999
+4117,P,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 16 et 20
+4117,P,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 15.999
+4117,P,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 16 et 20
+4117,PA,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 14 et 15.999
+4117,PA,Note d'Anglais,+ 2 si la note d'anglais est comprise entre 16 et 20
+4117,PA,Note d'Espagnol,+ 1 si la note d'espagnol est comprise entre 14 et 15.999
+4117,PA,Note d'Espagnol,+ 2 si la note d'espagnol est comprise entre 16 et 20
+4129,Generale,moyenne sélective,"+ 2 à tous les dossiers de la série ""Générale"""
+4129,STD2A,moyenne sélective,"+ 2 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+4129,STD2A,moyenne sélective,"Appliqués"""
+4135,Generale,notes des bulletins,+ 0.5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 10 et 10.5
+4135,Generale,notes des bulletins,+ 1 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 10.501 et
+4135,Generale,notes des bulletins,11.999
+4135,Generale,notes des bulletins,+ 1.5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12 et 12.5
+4135,Generale,notes des bulletins,+ 2 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12.501 et
+4135,Generale,notes des bulletins,12.999
+4135,Generale,notes des bulletins,+ 2.5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 13 et 13.5
+4135,Generale,notes des bulletins,+ 3 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 13.501 et
+4135,Generale,notes des bulletins,15.5
+4135,Generale,notes des bulletins,+ 3.5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 15.501 et
+4135,Generale,notes des bulletins,20
+4135,Generale,notes des bulletins,+ 0.5 si la note de Histoire/Géographie (Bulletins de Terminale) est comprise entre 10 et
+4135,Generale,notes des bulletins,10.5
+4135,Generale,notes des bulletins,+ 1 si la note de Histoire/Géographie (Bulletins de Terminale) est comprise entre 10.501 et
+4135,Generale,notes des bulletins,11.999
+4135,Generale,notes des bulletins,+ 2 si la note de Histoire/Géographie (Bulletins de Terminale) est comprise entre 12 et
+4135,Generale,notes des bulletins,13.999
+4135,Generale,notes des bulletins,+ 5 si la note de Histoire/Géographie (Bulletins de Terminale) est comprise entre 14 et 20
+4135,Generale,notes des bulletins,+ 2.5 si la note de Langue vivante A (Bulletins de Première) est comprise entre 14 et 16
+4135,Generale,notes des bulletins,+ 4.5 si la note de Langue vivante A (Bulletins de Première) est comprise entre 16.001 et
+4135,Generale,notes des bulletins,20
+4135,Generale,notes des bulletins,+ 4.5 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 14 et 20
+4135,Generale,notes des bulletins,+ 2.5 si la note de Langue vivante B (Bulletins de Première) est comprise entre 12 et 14
+4135,Generale,notes des bulletins,+ 4.5 si la note de Langue vivante B (Bulletins de Première) est comprise entre 14.001 et 16
+4135,Generale,notes des bulletins,+ 5 si la note de Langue vivante B (Bulletins de Première) est comprise entre 16.001 et 20
+4135,Generale,notes des bulletins,+ 3.5 si la note de Langue vivante B (Bulletins de Terminale) est comprise entre 14 et 20
+4135,Generale,notes des bulletins,+ 1 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+4135,Generale,notes des bulletins,et 11.999
+4135,Generale,notes des bulletins,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 12
+4135,Generale,notes des bulletins,et 13.999
+4135,Generale,notes des bulletins,+ 5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 14
+4135,Generale,notes des bulletins,et 20
+4135,Generale,notes des bulletins,+ 1 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+4135,Generale,notes des bulletins,comprise entre 10 et 11.999
+4135,Generale,notes des bulletins,+ 2 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+4135,Generale,notes des bulletins,comprise entre 12 et 13.999
+4135,Generale,notes des bulletins,+ 5 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) est
+4135,Generale,notes des bulletins,comprise entre 14 et 20
+4135,Generale,épreuves du bac,+ 1 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 10 et 12
+4135,Generale,épreuves du bac,+ 2 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12.001 et 14
+4135,Generale,épreuves du bac,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 14.001 et 20
+4135,Generale,épreuves du bac,+ 1 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 10 et 15
+4135,Generale,épreuves du bac,+ 2 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 15.001 et 20
+4135,STMG,épreuves du bac,+ 1 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 10 et 12
+4135,STMG,épreuves du bac,+ 2 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12.001 et 14
+4135,STMG,épreuves du bac,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 14.001 et 20
+4135,STMG,notes des bulletins,+ 2 si la note de Français (Bulletins de Première) est comprise entre 12 et 15
+4135,STMG,notes des bulletins,+ 4 si la note de Français (Bulletins de Première) est comprise entre 15.001 et 20
+4135,STMG,notes des bulletins,+ 2 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 14 et 15.999
+4135,STMG,notes des bulletins,+ 5 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 16 et 20
+4135,STMG,notes des bulletins,+ 5 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14 et 20
+4140,Generale,Culture générale,"+ 5 à tous les dossiers de la série ""Générale"""
+4140,Generale,Matières scientifiques,"+ 5 à tous les dossiers de la série ""Générale"""
+4140,Generale,Français,"+ 5 à tous les dossiers de la série ""Générale"""
+4147,E,Notes des bulletins,"+ 1 à tous les dossiers de la série ""Préparation au Bac Européen"""
+4167,Generale,HG,"+ 2 à tous les dossiers de la série ""Générale"""
+4167,Generale,Moyenne,"+ 2 à tous les dossiers de la série ""Générale"""
+4167,Generale,FR,"+ 2 à tous les dossiers de la série ""Générale"""
+4167,STAV,Moyenne,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+4167,STAV,Moyenne,"vivant"""
+4167,STAV,HG,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+4167,STAV,HG,"vivant"""
+4167,STAV,FR,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+4167,STAV,FR,"vivant"""
+4167,STI2D,HG,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4167,STI2D,HG,"Développement Durable"""
+4167,STI2D,Moyenne,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4167,STI2D,Moyenne,"Développement Durable"""
+4167,STI2D,FR,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4167,STI2D,FR,"Développement Durable"""
+4167,ST2S,FR,"+ 1.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+4167,ST2S,HG,"+ 1.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+4167,ST2S,Moyenne,"+ 1.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+4167,STL,Moyenne,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+4167,STL,FR,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+4167,STL,HG,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+4167,STD2A,HG,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+4167,STD2A,HG,"Appliqués"""
+4167,STD2A,FR,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+4167,STD2A,FR,"Appliqués"""
+4167,STD2A,Moyenne,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+4167,STD2A,Moyenne,"Appliqués"""
+4167,STMG,HG,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+4167,STMG,HG,"Gestion"""
+4167,STMG,Moyenne,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+4167,STMG,Moyenne,"Gestion"""
+4167,STMG,FR,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+4167,STMG,FR,"Gestion"""
+4171,ES-LFA,Notes P-T-Bac,"+ 1.5 à tous les dossiers de la série ""Economique et sociale Franco-Allemande"""
+4171,Generale,Notes P-T-Bac,"+ 1.5 à tous les dossiers de la série ""Générale"""
+4171,L-LFA,Notes P-T-Bac,"+ 1.5 à tous les dossiers de la série ""Littéraire Franco-Allemande"""
+4171,E,Notes P-T-Bac,"+ 1.5 à tous les dossiers de la série ""Préparation au Bac Européen"""
+4182,Generale,Comp 1 Scientifiques,"+ 2 à tous les dossiers de la série ""Générale"""
+4182,E,Comp 1 scientifiques,"+ 2 à tous les dossiers de la série ""Préparation au Bac Européen"""
+4182,S2TMD,Comp 1 Scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Techniques du Théâtre de la Musique et de"
+4182,S2TMD,Comp 1 Scientifiques,"la Danse"""
+4182,STAV,Comp 1 Scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+4182,STHR,Comp 1 Scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'Hôtellerie et de la"
+4182,STHR,Comp 1 Scientifiques,"Restauration"""
+4182,STI2D,Comp 1 Scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4182,STI2D,Comp 1 Scientifiques,"Développement Durable"""
+4182,ST2S,Comp 1 Scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+4182,STL,Comp 1 Scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+4182,STD2A,Comp 1 Scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Design et des Arts"
+4182,STD2A,Comp 1 Scientifiques,"Appliqués"""
+4182,STMG,Comp 1 Scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+4182,STMG,Comp 1 Scientifiques,"Gestion"""
+4183,Generale,notes des bulletins,+ 5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 12
+4183,Generale,notes des bulletins,et 20
+4183,Generale,notes des bulletins,+ 5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 12
+4183,Generale,notes des bulletins,et 20
+4183,Generale,notes des bulletins,+ 3 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 12
+4183,Generale,notes des bulletins,et 20
+4185,Generale,Résultat scientifique,+ 1 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est comprise
+4185,Generale,Résultat scientifique,entre 0 et 20
+4185,Generale,Résultat scientifique,+ 1 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 0 et
+4185,Generale,Résultat scientifique,20
+4185,Generale,Résultat scientifique,+ 4 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 0
+4185,Generale,Résultat scientifique,et 20
+4185,Generale,Résultat scientifique,+ 4 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 0
+4185,Generale,Résultat scientifique,et 20
+4189,Generale,Bulletins,+ 5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+4189,Generale,Bulletins,et 20
+4189,Generale,Bulletins,+ 5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+4189,Generale,Bulletins,et 20
+4190,Generale,Serie_generale_essai1,"+ 3 à tous les dossiers de la série ""Générale"""
+4191,Generale,notes bulletin,+ 2 si la note de Biologie/Ecologie (Bulletins de Première) est comprise entre 10 et 20
+4191,Generale,notes bulletin,+ 6 si la note de Biologie/Ecologie (Bulletins de Terminale) est comprise entre 8 et 20
+4191,Generale,notes bulletin,+ 4 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 8
+4191,Generale,notes bulletin,et 20
+4191,Generale,notes bulletin,+ 4 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 8
+4191,Generale,notes bulletin,et 20
+4191,Generale,notes bulletin,+ 2 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+4191,Generale,notes bulletin,comprise entre 10 et 20
+4191,Generale,notes bulletin,+ 6 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+4191,Generale,notes bulletin,comprise entre 8 et 20
+4204,STI2D,Bulletins,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4204,STI2D,Bulletins,"Développement Durable"""
+4204,STMG,Bulletins,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+4204,STMG,Bulletins,"Gestion"""
+4204,P,Bulletins,"+ 2 à tous les dossiers de la série ""Professionnelle"""
+4205,Generale,Bulletin,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+4205,Generale,Bulletin,et 20
+4205,Generale,Bulletin,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 10
+4205,Generale,Bulletin,et 20
+4205,Generale,Bulletin,+ 8 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+4205,Generale,Bulletin,comprise entre 10 et 20
+4205,STL,Bulletin,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+4257,Generale,SCOLARITE,+ 1.2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 0
+4257,Generale,SCOLARITE,et 20
+4325,Generale,série générale,+ 2 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+4325,Generale,série générale,comprise entre 0 et 20
+4325,STI2D,EE param,+ 0.5 si la note de Enseignements Technologiques Transversaux (Bulletins de Terminale)
+4325,STI2D,EE param,est comprise entre 11 et 20
+4325,STI2D,EE param,"+ 0.5 si la note de Ingénierie, innovation et développement durable (Bulletins de"
+4325,STI2D,EE param,Terminale) est comprise entre 13 et 20
+4325,STI2D,SIN_param,"+ 1.5 si la note de Ingénierie, innovation et développement durable (Bulletins de"
+4325,STI2D,SIN_param,Terminale) est comprise entre 14 et 20
+4325,STI2D,SIN_param,"+ 1.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4325,STI2D,SIN_param,"Développement Durable"" - spécialité Système informatique et numérique"
+4325,P,BULLETINS SN C,+ 1 si la note de Enseignement technologique et professionnel (Bulletins de Terminale) est
+4325,P,BULLETINS SN C,comprise entre 14 et 20
+4325,P,BULLETINS SN C,"+ 1.5 à tous les dossiers de la série ""Professionnelle"" - spécialité Systèmes numériques,"
+4325,P,BULLETINS SN C,option c: réseaux informatiques et systèmes communicants
+4325,P,BULLETINS SN B,+ 1 si la note de Enseignement technologique et professionnel (Bulletins de Terminale) est
+4325,P,BULLETINS SN B,comprise entre 12 et 20
+4326,Generale,Série Générale,"+ 4 à tous les dossiers de la série ""Générale"""
+4344,Generale,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 11 et 20
+4344,Generale,bulletins,+ 1 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 11
+4344,Generale,bulletins,et 20
+4344,Generale,bulletins,+ 1 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 11
+4344,Generale,bulletins,et 20
+4344,Generale,bulletins,+ 1 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+4344,Generale,bulletins,comprise entre 11 et 20
+4344,Generale,bulletins,"+ 4 à tous les dossiers de la série ""Générale"""
+4344,STAV,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 11 et 20
+4344,STAV,bulletins,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du"
+4344,STAV,bulletins,"vivant"""
+4344,STI2D,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 11 et 20
+4344,STI2D,bulletins,+ 1 si la note de Physique-Chimie et Mathématiques (Bulletins de Terminale) est comprise
+4344,STI2D,bulletins,entre 11 et 20
+4344,STI2D,bulletins,"+ 4 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4344,STI2D,bulletins,"Développement Durable"""
+4344,ST2S,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 11 et 20
+4344,ST2S,bulletins,"+ 4 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+4344,STL,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 11 et 20
+4344,STL,bulletins,+ 1 si la note de Physique-Chimie et Mathématiques (Bulletins de Terminale) est comprise
+4344,STL,bulletins,entre 11 et 20
+4344,STL,bulletins,"+ 4 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+4344,STMG,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 11 et 20
+4344,P,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 11 et 20
+4344,PA,Note d'Anglais,+ 1 si la note d'anglais est comprise entre 11 et 20
+4345,Generale,Notes tronc commun,+ 0.5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 10
+4345,Generale,Notes tronc commun,et 11.999
+4345,Generale,Notes tronc commun,+ 1 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 12 et
+4345,Generale,Notes tronc commun,13.999
+4345,Generale,Notes tronc commun,+ 1.5 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 14
+4345,Generale,Notes tronc commun,et 20
+4345,Generale,Notes tronc commun,+ 1 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 10
+4345,Generale,Notes tronc commun,et 11.999
+4345,Generale,Notes tronc commun,+ 2 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 12
+4345,Generale,Notes tronc commun,et 13.999
+4345,Generale,Notes tronc commun,+ 3 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre 14
+4345,Generale,Notes tronc commun,et 20
+4345,Generale,Notes tronc commun,+ 0.5 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+4345,Generale,Notes tronc commun,comprise entre 10 et 11.999
+4345,Generale,Notes tronc commun,+ 1 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+4345,Generale,Notes tronc commun,comprise entre 12 et 13.999
+4345,Generale,Notes tronc commun,+ 2 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+4345,Generale,Notes tronc commun,comprise entre 14 et 20
+4345,Generale,Notes tronc commun,+ 1 si la note de Philosophie (Épreuve de baccaulauréat) est comprise entre 12 et 13.999
+4345,Generale,Notes tronc commun,+ 1.5 si la note de Philosophie (Épreuve de baccaulauréat) est comprise entre 14 et 20
+4345,Generale,Notes tronc commun,+ 0.5 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre
+4345,Generale,Notes tronc commun,10 et 11.999
+4345,Generale,Notes tronc commun,+ 1 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 12
+4345,Generale,Notes tronc commun,et 13.999
+4345,Generale,Notes tronc commun,+ 1.5 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre
+4345,Generale,Notes tronc commun,14 et 20
+4345,Generale,Notes tronc commun,+ 0.5 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+4345,Generale,Notes tronc commun,comprise entre 10 et 11.999
+4345,Generale,Notes tronc commun,+ 1 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+4345,Generale,Notes tronc commun,comprise entre 12 et 13.999
+4345,Generale,Notes tronc commun,+ 1.5 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+4345,Generale,Notes tronc commun,comprise entre 14 et 20
+4345,Generale,Notes tronc commun,+ 0.5 si la note de Sciences de l'ingénieur (Bulletins de Terminale) est comprise entre 10
+4345,Generale,Notes tronc commun,et 11.999
+4345,Generale,Notes tronc commun,+ 1 si la note de Sciences de l'ingénieur (Bulletins de Terminale) est comprise entre 12 et
+4345,Generale,Notes tronc commun,13.999
+4345,Generale,Notes tronc commun,+ 1.5 si la note de Sciences de l'ingénieur (Bulletins de Terminale) est comprise entre 14 et
+4345,Generale,Notes tronc commun,20
+4345,STI2D,Notes lycée,+ 0.5 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 12 et 14
+4345,STI2D,Notes lycée,+ 1 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14.001 et 20
+4345,STI2D,Notes lycée,+ 1 si la note de Systemes d''information et numerique (Bulletins de Terminale) est
+4345,STI2D,Notes lycée,comprise entre 13 et 14.999
+4345,STI2D,Notes lycée,+ 2 si la note de Systemes d''information et numerique (Bulletins de Terminale) est
+4345,STI2D,Notes lycée,comprise entre 15 et 20
+4345,STI2D,Notes lycée,"+ 3 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4345,STI2D,Notes lycée,"Développement Durable"""
+4345,STMG,Notes lycée,+ 0.5 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 12 et 14
+4345,STMG,Notes lycée,+ 1 si la note de Mathématiques (Bulletins de Terminale) est comprise entre 14.001 et 20
+4347,Generale,pôle scientifique,+ 0.25 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre
+4347,Generale,pôle scientifique,11 et 20
+4347,Generale,pôle scientifique,+ 0.25 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise
+4347,Generale,pôle scientifique,entre 11 et 20
+4347,STI2D,tron commun,"+ 0.5 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4347,STI2D,tron commun,"Développement Durable"""
+4388,Generale,Comp 1 scientifiques,"+ 1 à tous les dossiers de la série ""Générale"""
+4417,Generale,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4417,S2TMD,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4417,STHR,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4417,STI2D,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4417,ST2S,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4417,STL,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4417,STD2A,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4417,STMG,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4417,P,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4417,PA,Note d'Italien,+ 1 si la note d'italien est comprise entre 10.001 et 20
+4439,Generale,Brique 1,+ 0.5 si la note de Biologie/Ecologie (Bulletins de Première) est comprise entre 10 et 20
+4439,Generale,Brique 1,+ 0.5 si la note de Biologie/Ecologie (Bulletins de Terminale) est comprise entre 10 et 20
+4439,Generale,Brique 1,+ 0.5 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est
+4439,Generale,Brique 1,comprise entre 10 et 20
+4439,Generale,Brique 1,+ 0.5 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 10
+4439,Generale,Brique 1,et 20
+4439,Generale,Brique 1,+ 0.5 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre
+4439,Generale,Brique 1,10 et 20
+4439,Generale,Brique 1,+ 0.7 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre
+4439,Generale,Brique 1,10 et 20
+4439,Generale,Brique 1,+ 0.7 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre
+4439,Generale,Brique 1,10 et 20
+4439,Generale,Brique 1,+ 1 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+4439,Generale,Brique 1,comprise entre 10 et 20
+4439,Generale,Brique 1,+ 1 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+4439,Generale,Brique 1,comprise entre 10 et 20
+4439,STAV,Brique 1,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'agronomie et du vivant"""
+4439,ST2S,Brique 1,"+ 2.5 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+4439,STL,Brique 1,"+ 3.5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"" - spécialité"
+4439,STL,Brique 1,Sciences physiques et chimiques en laboratoire
+4439,STL,Brique 1,"+ 5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"" - spécialité"
+4439,STL,Brique 1,Biochimie-biologie-biotechnologie
+4439,STL,Brique 1,"+ 5 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"" - spécialité"
+4439,STL,Brique 1,Biotechnologies
+4440,ST2S,bulletins,"+ 1.6 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+4440,STL,bulletins,"+ 1.6 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+4443,STI2D,Résultats en sciences,+ 5 si la note de Energies et environnement (Bulletins de Terminale) est comprise entre 0
+4443,STI2D,Résultats en sciences,et 20
+4443,STI2D,Résultats en sciences,+ 10 si la note de Systemes d''information et numerique (Bulletins de Terminale) est
+4443,STI2D,Résultats en sciences,comprise entre 0 et 20
+4453,Generale,Evaluation générale,"+ 2.5 à tous les dossiers de la série ""Générale"""
+4453,STI2D,Evaluation ST2D,"+ 1 à tous les dossiers de la série ""Sciences et Technologies de l'Industrie et du"
+4453,STI2D,Evaluation ST2D,"Développement Durable"""
+4489,Generale,bac général,+ 0.5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 12 et 20
+4489,Generale,bac général,+ 0.5 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 12 et 20
+4489,Generale,bac général,+ 0.5 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 12 et 20
+4489,Generale,bac général,+ 0.5 si la note de Langue vivante B (Bulletins de Terminale) est comprise entre 12 et 20
+4489,STMG,STMG,+ 0.5 si la note de Ecrit de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+4489,STMG,STMG,comprise entre 12 et 20
+4489,STMG,STMG,+ 0.5 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 12 et 20
+4489,STMG,STMG,+ 0.5 si la note de Langue vivante B (Bulletins de Terminale) est comprise entre 12 et 20
+4489,STMG,STMG,+ 0.5 si la note de Oral de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+4489,STMG,STMG,comprise entre 12 et 20
+4489,P,Note de bulletins,+ 0.5 si la note de Français (Bulletins de Terminale) est comprise entre 14 et 20
+4489,P,Note de bulletins,+ 0.5 si la note de Langue vivante A (Bulletins de Terminale) est comprise entre 14 et 20
+4489,P,Note de bulletins,+ 0.5 si la note de Langue vivante B (Bulletins de Terminale) est comprise entre 14 et 20
+4490,Generale,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,Generale,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,Generale,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,Generale,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,Generale,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,Generale,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,Generale,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,STAV,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,STAV,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,STAV,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,STAV,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,STAV,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,STAV,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,STAV,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,STHR,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,STHR,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,STHR,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,STHR,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,STHR,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,STHR,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,STHR,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,STI2D,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,STI2D,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,STI2D,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,STI2D,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,STI2D,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,STI2D,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,STI2D,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,ST2S,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,ST2S,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,ST2S,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,ST2S,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,ST2S,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,ST2S,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,ST2S,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,STL,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,STL,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,STL,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,STL,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,STL,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,STL,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,STL,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,STMG,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,STMG,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,STMG,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,STMG,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,STMG,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,STMG,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,STMG,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,STMG,autre spé,+ 3 si la note de Droit et économie (Épreuve de baccaulauréat) est comprise entre 15 et
+4490,STMG,autre spé,20
+4490,STMG,autre spé,"+ 3 si la note de Management, sciences de gestion et numérique (Épreuve de"
+4490,STMG,autre spé,baccaulauréat) est comprise entre 15 et 20
+4490,P,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,P,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,P,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,P,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,P,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,P,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,P,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,P,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,P,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,P,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,P,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,P,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,P,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,P,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,P,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,P,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,P,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,P,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,P,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,P,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,P,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,P,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,P,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4490,P,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,P,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,P,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,P,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,P,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,PA,Note d'Allemand,+ 3 si la note d'allemand est comprise entre 12 et 14.999
+4490,PA,Note d'Allemand,+ 5 si la note d'allemand est comprise entre 15 et 20
+4490,PA,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 12 et 14.999
+4490,PA,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15 et 20
+4490,PA,Note d'Espagnol,+ 3 si la note d'espagnol est comprise entre 14 et 20
+4490,PA,Note d'Italien,+ 3 si la note d'italien est comprise entre 12 et 14.999
+4490,PA,Note d'Italien,+ 5 si la note d'italien est comprise entre 15 et 20
+4509,STMG,Moyennes,+ 3 si la note de Msgn/ Mercatique (Bulletins de Terminale) est comprise entre 12 et 20
+4509,STMG,Moyennes,+ 2 si la note de Msgn/ Ressources humaines et communication (Bulletins de Terminale)
+4509,STMG,Moyennes,est comprise entre 12 et 20
+4509,P,Moyennes,+ 2 si la note de Mercatique et Gestion Appliquée (Bulletins de Terminale) est comprise
+4509,P,Moyennes,entre 13 et 20
+4522,Generale,série générale,+ 1 si la note de Moyenne générale (Épreuve de baccaulauréat) est comprise entre 0 et 20
+4522,STL,STL chimie et bio,+ 2 si la note de Physique-Chimie (Épreuve de baccaulauréat) est comprise entre 0 et 20
+4524,Generale,lyceeBac,+ 0.24 si la note de Mathématiques Complémentaires (Bulletins de Terminale) est
+4524,Generale,lyceeBac,comprise entre 8 et 20
+4524,Generale,lyceeBac,+ 0.71 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 8
+4524,Generale,lyceeBac,et 20
+4524,Generale,lyceeBac,+ 0.95 si la note de Mathématiques Spécialité (Bulletins de Première) est comprise entre 8
+4524,Generale,lyceeBac,et 20
+4524,Generale,lyceeBac,+ 1.43 si la note de Mathématiques Spécialité (Bulletins de Terminale) est comprise entre
+4524,Generale,lyceeBac,8 et 20
+4524,Generale,lyceeBac,+ 0.64 si la note de Numérique et Sciences Informatiques (Bulletins de Première) est
+4524,Generale,lyceeBac,comprise entre 8 et 20
+4524,Generale,lyceeBac,+ 0.95 si la note de Numérique et Sciences Informatiques (Bulletins de Terminale) est
+4524,Generale,lyceeBac,comprise entre 8 et 20
+4524,Generale,lyceeBac,+ 0.32 si la note de Physique-Chimie Spécialité (Bulletins de Première) est comprise entre
+4524,Generale,lyceeBac,8 et 20
+4524,Generale,lyceeBac,+ 0.48 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise
+4524,Generale,lyceeBac,entre 8 et 20
+4524,Generale,lyceeBac,+ 0.16 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Première) est
+4524,Generale,lyceeBac,comprise entre 8 et 20
+4524,Generale,lyceeBac,+ 0.24 si la note de Sciences de la vie et de la Terre Spécialité (Bulletins de Terminale) est
+4524,Generale,lyceeBac,comprise entre 8 et 20
+4524,Generale,lyceeBac,+ 0.32 si la note de Sciences de l'ingénieur (Bulletins de Première) est comprise entre 8 et
+4524,Generale,lyceeBac,20
+4524,Generale,lyceeBac,+ 0.48 si la note de Sciences de l'ingénieur (Bulletins de Terminale) est comprise entre 8
+4524,Generale,lyceeBac,et 20
+4524,Generale,lyceeBac,+ 0.16 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Première)
+4524,Generale,lyceeBac,est comprise entre 8 et 20
+4524,Generale,lyceeBac,+ 0.24 si la note de Sciences Economiques et Sociales Spécialité (Bulletins de Terminale)
+4524,Generale,lyceeBac,est comprise entre 8 et 20
+4525,Generale,Moyennes bac,+ 2 si la note de Mathématiques (Épreuve de baccaulauréat) est comprise entre 8 et 20
+4525,Generale,Moyennes bac,+ 1 si la note de Numérique et sciences informatiques (Épreuve de baccaulauréat) est
+4525,Generale,Moyennes bac,comprise entre 9 et 20
+4525,Generale,Moyennes bac,+ 2 si la note de Physique-Chimie (Épreuve de baccaulauréat) est comprise entre 8 et 20
+4525,Generale,Moy Term,+ 4 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 6 et
+4525,Generale,Moy Term,20
+4525,Generale,Moy Term,+ 2 si la note de Physique-Chimie Spécialité (Bulletins de Terminale) est comprise entre 9
+4525,Generale,Moy Term,et 20
+4529,Generale,Note Quanti,+ 0.5 si la note de Droits et Grands Enjeux du monde Contemporain facultatif (Bulletins
+4529,Generale,Note Quanti,de Terminale) est comprise entre 14 et 20
+4529,Generale,Note Quanti,+ 1 si la note de Mathématiques Expertes (Bulletins de Terminale) est comprise entre 12 et
+4529,Generale,Note Quanti,20
+4529,STMG,NoteQuanti-STMG,+ 2 si la note de Msgn/ Gestion et Finance (Bulletins de Terminale) est comprise entre 12
+4529,STMG,NoteQuanti-STMG,et 20
+4529,STMG,NoteQuanti-STMG,+ 2 si la note de Msgn/ Ressources humaines et communication (Bulletins de Terminale)
+4529,STMG,NoteQuanti-STMG,est comprise entre 13 et 20
+4541,ES-LFA,Notes,+ 5 si la note de Ecrit de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+4541,ES-LFA,Notes,comprise entre 15 et 20
+4541,ES-LFA,Notes,+ 3 si la note de Oral de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+4541,ES-LFA,Notes,comprise entre 15 et 20
+4541,ES-LFA,Notes,"+ 5 à tous les dossiers de la série ""Economique et sociale Franco-Allemande"""
+4541,Generale,Notes,+ 5 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 14 et 20
+4541,Generale,Notes,+ 3 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 16 et 20
+4541,Generale,Notes,+ 2 si la note de Histoire/Géographie (Bulletins de Première) est comprise entre 15 et 20
+4541,Generale,Notes,+ 2 si la note de Histoire/Géographie (Bulletins de Terminale) est comprise entre 15 et 20
+4541,Generale,Notes,"+ 3 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+4541,Generale,Notes,Première) est comprise entre 15 et 20
+4541,Generale,Notes,"+ 3 si la note de Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de"
+4541,Generale,Notes,Terminale) est comprise entre 15 et 20
+4541,Generale,Notes,+ 3 si la note de Philosophie (Bulletins de Terminale) est comprise entre 15 et 20
+4541,Generale,Notes,"+ 5 à tous les dossiers de la série ""Générale"""
+4541,E,Notes,+ 5 si la note de Géographie (Bulletins de Terminale) est comprise entre 15 et 20
+4541,E,Notes,+ 5 si la note de Histoire (Bulletins de Terminale) est comprise entre 15 et 20
+4541,E,Notes,+ 5 si la note de Philosophie (Bulletins de Terminale) est comprise entre 15 et 20
+4541,E,Notes,"+ 5 à tous les dossiers de la série ""Préparation au Bac Européen"""
+4541,STMG,Notes,+ 2 si la note de Ecrit de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+4541,STMG,Notes,comprise entre 16 et 20
+4541,STMG,Notes,+ 2 si la note de Français écrit (Épreuve de baccaulauréat) est comprise entre 16 et 20
+4541,STMG,Notes,+ 1 si la note de Français oral (Épreuve de baccaulauréat) est comprise entre 16 et 20
+4541,STMG,Notes,+ 1 si la note de Oral de Français (épreuve anticipée) (Épreuve de baccaulauréat) est
+4541,STMG,Notes,comprise entre 16 et 20
+4541,STMG,Notes,"+ 2 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
+4541,STMG,Notes,"Gestion"""
+4549,Generale,SG principale,"+ 3 à tous les dossiers de la série ""Générale"""
+4555,Generale,bac,"+ 5 à tous les dossiers de la série ""Générale"""
+4555,P,bull,+ 3 si la note de Economie - Droit (Épreuve de baccaulauréat) est comprise entre 16 et 20
+4555,P,bull,+ 3 si la note de Mathématiques (Épreuve de baccaulauréat) est comprise entre 14 et 20
+4560,Generale,Première et Terminale,"+ 2 à tous les dossiers de la série ""Générale"""
+4560,ST2S,ST2S,"+ 2 à tous les dossiers de la série ""Sciences et technologies de la santé et du social"""
+4560,STL,STL,"+ 2 à tous les dossiers de la série ""Sciences et Technologies de Laboratoire"""
+4563,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4566,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4567,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4570,Generale,Langues,"+ 10 à tous les dossiers de la série ""Générale"""
+4572,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4573,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4574,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4575,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4576,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4577,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4578,Generale,Notes première terminale,"+ 10 à tous les dossiers de la série ""Générale"""
+4578,E,LANGUES,"+ 10 à tous les dossiers de la série ""Préparation au Bac Européen"""
+4579,Generale,Bulletins,"+ 10 à tous les dossiers de la série ""Générale"""
