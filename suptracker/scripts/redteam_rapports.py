@@ -573,6 +573,16 @@ def _r8(c: Ctx):
             fic = [u for u in first if "afficherFicheFormation" in u]
             if not fic or "g_ta_cod=999982" not in fic[0]:
                 bad.append(("newest-campaign fiches not first", fic[:2]))
+            # within a group, the oldest reading first (Codex, PR #251): a fixed code order never reached the tail
+            L.codes = lambda db: ["999983", "999984", "999985"]
+            L.write(st_path, L.STATE_COLS, [{"cod_aff_form": k, "status": "ok", "fetched_at": t, "links": "", "digests": "", "error": ""}
+                                            for k, t in (("999983", "20200301000000"), ("999984", "20200201000000"), ("999985", "20200101000000"))])
+            first.clear()
+            L.harvest(None, str(c.db), d / "h", d / "state", 600, pause=0, probe_codes=0, etat=et)
+            fic = [u.split("g_ta_cod=")[1][:6] for u in first if "afficherFicheFormation" in u and "g_ta_cod=" in u]
+            seq = [k for i, k in enumerate(fic) if k not in fic[:i]]
+            if seq != ["999985", "999984", "999983"]:
+                bad.append(("oldest reading not first within a group", seq))
     finally:
         L.call, L.codes = saved
     if not L.is_closed(_Resp(200, text="<h1>Service indisponible</h1>")) or L.is_closed(_Resp(200, text=fiche + " maintenance")):
@@ -749,6 +759,7 @@ def r8(c: Ctx):
             ("a read fiche never read again", ROOT / "scripts" / "rapports_live.py", "L", "    for r in todo + refresh:", "    for r in todo:"),
             ("read again every day", ROOT / "scripts" / "rapports_live.py", "L", "    return (now - t).days >= REFRESH_DAYS", "    return True"),
             ("a failed re-reading drops the fiche", ROOT / "scripts" / "rapports_live.py", "L", "        if url is None and prev is not None:\n            r.update(prev)\n            continue\n", ""),
+            ("oldest reading not first", ROOT / "scripts" / "rapports_live.py", "L", 'key=lambda r: r["fetched_at"] or "")', 'key=lambda r: r["cod_aff_form"])'),
             ("newest campaign not first", ROOT / "scripts" / "rapports_live.py", "L", "    refresh = [r for r in due if r[\"cod_aff_form\"] in fresh] + [r for r in due if r[\"cod_aff_form\"] not in fresh]", "    refresh = due"),
             ("live credited to the archive", ROOT / "suptracker" / "rapports.py", "RP", '"archive": url if live else f"https://web.archive.org/web/{cap}/{url}"', '"archive": f"https://web.archive.org/web/{cap}/{url}"')]:
         m = mutated(path, old, new, f"suptracker._mut8_{key}")

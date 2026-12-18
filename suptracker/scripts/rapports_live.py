@@ -119,7 +119,9 @@ def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float 
     todo = [state[c] for c in order if state[c]["status"] in ("todo", "retry")]
     now = datetime.now(timezone.utc)
     fresh = newest_campaign(etat if etat is not None else live.parent.parent / "fiches" / "etat.csv")
-    due = [state[c] for c in order if refresh_due(state[c], now)]
+    # oldest reading first within each group (Codex, PR #251): a fixed code order starved the tail when one day's budget
+    # cannot re-read every due fiche, and harvest keeps no cursor
+    due = sorted((state[c] for c in order if refresh_due(state[c], now)), key=lambda r: r["fetched_at"] or "")
     refresh = [r for r in due if r["cod_aff_form"] in fresh] + [r for r in due if r["cod_aff_form"] not in fresh]
     idx = list(csv.DictReader(open(out / "pdf_index.csv", encoding="utf-8"))) if (out / "pdf_index.csv").exists() else []
     known = {r["digest"] for r in idx}
