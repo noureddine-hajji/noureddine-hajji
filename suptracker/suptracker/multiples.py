@@ -14,6 +14,8 @@ SupCompass counts them one by one and says the fiche prevails. The number of sub
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 MIN_FORMATIONS = 2
 # an establishment line ends with its department, « (Pessac - 33) », « (37) », « (Château-Chinon (Ville) - 58) »: never a group's
 # name (the reader's own rule, fiche_parse._DEP_END, read again here for rows stored before it handled bracketed towns)
@@ -39,8 +41,7 @@ def build(con) -> int:
 
 
 def _has(con) -> bool:
-    return bool(con.execute("""SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core'
-        AND table_name = 'voeu_multiple'""").fetchone()[0])
+    return TB.has(con, "core", "voeu_multiple")
 
 
 def of_codes(con, cods: list[str]) -> dict:

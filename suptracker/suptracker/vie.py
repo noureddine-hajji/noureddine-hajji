@@ -30,6 +30,8 @@ Sources and rules:
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 import csv
 import math
 import re
@@ -376,7 +378,7 @@ def km(lat1, lon1, lat2, lon2) -> float:
 
 
 def _has(con, table: str) -> bool:
-    return bool(con.execute("SELECT count(*) FROM duckdb_tables() WHERE schema_name = 'core' AND table_name = ?", [table]).fetchone()[0])
+    return TB.has(con, "core", table)
 
 
 def _arrondi(x: float, pas: int = 10) -> int:

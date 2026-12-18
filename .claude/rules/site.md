@@ -1,6 +1,7 @@
 ---
 paths:
   - "suptracker/suptracker/static/**"
+  - "suptracker/suptracker/tables.py"
   - "suptracker/suptracker/aide.py"
   - "suptracker/suptracker/aides.py"
   - "suptracker/suptracker/analytics.py"
@@ -926,3 +927,10 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   Mes vœux in one stage 2 query, Compléter's types memoised within ONE request (never across); `apiKept` keeps Mes vœux's three
   slow answers in the tab only; Plan B asked beside the fiche (`planbAsk`, one slot). An IFSI's working-adults box shows without a
   profile; a non-numeric `#/f/` is « Page introuvable » at once.
+- **Audit 8, ninth pass (owner, 2026-12-17: « Lancer K et W »; red team `redteam_audit8i.py` AI1-AI6).** A solid sécurité has ONE
+  name (« Vœu de sécurité » + « fiabilité : forte », counted « dont N solide(s) »); a bac techno / pro reads `solideDef(serie)` and
+  no old-rule stratum; a wide published interval of the bac's admits is said (`posWhoTxt`, POS_WIDE 0.15); a countdown is never
+  printed (`.rel-jour`); every `.tip` aria-label starts with « i : ». Speed: brotli copies of the front-end files are written at
+  deploy (`scripts/assets_br.py`) and served only when their digest names the file; a table check goes through `tables.has` and
+  the fingerprint through `tables.fingerprint` (once per warehouse file); the warm thread builds the search index only, never `diplomes._cat` (it delayed the home on a fresh instance, a11y A4).
+

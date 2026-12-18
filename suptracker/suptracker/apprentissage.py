@@ -24,6 +24,8 @@ the initial formation it is attached to (same establishment, same diploma); a co
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 from . import aides as AID
 from . import carte
 from .insertion import bts_key
@@ -68,8 +70,7 @@ def build(con) -> int:
 
 
 def _has(con) -> bool:
-    return bool(con.execute("""SELECT count(*) FROM duckdb_tables() WHERE schema_name = 'mart'
-        AND table_name = 'app_insertion'""").fetchone()[0])
+    return TB.has(con, "mart", "app_insertion")
 
 
 def national(con, prog: str | None) -> dict | None:

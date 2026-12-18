@@ -23,6 +23,8 @@ QUOTED when the jury names them. Signatures are never stored.
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 import csv
 import gzip
 import json
@@ -234,8 +236,7 @@ TEXT_KEYS = ("criteres", "eds", "options_citees", "eliminatoires", "modalites", 
 
 
 def _has(con, schema, table) -> bool:
-    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = ?",
-                            [schema, table]).fetchone()[0])
+    return TB.has(con, schema, table)          # audit 8 ninth pass (lot W): once per warehouse file
 
 
 def rate(pos, conf):

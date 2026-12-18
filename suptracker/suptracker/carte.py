@@ -23,6 +23,8 @@ Parcoursup page. Only the same UAI counts: another establishment of the same tow
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 import re
 import threading
 import unicodedata
@@ -210,6 +212,11 @@ def once(cache: dict, key, build):
 
 
 def _fingerprint(con) -> tuple:
+    """The warehouse's identity, computed once per database file (tables.fingerprint; audit 8 ninth pass, lot W)."""
+    return TB.fingerprint(con, _fingerprint_now)
+
+
+def _fingerprint_now(con) -> tuple:
     db = tuple(r[2] for r in con.execute("PRAGMA database_list").fetchall())
     n = con.execute("""SELECT (SELECT count(*) FROM core.cartographie), (SELECT count(*) FROM core.formation_year),
                               (SELECT max(session) FROM core.formation_year)""").fetchone()

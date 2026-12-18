@@ -428,7 +428,8 @@ def t4(c: Ctx):
     ev = {e["key"]: e for e in cal["evenements"]}
     if ev.get("carte", {}).get("verifie"):
         days = (date.fromisoformat(ev["carte"]["debut"]) - date(2026, 11, 11)).days
-        if f"Prochaine étape dans {days} jours" not in r["2026-11-11"]:
+        # audit 8 ninth pass: the countdown sits in a <span class="rel-jour"> the print hides; read the page's text
+        if f"Prochaine étape dans {days} jours" not in re.sub(r"<[^>]+>", "", r["2026-11-11"]):
             bad.append(("countdown", days))
     if ev.get("voeux", {}).get("verifie") and "En ce moment" not in r["2027-02-01"]:
         bad.append("an ongoing range is not said")

@@ -8418,3 +8418,33 @@ instead of rebuilding the layer for 5-12 s; another stamp or none = built as bef
   answers on 18 real lists, 40 % and 28 % faster; its three slow answers are kept in the tab's memory (never on disk).
 - The formation page asks Plan B beside its fiche (one slot, used once): the zone tile no longer waits for the fiche.
 - `/api/interets` is warmed after each production deployment.
+
+## Audit 8, ninth pass: one name for a solid sécurité, adults, paper, and a faster server (owner, 17 December 2026)
+
+The ninth pass of the audit (score 82.3) gave two lots, launched by the owner (« Lancer K et W »). Red team
+`scripts/redteam_audit8i.py` (AI1-AI6, 29 seeded bugs).
+
+Lot K (quality):
+- A solid sécurité has ONE name: the badge « Vœu de sécurité » with « fiabilité : forte ». The counts say « dont N solide(s) »
+  everywhere, the legend defines it by its badge, and « Pourquoi cette zone ? » ends on the badge's own name.
+- A bac techno or pro reads its own definition (its series or specialty row in the jury's report, two campaigns in a row, the
+  stability not measured yet); no stratum measured on the old rule is printed for it.
+- « Admis sous votre moyenne »: when the published bounds for the student's bac are wide, the line says the figure is an estimate
+  for that bac (the all-bacs share placed within its bounds, never labelled « tous bacs », Codex) and gives its published range.
+- Compléter prints each suggestion's own title when it is not the searched filière.
+- Adults: the all-candidates share beside the published share, a list that counts formations, no « vœu de sécurité » clause for
+  their apprenticeship offers, the filter « Discipline (mention du diplôme) », a student pointed to the university's orientation
+  service or a CIO first.
+- Paper: no countdown is printed (« dans 32 jours » goes stale), the date stays; the one-page sheet says when the zones read a
+  hidden average; the teachers' page says exactly what leaves the browser.
+- Small words: « académie d'Amiens », the why-zone rate with one decimal, « 1 recrutement sur 10 est jugé », « BTS », the job tile
+  says what its count counts, the search counts its apprenticeship offers apart, every « i » button's name contains « i ».
+
+Lot W (speed):
+- The deploy writes brotli copies of `app.js`, `stats.js` and `style.css` (`scripts/assets_br.py`, checked before the build). The
+  server sends one only when the browser accepts brotli and the copy's SHA-256 still names the file (`api.static_asset`).
+  app.js goes from 993 KB to 239 KB on the wire.
+- The background warm thread builds the search index only. Warming the diploma catalogue there too (tried in this pass) held
+  a fresh instance's Python while it served the home: on CI the home had no heading after 2.5 s (a11y A4), so it was removed.
+- « Does this table exist? » and the warehouse fingerprint are asked once per warehouse file (`suptracker/tables.py`, keyed by
+  the files' size and modification time, the WAL included; an absent table is asked again; an in-memory database is never kept).

@@ -135,7 +135,7 @@ def zu1(c: Ctx):
     d = top(c.js, "solideDef")
     if re.search(r"70 %|la moitié", d) or "R.securite_access" not in d or "SMALL_COHORT" not in d:
         bad.append("solideDef typed")
-    if "${esc(solideDef())}" not in top(c.js, "guideHtml"):
+    if "${esc(solideDef(c.serie))}" not in top(c.js, "guideHtml"):   # audit 8 ninth pass: the bac's own definition
         bad.append("the guide does not print solideDef")
     return not bad, f"problems {bad[:4]}"
 

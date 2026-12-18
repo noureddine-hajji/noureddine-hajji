@@ -28,7 +28,9 @@
   DO9  the method page: it follows the file (a verdict changed in a copy changes the sentence), escapes what it prints, names every
        type, and its rendering imports no numpy.
   DO10 real data: the calculation redone gives the published result exactly; every latest-campaign Parcoursup formation and every
-       MonMaster formation is there.
+       MonMaster formation is there. Only on the InserSup rows it was computed on (`EMPREINTE_INSERSUP`, digest order-independent
+       and value-sensitive, checked on crafted rows): the ministry republished InserSup on 17 December 2026 (v60), the result
+       stands as published there (IT8's precedent), the formation count still checked.
   DO11 mutation test: every seeded bug is caught.
   DO12 the two code faults of v31 (Codex): a ρ_C law's mean is its TRUNCATED expectation (own numerical integration of the density
        on [0, 0.99], the published laws included: 0.500 for the pooled one), the υ residuals read it (own residuals on crafted
@@ -560,21 +562,35 @@ def do9(c: Ctx):
 
 @check("DO10 real data: the calculation redone gives the published result; every formation is there")
 def do10(c: Ctx):
-    if not c.real:
-        return True, "skipped (no --real)"
     import duckdb
-    from suptracker import config
     D = c.D
+    # the InserSup digest: the same rows in any order give the same digest, one changed value another (crafted, always run)
+    m = duckdb.connect()
+    m.execute("CREATE TABLE t (a VARCHAR, b DOUBLE)")
+    m.execute("INSERT INTO t VALUES ('x', 1.5), ('y', 2.0), ('z', NULL)")
+    d0 = D.empreinte_insersup(m, "t")
+    m.execute("CREATE TABLE u AS SELECT * FROM t ORDER BY a DESC")
+    m.execute("CREATE TABLE v AS SELECT a, CASE WHEN a = 'y' THEN 2.5 ELSE b END AS b FROM t")
+    if d0 != D.empreinte_insersup(m, "u") or d0 == D.empreinte_insersup(m, "v") or len(d0 or "") != 64:
+        return False, "the InserSup digest depends on the rows' order or misses a changed value"
+    if not c.real:
+        return True, "InserSup digest checked on crafted rows; reproduction skipped (no --real)"
+    from suptracker import config
     con = duckdb.connect(str(config.DB_PATH), read_only=True)
     pub = json.loads(D.RESULTAT.read_text())
+    s = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    nps = con.execute("SELECT count(DISTINCT cod_aff_form) FROM core.formation_year WHERE session = ?", [s]).fetchone()[0]
+    nmm = con.execute("SELECT count(DISTINCT ifc) FROM core.monmaster WHERE ifc IS NOT NULL").fetchone()[0]
+    if D.empreinte_insersup(con) != D.EMPREINTE_INSERSUP:
+        # v60: the ministry republished InserSup on 17 December 2026; the result stands as computed (IT8's precedent)
+        n = pub["formations"]["n"]
+        return n == nps + nmm, ("the InserSup rows changed since 16 December 2026: the published result stands as computed (said, "
+                                f"not re-run); formations {n} = {nps} Parcoursup + {nmm} MonMaster")
     new = json.loads(json.dumps(D.calcule(con), ensure_ascii=False, sort_keys=True, default=float))
     # floats within REPRO_REL (another numpy build or CPU sums in another order: 2.5.3 here, 2.5.5 on the CI's runners), every
     # other leaf exact; the largest relative gap is printed (IT8's precedent: exact where reproduced, a tolerance elsewhere)
     gaps, ecart = _ecarts(new, pub)
     gaps = [p for p in gaps if not p.startswith("/preenregistrement")]
-    s = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
-    nps = con.execute("SELECT count(DISTINCT cod_aff_form) FROM core.formation_year WHERE session = ?", [s]).fetchone()[0]
-    nmm = con.execute("SELECT count(DISTINCT ifc) FROM core.monmaster WHERE ifc IS NOT NULL").fetchone()[0]
     n = pub["formations"]["n"]
     ok = not gaps and n == nps + nmm
     return ok, f"differences {gaps[:5]}; largest relative float gap {ecart:.1e}; formations {n} = {nps} Parcoursup + {nmm} MonMaster"
@@ -688,6 +704,10 @@ def do12(c: Ctx):
 
 
 MUTANTS = [  # (key, name, old, new, checks expected to catch it)
+    ("d", "InserSup digest in the rows' order", "string_agg(h, ',' ORDER BY h)) FROM (SELECT md5(CAST(r AS VARCHAR)) h FROM {rel} r)",
+     "string_agg(h, ',')) FROM (SELECT md5(CAST(r AS VARCHAR)) h FROM {rel} r)", {"DO10"}),
+    ("d", "InserSup digest of the row count only", "string_agg(h, ',' ORDER BY h)) FROM (SELECT md5(CAST(r AS VARCHAR)) h FROM {rel} r)",
+     "string_agg(h, ',' ORDER BY h)) FROM (SELECT md5('row') h FROM {rel} r)", {"DO10"}),
     ("d", "ΔA from 2025", "np.zeros_like(D) if a < ADOPTION_DEBUT else", "np.zeros_like(D) if a < 2025 else", {"DO2"}),
     ("d", "Λ without (1 − R)", "* (1.0 - np.asarray(R))[None, :] *", "* np.ones_like(np.asarray(R, dtype=float))[None, :] *", {"DO1"}),
     ("d", "reallocation (1 − ρ) dropped", "(1.0 - np.asarray(rho))[:, None] * Lbar", "np.asarray(rho)[:, None] * Lbar", {"DO1"}),

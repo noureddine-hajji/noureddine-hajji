@@ -156,6 +156,9 @@ def ref_insertion(c: Ctx, pid, disc):
 def l3(c: Ctx):
     s = c.con.execute("SELECT max(session) FROM core.monmaster").fetchone()[0]
     bad, n_ok, n_m = [], 0, 0
+    # an impossible published rate (SIES 2026_S2: stable rates of 101-107 %) is not served, never clamped; a real one is kept
+    if [LM.taux_publie(v) for v in (None, 0, 0.0, 60, 100, 100.5, 107.14, -1)] != [None, 0, 0.0, 60, 100, None, None, None]:
+        bad.append("an impossible published rate is served, or a possible one dropped")
     for cod, fili, contrat in licences(c, 120 if c.real else None):
         out = LM.for_licence(c.con, cod, fili, contrat, paysage=c.paysage)
         if fili not in SU.LICENCE_FILI:
@@ -178,8 +181,11 @@ def l3(c: Ctx):
             n_m += 1
             r = ins.get(fold(m["mention"]))
             i = m["insertion"]
-            if (r is None) != (i is None) or (r and not (close(i["taux_emploi"], r[5]) and i["sortants"] == r[4])):
+            if (r is None) != (i is None) or (r and not (close(i["taux_emploi"], r[5] if r[5] is None or 0 <= r[5] <= 100 else None)
+                                                          and i["sortants"] == r[4])):
                 bad.append(f"{cod} {m['mention']}: insertion")
+            if i and any(v is not None and not 0 <= v <= 100 for v in (i["taux_emploi"], i["taux_stable"])):
+                bad.append(f"{cod} {m['mention']}: a rate outside [0, 100] served")
             link = c.links.get(m["mention"])
             j = m["metiers"]
             if (link is None) != (j is None):
@@ -367,7 +373,7 @@ def l7(c: Ctx):
         if old not in js[i:j] or ui(js[:i] + js[i:j].replace(old, new, 1) + js[j:])[0]:
             missed.append(name)
 
-    saved = {k: getattr(LM, k) for k in ("REWRITES", "job_class", "reperes", "jobs_of", "_insersup", "key", "build_link", "build_axes")}
+    saved = {k: getattr(LM, k) for k in ("REWRITES", "job_class", "reperes", "jobs_of", "_insersup", "key", "build_link", "build_axes", "taux_publie")}
 
     def run(apply, fns, rebuild=None):
         tmp = Path(tempfile.gettempdir()) / f"lm_mutant_{c.db.stem}.duckdb"
@@ -450,6 +456,8 @@ def l7(c: Ctx):
         ("ILO range replaced by an average", lambda: setattr(LM, "jobs_of", averaged), (l3,), None),
         ("insertion from another university", lambda: setattr(LM, "_insersup", any_university_insertion), (l3,), None),
         ("landmark on overlapping ranges", lambda: setattr(LM, "reperes", overlap_landmark), (l3,), None),
+        ("impossible published rate served", lambda: setattr(LM, "taux_publie", lambda v: v), (l3,), None),
+        ("published rate clamped to 100", lambda: setattr(LM, "taux_publie", lambda v: v if v is None else min(100, v)), (l3,), None),
     ]
     for name, apply, fns, rebuild in data_mutants:
         if not run(apply, fns, rebuild):

@@ -16,7 +16,7 @@ from pathlib import Path
 import duckdb
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
@@ -666,6 +666,8 @@ def _warm_search_index():
             S.get_index(_con().cursor())
         except Exception:  # noqa: BLE001 - warming is best effort; search builds on demand anyway
             pass
+        # audit 8 ninth pass: the diploma catalogue (the map's Python layer) is NOT warmed here: its 2.7 s of Python held the
+        # GIL while a fresh instance served the home's first requests (CI: no h1 after 2.5 s, red team a11y A4, twice)
     threading.Thread(target=run, daemon=True).start()
 
 
@@ -1869,6 +1871,44 @@ def legal_page(slug: str):
         raise HTTPException(404, "page inconnue")
     return p
 
+
+# audit 8 ninth pass (lot W, speed): the front-end files in brotli when the deploy wrote a copy (scripts/assets_br.py) AND
+# its digest still names the file (a stale copy is never sent); else the file itself (gzip by the middleware). Declared
+# before the mount, so these three paths answer here; every other static path stays with StaticFiles.
+_ASSET_TYPES = {"app.js": "text/javascript; charset=utf-8", "stats.js": "text/javascript; charset=utf-8",
+                "style.css": "text/css; charset=utf-8"}
+
+
+@lru_cache(maxsize=8)
+def _asset_br(name: str):
+    import hashlib
+    try:
+        raw = (STATIC / name).read_bytes()
+        sha = hashlib.sha256(raw).hexdigest()
+        if (STATIC / f"{name}.br.sha256").read_text().strip() != sha:
+            return None
+        return (STATIC / f"{name}.br").read_bytes(), sha
+    except OSError:
+        return None
+
+
+def static_asset(name: str, request: Request):
+    hit = _asset_br(name) if PC.accepts_br(request) else None
+    if hit is not None:
+        body, sha = hit
+        return Response(body, media_type=_ASSET_TYPES[name],
+                        headers={"Content-Encoding": "br", "Vary": "Accept-Encoding", "ETag": f'"{sha[:20]}-br"'})
+    return FileResponse(STATIC / name, media_type=_ASSET_TYPES[name])
+
+
+def _asset_route(name: str):
+    def serve(request: Request):
+        return static_asset(name, request)
+    return serve
+
+
+for _name in _ASSET_TYPES:
+    app.add_api_route(f"/static/{_name}", _asset_route(_name), methods=["GET"], include_in_schema=False)
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 

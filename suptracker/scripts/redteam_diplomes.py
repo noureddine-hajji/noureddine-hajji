@@ -843,7 +843,7 @@ def dp9(c: Ctx):
     href, strong, text, foot, fits = m["dip"]
     if href != f"#{p['url']}" or not strong.startswith(DP.name(p)) or not foot or not fits:
         bad.append(("search line", m["dip"]))
-    if paid and f"enmontre{free}:" not in re.sub(r"\s", "", text):
+    if paid and not re.search(rf"enmontre{free}(avecdeschiffresd'admission)?:", re.sub(r"\s", "", text)):
         bad.append(("search line count", text))
     if m["errs"]:
         bad.append(("errors", m["errs"][:2]))

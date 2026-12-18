@@ -75,6 +75,7 @@ class Ctx:
         """One valid GET per route (path template -> concrete URL)."""
         c, bg = self.cod, "spe1=MATHS&spe2=SES"
         return {
+            "/static/app.js": "/static/app.js", "/static/stats.js": "/static/stats.js", "/static/style.css": "/static/style.css",
             "/healthz": "/healthz", "/readyz": "/readyz", "/api/sante/vitesse": "/api/sante/vitesse", "/api/meta": "/api/meta", "/api/sources": "/api/sources",
             "/api/search": "/api/search?q=licence", "/api/search/codes": "/api/search/codes?q=licence", "/api/formation/{cod}": f"/api/formation/{c}", "/api/projet/{cod}": f"/api/projet/{c}", "/api/projet/liste": f"/api/projet/liste?ids={c}",
             "/api/lineage/{lineage_id}": f"/api/lineage/{self.lineage}", "/api/compare": f"/api/compare?ids={c}",
