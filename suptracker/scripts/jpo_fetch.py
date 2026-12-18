@@ -203,10 +203,10 @@ def page_text(html: str) -> str:
 
 def keyword_lines(text: str) -> str:
     """The lines around « portes ouvertes » / « JPO »: the keyword's line and the next two, masked, at most 4,000 characters."""
-    lines = J.mask(text).splitlines()           # masked first: an address like jpo@… is not a keyword
+    lines = J.mask(text).splitlines()
     keep = set()
     for i, ln in enumerate(lines):
-        if J.KEYWORD.search(ln):
+        if J.KEYWORD.search(J.sans_contacts(ln)):    # an address like jpo@… is not a keyword
             keep.update(range(i, min(i + 3, len(lines))))
     out = "\n".join(lines[i][:600] for i in sorted(keep))
     return out[:4000]
@@ -426,7 +426,7 @@ def event_lines(text: str) -> str:
     lines = J.mask(text).splitlines()
     keep = set()
     for i, ln in enumerate(lines):
-        if J.CONCOURS_EVENT.search(J.fold(ln)):
+        if J.CONCOURS_EVENT.search(J.fold(J.sans_contacts(ln))):
             keep.update(range(i, min(i + 2, len(lines))))
     return "\n".join(lines[i][:600] for i in sorted(keep))[:4000]
 

@@ -7,9 +7,9 @@ handicapCard and decouvrirCard).
   HA1 independent reading: BeautifulSoup re-reads the 9 saved live fiches (callout « Sur l'accompagnement pour les situations de
       handicap », the referent line, « Informations supplémentaires » and its paragraphs on disability with their links, the
       ambassador's « Contact : ») with its own rules; equal to fiche_parse.contact.
-  HA2 privacy: hostile fiches print a referent's address and phone, an ambassador's, a relay's in the free text: nothing read,
-      harvested, built or served carries an e-mail address or a phone number; the referent's contact is never stored, only
-      that the fiche gives one.
+  HA2 contacts (owner 2026-12-18): hostile fiches print a referent's address and phone, an ambassador's, a relay's in the free text: all read,
+      harvested, built and served as printed (the page makes them clickable); a contact in coordonnees.RETIRES is masked
+      everywhere with its own words.
   HA3 hostile inputs: « néant » referent or ambassador = no contact; no referent line = unknown (never « non »); javascript:,
       data:, mailto: and quoted links dropped (reading and build), and every link carrying an e-mail address or a phone number,
       even percent-encoded (Codex, PR #98); a paragraph that does not speak of disability not kept;
@@ -84,7 +84,8 @@ class Ctx:
         self.db = db if db and db.exists() else None
         self.real = real
         self.src = {"fp": (ROOT / "scripts" / "fiche_parse.py").read_text(), "fg": (ROOT / "scripts" / "fiches_grilles.py").read_text(),
-                    "ha": (ROOT / "suptracker" / "handicap.py").read_text(), "im": (ROOT / "suptracker" / "immersion.py").read_text()}
+                    "ha": (ROOT / "suptracker" / "handicap.py").read_text(), "im": (ROOT / "suptracker" / "immersion.py").read_text(),
+                    "gr": (ROOT / "suptracker" / "grilles.py").read_text()}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
         self.api = (ROOT / "suptracker" / "api.py").read_text()
         self.build = (ROOT / "suptracker" / "build.py").read_text()
@@ -98,8 +99,13 @@ class Ctx:
             m = load(ROOT / "scripts" / "fiches_grilles.py", "fiches_grilles_ha", self.src["fg"])
             m.parse = self.mod("fp").parse
             return m
+        if k == "gr":
+            return load(ROOT / "suptracker" / "grilles.py", "suptracker.grilles_ha", self.src["gr"], package="suptracker")
         name = {"ha": "handicap", "im": "immersion"}[k]
-        return load(ROOT / "suptracker" / f"{name}.py", f"suptracker.{name}_ha", self.src[k], package="suptracker")
+        m = load(ROOT / "suptracker" / f"{name}.py", f"suptracker.{name}_ha", self.src[k], package="suptracker")
+        if hasattr(m, "GR"):
+            m.GR = self.mod("gr")                          # the fiche texts read through the (possibly mutated) shared reader
+        return m
 
 
 # ------------------------------------------------------------------ HA1 independent reading
@@ -248,43 +254,90 @@ def _all_text(path: Path) -> str:
     return "\n".join(out)
 
 
-@check("HA2 privacy: no e-mail address or phone number read, harvested, built or served; never the referent's contact")
+@check("HA2 contacts as printed: the referent's and ambassador's contacts and the free text's read, harvested, built and served; a RETIRES one masked everywhere")
 def ha2(c: Ctx):
+    """Owner, 2026-12-18 (« Tous les contacts »): the contacts a fiche prints publicly are kept and shown clickable; only a contact
+    in coordonnees.RETIRES (its owner asked for its removal) is masked, by the reader and again at build."""
+    from suptracker import coordonnees as CO
     fp = c.mod("fp")
     bad = []
+    pers, tel = "jeanne.martin@univ-exemple.fr", "06 12 34 56 78"
     pages = {"4100": _hostile_pages(c)["pers"]}
-    got = fp.contact(pages["4100"])
-    blob = json.dumps(got, ensure_ascii=False)
-    if _contact_in(blob):
-        bad.append(f"read: {blob[:200]}")
-    if got["referent"] is not True:
-        bad.append("a referent with an address not seen as given")
-    with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / "fiches"
-        _fake_harvest(c, out, pages)
-        stored = _all_text(out)
-        if "jeanne.martin" in _decoded(stored) or _contact_in(stored):
-            bad.append("harvest files carry an address or a phone")
-        con = _built(c, out)
-        served = json.dumps([c.mod("ha").for_formation(con, "4100"), c.mod("im").for_formation(con, "4100")], ensure_ascii=False)
-        tables = json.dumps(con.execute("SELECT * FROM core.fiche_handicap").fetchall(), ensure_ascii=False, default=str)
-        if _contact_in(served) or _contact_in(tables):
-            bad.append(f"built or served: {served[:200]}")
-        # a row an older reader stored with a link carrying a contact is cleaned at the next run (Codex, PR #98)
-        rows = list(csv.DictReader(open(out / "contact.csv", encoding="utf-8")))
-        rows[0]["handicap_infos"] = json.dumps([{"texte_id": "", "liens": ["https://u.fr/h?c=jeanne.martin%40u.fr", "https://u.fr/handicap"]}])
-        with open(out / "contact.csv", "w", encoding="utf-8", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-            w.writeheader()
-            w.writerows(rows)
-        _fake_harvest(c, out, pages)                         # an open site, nothing due: the stored rows are saved again
-        again = (out / "contact.csv").read_text(encoding="utf-8")
-        if _contact_in(again) or "https://u.fr/handicap" not in again:
-            bad.append("a stored link with a contact survives the next run, or a plain one is lost")
-        cols = {r[0] for r in con.execute("DESCRIBE core.fiche_handicap").fetchall()}
-        if cols & {"contact", "adresse", "email", "mail", "telephone"}:
-            bad.append(f"a contact column {cols}")
-    return not bad, f"hostile fiche read, harvested, built and served; {bad[:3]}"
+    pages["4100"] = re.sub(r"(Echanger avec un étudiant ambassadeur de la formation.{0,1500}?<p>\s*Contact\s*:\s*)[^<]*(</p>)",
+                           r"\1amb.etu@univ-exemple.fr\2", pages["4100"], count=1, flags=re.S)
+
+    def run(retires, build_only=False):
+        old = CO.RETIRES
+        CO.RETIRES = frozenset(() if build_only else retires)
+        try:
+            got = fp.contact(pages["4100"])
+            with tempfile.TemporaryDirectory() as d:
+                out = Path(d) / "fiches"
+                _fake_harvest(c, out, pages)
+                stored = _decoded(_all_text(out))
+                CO.RETIRES = frozenset(retires)          # build_only: harvested before the removal, built after it
+                con = _built(c, out)
+                served = c.mod("ha").for_formation(con, "4100")
+                cols = [r[0] for r in con.execute("DESCRIBE core.fiche_handicap").fetchall()]
+                # a row an older reader stored with a link carrying a contact is cleaned at the next run (Codex, PR #98)
+                rows = list(csv.DictReader(open(out / "contact.csv", encoding="utf-8")))
+                rows[0]["handicap_infos"] = json.dumps([{"texte_id": "", "liens": ["https://u.fr/h?c=jeanne.martin%40u.fr", "https://u.fr/handicap"]}])
+                with open(out / "contact.csv", "w", encoding="utf-8", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+                    w.writeheader()
+                    w.writerows(rows)
+                _fake_harvest(c, out, pages)
+                again = (out / "contact.csv").read_text(encoding="utf-8")
+            return got, stored, served, cols, again
+        finally:
+            CO.RETIRES = old
+
+    got, stored, served, cols, again = run(())
+    sj = json.dumps(served, ensure_ascii=False)
+    if got["referent"] is not True or got.get("referent_contact") != pers:
+        bad.append(f"referent read as {got['referent']} {got.get('referent_contact')!r}")
+    if got.get("ambassadeur_contact") != "amb.etu@univ-exemple.fr":
+        bad.append(f"ambassador's contact read as {got.get('ambassadeur_contact')!r}")
+    if not any(tel in (x["texte"] or "") and pers in (x["texte"] or "") for x in got["handicap_infos"]):
+        bad.append("the free text's address and phone not kept as printed")
+    for where, blob in (("harvest", stored), ("served", sj)):
+        if pers not in blob or "amb.etu@univ-exemple.fr" not in blob or tel not in blob:
+            bad.append(f"{where}: a printed contact lost")
+    if (served or {}).get("referent_contact") != pers or (served or {}).get("ambassadeur_contact") != "amb.etu@univ-exemple.fr":
+        bad.append(f"served contacts {served and (served.get('referent_contact'), served.get('ambassadeur_contact'))}")
+    if "https://u.fr/h?c=jeanne" in again or "https://u.fr/handicap" not in again:
+        bad.append("a stored link carrying a contact survives the next run, or a plain one is lost")
+    if [x for x in cols if x not in ("cod_aff_form", "session", "lu_le", "url", "handicap", "referent", "ambassadeur", "infos",
+                                     "referent_contact", "ambassadeur_contact")]:
+        bad.append(f"an unexpected column {cols}")
+    got, stored, served, cols, again = run({pers, "0612345678", "amb.etu@univ-exemple.fr"})
+    sj = json.dumps(served, ensure_ascii=False)
+    for where, blob in (("read", json.dumps(got, ensure_ascii=False)), ("harvest", stored), ("served", sj)):
+        if "jeanne.martin" in blob or "amb.etu" in blob or tel in blob or "0612345678" in blob:
+            bad.append(f"{where}: a removed contact kept")
+    if CO.RETIRE_MASK not in json.dumps(got, ensure_ascii=False):
+        bad.append("a removed contact not replaced by its own words")
+    if served and (served.get("referent_contact") or served.get("ambassadeur_contact")):
+        bad.append("a removed contact served as a contact")
+    # a removal asked after the harvest: the build masks it before the next reading
+    got, stored, served, cols, again = run({pers, "0612345678", "amb.etu@univ-exemple.fr"}, build_only=True)
+    sj = json.dumps(served, ensure_ascii=False)
+    if "jeanne.martin" in sj or "amb.etu" in sj or tel in sj:
+        bad.append("build: a contact removed after the harvest still served")
+    # a warehouse built before reader version 8 (no contact columns) still serves the card: the site deploys before the data
+    import duckdb
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA core")
+    con.execute("""CREATE TABLE core.fiche_handicap (cod_aff_form VARCHAR, session INTEGER, lu_le VARCHAR, url VARCHAR,
+        handicap VARCHAR, referent BOOLEAN, ambassadeur BOOLEAN, infos VARCHAR)""")
+    con.execute("INSERT INTO core.fiche_handicap VALUES ('1', 2026, '20261216', '', 'Texte', true, true, '[]')")
+    try:
+        old_card = c.mod("ha").for_formation(con, "1")
+    except Exception as e:  # noqa: BLE001
+        old_card = f"{type(e).__name__}"
+    if not isinstance(old_card, dict) or old_card.get("referent") is not True or old_card.get("referent_contact") is not None:
+        bad.append(f"an older warehouse breaks the card: {old_card}")
+    return not bad, f"hostile fiche read, harvested, built and served, with and without removals; {bad[:3]}"
 
 
 @check("HA3 hostile inputs: néant, no referent line, javascript/data/quoted links, paragraphs off topic, markup, empty fiches")
@@ -317,7 +370,8 @@ def ha3(c: Ctx):
     if "<script>" not in (m["handicap"] or ""):
         bad.append("an escaped markup lost (the page escapes it)")
     if fp.contact("<html><title>Fiche formation</title></html>") != {"handicap": None, "referent": None, "infos": None,
-                                                                       "handicap_infos": [], "ambassadeur": None}:
+                                                                       "handicap_infos": [], "ambassadeur": None,
+                                                                       "referent_contact": None, "ambassadeur_contact": None}:
         bad.append("an empty fiche read as something")
     return not bad, f"5 hostile fiches; {bad[:4]}"
 
@@ -535,7 +589,8 @@ def page_ok(js: str) -> tuple[bool, str]:
                       {"source": "critere", "label": "Jury", "texte": "Mini-stage", "mots": ["mini-stage"]},
                       {"source": "infos", "label": "Infos", "texte": "Troisième " + H, "mots": ["immersion"]}]}
     ha = {"session": 2026, "lu_le": "2026-11-15", "url": "https://dossier.parcoursup.fr/x?g_ta_cod=1", "handicap": "Possibilité " + H,
-          "referent": True, "ambassadeur": True,
+          "referent": True, "ambassadeur": True, "referent_contact": "jeanne.martin@univ.fr 05 61 00 00 00 " + H,
+          "ambassadeur_contact": "amb.etu@univ.fr " + H,
           "infos": [{"texte": "Relais handicap " + H, "liens": ["https://univ.fr/handicap?a=1&b=2", "javascript:alert(1)"]}]}
     evil = dict(ha, url="javascript:alert(1)")
     evil2 = dict(im, url="https://evil.example.com/parcoursup.fr/x")
@@ -549,8 +604,10 @@ def page_ok(js: str) -> tuple[bool, str]:
     for name, html in (("decouvrir", d_full), ("handicap", h_full)):
         if "<img" in html or "onerror=alert(1)>" in html.replace("&lt;img src=x onerror=alert(1)&gt;", ""):
             bad.append(f"{name}: unescaped")
-        if EMAIL.search(html) or PHONE.search(html):
-            bad.append(f"{name}: an address or a phone")
+        # owner 2026-12-18: the contacts printed by the fiche are shown (the page makes them links), only in their own line
+        outside = re.sub(r'<p class="ct-line">.*?</p>', "", html, flags=re.S)
+        if EMAIL.search(outside) or PHONE.search(outside):
+            bad.append(f"{name}: an address or a phone outside its contact line")
         if CLAIM.search(re.sub(r"<[^>]+>", " ", html)):
             bad.append(f"{name}: a claim ({CLAIM.search(re.sub(r'<[^>]+>', ' ', html)).group(0)})")
         if TU.search(re.sub(r"<[^>]+>", " ", html)):
@@ -564,6 +621,10 @@ def page_ok(js: str) -> tuple[bool, str]:
         bad.append("a link not on the fiche's host or not http(s)")
     if d_full.count("<blockquote") != 3 or "<details>" not in d_full:
         bad.append("quotes: 2 shown, the rest folded")
+    if "Contact : jeanne.martin@univ.fr 05 61 00 00 00" not in h_full or "Contact : amb.etu@univ.fr" not in d_full:
+        bad.append("the referent's or the ambassador's contact not shown")
+    if "jeanne.martin" in h_no or "amb.etu" in d_none_amb:
+        bad.append("a contact shown where the fiche gives none")
     if "étudiant ambassadeur" not in d_full or "étudiant ambassadeur" in d_none_amb or d_null or d_empty:
         bad.append("ambassador line / empty card")
     if "référent handicap" not in h_full or "n'indique pas de référent" not in h_no or h_null or h_empty:
@@ -598,7 +659,7 @@ def ha7(c: Ctx):
         bad.append("route")
     if "handicap.build(con)" not in c.build or "immersion.build(con)" not in c.build:
         bad.append("build")
-    if not re.search(r"^VERSION = ([4-9]|\d\d)\b", c.src["fp"], re.M) or 'out["contact"] = contact(page)' not in c.src["fp"]:
+    if not re.search(r"^VERSION = ([89]|\d\d)\b", c.src["fp"], re.M) or 'out["contact"] = contact(page)' not in c.src["fp"]:
         bad.append("reader version")
     if "data/fiches/contact.csv" not in c.workflow.split("fp=$(", 1)[-1].split("sha256sum", 1)[0]:
         bad.append("contact.csv not in the warehouse fingerprint")
@@ -615,10 +676,21 @@ def ha7(c: Ctx):
 
 
 MUTANTS = [
-    ("fp", "referent's address kept", '            out["referent"] = bool(rest) and not NEANT.fullmatch(rest)',
-     '            out["referent"] = rest or None', "HA2"),
-    ("fp", "texts not masked", '        out["infos"] = mask(text(i.group(1))) or None', '        out["infos"] = text(i.group(1)) or None', "HA2"),
-    ("fp", "paragraphs not masked", "            t = mask(text(p))", "            t = text(p)", "HA2"),
+    ("fp", "texts ignore a removed contact", '        out["infos"] = mask(text(i.group(1))) or None', '        out["infos"] = text(i.group(1)) or None', "HA2"),
+    ("fp", "paragraphs ignore a removed contact", "            t = mask(text(p))", "            t = text(p)", "HA2"),
+    ("fp", "referent's contact not kept", '            out["referent_contact"] = mask(rest) if out["referent"] else None',
+     '            out["referent_contact"] = None', "HA2"),
+    ("fp", "ambassador's contact ignores a removal", '        out["ambassadeur_contact"] = mask(v) if out["ambassadeur"] else None',
+     '        out["ambassadeur_contact"] = v if out["ambassadeur"] else None', "HA2"),
+    ("gr", "fiche texts ignore a later removal", '        return {r["id"]: CO.garde(r["texte"]) for r in csv.DictReader(f)}',
+     '        return {r["id"]: r["texte"] for r in csv.DictReader(f)}', "HA2"),
+    ("ha", "older warehouse breaks the card", 'contacts = "referent_contact, ambassadeur_contact" if {"referent_contact", "ambassadeur_contact"} <= cols else "NULL, NULL"',
+     'contacts = "referent_contact, ambassadeur_contact"', "HA2"),
+    ("js", "referent's contact not shown", '${ha.referent_contact ? `<p class="ct-line">Contact : ${esc(ha.referent_contact)}</p>` : ""}', "", "HA6"),
+    ("js", "contact unescaped", '`<p class="ct-line">Contact : ${esc(ha.ambassadeur_contact)}</p>`', '`<p class="ct-line">Contact : ${ha.ambassadeur_contact}</p>`', "HA6"),
+    ("ha", "build serves a removed contact", '    v = CO.garde((v or "").strip()) or None', '    v = (v or "").strip() or None', "HA2"),
+    ("ha", "ambassador's contact not served", '            "referent_contact": ref_c, "ambassadeur_contact": amb_c}',
+     '            "referent_contact": ref_c, "ambassadeur_contact": None}', "HA2"),
     ("fp", "néant is a contact", '            out["referent"] = bool(rest) and not NEANT.fullmatch(rest)', '            out["referent"] = bool(rest)', "HA3"),
     ("fp", "no line = no referent", '    out = {"handicap": None, "referent": None,', '    out = {"handicap": None, "referent": False,', "HA3"),
     ("fp", "any link kept", r'''re.findall(r"""href=["'](https?://[^"'\s<>]+)["']""", p)''', r'''re.findall(r"""href=["']([^"']+)["']""", p)''', "HA3"),
@@ -654,7 +726,7 @@ MUTANTS = [
     ("js", "unknown referent said no", '    : ha.referent === false ?', "    : ha.referent !== true ?", "HA6"),
     ("js", "card moved after the SIES figures", "  ${jpoCard(d.jpo)}\n  ${decouvrirCard(d.immersion, d.handicap)}\n", "  ${jpoCard(d.jpo)}\n", "HA6"),
     ("api", "route without the blocks", '            "handicap": HA.for_formation(_con().cursor(), rec["cod_aff_form"]),\n', "", "HA7"),
-    ("fp", "reader version not bumped", "VERSION = 7 ", "VERSION = 3 ", "HA7"),
+    ("fp", "reader version not bumped", "VERSION = 8 ", "VERSION = 7 ", "HA7"),
 ]
 
 

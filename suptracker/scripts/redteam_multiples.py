@@ -122,7 +122,7 @@ CRAFTED = [
     ('<h2 id="libelle-etab-ff">Réseau ScPo – concours commun</h2>', None),
     ('<h2 id="libelle-etab">Réseau<br>X</h2>', None),
     ('<h2 id="libelle-etab-ff">Regroupement contact x.y@ifsi.fr<br>D.E Infirmier</h2>',
-     {"nom": "Regroupement contact [adresse sur la fiche Parcoursup]", "formation": "D.E Infirmier"}),
+     {"nom": "Regroupement contact x.y@ifsi.fr", "formation": "D.E Infirmier"}),     # contacts kept (owner 2026-12-18)
 ]
 
 
@@ -151,6 +151,16 @@ def vm1(c: Ctx):
             bad.append(f"{p.name}: {got} != {want}")
         if got is not None and fp.parse(t).get("voeu_multiple") != got:
             bad.append(f"{p.name}: parse() does not carry it")
+    # a contact removed at its owner's request (coordonnees.RETIRES) is masked in the heading too (owner 2026-12-18)
+    from suptracker import coordonnees as CO
+    old = CO.RETIRES
+    CO.RETIRES = frozenset({"x.y@ifsi.fr"})
+    try:
+        r = fp.voeu_multiple('<h2 id="libelle-etab-ff">Regroupement contact x.y@ifsi.fr<br>D.E Infirmier</h2>')
+    finally:
+        CO.RETIRES = old
+    if not r or "x.y@" in r["nom"] or CO.RETIRE_MASK not in r["nom"]:
+        bad.append(f"a removed contact kept in the heading: {r}")
     lille = ROOT / "data" / "fiches" / "echantillon" / "code_23130.html"
     if lille.exists() and (fp.voeu_multiple(lille.read_text(encoding="utf-8")) or {}).get("nom") != "Regroupement IFSI Université de Lille":
         bad.append("the Lille IFSI regroupement is not read")

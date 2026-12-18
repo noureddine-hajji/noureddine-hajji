@@ -3,14 +3,15 @@
     python scripts/redteam_public.py [--db data/suptracker.duckdb] [--real]
 
 What a public repository must not hold, and what keeps it that way:
-  PB1 no e-mail address or phone number in the Parcoursup material the repository keeps (the report and fiche pages kept as
-      probes, the live probe, the harvested jury texts, the fiches' texts) nor in the jury texts of the warehouse: the reports
-      print the contacts of named staff. Own patterns, not the code's (a phone is never inside a longer run of letters or
-      digits: the fiches' hex digests are not phones)
+  PB1 contacts (owner, 2026-12-18, reverses 2026-11-27: « récolter les emails et numéros de téléphone accessibles
+      publiquement »): the Parcoursup material the repository keeps and the warehouse's jury texts keep the contacts the
+      sources print, but NONE of those removed at their owner's request (`suptracker.coordonnees.RETIRES`). Own patterns, not
+      the code's (a phone is never inside a longer run of letters or digits: the fiches' hex digests are not phones)
   PB2 report PDFs (signature, contacts) only in the parser's frozen test set (10 official reports, red team rapports R1/R7/R8):
       none elsewhere, the probe writes no new one, the harvest keeps none
-  PB3 the writers mask: the harvest's store (crafted report), the build's mask_contacts (nested values), the probe and the live
-      probe write through fiche_parse.mask; the build's patterns are the fiche reader's
+  PB3 the writers keep the contacts and mask only a removed one: the harvest's store (crafted report), the build's
+      mask_contacts (nested values), the fiche reader, the open days, the probe and the live probe go through
+      coordonnees.garde; every reader's patterns are coordonnees'.
   PB4 no secret in the tracked files: token formats (GitHub, AWS, Slack, Google, OpenAI / Anthropic, private keys) and the
       site's own variables (Upstash, stats token, analytics salt) assigned a value other than a « demo » one
   PB5 workflows safe in a public repository: no pull_request_target; a workflow a pull request triggers reads no secret, cannot
@@ -87,13 +88,20 @@ def texts_of(path: Path):
         yield path.name, path.read_text(encoding="utf-8", errors="ignore")
 
 
-def kept_leaks(c: Ctx) -> list:
+def removed(found: list[str], retires: frozenset | None = None) -> list[str]:
+    """The contacts among `found` that their owner asked to remove."""
+    from suptracker import coordonnees as CO
+    r = CO.RETIRES if retires is None else retires
+    return [x for x in found if (x.lower() if "@" in x else CO.norm_phone(x)) in r]
+
+
+def kept_leaks(c: Ctx, retires: frozenset | None = None) -> list:
     bad = []
     for f in c.files:
         if not f.startswith(KEPT) or f.endswith(BINARY):
             continue
         for where, t in texts_of(ROOT / f):
-            if (found := contacts(t)):
+            if (found := removed(contacts(t), retires)):
                 bad.append((f, where, len(found)))
                 break
     return bad
@@ -113,17 +121,19 @@ def warehouse_leaks(db: Path) -> list:
         except duckdb.Error:
             rows = []
         con.close()
-        bad += [(Path(path).name, d[:12]) for d, t in rows if contacts(t or "")]
+        bad += [(Path(path).name, d[:12]) for d, t in rows if removed(contacts(t or ""))]
     return bad
 
 
 # ------------------------------------------------------------------ PB1
-@check("PB1 no staff e-mail address or phone number in the kept Parcoursup material nor in the warehouse's jury texts")
+@check("PB1 no contact removed at its owner's request in the kept Parcoursup material nor in the warehouse's jury texts")
 def pb1(c: Ctx):
     kept = kept_leaks(c)
     wh = warehouse_leaks(c.db)
     n = sum(1 for f in c.files if f.startswith(KEPT) and not f.endswith(BINARY))
-    return not kept and not wh, f"{n} kept files read; leaks in files {kept[:4]}; in the warehouse's jury texts {len(wh)} {wh[:3]}"
+    from suptracker import coordonnees as CO
+    return not kept and not wh, (f"{n} kept files read, {len(CO.RETIRES)} contact(s) removed on request; found in files {kept[:4]}; "
+                                 f"in the warehouse's jury texts {len(wh)} {wh[:3]}")
 
 
 # ------------------------------------------------------------------ PB2
@@ -144,38 +154,50 @@ def pb2(c: Ctx):
 
 
 # ------------------------------------------------------------------ PB3
-@check("PB3 the writers mask: harvest store, build mask_contacts, probe and live probe through fiche_parse.mask; same patterns")
+@check("PB3 the writers keep the contacts and mask only a removed one (harvest, build, fiches, open days, probes); one pattern set")
 def pb3(c: Ctx):
     import fiche_parse as FP
     import rapports_harvest as RH
+    from suptracker import coordonnees as CO
+    from suptracker import jpo as JP
     from suptracker import rapports as RP
     bad = []
     leak = "Contact : jeanne.martin@univ-exemple.fr ou 06 12 34 56 78."
-    with tempfile.TemporaryDirectory() as d:
-        out = Path(d)
-        r = {"digest": "abc", "timestamp": "20260101000000"}
-        p = {"session": 2026, "codes": ["1"], "doublettes": [], "synthese": [], "masked": [],
-             **{k: None for k in RH.QUALI}}
-        p["conseils"] = leak
-        p["criteres"] = [{"champ": "X", "texte": leak, "items": [leak]}]
-        RH.store(out, r, p)
-        with gzip.open(out / "qualitatif.jsonl.gz", "rt", encoding="utf-8") as g:
-            written = g.read()
-        if contacts(written) or "dans le rapport Parcoursup" not in written:
-            bad.append(("harvest store", contacts(written)[:2]))
-    m = json.dumps(RP.mask_contacts({"a": leak, "b": [leak, {"c": leak}], "n": 3}), ensure_ascii=False)
-    if contacts(m) or '"n": 3' not in m:
-        bad.append(("build mask_contacts", m[:80]))
-    if (RP.CONTACT_EMAIL.pattern, RP.CONTACT_PHONE.pattern) != (FP.EMAIL.pattern, FP.PHONE.pattern):
-        bad.append("the build's patterns are not the fiche reader's")
+    gone = frozenset({"jeanne.martin@univ-exemple.fr", "0612345678"})
+    saved = CO.RETIRES
+    try:
+        for retires, keep in ((frozenset(), True), (gone, False)):
+            CO.RETIRES = retires
+            with tempfile.TemporaryDirectory() as d:
+                out = Path(d)
+                r = {"digest": "abc", "timestamp": "20260101000000"}
+                p = {"session": 2026, "codes": ["1"], "doublettes": [], "synthese": [], "masked": [],
+                     **{k: None for k in RH.QUALI}}
+                p["conseils"] = leak
+                p["criteres"] = [{"champ": "X", "texte": leak, "items": [leak]}]
+                RH.store(out, r, p)
+                with gzip.open(out / "qualitatif.jsonl.gz", "rt", encoding="utf-8") as g:
+                    written = g.read()
+            m = json.dumps(RP.mask_contacts({"a": leak, "b": [leak, {"c": leak}], "n": 3}), ensure_ascii=False)
+            for name, t in (("harvest store", written), ("build mask_contacts", m), ("fiche reader", FP.mask(leak)),
+                            ("open days", JP.mask(leak))):
+                n = len(contacts(t))
+                if keep and n == 0 or not keep and n:
+                    bad.append((name, "kept" if n else "masked", "a removed contact" if not keep else "a public contact"))
+            if '"n": 3' not in m:
+                bad.append("build mask_contacts changed a number")
+    finally:
+        CO.RETIRES = saved
+    if not (RP.CONTACT_EMAIL is CO.EMAIL and RP.CONTACT_PHONE is CO.PHONE and FP.EMAIL is CO.EMAIL and FP.PHONE is CO.PHONE):
+        bad.append("a reader's patterns are not coordonnees'")
     if 'json.dumps({k: mask_contacts(d.get(k)) for k in TEXT_KEYS}' not in (ROOT / "suptracker" / "rapports.py").read_text():
-        bad.append("the build does not mask the jury texts")
+        bad.append("the build does not pass the jury texts through mask_contacts")
     probe = (ROOT / "scripts" / "rapports_probe.py").read_text()
     if len(re.findall(r"\.write_text\((?!FP\.mask\()", probe)) != 1 or 'write_text(json.dumps(summary' not in probe:
-        bad.append("the probe writes a page or a text unmasked")       # the one unmasked write: its own summary (counts, URLs)
+        bad.append("the probe writes a page or a text around fiche_parse.mask")
     live = (ROOT / "scripts" / "rapports_live.py").read_text()
     if '(out / "probe.json").write_text(FP.mask(json.dumps(summary' not in live:
-        bad.append("the live probe writes unmasked")
+        bad.append("the live probe writes around fiche_parse.mask")
     return not bad, f"problems {bad}"
 
 
@@ -238,23 +260,38 @@ def pb5(c: Ctx):
 def pb6(c: Ctx):
     missed = []
     leak = "Contact : jeanne.martin@univ-exemple.fr ou 06 12 34 56 78."
-    # PB1: the patterns find a leak in a jury text, and miss a hex digest
+    # PB1: the patterns find a contact in a jury text, and miss a hex digest; a removed contact kept in a file is found
     if not contacts(json.dumps({"conseils": leak})) or contacts("6ef0986814332abe 18.0123456789"):
         missed.append("PB1 patterns")
+    if not removed(contacts(leak), frozenset({"0612345678"})) or removed(contacts(leak), frozenset()):
+        missed.append("PB1 a removed contact")
     # PB3: the harvest writer unmasked, the build identity, the probe writing raw text
     import rapports_harvest as RH
     from suptracker import rapports as RP
-    saved = RH.masked, RP.mask_contacts
+    import fiche_parse as FP
+    from suptracker import jpo as JP
+    saved = RH.masked, RP.mask_contacts, FP.mask, JP.mask
     try:
-        RH.masked = lambda v: v
+        for name, mod, attr in (("harvest store ignores a removed contact", RH, "masked"),
+                                ("build ignores a removed contact", RP, "mask_contacts")):
+            setattr(mod, attr, lambda v: v)
+            if pb3(c)[0]:
+                missed.append(name)
+            RH.masked, RP.mask_contacts = saved[0], saved[1]
+        old = RP.CONTACT_EMAIL, RP.CONTACT_PHONE
+        RP.mask_contacts = lambda v: old[1].sub("[n]", old[0].sub("[a]", v)) if isinstance(v, str) else v
         if pb3(c)[0]:
-            missed.append("harvest store unmasked")
-        RH.masked = saved[0]
-        RP.mask_contacts = lambda v: v
+            missed.append("build masks every contact again")
+        RP.mask_contacts = saved[1]
+        FP.mask = lambda s: FP.PHONE.sub("[n]", FP.EMAIL.sub("[a]", s)) if s else s
         if pb3(c)[0]:
-            missed.append("build mask_contacts identity")
+            missed.append("fiche reader masks every contact again")
+        FP.mask = saved[2]
+        JP.mask = lambda t: t
+        if pb3(c)[0]:
+            missed.append("open days ignore a removed contact")
     finally:
-        RH.masked, RP.mask_contacts = saved
+        RH.masked, RP.mask_contacts, FP.mask, JP.mask = saved
     # PB4: a token, a private key, a real stats token are flagged; a demo value is not (seeded strings, built here)
     for name, text in (("a GitHub token", "token = ghp_" + "A1b2C3d4" * 4 + "Zz9Y"),
                        ("a private key", "-----BEGIN OPENSSH " + "PRIVATE KEY-----"),

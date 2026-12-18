@@ -154,8 +154,15 @@ def fold(s: str) -> str:
 
 
 def mask(text: str) -> str:
-    """E-mail addresses and phone numbers masked (the sites name people)."""
-    return _PHONE.sub("[téléphone masqué]", _EMAIL.sub("[adresse masquée]", text))
+    """The text as the site prints it (owner, 2026-12-18: contacts kept), but for the contacts removed at their owner's
+    request (coordonnees.RETIRES). The open-day keywords are still looked for outside the addresses (`sans_contacts`)."""
+    from . import coordonnees as CO
+    return CO.garde(text)
+
+
+def sans_contacts(text: str) -> str:
+    """The text with its addresses and numbers blanked: only to look for keywords (an address like jpo@… is not one)."""
+    return _PHONE.sub(" ", _EMAIL.sub(" ", text))
 
 
 _MONTH_RE = "|".join(sorted(_FOLD_MONTHS, key=len, reverse=True))

@@ -7,7 +7,9 @@ CR1  the reader on the 24 probed documents (data/criteres/probe/docs, masked tex
 CR2  the harvest on a fake site: a read fiche is never fetched again, a fiche without a link is looked at again after a week
      only, a fiche that does not answer keeps its stored rows, an unreadable description makes the fiche « partiel », the
      newest campaign's fiches come first, the budget is kept.
-CR3  what is kept: masked text only (an e-mail and a phone number in a free-form answer are masked), no PDF written.
+CR3  what is kept: the text with its contacts (owner, 2026-12-18: an e-mail and a phone number in a free-form answer are kept,
+     a contact removed at its owner's request is masked), without the template's instructions; no PDF written; a fiche read
+     while contacts were masked is read again.
 CR4  mutation test: each seeded bug is caught by CR1-CR3.
 """
 from __future__ import annotations
@@ -216,13 +218,33 @@ def cr2(C) -> list[str]:
 
 
 def cr3(C) -> list[str]:
+    from suptracker import coordonnees as CO
     bad = []
+    pages = {"Generale": libre_pages(" Écrire à jury.admission@lycee-exemple.fr ou au 01 23 45 67 89, ou à prof.nom@lycee-exemple.fr.")}
+    saved = CO.RETIRES
+    try:
+        CO.RETIRES = frozenset({"prof.nom@lycee-exemple.fr"})
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "c"
+            run(C, ["7"], out, {"7": ["Generale"]}, pages)
+            txt = " ".join(r["texte"] for r in rows(out, "libre.csv"))
+            if "jury.admission@lycee-exemple.fr" not in txt or "01 23 45 67 89" not in txt or "Le jury lit chaque dossier" not in txt:
+                bad.append(f"public contacts not kept: {txt[:200]}")
+            if "prof.nom@lycee-exemple.fr" in txt:
+                bad.append("a contact removed on request was kept")
+            # a fiche read while contacts were masked (older reader) is read again, the read one is not
+            L = rows(out, "libre.csv")
+            L[0]["texte"] = "Écrire à [adresse sur la fiche Parcoursup]."
+            C._write(out / "libre.csv", C.LIBRE_COLS, L)
+            res, calls = run(C, ["7"], out, {"7": ["Generale"]}, pages)
+            if ("fiche", "7") not in calls or "jury.admission@" not in " ".join(r["texte"] for r in rows(out, "libre.csv")):
+                bad.append(f"a fiche read with masked contacts is not read again: {calls}")
+    finally:
+        CO.RETIRES = saved
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "c"
-        run(C, ["7"], out, {"7": ["Generale"]}, {"Generale": libre_pages(" Écrire à jury.admission@lycee-exemple.fr ou au 01 23 45 67 89.")})
+        run(C, ["7"], out, {"7": ["Generale"]}, pages)
         txt = " ".join(r["texte"] for r in rows(out, "libre.csv"))
-        if "jury.admission@lycee-exemple.fr" in txt or "01 23 45 67 89" in txt or "Le jury lit chaque dossier" not in txt:
-            bad.append(f"kept text {txt[:200]}")
         if "Décrire simplement" in txt:
             bad.append("template instructions kept")
         if any(f.suffix.lower() == ".pdf" for f in out.rglob("*")):
@@ -241,7 +263,8 @@ MUTANTS = [
     ("modulations stop the subjects", '("Détail des éléments de la Fiche Avenir", "Bilan du traitement")):\n        if x.startswith("Notes des',
      '("Modulations", "Détail des éléments de la Fiche Avenir", "Bilan du traitement")):\n        if x.startswith("Notes des'),
     ("template instructions kept", "if key and not any(x.startswith(p) for p in PROMPTS):", "if key:"),
-    ("free text unmasked", 'v["texte"] = FP.mask(" ".join(v["texte"]).strip())', 'v["texte"] = " ".join(v["texte"]).strip()'),
+    ("free text ignores a removed contact", 'v["texte"] = FP.mask(" ".join(v["texte"]).strip())', 'v["texte"] = " ".join(v["texte"]).strip()'),
+    ("masked fiche never read again", 'or c in hidden\n', '\n'),
     ("read fiche read again", 'due = [c for c in seq if etat[c]["status"] in ("todo", "retry")',
      'due = [c for c in seq if etat[c]["status"] in ("todo", "retry", "ok")'),
     ("no-link fiche never looked at again", '(etat[c]["status"] in ("sans_lien", "partiel", "failed") and etat[c]["lu_le"] < old)',

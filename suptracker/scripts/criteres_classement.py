@@ -5,8 +5,8 @@ per class of candidates (bac général, each techno series, bac pro, …): `tele
 &c_ja_cod=…&g_fa_typ_fic=…&i_cl_cod=…&i_sp_cod=-1`.
 
 Step 1 (this file, mode `--probe`): fetch a sample of these PDFs from the GitHub runner (the host is blocked in the sandbox) and
-keep, for each one, its masked text, its tables and its layout facts, never the PDF itself (public-repository rule: no person's
-contacts kept). The reader is written from what the probe shows.
+keep, for each one, its text, its tables and its layout facts, never the PDF itself. Contacts are kept as printed (owner,
+2026-12-18), but for those removed at their owner's request (suptracker.coordonnees.RETIRES).
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def params(url: str) -> dict:
 
 
 def read_pdf(content: bytes) -> dict:
-    """Masked text per page, masked tables per page, and the layout facts a reader needs."""
+    """Text per page, tables per page (contacts as printed, but for those removed on request), and the layout facts a reader needs."""
     import pdfplumber
     pages, tables = [], []
     with pdfplumber.open(io.BytesIO(content)) as pdf:
@@ -67,7 +67,7 @@ def read_pdf(content: bytes) -> dict:
 # Two formats. « oad »: the page Parcoursup generates from its decision tool (openhtmltopdf), one per class of candidates:
 # the weighted evaluations, the subjects and their coefficients, the extra points, the Fiche Avenir grid, how many files were
 # handled and ranked. « libre »: the national template filled by hand by a formation that does not use the tool (sections 01 to 06
-# and the usual profile of admits), kept as the formation's own masked text without the template's instructions.
+# and the usual profile of admits), kept as the formation's own text without the template's instructions.
 OAD_MARK = "Paramétrage de la note globale pour les candidats"
 LIBRE_MARK = "n’utilisant pas l’OAD"
 FOOTER = "Commission d’examen des vœux"
@@ -364,7 +364,10 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
             tables[k].setdefault(r["cod_aff_form"], []).append(r)
     old = (datetime.now(timezone.utc) - timedelta(days=RECHECK_DAYS)).strftime("%Y%m%d%H%M%S")
     seq = order(all_codes, fiches_etat) if fiches_etat else list(all_codes)
-    due = [c for c in seq if etat[c]["status"] in ("todo", "retry")
+    # contacts (owner, 2026-12-18): a fiche read while contacts were masked is read again, its contacts kept
+    hidden = {c for k in ("libre.csv", "modulations.csv") for c, rows in tables[k].items()
+              if any(m in " ".join(str(v) for v in r.values()) for r in rows for m in (FP.MASK_EMAIL, FP.MASK_PHONE))}
+    due = [c for c in seq if etat[c]["status"] in ("todo", "retry") or c in hidden
            or (etat[c]["status"] in ("sans_lien", "partiel", "failed") and etat[c]["lu_le"] < old)]
     n = 0
 

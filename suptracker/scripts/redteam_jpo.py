@@ -10,7 +10,7 @@
      between the 10th and the 20th of January = « aux alentours de mi-janvier » (owner's example); never a day number; more than
      three periods = the span; the years read are listed.
   J4 site text: a date counts only on a keyword line or the two after it, with its year printed or a weekday TRUE for the season;
-     a false weekday, a date far from the keyword, a date of the summer are refused; e-mails and phone numbers are masked.
+     a false weekday, a date far from the keyword, a date of the summer are refused; contacts kept as printed, only a removed one masked (owner 2026-12-18).
   J5 serving (fixture warehouse, today = 2026-11-16): only the season's dates; a future date only an older Onisep version lists is
      never announced, a passed one is; Onisep + site = confirmed, site only = where and when it was read; no date = the period of
      at most 3 past seasons; exact UAI only (SIES, then cartographie); non-https links dropped; a formation whose establishments
@@ -18,7 +18,7 @@
   J6 page (node): jpoCard / jpoLine escape every stored string, mark passed dates, say a period is not a date and must be confirmed,
      credit Onisep (ODbL), keep links https + noopener, use vouvoiement, never speak of chances, call no API.
   J7 fetcher (no network): Onisep files read by their column names (csv, json), rows without open days dropped, an unchanged content
-     is not stored twice; the site lines keep the keyword lines only, masked; only same-site links are followed; robots.txt is
+     is not stored twice; the site lines keep the keyword lines only, contacts as printed; only same-site links are followed; robots.txt is
      honoured; an archived capture already read is never downloaded again.
   J8 plumbing: workflow (daily schedule, request push on a claude/ branch, data/jpo committed), build, API, fingerprint (Onisep
      versions, site extracts, each site's status, never a check date), vercelignore, source register, README, CLAUDE.md, tests.
@@ -304,7 +304,7 @@ def j3(c: Ctx):
 
 
 # ----------------------------------------------------------------------------------------------------------------------- J4
-@check("J4 site text: keyword lines only, year printed or weekday true, summer refused, e-mails and phones masked")
+@check("J4 site text: keyword lines only, year printed or weekday true, summer refused, only removed contacts masked")
 def j4(c: Ctx):
     J = c.J()
     f = date(2026, 11, 20)
@@ -326,9 +326,21 @@ def j4(c: Ctx):
         ("JPO 2027 (mis à jour le 03/11/2026) : samedi 6 février 2027", [date(2027, 2, 6)]),
     ]
     bad = [f"{t!r}: {J.site_dates(t, f)} != {e}" for t, e in cases if J.site_dates(t, f) != e]
-    m = J.mask("écrire à jpo@ecole-a.fr ou appeler le 03 20 54 32 32 ou +33 6 12 34 56 78 ; le 06/02/2027")
-    if "@" in m or re.search(r"\d\d \d\d \d\d", m) or "06/02/2027" not in m:
-        bad.append(f"mask: {m}")
+    # owner 2026-12-18 (« Tous les contacts »): contacts kept as printed, only a removed one (coordonnees.RETIRES) masked
+    from suptracker import coordonnees as CO
+    t = "écrire à jpo@ecole-a.fr ou appeler le 03 20 54 32 32 ou +33 6 12 34 56 78 ; le 06/02/2027"
+    if J.mask(t) != t:
+        bad.append(f"mask changes a printed contact: {J.mask(t)}")
+    old = CO.RETIRES
+    CO.RETIRES = frozenset({"jpo@ecole-a.fr", "0612345678"})
+    try:
+        m = J.mask(t)
+    finally:
+        CO.RETIRES = old
+    if "jpo@ecole-a.fr" in m or "6 12 34 56 78" in m or "03 20 54 32 32" not in m or "06/02/2027" not in m:
+        bad.append(f"removal: {m}")
+    if J.KEYWORD.search(J.sans_contacts("écrire à jpo@ecole-a.fr")):
+        bad.append("an address like jpo@ read as an open-day keyword")
     return not bad, f"{len(cases)} cases; differences {bad[:3]}"
 
 
@@ -503,7 +515,7 @@ class _Client:
         return _Resp(*self.pages[url]) if url in self.pages else _Resp("", 404)
 
 
-@check("J7 fetcher: Onisep columns by name, unchanged content stored once, keyword lines masked, same site, robots.txt, captures once")
+@check("J7 fetcher: Onisep columns by name, unchanged content stored once, keyword lines kept, same site, robots.txt, captures once")
 def j7(c: Ctx):
     F = c.F()
     bad = []
@@ -561,7 +573,7 @@ def j7(c: Ctx):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     kl = F.keyword_lines("Accueil\nNos formations\nJournées portes ouvertes\nsamedi 30 janvier 2027\ncontact jpo@a.fr\nMentions\nPlan")
-    if kl != "Journées portes ouvertes\nsamedi 30 janvier 2027\ncontact [adresse masquée]":
+    if kl != "Journées portes ouvertes\nsamedi 30 janvier 2027\ncontact jpo@a.fr":
         bad.append(f"keyword lines {kl!r}")
     links = F.jpo_links('<a href="/actus/portes-ouvertes">Agenda</a><a href="https://evil.com/jpo">JPO</a>'
                         '<a href="https://www.univ-a.fr/x">Journées portes ouvertes</a><a href="/contact">Contact</a>',
@@ -860,7 +872,7 @@ def j11(c: Ctx):
         bad.append("the open days are still in « Combien ça coûte »")
     F = c.F()
     ev = F.event_lines("Accueil\nWebinaire le mercredi 9 décembre 2026 contact x@y.fr\n18h-19h\nMentions légales")
-    if "Webinaire" not in ev or "x@y.fr" in ev or "Accueil" in ev or "Mentions" in ev:
+    if "Webinaire" not in ev or "x@y.fr" not in ev or "Accueil" in ev or "Mentions" in ev:
         bad.append(f"fetcher event lines {ev!r}")
     if 'if req.get("concours", True):\n            fetch_concours(client, d, log)' not in c.src["fetch"]:
         bad.append("the workflow does not read the concours")
@@ -890,7 +902,8 @@ SOURCE_MUTANTS = [
     ("jpo", "publication date read", "        if _published(zone, mt.start()):\n            continue                                           # « Publié",
      "        if False:\n            continue                                           # « Publié", "J4"),
     ("jpo", "virtual flag lost", '"virtuel": bool(m.group(11)),', '"virtuel": False,', "J1"),
-    ("jpo", "no masking", 'return _PHONE.sub("[téléphone masqué]", _EMAIL.sub("[adresse masquée]", text))', "return text", "J4"),
+    ("jpo", "a removed contact kept", "    return CO.garde(text)", "    return text", "J4"),
+    ("jpo", "an address is a keyword", "    return _PHONE.sub(\" \", _EMAIL.sub(\" \", text))", "    return text", "J4"),
     ("jpo", "http links kept", 'url.startswith("https://") and not', 'url.startswith("http") and not', "J5"),
     ("jpo", "older past seasons", "MAX_PAST_SEASONS = 3", "MAX_PAST_SEASONS = 9", "J5"),
     ("jpo", "period beside dates", '"environ": None if dates else approx(past)', '"environ": approx(past)', "J5"),

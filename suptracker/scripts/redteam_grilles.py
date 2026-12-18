@@ -214,34 +214,40 @@ def gr2(c: Ctx):
     return not bad, f"{len(c.pages)} fiches checked; {bad[:4]}"
 
 
-@check("GR3 privacy: e-mail addresses and phone numbers masked in every text read; weights untouched")
+@check("GR3 contacts: kept as printed in every text read, a removed one masked with its own words; figures untouched")
 def gr3(c: Ctx):
+    """Owner 2026-12-18 (« Tous les contacts »): every text read keeps the addresses and numbers the fiche prints; only a contact
+    in coordonnees.RETIRES (removed at its owner's request) is masked, with its own words; figures are never touched."""
+    from suptracker import coordonnees as CO
     fp, bad = c.mod("fp"), []
     em = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
     ph = re.compile(r"(?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d)")
-    raw, masked = 0, 0
+    cases = (("Contact : jean.dupont@lycee-kleber.fr ou 03 88 12 34 56", 2), ("Tél. +33 3 88 12 34 56 / 0388123456", 2),
+             ("Écrire à a.b+c@ac-strasbourg.education.fr.", 1))
+    for s, _ in cases:
+        if fp.mask(s) != s:
+            bad.append(f"a printed contact changed {s!r} -> {fp.mask(s)!r}")
+    old = CO.RETIRES
+    CO.RETIRES = frozenset({"jean.dupont@lycee-kleber.fr", "0388123456", "a.b+c@ac-strasbourg.education.fr"})
+    try:
+        for s, want in cases:
+            m = fp.mask(s)
+            if em.search(m) or ph.search(m) or m.count(CO.RETIRE_MASK) != want:
+                bad.append(f"removal {s!r} -> {m!r}")
+        if fp.mask("comptent pour 50 %, 2026, 14 critères, 1ère et Terminale") != "comptent pour 50 %, 2026, 14 critères, 1ère et Terminale":
+            bad.append("masking touches figures")
+    finally:
+        CO.RETIRES = old
+    kept = 0
     for cod, page in c.pages.items():
-        raw += len(em.findall(page)) + len(ph.findall(page))       # the saved pages are stored masked (fiches name people)
-        masked += page.count(fp.MASK_EMAIL) + page.count(fp.MASK_PHONE)
         p = fp.parse(page)
         texts = [p["attendus_nationaux"], p["attendus_complementaires"], p["conseils"]] + \
             [x.get("intitule") for x in p["champs"]] + [y[k] for y in p["criteres"] for k in ("critere", "elements")]
         for t in filter(None, texts):
-            if em.search(t) or ph.search(t):
-                bad.append(f"{cod}: {t[:60]!r}")
-    for s, want in (("Contact : jean.dupont@lycee-kleber.fr ou 03 88 12 34 56", 2), ("Tél. +33 3 88 12 34 56 / 0388123456", 2),
-                    ("Écrire à a.b+c@ac-strasbourg.education.fr.", 1)):
-        m = fp.mask(s)
-        if em.search(m) or ph.search(m) or m.count("[") != want:
-            bad.append(f"synthetic {s!r} -> {m!r}")
-    if fp.mask("comptent pour 50 %, 2026, 14 critères, 1ère et Terminale") != "comptent pour 50 %, 2026, 14 critères, 1ère et Terminale":
-        bad.append("masking touches figures")
-    for f in sorted((FICHES / "echantillon").glob("*.html")) + sorted((PAGES / "cas").glob("*.html")):
-        t = f.read_text(encoding="utf-8")
-        raw += len(em.findall(t)) + len(ph.findall(t))
-    if raw:
-        bad.append(f"{raw} unmasked addresses or numbers in the saved pages")
-    return not bad and masked > 0, f"{masked} addresses and numbers masked in the saved pages, none left, none in what is read; {bad[:3]}"
+            if CO.RETIRE_MASK in t:
+                bad.append(f"{cod}: a contact masked though none is removed: {t[:60]!r}")
+            kept += len(em.findall(t)) + len(ph.findall(t))
+    return not bad, f"contacts kept as printed, removals masked with their own words; {kept} contacts in what is read; {bad[:3]}"
 
 
 def _mutate_page(page: str, old: str, new: str, count: int = 1) -> str | None:
@@ -396,6 +402,17 @@ def gr5(c: Ctx):
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
             w.writeheader()
             w.writerows(rows)
+        # the saved pages carry the old masks (« [adresse sur la fiche Parcoursup] »): those fiches are read again for their
+        # contacts (owner 2026-12-18); the stored texts are unmasked here so that only the reader version calls 31390 again
+        fp = c.mod("fp")
+        with gzip.open(out / "textes.csv.gz", "rt", encoding="utf-8", newline="") as f:
+            trows = list(csv.DictReader(f))
+        for r in trows:
+            r["texte"] = r["texte"].replace(fp.MASK_EMAIL, "contact@ecole.fr").replace(fp.MASK_PHONE, "01 23 45 67 89")
+        with gzip.open(out / "textes.csv.gz", "wt", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(trows[0].keys()))
+            w.writeheader()
+            w.writerows(trows)
         _r5, reads5 = _fake_harvest(c, out, pages, now_shift_days=76)
         if "31390" not in reads5:
             bad.append(f"an older reader's rejected fiche is not read again: {reads5[:6]}")
@@ -922,8 +939,8 @@ def gr13(c: Ctx):
                 for k in sorted(sub, key=lambda x: (len(x), x)) for x in fp.quotas(dict(sub, **{"2986": mail})[k])]
         if got != want:
             bad.append(f"quotas.csv {got} != {want}")
-        if any("@" in r["texte"] for r in rows) or not any("[adresse sur la fiche Parcoursup]" in r["texte"] for r in rows):
-            bad.append("an e-mail address printed beside a rate is not masked")
+        if not any("@" in r["texte"] for r in rows):          # owner 2026-12-18: contacts kept as printed
+            bad.append("an e-mail address printed beside a rate is lost")
         if any(r["session"] != "2026" for r in rows):
             bad.append(f"sessions {sorted({r['session'] for r in rows})}")
         # read again 30 days later, the fiche 28451 now prints no rate: its rows go
@@ -932,11 +949,23 @@ def gr13(c: Ctx):
         rows2 = list(csv.DictReader(open(out / "quotas.csv", encoding="utf-8")))
         if any(r["cod_aff_form"] == "28451" for r in rows2) or not any(r["cod_aff_form"] == "4100" for r in rows2):
             bad.append(f"rows after a re-reading: {sorted({r['cod_aff_form'] for r in rows2})}")
+    from suptracker import coordonnees as CO
+    old = CO.RETIRES
+    CO.RETIRES = frozenset({"contact@ecole.fr"})
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "fiches"
+            _fake_harvest(c, out, {"2986": mail})
+            rows = list(csv.DictReader(open(out / "quotas.csv", encoding="utf-8"))) if (out / "quotas.csv").exists() else []
+            if any("contact@ecole.fr" in r["texte"] for r in rows) or not any(CO.RETIRE_MASK in r["texte"] for r in rows):
+                bad.append("a removed address printed beside a rate is kept")
+    finally:
+        CO.RETIRES = old
     if c.real and (FICHES / "quotas.csv").exists():
         rows = list(csv.DictReader(open(FICHES / "quotas.csv", encoding="utf-8")))
-        odd = [r for r in rows if not 0 <= float(r["taux"]) <= 100 or "@" in r["texte"]]
+        odd = [r for r in rows if not 0 <= float(r["taux"]) <= 100 or CO.garde(r["texte"]) != r["texte"]]
         if odd:
-            bad.append(f"harvested rows out of range or unmasked: {odd[:3]}")
+            bad.append(f"harvested rows out of range or carrying a removed contact: {odd[:3]}")
     return not bad, f"{len(pages)} saved fiches, {n_lines} printed rates, both readings agree; {bad[:3]}"
 
 
@@ -1000,8 +1029,8 @@ SOURCE_MUTANTS = [
     ("fp", "label vs score not checked", "if IMPORTANCE.get(label) != int(sur.group(1)):", "if label not in IMPORTANCE:", "GR4"),
     ("fp", "table count not checked", "if len(tables) != len(champs):", "if not tables:", "GR4"),
     ("fp", "importance shifted", '"importance": int(sur.group(1)), "importance_label": label', '"importance": 5 - int(sur.group(1)), "importance_label": label', "GR1"),
-    ("fp", "e-mails kept", "return PHONE.sub(MASK_PHONE, EMAIL.sub(MASK_EMAIL, s))", "return PHONE.sub(MASK_PHONE, s)", "GR3"),
-    ("fp", "phones kept", "return PHONE.sub(MASK_PHONE, EMAIL.sub(MASK_EMAIL, s))", "return EMAIL.sub(MASK_EMAIL, s)", "GR3"),
+    ("fp", "a removed contact kept", "    return CO.garde(s)", "    return s", "GR3"),
+    ("fp", "every contact masked again", "    return CO.garde(s)", "    return PHONE.sub(MASK_PHONE, EMAIL.sub(MASK_EMAIL, s))", "GR3"),
     ("fp", "elements from the wrong cell", '"elements": mask(text(tds[0]))', '"elements": mask(text(tds[-1]))', "GR1"),
     ("fp", "complementary read as national", 'out["attendus_complementaires"] = mask(_section(page, "Les attendus complémentaires"))',
      'out["attendus_complementaires"] = mask(_section(page, "Les attendus nationaux"))', "GR1"),
@@ -1148,7 +1177,7 @@ SOURCE_MUTANTS += [
     ("fp", "rates: direction forced", "(?:\\s+au (minimum|maximum))?", "\\s+au (minimum|maximum)", "GR13"),
     ("fp", "rates: any callout", "pour favoriser l.égalité d.accès[^<]*</h[3-6]>", "pour favoriser[^<]*</h[3-6]>", "GR13"),
     ("fp", "rates not in parse", '    out["quotas"] = quotas(page)', '    out["quotas"] = []', "GR13"),
-    ("fp", "reader version not bumped", "VERSION = 7 ", "VERSION = 6 ", "GR14"),
+    ("fp", "reader version not bumped", "VERSION = 8 ", "VERSION = 6 ", "GR14"),
     ("fp", "2027: label hash not read", "(?:\\.[0-9a-f]{8,})?\\.svg", "\\.svg", "GR14"),
     ("fp", "2027: rate lines not read", "    if not lines:      # the 2027 layout", "    if False:      # the 2027 layout", "GR13"),
     ("fp", "2027: rate words read as the old wording", "            t = _TAUX_TEXT_2027.fullmatch(words)", "            t = _TAUX_TEXT.fullmatch(words)", "GR13"),

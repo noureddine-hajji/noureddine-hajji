@@ -8760,3 +8760,27 @@ changes 1, 2, 4 and 7; rules 3, 5, 6, 8 and lot N's second part follow.
 - **Rule changes:** L'essentiel's large figure is the official rate when the profile's figure is an estimate (folded under it);
   Robustesse 2035 left L'essentiel; Plan B by distance first; paid private establishments shown by default on the search page.
 - Red team `redteam_audit8l.py` (AL1-AL8, 15 mutants).
+
+## Contacts kept and clickable (owner, 18 December 2026)
+
+The owner chose to keep every e-mail address and phone number the public sources print, after being told that the repository is
+public and that some addresses name a person (« Tous les contacts »). This reverses the masking of 27 November 2026.
+
+- **One rule, `suptracker/coordonnees.py`.** Every reader keeps the contacts as printed: the fiche reader (`fiche_parse.mask`), the
+  jury reports (`rapports_harvest.masked`, `rapports.mask_contacts` at build), the open days (`jpo.mask`) and the ranking criteria.
+  The fiche texts are read through `grilles.read_texts`, which applies the rule again at build.
+- **Removal on request.** A person who asks for their address or number to be removed (RGPD, right to object) goes in
+  `coordonnees.RETIRES`. It is then masked everywhere with its own words (`RETIRE_MASK`), at reading and again at build. Log each
+  removal here, under « Retrait de coordonnées », with its date (never the contact itself).
+- **What the fiche gives now (reader version 8).** The disability referent's and the student ambassador's contacts, shown on the
+  formation page under « Situation de handicap » and « Parler à un étudiant ». Every fiche is read again once for them. A fiche
+  whose stored texts still carry an older mask (« [adresse sur la fiche Parcoursup] ») is read again first (2,584 fiches measured).
+  A warehouse built before version 8 still serves the card, without the contacts.
+- **Clickable on every page.** `app.js` `contactLinks` turns every address into a `mailto:` link and every phone into a `tel:` link
+  (international form). The e-mail opens with a subject and a text already written, naming the page's formation (« Question sur
+  « Licence Droit » »). Nothing changes inside a link, a button, a field, code or the student's own text. A block the router adds
+  later is linked too. Long addresses wrap on a phone (`a.ct-link`).
+- **Not changed.** The site's own privacy rules stay: no search query, IP or identifier is kept (`analytics.py` still drops an
+  address typed in the search box). A link URL that carries a contact is still dropped whole (the address in the text is shown).
+- Red team `scripts/redteam_coordonnees.py` (CO1-CO6, CO4 in the browser, nightly), with the readers' own red teams updated
+  (public PB1-PB7, handicap HA2/HA6, open days J4/J7/J11, grilles GR3/GR5/GR13, vœux multiples VM1, criteria CR3).

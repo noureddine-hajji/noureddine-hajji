@@ -214,22 +214,17 @@ def build(con, harvest: Path | None = HARVEST, textes: Path | None = None) -> di
     return {"rapports": len(chosen), "doublettes": len(dbl), "textes": len(texts), "ecartes": sum(1 for a in audit if a[-1] == "écarté")}
 
 
-# Public repository (owner, 2026-11-27): the reports print the e-mail addresses and phone numbers of named staff; the jury
-# texts keep every word but those, masked at build like the fiches (scripts/fiche_parse.mask), in the warehouse and on the page
-CONTACT_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-CONTACT_PHONE = re.compile(r"(?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d)")
+# Contacts (owner, 2026-12-18, reverses 2026-11-27): the jury texts keep the e-mail addresses and phone numbers the reports
+# print, clickable on the page; only those removed at their owner's request (coordonnees.RETIRES) are masked, again at build
+from . import coordonnees as CO  # noqa: E402
+
+CONTACT_EMAIL, CONTACT_PHONE = CO.EMAIL, CO.PHONE
 MASK_EMAIL, MASK_PHONE = "[adresse dans le rapport Parcoursup]", "[numéro dans le rapport Parcoursup]"
 
 
 def mask_contacts(v):
-    """Every string inside v (str, list, dict) with its e-mail addresses and phone numbers masked; other values as they are."""
-    if isinstance(v, str):
-        return CONTACT_PHONE.sub(MASK_PHONE, CONTACT_EMAIL.sub(MASK_EMAIL, v))
-    if isinstance(v, list):
-        return [mask_contacts(x) for x in v]
-    if isinstance(v, dict):
-        return {k: mask_contacts(x) for k, x in v.items()}
-    return v
+    """Every string inside v (str, list, dict) as printed, but for the contacts in coordonnees.RETIRES."""
+    return CO.garde(v)
 
 
 TEXT_KEYS = ("criteres", "eds", "options_citees", "eliminatoires", "modalites", "algorithme", "conseils")
