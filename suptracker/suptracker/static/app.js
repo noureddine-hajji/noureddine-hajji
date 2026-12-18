@@ -5389,9 +5389,12 @@ function ownInsertion(d) {
 }
 // audit 8 lot L (owner, 2026-12-18, IFSI): « Emploi stable 44 à 68 % » of L'essentiel beside « En emploi 92 % » here read as a
 // contradiction: the card says what each counts (who, which jobs, when), never a figure of its own
+// whose figure « Emploi stable » is (Codex, PR #250): a licence's or a school's figure covers the whole university or school
+const CQ_VS_WHO = {universite: "les sortants de licence de toute l'université", ecole: "les diplômés de toute l'école à ce niveau",
+  licence_master: "les sortants de licence et les diplômés de master de l'université"};
 function cqVsObs(e) {
   if (!e || !e.stable) return "";
-  return `<p class="small cq-vs">Ce tableau ne se compare pas à « Emploi stable » de L'essentiel : ici, tous les emplois des jeunes dont c'est le plus haut diplôme, France entière, 6 ans après ; là, seulement les CDI, fonctionnaires et indépendants, parmi d'anciens élèves de cette formation, ${esc(obsWhen(e))}.</p>`;
+  return `<p class="small cq-vs">Ce tableau ne se compare pas à « Emploi stable » de L'essentiel : ici, tous les emplois des jeunes dont c'est le plus haut diplôme, France entière, 6 ans après ; là, seulement les CDI, fonctionnaires et indépendants, parmi ${CQ_VS_WHO[e.portee] || "d'anciens élèves de cette formation"}, ${esc(obsWhen(e))}.</p>`;
 }
 function cereqCard(c, folded, obs) {
   if (!c) return "";
