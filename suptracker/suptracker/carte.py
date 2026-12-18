@@ -194,16 +194,25 @@ def _type_of(tf: str | None, typ: dict) -> str:
 _CACHE: dict = {}
 # sprint 3 (load test, 2026-11-21): 50 visitors arriving on a fresh server each built the map layer at once (40 of 50 waited
 # more than 60 s). Every answer built once per warehouse is now built by ONE request; the others wait for it and share it.
-_BUILD_LOCK = threading.RLock()        # re-entrant: the layer's answer builds the per-diploma layer it slices
+# audit 8 tenth pass (lot X): ONE lock per cache, never one for all: a fresh instance's /api/meta waited 2.7 s behind a zones
+# build. Each lock is re-entrant (the layer's answer builds the per-diploma layer it slices: another cache, its own lock).
+_LOCKS: dict = {}
+_LOCKS_GUARD = threading.Lock()
 _MISSING = object()
 
 
+def _lock_of(cache: dict):
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(id(cache), threading.RLock())
+
+
 def once(cache: dict, key, build):
-    """cache[key], built by build() the first time only, by one request at a time (the others wait, then read it)."""
+    """cache[key], built by build() the first time only, by one request at a time per cache (the others wait, then read it);
+    two different caches build at the same time."""
     v = cache.get(key, _MISSING)
     if v is not _MISSING:
         return v
-    with _BUILD_LOCK:
+    with _lock_of(cache):
         if key not in cache:
             value = build()
             cache.clear()

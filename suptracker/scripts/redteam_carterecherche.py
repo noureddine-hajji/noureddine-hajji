@@ -579,7 +579,7 @@ def cr11(c: Ctx):
                                    f"{n_majo} lines; differing {bad[:3]}")
 
 
-CARD_TWINS = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "pct", "pct1", "STATUT_LABEL", "ZERO_RARE", "zeroPublieTxt", "bacAccesHtml", "rpLabel", "carteBacs", "carteMajo", "compareButton", "carteSortName")
+CARD_TWINS = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "pct", "pct1", "STATUT_LABEL", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "bacAccesHtml", "rpLabel", "carteBacs", "carteMajo", "compareButton", "carteSortName")
 
 
 @check("CR12 the card (Node): statut and selectivity said, rate per bac (masked = non publié, estimation starred and named), the line, compare button")
@@ -635,7 +635,9 @@ def cr13(c: Ctx):
         "selectivity group named": '["select", "Sélectivité",' in c.js,
         # sprint Vitesse: the zones are asked beside the layer (the server reads them while the layer downloads); with a profile
         # the cards' details wait for them
-        "zones beside the layer, details after them": "const zonesP = Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ));" in view
+        # audit 8 tenth pass: the heavy zones (with an average) after the layer, the light ones beside it
+        "zones beside the layer, details after them": "const askZ = () => Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ));" in view
+                                                      and "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();" in view
                                                       and "(ok ? zonesP.catch(() => null) : Promise.resolve()).then(() => loadDetails(C))" in view
                                                       and "zonesReady" in view,
         "sort: stats first then name": "(a.stats === false) - (b.stats === false)" in view and "|| byName(a, b));" in view and "FR_COLL.compare(sortName.get(a), sortName.get(b))" in view,

@@ -80,6 +80,7 @@ const document = { getElementById: () => el };
 const ZONES = { securite: {}, cible: {}, ambitieux: {} };
 const zonePillHtml = (z, u, l) => JSON.stringify([z, !!u, !!l]);
 const SMALL_COHORT_TXT = "moins de 10"; const SMALL_COHORT_HELP = "aide";
+const smallCohortTxt = () => SMALL_COHORT_TXT;   // audit 8 tenth pass: the published zero, red team zone_unique ZU5
 const fillPosHalf = () => {};
 const fiabiliteOf = () => null;   // audit 8 pass 8: the reliability chip, red team fiabilite FB3   // option A (2026-12-13): L'essentiel's second bubble, red team bulles BB3
 """

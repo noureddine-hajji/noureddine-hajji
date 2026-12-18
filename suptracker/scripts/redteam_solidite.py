@@ -434,6 +434,22 @@ def so9(c: Ctx):
     if list(cache) != ["k2"]:
         bad.append(f"an older warehouse's answer kept: {list(cache)}")
     inner = CA.once({}, "a", lambda: CA.once({}, "b", lambda: 3))          # re-entrant: a build may build another
+    # audit 8 tenth pass: two DIFFERENT caches build at the same time (a fresh /api/meta never waits behind a zones build)
+    slow_c, fast_c, order = {}, {}, []
+    started = threading.Event()
+
+    def slow_build():
+        started.set()
+        time.sleep(1.0)
+        order.append("slow")
+        return 1
+    t = threading.Thread(target=lambda: CA.once(slow_c, "k", slow_build))
+    t.start()
+    started.wait(5)
+    CA.once(fast_c, "k", lambda: order.append("fast") or 2)
+    t.join()
+    if order != ["fast", "slow"]:
+        bad.append(f"a build waits behind another cache's build: {order}")
     if inner != 3:
         bad.append("nested build")
     src = c.src["carte"]
@@ -464,7 +480,9 @@ MUTANTS = [
     ("workflow", "side file not published", "          python scripts/entrepot.py publier\n", "", "SO3"),
     ("workflow", "no early warning", 'test "$size" -lt 85000000 || echo "::warning::', 'true || echo "::warning::', "SO3"),
     ("charge", "errors do not fail", "    return 1 if errs else 0", "    return 0", "SO6"),
-    ("carte", "no lock", "    with _BUILD_LOCK:\n        if key not in cache:", "    if True:\n        if key not in cache:", "SO9"),
+    ("carte", "no lock", "    with _lock_of(cache):\n        if key not in cache:", "    if True:\n        if key not in cache:", "SO9"),
+    ("carte", "one lock for every cache", "        return _LOCKS.setdefault(id(cache), threading.RLock())",
+     "        return _LOCKS.setdefault(0, threading.RLock())", "SO9"),
     ("carte", "older answers kept", "            cache.clear()\n            cache[key] = value", "            cache[key] = value", "SO9"),
     ("carte", "the layer built outside once()", "    by_dip, session, offre = once(_LAYER, _fingerprint(con), lambda: _layer(con))",
      "    _LAYER[key] = _layer(con)\n    by_dip, session, offre = once(_LAYER, _fingerprint(con), lambda: _layer(con))", "SO9"),

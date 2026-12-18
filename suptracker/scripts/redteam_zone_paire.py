@@ -356,7 +356,7 @@ SPOTS = (r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",            # PR T4: the z
          r"zoneBadgeOf\(a\)\}\$\{zoneAxisNote\(a\)\}",       # audit 8: Plan B through zoneBadgeOf
          r"else if \(target && target\.taux_zone_source\) el\.querySelector\(\"\.sum-note\"\)\.textContent",
          # audit 3: « Compléter ma liste » and the search card (its zones answer carries what each zone was read on)
-         r"zoneBadge\(\"securite\", false, f\.large\)\}\$\{zoneAxisNote\(f, null, true\)\}",
+         r"zoneBadge\(\"securite\", false, f\.large(, null, fiabiliteOf\(\{ \.\.\.f, zone: f\.zone \|\| \"securite\" \}\))?\)\}\$\{zoneAxisNote\(f, null, true\)\}",
          )
 
 
@@ -434,7 +434,7 @@ MUTANTS = [
     ("js", "page claims the bucket", "  if (rows.some((x) => x.key == null && !x.autres)) return null;", "", "ZP6"),
     ("js", "note unescaped", "(rapport public ${esc(s.session)})", "(rapport public ${s.session})", "ZP7"),
     ("js", "note on a spot missing", "${zoneBadgeOf(f)}${zoneAxisNote(f)}", "${zoneBadgeOf(f)}", "ZP7"),
-    ("js", "Compléter's note missing", '${zoneBadge("securite", false, f.large)}${zoneAxisNote(f, null, true)}', '${zoneBadge("securite", false, f.large)}', "ZP7"),
+    ("js", "Compléter's note missing", '"securite" }))}${zoneAxisNote(f, null, true)}', '"securite" }))}', "ZP7"),
     ("js", "chart on the official rate", "const tx = tauxZone(f);", "const tx = f.taux_acces_ens;", "ZP7"),
     ("js", "legend silent", "<p class=\"small muted\">${esc(zoneAxis())}</p>", "", "ZP7"),
 ]
