@@ -285,8 +285,49 @@ def _place_key(s: str | None) -> str:
     return " ".join(s.split())
 
 
+ARR_CITIES = ("paris", "lyon", "marseille")
+_ARR_NAME = re.compile(r"^(paris|lyon|marseille)\s+(\d{1,2})(?:er|e|eme)?\b")
+_ARR_TOK = re.compile(r"^(\d{1,2})(er|e|eme)?$")
+
+
+def _arr_key(s: str | None) -> str:
+    """« Paris 12e Arrondissement » -> « paris 12e » (audit 8 eleventh pass: « Paris 12e » found nothing)."""
+    m = _ARR_NAME.match(fold(s))
+    return f"{m.group(1)} {_arr_said(m.group(2))}" if m else ""
+
+
+def _arr_said(n: str) -> str:
+    return "1er" if int(n) == 1 else f"{int(n)}e"
+
+
+def _arr_tokens(toks: list[str]) -> list[str]:
+    """After paris / lyon / marseille, « 12e », « 12eme », « 1er » are an arrondissement (« 12e »), « arrondissement »
+    is dropped; the place reading then finds « paris 12e », or « paris » alone when that key does not exist."""
+    out: list[str] = []
+    for j, t in enumerate(toks):
+        after = len(out) > 1 and out[-2] in ARR_CITIES and out[-1][:1].isdigit()
+        if t == "arrondissement" and out and (out[-1] in ARR_CITIES or after):
+            continue
+        m = _ARR_TOK.match(t)
+        # a bare number is an arrondissement only before « arrondissement »: « Paris 1 » / « Paris 12 » are universities
+        arr = m and (m.group(2) or toks[j + 1:j + 2] == ["arrondissement"])
+        out.append(_arr_said(m.group(1)) if arr and out and out[-1] in ARR_CITIES else t)
+    return out
+
+
+def _carto_communes(cur) -> dict:
+    """The town the search card prints (the cartographie's commune): searched like the SIES town (audit 8 eleventh
+    pass: « infirmier Avon » found nothing, the IFSI's card says Avon, SIES says Samois-sur-Seine)."""
+    try:
+        return dict(cur.execute("""SELECT cod_aff_form, any_value(commune ORDER BY carto_session DESC)
+                                   FROM core.cartographie WHERE commune IS NOT NULL GROUP BY 1""").fetchall())
+    except duckdb.Error:
+        return {}
+
+
 def build_index(con: duckdb.DuckDBPyConnection) -> Index:
     cur = con.cursor()
+    communes = _carto_communes(cur)
     have = {r[0] for r in cur.execute("""SELECT column_name FROM information_schema.columns
                                          WHERE table_schema = 'core' AND table_name = 'formation_year'""").fetchall()}
 
@@ -325,12 +366,15 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
             postings["etab"][t].add(i)
         names = [(d[k], lvl) for k, lvl in (("ville_etab", 1.0), ("dep_lib", 0.6), ("acad_mies", 0.5), ("region_etab_aff", 0.3))]
         names += [(n, 0.3) for n, codes in ANCIENNES_REGIONS.items() if d.get("dep") in codes]
-        for name, lvl in names:
-            key = _place_key(name)
+        names.append((communes.get(d["cod_aff_form"]), 1.0))
+        keys = [(_place_key(name), lvl) for name, lvl in names]
+        keys += [(_arr_key(d["ville_etab"]), 1.0)]
+        for key, lvl in keys:
             if key:
                 places[key][i] = max(places[key].get(i, 0.0), lvl)
                 for t in key.split():
-                    postings["loc"][stem(t)].add(i)
+                    if not t[:1].isdigit():
+                        postings["loc"][stem(t)].add(i)
         folded = {"fili": fold(d["fili"]), "form": fold(d["form_lib_voe_acc"]), "fil": fold(d["fil_lib_voe_acc"])}
         tags = set()
         for tagstr, fld, rx in TAG_RULES:
@@ -685,7 +729,7 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
         phrased = _apply_phrases(corrected, origin)
         said = _typed_phrases(corrected)
         # places are matched on unstemmed words ("paris", "nantes", "tours"), then the rest is stemmed
-        toks, place, place_ids = _extract_place(idx, phrased.split()) if places else (phrased.split(), None, None)
+        toks, place, place_ids = _extract_place(idx, _arr_tokens(phrased.split())) if places else (phrased.split(), None, None)
         toks = [t if t.startswith("t_") else stem(t) for t in toks]
         place_w = place_ids or {}
         if place:

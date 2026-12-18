@@ -281,10 +281,11 @@ def ls7(c: Ctx):
         bad.append("L'essentiel's zone tile does not carry the help")
     reo = top(c.js, "reoParts")                                   # sprint A4: reoCell = reoParts' value + source
     # audit 8 third pass (owner, D4): the published counts lead, then the estimate, named as the adjusted official rate
-    i, j = reo.find("le taux d'accès officiel de la formation ajusté"), reo.find("propositions pour")
+    # audit 8 eleventh pass: « proposition${…} pour » (one proposition is singular)
+    i, j = reo.find("le taux d'accès officiel de la formation ajusté"), reo.find("} pour ${fmt(b.candidats)}")
     k = reo.find("${est}")                                         # where the estimate is printed: after the counts
     k = reo.find("${est}", reo.find("<details class=\"reo-cmp"))  # audit 8 tenth pass: in the folded comparison, after the counts
-    if i < 0 or j < 0 or k < 0 or reo.find("${cmp}") < reo.find("propositions pour ${") or "accès estimé" not in reo:
+    if i < 0 or j < 0 or k < 0 or reo.find("${cmp}") < reo.find("} pour ${fmt(b.candidats)}") or "accès estimé" not in reo:
         bad.append("reorientation: the counts first, then the estimate named as the adjusted official rate")
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -370,8 +371,8 @@ def mutants(js: str, css: str):
     yield "LS3", "a cell without its label", dict(js=_js_mut(js, '<td class="num" data-label="En emploi 6 mois après">', '<td class="num">'))
     yield "LS4", "mention sans mention back", dict(js=_js_mut(js, '"bac au rattrapage" : v.mention === "sansmention" ? "sans mention" : `mention', '"bac au rattrapage" : `mention'))
     yield "LS4", "profile line says it again", dict(js=_js_mut(js, '"bac au rattrapage" : p.mention === "sansmention" ? "sans mention" : MENTION_SHORT', '"bac au rattrapage" : MENTION_SHORT'))
-    yield "LS5", "Autre formation printed", dict(js=_js_mut(js, 'v.fili !== "Autre formation" ?', 'true ?'))
-    yield "LS5", "type unescaped", dict(js=_js_mut(js, "`${esc(FILI_TXT[v.fili] || v.fili)} · `", "`${FILI_TXT[v.fili] || v.fili} · `"))
+    yield "LS5", "Autre formation printed", dict(js=_js_mut(js, 'if (!v || !v.fili || v.fili === "Autre formation") return "";', 'if (!v || !v.fili) return "";'))
+    yield "LS5", "type unescaped", dict(js=_js_mut(js, '? "" : `${esc(t)} · `;', '? "" : `${t} · `;'))
     yield "LS6", "12 months typed again", dict(js=_js_mut(js, "(durée de conservation indiquée sur cette page)", ", au bout de 12 mois"))
     yield "LS7", "zone tile without the help", dict(js=_js_mut(js, "if (small) el.title = SMALL_COHORT_HELP;", ""))
     yield "LS7", "adjusted rate unnamed", dict(js=_js_mut(js, ", le taux d'accès officiel de la formation ajusté à cette part", ""))

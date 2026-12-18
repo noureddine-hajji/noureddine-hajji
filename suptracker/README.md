@@ -8486,3 +8486,35 @@ Lot X (speed):
 - Without an average the light zones of the search start beside the map layer; with one they follow it.
 - Not done: the map layer rebuilt from stored brotli bodies (they drop keys the layer needs), and drawing Mes vœux before the
   recognition data (a second draw would ask /api/voeux again).
+
+## Audit 8, eleventh pass: towns on the card, honest paper, the published bracket (owner, 18 December 2026)
+
+The eleventh pass of the audit (score 81.6) gave two lots, launched by the owner (« Lancer M et Y ») with the three
+recommendations. Red team `scripts/redteam_audit8k.py` (AK1-AK9, 20 seeded bugs; `--real` searches the real warehouse).
+
+Lot M (quality):
+- Search by the town a card prints: the cartographie's commune is indexed beside the SIES town (« infirmier Avon » finds the
+  IFSI whose card says Avon). « Paris 12e », « Lyon 1er », « Paris 12 arrondissement » read the arrondissement (`_arr_key`,
+  `_arr_tokens`, keys « paris 12e »); a bare « Paris 1 » or « Paris 12 » stays a university name.
+- The one-page sheet: the admits' share carries the estimation tag and « peu d'admis (n) : chiffre fragile »; a « Copier le
+  lien » button sits beside the QR code. The QR caption and « Accompagner un élève » say the link reads the mention only (the
+  average never travels), so its zones may look more favourable.
+- The search card says a published zero (« aucune proposition à votre bac (0 sur 4 campagnes) : rare », the map zones' `zeros`)
+  instead of « moins de 10 »; a bac pro reads « toutes spécialités ». The formation page of a BUT (bac techno) or a BTS (bac pro)
+  quotes the reserved places with its own fiche link (`placesPrioFiche`).
+- Wording: no « BUT · BUT - » (`filiTxt`), « 1 proposition pour 42 candidats », the call card's places in their own sentence,
+  « académie d'Amiens » on the no-JS page.
+- « Compléter ma liste »: the distance is to the nearest placed vœu of any filière, as the column says.
+- Filters: a right-hand dropdown opens towards the left when it would leave the window (800-1280 px).
+
+The owner's three decisions:
+- With an average, a published bracket 15 points wide or more is THE figure (« entre 12,5 % et 73 % », « chiffres publiés »),
+  the narrow estimate second (`posMainTxt`, `posWhoTxt`), on the search card, L'essentiel, Mes vœux and the one-page sheet.
+- Without a keyword, the formations absent from the latest Parcoursup map come last in the search list (`absLast`).
+- A zone of medium or weak reliability is drawn dashed and lighter (`z-fiab-moyenne`, `z-fiab-faible`).
+
+Lot Y (speed):
+- /api/communes and /api/jpo/agenda are built once per warehouse and sent as the brotli bodies the build stores
+  (`precomp.bodies`, `_bytes_body`); before the next data build they fall back to gzip.
+- Not done: Compléter in one stage-2 call, batched per-list queries, a lighter zones answer with an average, and the other
+  structural items of the synthesis; the adults' reading order, the IFSI card's place and the job page's route order.
