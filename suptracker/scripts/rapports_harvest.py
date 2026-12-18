@@ -26,19 +26,14 @@ sys.path.insert(0, str(Path(__file__).parent))
 from rapports_parse import parse  # noqa: E402
 import fiche_parse as FP  # noqa: E402
 
-# public repository (owner, 2026-11-27): the staff's e-mail addresses and phone numbers the reports print are masked before
-# the texts are written (same rule and words as suptracker/rapports.mask_contacts, which masks again at build)
+# contacts (owner, 2026-12-18, reverses 2026-11-27): the e-mail addresses and phone numbers the reports print are kept; only
+# those removed at their owner's request (suptracker/coordonnees.RETIRES) are masked, here and again at build
 MASK_EMAIL, MASK_PHONE = "[adresse dans le rapport Parcoursup]", "[numéro dans le rapport Parcoursup]"
 
 
 def masked(v):
-    if isinstance(v, str):
-        return FP.PHONE.sub(MASK_PHONE, FP.EMAIL.sub(MASK_EMAIL, v))
-    if isinstance(v, list):
-        return [masked(x) for x in v]
-    if isinstance(v, dict):
-        return {k: masked(x) for k, x in v.items()}
-    return v
+    """The texts as printed (owner, 2026-12-18: contacts kept), but for the contacts removed at their owner's request."""
+    return FP.CO.garde(v)
 
 UA = "SupCompass-research/1.0 (+https://github.com/noureddine-hajji/noureddine-hajji)"
 ROOTS = ("dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic",

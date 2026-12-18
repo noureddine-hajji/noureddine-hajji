@@ -39,6 +39,7 @@
  "tests/test_compris.py": 173,
  "tests/test_confiance.py": 1,
  "tests/test_conformite.py": 15,
+ "tests/test_coordonnees.py": 6,
  "tests/test_criteres.py": 2,
  "tests/test_debloques.py": 252,
  "tests/test_demande_offre.py": 25,

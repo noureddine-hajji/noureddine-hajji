@@ -4060,8 +4060,9 @@ function jpoCard(j) {
     <p class="muted small">Dates retenues entre le ${esc(frDate(j.saison.debut))} et le ${esc(frDate(j.saison.fin))}. Source : Onisep, Idéo-Structures (licence ODbL)${links.length ? ` · ${links.join(" · ")}` : ""}${dates.some((e) => e.fiche) ? ", et la fiche Parcoursup de la formation" : ""}.${sites.length ? ` Site de l'établissement consulté le ${esc(frDate(sites[0].checked))}.` : ""} Vérifiez la date sur le site de l'établissement avant de vous déplacer.</p></div>`;
 }
 // sprint 4 (owner, 2026-11-21): « La formation me plaira-t-elle ? ». What the fiche's OWN texts say of immersions and mini-stages
-// (immersion.py: sentences verbatim, with where they were found), and whether it gives a student ambassador's contact
-// (handicap.py: never the contact itself). Never a date computed, never a promise that a day exists: ask the formation.
+// (immersion.py: sentences verbatim, with where they were found), and the student ambassador's contact as the fiche prints it
+// (handicap.py, reader version 8, owner 2026-12-18: contacts kept and clickable). Never a date computed, never a promise that a
+// day exists: ask the formation.
 const ficheLink = (u) => (typeof u === "string" && /^https:\/\/[a-z0-9.-]*parcoursup\.fr\/[^\s"'<>]*$/.test(u) ? u : null);
 function ficheCredit(x) {
   return `Lu sur la fiche Parcoursup${x.session ? ` de la campagne ${esc(x.session)}` : ""}${x.lu_le ? `, le ${esc(frDate(x.lu_le))}` : ""}. La fiche fait foi.`;
@@ -4080,17 +4081,17 @@ function decouvrirCard(im, ha) {
     <ul class="imm-list">${shown.map(q).join("")}</ul>
     ${rest.length ? `<details><summary class="small">${rest.length === 1 ? "Une autre phrase de la fiche" : `${rest.length} autres phrases de la fiche`}</summary><ul class="imm-list">${rest.map(q).join("")}</ul></details>` : ""}
     <p class="small">Pour savoir s'il y en a cette année et comment s'inscrire, contactez la formation : ses coordonnées sont sur sa fiche Parcoursup.</p>` : ""}
-    ${amb ? `<h3>Parler à un étudiant</h3><p class="small">La fiche donne le contact d'un étudiant ambassadeur de la formation. Il peut vous dire comment se passent les cours et la vie sur place.</p>` : ""}
+    ${amb ? `<h3>Parler à un étudiant</h3><p class="small">La fiche donne le contact d'un étudiant ambassadeur de la formation. Il peut vous dire comment se passent les cours et la vie sur place.</p>${ha.ambassadeur_contact ? `<p class="ct-line">Contact : ${esc(ha.ambassadeur_contact)}</p>` : ""}` : ""}
     <p class="muted small">${ficheCredit(src)}${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir la fiche ↗</a>` : ""}</p></div>`;
 }
 // sprint 4 (owner, 2026-11-21): « Serai-je accompagné ? ». What the fiche prints about disability support (handicap.py): its
-// sentence verbatim, whether it names a disability referent (the contact stays on the fiche: an address may name a person),
+// sentence verbatim, whether it names a disability referent and the referent's contact as printed (owner 2026-12-18),
 // the establishment's own pages on disability. The site never asks the student about a disability: the card is the same for all.
 function handicapCard(ha) {
   if (!ha || (!ha.handicap && ha.referent == null && !(ha.infos || []).length)) return "";
   const url = ficheLink(ha.url);
   const ref = ha.referent === true
-    ? `<p>La fiche donne le contact d'un <strong>référent handicap</strong>. C'est la personne à qui parler de vos besoins, avant ou après votre admission.</p>`
+    ? `<p>La fiche donne le contact d'un <strong>référent handicap</strong>. C'est la personne à qui parler de vos besoins, avant ou après votre admission.</p>${ha.referent_contact ? `<p class="ct-line">Contact : ${esc(ha.referent_contact)}</p>` : ""}`
     : ha.referent === false ? `<p>La fiche n'indique pas de référent handicap. Les coordonnées de l'établissement sont sur la fiche : vous pouvez lui poser vos questions.</p>` : "";
   const web = (u) => (typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/.test(u) ? u : null);
   const lien = (u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, "").slice(0, 60))}${u.length > 68 ? "…" : ""} ↗</a>`;
@@ -4103,7 +4104,7 @@ function handicapCard(ha) {
     ${ha.handicap ? `<blockquote class="imm-q">« ${esc(ha.handicap)} »</blockquote>` : ""}
     ${ref}
     ${infos ? `<p class="small">L'établissement donne aussi ces informations :</p><ul class="small imm-list">${infos}</ul>` : ""}
-    <p class="small">Le contact est sur la fiche Parcoursup, dans l'onglet « Contacter et échanger avec l'établissement ».${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir la fiche ↗</a>` : ""}</p>
+    <p class="small">${ha.referent_contact ? "Les autres coordonnées de l'établissement sont" : "Le contact est"} sur la fiche Parcoursup, dans l'onglet « Contacter et échanger avec l'établissement ».${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir la fiche ↗</a>` : ""}</p>
     <p class="muted small">SupCompass ne vous demande jamais si vous êtes en situation de handicap : cette carte est la même pour tous. ${ficheCredit(ha)}</p></div>`;
 }
 // owner, 2026-11-18: a formation recruited through a concours: the concours's own webinars and information days, read on its
@@ -10621,6 +10622,59 @@ async function routeView(a, b, c) {
     return await viewSearch("");
   }
 }
+
+// Contacts (owner, 2026-12-18): every e-mail address and phone number a page prints (fiches, jury reports, ranking criteria,
+// open days, help page) is a link: a phone calls (tel:, international form), an address opens the mail app with a subject and a
+// text already written, naming the page's formation. Inside a link, a button, a field or the student's own text: left as is.
+const CT_RE = /([\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)|((?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))/gu;
+const CT_SKIP = "a,button,input,textarea,select,option,script,style,svg,code,pre,[contenteditable],[data-ct-non]";
+function ctTitre() {
+  const h = document.querySelector("#view h1, main h1, h1");
+  return h ? (h.dataset.title || h.textContent).replace(/\s+/g, " ").trim().slice(0, 140) : "";   // the formation page: « formation · établissement »
+}
+function ctMailto(addr) {
+  const t = ctTitre();
+  const subject = t ? `Question sur « ${t} »` : "Question sur votre formation";
+  const body = `Bonjour,\n\nJe m'intéresse ${t ? `à « ${t} »` : "à votre formation"} et j'ai une question :\n\n\n\nMerci d'avance pour votre réponse.\nCordialement,\n`;
+  return `mailto:${addr}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+function ctTel(n) {
+  const d = n.replace(/\D/g, "");
+  return `tel:+33${d.startsWith("33") ? d.slice(2) : d.slice(1)}`;
+}
+function contactLinks(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { ctNode(root); return; }
+  if (root.nodeType !== 1 || root.closest(CT_SKIP)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const todo = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (/@|\d\d/.test(n.nodeValue)) todo.push(n);
+  todo.forEach(ctNode);
+}
+function ctNode(n) {
+  const v = n.nodeValue, p = n.parentElement;
+  if (!p || p.closest(CT_SKIP)) return;
+  CT_RE.lastIndex = 0;
+  if (!CT_RE.test(v)) return;
+  CT_RE.lastIndex = 0;
+  const frag = document.createDocumentFragment();
+  let last = 0;
+  for (const m of v.matchAll(CT_RE)) {
+    if (m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
+    const a = document.createElement("a");
+    a.className = "ct-link";
+    a.textContent = m[0];
+    if (m[1]) { a.href = ctMailto(m[1]); a.setAttribute("aria-label", `Écrire à ${m[1]}`); }
+    else { a.href = ctTel(m[2]); a.setAttribute("aria-label", `Appeler le ${m[2]}`); }
+    frag.appendChild(a);
+    last = m.index + m[0].length;
+  }
+  if (last < v.length) frag.appendChild(document.createTextNode(v.slice(last)));
+  n.replaceWith(frag);
+}
+new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(contactLinks); })
+  .observe(document.body, { childList: true, subtree: true });
+contactLinks(document.body);
 
 window.addEventListener("hashchange", route);
 (async () => {

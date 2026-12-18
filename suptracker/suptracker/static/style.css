@@ -1631,3 +1631,6 @@ table.dp-table .dp-lib { display: block; }
 /* one line under the two figures (the pill names the zone; « Votre zone : » is for a screen reader): the phone fiche keeps its
    tabs within 2.2 screens (red team mobile MB5) */
 .sum-zone-mini { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
+
+/* Contacts (owner, 2026-12-18): a printed address or number is a link; a long address breaks rather than widening a phone screen */
+a.ct-link { overflow-wrap: anywhere; }

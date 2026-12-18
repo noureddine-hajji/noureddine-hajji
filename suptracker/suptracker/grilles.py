@@ -36,11 +36,13 @@ def _read(path: Path) -> list[dict]:
 
 
 def read_texts(path: Path) -> dict:
-    """textes.csv.gz: gzip members appended by each run (one header, in the first member)."""
+    """textes.csv.gz: gzip members appended by each run (one header, in the first member). Contacts as printed (owner
+    2026-12-18), but one removed after the harvest (coordonnees.RETIRES) is masked here, before any build reads the text."""
+    from . import coordonnees as CO
     if not path.exists():
         return {}
     with gzip.open(path, "rt", encoding="utf-8", newline="") as f:
-        return {r["id"]: r["texte"] for r in csv.DictReader(f)}
+        return {r["id"]: CO.garde(r["texte"]) for r in csv.DictReader(f)}
 
 
 def _int(x):
