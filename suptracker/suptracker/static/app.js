@@ -2816,6 +2816,20 @@ async function viewCarte(dArg, mArg) {
   const fresh = $view.dataset.rendered !== "carte";                  // audit PR 4: entering the page (not a re-render of it)
   if ($view.dataset.rendered !== "carte") $view.innerHTML = `${explorerViews("carte")}<div class="card carte-head"><h1>Rechercher une formation</h1><p class="small muted" role="status">Chargement des formations…</p><p class="cs-wait">La liste rassemble toutes les formations de Parcoursup, avec la carte et les filtres. Sur un téléphone ou une connexion lente, il faut parfois quelques secondes.</p></div>`;
   document.title = "Rechercher une formation — SupCompass";       // the tab already names the page while it loads (R8 rule)
+  const P = bacProfile();                                                // sprint 21: no zone outside terminale
+  const serie = P && ["bg", "bt", "bp"].includes(P.serie) ? P.serie : "bg";
+  // R5: the profile's own codes ("sm" was never a profile value: a sans-mention student got no zone on the map)
+  const VP = P ? vxProfile(P) : null;
+  const ok = P && (serie !== "bg" || (P.spe1 && P.spe2 && P.spe1 !== P.spe2)) && MENTION_CODES.includes(VP && VP.mention);
+  const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}`;
+  const vq = ok ? voieParam(P) : "";   // audit 8 lot B: the route key reads the zones only (the figures and their ingredients do not use it)
+  const avg = ok && lectureOf(VP).g !== null;
+  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}${vq}|${bandParam(VP)}|${avg}`, () => apiPatient(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
+  // owner, 2026-12-18 (« corrige la vitesse de la carte sur téléphone »): the zones of every diploma do not depend on the types
+  // of diploma: asked BEFORE them when nothing will be ticked (no diploma in the address, no shared search, none stored), so the
+  // server's reading starts with the page instead of after /api/carte (0.8 s on slow 4G); the same cached request (loadZ's key)
+  const stored0 = store.get("carteSel", null);
+  if (ok && !avg && !dArg && carteUI.pendingShare == null && !(stored0 && Array.isArray(stored0.d) && stored0.d.length)) loadZ(CARTE_TOUS);
   const FAC = await api("/api/carte");
   // "#/carte/t/<type_key>" comes from Mon parcours: its most frequent type of diploma
   if (dArg === "t") { const d = FAC.types[mArg]; location.replace(`#/carte/${encodeURIComponent(d || "")}`); return; }
@@ -2824,13 +2838,6 @@ async function viewCarte(dArg, mArg) {
   carteUI.pendingShare = null;
   const sel = shareRaw != null ? carteShareRead(shareRaw, FAC).sel : carteSelection(FAC, dArg, mArg, store.get("carteSel", null));
   store.set("carteSel", sel);
-  const P = bacProfile();                                                // sprint 21: no zone outside terminale
-  const serie = P && ["bg", "bt", "bp"].includes(P.serie) ? P.serie : "bg";
-  // R5: the profile's own codes ("sm" was never a profile value: a sans-mention student got no zone on the map)
-  const VP = P ? vxProfile(P) : null;
-  const ok = P && (serie !== "bg" || (P.spe1 && P.spe2 && P.spe1 !== P.spe2)) && MENTION_CODES.includes(VP && VP.mention);
-  const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}`;
-  const vq = ok ? voieParam(P) : "";   // audit 8 lot B: the route key reads the zones only (the figures and their ingredients do not use it)
   const { band, g } = ok ? lectureOf(P) : { band: null, g: null };
   const seq = (carteUI.seq = (carteUI.seq || 0) + 1);
   carteUI.chiffres = carteUI.sq === sq && carteUI.chiffres ? carteUI.chiffres : new Map();
@@ -2846,8 +2853,6 @@ async function viewCarte(dArg, mArg) {
   // sprint FV (2026-11-30): the reading ingredients of EVERY formation (3.5 MB) only when the profile has an average (the zones
   // are read here with it); without one the served zones are the zones, and the cards' ingredients come page by page with
   // their figures (/api/carte/chiffres, `figures`): 454 KB less on a phone, the zones 2 s sooner on slow 4G
-  const avg = ok && lectureOf(VP).g !== null;
-  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}${vq}|${bandParam(VP)}|${avg}`, () => apiPatient(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
   // R10: no diploma ticked = every diploma
   const tous = !sel.d.length;
   const dips = tous ? FAC.diplomes.map((d) => d.label) : sel.d;
