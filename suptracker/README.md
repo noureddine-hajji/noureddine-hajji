@@ -6502,6 +6502,79 @@ asked for the formations' and the concours's webinars too.
 - **PO7:** mutation test.
 
 
+## Portes ouvertes et webinaires près de chez moi, la page refaite (owner, 2026-12-18)
+
+**Why.** The owner asked for a page « beaucoup plus ergonomique, visuellement plus agréable et clairement compréhensible ». An
+independent red team (a separate reviewer, screenshots and code) scored the page 53/100 before the change. The main problems:
+- year-long ranges and passed dates came first;
+- on a wide screen each date was one bullet held together by line breaks;
+- the phone's « Filtrer » never said what was set;
+- an empty result was a dead end;
+- the formation box was 21 px high.
+
+**What changes** (nothing removed, only regrouped; order still date, then distance; the town never sent).
+- Header: what the page is for, in one sentence, and the town of « Mon profil » with a link to change it. Without a town, a
+  yellow tile and a link « Indiquer ma ville dans Mon profil ».
+- Filters are chips with `aria-pressed` under a legend: type, period, distance (no `<select>`). The formation box is 44 px.
+  « Réinitialiser les filtres » appears when a filter differs from its default (`PO_DEFAULT`). On a phone the filters fold under
+  « Filtrer », whose summary prints the active values (`#po-fsum`).
+- One persistent status (`#po-count`, `role="status"`) gives the count, on site and online, outside the redrawn list.
+- The dates are grouped by day on every screen, under a pale yellow heading tile (`h3.po-day`, paper tokens). Each event is one
+  card:
+  - kind (drawn icon + « Sur place » / « En ligne ») and hours (on a wide screen in a left column);
+  - the establishment in bold;
+  - the place and the distance, or « À suivre en ligne, d'où que vous soyez »;
+  - the remark as « À savoir : … »;
+  - the formations (`poNames`: two formations of one name are one name with « fiche 1 · fiche 2 »);
+  - the source, always in sight.
+- `poGroups`: a range of more than two weeks (`PO_LONG_DAYS`) and the passed dates are folded groups after the coming days, never
+  first.
+- `poWiden`: an empty result names the active filters and offers one button for each thing to widen. There is no distance button
+  when only online sessions are asked for.
+- 20 dates a page on a phone, 40 on a wide screen. The « Voir les N dates suivantes » button says how many remain.
+- The concours card says « Le concours …, commun à plusieurs écoles, organise ses propres webinaires… » (`jpoConcours(…, "agenda")`).
+- After a second independent review (72/100):
+  - a day heading counts its dates over the whole group (`poDayGroups`), and says « (N affichées ici) » when the page cuts it;
+  - a day of more than eight dates folds the rest (`PO_DAY_FIRST`);
+  - a card names two formations on a wide screen;
+  - the establishment is an `h4`;
+  - a date read on the establishment's site carries an « À vérifier » badge;
+  - « Voir les dates suivantes » moves the focus to the first new card, and an empty result's buttons to the count;
+  - the status waits for the end of typing;
+  - the pages already opened are kept, so « retour » finds the same place;
+  - on a phone, « Filtrer » prints the count and ends with « Voir les N dates »;
+  - « et N autres formations » is a 44 px summary of its own. Its earlier `::before` tap zone lay over the formation link above
+    it, which made the link untouchable on a phone. PU5 now checks that no formation link is covered.
+- After a third independent review (77.5/100):
+  - « En ligne » alone disables the distance chips and says « La distance ne compte pas pour les sessions en ligne. »;
+  - the status counts by kind only when both kinds are shown (« 30 dates en ligne. », never « 0 sur place »); an empty result's
+    status says « 0 date : élargissez vos critères ci-dessous. » instead of repeating the box;
+  - the formation box redraws the list and the status together after a pause (`PO_TYPE_MS`), never a status older than the list;
+  - « Vérifiez la date … avant de vous déplacer » sits right above the list; the « À vérifier » badge says why in its title and
+    in spoken text (`PO_VERIF`); the bottom paragraph is a short list;
+  - each card is shorter: the source sits on the place's line; a date with no hours says « horaires non indiqués »;
+  - the wide filters fit two rows (type, period, formation, then the distance on one row): the first dates are above the fold;
+  - « détails ↗ » says « (nouvel onglet) » to a screen reader.
+- After the fourth and fifth reviews (78 and 76/100):
+  - a page shows WHOLE days (`poDayGroups`): « Voir les jours suivants » never reopens a day cut in two, the focus goes to
+    the first new card and the status says how many were added;
+  - the distance sits beside the kind and the hours; on a phone the town line moves inside « Filtrer » (its summary names
+    the town) and « Les dates » is for screen readers only, so a date shows on arrival;
+  - a day's fold is a button named after the day; « et N autres formations » carries a mark; the distance's note comes
+    before its chips (`aria-describedby`); every new-tab link of the page says so; plainer link words
+    (« voir la page de l'établissement », « voir la page du concours »).
+
+**Checked by.** `scripts/redteam_portes_ui.py`:
+- PU1-PU3 are Node twins with an oracle;
+- PU4 checks the page statically;
+- PU5 checks the browser (wide, dark, phone, 320 px), nightly and in `browser_nightly.SUITE`;
+- PU6 is the mutation test (38/38 caught);
+- `tests/test_portes_ui.py` runs them.
+
+Six independent reviews, each by a reviewer who had not seen the earlier scores: 53/100 before the change, then 72, 77.5, 78,
+76 and 75. The 90 asked for was NOT reached: the last reviews' remaining points need the owner's decisions (a shorter source
+wording on each date, fewer blocks above the list on a phone, fewer dates per page).
+
 ## Transférer ma liste sur un autre appareil et kit pour la classe (owner, 2026-11-27, PR 17)
 
 **Why.** SupCompass keeps no account: the list and the profile live in one browser. A student who prepares her list on a school

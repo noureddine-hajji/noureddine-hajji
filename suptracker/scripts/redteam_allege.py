@@ -284,12 +284,15 @@ def al4(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ AL5 open days
 PO_ANCHORS = (
-    "const fs = poOrdered(x, A, poUI), cut = phone ? 1 : 3, shown = fs.slice(0, cut), rest = fs.slice(cut);",
-    'if (phone) return `<li class="po-row${past ? " muted" : ""}"><div>${kind} ${where}</div><div class="small">${pour}</div><div class="small muted">${src}</div></li>`;',
-    "const src = `${jpoSrc(x)}",
-    '<details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""}</summary>${rest.map(form).join(" ; ")}</details>',
-    "const body = phone ? days.map((g) => `<h3 class=\"po-day\">${esc(g.w)}</h3><ul class=\"jpo-list\">${g.xs.map(row).join(\"\")}</ul>`).join(\"\")",
-    "${phone ? '<details class=\"po-fold no-print\"><summary>Filtrer : distance, sur place ou en ligne, période, formation</summary><p class=\"small\">Les sessions en ligne sont montrées quelle que soit la distance.</p>' : \"\"}",
+    # 2026-12-18 (the page redone, redteam_portes_ui.py): the day headings and the cards serve every screen; a phone still folds
+    # the filters, names one formation per card and keeps the source in sight
+    "const fs = poNames(poOrdered(x, A, poUI), A), cut = phone ? 1 : 2, shown = fs.slice(0, cut), rest = fs.slice(cut);",
+    '<div class="small po-lieu">${lieu}<span class="muted po-src"> · ${src}</span></div>',
+    "const src = `Source : ${jpoSrc(x)}",
+    '<details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""} formation${rest.length > 1 ? "s" : ""}</summary><div>${rest.map(form).join(" ; ")}</div></details>',
+    "const head = `<h3 class=\"po-day\">${esc(poCap(g.w))} <span class=\"po-dn\">· ${nDates(g.total)}",
+    "${phone ? `<details class=\"po-fold no-print\"><summary>Filtrer <span class=\"po-fsum\" id=\"po-fsum\"></span></summary>${home ? poVille : \"\"}` : \"\"}",
+    '<p class="small muted po-note">${home ? "Les sessions en ligne sont montrées quelle que soit la distance.',
 )
 
 
@@ -320,10 +323,11 @@ def al6(c: Ctx):
         m = re.search(re.escape(s) + r"[^{]*\{([^}]*)\}", css)
         if not m or "min-height: 44px" not in m.group(1):
             bad.append(s)
-    if not re.search(r"#po-list \.po-more > summary::before \{ content: \"\"; position: absolute; inset: -14px -4px; \}", css):
+    # 2026-12-18: the summary itself is 44 px (a ::before tap zone overlapping the formation link above it made the link untouchable)
+    if not re.search(r"#po-list \.po-more > summary \{[^}]*min-height: 44px", css) or "#po-list .po-more > summary::before" in css:
         bad.append("po-more tap zone")
     wide = outside_phone(c.css)
-    for sel in (".sum-why", ".adm-fold", ".vx-infos", ".vx-notes", ".po-fold", "h3.po-day", ".po-row", ".pb-more", ".carte-rc .cf-v"):
+    for sel in (".sum-why", ".adm-fold", ".vx-infos", ".vx-notes", ".po-fold", ".pb-more", ".carte-rc .cf-v"):   # h3.po-day, .po-row: every screen since 2026-12-18
         if re.search(re.escape(sel) + r"\b[^{}]*\{", wide):
             bad.append(("a phone rule outside the phone block", sel))
     return not bad, f"{len(bad)} problems {bad[:5]}"
@@ -366,12 +370,12 @@ def mutants(c: Ctx):
     yield "AL4", "places doubled on a wide screen", dict(css=_mut(css, "\n.vx-pl { display: none; }\n", "\n"))
     yield "AL4", "pas des chances folded", dict(js=_mut(js, "<p class=\"muted small\">Parts d\\'admis des campagnes passées, pas des chances d\\'admission. Vérifiez chaque fiche Parcoursup.</p><details class=\"vx-notes\">",
                                                       "<details class=\"vx-notes\"><p class=\"muted small\">Parts d\\'admis des campagnes passées, pas des chances d\\'admission. Vérifiez chaque fiche Parcoursup.</p>"))
-    yield "AL5", "source folded", dict(js=_mut(js, '<div class="small">${pour}</div><div class="small muted">${src}</div></li>`;', '<div class="small">${pour}<details class="po-more">${src}</details></div></li>`;'))
-    yield "AL5", "every formation folded", dict(js=_mut(js, "poOrdered(x, A, poUI), cut = phone ? 1 : 3,", "poOrdered(x, A, poUI), cut = phone ? 0 : 3,"))
-    yield "AL5", "online sentence lost", dict(js=_mut(js, '<p class="small">Les sessions en ligne sont montrées quelle que soit la distance.</p>\' : ""}', '\' : ""}'))
-    yield "AL5", "no day heading", dict(js=_mut(js, '<h3 class="po-day">${esc(g.w)}</h3>', ""))
+    yield "AL5", "source folded", dict(js=_mut(js, '<div class="small po-lieu">${lieu}<span class="muted po-src"> · ${src}</span></div>', '<div class="small po-lieu">${lieu}<details class="po-more">${src}</details></div>'))
+    yield "AL5", "every formation folded", dict(js=_mut(js, "poOrdered(x, A, poUI), A), cut = phone ? 1 : 2,", "poOrdered(x, A, poUI), A), cut = phone ? 0 : 2,"))
+    yield "AL5", "online sentence lost", dict(js=_mut(js, "Les sessions en ligne sont montrées quelle que soit la distance. Votre ville", "Votre ville"))
+    yield "AL5", "no day heading", dict(js=_mut(js, 'const head = `<h3 class="po-day">${esc(poCap(g.w))} <span class="po-dn">', 'const head = `<span class="po-dn">'))
     yield "AL6", "a summary under 44 px", dict(css=_mut(css, ".vx-infos > summary, .vx-notes > summary { cursor: pointer; min-height: 44px;", ".vx-infos > summary, .vx-notes > summary { cursor: pointer;"))
-    yield "AL6", "po-more without a tap zone", dict(css=_mut(css, "inset: -14px -4px; }", "inset: 0; }"))
+    yield "AL6", "po-more without a tap zone", dict(css=_mut(css, "#po-list .po-more > summary { display: flex; align-items: center; min-height: 44px;", "#po-list .po-more > summary { display: flex; align-items: center;"))
     yield "AL6", "phone rule leaks to wide", dict(css=css + "\n.po-fold > summary { font-weight: 700; }\n")
 
 
@@ -460,7 +464,9 @@ const { chromium, devices } = require('playwright');
   await page.goto(base + '/#/portes-ouvertes'); await page.waitForSelector('#po-list', { timeout: 90000 }); await page.waitForTimeout(4000);
   out.portes = await H();
   out.po = await page.evaluate(() => ({ fold: !!document.querySelector('details.po-fold:not([open])'), rows: document.querySelectorAll('#po-list .po-row').length,
-    srcHidden: [...document.querySelectorAll('#po-list .po-row > div:last-child')].some((d) => d.closest('details') || d.getBoundingClientRect().height === 0) }));
+    // the rows of a folded group (long ranges, passed dates: 2026-12-18) are hidden with their group, never their source alone
+    srcHidden: [...document.querySelectorAll('#po-list .po-row .po-src')].filter((d) => !d.closest('details.po-group:not([open])'))
+      .some((d) => d.closest('details.po-more') || d.getBoundingClientRect().height === 0) }));
   // a wide screen: none of the phone folds
   const wide = await browser.newContext({ viewport: { width: 1500, height: 900 } });
   await wide.route('**/tile.openstreetmap.org/**', (r) => r.abort());
@@ -473,7 +479,7 @@ const { chromium, devices } = require('playwright');
   await w.goto(base + '/#/voeux'); await w.waitForSelector('.vx-read', { timeout: 120000 }); await w.waitForTimeout(3000);
   out.wide.voeux = await w.evaluate(() => document.querySelectorAll('details.vx-notes, details.vx-infos').length + [...document.querySelectorAll('.vx-pl')].filter((t) => getComputedStyle(t).display !== 'none').length);
   await w.goto(base + '/#/portes-ouvertes'); await w.waitForSelector('#po-list', { timeout: 90000 }); await w.waitForTimeout(3000);
-  out.wide.portes = await w.evaluate(() => document.querySelectorAll('details.po-fold, h3.po-day, .po-row').length);
+  out.wide.portes = await w.evaluate(() => document.querySelectorAll('details.po-fold').length);   // 2026-12-18: day headings and cards on every screen
   out.errs = errs; console.log(JSON.stringify(out)); await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });
 """

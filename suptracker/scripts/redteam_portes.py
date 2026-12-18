@@ -465,7 +465,7 @@ def po5(c: Ctx):
     if 'data-jpoics="ids=1%2C2%2C3"' not in card or "rien n'en est enregistré" not in card:
         bad.append("the .ics link or the privacy sentence")
     view = top(c.js, "viewPortesOuvertes")
-    if "${x.remarque ? ` (${esc(x.remarque)})` : \"\"}" not in view or "poNearest(x, home)" not in view \
+    if "${x.remarque ? `<div class=\"small po-rem\">À savoir : ${esc(x.remarque)}</div>` : \"\"}" not in view or "poNearest(x, home)" not in view \
             or "poConcKeep(k, poUI, today)" not in view or 'id="po-conc"' not in view:
         bad.append("the near-me page: remark, nearest campus or filtered concours (Codex)")
     calls = re.findall(r"api\((\"[^\"]*\"|`[^`]*`)", view)
@@ -492,13 +492,14 @@ const { chromium } = require('playwright');
     await p.goto(base + '/#/voeux'); await p.waitForSelector('#vx-jpo h2', { timeout: 90000 }).catch(() => {});
     const liste = await p.evaluate(() => { const s = document.getElementById('vx-jpo'); return s ? { h: (s.querySelector('h2') || {}).textContent || '',
       ics: !!s.querySelector('button[data-jpoics^="ids="]') } : null; });
-    await p.goto(base + '/#/portes-ouvertes'); await p.waitForSelector('#po-list p', { timeout: 90000 }).catch(() => {});
-    const before = await p.evaluate(() => (document.querySelector('#po-list [role=status]') || {}).textContent || '');
+    await p.goto(base + '/#/portes-ouvertes');
+    await p.waitForFunction(() => (document.getElementById('po-count') || {}).textContent, null, { timeout: 90000 }).catch(() => {});
+    const before = await p.evaluate(() => (document.querySelector('#po-count[role=status]') || {}).textContent || '');
     // owner, 2026-12-04 (phone-light version): on a phone the filters are folded; a student opens « Filtrer » first
     await p.evaluate(() => { const d = document.querySelector('details.po-fold'); if (d) d.open = true; });
-    await p.selectOption('#po-type', 'ligne').catch(() => {});
+    await p.click('[data-po-k="type"][data-po-v="ligne"]').catch(() => {});   // 2026-12-18: the type is a chip
     await p.waitForTimeout(500);
-    const after = await p.evaluate(() => (document.querySelector('#po-list [role=status]') || {}).textContent || '');
+    const after = await p.evaluate(() => (document.querySelector('#po-count[role=status]') || {}).textContent || '');
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     out[n] = { liste, before, after, scroll, h1: await p.evaluate(() => (document.querySelector('h1') || {}).textContent || ''),
       leak: reqs.filter((u) => /Lyon|45\.76|4\.83/.test(u)) };
@@ -536,7 +537,7 @@ def po6(c: Ctx):
         x = o[n]
         if not x["liste"] or "Portes ouvertes et webinaires de ma liste" not in x["liste"]["h"] or not x["liste"]["ics"]:
             bad.append((n, "the Mes vœux block", x["liste"]))
-        if "journée" not in x["before"] or x["before"] == x["after"]:
+        if "date" not in x["before"] or x["before"] == x["after"]:
             bad.append((n, "the type filter did not change the list", x["before"], x["after"]))
         if x["scroll"] or x["leak"] or "Portes ouvertes" not in x["h1"]:
             bad.append((n, "scroll, a request carrying the town, or the h1", x["scroll"], x["leak"][:1]))

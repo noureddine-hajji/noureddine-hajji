@@ -126,7 +126,7 @@ def sx3(c: Ctx):
     want = [["2", "1", "3", "5", "4"], ["2", "4", "1", "3", "5"], ["1", "3", "2", "5", "4"], ["1", "3", "2", "5", "4"]]
     bad = [] if o == want else [("order", o)]
     row = top(c.js, "viewPortesOuvertes")
-    if "const fs = poOrdered(x, A, poUI), cut = phone ? 1 : 3, shown = fs.slice(0, cut), rest = fs.slice(cut);" not in row:
+    if "const fs = poNames(poOrdered(x, A, poUI), A), cut = phone ? 1 : 2, shown = fs.slice(0, cut), rest = fs.slice(cut);" not in row:
         bad.append("the line does not use poOrdered")
     if "x.formations.some((c) => poHit(c, A, F, q))" not in top(c.js, "poKeep"):
         bad.append("poKeep and the order read different rules")
@@ -348,7 +348,7 @@ def mutants(js: str, html: str, py: str):
     yield "SX2", "glued words", dict(js=_mut(js, '<span class="zw-long">&nbsp;cette zone</span>', '<span class="zw-long">cette zone</span>'))
     yield "SX3", "typed order ignored", dict(js=_mut(js, "return [...hits, ...x.formations.filter((c) => !hits.includes(c))];", "return x.formations;"))
     yield "SX3", "unmatched dropped", dict(js=_mut(js, "return [...hits, ...x.formations.filter((c) => !hits.includes(c))];", "return hits.length ? hits : x.formations;"))
-    yield "SX3", "the line unordered", dict(js=_mut(js, "const fs = poOrdered(x, A, poUI), cut", "const fs = x.formations, cut"))
+    yield "SX3", "the line unordered", dict(js=_mut(js, "const fs = poNames(poOrdered(x, A, poUI), A), cut", "const fs = poNames(x.formations, A), cut"))
     yield "SX4", "tab top again", dict(js=_mut(js, 'data-goto="admission" data-goto-card="reo-card"', 'data-goto="admission"'))
     yield "SX4", "card without id", dict(js=_mut(js, '<div class="card" id="reo-card">', '<div class="card">'))
     yield "SX5", "self link back", dict(js=_mut(js, ".filter((x) => x.href !== NEXT_SELF[kind])", ""))
