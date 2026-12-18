@@ -54,7 +54,7 @@ from pathlib import Path
 
 from . import robustesse as RJ
 
-MODEL_VERSION = "2027.11-f"
+MODEL_VERSION = "2027.12-f"
 DIR = Path(__file__).resolve().parents[1] / "data" / "rncp"
 RNCP_ZIP, ROME_ZIP = "export-fiches-csv.zip", "rome_toutes_donnees.zip"
 W_JOBS, W_INS, W_DIV, W_COMP = 0.60, 0.10, 0.15, 0.15
@@ -572,11 +572,15 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
         sies_latest = [tuple(r) for r in con.execute("""SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc),
             any_value(fil_lib_voe_acc), any_value(cod_uai), any_value(g_ea_lib_vx || ' · ' || fil_lib_voe_acc) FROM core.formation_year
             WHERE session = ? GROUP BY 1 ORDER BY 1""", [session]).fetchall()]
-        rows.update(neighbours(sies_latest, rows))
+        titres = dict(con.execute("""SELECT cod_aff_form, any_value(lib_for_voe_ins) FROM core.formation_year WHERE session = ?
+            GROUP BY 1""", [session]).fetchall())
+        rows.update(neighbours(sies_latest, rows, titres))
         rome_jobs: dict = {}
         if "onisep_metier_rome" in have:
             for mid, code in con.execute("SELECT met_id, rome FROM core.onisep_metier_rome").fetchall():
                 rome_jobs.setdefault(code, set()).add(mid)
+        if rome_jobs:                                      # pre-registration 59, section 3: the « préparations au professorat »
+            rows.update(pppe_blocks(sorted(titres.items()), rows, rome_jobs, jobs))
         if rncp and rome_jobs:                             # owner, 2026-12-09: national diplomas through their RNCP fiche
             scert = sies_cert_blocks(sies_latest, typed_index(rncp), rncp, rome_jobs, jobs, rome, rows)
             for b in scert.values():
@@ -690,11 +694,24 @@ NEIGHBOUR_RULES = {
     # owner, 2026-12-09 (reverses 2026-11-20): an engineering school's bachelor (« Formation Bac + 3 / 4 ») borrows the engineering
     # cycle of the SAME school (same UAI), every cycle scored and identical; read « si vous poursuivez dans le cycle ingénieur »
     "bachelor_cycle_ingenieur": "le bachelor peut mener au cycle ingénieur de la même école, si vous y poursuivez",
+    # pre-registration 59, section 2 (owner, 2026-12-17): a scientific CUPGE without a block takes the block of the classe
+    # préparatoire of its discipline (CUPGE_CPGE, read in its title), every class of that filière scored and identical
+    "cupge_cpge": "le cycle préparatoire universitaire prépare aux mêmes écoles que la classe préparatoire de sa discipline",
+    # pre-registration 59, section 3: a « préparation au professorat » without a block gets the block of the job « Professeur des
+    # écoles » (ROME K2106), the only route after a master and a concours
+    "pppe_professeur_ecoles": "la préparation au professorat mène au métier de professeur des écoles, après un master et un concours",
 }
+# pre-registration 59, section 2: the discipline read in the CUPGE's title, first rule that applies (folded words), else MPSI
+CUPGE_CPGE = (("BCPST", ("vie", "agro", "veto")), ("MP2I", ("informatique",)), ("PCSI", ("chimie",)),
+              ("PTSI", ("sciences pour l ingenieur",)))
+CUPGE_DEFAUT = "MPSI"
+PPPE_ROME = "K2106"
 # The confidence a borrowed block keeps. A bachelor keeps the engineering cycle's value (that block already reads the engineering
 # FAMILY at half weight: any further cut sends it under the floor) and its level reads « réduite » instead (owner, 2026-12-09).
-VOISIN_WEIGHTS = {"cmi_licence": VOISIN_WEIGHT, "mise_a_niveau_bts_mhr": VOISIN_WEIGHT, "bachelor_cycle_ingenieur": 1.0}
-VOISIN_REDUITE = ("bachelor_cycle_ingenieur",)
+VOISIN_WEIGHTS = {"cmi_licence": VOISIN_WEIGHT, "mise_a_niveau_bts_mhr": VOISIN_WEIGHT, "bachelor_cycle_ingenieur": 1.0,
+                  "cupge_cpge": 1.0, "pppe_professeur_ecoles": 1.0}      # pre-registration 59, section 4: confidence kept
+VOISIN_REDUITE = ("bachelor_cycle_ingenieur", "cupge_cpge", "pppe_professeur_ecoles")
+VOISIN_CARTE = {"bachelor_cycle_ingenieur": "ingenieur", "cupge_cpge": "prepa", "pppe_professeur_ecoles": "professorat"}   # search card
 
 
 def is_bachelor(fili, fil) -> bool:
@@ -714,28 +731,45 @@ def absent(rec: dict) -> dict | None:
     return None
 
 
-def neighbour_of(rule: str, form, fil, fili=None) -> bool:
+def neighbour_of(rule: str, form, fil, fili=None, code=None) -> bool:
     return (rule == "cmi_licence" and (form or "").startswith("C.M.I")) or \
         (rule == "mise_a_niveau_bts_mhr" and fold(form) == "mise a niveau" and fold(fil) == "hotellerie restauration") or \
-        (rule == "bachelor_cycle_ingenieur" and is_bachelor(fili, fil))
+        (rule == "bachelor_cycle_ingenieur" and is_bachelor(fili, fil)) or \
+        (rule == "cupge_cpge" and re.sub(r"[^a-z]+", " ", fold(form)).startswith("cupge sciences"))
 
 
-def neighbours(sies: list[tuple], rows: dict) -> dict:
+def cupge_cpge(*titres) -> str:
+    """Pre-registration 59, section 2: the classe préparatoire of a CUPGE's discipline, read in its titles (first rule wins)."""
+    t = " " + re.sub(r"[^a-z]+", " ", " ".join(fold(x) for x in titres if x)) + " "
+    for cpge, mots in CUPGE_CPGE:
+        if any(f" {m} " in t for m in mots):
+            return cpge
+    return CUPGE_DEFAUT
+
+
+def is_pppe(lib) -> bool:
+    return "professorat" in fold(lib) or bool(re.search(r"\bpppe\b", fold(lib)))
+
+
+def neighbours(sies: list[tuple], rows: dict, titres: dict | None = None) -> dict:
     """sies: (code, fili, form_lib_voe_acc, fil_lib_voe_acc, cod_uai, label) of the latest campaign; rows: their blocks.
     A formation of a NEIGHBOUR_RULES rule with no block borrows its neighbour's (every neighbour scored and identical)."""
-    own = {c: d for c, d in rows.items() if d.get("score") and not (d.get("herite") or d.get("diplome_offre") or d.get("voisine"))}
-    nat = sorted(d["score_national"] for d in own.values() if d.get("score_national") is not None)
+    nat = own_national(rows)
     out = {}
+    cpge = None
     for cod, fili, form, fil, uai, lib in sies:
         if cod in rows:
             continue
-        rule = next((r for r in NEIGHBOUR_RULES if neighbour_of(r, form, fil, fili)), None)
+        rule = next((r for r in NEIGHBOUR_RULES if neighbour_of(r, form, fil, fili, str(cod))), None)
         if rule == "cmi_licence":
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "Licence" and u and u == uai and fold(fl) == fold(fil)]
         elif rule == "mise_a_niveau_bts_mhr":
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "BTS" and fold(fl) == "management en hotellerie restauration"]
         elif rule == "bachelor_cycle_ingenieur":
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "Ecole d'Ingénieur" and u and u == uai and not is_bachelor(fi, fl)]
+        elif rule == "cupge_cpge":
+            cpge = cupge_cpge(fil, (titres or {}).get(cod))
+            cands = [c for c, fi, fo, fl, u, _ in sies if fi == "CPGE" and fl == cpge]
         else:
             continue
         blocks = [rows.get(c) for c in sorted(cands)]
@@ -744,26 +778,55 @@ def neighbours(sies: list[tuple], rows: dict) -> dict:
         dumped = {json.dumps(b, ensure_ascii=False, sort_keys=True) for b in blocks}
         if len(dumped) != 1:
             continue
-        b = json.loads(dumped.pop())
         src = sorted(cands)[0]
-        k = dict(b["confiance"])
-        w = VOISIN_WEIGHTS[rule]
-        k["valeur"] = round(k["valeur"] * w, 3)
-        k["niveau"], k["voisine"] = RJ.level(k["valeur"]), w
-        if rule in VOISIN_REDUITE and k["valeur"] >= RJ.CONF_LOW:
-            k["niveau"] = "reduite"
-        b["confiance"] = k
-        if k["valeur"] < RJ.CONF_LOW:
-            b["score"], b["score_national"] = None, None
-            b["manque"] = {"cle": "liens_indirects", "metiers": {}}      # the neighbour's link costs too much confidence
-        b["repere"] = None
-        v = b.get("score_national")
-        apres = (b.get("repere_national") or {}).get("apres_etudes")      # the borrowed score keeps its later studies (a master)
-        b["repere_national"] = None if v is None or not nat else {"niveau": place(v, nat), "n_formations": len(nat),
-                                                                    "part": REPERE_SHARE, "apres_etudes": apres}
-        b["voisine"] = {"regle": rule, "code": src if rule != "mise_a_niveau_bts_mhr" else None, "formations": len(cands),
-                        "libelle": next((l for c, *_r, l in sies if c == src), None)}
-        out[cod] = b
+        out[cod] = emprunt(json.loads(dumped.pop()), rule, nat, {
+            "regle": rule, "code": src if rule not in ("mise_a_niveau_bts_mhr", "cupge_cpge") else None, "formations": len(cands),
+            "libelle": f"Classe préparatoire {cpge}" if rule == "cupge_cpge" else next((l for c, *_r, l in sies if c == src), None)})
+    return out
+
+
+def own_national(rows: dict) -> list:
+    own = {c: d for c, d in rows.items() if d.get("score") and not (d.get("herite") or d.get("diplome_offre") or d.get("voisine"))}
+    return sorted(d["score_national"] for d in own.values() if d.get("score_national") is not None)
+
+
+def emprunt(b: dict, rule: str, nat: list, voisine: dict) -> dict:
+    """A borrowed block: the confidence x the rule's weight (under the floor = no score), the national repère placed again."""
+    k = dict(b["confiance"])
+    w = VOISIN_WEIGHTS[rule]
+    k["valeur"] = round(k["valeur"] * w, 3)
+    k["niveau"], k["voisine"] = RJ.level(k["valeur"]), w
+    if rule in VOISIN_REDUITE and k["valeur"] >= RJ.CONF_LOW:
+        k["niveau"] = "reduite"
+    b["confiance"] = k
+    if k["valeur"] < RJ.CONF_LOW:
+        b["score"], b["score_national"] = None, None
+        b["manque"] = {"cle": "liens_indirects", "metiers": {}}      # the neighbour's link costs too much confidence
+    b["repere"] = None
+    v = b.get("score_national")
+    apres = (b.get("repere_national") or {}).get("apres_etudes")      # the borrowed score keeps its later studies (a master)
+    b["repere_national"] = None if v is None or not nat else {"niveau": place(v, nat), "n_formations": len(nat),
+                                                                "part": REPERE_SHARE, "apres_etudes": apres}
+    b["voisine"] = voisine
+    return b
+
+
+def pppe_blocks(sies_lib: list[tuple], rows: dict, rome_jobs: dict, jobs: dict) -> dict:
+    """Pre-registration 59, section 3: a « préparation au professorat » (its Parcoursup title says so) without a block gets the
+    block of the jobs of ROME K2106 « Professeur des écoles », borrowed (confidence kept, said « réduite »). sies_lib: (code, title)."""
+    mids = sorted(rome_jobs.get(PPPE_ROME) or ())
+    if not mids:
+        return {}
+    nat = own_national(rows)
+    out = {}
+    for cod, lib in sies_lib:
+        if cod in rows or not is_pppe(lib):
+            continue
+        b = formation({m: 1.0 for m in mids}, "direct", jobs, None, None)
+        if not b.get("score"):
+            continue
+        out[cod] = emprunt(b, "pppe_professeur_ecoles", nat, {
+            "regle": "pppe_professeur_ecoles", "code": None, "formations": 0, "libelle": "Professeur des écoles"})
     return out
 
 
@@ -1045,7 +1108,7 @@ def compact(con) -> dict:
         if d.get("herite") or d.get("diplome_offre"):
             acc["herite"].setdefault("diplome", []).append(cod)
         if d.get("voisine"):                                              # a bachelor names the engineering cycle (2026-12-09)
-            acc["voisine"].setdefault("ingenieur" if d["voisine"].get("regle") in VOISIN_REDUITE else "emprunte", []).append(cod)
+            acc["voisine"].setdefault(VOISIN_CARTE.get(d["voisine"].get("regle"), "emprunte"), []).append(cod)
         if d.get("certification"):                                        # « succession »: read on the fiche replacing it
             acc["certification"].setdefault("succession" if d["certification"].get("via") == "succession" else "rncp", []).append(cod)
         if not d.get("score") and (d.get("manque") or {}).get("cle"):     # owner, 2026-11-29: why there is no level

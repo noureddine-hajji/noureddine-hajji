@@ -1174,7 +1174,7 @@ SOURCE_MUTANTS = [
     ("robf", "one reason for mixed jobs", 'return {"cle": next(iter(n)) if len(n) == 1 else "plusieurs"', 'return {"cle": next(iter(n))', "RF19"),
     ("robf", "components read in another order", 'MANQUE_COMPOSANTE = (("couverture", "peu_estimes"), ("donnees_observees", "liens_indirects"),',
      'MANQUE_COMPOSANTE = (("donnees_observees", "liens_indirects"), ("couverture", "peu_estimes"),', "RF19"),
-    ("robf", "a weak neighbour says nothing", '            b["manque"] = {"cle": "liens_indirects", "metiers": {}}', "            pass", "RF19"),
+    ("robf", "a weak neighbour says nothing", '        b["manque"] = {"cle": "liens_indirects", "metiers": {}}', "        pass", "RF19"),
     ("robf", "no reason in the lists' payload", '            acc["manque"].setdefault(d["manque"]["cle"], []).append(cod)', "            pass", "RF9"),
     ("robf", "a scored formation listed with a reason", 'if not d.get("score") and (d.get("manque") or {}).get("cle"):', 'if (d.get("manque") or {}).get("cle"):', "RF9"),
     ("js", "search card line without the reason", 'return x ? `<p class="small rc-rob muted">Robustesse 2035 : données insuffisantes, ${esc(x.court)}.</p>` : "";',
@@ -1231,7 +1231,7 @@ SOURCE_MUTANTS = [
     ("js", "comparator ignores the reorientation course name", '${esc(v.filiere || v.formation || "")}${v.complement', '${esc(v.filiere || "")}${v.complement', "RF9"),
     ("js", "comparator complement unescaped", '` · ${esc(v.complement)}` : ""}</div>`}</td>\n      ${zcol', '` · ${v.complement}` : ""}</div>`}</td>\n      ${zcol', "RF9"),
     ("js", "no comparator in Mes vœux", "${robVoeuxCard(d.voeux, (v) =>", "${(() => \"\")(d.voeux, (v) =>", "RF9"),
-    ("methode", "a version missing from the changelog", '    ("2027.11-f", "9 décembre 2026",', '    ("2027.10b-f", "9 décembre 2026",', "RF10"),
+    ("methode", "a version missing from the changelog", '    ("2027.12-f", "17 décembre 2026",', '    ("2027.11b-f", "17 décembre 2026",', "RF10"),
     ("methode", "a version number on the simple page", '<p class="muted small">Pour en parler avec quelqu',
      '<p class="muted small">Version {RJ.MODEL_VERSION}. Pour en parler avec quelqu', "RF10"),
     ("methode", "jargon on the simple page", "l'Organisation internationale du travail, une agence de l'ONU,",
@@ -1296,9 +1296,20 @@ SOURCE_MUTANTS = [
     ("robf", "levels dropped from the payload", '            acc["echelle"].setdefault(lv, []).append(cod)', "            pass", "RF9"),
     ("js", "card line without estimation", 'Robustesse 2035 des métiers visés ${estimTag("", false, true)} :', "Robustesse 2035 des métiers visés :", "RF11"),
     ("robf", "neighbour confidence not lowered", '"mise_a_niveau_bts_mhr": VOISIN_WEIGHT, "bachelor', '"mise_a_niveau_bts_mhr": 1.0, "bachelor', "RF15"),
-    ("robf", "bachelor confidence cut under the floor", '"bachelor_cycle_ingenieur": 1.0}', '"bachelor_cycle_ingenieur": VOISIN_WEIGHT}', "RF15"),
-    ("robf", "bachelor confidence not said réduite", '            k["niveau"] = "reduite"', '            pass', "RF15"),
+    ("robf", "bachelor confidence cut under the floor", '"bachelor_cycle_ingenieur": 1.0,', '"bachelor_cycle_ingenieur": VOISIN_WEIGHT,', "RF15"),
+    ("robf", "bachelor confidence not said réduite", '        k["niveau"] = "reduite"', '        pass', "RF15"),
     ("robf", "bachelor linked to another school", "u and u == uai and not is_bachelor(fi, fl)]", "not is_bachelor(fi, fl)]", "RF15"),
+    ("robf", "CUPGE confidence cut", '"cupge_cpge": 1.0, "pppe', '"cupge_cpge": VOISIN_WEIGHT, "pppe', "RF15"),
+    ("robf", "CUPGE informatique read as MPSI", '("MP2I", ("informatique",)), ', "", "RF15"),
+    ("robf", "CUPGE chimie before informatique", '(("BCPST", ("vie", "agro", "veto")), ("MP2I", ("informatique",)), ("PCSI", ("chimie",)),',
+     '(("BCPST", ("vie", "agro", "veto")), ("PCSI", ("chimie", "informatique")), ("MP2I", ("informatique",)),', "RF15"),
+    ("robf", "non-scientific CUPGE borrows", 'startswith("cupge sciences"))', 'startswith("cupge"))', "RF15"),
+    ("robf", "CUPGE title not read", "cpge = cupge_cpge(fil, (titres or {}).get(cod))", "cpge = cupge_cpge(fil)", "RF15"),
+    ("robf", "CUPGE names one class", '"code": src if rule not in ("mise_a_niveau_bts_mhr", "cupge_cpge") else None',
+     '"code": src if rule != "mise_a_niveau_bts_mhr" else None', "RF15"),
+    ("robf", "professorat confidence cut", '"pppe_professeur_ecoles": 1.0}', '"pppe_professeur_ecoles": VOISIN_WEIGHT}', "RF15"),
+    ("robf", "professorat read on any title", "if cod in rows or not is_pppe(lib):", "if cod in rows:", "RF15"),
+    ("robf", "professorat overwrites a block", "if cod in rows or not is_pppe(lib):", "if not is_pppe(lib):", "RF15"),
     ("robf", "bachelor borrows another bachelor", "u and u == uai and not is_bachelor(fi, fl)]", "u and u == uai]", "RF15"),
     ("js", "bachelor card says « voisine »", '  const vois = v && v.regle === "bachelor_cycle_ingenieur"', '  const vois = false', "RF15"),
     ("robf", "SIES BTS read on any type's fiche", '("BTS - ", "BTS", ("BTS", "BTSA", "BTSMarit"), "titre")', '("BTS - ", "BTS", ("BTS", "BTSA", "BTSMarit", "CAP", "BAC PRO"), "titre")', "RF20"),
@@ -1310,12 +1321,12 @@ SOURCE_MUTANTS = [
     ("robf", "SIES certification in the national pool", 'd.get("certification")))\n    out = {}\n    for cod, fili, form, fil, _uai, _lib in sies:', 'd.get("herite")))\n    out = {}\n    for cod, fili, form, fil, _uai, _lib in sies:', "RF20"),
     ("robf", "SIES certification given a filière repère", '"via": via, "sies": True}', '"via": via, "sies": True}\n        b["repere"] = {"niveau": "moyen"}', "RF20"),
     ("js", "successor fiche not said", '  const succ = ce && ce.via === "succession" ?', '  const succ = false ?', "RF20"),
-    ("robf", "bachelor not named in the lists' payload", 'setdefault("ingenieur" if d["voisine"]', 'setdefault("emprunte" if d["voisine"]', "RF9"),
+    ("robf", "bachelor not named in the lists' payload", 'VOISIN_CARTE = {"bachelor_cycle_ingenieur": "ingenieur",', 'VOISIN_CARTE = {"bachelor_cycle_ingenieur": "emprunte",', "RF9"),
     ("robf", "successor fiche not named in the lists' payload", 'setdefault("succession" if d["certification"]', 'setdefault("rncp" if d["certification"]', "RF9"),
-    ("robf", "neighbour kept in its filière ranking", '        b["repere"] = None\n        v = b.get("score_national")\n        apres =',
-     '        v = b.get("score_national")\n        apres =', "RF15"),
+    ("robf", "neighbour kept in its filière ranking", '    b["repere"] = None\n    v = b.get("score_national")\n    apres =',
+     '    v = b.get("score_national")\n    apres =', "RF15"),
     ("robf", "CMI linked to any licence of the mention", "fi == \"Licence\" and u and u == uai and fold(fl) == fold(fil)", "fi == \"Licence\" and fold(fl) == fold(fil)", "RF15"),
-    ("robf", "disagreeing neighbours tolerated", "        if len(dumped) != 1:\n            continue\n        b = json.loads(dumped.pop())", "        b = json.loads(dumped.pop())", "RF15"),
+    ("robf", "disagreeing neighbours tolerated", "        if len(dumped) != 1:\n            continue\n        src = sorted(cands)[0]", "        src = sorted(cands)[0]", "RF15"),
     ("js", "borrowed block not said on the card", "    : v ? `<p class=\"small warn\">Repère emprunté", "    : false ? `<p class=\"small warn\">Repère emprunté", "RF15"),
     ("robf", "ambiguous titles read", "    if len({frozenset(rncp[f][\"rome\"]) for f in act}) != 1:\n        return [], \"intitule_ambigu\"", "    if False:\n        return [], \"intitule_ambigu\"", "RF17"),
     ("robf", "expired fiches read", 'act = sorted(f for f in fs if rncp[f]["actif"] and rncp[f]["rome"])', 'act = sorted(f for f in fs if rncp[f]["rome"])', "RF17"),
@@ -1549,7 +1560,16 @@ def rt_fold(x):
     return re.sub(r"[^a-z0-9]+", " ", __import__("unicodedata").normalize("NFKD", x or "").encode("ascii", "ignore").decode().lower()).strip()
 
 
-def oracle_neighbours(sies, rows):
+RT_CUPGE = (("BCPST", ("vie", "agro", "veto")), ("MP2I", ("informatique",)), ("PCSI", ("chimie",)),
+            ("PTSI", ("sciences pour l ingenieur",)))       # pre-registration 59, section 2, as the red team reads it
+
+
+def rt_cupge(*texts):
+    t = " " + re.sub(r"[^a-z]+", " ", " ".join(rt_fold(x) for x in texts if x)) + " "
+    return next((cp for cp, mots in RT_CUPGE if any(f" {m} " in t for m in mots)), "MPSI")
+
+
+def oracle_neighbours(sies, rows, titles=None):
     """The red team's own reading of the owner rules (CMI -> licence of the same mention and UAI; mise à niveau
     hôtellerie-restauration -> every BTS MHR, confidence x 0.8; owner 2026-12-09: an engineering school's bachelor -> every
     engineering cycle of the same UAI, confidence kept and read « réduite »), every neighbour scored and identical."""
@@ -1566,12 +1586,15 @@ def oracle_neighbours(sies, rows):
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "BTS" and rt_fold(fl) == "management en hotellerie restauration"]
         elif bach(fili, fil):
             cands = [c for c, fi, fo, fl, u, _ in sies if fi == "Ecole d'Ingénieur" and u and u == uai and not bach(fi, fl)]
+        elif re.sub(r"[^a-z]+", " ", rt_fold(form)).startswith("cupge sciences"):
+            cp = rt_cupge(fil, (titles or {}).get(cod))
+            cands = [c for c, fi, fo, fl, u, _ in sies if fi == "CPGE" and fl == cp]
         else:
             continue
         if not cands or any(not (rows.get(c) or {}).get("score") for c in cands) or len({json.dumps(rows[c], sort_keys=True) for c in cands}) != 1:
             continue
         src = rows[sorted(cands)[0]]
-        b = bach(fili, fil)
+        b = bach(fili, fil) or re.sub(r"[^a-z]+", " ", rt_fold(form)).startswith("cupge sciences")   # confidence kept, « réduite »
         v = round(src["confiance"]["valeur"] * (1.0 if b else 0.8), 3)
         nat = src.get("score_national") if v >= 0.4 else None
         out[cod] = {"valeur": v, "score": src["score"] if v >= 0.4 else None,
@@ -1634,6 +1657,52 @@ def rf15(c: Ctx):
     rows2 = dict(rows, B2=blk(56))                     # two BTS MHR blocks differ: the mise à niveau borrows nothing
     if "M1" in F.neighbours(sies, rows2):
         bad.append("borrowed while the neighbours disagree")
+    # pre-registration 59, section 2: a scientific CUPGE without a block takes the classe préparatoire of its discipline (first rule
+    # in the title: vie/agro/véto BCPST, informatique MP2I, chimie PCSI, « sciences pour l'ingénieur » PTSI, else MPSI), every
+    # class of that filière scored and identical, the confidence kept and said « réduite »
+    cs = "CUPGE - Sciences, technologie, santé"
+    sies59 = [("K1", "Autre formation", cs, "Parcours Informatique / Mathématiques", "V1", "CUPGE info"),
+              ("K2", "Autre formation", cs, "Sciences de la Vie : préparation Agro Véto", "V2", "CUPGE vie"),
+              ("K3", "Autre formation", cs, "Cycle préparatoire Physique", "V3", "CUPGE chimie"),
+              ("K4", "Autre formation", cs, "Sciences pour l'ingénieur", "V4", "CUPGE SI"),
+              ("K5", "Autre formation", cs, "Cycle universitaire préparatoire aux grandes écoles", "V5", "CUPGE"),
+              ("K6", "Autre formation", "CUPGE - Droit-économie-gestion", "Parcours informatique", "V6", "CUPGE droit"),   # not scientific
+              ("K7", "Autre formation", cs, "Parcours mathématiques-physique", "V7", "CUPGE scored"),
+              *[(f"{f}{i}", "CPGE", "Classe préparatoire", f, f"W{f}{i}", f"{f} {i}") for f in ("MP2I", "MPSI", "PCSI", "PTSI", "BCPST")
+                for i in (1, 2)]]
+    rows59 = {f"{f}{i}": blk(66, conf=0.475) for f in ("MP2I", "MPSI", "PCSI", "PTSI", "BCPST") for i in (1, 2)}
+    rows59["PTSI2"] = blk(60, conf=0.475)                                  # the PTSI disagree: the SI CUPGE borrows nothing
+    rows59["K7"] = blk(50)
+    for i in range(30):
+        rows59[f"P{i}"] = blk(40 + i)
+    g59 = F.neighbours(sies59, rows59, {"K3": "CUPGE - Physique, Chimie"})
+    want = {"K1": "MP2I", "K2": "BCPST", "K3": "PCSI", "K5": "MPSI"}
+    if set(g59) != set(want):
+        bad.append(f"CUPGE: borrowed {sorted(g59)} (expected {sorted(want)})")
+    for k, cp in want.items():
+        g = g59.get(k) or {}
+        vv = g.get("voisine") or {}
+        if vv.get("regle") != "cupge_cpge" or vv.get("libelle") != f"Classe préparatoire {cp}" or vv.get("code") is not None \
+                or g.get("confiance", {}).get("valeur") != 0.475 or g.get("confiance", {}).get("niveau") != "reduite" \
+                or not g.get("score") or g.get("repere") is not None:
+            bad.append(f"CUPGE {k}: {vv}, {g.get('confiance')}")
+    # pre-registration 59, section 3: a « préparation au professorat » without a block reads the jobs of ROME K2106, confidence kept
+    jobs = {"J1": {"score": {"median": 58, "min": 57, "max": 59}, "scenarios": {"S1": 58, "S2": 58, "S3": 58},
+                   "confiance": {"fraicheur": 0.9, "donnees_observees": 0.5, "accord_sources": 0.8}, "repere": {"niveau": "moyen"},
+                   "grand_groupe": "2"}}
+    libs = [("T1", "Licence - Sciences et société - Parcours Préparatoire au Professorat des Ecoles (PPPE)"),
+            ("T2", "Licence - Lettres - Parcours professorat des écoles"), ("T3", "Licence - Sciences et société"),
+            ("T4", "Licence - Mathématiques - PPPE")]
+    try:
+        pb = F.pppe_blocks(libs, {"T2": blk(70), **{f"P{i}": blk(40 + i) for i in range(30)}}, {"K2106": {"J1"}, "K2107": {"J9"}}, jobs)
+    except Exception as e:  # noqa: BLE001
+        pb = {}
+        bad.append(f"pppe_blocks crashed: {e}")
+    if set(pb) - {"T1", "T4"} or any((pb[k].get("voisine") or {}).get("regle") != "pppe_professeur_ecoles"
+                                     or pb[k]["confiance"].get("voisine") != 1.0 for k in pb):
+        bad.append(f"professorat: borrowed {sorted(pb)} (expected T1 and T4, rule named, confidence kept)")
+    if F.pppe_blocks(libs, {}, {"K2107": {"J9"}}, jobs):
+        bad.append("professorat borrowed without the job K2106")
     # the order: after the repères, before the inheritance; the page says it
     body = c.src["robf"]
     if not (0 <= body.find("with_repere(rows, fili)") < body.find("rows.update(neighbours(") < body.find("rows.update(inherit(con, rows, session))")):
@@ -1679,11 +1748,19 @@ def rf15(c: Ctx):
             session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
             sies_r = [tuple(r) for r in con.execute("""SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc), any_value(fil_lib_voe_acc),
                 any_value(cod_uai), '' FROM core.formation_year WHERE session = ? GROUP BY 1 ORDER BY 1""", [session]).fetchall()]
+            titles_r = dict(con.execute("SELECT cod_aff_form, any_value(lib_for_voe_ins) FROM core.formation_year WHERE session = ? GROUP BY 1",
+                                        [session]).fetchall())
         finally:
             con.close()
         own = {k: v for k, v in stored.items() if not v.get("voisine") and not v.get("herite") and not v.get("diplome_offre") and not v.get("certification")}
-        exp_r = oracle_neighbours(sies_r, own)
-        got_r = {k: v for k, v in stored.items() if v.get("voisine")}
+        exp_r = oracle_neighbours(sies_r, own, titles_r)
+        got_r = {k: v for k, v in stored.items() if v.get("voisine") and v["voisine"].get("regle") != "pppe_professeur_ecoles"}
+        # pre-registration 59, section 3: the preparations for teaching are read through the teacher's job, apart
+        pp = {k: v for k, v in stored.items() if (v.get("voisine") or {}).get("regle") == "pppe_professeur_ecoles"}
+        pp_exp = {k for k, t in titles_r.items() if k not in own and k not in exp_r
+                  and ("professorat" in rt_fold(t) or re.search(r"\bpppe\b", rt_fold(t)))}
+        if not pp or not set(pp) <= pp_exp or any((v.get("confiance") or {}).get("niveau") not in ("reduite", "faible") for v in pp.values()):
+            bad.append(f"real: {len(pp)} preparations for teaching borrow the teacher's job, not all named by their title or not « réduite »")
         if set(got_r) != set(exp_r):
             bad.append(f"real: {len(got_r)} borrowed vs {len(exp_r)} expected, e.g. {sorted(set(got_r) ^ set(exp_r))[:3]}")
         for k, e in exp_r.items():
@@ -1692,7 +1769,8 @@ def rf15(c: Ctx):
                     or (g.get("repere_national") or {}).get("apres_etudes") != e["apres"]:
                 bad.append(f"real {k}: confidence, score or later studies")
                 break
-        real = f"; real: {len(got_r)} formations borrow a neighbour's block ({sum(1 for v in got_r.values() if v.get('score'))} with a score)"
+        real = (f"; real: {len(got_r)} formations borrow a neighbour's block ({sum(1 for v in got_r.values() if v.get('score'))} with a score), "
+                f"{sum(1 for v in got_r.values() if v['voisine'].get('regle') == 'cupge_cpge')} CUPGE, {len(pp)} preparations for teaching")
     return not bad, f"differences {bad[:4]}{real}"
 
 
@@ -2008,7 +2086,7 @@ def rf20(c: Ctx):
     if rows != before:
         bad.append("the existing blocks were modified")
     body = c.src["robf"]
-    i_n, i_s, i_h = body.find("rows.update(neighbours(sies_latest, rows))"), body.find("rows.update(scert)"), body.find("rows.update(inherit(con, rows, session))")
+    i_n, i_s, i_h = body.find("rows.update(neighbours(sies_latest, rows, titres))"), body.find("rows.update(scert)"), body.find("rows.update(inherit(con, rows, session))")
     if not (0 <= i_n < i_s < i_h):
         bad.append("order: the national diplomas' fiches must come after the neighbours and before the offers' inheritance")
     for need, where in (("certification qui remplace celle de cet intitulé", "robCardLine"),):

@@ -2668,6 +2668,8 @@ function robCardLine(cod) {
   // formation of that diploma), said in words; never a figure of the establishment
   const dip = R.herite && R.herite[cod] ? " Repères du diplôme : les mêmes pour toutes les formations qui y préparent."
     : R.voisine && R.voisine[cod] === "ingenieur" ? " Repère emprunté au cycle ingénieur de la même école, si vous y poursuivez (confiance réduite)."
+    : R.voisine && R.voisine[cod] === "prepa" ? " Repère emprunté à la classe préparatoire de sa discipline (confiance réduite)."
+    : R.voisine && R.voisine[cod] === "professorat" ? " Repère emprunté au métier de professeur des écoles (confiance réduite)."
     : R.voisine && R.voisine[cod] ? " Repère emprunté à la formation voisine, à laquelle celle-ci mène directement."
     // owner, 2026-11-20: an offer read through the RNCP certification of the same title says so (a less sure link)
     : R.certification && R.certification[cod] === "succession" ? " Métiers lus par les codes de la certification qui remplace celle de cet intitulé (France Compétences) : lien moins sûr."
@@ -3541,7 +3543,10 @@ function formationRobTile(rb) {
   const s = rb && rb.score, niv = rb && rb.echelle && rb.echelle.niveaux;
   // owner, 2026-11-20: a formation that leads directly to a scored one borrows its block, said in words
   const vois = !rb || !rb.voisine ? "" : rb.voisine.regle === "bachelor_cycle_ingenieur"
-    ? "emprunté au cycle ingénieur de l'école, si vous y poursuivez ; confiance réduite ; " : "emprunté à la formation voisine ; ";
+    ? "emprunté au cycle ingénieur de l'école, si vous y poursuivez ; confiance réduite ; "
+    : rb.voisine.regle === "cupge_cpge" ? `emprunté à la ${esc(String(rb.voisine.libelle || "classe préparatoire").replace(/^Classe/, "classe"))} ; confiance réduite ; `
+    : rb.voisine.regle === "pppe_professeur_ecoles" ? "emprunté au métier de professeur des écoles ; confiance réduite ; "
+    : "emprunté à la formation voisine ; ";
   const words = s ? echelleWords(niv) : "";
   const note = !rb ? "pas d'estimation pour cette formation" : rb.absent ? esc((ROBF_ABSENT[rb.absent] || {}).court || "pas d'estimation pour cette formation")
     : !s ? esc(robManque(rb.manque, "formation") ? `données insuffisantes : ${robManque(rb.manque, "formation").court}` : "données insuffisantes pour une estimation sûre")
@@ -7846,6 +7851,8 @@ const ROBF_VOISINE = {
   cmi_licence: "le Cursus Master en Ingénierie s'appuie sur la licence de même mention du même établissement",
   mise_a_niveau_bts_mhr: "cette année de mise à niveau prépare l'entrée en BTS Management en hôtellerie-restauration",
   bachelor_cycle_ingenieur: "le bachelor peut mener au cycle ingénieur de la même école, si vous y poursuivez",
+  cupge_cpge: "ce cycle préparatoire de l'université prépare aux mêmes écoles que la classe préparatoire de sa discipline : c'est son niveau qui est montré",
+  pppe_professeur_ecoles: "cette préparation au professorat mène au métier de professeur des écoles, après un master et un concours : c'est le niveau de ce métier qui est montré",
 };
 const ROBF_LIEN = { onisep: "lien donné par la fiche Onisep du diplôme", titre: "fiche du titre national du diplôme", certification: "fiche RNCP du même intitulé" };
 const robJobs = (j) => `${robNum(j.n)} métier${j.n > 1 ? "s" : ""}${j.n_notes < j.n ? ` (${robNum(j.n_notes)} estimé${j.n_notes > 1 ? "s" : ""})` : ""} : ${robNum(j.n_haut)} parmi les 20 % de métiers les plus robustes, ${robNum(j.n_bas)} parmi les 20 % les moins robustes`;
@@ -7904,6 +7911,9 @@ function formationRobustesseCard(r, pub) {
   const v = r.voisine;
   const vois = v && v.regle === "bachelor_cycle_ingenieur"   // owner, 2026-12-09: a bachelor reads its school's engineering cycle
     ? `<p class="small warn">Niveau emprunté au cycle ingénieur de la même école${v.code ? ` (<a href="#/f/${esc(v.code)}">voir sa fiche</a>)` : ""}, si vous y poursuivez : le passage n'est pas automatique. C'est le niveau du cycle ingénieur, pas celui de la spécialité du bachelor. Confiance réduite ; il n'est pas classé dans sa filière.</p>`
+    // pre-registration 59: a CUPGE reads the classe préparatoire of its discipline, a professorat preparation the job, confidence kept
+    : v && (v.regle === "cupge_cpge" || v.regle === "pppe_professeur_ecoles")
+    ? `<p class="small warn">Niveau emprunté ${v.regle === "cupge_cpge" ? `à la ${esc(String(v.libelle || "classe préparatoire").replace(/^Classe/, "classe"))}` : "au métier de professeur des écoles"}. Pourquoi : ${esc(ROBF_VOISINE[v.regle])}. Ce n'est pas une mesure de cette formation elle-même. Confiance réduite ; elle n'est pas classée dans sa filière.</p>`
     : v ? `<p class="small warn">Repère emprunté à la formation voisine${v.libelle ? ` « ${esc(v.libelle)} »` : ""}${v.code ? ` (<a href="#/f/${esc(v.code)}">voir sa fiche</a>)` : ""}. ${ROBF_VOISINE[v.regle] ? `Pourquoi : ${esc(ROBF_VOISINE[v.regle])}. ` : ""}Cette formation n'a pas de métiers propres dans les sources ; la confiance est abaissée et elle n'est pas classée dans sa filière.</p>` : "";
   // owner, 2026-12-09: a fiche no longer active is read through the one France Compétences names as replacing it, said
   const ce = r.certification;
