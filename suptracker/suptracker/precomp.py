@@ -63,6 +63,22 @@ def reconnaissance_payload(con) -> dict:
             "robustesse": RF.compact(con)}
 
 
+COMMUNES_SOURCE = "API Géo (geo.api.gouv.fr), centre de chaque commune"
+
+
+def communes_payload(con) -> dict:
+    """/api/communes (sprint V2): every commune and its centre. One definition for the route and the build."""
+    from . import vie as VIE
+    return {"source": COMMUNES_SOURCE, "communes": VIE.communes(con)}
+
+
+def jpo_agenda_payload(con) -> dict | None:
+    """/api/jpo/agenda: the season's open days stored at build (jpo.agenda; « aujourdhui » is the build's day, so the bytes are
+    fixed per warehouse). None before the first build."""
+    from . import jpo as JPO
+    return JPO.agenda_payload(con)
+
+
 def json_bytes(payload, sort_keys: bool = False) -> bytes:
     """Compact JSON. sort_keys: an answer read from SQL without an order (GROUP BY) must give the same bytes in every process,
     or its stored brotli body would never be found (found on /api/reconnaissance, 2026-11-16)."""
@@ -76,7 +92,10 @@ def bodies(con) -> dict:
     from . import carte as CA
     return {"carte_couche_base": CA.couche(con, ADM.mark, "base")["json"],
             "carte_couche_details": CA.couche(con, ADM.mark, "details")["json"],
-            "reconnaissance": json_bytes(reconnaissance_payload(con), sort_keys=True)}
+            "reconnaissance": json_bytes(reconnaissance_payload(con), sort_keys=True),
+            # audit 8 eleventh pass (lot Y): the town suggestions (−0.5 s) and the open days page (−1.7 s) in brotli too
+            "communes": json_bytes(communes_payload(con), sort_keys=True),
+            **({"jpo_agenda": json_bytes(a, sort_keys=True)} if (a := jpo_agenda_payload(con)) is not None else {})}
 
 
 _LOOKUP: dict = {}

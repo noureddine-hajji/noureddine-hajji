@@ -291,6 +291,9 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
     if not needed:
         return base
     listed = {v["cod_aff_form"] for v in ev["voeux"]}
+    # audit 8 eleventh pass (Léa m1): « Distance au plus proche de vos vœux, toutes filières » measured only the vœux of the
+    # suggestion's filière (Saint-Étienne at 50 km, 3 km from her BUT GEA there): every placed vœu counts
+    placed = [v for v in ev["voeux"] if v.get("status") == "ok" and v.get("lat") is not None and v.get("lon") is not None]
     groups = {}
     for v in ev["voeux"]:
         if v["status"] == "ok" and v.get("filiere"):
@@ -332,7 +335,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
                 if (f["filiere"] not in rel or f["cod_aff_form"] in listed or any(PB.same_pool(t, f) for t in targets)
                         or f["lec"]["ferme"] or f.get("rate_fragile") or f.get("small_cohort") or f.get("taux_acces_ens") is None):
                     continue
-                kms = [PB.haversine_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in targets]
+                kms = [PB.haversine_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in placed]
                 kms = [k for k in kms if k is not None]
                 cands.append(PB._pool_view(f, min(kms) if kms else None))
             fili = next((t.get("fili") for t in targets if t.get("fili")), None)
@@ -349,7 +352,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
             if PB.paid(f) and not include_paid:
                 hidden += 1
                 continue
-            kms = [PB.haversine_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in targets]
+            kms = [PB.haversine_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in placed]
             kms = [k for k in kms if k is not None]
             pool_.append((f, min(kms) if kms else None))
         pool_.sort(key=lambda x: (1 if remote(x[0]) else 0, 0 if academie and x[0]["academie"] == academie else 1,

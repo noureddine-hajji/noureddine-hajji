@@ -392,7 +392,7 @@ def formation_body(r: dict) -> str:
     rel = "".join(f'<li><a href="/formation/{esc(x["cod"])}">{esc(x["etab"])} · {esc(x["label"])}</a> · {esc(x["ville"])}</li>' for x in r["related"])
     return f"""<article class="seo" data-seo="formation">
 <div class="card"><h1>{esc(r['g_ea_lib_vx'])}</h1><div>{f'<span class="badge las-b">{esc(las(r))}</span> ' if las(r) else ""}{esc(r['lib_for_voe_ins'])}</div>
-<div class="muted small">{esc(r['ville_etab'])} · {esc(r['acad_mies'])} · {esc(r['contrat_etab'])} · {esc(r['select_form'])} · n° Parcoursup {esc(r['cod_aff_form'])}</div>
+<div class="muted small">{esc(r['ville_etab'])} · académie {_acad_de(r['acad_mies'])} · {esc(r['contrat_etab'])} · {esc(r['select_form'])} · n° Parcoursup {esc(r['cod_aff_form'])}</div>
 <p><a href="/#/f/{esc(r['cod_aff_form'])}">Voir la fiche complète</a></p></div>
 <section class="card summary" aria-label="L'essentiel"><h2>L'essentiel · campagne {esc(r['session'])}</h2><div class="sum-grid">
 {tile(f"Taux d'accès {esc(r['session'])}", esc(pct(r['taux_acces_ens'])), "indicateur officiel, phase principale")}

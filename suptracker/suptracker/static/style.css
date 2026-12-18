@@ -519,6 +519,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .cc-more > summary, .jobs-more > summary, .cs-lire > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
 /* audit 7 round 3: an uncertain zone is one badge, drawn with a dashed edge (its name says « incertaine ») */
 .zbadge.z-unc, .zone-pill.z-unc { border-style: dashed; }
+.badge.zbadge.z-fiab-moyenne, .badge.zbadge.z-fiab-faible { font-weight: 400; }
 /* owner, 2026-12-16: the zone's reliability, beside its category (never a colour alone: the word says it) */
 .zfiab { display: inline-block; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; margin-left: 2px; }
 .zfiab-forte { font-weight: 600; color: inherit; }
@@ -886,6 +887,7 @@ table.stack td[data-label] .zwhy { clear: both; }
 .dd-panel { position: absolute; z-index: 1100; top: calc(100% + 6px); left: 0; width: max-content; min-width: 260px; max-width: min(440px, 90vw);
   max-height: 60vh; overflow: auto; display: grid; gap: 4px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--r-md); box-shadow: var(--shadow-pop); font-size: var(--fs-sm); }
+.dd-panel.dd-right { left: auto; right: 0; }
 .dd-panel label { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .dd-panel label > .muted { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
 .dd-panel input[type=search] { min-height: 40px; width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--line-input);
@@ -1473,7 +1475,9 @@ table.dp-table .dp-lib { display: block; }
   .up-table td[data-label="Zone"] > .small { display: inline; }   /* audit 8 seventh pass: the zone's notes and second figure run on, still one A4 page */
   .up-table td[data-label="Zone"] > .small + .small::before { content: " · "; }
   .up-table td[data-label="Zone"] { width: 34%; }
-  .up-table .zfiab { margin-left: 0; }   /* owner, 2026-12-16: the reliability runs on after the badge, still one A4 page */
+  .up-table .zfiab { margin-left: 0; }
+  .up-table .zs-line .estim { display: none; }
+  .up-foot .print-only { display: inline; }   /* audit 8 eleventh pass: on paper the tag is said once, under the table (one A4 page) */   /* owner, 2026-12-16: the reliability runs on after the badge, still one A4 page */
   .up-page .vf-st { padding: 0 4px; }
   .up-page .vf-list li:has(.vf-ok), .up-page .vf-list li:has(.vf-info) { display: none; }   /* paper: what is left to check (the screen keeps all) */
   .up-qr .qr { width: 22mm; }

@@ -458,7 +458,9 @@ def ref_completer(con, ev, *, serie, dkey, mention, academie, include_paid, limi
             if f.get("contrat_etab") in PAID and not include_paid:
                 hidden += 1
                 continue
-            d = [x for x in (_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in mine) if x is not None]
+            # audit 8 eleventh pass (Léa m1): the nearest placed vœu of ANY filière, as the column says
+            d = [x for x in (_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in ev["voeux"]
+                             if t.get("status") == "ok") if x is not None]
             # PR T5 (owner's decision 8): a formation taught entirely at a distance comes after every other one
             ok.append((f.get("distance") == "totale", 0 if academie and f["academie"] == academie else 1, min(d) if d else float("inf"),
                        PB._tiebreak(f["cod_aff_form"]), f))

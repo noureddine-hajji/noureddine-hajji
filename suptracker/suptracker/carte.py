@@ -854,11 +854,11 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
     out, lec = {}, {}
     cods = [c for cs in by_type.values() for c in cs]
     if not cods:
-        return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], **({"lectures": {}} if lecture else {})}
+        return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], "zeros": {}, **({"lectures": {}} if lecture else {})}
     # sprint Q3: every type of the diploma in one stage-2 query (each row is read from its own lineage, the same row)
     rows = J.stage2(con, dkey, mention_bac, next(iter(by_type)), None, serie=serie, only=cods, moyenne=moyenne,
                     types=list(by_type), limit=len(cods) + 1, voie=voie)["formations"]
-    larges, incertaines, petites, hesitantes = [], [], [], []
+    larges, incertaines, petites, hesitantes, zeros = [], [], [], [], {}
     for f in rows:
         out[f["cod_aff_form"]] = f["zone"]
         if f.get("large"):
@@ -869,6 +869,10 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
             incertaines.append(f["cod_aff_form"])
         if f.get("small_cohort"):
             petites.append(f["cod_aff_form"])
+            # audit 8 eleventh pass (Inès M2): « moins de 10 » on the card where the ministry published NO proposal to the
+            # route on every campaign: the card says the published zero, as the formation page does
+            if f.get("zero_publie"):
+                zeros[f["cod_aff_form"]] = f["zero_publie"]
         if f.get("hesite"):        # owner, 2026-12-16: « fiabilité faible », the reading hesitates between two zones
             hesitantes.append(f["cod_aff_form"])
         if lecture:      # R6: what the page needs to read the zone with the average it keeps (journey.stage2's `lec`)
@@ -876,6 +880,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
                                       "taux_acces_ens": f["taux_acces_ens"], "taux_zone": f["taux_zone"], "lec": f["lec"]}
     # owner, 2026-11-19: the « sécurité large » nuance, apart (the zone map keeps its plain zone codes)
     return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes),
+            "zeros": zeros,
             **({"lectures": lec} if lecture else {})}
 
 

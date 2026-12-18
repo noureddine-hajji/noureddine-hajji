@@ -146,7 +146,7 @@ process.stdout.write(JSON.stringify(D.map((v) => vxVoieFigure(v, prof))));""", c
 
 
 # ------------------------------------------------------------------ UC2
-TWIN_NAMES = tuple(LE.TWINS) + ("mentionShareOf", "mentionShareTxt", "mentionWho", "cartePosition", "POS_FRAGILE_N", "posFragile", "POS_WIDE", "posWide", "posWhoTxt", "cartePosFigure", "vxPos")
+TWIN_NAMES = tuple(LE.TWINS) + ("mentionShareOf", "mentionShareTxt", "mentionWho", "cartePosition", "POS_FRAGILE_N", "posFragile", "POS_WIDE", "posWide", "posMainTxt", "posWhoTxt", "cartePosFigure", "vxPos")
 UC2_PROFILES = [
     ({"serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab"}, [None, 12.0, 13.1, 13.9]),
     ({"serie": "bg", "spe1": "PC", "spe2": "SVT", "mention": "tb"}, [None, 16.0, 17.2]),

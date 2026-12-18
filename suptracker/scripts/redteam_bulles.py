@@ -189,6 +189,10 @@ const esc = (s) => String(s).replace(/</g, "&lt;");
 const nbspPct = (h) => String(h).replace(/(\d) %/g, "$1 %");
 const POS_AMB = "parmi les admis, pas parmi les candidats";
 const posFragile = () => "";
+// audit 8 eleventh pass (owner, 2026-12-18): a wide published bracket is the figure (posMainTxt) and its label (posWhoTxt); these
+// stubs keep the narrow case, the one the bubble's own checks read
+const posMainTxt = (pos) => mentionShareTxt(pos.lo, pos.hi);
+const posWhoTxt = (pos, serie) => mentionWho(pos.serie, serie);
 let PROF = null;
 const bacProfile = () => PROF, vxProfile = (p) => ({ serie: p.serie }), lectureOf = (p) => ({ band: "ab", g: p.moyenne === undefined ? null : p.moyenne });
 const el = () => { const parts = {}; return { parts, querySelector: (s) => (parts[s] = parts[s] || { textContent: "", innerHTML: "" }) }; };

@@ -132,7 +132,7 @@ def ch1(c: Ctx):
     # audit 8 (second pass): both branches (with and without an average) name whose admits the share counts
     # audit 8 ninth pass: the average branch goes through posWhoTxt, which keeps mentionWho unless the bac's interval is wide
     if "mentionShareTxt(pos.lo, pos.hi)" not in fig or fig.count("mentionWho(pos.serie, serie)") < 1 \
-            or "${posWhoTxt(pos, serie)}" not in fig or "return mentionWho(pos.serie, serie)" not in c.js:
+            or "${posWhoTxt(pos, serie, compact)}" not in fig or "return mentionWho(pos.serie, serie)" not in c.js:   # pass 11: short on a card
         bad.append("the card's mention share is not drawn by the shared formatter with who it counts")
     if '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, true, ctx.serie)" not in mes \
             or "cartePosLine(f, ctx)" not in top(js, "carteFigures"):   # owner, 2026-12-13 (option A): the card's second bubble
