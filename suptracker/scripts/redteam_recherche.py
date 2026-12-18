@@ -552,7 +552,7 @@ CARTE_ACADS.push("Lyon", "Lille");
 const FAC = { diplomes: [{ label: "BUT", n: 3, mentions: [{ label: "Informatique", n: 2 }, { label: "GEA", n: 1 }] }, { label: "BTS - BTSA - BTSM", n: 2, mentions: [{ label: "NDRC", n: 2 }] }] };
 const H = "<img src=x onerror=alert(1)>";
 const base = { ...CARTE_DEFAULT, zones: ["securite"], q: "BTS NDRC", lieu: { t: "dep", v: "59" }, autour: null, lieuTxt: "Nord (59)",
-  statut: ["public", "contrat", "prive_app", "prive"], acad: ["Lille"], capacite: ["20a49"], app: [], internat: ["mixte"] };
+  statut: ["public", "contrat", "prive_app"], acad: ["Lille"], capacite: ["20a49"], app: [], internat: ["mixte"] };   // the paid box unticked: off its default (2026-12-18)
 const sel = { d: ["BUT"], m: { BUT: ["Informatique"] } };
 const out = {};
 out.link = carteShareLink(base, sel);
@@ -590,7 +590,7 @@ def share_ok(js: str) -> tuple[bool, str]:
     rd = o["read"]
     if rd["q"] != "BTS NDRC" or rd["lieuTxt"] != "Nord (59)" or rd["sel"] != {"d": ["BUT"], "m": {"BUT": ["Informatique"]}}:
         bad.append(("round trip", rd))
-    if rd["F"] != {"statut": ["public", "contrat", "prive_app", "prive"], "acad": ["Lille"], "internat": ["mixte"], "capacite": ["20a49"]}:   # app [] = its default: not shared
+    if rd["F"] != {"statut": ["public", "contrat", "prive_app"], "acad": ["Lille"], "internat": ["mixte"], "capacite": ["20a49"]}:   # app [] = its default: not shared
         bad.append(("groups", rd["F"]))
     for k in ("zones", "securite", "serie", "spe1", "mention", "moyenne", "profil"):
         if k in o["link"]:
@@ -699,7 +699,8 @@ const base = process.argv[2];
 """
 
 
-def py_count(c: Ctx, q: str, lieu=None, statut=("public", "contrat", "prive_app")) -> int:
+# owner, 2026-12-18 (« Lancer le lot N ainsi que tes recommandations sauf le 9 »): paid schools are ticked by default
+def py_count(c: Ctx, q: str, lieu=None, statut=("public", "contrat", "prive_app", "prive")) -> int:
     from suptracker import api
     d = api.keyword_codes(c.con.cursor(), q)
     codes, terms, app = set(d["codes"]), d["terms"], d["apprentissage"]
@@ -746,7 +747,7 @@ def rs6(c: Ctx):
     d = json.loads(r.stdout)
     o, bad = d["o"], []
     want = {"kw": py_count(c, "BTS NDRC"), "kwDep": py_count(c, "BTS NDRC", ("dep", "59")), "kwLille": py_count(c, "BTS NDRC", ("academie", "Lille")),
-            "kwDepPrive": py_count(c, "BTS NDRC", ("dep", "59"), ("public", "contrat", "prive_app", "prive"))}
+            "kwDepPrive": py_count(c, "BTS NDRC", ("dep", "59"), ("public", "contrat", "prive_app"))}   # the paid box unticked
     if o["hash"] != "#/carte" or o["q"] != "BTS NDRC" or o["storedQ"] != "BTS NDRC":
         bad.append(("the old link", o["hash"], o["q"]))
     for k, v in want.items():
@@ -764,8 +765,8 @@ def rs6(c: Ctx):
     if not all(any(s.startswith(t) for s in o["summaries"]) for t in titles):
         bad.append(("a dropdown missing on the page", o["summaries"]))
     dd = o["dd"]
-    # statut: three boxes ticked by default (no mark); ticking the paid one marks the group with its 4 ticked boxes
-    if not (dd["s1"] and dd["s2"] == [False, True] and not dd["s3"] and dd["s4"][0] and dd["s4"][1].strip() == "4" and not dd["s5"] and dd["s0"] == ""):
+    # statut: the four boxes ticked by default (no mark); unticking the paid one marks the group with its 3 ticked boxes
+    if not (dd["s1"] and dd["s2"] == [False, True] and not dd["s3"] and dd["s4"][0] and dd["s4"][1].strip() == "3" and not dd["s5"] and dd["s0"] == ""):
         bad.append(("dropdowns", dd))
     if not o["km"] or not o["dists"] or any(x > 10 for x in o["dists"]):
         bad.append(("radius", o["km"], o["dists"][:5]))

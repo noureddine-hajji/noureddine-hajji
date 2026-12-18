@@ -101,7 +101,7 @@ def al3(c: Ctx):
     if 'const famille = (r) => (r.regle && !String(r.regle).startsWith("master") ? 1 : 0);' not in c.js \
             or ".sort((a, b) => famille(a[0]) - famille(b[0]) || a[1] - b[1])" not in c.js:
         bad.append("the main routes are not ordered Onisep first")
-    if "Taux d'accès officiel, tous candidats ${taux" not in body(c.js, "paFormRow"):
+    if "Taux d'accès officiel ${taux != null ? `${fmt(taux)} %, tous candidats`" not in body(c.js, "paFormRow"):
         bad.append("a job page's rate does not say « tous candidats »")
     if "le chiffre de votre bac et votre zone sont sur sa page" not in c.js:
         bad.append("the job page does not say where the student's own figure is")
@@ -156,7 +156,8 @@ def al6(c: Ctx):
 @check("AL7 small fixes: the « i » reaches 44 px on a phone, the fiche link names its establishment, « Pour votre profil »")
 def al7(c: Ctx):
     bad = []
-    if ".tip::before { content: \"\"; position: absolute; inset: -10px; }" not in c.css:
+    # the phone's « i »: a 24 px glyph (audit 3) and an invisible zone of 24 + 2 x 14 px around it (FT4 taps it at 20 px)
+    if ".tip { width: 24px; height: 24px; }" not in c.css or ".tip::before { content: \"\"; position: absolute; inset: -14px; }" not in c.css:
         bad.append("the « i » keeps a 24 px touch area")
     if 'aria-label="Fiche : ${esc(f.etablissement || "")}"' not in c.js:
         bad.append("the card's fiche link does not name its establishment")
@@ -176,14 +177,14 @@ def mutants(c: Ctx):
     yield "AL2", "bold zero", {"js": m(js, "  if (pr.taux === 0) return `<div class=\"pr-lead\">", "  if (false) return `<div class=\"pr-lead\">")}
     yield "AL2", "zero tile", {"js": m(js, '  if (pr.taux === 0) return tile("aucune proposition"', '  if (false) return tile("aucune proposition"')}
     yield "AL3", "places order", {"js": m(js, ".sort((a, b) => famille(a[0]) - famille(b[0]) || a[1] - b[1])", ".sort((a, b) => a[1] - b[1])")}
-    yield "AL3", "unlabelled rate", {"js": m(js, "Taux d'accès officiel, tous candidats ${taux", "Taux d'accès officiel ${taux")}
+    yield "AL3", "unlabelled rate", {"js": m(js, "${fmt(taux)} %, tous candidats`", "${fmt(taux)} %`")}
     yield "AL4", "VAE on IFSI", {"js": m(js, '(ifsiFpcCard(d.aides) ? "" : reoVaeCard())', "reoVaeCard()")}
     yield "AL5", "no dates", {"js": m(js, "  upDates(marker);\n", "\n")}
     yield "AL5", "fixed caption", {"js": m(js, "if (cap && !reo) cap.textContent", "if (false) cap.textContent")}
     yield "AL6", "estimate large", {"js": m(js, "    : estimLead(pr, duo) ? estimLeadTile(r, pr)\n", "")}
     yield "AL6", "Plan B académie first", {"planb": m(c.planb, 'pool.sort(key=lambda x: (x[2] if x[2] is not None else float("inf"),', 'pool.sort(key=lambda x: (0 if academie and x[0]["academie"] == academie else 1, x[2] if x[2] is not None else float("inf"),')}
     yield "AL6", "paid hidden", {"js": m(js, '{ statut: ["public", "contrat", "prive_app", "prive"] };', '{ statut: ["public", "contrat", "prive_app"] };')}
-    yield "AL7", "small i", {"css": m(c.css, ".tip::before { content: \"\"; position: absolute; inset: -10px; }", "")}
+    yield "AL7", "small i", {"css": m(c.css, ".tip::before { content: \"\"; position: absolute; inset: -14px; }", "")}
     yield "AL7", "old column", {"js": m(js, '<th class="num">Pour votre profil</th>', '<th class="num">Vos deux spécialités</th>')}
 
 

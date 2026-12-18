@@ -7616,7 +7616,7 @@ function paFormRow({ f, km }, from, hide) {
   const [cod, etab, ville, acad, places, lib, taux, , , paid] = f;
   return `<li class="pa-f"${hide ? " hidden" : ""}><div class="pa-f-main"><a href="#/f/${esc(cod)}">${esc(etab)}</a>${cod === from ? ' <span class="badge exact">la formation que vous regardiez</span>' : ""}${paidBadge({ paid, cod_aff_form: cod }, " ")}
     <div class="muted small">${lib ? `${esc(lib)} · ` : ""}${esc(ville || "")}${acad ? ` (${esc(acadLabel(acad))})` : ""}${km != null ? ` · ${fmt(Math.round(km))} km` : ""}</div>
-    <div class="small">Taux d'accès officiel, tous candidats ${taux != null ? `${fmt(taux)} %` : "non publié"}${places != null ? ` · ${fmt(places)} places` : ""}</div></div>${voeuButton(cod)}</li>`;
+    <div class="small">Taux d'accès officiel ${taux != null ? `${fmt(taux)} %, tous candidats` : "non publié"}${places != null ? ` · ${fmt(places)} places` : ""}</div></div>${voeuButton(cod)}</li>`;
 }
 // PR T5 (owner, 2026-12-03): a route's formations in fee-charging private establishments are COUNTED (the routes keep their
 // order by places); the count is over the route's own listed formations, the same rows the badges mark
@@ -7657,7 +7657,7 @@ function parcoursCard(p, d, from = "") {
   } else if (p.statut === "hors_parcoursup") {
     head = `<div class="info"><p><strong>Pas de voie Parcoursup identifiée pour ce métier.</strong> On y accède le plus souvent par un concours, un doctorat ou une école recrutant après un premier diplôme.${cibles ? ` Diplômes cités par l'Onisep : ${cibles}.` : ""}</p></div>`;
   } else {
-    head = `<p class="small">Les études commencent sur Parcoursup par une de ces voies, puis passent par les étapes indiquées.${cibles ? ` Diplôme visé : ${cibles}.` : ""} Le taux d'accès de chaque formation compte tous les candidats : le chiffre de votre bac et votre zone sont sur sa page. Ce sont des résultats passés, pas des chances d'admission.</p>`;
+    head = `<p class="small">Les études commencent sur Parcoursup par une de ces voies, puis passent par les étapes indiquées.${cibles ? ` Diplôme visé : ${cibles}.` : ""} Le taux d'accès de chaque formation compte tous les candidats : le chiffre de votre bac et votre zone sont sur sa page. Ce sont des résultats passés, pas des pronostics.</p>`;
   }
   const voisins = (p.voisins || []).length ? `<p class="small muted">L'Onisep ne relie aucun diplôme à ce métier : ces voies sont celles de métiers proches (${p.voisins.map((v) => `<a href="#/metiers/${esc(v.id)}">${esc(v.nom || v.id)}</a>`).join(", ")}).</p>` : "";
   // a route holding the formation the student came from is never folded under « Autres voies »

@@ -1497,6 +1497,10 @@ table.dp-table .dp-lib { display: block; }
   .up-table th.num { width: 9%; }
   .up-page .up-notes { min-height: 7mm; }
   .up-talk .cal-next a { display: none; }
+  /* audit 8 twelfth pass: the three official dates printed beside the QR code, tight, still one A4 page with 5 % free (UP6) */
+  .up-page .up-dates { --fs-xs: 9px; line-height: 1.05; margin: 1px 0; }
+  .up-page .up-q { margin: 2px 0; }
+  .up-page .up-dates:not([hidden]) ~ .up-notes { min-height: 5mm; }
 }
 /* A1 left open (2026-12-12): on a 320-360 px phone the five tabs keep one row: no gaps, labels may break under their icon */
 @media (max-width: 360px) {
@@ -1531,11 +1535,6 @@ table.dp-table .dp-lib { display: block; }
 /* one line under the two figures (the pill names the zone; « Votre zone : » is for a screen reader): the phone fiche keeps its
    tabs within 2.2 screens (red team mobile MB5) */
 .sum-zone-mini { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
-/* audit 8 twelfth pass (mesures m3): the « i » keeps its small glyph, its touch area reaches 44 px on a phone */
-@media (max-width: 640px) {
-  .tip { width: 24px; height: 24px; }
-  .tip::before { content: ""; position: absolute; inset: -10px; }
-}
 /* owner, 2026-12-18: the estimate folded under the official figure in L'essentiel */
 .sum-estlead .sum-est { margin-top: 6px; }
 .sum-estlead .sum-est summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

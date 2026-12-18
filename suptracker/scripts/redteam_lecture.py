@@ -764,7 +764,8 @@ def js_mutants():
          "tauxZone(c) >= (tauxZone(t) || 0)", "pb"),
         ("an uncertain better zone accepted", "if (zc > zt && !c.uncertain) return \"zone\";", "if (zc > zt) return \"zone\";", "pb"),
         ("paid formations shown", "if (why && c.paid && !d.include_paid) { hidden += 1; continue; }", "", "pb"),
-        ("the académie not first", "academie && c.academie === academie ? 0 : 1,", "0,", "pb"),
+        # owner, 2026-12-18: Plan B sorts by distance first (pbOrder(null, true)); « Compléter ma liste » keeps the académie first
+        ("the académie not first", "academie && c.academie === academie ? 0 : 1,", "0,", "cp"),
         ("three per establishment", "if ((per.get(k) || 0) >= MAX_PER_ETABLISSEMENT) continue;", "if ((per.get(k) || 0) >= 3) continue;", "pb"),
         ("the better zone not preferred", "withZone ? -ZONE_RANK[c.zone] : 0", "0", "pb"),
         ("an uncertain safety suggested", 'c.zone !== "securite" || c.uncertain) continue;', 'c.zone !== "securite") continue;', "cp"),
