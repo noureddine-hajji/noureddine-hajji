@@ -102,12 +102,24 @@ def test_a_harvest_reaches_the_site():
     # most), which must come after both have ended: the fetch's start + its timeout, every one of its schedules
     assert '- cron: "37 10 * * *"' in wf and "github.event.schedule == '37 10 * * *'" in wf
     assert "github.event.schedule != '37 10 * * *'" in wf                 # the daily check builds only when a fetch changed
+    hfp = (ROOT / "scripts" / "harvest_fingerprint.sh").read_text()
     for name in ("suptracker-rapports", "suptracker-jpo"):
         assert name not in rebuilt_after, name                            # never a second build the same day
         fw = (DATA_WF.parent / f"{name}.yml").read_text()
-        crons = re.findall(r'- cron: "(\d+) (\d+) ', fw)
+        crons = re.findall(r'- cron: "(\d+) (\d+) ([^"]*)"', fw)
         timeout = int(re.search(r"timeout-minutes: (\d+)", fw).group(1))
-        assert crons and all(int(h) * 60 + int(mi) + timeout < 10 * 60 + 37 for mi, h in crons), (name, crons, timeout)
+        # owner, 2026-12-18: the ranking-criteria cron runs AFTER the daily check on purpose; it may, because its mode writes
+        # only data/criteres, which neither the build nor the harvest fingerprint reads (a fetch the build never waits for)
+        late = {f"{mi} {h} {rest}" for mi, h, rest in crons if int(h) * 60 + int(mi) + timeout >= 10 * 60 + 37}
+        if name == "suptracker-rapports" and late:
+            assert late == {"47 12 * 12,1-3 *"}, late
+            assert f'if mode == "quotidien" and sched == "47 12 * 12,1-3 *":\n              mode = "criteres"' in fw
+            crit = re.findall(r"if: steps\.req\.outputs\.mode == 'criteres'\n\s+run: (.*)", fw)
+            assert crit == ['python scripts/criteres_classement.py data/suptracker.duckdb data/criteres '
+                            '"${{ steps.req.outputs.budget_profil }}" data/fiches/etat.csv'], crit
+            assert "data/criteres" not in hfp and "data/criteres" not in (ROOT / "suptracker" / "build.py").read_text()
+            late = set()
+        assert crons and not late, (name, late, timeout)
         rebuilt_after.add(name)
     # every workflow that pushes a BUILD input to main is followed by a rebuild (open days were not: J9 red on every PR),
     # and the harvest fingerprint covers what each one writes (else its fetch never triggers the build)
