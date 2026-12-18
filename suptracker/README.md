@@ -8293,6 +8293,25 @@ future file, and that the gate towards version 2 stay open with a confidence ind
   adds « confirmé », a failed one lowers the overall index by one level.
 - Nothing changes for students before the owner sees a mockup. Red team `scripts/redteam_porte_v50.py` (PV1-PV5, 8 mutants).
 
+## Robustesse 2035: no drawn salary, commerce bachelors read « sous condition de poursuite d'études » (owner, 2026-12-18, pre-registration v61)
+
+Two defects of the new method (classements A and B), found while preparing the formation-page mockup, fixed by pre-registration v61
+(the owner's three comments written in before freezing).
+
+- **No salary drawn at random.** A formation's salary is its own published one (InserSup, at the horizon AND promotion read,
+  v21 3), else the model 3.6 law of the same diploma type and level (with its discipline and region) when that type publishes at
+  least 5 salaries at the horizon (`V61_MIN_SALAIRES`), else none: classed on the stable employment alone (A and B). Neither the
+  N(1, sd) law of v17 2.9 nor the licence professionnelle fallback is used any more.
+- **The salary's veto only on a published salary** (`classe_draws(..., veto=)`, `classify` reads `rec["v61"]`).
+- **Business-school bachelors** (« Ecole de Commerce », « Bac + 3 » / « + 4 »): also read « sous condition de poursuite
+  d'études », on their school's bac + 5 grade master cell, else on France's bac + 5 grade master type law at 30 months (own random
+  stream `[seed, 61]`). A bachelor with its own cell keeps it as the reading that counts; the second reading is published beside it
+  (`seconde_lecture`), never mixed nor compared as one diploma.
+- **One run** (`scripts/porte_v61_calcul.py` → `docs/robustesse/porte-v61.json`, digest `EMPREINTE_PORTE_V61`): the warehouse of
+  the day (InserSup of 17 December), v50's profiles rule, a control reading without the rules (to split their effect from the new
+  file's), the T3 with seed 2030 (`GRAINE_V61`), the gate and confidence indices of v50 unchanged. The v50 result stays published.
+- Nothing changes for students. Red team `scripts/redteam_v16.py` VK11 (+ 7 mutants).
+
 ## Robustesse 2035: the 2035 projection (owner, 2026-12-16, pre-registration v51)
 
 The owner asked to freeze pre-registration v51 and compute the projection once, with the gate of v50 open.
