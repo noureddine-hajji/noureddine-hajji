@@ -1269,9 +1269,9 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
             continue
         suite = {"fili": rec["fili"], "admis": rec["admis"], "v61": True, "condition": "poursuite", "e1_pub": False,
                  "sal_pub": False, "confiance": "réduite", "echelle": "30", "h": 30}
-        c5 = S.formation_cell(cod, {**f, "titre": titre_bac5(f.get("titre"))}, inp)
+        c5 = cellule_bac5_master(cod, inp)
         u = None
-        if c5.get("lien") and not c5.get("raison") and c5.get("e1") is not None:
+        if c5:
             ln = c5.get("ligne") or {}
             ds = by_line.get((ln.get("pid"), ln.get("type"), ln.get("diplome"), ln.get("libelle"), ln.get("uai"))) or []
             us = sorted({d["unite"] for d in ds})
@@ -1300,13 +1300,16 @@ V61_FLUX_SUITE = 61         # v61 3: the « suite » readings' own random stream
 GRAINE_V61 = 2030           # v61 5.4: the T3 of v61
 DOC61 = "docs/robustesse/preenregistrement-v61.md"
 PORTE_V61_JSON = "docs/robustesse/porte-v61.json"
-EMPREINTE_PORTE_V61: str | None = "5cf3745e86a5e33cd1524f1dac57302619481d34cd550eeb4a4792bd35be7d7b"
+EMPREINTE_PORTE_V61: str | None = None
 # v61's first run (18 December 2026) capped classement B by an unpublished salary's uncertainty, against v61 2.4 (Codex, PR #251):
 # kept published apart, never read as the result
 PORTE_V61_FAUTIF_JSON = "docs/robustesse/porte-v61-code-fautif.json"
 EMPREINTE_PORTE_V61_FAUTIF = "86501fc1aeb4dd09ae0b54983c93b3b8ceb6ea61132bedeeb4366c69d54a2e64"
 # the T3 code then kept a published salary it withdrew without a replacement law (Codex, PR #251); fixed and the run redone
-# once: byte-identical result (no real formation was concerned)
+# once: byte-identical result (no real formation was concerned). That run still read 21 business-school bachelors nationally,
+# their school having both bac + 5 cells, instead of the school's grade master cell (v61 3.2, Codex, PR #251): kept apart too
+PORTE_V61_FAUTIF2_JSON = "docs/robustesse/porte-v61-code-fautif-2.json"
+EMPREINTE_PORTE_V61_FAUTIF2 = "5cf3745e86a5e33cd1524f1dac57302619481d34cd550eeb4a4792bd35be7d7b"
 
 
 def sal_counts(cells_sal: list[dict], conv: int) -> dict:
@@ -1322,6 +1325,19 @@ def est_bachelor_commerce(fili: str | None, titre: str | None) -> bool:
     """v61 3.1: a « Ecole de Commerce » formation whose title says « Bac + 3 » or « Bac + 4 »."""
     from suptracker import robustesse_socle as S
     return fili == "Ecole de Commerce" and S.bac_n(titre) in (3, 4)
+
+
+def cellule_bac5_master(cod: str, inp: dict) -> dict | None:
+    """v61 3.2: the school's own « Diplôme visé niveau bac + 5 grade master » cell (version 4's school link), never its plain
+    bac + 5 one (Codex, PR #251); None = read on the national grade master law."""
+    from suptracker import robustesse_socle as S
+    pid = inp["links"]["ecole"].get(cod)
+    if not pid:
+        return None
+    ce = S.cell_e1(S._ins(inp, pid, ECOLE_TYPES[("commerce", 5)][0], True))
+    if not ce or "raison" in ce or ce.get("e1") is None:
+        return None
+    return ce
 
 
 def titre_bac5(titre: str | None) -> str:

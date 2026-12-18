@@ -1025,6 +1025,21 @@ def vk11(c: Ctx):
                                        regle=rg, **kw)[0])
             if wd != only:
                 bad.append(f"the withdrawn salary still counts without a replacement ({kw}, {rg}: {wd}, E1 alone {only})")
+    # v61 3.2 (Codex, PR #251): a school with both bac + 5 cells is read on its grade master one, never on the plain one, and a
+    # school with only the plain one is read nationally
+    gm, plain = "Diplôme visé niveau bac + 5 grade master", "Diplôme visé niveau bac + 5"
+    def row(t, v):
+        return {"pid": "P", "type": t, "diplome": "all", "libelle": t, "uai": "U", "promo": "2022",
+                "tx_sal_30": 100.0, "tx_stable_30": v, "tx_ns_30": 0.0, "nb_sortants_30": 50}
+    fake = {"links": {"ecole": {"X": "P", "Y": "Q"}},
+            "ins_by": {("P", gm): [row(gm, 80.0)], ("P", plain): [row(plain, 40.0)], ("Q", plain): [row(plain, 40.0)]}}
+    cx = V.cellule_bac5_master("X", fake)
+    if not cx or (cx.get("ligne") or {}).get("type") != gm:
+        bad.append(f"the school's grade master cell is not the one read ({cx})")
+    if V.cellule_bac5_master("Y", fake) is not None:
+        bad.append("a plain bac + 5 cell is read as the school's grade master one")
+    if "c5 = cellule_bac5_master(cod, inp)" not in c.src["v"] or "S.formation_cell(cod, {**f, \"titre\"" in c.src["v"]:
+        bad.append("the « suite » reading does not use the grade master cell")
     # no salary at all: E1 alone for A and B, never a draw (rng None must not be touched)
     try:
         nosal = {**base, "sal": None, "sal_pub": False, "src": 3}
@@ -1078,6 +1093,10 @@ MUTANTS = [
     ("v", "v61 bac + 5 schools read as bachelors", "S.bac_n(titre) in (3, 4)", "S.bac_n(titre) in (3, 4, 5)", {"VK11"}),
     ("v", "v61 minimum of salaries moved", "V61_MIN_SALAIRES = 5 ", "V61_MIN_SALAIRES = 2 ", {"VK11"}),
     ("v", "v61 seed moved", "GRAINE_V61 = 2030 ", "GRAINE_V61 = 2029 ", {"VK11"}),
+    ("v", "v61 school read on its plain bac + 5 cell", 'ECOLE_TYPES[("commerce", 5)][0], True))',
+     'ECOLE_TYPES[("commerce", 5)][1], True))', {"VK11"}),
+    ("v", "v61 suite read through formation_cell", "        c5 = cellule_bac5_master(cod, inp)\n",
+     '        c5 = S.formation_cell(cod, {**f, "titre": titre_bac5(f.get("titre"))}, inp)\n', {"VK11"}),
     ("v", "v61 B capped by an unpublished salary", ' and not (rec.get("v61") and regle == "B")', "", {"VK11"}),
     ("v", "unit keeps its latest composition", '    return {**sp, "x": xmap.get((sp.get("source"), sp["unite"], t))}', "    return sp",
      {"VK7"}),
