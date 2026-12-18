@@ -164,9 +164,10 @@ def r34(c: Ctx):
     # Codex (PR 256): the badge help and « Pourquoi » never claim the mention share for an own-row bac pro sécurité
     hp = node(c.js, ("ZONE_RULES", "ZONE_TAUX", "zoneHelp"), '[zoneHelp("securite", "bp"), zoneHelp("securite", "bg"), zoneHelp("securite", "bt")]',
               "function zoneSerie() { return 'bg'; }")
-    if "ligne de votre spécialité" not in hp[0] or "n'est pas demandée" not in hp[0]:
+    # « votre bac exact », ZONE_TAUX.voie's words: zone texts never say « spécialité » to a bac techno / pro (red team ZU4)
+    if "votre bac exact dans le rapport du jury, il suffit seul" not in hp[0] or "n'est pas demandée" not in hp[0] or "spécialité" in hp[0]:
         bad.append(f"bac pro badge help still promises the mention share only: {hp[0][:200]}")
-    if any("ligne de votre spécialité, il suffit seul" in h for h in hp[1:]):
+    if any("il suffit seul" in h for h in hp[1:]):
         bad.append("the bac pro sentence reaches bac général / techno help")
     why = code(body(c.js, "zoneWhyHtml"))
     if "securite: x.spe && x.taux >= R.securite_access ? ZW_SPE_CONCL" not in why or "const ZW_SPE_CONCL" not in c.js:

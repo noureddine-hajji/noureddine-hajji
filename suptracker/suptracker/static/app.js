@@ -85,7 +85,7 @@ function zoneHelp(z, serie = zoneSerie()) {
   return {
     securite_large: `Une sécurité encore plus solide : taux d'accès d'au moins ${R.large_access} %. Même dans la lecture la moins favorable, au moins ${sur100(R.large_cdf_lo)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,
     // owner's rule 3 (Codex, PR 256): read on the bac pro specialty's own row, the access alone makes a sécurité
-    securite: `La plupart des candidats ont été appelés (taux d'accès d'au moins ${R.securite_access} %) et au moins ${sur100(R.securite_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre.${serie === "bp" ? ` Pour un bac professionnel, quand ce taux est lu sur la ligne de votre spécialité, il suffit seul : la part des admis n'est pas demandée.` : ""} ${tx}`,
+    securite: `La plupart des candidats ont été appelés (taux d'accès d'au moins ${R.securite_access} %) et au moins ${sur100(R.securite_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre.${serie === "bp" ? ` Pour un bac professionnel, quand ce taux est celui de votre bac exact dans le rapport du jury, il suffit seul : la part des admis n'est pas demandée.` : ""} ${tx}`,
     cible: "Entre sécurité et ambitieux : des admis des années passées avaient un niveau proche du vôtre.",
     ambitieux: `Peu de candidats ont été appelés (taux d'accès sous ${R.ambitieux_access} %), ou moins de ${sur100(R.ambitieux_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,
     hors_profil: `Presque aucun admis (moins de ${sur100(R.hors_profil_cdf)} sur 100) n'avait un niveau au bac égal ou inférieur au vôtre.`,
