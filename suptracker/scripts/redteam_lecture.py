@@ -65,7 +65,9 @@ TWINS = ("MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf"
          "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "fiabiliteOf", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
          "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "planBLocal", "completerLocal", "carteZonesLocal")
 DISPATCH = r"""
-const F = { stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos };
+const F = { stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos,
+  // Compléter's order (pbOrder(academie, false, true)), crafted: the fixture may have no list that tells it
+  orderKeys: (rows, ac) => rows.slice().sort(pbOrder(ac, false, true)).map((r) => r.id) };
 let raw = ""; process.stdin.on("data", (x) => (raw += x)); process.stdin.on("end", () => {
   const cases = JSON.parse(raw), out = [];
   for (const c of cases) { try { out.push(F[c.fn](...c.args)); } catch (e) { out.push({ __error__: String(e && e.stack || e) }); } }
@@ -533,10 +535,16 @@ def completer_ok(c: Ctx, js: str, completer=VX.completer) -> tuple[bool, str]:
             p = {"serie": "bg", "spe1": "MATHS", "spe2": "SES", "academie": academie, **prof}
             cases += [{"fn": "voeuxLocal", "args": [vx, p]}, {"fn": "completerLocal", "args": [pool, p, academie]}]
             oracles.append((ids, prof, academie, paid, want))
+    # owner, 2026-12-18: Plan B is nearest first, « Compléter ma liste » keeps the student's académie first (then distance)
+    cases.append({"fn": "orderKeys", "args": [[{"id": "near", "academie": "Lyon", "dist": 5, "tb": 0},
+                                               {"id": "far", "academie": "Paris", "dist": 300, "tb": 1}], "Paris"]})
     out = run_node(js, cases)
     if out is None:
         return True, "skipped (node not installed)"
     bad, n_needed, n_sugg = [], 0, 0
+    order = out.pop()
+    if order != ["far", "near"]:
+        bad.append(("Compléter: the student's académie is not first", order))
     for k, (ids, prof, academie, paid, want) in enumerate(oracles):
         vx, got = out[2 * k], out[2 * k + 1]
         if "__error__" in vx or "__error__" in got:
@@ -764,7 +772,8 @@ def js_mutants():
          "tauxZone(c) >= (tauxZone(t) || 0)", "pb"),
         ("an uncertain better zone accepted", "if (zc > zt && !c.uncertain) return \"zone\";", "if (zc > zt) return \"zone\";", "pb"),
         ("paid formations shown", "if (why && c.paid && !d.include_paid) { hidden += 1; continue; }", "", "pb"),
-        ("the académie not first", "academie && c.academie === academie ? 0 : 1,", "0,", "pb"),
+        # owner, 2026-12-18: Plan B sorts by distance first (pbOrder(null, true)); « Compléter ma liste » keeps the académie first
+        ("the académie not first", "academie && c.academie === academie ? 0 : 1,", "0,", "cp"),
         ("three per establishment", "if ((per.get(k) || 0) >= MAX_PER_ETABLISSEMENT) continue;", "if ((per.get(k) || 0) >= 3) continue;", "pb"),
         ("the better zone not preferred", "withZone ? -ZONE_RANK[c.zone] : 0", "0", "pb"),
         ("an uncertain safety suggested", 'c.zone !== "securite" || c.uncertain) continue;', 'c.zone !== "securite") continue;', "cp"),

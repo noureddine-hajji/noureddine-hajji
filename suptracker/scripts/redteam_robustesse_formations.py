@@ -1160,8 +1160,8 @@ def rf12(c: Ctx):
     if any('data-goto="emploi"' not in x for x in out) or "<img" in "".join(out):
         bad.append("the tile does not open « Emploi et métiers », or is not escaped")
     sb = RB.top(c.js, "summaryBand")
-    if "${formationRobTile(d.robustesse)}" not in sb:
-        bad.append("the tile is not in L'essentiel")
+    if "formationRobTile(" in sb:      # owner, 2026-12-18: the tile left L'essentiel (the card stays in « Emploi et métiers »)
+        bad.append("the tile is back in L'essentiel")
     if re.search(r"\bchances?\b|promesse|garanti", re.sub(r"<[^>]+>", " ", "".join(out)), re.I):
         bad.append("a chance or a promise")
     return not bad, f"differences {bad[:4]}"
@@ -1189,7 +1189,7 @@ SOURCE_MUTANTS = [
     ("js", "the score back in the tile", '<span class="sum-value sum-words">${words ? esc(words) : "—"}</span>', '<span class="sum-value sum-words">${s ? `${robNum(s.median)} / 100` : "—"}</span>', "RF12"),
     ("js", "both levels not said", '  return sp[0] === sp[1] ? ECHELLE[sp[0]][1] : `Entre', '  return sp[0] === sp[0] ? ECHELLE[sp[0]][1] : `Entre', "RF12"),
     ("js", "an unknown level accepted", '  if (!ix.length || ix.some((i) => i < 0)) return null;', '  if (!ix.length) return null;', "RF12"),
-    ("js", "tile out of the summary", "      ${formationRobTile(d.robustesse)}\n", "", "RF12"),
+    ("js", "tile back in the summary", '${""/* owner, 2026-12-18 (« Lancer le lot N', '${formationRobTile(d.robustesse)}${""/* owner, 2026-12-18 (« Lancer le lot N', "RF12"),
     ("robf", "portable threshold 19", "rome[\"partage\"].get(o, 0) >= PORTABLE_SHEETS", "rome[\"partage\"].get(o, 0) >= PORTABLE_SHEETS - 1", "RF1"),
     ("robf", "technique counted portable", 'C[o]["sous_cat"] == "Transverse" or', 'C[o]["sous_cat"] != "Technique expert" or', "RF1"),
     ("robf", "inactive fiches read", 'r["Actif"] == "ACTIVE"', 'r["Actif"] != ""', "RF1"),

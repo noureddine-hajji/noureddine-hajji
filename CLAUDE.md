@@ -170,7 +170,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **Plan B.**
   - Same `fil_lib_voe_acc` or a related one (`voeux.related_filieres`, audit 8 F1), a strictly better zone or +15 points; no fragile or closed readings;
     no same concours pool (`same_pool`).
-  - At most 2 per establishment; académie, then distance.
+  - At most 2 per establishment; distance first (owner, 2026-12-18; was académie, then distance), the académie printed.
   - Fee-charging private institutions ("Privé enseignement supérieur" / "hors contrat") only on
     request, flagged.
 - **Analytics.** No IP, user agent or identifier; daily HMAC pseudonym; k = 3; DNT/GPC honoured;
@@ -330,7 +330,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
     the older rate marked « ancien calcul », rule « Fees someone else pays » above).
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
-- **Decided:** Robustesse 2035 stays where it is, five levels, in L'essentiel too (owner, 2026-12-14). The three cards (owner,
+- **Decided:** Robustesse 2035 keeps five levels; it LEFT the formation's L'essentiel (owner, 2026-12-18, reverses 2026-12-14), its card stays in « Emploi et métiers ». The three cards (owner,
   2026-12-15, follows the recommendation): travel costs and immersion KEPT; the Céreq card (national, by highest diploma) is FOLDED
   under its title when the formation publishes its own insertion figures (`ownInsertion`: an Inserjeunes rate, InserSup masters, a
   BUT), open otherwise (red team Céreq C7). EVERY date useful to a student stays shown on the formation page (open days on site and

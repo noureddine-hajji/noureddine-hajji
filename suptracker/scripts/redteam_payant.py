@@ -363,7 +363,7 @@ def pc4(c: Ctx):
     if "pool.sort(pbOrder(academie, false, true));" not in top(c.js, "completerLocal") or \
             "loin: loinDe(c.dist, c.academie, academie)" not in top(c.js, "completerLocal"):
         bad.append("completerLocal without the order or the flag")
-    if "pool.sort(pbOrder(academie, true));" not in top(c.js, "planBLocal"):
+    if "pool.sort(pbOrder(null, true));" not in top(c.js, "planBLocal"):
         bad.append("Plan B's twin order changed")
     return not bad, f"{n_cmp} filières compared, {remote_seen} distance-teaching and {loin_seen} far suggestions met; problems {bad[:3]}"
 
@@ -419,7 +419,7 @@ def mutants():
         ("loin in the académie", ("src", "voeux"), "and not (academie and f_academie == academie)", "", "PC4"),
         ("loin threshold", ("src", "voeux"), "LOIN_KM = 150", "LOIN_KM = 100", "PC4"),
         ("page twin not last", js, 'remoteLast && c.distance === "totale" ? 1 : 0', "0", "PC4"),
-        ("Plan B made remote-last", js, "pool.sort(pbOrder(academie, true));", "pool.sort(pbOrder(academie, true, true));", "PC4"),
+        ("Plan B made remote-last", js, "pool.sort(pbOrder(null, true));", "pool.sort(pbOrder(null, true, true));", "PC4"),
         ("page loin without académie", js, "km > LOIN_KM && !(academie && fAcademie === academie)", "km > LOIN_KM", "PC4"),
         ("every suggestion shown", js, "const [first, ...others] = proches;", "const [first, ...others] = [proches[0]];", "PC5"),
         ("partly remote badged", js, 'f && f.distance === "totale" ?', 'f && f.distance && f.distance !== "aucune" ?', "PC5"),

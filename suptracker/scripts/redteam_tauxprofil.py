@@ -12,8 +12,8 @@
      no estimate (a published figure replaces an estimate, never sits beside it)
   Z3 the tile (Node): escaped, its source said in words (publié + rapport du jury + session / estimation + its basis), never a
      chance; bac techno / pro without a line waits for the Plan B answer and is filled with the estimated series access (or "—",
-     never left on "…", errors included); the summary has the official rate first, the profile's next, 5 tiles with a terminale
-     profile, 4 without one and outside terminale (the estimated access keeps its own tile)
+     never left on "…", errors included); the summary has the official rate first, the profile's next, 4 tiles with a terminale
+     profile, 3 without one and outside terminale (the estimated access keeps its own tile; Robustesse left L'essentiel on 2026-12-18)
   Z4 wiring and wording: bacProfile() feeds the tile; Plan B fills both tiles, errors included; phone and wide layouts;
      feature, release guard, method text, README and CLAUDE.md
   Z5 browser (--browser / --real): the formation page with a bac général and a bac techno profile, 0 JS error, no "…" left, no
@@ -406,7 +406,10 @@ def z2(c: Ctx):
                 bad.append(("card headline differs", d["record"]["cod_aff_form"], p, pr.get("taux"), heads))
         elif pr.get("kind") == "serie":
             row = ROUTE_ROW.search(card.replace("\u202f", " "))
-            if not row or abs(to_num(row.group(1)) - pr["taux"]) > 0.051:
+            # audit 8 twelfth pass (lot N): a published 0 % leads as « aucune proposition », never « 0 % »
+            if pr.get("taux") == 0 and '<strong class="pr-lead-v">aucune proposition</strong>' in card:
+                pass
+            elif not row or abs(to_num(row.group(1)) - pr["taux"]) > 0.051:
                 bad.append(("the card's 'votre bac' row differs", d["record"]["cod_aff_form"], p, pr.get("taux"), row and row.group(1)))
         if heads and p["serie"] == "bg" and pr.get("kind") not in ("publie", "estimation"):
             bad.append(("the card has a doublette figure the tile does not show", d["record"]["cod_aff_form"], p, heads))
@@ -502,7 +505,8 @@ def band_ok(js: str):
     count = {k: len(re.findall(r'class="sum-tile', v)) for k, v in o.items()}
     labels = {k: re.findall(r'<span class="sum-label">([^<]*)</span>', v) for k, v in o.items()}
     bad = []
-    if count != {"none": 4, "bg": 5, "reo": 4}:
+    # owner, 2026-12-18 (« Lancer le lot N ainsi que tes recommandations sauf le 9 »): Robustesse 2035 left L'essentiel
+    if count != {"none": 3, "bg": 4, "reo": 3}:
         bad.append(("tile counts", count))
     # owner, 2026-12-13 (option A): with a terminale profile the access cell is two bubbles, the profile's figure (the official rate
     # in small type under it, said official) then the admits at or below the level; without a profile the official rate keeps its half
@@ -522,7 +526,7 @@ def band_ok(js: str):
     return not bad, f"tiles {count}; {len(bad)} problems {bad[:2]}"
 
 
-@check("Z3 the tile: escaped, source in words, never a chance; bac techno / pro filled by Plan B or '—'; official first, 5 / 4 tiles")
+@check("Z3 the tile: escaped, source in words, never a chance; bac techno / pro filled by Plan B or '—'; official first, 4 / 3 tiles")
 def z3(c: Ctx):
     a, da = tile_ok(c.js)
     b, db = band_ok(c.js)
@@ -627,12 +631,12 @@ def z5(c: Ctx):
     o, bad = d["out"], []
     if d["errs"]:
         bad.append(("JS errors", d["errs"][:2]))
-    if o["wide-bg"]["n"] != 5 or "publié" not in (o["wide-bg"]["profil"] or "") or "%" not in (o["wide-bg"]["profil"] or ""):
+    if o["wide-bg"]["n"] != 4 or "publié" not in (o["wide-bg"]["profil"] or "") or "%" not in (o["wide-bg"]["profil"] or ""):
         bad.append(("bac général", o["wide-bg"]))
     bt = o["phone-bt"]["profil"] or ""
     if "…" in bt or not ("ajusté à votre bac" in bt or "pas de chiffre" in bt or "fiche Parcoursup" in bt or "rapport du jury" in bt):
         bad.append(("bac techno unsourced", bt))
-    if o["phone-none"]["n"] != 4 or "créez votre profil" not in (o["phone-none"]["profil"] or ""):
+    if o["phone-none"]["n"] != 3 or "créez votre profil" not in (o["phone-none"]["profil"] or ""):
         bad.append(("no profile", o["phone-none"]))
     # owner, 2026-12-13 (option A): a terminale profile reads its figure first, the official rate in small type in the same bubble
     if any(v["hscroll"] for v in o.values()) or not (o["phone-none"].get("first") or "").startswith("Taux d'accès") \

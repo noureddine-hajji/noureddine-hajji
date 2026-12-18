@@ -268,7 +268,7 @@ const [base, cod, words] = process.argv.slice(2);
   });
   await p.goto(base + "/#/voeux"); await p.waitForSelector('td[data-label="Admis avec votre mention ou moins"]', { timeout: 60000 }).catch(() => {});
   out.voeux = await p.evaluate(() => ({ mention: (document.querySelector('td[data-label="Admis avec votre mention ou moins"]') || {}).textContent,
-    pair: (document.querySelector('td[data-label="Vos deux spécialités"]') || {}).textContent }));
+    pair: (document.querySelector('td[data-label="Pour votre profil"]') || {}).textContent || null }));   // audit 8 twelfth pass: the column says « Pour votre profil »
   process.stdout.write(JSON.stringify({ errs, out })); await b.close();
 })();
 """
@@ -331,7 +331,7 @@ def ch4(c: Ctx):
     cm, vm = figs.get("Admis avec votre mention ou moins"), o["voeux"]["mention"]
     if not cm or not vm or re.sub(r"\s", "", cm) != re.sub(r"\s", "", vm):
         bad.append(("mention share: card vs Mes vœux", cm, vm))
-    cp, vp = first_pct(figs.get("Vos deux spécialités")), first_pct(o["voeux"]["pair"])
+    cp, vp = first_pct(figs.get("Vos deux spécialités")), first_pct(o["voeux"].get("pair"))
     pp = first_pct(((o["fiche"]["profil"] or "").split("Pour votre profil") + [""])[1])   # the tile's figure, not its explanation
     if cp is None or not (cp == vp == pp):
         bad.append(("pair: card vs Mes vœux vs L'essentiel", cp, vp, pp))

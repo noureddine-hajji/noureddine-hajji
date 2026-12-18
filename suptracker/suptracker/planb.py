@@ -158,8 +158,9 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
             continue
         if reason:
             pool.append((c, reason, haversine_km(here, (c["lat"], c["lon"]))))
-    pool.sort(key=lambda x: (0 if academie and x[0]["academie"] == academie else 1,
-                             x[2] if x[2] is not None else float("inf"),
+    # owner, 2026-12-18 (« Lancer le lot N ainsi que tes recommandations sauf le 9 »): distance first (reverses « académie, then
+    # distance »: Léa saw Saint-Étienne, 54 km, before Vienne, 29 km in another académie); the académie stays printed
+    pool.sort(key=lambda x: (x[2] if x[2] is not None else float("inf"),
                              -ZONE_RANK[x[0]["zone"]], _tiebreak(x[0]["cod_aff_form"])))
     out, per_etab = [], {}
     for c, reason, km in pool:

@@ -16,8 +16,8 @@ The owner kept Robustesse 2035 visible in « L'essentiel » (2026-11-23): only t
       cards carry the id, bindTabs scrolls to the card under the sticky tab bar (the tab's start when the card is absent)
   FT3 Compléter ma liste (static): inserted right after the reading of the list (the « aucune sécurité » alert), not before
       « Et maintenant ? »; the alert's text says « juste en dessous »
-  FT4 browser on an emulated phone, real data: the apprenticeship link puts the card's top on screen; the Robustesse tile puts
-      its card on screen; the Emploi tab's first card is the jobs card; every « i » button of the page answers a tap anywhere
+  FT4 browser on an emulated phone, real data: the apprenticeship link puts the card's top on screen; no Robustesse tile in
+      L'essentiel, its card kept (2026-12-18); the Emploi tab's first card is the jobs card; every « i » button of the page answers a tap anywhere
       in a 44 x 44 px square around its centre; in Mes vœux with no sure safety, Compléter ma liste starts within one screen of
       the alert and above the list; no JS error, no horizontal scroll
   FT5 mutation test of FT1-FT3 and FT6
@@ -166,10 +166,9 @@ const { chromium, devices } = require('playwright');
   // the apprenticeship link: its card's top on screen
   await p.click('.sum-app button'); await p.waitForTimeout(800);
   o.app = await onScreen('#app-card');
-  // the Robustesse tile: its card on screen
+  // owner, 2026-12-18 (« Lancer le lot N ainsi que tes recommandations sauf le 9 »): Robustesse 2035 left L'essentiel; its card stays
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
-  await p.click('.sum-rob'); await p.waitForTimeout(800);
-  o.rob = await onScreen('#robustesse');
+  o.rob = await p.evaluate(() => ({ tile: !!document.querySelector('.summary .sum-rob'), card: !!document.querySelector('#robustesse') }));
   // the Emploi tab's first card
   o.first = await p.evaluate(() => { const panel = document.querySelector('[id$="-emploi"][role=tabpanel]'); const c = panel && panel.querySelector('.card');
     return c ? (c.querySelector('h2') || c).textContent.trim().slice(0, 80) : null; });
@@ -264,8 +263,8 @@ def ft4(c: Ctx):
     o, bad = d["o"], []
     if not (o["app"] and o["app"]["ok"]):
         bad.append(("apprenticeship card not on screen", o["app"]))
-    if not (o["rob"] and o["rob"]["ok"]):
-        bad.append(("robustesse card not on screen", o["rob"]))
+    if o["rob"] != {"tile": False, "card": True}:
+        bad.append(("robustesse: a tile in L'essentiel, or no card in « Emploi et métiers »", o["rob"]))
     if not o["first"] or "métier" not in o["first"].lower():
         bad.append(("the Emploi tab does not open on the jobs", o["first"]))
     if not o["tips"]["n"] or o["tips"]["small"]:
@@ -275,8 +274,8 @@ def ft4(c: Ctx):
         bad.append(("Compléter ma liste not right under the alert", vx))
     if o["hs1"] or o["hs2"] or d["errs"]:
         bad.append(("scroll or JS errors", o["hs1"], o["hs2"], d["errs"][:2]))
-    return not bad, (f"formation {cod}: apprenticeship card at {o['app'] and o['app']['top']} px, robustesse at "
-                     f"{o['rob'] and o['rob']['top']} px, first Emploi card « {o['first']} », {o['tips']['n']} « i » buttons; "
+    return not bad, (f"formation {cod}: apprenticeship card at {o['app'] and o['app']['top']} px, robustesse "
+                     f"{o['rob']}, first Emploi card « {o['first']} », {o['tips']['n']} « i » buttons; "
                      f"Compléter {vx.get('gap')} px under the alert; problems {bad[:3]}")
 
 

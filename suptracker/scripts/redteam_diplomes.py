@@ -28,8 +28,8 @@
   DP8 mutation test: every seeded bug in DP1-DP7 is caught by the check it targets (a mutant whose case the warehouse lacks,
       e.g. double licences in the synthetic fixture, is said « n/a »)
   DP9 (--browser): light, dark and phone: one h1, no horizontal scroll, 0 JS errors; the formation page's « … partout en France »
-      opens the page inside the app; « Voir sur la carte » opens the search page with the page's formations (paid ones said
-      hidden), its count = the page's free formations, and the search names the page in its line (« … côte à côte », link)
+      opens the page inside the app; « Voir sur la carte » opens the search page with the page's formations (paid ones shown
+      with their badge since 2026-12-18), its count = the page's formations, and the search names the page in its line (« … côte à côte », link)
   DP10 the search page's line (owner, 2026-12-05, instead of a « Diplômes » tab): app.js diplomeOfRows / diplomeOfWords /
       diplomeHint run in Node against an independent Python oracle: rows = the intersection of the (type, group) keys of the
       formations with figures (offers never decide, a double licence carries two), exactly one or nothing; typed words = the page
@@ -837,13 +837,15 @@ def dp9(c: Ctx):
             bad.append((k, m[k]))
     if m["nav"] != [f"#{p['url']}", DP.name(p)]:
         bad.append(("formation page link", m["nav"]))
-    free, paid = p["n"] - p["payants"], p["payants"]
-    if m["carte"][0] != str(free) or (paid and m["carte"][1] != str(paid)):
-        bad.append(("map", m["carte"], free, paid))
+    # owner, 2026-12-18 (« Lancer le lot N ainsi que tes recommandations sauf le 9 »): the search shows paid schools by default:
+    # the map link lists the page's n formations, none said « masquées »
+    paid = p["payants"]
+    if m["carte"][0] != str(p["n"]) or m["carte"][1] is not None:
+        bad.append(("map", m["carte"], p["n"], paid))
     href, strong, text, foot, fits = m["dip"]
     if href != f"#{p['url']}" or not strong.startswith(DP.name(p)) or not foot or not fits:
         bad.append(("search line", m["dip"]))
-    if paid and not re.search(rf"enmontre{free}(avecdeschiffresd'admission)?:", re.sub(r"\s", "", text)):
+    if "en montre" in text:                  # every formation of the page is shown: nothing to explain
         bad.append(("search line count", text))
     if m["errs"]:
         bad.append(("errors", m["errs"][:2]))

@@ -181,13 +181,13 @@ def b5(con, real):
     return not bad, f"{bad[:3]}" if bad else "ok"
 
 
-@check("B6 order: the student's académie first, then nearest; deterministic")
+@check("B6 order: nearest first (owner, 2026-12-18); deterministic")
 def b6(con, real):
     bad = []
     for cod, prof, paid, r, _ in runs(con):
         al = r["alternatives"]
         acad = prof.get("academie")
-        keys = [(0 if acad and a["academie"] == acad else 1, a["km"] if a["km"] is not None else 10 ** 9) for a in al]
+        keys = [a["km"] if a["km"] is not None else 10 ** 9 for a in al]     # owner, 2026-12-18: distance first (was académie first)
         if keys != sorted(keys):
             bad.append(cod)
     cod, prof, paid, r, _ = runs(con)[0]
