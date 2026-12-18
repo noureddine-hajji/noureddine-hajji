@@ -1018,6 +1018,10 @@ carte"):**
     2026 report. A failed re-reading keeps what the fiche had. A 2026 report is kept « pas encore recoupé » until SIES
     publishes 2026 (R9). The daily budget reads about 3 000 fiches: the 2027 fiches come first, the whole set in about ten
     days. Red team R8 (+ 4 mutants).
+  - **Fiche archive (2026-12-18).** When a fiche shows the 2027 campaign, what it printed for 2026 (grid and weights,
+    criteria, expectations, State label, fees, contact, printed rates) is kept under `data/fiches/archive/2026/` before
+    the 2027 reading replaces it, so each campaign's fiche stays readable next to the SIES figures of the same year. The
+    5,742 fiches already switched that morning were archived from the previous commit. Red team GR11 (+ 4 mutants).
   - **First full live pass (2026-11-08 to 2026-11-10, 2025 reports on dossier.parcoursup.fr, 4 runs).** All 26 509 fiches
     were read:
     - 16 090 link a report;
