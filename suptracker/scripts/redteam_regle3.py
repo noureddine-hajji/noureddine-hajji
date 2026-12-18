@@ -63,12 +63,15 @@ class Ctx:
 
 
 def ref(taux, cdf, spe):
-    """The rule as the owner decided it, written from the thresholds only."""
+    """The rule as the owner decided it, written from the thresholds only: an own-row bac pro reading at or above 70 % is a
+    sécurité whatever the mention share (Codex, PR 256: no mention cutoff before it)."""
+    if spe and taux >= 70:
+        return "securite"
     if cdf < 0.02:
         return "hors_profil"
     if taux < 30 or cdf < 0.15:
         return "ambitieux"
-    if taux >= 70 and (spe or cdf >= 0.50):
+    if taux >= 70 and cdf >= 0.50:
         return "securite"
     return "cible"
 
@@ -84,8 +87,9 @@ def r31(c: Ctx):
     bad += [(t, s, e, "classify") for t, s, e in grid() if J.classify_zone(t, s, s, s, e)["zone"] != ref(t, s, e)]
     bad += [(t, s, "default") for t, s, _ in grid() if J._zone(t, s) != ref(t, s, False)]
     # a sécurité read on the own row is not made uncertain by the mention threshold inside its interval
-    if J.classify_zone(80, 0.3, 0.2, 0.6, True) != {"zone": "securite", "uncertain": False}:
-        bad.append("own-row sécurité made uncertain by the 50 % probe")
+    for ci in ((0.2, 0.6), (0.1, 0.2), (0.0, 0.03)):
+        if J.classify_zone(80, sum(ci) / 2, *ci, True) != {"zone": "securite", "uncertain": False}:
+            bad.append(f"own-row sécurité made uncertain by a mention probe {ci}")
     return not bad, bad[:8] or f"{len(grid())} cases"
 
 
@@ -93,7 +97,7 @@ def r31(c: Ctx):
 def r32(c: Ctx):
     cases = [[t, s, e] for t, s, e in grid()]
     out = node(c.js, ("ZONE_RULES", "zoneOf", "isNum", "classifyZone"),
-               f"{cases}.map(([t, s, e]) => [zoneOf(t, s, e), classifyZone(t, s, s, s, e).zone, classifyZone(80, 0.3, 0.2, 0.6, true)])"
+               f"{cases}.map(([t, s, e]) => [zoneOf(t, s, e), classifyZone(t, s, s, s, e).zone, classifyZone(80, 0.15, 0.1, 0.2, true)])"
                .replace("True", "true").replace("False", "false"))
     bad = [(t, s, e, o[0], o[1]) for (t, s, e), o in zip(cases, out) if o[0] != ref(t, s, e) or o[1] != ref(t, s, e)]
     if out and out[0][2] != {"zone": "securite", "uncertain": False}:
@@ -132,8 +136,8 @@ def r33(c: Ctx):
                 seen += 1
                 if spe != (serie == "bp" and own):
                     bad.append(f"{serie} {r['cod_aff_form']}: spe {spe}, own row {own}")
-                if spe and r["zone"] == "cible" and (r.get("taux_zone") or 0) >= 70:
-                    bad.append(f"{r['cod_aff_form']}: own-row rate {r['taux_zone']} still « cible »")
+                if spe and r["zone"] in ("cible", "ambitieux", "hors_profil") and (r.get("taux_zone") or 0) >= 70:
+                    bad.append(f"{r['cod_aff_form']}: own-row rate {r['taux_zone']} still « {r['zone']} »")
                 if spe and r["zone"] == "securite" and r["cdf"] is not None and r["cdf"] < 0.5:
                     moved += 1
     if seen and not moved:
@@ -154,7 +158,7 @@ def r34(c: Ctx):
     i, j = note.find('p.serie === "bp"'), note.find("Avec un bac sans mention")
     if i < 0 or j < 0 or i > j:
         bad.append("the « aucune sécurité » note still asks a bac pro for a mention share")
-    if ": x.spe ? ZW_SPE" not in code(body(c.js, "zoneWhyHtml")) or "const ZW_SPE" not in c.js:
+    if "const shareV = x.spe && x.taux >= R.securite_access ? ZW_SPE" not in code(body(c.js, "zoneWhyHtml")) or "const ZW_SPE" not in c.js:
         bad.append("« Pourquoi » does not say why the share is not asked")
     lire = code(body(c.js, "lire"))
     if lire.count("L.spe)") < 2:
@@ -173,17 +177,19 @@ def mutants(c: Ctx):
         assert a in t, a
         return t.replace(a, b, 1)
     js, jy = c.js, c.journey
-    yield "R31", "server ignores the own row", {"journey": m(jy, '(spe or cdf >= z["securite_cdf"])', 'cdf >= z["securite_cdf"]')}
-    yield "R31", "server drops the share for everyone", {"journey": m(jy, '(spe or cdf >= z["securite_cdf"])', '(True or cdf >= z["securite_cdf"])')}
+    yield "R31", "server ignores the own row", {"journey": m(jy, '    if spe and taux >= z["securite_access"]:\n        return "securite"', '    if False:\n        return "securite"')}
+    yield "R31", "server drops the share for everyone", {"journey": m(jy, '    if spe and taux >= z["securite_access"]:', '    if taux >= z["securite_access"]:')}
+    yield "R31", "own row checked after the mention cutoffs", {"journey": m(m(jy, '    if spe and taux >= z["securite_access"]:\n        return "securite"                            # before every mention cutoff (Codex, PR 256)\n', ''), '    if taux >= z["securite_access"] and cdf >= z["securite_cdf"]:', '    if taux >= z["securite_access"] and (spe or cdf >= z["securite_cdf"]):')}
     yield "R31", "probes ignore the own row", {"journey": m(jy, "uncertain = any(_zone(taux, v, spe) != zone", "uncertain = any(_zone(taux, v) != zone")}
-    yield "R32", "page ignores the own row", {"js": m(js, "(spe || cdf >= z.securite_cdf)", "cdf >= z.securite_cdf")}
+    yield "R32", "page ignores the own row", {"js": m(js, '  if (spe && taux >= z.securite_access) return "securite";', '  if (false) return "securite";')}
+    yield "R32", "page own row after the mention cutoffs", {"js": m(m(js, '  if (spe && taux >= z.securite_access) return "securite";        // before every mention cutoff (Codex, PR 256)\n', ''), "if (taux >= z.securite_access && cdf >= z.securite_cdf)", "if (taux >= z.securite_access && (spe || cdf >= z.securite_cdf))")}
     yield "R32", "page probes ignore the own row", {"js": m(js, "probes.some((v) => zoneOf(taux, v, spe) !== zone)", "probes.some((v) => zoneOf(taux, v) !== zone)")}
     yield "R33", "bac techno gets the rule", {"journey": m(jy, 'own_spe = serie == "bp" and x["cod_aff_form"] in prates', 'own_spe = serie != "bg" and x["cod_aff_form"] in prates')}
     yield "R33", "the rule never applied", {"journey": m(jy, 'own_spe = serie == "bp" and x["cod_aff_form"] in prates', 'own_spe = False')}
     yield "R33", "classify not told", {"journey": m(jy, 'classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone, own_spe)', 'classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone)')}
     yield "R34", "bac pro definition asks the share", {"js": m(js, '${serie === "bp" ? `. La part', '${false ? `. La part')}
     yield "R34", "lire forgets lec.spe", {"js": m(js, "classifyZone(taux, r.cz, r.ciz[0], r.ciz[1], L.spe);\n  let loU", "classifyZone(taux, r.cz, r.ciz[0], r.ciz[1]);\n  let loU")}
-    yield "R34", "no « Pourquoi » sentence", {"js": m(js, "    : x.spe ? ZW_SPE\n", "")}
+    yield "R34", "no « Pourquoi » sentence", {"js": m(js, "const shareV = x.spe && x.taux >= R.securite_access ? ZW_SPE\n    : ", "const shareV = ")}
 
 
 @check("R35 mutation test: every seeded bug is caught by the check it targets")

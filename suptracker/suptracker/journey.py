@@ -605,11 +605,13 @@ def _zone(taux: float, cdf: float, spe: bool = False) -> str:
     """spe (owner, 2026-12-18, rule 3): a bac pro zone read on the student's OWN specialty row (voie_rates): that row already says
     how far candidates like the student were called, so the sécurité needs the access threshold only, not the mention share."""
     z = ZONE_RULES
+    if spe and taux >= z["securite_access"]:
+        return "securite"                            # before every mention cutoff (Codex, PR 256)
     if cdf < z["hors_profil_cdf"]:
         return "hors_profil"
     if taux < z["ambitieux_access"] or cdf < z["ambitieux_cdf"]:
         return "ambitieux"
-    if taux >= z["securite_access"] and (spe or cdf >= z["securite_cdf"]):
+    if taux >= z["securite_access"] and cdf >= z["securite_cdf"]:
         return "securite"
     return "cible"
 

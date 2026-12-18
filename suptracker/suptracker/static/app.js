@@ -306,11 +306,11 @@ function zoneWhyHtml(f, p, id) {
     : x.taux >= R.securite_access ? `${fmt(R.securite_access)} % ou plus : repère de la sécurité atteint.`
     : `Entre ${fmt(R.ambitieux_access)} % et ${fmt(R.securite_access)} % : ni repère « ambitieux », ni repère de la sécurité.`;
   const lvl = x.avg ? "une moyenne plus basse que la vôtre" : "votre mention ou moins";
-  const shareV = x.share < R.hors_profil_cdf ? `Moins de ${P(R.hors_profil_cdf)} : hors-profil.`
+  // owner, 2026-12-18 (rule 3): read on the student's own specialty row at 70 % or more, no mention share is asked
+  const shareV = x.spe && x.taux >= R.securite_access ? ZW_SPE
+    : x.share < R.hors_profil_cdf ? `Moins de ${P(R.hors_profil_cdf)} : hors-profil.`
     : x.share < R.ambitieux_cdf ? `Moins de ${P(R.ambitieux_cdf)} : repère « ambitieux ».`
     : x.share >= R.securite_cdf ? `${P(R.securite_cdf)} ou plus : repère de la sécurité atteint.`
-    // owner, 2026-12-18 (rule 3): read on the student's own specialty row, the sécurité needs the access only
-    : x.spe ? ZW_SPE
     : `Entre ${P(R.ambitieux_cdf)} et ${P(R.securite_cdf)} : ni repère « ambitieux », ni repère de la sécurité.`;
   const who = x.bounds ? mentionWho(true, x.serie) : "tous bacs";
   const lcW = lectureOf(p), posW = x.avg && f ? cartePosition(f.lec, f.taux_acces_ens, lcW.band, lcW.g) : null;
@@ -647,9 +647,10 @@ function wilsonCI(k, n) {
 // spe (owner, 2026-12-18, rule 3; journey._zone): a bac pro zone read on the student's own specialty row needs the access only
 function zoneOf(taux, cdf, spe) {
   const z = ZONE_RULES;
+  if (spe && taux >= z.securite_access) return "securite";        // before every mention cutoff (Codex, PR 256)
   if (cdf < z.hors_profil_cdf) return "hors_profil";
   if (taux < z.ambitieux_access || cdf < z.ambitieux_cdf) return "ambitieux";
-  if (taux >= z.securite_access && (spe || cdf >= z.securite_cdf)) return "securite";
+  if (taux >= z.securite_access && cdf >= z.securite_cdf) return "securite";
   return "cible";
 }
 const isNum = (v) => v !== null && v !== undefined;
