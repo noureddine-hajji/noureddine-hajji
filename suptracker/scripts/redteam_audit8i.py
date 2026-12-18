@@ -142,7 +142,7 @@ def ai2(c: Ctx):
         bad.append(f"bac techno wide interval: {wide_bt}")
     if "fourchette large" in nomoy:
         bad.append("no average, yet the wide label")
-    if "${posWhoTxt(pos, serie)}" not in body(c.js, "cartePosFigure"):
+    if "${posWhoTxt(pos, serie, compact)}" not in body(c.js, "cartePosFigure"):
         bad.append("the figure does not use posWhoTxt")
     if "bornes: r.sp.bounds || null" not in c.js:
         bad.append("the page loses the bac's published bounds")
