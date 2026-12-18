@@ -9426,7 +9426,7 @@ async function viewUnePage() {
     <ul class="up-q">${qsList.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>
     <p class="small up-dates" data-up-dates hidden></p>
     <div class="print-only up-notes" aria-hidden="true">Notes :</div></div>
-  <div class="up-qr"><div class="qr-box" id="up-qrbox"></div><p class="small no-print">Pour ouvrir cette liste sur SupCompass, scannez le QR code ou ouvrez le lien de partage (il contient les numéros des formations${reo ? "" : ", et votre profil si vous cochez la case ; jamais votre moyenne"}).</p><p class="small print-only" id="up-qr-cap">${reo ? "Scannez pour ouvrir la liste (lue avec votre situation, sans votre moyenne)." : "Scannez pour ouvrir la liste (sans votre profil : chacun la lit avec le sien)."}</p>
+  <div class="up-qr"><div class="qr-box" id="up-qrbox"></div><p class="small no-print">Pour ouvrir cette liste sur SupCompass, scannez le QR code ou ouvrez le lien de partage (il contient les numéros des formations${reo ? "" : ", et votre profil si vous cochez la case ; jamais votre moyenne"}).</p><p class="small print-only" id="up-qr-cap">${reo ? "Scannez : la liste, sans votre moyenne." : "Scannez : la liste, sans votre profil."}</p>
     <p class="no-print"><button type="button" id="up-copy">Copier le lien</button> <span class="small muted" id="up-copy-msg" aria-live="polite"></span></p>
     ${reo ? "" : '<label class="small no-print"><input type="checkbox" id="up-prof"> Joindre mon profil au QR code</label>'}</div></div></section>
 </div>`;
@@ -9441,7 +9441,7 @@ async function viewUnePage() {
     box.innerHTML = qrSvg(shareLink(ids, pb && pb.checked ? prof : reo ? prof : null), "QR code de la liste partagée");
     // audit 8 twelfth pass (M. Dubois): the printed caption says what the code carries, the box ticked or not
     const cap = document.getElementById("up-qr-cap");
-    if (cap && !reo) cap.textContent = pb && pb.checked ? "Scannez pour ouvrir la liste avec votre profil (sans votre moyenne)." : "Scannez pour ouvrir la liste (sans votre profil : chacun la lit avec le sien).";
+    if (cap && !reo) cap.textContent = pb && pb.checked ? "Scannez : la liste et votre profil, sans votre moyenne." : "Scannez : la liste, sans votre profil.";   // short: the QR column is 26 mm wide on paper (UP6)
   };
   const pb = document.getElementById("up-prof");
   if (pb) pb.onchange = drawQr;
