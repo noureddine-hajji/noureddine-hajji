@@ -161,6 +161,18 @@ def r34(c: Ctx):
         bad.append(f"bac pro definition: {out[0][:200]}")
     if "admis sur 100" not in out[1] or "admis sur 100" not in out[2]:
         bad.append("bac techno / général definition lost its mention share")
+    # Codex (PR 256): the badge help and « Pourquoi » never claim the mention share for an own-row bac pro sécurité
+    hp = node(c.js, ("ZONE_RULES", "ZONE_TAUX", "zoneHelp"), '[zoneHelp("securite", "bp"), zoneHelp("securite", "bg"), zoneHelp("securite", "bt")]',
+              "function zoneSerie() { return 'bg'; }")
+    if "ligne de votre spécialité" not in hp[0] or "n'est pas demandée" not in hp[0]:
+        bad.append(f"bac pro badge help still promises the mention share only: {hp[0][:200]}")
+    if any("ligne de votre spécialité, il suffit seul" in h for h in hp[1:]):
+        bad.append("the bac pro sentence reaches bac général / techno help")
+    why = code(body(c.js, "zoneWhyHtml"))
+    if "securite: x.spe && x.taux >= R.securite_access ? ZW_SPE_CONCL" not in why or "const ZW_SPE_CONCL" not in c.js:
+        bad.append("« Pourquoi » still concludes « les deux repères de la sécurité » for an own-row sécurité")
+    if "...(isNum(x.share) ? [`<li>" not in why:
+        bad.append("« Pourquoi » prints a share line without a share")
     note = body(c.js, "vxSansMentionNote")
     i, j = note.find('p.serie === "bp"'), note.find("Avec un bac sans mention")
     if i < 0 or j < 0 or i > j:
@@ -196,6 +208,10 @@ def mutants(c: Ctx):
     yield "R33", "classify not told", {"journey": m(jy, 'classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone, own_spe)', 'classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone)')}
     yield "R34", "bac pro definition asks the share", {"js": m(js, '${serie === "bp" ? `. La part', '${false ? `. La part')}
     yield "R34", "lire forgets lec.spe", {"js": m(js, "classifyZone(taux, r.cz, r.ciz[0], r.ciz[1], L.spe);\n  let loU", "classifyZone(taux, r.cz, r.ciz[0], r.ciz[1]);\n  let loU")}
+    yield "R34", "help promises the share", {"js": m(js, '${serie === "bp" ? ` Pour un bac professionnel', '${false ? ` Pour un bac professionnel')}
+    yield "R34", "help sentence for every bac", {"js": m(js, '${serie === "bp" ? ` Pour un bac professionnel', '${true ? ` Pour un bac professionnel')}
+    yield "R34", "two-threshold conclusion", {"js": m(js, "securite: x.spe && x.taux >= R.securite_access ? ZW_SPE_CONCL : ", "securite: ")}
+    yield "R34", "share line without a share", {"js": m(js, "...(isNum(x.share) ? [`<li>", "...(true ? [`<li>")}
     yield "R34", "no « Pourquoi » sentence", {"js": m(js, "const shareV = x.spe && x.taux >= R.securite_access ? ZW_SPE\n    : ", "const shareV = ")}
 
 

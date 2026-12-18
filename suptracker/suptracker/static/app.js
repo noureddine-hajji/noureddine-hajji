@@ -84,7 +84,8 @@ function zoneHelp(z, serie = zoneSerie()) {
   const R = ZONE_RULES, sur100 = (x) => Math.round(x * 100), tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.general;
   return {
     securite_large: `Une sécurité encore plus solide : taux d'accès d'au moins ${R.large_access} %. Même dans la lecture la moins favorable, au moins ${sur100(R.large_cdf_lo)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,
-    securite: `La plupart des candidats ont été appelés (taux d'accès d'au moins ${R.securite_access} %) et au moins ${sur100(R.securite_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,
+    // owner's rule 3 (Codex, PR 256): read on the bac pro specialty's own row, the access alone makes a sécurité
+    securite: `La plupart des candidats ont été appelés (taux d'accès d'au moins ${R.securite_access} %) et au moins ${sur100(R.securite_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre.${serie === "bp" ? ` Pour un bac professionnel, quand ce taux est lu sur la ligne de votre spécialité, il suffit seul : la part des admis n'est pas demandée.` : ""} ${tx}`,
     cible: "Entre sécurité et ambitieux : des admis des années passées avaient un niveau proche du vôtre.",
     ambitieux: `Peu de candidats ont été appelés (taux d'accès sous ${R.ambitieux_access} %), ou moins de ${sur100(R.ambitieux_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,
     hors_profil: `Presque aucun admis (moins de ${sur100(R.hors_profil_cdf)} sur 100) n'avait un niveau au bac égal ou inférieur au vôtre.`,
@@ -260,6 +261,7 @@ function zoneWhyData(f, p) {
     prevOk: (f.serie === "bt" || f.serie === "bp") && c.zone === "securite" && !unc && L.une === false && !f.small_cohort };
 }
 // owner, 2026-12-18 (rule 3; journey._zone spe): why this share does not hold back a bac pro sécurité read on the specialty's row
+const ZW_SPE_CONCL = "le taux de votre spécialité atteint le repère de la sécurité ; la part des admis n'est pas demandée.";
 const ZW_SPE = "Repère non demandé ici : le taux lu sur la ligne de votre spécialité dit déjà jusqu'où les candidats comme vous ont été appelés.";
 const ZW_NO_ZONE = {
   fragile: "Pas de zone : moins de 20 candidats de votre bac, trop peu pour lire un taux.",
@@ -325,11 +327,12 @@ function zoneWhyHtml(f, p, id) {
   const concl = {
     hors_profil: `moins de ${P(R.hors_profil_cdf)} des admis avaient ${lvl}. Cette règle passe avant le taux.`,
     ambitieux: "un des deux repères « ambitieux » est atteint.",
-    securite: "les deux repères de la sécurité sont atteints.",
+    // owner's rule 3 (Codex, PR 256): an own-row bac pro sécurité reads the access only
+    securite: x.spe && x.taux >= R.securite_access ? ZW_SPE_CONCL : "les deux repères de la sécurité sont atteints.",
     cible: "aucun repère « ambitieux », mais pas les deux repères de la sécurité.",
   }[x.zone] + (weak ? ` Mais la lecture est ${x.unc ? "incertaine" : "moins solide"} : voir ci-dessous.` : "");
   const lines = [`<li><strong>Taux retenu : ${T(x.taux)}</strong> <span class="muted small">(${esc(srcTxt)})</span><div class="small">${esc(rateV)}</div></li>`,
-    `<li><strong>${x.avg ? "Admis sous votre moyenne, valeur retenue pour la zone" : "Admis avec votre mention ou moins"} : ${S(x.share)}</strong> <span class="muted small">(${esc(who)}${x.avg ? ", estimation" : ""})</span><div class="small">${esc(shareV + range)}</div></li>`];
+    ...(isNum(x.share) ? [`<li><strong>${x.avg ? "Admis sous votre moyenne, valeur retenue pour la zone" : "Admis avec votre mention ou moins"} : ${S(x.share)}</strong> <span class="muted small">(${esc(who)}${x.avg ? ", estimation" : ""})</span><div class="small">${esc(shareV + range)}</div></li>`] : [])];
   const more = [];
   if (x.unc === "intervalle") more.push(`Incertaine : avec ce nombre d'admis, la part peut aller de ${S(x.ci[0])} à ${S(x.ci[1])}.${x.alt && ZONES[x.alt] ? ` Dans cette fourchette, la zone pourrait être « ${ZONES[x.alt].label} ».` : ""}`);
   if (x.unc === "moyenne") more.push(`Incertaine : votre moyenne peut se placer plus haut ou plus bas dans votre mention. L'autre lecture donne ${S(x.altShare)}, soit « ${ZONES[x.alt].label} ».`);
