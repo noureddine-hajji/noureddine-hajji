@@ -436,7 +436,8 @@ def pu8(c: Ctx):
 
 
 # ------------------------------------------------------------------ PU9
-ICS_TWINS = ("PO_LONG_DAYS", "poDays", "PO_SRC_WORDS", "PO_ICS_FORMS", "icsText", "icsFold", "poIcsHeures", "PO_TZ", "poUtc", "icsDay", "poIcs", "poIcsOk", "poTxt", "jpoUrl")
+ORIGIN = "https://supcompass.example"
+ICS_TWINS = ("poPage", "PO_LONG_DAYS", "poDays", "PO_SRC_WORDS", "PO_ICS_FORMS", "icsText", "icsFold", "poIcsHeures", "PO_TZ", "poUtc", "icsDay", "poIcs", "poIcsOk", "poTxt", "jpoUrl")
 
 
 @check("PU9 the agenda file: written here, = jpo.ics_agenda byte for byte, RFC 5545 lines, never a passed date or weeks, capped")
@@ -455,6 +456,12 @@ def pu9(c: Ctx):
                 "formations": [str(i) for i in range(14)]},
                {"date": "2027-01-09", "fin": None, "virtuel": False, "uai": "9741101D", "nom": "Lycée de La Réunion", "ville": "Saint-Denis",
                 "heures": "14h00 à 16h30", "source": "onisep", "voir": "https://o.fr/r", "formations": ["3"]},
+               # Codex, PR 251: a linkless date whose FIRST formation is an apprenticeship offer (the page is the next one's), and a
+               # range of days with readable hours (never one timed day): both exercised without the warehouse
+               {"date": "2027-01-20", "fin": None, "virtuel": False, "uai": "0590001A", "nom": "CFA du Nord", "ville": "Lille",
+                "heures": None, "source": "onisep", "voir": None, "formations": ["2", "3"]},
+               {"date": "2027-02-01", "fin": "2027-02-03", "virtuel": False, "uai": "0590002B", "nom": "Lycée des trois jours", "ville": "Douai",
+                "heures": "9h00 à 12h00", "source": "onisep", "voir": "https://o.fr/t", "formations": ["4"]},
                {"date": "2027-03-05", "fin": None, "virtuel": False, "uai": None, "nom": "", "ville": None, "source": "fiche_site",
                 "voir": "https://o.fr/a b", "formations": []}]
     forms = {"1": ["BTS « Ventes », option ; 2", True], "1b": ["BTS « Ventes », option ; 2", True], "2": [HOSTILE, False], **{str(i): [f"Licence {i} — 🎓", True] for i in range(3, 14)}}
@@ -471,12 +478,12 @@ def pu9(c: Ctx):
             sets.append(("real", xs[::max(1, len(xs) // 400)], P["formations"], P["aujourdhui"]))
     for name, xs, F, today in sets:
         o = RB.node(RB.STUB + STUB + "\n".join(top(c.js, n) for n in ICS_TWINS)
-                    + "\nconst D = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify([poIcs(D.xs, { formations: D.F }, D.today), D.xs.map((x) => poIcsOk(x, D.today))]));",
+                    + "\nconst D = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify([poIcs(D.xs, { formations: D.F }, D.today, 'https://supcompass.example'), D.xs.map((x) => poIcsOk(x, D.today))]));",
                     {"xs": xs, "F": F, "today": today})
         if o is None:
             return True, "node absent: not run"
         js, ok = o
-        py = jpo.ics_agenda(xs, F, today)
+        py = jpo.ics_agenda(xs, F, today, ORIGIN)
         if js != py:
             i = next((k for k, (a, b) in enumerate(zip(js, py)) if a != b), min(len(js), len(py)))
             bad.append((name, "poIcs differs from jpo.ics_agenda", js[max(0, i - 60):i + 40], py[max(0, i - 60):i + 40]))
@@ -509,7 +516,16 @@ def pu9(c: Ctx):
             if not x.get("virtuel") and ville and "LOCATION:" + CALX._ics_text(f"{nom}, {ville}") not in unfolded:
                 bad.append((name, "LOCATION without the establishment", nom, ville))
                 break
-        n_url = sum(bool(jpo.https(x.get("site")) if x.get("source") == "site" else jpo.https(x.get("voir"))) for x in xs)
+        own = [jpo.https(x.get("site")) if x.get("source") == "site" else jpo.https(x.get("voir")) for x in xs]
+        n_url = sum(bool(u or jpo.ics_page(x, F, ORIGIN)) for u, x in zip(own, xs))
+        # review 13: a date with no page of its own links the page of its first formation that has one, never an offer's
+        for u, x in zip(own, xs):
+            want = next((f"{ORIGIN}/formation/{k}" for k in x.get("formations") or [] if re.fullmatch(r"\d+", str(k)) and (F.get(k) or [0, 0])[1] is not False), "")
+            if not u and jpo.ics_page(x, F, ORIGIN) != want:
+                bad.append((name, "ics_page", x.get("formations"), want))
+                break
+        if unfolded.count(", horaires non indiqués") < sum(not re.sub(r"\s+", "", str(x.get("heures") or "")) for x in xs):
+            bad.append((name, "a date without hours says so"))
         if len(re.findall(r"\r\nURL:https://", unfolded)) != n_url:
             bad.append((name, "one URL per date with a page", n_url))
         own_timed = 0
@@ -557,8 +573,18 @@ def pu9(c: Ctx):
             or 'aria-describedby="po-lieu-out"' not in v or "Sans la date passée" in v:
         bad.append("the agenda gap by kind, the place's message tied to its box")
     hs = v[v.find("if (results) results.onclick"):v.find("// the place box")]
-    if "poSave(poIcs([x], A, today)" not in hs or "poSave(poIcs(xs, A, today)" not in hs or re.search(r"\bapi(Fetch)?\(", hs):
+    if "poSave(poIcs([poAvecVille(x, C())], A, today, location.origin)" not in hs or "poSave(poIcs(xs.map((x) => poAvecVille(x, C())), A, today, location.origin)" not in hs or re.search(r"\bapi(Fetch)?\(", hs):
         bad.append("the file is written in the browser, never asked to the server")
+    # Codex, PR 251: the file writes the town the CARD shows (nearest campus, the département's campus), never the first one
+    ev = {"virtuel": False, "ville": "Lille", "lieux": [[50.63, 3.06, "Lille", "59"], [50.95, 1.86, "Calais", "62"]]}
+    cases = [[ev, {"t": "ville", "lat": 50.95, "lon": 1.85, "nom": "Calais"}], [ev, {"t": "dep", "v": "62", "nom": "Pas-de-Calais"}],
+             [ev, {"t": "dep", "v": "59", "nom": "Nord"}], [ev, None], [{**ev, "virtuel": True}, {"t": "ville", "lat": 50.95, "lon": 1.85}]]
+    vv = RB.node(RB.STUB + STUB + "\n".join(top(c.js, n) for n in ("haversineKm", "poLieux", "poNearest", "poVilleVue", "poAvecVille"))
+                 + "\nconst D = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify(D.map(([x, L]) => poAvecVille(x, L).ville)));", cases)
+    if vv is not None and vv != ["Calais", "Calais", "Lille", "Lille", "Lille"]:
+        bad.append(("poVilleVue: the card's town in the file", vv))
+    if "const ville = poVilleVue(x, L);" not in v:
+        bad.append("the card and the file read the town with ONE helper")
     if PO_SAVE_WANT not in top(c.js, "poSave"):
         bad.append("poSave: a text/calendar blob, its URL revoked")
     return not bad, f"{sum(len(x[1]) for x in sets)} dates; problems {bad[:3]}"
@@ -783,9 +809,9 @@ MUTANTS = [
     ("js", "PU9", "a comma unescaped", '.replace(/,/g, "\\\\,")', ""),
     ("js", "PU9", "a line too long", "if (len(cur + ch) > (out.length ? 74 : 75))", "if (len(cur + ch) > 200)"),
     ("js", "PU9", "the last day dropped", "`DTEND;VALUE=DATE:${icsDay(x.fin || x.date, 1)}`", "`DTEND;VALUE=DATE:${icsDay(x.fin || x.date)}`"),
-    ("js", "PU9", "« à vérifier » dropped", ': "À vérifier sur le site de l\'établissement avant de vous déplacer."}${url', ': ""}${url'),
+    ("js", "PU9", "« à vérifier » dropped", ': "À vérifier sur le site de l\'établissement avant de vous déplacer."}${src', ': ""}${src'),
     ("js", "PU9", "the source dropped", " Source : ${PO_SRC_WORDS[x.source] || \"Onisep\"}.", ""),
-    ("js", "PU9", "a link unchecked", 'const url = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir);\n    const desc', 'const url = x.source === "site" ? x.site : x.voir;\n    const desc'),
+    ("js", "PU9", "a link unchecked", 'const src = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir), page', 'const src = x.source === "site" ? x.site : x.voir, page'),
     ("js", "PU9", "a passed date to the agenda", "const poIcsOk = (x, today) => (x.fin || x.date) >= today &&", "const poIcsOk = (x, today) => true &&"),
     ("js", "PU9", "a range of months to the agenda", "&& poDays(x) <= PO_LONG_DAYS;", ";"),
     ("js", "PU9", "a whole region in one file", 'icsN > PO_ICS_MAX ? `<span class="muted small">${ICONS.calendar}Tout ajouter', 'false ? `<span class="muted small">${ICONS.calendar}Tout ajouter'),
@@ -795,7 +821,11 @@ MUTANTS = [
     ("js", "PU8", "the place's message not tied to its box", 'aria-describedby="po-lieu-out"', ''),
     ("js", "PU9", "the gap said as one lump", 'gapPast ? `${fmt(gapPast)} déjà passée', 'false ? `${fmt(gapPast)} déjà passée'),
     ("js", "PU9", "the file drops the URL", '...(url ? [`URL:${url}`] : []),', ''),
-    ("js", "PU9", "the file asked to the server", 'poSave(poIcs([x], A, today), `portes-ouvertes-${x.date}.ics`);', 'api(`/api/jpo/ics?d=${x.date}`);'),
+    ("js", "PU9", "an offer linked as a page", '(A.formations[k] || [])[1] !== false', 'true'),
+    ("js", "PU9", "no page when the date has no link", 'page = src ? "" : poPage(x, A, origin)', 'page = ""'),
+    ("js", "PU9", "a date without hours silent", '", horaires non indiqués"}', '""}'),
+    ("js", "PU9", "the file writes the first campus, not the card's", 'return near && near.ville ? near.ville : inDep && inDep[2] ? inDep[2] : x.ville', 'return x.ville'),
+    ("js", "PU9", "the file asked to the server", 'poSave(poIcs([poAvecVille(x, C())], A, today, location.origin), `portes-ouvertes-${x.date}.ics`);', 'api(`/api/jpo/ics?d=${x.date}`);'),
     ("js", "PU9", "the formations unlimited", "names.slice(0, PO_ICS_FORMS).join", "names.join"),
     ("js", "PU9", "no reminder", '"TRIGGER:-P1D"', '"TRIGGER:PT0M"'),
     ("js", "PU9", "a range read as one timed day", "if (!m || x.fin) return null;", "if (!m) return null;"),

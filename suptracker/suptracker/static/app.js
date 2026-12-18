@@ -4322,7 +4322,9 @@ function poUtc(iso, hms, tz) {
   return `${new Date(t).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
 }
 const icsDay = (iso, plus = 0) => new Date(Date.parse(`${iso}T00:00:00Z`) + plus * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
-function poIcs(xs, A, today) {
+// independent review 13: a date with no page of its own links the SupCompass page of its first formation that has one
+const poPage = (x, A, origin) => { const c = (x.formations || []).find((k) => /^\d+$/.test(k) && (A.formations[k] || [])[1] !== false); return c && origin ? `${origin}/formation/${c}` : ""; };
+function poIcs(xs, A, today, origin = "") {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SupCompass//Portes ouvertes et webinaires//FR", "CALSCALE:GREGORIAN",
     "X-WR-CALNAME:Portes ouvertes et webinaires"];
   for (const x of xs) {
@@ -4331,8 +4333,8 @@ function poIcs(xs, A, today) {
     const names = [...new Set((x.formations || []).map((c) => poTxt((A.formations[c] || [c])[0])))];
     const pour = names.slice(0, PO_ICS_FORMS).join(" ; ") + (names.length > PO_ICS_FORMS ? ` et ${names.length - PO_ICS_FORMS} autres` : "");
     const ville = x.virtuel ? "" : poTxt(x.ville), heures = poTxt(x.heures), rem = poTxt(x.remarque);
-    const url = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir);
-    const desc = `${kind} : ${nom}${ville ? `, ${ville}` : ""}${heures ? `, de ${heures}` : ""}${rem ? ` (${rem})` : ""}.${pour ? ` Pour : ${pour}.` : ""} Source : ${PO_SRC_WORDS[x.source] || "Onisep"}. ${x.virtuel ? "Vérifiez l'horaire et le lien de connexion sur le site de l'établissement." : "À vérifier sur le site de l'établissement avant de vous déplacer."}${url ? ` ${url}` : ""}`;
+    const src = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir), page = src ? "" : poPage(x, A, origin), url = src || page;
+    const desc = `${kind} : ${nom}${ville ? `, ${ville}` : ""}${heures ? `, de ${heures}` : ", horaires non indiqués"}${rem ? ` (${rem})` : ""}.${pour ? ` Pour : ${pour}.` : ""} Source : ${PO_SRC_WORDS[x.source] || "Onisep"}. ${x.virtuel ? "Vérifiez l'horaire et le lien de connexion sur le site de l'établissement." : "À vérifier sur le site de l'établissement avant de vous déplacer."}${src ? ` ${src}` : page ? ` Page de la formation : ${page}` : ""}`;
     const uid = `jpo-${String(x.uai || "").replace(/[^A-Za-z0-9]/g, "")}-${x.date}-${x.virtuel ? "l" : "p"}`;
     const hh = poIcsHeures(x), lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : ""), summary = icsText(`${kind} : ${nom}`);
     const tz = PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";
@@ -4352,6 +4354,15 @@ function poSave(text, name) {
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+// the town a card shows: the nearest campus to a chosen town, the campus inside a chosen département, else the event's own
+// town; the agenda file writes THAT town (Codex, PR 251: a Calais card downloaded « Lille », the first campus)
+function poVilleVue(x, L) {
+  if (x.virtuel) return x.ville || (poLieux(x).find((l) => l[2]) || [])[2];
+  const near = L && L.t !== "dep" ? poNearest(x, L) : null;
+  const inDep = L && L.t === "dep" ? poLieux(x).find((l) => l[3] === L.v) : null;
+  return near && near.ville ? near.ville : inDep && inDep[2] ? inDep[2] : x.ville || (poLieux(x).find((l) => l[2]) || [])[2];
+}
+const poAvecVille = (x, L) => (x.virtuel ? x : { ...x, ville: poVilleVue(x, L) || x.ville });
 // the nearest place of the formations an event concerns (Codex, PR 16: a university's day concerns campuses in other towns)
 function poNearest(x, home) {
   const lieux = (x.lieux && x.lieux.length) ? x.lieux : (x.lat != null ? [[x.lat, x.lon, x.ville]] : []);
@@ -4466,7 +4477,6 @@ async function viewPortesOuvertes() {
   const row = (x, key) => {
     const L = C(), dep = L && L.t === "dep";
     const near = !x.virtuel && L && !dep ? poNearest(x, L) : null, km = near ? Math.round(near.km) : null;
-    const inDep = !x.virtuel && dep ? poLieux(x).find((l) => l[3] === L.v) : null;
     rows.set(key, x);
     const past = (x.fin || x.date) < today;
     const fs = poNames(poOrdered(x, A, poUI), A), cut = phone ? 1 : 2, shown = fs.slice(0, cut), rest = fs.slice(cut);
@@ -4474,7 +4484,7 @@ async function viewPortesOuvertes() {
     const kind = `<span class="badge po-kind${x.virtuel ? " po-ligne" : ""}">${x.virtuel ? ICONS.distance : ICONS.map}${x.virtuel ? "En ligne" : "Sur place"}</span>`;
     const kmTag = x.virtuel ? "" : km != null ? `<span class="po-km"><strong>${fmt(km)} km</strong> ${L.home ? "de chez vous" : esc(poDe(L.nom))}</span>` : "";
     const meta = `${kind}${kmTag}${past ? '<span class="badge">Passée</span>' : ""}${x.source === "site" ? `<span class="badge po-verif" title="${PO_VERIF}">À vérifier<span class="sr-only"> : ${PO_VERIF}</span></span>` : ""}${hh ? `<span class="po-h">${hh}</span>` : x.heures && x.remarque ? "" : '<span class="po-h po-hnone">horaires non indiqués</span>'}`;
-    const ville = near && near.ville ? near.ville : inDep && inDep[2] ? inDep[2] : x.ville || (poLieux(x).find((l) => l[2]) || [])[2];
+    const ville = poVilleVue(x, L);
     const lieu = x.virtuel ? `À suivre en ligne, d'où que vous soyez${ville ? ` · établissement situé à ${esc(poTxt(ville))}` : ""}`
       : `${ville ? esc(poTxt(ville)) : "Lieu sur le site de l'établissement"}`;
     const pour = `Pour : ${shown.map(form).join(" ; ")}${rest.length ? `<details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""} formation${rest.length > 1 ? "s" : ""}</summary><div>${rest.map(form).join(" ; ")}</div></details>` : ""}`;
@@ -4638,13 +4648,13 @@ async function viewPortesOuvertes() {
     const one = e.target.closest("button[data-po-ics]"), all = e.target.closest("button[data-po-icsall]");
     if (one && rows.has(one.dataset.poIcs)) {
       const x = rows.get(one.dataset.poIcs);
-      poSave(poIcs([x], A, today), `portes-ouvertes-${x.date}.ics`);
+      poSave(poIcs([poAvecVille(x, C())], A, today, location.origin), `portes-ouvertes-${x.date}.ics`);
       icsOut(`Fichier prêt : ouvrez-le pour ajouter le ${jpoWhen(x)} à votre agenda.`);
     }
     if (all) {
       const xs = evs.filter((x) => poKeep(x, A, C(), poUI, today) && poIcsOk(x, today)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
       if (xs.length && xs.length <= PO_ICS_MAX) {
-        poSave(poIcs(xs, A, today), "portes-ouvertes.ics");
+        poSave(poIcs(xs.map((x) => poAvecVille(x, C())), A, today, location.origin), "portes-ouvertes.ics");
         icsOut(`Fichier prêt : ouvrez-le pour ajouter ${xs.length > 1 ? `ces ${fmt(xs.length)} dates` : "cette date"} à votre agenda.`);
       }
     }

@@ -940,7 +940,16 @@ def ics_utc(day: str, hhmmss: str, tz: str) -> str:
     return f"{t:%Y%m%dT%H%M%S}Z"
 
 
-def ics_agenda(events: list, formations: dict, today: str) -> str:
+def ics_page(x: dict, formations: dict, origin: str) -> str:
+    """The SupCompass page of the event's first formation that has one (an apprenticeship offer has none), for a date with
+    no page of its own (independent review 13)."""
+    for c in x.get("formations") or []:
+        if re.fullmatch(r"\d+", str(c)) and (formations.get(c) or [None, None])[1] is not False:
+            return f"{origin}/formation/{c}" if origin else ""
+    return ""
+
+
+def ics_agenda(events: list, formations: dict, today: str, origin: str = "") -> str:
     from . import calendrier as CAL
     stamp = today.replace("-", "") + "T000000Z"
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SupCompass//Portes ouvertes et webinaires//FR", "CALSCALE:GREGORIAN",
@@ -951,12 +960,14 @@ def ics_agenda(events: list, formations: dict, today: str) -> str:
         names = list(dict.fromkeys(_one_line((formations.get(c) or [c])[0]) for c in x.get("formations") or []))
         pour = " ; ".join(names[:ICS_FORMS]) + (f" et {len(names) - ICS_FORMS} autres" if len(names) > ICS_FORMS else "")
         ville = "" if x.get("virtuel") else _one_line(x.get("ville"))
-        url = https(x.get("site")) if x.get("source") == "site" else https(x.get("voir"))
+        src = https(x.get("site")) if x.get("source") == "site" else https(x.get("voir"))
+        page = "" if src else ics_page(x, formations, origin)
+        url = src or page
         heures = _one_line(x.get("heures"))
         rem = _one_line(x.get("remarque"))
-        desc = (f"{kind} : {nom}{', ' + ville if ville else ''}{', de ' + heures if heures else ''}{' (' + rem + ')' if rem else ''}."
+        desc = (f"{kind} : {nom}{', ' + ville if ville else ''}{', de ' + heures if heures else ', horaires non indiqués'}{' (' + rem + ')' if rem else ''}."
                 f"{' Pour : ' + pour + '.' if pour else ''} Source : {SRC_WORDS.get(x.get('source'), 'Onisep')}."
-                f" {ICS_VERIF_LIGNE if x.get('virtuel') else ICS_VERIF_PLACE}{' ' + url if url else ''}")
+                f" {ICS_VERIF_LIGNE if x.get('virtuel') else ICS_VERIF_PLACE}{' ' + src if src else ' Page de la formation : ' + page if page else ''}")
         d1 = date.fromisoformat(x["date"])
         end = date.fromordinal(date.fromisoformat(x.get("fin") or x["date"]).toordinal() + 1)
         hh = ics_heures(x)
