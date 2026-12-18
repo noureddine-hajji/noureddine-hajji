@@ -4239,6 +4239,24 @@ Red team: RF20 (own reading of the types, titles, JEPS keys and successions, cra
 Compétences' file), RF15 (bachelor cases and card), RF16 (only bachelors without a cycle say why), RF17 (offers only), RF9 (payload keys
 `ingenieur`, `succession`); 17 more mutants in RF8.
 
+## Robustesse 2035: CUPGE and preparations for teaching borrow a level (owner, 2026-12-17, pre-registration 59, model 2027.12-f)
+
+Two more neighbour rules in `robustesse_formation.NEIGHBOUR_RULES`, both « moins sûr », said on the card, the L'essentiel tile and the
+search card. The confidence value of the borrowed block is KEPT and read « réduite » (`VOISIN_REDUITE`): the usual x 0.8 cut puts both
+under the 0.4 floor (0.475 → 0.38 for the CPGE, 0.40 → 0.32 for the teacher's job), and the page would show nothing.
+
+- **`cupge_cpge`**: a CUPGE « Sciences, technologie, santé » without a level borrows the scientific CPGE of its discipline, read in its
+  title (`cupge_cpge`, whole words: vie / agro / véto → BCPST; informatique → MP2I; chimie → PCSI; « sciences pour l'ingénieur » → PTSI;
+  else MPSI), when every CPGE of that filière carries the same scored block. Measured: 20 CUPGE (of 23 « CUPGE - Sciences »), all get
+  « parmi les plus robustes », confidence 0.475 réduite; Vannes (36350) reads MP2I. Pre-registration 59 says 15: its listing was cut.
+- **`pppe_professeur_ecoles`**: a preparation for teaching (title cites professorat / PPPE) without a level gets the block of the jobs of
+  ROME K2106 (`PPPE_ROME`, `pppe_blocks`, run after the jobs are read and before the national diplomas' fiches). Measured: 4 formations
+  (36321, 39949, 45906, 48012), confidence 0.40 réduite. The other preparations keep their licence's level.
+
+They replace section 6 of pre-registration 57 (CUPGE → its three licences; PPPE → the teacher's job with the x 0.8 cut): measured on the
+real data, those gave a level to nobody, and they were never published. The 2035 projection does not move (CPGE and preparations stay
+« sans sortie » there). Red team RF15 (crafted CUPGE and PPPE cases, 9 more mutants).
+
 ## Robustesse 2035: diagnostics and stability of the current model (remodel phase 1, owner, 2026-12-06)
 
 The owner launched the remodel of Robustesse 2035 from its specification. Phase 1 measures the model published today (2027.3 /
@@ -8458,7 +8476,7 @@ Lot L (quality):
 - Small items: a multi-day open day never prints a backward range (« de 14h00 à 12h00 »); the privacy page names the referring
   site; the kit says the average is never sent, and its student sheet starts with the shared computer; no internal status on
   the source register; no « prévision » in the summary once it is over; an old campaign link opens the latest campaign and says
-  so; no early Plan B for an impossible code; past calendar events at 6:1 contrast; the example profile reads « ces deux
+  so; no early Plan B for an impossible code; past calendar events readable (opacity .8, as main already set); the example profile reads « ces deux
   spécialités »; « sécurité large » reads as more margin; the trust page's tense follows the date.
 
 Lot X (speed):

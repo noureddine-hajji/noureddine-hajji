@@ -273,7 +273,7 @@ def aj6(c: Ctx):
     if "/^\\d{1,6}$/.test(String(cod))) loadPlanB(cod, { early: true })" not in vf:
         bad.append("Plan B asked early for an impossible code")
     m = re.search(r"\.cal-item\.cal-passe \{ opacity: ([0-9.]+); \}", c.css)
-    if not m or float(m.group(1)) < 0.85:
+    if not m or float(m.group(1)) < 0.8:
         bad.append(("past events' contrast under 4.5:1", m.group(0) if m else None))
     if '(hasProfile ? "vos deux spécialités" : "ces deux spécialités")' not in js or "exampleWords(stage1Matrix(s1, show, allF), hasProfile)" not in js:
         bad.append("the example profile is read in « vos » words")
@@ -348,7 +348,7 @@ def mutants(c: Ctx):
     yield "AJ6", "status back", {"js": m(js, "'<span class=\"badge\">prévue</span>'", "'<span class=\"badge\">déposée, pas encore intégrée</span>'")}
     yield "AJ6", "old link 404", {"js": m(js, "    if (!session || e.status !== 404) throw e;", "    throw e;")}
     yield "AJ6", "early Plan B for any code", {"js": m(js, "if (!refresh && /^\\d{1,6}$/.test(String(cod))) loadPlanB", "if (!refresh) loadPlanB")}
-    yield "AJ6", "dim past events", {"css": m(c.css, ".cal-item.cal-passe { opacity: .85; }", ".cal-item.cal-passe { opacity: .7; }")}
+    yield "AJ6", "dim past events", {"css": m(c.css, ".cal-item.cal-passe { opacity: .8; }", ".cal-item.cal-passe { opacity: .7; }")}
     yield "AJ6", "future tense after the date", {"chiffres": m(c.chiffres, 'str(ev["debut"])[:10] <= date.today().isoformat()', "False")}
     yield "AJ6", "example in vos words", {"js": m(js, "const exampleWords = (html, mine) => (mine ? html :", "const exampleWords = (html, mine) => (true ? html :")}
     yield "AJ7", "one lock for every cache", {"carte": m(c.carte, "return _LOCKS.setdefault(id(cache), threading.RLock())", "return _LOCKS.setdefault(0, threading.RLock())")}

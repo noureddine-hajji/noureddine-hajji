@@ -611,7 +611,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .cal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .cal-item { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; }
 .cal-item[aria-current="step"] { border-left-color: var(--accent); }
-.cal-item.cal-passe { opacity: .85; }   /* audit 8 tenth pass (m5): .7 left the small muted text at 4.03:1; .85 keeps it above 4.5:1 */
+.cal-item.cal-passe { opacity: .8; }   /* a past step stays readable: grey text >= 4.5:1 (red team A3) */
 .cal-what { font-size: var(--fs-md); }
 .share-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .share-row input { flex: 1 1 260px; min-width: 0; min-height: 44px; }
