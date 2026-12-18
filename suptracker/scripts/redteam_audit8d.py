@@ -213,7 +213,7 @@ def ad4(c: Ctx):
         bad.append("a published zero is called an estimate in « Pourquoi cette zone ? »")
     if "zero: f.zero_publie || null" not in top(c.js, "zoneWhyData"):
         bad.append("zoneWhyData drops the published zero")
-    if '"officiel" ? "Taux d\'accès officiel" : "Vos deux spécialités"' not in c.js:
+    if '"officiel" ? "Taux d\'accès officiel" : "Pour votre profil"' not in c.js:   # audit 8 twelfth pass: the column says « Pour votre profil »
         bad.append("Mes vœux labels the official rate « Vos deux spécialités »")
     rows = [{"voie": "sti2d", "libelle": "Physique-Chimie et Mathématiques Ingénierie, innovation et développement durable"},
             {"voie": "stmg_merc", "libelle": "Msgn/ Mercatique"}, {"voie": None, "libelle": "Autres doublettes"},
@@ -306,11 +306,11 @@ def ad6(c: Ctx):
     if "pas un risque de perdre son emploi" not in rt:
         bad.append("the Robustesse caution is missing")
     # the formation's L'essentiel says it in its closing line (a line under the tile pushed the tabs past MB5's 2.2 phone screens)
-    if "pas un risque de perdre son emploi" not in top(c.js, "ROB_PAS_RISQUE_COURT") \
-            or "${esc(ROB_PAS_RISQUE_COURT)}" not in top(c.js, "summaryBand") or "${ROB_PAS_RISQUE}" not in top(c.js, "robustesseTile"):
+    # owner, 2026-12-18: the formation's tile left L'essentiel; the job page's tile keeps its caution
+    if "pas un risque de perdre son emploi" not in top(c.js, "ROB_PAS_RISQUE_COURT") or "${ROB_PAS_RISQUE}" not in top(c.js, "robustesseTile"):
         bad.append("a Robustesse tile without its caution")
-    if "formationRobTile(" not in top(c.js, "summaryBand"):
-        bad.append("Robustesse left L'essentiel (D5 was refused)")
+    if "formationRobTile(" in top(c.js, "summaryBand"):
+        bad.append("Robustesse is back in L'essentiel")
     return not bad, f"problems {bad[:4]}"
 
 
@@ -380,7 +380,7 @@ def mutants(c: Ctx):
     yield "AD6", "Plan B same filière only", {"planb": c.planb.replace('c["filiere"] not in fils', 'c["filiere"] != filiere')}
     yield "AD6", "F2 dropped", {"journey": m(c.journey, 'WHEN {alias}.taux_acces_ens >= 100 THEN 100.0 ', "")}
     yield "AD6", "Robustesse caution gone", {"js": m(js, '${n ? `<span class="sum-note">${ROB_PAS_RISQUE}</span>` : ""}', "")}
-    yield "AD6", "Robustesse caution gone from L'essentiel", {"js": m(js, '` Robustesse : ${esc(ROB_PAS_RISQUE_COURT)}.`', '""')}
+    yield "AD6", "formation Robustesse tile back in L'essentiel", {"js": m(js, '${""/* owner, 2026-12-18 (« Lancer le lot N', '${formationRobTile(d.robustesse)}${""/* owner, 2026-12-18 (« Lancer le lot N')}
     yield "AD7", "cards never flow", {"css": m(css, ".card.print-flow { break-inside: auto; }", ".card.print-flow { }")}
     yield "AD7", "save bar sticky", {"css": m(css, "  .pf-saved { position: static; }", "")}
     yield "AD9", "académie not first", {"js": m(js, "(b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || (pos(b)", "(pos(b)")}

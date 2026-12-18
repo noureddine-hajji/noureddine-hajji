@@ -22,7 +22,7 @@ results were « sous statut scolaire » while the cards carried the apprenticesh
   MQ5 filters kept from an earlier visit are named: carteActive (Node) names every group that differs from its default and the zone
       filter; the notice appears on entering the page (never for a shared link), any change of filter clears it, the reset is the
       bar's own; a search with no result names the active filters with the same reset
-  MQ6 browser (--browser / --real): the real page shows the paid line with the Python count and shows them on click; a stored
+  MQ6 browser (--browser / --real): the real page shows paid schools by default with their badge (2026-12-18), no masked line; a stored
       filter is named on entering and cleared by the reset; « BTS MCO » lists as many offers as the full title; leaving the page
       right after a search raises no JS error and the page comes back (the testers' « Cannot set properties of null »: the map's
       animated zoom ended on another page, redrew the gone list and saved invalid bounds, then « Bounds are not valid. » replaced
@@ -358,7 +358,7 @@ def py_hidden(rows, statut, kwd) -> int:
 def paid_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
     js = c.js if js is None else js
     bad = []
-    D = ["public", "contrat", "prive_app"]
+    D = ["public", "contrat", "prive_app"]     # the paid box unticked by the student (the default ticks it since 2026-12-18)
     cases = [(D, None), (D, [["4", "5"], [], False]), ([], None), (D + ["prive"], None), (["public"], [["1", "5"], [], True]),
              (D, [["1"], [[" bts "]], False])]
     rows = crafted()
@@ -392,8 +392,8 @@ def paid_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
         bad.append("« les afficher » does not tick the paid box")
     if "const paid = carteHiddenPaid(shown(), F, kw)," not in js:
         bad.append("the count is not the shown rows' (the other criteria applied)")
-    if 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };' not in js:
-        bad.append("the paid box is ticked by default (Plan B's rule)")
+    if 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };' not in js:
+        bad.append("the paid box is not ticked by default (owner, 2026-12-18)")
     return not bad, f"crafted {got if not c.real else 'ok'}; real {real}; problems {bad[:3]}"
 
 
@@ -412,7 +412,7 @@ process.stdout.write(JSON.stringify(D.map((F) => carteActive(F))));"""
 def restored_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
     js = c.js if js is None else js
     bad = []
-    D = ["public", "contrat", "prive_app"]
+    D = ["public", "contrat", "prive_app", "prive"]     # owner, 2026-12-18: the default shows the paid ones
     Fs = [{"statut": D, "zones": []}, {"statut": D, "zones": ["cible"]}, {"statut": ["public"], "zones": [], "internat": ["mixte"]},
           {"statut": D + ["prive"], "zones": ["securite"], "acad": ["Lyon"]}, {"statut": [], "zones": []}]
     want = [[], ["Votre zone"], ["Types d'établissement", "Internat"], ["Votre zone", "Types d'établissement", "Académie"], ["Types d'établissement"]]
@@ -512,7 +512,7 @@ const { chromium } = require('playwright');
   const q = await ph.newPage(); q.on('pageerror', (e) => errs.push(String(e)));
   await q.goto(base + '/#/carte'); await q.waitForSelector('#cs-q', { timeout: 120000 }); await q.waitForTimeout(1500);
   await q.fill('#cs-q', 'école de commerce'); await q.fill('#cs-lieu', 'Académie de Lyon'); await q.click('.cs-go'); await q.waitForTimeout(3000);
-  o.phonePaid = await q.evaluate(() => !!document.querySelector('.cs-paid'));
+  o.phonePaid = await q.evaluate(() => [!!document.querySelector('.cs-paid'), (document.getElementById('carte-items')?.textContent || '').includes('Privé hors contrat (payant)')]);
   o.phoneHs = await q.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   await b.close();
   process.stdout.write(JSON.stringify({ o, errs }));
@@ -527,7 +527,7 @@ def py_count(c: Ctx, q: str, acad=None, statut=("public", "contrat", "prive_app"
     return len(offer_hits(rows, d["terms"], d["apprentissage"], set(d["codes"]), d["internat"]))
 
 
-@check("MQ6 browser: the paid line with the Python count and its button, a stored filter named then reset, BTS MCO = its title; no error")
+@check("MQ6 browser: paid schools shown by default with their badge (no masked line), a stored filter named then reset, BTS MCO = its title; no error")
 def mq6(c: Ctx):
     if not c.browser:
         return True, "skipped (run with --browser or --real)"
@@ -561,21 +561,23 @@ def mq6(c: Ctx):
     hidden = every - shown
     m = re.match(r"\s*([\d\s ]+)", o["paidLine"] or "")
     n = int(re.sub(r"\D", "", m.group(1))) if m else None
-    if o["before"] != shown or n != hidden or not hidden or o["after"] != every or o["paidAfter"]:
-        bad.append(("paid line", o["before"], shown, o["paidLine"][:80], hidden, o["after"], every))
+    # owner, 2026-12-18 (« Lancer le lot N ainsi que tes recommandations sauf le 9 »): paid schools are shown by default with their
+    # badge: no « masquées » line, the count is every formation found
+    if o["before"] != every or o["paidLine"] or n is not None or o["after"] != every or o["paidAfter"] or not hidden:
+        bad.append(("paid shown by default", o["before"], shown, o["paidLine"][:80], hidden, o["after"], every))
     every_mco = py_count(c, "BTS MCO", None, ("public", "contrat", "prive_app", "prive"))     # the paid box is ticked by now
     if o["mco"] != o["full"] or o["mco"] != every_mco:
         bad.append(("acronym", o["mco"], o["full"], every_mco))
     st, cnt = o["app"]
     if "Option : apprentissage" not in st or "Ignoré" in st or "statut scolaire" in st:
         bad.append(("apprenticeship", st[:200]))
-    if "Types d'établissement" not in o["restored"] or "Internat" not in o["restored"] or o["restoredAfter"] or o["stored"] != ["public", "contrat", "prive_app"]:
+    if "Types d'établissement" not in o["restored"] or "Internat" not in o["restored"] or o["restoredAfter"] or o["stored"] != ["public", "contrat", "prive_app", "prive"]:
         bad.append(("restored filters", o["restored"], o["restoredAfter"], o["stored"]))
     if o.get("raceErrs"):
         bad.append(("a JS error after leaving during a search", d["errs"][:2]))
-    if not o["phonePaid"] or o["phoneHs"] or o["hs"] or d["errs"]:
+    if o["phonePaid"] != [False, True] or o["phoneHs"] or o["hs"] or d["errs"]:
         bad.append(("phone, scroll or JS errors", o["phonePaid"], o["phoneHs"], o["hs"], d["errs"][:2]))
-    return not bad, f"école de commerce (académie de Lyon): {shown} shown, {hidden} hidden; BTS MCO {o['mco']} = title {o['full']}; problems {bad[:3]}"
+    return not bad, f"école de commerce (académie de Lyon): {every} shown, {hidden} of them paid; BTS MCO {o['mco']} = title {o['full']}; problems {bad[:3]}"
 
 
 # ------------------------------------------------------------------ MQ8 wiring and docs
@@ -635,8 +637,8 @@ def mq7(c: Ctx):
     js_mut("hidden count with paid ticked", '|| F.statut.includes("prive")) return 0;', ") return 0;", P)
     js_mut("paid line without its button", 'masquée"} — <button type="button" class="linkish" id="cs-paid" data-show-paid>les afficher</button>', 'masquée"}', P)
     js_mut("button does not tick the box", '[...new Set([...F.statut, "prive"])]', "[...F.statut]", P)
-    js_mut("paid ticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };',
-           'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };', P)
+    js_mut("paid unticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };',
+           'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };', P)
     js_mut("zone filter not named", 'return (F.zones || []).length ? ["Votre zone", ...out] : out;', "return out;", R)
     js_mut("notice for a shared link", "carteUI.restored = shareRaw != null ? [] : carteRestored(F);", "carteUI.restored = carteRestored(F);", R)
     js_mut("notice never cleared", "function save(repanel = true) { carteUI.restored = []; ", "function save(repanel = true) { ", R)

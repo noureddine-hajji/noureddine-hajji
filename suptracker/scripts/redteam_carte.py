@@ -302,8 +302,8 @@ process.stdout.write(JSON.stringify(cases.map(([rows, F, skip, kw]) => carteFilt
     want = [py_filter(rows, F, skip, kw) for rows, F, skip, kw in cases]
     diff = [i for i, (a, b) in enumerate(zip(page, want)) if a != b]
     m = re.search(r"const CARTE_DEFAULT = (\{.*?\});", js)
-    default = bool(m) and json.loads(re.sub(r"(\w+):", r'"\1":', m.group(1))) == {"statut": ["public", "contrat", "prive_app"]}
-    return not diff and default, f"{len(cases)} filter cases ({len(real)} real rows of {d}); differing cases {diff}; paid unticked by default {default}"
+    default = bool(m) and json.loads(re.sub(r"(\w+):", r'"\1":', m.group(1))) == {"statut": ["public", "contrat", "prive_app", "prive"]}   # owner, 2026-12-18: paid shown by default
+    return not diff and default, f"{len(cases)} filter cases ({len(real)} real rows of {d}); differing cases {diff}; paid shown by default {default}"
 
 
 @check("C4 neutral layer: every formation of the latest campaign in exactly one type of diploma, counts and mentions agree, rules re-derived")
@@ -660,7 +660,7 @@ PY_MUTANTS = [
 ]
 JS_MUTANTS = [
     ("zone shown without a profile", "f.zone = ok ? (zones.get(f.cod_aff_form) || null) : null", "f.zone = zones.get(f.cod_aff_form) || null"),
-    ("paid ticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };', 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };'),
+    ("paid unticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };', 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };'),
     ("presentiel misread", 'o === "presentiel" ? (!f.distance || f.distance === "aucune")', 'o === "presentiel" ? f.distance === "aucune"'),
     ("facet counts ignore other groups", '(g) => g !== skip && (F[g] || []).length', '(g) => (F[g] || []).length'),
     ("radius ignored", "haversineKm(F.autour.lat, F.autour.lon, f.lat, f.lon) <= F.autour.km", "true"),
@@ -678,7 +678,7 @@ JS_MUTANTS = [
     ("both labels dropped", "const voieBadges = (f) => (f.initiale && f.apprentissage ?", "const voieBadges = (f) => (false ?"),
     ("CFA name unescaped", "return `<li>${esc(o.etablissement)}", "return `<li>${o.etablissement}"),
     ("apprenticeship offer shown as a formation with figures", "${f.stats === false ? `<p class=\"small muted\">Pas de statistiques", "${false ? `<p class=\"small muted\">Pas de statistiques"),
-    ("free apprenticeship unticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };', 'const CARTE_DEFAULT = { statut: ["public", "contrat"] };'),
+    ("free apprenticeship unticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };', 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive"] };'),
     ("unknown selectivity read as non selective", 'return f.select_form === (o === "oui" ? "formation sélective" : "formation non sélective");', 'return o === "oui" ? f.select_form === "formation sélective" : f.select_form !== "formation sélective";'),
     ("apprenticeship link unchecked", 'const carteFiche = (f) => (f.fiche && /^https:\\/\\/dossierappel\\.parcoursup\\.fr\\//.test(f.fiche) ? f.fiche : null);', "const carteFiche = (f) => f.fiche;"),
 ]

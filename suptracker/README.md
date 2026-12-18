@@ -8690,3 +8690,19 @@ Lot Y (speed):
   (`precomp.bodies`, `_bytes_body`); before the next data build they fall back to gzip.
 - Not done: Compléter in one stage-2 call, batched per-list queries, a lighter zones answer with an average, and the other
   structural items of the synthesis; the adults' reading order, the IFSI card's place and the job page's route order.
+
+## Audit 8, twelfth pass: the town in the words, one large published figure, the owner's rule changes
+
+Score 82.7 (11th pass 81.6); Parcoursup, read with the same grid, 73. Owner, 2026-12-18: « Lancer le lot N ainsi que tes
+recommandations sauf le 9, il faut que les zones soient affichées ». This pull request holds lot N's first part and the rule
+changes 1, 2, 4 and 7; rules 3, 5, 6, 8 and lot N's second part follow.
+
+- **Search:** a town named in the words becomes the place only when the best match lies in its circle (« I.U.T de Dijon -
+  Antenne de Nevers » stays words); a town the page moved is dropped at the next search; an empty list names the place.
+- **Zero:** a route with no published proposal reads « aucune proposition … rare » in « Selon votre bac » and L'essentiel.
+- **Job pages:** Onisep's own routes first, then the family rules; each rate says « tous candidats ».
+- **Adults:** no VAE card on a nursing page (the state diploma is not obtained through VAE).
+- **One-page sheet:** the next official dates are printed; the QR caption says what the code carries.
+- **Rule changes:** L'essentiel's large figure is the official rate when the profile's figure is an estimate (folded under it);
+  Robustesse 2035 left L'essentiel; Plan B by distance first; paid private establishments shown by default on the search page.
+- Red team `redteam_audit8l.py` (AL1-AL8, 15 mutants).
