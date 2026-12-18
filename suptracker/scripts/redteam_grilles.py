@@ -768,6 +768,10 @@ def gr11(c: Ctx):
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "fiches"
         _fake_harvest(c, out, c.pages)
+        if (out / "archive").exists():
+            bad.append("a first reading archived")
+        first26 = {n: sorted(tuple(sorted(r.items())) for r in csv.DictReader(open(out / n, encoding="utf-8")))
+                   for n in ("champs.csv", "criteres.csv", "identite.csv", "attendus.csv")}
         _r, reads = _fake_harvest(c, out, nxt, now_shift_days=1)          # well within the 20-day refresh
         etat = {r["cod_aff_form"]: r for r in csv.DictReader(open(out / "etat.csv", encoding="utf-8"))}
         if not set(c.pages) <= set(reads) or {etat[k]["session"] for k in c.pages} != {"2027"}:
@@ -775,9 +779,17 @@ def gr11(c: Ctx):
         champs = {r["cod_aff_form"]: r["session"] for r in csv.DictReader(open(out / "champs.csv", encoding="utf-8"))}
         if set(champs.values()) != {"2027"}:
             bad.append(f"grids still stored for {sorted(set(champs.values()))}")
+        # owner, 2026-12-18: what each fiche printed for 2026 is kept under archive/2026/, the same rows as before the switch
+        arc = out / "archive"
+        got = {n: sorted(tuple(sorted(r.items())) for r in csv.DictReader(open(arc / "2026" / n, encoding="utf-8")))
+               for n in ("champs.csv", "criteres.csv", "identite.csv", "attendus.csv")} if (arc / "2026").exists() else {}
+        if got != first26:
+            bad.append(f"archive/2026 not the 2026 readings: {sorted(got)} vs {sorted(first26)}")
         _r2, reads2 = _fake_harvest(c, out, nxt, now_shift_days=1)
         if len(reads2) > 3:
             bad.append(f"fiches already read for 2027 read again: {len(reads2)} reads")
+        if sorted(p.name for p in arc.iterdir()) != ["2026"]:
+            bad.append(f"a re-reading of the same campaign archived: {sorted(p.name for p in arc.iterdir())}")
         # one fiche still printing 2026 after the switch is read again the next day, not at every run of the same day
         late = dict(nxt, **{"4100": c.pages["4100"]})
         out2 = Path(d) / "fiches2"
@@ -787,6 +799,11 @@ def gr11(c: Ctx):
         _r4, reads4 = _fake_harvest(c, out2, late, now_shift_days=2)
         if reads3.count("4100") > (1 if "4100" in reads3[:3] else 0) or "4100" not in reads4:
             bad.append(f"a fiche still on 2026: read again the same day {reads3.count('4100')}, next day {'4100' in reads4}")
+        # a fiche read again for the SAME campaign is not archived (only a switch is)
+        arch2 = out2 / "archive" / "2026" / "identite.csv"
+        got2 = {r["cod_aff_form"] for r in csv.DictReader(open(arch2, encoding="utf-8"))} if arch2.exists() else set()
+        if got2 != set(c.pages) - {"4100"}:
+            bad.append(f"archive/2026 after a same-campaign re-reading: {sorted(got2)[:5]}")
     return not bad, f"{len(c.pages)} fiches switched to 2027 at the next run; campaign read from the capacity line; {bad[:3]}"
 
 
@@ -1112,6 +1129,10 @@ def gr12(c: Ctx):
 
 
 SOURCE_MUTANTS += [
+    ("fg", "previous campaign not archived", "            archive_fiche(arch, c, tables)\n", "            pass\n", "GR11"),
+    ("fg", "every re-reading archived", "        if was and p[\"session\"] and str(p[\"session\"]) != was:", "        if was:", "GR11"),
+    ("fg", "archive never written", "quots)\n    save_archive(out, arch)\n", "quots)\n", "GR11"),
+    ("fg", "archived after the rows are replaced", "        was = stored_session(c, tables)", "        champs.pop(c, None); crits.pop(c, None)\n        was = stored_session(c, tables)", "GR11"),
     ("fg", "breaker off", "            if broken:\n", "            if False:\n", "GR12"),
     ("fg", "breaker ignores labels", '("labels", had_labels, bool((p.get("badges") or {}).get("labels")))', '("labels", False, True)', "GR12"),
     ("fg", "breaker ignores grids", '("grille", had_grid, p["ok"])', '("grille", False, True)', "GR12"),

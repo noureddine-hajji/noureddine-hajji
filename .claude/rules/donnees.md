@@ -327,6 +327,15 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     its report link(s) (relative, `&amp;`-escaped; only parcoursup.fr hosts), each PDF once (archive digest form), rows with
     `source` "live" in the SAME harvest files, hence the SAME verification. A closed site (404 / "indisponible") writes nothing
     (no daily commit). The page credits the fiche ("lu le … sur la fiche Parcoursup"), not the archive. Red team R8.
+    Refreshed (owner's examples of 2026-12-18, CPES Paris-Saclay 39487, Tours géographie 4880): a report link keeps its address
+    when Parcoursup puts the next session's report behind it, so a fiche read is read again once its reading is `REFRESH_DAYS`
+    (7) old, after the never-read fiches, those whose fiche shows the newest campaign (`data/fiches/etat.csv`) first; a failed
+    re-reading keeps the fiche's reading (R8, 4 mutants).
+  - Fiche archive (owner, 2026-12-18: « garder en archive les fiches de chaque année »): when the grids reader reads a fiche
+    for a new campaign, the rows it printed for the previous one (grid, criteria, attendus, identity, fees, contact, quotas) go to
+    `data/fiches/archive/<session>/` first (same columns; per code and session the last reading); a re-reading of the same
+    campaign archives nothing. The 5,742 fiches switched on 2026-12-18 were archived from git (commit cd27269^). Red team GR11
+    (+ 4 mutants in GR9). Texts stay in textes.csv.gz (append-only).
   - Not yet cross-checked (owner's choice, 2026-11-09): a LIVE report of a session SIES has not published (session > SIES's
     latest), with the formation code printed in its tables and coherent counts (confirmed > 0, en position <= confirmed), is
     kept with `recoupe` = false and marked "pas encore recoupé avec les chiffres de <session>" on both cards and in Mes vœux.

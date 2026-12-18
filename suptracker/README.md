@@ -1011,6 +1011,17 @@ carte"):**
     (between campaigns), the run stops after three fiches and writes nothing; once they reopen (December), each daily run
     collects for up to 5 h 30 and the next one resumes (`data/rapports/live/fiches.csv`). A PDF the archive already had is
     not stored twice. The page credits the fiche ("lu le … sur la fiche Parcoursup"). Red team R8.
+  - **Read again (2026-12-18).** The owner found 2026 reports (CPES Paris-Saclay, Tours géographie) behind the SAME links the
+    first pass had read in November with their 2025 report: a fiche once read was never read again, so the daily runs found
+    no new PDF. A fiche read before is now read again once its reading is a week old (`REFRESH_DAYS`), after the fiches
+    never read; first those whose fiche already shows the 2027 campaign (read by the grids reader), whose link serves the
+    2026 report. A failed re-reading keeps what the fiche had. A 2026 report is kept « pas encore recoupé » until SIES
+    publishes 2026 (R9). The daily budget reads about 3 000 fiches: the 2027 fiches come first, the whole set in about ten
+    days. Red team R8 (+ 4 mutants).
+  - **Fiche archive (2026-12-18).** When a fiche shows the 2027 campaign, what it printed for 2026 (grid and weights,
+    criteria, expectations, State label, fees, contact, printed rates) is kept under `data/fiches/archive/2026/` before
+    the 2027 reading replaces it, so each campaign's fiche stays readable next to the SIES figures of the same year. The
+    5,742 fiches already switched that morning were archived from the previous commit. Red team GR11 (+ 4 mutants).
   - **First full live pass (2026-11-08 to 2026-11-10, 2025 reports on dossier.parcoursup.fr, 4 runs).** All 26 509 fiches
     were read:
     - 16 090 link a report;
@@ -6502,6 +6513,130 @@ asked for the formations' and the concours's webinars too.
 - **PO7:** mutation test.
 
 
+## Portes ouvertes et webinaires près de chez moi, la page refaite (owner, 2026-12-18)
+
+**Why.** The owner asked for a page « beaucoup plus ergonomique, visuellement plus agréable et clairement compréhensible ». An
+independent red team (a separate reviewer, screenshots and code) scored the page 53/100 before the change. The main problems:
+- year-long ranges and passed dates came first;
+- on a wide screen each date was one bullet held together by line breaks;
+- the phone's « Filtrer » never said what was set;
+- an empty result was a dead end;
+- the formation box was 21 px high.
+
+**What changes** (nothing removed, only regrouped; order still date, then distance; the town never sent).
+- Header: what the page is for, in one sentence, and the town of « Mon profil » with a link to change it. Without a town, a
+  yellow tile and a link « Indiquer ma ville dans Mon profil ».
+- Filters are chips with `aria-pressed` under a legend: type, period, distance (no `<select>`). The formation box is 44 px.
+  « Réinitialiser les filtres » appears when a filter differs from its default (`PO_DEFAULT`). On a phone the filters fold under
+  « Filtrer », whose summary prints the active values (`#po-fsum`).
+- One persistent status (`#po-count`, `role="status"`) gives the count, on site and online, outside the redrawn list.
+- The dates are grouped by day on every screen, under a pale yellow heading tile (`h3.po-day`, paper tokens). Each event is one
+  card:
+  - kind (drawn icon + « Sur place » / « En ligne ») and hours (on a wide screen in a left column);
+  - the establishment in bold;
+  - the place and the distance, or « À suivre en ligne, d'où que vous soyez »;
+  - the remark as « À savoir : … »;
+  - the formations (`poNames`: two formations of one name are one name with « fiche 1 · fiche 2 »);
+  - the source, always in sight.
+- `poGroups`: a range of more than two weeks (`PO_LONG_DAYS`) and the passed dates are folded groups after the coming days, never
+  first.
+- `poWiden`: an empty result names the active filters and offers one button for each thing to widen. There is no distance button
+  when only online sessions are asked for.
+- 20 dates a page on a phone, 40 on a wide screen. The « Voir les N dates suivantes » button says how many remain.
+- The concours card says « Le concours …, commun à plusieurs écoles, organise ses propres webinaires… » (`jpoConcours(…, "agenda")`).
+- After a second independent review (72/100):
+  - a day heading counts its dates over the whole group (`poDayGroups`), and says « (N affichées ici) » when the page cuts it;
+  - a day of more than eight dates folds the rest (`PO_DAY_FIRST`);
+  - a card names two formations on a wide screen;
+  - the establishment is an `h4`;
+  - a date read on the establishment's site carries an « À vérifier » badge;
+  - « Voir les dates suivantes » moves the focus to the first new card, and an empty result's buttons to the count;
+  - the status waits for the end of typing;
+  - the pages already opened are kept, so « retour » finds the same place;
+  - on a phone, « Filtrer » prints the count and ends with « Voir les N dates »;
+  - « et N autres formations » is a 44 px summary of its own. Its earlier `::before` tap zone lay over the formation link above
+    it, which made the link untouchable on a phone. PU5 now checks that no formation link is covered.
+- After a third independent review (77.5/100):
+  - « En ligne » alone disables the distance chips and says « La distance ne compte pas pour les sessions en ligne. »;
+  - the status counts by kind only when both kinds are shown (« 30 dates en ligne. », never « 0 sur place »); an empty result's
+    status says « 0 date : élargissez vos critères ci-dessous. » instead of repeating the box;
+  - the formation box redraws the list and the status together after a pause (`PO_TYPE_MS`), never a status older than the list;
+  - « Vérifiez la date … avant de vous déplacer » sits right above the list; the « À vérifier » badge says why in its title and
+    in spoken text (`PO_VERIF`); the bottom paragraph is a short list;
+  - each card is shorter: the source sits on the place's line; a date with no hours says « horaires non indiqués »;
+  - the wide filters fit two rows (type, period, formation, then the distance on one row): the first dates are above the fold;
+  - « détails ↗ » says « (nouvel onglet) » to a screen reader.
+- After the fourth and fifth reviews (78 and 76/100):
+  - a page shows WHOLE days (`poDayGroups`): « Voir les jours suivants » never reopens a day cut in two, the focus goes to
+    the first new card and the status says how many were added;
+  - the distance sits beside the kind and the hours; on a phone the town line moves inside « Filtrer » (its summary names
+    the town) and « Les dates » is for screen readers only, so a date shows on arrival;
+  - a day's fold is a button named after the day; « et N autres formations » carries a mark; the distance's note comes
+    before its chips (`aria-describedby`); every new-tab link of the page says so; plainer link words
+    (« voir la page de l'établissement », « voir la page du concours »).
+
+**Checked by.** `scripts/redteam_portes_ui.py`:
+- PU1-PU3 are Node twins with an oracle;
+- PU4 checks the page statically;
+- PU5 checks the browser (wide, dark, phone, 320 px), nightly and in `browser_nightly.SUITE`;
+- PU6 is the mutation test (84/84 caught);
+- PU8 checks the place chosen on the page, PU9 the agenda file;
+- `tests/test_portes_ui.py` runs them.
+
+Six independent reviews, each by a reviewer who had not seen the earlier scores: 53/100 before the change, then 72, 77.5, 78,
+76 and 75. The owner then took the three decisions the last reviews asked for (2026-12-18, « oui avec les trois »):
+- each date names its source in a few words (`poSrc`, `PO_SRC_SHORT`), the formation page's whole sentence (`jpoSrc`) in its
+  title, the page read or the details still linked, « À vérifier » still on the date;
+- on a phone the lead sentence and the whole warning fold under « Comment lire cette liste » (`.po-lirefold`), a one-line
+  warning stays above the list, the « Filtrer » summary no longer repeats the count;
+- on a phone 20 dates a page, a day going on on the next page (`poDayGroups(…, false)`; its heading says so); whole days
+  stay on a wide screen.
+- Review 7 (79/100), then: the day heading stays in sight while its dates scroll (sticky); a remark over `PO_REM_MAX` (120)
+  characters shows its start and folds the rest (« lire la suite », never dropped); an empty list has no warning above it,
+  no « ci-dessous », and its box says « Pour voir des dates : »; the concours with dates come first; under « En ligne » no
+  distance chip reads as chosen; plainer words for « À vérifier ».
+- Review 8 scored 78/100. Eight independent reviews in all (53 before; 72, 77.5, 78, 76, 75, 79, 78 after): the 90 asked for
+  is NOT reached. Review 8's remaining majors are new features (a town field on the page or a département filter, « Ajouter
+  à mon agenda » per date) and the density of the official labels, left to the owner.
+- The owner then asked for both features (2026-12-18, « ajouter les deux »):
+  - **a place on the page.** The first filter is « Ville ou département », written with the town of « Mon profil » at first.
+    It takes any commune of the official list (`/api/communes`, searched in the browser) or a département (its label, its
+    code or its whole name: `poLieuParse`; homonyms ask to choose). A town keeps the distance chips (« 12 km d'Arras »,
+    `poDe`); a département keeps the dates of its places and every online session (`poKeep`); an empty box is the whole of
+    France. The place lives in the visit only (`poUI.lieu`): never stored, never sent, « Mon profil » unchanged (said
+    under the box). Each place's département is read at serve time (`jpo.with_departements`, the commune of the same name
+    nearest the point within `DEP_KM` 20 km, « Lyon 7e Arrondissement » = Lyon; no match = none, never a guess); the
+    agenda adds `departements` (labels of the latest campaign, `dep_label`: « Val-d'Oise »). Measured: 7,311 of 7,363
+    places get one; it agrees with the establishment's UAI for 99.6 % of single-place dates (the rest are establishments
+    attached to another département).
+  - **« Ajouter à mon agenda ».** Under every coming date (not a range of weeks: `poIcsOk`) and, for the whole list, when it
+    holds `PO_ICS_MAX` (200) dates at most. The .ics file is written in the browser (`poIcs`, `poSave`), nothing is sent;
+    `jpo.ics_agenda` is its oracle (one event per date, timed when the hours read « 14h00 à 17h00 », else all day; place in
+    LOCATION, « En ligne » for a webinar; a reminder the day before; its source and « à vérifier », the webinar's own wording;
+    `ICS_FORMS` formations named, each once). Over 200 dates, a line says why the list's button is absent.
+    The page's one status says « Fichier prêt ».
+  - Independent review 9 (81/100) found a stale list under a place not understood, homonyms reachable through the
+    suggestions only, « Lyon 7e » refused and a thin file. Fixed: an unclear place is marked (`aria-invalid`) and says what
+    the list still shows; homonyms are buttons (`poHomonymes`); « Lyon 7e » is Lyon; « Revenir à ma ville »; the wide
+    screen prints the active criteria.
+  - Independent review 10 (87/100): the « trop de dates » line moved UNDER the list (never the first line), the list's
+    button says which dates it leaves out (passed, ranges of weeks), and the file's LOCATION names the establishment and
+    its town, with the page the date was read on as URL.
+  - Independent reviews 11 and 12 (84/100): hours are the establishment's own clock written in UTC (`jpo.ICS_TZ` from the
+    UAI's département overseas, else Paris; `ics_utc`, twin `poUtc`), so a calendar in La Réunion shows a Paris webinar
+    right; the list's button names what it leaves out (passed dates, ranges of weeks); over 200 dates one neutral line says
+    how to add the list; the place's message is tied to its box (`aria-describedby`) and still says which list shows under
+    an ambiguous name; « Lyon 7e » says the arrondissement is not distinguished.
+  - Independent review 13 (86/100): a date with no page of its own links, in the file, the SupCompass page of its first
+    formation that has one (`/formation/<code>` on the page's origin, `jpo.ics_page`, twin `poPage`; never an
+    apprenticeship offer); a date without hours says « horaires non indiqués ».
+  - Codex (PR 251): an event of several campuses wrote its FIRST campus in the file while the card showed the nearest one
+    (a Calais card downloaded « Lille »). The card and both downloads now read the town with ONE helper (`poVilleVue`,
+    `poAvecVille`): the nearest campus to a chosen town, the campus inside a chosen département, else the event's own.
+  - Red team PU8 (the place; the server's départements re-derived from the UAI) and PU9 (the file, byte for byte against
+    the oracle on 431 real and hostile dates, RFC 5545 lines); PU5 types a département, another town and downloads both
+    files in a browser; PU6 now catches 84 seeded bugs out of 84.
+
 ## Transférer ma liste sur un autre appareil et kit pour la classe (owner, 2026-11-27, PR 17)
 
 **Why.** SupCompass keeps no account: the list and the profile live in one browser. A student who prepares her list on a school
@@ -8292,6 +8427,43 @@ future file, and that the gate towards version 2 stay open with a confidence ind
 - **Later data are controls.** InserSup 2025, the Dares employment after 2024, Céreq Génération 2021, LIFT: a passed control
   adds « confirmé », a failed one lowers the overall index by one level.
 - Nothing changes for students before the owner sees a mockup. Red team `scripts/redteam_porte_v50.py` (PV1-PV5, 8 mutants).
+
+## Robustesse 2035: no drawn salary, commerce bachelors read « sous condition de poursuite d'études » (owner, 2026-12-18, pre-registration v61)
+
+Two defects of the new method (classements A and B), found while preparing the formation-page mockup, fixed by pre-registration v61
+(the owner's three comments written in before freezing).
+
+- **No salary drawn at random.** A formation's salary is its own published one (InserSup, at the horizon AND promotion read,
+  v21 3), else the model 3.6 law of the same diploma type and level (with its discipline and region) when that type publishes at
+  least 5 salaries at the horizon (`V61_MIN_SALAIRES`), else none: classed on the stable employment alone (A and B). Neither the
+  N(1, sd) law of v17 2.9 nor the licence professionnelle fallback is used any more.
+- **The salary's veto only on a published salary** (`classe_draws(..., veto=)`, `classify` reads `rec["v61"]`).
+- **Business-school bachelors** (« Ecole de Commerce », « Bac + 3 » / « + 4 »): also read « sous condition de poursuite
+  d'études », on their school's bac + 5 grade master cell, else on France's bac + 5 grade master type law at 30 months (own random
+  stream `[seed, 61]`). A bachelor with its own cell keeps it as the reading that counts; the second reading is published beside it
+  (`seconde_lecture`), never mixed nor compared as one diploma.
+- **One run** (`scripts/porte_v61_calcul.py` → `docs/robustesse/porte-v61.json`, digest `EMPREINTE_PORTE_V61`): the warehouse of
+  the day (InserSup of 17 December), v50's profiles rule, a control reading without the rules (to split their effect from the new
+  file's), the T3 with seed 2030 (`GRAINE_V61`), the gate and confidence indices of v50 unchanged. The v50 result stays published.
+- **First run, faulty code (18 December, digest `86501fc1…`, kept as `porte-v61-code-fautif.json`).** Classement B was still
+  capped by an unpublished salary's uncertainty, against v61 2.4 (Codex, PR #251). Its figures: Readings of two classes that do not touch: 2,450 → 8 (B), 2,628 → 8 (A; the 8
+  are BUTs). Business-school bachelors in class 1 (B): 181 → 5; 176 read only « sous condition de poursuite d'études », 12 with
+  both readings. Salary of the classed formations: published 4, model law 4,401, none 9,847. T3 (seed 2030): A 91.2 % stable and
+  1.31 % two classes apart, B 93.8 % and 2.56 %; both fail v46's rule; classement B kept, overall confidence « faible » (v50
+  was « moyenne »). The gate stays open.
+- **Result (18 December, digest `7a8a89fc…`, after the three fixes below).** Readings of two classes that do not touch: 2,450 → 9
+  (B), 2,628 → 8 (A). Business-school bachelors in class 1 (B): 181 → 5; 176 read only « sous condition de poursuite d'études »
+  (46 on their school's bac + 5 grade master, 142 on the national law), 12 with both readings. Salary of the classed formations:
+  published 4, model law 4,401, none 9,847. T3 (seed 2030): A 91.2 % stable and 1.32 % two classes apart, B 95.5 % and 1.62 %;
+  both fail v46's rule (at most 1 %); classement B kept, confidence « moyenne » for 12,025 formations and « faible » for 2,227. The
+  gate stays open.
+- **Second defect (Codex, PR #251).** T3 kept a published salary it withdrew without a replacement law. Fixed, the run redone
+  once: byte-identical result (no real formation was concerned).
+- **Third defect (Codex, PR #251).** The « suite » reading went through the school cell lookup, which accepts both bac + 5 types:
+  21 bachelors whose school publishes both were read nationally instead of on the school's grade master cell (v61 3.2). Fixed
+  (`cellule_bac5_master`: 46 school readings instead of 25); that run is kept as `porte-v61-code-fautif-2.json` and the run redone
+  once.
+- Nothing changes for students. Red team `scripts/redteam_v16.py` VK11 (+ 12 mutants).
 
 ## Robustesse 2035: the 2035 projection (owner, 2026-12-16, pre-registration v51)
 

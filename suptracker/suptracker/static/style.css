@@ -945,7 +945,7 @@ a:hover { text-decoration-thickness: 4px; }
 .linkish { text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* the coloured tiles (L'essentiel, the home's hero and doors, coloured badges) keep the light theme's reading tokens in both
    themes: their fill stays vivid, their text ink (the paper tokens of :root) */
-.summary .sum-tile, .hero, .doors .door, .badge.statut, .badge.sel, .trajet .tj-next .tj-dot, .pf-opt:has(input:checked) {
+.summary .sum-tile, .hero, .doors .door, .badge.statut, .badge.sel, .trajet .tj-next .tj-dot, .pf-opt:has(input:checked), .po-day {
   --ink: var(--paper-ink); --muted: var(--paper-muted); --surface: var(--paper-surface); --bg: var(--paper-surface); --line: var(--paper-line);
   --line-input: var(--paper-ink); --accent: var(--paper-accent); --accent-soft: var(--paper-soft);
   --zone-securite: var(--paper-securite); --zone-cible: var(--paper-cible); --zone-ambitieux: var(--paper-ambitieux); --zone-autre: var(--paper-autre);
@@ -1387,18 +1387,118 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
 @media (max-width: 359px) {
   .vx-read .sum-grid > .sum-tile { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
 }
-/* owner, 2026-12-04 (phone-light version), open days near me: on a phone the filters fold under one summary and each day is a
-   heading over its establishments */
+/* owner, 2026-12-18: « Portes ouvertes et webinaires près de chez moi » redesigned. The filters are chips and a full-size box;
+   every screen groups the dates by day under a pale yellow heading tile, one card per establishment, day and kind (wide: kind and
+   hours in a left column); the long ranges and the passed dates are folded groups after the coming days. */
+.po-lead { margin: 4px 0 10px; }
+/* owner, 2026-12-18: the place (a town or a département) is chosen on the page; a phone without a town says « toute la France »
+   in one line that opens the box */
+.po-noville { margin: 4px 0 8px; }
+.po-noville .linkish { font-weight: 700; }
+.po-lieuf { grid-column: 1 / -1; }
+.po-lieuf label { display: block; font-weight: 700; font-size: var(--fs-sm); margin-bottom: 6px; }
+.po-lieuf input { width: 100%; max-width: 28rem; min-height: 44px; padding: 0 12px; font: inherit; font-size: var(--fs-md); }
+.po-lieuout { margin: 4px 0 0; }
+/* the agenda: one file for the list, a link-like button under each date (44 px on a phone) */
+.po-icsall { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.po-icsall:empty { display: none; }
+.po-icsall .btn-sec, .po-ics { display: inline-flex; align-items: center; gap: 6px; }
+.po-icsall .ico, .po-ics .ico { width: 16px; height: 16px; flex: none; }
+.po-icsl .po-ics { min-height: 32px; padding: 4px 0; }
+.po-icsall button.btn-sec { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.po-homs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.po-homs button { min-height: 44px; }
+.po-lieuhome { margin-top: 2px; }
+.po-crit { margin: 2px 0 0; }
+.po-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 20px; align-items: start; margin-top: 10px; }
+.po-fs { border: 0; margin: 0; padding: 0; min-width: 0; }
+.po-fs legend, .po-qf label { display: block; font-weight: 700; font-size: var(--fs-sm); padding: 0; margin-bottom: 6px; }
+.po-pills { margin: 0; gap: 6px; }
+.po-pills button { min-height: 44px; }
+.po-pills button[aria-pressed="true"] { background: var(--select); color: var(--select-ink); border: 2px solid var(--edge); font-weight: 700; box-shadow: none; }
+.po-note { margin: 6px 0 0; }
+.po-qf input { width: 100%; min-height: 44px; padding: 0 12px; font: inherit; font-size: var(--fs-md); }
+.po-resetf { display: flex; flex-wrap: wrap; gap: 8px; }
+.po-resetf:not(:has(button:not([hidden]))) { display: none; }
+.po-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; }
+.po-count { margin: 0; font-weight: 700; }
+.po-jumps { margin: 0; }
+.po-jumps .linkish { min-height: 44px; }
+.po-day { background: var(--tile-yellow); border: 2px solid var(--edge); border-radius: var(--r-sm); padding: 6px 12px; margin: 20px 0 4px;
+  font-size: var(--fs-md); line-height: 1.35; }
+/* review 7: the day stays in sight while its dates scroll (a page of 20 may start inside a day) */
+h3.po-day { position: sticky; top: 0; z-index: 3; }
+.po-remfold { display: inline; }
+.po-remfold > summary { cursor: pointer; display: inline; }
+.po-remfold .po-suite { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.po-remfold[open] > summary { display: none; }
+.po-suiteof { display: block; font-weight: 400; font-size: var(--fs-sm); }
+.po-day .po-dn { font-weight: 400; font-size: var(--fs-sm); }
+#po-list .jpo-list { list-style: none; padding-left: 0; margin: 0; }
+#po-list .po-row { padding: 9px 2px; border-top: 1px solid var(--line); line-height: 1.35; }
+.po-km { font-size: var(--fs-sm); }
+.po-pour { line-height: 1.6; }
+.po-h.po-hnone { font-weight: 400; color: var(--muted); }
+/* « En ligne » alone: the distance chips are inert (never faded with opacity: grey text stays >= 4.5:1, red team A3) */
+.po-fs:disabled .po-pills button { cursor: not-allowed; color: var(--muted); border-style: dashed; box-shadow: none; background: var(--surface); }
+.po-kmoff { margin: 6px 0 0; font-weight: 700; }
+.po-avant { margin: 6px 0 12px; padding-left: 8px; border-left: var(--bw) solid var(--warn-ink); }
+.po-lire { margin: 14px 0 0; padding-left: 18px; }
+.po-lirefold { margin-top: 14px; }
+.po-lirefold > summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 700; }
+.po-lirefold .po-lire { margin-top: 4px; }
+.po-lire li + li { margin-top: 2px; }
+#po-list .jpo-list > .po-row:first-child { border-top: 0; }
+.po-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
+.po-meta .badge { margin: 0; }
+.badge.po-kind { display: inline-flex; align-items: center; gap: 4px; border: 2px solid var(--edge); color: var(--ink); font-weight: 700; background: var(--surface); }
+.badge.po-kind.po-ligne { background: var(--tint); }
+.badge.po-kind .ico { width: 14px; height: 14px; }
+.po-h { font-weight: 700; }
+.po-body > div + div { margin-top: 3px; }
+.po-nom { font-weight: 700; font-size: var(--fs-md); margin: 0; line-height: 1.35; }
+.badge.po-verif { border: 2px solid var(--warn-ink); color: var(--warn-ink); background: var(--warn-bg); font-weight: 700; }
+.po-dayrest > summary { cursor: pointer; min-height: 44px; padding: 9px 12px; font-weight: 700; margin: 8px 0; width: fit-content;
+  border: 2px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); box-shadow: var(--sh) var(--sh) 0 var(--edge); }
+.po-dayrest { border-top: 1px solid var(--line); }
+.po-rem { border-left: var(--bw) solid var(--edge); padding-left: 8px; }
+.po-more > summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+.po-more[open] > div { margin-top: 3px; }
+.po-group { margin-top: 18px; border: 2px solid var(--edge); border-radius: var(--r-sm); padding: 0 12px; }
+.po-group > summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 700; }
+.po-group[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.po-next { margin: 12px 0; }
+.po-empty { border: 2px dashed var(--edge); border-radius: var(--r-sm); padding: 12px 14px; }
+.po-empty p { margin: 0 0 8px; }
+@media (min-width: 721px) {
+  .po-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
+  /* independent review 3 (M3): the distance chips on one row, the note one line under the filters, the first date higher */
+  .po-fs-km, .po-filters .po-note, .po-resetf { grid-column: 1 / -1; }
+  .po-filters .po-note { margin: 0; }
+  #po-list .po-row { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0 16px; }
+  .po-meta { flex-direction: column; align-items: flex-start; margin: 0; }
+}
+@media (min-width: 1100px) { .po-filters { grid-template-columns: auto auto minmax(220px, 1fr); gap: 10px 32px; } }
+/* owner, 2026-12-04 (phone-light version), open days near me: on a phone the filters fold under one summary that says the active
+   values */
 @media (max-width: 720px) {
-  .po-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .po-fold > summary { cursor: pointer; min-height: 44px; font-weight: 700;
+    border: 2px solid var(--edge); border-radius: var(--r-sm); box-shadow: var(--sh) var(--sh) 0 var(--edge); padding: 9px 12px; background: var(--surface); }
+  .po-fold .po-fsum { display: block; font-weight: 400; font-size: var(--fs-sm); }
   .po-fold[open] > summary { margin-bottom: 6px; }
-  h3.po-day { font-size: var(--fs-md); margin: 14px 0 4px; }
-  #po-list .jpo-list { list-style: none; padding-left: 0; margin: 0; }
-  #po-list .po-row { padding: 6px 0; border-top: 1px solid var(--line); line-height: 1.35; }
-  #po-list .po-row > div + div { margin-top: 2px; }
-  #po-list .po-more { display: inline; }
-  #po-list .po-more > summary { display: inline; position: relative; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-  #po-list .po-more > summary::before { content: ""; position: absolute; inset: -14px -4px; }   /* a 44 px tap zone, the line kept short */
+  /* review 4: the first date within the first phone screen: « Les dates » is read by screen readers, the count shows the size */
+  .po-dates-h { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .po-lead { margin-bottom: 6px; }
+  .po-head { gap: 0 12px; }
+  .po-pour a, .po-src a { padding: 7px 0; }
+  .po-icsl .po-ics { min-height: 44px; padding: 4px 0; }   /* inline: a taller touch box, never a broken line (review 5) */
+  /* the button that closes « Filtrer » stays in sight while the chips are tapped (review 5) */
+  /* the fold's own mark (its 44 px box above, never a tap zone over the link before it) */
+  #po-list .po-more > summary::after { content: "▾"; margin-left: 6px; display: inline-block; }
+  #po-list .po-more[open] > summary::after { content: "▴"; }
+  #po-list .po-more { display: block; }
+  /* 2026-12-18: a 44 px summary of its own (the earlier ::before tap zone, inset -14px, lay over the formation link above it) */
+  #po-list .po-more > summary { display: flex; align-items: center; min-height: 44px; width: fit-content; }
 }
 /* 2026-12-08: an open day's remark is the establishment's own text and may carry a long web address (a Teams link): it breaks
    anywhere rather than push the page sideways (red teams PO6 browser, PO8 static) */

@@ -21,6 +21,10 @@
   VK9 real data: the published profiles are reproduced exactly; the published files match their digests; the classes file was
       computed on the current inputs (else said); every formation of the latest campaign is in it.
   VK10 mutation test: every seeded bug is caught.
+  VK11 v61: the salary's veto only on a published salary (own oracle), never a drawn salary, the stable employment alone without
+      one (A and B), B blind to an unpublished salary, a published one still vetoes; the business-school bachelor rule (« Bac + 3 »
+      or « + 4 » only, the same title at « Bac + 5 »); at least 5 published salaries per type; seed 2030; the run script refuses to
+      run twice and checks the warehouse digest.
 
 Run: python scripts/redteam_v16.py [--real]
 """
@@ -132,7 +136,7 @@ def vk1(c: Ctx):
                       ('ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}', "the chain does not read the ladder's C last (v22 1)"),
                       ('if e and e.get("niveau") in ECHELLE_LUE and', "the chain reads ladder levels outside E, D, C (v22 1)"),
                       ('        sp = spec_at(sp, t, xmap)\n', "a unit's law reads another promotion's composition (v21 1)"),
-                      ('if sp["type"] not in sal_types:', "the salary fallback ignores the convertible promotions (v21 2)"),
+                      ('autre_type = sp["type"] not in sal_types', "the salary fallback ignores the convertible promotions (v21 2)"),
                       ('pub = sal_publie(hz_sal, sp.get("unite"), h, tt)', "a salary counted published at another promotion (v21 3)"),
                       ('val = sans_x([train[i] for i in val_i], sub)', "the lambda choice reads a composition the fit cannot estimate (v20 1)"),
                       ('compo, _ = V.composition(con, r, V.socle_inputs(con, SRC), cibles=V.CONF)', "the 2025 forecasts without the composition (v20 3)"),
@@ -424,8 +428,8 @@ def vk5(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------------------ VK6
-def own_class(g, profs, q0s, w, lam):
-    """v16 6 by hand: one draw, scalar loops."""
+def own_class(g, profs, q0s, w, lam, veto_on=None):
+    """v16 6 by hand: one draw, scalar loops; veto_on (v61 2.3) = whether each criterion's veto applies."""
     def thr(b, q0, i):
         v = b[i] - b[i - 1] if i else b[1] - b[0]
         p = min(2 * q0, v / 2)
@@ -443,7 +447,7 @@ def own_class(g, profs, q0s, w, lam):
             else:
                 cj = (x - (b - p)) / (p - q)
             C += w[j] * cj
-            if x < b - v:
+            if x < b - v and (veto_on is None or veto_on[j]):
                 veto = True
         if C >= lam - 1e-12 and not veto:
             return hgt + 2
@@ -984,7 +988,116 @@ def vk9(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------------------ VK10
+@check("VK11 v61: veto only on a published salary, no drawn salary, E1 alone without one, commerce bachelors, constants")
+def vk11(c: Ctx):
+    V, bad = c.V, []
+    rng = np.random.default_rng(61)
+    pe, ps = [40.0, 52.0, 66.0, 74.0], [0.85, 0.95, 1.05, 1.18]
+    thr = [V.seuils_electre(pe, 2.0), V.seuils_electre(ps, 0.02)]
+    g = np.vstack([rng.uniform(30, 85, 3000), rng.uniform(0.5, 1.3, 3000)])
+    got = V.classe_draws(g, [pe, ps], thr, (0.6, 0.4), 0.67, veto=(True, False))
+    if any(own_class(g[:, i], [pe, ps], [2.0, 0.02], (0.6, 0.4), 0.67, veto_on=(True, False)) != got[i]
+           for i in range(g.shape[1])):
+        bad.append("the veto mask differs from the oracle")
+    # a high E1 with a very low salary: vetoed when published, not when unpublished (v61 2.3)
+    e1 = np.full(400, 73.0)
+    low = np.full(400, 0.5)
+    prof = {"profils": {"30": {"e1": pe, "salaire": ps}}}
+    base = {"src": 1, "echelle": "30", "h": 30, "e1": e1, "e1_pub": True, "sal": low, "v61": True}
+    pub_b = V.probable(V.classify({**base, "sal_pub": True}, prof, 0.25, None, regle="B")[0])
+    unp_b = V.probable(V.classify({**base, "sal_pub": False}, prof, 0.25, None, regle="B")[0])
+    only = V.probable(V.classe_draws(np.array([e1]), [pe], [V.seuils_electre(pe, V.Q_E1)], (1.0,)))
+    if not pub_b < unp_b:
+        bad.append(f"a published low salary does not veto ({pub_b} vs {unp_b})")
+    if unp_b != only:
+        bad.append(f"classement B reads an unpublished salary ({unp_b}, E1 alone {only})")
+    # an unpublished salary with wide draws (Codex, PR #251): classement B still reads E1 alone, its uncertainty caps nothing
+    wide = np.random.default_rng(7).normal(1.0, 0.5, 400)
+    high = np.full(400, 80.0)
+    top = V.probable(V.classe_draws(np.array([high]), [pe], [V.seuils_electre(pe, V.Q_E1)], (1.0,)))
+    wb = V.probable(V.classify({**base, "e1": high, "sal": wide, "sal_pub": False}, prof, 0.25, None, regle="B")[0])
+    if wb != top:
+        bad.append(f"an unpublished salary's uncertainty caps classement B ({wb}, E1 alone {top})")
+    # a published low salary withdrawn by T3 without a replacement law (Codex, PR #251): no salary is left, E1 alone, no veto
+    for kw in ({"e1_pred": True}, {"sans_sal": True}):
+        for rg in ("A", "B"):
+            wd = V.probable(V.classify({**base, "sal_pub": True, "pred_e1": e1, "pred_sal": None}, prof, 0.25, None,
+                                       regle=rg, **kw)[0])
+            if wd != only:
+                bad.append(f"the withdrawn salary still counts without a replacement ({kw}, {rg}: {wd}, E1 alone {only})")
+    # v61 3.2 (Codex, PR #251): a school with both bac + 5 cells is read on its grade master one, never on the plain one, and a
+    # school with only the plain one is read nationally
+    gm, plain = "Diplôme visé niveau bac + 5 grade master", "Diplôme visé niveau bac + 5"
+    def row(t, v):
+        return {"pid": "P", "type": t, "diplome": "all", "libelle": t, "uai": "U", "promo": "2022",
+                "tx_sal_30": 100.0, "tx_stable_30": v, "tx_ns_30": 0.0, "nb_sortants_30": 50}
+    fake = {"links": {"ecole": {"X": "P", "Y": "Q"}},
+            "ins_by": {("P", gm): [row(gm, 80.0)], ("P", plain): [row(plain, 40.0)], ("Q", plain): [row(plain, 40.0)]}}
+    cx = V.cellule_bac5_master("X", fake)
+    if not cx or (cx.get("ligne") or {}).get("type") != gm:
+        bad.append(f"the school's grade master cell is not the one read ({cx})")
+    if V.cellule_bac5_master("Y", fake) is not None:
+        bad.append("a plain bac + 5 cell is read as the school's grade master one")
+    if "c5 = cellule_bac5_master(cod, inp)" not in c.src["v"] or "S.formation_cell(cod, {**f, \"titre\"" in c.src["v"]:
+        bad.append("the « suite » reading does not use the grade master cell")
+    # no salary at all: E1 alone for A and B, never a draw (rng None must not be touched)
+    try:
+        nosal = {**base, "sal": None, "sal_pub": False, "src": 3}
+        na = V.probable(V.classify(nosal, prof, 0.25, None)[0])
+        nb = V.probable(V.classify(nosal, prof, 0.25, None, regle="B")[0])
+        if (na, nb) != (only, only):
+            bad.append(f"without a salary A / B = {na} / {nb}, E1 alone {only}")
+    except Exception as e:  # noqa: BLE001
+        bad.append(f"without a salary the classification draws one ({type(e).__name__})")
+    laws = {"a": {"src": 3, "echelle": "30", "sal": None, "e1": e1, "v61": True},
+            "b": {"src": 3, "echelle": "30", "sal": None, "e1": e1},
+            "c": {"src": 1, "echelle": "30", "h": 30, "sal": low, "sal_pub": True, "e1": e1}}
+    V.fill_salaries(laws)
+    if laws["a"]["sal"] is not None or laws["b"]["sal"] is None:
+        bad.append("fill_salaries draws a salary for a v61 record, or not for an older one")
+    t3 = "Formation des écoles de commerce et de management Bac + 3"
+    t4 = t3.replace("+ 3", "+ 4")
+    t5 = t3.replace("+ 3", "+ 5")
+    if not (V.est_bachelor_commerce("Ecole de Commerce", t3) and V.est_bachelor_commerce("Ecole de Commerce", t4)):
+        bad.append("a bac + 3 / + 4 business school is not a bachelor")
+    if V.est_bachelor_commerce("Ecole de Commerce", t5) or V.est_bachelor_commerce("Ecole d'Ingénieur", t3):
+        bad.append("a bac + 5 business school or an engineering bachelor read as a commerce bachelor")
+    if V.titre_bac5(t3) != t5 or V.titre_bac5(t4) != t5:
+        bad.append("the bac + 5 title is not the same title at « Bac + 5 »")
+    cs = [{"type": "T", "h": 30, "t": 2020, "unite": u} for u in "abcd"]
+    cs += [{"type": "T", "h": 30, "t": 2030, "unite": "e"}, {"type": "T", "h": 30, "t": 2021, "unite": "a"}]
+    if V.sal_counts(cs, 2023) != {("T", 30): 4}:
+        bad.append(f"sal_counts counts promotions or unconvertible cells: {V.sal_counts(cs, 2023)}")
+    doc = (ROOT / "docs" / "robustesse" / "preenregistrement-v61.md").read_text()
+    if V.V61_MIN_SALAIRES != 5 or "au moins 5 salaires" not in doc:
+        bad.append("the 5 published salaries of v61 2.1")
+    if V.GRAINE_V61 != 2030 or "2030 pour le T3 de cette version" not in doc:
+        bad.append("the T3 seed 2030 of v61 5.4")
+    sc = (ROOT / "scripts" / "porte_v61_calcul.py").read_text()
+    for need in ("already published: never recomputed", "inputs_digest(con, SRC) != entrees", "v61=True", "GRAINE_V61"):
+        if need not in sc:
+            bad.append(f"run script lacks « {need} »")
+    return not bad, "; ".join(bad) or "veto mask = oracle on 3,000 draws; no drawn salary; E1 alone; bachelor rule; constants"
+
+
 MUTANTS = [
+    ("v", "v61 veto mask ignored", "            if veto_on is None or veto_on[j]:\n", "            if True:\n", {"VK11"}),
+    ("v", "v61 veto on every salary", 'veto=(True, bool(pub_sal)) if rec.get("v61") else None', "veto=None", {"VK11"}),
+    ("v", "v61 drawn salary kept", '            if not r.get("v61"):\n                r["sal"]', '            if True:\n                r["sal"]',
+     {"VK11"}),
+    ("v", "v61 no-salary branch removed", '    if sal is None and v61:', "    if False:", {"VK11"}),
+    ("v", "v61 withdrawn salary kept without a replacement", "if pred_sal is not None or v61:", "if pred_sal is not None:",
+     {"VK11"}),
+    ("v", "v61 salary kept when withdrawn by sans_sal", "(pred_sal if (pred_sal is not None or v61) else sal)",
+     "(pred_sal if pred_sal is not None else sal)", {"VK11"}),
+    ("v", "v61 bac + 5 schools read as bachelors", "S.bac_n(titre) in (3, 4)", "S.bac_n(titre) in (3, 4, 5)", {"VK11"}),
+    ("v", "v61 minimum of salaries moved", "V61_MIN_SALAIRES = 5 ", "V61_MIN_SALAIRES = 2 ", {"VK11"}),
+    ("v", "v61 seed moved", "GRAINE_V61 = 2030 ", "GRAINE_V61 = 2029 ", {"VK11"}),
+    ("v", "v61 school read on its plain bac + 5 cell", 'ECOLE_TYPES[("commerce", 5)][0], True))',
+     'ECOLE_TYPES[("commerce", 5)][1], True))', {"VK11"}),
+    ("v", "v61 suite read through formation_cell", "        c5 = cellule_bac5_master(cod, inp)\n",
+     '        c5 = S.formation_cell(cod, {**f, "titre": titre_bac5(f.get("titre"))}, inp)\n', {"VK11"}),
+    ("v", "v61 B capped by an unpublished salary", ' and not (rec.get("v61") and regle == "B")', "", {"VK11"}),
     ("v", "unit keeps its latest composition", '    return {**sp, "x": xmap.get((sp.get("source"), sp["unite"], t))}', "    return sp",
      {"VK7"}),
     ("v", "salary types ignore the convertible promotions", 'return {c["type"] for c in cells_sal if c["t"] <= conv}',
@@ -1001,7 +1114,7 @@ MUTANTS = [
     ("v", "alternative keeps the 30-month salary",
      'e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)',
      'e1, sal = rec["alt24"]["e1"], rec["alt24"]["sal"] if rec["alt24"]["sal"] is not None else sal', {"VK1"}),
-    ("v", "alternative salary never drawn", '            a["sal"], a["sal_pub"] = rng_alt.normal(1.0, sd, len(a["e1"])), False', "            pass", {"VK7"}),
+    ("v", "alternative salary never drawn", '                a["sal"], a["sal_pub"] = z, False', "                pass", {"VK7"}),
     ("v", "master fallback at the latest promotion", '(mrows.get(t) or {}).get(f"nb_sortants_{h}")',
      'mrows[max(mrows)].get(f"nb_sortants_{h}")', {"VK7"}),
     ("v", "ladder level C never read", 'ECHELLE_LUE = {"E": "réduite", "D": "faible", "C": "réduite"}',
@@ -1040,7 +1153,7 @@ MUTANTS = [
      "    return PROMOS_PROFILS", {"VK7"}),
     ("v", "ladder centre = low bound", '    return (e["haut"] + e["bas"]) / 2.0, ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z',
      '    return e["bas"], ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z', {"VK7"}),
-    ("v", "salary removal reads a missing law", '        sal, pub_sal = (pred_sal if pred_sal is not None else sal), False',
+    ("v", "salary removal reads a missing law", '        sal, pub_sal = (pred_sal if (pred_sal is not None or v61) else sal), False',
      '        sal, pub_sal = pred_sal, False', {"VK7"}),
     ("v", "70 % -> 60 %", "SEUIL_SEUL = 0.70", "SEUIL_SEUL = 0.60", {"VK2", "VK7"}),
     ("v", "tie to the lower", "    return int(len(cnt) - np.argmax(cnt[::-1]))", "    return int(np.argmax(cnt) + 1)", {"VK7"}),

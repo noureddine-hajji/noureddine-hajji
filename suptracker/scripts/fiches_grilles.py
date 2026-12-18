@@ -59,6 +59,53 @@ ID_COLS = ["cod_aff_form", "session", "etab_type", "bourses", "labels_codes", "l
 FRAIS_COLS = ["cod_aff_form", "session", "rang", "titre", "rubrique", "texte_id"]
 CONTACT_COLS = ["cod_aff_form", "session", "handicap_id", "referent", "ambassadeur", "infos_id", "handicap_infos"]
 QUOTA_COLS = ["cod_aff_form", "session", "rang", "taux", "texte", "qui", "sens", "annee"]
+# owner, 2026-12-18 (« garder en archive les fiches de chaque année »): when a fiche shows a new campaign, what it printed for the
+# previous one is kept under archive/<session>/ (same files, same columns) before its rows are replaced; the texts stay in
+# textes.csv.gz (append-only). Per code and session, the last reading of that session is kept.
+ARCHIVE_TABLES = (("champs.csv", CHAMP_COLS, True), ("criteres.csv", CRIT_COLS, True), ("attendus.csv", ATT_COLS, False),
+                  ("identite.csv", ID_COLS, False), ("frais.csv", FRAIS_COLS, True), ("contact.csv", CONTACT_COLS, False),
+                  ("quotas.csv", QUOTA_COLS, True))
+
+
+def stored_session(c: str, tables: dict) -> str:
+    """The campaign the stored rows of a fiche belong to (the first non-empty session among its tables)."""
+    for name, _cols, many in ARCHIVE_TABLES:
+        v = tables[name].get(c)
+        rows = v if many else ([v] if v else [])
+        for r in rows or []:
+            if r.get("session"):
+                return r["session"]
+    return ""
+
+
+def archive_fiche(arch: dict, c: str, tables: dict) -> str:
+    """Copy a fiche's stored rows into the archive of their campaign (in memory, written by save_archive)."""
+    sess = stored_session(c, tables)
+    if not sess:
+        return ""
+    a = arch.setdefault(sess, {})
+    for name, _cols, many in ARCHIVE_TABLES:
+        v = tables[name].get(c)
+        rows = list(v or []) if many else ([v] if v else [])
+        a.setdefault(name, {})[c] = [dict(r) for r in rows]
+    return sess
+
+
+def save_archive(out: Path, arch: dict) -> None:
+    """Merge the archived fiches into archive/<session>/<file> (a code archived again for the same campaign is replaced)."""
+    key = lambda c: (len(c), c)  # noqa: E731
+    for sess, tabs in arch.items():
+        d = out / "archive" / sess
+        d.mkdir(parents=True, exist_ok=True)
+        for name, cols, _many in ARCHIVE_TABLES:
+            new = tabs.get(name, {})
+            if not new and (d / name).exists():
+                continue
+            cur: dict = {}
+            for r in read_rows(d / name):
+                cur.setdefault(r["cod_aff_form"], []).append(r)
+            cur.update(new)
+            write(d / name, cols, [x for c in sorted(cur, key=key) for x in cur[c]])
 
 
 def is_fiche(resp) -> bool:
@@ -213,6 +260,7 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
         return i
 
     n = 0
+    arch: dict = {}     # previous-campaign rows of the fiches read for a new one (archive/<session>/)
     before = {f.name: f.read_bytes() for f in out.iterdir() if f.is_file()} if out.exists() else {}   # for the breaker's undo
     lost = {"grille": [0, 0], "labels": [0, 0]}     # [fiches that had it and were read again, of which it is gone]
     for r in queue:
@@ -256,6 +304,11 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
             continue
         r["version"] = str(VERSION)
         r["url"], r["session"] = url, p["session"] or ""
+        tables = {"champs.csv": champs, "criteres.csv": crits, "attendus.csv": atts, "identite.csv": idents,
+                  "frais.csv": fees, "contact.csv": contacts, "quotas.csv": quots}
+        was = stored_session(c, tables)
+        if was and p["session"] and str(p["session"]) != was:
+            archive_fiche(arch, c, tables)
         champs.pop(c, None)
         crits.pop(c, None)
         atts[c] = {"cod_aff_form": c, "session": p["session"] or "", "nationaux_id": text_id(p["attendus_nationaux"]),
@@ -295,8 +348,11 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
         if n % 500 == 0:
             print(f"{n} fiches lues, {time.time() - t0:.0f} s", flush=True)
             _save(out, etat, champs, crits, atts, new_texts, idents, fees, contacts, quots)
+            save_archive(out, arch)
+            arch = {}
             new_texts = []
     _save(out, etat, champs, crits, atts, new_texts, idents, fees, contacts, quots)
+    save_archive(out, arch)
     by: dict = {}
     for r in etat.values():
         by[r["status"]] = by.get(r["status"], 0) + 1

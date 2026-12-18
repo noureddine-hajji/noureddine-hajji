@@ -895,6 +895,94 @@ def ics_list(lst: dict) -> str:
     return "\r\n".join(lines) + "\r\n"
 
 
+# owner, 2026-12-18 (« ajouter les deux »): the open-days page saves ONE date or the dates it lists to the student's agenda. The
+# file is written IN THE BROWSER (app.js `poIcs`, nothing is sent: the list depends on the place chosen); this is its oracle.
+# One all-day event per date as the page shows it, its source and « à vérifier », the formations named (ICS_FORMS at most).
+ICS_FORMS = 10
+# independent review 9: the hours the page prints (« 9h00 à 12h00 », every one of the season's) make a timed event on a single
+# day, in the place's own local time (floating time: Réunion's 9h00 stays 9h00); a reminder the day before; the place
+ICS_HEURES = re.compile(r"^(\d{1,2})h(\d{2}) à (\d{1,2})h(\d{2})$")
+ICS_VERIF_PLACE = "À vérifier sur le site de l'établissement avant de vous déplacer."
+ICS_VERIF_LIGNE = "Vérifiez l'horaire et le lien de connexion sur le site de l'établissement."
+
+
+def ics_heures(x: dict) -> tuple[str, str] | None:
+    """(start, end) as HHMM00 when the date is ONE day and its hours read « HhMM à HhMM » with start < end, else None."""
+    m = ICS_HEURES.match(_one_line(x.get("heures")))
+    if not m or x.get("fin"):
+        return None
+    h1, m1, h2, m2 = (int(g) for g in m.groups())
+    if h1 > 23 or h2 > 23 or m1 > 59 or m2 > 59 or (h1, m1) >= (h2, m2):
+        return None
+    return f"{h1:02d}{m1:02d}00", f"{h2:02d}{m2:02d}00"
+
+
+def _one_line(t) -> str:
+    return re.sub(r"\s+", " ", str(t or "")).strip()
+
+
+# independent review 11: hours are the establishment's own clock; written in UTC so a calendar elsewhere shows them right.
+# The zone comes from the UAI's département (overseas), else metropolitan France.
+ICS_TZ = {"971": "America/Guadeloupe", "972": "America/Martinique", "973": "America/Cayenne", "974": "Indian/Reunion",
+          "975": "America/Miquelon", "976": "Indian/Mayotte", "983": "Pacific/Noumea", "984": "Pacific/Tahiti", "986": "Pacific/Wallis"}
+
+
+def ics_tz(x: dict) -> str:
+    return ICS_TZ.get(str(x.get("uai") or "")[:3], "Europe/Paris")
+
+
+def ics_utc(day: str, hhmmss: str, tz: str) -> str:
+    from datetime import timezone
+    from zoneinfo import ZoneInfo
+    d = date.fromisoformat(day)
+    t = datetime(d.year, d.month, d.day, int(hhmmss[:2]), int(hhmmss[2:4]), tzinfo=ZoneInfo(tz)).astimezone(timezone.utc)
+    return f"{t:%Y%m%dT%H%M%S}Z"
+
+
+def ics_page(x: dict, formations: dict, origin: str) -> str:
+    """The SupCompass page of the event's first formation that has one (an apprenticeship offer has none), for a date with
+    no page of its own (independent review 13)."""
+    for c in x.get("formations") or []:
+        if re.fullmatch(r"\d+", str(c)) and (formations.get(c) or [None, None])[1] is not False:
+            return f"{origin}/formation/{c}" if origin else ""
+    return ""
+
+
+def ics_agenda(events: list, formations: dict, today: str, origin: str = "") -> str:
+    from . import calendrier as CAL
+    stamp = today.replace("-", "") + "T000000Z"
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SupCompass//Portes ouvertes et webinaires//FR", "CALSCALE:GREGORIAN",
+             "X-WR-CALNAME:Portes ouvertes et webinaires"]
+    for x in events:
+        kind = "Portes ouvertes en ligne" if x.get("virtuel") else "Portes ouvertes"
+        nom = _one_line(x.get("nom")) or "l'établissement"
+        names = list(dict.fromkeys(_one_line((formations.get(c) or [c])[0]) for c in x.get("formations") or []))
+        pour = " ; ".join(names[:ICS_FORMS]) + (f" et {len(names) - ICS_FORMS} autres" if len(names) > ICS_FORMS else "")
+        ville = "" if x.get("virtuel") else _one_line(x.get("ville"))
+        src = https(x.get("site")) if x.get("source") == "site" else https(x.get("voir"))
+        page = "" if src else ics_page(x, formations, origin)
+        url = src or page
+        heures = _one_line(x.get("heures"))
+        rem = _one_line(x.get("remarque"))
+        desc = (f"{kind} : {nom}{', ' + ville if ville else ''}{', de ' + heures if heures else ', horaires non indiqués'}{' (' + rem + ')' if rem else ''}."
+                f"{' Pour : ' + pour + '.' if pour else ''} Source : {SRC_WORDS.get(x.get('source'), 'Onisep')}."
+                f" {ICS_VERIF_LIGNE if x.get('virtuel') else ICS_VERIF_PLACE}{' ' + src if src else ' Page de la formation : ' + page if page else ''}")
+        d1 = date.fromisoformat(x["date"])
+        end = date.fromordinal(date.fromisoformat(x.get("fin") or x["date"]).toordinal() + 1)
+        hh = ics_heures(x)
+        when = ([f"DTSTART:{ics_utc(x['date'], hh[0], ics_tz(x))}", f"DTEND:{ics_utc(x['date'], hh[1], ics_tz(x))}"] if hh
+                else [f"DTSTART;VALUE=DATE:{d1:%Y%m%d}", f"DTEND;VALUE=DATE:{end:%Y%m%d}"])
+        lieu = "En ligne" if x.get("virtuel") else (f"{nom}, {ville}" if ville else "")
+        uid = f"jpo-{re.sub(r'[^A-Za-z0-9]', '', str(x.get('uai') or ''))}-{x['date']}-{'l' if x.get('virtuel') else 'p'}"
+        summary = CAL._ics_text(kind + " : " + nom)
+        for ln in ("BEGIN:VEVENT", f"UID:{uid}@supcompass", f"DTSTAMP:{stamp}", *when, f"SUMMARY:{summary}",
+                   *([f"LOCATION:{CAL._ics_text(lieu)}"] if lieu else []), f"DESCRIPTION:{CAL._ics_text(desc)}",
+                   *([f"URL:{url}"] if url else []), "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:Demain : {summary}", "TRIGGER:-P1D", "END:VALARM", "END:VEVENT"):
+            lines.extend(CAL._fold_line(ln))
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
+
+
 def agenda(con, today: date | None = None) -> dict:
     """Every open day of the season of `today` for the formations the search page lists (carte layer: latest SIES campaign and
     the apprenticeship offers listed apart), ONE event per establishment, day and kind, with the formations it concerns; a
@@ -1004,6 +1092,81 @@ def build_agenda(con, textes: Path | None = None, today: date | None = None) -> 
         finally:
             tc.close()
     return {"evenements": len(data["evenements"]), "formations": data["n_avec_date"], "sur": data["n_formations"]}
+
+
+# owner, 2026-12-18 (« ajouter les deux »): the open-days page chooses a town OR a département on the page itself. A place's
+# département is read at SERVE time from the official commune list (API Géo, `vie.communes`): the commune of the SAME name nearest
+# the place's point, within DEP_KM; « Paris 6e Arrondissement » is the commune « Paris ». No match (abroad, an unknown name) = no
+# département, never a guess by the nearest centre. The student's place never leaves the browser: the answer has no parameter.
+DEP_KM = 20.0
+_ARRONDISSEMENT = re.compile(r"\s+\d+\s*(?:er|e|eme|ème)\s+arrondissement$", re.I)
+_DEP_LOW = {"et", "de", "du", "des", "d", "sur", "la", "le", "les"}
+
+
+def _commune_key(name: str | None) -> str:
+    s = re.sub(r"\s+", " ", str(name or "")).strip().replace("œ", "oe").replace("Œ", "Oe").replace("æ", "ae")
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower()
+    s = _ARRONDISSEMENT.sub("", s)
+    return re.sub(r"\s+", " ", re.sub(r"[’'`-]", " ", s)).strip()
+
+
+def dep_label(lib: str | None) -> str | None:
+    """A département's label as printed (« Puy-de-dôme » -> « Puy-de-Dôme », « Val-d'oise » -> « Val-d'Oise »): format only, the
+    same letters; « et », « de »… stay small inside a name."""
+    if not lib:
+        return None
+    parts = re.split(r"([- ']|’)", str(lib).strip())
+    out = []
+    for i, w in enumerate(parts):
+        if i and w and w not in "- '’" and (w.lower() not in _DEP_LOW or i == len(parts) - 1):
+            w = w[0].upper() + w[1:]
+        out.append(w)
+    return "".join(out)
+
+
+def departement_of(lat, lon, ville, by_name: dict) -> str | None:
+    """The département of a place: the commune of the same name nearest its point, within DEP_KM, else None."""
+    from .planb import haversine_km
+    if lat is None or lon is None:
+        return None
+    best = None
+    for c in by_name.get(_commune_key(ville), ()):
+        km = haversine_km((lat, lon), (c[2], c[3]))
+        if km is not None and km <= DEP_KM and (best is None or km < best[0]):
+            best = (km, c[1])
+    return best[1] if best else None
+
+
+def with_departements(payload: dict, communes: list, deps: dict) -> dict:
+    """A copy of the agenda where every event's places carry their département (4th value, or None) and `departements` names
+    the départements that hold at least one place ({code: label}, labels of the ministry's latest campaign, `dep_label`)."""
+    by_name: dict = {}
+    for c in communes:
+        by_name.setdefault(_commune_key(c[0]), []).append(c)
+    evs, seen = [], set()
+    for x in payload.get("evenements") or []:
+        lieux = x.get("lieux") or ([[x.get("lat"), x.get("lon"), x.get("ville")]] if x.get("lat") is not None else [])
+        new = []
+        for l in lieux:
+            d = departement_of(l[0], l[1], l[2], by_name)
+            if d:
+                seen.add(d)
+            new.append([l[0], l[1], l[2], d])
+        evs.append({**x, "lieux": new})
+    names = {k: dep_label(v) for k, v in deps.items() if k in seen and v}
+    return {**payload, "evenements": evs, "departements": dict(sorted(names.items()))}
+
+
+def departements(con) -> dict:
+    """{code: label} of the ministry's latest campaign (core.formation_year), « Etranger » and an unnamed code left out."""
+    try:
+        rows = con.execute("""SELECT dep, any_value(dep_lib) FROM core.formation_year
+                              WHERE session = (SELECT max(session) FROM core.formation_year) AND dep IS NOT NULL
+                              AND dep_lib IS NOT NULL AND dep <> '99' GROUP BY dep""").fetchall()
+    except Exception:  # noqa: BLE001
+        return {}
+    return {str(d): lib for d, lib in rows}
 
 
 def agenda_payload(con) -> dict | None:

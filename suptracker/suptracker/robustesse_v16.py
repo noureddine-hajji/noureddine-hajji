@@ -916,9 +916,12 @@ def seuils_electre(b: list[float], q0: float) -> list[tuple[float, float, float]
     return out
 
 
-def classe_draws(g, prof: list[list[float]], thr: list[list[tuple]], w: tuple[float, ...], lam: float = LAMBDA):
-    """v16 6, draw by draw: g = criteria x draws array; returns the class 1..5 of each draw (pessimistic assignment)."""
+def classe_draws(g, prof: list[list[float]], thr: list[list[tuple]], w: tuple[float, ...], lam: float = LAMBDA,
+                 veto: tuple | None = None):
+    """v16 6, draw by draw: g = criteria x draws array; returns the class 1..5 of each draw (pessimistic assignment).
+    veto (v61 2.3): one bool per criterion, whether its veto applies (None = every criterion, as before v61)."""
     n = g.shape[1]
+    veto_on = veto
     cls = np.ones(n, dtype=np.int8)
     done = np.zeros(n, dtype=bool)
     for hgt in range(3, -1, -1):
@@ -931,7 +934,8 @@ def classe_draws(g, prof: list[list[float]], thr: list[list[tuple]], w: tuple[fl
             c = np.clip((x - (b - p)) / (p - q), 0.0, 1.0)
             c[x >= b - q] = 1.0
             C += w[j] * c
-            veto |= x < b - v
+            if veto_on is None or veto_on[j]:
+                veto |= x < b - v
         ok = (C >= lam - 1e-12) & ~veto & ~done
         cls[ok] = hgt + 2
         done |= ok
@@ -954,7 +958,8 @@ def stored(root: Path | None = None) -> dict:
             "previsions": {"visees": CONF, "empreinte": EMPREINTE_PREVISIONS} if EMPREINTE_PREVISIONS else None,
             "classes": load(CLASSES_JSON, None) if prof else None, "t3_fautif": load(T3_FAUTIF_JSON, EMPREINTE_T3_FAUTIF),
             "t3_v46": load(T3_V46_JSON, EMPREINTE_T3_V46) if EMPREINTE_T3_V46 else None,
-            "porte_v50": load(PORTE_V50_JSON, EMPREINTE_PORTE_V50) if EMPREINTE_PORTE_V50 else None}
+            "porte_v50": load(PORTE_V50_JSON, EMPREINTE_PORTE_V50) if EMPREINTE_PORTE_V50 else None,
+            "porte_v61": load(PORTE_V61_JSON, EMPREINTE_PORTE_V61) if EMPREINTE_PORTE_V61 else None}
 
 
 # ----------------------------------------------------------------------------------------------- classes (v16 6)
@@ -1067,8 +1072,13 @@ def bts_tag(ligne: dict) -> str:
 
 
 def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict, mweights: dict, ech: dict,
-                   n: int = N_TIRAGES, seed: int = GRAINE, loi_salaire: str = "a") -> dict:
-    """{cod: {"src", "h", ... "e1": draws, "sal": draws|None, "e1_pub", "sal_pub", "pred_e1", "pred_sal", "alt24"}} (v16 6)."""
+                   n: int = N_TIRAGES, seed: int = GRAINE, loi_salaire: str = "a", v61: bool = False) -> dict:
+    """{cod: {"src", "h", ... "e1": draws, "sal": draws|None, "e1_pub", "sal_pub", "pred_e1", "pred_sal", "alt24"}} (v16 6).
+    v61 = the rules of pre-registration v61: a salary only from the formation's own published one or from the same type and
+    level (at least 5 published salaries), never drawn nor from another type, its veto only when published; a business-school
+    bachelor (bac + 3 / + 4) also read on the following diploma (key "suite", or as its only reading when it has no own cell).
+    Every draw the v61 rules discard is still drawn, and the « suite » readings use their own stream: the records shared with
+    the control run (same inputs, v61 False) read the same draws."""
     from suptracker import licence_master as LM
     from suptracker import robustesse_socle as S
     rng = np.random.default_rng(seed)
@@ -1099,34 +1109,40 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
     xmap = composition_map(models["cells_e1"] + models["cells_sal"])
     sal_types = types_salaire(models["cells_sal"], conv)
 
-    def draws_of(model, sp, t, h, *, logscale=False):
+    sal_count = sal_counts(models["cells_sal"], conv)
+
+    def draws_of(model, sp, t, h, *, logscale=False, gen=None):
         sp = spec_at(sp, t, xmap)
         m, v = law(model, sp, (t, h), shock="connu" if (sp["type"], t) in model["xi"] else "futur")
-        z = rng.normal(m, math.sqrt(v), n)
+        z = (gen or rng).normal(m, math.sqrt(v), n)
         return z if logscale else expit100(z)
 
-    def sal_ratio(sp, t, h, typ_seuil):
+    def sal_ratio(sp, t, h, typ_seuil, gen=None):
         tt = min(t, conv)
         s = seuils.get((typ_seuil, h))
         if s is None:
             return None, False
         pub = sal_publie(hz_sal, sp.get("unite"), h, tt)
-        if sp["type"] not in sal_types:
+        autre_type = sp["type"] not in sal_types
+        if autre_type:
             sp = {"type": T_LP, "disc": None, "etab": None, "region": sp.get("region"), "x": None, "unite": None}
             pub = False
-        z = draws_of(msal, sp, tt, h, logscale=True)
+        z = draws_of(msal, sp, tt, h, logscale=True, gen=gen)
+        if v61 and not pub and (autre_type or sal_count.get((sp["type"], h), 0) < V61_MIN_SALAIRES):
+            # v61 2.1-2.2: no salary from another type, nor from a type with fewer than 5 published salaries at this horizon
+            return None, False
         return np.exp(z) * annual[IPC_ANNEE_EUROS] / annual[tt + MESURE_DECALAGE] / s, pub
 
-    def predictive(typ, source_model, h, region=None, sp_own=None):
+    def predictive(typ, source_model, h, region=None, sp_own=None, gen=None):
         sp = {"type": typ, "disc": None, "etab": None, "region": region, "x": None, "unite": None}
         t = type_last.get((typ, h))
         if t is None:
             return None
-        e = draws_of(source_model, sp, t, h)
+        e = draws_of(source_model, sp, t, h, gen=gen)
         # v26 1: the salary replacement law of a formation with its own cell reads its line's discipline and region (never its
         # establishment, unit effect, composition or figures) when the adoption test kept that law
         sp_s = remplacement_salaire(sp, sp_own) if loi_salaire == "b" else sp
-        sal, _ = (None, False) if source_model is mij else sal_ratio(sp_s, t, h, typ)
+        sal, _ = (None, False) if source_model is mij else sal_ratio(sp_s, t, h, typ, gen=gen)
         return {"e1": e, "sal": sal, "t": t}
 
     out = {}
@@ -1239,7 +1255,94 @@ def formation_laws(inp: dict, r: dict, models: dict, seuils: dict, annual: dict,
         else:
             rec.update(src=None, raison="aucune source")
         out[cod] = rec
+    if not v61:
+        return out
+    # v61 3: a business-school bachelor is also read « sous condition de poursuite d'études », on its school's bac + 5 grade master
+    # cell, else on France's bac + 5 grade master type law at 30 months; its own stream, so the shared records keep their draws
+    gen = np.random.default_rng([seed, V61_FLUX_SUITE])
+    t5 = ECOLE_TYPES[("commerce", 5)][0]
+    for cod in sorted(out):
+        rec = out[cod]
+        rec["v61"] = True
+        f = inp["forms"][cod]
+        if not est_bachelor_commerce(f.get("fili"), f.get("titre")):
+            continue
+        suite = {"fili": rec["fili"], "admis": rec["admis"], "v61": True, "condition": "poursuite", "e1_pub": False,
+                 "sal_pub": False, "confiance": "réduite", "echelle": "30", "h": 30}
+        c5 = cellule_bac5_master(cod, inp)
+        u = None
+        if c5:
+            ln = c5.get("ligne") or {}
+            ds = by_line.get((ln.get("pid"), ln.get("type"), ln.get("diplome"), ln.get("libelle"), ln.get("uai"))) or []
+            us = sorted({d["unite"] for d in ds})
+            u = us[0] if len(us) == 1 and us[0] in hz else None
+        hp = pick(hz[u], H_LECTURE) if u else None
+        if hp:
+            h, t = hp
+            sal, _ = sal_ratio(spec[u], t, h, spec[u]["type"], gen=gen)
+            suite.update(src=2, lecture="ecole_bac5", echelle=str(h), h=h, t=t, e1=draws_of(me1, spec[u], t, h, gen=gen),
+                         sal=sal)
+        else:
+            pr = predictive(t5, me1, 30, gen=gen)
+            if not pr:
+                continue
+            suite.update(src=2, lecture="national_bac5", t=pr["t"], e1=pr["e1"], sal=pr["sal"])
+        suite.update(pred_e1=suite["e1"], pred_sal=suite["sal"])
+        if rec.get("src") == 1:
+            rec["suite"] = suite                       # v61 3.3-3.5: the own reading counts, the « suite » is published beside it
+        else:
+            out[cod] = suite                           # v61 3.5: no own reading, the « suite » is the formation's reading
     return out
+
+
+V61_MIN_SALAIRES = 5        # v61 2.1: a type's model law gives a salary only with at least 5 published salaries at the horizon
+V61_FLUX_SUITE = 61         # v61 3: the « suite » readings' own random stream ([seed, 61])
+GRAINE_V61 = 2030           # v61 5.4: the T3 of v61
+DOC61 = "docs/robustesse/preenregistrement-v61.md"
+PORTE_V61_JSON = "docs/robustesse/porte-v61.json"
+EMPREINTE_PORTE_V61: str | None = "7a8a89fc936effe910b2836c8a8d4727b11a8252238a6ae23174db6bd51cefdd"
+# v61's first run (18 December 2026) capped classement B by an unpublished salary's uncertainty, against v61 2.4 (Codex, PR #251):
+# kept published apart, never read as the result
+PORTE_V61_FAUTIF_JSON = "docs/robustesse/porte-v61-code-fautif.json"
+EMPREINTE_PORTE_V61_FAUTIF = "86501fc1aeb4dd09ae0b54983c93b3b8ceb6ea61132bedeeb4366c69d54a2e64"
+# the T3 code then kept a published salary it withdrew without a replacement law (Codex, PR #251); fixed and the run redone
+# once: byte-identical result (no real formation was concerned). That run still read 21 business-school bachelors nationally,
+# their school having both bac + 5 cells, instead of the school's grade master cell (v61 3.2, Codex, PR #251): kept apart too
+PORTE_V61_FAUTIF2_JSON = "docs/robustesse/porte-v61-code-fautif-2.json"
+EMPREINTE_PORTE_V61_FAUTIF2 = "5cf3745e86a5e33cd1524f1dac57302619481d34cd550eeb4a4792bd35be7d7b"
+
+
+def sal_counts(cells_sal: list[dict], conv: int) -> dict:
+    """v61 2.1: {(type, horizon): number of distinct units publishing a salary at a convertible promotion}."""
+    units: dict = {}
+    for c in cells_sal:
+        if c["t"] <= conv:
+            units.setdefault((c["type"], c["h"]), set()).add(c["unite"])
+    return {k: len(v) for k, v in units.items()}
+
+
+def est_bachelor_commerce(fili: str | None, titre: str | None) -> bool:
+    """v61 3.1: a « Ecole de Commerce » formation whose title says « Bac + 3 » or « Bac + 4 »."""
+    from suptracker import robustesse_socle as S
+    return fili == "Ecole de Commerce" and S.bac_n(titre) in (3, 4)
+
+
+def cellule_bac5_master(cod: str, inp: dict) -> dict | None:
+    """v61 3.2: the school's own « Diplôme visé niveau bac + 5 grade master » cell (version 4's school link), never its plain
+    bac + 5 one (Codex, PR #251); None = read on the national grade master law."""
+    from suptracker import robustesse_socle as S
+    pid = inp["links"]["ecole"].get(cod)
+    if not pid:
+        return None
+    ce = S.cell_e1(S._ins(inp, pid, ECOLE_TYPES[("commerce", 5)][0], True))
+    if not ce or "raison" in ce or ce.get("e1") is None:
+        return None
+    return ce
+
+
+def titre_bac5(titre: str | None) -> str:
+    """v61 3.2: the same title at bac + 5, to find the school's own bac + 5 grade master cell (version 4's school match)."""
+    return re.sub(r"(?i)bac\s*\+\s*[34]", "Bac + 5", titre or "")
 
 
 # v16 6, v17 2.9, v22 1: the ladder levels the chain reads when it has no own cell and no covered type, with their confidence
@@ -1304,16 +1407,26 @@ def classify(rec: dict, prof: dict, sd_sal: float, rng, k: int | None = None, w:
         e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)
         # v23 2: the replacements of the 24-month alternative are the 24-month laws
         pred_e1, pred_sal = rec["alt24"].get("pred_e1"), rec["alt24"].get("pred_sal")
+    v61 = rec.get("v61")
     if e1_pred and pred_e1 is not None:
         e1, pub_e1 = pred_e1, False
-        if pred_sal is not None:
+        if pred_sal is not None or v61:
+            # v61 2.1-2.2: a withdrawn salary without a replacement law leaves no salary (E1 alone), never the withdrawn one
+            # (Codex, PR #251)
             sal, pub_sal = pred_sal, False
     if sans_sal:
-        # v17 2.10: the salary is replaced by its predictive law; a type without one already reads the N(1, sd) law (v16 6)
-        sal, pub_sal = (pred_sal if pred_sal is not None else sal), False
+        # v17 2.10: the salary is replaced by its predictive law; a type without one already reads the N(1, sd) law (v16 6);
+        # v61: without one, no salary at all (E1 alone)
+        sal, pub_sal = (pred_sal if (pred_sal is not None or v61) else sal), False
     p = prof["profils"].get(ech)
     if p is None or p.get("salaire") is None:
         return None, False
+    if sal is None and v61:
+        # v61 2.1-2.5: no salary at all (never a drawn one) = classed on the stable employment alone, A and B alike
+        be = p["e1"]
+        cls = classe_draws(np.array([e1[sl]]), [be], [seuils_electre(be, Q_E1)], (1.0,))
+        cap = not pub_e1 and cap_needed(e1, be)
+        return (np.minimum(cls, CLASSE_PLAFOND) if cap else cls), cap
     if sal is None:
         sal = rng.normal(1.0, sd_sal, len(e1))
         pub_sal = False
@@ -1321,8 +1434,13 @@ def classify(rec: dict, prof: dict, sd_sal: float, rng, k: int | None = None, w:
     be, bs = p["e1"], p["salaire"]
     thr = [seuils_electre(be, Q_E1), seuils_electre(bs, Q_SAL)]
     g = np.array([e1[sl], sal[sl]])
-    cls = classe_draws(g, [be, bs], thr, POIDS_B if regle == "B" else (w or POIDS))
-    cap = (not pub_e1 and cap_needed(e1, be)) or (not pub_sal and cap_needed(sal, bs))
+    # v61 2.3: the salary's veto applies only to the formation's own published salary
+    cls = classe_draws(g, [be, bs], thr, POIDS_B if regle == "B" else (w or POIDS),
+                       veto=(True, bool(pub_sal)) if rec.get("v61") else None)
+    # v61 2.4 (Codex, PR #251): without a published salary, classement B reads the stable employment alone, so neither the
+    # salary's veto nor its uncertainty (the cap) touches it
+    sal_cap = not pub_sal and cap_needed(sal, bs) and not (rec.get("v61") and regle == "B")
+    cap = (not pub_e1 and cap_needed(e1, be)) or sal_cap
     return (np.minimum(cls, CLASSE_PLAFOND) if cap else cls), cap
 
 
@@ -1542,14 +1660,18 @@ def fill_salaries(laws: dict, seed: int = GRAINE) -> float:
     for cod in sorted(laws):
         r = laws[cod]
         if r.get("src") and r.get("echelle") != "bts" and r.get("sal") is None:
-            r["sal"], r["sal_pub"] = rng.normal(1.0, sd, len(r["e1"])), False
+            z = rng.normal(1.0, sd, len(r["e1"]))        # drawn for every record: the control and v61 streams stay aligned
+            if not r.get("v61"):
+                r["sal"], r["sal_pub"] = z, False
     # v24 2: the 24-month alternative without a salary reads the same N(1, sd) law, drawn here so T3 reuses common draws (its
     # own stream: the main records' draws above never move)
     rng_alt = np.random.default_rng([seed, 2])
     for cod in sorted(laws):
         a = laws[cod].get("alt24")
         if a and a.get("sal") is None:
-            a["sal"], a["sal_pub"] = rng_alt.normal(1.0, sd, len(a["e1"])), False
+            z = rng_alt.normal(1.0, sd, len(a["e1"]))
+            if not laws[cod].get("v61"):
+                a["sal"], a["sal_pub"] = z, False
     return sd
 
 

@@ -76,7 +76,10 @@ def jpo_agenda_payload(con) -> dict | None:
     """/api/jpo/agenda: the season's open days stored at build (jpo.agenda; « aujourdhui » is the build's day, so the bytes are
     fixed per warehouse). None before the first build."""
     from . import jpo as JPO
-    return JPO.agenda_payload(con)
+    from . import vie as VIE
+    A = JPO.agenda_payload(con)
+    # owner, 2026-12-18: each place's département (official commune list), for the page's « ville ou département » box
+    return JPO.with_departements(A, VIE.communes(con), JPO.departements(con)) if A else None
 
 
 def json_bytes(payload, sort_keys: bool = False) -> bytes:

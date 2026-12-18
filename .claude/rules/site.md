@@ -600,6 +600,26 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   date then distance, never by a figure; five dates first in Mes vœux. An event keeps every campus of the formations it concerns (`lieux`,
   ~1 km): the distance is to the NEAREST; a date's remark (registration) is printed everywhere, the .ics included; the concours sessions
   follow the page's filters (Codex). Red team `redteam_portes.py` (PO1-PO8).
+- **Portes ouvertes près de chez moi, la page refaite (owner, 2026-12-18).** `#/portes-ouvertes` groups the dates by day on EVERY
+  screen (`h3.po-day`, a pale yellow tile read with the paper tokens), one card per establishment, day and kind (kind + hours, the
+  establishment, place or « en ligne », « À savoir : » remark, formations by `poNames`, source in sight); `poGroups`: ranges over
+  `PO_LONG_DAYS` (14) days and passed dates are FOLDED groups after the coming days, never first; filters are chips (`aria-pressed`,
+  `--select`), never a `<select>`, the phone's « Filtrer » prints the active values, one reset (`PO_DEFAULT`); ONE persistent status
+  `#po-count`; an empty result offers what to widen (`poWiden`, no distance for online only); 20 dates a page on a phone. Listeners
+  on the page's own blocks. A day heading counts the WHOLE group (`poDayGroups`), eight cards a day then folded; focus moves to the
+  first new card after « Voir les suivantes »; no tap zone may lie over a formation link (a `::before` did). « En ligne » alone
+  disables the distance (said); the status counts one kind when one is chosen and is drawn WITH the list (typing debounced before
+  `draw`, `PO_TYPE_MS`); « Vérifiez … avant de vous déplacer » above the list, « À vérifier » explained (`PO_VERIF`, title + spoken).
+  Owner, 2026-12-18 (« oui avec les trois »): a date's source in a few words (`poSrc`, the whole `jpoSrc` sentence as its title);
+  on a phone the lead and the whole warning FOLD under « Comment lire cette liste » (folded, never dropped) and 20 dates a page
+  even inside a day (wide: whole days, `poDayGroups(…, !phone)`). The day heading is sticky; a remark over `PO_REM_MAX` shows its
+  start and folds the rest (`poRem`, never dropped); no warning above an empty list; concours with dates first. Reverses the 2026-12-04
+  « wide unchanged » for this page only. Owner, 2026-12-18 (« ajouter les deux »): the place is chosen ON the page (« Ville ou
+  département », `poLieuParse`: a commune of `/api/communes` or a département, never a guess between homonyms), kept in the visit
+  only (`poUI.lieu`), never stored or sent, « Mon profil » unchanged; a place's département comes from `jpo.with_departements`
+  at serve time (same name, nearest, <= `DEP_KM`; none otherwise); « Ajouter à mon agenda » writes the .ics IN THE BROWSER
+  (`poIcs` = oracle `jpo.ics_agenda`), per coming date (never a range of weeks) and for the list up to `PO_ICS_MAX`. Red team
+  `redteam_portes_ui.py` (PU1-PU9).
 - **Transfert vers un autre appareil et kit enseignant (owner, 2026-11-27, PR 17).** « Transférer sur mon autre appareil » (Mes vœux,
   Mon profil): `#/transfert/<…>` (`transferLink` / `transferRead`, after « # », never sent, nothing stored) carries the list's codes and
   the profile WITH the average (owner: the same person, the one exception to « a shared list never carries the average »), never the

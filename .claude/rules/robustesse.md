@@ -66,6 +66,7 @@ paths:
   - "suptracker/tests/test_robustesse_formations*.py"
   - "suptracker/tests/test_robustesse_vue*.py"
   - "suptracker/scripts/porte_v50_calcul.py"
+  - "suptracker/scripts/porte_v61_calcul.py"
   - "suptracker/scripts/redteam_porte_v50.py"
   - "suptracker/tests/test_porte_v50.py"
 ---
@@ -508,6 +509,17 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   BUT/BTS/IFSI cohort shares, EFTS/DCG exam rates said as such (`BOUT_NATIONAL`). Codex, PR #236: a licence's figure is the whole
   university's (all disciplines) and a school's the whole level's; a licence's estimate (v13 model, frozen) pools leavers and master graduates (`licence_master`): `portee` says each on the tile and the card; a licence's tile
   carries the leavers' own horizon (`h_licence`), never the minimum pooled with its masters'. v49 (owner « Je t'autorise a recalculer »): a level-C licence reads v13's model refit on its LEAVERS (`e1_licence` at `h_licence`), written once by `scripts/licence_sortants_calcul.py` (`licence-sortants-v49.json`, `EMPREINTE_LICENCE`; accepted, 288 licences, `sortants`); a target with no figure there is not served. L'essentiel on a phone (MB5): « Emploi stable » REPLACES « Métiers visés », order zone, robustesse, admis, emploi; the tile's note drops « publié » (the card keeps it). Red team `redteam_observee.py` (OB1-OB7).
+- **No drawn salary, commerce bachelors also on the following diploma (owner 2026-12-18, pre-registration v61).** A salary is
+  the formation's own published one (v21 3), else the same type and level's model law with >= 5 published salaries
+  (`V61_MIN_SALAIRES`), else NONE (E1 alone, A and B); never the N(1, sd) draw nor another type's law. The salary's veto applies
+  only to a published salary. A business-school bachelor (bac + 3 / + 4) is also read « sous condition de poursuite d'études »
+  (school's bac + 5 grade master cell, else France's), always said with the diploma read; when it has its own figure BOTH readings
+  are shown, never one alone, never compared as one diploma. One run, `scripts/porte_v61_calcul.py` (`porte-v61.json`,
+  `EMPREINTE_PORTE_V61`, T3 seed 2030). Without a published salary B reads E1 alone: neither the salary's veto NOR its cap touches
+  it (Codex, PR #251; the first run, which capped B, is kept as `porte-v61-code-fautif.json`); a salary T3 withdraws without a
+  replacement law leaves none (E1 alone), never the withdrawn one (Codex, PR #251; the rerun was byte-identical); the « suite »
+  reads the school's « bac + 5 grade master » cell only (`cellule_bac5_master`), never its plain bac + 5 one (Codex, PR #251; that
+  run kept as `porte-v61-code-fautif-2.json`). Red team `redteam_v16.py` VK11.
 - **Today's public data, the gate kept open (owner 2026-12-15: « La robustesse doit pouvoir être calculée à partir des données en
   source ouverte et publique disponibles à ce jour », « je souhaiterais que la porte reste ouverte avec un indicateur de
   confiance »; pre-registration v50).** Nothing waits for a future file: the profiles read every promotion published from 2019
