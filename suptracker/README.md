@@ -1011,6 +1011,13 @@ carte"):**
     (between campaigns), the run stops after three fiches and writes nothing; once they reopen (December), each daily run
     collects for up to 5 h 30 and the next one resumes (`data/rapports/live/fiches.csv`). A PDF the archive already had is
     not stored twice. The page credits the fiche ("lu le … sur la fiche Parcoursup"). Red team R8.
+  - **Read again (2026-12-18).** The owner found 2026 reports (CPES Paris-Saclay, Tours géographie) behind the SAME links the
+    first pass had read in November with their 2025 report: a fiche once read was never read again, so the daily runs found
+    no new PDF. A fiche read before is now read again once its reading is a week old (`REFRESH_DAYS`), after the fiches
+    never read; first those whose fiche already shows the 2027 campaign (read by the grids reader), whose link serves the
+    2026 report. A failed re-reading keeps what the fiche had. A 2026 report is kept « pas encore recoupé » until SIES
+    publishes 2026 (R9). The daily budget reads about 3 000 fiches: the 2027 fiches come first, the whole set in about ten
+    days. Red team R8 (+ 4 mutants).
   - **First full live pass (2026-11-08 to 2026-11-10, 2025 reports on dossier.parcoursup.fr, 4 runs).** All 26 509 fiches
     were read:
     - 16 090 link a report;

@@ -531,6 +531,48 @@ def _r8(c: Ctx):
             out[name] = L.harvest(None, str(c.db), d / "h", d / "state", 600, pause=0)
             out[name + "_files"] = sorted(p.name for p in (d / "h").iterdir())
             out[name + "_idx"] = list(csv.DictReader(open(d / "h" / "pdf_index.csv", encoding="utf-8"))) if (d / "h" / "pdf_index.csv").exists() else []
+        # refreshed (owner's example, CPES Paris-Saclay 2026-12-18): the same link now serves the next session's report.
+        # A fresh reading is not read again; a reading a week old is, and the new PDF is stored; a failed re-reading keeps it.
+        nxt = next((q.read_bytes() for q in sorted(PROBE.glob("*.pdf")) if q.read_bytes() != pdf), None)
+        d = c.tmp / "live"
+        st_path = d / "state" / "fiches.csv"
+        L.codes = lambda db: [code]
+        calls0 = len(seen)
+        L.call = fake(True)
+        out["fresh"] = L.harvest(None, str(c.db), d / "h", d / "state", 600, pause=0, probe_codes=0)   # the site probe aside
+        if any(code in u for u in seen[calls0:]):
+            bad.append(("a fiche read today read again",))
+        if nxt is not None:
+            def aged():
+                rows = list(csv.DictReader(open(st_path, encoding="utf-8")))
+                for r in rows:
+                    r["fetched_at"] = "20200101000000"
+                L.write(st_path, L.STATE_COLS, rows)
+            aged()
+            L.call = lambda http, url, params=None, pause=0, tries=1: (_Resp(200, text="<h1>Service indisponible</h1>") if "afficherFicheFormation" in url else _Resp(404, text=""))
+            L.harvest(None, str(c.db), d / "h", d / "state", 600, pause=0, probe_codes=0)   # past the site probe: the fiche itself fails
+            kept = {r["cod_aff_form"]: r for r in csv.DictReader(open(st_path, encoding="utf-8"))}.get(code, {})
+            if kept.get("status") != "ok" or kept.get("fetched_at") != "20200101000000":
+                bad.append(("a failed re-reading lost the fiche's reading", kept.get("status")))
+            aged()
+            base = fake(True)
+            L.call = lambda http, url, params=None, pause=0, tries=1: (_Resp(200, nxt) if url == want_link else base(http, url, params, pause, tries))
+            out["refresh"] = L.harvest(None, str(c.db), d / "h", d / "state", 600, pause=0)
+            idx2 = list(csv.DictReader(open(d / "h" / "pdf_index.csv", encoding="utf-8")))
+            if len(idx2) != len(out["gone_idx"]) + 1 or idx2[-1]["digest"] != L.digest(nxt) or idx2[-1]["source"] != "live":
+                bad.append(("the next session's report behind the same link not read", len(idx2), len(out["gone_idx"])))
+            # first in line: the fiches already showing the newest campaign
+            et = c.tmp / "etat.csv"
+            et.write_text("cod_aff_form,status,lu_le,session,raison,url,version\n999981,ok,,2026,,,6\n999982,ok,,2027,,,6\n", encoding="utf-8")
+            L.codes = lambda db: ["999981", "999982"]
+            L.write(st_path, L.STATE_COLS, [{"cod_aff_form": k, "status": "ok", "fetched_at": "20200101000000", "links": "", "digests": "", "error": ""}
+                                            for k in ("999981", "999982")])
+            first = []
+            L.call = lambda http, url, params=None, pause=0, tries=1: (first.append(url), _Resp(404, text=""))[1]
+            L.harvest(None, str(c.db), d / "h", d / "state", 600, pause=0, probe_codes=0, etat=et)
+            fic = [u for u in first if "afficherFicheFormation" in u]
+            if not fic or "g_ta_cod=999982" not in fic[0]:
+                bad.append(("newest-campaign fiches not first", fic[:2]))
     finally:
         L.call, L.codes = saved
     if not L.is_closed(_Resp(200, text="<h1>Service indisponible</h1>")) or L.is_closed(_Resp(200, text=fiche + " maintenance")):
@@ -704,6 +746,10 @@ def r8(c: Ctx):
             ("any host followed", ROOT / "scripts" / "rapports_live.py", "L", 'if u.startswith("https://") and "parcoursup.fr/" in u and u not in out:', "if u not in out:"),
             *([] if not n_rep else [("no priority", ROOT / "scripts" / "rapports_live.py", "L", "return sorted(allc - done, key=_num) + sorted(allc & done, key=_num)", "return sorted(allc, key=_num)")]),
             ("same PDF stored twice", ROOT / "scripts" / "rapports_live.py", "L", "            if dg in known:\n                continue\n", ""),
+            ("a read fiche never read again", ROOT / "scripts" / "rapports_live.py", "L", "    for r in todo + refresh:", "    for r in todo:"),
+            ("read again every day", ROOT / "scripts" / "rapports_live.py", "L", "    return (now - t).days >= REFRESH_DAYS", "    return True"),
+            ("a failed re-reading drops the fiche", ROOT / "scripts" / "rapports_live.py", "L", "        if url is None and prev is not None:\n            r.update(prev)\n            continue\n", ""),
+            ("newest campaign not first", ROOT / "scripts" / "rapports_live.py", "L", "    refresh = [r for r in due if r[\"cod_aff_form\"] in fresh] + [r for r in due if r[\"cod_aff_form\"] not in fresh]", "    refresh = due"),
             ("live credited to the archive", ROOT / "suptracker" / "rapports.py", "RP", '"archive": url if live else f"https://web.archive.org/web/{cap}/{url}"', '"archive": f"https://web.archive.org/web/{cap}/{url}"')]:
         m = mutated(path, old, new, f"suptracker._mut8_{key}")
         if m is None:
@@ -717,7 +763,7 @@ def r8(c: Ctx):
         finally:
             M[key] = saved
             sys.modules.pop(f"suptracker._mut8_{key}", None)
-    return ok and not missed, detail + f"; {7 if n_rep else 6} own mutants (priority only where reports exist), missed {missed}"
+    return ok and not missed, detail + f"; {11 if n_rep else 10} own mutants (priority only where reports exist), missed {missed}"
 
 
 def run(db: Path, real: bool = False) -> list[dict]:

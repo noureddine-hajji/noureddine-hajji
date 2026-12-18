@@ -12,6 +12,10 @@ candidates = SIES nb_voe_pp of that code and session).
   * Resumable: data/rapports/live/fiches.csv holds each code's state; each run stops after its time budget.
   * Polite: one request at a time, paced, back-off on 429/5xx, a generic User-Agent (never a person's address).
   * A PDF already harvested (same content digest) is not stored twice.
+  * Refreshed (owner's example, 2026-12-18: CPES Paris-Saclay): a report link keeps its address when Parcoursup puts the next
+    session's report behind it, so a fiche already read is read again once its last reading is REFRESH_DAYS old, after the
+    fiches never read; first those whose fiche already shows the newest campaign (data/fiches/etat.csv), whose link then
+    serves the newest report. A failed re-reading keeps what the fiche had.
 """
 from __future__ import annotations
 
@@ -42,6 +46,8 @@ LINK_RE = re.compile(r"""href=["']([^"']*telechargerRapportPublic\?[^"']+)["']""
 SESSION_RE = re.compile(r"rapport d'analyse des candidatures de la session (\d{4})", re.I)
 STATE_COLS = ["cod_aff_form", "status", "fetched_at", "links", "digests", "error"]
 CLOSED_MARKS = ("indisponible", "maintenance")
+REFRESH_DAYS = 7          # a fiche read is read again after a week (the daily budget covers about a ninth of the fiches)
+REFRESH_STATUSES = ("ok", "sans_rapport", "failed")
 
 
 def report_links(page: str, base: str) -> list[str]:
@@ -104,12 +110,17 @@ def read_state(path: Path, all_codes: list[str]) -> dict:
     return st
 
 
-def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float = 1.5, probe_codes: int = 3) -> dict:
+def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float = 1.5, probe_codes: int = 3,
+            etat: Path | None = None) -> dict:
     t0 = time.time()
     live.mkdir(parents=True, exist_ok=True)
     order = codes(db)
     state = read_state(live / "fiches.csv", order)
     todo = [state[c] for c in order if state[c]["status"] in ("todo", "retry")]
+    now = datetime.now(timezone.utc)
+    fresh = newest_campaign(etat if etat is not None else live.parent.parent / "fiches" / "etat.csv")
+    due = [state[c] for c in order if refresh_due(state[c], now)]
+    refresh = [r for r in due if r["cod_aff_form"] in fresh] + [r for r in due if r["cod_aff_form"] not in fresh]
     idx = list(csv.DictReader(open(out / "pdf_index.csv", encoding="utf-8"))) if (out / "pdf_index.csv").exists() else []
     known = {r["digest"] for r in idx}
     # is the site open? a few fiches first
@@ -119,19 +130,24 @@ def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float 
     for r in probes:
         url, _ = fetch_fiche(http, r["cod_aff_form"], pause)
         closed += url is None
-    if todo and probes and closed == len(probes):
+    if (todo or refresh) and probes and closed == len(probes):
         res = {"status": "closed", "checked_at": _now(), "todo": len(todo), "total": len(state)}
         prev = live / "last_run.json"
         # a closed site changes nothing: no commit (hence no deployment) every day; only the first closed run is written
         if not prev.exists() or json.loads(prev.read_text(encoding="utf-8")).get("status") != "closed":
             prev.write_text(json.dumps(res, indent=1), encoding="utf-8")
         return res
-    n_pdf = 0
-    for r in todo:
+    n_pdf, n_refresh = 0, 0
+    for r in todo + refresh:
         if time.time() - t0 > budget_s:
             break
+        prev = dict(r) if r["status"] in REFRESH_STATUSES else None    # a re-reading that fails keeps what the fiche had
         url, resp = fetch_fiche(http, r["cod_aff_form"], pause)
         r["fetched_at"] = _now()
+        n_refresh += prev is not None
+        if url is None and prev is not None:
+            r.update(prev)
+            continue
         if url is None:
             r["status"] = "retry" if r["status"] == "todo" else "failed"
             r["error"] = f"fiche {resp.status_code if resp is not None else 'none'}"
@@ -160,6 +176,9 @@ def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float 
             idx.append(row)
             known.add(dg)
             n_pdf += 1
+        if errs and prev is not None and prev["status"] == "ok":
+            r.update(prev)
+            continue
         r["digests"], r["error"] = ";".join(digs), "; ".join(errs)
         r["status"] = "ok" if digs and not errs else "retry" if r["status"] == "todo" else "failed"
         seen = sum(1 for x in state.values() if x["status"] not in ("todo",))
@@ -171,9 +190,33 @@ def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float 
     by = {}
     for r in state.values():
         by[r["status"]] = by.get(r["status"], 0) + 1
-    res = {"status": "open", "checked_at": _now(), "new_pdfs": n_pdf, "total": len(state), "by_status": by}
+    res = {"status": "open", "checked_at": _now(), "new_pdfs": n_pdf, "relues": n_refresh, "a_relire": len(refresh),
+           "total": len(state), "by_status": by}
     (live / "last_run.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     return res
+
+
+def refresh_due(r: dict, now: datetime) -> bool:
+    """A fiche read before (any end) whose last reading is REFRESH_DAYS old or undated."""
+    if r["status"] not in REFRESH_STATUSES:
+        return False
+    try:
+        t = datetime.strptime(r["fetched_at"], "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return True
+    return (now - t).days >= REFRESH_DAYS
+
+
+def newest_campaign(etat: Path) -> set:
+    """Codes whose fiche already shows the newest campaign read by the grids reader (their link serves the newest report)."""
+    if not etat.exists():
+        return set()
+    rows = list(csv.DictReader(open(etat, encoding="utf-8")))
+    sess = [r["session"] for r in rows if (r.get("session") or "").isdigit()]
+    if not sess:
+        return set()
+    top = max(sess, key=int)
+    return {r["cod_aff_form"] for r in rows if r.get("session") == top}
 
 
 def _save(out: Path, live: Path, idx: list, state: dict) -> None:
