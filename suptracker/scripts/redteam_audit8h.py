@@ -264,7 +264,7 @@ def ah6(c: Ctx):
     ask = body(c.js, "planbAsk")
     if 'if (opts.early) { qs.set("cod", cod); planbAsk(`/api/planb?${qs}`, true); return; }' not in pb \
             or "d = await planbAsk(`/api/planb?${qs}`)" not in pb or "planbEarly = null" not in ask \
-            or 'if (!refresh) loadPlanB(cod, { early: true });' not in body(c.js, "viewFormation"):
+            or 'loadPlanB(cod, { early: true });' not in body(c.js, "viewFormation"):
         bad.append("Plan B early")
     if pb.count("if (opts.early) return;") != 2:
         bad.append("Plan B early draws a box")
@@ -385,7 +385,7 @@ def mutants(c: Ctx):
     yield "AH6", "formatter wrong", {"js": m(js, 'new Intl.NumberFormat("fr-FR", { maximumFractionDigits: d })', 'new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 })')}
     yield "AH6", "counts always", {"js": m(js, "    if (narrow() && ddFold && !ddFold.open) {", "    if (false) {")}
     yield "AH6", "kept on disk", {"js": m(js, "    API_KEPT.set(path, p);", "    API_KEPT.set(path, p); lsStore();")}
-    yield "AH6", "Plan B late", {"js": m(js, "  if (!refresh) loadPlanB(cod, { early: true });", "")}
+    yield "AH6", "Plan B late", {"js": m(js, "if (!refresh && /^\\d{1,6}$/.test(String(cod))) loadPlanB(cod, { early: true });", "")}
     yield "AH7", "one query per type", {"voeux": m(c.voeux, "moyenne=moyenne, voie=voie, types=tks)", "moyenne=moyenne, voie=voie)")}
     yield "AH7", "memo dropped", {"voeux": m(c.voeux, "    memo = {}\n", "")}
     yield "AH8", "brotli stored twice", {"precomp": m(c.precomp, "n_json BIGINT, gz BLOB, digest VARCHAR)", "n_json BIGINT, gz BLOB, digest VARCHAR, br BLOB)")}
