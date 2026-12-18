@@ -1300,11 +1300,14 @@ V61_FLUX_SUITE = 61         # v61 3: the « suite » readings' own random stream
 GRAINE_V61 = 2030           # v61 5.4: the T3 of v61
 DOC61 = "docs/robustesse/preenregistrement-v61.md"
 PORTE_V61_JSON = "docs/robustesse/porte-v61.json"
-EMPREINTE_PORTE_V61: str | None = "5cf3745e86a5e33cd1524f1dac57302619481d34cd550eeb4a4792bd35be7d7b"
+EMPREINTE_PORTE_V61: str | None = None
 # v61's first run (18 December 2026) capped classement B by an unpublished salary's uncertainty, against v61 2.4 (Codex, PR #251):
 # kept published apart, never read as the result
 PORTE_V61_FAUTIF_JSON = "docs/robustesse/porte-v61-code-fautif.json"
 EMPREINTE_PORTE_V61_FAUTIF = "86501fc1aeb4dd09ae0b54983c93b3b8ceb6ea61132bedeeb4366c69d54a2e64"
+# v61's second run (18 December 2026) kept a published salary that T3 withdrew without a replacement law (Codex, PR #251)
+PORTE_V61_FAUTIF2_JSON = "docs/robustesse/porte-v61-code-fautif-2.json"
+EMPREINTE_PORTE_V61_FAUTIF2 = "5cf3745e86a5e33cd1524f1dac57302619481d34cd550eeb4a4792bd35be7d7b"
 
 
 def sal_counts(cells_sal: list[dict], conv: int) -> dict:
@@ -1389,17 +1392,21 @@ def classify(rec: dict, prof: dict, sd_sal: float, rng, k: int | None = None, w:
         e1, sal, pub_sal = rec["alt24"]["e1"], rec["alt24"]["sal"], rec["alt24"].get("sal_pub", False)
         # v23 2: the replacements of the 24-month alternative are the 24-month laws
         pred_e1, pred_sal = rec["alt24"].get("pred_e1"), rec["alt24"].get("pred_sal")
+    v61 = rec.get("v61")
     if e1_pred and pred_e1 is not None:
         e1, pub_e1 = pred_e1, False
-        if pred_sal is not None:
+        if pred_sal is not None or v61:
+            # v61 2.1-2.2: a withdrawn salary without a replacement law leaves no salary (E1 alone), never the withdrawn one
+            # (Codex, PR #251)
             sal, pub_sal = pred_sal, False
     if sans_sal:
-        # v17 2.10: the salary is replaced by its predictive law; a type without one already reads the N(1, sd) law (v16 6)
-        sal, pub_sal = (pred_sal if pred_sal is not None else sal), False
+        # v17 2.10: the salary is replaced by its predictive law; a type without one already reads the N(1, sd) law (v16 6);
+        # v61: without one, no salary at all (E1 alone)
+        sal, pub_sal = (pred_sal if (pred_sal is not None or v61) else sal), False
     p = prof["profils"].get(ech)
     if p is None or p.get("salaire") is None:
         return None, False
-    if sal is None and rec.get("v61"):
+    if sal is None and v61:
         # v61 2.1-2.5: no salary at all (never a drawn one) = classed on the stable employment alone, A and B alike
         be = p["e1"]
         cls = classe_draws(np.array([e1[sl]]), [be], [seuils_electre(be, Q_E1)], (1.0,))

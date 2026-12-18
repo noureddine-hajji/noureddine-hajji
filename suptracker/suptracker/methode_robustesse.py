@@ -1835,7 +1835,9 @@ des données déjà vues.</p><ul>{ligne("A", t["lecture"])}{ligne("B", t["B"]["l
 Indice de confiance d'ensemble : <strong>{esc(pt["confiance"])}</strong>. Élevée : {nb(rep.get("élevée", 0))} formations ;
 moyenne : {nb(rep.get("moyenne", 0))} ; faible : {nb(rep.get("faible", 0))}.</p>
 <p>Un premier calcul avait un défaut de code : le classement B restait plafonné par l'incertitude d'un salaire non publié. Il
-reste publié à part (SHA-256 <code class="empreinte">{esc(V16.EMPREINTE_PORTE_V61_FAUTIF)}</code>).</p>
+reste publié à part (SHA-256 <code class="empreinte">{esc(V16.EMPREINTE_PORTE_V61_FAUTIF)}</code>). Un deuxième calcul gardait,
+dans le test de stabilité, un salaire publié retiré sans loi pour le remplacer. Il reste aussi publié à part (SHA-256
+<code class="empreinte">{esc(V16.EMPREINTE_PORTE_V61_FAUTIF2)}</code>).</p>
 <p>Le résultat du pré-enregistrement 50 reste publié (SHA-256 <code class="empreinte">{esc(V16.EMPREINTE_PORTE_V50)}</code>).
 Celui-ci a pour empreinte <code class="empreinte">{esc(V16.EMPREINTE_PORTE_V61 or "")}</code>.</p>"""
     return out
