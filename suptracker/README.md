@@ -8401,11 +8401,12 @@ Two defects of the new method (classements A and B), found while preparing the f
   both readings. Salary of the classed formations: published 4, model law 4,401, none 9,847. T3 (seed 2030): A 91.2 % stable and
   1.31 % two classes apart, B 93.8 % and 2.56 %; both fail v46's rule; classement B kept, overall confidence « faible » (v50
   was « moyenne »). The gate stays open.
-- **Result of the corrected run (18 December, digest `5cf3745e…`).** Readings of two classes that do not touch: 2,450 → 9 (B),
-  2,628 → 8 (A). Business-school bachelors in class 1 (B): 181 → 5; 176 read only « sous condition de poursuite d'études », 12 with
-  both readings. Salary of the classed formations: published 4, model law 4,401, none 9,847. T3 (seed 2030): A 91.2 % stable and
-  1.31 % two classes apart, B 95.5 % and 1.62 %; both fail v46's rule (at most 1 %); classement B kept, confidence « moyenne » for
-  12,025 formations and « faible » for 2,227. The gate stays open.
+- **Result (18 December, digest `7a8a89fc…`, after the three fixes below).** Readings of two classes that do not touch: 2,450 → 9
+  (B), 2,628 → 8 (A). Business-school bachelors in class 1 (B): 181 → 5; 176 read only « sous condition de poursuite d'études »
+  (46 on their school's bac + 5 grade master, 142 on the national law), 12 with both readings. Salary of the classed formations:
+  published 4, model law 4,401, none 9,847. T3 (seed 2030): A 91.2 % stable and 1.32 % two classes apart, B 95.5 % and 1.62 %;
+  both fail v46's rule (at most 1 %); classement B kept, confidence « moyenne » for 12,025 formations and « faible » for 2,227. The
+  gate stays open.
 - **Second defect (Codex, PR #251).** T3 kept a published salary it withdrew without a replacement law. Fixed, the run redone
   once: byte-identical result (no real formation was concerned).
 - **Third defect (Codex, PR #251).** The « suite » reading went through the school cell lookup, which accepts both bac + 5 types:
