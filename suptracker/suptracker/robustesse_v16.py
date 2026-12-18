@@ -1300,7 +1300,7 @@ V61_FLUX_SUITE = 61         # v61 3: the « suite » readings' own random stream
 GRAINE_V61 = 2030           # v61 5.4: the T3 of v61
 DOC61 = "docs/robustesse/preenregistrement-v61.md"
 PORTE_V61_JSON = "docs/robustesse/porte-v61.json"
-EMPREINTE_PORTE_V61: str | None = None
+EMPREINTE_PORTE_V61: str | None = "5cf3745e86a5e33cd1524f1dac57302619481d34cd550eeb4a4792bd35be7d7b"
 # v61's first run (18 December 2026) capped classement B by an unpublished salary's uncertainty, against v61 2.4 (Codex, PR #251):
 # kept published apart, never read as the result
 PORTE_V61_FAUTIF_JSON = "docs/robustesse/porte-v61-code-fautif.json"
