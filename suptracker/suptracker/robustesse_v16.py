@@ -1300,7 +1300,11 @@ V61_FLUX_SUITE = 61         # v61 3: the « suite » readings' own random stream
 GRAINE_V61 = 2030           # v61 5.4: the T3 of v61
 DOC61 = "docs/robustesse/preenregistrement-v61.md"
 PORTE_V61_JSON = "docs/robustesse/porte-v61.json"
-EMPREINTE_PORTE_V61: str | None = "86501fc1aeb4dd09ae0b54983c93b3b8ceb6ea61132bedeeb4366c69d54a2e64"
+EMPREINTE_PORTE_V61: str | None = None
+# v61's first run (18 December 2026) capped classement B by an unpublished salary's uncertainty, against v61 2.4 (Codex, PR #251):
+# kept published apart, never read as the result
+PORTE_V61_FAUTIF_JSON = "docs/robustesse/porte-v61-code-fautif.json"
+EMPREINTE_PORTE_V61_FAUTIF = "86501fc1aeb4dd09ae0b54983c93b3b8ceb6ea61132bedeeb4366c69d54a2e64"
 
 
 def sal_counts(cells_sal: list[dict], conv: int) -> dict:
@@ -1411,7 +1415,10 @@ def classify(rec: dict, prof: dict, sd_sal: float, rng, k: int | None = None, w:
     # v61 2.3: the salary's veto applies only to the formation's own published salary
     cls = classe_draws(g, [be, bs], thr, POIDS_B if regle == "B" else (w or POIDS),
                        veto=(True, bool(pub_sal)) if rec.get("v61") else None)
-    cap = (not pub_e1 and cap_needed(e1, be)) or (not pub_sal and cap_needed(sal, bs))
+    # v61 2.4 (Codex, PR #251): without a published salary, classement B reads the stable employment alone, so neither the
+    # salary's veto nor its uncertainty (the cap) touches it
+    sal_cap = not pub_sal and cap_needed(sal, bs) and not (rec.get("v61") and regle == "B")
+    cap = (not pub_e1 and cap_needed(e1, be)) or sal_cap
     return (np.minimum(cls, CLASSE_PLAFOND) if cap else cls), cap
 
 

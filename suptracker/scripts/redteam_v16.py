@@ -1011,6 +1011,13 @@ def vk11(c: Ctx):
         bad.append(f"a published low salary does not veto ({pub_b} vs {unp_b})")
     if unp_b != only:
         bad.append(f"classement B reads an unpublished salary ({unp_b}, E1 alone {only})")
+    # an unpublished salary with wide draws (Codex, PR #251): classement B still reads E1 alone, its uncertainty caps nothing
+    wide = np.random.default_rng(7).normal(1.0, 0.5, 400)
+    high = np.full(400, 80.0)
+    top = V.probable(V.classe_draws(np.array([high]), [pe], [V.seuils_electre(pe, V.Q_E1)], (1.0,)))
+    wb = V.probable(V.classify({**base, "e1": high, "sal": wide, "sal_pub": False}, prof, 0.25, None, regle="B")[0])
+    if wb != top:
+        bad.append(f"an unpublished salary's uncertainty caps classement B ({wb}, E1 alone {top})")
     # no salary at all: E1 alone for A and B, never a draw (rng None must not be touched)
     try:
         nosal = {**base, "sal": None, "sal_pub": False, "src": 3}
@@ -1060,6 +1067,7 @@ MUTANTS = [
     ("v", "v61 bac + 5 schools read as bachelors", "S.bac_n(titre) in (3, 4)", "S.bac_n(titre) in (3, 4, 5)", {"VK11"}),
     ("v", "v61 minimum of salaries moved", "V61_MIN_SALAIRES = 5 ", "V61_MIN_SALAIRES = 2 ", {"VK11"}),
     ("v", "v61 seed moved", "GRAINE_V61 = 2030 ", "GRAINE_V61 = 2029 ", {"VK11"}),
+    ("v", "v61 B capped by an unpublished salary", ' and not (rec.get("v61") and regle == "B")', "", {"VK11"}),
     ("v", "unit keeps its latest composition", '    return {**sp, "x": xmap.get((sp.get("source"), sp["unite"], t))}', "    return sp",
      {"VK7"}),
     ("v", "salary types ignore the convertible promotions", 'return {c["type"] for c in cells_sal if c["t"] <= conv}',

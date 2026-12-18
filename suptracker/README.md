@@ -8310,7 +8310,8 @@ Two defects of the new method (classements A and B), found while preparing the f
 - **One run** (`scripts/porte_v61_calcul.py` → `docs/robustesse/porte-v61.json`, digest `EMPREINTE_PORTE_V61`): the warehouse of
   the day (InserSup of 17 December), v50's profiles rule, a control reading without the rules (to split their effect from the new
   file's), the T3 with seed 2030 (`GRAINE_V61`), the gate and confidence indices of v50 unchanged. The v50 result stays published.
-- **Result (18 December, digest `86501fc1…`).** Readings of two classes that do not touch: 2,450 → 8 (B), 2,628 → 8 (A; the 8
+- **First run, faulty code (18 December, digest `86501fc1…`, kept as `porte-v61-code-fautif.json`).** Classement B was still
+  capped by an unpublished salary's uncertainty, against v61 2.4 (Codex, PR #251). Its figures: Readings of two classes that do not touch: 2,450 → 8 (B), 2,628 → 8 (A; the 8
   are BUTs). Business-school bachelors in class 1 (B): 181 → 5; 176 read only « sous condition de poursuite d'études », 12 with
   both readings. Salary of the classed formations: published 4, model law 4,401, none 9,847. T3 (seed 2030): A 91.2 % stable and
   1.31 % two classes apart, B 93.8 % and 2.56 %; both fail v46's rule; classement B kept, overall confidence « faible » (v50
