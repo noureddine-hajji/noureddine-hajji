@@ -1630,7 +1630,11 @@ JPO_EMPTY = {"aujourdhui": None, "saison": None, "n_formations": 0, "n_avec_date
 def jpo_agenda():
     """Every open day of the season (built at build, jpo.agenda), read once per warehouse; empty before the first build."""
     con = _con().cursor()
-    return CA.once(_JPO_AGENDA, CA._fingerprint(con), lambda: JPO.agenda_payload(con)) or JPO_EMPTY
+    def build():
+        A = JPO.agenda_payload(con)
+        # owner, 2026-12-18: each place's département (official commune list), for the page's « ville ou département » box
+        return JPO.with_departements(A, VIE.communes(con), JPO.departements(con)) if A else None
+    return CA.once(_JPO_AGENDA, CA._fingerprint(con), build) or JPO_EMPTY
 
 
 @app.get("/api/reorientation/voeux")

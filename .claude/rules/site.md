@@ -614,7 +614,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   on a phone the lead and the whole warning FOLD under « Comment lire cette liste » (folded, never dropped) and 20 dates a page
   even inside a day (wide: whole days, `poDayGroups(…, !phone)`). The day heading is sticky; a remark over `PO_REM_MAX` shows its
   start and folds the rest (`poRem`, never dropped); no warning above an empty list; concours with dates first. Reverses the 2026-12-04
-  « wide unchanged » for this page only. Red team `redteam_portes_ui.py` (PU1-PU7).
+  « wide unchanged » for this page only. Owner, 2026-12-18 (« ajouter les deux »): the place is chosen ON the page (« Ville ou
+  département », `poLieuParse`: a commune of `/api/communes` or a département, never a guess between homonyms), kept in the visit
+  only (`poUI.lieu`), never stored or sent, « Mon profil » unchanged; a place's département comes from `jpo.with_departements`
+  at serve time (same name, nearest, <= `DEP_KM`; none otherwise); « Ajouter à mon agenda » writes the .ics IN THE BROWSER
+  (`poIcs` = oracle `jpo.ics_agenda`), per coming date (never a range of weeks) and for the list up to `PO_ICS_MAX`. Red team
+  `redteam_portes_ui.py` (PU1-PU9).
 - **Transfert vers un autre appareil et kit enseignant (owner, 2026-11-27, PR 17).** « Transférer sur mon autre appareil » (Mes vœux,
   Mon profil): `#/transfert/<…>` (`transferLink` / `transferRead`, after « # », never sent, nothing stored) carries the list's codes and
   the profile WITH the average (owner: the same person, the one exception to « a shared list never carries the average »), never the

@@ -291,8 +291,10 @@ PO_ANCHORS = (
     "const src = poSrc(x);",
     '<details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""} formation${rest.length > 1 ? "s" : ""}</summary><div>${rest.map(form).join(" ; ")}</div></details>',
     "const head = `<h3 class=\"po-day\">${esc(poCap(g.w))} <span class=\"po-dn\">· ${nDates(g.total)}",
-    "${phone ? `<details class=\"po-fold no-print\"><summary>Filtrer <span class=\"po-fsum\" id=\"po-fsum\"></span></summary>${home ? poVille : \"\"}` : \"\"}",
-    '<p class="small muted po-note">${home ? "Les sessions en ligne sont montrées quelle que soit la distance.',
+    "${phone ? `<details class=\"po-fold no-print\"><summary>Filtrer <span class=\"po-fsum\" id=\"po-fsum\"></span></summary>` : \"\"}",
+    # owner, 2026-12-18: the place box (town or département) is the first filter, inside « Filtrer » on a phone
+    '<div class="po-filters no-print" id="po-filters">\n      ${poLieu}',
+    'Les sessions en ligne sont montrées quel que soit le lieu.</p>',
 )
 
 
@@ -372,7 +374,7 @@ def mutants(c: Ctx):
                                                       "<details class=\"vx-notes\"><p class=\"muted small\">Parts d\\'admis des campagnes passées, pas des chances d\\'admission. Vérifiez chaque fiche Parcoursup.</p>"))
     yield "AL5", "source folded", dict(js=_mut(js, '<div class="small po-lieu">${lieu}<span class="muted po-src"> · ${src}</span></div>', '<div class="small po-lieu">${lieu}<details class="po-more">${src}</details></div>'))
     yield "AL5", "every formation folded", dict(js=_mut(js, "poOrdered(x, A, poUI), A), cut = phone ? 1 : 2,", "poOrdered(x, A, poUI), A), cut = phone ? 0 : 2,"))
-    yield "AL5", "online sentence lost", dict(js=_mut(js, "Les sessions en ligne sont montrées quelle que soit la distance. Votre ville", "Votre ville"))
+    yield "AL5", "online sentence lost", dict(js=_mut(js, "Les sessions en ligne sont montrées quel que soit le lieu.</p>", "</p>"))
     yield "AL5", "no day heading", dict(js=_mut(js, 'const head = `<h3 class="po-day">${esc(poCap(g.w))} <span class="po-dn">', 'const head = `<span class="po-dn">'))
     yield "AL6", "a summary under 44 px", dict(css=_mut(css, ".vx-infos > summary, .vx-notes > summary { cursor: pointer; min-height: 44px;", ".vx-infos > summary, .vx-notes > summary { cursor: pointer;"))
     yield "AL6", "po-more without a tap zone", dict(css=_mut(css, "#po-list .po-more > summary { display: flex; align-items: center; min-height: 44px;", "#po-list .po-more > summary { display: flex; align-items: center;"))

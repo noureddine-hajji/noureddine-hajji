@@ -1095,6 +1095,7 @@ const ICONS = {
   list: ICO('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
   map: ICO('<path d="M9 4.5l-5 2v13l5-2 6 2 5-2v-13l-5 2z"/><path d="M9 4.5v13M15 6.5v13"/>'),
   internat: ICO('<path d="M4 11l8-6 8 6"/><path d="M6 10v9h12v-9"/>'),
+  calendar: ICO('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
   apprentissage: ICO('<path d="M14.5 6.5a4 4 0 0 0 5 5l-8.5 8.5a2.1 2.1 0 0 1-3-3z"/>'),
   distance: ICO('<rect x="3.5" y="5" width="17" height="11" rx="1.5"/><path d="M8 20h8M12 16v4"/>'),
   sport: ICO('<circle cx="12" cy="14" r="5.5"/><path d="M8.5 3.5l3.5 5 3.5-5"/>'),
@@ -4117,9 +4118,11 @@ function poGroups(xs, today) {
 // an empty result names what to widen, one button each: the typed words, the next distance (never for online sessions only, which
 // no distance filters), both kinds, the whole season
 function poWiden(F, home) {
-  const i = PO_KM.indexOf(F.km), wider = home && F.km && i >= 0 ? PO_KM[i + 1] : null;
+  const dep = !!(home && home.t === "dep");   // home = the place of the page (poCentre): a town, a département or none
+  const i = PO_KM.indexOf(F.km), wider = home && !dep && F.km && i >= 0 ? PO_KM[i + 1] : null;
   return [F.q.trim() ? ["q", "", `Effacer « ${esc(F.q.trim())} »`] : null,
     wider != null && F.type !== "ligne" ? ["km", String(wider), wider ? `Élargir à ${fmt(wider)} km` : "Chercher dans toute la France"] : null,
+    dep && F.type !== "ligne" ? ["lieu", "", "Chercher dans toute la France"] : null,
     F.type !== "tous" ? ["type", "tous", "Sur place et en ligne"] : null,
     F.periode === "avenir" ? ["periode", "saison", "Voir aussi les dates passées"] : null].filter(Boolean);
 }
@@ -4191,11 +4194,103 @@ function poKeep(x, A, home, F, today) {
     // its options included), never when the words ask for an internat (an offer's internat is not known), as on the search page
     if (!x.formations.some((c) => poHit(c, A, F, q)) && !foldText(x.nom || "").includes(q)) return false;
   }
+  if (!x.virtuel && home && home.t === "dep") return poLieux(x).some((l) => l[3] === home.v);   // a département: one of its places
   if (!x.virtuel && home && F.km) {
     const near = poNearest(x, home);
     if (!near || near.km > F.km) return false;
   }
   return true;
+}
+const poLieux = (x) => ((x.lieux && x.lieux.length) ? x.lieux : (x.lat != null ? [[x.lat, x.lon, x.ville]] : []));
+// owner, 2026-12-18 (« ajouter les deux », independent review 8): the place is chosen ON the page, a town (any commune of the
+// official list, /api/communes) or a département (each place's département is served with the agenda, jpo.with_departements).
+// It stays in this visit (poUI.lieu: undefined = the town of « Mon profil », null = the whole of France), never stored, never
+// sent, and never changes « Mon profil ».
+function poCentre(F, home) {
+  if (F.lieu === undefined) return home ? { t: "ville", nom: home.nom, dep: home.dep, lat: home.lat, lon: home.lon, home: true } : null;
+  return F.lieu;
+}
+// « de Lyon », « d'Arras », « du Havre », « des Mureaux » (a town's name, unescaped)
+const poDe = (n) => { const t = String(n || ""); return /^Le /.test(t) ? `du ${t.slice(3)}` : /^Les /.test(t) ? `des ${t.slice(4)}` : /^[AEIOUYHÀÂÉÈÊÎÔÛ]/i.test(t) ? `d'${t}` : `de ${t}`; };
+const poDepLabel = (code, nom) => `${nom} (département ${code})`;
+const poLieuLabel = (L) => (!L ? "" : L.t === "dep" ? poDepLabel(L.v, L.nom) : villeLabel(L));
+// a typed place: a département by its label, its code or its whole name; a commune by its label « Nom (dep) » or a name only ONE
+// commune carries (homonyms ask to choose, as « Mon profil »); "" = the whole of France; undefined = not understood (nothing changes)
+function poLieuParse(txt, communes, deps) {
+  const t = String(txt || "").trim();
+  if (!t) return null;
+  const q = foldTxt(t), D = Object.entries(deps || {});
+  for (const [v, nom] of D) if (t === poDepLabel(v, nom) || t.toUpperCase() === v || foldTxt(nom) === q || q === foldTxt(`${nom} ${v}`)) return { t: "dep", v, nom };
+  if (!communes) return undefined;
+  const exact = communes.find((c) => villeLabel(c) === t);
+  if (exact) return { t: "ville", nom: exact.nom, dep: exact.dep, lat: exact.lat, lon: exact.lon };
+  const same = poHomonymes(t, communes);
+  if (same.length === 1) return { t: "ville", nom: same[0].nom, dep: same[0].dep, lat: same[0].lat, lon: same[0].lon };
+  return undefined;
+}
+// the communes a typed name may mean: « Lyon 7e », « Paris 15e arrondissement » are the commune (review 9), « (dep) » dropped
+const PO_ARR = /\s+\d{1,2}\s*(?:er|e|eme|ème)(?:\s+arrondissement)?$/i;
+const poHomonymes = (t, communes) => { const k = foldTxt(String(t || "").replace(/\s*\(\w{1,3}\)\s*$/, "").trim().replace(PO_ARR, "")); return (communes || []).filter((c) => c.cle === k); };
+// the box's suggestions: départements first (name or code starting with the words), then up to 30 communes
+function poLieuOptions(txt, communes, deps) {
+  const q = foldTxt(String(txt || "").replace(/\s*\(\w{1,3}\)\s*$/, ""));
+  if (q.length < 2 && !/^\d/.test(q)) return [];
+  const d = Object.entries(deps || {}).filter(([v, nom]) => foldTxt(nom).startsWith(q) || v.toLowerCase() === q).map(([v, nom]) => poDepLabel(v, nom));
+  const c = (communes || []).filter((x) => x.cle.startsWith(q)).slice(0, 30).map(villeLabel);
+  return [...d, ...c];
+}
+// the agenda file (.ics), written HERE (nothing is sent): one all-day event per date, as jpo.ics_agenda (its oracle) writes it
+const PO_SRC_WORDS = { onisep: "Onisep", onisep_site: "Onisep, date retrouvée sur le site de l'établissement",
+  fiche: "fiche Parcoursup de la formation", fiche_site: "fiche Parcoursup de la formation et site de l'établissement", site: "site de l'établissement" };
+const PO_ICS_FORMS = 10, PO_ICS_MAX = 200;
+const icsText = (t) => t.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+function icsFold(line) {
+  const out = []; let cur = "";
+  const len = (t) => new TextEncoder().encode(t).length;
+  for (const ch of line) {
+    if (len(cur + ch) > (out.length ? 74 : 75)) { out.push(cur); cur = ch; } else cur += ch;
+  }
+  out.push(cur);
+  return [out[0], ...out.slice(1).map((x) => ` ${x}`)];
+}
+// independent review 9: hours « HhMM à HhMM » on ONE day = a timed event in local (floating) time, as jpo.ics_heures
+function poIcsHeures(x) {
+  const m = /^(\d{1,2})h(\d{2}) à (\d{1,2})h(\d{2})$/.exec(poTxt(x.heures));
+  if (!m || x.fin) return null;
+  const [h1, m1, h2, m2] = m.slice(1).map(Number);
+  if (h1 > 23 || h2 > 23 || m1 > 59 || m2 > 59 || h1 * 60 + m1 >= h2 * 60 + m2) return null;
+  const t = (h, mn) => `${String(h).padStart(2, "0")}${String(mn).padStart(2, "0")}00`;
+  return [t(h1, m1), t(h2, m2)];
+}
+const icsDay = (iso, plus = 0) => new Date(Date.parse(`${iso}T00:00:00Z`) + plus * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
+function poIcs(xs, A, today) {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SupCompass//Portes ouvertes et webinaires//FR", "CALSCALE:GREGORIAN",
+    "X-WR-CALNAME:Portes ouvertes et webinaires"];
+  for (const x of xs) {
+    const kind = x.virtuel ? "Portes ouvertes en ligne" : "Portes ouvertes";
+    const nom = poTxt(x.nom) || "l'établissement";
+    const names = [...new Set((x.formations || []).map((c) => poTxt((A.formations[c] || [c])[0])))];
+    const pour = names.slice(0, PO_ICS_FORMS).join(" ; ") + (names.length > PO_ICS_FORMS ? ` et ${names.length - PO_ICS_FORMS} autres` : "");
+    const ville = x.virtuel ? "" : poTxt(x.ville), heures = poTxt(x.heures), rem = poTxt(x.remarque);
+    const url = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir);
+    const desc = `${kind} : ${nom}${ville ? `, ${ville}` : ""}${heures ? `, de ${heures}` : ""}${rem ? ` (${rem})` : ""}.${pour ? ` Pour : ${pour}.` : ""} Source : ${PO_SRC_WORDS[x.source] || "Onisep"}. ${x.virtuel ? "Vérifiez l'horaire et le lien de connexion sur le site de l'établissement." : "À vérifier sur le site de l'établissement avant de vous déplacer."}${url ? ` ${url}` : ""}`;
+    const uid = `jpo-${String(x.uai || "").replace(/[^A-Za-z0-9]/g, "")}-${x.date}-${x.virtuel ? "l" : "p"}`;
+    const hh = poIcsHeures(x), lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : ""), summary = icsText(`${kind} : ${nom}`);
+    const when = hh ? [`DTSTART:${icsDay(x.date)}T${hh[0]}`, `DTEND:${icsDay(x.date)}T${hh[1]}`]
+      : [`DTSTART;VALUE=DATE:${icsDay(x.date)}`, `DTEND;VALUE=DATE:${icsDay(x.fin || x.date, 1)}`];
+    for (const ln of ["BEGIN:VEVENT", `UID:${uid}@supcompass`, `DTSTAMP:${today.replace(/-/g, "")}T000000Z`, ...when, `SUMMARY:${summary}`,
+      ...(lieu ? [`LOCATION:${icsText(lieu)}`] : []), `DESCRIPTION:${icsText(desc)}`, ...(url ? [`URL:${url}`] : []),
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:Demain : ${summary}`, "TRIGGER:-P1D", "END:VALARM", "END:VEVENT"]) lines.push(...icsFold(ln));
+  }
+  lines.push("END:VCALENDAR");
+  return `${lines.join("\r\n")}\r\n`;
+}
+// a date may go to the agenda when it is still to come and is not a range of more than two weeks
+const poIcsOk = (x, today) => (x.fin || x.date) >= today && poDays(x) <= PO_LONG_DAYS;
+function poSave(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" })), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 // the nearest place of the formations an event concerns (Codex, PR 16: a university's day concerns campuses in other towns)
 function poNearest(x, home) {
@@ -4306,36 +4401,45 @@ async function viewPortesOuvertes() {
   // the pages already opened are kept for the visit's return (back from a formation: the router puts the scroll back on a page
   // as long as before); a change of screen size starts again from one page
   if (poUI.step !== step) { poUI.n = step; poUI.nl = step; poUI.np = step; poUI.step = step; }
+  const C = () => poCentre(poUI, home), deps = A.departements || {};
+  const rows = new Map();   // card key -> its date, for « Ajouter à mon agenda »
   const row = (x, key) => {
-    const near = !x.virtuel && home ? poNearest(x, home) : null, km = near ? Math.round(near.km) : null;
+    const L = C(), dep = L && L.t === "dep";
+    const near = !x.virtuel && L && !dep ? poNearest(x, L) : null, km = near ? Math.round(near.km) : null;
+    const inDep = !x.virtuel && dep ? poLieux(x).find((l) => l[3] === L.v) : null;
+    rows.set(key, x);
     const past = (x.fin || x.date) < today;
     const fs = poNames(poOrdered(x, A, poUI), A), cut = phone ? 1 : 2, shown = fs.slice(0, cut), rest = fs.slice(cut);
     const kind = `<span class="badge po-kind${x.virtuel ? " po-ligne" : ""}">${x.virtuel ? ICONS.distance : ICONS.map}${x.virtuel ? "En ligne" : "Sur place"}</span>`;
-    const kmTag = x.virtuel ? "" : km != null ? `<span class="po-km"><strong>${fmt(km)} km</strong> de chez vous</span>` : "";
+    const kmTag = x.virtuel ? "" : km != null ? `<span class="po-km"><strong>${fmt(km)} km</strong> ${L.home ? "de chez vous" : esc(poDe(L.nom))}</span>` : "";
     const meta = `${kind}${kmTag}${past ? '<span class="badge">Passée</span>' : ""}${x.source === "site" ? `<span class="badge po-verif" title="${PO_VERIF}">À vérifier<span class="sr-only"> : ${PO_VERIF}</span></span>` : ""}${x.heures ? `<span class="po-h">de ${esc(x.heures)}</span>` : '<span class="po-h po-hnone">horaires non indiqués</span>'}`;
-    const ville = near && near.ville ? near.ville : x.ville;
+    const ville = near && near.ville ? near.ville : inDep && inDep[2] ? inDep[2] : x.ville || (poLieux(x).find((l) => l[2]) || [])[2];
     const lieu = x.virtuel ? `À suivre en ligne, d'où que vous soyez${ville ? ` · établissement situé à ${esc(poTxt(ville))}` : ""}`
       : `${ville ? esc(poTxt(ville)) : "Lieu sur le site de l'établissement"}`;
     const pour = `Pour : ${shown.map(form).join(" ; ")}${rest.length ? `<details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""} formation${rest.length > 1 ? "s" : ""}</summary><div>${rest.map(form).join(" ; ")}</div></details>` : ""}`;
     const src = poSrc(x);
+    // the date alone to the agenda (a file written here, nothing sent); never a passed date or a range of weeks
+    const ics = poIcsOk(x, today) ? `<button type="button" class="linkish po-ics" data-po-ics="${esc(key)}">${ICONS.calendar}Ajouter à mon agenda<span class="sr-only"> : ${esc(poTxt(x.nom || ""))}, ${esc(jpoWhen(x))}</span></button>` : "";
     return `<li class="po-row${past ? " po-past" : ""}"><div class="po-meta">${meta}</div><div class="po-body">
       <h4 class="po-nom" tabindex="-1" data-po-i="${esc(key)}">${esc(poTxt(x.nom || ""))}${x.universite ? ' <span class="badge">Portes ouvertes de l\'université</span>' : ""}</h4>
       <div class="small po-lieu">${lieu}<span class="muted po-src"> · ${src}</span></div>${x.remarque ? `<div class="small po-rem">À savoir : ${poRem(x.remarque)}</div>` : ""}
-      <div class="small po-pour">${pour}</div></div></li>`;
+      <div class="small po-pour">${pour}</div>${ics ? `<div class="small po-icsl">${ics}</div>` : ""}</div></li>`;
   };
   const conc = Object.values(A.concours || {}).filter((k) => (k.dates || []).length || jpoUrl(k.site));
   const kmTxt = (k) => (k ? `${fmt(k)} km` : "Toute la France");
   const TYPE_TXT = { tous: "sur place et en ligne", place: "sur place", ligne: "en ligne" };
   const PER_TXT = { avenir: "à venir", saison: `toute la saison${A.saison ? ` ${A.saison.annees}` : ""}` };
-  const isDefault = () => Object.keys(PO_DEFAULT).every((k) => poUI[k] === PO_DEFAULT[k] || (k === "km" && !home));
-  const fsum = () => [home && poUI.type !== "ligne" ? (poUI.km ? `${kmTxt(poUI.km)} autour de ${villeLabel(home)}` : "Toute la France") : null, TYPE_TXT[poUI.type], PER_TXT[poUI.periode], poUI.q.trim() ? `« ${poUI.q.trim()} »` : null].filter(Boolean).join(" · ");
+  const isDefault = () => poUI.lieu === undefined && Object.keys(PO_DEFAULT).every((k) => poUI[k] === PO_DEFAULT[k] || (k === "km" && !C()));
+  const placeTxt = () => { const L = C(); return !L ? "Toute la France" : L.t === "dep" ? `${L.nom} (${L.v})` : poUI.km ? `${kmTxt(poUI.km)} autour ${poDe(villeLabel(L))}` : "Toute la France"; };
+  const fsum = () => [poUI.type !== "ligne" ? placeTxt() : null, TYPE_TXT[poUI.type], PER_TXT[poUI.periode], poUI.q.trim() ? `« ${poUI.q.trim()} »` : null].filter(Boolean).join(" · ");
   const nDates = (n) => `${fmt(n)} date${n > 1 ? "s" : ""}`;
   const poShown = {};   // dates drawn per group (whole days): « Voir les jours suivants » starts after them and focuses the first new one
   // focus: after « Voir les dates suivantes » the first new card, after an empty result's button the count, never the page's top
   const draw = (opt = {}) => {
     if ($view.dataset.rendered !== marker) return;
-    const kept = evs.filter((x) => poKeep(x, A, home, poUI, today))
-      .map((x) => ({ x, km: !x.virtuel && home ? (poNearest(x, home) || {}).km ?? null : null }))
+    const L = C(), pt = L && L.t !== "dep" ? L : null;
+    const kept = evs.filter((x) => poKeep(x, A, L, poUI, today))
+      .map((x) => ({ x, km: !x.virtuel && pt ? (poNearest(x, pt) || {}).km ?? null : null }))
       .sort((a, b) => (a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : (a.km ?? 1e9) - (b.km ?? 1e9) || (a.x.nom < b.x.nom ? -1 : 1)));
     const list = document.getElementById("po-list");
     if (!list) return;
@@ -4366,17 +4470,29 @@ async function viewPortesOuvertes() {
     const see = document.getElementById("po-see");
     if (see) see.textContent = kept.length ? `Voir les ${nDates(kept.length)}` : "Aucune date : voir les solutions";
     const avant = document.querySelector(".po-avant"); if (avant) avant.hidden = !kept.length;
-    const kmNote = document.querySelector("#po-filters .po-note"); if (kmNote) kmNote.hidden = poUI.type === "ligne" && !!home;   // said once
-    // « En ligne » alone: the distance does nothing, so its chips are disabled and say why (independent review 3, M1)
+    // « En ligne » alone: the distance does nothing, so its chips are disabled and say why (independent review 3, M1); no town
+    // chosen (a département or the whole of France): no distance to choose, the chips are not shown
     const kmFs = document.querySelector("#po-filters .po-fs-km"), kmOff = poUI.type === "ligne";
-    if (kmFs) { kmFs.disabled = kmOff; const o = kmFs.querySelector(".po-kmoff"); if (o) o.hidden = !kmOff; }
+    if (kmFs) { kmFs.hidden = !pt; kmFs.disabled = kmOff; const o = kmFs.querySelector(".po-kmoff"); if (o) o.hidden = !kmOff; }
+    // the agenda: every coming date of the list that fits a calendar (not a range of weeks), PO_ICS_MAX at most
+    const icsAll = document.getElementById("po-ics-all"), icsN = kept.filter((k) => poIcsOk(k.x, today)).length;
+    // (more than PO_ICS_MAX: no button, each date keeps its own; a calendar is not filled with a whole region's season)
+    // independent review 10: the over-cap line sits UNDER the list (never a negative first line), the button names the gap
+    const icsGap = kept.length - icsN;
+    if (icsAll) icsAll.innerHTML = !icsN || icsN > PO_ICS_MAX ? ""
+      : `<button type="button" class="btn-sec" data-po-icsall="1">${ICONS.calendar}Ajouter ${icsN > 1 ? `ces ${fmt(icsN)} dates` : "cette date"} à mon agenda (.ics)</button>${icsGap > 0 ? `<span class="muted small po-icsgap"> Sans ${icsGap > 1 ? `les ${fmt(icsGap)} dates passées ou` : "la date passée ou"} sur plusieurs semaines.</span>` : ""}`;
+    const icsFar = document.getElementById("po-ics-far");
+    if (icsFar) icsFar.textContent = icsN > PO_ICS_MAX ? `Pour ajouter la liste à votre agenda, précisez un lieu ou une formation (${fmt(PO_ICS_MAX)} dates au plus).` : "";
+    const nov = document.querySelector(".po-noville"); if (nov) nov.hidden = poUI.lieu !== undefined;
+    const crit = document.getElementById("po-crit"); if (crit) crit.textContent = fsum();   // a wide screen: what the list is read for
+    const back = document.getElementById("po-lieu-home"); if (back) back.hidden = poUI.lieu === undefined;
     for (const b of document.querySelectorAll("#po-filters [data-po-k]")) {
       if (b.dataset.poK === "reset") b.hidden = isDefault();
       else b.setAttribute("aria-pressed", String(String(poUI[b.dataset.poK]) === b.dataset.poV && !(kmOff && b.dataset.poK === "km")));
     }
     let empty = "";
     if (!kept.length) {
-      const acts = poWiden(poUI, home);
+      const acts = poWiden(poUI, L);
       empty = `<div class="po-empty"><p>Vos critères : ${esc(fsum())}. <strong>Pour voir des dates :</strong></p>
         ${acts.length ? `<div class="toolbar">${acts.map(([k, v, t]) => `<button type="button" class="btn-sec" data-po-set="${k}" data-po-v="${esc(v)}">${t}</button>`).join("")}</div>` : ""}</div>`;
     }
@@ -4402,34 +4518,43 @@ async function viewPortesOuvertes() {
   // a note that says why the chips are inactive comes BEFORE them, tied to the fieldset (review 5)
   const pills = (key, label, opts, note = "", first = false) => `<fieldset class="po-fs po-fs-${key}"${first ? ' aria-describedby="po-kmoff"' : ""}><legend>${label}</legend>${first ? note : ""}<div class="obs-pills po-pills">${opts.map(([k, t]) =>
     `<button type="button" data-po-k="${key}" data-po-v="${esc(String(k))}" aria-pressed="${String(poUI[key]) === String(k)}">${esc(t)}</button>`).join("")}</div>${first ? "" : note}</fieldset>`;
-  // on a phone the town line goes inside « Filtrer » (its summary names the town): the first date comes higher (review 4)
-  const poVille = home ? `<p class="po-ville">Autour de <strong>${esc(villeLabel(home))}</strong>, la ville de votre profil. <a href="#/profil">Changer de ville dans Mon profil</a></p>` : "";
+  // owner, 2026-12-18: the place is chosen here (a town or a département), « Mon profil »'s town written in it at first
+  const lieuMsg = () => (home ? `Votre ville de « Mon profil » : ${esc(villeLabel(home))}. Choisir un autre lieu ici ne la change pas.` : 'Vide : toute la France. <a href="#/profil">Enregistrer ma ville dans Mon profil</a>');
+  const poLieu = `<div class="po-lieuf"><label for="po-lieu">Ville ou département</label>
+      <input type="search" id="po-lieu" list="po-lieux" autocomplete="off" placeholder="ex. Lyon (69) ou Rhône" value="${esc(poLieuLabel(C()))}">
+      <datalist id="po-lieux"></datalist><p class="small po-lieuout" id="po-lieu-out" aria-live="polite">${lieuMsg()}</p>
+      ${home ? `<button type="button" class="linkish po-lieuhome" id="po-lieu-home"${poUI.lieu === undefined ? " hidden" : ""}>Revenir à ma ville : ${esc(villeLabel(home))}</button>` : ""}</div>`;
   $view.innerHTML = `<div class="card po-top"><h1>Portes ouvertes et webinaires près de chez moi</h1>
     ${phone ? "" : `<p class="po-lead">${PO_LEAD}</p>`}
-    ${home && !phone ? poVille : home ? ""
-      : `<div class="po-noville"><p>Indiquez votre ville pour voir les dates les plus proches. En attendant, toutes les dates de France sont listées.</p><a class="btnlink" href="#/profil">Indiquer ma ville dans Mon profil</a></div>`}
-    ${phone ? `<details class="po-fold no-print"><summary>Filtrer <span class="po-fsum" id="po-fsum"></span></summary>${home ? poVille : ""}` : ""}
+    ${phone && !home ? '<p class="small po-noville">Toutes les dates de France. <button type="button" class="linkish" id="po-lieu-go">Choisir une ville ou un département</button></p>' : ""}
+    ${phone ? `<details class="po-fold no-print"><summary>Filtrer <span class="po-fsum" id="po-fsum"></span></summary>` : ""}
     <div class="po-filters no-print" id="po-filters">
+      ${poLieu}
       ${pills("type", "Type", [["tous", "Tout"], ["place", "Sur place"], ["ligne", "En ligne"]])}
       ${pills("periode", "Période", [["avenir", "À venir"], ["saison", `Toute la saison ${A.saison ? A.saison.annees : ""}`]])}
       <div class="po-qf"><label for="po-q">Formation</label><input type="search" id="po-q" value="${esc(poUI.q)}" placeholder="BTS, licence, infirmier…" autocomplete="off"></div>
-      ${home ? pills("km", "Distance de chez vous", PO_KM.map((k) => [k, k ? `${k} km` : "Toute la France"]), '<p class="small po-kmoff" id="po-kmoff" hidden>La distance ne compte pas pour les sessions en ligne.</p>', true) : ""}
-      <p class="small muted po-note">${home ? "Les sessions en ligne sont montrées quelle que soit la distance. Votre ville reste dans ce navigateur : la distance, à vol d'oiseau, est calculée ici." : "Indiquée dans Mon profil, votre ville restera dans ce navigateur : la distance, à vol d'oiseau, sera calculée ici."}</p>
+      ${pills("km", "Distance", PO_KM.map((k) => [k, k ? `${k} km` : "Toute la France"]), '<p class="small po-kmoff" id="po-kmoff" hidden>La distance ne compte pas pour les sessions en ligne.</p>', true)}
+      <p class="small muted po-note">Le lieu reste dans ce navigateur, rien n'est envoyé : la distance, à vol d'oiseau, est calculée ici. Les sessions en ligne sont montrées quel que soit le lieu.</p>
       <div class="po-resetf"><button type="button" class="btn-sec" data-po-k="reset" hidden>Réinitialiser les filtres</button>${phone ? '<button type="button" class="btn-sec" id="po-see">Voir les dates</button>' : ""}</div></div>${phone ? "</details>" : ""}</div>
   <section class="card"><h2 id="po-dates-h" class="po-dates-h" tabindex="-1">Les dates</h2>
     <div class="po-head"><p class="po-count" id="po-count" role="status" tabindex="-1"></p><p class="po-jumps" id="po-jumps"></p></div>
+    ${phone ? "" : '<p class="small muted po-crit" id="po-crit"></p>'}
+    <p class="po-icsall no-print" id="po-ics-all"></p>
     <p class="small po-avant">${phone ? "Vérifiez chaque date avant de vous déplacer, surtout « À vérifier »." : PO_AVANT}</p>
     <div id="po-list"></div>
+    <p class="small muted po-icsfar no-print" id="po-ics-far"></p>
     ${phone ? `<details class="po-lirefold"><summary>Comment lire cette liste</summary><p class="small">${PO_LEAD}</p><p class="small">${PO_AVANT}</p>` : ""}<ul class="muted small po-lire">
       <li>${A.n_formations ? `En France, ${String(pctCov).replace(".", ",")} % des formations ont déjà publié une date cette saison (${fmt(A.n_avec_date)} sur ${fmt(A.n_formations)}). Les autres n'en ont pas encore annoncé.` : "Les dates ne sont pas encore disponibles."}</li>
       <li>Chaque ligne regroupe les formations d'un établissement le même jour, sur place ou en ligne. Quand une formation n'a pas de date à elle, on montre les dates de son université.</li>
       <li>Les offres en apprentissage n'ont pas de page sur SupCompass : leur nom n'est pas un lien.</li>
+      <li>« Ajouter à mon agenda » prépare un fichier .ics dans ce navigateur, rien n'est envoyé : sous chaque date à venir, et pour toute la liste quand elle compte ${PO_ICS_MAX} dates au plus. Les visites sur une longue période n'y sont pas ajoutées.</li>
       <li>Sources : Onisep, Idéo-Structures (licence ODbL), la fiche Parcoursup de la formation et le site de l'établissement${A.aujourdhui ? `, lus au plus tard le ${esc(frDate(A.aujourdhui))}` : ""}.</li></ul>${phone ? "</details>" : ""}</section>
   ${conc.length ? `<section class="card" id="po-conc-card"><h2 id="po-conc-h" tabindex="-1">Concours : webinaires et journées d'information</h2><div id="po-conc"></div><p class="muted small">Les mêmes critères de type, de période et de formation s'appliquent ; un concours vaut pour toute la France.</p></section>` : ""}`;
   // the controls: one listener on the page's own blocks (never on #view, which outlives the visit)
   const qbox = document.getElementById("po-q");
   const set = (k, v, opt) => {
-    if (k === "reset") Object.assign(poUI, PO_DEFAULT);
+    if (k === "reset") { Object.assign(poUI, PO_DEFAULT); delete poUI.lieu; lieuShow(); }
+    else if (k === "lieu") { poUI.lieu = v ? poUI.lieu : null; lieuShow(); }
     else poUI[k] = k === "km" ? Number(v) : v;
     if (k === "reset" || k === "q") { poUI.codes = null; poUI.terms = null; poUI.internat = false; poUI.seq++; if (qbox) qbox.value = poUI.q; }
     poUI.n = step; poUI.nl = step; poUI.np = step; draw(opt);
@@ -4444,14 +4569,64 @@ async function viewPortesOuvertes() {
     }
   };
   const results = document.getElementById("po-list") && document.getElementById("po-list").closest("section");
+  // the page's ONE status says the file is ready, after the count
+  const icsOut = (t) => { const o = document.getElementById("po-count"); if (o) o.textContent = `${o.textContent.replace(/ Fichier prêt : .*$/, "")} ${t}`; };
   if (results) results.onclick = (e) => {
     const s = e.target.closest("button[data-po-set]"), m = e.target.closest("button[data-po-more]");
+    const one = e.target.closest("button[data-po-ics]"), all = e.target.closest("button[data-po-icsall]");
+    if (one && rows.has(one.dataset.poIcs)) {
+      const x = rows.get(one.dataset.poIcs);
+      poSave(poIcs([x], A, today), `portes-ouvertes-${x.date}.ics`);
+      icsOut(`Fichier prêt : ouvrez-le pour ajouter le ${jpoWhen(x)} à votre agenda.`);
+    }
+    if (all) {
+      const xs = evs.filter((x) => poKeep(x, A, C(), poUI, today) && poIcsOk(x, today)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      if (xs.length && xs.length <= PO_ICS_MAX) {
+        poSave(poIcs(xs, A, today), "portes-ouvertes.ics");
+        icsOut(`Fichier prêt : ouvrez-le pour ajouter ${xs.length > 1 ? `ces ${fmt(xs.length)} dates` : "cette date"} à votre agenda.`);
+      }
+    }
     if (s) set(s.dataset.poSet, s.dataset.poV, { focus: "#po-count" });
     if (m) {
       const id = m.dataset.poMore, k = { "po-next": "n", "po-long": "nl", "po-past": "np" }[id];
       if (k) { const from = poShown[id] || poUI[k]; poUI[k] = from + step; draw({ focus: `[data-po-i="${id}-${from}"]`, open: id, added: id, from }); }
     }
   };
+  // the place box: the communes are loaded on first use (/api/communes, no parameter), searched here; a place understood is
+  // applied after a pause, an unclear one changes nothing and says so
+  const lbox = document.getElementById("po-lieu"), lout = document.getElementById("po-lieu-out"), llist = document.getElementById("po-lieux");
+  function lieuShow() { if (lbox) { lbox.value = poLieuLabel(C()); lbox.removeAttribute("aria-invalid"); } if (lout) lout.innerHTML = lieuMsg(); }
+  let lt = null;
+  if (lbox) {
+    lbox.addEventListener("focus", () => { communesLoad(); }, { once: true });
+    lbox.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+    lbox.oninput = () => {
+      clearTimeout(lt);
+      lt = setTimeout(async () => {
+        const txt = lbox.value, Cm = await communesLoad();
+        if (!lbox.isConnected || lbox.value !== txt) return;
+        if (llist) llist.innerHTML = poLieuOptions(txt, Cm, deps).map((o) => `<option value="${esc(o)}">`).join("");
+        const L = poLieuParse(txt, Cm, deps);
+        if (L === undefined) {
+          // review 9: a place not understood says what the list still shows; homonyms are buttons (a datalist is hard to see)
+          const hs = poHomonymes(txt, Cm || []).slice(0, 8);
+          lbox.setAttribute("aria-invalid", "true");
+          if (lout) lout.innerHTML = hs.length > 1 ? `Plusieurs communes portent ce nom : <span class="po-homs">${hs.map((c) => `<button type="button" class="btn-sec" data-po-lieu="${esc(villeLabel(c))}">${esc(villeLabel(c))}</button>`).join("")}</span>`
+            : `${Cm ? "Lieu non reconnu : choisissez une commune ou un département dans la liste." : "La liste des communes n'a pas pu être chargée : choisissez un département."} La liste montre encore : ${esc(placeTxt())}.`;
+          return;
+        }
+        lbox.removeAttribute("aria-invalid");
+        poUI.lieu = L; poUI.n = step; poUI.nl = step; poUI.np = step;
+        if (lout) lout.textContent = !L ? "Toute la France." : L.t === "dep" ? `Dates du département : ${L.nom} (${L.v}).` : `Autour ${poDe(villeLabel(L))}${home && L.lat === home.lat && L.lon === home.lon ? ", votre ville" : ""}.`;
+        draw();
+      }, PO_TYPE_MS);
+    };
+  }
+  if (lout) lout.onclick = (e) => { const h = e.target.closest("button[data-po-lieu]"); if (h && lbox) { lbox.value = h.dataset.poLieu; lbox.oninput(); lbox.focus(); } };
+  const homeBtn = document.getElementById("po-lieu-home");
+  if (homeBtn) homeBtn.onclick = () => { delete poUI.lieu; lbox && lbox.removeAttribute("aria-invalid"); lieuShow(); poUI.n = step; poUI.nl = step; poUI.np = step; draw(); if (lbox) lbox.focus(); };
+  const go = document.getElementById("po-lieu-go");
+  if (go) go.onclick = () => { const f = document.querySelector("details.po-fold"); if (f) f.open = true; if (lbox) lbox.focus(); };
   const jumps = document.getElementById("po-jumps");
   if (jumps) jumps.onclick = (e) => { const j = e.target.closest("button[data-po-jump]"); const t = j && document.getElementById(j.dataset.poJump); if (t) t.focus(); };
   // the formation box: the names' text at once, then the search engine's codes for the same words (the search page's

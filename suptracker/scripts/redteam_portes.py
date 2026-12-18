@@ -466,7 +466,7 @@ def po5(c: Ctx):
         bad.append("the .ics link or the privacy sentence")
     view = top(c.js, "viewPortesOuvertes")
     if "${x.remarque ? `<div class=\"small po-rem\">À savoir : ${poRem(x.remarque)}</div>` : \"\"}" not in view \
-            or "if (s.length <= PO_REM_MAX) return esc(s);" not in top(c.js, "poRem") or "poNearest(x, home)" not in view \
+            or "if (s.length <= PO_REM_MAX) return esc(s);" not in top(c.js, "poRem") or "poNearest(x, L)" not in view or "poNearest(x, pt)" not in view \
             or "poConcKeep(k, poUI, today)" not in view or 'id="po-conc"' not in view:
         bad.append("the near-me page: remark, nearest campus or filtered concours (Codex)")
     calls = re.findall(r"api\((\"[^\"]*\"|`[^`]*`)", view)

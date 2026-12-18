@@ -18,6 +18,13 @@ visuellement plus agréable et clairement compréhensible »; an independent red
       after the coming days, every control >= 44 px on a phone, 0 JS error, no horizontal scroll, the town never sent
   PU6 mutation test
   PU7 wiring and docs
+  PU8 the place chosen on the page (owner, 2026-12-18, « ajouter les deux »): a town (any commune) or a département, read
+      here (poLieuParse: label, code, whole name, a name only one commune carries; homonyms ask), « de / d' / du »; a département
+      keeps the dates of its places and every online session; the server's département of a place re-derived on real data
+      from the establishment's UAI (>= 99 % agree), names as printed, never sent, never stored
+  PU9 the agenda file (.ics) written in the browser: poIcs byte for byte = jpo.ics_agenda (oracle) on real and hostile dates,
+      RFC 5545 lines (CRLF, <= 75 octets, escaped text, DTEND after DTSTART), never a passed date or a range of weeks, the
+      whole list only up to PO_ICS_MAX, nothing sent
 """
 from __future__ import annotations
 
@@ -166,7 +173,9 @@ def pu3(c: Ctx):
              [{"q": "", "km": 200, "type": "place", "periode": "saison"}, home],
              [{"q": "", "km": 0, "type": "tous", "periode": "saison"}, home],
              [{"q": "", "km": 20, "type": "ligne", "periode": "avenir"}, home],
-             [{"q": HOSTILE, "km": 50, "type": "tous", "periode": "saison"}, None]]
+             [{"q": HOSTILE, "km": 50, "type": "tous", "periode": "saison"}, None],
+             [{"q": "", "km": 50, "type": "tous", "periode": "saison"}, {"t": "dep", "v": "69", "nom": "Rhône"}],
+             [{"q": "", "km": 50, "type": "ligne", "periode": "saison"}, {"t": "dep", "v": "69", "nom": "Rhône"}]]
     try:
         o = twins(c, "process.stdout.write(JSON.stringify(D.cases.map(([F, h]) => poWiden(F, h))));", {"cases": cases})
     except AssertionError as e:
@@ -177,7 +186,9 @@ def pu3(c: Ctx):
             [["km", "0", "Chercher dans toute la France"], ["type", "tous", "Sur place et en ligne"]],
             [],
             [["type", "tous", "Sur place et en ligne"], ["periode", "saison", "Voir aussi les dates passées"]],
-            [["q", "", "Effacer « &lt;img src=x onerror=alert(1)&gt; »"]]]
+            [["q", "", "Effacer « &lt;img src=x onerror=alert(1)&gt; »"]],
+            [["lieu", "", "Chercher dans toute la France"]],
+            [["type", "tous", "Sur place et en ligne"]]]
     bad = [] if o == want else [("poWiden", o)]
     return not bad, f"{len(cases)} cases; problems {bad}"
 
@@ -227,12 +238,12 @@ def pu4(c: Ctx):
     if '<span class="po-dn">· ${nDates(g.total)}</span></h3>' not in v or "poDayGroups(xs, n, !phone)" not in v or "moreBtn(id, shownN, xs.length, gs.length" not in v \
             or "const from = poShown[id] || poUI[k]; poUI[k] = from + step;" not in v:
         bad.append("whole days a page: a day heading counts its whole day, the next page starts after the days shown")
-    if 'const kmTag = x.virtuel ? "" : km != null ? `<span class="po-km"><strong>${fmt(km)} km</strong> de chez vous</span>` : "";' not in v \
+    if 'const kmTag = x.virtuel ? "" : km != null ? `<span class="po-km"><strong>${fmt(km)} km</strong> ${L.home ? "de chez vous" : esc(poDe(L.nom))}</span>` : "";' not in v \
             or "const meta = `${kind}${kmTag}" not in v:
         bad.append("the distance (second sort key) beside the kind and hours")
-    if '<summary>Filtrer <span class="po-fsum" id="po-fsum"></span></summary>${home ? poVille : ""}' not in v \
+    if '<summary>Filtrer <span class="po-fsum" id="po-fsum"></span></summary>` : ""}\n    <div class="po-filters no-print" id="po-filters">\n      ${poLieu}' not in v \
             or ".po-dates-h { position: absolute;" not in phone_css(css):
-        bad.append("the phone's first screen: town line inside « Filtrer », « Les dates » for screen readers only")
+        bad.append("the phone's first screen: the place box inside « Filtrer », « Les dates » for screen readers only")
     if '${x.source === "site" ? `<span class="badge po-verif" title="${PO_VERIF}">À vérifier<span class="sr-only"> : ${PO_VERIF}</span></span>` : ""}' not in v:
         bad.append("a date read on the establishment's site carries the « À vérifier » badge, explained (title + spoken)")
     # review 3: the list and the status are drawn together after the pause, never a status older than the list
@@ -277,7 +288,7 @@ def pu4(c: Ctx):
         bad.append("a date with no hours leaves an empty slot")
     if "step = phone ? PO_PAGE_PHONE : PO_PAGE" not in v or "const PO_PAGE_PHONE = 20;" not in c.js:
         bad.append("20 dates a page on a phone")
-    if not re.search(r"\.pf-opt:has\(input:checked\), \.po-day, \.po-noville \{\n  --ink: var\(--paper-ink\)", css):
+    if not re.search(r"\.pf-opt:has\(input:checked\), \.po-day \{\n  --ink: var\(--paper-ink\)", css):
         bad.append("the yellow tiles must read with the paper tokens (ink text in both themes)")
     if not re.search(r'\.po-pills button\[aria-pressed="true"\] \{ background: var\(--select\); color: var\(--select-ink\); border: 2px solid var\(--edge\); font-weight: 700;', css):
         bad.append("a chosen chip is the selected state: --select, an ink edge and bold")
@@ -294,6 +305,251 @@ def pu4(c: Ctx):
     return not bad, f"{len(bad)} problems {bad[:5]}"
 
 
+# ------------------------------------------------------------------ PU8
+PLACE_TWINS = ("PO_LONG_DAYS", "poDays", "poLieux", "PO_ARR", "poHomonymes", "poCentre", "poDe", "poDepLabel", "poLieuLabel", "poLieuParse", "poLieuOptions",
+               "poKeep", "poHit", "poNearest", "foldTxt", "foldText", "villeLabel", "haversineKm")
+
+
+def place_twins(c: Ctx, prog: str, data):
+    missing = [n for n in PLACE_TWINS if not top(c.js, n)]
+    if missing:
+        raise AssertionError(f"missing {missing}")
+    return RB.node(RB.STUB + STUB + "\n".join(top(c.js, n) for n in PLACE_TWINS) + "\nconst D = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n" + prog, data)
+
+
+def uai_dep(u: str | None) -> str | None:
+    """The département an establishment's UAI is numbered in (its first three characters): an independent reading."""
+    p = (u or "")[:3]
+    if p == "620":
+        return "2A"
+    if p == "720":
+        return "2B"
+    if p.startswith("97"):
+        return p
+    return p[1:] if p.startswith("0") and p[1:].isdigit() else None
+
+
+@check("PU8 the place on the page: a town or a département, read here, never sent or stored; the server's départements re-derived")
+def pu8(c: Ctx):
+    bad = []
+    communes = [{"nom": "Lyon", "dep": "69", "lat": 45.76, "lon": 4.84, "cle": "lyon"},
+                {"nom": "Saint-Denis", "dep": "93", "lat": 48.94, "lon": 2.36, "cle": "saint denis"},
+                {"nom": "Saint-Denis", "dep": "974", "lat": -20.88, "lon": 55.45, "cle": "saint denis"},
+                {"nom": "Arras", "dep": "62", "lat": 50.29, "lon": 2.78, "cle": "arras"},
+                {"nom": "Le Havre", "dep": "76", "lat": 49.49, "lon": 0.11, "cle": "le havre"}]
+    deps = {"69": "Rhône", "2A": "Corse-du-Sud", "62": "Pas-de-Calais", "974": "La Réunion"}
+    typed = ["Rhône", "rhone", "69", "2a", "Rhône (département 69)", "Lyon (69)", "lyon", "Saint-Denis", "Saint-Denis (974)",
+             "Arras", "zzz", "", "   ", HOSTILE, "Pas de Calais", "Lyon 7e", "lyon 1er arrondissement"]
+    want = [{"t": "dep", "v": "69", "nom": "Rhône"}, {"t": "dep", "v": "69", "nom": "Rhône"}, {"t": "dep", "v": "69", "nom": "Rhône"},
+            {"t": "dep", "v": "2A", "nom": "Corse-du-Sud"}, {"t": "dep", "v": "69", "nom": "Rhône"},
+            {"t": "ville", "nom": "Lyon", "dep": "69", "lat": 45.76, "lon": 4.84}, {"t": "ville", "nom": "Lyon", "dep": "69", "lat": 45.76, "lon": 4.84},
+            "undefined", {"t": "ville", "nom": "Saint-Denis", "dep": "974", "lat": -20.88, "lon": 55.45},
+            {"t": "ville", "nom": "Arras", "dep": "62", "lat": 50.29, "lon": 2.78}, "undefined", None, None, "undefined",
+            {"t": "dep", "v": "62", "nom": "Pas-de-Calais"},
+            {"t": "ville", "nom": "Lyon", "dep": "69", "lat": 45.76, "lon": 4.84}, {"t": "ville", "nom": "Lyon", "dep": "69", "lat": 45.76, "lon": 4.84}]
+    try:
+        o = place_twins(c, """process.stdout.write(JSON.stringify({
+  parse: D.typed.map((t) => { const r = poLieuParse(t, D.communes, D.deps); return r === undefined ? "undefined" : r; }),
+  noList: [poLieuParse("Lyon", null, D.deps) === undefined, (poLieuParse("Rhône", null, D.deps) || {}).v],
+  opts: [poLieuOptions("sa", D.communes, D.deps), poLieuOptions("6", D.communes, D.deps), poLieuOptions("rh", D.communes, D.deps)],
+  de: ["Lyon", "Arras", "Le Havre", "Les Mureaux", "Hyères", "Évry"].map(poDe),
+  centre: [poCentre({}, null), poCentre({}, D.home), poCentre({ lieu: null }, D.home), poCentre({ lieu: D.dep }, D.home)],
+  label: [poLieuLabel(D.dep), poLieuLabel(D.town), poLieuLabel(null)],
+  keep: D.evs.map((x) => [poKeep(x, D.A, D.dep, D.F, "2026-12-18"), poKeep(x, D.A, D.home, D.F, "2026-12-18"), poKeep(x, D.A, null, D.F, "2026-12-18")]),
+}));""", {"typed": typed, "communes": communes, "deps": deps, "home": {"nom": "Lyon", "dep": "69", "lat": 45.76, "lon": 4.84},
+          "dep": {"t": "dep", "v": "69", "nom": "Rhône"}, "town": {"t": "ville", "nom": "Arras", "dep": "62", "lat": 50.29, "lon": 2.78},
+          "A": {"formations": {}}, "F": {"q": "", "km": 20, "type": "tous", "periode": "avenir"},
+          "evs": [{"date": "2027-01-10", "virtuel": False, "formations": [], "lieux": [[45.76, 4.84, "Lyon", "69"]]},
+                  {"date": "2027-01-10", "virtuel": False, "formations": [], "lieux": [[45.9, 4.7, "Villefranche", "01"], [45.77, 4.85, "Lyon", "69"]]},
+                  {"date": "2027-01-10", "virtuel": False, "formations": [], "lieux": [[50.29, 2.78, "Arras", "62"]]},
+                  {"date": "2027-01-10", "virtuel": True, "formations": [], "lieux": [[50.29, 2.78, "Arras", "62"]]},
+                  {"date": "2027-01-10", "virtuel": False, "formations": [], "lieux": [[45.76, 4.84, "Lyon", None]]}]})
+    except AssertionError as e:
+        return False, str(e)
+    if o is None:
+        return True, "node absent: not run"
+    if o["parse"] != want:
+        bad.append(("poLieuParse", [(t, g, w) for t, g, w in zip(typed, o["parse"], want) if g != w]))
+    if o["noList"] != [True, "69"]:
+        bad.append(("without the commune list a département still works, a town waits", o["noList"]))
+    if o["opts"] != [["Saint-Denis (93)", "Saint-Denis (974)"], [], ["Rhône (département 69)"]]:
+        bad.append(("poLieuOptions", o["opts"]))
+    if o["de"] != ["de Lyon", "d'Arras", "du Havre", "des Mureaux", "d'Hyères", "d'Évry"]:
+        bad.append(("poDe", o["de"]))
+    if o["centre"] != [None, {"t": "ville", "nom": "Lyon", "dep": "69", "lat": 45.76, "lon": 4.84, "home": True}, None, {"t": "dep", "v": "69", "nom": "Rhône"}]:
+        bad.append(("poCentre", o["centre"]))
+    if o["label"] != ["Rhône (département 69)", "Arras (62)", ""]:
+        bad.append(("poLieuLabel", o["label"]))
+    if o["keep"] != [[True, True, True], [True, True, True], [False, False, True], [True, True, True], [False, True, True]]:
+        bad.append(("poKeep with a département / a town / France", o["keep"]))
+    # the page: the place box first among the filters, never stored or sent, the profile's town unchanged
+    v = top(c.js, "viewPortesOuvertes")
+    if 'store.set("villeDepart"' in v or "localStorage" in v or "lsStore" in v:
+        bad.append("the page stores the place")
+    if re.search(r"api\([^)]*(lieu|lat|lon|ville|dep)", v):
+        bad.append("a request carries the place")
+    if '.map((o) => `<option value="${esc(o)}">`)' not in v:
+        bad.append("the place suggestions unescaped")
+    if 'id="po-lieu" list="po-lieux" autocomplete="off"' not in v or "lieuMsg()" not in v or "Choisir un autre lieu ici ne la change pas." not in v:
+        bad.append("the place box and what it says about « Mon profil »")
+    # the server: each place's département = the commune of the same name nearest the point (<= DEP_KM), re-derived from the UAI
+    from suptracker import jpo
+    from suptracker import calendrier as CALX
+    if jpo.dep_label("Val-d'oise") != "Val-d'Oise" or jpo.dep_label("Saône-et-loire") != "Saône-et-Loire" or jpo.dep_label("Puy-de-dôme") != "Puy-de-Dôme" \
+            or jpo.dep_label("Territoire de Belfort") != "Territoire de Belfort" or jpo.dep_label("Côtes-d'Armor") != "Côtes-d'Armor":
+        bad.append("dep_label")
+    by = {}
+    for cc in [["Lyon", "69", 45.76, 4.84], ["Saint-Denis", "93", 48.94, 2.36], ["Saint-Denis", "974", -20.88, 55.45], ["Marcq-en-Barœul", "59", 50.67, 3.09]]:
+        by.setdefault(jpo._commune_key(cc[0]), []).append(cc)
+    got = [jpo.departement_of(45.75, 4.83, "Lyon 7e  Arrondissement", by), jpo.departement_of(-20.9, 55.5, "Saint-Denis", by),
+           jpo.departement_of(48.83, 2.28, "Lyon", by), jpo.departement_of(50.67, 3.09, "Marcq-en-Baroeul", by), jpo.departement_of(None, None, "Lyon", by)]
+    if got != ["69", "974", None, "59", None]:
+        bad.append(("departement_of", got))
+    if c.db.exists():
+        import duckdb
+        from suptracker import vie
+        con = duckdb.connect(str(c.db), read_only=True)
+        try:
+            P = jpo.agenda_payload(con)
+            if P:
+                A = jpo.with_departements(P, vie.communes(con), jpo.departements(con))
+                n = agree = 0
+                for x in A["evenements"]:
+                    if x["virtuel"] or len(x["lieux"]) != 1 or x["lieux"][0][2] != x.get("ville"):
+                        continue
+                    d, u = x["lieux"][0][3], uai_dep(x.get("uai"))
+                    if d and u:
+                        n += 1
+                        agree += d == u
+                if not n or agree / n < 0.99:
+                    bad.append(("server départements vs UAI", agree, n))
+                if any(k not in {l[3] for x in A["evenements"] for l in x["lieux"]} for k in A["departements"]) or "99" in A["departements"]:
+                    bad.append("a département listed with no place")
+                if P is A or any(len(l) != 3 for x in (P["evenements"] or [])[:50] for l in x.get("lieux") or []):
+                    bad.append("the stored agenda was modified in place")
+                bad_names = [v for v in A["departements"].values() if jpo.dep_label(v) != v]
+                if bad_names:
+                    bad.append(("names not as printed", bad_names[:3]))
+        finally:
+            con.close()
+    return not bad, f"{len(typed)} typed places; problems {bad[:4]}"
+
+
+# ------------------------------------------------------------------ PU9
+ICS_TWINS = ("PO_LONG_DAYS", "poDays", "PO_SRC_WORDS", "PO_ICS_FORMS", "icsText", "icsFold", "poIcsHeures", "icsDay", "poIcs", "poIcsOk", "poTxt", "jpoUrl")
+
+
+@check("PU9 the agenda file: written here, = jpo.ics_agenda byte for byte, RFC 5545 lines, never a passed date or weeks, capped")
+def pu9(c: Ctx):
+    from suptracker import jpo
+    from suptracker import calendrier as CALX
+    bad = []
+    missing = [n for n in ICS_TWINS if not top(c.js, n)]
+    if missing:
+        return False, f"missing {missing}"
+    hostile = [{"date": "2027-01-10", "fin": None, "virtuel": False, "uai": "0691234A", "nom": "Lycée « A, B ; C »\nnuit\\é",
+                "ville": "Saint-Étienne  ", "heures": "9h00 à 12h00", "remarque": "Inscription : https://x.fr/a;b, merci",
+                "source": "site", "site": "https://e.fr/jpo", "voir": "https://o.fr/x", "formations": ["1", "2", "1b"]},
+               {"date": "2027-02-27", "fin": "2027-03-01", "virtuel": True, "uai": "<0>", "nom": "Université " + "très longue " * 12,
+                "ville": "Lyon", "heures": None, "remarque": None, "source": "onisep", "voir": "javascript:alert(1)",
+                "formations": [str(i) for i in range(14)]},
+               {"date": "2027-03-05", "fin": None, "virtuel": False, "uai": None, "nom": "", "ville": None, "source": "fiche_site",
+                "voir": "https://o.fr/a b", "formations": []}]
+    forms = {"1": ["BTS « Ventes », option ; 2", True], "1b": ["BTS « Ventes », option ; 2", True], "2": [HOSTILE, False], **{str(i): [f"Licence {i} — 🎓", True] for i in range(3, 14)}}
+    sets = [("hostile", hostile, forms, "2026-12-18")]
+    if c.db.exists():
+        import duckdb
+        con = duckdb.connect(str(c.db), read_only=True)
+        try:
+            P = jpo.agenda_payload(con)
+        finally:
+            con.close()
+        if P:
+            xs = [x for x in P["evenements"] if (x.get("fin") or x["date"]) >= P["aujourdhui"]]
+            sets.append(("real", xs[::max(1, len(xs) // 400)], P["formations"], P["aujourdhui"]))
+    for name, xs, F, today in sets:
+        o = RB.node(RB.STUB + STUB + "\n".join(top(c.js, n) for n in ICS_TWINS)
+                    + "\nconst D = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify([poIcs(D.xs, { formations: D.F }, D.today), D.xs.map((x) => poIcsOk(x, D.today))]));",
+                    {"xs": xs, "F": F, "today": today})
+        if o is None:
+            return True, "node absent: not run"
+        js, ok = o
+        py = jpo.ics_agenda(xs, F, today)
+        if js != py:
+            i = next((k for k, (a, b) in enumerate(zip(js, py)) if a != b), min(len(js), len(py)))
+            bad.append((name, "poIcs differs from jpo.ics_agenda", js[max(0, i - 60):i + 40], py[max(0, i - 60):i + 40]))
+        lines = js.split("\r\n")
+        if lines[-1] != "" or any("\n" in l or "\r" in l for l in lines) or any(len(l.encode()) > 75 for l in lines):
+            bad.append((name, "lines: CRLF, at most 75 octets"))
+        if js.count("BEGIN:VEVENT") != len(xs) or not js.startswith("BEGIN:VCALENDAR\r\n") or not js.endswith("END:VCALENDAR\r\n"):
+            bad.append((name, "one event per date, a calendar"))
+        unfolded = js.replace("\r\n ", "")
+        if name == "hostile" and unfolded.count("BTS « Ventes »") != 2:   # once in each of the two dates that name it
+            bad.append((name, "a formation name twice"))
+        for m in re.finditer(r"DTSTART;VALUE=DATE:(\d{8})\r\nDTEND;VALUE=DATE:(\d{8})", unfolded):
+            if m.group(2) <= m.group(1):
+                bad.append((name, "DTEND not after DTSTART", m.group(0)))
+                break
+        for l in unfolded.split("\r\n"):
+            if l.startswith(("SUMMARY:", "DESCRIPTION:")) and re.search(r"(?<!\\)[,;]", l.split(":", 1)[1]):
+                bad.append((name, "unescaped , or ;", l[:80]))
+                break
+        if unfolded.count(jpo.ICS_VERIF_PLACE) != sum(not x.get("virtuel") for x in xs) or unfolded.count(jpo.ICS_VERIF_LIGNE) != sum(bool(x.get("virtuel")) for x in xs) \
+                or "javascript:" in js or "a b" in js.split("fiche_site")[0]:
+            bad.append((name, "every date says « à vérifier » (online: the hour and the link), never an unchecked link"))
+        # review 9: a reminder the day before, the place (or « En ligne »), a timed event when ONE day prints its hours
+        if unfolded.count("TRIGGER:-P1D") != len(xs) or unfolded.count("LOCATION:En ligne") != sum(bool(x.get("virtuel")) for x in xs):
+            bad.append((name, "the reminder or the online place"))
+        # review 10: an in-person date's place names the establishment and its town; the page the date was read on is a URL
+        for x in xs:
+            nom = re.sub(r"\s+", " ", str(x.get("nom") or "")).strip() or "l'établissement"
+            ville = re.sub(r"\s+", " ", str(x.get("ville") or "")).strip()
+            if not x.get("virtuel") and ville and "LOCATION:" + CALX._ics_text(f"{nom}, {ville}") not in unfolded:
+                bad.append((name, "LOCATION without the establishment", nom, ville))
+                break
+        n_url = sum(bool(jpo.https(x.get("site")) if x.get("source") == "site" else jpo.https(x.get("voir"))) for x in xs)
+        if len(re.findall(r"\r\nURL:https://", unfolded)) != n_url:
+            bad.append((name, "one URL per date with a page", n_url))
+        own_timed = 0
+        for x in xs:
+            m = re.match(r"^(\d{1,2})h(\d{2}) à (\d{1,2})h(\d{2})$", re.sub(r"\s+", " ", str(x.get("heures") or "")).strip())
+            if m and not x.get("fin") and int(m.group(1)) * 60 + int(m.group(2)) < int(m.group(3)) * 60 + int(m.group(4)) <= 23 * 60 + 59:
+                own_timed += 1
+        if len(re.findall(r"\r\nDTSTART:\d{8}T\d{6}\r\nDTEND:\d{8}T\d{6}\r\n", unfolded)) != own_timed:
+            bad.append((name, "timed events: one per single day with readable hours", own_timed))
+        from datetime import date
+        want_ok = [(x.get("fin") or x["date"]) >= today and ((date.fromisoformat(x["fin"]) - date.fromisoformat(x["date"])).days if x.get("fin") else 0) <= 14 for x in xs]
+        if ok != want_ok:
+            bad.append((name, "poIcsOk", ok[:5], want_ok[:5]))
+    if [jpo.ics_heures(x) for x in ({"heures": "9h00 à 12h30"}, {"heures": "17h00 à 9h00"}, {"heures": "9h00 à 12h00", "fin": "2027-01-02"},
+                                    {"heures": "25h00 à 26h00"}, {"heures": "le matin"}, {"heures": None})] != [("090000", "123000"), None, None, None, None, None]:
+        bad.append("jpo.ics_heures")
+    extra = [{"date": "2026-12-17", "fin": None}, {"date": "2026-12-01", "fin": "2026-12-17"}, {"date": "2026-12-10", "fin": "2026-12-18"},
+             {"date": "2026-12-18", "fin": "2027-01-01"}, {"date": "2026-12-18", "fin": "2027-01-02"}]
+    eo = RB.node(RB.STUB + STUB + "\n".join(top(c.js, n) for n in ICS_TWINS)
+                 + "\nconst D = JSON.parse(require('fs').readFileSync(0, 'utf8'));\nprocess.stdout.write(JSON.stringify(D.xs.map((x) => poIcsOk(x, '2026-12-18'))));", {"xs": extra})
+    if eo is not None and eo != [False, False, True, True, False]:
+        bad.append(("poIcsOk: passed dates and ranges of weeks", eo))
+    if "et 4 autres" not in jpo.ics_agenda(hostile[1:2], forms, "2026-12-18").replace("\r\n ", ""):
+        bad.append("the formations named are not capped (ICS_FORMS)")
+    # the page: one button per coming date, the whole list only up to PO_ICS_MAX, the file written here (nothing sent)
+    v = top(c.js, "viewPortesOuvertes")
+    if "const ics = poIcsOk(x, today) ?" not in v or 'data-po-ics="${esc(key)}"' not in v or "<span class=\"sr-only\"> : ${esc(poTxt(x.nom || \"\"))}, ${esc(jpoWhen(x))}</span>" not in v:
+        bad.append("a coming date's own button, named for a screen reader")
+    if 'if (icsAll) icsAll.innerHTML = !icsN || icsN > PO_ICS_MAX ? ""' not in v or 'icsN > PO_ICS_MAX ? `Pour ajouter la liste' not in v \
+            or v.find('id="po-list"') > v.find('id="po-ics-far"') or "const PO_ICS_FORMS = 10, PO_ICS_MAX = 200;" not in c.js:
+        bad.append("the whole list in one file only up to PO_ICS_MAX")
+    hs = v[v.find("if (results) results.onclick"):v.find("// the place box")]
+    if "poSave(poIcs([x], A, today)" not in hs or "poSave(poIcs(xs, A, today)" not in hs or re.search(r"\bapi(Fetch)?\(", hs):
+        bad.append("the file is written in the browser, never asked to the server")
+    if PO_SAVE_WANT not in top(c.js, "poSave"):
+        bad.append("poSave: a text/calendar blob, its URL revoked")
+    return not bad, f"{sum(len(x[1]) for x in sets)} dates; problems {bad[:3]}"
+
+
+PO_SAVE_WANT = 'new Blob([text], { type: "text/calendar;charset=utf-8" })'
+
+
 # ------------------------------------------------------------------ PU5
 BROWSER = r"""
 const { chromium } = require('playwright');
@@ -303,7 +559,7 @@ const { chromium } = require('playwright');
   const cases = [['wide', { width: 1280, height: 900 }, 'light'], ['dark', { width: 1280, height: 900 }, 'dark'],
                  ['phone', { width: 390, height: 844 }, 'light'], ['p320', { width: 320, height: 700 }, 'dark']];
   for (const [n, vp, scheme] of cases) {
-    const ctx = await b.newContext({ viewport: vp, colorScheme: scheme }); const p = await ctx.newPage();
+    const ctx = await b.newContext({ viewport: vp, colorScheme: scheme, acceptDownloads: true }); const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push(n + ': ' + e.message));
     const reqs = []; p.on('request', (r) => reqs.push(r.url()));
     await p.goto(base + '/');
@@ -350,9 +606,23 @@ const { chromium } = require('playwright');
     const eff = await p.$('#po-list .po-empty button[data-po-set="q"]');
     if (eff) { await eff.click(); await p.waitForTimeout(300); }
     o.back = await count(); o.q = await p.evaluate(() => document.getElementById('po-q').value);
+    // owner, 2026-12-18: the place on the page (a département, then another town), the agenda file of the list and of one date
+    await p.fill('#po-lieu', 'Rhône'); await p.waitForTimeout(1200);
+    o.dep = [await count(), await p.evaluate(() => document.getElementById('po-lieu-out').textContent), await p.evaluate(() => !!document.querySelector('#po-filters .po-fs-km[hidden]'))];
+    await p.fill('#po-lieu', 'Arras (62)'); await p.waitForTimeout(1500);
+    await p.fill('#po-q', 'infirmier'); await p.waitForTimeout(1500);
+    o.arras = [await count(), await p.evaluate(() => [...document.querySelectorAll('#po-list .po-km')].slice(0, 3).map((k) => k.textContent))];
+    o.icsBtn = await p.evaluate(() => { const x = document.querySelector('button[data-po-icsall]'); return x ? x.textContent : null; });
+    if (o.icsBtn) {
+      const [d] = await Promise.all([p.waitForEvent('download'), p.click('button[data-po-icsall]')]);
+      o.icsAll = require('fs').readFileSync(await d.path(), 'utf8');
+      const [d1] = await Promise.all([p.waitForEvent('download'), p.locator('#po-list button[data-po-ics]').first().click()]);
+      o.icsOne = require('fs').readFileSync(await d1.path(), 'utf8'); o.icsName = d1.suggestedFilename();
+      o.icsSaid = await count();
+    }
     o.scroll = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     o.h1 = await p.evaluate(() => document.querySelectorAll('h1').length);
-    o.leak = reqs.filter((u) => /Lyon|45\.76|4\.83/.test(u));
+    o.leak = reqs.filter((u) => /Lyon|45\.76|4\.83|Arras|Rh%C3%B4ne|Rhône|infirmier.*(lat|lon)|\.ics/.test(u) && !/search\/codes\?q=infirmier$/.test(u));
     out[n] = o; await ctx.close();
   }
   process.stdout.write(JSON.stringify({ ...out, errs })); await b.close();
@@ -415,6 +685,14 @@ def pu5(c: Ctx):
             bad.append((n, "an empty result has no way back", x["empty"], x["back"]))
         if n in ("phone", "p320") and x["small"]:
             bad.append((n, "controls under 44 px", x["small"][:4]))
+        if not x["dep"][0] or "Rhône (69)" not in x["dep"][1] or not x["dep"][2]:
+            bad.append((n, "a département typed: the list, what the box says, no distance chips", x["dep"]))
+        if not x["arras"][1] or any("d'Arras" not in k for k in x["arras"][1]):
+            bad.append((n, "another town typed: the distances from it, « d'Arras »", x["arras"]))
+        nb = re.search(r"Ajouter ces (\d+) dates", x.get("icsBtn") or "")
+        if not nb or (x.get("icsAll") or "").count("BEGIN:VEVENT") != int(nb.group(1)) or (x.get("icsOne") or "").count("BEGIN:VEVENT") != 1 \
+                or not (x.get("icsName") or "").startswith("portes-ouvertes-") or "Fichier prêt" not in (x.get("icsSaid") or ""):
+            bad.append((n, "the agenda files (the list's, one date's) and the status that says so", x.get("icsBtn"), x.get("icsName"), x.get("icsSaid")))
         if x["scroll"] or x["leak"] or x["h1"] != 1:
             bad.append((n, "horizontal scroll, the town sent, or not one h1", x["scroll"], x["leak"][:1], x["h1"]))
     if o["errs"]:
@@ -463,7 +741,7 @@ MUTANTS = [
     ("js", "PU1", "a phone page cut at whole days", "if (!whole && i + 1 >= n) break;", "if (false) break;"),
     ("js", "PU1", "the short source's link not said as a new tab", '"détails"} ↗<span class="sr-only"> (nouvel onglet)</span></a>', '"détails"} ↗</a>'),
     ("js", "PU1", "the short source without its whole sentence", '<span title="Source : ${esc(full)}">', '<span>'),
-    ("js", "PU1", "the short source's link unchecked", "const url = x.source === \"site\" ? jpoUrl(x.site) : jpoUrl(x.voir);", "const url = x.source === \"site\" ? x.site : x.voir;"),
+    ("js", "PU1", "the short source's link unchecked", "const url = x.source === \"site\" ? jpoUrl(x.site) : jpoUrl(x.voir);\n  return `<span title", "const url = x.source === \"site\" ? x.site : x.voir;\n  return `<span title"),
     ("js", "PU4", "a group open by default", '<details class="po-group" id="${id}"${open(id)}>', '<details class="po-group" id="${id}" open>'),
     ("js", "PU4", "the status redrawn in the list", '<p class="po-count" id="po-count" role="status" tabindex="-1"></p>', '<p class="po-count" id="po-count" tabindex="-1"></p>'),
     ("js", "PU4", "the chips' state not redrawn", 'else b.setAttribute("aria-pressed", String(String(poUI[b.dataset.poK]) === b.dataset.poV && !(kmOff && b.dataset.poK === "km")));', "else;"),
@@ -472,15 +750,45 @@ MUTANTS = [
     ("js", "PU4", "40 dates on a phone", "const PO_PAGE_PHONE = 20;", "const PO_PAGE_PHONE = 40;"),
     ("js", "PU4", "a select back", '${pills("type", "Type", [["tous", "Tout"], ["place", "Sur place"], ["ligne", "En ligne"]])}',
      '<select id="po-type"><option value="tous">Tout</option></select>'),
-    ("css", "PU4", "the yellow tiles without the paper tokens", ".pf-opt:has(input:checked), .po-day, .po-noville {", ".pf-opt:has(input:checked) {"),
+    ("css", "PU4", "the yellow tiles without the paper tokens", ".pf-opt:has(input:checked), .po-day {", ".pf-opt:has(input:checked) {"),
+    # PU8 the place
+    ("js", "PU8", "a département keeps every place", "return poLieux(x).some((l) => l[3] === home.v);", "return true;"),
+    ("js", "PU8", "online sessions filtered by département", 'if (!x.virtuel && home && home.t === "dep") return', 'if (home && home.t === "dep") return'),
+    ("js", "PU8", "a homonym taken at random", "if (same.length === 1) return", "if (same.length >= 1) return"),
+    ("js", "PU8", "a département's code not read", "|| t.toUpperCase() === v ||", "||"),
+    ("js", "PU8", "« de Arras »", "/^[AEIOUYHÀÂÉÈÊÎÔÛ]/i.test(t) ? `d'${t}` : `de ${t}`", "`de ${t}`"),
+    ("js", "PU8", "the profile's town ignored", "if (F.lieu === undefined) return home ?", "if (F.lieu === undefined) return false ?"),
+    ("js", "PU4", "« de chez vous » from any town", '${L.home ? "de chez vous" : esc(poDe(L.nom))}', '${"de chez vous"}'),
+    ("js", "PU8", "a place stored", "poUI.lieu = L; poUI.n = step;", 'poUI.lieu = L; store.set("villeDepart", L); poUI.n = step;'),
+    ("js", "PU8", "the suggestions unescaped", '.map((o) => `<option value="${esc(o)}">`)', '.map((o) => `<option value="${o}">`)'),
+    ("js", "PU3", "no way back to the whole of France from a département", 'dep && F.type !== "ligne" ? ["lieu", "", "Chercher dans toute la France"] : null,', ""),
+    # PU9 the agenda
+    ("js", "PU9", "a comma unescaped", '.replace(/,/g, "\\\\,")', ""),
+    ("js", "PU9", "a line too long", "if (len(cur + ch) > (out.length ? 74 : 75))", "if (len(cur + ch) > 200)"),
+    ("js", "PU9", "the last day dropped", "`DTEND;VALUE=DATE:${icsDay(x.fin || x.date, 1)}`", "`DTEND;VALUE=DATE:${icsDay(x.fin || x.date)}`"),
+    ("js", "PU9", "« à vérifier » dropped", ': "À vérifier sur le site de l\'établissement avant de vous déplacer."}${url', ': ""}${url'),
+    ("js", "PU9", "the source dropped", " Source : ${PO_SRC_WORDS[x.source] || \"Onisep\"}.", ""),
+    ("js", "PU9", "a link unchecked", 'const url = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir);\n    const desc', 'const url = x.source === "site" ? x.site : x.voir;\n    const desc'),
+    ("js", "PU9", "a passed date to the agenda", "const poIcsOk = (x, today) => (x.fin || x.date) >= today &&", "const poIcsOk = (x, today) => true &&"),
+    ("js", "PU9", "a range of months to the agenda", "&& poDays(x) <= PO_LONG_DAYS;", ";"),
+    ("js", "PU9", "a whole region in one file", 'icsAll.innerHTML = !icsN || icsN > PO_ICS_MAX ? ""', 'icsAll.innerHTML = !icsN ? ""'),
+    ("js", "PU9", "LOCATION is the town alone", 'lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : "")', 'lieu = x.virtuel ? "En ligne" : ville'),
+    ("js", "PU9", "the file drops the URL", '...(url ? [`URL:${url}`] : []),', ''),
+    ("js", "PU9", "the file asked to the server", 'poSave(poIcs([x], A, today), `portes-ouvertes-${x.date}.ics`);', 'api(`/api/jpo/ics?d=${x.date}`);'),
+    ("js", "PU9", "the formations unlimited", "names.slice(0, PO_ICS_FORMS).join", "names.join"),
+    ("js", "PU9", "no reminder", '"TRIGGER:-P1D"', '"TRIGGER:PT0M"'),
+    ("js", "PU9", "a range read as one timed day", "if (!m || x.fin) return null;", "if (!m) return null;"),
+    ("js", "PU9", "an online date without « En ligne »", 'lieu = x.virtuel ? "En ligne" : (ville', 'lieu = x.virtuel ? "" : (ville'),
+    ("js", "PU9", "names twice", "const names = [...new Set((x.formations || [])", "const names = [...new Array(...(x.formations || [])"),
+    ("js", "PU8", "« Lyon 7e » not understood", "const PO_ARR = /", "const PO_ARR0 = /"),
     ("css", "PU4", "a chip under 44 px", ".po-pills button { min-height: 44px; }", ".po-pills button { min-height: 30px; }"),
 ]
 
 
-@check("PU6 mutation test: every seeded bug is caught by PU1-PU4")
+@check("PU6 mutation test: every seeded bug is caught by PU1-PU4, PU8, PU9")
 def pu6(c: Ctx):
     by = {fn.check_name.split()[0]: fn for fn in CHECKS}
-    base = [k for k in ("PU1", "PU2", "PU3", "PU4") if not by[k](c)[0]]
+    base = [k for k in ("PU1", "PU2", "PU3", "PU4", "PU8", "PU9") if not by[k](c)[0]]
     if base:
         return False, f"the unmutated code fails {base}"
     if not shutil.which("node"):

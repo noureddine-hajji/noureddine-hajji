@@ -6568,7 +6568,8 @@ independent red team (a separate reviewer, screenshots and code) scored the page
 - PU1-PU3 are Node twins with an oracle;
 - PU4 checks the page statically;
 - PU5 checks the browser (wide, dark, phone, 320 px), nightly and in `browser_nightly.SUITE`;
-- PU6 is the mutation test (48/48 caught);
+- PU6 is the mutation test (76/76 caught);
+- PU8 checks the place chosen on the page, PU9 the agenda file;
 - `tests/test_portes_ui.py` runs them.
 
 Six independent reviews, each by a reviewer who had not seen the earlier scores: 53/100 before the change, then 72, 77.5, 78,
@@ -6586,6 +6587,33 @@ Six independent reviews, each by a reviewer who had not seen the earlier scores:
 - Review 8 scored 78/100. Eight independent reviews in all (53 before; 72, 77.5, 78, 76, 75, 79, 78 after): the 90 asked for
   is NOT reached. Review 8's remaining majors are new features (a town field on the page or a département filter, « Ajouter
   à mon agenda » per date) and the density of the official labels, left to the owner.
+- The owner then asked for both features (2026-12-18, « ajouter les deux »):
+  - **a place on the page.** The first filter is « Ville ou département », written with the town of « Mon profil » at first.
+    It takes any commune of the official list (`/api/communes`, searched in the browser) or a département (its label, its
+    code or its whole name: `poLieuParse`; homonyms ask to choose). A town keeps the distance chips (« 12 km d'Arras »,
+    `poDe`); a département keeps the dates of its places and every online session (`poKeep`); an empty box is the whole of
+    France. The place lives in the visit only (`poUI.lieu`): never stored, never sent, « Mon profil » unchanged (said
+    under the box). Each place's département is read at serve time (`jpo.with_departements`, the commune of the same name
+    nearest the point within `DEP_KM` 20 km, « Lyon 7e Arrondissement » = Lyon; no match = none, never a guess); the
+    agenda adds `departements` (labels of the latest campaign, `dep_label`: « Val-d'Oise »). Measured: 7,311 of 7,363
+    places get one; it agrees with the establishment's UAI for 99.6 % of single-place dates (the rest are establishments
+    attached to another département).
+  - **« Ajouter à mon agenda ».** Under every coming date (not a range of weeks: `poIcsOk`) and, for the whole list, when it
+    holds `PO_ICS_MAX` (200) dates at most. The .ics file is written in the browser (`poIcs`, `poSave`), nothing is sent;
+    `jpo.ics_agenda` is its oracle (one event per date, timed when the hours read « 14h00 à 17h00 », else all day; place in
+    LOCATION, « En ligne » for a webinar; a reminder the day before; its source and « à vérifier », the webinar's own wording;
+    `ICS_FORMS` formations named, each once). Over 200 dates, a line says why the list's button is absent.
+    The page's one status says « Fichier prêt ».
+  - Independent review 9 (81/100) found a stale list under a place not understood, homonyms reachable through the
+    suggestions only, « Lyon 7e » refused and a thin file. Fixed: an unclear place is marked (`aria-invalid`) and says what
+    the list still shows; homonyms are buttons (`poHomonymes`); « Lyon 7e » is Lyon; « Revenir à ma ville »; the wide
+    screen prints the active criteria.
+  - Independent review 10 (87/100): the « trop de dates » line moved UNDER the list (never the first line), the list's
+    button says which dates it leaves out (passed, ranges of weeks), and the file's LOCATION names the establishment and
+    its town, with the page the date was read on as URL.
+  - Red team PU8 (the place; the server's départements re-derived from the UAI) and PU9 (the file, byte for byte against
+    the oracle on 431 real and hostile dates, RFC 5545 lines); PU5 types a département, another town and downloads both
+    files in a browser; PU6 now catches 76 seeded bugs out of 76.
 
 ## Transférer ma liste sur un autre appareil et kit pour la classe (owner, 2026-11-27, PR 17)
 

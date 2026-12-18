@@ -943,7 +943,7 @@ a:hover { text-decoration-thickness: 4px; }
 .linkish { text-decoration-thickness: 2px; text-underline-offset: 3px; }
 /* the coloured tiles (L'essentiel, the home's hero and doors, coloured badges) keep the light theme's reading tokens in both
    themes: their fill stays vivid, their text ink (the paper tokens of :root) */
-.summary .sum-tile, .hero, .doors .door, .badge.statut, .badge.sel, .trajet .tj-next .tj-dot, .pf-opt:has(input:checked), .po-day, .po-noville {
+.summary .sum-tile, .hero, .doors .door, .badge.statut, .badge.sel, .trajet .tj-next .tj-dot, .pf-opt:has(input:checked), .po-day {
   --ink: var(--paper-ink); --muted: var(--paper-muted); --surface: var(--paper-surface); --bg: var(--paper-surface); --line: var(--paper-line);
   --line-input: var(--paper-ink); --accent: var(--paper-accent); --accent-soft: var(--paper-soft);
   --zone-securite: var(--paper-securite); --zone-cible: var(--paper-cible); --zone-ambitieux: var(--paper-ambitieux); --zone-autre: var(--paper-autre);
@@ -1389,10 +1389,25 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
    every screen groups the dates by day under a pale yellow heading tile, one card per establishment, day and kind (wide: kind and
    hours in a left column); the long ranges and the passed dates are folded groups after the coming days. */
 .po-lead { margin: 4px 0 10px; }
-.po-ville { margin: 0 0 4px; }
-.po-noville { border: var(--bw) solid var(--edge); border-radius: var(--r-md); background: var(--tile-yellow); padding: 12px 14px; margin: 8px 0; }
-.po-noville p { margin: 0 0 10px; }
-.po-noville .btnlink { border: 2px solid var(--edge); background: var(--surface); font-weight: 700; text-decoration: none; }
+/* owner, 2026-12-18: the place (a town or a département) is chosen on the page; a phone without a town says « toute la France »
+   in one line that opens the box */
+.po-noville { margin: 4px 0 8px; }
+.po-noville .linkish { font-weight: 700; }
+.po-lieuf { grid-column: 1 / -1; }
+.po-lieuf label { display: block; font-weight: 700; font-size: var(--fs-sm); margin-bottom: 6px; }
+.po-lieuf input { width: 100%; max-width: 28rem; min-height: 44px; padding: 0 12px; font: inherit; font-size: var(--fs-md); }
+.po-lieuout { margin: 4px 0 0; }
+/* the agenda: one file for the list, a link-like button under each date (44 px on a phone) */
+.po-icsall { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.po-icsall:empty { display: none; }
+.po-icsall .btn-sec, .po-ics { display: inline-flex; align-items: center; gap: 6px; }
+.po-icsall .ico, .po-ics .ico { width: 16px; height: 16px; flex: none; }
+.po-icsl .po-ics { min-height: 32px; padding: 4px 0; }
+.po-icsall button.btn-sec { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.po-homs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.po-homs button { min-height: 44px; }
+.po-lieuhome { margin-top: 2px; }
+.po-crit { margin: 2px 0 0; }
 .po-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 20px; align-items: start; margin-top: 10px; }
 .po-fs { border: 0; margin: 0; padding: 0; min-width: 0; }
 .po-fs legend, .po-qf label { display: block; font-weight: 700; font-size: var(--fs-sm); padding: 0; margin-bottom: 6px; }
@@ -1473,7 +1488,8 @@ h3.po-day { position: sticky; top: 0; z-index: 3; }
   .po-dates-h { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .po-lead { margin-bottom: 6px; }
   .po-head { gap: 0 12px; }
-  .po-pour a, .po-src a, .po-ville a { padding: 7px 0; }   /* inline: a taller touch box, never a broken line (review 5) */
+  .po-pour a, .po-src a { padding: 7px 0; }
+  .po-icsl .po-ics { min-height: 44px; padding: 4px 0; }   /* inline: a taller touch box, never a broken line (review 5) */
   /* the button that closes « Filtrer » stays in sight while the chips are tapped (review 5) */
   /* the fold's own mark (its 44 px box above, never a tap zone over the link before it) */
   #po-list .po-more > summary::after { content: "▾"; margin-left: 6px; display: inline-block; }
