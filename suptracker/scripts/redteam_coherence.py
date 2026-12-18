@@ -594,7 +594,7 @@ const { chromium, devices } = require('playwright');
 """
 
 
-@check("CO6 browser: one full draw without a profile (two with one), paid ones said, the parcours on the page, a vœu multiple once, no profile error")
+@check("CO6 browser: one full draw without a profile (two with one), paid ones shown with their badge, the parcours on the page, a vœu multiple once, no profile error")
 def co6(c: Ctx):
     if not c.browser:
         return True, "skipped (run with --browser or --real)"
@@ -658,9 +658,11 @@ def co6(c: Ctx):
         bad.append("horizontal scroll on a phone")
     if c.real:
         p, a = o["paid"], o["paidAfter"]
-        if "Aucune formation ne correspond" in p["status"] or "Aucune formation ne correspond" in p["items"] or not p["only"] \
-                or "privés payants" not in p["items"] or a["only"] or not re.match(r"\s*[1-9]", a["count"]):
-            bad.append(("paid only", p["status"][:120], p["items"][:120], a))
+        # owner, 2026-12-18 (« Lancer le lot N ainsi que tes recommandations sauf le 9 »): the search shows paid schools by
+        # default, each with its « Privé hors contrat (payant) » badge; no « masked » note and no button to show them
+        if "Aucune formation ne correspond" in p["status"] or "Aucune formation ne correspond" in p["items"] or p["only"] \
+                or "Privé hors contrat (payant)" not in p["items"] or a["only"] or not re.match(r"\s*[1-9]", a["count"]):
+            bad.append(("paid shown with their badge", p["status"][:120], p["items"][:120], a))
     if fiche and fiche[1] not in o["fiche"]:
         bad.append(("formation page", fiche, o["fiche"][:160]))
     if group:

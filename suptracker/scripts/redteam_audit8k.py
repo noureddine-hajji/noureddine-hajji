@@ -141,8 +141,8 @@ def ak2(c: Ctx):
         bad.append("the one-page share has no estimation tag or no « peu d'admis »")
     if "pos.moyenne ? posMainTxt(pos)" not in z:
         bad.append("the one-page share ignores the wide published bracket")
-    if "Scannez pour ouvrir la liste (lue sans la moyenne)." not in c.js:
-        bad.append("the printed QR caption does not say the link reads the mention only")
+    if "Scannez : la liste et votre profil, sans votre moyenne." not in c.js:      # pass 12: the caption follows the box
+        bad.append("the printed QR caption does not say the link carries no average")
     if "mais avec sa mention seule : sa moyenne ne voyage jamais. Les zones peuvent donc être plus favorables" not in c.js:
         bad.append("the parents' page still promises the same list")
     if "vous voyez la même liste, lue pour son profil s'il l'a joint. Vous pouvez" in c.js:

@@ -260,9 +260,9 @@ def ac5(c: Ctx):
         bad.append("a search card shows « Autre ou non situé » before its zone arrives")
     if "tous bacs" not in top(c.js, "moyenneCard"):
         bad.append("the admits' share does not say « tous bacs »")
-    # D5 refused (owner, 2026-12-14): Robustesse 2035 stays in L'essentiel
-    if "formationRobTile(" not in top(c.js, "summaryBand"):
-        bad.append("Robustesse left L'essentiel (D5 was refused)")
+    # owner, 2026-12-18 (reverses 2026-12-14's refusal of D5): Robustesse 2035 is no longer in L'essentiel
+    if "formationRobTile(" in top(c.js, "summaryBand"):
+        bad.append("Robustesse is back in L'essentiel")
     return not bad, f"problems {bad}"
 
 
@@ -292,7 +292,7 @@ def mutants(c: Ctx):
     yield "AC4", "a share from too few candidates", {"js": m(js, "b.candidats >= (b.min_candidats || 20) &&", "")}
     yield "AC4", "the estimate unlabelled", {"js": m(js, ": estimTag(`accès estimé : ${pct1(b.acces_estime)}", ": String(`accès estimé : ${pct1(b.acces_estime)}")}
     yield "AC5", "workflow path back in the glossary", {"sources": c.sources.replace("(relevé par SupCompass à la source officielle)", "(fetched by the suptracker-aides workflow into data/aides/)", 1)}
-    yield "AC5", "Robustesse removed from L'essentiel", {"js": m(js, "${formationRobTile(d.robustesse)}", "")}
+    yield "AC5", "Robustesse removed from L'essentiel", {"js": m(js, '${""/* owner, 2026-12-18 (« Lancer le lot N', '${formationRobTile(d.robustesse)}${""/* owner, 2026-12-18 (« Lancer le lot N')}
     yield "AC5", "loading badge dropped", {"js": m(js, "!(f.zone === null && typeof ctx.ready === \"function\" && !ctx.ready())", "true")}
 
 

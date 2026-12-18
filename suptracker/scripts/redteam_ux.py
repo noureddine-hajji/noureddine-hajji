@@ -521,7 +521,7 @@ process.stdout.write(JSON.stringify(out));"""
     if r.startswith("__error__"):
         return False, r
     o = json.loads(r)
-    tiles = len(re.findall(r'class="sum-tile', o["profile"]))   # R2: 5 with a profile (official, for the profile, zone, admits, jobs)
+    tiles = len(re.findall(r'class="sum-tile', o["profile"]))   # 4 with a profile (official + profile, admits, zone, jobs): Robustesse left L'essentiel (owner, 2026-12-18)
     words = all(w in o["profile"] for w in ("Taux d'accès 2025", "Votre zone", "Admis 2025", "Métiers visés", "pas des chances d'admission"))
     figures = all(w in o["profile"] for w in ("43", "319", "pour 320 places", ">3<"))
     zone_slot = 'id="sum-zone"' in o["profile"] and 'href="#/profil"' in o["noProfile"] and 'id="sum-zone"' not in o["noProfile"]
@@ -542,14 +542,14 @@ process.stdout.write(JSON.stringify(out));"""
     # PR M3: the diplomas are ONE folded list (their formations are listed once, under the routes)
     job = ("const nForm = d.n_formations;" in vm and '<details class="dip"><summary>Les diplômes cités par l\'Onisep' in vm and 'bindTabs("metier");' in vm
            and "${summary}${tabbed(\"metier\"" in vm and "${esc(x.libelle)}" in vm)
-    ok = (tiles == 5 and words and figures and zone_slot and pill and neutral and roles and bool(first_open) and planb and order
+    ok = (tiles == 4 and words and figures and zone_slot and pill and neutral and roles and bool(first_open) and planb and order
           and groups and fill and job)
-    return ok, (f"tiles {tiles}/5; wording {words}; figures {figures}; zone slot {zone_slot}; pill {pill}; neutral zone {neutral}; "
+    return ok, (f"tiles {tiles}/4; wording {words}; figures {figures}; zone slot {zone_slot}; pill {pill}; neutral zone {neutral}; "
                 f"tabs {roles}; first open {bool(first_open)}; Plan B slot keeps its tab {planb}; summary before tabs {order}; groups {groups}; "
                 f"zone filled by Plan B {fill}; job page folded {job}")
 
 
-@check("X12 summary first, then tabs: formation page summary (5 tiles since R2, zone from Plan B), aria tabs, job page folded by diploma")
+@check("X12 summary first, then tabs: formation page summary (4 tiles since 2026-12-18, zone from Plan B), aria tabs, job page folded by diploma")
 def x12(c: Ctx):
     return summary_ui(c.js)
 

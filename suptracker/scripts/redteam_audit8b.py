@@ -199,7 +199,7 @@ def ab4(c: Ctx):
     vae = node(c.js, ("esc", "REO_VAE", "REO_CPF", "reoVaeCard"), "reoVaeCard()")
     if f"« {by['vae']} »" not in vae or f"« {by['cpf'].split('. ')[0]}. »" not in vae or 'href="#/info/aide"' not in vae:
         bad.append(("VAE card not in the help page's words", vae[:200]))
-    if "reoCard(d.reorientation) + ifsiFpcCard(d.aides) + reoVaeCard()" not in c.js or c.js.count("reoVaeCard()") != 2:
+    if 'reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard())' not in c.js or c.js.count("reoVaeCard()") != 2:
         bad.append("the VAE card outside the adults' formation page")
     rows = [{"app": [{"cod_aff_form": "123", "etablissement": "CFA <b>"}]}, {"app": [{"cod_aff_form": "x1", "etablissement": "E"}]},
             {}, {"app": [{"cod_aff_form": "1", "etablissement": "A"}, {"cod_aff_form": "2", "etablissement": "B"}]}]
