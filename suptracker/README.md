@@ -8406,7 +8406,13 @@ Two defects of the new method (classements A and B), found while preparing the f
   both readings. Salary of the classed formations: published 4, model law 4,401, none 9,847. T3 (seed 2030): A 91.2 % stable and
   1.31 % two classes apart, B 95.5 % and 1.62 %; both fail v46's rule (at most 1 %); classement B kept, confidence « moyenne » for
   12,025 formations and « faible » for 2,227. The gate stays open.
-- Nothing changes for students. Red team `scripts/redteam_v16.py` VK11 (+ 8 mutants).
+- **Second defect (Codex, PR #251).** T3 kept a published salary it withdrew without a replacement law. Fixed, the run redone
+  once: byte-identical result (no real formation was concerned).
+- **Third defect (Codex, PR #251).** The « suite » reading went through the school cell lookup, which accepts both bac + 5 types:
+  21 bachelors whose school publishes both were read nationally instead of on the school's grade master cell (v61 3.2). Fixed
+  (`cellule_bac5_master`: 46 school readings instead of 25); that run is kept as `porte-v61-code-fautif-2.json` and the run redone
+  once.
+- Nothing changes for students. Red team `scripts/redteam_v16.py` VK11 (+ 12 mutants).
 
 ## Robustesse 2035: the 2035 projection (owner, 2026-12-16, pre-registration v51)
 

@@ -1018,6 +1018,28 @@ def vk11(c: Ctx):
     wb = V.probable(V.classify({**base, "e1": high, "sal": wide, "sal_pub": False}, prof, 0.25, None, regle="B")[0])
     if wb != top:
         bad.append(f"an unpublished salary's uncertainty caps classement B ({wb}, E1 alone {top})")
+    # a published low salary withdrawn by T3 without a replacement law (Codex, PR #251): no salary is left, E1 alone, no veto
+    for kw in ({"e1_pred": True}, {"sans_sal": True}):
+        for rg in ("A", "B"):
+            wd = V.probable(V.classify({**base, "sal_pub": True, "pred_e1": e1, "pred_sal": None}, prof, 0.25, None,
+                                       regle=rg, **kw)[0])
+            if wd != only:
+                bad.append(f"the withdrawn salary still counts without a replacement ({kw}, {rg}: {wd}, E1 alone {only})")
+    # v61 3.2 (Codex, PR #251): a school with both bac + 5 cells is read on its grade master one, never on the plain one, and a
+    # school with only the plain one is read nationally
+    gm, plain = "Diplôme visé niveau bac + 5 grade master", "Diplôme visé niveau bac + 5"
+    def row(t, v):
+        return {"pid": "P", "type": t, "diplome": "all", "libelle": t, "uai": "U", "promo": "2022",
+                "tx_sal_30": 100.0, "tx_stable_30": v, "tx_ns_30": 0.0, "nb_sortants_30": 50}
+    fake = {"links": {"ecole": {"X": "P", "Y": "Q"}},
+            "ins_by": {("P", gm): [row(gm, 80.0)], ("P", plain): [row(plain, 40.0)], ("Q", plain): [row(plain, 40.0)]}}
+    cx = V.cellule_bac5_master("X", fake)
+    if not cx or (cx.get("ligne") or {}).get("type") != gm:
+        bad.append(f"the school's grade master cell is not the one read ({cx})")
+    if V.cellule_bac5_master("Y", fake) is not None:
+        bad.append("a plain bac + 5 cell is read as the school's grade master one")
+    if "c5 = cellule_bac5_master(cod, inp)" not in c.src["v"] or "S.formation_cell(cod, {**f, \"titre\"" in c.src["v"]:
+        bad.append("the « suite » reading does not use the grade master cell")
     # no salary at all: E1 alone for A and B, never a draw (rng None must not be touched)
     try:
         nosal = {**base, "sal": None, "sal_pub": False, "src": 3}
@@ -1063,10 +1085,18 @@ MUTANTS = [
     ("v", "v61 veto on every salary", 'veto=(True, bool(pub_sal)) if rec.get("v61") else None', "veto=None", {"VK11"}),
     ("v", "v61 drawn salary kept", '            if not r.get("v61"):\n                r["sal"]', '            if True:\n                r["sal"]',
      {"VK11"}),
-    ("v", "v61 no-salary branch removed", '    if sal is None and rec.get("v61"):', "    if False:", {"VK11"}),
+    ("v", "v61 no-salary branch removed", '    if sal is None and v61:', "    if False:", {"VK11"}),
+    ("v", "v61 withdrawn salary kept without a replacement", "if pred_sal is not None or v61:", "if pred_sal is not None:",
+     {"VK11"}),
+    ("v", "v61 salary kept when withdrawn by sans_sal", "(pred_sal if (pred_sal is not None or v61) else sal)",
+     "(pred_sal if pred_sal is not None else sal)", {"VK11"}),
     ("v", "v61 bac + 5 schools read as bachelors", "S.bac_n(titre) in (3, 4)", "S.bac_n(titre) in (3, 4, 5)", {"VK11"}),
     ("v", "v61 minimum of salaries moved", "V61_MIN_SALAIRES = 5 ", "V61_MIN_SALAIRES = 2 ", {"VK11"}),
     ("v", "v61 seed moved", "GRAINE_V61 = 2030 ", "GRAINE_V61 = 2029 ", {"VK11"}),
+    ("v", "v61 school read on its plain bac + 5 cell", 'ECOLE_TYPES[("commerce", 5)][0], True))',
+     'ECOLE_TYPES[("commerce", 5)][1], True))', {"VK11"}),
+    ("v", "v61 suite read through formation_cell", "        c5 = cellule_bac5_master(cod, inp)\n",
+     '        c5 = S.formation_cell(cod, {**f, "titre": titre_bac5(f.get("titre"))}, inp)\n', {"VK11"}),
     ("v", "v61 B capped by an unpublished salary", ' and not (rec.get("v61") and regle == "B")', "", {"VK11"}),
     ("v", "unit keeps its latest composition", '    return {**sp, "x": xmap.get((sp.get("source"), sp["unite"], t))}', "    return sp",
      {"VK7"}),
@@ -1123,7 +1153,7 @@ MUTANTS = [
      "    return PROMOS_PROFILS", {"VK7"}),
     ("v", "ladder centre = low bound", '    return (e["haut"] + e["bas"]) / 2.0, ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z',
      '    return e["bas"], ((e["haut"] - e["bas"]) / 2.0) / DEMI_LARGEUR_Z', {"VK7"}),
-    ("v", "salary removal reads a missing law", '        sal, pub_sal = (pred_sal if pred_sal is not None else sal), False',
+    ("v", "salary removal reads a missing law", '        sal, pub_sal = (pred_sal if (pred_sal is not None or v61) else sal), False',
      '        sal, pub_sal = pred_sal, False', {"VK7"}),
     ("v", "70 % -> 60 %", "SEUIL_SEUL = 0.70", "SEUIL_SEUL = 0.60", {"VK2", "VK7"}),
     ("v", "tie to the lower", "    return int(len(cnt) - np.argmax(cnt[::-1]))", "    return int(np.argmax(cnt) + 1)", {"VK7"}),
