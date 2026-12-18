@@ -609,7 +609,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   on the page's own blocks. A day heading counts the WHOLE group (`poDayGroups`), eight cards a day then folded; focus moves to the
   first new card after « Voir les suivantes »; no tap zone may lie over a formation link (a `::before` did). « En ligne » alone
   disables the distance (said); the status counts one kind when one is chosen and is drawn WITH the list (typing debounced before
-  `draw`, `PO_TYPE_MS`); « Vérifiez … avant de vous déplacer » above the list, « À vérifier » explained (`PO_VERIF`, title + spoken). Reverses the 2026-12-04
+  `draw`, `PO_TYPE_MS`); « Vérifiez … avant de vous déplacer » above the list, « À vérifier » explained (`PO_VERIF`, title + spoken).
+  Owner, 2026-12-18 (« oui avec les trois »): a date's source in a few words (`poSrc`, the whole `jpoSrc` sentence as its title);
+  on a phone the lead and the whole warning FOLD under « Comment lire cette liste » (folded, never dropped) and 20 dates a page
+  even inside a day (wide: whole days, `poDayGroups(…, !phone)`). The day heading is sticky; a remark over `PO_REM_MAX` shows its
+  start and folds the rest (`poRem`, never dropped); no warning above an empty list; concours with dates first. Reverses the 2026-12-04
   « wide unchanged » for this page only. Red team `redteam_portes_ui.py` (PU1-PU7).
 - **Transfert vers un autre appareil et kit enseignant (owner, 2026-11-27, PR 17).** « Transférer sur mon autre appareil » (Mes vœux,
   Mon profil): `#/transfert/<…>` (`transferLink` / `transferRead`, after « # », never sent, nothing stored) carries the list's codes and

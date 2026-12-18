@@ -465,7 +465,8 @@ def po5(c: Ctx):
     if 'data-jpoics="ids=1%2C2%2C3"' not in card or "rien n'en est enregistré" not in card:
         bad.append("the .ics link or the privacy sentence")
     view = top(c.js, "viewPortesOuvertes")
-    if "${x.remarque ? `<div class=\"small po-rem\">À savoir : ${esc(x.remarque)}</div>` : \"\"}" not in view or "poNearest(x, home)" not in view \
+    if "${x.remarque ? `<div class=\"small po-rem\">À savoir : ${poRem(x.remarque)}</div>` : \"\"}" not in view \
+            or "if (s.length <= PO_REM_MAX) return esc(s);" not in top(c.js, "poRem") or "poNearest(x, home)" not in view \
             or "poConcKeep(k, poUI, today)" not in view or 'id="po-conc"' not in view:
         bad.append("the near-me page: remark, nearest campus or filtered concours (Codex)")
     calls = re.findall(r"api\((\"[^\"]*\"|`[^`]*`)", view)

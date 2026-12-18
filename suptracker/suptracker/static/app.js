@@ -4126,9 +4126,11 @@ function poWiden(F, home) {
 // the days of a group, the first n dates of it: each day with its count over the WHOLE group (a day cut by the page says how many
 // are shown, independent review 2026-12-18) and the index of its first date in the group (the focus after « Voir les suivantes »)
 const PO_DAY_FIRST = 8;
-const PO_TYPE_MS = 250;   // the formation box: list and status drawn together after this pause
+const PO_TYPE_MS = 250;
+const PO_LEAD = "Rencontrez les formations avant de faire vos vœux : sur place près de chez vous, ou en ligne.";
+const PO_AVANT = "Vérifiez la date sur le site de l'établissement avant de vous déplacer, surtout celles marquées « À vérifier » (trouvées seulement sur le site de l'établissement, pas confirmées par Onisep).";   // the formation box: list and status drawn together after this pause
 const PO_VERIF = "Date lue sur le site de l'établissement, pas confirmée par Onisep ni par la fiche Parcoursup";           // a day of more dates shows eight, the others folded under « Voir les N autres dates de ce jour »
-function poDayGroups(xs, n) {
+function poDayGroups(xs, n, whole = true) {
   const total = new Map();
   for (const x of xs) { const w = jpoWhen(x); total.set(w, (total.get(w) || 0) + 1); }
   // a page shows WHOLE days (independent review 4: « 31 dates (26 affichées ici) » cut a day between two pages): a day that starts
@@ -4139,8 +4141,26 @@ function poDayGroups(xs, n) {
     if (g && g.w === w) g.xs.push(x);
     else if (i < n) out.push({ w, xs: [x], total: total.get(w), start: i });
     else break;
+    if (!whole && i + 1 >= n) break;   // a phone: 20 dates a page, a day may go on on the next page (owner, 2026-12-18)
   }
   return out;
+}
+// owner, 2026-12-18 (« oui avec les trois », after six independent reviews): each date names its source in a few words, the whole
+// sentence of jpoSrc (the formation page's) in its title; the link to the page read and « À vérifier » stay on the date
+const PO_SRC_SHORT = { onisep: "Onisep", onisep_site: "Onisep et site de l'établissement", fiche: "fiche Parcoursup",
+  fiche_site: "fiche Parcoursup et site de l'établissement", site: "site de l'établissement" };
+function poSrc(x) {
+  const full = jpoSrc(x).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+  const url = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir);
+  return `<span title="Source : ${esc(full)}">Source : ${PO_SRC_SHORT[x.source] || "site de l'établissement"}</span>${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">${x.source === "site" ? "voir la page" : "détails"} ↗<span class="sr-only"> (nouvel onglet)</span></a>` : ""}`;
+}
+// review 7: a remark of several lines (7 on a phone) shows its first words, the whole text one tap away, never dropped
+const PO_REM_MAX = 120;
+function poRem(t) {
+  const s = poTxt(t);
+  if (s.length <= PO_REM_MAX) return esc(s);
+  const cut = s.slice(0, PO_REM_MAX).replace(/\s+\S*$/, "");
+  return `<details class="po-remfold"><summary>${esc(cut)}… <span class="po-suite">lire la suite</span></summary>${esc(s)}</details>`;
 }
 const poTxt = (t) => String(t || "").replace(/\s+/g, " ").trim();   // « Paris  5e  Arrondissement » printed with single spaces
 const poCap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
@@ -4297,10 +4317,10 @@ async function viewPortesOuvertes() {
     const lieu = x.virtuel ? `À suivre en ligne, d'où que vous soyez${ville ? ` · établissement situé à ${esc(poTxt(ville))}` : ""}`
       : `${ville ? esc(poTxt(ville)) : "Lieu sur le site de l'établissement"}`;
     const pour = `Pour : ${shown.map(form).join(" ; ")}${rest.length ? `<details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""} formation${rest.length > 1 ? "s" : ""}</summary><div>${rest.map(form).join(" ; ")}</div></details>` : ""}`;
-    const src = `Source : ${jpoSrc(x)}${x.source !== "site" && jpoUrl(x.voir) ? ` · <a href="${esc(jpoUrl(x.voir))}" target="_blank" rel="noopener">détails ↗<span class="sr-only"> (nouvel onglet)</span></a>` : ""}`;
+    const src = poSrc(x);
     return `<li class="po-row${past ? " po-past" : ""}"><div class="po-meta">${meta}</div><div class="po-body">
       <h4 class="po-nom" tabindex="-1" data-po-i="${esc(key)}">${esc(poTxt(x.nom || ""))}${x.universite ? ' <span class="badge">Portes ouvertes de l\'université</span>' : ""}</h4>
-      <div class="small po-lieu">${lieu}<span class="muted po-src"> · ${src}</span></div>${x.remarque ? `<div class="small po-rem">À savoir : ${esc(x.remarque)}</div>` : ""}
+      <div class="small po-lieu">${lieu}<span class="muted po-src"> · ${src}</span></div>${x.remarque ? `<div class="small po-rem">À savoir : ${poRem(x.remarque)}</div>` : ""}
       <div class="small po-pour">${pour}</div></div></li>`;
   };
   const conc = Object.values(A.concours || {}).filter((k) => (k.dates || []).length || jpoUrl(k.site));
@@ -4321,40 +4341,43 @@ async function viewPortesOuvertes() {
     if (!list) return;
     // three groups, each in the same order: the coming days, the long ranges (folded), the passed dates (folded, whole season only)
     const { next, longs, past } = poGroups(kept.map((k) => k.x), today);
-    const moreBtn = (id, shownN, total) => (total > shownN ? `<button type="button" class="btn-sec po-next" data-po-more="${id}">Voir les jours suivants (${nDates(total - shownN)} restante${total - shownN > 1 ? "s" : ""})</button>` : "");
+    const moreBtn = (id, shownN, total, suite) => (total > shownN ? `<button type="button" class="btn-sec po-next" data-po-more="${id}">${phone ? `Voir les ${fmt(Math.min(step, total - shownN))} dates suivantes` : "Voir les jours suivants"} (${nDates(total - shownN)} restante${total - shownN > 1 ? "s" : ""})${suite ? `<span class="po-suiteof">dont la suite du ${esc(suite)}</span>` : ""}</button>` : "");
     const open = (id) => ((list.querySelector(`#${id}`) || {}).open || opt.open === id ? " open" : "");
-    const daysHtml = (id, xs, n) => { const gs = poDayGroups(xs, n), shownN = gs.reduce((a, g) => a + g.xs.length, 0);
+    const daysHtml = (id, xs, n) => { const gs = poDayGroups(xs, n, !phone), shownN = gs.reduce((a, g) => a + g.xs.length, 0);
       poShown[id] = shownN;
       return gs.map((g) => {
       const head = `<h3 class="po-day">${esc(poCap(g.w))} <span class="po-dn">· ${nDates(g.total)}</span></h3>`;
       const li = (x, k) => row(x, `${id}-${g.start + k}`);
-      const first = g.xs.slice(0, PO_DAY_FIRST), more = g.xs.slice(PO_DAY_FIRST);
-      return `${head}<ul class="jpo-list">${first.map(li).join("")}</ul>${more.length ? `<details class="po-dayrest"><summary>Voir les ${fmt(more.length)} autres dates du ${esc(g.w)}</summary><ul class="jpo-list">${more.map((x, k) => li(x, k + PO_DAY_FIRST)).join("")}</ul></details>` : ""}`;
-    }).join("") + moreBtn(id, shownN, xs.length); };
+      const cut = phone ? g.xs.length : PO_DAY_FIRST;   // a phone's page is already 20 dates: no fold inside a day
+      const first = g.xs.slice(0, cut), more = g.xs.slice(cut);
+      return `${head}<ul class="jpo-list">${first.map(li).join("")}</ul>${more.length ? `<details class="po-dayrest"><summary>Voir les ${fmt(more.length)} autres dates du ${esc(g.w)}</summary><ul class="jpo-list">${more.map((x, k) => li(x, k + cut)).join("")}</ul></details>` : ""}`;
+    }).join("") + moreBtn(id, shownN, xs.length, gs.length && gs[gs.length - 1].total > gs[gs.length - 1].xs.length ? gs[gs.length - 1].w : null); };
     const group = (id, title, intro, xs, n) => (xs.length ? `<details class="po-group" id="${id}"${open(id)}><summary>${title} (${fmt(xs.length)})</summary>${intro}${daysHtml(id, xs, n)}</details>` : "");
     const status = document.getElementById("po-count");
     const nLigne = kept.filter((k) => k.x.virtuel).length;
     // one type chosen: no « 0 en ligne » half; nothing kept: the box below says it, the status only counts (independent review 3)
-    const countTxt = !kept.length ? "Aucune date : élargissez vos critères ci-dessous."
+    const countTxt = !kept.length ? "Aucune date pour ces critères."
       : poUI.type === "tous" ? `${nDates(kept.length)} : ${fmt(kept.length - nLigne)} sur place, ${fmt(nLigne)} en ligne.`
       : `${nDates(kept.length)} ${poUI.type === "ligne" ? "en ligne" : "sur place"}.`;
     // the list and the status change in the SAME draw (the box's typing is debounced before draw, never the status alone)
     if (status) status.textContent = countTxt;
     const sum = document.getElementById("po-fsum");
-    if (sum) sum.textContent = `${nDates(kept.length)} · ${fsum()}`;
+    if (sum) sum.textContent = fsum();   // the count is right under it (#po-count): said once
     const see = document.getElementById("po-see");
-    if (see) see.textContent = kept.length ? `Voir les ${nDates(kept.length)}` : "Voir le résultat";
+    if (see) see.textContent = kept.length ? `Voir les ${nDates(kept.length)}` : "Aucune date : voir les solutions";
+    const avant = document.querySelector(".po-avant"); if (avant) avant.hidden = !kept.length;
+    const kmNote = document.querySelector("#po-filters .po-note"); if (kmNote) kmNote.hidden = poUI.type === "ligne" && !!home;   // said once
     // « En ligne » alone: the distance does nothing, so its chips are disabled and say why (independent review 3, M1)
     const kmFs = document.querySelector("#po-filters .po-fs-km"), kmOff = poUI.type === "ligne";
     if (kmFs) { kmFs.disabled = kmOff; const o = kmFs.querySelector(".po-kmoff"); if (o) o.hidden = !kmOff; }
     for (const b of document.querySelectorAll("#po-filters [data-po-k]")) {
       if (b.dataset.poK === "reset") b.hidden = isDefault();
-      else b.setAttribute("aria-pressed", String(String(poUI[b.dataset.poK]) === b.dataset.poV));
+      else b.setAttribute("aria-pressed", String(String(poUI[b.dataset.poK]) === b.dataset.poV && !(kmOff && b.dataset.poK === "km")));
     }
     let empty = "";
     if (!kept.length) {
       const acts = poWiden(poUI, home);
-      empty = `<div class="po-empty"><p><strong>Aucune date ne correspond à vos critères</strong> (${esc(fsum())}).</p>
+      empty = `<div class="po-empty"><p>Vos critères : ${esc(fsum())}. <strong>Pour voir des dates :</strong></p>
         ${acts.length ? `<div class="toolbar">${acts.map(([k, v, t]) => `<button type="button" class="btn-sec" data-po-set="${k}" data-po-v="${esc(v)}">${t}</button>`).join("")}</div>` : ""}</div>`;
     }
     list.innerHTML = empty || `${next.length ? daysHtml("po-next", next, poUI.n)
@@ -4363,7 +4386,8 @@ async function viewPortesOuvertes() {
       ${group("po-past", "Déjà passées cette saison", "", past, poUI.np)}`;
     const cbox = document.getElementById("po-conc");
     if (cbox) {
-      const shown = conc.map((k) => ({ k, dates: poConcKeep(k, poUI, today) })).filter((c) => c.dates.length || (!(c.k.dates || []).length && poConcQ(c.k, poUI)));   // no date at all: its site, as before
+      const shown = conc.map((k) => ({ k, dates: poConcKeep(k, poUI, today) })).filter((c) => c.dates.length || (!(c.k.dates || []).length && poConcQ(c.k, poUI)))   // no date at all: its site, as before
+        .sort((a, b) => (b.dates.length > 0) - (a.dates.length > 0));   // review 7: the ones with dates first (stable otherwise)
       cbox.innerHTML = shown.length ? shown.map(({ k, dates }) => `${jpoConcours({ ...k, dates: dates.map((e) => ({ ...e, passee: e.date < today })) }, today, "agenda")}<p class="small">${fmt(k.formations.length)} formation${k.formations.length > 1 ? "s" : ""} recrute${k.formations.length > 1 ? "nt" : ""} par ce concours.</p>`).join("")
         : '<p class="muted small">Aucune session de concours ne correspond à vos critères.</p>';
       const jump = document.getElementById("po-jumps");
@@ -4381,7 +4405,7 @@ async function viewPortesOuvertes() {
   // on a phone the town line goes inside « Filtrer » (its summary names the town): the first date comes higher (review 4)
   const poVille = home ? `<p class="po-ville">Autour de <strong>${esc(villeLabel(home))}</strong>, la ville de votre profil. <a href="#/profil">Changer de ville dans Mon profil</a></p>` : "";
   $view.innerHTML = `<div class="card po-top"><h1>Portes ouvertes et webinaires près de chez moi</h1>
-    <p class="po-lead">Rencontrez les formations avant de faire vos vœux : sur place près de chez vous, ou en ligne.</p>
+    ${phone ? "" : `<p class="po-lead">${PO_LEAD}</p>`}
     ${home && !phone ? poVille : home ? ""
       : `<div class="po-noville"><p>Indiquez votre ville pour voir les dates les plus proches. En attendant, toutes les dates de France sont listées.</p><a class="btnlink" href="#/profil">Indiquer ma ville dans Mon profil</a></div>`}
     ${phone ? `<details class="po-fold no-print"><summary>Filtrer <span class="po-fsum" id="po-fsum"></span></summary>${home ? poVille : ""}` : ""}
@@ -4394,13 +4418,13 @@ async function viewPortesOuvertes() {
       <div class="po-resetf"><button type="button" class="btn-sec" data-po-k="reset" hidden>Réinitialiser les filtres</button>${phone ? '<button type="button" class="btn-sec" id="po-see">Voir les dates</button>' : ""}</div></div>${phone ? "</details>" : ""}</div>
   <section class="card"><h2 id="po-dates-h" class="po-dates-h" tabindex="-1">Les dates</h2>
     <div class="po-head"><p class="po-count" id="po-count" role="status" tabindex="-1"></p><p class="po-jumps" id="po-jumps"></p></div>
-    <p class="small po-avant">Vérifiez la date sur le site de l'établissement avant de vous déplacer, surtout celles marquées « À vérifier » (lues sur son site seulement).</p>
+    <p class="small po-avant">${phone ? "Vérifiez chaque date avant de vous déplacer, surtout « À vérifier »." : PO_AVANT}</p>
     <div id="po-list"></div>
-    <ul class="muted small po-lire">
+    ${phone ? `<details class="po-lirefold"><summary>Comment lire cette liste</summary><p class="small">${PO_LEAD}</p><p class="small">${PO_AVANT}</p>` : ""}<ul class="muted small po-lire">
       <li>${A.n_formations ? `En France, ${String(pctCov).replace(".", ",")} % des formations ont déjà publié une date cette saison (${fmt(A.n_avec_date)} sur ${fmt(A.n_formations)}). Les autres n'en ont pas encore annoncé.` : "Les dates ne sont pas encore disponibles."}</li>
-      <li>Chaque ligne regroupe les formations d'un établissement le même jour, sur place ou en ligne. Quand une formation n'a pas de date à elle, ce sont celles de son université.</li>
+      <li>Chaque ligne regroupe les formations d'un établissement le même jour, sur place ou en ligne. Quand une formation n'a pas de date à elle, on montre les dates de son université.</li>
       <li>Les offres en apprentissage n'ont pas de page sur SupCompass : leur nom n'est pas un lien.</li>
-      <li>Sources : Onisep, Idéo-Structures (licence ODbL), la fiche Parcoursup de la formation et le site de l'établissement${A.aujourdhui ? `, lus au plus tard le ${esc(frDate(A.aujourdhui))}` : ""}.</li></ul></section>
+      <li>Sources : Onisep, Idéo-Structures (licence ODbL), la fiche Parcoursup de la formation et le site de l'établissement${A.aujourdhui ? `, lus au plus tard le ${esc(frDate(A.aujourdhui))}` : ""}.</li></ul>${phone ? "</details>" : ""}</section>
   ${conc.length ? `<section class="card" id="po-conc-card"><h2 id="po-conc-h" tabindex="-1">Concours : webinaires et journées d'information</h2><div id="po-conc"></div><p class="muted small">Les mêmes critères de type, de période et de formation s'appliquent ; un concours vaut pour toute la France.</p></section>` : ""}`;
   // the controls: one listener on the page's own blocks (never on #view, which outlives the visit)
   const qbox = document.getElementById("po-q");

@@ -288,7 +288,7 @@ PO_ANCHORS = (
     # the filters, names one formation per card and keeps the source in sight
     "const fs = poNames(poOrdered(x, A, poUI), A), cut = phone ? 1 : 2, shown = fs.slice(0, cut), rest = fs.slice(cut);",
     '<div class="small po-lieu">${lieu}<span class="muted po-src"> · ${src}</span></div>',
-    "const src = `Source : ${jpoSrc(x)}",
+    "const src = poSrc(x);",
     '<details class="po-more"><summary class="small">et ${fmt(rest.length)} autre${rest.length > 1 ? "s" : ""} formation${rest.length > 1 ? "s" : ""}</summary><div>${rest.map(form).join(" ; ")}</div></details>',
     "const head = `<h3 class=\"po-day\">${esc(poCap(g.w))} <span class=\"po-dn\">· ${nDates(g.total)}",
     "${phone ? `<details class=\"po-fold no-print\"><summary>Filtrer <span class=\"po-fsum\" id=\"po-fsum\"></span></summary>${home ? poVille : \"\"}` : \"\"}",

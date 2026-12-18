@@ -6568,12 +6568,24 @@ independent red team (a separate reviewer, screenshots and code) scored the page
 - PU1-PU3 are Node twins with an oracle;
 - PU4 checks the page statically;
 - PU5 checks the browser (wide, dark, phone, 320 px), nightly and in `browser_nightly.SUITE`;
-- PU6 is the mutation test (38/38 caught);
+- PU6 is the mutation test (48/48 caught);
 - `tests/test_portes_ui.py` runs them.
 
 Six independent reviews, each by a reviewer who had not seen the earlier scores: 53/100 before the change, then 72, 77.5, 78,
-76 and 75. The 90 asked for was NOT reached: the last reviews' remaining points need the owner's decisions (a shorter source
-wording on each date, fewer blocks above the list on a phone, fewer dates per page).
+76 and 75. The owner then took the three decisions the last reviews asked for (2026-12-18, « oui avec les trois »):
+- each date names its source in a few words (`poSrc`, `PO_SRC_SHORT`), the formation page's whole sentence (`jpoSrc`) in its
+  title, the page read or the details still linked, « À vérifier » still on the date;
+- on a phone the lead sentence and the whole warning fold under « Comment lire cette liste » (`.po-lirefold`), a one-line
+  warning stays above the list, the « Filtrer » summary no longer repeats the count;
+- on a phone 20 dates a page, a day going on on the next page (`poDayGroups(…, false)`; its heading says so); whole days
+  stay on a wide screen.
+- Review 7 (79/100), then: the day heading stays in sight while its dates scroll (sticky); a remark over `PO_REM_MAX` (120)
+  characters shows its start and folds the rest (« lire la suite », never dropped); an empty list has no warning above it,
+  no « ci-dessous », and its box says « Pour voir des dates : »; the concours with dates come first; under « En ligne » no
+  distance chip reads as chosen; plainer words for « À vérifier ».
+- Review 8 scored 78/100. Eight independent reviews in all (53 before; 72, 77.5, 78, 76, 75, 79, 78 after): the 90 asked for
+  is NOT reached. Review 8's remaining majors are new features (a town field on the page or a département filter, « Ajouter
+  à mon agenda » per date) and the density of the official labels, left to the owner.
 
 ## Transférer ma liste sur un autre appareil et kit pour la classe (owner, 2026-11-27, PR 17)
 
