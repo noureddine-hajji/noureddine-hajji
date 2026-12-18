@@ -4479,7 +4479,7 @@ async function viewPortesOuvertes() {
     // (more than PO_ICS_MAX: no button, each date keeps its own; a calendar is not filled with a whole region's season)
     // independent review 10: the over-cap line sits UNDER the list (never a negative first line), the button names the gap
     const icsGap = kept.length - icsN;
-    if (icsAll) icsAll.innerHTML = !icsN || icsN > PO_ICS_MAX ? ""
+    if (icsAll) icsAll.innerHTML = !icsN ? "" : icsN > PO_ICS_MAX ? `<span class="muted small">${ICONS.calendar}Tout ajouter à votre agenda : ${fmt(PO_ICS_MAX)} dates au plus (précisez le lieu ou la formation).</span>`
       : `<button type="button" class="btn-sec" data-po-icsall="1">${ICONS.calendar}Ajouter ${icsN > 1 ? `ces ${fmt(icsN)} dates` : "cette date"} à mon agenda (.ics)</button>${icsGap > 0 ? `<span class="muted small po-icsgap"> Sans ${icsGap > 1 ? `les ${fmt(icsGap)} dates passées ou` : "la date passée ou"} sur plusieurs semaines.</span>` : ""}`;
     const icsFar = document.getElementById("po-ics-far");
     if (icsFar) icsFar.textContent = icsN > PO_ICS_MAX ? `Pour ajouter la liste à votre agenda, précisez un lieu ou une formation (${fmt(PO_ICS_MAX)} dates au plus).` : "";
@@ -4611,7 +4611,8 @@ async function viewPortesOuvertes() {
           // review 9: a place not understood says what the list still shows; homonyms are buttons (a datalist is hard to see)
           const hs = poHomonymes(txt, Cm || []).slice(0, 8);
           lbox.setAttribute("aria-invalid", "true");
-          if (lout) lout.innerHTML = hs.length > 1 ? `Plusieurs communes portent ce nom : <span class="po-homs">${hs.map((c) => `<button type="button" class="btn-sec" data-po-lieu="${esc(villeLabel(c))}">${esc(villeLabel(c))}</button>`).join("")}</span>`
+          const st = document.getElementById("po-count"); if (st) st.textContent = st.textContent.replace(/ Fichier prêt : .*$/, "");
+          if (lout) lout.innerHTML = hs.length > 1 ? `Plusieurs communes portent ce nom : <span class="po-homs">${hs.map((c) => `<button type="button" class="btn-sec" data-po-lieu="${esc(villeLabel(c))}">${esc(villeLabel(c))}</button>`).join("")}</span> La liste montre encore : ${esc(placeTxt())}.`
             : `${Cm ? "Lieu non reconnu : choisissez une commune ou un département dans la liste." : "La liste des communes n'a pas pu être chargée : choisissez un département."} La liste montre encore : ${esc(placeTxt())}.`;
           return;
         }

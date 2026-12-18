@@ -536,7 +536,7 @@ def pu9(c: Ctx):
     v = top(c.js, "viewPortesOuvertes")
     if "const ics = poIcsOk(x, today) ?" not in v or 'data-po-ics="${esc(key)}"' not in v or "<span class=\"sr-only\"> : ${esc(poTxt(x.nom || \"\"))}, ${esc(jpoWhen(x))}</span>" not in v:
         bad.append("a coming date's own button, named for a screen reader")
-    if 'if (icsAll) icsAll.innerHTML = !icsN || icsN > PO_ICS_MAX ? ""' not in v or 'icsN > PO_ICS_MAX ? `Pour ajouter la liste' not in v \
+    if 'if (icsAll) icsAll.innerHTML = !icsN ? "" : icsN > PO_ICS_MAX ? `<span class="muted small">${ICONS.calendar}Tout ajouter' not in v or 'icsN > PO_ICS_MAX ? `Pour ajouter la liste' not in v \
             or v.find('id="po-list"') > v.find('id="po-ics-far"') or "const PO_ICS_FORMS = 10, PO_ICS_MAX = 200;" not in c.js:
         bad.append("the whole list in one file only up to PO_ICS_MAX")
     hs = v[v.find("if (results) results.onclick"):v.find("// the place box")]
@@ -771,7 +771,7 @@ MUTANTS = [
     ("js", "PU9", "a link unchecked", 'const url = x.source === "site" ? jpoUrl(x.site) : jpoUrl(x.voir);\n    const desc', 'const url = x.source === "site" ? x.site : x.voir;\n    const desc'),
     ("js", "PU9", "a passed date to the agenda", "const poIcsOk = (x, today) => (x.fin || x.date) >= today &&", "const poIcsOk = (x, today) => true &&"),
     ("js", "PU9", "a range of months to the agenda", "&& poDays(x) <= PO_LONG_DAYS;", ";"),
-    ("js", "PU9", "a whole region in one file", 'icsAll.innerHTML = !icsN || icsN > PO_ICS_MAX ? ""', 'icsAll.innerHTML = !icsN ? ""'),
+    ("js", "PU9", "a whole region in one file", 'icsN > PO_ICS_MAX ? `<span class="muted small">${ICONS.calendar}Tout ajouter', 'false ? `<span class="muted small">${ICONS.calendar}Tout ajouter'),
     ("js", "PU9", "LOCATION is the town alone", 'lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : "")', 'lieu = x.virtuel ? "En ligne" : ville'),
     ("js", "PU9", "the file drops the URL", '...(url ? [`URL:${url}`] : []),', ''),
     ("js", "PU9", "the file asked to the server", 'poSave(poIcs([x], A, today), `portes-ouvertes-${x.date}.ics`);', 'api(`/api/jpo/ics?d=${x.date}`);'),
