@@ -516,7 +516,8 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   (school's bac + 5 grade master cell, else France's), always said with the diploma read; when it has its own figure BOTH readings
   are shown, never one alone, never compared as one diploma. One run, `scripts/porte_v61_calcul.py` (`porte-v61.json`,
   `EMPREINTE_PORTE_V61`, T3 seed 2030). Without a published salary B reads E1 alone: neither the salary's veto NOR its cap touches
-  it (Codex, PR #251; the first run, which capped B, is kept as `porte-v61-code-fautif.json`). Red team `redteam_v16.py` VK11.
+  it (Codex, PR #251; the first run, which capped B, is kept as `porte-v61-code-fautif.json`); a salary T3 withdraws without a
+  replacement law leaves none (E1 alone), never the withdrawn one (Codex, PR #251; the rerun was byte-identical). Red team `redteam_v16.py` VK11.
 - **Today's public data, the gate kept open (owner 2026-12-15: « La robustesse doit pouvoir être calculée à partir des données en
   source ouverte et publique disponibles à ce jour », « je souhaiterais que la porte reste ouverte avec un indicateur de
   confiance »; pre-registration v50).** Nothing waits for a future file: the profiles read every promotion published from 2019

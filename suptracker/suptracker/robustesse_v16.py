@@ -1300,14 +1300,13 @@ V61_FLUX_SUITE = 61         # v61 3: the « suite » readings' own random stream
 GRAINE_V61 = 2030           # v61 5.4: the T3 of v61
 DOC61 = "docs/robustesse/preenregistrement-v61.md"
 PORTE_V61_JSON = "docs/robustesse/porte-v61.json"
-EMPREINTE_PORTE_V61: str | None = None
+EMPREINTE_PORTE_V61: str | None = "5cf3745e86a5e33cd1524f1dac57302619481d34cd550eeb4a4792bd35be7d7b"
 # v61's first run (18 December 2026) capped classement B by an unpublished salary's uncertainty, against v61 2.4 (Codex, PR #251):
 # kept published apart, never read as the result
 PORTE_V61_FAUTIF_JSON = "docs/robustesse/porte-v61-code-fautif.json"
 EMPREINTE_PORTE_V61_FAUTIF = "86501fc1aeb4dd09ae0b54983c93b3b8ceb6ea61132bedeeb4366c69d54a2e64"
-# v61's second run (18 December 2026) kept a published salary that T3 withdrew without a replacement law (Codex, PR #251)
-PORTE_V61_FAUTIF2_JSON = "docs/robustesse/porte-v61-code-fautif-2.json"
-EMPREINTE_PORTE_V61_FAUTIF2 = "5cf3745e86a5e33cd1524f1dac57302619481d34cd550eeb4a4792bd35be7d7b"
+# the T3 code then kept a published salary it withdrew without a replacement law (Codex, PR #251); fixed and the run redone
+# once: byte-identical result (no real formation was concerned)
 
 
 def sal_counts(cells_sal: list[dict], conv: int) -> dict:
