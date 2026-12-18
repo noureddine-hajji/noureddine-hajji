@@ -2212,6 +2212,16 @@ function carteLieuNom(lieux, L) {
 // keyword without that town's words; null when the keyword names no town or nothing would be left to search
 // audit 8 twelfth pass (mesures M1: « I.U.T de Dijon - Antenne de Nevers » = 0): the town moves only when the engine's best match
 // for the whole words lies inside its circle (a town in an establishment's name stays a word)
+// audit 8 twelfth pass (M1, Codex): the town the page moved from the words into the place field is remembered while the field still
+// holds it and the words are the same (a search sent again keeps it); new words drop it (true: empty the field); a place the student
+// typed ends the memory without touching the field
+function autoTownStep(F, place, q) {
+  if (!F.autoTown) return false;
+  if (place !== F.autoTown) { F.autoTown = ""; F.autoQ = ""; return false; }
+  if (q === F.autoQ) return false;
+  F.autoTown = ""; F.autoQ = "";
+  return true;
+}
 function kwTownMove(kw, q, lieux, rows, km) {
   const it = (kw.interp || []).find((i) => i.type === "lieu" && carteLieu(lieux, i.value) && carteLieu(lieux, i.value).t === "ville");
   if (!it) return null;
@@ -3322,8 +3332,7 @@ async function viewCarte(dArg, mArg) {
   async function doSearch() {
     const q = qEl.value.trim().slice(0, 200);
     // audit 8 twelfth pass (mesures M1): a town the page moved out of the words is dropped at the next search whose words changed
-    if (F.autoTown && lieuEl.value.trim() === F.autoTown && q !== F.autoQ) { lieuEl.value = ""; kmBox.hidden = true; }
-    F.autoTown = ""; F.autoQ = "";
+    if (autoTownStep(F, lieuEl.value.trim(), q)) { lieuEl.value = ""; kmBox.hidden = true; }
     const lt = lieuEl.value.trim(), L = carteLieu(lieux, lt);
     if (lt !== F.lieuTxt) { carteUI.lieuAuto = ""; F.auto = ""; }     // sprint A4: the place the page chose is said until the student changes it
     F.q = q;

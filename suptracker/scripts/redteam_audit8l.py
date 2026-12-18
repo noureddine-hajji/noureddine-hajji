@@ -71,8 +71,17 @@ def al1(c: Ctx):
     if not out[1] or out[1]["q"] != "licence economie":
         bad.append(f"« licence economie Grenoble » no longer moves Grenoble: {out[1]}")
     d = code(body(c.js, "viewCarte"))
-    if "if (F.autoTown && lieuEl.value.trim() === F.autoTown && q !== F.autoQ)" not in d or "F.autoTown = kt.label; F.autoQ = kt.q;" not in d:
+    if "if (autoTownStep(F, lieuEl.value.trim(), q))" not in d or "F.autoTown = kt.label; F.autoQ = kt.q;" not in d:
         bad.append("a town the page moved stays for the next searches")
+    # Codex (PR 254): the same words sent again keep the memory; new words then empty the field; a typed place ends the memory
+    seq = node(c.js, ("autoTownStep",), """(() => { const F = { autoTown: "Grenoble", autoQ: "licence economie" }, r = [];
+      r.push(autoTownStep(F, "Grenoble", "licence economie"), F.autoTown);
+      r.push(autoTownStep(F, "Grenoble", "licence droit"), F.autoTown);
+      const G = { autoTown: "Grenoble", autoQ: "licence economie" };
+      r.push(autoTownStep(G, "Lyon", "licence droit"), G.autoTown);
+      return r; })()""", PRE)
+    if seq != [False, "Grenoble", True, "", False, ""]:
+        bad.append(f"the moved town's memory: same words, new words, a typed place {seq}")
     if "kwTownMove(kw, q, lieux, C.rows, ktKm)" not in d:
         bad.append("the move is not checked against the rows")
     if "Aucune formation ne correspond à ces filtres autour de « ${lieuDit} »" not in d:
@@ -172,7 +181,9 @@ def mutants(c: Ctx):
         return text.replace(a, b, 1)
     js = c.js
     yield "AL1", "no circle check", {"js": m(js, "if (best && (best.lat == null || haversineKm(L.lat, L.lon, best.lat, best.lon) > (km || CARTE_KM_DEFAULT))) return null;", "")}
-    yield "AL1", "sticky town", {"js": m(js, "if (F.autoTown && lieuEl.value.trim() === F.autoTown && q !== F.autoQ)", "if (false)")}
+    yield "AL1", "sticky town", {"js": m(js, "if (autoTownStep(F, lieuEl.value.trim(), q))", "if (false)")}
+    yield "AL1", "memory lost on the same words (Codex)", {"js": m(js, "  if (q === F.autoQ) return false;\n", "  if (q === F.autoQ) { F.autoTown = \"\"; F.autoQ = \"\"; return false; }\n")}
+    yield "AL1", "a typed place emptied", {"js": m(js, "  if (place !== F.autoTown) { F.autoTown = \"\"; F.autoQ = \"\"; return false; }", "  if (place !== F.autoTown) { F.autoTown = \"\"; F.autoQ = \"\"; return true; }")}
     yield "AL1", "silent empty list", {"js": m(js, "Aucune formation ne correspond à ces filtres autour de « ${lieuDit} »", "Aucune formation ne correspond à ces filtres")}
     yield "AL2", "bold zero", {"js": m(js, "  if (pr.taux === 0) return `<div class=\"pr-lead\">", "  if (false) return `<div class=\"pr-lead\">")}
     yield "AL2", "zero tile", {"js": m(js, '  if (pr.taux === 0) return tile("aucune proposition"', '  if (false) return tile("aucune proposition"')}
