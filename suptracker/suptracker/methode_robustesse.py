@@ -473,7 +473,11 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "le niveau du site des CUPGE (la prépa de leur discipline) et des préparations au professorat (le métier de professeur des écoles)"),
                      ("60", "17 décembre 2026", "docs/robustesse/preenregistrement-v60.md",
                       "0575059247c8a9b4e982fab01695af9b18d72c2cec35d4d814eba87885d1472e",
-                      "le fichier InserSup republié par le ministère : la liste exacte de ses 139 colonnes"))
+                      "le fichier InserSup republié par le ministère : la liste exacte de ses 139 colonnes"),
+                     ("61", "18 décembre 2026", "docs/robustesse/preenregistrement-v61.md",
+                      "f05a5797822b8cc7c201984367a9a5bf468efcdb3239be92d30d359f823626ff",
+                      "plus de salaire tiré au hasard ; les bachelors des écoles de commerce lus aussi « sous condition de poursuite "
+                      "d'études »"))
 
 
 def _ordered(d: dict | None) -> list:
