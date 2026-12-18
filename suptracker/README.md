@@ -3081,6 +3081,39 @@ changed in them:
 Long tasks stay at 0.2 s or less, and the answers are small (51 KB for the whole job catalogue). The rest of the time is the
 page code, the same on every page. VT6 now also holds these pages to a budget: 5 s, 1 s and 5 s.
 
+### The map's zones on a phone, again (owner, 2026-12-18)
+
+On the CI's phone (Pixel 5, CPU x4 slower, slow 4G) the map's zones came at 11.1-11.3 s, over VT6's 11 s, on the branch and
+on `main` alike. A local waterfall showed where the time went:
+
+| Step | Before |
+|---|---|
+| Page shell and its code | 2.6 s |
+| Waiting for `/api/carte` before asking the zones | 0.8 s |
+| **The server's zones answer** (first request of a fresh server) | **3.7 s** |
+| Download (84 KB) and drawing | 0.9 s |
+
+Three changes, not one figure changed:
+
+- **The zones of every diploma without the map's layer.** `/api/carte/zones?diplome=*` read its formations from the layer's
+  Python catalogue, which no other map answer builds any more (they are stored at build): the first zones request built it,
+  about 2 s. `carte._zone_types` reads the same formations and types in one query (the layer's own join).
+- **Stage 2 without the towns** (`journey.stage2(..., villes=False)`): the zones print no town, so the map no longer builds
+  them; the bounds' sums read 52,000 times per answer are written out (`_bounds_margins`, `_bounds_upto`, same integers).
+- **The zones asked first.** When nothing will be ticked, the page asks the zones of every diploma before `/api/carte`
+  (same cached request), so the server reads them while the layer downloads.
+
+| Measure (this machine) | Before | After |
+|---|---|---|
+| Zones of every diploma, fresh server | 3.6 s | 2.0 s |
+| Zones for a new profile, warm server | 1.7 s | 1.35 s |
+| VT6 phone: zones shown | 7.6-8.2 s | 7.2 s |
+
+The answers are equal byte for byte on 18 profile and diploma combinations (bac général with and without an average, bac
+techno, bac pro). Red team `redteam_vitesse.py` VT13: `_zone_types` = the layer's stats rows, the layer never built for the
+zones of every diploma, `zones(*)` = the layer's path for every profile, `villes=False` changes no other field, the written-out
+bounds = the former sums on real and crafted margins, the page asks early; 6 mutants.
+
 ## Sprint Q4: plain language and human help (owner, 2026-11-13)
 
 The fourth sprint of the plan to reach 90/100. The orientation expert (Psy-EN) scored 11/15. Their reasons:

@@ -811,17 +811,31 @@ def type_diplomes(con) -> dict:
 
 
 _ZONE_KEYS: dict = {}
+_ZONE_TYPES: dict = {}
+
+
+def _zone_types(con) -> list[dict]:
+    """What zones() reads of the layer for every diploma at once: each SIES formation of the latest campaign with its type
+    (the layer's own join), one dict per (formation, type) pair, as the layer's rows with stats=True."""
+    rows = con.execute("""
+        WITH s AS (SELECT max(session) AS s FROM core.formation_year)
+        SELECT DISTINCT f.cod_aff_form, r.spe_type_key
+        FROM core.formation_year f JOIN s ON f.session = s.s
+        LEFT JOIN core.taxonomy_link t ON t.cod_aff_form = f.cod_aff_form AND t.session = f.session
+        LEFT JOIN core.taxonomy_rule r USING (rule_id)
+        ORDER BY 1, 2""").fetchall()
+    return [{"cod_aff_form": c, "type_key": tk, "stats": True} for c, tk in rows]
 
 
 def zone_key(con, diplome: str, mention: str | None) -> tuple | None:
     """(type, mention) as zones() reads them, or None when no formation of the layer answers (sprint A2: an unknown type or
     mention gets the empty answer without a computation, and never enters the zones memo). Every type at once has no mention."""
+    if diplome == TOUS:          # every type at once: the layer is not needed to say so (zones() reads _zone_types then)
+        return (TOUS, None)
     fp = _fingerprint(con)
     by_dip = once(_LAYER, fp, lambda: _layer(con))[0]
     known = once(_ZONE_KEYS, fp, lambda: {d: {lab for x in fs for lab in (x["mention"], x["groupe"], x.get("groupe2")) if lab}
                                           for d, fs in by_dip.items()})
-    if diplome == TOUS:
-        return (TOUS, None)
     if diplome not in known or (mention and mention not in known[diplome]):
         return None
     return (diplome, mention or None)
@@ -839,10 +853,13 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
     whole answer (its own type, its own row)."""
     # sprint A2: the layer's own rows, read in place (facets() re-read the campaign and formations() copied every row of the
     # 34 diplomas at each call: half a second of each zones answer); the same formations, red team TP1
-    by_dip = once(_LAYER, _fingerprint(con), lambda: _layer(con))[0]
     if diplome == TOUS:          # sprint Q3: every type of diploma in one answer (the map when nothing is ticked)
-        items = [f for fs in by_dip.values() for f in fs]
+        # owner, 2026-12-18 (« corrige la vitesse de la carte sur téléphone »): the layer's SIES rows, read without the layer.
+        # Its Python (2 s on a fresh instance) was built by the first zones request only: every other map answer is stored at
+        # build. Same codes and types as the layer's stats rows (its apprenticeship offers carry stats=False), red team VT13
+        items = once(_ZONE_TYPES, _fingerprint(con), lambda: _zone_types(con))
     else:
+        by_dip = once(_LAYER, _fingerprint(con), lambda: _layer(con))[0]
         items = [x for x in by_dip.get(diplome, []) if not mention or mention in (x["mention"], x["groupe"], x.get("groupe2"))]
         if not items:
             return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": []}
@@ -857,7 +874,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
         return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], "zeros": {}, **({"lectures": {}} if lecture else {})}
     # sprint Q3: every type of the diploma in one stage-2 query (each row is read from its own lineage, the same row)
     rows = J.stage2(con, dkey, mention_bac, next(iter(by_type)), None, serie=serie, only=cods, moyenne=moyenne,
-                    types=list(by_type), limit=len(cods) + 1, voie=voie)["formations"]
+                    types=list(by_type), limit=len(cods) + 1, voie=voie, villes=False)["formations"]
     larges, incertaines, petites, hesitantes, zeros = [], [], [], [], {}
     for f in rows:
         out[f["cod_aff_form"]] = f["zone"]
