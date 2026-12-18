@@ -456,6 +456,12 @@ def pu9(c: Ctx):
                 "formations": [str(i) for i in range(14)]},
                {"date": "2027-01-09", "fin": None, "virtuel": False, "uai": "9741101D", "nom": "Lycée de La Réunion", "ville": "Saint-Denis",
                 "heures": "14h00 à 16h30", "source": "onisep", "voir": "https://o.fr/r", "formations": ["3"]},
+               # Codex, PR 251: a linkless date whose FIRST formation is an apprenticeship offer (the page is the next one's), and a
+               # range of days with readable hours (never one timed day): both exercised without the warehouse
+               {"date": "2027-01-20", "fin": None, "virtuel": False, "uai": "0590001A", "nom": "CFA du Nord", "ville": "Lille",
+                "heures": None, "source": "onisep", "voir": None, "formations": ["2", "3"]},
+               {"date": "2027-02-01", "fin": "2027-02-03", "virtuel": False, "uai": "0590002B", "nom": "Lycée des trois jours", "ville": "Douai",
+                "heures": "9h00 à 12h00", "source": "onisep", "voir": "https://o.fr/t", "formations": ["4"]},
                {"date": "2027-03-05", "fin": None, "virtuel": False, "uai": None, "nom": "", "ville": None, "source": "fiche_site",
                 "voir": "https://o.fr/a b", "formations": []}]
     forms = {"1": ["BTS « Ventes », option ; 2", True], "1b": ["BTS « Ventes », option ; 2", True], "2": [HOSTILE, False], **{str(i): [f"Licence {i} — 🎓", True] for i in range(3, 14)}}
