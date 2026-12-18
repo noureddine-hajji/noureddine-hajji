@@ -1807,7 +1807,7 @@ def porte_v61_html(p: dict) -> str:
 
     def ligne(nom: str, x: dict) -> str:
         return (f"<li>Classement {nom} : {pct(x['stables'])} des formations restent dans ce qui est affiché ({pct(V16.T3_MEME)} "
-                f"pour réussir) ; {fr(100 * x['deux_classes'], 2)} % s'en éloignent de deux classes ou plus "
+                f"pour réussir). {fr(100 * x['deux_classes'], 2)} % s'en éloignent de deux classes ou plus "
                 f"({pct(V16.T3_DEUX)} au plus). Règle : <strong>{'réussie' if x['reussi'] else 'ratée'}</strong>.</li>")
     retenu = "A" if pt["classement"] == "A" else "B"
     lec = ec.get("lecture") or {}
@@ -1816,24 +1816,26 @@ def porte_v61_html(p: dict) -> str:
 <p>Une formation sans salaire publié recevait un salaire tiré au hasard. Ce hasard pouvait la classer « entre 1 et 3 ». Désormais,
 le salaire vient de la formation elle-même ou de formations proches (même diplôme, même niveau). Sinon, la formation est classée
 sur l'emploi stable seul. Seul un salaire publié peut faire tomber une formation de classe.</p>
-<p>Origine du salaire des formations classées : publié pour {nb(og.get("publié", 0))}, formations proches pour
-{nb(og.get("formations proches", 0))}, aucun pour {nb(og.get("aucun", 0))}.</p>
+<p>Origine du salaire des formations classées : publié pour {nb(og.get("publié", 0))}. Lu par le modèle, sur la formation ou
+sur des formations proches, pour {nb(og.get("formations proches", 0))}. Aucun pour {nb(og.get("aucun", 0))}.</p>
 <p>Formations lues entre deux classes qui ne se touchent pas, classement B : {nb(nv["v50_B"])} avant, {nb(nv["v61_B"])} après.
 Classement A : {nb(nv["v50_A"])} avant, {nb(nv["v61_A"])} après.</p>
-<p>Un bachelor d'école de commerce est aussi lu <strong>sous condition de poursuite d'études</strong> : sur le programme bac + 5 de
-son école ({nb(lec.get("ecole_bac5", 0))} formations), sinon sur les diplômes bac + 5 grade master de France
-({nb(lec.get("national_bac5", 0))}). Quand le bachelor a ses propres chiffres, les deux lectures sont publiées côte à côte
+<p>Un bachelor d'école de commerce est aussi lu <strong>sous condition de poursuite d'études</strong>. Il est lu sur le programme
+bac + 5 de son école ({nb(lec.get("ecole_bac5", 0))} formations). Sinon, il est lu sur les diplômes bac + 5 grade master de
+France ({nb(lec.get("national_bac5", 0))}). Quand le bachelor a ses propres chiffres, les deux lectures sont publiées côte à côte
 ({nb(ec["deux_lectures"])} formations). On ne les compare jamais comme un même diplôme.</p>
 <p>Changements de lecture dus aux deux règles, classement B : {nb(ch["regles_B"])}. Dus au fichier InserSup republié le
 17 décembre : {nb(ch["fichier_B"])}.</p>
-<p>Test de stabilité refait une fois, sur {nb(t['perturbations'])} perturbations (graine {t['graine']}), sur des données déjà
-vues :</p><ul>{ligne("A", t["lecture"])}{ligne("B", t["B"]["lecture"])}</ul>"""
+<p>Test de stabilité refait une fois, sur {nb(t['perturbations'])} perturbations (graine {t['graine']}). Il est mesuré sur
+des données déjà vues.</p><ul>{ligne("A", t["lecture"])}{ligne("B", t["B"]["lecture"])}</ul>"""
     if seconde:
         out += (f"<p>Seconde lecture des bachelors, classement B : {pct(seconde['B']['lecture']['stables'])} restent dans ce qui "
                 f"est affiché.</p>")
     out += f"""<p>La porte reste <strong>{'ouverte' if pt['franchie'] else 'fermée'}</strong>. Classement retenu : {retenu}.
 Indice de confiance d'ensemble : <strong>{esc(pt["confiance"])}</strong>. Élevée : {nb(rep.get("élevée", 0))} formations ;
 moyenne : {nb(rep.get("moyenne", 0))} ; faible : {nb(rep.get("faible", 0))}.</p>
+<p>Un premier calcul avait un défaut de code : le classement B restait plafonné par l'incertitude d'un salaire non publié. Il
+reste publié à part (SHA-256 <code class="empreinte">{esc(V16.EMPREINTE_PORTE_V61_FAUTIF)}</code>).</p>
 <p>Le résultat du pré-enregistrement 50 reste publié (SHA-256 <code class="empreinte">{esc(V16.EMPREINTE_PORTE_V50)}</code>).
 Celui-ci a pour empreinte <code class="empreinte">{esc(V16.EMPREINTE_PORTE_V61 or "")}</code>.</p>"""
     return out
