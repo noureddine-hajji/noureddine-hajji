@@ -120,6 +120,7 @@
  "tests/test_rapports.py": 895,
  "tests/test_recherche.py": 80,
  "tests/test_referentiel.py": 824,
+ "tests/test_regle3.py": 50,
  "tests/test_rehearsal.py": 296,
  "tests/test_release.py": 1,
  "tests/test_reorientation.py": 867,
