@@ -87,6 +87,11 @@ def r31(c: Ctx):
     bad += [(t, s, e, "classify") for t, s, e in grid() if J.classify_zone(t, s, s, s, e)["zone"] != ref(t, s, e)]
     bad += [(t, s, "default") for t, s, _ in grid() if J._zone(t, s) != ref(t, s, False)]
     # a sécurité read on the own row is not made uncertain by the mention threshold inside its interval
+    # Codex (PR 256): an own-row reading at 70 % or more needs no mention data at all
+    if J.classify_zone(80, None, None, None, True) != {"zone": "securite", "uncertain": False}:
+        bad.append("own-row sécurité lost without mention data")
+    if J.classify_zone(60, None, None, None, True)["zone"] != "indetermine" or J.classify_zone(80, None, None, None)["zone"] != "indetermine":
+        bad.append("a reading without mention data is no longer « indéterminé » where the rule does not apply")
     for ci in ((0.2, 0.6), (0.1, 0.2), (0.0, 0.03)):
         if J.classify_zone(80, sum(ci) / 2, *ci, True) != {"zone": "securite", "uncertain": False}:
             bad.append(f"own-row sécurité made uncertain by a mention probe {ci}")
@@ -97,11 +102,13 @@ def r31(c: Ctx):
 def r32(c: Ctx):
     cases = [[t, s, e] for t, s, e in grid()]
     out = node(c.js, ("ZONE_RULES", "zoneOf", "isNum", "classifyZone"),
-               f"{cases}.map(([t, s, e]) => [zoneOf(t, s, e), classifyZone(t, s, s, s, e).zone, classifyZone(80, 0.15, 0.1, 0.2, true)])"
+               f"{cases}.map(([t, s, e]) => [zoneOf(t, s, e), classifyZone(t, s, s, s, e).zone, classifyZone(80, 0.15, 0.1, 0.2, true), classifyZone(80, null, null, null, true), classifyZone(60, null, null, null, true).zone, classifyZone(80, null, null, null, false).zone])"
                .replace("True", "true").replace("False", "false"))
     bad = [(t, s, e, o[0], o[1]) for (t, s, e), o in zip(cases, out) if o[0] != ref(t, s, e) or o[1] != ref(t, s, e)]
     if out and out[0][2] != {"zone": "securite", "uncertain": False}:
         bad.append(f"own-row sécurité uncertain on the page: {out[0][2]}")
+    if out and (out[0][3] != {"zone": "securite", "uncertain": False} or out[0][4] != "indetermine" or out[0][5] != "indetermine"):
+        bad.append(f"page without mention data: {out[0][3:]}")
     return not bad, bad[:8] or f"{len(cases)} cases"
 
 
@@ -180,10 +187,10 @@ def mutants(c: Ctx):
     yield "R31", "server ignores the own row", {"journey": m(jy, '    if spe and taux >= z["securite_access"]:\n        return "securite"', '    if False:\n        return "securite"')}
     yield "R31", "server drops the share for everyone", {"journey": m(jy, '    if spe and taux >= z["securite_access"]:', '    if taux >= z["securite_access"]:')}
     yield "R31", "own row checked after the mention cutoffs", {"journey": m(m(jy, '    if spe and taux >= z["securite_access"]:\n        return "securite"                            # before every mention cutoff (Codex, PR 256)\n', ''), '    if taux >= z["securite_access"] and cdf >= z["securite_cdf"]:', '    if taux >= z["securite_access"] and (spe or cdf >= z["securite_cdf"]):')}
-    yield "R31", "probes ignore the own row", {"journey": m(jy, "uncertain = any(_zone(taux, v, spe) != zone", "uncertain = any(_zone(taux, v) != zone")}
     yield "R32", "page ignores the own row", {"js": m(js, '  if (spe && taux >= z.securite_access) return "securite";', '  if (false) return "securite";')}
     yield "R32", "page own row after the mention cutoffs", {"js": m(m(js, '  if (spe && taux >= z.securite_access) return "securite";        // before every mention cutoff (Codex, PR 256)\n', ''), "if (taux >= z.securite_access && cdf >= z.securite_cdf)", "if (taux >= z.securite_access && (spe || cdf >= z.securite_cdf))")}
-    yield "R32", "page probes ignore the own row", {"js": m(js, "probes.some((v) => zoneOf(taux, v, spe) !== zone)", "probes.some((v) => zoneOf(taux, v) !== zone)")}
+    yield "R31", "own row needs mention data", {"journey": m(jy, '    if spe and taux is not None and taux >= ZONE_RULES["securite_access"]:\n        return {"zone": "securite", "uncertain": False}', '    if False:\n        return {"zone": "securite", "uncertain": False}')}
+    yield "R32", "page own row needs mention data", {"js": m(js, '  if (spe && isNum(taux) && taux >= ZONE_RULES.securite_access) return { zone: "securite", uncertain: false };', '  if (false) return { zone: "securite", uncertain: false };')}
     yield "R33", "bac techno gets the rule", {"journey": m(jy, 'own_spe = serie == "bp" and x["cod_aff_form"] in prates', 'own_spe = serie != "bg" and x["cod_aff_form"] in prates')}
     yield "R33", "the rule never applied", {"journey": m(jy, 'own_spe = serie == "bp" and x["cod_aff_form"] in prates', 'own_spe = False')}
     yield "R33", "classify not told", {"journey": m(jy, 'classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone, own_spe)', 'classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone)')}
@@ -196,6 +203,8 @@ def mutants(c: Ctx):
 def r35(c: Ctx):
     missed, n = [], 0
     for target, name, over in mutants(c):
+        if target == "R33" and not DB.exists():
+            continue                                 # R33 skips without the warehouse: its mutants cannot be judged (Codex)
         n += 1
         fn = next(f for f in CHECKS if f.check_name.split()[0] == target)
         try:

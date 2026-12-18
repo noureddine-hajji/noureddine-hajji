@@ -655,6 +655,7 @@ function zoneOf(taux, cdf, spe) {
 }
 const isNum = (v) => v !== null && v !== undefined;
 function classifyZone(taux, cdf, lo, hi, spe) {
+  if (spe && isNum(taux) && taux >= ZONE_RULES.securite_access) return { zone: "securite", uncertain: false };   // rule 3: no mention data needed
   if (!isNum(cdf) || !isNum(taux)) return { zone: "indetermine", uncertain: true };
   const zone = zoneOf(taux, cdf, spe);
   const probes = [lo, hi].filter(isNum);

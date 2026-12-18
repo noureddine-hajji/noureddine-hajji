@@ -751,6 +751,8 @@ def is_large(zone: str, uncertain: bool, taux: float | None, ci_lo: float | None
 def classify_zone(taux: float | None, cdf: float | None, lo: float | None, hi: float | None, spe: bool = False) -> dict:
     """Zone from the point estimate; 'uncertain' when another value inside the 95 % Wilson
     interval of the CDF would put the formation in a different zone."""
+    if spe and taux is not None and taux >= ZONE_RULES["securite_access"]:
+        return {"zone": "securite", "uncertain": False}   # rule 3: no mention data needed (Codex, PR 256)
     if cdf is None or taux is None:
         return {"zone": "indetermine", "uncertain": True}
     zone = _zone(taux, cdf, spe)
