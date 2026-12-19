@@ -11,10 +11,19 @@
 2. « complet » — a pull request that is ready for review (opened ready, `ready_for_review`, any push after), main's
    weekly run and a manual run: every shard, the timed job and the browser checks, as before. A PR is merged only on a
    green `test` check, which only this tier writes.
+   « Rapide first » (owner, 2026-12-19: a third of the PR minutes went to complet runs cancelled by the next push or a
+   back-to-draft push): a push to a READY pull request (`synchronize`) first runs the parallel test files of its own
+   diff, the same selection as a draft push (`first`); every complet job waits for that pre-check and is skipped when it
+   fails, so the `test` check is written red after a few minutes instead of a full run. No pre-check, straight to
+   complet: `ready_for_review`, `opened`, `reopened` (no push diff: the draft pushes before it already ran their own
+   rapide), a push touching a BROAD path (its selection is not what the push reads), a selection with nothing but ALWAYS
+   (nothing reads the change: the pre-check would only delay the run) or planned over FIRST_MAX_SECONDS (the pre-check
+   would cost a sizeable part of the run it guards). The timed and browser red teams of the selection are left to complet
+   (13-20 minutes each: a pre-check that long would delay every green run).
 3. « nuit » — the nightly browser checks on main (suptracker-browser.yml), unchanged.
 
 A draft push that touches what EVERY test reads (BROAD: the build, the synthetic fixture, the sharding, the
-requirements, this workflow, the warehouses) runs « complet ». Red team redteam_paliers.py (TI1-TI7).
+requirements, this workflow, the warehouses) runs « complet ». Red team redteam_paliers.py (TI1-TI9).
 """
 from __future__ import annotations
 
@@ -50,6 +59,7 @@ HEAVY_SECONDS = 400           # a file planned at least this long gets a rapide 
 MAX_SHARDS = 8
 BROWSER_PER_PART = 15         # browser red teams per rapide runner (the complet tier runs 46 over 3)
 MAX_BROWSER_PARTS = 3
+FIRST_MAX_SECONDS = 12000     # a ready push's pre-check only below this planned total (~a quarter of the ~46,000 s suite)
 
 
 def changed(base: str, head: str, cwd: Path = REPO) -> list[str]:
@@ -135,9 +145,11 @@ def shards(tests: list[str], weights: dict[str, float], default: float = 60.0) -
     return max(1, min(MAX_SHARDS, max(heavy, math.ceil(total / SHARD_SECONDS))))
 
 
-def plan(event: str, draft: bool, base: str, head: str, root: Path = ROOT) -> dict:
-    if event != "pull_request" or not draft:
-        return {"mode": "complet", "why": "pull request ready for review" if event == "pull_request" else f"event {event}"}
+def plan(event: str, draft: bool, base: str, head: str, root: Path = ROOT, action: str = "") -> dict:
+    if event != "pull_request":
+        return {"mode": "complet", "why": f"event {event}"}
+    if not draft:
+        return first_plan(action, base, head, root)
     paths = changed(base, head)
     wide = broad(paths)
     if wide:
@@ -155,6 +167,27 @@ def plan(event: str, draft: bool, base: str, head: str, root: Path = ROOT) -> di
             "shards": list(range(1, n + 1)), "browser_parts": list(range(1, parts + 1))}
 
 
+def first_plan(action: str, base: str, head: str, root: Path = ROOT) -> dict:
+    """A ready pull request: complet, after the rapide pre-check of the push's own parallel test files when it has one."""
+    if action != "synchronize" or not base:
+        return {"mode": "complet", "why": f"pull request ready for review ({action or 'no action'}): no push diff, no pre-check"}
+    paths = changed(base, head)
+    wide = broad(paths)
+    if wide:
+        return {"mode": "complet", "why": f"ready push touching what every test reads: {wide[:5]}, no pre-check"}
+    par = [t for t in selection(base, head, paths, root) if t not in TIMED]
+    if not set(par) - set(ALWAYS):
+        return {"mode": "complet", "why": "ready push read by no test file: no pre-check"}
+    sys.path.insert(0, str(root / "tests"))
+    import conftest  # noqa: E402
+    w = conftest.weights()
+    total = sum(w.get(t, 60.0) for t in par)
+    if total > FIRST_MAX_SECONDS:
+        return {"mode": "complet", "why": f"ready push: pre-check of {total:.0f} planned s over {FIRST_MAX_SECONDS}, no pre-check"}
+    return {"mode": "complet", "first": True, "why": f"ready push: rapide pre-check of {len(par)} files, then complet",
+            "tests": par, "timed": [], "browser": [], "shards": list(range(1, shards(par, w) + 1)), "browser_parts": [1]}
+
+
 def resolve_base(base: str, head: str) -> str:
     """The push's own diff when `before` is an ancestor of the head, else the fork point with main."""
     if base and set(base) != {"0"}:
@@ -170,14 +203,17 @@ def main(argv=None) -> int:
     ap.add_argument("--head", default="HEAD")
     ap.add_argument("--event", default="pull_request")
     ap.add_argument("--draft", action="store_true")
+    ap.add_argument("--action", default="", help="the pull_request event's action (synchronize, ready_for_review, ...)")
     ap.add_argument("--github-output", type=Path, default=None)
     a = ap.parse_args(argv)
     head = blast.git("rev-parse", a.head).strip()
-    p = plan(a.event, a.draft, resolve_base(a.base, head) if a.event == "pull_request" and a.draft else "", head)
+    pre = a.event == "pull_request" and (a.draft or (a.action == "synchronize" and bool(a.base)))
+    p = plan(a.event, a.draft, resolve_base(a.base, head) if pre else "", head, action=a.action)
     print(json.dumps(p, ensure_ascii=False, indent=1))
     if a.github_output:
         with a.github_output.open("a") as f:
             f.write(f"mode={p['mode']}\n")
+            f.write(f"first={'true' if p.get('first') else ''}\n")
             f.write(f"tests={' '.join(p.get('tests', []))}\n")
             f.write(f"timed={' '.join(p.get('timed', []))}\n")
             f.write(f"browser={','.join(p.get('browser', []))}\n")

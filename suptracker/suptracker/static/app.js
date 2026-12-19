@@ -1855,6 +1855,32 @@ function rapportSource(rp) {
   const where = rp.source === "live" ? `lu le ${esc(when)} sur la fiche Parcoursup de la formation` : `copie archivée le ${esc(when)} par l'Internet Archive`;
   return `Source : rapport public Parcoursup de la session ${esc(rp.session)} (commission d'examen des vœux de la formation), ${where} : <a href="${esc(rp.archive)}" target="_blank" rel="noopener">voir le rapport ↗</a>. ${rp.recoupe === false ? `Pas encore recoupé avec les chiffres de ${esc(rp.session)} : le ministère ne les a pas encore publiés ; le rapport sera vérifié dès leur publication.` : "Ses candidats confirmés égalent ceux publiés par le ministère pour cette formation."}`;
 }
+// Campagne suivante (owner, 2026-12-19): the next campaign's report, read before the ministry publishes that campaign; its rates
+// computed EXACTLY as the official ones (candidats classés assez haut ÷ candidats confirmés, phase principale), shown under the
+// official card of the latest published campaign. Display only (no zone, prévision or check reads it), no arrow against the
+// previous campaign. Red team scripts/redteam_campagne.py.
+const CAMPAGNE_METHODE = "Ses taux sont calculés comme les chiffres officiels : candidats classés assez haut pour recevoir une proposition, divisés par les candidats ayant confirmé ce vœu, en phase principale.";
+function campagneCard(c, r) {
+  if (!c || !isNum(c.taux)) return "";
+  const prof = store.get("profile", null), mine = prof && ["bg", "bt", "bp"].includes(prof.serie) ? prof.serie : null;
+  const prev = c.precedent && isNum(c.precedent.taux) ? `<p class="small cs-prev">Pour comparer : ${pct(c.precedent.taux)} en ${esc(c.precedent.session)}, chiffre officiel du ministère.</p>` : "";
+  const bac = (b) => {
+    const x = c.bacs && c.bacs[b];
+    if (!x) return "";
+    const val = x.masque ? '<span class="muted small">chiffres non publiés par la formation (effectifs trop faibles)</span>'
+      : `<strong>${pct(x.taux)}</strong> <span class="muted small">${fmt(x.en_position)} classé${Number(x.en_position) > 1 ? "s" : ""} assez haut sur ${fmt(x.confirmes)} confirmé${Number(x.confirmes) > 1 ? "s" : ""}${x.fragile ? " · peu de candidats : chiffre fragile" : ""}</span>`;
+    return `<li class="${b === mine ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ' <span class="muted small">(votre bac)</span>' : ""} ${val}</li>`;
+  };
+  const rows = ["bg", "bt", "bp"].map(bac).join("");
+  return `<div class="card campagne"><h2>Campagne ${esc(c.session)} · rapport du jury${rpPending(c)}</h2>
+    <p class="small">Le ministère n'a pas encore publié les chiffres ${esc(c.session)}. Le rapport du jury de cette formation donne déjà ses effectifs. ${esc(CAMPAGNE_METHODE)}</p>
+    <div class="cs-main"><div class="muted small">Taux d'accès ${esc(c.session)} (phase principale)</div><div class="big">${pct(c.taux)}</div>
+      <div class="muted small">${fmt(c.en_position)} candidat${Number(c.en_position) > 1 ? "s" : ""} classé${Number(c.en_position) > 1 ? "s" : ""} assez haut pour recevoir une proposition, sur ${fmt(c.confirmes)} confirmé${Number(c.confirmes) > 1 ? "s" : ""}</div>
+      ${estimTag("calculé comme le taux d'accès officiel", true)}</div>${prev}
+    ${rows ? `<h3 class="small">Par bac</h3><ul class="cs-bacs">${rows}</ul>${estimTag("même calcul, pour les candidats de chaque bac scolarisés en terminale en France", true)}` : ""}
+    <p class="muted small">Résultats passés, pas des chances d'admission. Les zones et la prévision de SupCompass passeront à ${esc(c.session)} quand le ministère publiera ses chiffres.</p>
+    <p class="muted small">${rapportSource(c)}</p></div>`;
+}
 function rapportDoublettes(rp, prof) {
   if (!rp || !rp.doublettes) return { html: "", hasBg: false };
   const dkey = profileDkey(prof), mine = pickRapport(rp, dkey);
@@ -5486,6 +5512,7 @@ async function viewFormation(cod, session, refresh) {
       <div><div class="muted small">${partVoieLabel(bacProfile())}</div><div class="big">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}</div>
       <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
     </div></div>
+  ${campagneCard(d.campagne_suivante, r)}
   ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
   ${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}${placesPrioFiche(r)}
   ${appelCard(d.appel)}

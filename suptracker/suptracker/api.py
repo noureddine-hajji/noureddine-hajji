@@ -941,6 +941,8 @@ def formation(cod: str, session: int | None = None):
             "doublettes": DBL.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             # sprint "Rapports publics": this formation's own report (doublettes as published, the jury's criteria and texts)
             "rapport": RP.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
+            # owner, 2026-12-19: the next campaign's report (SIES not published yet), its rates computed as the official ones
+            "campagne_suivante": RP.campagne_suivante(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             # owner, 2026-12-05: the diploma page(s) listing this formation (latest campaign only; two for a double licence)
             "diplomes": DIP.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # the verified reports of similar formations (same diploma and mention), read where the own report lacks a part

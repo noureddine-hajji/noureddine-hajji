@@ -17,6 +17,16 @@
   TI5 the GitHub outputs: the six keys, JSON lists for the matrices, file names only (no space or shell character)
   TI6 mutation test of TI1-TI5 (mutants built in memory)
   TI7 docs: README section, CLAUDE.md rule, test file and its CI duration
+  TI8 rapide first and fail fast (owner, 2026-12-19), on the workflow: the job graph is SIMULATED (each `if` evaluated, each
+      gate's step read) for a draft push, a ready push with a green or a red pre-check, a run without pre-check
+      (ready_for_review, weekly main, manual), a red complet job and a failed plan: the pre-check runs on a ready push, no
+      complet job starts after a red pre-check, `test` is never written by rapide and is FAILURE (never skipped, never
+      green) whenever anything failed; the complet jobs start under !cancelled() (never always()); the shard and browser
+      matrices are fail-fast (one red shard / browser part cancels its matrix); no job-level permission, no cancel step (the
+      owner's rule: a workflow a pull request triggers cannot write)
+  TI9 the ready push's plan (tiers.first_plan): a pre-check only for a `synchronize` push read by a test file beyond ALWAYS,
+      not BROAD, under FIRST_MAX_SECONDS; its files are the draft selection's parallel ones (no timed, no browser); main()
+      gives a ready push its own diff; a draft push is unchanged
 """
 from __future__ import annotations
 
@@ -87,7 +97,7 @@ def workflow_problems(text: str) -> list[str]:
             bad.append(f"plan output {k}")
     for j in ("shard", "timed", "browser"):
         job = jobs.get(j, {})
-        if "plan" not in str(job.get("needs", "")) or str(job.get("if", "")).replace(" ", "") != "needs.plan.outputs.mode=='complet'":
+        if "plan" not in str(job.get("needs", "")) or "needs.plan.outputs.mode=='complet'" not in str(job.get("if", "")).replace(" ", ""):
             bad.append(f"{j} not complet-only ({job.get('if')})")
     t = jobs.get("test", {})
     needs = t.get("needs", [])
@@ -301,7 +311,7 @@ def output_problems(T) -> list[str]:
     with tempfile.TemporaryDirectory() as t:
         out = Path(t) / "o"
         try:
-            T.plan = lambda event, draft, base, head, root=None: {
+            T.plan = lambda event, draft, base, head, root=None, action="": {
                 "mode": "rapide", "why": "x", "tests": ["tests/test_a.py", "tests/test_b.py"], "timed": ["tests/test_search.py"],
                 "browser": ["jury", "a11y"], "shards": [1, 2], "browser_parts": [1]}
             T.resolve_base = lambda base, head: "base"
@@ -312,7 +322,7 @@ def output_problems(T) -> list[str]:
         finally:
             T.plan = old
         kv = dict(line.split("=", 1) for line in out.read_text().splitlines())
-    if set(kv) != {"mode", "tests", "timed", "browser", "shards", "browser_parts"}:
+    if set(kv) != {"mode", "first", "tests", "timed", "browser", "shards", "browser_parts"}:
         bad.append(f"keys {sorted(kv)}")
     try:
         if json.loads(kv.get("shards", "")) != [1, 2] or json.loads(kv.get("browser_parts", "")) != [1]:
@@ -327,9 +337,183 @@ def output_problems(T) -> list[str]:
     return bad
 
 
-@check("TI5 the GitHub outputs: six keys, JSON matrices, file names only")
+@check("TI5 the GitHub outputs: seven keys, JSON matrices, file names only")
 def ti5(c: Ctx):
     bad = output_problems(c.mod())
+    return not bad, f"problems {bad}"
+
+
+# ------------------------------------------------------------------ TI8
+COMPLET = ("shard", "timed", "browser")
+
+
+def gh_eval(expr: str, ctx: dict) -> bool:
+    """A GitHub `if` expression over needs.<job>.result / needs.<job>.outputs.<key>, the status functions and string
+    comparisons, evaluated in Python. A job without a status function gets GitHub's implicit success()."""
+    e = expr.strip()
+    if e.startswith("${{") and e.endswith("}}"):
+        e = e[3:-2].strip()
+    implicit = not re.search(r"\b(always|cancelled|failure|success)\(\)", e)
+    e = re.sub(r"needs\.([\w-]+)\.outputs\.(\w+)", lambda m: repr(ctx["outputs"].get(m.group(2), "")) if m.group(1) == "plan" else "''", e)
+    e = re.sub(r"needs\.([\w-]+)\.result", lambda m: repr(ctx["results"].get(m.group(1), "skipped")), e)
+    e = e.replace("always()", "True").replace("!cancelled()", "(not cancelled)").replace("cancelled()", "cancelled")
+    e = e.replace("success()", "ok").replace("failure()", "(not ok)")
+    e = e.replace("&&", " and ").replace("||", " or ").replace("!=", "≠").replace("!", " not ").replace("≠", "!=")
+    ok = all(ctx["results"].get(n) == "success" for n in ctx["needs"])
+    val = bool(eval(e, {}, {"cancelled": ctx.get("cancelled", False), "ok": ok})) if e else True  # noqa: S307 (our own workflow)
+    return val and (ok if implicit else True)
+
+
+def simulate(d: dict, outputs: dict, fails: set = frozenset(), plan_ok: bool = True) -> dict:
+    """Each job's result for one run: `plan` gives `outputs`; a job named in `fails` fails when it runs; `test` and the
+    rapide gate pass or fail as their own step reads their needs."""
+    jobs = d.get("jobs", {})
+    res = {"plan": "success" if plan_ok else "failure"}
+    outs = outputs if plan_ok else {}
+    todo = [j for j in jobs if j != "plan"]
+    while todo:
+        for j in list(todo):
+            needs = jobs[j].get("needs", [])
+            needs = needs if isinstance(needs, list) else [needs]
+            if any(n in todo for n in needs):
+                continue
+            todo.remove(j)
+            ctx = {"outputs": outs, "results": res, "needs": needs}
+            if not gh_eval(str(jobs[j].get("if", "")), ctx):
+                res[j] = "skipped"
+                continue
+            steps = " ".join(str(s.get("run", "")) + " " + json.dumps(s.get("env", {})) for s in jobs[j].get("steps", []))
+            if j == "test":
+                read = re.findall(r'needs\.([\w-]+)\.result \}\}" = success', steps)
+                res[j] = "success" if read and all(res.get(n) == "success" for n in read) else "failure"
+            elif j == "rapide-gate":
+                read = re.findall(r"needs\.([\w-]+)\.result", steps)
+                lenient = "success|skipped)" in steps
+                res[j] = "success" if read and all(res.get(n) == "success" or (lenient and res.get(n) == "skipped") for n in read) else "failure"
+            else:
+                res[j] = "failure" if j in fails else "success"
+        else:
+            continue
+    return res
+
+
+DRAFT = {"mode": "rapide", "first": ""}
+FIRST = {"mode": "complet", "first": "true"}
+PLAIN = {"mode": "complet", "first": ""}
+
+
+def graph_problems(text: str) -> list[str]:
+    try:
+        d = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        return [f"yaml: {e}"]
+    bad = []
+    jobs = d.get("jobs", {})
+    for name, out, fails, plan_ok, want in (
+        ("draft push, green", DRAFT, set(), True, {"rapide": "success", "rapide-gate": "success", "test": "skipped", "shard": "skipped"}),
+        ("draft push, red", DRAFT, {"rapide"}, True, {"rapide-gate": "failure", "test": "skipped", "shard": "skipped"}),
+        ("ready push, green pre-check", FIRST, set(), True, {"rapide": "success", "rapide-gate": "success", "shard": "success",
+                                                             "timed": "success", "browser": "success", "test": "success"}),
+        ("ready push, red pre-check", FIRST, {"rapide"}, True, {"rapide-gate": "failure", "shard": "skipped", "timed": "skipped",
+                                                              "browser": "skipped", "test": "failure"}),
+        ("no pre-check (ready_for_review, weekly, manual)", PLAIN, set(), True, {"rapide": "skipped", "rapide-gate": "skipped",
+                                                                                "shard": "success", "test": "success"}),
+        ("no pre-check, a red shard", PLAIN, {"shard"}, True, {"test": "failure"}),
+        ("pre-check green, a red browser part", FIRST, {"browser"}, True, {"test": "failure"}),
+        ("pre-check green, a red timed job", FIRST, {"timed"}, True, {"test": "failure"}),
+        ("a failed plan", {}, set(), False, {"test": "failure", "shard": "skipped", "rapide": "skipped"}),
+    ):
+        try:
+            got = simulate(d, out, fails, plan_ok)
+        except Exception as e:  # noqa: BLE001
+            return [f"{name}: simulation crashed {type(e).__name__}: {e}"]
+        diff = {k: (got.get(k), v) for k, v in want.items() if got.get(k) != v}
+        if diff:
+            bad.append(f"{name}: {diff}")
+    for j in COMPLET:
+        job = jobs.get(j, {})
+        needs = job.get("needs", [])
+        if "rapide-gate" not in (needs if isinstance(needs, list) else [needs]):
+            bad.append(f"{j} does not wait for the pre-check")
+        cond = str(job.get("if", ""))
+        if "always()" in cond or "!cancelled()" not in cond:
+            bad.append(f"{j} not started under !cancelled() ({cond})")
+        # owner's rule « a workflow a pull request triggers cannot write »: no job-level permission, no cancel step (2026-12-19)
+        if job.get("permissions"):
+            bad.append(f"{j} permissions {job.get('permissions')}")
+        if any("/cancel" in json.dumps(st) for st in job.get("steps", [])):
+            bad.append(f"{j} cancels the run (needs a write permission)")
+    for j in ("shard", "browser"):
+        if (jobs.get(j, {}).get("strategy") or {}).get("fail-fast") is not True:
+            bad.append(f"{j} matrix not fail-fast")
+    if "secrets." in text:
+        bad.append("a secret read")
+    return bad
+
+
+@check("TI8 rapide first and fail fast: simulated job graph per event, complet after a green pre-check only, `test` red (never skipped) on any failure, fail-fast matrices")
+def ti8(c: Ctx):
+    bad = graph_problems(c.ci)
+    return not bad, f"problems {bad}"
+
+
+# ------------------------------------------------------------------ TI9
+def first_problems(T) -> list[str]:
+    bad = []
+    sel = {"x": list(T.ALWAYS) + ["tests/test_jury.py", "tests/test_search.py"] + [f"tests/test_{n}.py" for n in ("a11y",)]}
+    old_c, old_s = T.changed, T.selection
+    try:
+        T.changed = lambda base, head, cwd=None: ["suptracker/suptracker/jury.py"]
+        T.selection = lambda base, head, paths, root=None, cwd=None: sorted(sel["x"])
+        p = T.plan("pull_request", False, "a", "b", action="synchronize")
+        if not p.get("first") or p["mode"] != "complet":
+            bad.append(f"ready push without pre-check {p.get('why')}")
+        else:
+            if set(p["tests"]) & set(T.TIMED) or p.get("timed") or p.get("browser"):
+                bad.append(f"pre-check runs timed / browser {p['timed']} {p['browser']}")
+            if "tests/test_jury.py" not in p["tests"] or not p["shards"] or p["shards"] != list(range(1, len(p["shards"]) + 1)):
+                bad.append(f"pre-check files {p['tests']} shards {p['shards']}")
+        for action in ("ready_for_review", "opened", "reopened"):
+            if T.plan("pull_request", False, "a", "b", action=action).get("first"):
+                bad.append(f"pre-check on {action}")
+        if T.plan("pull_request", False, "", "b", action="synchronize").get("first"):
+            bad.append("pre-check without a push diff")
+        if T.plan("pull_request", True, "a", "b", action="synchronize").get("first"):
+            bad.append("a draft push marked first")
+        sel["x"] = list(T.ALWAYS)
+        if T.plan("pull_request", False, "a", "b", action="synchronize").get("first"):
+            bad.append("pre-check of ALWAYS alone")
+        T.changed = lambda base, head, cwd=None: ["suptracker/tests/synthetic.py", "suptracker/suptracker/jury.py"]
+        sel["x"] = list(T.ALWAYS) + ["tests/test_jury.py"]
+        if T.plan("pull_request", False, "a", "b", action="synchronize").get("first"):
+            bad.append("pre-check of a BROAD push")
+        T.changed = lambda base, head, cwd=None: ["suptracker/suptracker/jury.py"]
+        sel["x"] = list(T.ALWAYS) + [f"tests/test_fake{i}.py" for i in range(1 + T.FIRST_MAX_SECONDS // 60)]
+        if T.plan("pull_request", False, "a", "b", action="synchronize").get("first"):
+            bad.append("pre-check over FIRST_MAX_SECONDS")
+    finally:
+        T.changed, T.selection = old_c, old_s
+    # main(): a ready push's base is resolved like a draft's (its own diff), ready_for_review gets none
+    seen = []
+    old_p, old_r = T.plan, T.resolve_base
+    try:
+        T.plan = lambda event, draft, base, head, root=None, action="": seen.append((draft, base, action)) or {"mode": "complet"}
+        T.resolve_base = lambda base, head: f"resolved-{base}"
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            T.main(["--head", "HEAD", "--action", "synchronize", "--base", "abc"])
+            T.main(["--head", "HEAD", "--action", "ready_for_review"])
+    finally:
+        T.plan, T.resolve_base = old_p, old_r
+    if seen != [(False, "resolved-abc", "synchronize"), (False, "", "ready_for_review")]:
+        bad.append(f"main's bases {seen}")
+    return bad
+
+
+@check("TI9 the ready push's plan: pre-check only for a synchronize push read beyond ALWAYS, not BROAD, under FIRST_MAX_SECONDS; parallel files only; own diff")
+def ti9(c: Ctx):
+    bad = first_problems(c.mod())
     return not bad, f"problems {bad}"
 
 
@@ -361,7 +545,7 @@ def _m(src: str, old: str, new: str) -> str:
     return src.replace(old, new, 1)
 
 
-@check("TI6 mutation test: every seeded bug is caught by TI1-TI5")
+@check("TI6 mutation test: every seeded bug is caught by TI1-TI5, TI8, TI9")
 def ti6(c: Ctx):
     missed = []
     src = c.src
@@ -375,11 +559,22 @@ def ti6(c: Ctx):
         "module-level change ignored": (_m(src, "            files |= module_readers(Path(rel).stem, root)\n", "            pass\n"), selection_problems),
         "every module change selects its importers": (_m(src, ' and module_level(base, head, p, cwd):', ':'), selection_problems),
         "build.py not broad": (_m(src, "(build|harmonize|", "(harmonize|"), decision_problems),
-        "draft ignored": (_m(src, '    if event != "pull_request" or not draft:', '    if event != "pull_request":'), decision_problems),
+        "draft ignored": (_m(src, '    if not draft:\n        return first_plan(', '    if False:\n        return first_plan('), decision_problems),
         "timed run in parallel": (_m(src, "    par = [t for t in tests if t not in TIMED]", "    par = list(tests)"), parts_problems),
         "shards unbounded": (_m(src, "max(1, min(MAX_SHARDS, max(heavy, math.ceil(total / SHARD_SECONDS))))", "max(1, max(heavy, math.ceil(total / SHARD_SECONDS)))"), parts_problems),
         "heavy files on one runner": (_m(src, "max(heavy, math.ceil(total / SHARD_SECONDS))", "math.ceil(total / SHARD_SECONDS)"), parts_problems),
         "output key missing": (_m(src, '            f.write(f"timed={\' \'.join(p.get(\'timed\', []))}\\n")\n', ""), output_problems),
+        "first output missing": (_m(src, "            f.write(f\"first={'true' if p.get('first') else ''}\\n\")\n", ""), output_problems),
+        "ready push without pre-check": (_m(src, '    return {"mode": "complet", "first": True,', '    return {"mode": "complet",'), first_problems),
+        "pre-check on ready_for_review": (_m(src, '    if action != "synchronize" or not base:', '    if not base:'), first_problems),
+        "pre-check of a BROAD push": (_m(src, "    if wide:\n        return {\"mode\": \"complet\", \"why\": f\"ready push", "    if False:\n        return {\"mode\": \"complet\", \"why\": f\"ready push"), first_problems),
+        "pre-check runs the timed files": (_m(src, "    par = [t for t in selection(base, head, paths, root) if t not in TIMED]", "    par = selection(base, head, paths, root)"), first_problems),
+        "pre-check of ALWAYS alone": (_m(src, "    if not set(par) - set(ALWAYS):", "    if not par:"), first_problems),
+        "pre-check unbounded": (_m(src, "    if total > FIRST_MAX_SECONDS:", "    if False:"), first_problems),
+        "ready push diff not resolved": (_m(src, '    pre = a.event == "pull_request" and (a.draft or (a.action == "synchronize" and bool(a.base)))',
+                                            '    pre = a.event == "pull_request" and a.draft'), first_problems),
+        "draft marked first": (_m(src, "    if not draft:\n        return first_plan(action, base, head, root)\n",
+                                  "    if not draft:\n        return first_plan(action, base, head, root)\n    if action == 'synchronize':\n        return first_plan(action, base, head, root)\n"), first_problems),
     }
     for name, (msrc, judge) in mutants.items():
         try:
@@ -394,7 +589,7 @@ def ti6(c: Ctx):
     ci = c.ci
     wmut = {
         "test written by rapide": _m(ci, "    if: always() && needs.plan.outputs.mode != 'rapide'\n", "    if: always()\n"),
-        "shards run in rapide": _m(ci, "    needs: plan\n    if: needs.plan.outputs.mode == 'complet'\n    name: shard", "    needs: plan\n    name: shard"),
+        "shards run in rapide": _m(ci, "      ${{ !cancelled() && needs.plan.outputs.mode == 'complet' &&", "      ${{ !cancelled() &&"),
         "ready_for_review gone": _m(ci, "types: [opened, synchronize, reopened, ready_for_review]", "types: [opened, synchronize, reopened]"),
         "outputs in a shell line": _m(ci, 'run: python -m pytest -q $TIMED', 'run: python -m pytest -q ${{ needs.plan.outputs.timed }}'),
         "gate ignores the plan": _m(ci, 'test "${{ needs.plan.result }}" = success && ', ""),
@@ -403,9 +598,31 @@ def ti6(c: Ctx):
     for name, text in wmut.items():
         if not workflow_problems(text):
             missed.append(name)
+    gate = ("      ((needs.plan.outputs.first == 'true' && needs.rapide-gate.result == 'success') ||\n"
+            "      (needs.plan.outputs.first != 'true' && needs.rapide-gate.result == 'skipped')) }}\n")
+    gmut = {
+        "complet ignores the pre-check": ci.replace(" &&\n" + gate, " }}\n"),
+        "complet waits for a pre-check that never runs": ci.replace(gate, "      (needs.rapide-gate.result == 'success') }}\n"),
+        "complet runs beside a failed pre-check": ci.replace(gate, "      (needs.rapide-gate.result != 'success' || needs.plan.outputs.first == 'true') }}\n"),
+        "complet started under always()": ci.replace("      ${{ !cancelled() && needs.plan.outputs.mode == 'complet'", "      ${{ always() && needs.plan.outputs.mode == 'complet'"),
+        "pre-check not run on a ready push": _m(ci, "    if: needs.plan.outputs.mode == 'rapide' || needs.plan.outputs.first == 'true'\n", "    if: needs.plan.outputs.mode == 'rapide'\n"),
+        "pre-check gate not run on a ready push": _m(ci, "    if: always() && (needs.plan.outputs.mode == 'rapide' || needs.plan.outputs.first == 'true')\n", "    if: always() && needs.plan.outputs.mode == 'rapide'\n"),
+        "pre-check gate takes a red rapide": _m(ci, "            case \"$x\" in success|skipped) ;; *) echo", "            case \"$x\" in *) ;; esac; case x in y) echo"),
+        "a complet job does not wait for the pre-check": _m(ci, "    needs: [plan, rapide-gate]\n    # complet, after", "    needs: [plan]\n    # complet, after"),
+        "test skipped when the pre-check fails": _m(ci, "    if: always() && needs.plan.outputs.mode != 'rapide'\n", "    if: needs.plan.outputs.mode != 'rapide'\n"),
+        "shards not fail-fast": _m(ci, "      fail-fast: true       # owner, 2026-12-19: one red shard", "      fail-fast: false       # owner, 2026-12-19: one red shard"),
+        "browser not fail-fast": _m(ci, "      fail-fast: true       # owner, 2026-12-19: one red part", "      fail-fast: false       # owner, 2026-12-19: one red part"),
+        "a complet job may write": ci.replace("    timeout-minutes: 45\n    strategy:\n      fail-fast: true       # owner, 2026-12-19: one red shard",
+                                              "    timeout-minutes: 45\n    permissions:\n      actions: write\n    strategy:\n      fail-fast: true       # owner, 2026-12-19: one red shard", 1),
+    }
+    for name, text in gmut.items():
+        if text == ci:
+            missed.append(f"{name} (anchor lost)")
+        elif not graph_problems(text):
+            missed.append(name)
     if not docs_ok(c, readme="") or not docs_ok(c, claude=""):
         missed.append("docs")
-    return not missed, f"{len(mutants) + len(wmut) + 2} mutants; missed {missed}"
+    return not missed, f"{len(mutants) + len(wmut) + len(gmut) + 2} mutants; missed {missed}"
 
 
 def run(checks: set | None = None) -> list[dict]:

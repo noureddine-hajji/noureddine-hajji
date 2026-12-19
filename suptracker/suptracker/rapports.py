@@ -358,3 +358,48 @@ def pick(block: dict | None, dkey: str | None) -> dict | None:
         return None                      # owner, 2026-11-19: a pair label no rule knows may be the student's (arts): never the bucket
     other = next((x for x in rows if x["autres"]), None)
     return {**other, "source": "autres"} if other else None
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# Campagne suivante (owner, 2026-12-19: « exploiter au max les données 2026 tout en respectant les méthodologies des années
+# précédentes … les taux calculés qui reprennent la même méthode que les taux officiels »).
+# A formation whose LIVE report of a campaign SIES has not published yet was read (`recoupe` false, see build) gets, on the page
+# of the latest SIES campaign, that campaign's figures computed EXACTLY as the official ones:
+#   * access rate = candidates ranked high enough to receive a proposal / candidates who confirmed the vœu, phase principale,
+#     summed over the calling groups (the report's own totals). Measured on 2025, where both exist (12,591 cross-checked
+#     reports): this ratio gives SIES's `taux_acces_ens` within one point for 99.9 % of them (mean gap 0.25 point), and the
+#     report's numerator equals SIES's ran_grp1 + ran_grp2 + ran_grp3 for 99.9 %: the same numerator and denominator;
+#   * per bac: the same ratio over every line of the bac (its « Autres » bucket included), as `carte.bac_lines` reads the
+#     latest campaign's verified report; a masked table = no figure; fewer than SEUIL_LIGNE confirmed = fragile.
+# Display only: never in a zone, a prévision, Plan B or Mes vœux's checks (those move to the new campaign when SIES publishes it
+# and `config.YEARS` takes it). No arrow against the previous campaign. Red team `redteam_campagne.py`.
+SEUIL_LIGNE = 20        # = journey.MIN_SERIES_CANDIDATES, the page's DBL_SEUIL
+
+
+def campagne_suivante(con, cod: str, session: int | None) -> dict | None:
+    """The newest report of `cod` for a campaign after SIES's latest one, on the page of SIES's latest campaign only."""
+    if session is None or not _has(con, "core", "rapport") or not _has(con, "core", "formation_year"):
+        return None
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    if latest is None or session != latest:
+        return None
+    r = con.execute("SELECT max(session) FROM core.rapport WHERE cod_aff_form = ? AND session > ?", [cod, latest]).fetchone()
+    if not r or r[0] is None:
+        return None
+    b = for_formation(con, cod, r[0], textes=False)
+    if not b or b["session"] != r[0] or not b["confirmes"]:
+        return None
+    bacs = {}
+    for bac in ("bg", "bt", "bp"):
+        if bac in b["masques"]:
+            bacs[bac] = {"taux": None, "masque": True}
+            continue
+        rows = b["doublettes"].get(bac) or []
+        c = sum(x["confirmes"] or 0 for x in rows)
+        p = sum(x["en_position"] or 0 for x in rows)
+        if c:
+            bacs[bac] = {"taux": rate(p, c), "confirmes": c, "en_position": p, "fragile": c < SEUIL_LIGNE}
+    prev = con.execute("SELECT taux_acces_ens FROM core.formation_year WHERE cod_aff_form = ? AND session = ?", [cod, latest]).fetchone()
+    return {"session": b["session"], "source": b["source"], "capture": b["capture"], "archive": b["archive"], "recoupe": b["recoupe"],
+            "confirmes": b["confirmes"], "en_position": b["en_position"], "taux": b["taux_global"], "bacs": bacs,
+            "precedent": {"session": latest, "taux": prev[0] if prev else None}}
