@@ -81,6 +81,7 @@ from . import apres_juin as AJ
 from . import diplomes as DIP
 from . import multiples as MU
 from . import handicap as HA
+from . import quotas as QU
 from . import immersion as IMM
 from . import legal as LG
 from . import securite as SEC
@@ -982,6 +983,8 @@ def formation(cod: str, session: int | None = None):
             # the sentences of its own texts about immersions and mini-stages, verbatim
             "handicap": HA.for_formation(_con().cursor(), rec["cod_aff_form"]),
             "immersion": IMM.for_formation(_con().cursor(), rec["cod_aff_form"]),
+            # lot N part 2: the rates of the fiche's « égalité d'accès » callout (boursiers, bac pro / techno, non-residents)
+            "quotas": QU.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # PR 2 of the audit (2026-11-23): the access rate of each bac route exactly as the search card shows it
             "bacs": _bacs_block(rec),
             "fiche_profil": _fiche_profil_block(rec), "fiche_moyennes": _fiche_moyennes_block(rec)}

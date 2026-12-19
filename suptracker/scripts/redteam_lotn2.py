@@ -1,0 +1,353 @@
+"""Red team of lot N part 2 (owner 2026-12-18). The fiche's « égalité d'accès » rates on the formation page: each line of the
+callout (minimum share of boursiers, of bacheliers professionnels / technologiques, maximum share of non-residents) is QUOTED
+from the live Parcoursup fiche, verbatim, in the fiche's own layout, with its rate as printed; never a rate typed by the site.
+
+The search list's « Trier par » (Pertinence, Distance, Taux d'accès officiel, Nom) and its « Comment chercher » help.
+
+    python scripts/redteam_lotn2.py [--checks Q1,Q2]
+
+  Q1 the module on hand-made harvest files: only fiches still read, the fiche's order, the words verbatim, a rate outside
+     0..100 or a line without words dropped, a duplicate rank once, the fiche link only on a parcoursup.fr https address
+  Q2 independent re-derivation on the real harvest (data/fiches): every line of a read fiche is served, word for word, and
+     nothing else is
+  Q3 the card in Node: the 2026 layout (« 9 % de boursiers … ») and the 2027 one (« Taux minimum … : 15 % »), decimals as
+     printed, escaping, the line of the student's own bac (pro / techno) marked and no other, no card without a line, the link
+     only to a parcoursup.fr fiche, « La fiche fait foi »
+  Q4 wiring: the build loads the table, the API serves `quotas`, the formation page prints the card before the generic sentence
+     (which stays for a formation whose fiche prints no rate)
+  Q6 the sort: four orders, the default unchanged and first; « figures first » the first key of every order; the rate order says
+     the rate is official and not the chances; a distance without a point keeps the default; an unknown value is refused; the
+     order kept for the visit only (never stored); the help folded under the search box
+  Q7 a jury grid read on the previous campaign's fiche is said, with the fiche link, once the map's newer campaign is being read;
+     never on a grid of the newest campaign, never on bad values
+  Q5 mutation test: every seeded bug is caught by the check it targets
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import re
+import sys
+import tempfile
+import time
+import types
+from pathlib import Path
+
+import duckdb
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from redteam_audit8j import node  # noqa: E402
+
+CHECKS = []
+PKG = ROOT / "suptracker"
+STATIC = PKG / "static"
+FICHES = ROOT / "data" / "fiches"
+URL = "https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod={}&typeBac=0&originePc=0"
+COLS = ["cod_aff_form", "session", "rang", "taux", "texte", "qui", "sens", "annee"]
+
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+class Ctx:
+    def __init__(self, **over):
+        self.js = over.get("js", (STATIC / "app.js").read_text())
+        self.mod_src = over.get("mod", (PKG / "quotas.py").read_text())
+        self.api = over.get("api", (PKG / "api.py").read_text())
+        self.build = over.get("build", (PKG / "build.py").read_text())
+        self.grilles = over.get("grilles", (PKG / "grilles.py").read_text())
+
+    def mod(self):
+        m = types.ModuleType("suptracker.quotas_rt")
+        m.__package__ = "suptracker"
+        m.__file__ = str(PKG / "quotas.py")
+        sys.modules["suptracker.quotas_rt"] = m
+        exec(compile(self.mod_src, str(PKG / "quotas.py"), "exec"), m.__dict__)  # noqa: S102
+        return m
+
+
+def write(path: Path, cols, rows):
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        w.writerows(rows)
+
+
+def served(mod, src: Path) -> duckdb.DuckDBPyConnection:
+    con = duckdb.connect()
+    mod.build(con, src)
+    return con
+
+
+@check("Q1 the module on hand-made files: read fiches only, the fiche's order, verbatim words, bad rates dropped, safe link")
+def q1(c: Ctx):
+    m, bad = c.mod(), []
+    with tempfile.TemporaryDirectory() as d:
+        src = Path(d)
+        write(src / "etat.csv", ["cod_aff_form", "status", "lu_le", "url"], [
+            ["1", "ok", "20261218", URL.format(1)], ["2", "sans_grille", "20261216", "http://evil.example/parcoursup.fr/x"],
+            ["3", "absente", "20261218", URL.format(3)], ["4", "rejetee", "20261218", URL.format(4)]])
+        write(src / "quotas.csv", COLS, [
+            ["1", "2027", "2", "42", "Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026",
+             "bacheliers professionnels", "minimum", "2026"],
+            ["1", "2027", "1", "15", "Taux minimum de lycéens boursiers fixé pour cette formation en 2026", "lycéens boursiers",
+             "minimum", "2026"],
+            ["1", "2027", "1", "99", "doublon du rang 1", "", "", ""],
+            ["2", "2026", "1", "2.5", "de boursiers au minimum en 2026", "boursiers", "minimum", "2026"],
+            ["2", "2026", "2", "140", "de quelque chose", "", "", ""],
+            ["2", "2026", "3", "10", "   ", "", "", ""],
+            ["3", "2027", "1", "20", "de boursiers au minimum en 2026", "boursiers", "minimum", "2026"],
+            ["4", "2027", "1", "30", "Un texte neuf : <b>&</b>", "", "bizarre", ""]])
+        con = served(m, src)
+        a = m.for_formation(con, "1")
+        if not a or [x["taux"] for x in a["lignes"]] != [15.0, 42.0]:
+            bad.append(("order or duplicate", a and [x["taux"] for x in a["lignes"]]))
+        elif a["lignes"][0]["texte"] != "Taux minimum de lycéens boursiers fixé pour cette formation en 2026":
+            bad.append("words not verbatim")
+        if not a or a["url"] != URL.format(1) or a["lu_le"] != "2026-12-18" or a["session"] != 2027:
+            bad.append(("fiche fields", a and (a["url"], a["lu_le"], a["session"])))
+        b = m.for_formation(con, "2")
+        if not b or [x["taux"] for x in b["lignes"]] != [2.5] or b["url"] is not None:
+            bad.append(("bad rates, empty words or an unsafe link kept", b))
+        if m.for_formation(con, "3") is not None:
+            bad.append("a fiche no longer read is served")
+        e = m.for_formation(con, "4")
+        if not e or e["lignes"][0]["texte"] != "Un texte neuf : <b>&</b>" or e["lignes"][0]["sens"] is not None:
+            bad.append(("a new wording is not kept verbatim, or a strange direction kept", e))
+        if m.for_formation(con, "9") is not None or m.for_formation(duckdb.connect(), "1") is not None:
+            bad.append("a formation without lines, or a warehouse without the table, gives a card")
+    return not bad, f"{len(bad)} problems {bad[:3]}"
+
+
+@check("Q2 re-derivation on the real harvest: every line of a read fiche is served word for word, and nothing else")
+def q2(c: Ctx):
+    if not (FICHES / "quotas.csv").exists() or not (FICHES / "etat.csv").exists():
+        return True, "no harvest here (skipped)"
+    m = c.mod()
+    read = {r["cod_aff_form"] for r in csv.DictReader((FICHES / "etat.csv").open(encoding="utf-8"))
+            if r["status"] in ("ok", "sans_grille", "rejetee")}
+    want = {}
+    for r in csv.DictReader((FICHES / "quotas.csv").open(encoding="utf-8")):
+        if r["cod_aff_form"] in read and r["texte"].strip() and 0 <= float(r["taux"]) <= 100:
+            want.setdefault(r["cod_aff_form"], []).append((int(r["rang"]), float(r["taux"]), r["texte"].strip()))
+    con = served(m, FICHES)
+    got = {}
+    for cod, rang, taux, texte in con.execute("SELECT cod_aff_form, rang, taux, texte FROM core.fiche_quota").fetchall():
+        got.setdefault(cod, []).append((rang, taux, texte))
+    bad = [k for k in set(want) | set(got) if sorted(want.get(k, [])) != sorted(got.get(k, []))]
+    sample = sorted(want)[:: max(1, len(want) // 300)]
+    for k in sample:
+        f = m.for_formation(con, k)
+        if not f or [(x["taux"], x["texte"]) for x in f["lignes"]] != [(t, x) for _, t, x in sorted(want[k])]:
+            bad.append(("served", k))
+    return not bad, f"{len(want)} formations, {sum(len(v) for v in want.values())} lines, {len(bad)} problems {bad[:3]}"
+
+
+CARDS = {
+    "y2026": {"session": 2026, "lu_le": "2026-12-16", "url": URL.format(2),
+              "lignes": [{"taux": 9, "texte": "de boursiers au minimum en 2026", "qui": "boursiers", "sens": "minimum", "annee": 2026}]},
+    "y2027": {"session": 2027, "lu_le": "2026-12-18", "url": URL.format(1), "lignes": [
+        {"taux": 15, "texte": "Taux minimum de lycéens boursiers fixé pour cette formation en 2026", "qui": "lycéens boursiers"},
+        {"taux": 42, "texte": "Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026", "qui": "bacheliers professionnels"},
+        {"taux": 20.5, "texte": "Taux minimum de bacheliers technologiques fixé pour cette formation en 2026", "qui": "bacheliers technologiques"}]},
+    "hostile": {"session": 2027, "url": "https://evil.example/parcoursup.fr/x", "lignes": [
+        {"taux": 30, "texte": "<img src=x onerror=alert(1)> de boursiers", "qui": None}]},
+    "empty": {"session": 2027, "url": URL.format(5), "lignes": []},
+    "outside": {"session": 2027, "url": URL.format(6), "lignes": [{"taux": 140, "texte": "de boursiers", "qui": "boursiers"}]},
+    "none": None,
+}
+
+
+def cards(js: str, serie):
+    pre = """const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = (v, d = 0) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: d }).format(Number(v));
+const frDate = (s) => s.split("-").reverse().join("/");
+const isReo = (p) => !!(p && p.reo);
+const PROFILE = """ + (f'{{"serie": "{serie}", "mention": "ab"}}' if serie else "null") + """;
+const store = { get: (k, d) => (k === "profile" ? PROFILE : d) };
+const C = """ + __import__("json").dumps(CARDS) + ";"
+    return node(js, ["QUOTA_BAC", "quotaLine", "quotasCard"],
+                "Object.fromEntries(Object.entries(C).map(([k, q]) => [k, quotasCard(q)]))", pre)
+
+
+@check("Q3 the card in Node: both layouts, decimals, escaping, the student's own bac marked, safe link, nothing without a line")
+def q3(c: Ctx):
+    bad = []
+    g = cards(c.js, "bg")
+    if "<strong>9 %</strong> de boursiers au minimum en 2026" not in g["y2026"]:
+        bad.append("the 2026 layout (the rate before the words)")
+    if "Taux minimum de lycéens boursiers fixé pour cette formation en 2026 : <strong>15 %</strong>" not in g["y2027"]:
+        bad.append("the 2027 layout (the words, a colon, the rate)")
+    if "<strong>20,5 %</strong>" not in g["y2027"]:
+        bad.append("a decimal rate is not printed as published")
+    for k in ("y2026", "y2027"):
+        if "La fiche fait foi" not in g[k] or "Places réservées" not in g[k] or 'href="' + URL.format(1 if k == "y2027" else 2).replace("&", "&amp;") + '"' not in g[k]:
+            bad.append(("title, link or « fait foi »", k))
+    if "qt-mine" in g["y2027"] or "votre bac" in g["y2027"]:
+        bad.append("a bac général marks a line")
+    if "<img" in g["hostile"] or "&lt;img" not in g["hostile"] or "evil.example" in g["hostile"]:
+        bad.append("not escaped, or an outside link")
+    for k in ("empty", "outside", "none"):
+        if g[k]:
+            bad.append(("a card without a valid line", k))
+    for serie, word in (("bp", "professionnels"), ("bt", "technologiques")):
+        h = cards(c.js, serie)["y2027"]
+        mine = re.findall(r'<li class="qt-mine">(.*?)</li>', h)
+        if len(mine) != 1 or word not in mine[0] or "votre bac" not in mine[0]:
+            bad.append(("the student's own line", serie, len(mine)))
+    if cards(c.js, None)["y2027"].count("qt-mine"):
+        bad.append("a line is marked without a profile")
+    return not bad, f"{len(CARDS)} cards, {len(bad)} problems {bad[:3]}"
+
+
+@check("Q4 wiring: build, API, and the formation page prints the card before the generic sentence")
+def q4(c: Ctx):
+    bad = []
+    if not re.search(r"^\s+quotas\.build\(con\)", c.build, re.M):
+        bad.append("the build does not load the table")
+    if '"quotas": QU.for_formation(' not in c.api:
+        bad.append("the API does not serve the lines")
+    if "${quotasCard(d.quotas) || placesPrioFiche(r)}" not in c.js:
+        bad.append("the formation page does not print the card (or loses the generic sentence)")
+    return not bad, f"{len(bad)} problems {bad}"
+
+
+@check("Q6 the sort: four orders, default first and unchanged, figures first always, the rate is official not the chances")
+def q6(c: Ctx):
+    bad, js = [], c.js
+    m = re.search(r"const CARTE_TRIS = (\[.*?\]);", js)
+    if not m or [k for k, _ in __import__("json").loads(m.group(1))] != ["pertinence", "distance", "taux", "nom"]:
+        bad.append("the four orders")
+    if 'tri: "pertinence" }' not in js:
+        bad.append("the default is not « Pertinence »")
+    o = node(js, ["carteOrdreTxt"], '{t: carteOrdreTxt("taux", {}), d: carteOrdreTxt("distance", {}), n: carteOrdreTxt("nom", {}), p: carteOrdreTxt("pertinence", {})}')
+    if "officiel" not in o["t"] or "pas vos chances" not in o["t"]:
+        bad.append("the rate order does not say official, not the chances")
+    if "jamais par chances" not in o["p"] or not all(x.startswith("Liste : les formations avec des chiffres publiés d'abord") for x in o.values()):
+        bad.append("figures first not said, or the default sentence changed")
+    blk = js[js.find('if (tri !== "pertinence") {'): js.find("    const ordre = document.getElementById(\"cs-ordre\")")]
+    if "listed.sort((a, b) => (a.stats === false) - (b.stats === false) || key(a, b)" not in blk:
+        bad.append("figures first is not the first key of a chosen order")
+    if 'const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;' not in js:
+        bad.append("a distance without a point")
+    if 'carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence";' not in js:
+        bad.append("an unknown value is not refused")
+    if re.search(r"store\.set\([^)]*carteUI\.tri|store\.set\(\"carteTri", js) or "carteFiltres2\", { ...F, tri" in js:
+        bad.append("the order is stored")
+    if '<details class="cs-howto small"><summary>Comment chercher</summary>' not in js:
+        bad.append("the help")
+    if 'ordre.textContent = carteOrdreTxt(tri, F);' not in js:
+        bad.append("the sentence does not follow the order chosen")
+    return not bad, f"{len(bad)} problems {bad}"
+
+
+@check("Q7 an old grid is said: the fiche of an older campaign than the newest read, with its link; nothing otherwise")
+def q7(c: Ctx):
+    bad = []
+    if 'ouverte = con.execute("SELECT max(session) FROM core.fiche_grille").fetchone()[0]' not in c.grilles \
+            or '"campagne_ouverte": ouverte' not in c.grilles:
+        bad.append("the server does not serve the newest campaign read")
+    cases = {"old": {"session": 2026, "campagne_ouverte": 2027, "url": URL.format(1)}, "new": {"session": 2027, "campagne_ouverte": 2027},
+             "none": {"session": 2026, "campagne_ouverte": None}, "bad": {"session": "2026", "campagne_ouverte": 2027},
+             "hostile": {"session": 2026, "campagne_ouverte": 2027, "url": '"><img src=x>'}}
+    pre = 'const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");\nconst C = ' + __import__("json").dumps(cases) + ";"
+    o = node(c.js, ["grilleAncienne"], "Object.fromEntries(Object.entries(C).map(([k, g]) => [k, grilleAncienne(g)]))", pre)
+    if "fiche 2026" not in o["old"] or "fiche 2027" not in o["old"] or "pas encore été relue" not in o["old"] or 'href="' + URL.format(1).replace("&", "&amp;") + '"' not in o["old"]:
+        bad.append(("the old grid's sentence", o["old"][:120]))
+    if o["new"] or o["none"] or o["bad"]:
+        bad.append("said on a current grid or bad values")
+    if "<img" in o["hostile"]:
+        bad.append("not escaped")
+    if "    ${grilleAncienne(g)}" not in top_of(c.js, "grilleCard"):
+        bad.append("the grid card does not say it")
+    return not bad, f"{len(bad)} problems {bad}"
+
+
+def top_of(js, name):
+    i = js.index(f"function {name}(")
+    return js[i: js.index("\n}\n", i)]
+
+
+def mutants(c: Ctx):
+    js, mo = c.js, c.mod_src
+
+    def m(text, a, b):
+        assert text.count(a) == 1, (a[:70], text.count(a))
+        return text.replace(a, b)
+    yield "Q1", "any fiche", {"mod": m(mo, 'if not c or e.get("status") not in ("ok", "sans_grille", "rejetee"):', "if not c:")}
+    yield "Q1", "any rate", {"mod": m(mo, "if not texte or not (0 <= taux <= 100):", "if not texte:")}
+    yield "Q1", "no order", {"mod": m(mo, "WHERE cod_aff_form = ? ORDER BY rang", "WHERE cod_aff_form = ? ORDER BY taux DESC")}
+    yield "Q1", "duplicates", {"mod": m(mo, "        if (c, rang) in seen:\n            continue\n", "")}
+    yield "Q1", "any link", {"mod": m(mo, '"url": url if url.startswith("https://") and "parcoursup.fr/" in url.split("?")[0] else None,', '"url": url,')}
+    yield "Q1", "words trimmed", {"mod": m(mo, 'texte = (r.get("texte") or "").strip()', 'texte = (r.get("texte") or "").strip()[:40]')}
+    yield "Q2", "first line only", {"mod": m(mo, 'for _, _, _, t, x, q, se, a in rs]}', 'for _, _, _, t, x, q, se, a in rs[:1]]}')}
+    yield "Q3", "one layout", {"js": m(js, 'const body = /^de\\s/i.test(l.texte || "") ? `${t} ${words}` : `${words} : ${t}`;', "const body = `${t} ${words}`;")}
+    yield "Q3", "rounded", {"js": m(js, "const t = `<strong>${esc(fmt(l.taux, 1))} %</strong>`", "const t = `<strong>${esc(fmt(l.taux, 0))} %</strong>`")}
+    yield "Q3", "not escaped", {"js": m(js, "words = esc(l.texte || \"\");", "words = l.texte || \"\";")}
+    yield "Q3", "every line mine", {"js": m(js, "quotaLine(l, !!(re && re.test(l.qui || l.texte)))", "quotaLine(l, !!re)")}
+    yield "Q3", "any link", {"js": m(js, "const url = q.url && /^https:\\/\\/[a-z.]*parcoursup\\.fr\\//.test(q.url) ? q.url : null;", "const url = q.url;")}
+    yield "Q3", "out of range", {"js": m(js, 'l.taux >= 0 && l.taux <= 100 && l.texte);', 'l.texte);')}
+    yield "Q3", "no source", {"js": m(js, "La fiche fait foi.${url ?", "${url ?")}
+    yield "Q4", "card dropped", {"js": m(js, "${quotasCard(d.quotas) || placesPrioFiche(r)}", "${placesPrioFiche(r)}")}
+    yield "Q6", "no disclaimer", {"js": m(js, " Ce taux n'est pas vos chances d'admission.`;", "`;")}
+    yield "Q6", "default by rate", {"js": m(js, 'tri: "pertinence" }', 'tri: "taux" }')}
+    yield "Q6", "figures not first", {"js": m(js, "listed.sort((a, b) => (a.stats === false) - (b.stats === false) || key(a, b)", "listed.sort((a, b) => key(a, b)")}
+    yield "Q6", "any value", {"js": m(js, 'carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence";', "carteUI.tri = triEl.value;")}
+    yield "Q6", "distance from nowhere", {"js": m(js, 'const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;', "const tri = carteUI.tri;")}
+    yield "Q6", "stored", {"js": m(js, 'triEl.value : "pertinence"; carteUI.page = 0;', 'triEl.value : "pertinence"; store.set("carteTri", carteUI.tri); carteUI.page = 0;')}
+    yield "Q6", "help dropped", {"js": m(js, '<details class="cs-howto small"><summary>Comment chercher</summary>', '<details class="cs-x small"><summary>Aide</summary>')}
+    yield "Q7", "always", {"js": m(js, "g.session < g.campagne_ouverte", "g.session <= g.campagne_ouverte")}
+    yield "Q7", "not said", {"js": m(js, "    ${grilleAncienne(g)}", "")}
+    yield "Q7", "not served", {"grilles": c.grilles.replace('"campagne_ouverte": ouverte', '"campagne_ouverte": None')}
+    yield "Q7", "unescaped", {"js": m(js, '<a href="${esc(g.url)}" target="_blank" rel="noopener">la fiche Parcoursup ↗</a>` : "la fiche Parcoursup"}.</p>` : "";', '<a href="${g.url}" target="_blank" rel="noopener">la fiche Parcoursup ↗</a>` : "la fiche Parcoursup"}.</p>` : "";')}
+    yield "Q4", "not served", {"api": c.api.replace('"quotas": QU.for_formation(', '"quotas_x": QU.for_formation(')}
+
+
+@check("Q5 mutation test: every seeded bug is caught by the check it targets")
+def q5(c: Ctx):
+    by = {fn.check_name.split()[0]: fn for fn in CHECKS}
+    missed, n = [], 0
+    for chk, label, over in mutants(c):
+        n += 1
+        mc = Ctx(js=over.get("js", c.js), mod=over.get("mod", c.mod_src), api=over.get("api", c.api), build=over.get("build", c.build),
+                 grilles=over.get("grilles", c.grilles))
+        try:
+            ok, _ = by[chk](mc)
+        except Exception:  # noqa: BLE001  (a crash is a catch)
+            ok = False
+        if ok:
+            missed.append((chk, label))
+    return not missed, f"{n - len(missed)}/{n} mutants caught; missed {missed}"
+
+
+def run(checks: set | None = None) -> list[dict]:
+    c = Ctx()
+    out = []
+    for fn in CHECKS:
+        if checks and fn.check_name.split()[0] not in checks:
+            continue
+        t0 = time.time()
+        try:
+            ok, detail = fn(c)
+        except Exception as exc:  # noqa: BLE001
+            ok, detail = False, f"error {type(exc).__name__}: {exc}"
+        out.append({"check": fn.check_name, "ok": ok, "detail": detail, "s": round(time.time() - t0, 1)})
+        print(f"{'PASS' if ok else 'FAIL'} {fn.check_name} — {detail} ({out[-1]['s']} s)", flush=True)
+    return out
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--checks")
+    ap.add_argument("--real", action="store_true", help="the real harvest is read by Q2 whenever it is present")
+    a = ap.parse_args()
+    res = run(set(a.checks.split(",")) if a.checks else None)
+    sys.exit(0 if all(r["ok"] for r in res) else 1)

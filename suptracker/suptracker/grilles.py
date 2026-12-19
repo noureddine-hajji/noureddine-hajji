@@ -193,7 +193,10 @@ def for_formation(con, cod: str) -> dict | None:
     t = _texts(c, prefix, ids)
     if any(i and i not in t for i in ids):
         return None                                   # a missing text: nothing rather than half a grid
-    return {"session": s, "lu_le": f"{lu[:4]}-{lu[4:6]}-{lu[6:8]}" if len(lu) >= 8 else None,
+    # lot N part 2 (owner 2026-12-18): the newest campaign any fiche was read at; a grid read at an older one is flagged by the
+    # page (the harvest re-reads every fiche after the map's switch, over several days)
+    ouverte = con.execute("SELECT max(session) FROM core.fiche_grille").fetchone()[0]
+    return {"session": s, "lu_le": f"{lu[:4]}-{lu[4:6]}-{lu[6:8]}" if len(lu) >= 8 else None, "campagne_ouverte": ouverte,
             "url": url if url.startswith("https://") and "parcoursup.fr/" in url else None, "grille": bool(grille),
             "nationaux": t.get(d.get("nationaux")), "complementaires": t.get(d.get("complementaires")),
             "conseils": t.get(d.get("conseils")), "info": t.get(d.get("info")),

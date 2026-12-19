@@ -8920,3 +8920,17 @@ fiches and 0 of 38 live 2027 fiches read on 19 December (« 3 ans » is the leng
   officielle de Parcoursup ↗ »; the footer says the sentences come from the official pages. The site never writes the
   condition in its own words, and never widens the FAQ's wording (it names the aides-soignants).
 - Red team `scripts/redteam_regle8.py` (R81-R85, 13/13 mutants caught); `redteam_aides.py` AI1 accepts the two waiting pages.
+
+## Lot N part 2: reserved places and the search list's sort (owner, 18 December 2026)
+
+- **Reserved places on every fiche** (`suptracker/quotas.py`, table `core.fiche_quota`): the rates of the fiche's « égalité
+  d'accès » callout (minimum share of boursiers, of bacheliers professionnels or technologiques, maximum share of candidates from
+  outside the sector or the académie), harvested by `scripts/fiches_grilles.py` into `data/fiches/quotas.csv`, quoted word for
+  word in the fiche's own layout, with its link and « La fiche fait foi ». The line of the student's bac (pro, techno) is marked
+  « votre bac ». Only fiches still read are served; the generic BTS / BUT sentence stays for a fiche printing no rate.
+- **« Trier par »** above the search list: Pertinence (the previous order, the default), Distance (place typed, the keyword's town,
+  else the profile's town), Taux d'accès officiel (highest first, « ce taux n'est pas vos chances d'admission »), Nom. Formations
+  with figures stay first; the choice lasts the visit only. A folded « Comment chercher » help under the search box.
+- **An old jury grid is said**: after the map's switch, a grid read on the previous campaign's fiche says so, with the fiche link
+  (`grilles.for_formation` serves `campagne_ouverte`, the newest campaign read).
+- Red team `scripts/redteam_lotn2.py` (Q1-Q7, 27 mutants), test `tests/test_lotn2.py`.

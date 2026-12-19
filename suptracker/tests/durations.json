@@ -75,6 +75,7 @@
  "tests/test_lisible.py": 7,
  "tests/test_lisible2.py": 309,
  "tests/test_liste.py": 26,
+ "tests/test_lotn2.py": 10,
  "tests/test_lycee.py": 630,
  "tests/test_masque.py": 22,
  "tests/test_memoire.py": 15,

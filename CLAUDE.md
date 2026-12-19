@@ -51,6 +51,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   - **Plain language (sprint Q4):** `aide.py` (the help page "Se faire aider", served like the legal.py pages).
   - **Solidité (sprint 3):** `staging.py` (raw staging rows beside the warehouse in `sources_brutes.duckdb`, final compaction), `scripts/charge.py` (load test).
   - **Vérifier ma liste (sprint 5):** `liste.py` (what SupCompass can check on the list before the Parcoursup deadlines), `calendrier.regles`.
+  - **Places réservées (lot N part 2):** `quotas.py` (the fiche's « égalité d'accès » rates, verbatim, `core.fiche_quota`).
   - **Accompagnement et découverte (sprint 4):** `handicap.py` (disability support and student ambassador from the fiche's « Contacter » tab),
     `immersion.py` (the fiche's own sentences about immersions and mini-stages).
   - **Front-end:** `static/` with `app.js` (vanilla SPA, hash router), `stats.js` (the dashboard),
