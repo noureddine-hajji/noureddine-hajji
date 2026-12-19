@@ -201,6 +201,20 @@ def cr2(C) -> list[str]:
             bad.append(f"after a week {st['2']['status']} / {st['3']['status']}")
         if ("3", "Generale") not in {(r["cod_aff_form"], r["classe"]) for r in rows(out, "documents.csv")}:
             bad.append("a fiche that did not answer lost its stored rows")
+    # Codex: a partial fiche read again keeps the class read before and unreadable now; a class the fiche no longer links goes
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "c"
+        run(C, ["5"], out, {"5": ["Generale", "STMG", "STI2D"]}, {"Generale": libre_pages(), "STMG": None, "STI2D": libre_pages()})
+        E = rows(out, "etat.csv")
+        for r in E:
+            r["lu_le"] = (datetime.now(timezone.utc) - timedelta(days=8)).strftime("%Y%m%d%H%M%S")
+        C._write(out / "etat.csv", C.ETAT_COLS, E)
+        run(C, ["5"], out, {"5": ["Generale", "STMG"]}, {"Generale": None, "STMG": libre_pages()})
+        got = sorted((r["cod_aff_form"], r["classe"]) for r in rows(out, "documents.csv"))
+        if got != [("5", "Generale"), ("5", "STMG")]:
+            bad.append(f"partial retry documents {got}")
+        if sorted(r["classe"] for r in rows(out, "libre.csv") if r["section"] == "01") != ["Generale", "STMG"]:
+            bad.append("partial retry lost the criteria of a class read before")
     # newest campaign first, then budget
     with tempfile.TemporaryDirectory() as td:
         et = Path(td) / "etat.csv"
@@ -253,6 +267,9 @@ def cr3(C) -> list[str]:
 
 
 MUTANTS = [
+    ("a partial retry replaces the fiche's rows (Codex)", 'tables[k][c] = [x for x in tables[k].get(c, []) if x["classe"] not in read_cl and x["classe"] in live_cl] + got[k]',
+     'tables[k][c] = got[k]'),
+    ("a class the fiche no longer links is kept", ' and x["classe"] in live_cl] + got[k]', '] + got[k]'),
     ("total not read", 'd["total"] = _num(t.group(1)) if t else None', 'd["total"] = None'),
     ("qualitative evaluations dropped", 'name = e.group(1) if e.group(1) else f"Évaluation qualitative n°{e.group(2)}"',
      'name = e.group(1)\n            if not name:\n                continue'),

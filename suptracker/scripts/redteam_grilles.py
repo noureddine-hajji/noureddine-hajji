@@ -331,7 +331,17 @@ def _fake_harvest(c: Ctx, out: Path, pages: dict, closed: bool = False, now_shif
             def now(cls, tz=None):
                 return real.now(tz) + fg.timedelta(days=now_shift_days)
         fg.datetime = Shifted
+    orig = getattr(fg, "_mf_orig", fg.masked_fiches)
+    fg._mf_orig, n = orig, [0]
+
+    def counted(*a):
+        n[0] += 1
+        return orig(*a)
+    fg.masked_fiches = counted
     res = fg.harvest(None, "unused", out, 600, pause=0)
+    fg.masked_fiches = orig
+    if isinstance(res, dict):
+        res["masked_calls"] = n[0]
     return res, reads
 
 
@@ -378,6 +388,8 @@ def gr5(c: Ctx):
             bad.append(f"second run read {reads2[:5]} (the probe and the retry expected), retry -> {etat2['999999']['status']}")
         if len(_texts(out)) != len(tx):
             bad.append("second run stored texts again")
+        if res2.get("masked_calls", 0) > 1:                 # Codex: once per run, never once per formation
+            bad.append(f"the masked fiches computed {res2['masked_calls']} times in one run")
         res3, reads3 = _fake_harvest(c, out, dict(pages, **{"31389": pages["31390"]}), now_shift_days=25)
         etat3 = {r["cod_aff_form"]: r for r in csv.DictReader(open(out / "etat.csv", encoding="utf-8"))}
         if etat3["31389"]["status"] != "rejetee" or any(r["cod_aff_form"] == "31389" for r in csv.DictReader(open(out / "champs.csv", encoding="utf-8"))) \
@@ -1039,6 +1051,8 @@ SOURCE_MUTANTS = [
     ("fp", "several fields without 'Au total' accepted", " or (len(champs) > 1 and not total)", "", "GR4"),
     ("fp", "error page read as a fiche", 'if not t or not text(t.group(1)).startswith("Fiche formation"):', "if False:", "GR4"),
     ("fp", "notice not read", 'out["info"] = (mask(text(n.group(1))) or None) if n else None', 'out["info"] = None', "GR4"),
+    ("fg", "masked fiches computed once per formation (Codex)", "if c in masked\n",
+     "if c in masked_fiches(hid, champs, crits, atts, fees, contacts, quots)\n", "GR5"),
     ("fg", "error page stored as no grid", 'if url is None or p["reason"] == "pas une fiche":', "if url is None:", "GR5"),
     ("fg", "failed fiches wait for the refresh", 'first += [etat[c] for c in order if etat[c]["status"] == "failed" and etat[c]["lu_le"] < yesterday]', "pass", "GR5"),
     ("fg", "a gone formation counted as failed", "if offered is not None and c not in offered:", "if False:", "GR5"),

@@ -392,7 +392,7 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
             r["status"], r["raison"], r["n_lus"] = "sans_lien", "", "0"
             continue
         got = {k: [] for k in TABLES}
-        ok = 0
+        ok, read_cl = 0, set()
         for u in found:
             d = call(http, u, pause=pause)
             if d is None or d.status_code != 200 or not d.content.startswith(b"%PDF"):
@@ -404,12 +404,15 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
             for k, v in rows_of(c, u, parsed, hashlib.sha256(d.content).hexdigest()[:16]).items():
                 got[k] += v
             ok += 1
+            read_cl.add(params(u).get("i_cl_cod") or "")
         if ok == 0:
             # nothing read: the stored rows (if any) stay
             r["status"], r["raison"], r["n_lus"] = ("retry" if r["status"] == "todo" else "failed"), "documents", "0"
             continue
+        # a partial reading keeps the classes read before and unreadable now, while the fiche still links them (Codex)
+        live_cl = {params(u).get("i_cl_cod") or "" for u in found}
         for k in TABLES:
-            tables[k][c] = got[k]
+            tables[k][c] = [x for x in tables[k].get(c, []) if x["classe"] not in read_cl and x["classe"] in live_cl] + got[k]
         r["n_lus"] = str(ok)
         r["status"], r["raison"] = ("ok", "") if ok == len(found) else ("partiel", f"{len(found) - ok} illisible(s)")
         n += 1

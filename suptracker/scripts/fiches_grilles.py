@@ -291,9 +291,10 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
     first += [etat[c] for c in order if etat[c]["status"] == "failed" and etat[c]["lu_le"] < yesterday]
     # contacts (owner, 2026-12-18): a fiche whose stored texts still carry the old masks is read again first, its contacts kept
     hid = masked_ids(out / "textes.csv.gz")
-    first += [etat[c] for c in order if c in masked_fiches(hid, champs, crits, atts, fees, contacts, quots)
+    masked, queued = masked_fiches(hid, champs, crits, atts, fees, contacts, quots), {id(r) for r in first}   # once (Codex)
+    first += [etat[c] for c in order if c in masked
               and etat[c]["lu_le"] < yesterday and etat[c]["status"] in ("ok", "sans_grille", "rejetee")
-              and id(etat[c]) not in {id(r) for r in first}]
+              and id(etat[c]) not in queued]
     seen = {id(r) for r in first}
     again = sorted((etat[c] for c in order if etat[c]["status"] in ("ok", "sans_grille", "rejetee", "failed", "hors_campagne")
                     and etat[c]["lu_le"] < old and id(etat[c]) not in seen),
