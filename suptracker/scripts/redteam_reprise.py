@@ -179,7 +179,8 @@ def card_prog(js: str) -> str:
     extra = js[js.index("function voeuButton(cod, primary) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
         + js[js.index("function dblParts(v) {"):js.index("\nfunction vxVoieCell(")]
     reo = "\n".join(LA.defn(js, n) for n in ("reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell"))
-    return VI.base_defs(js) + "\n" + extra + "\n" + reo + "\n" + sec + CARD_PROG
+    # 2026-12-19: the card prints the short formation title (titreHtml)
+    return VI.base_defs(js) + "\n" + extra + "\n" + reo + "\n" + sec + LA.jstext.titre_defs(js, VI.base_defs(js) + sec) + CARD_PROG
 
 
 @check("RP2 the card (Node): outside terminale the estimate through reoCell, never the rates per bac or « Indiquez votre profil »")

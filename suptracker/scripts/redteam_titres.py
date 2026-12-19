@@ -140,7 +140,9 @@ def ti2(c: Ctx):
 def ti3(c: Ctx):
     rows, where = titles(c)
     rows = rows + [("Y", 2025, "BTS - Production - CIEL - Option A : Informatique et réseaux"), ("Y", 2025, "BTS - Production - CIEL - Option B : Electronique et réseaux"),
-                   ("Y", 2025, "Double licence - Mathématiques / Physique - Mathématiques et Physique"), ("Y", 2025, "Double licence - Mathématiques / Informatique - Mathématiques et Informatique")]
+                   ("Y", 2025, "Double licence - Mathématiques / Physique - Mathématiques et Physique"), ("Y", 2025, "Double licence - Mathématiques / Informatique - Mathématiques et Informatique"),
+                   # Codex, PR 258: a hyphenated word is one word (split, « Informatique » would read as a part of the later one)
+                   ("Y", 2025, "Licence - Informatique - Mathématiques-Informatique"), ("Y", 2025, "Licence - Mathématiques - Mathématiques-Informatique")]
     got = twins(c, "process.stdout.write(JSON.stringify(D.map(titreCourt)));", [t for _, _, t in rows])
     seen, bad = {}, []
     for (u, s, t), short in zip(rows, got):
