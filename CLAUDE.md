@@ -308,6 +308,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   `vxVoieNote` asks for it); the job salary tile adds the published under-30 means (private) beside the all-ages range.
   Rule 3 (owner « Oui, applique la règle 3 », 2026-12-18; red team `redteam_regle3.py` R31-R35): a BAC PRO zone read on the
   student's own specialty row (`lec.spe`) is a sécurité on the access threshold alone, no mention share (`journey._zone`, `zoneOf`).
+  Rule 5 (owner « Oui », 2026-12-19; red team `redteam_regle5.py` R51-R56): the shared list's link (Mes vœux card, one-page QR and
+  copy) carries the average (`y`, `validMoyenne`) ONLY when « Joindre aussi ma moyenne » is ticked, which needs the profile box; read
+  in the browser (`voeuxLocal`), never sent to the server; never outside terminale, never the académie, the town or the lycée.
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).

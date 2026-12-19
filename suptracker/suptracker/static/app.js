@@ -1212,7 +1212,7 @@ function guideHtml(G, c) {
       ? `<p>Hors terminale, aucune zone n'est publiée : les chiffres officiels ne donnent ni mention ni série pour ces candidats. Comparez plutôt l'accès estimé hors terminale des formations.</p><a class="btnlink" href="#/reorientation">Je me réoriente</a>`
       : `<p>${esc(solideDef(c.serie))} Si votre liste n'en a pas, « Compléter ma liste » (dans Mes vœux) en propose dans les mêmes filières.</p>${solideNote(c.serie, true)}
       <p class="small">${safety}</p><a class="btnlink" href="#/voeux">Lire ma liste</a>`,
-    partager: `<p>Envoyez le lien de votre liste ${c.reo ? "à un proche ou au conseiller qui vous accompagne" : "à un parent ou à votre professeur principal"}, ou imprimez-la. Le lien contient seulement les numéros des formations, et votre profil si vous cochez la case.</p><a class="btnlink" href="#/voeux">Partager depuis Mes vœux</a>`,
+    partager: `<p>Envoyez le lien de votre liste ${c.reo ? "à un proche ou au conseiller qui vous accompagne" : "à un parent ou à votre professeur principal"}, ou imprimez-la. Le lien contient seulement les numéros des formations, votre profil si vous cochez la case, et votre moyenne si vous le choisissez aussi.</p><a class="btnlink" href="#/voeux">Partager depuis Mes vœux</a>`,
   };
   const next = G.steps.find((x) => x.key === G.next);
   return `<div class="card"><h1>Construire ma liste</h1>
@@ -9573,7 +9573,7 @@ function viewAccompagner() {
     <p>Pour une séance d'une heure en salle informatique ou avec les téléphones des élèves, suivez le <a href="#/kit">kit pour une séance en classe</a> : le déroulé minute par minute et une fiche à imprimer pour les élèves.</p></section>
   <section class="card"><h2>Regarder la liste de l'élève avec lui</h2>
     <ol><li>Dans « Mes vœux », l'élève touche « Copier le lien » et vous l'envoie. Le lien contient les numéros des formations ; son profil seulement s'il coche la case.</li>
-    <li>En ouvrant le lien, vous voyez la même liste, lue pour son profil s'il l'a joint, mais avec sa mention seule : sa moyenne ne voyage jamais. Les zones peuvent donc être plus favorables que celles qu'il voit. Vous pouvez aussi l'imprimer.</li>
+    <li>En ouvrant le lien, vous voyez la même liste, lue pour son profil s'il l'a joint. Sa moyenne n'y est que s'il a coché la case « Joindre aussi ma moyenne » ; sans elle, les zones sont lues avec la mention seule et peuvent donc être plus favorables que celles qu'il voit. Vous pouvez aussi l'imprimer.</li>
     <li>Ensemble, regardez au moins ces points : la liste contient-elle un ou plusieurs vœux de sécurité solides ? Chaque formation a-t-elle été lue sur sa fiche Parcoursup (attendus, frais, lieu) ? Les dates du <a href="#/calendrier">calendrier</a> sont-elles notées ?</li></ol></section>
   <section class="card"><h2>Questions utiles pour la conversation</h2><ul>
     <li>Qu'est-ce qui attire l'élève dans cette formation : le contenu, le métier visé, la ville ?</li>
@@ -9660,7 +9660,9 @@ async function viewPremiere() {
 
 // a shared list: "#/liste/<codes>[/<profile>]"; codes validated like the stored list; the profile only if the student joined it
 // lot 1, PR 11: v = the bac techno / pro route (validated by vxProfile against the vocabulary), so the reader sees the same bac
-const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie" };
+// rule 5 (owner, 2026-12-19): y = the average, ONLY when the student ticks « Joindre aussi ma moyenne » (read by validMoyenne;
+// an unreadable one is dropped and said, the zones then read the mention alone). Never the académie, the town or the lycée.
+const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie", y: "moyenne" };
 // audit 8 fourth pass: a bac pro specialty code runs up to 98 characters (14 of 62 beyond 60, 58 % of bac pro candidates);
 // the 60 cap dropped it and the reader saw the whole bac's rates. Every value a link carries is checked against a vocabulary.
 const SHARE_VAL_MAX = 120;
@@ -9674,7 +9676,8 @@ function shareProfile(raw) {
   const q = new URLSearchParams(raw), p = {};
   for (const [k, f] of Object.entries(SHARE_KEYS)) { const v = q.get(k); if (v && v.length <= SHARE_VAL_MAX) p[f] = v; }
   if (p.statut === "r") return vxProfile({ statut: "reorientation" });   // outside terminale: no bac is read (sprint 21)
-  if (!["bg", "bt", "bp"].includes(p.serie) || !MENTION_CODES.includes(p.mention)) return null;   // never a default; the average is never shared
+  if (!["bg", "bt", "bp"].includes(p.serie) || !MENTION_CODES.includes(p.mention)) return null;   // never a default profile
+  // rule 5: the average (y) is read by vxProfile through validMoyenne: an unreadable one becomes null, the mention stays
   const codes = JV && JV.specialties ? new Set(JV.specialties.map((x) => x.code)) : null;
   if (p.serie === "bg" && (!codes || !codes.has(p.spe1) || !codes.has(p.spe2) || p.spe1 === p.spe2)) return null;
   if (p.serie === "bg") delete p.voie;
@@ -9832,29 +9835,35 @@ async function viewUnePage() {
     <ul class="up-q">${qsList.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>
     <p class="small up-dates" data-up-dates hidden></p>
     <div class="print-only up-notes" aria-hidden="true">Notes :</div></div>
-  <div class="up-qr"><div class="qr-box" id="up-qrbox"></div><p class="small no-print">Pour ouvrir cette liste sur SupCompass, scannez le QR code ou ouvrez le lien de partage (il contient les numéros des formations${reo ? "" : ", et votre profil si vous cochez la case ; jamais votre moyenne"}).</p><p class="small print-only" id="up-qr-cap">${reo ? "Scannez : la liste, sans votre moyenne." : "Scannez : la liste, sans votre profil."}</p>
+  <div class="up-qr"><div class="qr-box" id="up-qrbox"></div><p class="small no-print">Pour ouvrir cette liste sur SupCompass, scannez le QR code ou ouvrez le lien de partage (il contient les numéros des formations${reo ? "" : ", votre profil si vous cochez la case, et votre moyenne seulement si vous cochez aussi la seconde"}).</p><p class="small print-only" id="up-qr-cap">${reo ? "Scannez : la liste, sans votre moyenne." : "Scannez : la liste, sans votre profil."}</p>
     <p class="no-print"><button type="button" id="up-copy">Copier le lien</button> <span class="small muted" id="up-copy-msg" aria-live="polite"></span></p>
-    ${reo ? "" : '<label class="small no-print"><input type="checkbox" id="up-prof"> Joindre mon profil au QR code</label>'}</div></div></section>
+    ${reo ? "" : '<label class="small no-print"><input type="checkbox" id="up-prof"> Joindre mon profil au QR code</label>'}
+    ${moy ? '<label class="small no-print"><input type="checkbox" id="up-pmoy" disabled> Joindre aussi ma moyenne au QR code</label>' : ""}</div></div></section>
 </div>`;
   const prt = document.getElementById("up-print");
   if (prt) prt.onclick = () => window.print();
   const mb = document.getElementById("up-moy");
   if (mb) mb.onchange = () => { document.getElementById("up-who").innerHTML = who(mb.checked); };
   const drawQr = async () => {
-    const box = document.getElementById("up-qrbox"), pb = document.getElementById("up-prof");
+    const box = document.getElementById("up-qrbox"), pb = document.getElementById("up-prof"), pm = document.getElementById("up-pmoy");
+    if (pm) { pm.disabled = !(pb && pb.checked); if (pm.disabled) pm.checked = false; }   // rule 5: the average needs the profile
+    const withAvg = !!(pm && pm.checked);
     try { await loadQr(); } catch (_) { if (box && box.isConnected) box.hidden = true; return; }
     if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;
-    box.innerHTML = qrSvg(shareLink(ids, pb && pb.checked ? prof : reo ? prof : null), "QR code de la liste partagée");
+    box.innerHTML = qrSvg(shareLink(ids, pb && pb.checked ? prof : reo ? prof : null, withAvg), "QR code de la liste partagée");
     // audit 8 twelfth pass (M. Dubois): the printed caption says what the code carries, the box ticked or not
     const cap = document.getElementById("up-qr-cap");
-    if (cap && !reo) cap.textContent = pb && pb.checked ? "Scannez : la liste et votre profil, sans votre moyenne." : "Scannez : la liste, sans votre profil.";   // short: the QR column is 26 mm wide on paper (UP6)
+    if (cap && !reo) cap.textContent = withAvg ? "Scannez : la liste, votre profil et votre moyenne." : pb && pb.checked ? "Scannez : la liste et votre profil, sans votre moyenne." : "Scannez : la liste, sans votre profil.";   // short: the QR column is 26 mm wide on paper (UP6)
   };
   const pb = document.getElementById("up-prof");
   if (pb) pb.onchange = drawQr;
+  const pmb = document.getElementById("up-pmoy");
+  if (pmb) pmb.onchange = drawQr;
   // audit 8 eleventh pass (Léa m2): the link beside the QR code, for a student sending it from the phone
   const cp = document.getElementById("up-copy");
   if (cp) cp.onclick = () => {
-    const link = shareLink(ids, reo || (pb && pb.checked) ? prof : null), m = document.getElementById("up-copy-msg");
+    const pm = document.getElementById("up-pmoy");
+    const link = shareLink(ids, reo || (pb && pb.checked) ? prof : null, !!(pm && pm.checked && pb && pb.checked)), m = document.getElementById("up-copy-msg");
     const done = () => { if (m) m.textContent = "Lien copié."; }, manual = () => { if (m) m.textContent = link; };
     try { navigator.clipboard.writeText(link).then(done, manual); } catch (_) { manual(); }
   };
@@ -9864,7 +9873,7 @@ async function viewUnePage() {
   upApp(marker);
   loadVerifier(ids, marker, { noms, unePage: true, securite: !L ? null : L.messages.some((m) => m.code === "aucune_securite") ? "aucune" : "ok" });
 }
-function shareLink(ids, prof) {
+function shareLink(ids, prof, withAvg) {
   const base = `${location.origin}${location.pathname === "/" ? "/" : location.pathname}#/liste/${ids.join(",")}`;
   if (!prof) return base;
   const q = new URLSearchParams();
@@ -9873,13 +9882,17 @@ function shareLink(ids, prof) {
     q.set("s", prof.serie); q.set("m", prof.mention);
     if (prof.serie === "bg") { if (prof.spe1) q.set("a", prof.spe1); if (prof.spe2) q.set("b", prof.spe2); }   // never a made-up pair
     else if (prof.voie && prof.voie !== "autre") q.set("v", prof.voie);      // « autre » (not in the list) never travels
+    const avg = withAvg ? validMoyenne(prof.moyenne) : null;               // rule 5: the average only when ticked
+    if (avg !== null) q.set("y", String(avg));
   }
   return `${base}/${q.toString()}`;
 }
 function shareCard(ids, withProfile) {
+  const sp = store.get("profile", null), avg = withProfile && !isReo(sp) && validMoyenne(sp && sp.moyenne) !== null;
   return `<details class="card no-print vx-fold" id="vx-share"><summary><h2>Partager ou imprimer ma liste</h2></summary>
-    <p class="small">Envoyez ce lien ${isReo(store.get("profile", null)) ? "à un proche ou au conseiller qui vous accompagne" : "à un parent ou à votre professeur principal"} : il verra la même liste. Le lien contient seulement les numéros des formations, et votre profil si vous cochez la case. Le lien lui-même n'est jamais envoyé au serveur, et rien n'est enregistré.</p>
-    ${withProfile ? `<label class="small"><input type="checkbox" id="share-prof"> Joindre mon profil (bac, spécialités ou voie, mention ; jamais la moyenne, l'académie ni le lycée : les zones y sont lues avec la mention seule)</label>` : ""}
+    <p class="small">Envoyez ce lien ${isReo(store.get("profile", null)) ? "à un proche ou au conseiller qui vous accompagne" : "à un parent ou à votre professeur principal"} : il verra la même liste. Le lien contient seulement les numéros des formations, votre profil si vous cochez la case, et votre moyenne si vous cochez aussi la seconde. Le lien lui-même n'est jamais envoyé au serveur, et rien n'est enregistré.</p>
+    ${withProfile ? `<label class="small"><input type="checkbox" id="share-prof"> Joindre mon profil (bac, spécialités ou voie, mention ; jamais l'académie ni le lycée)</label>` : ""}
+    ${avg ? `<label class="small"><input type="checkbox" id="share-moy" disabled> Joindre aussi ma moyenne : la personne verra les mêmes zones que vous. Sans elle, les zones sont lues avec la mention seule.</label>` : ""}
     <div class="share-row"><input id="share-url" type="text" readonly aria-label="Lien de ma liste" value="${esc(shareLink(ids, null))}">
       <button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
     <p class="small muted" id="share-msg" aria-live="polite"></p>
@@ -9887,10 +9900,15 @@ function shareCard(ids, withProfile) {
 }
 function bindShare(ids, prof) {
   const box = document.getElementById("share-prof"), url = document.getElementById("share-url"), msg = document.getElementById("share-msg");
+  const mbox = document.getElementById("share-moy");                    // rule 5: the average needs the profile ticked too
   if (!url) return;
-  const refresh = () => { url.value = shareLink(ids, box && box.checked ? prof : null); };
+  const refresh = () => {
+    if (mbox) { mbox.disabled = !(box && box.checked); if (mbox.disabled) mbox.checked = false; }
+    url.value = shareLink(ids, box && box.checked ? prof : null, !!(mbox && mbox.checked));
+  };
   refresh();
   if (box) box.onchange = refresh;
+  if (mbox) mbox.onchange = refresh;
   document.getElementById("share-copy").onclick = () => {
     refresh();
     store.set("guidePartage", true);                                  // R7: step 5 of "Construire ma liste" (this browser only)
@@ -9911,7 +9929,9 @@ async function viewListe(rawCodes, rawProfile) {
   const prof = shareProfile(rawProfile);
   const who = !prof && rawProfile ? "Le profil joint n'a pas pu être lu : les zones ne sont pas lues, seuls les chiffres officiels s'affichent."
     : !prof ? "Aucun profil n'a été joint : les zones ne sont pas lues, seuls les chiffres officiels s'affichent."
-    : `Lue pour le profil joint : ${profileLine(prof, prof.serie)}.${isReo(prof) ? "" : " Les zones sont lues avec la mention seule : le lien ne contient jamais la moyenne, elles peuvent donc différer de celles de l'élève."}`;
+    : `Lue pour le profil joint : ${profileLine(prof, prof.serie)}.${isReo(prof) ? "" : prof.moyenne !== null ? " L'élève a joint sa moyenne : les zones sont lues avec elle, comme dans sa liste."
+      : new URLSearchParams(rawProfile).get("y") ? " La moyenne du lien n'a pas pu être lue : les zones sont lues avec la mention seule et peuvent différer de celles de l'élève."
+      : " L'élève n'a pas joint sa moyenne : les zones sont lues avec la mention seule et peuvent donc différer de celles de sa liste."}`;
   const head = `<div class="card"><h1>Liste partagée</h1><p class="small">${who}</p>
     <p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p>
     <p class="print-only small up-nom">Nom : ______________________ &nbsp; Classe : __________</p></div>`;
@@ -10226,7 +10246,7 @@ const KIT_VIGILANCE = [
   "Un élève qui n'est plus en terminale passe par « Je me réoriente » : le site ne lui montre pas de zone.",
   "Pour un bac professionnel sans mention, une sécurité solide est rare dans la plupart des filières : l'alerte « aucune sécurité » peut rester affichée. C'est un sujet à reprendre avec l'élève, pas une erreur de sa liste.",
   "Sur les ordinateurs de la salle, chaque élève coche « Ordinateur partagé » dans « Mon profil » : son profil et sa liste s'effacent quand il ferme l'onglet.",
-  "Aucune page ne demande de nom ou de rang. La moyenne visée est facultative dans « Mon profil » et n'est jamais envoyée au site. Seul le lien « Transférer sur mon autre appareil » la contient : il est pour l'élève seul.",
+  "Aucune page ne demande de nom ou de rang. La moyenne visée est facultative dans « Mon profil » et n'est jamais envoyée au site. Deux liens peuvent la contenir : « Transférer sur mon autre appareil », pour l'élève seul, et le lien de partage de la liste, seulement si l'élève coche « Joindre aussi ma moyenne ». Un lien ne passe pas par le serveur.",
 ];
 const KIT_ORDER = ["decouvrir", "voeux", "confirmer", "reponses"];
 // the session for today from the VERIFIED dates of the calendar: before the vœux open, until the last day to formulate them, until the

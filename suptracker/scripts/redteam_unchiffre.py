@@ -353,10 +353,11 @@ process.stdout.write(JSON.stringify({ l1, back, bad, bg, l2, nojv }));""",
         if re.search(r"[?&/](?:g|moy|moyenne)=", link) or "13.2" in link or "12.4" in link:
             bad.append(("the average rides the link", link))
     vl = top(c.js, "viewListe")
-    if "le lien ne contient jamais la moyenne" not in vl:
+    # rule 5 (owner, 2026-12-19): the average travels only when ticked (redteam_regle5); without it the list says so
+    if "L'élève n'a pas joint sa moyenne : les zones sont lues avec la mention seule" not in vl:
         bad.append("the shared list does not say its zones are read without the average")
-    if "jamais la moyenne" not in top(c.js, "shareCard"):
-        bad.append("the share card does not say the average stays out")
+    if "votre moyenne si vous cochez aussi la seconde" not in top(c.js, "shareCard"):
+        bad.append("the share card does not say the average travels only when ticked")
     return not bad, f"link {o['l1'][-40:]}; problems {bad[:4]}"
 
 
@@ -479,7 +480,7 @@ MUTANTS = [
     ("UC6", "the first group opens", "${PV_GROUPS.map((g) => block(g, false)).join(\"\")}", "${PV_GROUPS.map((g, k) => block(g, k === 0)).join(\"\")}"),
     ("UC7", "the route left out of the link", '    else if (prof.voie && prof.voie !== "autre") q.set("v", prof.voie);', ""),
     ("UC7", "an unknown route kept", "  if (p.voie && !route) delete p.voie;", "  if (false) delete p.voie;"),
-    ("UC7", "the notice gone", " Les zones sont lues avec la mention seule : le lien ne contient jamais la moyenne, elles peuvent donc différer de celles de l'élève.", ""),
+    ("UC7", "the notice gone", " L'élève n'a pas joint sa moyenne : les zones sont lues avec la mention seule et peuvent donc différer de celles de sa liste.", ""),
 ]
 
 
