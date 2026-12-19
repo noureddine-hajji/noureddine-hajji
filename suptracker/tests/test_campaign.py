@@ -112,7 +112,8 @@ def test_a_harvest_reaches_the_site():
     # every workflow that pushes a BUILD input to main is followed by a rebuild (open days were not: J9 red on every PR),
     # and the harvest fingerprint covers what each one writes (else its fetch never triggers the build)
     hfp = (ROOT / "scripts" / "harvest_fingerprint.sh").read_text()
-    for name, paths in {"suptracker-rapports": ["data/rapports/harvest", "data/fiches/criteres.csv"],
+    for name, paths in {"suptracker-rapports": ["data/rapports/harvest", "data/fiches/criteres.csv", "data/criteres/documents.csv",
+                                                "data/criteres/matieres.csv", "data/criteres/libre.csv"],
                         "suptracker-jpo": ["data/jpo/onisep", "data/jpo/sites/extraits.csv.gz", "data/jpo/concours/extraits.csv.gz"],
                         "suptracker-aides": ["data/aides"], "suptracker-transports": ["data/transports/tarifs_tgv.csv.gz"],
                         "suptracker-rncp": ["data/rncp/export-fiches-csv.zip"]}.items():

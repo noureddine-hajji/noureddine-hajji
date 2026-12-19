@@ -917,6 +917,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
 - **Audit 7 round 9 (2026-12-13, score 87.4; owner closed audit 7 there, option B).** A sub-wish of a vœu multiple says so on its Mes
   vœux row (`vmRowTag`, both situations); « dont 0 solide » is bold in the sécurité tile (short: PC7's 2.5 screens); a search card's
   big figure counting every bac général candidate (`fiche` / `rapport_bac`) is « Votre bac général ». Red team TU10-TU11.
+- **Ranking criteria in the jury tab (owner, 2026-12-19: « Affiche les critères de classement sur la fiche formation (dans
+  l'onglet ce que le jury attend) »).** `criteresCard(d.criteres, r.fiche_url)` after the grid and before the report
+  (`grHtml + crHtml + repHtml`; `jury_tab.kind` « criteres » when it is alone); the student's bac first (`crPick`: général, own
+  techno series else another techno one, pro, else « Tous les candidats »), the others in a `select[data-cr-classe]` (>= 44 px,
+  `bindCriteres`). Coefficients « X sur Y » with a bar, never a percentage; subjects folded with their source; the specialty
+  marked by its FULL name only (`crNorm` keeps « spécialité »: « Mathématiques » is any pupil's); « être classé ne veut pas dire
+  recevoir une proposition »; the fiche link https only; « la fiche Parcoursup fait foi ». Red team `redteam_criteres.py`
+  CR6 (Node), CR7 (browser, in `browser_nightly.SUITE`), CR9 (mutants).
 - **Two key figures side by side (owner, 2026-12-13, option A; REVERSES sprint A4's fold of the position and R2's « official rate
   first » with a terminale profile).** Search card (`carteFigures`): left bubble = the profile's figure (`carteProfil`) + source + the
   official rate in small type (« Taux d'accès officiel <session> : »); right bubble = `cartePosLine` (the zone's reading, never outside
