@@ -20,6 +20,9 @@ The search list's « Trier par » (Pertinence, Distance, Taux d'accès officiel,
      order kept for the visit only (never stored); the help folded under the search box
   Q7 a jury grid read on the previous campaign's fiche is said, with the fiche link, once the map's newer campaign is being read;
      never on a grid of the newest campaign, never on bad values
+  Q8 the 2027 fiche's « À savoir » events (reader 9): hand-made accordions (one day, several days, online, hours, a bad date, a
+     reversed range, a link that is not https or carries an address, no badge); BeautifulSoup re-reads every saved fiche and
+     agrees; the open days take them with their hours, mode, link and type, only from a fiche still read
   Q5 mutation test: every seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -64,6 +67,23 @@ class Ctx:
         self.api = over.get("api", (PKG / "api.py").read_text())
         self.build = over.get("build", (PKG / "build.py").read_text())
         self.grilles = over.get("grilles", (PKG / "grilles.py").read_text())
+        self.parse_src = over.get("parse", (ROOT / "scripts" / "fiche_parse.py").read_text())
+        self.jpo = over.get("jpo", (PKG / "jpo.py").read_text())
+
+    def parser(self):
+        m = types.ModuleType("fiche_parse_rt")
+        m.__file__ = str(ROOT / "scripts" / "fiche_parse.py")
+        sys.modules["fiche_parse_rt"] = m
+        exec(compile(self.parse_src, m.__file__, "exec"), m.__dict__)  # noqa: S102
+        return m
+
+    def jpo_mod(self):
+        m = types.ModuleType("suptracker.jpo_rt")
+        m.__package__ = "suptracker"
+        m.__file__ = str(PKG / "jpo.py")
+        sys.modules["suptracker.jpo_rt"] = m
+        exec(compile(self.jpo, m.__file__, "exec"), m.__dict__)  # noqa: S102
+        return m
 
     def mod(self):
         m = types.ModuleType("suptracker.quotas_rt")
@@ -271,6 +291,99 @@ def q7(c: Ctx):
     return not bad, f"{len(bad)} problems {bad}"
 
 
+def acc(n, typ, badge, lis=(), lien=None):
+    li = "".join(f'<li class="fr-mb-1w"> <span class="fr-icon" aria-hidden="true"> </span> {x} </li>' for x in lis)
+    a = f'<div class="fr-mb-1w"> <a id="lien-site-porte-ouverte-{n}" class="fr-link" href="{lien}" target="_blank">En savoir plus</a> </div>' if lien else ""
+    b = f'<span id="badge-porte-ouverte-{n}" class="fr-badge fr-badge--sm">{badge}</span>' if badge else ""
+    return (f'<section id="porte-ouverte-{n}" class="fr-accordion"><h4 class="fr-accordion__title"><button type="button" '
+            f'class="fr-accordion__btn" aria-controls="accordion-porte-ouverte-{n}">{typ}{b}</button></h4>'
+            f'<div class="fr-collapse" id="accordion-porte-ouverte-{n}"><ul class="list-unstyled">{li}</ul>{a}</div></section>')
+
+
+def bs_events(page: str) -> list[dict]:
+    """An independent reading of the « À savoir » accordions with BeautifulSoup."""
+    from bs4 import BeautifulSoup
+    from datetime import date as D
+    out = []
+    for sec in BeautifulSoup(page, "html.parser").select("section.fr-accordion"):
+        if not re.fullmatch(r"porte-ouverte-\d+", sec.get("id") or ""):
+            continue
+        btn, badge = sec.find("button"), sec.select_one('span[id^="badge-porte-ouverte-"]')
+        if not btn or not badge:
+            continue
+        typ = " ".join("".join(x for x in btn.find_all(string=True, recursive=False)).split())
+        days = re.findall(r"(\d{2})/(\d{2})/(\d{4})", badge.get_text())
+        try:
+            ds = [D(int(y), int(m), int(d)).isoformat() for d, m, y in days]
+        except ValueError:
+            continue
+        if not typ or not ds or len(ds) > 2 or (len(ds) == 2 and ds[1] < ds[0]):
+            continue
+        lis = [" ".join(li.get_text().split()) for li in sec.select("li.fr-mb-1w")]
+        h = next((re.fullmatch(r"de (\d{2}):(\d{2}) à (\d{2}):(\d{2})", x) for x in lis if re.fullmatch(r"de \d{2}:\d{2} à \d{2}:\d{2}", x)), None)
+        a = sec.select_one('a[id^="lien-site-porte-ouverte-"]')
+        href = (a.get("href") or "").strip() if a else ""
+        out.append({"type": typ, "debut": ds[0], "fin": ds[1] if len(ds) == 2 and ds[1] != ds[0] else None,
+                    "heures": f"{int(h[1])}h{h[2]} à {int(h[3])}h{h[4]}" if h else None,
+                    "mode": "virtuel" if "En Virtuel" in lis else "presentiel" if "En Présentiel" in lis else None,
+                    "lien": href if href.startswith("https://") and "@" not in href and "mailto:" not in href.lower() and not re.search(r"\s", href) else None})
+    return out
+
+
+@check("Q8 the « À savoir » events: hand-made accordions, BeautifulSoup agrees on every saved fiche, open days take them whole")
+def q8(c: Ctx):
+    F, J, bad = c.parser(), c.jpo_mod(), []
+    page = "<html>" + "".join([
+        acc(1, "Journée Portes Ouvertes", "samedi 27/02/2027", ["<span>de 10:00 à 17:00</span>", "En Présentiel"], "https://www.univ.fr/jpo"),
+        acc(2, "Salons ou Forum", "du vendredi 22/01/2027 au dimanche 24/01/2027", ["de 09:30 à 18:00", "En Présentiel"]),
+        acc(3, "Webinaire / Visio-conférence", "mercredi 13/01/2027", ["de 18:00 à 19:00", "En Virtuel"], "javascript:alert(1)"),
+        acc(4, "Journée d'immersion", "jeudi 31/02/2027", ["de 08:00 à 12:00"]),
+        acc(5, "Journée Portes Ouvertes", "du samedi 06/02/2027 au vendredi 05/02/2027", []),
+        acc(6, "Journée Portes Ouvertes", None, []),
+        acc(7, "Journée d'immersion", "lundi 01/02/2027", ["En Présentiel"], "https://x.fr/?c=jean@x.fr"),
+    ]) + "</html>"
+    got = F.evenements(page)
+    want = [{"type": "Journée Portes Ouvertes", "debut": "2027-02-27", "fin": None, "heures": "10h00 à 17h00", "mode": "presentiel", "lien": "https://www.univ.fr/jpo"},
+            {"type": "Salons ou Forum", "debut": "2027-01-22", "fin": "2027-01-24", "heures": "9h30 à 18h00", "mode": "presentiel", "lien": None},
+            {"type": "Webinaire / Visio-conférence", "debut": "2027-01-13", "fin": None, "heures": "18h00 à 19h00", "mode": "virtuel", "lien": None},
+            {"type": "Journée d'immersion", "debut": "2027-02-01", "fin": None, "heures": None, "mode": "presentiel", "lien": None}]
+    if got != want:
+        bad.append(("hand-made", [g for g in got if g not in want][:2], [w for w in want if w not in got][:2]))
+    if bs_events(page) != want:
+        bad.append("the independent reader disagrees with the hand-made truth")
+    n = 0
+    for p in sorted((FICHES / "echantillon").glob("*.html")):
+        pg = p.read_text(encoding="utf-8")
+        a, b = F.evenements(pg), bs_events(pg)
+        n += len(a)
+        if a != b:
+            bad.append(("saved fiche", p.name))
+    if "evenements(page)" not in c.parse_src or not re.search(r"^VERSION = (\d+)", c.parse_src, re.M) or int(re.search(r"^VERSION = (\d+)", c.parse_src, re.M).group(1)) < 9:
+        bad.append("the reader is not wired, or its version did not move")
+    with tempfile.TemporaryDirectory() as d:
+        src = Path(d)
+        import json as _j
+        write(src / "etat.csv", ["cod_aff_form", "status", "lu_le", "session"], [["1", "sans_grille", "20261219101010", "2027"], ["2", "absente", "20261219101010", "2027"], ["3", "ok", "20261219101010", "2027"]])
+        write(src / "identite.csv", ["cod_aff_form", "session", "evenements"], [["1", "2027", _j.dumps(want)], ["2", "2027", _j.dumps(want)], ["3", "2026", _j.dumps(want)]])
+        aud: list = []
+        ev = J.fiche_events(src, aud)
+        keys = sorted((e["uai"], e["debut"].isoformat()) for e in ev)
+        if keys != sorted(("formation:1", w["debut"]) for w in want):
+            bad.append(("open days from fiches still read at their session only", keys))
+        by = {e["debut"].isoformat(): e for e in ev}
+        x, y, z = by.get("2027-02-27"), by.get("2027-01-22"), by.get("2027-01-13")
+        if not x or x["remarque"] is not None or x["heures"] != "10h00 à 17h00" or x["ref_url"] != "https://www.univ.fr/jpo" or x["virtuel"]:
+            bad.append(("an open day", x))
+        if not y or y["remarque"] != "Salons ou Forum" or str(y["fin"]) != "2027-01-24":
+            bad.append(("another event keeps its type and its last day", y))
+        if not z or not z["virtuel"]:
+            bad.append("an online event")
+    blk = c.jpo[c.jpo.index('            if source == "fiche":'): c.jpo.index('            elif source == "onisep":')]
+    if not all(k in blk for k in ('e["heures"] = e["heures"] or heures', 'e["virtuel"] = e["virtuel"] or bool(virtuel)', 'e["voir"] = e.get("voir") or https(ref_url)', 'e["remarque"] = e["remarque"] or remarque')):
+        bad.append("the served open day drops the fiche's hours, mode, link or type")
+    return not bad, f"{n} events on the saved fiches, {len(bad)} problems {bad[:3]}"
+
+
 def top_of(js, name):
     i = js.index(f"function {name}(")
     return js[i: js.index("\n}\n", i)]
@@ -308,6 +421,18 @@ def mutants(c: Ctx):
     yield "Q7", "not said", {"js": m(js, "    ${grilleAncienne(g)}", "")}
     yield "Q7", "not served", {"grilles": c.grilles.replace('"campagne_ouverte": ouverte', '"campagne_ouverte": None')}
     yield "Q7", "unescaped", {"js": m(js, '<a href="${esc(g.url)}" target="_blank" rel="noopener">la fiche Parcoursup ↗</a>` : "la fiche Parcoursup"}.</p>` : "";', '<a href="${g.url}" target="_blank" rel="noopener">la fiche Parcoursup ↗</a>` : "la fiche Parcoursup"}.</p>` : "";')}
+    ps, jp = c.parse_src, c.jpo
+    yield "Q8", "no range", {"parse": m(ps, "fin = _evt_day(*d.group(4, 5, 6)) if d.group(4) else None", "fin = None")}
+    yield "Q8", "any link", {"parse": m(ps, 'if lien and (not lien.startswith("https://") or', 'if lien and (False or')}
+    yield "Q8", "address link", {"parse": m(ps, ' or "@" in lien or "mailto:" in lien.lower()', "")}
+    yield "Q8", "bad date kept", {"parse": m(ps, "        return date(int(y), int(m), int(d)).isoformat()\n    except ValueError:\n        return None", "        return f\"{y}-{m}-{d}\"\n    except ValueError:\n        return None")}
+    yield "Q8", "reversed range", {"parse": m(ps, " or (d.group(4) and (not fin or fin < debut))", "")}
+    yield "Q8", "no mode", {"parse": m(ps, 'mode = "virtuel" if "en virtuel" in low else', 'mode = None if "en virtuel" in low else')}
+    yield "Q8", "raw hours", {"parse": m(ps, 'heures = f"{int(h.group(1))}h{h.group(2)} à {int(h.group(3))}h{h.group(4)}" if h else None', "heures = h.group(0) if h else None")}
+    yield "Q8", "not wired", {"parse": m(ps, '    out["evenements"] = evenements(page)         # version 9: the « À savoir » events, grid or not\n', "")}
+    yield "Q8", "any fiche", {"jpo": m(jp, 'if r.get("status") in ("ok", "sans_grille", "rejetee") and len(r.get("lu_le") or "") >= 8:', 'if len(r.get("lu_le") or "") >= 8:')}
+    yield "Q8", "type lost", {"jpo": m(jp, '"remarque": None if EVT_JPO.match(typ) else (typ or None)', '"remarque": None')}
+    yield "Q8", "hours dropped", {"jpo": m(jp, '                e["heures"] = e["heures"] or heures\n                e["remarque"] = e["remarque"] or remarque\n                e["virtuel"] = e["virtuel"] or bool(virtuel)\n                e["voir"] = e.get("voir") or https(ref_url)\n            elif', "            elif")}
     yield "Q4", "not served", {"api": c.api.replace('"quotas": QU.for_formation(', '"quotas_x": QU.for_formation(')}
 
 
@@ -318,7 +443,7 @@ def q5(c: Ctx):
     for chk, label, over in mutants(c):
         n += 1
         mc = Ctx(js=over.get("js", c.js), mod=over.get("mod", c.mod_src), api=over.get("api", c.api), build=over.get("build", c.build),
-                 grilles=over.get("grilles", c.grilles))
+                 grilles=over.get("grilles", c.grilles), parse=over.get("parse", c.parse_src), jpo=over.get("jpo", c.jpo))
         try:
             ok, _ = by[chk](mc)
         except Exception:  # noqa: BLE001  (a crash is a catch)

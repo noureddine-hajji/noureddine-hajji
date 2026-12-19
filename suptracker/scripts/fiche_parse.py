@@ -27,6 +27,7 @@ from __future__ import annotations
 import html
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -42,7 +43,7 @@ SESSION_ALT = re.compile(r"\b\d[\d\s]*\s+places?\s+en\s+(20\d\d)\b")
 # the 2027 fiches of some licences print neither (17 Dec 2026): the previous campaign's public report is linked, « le rapport
 # public d'analyse des candidatures de la session 2026 »: the fiche is the NEXT campaign's (checked on 21 fiches printing both)
 SESSION_RAPPORT = re.compile(r"rapport public d.analyse des candidatures de la session (20\d\d)")
-VERSION = 8          # 2 (2026-11-14): one-field grids without "Au total", the "Candidater" notice, error pages are not fiches
+VERSION = 9          # 2 (2026-11-14): one-field grids without "Au total", the "Candidater" notice, error pages are not fiches
 #                      3 (2026-11-15): the identity badges (State label, establishment, grants) and the tuition fees
 #                      4 (2026-11-21, sprints 3-4): the « Contacter » tab (disability support, student ambassador, the
 #                        establishment's « Informations supplémentaires ») and the campaign read from the capacity line
@@ -57,6 +58,9 @@ VERSION = 8          # 2 (2026-11-14): one-field grids without "Au total", the "
 #                      8 (2026-12-18, owner « Tous les contacts »): the disability referent's and the student ambassador's
 #                        contacts as the fiche prints them (an address, a phone), shown clickable; only a contact in
 #                        suptracker.coordonnees.RETIRES is masked
+#                      9 (2026-12-19, lot N part 2): the 2027 fiche's « À savoir » block, one accordion per event (« Journée
+#                        Portes Ouvertes », « Journée d'immersion », « Webinaire / Visio-conférence », « Salons ou Forum »…):
+#                        its type, dates, hours, « En Présentiel » / « En Virtuel » and its « En savoir plus » link
 
 
 def text(fragment: str) -> str:
@@ -198,6 +202,50 @@ def quotas(page: str) -> list[dict]:
     return out
 
 
+_EVT = re.compile(r'<section id="porte-ouverte-(\d+)" class="fr-accordion">(.*?)</section>', re.S)
+_EVT_DAY = r"(?:[a-zéû]+\s+)?(\d{2})/(\d{2})/(\d{4})"
+_EVT_DATES = re.compile(rf"(?:du\s+)?{_EVT_DAY}(?:\s+au\s+{_EVT_DAY})?", re.I)
+_EVT_HOURS = re.compile(r"de (\d{2}):(\d{2}) à (\d{2}):(\d{2})")
+
+
+def _evt_day(d: str, m: str, y: str) -> str | None:
+    try:
+        return date(int(y), int(m), int(d)).isoformat()
+    except ValueError:
+        return None
+
+
+def evenements(page: str) -> list[dict]:
+    """The events of the fiche's « À savoir » block (the 2027 layout), one per accordion, in the fiche's order: the type as
+    printed (« Journée Portes Ouvertes », « Journée d'immersion »…), the first and last day (ISO; `fin` None for one day), the
+    hours (« 9h00 à 16h00 », the open-days format), the mode (« presentiel », « virtuel », None) and the « En savoir plus »
+    link (https only, never one carrying contact information). An accordion without a readable type or date is skipped."""
+    out = []
+    for _n, s in _EVT.findall(page):
+        t = re.search(r'aria-controls="accordion-porte-ouverte-\d+">(.*?)<span', s, re.S)
+        b = re.search(r'<span id="badge-porte-ouverte-\d+"[^>]*>(.*?)</span>', s, re.S)
+        typ = text(t.group(1)) if t else ""
+        d = _EVT_DATES.fullmatch(text(b.group(1))) if b else None
+        if not typ or not d:
+            continue
+        debut = _evt_day(*d.group(1, 2, 3))
+        fin = _evt_day(*d.group(4, 5, 6)) if d.group(4) else None
+        if not debut or (d.group(4) and (not fin or fin < debut)):
+            continue
+        lis = [text(x) for x in re.findall(r'<li class="fr-mb-1w">(.*?)</li>', s, re.S)]
+        h = next((_EVT_HOURS.fullmatch(x) for x in lis if _EVT_HOURS.fullmatch(x)), None)
+        heures = f"{int(h.group(1))}h{h.group(2)} à {int(h.group(3))}h{h.group(4)}" if h else None
+        low = {x.lower() for x in lis}
+        mode = "virtuel" if "en virtuel" in low else "presentiel" if "en présentiel" in low else None
+        lk = re.search(r'<a id="lien-site-porte-ouverte-\d+"[^>]*href="([^"]+)"', s)
+        lien = html.unescape(lk.group(1)).strip() if lk else None
+        if lien and (not lien.startswith("https://") or "@" in lien or "mailto:" in lien.lower() or re.search(r"\s", lien)):
+            lien = None
+        out.append({"type": typ[:80], "debut": debut, "fin": fin if fin != debut else None, "heures": heures, "mode": mode,
+                    "lien": lien})
+    return out
+
+
 def frais(page: str) -> list[dict]:
     """The tuition-fee callout ("Frais de scolarité", sometimes "... au titre de la double inscription en Licence"): each
     printed line as (heading, text), VERBATIM (the amounts are free text: "178 euros + 800 euros de frais spécifiques",
@@ -274,7 +322,7 @@ def contact(page: str) -> dict:
 def parse(page: str) -> dict:
     out = {"ok": False, "reason": "", "session": None, "champs": [], "criteres": [], "attendus_nationaux": None,
            "attendus_complementaires": None, "conseils": None, "info": None, "badges": None, "frais": [], "contact": None,
-           "voeu_multiple": None, "quotas": []}
+           "voeu_multiple": None, "quotas": [], "evenements": []}
     t = re.search(r"<title>(.*?)</title>", page, re.S)
     if not t or not text(t.group(1)).startswith("Fiche formation"):
         out["reason"] = "pas une fiche"          # "Oups..." or "Mise à jour de données": an error page, read again later
@@ -290,6 +338,7 @@ def parse(page: str) -> dict:
     out["contact"] = contact(page)        # version 4: read on every fiche, grid or not
     out["voeu_multiple"] = voeu_multiple(page)   # version 5: read on every fiche, grid or not
     out["quotas"] = quotas(page)                 # version 6: read on every fiche, grid or not
+    out["evenements"] = evenements(page)         # version 9: the « À savoir » events, grid or not
     out["attendus_nationaux"] = mask(_section(page, "Les attendus nationaux"))
     out["attendus_complementaires"] = mask(_section(page, "Les attendus complémentaires"))
     # the notice under "Candidater à la formation" (e.g. an apprenticeship formation that examines no application)

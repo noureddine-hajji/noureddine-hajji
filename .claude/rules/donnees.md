@@ -523,6 +523,10 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   thirds of the month (1-9 début, 10-20 mi-, 21-31 fin) from at most 3 past seasons, « aux alentours de mi-janvier », never a day,
   « à confirmer ». Exact UAI only (SIES latest, then cartographie). Line in L'essentiel + card first in « Y entrer » (owner, 2026-11-18). Red team
   `redteam_jpo.py` (J1-J10).
+  Lot N part 2 (owner 2026-12-18): the 2027 fiche's « À savoir » block (reader 9, `fiche_parse.evenements`, identite.csv
+  `evenements` JSON: type, days, hours, « En Présentiel / En Virtuel », the « En savoir plus » https link) adds the fiche's own
+  events (`jpo.fiche_events`, source « fiche », only a fiche still read at its session): an open day as printed, another type
+  (« Journée d'immersion », « Webinaire / Visio-conférence », « Salons ou Forum ») with its type as the remark. Red team Q8.
 - **Combien gagnent les diplômés ? (PR S1, owner 2026-12-01).** `salaires.py`, card after the insertion card in « Emploi et métiers ».
   InserSup's THREE published values (net monthly, full-time equivalent, salaried employment in France, 18 months), as published, with
   the class and who is counted; the salary class is read from the type's national row (`salary_year`: 2022 when employment reaches 2024),

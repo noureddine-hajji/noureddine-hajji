@@ -1191,7 +1191,7 @@ SOURCE_MUTANTS += [
     ("fp", "rates: direction forced", "(?:\\s+au (minimum|maximum))?", "\\s+au (minimum|maximum)", "GR13"),
     ("fp", "rates: any callout", "pour favoriser l.égalité d.accès[^<]*</h[3-6]>", "pour favoriser[^<]*</h[3-6]>", "GR13"),
     ("fp", "rates not in parse", '    out["quotas"] = quotas(page)', '    out["quotas"] = []', "GR13"),
-    ("fp", "reader version not bumped", "VERSION = 8 ", "VERSION = 6 ", "GR14"),
+    ("fp", "reader version not bumped", "VERSION = 9 ", "VERSION = 6 ", "GR14"),
     ("fp", "2027: label hash not read", "(?:\\.[0-9a-f]{8,})?\\.svg", "\\.svg", "GR14"),
     ("fp", "2027: rate lines not read", "    if not lines:      # the 2027 layout", "    if False:      # the 2027 layout", "GR13"),
     ("fp", "2027: rate words read as the old wording", "            t = _TAUX_TEXT_2027.fullmatch(words)", "            t = _TAUX_TEXT.fullmatch(words)", "GR13"),

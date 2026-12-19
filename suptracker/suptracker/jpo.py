@@ -463,6 +463,50 @@ def fiche_dates(fd: Path, audit: list) -> list[dict]:
                         "virtuel": False, "ref_url": None, "source": "fiche",
                         "as_of": lus.get((r["cod_aff_form"], r["session"]), f"{ses}-01-15"),
                         "latest": r["session"] == newest[r["cod_aff_form"]]})
+    out += fiche_events(fd, audit)
+    return out
+
+
+EVT_JPO = re.compile(r"^journ[ée]es? portes? ouvertes?$", re.I)
+
+
+def fiche_events(fd: Path, audit: list) -> list[dict]:
+    """Lot N part 2 (owner 2026-12-18): the events of the fiche's « À savoir » block (reader 9, identite.csv `evenements`):
+    type, days, hours, mode and link AS PRINTED. Only a fiche still read (etat ok) at its session; an event whose type is not
+    an open day keeps its type as the remark (« Journée d'immersion », « Webinaire / Visio-conférence », « Salons ou Forum »)."""
+    idf, ef = fd / "identite.csv", fd / "etat.csv"
+    if not idf.exists() or not ef.exists():
+        return []
+    lus = {}
+    with open(ef, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if r.get("status") in ("ok", "sans_grille", "rejetee") and len(r.get("lu_le") or "") >= 8:
+                lus[(r["cod_aff_form"], r.get("session") or "")] = f"{r['lu_le'][:4]}-{r['lu_le'][4:6]}-{r['lu_le'][6:8]}"
+    out = []
+    with open(idf, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            raw, c, ses = r.get("evenements") or "", r.get("cod_aff_form") or "", r.get("session") or ""
+            if not raw or (c, ses) not in lus:
+                continue
+            try:
+                evs = json.loads(raw)
+            except ValueError:
+                audit.append(f"data/fiches/identite.csv: unreadable events for {c}")
+                continue
+            for e in evs if isinstance(evs, list) else []:
+                try:
+                    d0 = date.fromisoformat(e["debut"])
+                    d1 = date.fromisoformat(e["fin"]) if e.get("fin") else None
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if d1 is not None and d1 < d0:
+                    continue
+                typ = str(e.get("type") or "").strip()[:80]
+                lien = e.get("lien") if isinstance(e.get("lien"), str) and e["lien"].startswith("https://") else None
+                h = e.get("heures") if isinstance(e.get("heures"), str) and re.fullmatch(r"\d{1,2}h\d{2} à \d{1,2}h\d{2}", e["heures"]) else None
+                out.append({"uai": fiche_key(c), "debut": d0, "fin": d1, "heures": h,
+                            "remarque": None if EVT_JPO.match(typ) else (typ or None), "virtuel": e.get("mode") == "virtuel",
+                            "ref_url": lien, "source": "fiche", "as_of": lus[(c, ses)], "latest": True})
     return out
 
 
@@ -646,6 +690,12 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
                                    "virtuel": False, "onisep": False, "fiche": None, "site": None, "lu_le": None, "_own": False})
             if source == "fiche":
                 e["fiche"] = as_of
+                # lot N part 2: the « À savoir » block prints hours, mode, link and type (the free texts give none of them)
+                e["fin"] = e["fin"] or (fin.isoformat() if fin else None)
+                e["heures"] = e["heures"] or heures
+                e["remarque"] = e["remarque"] or remarque
+                e["virtuel"] = e["virtuel"] or bool(virtuel)
+                e["voir"] = e.get("voir") or https(ref_url)
             elif source == "onisep":
                 e["onisep"] = True
                 e["fin"] = e["fin"] or (fin.isoformat() if fin else None)

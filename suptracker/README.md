@@ -8933,4 +8933,7 @@ fiches and 0 of 38 live 2027 fiches read on 19 December (« 3 ans » is the leng
   with figures stay first; the choice lasts the visit only. A folded « Comment chercher » help under the search box.
 - **An old jury grid is said**: after the map's switch, a grid read on the previous campaign's fiche says so, with the fiche link
   (`grilles.for_formation` serves `campagne_ouverte`, the newest campaign read).
-- Red team `scripts/redteam_lotn2.py` (Q1-Q7, 27 mutants), test `tests/test_lotn2.py`.
+- **The 2027 fiche's « À savoir » events** (reader 9, `fiche_parse.evenements`): each accordion of the block (« Journée Portes
+  Ouvertes », « Journée d'immersion », « Webinaire / Visio-conférence », « Salons ou Forum ») with its days, hours, mode and link,
+  stored in `identite.csv` and read by the open days (`jpo.fiche_events`). Fiche 8279 announced its 23 January open day there only.
+- Red team `scripts/redteam_lotn2.py` (Q1-Q8, 38 mutants), test `tests/test_lotn2.py`.
