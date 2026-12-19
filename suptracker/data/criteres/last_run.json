@@ -1,12 +1,12 @@
 {
- "checked_at": "20261219082519",
- "lues": 860,
+ "checked_at": "20261219200112",
+ "lues": 7014,
  "total": 26509,
  "by_status": {
-  "todo": 24775,
-  "ok": 1716,
-  "sans_lien": 6,
-  "failed": 1,
-  "retry": 11
+  "todo": 18584,
+  "ok": 7852,
+  "sans_lien": 19,
+  "failed": 12,
+  "retry": 42
  }
 }
