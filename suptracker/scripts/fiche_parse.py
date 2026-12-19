@@ -26,10 +26,14 @@ from __future__ import annotations
 
 import html
 import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from suptracker import coordonnees as CO  # noqa: E402
 
 IMPORTANCE = {"Complémentaire": 1, "Important": 2, "Très important": 3, "Essentiel": 4}
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-PHONE = re.compile(r"(?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d)")
+EMAIL, PHONE = CO.EMAIL, CO.PHONE
 MASK_EMAIL, MASK_PHONE = "[adresse sur la fiche Parcoursup]", "[numéro sur la fiche Parcoursup]"
 SESSION = re.compile(r"analysent les candidatures en [^.]*?(20\d\d)")
 # sprint 3 (2026-11-21): 7,735 fiches read « ok » (apprenticeship offers SIES does not publish) print no « analysent les
@@ -38,7 +42,7 @@ SESSION_ALT = re.compile(r"\b\d[\d\s]*\s+places?\s+en\s+(20\d\d)\b")
 # the 2027 fiches of some licences print neither (17 Dec 2026): the previous campaign's public report is linked, « le rapport
 # public d'analyse des candidatures de la session 2026 »: the fiche is the NEXT campaign's (checked on 21 fiches printing both)
 SESSION_RAPPORT = re.compile(r"rapport public d.analyse des candidatures de la session (20\d\d)")
-VERSION = 7          # 2 (2026-11-14): one-field grids without "Au total", the "Candidater" notice, error pages are not fiches
+VERSION = 8          # 2 (2026-11-14): one-field grids without "Au total", the "Candidater" notice, error pages are not fiches
 #                      3 (2026-11-15): the identity badges (State label, establishment, grants) and the tuition fees
 #                      4 (2026-11-21, sprints 3-4): the « Contacter » tab (disability support, student ambassador, the
 #                        establishment's « Informations supplémentaires ») and the campaign read from the capacity line
@@ -50,6 +54,9 @@ VERSION = 7          # 2 (2026-11-14): one-field grids without "Au total", the "
 #                      7 (2026-12-17, the 2027 fiches): the State label's image carries a content hash (« DL_01.01bd70….svg »),
 #                        the rates print the words first (« Taux minimum de lycéens boursiers fixé pour cette formation en
 #                        2026 : 36% »), and some licences' campaign is read from the previous session's public report
+#                      8 (2026-12-18, owner « Tous les contacts »): the disability referent's and the student ambassador's
+#                        contacts as the fiche prints them (an address, a phone), shown clickable; only a contact in
+#                        suptracker.coordonnees.RETIRES is masked
 
 
 def text(fragment: str) -> str:
@@ -72,9 +79,11 @@ def text(fragment: str) -> str:
 
 
 def mask(s: str | None) -> str | None:
+    """The text as printed: the contacts are kept (owner, 2026-12-18), but for those removed at their owner's request
+    (`suptracker.coordonnees.RETIRES`)."""
     if s is None:
         return None
-    return PHONE.sub(MASK_PHONE, EMAIL.sub(MASK_EMAIL, s))
+    return CO.garde(s)
 
 
 def _section(page: str, heading: str) -> str | None:
@@ -227,13 +236,15 @@ def contact(page: str) -> dict:
     """The « Contacter et échanger avec l'établissement » tab (version 4, sprint 4, owner 2026-11-21), what it prints for a
     candidate in a situation of disability and to meet a student. Read on the 9 saved live fiches:
       * the callout « Sur l'accompagnement pour les situations de handicap » (h4 or h5): its sentences verbatim, and whether a
-        « Référent handicap : » line gives a contact. The contact itself is NEVER kept (an address names a person): only
-        that one is printed on the fiche (True), that the line says « néant » (False), or that there is no such line (None);
+        « Référent handicap : » line gives a contact: printed (True, the contact kept as printed in « referent_contact »,
+        version 8, owner 2026-12-18), « néant » (False), or no such line (None);
       * « Informations supplémentaires » (the establishment's free text, h4 or h5), masked: kept whole (the immersion days
         are read from it), and each of its paragraphs whose text or links speak of disability, with its http(s) links;
-      * « Echanger avec un étudiant ambassadeur de la formation »: whether a contact is given (« Contact : néant » = False).
-    Texts are masked (e-mail addresses, phone numbers), like everything read."""
-    out = {"handicap": None, "referent": None, "infos": None, "handicap_infos": [], "ambassadeur": None}
+      * « Echanger avec un étudiant ambassadeur de la formation »: whether a contact is given (« Contact : néant » = False),
+        and the contact as printed (« ambassadeur_contact »).
+    Contacts are kept as printed (owner 2026-12-18); only a contact in coordonnees.RETIRES is masked, like everything read."""
+    out = {"handicap": None, "referent": None, "infos": None, "handicap_infos": [], "ambassadeur": None,
+           "referent_contact": None, "ambassadeur_contact": None}
     m = re.search(r'<h([456]) class="fr-callout__title">\s*Sur l.accompagnement pour les situations de handicap\s*</h\1>(.*?)</div>',
                   page, re.S)
     if m:
@@ -243,6 +254,7 @@ def contact(page: str) -> dict:
         if ref:
             rest = re.sub(r"^Référent handicap\s*:\s*", "", ref[0]).strip()
             out["referent"] = bool(rest) and not NEANT.fullmatch(rest)
+            out["referent_contact"] = mask(rest) if out["referent"] else None
     i = re.search(r"<h[45][^>]*>\s*Informations supplémentaires\s*</h[45]>(.*?)(?=</div>)", page, re.S)
     if i:
         out["infos"] = mask(text(i.group(1))) or None
@@ -255,6 +267,7 @@ def contact(page: str) -> dict:
     if a:
         v = text(a.group(1)).strip()
         out["ambassadeur"] = bool(v) and not NEANT.fullmatch(v)
+        out["ambassadeur_contact"] = mask(v) if out["ambassadeur"] else None
     return out
 
 

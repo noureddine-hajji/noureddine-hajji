@@ -242,7 +242,7 @@ def ab1(c: Ctx):
     if api.count("voie=VO.valid(_con().cursor(), serie, voie)") < 4:
         bad.append("a zone route without the route key")
     for mod, s_ in (("planb", "only=only, voie=voie)"), ("voeux", "moyenne=moyenne, voie=voie, types=tks)"),
-                    ("voeux", "moyenne=moyenne, voie=voie)"), ("voeux", "only=only, voie=voie)"), ("carte", "limit=len(cods) + 1, voie=voie)"),
+                    ("voeux", "moyenne=moyenne, voie=voie)"), ("voeux", "only=only, voie=voie)"), ("carte", "limit=len(cods) + 1, voie=voie, villes=False)"),
                     ):
         if s_ not in (PKG / f"{mod}.py").read_text():
             bad.append((mod, s_))

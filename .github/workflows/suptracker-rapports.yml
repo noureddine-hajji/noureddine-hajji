@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe, harvest, repair, live, grilles, grilles_echantillon, profil or quotidien"
+        description: "probe, harvest, repair, live, grilles, grilles_echantillon, profil, criteresprobe, criteres or quotidien"
         required: false
         default: "harvest"
   schedule:
@@ -28,6 +28,9 @@ on:
     # minutes a run). Both end before the data workflow's daily check at 10:37 (timeout 355 min).
     - cron: "17 4 * 12,1-3 *"
     - cron: "17 4 * 4-11 1"
+    # mode "criteres" (owner, 2026-12-18): the 2026 ranking-criteria descriptions the fiches link, each fiche once, during the
+    # campaign only, after the data workflow's daily check
+    - cron: "47 0 * 12,1-3 *"
   push:
     branches: ["claude/**"]
     paths: ["suptracker/data/rapports/request.json"]
@@ -57,7 +60,10 @@ jobs:
           python - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           r = json.load(open("data/rapports/request.json")) if os.path.exists("data/rapports/request.json") else {}
+          sched = "${{ github.event.schedule }}"
           mode = "${{ inputs.mode }}" or ("quotidien" if "${{ github.event_name }}" == "schedule" else r.get("mode", "harvest"))
+          if mode == "quotidien" and sched == "47 0 * 12,1-3 *":
+              mode = "criteres"
           print(f"mode={mode}")
           print(f"sample={r.get('sample', 12)}")
           print(f"budget={150 if mode == 'quotidien' else r.get('budget_min', 300)}")
@@ -92,6 +98,12 @@ jobs:
           # by hand: the requested budget; daily: what is left before minute 320 of the job (the commit needs the rest of 355)
           if [ "$MODE" = "quotidien" ]; then BUDGET=$(( 320 - ( $(date +%s) - DEBUT ) / 60 )); fi
           python scripts/fiches_profil.py data/suptracker.duckdb data/fiches/profil "$BUDGET"
+      - name: Read the ranking-criteria descriptions of the live fiches
+        if: steps.req.outputs.mode == 'criteres'
+        run: python scripts/criteres_classement.py data/suptracker.duckdb data/criteres "${{ steps.req.outputs.budget_profil }}" data/fiches/etat.csv
+      - name: Probe the ranking-criteria descriptions of the live fiches
+        if: steps.req.outputs.mode == 'criteresprobe'
+        run: python scripts/criteres_classement.py --probe data/criteres/probe
       - name: Save masked samples of the fiches without a usable grid
         if: steps.req.outputs.mode == 'grilles_echantillon'
         run: python scripts/fiches_grilles.py --echantillon data/fiches data/rapports/request.json
@@ -100,7 +112,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/rapports/probe data/rapports/harvest data/rapports/live data/fiches 2>/dev/null || true
+          git add data/rapports/probe data/rapports/harvest data/rapports/live data/fiches data/criteres 2>/dev/null || true
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "Parcoursup public reports: ${{ steps.req.outputs.mode }} ($(date -u +%Y-%m-%d))"
           bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile

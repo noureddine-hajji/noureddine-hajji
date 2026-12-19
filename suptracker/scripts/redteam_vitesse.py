@@ -23,7 +23,8 @@
   VT7 docs: README section and CLAUDE.md rule
   VT8 mutation test of VT1-VT5, VT7 and VT9-VT11 (mutants built in memory)
   Sprint "Vitesse sur téléphone" (owner, 2026-11-16): the one search page on a slow phone, without changing one figure
-  VT9 the page (Node): every option's count from ONE pass (carteFacets) = carteFilter counted option by option (crafted and
+  VT9 the page (Node): an offer's keyword match kept per keyword and folded name = the plain reading (owner, 2026-12-18);
+      every option's count from ONE pass (carteFacets) = carteFilter counted option by option (crafted and
       real rows: statut, académie, internat, zones, the R3 bands, keyword codes and words, place, radius); the list sorted by
       the per-layer name rank = sorted by the French collator (names the collator calls equal included); the folded-name cache
       follows a changed name; wiring: the panel counts with carteFacets, the zones are asked beside the layer, with a profile
@@ -32,6 +33,11 @@
       /api/reconnaissance); br only to a browser that accepts it (q=0 refused), with its own ETag; gzip and plain JSON
       otherwise; every ETag gives a 304 with Vary; /api/reconnaissance gives the same bytes in every process (sorted keys)
   VT11 Mes vœux and the guide read the profile bar's own request (never the same query twice); a failed one is asked again
+  Owner, 2026-12-18 (« corrige la vitesse de la carte sur téléphone »): VT6's zones at 11.1-11.3 s of 11 on the CI's phone
+  VT13 the zones of every diploma, faster and the same: read without the map's layer (_zone_types = the layer's SIES rows with
+      their types; the layer stays unbuilt), stage 2 without the towns (villes=False: every other field equal), the bounds'
+      sums written out (= the former generator sums, real and crafted margins), the answer equal to the layer's path for the
+      profiles; the page asks the zones of every diploma before the types of diploma when nothing will be ticked
 """
 from __future__ import annotations
 
@@ -504,6 +510,18 @@ const t1 = carteText(f); f.ville = "Saint-Étienne"; const t2 = carteText(f);
 // audit PR 4: punctuation folded as the engine does (« Saint-Étienne » -> « saint etienne »)
 const fold2 = (x) => foldText(x).replace(/[^a-z0-9]+/g, " ");
 out.text = [t1 === fold2("Lycée Été BTS Évry"), t2 === fold2("Lycée Été BTS Saint-Étienne")];
+// owner, 2026-12-18: an offer's match is kept per keyword and per folded name: equal to the plain reading for two keywords that
+// share names, the same name under two codes, and a name that changes between two counts
+const plain = (g, kw) => kw.terms.every((alts) => alts.some((a) => ` ${fold2(`${g.etablissement} ${g.formation} ${g.ville}`)} `.includes(a)));
+const offers = [{ cod_aff_form: "O1", etablissement: "CFA du Droit", formation: "BTS", ville: "Lyon" },
+  { cod_aff_form: "O2", etablissement: "CFA du Droit", formation: "BTS", ville: "Lyon" },
+  { cod_aff_form: "O3", etablissement: "CFA Santé", formation: "BTS SIO", ville: "Évry" }];
+const kws = [{ terms: [[" sio "]], app: false }, { terms: [["droit"]], app: false }, { terms: [["sante", "droit"], ["bts"]], app: false }];
+out.memo = [];
+for (let r = 0; r < 2; r++) for (const kw of kws) for (const g of offers) out.memo.push(carteOfferMatch(g, kw) === plain(g, kw));
+offers[0].ville = "Siouville"; offers[2].etablissement = "CFA Droit";
+for (const kw of kws) for (const g of offers) out.memo.push(carteOfferMatch(g, kw) === plain(g, kw));
+out.memo.push(carteOfferMatch(offers[0], { terms: [], app: true }) === true);
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -582,6 +600,8 @@ def vt9(c: Ctx):
         bad.append("name rank order differs from the collator")
     if out["text"] != [True, True]:
         bad.append(("folded-name cache", out["text"]))
+    if not out.get("memo") or not all(out["memo"]):
+        bad.append(("offer match kept per keyword and name", out.get("memo")))
     n = sum(len(one) for one, _ in out["facets"])
     return not bad, f"{len(cases)} filter states x {len(opts)} groups ({n} counts) on {len(rows)} rows; {len(names)} names sorted; problems {bad[:4]}"
 
@@ -730,6 +750,138 @@ def vt12(c: Ctx):
     return not bad, f"{len(PROFILES)} profiles; problems {bad[:4]}"
 
 
+def _bounds_margins_ref(serie: str, c: dict):
+    """The former _bounds_margins (generator sums), the reference VT13 compares the written-out one with."""
+    if any(c.get(k) is None for k in J.BG_KEYS):
+        return None
+    others = [x for x in J.SERIES if x != serie]
+    g, gm = c[f"acc_{serie}"], c[f"acc_{serie}_mention"]
+    if not g or gm > g:
+        return None
+    p, om, u = g - gm, sum(c[f"acc_{x}_mention"] for x in others), c["acc_mention_non_renseignee"]
+    ladder = J.MENTIONS[1:]
+    no_mention_other = sum(c[f"acc_{x}"] for x in others) - om
+    if (gm + om != sum(c[f"acc_{m}"] for m in ladder) or no_mention_other < 0
+            or p + no_mention_other != c["acc_sansmention"] + u):
+        return None
+    return p, om, u, gm
+
+
+def _bounds_upto_ref(m: tuple, mention: str, c: dict):
+    p, om, u, gm = m
+    ladder = J.MENTIONS[1:]
+    upto = ladder[: ladder.index(mention) + 1] if mention != "sansmention" else ()
+    a = sum(c[f"acc_{x}"] for x in upto)
+    x_lo, x_hi = max(0, a - om), min(a, gm)
+    if x_lo > x_hi:
+        return None
+    return max(0, p - u) + x_lo, p + x_hi
+
+
+def _zones_via_layer(con, dkey, mb, serie, moy, lecture):
+    """zones(TOUS) as it was read before 2026-12-18: the layer's own rows (stats ones), grouped by type."""
+    by_dip = CA.once(CA._LAYER, CA._fingerprint(con), lambda: CA._layer(con))[0]
+    items = [f for fs in by_dip.values() for f in fs]
+    saved = CA._zone_types
+    try:
+        CA._zone_types = lambda _con: items
+        CA._ZONE_TYPES.clear()
+        return CA.zones(con, CA.TOUS, None, dkey, mb, serie, moy, lecture=lecture)
+    finally:
+        CA._zone_types = saved
+        CA._ZONE_TYPES.clear()
+
+
+@check("VT13 the zones of every diploma without the layer, without the towns, bounds written out: the same answer; asked early")
+def vt13(c: Ctx):
+    import random
+    bad = []
+    con = c.con()
+    try:
+        # the layer's SIES rows and their types, read without the layer
+        by_dip = CA._layer(con)[0]
+        lay = {(f["cod_aff_form"], f["type_key"]) for fs in by_dip.values() for f in fs if f.get("stats", True) is not False}
+        fast = CA._zone_types(con)
+        if {(f["cod_aff_form"], f["type_key"]) for f in fast} != lay or any(f.get("stats") is not True for f in fast):
+            bad.append(("_zone_types differs from the layer's stats rows", len(fast), len(lay)))
+        # a crafted warehouse: an untyped formation stays (type None), a formation of two types gives two rows, an older
+        # campaign is not read (the synthetic fixture types every formation: the untyped case is written here)
+        mem = duckdb.connect()
+        mem.execute("CREATE SCHEMA core")
+        mem.execute("CREATE TABLE core.formation_year (cod_aff_form VARCHAR, session INTEGER)")
+        mem.execute("INSERT INTO core.formation_year VALUES ('A', 2025), ('B', 2025), ('C', 2025), ('D', 2024)")
+        mem.execute("CREATE TABLE core.taxonomy_link (cod_aff_form VARCHAR, session INTEGER, rule_id INTEGER)")
+        mem.execute("INSERT INTO core.taxonomy_link VALUES ('A', 2025, 1), ('C', 2025, 1), ('C', 2025, 2), ('D', 2024, 1)")
+        mem.execute("CREATE TABLE core.taxonomy_rule (rule_id INTEGER, spe_type_key VARCHAR)")
+        mem.execute("INSERT INTO core.taxonomy_rule VALUES (1, 'bts'), (2, 'but')")
+        want = [("A", "bts"), ("B", None), ("C", "bts"), ("C", "but")]
+        got_c = [(x["cod_aff_form"], x["type_key"]) for x in CA._zone_types(mem)]
+        if got_c != want:
+            bad.append(("_zone_types on a crafted warehouse", got_c))
+        mem.close()
+        # zone_key of every diploma and the zones of every diploma never build the layer
+        CA._LAYER.clear()
+        CA._ZONE_TYPES.clear()
+        if CA.zone_key(con, CA.TOUS, None) != (CA.TOUS, None):
+            bad.append("zone_key(TOUS)")
+        CA.zones(con, CA.TOUS, None, "MATHS+SES", "ab", "bg", None)
+        if CA._LAYER:
+            bad.append("the layer built for the zones of every diploma")
+        # the answer: equal to the layer's path, every profile, with and without the ingredients
+        for dkey, mb, serie, moy in PROFILES:
+            for lec in (False, True):
+                got = CA.zones(con, CA.TOUS, None, dkey, mb, serie, moy, lecture=lec)
+                ref = _zones_via_layer(con, dkey, mb, serie, moy, lec)
+                if json.dumps(got, sort_keys=True, default=str) != json.dumps(ref, sort_keys=True, default=str):
+                    bad.append(("zones(TOUS) differ from the layer's path", serie, mb, moy, lec))
+        # stage 2 without the towns: every other field equal
+        types = sorted({f["type_key"] for f in fast if f["type_key"]})[:6]
+        cods = [f["cod_aff_form"] for f in fast if f["type_key"] in types][:400]
+        if cods:
+            a = J.stage2(con, "MATHS+SES", "b", types[0], None, only=cods, types=types, limit=len(cods) + 1)
+            b = J.stage2(con, "MATHS+SES", "b", types[0], None, only=cods, types=types, limit=len(cods) + 1, villes=False)
+            strip = lambda r: [{k: v for k, v in x.items() if k != "ville"} for x in r["formations"]]   # noqa: E731
+            if strip(a) != strip(b) or len(a["formations"]) != len(b["formations"]):
+                bad.append("villes=False changed another field")
+            vc = CA.ville_cours(con)
+            if any(x["ville"] != vc.get(x["cod_aff_form"], x["ville"]) for x in a["formations"]):
+                bad.append("villes=True no longer reads the towns")
+        # the bounds: written-out sums = the generator sums, on every real campaign margin and crafted ones
+        margins = [m for (ms,) in con.execute("""SELECT list({""" + ", ".join(f"'{k}': {k}" for k in J.BG_KEYS) + """})
+            FROM core.formation_year GROUP BY cod_aff_form LIMIT 3000""").fetchall() for m in ms]
+    finally:
+        con.close()
+    rnd = random.Random(1218)
+    for _ in range(3000):
+        m = {k: rnd.choice([0, 1, 2, 3, 5, 8, 13, 40]) for k in J.BG_KEYS}
+        if rnd.random() < 0.1:
+            m[rnd.choice(J.BG_KEYS)] = None
+        margins.append(m)
+    n = 0
+    for mg in margins:
+        for serie in J.SERIES:
+            r0, r1 = _bounds_margins_ref(serie, mg), J._bounds_margins(serie, mg)
+            n += 1
+            if r0 != r1:
+                bad.append(("_bounds_margins", serie, mg))
+                break
+            if r0 is None:
+                continue
+            for mention in J.MENTIONS:
+                if _bounds_upto_ref(r0, mention, mg) != J._bounds_upto(r1, mention, mg):
+                    bad.append(("_bounds_upto", serie, mention, mg))
+                    break
+        if len(bad) > 3:
+            break
+    # the page: the zones of every diploma asked before the types of diploma when nothing will be ticked, the same request
+    v = c.js[c.js.find("async function viewCarte("):]
+    pre = "if (ok && !avg && !dArg && carteUI.pendingShare == null && !(stored0 && Array.isArray(stored0.d) && stored0.d.length)) loadZ(CARTE_TOUS);"
+    i_pre, i_fac = v.find(pre), v.find('const FAC = await api("/api/carte");')
+    if i_pre < 0 or i_fac < 0 or i_pre > i_fac or v.find("const loadZ = (d) =>") > i_pre:
+        bad.append("the zones of every diploma not asked before /api/carte")
+    return not bad, f"{n} margins compared; {len(PROFILES)} profiles x 2; problems {bad[:4]}"
+
+
 @check("VT7 docs: README section and CLAUDE.md rule")
 def vt7(c: Ctx):
     ok = "## Sprint Q3" in c.readme and "/api/carte/couche" in c.readme and "Speed (sprint Q3" in c.claude
@@ -755,6 +907,15 @@ def mutants():
             CA._COUCHE.clear()
         out.append((name, apply, restore, checks))
 
+    # owner, 2026-12-18 (VT13): the faster zones of every diploma
+    py("zone types: untyped formations dropped", CA, "_zone_types",
+       lambda f: (lambda con: [x for x in f(con) if x["type_key"]]), {"VT13"})
+    py("zone types: one type per formation only", CA, "_zone_types",
+       lambda f: (lambda con: list({x["cod_aff_form"]: x for x in f(con)}.values())[:-50]), {"VT13"})
+    py("bounds: the other series' mentions left out", J, "_bounds_margins",
+       lambda f: (lambda serie, c: (lambda r: None if r is None else (r[0], 0, r[2], r[3]))(f(serie, c))), {"VT13"})
+    py("bounds: the band's own admits left out", J, "_bounds_upto",
+       lambda f: (lambda m, mention, c: f(m, J.MENTIONS[max(0, J.MENTIONS.index(mention) - 1)], c)), {"VT13"})
     py("a card key sent in the base answer", CA, "DETAIL_KEYS", ("bacs", "majo", "offres_app"), {"VT1", "VT4"})
     py("a detail key dropped", CA, "_couche_build",
        lambda f: (lambda con, mark: (lambda r: (r["details"].update(_drop_majo(r["details"])), r)[1])(f(con, mark))), {"VT1"})
@@ -777,6 +938,12 @@ def mutants():
             c.js = c.js.replace(old, new, 1)
         out.append((name, apply, lambda c: c.reload(), checks))
 
+    page_mut("the zones of every diploma asked after the types of diploma",
+             "loadZ(CARTE_TOUS);\n  const FAC = await api(\"/api/carte\");", "\n  const FAC = await api(\"/api/carte\"); loadZ(CARTE_TOUS);", {"VT13"})
+    page_mut("an offer's match kept for every keyword", "m = kw.om || (kw.om = new Map())", "m = carteFolded", {"VT9"})
+    page_mut("an offer's match kept per formation, not per name", "x = m.get(n); if (x !== undefined) return x; const t = ` ${n} `, r = kw.terms.every((alts) => alts.some((a) => t.includes(a))); m.set(n, r);",
+             "x = m.get(f.cod_aff_form); if (x !== undefined) return x; const t = ` ${n} `, r = kw.terms.every((alts) => alts.some((a) => t.includes(a))); m.set(f.cod_aff_form, r);", {"VT9"})
+    page_mut("the zones of every diploma not asked early", "&& stored0.d.length)) loadZ(CARTE_TOUS);", "&& stored0.d.length)) void 0;", {"VT13"})
     page_mut("every formation's ingredients asked again without an average", '${avg ? "&lecture=true" : ""}`', '&lecture=true`', {"VT12"})
     page_mut("the cards' ingredients lost on every visit (Codex)", "  const lec = carteUI.lec;\n", "  const lec = {};\n", {"VT12"})
     page_mut("a kept figure never asks its ingredients (Codex)", " || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null && ctx.chiffres.get(f.cod_aff_form) !== false)", "", {"VT12"})
@@ -800,7 +967,8 @@ def mutants():
     page_mut("a formation left out by one group counted in every group", "      if (k === 1 && g !== miss) continue;\n", "", {"VT9"})
     page_mut("the counts ignore the place and the keyword", "if (k > 1 || !carteCommon(f, F, kw)) continue;", "if (k > 1) continue;", {"VT9"})
     page_mut("the name rank splits names the collator calls equal", "if (i === 0 || FR_COLL.compare(names[i - 1], n) !== 0) k++;", "k++;", {"VT9"})
-    page_mut("the folded-name cache never refreshed", "if (x && x[0] === raw) return x[1];", "if (x) return x[1];", {"VT9"})
+    page_mut("the folded-name cache never refreshed", "if (x && x[0] === f.etablissement && x[1] === f.formation && x[2] === f.ville) return x[3];",
+             "if (x) return x[3];", {"VT9"})
     page_mut("the light zones wait for the layer again", "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();",
              "const zonesP = coucheP.then(askZ, askZ);", {"VT9"})
     page_mut("the heavy zones share the layer's line again", "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();",

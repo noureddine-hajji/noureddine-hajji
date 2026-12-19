@@ -1,0 +1,242 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=I542018A&g_ti_cod=22997&c_ja_cod=18352&g_fa_typ_fic=1&i_cl_cod=L-LFA&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "I542018A",
+  "g_ti_cod": "22997",
+  "c_ja_cod": "18352",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "L-LFA",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 145775,
+ "pdf": true,
+ "n_pages": 6,
+ "meta": {
+  "CreationDate": "D:20261211150355+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - D.E Infirmier – Regroupement IFSI Université de Lorraine"
+ },
+ "text": [
+  "Commission d’examen des vœux\nRegroupement IFSI Université de Lorraine (Laxou - 54)\nD.E Infirmier\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Littéraire Franco-Allemande\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Littéraire Franco-Allemande\"\nLes candidats de la série \"Littéraire Franco-Allemande\" ont été pré-classés par la commission d’\nexamen des vœux de cette formation sur la base du calcul d’une note globale, calculée à partir des\néléments suivants et des coefficients associés.\nCoefficients\nNotes des bulletins et du bac\nÉvaluation appelée « Bulletins » calculée sur 20 4\nFiche Avenir\nÉvaluation appelée « Fiche Avenir » calculée sur 20 3\nTOTAL DES COEFFICIENTS 7\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Bulletins » calculée sur 20\nEcrit de Français (épreuve anticipée) (Épreuve de baccaulauréat) 2\nEducation Physique et Sportive (Bulletins de Première) 1\nEducation Physique et Sportive (Bulletins de Terminale) 1\nFrançais (Bulletins de Première) 3\nFrançais (Bulletins de Terminale) 3\nHistoire/Géographie (Bulletins de Première) 3\nHistoire/Géographie (Bulletins de Terminale) 3\nLangue vivante A (Bulletins de Première) 4\nLangue vivante A (Bulletins de Terminale) 4\nLangue vivante B (Bulletins de Première) 1\nLangue vivante B (Bulletins de Terminale) 1\nMathématiques (Bulletins de Première) 3\n3",
+  "Mathématiques (Bulletins de Terminale) 3\nNumérique et Sciences Informatiques (Bulletins de Première) 1\nNumérique et Sciences Informatiques (Bulletins de Terminale) 1\nPhilosophie (Bulletins de Première) 4\nPhilosophie (Bulletins de Terminale) 4\nPhysique/Chimie (Bulletins de Première) 2\nPhysique/Chimie (Bulletins de Terminale) 2\nSciences de la Vie et de la Terre (Bulletins de Première) 2\nSciences de la Vie et de la Terre (Bulletins de Terminale) 2\n4",
+  "Détail des éléments de la Fiche Avenir pris en compte\nDans le détail, les éléments de la fiche Avenir pris en compte sont les suivants :\nÉvaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés\nÉlément de la Fiche Très Assez Peu\nSatisfaisant Coefficients\nAvenir satisfaisant satisfaisant démontrée\nMéthode de travail 10 6 4 0 1\nAutonomie 10 6 4 0 1\nEngagements et\nOui = 10 Non = 0 1\nresponsabilité\nCapacité à s’investir\n10 6 4 0 1\ndans le travail\nAvis du chef d’\nétablissement sur la 20 12 8 0 2\ncapacité à réussir\n5",
+  "Bilan du traitement des dossiers de la série \"Littéraire\nFranco-Allemande\"\nPour cette série, 1 dossier a été traité via l’outil d’aide à la décision par la commission d’examen\ndes vœux. Dans le détail :\n1 note globale a été calculée et non modifiée\n0 note globale a été calculée et modifiée ensuite manuellement\nParamétrage du seuil de classement\nLa commission d'examen des vœux a décidé que tous les candidats dont la note globale était\nsupérieure à 10.001 étaient classés. En conséquences :\n1 candidat issu de la série \"Littéraire Franco-Allemande\" a été classé\n0 candidat issu de la série \"Littéraire Franco-Allemande\" a été refusé\nCommission d’examen des vœux\nRegroupement IFSI Université de Lorraine (Laxou - 54)\nD.E Infirmier 6"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nRegroupement IFSI Université de Lorraine (Laxou - 54)\nD.E Infirmier"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Littéraire Franco-Allemande\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Bulletins » calculée sur 20",
+     "4"
+    ],
+    [
+     "Fiche Avenir",
+     null
+    ],
+    [
+     "Évaluation appelée « Fiche Avenir » calculée sur 20",
+     "3"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "7"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Bulletins » calculée sur 20",
+     null
+    ],
+    [
+     "Ecrit de Français (épreuve anticipée) (Épreuve de baccaulauréat)",
+     "2"
+    ],
+    [
+     "Education Physique et Sportive (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Education Physique et Sportive (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Français (Bulletins de Première) 3",
+     null
+    ],
+    [
+     "Français (Bulletins de Terminale)",
+     "3"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première) 3",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale)",
+     "3"
+    ],
+    [
+     "Langue vivante A (Bulletins de Première) 4",
+     null
+    ],
+    [
+     "Langue vivante A (Bulletins de Terminale)",
+     "4"
+    ],
+    [
+     "Langue vivante B (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Langue vivante B (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Mathématiques (Bulletins de Première) 3",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Mathématiques (Bulletins de Terminale)",
+     "3"
+    ],
+    [
+     "Numérique et Sciences Informatiques (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Numérique et Sciences Informatiques (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Philosophie (Bulletins de Première) 4",
+     null
+    ],
+    [
+     "Philosophie (Bulletins de Terminale)",
+     "4"
+    ],
+    [
+     "Physique/Chimie (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "Physique/Chimie (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "Sciences de la Vie et de la Terre (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "Sciences de la Vie et de la Terre (Bulletins de Terminale)",
+     "2"
+    ]
+   ]
+  },
+  {
+   "page": 5,
+   "rows": [
+    [
+     "Évaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Élément de la Fiche\nAvenir",
+     "Très\nsatisfaisant",
+     "Satisfaisant",
+     "Assez\nsatisfaisant",
+     "Peu\ndémontrée",
+     "Coefficients"
+    ],
+    [
+     "Méthode de travail 10 6 4 0 1",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Autonomie",
+     "10",
+     "6",
+     "4",
+     "0",
+     "1"
+    ],
+    [
+     "Engagements et\nOui = 10 Non = 0 1\nresponsabilité",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Capacité à s’investir\ndans le travail",
+     "10",
+     "6",
+     "4",
+     "0",
+     "1"
+    ],
+    [
+     "Avis du chef d’\nétablissement sur la 20 12 8 0 2\ncapacité à réussir",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0912408Y&g_ti_cod=39487&c_ja_cod=31817&g_fa_typ_fic=0&i_cl_cod=&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0912408Y",
+  "g_ti_cod": "39487",
+  "c_ja_cod": "31817",
+  "g_fa_typ_fic": "0",
+  "i_cl_cod": "",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 40513,
+ "pdf": true,
+ "n_pages": 1,
+ "meta": {
+  "Creator": "Writer",
+  "Producer": "LibreOffice 7.4",
+  "CreationDate": "D:20261207224934+01'00'"
+ },
+ "text": [
+  "Descriptif détaillé des critères de classement utilisés en 2026\nDescriptif de la méthode d’examen des candidatures pour les formations n’utilisant pas l’OAD\nÉTABLISSEMENT FORMATION\nFaculté des Sciences Université Paris-Saclay ; LIPPS CPES\n01 | Méthode générale\nDécrire simplement le processus d’élaboration du classement avec ses différentes étapes.\npréClassement des dossiers à l'aide des notes pondérées fournies par parcourSup. Puis lecture et sélection manuelle\npar les membres du jury pour classer les 400 meilleures dossiers.\n02 | Éléments quantitatifs et leur pondération\nDécrire les éléments quantitatifs principaux pris en compte dans le classement :\n- Préciser les matières du tronc commun et les enseignements de spécialité (EDS) examinés en indiquant, les\ncoefficients, points, barèmes, bonifications et, neutralisations appliquées\n- Préciser les éléments complémentaires utilisés : rangs, niveau de la classe, etc.\nSi aucune pondération chiffrée n’est utilisée, préciser comment l’importance relative des critères est appréciée.\nÉléments examinés : math et deuxième spécialité en adéquation avec la formation, 3è spécialité, anglais\nÉléments complémentaires : spécialité math (bonus si bonne note), autre matière, positionnement dans et niveau de la\nclasse\n03 | Éléments qualitatifs\nDécrire les éléments qualitatifs examinés : appréciations des enseignants, fiche Avenir, lettre de motivation, activités et\ncentres d’intérêt, comportement, compétences ou autres éléments pertinents.\nIndiquer le poids des éléments qualitatifs dans le classement : note ou coefficient attribué, part dans le score final,\ncapacité à confirmer ou modifier un pré-classement, à faire progresser ou reculer un dossier, ou autre modalité. Si ce\npoids n’est pas chiffré, expliquer concrètement son influence sur le classement.\nLa fiche avenir, la lettre de motivation et les appréciations du dossier scolaire influencent le classement final ; une lettre\nde motivation sans adéquation avec la formation ou une appréciation négative peuvent grandement compromettre le\nclassement du dossier\n04 | Éléments complémentaires au classement\nMentionner les éléments complémentaires qui peuvent intervenir dans l’examen ou le classement : entretien, épreuve,\nvérification particulière, bonus, règle spécifique ou autre élément propre à la formation. Préciser leur effet sur le\nclassement.\nSi aucun élément complémentaire n’est utilisé, l’indiquer.\nAucun\n06 | Classement final et cas particuliers\nExpliquer comment le classement final est arrêté et validé. Mentionner, si cela s’applique, les règles de départage, les\ndossiers atypiques et les situations pouvant conduire à un non-classement.\nAu regard de toutes les informations fournies, le jury classe l'ensemble des dossiers après discussion pour les cas\nlitigieux. En cas de dossier égal, le dossier d'un étudiant boursier ou féminine sera privilégié.\nPROFILS DES CANDIDATS HABITUELLEMENT ADMIS DANS LA FORMATION\nDécrire le profil des candidats habituellement admis dans la formation.\nExcellents bacheliers ayant suivi la spécialité mathématiques et une spécialité cohérente avec la formation\nModèle de travail – Transparence du classement Parcoursup"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "ÉTABLISSEMENT",
+     "FORMATION"
+    ],
+    [
+     "Faculté des Sciences Université Paris-Saclay ; LIPPS",
+     "CPES"
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "01 | Méthode générale"
+    ],
+    [
+     "Décrire simplement le processus d’élaboration du classement avec ses différentes étapes.\npréClassement des dossiers à l'aide des notes pondérées fournies par parcourSup. Puis lecture et sélection manuelle\npar les membres du jury pour classer les 400 meilleures dossiers."
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "02 | Éléments quantitatifs et leur pondération"
+    ],
+    [
+     "Décrire les éléments quantitatifs principaux pris en compte dans le classement :\n- Préciser les matières du tronc commun et les enseignements de spécialité (EDS) examinés en indiquant, les\ncoefficients, points, barèmes, bonifications et, neutralisations appliquées\n- Préciser les éléments complémentaires utilisés : rangs, niveau de la classe, etc.\nSi aucune pondération chiffrée n’est utilisée, préciser comment l’importance relative des critères est appréciée.\nÉléments examinés : math et deuxième spécialité en adéquation avec la formation, 3è spécialité, anglais\nÉléments complémentaires : spécialité math (bonus si bonne note), autre matière, positionnement dans et niveau de la\nclasse"
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "03 | Éléments qualitatifs"
+    ],
+    [
+     "Décrire les éléments qualitatifs examinés : appréciations des enseignants, fiche Avenir, lettre de motivation, activités et\ncentres d’intérêt, comportement, compétences ou autres éléments pertinents.\nIndiquer le poids des éléments qualitatifs dans le classement : note ou coefficient attribué, part dans le score final,\ncapacité à confirmer ou modifier un pré-classement, à faire progresser ou reculer un dossier, ou autre modalité. Si ce\npoids n’est pas chiffré, expliquer concrètement son influence sur le classement.\nLa fiche avenir, la lettre de motivation et les appréciations du dossier scolaire influencent le classement final ; une lettre\nde motivation sans adéquation avec la formation ou une appréciation négative peuvent grandement compromettre le\nclassement du dossier"
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "04 | Éléments complémentaires au classement"
+    ],
+    [
+     "Mentionner les éléments complémentaires qui peuvent intervenir dans l’examen ou le classement : entretien, épreuve,\nvérification particulière, bonus, règle spécifique ou autre élément propre à la formation. Préciser leur effet sur le\nclassement.\nSi aucun élément complémentaire n’est utilisé, l’indiquer.\nAucun"
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "06 | Classement final et cas particuliers"
+    ],
+    [
+     "Expliquer comment le classement final est arrêté et validé. Mentionner, si cela s’applique, les règles de départage, les\ndossiers atypiques et les situations pouvant conduire à un non-classement.\nAu regard de toutes les informations fournies, le jury classe l'ensemble des dossiers après discussion pour les cas\nlitigieux. En cas de dossier égal, le dossier d'un étudiant boursier ou féminine sera privilégié."
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "PROFILS DES CANDIDATS HABITUELLEMENT ADMIS DANS LA FORMATION"
+    ],
+    [
+     "Décrire le profil des candidats habituellement admis dans la formation.\nExcellents bacheliers ayant suivi la spécialité mathématiques et une spécialité cohérente avec la formation"
+    ]
+   ]
+  }
+ ]
+}

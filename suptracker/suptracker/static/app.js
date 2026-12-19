@@ -2393,18 +2393,19 @@ function carteNoGrid(rows, F, kw) {
 }
 // sprint Vitesse (owner, 2026-11-16): an apprenticeship offer's folded name is computed once per name, not at every count
 const carteFolded = new Map();
+// owner, 2026-12-18 (VT6's filter on a phone): the three fields are compared one by one, never joined again at every count
 function carteText(f) {
-  const raw = `${f.etablissement} ${f.formation} ${f.ville}`, x = carteFolded.get(f.cod_aff_form);
-  if (x && x[0] === raw) return x[1];
-  const t = foldText(raw).replace(/[^a-z0-9]+/g, " ");   // punctuation as the engine folds it (« l'internet » -> « l internet »)
-  carteFolded.set(f.cod_aff_form, [raw, t]);
+  const x = carteFolded.get(f.cod_aff_form);
+  if (x && x[0] === f.etablissement && x[1] === f.formation && x[2] === f.ville) return x[3];
+  const t = foldText(`${f.etablissement} ${f.formation} ${f.ville}`).replace(/[^a-z0-9]+/g, " ");   // punctuation as the engine folds it (« l'internet » -> « l internet »)
+  carteFolded.set(f.cod_aff_form, [f.etablissement, f.formation, f.ville, t]);
   return t;
 }
 // audit PR 4 (2026-11-24): an apprenticeship offer listed apart is matched on its name: every word of the keyword (kw.terms, from
 // the engine: the typed word, or for an acronym « MCO » its label « management commercial operationnel ») must be in it; a keyword
 // that only named apprenticeship keeps every offer. An acronym's alternatives come padded (« sio » is a whole word, never inside
 // « profession »); a free word matches anywhere, as before
-const carteOfferMatch = (f, kw) => kw.terms.length ? kw.terms.every((alts) => alts.some((a) => ` ${carteText(f)} `.includes(a))) : kw.app;
+const carteOfferMatch = (f, kw) => { if (!kw.terms.length) return kw.app; const n = carteText(f), m = kw.om || (kw.om = new Map()), x = m.get(n); if (x !== undefined) return x; const t = ` ${n} `, r = kw.terms.every((alts) => alts.some((a) => t.includes(a))); m.set(n, r); return r; };
 // Codex (PR #111): the internat values the engine's « internat » option keeps (search.OPTIONS), applied by the page to every row
 const KW_INTERNAT = ["mixte", "filles", "garcons", "oui"];
 // what every group shares: the place, the keyword and the radius
@@ -2851,6 +2852,20 @@ async function viewCarte(dArg, mArg) {
   const fresh = $view.dataset.rendered !== "carte";                  // audit PR 4: entering the page (not a re-render of it)
   if ($view.dataset.rendered !== "carte") $view.innerHTML = `${explorerViews("carte")}<div class="card carte-head"><h1>Rechercher une formation</h1><p class="small muted" role="status">Chargement des formations…</p><p class="cs-wait">La liste rassemble toutes les formations de Parcoursup, avec la carte et les filtres. Sur un téléphone ou une connexion lente, il faut parfois quelques secondes.</p></div>`;
   document.title = "Rechercher une formation — SupCompass";       // the tab already names the page while it loads (R8 rule)
+  const P = bacProfile();                                                // sprint 21: no zone outside terminale
+  const serie = P && ["bg", "bt", "bp"].includes(P.serie) ? P.serie : "bg";
+  // R5: the profile's own codes ("sm" was never a profile value: a sans-mention student got no zone on the map)
+  const VP = P ? vxProfile(P) : null;
+  const ok = P && (serie !== "bg" || (P.spe1 && P.spe2 && P.spe1 !== P.spe2)) && MENTION_CODES.includes(VP && VP.mention);
+  const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}`;
+  const vq = ok ? voieParam(P) : "";   // audit 8 lot B: the route key reads the zones only (the figures and their ingredients do not use it)
+  const avg = ok && lectureOf(VP).g !== null;
+  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}${vq}|${bandParam(VP)}|${avg}`, () => apiPatient(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
+  // owner, 2026-12-18 (« corrige la vitesse de la carte sur téléphone »): the zones of every diploma do not depend on the types
+  // of diploma: asked BEFORE them when nothing will be ticked (no diploma in the address, no shared search, none stored), so the
+  // server's reading starts with the page instead of after /api/carte (0.8 s on slow 4G); the same cached request (loadZ's key)
+  const stored0 = store.get("carteSel", null);
+  if (ok && !avg && !dArg && carteUI.pendingShare == null && !(stored0 && Array.isArray(stored0.d) && stored0.d.length)) loadZ(CARTE_TOUS);
   const FAC = await api("/api/carte");
   // "#/carte/t/<type_key>" comes from Mon parcours: its most frequent type of diploma
   if (dArg === "t") { const d = FAC.types[mArg]; location.replace(`#/carte/${encodeURIComponent(d || "")}`); return; }
@@ -2859,13 +2874,6 @@ async function viewCarte(dArg, mArg) {
   carteUI.pendingShare = null;
   const sel = shareRaw != null ? carteShareRead(shareRaw, FAC).sel : carteSelection(FAC, dArg, mArg, store.get("carteSel", null));
   store.set("carteSel", sel);
-  const P = bacProfile();                                                // sprint 21: no zone outside terminale
-  const serie = P && ["bg", "bt", "bp"].includes(P.serie) ? P.serie : "bg";
-  // R5: the profile's own codes ("sm" was never a profile value: a sans-mention student got no zone on the map)
-  const VP = P ? vxProfile(P) : null;
-  const ok = P && (serie !== "bg" || (P.spe1 && P.spe2 && P.spe1 !== P.spe2)) && MENTION_CODES.includes(VP && VP.mention);
-  const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}`;
-  const vq = ok ? voieParam(P) : "";   // audit 8 lot B: the route key reads the zones only (the figures and their ingredients do not use it)
   const { band, g } = ok ? lectureOf(P) : { band: null, g: null };
   const seq = (carteUI.seq = (carteUI.seq || 0) + 1);
   carteUI.chiffres = carteUI.sq === sq && carteUI.chiffres ? carteUI.chiffres : new Map();
@@ -2881,8 +2889,6 @@ async function viewCarte(dArg, mArg) {
   // sprint FV (2026-11-30): the reading ingredients of EVERY formation (3.5 MB) only when the profile has an average (the zones
   // are read here with it); without one the served zones are the zones, and the cards' ingredients come page by page with
   // their figures (/api/carte/chiffres, `figures`): 454 KB less on a phone, the zones 2 s sooner on slow 4G
-  const avg = ok && lectureOf(VP).g !== null;
-  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}${vq}|${bandParam(VP)}|${avg}`, () => apiPatient(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
   // R10: no diploma ticked = every diploma
   const tous = !sel.d.length;
   const dips = tous ? FAC.diplomes.map((d) => d.label) : sel.d;
@@ -4115,8 +4121,9 @@ function jpoCard(j) {
     <p class="muted small">Dates retenues entre le ${esc(frDate(j.saison.debut))} et le ${esc(frDate(j.saison.fin))}. Source : Onisep, Idéo-Structures (licence ODbL)${links.length ? ` · ${links.join(" · ")}` : ""}${dates.some((e) => e.fiche) ? ", et la fiche Parcoursup de la formation" : ""}.${sites.length ? ` Site de l'établissement consulté le ${esc(frDate(sites[0].checked))}.` : ""} Vérifiez la date sur le site de l'établissement avant de vous déplacer.</p></div>`;
 }
 // sprint 4 (owner, 2026-11-21): « La formation me plaira-t-elle ? ». What the fiche's OWN texts say of immersions and mini-stages
-// (immersion.py: sentences verbatim, with where they were found), and whether it gives a student ambassador's contact
-// (handicap.py: never the contact itself). Never a date computed, never a promise that a day exists: ask the formation.
+// (immersion.py: sentences verbatim, with where they were found), and the student ambassador's contact as the fiche prints it
+// (handicap.py, reader version 8, owner 2026-12-18: contacts kept and clickable). Never a date computed, never a promise that a
+// day exists: ask the formation.
 const ficheLink = (u) => (typeof u === "string" && /^https:\/\/[a-z0-9.-]*parcoursup\.fr\/[^\s"'<>]*$/.test(u) ? u : null);
 function ficheCredit(x) {
   return `Lu sur la fiche Parcoursup${x.session ? ` de la campagne ${esc(x.session)}` : ""}${x.lu_le ? `, le ${esc(frDate(x.lu_le))}` : ""}. La fiche fait foi.`;
@@ -4135,17 +4142,17 @@ function decouvrirCard(im, ha) {
     <ul class="imm-list">${shown.map(q).join("")}</ul>
     ${rest.length ? `<details><summary class="small">${rest.length === 1 ? "Une autre phrase de la fiche" : `${rest.length} autres phrases de la fiche`}</summary><ul class="imm-list">${rest.map(q).join("")}</ul></details>` : ""}
     <p class="small">Pour savoir s'il y en a cette année et comment s'inscrire, contactez la formation : ses coordonnées sont sur sa fiche Parcoursup.</p>` : ""}
-    ${amb ? `<h3>Parler à un étudiant</h3><p class="small">La fiche donne le contact d'un étudiant ambassadeur de la formation. Il peut vous dire comment se passent les cours et la vie sur place.</p>` : ""}
+    ${amb ? `<h3>Parler à un étudiant</h3><p class="small">La fiche donne le contact d'un étudiant ambassadeur de la formation. Il peut vous dire comment se passent les cours et la vie sur place.</p>${ha.ambassadeur_contact ? `<p class="ct-line">Contact : ${esc(ha.ambassadeur_contact)}</p>` : ""}` : ""}
     <p class="muted small">${ficheCredit(src)}${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir la fiche ↗</a>` : ""}</p></div>`;
 }
 // sprint 4 (owner, 2026-11-21): « Serai-je accompagné ? ». What the fiche prints about disability support (handicap.py): its
-// sentence verbatim, whether it names a disability referent (the contact stays on the fiche: an address may name a person),
+// sentence verbatim, whether it names a disability referent and the referent's contact as printed (owner 2026-12-18),
 // the establishment's own pages on disability. The site never asks the student about a disability: the card is the same for all.
 function handicapCard(ha) {
   if (!ha || (!ha.handicap && ha.referent == null && !(ha.infos || []).length)) return "";
   const url = ficheLink(ha.url);
   const ref = ha.referent === true
-    ? `<p>La fiche donne le contact d'un <strong>référent handicap</strong>. C'est la personne à qui parler de vos besoins, avant ou après votre admission.</p>`
+    ? `<p>La fiche donne le contact d'un <strong>référent handicap</strong>. C'est la personne à qui parler de vos besoins, avant ou après votre admission.</p>${ha.referent_contact ? `<p class="ct-line">Contact : ${esc(ha.referent_contact)}</p>` : ""}`
     : ha.referent === false ? `<p>La fiche n'indique pas de référent handicap. Les coordonnées de l'établissement sont sur la fiche : vous pouvez lui poser vos questions.</p>` : "";
   const web = (u) => (typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/.test(u) ? u : null);
   const lien = (u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, "").slice(0, 60))}${u.length > 68 ? "…" : ""} ↗</a>`;
@@ -4158,7 +4165,7 @@ function handicapCard(ha) {
     ${ha.handicap ? `<blockquote class="imm-q">« ${esc(ha.handicap)} »</blockquote>` : ""}
     ${ref}
     ${infos ? `<p class="small">L'établissement donne aussi ces informations :</p><ul class="small imm-list">${infos}</ul>` : ""}
-    <p class="small">Le contact est sur la fiche Parcoursup, dans l'onglet « Contacter et échanger avec l'établissement ».${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir la fiche ↗</a>` : ""}</p>
+    <p class="small">${ha.referent_contact ? "Les autres coordonnées de l'établissement sont" : "Le contact est"} sur la fiche Parcoursup, dans l'onglet « Contacter et échanger avec l'établissement ».${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir la fiche ↗</a>` : ""}</p>
     <p class="muted small">SupCompass ne vous demande jamais si vous êtes en situation de handicap : cette carte est la même pour tous. ${ficheCredit(ha)}</p></div>`;
 }
 // owner, 2026-11-18: a formation recruited through a concours: the concours's own webinars and information days, read on its
@@ -10699,6 +10706,59 @@ async function routeView(a, b, c) {
     return await viewSearch("");
   }
 }
+
+// Contacts (owner, 2026-12-18): every e-mail address and phone number a page prints (fiches, jury reports, ranking criteria,
+// open days, help page) is a link: a phone calls (tel:, international form), an address opens the mail app with a subject and a
+// text already written, naming the page's formation. Inside a link, a button, a field or the student's own text: left as is.
+const CT_RE = /([\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)|((?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))/gu;
+const CT_SKIP = "a,button,input,textarea,select,option,script,style,svg,code,pre,[contenteditable],[data-ct-non]";
+function ctTitre() {
+  const h = document.querySelector("#view h1, main h1, h1");
+  return h ? (h.dataset.title || h.textContent).replace(/\s+/g, " ").trim().slice(0, 140) : "";   // the formation page: « formation · établissement »
+}
+function ctMailto(addr) {
+  const t = ctTitre();
+  const subject = t ? `Question sur « ${t} »` : "Question sur votre formation";
+  const body = `Bonjour,\n\nJe m'intéresse ${t ? `à « ${t} »` : "à votre formation"} et j'ai une question :\n\n\n\nMerci d'avance pour votre réponse.\nCordialement,\n`;
+  return `mailto:${addr}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+function ctTel(n) {
+  const d = n.replace(/\D/g, "");
+  return `tel:+33${d.startsWith("33") ? d.slice(2) : d.slice(1)}`;
+}
+function contactLinks(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { ctNode(root); return; }
+  if (root.nodeType !== 1 || root.closest(CT_SKIP)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const todo = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (/@|\d\d/.test(n.nodeValue)) todo.push(n);
+  todo.forEach(ctNode);
+}
+function ctNode(n) {
+  const v = n.nodeValue, p = n.parentElement;
+  if (!p || p.closest(CT_SKIP)) return;
+  CT_RE.lastIndex = 0;
+  if (!CT_RE.test(v)) return;
+  CT_RE.lastIndex = 0;
+  const frag = document.createDocumentFragment();
+  let last = 0;
+  for (const m of v.matchAll(CT_RE)) {
+    if (m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
+    const a = document.createElement("a");
+    a.className = "ct-link";
+    a.textContent = m[0];
+    if (m[1]) { a.href = ctMailto(m[1]); a.setAttribute("aria-label", `Écrire à ${m[1]}`); }
+    else { a.href = ctTel(m[2]); a.setAttribute("aria-label", `Appeler le ${m[2]}`); }
+    frag.appendChild(a);
+    last = m.index + m[0].length;
+  }
+  if (last < v.length) frag.appendChild(document.createTextNode(v.slice(last)));
+  n.replaceWith(frag);
+}
+new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(contactLinks); })
+  .observe(document.body, { childList: true, subtree: true });
+contactLinks(document.body);
 
 window.addEventListener("hashchange", route);
 (async () => {

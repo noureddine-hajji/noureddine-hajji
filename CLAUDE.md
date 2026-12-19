@@ -213,10 +213,13 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   in them or is a browser global (`JS_GLOBALS`); removing a helper means removing every call to it.
   OU8 (2026-11-30, Codex): every browser program a red team keeps as a module constant parses (`node --check`, placeholders = 0);
   never a trailing `//` comment on a one-line callback.
-- **Public repository (owner, 2026-11-27).** The repository is public (GitHub Actions on standard runners is free there). Nothing
-  kept may name a person's contacts: the Parcoursup material kept (probe pages, live probe, harvested jury texts, fiche texts) and
-  the warehouse's jury texts carry no e-mail address or phone number (masked at writing, `fiche_parse.mask` /
-  `rapports_harvest.masked`, and again at build, `rapports.mask_contacts`, same patterns); report PDFs only in the parser's frozen test set
+- **Public repository (owner, 2026-11-27).** The repository is public (GitHub Actions on standard runners is free there). Contacts
+  (owner, 2026-12-18, « Tous les contacts », told the repository is public and some addresses name a person; reverses the masking
+  of 2026-11-27): every e-mail address and phone number a public source prints (fiches, jury reports, ranking criteria, open days)
+  is kept as printed and shown clickable (`app.js` `contactLinks`: tel:, mailto: with a pre-filled subject and text naming the
+  page). One rule, `suptracker/coordonnees.py`: a contact whose owner asks for its removal goes in `RETIRES` and is masked by every
+  reader and again at build (`RETIRE_MASK`, never the older masks: a text still carrying those is read again). Red team
+  `redteam_coordonnees.py` (CO1-CO6). Report PDFs only in the parser's frozen test set
   (`data/rapports/probe/pdf`, 10 official reports, red team rapports R1/R7/R8), never written again. No secret in a tracked file (the site's tokens live on Vercel only). A workflow a pull request triggers reads no
   secret, cannot write, never interpolates pull-request text; never `pull_request_target`. Cost rules: no suite re-run on `main`
   after a merge, reports daily only in the campaign, one data build a day, monitor every 4 h (hourly 15 January - 1 April), artifacts kept 7 days.

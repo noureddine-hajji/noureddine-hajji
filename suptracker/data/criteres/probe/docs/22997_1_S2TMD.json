@@ -1,0 +1,238 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=I542018A&g_ti_cod=22997&c_ja_cod=18352&g_fa_typ_fic=1&i_cl_cod=S2TMD&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "I542018A",
+  "g_ti_cod": "22997",
+  "c_ja_cod": "18352",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "S2TMD",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 142605,
+ "pdf": true,
+ "n_pages": 6,
+ "meta": {
+  "CreationDate": "D:20261211150357+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - D.E Infirmier – Regroupement IFSI Université de Lorraine"
+ },
+ "text": [
+  "Commission d’examen des vœux\nRegroupement IFSI Université de Lorraine (Laxou - 54)\nD.E Infirmier\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Techniques du Théâtre de la Musique\net de la Danse\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Sciences et Techniques du Théâtre de la\nMusique et de la Danse\"\nLes candidats de la série \"Sciences et Techniques du Théâtre de la Musique et de la Danse\" ont été\npré-classés par la commission d’examen des vœux de cette formation sur la base du calcul d’une\nnote globale, calculée à partir des éléments suivants et des coefficients associés.\nCoefficients\nÉléments qualitatifs\nEvaluation qualitative n°1 calculée sur 20 1\nEvaluation qualitative n°2 calculée sur 20 1\nEvaluation qualitative n°3 calculée sur 20 1\nNotes des bulletins et du bac\nÉvaluation appelée « Notes des bulletins » calculée sur 20 4\nFiche Avenir\nÉvaluation appelée « Fiche Avenir » calculée sur 20 3\nTOTAL DES COEFFICIENTS 10\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Notes des bulletins » calculée sur 20\nDNL Histoire/Géographie (Bulletins de Terminale) 2\nDNL Mathématiques (Bulletins de Terminale) 2\nDNL Philosophie (Bulletins de Terminale) 2\nFrançais (Bulletins de Première) 2\nFrançais écrit (Épreuve de baccaulauréat) 2\nFrançais oral (Épreuve de baccaulauréat) 2\nHistoire/Géographie (Bulletins de Première) 2\nHistoire/Géographie (Bulletins de Terminale) 2\nHistoire-Géographie (Épreuve de baccaulauréat) 2\nLangue vivante A (Bulletins de Première) 2\nLangue vivante A (Bulletins de Terminale) 2\nMathématiques (Bulletins de Première) 2\n3",
+  "Mathématiques (Bulletins de Terminale) 2\nMathématiques (Épreuve de baccaulauréat) 2\nPhilosophie (Bulletins de Terminale) 2\nPhilosophie (Épreuve de baccaulauréat) 2\n4",
+  "Détail des éléments de la Fiche Avenir pris en compte\nDans le détail, les éléments de la fiche Avenir pris en compte sont les suivants :\nÉvaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés\nÉlément de la Fiche Très Assez Peu\nSatisfaisant Coefficients\nAvenir satisfaisant satisfaisant démontrée\nMéthode de travail 10 6 4 0 1\nAutonomie 10 6 4 0 1\nEngagements et\nOui = 10 Non = 0 1\nresponsabilité\nCapacité à s’investir\n10 6 4 0 1\ndans le travail\nAvis du chef d’\nétablissement sur la 20 12 8 0 2\ncapacité à réussir\n5",
+  "Bilan du traitement des dossiers de la série \"Sciences\net Techniques du Théâtre de la Musique et de la\nDanse\"\nPour cette série, 1 dossier a été traité via l’outil d’aide à la décision par la commission d’examen\ndes vœux. Dans le détail :\n1 note globale a été calculée et non modifiée\n0 note globale a été calculée et modifiée ensuite manuellement\nParamétrage du seuil de classement\nLa commission d'examen des vœux a décidé que tous les candidats dont la note globale était\nsupérieure à 10.001 étaient classés. En conséquences :\n1 candidat issu de la série \"Sciences et Techniques du Théâtre de la Musique et de la Danse\"\na été classé\n0 candidat issu de la série \"Sciences et Techniques du Théâtre de la Musique et de la Danse\"\na été refusé\nCommission d’examen des vœux\nRegroupement IFSI Université de Lorraine (Laxou - 54)\nD.E Infirmier 6"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nRegroupement IFSI Université de Lorraine (Laxou - 54)\nD.E Infirmier"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Techniques du Théâtre de la Musique\net de la Danse\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Éléments qualitatifs",
+     null
+    ],
+    [
+     "Evaluation qualitative n°1 calculée sur 20",
+     "1"
+    ],
+    [
+     "Evaluation qualitative n°2 calculée sur 20 1",
+     null
+    ],
+    [
+     "Evaluation qualitative n°3 calculée sur 20",
+     "1"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Notes des bulletins » calculée sur 20",
+     "4"
+    ],
+    [
+     "Fiche Avenir",
+     null
+    ],
+    [
+     "Évaluation appelée « Fiche Avenir » calculée sur 20",
+     "3"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "10"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Notes des bulletins » calculée sur 20",
+     null
+    ],
+    [
+     "DNL Histoire/Géographie (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "DNL Mathématiques (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "DNL Philosophie (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "Français (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "Français écrit (Épreuve de baccaulauréat)",
+     "2"
+    ],
+    [
+     "Français oral (Épreuve de baccaulauréat) 2",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "Histoire-Géographie (Épreuve de baccaulauréat)",
+     "2"
+    ],
+    [
+     "Langue vivante A (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "Langue vivante A (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "Mathématiques (Bulletins de Première) 2",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Mathématiques (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "Mathématiques (Épreuve de baccaulauréat) 2",
+     null
+    ],
+    [
+     "Philosophie (Bulletins de Terminale)",
+     "2"
+    ],
+    [
+     "Philosophie (Épreuve de baccaulauréat) 2",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 5,
+   "rows": [
+    [
+     "Évaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Élément de la Fiche\nAvenir",
+     "Très\nsatisfaisant",
+     "Satisfaisant",
+     "Assez\nsatisfaisant",
+     "Peu\ndémontrée",
+     "Coefficients"
+    ],
+    [
+     "Méthode de travail 10 6 4 0 1",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Autonomie",
+     "10",
+     "6",
+     "4",
+     "0",
+     "1"
+    ],
+    [
+     "Engagements et\nOui = 10 Non = 0 1\nresponsabilité",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Capacité à s’investir\ndans le travail",
+     "10",
+     "6",
+     "4",
+     "0",
+     "1"
+    ],
+    [
+     "Avis du chef d’\nétablissement sur la 20 12 8 0 2\ncapacité à réussir",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ]
+}

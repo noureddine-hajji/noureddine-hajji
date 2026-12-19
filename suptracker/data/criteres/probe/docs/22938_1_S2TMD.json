@@ -1,0 +1,200 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0751717J&g_ti_cod=22938&c_ja_cod=18301&g_fa_typ_fic=1&i_cl_cod=S2TMD&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0751717J",
+  "g_ti_cod": "22938",
+  "c_ja_cod": "18301",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "S2TMD",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 122173,
+ "pdf": true,
+ "n_pages": 5,
+ "meta": {
+  "CreationDate": "D:20261211145853+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - Licence - Droit - Parcours Droit (EDS-IED) - Entièrement en distanciel – Université Paris 1 Panthéon Sorbonne"
+ },
+ "text": [
+  "Commission d’examen des vœux\nUniversité Paris 1 Panthéon Sorbonne (Paris 5e Arrondissement - 75)\nLicence - Droit - Parcours Droit (EDS-IED) - Entièrement en distanciel\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Techniques du Théâtre de la Musique\net de la Danse\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Sciences et Techniques du Théâtre de la\nMusique et de la Danse\"\nLes candidats de la série \"Sciences et Techniques du Théâtre de la Musique et de la Danse\" ont été\npré-classés par la commission d’examen des vœux de cette formation sur la base du calcul d’une\nnote globale, calculée à partir des éléments suivants et des coefficients associés.\nCoefficients\nNotes des bulletins et du bac\nÉvaluation appelée « Epreuves français » calculée sur 20 5\nÉvaluation appelée « Notes de terminales » calculée sur 20 5\nÉvaluation appelée « Notes de premieres » calculée sur 20 4\nTOTAL DES COEFFICIENTS 14\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Notes de terminales » calculée sur 20\nCulture et sciences chorégraphiques (Bulletins de Terminale) 5\nCulture et sciences musicale (Bulletins de Terminale) 5\nCulture et sciences théâtrale (Bulletins de Terminale) 5\nHistoire/Géographie (Bulletins de Terminale) 2\nLangue vivante A (Bulletins de Terminale) 3\nLangue vivante B (Bulletins de Terminale) 2\nMathématiques (Bulletins de Terminale) 3\nPhilosophie (Bulletins de Terminale) 2\nPratique chorégraphiques (Bulletins de Terminale) 5\nPratique musicale (Bulletins de Terminale) 5\nPratique théâtrale (Bulletins de Terminale) 5\n« Epreuves français » calculée sur 20\nFrançais écrit (Épreuve de baccaulauréat) 3\n3",
+  "Français oral (Épreuve de baccaulauréat) 2\n« Notes de premieres » calculée sur 20\nCulture et sciences chorégraphiques (Bulletins de Première) 1\nCulture et sciences musicale (Bulletins de Première) 1\nCulture et sciences théâtrale (Bulletins de Première) 1\nEconomie, droit et environnement du spectacle vivant (Bulletins de Première) 1\nFrançais (Bulletins de Première) 1\nHistoire/Géographie (Bulletins de Première) 1\nLangue vivante A (Bulletins de Première) 1\nLangue vivante B (Bulletins de Première) 1\nMathématiques (Bulletins de Première) 1\nPratique chorégraphiques (Bulletins de Première) 1\nPratique musicale (Bulletins de Première) 1\nPratique théâtrale (Bulletins de Première) 1\n4",
+  "Détail des éléments de la Fiche Avenir pris en compte\nLa Fiche Avenir n'a pas été prise en compte.\nBilan du traitement des dossiers de la série \"Sciences\net Techniques du Théâtre de la Musique et de la\nDanse\"\nPour cette série, 12 dossiers ont été traités via l’outil d’aide à la décision par la commission d’\nexamen des vœux. Dans le détail :\n10 notes globales ont été calculées et non modifiées\n2 notes globales ont été calculées et modifiées ensuite manuellement\nCommission d’examen des vœux\nUniversité Paris 1 Panthéon Sorbonne (Paris 5e Arrondissement - 75)\nLicence - Droit - Parcours Droit (EDS-IED) - Entièrement en distanciel 5"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nUniversité Paris 1 Panthéon Sorbonne (Paris 5e Arrondissement - 75)\nLicence - Droit - Parcours Droit (EDS-IED) - Entièrement en distanciel"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Techniques du Théâtre de la Musique\net de la Danse\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Epreuves français » calculée sur 20",
+     "5"
+    ],
+    [
+     "Évaluation appelée « Notes de terminales » calculée sur 20 5",
+     null
+    ],
+    [
+     "Évaluation appelée « Notes de premieres » calculée sur 20",
+     "4"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "14"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Notes de terminales » calculée sur 20",
+     null
+    ],
+    [
+     "Culture et sciences chorégraphiques (Bulletins de Terminale)",
+     "5"
+    ],
+    [
+     "Culture et sciences musicale (Bulletins de Terminale) 5",
+     null
+    ],
+    [
+     "Culture et sciences théâtrale (Bulletins de Terminale)",
+     "5"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "Langue vivante A (Bulletins de Terminale)",
+     "3"
+    ],
+    [
+     "Langue vivante B (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "Mathématiques (Bulletins de Terminale)",
+     "3"
+    ],
+    [
+     "Philosophie (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "Pratique chorégraphiques (Bulletins de Terminale)",
+     "5"
+    ],
+    [
+     "Pratique musicale (Bulletins de Terminale) 5",
+     null
+    ],
+    [
+     "Pratique théâtrale (Bulletins de Terminale)",
+     "5"
+    ],
+    [
+     "« Epreuves français » calculée sur 20",
+     null
+    ],
+    [
+     "Français écrit (Épreuve de baccaulauréat)",
+     "3"
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "Français oral (Épreuve de baccaulauréat) 2",
+     null
+    ],
+    [
+     "« Notes de premieres » calculée sur 20",
+     null
+    ],
+    [
+     "Culture et sciences chorégraphiques (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Culture et sciences musicale (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Culture et sciences théâtrale (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Economie, droit et environnement du spectacle vivant (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Français (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Langue vivante A (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Langue vivante B (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Mathématiques (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Pratique chorégraphiques (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Pratique musicale (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Pratique théâtrale (Bulletins de Première)",
+     "1"
+    ]
+   ]
+  }
+ ]
+}

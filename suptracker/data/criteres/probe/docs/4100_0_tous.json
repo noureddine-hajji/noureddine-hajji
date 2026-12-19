@@ -1,0 +1,469 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0311086M&g_ti_cod=4100&c_ja_cod=2884&g_fa_typ_fic=0&i_cl_cod=&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0311086M",
+  "g_ti_cod": "4100",
+  "c_ja_cod": "2884",
+  "g_fa_typ_fic": "0",
+  "i_cl_cod": "",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 109128,
+ "pdf": true,
+ "n_pages": 4,
+ "meta": {
+  "Creator": "Microsoft® Word pour Microsoft 365",
+  "CreationDate": "D:20261208130750+01'00'",
+  "Producer": "Microsoft® Word pour Microsoft 365"
+ },
+ "text": [
+  "Descriptif détaillé des critères de classement utilisés en 2026\nDescriptif de la méthode d’examen des candidatures pour les formations n’utilisant pas l’OAD\nÉTABLISSEMENT FORMATION\nIUT TOULOUSE AUCH CASTRES GEA TOULOUSE\n01 | Méthode générale\nLe classement est établi pour chacun des deux groupes de candidats dont dispose la formation : le groupe des\ncandidats préparant ou ayant un bac technologique et le groupe des candidats préparant ou ayant un autre type de bac\n(bac général, bac pro, DAEU).\nLa formation détermine, dans le cadre de son jury d’admission, quels sont les candidats ciblés, les candidats non ciblés\nmais ayant un profil compatible et les autres candidats en fonction des séries de bac ou des EDS choisis et la spécialité\nde BUT demandée.\nUne moyenne de classement est établie à partir d’éléments quantitatifs et une barre limite de classement fixée selon les\nprofils des candidats (ciblé, compatible ou autre).\nLe pourcentage de classement des candidats ciblés, compatibles et autres est ensuite décidé pour réaliser le\nclassement final des candidats.\n02 | Éléments quantitatifs et leur pondération\nLe classement des dossiers est établi selon une moyenne de classement calculée dans Parcoursup qui prend en\ncompte des notes obtenues en classe de première et de terminale. Les matières de Première et Terminale et les\népreuves du bac sont coefficientées en fonction du cursus du candidat et de la spécialité de bachelor visée.\nLe détail du paramétrage de la moyenne de classement pour les candidats ciblés est joint en annexe de ce document.\n03 | Éléments qualitatifs\nPour les candidats ciblés, seuls les éléments quantitatifs sont pris en compte. Pour les autres candidats, les notes et\ndossier scolaires sont examinés.\n04 | Éléments complémentaires au classement\nLa moyenne de classement peut être bonifiée en fonction des enseignements optionnels choisis.\nLa moyenne de classement des candidats en réorientation est bonifiée de 0,5 point (bac obtenu depuis moins de 4 ans).\nLa moyenne des candidats Sportifs de Haut Niveau (SHN) peut être bonifiée en fonction du projet sportif et des bulletins\nscolaires.\n06 | Classement final et cas particuliers\nLe jury d’admission définit un pourcentage et une note constituant la barre minimale de classement pour chaque profil.\nCes données permettent d’établir un interclassement entre les candidats ciblés, les candidats compatibles et les autres.\nPROFILS DES CANDIDATS HABITUELLEMENT ADMIS DANS LA FORMATION\nSe référer au rapport public Parcoursup\nModèle de travail – Transparence du classement Parcoursup",
+  "Annexe :\nTous les profils de candidats peuvent être recrutés mais dans des proportions différentes.\nPour GEA Toulouse, les proportions sont les suivantes :\nBacs technologiques :\n98% candidats ciblés / 2% candidats non ciblés mais compatibles et autres\nAutres bacs :\n97% de candidats ciblés/ 3% candidats non ciblés mais compatibles et autres\nQui sont les candidats ciblés :\nPour les Bacheliers Technologiques = série de Bac STMG\nPour les autres bacheliers : candidats de bac général ayant choisi en Terminale une combinaison d’EDS parmi ceux ci-\ndessous :\nEDS correspondant aux attendus de la formation :\nEDS compatibles :\nEDS Mathématiques\nEDS Biologie Ecologie (Lycées agricoles)\nEDS Sciences économiques et sociales\nEDS Histoire, Géographie, Géopolitique et Sciences\npolitiques (HGGSP)\nEDS Humanités, Littérature et Philosophie (HLP)\nEDS Langues, Littératures et Cultures étrangères et\nrégionales\nEDS Numérique et Sciences informatiques\nEDS Physique Chimie\nEDS Sciences de la Vie et de la Terre\nEDS Sciences de l'Ingénieur\nQui sont les candidats non ciblés mais compatibles :\nPour les Bacheliers Technologiques = série de bac STI2D\nPour les autres bacheliers = candidats de bac général ayant choisi en Terminale d’autres combinaisons d’EDS.\nModèle de travail – Transparence du classement Parcoursup",
+  "Détail du calcul de la moyenne de classement pour les candidats ciblés :\nMoyenne de classement = (moyenne de Première x1 + moyenne de Terminale x2) /3\nBac général :\nMoyenne Terminale 2,00\nBiologie/Ecologie 8\nPhilosophie 1\nLangue vivante A 2\nHistoire/Géographie 1\nEnseignement scientifique 1\nMathématiques Spécialité 8\nPhysique-Chimie Spécialité 8\nSciences de la vie et de la Terre Spécialité 8\nSciences Economiques et Sociales Spécialité 8\nSciences de l'ingénieur et sciences physiques 8\nHistoire-Géographie, Géopolitique et Sciences politiques 8\nNumérique et Sciences Informatiques 8\nHumanités, Littérature et Philosophie 8\nLangues, littératures et cultures étrangères et régionales 8\n* Modulation sur Mathématiques Complémentaires : +1.5 points si note >8.000 et\n< 20.000\n* Modulation sur Mathématiques Spécialité : +1.5 points si note > 8.000 et<\n20.000\n* Modulation sur Philosophie : +0.75 points si note > 0.000 et < 20.000\nMoyenne Première - 1\nBiologie/Ecologie 4\nLangue vivante A 1\nHistoire/Géographie 1\nFrançais 1\nEnseignement scientifique 1\nMathématiques Spécialité 4\nPhysique-Chimie Spécialité 4\nSciences de la vie et de la Terre Spécialité 4\nSciences Economiques et Sociales Spécialité 4\nHistoire-Géographie, Géopolitique et Sciences politiques 4\nNumérique et Sciences Informatiques 4\nHumanités, Littérature et Philosophie 4\nLangues, littératures et cultures étrangères et régionales 4\nFrançais oral (Bac) 1\nFrançais écrit (Bac) 2\n* Modulation sur Mathématiques Spécialité : +3.0 points si note > 8.000 et<\n20.000\nModèle de travail – Transparence du classement Parcoursup",
+  "Bac STMG :\nMoyenne Première 1\nLangue vivante A(Première) 1\nHistoire/Géographie(Première) 1\nFrançais (Première) 2\nDroit et Economie(Première) 1\nSciences de la gestion etnumérique (Première) 2\nManagement (Première) 1\nFrançais oral [N] (Bac) 1\nFrançais écrit [N] (Bac) 2\nMoyenne Terminale 2\nPhilosophie (Terminale) 1\nLangue vivante A(Terminale) 2\nHistoire/Géographie(Terminale) 1\nEconomie - Droit(Terminale) 8\nManagement desorganisations(Terminale) 6\nMsgn/ Mercatique(Terminale) 8\nMsgn/ Gestion etFinance (Terminale) 8\nMsgn/ Systèmesd'information et deGestion (Terminale) 8\nMsgn/ Ressourceshumaines etcommunication(Terminale) 8\nDroit et Economie(Terminale) 8\n* Modulation sur Philosophie : +0.75 points si note > 0.000 et < 20.000\nModèle de travail – Transparence du classement Parcoursup"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "",
+     "ÉTABLISSEMENT",
+     "",
+     "",
+     "FORMATION",
+     ""
+    ],
+    [
+     "",
+     "IUT TOULOUSE AUCH CASTRES",
+     "",
+     "",
+     "GEA TOULOUSE",
+     ""
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "",
+     "01 | Méthode générale",
+     ""
+    ],
+    [
+     "",
+     "Le classement est établi pour chacun des deux groupes de candidats dont dispose la formation : le groupe des",
+     ""
+    ],
+    [
+     null,
+     "candidats préparant ou ayant un bac technologique et le groupe des candidats préparant ou ayant un autre type de bac",
+     null
+    ],
+    [
+     null,
+     "(bac général, bac pro, DAEU).",
+     null
+    ],
+    [
+     null,
+     "La formation détermine, dans le cadre de son jury d’admission, quels sont les candidats ciblés, les candidats non ciblés",
+     null
+    ],
+    [
+     null,
+     "mais ayant un profil compatible et les autres candidats en fonction des séries de bac ou des EDS choisis et la spécialité",
+     null
+    ],
+    [
+     null,
+     "de BUT demandée.",
+     null
+    ],
+    [
+     null,
+     "Une moyenne de classement est établie à partir d’éléments quantitatifs et une barre limite de classement fixée selon les",
+     null
+    ],
+    [
+     null,
+     "profils des candidats (ciblé, compatible ou autre).",
+     null
+    ],
+    [
+     null,
+     "Le pourcentage de classement des candidats ciblés, compatibles et autres est ensuite décidé pour réaliser le",
+     null
+    ],
+    [
+     null,
+     "classement final des candidats.",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "",
+     "02 | Éléments quantitatifs et leur pondération",
+     ""
+    ],
+    [
+     "",
+     "Le classement des dossiers est établi selon une moyenne de classement calculée dans Parcoursup qui prend en",
+     ""
+    ],
+    [
+     null,
+     "compte des notes obtenues en classe de première et de terminale. Les matières de Première et Terminale et les",
+     null
+    ],
+    [
+     null,
+     "épreuves du bac sont coefficientées en fonction du cursus du candidat et de la spécialité de bachelor visée.",
+     null
+    ],
+    [
+     null,
+     "Le détail du paramétrage de la moyenne de classement pour les candidats ciblés est joint en annexe de ce document.",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "",
+     "03 | Éléments qualitatifs",
+     ""
+    ],
+    [
+     "",
+     "Pour les candidats ciblés, seuls les éléments quantitatifs sont pris en compte. Pour les autres candidats, les notes et",
+     ""
+    ],
+    [
+     null,
+     "dossier scolaires sont examinés.",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "",
+     "04 | Éléments complémentaires au classement",
+     ""
+    ],
+    [
+     "",
+     "La moyenne de classement peut être bonifiée en fonction des enseignements optionnels choisis.",
+     ""
+    ],
+    [
+     null,
+     "La moyenne de classement des candidats en réorientation est bonifiée de 0,5 point (bac obtenu depuis moins de 4 ans).",
+     null
+    ],
+    [
+     null,
+     "La moyenne des candidats Sportifs de Haut Niveau (SHN) peut être bonifiée en fonction du projet sportif et des bulletins",
+     null
+    ],
+    [
+     null,
+     "scolaires.",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "",
+     "06 | Classement final et cas particuliers",
+     ""
+    ],
+    [
+     "Le jury d’admission définit un pourcentage et une note constituant la barre minimale de classement pour chaque profil.\nCes données permettent d’établir un interclassement entre les candidats ciblés, les candidats compatibles et les autres.",
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Le jury d’admission définit un pourcentage et une note constituant la barre minimale de classement pour chaque profil."
+    ],
+    [
+     "Ces données permettent d’établir un interclassement entre les candidats ciblés, les candidats compatibles et les autres."
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "",
+     "PROFILS DES CANDIDATS HABITUELLEMENT ADMIS DANS LA FORMATION",
+     ""
+    ],
+    [
+     "Se référer au rapport public Parcoursup",
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Moyenne Terminale",
+     "2,00"
+    ],
+    [
+     "Biologie/Ecologie",
+     "8"
+    ],
+    [
+     "Philosophie",
+     "1"
+    ],
+    [
+     "Langue vivante A",
+     "2"
+    ],
+    [
+     "Histoire/Géographie",
+     "1"
+    ],
+    [
+     "Enseignement scientifique",
+     "1"
+    ],
+    [
+     "Mathématiques Spécialité",
+     "8"
+    ],
+    [
+     "Physique-Chimie Spécialité",
+     "8"
+    ],
+    [
+     "Sciences de la vie et de la Terre Spécialité",
+     "8"
+    ],
+    [
+     "Sciences Economiques et Sociales Spécialité",
+     "8"
+    ],
+    [
+     "Sciences de l'ingénieur et sciences physiques",
+     "8"
+    ],
+    [
+     "Histoire-Géographie, Géopolitique et Sciences politiques",
+     "8"
+    ],
+    [
+     "Numérique et Sciences Informatiques",
+     "8"
+    ],
+    [
+     "Humanités, Littérature et Philosophie",
+     "8"
+    ],
+    [
+     "Langues, littératures et cultures étrangères et régionales",
+     "8"
+    ],
+    [
+     "* Modulation sur Mathématiques Complémentaires : +1.5 points si note >8.000 et\n< 20.000",
+     ""
+    ],
+    [
+     "* Modulation sur Mathématiques Spécialité : +1.5 points si note > 8.000 et<\n20.000",
+     ""
+    ],
+    [
+     "* Modulation sur Philosophie : +0.75 points si note > 0.000 et < 20.000",
+     ""
+    ],
+    [
+     "Moyenne Première -",
+     "1"
+    ],
+    [
+     "Biologie/Ecologie",
+     "4"
+    ],
+    [
+     "Langue vivante A",
+     "1"
+    ],
+    [
+     "Histoire/Géographie",
+     "1"
+    ],
+    [
+     "Français",
+     "1"
+    ],
+    [
+     "Enseignement scientifique",
+     "1"
+    ],
+    [
+     "Mathématiques Spécialité",
+     "4"
+    ],
+    [
+     "Physique-Chimie Spécialité",
+     "4"
+    ],
+    [
+     "Sciences de la vie et de la Terre Spécialité",
+     "4"
+    ],
+    [
+     "Sciences Economiques et Sociales Spécialité",
+     "4"
+    ],
+    [
+     "Histoire-Géographie, Géopolitique et Sciences politiques",
+     "4"
+    ],
+    [
+     "Numérique et Sciences Informatiques",
+     "4"
+    ],
+    [
+     "Humanités, Littérature et Philosophie",
+     "4"
+    ],
+    [
+     "",
+     ""
+    ],
+    [
+     "Langues, littératures et cultures étrangères et régionales",
+     "4"
+    ],
+    [
+     "Français oral (Bac)",
+     "1"
+    ],
+    [
+     "Français écrit (Bac)",
+     "2"
+    ],
+    [
+     "* Modulation sur Mathématiques Spécialité : +3.0 points si note > 8.000 et<\n20.000",
+     ""
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "Moyenne Première",
+     "1"
+    ],
+    [
+     "Langue vivante A(Première)",
+     "1"
+    ],
+    [
+     "Histoire/Géographie(Première)",
+     "1"
+    ],
+    [
+     "Français (Première)",
+     "2"
+    ],
+    [
+     "Droit et Economie(Première)",
+     "1"
+    ],
+    [
+     "Sciences de la gestion etnumérique (Première)",
+     "2"
+    ],
+    [
+     "Management (Première)",
+     "1"
+    ],
+    [
+     "Français oral [N] (Bac)",
+     "1"
+    ],
+    [
+     "Français écrit [N] (Bac)",
+     "2"
+    ],
+    [
+     "Moyenne Terminale",
+     "2"
+    ],
+    [
+     "Philosophie (Terminale)",
+     "1"
+    ],
+    [
+     "Langue vivante A(Terminale)",
+     "2"
+    ],
+    [
+     "Histoire/Géographie(Terminale)",
+     "1"
+    ],
+    [
+     "Economie - Droit(Terminale)",
+     "8"
+    ],
+    [
+     "Management desorganisations(Terminale)",
+     "6"
+    ],
+    [
+     "Msgn/ Mercatique(Terminale)",
+     "8"
+    ],
+    [
+     "Msgn/ Gestion etFinance (Terminale)",
+     "8"
+    ],
+    [
+     "Msgn/ Systèmesd'information et deGestion (Terminale)",
+     "8"
+    ],
+    [
+     "Msgn/ Ressourceshumaines etcommunication(Terminale)",
+     "8"
+    ],
+    [
+     "Droit et Economie(Terminale)",
+     "8"
+    ],
+    [
+     "* Modulation sur Philosophie : +0.75 points si note > 0.000 et < 20.000",
+     ""
+    ]
+   ]
+  }
+ ]
+}

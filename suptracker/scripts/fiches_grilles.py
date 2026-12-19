@@ -15,9 +15,9 @@ and stored in data/fiches/:
                   (oui / non / empty when not printed) and the State label(s) as Parcoursup prints them (image code + text);
   * frais.csv     the tuition-fee lines (rank, callout title, heading, text id), verbatim;
   * contact.csv   one row per code (reader version 4, sprint 4, owner 2026-11-21): the disability callout's text id, whether a
-                  disability referent's contact is printed (oui / non / empty: no such line; the contact itself is never kept),
-                  whether a student ambassador is (same), the « Informations supplémentaires » text id and its paragraphs
-                  speaking of disability (JSON: text id, http(s) links);
+                  disability referent's contact is printed (oui / non / empty: no such line), whether a student ambassador
+                  is (same), the « Informations supplémentaires » text id and its paragraphs speaking of disability (JSON: text
+                  id, http(s) links); since reader version 8 (owner 2026-12-18) both contacts as printed;
   * quotas.csv    the rates of the « égalité d'accès » callout (reader version 6, owner 2026-12-15): rank, rate, the line's
                   words verbatim, who / direction / campaign when the line reads « de <who> [au minimum|maximum] en <year> ».
 A fiche is read again when its last reading is older than REFRESH_DAYS (the grids change with each campaign: the 2027 fiches open
@@ -41,6 +41,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).parent))
 from fiche_parse import VERSION, mask, parse  # noqa: E402
+import fiche_parse as FP  # noqa: E402
 from rapports_harvest import UA, write  # noqa: E402
 from rapports_live import FICHE, FICHE_HOSTS, codes  # noqa: E402
 from rapports_harvest import call  # noqa: E402
@@ -57,7 +58,8 @@ CRIT_COLS = ["cod_aff_form", "session", "champ_rang", "rang", "critere_id", "ele
 ATT_COLS = ["cod_aff_form", "session", "nationaux_id", "complementaires_id", "conseils_id", "info_id"]
 ID_COLS = ["cod_aff_form", "session", "etab_type", "bourses", "labels_codes", "labels_textes", "voeu_multiple", "voeu_multiple_formation"]
 FRAIS_COLS = ["cod_aff_form", "session", "rang", "titre", "rubrique", "texte_id"]
-CONTACT_COLS = ["cod_aff_form", "session", "handicap_id", "referent", "ambassadeur", "infos_id", "handicap_infos"]
+CONTACT_COLS = ["cod_aff_form", "session", "handicap_id", "referent", "ambassadeur", "infos_id", "handicap_infos",
+                "referent_contact", "ambassadeur_contact"]
 QUOTA_COLS = ["cod_aff_form", "session", "rang", "taux", "texte", "qui", "sens", "annee"]
 # owner, 2026-12-18 (« garder en archive les fiches de chaque année »): when a fiche shows a new campaign, what it printed for the
 # previous one is kept under archive/<session>/ (same files, same columns) before its rows are replaced; the texts stay in
@@ -183,6 +185,47 @@ def known_ids(path: Path) -> set[str]:
         return {r["id"] for r in csv.DictReader(f)}
 
 
+MASKS = (FP.MASK_EMAIL, FP.MASK_PHONE)
+
+
+def masked_ids(path: Path) -> set[str]:
+    """The ids of the stored texts that carry a mask an older reader wrote (before 2026-12-18, when contacts were masked)."""
+    if not path.exists():
+        return set()
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return {r["id"] for r in csv.DictReader(f) if any(m in (r.get("texte") or "") for m in MASKS)}
+
+
+def masked_fiches(hid: set, champs: dict, crits: dict, atts: dict, fees: dict, contacts: dict, quots: dict) -> set[str]:
+    """The fiches whose stored rows point to such a text (or print a masked rate line)."""
+    out = set()
+    if hid:
+        for c, rows in champs.items():
+            if any(r.get("intitule_id") in hid for r in rows):
+                out.add(c)
+        for c, rows in crits.items():
+            if any(r.get("critere_id") in hid or r.get("elements_id") in hid for r in rows):
+                out.add(c)
+        for c, r in atts.items():
+            if hid & {r.get("nationaux_id"), r.get("complementaires_id"), r.get("conseils_id"), r.get("info_id")}:
+                out.add(c)
+        for c, rows in fees.items():
+            if any(r.get("texte_id") in hid for r in rows):
+                out.add(c)
+        for c, r in contacts.items():
+            ids = {r.get("handicap_id"), r.get("infos_id")}
+            try:
+                ids |= {x.get("texte_id") for x in json.loads(r.get("handicap_infos") or "[]")}
+            except ValueError:
+                pass
+            if hid & ids:
+                out.add(c)
+    for c, rows in quots.items():
+        if any(any(m in (r.get("texte") or "") for m in MASKS) for r in rows):
+            out.add(c)
+    return out
+
+
 def append_texts(path: Path, rows: list[dict]) -> None:
     """One gzip member per run (append-only): a reader concatenates the members."""
     if not rows:
@@ -246,6 +289,12 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
     # a fiche that did not answer is asked again at every run (at most twice a day), right after the new ones: most were
     # real fiches the old closed-site test refused (2026-11-15)
     first += [etat[c] for c in order if etat[c]["status"] == "failed" and etat[c]["lu_le"] < yesterday]
+    # contacts (owner, 2026-12-18): a fiche whose stored texts still carry the old masks is read again first, its contacts kept
+    hid = masked_ids(out / "textes.csv.gz")
+    masked, queued = masked_fiches(hid, champs, crits, atts, fees, contacts, quots), {id(r) for r in first}   # once (Codex)
+    first += [etat[c] for c in order if c in masked
+              and etat[c]["lu_le"] < yesterday and etat[c]["status"] in ("ok", "sans_grille", "rejetee")
+              and id(etat[c]) not in queued]
     seen = {id(r) for r in first}
     again = sorted((etat[c] for c in order if etat[c]["status"] in ("ok", "sans_grille", "rejetee", "failed", "hors_campagne")
                     and etat[c]["lu_le"] < old and id(etat[c]) not in seen),
@@ -328,6 +377,8 @@ def harvest(http, db: str, out: Path, budget_s: float, pause: float = 1.0, refre
         contacts[c] = {"cod_aff_form": c, "session": p["session"] or "", "handicap_id": text_id(ct.get("handicap")),
                        "referent": yn.get(ct.get("referent"), ""), "ambassadeur": yn.get(ct.get("ambassadeur"), ""),
                        "infos_id": text_id(ct.get("infos")),
+                       "referent_contact": ct.get("referent_contact") or "",
+                       "ambassadeur_contact": ct.get("ambassadeur_contact") or "",
                        "handicap_infos": json.dumps([{"texte_id": text_id(x["texte"]), "liens": x["liens"]}
                                                      for x in ct.get("handicap_infos") or []], ensure_ascii=False)}
         # version 6: the fiche's printed rates, replaced at each reading (a fiche that prints none leaves no row)
@@ -381,7 +432,7 @@ def _save(out: Path, etat: dict, champs: dict, crits: dict, atts: dict, new_text
 
 def sample(http, out: Path, per_status: int = 6, pause: float = 1.0, codes: list | None = None) -> dict:
     """Design material: a few fiches of each status the reader could not use (sans_grille, rejetee), or the fiches of the
-    given codes (`codes`, status "code"), saved MASKED (e-mail addresses and phone numbers replaced, as in what is read) under
+    given codes (`codes`, status "code"), saved as read (contacts as printed, a removed one masked: coordonnees.RETIRES) under
     data/fiches/echantillon/<status>_<code>.html."""
     from fiche_parse import mask
     etat = read_rows(out / "etat.csv")

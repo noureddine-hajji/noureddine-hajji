@@ -431,6 +431,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (digest stable across processes). Mes vœux and the guide reuse the profile bar's request (`profileBar.req`). Red team
   `redteam_vitesse.py` VT9-VT11 (+ VT6 phone budgets: keyword < 2.5 s, filter < 1 s, zones < 11 s; « Où je me situe » < 5 s,
   jobs search results < 1 s, a job page's diplomas < 5 s: measured 2.4-2.7 s, 0.1-0.2 s, 2.2-3.1 s, no bottleneck found).
+- **The map's zones on a phone (owner, 2026-12-18: « corrige la vitesse de la carte sur téléphone »).** The zones of every
+  diploma never build the map's Python layer (`carte._zone_types`, the layer's SIES rows and types in one query; zone_key(*)
+  answers without it), stage 2 reads them with `villes=False` (no town: the zones print none), and the page asks them BEFORE
+  `/api/carte` when nothing will be ticked (same `loadZ` request). The bounds' sums of `journey._bounds_margins` /
+  `_bounds_upto` are written out (same integers). Red team VT13 (equal answers, layer unbuilt, early request; 6 mutants).
+  The filter's answer: an offer's keyword match is kept per keyword object (`kw.om`, keyed by the folded name, never by code), and
+  `carteText` compares its fields (VT9).
 - **Home and formation page on a phone (sprint Q5, owner 2026-11-13).** The home has ONE main action, `homeCta()` in the hero
   right after the title and its sentence: "Créer mon profil" (#/profil) without a profile, "Voir où je me situe" (#/parcours) with
   one; it is the only filled (accent) control in `<main>`: other calls are outlined buttons or links (the Liste/Carte/Métiers switch

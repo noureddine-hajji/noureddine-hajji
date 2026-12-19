@@ -7,8 +7,9 @@ The fiche's « Contacter et échanger avec l'établissement » tab (read by scri
   * « Echanger avec un étudiant ambassadeur de la formation »: a contact, or « néant ».
 
 Rules:
-  * The contact itself is NEVER stored or shown (an address or a phone number may name a person): the page says that the fiche
-    gives one and links the fiche. Every text was masked at reading (e-mail addresses, phone numbers).
+  * Contacts as the fiche prints them (owner 2026-12-18, « Tous les contacts »): the referent's and the ambassador's contact
+    (reader version 8) are stored and shown, the page turns an address into a mailto link and a phone into a tel link. Only a
+    contact in coordonnees.RETIRES (a person who asked for its removal) is masked, at reading and again here.
   * Published texts verbatim, escaped by the page; no rating of the support, never « accessible » or « adapté »: what the fiche
     says, and that the referent is the person to ask.
   * The student is never asked whether they have a disability: the card is the same for everyone (no profile, shared cache).
@@ -22,6 +23,7 @@ import re
 from pathlib import Path
 from urllib.parse import unquote
 
+from . import coordonnees as CO
 from . import grilles as GR
 from . import rapports as RP
 
@@ -50,8 +52,15 @@ def _links(v) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def _contact(v) -> str | None:
+    """A contact as printed, a RETIRES one masked, an old reader's mask (« [adresse sur la fiche Parcoursup] ») never shown."""
+    v = CO.garde((v or "").strip()) or None
+    return None if v is None or v.startswith("[") else v
+
+
 def assemble(src: Path) -> list[tuple]:
-    """(code, session, lu_le, url, handicap text, referent, ambassadeur, infos JSON) for each fiche read by reader version 4."""
+    """(code, session, lu_le, url, handicap text, referent, ambassadeur, infos JSON, referent's contact, ambassador's contact)
+    for each fiche read by reader version 4 (the contacts since version 8, None before)."""
     etat = {r["cod_aff_form"]: r for r in GR._read(src / "etat.csv")}
     texts = GR.read_texts(src / "textes.csv.gz")
     rows = []
@@ -70,7 +79,9 @@ def assemble(src: Path) -> list[tuple]:
         if h and h not in texts:
             continue
         rows.append((c, GR._int(r.get("session")), e.get("lu_le") or "", e.get("url") or "", texts.get(h) if h else None,
-                     YN.get(r.get("referent")), YN.get(r.get("ambassadeur")), json.dumps(infos, ensure_ascii=False)))
+                     YN.get(r.get("referent")), YN.get(r.get("ambassadeur")), json.dumps(infos, ensure_ascii=False),
+                     _contact(r.get("referent_contact")) if YN.get(r.get("referent")) else None,
+                     _contact(r.get("ambassadeur_contact")) if YN.get(r.get("ambassadeur")) else None))
     return rows
 
 
@@ -78,9 +89,10 @@ def build(con, src: Path | None = FICHES) -> dict:
     """core.fiche_handicap: one row per fiche read with the « Contacter » tab (reader version 4)."""
     con.execute("CREATE SCHEMA IF NOT EXISTS core")
     con.execute("""CREATE OR REPLACE TABLE core.fiche_handicap (cod_aff_form VARCHAR, session INTEGER, lu_le VARCHAR, url VARCHAR,
-        handicap VARCHAR, referent BOOLEAN, ambassadeur BOOLEAN, infos VARCHAR)""")
+        handicap VARCHAR, referent BOOLEAN, ambassadeur BOOLEAN, infos VARCHAR, referent_contact VARCHAR,
+        ambassadeur_contact VARCHAR)""")
     rows = assemble(src) if src is not None and (src / "contact.csv").exists() else []
-    RP._insert(con, "INSERT INTO core.fiche_handicap VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    RP._insert(con, "INSERT INTO core.fiche_handicap VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
     return {"fiches": len(rows), "referent": sum(1 for r in rows if r[5]), "ambassadeur": sum(1 for r in rows if r[6]),
             "pages_handicap": sum(1 for r in rows if json.loads(r[7]))}
 
@@ -89,14 +101,19 @@ def for_formation(con, cod: str) -> dict | None:
     """What the fiche says about disability support and a student ambassador, or None (fiche not read with this tab)."""
     if not RP._has(con, "core", "fiche_handicap"):
         return None
-    r = con.execute("""SELECT session, lu_le, url, handicap, referent, ambassadeur, infos FROM core.fiche_handicap
-                       WHERE cod_aff_form = ?""", [cod]).fetchone()
+    # a warehouse built before reader version 8 has no contact columns: the card is served without them
+    cols = {x[0] for x in con.execute("""SELECT column_name FROM information_schema.columns
+                                         WHERE table_schema = 'core' AND table_name = 'fiche_handicap'""").fetchall()}
+    contacts = "referent_contact, ambassadeur_contact" if {"referent_contact", "ambassadeur_contact"} <= cols else "NULL, NULL"
+    r = con.execute(f"""SELECT session, lu_le, url, handicap, referent, ambassadeur, infos, {contacts}
+                        FROM core.fiche_handicap WHERE cod_aff_form = ?""", [cod]).fetchone()
     if not r:
         return None
-    s, lu, url, texte, ref, amb, infos = r
+    s, lu, url, texte, ref, amb, infos, ref_c, amb_c = r
     infos = json.loads(infos or "[]")
     if not texte and ref is None and amb is None and not infos:
         return None
     return {"session": s, "lu_le": f"{lu[:4]}-{lu[4:6]}-{lu[6:8]}" if len(lu) >= 8 else None,
             "url": url if url.startswith("https://") and "parcoursup.fr/" in url.split("?")[0] else None,
-            "handicap": texte, "referent": ref, "ambassadeur": amb, "infos": infos}
+            "handicap": texte, "referent": ref, "ambassadeur": amb, "infos": infos,
+            "referent_contact": ref_c, "ambassadeur_contact": amb_c}

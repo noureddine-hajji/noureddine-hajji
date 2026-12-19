@@ -1,0 +1,398 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0381629P&g_ti_cod=20772&c_ja_cod=16341&g_fa_typ_fic=1&i_cl_cod=S2TMD&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0381629P",
+  "g_ti_cod": "20772",
+  "c_ja_cod": "16341",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "S2TMD",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 225031,
+ "pdf": true,
+ "n_pages": 8,
+ "meta": {
+  "CreationDate": "D:20261211145909+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - BTS - Services - Diététique et nutrition - Entièrement en distanciel – CNED"
+ },
+ "text": [
+  "Commission d’examen des vœux\nCNED (Grenoble - 38)\nBTS - Services - Diététique et nutrition - Entièrement en distanciel\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Techniques du Théâtre de la Musique\net de la Danse\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Sciences et Techniques du Théâtre de la\nMusique et de la Danse\"\nLes candidats de la série \"Sciences et Techniques du Théâtre de la Musique et de la Danse\" ont été\npré-classés par la commission d’examen des vœux de cette formation sur la base du calcul d’une\nnote globale, calculée à partir des éléments suivants et des coefficients associés.\nCoefficients\nNotes des bulletins et du bac\nÉvaluation appelée « Moyenne bulletins » calculée sur 20 1\nÉvaluation appelée « Moyenne examens » calculée sur 20 1\nFiche Avenir\nÉvaluation appelée « Fiche Avenir » calculée sur 20 1\nTOTAL DES COEFFICIENTS 3\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Moyenne examens » calculée sur 20\nFrançais écrit (Épreuve de baccaulauréat) 1\nFrançais oral (Épreuve de baccaulauréat) 1\nMoyenne générale (Épreuve de baccaulauréat) 1\n« Moyenne bulletins » calculée sur 20\nCulture et sciences chorégraphiques (Bulletins de Première) 1\nCulture et sciences chorégraphiques (Bulletins de Terminale) 1\nCulture et sciences musicale (Bulletins de Première) 1\nCulture et sciences musicale (Bulletins de Terminale) 1\nCulture et sciences théâtrale (Bulletins de Première) 1\nCulture et sciences théâtrale (Bulletins de Terminale) 1\nDiscipline Non Linguistique (DNL) (Bulletins de Première) 1\nDiscipline Non Linguistique (DNL) (Bulletins de Terminale) 1\nDNL Culture et sciences chorégraphiques (Bulletins de Première) 1\n3",
+  "DNL Culture et sciences chorégraphiques (Bulletins de Terminale) 1\nDNL Culture et sciences musicale (Bulletins de Première) 1\nDNL Culture et sciences musicale (Bulletins de Terminale) 1\nDNL Culture et sciences théâtrale (Bulletins de Première) 1\nDNL Culture et sciences théâtrale (Bulletins de Terminale) 1\nDNL Economie, droit et environnement du spectacle vivant (Bulletins de\n1\nPremière)\nDNL Education Physique et Sportive (Bulletins de Première) 1\nDNL Education Physique et Sportive (Bulletins de Terminale) 1\nDNL Enseignement moral et civique (Bulletins de Première) 1\nDNL Enseignement moral et civique (Bulletins de Terminale) 1\nDNL Histoire/Géographie (Bulletins de Première) 1\nDNL Histoire/Géographie (Bulletins de Terminale) 1\nDNL Mathématiques (Bulletins de Première) 1\nDNL Mathématiques (Bulletins de Terminale) 1\nDNL Philosophie (Bulletins de Terminale) 1\nDNL Pratique chorégraphiques (Bulletins de Première) 1\nDNL Pratique chorégraphiques (Bulletins de Terminale) 1\nDNL Pratique musicale (Bulletins de Première) 1\n4",
+  "DNL Pratique musicale (Bulletins de Terminale) 1\nDNL Pratique théâtrale (Bulletins de Première) 1\nDNL Pratique théâtrale (Bulletins de Terminale) 1\nEconomie, droit et environnement du spectacle vivant (Bulletins de Première) 1\nEducation Physique et Sportive (Bulletins de Première) 1\nEducation Physique et Sportive (Bulletins de Terminale) 1\nEnseignement moral et civique (Bulletins de Première) 1\nEnseignement moral et civique (Bulletins de Terminale) 1\nFrançais (Bulletins de Première) 1\nHistoire/Géographie (Bulletins de Première) 1\nHistoire/Géographie (Bulletins de Terminale) 1\nLangue vivante A (Bulletins de Première) 1\nLangue vivante A (Bulletins de Terminale) 1\nLangue vivante B (Bulletins de Première) 1\nLangue vivante B (Bulletins de Terminale) 1\nMathématiques (Bulletins de Première) 1\nMathématiques (Bulletins de Terminale) 1\nPhilosophie (Bulletins de Terminale) 1\n5",
+  "Pratique chorégraphiques (Bulletins de Première) 1\nPratique chorégraphiques (Bulletins de Terminale) 1\nPratique musicale (Bulletins de Première) 1\nPratique musicale (Bulletins de Terminale) 1\nPratique théâtrale (Bulletins de Première) 1\nPratique théâtrale (Bulletins de Terminale) 1\n6",
+  "Détail des éléments de la Fiche Avenir pris en compte\nDans le détail, les éléments de la fiche Avenir pris en compte sont les suivants :\nÉvaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés\nÉlément de la Fiche Très Assez Peu\nSatisfaisant Coefficients\nAvenir satisfaisant satisfaisant démontrée\nMéthode de travail 20 15 10 5 2\nAutonomie 20 15 10 5 4\nEngagements et\nNon pris en compte\nresponsabilité\nCapacité à s’investir\n20 15 10 5 2\ndans le travail\nAvis du chef d’\nétablissement sur la 20 15 10 5 4\ncapacité à réussir\n7",
+  "Bilan du traitement des dossiers de la série \"Sciences\net Techniques du Théâtre de la Musique et de la\nDanse\"\nPour cette série, 5 dossiers ont été traités via l’outil d’aide à la décision par la commission d’\nexamen des vœux. Dans le détail :\n5 notes globales ont été calculées et non modifiées\n0 note globale a été calculée et modifiée ensuite manuellement\nParamétrage du seuil de classement\nLa commission d'examen des vœux a décidé que tous les candidats dont la note globale était\nsupérieure à 0 étaient classés. En conséquences :\n5 candidats issus de la série \"Sciences et Techniques du Théâtre de la Musique et de la\nDanse\" ont été classés\n0 candidat issu de la série \"Sciences et Techniques du Théâtre de la Musique et de la Danse\"\na été refusé\nCommission d’examen des vœux\nCNED (Grenoble - 38)\nBTS - Services - Diététique et nutrition - Entièrement en distanciel 8"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nCNED (Grenoble - 38)\nBTS - Services - Diététique et nutrition - Entièrement en distanciel"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Techniques du Théâtre de la Musique\net de la Danse\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Moyenne bulletins » calculée sur 20",
+     "1"
+    ],
+    [
+     "Évaluation appelée « Moyenne examens » calculée sur 20 1",
+     null
+    ],
+    [
+     "Fiche Avenir",
+     null
+    ],
+    [
+     "Évaluation appelée « Fiche Avenir » calculée sur 20 1",
+     null
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "3"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Moyenne examens » calculée sur 20",
+     null
+    ],
+    [
+     "Français écrit (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Français oral (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Moyenne générale (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "« Moyenne bulletins » calculée sur 20",
+     null
+    ],
+    [
+     "Culture et sciences chorégraphiques (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Culture et sciences chorégraphiques (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Culture et sciences musicale (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Culture et sciences musicale (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Culture et sciences théâtrale (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Culture et sciences théâtrale (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Discipline Non Linguistique (DNL) (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Discipline Non Linguistique (DNL) (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "DNL Culture et sciences chorégraphiques (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "DNL Culture et sciences chorégraphiques (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "DNL Culture et sciences musicale (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "DNL Culture et sciences musicale (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "DNL Culture et sciences théâtrale (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "DNL Culture et sciences théâtrale (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "DNL Economie, droit et environnement du spectacle vivant (Bulletins de\nPremière)",
+     "1"
+    ],
+    [
+     "DNL Education Physique et Sportive (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "DNL Education Physique et Sportive (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "DNL Enseignement moral et civique (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "DNL Enseignement moral et civique (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "DNL Histoire/Géographie (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "DNL Histoire/Géographie (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "DNL Mathématiques (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "DNL Mathématiques (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "DNL Philosophie (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "DNL Pratique chorégraphiques (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "DNL Pratique chorégraphiques (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "DNL Pratique musicale (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 5,
+   "rows": [
+    [
+     "DNL Pratique musicale (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "DNL Pratique théâtrale (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "DNL Pratique théâtrale (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Economie, droit et environnement du spectacle vivant (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Education Physique et Sportive (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Education Physique et Sportive (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Enseignement moral et civique (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Enseignement moral et civique (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Français (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Langue vivante A (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Langue vivante A (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Langue vivante B (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Langue vivante B (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Mathématiques (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Mathématiques (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Philosophie (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 6,
+   "rows": [
+    [
+     "Pratique chorégraphiques (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Pratique chorégraphiques (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Pratique musicale (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Pratique musicale (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Pratique théâtrale (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Pratique théâtrale (Bulletins de Terminale)",
+     "1"
+    ]
+   ]
+  },
+  {
+   "page": 7,
+   "rows": [
+    [
+     "Évaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Élément de la Fiche\nAvenir",
+     "Très\nsatisfaisant",
+     "Satisfaisant",
+     "Assez\nsatisfaisant",
+     "Peu\ndémontrée",
+     "Coefficients"
+    ],
+    [
+     "Méthode de travail 20 15 10 5 2",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Autonomie",
+     "20",
+     "15",
+     "10",
+     "5",
+     "4"
+    ],
+    [
+     "Engagements et\nNon pris en compte\nresponsabilité",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Capacité à s’investir\ndans le travail",
+     "20",
+     "15",
+     "10",
+     "5",
+     "2"
+    ],
+    [
+     "Avis du chef d’\nétablissement sur la 20 15 10 5 4\ncapacité à réussir",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ]
+}

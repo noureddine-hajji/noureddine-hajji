@@ -475,28 +475,36 @@ def series_cdf_bounds(serie: str, mention: str, c: dict) -> tuple[int, int] | No
 def _bounds_margins(serie: str, c: dict) -> tuple | None:
     """The part of series_cdf_bounds that does not depend on the mention: the campaign's margins, checked once (R6: the
     band and the band below are bounded from one check)."""
-    if any(c.get(k) is None for k in BG_KEYS):
+    # owner, 2026-12-18 (map speed): read 52,000 times per map answer; the same integer sums, written out (red team VT13)
+    if None in map(c.get, BG_KEYS):
         return None
-    others = [x for x in SERIES if x != serie]
-    g, gm = c[f"acc_{serie}"], c[f"acc_{serie}_mention"]
+    o1, o2 = _OTHERS[serie]
+    g, gm = c[_ACC[serie]], c[_ACC_M[serie]]
     if not g or gm > g:
         return None
-    p, om, u = g - gm, sum(c[f"acc_{x}_mention"] for x in others), c["acc_mention_non_renseignee"]
-    ladder = MENTIONS[1:]                        # ab, b, tb, tbf
+    p, om, u = g - gm, c[_ACC_M[o1]] + c[_ACC_M[o2]], c["acc_mention_non_renseignee"]
     # a table exists only if both halves of the margins agree: admits holding a mention, and
-    # admits without one (sans mention or not reported) across bac général and the other series
-    no_mention_other = sum(c[f"acc_{x}"] for x in others) - om
-    if (gm + om != sum(c[f"acc_{m}"] for m in ladder) or no_mention_other < 0
+    # admits without one (sans mention or not reported) across bac général and the other series (ladder: ab, b, tb, tbf)
+    no_mention_other = c[_ACC[o1]] + c[_ACC[o2]] - om
+    if (gm + om != c["acc_ab"] + c["acc_b"] + c["acc_tb"] + c["acc_tbf"] or no_mention_other < 0
             or p + no_mention_other != c["acc_sansmention"] + u):
         return None                              # the margins contradict each other upstream
     return p, om, u, gm
 
 
+_OTHERS = {s: tuple(x for x in SERIES if x != s) for s in SERIES}
+_ACC = {s: f"acc_{s}" for s in SERIES}
+_ACC_M = {s: f"acc_{s}_mention" for s in SERIES}
+# the ladder's keys up to each mention (sans mention: none), as _bounds_upto sums them
+_UPTO_KEYS = {m: (tuple(f"acc_{x}" for x in MENTIONS[1:][: MENTIONS[1:].index(m) + 1]) if m != "sansmention" else ())
+              for m in MENTIONS}
+
+
 def _bounds_upto(m: tuple, mention: str, c: dict) -> tuple[int, int] | None:
     p, om, u, gm = m
-    ladder = MENTIONS[1:]
-    upto = ladder[: ladder.index(mention) + 1] if mention != "sansmention" else ()
-    a = sum(c[f"acc_{x}"] for x in upto)
+    a = 0
+    for k in _UPTO_KEYS[mention]:
+        a += c[k]
     # gm - above would be a second lower bound, but it equals a - om once gm + om = a + above
     # (checked above): one constraint, stated once
     x_lo, x_hi = max(0, a - om), min(a, gm)
@@ -926,7 +934,8 @@ def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: boo
 
 def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | None = None,
            sex: str | None = None, limit: int = 4000, serie: str = "bg", only: list[str] | None = None,
-           moyenne: float | None = None, types: list[str] | None = None, voie: str | None = None) -> dict:
+           moyenne: float | None = None, types: list[str] | None = None, voie: str | None = None,
+           villes: bool = True) -> dict:
     """Formations of one type for a student. serie='bg' (doublette `dkey` used for calling groups)
     or 'bt' / 'bp' (B4: the series' official access rate, groups and mention position).
     `only` (sprint 11, "Mes vœux"): restrict to these formation codes. Every row is computed from its
@@ -1008,7 +1017,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     # PR 3 (owner, 2026-12-12): without a pair line, the route's PUBLISHED rate (fiche, else the report's total), every bac
     orates = profil_rates(con, [r[0] for r in rows], latest, serie)
     from . import carte as CA              # sprint 1: the town of the point (and of its distance): carte.ville_cours
-    vcours = CA.ville_cours(con)
+    # owner, 2026-12-18 (map speed): the map's zones print no town; `villes=False` skips building the towns (a fresh instance's
+    # first zones answer paid for them), every other field the same (red team VT13)
+    vcours = CA.ville_cours(con) if villes else {}
     out = []
     for r in rows:
         x = dict(zip(cols, r))
