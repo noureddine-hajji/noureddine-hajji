@@ -133,7 +133,7 @@ def base_measures() -> dict:
             "fiches": (10, 1000), "aides": ([], ["ifsi_fpc"]),
             "carto_garde": {"session_nouvelle": 2027, "session_precedente": 2026, "connues": 100, "retrouvees": 95,
                             "couverture": 0.95, "seuil": 0.9, "retenue": False},
-            "archive": 2_000_000_000}
+            "archive": 2_000_000_000, "annees": (2022, 2023, 2024, 2025), "sies": [2025]}
 
 
 PROBLEMS = {
@@ -146,6 +146,7 @@ PROBLEMS = {
     "carte Parcoursup": {"carto_garde": {"session_nouvelle": 2027, "session_precedente": 2026, "connues": 100, "retrouvees": 80,
                                          "couverture": 0.8, "seuil": 0.9, "retenue": True}},
     "taille de l'archive du code": {"archive": F.ARCHIVE_ALERT},
+    "nouvelle campagne SIES": {"sies": [2026]},       # owner, 2026-12-19: decision 7 amended, switch as soon as SIES publishes
 }
 
 
@@ -167,7 +168,8 @@ def ds2(c: Ctx):
              "10.0 % unread": {"fiches": (100, 1000)}, "no fiche file": {"fiches": (0, 0)},
              "API unreachable": {"last_build": None, "archive": None},
              "skipped build": {"last_build": {"conclusion": "skipped", "date": NOW, "url": "u"}},
-             "archive just under": {"archive": F.ARCHIVE_ALERT - 1}}
+             "archive just under": {"archive": F.ARCHIVE_ALERT - 1},
+             "SIES unreachable": {"sies": None}, "SIES on the site's latest campaign": {"sies": [2024, 2025]}}
     for name, patch in edges.items():
         got = failing({**base_measures(), **patch})
         if got:
@@ -436,6 +438,11 @@ def mutants():
          {"DS2"})
     attr("hors campagne counted", F, "fiches_unread", lambda f: (lambda p: (f(p)[0], f(p)[1] + 2)), {"DS2"})
     attr("archive alert 5 GB", F, "ARCHIVE_ALERT", 5_000_000_000, {"DS2", "DS3"})
+    attr("a new SIES campaign never alarms", F, "verdicts",
+         lambda f: (lambda m, now: [(n, True if n == "nouvelle campagne SIES" else ok, d) for n, ok, d in f(m, now)]), {"DS2"})
+    attr("SIES unreachable alarms", F, "verdicts",
+         lambda f: (lambda m, now: [(n, ok and not (n == "nouvelle campagne SIES" and m.get("sies") is None), d) for n, ok, d in f(m, now)]),
+         {"DS2"})
     attr("builds every weekday near 4 GB", F, "BUILD_DAYS", (0, 1, 2, 3, 4), {"DS3"})
     attr("unknown size skips", F, "rythme", lambda f: (lambda size, today: False if size is None else f(size, today)), {"DS3"})
     text("rhythm asked after the fingerprint", "data_wf", "          if [ \"$(python3 scripts/fraicheur.py --rythme",

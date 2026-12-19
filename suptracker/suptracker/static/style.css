@@ -1659,3 +1659,10 @@ a.ct-link { overflow-wrap: anywhere; }
 /* 2026-12-19: the formation's official title, one tap under its short title (redteam_titres TI4) */
 .fhead-off > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; width: fit-content; text-decoration: underline dotted; text-underline-offset: 3px; }
 .fhead-off > span { display: block; margin-bottom: 4px; }
+/* Campagne suivante (owner, 2026-12-19): the next campaign's report, per bac */
+.campagne .cs-bacs { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 6px; }
+.campagne .cs-bacs li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.campagne .cs-bacs li.cs-mine { font-weight: 600; }
+.campagne h3 { margin: 12px 0 2px; }
+.campagne .cs-main { margin: 8px 0 4px; }
+.campagne .cs-prev { margin: 6px 0 0; }
