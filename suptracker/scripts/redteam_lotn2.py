@@ -400,33 +400,47 @@ def q9(c: Ctx):
         con.execute("CREATE TABLE core.jpo_etab (uai VARCHAR, nom VARCHAR, onisep_url VARCHAR, modif VARCHAR, kind VARCHAR, univ_uai VARCHAR, univ_nom VARCHAR)")
         con.execute("CREATE TABLE core.jpo_site (uai VARCHAR, url VARCHAR, status VARCHAR, checked VARCHAR)")
         out = J.for_uais(con, ["U1", "formation:9"], today) or {"dates": []}
-        return {(e["uai"], e["date"]): e for e in out["dates"]}
+        return out["dates"]
+
+    def one(L, u, d):
+        m = [x for x in L if x["uai"] == u and x["date"] == d]
+        return m[0] if m else None
 
     jan = _d(2027, 1, 30)
     # 1. Onisep lists the establishment's day; the fiche gives the same day with hours, a link and a last day
     got = served([["U1", jan, None, None, None, False, None, "onisep", "20261201", True],
-                  ["formation:9", jan, _d(2027, 1, 31), "9h00 à 16h00", None, False, "https://www.univ.fr/jpo", "fiche", "20261219", True]])
-    e = got.get(("U1", "2027-01-30"))
-    if ("formation:9", "2027-01-30") in got:
+                  ["formation:9", jan, _d(2027, 1, 31), "9h00 à 16h00", None, True, "https://www.univ.fr/jpo", "fiche", "20261219", True]])
+    e = one(got, "U1", "2027-01-30")
+    if one(got, "formation:9", "2027-01-30"):
         bad.append("the same day is listed twice")
-    if not e or e["heures"] != "9h00 à 16h00" or e["fin"] != "2027-01-31" or e.get("voir") != "https://www.univ.fr/jpo" or not e["fiche"]:
-        bad.append(("the fiche's hours, last day or link are lost on the merged day", e))
-    # 2. an online fiche event merged into a site day keeps its mode and type
-    got = served([["U1", jan, None, None, None, False, "https://www.univ.fr/agenda", "site", "20261201", True],
+    if not e or e["heures"] != "9h00 à 16h00" or e["fin"] != "2027-01-31" or e.get("voir") != "https://www.univ.fr/jpo" or not e["fiche"] or not e["virtuel"]:
+        bad.append(("the fiche's hours, last day, link or mode are lost on the merged day", e))
+    # 2. a fiche webinar on the establishment's open day stays its own event: the open day does not take its hours or type
+    got = served([["U1", jan, None, None, None, False, None, "onisep", "20261201", True],
                   ["formation:9", jan, None, "18h00 à 19h00", "Webinaire / Visio-conférence", True, None, "fiche", "20261219", True]])
-    e = got.get(("U1", "2027-01-30"))
-    if e and (not e["virtuel"] or e["remarque"] != "Webinaire / Visio-conférence"):
-        bad.append(("an online event loses its mode or type on the merged day", e))
+    e, w = one(got, "U1", "2027-01-30"), [x for x in got if x["uai"] == "formation:9"]
+    if not e or e["heures"] or e["remarque"] or e["virtuel"]:
+        bad.append(("the establishment's open day took a webinar's details", e))
+    if len(w) != 1 or w[0]["remarque"] != "Webinaire / Visio-conférence" or not w[0]["virtuel"] or w[0]["heures"] != "18h00 à 19h00":
+        bad.append(("the webinar is not served as itself", w))
+    # 4. the saved fiche code_8988: a morning webinar and an afternoon open day on 30 January, both served
+    F = c.parser()
+    evs = F.evenements((FICHES / "echantillon" / "code_8988.html").read_text(encoding="utf-8"))
+    rows = [["formation:9", _d.fromisoformat(v["debut"]), None, v["heures"], None if J.EVT_JPO.match(v["type"]) else v["type"],
+             v["mode"] == "virtuel", v["lien"], "fiche", "20261219", True] for v in evs]
+    got = served(rows)
+    if sorted((x["heures"] or "") for x in got) != sorted(v["heures"] for v in evs):
+        bad.append(("two events of one day on one fiche are not both served", [x["heures"] for x in got]))
     # 3. a fiche webinar does not hide the establishment's site-only open day; a fiche open day does
     feb = _d(2027, 2, 6)
     site = ["U1", feb, None, None, None, False, "https://www.univ.fr/jpo", "site", "20261201", True]
     got = served([site, ["formation:9", jan, None, None, "Webinaire / Visio-conférence", True, None, "fiche", "20261219", True]])
-    if ("U1", "2027-02-06") not in got:
+    if not one(got, "U1", "2027-02-06"):
         bad.append("a fiche webinar removed the establishment's site open day")
     got = served([site, ["formation:9", jan, None, None, None, False, None, "fiche", "20261219", True]])
-    if ("U1", "2027-02-06") in got:
+    if one(got, "U1", "2027-02-06"):
         bad.append("a fiche open day no longer keeps a site-only date out")
-    if any(k.startswith("_") for e in got.values() for k in e):
+    if any(k.startswith("_") for e in got for k in e):
         bad.append("an internal flag is served")
     return not bad, f"{len(bad)} problems {bad[:3]}"
 
@@ -484,6 +498,8 @@ def mutants(c: Ctx):
     yield "Q9", "mode lost", {"jpo": m(jp, '            e["virtuel"] = e["virtuel"] or f["virtuel"]\n', "")}
     yield "Q9", "any event", {"jpo": m(jp, 'own_fiche = any(e["_fiche_jpo"] for e in cur.values())', 'own_fiche = any(e["fiche"] for e in cur.values())')}
     yield "Q9", "no fiche day", {"jpo": m(jp, 'e["_fiche_jpo"] = e["_fiche_jpo"] or not remarque', 'e["_fiche_jpo"] = False')}
+    yield "Q9", "events merged", {"jpo": m(jp, '            sep = source == "fiche" and bool(remarque)', '            sep = False')}
+    yield "Q9", "webinar merged into the open day", {"jpo": m(jp, 'and not e["_sep"] and any(', 'and any(')}
     yield "Q9", "flag served", {"jpo": m(jp, '        e.pop("_fiche_jpo", None)\n', "")}
     yield "Q4", "not served", {"api": c.api.replace('"quotas": QU.for_formation(', '"quotas_x": QU.for_formation(')}
 

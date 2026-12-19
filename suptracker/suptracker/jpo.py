@@ -685,10 +685,13 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
         if ses == s and w0 <= debut <= w1:
             if not latest and debut >= today:
                 continue                              # a future date the newest version no longer lists: never announced
-            k = (uai, debut)
+            # a fiche event that is not an open day (webinar, immersion, fair) stays its own entry: a fiche can announce a
+            # morning webinar and an afternoon open day on one date (Codex, PR 261); open days still merge across sources
+            sep = source == "fiche" and bool(remarque)
+            k = (uai, debut, remarque, heures, bool(virtuel)) if sep else (uai, debut)
             e = cur.setdefault(k, {"uai": uai, "date": debut.isoformat(), "fin": None, "heures": None, "remarque": None,
                                    "virtuel": False, "onisep": False, "fiche": None, "site": None, "lu_le": None, "_own": False,
-                                   "_fiche_jpo": False})
+                                   "_fiche_jpo": False, "_sep": sep})
             if source == "fiche":
                 e["fiche"] = as_of
                 # Codex (PR 261): only a fiche OPEN DAY (no type remark) keeps site-only dates out; a webinar, an immersion or a
@@ -722,12 +725,13 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
              if e["onisep"] or e["fiche"] or (e.pop("_own") and e["uai"] not in with_onisep and not own_fiche)]
     # the fiche's date and the establishment's same date are one open day; the fiche's details (« À savoir »: hours, last
     # day, mode, link, type) fill what the establishment's entry lacks before the duplicate goes (Codex, PR 261)
-    fiche_days = {e["date"]: e for e in dates if e["fiche"] and e["uai"].startswith("formation:")}
-    dates = [e for e in dates if not (e["uai"].startswith("formation:") and any(
+    fiche_days = {e["date"]: e for e in dates if e["fiche"] and e["uai"].startswith("formation:") and not e["_sep"]}
+    dates = [e for e in dates if not (e["uai"].startswith("formation:") and not e["_sep"] and any(
         x["date"] == e["date"] and not x["uai"].startswith("formation:") for x in dates))]
     for e in dates:
         e.pop("_own", None)
         e.pop("_fiche_jpo", None)
+        e.pop("_sep", None)
         f = fiche_days.get(e["date"])
         if f is not None and f is not e:
             e["fiche"] = e["fiche"] or f["fiche"]
