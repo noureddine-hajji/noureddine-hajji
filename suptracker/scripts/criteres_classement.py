@@ -234,9 +234,11 @@ def parse(pages: list[str]) -> dict:
     return {"format": "inconnu"}
 
 
-def probe(http, out: Path, pause: float = 1.5, per_fiche: int = 4) -> dict:
-    res, urls = [], list(OWNER)
-    for cod in FICHES:
+def probe(http, out: Path, pause: float = 1.5, per_fiche: int = 4, fiches: list[str] | None = None) -> dict:
+    """The sample (FICHES and the owner's two links), or the fiches a request names (every description they link, to see what
+    the reader missed)."""
+    res, urls = [], ([] if fiches else list(OWNER))
+    for cod in fiches or FICHES:
         r = call(http, FICHE.format(cod=cod), pause=pause)
         found = links(r.text) if r is not None and r.status_code == 200 else []
         res.append({"fiche": cod, "status": None if r is None else r.status_code, "n_links": len(found),
@@ -430,8 +432,10 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
 
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "--probe":
+        req = Path("data/rapports/request.json")
+        named = [str(x) for x in (json.loads(req.read_text()).get("fiches") or [])][:20] if req.exists() else []
         with httpx.Client(follow_redirects=True, timeout=120, headers={"User-Agent": UA}) as http:
-            s = probe(http, Path(sys.argv[2]))
+            s = probe(http, Path(sys.argv[2]), **({"fiches": named, "per_fiche": 20} if named else {}))
             print(json.dumps(s, ensure_ascii=False)[:4000], flush=True)
     elif len(sys.argv) > 3:
         from rapports_live import codes
