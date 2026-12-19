@@ -650,7 +650,7 @@ def gr8(c: Ctx):
     # check AND the value it writes) both take the grids' content files and only (code, status) of etat.csv
     wf_only = (REPO / ".github" / "workflows" / "suptracker-data.yml").read_text()
     dw = wf_only + (ROOT / "scripts" / "harvest_fingerprint.sh").read_text()
-    content = "data/fiches/champs.csv data/fiches/criteres.csv data/fiches/attendus.csv data/fiches/identite.csv data/fiches/frais.csv data/fiches/contact.csv data/fiches/textes.csv.gz"
+    content = "data/fiches/champs.csv data/fiches/criteres.csv data/fiches/attendus.csv data/fiches/identite.csv data/fiches/frais.csv data/fiches/contact.csv data/fiches/quotas.csv data/fiches/textes.csv.gz"
     proj = "cut -d, -f1,2 data/fiches/etat.csv 2>/dev/null || true"
     if (dw.count(content) != 2 or dw.count(proj) != 2 or dw.count("data/fiches/etat.csv") != 2 or re.search(r"data/fiches(?:/)?[ ;|]", dw)
             or wf_only.count("bash scripts/harvest_fingerprint.sh") != 2):

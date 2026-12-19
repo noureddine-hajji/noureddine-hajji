@@ -69,6 +69,8 @@ class Ctx:
         self.grilles = over.get("grilles", (PKG / "grilles.py").read_text())
         self.parse_src = over.get("parse", (ROOT / "scripts" / "fiche_parse.py").read_text())
         self.jpo = over.get("jpo", (PKG / "jpo.py").read_text())
+        self.harvest_fp = over.get("harvest_fp", (ROOT / "scripts" / "harvest_fingerprint.sh").read_text())
+        self.data_wf = over.get("data_wf", (ROOT.parent / ".github" / "workflows" / "suptracker-data.yml").read_text())
 
     def parser(self):
         m = types.ModuleType("fiche_parse_rt")
@@ -237,6 +239,13 @@ def q4(c: Ctx):
         bad.append("the API does not serve the lines")
     if "${quotasCard(d.quotas) || placesPrioFiche(r)}" not in c.js:
         bad.append("the formation page does not print the card (or loses the generic sentence)")
+    # a fiche refresh that changes only the rates must rebuild AND publish the warehouse (Codex, PR 261)
+    if "data/fiches/quotas.csv" not in c.harvest_fp:
+        bad.append("the harvest fingerprint ignores the quotas: no rebuild when only the rates change")
+    m = re.search(r"fp=\$\( \{(.*?)\} \| sha256sum", c.data_wf, re.S)
+    fp = m.group(1) if m else ""
+    if "data/fiches/quotas.csv" not in fp:
+        bad.append("the publication fingerprint ignores the quotas: a rebuild may not be published")
     return not bad, f"{len(bad)} problems {bad}"
 
 
@@ -506,6 +515,8 @@ def mutants(c: Ctx):
     yield "Q9", "details lost", {"jpo": m(jp, '            for k in ("fin", "heures", "remarque", "voir"):\n                e[k] = e.get(k) or f.get(k)\n', "")}
     yield "Q9", "mode lost", {"jpo": m(jp, '            e["virtuel"] = e["virtuel"] or f["virtuel"]\n', "")}
     yield "Q7", "merged card silent", {"js": m(js, "    ${grilleAncienne(g)}\n    ${G.info}${crit}", "    ${G.info}${crit}")}
+    yield "Q4", "harvest fingerprint", {"harvest_fp": c.harvest_fp.replace(" data/fiches/quotas.csv", "")}
+    yield "Q4", "publication fingerprint", {"data_wf": c.data_wf.replace(" data/fiches/quotas.csv", "")}
     yield "Q4", "not served", {"api": c.api.replace('"quotas": QU.for_formation(', '"quotas_x": QU.for_formation(')}
 
 
@@ -516,7 +527,8 @@ def q5(c: Ctx):
     for chk, label, over in mutants(c):
         n += 1
         mc = Ctx(js=over.get("js", c.js), mod=over.get("mod", c.mod_src), api=over.get("api", c.api), build=over.get("build", c.build),
-                 grilles=over.get("grilles", c.grilles), parse=over.get("parse", c.parse_src), jpo=over.get("jpo", c.jpo))
+                 grilles=over.get("grilles", c.grilles), parse=over.get("parse", c.parse_src), jpo=over.get("jpo", c.jpo),
+                 harvest_fp=over.get("harvest_fp", c.harvest_fp), data_wf=over.get("data_wf", c.data_wf))
         try:
             ok, _ = by[chk](mc)
         except Exception:  # noqa: BLE001  (a crash is a catch)
