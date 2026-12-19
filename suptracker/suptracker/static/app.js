@@ -9205,16 +9205,26 @@ function reoAdultesCard() {
 // audit 8 eighth pass (Karim): staying paid during the course is the working adult's question; the help page's PTP block answers
 // it in its own words (aide.py ADULTES « ptp »: salaried, conditions on the official site): one line leads there
 const IFSI_PTP = "Salarié : le projet de transition professionnelle permet de suivre une formation certifiante en restant rémunéré, sous conditions. Il est présenté dans";
+// rule 8 (owner, 2026-12-19): the three years of contributions, quoted from Parcoursup's FAQ (no IFSI fiche writes them), with
+// its link; the site never writes the condition in its own words, and shows nothing until the FAQ's sentence is read
+function ifsi3ansQuote(a) {
+  const y = a && a.ifsi_3ans;
+  if (!y || typeof y.texte !== "string" || !y.texte || !/^https:\/\/www\.parcoursup\.gouv\.fr\/faq\//.test(y.source || "")) return "";
+  return `<blockquote class="small ifsi-3ans">« ${esc(y.texte)} »</blockquote>
+    <p class="small"><a href="${esc(y.source)}" target="_blank" rel="noopener">Lire la question dans la FAQ officielle de Parcoursup ↗</a></p>`;
+}
 function ifsiFpcCard(a) {
   const x = a && a.ifsi_fpc;
   if (!x || !/^https:\/\/www\.parcoursup\.gouv\.fr\//.test(x.source || "")) return "";
+  const trois = ifsi3ansQuote(a);
   // audit 8 (Karim, 8 years in retail): the official sentence names professionals in general: the heading never narrows it to care
   return `<div class="card" id="ifsi-fpc"><h2>Vous travaillez déjà ? Une voie d'entrée hors Parcoursup</h2>
     ${typeof x.reprise === "string" && x.reprise ? `<blockquote class="small ifsi-reprise">« ${esc(x.reprise)} »</blockquote>` : ""}
     <blockquote class="small">« ${esc(x.texte)} »</blockquote>
     <p class="small"><a href="${esc(x.source)}" target="_blank" rel="noopener">Lire la page officielle de Parcoursup ↗</a> · <a href="#/info/aide">Se faire aider</a></p>
+    ${trois}
     <p class="small">${esc(IFSI_PTP)} <a href="#/info/aide">« Se faire aider »</a>.</p>
-    <p class="muted small">${typeof x.reprise === "string" && x.reprise ? "Phrases recopiées" : "Phrase recopiée"} de la page officielle, qui fait foi. Les dates et les épreuves sont données par chaque institut.</p></div>`;
+    <p class="muted small">${typeof x.reprise === "string" && x.reprise || trois ? "Phrases recopiées" : "Phrase recopiée"} ${trois ? "des pages officielles, qui font foi" : "de la page officielle, qui fait foi"}. Les dates et les épreuves sont données par chaque institut.</p></div>`;
 }
 // audit 8 lot B (owner, 2026-12-14: Karim and Sophie): outside terminale, the formation page says that experience and continuing
 // education are other routes, in the help page's own words (aide.py ADULTES « vae » and « cpf », red team AB4), and leads to its

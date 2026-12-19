@@ -130,11 +130,11 @@ def reread() -> dict:
 def ai1(c: Ctx):
     ai = c.mod()
     A = ai.read(DIR)
-    # an item whose host refuses robots may wait for its page (EN_ATTENTE, never more than one, its page absent); every other must be read
+    # an item whose host refuses robots may wait for its page (EN_ATTENTE: the two parcoursup.gouv.fr pages, their page absent); every other must be read
     waiting = [k for k in ai.EN_ATTENTE if not (DIR / ai._file(ai.PAGES[k])).exists()]
     bad = [x for x in A["audit"] if not any(x == f"{k}: waiting ({ai.EN_ATTENTE[k]})" for k in waiting)]
-    if len(ai.EN_ATTENTE) > 1 or not set(ai.EN_ATTENTE) <= {"ifsi_fpc"}:
-        bad.append(f"waiting items {sorted(ai.EN_ATTENTE)}: only the IFSI page is refused to robots")
+    if not set(ai.EN_ATTENTE) <= {"ifsi_fpc", "ifsi_3ans"}:          # rule 8: Parcoursup's FAQ is refused to robots too
+        bad.append(f"waiting items {sorted(ai.EN_ATTENTE)}: only the two parcoursup.gouv.fr pages are refused to robots")
     try:
         R = reread()
     except Exception as e:  # noqa: BLE001
