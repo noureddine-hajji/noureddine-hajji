@@ -1,0 +1,38 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0870125N&g_ti_cod=3168&c_ja_cod=2006&g_fa_typ_fic=1&i_cl_cod=&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0870125N",
+  "g_ti_cod": "3168",
+  "c_ja_cod": "2006",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 41068,
+ "pdf": true,
+ "n_pages": 2,
+ "meta": {
+  "CreationDate": "D:20261211141100+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Examen des candidatures - BUT - Gestion des entreprises et des administrations – I.U.T du Limousin - site de Limoges"
+ },
+ "text": [
+  "Commission d’examen des vœux\nI.U.T du Limousin - site de Brive (Brive-la-Gaillarde - 19)\nBUT - Gestion des entreprises et des administrations\nSESSION 2026\nParamétrage de la note globale pour les candidats des\n\"autres séries\" *\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n* \"autres séries\" : Les candidats des \"autres séries\" sont tous les candidats dont le baccalauréat (ou diplôme équivalent)\nn'est pas un baccalauréat français de la série générale, d'une série technologique ou professionnelle.\n1",
+  "Synthèse du paramétrage de la note globale pour les\n\"autres séries\"\nCes \"autres séries\" * ne font l’objet d’aucun calcul de note globale. L’évaluation de la candidature\nrepose sur une analyse manuelle du dossier, permettant à la commission d’apprécier le niveau du\ncandidat et de lui attribuer une note globale qui contribuera à déterminer son rang dans le\nclassement pédagogique.\nCette appréciation s’appuie sur les différents éléments disponibles dans le dossier : notes des\nbulletins scolaires et du contrôle continu, appréciations des enseignants, lettre de motivation,\nactivités et centres d’intérêt, etc.\nCommission d’examen des vœux\nI.U.T du Limousin - site de Brive (Brive-la-Gaillarde - 19)\nBUT - Gestion des entreprises et des administrations 2"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nI.U.T du Limousin - site de Brive (Brive-la-Gaillarde - 19)\nBUT - Gestion des entreprises et des administrations"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats des\n\"autres séries\" *\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n* \"autres séries\" : Les candidats des \"autres séries\" sont tous les candidats dont le baccalauréat (ou diplôme équivalent)\nn'est pas un baccalauréat français de la série générale, d'une série technologique ou professionnelle.\n1"
+    ]
+   ]
+  }
+ ]
+}

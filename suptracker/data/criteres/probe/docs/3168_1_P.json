@@ -1,0 +1,312 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0870125N&g_ti_cod=3168&c_ja_cod=2006&g_fa_typ_fic=1&i_cl_cod=P&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0870125N",
+  "g_ti_cod": "3168",
+  "c_ja_cod": "2006",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "P",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 177164,
+ "pdf": true,
+ "n_pages": 7,
+ "meta": {
+  "CreationDate": "D:20261211141100+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - BUT - Gestion des entreprises et des administrations – I.U.T du Limousin - site de Limoges"
+ },
+ "text": [
+  "Commission d’examen des vœux\nI.U.T du Limousin - site de Brive (Brive-la-Gaillarde - 19)\nBUT - Gestion des entreprises et des administrations\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Professionnelle\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Professionnelle\"\nLes candidats de la série \"Professionnelle\" ont été pré-classés par la commission d’examen des\nvœux de cette formation sur la base du calcul d’une note globale, calculée à partir des éléments\nsuivants et des coefficients associés.\nCoefficients\nÉléments qualitatifs\nEvaluation qualitative calculée sur 20 50\nNotes des bulletins et du bac\nÉvaluation appelée « Moyenne P » calculée sur 20 45\nFiche Avenir\nÉvaluation appelée « Fiche Avenir » calculée sur 20 5\nTOTAL DES COEFFICIENTS 100\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Moyenne P » calculée sur 20\nEconomie - Droit (Bulletins de Première) 1\nEconomie - Droit (Bulletins de Terminale) 1\nEconomie - Droit (Épreuve de baccaulauréat) 1\nEconomie - Gestion (Bulletins de Première) 1\nEconomie - Gestion (Bulletins de Terminale) 1\nEconomie - Gestion (Épreuve de baccaulauréat) 1\nEnseignements généraux liés à la spécialité (Bulletins de Terminale) 1\nEnseignement technologique et professionnel (Bulletins de Première) 1\nEnseignement technologique et professionnel (Bulletins de Terminale) 1\nEnvironnement économique, Juridique et Management (Bulletins de Première\n1\n)\nEnvironnement économique, Juridique et Management (Bulletins de\n1\nTerminale)\nFrançais (Bulletins de Première) 1\n3",
+  "Français (Bulletins de Terminale) 1\nFrançais (Épreuve de baccaulauréat) 1\nGestion Appliquée (Bulletins de Première) 1\nGestion Appliquée (Bulletins de Terminale) 1\nHistoire/Géographie (Bulletins de Terminale) 1\nHistoire-Géographie-Education Civique (Épreuve de baccaulauréat) 1\nHistoire-Géographie-enseignement moral et civique (Bulletins de Première) 1\nHistoire-Géographie-enseignement moral et civique (Bulletins de Terminale) 1\nLangue vivante 1 (Épreuve de baccaulauréat) 1\nLangue vivante 2 (Épreuve de baccaulauréat) 1\nLangue vivante A (Bulletins de Première) 1\nLangue vivante A (Bulletins de Terminale) 1\nLangue vivante B (Bulletins de Première) 1\nLangue vivante B (Bulletins de Terminale) 1\nMathématiques (Bulletins de Première) 1\nMathématiques (Bulletins de Terminale) 1\nMathématiques (Épreuve de baccaulauréat) 1\nMercatique et Gestion Appliquée (Bulletins de Première) 1\n4",
+  "Mercatique et Gestion Appliquée (Bulletins de Terminale) 1\nTravaux de Gestion d'Entreprises (Bulletins de Première) 1\nTravaux de Gestion d'Entreprises (Bulletins de Terminale) 1\n5",
+  "Détail des éléments de la Fiche Avenir pris en compte\nDans le détail, les éléments de la fiche Avenir pris en compte sont les suivants :\nÉvaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés\nÉlément de la Fiche Très Assez Peu\nSatisfaisant Coefficients\nAvenir satisfaisant satisfaisant démontrée\nMéthode de travail 20 15 10 0 1\nAutonomie 20 15 10 0 1\nEngagements et\nOui = 20 Non = 0 1\nresponsabilité\nCapacité à s’investir\n20 15 10 0 1\ndans le travail\nAvis du chef d’\nétablissement sur la 20 15 10 0 1\ncapacité à réussir\n6",
+  "Bilan du traitement des dossiers de la série\n\"Professionnelle\"\nPour cette série, 20 dossiers ont été traités via l’outil d’aide à la décision par la commission d’\nexamen des vœux. Dans le détail :\n20 notes globales ont été calculées et non modifiées\n0 note globale a été calculée et modifiée ensuite manuellement\nParamétrage du seuil de classement\nLa commission d'examen des vœux a décidé que tous les candidats dont la note globale était\nsupérieure à 10.5 étaient classés. En conséquences :\n5 candidats issus de la série \"Professionnelle\" ont été classés\n15 candidats issus de la série \"Professionnelle\" ont été refusés\nCommission d’examen des vœux\nI.U.T du Limousin - site de Brive (Brive-la-Gaillarde - 19)\nBUT - Gestion des entreprises et des administrations 7"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nI.U.T du Limousin - site de Brive (Brive-la-Gaillarde - 19)\nBUT - Gestion des entreprises et des administrations"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Professionnelle\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Éléments qualitatifs",
+     null
+    ],
+    [
+     "Evaluation qualitative calculée sur 20",
+     "50"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Moyenne P » calculée sur 20",
+     "45"
+    ],
+    [
+     "Fiche Avenir",
+     null
+    ],
+    [
+     "Évaluation appelée « Fiche Avenir » calculée sur 20",
+     "5"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "100"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Moyenne P » calculée sur 20",
+     null
+    ],
+    [
+     "Economie - Droit (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Economie - Droit (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Economie - Droit (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Economie - Gestion (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Economie - Gestion (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Economie - Gestion (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Enseignements généraux liés à la spécialité (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Enseignement technologique et professionnel (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Enseignement technologique et professionnel (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Environnement économique, Juridique et Management (Bulletins de Première\n1\n)",
+     null
+    ],
+    [
+     "Environnement économique, Juridique et Management (Bulletins de\nTerminale)",
+     "1"
+    ],
+    [
+     "Français (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Français (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Français (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Gestion Appliquée (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Gestion Appliquée (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Histoire-Géographie-Education Civique (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Histoire-Géographie-enseignement moral et civique (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Histoire-Géographie-enseignement moral et civique (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Langue vivante 1 (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Langue vivante 2 (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Langue vivante A (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Langue vivante A (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Langue vivante B (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Langue vivante B (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Mathématiques (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Mathématiques (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Mathématiques (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Mercatique et Gestion Appliquée (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 5,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Mercatique et Gestion Appliquée (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Travaux de Gestion d'Entreprises (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Travaux de Gestion d'Entreprises (Bulletins de Terminale)",
+     "1"
+    ]
+   ]
+  },
+  {
+   "page": 6,
+   "rows": [
+    [
+     "Évaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Élément de la Fiche\nAvenir",
+     "Très\nsatisfaisant",
+     "Satisfaisant",
+     "Assez\nsatisfaisant",
+     "Peu\ndémontrée",
+     "Coefficients"
+    ],
+    [
+     "Méthode de travail 20 15 10 0 1",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Autonomie",
+     "20",
+     "15",
+     "10",
+     "0",
+     "1"
+    ],
+    [
+     "Engagements et\nOui = 20 Non = 0 1\nresponsabilité",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Capacité à s’investir\ndans le travail",
+     "20",
+     "15",
+     "10",
+     "0",
+     "1"
+    ],
+    [
+     "Avis du chef d’\nétablissement sur la 20 15 10 0 1\ncapacité à réussir",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ]
+}

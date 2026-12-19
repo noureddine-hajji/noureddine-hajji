@@ -1,0 +1,360 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0210003P&g_ti_cod=3173&c_ja_cod=2011&g_fa_typ_fic=1&i_cl_cod=Generale&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0210003P",
+  "g_ti_cod": "3173",
+  "c_ja_cod": "2011",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "Generale",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 212349,
+ "pdf": true,
+ "n_pages": 7,
+ "meta": {
+  "CreationDate": "D:20261211141118+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - BTS - Services - Communication – Lycée Prieur de La Côte d'Or"
+ },
+ "text": [
+  "Commission d’examen des vœux\nLycée Prieur de La Côte d'Or (Auxonne - 21)\nBTS - Services - Communication\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Générale\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Générale\"\nLes candidats de la série \"Générale\" ont été pré-classés par la commission d’examen des vœux de\ncette formation sur la base du calcul d’une note globale, calculée à partir des éléments suivants et\ndes coefficients associés.\nCoefficients\nÉléments qualitatifs\nEvaluation qualitative calculée sur 20 2\nNotes des bulletins et du bac\nÉvaluation appelée « Note Quantitative » calculée sur 20 1\nFiche Avenir\nÉvaluation appelée « Fiche Avenir » calculée sur 20 1\nTOTAL DES COEFFICIENTS 4\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Note Quantitative » calculée sur 20\nArts plastiques (Bulletins de Terminale) 1\nArts plastiques (Épreuve de baccaulauréat) 1\nArts plastiques (EDS suivi uniquement en Première) (Épreuve de\n1\nbaccaulauréat)\nArts Plastiques Spécialité (Bulletins de Première) 1\nArts Plastiques Spécialité (Bulletins de Terminale) 1\nCinéma-Audiovisuel (Bulletins de Terminale) 1\nCinéma-audiovisuel (Épreuve de baccaulauréat) 1\nCinéma-audiovisuel (EDS suivi uniquement en Première) (Épreuve de\n1\nbaccaulauréat)\nCinéma-Audiovisuel Spécialité (Bulletins de Première) 1\nCinéma-Audiovisuel Spécialité (Bulletins de Terminale) 1\nEpreuve orale terminale dite Grand Oral (Épreuve de baccaulauréat) 1\nFrançais (Bulletins de Première) 1\n3",
+  "Français écrit (Épreuve de baccaulauréat) 1\nFrançais oral (Épreuve de baccaulauréat) 1\nHistoire des arts (Bulletins de Première) 1\nHistoire des arts (Bulletins de Terminale) 1\nHistoire des arts (Épreuve de baccaulauréat) 1\nHistoire des arts (EDS suivi uniquement en Première) (Épreuve de\n1\nbaccaulauréat)\nHistoire des Arts Spécialité (Bulletins de Première) 1\nHistoire des Arts Spécialité (Bulletins de Terminale) 1\nHistoire/Géographie (Bulletins de Première) 1\nHistoire/Géographie (Bulletins de Terminale) 1\nHistoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n1\nPremière)\nHistoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n1\nTerminale)\nHistoire-géographie, géopolitique et sciences politiques (Épreuve de\n1\nbaccaulauréat)\nHistoire-géographie, géopolitique et sciences politiques (EDS suivi\n1\nuniquement en Première) (Épreuve de baccaulauréat)\nHumanités, Littérature et Philosophie (Bulletins de Première) 1\nHumanités, Littérature et Philosophie (Bulletins de Terminale) 1\nHumanités, littérature et philosophie (Épreuve de baccaulauréat) 1\n4",
+  "Humanités, littérature et philosophie (EDS suivi uniquement en Première) (\n1\nÉpreuve de baccaulauréat)\nLangues, littératures et cultures étrangères et régionales (Bulletins de\n1\nPremière)\nLangues, littératures et cultures étrangères et régionales (Bulletins de\n1\nTerminale)\nLangues, littératures et cultures étrangères et régionales (Épreuve de\n1\nbaccaulauréat)\nLangues, littératures et cultures étrangères et régionales (EDS suivi\n1\nuniquement en Première) (Épreuve de baccaulauréat)\nLangue vivante A (Bulletins de Première) 1\nLangue vivante A (Bulletins de Terminale) 1\nSciences économiques et sociales (SES) (Épreuve de baccaulauréat) 1\nSciences économiques et sociales (SES) (EDS suivi uniquement en Première) (\n1\nÉpreuve de baccaulauréat)\nSciences Economiques et Sociales Spécialité (Bulletins de Première) 1\nSciences Economiques et Sociales Spécialité (Bulletins de Terminale) 1\nThéâtre (Bulletins de Première) 1\nThéâtre (Bulletins de Terminale) 1\nThéâtre (Épreuve de baccaulauréat) 1\nThéâtre (EDS suivi uniquement en Première) (Épreuve de baccaulauréat) 1\nThéâtre-Expression dramatique Spécialité (Bulletins de Première) 1\nThéâtre-Expression dramatique Spécialité (Bulletins de Terminale) 1\n5",
+  "Détail des éléments de la Fiche Avenir pris en compte\nDans le détail, les éléments de la fiche Avenir pris en compte sont les suivants :\nÉvaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés\nÉlément de la Fiche Très Assez Peu\nSatisfaisant Coefficients\nAvenir satisfaisant satisfaisant démontrée\nMéthode de travail 20 16 8 0 2\nAutonomie 20 16 8 0 2\nEngagements et\nOui = 20 Non = 10 1\nresponsabilité\nCapacité à s’investir\n20 16 8 0 2\ndans le travail\nAvis du chef d’\nétablissement sur la 20 16 8 5 3\ncapacité à réussir\n6",
+  "Bilan du traitement des dossiers de la série \"Générale\"\nPour cette série, 148 dossiers ont été traités via l’outil d’aide à la décision par la commission d’\nexamen des vœux. Dans le détail :\n148 notes globales ont été calculées et non modifiées\n0 note globale a été calculée et modifiée ensuite manuellement\nParamétrage du seuil de classement\nLa commission d'examen des vœux a décidé que tous les candidats dont la note globale était\nsupérieure à 9 étaient classés. En conséquences :\n103 candidats issus de la série \"Générale\" ont été classés\n45 candidats issus de la série \"Générale\" ont été refusés\nCommission d’examen des vœux\nLycée Prieur de La Côte d'Or (Auxonne - 21)\nBTS - Services - Communication 7"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nLycée Prieur de La Côte d'Or (Auxonne - 21)\nBTS - Services - Communication"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Générale\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Éléments qualitatifs",
+     null
+    ],
+    [
+     "Evaluation qualitative calculée sur 20",
+     "2"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Note Quantitative » calculée sur 20",
+     "1"
+    ],
+    [
+     "Fiche Avenir",
+     null
+    ],
+    [
+     "Évaluation appelée « Fiche Avenir » calculée sur 20",
+     "1"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "4"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Note Quantitative » calculée sur 20",
+     null
+    ],
+    [
+     "Arts plastiques (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Arts plastiques (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Arts plastiques (EDS suivi uniquement en Première) (Épreuve de\nbaccaulauréat)",
+     "1"
+    ],
+    [
+     "Arts Plastiques Spécialité (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Arts Plastiques Spécialité (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Cinéma-Audiovisuel (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Cinéma-audiovisuel (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Cinéma-audiovisuel (EDS suivi uniquement en Première) (Épreuve de\n1\nbaccaulauréat)",
+     null
+    ],
+    [
+     "Cinéma-Audiovisuel Spécialité (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Cinéma-Audiovisuel Spécialité (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Epreuve orale terminale dite Grand Oral (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Français (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Français écrit (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Français oral (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Histoire des arts (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Histoire des arts (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Histoire des arts (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Histoire des arts (EDS suivi uniquement en Première) (Épreuve de\n1\nbaccaulauréat)",
+     null
+    ],
+    [
+     "Histoire des Arts Spécialité (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Histoire des Arts Spécialité (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\nPremière)",
+     "1"
+    ],
+    [
+     "Histoire-Géographie, Géopolitique et Sciences politiques (Bulletins de\n1\nTerminale)",
+     null
+    ],
+    [
+     "Histoire-géographie, géopolitique et sciences politiques (Épreuve de\nbaccaulauréat)",
+     "1"
+    ],
+    [
+     "Histoire-géographie, géopolitique et sciences politiques (EDS suivi\n1\nuniquement en Première) (Épreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "Humanités, Littérature et Philosophie (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Humanités, Littérature et Philosophie (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Humanités, littérature et philosophie (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 5,
+   "rows": [
+    [
+     "Humanités, littérature et philosophie (EDS suivi uniquement en Première) (\n1\nÉpreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "Langues, littératures et cultures étrangères et régionales (Bulletins de\nPremière)",
+     "1"
+    ],
+    [
+     "Langues, littératures et cultures étrangères et régionales (Bulletins de\n1\nTerminale)",
+     null
+    ],
+    [
+     "Langues, littératures et cultures étrangères et régionales (Épreuve de\nbaccaulauréat)",
+     "1"
+    ],
+    [
+     "Langues, littératures et cultures étrangères et régionales (EDS suivi\n1\nuniquement en Première) (Épreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "Langue vivante A (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Langue vivante A (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Sciences économiques et sociales (SES) (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Sciences économiques et sociales (SES) (EDS suivi uniquement en Première) (\n1\nÉpreuve de baccaulauréat)",
+     null
+    ],
+    [
+     "Sciences Economiques et Sociales Spécialité (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Sciences Economiques et Sociales Spécialité (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Théâtre (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Théâtre (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Théâtre (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Théâtre (EDS suivi uniquement en Première) (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Théâtre-Expression dramatique Spécialité (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Théâtre-Expression dramatique Spécialité (Bulletins de Terminale) 1",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 6,
+   "rows": [
+    [
+     "Évaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Élément de la Fiche\nAvenir",
+     "Très\nsatisfaisant",
+     "Satisfaisant",
+     "Assez\nsatisfaisant",
+     "Peu\ndémontrée",
+     "Coefficients"
+    ],
+    [
+     "Méthode de travail 20 16 8 0 2",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Autonomie",
+     "20",
+     "16",
+     "8",
+     "0",
+     "2"
+    ],
+    [
+     "Engagements et\nOui = 20 Non = 10 1\nresponsabilité",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Capacité à s’investir\ndans le travail",
+     "20",
+     "16",
+     "8",
+     "0",
+     "2"
+    ],
+    [
+     "Avis du chef d’\nétablissement sur la 20 16 8 5 3\ncapacité à réussir",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ]
+}
