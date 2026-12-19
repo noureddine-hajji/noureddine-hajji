@@ -447,7 +447,7 @@ En cas d'accord entre l'apprenti, l'employeur et le CFA , le contrat peut être 
 Qui peut m'aider ?
 Vous avez une question ? Vous souhaitez être accompagné(e) dans vos démarches ?
 Trouver un interlocuteur
-Allô Service Public - Renseignement administratif par téléphone
+Renseignement administratif par téléphone - Allô Service Public
 Pour plus d'informations sur ce sujet, vous pouvez contacter Allô Service Public.
 Attention : le service n'a pas accès aux dossiers personnels des usagers et ne peut donc pas renseigner sur leur état d'avancement.
 Il ne répond pas aux questions portant sur l'indemnisation du chômage et les démarches auprès de France Travail (anciennement Pôle emploi), les fonctionnaires ou contractuels de la f onction publique , le montant ou le versement des cotisations sociales, salariales ou patronales.
@@ -458,9 +458,9 @@ de 08h30 à 12h15
 Mercredi :
 de 08h30 à 12h15-de 14h00 à 16h15
 Jeudi :
-de 08h30 à 17h30
+de 08h30 à 17h30 Fermeture exceptionnelle le jeudi 24 décembre
 Vendredi :
-de 08h30 à 11h15-de 13h00 à 16h15
+de 08h30 à 11h15-de 13h00 à 16h15 Fermeture exceptionnelle le vendredi 25 décembre
 Être rappelé(e)
 Service Gratuit
 Les informateurs qui vous répondent appartiennent au ministère chargé du travail.
@@ -765,4 +765,12 @@ Mentions légales
 Données personnelles et sécurité
 Conditions générales d'utilisation
 Gestion des cookies
+Paramètres d'affichage
+Fermer
+Paramètres d’affichage
+Choisissez un thème pour personnaliser l’apparence du site.
+Thème clair
+Thème sombre
+Système
+Utilise les paramètres système.
 Sauf mention contraire, tous les contenus de ce site sont sous licence etalab-2.0

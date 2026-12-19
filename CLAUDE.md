@@ -314,6 +314,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Rule 5 (owner « Oui », 2026-12-19; red team `redteam_regle5.py` R51-R56): the shared list's link (Mes vœux card, one-page QR and
   copy) carries the average (`y`, `validMoyenne`) ONLY when « Joindre aussi ma moyenne » is ticked, which needs the profile box; read
   in the browser (`voeuxLocal`), never sent to the server; never outside terminale, never the académie, the town or the lycée.
+  Rule 8 (owner « Ok », 2026-12-19; red team `redteam_regle8.py` R81-R85): no IFSI fiche writes the three years of contributions
+  (0/339 stored, 0/38 live): the IFSI card QUOTES Parcoursup's FAQ sentence (`aides.r_ifsi_3ans`, a waiting page: the owner's saved
+  copy in data/aides/depot/), verbatim, with its link, IFSI only; never the condition in our words, never widened.
 - **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
   9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
   `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).

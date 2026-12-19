@@ -125,6 +125,7 @@
  "tests/test_referentiel.py": 676,
  "tests/test_regle3.py": 48,
  "tests/test_regle5.py": 1,
+ "tests/test_regle8.py": 5,
  "tests/test_rehearsal.py": 248,
  "tests/test_release.py": 1,
  "tests/test_reorientation.py": 132,

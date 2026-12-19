@@ -255,9 +255,9 @@ de 08h30 à 12h15
 Mercredi :
 de 08h30 à 12h15-de 14h00 à 16h15
 Jeudi :
-de 08h30 à 17h30
+de 08h30 à 17h30 Fermeture exceptionnelle le jeudi 24 décembre
 Vendredi :
-de 08h30 à 11h15-de 13h00 à 16h15
+de 08h30 à 11h15-de 13h00 à 16h15 Fermeture exceptionnelle le vendredi 25 décembre
 Être rappelé(e)
 Service Gratuit
 Les informateurs qui vous répondent appartiennent au ministère chargé du travail.
@@ -416,4 +416,12 @@ Mentions légales
 Données personnelles et sécurité
 Conditions générales d'utilisation
 Gestion des cookies
+Paramètres d'affichage
+Fermer
+Paramètres d’affichage
+Choisissez un thème pour personnaliser l’apparence du site.
+Thème clair
+Thème sombre
+Système
+Utilise les paramètres système.
 Sauf mention contraire, tous les contenus de ce site sont sous licence etalab-2.0

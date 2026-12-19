@@ -234,7 +234,7 @@ def ad5(c: Ctx):
         bad.append("rule or page not registered")
     if 'out["ifsi_fpc"] = A.get("ifsi_fpc") if fili == "IFSI" else None' not in c.aides_src:
         bad.append("not limited to IFSI formations")
-    o = node(c.js, ("IFSI_PTP", "ifsiFpcCard"), "process.stdout.write(JSON.stringify(D.map((a) => ifsiFpcCard(a))));",
+    o = node(c.js, ("IFSI_PTP", "ifsi3ansQuote", "ifsiFpcCard"), "process.stdout.write(JSON.stringify(D.map((a) => ifsiFpcCard(a))));",
              [{"ifsi_fpc": {"texte": SENT + HOSTILE, "source": ai.PAGES["ifsi_fpc"]}},
               {"ifsi_fpc": {"texte": SENT, "source": "https://evil.example/x"}}, {"ifsi_fpc": None}, None])
     if o is None:
