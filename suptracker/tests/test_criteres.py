@@ -9,4 +9,4 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 def test_red_team():
     import redteam_criteres as R
-    assert R.main([]) == 0   # Codex, PR 258: never pytest's own arguments
+    assert R.main([]) == 0
