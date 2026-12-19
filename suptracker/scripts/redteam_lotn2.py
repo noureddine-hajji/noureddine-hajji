@@ -384,6 +384,53 @@ def q8(c: Ctx):
     return not bad, f"{n} events on the saved fiches, {len(bad)} problems {bad[:3]}"
 
 
+@check("Q9 the served open days: a fiche's details survive the same-day merge, and only a fiche OPEN DAY keeps site dates out (Codex)")
+def q9(c: Ctx):
+    import duckdb
+    from datetime import date as _d
+    J, bad = c.jpo_mod(), []
+    today = _d(2026, 12, 19)
+
+    def served(rows):
+        con = duckdb.connect()
+        con.execute("CREATE SCHEMA core")
+        con.execute("""CREATE TABLE core.jpo_date (uai VARCHAR, debut DATE, fin DATE, heures VARCHAR, remarque VARCHAR,
+                       virtuel BOOLEAN, ref_url VARCHAR, source VARCHAR, as_of VARCHAR, latest BOOLEAN)""")
+        con.executemany("INSERT INTO core.jpo_date VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        con.execute("CREATE TABLE core.jpo_etab (uai VARCHAR, nom VARCHAR, onisep_url VARCHAR, modif VARCHAR, kind VARCHAR, univ_uai VARCHAR, univ_nom VARCHAR)")
+        con.execute("CREATE TABLE core.jpo_site (uai VARCHAR, url VARCHAR, status VARCHAR, checked VARCHAR)")
+        out = J.for_uais(con, ["U1", "formation:9"], today) or {"dates": []}
+        return {(e["uai"], e["date"]): e for e in out["dates"]}
+
+    jan = _d(2027, 1, 30)
+    # 1. Onisep lists the establishment's day; the fiche gives the same day with hours, a link and a last day
+    got = served([["U1", jan, None, None, None, False, None, "onisep", "20261201", True],
+                  ["formation:9", jan, _d(2027, 1, 31), "9h00 à 16h00", None, False, "https://www.univ.fr/jpo", "fiche", "20261219", True]])
+    e = got.get(("U1", "2027-01-30"))
+    if ("formation:9", "2027-01-30") in got:
+        bad.append("the same day is listed twice")
+    if not e or e["heures"] != "9h00 à 16h00" or e["fin"] != "2027-01-31" or e.get("voir") != "https://www.univ.fr/jpo" or not e["fiche"]:
+        bad.append(("the fiche's hours, last day or link are lost on the merged day", e))
+    # 2. an online fiche event merged into a site day keeps its mode and type
+    got = served([["U1", jan, None, None, None, False, "https://www.univ.fr/agenda", "site", "20261201", True],
+                  ["formation:9", jan, None, "18h00 à 19h00", "Webinaire / Visio-conférence", True, None, "fiche", "20261219", True]])
+    e = got.get(("U1", "2027-01-30"))
+    if e and (not e["virtuel"] or e["remarque"] != "Webinaire / Visio-conférence"):
+        bad.append(("an online event loses its mode or type on the merged day", e))
+    # 3. a fiche webinar does not hide the establishment's site-only open day; a fiche open day does
+    feb = _d(2027, 2, 6)
+    site = ["U1", feb, None, None, None, False, "https://www.univ.fr/jpo", "site", "20261201", True]
+    got = served([site, ["formation:9", jan, None, None, "Webinaire / Visio-conférence", True, None, "fiche", "20261219", True]])
+    if ("U1", "2027-02-06") not in got:
+        bad.append("a fiche webinar removed the establishment's site open day")
+    got = served([site, ["formation:9", jan, None, None, None, False, None, "fiche", "20261219", True]])
+    if ("U1", "2027-02-06") in got:
+        bad.append("a fiche open day no longer keeps a site-only date out")
+    if any(k.startswith("_") for e in got.values() for k in e):
+        bad.append("an internal flag is served")
+    return not bad, f"{len(bad)} problems {bad[:3]}"
+
+
 def top_of(js, name):
     i = js.index(f"function {name}(")
     return js[i: js.index("\n}\n", i)]
@@ -433,6 +480,11 @@ def mutants(c: Ctx):
     yield "Q8", "any fiche", {"jpo": m(jp, 'if r.get("status") in ("ok", "sans_grille", "rejetee") and len(r.get("lu_le") or "") >= 8:', 'if len(r.get("lu_le") or "") >= 8:')}
     yield "Q8", "type lost", {"jpo": m(jp, '"remarque": None if EVT_JPO.match(typ) else (typ or None)', '"remarque": None')}
     yield "Q8", "hours dropped", {"jpo": m(jp, '                e["heures"] = e["heures"] or heures\n                e["remarque"] = e["remarque"] or remarque\n                e["virtuel"] = e["virtuel"] or bool(virtuel)\n                e["voir"] = e.get("voir") or https(ref_url)\n            elif', "            elif")}
+    yield "Q9", "details lost", {"jpo": m(jp, '            for k in ("fin", "heures", "remarque", "voir"):\n                e[k] = e.get(k) or f.get(k)\n', "")}
+    yield "Q9", "mode lost", {"jpo": m(jp, '            e["virtuel"] = e["virtuel"] or f["virtuel"]\n', "")}
+    yield "Q9", "any event", {"jpo": m(jp, 'own_fiche = any(e["_fiche_jpo"] for e in cur.values())', 'own_fiche = any(e["fiche"] for e in cur.values())')}
+    yield "Q9", "no fiche day", {"jpo": m(jp, 'e["_fiche_jpo"] = e["_fiche_jpo"] or not remarque', 'e["_fiche_jpo"] = False')}
+    yield "Q9", "flag served", {"jpo": m(jp, '        e.pop("_fiche_jpo", None)\n', "")}
     yield "Q4", "not served", {"api": c.api.replace('"quotas": QU.for_formation(', '"quotas_x": QU.for_formation(')}
 
 

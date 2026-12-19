@@ -687,9 +687,13 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
                 continue                              # a future date the newest version no longer lists: never announced
             k = (uai, debut)
             e = cur.setdefault(k, {"uai": uai, "date": debut.isoformat(), "fin": None, "heures": None, "remarque": None,
-                                   "virtuel": False, "onisep": False, "fiche": None, "site": None, "lu_le": None, "_own": False})
+                                   "virtuel": False, "onisep": False, "fiche": None, "site": None, "lu_le": None, "_own": False,
+                                   "_fiche_jpo": False})
             if source == "fiche":
                 e["fiche"] = as_of
+                # Codex (PR 261): only a fiche OPEN DAY (no type remark) keeps site-only dates out; a webinar, an immersion or a
+                # fair the fiche announces does not
+                e["_fiche_jpo"] = e["_fiche_jpo"] or not remarque
                 # lot N part 2: the « À savoir » block prints hours, mode, link and type (the free texts give none of them)
                 e["fin"] = e["fin"] or (fin.isoformat() if fin else None)
                 e["heures"] = e["heures"] or heures
@@ -713,16 +717,23 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
     # shows another campus or component); it is added only where Onisep has none, and never from an agenda page
     # (the formation's own fiche counts like Onisep: a formation whose fiche gives a date takes no site-only date)
     with_onisep = {e["uai"] for e in cur.values() if e["onisep"]}
-    own_fiche = any(e["fiche"] for e in cur.values())
+    own_fiche = any(e["_fiche_jpo"] for e in cur.values())
     dates = [e for e in cur.values()
              if e["onisep"] or e["fiche"] or (e.pop("_own") and e["uai"] not in with_onisep and not own_fiche)]
-    # the fiche's date and the establishment's same date are one open day
-    fiche_days = {e["date"]: e["fiche"] for e in dates if e["fiche"] and e["uai"].startswith("formation:")}
+    # the fiche's date and the establishment's same date are one open day; the fiche's details (« À savoir »: hours, last
+    # day, mode, link, type) fill what the establishment's entry lacks before the duplicate goes (Codex, PR 261)
+    fiche_days = {e["date"]: e for e in dates if e["fiche"] and e["uai"].startswith("formation:")}
     dates = [e for e in dates if not (e["uai"].startswith("formation:") and any(
         x["date"] == e["date"] and not x["uai"].startswith("formation:") for x in dates))]
     for e in dates:
         e.pop("_own", None)
-        e["fiche"] = e["fiche"] or fiche_days.get(e["date"])
+        e.pop("_fiche_jpo", None)
+        f = fiche_days.get(e["date"])
+        if f is not None and f is not e:
+            e["fiche"] = e["fiche"] or f["fiche"]
+            for k in ("fin", "heures", "remarque", "voir"):
+                e[k] = e.get(k) or f.get(k)
+            e["virtuel"] = e["virtuel"] or f["virtuel"]
     dates.sort(key=lambda e: (e["date"], e["uai"]))
     for e in dates:
         e["source"] = ("onisep_site" if e["onisep"] and e["site"] else "onisep" if e["onisep"]
