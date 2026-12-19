@@ -3525,7 +3525,7 @@ async function viewCarte(dArg, mArg) {
     $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); }; });
   }
   const triEl = document.getElementById("cs-tri");
-  if (triEl) triEl.onchange = () => { carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence"; carteUI.page = 0; draw(false); };
+  if (triEl) triEl.onchange = () => { carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence"; carteUI.page = 0; draw(); };
   function save(repanel = true) { carteUI.restored = []; store.set("carteFiltres2", F); carteUI.page = 0; if (repanel) panel(); draw(); }
   const resetFilters = () => { for (const [gr] of carteGroups()) F[gr] = [...(CARTE_DEFAULT[gr] || [])]; F.zones = []; carteUI.open = null; carteUI.restored = [];
     store.set("carteFiltres2", F); sel.d = []; sel.m = {}; reselect(); };
@@ -4644,7 +4644,7 @@ function poIcs(xs, A, today, origin = "") {
     const desc = `${kind} : ${nom}${ville ? `, ${ville}` : ""}${heures ? `, de ${heures}` : ", horaires non indiqués"}${rem ? ` (${rem})` : ""}.${pour ? ` Pour : ${pour}.` : ""} Source : ${PO_SRC_WORDS[x.source] || "Onisep"}. ${x.virtuel ? "Vérifiez l'horaire et le lien de connexion sur le site de l'établissement." : "À vérifier sur le site de l'établissement avant de vous déplacer."}${src ? ` ${src}` : page ? ` Page de la formation : ${page}` : ""}`;
     const uid = `jpo-${String(x.uai || "").replace(/[^A-Za-z0-9]/g, "")}-${x.date}-${x.virtuel ? "l" : "p"}`;
     const hh = poIcsHeures(x), lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : ""), summary = icsText(`${kind} : ${nom}`);
-    const tz = PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";
+    const tz = (Object.values(PO_TZ).includes(x.tz) && x.tz) || PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";
     const when = hh ? [`DTSTART:${poUtc(x.date, hh[0], tz)}`, `DTEND:${poUtc(x.date, hh[1], tz)}`]
       : [`DTSTART;VALUE=DATE:${icsDay(x.date)}`, `DTEND;VALUE=DATE:${icsDay(x.fin || x.date, 1)}`];
     for (const ln of ["BEGIN:VEVENT", `UID:${uid}@supcompass`, `DTSTAMP:${today.replace(/-/g, "")}T000000Z`, ...when, `SUMMARY:${summary}`,

@@ -258,6 +258,8 @@ def q6(c: Ctx):
         bad.append("figures first is not the first key of a chosen order")
     if 'const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;' not in js:
         bad.append("a distance without a point")
+    if "carteUI.page = 0; draw(); };" not in js:      # a fetching redraw: the new first page's profile figures are requested (Codex)
+        bad.append("a sort change does not fetch the figures of the newly shown cards")
     if 'carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence";' not in js:
         bad.append("an unknown value is not refused")
     if re.search(r"store\.set\([^)]*carteUI\.tri|store\.set\(\"carteTri", js) or "carteFiltres2\", { ...F, tri" in js:
@@ -392,7 +394,7 @@ def q9(c: Ctx):
     J, bad = c.jpo_mod(), []
     today = _d(2026, 12, 19)
 
-    def served(rows):
+    def served(rows, uais=("U1", "formation:9")):
         con = duckdb.connect()
         con.execute("CREATE SCHEMA core")
         con.execute("""CREATE TABLE core.jpo_date (uai VARCHAR, debut DATE, fin DATE, heures VARCHAR, remarque VARCHAR,
@@ -400,7 +402,7 @@ def q9(c: Ctx):
         con.executemany("INSERT INTO core.jpo_date VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
         con.execute("CREATE TABLE core.jpo_etab (uai VARCHAR, nom VARCHAR, onisep_url VARCHAR, modif VARCHAR, kind VARCHAR, univ_uai VARCHAR, univ_nom VARCHAR)")
         con.execute("CREATE TABLE core.jpo_site (uai VARCHAR, url VARCHAR, status VARCHAR, checked VARCHAR)")
-        out = J.for_uais(con, ["U1", "formation:9"], today) or {"dates": []}
+        out = J.for_uais(con, list(uais), today) or {"dates": []}
         return out["dates"]
 
     def one(L, u, d):
@@ -432,6 +434,15 @@ def q9(c: Ctx):
         fe = J.fiche_events(Path(d), [])
     if [(str(x["debut"]), x["heures"]) for x in fe] != [("2027-01-30", "13h30 à 17h30")]:
         bad.append(("code_8988: the open day alone, with its own hours", [(str(x["debut"]), x["heures"]) for x in fe]))
+    # 4. a fiche-only day of an overseas formation keeps the establishment's time zone (9:00 in La Réunion is 5:00Z; Codex)
+    got = served([["formation:9", jan, None, "9h00 à 12h00", None, False, None, "fiche", "20261219", True]], ("9740001A", "formation:9"))
+    e = one(got, "formation:9", "2027-01-30")
+    if not e or e.get("tz") != "Indian/Reunion" or J.ics_tz(e) != "Indian/Reunion" or J.ics_utc("2027-01-30", "090000", J.ics_tz(e)) != "20270130T050000Z":
+        bad.append(("an overseas fiche-only day is put in Paris time", e and e.get("tz")))
+    if J.ics_tz({"uai": "9740001A", "tz": "Mars/Olympus"}) != "Indian/Reunion":
+        bad.append("a time zone outside the closed list is trusted")
+    if '"tz": e.get("tz"),' not in c.jpo or "(Object.values(PO_TZ).includes(x.tz) && x.tz) || PO_TZ[" not in c.js:
+        bad.append("the agenda or the page's calendar export drops the time zone")
     if any(k.startswith("_") for e in got for k in e):
         bad.append("an internal flag is served")
     return not bad, f"{len(bad)} problems {bad[:3]}"
@@ -487,6 +498,11 @@ def mutants(c: Ctx):
     yield "Q8", "any event", {"jpo": m(jp, "                if not EVT_JPO.match(typ):\n                    continue\n", "")}
     yield "Q9", "site dates kept", {"jpo": m(jp, 'own_fiche = any(e["fiche"] for e in cur.values())', "own_fiche = False")}
     yield "Q8", "hours dropped", {"jpo": m(jp, '                e["heures"] = e["heures"] or heures\n                e["remarque"] = e["remarque"] or remarque\n                e["virtuel"] = e["virtuel"] or bool(virtuel)\n                e["voir"] = e.get("voir") or https(ref_url)\n            elif', "            elif")}
+    yield "Q9", "fiche day in Paris time", {"jpo": m(jp, '        if tz:\n            e["tz"] = tz', '        if tz and not e["uai"].startswith("formation:"):\n            e["tz"] = tz')}
+    yield "Q9", "any zone trusted", {"jpo": m(jp, 'return x["tz"] if x.get("tz") in ICS_TZ.values() else', 'return x["tz"] if x.get("tz") else')}
+    yield "Q9", "agenda drops the zone", {"jpo": m(jp, '\n                                        "tz": e.get("tz"),', "")}
+    yield "Q9", "page drops the zone", {"js": m(js, "(Object.values(PO_TZ).includes(x.tz) && x.tz) || PO_TZ[", "PO_TZ[")}
+    yield "Q6", "no figures after a sort", {"js": m(js, 'carteUI.page = 0; draw(); };', 'carteUI.page = 0; draw(false); };')}
     yield "Q9", "details lost", {"jpo": m(jp, '            for k in ("fin", "heures", "remarque", "voir"):\n                e[k] = e.get(k) or f.get(k)\n', "")}
     yield "Q9", "mode lost", {"jpo": m(jp, '            e["virtuel"] = e["virtuel"] or f["virtuel"]\n', "")}
     yield "Q7", "merged card silent", {"js": m(js, "    ${grilleAncienne(g)}\n    ${G.info}${crit}", "    ${G.info}${crit}")}

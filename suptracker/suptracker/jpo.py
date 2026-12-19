@@ -733,7 +733,13 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
                 e[k] = e.get(k) or f.get(k)
             e["virtuel"] = e["virtuel"] or f["virtuel"]
     dates.sort(key=lambda e: (e["date"], e["uai"]))
+    # a fiche-only day has no real UAI: its time zone is the establishment's, from the formation's first real UAI (an open day
+    # at 9:00 in La Réunion is 5:00Z, not 8:00Z; Codex, PR 261)
+    real = next((u for u in uais if u and not str(u).startswith("formation:")), None)
     for e in dates:
+        tz = ICS_TZ.get(str(real if e["uai"].startswith("formation:") else e["uai"])[:3])
+        if tz:
+            e["tz"] = tz
         e["source"] = ("onisep_site" if e["onisep"] and e["site"] else "onisep" if e["onisep"]
                        else "fiche" if e["fiche"] and not e["site"] else "fiche_site" if e["fiche"] else "site")
         e["nom"] = (etabs.get(e["uai"]) or {}).get("nom")
@@ -994,7 +1000,7 @@ ICS_TZ = {"971": "America/Guadeloupe", "972": "America/Martinique", "973": "Amer
 
 
 def ics_tz(x: dict) -> str:
-    return ICS_TZ.get(str(x.get("uai") or "")[:3], "Europe/Paris")
+    return x["tz"] if x.get("tz") in ICS_TZ.values() else ICS_TZ.get(str(x.get("uai") or "")[:3], "Europe/Paris")
 
 
 def ics_utc(day: str, hhmmss: str, tz: str) -> str:
@@ -1110,6 +1116,7 @@ def agenda(con, today: date | None = None) -> dict:
             x = events.setdefault(key, {"uai": e["uai"], "date": e["date"], "fin": e.get("fin"), "virtuel": bool(e["virtuel"]),
                                         "heures": e.get("heures"), "remarque": e.get("remarque"), "source": e.get("source"),
                                         "voir": https(e.get("voir")), "site": https(e.get("site")), "lu_le": e.get("lu_le"),
+                                        "tz": e.get("tz"),
                                         "nom": who or e.get("nom") or f.get("etablissement"), "universite": bool(who),
                                         "lat": None, "lon": None, "ville": None, "lieux": [], "formations": []})
             x["formations"].append(cod)
