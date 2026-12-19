@@ -262,7 +262,7 @@ def q6(c: Ctx):
         bad.append("an unknown value is not refused")
     if re.search(r"store\.set\([^)]*carteUI\.tri|store\.set\(\"carteTri", js) or "carteFiltres2\", { ...F, tri" in js:
         bad.append("the order is stored")
-    if '<details class="cs-howto small"><summary>Comment chercher</summary>' not in js:
+    if '<details class="cs-howto small muted"><summary>Comment chercher</summary>' not in js:
         bad.append("the help")
     if 'ordre.textContent = carteOrdreTxt(tri, F);' not in js:
         bad.append("the sentence does not follow the order chosen")
@@ -416,7 +416,7 @@ def mutants(c: Ctx):
     yield "Q6", "any value", {"js": m(js, 'carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence";', "carteUI.tri = triEl.value;")}
     yield "Q6", "distance from nowhere", {"js": m(js, 'const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;', "const tri = carteUI.tri;")}
     yield "Q6", "stored", {"js": m(js, 'triEl.value : "pertinence"; carteUI.page = 0;', 'triEl.value : "pertinence"; store.set("carteTri", carteUI.tri); carteUI.page = 0;')}
-    yield "Q6", "help dropped", {"js": m(js, '<details class="cs-howto small"><summary>Comment chercher</summary>', '<details class="cs-x small"><summary>Aide</summary>')}
+    yield "Q6", "help dropped", {"js": m(js, '<details class="cs-howto small muted"><summary>Comment chercher</summary>', '<details class="cs-x small"><summary>Aide</summary>')}
     yield "Q7", "always", {"js": m(js, "g.session < g.campagne_ouverte", "g.session <= g.campagne_ouverte")}
     yield "Q7", "not said", {"js": m(js, "    ${grilleAncienne(g)}", "")}
     yield "Q7", "not served", {"grilles": c.grilles.replace('"campagne_ouverte": ouverte', '"campagne_ouverte": None')}

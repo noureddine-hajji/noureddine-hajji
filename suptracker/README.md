@@ -8930,7 +8930,7 @@ fiches and 0 of 38 live 2027 fiches read on 19 December (« 3 ans » is the leng
   « votre bac ». Only fiches still read are served; the generic BTS / BUT sentence stays for a fiche printing no rate.
 - **« Trier par »** above the search list: Pertinence (the previous order, the default), Distance (place typed, the keyword's town,
   else the profile's town), Taux d'accès officiel (highest first, « ce taux n'est pas vos chances d'admission »), Nom. Formations
-  with figures stay first; the choice lasts the visit only. A folded « Comment chercher » help under the search box.
+  with figures stay first; the choice lasts the visit only. A folded « Comment chercher » help under the list.
 - **An old jury grid is said**: after the map's switch, a grid read on the previous campaign's fiche says so, with the fiche link
   (`grilles.for_formation` serves `campagne_ouverte`, the newest campaign read).
 - **The 2027 fiche's « À savoir » events** (reader 9, `fiche_parse.evenements`): each accordion of the block (« Journée Portes

@@ -3190,12 +3190,6 @@ async function viewCarte(dArg, mArg) {
       <button type="submit" class="cs-go">${ICONS.search}Rechercher</button>
     </form>
     <p class="small cs-help">${home ? `<button type="button" class="linkish" id="chome">Autour de ma ville : ${esc(villeLabel(home))}</button> · ` : '<a href="#/profil">Votre ville dans Mon profil</a> : chercher autour de chez vous. '}Le lieu reste dans votre navigateur.</p>
-    <details class="cs-howto small"><summary>Comment chercher</summary><ul>
-      <li>Un mot-clé : un sigle (BTS, BUT, CPGE, IFSI), un intitulé (droit, informatique) ou le nom d'un établissement.</li>
-      <li>Un lieu : une ville, un département ou une région. Avec une ville, choisissez un rayon autour.</li>
-      <li>« Filtrer » : le type de formation, le public ou le privé, l'internat, votre zone.</li>
-      <li>« Trier par » : l'ordre de la liste. Le taux d'accès est le chiffre officiel de Parcoursup, pas vos chances.</li>
-    </ul></details>
     <div id="cs-status" class="cs-status" role="status"></div>
     <details class="dd-fold" id="dd-fold"${!narrow() || carteUI.fold ? " open" : ""}><summary>${ICONS.filter}Filtrer <span id="dd-fold-n"></span></summary><div class="dd-bar" id="cfilters"></div></details>
     <p class="small">${!ok && isReo(store.get("profile", null)) ? `Les formations sont placées sans zone. ${REO_NO_ZONE} <a href="#/reorientation">Voir l'accès estimé hors terminale</a>.` : ok ? "Chaque formation est placée et colorée selon votre zone, calculée comme dans « Où je me situe » à partir des admis des campagnes passées : ce ne sont pas des chances d'admission." : `Les formations sont placées sans zone. <a href="#/profil">Indiquez votre bac, vos spécialités et votre mention</a> pour les colorer selon votre zone.`}</p></div>
@@ -3208,6 +3202,12 @@ async function viewCarte(dArg, mArg) {
       <div id="carte-items"></div>
       <p class="muted small" id="cs-ordre">${carteOrdreTxt(carteUI.tri, F)}</p>
       <details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary><p>${isReo(store.get("profile", null)) ? `Taux d'accès : officiel (Parcoursup). ${REO_METHOD} ` : `Taux d'accès : officiel (Parcoursup). Par bac : le taux publié sur la fiche Parcoursup de la formation (lycéens de terminale), sinon calculé à partir des effectifs publiés dans le rapport du jury (candidats de terminale en France) ; * = ni l'un ni l'autre, accès estimé par le site à partir des propositions publiées. Le plus représenté chez les admis : la ligne du rapport (paire de spécialités, série ou spécialité) qui compte le plus d'admis, pour le bac qui en compte le plus. Vos deux spécialités : la ligne du rapport public du jury de la formation, sinon le taux du bac général publié sur sa fiche Parcoursup, sinon une estimation. Votre moyenne parmi les admis : une fourchette estimée à partir des mentions publiées, pas une chance d'admission (aucun taux d'accès par moyenne n'est publié). `}Carte : ${CARTE_ATTRIB}. Données : ministère de l'Enseignement supérieur (SIES), session ${esc(session)}${offre ? ` ; apprentissage : cartographie Parcoursup ${esc(offre)}` : ""}.</p></details>
+      <details class="cs-howto small muted"><summary>Comment chercher</summary><ul>
+      <li>Un mot-clé : un sigle (BTS, BUT, CPGE, IFSI), un intitulé (droit, informatique) ou le nom d'un établissement.</li>
+      <li>Un lieu : une ville, un département ou une région. Avec une ville, choisissez un rayon autour.</li>
+      <li>« Filtrer » : le type de formation, le public ou le privé, l'internat, votre zone.</li>
+      <li>« Trier par » : l'ordre de la liste. Le taux d'accès est le chiffre officiel de Parcoursup, pas vos chances.</li>
+    </ul></details>
       <p class="small cs-diplomes"><a href="#/diplomes">Parcourir la liste des diplômes</a> : une page par diplôme, toutes ses formations en France côte à côte.</p>
     </section>
     <div class="carte-mapcol">
