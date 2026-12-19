@@ -8936,4 +8936,6 @@ fiches and 0 of 38 live 2027 fiches read on 19 December (« 3 ans » is the leng
 - **The 2027 fiche's « À savoir » events** (reader 9, `fiche_parse.evenements`): each accordion of the block (« Journée Portes
   Ouvertes », « Journée d'immersion », « Webinaire / Visio-conférence », « Salons ou Forum ») with its days, hours, mode and link,
   stored in `identite.csv` and read by the open days (`jpo.fiche_events`). Fiche 8279 announced its 23 January open day there only.
-- Red team `scripts/redteam_lotn2.py` (Q1-Q8, 38 mutants), test `tests/test_lotn2.py`.
+- Only the fiche's open days are kept, never its webinars, immersions or fairs (a fair is often off site). A fiche open day
+  on the establishment's date gives that day its hours, last day, mode and link.
+- Red team `scripts/redteam_lotn2.py` (Q1-Q9, 42 mutants), test `tests/test_lotn2.py`.

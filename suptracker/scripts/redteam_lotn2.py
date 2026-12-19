@@ -369,23 +369,23 @@ def q8(c: Ctx):
         aud: list = []
         ev = J.fiche_events(src, aud)
         keys = sorted((e["uai"], e["debut"].isoformat()) for e in ev)
-        if keys != sorted(("formation:1", w["debut"]) for w in want):
-            bad.append(("open days from fiches still read at their session only", keys))
-        by = {e["debut"].isoformat(): e for e in ev}
-        x, y, z = by.get("2027-02-27"), by.get("2027-01-22"), by.get("2027-01-13")
+        if keys != [("formation:1", "2027-02-27")]:
+            bad.append(("only the open days of fiches still read at their session (no webinar, immersion or off-site fair: Codex)", keys))
+        x = ev[0] if len(ev) == 1 else None
         if not x or x["remarque"] is not None or x["heures"] != "10h00 à 17h00" or x["ref_url"] != "https://www.univ.fr/jpo" or x["virtuel"]:
             bad.append(("an open day", x))
-        if not y or y["remarque"] != "Salons ou Forum" or str(y["fin"]) != "2027-01-24":
-            bad.append(("another event keeps its type and its last day", y))
-        if not z or not z["virtuel"]:
-            bad.append("an online event")
+        on = [dict(want[0], mode="virtuel", debut="2027-03-06", fin="2027-03-07")]
+        write(src / "identite.csv", ["cod_aff_form", "session", "evenements"], [["1", "2027", _j.dumps(on)]])
+        z = J.fiche_events(src, [])
+        if len(z) != 1 or not z[0]["virtuel"] or str(z[0]["fin"]) != "2027-03-07":
+            bad.append(("an online open day keeps its mode and last day", z))
     blk = c.jpo[c.jpo.index('            if source == "fiche":'): c.jpo.index('            elif source == "onisep":')]
     if not all(k in blk for k in ('e["heures"] = e["heures"] or heures', 'e["virtuel"] = e["virtuel"] or bool(virtuel)', 'e["voir"] = e.get("voir") or https(ref_url)', 'e["remarque"] = e["remarque"] or remarque')):
         bad.append("the served open day drops the fiche's hours, mode, link or type")
     return not bad, f"{n} events on the saved fiches, {len(bad)} problems {bad[:3]}"
 
 
-@check("Q9 the served open days: a fiche's details survive the same-day merge, and only a fiche OPEN DAY keeps site dates out (Codex)")
+@check("Q9 the served open days: a fiche's details survive the same-day merge; the fiche gives its open days only, never a webinar, immersion or fair (Codex)")
 def q9(c: Ctx):
     import duckdb
     from datetime import date as _d
@@ -416,38 +416,22 @@ def q9(c: Ctx):
         bad.append("the same day is listed twice")
     if not e or e["heures"] != "9h00 à 16h00" or e["fin"] != "2027-01-31" or e.get("voir") != "https://www.univ.fr/jpo" or not e["fiche"] or not e["virtuel"]:
         bad.append(("the fiche's hours, last day, link or mode are lost on the merged day", e))
-    # 2. a fiche webinar on the establishment's open day stays its own event: the open day does not take its hours or type
-    got = served([["U1", jan, None, None, None, False, None, "onisep", "20261201", True],
-                  ["formation:9", jan, None, "18h00 à 19h00", "Webinaire / Visio-conférence", True, None, "fiche", "20261219", True]])
-    e, w = one(got, "U1", "2027-01-30"), [x for x in got if x["uai"] == "formation:9"]
-    if not e or e["heures"] or e["remarque"] or e["virtuel"]:
-        bad.append(("the establishment's open day took a webinar's details", e))
-    if len(w) != 1 or w[0]["remarque"] != "Webinaire / Visio-conférence" or not w[0]["virtuel"] or w[0]["heures"] != "18h00 à 19h00":
-        bad.append(("the webinar is not served as itself", w))
-    # 4. the saved fiche code_8988: a morning webinar and an afternoon open day on 30 January, both served
-    F = c.parser()
-    evs = F.evenements((FICHES / "echantillon" / "code_8988.html").read_text(encoding="utf-8"))
-    rows = [["formation:9", _d.fromisoformat(v["debut"]), None, v["heures"], None if J.EVT_JPO.match(v["type"]) else v["type"],
-             v["mode"] == "virtuel", v["lien"], "fiche", "20261219", True] for v in evs]
-    got = served(rows)
-    if sorted((x["heures"] or "") for x in got) != sorted(v["heures"] for v in evs):
-        bad.append(("two events of one day on one fiche are not both served", [x["heures"] for x in got]))
-    # 3. a fiche webinar does not hide the establishment's site-only open day; a fiche open day does
+    # 2. a fiche open day keeps the establishment's site-only dates out
     feb = _d(2027, 2, 6)
     site = ["U1", feb, None, None, None, False, "https://www.univ.fr/jpo", "site", "20261201", True]
-    got = served([site, ["formation:9", jan, None, None, "Webinaire / Visio-conférence", True, None, "fiche", "20261219", True]])
-    if not one(got, "U1", "2027-02-06"):
-        bad.append("a fiche webinar removed the establishment's site open day")
     got = served([site, ["formation:9", jan, None, None, None, False, None, "fiche", "20261219", True]])
     if one(got, "U1", "2027-02-06"):
         bad.append("a fiche open day no longer keeps a site-only date out")
-    # 5. a fiche immersion without hours beside the fiche's online open day on the establishment's date keeps its own details
-    got = served([["U1", feb, None, None, None, False, None, "onisep", "20261201", True],
-                  ["formation:9", feb, None, "10h00 à 16h00", None, True, "https://www.univ.fr/jpo", "fiche", "20261219", True],
-                  ["formation:9", feb, None, None, "Journée d'immersion", False, None, "fiche", "20261219", True]])
-    im = [x for x in got if x["remarque"] == "Journée d'immersion"]
-    if len(im) != 1 or im[0]["heures"] or im[0]["virtuel"] or im[0].get("voir"):
-        bad.append(("an immersion took the open day's hours, mode or link", im))
+    # 3. the saved fiche code_8988 (a morning webinar and an afternoon open day on 30 January): the open day alone, its hours
+    F = c.parser()
+    evs = F.evenements((FICHES / "echantillon" / "code_8988.html").read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory() as d:
+        import json as _j
+        write(Path(d) / "etat.csv", ["cod_aff_form", "status", "lu_le", "session"], [["9", "ok", "20261219101010", "2027"]])
+        write(Path(d) / "identite.csv", ["cod_aff_form", "session", "evenements"], [["9", "2027", _j.dumps(evs)]])
+        fe = J.fiche_events(Path(d), [])
+    if [(str(x["debut"]), x["heures"]) for x in fe] != [("2027-01-30", "13h30 à 17h30")]:
+        bad.append(("code_8988: the open day alone, with its own hours", [(str(x["debut"]), x["heures"]) for x in fe]))
     if any(k.startswith("_") for e in got for k in e):
         bad.append("an internal flag is served")
     return not bad, f"{len(bad)} problems {bad[:3]}"
@@ -500,17 +484,12 @@ def mutants(c: Ctx):
     yield "Q8", "raw hours", {"parse": m(ps, 'heures = f"{int(h.group(1))}h{h.group(2)} à {int(h.group(3))}h{h.group(4)}" if h else None', "heures = h.group(0) if h else None")}
     yield "Q8", "not wired", {"parse": m(ps, '    out["evenements"] = evenements(page)         # version 9: the « À savoir » events, grid or not\n', "")}
     yield "Q8", "any fiche", {"jpo": m(jp, 'if r.get("status") in ("ok", "sans_grille", "rejetee") and len(r.get("lu_le") or "") >= 8:', 'if len(r.get("lu_le") or "") >= 8:')}
-    yield "Q8", "type lost", {"jpo": m(jp, '"remarque": None if EVT_JPO.match(typ) else (typ or None)', '"remarque": None')}
+    yield "Q8", "any event", {"jpo": m(jp, "                if not EVT_JPO.match(typ):\n                    continue\n", "")}
+    yield "Q9", "site dates kept", {"jpo": m(jp, 'own_fiche = any(e["fiche"] for e in cur.values())', "own_fiche = False")}
     yield "Q8", "hours dropped", {"jpo": m(jp, '                e["heures"] = e["heures"] or heures\n                e["remarque"] = e["remarque"] or remarque\n                e["virtuel"] = e["virtuel"] or bool(virtuel)\n                e["voir"] = e.get("voir") or https(ref_url)\n            elif', "            elif")}
     yield "Q9", "details lost", {"jpo": m(jp, '            for k in ("fin", "heures", "remarque", "voir"):\n                e[k] = e.get(k) or f.get(k)\n', "")}
     yield "Q9", "mode lost", {"jpo": m(jp, '            e["virtuel"] = e["virtuel"] or f["virtuel"]\n', "")}
-    yield "Q9", "any event", {"jpo": m(jp, 'own_fiche = any(e["_fiche_jpo"] for e in cur.values())', 'own_fiche = any(e["fiche"] for e in cur.values())')}
-    yield "Q9", "no fiche day", {"jpo": m(jp, 'e["_fiche_jpo"] = e["_fiche_jpo"] or not remarque', 'e["_fiche_jpo"] = False')}
-    yield "Q9", "events merged", {"jpo": m(jp, '            sep = source == "fiche" and bool(remarque)', '            sep = False')}
-    yield "Q9", "webinar merged into the open day", {"jpo": m(jp, 'and not e["_sep"] and any(', 'and any(')}
-    yield "Q9", "immersion filled", {"jpo": m(jp, "if f is not None and f is not e and not sep:", "if f is not None and f is not e:")}
     yield "Q7", "merged card silent", {"js": m(js, "    ${grilleAncienne(g)}\n    ${G.info}${crit}", "    ${G.info}${crit}")}
-    yield "Q9", "flag served", {"jpo": m(jp, '        e.pop("_fiche_jpo", None)\n', "")}
     yield "Q4", "not served", {"api": c.api.replace('"quotas": QU.for_formation(', '"quotas_x": QU.for_formation(')}
 
 
