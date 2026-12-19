@@ -525,7 +525,7 @@ def pu9(c: Ctx):
                 bad.append((name, "unescaped , or ;", l[:80]))
                 break
         if unfolded.count(jpo.ICS_VERIF_PLACE) != sum(not x.get("virtuel") for x in xs) or unfolded.count(jpo.ICS_VERIF_LIGNE) != sum(bool(x.get("virtuel")) for x in xs) \
-                or "javascript:" in js or "a b" in js.split("fiche_site")[0]:
+                or "javascript:" in js or "o.fr/a b" in js.split("fiche_site")[0].replace("\r\n ", ""):   # the hostile link only: real text says « ta blouse »
             bad.append((name, "every date says « à vérifier » (online: the hour and the link), never an unchecked link"))
         # review 9: a reminder the day before, the place (or « En ligne »), a timed event when ONE day prints its hours
         if unfolded.count("TRIGGER:-P1D") != len(xs) or unfolded.count("LOCATION:En ligne") != sum(bool(x.get("virtuel")) for x in xs):
