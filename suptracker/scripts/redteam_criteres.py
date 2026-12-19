@@ -28,6 +28,11 @@ CR7  browser (--browser / --real): desktop, phone (360 px) and dark: no error, n
      the body and is >= 44 px on a phone; --real renders the richest harvested formation.
 CR8  wiring: README, memory (criteres.py, criteres_bloc), nightly browser suite, test duration, fingerprint, deploy.
 CR9  mutation test of criteres.py (by CR5) and of the card (by CR6).
+CR10 the fast harvest (owner, 2026-12-19: « au plus vite »): four fiches read at once give the same rows and states as one at a
+     time, at most four at once and more than one; the budget stops new fiches and every started one is merged; the fiches
+     left (todo, retry) counted, none when the last run read none; its own workflow (dispatch only, own concurrency group, the
+     databases fetched, git_push_retry, the next run started only from main while fiches are left, budget capped at 300) and
+     the daily « criteres » line of suptracker-rapports.yml starting it instead of reading; its mutation test.
 """
 from __future__ import annotations
 
@@ -45,6 +50,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import memoire  # noqa: E402
 import nodefile  # noqa: E402
 SRC = ROOT / "scripts" / "criteres_classement.py"
+WF_DIR = ROOT.parent / ".github" / "workflows"
 PROBE = ROOT / "data" / "criteres" / "probe" / "docs"
 
 
@@ -353,14 +359,14 @@ MUTANTS = [
     ("no-link fiche never looked at again", '(etat[c]["status"] in ("sans_lien", "partiel", "failed") and etat[c]["lu_le"] < old)',
      '(etat[c]["status"] in ("partiel", "failed") and etat[c]["lu_le"] < old)'),
     ("no-link fiche looked at every day", 'etat[c]["lu_le"] < old)]', 'True)]'),
-    ("failed fiche drops its rows", '''        if url is None:
-            r["status"], r["raison"] = ("retry" if r["status"] == "todo" else "failed"), "fiche"''', '''        if url is None:
+    ("failed fiche drops its rows", '''        if not res["fiche"]:
+            r["status"], r["raison"] = ("retry" if r["status"] == "todo" else "failed"), "fiche"''', '''        if not res["fiche"]:
             for k in TABLES:
                 tables[k].pop(c, None)
             r["status"], r["raison"] = ("retry" if r["status"] == "todo" else "failed"), "fiche"'''),
     ("unreadable description ignored", '("ok", "") if ok == len(found) else', '("ok", "") if ok else'),
     ("newest campaign not first", "return first + [c for c in all_codes if c not in set(first)]", "return list(all_codes)"),
-    ("budget ignored", "if time.time() - t0 > budget_s:\n            break", "if False:\n            break"),
+    ("budget ignored", " and time.time() - t0 <= budget_s:", ":"),
 ]
 
 
@@ -809,6 +815,96 @@ def cr7_check(js: str, real: bool, browser: bool):
     return cr7(js, real)
 
 
+def cr10(C, wf: str, rapports: str) -> list[str]:
+    import threading
+    import time
+    bad = []
+    codes = [str(i) for i in range(1, 41)]
+    fiches = {c: (["Generale", "STMG"] if int(c) % 3 else [] if int(c) % 5 else None) for c in codes}
+    pdfs = {"Generale": libre_pages(), "STMG": libre_pages(" x")}
+
+    def snapshot(out):
+        return {k: sorted(tuple(sorted((kk, v) for kk, v in r.items() if kk != "lu_le")) for r in rows(out, k))
+                for k in ["etat.csv", *C.TABLES]}
+
+    with tempfile.TemporaryDirectory() as td:
+        lock, live, peak = threading.Lock(), [0], [0]
+        fetch1, call1 = site(fiches, pdfs, [])
+
+        def slow(fn):
+            def g(*a, **k):
+                with lock:
+                    live[0] += 1
+                    peak[0] = max(peak[0], live[0])
+                time.sleep(0.01)
+                try:
+                    return fn(*a, **k)
+                finally:
+                    with lock:
+                        live[0] -= 1
+            return g
+        C.call, C.read_pdf = slow(call1), (lambda content: {"text": json.loads(content[4:].decode())})
+        C.harvest(None, codes, Path(td) / "one", 1e9, pause=0, fetch=slow(fetch1), workers=1)
+        one_peak, peak[0] = peak[0], 0
+        C.harvest(None, codes, Path(td) / "four", 1e9, pause=0, fetch=slow(fetch1), workers=C.WORKERS)
+        if snapshot(Path(td) / "one") != snapshot(Path(td) / "four"):
+            bad.append("four fiches at once do not give the rows and states of one at a time")
+        if one_peak != 1 or not 1 < peak[0] <= 4 or C.WORKERS != 4:
+            bad.append(f"concurrency: one at a time {one_peak}, at once {peak[0]} (at most 4), WORKERS {C.WORKERS}")
+        # the budget: no fiche started after it, every started fiche merged
+        started: list = []
+        fetch_b, _call_b = site(fiches, pdfs, started)
+        C.harvest(None, codes, Path(td) / "b", 0.05, pause=0, fetch=slow(fetch_b), workers=4)
+        st = {r["cod_aff_form"]: r for r in rows(Path(td) / "b", "etat.csv")}
+        done = [c for c in codes if st[c]["lu_le"]]
+        if not 0 < len(done) < len(codes):
+            bad.append(f"the budget did not stop the reading ({len(done)} of {len(codes)} read)")
+        if sorted(c for k, c in started if k == "fiche") != sorted(done):
+            bad.append("a fiche started was not merged (or one merged was never fetched)")
+        # the fiches left
+        left = sum(1 for c in codes if st[c]["status"] in ("todo", "retry"))
+        if C.reste(Path(td) / "b") != left or left == 0:
+            bad.append(f"fiches left {C.reste(Path(td) / 'b')} instead of {left}")
+        (Path(td) / "b" / "last_run.json").write_text(json.dumps({"lues": 0}), encoding="utf-8")
+        if C.reste(Path(td) / "b") != 0:
+            bad.append("a run that read nothing still starts the next one")
+    # the workflows
+    trig = wf.split("\npermissions:")[0]
+    if re.search(r"(?m)^\s*(schedule|push|pull_request|pull_request_target)\s*:", trig) or "workflow_dispatch:" not in trig:
+        bad.append("suptracker-criteres.yml is started by something else than a dispatch")
+    need = ["group: suptracker-criteres", "uses: ./.github/actions/entrepot", 'bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"',
+            "actions: write", "if: success() && github.ref == 'refs/heads/main'",
+            'left=$(python scripts/criteres_classement.py --reste data/criteres)', 'if [ "$left" -gt 0 ]; then',
+            'if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi', "git add data/criteres "]
+    bad += [f"suptracker-criteres.yml lacks {n!r}" for n in need if n not in wf]
+    if "${{ inputs.budget }}" in wf.split("env:")[-1] or "run: python scripts/criteres_classement.py data/suptracker.duckdb data/criteres \"${{" in wf:
+        bad.append("the budget input reaches a shell line through an expression")
+    step = rapports.split("if: steps.req.outputs.mode == 'criteres'")
+    if len(step) != 2 or "suptracker-criteres.yml/dispatches" not in step[1].split("- name:")[0] or "criteres_classement.py data/" in rapports:
+        bad.append("suptracker-rapports.yml's « criteres » line reads itself instead of starting suptracker-criteres.yml")
+    if "actions: write" not in rapports.split("concurrency:")[0]:
+        bad.append("suptracker-rapports.yml cannot start suptracker-criteres.yml")
+    return bad
+
+
+FAST_MUTANTS = [
+    ("one fiche at a time", "with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:", "with ThreadPoolExecutor(max_workers=1) as pool:"),
+    ("a started fiche dropped at the budget", "            c, fut = queue.pop(0)\n            merge(c, fut.result())",
+     "            c, fut = queue.pop(0)\n            if time.time() - t0 <= budget_s:\n                merge(c, fut.result())"),
+    ("eight workers", "WORKERS = 4 ", "WORKERS = 8 "),
+    ("a run that read nothing chains", '.get("lues", 0) == 0:', '.get("lues", 0) < 0:'),
+    ("the read fiches counted as left", 'if r["status"] in ("todo", "retry"))', 'if r["status"] != "sans_lien")'),
+]
+WF_MUTANTS = [
+    ("chained from any branch", "if: success() && github.ref == 'refs/heads/main'", "if: success()"),
+    ("chained with nothing left", 'if [ "$left" -gt 0 ]; then', 'if true; then'),
+    ("a schedule of its own", "  workflow_dispatch:\n", "  workflow_dispatch:\n  schedule:\n    - cron: \"7 * * * *\"\n"),
+    ("shares the reports' group", "group: suptracker-criteres", "group: suptracker-rapports"),
+    ("budget not capped", 'if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi', ''),
+    ("pushed without the retry", 'bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"', 'git push'),
+]
+
+
 def _mutants(src_path: Path, mutants: list, test) -> list[str]:
     src = src_path.read_text(encoding="utf-8")
     missed = []
@@ -844,6 +940,13 @@ def run(real: bool = False, browser: bool = False, checks: set | None = None) ->
     add("CR6", "the card rendered by app.js (escaping, the student's bac first, published values, no percentage or chance)", lambda: cr6(js))
     add("CR7", CHECKS["CR7"][0].split(" ", 1)[1], lambda: CHECKS["CR7"][1](js, real, browser))
     add("CR8", "wiring: README, memory, nightly suite, test duration, fingerprint, deploy", cr8)
+    wf = (WF_DIR / "suptracker-criteres.yml").read_text(encoding="utf-8")
+    rap = (WF_DIR / "suptracker-rapports.yml").read_text(encoding="utf-8")
+    add("CR10", "the fast harvest: four fiches at once, budget, fiches left, its own chained workflow; mutation test",
+        lambda: cr10(load(), wf, rap)
+        + [f"missed: {m}" for m in _mutants(SRC, FAST_MUTANTS, lambda s: bool(cr10(load(s), wf, rap)))]
+        + [f"missed: {lab}" + ("" if wf.count(a) == 1 else " (anchor not found once)")
+           for lab, a, b in WF_MUTANTS if wf.count(a) != 1 or not cr10(load(), wf.replace(a, b), rap)])
     add("CR9", "mutation test of criteres.py and of the card",
         lambda: [f"missed: {m}" for m in _mutants(MOD, MOD_MUTANTS, lambda s: bool(cr5(load_mod(s))))]
         + [f"missed: {m}" for m in _mutants(APP, JS_MUTANTS, lambda s: bool(cr6(s)))])

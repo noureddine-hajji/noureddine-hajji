@@ -8769,6 +8769,13 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
 - **Harvest** (mode `criteres`, daily at 00:47 UTC (its 355-minute job ends before the 10:37 data build) from December to March, 300 minutes): each fiche once, its descriptions
   after it; the fiches already in the 2027 campaign first; a fiche with no link yet looked at again after a week; a fiche or
   a description that does not answer keeps what was read. Rows in `data/criteres/*.csv`; no PDF kept.
+- **As fast as possible** (owner, 19 December: « Je veux que cela soit fait au plus vite »). The 00:47 run of 19 December
+  never came (GitHub dropped it) and one reading at a time took about 8 s a fiche. Since then the reading has its own workflow,
+  `suptracker-criteres.yml` (own concurrency group: it never waits behind the daily report harvest, which commits other
+  folders): four fiches read at once (`WORKERS`, each keeping its 1 s pause and the back-off on 429/5xx, so at most four
+  requests a second), 300 minutes a run, then the run starts the next one from main while fiches are left (`--reste`: todo and
+  retry; none when the last run read none, so a closed site stops the chain). The 00:47 line of `suptracker-rapports.yml` now
+  only starts it, and restarts a chain a failed run stopped. Red team CR10.
 - **Red team** `redteam_criteres.py`: CR1 the probed documents (coefficients add up to the printed total, ranked + refused
   never above handled, computed + modified + typed = handled, listed subjects counted independently, a page number never read
   as a coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 the reader's mutants.
