@@ -325,7 +325,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   is "incertain" when the uniform reading gives another zone; bac général bounds mixed with the same w. No average = the band's top
   (w = 1, the pre-R5 reading, unchanged). Never a chance: SIES publishes no marks and no candidates by mention. Every zone route takes
   `moyenne` (same zone everywhere); a mismatch / rattrapage >= 10 / out of range is a 422; an answer read for an average is never
-  shared-cached; the repère keeps only the access-rate range then; a shared list never carries the average. The page sends the
+  shared-cached; the repère keeps only the access-rate range then; a shared list carries the average only when the student ticks « Joindre aussi ma moyenne » (rule 5, owner 2026-12-19, redteam_regle5). The page sends the
   profile's own codes (`mentionParams`; the map's old `sm` code is read as sans mention). Twins `withinBand`, `positionMoyenne`.
   Red team `redteam_moyenne.py` (MO1-MO9).
 - **The average stays in the browser (sprint R6, owner 2026-11-12).** The page sends the BAND only (`mentionParams`, rattrapage ->
@@ -629,7 +629,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `redteam_portes_ui.py` (PU1-PU9).
 - **Transfert vers un autre appareil et kit enseignant (owner, 2026-11-27, PR 17).** « Transférer sur mon autre appareil » (Mes vœux,
   Mon profil): `#/transfert/<…>` (`transferLink` / `transferRead`, after « # », never sent, nothing stored) carries the list's codes and
-  the profile WITH the average (owner: the same person, the one exception to « a shared list never carries the average »), never the
+  the profile WITH the average (owner: the same person, an exception to the old « a shared list never carries the average », which rule 5 relaxed to « only when ticked »), never the
   académie, the lycée, the town, « boursier » or the drafts; every field validated, an unreadable part dropped and said, never a default.
   The other device replaces only after a second click (an empty device installs at once), keeps its own académie, lycée and boursier
   (`transferProfile`); « ajouter » merges the codes only; the hash is cleared after. QR codes: qrcode-generator 1.4.4 (MIT) vendored

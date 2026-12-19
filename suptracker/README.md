@@ -8806,3 +8806,18 @@ the student were called: the zone is then a sécurité on the access threshold a
 - Measured before the change (2025, 12 commonest specialties, sans mention): 481 formations would leave « cible » for « sécurité »,
   nearly all BTS, about 75 of them with a strong reliability.
 - Red team `scripts/redteam_regle3.py` (R31-R35, 11/11 mutants caught).
+
+## Rule 5: the average in the shared list, only when ticked (owner, 19 December 2026)
+
+The shared list used to read its zones with the mention alone (« the average never travels »): a parent or a professeur
+principal saw other zones than the student, and the printed sheet and the link disagreed. A second box, « Joindre aussi ma
+moyenne », now sits under « Joindre mon profil » in Mes vœux's share card and under the one-page list's QR code. It stays disabled
+(and unticked) until the profile box is ticked, and shows only when the stored profile has an average and is in terminale.
+
+- Link: `shareLink(ids, prof, withAvg)` adds `y=<average>` through `validMoyenne`; never the académie, the town or the lycée;
+  never outside terminale.
+- Reader: `SHARE_KEYS.y`; `vxProfile` reads it through `validMoyenne` (an unreadable one is dropped and the page says so). The
+  zones are read in the browser (`voeuxLocal`); the server gets the mention band only, as before.
+- Words: the shared list says whether the average was joined, unreadable or absent; the one-page caption has three states; the
+  parents' page, the guide, the in-page privacy summary and the privacy page say the average travels only when ticked.
+- Red team `scripts/redteam_regle5.py` (R51-R56, 13/13 mutants caught).

@@ -362,7 +362,7 @@ def page_problems(c: Ctx) -> list[str]:
         bad.append("a request (or a default profile) without a stored profile")
     if "who(false)" not in v or "mb.checked" not in v or 'id="up-moy"' not in v:
         bad.append("the average is not hidden until ticked")
-    if not re.search(r"shareLink\(ids, pb && pb\.checked \? prof : reo \? prof : null\)", v):
+    if not re.search(r"shareLink\(ids, pb && pb\.checked \? prof : reo \? prof : null, withAvg\)", v):
         bad.append("the QR code carries the profile without the box")
     if "reo ? \"\" : `<td data-label=\"Zone\">" not in v.replace("\n", "") and 'reo ? "" : `<td data-label="Zone">' not in v:
         bad.append("a zone outside terminale")
@@ -419,7 +419,7 @@ def mutants():
          "return `${pct1(v.taux_acces_ens)}${tag(\"publie\", \"rapport public\")}`;", "UP3"),
         ("default profile", "js", 'const ids = voeux.get(), raw = store.get("profile", null);', 'const ids = voeux.get(), raw = store.get("profile", { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab" });', "UP4"),
         ("average printed at once", "js", "pour : <span id=\"up-who\">${who(false)}</span>", "pour : <span id=\"up-who\">${who(true)}</span>", "UP4"),
-        ("QR carries the profile", "js", "shareLink(ids, pb && pb.checked ? prof : reo ? prof : null)", "shareLink(ids, prof)", "UP4"),
+        ("QR carries the profile", "js", "shareLink(ids, pb && pb.checked ? prof : reo ? prof : null, withAvg)", "shareLink(ids, prof, withAvg)", "UP4"),
         ("no analytics route", "analytics", ', "unepage"', "", "UP4"),
         ("check lines hidden everywhere", "css", "  .up-page .vf-list li:has(.vf-ok), .up-page .vf-list li:has(.vf-info) { display: none; }",
          "  .vf-list li:has(.vf-ok), .vf-list li:has(.vf-info) { display: none; }", "UP4"),

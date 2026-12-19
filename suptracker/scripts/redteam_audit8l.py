@@ -132,7 +132,7 @@ def al5(c: Ctx):
     u = code(body(c.js, "upDates"))
     if 'calState(e, today) !== "passe"' not in u or "frDate(e.debut)" not in u or "calJours" in u:
         bad.append("the printed dates are not the coming official ones (or carry a countdown)")
-    if 'if (cap && !reo) cap.textContent = pb && pb.checked ?' not in up:
+    if 'if (cap && !reo) cap.textContent = withAvg ? ' not in up or ': pb && pb.checked ? "Scannez : la liste et votre profil' not in up:   # rule 5
         bad.append("the QR caption ignores the profile box")
     return not bad, bad or "ok"
 

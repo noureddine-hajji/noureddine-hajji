@@ -662,7 +662,7 @@ def t6(c: Ctx):
         bad.append("the merge does not say what is left out")
     if r["race"] != "OTHER PAGE":
         bad.append("a late answer drew over another page")
-    if "Le lien lui-même n'est jamais envoyé au serveur" not in r["card"] or "l'académie ni le lycée" not in r["card"] or "jamais la moyenne" not in r["card"]:
+    if "Le lien lui-même n'est jamais envoyé au serveur" not in r["card"] or "l'académie ni le lycée" not in r["card"] or "votre moyenne si vous cochez aussi la seconde" not in r["card"]:   # rule 5
         bad.append("the share card's privacy line")
     return not bad, f"{len(bad)} problems {bad[:5]}"
 
@@ -759,9 +759,9 @@ JS_MUTANTS = [
     ("stored choices not validated", '.filter((c) => typeof c === "string" && codes.has(c))', '.filter((c) => typeof c === "string")'),
     ("missing doublette not said", ': `absente des données ${yearsSpan()}`}', ': ""}'),
     ("codes not validated", 'if (/^\\d{1,9}$/.test(c) && !out.includes(c)', "if (c && !out.includes(c)"),
-    ("académie shared", 'const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie" };',
-     'const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie", academie: "academie" };'),
-    ("profile always in the link", "url.value = shareLink(ids, box && box.checked ? prof : null);", "url.value = shareLink(ids, prof);"),
+    ("académie shared", 'const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie", y: "moyenne" };',
+     'const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie", y: "moyenne", academie: "academie" };'),
+    ("profile always in the link", "url.value = shareLink(ids, box && box.checked ? prof : null, !!(mbox && mbox.checked));", "url.value = shareLink(ids, prof, !!(mbox && mbox.checked));"),
     ("zones without a profile", "const zoned = prof && !isReo(prof);", "const zoned = !isReo(prof);"),
     ("merge replaces the list", "for (const c of fresh) if (voeux.add(c)) n++;", 'VOEUX = []; for (const c of fresh) if (voeux.add(c)) n++;'),
     ("list race", "  if ($view.dataset.rendered !== marker) return;\n  const noms = vxNoms(", "  const noms = vxNoms("),

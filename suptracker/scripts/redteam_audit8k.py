@@ -143,7 +143,8 @@ def ak2(c: Ctx):
         bad.append("the one-page share ignores the wide published bracket")
     if "Scannez : la liste et votre profil, sans votre moyenne." not in c.js:      # pass 12: the caption follows the box
         bad.append("the printed QR caption does not say the link carries no average")
-    if "mais avec sa mention seule : sa moyenne ne voyage jamais. Les zones peuvent donc être plus favorables" not in c.js:
+    # rule 5 (owner, 2026-12-19): the average travels only when ticked, and the parents' page says so
+    if "Sa moyenne n'y est que s'il a coché la case « Joindre aussi ma moyenne » ; sans elle, les zones sont lues avec la mention seule et peuvent donc être plus favorables" not in c.js:
         bad.append("the parents' page still promises the same list")
     if "vous voyez la même liste, lue pour son profil s'il l'a joint. Vous pouvez" in c.js:
         bad.append("the old promise is back")
@@ -306,7 +307,7 @@ def mutants(c: Ctx):
     yield "AK1", "arrondissement word kept", {"search": m(c.search, 'if t == "arrondissement" and out', 'if t == "arrondissementX" and out')}
     yield "AK1", "query arrondissement unread", {"search": m(c.search, "_extract_place(idx, _arr_tokens(phrased.split()))", "_extract_place(idx, phrased.split())")}
     yield "AK2", "no estimation tag on paper", {"js": m(js, '${txt} ${estimTag("", false, true)}${posFragile(pos)}</div>', "${txt}</div>")}
-    yield "AK2", "old promise", {"js": m(js, "lue pour son profil s'il l'a joint, mais avec sa mention seule : sa moyenne ne voyage jamais. Les zones peuvent donc être plus favorables que celles qu'il voit.", "lue pour son profil s'il l'a joint.")}
+    yield "AK2", "old promise", {"js": m(js, "lue pour son profil s'il l'a joint. Sa moyenne n'y est que s'il a coché la case « Joindre aussi ma moyenne » ; sans elle, les zones sont lues avec la mention seule et peuvent donc être plus favorables que celles qu'il voit.", "lue pour son profil s'il l'a joint.")}
     yield "AK2", "copy button unwired", {"js": m(js, 'const cp = document.getElementById("up-copy");', 'const cp = null;')}
     yield "AK3", "moins de 10 on a published zero", {"js": m(js, "  if (z && z.candidats > 0) return isNum(z.campagnes)", "  if (false) return isNum(z.campagnes)")}
     yield "AK3", "bac pro « toutes séries »", {"js": m(js, 'return serie === "bp" ? SMALL_COHORT_COURT.replace', 'return serie === "bpX" ? SMALL_COHORT_COURT.replace')}

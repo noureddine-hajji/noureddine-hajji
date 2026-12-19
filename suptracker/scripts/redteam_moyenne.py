@@ -551,8 +551,8 @@ def wiring_ok(js: str, api_src: str, cache_src: str, cal_src: str, readme: str, 
         bad.append("the scatter labels keyed on the rattrapage's implicit average")
     if '["sm", "ab", "b", "tb"].includes(P.mention)' in js or "MENTION_CODES.includes(VP && VP.mention)" not in js:
         bad.append("the map asks zones only for some bands (the 'sm' bug)")
-    if "!MENTION_CODES.includes(p.mention)) return null;   // never a default; the average is never shared" not in js \
-            or re.search(r'q\.set\("[a-z]+", prof\.moyenne\)', js):
+    # rule 5 (owner, 2026-12-19): the shared link carries the average ONLY when ticked, through validMoyenne (redteam_regle5.py)
+    if "const avg = withAvg ? validMoyenne(prof.moyenne) : null;" not in js or re.search(r'q\.set\("[a-z]+", prof\.moyenne\)', js):
         bad.append("the shared list and the average")
     if 'fine="moyenne" in request.query_params' not in api_src or 'if status not in (200, 304) or (fine and pol != "asset"):' not in cache_src:
         bad.append("an answer read for an average may be shared-cached")

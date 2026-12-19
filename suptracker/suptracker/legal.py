@@ -172,7 +172,9 @@ académie), votre moyenne et les filtres restent dans votre navigateur. Un lien 
 « # », vos mots, le lieu tapé et vos filtres : votre navigateur ne l'envoie pas au site, et il ne contient ni votre profil,
 ni « Ma ville », ni vos zones. Votre lycée n'est jamais envoyé. Le lien « Transférer sur mon autre appareil » porte, après le « # », les numéros des
 formations de votre liste et votre profil, moyenne comprise, jamais votre académie, votre lycée ni votre ville : il n'est pas
-envoyé au site et sert à vous seul. Ces demandes ne sont ni enregistrées ni reliées à vous par {SITE}. Vous pouvez tout effacer depuis « Mon profil » ou en vidant les données du site dans votre navigateur.</p>
+envoyé au site et sert à vous seul. Le lien de partage de votre liste porte, après le « # », les numéros des formations,
+votre profil si vous cochez la case et votre moyenne seulement si vous cochez aussi « Joindre aussi ma moyenne » : il n'est pas
+envoyé au site, mais la personne à qui vous le donnez la lit ; la page qui l'ouvre garde la moyenne dans le navigateur. Ces demandes ne sont ni enregistrées ni reliées à vous par {SITE}. Vous pouvez tout effacer depuis « Mon profil » ou en vidant les données du site dans votre navigateur.</p>
 <p><strong>Sur un ordinateur partagé</strong> (CDI, salle informatique, bibliothèque), cochez dans « Mon profil » la case
 « Ordinateur partagé » : votre profil et votre liste ne sont alors gardés que dans l'onglet ouvert et s'effacent quand vous
 le fermez. Rien ne reste pour la personne suivante.</p>
