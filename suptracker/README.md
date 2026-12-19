@@ -6676,6 +6676,29 @@ Six independent reviews, each by a reviewer who had not seen the earlier scores:
     the oracle on 431 real and hostile dates, RFC 5545 lines); PU5 types a département, another town and downloads both
     files in a browser; PU6 now catches 84 seeded bugs out of 84.
 
+## Titres courts des formations (owner, 2026-12-19)
+
+**Why.** Official titles are long (57 characters on average, up to 282): « Double licence - Langues, littératures et civilisations
+étrangères et régionales / Langues, littératures… - Double Licence mention … (LLCER) [Espagnol] - mention LLCER [Portugais] ». The
+owner asked for a clear title, shorter, read at once, that a student can still link to the official one.
+
+**What.** `titreCourt` (app.js) keeps only the official title's words, in their order:
+- the BTS category (« Services », « Production », « Agricole », « Maritime ») goes: « BTS - Comptabilité et gestion »;
+- a general part said again by a later, fuller part goes (« Licence - Théologie - Parcours Théologie protestante » → « Licence -
+  Parcours Théologie protestante »); a later part (an option, a parcours) is never dropped, so two offers stay apart;
+- four licence names Parcoursup prints by their acronym (LLCER, LEA, STAPS, MIASHS), three school prefixes renamed (« École de
+  commerce, Bac + 3 », « École d'ingénieurs, Bac + 5 », « École d'art, Bac + 3 »).
+
+Every list, card and table prints `titreHtml` (the official title as the hover title); the formation page prints the short title
+and « Voir l'intitulé officiel » under it (folded: five lines on a phone otherwise). Search, rules, keys, the history table and the indexable pages keep the official title.
+On the warehouse: average 57.5 → 47.3 characters, about 45 % of the distinct titles shortened, 0 collisions within one
+establishment and campaign.
+
+**Red team `scripts/redteam_titres.py` (TI1-TI6), `tests/test_titres.py`.** Fixed examples and escaping (TI1); on every title of
+the warehouse: never longer, idempotent, no word outside the official title and the closed list (TI2); no two official titles of one
+establishment and campaign sharing a short title (TI3); wiring: no official title printed raw outside the formation page, the
+official title under a shortened one, no rule reading the short title (TI4); mutation test 14/14 (TI5); docs (TI6).
+
 ## Transférer ma liste sur un autre appareil et kit pour la classe (owner, 2026-11-27, PR 17)
 
 **Why.** SupCompass keeps no account: the list and the profile live in one browser. A student who prepares her list on a school

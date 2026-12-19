@@ -1428,17 +1428,21 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
   font-size: var(--fs-md); line-height: 1.35; }
 /* review 7: the day stays in sight while its dates scroll (a page of 20 may start inside a day) */
 h3.po-day { position: sticky; top: 0; z-index: 3; }
+.po-src .po-srcb { font: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 .po-remfold { display: inline; }
 .po-remfold > summary { cursor: pointer; display: inline; }
 .po-remfold .po-suite { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .po-remfold[open] > summary { display: none; }
 .po-suiteof { display: block; font-weight: 400; font-size: var(--fs-sm); }
-.po-day .po-dn { font-weight: 400; font-size: var(--fs-sm); }
+.po-day .po-dn { font-weight: 400; font-size: var(--fs-sm); white-space: nowrap; }   /* « · 19 dates » never split from its dot (320 px) */
 #po-list .jpo-list { list-style: none; padding-left: 0; margin: 0; }
 #po-list .po-row { padding: 9px 2px; border-top: 1px solid var(--line); line-height: 1.35; }
 .po-km { font-size: var(--fs-sm); }
 .po-pour { line-height: 1.6; }
 .po-h.po-hnone { font-weight: 400; color: var(--muted); }
+/* review 12: a card or a focused link never hides under the sticky day heading; « voir la page ↗ » never split */
+#po-list .po-row, #po-list [data-po-i], #po-list a, #po-list button { scroll-margin-top: 72px; }
+.po-src a { white-space: nowrap; }
 /* « En ligne » alone: the distance chips are inert (never faded with opacity: grey text stays >= 4.5:1, red team A3) */
 .po-fs:disabled .po-pills button { cursor: not-allowed; color: var(--muted); border-style: dashed; box-shadow: none; background: var(--surface); }
 .po-kmoff { margin: 6px 0 0; font-weight: 700; }
@@ -1491,6 +1495,7 @@ h3.po-day { position: sticky; top: 0; z-index: 3; }
   .po-lead { margin-bottom: 6px; }
   .po-head { gap: 0 12px; }
   .po-pour a, .po-src a { padding: 7px 0; }
+  .po-src .po-srcb { min-height: 44px; padding: 0; }
   .po-icsl .po-ics { min-height: 44px; padding: 4px 0; }   /* inline: a taller touch box, never a broken line (review 5) */
   /* the button that closes « Filtrer » stays in sight while the chips are tapped (review 5) */
   /* the fold's own mark (its 44 px box above, never a tap zone over the link before it) */
@@ -1641,3 +1646,7 @@ table.dp-table .dp-lib { display: block; }
 
 /* Contacts (owner, 2026-12-18): a printed address or number is a link; a long address breaks rather than widening a phone screen */
 a.ct-link { overflow-wrap: anywhere; }
+
+/* 2026-12-19: the formation's official title, one tap under its short title (redteam_titres TI4) */
+.fhead-off > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; width: fit-content; text-decoration: underline dotted; text-underline-offset: 3px; }
+.fhead-off > span { display: block; margin-bottom: 4px; }

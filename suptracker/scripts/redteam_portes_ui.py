@@ -69,7 +69,7 @@ class Ctx:
         self.css = (ROOT / "suptracker" / "static" / "style.css").read_text()
 
 
-TWINS = ("PO_KM", "PO_LONG_DAYS", "poDays", "poGroups", "poWiden", "poNames", "jpoWhen", "poDayGroups", "PO_SRC_SHORT", "poSrc")
+TWINS = ("foldText", "PO_HEURE_RE", "PO_KM", "PO_LONG_DAYS", "poDays", "poGroups", "poWiden", "poNames", "jpoWhen", "poDayGroups", "PO_SRC_SHORT", "poSrc")
 STUB = 'const fmt = (x) => String(x); const frDate = (d) => d;\n'
 
 
@@ -132,16 +132,25 @@ def pu1(c: Ctx):
     if gp != wantp:
         bad.append(("poDayGroups phone", gp))
     # the short source: its few words, the whole jpoSrc sentence in the title, the page read or the details linked, a new tab said
-    src = twins(c, "const jpoSrc = (e) => 'phrase <b>longue</b> ' + e.source; const jpoUrl = (u) => (/^https:/.test(u || '') ? u : null);"
+    src = twins(c, "const jpoSrc = (e) => e.plain ? 'Onisep' : e.source === 'site' ? 'lue <b>ici</b> (<a href=\"https://e.fr/p\">voir la page ↗<span class=\"sr-only\"> (nouvel onglet)</span></a>)' : 'phrase <b>longue</b> ' + e.source; const jpoUrl = (u) => (/^https:/.test(u || '') ? u : null);"
                 " process.stdout.write(JSON.stringify(D.xs.map(poSrc)));",
                 {"xs": [{"source": "onisep", "voir": "https://o.fr/x"}, {"source": "site", "site": "https://e.fr/p", "voir": "https://o.fr/y"},
-                        {"source": "fiche_site"}, {"source": "onisep", "voir": "javascript:alert(1)"}]})
-    want_src = ['<span title="Source : phrase longue onisep">Source : Onisep</span> · <a href="https://o.fr/x" target="_blank" rel="noopener">détails ↗<span class="sr-only"> (nouvel onglet)</span></a>',
-                '<span title="Source : phrase longue site">Source : site de l\'établissement</span> · <a href="https://e.fr/p" target="_blank" rel="noopener">voir la page ↗<span class="sr-only"> (nouvel onglet)</span></a>',
-                '<span title="Source : phrase longue fiche_site">Source : fiche Parcoursup et site de l\'établissement</span>',
-                '<span title="Source : phrase longue onisep">Source : Onisep</span>']
+                        {"source": "fiche_site"}, {"source": "onisep", "voir": "javascript:alert(1)"}, {"source": "onisep", "plain": 1, "voir": "https://o.fr/z"}]})
+    # 2026-12-19 (review 10): the whole sentence one tap away (a button, its text after it, hidden), never the link's words twice
+    B = '<button type="button" class="linkish po-srcb" aria-expanded="false" title="Source : {f}">Source : {s}</button><span class="po-srcfull" hidden> ({f})</span>'
+    want_src = [B.format(f="phrase longue onisep", s="Onisep") + ' · <a href="https://o.fr/x" target="_blank" rel="noopener">détails ↗<span class="sr-only"> (nouvel onglet)</span></a>',
+                B.format(f="lue ici", s="site de l'établissement") + ' · <a href="https://e.fr/p" target="_blank" rel="noopener">voir la page ↗<span class="sr-only"> (nouvel onglet)</span></a>',
+                B.format(f="phrase longue fiche_site", s="fiche Parcoursup et site de l'établissement"),
+                B.format(f="phrase longue onisep", s="Onisep"),
+                # review 12: « Onisep » says nothing more than « Onisep »: plain text, no button
+                '<span>Source : Onisep</span> · <a href="https://o.fr/z" target="_blank" rel="noopener">détails ↗<span class="sr-only"> (nouvel onglet)</span></a>']
     if src != want_src:
         bad.append(("poSrc", src))
+    # review 12: a remark that gives a time is never contradicted by « horaires non indiqués »
+    hr = twins(c, "process.stdout.write(JSON.stringify(D.map((t) => PO_HEURE_RE.test(t))));",
+               ["à partir de 17h30", "Accueil 9 h", "de 14 h 30 à 17 h", "Inscription obligatoire", "Bâtiment H", "2 heures de visite"])
+    if hr != [True, True, True, False, False, False]:
+        bad.append(("PO_HEURE_RE", hr))
     return not bad, f"{len(xs)} events; problems {bad}"
 
 
@@ -161,7 +170,7 @@ def pu2(c: Ctx):
     view = top(c.js, "viewPortesOuvertes")
     if "const fs = poNames(poOrdered(x, A, poUI), A), cut = phone ? 1 : 2, shown = fs.slice(0, cut), rest = fs.slice(cut);" not in view:
         bad.append("the line does not read poNames over poOrdered")
-    if '<a href="#/f/${esc(c)}" title="Fiche ${i + 1} sur ${cs.length} de cette formation">fiche ${i + 1}</a>' not in view or '<a href="#/f/${esc(cs[0])}">${esc(name)}</a>' not in view:
+    if '<a href="#/f/${esc(c)}" title="Fiche ${i + 1} sur ${cs.length} de cette formation">fiche ${i + 1}</a>' not in view or '<a href="#/f/${esc(cs[0])}">${titreHtml(name)}</a>' not in view:
         bad.append("a shared name links each fiche, a single one its name")
     return not bad, f"problems {bad}"
 
@@ -297,6 +306,17 @@ def pu4(c: Ctx):
         mm = re.search(re.escape(sel) + r" \{([^}]*)\}", css)
         if not mm or "min-height: 44px" not in mm.group(1):
             bad.append((sel, "under 44 px"))
+    # review 10 (PU5 tries them in a browser): the source's tap opens its sentence and says so; homonyms once; a 44 px source
+    if 'sb.setAttribute("aria-expanded", String(o)); sb.nextElementSibling.hidden = !o;' not in v:
+        bad.append("the source's button does not open its sentence (aria-expanded and the hidden text)")
+    if 'x.remarque && (x.heures || PO_HEURE_RE.test(x.remarque)) ? "" :' not in v or "`«\\u00a0${poUI.q.trim()}\\u00a0»`" not in v:
+        bad.append("« horaires non indiqués » beside a time in the remark, or the typed words' guillemets split")
+    if "#po-list .po-row, #po-list [data-po-i], #po-list a, #po-list button { scroll-margin-top: 72px; }" not in css:
+        bad.append("a card or a focused link may hide under the sticky day heading")
+    if 'if (hs.length > 1 && llist) llist.innerHTML = "";' not in v:
+        bad.append("homonyms shown again in the suggestions under the box")
+    if ".po-src .po-srcb { min-height: 44px;" not in phone_css(css):
+        bad.append("the source's button under 44 px on a phone")
     if ".po-fold > summary { cursor: pointer; min-height: 44px;" not in phone_css(css):
         bad.append("the phone's « Filtrer » under 44 px")
     texts = re.findall(r"`([^`]*)`|\"([^\"]*)\"|'([^']*)'", v)
@@ -634,6 +654,9 @@ const { chromium } = require('playwright');
     o.firstDay = await p.evaluate(() => { const r = document.querySelector('#po-list .po-row'); return r ? Math.round(r.getBoundingClientRect().top + 40) : null; });
     o.vh = await p.evaluate(() => innerHeight);
     o.shown = await p.evaluate(() => document.querySelectorAll('#po-list [data-po-i^="po-next-"]').length);
+    // review 10: the source's whole sentence opens with a tap (a title shows on hover only)
+    o.src = await p.evaluate(() => { const b = document.querySelector('#po-list button.po-srcb'); if (!b) return null; b.click(); const f = b.nextElementSibling;
+      return [b.getAttribute('aria-expanded'), !!f && !f.hidden && f.getClientRects().length > 0]; });
     const more = await p.$('#po-list button[data-po-more="po-next"]');
     if (more) { await more.click(); await p.waitForTimeout(300); }
     o.focus = await p.evaluate(() => (document.activeElement && document.activeElement.dataset.poI) || null);
@@ -672,6 +695,9 @@ const { chromium } = require('playwright');
     // owner, 2026-12-18: the place on the page (a département, then another town), the agenda file of the list and of one date
     await p.fill('#po-lieu', 'Rhône'); await p.waitForTimeout(1200);
     o.dep = [await count(), await p.evaluate(() => document.getElementById('po-lieu-out').textContent), await p.evaluate(() => !!document.querySelector('#po-filters .po-fs-km[hidden]'))];
+    // review 10: homonyms once, as buttons, never again in the suggestions under the box
+    await p.fill('#po-lieu', 'Saint-Denis'); await p.waitForTimeout(1500);
+    o.homs = await p.evaluate(() => [document.querySelectorAll('#po-lieu-out button[data-po-lieu]').length, document.querySelectorAll('#po-lieux option').length]);
     await p.fill('#po-lieu', 'Arras (62)'); await p.waitForTimeout(1500);
     await p.fill('#po-q', 'infirmier'); await p.waitForTimeout(1500);
     o.arras = [await count(), await p.evaluate(() => [...document.querySelectorAll('#po-list .po-km')].slice(0, 3).map((k) => k.textContent))];
@@ -724,6 +750,10 @@ def pu5(c: Ctx):
         x = o[n]
         if not x["days"] or " sur place, " not in x["before"] or x["before"] == x["after"]:
             bad.append((n, "day headings, or a chip that does not change the list", x["days"], x["before"], x["after"]))
+        if x["src"] != ["true", True]:
+            bad.append((n, "the source's whole sentence does not open with a tap", x["src"]))
+        if x["homs"][0] < 2 or x["homs"][1]:
+            bad.append((n, "homonyms: buttons, and not again in the suggestions", x["homs"]))
         if x["dupDays"]:
             bad.append((n, "a day cut between two pages (its heading twice)", x["dupDays"][:2]))
         if "de plus affichée" not in x["said"]:
@@ -802,9 +832,20 @@ MUTANTS = [
     ("js", "PU4", "the warning back at the bottom", '<p class="small po-avant">${phone ?', '<p class="small po-avantX">${phone ?'),
     ("js", "PU4", "the phone drops the lead", '<p class="small">${PO_LEAD}</p><p class="small">${PO_AVANT}</p>', '<p class="small">${PO_AVANT}</p>'),
     ("js", "PU1", "a phone page cut at whole days", "if (!whole && i + 1 >= n) break;", "if (false) break;"),
-    ("js", "PU1", "the short source's link not said as a new tab", '"détails"} ↗<span class="sr-only"> (nouvel onglet)</span></a>', '"détails"} ↗</a>'),
-    ("js", "PU1", "the short source without its whole sentence", '<span title="Source : ${esc(full)}">', '<span>'),
-    ("js", "PU1", "the short source's link unchecked", "const url = x.source === \"site\" ? jpoUrl(x.site) : jpoUrl(x.voir);\n  return `<span title", "const url = x.source === \"site\" ? x.site : x.voir;\n  return `<span title"),
+    ("js", "PU1", "the short source's link not said as a new tab", '"détails"} ↗<span class="sr-only"> (nouvel onglet)</span></a>` : ""}`;\n}', '"détails"} ↗</a>` : ""}`;\n}'),
+    ("js", "PU1", "the plain source's link not said as a new tab", '"détails"} ↗<span class="sr-only"> (nouvel onglet)</span></a>` : ""}`;\n  return `<button', '"détails"} ↗</a>` : ""}`;\n  return `<button'),
+    ("js", "PU1", "the short source without its whole sentence on hover", 'aria-expanded="false" title="Source : ${esc(full)}">', 'aria-expanded="false">'),
+    ("js", "PU1", "the short source's sentence not one tap away", '<span class="po-srcfull" hidden> (${esc(full)})</span>', ''),
+    ("js", "PU1", "the link's words twice in the source's sentence", '.replace(/\\s*\\(<a [\\s\\S]*?<\\/a>\\)/g, "")', ''),
+    ("js", "PU1", "a button that says nothing more", "if (foldText(full) === foldText(short)) return", "if (false) return"),
+    ("js", "PU1", "a time in the remark missed", "const PO_HEURE_RE = /\\b\\d{1,2} ?h(?: ?\\d{2})?\\b/i;", "const PO_HEURE_RE = /\\b\\d{1,2}h\\d{2}\\b/i;"),
+    ("js", "PU4", "« horaires non indiqués » beside a time", ': x.remarque && (x.heures || PO_HEURE_RE.test(x.remarque)) ? "" :', ': x.heures && x.remarque ? "" :'),
+    ("js", "PU4", "a guillemet alone at a line's end", "`«\\u00a0${poUI.q.trim()}\\u00a0»`", "`« ${poUI.q.trim()} »`"),
+    ("css", "PU4", "a card under the sticky day heading", "#po-list .po-row, #po-list [data-po-i], #po-list a, #po-list button { scroll-margin-top: 72px; }", ""),
+    ("js", "PU4", "the source's tap does nothing", "sb.nextElementSibling.hidden = !o;", ""),
+    ("js", "PU4", "homonyms again in the suggestions", 'if (hs.length > 1 && llist) llist.innerHTML = "";', ""),
+    ("css", "PU4", "the source's button under 44 px", "  .po-src .po-srcb { min-height: 44px; padding: 0; }", ""),
+    ("js", "PU1", "the short source's link unchecked", "const url = x.source === \"site\" ? jpoUrl(x.site) : jpoUrl(x.voir);\n  // 2026-12-19", "const url = x.source === \"site\" ? x.site : x.voir;\n  // 2026-12-19"),
     ("js", "PU4", "a group open by default", '<details class="po-group" id="${id}"${open(id)}>', '<details class="po-group" id="${id}" open>'),
     ("js", "PU4", "the status redrawn in the list", '<p class="po-count" id="po-count" role="status" tabindex="-1"></p>', '<p class="po-count" id="po-count" tabindex="-1"></p>'),
     ("js", "PU4", "the chips' state not redrawn", 'else b.setAttribute("aria-pressed", String(String(poUI[b.dataset.poK]) === b.dataset.poV && !(kmOff && b.dataset.poK === "km")));', "else;"),

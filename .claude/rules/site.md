@@ -625,8 +625,22 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   département », `poLieuParse`: a commune of `/api/communes` or a département, never a guess between homonyms), kept in the visit
   only (`poUI.lieu`), never stored or sent, « Mon profil » unchanged; a place's département comes from `jpo.with_departements`
   at serve time (same name, nearest, <= `DEP_KM`; none otherwise); « Ajouter à mon agenda » writes the .ics IN THE BROWSER
-  (`poIcs` = oracle `jpo.ics_agenda`), per coming date (never a range of weeks) and for the list up to `PO_ICS_MAX`. Red team
-  `redteam_portes_ui.py` (PU1-PU9).
+  (`poIcs` = oracle `jpo.ics_agenda`), per coming date (never a range of weeks) and for the list up to `PO_ICS_MAX`. Review 10
+  (2026-12-19): the source's whole sentence opens with a tap (`button.po-srcb`, aria-expanded, a title kept for a mouse; the sentence
+  without its own link's words); homonyms are buttons and the suggestions under the box are emptied; « · n dates » never split.
+  Review 12: a source button only when its sentence says more than its few words (plain « Source : Onisep » otherwise); a remark
+  that gives a time (`PO_HEURE_RE`) never sits beside « horaires non indiqués »; cards and links scroll clear of the sticky day heading.
+  Red team `redteam_portes_ui.py` (PU1-PU9).
+- **Short formation titles (owner, 2026-12-19).** « Un titre de formation clair, raccourci, vite compris, que l'on peut relier au
+  titre original »: every place that NAMES a formation prints `titreHtml(official)` (the short title, the official one as its hover
+  title) or `titreCourt`; the formation page prints the short title and, when it differs, « Voir l'intitulé officiel » under it (folded, one tap, 44 px); the
+  formation's history table, the indexable pages (seo.py) and every rule, search or key read the OFFICIAL title (display only).
+  `titreCourt`: only the official title's words, in its order (the BTS category « Services / Production / Agricole / Maritime »
+  dropped; a general part said again by a LATER fuller part dropped, a later part never, unless it repeats an earlier one word for
+  word; a hyphenated word is one word), plus a closed list (`TITRE_SIGLES`: LLCER, LEA, STAPS, MIASHS; `TITRE_PREFIXES`: « École de
+  commerce, Bac + n », « École d'ingénieurs, Bac + n », « École d'art, Bac + n »); never a word cut. Two official titles of one
+  establishment and campaign never share a short title (0 on the warehouse). A new acronym or prefix only with the owner. Red team
+  `redteam_titres.py` (TI1-TI6).
 - **Transfert vers un autre appareil et kit enseignant (owner, 2026-11-27, PR 17).** « Transférer sur mon autre appareil » (Mes vœux,
   Mon profil): `#/transfert/<…>` (`transferLink` / `transferRead`, after « # », never sent, nothing stored) carries the list's codes and
   the profile WITH the average (owner: the same person, the one exception to « a shared list never carries the average »), never the

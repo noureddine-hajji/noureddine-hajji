@@ -5,17 +5,17 @@
 # the latest versions first and says which are safe (scripts/versions.py).
 # duckdb: the warehouse file must be read by the same version that wrote it.
 duckdb==2.0.0
-fastapi==0.165.1
-uvicorn==0.55.0
+fastapi==0.168.1
+uvicorn==0.57.0
 # what fastapi and uvicorn install (Python 3.12)
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
 click==8.5.1
 h11==0.16.0
-idna==3.21
-# 1.46.0 broke FastAPI 0.165 (see above): try a newer one only once suptracker-versions.yml is green with it
-opentelemetry-api==1.45.3
+idna==3.22
+# 1.46.0 broke FastAPI 0.165 (see above); 1.46.1 with FastAPI 0.168.1 was green in suptracker-versions.yml (2026-12-14)
+opentelemetry-api==1.46.1
 pydantic==2.14.4
 pydantic-core==2.50.5
 starlette==1.10.0
