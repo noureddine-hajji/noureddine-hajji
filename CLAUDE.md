@@ -126,7 +126,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
    - Write a README section for the feature.
    - Commit; the message ends with the Co-Authored-By / Claude-Session lines.
    - Push and open a **draft PR**, then subscribe to its activity. A draft runs the « rapide » tier only (A5 rule below).
-   - When « tests rapides » is green, mark it ready: this runs the whole suite (`test`) and triggers the Codex review.
+   - When « tests rapides » is green, comment « @codex review » on the DRAFT and fix its findings (owner, 2026-12-19: one full
+     run, on the reviewed head), then mark it ready: this runs the whole suite (`test`) and Codex once more.
      Merge only on a green `test` check on the head. Fix every valid finding: add a
      red-team check that catches it, reply on the thread with the commit, then resolve it.
 
@@ -226,7 +227,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Red team `redteam_public.py` (PB1-PB7).
 - **Roadmap decisions (owner, 2026-11-29).** Sprints 1-4 agreed (before the map opens on 17 December: quick fixes, minors' privacy,
   peak monitoring, the 2027 fiche reader; then « ce que regarde le jury », money, adults and refusals). FREEZE from 18 January to
-  11 March 2027 (the vœux phase): only fixes and the already-tested money sprint ship. The success indicator follows the recommendation
+  11 March 2027 (the vœux phase): only fixes, the already-tested money sprint and the 2026 SIES switch (decision 7) ship. The success indicator follows the recommendation
   (a closed yes/no « la liste a au moins une sécurité sûre », never the formation, k = 3, said on the privacy page; PR 1.2). A teacher
   tests the site with a class in January.
 - **Red team of 2 Dec 2026: the owner's answers (2026-12-02).** Five independent red teams + a judged synthesis
@@ -237,7 +238,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   (3) the five analyst pages of « Plus » (appel, sélectivité, observatoire, spécialités, qualité) go behind ONE entry
   « Comprendre les chiffres » (reverses R1 2026-11-11); (4) the « côte à côte » robustesse card of Mes vœux is FOLDED
   (reverses 2026-11-17); (5) the job page's L'essentiel gets a « Salaire » tile = the published range of the professions'
-  means, never a computed average; (6) Robustesse keeps its FIVE levels; (7) NO switch to the 2026 data during the freeze;
+  means, never a computed average; (6) Robustesse keeps its FIVE levels; (7) amended 2026-12-19: SWITCH to the 2026 SIES data DURING the freeze once all of it is published, previous years' methods unchanged (donnees.md « Campagne suivante »);
   (8) « Compléter ma liste » puts 100 %-distance formations LAST (amends the 2026-11-10 order); (9) when the GitHub archive
   nears 4 GB, at most 3 data builds a week (amends 2026-11-27); (10) /docs, /redoc and /openapi.json are OFF in production
   (reverses the Q2 choice: they loaded Google fonts and jsDelivr); (11) the pair estimate stays a point estimate (no range,
@@ -267,7 +268,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   a `BROAD` path (build, synthetic fixture, sharding, requirements, the workflow, a warehouse); « nuit » = the nightly browser run.
   Only « complet » writes the `test` check (a failed plan makes it red); « rapide » answers « tests rapides ». Fixing a red PR:
   convert it to draft, push, mark it ready again (one full run on the final head). A new always-needed file goes in `BROAD` or
-  `ALWAYS`. Red team `redteam_paliers.py` (TI1-TI7).
+  `ALWAYS`. Owner, 2026-12-19: a push to a READY PR first runs its rapide files (`tiers.first_plan`, output `first`; none for
+  ready_for_review / BROAD / ALWAYS alone / > `FIRST_MAX_SECONDS`); shard, timed and browser need `rapide-gate` (skipped = `test`
+  red); fail-fast matrices, no job write permission. Red team `redteam_paliers.py` (TI1-TI9).
 - **Audit 8 (owner, 2026-12-14; red team `redteam_audit8.py` AU1-AU10).** Plan B prints `tauxZone` (never a row's `taux_acces_ens`,
   the older route estimate for bac techno / pro), `zoneBadgeOf` and Mes vœux's position; the search card names a formation's own
   reading; ONE zone summary for the shared and one-page lists (`upZonesHtml`); « sécurité solide » in the kit, parents' page and next
@@ -327,9 +330,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **Sprints A5 and A6 (owner, 2026-12-06: « lance a5 et a6 »):** A5 = three test tiers, warehouses out of git (owner's
   choice: release assets + a Vercel deploy from a GitHub Action, history NOT rewritten), this file split; A6 = « ma liste en une
   page pour mon professeur principal » and the jury read across a list, both before the 18 January freeze. A6's 2026 campaign waits
-  for SIES (not published on 2026-12-06: `fr-esr-parcoursup` holds 2025) and decision 7 (not before 11 March).
+  for SIES (not published on 2026-12-06: `fr-esr-parcoursup` holds 2025) (decision 7: switched as soon as it is published).
 - **Calendar:** the Parcoursup map opens 17 December 2026; FREEZE 18 January - 11 March 2027 (fixes only); `config.YEARS` ends in
-  2025 until 11 March included.
+  2025 until SIES publishes 2026 (then switched, freeze or not: decision 7).
 - **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
   fingerprint, missed-run alarms, the bundle check and the contact cap):
   - Figures: fixed by sprint A3 (rule above). The national pair ratio, which had no skill over the bac général access

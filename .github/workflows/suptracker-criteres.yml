@@ -1,0 +1,61 @@
+# Ranking criteria 2026 (owner, 2026-12-18; « au plus vite », 2026-12-19): the « critères de classement » descriptions the live
+# Parcoursup fiches link, read by scripts/criteres_classement.py into suptracker/data/criteres/ (dossier.parcoursup.fr is blocked
+# in the development sandbox). Its own workflow and concurrency group, so it never waits behind the daily report harvest: they
+# commit different folders. Four fiches are read at once (each keeps its 1 s pause and the back-off on 429/5xx). A run reads for
+# 300 minutes, commits, then starts the next run while fiches are left to read and this run read at least one (a closed site or a
+# refusal stops the chain); the daily schedule of suptracker-rapports.yml (00:47, mode "criteres") starts it again if a run fails.
+# Triggered by workflow_dispatch only (no schedule of its own: the watched one is suptracker-rapports.yml).
+name: suptracker-criteres
+on:
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: "minutes of reading (at most 300)"
+        required: false
+        default: "300"
+permissions:
+  contents: write
+  actions: write          # starts the next run of this workflow while fiches are left to read
+concurrency:
+  group: suptracker-criteres
+  cancel-in-progress: false
+jobs:
+  criteres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    defaults:
+      run:
+        working-directory: suptracker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx "duckdb==2.0.0" pdfplumber pikepdf
+      - name: Read the ranking-criteria descriptions of the live fiches
+        env:
+          BUDGET: ${{ inputs.budget }}
+        run: |
+          case "$BUDGET" in ''|*[!0-9]*) BUDGET=300 ;; esac
+          if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi
+          python scripts/criteres_classement.py data/suptracker.duckdb data/criteres "$BUDGET" data/fiches/etat.csv
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/criteres 2>/dev/null || true
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Parcoursup ranking criteria ($(date -u +%Y-%m-%d))"
+          bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile
+      - name: Start the next run while fiches are left
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          left=$(python scripts/criteres_classement.py --reste data/criteres)
+          echo "fiches left to read: $left"
+          if [ "$left" -gt 0 ]; then
+            jq -n '{ref: "main"}' | gh api "repos/$GITHUB_REPOSITORY/actions/workflows/suptracker-criteres.yml/dispatches" --input -
+          fi
