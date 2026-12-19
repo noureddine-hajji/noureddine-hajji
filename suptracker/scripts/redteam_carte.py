@@ -100,7 +100,7 @@ def zone_shape(js: str) -> str:
         m = re.search(pat, js, re.M | re.S)
         out.append(m.group(0) if m else "")
     rules = "" if re.search(r"^const ZONE_RULES = ", "\n".join(out), re.M) else "rules"
-    return "\n".join(out) + jstext.q4_defs(js, bool(rules))        # sprint Q4: zone titles and the estimation label
+    return "\n".join(out) + jstext.q4_defs(js, bool(rules), present="\n".join(out))        # sprint Q4: zone titles and the estimation label
 
 
 def carte_js(js: str) -> str:
