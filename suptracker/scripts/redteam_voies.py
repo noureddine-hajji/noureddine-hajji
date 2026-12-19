@@ -290,14 +290,16 @@ def w4(c: Ctx):
             from suptracker import rapports as RP
             cods = [x for (x,) in c.con.execute("""SELECT DISTINCT cod_aff_form FROM core.rapport_doublette WHERE session = (SELECT max(session)
                 FROM core.rapport) AND bac = 'bt' ORDER BY hash(cod_aff_form) LIMIT 8""").fetchall()]
+            SHOWN = c.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
             for serie, key in (("bt", "stmg_merc"), ("bt", None)):
                 r = cl.get("/api/voeux", params={"ids": ",".join(cods), "serie": serie, "mention": "ab", **({"voie": key} if key else {})}).json()
                 for x in r["voeux"]:
                     if x["status"] != "ok":
                         continue
-                    want = M["VO"].pick_voie(RP.for_formation(c.con, x["cod_aff_form"]), serie, key)
+                    # Mes vœux reads the report of the campaign it shows (PR 217): the oracle asks for the same one
+                    blk = RP.for_formation(c.con, x["cod_aff_form"], SHOWN)
+                    want = M["VO"].pick_voie(blk, serie, key)
                     got = x.get("rapport")
-                    blk = RP.for_formation(c.con, x["cod_aff_form"])
                     full = None if not want else {"session": blk["session"], "source": want["source"], "taux": want["taux"], "confirmes": want["confirmes"],
                                                   "en_position": want["en_position"], "recoupe": blk["recoupe"], "libelle": want["libelle"]}
                     if got != full:
