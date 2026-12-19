@@ -436,6 +436,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   answers without it), stage 2 reads them with `villes=False` (no town: the zones print none), and the page asks them BEFORE
   `/api/carte` when nothing will be ticked (same `loadZ` request). The bounds' sums of `journey._bounds_margins` /
   `_bounds_upto` are written out (same integers). Red team VT13 (equal answers, layer unbuilt, early request; 6 mutants).
+  The filter's answer: an offer's keyword match is kept per keyword object (`kw.om`, keyed by the folded name, never by code), and
+  `carteText` compares its fields (VT9).
 - **Home and formation page on a phone (sprint Q5, owner 2026-11-13).** The home has ONE main action, `homeCta()` in the hero
   right after the title and its sentence: "Créer mon profil" (#/profil) without a profile, "Voir où je me situe" (#/parcours) with
   one; it is the only filled (accent) control in `<main>`: other calls are outlined buttons or links (the Liste/Carte/Métiers switch

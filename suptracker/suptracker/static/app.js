@@ -2383,18 +2383,19 @@ function carteNoGrid(rows, F, kw) {
 }
 // sprint Vitesse (owner, 2026-11-16): an apprenticeship offer's folded name is computed once per name, not at every count
 const carteFolded = new Map();
+// owner, 2026-12-18 (VT6's filter on a phone): the three fields are compared one by one, never joined again at every count
 function carteText(f) {
-  const raw = `${f.etablissement} ${f.formation} ${f.ville}`, x = carteFolded.get(f.cod_aff_form);
-  if (x && x[0] === raw) return x[1];
-  const t = foldText(raw).replace(/[^a-z0-9]+/g, " ");   // punctuation as the engine folds it (« l'internet » -> « l internet »)
-  carteFolded.set(f.cod_aff_form, [raw, t]);
+  const x = carteFolded.get(f.cod_aff_form);
+  if (x && x[0] === f.etablissement && x[1] === f.formation && x[2] === f.ville) return x[3];
+  const t = foldText(`${f.etablissement} ${f.formation} ${f.ville}`).replace(/[^a-z0-9]+/g, " ");   // punctuation as the engine folds it (« l'internet » -> « l internet »)
+  carteFolded.set(f.cod_aff_form, [f.etablissement, f.formation, f.ville, t]);
   return t;
 }
 // audit PR 4 (2026-11-24): an apprenticeship offer listed apart is matched on its name: every word of the keyword (kw.terms, from
 // the engine: the typed word, or for an acronym « MCO » its label « management commercial operationnel ») must be in it; a keyword
 // that only named apprenticeship keeps every offer. An acronym's alternatives come padded (« sio » is a whole word, never inside
 // « profession »); a free word matches anywhere, as before
-const carteOfferMatch = (f, kw) => kw.terms.length ? kw.terms.every((alts) => alts.some((a) => ` ${carteText(f)} `.includes(a))) : kw.app;
+const carteOfferMatch = (f, kw) => { if (!kw.terms.length) return kw.app; const n = carteText(f), m = kw.om || (kw.om = new Map()), x = m.get(n); if (x !== undefined) return x; const t = ` ${n} `, r = kw.terms.every((alts) => alts.some((a) => t.includes(a))); m.set(n, r); return r; };
 // Codex (PR #111): the internat values the engine's « internat » option keeps (search.OPTIONS), applied by the page to every row
 const KW_INTERNAT = ["mixte", "filles", "garcons", "oui"];
 // what every group shares: the place, the keyword and the radius

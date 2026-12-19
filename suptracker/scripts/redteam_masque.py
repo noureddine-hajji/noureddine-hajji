@@ -625,10 +625,10 @@ def mq7(c: Ctx):
     R = lambda j: restored_ok(c, j)        # noqa: E731
     A = lambda j: app_ok(c, js=j)          # noqa: E731
     js_mut("offers matched on any word", "kw.terms.every((alts) =>", "kw.terms.some((alts) =>", T)
-    js_mut("acronym labels ignored", "alts.some((a) => ` ${carteText(f)} `.includes(a))", "` ${carteText(f)} `.includes(alts[0])", T)
+    js_mut("acronym labels ignored", "alts.some((a) => t.includes(a))", "t.includes(alts[0])", T)
     js_mut("apprenticeship-only query keeps no offer", ": kw.app;\n// Codex (PR #111)", ": false;\n// Codex (PR #111)", T)
     js_mut("apprenticeship option not applied", "&& (!kw || !kw.app || !!f.apprentissage)", "", T)
-    js_mut("acronyms matched inside words", "alts.some((a) => ` ${carteText(f)} `.includes(a))", "alts.some((a) => carteText(f).includes(a.trim()))", T)
+    js_mut("acronyms matched inside words", "alts.some((a) => t.includes(a))", "alts.some((a) => t.includes(a.trim()))", T)
     js_mut("punctuation kept in names", '.replace(/[^a-z0-9]+/g, " ");   // punctuation', ';   // punctuation', T)
     js_mut("internat option not applied to offers", "  && (!kw || !kw.internat || KW_INTERNAT.includes(f.internat))\n", "", T)
     js_mut("internat values drift", 'const KW_INTERNAT = ["mixte", "filles", "garcons", "oui"];', 'const KW_INTERNAT = ["mixte", "oui", "non"];', T)

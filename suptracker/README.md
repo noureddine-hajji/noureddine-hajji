@@ -3114,6 +3114,12 @@ techno, bac pro). Red team `redteam_vitesse.py` VT13: `_zone_types` = the layer'
 zones of every diploma, `zones(*)` = the layer's path for every profile, `villes=False` changes no other field, the written-out
 bounds = the former sums on real and crafted margins, the page asks early; 6 mutants.
 
+**The filter's answer (VT6 « filter », budget 1 s).** On the CI's phone it measured 1048 and 1166 ms (main's nightly: 908). A CPU
+profile of the step put about 210 ms (CPU x4) in matching the keyword against the apprenticeship offers' names: each count runs
+the match again for every offer (about 46,000 calls for one ticked box). `carteOfferMatch` now keeps each answer per keyword
+(`kw.om`, keyed by the folded name), and `carteText` compares its three fields instead of joining them again. Same answers
+(VT9: two keywords, one name under two codes, a renamed offer; 3 mutants). Measured here: 840-1340 ms before, 490-575 ms after.
+
 ## Sprint Q4: plain language and human help (owner, 2026-11-13)
 
 The fourth sprint of the plan to reach 90/100. The orientation expert (Psy-EN) scored 11/15. Their reasons:

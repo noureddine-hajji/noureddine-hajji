@@ -23,7 +23,8 @@
   VT7 docs: README section and CLAUDE.md rule
   VT8 mutation test of VT1-VT5, VT7 and VT9-VT11 (mutants built in memory)
   Sprint "Vitesse sur téléphone" (owner, 2026-11-16): the one search page on a slow phone, without changing one figure
-  VT9 the page (Node): every option's count from ONE pass (carteFacets) = carteFilter counted option by option (crafted and
+  VT9 the page (Node): an offer's keyword match kept per keyword and folded name = the plain reading (owner, 2026-12-18);
+      every option's count from ONE pass (carteFacets) = carteFilter counted option by option (crafted and
       real rows: statut, académie, internat, zones, the R3 bands, keyword codes and words, place, radius); the list sorted by
       the per-layer name rank = sorted by the French collator (names the collator calls equal included); the folded-name cache
       follows a changed name; wiring: the panel counts with carteFacets, the zones are asked beside the layer, with a profile
@@ -509,6 +510,18 @@ const t1 = carteText(f); f.ville = "Saint-Étienne"; const t2 = carteText(f);
 // audit PR 4: punctuation folded as the engine does (« Saint-Étienne » -> « saint etienne »)
 const fold2 = (x) => foldText(x).replace(/[^a-z0-9]+/g, " ");
 out.text = [t1 === fold2("Lycée Été BTS Évry"), t2 === fold2("Lycée Été BTS Saint-Étienne")];
+// owner, 2026-12-18: an offer's match is kept per keyword and per folded name: equal to the plain reading for two keywords that
+// share names, the same name under two codes, and a name that changes between two counts
+const plain = (g, kw) => kw.terms.every((alts) => alts.some((a) => ` ${fold2(`${g.etablissement} ${g.formation} ${g.ville}`)} `.includes(a)));
+const offers = [{ cod_aff_form: "O1", etablissement: "CFA du Droit", formation: "BTS", ville: "Lyon" },
+  { cod_aff_form: "O2", etablissement: "CFA du Droit", formation: "BTS", ville: "Lyon" },
+  { cod_aff_form: "O3", etablissement: "CFA Santé", formation: "BTS SIO", ville: "Évry" }];
+const kws = [{ terms: [[" sio "]], app: false }, { terms: [["droit"]], app: false }, { terms: [["sante", "droit"], ["bts"]], app: false }];
+out.memo = [];
+for (let r = 0; r < 2; r++) for (const kw of kws) for (const g of offers) out.memo.push(carteOfferMatch(g, kw) === plain(g, kw));
+offers[0].ville = "Siouville"; offers[2].etablissement = "CFA Droit";
+for (const kw of kws) for (const g of offers) out.memo.push(carteOfferMatch(g, kw) === plain(g, kw));
+out.memo.push(carteOfferMatch(offers[0], { terms: [], app: true }) === true);
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -587,6 +600,8 @@ def vt9(c: Ctx):
         bad.append("name rank order differs from the collator")
     if out["text"] != [True, True]:
         bad.append(("folded-name cache", out["text"]))
+    if not out.get("memo") or not all(out["memo"]):
+        bad.append(("offer match kept per keyword and name", out.get("memo")))
     n = sum(len(one) for one, _ in out["facets"])
     return not bad, f"{len(cases)} filter states x {len(opts)} groups ({n} counts) on {len(rows)} rows; {len(names)} names sorted; problems {bad[:4]}"
 
@@ -925,6 +940,9 @@ def mutants():
 
     page_mut("the zones of every diploma asked after the types of diploma",
              "loadZ(CARTE_TOUS);\n  const FAC = await api(\"/api/carte\");", "\n  const FAC = await api(\"/api/carte\"); loadZ(CARTE_TOUS);", {"VT13"})
+    page_mut("an offer's match kept for every keyword", "m = kw.om || (kw.om = new Map())", "m = carteFolded", {"VT9"})
+    page_mut("an offer's match kept per formation, not per name", "x = m.get(n); if (x !== undefined) return x; const t = ` ${n} `, r = kw.terms.every((alts) => alts.some((a) => t.includes(a))); m.set(n, r);",
+             "x = m.get(f.cod_aff_form); if (x !== undefined) return x; const t = ` ${n} `, r = kw.terms.every((alts) => alts.some((a) => t.includes(a))); m.set(f.cod_aff_form, r);", {"VT9"})
     page_mut("the zones of every diploma not asked early", "&& stored0.d.length)) loadZ(CARTE_TOUS);", "&& stored0.d.length)) void 0;", {"VT13"})
     page_mut("every formation's ingredients asked again without an average", '${avg ? "&lecture=true" : ""}`', '&lecture=true`', {"VT12"})
     page_mut("the cards' ingredients lost on every visit (Codex)", "  const lec = carteUI.lec;\n", "  const lec = {};\n", {"VT12"})
@@ -949,7 +967,8 @@ def mutants():
     page_mut("a formation left out by one group counted in every group", "      if (k === 1 && g !== miss) continue;\n", "", {"VT9"})
     page_mut("the counts ignore the place and the keyword", "if (k > 1 || !carteCommon(f, F, kw)) continue;", "if (k > 1) continue;", {"VT9"})
     page_mut("the name rank splits names the collator calls equal", "if (i === 0 || FR_COLL.compare(names[i - 1], n) !== 0) k++;", "k++;", {"VT9"})
-    page_mut("the folded-name cache never refreshed", "if (x && x[0] === raw) return x[1];", "if (x) return x[1];", {"VT9"})
+    page_mut("the folded-name cache never refreshed", "if (x && x[0] === f.etablissement && x[1] === f.formation && x[2] === f.ville) return x[3];",
+             "if (x) return x[3];", {"VT9"})
     page_mut("the light zones wait for the layer again", "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();",
              "const zonesP = coucheP.then(askZ, askZ);", {"VT9"})
     page_mut("the heavy zones share the layer's line again", "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();",
