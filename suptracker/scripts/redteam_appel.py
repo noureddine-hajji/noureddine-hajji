@@ -192,7 +192,8 @@ def a4(c: Ctx):
     plot = block(c.js, "const SEL_Q = [", "async function viewSelectivite(")
     # the note about a change of calculation (sprint A3) has its own red team (redteam_justes CJ6): silent here
     helpers += '\nconst RUPT_RANGS = "rang_dernier_appele"; const ruptureNote = () => "";'
-    prog = helpers + "\n" + part + "\n" + plot + """
+    import jstext   # 2026-12-19: the short formation title the tables print
+    prog = helpers + "\n" + part + "\n" + plot + jstext.titre_defs(c.js, helpers + "\n" + part + "\n" + plot) + """
 const [rows, sel] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 process.stdout.write(JSON.stringify({ card: appelCard(rows), plot: selPlot(sel, null), apart: selApart(sel), none: selApart({ ...sel, non_placees: [] }) }));"""
     rows = [{"session": 2024, "candidats": 900, "classes": 800, "places": 78, "groupes": [{"label": HOSTILE, "rang": 500}], "un_groupe": True,
@@ -280,7 +281,7 @@ PY_MUTANTS = [
 ]
 JS_MUTANTS = [
     ("group label unescaped", '${esc(g.label || "Groupe")} : <span class="nowrap">rang ${fmt(g.rang)}', '${g.label || "Groupe"} : <span class="nowrap">rang ${fmt(g.rang)}'),
-    ("dot title unescaped", "<title>${esc(f.etablissement)} — ${esc(f.formation)}", "<title>${f.etablissement} — ${f.formation}"),
+    ("dot title unescaped", "<title>${esc(f.etablissement)} — ${esc(titreCourt(f.formation))}", "<title>${f.etablissement} — ${titreCourt(f.formation)}"),
     ("figure without its label", '<td class="num" data-label="Jusqu\'où la liste a été appelée">', '<td class="num">'),
     ("whole list shown as a share", 'r.toute_la_liste ? "toute la liste" : pct(r.profondeur)', "pct(r.profondeur)"),
     ("caveat dropped", "Des campagnes passées, pas des chances d'admission : vous n'avez pas encore de rang", "Voici les chiffres"),
@@ -288,8 +289,8 @@ JS_MUTANTS = [
     ("position note dropped", "décrivent une position, pas une cause ni des chances", "décrivent la situation"),
     ("menu entry dropped", '{ href: "#/selectivite", title: "Vraie sélectivité",', '{ href: "#/selectivite-x", title: "Vraie sélectivité",'),
     ("non-placed formations only counted", "\n  ${selApart(d)}\n", "\n  ${fmt(d.non_placees.length)} non placées\n"),
-    ("non-placed name unescaped", '<a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}</div><div class="small">Non placée',
-     '<a href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a><div class="muted small">${esc(f.formation)} · ${esc(f.ville)}</div><div class="small">Non placée'),
+    ("non-placed name unescaped", '<a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${titreHtml(f.formation)} · ${esc(f.ville)}</div><div class="small">Non placée',
+     '<a href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a><div class="muted small">${titreHtml(f.formation)} · ${esc(f.ville)}</div><div class="small">Non placée'),
     ("néo-bachelier and total admits swapped", "${fmt(f.admis_neobac)} admis ${f.admis_neobac > 1 ? \"nouveaux bacheliers\" : \"nouveau bachelier\"} sur ${fmt(f.admis)} admis",
      "${fmt(f.admis)} admis ${f.admis_neobac > 1 ? \"nouveaux bacheliers\" : \"nouveau bachelier\"} sur ${fmt(f.admis_neobac)} admis"),
     ("reason dropped from the row", '<div class="small">Non placée : ${selWhy(f, d)}</div>', ""),
