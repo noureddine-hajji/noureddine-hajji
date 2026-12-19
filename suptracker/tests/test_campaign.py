@@ -109,6 +109,15 @@ def test_a_harvest_reaches_the_site():
         timeout = int(re.search(r"timeout-minutes: (\d+)", fw).group(1))
         assert crons and all(int(h) * 60 + int(mi) + timeout < 10 * 60 + 37 for mi, h in crons), (name, crons, timeout)
         rebuilt_after.add(name)
+    hfp = (ROOT / "scripts" / "harvest_fingerprint.sh").read_text()
+    # the ranking-criteria reading (owner, 2026-12-19: « au plus vite ») runs in chained runs started by hand or by the reports'
+    # 00:47 line, never on a schedule of its own nor followed by a rebuild: the data workflow's daily check builds what it
+    # committed (its files are in the harvest fingerprint), so it never adds a build to the day
+    cw = (DATA_WF.parent / "suptracker-criteres.yml").read_text()
+    assert "suptracker-criteres" not in rebuilt_after and "schedule:" not in cw and "workflow_run:" not in cw
+    assert re.search(r"on:\n  workflow_dispatch:", cw) and "git add data/criteres " in cw
+    assert all(p in hfp for p in ("data/criteres/documents.csv", "data/criteres/matieres.csv", "data/criteres/libre.csv"))
+    rebuilt_after.add("suptracker-criteres")
     # every workflow that pushes a BUILD input to main is followed by a rebuild (open days were not: J9 red on every PR),
     # and the harvest fingerprint covers what each one writes (else its fetch never triggers the build)
     hfp = (ROOT / "scripts" / "harvest_fingerprint.sh").read_text()
