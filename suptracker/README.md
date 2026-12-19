@@ -8904,3 +8904,19 @@ moyenne », now sits under « Joindre mon profil » in Mes vœux's share card an
 - Words: the shared list says whether the average was joined, unreadable or absent; the one-page caption has three states; the
   parents' page, the guide, the in-page privacy summary and the privacy page say the average travels only when ticked.
 - Red team `scripts/redteam_regle5.py` (R51-R56, 13/13 mutants caught).
+
+## Rule 8: the IFSI three years, quoted from Parcoursup's FAQ (owner, 19 December 2026)
+
+A working adult may enter an IFSI through continuing education, outside Parcoursup, after three years of contributions to a
+social protection scheme. The plan was to quote it from each institute's fiche, but no fiche writes it: 0 of the 339 stored IFSI
+fiches and 0 of 38 live 2027 fiches read on 19 December (« 3 ans » is the length of the studies there). Parcoursup's own FAQ
+(« Formuler ses vœux ») writes it, so the owner chose to quote that page.
+
+- `aides.PAGES["ifsi_3ans"]` (the FAQ), `r_ifsi_3ans`: the one sentence naming three years AND a social protection scheme,
+  verbatim; `for_formation` gives it to an IFSI only. parcoursup.gouv.fr refuses robots, so the page is a waiting item
+  (`EN_ATTENTE`): it is read from the owner's saved copy in `data/aides/depot/` (its canonical link must be the FAQ's URL),
+  and nothing is shown before (the audit says it waits).
+- Page: `ifsi3ansQuote` inside « Vous travaillez déjà ? » (`ifsiFpcCard`): the quote and « Lire la question dans la FAQ
+  officielle de Parcoursup ↗ »; the footer says the sentences come from the official pages. The site never writes the
+  condition in its own words, and never widens the FAQ's wording (it names the aides-soignants).
+- Red team `scripts/redteam_regle8.py` (R81-R85, 13/13 mutants caught); `redteam_aides.py` AI1 accepts the two waiting pages.

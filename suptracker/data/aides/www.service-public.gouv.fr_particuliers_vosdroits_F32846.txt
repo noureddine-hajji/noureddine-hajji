@@ -128,8 +128,7 @@ Quelle est votre ville ou code postal ?
 Exemple : Sainte-Cécile-les-Vignes ou 95200
 Reviens te former
 Pour tout jeune de 16 à 25 ans sans diplôme ou sans qualification professionnelle qui souhaite reprendre une formation
-Par téléphone
-0800 12 25 00 appel et service gratuit, depuis un téléphone fixe ou mobile
+Par téléphone 0800 12 25 00 appel et service gratuit, depuis un téléphone fixe ou mobile
 Du lundi au vendredi de 10h à 20h en métropole
 De 8h à 15h en Guadeloupe et Martinique
 De 9h à 16h en Guyane
@@ -286,4 +285,12 @@ Mentions légales
 Données personnelles et sécurité
 Conditions générales d'utilisation
 Gestion des cookies
+Paramètres d'affichage
+Fermer
+Paramètres d’affichage
+Choisissez un thème pour personnaliser l’apparence du site.
+Thème clair
+Thème sombre
+Système
+Utilise les paramètres système.
 Sauf mention contraire, tous les contenus de ce site sont sous licence etalab-2.0

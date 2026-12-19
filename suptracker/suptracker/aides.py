@@ -40,6 +40,9 @@ PAGES = {
     "logement": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1563",
     # lot 1, PR 12: how a working professional enters an IFSI (formation professionnelle continue, outside Parcoursup)
     "ifsi_fpc": "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-pass-las-et-ifsi/les-formations-en-soins-1652",
+    # rule 8 (owner, 2026-12-19): the three years of contributions that open the continuing-education route into an IFSI, as
+    # Parcoursup's own FAQ writes it (no IFSI fiche writes it: 0 of 339 stored, 0 of 38 live ones read on 2026-12-19)
+    "ifsi_3ans": "https://www.parcoursup.gouv.fr/faq/thematiques/fonctionnement-de-parcoursup/formuler-ses-voeux",
     # PR 18 (owner, 2026-11-28): the apprentice's contract and minimum pay, as the official page states them
     "apprenti": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2918",
     "reponses": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2861",
@@ -360,13 +363,28 @@ def r_reponses(text: str, links: list) -> dict | None:
             "verifie": _verifie(text), "source": PAGES["reponses"]}
 
 
+THREE_YEARS = re.compile(r"\b(?:trois|3) ans\b", re.I)
+
+
+def r_ifsi_3ans(text: str, links: list) -> dict | None:
+    """Rule 8 (owner, 2026-12-19): the FAQ's own sentence naming three years AND a social protection scheme (the contributions
+    that open the continuing-education route into an IFSI), verbatim; never rewritten, never widened, never a condition of ours."""
+    flat = re.sub(r"\s+", " ", text)
+    for m in re.finditer(r"[^.!?]*[.!?]", flat):
+        s = m.group(0).strip()
+        if THREE_YEARS.search(s) and re.search(r"protection sociale", s, re.I) and re.search(r"infirmi|IFSI|soins", flat, re.I):
+            return {"texte": s, "source": PAGES["ifsi_3ans"]}
+    return None
+
+
 # Items whose official host refuses robots (lot 1, PR 12, owner 2026-11-26): their page is never fetched around that refusal (no
 # copy, no other host); the item stays out and its card hidden until the page is read (the fetcher keeps asking it, or the owner
 # commits it). A WAITING item whose page exists is read by its rule like any other: a page that no longer matches is said.
-EN_ATTENTE = {"ifsi_fpc": "parcoursup.gouv.fr refuse les robots : la carte attend la page officielle"}
+EN_ATTENTE = {"ifsi_fpc": "parcoursup.gouv.fr refuse les robots : la carte attend la page officielle",
+              "ifsi_3ans": "parcoursup.gouv.fr refuse les robots : la phrase des trois ans attend la copie de la page de la FAQ"}
 
 RULES = {"bourse": r_bourse, "merite": r_merite, "mobilite": r_mobilite, "mobilite_mesr": r_mobilite_mesr, "droits": r_droits, "cvec": r_cvec,
-         "repas": r_repas, "regions": r_regions, "logement": r_logement, "ifsi_fpc": r_ifsi_fpc,
+         "repas": r_repas, "regions": r_regions, "logement": r_logement, "ifsi_fpc": r_ifsi_fpc, "ifsi_3ans": r_ifsi_3ans,
          "apprenti": r_apprenti, "reponses": r_reponses}
 
 
@@ -441,6 +459,7 @@ def for_formation(con, cod: str, vie: dict | None) -> dict | None:
     out.update({"statut": statut, "academie": acad, "lu_le": A.get("lu_le"), "sanitaire_social": None, "bourse": None,
                 "outre_mer": bool(dep and str(dep).startswith(OUTRE_MER)), "droits_exoneres": None, "annuel_boursier": None})
     out["ifsi_fpc"] = A.get("ifsi_fpc") if fili == "IFSI" else None       # lot 1, PR 12: the official route for professionals
+    out["ifsi_3ans"] = A.get("ifsi_3ans") if fili == "IFSI" else None     # rule 8: the FAQ's three years, verbatim
     if fili in SANITAIRE_SOCIAL:
         out["sanitaire_social"] = A.get("regions")      # the Region, not the Crous: no Crous table
     elif A.get("bourse"):
