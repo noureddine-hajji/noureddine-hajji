@@ -626,7 +626,7 @@ def mq7(c: Ctx):
     A = lambda j: app_ok(c, js=j)          # noqa: E731
     js_mut("offers matched on any word", "kw.terms.every((alts) =>", "kw.terms.some((alts) =>", T)
     js_mut("acronym labels ignored", "alts.some((a) => t.includes(a))", "t.includes(alts[0])", T)
-    js_mut("apprenticeship-only query keeps no offer", ": kw.app;\n// Codex (PR #111)", ": false;\n// Codex (PR #111)", T)
+    js_mut("apprenticeship-only query keeps no offer", "if (!kw.terms.length) return kw.app;", "if (!kw.terms.length) return false;", T)
     js_mut("apprenticeship option not applied", "&& (!kw || !kw.app || !!f.apprentissage)", "", T)
     js_mut("acronyms matched inside words", "alts.some((a) => t.includes(a))", "alts.some((a) => t.includes(a.trim()))", T)
     js_mut("punctuation kept in names", '.replace(/[^a-z0-9]+/g, " ");   // punctuation', ';   // punctuation', T)
