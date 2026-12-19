@@ -57,7 +57,11 @@ def read_pdf(content: bytes) -> dict:
     with pdfplumber.open(io.BytesIO(content)) as pdf:
         meta = {k: str(v)[:200] for k, v in (pdf.metadata or {}).items() if k in ("Title", "Producer", "Creator", "CreationDate")}
         for i, p in enumerate(pdf.pages):
-            pages.append(FP.mask(p.extract_text() or ""))
+            t = p.extract_text() or ""
+            if t and t.count(" ") * 40 < len(t):            # a PDF whose words come out glued together: read it more finely
+                t2 = p.extract_text(x_tolerance=1) or ""
+                t = t2 if t2.count(" ") > t.count(" ") else t
+            pages.append(FP.mask(t))
             for t in p.extract_tables() or []:
                 tables.append({"page": i + 1, "rows": [[FP.mask(c) if c else c for c in row] for row in t]})
     return {"n_pages": len(pages), "meta": meta, "text": pages, "tables": tables}
@@ -72,7 +76,13 @@ OAD_MARK = "Paramétrage de la note globale pour les candidats"
 LIBRE_MARK = "n’utilisant pas l’OAD"
 FOOTER = "Commission d’examen des vœux"
 NUM = r"\d+(?:[.,]\d+)?"
-EVAL_RE = re.compile(rf"^(?:Évaluation appelée « (.+?) »|Evaluation qualitative n°\s*(\d+)) calculée sur (\d+) ({NUM})$")
+# 2026-12-19 (probe of the fiches the reader missed): a single qualitative evaluation has no number (« Evaluation qualitative
+# calculée sur 20 4 »); the « autres séries » (a foreign or other diploma) are said « font l’objet d’aucun calcul »
+EVAL_RE = re.compile(rf"^(?:[ÉE]valuation appelée « (.+?) »|[ÉE]valuation qualitative(?: n°\s*(\d+))?) calculée sur (\d+) ({NUM})$")
+MANUEL_RE = re.compile(r"(?:fait|font) l[’']objet d[’']aucun calcul")
+# the fixed reader reads again a fiche whose stored rows do not hold (READER_FIX): evaluations that miss their printed total,
+# an oad description with neither evaluation nor « aucun calcul »
+READER_FIX = "20261219120000"
 GROUPS = {"Notes des bulletins et du bac": "notes", "Éléments qualitatifs": "qualitatif", "Fiche Avenir": "fiche_avenir"}
 SOURCE_RE = re.compile(r"^(.*\S) \((Bulletins de (?:Première|Terminale)|Épreuve de bac\w*)\)$")
 FA_ELEMENTS = [("methode", r"Méthode de travail"), ("autonomie", r"Autonomie"), ("engagement", r"Engagements?\s+(?:et|citoyen)"),
@@ -123,9 +133,9 @@ def _int_after(text: str, pat: str):
 
 def parse_oad(L: list[str]) -> dict:
     flat = " ".join(L)
-    m = re.search(r"Paramétrage de la note globale pour les candidats de la série \"(.+?)\"", flat)
+    m = re.search(r"Paramétrage de la note globale pour les candidats (?:de la série|des) \"(.+?)\"", flat)
     d = {"format": "oad", "serie": m.group(1) if m else None,
-         "manuel": "fait l’objet d’aucun calcul" in flat or "fait l'objet d'aucun calcul" in flat,
+         "manuel": bool(MANUEL_RE.search(flat)),
          "evaluations": [], "matieres": [], "modulations": [], "fiche_avenir": None}
     # synthesis: the weighted evaluations, grouped
     grp = None
@@ -135,7 +145,7 @@ def parse_oad(L: list[str]) -> dict:
             continue
         e = EVAL_RE.match(x)
         if e:
-            name = e.group(1) if e.group(1) else f"Évaluation qualitative n°{e.group(2)}"
+            name = e.group(1) if e.group(1) else f"Évaluation qualitative n°{e.group(2)}" if e.group(2) else "Évaluation qualitative"
             d["evaluations"].append({"groupe": grp, "nom": name, "sur": int(e.group(3)), "coef": _num(e.group(4))})
     t = re.search(rf"TOTAL DES COEFFICIENTS ({NUM})", flat)
     d["total"] = _num(t.group(1)) if t else None
@@ -171,6 +181,7 @@ def parse_oad(L: list[str]) -> dict:
                 buf, coef = (buf + " " + m2.group(1)).strip(), _num(m2.group(2))
             else:
                 buf = (buf + " " + x).strip()
+        buf = re.sub(r"\s+\)", ")", buf)          # « (Bulletins de Première » / « 1 » / « ) »: the parenthesis wrapped alone
         s = SOURCE_RE.match(buf)
         if s and coef is not None:
             d["matieres"].append({"evaluation": cur, "matiere": s.group(1), "source": s.group(2).replace("baccaulauréat", "baccalauréat"),
@@ -228,15 +239,21 @@ def parse(pages: list[str]) -> dict:
     L = _lines(pages)
     flat = " ".join(L)
     if OAD_MARK in flat:
-        return parse_oad(L)
-    if LIBRE_MARK in flat or any(LIBRE_SECTIONS.match(x) for x in L):
-        return parse_libre(L)
-    return {"format": "inconnu"}
+        d = parse_oad(L)
+    elif LIBRE_MARK in flat or any(LIBRE_SECTIONS.match(x) for x in L):
+        d = parse_libre(L)
+    else:
+        d = {"format": "inconnu"}
+    y = re.search(r"\bSESSION (20\d\d)\b", flat, re.I)
+    d["session"] = int(y.group(1)) if y else None
+    return d
 
 
-def probe(http, out: Path, pause: float = 1.5, per_fiche: int = 4) -> dict:
-    res, urls = [], list(OWNER)
-    for cod in FICHES:
+def probe(http, out: Path, pause: float = 1.5, per_fiche: int = 4, fiches: list[str] | None = None) -> dict:
+    """The sample (FICHES and the owner's two links), or the fiches a request names (every description they link, to see what
+    the reader missed)."""
+    res, urls = [], ([] if fiches else list(OWNER))
+    for cod in fiches or FICHES:
         r = call(http, FICHE.format(cod=cod), pause=pause)
         found = links(r.text) if r is not None and r.status_code == 200 else []
         res.append({"fiche": cod, "status": None if r is None else r.status_code, "n_links": len(found),
@@ -272,7 +289,7 @@ def probe(http, out: Path, pause: float = 1.5, per_fiche: int = 4) -> dict:
 # at again after a week. Fiches already in the newest campaign come first (only they link the descriptions).
 ETAT_COLS = ["cod_aff_form", "status", "lu_le", "n_liens", "n_lus", "raison"]
 DOC_COLS = ["cod_aff_form", "g_ti_cod", "jury", "typ", "classe", "format", "serie", "manuel", "total", "traites", "calcules",
-            "modifies", "manuels", "classes", "refuses", "seuil", "digest"]
+            "modifies", "manuels", "classes", "refuses", "seuil", "digest", "session"]
 EVAL_COLS = ["cod_aff_form", "classe", "rang", "groupe", "nom", "sur", "coef"]
 MAT_COLS = ["cod_aff_form", "classe", "evaluation", "matiere", "source", "coef"]
 MOD_COLS = ["cod_aff_form", "classe", "evaluation", "regle"]
@@ -302,7 +319,7 @@ def rows_of(cod: str, url: str, d: dict, digest: str) -> dict:
     p = params(url)
     cl = p.get("i_cl_cod") or ""
     doc = {"cod_aff_form": cod, "g_ti_cod": p.get("g_ti_cod", ""), "jury": p.get("c_ja_cod", ""), "typ": p.get("g_fa_typ_fic", ""),
-           "classe": cl, "format": d["format"], "digest": digest}
+           "classe": cl, "format": d["format"], "digest": digest, "session": _fmt(d.get("session"))}
     out = {k: [] for k in TABLES}
     if d["format"] == "oad":
         doc.update({k: _fmt(d.get(k)) for k in ("serie", "manuel", "total", "traites", "calcules", "modifies", "manuels",
@@ -346,6 +363,27 @@ def order(all_codes: list[str], fiches_etat: Path) -> list[str]:
     return first + [c for c in all_codes if c not in set(first)]
 
 
+def misread(tables: dict) -> set[str]:
+    """The fiches whose stored rows do not hold: an oad description whose evaluations miss its printed total, or with neither an
+    evaluation nor « aucun calcul » (what the reader of 2026-12-18 missed: a single unnumbered qualitative evaluation, the
+    « autres séries »)."""
+    ev = {}
+    for c, rows in tables["evaluations.csv"].items():
+        for r in rows:
+            ev[(c, r["classe"])] = ev.get((c, r["classe"]), 0.0) + (float(r["coef"]) if r["coef"] else 0.0)
+    out = set()
+    for c, rows in tables["documents.csv"].items():
+        for d in rows:
+            if d["format"] != "oad":
+                continue
+            k = (c, d["classe"])
+            if k not in ev and d.get("manuel") != "oui":
+                out.add(c)
+            elif k in ev and d.get("total") and abs(ev[k] - float(d["total"])) > 0.01:
+                out.add(c)
+    return out
+
+
 def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float = 1.0, fiches_etat: Path | None = None,
             fetch=None) -> dict:
     import hashlib
@@ -367,8 +405,11 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
     # contacts (owner, 2026-12-18): a fiche read while contacts were masked is read again, its contacts kept
     hidden = {c for k in ("libre.csv", "modulations.csv") for c, rows in tables[k].items()
               if any(m in " ".join(str(v) for v in r.values()) for r in rows for m in (FP.MASK_EMAIL, FP.MASK_PHONE))}
-    due = [c for c in seq if etat[c]["status"] in ("todo", "retry") or c in hidden
+    # the reader of 2026-12-19 (READER_FIX): a fiche read before it whose rows do not hold is read again, once
+    missed = {c for c in misread(tables) if (etat.get(c) or {}).get("lu_le", "") < READER_FIX}
+    due = [c for c in seq if etat[c]["status"] in ("todo", "retry") or c in hidden or c in missed
            or (etat[c]["status"] in ("sans_lien", "partiel", "failed") and etat[c]["lu_le"] < old)]
+    due = [c for c in due if c in missed] + [c for c in due if c not in missed]
     n = 0
 
     def save():
@@ -430,8 +471,10 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
 
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "--probe":
+        req = Path("data/rapports/request.json")
+        named = [str(x) for x in (json.loads(req.read_text()).get("fiches") or [])][:20] if req.exists() else []
         with httpx.Client(follow_redirects=True, timeout=120, headers={"User-Agent": UA}) as http:
-            s = probe(http, Path(sys.argv[2]))
+            s = probe(http, Path(sys.argv[2]), **({"fiches": named, "per_fiche": 20} if named else {}))
             print(json.dumps(s, ensure_ascii=False)[:4000], flush=True)
     elif len(sys.argv) > 3:
         from rapports_live import codes

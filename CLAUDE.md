@@ -74,7 +74,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Python 3.12); a pin moves only in a PR. `suptracker-versions` (weekly, Monday 05:17 UTC) installs the latest of each
   (`scripts/versions.py --names`, duckdb exact), runs `--smoke` on the committed warehouse (no parameter-less GET route >= 500,
   MUST_200 pages 200), opens « Bibliothèques : une mise à jour casserait le site » or lists « … mises à jour testées »; never
-  commits. opentelemetry-api stays below 1.46 until that workflow is green with it. Red team `redteam_versions.py` (VS1-VS7).
+  commits. opentelemetry-api 1.46.1 with FastAPI 0.168.1 was green there (2026-12-14) and is pinned since 2026-12-19. Red team `redteam_versions.py` (VS1-VS7).
   The production branch must be `main`.
 - **`.vercelignore` is read from the REPOSITORY root:** a pattern with an inner slash must start with `**/` (`data/sources/`
   alone matched nothing and overflowed the 225 MB function limit); red team M7 simulates Vercel's reading.
@@ -330,9 +330,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
   fingerprint, missed-run alarms, the bundle check and the contact cap):
   - Figures: fixed by sprint A3 (rule above). The national pair ratio, which had no skill over the bac général access
-    alone, was removed on 2026-12-13 (rule « Doublettes »). Left to the owner: a bac techno / pro zone reads the estimate even where the report publishes the route total;
-    the comparator table says it since 2026-12-13 (`cmpNote`: `ruptureNote` under the table only when its formations' sessions sit on both sides, CJ6;
-    the older rate marked « ancien calcul », rule « Fees someone else pays » above).
+    alone, was removed on 2026-12-13 (rule « Doublettes »). A bac techno / pro zone reading the estimate where the report
+    publishes the route total: already fixed by PR 3 of the fiche profile (rule in donnees.md, `journey.profil_rates`); re-measured
+    2026-12-19: 0 formations left (bt and bp, latest campaign). The comparator shows no zone (`cmpNote` = the « ancien calcul » break, CJ6).
   - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
     suite costs ~970 runner-minutes per merged PR.
 - **Decided:** Robustesse 2035 keeps five levels; it LEFT the formation's L'essentiel (owner, 2026-12-18, reverses 2026-12-14), its card stays in « Emploi et métiers ». The three cards (owner,

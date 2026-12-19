@@ -625,8 +625,22 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   département », `poLieuParse`: a commune of `/api/communes` or a département, never a guess between homonyms), kept in the visit
   only (`poUI.lieu`), never stored or sent, « Mon profil » unchanged; a place's département comes from `jpo.with_departements`
   at serve time (same name, nearest, <= `DEP_KM`; none otherwise); « Ajouter à mon agenda » writes the .ics IN THE BROWSER
-  (`poIcs` = oracle `jpo.ics_agenda`), per coming date (never a range of weeks) and for the list up to `PO_ICS_MAX`. Red team
-  `redteam_portes_ui.py` (PU1-PU9).
+  (`poIcs` = oracle `jpo.ics_agenda`), per coming date (never a range of weeks) and for the list up to `PO_ICS_MAX`. Review 10
+  (2026-12-19): the source's whole sentence opens with a tap (`button.po-srcb`, aria-expanded, a title kept for a mouse; the sentence
+  without its own link's words); homonyms are buttons and the suggestions under the box are emptied; « · n dates » never split.
+  Review 12: a source button only when its sentence says more than its few words (plain « Source : Onisep » otherwise); a remark
+  that gives a time (`PO_HEURE_RE`) never sits beside « horaires non indiqués »; cards and links scroll clear of the sticky day heading.
+  Red team `redteam_portes_ui.py` (PU1-PU9).
+- **Short formation titles (owner, 2026-12-19).** « Un titre de formation clair, raccourci, vite compris, que l'on peut relier au
+  titre original »: every place that NAMES a formation prints `titreHtml(official)` (the short title, the official one as its hover
+  title) or `titreCourt`; the formation page prints the short title and, when it differs, « Voir l'intitulé officiel » under it (folded, one tap, 44 px); the
+  formation's history table, the indexable pages (seo.py) and every rule, search or key read the OFFICIAL title (display only).
+  `titreCourt`: only the official title's words, in its order (the BTS category « Services / Production / Agricole / Maritime »
+  dropped; a general part said again by a LATER fuller part dropped, a later part never, unless it repeats an earlier one word for
+  word; a hyphenated word is one word), plus a closed list (`TITRE_SIGLES`: LLCER, LEA, STAPS, MIASHS; `TITRE_PREFIXES`: « École de
+  commerce, Bac + n », « École d'ingénieurs, Bac + n », « École d'art, Bac + n »); never a word cut. Two official titles of one
+  establishment and campaign never share a short title (0 on the warehouse). A new acronym or prefix only with the owner. Red team
+  `redteam_titres.py` (TI1-TI6).
 - **Transfert vers un autre appareil et kit enseignant (owner, 2026-11-27, PR 17).** « Transférer sur mon autre appareil » (Mes vœux,
   Mon profil): `#/transfert/<…>` (`transferLink` / `transferRead`, after « # », never sent, nothing stored) carries the list's codes and
   the profile WITH the average (owner: the same person, an exception to the old « a shared list never carries the average », which rule 5 relaxed to « only when ticked »), never the
@@ -917,6 +931,14 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
 - **Audit 7 round 9 (2026-12-13, score 87.4; owner closed audit 7 there, option B).** A sub-wish of a vœu multiple says so on its Mes
   vœux row (`vmRowTag`, both situations); « dont 0 solide » is bold in the sécurité tile (short: PC7's 2.5 screens); a search card's
   big figure counting every bac général candidate (`fiche` / `rapport_bac`) is « Votre bac général ». Red team TU10-TU11.
+- **Ranking criteria in the jury tab (owner, 2026-12-19: « Affiche les critères de classement sur la fiche formation (dans
+  l'onglet ce que le jury attend) »).** `criteresCard(d.criteres, r.fiche_url)` after the grid and before the report
+  (`grHtml + crHtml + repHtml`; `jury_tab.kind` « criteres » when it is alone); the student's bac first (`crPick`: général, own
+  techno series else another techno one, pro, else « Tous les candidats »), the others in a `select[data-cr-classe]` (>= 44 px,
+  `bindCriteres`). Coefficients « X sur Y » with a bar, never a percentage; subjects folded with their source; the specialty
+  marked by its FULL name only (`crNorm` keeps « spécialité »: « Mathématiques » is any pupil's); « être classé ne veut pas dire
+  recevoir une proposition »; the fiche link https only; « la fiche Parcoursup fait foi ». Red team `redteam_criteres.py`
+  CR6 (Node), CR7 (browser, in `browser_nightly.SUITE`), CR9 (mutants).
 - **Two key figures side by side (owner, 2026-12-13, option A; REVERSES sprint A4's fold of the position and R2's « official rate
   first » with a terminale profile).** Search card (`carteFigures`): left bubble = the profile's figure (`carteProfil`) + source + the
   official rate in small type (« Taux d'accès officiel <session> : »); right bubble = `cartePosLine` (the zone's reading, never outside

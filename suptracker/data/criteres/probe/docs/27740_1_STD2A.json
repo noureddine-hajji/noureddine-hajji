@@ -1,0 +1,246 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0870669E&g_ti_cod=27740&c_ja_cod=2010&g_fa_typ_fic=1&i_cl_cod=STD2A&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0870669E",
+  "g_ti_cod": "27740",
+  "c_ja_cod": "2010",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "STD2A",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 135674,
+ "pdf": true,
+ "n_pages": 6,
+ "meta": {
+  "CreationDate": "D:20261211141115+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - Licence - Droit - Parcours Droit Brive – Université de Limoges"
+ },
+ "text": [
+  "Commission d’examen des vœux\nUniversité de Limoges - Antenne de Brive (Brive-la-Gaillarde - 19)\nLicence - Droit - Parcours Droit Brive\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies du Design et des Arts\nAppliqués\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Sciences et Technologies du Design et des Arts\nAppliqués\"\nLes candidats de la série \"Sciences et Technologies du Design et des Arts Appliqués\" ont été pré-\nclassés par la commission d’examen des vœux de cette formation sur la base du calcul d’une note\nglobale, calculée à partir des éléments suivants et des coefficients associés.\nCoefficients\nÉléments qualitatifs\nEvaluation qualitative calculée sur 20 2\nNotes des bulletins et du bac\nÉvaluation appelée « HG » calculée sur 20 5\nÉvaluation appelée « français » calculée sur 20 5\nÉvaluation appelée « philosophie » calculée sur 20 3\nÉvaluation appelée « Note d'Anglais » calculée sur 20 2\nÉvaluation appelée « mathematiques » calculée sur 20 2\nFiche Avenir\nÉvaluation appelée « Fiche Avenir » calculée sur 20 1\nTOTAL DES COEFFICIENTS 20\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« HG » calculée sur 20\nHistoire/Géographie (Bulletins de Première) 1\nHistoire/Géographie (Bulletins de Terminale) 1\nHistoire-Géographie (épreuve ponctuelle de Terminale) (Épreuve de\n1\nbaccaulauréat)\n« français » calculée sur 20\nFrançais (Bulletins de Première) 1\nFrançais écrit (Épreuve de baccaulauréat) 1\nFrançais oral (Épreuve de baccaulauréat) 1\n« Note d'Anglais » calculée sur 20\nAnglais LVA - LVB (Bulletins de Première) 1\nAnglais LVA - LVB (Bulletins de Terminale) 1\n« mathematiques » calculée sur 20\nMathématiques (Bulletins de Première) 1\nMathématiques (Bulletins de Terminale) 1\n3",
+  "Mathématiques (épreuve ponctuelle de Terminale) (Épreuve de\n1\nbaccaulauréat)\n« philosophie » calculée sur 20\nPhilosophie (Bulletins de Terminale) 1\nPhilosophie (Épreuve de baccaulauréat) 1\n4",
+  "Détail des éléments de la Fiche Avenir pris en compte\nDans le détail, les éléments de la fiche Avenir pris en compte sont les suivants :\nÉvaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés\nÉlément de la Fiche Très Assez Peu\nSatisfaisant Coefficients\nAvenir satisfaisant satisfaisant démontrée\nMéthode de travail 20 15 10 5 3\nAutonomie 20 15 10 5 2\nEngagements et\nNon pris en compte\nresponsabilité\nCapacité à s’investir\n20 15 10 5 2\ndans le travail\nAvis du chef d’\nétablissement sur la 20 15 10 5 4\ncapacité à réussir\n5",
+  "Bilan du traitement des dossiers de la série \"Sciences\net Technologies du Design et des Arts Appliqués\"\nPour cette série, 1 dossier a été traité via l’outil d’aide à la décision par la commission d’examen\ndes vœux. Dans le détail :\n1 note globale a été calculée et non modifiée\n0 note globale a été calculée et modifiée ensuite manuellement\nCommission d’examen des vœux\nUniversité de Limoges - Antenne de Brive (Brive-la-Gaillarde - 19)\nLicence - Droit - Parcours Droit Brive 6"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nUniversité de Limoges - Antenne de Brive (Brive-la-Gaillarde - 19)\nLicence - Droit - Parcours Droit Brive"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies du Design et des Arts\nAppliqués\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Éléments qualitatifs",
+     null
+    ],
+    [
+     "Evaluation qualitative calculée sur 20",
+     "2"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « HG » calculée sur 20",
+     "5"
+    ],
+    [
+     "Évaluation appelée « français » calculée sur 20 5",
+     null
+    ],
+    [
+     "Évaluation appelée « philosophie » calculée sur 20",
+     "3"
+    ],
+    [
+     "Évaluation appelée « Note d'Anglais » calculée sur 20 2",
+     null
+    ],
+    [
+     "Évaluation appelée « mathematiques » calculée sur 20",
+     "2"
+    ],
+    [
+     "Fiche Avenir",
+     null
+    ],
+    [
+     "Évaluation appelée « Fiche Avenir » calculée sur 20",
+     "1"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "20"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« HG » calculée sur 20",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Histoire-Géographie (épreuve ponctuelle de Terminale) (Épreuve de\nbaccaulauréat)",
+     "1"
+    ],
+    [
+     "« français » calculée sur 20",
+     null
+    ],
+    [
+     "Français (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Français écrit (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Français oral (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "« Note d'Anglais » calculée sur 20",
+     null
+    ],
+    [
+     "Anglais LVA - LVB (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Anglais LVA - LVB (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "« mathematiques » calculée sur 20",
+     null
+    ],
+    [
+     "Mathématiques (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Mathématiques (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "Mathématiques (épreuve ponctuelle de Terminale) (Épreuve de\n1\nbaccaulauréat)",
+     null
+    ],
+    [
+     "« philosophie » calculée sur 20",
+     null
+    ],
+    [
+     "Philosophie (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Philosophie (Épreuve de baccaulauréat)",
+     "1"
+    ]
+   ]
+  },
+  {
+   "page": 5,
+   "rows": [
+    [
+     "Évaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Élément de la Fiche\nAvenir",
+     "Très\nsatisfaisant",
+     "Satisfaisant",
+     "Assez\nsatisfaisant",
+     "Peu\ndémontrée",
+     "Coefficients"
+    ],
+    [
+     "Méthode de travail 20 15 10 5 3",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Autonomie",
+     "20",
+     "15",
+     "10",
+     "5",
+     "2"
+    ],
+    [
+     "Engagements et\nNon pris en compte\nresponsabilité",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Capacité à s’investir\ndans le travail",
+     "20",
+     "15",
+     "10",
+     "5",
+     "2"
+    ],
+    [
+     "Avis du chef d’\nétablissement sur la 20 15 10 5 4\ncapacité à réussir",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ]
+}

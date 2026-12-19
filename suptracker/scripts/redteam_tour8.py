@@ -228,7 +228,7 @@ def tu7(c: Ctx):
         bad.append("the note misses the file, the fiche or the contact")
     if re.search(r"\b(tu|ton|ta|tes|toi)\b|chance|garanti|probabilit", t, re.I):
         bad.append("tutoiement or a chance in the note")
-    if 'const juryHtml = grHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + repHtml : "";' not in c.js \
+    if 'const juryHtml = grHtml + crHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + crHtml + repHtml : "";' not in c.js \
             or '["jury", "Ce que regarde le jury", juryHtml, ANS.jury]' not in c.js:
         bad.append("the tab does not open on it outside terminale only")
     return not bad, f"problems {bad}"

@@ -82,7 +82,9 @@ def run_node(js: str, prog: str, payload):
     exe = shutil.which("node")
     if not exe:
         return None
-    src = HARNESS + "\n".join(top(js, n) for n in NAMES) + "\n" + prog
+    import jstext   # 2026-12-19: the short formation title the card prints
+    pre = HARNESS + "\n".join(top(js, n) for n in NAMES)
+    src = pre + jstext.titre_defs(js, pre) + "\n" + prog
     r = nodefile.run([exe, "-e", src], input=json.dumps(payload), capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise RuntimeError(r.stderr[-800:])

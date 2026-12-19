@@ -166,6 +166,7 @@
  "tests/test_tenir.py": 246,
  "tests/test_tension_concours.py": 10,
  "tests/test_tension_niveau.py": 10,
+ "tests/test_titres.py": 8,
  "tests/test_tour4.py": 3,
  "tests/test_tour5.py": 1,
  "tests/test_tour6.py": 2,

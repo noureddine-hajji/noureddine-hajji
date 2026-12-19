@@ -214,7 +214,7 @@ def ov4(c: Ctx):
     fn = top(c.js, "viewReorientationVoeux") if re.search(r"^(async )?function viewReorientationVoeux\(", c.js, re.M) else ""
     if not fn:
         # the list lives inside the reorientation branch of Mes vœux: find the row template by its anchor
-        i = c.js.find("absente de la campagne ${esc(d.session)}</span>`\n      : `<a href=\"#/f/${esc(v.cod_aff_form)}\">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class=\"muted small\">${filiTxt(v)}${esc(v.formation)}")
+        i = c.js.find("absente de la campagne ${esc(d.session)}</span>`\n      : `<a href=\"#/f/${esc(v.cod_aff_form)}\">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class=\"muted small\">${filiTxt(v)}${titreHtml(v.formation)}")
         if i < 0:
             bad.append("the reorientation row does not print filiTxt")
     if '"Licence_Las": "Licence (L.AS)"' not in top(c.js, "FILI_TXT"):
@@ -396,7 +396,7 @@ def mutants(c: Ctx):
     yield "OV3", "no way out", dict(js=_mut(js, 'plus bas. Pour en trouver ailleurs, <a href="#/parcours">« Où je me situe »</a> montre les filières qui recrutent le plus votre bac.</p>`', 'plus bas.</p>`'))
     yield "OV3", "the all-empty heading lost", dict(js=_mut(js, '  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };\n', ""))
     yield "OV4", "the route without fili", dict(py={"api": _mut(api_src, "contrat_etab, fili,\n        form_lib_voe_acc", "contrat_etab,\n        form_lib_voe_acc")})
-    yield "OV4", "the row without filiTxt", dict(js=_mut(js, '<div class="muted small">${filiTxt(v)}${esc(v.formation)} · ${esc(v.ville)}', '<div class="muted small">${esc(v.formation)} · ${esc(v.ville)}'))
+    yield "OV4", "the row without filiTxt", dict(js=_mut(js, '<div class="muted small">${filiTxt(v)}${titreHtml(v.formation)} · ${esc(v.ville)}', '<div class="muted small">${titreHtml(v.formation)} · ${esc(v.ville)}'))
     yield "OV5", "the cell's « i » gone", dict(js=_mut(js, '<span class="tip-stack"> ${tip("serie_offer")}</span></td>', "</td>"))
     yield "OV5", "two « i » on a wide screen", dict(css=_mut(css, ".tip-stack { display: none; }", ".tip-stack { display: inline; }"))
     yield "OV5", "never shown on a phone", dict(css=_mut(css, "  table.stack .tip-stack { display: inline; }", "  table.stack .tip-stack { display: none; }"))

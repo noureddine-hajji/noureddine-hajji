@@ -415,7 +415,8 @@ def av5(c: Ctx, js: str | None = None):
     parts = [top(js, n) for n in CARD_NAMES]
     if not all(parts):
         return False, f"missing from app.js: {[n for n, p in zip(CARD_NAMES, parts) if not p]}"
-    o = RB.node(STUB + "\n".join(parts) + "\n" + CARD_PROG, {"cases": card_cases(off)})
+    import jstext   # 2026-12-19: the short formation title the card prints
+    o = RB.node(STUB + "\n".join(parts) + jstext.titre_defs(js, STUB + "\n".join(parts)) + "\n" + CARD_PROG, {"cases": card_cases(off)})
     if o is None:
         return True, "node absent: not run"
     if isinstance(o, dict):

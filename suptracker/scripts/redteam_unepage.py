@@ -347,6 +347,10 @@ def up3(c: Ctx):
 # ------------------------------------------------------------------------------------------------------ UP4 page
 def page_problems(c: Ctx) -> list[str]:
     js, bad = c.js, []
+    # class test 2026-12-19: the « ! » alert is a flex row; bare text beside a quote became two columns of 1-3 words on a phone
+    raw = [m.start() for m in re.finditer(r'class="warn vx-alert">(?!<span>)', js)]
+    if raw:
+        bad.append(f"a vx-alert whose text is not ONE block (<span>) beside its « ! »: {len(raw)}")
     need = ['"une-page": "voeux"', '"une-page": "unepage"', 'if (a === "une-page") return await viewUnePage();']
     bad += [f"missing {n}" for n in need if js.count(n) != 1]
     if '"unepage"' not in c.analytics:
@@ -423,6 +427,7 @@ def mutants():
         ("no analytics route", "analytics", ', "unepage"', "", "UP4"),
         ("check lines hidden everywhere", "css", "  .up-page .vf-list li:has(.vf-ok), .up-page .vf-list li:has(.vf-info) { display: none; }",
          "  .vf-list li:has(.vf-ok), .vf-list li:has(.vf-info) { display: none; }", "UP4"),
+        ("the alert's text in two columns", "js", '<div class="warn vx-alert"><span>Aucun vœu de sécurité solide', '<div class="warn vx-alert">Aucun vœu de sécurité solide', "UP4"),
         ("« Compléter » on this page", "js", "loadVerifier(ids, marker, { noms, unePage: true,", "loadVerifier(ids, marker, { noms,", "UP4"),
     ]
 

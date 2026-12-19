@@ -1,0 +1,60 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0230030H&g_ti_cod=3401&c_ja_cod=2228&g_fa_typ_fic=1&i_cl_cod=STL&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0230030H",
+  "g_ti_cod": "3401",
+  "c_ja_cod": "2228",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "STL",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 59941,
+ "pdf": true,
+ "n_pages": 3,
+ "meta": {
+  "CreationDate": "D:20261211141416+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - BTS - Agricole - Gestion et maitrise de l'eau – Lycée agricole d'Ahun"
+ },
+ "text": [
+  "Commission d’examen des vœux\nLycée agricole d'Ahun (23)\nBTS - Agricole - Gestion et maitrise de l'eau\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies de Laboratoire\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Sciences et Technologies de Laboratoire\"\nLes candidats de la série \"Sciences et Technologies de Laboratoire\" ont été pré-classés par la\ncommission d’examen des vœux de cette formation sur la base du calcul d’une note globale,\ncalculée à partir des éléments suivants et des coefficients associés.\nCoefficients\nÉléments qualitatifs\nEvaluation qualitative calculée sur 20 1\nTOTAL DES COEFFICIENTS 1\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nAucune note des bulletins ou du bac n'a été prise en compte.\nDétail des éléments de la Fiche Avenir pris en compte\nLa Fiche Avenir n'a pas été prise en compte.\nBilan du traitement des dossiers de la série \"Sciences\net Technologies de Laboratoire\"\nPour cette série, 6 dossiers ont été traités via l’outil d’aide à la décision par la commission d’\nexamen des vœux. Dans le détail :\n6 notes globales ont été calculées et non modifiées\n0 note globale a été calculée et modifiée ensuite manuellement\nParamétrage du seuil de classement\nLa commission d'examen des vœux a décidé que tous les candidats dont la note globale était\nsupérieure à 0 étaient classés. En conséquences :\n6 candidats issus de la série \"Sciences et Technologies de Laboratoire\" ont été classés\n0 candidat issu de la série \"Sciences et Technologies de Laboratoire\" a été refusé\nCommission d’examen des vœux\nLycée agricole d'Ahun (23)\nBTS - Agricole - Gestion et maitrise de l'eau 3"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nLycée agricole d'Ahun (23)\nBTS - Agricole - Gestion et maitrise de l'eau"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies de Laboratoire\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Éléments qualitatifs",
+     null
+    ],
+    [
+     "Evaluation qualitative calculée sur 20",
+     "1"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "1"
+    ]
+   ]
+  }
+ ]
+}

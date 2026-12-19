@@ -392,7 +392,8 @@ def page_prog(c: Ctx) -> str:
                                   # audit 7 round 7: a shared list read with zones carries the folded zone legend
                                   "zonePillHtml", "ZONE_AXIS", "zoneAxis", "ZONE_NOT_CHANCE", "zoneLegend", "SOLIDE_BADGES", "zoneAxisNote", "zonePublie", "zoneOffNote", "dblParts", "ligneForte", "DBL_SEUIL", "zoneRatePick", "tauxZone", "mentionWho", "zwNum", "zoneWhyData", "ZW_NO_ZONE", "zonePublieTxt", "ZONE_BAC_NOM", "mentionShareOf", "SHARE_WIDE", "POS_WIDE", "posWide", "posMainTxt", "POS_FRAGILE_N", "posFragile", "zoneStabTxt", "cartePosition", "mentionShareTxt", "nbspPct", "zoneShareLine")]   # audit 8 pass 8: the card's range
     import jstext   # PR T3: the campaign-span helpers the page calls
-    return HARNESS + jstext.years_defs(js) + "\n".join(parts) + block(js, BLOCK_START, BLOCK_END)
+    body = "\n".join(parts) + block(js, BLOCK_START, BLOCK_END)
+    return HARNESS + jstext.years_defs(js) + jstext.titre_defs(js, HARNESS + body) + body   # 2026-12-19: the short formation title
 
 
 def run_page(c: Ctx, script: str, data):
@@ -765,8 +766,8 @@ JS_MUTANTS = [
     ("zones without a profile", "const zoned = prof && !isReo(prof);", "const zoned = !isReo(prof);"),
     ("merge replaces the list", "for (const c of fresh) if (voeux.add(c)) n++;", 'VOEUX = []; for (const c of fresh) if (voeux.add(c)) n++;'),
     ("list race", "  if ($view.dataset.rendered !== marker) return;\n  const noms = vxNoms(", "  const noms = vxNoms("),
-    ("list name unescaped", '<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")}',
-     '<a href="#/f/${esc(v.cod_aff_form)}">${noms[v.cod_aff_form] || v.etablissement}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere || v.formation || "")}'),
+    ("list name unescaped", '<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.filiere || v.formation || "")}',
+     '<a href="#/f/${esc(v.cod_aff_form)}">${noms[v.cod_aff_form] || v.etablissement}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.filiere || v.formation || "")}'),
     ("share card dropped outside terminale", "${robVoeuxCard(d.voeux)}${shareCard(ids, !!store.get(\"profile\", null))}",
      "${robVoeuxCard(d.voeux)}"),
     ("chance wording", "Des parts d'admis des campagnes passées, pas des chances d'admission. Les vœux", "Vos chances d'admission. Les vœux"),

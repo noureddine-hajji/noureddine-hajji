@@ -396,7 +396,8 @@ def render(js: str):
     parts = [top(js, n) for n in PAGE_NAMES]
     if not all(parts):
         return {"error": f"missing {[n for n, p in zip(PAGE_NAMES, parts) if not p]}"}
-    return RB.node(PAGE_STUB + "\n".join(parts) + "\n" + PAGE_PROG, {"cases": page_cases()})
+    import jstext   # 2026-12-19: the short formation title the list prints
+    return RB.node(PAGE_STUB + "\n".join(parts) + jstext.titre_defs(js, PAGE_STUB + "\n".join(parts)) + "\n" + PAGE_PROG, {"cases": page_cases()})
 
 
 @check("AJ4 the page (Node): escaped, quotes only when read, no typed number, the official page or a warning, no rank asked, counts")
@@ -545,8 +546,8 @@ MUTANTS = [
     ("js", "AJ4", "the page names the latest campaign (Codex)", "en ${esc(v.appel)}.` : ", "en ${esc(v.session)}.` : "),
     ("api", "AJ3", "the list route records an event", "    return AJ.voeux(_con().cursor(), cods)", "    A.record('voeux')\n    return AJ.voeux(_con().cursor(), cods)"),
     ("cache", "AJ3", "the list shared-cached", '(r"/api/apres-juin/voeux", NO_STORE', '(r"/api/apres-juin/voeux", PUBLIC'),
-    ("js", "AJ4", "a stored name not escaped", '${esc(ajNoms[v.cod_aff_form] || v.etablissement)}</a> <span class="muted small">${esc(v.formation)}${v.ville',
-     '${ajNoms[v.cod_aff_form] || v.etablissement}</a> <span class="muted small">${esc(v.formation)}${v.ville'),
+    ("js", "AJ4", "a stored name not escaped", '${esc(ajNoms[v.cod_aff_form] || v.etablissement)}</a> <span class="muted small">${titreHtml(v.formation)}${v.ville',
+     '${ajNoms[v.cod_aff_form] || v.etablissement}</a> <span class="muted small">${titreHtml(v.formation)}${v.ville'),
     ("js", "AJ4", "the answers not escaped", "R.reponses.map((x) => `<li><strong>${esc(x)}</strong></li>`)", "R.reponses.map((x) => `<li><strong>${x}</strong></li>`)"),
     ("js", "AJ4", "a hostile source link kept", '/^https:\\/\\/www\\.service-public\\.gouv\\.fr\\//.test(R.source || "") ? R.source', 'true ? R.source'),
     ("aides", "AJ7", "a fourth answer accepted", "if (len(reponses) != 3 or", "if (len(reponses) not in (3, 4) or"),

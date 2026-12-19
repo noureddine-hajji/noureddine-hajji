@@ -164,7 +164,20 @@ def q4_defs(js: str, rules: bool = False, present: str = "") -> str:
         pats["ZONE_RULES"] = r"^const ZONE_RULES = .*?$"
     out = [re.search(p, js, re.M | re.S).group(0) for n, p in pats.items()
            if not re.search(rf"^(?:const|let|function) {n}\b", present, re.M)]
-    return "\n" + "\n".join(out) + "\n" + years_defs(js, present)
+    return "\n" + "\n".join(out) + "\n" + years_defs(js, present) + titre_defs(js, present)
+
+
+def titre_defs(js: str, present: str = "") -> str:
+    """2026-12-19: the short formation title (`titreCourt`, `titreHtml` and their constants, one block of app.js) that every list
+    now prints, for the red teams that run parts of the page in Node; nothing when the harness already holds it."""
+    if re.search(r"^const titreHtml\b", present, re.M):
+        return ""
+    m = re.search(r"^const TITRE_PREFIXES = .*?^const titreHtml = .*?\};$", js, re.M | re.S)
+    if not m:
+        return ""
+    # its own copy of the page's foldText under a private name: a harness may already declare foldText, before or after this block
+    fold = re.search(r"^const foldText = (.*)$", js, re.M).group(1)
+    return "\n" + f"const titreFoldText = {fold}\n" + re.sub(r"\bfoldText\(", "titreFoldText(", m.group(0)) + "\n"
 
 
 YEARS_HELPERS = ("metaYears", "yearsSpan", "yearsA")
