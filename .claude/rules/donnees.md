@@ -17,6 +17,7 @@ paths:
   - "suptracker/suptracker/doublettes.py"
   - "suptracker/suptracker/evidence.py"
   - "suptracker/suptracker/grilles.py"
+  - "suptracker/suptracker/criteres.py"
   - "suptracker/suptracker/handicap.py"
   - "suptracker/suptracker/immersion.py"
   - "suptracker/suptracker/insertion.py"
@@ -345,7 +346,16 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     Kept: text (contacts as printed, `coordonnees.RETIRES` masked) and rows under `data/criteres/` (documents, evaluations, matieres, modulations, fiche_avenir, libre +
     etat), NEVER a PDF. Mode « criteres » of suptracker-rapports, daily at 00:47 UTC from December to March: each fiche once (the
     2026 descriptions do not change), the newest campaign's fiches first, a fiche with no link looked at again after a week,
-    a fiche that does not answer keeps its rows. Probe material: `data/criteres/probe/docs` (24 documents of 2026-12-18).
+    a fiche that does not answer keeps its rows. Probe material: `data/criteres/probe/docs` (24 documents of 2026-12-18, the 9
+    misread fiches of 2026-12-19). Reader of 2026-12-19 (`READER_FIX`): unnumbered qualitative evaluation, « font l'objet
+    d'aucun calcul », a source parenthesis wrapped alone, glued words read again finely, the session; a fiche read before it
+    whose rows do not hold (`misread`) is read again, first, once.
+  - Criteria on the formation page (owner, 2026-12-19, `suptracker/criteres.py`, red team CR5-CR9): the build leaves out WHOLE
+    a class whose coefficients miss the printed total, without an evaluation (unless « aucun calcul ») or with an unknown group
+    (`core.criteres_audit`), and writes `criteres_bloc` (lzma JSON, 64 formations), `criteres_index`, `criteres_matiere` BESIDE
+    the warehouse (`rapports.textes_path`, like the grids: the warehouse budget); free text: sections 02, 03, profils only, cut
+    at `LIBRE_MAX` on a sentence; contacts as printed, `RETIRES` masked again. `for_formation` returns None when the side file
+    lacks a subject id (another build). Values as printed, never turned into a percentage, a weight or a chance.
   - Not yet cross-checked (owner's choice, 2026-11-09): a LIVE report of a session SIES has not published (session > SIES's
     latest), with the formation code printed in its tables and coherent counts (confirmed > 0, en position <= confirmed), is
     kept with `recoupe` = false and marked "pas encore recoupé avec les chiffres de <session>" on both cards and in Mes vœux.

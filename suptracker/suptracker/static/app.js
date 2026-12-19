@@ -2000,6 +2000,100 @@ function grilleCard(g) {
     <p class="muted small">La grille peut changer d'une campagne à l'autre : la fiche Parcoursup fait foi. Elle décrit l'examen des dossiers, pas des chances d'admission.</p>
     <p class="muted small">${P.source}</p></div>`;
 }
+// owner, 2026-12-19 (« Affiche les critères de classement sur la fiche formation, dans l'onglet ce que le jury attend ») : what the
+// commission of this formation published on how it RANKED the files of its last campaign (criteres.py), one description per bac;
+// the student's bac first, the others in a list. Published values as printed: coefficients « X sur Y », never turned into a
+// percentage, a score or a chance; a ranked file is not an admitted one. The fiche of the coming campaign prevails.
+const CR_GROUPE_AIDE = { notes: "vos notes de bulletins et des épreuves du bac", qualitatif: "des notes données par les examinateurs de la commission en lisant votre dossier",
+  fiche_avenir: "remplie par votre lycée : l'avis de vos professeurs et du chef d'établissement" };
+// a subject is the student's specialty only by its full name: « Mathématiques » (every pupil's) is not « Mathématiques Spécialité »
+const crNorm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
+function crPick(classes, prof) {
+  const has = (c) => classes.findIndex((x) => x.classe === c);
+  if (prof && prof.serie === "bg" && has("Generale") >= 0) return has("Generale");
+  if (prof && prof.serie === "bt") {
+    const k = typeof prof.voie === "string" ? prof.voie.split("_")[0].toUpperCase() : "";
+    if (has(k) >= 0) return has(k);
+    const any = classes.findIndex((x) => BT_SERIES.includes(x.classe));
+    if (any >= 0) return any;
+  }
+  if (prof && prof.serie === "bp" && has("P") >= 0) return has("P");
+  const all = has("");
+  return all >= 0 ? all : Math.max(0, has("Generale"));
+}
+function crMySpe(m) {
+  const prof = bacProfile() || {};
+  if (prof.serie !== "bg") return false;
+  const n = crNorm(m.matiere);
+  return [prof.spe1, prof.spe2].some((k) => typeof k === "string" && RP_SPE[k] && n && n === crNorm(RP_SPE[k]));
+}
+const CR_SRC = { "Bulletins de première": "Première", "Bulletins de terminale": "Terminale", "Épreuves du bac": "Bac" };
+function crSubjects(e) {
+  const ms = e.matieres || [];
+  if (!ms.length) return "";
+  // one line per subject (its sources side by side), the heaviest first, ties in the printed order
+  const by = new Map();
+  ms.forEach((m, k) => { const x = by.get(m.matiere) || { matiere: m.matiere, k, max: 0, src: [] }; x.src.push(m); x.max = Math.max(x.max, m.coef || 0); by.set(m.matiere, x); });
+  const rows = [...by.values()].sort((a, b) => b.max - a.max || a.k - b.k);
+  const coefs = [...new Set(ms.map((m) => m.coef))], more = Math.max(...coefs);
+  const top = coefs.length > 1 ? rows.filter((x) => x.max === more).map((x) => x.matiere) : [];
+  const mine = rows.filter(crMySpe);
+  return `<details class="dip cr-mat"><summary>Les matières de « ${esc(e.nom)} » (${fmt(rows.length)})${top.length ? ` · comptent le plus : ${top.slice(0, 3).map(esc).join(", ")}${top.length > 3 ? "…" : ""}` : coefs.length === 1 ? " · toutes au même coefficient" : ""}</summary>
+    ${mine.length ? `<p class="small"><mark>Vos spécialités</mark> sont dans la liste : ${mine.map((x) => esc(x.matiere)).join(", ")}.</p>` : ""}
+    <ul class="cr-mat-list">${rows.map((x) => `<li${crMySpe(x) ? ' class="cr-mine"' : ""}><span class="cr-mat-nom">${crMySpe(x) ? `<mark>${esc(x.matiere)}</mark>` : esc(x.matiere)}</span><span class="cr-mat-src">${x.src.map((m) => `${esc(CR_SRC[m.source] || m.source)} : <strong>${fmt(m.coef, 2)}</strong>`).join(" · ")}</span></li>`).join("")}</ul>
+    <p class="muted small">Première et Terminale : les notes des bulletins ; Bac : les épreuves du bac. Le chiffre est le coefficient de la matière, qui compte à l'intérieur de « ${esc(e.nom)} » seulement.</p></details>`;
+}
+function crFicheAvenir(fa) {
+  if (fa === null || fa === undefined) return "";
+  if (!fa.length) return `<p class="small">La Fiche Avenir n'a pas été prise en compte pour ce bac.</p>`;
+  return `<details class="dip"><summary>Ce qui compte dans la Fiche Avenir</summary><div class="scroll"><table class="stack"><tr class="stack-head"><th>Élément</th><th class="num">Coefficient</th><th>Points selon l'appréciation</th></tr>
+    ${fa.map((x) => `<tr><td data-label="Élément">${esc(x.label)}</td><td class="num" data-label="Coefficient">${x.pris ? fmt(x.coef, 2) : "non pris en compte"}</td><td data-label="Points selon l'appréciation">${x.pris && x.valeurs && x.valeurs.length ? x.valeurs.map((v) => fmt(v, 2)).join(" · ") : "—"}</td></tr>`).join("")}
+    </table></div><p class="muted small">Les points vont de la meilleure appréciation de votre lycée à la moins bonne, comme le document les donne.</p></details>`;
+}
+function crBilan(b, session) {
+  if (!b || !isNum(b.traites)) return "";
+  const seuil = isNum(b.seuil) && b.seuil > 0 ? ` La commission a classé les dossiers dont la note globale dépassait ${fmt(b.seuil, 3)}.` : "";
+  return `<h3>Le bilan ${esc(session)} pour ce bac</h3><p class="small">${fmt(b.traites)} dossier${b.traites > 1 ? "s" : ""} examiné${b.traites > 1 ? "s" : ""}${isNum(b.classes) ? `, ${fmt(b.classes)} classé${b.classes > 1 ? "s" : ""}` : ""}${isNum(b.refuses) ? `, ${fmt(b.refuses)} refusé${b.refuses > 1 ? "s" : ""}` : ""}.${seuil}</p>
+    <p class="muted small">Être classé ne veut pas dire recevoir une proposition : cela dépend du rang du dossier et du nombre de places.</p>`;
+}
+function crClassHtml(x) {
+  if (!x) return "";
+  if (x.format === "libre") {
+    return `<p class="small">Pour ce bac, la formation a décrit ses critères dans un texte : en voici les parties sur ce qui est regardé.</p>
+      ${(x.textes || []).map((t) => `<details class="dip gr-txt"${t.section === "02" ? " open" : ""}><summary>${esc(t.titre)}</summary><p class="small">${esc(t.texte)}${t.coupe ? " […] La suite est sur la fiche Parcoursup." : ""}</p></details>`).join("")}`;
+  }
+  if (x.format !== "oad") return `<p class="small">Le document publié pour ce bac n'a pas pu être lu ici : il est sur la fiche Parcoursup.</p>`;
+  const ev = x.evaluations || [];
+  if (!ev.length) return `<p class="small">Pour ce bac, la commission n'a pas calculé de note : elle a examiné chaque dossier elle-même.</p>${crBilan(x.bilan, x.session)}`;
+  const tot = isNum(x.total) && x.total > 0 ? x.total : ev.reduce((a, e) => a + (e.coef || 0), 0);
+  const groups = Object.keys(CR_GROUPE_AIDE).filter((g) => ev.some((e) => e.groupe === g));
+  return `<h3>La note globale de chaque dossier</h3>
+    <p class="small">La commission a calculé une note globale pour chaque dossier, puis a relu les dossiers pour établir son classement. Plus le coefficient d'un élément est grand, plus il compte.</p>
+    ${groups.map((g) => { const es = ev.filter((e) => e.groupe === g), sum = es.reduce((a, e) => a + (e.coef || 0), 0);
+      return `<div class="cr-groupe"><p class="small"><strong>${esc(es[0].groupe_label)}</strong> · coefficients ${fmt(sum, 2)} sur ${fmt(tot, 2)} <span class="muted">(${CR_GROUPE_AIDE[g]})</span></p>
+      <ul class="gr-global">${es.map((e) => `<li><span class="gr-lab">${esc(e.nom)}</span>${rateBar(100 * (e.coef || 0) / tot, "var(--ink)")}<strong class="num">${fmt(e.coef, 2)}</strong></li>`).join("")}</ul>
+      ${es.map((e) => crSubjects(e) + (e.points && e.points.length ? `<details class="dip"><summary>Points ajoutés à « ${esc(e.nom)} »</summary><ul class="small gr-list">${e.points.map((pt) => `<li>${esc(pt)}</li>`).join("")}</ul></details>` : "")).join("")}
+      ${g === "fiche_avenir" ? crFicheAvenir(x.fiche_avenir) : ""}</div>`; }).join("")}
+    <p class="muted small">Le chiffre à droite est le coefficient de chaque élément, sur un total de ${fmt(tot, 2)}.</p>
+    ${crBilan(x.bilan, x.session)}`;
+}
+function criteresCard(cr, ficheUrl) {
+  if (!cr || !Array.isArray(cr.classes) || !cr.classes.length) return "";
+  const i = crPick(cr.classes, bacProfile()), x = cr.classes[i];
+  const sel = cr.classes.length > 1 ? `<p class="cr-sel"><label>Voir les critères pour : <select data-cr-classe>${cr.classes.map((c, k) => `<option value="${k}"${k === i ? " selected" : ""}>${esc(c.label)}</option>`).join("")}</select></label></p>`
+    : `<p class="small">Pour : <strong>${esc(x.label)}</strong>.</p>`;
+  const url = /^https:\/\//.test(ficheUrl || "") ? ficheUrl : "";
+  return `<div class="card cr-card" id="cr-card"><h2>Comment les dossiers ont été classés en ${esc(cr.session)}</h2>
+    <p class="small">La formation a publié comment sa commission a classé les dossiers de la campagne ${esc(cr.session)}, bac par bac : c'est repris ci-dessous tel quel. Les critères peuvent changer pour la campagne suivante : la fiche Parcoursup fait foi.</p>
+    ${sel}<div data-cr-body>${crClassHtml(x)}</div>
+    <p class="muted small">Ces critères décrivent l'examen des dossiers, pas des chances d'admission.</p>
+    <p class="muted small">Source : le descriptif des critères de classement ${esc(cr.session)}, lié à ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">la fiche Parcoursup ↗<span class="sr-only"> (nouvel onglet)</span></a>` : "la fiche Parcoursup"}.</p></div>`;
+}
+function bindCriteres(cr) {
+  const s = $view.querySelector("[data-cr-classe]");
+  if (!s || !cr) return;
+  s.onchange = () => { const body = $view.querySelector("[data-cr-body]"); if (body) body.innerHTML = crClassHtml(cr.classes[Number(s.value)]); };
+}
 // owner, 2026-11-18: ONE card when the formation has both its fiche (the coming campaign) and its jury's report (the past
 // session): each subject said once. The fiche comes first and prevails: its grid replaces the report's criteria, its advice the
 // report's; the report adds only what the fiche does not publish (specialties taken into account, options cited, eliminating
@@ -3750,7 +3844,7 @@ function summaryBand(r, d) {
     </div>
     ${prof && !isReo(prof) ? zoneLegend() : ""}
     ${admisBar(d.admis)}
-    ${d.jury_tab ? `<p class="small sum-jury"><button type="button" class="linkish" data-goto="jury">${d.jury_tab.kind === "both" ? `Comment votre dossier est examiné : la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : ""} et le rapport du jury ${esc(d.jury_tab.rapport)}` : d.jury_tab.kind === "own" ? `Ce que regarde le jury : son rapport public ${esc(d.jury_tab.session)}` : d.jury_tab.kind === "grille" ? `Comment votre dossier sera examiné : la grille de la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : ""}` : "Ce que regardent les jurys de formations semblables (pas de rapport pour celle-ci)"} →</button></p>` : ""}
+    ${d.jury_tab ? `<p class="small sum-jury"><button type="button" class="linkish" data-goto="jury">${d.jury_tab.kind === "both" ? `Comment votre dossier est examiné : la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : ""} et le rapport du jury ${esc(d.jury_tab.rapport)}` : d.jury_tab.kind === "own" ? `Ce que regarde le jury : son rapport public ${esc(d.jury_tab.session)}` : d.jury_tab.kind === "grille" ? `Comment votre dossier sera examiné : la grille de la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : ""}` : d.jury_tab.kind === "criteres" ? `Comment les dossiers ont été classés en ${esc(d.jury_tab.session)} : les critères publiés par la formation` : "Ce que regardent les jurys de formations semblables (pas de rapport pour celle-ci)"} →</button></p>` : ""}
     ${d.apprenti && d.apprenti.propose ? `<p class="small sum-app"><button type="button" class="linkish" data-goto="cout" data-goto-card="app-card">${d.apprenti.sies_apprentissage ? "Cette formation se fait en apprentissage" : "Cette formation se fait aussi en apprentissage"} : formation gratuite et salaire →</button></p>` : ""}
     ${jpoLine(d.jpo)}
     ${d.vie && d.vie.lat != null && villeDepart() ? `<p class="small sum-dist"><button type="button" class="linkish" data-goto="cout">À ${fmt(Math.round(haversineKm(villeDepart().lat, villeDepart().lon, d.vie.lat, d.vie.lon)))} km de ${esc(villeLabel(villeDepart()))} à vol d'oiseau : loyer et transports →</button></p>` : ""}
@@ -3854,6 +3948,8 @@ function ficheAnswers(r, d) {
     A.jury = `Sur la fiche Parcoursup${d.grille.session ? ` ${esc(d.grille.session)}` : ""}, ce qui pèse le plus dans le dossier : ${first.map((c) => `« <strong>${esc(c.champ)}</strong> »`).join(" et ")} (${fmt(top)} %${first.length > 1 ? " chacun" : ""}). La fiche fait foi.`;
   } else if (d.jury_tab && (d.jury_tab.kind === "own" || d.jury_tab.kind === "both")) {
     A.jury = `Le rapport du jury ${esc(d.jury_tab.rapport || d.jury_tab.session)} dit ce que la commission a regardé : ses critères et ses conseils sont ci-dessous.`;
+  } else if (d.jury_tab && d.jury_tab.kind === "criteres") {
+    A.jury = `La formation a publié comment sa commission a classé les dossiers en ${esc(d.jury_tab.session)} : les éléments regardés et leurs coefficients sont ci-dessous, pour votre bac.`;
   } else if (d.jury_tab && d.jury_tab.kind === "semblables") {
     A.jury = "Pas de rapport du jury vérifié et lisible pour cette formation : voici ce que regardent les jurys de formations semblables.";
   } else if (d.jury_tab) {
@@ -5354,11 +5450,12 @@ async function viewFormation(cod, session, refresh) {
   const both = grilleHas(d.grille) && !!(d.rapport && d.rapport.textes);
   const grHtml = both ? juryMerged(d.grille, d.rapport) : grilleCard(d.grille);
   const repHtml = both ? "" : juryCard(d.rapport) || semblablesJuryCard(d.semblables, d.rapport);
+  const crHtml = criteresCard(d.criteres, r.fiche_url);              // owner, 2026-12-19: how the files were ranked, after the fiche
   // audit 7 round 8: outside terminale a tab that has the jury's material opens on JURY_REO (the summary's link reads the same render)
-  const juryHtml = grHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + repHtml : "";
+  const juryHtml = grHtml + crHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + crHtml + repHtml : "";
   d.jury_tab = !juryHtml ? null : both ? { kind: "both", session: d.grille.session, rapport: d.rapport.session }
     : juryCard(d.rapport) ? { kind: "own", session: d.rapport.session }
-    : grHtml ? { kind: "grille", session: d.grille.session } : { kind: "semblables" };
+    : grHtml ? { kind: "grille", session: d.grille.session } : crHtml && !repHtml ? { kind: "criteres", session: d.criteres.session } : { kind: "semblables" };
   const ANS = ficheAnswers(r, d);                                      // sprint A4: each tab opens on its answer
   $view.innerHTML = `
   <div class="card fhead">
@@ -5446,6 +5543,7 @@ async function viewFormation(cod, session, refresh) {
   </table></div>${ruptureNote(d.history.map((h) => h.session))}</div>`, ANS.historique],
   ])}${nextSteps("formation", /^https:\/\//.test(r.fiche_url || "") ? [{ href: r.fiche_url, text: "Lire les attendus et les critères du jury sur la fiche Parcoursup : c'est elle qui fait foi" }] : [])}${feedbackBox("fiche")}${reportLink(r.cod_aff_form)}`;
   bindTabs("fiche");
+  bindCriteres(d.criteres);
   fillTransports(d.vie);
   document.getElementById("sess").onchange = (e) => { location.hash = `#/f/${r.cod_aff_form}/${e.target.value}`; };
   loadPlanB(r.cod_aff_form);

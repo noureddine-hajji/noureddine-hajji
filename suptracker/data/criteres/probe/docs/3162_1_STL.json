@@ -1,0 +1,172 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0870125N&g_ti_cod=3162&c_ja_cod=2001&g_fa_typ_fic=1&i_cl_cod=STL&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0870125N",
+  "g_ti_cod": "3162",
+  "c_ja_cod": "2001",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "STL",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 110430,
+ "pdf": true,
+ "n_pages": 5,
+ "meta": {
+  "CreationDate": "D:20261211141054+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - BUT - Génie civil - Construction durable – I.U.T du Limousin - site de Limoges"
+ },
+ "text": [
+  "Commission d’examen des vœux\nI.U.T du Limousin - site d'Egletons (19)\nBUT - Génie civil - Construction durable\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies de Laboratoire\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Sciences et Technologies de Laboratoire\"\nLes candidats de la série \"Sciences et Technologies de Laboratoire\" ont été pré-classés par la\ncommission d’examen des vœux de cette formation sur la base du calcul d’une note globale,\ncalculée à partir des éléments suivants et des coefficients associés.\nCoefficients\nÉléments qualitatifs\nEvaluation qualitative calculée sur 20 4\nNotes des bulletins et du bac\nÉvaluation appelée « Niveau scientifique » calculée sur 20 5\nÉvaluation appelée « Note d'Anglais » calculée sur 20 1\nTOTAL DES COEFFICIENTS 10\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Niveau scientifique » calculée sur 20\nBiochimie-Biologie (Bulletins de Première) 1\nBiochimie biologie (Épreuve de baccaulauréat) 1\nBiochimie-Biologie-Biotechnologie (Bulletins de Terminale) 1\nBiochimie-biologie-biotechnologie (Épreuve de baccaulauréat) 1\nMathématiques (Bulletins de Première) 1\nMathématiques (Bulletins de Terminale) 1\nMathématiques (Épreuve de baccaulauréat) 1\nMathématiques (épreuve ponctuelle de Première) (Épreuve de baccaulauréat) 1\nMathématiques (épreuve ponctuelle de Terminale) (Épreuve de\n1\nbaccaulauréat)\nPhysique-Chimie et Mathématiques (Bulletins de Première) 1\nPhysique-Chimie et Mathématiques (Bulletins de Terminale) 1\nPhysique chimie et mathématiques (Épreuve de baccaulauréat) 1\n3",
+  "Sciences physiques et chimiques en laboratoire (Bulletins de Première) 1\nSciences physiques et chimiques en laboratoire (Bulletins de Terminale) 1\nSciences physiques et chimiques en laboratoire (Épreuve de baccaulauréat) 1\n« Note d'Anglais » calculée sur 20\nAnglais LVA - LVB (Bulletins de Première) 1\nAnglais LVA - LVB (Bulletins de Terminale) 1\n4",
+  "Détail des éléments de la Fiche Avenir pris en compte\nLa Fiche Avenir n'a pas été prise en compte.\nBilan du traitement des dossiers de la série \"Sciences\net Technologies de Laboratoire\"\nPour cette série, 1 dossier a été traité via l’outil d’aide à la décision par la commission d’examen\ndes vœux. Dans le détail :\n1 note globale a été calculée et non modifiée\n0 note globale a été calculée et modifiée ensuite manuellement\nParamétrage du seuil de classement\nLa commission d'examen des vœux a décidé que tous les candidats dont la note globale était\nsupérieure à 14.25 étaient classés. En conséquences :\n0 candidat issu de la série \"Sciences et Technologies de Laboratoire\" a été classé\n1 candidat issu de la série \"Sciences et Technologies de Laboratoire\" a été refusé\nCommission d’examen des vœux\nI.U.T du Limousin - site d'Egletons (19)\nBUT - Génie civil - Construction durable 5"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nI.U.T du Limousin - site d'Egletons (19)\nBUT - Génie civil - Construction durable"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies de Laboratoire\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Éléments qualitatifs",
+     null
+    ],
+    [
+     "Evaluation qualitative calculée sur 20",
+     "4"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Niveau scientifique » calculée sur 20",
+     "5"
+    ],
+    [
+     "Évaluation appelée « Note d'Anglais » calculée sur 20 1",
+     null
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "10"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Niveau scientifique » calculée sur 20",
+     null
+    ],
+    [
+     "Biochimie-Biologie (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Biochimie biologie (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Biochimie-Biologie-Biotechnologie (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Biochimie-biologie-biotechnologie (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Mathématiques (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Mathématiques (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Mathématiques (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Mathématiques (épreuve ponctuelle de Première) (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Mathématiques (épreuve ponctuelle de Terminale) (Épreuve de\nbaccaulauréat)",
+     "1"
+    ],
+    [
+     "Physique-Chimie et Mathématiques (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Physique-Chimie et Mathématiques (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Physique chimie et mathématiques (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Sciences physiques et chimiques en laboratoire (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Sciences physiques et chimiques en laboratoire (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Sciences physiques et chimiques en laboratoire (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "« Note d'Anglais » calculée sur 20",
+     null
+    ],
+    [
+     "Anglais LVA - LVB (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Anglais LVA - LVB (Bulletins de Terminale) 1",
+     null
+    ]
+   ]
+  }
+ ]
+}

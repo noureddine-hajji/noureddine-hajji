@@ -1,0 +1,105 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0220058U&g_ti_cod=3327&c_ja_cod=2155&g_fa_typ_fic=0&i_cl_cod=&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0220058U",
+  "g_ti_cod": "3327",
+  "c_ja_cod": "2155",
+  "g_fa_typ_fic": "0",
+  "i_cl_cod": "",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 121058,
+ "pdf": true,
+ "n_pages": 1,
+ "meta": {
+  "CreationDate": "D:20261208145814+00'00'",
+  "Creator": "ONLYOFFICE/10.0.0.169",
+  "Producer": "ONLYOFFICE/10.0.0.169"
+ },
+ "text": [
+  "Descriptif détaillé des critères de classement utilisés en 2026\nDescriptifdelaméthoded’examendescandidaturespourlesformationsn’utilisantpasl’OAD\nÉTABLISSEMENT FORMATION\nLycéeChaptalSaint-Brieuc BTSCIEL,optionB\n01|Méthodegénérale\nLeclassementestétabliàpartird’unbarèmecommun,appliquédelamêmefaçonàtouslescandidatsd’unemême\nfilièred’origine(BacPro,STI2D,BacGénéral):\n1.ExtractiondesdonnéesdechaquedossierParcoursup:notesetmoyennesdeclassedesbulletins,appréciations\ndesenseignants.\n2.Calculd’unemoyennepondéréesurlesmatièresretenues(voir02).\n3.Calculd’unscoreàpartirdesappréciationsetattributiond’unenotededossier(voir03).\n4.Applicationdescoefficientsdespécialitédubaccalauréatdubonusportesouvertes(voir02et04).\n5.Calculautomatiséd’unscoretotalsurtableur,puisclassementparordredécroissantdescore(voir06).\n02|Élémentsquantitatifsetleurpondération\nMoyennepondérée,BacProetSTI2D=(Français+2×Mathématiques+2×Physique-Chimie+Languesvivantes+\n2×Enseignementprofessionnel[BacPro]ou2I2D[STI2D])/8\nCoefficients:Français1;Mathématiques2;Physique-Chimie2;Languesvivantes1;Enseignementprofessionnel\n(BacPro)/2I2D(STI2D)2.\nMoyennepondérée,BacGénéral=(Français+2×Mathématiques+2×Physique-Chimie+Enseignementscienti-\nfique+2×NSIouSI+Languesvivantes)/9.Silecandidatn’apasdenotedeNSI/SI,lamoyenneestcalculéesans\ncettematière.\nCoefficientdespécialité(0à2pourBacProetSTI2D,0à3pourleBacGénéral):plusélevépourlesspécialités\nlesplusprochesdelaformation,parexemple2pourSIN/SN,1pourITECetAC,0pourMVA.BacGénéral:1pourune\nspécialitéscientifiqueseule(Maths,ouPhysique/SVT,ouLLCER/Maths),3pourMathsassociéesàNSI/SI.\nScoretotal=2×moyennepondérée+10×coefficientdespécialité+2×scored’appréciations+2×notededossier+\n20×bonusportesouvertes.\n03|Élémentsqualitatifs\nAppréciationsdesenseignants:lesappréciationsdesbulletinssontanalyséesetramenéesàuneéchellede−10à\n+10(scored’appréciations).Poids:coefficient2,soitde−20à+20pointssurlescoretotal,dequoifaireprogresserou\nreculernettementundossier.\nNotededossier:unenoteestattribuéeàchaquecandidature,entenantcomptedelalettredemotivationetdela\nfiched’appréciationsgénérales,avecuncoefficient2(jusqu’à20pointssilanoteestsur10).Unemention«NC»en-\ntraînelenon-classement(voir06).\n04|Élémentscomplémentairesauclassement\nBonusportesouvertes:+20pointspourlescandidatsayantparticipéàunejournéeportesouvertesdelaformation\nAucunentretienniépreuvecomplémentairen’estutilisé.\n06|Classementfinaletcasparticuliers\nLeclassementfinalestobtenuenordonnantlescandidatsparscoretotaldécroissant.\nPROFILSDESCANDIDATSHABITUELLEMENTADMISDANSLAFORMATION\nLebarèmevaloriselescandidatsissusdespécialitésprochesdunumériqueainsiqueceuxs’étantintéresséàlaforma-\ntionenvenantauxportesouvertes.\nModèledetravail–TransparenceduclassementParcoursup"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "ÉTABLISSEMENT",
+     "FORMATION"
+    ],
+    [
+     "LycéeChaptalSaint-Brieuc",
+     "BTSCIEL,optionB"
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "01|Méthodegénérale"
+    ],
+    [
+     "Leclassementestétabliàpartird’unbarèmecommun,appliquédelamêmefaçonàtouslescandidatsd’unemême\nfilièred’origine(BacPro,STI2D,BacGénéral):\n1.ExtractiondesdonnéesdechaquedossierParcoursup:notesetmoyennesdeclassedesbulletins,appréciations\ndesenseignants.\n2.Calculd’unemoyennepondéréesurlesmatièresretenues(voir02).\n3.Calculd’unscoreàpartirdesappréciationsetattributiond’unenotededossier(voir03).\n4.Applicationdescoefficientsdespécialitédubaccalauréatdubonusportesouvertes(voir02et04).\n5.Calculautomatiséd’unscoretotalsurtableur,puisclassementparordredécroissantdescore(voir06)."
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "02|Élémentsquantitatifsetleurpondération"
+    ],
+    [
+     "Moyennepondérée,BacProetSTI2D=(Français+2×Mathématiques+2×Physique-Chimie+Languesvivantes+\n2×Enseignementprofessionnel[BacPro]ou2I2D[STI2D])/8\nCoefficients:Français1;Mathématiques2;Physique-Chimie2;Languesvivantes1;Enseignementprofessionnel\n(BacPro)/2I2D(STI2D)2.\nMoyennepondérée,BacGénéral=(Français+2×Mathématiques+2×Physique-Chimie+Enseignementscienti-\nfique+2×NSIouSI+Languesvivantes)/9.Silecandidatn’apasdenotedeNSI/SI,lamoyenneestcalculéesans\ncettematière.\nCoefficientdespécialité(0à2pourBacProetSTI2D,0à3pourleBacGénéral):plusélevépourlesspécialités\nlesplusprochesdelaformation,parexemple2pourSIN/SN,1pourITECetAC,0pourMVA.BacGénéral:1pourune\nspécialitéscientifiqueseule(Maths,ouPhysique/SVT,ouLLCER/Maths),3pourMathsassociéesàNSI/SI.\nScoretotal=2×moyennepondérée+10×coefficientdespécialité+2×scored’appréciations+2×notededossier+\n20×bonusportesouvertes."
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "03|Élémentsqualitatifs"
+    ],
+    [
+     "Appréciationsdesenseignants:lesappréciationsdesbulletinssontanalyséesetramenéesàuneéchellede−10à\n+10(scored’appréciations).Poids:coefficient2,soitde−20à+20pointssurlescoretotal,dequoifaireprogresserou\nreculernettementundossier.\nNotededossier:unenoteestattribuéeàchaquecandidature,entenantcomptedelalettredemotivationetdela\nfiched’appréciationsgénérales,avecuncoefficient2(jusqu’à20pointssilanoteestsur10).Unemention«NC»en-\ntraînelenon-classement(voir06)."
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "04|Élémentscomplémentairesauclassement"
+    ],
+    [
+     "Bonusportesouvertes:+20pointspourlescandidatsayantparticipéàunejournéeportesouvertesdelaformation\nAucunentretienniépreuvecomplémentairen’estutilisé."
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "06|Classementfinaletcasparticuliers"
+    ],
+    [
+     "Leclassementfinalestobtenuenordonnantlescandidatsparscoretotaldécroissant."
+    ]
+   ]
+  },
+  {
+   "page": 1,
+   "rows": [
+    [
+     "PROFILSDESCANDIDATSHABITUELLEMENTADMISDANSLAFORMATION"
+    ],
+    [
+     "Lebarèmevaloriselescandidatsissusdespécialitésprochesdunumériqueainsiqueceuxs’étantintéresséàlaforma-\ntionenvenantauxportesouvertes."
+    ]
+   ]
+  }
+ ]
+}

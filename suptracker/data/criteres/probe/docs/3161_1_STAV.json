@@ -1,0 +1,406 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0190609J&g_ti_cod=3161&c_ja_cod=2000&g_fa_typ_fic=1&i_cl_cod=STAV&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0190609J",
+  "g_ti_cod": "3161",
+  "c_ja_cod": "2000",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "STAV",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 223685,
+ "pdf": true,
+ "n_pages": 8,
+ "meta": {
+  "CreationDate": "D:20261211141048+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - BTS - Agricole - Gestion forestière – Ecole Forestière de Meymac"
+ },
+ "text": [
+  "Commission d’examen des vœux\nEcole Forestière de Meymac (19)\nBTS - Agricole - Gestion forestière\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies de l'agronomie et du\nvivant\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Sciences et Technologies de l'agronomie et du\nvivant\"\nLes candidats de la série \"Sciences et Technologies de l'agronomie et du vivant\" ont été pré-classés\npar la commission d’examen des vœux de cette formation sur la base du calcul d’une note globale,\ncalculée à partir des éléments suivants et des coefficients associés.\nCoefficients\nÉléments qualitatifs\nEvaluation qualitative n°1 calculée sur 20 8\nEvaluation qualitative n°2 calculée sur 20 6\nEvaluation qualitative n°3 calculée sur 20 3\nEvaluation qualitative n°4 calculée sur 20 3\nNotes des bulletins et du bac\nÉvaluation appelée « Enseignement général » calculée sur 20 10\nÉvaluation appelée « bac » calculée sur 20 2\nFiche Avenir\nÉvaluation appelée « Fiche Avenir » calculée sur 20 8\nTOTAL DES COEFFICIENTS 40\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« bac » calculée sur 20\nAgroéquipements (sous-épreuve de Gral) (Épreuve de baccaulauréat) 1\nEducation Physique et Sportive (Épreuve de baccaulauréat) 1\nEducation Socioculturelle (Épreuve de baccaulauréat) 1\nEnseignement moral et civique (Épreuve de baccaulauréat) 1\nEpreuve orale terminale dite Grand Oral (Épreuve de baccaulauréat) 1\nFrançais écrit (Épreuve de baccaulauréat) 1\nFrançais oral (Épreuve de baccaulauréat) 1\nGestion des ressources et alimentation (Épreuve de baccaulauréat) 1\nGestion des ressources et alimentation (1ere) (Épreuve de baccaulauréat\n1\n)\nHistoire-Géographie (Épreuve de baccaulauréat) 1\nLangue vivante A (Épreuve de baccaulauréat) 1\nMathématiques (Épreuve de baccaulauréat) 1\n3",
+  "Mathématiques et Technologie de l'informatique et du multimédia (\n1\nÉpreuve de baccaulauréat)\nPhysique-Chimie (sous-épreuve de GRAL) (Épreuve de baccaulauréat) 1\nTechnologie de l'informatique et du multimédia (Épreuve de\n1\nbaccaulauréat)\nTerritoires et sociétés (Épreuve de baccaulauréat) 1\nTerritoires et technologie (Épreuve de baccaulauréat) 1\nModulations (points supplémentaires) appliquées à l'évaluation « bac »:\n+ 2 à tous les dossiers de la série \"Sciences et Technologies de l'agronomie et du vivant\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée « bac » peut\ndépasser 20.\n« Enseignement général » calculée sur 20\nAgro-équipements (Bulletins de Première) 1\nAgro-équipements (Bulletins de Terminale) 1\nEducation Physique et Sportive (Bulletins de Première) 1\nEducation Physique et Sportive (Bulletins de Terminale) 1\nEducation socio-culturelle (Bulletins de Première) 1\nEducation socio-culturelle (Bulletins de Terminale) 1\nEnseignement moral et civique (Bulletins de Première) 1\nEnseignement moral et civique (Bulletins de Terminale) 1\nFrançais (Bulletins de Première) 1\n4",
+  "Gestion des ressources et alimentation (Bulletins de Première) 1\nGestion des ressources et alimentation (Bulletins de Terminale) 1\nHistoire/Géographie (Bulletins de Première) 1\nHistoire/Géographie (Bulletins de Terminale) 1\nLangue vivante A (Bulletins de Première) 1\nLangue vivante A (Bulletins de Terminale) 1\nMathématiques (Bulletins de Première) 1\nMathématiques (Bulletins de Terminale) 1\nPhilosophie (Bulletins de Terminale) 1\nPhysique/Chimie (Bulletins de Première) 1\nPhysique/Chimie (Bulletins de Terminale) 1\nPratiques Professionnelles (Bulletins de Première) 1\nPratiques Professionnelles (Bulletins de Terminale) 1\nPratiques sociales et culturelles (Bulletins de Première) 1\nPratiques sociales et culturelles (Bulletins de Terminale) 1\nTechnologie (Bulletins de Première) 1\nTechnologies de l'Informatique et du Multimédia (Bulletins de Première) 1\nTechnologies de l'Informatique et du Multimédia (Bulletins de Terminale\n1\n)\n5",
+  "Territoires et société (Bulletins de Première) 1\nTerritoires et technologie (Bulletins de Terminale) 1\nModulations (points supplémentaires) appliquées à l'évaluation « Enseignement général »:\n+ 2 à tous les dossiers de la série \"Sciences et Technologies de l'agronomie et du vivant\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée «\nEnseignement général » peut dépasser 20.\n6",
+  "Détail des éléments de la Fiche Avenir pris en compte\nDans le détail, les éléments de la fiche Avenir pris en compte sont les suivants :\nÉvaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés\nÉlément de la Fiche Très Assez Peu\nSatisfaisant Coefficients\nAvenir satisfaisant satisfaisant démontrée\nMéthode de travail 20 15 10 0 2\nAutonomie 20 15 10 0 2\nEngagements et\nOui = 20 Non = 0 1\nresponsabilité\nCapacité à s’investir\n20 15 10 0 2\ndans le travail\nAvis du chef d’\nétablissement sur la 20 15 10 0 2\ncapacité à réussir\n7",
+  "Bilan du traitement des dossiers de la série \"Sciences\net Technologies de l'agronomie et du vivant\"\nPour cette série, 113 dossiers ont été traités via l’outil d’aide à la décision par la commission d’\nexamen des vœux. Dans le détail :\n106 notes globales ont été calculées et non modifiées\n7 notes globales ont été calculées et modifiées ensuite manuellement\nParamétrage du seuil de classement\nLa commission d'examen des vœux a décidé que tous les candidats dont la note globale était\nsupérieure à 10 étaient classés. En conséquences :\n113 candidats issus de la série \"Sciences et Technologies de l'agronomie et du vivant\" ont été\nclassés\n0 candidat issu de la série \"Sciences et Technologies de l'agronomie et du vivant\" a été refusé\nCommission d’examen des vœux\nEcole Forestière de Meymac (19)\nBTS - Agricole - Gestion forestière 8"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nEcole Forestière de Meymac (19)\nBTS - Agricole - Gestion forestière"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies de l'agronomie et du\nvivant\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Éléments qualitatifs",
+     null
+    ],
+    [
+     "Evaluation qualitative n°1 calculée sur 20",
+     "8"
+    ],
+    [
+     "Evaluation qualitative n°2 calculée sur 20 6",
+     null
+    ],
+    [
+     "Evaluation qualitative n°3 calculée sur 20",
+     "3"
+    ],
+    [
+     "Evaluation qualitative n°4 calculée sur 20 3",
+     null
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Enseignement général » calculée sur 20 10",
+     null
+    ],
+    [
+     "Évaluation appelée « bac » calculée sur 20",
+     "2"
+    ],
+    [
+     "Fiche Avenir",
+     null
+    ],
+    [
+     "Évaluation appelée « Fiche Avenir » calculée sur 20",
+     "8"
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "40"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« bac » calculée sur 20",
+     null
+    ],
+    [
+     "Agroéquipements (sous-épreuve de Gral) (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Education Physique et Sportive (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Education Socioculturelle (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Enseignement moral et civique (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Epreuve orale terminale dite Grand Oral (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Français écrit (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Français oral (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Gestion des ressources et alimentation (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Gestion des ressources et alimentation (1ere) (Épreuve de baccaulauréat\n)",
+     "1"
+    ],
+    [
+     "Histoire-Géographie (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Langue vivante A (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Mathématiques (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Mathématiques et Technologie de l'informatique et du multimédia (\nÉpreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Physique-Chimie (sous-épreuve de GRAL) (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Technologie de l'informatique et du multimédia (Épreuve de\nbaccaulauréat)",
+     "1"
+    ],
+    [
+     "Territoires et sociétés (Épreuve de baccaulauréat) 1",
+     null
+    ],
+    [
+     "Territoires et technologie (Épreuve de baccaulauréat)",
+     "1"
+    ],
+    [
+     "Modulations (points supplémentaires) appliquées à l'évaluation « bac »:\n+ 2 à tous les dossiers de la série \"Sciences et Technologies de l'agronomie et du vivant\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée « bac » peut\ndépasser 20.",
+     null
+    ],
+    [
+     "« Enseignement général » calculée sur 20",
+     null
+    ],
+    [
+     "Agro-équipements (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Agro-équipements (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Education Physique et Sportive (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Education Physique et Sportive (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Education socio-culturelle (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Education socio-culturelle (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Enseignement moral et civique (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Enseignement moral et civique (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Français (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 5,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Gestion des ressources et alimentation (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Gestion des ressources et alimentation (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Langue vivante A (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Langue vivante A (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Mathématiques (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Mathématiques (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Philosophie (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Physique/Chimie (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Physique/Chimie (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Pratiques Professionnelles (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Pratiques Professionnelles (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Pratiques sociales et culturelles (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Pratiques sociales et culturelles (Bulletins de Terminale)",
+     "1"
+    ],
+    [
+     "Technologie (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Technologies de l'Informatique et du Multimédia (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Technologies de l'Informatique et du Multimédia (Bulletins de Terminale\n1\n)",
+     null
+    ],
+    [
+     "",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 6,
+   "rows": [
+    [
+     "",
+     null
+    ],
+    [
+     "Territoires et société (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Territoires et technologie (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Modulations (points supplémentaires) appliquées à l'évaluation « Enseignement général »:\n+ 2 à tous les dossiers de la série \"Sciences et Technologies de l'agronomie et du vivant\"\nDu fait de l’ajout de ces points supplémentaires, la note de l’évaluation appelée «\nEnseignement général » peut dépasser 20.",
+     null
+    ]
+   ]
+  },
+  {
+   "page": 7,
+   "rows": [
+    [
+     "Évaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Élément de la Fiche\nAvenir",
+     "Très\nsatisfaisant",
+     "Satisfaisant",
+     "Assez\nsatisfaisant",
+     "Peu\ndémontrée",
+     "Coefficients"
+    ],
+    [
+     "Méthode de travail 20 15 10 0 2",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Autonomie",
+     "20",
+     "15",
+     "10",
+     "0",
+     "2"
+    ],
+    [
+     "Engagements et\nOui = 20 Non = 0 1\nresponsabilité",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Capacité à s’investir\ndans le travail",
+     "20",
+     "15",
+     "10",
+     "0",
+     "2"
+    ],
+    [
+     "Avis du chef d’\nétablissement sur la 20 15 10 0 2\ncapacité à réussir",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ]
+}

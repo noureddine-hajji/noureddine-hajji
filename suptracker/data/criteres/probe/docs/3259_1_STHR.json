@@ -1,0 +1,176 @@
+{
+ "url": "https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerFicheCriteresClassement?g_ea_cod_ges=0212296G&g_ti_cod=3259&c_ja_cod=2090&g_fa_typ_fic=1&i_cl_cod=STHR&i_sp_cod=-1",
+ "params": {
+  "g_ea_cod_ges": "0212296G",
+  "g_ti_cod": "3259",
+  "c_ja_cod": "2090",
+  "g_fa_typ_fic": "1",
+  "i_cl_cod": "STHR",
+  "i_sp_cod": "-1"
+ },
+ "status": 200,
+ "type": "application/pdf",
+ "bytes": 108618,
+ "pdf": true,
+ "n_pages": 5,
+ "meta": {
+  "CreationDate": "D:20261211141240+01'00'",
+  "Producer": "openhtmltopdf.com",
+  "Title": "Commission d’examen des vœux - Licence - Langues étrangères appliquées - Parcours Anglais-Allemand – Université Bourgogne Europe"
+ },
+ "text": [
+  "Commission d’examen des vœux\nUniversité Bourgogne Europe (Dijon - 21)\nLicence - Langues étrangères appliquées - Parcours Anglais-Allemand\nSESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies de l'Hôtellerie et de la\nRestauration\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1",
+  "Synthèse du paramétrage de la note globale pour la\nsérie \"Sciences et Technologies de l'Hôtellerie et de\nla Restauration\"\nLes candidats de la série \"Sciences et Technologies de l'Hôtellerie et de la Restauration\" ont été pré-\nclassés par la commission d’examen des vœux de cette formation sur la base du calcul d’une note\nglobale, calculée à partir des éléments suivants et des coefficients associés.\nCoefficients\nNotes des bulletins et du bac\nÉvaluation appelée « Moyenne expression écrite et orale » calculée sur 20 4\nÉvaluation appelée « Moyenne éco-droit » calculée sur 20 4\nFiche Avenir\nÉvaluation appelée « Fiche Avenir » calculée sur 20 3\nTOTAL DES COEFFICIENTS 11\n2",
+  "Détail des éléments de bulletins et de baccalauréat\npris en compte\nLe calcul tient compte de l’absence de notes dans les bulletins de candidats. Si une note est\nabsente, alors elle est neutralisée dans le calcul. Neutraliser une note dans un calcul, c’est mettre\nson coefficient à 0.\nDans le détail, les éléments de bulletins et de baccalauréat pris en compte sont les suivants :\nNotes des bulletins et du bac Coefficients\n« Moyenne éco-droit » calculée sur 20\nEconomie et gestion hôtelière (Bulletins de Première) 2\nEconomie et gestion hôtelière (Bulletins de Terminale) 2\n« Moyenne expression écrite et orale » calculée sur 20\nFrançais (Bulletins de Première) 1\nHistoire/Géographie (Bulletins de Première) 1\nHistoire/Géographie (Bulletins de Terminale) 1\nPhilosophie (Bulletins de Terminale) 1\n3",
+  "Détail des éléments de la Fiche Avenir pris en compte\nDans le détail, les éléments de la fiche Avenir pris en compte sont les suivants :\nÉvaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés\nÉlément de la Fiche Très Assez Peu\nSatisfaisant Coefficients\nAvenir satisfaisant satisfaisant démontrée\nMéthode de travail 20 14 11 1 3\nAutonomie 20 14 11 1 4\nEngagements et\nOui = 20 Non = 10 1\nresponsabilité\nCapacité à s’investir\n20 14 11 1 2\ndans le travail\nAvis du chef d’\nétablissement sur la 20 14 11 1 2\ncapacité à réussir\n4",
+  "Bilan du traitement des dossiers de la série \"Sciences\net Technologies de l'Hôtellerie et de la Restauration\"\nPour cette série, 1 dossier a été traité via l’outil d’aide à la décision par la commission d’examen\ndes vœux. Dans le détail :\n1 note globale a été calculée et non modifiée\n0 note globale a été calculée et modifiée ensuite manuellement\nCommission d’examen des vœux\nUniversité Bourgogne Europe (Dijon - 21)\nLicence - Langues étrangères appliquées - Parcours Anglais-Allemand 5"
+ ],
+ "tables": [
+  {
+   "page": 1,
+   "rows": [
+    [
+     "Commission d’examen des vœux\nUniversité Bourgogne Europe (Dijon - 21)\nLicence - Langues étrangères appliquées - Parcours Anglais-Allemand"
+    ],
+    [
+     "SESSION 2026\nParamétrage de la note globale pour les candidats de la\nsérie \"Sciences et Technologies de l'Hôtellerie et de la\nRestauration\"\ndans l'outil d'Aide à la Décision (OAD)\nRappel sur le fonctionnement de l’Outil d’Aide à la\nDécision (OAD)\nL’Outil d’Aide à la Décision est un outil facultatif mis à disposition des formations par l’\néquipe Parcoursup. Les formations peuvent l’utiliser pour l’examen des dossiers des\ncandidats sur Parcoursup. Son objectif est d’aider les formations à objectiver l’examen\ndes candidatures tout en garantissant la traçabilité des informations renseignées.\nGrâce à cet outil, les membres de la commission d’examen des vœux (CEV) mettent en\nœuvre les critères et pondérations qu’ils ont choisis. Sur la base des instructions des\nmembres de la CEV, l’outil calcule une note globale pour chaque dossier en combinant 3\ntypes de données possibles issues de dossiers des candidats : les données quantitatives\n(notes du bac, notes des bulletins, notes en langues vivantes), les données qualitatives\n(éléments de motivation, entretien, etc. évalués par des examinateurs) et les données\nissues de la fiche avenir (remplie par le lycée).\nLes données quantitatives peuvent être modulées par les CEV selon les séries de\nbaccalauréat, le niveau des notes. La note globale est calculée selon la série ou spécialité\ndu baccalauréat du candidat. Si des données manquent ou sont incohérentes (ex. :\nmatière non notée, matière non suivie, etc.), une alerte est générée pour un examen\nmanuel. L’outil permet ainsi un pré-classement des dossiers, tout en laissant une place à l’\nanalyse humaine par les membres de la CEV, pour l’établissement du classement final.\n1"
+    ]
+   ]
+  },
+  {
+   "page": 2,
+   "rows": [
+    [
+     "",
+     "Coefficients"
+    ],
+    [
+     "Notes des bulletins et du bac",
+     null
+    ],
+    [
+     "Évaluation appelée « Moyenne expression écrite et orale » calculée sur 20",
+     "4"
+    ],
+    [
+     "Évaluation appelée « Moyenne éco-droit » calculée sur 20 4",
+     null
+    ],
+    [
+     "Fiche Avenir",
+     null
+    ],
+    [
+     "Évaluation appelée « Fiche Avenir » calculée sur 20 3",
+     null
+    ],
+    [
+     "TOTAL DES COEFFICIENTS",
+     "11"
+    ]
+   ]
+  },
+  {
+   "page": 3,
+   "rows": [
+    [
+     "Notes des bulletins et du bac",
+     "Coefficients"
+    ],
+    [
+     "« Moyenne éco-droit » calculée sur 20",
+     null
+    ],
+    [
+     "Economie et gestion hôtelière (Bulletins de Première)",
+     "2"
+    ],
+    [
+     "Economie et gestion hôtelière (Bulletins de Terminale) 2",
+     null
+    ],
+    [
+     "« Moyenne expression écrite et orale » calculée sur 20",
+     null
+    ],
+    [
+     "Français (Bulletins de Première) 1",
+     null
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Première)",
+     "1"
+    ],
+    [
+     "Histoire/Géographie (Bulletins de Terminale) 1",
+     null
+    ],
+    [
+     "Philosophie (Bulletins de Terminale)",
+     "1"
+    ]
+   ]
+  },
+  {
+   "page": 4,
+   "rows": [
+    [
+     "Évaluation appelée « Fiche avenir » – Valeurs attribuées pour chaque modalité et coefficients\nassociés",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Élément de la Fiche\nAvenir",
+     "Très\nsatisfaisant",
+     "Satisfaisant",
+     "Assez\nsatisfaisant",
+     "Peu\ndémontrée",
+     "Coefficients"
+    ],
+    [
+     "Méthode de travail 20 14 11 1 3",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Autonomie",
+     "20",
+     "14",
+     "11",
+     "1",
+     "4"
+    ],
+    [
+     "Engagements et\nOui = 20 Non = 10 1\nresponsabilité",
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    [
+     "Capacité à s’investir\ndans le travail",
+     "20",
+     "14",
+     "11",
+     "1",
+     "2"
+    ],
+    [
+     "Avis du chef d’\nétablissement sur la 20 14 11 1 2\ncapacité à réussir",
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ]
+}

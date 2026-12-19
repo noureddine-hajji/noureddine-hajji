@@ -452,12 +452,21 @@ table.cmp th:not(:first-child), table.cmp td:not(:first-child) { min-width: 140p
 .gr-global .gr-lab { min-width: 0; overflow-wrap: anywhere; }
 .gr-global .dbl-bar { width: 100%; }
 .gr-imp { white-space: nowrap; }
+/* owner, 2026-12-19: how the files were ranked (criteres.py), one bac at a time */
+.cr-card .cr-sel select { min-height: 44px; max-width: 100%; }
+.cr-card .cr-groupe { display: grid; gap: 4px; margin: 0 0 10px; }
+.cr-card .gr-global li { grid-template-columns: minmax(0, 14em) minmax(0, 1fr) 3em; }
+.cr-card .cr-mat-list { list-style: none; margin: 6px 0; padding: 0; display: grid; }
+.cr-card .cr-mat-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.cr-card .cr-mat-nom { min-width: 0; overflow-wrap: anywhere; }
+.cr-card .cr-mat-src { font-size: .9em; }
+.cr-card li.cr-mine .cr-mat-nom { font-weight: 600; }
 .gr-dots { display: inline-flex; gap: 3px; vertical-align: middle; }
 .gr-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--ink); }
 .gr-dots i.on { background: var(--ink); }
 .gr-list { margin: 4px 0 8px; padding-left: 1.2em; }
 .gr-info { border-left: 3px solid var(--ink); padding: 4px 0 4px 12px; margin: 8px 0; }
-@media (max-width: 520px) { .gr-global li { grid-template-columns: minmax(0, 1fr) 3.5em; } .gr-global .dbl-bar { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 520px) { .cr-card .gr-global li, .gr-global li { grid-template-columns: minmax(0, 1fr) 3.5em; } .gr-global .dbl-bar { grid-column: 1 / -1; grid-row: 2; } }
 .rp-champ td { background: var(--bg); }
 .rp-quote { margin: 4px 0 8px; padding: 6px 12px; border-left: 3px solid var(--line); font-size: var(--fs-sm); color: var(--ink); }
 mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; padding: 0 2px; }

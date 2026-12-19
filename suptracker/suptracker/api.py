@@ -53,6 +53,7 @@ from . import seo as SEO
 from . import doublettes as DBL
 from . import semblables as SB
 from . import grilles as GR
+from . import criteres as CRT
 from . import reconnaissance as RC
 from . import vie as VIE
 from . import transports as TR
@@ -947,6 +948,8 @@ def formation(cod: str, session: int | None = None):
             # the evaluation grid (field weights, criteria and their importance) and the expected skills, as the LIVE
             # Parcoursup fiche publishes them for its own campaign (grilles.py); verbatim, never a chance
             "grille": GR.for_formation(_con().cursor(), rec["cod_aff_form"]),
+            # owner, 2026-12-19: how the commission ranked the files of its last campaign (criteres.py), one description per bac
+            "criteres": CRT.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # sprint V1: the State label the fiche prints (one badge, the label verbatim) and the cost of studying there
             # (local rent and Crous, national items of the OVE survey, the fiche's tuition fees verbatim): ranges, sources
             "reconnaissance": RC.for_formation(_con().cursor(), rec["cod_aff_form"]),

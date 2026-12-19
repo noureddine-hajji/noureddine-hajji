@@ -8769,10 +8769,35 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
 - **Harvest** (mode `criteres`, daily at 00:47 UTC (its 355-minute job ends before the 10:37 data build) from December to March, 300 minutes): each fiche once, its descriptions
   after it; the fiches already in the 2027 campaign first; a fiche with no link yet looked at again after a week; a fiche or
   a description that does not answer keeps what was read. Rows in `data/criteres/*.csv`; no PDF kept.
-- **Red team** `redteam_criteres.py`: CR1 the 24 documents (coefficients add up to the printed total, ranked + refused =
-  handled, computed + modified + typed = handled, subjects counted independently, a page number never read as a
-  coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 15 mutants.
-- **Not yet on the site.** The figures come to the formation page in a later step, once the harvest has covered the fiches.
+- **Red team** `redteam_criteres.py`: CR1 the probed documents (coefficients add up to the printed total, ranked + refused
+  never above handled, computed + modified + typed = handled, listed subjects counted independently, a page number never read
+  as a coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 the reader's mutants.
+- **Reader fixes of 19 December.** A second probe (the 9 fiches whose rows did not hold) showed what the first reader missed:
+  an unnumbered « Evaluation qualitative », the « autres séries » that « font l'objet d'aucun calcul », a source parenthesis
+  wrapped onto its own line, pages whose words came out glued (read again more finely). Each description now carries its
+  campaign (« SESSION 2026 »). The fiches read before the fix whose rows do not hold (449 of the first 856) are read again,
+  first, once (`misread`, `READER_FIX`).
+
+### On the formation page (owner, 19 December 2026)
+
+« Affiche les critères de classement sur la fiche formation (dans l'onglet ce que le jury attend) ».
+
+- **Where.** A card « Comment les dossiers ont été classés en 2026 » in the jury tab, after the fiche's grid and before the
+  jury's report; it opens the tab when the formation has neither.
+- **What.** The description of the student's own bac first (bac général, their techno series or else another techno one,
+  bac pro, else the one for every candidate), the others in a list. For a computed class: the global note's elements by group
+  (marks, qualitative evaluations, Fiche Avenir) with their coefficients « X sur Y » and a bar, the subjects of each mark
+  (folded: subject, where the mark is taken, coefficient; the student's specialty marked by its full name), the extra points,
+  the Fiche Avenir grid, the bilan (files examined, ranked, refused, the note above which a file was ranked) and « être
+  classé ne veut pas dire recevoir une proposition ». A class read by hand says so; a free text shows its sections 02, 03 and
+  the usual profile, cut with « la suite est sur la fiche Parcoursup ». Published values only, never a percentage or a chance;
+  the coming campaign's fiche prevails.
+- **Store** (`suptracker/criteres.py`). A class whose coefficients miss their total, without any evaluation, or with an
+  unknown group is left out whole (`core.criteres_audit`). The rows go beside the warehouse in `rapport_textes.duckdb`
+  (`criteres_bloc`: 64 formations per lzma block, each subject by its id in `criteres_matiere`, `criteres_index`), about 7 MB
+  for every fiche; reading one formation takes about 20 ms. A side file from another build gives nothing, never a guess.
+- **Red team** `redteam_criteres.py` CR5 (the store), CR6 (the card in Node), CR7 (browser: desktop, phone, dark), CR8
+  (wiring), CR9 (mutants of the store and the card).
 
 ## Audit 8, twelfth pass: the town in the words, one large published figure, the owner's rule changes
 
