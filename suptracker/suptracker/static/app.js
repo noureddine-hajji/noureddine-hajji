@@ -84,7 +84,8 @@ function zoneHelp(z, serie = zoneSerie()) {
   const R = ZONE_RULES, sur100 = (x) => Math.round(x * 100), tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.general;
   return {
     securite_large: `Une sécurité encore plus solide : taux d'accès d'au moins ${R.large_access} %. Même dans la lecture la moins favorable, au moins ${sur100(R.large_cdf_lo)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,
-    securite: `La plupart des candidats ont été appelés (taux d'accès d'au moins ${R.securite_access} %) et au moins ${sur100(R.securite_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,
+    // owner's rule 3 (Codex, PR 256): read on the bac pro specialty's own row, the access alone makes a sécurité
+    securite: `La plupart des candidats ont été appelés (taux d'accès d'au moins ${R.securite_access} %) et au moins ${sur100(R.securite_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre.${serie === "bp" ? ` Pour un bac professionnel, quand ce taux est celui de votre bac exact dans le rapport du jury, il suffit seul : la part des admis n'est pas demandée.` : ""} ${tx}`,
     cible: "Entre sécurité et ambitieux : des admis des années passées avaient un niveau proche du vôtre.",
     ambitieux: `Peu de candidats ont été appelés (taux d'accès sous ${R.ambitieux_access} %), ou moins de ${sur100(R.ambitieux_cdf)} admis sur 100 avaient un niveau au bac égal ou inférieur au vôtre. ${tx}`,
     hors_profil: `Presque aucun admis (moins de ${sur100(R.hors_profil_cdf)} sur 100) n'avait un niveau au bac égal ou inférieur au vôtre.`,
@@ -99,7 +100,7 @@ const SMALL_COHORT = 10;
 // OWN series row of the jury report (lec.route), on two campaigns (lec.une), and that rule's stability is not measured
 function solideDef(serie) {
   const R = ZONE_RULES;
-  if (serie === "bt" || serie === "bp") return `Pour un bac ${serie === "bt" ? "technologique" : "professionnel"}, un vœu de sécurité solide est une formation où le taux publié pour votre ${serie === "bt" ? "série" : "spécialité de bac pro"} dans le rapport du jury atteignait au moins ${R.securite_access} %, deux campagnes de suite, et où au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins. La stabilité de ces sécurités d'une année sur l'autre n'est pas encore mesurée.`;
+  if (serie === "bt" || serie === "bp") return `Pour un bac ${serie === "bt" ? "technologique" : "professionnel"}, un vœu de sécurité solide est une formation où le taux publié pour votre ${serie === "bt" ? "série" : "spécialité de bac pro"} dans le rapport du jury atteignait au moins ${R.securite_access} %, deux campagnes de suite${serie === "bp" ? `. La part des admis avec votre mention n'est alors pas demandée : la ligne de votre spécialité dit déjà jusqu'où les candidats comme vous ont été appelés` : `, et où au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins`}. La stabilité de ces sécurités d'une année sur l'autre n'est pas encore mesurée.`;
   return `Un vœu de sécurité solide est une formation où, les années passées, le taux retenu pour votre profil atteignait au moins ${R.securite_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins, sans incertitude et sur au moins ${SMALL_COHORT} admis de votre bac. Le taux retenu est celui de vos deux spécialités ou de votre bac quand le rapport ou la fiche Parcoursup le publie, sinon le taux d'accès de la formation.`;
 }
 // the measured stability, for bac général only (the only zone back-tested); nothing when the warehouse has no measure
@@ -237,28 +238,31 @@ function zoneWhyData(f, p) {
   if (L.rare) return f.zone === "indetermine" ? { zone: "indetermine", why: "rare" } : null;
   if (L.fragile) return f.zone === "indetermine" ? { zone: "indetermine", why: "fragile" } : null;
   const taux = tauxZone(f), w = avg ? withinBand(lc.g, lc.band) : 1, r = lecAt(L, w);
-  const c = classifyZone(taux, r.cz, r.ciz[0], r.ciz[1]);
+  const c = classifyZone(taux, r.cz, r.ciz[0], r.ciz[1], L.spe);
   if (c.zone === "indetermine") return f.zone === "indetermine" ? { zone: "indetermine", why: isNum(taux) ? "mentions" : "taux" } : null;
   let unc = null, alt = null, altShare = null;
   if (c.uncertain) {
     unc = "intervalle";
     const R = ZONE_RULES, probes = [r.ciz[0], r.ciz[1], ...[R.hors_profil_cdf, R.ambitieux_cdf, R.securite_cdf].filter((x) => r.ciz[0] <= x && x <= r.ciz[1])];
-    alt = probes.map((v) => zoneOf(taux, v)).find((z) => z !== c.zone) || null;
+    alt = probes.map((v) => zoneOf(taux, v, L.spe)).find((z) => z !== c.zone) || null;
   } else if (avg) {
     const wu = withinBand(lc.g, lc.band, "uniforme");
     if (wu !== w) {
-      const u = lecAt(L, wu), cu = classifyZone(taux, u.cz, u.ciz[0], u.ciz[1]);
+      const u = lecAt(L, wu), cu = classifyZone(taux, u.cz, u.ciz[0], u.ciz[1], L.spe);
       if (cu.zone !== c.zone) { unc = "moyenne"; alt = cu.zone; altShare = u.cz; }
     }
   }
   if (!unc && L.une && c.zone === "securite") unc = "une";       // owner's decision 2 (audit 8 sixth pass)
   if (!unc && L.route && c.zone === "securite") unc = "route";   // owner, audit 8 seventh pass: read on the route, not the series
   if (c.zone !== f.zone || !!unc !== !!f.uncertain) return null;
-  return { zone: c.zone, unc, alt, altShare, taux, share: r.cz, ci: r.ciz, bounds: r.sp ? r.sp.bounds : null, avg, serie: f.serie,
+  return { zone: c.zone, unc, alt, altShare, taux, share: r.cz, ci: r.ciz, bounds: r.sp ? r.sp.bounds : null, avg, serie: f.serie, spe: !!L.spe,
     src: f.taux_zone_source || null, large: !!f.large, small: !!f.small_cohort, zero: f.zero_publie || null,
     // audit 8 tenth pass (Yanis M3): the previous-campaign check a bac techno / pro sécurité passed (said in « Pourquoi »)
     prevOk: (f.serie === "bt" || f.serie === "bp") && c.zone === "securite" && !unc && L.une === false && !f.small_cohort };
 }
+// owner, 2026-12-18 (rule 3; journey._zone spe): why this share does not hold back a bac pro sécurité read on the specialty's row
+const ZW_SPE_CONCL = "le taux de votre spécialité atteint le repère de la sécurité ; la part des admis n'est pas demandée.";
+const ZW_SPE = "Repère non demandé ici : le taux lu sur la ligne de votre spécialité dit déjà jusqu'où les candidats comme vous ont été appelés.";
 const ZW_NO_ZONE = {
   fragile: "Pas de zone : moins de 20 candidats de votre bac, trop peu pour lire un taux.",
   rare: "Pas de zone : les bacheliers généraux sont rares parmi les candidats ou les admis de cette formation. Elle n'est pas fermée pour autant : des candidats de votre bac y ont reçu une proposition.",
@@ -304,7 +308,9 @@ function zoneWhyHtml(f, p, id) {
     : x.taux >= R.securite_access ? `${fmt(R.securite_access)} % ou plus : repère de la sécurité atteint.`
     : `Entre ${fmt(R.ambitieux_access)} % et ${fmt(R.securite_access)} % : ni repère « ambitieux », ni repère de la sécurité.`;
   const lvl = x.avg ? "une moyenne plus basse que la vôtre" : "votre mention ou moins";
-  const shareV = x.share < R.hors_profil_cdf ? `Moins de ${P(R.hors_profil_cdf)} : hors-profil.`
+  // owner, 2026-12-18 (rule 3): read on the student's own specialty row at 70 % or more, no mention share is asked
+  const shareV = x.spe && x.taux >= R.securite_access ? ZW_SPE
+    : x.share < R.hors_profil_cdf ? `Moins de ${P(R.hors_profil_cdf)} : hors-profil.`
     : x.share < R.ambitieux_cdf ? `Moins de ${P(R.ambitieux_cdf)} : repère « ambitieux ».`
     : x.share >= R.securite_cdf ? `${P(R.securite_cdf)} ou plus : repère de la sécurité atteint.`
     : `Entre ${P(R.ambitieux_cdf)} et ${P(R.securite_cdf)} : ni repère « ambitieux », ni repère de la sécurité.`;
@@ -321,11 +327,12 @@ function zoneWhyHtml(f, p, id) {
   const concl = {
     hors_profil: `moins de ${P(R.hors_profil_cdf)} des admis avaient ${lvl}. Cette règle passe avant le taux.`,
     ambitieux: "un des deux repères « ambitieux » est atteint.",
-    securite: "les deux repères de la sécurité sont atteints.",
+    // owner's rule 3 (Codex, PR 256): an own-row bac pro sécurité reads the access only
+    securite: x.spe && x.taux >= R.securite_access ? ZW_SPE_CONCL : "les deux repères de la sécurité sont atteints.",
     cible: "aucun repère « ambitieux », mais pas les deux repères de la sécurité.",
   }[x.zone] + (weak ? ` Mais la lecture est ${x.unc ? "incertaine" : "moins solide"} : voir ci-dessous.` : "");
   const lines = [`<li><strong>Taux retenu : ${T(x.taux)}</strong> <span class="muted small">(${esc(srcTxt)})</span><div class="small">${esc(rateV)}</div></li>`,
-    `<li><strong>${x.avg ? "Admis sous votre moyenne, valeur retenue pour la zone" : "Admis avec votre mention ou moins"} : ${S(x.share)}</strong> <span class="muted small">(${esc(who)}${x.avg ? ", estimation" : ""})</span><div class="small">${esc(shareV + range)}</div></li>`];
+    ...(isNum(x.share) ? [`<li><strong>${x.avg ? "Admis sous votre moyenne, valeur retenue pour la zone" : "Admis avec votre mention ou moins"} : ${S(x.share)}</strong> <span class="muted small">(${esc(who)}${x.avg ? ", estimation" : ""})</span><div class="small">${esc(shareV + range)}</div></li>`] : [])];
   const more = [];
   if (x.unc === "intervalle") more.push(`Incertaine : avec ce nombre d'admis, la part peut aller de ${S(x.ci[0])} à ${S(x.ci[1])}.${x.alt && ZONES[x.alt] ? ` Dans cette fourchette, la zone pourrait être « ${ZONES[x.alt].label} ».` : ""}`);
   if (x.unc === "moyenne") more.push(`Incertaine : votre moyenne peut se placer plus haut ou plus bas dans votre mention. L'autre lecture donne ${S(x.altShare)}, soit « ${ZONES[x.alt].label} ».`);
@@ -640,20 +647,23 @@ function wilsonCI(k, n) {
   const centre = (p + z * z / (2 * n)) / den, half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den;
   return [k === 0 ? 0 : Math.max(0, centre - half), k === n ? 1 : Math.min(1, centre + half)];
 }
-function zoneOf(taux, cdf) {
+// spe (owner, 2026-12-18, rule 3; journey._zone): a bac pro zone read on the student's own specialty row needs the access only
+function zoneOf(taux, cdf, spe) {
   const z = ZONE_RULES;
+  if (spe && taux >= z.securite_access) return "securite";        // before every mention cutoff (Codex, PR 256)
   if (cdf < z.hors_profil_cdf) return "hors_profil";
   if (taux < z.ambitieux_access || cdf < z.ambitieux_cdf) return "ambitieux";
   if (taux >= z.securite_access && cdf >= z.securite_cdf) return "securite";
   return "cible";
 }
 const isNum = (v) => v !== null && v !== undefined;
-function classifyZone(taux, cdf, lo, hi) {
+function classifyZone(taux, cdf, lo, hi, spe) {
+  if (spe && isNum(taux) && taux >= ZONE_RULES.securite_access) return { zone: "securite", uncertain: false };   // rule 3: no mention data needed
   if (!isNum(cdf) || !isNum(taux)) return { zone: "indetermine", uncertain: true };
-  const zone = zoneOf(taux, cdf);
+  const zone = zoneOf(taux, cdf, spe);
   const probes = [lo, hi].filter(isNum);
   if (isNum(lo) && isNum(hi)) for (const c of [ZONE_RULES.hors_profil_cdf, ZONE_RULES.ambitieux_cdf, ZONE_RULES.securite_cdf]) if (lo <= c && c <= hi) probes.push(c);
-  return { zone, uncertain: probes.some((v) => zoneOf(taux, v) !== zone) };
+  return { zone, uncertain: probes.some((v) => zoneOf(taux, v, spe) !== zone) };
 }
 // journey.is_large (owner, 2026-11-19): « sécurité large », a nuance of a SURE sécurité, read on the LOWER bound of the share
 function isLarge(zone, uncertain, taux, ciLo) {
@@ -687,11 +697,11 @@ function lire(L, taux, band, g, bg) {
   const w = withinBand(g, band), wu = withinBand(g, band, "uniforme");
   const at = (ww) => lecAt(L, ww);
   const r = at(w);
-  let { zone, uncertain } = L.ferme ? { zone: "non_ouvert", uncertain: false } : classifyZone(taux, r.cz, r.ciz[0], r.ciz[1]);
+  let { zone, uncertain } = L.ferme ? { zone: "non_ouvert", uncertain: false } : classifyZone(taux, r.cz, r.ciz[0], r.ciz[1], L.spe);
   let loU = r.ciz[0];
   if (wu !== w && zone !== "non_ouvert" && zone !== "indetermine" && !uncertain) {
     const u = at(wu);
-    uncertain = classifyZone(taux, u.cz, u.ciz[0], u.ciz[1]).zone !== zone;      // R5: the within-band hypothesis decides
+    uncertain = classifyZone(taux, u.cz, u.ciz[0], u.ciz[1], L.spe).zone !== zone;      // R5: the within-band hypothesis decides
     loU = u.ciz[0];
   }
   const hesite0 = uncertain;   // journey.stage2: the reading itself hesitates (« fiabilité faible »)
@@ -7611,6 +7621,8 @@ function vxVoieNote(given) {
 function vxSansMentionNote(given) {
   const raw = given !== undefined ? given : store.get("profile", null), p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? vxProfile(raw) : null;
   if (!p || !["sansmention", "rattrapage"].includes(p.mention)) return "";
+  // owner, 2026-12-18 (rule 3): a bac pro sécurité read on the specialty's row asks no mention share; the row itself is what is missing
+  if (p.serie === "bp") return ` Pour un bac pro, une sécurité solide se lit sur la ligne de votre spécialité dans le rapport du jury : quand ce rapport ne la publie pas, la formation ne peut pas être une sécurité solide. Parlez-en avec votre professeur principal ou un conseiller.`;
   return ` Avec un bac sans mention, une sécurité solide est rare : il faut qu'au moins ${Math.round(ZONE_RULES.securite_cdf * 100)} admis sur 100 aient eu leur bac sans mention. Une liste peut donc rester sans sécurité solide dans votre filière : parlez-en avec votre professeur principal ou un conseiller.`;
 }
 // audit 8 sixth pass, owner's decision 1 (2026-12-15): the reserved places of a bac pro in BTS and of a bac techno in BUT, quoted

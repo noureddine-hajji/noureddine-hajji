@@ -8790,3 +8790,19 @@ public and that some addresses name a person (« Tous les contacts »). This rev
   address typed in the search box). A link URL that carries a contact is still dropped whole (the address in the text is shown).
 - Red team `scripts/redteam_coordonnees.py` (CO1-CO6, CO4 in the browser, nightly), with the readers' own red teams updated
   (public PB1-PB7, handicap HA2/HA6, open days J4/J7/J11, grilles GR3/GR5/GR13, vœux multiples VM1, criteria CR3).
+
+## Rule 3: a bac pro sécurité read on the specialty's own row (owner, 18 December 2026)
+
+A bac pro without a mention almost never met the sécurité's second threshold (half the admits with the student's mention or
+less), so a list stayed without any sécurité whatever it held. When the formation's cross-checked jury report publishes the
+student's OWN bac pro specialty row (at least 20 candidates, `journey.voie_rates`), that row already says how far candidates like
+the student were called: the zone is then a sécurité on the access threshold alone (70 %). Every other zone keeps both thresholds
+(bac général, bac techno, and a bac pro zone read on the route's published rate).
+
+- Server: `journey._zone(taux, cdf, spe)` and `classify_zone(..., spe)`; `stage2` sets `lec.spe` for a bac pro row read on its
+  specialty row. Page twin: `zoneOf` / `classifyZone` with `lec.spe` (`lire`, `zoneWhyData`).
+- Words: the bac pro solid definition and the « aucune sécurité » note no longer ask for a mention share; « Pourquoi cette zone ? »
+  says why (`ZW_SPE`). The solid rules of the sixth and seventh passes (two campaigns, own row) are unchanged.
+- Measured before the change (2025, 12 commonest specialties, sans mention): 481 formations would leave « cible » for « sécurité »,
+  nearly all BTS, about 75 of them with a strong reliability.
+- Red team `scripts/redteam_regle3.py` (R31-R35, 11/11 mutants caught).
