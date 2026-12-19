@@ -385,9 +385,13 @@ def misread(tables: dict) -> set[str]:
 
 
 def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float = 1.0, fiches_etat: Path | None = None,
-            fetch=None) -> dict:
+            fetch=None, workers: int = 1) -> dict:
+    """Read the due fiches. `workers` fiches are read at once (owner, 2026-12-19: « au plus vite »): each worker keeps its
+    own pause between two requests and `call`'s back-off on 429/5xx, so the load is at most `workers` requests a second;
+    the results are merged here, one fiche at a time, in the order the fiches were due."""
     import hashlib
     import time
+    from concurrent.futures import ThreadPoolExecutor
     from datetime import timedelta
     from rapports_live import fetch_fiche
     fetch = fetch or fetch_fiche
@@ -418,20 +422,12 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
         for k, cols in TABLES.items():
             _write(out / k, cols, [x for c in sorted(tables[k], key=key) for x in tables[k][c]])
 
-    for c in due:
-        if time.time() - t0 > budget_s:
-            break
-        r = etat[c]
+    def read(c):
+        """The network and PDF work of one fiche, done in a worker: nothing shared is written here."""
         url, resp = fetch(http, c, pause)
-        r["lu_le"] = _now()
         if url is None:
-            r["status"], r["raison"] = ("retry" if r["status"] == "todo" else "failed"), "fiche"
-            continue
+            return {"fiche": False}
         found = links(resp.text)
-        r["n_liens"] = str(len(found))
-        if not found:
-            r["status"], r["raison"], r["n_lus"] = "sans_lien", "", "0"
-            continue
         got = {k: [] for k in TABLES}
         ok, read_cl = 0, set()
         for u in found:
@@ -446,10 +442,24 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
                 got[k] += v
             ok += 1
             read_cl.add(params(u).get("i_cl_cod") or "")
+        return {"fiche": True, "found": found, "got": got, "ok": ok, "read_cl": read_cl}
+
+    def merge(c, res):
+        nonlocal n
+        r = etat[c]
+        r["lu_le"] = _now()
+        if not res["fiche"]:
+            r["status"], r["raison"] = ("retry" if r["status"] == "todo" else "failed"), "fiche"
+            return
+        found, got, ok, read_cl = res["found"], res["got"], res["ok"], res["read_cl"]
+        r["n_liens"] = str(len(found))
+        if not found:
+            r["status"], r["raison"], r["n_lus"] = "sans_lien", "", "0"
+            return
         if ok == 0:
             # nothing read: the stored rows (if any) stay
             r["status"], r["raison"], r["n_lus"] = ("retry" if r["status"] == "todo" else "failed"), "documents", "0"
-            continue
+            return
         # a partial reading keeps the classes read before and unreadable now, while the fiche still links them (Codex)
         live_cl = {params(u).get("i_cl_cod") or "" for u in found}
         for k in TABLES:
@@ -460,6 +470,20 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
         if n % 200 == 0:
             print(f"{n} fiches, {time.time() - t0:.0f} s", flush=True)
             save()
+
+    # a fiche is started only while the budget lasts; the fiches already started are finished and merged in order
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        queue, it = [], iter(due)
+        while True:
+            while len(queue) < max(1, workers) * 2 and time.time() - t0 <= budget_s:
+                c = next(it, None)
+                if c is None:
+                    break
+                queue.append((c, pool.submit(read, c)))
+            if not queue:
+                break
+            c, fut = queue.pop(0)
+            merge(c, fut.result())
     save()
     by: dict = {}
     for r in etat.values():
@@ -469,8 +493,22 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
     return res
 
 
+WORKERS = 4   # fiches read at once by the harvest (owner, 2026-12-19: « au plus vite »); each keeps a 1 s pause
+
+
+def reste(out: Path) -> int:
+    """Fiches never read yet or to try again (todo, retry); 0 when the last run read none (the site closed or refused: the
+    chain of runs stops instead of looping)."""
+    last = out / "last_run.json"
+    if last.exists() and json.loads(last.read_text(encoding="utf-8")).get("lues", 0) == 0:
+        return 0
+    return sum(1 for r in _read(out / "etat.csv") if r["status"] in ("todo", "retry"))
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 2 and sys.argv[1] == "--probe":
+    if len(sys.argv) == 3 and sys.argv[1] == "--reste":
+        print(reste(Path(sys.argv[2])))
+    elif len(sys.argv) > 2 and sys.argv[1] == "--probe":
         req = Path("data/rapports/request.json")
         named = [str(x) for x in (json.loads(req.read_text()).get("fiches") or [])][:20] if req.exists() else []
         with httpx.Client(follow_redirects=True, timeout=120, headers={"User-Agent": UA}) as http:
@@ -480,7 +518,7 @@ if __name__ == "__main__":
         from rapports_live import codes
         with httpx.Client(follow_redirects=True, timeout=120, headers={"User-Agent": UA}) as http:
             res = harvest(http, codes(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3]) * 60,
-                          fiches_etat=Path(sys.argv[4]) if len(sys.argv) > 4 else None)
+                          fiches_etat=Path(sys.argv[4]) if len(sys.argv) > 4 else None, workers=WORKERS)
         print(json.dumps(res), flush=True)
     else:
-        sys.exit("usage: criteres_classement.py --probe <out dir> | <db> <out dir> <budget min> [fiches etat.csv]")
+        sys.exit("usage: criteres_classement.py --probe <out dir> | --reste <out dir> | <db> <out dir> <budget min> [fiches etat.csv]")

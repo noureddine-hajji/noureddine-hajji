@@ -65,6 +65,21 @@ VEILLE = {
 }
 VEILLE_RAPPORTS_DAILY = (12, 1, 2, 3)    # months of the daily report harvest (suptracker-rapports.yml)
 API = "https://api.github.com"
+# owner, 2026-12-19 (decision 7 amended): the site moves to a new SIES campaign as soon as SIES publishes it, freeze or not. SIES's
+# rolling dataset holds the latest campaign; its `session` values say which one. A campaign newer than config.YEARS alarms.
+SIES_SESSIONS = ("https://data.enseignementsup-recherche.gouv.fr/api/explore/v2.1/catalog/datasets/fr-esr-parcoursup/records"
+                 "?select=session&group_by=session")
+
+
+def sies_sessions(url: str = SIES_SESSIONS) -> list[int] | None:
+    """The campaigns SIES's rolling Parcoursup dataset holds, or None when it cannot be read (never an alarm)."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "suptracker-fraicheur"}), timeout=30) as r:
+            rows = json.load(r).get("results") or []
+        return sorted({int(x["session"]) for x in rows if str(x.get("session", "")).isdigit()})
+    except Exception as e:  # noqa: BLE001
+        print(f"SIES: {type(e).__name__}: {e}", file=sys.stderr)
+        return None
 FINGERPRINT_SH = ROOT / "scripts" / "harvest_fingerprint.sh"
 
 
@@ -220,6 +235,14 @@ def verdicts(m: dict, now: dt_.datetime) -> list[tuple[str, bool, str]]:
                f"{g['connues']}" + (f" ({100 * cov:.1f} %, seuil {100 * g['seuil']:.0f} %)" if cov is not None else ""))
         out.append(("carte Parcoursup", not g.get("retenue"),
                     ("RETENUE, le site garde la session précédente : " if g.get("retenue") else "") + txt))
+    pub, years = m.get("sies"), m.get("annees") or ()
+    if pub is None or not years:
+        out.append(("nouvelle campagne SIES", True, "non lue (site du ministère indisponible)"))
+    else:
+        new = [y for y in pub if y > max(years)]
+        out.append(("nouvelle campagne SIES", not new,
+                    (f"SIES a publié la campagne {max(new)} : passer le site à {max(new)} (décision 7 : dès sa publication, même pendant "
+                     f"le gel), le site affiche encore {min(years)}-{max(years)}") if new else f"dernière campagne publiée : {max(pub) if pub else '?'}"))
     size = m.get("archive")
     if size is None:
         out.append(("taille de l'archive du code", True, "non lue (API GitHub indisponible)"))
@@ -265,6 +288,9 @@ def measure(repo: str | None, token: str | None) -> dict:
     m["fiches"] = fiches_unread(ROOT / "data" / "fiches" / "etat.csv")
     m["lecteur"] = reader_broken(ROOT / "data" / "fiches" / "last_run.json")
     m["aides"] = aid_problems(ROOT / "data" / "aides")
+    sys.path.insert(0, str(ROOT))
+    from suptracker import config as CF
+    m["annees"], m["sies"] = tuple(CF.YEARS), sies_sessions()
     m["last_build"] = m["archive"] = m["waiting_since"] = m["veille"] = None
     if repo:
         try:

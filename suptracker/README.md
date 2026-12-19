@@ -1067,6 +1067,26 @@ carte"):**
 - R5: the wording and the register;
 - R6: 14 mutants built in memory, all caught.
 
+## Campagne suivante : le rapport du jury avant le ministère
+
+Owner, 2026-12-19: « exploiter au max les données 2026 tout en respectant les méthodologies des années précédentes », with
+« les taux calculés qui reprennent la même méthode que les taux officiels ».
+
+- **What.** When the live harvest has read a formation's report of a campaign SIES has not published yet (`recoupe` false), the
+  formation page of SIES's latest campaign shows « Campagne 2026 · rapport du jury » right under « Chiffres officiels du ministère ».
+  It is served by `/api/formation` as `campagne_suivante` (`rapports.campagne_suivante`) and drawn by `campagneCard`.
+- **Method = the official one.** Access rate = candidates ranked high enough to receive a proposal ÷ candidates who confirmed the
+  vœu, phase principale (the report's totals). On 2025, where both exist, this ratio gives SIES's `taux_acces_ens` within one point
+  for 99.94 % of 12,591 cross-checked reports, and its numerator equals `ran_grp1 + ran_grp2 + ran_grp3` for 99.89 %. Per bac: the
+  same ratio over every line of the bac (its « Autres » bucket included), as the search cards read the latest report; a masked
+  table gives no figure; fewer than 20 confirmed is « chiffre fragile ».
+- **Shown with.** The counts, an « estimation » label (« calculé comme le taux d'accès officiel »), « pas encore recoupé avec les
+  chiffres de 2026 », the previous campaign's official rate « pour comparer » (no arrow), the student's bac marked, the source link.
+- **Display only.** No zone, prévision, Plan B or Mes vœux check reads it. Those move to 2026 when SIES publishes the campaign and
+  2026 joins `config.YEARS`; the owner decided (2026-12-19) to make that switch during the vœux freeze too.
+- **Red team** `scripts/redteam_campagne.py` (CS1-CS6: the method measured on the real warehouse, an independent re-derivation on
+  crafted warehouses, the card in Node, wiring, 16 mutants, docs); `tests/test_campagne.py`.
+
 ## Found by search engines, and renamed SupCompass (sprint 17)
 
 **The name.** The site is now **SupCompass** ("Sup" of Parcoursup + compass), the owner's choice. Every visible place says
@@ -7789,6 +7809,14 @@ the fixes (each push runs « rapide »), then mark it ready: the whole suite run
 - the plan's parts and the GitHub outputs;
 - 19 seeded bugs, every one caught.
 
+**Rapide first, fail fast (owner, 2026-12-19).** A push to a READY pull request first runs the rapide selection of that push
+(`tiers.first_plan`, plan output `first`); the complet jobs (shard, timed, browser) `need` « tests rapides » and are skipped when it
+is red, which writes `test` red. No pre-check for `ready_for_review` / opened (the draft pushes ran theirs), a BROAD path, an
+ALWAYS-only selection, or a selection over `FIRST_MAX_SECONDS` (12,000 s). The shard and browser matrices are fail-fast: one red
+part cancels its matrix. No job gets a write permission (the owner's rule for pull-request workflows). Codex reviews the draft
+(« @codex review ») before it is marked ready, so the full suite runs once, on the reviewed head. Shards rebalanced from the four
+latest green full runs (slowest shard / mean, replayed on six runs: 1.44 -> 1.15). Red team TI8-TI9.
+
 ## My list on one page, and what the juries look at (sprint A6, owner, 6 December 2026)
 
 **What the juries of my list look at.** Mes vœux has a folded card, « Ce que regardent les jurys de ma liste », in both
@@ -8769,6 +8797,13 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
 - **Harvest** (mode `criteres`, daily at 00:47 UTC (its 355-minute job ends before the 10:37 data build) from December to March, 300 minutes): each fiche once, its descriptions
   after it; the fiches already in the 2027 campaign first; a fiche with no link yet looked at again after a week; a fiche or
   a description that does not answer keeps what was read. Rows in `data/criteres/*.csv`; no PDF kept.
+- **As fast as possible** (owner, 19 December: « Je veux que cela soit fait au plus vite »). The 00:47 run of 19 December
+  never came (GitHub dropped it) and one reading at a time took about 8 s a fiche. Since then the reading has its own workflow,
+  `suptracker-criteres.yml` (own concurrency group: it never waits behind the daily report harvest, which commits other
+  folders): four fiches read at once (`WORKERS`, each keeping its 1 s pause and the back-off on 429/5xx, so at most four
+  requests a second), 300 minutes a run, then the run starts the next one from main while fiches are left (`--reste`: todo and
+  retry; none when the last run read none, so a closed site stops the chain). The 00:47 line of `suptracker-rapports.yml` now
+  only starts it, and restarts a chain a failed run stopped. Red team CR10.
 - **Red team** `redteam_criteres.py`: CR1 the probed documents (coefficients add up to the printed total, ranked + refused
   never above handled, computed + modified + typed = handled, listed subjects counted independently, a page number never read
   as a coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 the reader's mutants.
