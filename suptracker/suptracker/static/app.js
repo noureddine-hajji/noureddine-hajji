@@ -2141,6 +2141,7 @@ function juryMerged(g, rp) {
   const fromReport = R.edsHtml || R.optHtml || R.elim || R.modal || R.algo;
   return `<div class="card gr-card jury-merged"><h2>Comment votre dossier est examiné</h2>
     <p class="small">Deux sources, reprises telles quelles : la <strong>${fiche}</strong>${G.camp}, la plus récente, qui fait foi, et le <strong>${rapport}</strong> de la session passée${rpPending(rp)}. Chaque sujet n'est montré qu'une fois ; quand les deux en parlent, c'est la fiche qui est retenue.${rp.concours ? " Ce rapport est commun à plusieurs formations d'un même concours." : ""}</p>
+    ${grilleAncienne(g)}
     ${G.info}${crit}
     ${G.attendus}
     ${fromReport ? `<h3>Ce que le ${rapport} ajoute</h3>${R.edsHtml}${R.optHtml}${R.elim}${R.modal}${R.algo}` : ""}

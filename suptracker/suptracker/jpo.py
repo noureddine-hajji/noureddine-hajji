@@ -731,9 +731,10 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
     for e in dates:
         e.pop("_own", None)
         e.pop("_fiche_jpo", None)
-        e.pop("_sep", None)
+        sep = e.pop("_sep", False)
         f = fiche_days.get(e["date"])
-        if f is not None and f is not e:
+        # only an open day takes the fiche open day's details, never a separate webinar or immersion of that date (Codex)
+        if f is not None and f is not e and not sep:
             e["fiche"] = e["fiche"] or f["fiche"]
             for k in ("fin", "heures", "remarque", "voir"):
                 e[k] = e.get(k) or f.get(k)

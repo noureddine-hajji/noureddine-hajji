@@ -703,7 +703,7 @@ def fingerprint_follows_status(c: Ctx, proj: str) -> list:
 
 # --------------------------------------------------------------------------------------------------------------------- GR10
 JURY_NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "rateBar", "GR_IMP", "ficheText", "grilleImp", "grilleHas", "grilleParts", "rpText", "rpLabel", "RP_SPE", "RP_IMP",
-              "RP_OPTIONS", "rpPending", "rapportSource", "juryParts", "juryMerged")
+              "RP_OPTIONS", "rpPending", "rapportSource", "juryParts", "grilleAncienne", "juryMerged")
 
 
 def top_bal(js: str, name: str) -> str:

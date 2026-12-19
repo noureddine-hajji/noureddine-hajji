@@ -286,8 +286,9 @@ def q7(c: Ctx):
         bad.append("said on a current grid or bad values")
     if "<img" in o["hostile"]:
         bad.append("not escaped")
-    if "    ${grilleAncienne(g)}" not in top_of(c.js, "grilleCard"):
-        bad.append("the grid card does not say it")
+    for card in ("grilleCard", "juryMerged"):   # the merged jury card shows the grid too (Codex, PR 261)
+        if "    ${grilleAncienne(g)}" not in top_of(c.js, card):
+            bad.append((card, "does not say it"))
     return not bad, f"{len(bad)} problems {bad}"
 
 
@@ -440,6 +441,13 @@ def q9(c: Ctx):
     got = served([site, ["formation:9", jan, None, None, None, False, None, "fiche", "20261219", True]])
     if one(got, "U1", "2027-02-06"):
         bad.append("a fiche open day no longer keeps a site-only date out")
+    # 5. a fiche immersion without hours beside the fiche's online open day on the establishment's date keeps its own details
+    got = served([["U1", feb, None, None, None, False, None, "onisep", "20261201", True],
+                  ["formation:9", feb, None, "10h00 à 16h00", None, True, "https://www.univ.fr/jpo", "fiche", "20261219", True],
+                  ["formation:9", feb, None, None, "Journée d'immersion", False, None, "fiche", "20261219", True]])
+    im = [x for x in got if x["remarque"] == "Journée d'immersion"]
+    if len(im) != 1 or im[0]["heures"] or im[0]["virtuel"] or im[0].get("voir"):
+        bad.append(("an immersion took the open day's hours, mode or link", im))
     if any(k.startswith("_") for e in got for k in e):
         bad.append("an internal flag is served")
     return not bad, f"{len(bad)} problems {bad[:3]}"
@@ -479,7 +487,7 @@ def mutants(c: Ctx):
     yield "Q6", "stored", {"js": m(js, 'triEl.value : "pertinence"; carteUI.page = 0;', 'triEl.value : "pertinence"; store.set("carteTri", carteUI.tri); carteUI.page = 0;')}
     yield "Q6", "help dropped", {"js": m(js, '<details class="cs-howto small muted"><summary>Comment chercher</summary>', '<details class="cs-x small"><summary>Aide</summary>')}
     yield "Q7", "always", {"js": m(js, "g.session < g.campagne_ouverte", "g.session <= g.campagne_ouverte")}
-    yield "Q7", "not said", {"js": m(js, "    ${grilleAncienne(g)}", "")}
+    yield "Q7", "not said", {"js": m(js, "    ${grilleAncienne(g)}\n    ${P.info}", "    ${P.info}")}
     yield "Q7", "not served", {"grilles": c.grilles.replace('"campagne_ouverte": ouverte', '"campagne_ouverte": None')}
     yield "Q7", "unescaped", {"js": m(js, '<a href="${esc(g.url)}" target="_blank" rel="noopener">la fiche Parcoursup ↗</a>` : "la fiche Parcoursup"}.</p>` : "";', '<a href="${g.url}" target="_blank" rel="noopener">la fiche Parcoursup ↗</a>` : "la fiche Parcoursup"}.</p>` : "";')}
     ps, jp = c.parse_src, c.jpo
@@ -500,6 +508,8 @@ def mutants(c: Ctx):
     yield "Q9", "no fiche day", {"jpo": m(jp, 'e["_fiche_jpo"] = e["_fiche_jpo"] or not remarque', 'e["_fiche_jpo"] = False')}
     yield "Q9", "events merged", {"jpo": m(jp, '            sep = source == "fiche" and bool(remarque)', '            sep = False')}
     yield "Q9", "webinar merged into the open day", {"jpo": m(jp, 'and not e["_sep"] and any(', 'and any(')}
+    yield "Q9", "immersion filled", {"jpo": m(jp, "if f is not None and f is not e and not sep:", "if f is not None and f is not e:")}
+    yield "Q7", "merged card silent", {"js": m(js, "    ${grilleAncienne(g)}\n    ${G.info}${crit}", "    ${G.info}${crit}")}
     yield "Q9", "flag served", {"jpo": m(jp, '        e.pop("_fiche_jpo", None)\n', "")}
     yield "Q4", "not served", {"api": c.api.replace('"quotas": QU.for_formation(', '"quotas_x": QU.for_formation(')}
 
