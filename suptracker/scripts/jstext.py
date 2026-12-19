@@ -175,8 +175,9 @@ def titre_defs(js: str, present: str = "") -> str:
     m = re.search(r"^const TITRE_PREFIXES = .*?^const titreHtml = .*?\};$", js, re.M | re.S)
     if not m:
         return ""
-    fold = "" if re.search(r"^const foldText\b", present, re.M) else re.search(r"^const foldText = .*$", js, re.M).group(0) + "\n"
-    return "\n" + fold + m.group(0) + "\n"
+    # its own copy of the page's foldText under a private name: a harness may already declare foldText, before or after this block
+    fold = re.search(r"^const foldText = (.*)$", js, re.M).group(1)
+    return "\n" + f"const titreFoldText = {fold}\n" + re.sub(r"\bfoldText\(", "titreFoldText(", m.group(0)) + "\n"
 
 
 YEARS_HELPERS = ("metaYears", "yearsSpan", "yearsA")
