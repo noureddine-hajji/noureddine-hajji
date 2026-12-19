@@ -146,12 +146,10 @@ Pour cela, il faut prendre contact avec le support informatique de ce site. Il p
 Où s’adresser ?
 Aide aux utilisateurs du site Mon compte formation
 Une fois votre compte créé en ligne, vous pouvez obtenir des informations sur l'utilisation du site moncompteformation.gouv.fr
-Via internet
-Depuis votre espace sécurisé, une rubrique :
+Via internet Depuis votre espace sécurisé, une rubrique :
 Expose des réponses à plusieurs questions liées par exemple aux droits acquis par le CPF, au financement, à l’inscription à une formation...
 Peut vous permettre de contacter un conseiller.
-Via un serveur vocal
-Informations générales : 09 70 82 35 50 (appel non surtaxé)
+Via un serveur vocal Informations générales : 09 70 82 35 50 (appel non surtaxé)
 Questions liées à l’inscription ou à la connexion : 09 70 82 35 51 (appel non surtaxé) du lundi au vendredi de 9h00 à 17h00.
 Où peut-on consulter son CPF ?
 Le compte personnel de formation (CPF) est accessible sur le téléservice Mon compte formation :
@@ -441,12 +439,10 @@ Vous avez une question ? Vous souhaitez être accompagné(e) dans vos démarches
 Trouver un interlocuteur
 Aide aux utilisateurs du site Mon compte formation
 Une fois votre compte créé en ligne, vous pouvez obtenir des informations sur l'utilisation du site moncompteformation.gouv.fr
-Via internet
-Depuis votre espace sécurisé, une rubrique :
+Via internet Depuis votre espace sécurisé, une rubrique :
 Expose des réponses à plusieurs questions liées par exemple aux droits acquis par le CPF, au financement, à l’inscription à une formation...
 Peut vous permettre de contacter un conseiller.
-Via un serveur vocal
-Informations générales : 09 70 82 35 50 (appel non surtaxé)
+Via un serveur vocal Informations générales : 09 70 82 35 50 (appel non surtaxé)
 Questions liées à l’inscription ou à la connexion : 09 70 82 35 51 (appel non surtaxé) du lundi au vendredi de 9h00 à 17h00.
 Textes de loi et références
 Code du travail : articles L6323-1 à L6323-9
@@ -649,4 +645,12 @@ Mentions légales
 Données personnelles et sécurité
 Conditions générales d'utilisation
 Gestion des cookies
+Paramètres d'affichage
+Fermer
+Paramètres d’affichage
+Choisissez un thème pour personnaliser l’apparence du site.
+Thème clair
+Thème sombre
+Système
+Utilise les paramètres système.
 Sauf mention contraire, tous les contenus de ce site sont sous licence etalab-2.0

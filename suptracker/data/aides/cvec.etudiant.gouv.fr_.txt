@@ -2,8 +2,7 @@ Accueil - CVEC, Contribution de vie étudiante et de campus
 Aller au contenu
 Aller au pied de page
 Dans le cadre des opérations de clôture annuelle, les paiements liés à la CVEC seront temporairement interrompus durant la période de fin d’année.
-À partir du 15 décembre à 18h , il ne sera plus possible de générer des demandes de paiement chez un commerçant du réseau FDJ agréé Nirio.
-À partir du 18 décembre à 18h , l’accès à l’ensemble des services sera suspendu.
+À partir du 15 décembre à 18h , l’accès à l’ensemble des services sera suspendu.
 Les services seront de nouveau accessibles le 4 janvier à 8h30 .
 ×
 ministère
@@ -49,8 +48,7 @@ Vous avez payé votre CVEC alors que :
 vous êtes boursier
 vous entrez dans un cas d'exonération
 vous êtes inscrit dans une formation ne nécessitant pas le paiement de la CVEC
-La campagne de demande de remboursement de la CVEC pour l'année 2026-2027 est ouverte jusqu'au 31 mai 2027.
-Demander un remboursement de ma CVEC 2026-2027
+La campagne de demande de remboursement de la CVEC pour l'année 2026-2027 est fermée depuis le 15 décembre 2026. Vous ne pouvez désormais plus être remboursé.e.
 Foire aux questions
 Quels étudiants sont exonérés ?
 Même exonéré, vous devez obtenir puis présenter votre attestation d'acquittement.
@@ -73,7 +71,7 @@ si vous avez reçu une notification conditionnelle de droit à bourse pour l'ann
 Si vous n'avez pas encore votre notification de bourse pour l'année universitaire 2026-2027 , vous devez d'abord vous acquitter de la CVEC en payant les 105 €. Le remboursement sera automatique, sans intervention de votre part, une fois que vous aurez reçu votre notification de bourse.
 Si vous relevez d'une bourse de la région (formations sanitaires et sociales) , vous pouvez demander à être exonéré de la CVEC, si vous avez reçu votre notification de bourse (conditionnelle ou définitive). Dans le cas contraire ou si vous relevez d'un autre dispositif de bourse (par exemple, les bourses régionales), vous devez d'abord vous acquitter de la CVEC en payant les 105 €. Vous demanderez ensuite le remboursement après avoir été notifié de votre bourse, via le module disponible sur ce site à partir du 1 septembre 2026.
 J’ai payé pour 2025-2026 alors que j’étais exonéré ou non assujetti ; que faire ?
-Via ce site, vous ne pouvez demander le remboursement que jusqu'au 31 mai 2026.
+Via ce site, vous ne pouvez demander le remboursement que jusqu'au 15 décembre 2025.
 Description détaillée
 Toutes les questions
 Fermer la boîte de dialogue

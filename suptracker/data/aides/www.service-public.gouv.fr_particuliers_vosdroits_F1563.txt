@@ -101,8 +101,7 @@ Pour plus d'informations, vous pouvez appeler le numéro dédié aux aides au lo
 Où s’adresser ?
 Aide au logement étudiant (APL, ALF, ALS)
 Permet aux étudiants d'obtenir des informations sur les aides au logement (APL, ALS, ALF).
-Par téléphone
-09 69 32 52 52
+Par téléphone 09 69 32 52 52
 Ouvert du lundi au vendredi de 9h à 16h30.
 Prix d'un appel local depuis un téléphone fixe. Surcoût éventuel depuis un mobile selon les opérateurs.
 Le 1 er paiement de l'aide au logement est généralement effectué 2 mois après la demande .
@@ -116,8 +115,7 @@ Vous avez une question ? Vous souhaitez être accompagné(e) dans vos démarches
 Trouver un interlocuteur
 Aide au logement étudiant (APL, ALF, ALS)
 Permet aux étudiants d'obtenir des informations sur les aides au logement (APL, ALS, ALF).
-Par téléphone
-09 69 32 52 52
+Par téléphone 09 69 32 52 52
 Ouvert du lundi au vendredi de 9h à 16h30.
 Prix d'un appel local depuis un téléphone fixe. Surcoût éventuel depuis un mobile selon les opérateurs.
 Textes de loi et références
@@ -256,4 +254,12 @@ Mentions légales
 Données personnelles et sécurité
 Conditions générales d'utilisation
 Gestion des cookies
+Paramètres d'affichage
+Fermer
+Paramètres d’affichage
+Choisissez un thème pour personnaliser l’apparence du site.
+Thème clair
+Thème sombre
+Système
+Utilise les paramètres système.
 Sauf mention contraire, tous les contenus de ce site sont sous licence etalab-2.0
