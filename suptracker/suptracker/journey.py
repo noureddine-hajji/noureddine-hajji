@@ -601,8 +601,12 @@ ZONE_RULES = {
 }
 
 
-def _zone(taux: float, cdf: float) -> str:
+def _zone(taux: float, cdf: float, spe: bool = False) -> str:
+    """spe (owner, 2026-12-18, rule 3): a bac pro zone read on the student's OWN specialty row (voie_rates): that row already says
+    how far candidates like the student were called, so the sécurité needs the access threshold only, not the mention share."""
     z = ZONE_RULES
+    if spe and taux >= z["securite_access"]:
+        return "securite"                            # before every mention cutoff (Codex, PR 256)
     if cdf < z["hors_profil_cdf"]:
         return "hors_profil"
     if taux < z["ambitieux_access"] or cdf < z["ambitieux_cdf"]:
@@ -744,16 +748,18 @@ def is_large(zone: str, uncertain: bool, taux: float | None, ci_lo: float | None
             and taux >= z["large_access"] and ci_lo >= z["large_cdf_lo"])
 
 
-def classify_zone(taux: float | None, cdf: float | None, lo: float | None, hi: float | None) -> dict:
+def classify_zone(taux: float | None, cdf: float | None, lo: float | None, hi: float | None, spe: bool = False) -> dict:
     """Zone from the point estimate; 'uncertain' when another value inside the 95 % Wilson
     interval of the CDF would put the formation in a different zone."""
+    if spe and taux is not None and taux >= ZONE_RULES["securite_access"]:
+        return {"zone": "securite", "uncertain": False}   # rule 3: no mention data needed (Codex, PR 256)
     if cdf is None or taux is None:
         return {"zone": "indetermine", "uncertain": True}
-    zone = _zone(taux, cdf)
+    zone = _zone(taux, cdf, spe)
     probes = [v for v in (lo, hi) if v is not None]
     probes += [c for c in (ZONE_RULES["hors_profil_cdf"], ZONE_RULES["ambitieux_cdf"], ZONE_RULES["securite_cdf"])
                if lo is not None and hi is not None and lo <= c <= hi]
-    uncertain = any(_zone(taux, v) != zone for v in probes)
+    uncertain = any(_zone(taux, v, spe) != zone for v in probes)
     return {"zone": zone, "uncertain": uncertain}
 
 
@@ -1038,6 +1044,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                 rare_bg = True
             else:
                 eligible = False
+        own_spe = serie == "bp" and x["cod_aff_form"] in prates
         x.update({
             "open_to_general": eligible, "open_to_serie": eligible, "serie": serie,
             "cdf": cdf, "cdf_ci": [lo, hi], "exact_share": (x["k_exact"] / n) if n else None,
@@ -1061,7 +1068,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "non_selective": x["select_form"] == "formation non sélective",
             **({"zone": "non_ouvert", "uncertain": False} if eligible is False
                else {"zone": "indetermine", "uncertain": True} if rare_bg
-               else classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone)),
+               else classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone, own_spe)),
             "rate_fragile": serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES,
             "rare_for_serie": rare_bg or (serie != "bg" and pct_serie is not None and pct_serie < MIN_GENERAL_SHARE),
             # PR T4 (owner, 2026-12-02): the ministry published NO proposal to the route's candidates in the latest campaign: the
@@ -1082,13 +1089,15 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     # audit 8 seventh pass, owner's decision (2026-12-16): a bac techno / pro sécurité is solid only when it is read
                     # on the student's OWN series / specialty row (voie_rates); read on the whole route's rate it is « incertaine »
                     "route": serie != "bg" and x["cod_aff_form"] not in prates,
+                    # owner, 2026-12-18 (rule 3): a bac pro zone read on the student's own specialty row (see _zone)
+                    "spe": own_spe,
                     "fragile": rare_bg or (serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES)},
         })
         x.pop("s_sum")
         lo_u = lo_zone
         if moyenne is not None and w_u != w and x["zone"] not in ("non_ouvert", "indetermine") and not x["uncertain"]:
             rd_u = zone_reading(serie, mention, k_top - (1.0 - w_u) * k_band, n, margins, w_u, camps)
-            alt = classify_zone(x["taux_zone"], rd_u["cdf_zone"], *rd_u["ci_zone"])["zone"]
+            alt = classify_zone(x["taux_zone"], rd_u["cdf_zone"], *rd_u["ci_zone"], own_spe)["zone"]
             x["uncertain"] = alt != x["zone"]                # R5: the within-band hypothesis decides the zone
             lo_u = rd_u["ci_zone"][0]
         # owner, 2026-12-16 (« fiabilité : forte / moyenne / faible »): the reading itself hesitates between two zones (its
