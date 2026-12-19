@@ -437,7 +437,9 @@ def po5(c: Ctx):
     K = [{"nom": "concours Avenir", "libelles": ["Ingénieur"], "dates": [{"date": "2026-11-17", "kind": "en_ligne"},
           {"date": "2027-01-20", "kind": "en_ligne"}, {"date": "2027-02-05", "kind": "information"}]},
          {"nom": "concours Puissance Alpha", "libelles": ["Droit et commerce"], "dates": [{"date": "2027-03-01", "kind": "information"}]}]
-    o = RB.node(RB.STUB + PAGE_STUB + "\n".join(top(c.js, n) for n in PAGE_NAMES) + PAGE_PROG, {"A": A, "cases": cases, "L": lst, "K": K})
+    import jstext   # 2026-12-19: the short formation title the page prints
+    pre = RB.STUB + PAGE_STUB + "\n".join(top(c.js, n) for n in PAGE_NAMES)
+    o = RB.node(pre + jstext.titre_defs(c.js, pre) + PAGE_PROG, {"A": A, "cases": cases, "L": lst, "K": K})
     if o is None:
         return True, "node absent: not run"
     bad = []

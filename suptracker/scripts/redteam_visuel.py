@@ -371,7 +371,9 @@ def card_ok(js: str) -> tuple[bool, str]:
     sec = js[js.index('// ---- Sprint "Carte"'):js.index("// ---- lot 2 (Claude design guidelines)")]
     extra = js[js.index("function voeuButton(cod, primary) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
         + js[js.index("function dblParts(v) {"):js.index("\nfunction vxVoieCell(")]
-    r = node(base_defs(js) + "\n" + extra + "\n" + sec + CARD_PROG)
+    import jstext   # 2026-12-19: the short formation title the card prints
+    pre = base_defs(js) + "\n" + extra + "\n" + sec
+    r = node(pre + jstext.titre_defs(js, pre) + CARD_PROG)
     if r is None:
         return True, "node not installed"
     if r.startswith("__error__"):
