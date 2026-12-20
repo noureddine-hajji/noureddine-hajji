@@ -11,6 +11,10 @@ Every other zone keeps both thresholds: bac général, bac techno, and a bac pro
       the access threshold is never a « cible »; a bac techno / général row never carries it; some zones did move
   R34 wording: the bac pro solid definition and the « aucune sécurité » note no longer ask for a mention share; « Pourquoi »
       says why the share is not asked; the page's readers pass lec.spe
+  R36 the bac pro axis line (global audit 2026-12-20, V6-01): an own-row bac pro sécurité says, unfolded, on the search card and in
+      L'essentiel, that the zone is read on the specialty's rate and not on the admits share beside it; re-derived on a grid of
+      (zone, own row, average, official rate), escaped, never folded, <= 30 words; Plan B names the badge, never the retired
+      « Sécurité incertaine » (V6-02)
   R35 mutation test: every seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -192,6 +196,58 @@ def r34(c: Ctx):
     return not bad, bad or "ok"
 
 
+def axis_ref(zone, spe, avg, off, rate):
+    """V6-01, written from the wording decided for this PR, not from the page: the line exists only for an own-row sécurité."""
+    if zone != "securite" or not spe:
+        return ""
+    r = f" ({rate})" if rate else ""
+    who = "les admis sous votre moyenne" if avg else "les admis avec votre mention ou moins"
+    return f"Bac pro : la zone se lit sur le taux de votre spécialité{r}, {'ni sur le taux officiel ni' if off else 'pas'} sur {who}."
+
+
+@check("R36 the bac pro axis line: card and L'essentiel say, unfolded, which rate an own-row sécurité is read on; Plan B names the badge")
+def r36(c: Ctx):
+    bad = []
+    cases, exprs = [], []
+    for zone in ("securite", "cible", "ambitieux"):
+        for spe in (True, False, None):
+            for avg in (True, False):
+                for off_rate in (57, 70, 92, None):
+                    for with_rate in (True, False):
+                        lec = "null" if spe is None else f"{{spe: {str(spe).lower()}}}"
+                        exprs.append(f'speAxisTxt({{lec: {lec}, taux_zone: 96.8, taux_acces_ens: {"null" if off_rate is None else off_rate}}}, "{zone}", {str(avg).lower()}, {str(with_rate).lower()})')
+                        cases.append((zone, bool(spe), avg, off_rate is not None and off_rate < 70, "96,8 %" if with_rate else ""))
+    pre = "const ZONE_RULES = {securite_access: 70}; const isNum = (v) => typeof v === 'number' && isFinite(v);"
+    out = node(c.js, ("fmt", "pct1", "tauxZone", "speAxisTxt"), "[" + ",".join(exprs) + "]", pre)
+    for case, got in zip(cases, out):
+        want = axis_ref(*case)
+        if got.replace("\u00a0", " ").replace("\u202f", " ").replace(" ", " ").replace(" ", " ") != want:
+            bad.append(f"{case}: page {got!r} != {want!r}")
+            break
+    longest = max((len(x.split()) for x in out if x), default=0)
+    if longest > 30:
+        bad.append(f"the line has {longest} words (> 30)")
+    if any(" tu " in f" {x} " or " ta " in f" {x} " for x in out):
+        bad.append("the line says « tu »")
+    za = code(body(c.js, "carteZaxis"))
+    if "speAxisTxt({ ...f, lec: (ctx.lec || {})[f.cod_aff_form] }" not in za:
+        bad.append("the search card does not pass its lec to the axis line")
+    if "${esc(spe)}" not in za or 'class="small zaxis zaxis-spe"' not in za or za.find("if (spe) return") > za.find("typeof f.taux_acces_ens"):
+        bad.append("the card's axis line is not escaped, not first, or folded")
+    if "<details" in za:
+        bad.append("the card's axis line sits in a fold")
+    ft = code(body(c.js, "fillZoneTile"))
+    if 'insertAdjacentHTML("afterend", `<p class="small zaxis zaxis-spe" id="sum-spe-ax">${esc(ax)}</p>`)' not in ft or '&& !document.getElementById("sum-spe-ax")) {' not in ft:
+        bad.append("L'essentiel does not insert the axis line once, escaped, outside the fold")
+    if "speAxisTxt(target, target.zone, !!p0 && isNum(lectureOf(p0).g), true)" not in ft:
+        bad.append("L'essentiel does not name the rate the zone was read on")
+    i = c.js.find('if (d.status === "deja_accessible") body = d.target && d.target.small_cohort')
+    seg = c.js[i:i + 700] if i >= 0 else ""
+    if not seg or "ZONES.securite.unc" in seg or "ZONES.securite.label" not in seg or "fiabiliteOf(d.target)" not in seg:
+        bad.append("Plan B still prints « Sécurité incertaine » or not the badge's name")
+    return not bad, bad or f"ok: {len(out)} cases"
+
+
 def mutants(c: Ctx):
     def m(t, a, b):
         assert a in t, a
@@ -214,6 +270,16 @@ def mutants(c: Ctx):
     yield "R34", "two-threshold conclusion", {"js": m(js, "securite: x.spe && x.taux >= R.securite_access ? ZW_SPE_CONCL : ", "securite: ")}
     yield "R34", "share line without a share", {"js": m(js, "...(isNum(x.share) ? [`<li>", "...(true ? [`<li>")}
     yield "R34", "no « Pourquoi » sentence", {"js": m(js, "const shareV = x.spe && x.taux >= R.securite_access ? ZW_SPE\n    : ", "const shareV = ")}
+    yield "R36", "line for every zone", {"js": m(js, 'if (!f || z !== "securite" || !f.lec || !f.lec.spe) return "";', 'if (!f || !f.lec || !f.lec.spe) return "";')}
+    yield "R36", "line without the own row", {"js": m(js, 'if (!f || z !== "securite" || !f.lec || !f.lec.spe) return "";', 'if (!f || z !== "securite") return "";')}
+    yield "R36", "official rate never named", {"js": m(js, '${off ? "ni sur le taux officiel ni" : "pas"} sur ${avg', '${"pas"} sur ${avg')}
+    yield "R36", "average ignored", {"js": m(js, 'sur ${avg ? "les admis sous votre moyenne" : "les admis avec votre mention ou moins"}.`;', 'sur ${"les admis avec votre mention ou moins"}.`;')}
+    yield "R36", "rate always printed", {"js": m(js, "const rate = withRate && isNum(tauxZone(f))", "const rate = isNum(tauxZone(f))")}
+    yield "R36", "card without its lec", {"js": m(js, "speAxisTxt({ ...f, lec: (ctx.lec || {})[f.cod_aff_form] }, z,", "speAxisTxt(f, z,")}
+    yield "R36", "card line unescaped", {"js": m(js, '<div class="small zaxis zaxis-spe">${esc(spe)}</div>', '<div class="small zaxis zaxis-spe">${spe}</div>')}
+    yield "R36", "fiche line inserted twice", {"js": m(js, 'target.lec.spe && !document.getElementById("sum-spe-ax")) {', 'target.lec.spe) {')}
+    yield "R36", "fiche line without its rate", {"js": m(js, "speAxisTxt(target, target.zone, !!p0 && isNum(lectureOf(p0).g), true)", "speAxisTxt(target, target.zone, !!p0 && isNum(lectureOf(p0).g), false)")}
+    yield "R36", "Plan B back to the retired name", {"js": m(js, 'cette formation est un « ${esc(ZONES.securite.label)} »', 'cette formation est lue « ${esc(ZONES.securite.unc)} »')}
 
 
 @check("R35 mutation test: every seeded bug is caught by the check it targets")

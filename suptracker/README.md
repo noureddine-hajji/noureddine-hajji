@@ -8926,7 +8926,13 @@ the student were called: the zone is then a sécurité on the access threshold a
   says why (`ZW_SPE`). The solid rules of the sixth and seventh passes (two campaigns, own row) are unchanged.
 - Measured before the change (2025, 12 commonest specialties, sans mention): 481 formations would leave « cible » for « sécurité »,
   nearly all BTS, about 75 of them with a strong reliability.
-- Red team `scripts/redteam_regle3.py` (R31-R35, 11/11 mutants caught).
+- **The axis line (global audit, 20 December 2026, V6-01).** A tester with a bac pro read a green « Vœu de sécurité » beside
+  « Admis sous votre moyenne : 17,1 % » and took it as a contradiction. Under rule 3 that share does not decide the zone, so an
+  own-row bac pro sécurité now says it in one line, never folded: on the search card (« Bac pro : la zone se lit sur le taux de
+  votre spécialité, ni sur le taux officiel ni sur les admis sous votre moyenne. ») and in L'essentiel, with the rate
+  (`speAxisTxt`). No zone, figure or threshold changes. Plan B's « déjà un vœu de sécurité » on a small cohort names the badge
+  and its reliability, never the retired « Sécurité incertaine » (V6-02).
+- Red team `scripts/redteam_regle3.py` (R31-R36, 27/27 mutants caught).
 
 ## Rule 5: the average in the shared list, only when ticked (owner, 19 December 2026)
 

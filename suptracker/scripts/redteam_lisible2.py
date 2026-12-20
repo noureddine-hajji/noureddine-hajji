@@ -142,7 +142,7 @@ def rl3(c: Ctx):
              [{"taux_acces_ens": 34}, "securite", {"ok": False, "serie": "bg"}], [{"taux_acces_ens": None}, "securite", {"ok": True, "serie": "bg"}],
              [{"taux_acces_ens": 69.9}, "securite", {"ok": True, "serie": "bp"}]]
     try:
-        o = node(defs(c.js, ["ZONE_RULES", "carteZaxis"]) + "\nprocess.stdout.write(JSON.stringify(IN.map((a) => carteZaxis(...a))));", cases)
+        o = node(defs(c.js, ["ZONE_RULES", "speAxisTxt", "carteZaxis"]) + "\nconst esc = (s) => s; const isNum = (v) => typeof v === 'number'; const tauxZone = (f) => f.taux_acces_ens; const pct1 = (v) => v + ' %';" + "\nprocess.stdout.write(JSON.stringify(IN.map((a) => carteZaxis(...a))));", cases)
     except Exception as e:  # noqa: BLE001
         return False, f"does not run: {str(e)[-300:]}"
     if "deux spécialités" not in o[0] or "pas sur ce taux officiel" not in o[0]:

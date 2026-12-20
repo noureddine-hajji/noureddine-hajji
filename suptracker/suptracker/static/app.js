@@ -2903,10 +2903,22 @@ function compareButton(cod) {
   const inB = basket.get().includes(cod), full = !inB && basket.get().length >= 6;
   return `<button type="button" class="btn-sec" data-cmp="${esc(cod)}" ${full ? 'disabled title="6 formations au plus dans le comparateur"' : ""} aria-pressed="${inB}">${inB ? "Retirer du comparateur" : full ? "Comparateur plein" : "Comparer"}</button>`;
 }
+// global audit 2026-12-20 (V6-01, Yanis, bac pro MELEC): rule 3 (owner, 2026-12-18) reads a bac pro sécurité on the access rate of the
+// student's own specialty alone, while the card and L'essentiel print the admits-under-your-average share beside it (« 17 % » read as
+// the opposite of a sécurité). One line, never folded, says which figure the zone was read on and that the share does not decide it
+// (the card names no figure: its « Votre bac » bubble is the rate, and the card row does not carry it; the fiche's target does)
+function speAxisTxt(f, z, avg, withRate) {
+  if (!f || z !== "securite" || !f.lec || !f.lec.spe) return "";
+  const off = isNum(f.taux_acces_ens) && f.taux_acces_ens < ZONE_RULES.securite_access;
+  const rate = withRate && isNum(tauxZone(f)) ? ` (${pct1(tauxZone(f))})` : "";
+  return `Bac pro : la zone se lit sur le taux de votre spécialité${rate}, ${off ? "ni sur le taux officiel ni" : "pas"} sur ${avg ? "les admis sous votre moyenne" : "les admis avec votre mention ou moins"}.`;
+}
 // audit 7 round 2 (Léa): a « sécurité » beside an official rate under the sécurité threshold looks contradictory; the card says in
 // one line which rate the zone was read on (journey's taux_zone: the pair's report line for a bac général, the bac's estimate
 // otherwise). Only then: other cards stay as they were (phone page budget)
 function carteZaxis(f, z, ctx) {
+  const spe = ctx.ok ? speAxisTxt({ ...f, lec: (ctx.lec || {})[f.cod_aff_form] }, z, ctx.g !== null && ctx.g !== undefined) : "";
+  if (spe) return `<div class="small zaxis zaxis-spe">${esc(spe)}</div>`;
   if (!ctx.ok || z !== "securite" || typeof f.taux_acces_ens !== "number" || !(f.taux_acces_ens < ZONE_RULES.securite_access)) return "";
   return `<div class="muted small zaxis">${ctx.serie === "bg" ? "Sécurité lue sur le taux de vos deux spécialités, sinon du bac général, pas sur ce taux officiel." : "Sécurité lue sur le taux de votre bac, publié sinon estimé, pas sur ce taux officiel."}</div>`;
 }
@@ -3964,6 +3976,10 @@ function fillZoneTile(target) {
   const mini = document.getElementById("sum-zone-mini");
   if (mini && z) { mini.querySelector(".szm-v").innerHTML = zonePillHtml(target.zone, weak, target.large && !weak, fiab); mini.hidden = false; }
   fillPosHalf(target);
+  if (target && target.zone === "securite" && target.lec && target.lec.spe && !document.getElementById("sum-spe-ax")) {
+    const p0 = bacProfile(), ax = speAxisTxt(target, target.zone, !!p0 && isNum(lectureOf(p0).g), true), axAt = mini && !mini.hidden ? mini : document.getElementById("sum-pos");
+    if (ax && axAt) axAt.insertAdjacentHTML("afterend", `<p class="small zaxis zaxis-spe" id="sum-spe-ax">${esc(ax)}</p>`);
+  }
   if (small) el.querySelector(".sum-note").textContent = `${smallCohortTxt(target)} : lecture moins solide${target.uncertain ? ", incertaine" : ""}`;
     // audit 7 (Yanis): « moins de 10 admis » beside « N classés assez haut »: the tile's help says that classed is not admitted (a
     // title, not a line: the phone's tabs stay within 2.2 screens, MB5)
@@ -5718,9 +5734,10 @@ async function loadPlanB(cod, opts = {}) {
   const paidToggle = d.hidden_paid || d.include_paid ? `<label class="small"><input type="checkbox" data-pbpaid ${d.include_paid ? "checked" : ""}> Inclure le privé hors contrat / enseignement supérieur privé (frais de scolarité possibles)${d.hidden_paid ? ` · ${fmt(d.hidden_paid)} masqué(s)` : ""}</label>` : "";
   const W = opts.onPin ? voeux.get() : [];
   let body;
-  // « Pourquoi cette zone ? » (2026-12-04): a sécurité read on a small cohort is drawn « Sécurité incertaine » everywhere: never « bonne nouvelle »
+  // « Pourquoi cette zone ? » (2026-12-04): a sécurité read on a small cohort is never « bonne nouvelle »; it is named like its badge,
+  // « Vœu de sécurité » and its reliability (global audit 2026-12-20, V6-02: the retired « Sécurité incertaine » was still printed here)
   if (d.status === "deja_accessible") body = d.target && d.target.small_cohort
-    ? `<div class="info">Pour votre profil, cette formation est lue « ${esc(ZONES.securite.unc)} » : ${esc(SMALL_COHORT_TXT)}. Le plan B cherche des formations plus accessibles qu'un vœu cible ou ambitieux : il n'en propose pas ici.</div>`
+    ? `<div class="info">Pour votre profil, cette formation est un « ${esc(ZONES.securite.label)} »${fiabiliteOf(d.target) ? `, fiabilité : ${esc(fiabiliteOf(d.target))}` : ""}, mais ${esc(SMALL_COHORT_TXT)}. Le plan B cherche des formations plus accessibles qu'un vœu cible ou ambitieux : il n'en propose pas ici.</div>`
     : `<div class="info">Bonne nouvelle : pour votre profil, cette formation est déjà un vœu de sécurité.</div>`;
   else if (d.status === "non_disponible") body = `<p class="muted small">Plan B indisponible : ${esc(d.reason)}.</p>`;
   else if (!d.alternatives.length) body = `<p class="muted small">Aucune formation de la même filière n'est plus accessible pour votre profil d'après les données ${yearsSpan()}.</p>`;

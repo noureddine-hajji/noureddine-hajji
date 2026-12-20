@@ -1,4 +1,4 @@
-"""The owner's rule 3 (2026-12-18): a bac pro sécurité read on the specialty's own row: red team R31-R35."""
+"""The owner's rule 3 (2026-12-18): a bac pro sécurité read on the specialty's own row, and its axis line (V6-01): red team R31-R36."""
 import sys
 from pathlib import Path
 
