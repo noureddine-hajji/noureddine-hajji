@@ -1872,14 +1872,27 @@ function campagneCard(c, r) {
     return `<li class="${b === mine ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ' <span class="muted small">(votre bac)</span>' : ""} ${val}</li>`;
   };
   const rows = ["bg", "bt", "bp"].map(bac).join("");
-  return `<div class="card campagne"><h2>Campagne ${esc(c.session)} · rapport du jury${rpPending(c)}</h2>
-    <p class="small">Le ministère n'a pas encore publié les chiffres ${esc(c.session)}. Le rapport du jury de cette formation donne déjà ses effectifs. ${esc(CAMPAGNE_METHODE)}</p>
-    <div class="cs-main"><div class="muted small">Taux d'accès ${esc(c.session)} (phase principale)</div><div class="big">${pct(c.taux)}</div>
+  const method = `<p class="small">Le ministère n'a pas encore publié les chiffres ${esc(c.session)}. Le rapport du jury de cette formation donne déjà ses effectifs. ${esc(CAMPAGNE_METHODE)}</p>`;
+  const main = `<div class="cs-main"><div class="muted small">Taux d'accès ${esc(c.session)} (phase principale)</div><div class="big">${pct(c.taux)}</div>
       <div class="muted small">${fmt(c.en_position)} candidat${Number(c.en_position) > 1 ? "s" : ""} classé${Number(c.en_position) > 1 ? "s" : ""} assez haut pour recevoir une proposition, sur ${fmt(c.confirmes)} confirmé${Number(c.confirmes) > 1 ? "s" : ""}</div>
-      ${estimTag("calculé comme le taux d'accès officiel", true)}</div>${prev}
-    ${rows ? `<h3 class="small">Par bac</h3><ul class="cs-bacs">${rows}</ul>${estimTag("même calcul, pour les candidats de chaque bac scolarisés en terminale en France", true)}` : ""}
-    <p class="muted small">Résultats passés, pas des chances d'admission. Les zones et la prévision de SupCompass passeront à ${esc(c.session)} quand le ministère publiera ses chiffres.</p>
-    <p class="muted small">${rapportSource(c)}</p></div>`;
+      ${estimTag("calculé comme le taux d'accès officiel", true)}</div>`;
+  const caveat = `<p class="muted small">Résultats passés, pas des chances d'admission. Les zones et la prévision de SupCompass passeront à ${esc(c.session)} quand le ministère publiera ses chiffres.</p>`;
+  const src = `<p class="muted small">${rapportSource(c)}</p>`;
+  const perBac = (r, what) => r ? `<h3 class="small">Par bac</h3><ul class="cs-bacs">${r}</ul>${estimTag(`même calcul, pour les candidats ${what} scolarisés en terminale en France`, true)}` : "";
+  const head = `<div class="card campagne"><h2>Campagne ${esc(c.session)} · rapport du jury${rpPending(c)}</h2>`;
+  // owner, 2026-12-20 (audit AL8, mock-up seen): on a phone the card keeps the rate, its counts, the student's own bac and the caveat;
+  // the method, the 2025 comparison, the other bacs and the source fold under one summary (wide screens unchanged)
+  if (narrow()) {
+    const own = mine ? bac(mine) : "", others = mine ? ["bg", "bt", "bp"].filter((b) => b !== mine).map(bac).join("") : rows;
+    const ownHtml = own ? `<ul class="cs-bacs">${own}</ul>${estimTag("même calcul, pour les candidats de votre bac scolarisés en terminale en France", true)}` : "";
+    return `${head}${main}${ownHtml}${caveat}<details class="more-card"><summary>${others ? "Les autres bacs, la méthode et la source" : "La méthode et la source"}</summary>${method}${prev}${perBac(others, "de chaque bac")}${src}</details></div>`;
+  }
+  return `${head}
+    ${method}
+    ${main}${prev}
+    ${perBac(rows, "de chaque bac")}
+    ${caveat}
+    ${src}</div>`;
 }
 function rapportDoublettes(rp, prof) {
   if (!rp || !rp.doublettes) return { html: "", hasBg: false };

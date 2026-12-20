@@ -377,6 +377,9 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     no zone, prévision, Plan B or Mes vœux check reads it until SIES publishes the campaign and `config.YEARS` takes it, which is
     done DURING the freeze too (decision 7 amended): when SIES publishes 2026 (`fraicheur.py` reads SIES's sessions daily and
     opens « Données pas à jour », check « nouvelle campagne SIES », red team DS2; the ingest's warning too), add 2026 to `config.YEARS` once every file the pages read for it is published, same methods, full suite, owner told.
+    On a phone (owner, 2026-12-20, mock-up seen; AL8 fiche <= 9 screens) the card keeps the rate, its counts, the student's own
+    bac and « pas des chances » in sight; the method, the previous year, the other bacs and the source fold under one summary
+    (`narrow()`; wide screens unchanged; CS4 + three mutants).
     Red team `redteam_campagne.py` (CS1-CS6).
 - **Carte (map of formations).**
   - The zones are the `journey.stage2` rows (`/api/journey/stage2`), never recomputed. With no profile, there are no zones.

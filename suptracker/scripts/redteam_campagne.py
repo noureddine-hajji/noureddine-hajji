@@ -127,7 +127,7 @@ def cs2_problems(mod) -> list:
 
 # ------------------------------------------------------------------ the card in Node
 CARD_PROG = r"""
-var STORE = {}; const store = { get: (k, x) => (k in STORE ? STORE[k] : x) };
+var STORE = {}, PHONE = false; globalThis.matchMedia = () => ({ matches: PHONE }); const store = { get: (k, x) => (k in STORE ? STORE[k] : x) };
 const H = "<img src=x onerror=alert(1)>";
 const base = { session: 2026, source: "live", capture: "20261219093000", archive: "https://dossier.parcoursup.fr/x?a=" + H, recoupe: false,
   confirmes: 905, en_position: 307, taux: 33.9,
@@ -140,9 +140,11 @@ STORE.profile = null; out.none = campagneCard(base, {});
 out.hostile = campagneCard({ ...base, session: H, bacs: { bg: { taux: 10, confirmes: 12, en_position: 1, fragile: true } } }, {});
 out.empty = campagneCard({ ...base, taux: null }, {});
 out.nothing = campagneCard(null, {});
+PHONE = true; STORE.profile = { serie: "bt", voie: "STI2D" }; out.phone = campagneCard(base, {});
+STORE.profile = null; out.phoneNone = campagneCard(base, {});
 process.stdout.write(JSON.stringify(out));
 """
-DEFS = ("esc", "fmt", "pct", "isNum", "VOIES", "voiePill", "ESTIM_DEF", "estimTag", "rpPending", "rapportSource", "CAMPAGNE_METHODE", "campagneCard")
+DEFS = ("esc", "fmt", "pct", "isNum", "VOIES", "voiePill", "ESTIM_DEF", "estimTag", "rpPending", "rapportSource", "CAMPAGNE_METHODE", "narrow", "campagneCard")
 
 
 def card_problems(js: str) -> list:
@@ -156,7 +158,7 @@ def card_problems(js: str) -> list:
     o = json.loads(r.stdout)
     bad = []
     text = {k: re.sub(r"<[^>]+>", " ", v) for k, v in o.items()}
-    for k in ("bt", "none", "hostile"):
+    for k in ("bt", "none", "hostile", "phone", "phoneNone"):
         h, t = o[k], text[k]
         if "<img" in h:
             bad.append((k, "unescaped"))
@@ -184,6 +186,25 @@ def card_problems(js: str) -> list:
         bad.append(("none", "a bac marked without a profile"))
     if "chiffre fragile" not in text["hostile"]:
         bad.append(("hostile", "fewer than 20 confirmed not said fragile"))
+    # owner, 2026-12-20: on a phone the rate, its counts, the student's bac and the caveat stay in sight; the rest is folded
+    ph = o["phone"]
+    fold = ph.find("<details")
+    if fold < 0 or "</details></div>" not in ph:
+        bad.append(("phone", "the details are not folded"))
+    else:
+        above, below = text["phone"][:len(re.sub(r"<[^>]+>", " ", ph[:fold]))], re.sub(r"<[^>]+>", " ", ph[fold:])
+        for want in ("33,9 %", "307 candidats classés assez haut", "26,2 %", "(votre bac)", "pas des chances"):
+            if want not in above:
+                bad.append(("phone", "not in sight", want))
+        for want in ("36,7 %", "35 % en 2025", "divisés par les candidats ayant confirmé", "non publiés par la formation", "voir le rapport"):
+            if want not in below:
+                bad.append(("phone", "not in the fold", want))
+        if "Les autres bacs" not in below:
+            bad.append(("phone", "the fold's summary does not name the other bacs"))
+    if "(votre bac)" in o["phoneNone"] or "36,7 %" not in re.sub(r"<[^>]+>", " ", o["phoneNone"][o["phoneNone"].find("<details"):]):
+        bad.append(("phoneNone", "without a profile every bac goes in the fold"))
+    if "<details" in o["bt"]:
+        bad.append(("bt", "a wide screen folds the card"))
     if o["empty"] or o["nothing"]:
         bad.append(("a card without a rate", o["empty"][:80], o["nothing"][:80]))
     return bad
@@ -273,6 +294,9 @@ JS_MUTANTS = [
     ("no estimation label", "${estimTag(\"calculé comme le taux d'accès officiel\", true)}", ""),
     ("no pending mark", "· rapport du jury${rpPending(c)}</h2>", "· rapport du jury</h2>"),
     ("no « pas des chances »", "Résultats passés, pas des chances d'admission. ", ""),
+    ("the phone card not folded (owner, 2026-12-20)", "  if (narrow()) {\n    const own", "  if (false) {\n    const own"),
+    ("the phone card hides the student's bac", "${head}${main}${ownHtml}${caveat}<details", "${head}${main}${caveat}<details"),
+    ("the phone card folds the caveat", "${head}${main}${ownHtml}${caveat}<details class=\"more-card\"><summary>${others ? \"Les autres bacs, la méthode et la source\" : \"La méthode et la source\"}</summary>", "${head}${main}${ownHtml}<details class=\"more-card\"><summary>${others ? \"Les autres bacs, la méthode et la source\" : \"La méthode et la source\"}</summary>${caveat}"),
     ("the student's bac unmarked", "<li class=\"${b === mine ? \"cs-mine\" : \"\"}\">", "<li class=\"\">"),
     ("fragile not said", "${x.fragile ? \" · peu de candidats : chiffre fragile\" : \"\"}", ""),
     ("masked not said", "const val = x.masque ? '<span class=\"muted small\">chiffres non publiés par la formation (effectifs trop faibles)</span>'",
