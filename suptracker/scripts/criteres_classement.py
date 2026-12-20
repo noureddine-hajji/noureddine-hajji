@@ -298,6 +298,12 @@ LIBRE_COLS = ["cod_aff_form", "classe", "section", "titre", "texte"]
 TABLES = {"documents.csv": DOC_COLS, "evaluations.csv": EVAL_COLS, "matieres.csv": MAT_COLS, "modulations.csv": MOD_COLS,
           "fiche_avenir.csv": FA_COLS, "libre.csv": LIBRE_COLS}
 RECHECK_DAYS = 7
+# the night of 19-20 December 2026 (owner, 2026-12-20): from about 21:30 UTC the site answered pages without any criteria link,
+# then nothing, and 13,474 fiches that publish their criteria (licences, BTS...) were stored without link, 529 failed. The fiches
+# stored so in that window are read again, once.
+NIGHT = ("20261219210000", "20261220060000")
+FICHE_TITLE = re.compile(r"<title>\s*Fiche formation")   # a real fiche (fiches_grilles.is_fiche): not an error or a busy page
+BREAK_N, BREAK_BAD = 40, 20   # 20 of the last 40 fiches without a page or without a link: the site is in trouble, the run stops
 
 
 def _now() -> str:
@@ -391,6 +397,7 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
     the results are merged here, one fiche at a time, in the order the fiches were due."""
     import hashlib
     import time
+    from collections import deque
     from concurrent.futures import ThreadPoolExecutor
     from datetime import timedelta
     from rapports_live import fetch_fiche
@@ -411,7 +418,8 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
               if any(m in " ".join(str(v) for v in r.values()) for r in rows for m in (FP.MASK_EMAIL, FP.MASK_PHONE))}
     # the reader of 2026-12-19 (READER_FIX): a fiche read before it whose rows do not hold is read again, once
     missed = {c for c in misread(tables) if (etat.get(c) or {}).get("lu_le", "") < READER_FIX}
-    due = [c for c in seq if etat[c]["status"] in ("todo", "retry") or c in hidden or c in missed
+    night = {c for c, r in etat.items() if r["status"] in ("sans_lien", "failed") and NIGHT[0] <= r["lu_le"] < NIGHT[1]}
+    due = [c for c in seq if etat[c]["status"] in ("todo", "retry") or c in hidden or c in missed or c in night
            or (etat[c]["status"] in ("sans_lien", "partiel", "failed") and etat[c]["lu_le"] < old)]
     due = [c for c in due if c in missed] + [c for c in due if c not in missed]
     n = 0
@@ -425,7 +433,7 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
     def read(c):
         """The network and PDF work of one fiche, done in a worker: nothing shared is written here."""
         url, resp = fetch(http, c, pause)
-        if url is None:
+        if url is None or not FICHE_TITLE.search((getattr(resp, "text", "") or "")[:5000]):
             return {"fiche": False}
         found = links(resp.text)
         got = {k: [] for k in TABLES}
@@ -444,17 +452,25 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
             read_cl.add(params(u).get("i_cl_cod") or "")
         return {"fiche": True, "found": found, "got": got, "ok": ok, "read_cl": read_cl}
 
+    recent: deque = deque(maxlen=BREAK_N)
+    halt = {"site": False}
+
     def merge(c, res):
         nonlocal n
         r = etat[c]
         r["lu_le"] = _now()
+        recent.append(not res["fiche"] or not res["found"])
+        if len(recent) == BREAK_N and sum(recent) >= BREAK_BAD:
+            halt["site"] = True
         if not res["fiche"]:
             r["status"], r["raison"] = ("retry" if r["status"] == "todo" else "failed"), "fiche"
             return
         found, got, ok, read_cl = res["found"], res["got"], res["ok"], res["read_cl"]
         r["n_liens"] = str(len(found))
         if not found:
-            r["status"], r["raison"], r["n_lus"] = "sans_lien", "", "0"
+            # without link only when a later run sees it again (a busy site answers fiche pages without their links)
+            again = r["status"] == "retry" and r["raison"] == "sans_lien"
+            r["status"], r["raison"], r["n_lus"] = ("sans_lien", "", "0") if again else ("retry", "sans_lien", "0")
             return
         if ok == 0:
             # nothing read: the stored rows (if any) stay
@@ -475,7 +491,7 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         queue, it = [], iter(due)
         while True:
-            while len(queue) < max(1, workers) * 2 and time.time() - t0 <= budget_s:
+            while len(queue) < max(1, workers) * 2 and not halt["site"] and time.time() - t0 <= budget_s:
                 c = next(it, None)
                 if c is None:
                     break
@@ -488,7 +504,7 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
     by: dict = {}
     for r in etat.values():
         by[r["status"]] = by.get(r["status"], 0) + 1
-    res = {"checked_at": _now(), "lues": n, "total": len(etat), "by_status": by}
+    res = {"checked_at": _now(), "lues": n, "total": len(etat), "by_status": by} | ({"arret": "site"} if halt["site"] else {})
     (out / "last_run.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     return res
 
@@ -497,11 +513,13 @@ WORKERS = 4   # fiches read at once by the harvest (owner, 2026-12-19: « au plu
 
 
 def reste(out: Path) -> int:
-    """Fiches never read yet or to try again (todo, retry); 0 when the last run read none (the site closed or refused: the
-    chain of runs stops instead of looping)."""
+    """Fiches never read yet or to try again (todo, retry); 0 when the last run read none or stopped for the site (closed,
+    refused or answering pages without links): the chain of runs stops instead of looping."""
     last = out / "last_run.json"
-    if last.exists() and json.loads(last.read_text(encoding="utf-8")).get("lues", 0) == 0:
-        return 0
+    if last.exists():
+        lr = json.loads(last.read_text(encoding="utf-8"))
+        if lr.get("lues", 0) == 0 or lr.get("arret"):   # the site in trouble: the daily start tries again
+            return 0
     return sum(1 for r in _read(out / "etat.csv") if r["status"] in ("todo", "retry"))
 
 

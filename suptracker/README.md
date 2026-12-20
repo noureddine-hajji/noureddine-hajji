@@ -8806,6 +8806,13 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
   requests a second), 300 minutes a run, then the run starts the next one from main while fiches are left (`--reste`: todo and
   retry; none when the last run read none, so a closed site stops the chain). The 00:47 line of `suptracker-rapports.yml` now
   only starts it, and restarts a chain a failed run stopped. Red team CR10.
+- **A site in trouble** (night of 19-20 December). The first run read 7,014 fiches in five hours; from about 21:30 UTC the site
+  answered pages without any criteria link (licences and BTS that publish theirs), then nothing: 13,474 fiches were stored
+  without link and 529 failed. Three guards since then: a page is a fiche only when its title is « Fiche formation » (as the
+  fiche reader's `is_fiche`); a fiche without link counts so only when a later run sees it again (`retry` first); 20 of the last
+  40 fiches without a page or a link stop the run (`BREAK_N`, `BREAK_BAD`, « arret »: « site » in `last_run.json`, and
+  `--reste` then answers 0, so the daily start tries again). The fiches stored without link or failed in that night
+  (`NIGHT`) are read again, once. Red team CR11.
 - **Red team** `redteam_criteres.py`: CR1 the probed documents (coefficients add up to the printed total, ranked + refused
   never above handled, computed + modified + typed = handled, listed subjects counted independently, a page number never read
   as a coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 the reader's mutants.
