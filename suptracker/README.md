@@ -7999,16 +7999,25 @@ combinations of specialties from the most to the least common; whether the offic
 - Workflow `suptracker-rapports`: mode `profil` by hand (push `data/rapports/request.json` with `{"mode": "profil"}`), and the
   daily run gives it the time left before minute 320. The files are committed with the other fiche files, stay out of the
   Vercel bundle. Since 11 December 2026 `profil.csv` is in the data fingerprint (the build reads it, section below).
+- **The 2027 map's fiches (campaign 2026), 20 December 2026.** From 17 December the blocks show the 2026 campaign with two
+  new wordings, and the reader refused every one (« période du profil inconnue »), so the daily harvest found the site
+  « closed » and kept the 2025 rows. Step 4 now opens with a fixed sentence on the weighting of the three last campaigns
+  (the block's own year, then the two before, checked), and the years of the averages are read in « Parmi les élèves qui
+  ont intégré cette formation les N dernières années » (1 to 3). Each pair of specialties now carries its share of those
+  who joined (« soit 78.5 % »): it is dropped from the labels, not used yet. Reader version 2, so every formation is read
+  again; measured on 120 live fiches: 73 read for 2026, 34 without any lycéen, 13 without a block, none refused. The 2026
+  rows are stored beside the 2025 ones; every page and zone reads the campaign it serves (2025), so nothing a student reads
+  changes until the owner validates how the 2026 figures are shown (rule 6).
 
 **Red team** `scripts/redteam_profil.py` (PR1-PR7; `tests/test_profil.py`):
-- PR1: the reader equals an independent reading (BeautifulSoup on the page's structure) of 18 frozen real blocks
-  (`data/fiches/profil/echantillon`).
-- PR2: 23 hostile or doctored pages are rejected with a reason; markup in a label never leaves the text.
+- PR1: the reader equals an independent reading (BeautifulSoup on the page's structure, years of the averages included) of
+  25 frozen real blocks (`data/fiches/profil/echantillon`; 7 of the 2026 campaign since 20 December 2026).
+- PR2: 26 hostile or doctored pages are rejected with a reason; markup in a label never leaves the text.
 - PR3: the harvester on an in-memory site (closed site, no block, one bac down, refused block, new year, budget, queue, hosts).
 - PR4: every stored row re-checked; with `--real`, the share of rows whose candidates equal the ministry's published count
   for that bac and campaign is measured and printed (floor 70 %; 82-90 % on the first sample).
 - PR5: workflow mode and commit, bundle, fingerprint, source register, no e-mail address or phone number in the frozen pages.
-- PR6: 30 seeded bugs (18 in the reader, 12 in the harvester, built in memory), all caught by a finding, never by a crash.
+- PR6: 36 seeded bugs (23 in the reader, 13 in the harvester, built in memory), all caught by a finding, never by a crash.
 - PR7: this section, the CLAUDE.md rule, the test file and its CI duration.
 
 **Next step (needs the owner's go, it changes figures):** show the published rate of the student's bac in place of the
