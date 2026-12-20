@@ -6988,6 +6988,8 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   printed by the freshness check. 80 %, not the 90 % first planned: on the real export the complete 2026 map lists 89.5 % of the
   25,827 formations of the 2025 map (23,118): a normal year loses about 10 %, and 90 % would have held a complete map. Red team
   DS6 checks that a normal year still passes with at least 5 points of margin. The owner confirmed 80 % on 2 December.
+  A held map is no longer a failing check (owner, 20 December, when the 2027 map listed 72.7 % of 2026's formations): DS6 then
+  requires the 2026 map served whole and the freshness report saying it; DS8 judges that rule on crafted cases, with five mutants.
 - **Decision 9.** Once the repository's archive reaches 3.5 GB (`ARCHIVE_ALERT`), the scheduled builds (daily and after a fetch)
   run on Monday, Wednesday and Friday only (`fraicheur.py --rythme`, asked by `suptracker-data` before its fingerprint); the
   weekly Monday build and a manual run never ask. An unknown size never skips a build. The size is measured on every freshness run
