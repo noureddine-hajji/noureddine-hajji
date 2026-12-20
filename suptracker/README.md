@@ -7770,6 +7770,22 @@ The project memory (`CLAUDE.md`, 224,000 characters) was loaded whole by every C
   lives. Red team `scripts/redteam_memoire.py` (MM1-MM6): the launch size, the frontmatter and its patterns, each rule written once,
   no direct read of CLAUDE.md, every named module in its file's paths, and a mutation test.
 
+## A short constitution and a decisions journal (owner, 19 December 2026)
+
+`CLAUDE.md` (39,000 characters) mixed principles, working rules and dated decisions. It is now a short constitution of about
+7,000 characters, read by every session:
+
+- ten product principles that protect the students (official figures quoted, never a probability of admission, honest units,
+  the student's profile first, plain French, sources, privacy, phone first, speed, neutrality);
+- the working rules: one subject per PR, at most two Codex rounds per PR (a valid finding after that becomes the next PR or a
+  question to the owner), a rule that matters is a test;
+- the data and deployment essentials, and where the rest lives.
+
+The former `CLAUDE.md` is kept word for word in `.claude/decisions.md`, the decisions journal. It is not loaded at launch; new
+dated decisions go at its end. `scripts/memoire.py` reads it after the rule files, so every red team still finds every rule.
+Red team `scripts/redteam_memoire.py` MM7 (with three mutants): the constitution stays under 15,000 characters, keeps its working
+rules and names the journal, and the journal is read.
+
 ## Three test tiers (sprint A5, owner, 6 December 2026)
 
 A merged pull request used to cost about 970 runner-minutes, because every push ran the whole suite: 8 shards, the timed

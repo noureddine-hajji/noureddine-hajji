@@ -1,351 +1,78 @@
-# SupCompass — project memory for Claude Code
+# SupCompass: project constitution for Claude Code
 
-The site's name is **SupCompass** (renamed from SupTracker on 2026-11-07, owner's choice: "Sup" of Parcoursup + compass).
-Only the visible brand changed: the package, folder, workflows and env vars keep the technical name `suptracker`
-(renaming them would break the owner's Vercel and GitHub settings). Never "Parcoursup" alone as the site's name.
+SupCompass is a free, independent web app that helps French lycéens and adults choose their studies with the official
+Parcoursup / SIES open data (2022-2025): search, formation pages, comparator, « Mon profil », « Mes vœux », Plan B, job pages.
+The visible brand is **SupCompass** (never « Parcoursup » alone, never « SupTracker » in what a user reads). The package,
+folders, workflows and env vars keep the technical name `suptracker` (renaming them breaks Vercel and GitHub settings).
 
-Student-facing web app over the official SIES / Parcoursup open data 2022–2025: search, formation
-pages, comparator, "Mon parcours" (positioning by bac series, specialties and mention), Plan B,
-audience dashboard. The owner (Noureddine) speaks French: **answer him in French, simply, with
-concrete click-by-click steps when Vercel or GitHub settings are involved.** Code, commits, PRs in English.
+This file is short on purpose: it holds the principles every session needs. Details live where they are enforced
+(the red teams and tests), in the domain rule files, and in the decisions journal (see « Where the rest lives »).
+When a principle and a detail seem to conflict, the principle wins and you tell the owner.
 
-## Layout (everything under `suptracker/`)
-- `suptracker/` package
-  - **Pipeline:** `ingest.py` downloads SIES ODS parquet, `harmonize.py` builds `core.formation_year`,
-    `core.cartographie` and the specialty tables, `crosswalk.py` builds the lineages, `build.py`
-    assembles the warehouse.
-  - **Schema:** `schema.py` (VOEUX_FIELDS, aliases, labels; add a field here to ingest it).
-  - **Serving and features:** `api.py` (FastAPI + METHODOLOGY texts), `search.py` (search engine),
-    `journey.py` ("Mon parcours"), `planb.py`, `analytics.py`, `success.py` (B1).
-  - **Foundation (sprint 3):** `referentiel.py` (Paysage ids, register, successions), `evidence.py`
-    (maillon + A/B/C reliability), `sources.py` (source register), `glossary.py` (A5).
-  - **Lycée (sprint 4):** `lycee.py` (IPS + IVAL from the Education ministry portal, `config.Dataset.base`).
-  - **Repère (sprint 5):** `calibration.py` (next-campaign ranges, hold-out 2025, zone stability).
-  - **Beyond licence (sprint 6):** `poursuite.py` (BUT per university, master per university × discipline, national margins).
-  - **Gateways (sprint 7):** `passerelles.py` (reorientation detail after L1, MonMaster per university × discipline).
-  - **Insertion (sprint 8):** `insertion.py` (Inserjeunes BTS per establishment, InserSup per diploma).
-  - **Céreq (sprint 8 follow-up):** `cereq.py` (training-job match by highest diploma, national; owner-uploaded workbook).
-  - **Onisep (sprint 8 follow-up):** `onisep.py` (jobs a diploma leads to, national, by title; owner-uploaded Idéo XML).
-  - **Scale (sprint 10):** `cache.py` (one HTTP cache policy per route), `journey.public_stage2` (lighter answers), `scripts/monitor.py`.
-  - **Du métier aux formations (sprint 12):** `metiers.py` (job catalogue searched in the browser, job page = the jobs card read backwards).
-  - **Job reference (sprint 13):** `nomenclatures.py` (ROME → FAP-2021 / FAP-2009 → ISCO-08, official Dares and Insee tables, `core.nomen_*`).
-  - **Employment to 2030 (sprint 14):** `emploi2030.py` (Métiers 2030 per FAP-87 family, scenario ranges, job page); `bmo.py` (BMO 2026 hiring intentions, short-term context).
-  - **AI and tasks (sprint 15):** `ia_exposition.py` (ILO 2025 generative-AI exposure per ISCO-08 unit group, France Travail "transition numérique" tag, IMF human complementarity θ rebuilt from O*NET, job page).
-  - **Licence → master (sprint 16):** `licence_master.py` (each master of the licence's university side by side: MonMaster, InserSup, Onisep jobs with sprints 13-15 ranges and counts; `core.metier_axes` precomputed per job).
-  - **Indexable pages (sprint 17):** `seo.py` (`/formation/<code>`, `/metier/<id>`, sitemap, robots; the app boots on these paths).
-  - **Doublettes:** `doublettes.py` (proposal rates per doublette for a group, national; per bac route for a formation; `mart.spe_group`, `mart.spe_break`).
-  - **Mes vœux (sprint 11):** `voeux.py` (the student's list of up to 10 vœux read for the current profile, `#/voeux`).
-  - **Prévision n+1:** `prevision.py` (calibrated next-campaign ranges of every indicator with a history, formation page).
-  - **Comprendre l'appel / Vraie sélectivité:** `appel.py` (how far each list was called, offer timing per type), `selectivite.py` (access rate x mention matrix).
-  - **Formations semblables:** `semblables.py` (pooled doublettes and jury counts from the verified reports of the same diploma and mention).
-  - **Qui sont les admis:** `admis.py` (néo-bacheliers vs other admits: formation page bar, list label).
-  - **Bac techno / pro row (sprint 20):** `voies.py` (report rows of bac techno and pro keyed to the student's series or specialty).
-  - **Je me réoriente (sprint 21):** `reorientation.py` (candidates outside terminale from published counts, estimated access, `#/reorientation`).
-  - **Accompaniment (sprint 22):** `calendrier.py` (official Parcoursup calendar read from the PDFs fetched by `suptracker-calendrier`, .ics);
-    `#/accompagner`, `#/premiere`, `#/liste` (shared list) in `app.js`.
-  - **Étudier là-bas (sprint V1):** `reconnaissance.py` (the State label printed on each live fiche, one badge), `vie.py` (local rent
-    and Crous, national OVE items, the fiche's fees: what a year there costs).
-  - **Financer ses études (sprint F):** `aides.py` (student aids read from the official pages fetched by `suptracker-aides`).
-  - **Voie pro, demand, distance (sprint V2):** `tension.py` (vœux per place placed among its type), `apprentissage.py` (apprenticeship
-    card, BTS routes compared), API Géo communes in `vie.py` (distance computed in the browser).
-  - **Plain language (sprint Q4):** `aide.py` (the help page "Se faire aider", served like the legal.py pages).
-  - **Solidité (sprint 3):** `staging.py` (raw staging rows beside the warehouse in `sources_brutes.duckdb`, final compaction), `scripts/charge.py` (load test).
-  - **Vérifier ma liste (sprint 5):** `liste.py` (what SupCompass can check on the list before the Parcoursup deadlines), `calendrier.regles`.
-  - **Places réservées (lot N part 2):** `quotas.py` (the fiche's « égalité d'accès » rates, verbatim, `core.fiche_quota`).
-  - **Accompagnement et découverte (sprint 4):** `handicap.py` (disability support and student ambassador from the fiche's « Contacter » tab),
-    `immersion.py` (the fiche's own sentences about immersions and mini-stages).
-  - **Front-end:** `static/` with `app.js` (vanilla SPA, hash router), `stats.js` (the dashboard),
-    `style.css` and `index.html`.
-- `scripts/`
-  - `verify_ground_truth.py --strict` (SIES identities) and `verify_persona.py --strict`;
-  - search evaluation: `eval_search.py`, `holdout*_search.py`;
-  - `redteam_*.py`, one per feature, each runnable with `--real`.
-- `tests/`
-  - `synthetic.py` (realistic fixture that mirrors SIES quirks), one `test_*.py` per feature;
-  - `test_release.py` fails if a shipped feature loses its front-end entry point.
-- **Data:** `data/suptracker.duckdb` is built **by the GitHub Action `suptracker-data`** (the SIES host is blocked in this
-  sandbox) and published as a release asset (sprint A5.2: NOT in git). After changing ingestion, push, then trigger the
-  workflow on the branch (`workflow_dispatch`, ref = branch), then `git pull` the "Refresh SIES warehouse" commit (it moves
-  `data/entrepot.json`) and run `python scripts/entrepot.py recuperer` before working on real data. DuckDB is pinned to `==2.0.0`.
+## 1. Working with the owner
+- The owner (Noureddine) speaks French: answer in French, simply, short sentences, click-by-click steps for Vercel or GitHub.
+  Code, commits, PRs and these files are in English.
+- The owner decides product changes and every merge. Ask before anything that changes what a user reads, a figure, a zone,
+  or a rule below. Give one recommendation, not a survey of options.
+- Say plainly what failed, what was skipped and what is not verified.
 
-## Deploy
-- **Vercel** (FastAPI preset, root `suptracker`, entrypoint `suptracker.api:app`, slim `requirements.txt`).
-  Pinned libraries (owner, 2026-12-04, after opentelemetry-api 1.46.0 made FastAPI 0.165 answer every request of a fresh Vercel
-  build with a 500): requirements.txt and pyproject.toml pin EVERY serving library exactly, the same list (the closed set on
-  Python 3.12); a pin moves only in a PR. `suptracker-versions` (weekly, Monday 05:17 UTC) installs the latest of each
-  (`scripts/versions.py --names`, duckdb exact), runs `--smoke` on the committed warehouse (no parameter-less GET route >= 500,
-  MUST_200 pages 200), opens « Bibliothèques : une mise à jour casserait le site » or lists « … mises à jour testées »; never
-  commits. opentelemetry-api 1.46.1 with FastAPI 0.168.1 was green there (2026-12-14) and is pinned since 2026-12-19. Red team `redteam_versions.py` (VS1-VS7).
-  The production branch must be `main`.
-- **`.vercelignore` is read from the REPOSITORY root:** a pattern with an inner slash must start with `**/` (`data/sources/`
-  alone matched nothing and overflowed the 225 MB function limit); red team M7 simulates Vercel's reading.
-- **Fewer Vercel builds (owner, 2026-12-07, after the free account was blocked: 402 everywhere).** `vercel.json` `ignoreCommand` =
-  `bash vercel_ignore.sh`: skip a build only when no DEPLOYED file changed since the branch's last successful deployment
-  (`VERCEL_GIT_PREVIOUS_SHA`; deployed = under suptracker/ and kept by `.vercelignore`, read with git's matcher from the repository root),
-  a preview also when only data/ changed; any doubt BUILDS (`SUPTRACKER_FORCE_BUILD=1` forces). A new ignored folder needs nothing
-  more; a file the site needs must never be in .vercelignore. Red team `redteam_vercel_ignore.py` (VI1-VI6).
-- **Databases out of git (sprint A5.2, owner 2026-12-06; step 2 done 2026-12-08).**
-  - The three databases are NOT in git (`.gitignore`; history not rewritten). The data workflow publishes them as the assets of ONE
-    release per content (`scripts/entrepot.py publier`, tag `entrepot-<day>-<12 hex>`, never « latest », 60 kept, `miroir-*` never
-    touched), then commits ONLY the pointer `data/entrepot.json` (tag + SHA-256 + size per file), written after GitHub's stored copy
-    matched; never `git add` / `git checkout` of a .duckdb in a workflow.
-  - `entrepot.py recuperer` downloads from github.com only: temporary file, size and digest checked, then renamed. A wrong file is
-    refused and never retried; a cut connection is retried. Every job that reads a database calls `.github/actions/entrepot` right
-    after its checkout (cache keyed by the pointer, then recuperer + verifier: a cached copy is checked too); a new such job does too,
-    or gets an exemption with its reason in red team ET9 (`SANS_BASE`).
-  - `.github/workflows/suptracker-deploiement.yml`: push to main = production, to `claude/**` = preview (then `suptracker-apercu`,
-    dispatched), after a data-committing workflow (`workflow_run`, success, this repository) its branch, by hand always (production
-    only ticked and from main). Target from `scripts/deploiement.py cible`; deploys only when `vercel_ignore.sh` says a deployed file
-    changed since the branch's previous deployment (`deploiement.py precedent`, Vercel API, the `commit`/`branche` metadata every
-    deployment carries; any doubt deploys). Then: fetch + `verifier`, `bundle.py --elaguer` (`vercel build` on a runner packs EVERY
-    file: the first run hit 521.88 MB of 500), pinned uv, `vercel build`, `vercel deploy --prebuilt` (pinned CLI), and after a
-    production deployment `suptracker-enligne` with `chauffe`. Vercel's git deployments are OFF (`vercel.json` `git.deploymentEnabled`).
-    A data workflow it follows must never run on a pull request; the event's text reaches a shell through env only. One secret,
-    `VERCEL_TOKEN` (the owner's, `docs/deploiement.md`); the team and project ids are written in the workflow.
-  - Red team `redteam_entrepot.py` (ET1-ET10).
-- **Live version check:** the footer and `GET /api/version` show the commit. Assets carry a
-  `?v=<content hash>`.
-- **Analytics** use Upstash Redis (`KV_REST_API_URL` / `KV_REST_API_TOKEN`) plus
-  `SUPTRACKER_STATS_TOKEN` and `SUPTRACKER_ANALYTICS_SALT`, all set by the owner on Vercel.
+## 2. Product principles (they protect the students: never regress them)
+1. **Official figures are quoted, never recomputed.** A computed figure is labelled as an estimate (`estimTag`), with its source
+   in words. When an official figure exists for the student's own profile, it comes first.
+2. **Never a probability of admission.** Past admits' shares, not chances. Zones (sécurité / cible / ambitieux) describe past
+   campaigns, with their reliability; « rare », never « closed ».
+3. **Units and denominators are honest.** Vœux are not people; a composition is not a rate; a range is shown when the source
+   publishes a range. Fewer than 20 candidates: say the figure is fragile or withhold it.
+4. **The student's own profile first** (bac series, specialties or specialty, average), read in the browser. Nothing that
+   identifies a student leaves the browser unless they tick it (the shared link's average).
+5. **Plain French for 16-20 year olds.** Vouvoiement everywhere; no jargon, no column names, no internal labels; sentences of
+   at most 30 words. The help page lists official services first; an association only in its own block.
+6. **Every source is cited and linked**; the fiche Parcoursup « fait foi ». Contacts are shown as the public source prints them,
+   unless the owner removed one (`coordonnees.RETIRES`).
+7. **Privacy by default.** No IP, user agent or identifier; daily pseudonym; k = 3; DNT/GPC honoured; closed event lists; fail-open.
+8. **Phone first and accessible.** Bottom tab bar, controls ≥ 44 px, no horizontal scroll, light and dark, WCAG AA, 0 JS errors.
+9. **Fast on a phone.** A page must stay usable on a mid-range phone on 4G; measured budgets live in the speed red teams.
+10. **Neutral.** No paid placement; fee-charging private schools are flagged; Plan B never pushes a school.
 
-## Workflow (how every feature has been shipped)
-1. **Branch.** Work on `claude/vigilant-shannon-dqq1iw`, the ONLY work branch (owner, 2026-12-07: « garder une branche et éviter le bazar »):
-   never a side branch, every PR comes from it; after each merge, `git merge --ff-only origin/main`.
-2. **Check the data first.** Before coding, check what SIES really publishes on real data: units,
-   denominators, sums, coverage, edge rows. Many features changed design because of this.
-3. **Implement**, then write `scripts/redteam_<feature>.py`:
-   - independent re-derivation, invariants, hostile inputs, UI escaping, wording;
-   - a `--real` mode;
-   - a **mutation test**: seed bugs and check each is caught. Strengthen the red team until it is.
-4. **Test and look.**
-   - `tests/test_<feature>.py` runs the red team on the synthetic fixture and on the real warehouse
-     (skip if absent). `python -m pytest -q -n auto --dist loadfile` must pass (pytest-xdist), then the timed tests
-     (`tests/test_analytics.py tests/test_planb.py tests/test_search.py`) alone.
-   - Check the UI with Playwright (preinstalled; `require('playwright')`): light, dark and mobile,
-     0 JS errors, no horizontal scroll. Look at the screenshots.
-5. **Ship.**
-   - Write a README section for the feature.
-   - Commit; the message ends with the Co-Authored-By / Claude-Session lines.
-   - Push and open a **draft PR**, then subscribe to its activity. A draft runs the « rapide » tier only (A5 rule below).
-   - When « tests rapides » is green, comment « @codex review » on the DRAFT and fix its findings (owner, 2026-12-19: one full
-     run, on the reviewed head), then mark it ready: this runs the whole suite (`test`) and Codex once more.
-     Merge only on a green `test` check on the head. Fix every valid finding: add a
-     red-team check that catches it, reply on the thread with the commit, then resolve it.
+## 3. How we work
+- **One work branch** (the session's assigned `claude/...` branch), never a side branch; after each merge,
+  `git merge --ff-only origin/main`.
+- **One PR = one subject.** Small PRs; a new subject found during a PR becomes the next PR, not a widening of this one.
+- **Check the data first.** Before coding a figure, check on real data what the source publishes (units, denominators, coverage).
+- **Implement, then prove it:** a red team `scripts/redteam_<feature>.py` (independent re-derivation, invariants, hostile input,
+  escaping, a `--real` mode, a mutation test whose every seeded bug is caught) and `tests/test_<feature>.py`.
+  A rule that matters is a test, not only a sentence in these files.
+- **Look at it:** Playwright on light, dark and phone; 0 JS errors; no horizontal scroll; read the screenshots.
+- **Ship:** README section, commit (message ends with the Co-Authored-By / Claude-Session lines), push, draft PR, subscribe.
+  When « tests rapides » is green, ask « @codex review » on the draft. **At most two Codex rounds per PR:** after the second,
+  a valid remaining finding becomes a follow-up PR or a question to the owner. Then mark ready (full suite) and merge only on
+  a green `test` check and the owner's yes.
+- Before pushing, `python scripts/blast.py --run --certain`. Run `python -m pytest -q -n auto --dist loadfile` for broad changes.
+- **Freeze:** 18 January - 11 March 2027 (the vœux phase): fixes only, plus the money sprint and the 2026 SIES switch.
 
-## Where the rules live (A5.3, owner 2026-12-13: « allège la mémoire du projet »)
-- This file holds what EVERY session needs (it loads at launch; keep it under 40,000 characters). Each domain's rules live in
-  `.claude/rules/`, loaded only when Claude Code reads or edits a file its `paths` frontmatter names:
-  - `robustesse.md`: Robustesse 2035 (jobs, formations) and the shadow remodel (pre-registrations, ladder, v16 chain, backtests);
-  - `donnees.md`: the pipeline, the sources and the modules that read them (what each figure means, denominators, links);
-  - `site.md`: the student-facing pages (wording, design, search, map, Mes vœux, speed, accessibility, security).
-- Before working in a domain, read its rules file if it has not loaded. A new rule goes in its domain's file (never this one,
-  unless every session needs it); a rule file names in `paths` the modules its rules talk about.
-- Red teams read the WHOLE memory through `scripts/memoire.py` (`memoire.texte()`), never one file: a rule moved between files
-  stays found. Red team `redteam_memoire.py` (MM1-MM6).
+## 4. Data and deploy essentials
+- The warehouse `data/suptracker.duckdb` is built by the GitHub Action `suptracker-data` (the SIES host is blocked here) and
+  published as a release asset, never in git. After changing ingestion: push, dispatch the workflow on the branch, pull its
+  « Refresh SIES warehouse » commit, then `python scripts/entrepot.py recuperer` and `verifier`. DuckDB is pinned to `==2.0.0`.
+- Never `git add` a `.duckdb`. Never a secret in a tracked file: the repository is public.
+- Vercel deploys from `.github/workflows/suptracker-deploiement.yml` (main = production, `claude/**` = preview). Serving
+  libraries are pinned exactly in `requirements.txt` and `pyproject.toml`; a pin moves only in a PR.
+- `.vercelignore` is read from the repository root (inner-slash patterns start with `**/`); the function stays under 240 MB.
+- Front-end: never send an empty query parameter; errors through `apiErrorText`; escape every stored string with `esc()`;
+  async renders check their target is still on the page.
 
-## Statistical and product rules (do not regress)
-- **Official indicators are never recomputed** (`taux_acces_ens`, `pct_*`). Derived numbers are
-  labelled as such ("estimation").
-- **Never a probability of admission.** Show "parts d'admis, pas des chances".
-- **Units.** Per-formation candidate counts summed across formations are vœux, not people; count
-  people with admits.
-- **`part_terminale_*` is a COMPOSITION.** Gen + tech + pro = 100 % on 99 % of rows; it is NOT an
-  access rate.
-- **Offer timing.** `pct_acc_debutpp ≤ datebac ≤ finpp` are cumulative shares of `acc_tot`.
-  Zero-admit rows carry 0 % shares: suppress them.
-- **Mentions by series are not published.** Only `acc_{bg,bt,bp}_mention` (any mention) exists.
-  - `journey.series_cdf_bounds` gives sharp partial-identification bounds, computed **per
-    campaign then summed**.
-  - A campaign is used only if both margin halves agree.
-  - `pct_bg_mention` is over `acc_neobac`.
-- **No series access rate exists.**
-  - The estimated series access is `taux_acces_ens × (series proposal rate / all proposal rate)`,
-    capped at 100. DuckDB `least(100, NULL) = 100`: guard NULLs.
-  - Fewer than 20 series candidates means zone "indéterminé".
-  - A low share means "rare", never "closed", for bac techno and pro.
-- **Calling groups.** All 23 real `lib_grp` labels × 3 series are tested ("sauf … et …", "STI2D",
-  "Voie d'accès générale" = ordinary route, not bac général).
-- **Cartographie offer attributes.**
-  - `amg` is distance teaching or sport/art arrangements, **not disability**.
-  - Apprenticeship is nearly absent from SIES stats after 2022, so search has no filter (note). The map lists the cartographie's
-    apprenticeship offers apart, with no figure (see Carte).
-- **Plan B.**
-  - Same `fil_lib_voe_acc` or a related one (`voeux.related_filieres`, audit 8 F1), a strictly better zone or +15 points; no fragile or closed readings;
-    no same concours pool (`same_pool`).
-  - At most 2 per establishment; distance first (owner, 2026-12-18; was académie, then distance), the académie printed.
-  - Fee-charging private institutions ("Privé enseignement supérieur" / "hors contrat") only on
-    request, flagged.
-- **Analytics.** No IP, user agent or identifier; daily HMAC pseudonym; k = 3; DNT/GPC honoured;
-  closed lists; fail-open.
-  Sprint 18 (owner, 2026-11-11): three closed actions (`action`: voeu, planb, onglet + a closed tab list), counted as events and
-  distinct visitors, NEVER with the formation concerned; Mes vœux has a feedback box and says what is counted. Red team R23-R26.
-- **UI for 16-20 year olds (lot 1).** Phone first: bottom tab bar (since R1: Explorer, Mon profil, Mes vœux, Calendrier, Plus), the
-  top menu only on wide screens; VOUVOIEMENT in every student-facing text, the owner's choice (no "tu/ton/ta/tes/toi", no tu-imperatives); no column
-  name in what a student reads (method texts, glossary, labels); controls ≥ 44 px on a phone; search filters (the
-  dropdown bar, sprint H) folded under "Filtrer" on a phone; home = four doors (sprint 21 added "Je me réoriente ou je reprends mes études"). Red team `redteam_ux.py` (X1-X8; `--browser` measures phone screens).
-- **Plain language and human help (sprint Q4, owner 2026-11-13).** No "doublette" (say « paire de spécialités » / « vos deux
-  spécialités »; the official word only as « on dit aussi « doublette » » and in the glossary title), no « en position de recevoir »
-  (« classés assez haut pour recevoir une proposition »), no « votre ligne » (« votre bac ») in anything a student reads (page strings,
-  method texts, glossary, legal.py pages, module messages). Every computed figure is labelled by `estimTag(detail, block, plain)`
-  (same `ESTIM_DEF` explanation; `plain` inside a button), never a hand-written "estimation" badge; a new renderer goes in red team
-  LA2's ESTIMATE_RENDERERS. Zone meanings come from `zoneHelp` (written from ZONE_RULES, never a typed threshold); pills and badges
-  carry it as a title; the folded `zoneLegend()` sits on every page that shows zones. "Et maintenant ?" (`nextSteps(kind)`): links
-  only, no figure, always ending with the help page. Help page `aide.py` (`/aide`, `#/info/aide`): official services and hosts only,
-  numbers as the services publish them (red team's own table), never opening hours. An association is never among them: `aide.ASSOCIATIONS` (owner, 2026-12-13: Inspire's student volunteers) is its own block after the public services, « pas des services publics », only what the association's site says, its https host in `ASSO_HOSTS`, never a label, a figure or a phone number (LA5). Short texts: sentences <= 30 words,
-  Kandel-Moles >= 70. Audit PR 3 (2026-11-23): no raw code or internal label either: no « (PP) » / « (PC) » (« phase
-  principale / complémentaire »), « cohorte finale », « cod_aff_form », « an(s) », « n<10 », gate names (« Atypique… »), « Reconnu »;
-  specialty codes printed by their short names (`SPE_SHORT` = `journey.SPECIALTY_SHORT`, `speName`); report labels through ONE
-  helper (`rpLabel`: « Autres doublettes » -> « Autres paires de spécialités », STMG « Msgn/ X » -> « Management (X) »), display
-  only (rules read the keys). Red team `redteam_langage.py` (LA1-LA10; `scripts/jstext.py` reads the page strings; LA10 reads the
-  TEXT of the real pages in a browser, folded blocks opened, for a bac général and a bac techno profile).
-- **Nightly browser checks (owner, 2026-11-19).** CI has no browser: browser checks skip there. `scripts/browser_nightly.py` runs
-  them all (`SUITE`: one entry per red team with a browser check) on the committed warehouse and FAILS on any skip; `.github/workflows/suptracker-browser.yml`
-  runs it nightly and by hand (Playwright 1.56.1 global + `NODE_PATH`, Chromium `--with-deps`, runner PINNED to `ubuntu-24.04`:
-  `ubuntu-latest` moved to 26.04, which Playwright 1.56.1 cannot install on, and the nightly ran no check for three nights; BN4), opens/comments the issue
-  « Contrôles navigateur en échec » on failure, closes it when green. A NEW browser check goes in `SUITE` (red team
-  `redteam_navigateur.py` BN1 fails otherwise: title says « browser », body skips without one).
-- **Workflow pushes (audit PR A, owner 2026-11-24).** Every workflow step that commits pushes through `scripts/git_push_retry.sh
-  "$GITHUB_REF_NAME"` (fetch, rebase, push, up to 5 tries with a growing wait; a conflict aborts the rebase and fails; NEVER a
-  force-push). A new committing workflow uses it too. Red team `redteam_enregistrement.py` (EN1-EN5; EN2 runs it on real repos).
-- **Anti-breakage tooling (lot 1, PR 9, owner 2026-11-26).** Red teams run Node through `scripts/nodefile.py` (`run` = `subprocess.run`,
-  a `-e` program written to a temp file: one argv string is capped at 128 KiB), never `subprocess.run([node, "-e", …])` (OU2). Before
-  pushing a change, run `python scripts/blast.py --run --certain` (red teams holding a text the diff removed) and look at its « possible »
-  list (red teams naming a touched function). Red team `redteam_outillage.py` (OU1-OU7; OU4 replays audit PR 8: 10/10 named).
-  OU7 (2026-11-28, live « moyRange is not defined » on « Où je me situe »): every camelCase function app.js / stats.js call is DECLARED
-  in them or is a browser global (`JS_GLOBALS`); removing a helper means removing every call to it.
-  OU8 (2026-11-30, Codex): every browser program a red team keeps as a module constant parses (`node --check`, placeholders = 0);
-  never a trailing `//` comment on a one-line callback.
-- **Public repository (owner, 2026-11-27).** The repository is public (GitHub Actions on standard runners is free there). Contacts
-  (owner, 2026-12-18, « Tous les contacts », told the repository is public and some addresses name a person; reverses the masking
-  of 2026-11-27): every e-mail address and phone number a public source prints (fiches, jury reports, ranking criteria, open days)
-  is kept as printed and shown clickable (`app.js` `contactLinks`: tel:, mailto: with a pre-filled subject and text naming the
-  page). One rule, `suptracker/coordonnees.py`: a contact whose owner asks for its removal goes in `RETIRES` and is masked by every
-  reader and again at build (`RETIRE_MASK`, never the older masks: a text still carrying those is read again). Red team
-  `redteam_coordonnees.py` (CO1-CO6). Report PDFs only in the parser's frozen test set
-  (`data/rapports/probe/pdf`, 10 official reports, red team rapports R1/R7/R8), never written again. No secret in a tracked file (the site's tokens live on Vercel only). A workflow a pull request triggers reads no
-  secret, cannot write, never interpolates pull-request text; never `pull_request_target`. Cost rules: no suite re-run on `main`
-  after a merge, reports daily only in the campaign, one data build a day, monitor every 4 h (hourly 15 January - 1 April), artifacts kept 7 days.
-  Red team `redteam_public.py` (PB1-PB7).
-- **Roadmap decisions (owner, 2026-11-29).** Sprints 1-4 agreed (before the map opens on 17 December: quick fixes, minors' privacy,
-  peak monitoring, the 2027 fiche reader; then « ce que regarde le jury », money, adults and refusals). FREEZE from 18 January to
-  11 March 2027 (the vœux phase): only fixes, the already-tested money sprint and the 2026 SIES switch (decision 7) ship. The success indicator follows the recommendation
-  (a closed yes/no « la liste a au moins une sécurité sûre », never the formation, k = 3, said on the privacy page; PR 1.2). A teacher
-  tests the site with a class in January.
-- **Red team of 2 Dec 2026: the owner's answers (2026-12-02).** Five independent red teams + a judged synthesis
-  (scratchpad rt1202). Owner: (1) Prévision n+1 is KEPT; fix only its « pas encore publiés » sentence and PREPARE the 2026
-  SIES data so the ranges move to 2027 (years read from `config.YEARS`, never typed); (2) « sécurité sûre » -> « sécurité
-  solide » in what a student reads, with the measured stability (bac général only, read from `mart.zone_persistence`); the
-  « aucune sécurité » alert is UNCHANGED (sure sécurités, not « large » only; the indicator keeps its internal name);
-  (3) the five analyst pages of « Plus » (appel, sélectivité, observatoire, spécialités, qualité) go behind ONE entry
-  « Comprendre les chiffres » (reverses R1 2026-11-11); (4) the « côte à côte » robustesse card of Mes vœux is FOLDED
-  (reverses 2026-11-17); (5) the job page's L'essentiel gets a « Salaire » tile = the published range of the professions'
-  means, never a computed average; (6) Robustesse keeps its FIVE levels; (7) amended 2026-12-19: SWITCH to the 2026 SIES data DURING the freeze once all of it is published, previous years' methods unchanged (donnees.md « Campagne suivante »);
-  (8) « Compléter ma liste » puts 100 %-distance formations LAST (amends the 2026-11-10 order); (9) when the GitHub archive
-  nears 4 GB, at most 3 data builds a week (amends 2026-11-27); (10) /docs, /redoc and /openapi.json are OFF in production
-  (reverses the Q2 choice: they loaded Google fonts and jsDelivr); (11) the pair estimate stays a point estimate (no range,
-  no « incertain » on « Autres paires »); (12) Robustesse and the job pages are NOT frozen (every change runs the full suite).
-- **Before the merge (sprint « fiabilité et vitesse », PR A, owner 2026-11-30).** The browser checks run on every pull request
-  (`suptracker.yml` job « browser », `browser_nightly.py --shard i/3`, « test » waits for it; a new red team's seconds go in
-  `browser_nightly.SECONDS`) and nightly on main. Every Vercel preview is checked by `scripts/apercu.py` from
-  `suptracker-apercu.yml` (repository_dispatch `vercel.deployment.success`, main's code, check « Aperçu Vercel » on the deployed
-  commit; only `https://<name>.vercel.app`, outside data through env, exit 3 = protected = neutral; the bypass secret
-  `VERCEL_AUTOMATION_BYPASS_SECRET` to the deployment's host only, never across a redirect to another host (`monitor.SameOrigin`,
-  Codex); the browser gets only Vercel's bypass COOKIE scoped to that host, never the secret, and reaches no other host; the one CSP refusal of Vercel's injected preview toolbar `vercel.live/_next-live/` is not an error,
-  nothing else, AP9). Red teams `redteam_apercu.py` (AP1-AP9), BN6.
-  A code change to what the map layer, its details or /api/reconnaissance print needs the DATA WORKFLOW on the branch: without
-  a stored brotli body the server falls back to gzip (2026-11-30: +2.4 s for the phone's list, VT6); VT10 fails on the committed
-  warehouse then.
-  Lighter zones (2026-11-30, VT6 zones 11.1-11.7 s for 11): `/api/carte/zones` carries every formation's `lectures` (3.5 MB) only
-  when the profile has an AVERAGE (`avg`, the page reads the zones with it); otherwise the served zones are the zones and the cards'
-  ingredients come page by page with `/api/carte/chiffres?…&mention_bac=` (`carte.chiffres` → `zones(…, codes=)`, the same rows),
-  kept in `carteUI.lec` per profile and band and asked again for a kept figure without them (Codex).
-  Red team VT12.
-- **Three test tiers (sprint A5, owner 2026-12-06).** `scripts/tiers.py`, run by the CI's `plan` job on the HEAD commit, picks the tier:
-  « rapide » for a push to a DRAFT pull request (the push's own diff `before..after`: blast.py's readers, certain and possible, the
-  edited test files, the test files importing an edited script, the readers of an edited stylesheet / page shell / asset
-  (test files and red teams NAMING the file, `asset_readers`: Codex), the importers of a package module whose diff touches a line
-  outside every function (a constant: `module_level`, `module_readers`, Codex), + `ALWAYS`; timed files on their own runner; a file planned >= `HEAVY_SECONDS` (400) gets a runner of its own (PR #179); browser red teams =
-  nightly `SUITE` ∩ selection), « complet » otherwise (ready PR, `ready_for_review`, weekly main, manual) and for a draft push touching
-  a `BROAD` path (build, synthetic fixture, sharding, requirements, the workflow, a warehouse); « nuit » = the nightly browser run.
-  Only « complet » writes the `test` check (a failed plan makes it red); « rapide » answers « tests rapides ». Fixing a red PR:
-  convert it to draft, push, mark it ready again (one full run on the final head). A new always-needed file goes in `BROAD` or
-  `ALWAYS`. Owner, 2026-12-19: a push to a READY PR first runs its rapide files (`tiers.first_plan`, output `first`; none for
-  ready_for_review / BROAD / ALWAYS alone / > `FIRST_MAX_SECONDS`); shard, timed and browser need `rapide-gate` (skipped = `test`
-  red); fail-fast matrices, no job write permission. Red team `redteam_paliers.py` (TI1-TI9).
-- **Audit 8 (owner, 2026-12-14; red team `redteam_audit8.py` AU1-AU10).** Plan B prints `tauxZone` (never a row's `taux_acces_ens`,
-  the older route estimate for bac techno / pro), `zoneBadgeOf` and Mes vœux's position; the search card names a formation's own
-  reading; ONE zone summary for the shared and one-page lists (`upZonesHtml`); « sécurité solide » in the kit, parents' page and next
-  steps; a profile figure's counts are « candidats … classés assez haut ». Owner's decisions: the « aucune sécurité » alert explains
-  why for a bac without a mention (`vxSansMentionNote`, threshold unchanged); outside terminale the apprentice pay summary quotes the
-  18-20 AND the oldest age columns (second pass, lot B); « Compléter ma liste » reads related filières (`voeux.FILIERE_ALIAS`: Economie = Economie et gestion; a double
-  licence « A, B » whose parts are filière labels under each part; each formation in its own type; a new alias only with the owner);
-  Mes vœux shows the profile's figure FIRST, named as on the search card. Money's door is a « Financer ses études » block first on the help page (an adult reads their own block first, AD7)
-  (`aide.FINANCER`: official pages of `aides.PAGES` by their own titles, AU11), never a menu entry.
-  Second pass (78.9, owner « lance les lots A et B »): lot A = the average placed among the admits of the student's OWN bac
-  (`lire` `position_serie`), « peu d'admis : chiffre fragile » under 30 (AU12-AU14). Lot B (`redteam_audit8b.py` AB1-AB9): a bac
-  techno / pro zone reads the student's OWN series / specialty row (`journey.voie_rates`: cross-checked report, >= 20 confirmed,
-  never « Autres »; else the route's published rate), every zone route takes `voie` (`VO.valid`), no measured stability; Compléter's
-  `LOIN_KM` 150 and far suggestions behind « Voir quand même »; adults: the IFSI page's resumption sentence, VAE / CPF card in the
-  help page's words, apprenticeship offers on « Je me réoriente ».
-  Third pass (78.2, owner « Lancer lots C et D », 2026-12-14; red team `redteam_audit8c.py`): D1 the profile figure on every page is
-  the rate the zone reads (`zoneRatePick` = journey.stage2's chain: own line >= 20 recoupée, fiche, report's route total >= 20, then
-  the official rate for bac général / the route's estimate for techno-pro; reverses 2026-12-11's « Autres » before the route);
-  D2 a bac général share under MIN_GENERAL_SHARE = « rare » (indéterminé) when bac général got proposals in the latest campaign
-  (`bg_prop_latest`) or the profile has a figure; else « non ouvert » (CPGE ECT; fifth pass, lot G decision 1, 2026-12-15); D3
-  « Prévision » hidden once its campaign is over (`prevision.passee`); D4 outside terminale the PUBLISHED share of proposals leads
-  (`reoShare`), the estimate second. D5 REFUSED (owner: « je souhaite maintenir la robustesse »): Robustesse 2035 stays in L'essentiel.
-  Fourth pass (81.1, owner « Oui lance e et f », 2026-12-15; red team `redteam_audit8d.py`): F1 Plan B reads related filières
-  (`voeux.related_filieres`, amends the « same `fil_lib_voe_acc` » rule); F2 an official 100 % = 100 for every bac
-  (`series_access_sql`); F3 outside terminale an estimate > `REO_FAR` (1.5) × the published share is folded; F4 « pas un risque de
-  perdre son emploi » under the Robustesse tiles. A stored profile must be one a student could enter (`profileOk`): never a default pair.
-  Follow-up (owner, 2026-12-15): « Je ne sais pas quoi faire » ranks families within a tier by the smoothed share of their jobs
-  (`interets.LISSAGE` 10); « Où je me situe » puts the student's académie first. Nothing added for a réorienté's grades or IFSI 3 years.
-  Fifth pass (80.2, owner « Lancer le lot G », 2026-12-15; red team `redteam_audit8e.py`): Mes vœux asks for a profile, never reads
-  a made-up one; Plan B is a private route (PRIVE_ROUTES); « Saint- » / « Nouvelle » searched as names when the place finds nothing
-  (`search.NAME_STARTS`); a typed town moves the circle (`kwTownMove`); the pooled admits share says « campagnes réunies »; a capped
-  estimate outside terminale is folded; the kit's vigilance points are ONE list (`KIT_VIGILANCE`). Nothing on IFSI 3 years (decision 2).
-  Sixth pass (83.7, owner « Ok », 2026-12-15; red team `redteam_audit8f.py`): reserved places of a bac pro in BTS / bac techno in BUT
-  QUOTED from the fiches' sentence with a fiche link (`PLACES_PRIO`, never typed percentages); a bac techno / pro sécurité is solid
-  only on TWO campaigns (`lec.une`: the previous campaign's route access >= 70, else « Sécurité incertaine »).
-  Seventh pass (83.2, owner « Lance le lot I », 2026-12-16; red team `redteam_audit8g.py`): a bac techno / pro sécurité is solid
-  only when read on the student's OWN series / specialty row (`lec.route`: not in `voie_rates`; no series given = none solid,
-  `vxVoieNote` asks for it); the job salary tile adds the published under-30 means (private) beside the all-ages range.
-  Rule 3 (owner « Oui, applique la règle 3 », 2026-12-18; red team `redteam_regle3.py` R31-R35): a BAC PRO zone read on the
-  student's own specialty row (`lec.spe`) is a sécurité on the access threshold alone, no mention share (`journey._zone`, `zoneOf`).
-  Rule 5 (owner « Oui », 2026-12-19; red team `redteam_regle5.py` R51-R56): the shared list's link (Mes vœux card, one-page QR and
-  copy) carries the average (`y`, `validMoyenne`) ONLY when « Joindre aussi ma moyenne » is ticked, which needs the profile box; read
-  in the browser (`voeuxLocal`), never sent to the server; never outside terminale, never the académie, the town or the lycée.
-  Rule 8 (owner « Ok », 2026-12-19; red team `redteam_regle8.py` R81-R85): no IFSI fiche writes the three years of contributions
-  (0/339 stored, 0/38 live): the IFSI card QUOTES Parcoursup's FAQ sentence (`aides.r_ifsi_3ans`, a waiting page: the owner's saved
-  copy in data/aides/depot/), verbatim, with its link, IFSI only; never the condition in our words, never widened.
-- **META stays light (RM5, 2026-12-06).** Every page loads `/api/meta` before its first screen (VT6's phone list was at 8,984 ms of
-  9,000 on main): a block only ONE page reads gets its own parameter-less, shared-cached route, never META. The source register is
-  `/api/sources` (glossary page only, race-checked; red team F10 + F13 mutants).
-- **Front-end.** Never send an empty query parameter (`session=` is a 422); errors go through `apiErrorText` (a 422's detail is a
-  list: never shown raw). Escape every stored string with `esc()`. Async renders must check that their
-  target element is still the one on the page (navigation races).
+## 5. Where the rest lives
+- **Domain rules** in `.claude/rules/` load when a file of that domain is read or edited (`paths` frontmatter): `site.md`
+  (pages, wording, design, speed, security), `donnees.md` (pipeline, sources, what each figure means), `robustesse.md`
+  (Robustesse 2035 and the frozen pre-registrations). Read the right one before working in a domain.
+- **Decisions journal** `.claude/decisions.md`: the former CLAUDE.md word for word, then every dated owner decision since
+  (who, when, why, what it reversed). Not loaded at launch; read it before changing a behaviour the owner chose. A new
+  dated decision goes at its end.
+- **Red teams read the whole memory** through `scripts/memoire.py` (`texte()`: this file, the rule files and the journal).
+- **Feature documentation**: one README section per feature.
 
-## Status (2026-12-07, rule 3.8 in shadow merged with PR #181; pre-registration v4 in shadow on PR #183; sprints A5 and A6 started)
-- **Live in `main`:** every feature of the Layout section above, through PR #173 (sprints A1, A2, A3, A4). Warehouse 75.0 MB
-  (campaigns 2022-2025), `rapport_textes.duckdb` 39.6 MB, repository 2.15 GB.
-- **Sprints A5 and A6 (owner, 2026-12-06: « lance a5 et a6 »):** A5 = three test tiers, warehouses out of git (owner's
-  choice: release assets + a Vercel deploy from a GitHub Action, history NOT rewritten), this file split; A6 = « ma liste en une
-  page pour mon professeur principal » and the jury read across a list, both before the 18 January freeze. A6's 2026 campaign waits
-  for SIES (not published on 2026-12-06: `fr-esr-parcoursup` holds 2025) (decision 7: switched as soon as it is published).
-- **Calendar:** the Parcoursup map opens 17 December 2026; FREEZE 18 January - 11 March 2027 (fixes only); `config.YEARS` ends in
-  2025 until SIES publishes 2026 (then switched, freeze or not: decision 7).
-- **Global audit of 2026-12-05, findings NOT yet fixed** (A1 fixed the journeys, A2 the zones route, DuckDB limits, the data
-  fingerprint, missed-run alarms, the bundle check and the contact cap):
-  - Figures: fixed by sprint A3 (rule above). The national pair ratio, which had no skill over the bac général access
-    alone, was removed on 2026-12-13 (rule « Doublettes »). A bac techno / pro zone reading the estimate where the report
-    publishes the route total: already fixed by PR 3 of the fiche profile (rule in donnees.md, `journey.profil_rates`); re-measured
-    2026-12-19: 0 formations left (bt and bp, latest campaign). The comparator shows no zone (`cmpNote` = the « ancien calcul » break, CJ6).
-  - Peak: GitHub cron delivered 34 % of the monitor's runs (the owner installs the external probe of docs/incident.md); the
-    suite costs ~970 runner-minutes per merged PR.
-- **Decided:** Robustesse 2035 keeps five levels; it LEFT the formation's L'essentiel (owner, 2026-12-18, reverses 2026-12-14), its card stays in « Emploi et métiers ». The three cards (owner,
-  2026-12-15, follows the recommendation): travel costs and immersion KEPT; the Céreq card (national, by highest diploma) is FOLDED
-  under its title when the formation publishes its own insertion figures (`ownInsertion`: an Inserjeunes rate, InserSup masters, a
-  BUT), open otherwise (red team Céreq C7). EVERY date useful to a student stays shown on the formation page (open days on site and
-  online, webinars, the concours's sessions, dates read on the establishment's site marked « à vérifier »): no « Onisep-confirmed
-  only » default; « Après le 1er juin » stays shown (not hidden until May).
-- **History:** sprint 9 removed (2026-11-02); C-AIOE not computed (needs a validated positive AIOE scale).
+## 6. Status
+- Live on main: every feature listed in the README. Campaigns 2022-2025; `config.YEARS` ends in 2025 until SIES publishes 2026
+  (then switch, freeze or not). The Parcoursup map opened on 17 December 2026 (campaign 2027).
+- Open: rule 6 (2026 fiche figures quoted with their year), the map layer from stored bodies, the external uptime probe,
+  the class test in January.

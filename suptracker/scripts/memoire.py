@@ -9,12 +9,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 RULES = REPO / ".claude" / "rules"
+JOURNAL = ".claude/decisions.md"   # the decisions journal (owner 2026-12-19): not loaded at launch, read by every red team
 
 
 def fichiers(repo: Path = REPO) -> list[Path]:
-    """CLAUDE.md first, then the rule files in name order (recursively, as Claude Code reads them)."""
+    """CLAUDE.md first, then the rule files in name order (recursively, as Claude Code reads them), then the decisions journal."""
     out = [repo / "CLAUDE.md"] if (repo / "CLAUDE.md").exists() else []
-    return out + sorted((repo / ".claude" / "rules").rglob("*.md"))
+    j = [repo / JOURNAL] if (repo / JOURNAL).exists() else []
+    return out + sorted((repo / ".claude" / "rules").rglob("*.md")) + j
 
 
 def texte(repo: Path = REPO) -> str:
