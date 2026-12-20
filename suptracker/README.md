@@ -8008,6 +8008,8 @@ combinations of specialties from the most to the least common; whether the offic
   again; measured on 120 live fiches: 73 read for 2026, 34 without any lycéen, 13 without a block, none refused. The 2026
   rows are stored beside the 2025 ones; every page and zone reads the campaign it serves (2025), so nothing a student reads
   changes until the owner validates how the 2026 figures are shown (rule 6).
+  The first branch harvest still saw the site « closed »: its ten probes were the head of the list, whose formations have
+  no block on the 2027 map. Up to 40 probes are now spread over the whole list (live: the 2nd probe answered).
 
 **Red team** `scripts/redteam_profil.py` (PR1-PR7; `tests/test_profil.py`):
 - PR1: the reader equals an independent reading (BeautifulSoup on the page's structure, years of the averages included) of
@@ -8017,7 +8019,7 @@ combinations of specialties from the most to the least common; whether the offic
 - PR4: every stored row re-checked; with `--real`, the share of rows whose candidates equal the ministry's published count
   for that bac and campaign is measured and printed (floor 70 %; 82-90 % on the first sample).
 - PR5: workflow mode and commit, bundle, fingerprint, source register, no e-mail address or phone number in the frozen pages.
-- PR6: 36 seeded bugs (23 in the reader, 13 in the harvester, built in memory), all caught by a finding, never by a crash.
+- PR6: 37 seeded bugs (23 in the reader, 14 in the harvester, built in memory), all caught by a finding, never by a crash.
 - PR7: this section, the CLAUDE.md rule, the test file and its CI duration.
 
 **Next step (needs the owner's go, it changes figures):** show the published rate of the student's bac in place of the

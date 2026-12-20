@@ -350,11 +350,18 @@ def harvester(F, pages: dict) -> list[str]:
         # the time budget stops the run after the probes; what was read is saved
         with tempfile.TemporaryDirectory() as tmp2:
             d2 = Path(tmp2) / "p"
-            big = {(str(i), b): pages[n] for i in range(1000, 1040) for b, n in ((1, "26985_1"), (2, "48363_2"), (3, "35926_3"))}
+            big = {(str(i), b): pages[n] for i in range(1000, 1120) for b, n in ((1, "26985_1"), (2, "48363_2"), (3, "35926_3"))}
             s = Site(big)
-            res = F.harvest(s, [str(i) for i in range(1000, 1040)], d2, 0, pause=0)
-            if not (3 <= res["lues"] <= F.PROBES) or len(etat_of(d2)) != 40 or sum(x["status"] == "ok" for x in etat_of(d2).values()) != res["lues"]:
+            res = F.harvest(s, [str(i) for i in range(1000, 1120)], d2, 0, pause=0)
+            if not (3 <= res["lues"] <= F.PROBES) or len(etat_of(d2)) != 120 or sum(x["status"] == "ok" for x in etat_of(d2).values()) != res["lues"]:
                 bad.append(f"budget: {res}")
+        # the head of the list without a block, the rest with one (the 2027 map, 20 December 2026): the site is open
+        with tempfile.TemporaryDirectory() as tmp4:
+            d4 = Path(tmp4) / "p"
+            tail = {(str(i), b): pages[n] for i in range(1060, 1120) for b, n in ((1, "26985_1"), (2, "48363_2"), (3, "35926_3"))}
+            res = F.harvest(Site(tail), [str(i) for i in range(1000, 1120)], d4, 0, pause=0)
+            if res.get("status") != "open":
+                bad.append(f"probes from the head of the list only: {res}")
     # one host closed between campaigns (404), the other serving: the harvest reads from the one that serves (Codex)
     for h in F.FICHE_HOSTS:
         with tempfile.TemporaryDirectory() as tmp3:
@@ -550,6 +557,7 @@ HARVEST_MUTANTS = [
     ("a refused block erases the rows", "if res[\"status\"] == \"rejetee\" and r[\"status\"] == \"ok\":", "if False:"),
     ("a new year replaces the older", "rows[(c, res[\"annee\"])] = res[\"rows\"]", "[rows.pop(k) for k in [k for k in rows if k[0] == c]]; rows[(c, res[\"annee\"])] = res[\"rows\"]"),
     ("older year never read again", "return older or r.get(\"version\") != str(VERSION)", "return r.get(\"version\") != str(VERSION)"),
+    ("probes from the head of the list", "    probe = pool[::step][:PROBES]", "    probe = pool[:PROBES]"),
     ("budget ignored", "        if time.time() - t0 > budget_s:\n            break\n", ""),
     ("failed asked at every run", "etat[c][\"status\"] == \"failed\" and etat[c][\"lu_le\"] < half", "etat[c][\"status\"] == \"failed\""),
     ("fresh readings asked again", "if r[\"status\"] not in done or r[\"lu_le\"] >= half:", "if r[\"status\"] not in done:"),
