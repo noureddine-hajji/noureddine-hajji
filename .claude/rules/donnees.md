@@ -377,6 +377,9 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     no zone, prévision, Plan B or Mes vœux check reads it until SIES publishes the campaign and `config.YEARS` takes it, which is
     done DURING the freeze too (decision 7 amended): when SIES publishes 2026 (`fraicheur.py` reads SIES's sessions daily and
     opens « Données pas à jour », check « nouvelle campagne SIES », red team DS2; the ingest's warning too), add 2026 to `config.YEARS` once every file the pages read for it is published, same methods, full suite, owner told.
+    On a phone (owner, 2026-12-20, mock-up seen; AL8 fiche <= 9 screens) the card keeps the rate, its counts, the student's own
+    bac and « pas des chances » in sight; the method, the previous year, the other bacs and the source fold under one summary
+    (`narrow()`; wide screens unchanged; CS4 + three mutants).
     Red team `redteam_campagne.py` (CS1-CS6).
 - **Carte (map of formations).**
   - The zones are the `journey.stage2` rows (`/api/journey/stage2`), never recomputed. With no profile, there are no zones.
@@ -578,7 +581,10 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   - The six raw staging tables (MonMaster, InserSup, Inserjeunes x2, IPS, IVAL raw) live in `data/sources_brutes.duckdb` beside the
     warehouse (`staging.move` at the end of the build), committed by the data workflow, out of the Vercel bundle; a red team reads them
     through `staging.relation()`, never `ref.<raw>` directly. The site never reads them.
-  - The build ends with `staging.compact` (COPY FROM DATABASE into a fresh file: DuckDB never shrinks a file). `mart.peer_rank` keeps
+  - The build ends with `staging.compact` (COPY FROM DATABASE into a fresh file: DuckDB never shrinks a file), then
+    `staging.compact_textes` on the texts file (audit fix P0, 2026-12-20: the Vercel function at 234.1 MB of 250): the long-text
+    tables of `TEXTES_ZSTD` copied with ZSTD forced (58.2 -> 46.1 MB, lookups 1-3 ms slower), every other table with DuckDB's own
+    choice; a view, index or macro in the texts file stops the copy. A new long-text table there goes in `TEXTES_ZSTD`. Red team SO10. `mart.peer_rank` keeps
     value + percentile only; the route joins `mart.peer_distribution` (never repeat a group's figures on every row again).
   - Budget: warehouse < 85 MB (the workflow warns above, fails at 95 MB; ~8 MB per SIES campaign), measured 71 MB, 72.6 MB once the « Contacter » tab was read (2026-11-21).
   - Campaign switch: the harvest's probe reads the fiches' campaign; a newer one sends every fiche read for an older one to the

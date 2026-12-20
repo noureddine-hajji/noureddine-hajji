@@ -8948,6 +8948,29 @@ fiches and 0 of 38 live 2027 fiches read on 19 December (« 3 ans » is the leng
   condition in its own words, and never widens the FAQ's wording (it names the aides-soignants).
 - Red team `scripts/redteam_regle8.py` (R81-R85, 13/13 mutants caught); `redteam_aides.py` AI1 accepts the two waiting pages.
 
+## Global audit of 20 December 2026: the first fixes (owner, 20 December 2026)
+
+The global audit (six areas, 75.8/100) found three things to fix before 2 January. The owner chose the scope: « Lance 1 »;
+no « Demander le retrait » link beside each contact; no « Ne pas compter mes visites » button.
+
+- **A lighter Vercel function.** On 20 December the function weighed 234.1 MB once unpacked, for Vercel's 250, and the texts
+  file beside the warehouse grows with every 2026 jury report and ranking criteria read. DuckDB keeps most long French texts
+  uncompressed; ZSTD stores them in less than half. The build now ends with `staging.compact_textes`: the long-text tables
+  (`TEXTES_ZSTD`: report texts, fiche grids, robustesse per formation and per job) are copied with ZSTD forced, every other table
+  with DuckDB's own choice. Measured on the 20 December file: 58.2 -> 46.1 MB, every row the same, a lookup 1-3 ms slower.
+  `scripts/bundle.py` now says that its estimate can run about 2 MB below the real size printed by the deploy workflow.
+  Red team `redteam_solidite.py` SO10.
+- **What the audience measurement reads, said exactly.** The privacy page said « sans rien lire sur votre appareil ». It now
+  names each read: the screen width (phone, tablet or computer), the site you come from, the browser's own load timings, the
+  Do Not Track / Global Privacy Control signal, and the « Cette page vous a aidé ? » mark kept in the open tab only.
+- **The contacts the formations publish.** A new section 5 of the privacy page: where the e-mail addresses and phone numbers
+  come from (fiches, jury reports, ranking criteria, open days), that they are kept as printed (a person's included), why
+  (helping students reach the formation), that they are also in the public data files, and how to have one removed (the contact
+  form, then `coordonnees.RETIRES` masks it everywhere).
+
+Red team `redteam_prive.py` PV8 holds both texts to the code: every browser read of the beacon has its sentence, an unnamed read
+fails, the contacts section and its removal path are there, and the owner's two refusals stay refused.
+
 ## Lot N part 2: reserved places and the search list's sort (owner, 18 December 2026)
 
 - **Reserved places on every fiche** (`suptracker/quotas.py`, table `core.fiche_quota`): the rates of the fiche's « égalité

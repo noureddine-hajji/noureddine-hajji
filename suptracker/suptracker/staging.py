@@ -81,3 +81,48 @@ def compact(db_file: Path) -> None:
     finally:
         con.close()
     fresh.replace(db_file)
+
+
+# Audit fix P0 (owner, 2026-12-20: « Lance 1 »): the Vercel function was at 234.1 MB of 250 on 2026-12-20, and the texts file
+# grows with every 2026 report and criteria read. DuckDB picks its own compression per column; for these long French texts it
+# keeps most row groups uncompressed or FSST, while ZSTD stores them in less than half (measured on the 2026-12-20 file:
+# 58.2 -> 46.1 MB, every row the same; a lookup by key takes 1-3 ms more). Only the tables listed here are forced to ZSTD;
+# the others (brotli bodies, numbers, dates) keep DuckDB's own choice, which ZSTD does not beat.
+TEXTES_ZSTD = ("rapport_texte", "grille_texte", "grille_data", "r35_formation", "r35_metier")
+
+
+def compact_textes(db_file: Path, zstd: tuple = TEXTES_ZSTD) -> dict:
+    """Copy the texts file beside the warehouse into a fresh one: the `zstd` tables first with ZSTD forced, then every other
+    table with DuckDB's own choice, then put it in its place. The file holds tables only; a view, an index or a macro would
+    not be copied, so any of them stops the copy (never a silent loss). Returns {table: rows} of the copy."""
+    import duckdb
+    db_file = Path(db_file)
+    fresh = db_file.with_name(db_file.name + ".compact")
+    fresh.unlink(missing_ok=True)
+    con = duckdb.connect()
+    try:
+        con.execute(f"ATTACH '{db_file}' AS src (READ_ONLY)")
+        extra = con.execute("""SELECT (SELECT count(*) FROM duckdb_views() WHERE database_name = 'src' AND NOT internal)
+                                    + (SELECT count(*) FROM duckdb_indexes() WHERE database_name = 'src')
+                                    + (SELECT count(*) FROM duckdb_functions() WHERE database_name = 'src' AND NOT internal)
+                                    + (SELECT count(*) FROM duckdb_sequences() WHERE database_name = 'src')""").fetchone()[0]
+        if extra:
+            raise RuntimeError(f"{db_file.name}: {extra} vue(s), index ou macro(s) que la copie ne garderait pas")
+        tables = con.execute("SELECT schema_name, table_name FROM duckdb_tables() WHERE database_name = 'src' "
+                             "ORDER BY schema_name, table_name").fetchall()
+        con.execute(f"ATTACH '{fresh}' AS dst")
+        for s in sorted({s for s, _ in tables} - {"main"}):
+            con.execute(f'CREATE SCHEMA dst."{s}"')
+        rows = {}
+        for forced in (True, False):
+            con.execute(f"PRAGMA force_compression='{'zstd' if forced else 'auto'}'")
+            for s, t in tables:
+                if (t in zstd) == forced:
+                    con.execute(f'CREATE TABLE dst."{s}"."{t}" AS SELECT * FROM src."{s}"."{t}"')
+                    rows[f"{s}.{t}"] = con.execute(f'SELECT count(*) FROM dst."{s}"."{t}"').fetchone()[0]
+            con.execute("CHECKPOINT dst")   # each group compressed with its own setting
+        con.execute("PRAGMA force_compression='auto'")
+    finally:
+        con.close()
+    fresh.replace(db_file)
+    return rows
