@@ -9,9 +9,11 @@ carries: every committed file `.vercelignore` keeps, plus the serving libraries 
   python scripts/bundle.py --elaguer  deletes, in a throwaway checkout, every file .vercelignore drops (deploy workflow)
 
 LIMIT (240 MB) leaves 10 MB under Vercel's own limit (owner, 2026-12-17: it was 225 MB with a 25 MB reserve for what this
-script cannot see; the deploy workflow now prints the TRUE unpacked size after `vercel build`, 218.9 MB on 2026-12-17 when
-this estimate read about 224 MB, so the estimate runs ABOVE the real size); ALERT (230 MB) is said as a warning, in time to
-make room before a campaign adds its 8 MB.
+script cannot see); ALERT (230 MB) is said as a warning, in time to make room before a campaign adds its 8 MB. The deploy
+workflow prints the TRUE unpacked size after `vercel build`: 218.9 MB on 2026-12-17 (this estimate read about 224 MB), but
+234.1 MB on 2026-12-20 when this estimate, on the same databases, read 231.9 MB: the estimate can run about 2 MB BELOW the
+real size, so read that printed line, not only this total. Audit fix P0 (2026-12-20): the texts file is copied with ZSTD on
+its long-text tables at the end of the build (staging.compact_textes, 58.2 -> 46.1 MB).
 """
 from __future__ import annotations
 

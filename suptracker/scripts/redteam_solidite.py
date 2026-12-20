@@ -19,6 +19,10 @@
       (no Redis variables passed), fails on any error.
   SO7 docs and wiring: README, CLAUDE.md, durations.json, the release table.
   SO8 mutation test of SO1-SO6 and SO9 (mutants built in memory).
+  SO10 texts file in ZSTD (audit P0, owner 2026-12-20: the Vercel function at 234.1 MB of 250): compact_textes copies the
+      texts file with ZSTD forced on the long-text tables only, every table and row kept, smaller than DuckDB's own choice,
+      stops on a view, an index or a macro (never a silent loss), leaves no copy behind; the build calls it after the
+      warehouse's compaction. --real: the texts file's listed tables are stored in ZSTD.
   SO9 one build per warehouse (the load test's finding): concurrent first requests build each shared answer once (carte.once,
       a re-entrant lock); the map layer, the layer answer, the bac lines, the apprenticeship offers and the badges go through it.
 """
@@ -471,6 +475,11 @@ MUTANTS = [
     ("build", "no compaction", "    staging.compact(tmp)", "    pass", "SO1"),
     ("staging", "compaction copies nothing", '        con.execute("COPY FROM DATABASE src TO dst")', '        con.execute("SELECT 1")', "SO2"),
     ("staging", "temporary copy left", "    fresh.replace(db_file)", "    shutil.copy(fresh, db_file)\nimport shutil", "SO2"),
+    ("staging", "texts not forced to ZSTD", "PRAGMA force_compression='{'zstd' if forced else 'auto'}'",
+     "PRAGMA force_compression='auto'", "SO10"),
+    ("staging", "a texts table skipped", "                if (t in zstd) == forced:", "                if (t in zstd) == forced and t != 'grille_texte':", "SO10"),
+    ("staging", "a view dropped silently", '            raise RuntimeError(f"{db_file.name}: {extra}', '            print(f"{db_file.name}: {extra}', "SO10"),
+    ("build", "texts file not compacted", "    staging.compact_textes(rapports.textes_path(db_path))", "    pass", "SO10"),
     ("indicators", "distribution repeated again", "    SELECT l.*,\n      CASE", "    SELECT l.*, d.n_peers, d.p10, d.p25, d.p50, d.p75, d.p90, d.unstable,\n      CASE", "SO4"),
     ("indicators", "percentile over every formation", "      FROM mart._peer_long WHERE in_reference\n", "      FROM mart._peer_long\n", "SO4"),
     ("indicators", "ties not shared", "0.5 * (r.n_tied - 1)", "0 * (r.n_tied - 1)", "SO4"),
@@ -489,6 +498,98 @@ MUTANTS = [
     ("charge", "server keeps the analytics store", 'not k.startswith(("KV_", "UPSTASH", "SUPTRACKER_STATS"))', "True", "SO6"),
     ("charge", "a route that does not exist", '("/api/projet/{cod}", f"/api/projet/{cod}")', '("/api/projets/{cod}", f"/api/projets/{cod}")', "SO6"),
 ]
+
+
+def _toy_textes(path: Path) -> None:
+    """A small texts file: long repeated French texts (the shape of the jury reports), short labels, brotli-like blobs, a
+    second schema."""
+    con = duckdb.connect(str(path))
+    phrase = ("Le jury examine la motivation, la cohérence du projet et les résultats en mathématiques et en français ; "
+              "les appréciations des professeurs comptent autant que les notes. ")
+    con.execute(f"""CREATE TABLE rapport_texte AS SELECT md5(range::VARCHAR) AS digest,
+                    repeat('{phrase}', 3 + range % 9) || range::VARCHAR AS data FROM range(6000)""")
+    con.execute(f"CREATE TABLE grille_texte AS SELECT md5('g' || range) AS id, left('{phrase}', 40 + range % 60) AS texte FROM range(8000)")
+    con.execute("CREATE TABLE precomp_br AS SELECT range AS k, md5(range::VARCHAR)::BLOB AS body FROM range(300)")
+    con.execute("CREATE SCHEMA autre")
+    con.execute("CREATE TABLE autre.t AS SELECT range AS k FROM range(100)")
+    con.execute("CHECKPOINT")
+    con.close()
+
+
+def _sums(p: Path) -> dict:
+    con = duckdb.connect(str(p), read_only=True)
+    try:
+        return {f"{s}.{t}": con.execute(f'SELECT count(*), sum(hash(columns(*))) FROM "{s}"."{t}"').fetchone()
+                for s, t in con.execute("SELECT schema_name, table_name FROM duckdb_tables()").fetchall()}
+    finally:
+        con.close()
+
+
+def _codecs(p: Path, table: str) -> set:
+    con = duckdb.connect(str(p), read_only=True)
+    try:
+        return {r[0] for r in con.execute(f"SELECT DISTINCT compression FROM pragma_storage_info('{table}') "
+                                          "WHERE segment_type = 'VARCHAR'").fetchall()}
+    finally:
+        con.close()
+
+
+@check("SO10 texts file in ZSTD: long-text tables forced to ZSTD, every row kept, smaller, stops on a view; the build calls it")
+def so10(c: Ctx):
+    ST = c.mod("staging")
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
+        w = Path(d) / "rapport_textes.duckdb"
+        _toy_textes(w)
+        auto = Path(d) / "auto.duckdb"
+        con = duckdb.connect()
+        con.execute(f"ATTACH '{w}' AS src (READ_ONLY)")
+        con.execute(f"ATTACH '{auto}' AS dst")
+        con.execute("COPY FROM DATABASE src TO dst")
+        con.close()
+        before = _sums(w)
+        ST.compact_textes(w, ("rapport_texte", "grille_texte"))
+        if _sums(w) != before:
+            bad.append("tables or rows changed")
+        for t in ("rapport_texte", "grille_texte"):
+            if _codecs(w, t) - {"Constant"} != {"ZSTD"}:
+                bad.append(f"{t} not in ZSTD: {_codecs(w, t)}")
+        if not w.stat().st_size < auto.stat().st_size:
+            bad.append(f"not smaller than DuckDB's own choice: {w.stat().st_size} vs {auto.stat().st_size}")
+        if Path(str(w) + ".compact").exists():
+            bad.append("the temporary copy is left behind")
+        con = duckdb.connect(str(w))
+        con.execute("CREATE VIEW v AS SELECT digest FROM rapport_texte")
+        con.close()
+        kept = _sums(w)
+        try:
+            ST.compact_textes(w)
+            bad.append("a view would be lost silently")
+        except RuntimeError:
+            pass
+        con = duckdb.connect(str(w), read_only=True)
+        views = con.execute("SELECT count(*) FROM duckdb_views() WHERE NOT internal").fetchone()[0]
+        con.close()
+        if views != 1 or _sums(w) != kept:
+            bad.append("the refused copy touched the file")
+    b = c.src["build"]
+    i, j = b.find("    staging.compact(tmp)"), b.find("    staging.compact_textes(rapports.textes_path(db_path))")
+    if j < 0 or j < i:
+        bad.append("the build does not compact the texts file after the warehouse")
+    if not set(ST.TEXTES_ZSTD) >= {"rapport_texte", "grille_texte", "grille_data"}:
+        bad.append(f"the long-text tables are not all listed: {ST.TEXTES_ZSTD}")
+    real = ""
+    if c.real:
+        f = c.db.with_name("rapport_textes.duckdb")
+        if f.exists():
+            con = duckdb.connect(str(f), read_only=True)
+            present = {t for (t,) in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
+            con.close()
+            loose = [t for t in ST.TEXTES_ZSTD if t in present and _codecs(f, t) - {"Constant"} != {"ZSTD"}]
+            if loose:
+                bad.append(f"real texts file: not in ZSTD yet (run the data workflow): {loose}")
+            real = f"; real file {f.stat().st_size / 1e6:.1f} MB"
+    return not bad, f"ZSTD copy checked{real}; {bad[:4]}"
 
 
 @check("SO8 mutation test: every seeded staging, compaction, benchmark, bundle, workflow, load-test and lock bug is caught")

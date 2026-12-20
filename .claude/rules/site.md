@@ -395,7 +395,13 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   read from the code's constants. Accessibility: "non conforme" until an RGAA audit exists, never "partiellement/totalement
   conforme". The privacy page says every PERSONAL parameter a page sends (série, spécialités, mention band, voie, the
   académie with Plan B/stage 2/Mes vœux and the search's equal-relevance ties, the list's codes; the search sends its typed words and that académie only; never the lycée):
-  red team QC2's PERSONAL table fails on a parameter sent and not said (Codex). Contact form (`contact.py`): closed subjects,
+  red team QC2's PERSONAL table fails on a parameter sent and not said (Codex). Audit fix P0 (owner, 2026-12-20): the audience
+  paragraph names each browser read of the beacon (screen width for the device, the referring site, the load timings, Do Not
+  Track / GPC, the « Cette page vous a aidé ? » mark in sessionStorage), never « sans rien lire sur votre appareil »; a new read
+  in the beacon needs its words in the page (red team PV8 BEACON_READS / UNSAID_READS). Section 5 « Coordonnées publiées par les
+  formations »: sources, kept as printed, a person's included, legal basis, also in the public data files, removal through the
+  contact form then `coordonnees.RETIRES`. Owner's choices: NO per-contact « Demander le retrait » link, NO « Ne pas compter mes
+  visites » button (DNT / GPC stay the way out). Contact form (`contact.py`): closed subjects,
   10-1,000 characters, optional reply address, hidden field, 5 per visitor-day then 300 a day (the visitor's cap checked FIRST:
   a blocked visitor never consumes the global quota; one atomic Lua script in Redis), ONLY the form's fields + day stored (no IP,
   user agent or pseudonym), 12-month TTL per message, fails CLOSED (503 "non envoyé"; on Vercel without Redis the store is

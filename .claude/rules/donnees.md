@@ -573,7 +573,10 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   - The six raw staging tables (MonMaster, InserSup, Inserjeunes x2, IPS, IVAL raw) live in `data/sources_brutes.duckdb` beside the
     warehouse (`staging.move` at the end of the build), committed by the data workflow, out of the Vercel bundle; a red team reads them
     through `staging.relation()`, never `ref.<raw>` directly. The site never reads them.
-  - The build ends with `staging.compact` (COPY FROM DATABASE into a fresh file: DuckDB never shrinks a file). `mart.peer_rank` keeps
+  - The build ends with `staging.compact` (COPY FROM DATABASE into a fresh file: DuckDB never shrinks a file), then
+    `staging.compact_textes` on the texts file (audit fix P0, 2026-12-20: the Vercel function at 234.1 MB of 250): the long-text
+    tables of `TEXTES_ZSTD` copied with ZSTD forced (58.2 -> 46.1 MB, lookups 1-3 ms slower), every other table with DuckDB's own
+    choice; a view, index or macro in the texts file stops the copy. A new long-text table there goes in `TEXTES_ZSTD`. Red team SO10. `mart.peer_rank` keeps
     value + percentile only; the route joins `mart.peer_distribution` (never repeat a group's figures on every row again).
   - Budget: warehouse < 85 MB (the workflow warns above, fails at 95 MB; ~8 MB per SIES campaign), measured 71 MB, 72.6 MB once the « Contacter » tab was read (2026-11-21).
   - Campaign switch: the harvest's probe reads the fiches' campaign; a newer one sends every fiche read for an older one to the

@@ -133,6 +133,7 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
     finally:
         con.close()
     staging.compact(tmp)   # a dropped table leaves its blocks in the file: copied into a fresh one (3 s, 16+ MB less)
+    staging.compact_textes(rapports.textes_path(db_path))   # audit P0 (2026-12-20): long texts in ZSTD, 58 -> 46 MB of the Vercel function
     tmp.replace(db_path)  # atomic swap: the API never sees a half-built warehouse
     return db_path
 

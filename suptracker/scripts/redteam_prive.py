@@ -21,7 +21,12 @@ zones, Plan B) keep their GET and the privacy page says so.
       own inputs), with a secret key, not stored; the legal basis (intérêt légitime)
   PV6 browser (--browser): Mes vœux with a list and a profile on a phone: no request address carries `ids=`, the list routes go
       out as POST, the .ics button gives a file, 0 JS errors
-  PV7 mutation test of PV1-PV5 (mutants built in memory)
+  PV7 mutation test of PV1-PV5 and PV8 (mutants built in memory)
+  PV8 audit fix P0 (owner, 2026-12-20): the privacy page says exactly what the audience measurement reads in the browser
+      (each browser read of the beacon's code has its sentence; « sans rien lire sur votre appareil » is gone; a read the page
+      does not name fails) and has its section on the contacts the formations publish (sources, as printed, the legal basis,
+      removal through the contact form, coordonnees.RETIRES behind it); owner's choices: no per-contact removal link in the
+      page, no opt-out button (Do Not Track and Global Privacy Control stay the way out)
 """
 from __future__ import annotations
 
@@ -285,6 +290,70 @@ def pv5(c: Ctx):
     return not bad, f"missing {bad}"
 
 
+# ------------------------------------------------------------------ PV8
+# each browser read of the audience code -> the words the privacy page uses for it (audit fix P0, 2026-12-20)
+BEACON_READS = {
+    "window.innerWidth": "la largeur de l'écran",
+    "document.referrer": "le site d'où vous arrivez",
+    "PerformanceObserver": "les mesures de vitesse du chargement",
+    "navigator.doNotTrack": "le signal « Ne pas me pister »",
+    "sessionStorage.setItem(`fb:": "« Cette page vous a aidé ? » est notée dans l'onglet ouvert",
+}
+# browser reads the page does NOT name: one of them in the audience code fails
+UNSAID_READS = ("navigator.userAgent", "navigator.language", "navigator.languages", "screen.width", "screen.height",
+                "document.cookie", "localStorage", "navigator.connection", "devicePixelRatio", "Intl.DateTimeFormat",
+                "navigator.hardwareConcurrency", "navigator.deviceMemory", "getTimezoneOffset")
+
+
+def beacon_block(js: str) -> str:
+    i, j = js.find("// ---- audience measurement"), js.find("const FB_REASONS")
+    k = js.find("function feedbackBox")
+    m = js.find("\n}", js.find("document.addEventListener(\"click\", (e) => {\n  const b = e.target.closest?.(\"[data-fb], [data-fbr]\")"))
+    return (js[i:j] if 0 <= i < j else "") + (js[k:m] if 0 <= k < m else "")
+
+
+@check("PV8 privacy page: what the audience code reads, said exactly; the published contacts' section; no removal link, no opt-out")
+def pv8(c: Ctx):
+    from suptracker import legal as LG
+    import importlib
+    t = text_of(LG.confidentialite())
+    bad = []
+    if "sans rien lire sur votre appareil" in t:
+        bad.append("the page still says it reads nothing on the device")
+    block = beacon_block(c.js)
+    if not block:
+        bad.append("audience code not found")
+    for read, words in BEACON_READS.items():
+        if read in block and words not in t:
+            bad.append(f"read not said: {read}")
+    for read in UNSAID_READS:
+        if read in block:
+            bad.append(f"the audience code reads {read}, the page does not say it")
+    if "Rien n'est gardé sur votre appareil pour cette mesure" not in t or "elle s'efface quand vous le fermez" not in t:
+        bad.append("what stays on the device not said")
+    # the published contacts
+    need = {
+        "section": "5. Coordonnées publiées par les formations" in t,
+        "sources": "les rapports des jurys, les critères de classement et les pages des journées portes ouvertes publient" in t,
+        "as printed": "les reprend tels qu'ils sont publiés" in t,
+        "a person's": "parfois ceux d'une personne" in t,
+        "basis": "intérêt légitime de l'éditeur : aider les élèves à joindre les formations" in t,
+        "public data files": "fichiers de données du site, publiés en accès libre" in t,
+        "removal by the form": "vous souhaitez le voir retiré ? Écrivez avec le formulaire de contact" in t,
+        "masked everywhere": "Elle est alors masquée sur tout le site" in t,
+    }
+    bad += [f"contacts: {k}" for k, v in need.items() if not v]
+    CO = importlib.import_module("suptracker.coordonnees")
+    if not isinstance(getattr(CO, "RETIRES", None), frozenset):
+        bad.append("coordonnees.RETIRES missing: the removal the page promises has nothing behind it")
+    # the owner's choices (2026-12-20): no per-contact removal link, no opt-out button
+    if re.search(r"(?i)demander le retrait|retirer cette coordonn", c.js):
+        bad.append("a per-contact removal link in the page (owner: none)")
+    if re.search(r"(?i)ne pas compter mes visites|ne plus compter mes visites", c.js + t):
+        bad.append("an opt-out button (owner: none)")
+    return not bad, f"{len(BEACON_READS)} reads said, contacts section; {bad[:5]}"
+
+
 def fn_src_py(src: str, name: str) -> str:
     m = re.search(rf"^def {re.escape(name)}\(.*?(?=\n\S)", src, re.S | re.M)
     return m.group(0) if m else ""
@@ -377,6 +446,16 @@ def mutants():
         ("the pseudonym's inputs not said", "legal", "à partir de\nvotre adresse IP, du nom de votre navigateur et de la date du jour",
          "à partir de\nla date du jour", {"PV5"}),
         ("the server's list loses a route", "prive", None, OWN_ROUTES - {"/api/voeux"}, {"PV2"}),
+        ("the old « reads nothing » sentence back", "legal", "sans cookie. Pour cela, la page lit",
+         "sans cookie et sans rien lire sur votre appareil. Pour cela, la page lit", {"PV8"}),
+        ("the screen width not said", "legal", "la largeur de l'écran, le site", "le site", {"PV8"}),
+        ("the beacon reads the language", "js", "  const p = { route: routeName, device:",
+         "  const lang = navigator.language;\n  const p = { route: routeName, device:", {"PV8"}),
+        ("the feedback mark not said", "legal", "Rien n'est gardé sur votre appareil pour cette mesure.", "", {"PV8"}),
+        ("the contacts section gone", "legal", "5. Coordonnées publiées par les formations", "5. Autres informations", {"PV8"}),
+        ("no removal path", "legal", "vous souhaitez le voir retiré ? Écrivez avec le", "vous souhaitez le voir retiré ? Tant pis, voir le", {"PV8"}),
+        ("a per-contact removal link", "js", '    a.className = "ct-link";',
+         '    a.className = "ct-link"; a.title = "Demander le retrait";', {"PV8"}),
     ]
 
 

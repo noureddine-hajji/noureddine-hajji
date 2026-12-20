@@ -29,7 +29,7 @@ from . import sources as S
 SITE = "SupCompass"
 TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"
 PUBLISHER = "M. N. HAJJI"
-UPDATED = "2 décembre 2026"
+UPDATED = "20 décembre 2026"
 HOST = {"name": "Vercel Inc.", "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", "url": "https://vercel.com"}
 STORE = {"name": "Upstash, Inc.", "country": "États-Unis", "url": "https://upstash.com"}
 TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "tile.openstreetmap.org",
@@ -179,7 +179,13 @@ envoyé au site, mais la personne à qui vous le donnez la lit ; la page qui l'o
 « Ordinateur partagé » : votre profil et votre liste ne sont alors gardés que dans l'onglet ouvert et s'effacent quand vous
 le fermez. Rien ne reste pour la personne suivante.</p>
 <h2>2. Mesure d'audience, sans cookie</h2>
-<p>{SITE} compte ses visites pour s'améliorer, sans cookie et sans rien lire sur votre appareil. Aucune adresse IP et aucun
+<p>{SITE} compte ses visites pour s'améliorer, sans cookie. Pour cela, la page lit dans votre navigateur quelques informations
+techniques, et rien d'autre : la largeur de l'écran, le site d'où vous arrivez et les mesures de vitesse du chargement. Elle
+lit aussi le signal « Ne pas me pister », pour le respecter. La largeur de l'écran sert seulement à savoir si vous êtes sur un
+téléphone, une tablette ou un ordinateur. Rien n'est gardé sur votre appareil pour cette mesure. Seule votre réponse à
+« Cette page vous a aidé ? » est notée dans l'onglet ouvert, pour ne pas vous reposer la question ; elle s'efface quand vous
+le fermez.</p>
+<p>Aucune adresse IP et aucun
 identifiant de navigateur n'est enregistré : un visiteur est un pseudonyme. Il est calculé à chaque demande à partir de
 votre adresse IP, du nom de votre navigateur et de la date du jour, avec une clé secrète du site. L'adresse IP et le navigateur servent à ce
 calcul puis sont oubliés. Le pseudonyme change chaque jour : il ne permet pas de relier deux jours de visite. Pendant
@@ -216,7 +222,16 @@ abus, un compteur anonyme du nombre de messages envoyés dans la journée est ga
 {esc(TILES['name'])} ({esc(TILES['country'])}), qui voient alors votre adresse IP, selon
 {_link(TILES['policy'], 'leur politique de confidentialité')}. La liste des formations fonctionne sans la carte. La
 recherche par lieu (ville, département, région) se fait dans votre navigateur : ce lieu n'est jamais envoyé.</p>
-<h2>5. Hébergement et prestataires</h2>
+<h2>5. Coordonnées publiées par les formations</h2>
+<p>Les fiches des formations sur Parcoursup, les rapports des jurys, les critères de classement et les pages des journées
+portes ouvertes publient des adresses e-mail et des numéros de téléphone. Ce sont ceux d'un service, et parfois ceux d'une personne, par exemple un
+référent handicap. {SITE} les reprend tels qu'ils sont publiés, pour que vous puissiez écrire ou appeler en un clic. Il n'en
+ajoute aucun et ne s'en sert pour rien d'autre (intérêt légitime de l'éditeur : aider les élèves à joindre les formations).
+Ces coordonnées figurent aussi dans les fichiers de données du site, publiés en accès libre.</p>
+<p>Une adresse ou un numéro vous concerne et vous souhaitez le voir retiré ? Écrivez avec le {_contact_link()}, en indiquant
+la formation et la coordonnée. Elle est alors masquée sur tout le site et dans les fichiers de données suivants. Elle reste
+sur Parcoursup tant que la formation la publie.</p>
+<h2>6. Hébergement et prestataires</h2>
 <ul class="legal-list">
 <li><strong>{esc(HOST['name'])}</strong> ({_link(HOST['url'], 'vercel.com')}), hébergeur : comme tout hébergeur, il
 reçoit l'adresse IP et la page demandée à chaque visite et peut les garder brièvement dans ses journaux techniques.</li>
@@ -227,7 +242,7 @@ les messages du formulaire.</li>
 prévues dans leurs conditions (clauses contractuelles types de la Commission européenne ou cadre de protection des données
 UE–États-Unis). {SITE} n'utilise aucun autre service tiers : pas de réseau social, pas de régie publicitaire, pas d'outil de
 mesure externe, polices de caractères hébergées par le site, aucune page qui charge un script ou une police d'un autre site.</p>
-<h2>6. Vos droits</h2>
+<h2>7. Vos droits</h2>
 <p>Vous pouvez demander l'accès à vos données, leur rectification ou leur effacement, et vous opposer à leur traitement, avec
 le {_contact_link()}. Comme aucun message n'est relié à une identité, indiquez le jour d'envoi et quelques mots de votre
 message pour qu'il soit retrouvé. Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL :
