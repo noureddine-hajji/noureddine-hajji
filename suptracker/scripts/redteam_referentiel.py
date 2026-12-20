@@ -208,7 +208,13 @@ def f4(c: Ctx):
         if not any(t & tokens(n) for n in by_old.get(old, ())):
             # the old id may only be known from the 2025 fill: use those formations too
             fill = {r[0] for r in c.q("SELECT g_ea_lib_vx FROM ref.formation_etablissement WHERE etablissement_id_paysage = ?", old)}
-            if not any(t & tokens(n) for n in fill):
+            # a merger the red team knows (F14's table: « Université de Franche-Comté » -> « Marie et Louis Pasteur »)
+            # is plausible even when the new name shares no word: since the ministry's 2026-12-19 republication,
+            # the 2025 formations carry the new id and no longer name the old one
+            olds = by_old.get(old, set()) | fill
+            known = any(re.search(rx, fold(n)) and want in fold(names.get(new) or "")
+                        for rx, want in (MERGERS_REAL if c.real else MERGERS_SYN).items() for n in olds)
+            if not any(t & tokens(n) for n in fill) and not known:
                 bad.append((old, new, names.get(new)))
     return not bad, f"implausible {bad[:3]}"
 
@@ -423,7 +429,7 @@ def f13(c: Ctx):
     data_mutants = [
         ("weak succession evidence accepted", lambda: setattr(R, "SUCCESSION_SHARE", 0.0), [f3]),
         ("single-formation succession accepted", lambda: setattr(R, "SUCCESSION_MIN", 1), [f3]),
-        ("former UAIs ignored", lambda: setattr(c, "reg", [tuple(None if i == 2 else v for i, v in enumerate(r)) for r in saved["reg"]]), [f14]),
+        ("former UAIs ignored", lambda: setattr(c, "reg", [tuple(None if i == 2 else v for i, v in enumerate(r)) for r in saved["reg"]]), [f12, f14]),
         ("reliability ignores the link method", lambda: setattr(E, "grade", lambda v, n, co, lien: orig_grade(v, n, co, "identifiant")), [f8]),
         ("reliability threshold lowered", lambda: setattr(E, "SOLID_N", 10), [f8]),
         ("a dataset left out of the source register", lambda: setattr(SRC, "SOURCES", saved["SOURCES"][1:]), [f9]),
