@@ -340,7 +340,7 @@ def p5(c: Ctx):
         else:
             hits = [u for rx, u in (c.rules or P.BUT_NAME_RULES).items() if re.search(rx, fold(f[2]))]
             want = hits[0] if len(hits) == 1 else None
-        want = want if want in known else None
+        want = want if want in known and not any(re.search(rx, fold(f[2])) for rx in P.BUT_SITE_UNLINKED) else None
         if l["etab"] != want or (want and l["lien"] != ("identifiant" if pid and not forced else "nom")):
             bad.append((l["cod_aff_form"], f[2], l["etab"], want))
     truth = []
@@ -358,11 +358,12 @@ def p5(c: Ctx):
         public = [l for l in links if names[l["cod_aff_form"]][5] == "Public"]
         if sum(1 for l in public if l["etab"]) < 0.98 * len(public):
             truth.append(("coverage", sum(1 for l in public if l["etab"]), len(public)))
-    # an override may only replace an id that names a university with no BUT row
+    # an override may only replace an id that names a university with no BUT row; one the id now agrees with is harmless
+    # (2026-12-19: the republished cartographie gives the IUT of Nîmes Montpellier's id, the override's own answer)
     ov = P.BUT_SITE_OVERRIDES if c.overrides is None else c.overrides
     truth += [("override over a usable id", names[l["cod_aff_form"]][2]) for l in links
-              if any(re.search(rx, fold(names[l["cod_aff_form"]][2])) for rx in ov)
-              and by_id.get(ids.get(l["cod_aff_form"])) in known]
+              for rx, u in ov.items() if re.search(rx, fold(names[l["cod_aff_form"]][2]))
+              and by_id.get(ids.get(l["cod_aff_form"])) in known and by_id.get(ids.get(l["cod_aff_form"])) != u]
     spe_missing = [l["programme"] for l in links if l["specialite"] is None]
     spe_known = {r[0] for r in c.q("SELECT code FROM core.poursuite_national WHERE source_kind = 'but_nat' AND dim = 'specialite'")}
     spe_bad = [(p, P.specialty_of(p, spe_known), w) for p, w in c.spe_truth.items() if P.specialty_of(p, spe_known) != w]
@@ -755,6 +756,16 @@ def p12(c: Ctx):
                                                                            "genie mecanique et productique": "gestion des entreprises et des administrations"}), (p5,)),
         ("master block off B1's discipline", lambda: setattr(P, "master_for_formation", other_discipline), (p6,)),
     ]
+    # « site override dropped » proves something only while an override still decides a link (by_id gives no known university)
+    by_id_, known_ = (c.paysage or SU.PAYSAGE_SIES), {r["etab"] for r in c.rows("but_success")}
+    ids_ = {cod: pid for _s, cod, pid in c.ids}
+    ov_ = P.BUT_SITE_OVERRIDES if c.overrides is None else c.overrides
+    needed = any(re.search(rx, fold(f[2])) and by_id_.get(ids_.get(f[1])) not in known_ for f in c.forms for rx in ov_)
+    if not needed:
+        mutants = [m for m in mutants if m[0] != "site override dropped"]
+    # « site guessed by a loose name rule » likewise needs a public BUT with no id (2026-12-19: every one has an id)
+    if c.real and not any(f[5] == "Public" and f[4] == "BUT" and ids_.get(f[1]) is None for f in c.forms):
+        mutants = [m for m in mutants if m[0] != "site guessed by a loose name rule"]
     for name, apply, checks in mutants:
         try:
             apply()
