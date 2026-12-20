@@ -10,6 +10,9 @@ when Claude Code reads or edits a file their `paths` frontmatter names. Red team
   MM5 `memoire.texte()` = CLAUDE.md then every rule file (independent re-read), and every package module a rule file names is in
       its `paths` (the rule loads with the module it is about)
   MM6 mutation test: each seeded bug is caught
+  MM7 the constitution (owner 2026-12-19): CLAUDE.md is short (< 15,000 characters), names the decisions journal and keeps the
+      working rules every session needs (one subject per PR, at most two Codex rounds, a rule that matters is a test); the
+      journal exists and is read by `memoire`
 """
 from __future__ import annotations
 
@@ -28,6 +31,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import memoire  # noqa: E402
 
 LIMIT = 40_000          # Claude Code warns at launch above this size (200K window)
+SHORT = 15_000          # the constitution's own budget (owner 2026-12-19: « Oui » to the lighter rules)
+CORE_RULES = ("One PR = one subject", "At most two Codex rounds per PR", "A rule that matters is a test",
+              "Never a probability of admission", "Official figures are quoted, never recomputed", "`.claude/decisions.md`")
 DIRECT = re.compile(r'"CLAUDE\.md"\)\s*\.\s*(read_text|exists)|/ "CLAUDE\.md"\s*$', re.M)
 
 CHECKS = []
@@ -53,6 +59,8 @@ class Ctx:
                         for p in sorted(list((ROOT / "scripts").glob("*.py")) + list((ROOT / "tests").glob("*.py")))
                         if p.name not in ("memoire.py", "redteam_memoire.py")}
         self.tracked = subprocess.run(["git", "ls-files"], cwd=repo, capture_output=True, text=True).stdout.split("\n")
+        jp = repo / memoire.JOURNAL
+        self.journal = jp.read_text(encoding="utf-8") if jp.exists() else None
         self.texte = memoire.texte(repo)
         self.modules = {p.stem for p in (ROOT / "suptracker").glob("*.py")}
 
@@ -96,7 +104,7 @@ def mm2(c: Ctx):
 
 @check("MM3 every rule (a top-level « - ** » bullet) is written exactly once across the memory")
 def mm3(c: Ctx):
-    heads = re.findall(r"^- \*\*[^\n]{0,80}", c.core + "\n" + "\n".join(frontmatter(t)[1] for t in c.rules.values()), re.M)
+    heads = re.findall(r"^- \*\*[^\n]{0,80}", c.core + "\n" + "\n".join(frontmatter(t)[1] for t in c.rules.values()) + "\n" + (c.journal or ""), re.M)
     from collections import Counter
     dup = [h for h, n in Counter(heads).items() if n > 1]
     return len(heads) > 100 and not dup, f"{len(heads)} rules; written twice {dup[:3]}"
@@ -112,7 +120,7 @@ def mm4(c: Ctx):
 
 @check("MM5 memoire.texte() = CLAUDE.md then every rule file; every module a rule file names is in its paths")
 def mm5(c: Ctx):
-    own = "\n".join([c.core] + [c.rules[k] for k in sorted(c.rules)])
+    own = "\n".join([c.core] + [c.rules[k] for k in sorted(c.rules)] + ([c.journal] if c.journal is not None else []))
     orphan = []
     for name, text in c.rules.items():
         fm, body = frontmatter(text)
@@ -124,6 +132,13 @@ def mm5(c: Ctx):
     # a module named by robustesse rules only as a neighbour (carte, parcours, poursuite) has its own domain file
     orphan = [o for o in orphan if not (o[0] == "robustesse.md" and o[1] in {"carte", "parcours", "poursuite"})]
     return c.texte == own and not orphan, f"texte equal to the files: {c.texte == own}; named modules outside paths {orphan[:5]}"
+
+
+@check("MM7 the constitution: CLAUDE.md short, names the journal, keeps the working rules; the journal exists and is read")
+def mm7(c: Ctx):
+    missing = [k for k in CORE_RULES if k not in c.core]
+    read = c.journal is not None and c.journal in c.texte
+    return len(c.core) < SHORT and not missing and read, f"{len(c.core)} characters (budget {SHORT}); missing {missing}; journal read {read}"
 
 
 def run_on(c: Ctx, fns) -> dict:
@@ -177,7 +192,19 @@ def mm6(c: Ctx):
         x.rules[k] = x.rules[k].replace(drop, "", 1)
     mutants.append(("a named module left out of its rule file's paths", m_orphan, "MM5"))
 
-    fns = [mm1, mm2, mm3, mm4, mm5]
+    def m_long(x):
+        x.core = x.core + "y" * SHORT
+    mutants.append(("the constitution grows back", m_long, "MM7"))
+
+    def m_rounds(x):
+        x.core = x.core.replace("At most two Codex rounds per PR", "Codex rounds until clean")
+    mutants.append(("the two-round cap dropped", m_rounds, "MM7"))
+
+    def m_nojournal(x):
+        x.texte = x.texte.replace(x.journal, "") if x.journal else x.texte
+    mutants.append(("the journal not read by memoire", m_nojournal, "MM7"))
+
+    fns = [mm1, mm2, mm3, mm4, mm5, mm7]
     base = run_on(c, fns)
     missed = []
     for name, fn, want in mutants:
