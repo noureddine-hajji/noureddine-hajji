@@ -4386,6 +4386,11 @@ function jpoConcours(k, today, ctx) {
 // concours's sessions once; an .ics file of the same dates. The list's codes only are sent (no-store, no audience event).
 const JPO_KIND_LINE = (e) => (e.virtuel ? "en ligne" : "sur place");
 const JPO_LISTE_FIRST = 5;        // the next five dates shown, the others folded (a phone page stays short: X7)
+// the details a same-day event lacks, from another formation's copy of it (jpo.fill_details's twin; Codex, PR 261)
+function jpoFill(dst, src) {
+  for (const k of ["fin", "heures", "remarque", "voir"]) if (!dst[k] && src[k]) dst[k] = src[k];
+  return dst;
+}
 function jpoListeEvents(L, today) {
   const ev = new Map();
   for (const f of L.formations || []) {
@@ -4394,7 +4399,8 @@ function jpoListeEvents(L, today) {
     for (const e of j.dates || []) {
       if ((e.fin || e.date) < today) continue;
       const k = `${e.uai}|${e.date}|${e.virtuel ? 1 : 0}`;
-      if (!ev.has(k)) ev.set(k, { e, nom: (j.universite && j.universite.nom) || e.nom || f.etablissement || "l'établissement", universite: !!j.universite, forms: [] });
+      if (!ev.has(k)) ev.set(k, { e: { ...e }, nom: (j.universite && j.universite.nom) || e.nom || f.etablissement || "l'établissement", universite: !!j.universite, forms: [] });
+      jpoFill(ev.get(k).e, e);
       ev.get(k).forms.push(f);
     }
   }

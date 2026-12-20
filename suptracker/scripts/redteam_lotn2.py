@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import re
 import sys
 import tempfile
@@ -512,12 +513,48 @@ def mutants(c: Ctx):
     yield "Q9", "agenda drops the zone", {"jpo": m(jp, '\n                                        "tz": e.get("tz"),', "")}
     yield "Q9", "page drops the zone", {"js": m(js, "(Object.values(PO_TZ).includes(x.tz) && x.tz) || PO_TZ[", "PO_TZ[")}
     yield "Q6", "no figures after a sort", {"js": m(js, 'carteUI.page = 0; draw(); };', 'carteUI.page = 0; draw(false); };')}
-    yield "Q9", "details lost", {"jpo": m(jp, '            for k in ("fin", "heures", "remarque", "voir"):\n                e[k] = e.get(k) or f.get(k)\n', "")}
+    yield "Q9", "details lost", {"jpo": m(jp, '            fill_details(e, f)\n', "")}
+    yield "Q10", "calendar keeps the first copy", {"jpo": m(jp, '            fill_details(x["e"], e)\n', "")}
+    yield "Q10", "calendar edits the list", {"jpo": m(jp, '{"e": dict(e), "nom"', '{"e": e, "nom"')}
+    yield "Q10", "agenda keeps the first copy", {"jpo": m(jp, '            fill_details(x, e)\n            x["formations"]', '            x["formations"]')}
+    yield "Q10", "page keeps the first copy", {"js": m(js, "      jpoFill(ev.get(k).e, e);\n", "")}
+    yield "Q10", "insecure link filled", {"jpo": m(jp, 'dst[k] = https(src[k]) if k == "voir" else src[k]', "dst[k] = src[k]")}
     yield "Q9", "mode lost", {"jpo": m(jp, '            e["virtuel"] = e["virtuel"] or f["virtuel"]\n', "")}
     yield "Q7", "merged card silent", {"js": m(js, "    ${grilleAncienne(g)}\n    ${G.info}${crit}", "    ${G.info}${crit}")}
     yield "Q4", "harvest fingerprint", {"harvest_fp": c.harvest_fp.replace(" data/fiches/quotas.csv", "")}
     yield "Q4", "publication fingerprint", {"data_wf": c.data_wf.replace(" data/fiches/quotas.csv", "")}
     yield "Q4", "not served", {"api": c.api.replace('"quotas": QU.for_formation(', '"quotas_x": QU.for_formation(')}
+
+
+@check("Q10 one open day for two formations keeps the details either formation carries, whatever their order: list calendar, page list, agenda (Codex)")
+def q10(c: Ctx):
+    import copy
+    J, bad = c.jpo_mod(), []
+    bare = {"uai": "U1", "date": "2027-01-23", "fin": None, "heures": None, "remarque": None, "voir": None, "virtuel": False,
+            "source": "onisep", "nom": "IUT Exemple"}
+    rich = {**bare, "heures": "9h00 à 17h00", "voir": "https://www.example.fr/jpo", "remarque": "inscription conseillée"}
+    f1 = {"cod_aff_form": "1", "formation": "BUT A", "etablissement": "IUT Exemple", "jpo": {"dates": [bare]}}
+    f2 = {"cod_aff_form": "2", "formation": "BUT B", "etablissement": "IUT Exemple", "jpo": {"dates": [rich]}}
+    for order in ((f1, f2), (f2, f1)):
+        lst = {"aujourdhui": "2026-12-20", "formations": copy.deepcopy(list(order)), "concours": {}}
+        before = copy.deepcopy(lst)
+        txt = J.ics_list(lst).replace("\r\n ", "")
+        for want in ("9h00", "example.fr/jpo", "inscription"):
+            if want not in txt:
+                bad.append(("calendar loses", want, [f["cod_aff_form"] for f in order]))
+        if lst != before:
+            bad.append(("calendar edits the list it reads", [f["cod_aff_form"] for f in order]))
+        evs = node(c.js, ["jpoFill", "jpoListeEvents"], "jpoListeEvents(L, '2026-12-20')", pre=f"const L = {{formations: {json.dumps(list(order))}}};")
+        if len(evs) != 1 or evs[0]["e"].get("heures") != "9h00 à 17h00" or evs[0]["e"].get("voir") != rich["voir"]:
+            bad.append(("page list loses", [f["cod_aff_form"] for f in order], evs[:1]))
+    # the agenda groups the same way: the grouped event takes the details the first formation lacked
+    body = c.jpo.split("def agenda(", 1)[1].split("\ndef ", 1)[0]
+    if not re.search(r"x = events\.setdefault\(key, \{.*?\}\)\n\s+fill_details\(x, e\)", body, re.S):
+        bad.append(("agenda keeps the first formation's copy only",))
+    got = J.fill_details({"heures": None, "voir": None}, {"heures": "10h", "voir": "http://insecure.example/"})
+    if got != {"heures": "10h", "voir": None}:
+        bad.append(("fill_details", got))
+    return not bad, f"problems {bad[:3]}"
 
 
 @check("Q5 mutation test: every seeded bug is caught by the check it targets")

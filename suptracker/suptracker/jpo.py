@@ -729,8 +729,7 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
         f = fiche_days.get(e["date"])
         if f is not None and f is not e:
             e["fiche"] = e["fiche"] or f["fiche"]
-            for k in ("fin", "heures", "remarque", "voir"):
-                e[k] = e.get(k) or f.get(k)
+            fill_details(e, f)
             e["virtuel"] = e["virtuel"] or f["virtuel"]
     dates.sort(key=lambda e: (e["date"], e["uai"]))
     # a fiche-only day has no real UAI: its time zone is the establishment's, from the formation's first real UAI (an open day
@@ -923,6 +922,19 @@ SRC_WORDS = {"onisep": "Onisep", "onisep_site": "Onisep, date retrouvée sur le 
              "site": "site de l'établissement"}
 
 
+DETAIL_KEYS = ("fin", "heures", "remarque", "voir")
+
+
+def fill_details(dst: dict, src: dict) -> dict:
+    """The details (last day, hours, remark, link) a same-day event lacks, taken from another formation's copy of it: two
+    formations of one establishment may carry one open day, the fiche's « À savoir » details on one of them only (Codex,
+    PR 261). The agenda, the list's calendar and the page's list (`jpoFill`) all merge this way, whatever the order."""
+    for k in DETAIL_KEYS:
+        if not dst.get(k) and src.get(k):
+            dst[k] = https(src[k]) if k == "voir" else src[k]
+    return dst
+
+
 def ics_list(lst: dict) -> str:
     """The list's coming dates (today included) as all-day events: one event per establishment, day and kind (on site / online),
     the formations of the list it concerns named; the concours's sessions once. Every event says its source and « à vérifier »."""
@@ -937,7 +949,8 @@ def ics_list(lst: dict) -> str:
             if (e.get("fin") or e["date"]) < today:
                 continue
             k = (e["uai"], e["date"], bool(e["virtuel"]))
-            x = ev.setdefault(k, {"e": e, "nom": who or e.get("nom") or f["etablissement"] or "l'établissement", "forms": []})
+            x = ev.setdefault(k, {"e": dict(e), "nom": who or e.get("nom") or f["etablissement"] or "l'établissement", "forms": []})
+            fill_details(x["e"], e)
             x["forms"].append(f["formation"] or f["cod_aff_form"])
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SupCompass//Portes ouvertes de ma liste//FR", "CALSCALE:GREGORIAN",
              "X-WR-CALNAME:Portes ouvertes de ma liste"]
@@ -1119,6 +1132,7 @@ def agenda(con, today: date | None = None) -> dict:
                                         "tz": e.get("tz"),
                                         "nom": who or e.get("nom") or f.get("etablissement"), "universite": bool(who),
                                         "lat": None, "lon": None, "ville": None, "lieux": [], "formations": []})
+            fill_details(x, e)
             x["formations"].append(cod)
             if f.get("lat") is not None:
                 if x["lat"] is None:
