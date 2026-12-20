@@ -928,7 +928,16 @@ def cr11(C) -> list[str]:
         res, calls = harvest_run(C, codes, out, {c: ([] if int(c) % 10 == 0 else ["Generale"]) for c in codes}, pdfs)
         if res.get("arret") or len([1 for k, _c in calls if k == "fiche"]) != 100:
             bad.append("a run with 10 % of fiches without link stopped")
-    # the night of 19-20 December: its fiches without link or failed are read again, once; the others wait their week
+    # the night of 19-20 December: its fiches without link or failed are read again, once; the others wait their week. The
+    # harvest's clock is frozen on 20 December 08:00 UTC: from 26 December the fiche read at 20:00 on the 19th is due for its
+    # weekly look anyway (Codex)
+    real_dt = C.datetime
+
+    class Frozen(real_dt):
+        @classmethod
+        def now(cls, tz=None):
+            return real_dt(2026, 12, 20, 8, 0, tzinfo=timezone.utc)
+    C.datetime = Frozen
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "c"
         out.mkdir()
@@ -944,6 +953,7 @@ def cr11(C) -> list[str]:
         res, calls = harvest_run(C, list(lu), out, {c: ["Generale"] for c in lu}, pdfs)
         if calls:
             bad.append(f"the night's fiches read again on every run: {calls}")
+    C.datetime = real_dt
     return bad
 
 
