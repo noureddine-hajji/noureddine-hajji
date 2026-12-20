@@ -512,7 +512,11 @@ def tr7(c: Ctx):
     near = sum(1 for la, lo in rows if any(hav(la, lo, a, b) <= T.HYPOTHESES["gare_km"] for a, b in st))
     # every formation's land (page's trLand) agrees with its department: a metropolitan department on the continent, Corsica on
     # Corsica, French Guiana and New Caledonia on their own land, the other overseas places apart
-    pts = con.execute("SELECT DISTINCT departement, lat, lon FROM core.cartographie WHERE lat IS NOT NULL AND departement IS NOT NULL").fetchall()
+    # 2026-12-20: the republished cartographie writes « Polynésie Française » and « Étranger » (French lycées abroad), and its
+    # OLD sessions carry positions the site never shows (two 2022 rows at 0,0, a 2022 Réunion pair at lon -55.5, a 2024 Paris
+    # row in Bohemia; none in core.formation_year): the land is judged on the SERVED map session, which the cards read
+    pts = con.execute("SELECT DISTINCT departement, lat, lon FROM core.cartographie WHERE lat IS NOT NULL AND departement IS NOT NULL "
+                      "AND carto_session = (SELECT max(carto_session) FROM core.cartographie)").fetchall()
     lands = node(top(c.js, "trLand") + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8')); process.stdout.write(JSON.stringify(D.map(([a, b]) => trLand(a, b))));""",
                  [[la, lo] for _d, la, lo in pts])
@@ -522,8 +526,9 @@ def tr7(c: Ctx):
         def want(dep):
             return ({"Corse-du-Sud": {"corse"}, "Haute-Corse": {"corse"}, "Guyane": {"guyane"}, "Nouvelle-Calédonie": {"grande-terre", "autre"},
                      "La Réunion": {"reunion"}, "Martinique": {"martinique"}, "Guadeloupe": {"guadeloupe", "autre"},
-                     "Mayotte": {"mayotte", "autre"}, "Polynésie française": {"tahiti", "autre"}}
-                    .get(dep) or ({"autre"} if dep in OVERSEAS else {"continent"}))
+                     "Mayotte": {"mayotte", "autre"}, "Polynésie française": {"tahiti", "autre"}, "Étranger": {"autre", "continent"}}
+                    .get(CASE.get(dep.casefold(), dep)) or ({"autre"} if CASE.get(dep.casefold(), dep) in OVERSEAS else {"continent"}))
+        CASE = {k.casefold(): k for k in OVERSEAS | {"Corse-du-Sud", "Haute-Corse", "Guyane", "Nouvelle-Calédonie", "Étranger"}}
         wrong = [(d, la, lo, got) for (d, la, lo), got in zip(pts, lands) if got not in want(d)]
         if wrong:
             return False, f"{len(wrong)} formation positions on the wrong land: {wrong[:4]}"
