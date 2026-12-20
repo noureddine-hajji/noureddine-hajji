@@ -386,7 +386,8 @@ def vm7(c: Ctx):
         bad.append("multiples.build must run after reconnaissance.build")
     if not re.search(r"^VERSION = ([5-9]|\d\d)\b", c.src["fiche_parse"], re.M) or 'out["voeu_multiple"] = voeu_multiple(page)' not in c.src["fiche_parse"]:
         bad.append("reader version")
-    if '"voeu_multiple", "voeu_multiple_formation"]' not in c.src["fiches_grilles"]:
+    ids = re.search(r"^ID_COLS = \[(.*?)\]", c.src["fiches_grilles"], re.M | re.S)   # later readers add columns after them
+    if not ids or '"voeu_multiple", "voeu_multiple_formation"' not in ids.group(1):
         bad.append("harvest columns")
     if 'r.get("voeu_multiple") or None, r.get("voeu_multiple_formation") or None' not in c.src["reconnaissance"]:
         bad.append("fiche_identite columns")

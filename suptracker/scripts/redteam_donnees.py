@@ -19,9 +19,12 @@
   DS5 the freshness workflow: daily after the 10:37 build, the issue « Données pas à jour » opened or commented on failure and
       closed when green, contents read-only, no pull_request trigger, no commit
   DS6 real (--real): the measures read the repository's own files (fiches, aids) and the warehouse; the served cartographie
-      session is not held; a NORMAL year passes the guard with at least 5 points of margin (the complete 2026 map lists 89.5 %
+      session, when HELD (owner, 2026-12-20: expected while a new campaign's map fills), is one the guard may hold, leaves
+      the previous session served whole and is reported (fraicheur.carte_retenue_problems); when served, a NORMAL year passes the guard with at least 5 points of margin (the complete 2026 map lists 89.5 %
       of the 2025 formations: a 90 % threshold would have held it)
-  DS7 mutation test of DS1-DS5 (mutants built in memory)
+  DS8 a held map judged on crafted cases: held as designed (2027, 72.7 %, 2026 served whole, reported) passes; held at
+      85 %, held for 2026, 2026 served with a formation missing, 2027 served, or a report that says nothing each fail
+  DS7 mutation test of DS1-DS5 and DS8 (mutants built in memory)
 """
 from __future__ import annotations
 
@@ -367,7 +370,7 @@ def ds5(c: Ctx):
 
 
 # ------------------------------------------------------------------ DS6 real data
-@check("DS6 real: the measures read the repository's fiches, aids and warehouse; the served cartographie session is not held")
+@check("DS6 real: the measures read the repository's fiches, aids and warehouse; a held cartographie session leaves the previous one served whole and alarms")
 def ds6(c: Ctx):
     if not c.real:
         return True, "skipped (--real)"
@@ -382,11 +385,45 @@ def ds6(c: Ctx):
     if total < 1000:
         bad.append(("fiches", failed, total))
     if g is not None and g.get("retenue"):
-        bad.append(("map held", g))
-    if g is not None and g.get("couverture") is not None and g["couverture"] < HZ.CARTO_GUARD_SHARE + 0.05:
+        # Owner, 2026-12-20: a new campaign's map held by the guard while Parcoursup fills it is expected, not a failure.
+        # What must hold: a held session is one the guard may hold, the site serves the session before it WHOLE (every
+        # formation the guard counted), and the freshness report says it (the « Données pas à jour » issue opens).
+        con = duckdb.connect(str(db), read_only=True)
+        try:
+            served, n_prev = con.execute("SELECT max(carto_session), count(DISTINCT cod_aff_form) FILTER (WHERE carto_session = ?) "
+                                         "FROM core.cartographie", [g.get("session_precedente")]).fetchone()
+        finally:
+            con.close()
+        bad += F.carte_retenue_problems(g, served, n_prev, HZ.CARTO_GUARD_FROM, HZ.CARTO_GUARD_SHARE)
+    elif g is not None and g.get("couverture") is not None and g["couverture"] < HZ.CARTO_GUARD_SHARE + 0.05:
         bad.append(("a normal year would be held or nearly", round(g["couverture"], 4), HZ.CARTO_GUARD_SHARE))
     return not bad, (f"built {meta.get('built_at')}; fiches unread {failed}/{total}; aids missing {missing}, waiting {waiting}; "
                      f"map guard {g if g is not None else 'not in this warehouse yet'}; problems {bad}")
+
+
+# ------------------------------------------------------------------ DS8 held map, crafted
+@check("DS8 a held map is judged on crafted cases: as designed passes, every way it can go wrong fails")
+def ds8(c: Ctx):
+    g = {"session_nouvelle": 2027, "session_precedente": 2026, "connues": 25793, "retrouvees": 18751,
+         "couverture": 18751 / 25793, "seuil": 0.80, "retenue": True}
+    cases = {"as designed": (g, 2026, 25793, True),
+             "held at 85 %": ({**g, "couverture": 0.85}, 2026, 25793, False),
+             "held for 2026": ({**g, "session_nouvelle": 2026, "session_precedente": 2025}, 2025, 25793, False),
+             "a formation missing": (g, 2026, 25792, False),
+             "2027 served": (g, 2027, 25793, False),
+             "no coverage": ({**g, "couverture": None}, 2026, 25793, False)}
+    wrong = []
+    for name, (gg, served, n, want_ok) in cases.items():
+        if (not F.carte_retenue_problems(gg, served, n, HZ.CARTO_GUARD_FROM, HZ.CARTO_GUARD_SHARE)) != want_ok:
+            wrong.append(name)
+    orig = F.verdicts
+    F.verdicts = lambda m, now: [(n, True if n == "carte Parcoursup" else ok, d) for n, ok, d in orig(m, now)]
+    try:
+        if not F.carte_retenue_problems(g, 2026, 25793, HZ.CARTO_GUARD_FROM, HZ.CARTO_GUARD_SHARE):
+            wrong.append("silent report")
+    finally:
+        F.verdicts = orig
+    return not wrong, f"{len(cases) + 1} cases; wrong {wrong}"
 
 
 # ------------------------------------------------------------------ DS7 mutation test
@@ -455,6 +492,15 @@ def mutants():
     attr("a red check passes the gate", DG, "run_one",
          lambda f: (lambda name, db: [dict(r, ok=True) for r in f(name, db)]), {"DS4"})
     attr("jpo out of the gate", DG, "GATE", lambda g: tuple(x for x in g if x[0] != "redteam_jpo"), {"DS4"})
+    attr("a held map is never a problem", F, "carte_retenue_problems", lambda f: (lambda *a, **k: []), {"DS8"})
+    attr("held map: served count not compared", F, "carte_retenue_problems",
+         lambda f: (lambda g, served, n, gf, sh: f(g, served, g.get("connues"), gf, sh)), {"DS8"})
+    attr("held map: served session not compared", F, "carte_retenue_problems",
+         lambda f: (lambda g, served, n, gf, sh: f(g, g.get("session_precedente"), n, gf, sh)), {"DS8"})
+    attr("held map: any coverage may be held", F, "carte_retenue_problems",
+         lambda f: (lambda g, served, n, gf, sh: f(g, served, n, gf, 2.0)), {"DS8"})
+    attr("held map: any session may be held", F, "carte_retenue_problems",
+         lambda f: (lambda g, served, n, gf, sh: f(g, served, n, 0, sh)), {"DS8"})
     text("issue never closed", "fresh_wf", "gh issue close", "gh issue view", {"DS5"})
     text("checked before the build", "fresh_wf", 'cron: "23 13 * * *"', 'cron: "23 9 * * *"', {"DS5"})
     text("the workflow commits", "fresh_wf", "      - name: Close the issue when green again",
@@ -462,7 +508,7 @@ def mutants():
     return out
 
 
-@check("DS7 mutation test: every seeded bug in DS1-DS5 is caught by the check it targets")
+@check("DS7 mutation test: every seeded bug in DS1-DS5 and DS8 is caught by the check it targets")
 def ds7(c: Ctx):
     missed, n = [], 0
     for name, apply, restore, targets in mutants():

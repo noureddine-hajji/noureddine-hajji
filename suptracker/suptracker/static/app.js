@@ -2029,11 +2029,17 @@ function grilleParts(g) {
     conseils: fold("Les conseils de la formation", g.conseils, false),
     source: `Lu${lu ? ` le ${esc(lu)}` : ""} sur ${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">la fiche Parcoursup ↗</a>` : "la fiche Parcoursup"}.` };
 }
+// lot N part 2 (owner 2026-12-18): after the map's switch, a grid read on the previous campaign's fiche is said, never shown as current
+function grilleAncienne(g) {
+  return Number.isInteger(g.session) && Number.isInteger(g.campagne_ouverte) && g.session < g.campagne_ouverte
+    ? `<p class="warn small gr-ancienne">Cette grille vient de la fiche ${esc(g.session)}. La fiche ${esc(g.campagne_ouverte)} de la formation n'a pas encore été relue par SupCompass : la grille a pu changer. Vérifiez sur ${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">la fiche Parcoursup ↗</a>` : "la fiche Parcoursup"}.</p>` : "";
+}
 function grilleCard(g) {
   if (!grilleHas(g)) return "";
   const P = grilleParts(g);
   return `<div class="card gr-card"><h2>Comment votre dossier sera examiné · fiche Parcoursup${g.session ? ` ${esc(g.session)}` : ""}</h2>
     <p class="small">Voici ce que la formation publie sur sa fiche Parcoursup${P.camp}, repris tel quel.${g.grille ? "" : " Elle ne publie pas de grille d'examen."}</p>
+    ${grilleAncienne(g)}
     ${P.info}${P.global}${P.detail}
     ${P.attendus}${P.conseils}
     <p class="muted small">La grille peut changer d'une campagne à l'autre : la fiche Parcoursup fait foi. Elle décrit l'examen des dossiers, pas des chances d'admission.</p>
@@ -2148,6 +2154,7 @@ function juryMerged(g, rp) {
   const fromReport = R.edsHtml || R.optHtml || R.elim || R.modal || R.algo;
   return `<div class="card gr-card jury-merged"><h2>Comment votre dossier est examiné</h2>
     <p class="small">Deux sources, reprises telles quelles : la <strong>${fiche}</strong>${G.camp}, la plus récente, qui fait foi, et le <strong>${rapport}</strong> de la session passée${rpPending(rp)}. Chaque sujet n'est montré qu'une fois ; quand les deux en parlent, c'est la fiche qui est retenue.${rp.concours ? " Ce rapport est commun à plusieurs formations d'un même concours." : ""}</p>
+    ${grilleAncienne(g)}
     ${G.info}${crit}
     ${G.attendus}
     ${fromReport ? `<h3>Ce que le ${rapport} ajoute</h3>${R.edsHtml}${R.optHtml}${R.elim}${R.modal}${R.algo}` : ""}
@@ -2252,7 +2259,10 @@ const CARTE_OTHER = { label: "Autre ou non situé", color: "var(--zone-autre)" }
 const CARTE_FRANCE = [[41.3, -5.2], [51.1, 9.6]];                                // metropolitan France on any screen
 const CARTE_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";             // one place to change the tile provider
 const CARTE_ATTRIB = "© les contributeurs d'OpenStreetMap";
-const carteUI = { sel: null, page: 0, map: null, layer: null, type: null };
+const carteUI = { sel: null, page: 0, map: null, layer: null, type: null, tri: "pertinence" };
+// lot N part 2 (owner 2026-12-18, Parcoursup audit): the list's order is the student's choice. « Taux d'accès » is the OFFICIAL
+// rate, said so, never the chances; formations without figures (apprenticeship offers) stay last whatever the order
+const CARTE_TRIS = [["pertinence", "Pertinence"], ["distance", "Distance"], ["taux", "Taux d'accès officiel"], ["nom", "Nom"]];
 function haversineKm(a, b, c, d) {
   const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(x));
@@ -3201,10 +3211,17 @@ async function viewCarte(dArg, mArg) {
     <section class="carte-results card" aria-labelledby="carte-h2"><h2 id="carte-h2">Formations trouvées</h2>
       <div id="carte-dip"></div>
       <p class="muted small" id="carte-count"></p>
+      <label class="cs-tri small">Trier par <select id="cs-tri">${CARTE_TRIS.map(([k, l]) => `<option value="${k}"${carteUI.tri === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <div id="carte-sel" aria-live="off"></div>
       <div id="carte-items"></div>
-      <p class="muted small">Liste : les formations avec des chiffres publiés d'abord, puis${F.autour ? " par distance," : ""} par pertinence de votre recherche s'il y a un mot-clé, puis par nom, jamais par chances.</p>
+      <p class="muted small" id="cs-ordre">${carteOrdreTxt(carteUI.tri, F)}</p>
       <details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary><p>${isReo(store.get("profile", null)) ? `Taux d'accès : officiel (Parcoursup). ${REO_METHOD} ` : `Taux d'accès : officiel (Parcoursup). Par bac : le taux publié sur la fiche Parcoursup de la formation (lycéens de terminale), sinon calculé à partir des effectifs publiés dans le rapport du jury (candidats de terminale en France) ; * = ni l'un ni l'autre, accès estimé par le site à partir des propositions publiées. Le plus représenté chez les admis : la ligne du rapport (paire de spécialités, série ou spécialité) qui compte le plus d'admis, pour le bac qui en compte le plus. Vos deux spécialités : la ligne du rapport public du jury de la formation, sinon le taux du bac général publié sur sa fiche Parcoursup, sinon une estimation. Votre moyenne parmi les admis : une fourchette estimée à partir des mentions publiées, pas une chance d'admission (aucun taux d'accès par moyenne n'est publié). `}Carte : ${CARTE_ATTRIB}. Données : ministère de l'Enseignement supérieur (SIES), session ${esc(session)}${offre ? ` ; apprentissage : cartographie Parcoursup ${esc(offre)}` : ""}.</p></details>
+      <details class="cs-howto small muted"><summary>Comment chercher</summary><ul>
+      <li>Un mot-clé : un sigle (BTS, BUT, CPGE, IFSI), un intitulé (droit, informatique) ou le nom d'un établissement.</li>
+      <li>Un lieu : une ville, un département ou une région. Avec une ville, choisissez un rayon autour.</li>
+      <li>« Filtrer » : le type de formation, le public ou le privé, l'internat, votre zone.</li>
+      <li>« Trier par » : l'ordre de la liste. Le taux d'accès est le chiffre officiel de Parcoursup, pas vos chances.</li>
+    </ul></details>
       <p class="small cs-diplomes"><a href="#/diplomes">Parcourir la liste des diplômes</a> : une page par diplôme, toutes ses formations en France côte à côte.</p>
     </section>
     <div class="carte-mapcol">
@@ -3398,6 +3415,17 @@ async function viewCarte(dArg, mArg) {
         || (F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : kt ? kdist(a) - kdist(b) : 0)
         || (kw ? (kw.rank.get(a.cod_aff_form) ?? 1e9) - (kw.rank.get(b.cod_aff_form) ?? 1e9) : 0)
         || byName(a, b));
+    // lot N part 2: a chosen order comes right after « figures first »; the default keeps the order above. Distance needs a point
+    // (the place typed, the town the keyword names, else the profile's town); without one the default order stays
+    const ref = F.autour || kt || (home && isNum(home.lat) ? home : null);
+    const kmOf = (f) => (ref && f.lat != null ? haversineKm(ref.lat, ref.lon, f.lat, f.lon) : 1e9);
+    const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;
+    if (tri !== "pertinence") {
+      const key = tri === "taux" ? (a, b) => (isNum(b.taux_acces_ens) ? b.taux_acces_ens : -1) - (isNum(a.taux_acces_ens) ? a.taux_acces_ens : -1)
+        : tri === "distance" ? (a, b) => kmOf(a) - kmOf(b) : () => 0;
+      const pos = new Map(listed.map((f, i) => [f, i]));
+      listed.sort((a, b) => (a.stats === false) - (b.stats === false) || key(a, b) || (tri === "nom" ? byName(a, b) : pos.get(a) - pos.get(b)));
+    }
     // audit PR 4 (owner, 2026-11-23): the paid private establishments stay unticked by default (Plan B's rule), and the list SAYS how
     // many of them the other criteria would show, with a button that ticks their box
     const noGridN = carteNoGrid(shown(), F, kw);   // owner, 2026-11-27: what the jury filter leaves out for want of a grid, said
@@ -3418,6 +3446,7 @@ async function viewCarte(dArg, mArg) {
       !kept.length && paid ? `<p class="info cs-paid-only">Les ${fmt(paid)} formation${paid > 1 ? "s" : ""} qui correspond${paid > 1 ? "ent" : ""} à votre recherche ${paid > 1 ? "sont" : "est"} dans des établissements privés payants, masqués par défaut. <button type="button" class="linkish" data-show-paid>Les afficher</button></p>`
       : !kept.length && (kw || F.lieu || F.autour || carteActive(F).length || sel.d.length) ? `<p class="muted">Aucune formation ne correspond.${carteActive(F).length || sel.d.length ? ` Filtres actifs : ${esc([...typesTxt(), ...carteActive(F)].join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button>` : ""} Essayez un sigle (BTS, BUT, MPSI…), un intitulé (droit, psychologie…) ou un autre lieu.</p>` : "",
     ].join(""));
+    const ordre = document.getElementById("cs-ordre"); if (ordre) ordre.textContent = carteOrdreTxt(tri, F);
     document.querySelectorAll("#cs-status [data-reset-filters]").forEach((b) => { b.onclick = resetFilters; });
     document.querySelectorAll("#cs-status [data-show-paid]").forEach((b) => { b.onclick = showPaid; });
     document.querySelectorAll("#cs-status [data-clear-zones]").forEach((b) => { b.onclick = () => { F.zones = []; save(); }; });
@@ -3508,6 +3537,8 @@ async function viewCarte(dArg, mArg) {
     $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => { basket.toggle(b.dataset.cmp); draw(false); }; });
     $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); }; });
   }
+  const triEl = document.getElementById("cs-tri");
+  if (triEl) triEl.onchange = () => { carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence"; carteUI.page = 0; draw(); };
   function save(repanel = true) { carteUI.restored = []; store.set("carteFiltres2", F); carteUI.page = 0; if (repanel) panel(); draw(); }
   const resetFilters = () => { for (const [gr] of carteGroups()) F[gr] = [...(CARTE_DEFAULT[gr] || [])]; F.zones = []; carteUI.open = null; carteUI.restored = [];
     store.set("carteFiltres2", F); sel.d = []; sel.m = {}; reselect(); };
@@ -3614,6 +3645,14 @@ async function viewCarte(dArg, mArg) {
     panel();
     if (robF) { carteUI.page = 0; draw(); } else drawCards();  // a filter applied late starts again on page 1, as save() (Codex)
   });
+}
+// lot N part 2: the sentence under the list says the order chosen (« Trier par »); the official rate is never the chances
+function carteOrdreTxt(tri, F) {
+  const first = "Liste : les formations avec des chiffres publiés d'abord";
+  if (tri === "taux") return `${first}, puis par taux d'accès officiel, du plus élevé au plus bas. Ce taux n'est pas vos chances d'admission.`;
+  if (tri === "distance") return `${first}, puis les plus proches d'abord.`;
+  if (tri === "nom") return `${first}, puis par nom.`;
+  return `${first}, puis${F && F.autour ? " par distance," : ""} par pertinence de votre recherche s'il y a un mot-clé, puis par nom, jamais par chances.`;
 }
 // ---- lot 2 (Claude design guidelines): the summary comes before the detail; details live in tabs ----
 // summaryBand: four figures read at a glance (official access rate, the student's zone, admits, jobs); every tile opens its tab.
@@ -4360,6 +4399,11 @@ function jpoConcours(k, today, ctx) {
 // concours's sessions once; an .ics file of the same dates. The list's codes only are sent (no-store, no audience event).
 const JPO_KIND_LINE = (e) => (e.virtuel ? "en ligne" : "sur place");
 const JPO_LISTE_FIRST = 5;        // the next five dates shown, the others folded (a phone page stays short: X7)
+// the details a same-day event lacks, from another formation's copy of it (jpo.fill_details's twin; Codex, PR 261)
+function jpoFill(dst, src) {
+  for (const k of ["fin", "heures", "remarque", "voir"]) if (!dst[k] && src[k]) dst[k] = src[k];
+  return dst;
+}
 function jpoListeEvents(L, today) {
   const ev = new Map();
   for (const f of L.formations || []) {
@@ -4368,7 +4412,8 @@ function jpoListeEvents(L, today) {
     for (const e of j.dates || []) {
       if ((e.fin || e.date) < today) continue;
       const k = `${e.uai}|${e.date}|${e.virtuel ? 1 : 0}`;
-      if (!ev.has(k)) ev.set(k, { e, nom: (j.universite && j.universite.nom) || e.nom || f.etablissement || "l'établissement", universite: !!j.universite, forms: [] });
+      if (!ev.has(k)) ev.set(k, { e: { ...e }, nom: (j.universite && j.universite.nom) || e.nom || f.etablissement || "l'établissement", universite: !!j.universite, forms: [] });
+      jpoFill(ev.get(k).e, e);
       ev.get(k).forms.push(f);
     }
   }
@@ -4618,7 +4663,7 @@ function poIcs(xs, A, today, origin = "") {
     const desc = `${kind} : ${nom}${ville ? `, ${ville}` : ""}${heures ? `, de ${heures}` : ", horaires non indiqués"}${rem ? ` (${rem})` : ""}.${pour ? ` Pour : ${pour}.` : ""} Source : ${PO_SRC_WORDS[x.source] || "Onisep"}. ${x.virtuel ? "Vérifiez l'horaire et le lien de connexion sur le site de l'établissement." : "À vérifier sur le site de l'établissement avant de vous déplacer."}${src ? ` ${src}` : page ? ` Page de la formation : ${page}` : ""}`;
     const uid = `jpo-${String(x.uai || "").replace(/[^A-Za-z0-9]/g, "")}-${x.date}-${x.virtuel ? "l" : "p"}`;
     const hh = poIcsHeures(x), lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : ""), summary = icsText(`${kind} : ${nom}`);
-    const tz = PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";
+    const tz = (Object.values(PO_TZ).includes(x.tz) && x.tz) || PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";
     const when = hh ? [`DTSTART:${poUtc(x.date, hh[0], tz)}`, `DTEND:${poUtc(x.date, hh[1], tz)}`]
       : [`DTSTART;VALUE=DATE:${icsDay(x.date)}`, `DTEND;VALUE=DATE:${icsDay(x.fin || x.date, 1)}`];
     for (const ln of ["BEGIN:VEVENT", `UID:${uid}@supcompass`, `DTSTAMP:${today.replace(/-/g, "")}T000000Z`, ...when, `SUMMARY:${summary}`,
@@ -5527,7 +5572,7 @@ async function viewFormation(cod, session, refresh) {
     </div></div>
   ${campagneCard(d.campagne_suivante, r)}
   ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
-  ${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}${placesPrioFiche(r)}
+  ${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}${quotasCard(d.quotas) || placesPrioFiche(r)}
   ${appelCard(d.appel)}
   <div id="planb"></div>
   ${offerCard(r, d.apprentissage)}
@@ -7825,6 +7870,26 @@ function placesPrioFiche(r) {
   const p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? raw : null, P = p ? PLACES_PRIO[p.serie] : null;
   if (!P || !r || r.fili !== P.fili || !/^https:\/\/[a-z.]*parcoursup\.fr\//.test(r.fiche_url || "")) return "";
   return `<p class="card small places-prio">Les fiches Parcoursup le disent : « ${esc(P.txt)} » Le pourcentage fixé pour cette formation est écrit sur <a href="${esc(r.fiche_url)}" target="_blank" rel="noopener">sa fiche Parcoursup ↗</a>.</p>`;
+}
+// lot N part 2 (owner 2026-12-18): the rates of the fiche's « égalité d'accès » callout, quoted line by line in the fiche's own
+// words and layout (2026: « 9 % de boursiers au minimum en 2026 »; 2027: « Taux minimum … en 2026 : 15 % »), never a typed rate;
+// the line of the student's own bac (pro / techno) is marked. Replaces the generic PLACES_PRIO sentence when the fiche prints one
+const QUOTA_BAC = { bp: /professionnel/i, bt: /technologique/i };
+function quotaLine(l, mine) {
+  const t = `<strong>${esc(fmt(l.taux, 1))} %</strong>`, words = esc(l.texte || "");
+  const body = /^de\s/i.test(l.texte || "") ? `${t} ${words}` : `${words} : ${t}`;
+  return `<li${mine ? ' class="qt-mine"' : ""}>${body}${mine ? ' <span class="qt-tag">votre bac</span>' : ""}</li>`;
+}
+function quotasCard(q) {
+  const L = ((q && q.lignes) || []).filter((l) => l && typeof l.taux === "number" && l.taux >= 0 && l.taux <= 100 && l.texte);
+  if (!L.length) return "";
+  const raw = store.get("profile", null), p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? raw : null;
+  const re = p && QUOTA_BAC[p.serie];
+  const url = q.url && /^https:\/\/[a-z.]*parcoursup\.fr\//.test(q.url) ? q.url : null;
+  return `<div class="card quotas"><h2>Places réservées à certains candidats</h2>
+    <p class="small">La fiche Parcoursup de la formation publie ces taux, fixés pour l'égalité d'accès :</p>
+    <ul class="qt-list">${L.map((l) => quotaLine(l, !!(re && re.test(l.qui || l.texte)))).join("")}</ul>
+    <p class="muted small">Recopié de la fiche Parcoursup${q.session ? ` de la campagne ${esc(q.session)}` : ""}${q.lu_le ? `, lue le ${esc(frDate(q.lu_le))}` : ""}. La fiche fait foi.${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Voir la fiche ↗</a>` : ""}</p></div>`;
 }
 let vxLastRows = [];                       // the list Mes vœux last read: « Compléter ma liste » quotes the reserved places from it
 function placesPrioNote(vx, given, court) {
