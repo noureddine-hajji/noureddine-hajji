@@ -726,7 +726,7 @@ MUTANTS = [
     ("js", "unknown referent said no", '    : ha.referent === false ?', "    : ha.referent !== true ?", "HA6"),
     ("js", "card moved after the SIES figures", "  ${jpoCard(d.jpo)}\n  ${decouvrirCard(d.immersion, d.handicap)}\n", "  ${jpoCard(d.jpo)}\n", "HA6"),
     ("api", "route without the blocks", '            "handicap": HA.for_formation(_con().cursor(), rec["cod_aff_form"]),\n', "", "HA7"),
-    ("fp", "reader version not bumped", "VERSION = 8 ", "VERSION = 7 ", "HA7"),
+    ("fp", "reader version not bumped", "VERSION = 9 ", "VERSION = 7 ", "HA7"),
 ]
 
 

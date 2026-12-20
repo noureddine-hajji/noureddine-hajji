@@ -194,6 +194,22 @@ def veille_late(last_runs: dict, now: dt_.datetime) -> tuple[list[str], list[str
     return late, unread
 
 
+def carte_retenue_problems(g: dict, served, n_prev, guard_from: int, share: float) -> list:
+    """What is wrong with a HELD cartographie session (owner, 2026-12-20: a new campaign's map held while Parcoursup fills
+    it is expected): the guard may hold it (session >= guard_from, coverage under the share), the previous session is
+    served whole (every formation the guard counted) and the freshness report says it. [] = as designed."""
+    bad = []
+    cov = g.get("couverture")
+    if (g.get("session_nouvelle") or 0) < guard_from or cov is None or cov >= share:
+        bad.append(("map held when it should not be", g.get("session_nouvelle"), cov))
+    if served != g.get("session_precedente") or n_prev != g.get("connues"):
+        bad.append(("previous session not served whole", served, n_prev, g.get("connues")))
+    said = [v for v in verdicts({"carto_garde": g}, dt_.datetime.now(dt_.timezone.utc)) if v[0] == "carte Parcoursup"]
+    if not said or said[0][1] or "RETENUE" not in said[0][2]:
+        bad.append(("held map not reported", said))
+    return bad
+
+
 def verdicts(m: dict, now: dt_.datetime) -> list[tuple[str, bool, str]]:
     """The checks, from the measures `m` (one dict, so the red team can craft each case)."""
     out = []

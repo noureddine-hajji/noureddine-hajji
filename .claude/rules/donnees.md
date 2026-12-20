@@ -525,6 +525,11 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   thirds of the month (1-9 début, 10-20 mi-, 21-31 fin) from at most 3 past seasons, « aux alentours de mi-janvier », never a day,
   « à confirmer ». Exact UAI only (SIES latest, then cartographie). Line in L'essentiel + card first in « Y entrer » (owner, 2026-11-18). Red team
   `redteam_jpo.py` (J1-J10).
+  Lot N part 2 (owner 2026-12-18): the 2027 fiche's « À savoir » block (reader 9, `fiche_parse.evenements`, identite.csv
+  `evenements` JSON: type, days, hours, « En Présentiel / En Virtuel », the « En savoir plus » https link) adds the fiche's own
+  OPEN DAYS (`jpo.fiche_events`, source « fiche », only a fiche still read at its session): never a webinar, an immersion or a
+  fair (often off site, another event than an open day; Codex, PR 261). A fiche open day on the establishment's date gives that
+  day its hours, last day, mode and link. Red team Q8-Q9.
 - **Combien gagnent les diplômés ? (PR S1, owner 2026-12-01).** `salaires.py`, card after the insertion card in « Emploi et métiers ».
   InserSup's THREE published values (net monthly, full-time equivalent, salaried employment in France, 18 months), as published, with
   the class and who is counted; the salary class is read from the type's national row (`salary_year`: 2022 when employment reaches 2024),
@@ -629,7 +634,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   commit on a CONTENT path `harvest_fingerprint.sh` hashes, `fraicheur.input_paths`, never a date-only refresh: Codex), > 10 %
   fiches unread (hors_campagne not counted), an aid whose rule stopped matching (EN_ATTENTE never alarms), the map held, archive
   >= 3.5 GB. 2027 map guard: a carto session >= `CARTO_GUARD_FROM` (2027) is served only when it lists >= 80 % of the previous
-  session's formations (`harmonize.carto_guard`, `meta.carto_garde`; 80 %, owner-confirmed 2026-12-02, not 90 %: the complete 2026 map lists 89.5 % of 2025's, DS6). Decision 9: archive >= 3.5 GB -> scheduled builds Mon/Wed/Fri
+  session's formations (`harmonize.carto_guard`, `meta.carto_garde`; 80 %, owner-confirmed 2026-12-02, not 90 %: the complete 2026 map lists 89.5 % of 2025's, DS6). A HELD map is expected while a new campaign's map fills (owner, 2026-12-20: the 2027 map listed 72.7 % on 19 December): the checks then require the previous session served whole and the « Données pas à jour » issue open (`fraicheur.carte_retenue_problems`, red team donnees DS6 real, DS8 crafted), never a failing suite. Decision 9: archive >= 3.5 GB -> scheduled builds Mon/Wed/Fri
   only (`fraicheur.py --rythme` in harvest-changed); weekly and manual builds never ask. Red team `redteam_donnees.py` (DS1-DS7).
 - **Ready for 2026 (PR T3, 2026-12-02).** Years come from `config.YEARS` only: `calibration.HOLDOUT` = latest, `CALIBRATION_TARGETS` =
   the two before, `PERSISTENCE_TARGETS` = the two latest transitions, `prevision.CALIBRATION_TARGET` = hold-out - 1. A student-facing

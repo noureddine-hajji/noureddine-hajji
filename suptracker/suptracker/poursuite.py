@@ -120,6 +120,11 @@ BUT_NAME_RULES = {
 BUT_SITE_OVERRIDES = {
     r"^i\.?u\.?t\.? de nimes\b": "UNIVERSITE MONTPELLIER",
 }
+# BUT sites kept unlinked whatever their id. The Polynesia antenna of the IUT of Bordeaux was unlinked (its id named the
+# Université de la Polynésie française, which publishes no BUT row); the cartographie republished on 2026-12-19 gives it
+# Bordeaux's Paysage id. Owner, 2026-12-20: the antenna is attached to the UPF (campus of Outumaoro, Faaa), which publishes no
+# BUT row: it stays unlinked, never Bordeaux's figures.
+BUT_SITE_UNLINKED = (r"antenne de polynesie francaise",)
 
 # Parcoursup BUT programme (fil_lib_voe_acc, folded, alphanumeric only, "parcours ..." removed)
 # -> SIES specialty (Tableau 2). Explicit aliases for the spellings that differ.
@@ -498,7 +503,7 @@ def build(con, sources: dict[str, Path] | None = None, paysage_table: dict[str, 
                 hits = [u for rx, u in rules.items() if re.search(rx, fold(etab))]
                 if len(hits) == 1:
                     uni, lien = hits[0], "nom"
-            if uni not in known_etab:
+            if uni not in known_etab or any(re.search(rx, fold(etab)) for rx in BUT_SITE_UNLINKED):
                 uni, lien = None, None
         links.append([latest, cod, uni, specialty_of(prog, known_spe), prog, lien, pid])
     con.executemany("INSERT INTO core.but_success_link VALUES (?, ?, ?, ?, ?, ?, ?)", links)

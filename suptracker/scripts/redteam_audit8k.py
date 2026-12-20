@@ -191,7 +191,8 @@ def ak3(c: Ctx):
       return r; })()""", pre2)
     if "En BUT, Y." not in out[0] or "dossierappel.parcoursup.fr/x" not in out[0] or any(out[i] for i in (1, 2, 4, 5)) or "En BTS, X." not in out[3]:
         bad.append(f"reserved places: {out}")
-    if "${placesPrioFiche(r)}" not in c.js:
+    # lot N part 2: the formation's own fiche rates (quotasCard) first; the generic sentence stays for a fiche printing none
+    if not re.search(r"\$\{(?:quotasCard\(d\.quotas\) \|\| )?placesPrioFiche\(r\)\}", c.js):
         bad.append("the formation page does not quote the reserved places")
     return not bad, bad or "ok"
 

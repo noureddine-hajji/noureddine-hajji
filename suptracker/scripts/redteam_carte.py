@@ -704,7 +704,8 @@ def c8(c: Ctx):
     dbl = c.con.execute("SELECT count(*) FROM core.formation_year WHERE lib_for_voe_ins ILIKE 'double licence%'").fetchone()[0] > 0
     # and the link mutant needs an apprenticeship offer whose link is not a Parcoursup page (every real one is)
     shown = app_codes(c.con)
-    links = any(not (u or "").startswith("https://dossierappel.parcoursup.fr/") for cod, u in
+    # a NULL link is not a foreign link: the cartographie republished on 2026-12-19 carries no link on any apprenticeship offer
+    links = any(u and not u.startswith("https://dossierappel.parcoursup.fr/") for cod, u in
                 c.con.execute("SELECT cod_aff_form, fiche_url FROM core.cartographie WHERE apprentissage IS TRUE").fetchall() if cod in shown)
     skipped = {n for n, cond in (("paid flag lost", paid), ("double licences missed", dbl), ("any link kept", links)) if not cond}
     # CI speed-up: c.part = (i, n) runs every n-th mutant from the i-th (tests/test_carte_mutants_*.py spread them over shards)

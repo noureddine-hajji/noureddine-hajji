@@ -1666,3 +1666,9 @@ a.ct-link { overflow-wrap: anywhere; }
 .campagne h3 { margin: 12px 0 2px; }
 .campagne .cs-main { margin: 8px 0 4px; }
 .campagne .cs-prev { margin: 6px 0 0; }
+
+/* lot N part 2: the fiche's « égalité d'accès » rates, the student's own bac marked */
+.qt-list { margin: 6px 0; padding-left: 18px; }
+.qt-list li { margin: 4px 0; overflow-wrap: anywhere; }
+.qt-list li.qt-mine { font-weight: 600; }
+.qt-tag { display: inline-block; font-size: var(--fs-xs); font-weight: 600; padding: 0 6px; border-radius: var(--r-pill); border: 1px solid var(--line); }

@@ -247,7 +247,8 @@ def tu8(c: Ctx):
     if "rapport public ${esc(rp.session)}, ligne « ${esc(rpLabel(mineV.libelle))}" in c.js:
         bad.append("« Selon votre bac » says « ligne »")
     v = top(c.js, "viewCarte")
-    i, j = v.find("jamais par chances.</p>"), v.find('<details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary>')
+    # lot N part 2: the order sentence is carteOrdreTxt's (« Trier par »), still the first line, before the folded method
+    i, j = v.find('id="cs-ordre">${carteOrdreTxt('), v.find('<details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary>')
     k = v.find("Taux d'accès : officiel (Parcoursup).")
     if not (0 <= i < j < k):
         bad.append("the method text is not folded after its first sentence")

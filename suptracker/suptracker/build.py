@@ -13,6 +13,7 @@ from pathlib import Path
 import duckdb
 
 from . import handicap, immersion, staging  # sprints 3 and 4 (2026-11-21)
+from . import quotas  # lot N part 2 (owner 2026-12-18): the fiche's « égalité d'accès » rates
 from . import criteres  # owner 2026-12-19: the ranking criteria of the last campaign
 from . import multiples  # audit PR 7 (2026-11-25)
 from . import profil_officiel  # owner 2026-12-11
@@ -50,6 +51,7 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
         criteres.build(con, textes=rapports.textes_path(db_path))   # owner 2026-12-19: the 2026 ranking criteria (beside)
         handicap.build(con)                # sprint 4: disability support and a student ambassador, as the fiche prints them
         immersion.build(con)               # sprint 4: what the fiche's own texts say of immersions and mini-stages
+        quotas.build(con)                  # lot N part 2: the fiche's « égalité d'accès » rates, verbatim
         reconnaissance.build(con)          # sprint V1: the State label printed on each live fiche, one badge
         multiples.build(con)               # audit PR 7: the vœux multiples the fiches name (IFSI, concours communs)
         profil_officiel.build(con)         # owner 2026-12-11: the fiches' figures per bac, beside the ministry's counts (not served yet)

@@ -6988,6 +6988,8 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   printed by the freshness check. 80 %, not the 90 % first planned: on the real export the complete 2026 map lists 89.5 % of the
   25,827 formations of the 2025 map (23,118): a normal year loses about 10 %, and 90 % would have held a complete map. Red team
   DS6 checks that a normal year still passes with at least 5 points of margin. The owner confirmed 80 % on 2 December.
+  A held map is no longer a failing check (owner, 20 December, when the 2027 map listed 72.7 % of 2026's formations): DS6 then
+  requires the 2026 map served whole and the freshness report saying it; DS8 judges that rule on crafted cases, with five mutants.
 - **Decision 9.** Once the repository's archive reaches 3.5 GB (`ARCHIVE_ALERT`), the scheduled builds (daily and after a fetch)
   run on Monday, Wednesday and Friday only (`fraicheur.py --rythme`, asked by `suptracker-data` before its fingerprint); the
   weekly Monday build and a manual run never ask. An unknown size never skips a build. The size is measured on every freshness run
@@ -7453,6 +7455,8 @@ what it holds. Wide screens are unchanged (every change goes through `narrow()` 
 - Red team `scripts/redteam_allege.py` (AL1-AL8, 33 mutants).
   - AL4 draws the Mes vœux messages in Node.
   - AL8 measures the phone and the wide screen in a browser, in the browser suite before each merge and nightly.
+    The formation page has two budgets since 20 December 2026: the page without its « Campagne suivante » card (9 screens) and
+    that card alone (1.8 screens): the card appears when the day's live reports give the formation its next campaign's report.
     Mes vœux has two budgets since 8 December 2026: the page without its open-days card (10.5 screens) and that card alone
     (3.5 screens). The card's height follows the day's data (five dates, each with its establishment's whole remark: 1.8 screens
     on 4 December, 2.8 on 8 December).
@@ -8927,3 +8931,23 @@ fiches and 0 of 38 live 2027 fiches read on 19 December (« 3 ans » is the leng
   officielle de Parcoursup ↗ »; the footer says the sentences come from the official pages. The site never writes the
   condition in its own words, and never widens the FAQ's wording (it names the aides-soignants).
 - Red team `scripts/redteam_regle8.py` (R81-R85, 13/13 mutants caught); `redteam_aides.py` AI1 accepts the two waiting pages.
+
+## Lot N part 2: reserved places and the search list's sort (owner, 18 December 2026)
+
+- **Reserved places on every fiche** (`suptracker/quotas.py`, table `core.fiche_quota`): the rates of the fiche's « égalité
+  d'accès » callout (minimum share of boursiers, of bacheliers professionnels or technologiques, maximum share of candidates from
+  outside the sector or the académie), harvested by `scripts/fiches_grilles.py` into `data/fiches/quotas.csv`, quoted word for
+  word in the fiche's own layout, with its link and « La fiche fait foi ». The line of the student's bac (pro, techno) is marked
+  « votre bac ». Only fiches still read are served; the generic BTS / BUT sentence stays for a fiche printing no rate.
+- **« Trier par »** above the search list: Pertinence (the previous order, the default), Distance (place typed, the keyword's town,
+  else the profile's town), Taux d'accès officiel (highest first, « ce taux n'est pas vos chances d'admission »), Nom. Formations
+  with figures stay first; the choice lasts the visit only. A folded « Comment chercher » help under the list.
+- **An old jury grid is said**: after the map's switch, a grid read on the previous campaign's fiche says so, with the fiche link
+  (`grilles.for_formation` serves `campagne_ouverte`, the newest campaign read).
+- **The 2027 fiche's « À savoir » events** (reader 9, `fiche_parse.evenements`): each accordion of the block (« Journée Portes
+  Ouvertes », « Journée d'immersion », « Webinaire / Visio-conférence », « Salons ou Forum ») with its days, hours, mode and link,
+  stored in `identite.csv` and read by the open days (`jpo.fiche_events`). Fiche 8279 announced its 23 January open day there only.
+- Only the fiche's open days are kept, never its webinars, immersions or fairs (a fair is often off site). A fiche open day
+  on the establishment's date gives that day its hours, last day, mode and link.
+- One open day of an establishment carried by two formations keeps the hours, remark and link either copy has, whatever their order, in the agenda, the list's calendar and the page's list (`jpo.fill_details`, `jpoFill`; Codex, PR 261).
+- Red team `scripts/redteam_lotn2.py` (Q1-Q10, 54 mutants), test `tests/test_lotn2.py`.

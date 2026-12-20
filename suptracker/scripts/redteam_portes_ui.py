@@ -879,7 +879,7 @@ MUTANTS = [
     ("js", "PU9", "LOCATION is the town alone", 'lieu = x.virtuel ? "En ligne" : (ville ? `${nom}, ${ville}` : "")', 'lieu = x.virtuel ? "En ligne" : ville'),
     ("js", "PU9", "hours written in local time", 'return `${new Date(t).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;', 'return `${iso.replace(/-/g, "")}T${hms}`;'),
     ("js", "PU9", "Pacific keyed by département code", '"983": "Pacific/Noumea", "984": "Pacific/Tahiti"', '"988": "Pacific/Noumea", "987": "Pacific/Tahiti"'),
-    ("js", "PU9", "overseas read as Paris", 'const tz = PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";', 'const tz = "Europe/Paris";'),
+    ("js", "PU9", "overseas read as Paris", 'const tz = (Object.values(PO_TZ).includes(x.tz) && x.tz) || PO_TZ[String(x.uai || "").slice(0, 3)] || "Europe/Paris";', 'const tz = "Europe/Paris";'),
     ("js", "PU8", "the place's message not tied to its box", 'aria-describedby="po-lieu-out"', ''),
     ("js", "PU9", "the gap said as one lump", 'gapPast ? `${fmt(gapPast)} déjà passée', 'false ? `${fmt(gapPast)} déjà passée'),
     ("js", "PU9", "the file drops the URL", '...(url ? [`URL:${url}`] : []),', ''),

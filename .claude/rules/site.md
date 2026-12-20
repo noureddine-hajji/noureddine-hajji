@@ -386,6 +386,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   2026-11-16): `#/recherche/<parameters>` (`carteShareLink` / `carteShareRead`, after "#", never sent): words, TYPED place + radius,
   types, mentions, groups differing from their default; NEVER "Ma ville", the zones or a profile key; every value checked on opening
   (unknown = dropped), the reader's zone filter cleared. Red team `redteam_recherche.py` (RS1-RS10).
+  Lot N part 2 (owner 2026-12-18, approved with the Parcoursup audit's recommendations): « Trier par » above the list
+  (`CARTE_TRIS`: Pertinence = the order above, the default; Distance from the place typed, else the town the keyword names, else
+  the profile's town, none = the default; Taux d'accès officiel, highest first; Nom). The student's choice, kept for the visit only
+  (`carteUI.tri`, never stored); « figures first » stays the first key whatever the order; the sentence under the list says the
+  order chosen (`carteOrdreTxt`), and the rate order says « Ce taux n'est pas vos chances d'admission ». The default order is never
+  by a figure. A folded « Comment chercher » under the list, beside « Comment lire ces chiffres » (the map stays on the first screen, CR8). Red team `redteam_lotn2.py` (Q6; an old jury grid Q7).
 - **Trust and compliance (sprint Q1, owner 2026-11-13).** Five pages from ONE source (`legal.py`): À propos, Contact, Mentions
   légales, Confidentialité, Accessibilité, served at `/<slug>` (indexable, sitemap, readable without JS) and to the app by
   `/api/page/<slug>` (`#/info/<slug>`); the footer links them on every page. Publisher = "M. N. HAJJI, à titre personnel", also

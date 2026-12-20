@@ -463,6 +463,53 @@ def fiche_dates(fd: Path, audit: list) -> list[dict]:
                         "virtuel": False, "ref_url": None, "source": "fiche",
                         "as_of": lus.get((r["cod_aff_form"], r["session"]), f"{ses}-01-15"),
                         "latest": r["session"] == newest[r["cod_aff_form"]]})
+    out += fiche_events(fd, audit)
+    return out
+
+
+EVT_JPO = re.compile(r"^journ[ée]es? portes? ouvertes?$", re.I)
+
+
+def fiche_events(fd: Path, audit: list) -> list[dict]:
+    """Lot N part 2 (owner 2026-12-18): the events of the fiche's « À savoir » block (reader 9, identite.csv `evenements`):
+    type, days, hours, mode and link AS PRINTED. Only a fiche still read (etat ok) at its session, and only its OPEN DAYS: a
+    webinar, an immersion or a fair can be off site (« Salons ou Forum » at a fair hall) and is another event than the open day
+    this block lists, so it is left out (Codex, PR 261)."""
+    idf, ef = fd / "identite.csv", fd / "etat.csv"
+    if not idf.exists() or not ef.exists():
+        return []
+    lus = {}
+    with open(ef, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if r.get("status") in ("ok", "sans_grille", "rejetee") and len(r.get("lu_le") or "") >= 8:
+                lus[(r["cod_aff_form"], r.get("session") or "")] = f"{r['lu_le'][:4]}-{r['lu_le'][4:6]}-{r['lu_le'][6:8]}"
+    out = []
+    with open(idf, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            raw, c, ses = r.get("evenements") or "", r.get("cod_aff_form") or "", r.get("session") or ""
+            if not raw or (c, ses) not in lus:
+                continue
+            try:
+                evs = json.loads(raw)
+            except ValueError:
+                audit.append(f"data/fiches/identite.csv: unreadable events for {c}")
+                continue
+            for e in evs if isinstance(evs, list) else []:
+                try:
+                    d0 = date.fromisoformat(e["debut"])
+                    d1 = date.fromisoformat(e["fin"]) if e.get("fin") else None
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if d1 is not None and d1 < d0:
+                    continue
+                typ = str(e.get("type") or "").strip()[:80]
+                if not EVT_JPO.match(typ):
+                    continue
+                lien = e.get("lien") if isinstance(e.get("lien"), str) and e["lien"].startswith("https://") else None
+                h = e.get("heures") if isinstance(e.get("heures"), str) and re.fullmatch(r"\d{1,2}h\d{2} à \d{1,2}h\d{2}", e["heures"]) else None
+                out.append({"uai": fiche_key(c), "debut": d0, "fin": d1, "heures": h,
+                            "remarque": None, "virtuel": e.get("mode") == "virtuel",
+                            "ref_url": lien, "source": "fiche", "as_of": lus[(c, ses)], "latest": True})
     return out
 
 
@@ -646,6 +693,12 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
                                    "virtuel": False, "onisep": False, "fiche": None, "site": None, "lu_le": None, "_own": False})
             if source == "fiche":
                 e["fiche"] = as_of
+                # lot N part 2: the « À savoir » block prints hours, mode, link and type (the free texts give none of them)
+                e["fin"] = e["fin"] or (fin.isoformat() if fin else None)
+                e["heures"] = e["heures"] or heures
+                e["remarque"] = e["remarque"] or remarque
+                e["virtuel"] = e["virtuel"] or bool(virtuel)
+                e["voir"] = e.get("voir") or https(ref_url)
             elif source == "onisep":
                 e["onisep"] = True
                 e["fin"] = e["fin"] or (fin.isoformat() if fin else None)
@@ -666,15 +719,26 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
     own_fiche = any(e["fiche"] for e in cur.values())
     dates = [e for e in cur.values()
              if e["onisep"] or e["fiche"] or (e.pop("_own") and e["uai"] not in with_onisep and not own_fiche)]
-    # the fiche's date and the establishment's same date are one open day
-    fiche_days = {e["date"]: e["fiche"] for e in dates if e["fiche"] and e["uai"].startswith("formation:")}
+    # the fiche's date and the establishment's same date are one open day; the fiche's details (« À savoir »: hours, last
+    # day, mode, link, type) fill what the establishment's entry lacks before the duplicate goes (Codex, PR 261)
+    fiche_days = {e["date"]: e for e in dates if e["fiche"] and e["uai"].startswith("formation:")}
     dates = [e for e in dates if not (e["uai"].startswith("formation:") and any(
         x["date"] == e["date"] and not x["uai"].startswith("formation:") for x in dates))]
     for e in dates:
         e.pop("_own", None)
-        e["fiche"] = e["fiche"] or fiche_days.get(e["date"])
+        f = fiche_days.get(e["date"])
+        if f is not None and f is not e:
+            e["fiche"] = e["fiche"] or f["fiche"]
+            fill_details(e, f)
+            e["virtuel"] = e["virtuel"] or f["virtuel"]
     dates.sort(key=lambda e: (e["date"], e["uai"]))
+    # a fiche-only day has no real UAI: its time zone is the establishment's, from the formation's first real UAI (an open day
+    # at 9:00 in La Réunion is 5:00Z, not 8:00Z; Codex, PR 261)
+    real = next((u for u in uais if u and not str(u).startswith("formation:")), None)
     for e in dates:
+        tz = ICS_TZ.get(str(real if e["uai"].startswith("formation:") else e["uai"])[:3])
+        if tz:
+            e["tz"] = tz
         e["source"] = ("onisep_site" if e["onisep"] and e["site"] else "onisep" if e["onisep"]
                        else "fiche" if e["fiche"] and not e["site"] else "fiche_site" if e["fiche"] else "site")
         e["nom"] = (etabs.get(e["uai"]) or {}).get("nom")
@@ -858,6 +922,19 @@ SRC_WORDS = {"onisep": "Onisep", "onisep_site": "Onisep, date retrouvée sur le 
              "site": "site de l'établissement"}
 
 
+DETAIL_KEYS = ("fin", "heures", "remarque", "voir")
+
+
+def fill_details(dst: dict, src: dict) -> dict:
+    """The details (last day, hours, remark, link) a same-day event lacks, taken from another formation's copy of it: two
+    formations of one establishment may carry one open day, the fiche's « À savoir » details on one of them only (Codex,
+    PR 261). The agenda, the list's calendar and the page's list (`jpoFill`) all merge this way, whatever the order."""
+    for k in DETAIL_KEYS:
+        if not dst.get(k) and src.get(k):
+            dst[k] = https(src[k]) if k == "voir" else src[k]
+    return dst
+
+
 def ics_list(lst: dict) -> str:
     """The list's coming dates (today included) as all-day events: one event per establishment, day and kind (on site / online),
     the formations of the list it concerns named; the concours's sessions once. Every event says its source and « à vérifier »."""
@@ -872,7 +949,8 @@ def ics_list(lst: dict) -> str:
             if (e.get("fin") or e["date"]) < today:
                 continue
             k = (e["uai"], e["date"], bool(e["virtuel"]))
-            x = ev.setdefault(k, {"e": e, "nom": who or e.get("nom") or f["etablissement"] or "l'établissement", "forms": []})
+            x = ev.setdefault(k, {"e": dict(e), "nom": who or e.get("nom") or f["etablissement"] or "l'établissement", "forms": []})
+            fill_details(x["e"], e)
             x["forms"].append(f["formation"] or f["cod_aff_form"])
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SupCompass//Portes ouvertes de ma liste//FR", "CALSCALE:GREGORIAN",
              "X-WR-CALNAME:Portes ouvertes de ma liste"]
@@ -935,7 +1013,7 @@ ICS_TZ = {"971": "America/Guadeloupe", "972": "America/Martinique", "973": "Amer
 
 
 def ics_tz(x: dict) -> str:
-    return ICS_TZ.get(str(x.get("uai") or "")[:3], "Europe/Paris")
+    return x["tz"] if x.get("tz") in ICS_TZ.values() else ICS_TZ.get(str(x.get("uai") or "")[:3], "Europe/Paris")
 
 
 def ics_utc(day: str, hhmmss: str, tz: str) -> str:
@@ -1051,8 +1129,10 @@ def agenda(con, today: date | None = None) -> dict:
             x = events.setdefault(key, {"uai": e["uai"], "date": e["date"], "fin": e.get("fin"), "virtuel": bool(e["virtuel"]),
                                         "heures": e.get("heures"), "remarque": e.get("remarque"), "source": e.get("source"),
                                         "voir": https(e.get("voir")), "site": https(e.get("site")), "lu_le": e.get("lu_le"),
+                                        "tz": e.get("tz"),
                                         "nom": who or e.get("nom") or f.get("etablissement"), "universite": bool(who),
                                         "lat": None, "lon": None, "ville": None, "lieux": [], "formations": []})
+            fill_details(x, e)
             x["formations"].append(cod)
             if f.get("lat") is not None:
                 if x["lat"] is None:

@@ -587,7 +587,7 @@ HOSTILE = "<img src=x onerror=alert(1)>"
 
 @check("GR7 page: grilleCard escapes, shows every weight and importance (label + dots), campaign, fait foi, no chance, vouvoiement")
 def gr7(c: Ctx):
-    defs = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "rateBar", "GR_IMP", "ficheText", "grilleImp", "grilleHas", "grilleParts", "grilleCard"))
+    defs = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "rateBar", "GR_IMP", "ficheText", "grilleImp", "grilleHas", "grilleParts", "grilleAncienne", "grilleCard"))
     g = {"session": 2026, "lu_le": "2026-11-13", "url": "https://dossier.parcoursup.fr/x?g_ta_cod=1", "grille": True,
          "nationaux": f"Savoir lire.\n- {HOSTILE}\n- Écrire", "complementaires": None, "conseils": HOSTILE,
          "champs": [{"rang": 1, "champ": "Résultats scolaires", "poids": 73, "intitule": "x", "criteres": [
@@ -650,7 +650,7 @@ def gr8(c: Ctx):
     # check AND the value it writes) both take the grids' content files and only (code, status) of etat.csv
     wf_only = (REPO / ".github" / "workflows" / "suptracker-data.yml").read_text()
     dw = wf_only + (ROOT / "scripts" / "harvest_fingerprint.sh").read_text()
-    content = "data/fiches/champs.csv data/fiches/criteres.csv data/fiches/attendus.csv data/fiches/identite.csv data/fiches/frais.csv data/fiches/contact.csv data/fiches/textes.csv.gz"
+    content = "data/fiches/champs.csv data/fiches/criteres.csv data/fiches/attendus.csv data/fiches/identite.csv data/fiches/frais.csv data/fiches/contact.csv data/fiches/quotas.csv data/fiches/textes.csv.gz"
     proj = "cut -d, -f1,2 data/fiches/etat.csv 2>/dev/null || true"
     if (dw.count(content) != 2 or dw.count(proj) != 2 or dw.count("data/fiches/etat.csv") != 2 or re.search(r"data/fiches(?:/)?[ ;|]", dw)
             or wf_only.count("bash scripts/harvest_fingerprint.sh") != 2):
@@ -703,7 +703,7 @@ def fingerprint_follows_status(c: Ctx, proj: str) -> list:
 
 # --------------------------------------------------------------------------------------------------------------------- GR10
 JURY_NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "rateBar", "GR_IMP", "ficheText", "grilleImp", "grilleHas", "grilleParts", "rpText", "rpLabel", "RP_SPE", "RP_IMP",
-              "RP_OPTIONS", "rpPending", "rapportSource", "juryParts", "juryMerged")
+              "RP_OPTIONS", "rpPending", "rapportSource", "juryParts", "grilleAncienne", "juryMerged")
 
 
 def top_bal(js: str, name: str) -> str:
@@ -1191,7 +1191,7 @@ SOURCE_MUTANTS += [
     ("fp", "rates: direction forced", "(?:\\s+au (minimum|maximum))?", "\\s+au (minimum|maximum)", "GR13"),
     ("fp", "rates: any callout", "pour favoriser l.égalité d.accès[^<]*</h[3-6]>", "pour favoriser[^<]*</h[3-6]>", "GR13"),
     ("fp", "rates not in parse", '    out["quotas"] = quotas(page)', '    out["quotas"] = []', "GR13"),
-    ("fp", "reader version not bumped", "VERSION = 8 ", "VERSION = 6 ", "GR14"),
+    ("fp", "reader version not bumped", "VERSION = 9 ", "VERSION = 6 ", "GR14"),
     ("fp", "2027: label hash not read", "(?:\\.[0-9a-f]{8,})?\\.svg", "\\.svg", "GR14"),
     ("fp", "2027: rate lines not read", "    if not lines:      # the 2027 layout", "    if False:      # the 2027 layout", "GR13"),
     ("fp", "2027: rate words read as the old wording", "            t = _TAUX_TEXT_2027.fullmatch(words)", "            t = _TAUX_TEXT.fullmatch(words)", "GR13"),
