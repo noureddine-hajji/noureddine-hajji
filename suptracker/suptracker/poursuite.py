@@ -122,7 +122,8 @@ BUT_SITE_OVERRIDES = {
 }
 # BUT sites kept unlinked whatever their id. The Polynesia antenna of the IUT of Bordeaux was unlinked (its id named the
 # Université de la Polynésie française, which publishes no BUT row); the cartographie republished on 2026-12-19 gives it
-# Bordeaux's Paysage id. Whether Bordeaux's SIES cohort counts its students is not published: it stays unlinked.
+# Bordeaux's Paysage id. Owner, 2026-12-20: the antenna is attached to the UPF (campus of Outumaoro, Faaa), which publishes no
+# BUT row: it stays unlinked, never Bordeaux's figures.
 BUT_SITE_UNLINKED = (r"antenne de polynesie francaise",)
 
 # Parcoursup BUT programme (fil_lib_voe_acc, folded, alphanumeric only, "parcours ..." removed)
