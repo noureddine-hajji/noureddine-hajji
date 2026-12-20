@@ -398,7 +398,7 @@ def al7(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ AL8 browser
-BUDGET = {"card": 0.95, "fiche": 9.0, "voeux": 10.5, "voeux_jpo": 3.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+BUDGET = {"card": 0.95, "fiche": 9.0, "fiche_campagne": 1.8, "voeux": 10.5, "voeux_jpo": 3.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
 # 2026-12-13 (option A, owner: the admits' position as a second bubble beside the profile's figure): cards 0.78-0.92 with an average
 # (the fiche's source line and the « estimation » label); a card still fits one phone screen (lot 1, PR 11), hence 0.95
 # 2026-12-06 (sprint A4): Mes vœux 11.45 = 11.19 + 0.26 for « D'où viennent ces chiffres ? » (#trust, owner); the open days card
@@ -406,6 +406,9 @@ BUDGET = {"card": 0.95, "fiche": 9.0, "voeux": 10.5, "voeux_jpo": 3.5}   # measu
 # 2026-12-08: the open days card is measured APART: it is five dates (PR 16 rule) with each establishment's own remark printed
 # whole (Codex), so its height follows the day's data (1.8 screens on 12-04, 2.79 on 12-08, the page then 12.6). « voeux » is the
 # page WITHOUT that card (9.8 that day), « voeux_jpo » the card alone: a fold lost elsewhere still fails, the data's length does not.
+# 2026-12-20: the « Campagne suivante » card (owner, 2026-12-19: open, under the official card) appears when the day's live reports
+# give the formation its next-campaign report (1.28 screens on the sampled fiche, the page 9.9): measured APART the same way,
+# « fiche » = the page without it, « fiche_campagne » = the card alone.
 BROWSER = r"""
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -450,6 +453,7 @@ const { chromium, devices } = require('playwright');
   await page.goto(base + '/#/f/' + fcode); await page.waitForSelector('.tabs', { timeout: 90000 }); await page.waitForTimeout(4000);
   await page.evaluate(() => window.scrollTo(0, 0));
   out.fiche = await H();
+  out.fiche.campagne = await page.evaluate(() => { const c = document.querySelector('.card.campagne'); return c ? c.getBoundingClientRect().height / innerHeight : 0; });
   out.tabs = await page.$eval('.tabs', (t) => { const ys = new Set([...t.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top)));
     return { rows: ys.size, minH: Math.min(...[...t.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height)), over: t.scrollWidth > t.clientWidth + 1 }; });
   out.sumWhy = await page.$$eval('details.sum-why', (d) => d.map((x) => x.open));
@@ -498,7 +502,7 @@ def sample(db: Path) -> tuple[list[str], str]:
         con.close()
 
 
-@check("AL8 phone (--browser): tagline hidden, card <= 0.95 screen with its figures first, fiche <= 9 screens, Mes vœux <= 10.5 + its open days card <= 3.5; wide unchanged")
+@check("AL8 phone (--browser): tagline hidden, card <= 0.95 screen with its figures first, fiche <= 9 screens + its next-campaign card <= 1.8, Mes vœux <= 10.5 + its open days card <= 3.5; wide unchanged")
 def al8(c: Ctx):
     node_ = shutil.which("node")
     if not c.browser or not node_:
@@ -541,7 +545,7 @@ def al8(c: Ctx):
     if not d or not d["row"] or len(set(d["notes"])) != 1 or not d["fiche"] or not d["fiche"]["row"] or not d["fiche"]["off"] \
             or (d["fiche"]["pos"] or "").replace("\xa0", " ") != d["pos"].replace("\xa0", " "):
         bad.append(("two bubbles: side by side, one small type, the same admits' share on the card and in L'essentiel", d))
-    if m["fiche"]["s"] > BUDGET["fiche"] or m["tabs"]["rows"] > 2 or m["tabs"]["minH"] < 44 or m["tabs"]["over"] or any(m["sumWhy"]):
+    if m["fiche"]["s"] - m["fiche"]["campagne"] > BUDGET["fiche"] or m["fiche"]["campagne"] > BUDGET["fiche_campagne"] or m["tabs"]["rows"] > 2 or m["tabs"]["minH"] < 44 or m["tabs"]["over"] or any(m["sumWhy"]):
         bad.append(("fiche", m["fiche"], m["tabs"], m["sumWhy"]))
     vx = m["vx"]
     if m["voeux"]["s"] - m["voeux"]["jpo"] > BUDGET["voeux"] or m["voeux"]["jpo"] > BUDGET["voeux_jpo"] or vx["alertFolded"] or vx["tiles"] < 3 or not vx["places"] or not vx["pl"]:
@@ -553,7 +557,7 @@ def al8(c: Ctx):
     if m["errs"] or any(m[k]["h"] for k in ("search", "fiche", "voeux", "portes")):
         bad.append(("errors / sideways scroll", m["errs"][:2]))
     return not bad, (f"{len(bad)} problems {bad[:3]}; card max {max((k['h'] for k in m['cards']), default=None)} screen, fiche "
-                     f"{m['fiche']['s']:.1f}, Mes vœux {m['voeux']['s']:.1f} (open days card {m['voeux']['jpo']:.1f}), portes {m['portes']['s']:.1f} screens ({m['po']['rows']} lines)")
+                     f"{m['fiche']['s']:.1f} (next campaign card {m['fiche']['campagne']:.1f}), Mes vœux {m['voeux']['s']:.1f} (open days card {m['voeux']['jpo']:.1f}), portes {m['portes']['s']:.1f} screens ({m['po']['rows']} lines)")
 
 
 def run(db: Path | None = None, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:
