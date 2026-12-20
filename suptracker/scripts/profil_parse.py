@@ -16,7 +16,7 @@ from __future__ import annotations
 import html as _html
 import re
 
-VERSION = 1
+VERSION = 2
 BACS = {1: "bg", 2: "bt", 3: "bp"}
 VOIE = {1: ("généraux", "général", "générale"), 2: ("technologiques", "technologique", "technologique"),
         3: ("professionnels", "professionnel", "professionnelle")}
@@ -50,6 +50,8 @@ def combinaisons(page: str) -> list[list[str]]:
         cells = re.findall(r'(?is)<div[^>]*class="[^"]*pca-liste-combinaisons-item[^"]*"[^>]*>(.*?)</div>\s*</div>', li)
         labels = [text(c) for c in cells] if cells else [text(li)]
         labels = [x for x in labels if x and x != "&"]
+        if len(labels) > 1 and re.fullmatch(r"soit \d{1,3}(?:[.,]\d+)? %", labels[-1]):
+            labels = labels[:-1]   # the 2027 map's fiches add each pair's share of those who joined: not a specialty
         if labels:
             out.append(labels)
     return out
@@ -160,10 +162,26 @@ def parse(page: str, bac: int) -> dict:
         return {"ok": True, "reason": "", "vide": False, "annee": annee, "candidats": cand, "classes": classes,
                 "tous_classes": tous, "propositions": prop, "taux": taux, "integres": integ, "secteur": secteur,
                 "simulateur": simulateur, "base_ans": None, "moyennes": None, "combinaisons": []}
+    # 2025 fiches open step 4 with the years the profile is computed on; the 2027 map's fiches (campaign 2026) open it with a
+    # fixed sentence on the weighting of the three last campaigns and give the years in « Parmi les élèves ... » instead
     b = re.match(r"Calculé à partir des données (?:des (\d) dernières années|(de l'année précédente))\b", p)
-    if not b:
+    hdr = re.match(r"Le calcul des possibilités d'accès prend en compte(?:, si elles existent,)? les données des trois dernières "
+                   r"années\. Pour refléter l'évolution du nombre de candidats et de vœux, les données les plus récentes sont "
+                   r"davantage prises en compte\. Concrètement, les données de l'année (\d{4}) ont deux fois plus de poids dans le "
+                   r"calcul que l'année (\d{4}), qui a elle-même deux fois plus de poids que l'année (\d{4})\.(?: |$)", p)
+    if b:
+        base = int(b.group(1)) if b.group(1) else 1
+    elif hdr:
+        if [int(y) for y in hdr.groups()] != [annee, annee - 1, annee - 2]:
+            return _reject("années de pondération inattendues")
+        yrs = re.findall(r"Parmi les élèves qui ont intégré cette formation (?:les (\d) dernières années|(l'année dernière))", p)
+        if len({y for y in yrs}) > 1:
+            return _reject("période du profil inconnue")
+        base = (int(yrs[0][0]) if yrs[0][0] else 1) if yrs else None
+        if base is not None and not 1 <= base <= 3:
+            return _reject("période du profil inconnue")
+    else:
         return _reject("période du profil inconnue")
-    base = int(b.group(1)) if b.group(1) else 1
     lines = re.findall(r"(\d+) élèves? sur 10 avai(?:en)?t entre ([\d,]+) et ([\d,]+) de moyenne générale", p)
     moyennes = None
     if lines:
@@ -183,6 +201,8 @@ def parse(page: str, bac: int) -> dict:
         return _reject("profil ni publié ni déclaré absent")
     if not moyennes and not combos:
         base = None
+    elif base is None:
+        return _reject("période du profil inconnue")
     return {"ok": True, "reason": "", "vide": False, "annee": annee, "candidats": cand, "classes": classes, "tous_classes": tous,
             "propositions": prop, "taux": taux, "integres": integ, "secteur": secteur, "simulateur": simulateur, "base_ans": base,
             "moyennes": moyennes, "combinaisons": combos}

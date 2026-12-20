@@ -35,7 +35,7 @@ PCA = "https://{host}/Candidats/public/fiches/afficherPCA"
 ETAT_COLS = ["cod_aff_form", "status", "lu_le", "annee", "raison", "version"]
 PROFIL_COLS = ["cod_aff_form", "annee", "bac", "candidats", "classes", "tous_classes", "propositions", "taux", "integres",
                "secteur", "simulateur", "base_ans", "moyennes", "combinaisons"]
-PROBES = 10
+PROBES = 40          # formations asked at most to see whether the site is open, spread over the whole list
 WAIT = 4.0          # seconds before asking a busy server again (tripled each time)
 
 
@@ -156,7 +156,11 @@ def harvest(http, order: list[str], out: Path, budget_s: float, pause: float = 0
     for r in read_rows(out / "profil.csv"):
         rows.setdefault((r["cod_aff_form"], r["annee"]), []).append(r)
     # is the site open, and which year does it show? codes already read first; no block from any probe = closed, no write
-    probe = ([c for c in order if etat[c]["status"] == "ok" and etat[c]["annee"]] or order)[:PROBES]
+    # spread over the whole list: on 20 December 2026 the first formations of the list had no block on the 2027 map while the
+    # others had one, and ten probes taken from the head of the list saw the site « closed »
+    pool = [c for c in order if etat[c]["status"] == "ok" and etat[c]["annee"]] or order
+    step = max(1, len(pool) // PROBES)
+    probe = pool[::step][:PROBES]
     probed, read = [], {}
     for c in probe:
         res = read_code(http, c, pause)

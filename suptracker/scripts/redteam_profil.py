@@ -108,9 +108,13 @@ def independent(page: str, bac: int) -> dict | None:
     ul = soup.find("ul", id="eds-doublette")
     for li in ul.find_all("li", recursive=False) if ul else []:
         ab = [re.sub(r"\s+", " ", a.get_text(" ")).strip() for a in li.find_all("div", class_="pca-liste-combinaisons-item")]
+        ab = [x for x in ab if not (x.endswith("%") and x.split()[0] == "soit")]   # 2027 map: each pair's share of the joined
         combos.append(ab or [re.sub(r"\s+", " ", li.get_text(" ")).strip()])
+    yrs = re.findall(r"(?:Calculé à partir des données des|Parmi les élèves qui ont intégré cette formation les) (\d) "
+                     r"dernières années|(de l'année précédente|l'année dernière)", flat)
+    base = (int(yrs[0][0]) if yrs[0][0] else 1) if yrs and (moy or combos) else None
     return {"vide": False, "annee": year, "candidats": nums[0], "propositions": nums[1], "integres": nums[2],
-            "taux": taux[0] if taux else None, "moyennes": moy or None, "combinaisons": combos,
+            "taux": taux[0] if taux else None, "moyennes": moy or None, "combinaisons": combos, "base_ans": base,
             "secteur": "issus du secteur géographique de référence" in flat, "simulateur": "Calculer le résultat" in flat}
 
 
@@ -151,7 +155,7 @@ def pr1(c):
 # ------------------------------------------------------------------ PR2 hostile and doctored pages
 def doctored(pages: dict) -> list[tuple[str, str, int]]:
     """(name, page, bac) each of which MUST be rejected."""
-    full, tech, un = pages["39124_1"], pages["3763_2"], pages["31595_1"]
+    full, tech, un, y26 = pages["39124_1"], pages["3763_2"], pages["31595_1"], pages["3_1"]
     out = [("empty", "", 1), ("error page", "<!DOCTYPE html><html><head><title>Parcoursup</title></head><body></body></html>", 1),
            ("no block", pages["29985_1"], 1), ("another bac asked", full, 2), ("another bac asked (bt as bp)", tech, 3),
            ("cut page", full[: len(full) // 3], 1), ("not a string", None, 1), ("unknown bac", full, 4)]
@@ -175,6 +179,12 @@ def doctored(pages: dict) -> list[tuple[str, str, int]]:
         ("an average line of another shape", sub(un, "<li>1 élève sur 10 avait entre", "<li>2 élèves sur 10 étaient ailleurs</li><li>1 élève sur 10 avait entre"), 1),
         ("empty block of another bac", sub(pages["35160_1"], "Lycéens bac général", "Lycéens bac technologique", 9), 1),
         ("unknown step 3", sub(full, "Quelles ont été les possibilités d'accès", "Quelles seront les possibilités d'accès"), 1),
+        # the 2027 map's wording (campaign 2026): the weighting sentence names the block's own three campaigns
+        ("weighting of other years", sub(y26, "que l'année 2025, qui", "que l'année 2023, qui", 9), 1),
+        ("averages without their years", sub(y26, "Parmi les élèves qui ont intégré cette formation les 3 dernières années",
+                                             "Parmi les élèves qui ont intégré cette formation récemment", 9), 1),
+        ("four years", sub(y26, "Parmi les élèves qui ont intégré cette formation les 3 dernières années",
+                           "Parmi les élèves qui ont intégré cette formation les 4 dernières années", 9), 1),
     ]
     return out
 
@@ -340,11 +350,18 @@ def harvester(F, pages: dict) -> list[str]:
         # the time budget stops the run after the probes; what was read is saved
         with tempfile.TemporaryDirectory() as tmp2:
             d2 = Path(tmp2) / "p"
-            big = {(str(i), b): pages[n] for i in range(1000, 1040) for b, n in ((1, "26985_1"), (2, "48363_2"), (3, "35926_3"))}
+            big = {(str(i), b): pages[n] for i in range(1000, 1120) for b, n in ((1, "26985_1"), (2, "48363_2"), (3, "35926_3"))}
             s = Site(big)
-            res = F.harvest(s, [str(i) for i in range(1000, 1040)], d2, 0, pause=0)
-            if not (3 <= res["lues"] <= F.PROBES) or len(etat_of(d2)) != 40 or sum(x["status"] == "ok" for x in etat_of(d2).values()) != res["lues"]:
+            res = F.harvest(s, [str(i) for i in range(1000, 1120)], d2, 0, pause=0)
+            if not (3 <= res["lues"] <= F.PROBES) or len(etat_of(d2)) != 120 or sum(x["status"] == "ok" for x in etat_of(d2).values()) != res["lues"]:
                 bad.append(f"budget: {res}")
+        # the head of the list without a block, the rest with one (the 2027 map, 20 December 2026): the site is open
+        with tempfile.TemporaryDirectory() as tmp4:
+            d4 = Path(tmp4) / "p"
+            tail = {(str(i), b): pages[n] for i in range(1060, 1120) for b, n in ((1, "26985_1"), (2, "48363_2"), (3, "35926_3"))}
+            res = F.harvest(Site(tail), [str(i) for i in range(1000, 1120)], d4, 0, pause=0)
+            if res.get("status") != "open":
+                bad.append(f"probes from the head of the list only: {res}")
     # one host closed between campaigns (404), the other serving: the harvest reads from the one that serves (Codex)
     for h in F.FICHE_HOSTS:
         with tempfile.TemporaryDirectory() as tmp3:
@@ -417,6 +434,8 @@ def stored_rows_ok(rows: list[dict]) -> list[str]:
             cb = json.loads(r["combinaisons"])
             if not cb or any(not it or any(not isinstance(x, str) or "<" in x for x in it) for it in cb) or (r["bac"] == "bg" and any(len(it) != 2 for it in cb)):
                 bad.append(f"{k}: combinations")
+        if re.search(r"soit \d", r["combinaisons"] or ""):
+            bad.append(f"{k}: a pair's share stored as a specialty")
         if "@" in r["combinaisons"]:
             bad.append(f"{k}: an address in a label")
     bad += [f"{k}: {sorted(v)} only" for k, v in per.items() if v != {"bg", "bt", "bp"}]
@@ -519,6 +538,11 @@ PARSE_MUTANTS = [
     ("unknown average line accepted", "if len(lines) != len(re.findall(r\"sur 10\\b\", p)):", "if False:"),
     ("decimal comma dropped", 'return float(s.replace(",", "."))', 'return float(s.split(",")[0])'),
     ("list read without its single labels", "labels = [text(c) for c in cells] if cells else [text(li)]", "labels = [text(c) for c in cells]"),
+    ("2026 step 4 refused", "    elif hdr:\n", "    elif False:\n"),
+    ("2026 weighting years not checked", "if [int(y) for y in hdr.groups()] != [annee, annee - 1, annee - 2]:", "if False:"),
+    ("2026 profile years not required", "    elif base is None:\n        return _reject(\"période du profil inconnue\")\n", ""),
+    ("2026 years outside 1-3 kept", "if base is not None and not 1 <= base <= 3:", "if False:"),
+    ("2026 pair share kept as a specialty", "            labels = labels[:-1]", "            labels = labels"),
     ("pairs reversed", "labels = [x for x in labels if x and x != \"&\"]", "labels = [x for x in labels if x and x != \"&\"][::-1]"),
     ("sector flag lost", "        secteur = True\n", "        secteur = False\n"),
     ("simulator always there", "simulateur = \"Calculer le résultat\" in rest", "simulateur = True"),
@@ -533,6 +557,7 @@ HARVEST_MUTANTS = [
     ("a refused block erases the rows", "if res[\"status\"] == \"rejetee\" and r[\"status\"] == \"ok\":", "if False:"),
     ("a new year replaces the older", "rows[(c, res[\"annee\"])] = res[\"rows\"]", "[rows.pop(k) for k in [k for k in rows if k[0] == c]]; rows[(c, res[\"annee\"])] = res[\"rows\"]"),
     ("older year never read again", "return older or r.get(\"version\") != str(VERSION)", "return r.get(\"version\") != str(VERSION)"),
+    ("probes from the head of the list", "    probe = pool[::step][:PROBES]", "    probe = pool[:PROBES]"),
     ("budget ignored", "        if time.time() - t0 > budget_s:\n            break\n", ""),
     ("failed asked at every run", "etat[c][\"status\"] == \"failed\" and etat[c][\"lu_le\"] < half", "etat[c][\"status\"] == \"failed\""),
     ("fresh readings asked again", "if r[\"status\"] not in done or r[\"lu_le\"] >= half:", "if r[\"status\"] not in done:"),
