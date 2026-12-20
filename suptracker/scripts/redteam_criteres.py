@@ -33,6 +33,10 @@ CR10 the fast harvest (owner, 2026-12-19: « au plus vite »): four fiches read 
      left (todo, retry) counted, none when the last run read none; its own workflow (dispatch only, own concurrency group, the
      databases fetched, git_push_retry, the next run started only from main while fiches are left, budget capped at 300) and
      the daily « criteres » line of suptracker-rapports.yml starting it instead of reading; its mutation test.
+CR11 a site in trouble (night of 19-20 December 2026: 13,474 fiches stored without link, 529 failed): a page that is not a
+     fiche (no « Fiche formation » title) is not read as one; a fiche without link counts so only when a later run sees it
+     again; 20 of the last 40 fiches without a page or a link stop the run (« arret »), and the chain with it; the fiches
+     stored without link or failed during that night are read again, once; its mutation test.
 """
 from __future__ import annotations
 
@@ -190,7 +194,7 @@ def site(fiches: dict, pdfs: dict, calls: list):
         calls.append(("fiche", c))
         if fiches.get(c) is None:
             return None, Resp(503)
-        return f"https://x/{c}", Resp(200, "".join(FICHE_TPL.format(c=c, k=k) for k in fiches[c]))
+        return f"https://x/{c}", Resp(200, "<title>Fiche formation</title>" + "".join(FICHE_TPL.format(c=c, k=k) for k in fiches[c]))
 
     def call(http, url, pause=1.0):
         k = re.search(r"i_cl_cod=([^&]*)", url).group(1)
@@ -223,11 +227,14 @@ def cr2(C) -> list[str]:
         pdfs = {"Generale": libre_pages(), "STMG": libre_pages(), "P": None}
         res, calls = harvest_run(C, ["1", "2", "3"], out, {"1": ["Generale", "STMG"], "2": [], "3": ["Generale", "P"]}, pdfs)
         st = {r["cod_aff_form"]: r for r in rows(out, "etat.csv")}
-        if [st[c]["status"] for c in "123"] != ["ok", "sans_lien", "partiel"]:
-            bad.append(f"statuses {[st[c]['status'] for c in '123']}")
+        if [st[c]["status"] for c in "123"] != ["ok", "retry", "partiel"]:
+            bad.append(f"statuses {[st[c]['status'] for c in '123']} (a fiche without link is tried again before it counts)")
         if {(r["cod_aff_form"], r["classe"]) for r in rows(out, "documents.csv")} != {("1", "Generale"), ("1", "STMG"), ("3", "Generale")}:
             bad.append(f"documents {rows(out, 'documents.csv')}")
-        # second run the same day: nothing fetched again
+        # the next run: only the fiche without link is looked at again, and now counts without link; a third run reads nothing
+        res, calls = harvest_run(C, ["1", "2", "3"], out, {"1": ["Generale", "STMG"], "2": [], "3": ["Generale", "P"]}, pdfs)
+        if [c for k, c in calls if k == "fiche"] != ["2"] or {r["cod_aff_form"]: r for r in rows(out, "etat.csv")}["2"]["status"] != "sans_lien":
+            bad.append(f"the fiche without link not settled by the next run: {calls}")
         res, calls = harvest_run(C, ["1", "2", "3"], out, {"1": ["Generale", "STMG"], "2": [], "3": ["Generale", "P"]}, pdfs)
         if calls:
             bad.append(f"fetched again the same day: {calls}")
@@ -340,7 +347,7 @@ MUTANTS = [
     ("unnumbered qualitative evaluation dropped", 'if e.group(2) else "Évaluation qualitative"', 'if e.group(2) else None'),
     ("« aucun calcul » not read as manual", '"manuel": bool(MANUEL_RE.search(flat))', '"manuel": "ne fait l\'objet d\'aucun calcul" in flat'),
     ("session not read", 'd["session"] = ', 'd["session_"] = '),
-    ("misread fiche not read again", "or c in hidden or c in missed\n", "or c in hidden\n"),
+    ("misread fiche not read again", "or c in hidden or c in missed or c in night\n", "or c in hidden or c in night\n"),
     ("misread fiche read again every day", 'if (etat.get(c) or {}).get("lu_le", "") < READER_FIX}', '}'),
     ("misread: a total missed is not a misread", 'elif k in ev and d.get("total") and abs(ev[k] - float(d["total"])) > 0.01:', 'elif False:'),
     ("misread fiches not first", "due = [c for c in due if c in missed] + [c for c in due if c not in missed]", "pass"),
@@ -353,7 +360,7 @@ MUTANTS = [
      '("Modulations", "Détail des éléments de la Fiche Avenir", "Bilan du traitement")):\n        if x.startswith("Notes des'),
     ("template instructions kept", "if key and not any(x.startswith(p) for p in PROMPTS):", "if key:"),
     ("free text ignores a removed contact", 'v["texte"] = FP.mask(" ".join(v["texte"]).strip())', 'v["texte"] = " ".join(v["texte"]).strip()'),
-    ("masked fiche never read again", 'or c in hidden or c in missed\n', 'or c in missed\n'),
+    ("masked fiche never read again", 'or c in hidden or c in missed or c in night\n', 'or c in missed or c in night\n'),
     ("read fiche read again", 'due = [c for c in seq if etat[c]["status"] in ("todo", "retry")',
      'due = [c for c in seq if etat[c]["status"] in ("todo", "retry", "ok")'),
     ("no-link fiche never looked at again", '(etat[c]["status"] in ("sans_lien", "partiel", "failed") and etat[c]["lu_le"] < old)',
@@ -887,12 +894,77 @@ def cr10(C, wf: str, rapports: str) -> list[str]:
     return bad
 
 
+def cr11(C) -> list[str]:
+    bad = []
+    pdfs = {"Generale": libre_pages()}
+    # a busy page (answer 200, no « Fiche formation » title) is not a fiche without link
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "c"
+        busy = lambda http, c, pause: (f"https://x/{c}", Resp(200, "<title>Parcoursup</title><p>Veuillez patienter</p>"))  # noqa: E731
+        C.read_pdf = lambda content: {"text": json.loads(content[4:].decode())}
+        C.harvest(None, ["1"], out, 1e9, pause=0, fetch=busy)
+        st = rows(out, "etat.csv")[0]
+        if (st["status"], st["raison"]) != ("retry", "fiche"):
+            bad.append(f"a busy page read as a fiche: {st['status']} / {st['raison']}")
+    # the breaker: a site answering fiches without links stops the run, the chain stops, nothing counts without link
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "c"
+        codes = [str(i) for i in range(1, 121)]
+        res, calls = harvest_run(C, codes, out, {c: (["Generale"] if int(c) <= 10 else []) for c in codes}, pdfs)
+        fetched = [c for k, c in calls if k == "fiche"]
+        st = {r["cod_aff_form"]: r for r in rows(out, "etat.csv")}
+        if res.get("arret") != "site" or not C.BREAK_N <= len(fetched) < 60:
+            bad.append(f"the run did not stop on a site in trouble ({len(fetched)} fiches fetched, {res.get('arret')})")
+        if any(r["status"] == "sans_lien" for r in st.values()):
+            bad.append("a fiche counted without link on a single reading")
+        if C.reste(out) != 0:
+            bad.append("the chain goes on after a stop for the site")
+        if (C.BREAK_N, C.BREAK_BAD) != (40, 20):
+            bad.append(f"breaker {C.BREAK_N}/{C.BREAK_BAD} instead of 40/20")
+    # a few fiches without link among read ones do not stop the run
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "c"
+        codes = [str(i) for i in range(1, 101)]
+        res, calls = harvest_run(C, codes, out, {c: ([] if int(c) % 10 == 0 else ["Generale"]) for c in codes}, pdfs)
+        if res.get("arret") or len([1 for k, _c in calls if k == "fiche"]) != 100:
+            bad.append("a run with 10 % of fiches without link stopped")
+    # the night of 19-20 December: its fiches without link or failed are read again, once; the others wait their week
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "c"
+        out.mkdir()
+        for k, cols in C.TABLES.items():
+            C._write(out / k, cols, [])
+        lu = {"1": ("sans_lien", "20261219213500"), "2": ("failed", "20261220010200"), "3": ("sans_lien", "20261219200000"),
+              "4": ("ok", "20261219230000"), "5": ("sans_lien", C._now())}
+        C._write(out / "etat.csv", C.ETAT_COLS, [{"cod_aff_form": c, "status": s_, "lu_le": t, "n_liens": "0", "n_lus": "0",
+                                                  "raison": ""} for c, (s_, t) in lu.items()])
+        res, calls = harvest_run(C, list(lu), out, {c: ["Generale"] for c in lu}, pdfs)
+        if sorted(c for k, c in calls if k == "fiche") != ["1", "2"]:
+            bad.append(f"the night's fiches not read again (or others read): {calls}")
+        res, calls = harvest_run(C, list(lu), out, {c: ["Generale"] for c in lu}, pdfs)
+        if calls:
+            bad.append(f"the night's fiches read again on every run: {calls}")
+    return bad
+
+
+SITE_MUTANTS = [
+    ("a busy page read as a fiche", 'if url is None or not FICHE_TITLE.search((getattr(resp, "text", "") or "")[:5000]):', "if url is None:"),
+    ("without link on one reading", '("sans_lien", "", "0") if again else ("retry", "sans_lien", "0")', '("sans_lien", "", "0")'),
+    ("no breaker", 'if len(recent) == BREAK_N and sum(recent) >= BREAK_BAD:', "if False:"),
+    ("the breaker does not stop new fiches", ' and not halt["site"] and time.time()', " and time.time()"),
+    ("the chain goes on after a stop", 'if lr.get("lues", 0) == 0 or lr.get("arret"):', 'if lr.get("lues", 0) == 0:'),
+    ("the night's fiches not read again", "or c in hidden or c in missed or c in night\n", "or c in hidden or c in missed\n"),
+    ("the night's fiches read on every run", 'NIGHT[0] <= r["lu_le"] < NIGHT[1]}', 'NIGHT[0] <= r["lu_le"]}'),
+    ("a breaker on any fiche without link", 'recent.append(not res["fiche"] or not res["found"])', "recent.append(True)"),
+]
+
+
 FAST_MUTANTS = [
     ("one fiche at a time", "with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:", "with ThreadPoolExecutor(max_workers=1) as pool:"),
     ("a started fiche dropped at the budget", "            c, fut = queue.pop(0)\n            merge(c, fut.result())",
      "            c, fut = queue.pop(0)\n            if time.time() - t0 <= budget_s:\n                merge(c, fut.result())"),
     ("eight workers", "WORKERS = 4 ", "WORKERS = 8 "),
-    ("a run that read nothing chains", '.get("lues", 0) == 0:', '.get("lues", 0) < 0:'),
+    ("a run that read nothing chains", 'if lr.get("lues", 0) == 0 or lr.get("arret"):', 'if lr.get("arret"):'),
     ("the read fiches counted as left", 'if r["status"] in ("todo", "retry"))', 'if r["status"] != "sans_lien")'),
 ]
 WF_MUTANTS = [
@@ -947,6 +1019,8 @@ def run(real: bool = False, browser: bool = False, checks: set | None = None) ->
         + [f"missed: {m}" for m in _mutants(SRC, FAST_MUTANTS, lambda s: bool(cr10(load(s), wf, rap)))]
         + [f"missed: {lab}" + ("" if wf.count(a) == 1 else " (anchor not found once)")
            for lab, a, b in WF_MUTANTS if wf.count(a) != 1 or not cr10(load(), wf.replace(a, b), rap)])
+    add("CR11", "a site in trouble: busy pages, fiches without link read twice, the run stops, the night of 19-20 December read again",
+        lambda: cr11(load()) + [f"missed: {m}" for m in _mutants(SRC, SITE_MUTANTS, lambda s: bool(cr11(load(s))))])
     add("CR9", "mutation test of criteres.py and of the card",
         lambda: [f"missed: {m}" for m in _mutants(MOD, MOD_MUTANTS, lambda s: bool(cr5(load_mod(s))))]
         + [f"missed: {m}" for m in _mutants(APP, JS_MUTANTS, lambda s: bool(cr6(s)))])
