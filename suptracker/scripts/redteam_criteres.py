@@ -926,6 +926,28 @@ def cr11(C) -> list[str]:
             bad.append("a run the site stopped dropped the fiches it did read")
         if (C.BREAK_N, C.BREAK_BAD) != (40, 20):
             bad.append(f"breaker {C.BREAK_N}/{C.BREAK_BAD} instead of 40/20")
+    # fiches already stored failed or without link that are so again never stop the run (21 December: 40 fiches gone from the
+    # map began the due list and every run stopped at once); they come after the others; a fresh failure still stops it
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "c"
+        out.mkdir()
+        for k, cols in C.TABLES.items():
+            C._write(out / k, cols, [])
+        old = [str(i) for i in range(1, 61)]
+        fresh = [str(i) for i in range(61, 81)]
+        C._write(out / "etat.csv", C.ETAT_COLS,
+                 [{"cod_aff_form": c, "status": "failed" if int(c) <= 30 else "sans_lien", "lu_le": "20261201000000", "n_liens": "0",
+                   "n_lus": "0", "raison": "fiche" if int(c) <= 30 else ""} for c in old])
+        res, calls = harvest_run(C, old + fresh, out, {**{c: (None if int(c) <= 30 else []) for c in old},
+                                                       **{c: ["Generale"] for c in fresh}}, pdfs)
+        st = {r["cod_aff_form"]: r for r in rows(out, "etat.csv")}
+        fetched = [c for k, c in calls if k == "fiche"]
+        if res.get("arret") or any(st[c]["status"] != "ok" for c in fresh):
+            bad.append(f"fiches known gone or without link stopped the run ({res.get('arret')}, {sum(st[c]['status'] == 'ok' for c in fresh)} of 20 read)")
+        if fetched and int(fetched[0]) <= 30:
+            bad.append("a fiche already stored failed read before the others")
+        if C.KNOWN_BAD != ("failed", "sans_lien"):
+            bad.append(f"the breaker ignores {C.KNOWN_BAD}")
     # a few fiches without link among read ones do not stop the run
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "c"
@@ -1047,6 +1069,9 @@ SITE_MUTANTS = [
     ("a run that gave way stops the chain", 'if lr.get("arret") or (lr.get("lues", 0) == 0 and not lr.get("cede")):', 'if lr.get("arret") or lr.get("lues", 0) == 0:'),
     ("looks at the reports once a minute", "YIELD_EVERY = 300 ", "YIELD_EVERY = 60 "),
     ("a breaker on any fiche without link", 'recent.append(not res["fiche"] or not res["found"])', "recent.append(True)"),
+    ("the breaker hears the fiches known gone", 'if r["status"] not in KNOWN_BAD:\n            recent', 'if True:\n            recent'),
+    ("known gone fiches first", 'due = [c for c in due if etat[c]["status"] != "failed"] + [c for c in due if etat[c]["status"] == "failed"]', 'pass'),
+    ("the breaker ignores every stored state", 'KNOWN_BAD = ("failed", "sans_lien")', 'KNOWN_BAD = ("failed", "sans_lien", "todo", "retry", "ok")'),
 ]
 
 

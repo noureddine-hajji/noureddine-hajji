@@ -308,6 +308,7 @@ OUTAGES = (NIGHT, ("20261220093000", "20261220094500"), ("20261220150500", "2026
 YIELD_EVERY = 300   # seconds between two looks at the report harvest (suptracker-rapports): the two never read the fiches together
 FICHE_TITLE = re.compile(r"<title>\s*Fiche formation")   # a real fiche (fiches_grilles.is_fiche): not an error or a busy page
 BREAK_N, BREAK_BAD = 40, 20   # 20 of the last 40 fiches without a page or without a link: the site is in trouble, the run stops
+KNOWN_BAD = ("failed", "sans_lien")   # stored states whose fiche the breaker does not count (it may still not answer)
 
 
 def rapports_busy() -> bool:
@@ -448,6 +449,8 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
     due = [c for c in seq if etat[c]["status"] in ("todo", "retry") or c in hidden or c in missed or c in night
            or (etat[c]["status"] in ("sans_lien", "partiel", "failed") and etat[c]["lu_le"] < old)]
     due = [c for c in due if c in missed] + [c for c in due if c not in missed]
+    # the fiches already stored failed come last: most are gone from the map, the others wait behind the fiches that answer
+    due = [c for c in due if etat[c]["status"] != "failed"] + [c for c in due if etat[c]["status"] == "failed"]
     n = 0
 
     def save():
@@ -488,7 +491,11 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
         if not res["fiche"] or not res["found"] or not res["ok"]:
             before.setdefault(c, dict(r))
         r["lu_le"] = _now()
-        recent.append(not res["fiche"] or not res["found"])
+        # the breaker hears only the fiches expected to answer with links: one already stored failed or without link that is
+        # so again says nothing of the site (21 December: the due list began with 40 fiches gone from the map, and every run
+        # stopped on them at once, while the site was answering)
+        if r["status"] not in KNOWN_BAD:
+            recent.append(not res["fiche"] or not res["found"])
         if len(recent) == BREAK_N and sum(recent) >= BREAK_BAD:
             halt["site"] = True
         if not res["fiche"]:
