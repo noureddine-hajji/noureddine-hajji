@@ -443,7 +443,7 @@ out.cap = voeuxApp.get(); out.keys = Object.keys(_ls);
 out.full = appVoeuButton("99"); out.has = appVoeuButton("1");
 voeuxApp.remove("1"); out.removed = voeuxApp.get();
 process.stdout.write(JSON.stringify(out));"""
-ALLOWED = {"voeuxApp", "appVoeuLabel", "appVoeuButton", "loadAppVoeux", "transferLink", "transferApply", "transferCard", "bindTransfer",
+ALLOWED = {"voeuxApp", "appVoeuLabel", "appVoeuButton", "loadAppVoeux", "transferLink", "transferRead", "transferApply", "transferCard", "bindTransfer",
            "transferRefresh", "viewTransfert",
            # audit 8 third pass (Karim): the one-page list names the apprenticeship vœux through their own route, no zone or rate
            "upApp", "viewUnePage",
