@@ -6607,10 +6607,37 @@ async function viewCompare() {
   const cmpSessions = [...new Set(F.map((f) => Number(f.record.session)))].sort((x, y) => x - y);
   const cmpR = ruptureOf(RUPT_TAUX);
   const cmpNote = ruptureNote(cmpSessions, RUPT_TAUX, cmpR ? `dans ce tableau, un taux de ${cmpR.depuis} ne se compare pas à celui d'une session d'avant` : "");
-  const series = F.map((f) => { const by = Object.fromEntries(f.history.map((h) => [h.session, h.taux_acces_ens])); return { name: `${f.record.g_ea_lib_vx} · ${f.record.fil_lib_voe_acc}`, values: years.map((y) => by[y] ?? null) }; });
+  const cmpDetail = (f) => {
+    const r = f.record, base = String(r.lib_for_voe_ins || r.fil_lib_voe_acc || "").trim();
+    const nom = String(f.carto_nom || "").trim();
+    if (nom && base && nom.toLowerCase().startsWith(base.toLowerCase())) {
+      const suf = nom.slice(base.length).replace(/^[\s\-–—·/:]+/, "").trim();
+      if (suf) return suf;
+    }
+    if (f.complement) return f.complement;
+    if (r.detail_forma && !base.toLowerCase().includes(String(r.detail_forma).toLowerCase())) return r.detail_forma;
+    return "";
+  };
+  const cmpKey = (f) => `${f.record.g_ea_lib_vx}|${f.record.fil_lib_voe_acc}|${f.record.ville_etab}|${cmpDetail(f)}`;
+  const keyCounts = F.reduce((m, f) => { const k = cmpKey(f); m[k] = (m[k] || 0) + 1; return m; }, {});
+  const cmpTag = (f) => {
+    const d = cmpDetail(f);
+    if (d) return d;
+    if (keyCounts[cmpKey(f)] > 1) return `n° ${f.record.cod_aff_form}`;
+    return f.record.lib_comp_voe_ins || "";
+  };
+  const cmpBtnLabel = (f) => {
+    const t = cmpDetail(f) || (keyCounts[cmpKey(f)] > 1 ? `n° ${f.record.cod_aff_form}` : "");
+    return `${f.record.g_ea_lib_vx} — ${f.record.fil_lib_voe_acc}${t ? ` (${t})` : ""}`;
+  };
+  const series = F.map((f) => {
+    const by = Object.fromEntries(f.history.map((h) => [h.session, h.taux_acces_ens]));
+    const t = cmpDetail(f) || (keyCounts[cmpKey(f)] > 1 ? `n° ${f.record.cod_aff_form}` : "");
+    return { name: `${f.record.g_ea_lib_vx} · ${f.record.fil_lib_voe_acc}${t ? ` · ${t}` : ""}`, values: years.map((y) => by[y] ?? null) };
+  });
   $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted small">${narrow() && F.length > 1 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
-    <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${f.record.lib_comp_voe_ins ? " · " + esc(f.record.lib_comp_voe_ins) : ""}</div>
-      <button data-rm="${esc(f.record.cod_aff_form)}" class="small">Retirer</button></th>`).join("")}</tr>
+    <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => { const tag = cmpTag(f); return `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${tag ? " · " + esc(tag) : ""}</div>
+      <button data-rm="${esc(f.record.cod_aff_form)}" class="small" aria-label="Retirer ${esc(cmpBtnLabel(f))} du comparateur">Retirer</button></th>`; }).join("")}</tr>
     ${rowsDef.map(([l, fn]) => `<tr><td>${l}</td>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("")}
   </table></div>${cmpNote}</div>
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}

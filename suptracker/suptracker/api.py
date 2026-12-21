@@ -1072,6 +1072,17 @@ def lineage(lineage_id: str):
             "rapports": RP.lineage_pairs(_con().cursor(), res), "contexte": EVO.contexte(_con().cursor(), res), "prudence": EVO.PRUDENCE}
 
 
+def _carto_nom(cod: str) -> str | None:
+    try:
+        r = _con().cursor().execute(
+            "SELECT nom_long FROM core.cartographie WHERE cod_aff_form = ? ORDER BY carto_session DESC LIMIT 1",
+            [cod],
+        ).fetchone()
+        return " ".join(r[0].split()) if r and isinstance(r[0], str) else None
+    except Exception:
+        return None
+
+
 @app.get("/api/compare")
 def compare(ids: str, session: int | None = None):
     cods = [c.strip() for c in ids.split(",") if c.strip()][:6]
@@ -1080,8 +1091,9 @@ def compare(ids: str, session: int | None = None):
         f = formation(c, session)
         out.append({"record": {k: f["record"].get(k) for k in
                                ("session", "cod_aff_form", "g_ea_lib_vx", "ville_etab", "fil_lib_voe_acc",
-                                "lib_comp_voe_ins", "lineage_id", "lineage_confidence", "fiche_url",
+                                "lib_for_voe_ins", "lib_comp_voe_ins", "detail_forma", "lineage_id", "lineage_confidence", "fiche_url",
                                 *DECOMP, *OFFER)},
+                    "complement": f.get("complement"), "carto_nom": _carto_nom(c),
                     "admis": f["admis"], "peers": f["peers"], "history": f["history"], "warnings": f["warnings"],
                     # sprint V1: the State label and the cost lines the formation page shows (same answers)
                     "reconnaissance": f.get("reconnaissance"), "vie": f.get("vie"),

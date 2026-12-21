@@ -101,14 +101,14 @@ def formation(con, cod: str) -> dict | None:
     """The latest record of one formation, with the jobs of its Onisep sheet and related formations."""
     if not COD.match(cod or ""):
         return None
-    cur = con.execute("""SELECT session, cod_aff_form, g_ea_lib_vx, lib_for_voe_ins, fil_lib_voe_acc, lib_comp_voe_ins, fili,
+    cur = con.execute("""SELECT session, cod_aff_form, g_ea_lib_vx, lib_for_voe_ins, fil_lib_voe_acc, lib_comp_voe_ins, detail_forma, fili,
                                 ville_etab, acad_mies, contrat_etab, select_form, taux_acces_ens, acc_tot, capa_fin
                          FROM core.formation_year WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1""", [cod])
     r = cur.fetchone()
     if r is None:
         return None
     rec = dict(zip([d[0] for d in cur.description], r))
-    for k in ("g_ea_lib_vx", "lib_for_voe_ins", "fil_lib_voe_acc", "lib_comp_voe_ins", "ville_etab"):   # PR T9: display only,
+    for k in ("g_ea_lib_vx", "lib_for_voe_ins", "fil_lib_voe_acc", "lib_comp_voe_ins", "detail_forma", "ville_etab"):   # PR T9: display only,
         if isinstance(rec.get(k), str):                                                               # double spaces dropped
             rec[k] = tidy(rec[k])
     last = latest_session(con)
@@ -121,6 +121,14 @@ def formation(con, cod: str) -> dict | None:
     rec["indexable"] = rec["session"] == last
     rec["metiers"] = []
     has = {t for (t,) in con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'core'").fetchall()}
+    rec["nom_long"] = None
+    if "cartographie" in has:
+        row_c = con.execute(
+            "SELECT nom_long FROM core.cartographie WHERE cod_aff_form = ? ORDER BY carto_session DESC LIMIT 1",
+            [cod],
+        ).fetchone()
+        if row_c and isinstance(row_c[0], str):
+            rec["nom_long"] = tidy(row_c[0])
     if {"onisep_link", "onisep_formation_metier", "onisep_metier"} <= has:
         rec["metiers"] = [dict(id=i, nom=n) for i, n in con.execute(
             """SELECT DISTINCT m.met_id, m.nom FROM core.onisep_link l JOIN core.onisep_formation_metier fm USING (for_id)
@@ -369,9 +377,31 @@ def las(r: dict) -> str:
     return LAS if r.get("fili") == "Licence_Las" else ""
 
 
+def formation_detail(r: dict) -> str:
+    """Disambiguating option/track suffix (e.g. PASS option Philosophie vs Sociologie) not already in the title."""
+    base = tidy(r.get("lib_for_voe_ins") or r.get("fil_lib_voe_acc") or "")
+    low = base.lower()
+    nom_long = tidy(r.get("nom_long") or "")
+    if nom_long and nom_long.lower() != low:
+        if nom_long.lower().startswith(low):
+            suffix = nom_long[len(base):].lstrip(" -–—·/:")
+            if suffix:
+                return suffix
+        elif low and low not in nom_long.lower():
+            return nom_long
+    det = tidy(r.get("detail_forma") or "")
+    if det and det.lower() not in low and det.lower() not in (r.get("g_ea_lib_vx") or "").lower():
+        return det
+    return ""
+
+
 def formation_title(r: dict) -> str:
+    base = r["lib_for_voe_ins"] or r["fil_lib_voe_acc"] or ""
+    extra = formation_detail(r)
+    if extra:
+        base = f"{base} — {extra}"
     kind = f" ({las(r)})" if las(r) else ""
-    return f"{r['lib_for_voe_ins'] or r['fil_lib_voe_acc']}{kind} à {r['ville_etab']} ({r['g_ea_lib_vx']}) : taux d'accès {r['session']} | {SITE}"
+    return f"{base}{kind} à {r['ville_etab']} ({r['g_ea_lib_vx']}) : taux d'accès {r['session']} | {SITE}"
 
 
 def formation_description(r: dict) -> str:
