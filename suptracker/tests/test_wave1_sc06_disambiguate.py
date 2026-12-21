@@ -52,3 +52,18 @@ console.log(JSON.stringify([cmpDetail(a), cmpDetail(b)]));
 """
     out = subprocess.check_output(["node", "-e", script], text=True).strip()
     assert json.loads(out) == ["option Philosophie", "option Sociologie"]
+
+
+def test_same_option_and_different_campuses_still_have_distinct_labels_and_series():
+    helpers = APP_JS[APP_JS.index("const cmpDetail ="):APP_JS.index("$view.innerHTML", APP_JS.index("const cmpDetail ="))]
+    script = """
+const years = [];
+const F = ["42", "43"].map((id) => ({
+  record: { g_ea_lib_vx: "IUT", fil_lib_voe_acc: "BUT", ville_etab: "ville " + id, cod_aff_form: id },
+  history: [], complement: "Sport"
+}));
+""" + helpers + """
+console.log(JSON.stringify([F.map(cmpTag), F.map(cmpBtnLabel), series.map(s => s.name)]));
+"""
+    for names in json.loads(subprocess.check_output(["node", "-e", script], text=True)):
+        assert "Sport · n° 42" in names[0] and "Sport · n° 43" in names[1]
