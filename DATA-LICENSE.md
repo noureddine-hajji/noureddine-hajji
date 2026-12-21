@@ -76,5 +76,7 @@ of Etalab: reuse is free when the source and the date of the last update are cit
 ## What is not data
 
 Quoted official texts (Parcoursup fiches and jury reports, service-public.gouv.fr pages, the Parcoursup calendar) are
-quoted with their link and date of reading; they remain their authors' texts. E-mail addresses and phone numbers are
-masked in everything this repository keeps.
+quoted with their link and date of reading; they remain their authors' texts. E-mail addresses and phone numbers
+published by formations on their public Parcoursup fiches, jury reports, ranking criteria and open-day pages are kept as
+published so students can reach formations, unless removed on request via `/contact` (`suptracker/coordonnees.py`,
+`RETIRES`, as described on `/confidentialite`).

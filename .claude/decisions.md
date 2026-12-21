@@ -366,3 +366,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   issue open, never a failing suite (owner « Oui réadapte le contrôle »; donnees.md, red team donnees DS6 / DS8).
 - 2026-12-20: the « antenne de Polynésie française » of the IUT de Bordeaux belongs to the Université de la Polynésie française
   (campus d'Outumaoro, Faaa; owner's information): it is never linked to Bordeaux's BUT figures (`poursuite.BUT_SITE_UNLINKED`).
+- 2026-12-21: public e-mail addresses and phone numbers published by formations on Parcoursup and their websites stay visible
+  and accessible (with removal on request via `/contact` and `coordonnees.RETIRES`); `DATA-LICENSE.md` (`sources.data_license_md`)
+  is aligned with `/confidentialite` section 5 instead of claiming they are masked (owner).
