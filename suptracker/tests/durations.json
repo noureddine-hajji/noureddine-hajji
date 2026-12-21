@@ -184,6 +184,7 @@
  "tests/test_ux.py": 6,
  "tests/test_vente.py": 43,
  "tests/test_vercel_ignore.py": 7,
+ "tests/test_wave0_bundle_headroom.py": 5,
  "tests/test_versions.py": 375,
  "tests/test_vie.py": 48,
  "tests/test_visuel.py": 8,
