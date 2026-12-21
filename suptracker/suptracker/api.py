@@ -1989,7 +1989,7 @@ def _base(request: Request) -> str:
 @app.get("/")
 def index(request: Request):
     base = _base(request)
-    html = SEO.page(_shell(), SEO.home_head(base + "/"), "")
+    html = SEO.page(_shell(), SEO.home_head(base + "/"), SEO.home_body())
     # the page itself must never be cached: it is what points to the current asset fingerprint
     return Response(html, media_type="text/html", headers={"Cache-Control": "no-cache"})
 

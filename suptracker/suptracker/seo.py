@@ -565,6 +565,24 @@ def home_head(canonical: str) -> str:
                      canonical, True, {"@context": "https://schema.org", "@type": "WebSite", "name": SITE, "url": canonical})
 
 
+def home_body() -> str:
+    """Server-rendered landing summary for `/` so crawlers and slow connections see content and crawlable links immediately."""
+    return f"""<article class="seo" data-seo="home">
+<section class="hero"><h1>Trouvez votre voie après le bac</h1>
+<p>Les chiffres officiels de Parcoursup {esc(config.years_span())}, expliqués simplement. {esc(CAVEAT)}</p>
+<p><a class="btnlink primary" href="/#/profil">Créer mon profil</a> · <a href="/#/carte">Chercher une formation</a> · <a href="/#/metiers">Partir d'un métier</a></p></section>
+<section class="card"><h2>Pages de référence (données officielles)</h2>
+<ul>
+<li><a href="/diplomes">Tous les diplômes Parcoursup</a> : comparer les formations d'un même diplôme partout en France.</li>
+<li><a href="/observatoire">Observatoire des formations post-bac</a> : vœux par place, académies, bacs et mentions des admis.</li>
+<li><a href="/kit">Kit professeur et accompagnement</a> : une séance d'une heure clé en main pour la classe.</li>
+<li><a href="/nos-chiffres">Nos chiffres et sources</a> : d'où viennent les données officielles (SIES, Parcoursup, Onisep).</li>
+<li><a href="/aide">Aide et services d'orientation</a> · <a href="/a-propos">À propos de SupCompass</a></li>
+</ul>
+<p class="small muted">Outils interactifs : <a href="/#/calendrier">calendrier Parcoursup</a> · <a href="/#/apres-juin">après le 1er juin</a> · <a href="/#/reorientation">réorientation</a> · <a href="/#/premiere">seconde et première</a>.</p></section>
+</article>"""
+
+
 def not_found_body(what: str) -> str:
     """Sprint A4 (owner, 2026-12-06): an unknown address says so and offers the search; the app keeps this view (data-introuvable)
     and draws the same one (app.js viewIntrouvable) for an unknown route or a formation, job or page that does not exist."""
