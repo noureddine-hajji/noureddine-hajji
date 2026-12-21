@@ -172,13 +172,18 @@ def check_taux_live(con, n: int, seed: int = 0) -> list[dict]:
         sample = rng.sample(keys, min(n, len(keys)))
         mism, errors = [], 0
         for k in sample:
-            try:
-                r = httpx.get(config.records_url(ids[year]), timeout=30, params={
-                    "select": "cod_aff_form,taux_acces_ens", "where": f'cod_aff_form="{k}"', "limit": 1})
-                r.raise_for_status()
-                res = r.json().get("results", [])
-            except Exception:  # noqa: BLE001 - network errors are reported, not hidden
-                errors += 1
+            res = None
+            for attempt in range(2):
+                try:
+                    r = httpx.get(config.records_url(ids[year]), timeout=30, params={
+                        "select": "cod_aff_form,taux_acces_ens", "where": f'cod_aff_form="{k}"', "limit": 1})
+                    r.raise_for_status()
+                    res = r.json().get("results", [])
+                    break
+                except Exception:  # noqa: BLE001 - network errors are reported, not hidden
+                    if attempt == 1:
+                        errors += 1
+            if res is None:
                 continue
             up = _to_float(res[0].get("taux_acces_ens")) if res else None
             wh = con.execute("SELECT taux_acces_ens FROM core.formation_year WHERE session=? AND cod_aff_form=?",
@@ -312,9 +317,12 @@ def run(db: Path, raw_dir: Path, live: int = 0) -> dict:
     failed = ([r for r in ident if r["primary"] and r["status"] == "fail"]
               + [r for r in raw + lv if r["status"] == "fail"]
               + [b for b in bounds if b["status"] == "fail"] + [s for s in struct if s["violations"]])
+    degraded = [r for r in lv if r["status"] == "not_evaluable"]
+    overall = "FAIL" if failed else ("DEGRADED" if degraded else "PASS")
     return {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "identities": ident, "taux_raw": raw, "taux_live": lv, "bounds": bounds, "structure": struct,
-            "timing": timing, "offer": offer, "continuity": cont, "overall": "FAIL" if failed else "PASS", "n_failed_checks": len(failed)}
+            "timing": timing, "offer": offer, "continuity": cont, "overall": overall,
+            "n_failed_checks": len(failed), "n_degraded_checks": len(degraded)}
 
 
 def main(argv=None) -> int:
@@ -324,7 +332,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=config.DB_PATH.parent / "verification",
                     help="report directory; /api/verification reads <warehouse dir>/verification")
     ap.add_argument("--live", type=int, default=0, help="sample size per year for the live API check")
-    ap.add_argument("--strict", action="store_true", help="exit 1 if any primary check fails")
+    ap.add_argument("--strict", action="store_true", help="exit 1 if any primary check fails or is degraded")
     a = ap.parse_args(argv)
     rep = run(a.db, a.raw_dir, a.live)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -332,7 +340,7 @@ def main(argv=None) -> int:
     md = render_md(rep)
     (a.out / "verification.md").write_text(md)
     print(md)
-    return 1 if a.strict and rep["overall"] == "FAIL" else 0
+    return 1 if a.strict and rep["overall"] != "PASS" else 0
 
 
 if __name__ == "__main__":

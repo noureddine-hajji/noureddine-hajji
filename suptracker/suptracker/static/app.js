@@ -437,20 +437,33 @@ const API_PRIVE = ["/api/voeux", "/api/voeux/completer", "/api/reorientation/voe
   "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
   "/api/compare", "/api/projet/liste",       // sprint A4: the comparator's basket and the projets' list too
   "/api/planb"];                              // audit 8 fifth pass: Plan B's code travels in the body too
+const API_TIMEOUT_ERR = "Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.";
+function apiAbortErr(e) {
+  return e && e.name === "AbortError" ? new Error(API_TIMEOUT_ERR) : e;
+}
 function apiFetch(path) {
   const i = path.indexOf("?"), route = i < 0 ? path : path.slice(0, i);
   const ctrl = typeof AbortController === "function" ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+  const clear = () => { if (timer) clearTimeout(timer); };
   const sig = ctrl ? { signal: ctrl.signal } : {};
   const go = () => {
     if (!API_PRIVE.includes(route)) return ctrl ? fetch(path, sig) : fetch(path);
     return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }), ...sig });
   };
-  return go().catch((e) => {
-    if (e && e.name === "AbortError") throw new Error("Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.");
-    throw e;
-  }).finally(() => { if (timer) clearTimeout(timer); });
+  return go().then((r) => {
+    if (!timer || !r) return r;
+    const wrap = (fn) => (...args) => Promise.resolve(fn.apply(r, args)).catch((e) => { throw apiAbortErr(e); }).finally(clear);
+    return new Proxy(r, {
+      get(target, prop) {
+        if (prop === "cancelTimeout") return clear;
+        if (prop === "json" || prop === "text" || prop === "blob" || prop === "arrayBuffer") return wrap(target[prop]);
+        const v = target[prop];
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+  }, (e) => { clear(); throw apiAbortErr(e); });
 }
 // sprint A4: an error keeps its HTTP status, so a 404 (a formation, a job or a page that does not exist) draws the
 // « Page introuvable » view (showError), never a bare line of text
@@ -488,6 +501,7 @@ async function apiPatient(path) {
     try { msg = (await r.json()).detail || msg; } catch (_) { /* non-JSON error body */ }
     throw apiError(r, msg);
   }
+  if (r.cancelTimeout) r.cancelTimeout();
   await new Promise((done) => setTimeout(done, API_RETRY_MS));
   return api(path);                 // the second ask
 }
@@ -510,6 +524,19 @@ function partageSet(on) {
     if (on) localStorage.setItem(PARTAGE_KEY, "1"); else localStorage.removeItem(PARTAGE_KEY);
   } catch (_) { /* storage blocked: nothing is kept anyway */ }
 }
+const SESSION_ONLY_KEYS = ["interetsSel", "metierQ", "metierInt", "metierNiv"];
+function hasSiteData() {
+  try {
+    return SITE_KEYS.some((k) => localStorage.getItem(k) !== null || sessionStorage.getItem(k) !== null)
+      || SESSION_ONLY_KEYS.some((k) => sessionStorage.getItem(k) !== null);
+  } catch (_) { return false; }
+}
+function eraseAllData() {
+  try {
+    SITE_KEYS.forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+    SESSION_ONLY_KEYS.forEach((k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
+  } catch (_) { /* storage blocked */ }
+}
 function partagePurge() {      // in the mode, the shared computer's own storage never holds the student's data, whatever wrote it
   if (!partageOn()) return;
   try { SITE_KEYS.forEach((k) => localStorage.removeItem(k)); } catch (_) { /* storage blocked */ }
@@ -520,11 +547,13 @@ function partageCard() {
   return `<div class="card" id="pf-partage-card"><h2>Ordinateur partagé</h2>
     <p class="small">Au CDI, en salle informatique ou à la bibliothèque, cochez cette case : votre profil et votre liste ne sont gardés que dans cet onglet, et s'effacent quand vous le fermez. Rien ne reste pour la personne suivante.</p>
     <p><label><input type="checkbox" id="pf-partage"${on ? " checked" : ""}> Je suis sur un ordinateur partagé</label></p>
-    ${on ? `<p class="info small" role="status">Mode « ordinateur partagé » : fermez cet onglet en partant. Pour garder votre liste, utilisez « Transférer sur mon autre appareil » avant de le fermer.</p>` : ""}</div>`;
+    ${on ? `<p class="info small" role="status">Mode « ordinateur partagé » : fermez cet onglet en partant. Pour garder votre liste, utilisez « Transférer sur mon autre appareil » avant de le fermer.</p>${hasSiteData() ? `<p><button type="button" id="pf-partage-erase">Fin de séance : tout effacer maintenant</button></p>` : ""}` : ""}</div>`;
 }
-function bindPartage(redraw) {
+function bindPartage(redraw, onErase) {
   const el = document.getElementById("pf-partage");
   if (el) el.onchange = () => { partageSet(el.checked); profileBar.render(); redraw(); };
+  const clr = document.getElementById("pf-partage-erase");
+  if (clr) clr.onclick = () => { eraseAllData(); if (onErase) onErase(); basket.render(); voeux.render(); profileBar.render(); redraw(); };
 }
 
 // ---- comparator basket (per-viewer convenience only) -----------------------
@@ -1902,6 +1931,35 @@ function campagneCard(c, r) {
     ${perBac(rows, "de chaque bac")}
     ${caveat}
     ${src}</div>`;
+}
+// Rule 6 (owner, 2026-12-18): the next campaign's figures per bac as the formation's Parcoursup fiche prints them (bloc « selon
+// mon profil », lycéens de terminale, phase principale), quoted with their year under the ministry's latest card. Nothing is
+// recomputed; no zone, estimate or check reads them. Red team scripts/redteam_fiche_suivante.py.
+const FS_SEUIL = 20;
+function ficheSuivanteLine(x) {
+  const n = Number(x.candidats), p = Number(x.propositions);
+  const who = `${fmt(n)} candidat${n > 1 ? "s" : ""}`;
+  const got = x.taux !== null && x.taux !== undefined
+    ? `<strong>${esc(String(x.taux))} %</strong> <span class="muted small">${fmt(p)} sur ${who} ${p > 1 ? "ont" : "a"} pu recevoir une proposition</span>`
+    : `<span class="small">${p === 1 ? "1 seul" : "Aucun"} candidat sur ${fmt(n)} ${p === 1 ? "a pu recevoir une proposition" : "n'a pu recevoir de proposition"}</span>`;
+  return got + (n < FS_SEUIL ? ' <span class="muted small">· moins de 20 candidats : chiffre fragile</span>' : "");
+}
+function ficheSuivanteCard(f, r) {
+  if (!f || !f.bacs || !Object.keys(f.bacs).length) return "";
+  const prof = store.get("profile", null), mine = prof && ["bg", "bt", "bp"].includes(prof.serie) && f.bacs[prof.serie] ? prof.serie : null;
+  const item = (b) => f.bacs[b] ? `<li class="${mine === b ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ' <span class="muted small">(votre bac)</span>' : ""} ${ficheSuivanteLine(f.bacs[b])}</li>` : "";
+  const order = mine ? [mine, ...["bg", "bt", "bp"].filter((b) => b !== mine)] : ["bg", "bt", "bp"];
+  const yr = esc(f.annee);
+  const intro = `<p class="small">La fiche Parcoursup de la formation publie déjà les chiffres ${yr} des lycéens de terminale, bac par bac. Ils sont repris tels quels.</p>`;
+  const caveat = `<p class="muted small">Ce sont des résultats passés, pas des chances d'admission. Le ministère n'a pas encore publié ses chiffres ${yr} : les zones de SupCompass restent calculées sur ${esc(r.session)}.</p>`;
+  const link = /^https:\/\//.test(r.fiche_url || "") ? ` : <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">voir la fiche ↗</a>` : "";
+  const src = `<p class="muted small">Source : fiche Parcoursup de la formation, chiffres d'accès « selon mon profil » de ${yr} (lycéens de terminale, phase principale). La fiche fait foi${link}.</p>`;
+  const head = `<div class="card campagne fiche-suivante"><h2>Campagne ${yr} · fiche Parcoursup</h2>`;
+  if (narrow() && mine) {
+    const others = order.slice(1).map(item).join("");
+    return `${head}<ul class="cs-bacs">${item(mine)}</ul>${caveat}<details class="more-card"><summary>${others ? "Les autres bacs et la source" : "La source"}</summary>${intro}${others ? `<ul class="cs-bacs">${others}</ul>` : ""}${src}</details></div>`;
+  }
+  return `${head}${intro}<ul class="cs-bacs">${order.map(item).join("")}</ul>${caveat}${src}</div>`;
 }
 function rapportDoublettes(rp, prof) {
   if (!rp || !rp.doublettes) return { html: "", hasBg: false };
@@ -5595,7 +5653,7 @@ async function viewFormation(cod, session, refresh) {
       <div><div class="muted small">${partVoieLabel(bacProfile())}</div><div class="big">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}</div>
       <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
     </div></div>
-  ${campagneCard(d.campagne_suivante, r)}
+  ${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}
   ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
   ${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}${quotasCard(d.quotas) || placesPrioFiche(r)}
   ${appelCard(d.appel)}
@@ -7283,7 +7341,7 @@ async function viewProfil() {
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
-  let draft = null, justSaved = false, confirmErase = false;
+  let draft = null, justSaved = false, confirmErase = false, confirmEraseAll = false;
   const sugg = store.get("profilDraft", null);                        // the lycée picked from a search, before any profile (review)
   if (sugg) {
     store.set("profilDraft", null);
@@ -7322,7 +7380,9 @@ async function viewProfil() {
         <li>Le lien « Transférer sur mon autre appareil » contient votre profil, moyenne comprise : il est pour vous seul.</li>
       </ul>
       ${has ? (confirmErase ? `<p class="toolbar"><span class="small">Effacer votre profil de ce navigateur ? Votre liste de vœux est gardée.</span><button type="button" id="pf-erase-yes">Oui, effacer</button><button type="button" id="pf-erase-no">Annuler</button></p>`
-        : `<p><button type="button" id="pf-erase">Effacer mon profil</button></p>`) : ""}</div>
+        : `<p><button type="button" id="pf-erase">Effacer mon profil</button></p>`) : ""}
+      ${has || hasSiteData() ? (confirmEraseAll ? `<p class="toolbar"><span class="small">Tout effacer de ce navigateur (profil, vœux, brouillons, comparateur, ville, centres d'intérêt) ?</span><button type="button" id="pf-erase-all-yes">Oui, tout effacer</button><button type="button" id="pf-erase-all-no">Annuler</button></p>`
+        : `<p><button type="button" id="pf-erase-all">Tout effacer de ce navigateur</button></p>`) : ""}</div>
     ${partageCard()}
     ${has ? transferCard() : ""}
     </div>`;
@@ -7330,7 +7390,7 @@ async function viewProfil() {
     bind(p, serie, has, raw);
     if (has) bindTransfer();
     bindVille(() => draw());
-    bindPartage(() => draw());
+    bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; });
     if (focusName) { const el = document.querySelector(`#pf [name="${focusName}"]${focusName === "statut" ? ":checked" : ""}`); if (el) el.focus(); }
   };
   const bind = (p, serie, has, raw) => {
@@ -7402,11 +7462,17 @@ async function viewProfil() {
       else { draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, null, form, null), lycee: null }; draw(); }   // no profile yet: still a draft (review)
     };
     const er = document.getElementById("pf-erase");
-    if (er) er.onclick = () => { confirmErase = true; draw(); document.getElementById("pf-erase-no")?.focus(); };
+    if (er) er.onclick = () => { confirmErase = true; confirmEraseAll = false; draw(); document.getElementById("pf-erase-no")?.focus(); };
     const ey = document.getElementById("pf-erase-yes");
     if (ey) ey.onclick = () => { confirmErase = false; justSaved = false; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); };
     const en = document.getElementById("pf-erase-no");
     if (en) en.onclick = () => { confirmErase = false; draw(); };
+    const ea = document.getElementById("pf-erase-all");
+    if (ea) ea.onclick = () => { confirmEraseAll = true; confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
+    const eay = document.getElementById("pf-erase-all-yes");
+    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; eraseAllData(); basket.render(); voeux.render(); profileBar.render(); draw(); };
+    const ean = document.getElementById("pf-erase-all-no");
+    if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); };
   };
   // terminale <-> not in terminale: the bac fields the student entered are kept; going back to terminale with none asks for them
   // (the defaults are shown, never stored before "Enregistrer"): the same rule as "Je me réoriente" (sprint 21)
@@ -10474,43 +10540,61 @@ const KIT_SESSIONS = {
     titre: "Avant l'ouverture des vœux", quand: "de l'ouverture de la carte des formations à l'inscription sur Parcoursup",
     steps: [
       ["5 min", "Présenter le site", "SupCompass lit les chiffres officiels de Parcoursup. Il montre où se situaient les admis des années passées : des repères, jamais des chances d'admission. Il ne crée pas de compte."],
-      ["10 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée. La moyenne est facultative et reste dans son navigateur. Sur un ordinateur de la salle, il coche d'abord « Ordinateur partagé »."],
+      ["10 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée (ou « Je me réoriente » hors terminale). La moyenne est facultative et reste dans son navigateur. Sur un ordinateur de la salle, il coche d'abord « Ordinateur partagé »."],
       ["20 min", "Explorer et choisir", "Les élèves cherchent des formations par mot, par ville ou sur la carte. Ils en ajoutent trois à cinq à « Mes vœux » et ouvrent la fiche de chacune."],
-      ["10 min", "Lire sa liste", "Dans « Mes vœux », chacun regarde ses zones. La liste contient-elle au moins un vœu de sécurité solide ? La carte « Avant de confirmer » rappelle les dates à ne pas manquer."],
+      ["10 min", "Lire sa liste", "Dans « Mes vœux », chacun regarde ses zones. La liste contient-elle au moins un vœu de sécurité solide ? Hors terminale, le site n'affiche pas de zone : l'élève vérifie une piste réalisable et les frais. La carte « Avant de confirmer » rappelle les dates à ne pas manquer."],
       ["10 min", "Préparer la suite", "Chacun note les portes ouvertes de sa liste et les ajoute à son agenda. Il repère les attendus de chaque formation pour son projet motivé."],
-      ["5 min", "Emporter sa liste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste »."],
+      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique enfin sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
     ],
     actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, cocher aussi « Je suis sur un ordinateur partagé », en bas de la page)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
     check: ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "J'ai ouvert la fiche Parcoursup de chaque formation",
-      "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ma liste sur mon téléphone ou je l'ai partagée"],
+      "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet."],
   },
   voeux: {
     titre: "Pendant la saisie des vœux", quand: "de l'ouverture des inscriptions au dernier jour pour formuler ses vœux",
     steps: [
-      ["5 min", "Rappeler le cadre", "Les vœux se formulent sur Parcoursup, pas sur SupCompass. Le site aide à relire sa liste : des repères, jamais des chances d'admission."],
-      ["10 min", "Vérifier son profil", "Chaque élève relit « Mon profil » : son bac, ses spécialités ou sa voie, sa mention visée. Une erreur change la lecture de toute sa liste."],
-      ["15 min", "Relire sa liste", "Dans « Mes vœux », chacun regarde ses zones. Sans vœu de sécurité solide, « Compléter ma liste » propose des formations de la même filière."],
+      ["5 min", "Rappeler le cadre", "Les vœux se formulent sur Parcoursup, pas sur SupCompass. Le site aide à relire sa liste : des repères, jamais des chances d'admission. Sur un ordinateur de la salle, chaque élève active d'abord « Ordinateur partagé »."],
+      ["10 min", "Vérifier son profil", "Chaque élève relit « Mon profil » : son bac, ses spécialités ou sa voie, sa mention visée (ou « Je me réoriente » hors terminale). Une erreur change la lecture de toute sa liste."],
+      ["15 min", "Relire sa liste", "Dans « Mes vœux », chacun regarde ses zones. Sans vœu de sécurité solide, « Compléter ma liste » propose des formations de la même filière. Hors terminale, l'élève compare les attendus et les frais."],
       ["15 min", "Lire les fiches", "Pour chaque vœu, l'élève ouvre la fiche Parcoursup : attendus, frais, lieu, critères du jury. La fiche fait foi."],
       ["10 min", "Commencer ses projets motivés", "La page « Préparer mes projets de formation motivés » rassemble les attendus et les critères de chaque vœu. L'élève écrit lui-même son texte."],
-      ["5 min", "Emporter sa liste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste »."],
+      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
     ],
-    actions: ["Relire « Mon profil »", "Avoir au moins un vœu de sécurité solide dans « Mes vœux », ou en avoir parlé avec mon professeur principal", "Formuler mes vœux sur Parcoursup avant le dernier jour"],
-    check: ["Mon profil est juste", "Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "J'ai lu la fiche Parcoursup de chaque vœu",
-      "J'ai commencé mes projets motivés", "J'ai transféré ma liste sur mon téléphone ou je l'ai partagée"],
+    actions: [
+      "Sur un ordinateur de la salle, activer « Ordinateur partagé ». Puis relire « Mon profil ».",
+      "Garder un vœu de sécurité solide dans « Mes vœux » (ou en parler au professeur principal). Hors terminale, vérifier une piste réalisable.",
+      "Formuler mes vœux sur Parcoursup avant le dernier jour. Tout effacer en partant d'un poste partagé.",
+    ],
+    check: [
+      "Mon profil est juste. En salle informatique, « Ordinateur partagé » est coché.",
+      "En terminale, j'ai un vœu de sécurité solide (ou j'en ai parlé au professeur principal). Hors terminale, j'ai vérifié une piste réalisable.",
+      "J'ai lu la fiche Parcoursup de chaque vœu",
+      "J'ai commencé mes projets motivés",
+      "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet.",
+    ],
   },
   confirmer: {
     titre: "Avant la confirmation des vœux", quand: "du dernier jour pour formuler ses vœux au dernier jour pour les confirmer",
     steps: [
-      ["5 min", "Rappeler la date", "Chaque vœu se confirme sur Parcoursup, avant la date du calendrier officiel. La carte « Avant de confirmer » de « Mes vœux » la rappelle."],
-      ["10 min", "Relire sa liste", "Dans « Mes vœux », chacun relit ses zones et les règles de la liste. Il vérifie qu'il garde au moins un vœu de sécurité solide."],
+      ["5 min", "Rappeler la date", "Chaque vœu se confirme sur Parcoursup, avant la date du calendrier officiel. La carte « Avant de confirmer » de « Mes vœux » la rappelle. Sur un ordinateur de la salle, chacun active d'abord « Ordinateur partagé »."],
+      ["10 min", "Relire sa liste", "Dans « Mes vœux », chacun relit ses zones et les règles de la liste. Il vérifie qu'il garde au moins un vœu de sécurité solide (ou une piste réalisable vérifiée hors terminale)."],
       ["15 min", "Finir ses projets motivés", "La page « Préparer mes projets de formation motivés » rappelle les attendus de chaque vœu. L'élève relit son texte, qu'il a écrit lui-même."],
       ["15 min", "Compléter son dossier", "Sur Parcoursup, l'élève vérifie les pièces demandées par chaque formation. La fiche de la formation fait foi."],
       ["10 min", "Noter la suite", "L'élève ajoute les dates du calendrier à son agenda. Il lit la page « Après le 1er juin » : elle explique les réponses."],
-      ["5 min", "Emporter sa liste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste »."],
+      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
     ],
-    actions: ["Relire « Mes vœux » et la carte « Avant de confirmer »", "Finir mes projets motivés", "Confirmer chaque vœu sur Parcoursup avant le dernier jour"],
-    check: ["Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "Mes projets motivés sont relus", "Mon dossier Parcoursup est complet",
-      "Chaque vœu est confirmé sur Parcoursup", "J'ai noté les dates des réponses dans mon agenda"],
+    actions: [
+      "Activer « Ordinateur partagé » en salle informatique. Puis relire « Mes vœux » et la carte « Avant de confirmer ».",
+      "Finir mes projets motivés",
+      "Confirmer chaque vœu sur Parcoursup avant le dernier jour. Tout effacer sur un ordinateur partagé.",
+    ],
+    check: [
+      "En terminale, j'ai un vœu de sécurité solide (ou j'en ai parlé au professeur principal). Hors terminale, j'ai vérifié une piste réalisable.",
+      "Mes projets motivés sont relus",
+      "Mon dossier Parcoursup est complet",
+      "Chaque vœu est confirmé sur Parcoursup",
+      "J'ai noté les dates des réponses dans mon agenda. Sur un ordinateur partagé, j'ai tout effacé.",
+    ],
   },
   reponses: {
     titre: "Pendant les réponses", quand: "après la confirmation des vœux, jusqu'à la fin de la phase complémentaire",
@@ -10533,7 +10617,7 @@ const KIT_VIGILANCE = [
   "La fiche de la formation sur Parcoursup fait foi, comme le calendrier officiel.",
   "Un élève qui n'est plus en terminale passe par « Je me réoriente » : le site ne lui montre pas de zone.",
   "Pour un bac professionnel sans mention, une sécurité solide est rare dans la plupart des filières : l'alerte « aucune sécurité » peut rester affichée. C'est un sujet à reprendre avec l'élève, pas une erreur de sa liste.",
-  "Sur les ordinateurs de la salle, chaque élève coche « Ordinateur partagé » dans « Mon profil » : son profil et sa liste s'effacent quand il ferme l'onglet.",
+  "Sur un poste de la salle, activez d'abord « Ordinateur partagé ». En fin de séance, chaque élève transfère sa liste, clique sur « Tout effacer de ce navigateur » dans « Mon profil », puis ferme l'onglet.",
   "Aucune page ne demande de nom ou de rang. La moyenne visée est facultative dans « Mon profil » et n'est jamais envoyée au site. Deux liens peuvent la contenir : « Transférer sur mon autre appareil », pour l'élève seul, et le lien de partage de la liste, seulement si l'élève coche « Joindre aussi ma moyenne ». Un lien ne passe pas par le serveur.",
 ];
 const KIT_ORDER = ["decouvrir", "voeux", "confirmer", "reponses"];
@@ -10568,15 +10652,17 @@ async function viewKit(choix) {
     <p>${esc(KIT_INTRO)}</p>
     <p>${when}</p>${countdown ? `<p class="small cal-next">${countdown}</p>` : ""}
     <div class="obs-pills kit-choix no-print" role="group" aria-label="Choisir la séance">${KIT_ORDER.map((k) => `<button type="button" data-kit="${k}" aria-pressed="${k === key}">${esc(KIT_SESSIONS[k].titre)}</button>`).join("")}</div>
-    <div class="toolbar no-print"><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><button type="button" id="kit-print-sheet">Imprimer la fiche élève seule</button><a href="#/accompagner">Accompagner un élève</a></div></div>
+    <div class="toolbar no-print"><a class="btnlink" href="#/classe">Démarrer sur ordinateur partagé</a><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><button type="button" id="kit-print-sheet">Imprimer la fiche élève seule</button><a href="#/accompagner">Accompagner un élève</a><a href="#/info/aide">Se faire aider</a></div></div>
   <section class="card print-flow"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
   <section class="card print-flow"><h2>Points de vigilance</h2><ul>${KIT_VIGILANCE.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card kit-sheet"><h2>Fiche élève</h2>
-    <p>Ouvrez SupCompass sur votre téléphone ou votre ordinateur : <strong>${esc(site)}</strong></p>
+    <p>Ouvrez SupCompass : <strong>${esc(site)}</strong>. Sur un poste de la salle, ouvrez <strong>${esc(site)}#/classe</strong> pour le mode ordinateur partagé.</p>
     <div id="kit-qr" class="qr-box" aria-live="polite"></div>
     <h3>Trois choses à faire</h3>
     <ol class="kit-actions">${S.actions.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
     <h3>Avant de partir</h3><ul class="kit-check">${S.check.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <p class="small"><strong>En réorientation ou reprise d'études (hors terminale) :</strong> le site n'affiche pas de zone. Expliquez ce que mesure un taux d'accès. Vérifiez une piste réalisable (attendus et frais) sur Parcoursup. Notez qui contacter sur <a href="#/info/aide">Se faire aider</a>.</p>
+    <p class="small"><strong>Sur un ordinateur partagé :</strong> transférez votre liste sur votre téléphone. Cliquez ensuite sur « Tout effacer de ce navigateur » dans « Mon profil », puis fermez l'onglet.</p>
     ${cal ? `<p class="small">${calLine(cal, today, false)}</p>` : ""}
     <p class="small">Des parts d'admis des campagnes passées, pas des chances d'admission. La fiche de chaque formation sur Parcoursup fait foi.</p></section>`;
   document.getElementById("kit-print").onclick = () => window.print();
@@ -10846,7 +10932,7 @@ function showError(e, a) {
   if (kept) { $view.querySelectorAll(":scope > .warn").forEach((w) => w.remove()); kept.insertAdjacentHTML("beforebegin", warn); }
   else $view.innerHTML = `<h1>Page indisponible</h1>${warn}`;          // R8: every page has one h1
   const btn = document.getElementById("err-retry");
-  if (btn) btn.onclick = () => route();
+  if (btn) btn.onclick = () => (META ? route() : boot());
 }
 // a link cut by a messenger ("%E0%A4%A") must not break the router: the segment is kept as it is (sprint 22 review)
 function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { return x; } }
@@ -10983,6 +11069,7 @@ async function routeView(a, b, c) {
     if (a === "qualite") return await viewQualite();
     if (a === "parcours") return await viewParcours();
     if (a === "profil") return await viewProfil();
+    if (a === "classe") { partageSet(true); profileBar.render(); location.hash = "#/profil"; return; }
     if (a === "voeux") return await viewVoeux();
     if (a === "carte") return await viewCarte(b || "", c || "");
     if (a === "chiffres") return viewChiffres();
@@ -11071,7 +11158,8 @@ new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(contactL
 contactLinks(document.body);
 
 window.addEventListener("hashchange", route);
-(async () => {
+async function boot() {
   try { META = await api("/api/meta"); } catch (e) { showError(e); return; }
   basket.render(); voeux.render(); route();
-})();
+}
+boot();

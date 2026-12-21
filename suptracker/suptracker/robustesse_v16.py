@@ -57,12 +57,18 @@ PREVISIONS_V16_JSON = "docs/robustesse/t4-v16-previsions-2025.json"
 EMPREINTE_PREVISIONS_V16 = "8d72873c3ef04bf0447a5ce4e96c42864e00d949b6d891aa04edcbdbb34e61eb"
 PREVISIONS_JSON = "docs/robustesse/t4-v20-previsions-2025.json"
 CLASSES_JSON = "docs/robustesse/v16-classes.json"
+CLASSES_RESUME_JSON = "docs/robustesse/v16-classes-resume.json"
+EMPREINTE_CLASSES_RESUME = "cbd539e1f1222ede905e4461f876096224da11880a373e15e5b4669392c04150"
 T3_V46_JSON = "docs/robustesse/t3-v46.json"           # v46 1.5: the exploratory T3 judged on the reading shown, written once
 EMPREINTE_T3_V46 = "a6779267c4675cbf46767b12b358c2fdb65bc9b38b3d495e33bb714d41b078d6"  # v46 1.5
 # v50: today's public data, the open gate and the confidence index (written once by scripts/porte_v50_calcul.py)
 DOC50 = "docs/robustesse/preenregistrement-v50.md"
 PORTE_V50_JSON = "docs/robustesse/porte-v50.json"
 EMPREINTE_PORTE_V50: str | None = "7c97a20895932aaf7bcc62d9a3cf1cf1e6850187c5384655e56b69fc86c9cc15"
+PORTE_V50_RESUME_JSON = "docs/robustesse/porte-v50-resume.json"
+EMPREINTE_PORTE_V50_RESUME = "ef67b5c99eb49d62f741dab6e4ca84623f85002d7cf09dd192774eb65e4c63ae"
+PORTE_V61_RESUME_JSON = "docs/robustesse/porte-v61-resume.json"
+EMPREINTE_PORTE_V61_RESUME = "a5ec3df0477c7c3eec14dd02add981fa295f62f28e1b1d336a04b441aa83165a"
 SESSION_PROFILS_V19 = "2025"                          # v50 6.1: the MonMaster session the published profiles were written with
 PROMO_MIN_V50 = 2019                                   # v50 2: every promotion published from 2019 on
 GRAINE_V50, GRAINE_CONTROLE_V50 = 2028, 2029           # v50 3 and 5
@@ -956,10 +962,11 @@ def stored(root: Path | None = None) -> dict:
     e = load(EDM_JSON, EMPREINTE_EDM) if EMPREINTE_EDM else None
     return {"profils": prof, "edm": e, "resultat": load(RESULTAT_JSON, None) if e else None,
             "previsions": {"visees": CONF, "empreinte": EMPREINTE_PREVISIONS} if EMPREINTE_PREVISIONS else None,
-            "classes": load(CLASSES_JSON, None) if prof else None, "t3_fautif": load(T3_FAUTIF_JSON, EMPREINTE_T3_FAUTIF),
+            "classes": (load(CLASSES_JSON, None) or load(CLASSES_RESUME_JSON, EMPREINTE_CLASSES_RESUME)) if prof else None,
+            "t3_fautif": load(T3_FAUTIF_JSON, EMPREINTE_T3_FAUTIF),
             "t3_v46": load(T3_V46_JSON, EMPREINTE_T3_V46) if EMPREINTE_T3_V46 else None,
-            "porte_v50": load(PORTE_V50_JSON, EMPREINTE_PORTE_V50) if EMPREINTE_PORTE_V50 else None,
-            "porte_v61": load(PORTE_V61_JSON, EMPREINTE_PORTE_V61) if EMPREINTE_PORTE_V61 else None}
+            "porte_v50": (load(PORTE_V50_JSON, EMPREINTE_PORTE_V50) or load(PORTE_V50_RESUME_JSON, EMPREINTE_PORTE_V50_RESUME)) if EMPREINTE_PORTE_V50 else None,
+            "porte_v61": (load(PORTE_V61_JSON, EMPREINTE_PORTE_V61) or load(PORTE_V61_RESUME_JSON, EMPREINTE_PORTE_V61_RESUME)) if EMPREINTE_PORTE_V61 else None}
 
 
 # ----------------------------------------------------------------------------------------------- classes (v16 6)

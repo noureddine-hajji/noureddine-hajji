@@ -114,11 +114,25 @@ def test_shell_caches_index_html_reads():
 
 def test_apifetch_timeout_and_showerror_retry_in_node():
     m_prive = re.search(r"const API_PRIVE\s*=\s*\[.*?\];", APP_JS, re.S)
-    assert m_prive
-    snippet = m_prive.group(0) + "\n" + _extract_fn(APP_JS, "apiFetch") + "\n" + _extract_fn(APP_JS, "showError")
+    m_err = re.search(r"const API_TIMEOUT_ERR\s*=\s*.*?;", APP_JS)
+    assert m_prive and m_err
+    snippet = (
+        m_prive.group(0)
+        + "\n"
+        + m_err.group(0)
+        + "\n"
+        + _extract_fn(APP_JS, "apiAbortErr")
+        + "\n"
+        + _extract_fn(APP_JS, "apiFetch")
+        + "\n"
+        + _extract_fn(APP_JS, "showError")
+    )
     script = snippet + r"""
 (async () => {
   const calls = [];
+  let clearedCount = 0;
+  const origClear = global.clearTimeout;
+  global.clearTimeout = (t) => { clearedCount += 1; return origClear(t); };
   global.fetch = (url, opt) => {
     calls.push({ url, opt });
     if (url === "/api/slow") {
@@ -126,19 +140,41 @@ def test_apifetch_timeout_and_showerror_retry_in_node():
       err.name = "AbortError";
       return Promise.reject(err);
     }
-    return Promise.resolve({ ok: true, status: 200 });
+    if (url === "/api/slow-body") {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json() {
+          const err = new Error("body aborted");
+          err.name = "AbortError";
+          return Promise.reject(err);
+        },
+      });
+    }
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: 1 }) });
   };
-  await apiFetch("/api/meta");
-  await apiFetch("/api/voeux?bac=G");
+  const rMeta = await apiFetch("/api/meta");
+  const clearedBeforeJson = clearedCount;
+  await rMeta.json();
+  const clearedAfterJson = clearedCount;
+  const rVoeux = await apiFetch("/api/voeux?bac=G");
+  await rVoeux.json();
   let timeoutMsg = "";
   try { await apiFetch("/api/slow"); } catch (e) { timeoutMsg = e.message; }
+  let bodyTimeoutMsg = "";
+  try {
+    const rSlow = await apiFetch("/api/slow-body");
+    await rSlow.json();
+  } catch (e) { bodyTimeoutMsg = e.message; }
 
-  let routed = 0;
+  let routed = 0, booted = 0;
   let btnHandler = null;
   global.NF_WHAT = {};
   global.nfServer = "";
+  global.META = null;
   global.esc = (s) => String(s);
   global.route = () => { routed += 1; };
+  global.boot = () => { booted += 1; };
   global.$view = {
     innerHTML: "",
     querySelector: () => null,
@@ -149,13 +185,20 @@ def test_apifetch_timeout_and_showerror_retry_in_node():
   };
   showError(new Error("boom"), "home");
   if (btnHandler) btnHandler();
+  global.META = { years: [2025] };
+  showError(new Error("boom"), "home");
+  if (btnHandler) btnHandler();
 
   console.log(JSON.stringify({
     metaHasSignal: Boolean(calls[0].opt && calls[0].opt.signal),
+    clearedBeforeJson,
+    clearedAfterJson,
     voeuxMethod: calls[1].opt.method,
     voeuxBody: calls[1].opt.body,
     timeoutMsg,
+    bodyTimeoutMsg,
     hasRetryBtn: global.$view.innerHTML.includes('id="err-retry"'),
+    booted,
     routed,
   }));
 })();
@@ -163,8 +206,12 @@ def test_apifetch_timeout_and_showerror_retry_in_node():
     out = subprocess.check_output(["node", "-e", script], text=True).strip()
     res = json.loads(out)
     assert res["metaHasSignal"] is True
+    assert res["clearedBeforeJson"] == 0
+    assert res["clearedAfterJson"] == 1
     assert res["voeuxMethod"] == "POST"
     assert json.loads(res["voeuxBody"]) == {"params": "bac=G"}
     assert "trop de temps" in res["timeoutMsg"]
+    assert "trop de temps" in res["bodyTimeoutMsg"]
     assert res["hasRetryBtn"] is True
+    assert res["booted"] == 1
     assert res["routed"] == 1

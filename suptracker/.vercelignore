@@ -51,3 +51,20 @@ README.md
 **/docs/robustesse/demande-offre-projection-v58-arrete-ecarts.json
 **/docs/robustesse/porte-v61-code-fautif.json
 **/docs/robustesse/porte-v61-code-fautif-2.json
+# Wave 0 PR 2 (bundle headroom): aids are read from core.aides in DuckDB; these robustesse files are build/audit-only or
+# served via their compact *-resume.json summaries (same HTML on /robustesse)
+# Keep the fetch log and request metadata required by the deployment contract.
+**/data/aides/*.txt
+**/data/aides/*.links.json
+**/docs/robustesse/v16-classes.json
+**/docs/robustesse/porte-v50.json
+**/docs/robustesse/porte-v61.json
+**/docs/robustesse/preenregistrement-*.md
+**/docs/robustesse/*.xlsx
+**/docs/robustesse/liens-v52-proposes.csv
+**/docs/robustesse/demande-offre-projection.json
+**/docs/robustesse/demande-offre-projection-v54.json
+**/docs/robustesse/demande-offre-projection-v55.json
+**/docs/robustesse/demande-offre-projection-v56.json
+**/docs/robustesse/socle-paires.json
+**/docs/robustesse/table-concours-familles.csv
