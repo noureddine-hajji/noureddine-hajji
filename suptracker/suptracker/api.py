@@ -944,6 +944,7 @@ def formation(cod: str, session: int | None = None):
             "rapport": RP.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             # owner, 2026-12-19: the next campaign's report (SIES not published yet), its rates computed as the official ones
             "campagne_suivante": RP.campagne_suivante(_con().cursor(), rec["cod_aff_form"], rec["session"]),
+            "fiche_suivante": _fiche_suivante_block(rec),
             # owner, 2026-12-05: the diploma page(s) listing this formation (latest campaign only; two for a double licence)
             "diplomes": DIP.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # the verified reports of similar formations (same diploma and mention), read where the own report lacks a part
@@ -1008,6 +1009,12 @@ def _fiche_profil_block(rec: dict) -> dict | None:
     con = _con().cursor()
     out = {b: PO.route(con, [rec["cod_aff_form"]], b, rec["session"]).get(rec["cod_aff_form"]) for b in PO.BACS}
     return out if any(out.values()) else None
+
+
+def _fiche_suivante_block(rec: dict) -> dict | None:
+    """Rule 6 (owner, 2026-12-18): the next campaign's figures per bac as the fiche prints them (profil_officiel.suivante)."""
+    from . import profil_officiel as PO
+    return PO.suivante(_con().cursor(), rec["cod_aff_form"], rec["session"])
 
 
 def _fiche_moyennes_block(rec: dict) -> dict | None:
