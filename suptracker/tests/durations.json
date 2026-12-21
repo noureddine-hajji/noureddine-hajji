@@ -49,6 +49,7 @@
  "tests/test_design.py": 0,
  "tests/test_diplomes.py": 650,
  "tests/test_donnees.py": 4,
+ "tests/test_wave0_data_integrity.py": 15,
  "tests/test_doublettes.py": 1120,
  "tests/test_emploi2030.py": 578,
  "tests/test_enligne.py": 168,
