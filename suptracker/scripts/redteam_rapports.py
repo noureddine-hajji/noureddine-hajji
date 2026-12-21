@@ -21,6 +21,10 @@ the jury's texts.
      (relative, &amp;-escaped; another host or a javascript: link is ignored), stores each PDF once (archive digest form,
      source "live"), resumes without duplicates; the build keeps the same verification and credits the fiche, not the archive
      (own mutants)
+  R11 live harvest, four fiches at once and saved along the way (owner, 2026-12-20): the same fiches, statuses, digests and
+     index rows as one at a time (independent re-derivation on 9 fiches, 10 PDFs, a shared PDF, a failing PDF, a 404 fiche),
+     really in parallel; each in-progress commit sees files that hold together (every digest a fiche names is in the index)
+     and none once a push was refused; only the workflow commits (env), with 4 workers; the workflow sets both (own mutants)
   R9 not yet cross-checked (owner's choice): a report read on the LIVE fiche, for a session SIES has not published, with its
      code printed and coherent counts, is kept with recoupe = false; an archived one, one without a printed code, one of a
      published session that does not match, or one with en position > confirmed is not; the page marks it "pas encore recoupé
@@ -38,6 +42,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import types
 from pathlib import Path
 
@@ -756,9 +761,9 @@ def r8(c: Ctx):
             ("any host followed", ROOT / "scripts" / "rapports_live.py", "L", 'if u.startswith("https://") and "parcoursup.fr/" in u and u not in out:', "if u not in out:"),
             *([] if not n_rep else [("no priority", ROOT / "scripts" / "rapports_live.py", "L", "return sorted(allc - done, key=_num) + sorted(allc & done, key=_num)", "return sorted(allc, key=_num)")]),
             ("same PDF stored twice", ROOT / "scripts" / "rapports_live.py", "L", "            if dg in known:\n                continue\n", ""),
-            ("a read fiche never read again", ROOT / "scripts" / "rapports_live.py", "L", "    for r in todo + refresh:", "    for r in todo:"),
+            ("a read fiche never read again", ROOT / "scripts" / "rapports_live.py", "L", "iter(todo + refresh)", "iter(todo)"),
             ("read again every day", ROOT / "scripts" / "rapports_live.py", "L", "    return (now - t).days >= REFRESH_DAYS", "    return True"),
-            ("a failed re-reading drops the fiche", ROOT / "scripts" / "rapports_live.py", "L", "        if url is None and prev is not None:\n            r.update(prev)\n            continue\n", ""),
+            ("a failed re-reading drops the fiche", ROOT / "scripts" / "rapports_live.py", "L", "        if url is None and prev is not None:\n            r.update(prev)\n            return\n", ""),
             ("oldest reading not first", ROOT / "scripts" / "rapports_live.py", "L", 'key=lambda r: r["fetched_at"] or "")', 'key=lambda r: r["cod_aff_form"])'),
             ("newest campaign not first", ROOT / "scripts" / "rapports_live.py", "L", "    refresh = [r for r in due if r[\"cod_aff_form\"] in fresh] + [r for r in due if r[\"cod_aff_form\"] not in fresh]", "    refresh = due"),
             ("live credited to the archive", ROOT / "suptracker" / "rapports.py", "RP", '"archive": url if live else f"https://web.archive.org/web/{cap}/{url}"', '"archive": f"https://web.archive.org/web/{cap}/{url}"')]:
@@ -776,6 +781,150 @@ def r8(c: Ctx):
             sys.modules.pop(f"suptracker._mut8_{key}", None)
     return ok and not missed, detail + f"; {11 if n_rep else 10} own mutants (priority only where reports exist), missed {missed}"
 
+
+
+def _r11(c: Ctx):
+    """Four at once = one at a time, re-derived; the checkpoints see whole files; the workflow alone commits."""
+    import threading
+    L = M["L"]
+    pdfs = [q.read_bytes() for q in sorted(PROBE.glob("*.pdf"))] if PROBE.exists() else []
+    if len(pdfs) < 3:
+        return True, "fewer than 3 probe PDFs"
+    codes = [f"88{i:04d}" for i in range(9)]
+    # fiche i links PDF i (fiche 3 also links PDF 0: a PDF shared by two fiches), fiche 5 a missing PDF, fiche 7 answers 404
+    links = {k: [f"https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ti_cod={k}&n={j}"
+                 for j in ([i % len(pdfs)] + ([0] if i == 3 else []) + (["x"] if i == 5 else []))] for i, k in enumerate(codes)}
+    body = {u: pdfs[int(u.rsplit("=", 1)[1])] for ls in links.values() for u in ls if not u.endswith("=x")}
+    live = {"n": 0, "max": 0}
+    lock = threading.Lock()
+
+    def fake(http, url, params=None, pause=0, tries=1):
+        with lock:
+            live["n"] += 1
+            live["max"] = max(live["max"], live["n"])
+        time.sleep(0.01)
+        with lock:
+            live["n"] -= 1
+        if "afficherFicheFormation" in url:
+            k = url.split("g_ta_cod=")[1].split("&")[0]
+            if k == codes[7] or k not in links:
+                return _Resp(404, text="")
+            return _Resp(200, text="".join(f'<a href="{u.replace("&", "&amp;")}">r</a>' for u in links[k]))
+        return _Resp(200, body[url]) if url in body else _Resp(404, text="")
+
+    def run(d, workers, checkpoint=None, cp_s=0):
+        shutil.rmtree(d, ignore_errors=True)
+        (d / "h").mkdir(parents=True)
+        res = L.harvest(None, str(c.db), d / "h", d / "st", 600, pause=0, probe_codes=0, workers=workers,
+                        checkpoint=checkpoint, checkpoint_s=cp_s)
+        st = sorted((r["cod_aff_form"], r["status"], r["links"], r["digests"], r["error"])
+                    for r in csv.DictReader(open(d / "st" / "fiches.csv", encoding="utf-8")))
+        ix = sorted((r["original"], r["digest"], r["length"], r["status"], r["source"])
+                    for r in csv.DictReader(open(d / "h" / "pdf_index.csv", encoding="utf-8")))
+        return res, st, ix
+
+    bad = []
+    saved = (L.call, L.codes)
+    try:
+        L.call, L.codes = fake, (lambda db: list(codes))
+        _, st1, ix1 = run(c.tmp / "w1", 1)
+        live["max"] = 0
+        seen_cp = []
+
+        def cp():
+            d = c.tmp / "w4"
+            st = list(csv.DictReader(open(d / "st" / "fiches.csv", encoding="utf-8")))
+            ix = {r["digest"] for r in csv.DictReader(open(d / "h" / "pdf_index.csv", encoding="utf-8"))} if (d / "h" / "pdf_index.csv").exists() else set()
+            named = {g for r in st for g in r["digests"].split(";") if g}
+            seen_cp.append((sum(r["status"] != "todo" for r in st), named <= ix))
+            return True
+        _, st4, ix4 = run(c.tmp / "w4", 4, cp)
+        par = live["max"]
+        refused = []
+        run(c.tmp / "wr", 4, lambda: refused.append(1) or False)
+    finally:
+        L.call, L.codes = saved
+    # independent re-derivation of what one fiche at a time must give
+    want = {}
+    for i, k in enumerate(codes):
+        if i == 7:
+            want[k] = "retry"
+        elif i == 5:
+            want[k] = "retry"            # a PDF missing on a fiche read for the first time: tried again next run
+        else:
+            want[k] = "ok"
+    got1 = {k: s_ for k, s_, *_ in st1}
+    if got1 != want:
+        bad.append(("one at a time", {k: v for k, v in got1.items() if want[k] != v}))
+    n_pdf = len({L.digest(body[u]) for k in codes if k != codes[7] for u in links[k] if u in body})   # the 404 fiche links none
+    if len({x[1] for x in ix1}) != len(ix1) or len(ix1) != n_pdf:
+        bad.append(("each PDF once", len(ix1), n_pdf))
+    # merged in the order the fiches were due: the PDF fiches 0 and 3 share is credited to fiche 0, its first reader
+    first = {x[1]: x[0] for x in ix4}.get(L.digest(pdfs[0]))
+    if first != links[codes[0]][0]:
+        bad.append(("shared PDF not credited to its first reader", first))
+    if st4 != st1 or ix4 != ix1:
+        bad.append(("four at once differs", [a for a, b in zip(st4, st1) if a != b][:2], len(ix4), len(ix1)))
+    if par < 2:
+        bad.append(("not in parallel", par))
+    if len(seen_cp) < 3 or not all(ok for _, ok in seen_cp) or [n for n, _ in seen_cp] != sorted(n for n, _ in seen_cp):
+        bad.append(("checkpoints", seen_cp))
+    if len(refused) != 1:
+        bad.append(("pushed again after a refused push", len(refused)))
+    # main: the workflow alone commits (its env), with WORKERS fiches at once
+    kw = {}
+    real_h = L.harvest
+    try:
+        L.harvest = lambda *a, **k: kw.update(k) or {}
+        for env in ("", "claude/x"):
+            old = os.environ.pop("RAPPORTS_CHECKPOINT_BRANCH", None)
+            if env:
+                os.environ["RAPPORTS_CHECKPOINT_BRANCH"] = env
+            try:
+                L.main(str(c.db), str(c.tmp / "m" / "h"), str(c.tmp / "m" / "st"), 1)
+            finally:
+                os.environ.pop("RAPPORTS_CHECKPOINT_BRANCH", None)
+                if old is not None:
+                    os.environ["RAPPORTS_CHECKPOINT_BRANCH"] = old
+            if (kw.get("checkpoint") is not None) != bool(env) or kw.get("workers") != 4:
+                bad.append(("main", env, kw.get("workers"), kw.get("checkpoint")))
+    finally:
+        L.harvest = real_h
+    wf = (ROOT.parent / ".github" / "workflows" / "suptracker-rapports.yml").read_text(encoding="utf-8")
+    step = wf.split("- name: Collect reports from the live fiches", 1)[-1].split("- name:", 1)[0]
+    if "RAPPORTS_CHECKPOINT_BRANCH: ${{ github.ref_name }}" not in step or wf.index("git config user.name") > wf.index("Collect reports from the live fiches"):
+        bad.append(("workflow: no env or no git identity before the reading",))
+    return not bad, f"{bad[:3]}" if bad else f"9 fiches, {len(ix1)} PDFs: four at once = one at a time, up to {par} in flight; {len(seen_cp)} checkpoints whole; a refused push stops them"
+
+
+@check("R11 live harvest, four at once, saved along the way: same result as one at a time, whole checkpoints, workflow only")
+def r11(c: Ctx):
+    ok, detail = _r11(c)
+    missed = []
+    LP = ROOT / "scripts" / "rapports_live.py"
+    for name, old, new in [
+            ("workers ignored", "ThreadPoolExecutor(max_workers=max(1, workers))", "ThreadPoolExecutor(max_workers=1)"),
+            ("never saved along the way", "if checkpoint is not None and time.time() - last_cp >= checkpoint_s:", "if False:"),
+            ("checkpoint before the files are saved", "            if checkpoint is not None and time.time() - last_cp >= checkpoint_s:\n                _save(out, live, idx, state)\n",
+             "            if checkpoint is not None and time.time() - last_cp >= checkpoint_s:\n"),
+            ("pushes again after a refused push", "                    checkpoint = None\n", "                    pass\n"),
+            ("a laptop run commits", 'cp = git_checkpoint(branch, [out, live]) if branch else None', 'cp = git_checkpoint(branch, [out, live])'),
+            ("one fiche at a time in the workflow", "workers=WORKERS, checkpoint=cp)", "workers=1, checkpoint=cp)"),
+            ("a shared PDF stored twice (race)", "            if dg in known:\n                continue\n", ""),
+            ("merged out of order", "            r, fut = queue.pop(0)", "            r, fut = queue.pop()")]:
+        m = mutated(LP, old, new, "suptracker._mut11_L")
+        if m is None:
+            missed.append(f"{name} (anchor gone)"); continue
+        saved, M["L"] = M["L"], m
+        try:
+            if _r11(c)[0]:
+                missed.append(name)
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            M["L"] = saved
+            sys.modules.pop("suptracker._mut11_L", None)
+    return ok and not missed, detail + f"; 8 own mutants, missed {missed}"
 
 def run(db: Path, real: bool = False) -> list[dict]:
     c = Ctx(db, real)
