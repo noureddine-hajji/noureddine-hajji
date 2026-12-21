@@ -162,6 +162,7 @@
  "tests/test_securite_large.py": 40,
  "tests/test_semblables.py": 428,
  "tests/test_seo.py": 738,
+ "tests/test_wave1_seo_ssr.py": 4,
  "tests/test_series.py": 522,
  "tests/test_shards.py": 66,
  "tests/test_solidite.py": 90,
