@@ -1330,6 +1330,7 @@ function guideCard() {
 // its expectations, what its jury examines from the most important to the least, its advice, verbatim and escaped.
 // The site never writes the project: the student ticks the criteria the draft covers and writes the draft; both stay in this
 // browser (store "projet", read back through projetLoad, never trusted) and are NEVER sent to the server.
+async function copyLocalText(s) { return navigator.clipboard.writeText(s); }
 const PROJET_MAX = 20000;                                  // a draft longer than this is cut before it is kept
 const projetCount = (t) => [...String(t || "")].length;    // characters as a person counts them (an emoji is one)
 function projetLoad() {
@@ -1346,7 +1347,7 @@ function projetLoad() {
 function projetSave(cod, entry) {
   const all = projetLoad();
   if (entry && (entry.coches.length || entry.brouillon)) all[cod] = entry; else delete all[cod];
-  store.set("projet", all);
+  return store.set("projet", all) !== false;
 }
 function projetCounter(n, limite) {
   return `${fmt(n)} caractère${n > 1 ? "s" : ""} sur ${fmt(limite)}, espaces compris.`;
@@ -1375,19 +1376,27 @@ function projetCard(d, saved, open) {
     ${body}
     <h3>Mon brouillon</h3>
     <label for="pj-txt-${esc(cod)}" class="small">Écrivez ici votre projet pour cette formation. Il reste dans ce navigateur : il n'est jamais envoyé.</label>
-    <textarea id="pj-txt-${esc(cod)}" data-pjt="${esc(cod)}" data-limite="${esc(d.limite)}" rows="8">${esc(brouillon)}</textarea>
+    <textarea id="pj-txt-${esc(cod)}" data-pjt="${esc(cod)}" data-limite="${esc(d.limite)}" maxlength="${PROJET_MAX}" rows="8">${esc(brouillon)}</textarea>
     <p class="small" id="pj-n-${esc(cod)}">${projetCounter(n, d.limite)}</p>
     <p class="warn" id="pj-over-${esc(cod)}" role="status"${n > d.limite ? "" : " hidden"}>${esc(projetOver(n, d.limite))}</p>
-    <p class="small">Parcoursup limite le plus souvent ce texte à ${fmt(d.limite)} caractères, espaces compris. La limite affichée pour chaque vœu sur Parcoursup fait foi.</p>
-    <p><button type="button" data-pjdel="${esc(cod)}">Effacer ce brouillon et ces coches</button></p></details>`;
+    <p class="warn" id="pj-save-err-${esc(cod)}" role="alert" hidden></p>
+    <p class="small">Parcoursup limite le plus souvent ce texte à ${fmt(d.limite)} caractères, espaces compris (ce brouillon local accepte jusqu'à ${fmt(PROJET_MAX)} caractères). La limite affichée pour chaque vœu sur Parcoursup fait foi.</p>
+    <p class="toolbar">
+      <button type="button" data-pjcopy="${esc(cod)}">Copier le brouillon</button>
+      <button type="button" data-pjdl="${esc(cod)}">Télécharger (.txt)</button>
+      <button type="button" data-pjdel="${esc(cod)}">Effacer ce brouillon et ces coches</button>
+      <span class="small muted" id="pj-msg-${esc(cod)}" role="status" aria-live="polite"></span>
+    </p></details>`;
 }
 let projetSeq = 0;
 async function viewProjet(cod) {
   const ids = voeux.get(), mk = `projet:${++projetSeq}`;
   $view.dataset.rendered = mk;                                        // before any await (navigation race)
+  const sharedNote = typeof isShared === "function" && isShared()
+    ? `<p class="warn small">Mode ordinateur partagé actif : vos brouillons seront effacés à la fermeture de l'onglet. Copiez-les ou téléchargez-les avant de partir.</p>` : "";
   const head = `<h1>Préparer mes projets de formation motivés</h1>
     <p>Pour chaque vœu, voici ce que la formation dit attendre et ce que son jury regarde. Appuyez-vous dessus pour écrire votre projet avec vos propres mots.</p>
-    <p class="small">Le site n'écrit pas votre projet à votre place. Ce que vous cochez et écrivez ici reste dans ce navigateur : rien n'est envoyé.</p>`;
+    <p class="small">Le site n'écrit pas votre projet à votre place. Ce que vous cochez et écrivez ici reste dans ce navigateur : rien n'est envoyé.</p>${sharedNote}`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p>Votre liste de vœux est vide : ajoutez d'abord des formations.</p><a class="btnlink" href="#/carte">Chercher des formations</a></div>`;
     return;
@@ -1398,15 +1407,31 @@ async function viewProjet(cod) {
   const res = ids.map((_, i) => (all && Array.isArray(all.formations) ? all.formations[i] : null) || null);
   if ($view.dataset.rendered !== mk) return;
   const saved = projetLoad(), open = cod && ids.includes(cod) ? cod : ids[0];
-  $view.innerHTML = `${head}${res.map((d, i) => d ? projetCard(d, saved[String(d.cod)] || {}, String(d.cod) === open)
+  const dlAll = res.some(Boolean) ? `<p class="toolbar"><button type="button" id="pj-dl-all">Télécharger tous mes brouillons (.txt)</button></p>` : "";
+  $view.innerHTML = `${head}${dlAll}${res.map((d, i) => d ? projetCard(d, saved[String(d.cod)] || {}, String(d.cod) === open)
     : `<div class="card"><p class="muted">Impossible de charger la fiche de la formation ${esc(ids[i])} pour l'instant.</p></div>`).join("")}
     <p><a href="#/voeux">Retour à mes vœux</a></p>`;
   const entry = (c) => { const e = projetLoad()[c]; return e ? { coches: [...e.coches], brouillon: e.brouillon } : { coches: [], brouillon: "" }; };
+  const setSaveErr = (c, ok) => {
+    const el = document.getElementById(`pj-save-err-${c}`);
+    if (!el) return;
+    el.hidden = ok;
+    el.textContent = ok ? "" : "Enregistrement impossible dans ce navigateur (stockage bloqué ou plein) : copiez ou téléchargez votre brouillon avant de fermer l'onglet.";
+  };
+  const dlTxt = (name, text) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const lastDeleted = new Map();
+  const byCode = Object.fromEntries(res.filter(Boolean).map((d) => [String(d.cod), d]));
   $view.querySelectorAll("textarea[data-pjt]").forEach((t) => {
     t.oninput = () => {
       const c = t.dataset.pjt, lim = Number(t.dataset.limite), e = entry(c);
       e.brouillon = t.value.slice(0, PROJET_MAX);
-      projetSave(c, e);
+      setSaveErr(c, projetSave(c, e));
       const n = projetCount(t.value), over = document.getElementById(`pj-over-${c}`);
       document.getElementById(`pj-n-${c}`).textContent = projetCounter(n, lim);
       if (over) { const msg = projetOver(n, lim); over.hidden = !msg; if (over.textContent !== msg) over.textContent = msg; }
@@ -1417,19 +1442,80 @@ async function viewProjet(cod) {
       const c = b.dataset.pj, i = Number(b.dataset.i), e = entry(c), s2 = new Set(e.coches);
       if (b.checked) s2.add(i); else s2.delete(i);
       e.coches = [...s2].sort((x, y) => x - y);
-      projetSave(c, e);
+      setSaveErr(c, projetSave(c, e));
+    };
+  });
+  $view.querySelectorAll("button[data-pjcopy]").forEach((b) => {
+    b.onclick = async () => {
+      const c = b.dataset.pjcopy, t = document.getElementById(`pj-txt-${c}`), msg = document.getElementById(`pj-msg-${c}`);
+      if (!t || !msg) return;
+      if (!t.value) { msg.textContent = "Rien à copier : le brouillon est vide."; return; }
+      try {
+        await copyLocalText(t.value);
+        msg.textContent = "Brouillon copié.";
+      } catch (_) {
+        t.select();
+        msg.textContent = "Sélectionné : utilisez Ctrl+C (ou Cmd+C) pour copier.";
+      }
+    };
+  });
+  $view.querySelectorAll("button[data-pjdl]").forEach((b) => {
+    b.onclick = () => {
+      const c = b.dataset.pjdl, t = document.getElementById(`pj-txt-${c}`), msg = document.getElementById(`pj-msg-${c}`);
+      if (!t) return;
+      if (!t.value) { if (msg) msg.textContent = "Rien à télécharger : le brouillon est vide."; return; }
+      const d = byCode[c];
+      const hdr = d ? `${d.etablissement} — ${d.formation}\n\n` : "";
+      dlTxt(`projet-${c}.txt`, hdr + t.value);
+      if (msg) msg.textContent = "Brouillon téléchargé.";
     };
   });
   $view.querySelectorAll("button[data-pjdel]").forEach((b) => {
     b.onclick = () => {
-      const c = b.dataset.pjdel;
-      projetSave(c, null);
+      const c = b.dataset.pjdel, prev = entry(c);
+      lastDeleted.set(c, prev);
+      setSaveErr(c, projetSave(c, null));
       const card = document.getElementById(`pj-${c}`);
       card.querySelectorAll("input[data-pj]").forEach((x) => { x.checked = false; });
       const t = card.querySelector("textarea[data-pjt]");
       t.value = "";
       t.oninput();
+      const msg = document.getElementById(`pj-msg-${c}`);
+      if (msg && (prev.brouillon || prev.coches.length)) {
+        msg.innerHTML = `Brouillon effacé. <button type="button" data-pjundo="${esc(c)}">Annuler</button>`;
+        const u = msg.querySelector("[data-pjundo]");
+        if (u) u.onclick = () => {
+          const old = lastDeleted.get(c);
+          if (!old) return;
+          lastDeleted.delete(c);
+          setSaveErr(c, projetSave(c, old));
+          const set = new Set(old.coches);
+          card.querySelectorAll("input[data-pj]").forEach((x) => { x.checked = set.has(Number(x.dataset.i)); });
+          t.value = old.brouillon;
+          t.oninput();
+          msg.textContent = "Brouillon restauré.";
+        };
+      }
     };
+  });
+  const allBtn = typeof document !== "undefined" ? document.getElementById("pj-dl-all") : null;
+  if (allBtn) allBtn.onclick = () => {
+    const cur = projetLoad();
+    const parts = res.filter(Boolean).map((d) => {
+      const e = cur[String(d.cod)];
+      if (!e || !e.brouillon) return "";
+      return `=== ${d.etablissement} — ${d.formation} (n° ${d.cod}) ===\n\n${e.brouillon}`;
+    }).filter(Boolean);
+    if (!parts.length) return;
+    dlTxt("projets-motives-supcompass.txt", parts.join("\n\n"));
+  };
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", (e) => {
+    if (typeof isShared === "function" && isShared() && Object.keys(projetLoad()).length) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
   });
 }
 
@@ -6709,7 +6795,7 @@ const store = {
       return k === "profile" && v !== d && !profileOk(v) ? d : v;
     } catch (_) { return d; }
   },
-  set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); } catch (_) { /* storage blocked */ } if (k === "profile") profileBar.render(); },
+  set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); } catch (_) { if (k === "profile") profileBar.render(); return false; } if (k === "profile") profileBar.render(); return true; },
 };
 const pc1 = (v) => (v === null || v === undefined) ? "—" : `${fmt(100 * v, 1)} %`;
 // audit 7 round 3 (Yanis, Dubois): « Vœu de sécurité » and « incertain » in two badges read as « sécurité »; an uncertain zone is ONE
@@ -10487,7 +10573,7 @@ async function viewTransfert(raw) {
       ${done ? `<p class="info" role="status">${done}</p><p class="toolbar"><a class="btnlink" href="#/voeux">Voir ma liste</a><a href="#/profil">Vérifier mon profil</a></p>`
         : step === "confirm" ? `<p class="toolbar"><span class="small">Remplacer la liste${t.prof ? " et le profil" : ""} de cet appareil par ceux du lien ?</span><button type="button" id="tf-yes">Oui, remplacer</button><button type="button" id="tf-no">Annuler</button></p>`
         : `<p class="toolbar"><button type="button" id="tf-install">${replaces ? "Remplacer par le contenu du lien" : "Installer sur cet appareil"}</button>${(t.ids.length || t.app.length) && (mine.length || mineApp.length || hasLocal) ? '<button type="button" id="tf-add">Ajouter seulement les formations à ma liste</button>' : ""}</p>`}
-      <p class="small muted">Rien n'a été envoyé au serveur : le contenu du lien est lu dans ce navigateur. Après l'installation, il est retiré de la barre d'adresse.</p></div>`;
+      <p class="small muted">Rien n'a été envoyé au serveur : le contenu du lien est lu dans ce navigateur. Après l'installation, il est retiré de la barre d'adresse. Les brouillons de projets de formation motivés ne voyagent pas dans ce lien : pensez à les copier ou les télécharger depuis <a href="#/projet">« Projets motivés »</a>.</p></div>`;
     const finish = (r) => {
       try { history.replaceState(history.state, "", "#/transfert"); } catch (_) { /* old browser */ }
       draw(null, `${fmt(r.list)} formation${r.list > 1 ? "s" : ""} ${r.profile ? "et votre profil " : ""}${r.list > 1 || r.profile ? "sont" : "est"} maintenant sur cet appareil.`);
