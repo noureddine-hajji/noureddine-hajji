@@ -43,9 +43,9 @@ def _pos(f: dict) -> float | None:
 
 
 def usable(f: dict) -> bool:
-    """A formation can only be proposed if its reading for this profile is solid."""
+    """A formation can only be proposed if its reading for this profile is solid and it appears on the active map."""
     return (f["zone"] in ZONE_RANK and not f.get("rate_fragile") and not f.get("small_cohort")
-            and f.get("taux_acces_ens") is not None and _pos(f) is not None)
+            and not f.get("absente_carte") and f.get("taux_acces_ens") is not None and _pos(f) is not None)
 
 
 # two positions equal up to floating-point noise are equal: the page's twin (whyBetter) computes the same share with another
@@ -125,13 +125,15 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
     if target is None:
         return {**base, "status": "non_disponible", "reason": "formation absente du positionnement",
                 "target": None, "alternatives": []}
+    from . import liste as LI
+    absent = set(LI.absentes(con)["codes"])
     # owner, 2026-12-04: « Pourquoi cette zone ? » re-reads the target's zone in the page from the same ingredients as the map
     t_view = {**_view(target, None), "lec": target["lec"]}
     if pool:
         here = (lat, lon)
         cands = []
         for c in rows:
-            if (c["cod_aff_form"] == cod or c["filiere"] not in fils or same_pool(target, c) or c["lec"]["ferme"]
+            if (c["cod_aff_form"] == cod or c["cod_aff_form"] in absent or c["filiere"] not in fils or same_pool(target, c) or c["lec"]["ferme"]
                     or c.get("rate_fragile") or c.get("small_cohort") or c.get("taux_acces_ens") is None):
                 continue
             km = haversine_km(here, (c["lat"], c["lon"]))
@@ -148,7 +150,7 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
     here = (lat, lon)
     pool, hidden_paid = [], 0
     for c in rows:
-        if c["cod_aff_form"] == cod or c["filiere"] not in fils or not usable(c):
+        if c["cod_aff_form"] == cod or c["cod_aff_form"] in absent or c["filiere"] not in fils or not usable(c):
             continue
         if same_pool(target, c):
             continue

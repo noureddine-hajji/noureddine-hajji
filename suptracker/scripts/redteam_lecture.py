@@ -779,7 +779,7 @@ def js_mutants():
         ("three per establishment", "if ((per.get(k) || 0) >= MAX_PER_ETABLISSEMENT) continue;", "if ((per.get(k) || 0) >= 3) continue;", "pb"),
         ("the better zone not preferred", "withZone ? -ZONE_RANK[c.zone] : 0", "0", "pb"),
         ("an uncertain safety suggested", 'c.zone !== "securite" || c.uncertain) continue;', 'c.zone !== "securite") continue;', "cp"),
-        ("a list with an uncertain safety called safe", 'const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort);',
+        ("a list with an uncertain safety called safe", 'const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort && !v.absente_carte);',
          'const ok = vx.filter((v) => v.zone === "securite");', "vx"),
         ("the majority rule with >=", "n.ambitieux + n.hors_profil > situated / 2", "n.ambitieux + n.hors_profil >= situated / 2", "vx"),
         ("the list's reading not redone", "return { ...d, moyenne: given, voeux: vx, lecture: readList(vx) };", "return { ...d, moyenne: given, voeux: vx };", "vx"),

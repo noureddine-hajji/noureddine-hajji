@@ -127,8 +127,10 @@ def b2(con, real):
     return bad == 0, f"{bad}/{n} from another programme"
 
 
-@check("B3 never a fragile, closed, tiny or unreadable formation")
+@check("B3 never a fragile, closed, tiny, absent-from-map or unreadable formation")
 def b3(con, real):
+    from suptracker import liste as LI
+    absent = set(LI.absentes(con)["codes"])
     bad = []
     for cod, prof, paid, r, _ in runs(con):
         if not r["alternatives"]:
@@ -136,7 +138,8 @@ def b3(con, real):
         v = stage_view(con, cod, prof)
         for a in r["alternatives"]:
             c = v[a["cod_aff_form"]]
-            if c["zone"] in ("non_ouvert", "indetermine") or c.get("rate_fragile") or c.get("small_cohort") or c["taux_acces_ens"] is None:
+            if (c["zone"] in ("non_ouvert", "indetermine") or c.get("rate_fragile") or c.get("small_cohort")
+                    or c["taux_acces_ens"] is None or a["cod_aff_form"] in absent):
                 bad.append(a["cod_aff_form"])
     return not bad, f"{len(bad)} unusable suggestions"
 
