@@ -191,6 +191,7 @@
  "tests/test_voeux.py": 591,
  "tests/test_voiepro.py": 4,
  "tests/test_voies.py": 852,
+ "tests/test_wave0_bundle_headroom.py": 5,
  "tests/test_zone_paire.py": 16,
  "tests/test_zone_pourquoi.py": 490,
  "tests/test_zone_profil.py": 39,
