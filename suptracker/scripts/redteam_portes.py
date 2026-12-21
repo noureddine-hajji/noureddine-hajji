@@ -6,7 +6,7 @@
       sampled formation whose block has dates is in the agenda under each of them (one event per establishment, day and kind)
   PO2 coverage measured, never typed: n_formations = the search page's rows, n_avec_date = formations with a date; events
       unique, formations sorted; the concours's sessions = for_concours
-  PO3 the list: for_list = for_formation code by code, the concours once; bad codes / more than 10 = 422; the list routes are
+  PO3 the list: for_list = for_formation code by code, the concours once; bad codes / more than 30 = 422; the list routes are
       no-store and record no audience event; the agenda takes no parameter and is shared-cached
   PO4 the .ics: coming dates only, one event per establishment, day and kind, each with its source and « À vérifier », RFC 5545
       folding (75 octets), escaped commas, CRLF; the concours's sessions once
@@ -246,7 +246,7 @@ def po3(c: Ctx):
         bad.append("the concours are not counted once with their formations")
     tc, A = client(c.db)
     with tc:
-        for q in ("abc", "1,2,3,4,5,6,7,8,9,10,11", "1;2", HOSTILE):
+        for q in ("abc", ",".join(str(i) for i in range(31)), "1;2", HOSTILE):
             r = tc.get("/api/jpo/liste", params={"ids": q})
             if r.status_code != 422:
                 bad.append(("a bad list accepted", q, r.status_code))

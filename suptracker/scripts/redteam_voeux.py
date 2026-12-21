@@ -6,7 +6,7 @@ Checks:
   V1 every vœu gets the zone of "Mon parcours" (the full-type stage2 row) and of Plan B, for several profiles
   V2 the `only` restriction of stage2 changes no row (all types)
   V3 the reading of the list is re-derived with the red team's own rules: counts only, an uncertain safety never counts
-  V4 API: hostile inputs (11 codes, bad codes, SQL-like, duplicates, unknown codes, missing / equal specialties,
+  V4 API: hostile inputs (31 codes, bad codes, SQL-like, duplicates, unknown codes, missing / equal specialties,
      unknown mention or series), no analytics event, the profile changes the zones
   V5 page: escaping, stored list never trusted, navigation race, wording (no chance, no ranking, privacy), wiring
   V6 mutation test: seeded bugs in the reading, the evaluation and the page must each be caught
@@ -212,7 +212,7 @@ def client(db: Path):
         api._con.cache_clear()
 
 
-@check("V4 API: 11 codes, bad or SQL-like codes, missing / equal specialties, unknown mention or series are refused; "
+@check("V4 API: 31 codes, bad or SQL-like codes, missing / equal specialties, unknown mention or series are refused; "
        "duplicates once; unknown codes flagged; no analytics event; the profile changes the zones")
 def v4(c: Ctx):
     L = c.lists[0]
@@ -338,7 +338,7 @@ def v6(c: Ctx):
 
     def no_dedup(ids):
         out = [x.strip() for x in ids if x.strip()]
-        if any(not VX.CODE.match(x) for x in out) or len(out) > 10:
+        if any(not VX.CODE.match(x) for x in out) or len(out) > 30:
             raise ValueError("x")
         return out
 
@@ -354,7 +354,7 @@ def v6(c: Ctx):
         ("vœux closed to the series not flagged", lambda: setattr(VX, "read_list", read_no_closed), ("v3",)),
         ("all-series position instead of the series one", lambda: setattr(VX, "position", lambda f: f.get("cdf")), ("v1",)),
         ("duplicates kept", lambda: setattr(VX, "clean_ids", no_dedup), ("v4",)),
-        ("no cap at 10", lambda: setattr(VX, "MAX_VOEUX", 99), ("v4",)),
+        ("no cap at 30", lambda: setattr(VX, "MAX_VOEUX", 99), ("v4",)),
         ("series ignored (always bac général)", lambda: setattr(J, "stage2", stage2_bg), ("v1",)),
         ("mention frozen", lambda: setattr(J, "stage2", stage2_ab), ("v1", "v4")),
     ]

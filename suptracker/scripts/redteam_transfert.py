@@ -629,7 +629,7 @@ MUTANTS = [
     ("TF1", "« autre » travels", '      } else if (p.voie && p.voie !== "autre") q.set("v", p.voie);         // « autre »', '      } else if (p.voie) q.set("v", p.voie);         // « autre »'),
     ("TF2", "an unreadable average kept", "      if (m !== null) out.moyenne = m; else notes.push(", "      out.moyenne = Number(p.moyenne); if (m === null) notes.push("),
     ("TF2", "the codes not cleaned", '  const ids = shareCodes(q.get("l") || ""), app', '  const ids = (q.get("l") || "").split(",").filter(Boolean), app'),
-    ("TF10", "the apprenticeship codes not cleaned", 'app = shareCodes(q.get("p") || "");', 'app = (q.get("p") || "").split(",").filter(Boolean);'),
+    ("TF10", "the apprenticeship codes not cleaned", 'app = shareCodes(q.get("p") || "", voeuxApp.MAX);', 'app = (q.get("p") || "").split(",").filter(Boolean);'),
     ("TF2", "no length cap", "  if (!s || s.length > TRANSFER_MAX) return null;", "  if (!s) return null;"),
     ("TF2", "a default mention", '  else if (["bg", "bt", "bp"].includes(p.serie) && (MENTION_CODES.includes(p.mention) || validMoyenne(p.moyenne) !== null)) {',
      '  else if (["bg", "bt", "bp"].includes(p.serie)) {'),

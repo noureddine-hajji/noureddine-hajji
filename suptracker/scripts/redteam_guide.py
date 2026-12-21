@@ -54,7 +54,8 @@ HARNESS = r"""
 let STORE = {}, CALLS = [], API = {}, $view = { innerHTML: "", dataset: {} }, IDS = [], JV = null;
 let guideSeq = 0;                                                       // app.js: the guide's per-visit counter
 const store = { get: (k, d) => (k in STORE ? STORE[k] : d), set: (k, v) => { STORE[k] = v; } };
-const voeux = { MAX: 10, get: () => IDS.slice() };
+const VOEUX_PARCOURSUP_MAX = 10;
+const voeux = { MAX: 30, get: () => IDS.slice() };
 const profileBar = { key: "", data: null };
 async function api(u) { CALLS.push(u); const f = API.fn; if (!f) throw new Error("no api"); return f(u); }
 """

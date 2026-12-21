@@ -24,7 +24,7 @@ from . import calendrier as CAL
 PARCOURSUP = "https://www.parcoursup.gouv.fr/"
 STEP = 3                                             # « Je reçois les réponses des formations et je décide »
 REGLES = ("repondre_delais", "oui_ouisi", "classez", "complementaire_max")
-MAX_IDS = 10
+MAX_IDS = 30
 
 
 def persistance(con) -> dict | None:
