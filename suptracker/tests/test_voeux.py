@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from suptracker import voeux as VX  # noqa: E402
-from synthetic import make_raw  # noqa: E402
+from synthetic import add_map_safeties, make_raw  # noqa: E402
 from synthetic import cached_build  # noqa: E402
 
 REAL_DB = ROOT / "data" / "suptracker.duckdb"
@@ -23,11 +23,8 @@ def db(tmp_path_factory):
     make_raw(d / "raw")
     path = cached_build(d / "raw", d / "w.duckdb", success_source=None, poursuite_sources=None, cereq_source=None,
                         onisep_sources={})
-    # The shared fixture has no active safety in V7's sample. Extend only this test's
-    # private copy with one MPSI and one BTS, leaving their historical peers absent.
-    with duckdb.connect(str(path)) as con:
-        con.execute("""INSERT INTO core.cartographie (cod_aff_form, carto_session)
-                       VALUES ('1120', 2026), ('1123', 2026)""")
+    # One MPSI and one BTS, leaving their historical peers absent.
+    add_map_safeties(path, ("1120", "1123"))
     return path
 
 

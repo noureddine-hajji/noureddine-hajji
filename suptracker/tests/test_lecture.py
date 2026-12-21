@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from synthetic import cached_build, make_raw  # noqa: E402
+from synthetic import add_map_safeties, cached_build, make_raw  # noqa: E402
 
 REAL_DB = ROOT / "data" / "suptracker.duckdb"
 
@@ -18,7 +18,10 @@ REAL_DB = ROOT / "data" / "suptracker.duckdb"
 def syn(tmp_path_factory):
     d = tmp_path_factory.mktemp("lecture")
     make_raw(d / "raw")
-    return cached_build(d / "raw", d / "w.duckdb", success_source=None, poursuite_sources=None, cereq_source=None)
+    path = cached_build(d / "raw", d / "w.duckdb", success_source=None, poursuite_sources=None, cereq_source=None)
+    # Two active MPSI choices make truncating the pool to one observable in the browser twin.
+    add_map_safeties(path, ("1120", "1134", "1123"))
+    return path
 
 
 def test_red_team_on_synthetic(syn):
