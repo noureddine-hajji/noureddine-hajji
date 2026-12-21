@@ -266,7 +266,7 @@ JS_MUTANTS = [
     ("unescaped year", "<h2>Campagne ${yr} · fiche Parcoursup</h2>", "<h2>Campagne ${f.annee} · fiche Parcoursup</h2>"),
     ("the rate recomputed from the counts", "<strong>${esc(String(x.taux))} %</strong>", "<strong>${fmt(100 * p / n, 1)} %</strong>"),
     ("fragile not said", "return got + (n < FS_SEUIL ? ' <span class=\"muted small\">· moins de 20 candidats : chiffre fragile</span>' : \"\");", "return got;"),
-    ("no « pas des chances »", "Résultats passés, pas des chances d'admission. Le ministère", "Le ministère"),
+    ("no « pas des chances »", "Ce sont des résultats passés, pas des chances d'admission. Le ministère", "Le ministère"),
     ("the student's bac not first", "const order = mine ? [mine, ...[\"bg\", \"bt\", \"bp\"].filter((b) => b !== mine)] : [\"bg\", \"bt\", \"bp\"];",
      "const order = [\"bg\", \"bt\", \"bp\"];"),
     ("any link kept", "const link = /^https:\\/\\//.test(r.fiche_url || \"\") ?", "const link = r.fiche_url ?"),

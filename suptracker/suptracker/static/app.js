@@ -1909,11 +1909,11 @@ function ficheSuivanteLine(x) {
 function ficheSuivanteCard(f, r) {
   if (!f || !f.bacs || !Object.keys(f.bacs).length) return "";
   const prof = store.get("profile", null), mine = prof && ["bg", "bt", "bp"].includes(prof.serie) && f.bacs[prof.serie] ? prof.serie : null;
-  const item = (b) => f.bacs[b] ? `<li class="${b === mine ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ' <span class="muted small">(votre bac)</span>' : ""} ${ficheSuivanteLine(f.bacs[b])}</li>` : "";
+  const item = (b) => f.bacs[b] ? `<li class="${mine === b ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ' <span class="muted small">(votre bac)</span>' : ""} ${ficheSuivanteLine(f.bacs[b])}</li>` : "";
   const order = mine ? [mine, ...["bg", "bt", "bp"].filter((b) => b !== mine)] : ["bg", "bt", "bp"];
   const yr = esc(f.annee);
   const intro = `<p class="small">La fiche Parcoursup de la formation publie déjà les chiffres ${yr} des lycéens de terminale, bac par bac. Ils sont repris tels quels.</p>`;
-  const caveat = `<p class="muted small">Résultats passés, pas des chances d'admission. Le ministère n'a pas encore publié ses chiffres ${yr} : les zones de SupCompass restent calculées sur ${esc(r.session)}.</p>`;
+  const caveat = `<p class="muted small">Ce sont des résultats passés, pas des chances d'admission. Le ministère n'a pas encore publié ses chiffres ${yr} : les zones de SupCompass restent calculées sur ${esc(r.session)}.</p>`;
   const link = /^https:\/\//.test(r.fiche_url || "") ? ` : <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">voir la fiche ↗</a>` : "";
   const src = `<p class="muted small">Source : fiche Parcoursup de la formation, chiffres d'accès « selon mon profil » de ${yr} (lycéens de terminale, phase principale). La fiche fait foi${link}.</p>`;
   const head = `<div class="card campagne fiche-suivante"><h2>Campagne ${yr} · fiche Parcoursup</h2>`;
