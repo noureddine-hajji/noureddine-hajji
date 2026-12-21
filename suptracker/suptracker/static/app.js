@@ -10335,7 +10335,7 @@ const LISTE_TIERS = [["vos deux spécialités", "ses deux spécialités"], ["Vos
 // average »), never the académie, the lycée, the town, the « boursier » box or the drafts. Everything after "#": never sent to a
 // server, nothing stored. The other device replaces its list and profile only after a second click; its académie, lycée and town stay.
 const TRANSFER_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", n: "moyenne", t: "statut", v: "voie", x: "maths_expertes" };
-const TRANSFER_MAX = 600;                                               // a longer link is not read
+const TRANSFER_MAX = 2048;                                               // a longer link is not read
 function transferLink(ids, prof, app) {
   const q = new URLSearchParams();
   if (ids.length) q.set("l", ids.join(","));

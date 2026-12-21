@@ -4,11 +4,11 @@
 
   TF1 round trip (Node twins): transferRead(transferLink(list, profile)) gives back the list and the profile, the AVERAGE included
       (the owner's exception), never the académie, the lycée, the town or the « boursier » box; no default pair is invented
-  TF2 hostile links against an independent oracle: length cap, codes cleaned (digits, deduplicated, at most 10), an unreadable
+  TF2 hostile links against an independent oracle: length cap, codes cleaned (digits, deduplicated, at most 30), an unreadable
       average / pair / route dropped and SAID, a mention read from the average, an unreadable profile never defaulted, no raw text
   TF3 the QR code: the vendored encoder's matrix equals the Python `qrcode` package's (same version, level M, byte mode), for the
       mask the encoder chose, which is also the package's own best mask
-  TF4 installing: « replace » keeps this device's académie, lycée and « boursier », replaces the list (at most 10); « add » merges
+  TF4 installing: « replace » keeps this device's académie, lycée and « boursier », replaces the list (at most 30); « add » merges
       the codes and never touches the profile; the page asks a second click before replacing anything, and clears the link
   TF5 the kit: our own words, vouvoiement, no chance, sentences of at most 30 words, no figure, internal links only, the address
       as a QR code, the students' sheet on its own printed page
@@ -87,7 +87,7 @@ const lsStore = () => localStorage;   // PR 1.2b: the page's one storage door (n
 const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (_) { return d; } },
   set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
 let JV = null;
-const voeux = { MAX: 10,
+const voeux = { MAX: 30,
   get() { let v; try { v = JSON.parse(localStorage.getItem("voeux")); } catch (_) { v = null; } if (!Array.isArray(v)) v = [];
     return [...new Set(v.filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)))].slice(0, this.MAX); },
   set(v) { localStorage.setItem("voeux", JSON.stringify(v)); },
@@ -133,20 +133,20 @@ def clean_codes(raw):
     out = []
     for c in str(raw or "").split(","):
         c = c.strip()
-        if re.fullmatch(r"\d{1,9}", c) and c not in out and len(out) < 10:
+        if re.fullmatch(r"\d{1,9}", c) and c not in out and len(out) < 30:
             out.append(c)
     return out
 
 
 def own_read(raw: str):
     """Expected (ids, profile key fields, number of notes) or None."""
-    if not raw or len(raw) > 600:
+    if not raw or len(raw) > 2048:
         return None
     q = {}
     for k, v in parse_qsl(raw, keep_blank_values=True):
         q.setdefault(k, v)                                              # URLSearchParams.get = the first value
     keys = {"s": "serie", "a": "spe1", "b": "spe2", "m": "mention", "n": "moyenne", "t": "statut", "v": "voie", "x": "maths_expertes"}
-    p = {f: q[k] for k, f in keys.items() if q.get(k) and len(q[k]) <= 60}
+    p = {f: q[k] for k, f in keys.items() if q.get(k) and len(q[k]) <= 120}
     ids = clean_codes(q.get("l", ""))
     notes, prof = 0, None
     if p.get("statut") == "r":
@@ -240,8 +240,9 @@ def expected_pair(ids, prof):
 
 RAWS = [
     "",
-    "l=" + ",".join(str(i) for i in range(1, 300)),                     # too long a link
-    "l=1,2,2,abc,3,4,5,6,7,8,9,10,11,12",                                 # cleaned, at most 10
+    "l=" + ",".join(str(i) for i in range(1, 800)),                     # too long a link
+    "l=" + ",".join(str(i) for i in range(1, 32)),
+    "l=1,2,2,abc,3,4,5,6,7,8,9,10,11,12",                                 # cleaned, at most 30
     "l=1&s=bg&m=b&n=abc&a=MATHS&b=PC",                                    # unreadable average: dropped and said
     "l=1&s=bg&m=b&n=25&a=MATHS&b=PC",
     "l=1&s=bg&m=b&n=7.9&a=MATHS&b=PC",
@@ -372,7 +373,7 @@ process.stdout.write(JSON.stringify(res));"""
 def tf4(c: Ctx, js: str | None = None):
     js = js if js is not None else c.js
     raw = "l=10%2C100&s=bg&m=b&n=14.6&a=MATHS&b=PC"
-    many = "l=" + "%2C".join(str(i) for i in range(20, 30))
+    many = "l=" + "%2C".join(str(i) for i in range(20, 50))
     cases = [
         {"raw": raw, "mode": "replace", "list": ["1", "2", "3"], "local": {"serie": "bt", "mention": "ab", **LOCAL}},
         {"raw": raw, "mode": "replace"},
@@ -393,8 +394,8 @@ def tf4(c: Ctx, js: str | None = None):
         bad.append(("install on an empty device", b))
     if d["list"] != ["1", "10", "100"] or (d["profile"] or {}).get("serie") != "bt" or d["r"]["profile"]:
         bad.append(("add touches the profile or the list order", d))
-    if len(e["list"]) != 10 or e["list"][:3] != ["1", "2", "3"]:
-        bad.append(("add beyond ten", e["list"]))
+    if len(e["list"]) != 30 or e["list"][:3] != ["1", "2", "3"]:
+        bad.append(("add beyond thirty", e["list"]))
     if f["list"] != ["10"] or (f["profile"] or {}).get("serie") != "bt":
         bad.append(("a link without a profile replaced this device's profile", f))
     view = top(js, "viewTransfert")
@@ -682,6 +683,10 @@ APP_PROG = r"""
 const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 JV = D.jv;
 const res = { links: [], reads: [], applied: [] };
+const voie = "v".repeat(120);
+JV.voies.bp = [{code: voie, label: "Voie longue"}];
+const full = transferLink(D.full, {serie:"bp", voie, mention:"sansmention", moyenne:11.5}, D.apprentices);
+res.full = transferRead(full.split("#/transfert/")[1]);
 for (const [ids, app] of D.pairs) { const l = transferLink(ids, null, app); res.links.push(l); res.reads.push(transferRead(l.split("#/transfert/")[1])); }
 for (const k of D.cases) {
   for (const x of Object.keys(_ls)) delete _ls[x];
@@ -706,10 +711,16 @@ def tf10(c: Ctx, js: str | None = None):
         ({"raw": "p=" + cap, "mode": "replace"}, [], [str(i) for i in range(30, 40)]),
         ({"raw": "l=5", "mode": "replace", "app": ["99"]}, ["5"], []),
     ]
-    o = harness(c, APP_PROG, {"jv": JV, "pairs": pairs, "cases": [k for k, _, _ in cases]}, js)
+    full = [str(100000000 + i) for i in range(30)]
+    apprentices = [str(200000000 + i) for i in range(10)]
+    o = harness(c, APP_PROG, {"jv": JV, "pairs": pairs, "cases": [k for k, _, _ in cases],
+                              "full": full, "apprentices": apprentices}, js)
     if o is None:
         return True, "node absent: not run"
     bad = []
+    t = o.get("full") or {}
+    if t.get("ids") != full or t.get("app") != apprentices or (t.get("prof") or {}).get("voie") != "v" * 120:
+        bad.append("full list and long vocational speciality failed to transfer")
     for (ids, app), link, got in zip(pairs, o["links"], o["reads"]):
         if ("p=" in link) != bool(app):
             bad.append(("the link and the apprenticeship list", link))
