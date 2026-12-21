@@ -45,21 +45,36 @@ localStorage.setItem("allFilieres", "1");
 const beforeHas = hasSiteData();
 partageSet(true);
 sessionStorage.setItem("projet", JSON.stringify({{ "10450": {{ txt: "Suite" }} }}));
+sessionStorage.setItem("interetsSel", JSON.stringify(["sante"]));
+sessionStorage.setItem("metierQ", "infirmier");
+sessionStorage.setItem("metierInt", "soigner");
+sessionStorage.setItem("metierNiv", "bac+3");
 eraseAllData();
 const afterHas = hasSiteData();
 const lsLeft = localStorage.keys();
 const ssLeft = sessionStorage.keys();
+// Session-only keys alone still make hasSiteData() true and are wiped without leaking to localStorage
+sessionStorage.setItem("interetsSel", JSON.stringify(["info"]));
+const sessionOnlyDetected = hasSiteData();
+partageSet(false);
+const leakedToLs = localStorage.getItem("interetsSel");
+partageSet(true);
+eraseAllData();
+const afterSessionOnlyErase = hasSiteData();
 // Student B opens a fresh tab on the same machine
 sessionStorage = mk();
 const bHas = hasSiteData();
 const bShared = partageOn();
-console.log(JSON.stringify({{ beforeHas, afterHas, lsLeft, ssLeft, bHas, bShared }}));
+console.log(JSON.stringify({{ beforeHas, afterHas, lsLeft, ssLeft, sessionOnlyDetected, leakedToLs, afterSessionOnlyErase, bHas, bShared }}));
 """
     out = json.loads(subprocess.run([node, "-e", prog], capture_output=True, text=True, check=True).stdout)
     assert out["beforeHas"] is True
     assert out["afterHas"] is False
     assert out["lsLeft"] == ["ordiPartage"]   # only the non-identifying shared-computer flag remains
     assert out["ssLeft"] == []
+    assert out["sessionOnlyDetected"] is True
+    assert out["leakedToLs"] is None
+    assert out["afterSessionOnlyErase"] is False
     assert out["bHas"] is False
     assert out["bShared"] is True
 
@@ -78,6 +93,7 @@ def test_kit_sessions_cover_shared_mode_erase_all_and_returning_learners():
     assert 'if (a === "classe") { partageSet(true);' in js
     assert 'id="pf-erase"' in js and 'id="pf-erase-all"' in js
     assert 'id="pf-partage-erase"' in js
+    assert "bindPartage(() => draw(), () => { draft = null;" in js
     assert "#/classe" in js
     assert "En réorientation ou reprise d'études (hors terminale)" in js
     assert "#/info/aide" in js[js.index("async function viewKit"):js.index("async function viewKit") + 4500]

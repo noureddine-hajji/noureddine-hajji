@@ -501,11 +501,18 @@ function partageSet(on) {
     if (on) localStorage.setItem(PARTAGE_KEY, "1"); else localStorage.removeItem(PARTAGE_KEY);
   } catch (_) { /* storage blocked: nothing is kept anyway */ }
 }
+const SESSION_ONLY_KEYS = ["interetsSel", "metierQ", "metierInt", "metierNiv"];
 function hasSiteData() {
-  try { return SITE_KEYS.some((k) => localStorage.getItem(k) !== null || sessionStorage.getItem(k) !== null); } catch (_) { return false; }
+  try {
+    return SITE_KEYS.some((k) => localStorage.getItem(k) !== null || sessionStorage.getItem(k) !== null)
+      || SESSION_ONLY_KEYS.some((k) => sessionStorage.getItem(k) !== null);
+  } catch (_) { return false; }
 }
 function eraseAllData() {
-  try { SITE_KEYS.forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (_) { /* storage blocked */ }
+  try {
+    SITE_KEYS.forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+    SESSION_ONLY_KEYS.forEach((k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
+  } catch (_) { /* storage blocked */ }
 }
 function partagePurge() {      // in the mode, the shared computer's own storage never holds the student's data, whatever wrote it
   if (!partageOn()) return;
@@ -519,11 +526,11 @@ function partageCard() {
     <p><label><input type="checkbox" id="pf-partage"${on ? " checked" : ""}> Je suis sur un ordinateur partagé</label></p>
     ${on ? `<p class="info small" role="status">Mode « ordinateur partagé » : fermez cet onglet en partant. Pour garder votre liste, utilisez « Transférer sur mon autre appareil » avant de le fermer.</p>${hasSiteData() ? `<p><button type="button" id="pf-partage-erase">Fin de séance : tout effacer maintenant</button></p>` : ""}` : ""}</div>`;
 }
-function bindPartage(redraw) {
+function bindPartage(redraw, onErase) {
   const el = document.getElementById("pf-partage");
   if (el) el.onchange = () => { partageSet(el.checked); profileBar.render(); redraw(); };
   const clr = document.getElementById("pf-partage-erase");
-  if (clr) clr.onclick = () => { eraseAllData(); basket.render(); voeux.render(); profileBar.render(); redraw(); };
+  if (clr) clr.onclick = () => { eraseAllData(); if (onErase) onErase(); basket.render(); voeux.render(); profileBar.render(); redraw(); };
 }
 
 // ---- comparator basket (per-viewer convenience only) -----------------------
@@ -7331,7 +7338,7 @@ async function viewProfil() {
     bind(p, serie, has, raw);
     if (has) bindTransfer();
     bindVille(() => draw());
-    bindPartage(() => draw());
+    bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; });
     if (focusName) { const el = document.querySelector(`#pf [name="${focusName}"]${focusName === "statut" ? ":checked" : ""}`); if (el) el.focus(); }
   };
   const bind = (p, serie, has, raw) => {
