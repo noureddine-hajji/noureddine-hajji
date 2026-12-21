@@ -7491,7 +7491,7 @@ what it holds. Wide screens are unchanged (every change goes through `narrow()` 
   - AL4 draws the Mes vœux messages in Node.
   - AL8 measures the phone and the wide screen in a browser, in the browser suite before each merge and nightly.
     The formation page has two budgets since 20 December 2026: the page without its « Campagne suivante » card (9 screens) and
-    that card alone (1.8 screens): the card appears when the day's live reports give the formation its next campaign's report.
+    that card alone (1.8 screens; 2.3 since 21 December 2026, when « Campagne 2026 · fiche Parcoursup » is measured with it): the card appears when the day's live reports give the formation its next campaign's report.
     Mes vœux has two budgets since 8 December 2026: the page without its open-days card (10.5 screens) and that card alone
     (3.5 screens). The card's height follows the day's data (five dates, each with its establishment's whole remark: 1.8 screens
     on 4 December, 2.8 on 8 December).

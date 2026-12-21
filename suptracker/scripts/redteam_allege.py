@@ -398,7 +398,7 @@ def al7(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ AL8 browser
-BUDGET = {"card": 0.95, "fiche": 9.0, "fiche_campagne": 1.8, "voeux": 10.5, "voeux_jpo": 3.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+BUDGET = {"card": 0.95, "fiche": 9.0, "fiche_campagne": 2.3, "voeux": 10.5, "voeux_jpo": 3.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
 # 2026-12-13 (option A, owner: the admits' position as a second bubble beside the profile's figure): cards 0.78-0.92 with an average
 # (the fiche's source line and the « estimation » label); a card still fits one phone screen (lot 1, PR 11), hence 0.95
 # 2026-12-06 (sprint A4): Mes vœux 11.45 = 11.19 + 0.26 for « D'où viennent ces chiffres ? » (#trust, owner); the open days card
@@ -409,6 +409,8 @@ BUDGET = {"card": 0.95, "fiche": 9.0, "fiche_campagne": 1.8, "voeux": 10.5, "voe
 # 2026-12-20: the « Campagne suivante » card (owner, 2026-12-19: open, under the official card) appears when the day's live reports
 # give the formation its next-campaign report (1.28 screens on the sampled fiche, the page 9.9): measured APART the same way,
 # « fiche » = the page without it, « fiche_campagne » = the card alone.
+# 2026-12-21 (rule 6): « Campagne 2026 · fiche Parcoursup » joins it (about 0.35 screen on a phone, folded): both next-campaign
+# cards are measured together, budget 2.3.
 BROWSER = r"""
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -453,7 +455,7 @@ const { chromium, devices } = require('playwright');
   await page.goto(base + '/#/f/' + fcode); await page.waitForSelector('.tabs', { timeout: 90000 }); await page.waitForTimeout(4000);
   await page.evaluate(() => window.scrollTo(0, 0));
   out.fiche = await H();
-  out.fiche.campagne = await page.evaluate(() => { const c = document.querySelector('.card.campagne'); return c ? c.getBoundingClientRect().height / innerHeight : 0; });
+  out.fiche.campagne = await page.evaluate(() => [...document.querySelectorAll('.card.campagne')].reduce((t, c) => t + c.getBoundingClientRect().height / innerHeight, 0));
   out.tabs = await page.$eval('.tabs', (t) => { const ys = new Set([...t.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top)));
     return { rows: ys.size, minH: Math.min(...[...t.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height)), over: t.scrollWidth > t.clientWidth + 1 }; });
   out.sumWhy = await page.$$eval('details.sum-why', (d) => d.map((x) => x.open));
@@ -502,7 +504,7 @@ def sample(db: Path) -> tuple[list[str], str]:
         con.close()
 
 
-@check("AL8 phone (--browser): tagline hidden, card <= 0.95 screen with its figures first, fiche <= 9 screens + its next-campaign card <= 1.8, Mes vœux <= 10.5 + its open days card <= 3.5; wide unchanged")
+@check("AL8 phone (--browser): tagline hidden, card <= 0.95 screen with its figures first, fiche <= 9 screens + its next-campaign cards <= 2.3, Mes vœux <= 10.5 + its open days card <= 3.5; wide unchanged")
 def al8(c: Ctx):
     node_ = shutil.which("node")
     if not c.browser or not node_:
