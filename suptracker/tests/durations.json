@@ -192,6 +192,7 @@
  "tests/test_vitesse.py": 896,
  "tests/test_vitesse_vecue.py": 6,
  "tests/test_voeux.py": 591,
+ "tests/test_wave0_sc02_map_safety.py": 10,
  "tests/test_voiepro.py": 4,
  "tests/test_voies.py": 852,
  "tests/test_wave0_sc11_kit_erase.py": 4,

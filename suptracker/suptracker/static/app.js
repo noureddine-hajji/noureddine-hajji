@@ -811,7 +811,7 @@ function readList(vx) {
   const n = {};
   for (const k of [...VX_SITUATED, "indetermine", "non_ouvert"]) n[k] = cnt(k);
   n.non_situe = vx.filter((v) => v.status !== "ok").length;
-  const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort);   // audit 4: = voeux.read_list
+  const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort && !v.absente_carte);   // audit 4 + SC-02: = voeux.read_list
   const sure = ok.length;
   const large = ok.filter((v) => v.large).length;
   const sureBg = ok.filter((v) => v.serie === "bg").length;
@@ -842,7 +842,7 @@ function voeuxLocal(d, p) {
 }
 // planb.usable / why_better / the order and the caps, over a pool answer
 function pbUsable(f) {
-  return f.zone in ZONE_RANK && !f.rate_fragile && !f.small_cohort && isNum(f.taux_acces_ens) && isNum(f.position);
+  return f.zone in ZONE_RANK && !f.rate_fragile && !f.small_cohort && !f.absente_carte && isNum(f.taux_acces_ens) && isNum(f.position);
 }
 function whyBetter(t, c) {
   const zt = ZONE_RANK[t.zone], zc = ZONE_RANK[c.zone];

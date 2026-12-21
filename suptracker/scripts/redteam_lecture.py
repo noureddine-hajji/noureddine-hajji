@@ -65,7 +65,7 @@ TWINS = ("MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf"
          "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "fiabiliteOf", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
          "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "planBLocal", "completerLocal", "carteZonesLocal")
 DISPATCH = r"""
-const F = { stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos,
+const F = { capPerEtab, stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos,
   // Compléter's order (pbOrder(academie, false, true)), crafted: the fixture may have no list that tells it
   orderKeys: (rows, ac) => rows.slice().sort(pbOrder(ac, false, true)).map((r) => r.id) };
 let raw = ""; process.stdin.on("data", (x) => (raw += x)); process.stdin.on("end", () => {
@@ -419,9 +419,15 @@ def planb_ok(c: Ctx, js: str, plan_b=PB.plan_b) -> tuple[bool, str]:
                 oracles.append((cod, prof, academie, paid, want))
         finally:
             J.stage2 = saved
+    # Active-map filtering can leave no school with three eligible programmes.
+    # Pin the two-per-school cap and ensure the next school can fill the last slot.
+    rows = [{"id": i, "etablissement": school, "ville": "Paris"} for i, school in enumerate(("A", "A", "A", "B"))]
+    cases.append({"fn": "capPerEtab", "args": [rows, 3]})
     out = run_node(js, cases)
     if out is None:
         return True, "skipped (node not installed)"
+    if out.pop() != [rows[0], rows[1], rows[3]]:
+        return False, "expected two choices from A followed by one from B"
     bad, statuses, n_alt = [], {}, 0
     for got, (cod, prof, academie, paid, want) in zip(out, oracles):
         if "__error__" in got:
@@ -779,7 +785,7 @@ def js_mutants():
         ("three per establishment", "if ((per.get(k) || 0) >= MAX_PER_ETABLISSEMENT) continue;", "if ((per.get(k) || 0) >= 3) continue;", "pb"),
         ("the better zone not preferred", "withZone ? -ZONE_RANK[c.zone] : 0", "0", "pb"),
         ("an uncertain safety suggested", 'c.zone !== "securite" || c.uncertain) continue;', 'c.zone !== "securite") continue;', "cp"),
-        ("a list with an uncertain safety called safe", 'const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort);',
+        ("a list with an uncertain safety called safe", 'const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort && !v.absente_carte);',
          'const ok = vx.filter((v) => v.zone === "securite");', "vx"),
         ("the majority rule with >=", "n.ambitieux + n.hors_profil > situated / 2", "n.ambitieux + n.hors_profil >= situated / 2", "vx"),
         ("the list's reading not redone", "return { ...d, moyenne: given, voeux: vx, lecture: readList(vx) };", "return { ...d, moyenne: given, voeux: vx };", "vx"),

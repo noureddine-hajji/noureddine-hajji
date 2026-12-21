@@ -1047,3 +1047,12 @@ def cached_build(raw_dir: Path, db_path: Path, **kwargs) -> Path:
         if f.name != "done":
             shutil.copy2(f, db_path.parent / (db_path.name if f.name == db_path.name else f.name))
     return db_path
+
+
+def add_map_safeties(path: Path, codes: tuple[str, ...]) -> None:
+    """Add active options to a test's own warehouse copy. The shared map lacks safety choices."""
+    import duckdb
+
+    with duckdb.connect(str(path)) as con:
+        con.executemany("INSERT INTO core.cartographie (cod_aff_form, carto_session) VALUES (?, 2026)",
+                        [(code,) for code in codes])
