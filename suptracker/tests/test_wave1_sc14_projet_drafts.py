@@ -69,7 +69,7 @@ def test_view_projet_has_undo_and_download_all_and_shared_beforeunload():
     assert 'data-pjundo=' in vp
     assert "Enregistrement impossible dans ce navigateur" in vp
     assert 'window.addEventListener("beforeunload"' in APP_JS
-    assert "isShared() && Object.keys(projetLoad()).length" in APP_JS
+    assert "partageOn() && Object.keys(projetLoad()).length" in APP_JS
 
 
 def test_view_transfert_warns_that_projet_drafts_do_not_travel():

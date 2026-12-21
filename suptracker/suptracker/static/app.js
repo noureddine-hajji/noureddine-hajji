@@ -1392,7 +1392,7 @@ let projetSeq = 0;
 async function viewProjet(cod) {
   const ids = voeux.get(), mk = `projet:${++projetSeq}`;
   $view.dataset.rendered = mk;                                        // before any await (navigation race)
-  const sharedNote = typeof isShared === "function" && isShared()
+  const sharedNote = typeof partageOn === "function" && partageOn()
     ? `<p class="warn small">Mode ordinateur partagé actif : vos brouillons seront effacés à la fermeture de l'onglet. Copiez-les ou téléchargez-les avant de partir.</p>` : "";
   const head = `<h1>Préparer mes projets de formation motivés</h1>
     <p>Pour chaque vœu, voici ce que la formation dit attendre et ce que son jury regarde. Appuyez-vous dessus pour écrire votre projet avec vos propres mots.</p>
@@ -1512,7 +1512,7 @@ async function viewProjet(cod) {
 }
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", (e) => {
-    if (typeof isShared === "function" && isShared() && Object.keys(projetLoad()).length) {
+    if (typeof partageOn === "function" && partageOn() && Object.keys(projetLoad()).length) {
       e.preventDefault();
       e.returnValue = "";
     }
