@@ -41,7 +41,7 @@ def test_async_views_guard_against_stale_routeseq():
     ]
     for name in views:
         fn = _extract_fn(APP_JS, name)
-        assert "const seq = routeSeq;" in fn, f"{name} missing routeSeq capture"
+        assert 'const seq = typeof routeSeq === "number" ? routeSeq : 0;' in fn, f"{name} missing routeSeq capture"
         assert "seq !== routeSeq" in fn, f"{name} missing stale routeSeq guard"
 
 
