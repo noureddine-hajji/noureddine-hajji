@@ -6615,7 +6615,6 @@ async function viewCompare() {
       if (suf) return suf;
     }
     if (f.complement) return f.complement;
-    if (r.detail_forma && !base.toLowerCase().includes(String(r.detail_forma).toLowerCase())) return r.detail_forma;
     return "";
   };
   const cmpSuffix = (f) => cmpDetail(f) || f.record.lib_comp_voe_ins || "";
