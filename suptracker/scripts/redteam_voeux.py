@@ -220,7 +220,7 @@ def v4(c: Ctx):
     with client(c.db) as (cl, calls):
         g = lambda **p: cl.get("/api/voeux", params=p)  # noqa: E731
         codes = (g(ids=",".join(L), **bg).status_code,
-                 g(ids=",".join(str(10000 + i) for i in range(11)), serie="bt").status_code,
+                 g(ids=",".join(str(10000 + i) for i in range(31)), serie="bt").status_code,
                  g(ids="1 OR 1=1", serie="bt").status_code,
                  g(ids="12a", serie="bt").status_code,
                  g(ids=L[0], serie="bg", mention="ab").status_code,
@@ -574,7 +574,7 @@ def v8(c: Ctx):
         g = lambda **p: cl.get("/api/voeux/completer", params=p)  # noqa: E731
         r = g(ids=",".join(L), serie="bt")
         codes = (r.status_code, g(ids="1 OR 1=1", serie="bt").status_code, g(ids=L[0], serie="bg").status_code,
-                 g(ids=L[0], serie="bt", paid=2).status_code, g(ids=",".join(str(10000 + i) for i in range(11)), serie="bt").status_code)
+                 g(ids=L[0], serie="bt", paid=2).status_code, g(ids=",".join(str(10000 + i) for i in range(31)), serie="bt").status_code)
         cache = r.headers.get("cache-control", "")
         n_calls = len(calls)
     ok_ui, d = ui_completer(APP_JS.read_text())

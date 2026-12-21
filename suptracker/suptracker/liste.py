@@ -23,7 +23,7 @@ import re
 from . import jpo as JPO
 from . import multiples as MU
 
-MAX_IDS = 10
+MAX_IDS = 30
 COMMUN = re.compile(r"\bconcours communs?\b")
 
 

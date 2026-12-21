@@ -27,7 +27,7 @@ def db(tmp_path_factory):
 
 def test_clean_ids():
     assert VX.clean_ids([" 12", "12", "", "7"]) == ["12", "7"]
-    for bad in (["1 OR 1=1"], ["12a"], [str(i) for i in range(11)]):
+    for bad in (["1 OR 1=1"], ["12a"], [str(i) for i in range(31)]):
         with pytest.raises(ValueError):
             VX.clean_ids(bad)
 

@@ -542,9 +542,24 @@ const basket = {
 };
 
 // ---- sprint 11 "Mes vœux": the list stays in this browser (codes only) ------
+const VOEUX_PARCOURSUP_MAX = 10;
+function announceLimit(msg, near) {
+  const st = typeof document !== "undefined" ? document.getElementById("sr-status") : null;
+  if (st) st.textContent = msg;
+  if (near && typeof document !== "undefined") {
+    let el = near.parentElement && near.parentElement.querySelector(".limit-warn");
+    if (!el) {
+      el = document.createElement("p");
+      el.className = "warn small limit-warn";
+      el.setAttribute("role", "status");
+      near.after(el);
+    }
+    el.textContent = msg;
+  }
+}
 const voeux = {
-  MAX: 10,
-  // stored data is never trusted: codes only, digits, deduplicated, at most 10. The pre-sprint-11 list of
+  MAX: 30,
+  // stored data is never trusted: codes only, digits, deduplicated, at most 30 (10 vœux + up to 20 sous-vœux). The pre-sprint-11 list of
   // "Mon parcours" ("wishlist", with zones frozen at pinning time) is migrated once, codes only.
   get() {
     let v;
@@ -7251,10 +7266,10 @@ async function viewParcours() {
     ${F.length > (allPos ? 80 : 20) ? `<p class="muted small">${allPos ? 80 : 20} premières formations affichées (toutes figurent sur la matrice).</p>` : ""}
     ${p.boursier ? `<p class="small muted">Boursier : la part de boursiers parmi les admis est affichée à titre d'information. Les taux minimaux de boursiers fixés par les recteurs ne sont pas publiés formation par formation dans ces données ; aucun ajustement n'est appliqué.</p>` : ""}</div>` : s1 ? `<div class="card" id="stage3-vide"><h2>3 · Positionnement</h2><p class="muted">Choisissez une filière ci-dessus pour voir où vous vous situez dans chacune de ses formations.</p></div>` : ""}
   <div class="card"><h2>4 · Mes vœux</h2><p id="wishlist">${W.length ? `${fmt(W.length)} vœu${W.length > 1 ? "x" : ""} dans votre liste.` : "Votre liste est vide : ajoutez des formations depuis le tableau ou un plan B."} <a href="#/voeux">Voir la lecture de ma liste pour ce profil →</a></p>
-    <p class="muted small">La liste est relue pour votre profil actuel à chaque visite (${voeux.MAX} vœux au maximum sur Parcoursup).</p></div>${nextSteps("parcours")}${feedbackBox("parcours")}`;
+    <p class="muted small">La liste est relue pour votre profil actuel à chaque visite (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p></div>${nextSteps("parcours")}${feedbackBox("parcours")}`;
 
   function pin(f, rerender = true) {
-    if (!voeux.add(f.cod_aff_form)) { alert(`${voeux.MAX} vœux au maximum : retirez un vœu dans « Mes vœux » d'abord.`); return; }
+    if (!voeux.add(f.cod_aff_form)) { announceLimit(`${voeux.MAX} formations au maximum : retirez-en une dans « Mes vœux » d'abord.`, document.getElementById("wishlist")); return; }
     if (rerender) viewParcours();
   }
 
@@ -7717,9 +7732,10 @@ async function viewVoeux() {
   const { serie, mention } = prof;
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? (p.spe1 && p.spe2 ? ` ${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : "") : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   // owner, 2026-12-13 (option A): on a phone the three tools fold under one line (never removed)
+  const overTen = ids.length > VOEUX_PARCOURSUP_MAX ? `<p class="info small">Votre liste compte ${fmt(ids.length)} formations : Parcoursup limite à ${VOEUX_PARCOURSUP_MAX} vœux (et jusqu'à 20 sous-vœux au sein de vœux multiples). Vérifiez vos regroupements ci-dessous.</p>` : "";
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
-  const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
+    <p class="small">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+  const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
     $view.dataset.rendered = "voeux:0";
@@ -7812,7 +7828,7 @@ async function viewVoeux() {
       track("action", { a: "planb" });
       loadPlanB(el.dataset.vxplanb, { box: row.querySelector(".planb-inline"), profile: prof, inline: true, onPin: (a) => {
         if (voeux.add(a.cod_aff_form)) viewVoeux();
-        else alert(`${voeux.MAX} vœux au maximum : retirez un vœu d'abord.`);
+        else announceLimit(`${voeux.MAX} formations au maximum : retirez-en une d'abord.`, row.querySelector(".planb-inline"));
       } });
     };
   });

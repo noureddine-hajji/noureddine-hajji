@@ -218,7 +218,7 @@ def li3(c: Ctx):
         r = cl.get("/api/liste/verifier?ids=3,4")
         if r.status_code != 200 or "no-store" not in (r.headers.get("cache-control") or "") or [v["cod_aff_form"] for v in r.json()["voeux"]] != ["3", "4"]:
             bad.append(f"ok answer {r.status_code} {r.headers.get('cache-control')}")
-        for q in ("ids=a1", "ids=" + ",".join(str(i) for i in range(1, 12)), "ids=" + "9" * 300):
+        for q in ("ids=a1", "ids=" + ",".join(str(i) for i in range(1, 32)), "ids=" + "9" * 300):
             if cl.get(f"/api/liste/verifier?{q}").status_code != 422:
                 bad.append(f"{q[:20]} not refused")
     finally:

@@ -19,7 +19,7 @@ from . import semblables as SB
 from . import journey as J
 from . import planb as PB
 
-MAX_VOEUX = 10                         # Parcoursup: 10 vœux (sub-vœux aside)
+MAX_VOEUX = 30                         # Parcoursup: 10 vœux + up to 20 sous-vœux (30 formations max)
 CODE = re.compile(r"^\d{1,9}$")
 SITUATED = ("securite", "cible", "ambitieux", "hors_profil")
 ROW_KEYS = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "zone", "uncertain", "large", "hesite", "fiabilite",
