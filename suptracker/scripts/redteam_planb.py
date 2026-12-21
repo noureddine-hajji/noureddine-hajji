@@ -92,6 +92,16 @@ def stage_view(con, cod, prof):
 
 @check("B1 every suggestion is more accessible for the profile, re-derived independently from 'Mon parcours'")
 def b1(con, real):
+    # The active map may remove every near-miss in a sample. Exercise the exact boundary
+    # independently of the available schools, both normally and under B17's rule mutations.
+    target = dict(zone="ambitieux", taux_acces_ens=20, cdf=0.3, uncertain=False)
+    for gain, expected in ((14, None), (15, "acces")):
+        candidate = dict(target, taux_acces_ens=20 + gain)
+        if PB.why_better(target, candidate) != expected:
+            return False, f"same-zone access gain of {gain} points should yield {expected!r}"
+    uncertain = dict(target, zone="cible", uncertain=True)
+    if PB.why_better(target, uncertain) is not None:
+        return False, "an uncertain zone improvement alone is not enough"
     rank = {"hors_profil": 0, "ambitieux": 1, "cible": 2, "securite": 3}
     bad, n = [], 0
     for cod, prof, paid, r, _ in runs(con):
