@@ -311,6 +311,13 @@ BREAK_N, BREAK_BAD = 40, 20   # 20 of the last 40 fiches without a page or witho
 KNOWN_BAD = ("failed", "sans_lien")   # stored states whose fiche the breaker does not count (it may still not answer)
 
 
+def heard(r: dict) -> bool:
+    """The breaker counts a fiche only when it is expected to answer with links: not one stored failed or without link, nor one
+    waiting for a second reading after a bad one (retry with a reason). 21 December: 5,650 fiches without link on their
+    first new reading began the due list of the next run and stopped it at once, while the site was answering."""
+    return r["status"] not in KNOWN_BAD and not (r["status"] == "retry" and r.get("raison"))
+
+
 def rapports_busy() -> bool:
     """A suptracker-rapports run is reading the live fiches (owner, 2026-12-20: the criteria reading gives way to the report
     harvest, the two never load Parcoursup together). Read from the GitHub API with the run's token; without a token (a local
@@ -494,7 +501,7 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
         # the breaker hears only the fiches expected to answer with links: one already stored failed or without link that is
         # so again says nothing of the site (21 December: the due list began with 40 fiches gone from the map, and every run
         # stopped on them at once, while the site was answering)
-        if r["status"] not in KNOWN_BAD:
+        if heard(r):
             recent.append(not res["fiche"] or not res["found"])
         if len(recent) == BREAK_N and sum(recent) >= BREAK_BAD:
             halt["site"] = True

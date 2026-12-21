@@ -1018,6 +1018,15 @@ carte"):**
     2026 report. A failed re-reading keeps what the fiche had. A 2026 report is kept « pas encore recoupé » until SIES
     publishes 2026 (R9). The daily budget reads about 3 000 fiches: the 2027 fiches come first, the whole set in about ten
     days. Red team R8 (+ 4 mutants).
+  - **Four at once, saved along the way (2026-12-20).** One fiche at a time (about 3.5 s each) read about 2 500 fiches in the
+    daily 150 minutes, short of the weekly re-reading of ~26 000 fiches (~3 800 a day). The harvest now reads `WORKERS` = 4
+    fiches at once, as the criteria reader already does: each worker keeps its own 1 s pause and the back-off on 429/5xx, so
+    the load is at most 4 requests a second, and the results are merged one fiche at a time, in the order they were due (a
+    PDF two fiches share is credited to the first). On 2026-12-20 a whole run's reading (2 972 fiches) was refused at its
+    only push, at the end: in the workflow (`RAPPORTS_CHECKPOINT_BRANCH`, never on a laptop) the harvest files are now
+    saved, committed and pushed every `CHECKPOINT_MIN` = 30 minutes through `git_push_retry.sh` (rebase, never forced); a
+    refused push stops these commits and the job's final step tries again with everything. A push made with the workflow
+    token starts no deployment: the site still updates once, after the run. Red team R11 (+ 8 mutants).
   - **Fiche archive (2026-12-18).** When a fiche shows the 2027 campaign, what it printed for 2026 (grid and weights,
     criteria, expectations, State label, fees, contact, printed rates) is kept under `data/fiches/archive/2026/` before
     the 2027 reading replaces it, so each campaign's fiche stays readable next to the SIES figures of the same year. The
@@ -8857,6 +8866,10 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
   stay). Now a fiche already stored failed or without link (`KNOWN_BAD`) that is so again is not counted by the breaker, and
   the fiches stored failed come last. Of the fiches of the 2027 map, 10,085 of 10,173 had their criteria read by then; the
   13,000 fiches without link are mostly fiches still in the 2026 campaign, which link no description. Red team CR11.
+  The same day, the run of 06:49 UTC read again, once, the 13,400 fiches stored during the outages of 19-20 December: 7,721
+  have no fiche page any more (stored failed), 5,650 answered again without link and wait for their second reading, 4 gave
+  criteria. Those 5,650 then began the due list of the next run and stopped it at once: a fiche waiting for its second
+  reading after a bad one (retry with a reason) is not counted by the breaker either (`heard`).
 - **Red team** `redteam_criteres.py`: CR1 the probed documents (coefficients add up to the printed total, ranked + refused
   never above handled, computed + modified + typed = handled, listed subjects counted independently, a page number never read
   as a coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 the reader's mutants.

@@ -10,7 +10,11 @@ candidates = SIES nb_voe_pp of that code and session).
 
   * Closed site: the first fiches answer 404 / "indisponible": the run records "closed" and stops (a daily run costs seconds).
   * Resumable: data/rapports/live/fiches.csv holds each code's state; each run stops after its time budget.
-  * Polite: one request at a time, paced, back-off on 429/5xx, a generic User-Agent (never a person's address).
+  * Polite: WORKERS fiches read at once (owner, 2026-12-20: the weekly re-reading of every fiche did not fit one at a time),
+    each worker paced by its own pause between two requests (so at most WORKERS requests a second), back-off on 429/5xx,
+    a generic User-Agent (never a person's address). The results are merged one fiche at a time, in the order they were due.
+  * Saved along the way (owner, 2026-12-20, after a run's whole night of reading was refused at its final push): in the
+    workflow, the files are committed and pushed every CHECKPOINT_MIN minutes, not only at the end.
   * A PDF already harvested (same content digest) is not stored twice.
   * Refreshed (owner's example, 2026-12-18: CPES Paris-Saclay): a report link keeps its address when Parcoursup puts the next
     session's report behind it, so a fiche already read is read again once its last reading is REFRESH_DAYS old, after the
@@ -24,7 +28,9 @@ import csv
 import hashlib
 import html
 import json
+import os
 import re
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -46,7 +52,9 @@ LINK_RE = re.compile(r"""href=["']([^"']*telechargerRapportPublic\?[^"']+)["']""
 SESSION_RE = re.compile(r"rapport d'analyse des candidatures de la session (\d{4})", re.I)
 STATE_COLS = ["cod_aff_form", "status", "fetched_at", "links", "digests", "error"]
 CLOSED_MARKS = ("indisponible", "maintenance")
-REFRESH_DAYS = 7          # a fiche read is read again after a week (the daily budget covers about a ninth of the fiches)
+REFRESH_DAYS = 7          # a fiche read is read again after a week
+WORKERS = 4               # fiches read at once (owner, 2026-12-20), as the criteria reader (suptracker-criteres) already does
+CHECKPOINT_MIN = 30       # in the workflow, the files are committed and pushed this often (owner, 2026-12-20)
 REFRESH_STATUSES = ("ok", "sans_rapport", "failed")
 
 
@@ -111,7 +119,11 @@ def read_state(path: Path, all_codes: list[str]) -> dict:
 
 
 def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float = 1.5, probe_codes: int = 3,
-            etat: Path | None = None) -> dict:
+            etat: Path | None = None, workers: int = 1, checkpoint=None, checkpoint_s: float = CHECKPOINT_MIN * 60) -> dict:
+    """Read the due fiches, `workers` at once. `checkpoint` (the workflow's commit and push) is called every `checkpoint_s`
+    seconds, right after the files are saved, so what it commits always holds together; it returns False to be called no more
+    (a refused push: the job's final commit step tries again with everything)."""
+    from concurrent.futures import ThreadPoolExecutor
     t0 = time.time()
     live.mkdir(parents=True, exist_ok=True)
     order = codes(db)
@@ -140,47 +152,71 @@ def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float 
             prev.write_text(json.dumps(res, indent=1), encoding="utf-8")
         return res
     n_pdf, n_refresh = 0, 0
-    for r in todo + refresh:
-        if time.time() - t0 > budget_s:
-            break
+
+    def read(cod: str) -> dict:
+        """The network and PDF work of one fiche, done in a worker: nothing shared is written here (`known` is only read: a
+        PDF two workers fetch at once is parsed twice and stored once, by merge)."""
+        url, resp = fetch_fiche(http, cod, pause)
+        if url is None:
+            return {"url": None, "code": resp.status_code if resp is not None else "none"}
+        links = report_links(resp.text, url)
+        pdfs = []
+        for link in links:
+            pdf = call(http, link, pause=pause)
+            if pdf is None or pdf.status_code != 200 or not pdf.content.startswith(b"%PDF"):
+                pdfs.append({"link": link, "error": f"pdf {pdf.status_code if pdf is not None else 'none'}"})
+                continue
+            dg = digest(pdf.content)
+            got = {"link": link, "digest": dg, "length": len(pdf.content)}
+            if dg not in known:
+                try:
+                    got["parsed"] = parse(pdf.content)
+                except Exception as e:  # noqa: BLE001
+                    got["parse_error"] = f"{type(e).__name__}: {e}"[:200]
+            pdfs.append(got)
+        return {"url": url, "links": links, "pdfs": pdfs}
+
+    def merge(r: dict, res: dict) -> None:
+        nonlocal n_pdf, n_refresh
         prev = dict(r) if r["status"] in REFRESH_STATUSES else None    # a re-reading that fails keeps what the fiche had
-        url, resp = fetch_fiche(http, r["cod_aff_form"], pause)
+        url = res["url"]
         r["fetched_at"] = _now()
         n_refresh += prev is not None
         if url is None and prev is not None:
             r.update(prev)
-            continue
+            return
         if url is None:
             r["status"] = "retry" if r["status"] == "todo" else "failed"
-            r["error"] = f"fiche {resp.status_code if resp is not None else 'none'}"
-            continue
-        links = report_links(resp.text, url)
+            r["error"] = f"fiche {res['code']}"
+            return
+        links = res["links"]
         r["links"] = ";".join(links)
         if not links:
             r["status"], r["error"] = "sans_rapport", ""
-            continue
+            return
         digs, errs = [], []
-        for link in links:
-            pdf = call(http, link, pause=pause)
-            if pdf is None or pdf.status_code != 200 or not pdf.content.startswith(b"%PDF"):
-                errs.append(f"pdf {pdf.status_code if pdf is not None else 'none'}")
+        for got in res["pdfs"]:
+            if "error" in got:
+                errs.append(got["error"])
                 continue
-            dg = digest(pdf.content)
+            dg = got["digest"]
             digs.append(dg)
             if dg in known:
                 continue
-            row = {"timestamp": r["fetched_at"], "original": link, "digest": dg, "length": str(len(pdf.content)),
+            row = {"timestamp": r["fetched_at"], "original": got["link"], "digest": dg, "length": str(got["length"]),
                    "status": "todo", "source": "live"}
             try:
-                store(out, row, parse(pdf.content))
+                if "parse_error" in got:
+                    raise ValueError(got["parse_error"])
+                store(out, row, got["parsed"])
             except Exception as e:  # noqa: BLE001
-                row.update(status="parse_error", error=f"{type(e).__name__}: {e}"[:200])
+                row.update(status="parse_error", error=got.get("parse_error") or f"{type(e).__name__}: {e}"[:200])
             idx.append(row)
             known.add(dg)
             n_pdf += 1
         if errs and prev is not None and prev["status"] == "ok":
             r.update(prev)
-            continue
+            return
         r["digests"], r["error"] = ";".join(digs), "; ".join(errs)
         r["status"] = "ok" if digs and not errs else "retry" if r["status"] == "todo" else "failed"
         seen = sum(1 for x in state.values() if x["status"] not in ("todo",))
@@ -188,6 +224,26 @@ def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float 
             print(f"{seen} fiches lues sur {len(state)}, {n_pdf} nouveaux PDF, {time.time() - t0:.0f} s", flush=True)
         if n_pdf and n_pdf % 200 == 0:
             _save(out, live, idx, state)
+
+    # a fiche is started only while the budget lasts; the fiches already started are finished and merged in order
+    last_cp = time.time()
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        queue, due_rows = [], iter(todo + refresh)
+        while True:
+            while len(queue) < max(1, workers) * 2 and time.time() - t0 <= budget_s:
+                r = next(due_rows, None)
+                if r is None:
+                    break
+                queue.append((r, pool.submit(read, r["cod_aff_form"])))
+            if not queue:
+                break
+            r, fut = queue.pop(0)
+            merge(r, fut.result())
+            if checkpoint is not None and time.time() - last_cp >= checkpoint_s:
+                _save(out, live, idx, state)
+                if checkpoint() is False:
+                    checkpoint = None
+                last_cp = time.time()
     _save(out, live, idx, state)
     by = {}
     for r in state.values():
@@ -230,9 +286,30 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
 
 
+def git_checkpoint(branch: str, paths: list[str]):
+    """The workflow's commit and push of the harvest files, made while the run goes on (through git_push_retry.sh: fetch,
+    rebase, push; a real conflict fails, never a force-push). False once a push failed: the final commit step tries again."""
+    def checkpoint() -> bool:
+        subprocess.run(["git", "add", *paths], check=False)
+        if subprocess.run(["git", "diff", "--cached", "--quiet"], check=False).returncode == 0:
+            return True
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        if subprocess.run(["git", "commit", "-q", "-m", f"Parcoursup public reports: live, in progress ({day})"], check=False).returncode:
+            return False
+        # rebase.autoStash: other files the job changed (not committed here) must not stop the rebase onto what others pushed
+        env = {**os.environ, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "rebase.autoStash", "GIT_CONFIG_VALUE_0": "true"}
+        ok = subprocess.run(["bash", str(Path(__file__).parent / "git_push_retry.sh"), branch], check=False, env=env).returncode == 0
+        print(f"enregistrement en cours de lecture : {'poussé' if ok else 'refusé, le commit final réessaiera'}", flush=True)
+        return ok
+    return checkpoint
+
+
 def main(db: str, out: str, live: str, budget_min: float) -> None:
+    # RAPPORTS_CHECKPOINT_BRANCH: set by the workflow only (a run on a laptop never commits)
+    branch = os.environ.get("RAPPORTS_CHECKPOINT_BRANCH", "")
+    cp = git_checkpoint(branch, [out, live]) if branch else None
     with httpx.Client(follow_redirects=True, timeout=120, headers={"User-Agent": UA}) as http:
-        res = harvest(http, db, Path(out), Path(live), budget_min * 60, pause=1.0)
+        res = harvest(http, db, Path(out), Path(live), budget_min * 60, pause=1.0, workers=WORKERS, checkpoint=cp)
     print(json.dumps(res), flush=True)
 
 
