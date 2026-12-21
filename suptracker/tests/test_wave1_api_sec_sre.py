@@ -1,0 +1,170 @@
+"""Wave 1 PR A — API security, concurrency guard, shell cache, and client fetch timeout/retry."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+import subprocess
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from suptracker import api, garde as GD
+
+ROOT = Path(__file__).resolve().parents[1]
+APP_JS = (ROOT / "suptracker" / "static" / "app.js").read_text()
+
+
+def _extract_fn(src: str, name: str) -> str:
+    m = re.search(rf"(?:async\s+)?function\s+{re.escape(name)}\s*\(", src)
+    assert m, f"function {name} not found"
+    i = src.index("{", m.start())
+    depth = 0
+    for j in range(i, len(src)):
+        if src[j] == "{":
+            depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[m.start():j + 1]
+    raise AssertionError(f"unclosed {name}")
+
+
+def test_api_e_blocks_cross_site_and_allows_same_origin(monkeypatch):
+    monkeypatch.setattr(api.A, "record", lambda *a, **k: None)
+    monkeypatch.setattr(api.A, "record_invalid", lambda *a, **k: None)
+    cl = TestClient(api.app)
+
+    r_origin = cl.post(
+        "/api/e",
+        json={"t": "view", "route": "home", "device": "desktop"},
+        headers={"Host": "supcompass.fr", "Origin": "https://evil.example"},
+    )
+    assert r_origin.status_code == 403
+
+    r_fetch_site = cl.post(
+        "/api/e",
+        json={"t": "view", "route": "home", "device": "desktop"},
+        headers={"Host": "supcompass.fr", "Sec-Fetch-Site": "cross-site"},
+    )
+    assert r_fetch_site.status_code == 403
+
+    r_same = cl.post(
+        "/api/e",
+        json={"t": "view", "route": "home", "device": "desktop"},
+        headers={"Host": "supcompass.fr", "Origin": "https://supcompass.fr", "Sec-Fetch-Site": "same-origin"},
+    )
+    assert r_same.status_code == 204
+
+
+def test_compare_matches_formation_payload_and_respects_garde(monkeypatch):
+    con = api._con().cursor()
+    cods = [
+        r[0]
+        for r in con.execute(
+            "SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year) LIMIT 2"
+        ).fetchall()
+    ]
+    assert len(cods) == 2
+
+    cl = TestClient(api.app)
+    r = cl.get("/api/compare", params={"ids": ",".join(cods)})
+    assert r.status_code == 200
+    got = r.json()["formations"]
+    assert len(got) == 2
+
+    rec_keys = (
+        "session", "cod_aff_form", "g_ea_lib_vx", "ville_etab", "fil_lib_voe_acc",
+        "lib_comp_voe_ins", "lineage_id", "lineage_confidence", "fiche_url",
+        *api.DECOMP, *api.OFFER,
+    )
+    for item, cod in zip(got, cods):
+        full = api.formation(cod)
+        expected = {
+            "record": {k: full["record"].get(k) for k in rec_keys},
+            "admis": full["admis"],
+            "peers": full["peers"],
+            "history": full["history"],
+            "warnings": full["warnings"],
+            "reconnaissance": full.get("reconnaissance"),
+            "vie": full.get("vie"),
+            "tension": full.get("tension"),
+            "apprenti": full.get("apprenti"),
+        }
+        assert json.loads(json.dumps(item, sort_keys=True)) == json.loads(json.dumps(expected, sort_keys=True))
+
+    def _busy(_fn):
+        raise GD.Occupe("busy")
+
+    monkeypatch.setattr(api.COMPARE_GARDE, "run", _busy)
+    r_busy = cl.get("/api/compare", params={"ids": cods[0]})
+    assert r_busy.status_code == 503
+    assert r_busy.headers.get("retry-after") == "5"
+
+
+def test_shell_caches_index_html_reads():
+    api._shell_cached.cache_clear()
+    h1 = api._shell()
+    h2 = api._shell()
+    assert h1 == h2
+    info = api._shell_cached.cache_info()
+    assert info.misses == 1
+    assert info.hits == 1
+
+
+def test_apifetch_timeout_and_showerror_retry_in_node():
+    m_prive = re.search(r"const API_PRIVE\s*=\s*\[.*?\];", APP_JS, re.S)
+    assert m_prive
+    snippet = m_prive.group(0) + "\n" + _extract_fn(APP_JS, "apiFetch") + "\n" + _extract_fn(APP_JS, "showError")
+    script = snippet + r"""
+(async () => {
+  const calls = [];
+  global.fetch = (url, opt) => {
+    calls.push({ url, opt });
+    if (url === "/api/slow") {
+      const err = new Error("aborted");
+      err.name = "AbortError";
+      return Promise.reject(err);
+    }
+    return Promise.resolve({ ok: true, status: 200 });
+  };
+  await apiFetch("/api/meta");
+  await apiFetch("/api/voeux?bac=G");
+  let timeoutMsg = "";
+  try { await apiFetch("/api/slow"); } catch (e) { timeoutMsg = e.message; }
+
+  let routed = 0;
+  let btnHandler = null;
+  global.NF_WHAT = {};
+  global.nfServer = "";
+  global.esc = (s) => String(s);
+  global.route = () => { routed += 1; };
+  global.$view = {
+    innerHTML: "",
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  global.document = {
+    getElementById: (id) => (id === "err-retry" ? { set onclick(fn) { btnHandler = fn; } } : null),
+  };
+  showError(new Error("boom"), "home");
+  if (btnHandler) btnHandler();
+
+  console.log(JSON.stringify({
+    metaHasSignal: Boolean(calls[0].opt && calls[0].opt.signal),
+    voeuxMethod: calls[1].opt.method,
+    voeuxBody: calls[1].opt.body,
+    timeoutMsg,
+    hasRetryBtn: global.$view.innerHTML.includes('id="err-retry"'),
+    routed,
+  }));
+})();
+"""
+    out = subprocess.check_output(["node", "-e", script], text=True).strip()
+    res = json.loads(out)
+    assert res["metaHasSignal"] is True
+    assert res["voeuxMethod"] == "POST"
+    assert json.loads(res["voeuxBody"]) == {"params": "bac=G"}
+    assert "trop de temps" in res["timeoutMsg"]
+    assert res["hasRetryBtn"] is True
+    assert res["routed"] == 1

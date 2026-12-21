@@ -439,9 +439,18 @@ const API_PRIVE = ["/api/voeux", "/api/voeux/completer", "/api/reorientation/voe
   "/api/planb"];                              // audit 8 fifth pass: Plan B's code travels in the body too
 function apiFetch(path) {
   const i = path.indexOf("?"), route = i < 0 ? path : path.slice(0, i);
-  if (!API_PRIVE.includes(route)) return fetch(path);
-  return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }) });
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+  const sig = ctrl ? { signal: ctrl.signal } : {};
+  const go = () => {
+    if (!API_PRIVE.includes(route)) return ctrl ? fetch(path, sig) : fetch(path);
+    return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }), ...sig });
+  };
+  return go().catch((e) => {
+    if (e && e.name === "AbortError") throw new Error("Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.");
+    throw e;
+  }).finally(() => { if (timer) clearTimeout(timer); });
 }
 // sprint A4: an error keeps its HTTP status, so a 404 (a formation, a job or a page that does not exist) draws the
 // « Page introuvable » view (showError), never a bare line of text
@@ -10833,9 +10842,11 @@ let nfServer = "", routedOnce = false;
 function showError(e, a) {
   if (e && (e.status === 404 || e.status === 422) && NF_WHAT[a]) return viewIntrouvable(nfServer || NF_WHAT[a]);
   const kept = $view.querySelector("[data-seo]");
-  const warn = `<div class="warn">${esc(e.message)}</div>`;
+  const warn = `<div class="warn">${esc(e.message)} <button type="button" id="err-retry">Réessayer</button></div>`;
   if (kept) { $view.querySelectorAll(":scope > .warn").forEach((w) => w.remove()); kept.insertAdjacentHTML("beforebegin", warn); }
   else $view.innerHTML = `<h1>Page indisponible</h1>${warn}`;          // R8: every page has one h1
+  const btn = document.getElementById("err-retry");
+  if (btn) btn.onclick = () => route();
 }
 // a link cut by a messenger ("%E0%A4%A") must not break the router: the segment is kept as it is (sprint 22 review)
 function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { return x; } }

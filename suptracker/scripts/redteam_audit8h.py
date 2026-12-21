@@ -234,7 +234,7 @@ def ah6(c: Ctx):
             or 'if (a === "stats") { const seq = routeSeq; await loadStatsJs(); if (seq !== routeSeq) return; return await viewStats(b); }' not in c.js:
         bad.append("stats loader")
     if '<link rel="preload" href="/api/meta" as="fetch" crossorigin="anonymous">' not in c.html \
-            or 'META = await api("/api/meta")' not in c.js or "if (!API_PRIVE.includes(route)) return fetch(path);" not in c.js:
+            or 'META = await api("/api/meta")' not in c.js or "if (!API_PRIVE.includes(route)) return ctrl ? fetch(path, sig) : fetch(path);" not in c.js:
         bad.append("meta preload")
     try:
         out = node(c.js, ("fmt", "fmt2"), """[

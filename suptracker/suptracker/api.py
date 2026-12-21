@@ -532,10 +532,10 @@ async def _count_server_errors(request: Request, call_next):
     try:
         resp = await call_next(request)
     except Exception:
-        A.record_server_error()
+        await run_in_threadpool(A.record_server_error)
         raise
     if resp.status_code >= 500:
-        A.record_server_error()
+        await run_in_threadpool(A.record_server_error)
     return resp
 
 
@@ -1065,22 +1065,57 @@ def lineage(lineage_id: str):
             "rapports": RP.lineage_pairs(_con().cursor(), res), "contexte": EVO.contexte(_con().cursor(), res), "prudence": EVO.PRUDENCE}
 
 
+COMPARE_GARDE = GD.Memo(1, 3, 4.0, 6)
+
+
+def _compare_item(cod: str, session: int | None = None) -> dict:
+    """Only the fields /api/compare returns (avoids ~25 discarded DuckDB queries per formation)."""
+    rec = _record(cod, session)
+    con = _con().cursor()
+    vie = VIE.for_formation(con, rec["cod_aff_form"])
+    peers = rows("""SELECT r.metric, r.value, r.in_reference, r.peer_percentile, d.n_peers, d.p10, d.p25, d.p50, d.p75, d.p90,
+                           d.unstable FROM mart.peer_rank r LEFT JOIN mart.peer_distribution d
+                             ON d.session = r.session AND d.metric = r.metric AND d.fil_lib_voe_acc IS NOT DISTINCT FROM r.fil_lib_voe_acc
+                           WHERE r.session = ? AND r.cod_aff_form = ?""",
+                 [rec["session"], rec["cod_aff_form"]])
+    order = list(PEER_METRICS)
+    peers.sort(key=lambda p: order.index(p["metric"]))
+    cols = ", ".join(f"fy.{c}" for c in DECOMP)
+    hist = rows(f"""SELECT fy.session, fy.cod_aff_form, fy.cod_uai, fy.lib_for_voe_ins, l.link_to_next,
+                           l.lineage_confidence, {cols}
+                    FROM core.lineage l JOIN core.formation_year fy USING (session, cod_aff_form)
+                    WHERE l.lineage_id = ? ORDER BY fy.session""", [rec["lineage_id"]])
+    if not hist:
+        raise HTTPException(404, "lignée inconnue")
+    return {"record": {k: rec.get(k) for k in
+                       ("session", "cod_aff_form", "g_ea_lib_vx", "ville_etab", "fil_lib_voe_acc",
+                        "lib_comp_voe_ins", "lineage_id", "lineage_confidence", "fiche_url",
+                        *DECOMP, *OFFER)},
+            "admis": ADM.repartition(rec), "peers": peers, "history": hist, "warnings": _warnings(rec, peers),
+            # sprint V1: the State label and the cost lines the formation page shows (same answers)
+            "reconnaissance": RC.for_formation(con, rec["cod_aff_form"]), "vie": vie,
+            # sprint V2: the demand per place and the apprenticeship block (same answers as the formation page)
+            "tension": TS.for_formation(con, rec["cod_aff_form"], rec["session"]),
+            "apprenti": APP.for_formation(con, rec["cod_aff_form"], rec["session"])}
+
+
 @app.get("/api/compare")
 def compare(ids: str, session: int | None = None):
     cods = [c.strip() for c in ids.split(",") if c.strip()][:6]
-    out = []
-    for c in cods:
-        f = formation(c, session)
-        out.append({"record": {k: f["record"].get(k) for k in
-                               ("session", "cod_aff_form", "g_ea_lib_vx", "ville_etab", "fil_lib_voe_acc",
-                                "lib_comp_voe_ins", "lineage_id", "lineage_confidence", "fiche_url",
-                                *DECOMP, *OFFER)},
-                    "admis": f["admis"], "peers": f["peers"], "history": f["history"], "warnings": f["warnings"],
-                    # sprint V1: the State label and the cost lines the formation page shows (same answers)
-                    "reconnaissance": f.get("reconnaissance"), "vie": f.get("vie"),
-                    # sprint V2: the demand per place and the apprenticeship block (same answers as the formation page)
-                    "tension": f.get("tension"), "apprenti": f.get("apprenti")})
-    return {"formations": out}
+
+    def _run():
+        out = []
+        for c in cods:
+            f = _compare_item(c, session)
+            out.append({"record": f["record"], "admis": f["admis"], "peers": f["peers"], "history": f["history"],
+                        "warnings": f["warnings"], "reconnaissance": f.get("reconnaissance"), "vie": f.get("vie"),
+                        "tension": f.get("tension"), "apprenti": f.get("apprenti")})
+        return {"formations": out}
+
+    try:
+        return COMPARE_GARDE.run(_run)
+    except (GD.Occupe, duckdb.OutOfMemoryException):
+        return _occupe()
 
 
 @app.get("/api/specialites")
@@ -1773,6 +1808,8 @@ def _hdrs(request: Request) -> dict:
 @app.post("/api/e", status_code=204)
 async def event(request: Request, bg: BackgroundTasks):
     """Beacon from the front-end (see suptracker/analytics.py for what is, and is not, kept)."""
+    if SEC.cross_site(request.headers, request.headers.get("x-forwarded-host") or request.headers.get("host")):
+        raise HTTPException(403, "cross-site request refused")
     if int(request.headers.get("content-length") or 0) > A.MAX_BODY:
         raise HTTPException(413, "payload too large")
     body = b""
@@ -1783,7 +1820,7 @@ async def event(request: Request, bg: BackgroundTasks):
     try:
         t, props = A.validate_client_event(json.loads(body or b"null"))
     except (ValueError, A.Rejected):
-        A.record_invalid(_hdrs(request))
+        await run_in_threadpool(A.record_invalid, _hdrs(request))
         raise HTTPException(422, "invalid event") from None
     bg.add_task(A.record, t, props, _hdrs(request))
     return Response(status_code=204)
@@ -1965,14 +2002,18 @@ def version():
                          "features": FEATURES}, headers={"Cache-Control": "no-store"})
 
 
-def _shell() -> str:
-    v = _asset_version()
-    html = (STATIC / "index.html").read_text()
+@lru_cache(maxsize=4)
+def _shell_cached(static_dir: str, v: str, commit: str | None, footer: str) -> str:
+    html = (Path(static_dir) / "index.html").read_text()
     for name in ("app.js", "stats.js", "style.css"):
         html = html.replace(f'"/static/{name}"', f'"/static/{name}?v={v}"')
-    label = _commit() or v
-    html = html.replace("<!--legal-->", LG.footer())
+    label = commit or v
+    html = html.replace("<!--legal-->", footer)
     return html.replace("<!--version-->", f'<span class="muted">version {label}</span>')
+
+
+def _shell() -> str:
+    return _shell_cached(str(STATIC), _asset_version(), _commit(), LG.footer())
 
 
 def _base(request: Request) -> str:
