@@ -568,7 +568,7 @@ def home_head(canonical: str) -> str:
 def home_body() -> str:
     """Server-rendered landing summary for `/` so crawlers and slow connections see content and crawlable links immediately."""
     return f"""<article class="seo" data-seo="home">
-<section class="hero"><h1>Trouvez votre voie après le bac</h1>
+<section class="hero"><div class="hero-title" role="heading" aria-level="1">Trouvez votre voie après le bac</div>
 <p>Les chiffres officiels de Parcoursup {esc(config.years_span())}, expliqués simplement. {esc(CAVEAT)}</p>
 <p><a class="btnlink primary" href="/#/profil">Créer mon profil</a> · <a href="/#/carte">Chercher une formation</a> · <a href="/#/metiers">Partir d'un métier</a></p></section>
 <section class="card"><h2>Pages de référence (données officielles)</h2>

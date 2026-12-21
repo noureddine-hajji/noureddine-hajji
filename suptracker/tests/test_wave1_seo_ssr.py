@@ -13,7 +13,7 @@ def test_root_renders_ssr_home_body_with_crawlable_links():
     assert "no-cache" in r.headers.get("cache-control", "")
     html = r.text
     assert 'data-seo="home"' in html
-    assert "<h1>Trouvez votre voie après le bac</h1>" in html
+    assert 'role="heading" aria-level="1">Trouvez votre voie après le bac<' in html
     assert SEO.esc(SEO.CAVEAT) in html
     for href in ("/diplomes", "/observatoire", "/kit", "/nos-chiffres", "/aide", "/a-propos"):
         assert f'href="{href}"' in html
