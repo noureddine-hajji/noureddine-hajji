@@ -1909,6 +1909,35 @@ function campagneCard(c, r) {
     ${caveat}
     ${src}</div>`;
 }
+// Rule 6 (owner, 2026-12-18): the next campaign's figures per bac as the formation's Parcoursup fiche prints them (bloc « selon
+// mon profil », lycéens de terminale, phase principale), quoted with their year under the ministry's latest card. Nothing is
+// recomputed; no zone, estimate or check reads them. Red team scripts/redteam_fiche_suivante.py.
+const FS_SEUIL = 20;
+function ficheSuivanteLine(x) {
+  const n = Number(x.candidats), p = Number(x.propositions);
+  const who = `${fmt(n)} candidat${n > 1 ? "s" : ""}`;
+  const got = x.taux !== null && x.taux !== undefined
+    ? `<strong>${esc(String(x.taux))} %</strong> <span class="muted small">${fmt(p)} sur ${who} ${p > 1 ? "ont" : "a"} pu recevoir une proposition</span>`
+    : `<span class="small">${p === 1 ? "1 seul" : "Aucun"} candidat sur ${fmt(n)} ${p === 1 ? "a pu recevoir une proposition" : "n'a pu recevoir de proposition"}</span>`;
+  return got + (n < FS_SEUIL ? ' <span class="muted small">· moins de 20 candidats : chiffre fragile</span>' : "");
+}
+function ficheSuivanteCard(f, r) {
+  if (!f || !f.bacs || !Object.keys(f.bacs).length) return "";
+  const prof = store.get("profile", null), mine = prof && ["bg", "bt", "bp"].includes(prof.serie) && f.bacs[prof.serie] ? prof.serie : null;
+  const item = (b) => f.bacs[b] ? `<li class="${mine === b ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ' <span class="muted small">(votre bac)</span>' : ""} ${ficheSuivanteLine(f.bacs[b])}</li>` : "";
+  const order = mine ? [mine, ...["bg", "bt", "bp"].filter((b) => b !== mine)] : ["bg", "bt", "bp"];
+  const yr = esc(f.annee);
+  const intro = `<p class="small">La fiche Parcoursup de la formation publie déjà les chiffres ${yr} des lycéens de terminale, bac par bac. Ils sont repris tels quels.</p>`;
+  const caveat = `<p class="muted small">Ce sont des résultats passés, pas des chances d'admission. Le ministère n'a pas encore publié ses chiffres ${yr} : les zones de SupCompass restent calculées sur ${esc(r.session)}.</p>`;
+  const link = /^https:\/\//.test(r.fiche_url || "") ? ` : <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">voir la fiche ↗</a>` : "";
+  const src = `<p class="muted small">Source : fiche Parcoursup de la formation, chiffres d'accès « selon mon profil » de ${yr} (lycéens de terminale, phase principale). La fiche fait foi${link}.</p>`;
+  const head = `<div class="card campagne fiche-suivante"><h2>Campagne ${yr} · fiche Parcoursup</h2>`;
+  if (narrow() && mine) {
+    const others = order.slice(1).map(item).join("");
+    return `${head}<ul class="cs-bacs">${item(mine)}</ul>${caveat}<details class="more-card"><summary>${others ? "Les autres bacs et la source" : "La source"}</summary>${intro}${others ? `<ul class="cs-bacs">${others}</ul>` : ""}${src}</details></div>`;
+  }
+  return `${head}${intro}<ul class="cs-bacs">${order.map(item).join("")}</ul>${caveat}${src}</div>`;
+}
 function rapportDoublettes(rp, prof) {
   if (!rp || !rp.doublettes) return { html: "", hasBg: false };
   const dkey = profileDkey(prof), mine = pickRapport(rp, dkey);
@@ -5601,7 +5630,7 @@ async function viewFormation(cod, session, refresh) {
       <div><div class="muted small">${partVoieLabel(bacProfile())}</div><div class="big">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}</div>
       <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
     </div></div>
-  ${campagneCard(d.campagne_suivante, r)}
+  ${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}
   ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
   ${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}${quotasCard(d.quotas) || placesPrioFiche(r)}
   ${appelCard(d.appel)}

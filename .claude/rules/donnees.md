@@ -75,6 +75,8 @@ paths:
   - "suptracker/scripts/redteam_rapports.py"
   - "suptracker/scripts/redteam_campagne.py"
   - "suptracker/tests/test_campagne.py"
+  - "suptracker/scripts/redteam_fiche_suivante.py"
+  - "suptracker/tests/test_fiche_suivante.py"
   - "suptracker/scripts/redteam_salaires.py"
   - "suptracker/scripts/redteam_salaires_metier.py"
   - "suptracker/scripts/redteam_semblables.py"
@@ -381,6 +383,11 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     bac and « pas des chances » in sight; the method, the previous year, the other bacs and the source fold under one summary
     (`narrow()`; wide screens unchanged; CS4 + three mutants).
     Red team `redteam_campagne.py` (CS1-CS6).
+    **Rule 6 (owner, 2026-12-18): the fiche's next-campaign figures.** Under it, « Campagne 2026 · fiche Parcoursup » quotes
+    the « selon mon profil » block of the fiche for that campaign, per bac, as printed (rate without decimals, proposals and
+    candidates; fewer than 20 candidates = « chiffre fragile »), the student's bac first, its year in the title, the caveat
+    that zones stay on SIES's campaign, the fiche linked (« fait foi »). `profil_officiel.suivante`, on SIES's latest campaign
+    page only; display only, never an estimate label (nothing is computed). Red team `redteam_fiche_suivante.py` (FS1-FS6).
 - **Carte (map of formations).**
   - The zones are the `journey.stage2` rows (`/api/journey/stage2`), never recomputed. With no profile, there are no zones.
   - Two levels: type of diploma, then mention (`carte.diplome_of`, fixed rules on the published labels; every formation in
