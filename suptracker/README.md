@@ -1096,6 +1096,32 @@ Owner, 2026-12-19: « exploiter au max les données 2026 tout en respectant les 
 - **Red team** `scripts/redteam_campagne.py` (CS1-CS6: the method measured on the real warehouse, an independent re-derivation on
   crafted warehouses, the card in Node, wiring, 16 mutants, docs); `tests/test_campagne.py`.
 
+## Campagne 2026 · fiche Parcoursup (rule 6, owner, 2026-12-18)
+
+**Why.** Since the 2027 map opened (17 December 2026), each formation's Parcoursup fiche publishes its « selon mon profil »
+figures of the 2026 campaign, bac by bac, before the ministry publishes 2026. They are official figures: quoted, never
+recomputed, with their year.
+
+**What.** `profil_officiel.suivante` (served as `fiche_suivante` by `/api/formation`) gives, on the page of the ministry's
+latest campaign only, the fiche's rows of the latest campaign after it (`core.fiche_profil`, harvested by
+`scripts/fiches_profil.py`), per bac: candidates, ranked, proposals and the rate as printed; a bac without any lycéen is left
+out. The card « Campagne 2026 · fiche Parcoursup » comes right after the next-campaign report card:
+- each bac's rate as the fiche prints it (no decimal, no estimate label: nothing is computed), « 1 281 sur 3 758 candidats ont
+  pu recevoir une proposition »; fewer than 20 candidats = « moins de 20 candidats : chiffre fragile »;
+- the student's bac first and marked « (votre bac) »;
+- « Résultats passés, pas des chances d'admission », and the zones said to stay on the ministry's campaign;
+- the source, « la fiche fait foi », and the link to the fiche (https only);
+- on a phone with a profile, the student's bac and the caveat stay in sight; the other bacs and the source fold.
+
+Display only: no zone, prévision, Plan B, Mes vœux, search or SEO code reads it. When the ministry publishes 2026 and
+`config.YEARS` takes it, the card disappears by itself (the fiche's campaign is then the ministry's).
+
+**Red team** `scripts/redteam_fiche_suivante.py` (FS1-FS6; `tests/test_fiche_suivante.py`): FS1 re-derives the block on crafted
+warehouses (as printed, empty bac left out, latest campaign only, never on an older page, never once the ministry publishes);
+FS2 (`--real`) every served row equals the harvested file; FS3 the card in Node (escaping, the year, quoted rate and counts,
+fragile, the student's bac first, caveat, https link, phone fold); FS4 wiring and no figure module reading it; FS5 16 seeded
+bugs (5 in the server, 11 in the card), all caught; FS6 docs.
+
 ## Found by search engines, and renamed SupCompass (sprint 17)
 
 **The name.** The site is now **SupCompass** ("Sup" of Parcoursup + compass), the owner's choice. Every visible place says
@@ -7465,7 +7491,7 @@ what it holds. Wide screens are unchanged (every change goes through `narrow()` 
   - AL4 draws the Mes vœux messages in Node.
   - AL8 measures the phone and the wide screen in a browser, in the browser suite before each merge and nightly.
     The formation page has two budgets since 20 December 2026: the page without its « Campagne suivante » card (9 screens) and
-    that card alone (1.8 screens): the card appears when the day's live reports give the formation its next campaign's report.
+    that card alone (1.8 screens; 2.3 since 21 December 2026, when « Campagne 2026 · fiche Parcoursup » is measured with it): the card appears when the day's live reports give the formation its next campaign's report.
     Mes vœux has two budgets since 8 December 2026: the page without its open-days card (10.5 screens) and that card alone
     (3.5 screens). The card's height follows the day's data (five dates, each with its establishment's whole remark: 1.8 screens
     on 4 December, 2.8 on 8 December).

@@ -221,6 +221,27 @@ def usable(row: dict | None) -> bool:
                 and (row.get("candidats") or 0) >= MIN_CANDIDATS)
 
 
+def suivante(con, cod: str, session: int | None) -> dict | None:
+    """Rule 6 (owner, 2026-12-18): the « selon mon profil » figures the formation's Parcoursup fiche publishes for a campaign
+    AFTER the ministry's latest one, quoted as printed, on the page of the ministry's latest campaign only; None elsewhere.
+    {"annee", "bacs": {bac: {"candidats", "classes", "propositions", "taux"}}}: a bac without any lycéen candidate is left out.
+    Display only: no zone, estimate or check reads it (they keep the ministry's campaign)."""
+    if session is None or not _has(con):
+        return None
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    if latest is None or int(session) != int(latest):
+        return None
+    r = con.execute("SELECT max(annee) FROM core.fiche_profil WHERE cod_aff_form = ? AND annee > ?", [str(cod), int(latest)]).fetchone()
+    if not r or r[0] is None:
+        return None
+    bacs = {}
+    for bac, cand, cla, prop, taux in con.execute("""SELECT bac, candidats, classes, propositions, taux FROM core.fiche_profil
+            WHERE cod_aff_form = ? AND annee = ? ORDER BY bac""", [str(cod), r[0]]).fetchall():
+        if cand:
+            bacs[bac] = {"candidats": cand, "classes": cla, "propositions": prop, "taux": taux}
+    return {"annee": int(r[0]), "bacs": bacs} if bacs else None
+
+
 def of_codes(con, cods: list[str], annee: int | None = None) -> dict:
     """{code: {bac: row}} of the campaign `annee` (default: the latest campaign the site serves)."""
     if not cods or not _has(con):
