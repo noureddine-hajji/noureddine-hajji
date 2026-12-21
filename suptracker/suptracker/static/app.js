@@ -439,21 +439,22 @@ const API_PRIVE = ["/api/voeux", "/api/voeux/completer", "/api/reorientation/voe
   "/api/planb"];                              // audit 8 fifth pass: Plan B's code travels in the body too
 const API_TIMEOUT_ERR = "Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.";
 function apiAbortErr(e) {
-  return e && e.name === "AbortError" ? new Error(API_TIMEOUT_ERR) : e;
+  return e && (e.name === "AbortError" || e.name === "TimeoutError") ? new Error(API_TIMEOUT_ERR) : e;
 }
 function apiFetch(path) {
   const i = path.indexOf("?"), route = i < 0 ? path : path.slice(0, i);
-  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const nativeSig = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : null;
+  const ctrl = !nativeSig && typeof AbortController === "function" ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
   const clear = () => { if (timer) clearTimeout(timer); };
-  const sig = ctrl ? { signal: ctrl.signal } : {};
+  const sig = nativeSig ? { signal: nativeSig } : ctrl ? { signal: ctrl.signal } : {};
   const go = () => {
-    if (!API_PRIVE.includes(route)) return ctrl ? fetch(path, sig) : fetch(path);
+    if (!API_PRIVE.includes(route)) return (nativeSig || ctrl) ? fetch(path, sig) : fetch(path);
     return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }), ...sig });
   };
   return go().then((r) => {
-    if (!timer || !r) return r;
+    if ((!timer && !nativeSig) || !r) return r;
     const wrap = (fn) => (...args) => Promise.resolve(fn.apply(r, args)).catch((e) => { throw apiAbortErr(e); }).finally(clear);
     return new Proxy(r, {
       get(target, prop) {

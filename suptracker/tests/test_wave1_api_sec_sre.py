@@ -153,10 +153,19 @@ def test_apifetch_timeout_and_showerror_retry_in_node():
     }
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: 1 }) });
   };
+  const origTimeout = global.AbortSignal && global.AbortSignal.timeout;
+  let setTimeoutCalls = 0;
+  const origSetTimeout = global.setTimeout;
+  global.setTimeout = (...a) => { setTimeoutCalls += 1; return origSetTimeout(...a); };
+  const rNative = await apiFetch("/api/meta");
+  await rNative.json();
+  const nativeSetTimeoutCalls = setTimeoutCalls;
+  if (global.AbortSignal) global.AbortSignal.timeout = undefined;
   const rMeta = await apiFetch("/api/meta");
   const clearedBeforeJson = clearedCount;
   await rMeta.json();
   const clearedAfterJson = clearedCount;
+  if (global.AbortSignal) global.AbortSignal.timeout = origTimeout;
   const rVoeux = await apiFetch("/api/voeux?bac=G");
   await rVoeux.json();
   let timeoutMsg = "";
@@ -191,10 +200,11 @@ def test_apifetch_timeout_and_showerror_retry_in_node():
 
   console.log(JSON.stringify({
     metaHasSignal: Boolean(calls[0].opt && calls[0].opt.signal),
+    nativeSetTimeoutCalls,
     clearedBeforeJson,
     clearedAfterJson,
-    voeuxMethod: calls[1].opt.method,
-    voeuxBody: calls[1].opt.body,
+    voeuxMethod: calls[2].opt.method,
+    voeuxBody: calls[2].opt.body,
     timeoutMsg,
     bodyTimeoutMsg,
     hasRetryBtn: global.$view.innerHTML.includes('id="err-retry"'),
@@ -206,6 +216,7 @@ def test_apifetch_timeout_and_showerror_retry_in_node():
     out = subprocess.check_output(["node", "-e", script], text=True).strip()
     res = json.loads(out)
     assert res["metaHasSignal"] is True
+    assert res["nativeSetTimeoutCalls"] == 0
     assert res["clearedBeforeJson"] == 0
     assert res["clearedAfterJson"] == 1
     assert res["voeuxMethod"] == "POST"
