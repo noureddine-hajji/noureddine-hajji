@@ -973895,6 +973895,26 @@ cod_aff_form,classe,evaluation,matiere,source,coef
 48365,P,Professionnelle (P),Mercatique et Gestion Appliquée,Bulletins de Terminale,4
 48365,P,Professionnelle (P),Moyenne générale,Épreuve de baccalauréat,6
 48365,P,Professionnelle (P),Travaux de Gestion d'Entreprises,Bulletins de Première,1
+48378,Generale,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
+48378,Generale,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
+48378,Generale,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Première,1
+48378,Generale,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Terminale,1
+48378,STI2D,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
+48378,STI2D,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
+48378,STI2D,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Première,1
+48378,STI2D,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Terminale,1
+48378,STD2A,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
+48378,STD2A,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
+48378,STD2A,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Première,1
+48378,STD2A,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Terminale,1
+48378,STMG,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Première,1
+48378,STMG,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Terminale,1
+48378,STMG,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
+48378,STMG,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
+48378,P,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
+48378,P,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
+48378,P,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Première,1
+48378,P,Note d'Espagnol,Espagnol LVA - LVB - LVC,Bulletins de Terminale,1
 48379,Generale,Résultats académiques,DNL Histoire/Géographie,Bulletins de Première,1
 48379,Generale,Résultats académiques,DNL Histoire/Géographie,Bulletins de Terminale,1
 48379,Generale,Résultats académiques,"DNL Histoire-Géographie, Géopolitique et Science politiques",Bulletins de Première,1
@@ -994765,6 +994785,209 @@ cod_aff_form,classe,evaluation,matiere,source,coef
 50085,P,BACPRO,Langue vivante A,Bulletins de Terminale,1
 50085,P,BACPRO,Mathématiques,Bulletins de Terminale,1
 50085,P,BACPRO,Prévention-Santé-Environnement,Bulletins de Terminale,5
+50110,Generale,COEF,Droits et Grands Enjeux du monde Contemporain facultatif,Bulletins de Terminale,1
+50110,Generale,COEF,Enseignement scientifique incluant mathématiques spécifiques (Contrôle continu de Terminale),Épreuve de baccalauréat,2
+50110,Generale,COEF,Enseignement scientifique incluant mathématiques spécifiques (épreuve ponctuelle de Terminale),Épreuve de baccalauréat,2
+50110,Generale,COEF,Français,Bulletins de Première,3
+50110,Generale,COEF,Français écrit,Épreuve de baccalauréat,2
+50110,Generale,COEF,Français oral,Épreuve de baccalauréat,2
+50110,Generale,COEF,Histoire/Géographie,Bulletins de Terminale,1
+50110,Generale,COEF,Histoire-Géographie,Épreuve de baccalauréat,1
+50110,Generale,COEF,"Histoire-Géographie, Géopolitique et Sciences politiques",Bulletins de Terminale,1
+50110,Generale,COEF,Langue vivante A,Bulletins de Première,2
+50110,Generale,COEF,Langue vivante A,Bulletins de Terminale,2
+50110,Generale,COEF,Langue vivante A,Épreuve de baccalauréat,1
+50110,Generale,COEF,Mathématiques,Épreuve de baccalauréat,2
+50110,Generale,COEF,Mathématiques Complémentaires,Bulletins de Terminale,2
+50110,Generale,COEF,Mathématiques (EDS suivi uniquement en Première),Épreuve de baccalauréat,2
+50110,Generale,COEF,Mathématiques Spécialité,Bulletins de Première,2
+50110,Generale,COEF,Mathématiques Spécialité,Bulletins de Terminale,2
+50110,Generale,COEF,Philosophie,Bulletins de Terminale,2
+50110,Generale,COEF,Sciences économiques et sociales (SES),Épreuve de baccalauréat,3
+50110,Generale,COEF,Sciences Economiques et Sociales Spécialité,Bulletins de Première,2
+50110,Generale,COEF,Sciences Economiques et Sociales Spécialité,Bulletins de Terminale,3
+50110,STHR,COEF,Economie et gestion hôtelière,Bulletins de Première,2
+50110,STHR,COEF,Economie et gestion hôtelière,Bulletins de Terminale,3
+50110,STHR,COEF,Enseignement scientifique alimentation - environnement,Épreuve de baccalauréat,4
+50110,STHR,COEF,Français écrit,Épreuve de baccalauréat,2
+50110,STHR,COEF,Histoire/Géographie,Bulletins de Terminale,1
+50110,STHR,COEF,Langue vivante A,Bulletins de Terminale,1
+50110,STHR,COEF,Mathématiques,Bulletins de Terminale,4
+50110,STHR,COEF,Philosophie,Bulletins de Terminale,2
+50110,STI2D,COEF,Droits et Grands Enjeux du monde Contemporain facultatif,Bulletins de Terminale,3
+50110,STI2D,COEF,Français,Bulletins de Première,3
+50110,STI2D,COEF,Français écrit,Épreuve de baccalauréat,2
+50110,STI2D,COEF,Français oral,Épreuve de baccalauréat,2
+50110,STI2D,COEF,Histoire/Géographie,Bulletins de Première,3
+50110,STI2D,COEF,Histoire/Géographie,Bulletins de Terminale,3
+50110,STI2D,COEF,Langue vivante A,Bulletins de Première,1
+50110,STI2D,COEF,Langue vivante B,Bulletins de Terminale,3
+50110,STI2D,COEF,Mathématiques,Bulletins de Première,3
+50110,STI2D,COEF,Mathématiques,Bulletins de Terminale,3
+50110,STI2D,COEF,Mathématiques (Contrôle continu de Terminale),Épreuve de baccalauréat,2
+50110,STI2D,COEF,Mathématiques (épreuve ponctuelle de Terminale),Épreuve de baccalauréat,2
+50110,STI2D,COEF,Moyenne générale,Épreuve de baccalauréat,1
+50110,STI2D,COEF,Philosophie,Bulletins de Terminale,3
+50110,STI2D,COEF,Philosophie,Épreuve de baccalauréat,2
+50110,ST2S,COEF,Droits et Grands Enjeux du monde Contemporain facultatif,Bulletins de Terminale,3
+50110,ST2S,COEF,Français,Bulletins de Première,3
+50110,ST2S,COEF,Français écrit,Épreuve de baccalauréat,2
+50110,ST2S,COEF,Français oral,Épreuve de baccalauréat,2
+50110,ST2S,COEF,Histoire/Géographie,Bulletins de Première,5
+50110,ST2S,COEF,Histoire/Géographie,Bulletins de Terminale,3
+50110,ST2S,COEF,Langue vivante A,Bulletins de Première,1
+50110,ST2S,COEF,Langue vivante A,Bulletins de Terminale,1
+50110,ST2S,COEF,Langue vivante A,Épreuve de baccalauréat,1
+50110,ST2S,COEF,Langue vivante A (Contrôle continu de Première),Épreuve de baccalauréat,1
+50110,ST2S,COEF,Mathématiques,Bulletins de Première,3
+50110,ST2S,COEF,Mathématiques,Bulletins de Terminale,3
+50110,ST2S,COEF,Philosophie,Bulletins de Terminale,3
+50110,ST2S,COEF,Philosophie,Épreuve de baccalauréat,2
+50110,STL,COEF,Droits et Grands Enjeux du monde Contemporain facultatif,Bulletins de Terminale,2
+50110,STL,COEF,Français,Bulletins de Première,2
+50110,STL,COEF,Français écrit,Épreuve de baccalauréat,2
+50110,STL,COEF,Français oral,Épreuve de baccalauréat,2
+50110,STL,COEF,Histoire/Géographie,Bulletins de Première,3
+50110,STL,COEF,Histoire/Géographie,Bulletins de Terminale,3
+50110,STL,COEF,Histoire-Géographie,Épreuve de baccalauréat,2
+50110,STL,COEF,Langue vivante A,Bulletins de Première,1
+50110,STL,COEF,Langue vivante A,Bulletins de Terminale,1
+50110,STL,COEF,Mathématiques,Bulletins de Première,2
+50110,STL,COEF,Mathématiques,Bulletins de Terminale,3
+50110,STL,COEF,Mathématiques,Épreuve de baccalauréat,2
+50110,STL,COEF,Mathématiques (Contrôle continu de Terminale),Épreuve de baccalauréat,2
+50110,STL,COEF,Mathématiques (épreuve ponctuelle de Terminale),Épreuve de baccalauréat,2
+50110,STL,COEF,Philosophie,Bulletins de Terminale,3
+50110,STL,COEF,Philosophie,Épreuve de baccalauréat,2
+50110,STMG,COEF,DNL Sciences de la gestion et numérique,Bulletins de Première,2
+50110,STMG,COEF,Droit et Economie,Bulletins de Première,2
+50110,STMG,COEF,Droit et Economie,Bulletins de Terminale,3
+50110,STMG,COEF,Droit et économie,Épreuve de baccalauréat,2
+50110,STMG,COEF,Français écrit,Épreuve de baccalauréat,2
+50110,STMG,COEF,Français oral,Épreuve de baccalauréat,2
+50110,STMG,COEF,Histoire/Géographie,Bulletins de Terminale,1
+50110,STMG,COEF,Langue vivante A,Bulletins de Terminale,1
+50110,STMG,COEF,Management,Bulletins de Première,1
+50110,STMG,COEF,"Management, sciences de gestion et numérique",Épreuve de baccalauréat,4
+50110,STMG,COEF,Mathématiques,Bulletins de Terminale,4
+50110,STMG,COEF,Msgn/ Gestion et Finance,Bulletins de Terminale,5
+50110,STMG,COEF,Msgn/ Mercatique,Bulletins de Terminale,3
+50110,STMG,COEF,Msgn/ Ressources humaines et communication,Bulletins de Terminale,3
+50110,STMG,COEF,Msgn/ Systèmes d'information et de Gestion,Bulletins de Terminale,3
+50110,STMG,COEF,Philosophie,Bulletins de Terminale,2
+50110,STMG,COEF,Philosophie,Épreuve de baccalauréat,2
+50110,STMG,COEF,Sciences de gestion et numérique,Épreuve de baccalauréat,1
+50110,STMG,COEF,Sciences de la gestion et numérique,Bulletins de Première,1
+50110,P,COEF,Economie - Droit,Bulletins de Première,2
+50110,P,COEF,Economie - Droit,Bulletins de Terminale,2
+50110,P,COEF,Economie - Droit,Épreuve de baccalauréat,2
+50110,P,COEF,Economie - Gestion,Bulletins de Première,2
+50110,P,COEF,Economie - Gestion,Bulletins de Terminale,2
+50110,P,COEF,Economie - Gestion,Épreuve de baccalauréat,2
+50110,P,COEF,Français,Bulletins de Première,3
+50110,P,COEF,Français,Bulletins de Terminale,5
+50110,P,COEF,Français,Épreuve de baccalauréat,2
+50110,P,COEF,Langue vivante A,Bulletins de Première,1
+50110,P,COEF,Langue vivante A,Bulletins de Terminale,1
+50110,P,COEF,Mathématiques,Bulletins de Première,4
+50110,P,COEF,Mathématiques,Bulletins de Terminale,5
+50110,P,COEF,Mathématiques,Épreuve de baccalauréat,2
+50110,P,COEF,Moyenne générale,Épreuve de baccalauréat,2
+50110,PA,COEF,Français,Bulletins de Première,2
+50110,PA,COEF,Français,Bulletins de Terminale,2
+50110,PA,COEF,Français,Épreuve de baccalauréat,2
+50110,PA,COEF,Histoire/Géographie,Bulletins de Première,2
+50110,PA,COEF,Histoire/Géographie,Bulletins de Terminale,2
+50110,PA,COEF,Histoire-Géographie-Education Civique,Épreuve de baccalauréat,2
+50110,PA,COEF,Langue vivante 1,Épreuve de baccalauréat,2
+50110,PA,COEF,Langue vivante A,Bulletins de Première,2
+50110,PA,COEF,Langue vivante A,Bulletins de Terminale,2
+50110,PA,COEF,Mathématiques,Bulletins de Première,2
+50110,PA,COEF,Mathématiques,Bulletins de Terminale,2
+50110,PA,COEF,Mathématiques,Épreuve de baccalauréat,2
+50110,PA,COEF,Projet professionnel,Bulletins de Terminale,2
+50110,PA,COEF,Technologies de l'Informatique et du Multimédia,Bulletins de Terminale,2
+50111,Generale,Note d'Espagnol,Espagnol LVA - LVB,Bulletins de Première,1
+50111,Generale,Note d'Espagnol,Espagnol LVA - LVB,Bulletins de Terminale,1
+50111,Generale,parcoursup2025bacgé,Français,Bulletins de Première,4
+50111,Generale,parcoursup2025bacgé,Français écrit,Épreuve de baccalauréat,6
+50111,Generale,parcoursup2025bacgé,Histoire/Géographie,Bulletins de Première,2
+50111,Generale,parcoursup2025bacgé,Histoire/Géographie,Bulletins de Terminale,5
+50111,Generale,parcoursup2025bacgé,Histoire - Géographie (Contrôle continu de Première),Épreuve de baccalauréat,4
+50111,Generale,parcoursup2025bacgé,Histoire – Géographie (Contrôle continu de Terminale),Épreuve de baccalauréat,2
+50111,Generale,parcoursup2025bacgé,Langue vivante A,Bulletins de Première,2
+50111,Generale,parcoursup2025bacgé,Langue vivante A,Bulletins de Terminale,5
+50111,Generale,parcoursup2025bacgé,Langue vivante A (Contrôle continu de Première),Épreuve de baccalauréat,2
+50111,Generale,parcoursup2025bacgé,Langue vivante A (Contrôle continu de Terminale),Épreuve de baccalauréat,1
+50111,Generale,parcoursup2025bacgé,Langue vivante B,Bulletins de Première,2
+50111,Generale,parcoursup2025bacgé,Langue vivante B,Bulletins de Terminale,5
+50111,Generale,parcoursup2025bacgé,Langue vivante B (Contrôle continu de Première),Épreuve de baccalauréat,2
+50111,Generale,parcoursup2025bacgé,Langue vivante B (Contrôle continu de Terminale),Épreuve de baccalauréat,1
+50111,Generale,parcoursup2025bacgé,Moyenne annuelle en Première,Épreuve de baccalauréat,2
+50111,Generale,parcoursup2025bacgé,Philosophie,Bulletins de Terminale,5
+50111,Generale,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
+50111,Generale,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
+50111,STMG,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
+50111,STMG,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
+50111,STMG,parcoursup2025bactechnostmg,Droit et Economie,Bulletins de Première,2
+50111,STMG,parcoursup2025bactechnostmg,Droit et Economie,Bulletins de Terminale,5
+50111,STMG,parcoursup2025bactechnostmg,Français,Bulletins de Première,4
+50111,STMG,parcoursup2025bactechnostmg,Français écrit,Épreuve de baccalauréat,4
+50111,STMG,parcoursup2025bactechnostmg,Histoire/Géographie,Bulletins de Première,2
+50111,STMG,parcoursup2025bactechnostmg,Histoire/Géographie,Bulletins de Terminale,4
+50111,STMG,parcoursup2025bactechnostmg,Histoire - Géographie (Contrôle continu de Première),Épreuve de baccalauréat,3
+50111,STMG,parcoursup2025bactechnostmg,Histoire – Géographie (Contrôle continu de Terminale),Épreuve de baccalauréat,2
+50111,STMG,parcoursup2025bactechnostmg,Langue vivante A,Bulletins de Première,1
+50111,STMG,parcoursup2025bactechnostmg,Langue vivante A,Bulletins de Terminale,3
+50111,STMG,parcoursup2025bactechnostmg,Langue vivante A (Contrôle continu de Première),Épreuve de baccalauréat,2
+50111,STMG,parcoursup2025bactechnostmg,Langue vivante A (Contrôle continu de Terminale),Épreuve de baccalauréat,1
+50111,STMG,parcoursup2025bactechnostmg,Langue vivante B,Bulletins de Première,1
+50111,STMG,parcoursup2025bactechnostmg,Langue vivante B,Bulletins de Terminale,3
+50111,STMG,parcoursup2025bactechnostmg,Langue vivante B (Contrôle continu de Première),Épreuve de baccalauréat,2
+50111,STMG,parcoursup2025bactechnostmg,Langue vivante B (Contrôle continu de Terminale),Épreuve de baccalauréat,1
+50111,STMG,parcoursup2025bactechnostmg,Mathématiques,Bulletins de Terminale,1
+50111,STMG,parcoursup2025bactechnostmg,Philosophie,Bulletins de Terminale,4
+50111,STMG,parcoursup2025bactechnostmg,Sciences de gestion et numérique,Épreuve de baccalauréat,5
+50111,STMG,Note d'Espagnol,Espagnol LVA - LVB,Bulletins de Première,1
+50111,STMG,Note d'Espagnol,Espagnol LVA - LVB,Bulletins de Terminale,1
+50111,P,Note d'Espagnol,Espagnol LVA - LVB,Bulletins de Première,1
+50111,P,Note d'Espagnol,Espagnol LVA - LVB,Bulletins de Terminale,1
+50111,P,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
+50111,P,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
+50111,P,parcoursup2025BACPRO,Economie - Droit,Bulletins de Première,2
+50111,P,parcoursup2025BACPRO,Economie - Droit,Bulletins de Terminale,4
+50111,P,parcoursup2025BACPRO,Economie - Droit,Épreuve de baccalauréat,4
+50111,P,parcoursup2025BACPRO,Français,Bulletins de Première,4
+50111,P,parcoursup2025BACPRO,Français,Bulletins de Terminale,6
+50111,P,parcoursup2025BACPRO,Français,Épreuve de baccalauréat,6
+50111,P,parcoursup2025BACPRO,Histoire/Géographie,Bulletins de Terminale,3
+50111,P,parcoursup2025BACPRO,Histoire-Géographie-Education Civique,Épreuve de baccalauréat,3
+50111,P,parcoursup2025BACPRO,Langue vivante 1,Épreuve de baccalauréat,3
+50111,P,parcoursup2025BACPRO,Langue vivante 2,Épreuve de baccalauréat,3
+50111,P,parcoursup2025BACPRO,Langue vivante A,Bulletins de Première,1
+50111,P,parcoursup2025BACPRO,Langue vivante A,Bulletins de Terminale,3
+50111,P,parcoursup2025BACPRO,Langue vivante B,Bulletins de Première,1
+50111,P,parcoursup2025BACPRO,Langue vivante B,Bulletins de Terminale,3
+50111,P,parcoursup2025BACPRO,Moyenne générale,Épreuve de baccalauréat,1
+50111,P,parcoursup2025BACPRO,Réalisation d'un chef d'oeuvre,Bulletins de Terminale,1
+50111,PA,parcoursup2025bacproagri,Français,Bulletins de Première,4
+50111,PA,parcoursup2025bacproagri,Français,Bulletins de Terminale,8
+50111,PA,parcoursup2025bacproagri,Français,Épreuve de baccalauréat,8
+50111,PA,parcoursup2025bacproagri,Histoire/Géographie,Bulletins de Première,2
+50111,PA,parcoursup2025bacproagri,Histoire/Géographie,Bulletins de Terminale,3
+50111,PA,parcoursup2025bacproagri,Histoire-Géographie-Education Civique,Épreuve de baccalauréat,4
+50111,PA,parcoursup2025bacproagri,Langue vivante 1,Épreuve de baccalauréat,4
+50111,PA,parcoursup2025bacproagri,Langue vivante A,Bulletins de Première,2
+50111,PA,parcoursup2025bacproagri,Langue vivante A,Bulletins de Terminale,4
+50111,PA,parcoursup2025bacproagri,Langue vivante B,Bulletins de Première,2
+50111,PA,parcoursup2025bacproagri,Langue vivante B,Bulletins de Terminale,4
+50111,PA,parcoursup2025bacproagri,Moyenne générale,Épreuve de baccalauréat,2
+50111,PA,parcoursup2025bacproagri,Projet professionnel,Bulletins de Terminale,1
+50111,PA,parcoursup2025bacproagri,Réalisation de projets,Épreuve de baccalauréat,2
+50111,PA,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
+50111,PA,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
+50111,PA,Note d'Espagnol,Espagnol LVA - LVB,Bulletins de Première,1
+50111,PA,Note d'Espagnol,Espagnol LVA - LVB,Bulletins de Terminale,1
 50180,Generale,Note d'Anglais,Anglais LVA - LVB,Bulletins de Première,1
 50180,Generale,Note d'Anglais,Anglais LVA - LVB,Bulletins de Terminale,1
 50180,Generale,eval_00,Biologie/Ecologie,Bulletins de Première,5

@@ -156180,6 +156180,31 @@ cod_aff_form,classe,rang,groupe,nom,sur,coef
 48364,P,4,notes,Note d'Espagnol,20,2
 48364,P,5,notes,Note d'Italien,20,2
 48364,P,6,fiche_avenir,Fiche Avenir,20,2
+48378,Generale,1,qualitatif,Évaluation qualitative n°1,20,3
+48378,Generale,2,qualitatif,Évaluation qualitative n°2,20,3
+48378,Generale,3,notes,Note d'Anglais,20,5
+48378,Generale,4,notes,Note d'Espagnol,20,3
+48378,Generale,5,fiche_avenir,Fiche Avenir,20,3
+48378,STI2D,1,qualitatif,Évaluation qualitative n°1,20,3
+48378,STI2D,2,qualitatif,Évaluation qualitative n°2,20,3
+48378,STI2D,3,notes,Note d'Anglais,20,5
+48378,STI2D,4,notes,Note d'Espagnol,20,3
+48378,STI2D,5,fiche_avenir,Fiche Avenir,20,3
+48378,STD2A,1,qualitatif,Évaluation qualitative n°1,20,3
+48378,STD2A,2,qualitatif,Évaluation qualitative n°2,20,3
+48378,STD2A,3,notes,Note d'Anglais,20,5
+48378,STD2A,4,notes,Note d'Espagnol,20,3
+48378,STD2A,5,fiche_avenir,Fiche Avenir,20,3
+48378,STMG,1,qualitatif,Évaluation qualitative n°1,20,3
+48378,STMG,2,qualitatif,Évaluation qualitative n°2,20,3
+48378,STMG,3,notes,Note d'Anglais,20,5
+48378,STMG,4,notes,Note d'Espagnol,20,3
+48378,STMG,5,fiche_avenir,Fiche Avenir,20,3
+48378,P,1,qualitatif,Évaluation qualitative n°1,20,3
+48378,P,2,qualitatif,Évaluation qualitative n°2,20,3
+48378,P,3,notes,Note d'Anglais,20,5
+48378,P,4,notes,Note d'Espagnol,20,3
+48378,P,5,fiche_avenir,Fiche Avenir,20,3
 48379,Generale,1,notes,Résultats académiques,20,65
 48379,Generale,2,fiche_avenir,Fiche Avenir,20,35
 48379,P,1,notes,Résultats académiques,20,61
@@ -157848,6 +157873,50 @@ cod_aff_form,classe,rang,groupe,nom,sur,coef
 50085,P,1,qualitatif,Évaluation qualitative,20,3
 50085,P,2,notes,BACPRO,20,1
 50085,P,3,fiche_avenir,Fiche Avenir,20,1
+50110,Generale,1,qualitatif,Évaluation qualitative,20,5
+50110,Generale,2,notes,COEF,20,4
+50110,Generale,3,fiche_avenir,Fiche Avenir,20,1
+50110,STHR,1,qualitatif,Évaluation qualitative,20,5
+50110,STHR,2,notes,COEF,20,4
+50110,STHR,3,fiche_avenir,Fiche Avenir,20,1
+50110,STI2D,1,qualitatif,Évaluation qualitative,20,5
+50110,STI2D,2,notes,COEF,20,4
+50110,STI2D,3,fiche_avenir,Fiche Avenir,20,1
+50110,ST2S,1,qualitatif,Évaluation qualitative,20,5
+50110,ST2S,2,notes,COEF,20,4
+50110,ST2S,3,fiche_avenir,Fiche Avenir,20,1
+50110,STL,1,qualitatif,Évaluation qualitative,20,5
+50110,STL,2,notes,COEF,20,4
+50110,STL,3,fiche_avenir,Fiche Avenir,20,1
+50110,STMG,1,qualitatif,Évaluation qualitative,20,5
+50110,STMG,2,notes,COEF,20,4
+50110,STMG,3,fiche_avenir,Fiche Avenir,20,1
+50110,P,1,qualitatif,Évaluation qualitative,20,5
+50110,P,2,notes,COEF,20,4
+50110,P,3,fiche_avenir,Fiche Avenir,20,1
+50110,PA,1,qualitatif,Évaluation qualitative,20,5
+50110,PA,2,notes,COEF,20,4
+50110,PA,3,fiche_avenir,Fiche Avenir,20,1
+50111,Generale,1,qualitatif,Évaluation qualitative,20,5
+50111,Generale,2,notes,parcoursup2025bacgé,20,5
+50111,Generale,3,notes,Note d'Anglais,20,3
+50111,Generale,4,notes,Note d'Espagnol,20,3
+50111,Generale,5,fiche_avenir,Fiche Avenir,20,1
+50111,STMG,1,qualitatif,Évaluation qualitative,20,5
+50111,STMG,2,notes,parcoursup2025bactechnostmg,20,5
+50111,STMG,3,notes,Note d'Anglais,20,3
+50111,STMG,4,notes,Note d'Espagnol,20,3
+50111,STMG,5,fiche_avenir,Fiche Avenir,20,1
+50111,P,1,qualitatif,Évaluation qualitative,20,5
+50111,P,2,notes,parcoursup2025BACPRO,20,5
+50111,P,3,notes,Note d'Anglais,20,3
+50111,P,4,notes,Note d'Espagnol,20,3
+50111,P,5,fiche_avenir,Fiche Avenir,20,1
+50111,PA,1,qualitatif,Évaluation qualitative,20,5
+50111,PA,2,notes,parcoursup2025bacproagri,20,5
+50111,PA,3,notes,Note d'Anglais,20,3
+50111,PA,4,notes,Note d'Espagnol,20,3
+50111,PA,5,fiche_avenir,Fiche Avenir,20,1
 50180,Generale,1,notes,eval_00,20,90
 50180,Generale,2,notes,Note d'Anglais,20,10
 50202,Generale,1,notes,GEN,20,1

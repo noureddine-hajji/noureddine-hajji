@@ -38523,6 +38523,7 @@ cod_aff_form,g_ti_cod,jury,typ,classe,format,serie,manuel,total,traites,calcules
 21271,21271,17103,1,,oad,autres séries,oui,,,,,,,,,c7d77675b93132bc,2026
 21275,21275,17107,0,,libre,,,,,,,,,,,b8d7a682eea21cfb,
 21279,21279,17111,0,,libre,,,,,,,,,,,2d97e40dee1ee2f0,
+21297,21297,17129,0,,libre,,,,,,,,,,,92bfd88a3e1bfe47,
 21304,21304,17136,0,,libre,,,,,,,,,,,6898e75093ff5fe8,
 21326,21326,17158,0,,libre,,,,,,,,,,,fea25d29f9ec14d7,
 21471,21471,17303,0,,libre,,,,,,,,,,,5dad779e97106122,
@@ -56503,6 +56504,12 @@ cod_aff_form,g_ti_cod,jury,typ,classe,format,serie,manuel,total,traites,calcules
 48365,48365,40255,1,,oad,autres séries,oui,,,,,,,,,f5bdc755b9fd30a1,2026
 48375,48375,40264,0,,libre,,,,,,,,,,,e26ef9822be2ccdc,
 48376,48376,40265,0,,libre,,,,,,,,,,,9fd66a3e697e943e,
+48378,48378,40266,1,Generale,oad,Générale,non,17,10,10,0,,9,1,10,a05a82456cae09ff,2026
+48378,48378,40266,1,STI2D,oad,Sciences et Technologies de l'Industrie et du Développement Durable,non,17,1,1,0,,1,0,10,fcbfcfeee7194b3e,2026
+48378,48378,40266,1,STD2A,oad,Sciences et Technologies du Design et des Arts Appliqués,non,17,1,1,0,,0,1,10,6ea1d9b897c6cda4,2026
+48378,48378,40266,1,STMG,oad,Sciences et Technologies du Management et de la Gestion,non,17,8,8,0,,5,3,10,dba827fdbbfd3dc5,2026
+48378,48378,40266,1,P,oad,Professionnelle,non,17,59,59,0,,43,7,10,b5169633d2b21ab5,2026
+48378,48378,40266,1,,oad,autres séries,oui,,,,,,,,,b53e5b23d161ab11,2026
 48379,48379,40267,1,Generale,oad,Générale,non,100,48,48,0,,,,,6171162937d0fde2,2026
 48379,48379,40267,1,P,oad,Professionnelle,non,96,3,3,0,,,,,37d865b4b37c7b01,2026
 48379,48379,40267,1,,oad,autres séries,oui,,,,,,,,,4add69d9cecf4d34,2026
@@ -57350,6 +57357,22 @@ cod_aff_form,g_ti_cod,jury,typ,classe,format,serie,manuel,total,traites,calcules
 50088,50088,41916,0,,libre,,,,,,,,,,,d125281d18ec2a9b,
 50096,50096,41924,0,,libre,,,,,,,,,,,66d1424698da3720,
 50097,50097,41925,0,,libre,,,,,,,,,,,7012096aa70c1806,
+50110,50110,41938,1,Generale,oad,Générale,non,10,103,102,1,,67,36,8.5,3352acc966bc4b39,2026
+50110,50110,41938,1,STHR,oad,Sciences et Technologies de l'Hôtellerie et de la Restauration,non,10,2,2,0,,2,0,5,dffbb6fec6415c0c,2026
+50110,50110,41938,1,STI2D,oad,Sciences et Technologies de l'Industrie et du Développement Durable,non,10,6,6,0,,3,3,5,94bbcd7dfcb7828e,2026
+50110,50110,41938,1,ST2S,oad,Sciences et technologies de la santé et du social,non,10,1,1,0,,0,1,5,5eae13fab657f014,2026
+50110,50110,41938,1,STL,oad,Sciences et Technologies de Laboratoire,non,10,2,2,0,,1,1,5,511c15b32131a387,2026
+50110,50110,41938,1,STMG,oad,Sciences et Technologies du Management et de la Gestion,non,10,219,219,0,,173,46,5,8062372e991937b8,2026
+50110,50110,41938,1,P,oad,Professionnelle,non,10,121,121,0,,103,18,5,b4938fef47774bf7,2026
+50110,50110,41938,1,PA,oad,Professionnelle Agricole,non,10,3,3,0,,3,0,5,232ce81317fab8d3,2026
+50110,50110,41938,1,,oad,autres séries,oui,,,,,,,,,6d35a6ebe28b5fd4,2026
+50111,50111,41939,1,Generale,oad,Générale,non,17,40,40,0,,40,0,5,c6c1c1740dc54a96,2026
+50111,50111,41939,1,ST2S,oad,Sciences et technologies de la santé et du social,oui,,,,,,,,,1f598d415be120cd,2026
+50111,50111,41939,1,STL,oad,Sciences et Technologies de Laboratoire,oui,,,,,,,,,628ff336da6ee926,2026
+50111,50111,41939,1,STMG,oad,Sciences et Technologies du Management et de la Gestion,non,17,165,165,0,,153,12,6,0ef043f0bf54b533,2026
+50111,50111,41939,1,P,oad,Professionnelle,non,17,165,164,1,,159,6,5,7dbe6212c786f5a5,2026
+50111,50111,41939,1,PA,oad,Professionnelle Agricole,non,17,2,2,0,,2,0,5,c998e3db2eb242d1,2026
+50111,50111,41939,1,,oad,autres séries,oui,,,,,,,,,945d4f367278aa36,2026
 50171,50171,41999,0,,libre,,,,,,,,,,,88ea71f2687439ca,
 50172,50172,42000,0,,libre,,,,,,,,,,,7b9d5b22891fa318,
 50180,50180,42008,1,Generale,oad,Générale,non,100,64,62,2,,38,2,10,85d2a7acf6640d2e,2026

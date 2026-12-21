@@ -38499,6 +38499,26 @@ cod_aff_form,classe,evaluation,regle
 48327,STMG,comp 1 Scientifiques,"+ 1 à tous les dossiers de la série ""Sciences et Technologies du Management et de la"
 48327,STMG,comp 1 Scientifiques,"Gestion"""
 48332,Generale,E Sciences G,"+ 2 à tous les dossiers de la série ""Générale"""
+48378,Generale,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 10 et 15
+48378,Generale,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15.001 et 20
+48378,Generale,Note d'Espagnol,+ 5 si la note d'espagnol est comprise entre 10 et 15
+48378,Generale,Note d'Espagnol,+ 10 si la note d'espagnol est comprise entre 15.001 et 20
+48378,STI2D,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 10 et 15
+48378,STI2D,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15.001 et 20
+48378,STI2D,Note d'Espagnol,+ 5 si la note d'espagnol est comprise entre 10 et 15
+48378,STI2D,Note d'Espagnol,+ 10 si la note d'espagnol est comprise entre 15.001 et 20
+48378,STD2A,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 10 et 15
+48378,STD2A,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15.001 et 20
+48378,STD2A,Note d'Espagnol,+ 5 si la note d'espagnol est comprise entre 10 et 15
+48378,STD2A,Note d'Espagnol,+ 10 si la note d'espagnol est comprise entre 15.001 et 20
+48378,STMG,Note d'Espagnol,+ 5 si la note d'espagnol est comprise entre 10 et 15
+48378,STMG,Note d'Espagnol,+ 10 si la note d'espagnol est comprise entre 15.001 et 20
+48378,STMG,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 10 et 15
+48378,STMG,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15.001 et 20
+48378,P,Note d'Anglais,+ 5 si la note d'anglais est comprise entre 10 et 15
+48378,P,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15.001 et 20
+48378,P,Note d'Espagnol,+ 5 si la note d'espagnol est comprise entre 10 et 15
+48378,P,Note d'Espagnol,+ 10 si la note d'espagnol est comprise entre 15.001 et 20
 48492,Generale,Note d'Allemand,+ 10 si la note d'allemand est comprise entre 15.001 et 20
 48492,Generale,Note d'Anglais,+ 10 si la note d'anglais est comprise entre 15.001 et 20
 48492,Generale,LANGUES,+ 10 si la note de Connaissance du monde (Bulletins de Première) est comprise entre
