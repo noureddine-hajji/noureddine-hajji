@@ -302,8 +302,29 @@ RECHECK_DAYS = 7
 # then nothing, and 13,474 fiches that publish their criteria (licences, BTS...) were stored without link, 529 failed. The fiches
 # stored so in that window are read again, once.
 NIGHT = ("20261219210000", "20261220060000")
+# the two runs of 20 December 2026 (09:36 and 15:09 UTC) the site stopped after 47 fiches each: their fiches were stored failed
+# or without link (before outages kept their reread, 2026-12-21); they are read again, once, like the night's
+OUTAGES = (NIGHT, ("20261220093000", "20261220094500"), ("20261220150500", "20261220151500"))
+YIELD_EVERY = 300   # seconds between two looks at the report harvest (suptracker-rapports): the two never read the fiches together
 FICHE_TITLE = re.compile(r"<title>\s*Fiche formation")   # a real fiche (fiches_grilles.is_fiche): not an error or a busy page
 BREAK_N, BREAK_BAD = 40, 20   # 20 of the last 40 fiches without a page or without a link: the site is in trouble, the run stops
+
+
+def rapports_busy() -> bool:
+    """A suptracker-rapports run is reading the live fiches (owner, 2026-12-20: the criteria reading gives way to the report
+    harvest, the two never load Parcoursup together). Read from the GitHub API with the run's token; without a token (a local
+    run) or when the API does not answer, False: the reading goes on (fail-open)."""
+    import os
+    tok, repo = os.environ.get("GH_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
+    if not tok or not repo:
+        return False
+    try:
+        r = httpx.get(f"https://api.github.com/repos/{repo}/actions/workflows/suptracker-rapports.yml/runs",
+                      params={"status": "in_progress", "per_page": 1}, timeout=30,
+                      headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+        return r.status_code == 200 and int(r.json().get("total_count") or 0) > 0
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def _now() -> str:
@@ -391,10 +412,13 @@ def misread(tables: dict) -> set[str]:
 
 
 def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float = 1.0, fiches_etat: Path | None = None,
-            fetch=None, workers: int = 1) -> dict:
+            fetch=None, workers: int = 1, busy=None, sleep=None) -> dict:
     """Read the due fiches. `workers` fiches are read at once (owner, 2026-12-19: « au plus vite »): each worker keeps its
     own pause between two requests and `call`'s back-off on 429/5xx, so the load is at most `workers` requests a second;
-    the results are merged here, one fiche at a time, in the order the fiches were due."""
+    the results are merged here, one fiche at a time, in the order the fiches were due. `busy()` true (a report harvest is
+    reading the fiches): the run waits for it to end before its first fiche, and stops starting fiches when one begins.
+    A run the site stopped (`arret`) changes nothing for the fiches it could not read: they keep their state and their date,
+    so an outage never costs a fiche its reading (2026-12-21: 94 fiches of the 20 December stops had waited a week)."""
     import hashlib
     import time
     from collections import deque
@@ -402,6 +426,7 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
     from datetime import timedelta
     from rapports_live import fetch_fiche
     fetch = fetch or fetch_fiche
+    sleep = sleep or time.sleep
     t0 = time.time()
     out.mkdir(parents=True, exist_ok=True)
     etat = {r["cod_aff_form"]: r for r in _read(out / "etat.csv")}
@@ -418,7 +443,8 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
               if any(m in " ".join(str(v) for v in r.values()) for r in rows for m in (FP.MASK_EMAIL, FP.MASK_PHONE))}
     # the reader of 2026-12-19 (READER_FIX): a fiche read before it whose rows do not hold is read again, once
     missed = {c for c in misread(tables) if (etat.get(c) or {}).get("lu_le", "") < READER_FIX}
-    night = {c for c, r in etat.items() if r["status"] in ("sans_lien", "failed") and NIGHT[0] <= r["lu_le"] < NIGHT[1]}
+    night = {c for c, r in etat.items() if r["status"] in ("sans_lien", "failed")
+             and any(a <= r["lu_le"] < b for a, b in OUTAGES)}
     due = [c for c in seq if etat[c]["status"] in ("todo", "retry") or c in hidden or c in missed or c in night
            or (etat[c]["status"] in ("sans_lien", "partiel", "failed") and etat[c]["lu_le"] < old)]
     due = [c for c in due if c in missed] + [c for c in due if c not in missed]
@@ -453,11 +479,14 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
         return {"fiche": True, "found": found, "got": got, "ok": ok, "read_cl": read_cl}
 
     recent: deque = deque(maxlen=BREAK_N)
-    halt = {"site": False}
+    halt = {"site": False, "cede": False}
+    before: dict = {}   # the state of each fiche read badly in this run, put back if the site stops the run
 
     def merge(c, res):
         nonlocal n
         r = etat[c]
+        if not res["fiche"] or not res["found"] or not res["ok"]:
+            before.setdefault(c, dict(r))
         r["lu_le"] = _now()
         recent.append(not res["fiche"] or not res["found"])
         if len(recent) == BREAK_N and sum(recent) >= BREAK_BAD:
@@ -487,11 +516,20 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
             print(f"{n} fiches, {time.time() - t0:.0f} s", flush=True)
             save()
 
+    # a report harvest reading the fiches: wait for its end (within the budget) before the first fiche
+    while busy and due and busy() and time.time() - t0 + 60 <= budget_s:
+        sleep(60)
+    if busy and due and busy():
+        halt["cede"] = True
+    looked = time.time()
     # a fiche is started only while the budget lasts; the fiches already started are finished and merged in order
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         queue, it = [], iter(due)
         while True:
-            while len(queue) < max(1, workers) * 2 and not halt["site"] and time.time() - t0 <= budget_s:
+            if busy and not halt["cede"] and time.time() - looked >= YIELD_EVERY:
+                looked = time.time()
+                halt["cede"] = bool(busy())
+            while len(queue) < max(1, workers) * 2 and not halt["site"] and not halt["cede"] and time.time() - t0 <= budget_s:
                 c = next(it, None)
                 if c is None:
                     break
@@ -500,11 +538,14 @@ def harvest(http, all_codes: list[str], out: Path, budget_s: float, pause: float
                 break
             c, fut = queue.pop(0)
             merge(c, fut.result())
+    if halt["site"]:
+        etat.update(before)
     save()
     by: dict = {}
     for r in etat.values():
         by[r["status"]] = by.get(r["status"], 0) + 1
-    res = {"checked_at": _now(), "lues": n, "total": len(etat), "by_status": by} | ({"arret": "site"} if halt["site"] else {})
+    res = ({"checked_at": _now(), "lues": n, "total": len(etat), "by_status": by} | ({"arret": "site"} if halt["site"] else {})
+           | ({"cede": "rapports"} if halt["cede"] and not halt["site"] else {}))
     (out / "last_run.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     return res
 
@@ -518,8 +559,8 @@ def reste(out: Path) -> int:
     last = out / "last_run.json"
     if last.exists():
         lr = json.loads(last.read_text(encoding="utf-8"))
-        if lr.get("lues", 0) == 0 or lr.get("arret"):   # the site in trouble: the daily start tries again
-            return 0
+        if lr.get("arret") or (lr.get("lues", 0) == 0 and not lr.get("cede")):   # the site in trouble: the daily start
+            return 0                                                              # tries again; a run that gave way goes on
     return sum(1 for r in _read(out / "etat.csv") if r["status"] in ("todo", "retry"))
 
 
@@ -536,7 +577,7 @@ if __name__ == "__main__":
         from rapports_live import codes
         with httpx.Client(follow_redirects=True, timeout=120, headers={"User-Agent": UA}) as http:
             res = harvest(http, codes(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3]) * 60,
-                          fiches_etat=Path(sys.argv[4]) if len(sys.argv) > 4 else None, workers=WORKERS)
+                          fiches_etat=Path(sys.argv[4]) if len(sys.argv) > 4 else None, workers=WORKERS, busy=rapports_busy)
         print(json.dumps(res), flush=True)
     else:
         sys.exit("usage: criteres_classement.py --probe <out dir> | --reste <out dir> | <db> <out dir> <budget min> [fiches etat.csv]")

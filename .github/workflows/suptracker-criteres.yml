@@ -1,7 +1,9 @@
 # Ranking criteria 2026 (owner, 2026-12-18; « au plus vite », 2026-12-19): the « critères de classement » descriptions the live
 # Parcoursup fiches link, read by scripts/criteres_classement.py into suptracker/data/criteres/ (dossier.parcoursup.fr is blocked
-# in the development sandbox). Its own workflow and concurrency group, so it never waits behind the daily report harvest: they
-# commit different folders. Four fiches are read at once (each keeps its 1 s pause and the back-off on 429/5xx). A run reads for
+# in the development sandbox). Its own workflow and concurrency group (it commits its own folder), but it gives way to a report
+# harvest reading the fiches: it waits for its end before its first fiche and stops starting fiches when one begins, so the two
+# never load Parcoursup together (2026-12-21). Four fiches are read at once (each keeps its 1 s pause and the back-off on
+# 429/5xx). A run reads for
 # 300 minutes, commits, then starts the next run while fiches are left to read and this run read at least one (a closed site or a
 # refusal stops the chain); the daily schedule of suptracker-rapports.yml (00:47, mode "criteres") starts it again if a run fails.
 # Triggered by workflow_dispatch only (no schedule of its own: the watched one is suptracker-rapports.yml).
@@ -36,6 +38,7 @@ jobs:
       - name: Read the ranking-criteria descriptions of the live fiches
         env:
           BUDGET: ${{ inputs.budget }}
+          GH_TOKEN: ${{ github.token }}   # read-only look at suptracker-rapports runs: the reading gives way to the report harvest
         run: |
           case "$BUDGET" in ''|*[!0-9]*) BUDGET=300 ;; esac
           if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi

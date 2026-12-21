@@ -882,7 +882,8 @@ def cr10(C, wf: str, rapports: str) -> list[str]:
     need = ["group: suptracker-criteres", "uses: ./.github/actions/entrepot", 'bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"',
             "actions: write", "if: success() && github.ref == 'refs/heads/main'",
             'left=$(python scripts/criteres_classement.py --reste data/criteres)', 'if [ "$left" -gt 0 ]; then',
-            'if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi', "git add data/criteres "]
+            'if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi', "git add data/criteres ",
+            "GH_TOKEN: ${{ github.token }}   # read-only look at suptracker-rapports runs"]
     bad += [f"suptracker-criteres.yml lacks {n!r}" for n in need if n not in wf]
     if "${{ inputs.budget }}" in wf.split("env:")[-1] or "run: python scripts/criteres_classement.py data/suptracker.duckdb data/criteres \"${{" in wf:
         bad.append("the budget input reaches a shell line through an expression")
@@ -919,6 +920,10 @@ def cr11(C) -> list[str]:
             bad.append("a fiche counted without link on a single reading")
         if C.reste(out) != 0:
             bad.append("the chain goes on after a stop for the site")
+        if any(r["status"] != "todo" or r["lu_le"] for c, r in st.items() if int(c) > 10):
+            bad.append("a run the site stopped changed the state or the date of a fiche it could not read")
+        if any(st[str(i)]["status"] != "ok" for i in range(1, 11)):
+            bad.append("a run the site stopped dropped the fiches it did read")
         if (C.BREAK_N, C.BREAK_BAD) != (40, 20):
             bad.append(f"breaker {C.BREAK_N}/{C.BREAK_BAD} instead of 40/20")
     # a few fiches without link among read ones do not stop the run
@@ -928,6 +933,9 @@ def cr11(C) -> list[str]:
         res, calls = harvest_run(C, codes, out, {c: ([] if int(c) % 10 == 0 else ["Generale"]) for c in codes}, pdfs)
         if res.get("arret") or len([1 for k, _c in calls if k == "fiche"]) != 100:
             bad.append("a run with 10 % of fiches without link stopped")
+        st = {r["cod_aff_form"]: r for r in rows(out, "etat.csv")}
+        if any((st[c]["status"], st[c]["raison"]) != ("retry", "sans_lien") for c in codes if int(c) % 10 == 0):
+            bad.append("a fiche counted without link on a single reading (it waits for a second one)")
     # the night of 19-20 December: its fiches without link or failed are read again, once; the others wait their week. The
     # harvest's clock is frozen on 20 December 08:00 UTC: from 26 December the fiche read at 20:00 on the 19th is due for its
     # weekly look anyway (Codex)
@@ -953,7 +961,71 @@ def cr11(C) -> list[str]:
         res, calls = harvest_run(C, list(lu), out, {c: ["Generale"] for c in lu}, pdfs)
         if calls:
             bad.append(f"the night's fiches read again on every run: {calls}")
+    # the two runs of 20 December the site stopped (09:36, 15:09 UTC): their fiches are read again once, the others wait
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "c"
+        out.mkdir()
+        for k, cols in C.TABLES.items():
+            C._write(out / k, cols, [])
+        lu = {"1": ("failed", "20261220093645"), "2": ("sans_lien", "20261220150930"), "3": ("failed", "20261220120000"),
+              "4": ("sans_lien", "20261220151600"), "5": ("failed", "20261220092900")}
+        C._write(out / "etat.csv", C.ETAT_COLS, [{"cod_aff_form": c, "status": s_, "lu_le": t, "n_liens": "0", "n_lus": "0",
+                                                  "raison": "fiche"} for c, (s_, t) in lu.items()])
+        res, calls = harvest_run(C, list(lu), out, {c: ["Generale"] for c in lu}, pdfs)
+        if sorted(c for k, c in calls if k == "fiche") != ["1", "2"]:
+            bad.append(f"the fiches of the 20 December stops not read again (or others read): {calls}")
     C.datetime = real_dt
+    # giving way to the report harvest: wait before the first fiche, stop starting fiches when one begins, the chain goes on
+    pdfs1 = {"Generale": libre_pages()}
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "w"
+        state = {"busy": [True, True, False], "slept": 0}
+        calls: list = []
+        fetch, call = site({c: ["Generale"] for c in "123"}, pdfs1, calls)
+        C.call, C.read_pdf = call, (lambda content: {"text": json.loads(content[4:].decode())})
+
+        def busy():
+            calls.append(("busy", ""))
+            return state["busy"].pop(0) if state["busy"] else False
+
+        def nap(sec):
+            state["slept"] += sec
+            calls.append(("sleep", ""))
+        res = C.harvest(None, list("123"), out, 1e9, pause=0, fetch=fetch, busy=busy, sleep=nap)
+        kinds = [k for k, _c in calls]
+        if state["slept"] != 120 or kinds.index("fiche") < kinds.index("sleep") or res.get("cede") or res["lues"] != 3:
+            bad.append(f"the reading did not wait for the report harvest before its first fiche: {kinds}, {res}")
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "w"
+        calls = []
+        codes = [str(i) for i in range(1, 31)]
+        fetch, call = site({c: ["Generale"] for c in codes}, pdfs1, calls)
+        C.call = call
+        clock = {"t": False}
+
+        def busy2():
+            return clock["t"] > 0
+        orig_every = C.YIELD_EVERY
+        C.YIELD_EVERY = 0
+        n_fetch = [0]
+
+        def fetch2(http, c, pause):
+            n_fetch[0] += 1
+            clock["t"] = n_fetch[0] >= 5
+            return fetch(http, c, pause)
+        res = C.harvest(None, codes, out, 1e9, pause=0, fetch=fetch2, busy=busy2, sleep=lambda s_: None, workers=1)
+        C.YIELD_EVERY = orig_every
+        st = {r["cod_aff_form"]: r for r in rows(out, "etat.csv")}
+        read = [c for c in codes if st[c]["lu_le"]]
+        if res.get("cede") != "rapports" or not 4 <= len(read) <= 8 or any(st[c]["status"] != "ok" for c in read):
+            bad.append(f"the reading did not stop starting fiches when a report harvest began ({len(read)} read, {res})")
+        if C.reste(out) != len(codes) - len(read):
+            bad.append(f"a run that gave way stops the chain ({C.reste(out)} left)")
+        (out / "last_run.json").write_text(json.dumps({"lues": 0, "cede": "rapports"}), encoding="utf-8")
+        if C.reste(out) == 0:
+            bad.append("a run that waited its whole budget for the report harvest stops the chain")
+    if C.YIELD_EVERY != 300:
+        bad.append(f"look at the report harvest every {C.YIELD_EVERY} s instead of 300")
     return bad
 
 
@@ -961,10 +1033,19 @@ SITE_MUTANTS = [
     ("a busy page read as a fiche", 'if url is None or not FICHE_TITLE.search((getattr(resp, "text", "") or "")[:5000]):', "if url is None:"),
     ("without link on one reading", '("sans_lien", "", "0") if again else ("retry", "sans_lien", "0")', '("sans_lien", "", "0")'),
     ("no breaker", 'if len(recent) == BREAK_N and sum(recent) >= BREAK_BAD:', "if False:"),
-    ("the breaker does not stop new fiches", ' and not halt["site"] and time.time()', " and time.time()"),
-    ("the chain goes on after a stop", 'if lr.get("lues", 0) == 0 or lr.get("arret"):', 'if lr.get("lues", 0) == 0:'),
+    ("the breaker does not stop new fiches", ' and not halt["site"] and not halt["cede"]', ' and not halt["cede"]'),
+    ("the chain goes on after a stop", 'if lr.get("arret") or (lr.get("lues", 0) == 0 and not lr.get("cede")):', 'if (lr.get("lues", 0) == 0 and not lr.get("cede")):'),
     ("the night's fiches not read again", "or c in hidden or c in missed or c in night\n", "or c in hidden or c in missed\n"),
-    ("the night's fiches read on every run", 'NIGHT[0] <= r["lu_le"] < NIGHT[1]}', 'NIGHT[0] <= r["lu_le"]}'),
+    ("the night's fiches read on every run", 'and any(a <= r["lu_le"] < b for a, b in OUTAGES)}', 'and any(a <= r["lu_le"] for a, b in OUTAGES)}'),
+    ("the 20 December stops not read again", 'OUTAGES = (NIGHT, ("20261220093000", "20261220094500"), ("20261220150500", "20261220151500"))',
+     'OUTAGES = (NIGHT,)'),
+    ("a stopped run keeps its bad readings", '    if halt["site"]:\n        etat.update(before)\n', ''),
+    ("a stopped run puts back the good readings too", '        if not res["fiche"] or not res["found"] or not res["ok"]:\n            before.setdefault(c, dict(r))',
+     '        before.setdefault(c, dict(r))'),
+    ("no wait for the report harvest", "while busy and due and busy() and time.time() - t0 + 60 <= budget_s:", "while False:"),
+    ("no stop when a report harvest begins", '                halt["cede"] = bool(busy())', '                pass'),
+    ("a run that gave way stops the chain", 'if lr.get("arret") or (lr.get("lues", 0) == 0 and not lr.get("cede")):', 'if lr.get("arret") or lr.get("lues", 0) == 0:'),
+    ("looks at the reports once a minute", "YIELD_EVERY = 300 ", "YIELD_EVERY = 60 "),
     ("a breaker on any fiche without link", 'recent.append(not res["fiche"] or not res["found"])', "recent.append(True)"),
 ]
 
@@ -974,7 +1055,7 @@ FAST_MUTANTS = [
     ("a started fiche dropped at the budget", "            c, fut = queue.pop(0)\n            merge(c, fut.result())",
      "            c, fut = queue.pop(0)\n            if time.time() - t0 <= budget_s:\n                merge(c, fut.result())"),
     ("eight workers", "WORKERS = 4 ", "WORKERS = 8 "),
-    ("a run that read nothing chains", 'if lr.get("lues", 0) == 0 or lr.get("arret"):', 'if lr.get("arret"):'),
+    ("a run that read nothing chains", 'if lr.get("arret") or (lr.get("lues", 0) == 0 and not lr.get("cede")):', 'if lr.get("arret"):'),
     ("the read fiches counted as left", 'if r["status"] in ("todo", "retry"))', 'if r["status"] != "sans_lien")'),
 ]
 WF_MUTANTS = [
@@ -984,6 +1065,7 @@ WF_MUTANTS = [
     ("shares the reports' group", "group: suptracker-criteres", "group: suptracker-rapports"),
     ("budget not capped", 'if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi', ''),
     ("pushed without the retry", 'bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"', 'git push'),
+    ("the reading cannot see the report harvest", "          GH_TOKEN: ${{ github.token }}   # read-only look", "          X: y   # read-only look"),
 ]
 
 
@@ -1029,7 +1111,8 @@ def run(real: bool = False, browser: bool = False, checks: set | None = None) ->
         + [f"missed: {m}" for m in _mutants(SRC, FAST_MUTANTS, lambda s: bool(cr10(load(s), wf, rap)))]
         + [f"missed: {lab}" + ("" if wf.count(a) == 1 else " (anchor not found once)")
            for lab, a, b in WF_MUTANTS if wf.count(a) != 1 or not cr10(load(), wf.replace(a, b), rap)])
-    add("CR11", "a site in trouble: busy pages, fiches without link read twice, the run stops, the night of 19-20 December read again",
+    add("CR11", "a site in trouble: busy pages, fiches without link read twice, the run stops and changes nothing it could not read, "
+        "the outages of 19-20 December read again, the reading gives way to the report harvest",
         lambda: cr11(load()) + [f"missed: {m}" for m in _mutants(SRC, SITE_MUTANTS, lambda s: bool(cr11(load(s))))])
     add("CR9", "mutation test of criteres.py and of the card",
         lambda: [f"missed: {m}" for m in _mutants(MOD, MOD_MUTANTS, lambda s: bool(cr5(load_mod(s))))]
