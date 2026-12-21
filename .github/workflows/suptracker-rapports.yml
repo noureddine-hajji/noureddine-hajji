@@ -3,7 +3,8 @@
 #   mode "probe":   small samples to data/rapports/probe/ (design material)
 #   mode "repair":  the files left unread, tried again on every other capture of their URL, rebuilt by qpdf if needed
 #   mode "live":    the reports linked from the LIVE fiches (scripts/rapports_live.py); the daily schedule runs it: while the
-#                   fiches are closed (between campaigns) it stops after three fiches, once they open it collects and resumes
+#                   fiches are closed (between campaigns) it stops after three fiches, once they open it collects and resumes.
+#                   Four fiches at once; its files are committed and pushed every 30 minutes while it reads (owner, 2026-12-20)
 #   mode "harvest": every report PDF archived by the Internet Archive, parsed into CSVs in data/rapports/harvest/
 #                   (resumable: each run stops after `budget` minutes and commits; push request.json again to continue)
 #   mode "grilles": the evaluation grids (field weights, criteria and importance) and the expected skills printed on the
@@ -55,6 +56,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install httpx "duckdb==2.0.0" pdfplumber pikepdf
+      - name: Git identity (the live reading commits along the way, the last step at the end)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Read the request
         id: req
         run: |
@@ -84,6 +89,8 @@ jobs:
         run: python scripts/rapports_harvest.py data/rapports/harvest "${{ steps.req.outputs.budget }}" --repair
       - name: Collect reports from the live fiches
         if: steps.req.outputs.mode == 'live' || steps.req.outputs.mode == 'quotidien'
+        env:
+          RAPPORTS_CHECKPOINT_BRANCH: ${{ github.ref_name }}   # commit and push every 30 min (git_push_retry.sh, never forced)
         run: python scripts/rapports_live.py data/suptracker.duckdb data/rapports/harvest data/rapports/live "${{ steps.req.outputs.budget }}"
       - name: Probe the live Parcoursup reports
         if: steps.req.outputs.mode == 'liveprobe'
@@ -115,8 +122,6 @@ jobs:
       - name: Commit
         if: always()
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/rapports/probe data/rapports/harvest data/rapports/live data/fiches data/criteres 2>/dev/null || true
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "Parcoursup public reports: ${{ steps.req.outputs.mode }} ($(date -u +%Y-%m-%d))"

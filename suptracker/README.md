@@ -1018,6 +1018,15 @@ carte"):**
     2026 report. A failed re-reading keeps what the fiche had. A 2026 report is kept « pas encore recoupé » until SIES
     publishes 2026 (R9). The daily budget reads about 3 000 fiches: the 2027 fiches come first, the whole set in about ten
     days. Red team R8 (+ 4 mutants).
+  - **Four at once, saved along the way (2026-12-20).** One fiche at a time (about 3.5 s each) read about 2 500 fiches in the
+    daily 150 minutes, short of the weekly re-reading of ~26 000 fiches (~3 800 a day). The harvest now reads `WORKERS` = 4
+    fiches at once, as the criteria reader already does: each worker keeps its own 1 s pause and the back-off on 429/5xx, so
+    the load is at most 4 requests a second, and the results are merged one fiche at a time, in the order they were due (a
+    PDF two fiches share is credited to the first). On 2026-12-20 a whole run's reading (2 972 fiches) was refused at its
+    only push, at the end: in the workflow (`RAPPORTS_CHECKPOINT_BRANCH`, never on a laptop) the harvest files are now
+    saved, committed and pushed every `CHECKPOINT_MIN` = 30 minutes through `git_push_retry.sh` (rebase, never forced); a
+    refused push stops these commits and the job's final step tries again with everything. A push made with the workflow
+    token starts no deployment: the site still updates once, after the run. Red team R11 (+ 8 mutants).
   - **Fiche archive (2026-12-18).** When a fiche shows the 2027 campaign, what it printed for 2026 (grid and weights,
     criteria, expectations, State label, fees, contact, printed rates) is kept under `data/fiches/archive/2026/` before
     the 2027 reading replaces it, so each campaign's fiche stays readable next to the SIES figures of the same year. The
