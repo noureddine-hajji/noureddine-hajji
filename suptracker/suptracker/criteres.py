@@ -52,6 +52,12 @@ RULE_START = re.compile(r"^[+\-−×x]\s?\d")
 
 
 def _read(path: Path) -> list[dict]:
+    """One table of the criteria reading; a big one (matieres.csv) is stored in parts in a folder of the same name, by formation
+    code (scripts/criteres_classement.py PARTS), and read back whole."""
+    d = path.with_suffix("")
+    files = sorted(d.glob("part-*.csv"), key=lambda p: int(p.stem.split("-")[1])) if d.is_dir() else []
+    if files:
+        return [r for p in files for r in csv.DictReader(open(p, encoding="utf-8"))]
     return list(csv.DictReader(open(path, encoding="utf-8"))) if path.exists() else []
 
 

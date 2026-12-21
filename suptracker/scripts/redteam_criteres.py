@@ -37,6 +37,9 @@ CR11 a site in trouble (night of 19-20 December 2026: 13,474 fiches stored witho
      fiche (no « Fiche formation » title) is not read as one; a fiche without link counts so only when a later run sees it
      again; 20 of the last 40 fiches without a page or a link stop the run (« arret »), and the chain with it; the fiches
      stored without link or failed during that night are read again, once; its mutation test.
+CR12 a big table kept in parts (21 December 2026: matieres.csv at 90 MB, GitHub refuses 100 MB): eight parts by formation code,
+     the single file of before removed, both readers read them back whole and still read a single file where no part
+     exists, the fingerprint covers the folder; --real: no file of data/criteres over 50 MB; its mutation test.
 """
 from __future__ import annotations
 
@@ -1082,6 +1085,67 @@ SITE_MUTANTS = [
 ]
 
 
+def cr12(C, M, real: bool = False) -> list[str]:
+    """A table too big for one file is kept in parts by formation code, and both readers see it whole (21 December 2026:
+    matieres.csv reached 90 MB, and GitHub refuses a file over 100 MB)."""
+    import tempfile
+    bad = []
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td)
+        rows = [{"cod_aff_form": str(c), "classe": cl, "evaluation": "moyenne", "matiere": f"m{c}-{k}", "source": "Bulletins",
+                 "coef": str(k)} for c in range(1, 301) for cl in ("Generale", "STMG") for k in range(3)]
+        (out / "matieres.csv").write_text("old\n")          # the single file of before is dropped once the parts are written
+        C._write(out / "matieres.csv", C.MAT_COLS, rows)
+        parts = sorted((out / "matieres").glob("part-*.csv")) if (out / "matieres").is_dir() else []
+        if (out / "matieres.csv").exists() or len(parts) != C.PARTS.get("matieres.csv", 0) or len(parts) < 2:
+            bad.append(f"matieres.csv not kept in parts ({len(parts)} parts, single file {(out / 'matieres.csv').exists()})")
+        seen = {}
+        for p in parts:
+            for r in csv.DictReader(open(p, encoding="utf-8")):
+                seen.setdefault(r["cod_aff_form"], set()).add(p.name)
+        if any(len(v) != 1 or v != {f"part-{int(c) % len(parts)}.csv"} for c, v in seen.items()):
+            bad.append("a formation's rows spread over several parts, or not in the part of its code")
+        want = {}
+        for r in rows:
+            want.setdefault(r["cod_aff_form"], []).append(tuple(r[k] for k in C.MAT_COLS))
+        for name, rd in (("the reader", C._read), ("criteres.py", M._read)):
+            got = {}
+            for r in rd(out / "matieres.csv"):
+                got.setdefault(r["cod_aff_form"], []).append(tuple(r[k] for k in C.MAT_COLS))
+            if got != want:
+                bad.append(f"{name} does not read the parts back whole and in order")
+        # a folder holding only a single file of before (no parts yet) is still read
+        legacy = out / "old"
+        legacy.mkdir()
+        C._write(legacy / "evaluations.csv", ["cod_aff_form"], [{"cod_aff_form": "7"}])
+        if [r["cod_aff_form"] for r in M._read(legacy / "evaluations.csv")] != ["7"] or (legacy / "evaluations").exists():
+            bad.append("a small table no longer kept as one file")
+        with open(legacy / "matieres.csv", "w", encoding="utf-8") as f:
+            f.write("cod_aff_form,classe\n9,Generale\n")
+        if [r["cod_aff_form"] for r in C._read(legacy / "matieres.csv")] != ["9"] or [r["cod_aff_form"] for r in M._read(legacy / "matieres.csv")] != ["9"]:
+            bad.append("the single matieres.csv of before is not read while no part exists")
+    if "data/criteres/matieres " not in (ROOT / "scripts" / "harvest_fingerprint.sh").read_text():
+        bad.append("the harvest fingerprint does not cover the parts")
+    if real:
+        big = [f"{p.relative_to(ROOT)} {p.stat().st_size // 2**20} MB" for p in (ROOT / "data" / "criteres").rglob("*.csv")
+               if p.stat().st_size > 50 * 2**20]
+        if big:
+            bad.append("files over 50 MB (GitHub refuses 100 MB): " + ", ".join(big))
+    return bad
+
+
+PART_MUTANTS = [
+    ("matieres.csv kept as one file", 'PARTS = {"matieres.csv": 8}', 'PARTS = {}'),
+    ("parts not by formation code", 'split[int(r["cod_aff_form"]) % n].append(r)', 'split[len(r["matiere"]) % n].append(r)'),
+    ("the single file of before kept beside the parts", "path.unlink(missing_ok=True)", "pass"),
+    ("the reader skips a part", "return [r for p in files for r in csv.DictReader", "return [r for p in files[1:] for r in csv.DictReader"),
+]
+PART_MOD_MUTANTS = [
+    ("criteres.py ignores the parts", "    if files:\n        return [r for p in files", "    if False:\n        return [r for p in files"),
+    ("criteres.py reads only the first part", "return [r for p in files for r in csv.DictReader", "return [r for p in files[:1] for r in csv.DictReader"),
+]
+
+
 FAST_MUTANTS = [
     ("one fiche at a time", "with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:", "with ThreadPoolExecutor(max_workers=1) as pool:"),
     ("a started fiche dropped at the budget", "            c, fut = queue.pop(0)\n            merge(c, fut.result())",
@@ -1146,6 +1210,10 @@ def run(real: bool = False, browser: bool = False, checks: set | None = None) ->
     add("CR11", "a site in trouble: busy pages, fiches without link read twice, the run stops and changes nothing it could not read, "
         "the outages of 19-20 December read again, the reading gives way to the report harvest",
         lambda: cr11(load()) + [f"missed: {m}" for m in _mutants(SRC, SITE_MUTANTS, lambda s: bool(cr11(load(s))))])
+    add("CR12", "a big table kept in parts under GitHub's file limit, read back whole by both readers; mutation test",
+        lambda: cr12(load(), load_mod(), real)
+        + [f"missed: {m}" for m in _mutants(SRC, PART_MUTANTS, lambda s: bool(cr12(load(s), load_mod())))]
+        + [f"missed: {m}" for m in _mutants(MOD, PART_MOD_MUTANTS, lambda s: bool(cr12(load(), load_mod(s))))])
     add("CR9", "mutation test of criteres.py and of the card",
         lambda: [f"missed: {m}" for m in _mutants(MOD, MOD_MUTANTS, lambda s: bool(cr5(load_mod(s))))]
         + [f"missed: {m}" for m in _mutants(APP, JS_MUTANTS, lambda s: bool(cr6(s)))])

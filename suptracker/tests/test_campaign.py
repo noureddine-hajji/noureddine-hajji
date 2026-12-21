@@ -116,13 +116,13 @@ def test_a_harvest_reaches_the_site():
     cw = (DATA_WF.parent / "suptracker-criteres.yml").read_text()
     assert "suptracker-criteres" not in rebuilt_after and "schedule:" not in cw and "workflow_run:" not in cw
     assert re.search(r"on:\n  workflow_dispatch:", cw) and "git add data/criteres " in cw
-    assert all(p in hfp for p in ("data/criteres/documents.csv", "data/criteres/matieres.csv", "data/criteres/libre.csv"))
+    assert all(p in hfp for p in ("data/criteres/documents.csv", "data/criteres/matieres", "data/criteres/libre.csv"))
     rebuilt_after.add("suptracker-criteres")
     # every workflow that pushes a BUILD input to main is followed by a rebuild (open days were not: J9 red on every PR),
     # and the harvest fingerprint covers what each one writes (else its fetch never triggers the build)
     hfp = (ROOT / "scripts" / "harvest_fingerprint.sh").read_text()
     for name, paths in {"suptracker-rapports": ["data/rapports/harvest", "data/fiches/criteres.csv", "data/criteres/documents.csv",
-                                                "data/criteres/matieres.csv", "data/criteres/libre.csv"],
+                                                "data/criteres/matieres", "data/criteres/libre.csv"],
                         "suptracker-jpo": ["data/jpo/onisep", "data/jpo/sites/extraits.csv.gz", "data/jpo/concours/extraits.csv.gz"],
                         "suptracker-aides": ["data/aides"], "suptracker-transports": ["data/transports/tarifs_tgv.csv.gz"],
                         "suptracker-rncp": ["data/rncp/export-fiches-csv.zip"]}.items():
