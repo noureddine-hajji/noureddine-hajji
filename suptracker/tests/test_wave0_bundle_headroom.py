@@ -24,6 +24,9 @@ PAIRS = (
 
 def test_vercel_bundle_stays_below_alert_threshold():
     """Unpacked Vercel bundle must stay below bundle.ALERT (230 MB) after PR 2."""
+    served = {path for path, _ in bundle.served(ROOT)}
+    assert "data/aides/fetch_log.json" in served
+    assert not any(path.startswith("data/aides/") and path.endswith((".txt", ".links.json")) for path in served)
     m = bundle.measure(ROOT)
     ok, txt = bundle.verdict(m)
     assert ok, txt

@@ -53,7 +53,9 @@ README.md
 **/docs/robustesse/porte-v61-code-fautif-2.json
 # Wave 0 PR 2 (bundle headroom): aids are read from core.aides in DuckDB; these robustesse files are build/audit-only or
 # served via their compact *-resume.json summaries (same HTML on /robustesse)
-**/data/aides/
+# Keep the fetch log and request metadata required by the deployment contract.
+**/data/aides/*.txt
+**/data/aides/*.links.json
 **/docs/robustesse/v16-classes.json
 **/docs/robustesse/porte-v50.json
 **/docs/robustesse/porte-v61.json
