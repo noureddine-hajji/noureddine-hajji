@@ -8830,8 +8830,8 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
   a description that does not answer keeps what was read. Rows in `data/criteres/*.csv`; no PDF kept.
 - **As fast as possible** (owner, 19 December: « Je veux que cela soit fait au plus vite »). The 00:47 run of 19 December
   never came (GitHub dropped it) and one reading at a time took about 8 s a fiche. Since then the reading has its own workflow,
-  `suptracker-criteres.yml` (own concurrency group: it never waits behind the daily report harvest, which commits other
-  folders): four fiches read at once (`WORKERS`, each keeping its 1 s pause and the back-off on 429/5xx, so at most four
+  `suptracker-criteres.yml` (own concurrency group, as it commits its own folder; since 21 December it gives way to a report
+  harvest reading the fiches): four fiches read at once (`WORKERS`, each keeping its 1 s pause and the back-off on 429/5xx, so at most four
   requests a second), 300 minutes a run, then the run starts the next one from main while fiches are left (`--reste`: todo and
   retry; none when the last run read none, so a closed site stops the chain). The 00:47 line of `suptracker-rapports.yml` now
   only starts it, and restarts a chain a failed run stopped. Red team CR10.
@@ -8842,6 +8842,14 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
   40 fiches without a page or a link stop the run (`BREAK_N`, `BREAK_BAD`, « arret »: « site » in `last_run.json`, and
   `--reste` then answers 0, so the daily start tries again). The fiches stored without link or failed in that night
   (`NIGHT`) are read again, once. Red team CR11.
+- **Outages cost nothing; the reports go first** (21 December). The runs of 20 December at 09:36 and 15:09 UTC stopped after
+  47 fiches each (the site answered no page), but those 94 fiches had been stored failed or without link with that day's date,
+  so they would have waited a week. Now a run the site stops (« arret ») puts back the state and the date of every fiche it
+  could not read; the fiches it did read stay. The fiches of those two runs are read again, once (`OUTAGES`, with `NIGHT`).
+  And the criteria reading gives way to the report harvest (`suptracker-rapports.yml`, owner 2026-12-20: the two never load
+  Parcoursup together): with the run's token it looks at the report runs in progress (`rapports_busy`, fail-open), waits for
+  their end before its first fiche, and stops starting fiches when one begins (every `YIELD_EVERY` = 300 s; « cede »:
+  « rapports » in `last_run.json`, and the chain goes on). Red team CR11.
 - **Red team** `redteam_criteres.py`: CR1 the probed documents (coefficients add up to the printed total, ranked + refused
   never above handled, computed + modified + typed = handled, listed subjects counted independently, a page number never read
   as a coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 the reader's mutants.
