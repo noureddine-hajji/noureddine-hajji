@@ -43,12 +43,12 @@ def test_summary_jsons_match_full_files_and_frozen_digests():
         assert res == {k: v for k, v in full.items() if k != "formations"}
 
 
-def test_robustesse_page_identical_when_full_files_pruned(tmp_path, monkeypatch):
-    """When .vercelignore drops v16-classes/porte-v50/porte-v61, /robustesse renders byte-for-byte identical HTML."""
+def test_robustesse_pages_and_readers_identical_when_pruned(tmp_path, monkeypatch):
+    """When .vercelignore drops non-runtime files, /robustesse, /robustesse-technique, and runtime readers stay identical."""
     db = ROOT / "data" / "suptracker.duckdb"
     if not db.is_file():
         return
-    # Copy only deployed docs/robustesse files into tmp_path
+    # Copy ONLY deployed docs/robustesse files into tmp_path
     dst = tmp_path / "docs" / "robustesse"
     dst.mkdir(parents=True)
     for rel, _ in bundle.served(ROOT):
@@ -59,14 +59,55 @@ def test_robustesse_page_identical_when_full_files_pruned(tmp_path, monkeypatch)
     assert not (tmp_path / V16.CLASSES_JSON).exists()
     assert not (tmp_path / V16.PORTE_V50_JSON).exists()
     assert not (tmp_path / V16.PORTE_V61_JSON).exists()
+    # Runtime-required files must remain in the deployed bundle
+    for must_keep in (
+        "docs/robustesse/table-R.csv",
+        "docs/robustesse/licence-sortants-v49.json",
+        "docs/robustesse/tension-concours.json",
+        "docs/robustesse/facteur-resultat.json",
+    ):
+        assert (tmp_path / must_keep).is_file(), f"{must_keep} missing from Vercel bundle"
 
     from fastapi.testclient import TestClient
-    from suptracker import api
+    from suptracker import (
+        api,
+        observee as OBV,
+        robustesse_barriere as RBA,
+        robustesse_concours as RCO,
+        robustesse_facteur as RFA,
+        robustesse_projection_gel as PJ,
+    )
+
     c = TestClient(api.app)
     r_full = c.get("/robustesse")
+    rt_full = c.get("/robustesse-technique")
     assert r_full.status_code == 200
+    assert rt_full.status_code == 200
+    lic_full = OBV.licence_resultat()
+    con_full = RCO.stored()
+    fam_full = RBA.familles()
+    fac_full = RFA.stored()
+    assert lic_full and con_full and fam_full and fac_full
+
     orig_stored = V16.stored
     monkeypatch.setattr(V16, "stored", lambda root=None: orig_stored(root or tmp_path))
+    monkeypatch.setattr(RBA, "TABLE", tmp_path / "docs" / "robustesse" / "table-R.csv")
+    monkeypatch.setattr(RCO, "RESULTAT", tmp_path / "docs" / "robustesse" / "tension-concours.json")
+    monkeypatch.setattr(RFA, "RESULTAT", tmp_path / "docs" / "robustesse" / "facteur-resultat.json")
+    monkeypatch.setattr(OBV, "ROOT", tmp_path)
+    monkeypatch.setattr(OBV, "_LIC", {})
+    for attr in ("PROJECTION", "PROJECTION_V54", "PROJECTION_V55", "PROJECTION_V56", "PROJECTION_V58"):
+        monkeypatch.setattr(PJ, attr, tmp_path / "docs" / "robustesse" / getattr(PJ, attr).name)
+    if hasattr(RBA.familles, "cache_clear"):
+        RBA.familles.cache_clear()
+
     r_pruned = c.get("/robustesse")
+    rt_pruned = c.get("/robustesse-technique")
     assert r_pruned.status_code == 200
+    assert rt_pruned.status_code == 200
     assert r_pruned.text == r_full.text
+    assert rt_pruned.text == rt_full.text
+    assert OBV.licence_resultat() == lic_full
+    assert RCO.stored() == con_full
+    assert RBA.familles() == fam_full
+    assert RFA.stored() == fac_full
