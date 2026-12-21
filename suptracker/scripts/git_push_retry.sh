@@ -20,6 +20,9 @@ for i in $(seq 1 "$attempts"); do
     git rebase --abort 2>/dev/null || true
     echo "::error::our commit conflicts with what was pushed to $branch meanwhile: not pushed (no force-push)"
     exit 1
+  elif [ -n "${GIT_PUSH_PRECHECK:-}" ] && ! bash -c "$GIT_PUSH_PRECHECK"; then
+    echo "::error::pre-push check failed after rebase onto $branch: inputs changed meanwhile, not pushed"
+    exit 1
   elif git push --quiet origin "HEAD:$branch"; then
     echo "pushed to $branch (attempt $i/$attempts)"
     exit 0
