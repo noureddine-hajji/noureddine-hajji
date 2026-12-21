@@ -1411,7 +1411,14 @@ async function viewProjet(cod) {
   $view.innerHTML = `${head}${dlAll}${res.map((d, i) => d ? projetCard(d, saved[String(d.cod)] || {}, String(d.cod) === open)
     : `<div class="card"><p class="muted">Impossible de charger la fiche de la formation ${esc(ids[i])} pour l'instant.</p></div>`).join("")}
     <p><a href="#/voeux">Retour à mes vœux</a></p>`;
-  const entry = (c) => { const e = projetLoad()[c]; return e ? { coches: [...e.coches], brouillon: e.brouillon } : { coches: [], brouillon: "" }; };
+  // The form is authoritative even if the last storage write failed.
+  const entry = (c) => {
+    const card = document.getElementById(`pj-${c}`);
+    const t = document.getElementById(`pj-txt-${c}`);
+    if (!card || !t) return projetLoad()[c] || { coches: [], brouillon: "" };
+    const coches = [...card.querySelectorAll("input[data-pj]:checked")].map((x) => Number(x.dataset.i));
+    return { coches, brouillon: t.value.slice(0, PROJET_MAX) };
+  };
   const setSaveErr = (c, ok) => {
     const el = document.getElementById(`pj-save-err-${c}`);
     if (!el) return;
@@ -1425,25 +1432,23 @@ async function viewProjet(cod) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const lastDeleted = new Map();
+  const edited = (c) => {
+    const msg = document.getElementById(`pj-msg-${c}`);
+    if (msg) msg.textContent = "";
+    setSaveErr(c, projetSave(c, entry(c)));
+  };
   const byCode = Object.fromEntries(res.filter(Boolean).map((d) => [String(d.cod), d]));
   $view.querySelectorAll("textarea[data-pjt]").forEach((t) => {
     t.oninput = () => {
-      const c = t.dataset.pjt, lim = Number(t.dataset.limite), e = entry(c);
-      e.brouillon = t.value.slice(0, PROJET_MAX);
-      setSaveErr(c, projetSave(c, e));
+      const c = t.dataset.pjt, lim = Number(t.dataset.limite);
+      edited(c);
       const n = projetCount(t.value), over = document.getElementById(`pj-over-${c}`);
       document.getElementById(`pj-n-${c}`).textContent = projetCounter(n, lim);
       if (over) { const msg = projetOver(n, lim); over.hidden = !msg; if (over.textContent !== msg) over.textContent = msg; }
     };
   });
   $view.querySelectorAll("input[data-pj]").forEach((b) => {
-    b.onchange = () => {
-      const c = b.dataset.pj, i = Number(b.dataset.i), e = entry(c), s2 = new Set(e.coches);
-      if (b.checked) s2.add(i); else s2.delete(i);
-      e.coches = [...s2].sort((x, y) => x - y);
-      setSaveErr(c, projetSave(c, e));
-    };
+    b.onchange = () => edited(b.dataset.pj);
   });
   $view.querySelectorAll("button[data-pjcopy]").forEach((b) => {
     b.onclick = async () => {
@@ -1473,8 +1478,11 @@ async function viewProjet(cod) {
   $view.querySelectorAll("button[data-pjdel]").forEach((b) => {
     b.onclick = () => {
       const c = b.dataset.pjdel, prev = entry(c);
-      lastDeleted.set(c, prev);
-      setSaveErr(c, projetSave(c, null));
+      if (!prev.brouillon && !prev.coches.length) return;
+      if (!projetSave(c, null)) {
+        setSaveErr(c, false);
+        return;
+      }
       const card = document.getElementById(`pj-${c}`);
       card.querySelectorAll("input[data-pj]").forEach((x) => { x.checked = false; });
       const t = card.querySelector("textarea[data-pjt]");
@@ -1485,10 +1493,7 @@ async function viewProjet(cod) {
         msg.innerHTML = `Brouillon effacé. <button type="button" data-pjundo="${esc(c)}">Annuler</button>`;
         const u = msg.querySelector("[data-pjundo]");
         if (u) u.onclick = () => {
-          const old = lastDeleted.get(c);
-          if (!old) return;
-          lastDeleted.delete(c);
-          setSaveErr(c, projetSave(c, old));
+          const old = prev;
           const set = new Set(old.coches);
           card.querySelectorAll("input[data-pj]").forEach((x) => { x.checked = set.has(Number(x.dataset.i)); });
           t.value = old.brouillon;
@@ -1501,10 +1506,11 @@ async function viewProjet(cod) {
   const allBtn = typeof document !== "undefined" ? document.getElementById("pj-dl-all") : null;
   if (allBtn) allBtn.onclick = () => {
     const cur = projetLoad();
-    const parts = res.filter(Boolean).map((d) => {
-      const e = cur[String(d.cod)];
+    for (const c of Object.keys(byCode)) cur[c] = entry(c);
+    const parts = Object.entries(cur).map(([c, e]) => {
+      const d = byCode[c];
       if (!e || !e.brouillon) return "";
-      return `=== ${d.etablissement} — ${d.formation} (n° ${d.cod}) ===\n\n${e.brouillon}`;
+      return `=== ${d ? d.etablissement + " — " + d.formation : "Formation"} (n° ${c}) ===\n\n${e.brouillon}`;
     }).filter(Boolean);
     if (!parts.length) return;
     dlTxt("projets-motives-supcompass.txt", parts.join("\n\n"));
@@ -1512,7 +1518,7 @@ async function viewProjet(cod) {
 }
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", (e) => {
-    if (typeof partageOn === "function" && partageOn() && Object.keys(projetLoad()).length) {
+    if (document.querySelector('[id^="pj-save-err-"]:not([hidden])') || (typeof partageOn === "function" && partageOn() && Object.keys(projetLoad()).length)) {
       e.preventDefault();
       e.returnValue = "";
     }

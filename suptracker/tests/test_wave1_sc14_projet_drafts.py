@@ -75,3 +75,19 @@ def test_view_projet_has_undo_and_download_all_and_shared_beforeunload():
 def test_view_transfert_warns_that_projet_drafts_do_not_travel():
     vt = _extract_fn(APP_JS, "viewTransfert")
     assert "brouillons de projets de formation motivés ne voyagent pas" in vt
+
+
+def test_export_reads_visible_text_after_storage_failure():
+    view = _extract_fn(APP_JS, "viewProjet")
+    entry = view[view.index("  const entry ="):view.index("  const setSaveErr")]
+    export = view[view.index("  const allBtn"):view.rindex("}")]
+    script = r"""
+const button = {}, byCode = {"42": {formation: "PASS", etablissement: "UT"}};
+const projetLoad = () => ({"42": {brouillon: "ancienne version"}});
+const document = {getElementById: id => id === "pj-dl-all" ? button :
+    id === "pj-42" ? {querySelectorAll: () => []} : {value: "nouveau texte"}};
+const PROJET_MAX = 20000;
+const dlTxt = (name, text) => console.log(text);
+""" + entry + export + "\nbutton.onclick();"
+    text = subprocess.check_output(["node", "-e", script], text=True)
+    assert "nouveau texte" in text and "ancienne version" not in text
