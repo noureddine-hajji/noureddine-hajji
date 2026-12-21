@@ -8850,6 +8850,13 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
   Parcoursup together): with the run's token it looks at the report runs in progress (`rapports_busy`, fail-open), waits for
   their end before its first fiche, and stops starting fiches when one begins (every `YIELD_EVERY` = 300 s; « cede »:
   « rapports » in `last_run.json`, and the chain goes on). Red team CR11.
+- **The breaker hears only fiches expected to answer** (21 December). The probe of that morning found the criteria links in
+  place (9 fiches of 11), yet the run started at 05:24 UTC stopped after 30 seconds, as had those of 09:36 and 15:09 the day
+  before: the due list began with about 40 fiches already stored failed (formations gone from the map, such as codes 8 to 35),
+  so 20 of the first 40 « failed » at once while the site was answering. It was never a load problem (four fiches at once
+  stay). Now a fiche already stored failed or without link (`KNOWN_BAD`) that is so again is not counted by the breaker, and
+  the fiches stored failed come last. Of the fiches of the 2027 map, 10,085 of 10,173 had their criteria read by then; the
+  13,000 fiches without link are mostly fiches still in the 2026 campaign, which link no description. Red team CR11.
 - **Red team** `redteam_criteres.py`: CR1 the probed documents (coefficients add up to the printed total, ranked + refused
   never above handled, computed + modified + typed = handled, listed subjects counted independently, a page number never read
   as a coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 the reader's mutants.
