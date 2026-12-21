@@ -90,7 +90,7 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
     ver_assets = (ver or {}).get("assets")
     ver_commit = (ver or {}).get("commit")
     commit_ok = (expected_commit is None) or (ver_commit == expected_commit)
-    add("version", st == 200 and ver is not None and bool(ver_assets) and commit_ok and "no-store" in h.get("cache-control", ""),
+    add("version", st == 200 and ver is not None and isinstance(ver_assets, str) and bool(ver_assets) and commit_ok and "no-store" in h.get("cache-control", ""),
         f"{st}, commit {ver_commit}, assets {ver_assets}, cache {h.get('cache-control')}"
         + ("" if commit_ok else f" (expected {expected_commit})"))
     st, h, page, dt = fetch(base, "/", 30)
@@ -103,9 +103,10 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
     st, h, body, dt = fetch(base, "/api/search?q=licence%20droit", 30)
     s_obj = _json_obj(body) if st == 200 else None
     res = (s_obj.get("results") or []) if s_obj and isinstance(s_obj.get("results"), list) else []
-    add("search", st == 200 and s_obj is not None and bool(res) and dt < max_s, f"{st}, {len(res)} results in {dt:.1f}s")
-    if res:
-        cod = res[0]["cod_aff_form"]
+    cod = res[0].get("cod_aff_form") if res and isinstance(res[0], dict) else None
+    valid_cod = isinstance(cod, (str, int)) and str(cod).isascii() and str(cod).isdigit()
+    add("search", st == 200 and valid_cod and dt < max_s, f"{st}, {len(res)} results in {dt:.1f}s")
+    if valid_cod:
         # Vercel's CDN consumes s-maxage and strips it from what the client sees (Codex review): ask twice and read its
         # client-visible verdict (x-vercel-cache: HIT / STALE on the second answer); off Vercel, read Cache-Control.
         # right after a deployment the CDN may still be filling: up to RETRIES more asks, PAUSE seconds apart; an answer
@@ -118,7 +119,7 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
                 break
             time.sleep(PAUSE)
         f_obj = _json_obj(body) if st == 200 else None
-        add("formation page (shared-cached)", st == 200 and f_obj is not None and bool(f_obj.get("record")) and dt < max_s and shared,
+        add("formation page (shared-cached)", st == 200 and f_obj is not None and isinstance(f_obj.get("record"), dict) and str(f_obj["record"].get("cod_aff_form")) == str(cod) and dt < max_s and shared,
             f"{st} in {dt:.1f}s, x-vercel-cache {h.get('x-vercel-cache')}, {h.get('cache-control')}")
         fetch(base, f"/api/voeux?serie=bt&ids={cod}", 30)
         st, h, body, dt = fetch(base, f"/api/voeux?serie=bt&ids={cod}", 30)
@@ -138,11 +139,24 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
     # from the page's own measures, /api/sante/vitesse): a page that got slower for students turns the check red
     st, h, body, dt = fetch(base, "/api/sante/vitesse", 30)
     v = _json_obj(body) if st == 200 else None
-    worse = [f"{dev} {m} {x['reference']} → {x['recent']}" for dev, row in ((v or {}).get("appareils") or {}).items()
-             for m, x in row.items() if x.get("degrade")]
-    valid_vitesse = v is not None and ("degrade" in v or v.get("mesure") is False)
-    add("speed lived by visitors", st == 200 and valid_vitesse and not (v or {}).get("degrade"),
-        f"{st}, " + ("invalid JSON payload" if not valid_vitesse else "no measure (audience store off)" if v.get("mesure") is False else f"degraded {worse}" if worse else "not degraded"))
+    worse = []
+    devices = (v or {}).get("appareils", {})
+    valid_vitesse = v is not None and (v.get("mesure") is False or
+                                      (v.get("mesure") is True and isinstance(v.get("degrade"), bool)))
+    if not isinstance(devices, dict):
+        valid_vitesse = False
+    else:
+        for dev, row in devices.items():
+            if not isinstance(row, dict):
+                valid_vitesse = False
+                continue
+            for metric, x in row.items():
+                if not isinstance(x, dict) or not isinstance(x.get("degrade"), bool):
+                    valid_vitesse = False
+                elif x["degrade"]:
+                    worse.append(f"{dev} {metric} {x.get('reference')} → {x.get('recent')}")
+    add("speed lived by visitors", st == 200 and valid_vitesse and not v.get("degrade") and not worse,
+        f"{st}, " + ("invalid JSON payload" if not valid_vitesse else "no measure (audience store off)" if v.get("mesure") is False else f"degraded {worse}" if v.get("degrade") or worse else "not degraded"))
     return out
 
 

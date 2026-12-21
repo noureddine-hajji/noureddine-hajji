@@ -73,3 +73,15 @@ def test_monitor_workflow_fails_loudly_when_url_unset():
     wf = (REPO / ".github" / "workflows" / "suptracker-monitor.yml").read_text()
     assert "::error::SUPTRACKER_URL is not set" in wf
     assert "exit 1" in wf
+
+
+def test_malformed_nested_json_marks_the_affected_check_and_continues():
+    for path, obj, check in (
+        ("/api/search?q=licence%20droit", {"results": [None]}, "search"),
+        ("/api/formation/123", {"record": {"cod_aff_form": "124"}}, "formation page (shared-cached)"),
+        ("/api/sante/vitesse", {"mesure": True, "degrade": None}, "speed lived by visitors"),
+        ("/api/sante/vitesse", {"mesure": True, "degrade": False, "appareils": {"mobile": []}}, "speed lived by visitors"),
+    ):
+        fetch = _fake_fetch({path: (200, {"x-vercel-cache": "HIT"}, json.dumps(obj).encode(), 0.05)})
+        results = {name: ok for name, ok, _ in M.checks("https://x.test", 8.0, fetch=fetch)}
+        assert "speed lived by visitors" in results and not results[check]
