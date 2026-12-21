@@ -24,6 +24,9 @@ RETRIES, PAUSE = 2, 2.0
 # the vœux peak, (month, day) to (month, day) included, UTC: the official 2027 calendar's list opens on 18 January and the last
 # confirmations close on 1 April; the hourly check starts three days before (owner, 2026-11-29)
 PEAK = ((1, 15), (4, 1))
+# Wave 1 PR C (SC-22): admission-phase peak (late May through mid-July, when Parcoursup admission answers open)
+PEAK_JUIN = ((5, 25), (7, 15))
+PEAKS = (PEAK, PEAK_JUIN)
 # headers added to every request of this site only (scripts/apercu.py: Vercel's protection-bypass header for a preview; empty here)
 EXTRA: dict[str, str] = {}
 
@@ -45,7 +48,17 @@ ONLY_SAME_ORIGIN = False        # apercu.py: never follow a preview elsewhere (V
 
 
 def in_peak(d: dt_.date) -> bool:
-    return PEAK[0] <= (d.month, d.day) <= PEAK[1]
+    return any(a <= (d.month, d.day) <= b for a, b in PEAKS)
+
+
+def _json_obj(body: bytes | None) -> dict | None:
+    if not body:
+        return None
+    try:
+        obj = json.loads(body)
+        return obj if isinstance(obj, dict) else None
+    except (ValueError, TypeError):
+        return None
 
 
 def get(base: str, path: str, timeout: float, body: dict | None = None) -> tuple[int, dict, bytes, float]:
@@ -64,7 +77,7 @@ def get(base: str, path: str, timeout: float, body: dict | None = None) -> tuple
         return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read(), time.monotonic() - t
 
 
-def checks(base: str, max_s: float, fetch=get) -> list[tuple[str, bool, str]]:
+def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = None) -> list[tuple[str, bool, str]]:
     out = []
 
     def add(name, ok, detail):
@@ -73,19 +86,24 @@ def checks(base: str, max_s: float, fetch=get) -> list[tuple[str, bool, str]]:
     st, h, body, dt = fetch(base, "/readyz", 30)
     add("readyz", st == 200 and dt < max_s * 3, f"{st} in {dt:.1f}s")
     st, h, body, dt = fetch(base, "/api/version", 30)
-    ver = json.loads(body) if st == 200 else {}
-    add("version", st == 200 and ver.get("assets") and "no-store" in h.get("cache-control", ""),
-        f"{st}, commit {ver.get('commit')}, assets {ver.get('assets')}, cache {h.get('cache-control')}")
+    ver = _json_obj(body) if st == 200 else None
+    ver_assets = (ver or {}).get("assets")
+    ver_commit = (ver or {}).get("commit")
+    commit_ok = (expected_commit is None) or (ver_commit == expected_commit)
+    add("version", st == 200 and ver is not None and bool(ver_assets) and commit_ok and "no-store" in h.get("cache-control", ""),
+        f"{st}, commit {ver_commit}, assets {ver_assets}, cache {h.get('cache-control')}"
+        + ("" if commit_ok else f" (expected {expected_commit})"))
     st, h, page, dt = fetch(base, "/", 30)
     v = re.search(rb'/static/app\.js\?v=([0-9a-f]+)', page or b"")
-    add("page points to the live assets", st == 200 and v and v.group(1).decode() == ver.get("assets"),
+    add("page points to the live assets", st == 200 and v and v.group(1).decode() == ver_assets,
         f"{st}, page v={v.group(1).decode() if v else None}")
     if v:
         st, h, _, dt = fetch(base, f"/static/app.js?v={v.group(1).decode()}", 30)
         add("versioned app.js immutable", st == 200 and "immutable" in h.get("cache-control", ""), f"{st}, {h.get('cache-control')}")
     st, h, body, dt = fetch(base, "/api/search?q=licence%20droit", 30)
-    res = json.loads(body).get("results", []) if st == 200 else []
-    add("search", st == 200 and res and dt < max_s, f"{st}, {len(res)} results in {dt:.1f}s")
+    s_obj = _json_obj(body) if st == 200 else None
+    res = (s_obj.get("results") or []) if s_obj and isinstance(s_obj.get("results"), list) else []
+    add("search", st == 200 and s_obj is not None and bool(res) and dt < max_s, f"{st}, {len(res)} results in {dt:.1f}s")
     if res:
         cod = res[0]["cod_aff_form"]
         # Vercel's CDN consumes s-maxage and strips it from what the client sees (Codex review): ask twice and read its
@@ -99,7 +117,8 @@ def checks(base: str, max_s: float, fetch=get) -> list[tuple[str, bool, str]]:
             if shared or st != 200 or attempt == RETRIES:
                 break
             time.sleep(PAUSE)
-        add("formation page (shared-cached)", st == 200 and dt < max_s and shared,
+        f_obj = _json_obj(body) if st == 200 else None
+        add("formation page (shared-cached)", st == 200 and f_obj is not None and bool(f_obj.get("record")) and dt < max_s and shared,
             f"{st} in {dt:.1f}s, x-vercel-cache {h.get('x-vercel-cache')}, {h.get('cache-control')}")
         fetch(base, f"/api/voeux?serie=bt&ids={cod}", 30)
         st, h, body, dt = fetch(base, f"/api/voeux?serie=bt&ids={cod}", 30)
@@ -118,11 +137,12 @@ def checks(base: str, max_s: float, fetch=get) -> list[tuple[str, bool, str]]:
     # sprint « fiabilité et vitesse », PR B: the speed REAL visitors lived these two days, against the seven days before (verdicts
     # from the page's own measures, /api/sante/vitesse): a page that got slower for students turns the check red
     st, h, body, dt = fetch(base, "/api/sante/vitesse", 30)
-    v = json.loads(body) if st == 200 else {}
-    worse = [f"{dev} {m} {x['reference']} → {x['recent']}" for dev, row in (v.get("appareils") or {}).items()
+    v = _json_obj(body) if st == 200 else None
+    worse = [f"{dev} {m} {x['reference']} → {x['recent']}" for dev, row in ((v or {}).get("appareils") or {}).items()
              for m, x in row.items() if x.get("degrade")]
-    add("speed lived by visitors", st == 200 and not v.get("degrade"),
-        f"{st}, " + ("no measure (audience store off)" if v.get("mesure") is False else f"degraded {worse}" if worse else "not degraded"))
+    valid_vitesse = v is not None and ("degrade" in v or v.get("mesure") is False)
+    add("speed lived by visitors", st == 200 and valid_vitesse and not (v or {}).get("degrade"),
+        f"{st}, " + ("invalid JSON payload" if not valid_vitesse else "no measure (audience store off)" if v.get("mesure") is False else f"degraded {worse}" if worse else "not degraded"))
     return out
 
 
@@ -140,9 +160,10 @@ def main(argv=None) -> int:
     ap.add_argument("url")
     ap.add_argument("--max-seconds", type=float, default=8.0)
     ap.add_argument("--report", default=None, help="write the issue's text here (French)")
+    ap.add_argument("--expected-commit", default=None, help="fail if /api/version commit differs")
     a = ap.parse_args(argv)
     try:
-        res = checks(a.url, a.max_seconds)
+        res = checks(a.url, a.max_seconds, expected_commit=a.expected_commit)
     except Exception as e:  # noqa: BLE001 - an unreachable site is a failure, reported plainly
         res = [("site reachable", False, f"{type(e).__name__}: {e}")]
     if a.report:
