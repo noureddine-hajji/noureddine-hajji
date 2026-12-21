@@ -89,7 +89,12 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
     ver = _json_obj(body) if st == 200 else None
     ver_assets = (ver or {}).get("assets")
     ver_commit = (ver or {}).get("commit")
-    commit_ok = (expected_commit is None) or (ver_commit == expected_commit)
+    # /api/version publishes the first seven hex digits, CI generally supplies all forty.
+    commit_ok = expected_commit is None or (
+        isinstance(ver_commit, str) and re.fullmatch(r"[a-fA-F0-9]{7}", ver_commit) is not None
+        and re.fullmatch(r"[a-fA-F0-9]{7,40}", expected_commit) is not None
+        and expected_commit.lower().startswith(ver_commit.lower())
+    )
     add("version", st == 200 and ver is not None and isinstance(ver_assets, str) and bool(ver_assets) and commit_ok and "no-store" in h.get("cache-control", ""),
         f"{st}, commit {ver_commit}, assets {ver_assets}, cache {h.get('cache-control')}"
         + ("" if commit_ok else f" (expected {expected_commit})"))

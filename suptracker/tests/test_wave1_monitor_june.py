@@ -44,6 +44,9 @@ def test_monitor_fails_on_invalid_json_or_empty_payloads():
     ))
     assert bad_ver["version"] is False
 
+    for expected in ("abc1234", "ABC1234" + "0" * 33):
+        assert all(ok for _, ok, _ in M.checks("https://x.test", 8.0, fetch=_fake_fetch(), expected_commit=expected))
+
     bad_commit = dict((n, ok) for n, ok, _ in M.checks(
         "https://x.test", 8.0, fetch=_fake_fetch(), expected_commit="9999999"
     ))
