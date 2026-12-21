@@ -147,6 +147,11 @@ def test_git_push_retry_aborts_when_precheck_fails_after_rebase(tmp_path):
     _git(a, "push", "-q", "origin", "main")
     _git(tmp_path, "clone", "-q", str(origin), str(b))
 
+    # The shell script runs git rebase outside _git's temporary environment.
+    # Give only this disposable clone an identity, as in the actual data workflow.
+    _git(b, "config", "--local", "user.name", "Warehouse test")
+    _git(b, "config", "--local", "user.email", "warehouse@example.invalid")
+
     # Concurrent workflow updates input.txt on origin
     (a / "input.txt").write_text("v2\n")
     _git(a, "add", "input.txt")
@@ -164,12 +169,12 @@ def test_git_push_retry_aborts_when_precheck_fails_after_rebase(tmp_path):
            "GIT_PUSH_PRECHECK": '[ "$(cat input.txt)" = "v1" ]'}
     res = subprocess.run(["bash", str(script), "main"], cwd=b, env=env, capture_output=True, text=True)
     assert res.returncode == 1
-    assert "::error::" in res.stdout
+    assert "::error::pre-push check failed after rebase" in res.stdout, (res.stdout, res.stderr)
     assert _git(origin, "rev-parse", "main") == head_before
 
     # When precheck passes (disjoint commit did not touch input.txt), push succeeds
     env_ok = {**os.environ, "GIT_PUSH_ATTEMPTS": "2", "GIT_PUSH_WAIT": "1",
               "GIT_PUSH_PRECHECK": '[ "$(cat input.txt)" = "v2" ]'}
     res_ok = subprocess.run(["bash", str(script), "main"], cwd=b, env=env_ok, capture_output=True, text=True)
-    assert res_ok.returncode == 0
+    assert res_ok.returncode == 0, (res_ok.stdout, res_ok.stderr)
     assert "stale warehouse" in _git(origin, "log", "--format=%s", "main")
