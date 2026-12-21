@@ -8857,6 +8857,10 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
   stay). Now a fiche already stored failed or without link (`KNOWN_BAD`) that is so again is not counted by the breaker, and
   the fiches stored failed come last. Of the fiches of the 2027 map, 10,085 of 10,173 had their criteria read by then; the
   13,000 fiches without link are mostly fiches still in the 2026 campaign, which link no description. Red team CR11.
+  The same day, the run of 06:49 UTC read again, once, the 13,400 fiches stored during the outages of 19-20 December: 7,721
+  have no fiche page any more (stored failed), 5,650 answered again without link and wait for their second reading, 4 gave
+  criteria. Those 5,650 then began the due list of the next run and stopped it at once: a fiche waiting for its second
+  reading after a bad one (retry with a reason) is not counted by the breaker either (`heard`).
 - **Red team** `redteam_criteres.py`: CR1 the probed documents (coefficients add up to the printed total, ranked + refused
   never above handled, computed + modified + typed = handled, listed subjects counted independently, a page number never read
   as a coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 the reader's mutants.
