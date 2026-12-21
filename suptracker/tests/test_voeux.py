@@ -21,8 +21,24 @@ REAL_DB = ROOT / "data" / "suptracker.duckdb"
 def db(tmp_path_factory):
     d = tmp_path_factory.mktemp("voeux")
     make_raw(d / "raw")
-    return cached_build(d / "raw", d / "w.duckdb", success_source=None, poursuite_sources=None, cereq_source=None,
-                           onisep_sources={})
+    path = cached_build(d / "raw", d / "w.duckdb", success_source=None, poursuite_sources=None, cereq_source=None,
+                        onisep_sources={})
+    # The shared fixture has no active safety in V7's sample. Extend only this test's
+    # private copy with one MPSI and one BTS, leaving their historical peers absent.
+    with duckdb.connect(str(path)) as con:
+        con.execute("""INSERT INTO core.cartographie (cod_aff_form, carto_session)
+                       VALUES ('1120', 2026), ('1123', 2026)""")
+    return path
+
+
+def test_completer_checks_current_map(db):
+    with duckdb.connect(str(db), read_only=True) as con:
+        profile = dict(serie="bg", dkey="MATHS+SES", mention="tb", include_paid=True)
+        for present, missing in (("1120", "1134"), ("1123", "1130")):
+            assert not VX.completer(con, [present], **profile)["needed"]
+            result = VX.completer(con, [missing], **profile)
+            assert result["needed"]
+            assert present in {f["cod_aff_form"] for g in result["filieres"] for f in g["formations"]}
 
 
 def test_clean_ids():

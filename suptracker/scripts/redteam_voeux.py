@@ -512,6 +512,8 @@ def completer_cases(c: Ctx, quick: bool = False):
 
 
 def check_completer(c: Ctx, fn=None, quick: bool = False):
+    from suptracker import liste as LI
+    absent = set(LI.absentes(c.con)["codes"])
     fn = fn or VX.completer
     bad, n_groups, n_sugg = [], 0, 0
     for serie, dkey, mention, acad, ids in completer_cases(c, quick):
@@ -536,8 +538,10 @@ def check_completer(c: Ctx, fn=None, quick: bool = False):
                         bad.append(("paid shown", f["cod_aff_form"]))
             n_groups += len(g)
             n_sugg += sum(len(v) for v in g.values())
-        # a list WITH a sure safety asks for nothing
-        sure = [cod for cod, f in c.full(serie, dkey, mention, c.type_of[ids[0]]).items() if f["zone"] == "securite" and f["uncertain"] is False and not f.get("small_cohort")][:1]
+        # Stage 2 describes historical admits. Only a safety still on the active map stops suggestions.
+        sure = [cod for cod, f in c.full(serie, dkey, mention, c.type_of[ids[0]]).items()
+                if cod not in absent and f["zone"] == "securite" and f["uncertain"] is False
+                and not f.get("small_cohort")][:1]
         if sure:
             r = fn(c.con, ids[:3] + sure, serie=serie, dkey=dkey, mention=mention, academie=acad)
             if r["needed"] or r["filieres"]:
