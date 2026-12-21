@@ -375,17 +375,44 @@ def rows_of(cod: str, url: str, d: dict, digest: str) -> dict:
     return out
 
 
+# a table too big for one file is kept in parts, by formation code: GitHub refuses a file over 100 MB, and matieres.csv reached
+# 90 MB on 21 December 2026 (1.08 million rows). Its parts sit in a folder of the same name (matieres/part-0.csv …), each
+# formation's rows in one part, in their order; readers see one table.
+PARTS = {"matieres.csv": 8}
+
+
+def parts_dir(path: Path) -> Path:
+    return path.with_suffix("")
+
+
 def _read(path: Path) -> list[dict]:
     import csv
+    d = parts_dir(path)
+    if path.name in PARTS or (d.is_dir() and not path.exists()):
+        files = sorted(d.glob("part-*.csv"), key=lambda p: int(p.stem.split("-")[1])) if d.is_dir() else []
+        if files:
+            return [r for p in files for r in csv.DictReader(open(p, encoding="utf-8"))]
     return list(csv.DictReader(open(path, encoding="utf-8"))) if path.exists() else []
 
 
 def _write(path: Path, cols: list, rows: list) -> None:
     import csv
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
+    n = PARTS.get(path.name)
+    if not n:
+        targets = [(path, rows)]
+    else:
+        d = parts_dir(path)
+        d.mkdir(exist_ok=True)
+        split = [[] for _ in range(n)]
+        for r in rows:
+            split[int(r["cod_aff_form"]) % n].append(r)
+        targets = [(d / f"part-{i}.csv", split[i]) for i in range(n)]
+        path.unlink(missing_ok=True)   # the single file of before: its rows are now in the parts
+    for p, rs in targets:
+        with open(p, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(rs)
 
 
 def order(all_codes: list[str], fiches_etat: Path) -> list[str]:

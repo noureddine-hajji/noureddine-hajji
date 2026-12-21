@@ -8870,6 +8870,13 @@ Since the 2027 campaign, each Parcoursup fiche links « le(s) descriptif(s) dét
   have no fiche page any more (stored failed), 5,650 answered again without link and wait for their second reading, 4 gave
   criteria. Those 5,650 then began the due list of the next run and stopped it at once: a fiche waiting for its second
   reading after a bad one (retry with a reason) is not counted by the breaker either (`heard`).
+- **The subjects table in parts** (21 December). `matieres.csv` reached 90 MB (1.08 million rows), and GitHub refuses a file
+  over 100 MB: one more growth and no reading could be committed. It is now kept in eight parts, `data/criteres/matieres/part-0.csv`
+  to `part-7.csv` (about 11 MB each), by formation code (a formation's rows stay in one part, in their order). The reader
+  (`scripts/criteres_classement.py`, `PARTS`) writes the parts and removes the single file; it and `suptracker/criteres.py`
+  read the parts back as one table, and still read a single file where no part exists. The build is unchanged (same stored
+  criteria, same subject ids, checked on the real data); the harvest fingerprint covers the folder. Red team CR12 (mutants:
+  one file, parts not by code, the old file kept, a part skipped; `--real`: no file of `data/criteres` over 50 MB).
 - **Red team** `redteam_criteres.py`: CR1 the probed documents (coefficients add up to the printed total, ranked + refused
   never above handled, computed + modified + typed = handled, listed subjects counted independently, a page number never read
   as a coefficient), CR2 the harvest on a fake site, CR3 masking and no PDF, CR4 the reader's mutants.
