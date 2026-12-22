@@ -9101,5 +9101,7 @@ disponibles depuis cette référence »), then approved the two rules below and 
   « dentaire », « sage-femme » and « kiné » find the map's 328 LPS (`search.TAG_RULES`, a tag matched on the name), with one sentence and
   the official link (`LPS_URL`). A job page that started by PASS or L.AS starts by the LPS, first and with no figure
   (`parcours._lps`, at serve time); its other entries still read the 2025 campaign. Physiotherapy: LPS, or a STAPS or biology licence. The public page `/formation/<code>` of a formation off the map says so and leaves the sitemap.
+- The new formations took the map's base answer over its 700 KB budget (719): coordinates are sent with 4 decimals (11 m; the page
+  prints whole kilometres) and compressed at level 9 (690 KB).
 - Red team `scripts/redteam_carte_suivie.py` (CV1-CV11, 40 mutants; `--real` or `--db PATH` reads a warehouse), test
   `tests/test_carte_suivie.py`.

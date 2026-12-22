@@ -358,7 +358,7 @@ def _offres(con, rows, app: bool) -> list[dict]:
             att |= initial_but.get((uai, m), set()) if uai and app else set()
         out.append({"cod_aff_form": cod, "etablissement": etab or "", "formation": nom or fl or "", "ville": commune or "",
                     "academie": top(by_uai.get(uai)) or top(by_dep.get(_fold(dep))),
-                    "lat": None if lat is None else round(lat, 5), "lon": None if lon is None else round(lon, 5),
+                    "lat": None if lat is None else round(lat, 4), "lon": None if lon is None else round(lon, 4),
                     "contrat_etab": tc, "select_form": None, "internat": internat, "distance": distance, "amenag_sport": sport,
                     "amenag_art": art, "taux_acces_ens": None, "type_key": None, "diplome": d, "mention": m,
                     "statut": statut_carto(tc) if app else statut_initiale(tc),
@@ -706,7 +706,7 @@ def _couche_build(con, mark) -> dict:
         payload = {"partie": partie, "session": session, "offre_apprentissage": offre, "dict_keys": list(DICT_KEYS),
                    "strings": P["strings"], "kinds": P["kinds"], "rows": P["rows"]}
         raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
-        out[partie] = {"json": raw, "gzip": gzip.compress(raw, 6, mtime=0),
+        out[partie] = {"json": raw, "gzip": gzip.compress(raw, 9, mtime=0),
                        "etag": '"' + hashlib.sha256(raw).hexdigest()[:20] + '"', "n": len(P["rows"])}
     return out
 
@@ -816,7 +816,7 @@ def _layer(con) -> tuple:
         d, m = diplome_of(r[15], r[16], r[17], r[2])
         x = dict(zip(FIELDS, r[:15]))
         if x["lat"] is not None:
-            x["lat"], x["lon"] = round(x["lat"], 5), round(x["lon"], 5)
+            x["lat"], x["lon"] = round(x["lat"], 4), round(x["lon"], 4)   # 4 decimals = 11 m: the page prints whole km, the layer stays under VT3
         gs = groupes_of(d, m, dom)
         x["mention"], x["groupe"], x["statut"] = m, gs[0], statut_of(x["contrat_etab"])
         if len(gs) > 1:
