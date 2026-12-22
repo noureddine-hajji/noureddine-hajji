@@ -82,6 +82,8 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
         for f in J.stage2(con, dkey, mention, tks[0], academie, serie=serie, only=[c for t in tks for c in by_type[t]],
                           moyenne=moyenne, voie=voie, types=tks)["formations"]:
             rows[f["cod_aff_form"]] = f
+    from . import liste as LI
+    absent = set(LI.absentes(con)["codes"])
     figs = figures(con, [c for c in cods if c in rows], {c: meta[c]["type_key"] for c in meta}, serie=serie, dkey=dkey, voie=voie)
     out = []
     for c in cods:
@@ -95,6 +97,7 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
             out.append({"status": "ok", **{k: f.get(k) for k in ROW_KEYS},
                         "complement": PB._view(f, None)["complement"],      # cleaned exactly as Plan B shows it
                         "position": position(f), "paid": meta[c]["paid"],
+                        "absente_carte": c in absent,                       # Wave 0 (SC-02): unverified in active map
                         "bounds": f["spos"]["bounds"] if f.get("spos") else None, "capa_fin": meta[c]["capa_fin"],
                         # R5: the average's range among the admits (estimation); audit 8 (second pass): the student's own
                         # bac when its bounds are published (twin of app.js lire's _pm), else every bac with its count
@@ -184,9 +187,10 @@ def read_list(voeux: list[dict]) -> dict:
     z = [v.get("zone") for v in voeux]
     n = {k: z.count(k) for k in (*SITUATED, "indetermine", "non_ouvert")}
     n["non_situe"] = sum(1 for v in voeux if v["status"] != "ok")
-    # audit 4 (Yanis): a safety read on fewer than 10 admits of the student's bac (small_cohort) is not « sure » either, as
-    # Plan B and « Compléter » already rule (planb.usable): the list never says « sûre » beside « lecture moins solide »
-    ok = [v for v in voeux if v.get("zone") == "securite" and not v.get("uncertain") and not v.get("small_cohort")]
+    # audit 4 (Yanis) + Wave 0 (SC-02): a safety read on <10 admits of the student's bac (small_cohort) OR absent from the
+    # latest Parcoursup map (absente_carte) is never counted as « sure » or « large » while unverified
+    ok = [v for v in voeux if v.get("zone") == "securite" and not v.get("uncertain")
+          and not v.get("small_cohort") and not v.get("absente_carte")]
     sure = len(ok)
     large = sum(1 for v in ok if v.get("large"))
     sure_bg = sum(1 for v in ok if v.get("serie") == "bg")
@@ -290,6 +294,8 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
             "filieres": [], "hidden_paid": 0, **({"pool": True} if pool else {})}
     if not needed:
         return base
+    from . import liste as LI
+    absent = set(LI.absentes(con)["codes"])
     listed = {v["cod_aff_form"] for v in ev["voeux"]}
     # audit 8 eleventh pass (Léa m1): « Distance au plus proche de vos vœux, toutes filières » measured only the vœux of the
     # suggestion's filière (Saint-Étienne at 50 km, 3 km from her BUT GEA there): every placed vœu counts
@@ -332,7 +338,8 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
         if pool:
             cands = []
             for f in rows:
-                if (f["filiere"] not in rel or f["cod_aff_form"] in listed or any(PB.same_pool(t, f) for t in targets)
+                if (f["filiere"] not in rel or f["cod_aff_form"] in listed or f["cod_aff_form"] in absent
+                        or any(PB.same_pool(t, f) for t in targets)
                         or f["lec"]["ferme"] or f.get("rate_fragile") or f.get("small_cohort") or f.get("taux_acces_ens") is None):
                     continue
                 kms = [PB.haversine_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in placed]
@@ -343,7 +350,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
             continue
         pool_ = []
         for f in rows:
-            if f["filiere"] not in rel or f["cod_aff_form"] in listed or not PB.usable(f):
+            if f["filiere"] not in rel or f["cod_aff_form"] in listed or f["cod_aff_form"] in absent or not PB.usable(f):
                 continue
             if f["zone"] != "securite" or f["uncertain"]:
                 continue

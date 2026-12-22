@@ -7,15 +7,19 @@ const tokenGet = () => { try { return sessionStorage.getItem(STATS_TOKEN_KEY) ||
 const tokenSet = (v) => { try { v ? sessionStorage.setItem(STATS_TOKEN_KEY, v) : sessionStorage.removeItem(STATS_TOKEN_KEY); } catch (_) { /* storage blocked */ } };
 const pc = (v, d = 1) => (v == null ? "—" : `${fmt(100 * v, d)} %`);
 const ROUTE_LABEL = { home: "Accueil", info: "Pages d'information", search: "Recherche", fiche: "Fiche formation", evolution: "Évolution", compare: "Comparateur",
-  specialites: "Spécialités", qualite: "Qualité des données", parcours: "Mon parcours", stats: "Audience", voeux: "Mes vœux", metiers: "Métiers",
+  specialites: "Spécialités", qualite: "Qualité des données", parcours: "Mon parcours", stats: "Audience", glossaire: "Glossaire", voeux: "Mes vœux", metiers: "Métiers",
+  carte: "Carte", comprendre: "Comprendre", selectivite: "Sélectivité", observatoire: "Observatoire",
   reorientation: "Je me réoriente", calendrier: "Calendrier", accompagner: "Accompagner un élève",
-  premiere: "Seconde et première", liste: "Liste partagée" };
-const SOURCE_LABEL = { direct: "Accès direct / favori", moteur: "Moteur de recherche", parcoursup: "parcoursup.fr", onisep: "Onisep",
+  premiere: "Seconde et première", liste: "Liste partagée", profil: "Mon profil", guide: "Guide des vœux",
+  projet: "Projet de formation motivé", portesouvertes: "Portes ouvertes", transfert: "Transférer mes données",
+  kit: "Kit d'accompagnement", apresjuin: "Après le 1er juin", chiffres: "Chiffres et analyses",
+  diplome: "Diplômes", unepage: "Ma liste en une page", interets: "Centres d'intérêt" };
+const SOURCE_LABEL = { direct: "Accès direct / favori", moteur: "Moteur de recherche", parcoursup: "parcoursup.gouv.fr / parcoursup.fr", onisep: "Onisep",
   education: "Sites education.gouv", ent: "ENT / Pronote / académies", social: "Réseaux sociaux & messageries", autre: "Autres sites" };
 const REASON_LABEL = { utile: "Utile (avis positif)", introuvable: "Ne trouve pas", incomprehensible: "Chiffres difficiles à comprendre",
   manque_info: "Information manquante", erreur_donnees: "Donnée jugée fausse", lent: "Lenteur" };
 const PAGE_LABEL = { fiche: "Fiche formation", parcours: "Mon parcours", search: "Résultats de recherche", voeux: "Mes vœux", reorientation: "Je me réoriente" };
-const TAB_LABEL = { admission: "Y entrer", jury: "Ce que regarde le jury", reussite: "Réussir et poursuivre", emploi: "Emploi et métiers", historique: "Historique" };
+const TAB_LABEL = { admission: "Y entrer", jury: "Ce que regarde le jury", cout: "Combien ça coûte", reussite: "Réussir et poursuivre", emploi: "Emploi et métiers", historique: "Historique" };
 
 async function statsApi(days) {
   const r = await fetch(`/api/stats?days=${days}`, { headers: { Authorization: `Bearer ${tokenGet()}` }, cache: "no-store" });
@@ -184,9 +188,10 @@ function hbars(entries, { total, unit = "", labels = {} } = {}) {
 
 function funnelView(f) {
   const top = Math.max(1, f[0].visitors);
+  const max = Math.max(top, ...f.map((s) => s.visitors));
   return `<div class="hbars">${f.map((s, i) => `<div class="hbar"><span class="hl">${i + 1} · ${esc(s.stage)}</span>
-    <span class="ht"><span class="hf" style="width:${(100 * s.visitors / top).toFixed(1)}%"></span></span>
-    <span class="hv num">${fmt(s.visitors)} <span class="muted">· ${pc(s.visitors / top, 0)}${i ? ` · ${f[i - 1].visitors ? pc(s.visitors / f[i - 1].visitors, 0) : "—"} de l'étape ${i}` : ""}</span></span></div>`).join("")}</div>`;
+    <span class="ht"><span class="hf" style="width:${Math.min(100, 100 * s.visitors / max).toFixed(1)}%"></span></span>
+    <span class="hv num">${fmt(s.visitors)} <span class="muted">· ${i ? `${pc(s.visitors / top, 0)} des visiteurs` : "base (visiteurs-jours)"}</span></span></div>`).join("")}</div>`;
 }
 
 function satisfaction(fb) {
@@ -274,7 +279,7 @@ async function viewStats(daysArg) {
       ${d.daily.slice().reverse().map((r) => `<tr><td>${r.day}</td><td class="small">${esc(r.phase || "")}</td><td class="num">${fmt(r.visitors)}</td><td class="num">${fmt(r.pageviews)}</td><td class="num">${fmt(r.searches)}</td><td class="num">${fmt(r.zero)}</td></tr>`).join("")}
     </table></div></details></div>
   <div class="charts">
-    <div class="card"><h2>Entonnoir élève</h2><p class="muted small">Visiteurs distincts ayant atteint chaque étape. Le clic vers Parcoursup est notre meilleur signal d'utilité.</p>${funnelView(d.funnel)}
+    <div class="card"><h2>Parcours par étape</h2><p class="muted small">Visiteurs-jours distincts comptés indépendamment à chaque étape (un visiteur arrivé directement sur une fiche formation est compté à l'étape 3 sans passer par la recherche). Le clic vers Parcoursup est notre meilleur signal d'utilité.</p>${funnelView(d.funnel)}
       <p class="muted small">« Mon parcours » : ${fmt(d.journey.stage1)} profils analysés, ${fmt(d.journey.stage2)} positionnements détaillés.</p>
       ${d.actions ? `<h3 style="margin-top:12px">Actions des élèves</h3><p class="muted small">Visiteurs-jours distincts (et nombre d'actions). La formation concernée n'est jamais enregistrée.</p>
       <div class="scroll"><table><tr><th>Action</th><th class="num">Visiteurs</th><th class="num">Actions</th></tr>

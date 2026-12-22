@@ -92,6 +92,16 @@ def stage_view(con, cod, prof):
 
 @check("B1 every suggestion is more accessible for the profile, re-derived independently from 'Mon parcours'")
 def b1(con, real):
+    # The active map may remove every near-miss in a sample. Exercise the exact boundary
+    # independently of the available schools, both normally and under B17's rule mutations.
+    target = dict(zone="ambitieux", taux_acces_ens=20, cdf=0.3, uncertain=False)
+    for gain, expected in ((14, None), (15, "acces")):
+        candidate = dict(target, taux_acces_ens=20 + gain)
+        if PB.why_better(target, candidate) != expected:
+            return False, f"same-zone access gain of {gain} points should yield {expected!r}"
+    uncertain = dict(target, zone="cible", uncertain=True)
+    if PB.why_better(target, uncertain) is not None:
+        return False, "an uncertain zone improvement alone is not enough"
     rank = {"hors_profil": 0, "ambitieux": 1, "cible": 2, "securite": 3}
     bad, n = [], 0
     for cod, prof, paid, r, _ in runs(con):
@@ -127,8 +137,10 @@ def b2(con, real):
     return bad == 0, f"{bad}/{n} from another programme"
 
 
-@check("B3 never a fragile, closed, tiny or unreadable formation")
+@check("B3 never a fragile, closed, tiny, absent-from-map or unreadable formation")
 def b3(con, real):
+    from suptracker import liste as LI
+    absent = set(LI.absentes(con)["codes"])
     bad = []
     for cod, prof, paid, r, _ in runs(con):
         if not r["alternatives"]:
@@ -136,7 +148,8 @@ def b3(con, real):
         v = stage_view(con, cod, prof)
         for a in r["alternatives"]:
             c = v[a["cod_aff_form"]]
-            if c["zone"] in ("non_ouvert", "indetermine") or c.get("rate_fragile") or c.get("small_cohort") or c["taux_acces_ens"] is None:
+            if (c["zone"] in ("non_ouvert", "indetermine") or c.get("rate_fragile") or c.get("small_cohort")
+                    or c["taux_acces_ens"] is None or a["cod_aff_form"] in absent):
                 bad.append(a["cod_aff_form"])
     return not bad, f"{len(bad)} unusable suggestions"
 

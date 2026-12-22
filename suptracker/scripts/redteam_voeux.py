@@ -96,7 +96,7 @@ def ref_reading(voeux: list[dict]) -> dict:
     zones = [v["zone"] for v in voeux]
     cnt = lambda z: sum(1 for x in zones if x == z)  # noqa: E731
     situated = cnt("securite") + cnt("cible") + cnt("ambitieux") + cnt("hors_profil")
-    sure = len([v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort")])   # audit 4
+    sure = len([v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort") and not v.get("absente_carte")])   # audit 4 + SC-02
     codes = []
     if voeux:
         if sure == 0:
@@ -113,7 +113,7 @@ def ref_reading(voeux: list[dict]) -> dict:
             codes.append("aucune_cible")
         codes = codes or ["equilibree"]
         # owner, 2026-11-19: a sure safety of the bac général and none « large » -> an information, after the others
-        sure_bg = [v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort") and v.get("serie") == "bg"]
+        sure_bg = [v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort") and not v.get("absente_carte") and v.get("serie") == "bg"]
         if sure_bg and not any(v.get("large") for v in sure_bg):
             codes.append("aucune_securite_large")
     return {"codes": codes, "sure": sure, "situated": situated}
@@ -423,7 +423,10 @@ def ref_completer(con, ev, *, serie, dkey, mention, academie, include_paid, limi
     """The red team's own suggestions: safety read with certainty, same programme, solid reading, not listed, not the same
     concours pool, paid only on request, 2 per establishment, 3 per filière, entirely remote last, then académie then nearest
     vœu (independent code)."""
-    needed = not any(v.get("zone") == "securite" and v.get("uncertain") is False for v in ev["voeux"])
+    from suptracker import liste as LI
+    absent = set(LI.absentes(con)["codes"])
+    needed = not any(v.get("zone") == "securite" and v.get("uncertain") is False
+                     and not v.get("small_cohort") and not v.get("absente_carte") for v in ev["voeux"])
     if not needed:
         return {"needed": False, "groups": {}, "hidden": 0}
     listed = {v["cod_aff_form"] for v in ev["voeux"]}
@@ -449,7 +452,8 @@ def ref_completer(con, ev, *, serie, dkey, mention, academie, include_paid, limi
         ok = []
         for f in rows:
             pos = f["spos"]["cdf_used"] if f.get("spos") else f.get("cdf")
-            if (f["filiere"] not in fam or f["cod_aff_form"] in listed or f["zone"] != "securite" or f["uncertain"] is not False
+            if (f["filiere"] not in fam or f["cod_aff_form"] in listed or f["cod_aff_form"] in absent
+                    or f["zone"] != "securite" or f["uncertain"] is not False
                     or f.get("rate_fragile") or f.get("small_cohort") or f.get("taux_acces_ens") is None or pos is None):
                 continue
             if any(t.get("subwish_flag") and f.get("subwish_flag") and f.get("complement") and f.get("complement") == t.get("complement")
@@ -508,6 +512,8 @@ def completer_cases(c: Ctx, quick: bool = False):
 
 
 def check_completer(c: Ctx, fn=None, quick: bool = False):
+    from suptracker import liste as LI
+    absent = set(LI.absentes(c.con)["codes"])
     fn = fn or VX.completer
     bad, n_groups, n_sugg = [], 0, 0
     for serie, dkey, mention, acad, ids in completer_cases(c, quick):
@@ -532,8 +538,10 @@ def check_completer(c: Ctx, fn=None, quick: bool = False):
                         bad.append(("paid shown", f["cod_aff_form"]))
             n_groups += len(g)
             n_sugg += sum(len(v) for v in g.values())
-        # a list WITH a sure safety asks for nothing
-        sure = [cod for cod, f in c.full(serie, dkey, mention, c.type_of[ids[0]]).items() if f["zone"] == "securite" and f["uncertain"] is False and not f.get("small_cohort")][:1]
+        # Stage 2 describes historical admits. Only a safety still on the active map stops suggestions.
+        sure = [cod for cod, f in c.full(serie, dkey, mention, c.type_of[ids[0]]).items()
+                if cod not in absent and f["zone"] == "securite" and f["uncertain"] is False
+                and not f.get("small_cohort")][:1]
         if sure:
             r = fn(c.con, ids[:3] + sure, serie=serie, dkey=dkey, mention=mention, academie=acad)
             if r["needed"] or r["filieres"]:

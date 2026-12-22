@@ -437,11 +437,34 @@ const API_PRIVE = ["/api/voeux", "/api/voeux/completer", "/api/reorientation/voe
   "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
   "/api/compare", "/api/projet/liste",       // sprint A4: the comparator's basket and the projets' list too
   "/api/planb"];                              // audit 8 fifth pass: Plan B's code travels in the body too
+const API_TIMEOUT_ERR = "Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.";
+function apiAbortErr(e) {
+  return e && (e.name === "AbortError" || e.name === "TimeoutError") ? new Error(API_TIMEOUT_ERR) : e;
+}
 function apiFetch(path) {
   const i = path.indexOf("?"), route = i < 0 ? path : path.slice(0, i);
-  if (!API_PRIVE.includes(route)) return fetch(path);
-  return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }) });
+  const nativeSig = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : null;
+  const ctrl = !nativeSig && typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+  const clear = () => { if (timer) clearTimeout(timer); };
+  const sig = nativeSig ? { signal: nativeSig } : ctrl ? { signal: ctrl.signal } : {};
+  const go = () => {
+    if (!API_PRIVE.includes(route)) return (nativeSig || ctrl) ? fetch(path, sig) : fetch(path);
+    return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }), ...sig });
+  };
+  return go().then((r) => {
+    if ((!timer && !nativeSig) || !r) return r;
+    const wrap = (fn) => (...args) => Promise.resolve(fn.apply(r, args)).catch((e) => { throw apiAbortErr(e); }).finally(clear);
+    return new Proxy(r, {
+      get(target, prop) {
+        if (prop === "cancelTimeout") return clear;
+        if (prop === "json" || prop === "text" || prop === "blob" || prop === "arrayBuffer") return wrap(target[prop]);
+        const v = target[prop];
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+  }, (e) => { clear(); throw apiAbortErr(e); });
 }
 // sprint A4: an error keeps its HTTP status, so a 404 (a formation, a job or a page that does not exist) draws the
 // « Page introuvable » view (showError), never a bare line of text
@@ -479,6 +502,7 @@ async function apiPatient(path) {
     try { msg = (await r.json()).detail || msg; } catch (_) { /* non-JSON error body */ }
     throw apiError(r, msg);
   }
+  if (r.cancelTimeout) r.cancelTimeout();
   await new Promise((done) => setTimeout(done, API_RETRY_MS));
   return api(path);                 // the second ask
 }
@@ -826,7 +850,7 @@ function readList(vx) {
   const n = {};
   for (const k of [...VX_SITUATED, "indetermine", "non_ouvert"]) n[k] = cnt(k);
   n.non_situe = vx.filter((v) => v.status !== "ok").length;
-  const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort);   // audit 4: = voeux.read_list
+  const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort && !v.absente_carte);   // audit 4 + SC-02: = voeux.read_list
   const sure = ok.length;
   const large = ok.filter((v) => v.large).length;
   const sureBg = ok.filter((v) => v.serie === "bg").length;
@@ -857,7 +881,7 @@ function voeuxLocal(d, p) {
 }
 // planb.usable / why_better / the order and the caps, over a pool answer
 function pbUsable(f) {
-  return f.zone in ZONE_RANK && !f.rate_fragile && !f.small_cohort && isNum(f.taux_acces_ens) && isNum(f.position);
+  return f.zone in ZONE_RANK && !f.rate_fragile && !f.small_cohort && !f.absente_carte && isNum(f.taux_acces_ens) && isNum(f.position);
 }
 function whyBetter(t, c) {
   const zt = ZONE_RANK[t.zone], zc = ZONE_RANK[c.zone];
@@ -1345,6 +1369,7 @@ function guideCard() {
 // its expectations, what its jury examines from the most important to the least, its advice, verbatim and escaped.
 // The site never writes the project: the student ticks the criteria the draft covers and writes the draft; both stay in this
 // browser (store "projet", read back through projetLoad, never trusted) and are NEVER sent to the server.
+async function copyLocalText(s) { return navigator.clipboard.writeText(s); }
 const PROJET_MAX = 20000;                                  // a draft longer than this is cut before it is kept
 const projetCount = (t) => [...String(t || "")].length;    // characters as a person counts them (an emoji is one)
 function projetLoad() {
@@ -1361,7 +1386,7 @@ function projetLoad() {
 function projetSave(cod, entry) {
   const all = projetLoad();
   if (entry && (entry.coches.length || entry.brouillon)) all[cod] = entry; else delete all[cod];
-  store.set("projet", all);
+  return store.set("projet", all) !== false;
 }
 function projetCounter(n, limite) {
   return `${fmt(n)} caractère${n > 1 ? "s" : ""} sur ${fmt(limite)}, espaces compris.`;
@@ -1390,19 +1415,27 @@ function projetCard(d, saved, open) {
     ${body}
     <h3>Mon brouillon</h3>
     <label for="pj-txt-${esc(cod)}" class="small">Écrivez ici votre projet pour cette formation. Il reste dans ce navigateur : il n'est jamais envoyé.</label>
-    <textarea id="pj-txt-${esc(cod)}" data-pjt="${esc(cod)}" data-limite="${esc(d.limite)}" rows="8">${esc(brouillon)}</textarea>
+    <textarea id="pj-txt-${esc(cod)}" data-pjt="${esc(cod)}" data-limite="${esc(d.limite)}" maxlength="${PROJET_MAX}" rows="8">${esc(brouillon)}</textarea>
     <p class="small" id="pj-n-${esc(cod)}">${projetCounter(n, d.limite)}</p>
     <p class="warn" id="pj-over-${esc(cod)}" role="status"${n > d.limite ? "" : " hidden"}>${esc(projetOver(n, d.limite))}</p>
-    <p class="small">Parcoursup limite le plus souvent ce texte à ${fmt(d.limite)} caractères, espaces compris. La limite affichée pour chaque vœu sur Parcoursup fait foi.</p>
-    <p><button type="button" data-pjdel="${esc(cod)}">Effacer ce brouillon et ces coches</button></p></details>`;
+    <p class="warn" id="pj-save-err-${esc(cod)}" role="alert" hidden></p>
+    <p class="small">Parcoursup limite le plus souvent ce texte à ${fmt(d.limite)} caractères, espaces compris (ce brouillon local accepte jusqu'à ${fmt(PROJET_MAX)} caractères). La limite affichée pour chaque vœu sur Parcoursup fait foi.</p>
+    <p class="toolbar">
+      <button type="button" data-pjcopy="${esc(cod)}">Copier le brouillon</button>
+      <button type="button" data-pjdl="${esc(cod)}">Télécharger (.txt)</button>
+      <button type="button" data-pjdel="${esc(cod)}">Effacer ce brouillon et ces coches</button>
+      <span class="small muted" id="pj-msg-${esc(cod)}" role="status" aria-live="polite"></span>
+    </p></details>`;
 }
 let projetSeq = 0;
 async function viewProjet(cod) {
   const ids = voeux.get(), mk = `projet:${++projetSeq}`;
   $view.dataset.rendered = mk;                                        // before any await (navigation race)
+  const sharedNote = typeof partageOn === "function" && partageOn()
+    ? `<p class="warn small">Mode ordinateur partagé actif : vos brouillons seront effacés à la fermeture de l'onglet. Copiez-les ou téléchargez-les avant de partir.</p>` : "";
   const head = `<h1>Préparer mes projets de formation motivés</h1>
     <p>Pour chaque vœu, voici ce que la formation dit attendre et ce que son jury regarde. Appuyez-vous dessus pour écrire votre projet avec vos propres mots.</p>
-    <p class="small">Le site n'écrit pas votre projet à votre place. Ce que vous cochez et écrivez ici reste dans ce navigateur : rien n'est envoyé.</p>`;
+    <p class="small">Le site n'écrit pas votre projet à votre place. Ce que vous cochez et écrivez ici reste dans ce navigateur : rien n'est envoyé.</p>${sharedNote}`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p>Votre liste de vœux est vide : ajoutez d'abord des formations.</p><a class="btnlink" href="#/carte">Chercher des formations</a></div>`;
     return;
@@ -1413,38 +1446,121 @@ async function viewProjet(cod) {
   const res = ids.map((_, i) => (all && Array.isArray(all.formations) ? all.formations[i] : null) || null);
   if ($view.dataset.rendered !== mk) return;
   const saved = projetLoad(), open = cod && ids.includes(cod) ? cod : ids[0];
-  $view.innerHTML = `${head}${res.map((d, i) => d ? projetCard(d, saved[String(d.cod)] || {}, String(d.cod) === open)
+  const dlAll = res.some(Boolean) ? `<p class="toolbar"><button type="button" id="pj-dl-all">Télécharger tous mes brouillons (.txt)</button></p>` : "";
+  $view.innerHTML = `${head}${dlAll}${res.map((d, i) => d ? projetCard(d, saved[String(d.cod)] || {}, String(d.cod) === open)
     : `<div class="card"><p class="muted">Impossible de charger la fiche de la formation ${esc(ids[i])} pour l'instant.</p></div>`).join("")}
     <p><a href="#/voeux">Retour à mes vœux</a></p>`;
-  const entry = (c) => { const e = projetLoad()[c]; return e ? { coches: [...e.coches], brouillon: e.brouillon } : { coches: [], brouillon: "" }; };
+  // The form is authoritative even if the last storage write failed.
+  const entry = (c) => {
+    const card = document.getElementById(`pj-${c}`);
+    const t = document.getElementById(`pj-txt-${c}`);
+    if (!card || !t) return projetLoad()[c] || { coches: [], brouillon: "" };
+    const coches = [...card.querySelectorAll("input[data-pj]:checked")].map((x) => Number(x.dataset.i));
+    return { coches, brouillon: t.value.slice(0, PROJET_MAX) };
+  };
+  const setSaveErr = (c, ok) => {
+    const el = document.getElementById(`pj-save-err-${c}`);
+    if (!el) return;
+    el.hidden = ok;
+    el.textContent = ok ? "" : "Enregistrement impossible dans ce navigateur (stockage bloqué ou plein) : copiez ou téléchargez votre brouillon avant de fermer l'onglet.";
+  };
+  const dlTxt = (name, text) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const edited = (c) => {
+    const msg = document.getElementById(`pj-msg-${c}`);
+    if (msg) msg.textContent = "";
+    setSaveErr(c, projetSave(c, entry(c)));
+  };
+  const byCode = Object.fromEntries(res.filter(Boolean).map((d) => [String(d.cod), d]));
   $view.querySelectorAll("textarea[data-pjt]").forEach((t) => {
     t.oninput = () => {
-      const c = t.dataset.pjt, lim = Number(t.dataset.limite), e = entry(c);
-      e.brouillon = t.value.slice(0, PROJET_MAX);
-      projetSave(c, e);
+      const c = t.dataset.pjt, lim = Number(t.dataset.limite);
+      edited(c);
       const n = projetCount(t.value), over = document.getElementById(`pj-over-${c}`);
       document.getElementById(`pj-n-${c}`).textContent = projetCounter(n, lim);
       if (over) { const msg = projetOver(n, lim); over.hidden = !msg; if (over.textContent !== msg) over.textContent = msg; }
     };
   });
   $view.querySelectorAll("input[data-pj]").forEach((b) => {
-    b.onchange = () => {
-      const c = b.dataset.pj, i = Number(b.dataset.i), e = entry(c), s2 = new Set(e.coches);
-      if (b.checked) s2.add(i); else s2.delete(i);
-      e.coches = [...s2].sort((x, y) => x - y);
-      projetSave(c, e);
+    b.onchange = () => edited(b.dataset.pj);
+  });
+  $view.querySelectorAll("button[data-pjcopy]").forEach((b) => {
+    b.onclick = async () => {
+      const c = b.dataset.pjcopy, t = document.getElementById(`pj-txt-${c}`), msg = document.getElementById(`pj-msg-${c}`);
+      if (!t || !msg) return;
+      if (!t.value) { msg.textContent = "Rien à copier : le brouillon est vide."; return; }
+      try {
+        await copyLocalText(t.value);
+        msg.textContent = "Brouillon copié.";
+      } catch (_) {
+        t.select();
+        msg.textContent = "Sélectionné : utilisez Ctrl+C (ou Cmd+C) pour copier.";
+      }
+    };
+  });
+  $view.querySelectorAll("button[data-pjdl]").forEach((b) => {
+    b.onclick = () => {
+      const c = b.dataset.pjdl, t = document.getElementById(`pj-txt-${c}`), msg = document.getElementById(`pj-msg-${c}`);
+      if (!t) return;
+      if (!t.value) { if (msg) msg.textContent = "Rien à télécharger : le brouillon est vide."; return; }
+      const d = byCode[c];
+      const hdr = d ? `${d.etablissement} — ${d.formation}\n\n` : "";
+      dlTxt(`projet-${c}.txt`, hdr + t.value);
+      if (msg) msg.textContent = "Brouillon téléchargé.";
     };
   });
   $view.querySelectorAll("button[data-pjdel]").forEach((b) => {
     b.onclick = () => {
-      const c = b.dataset.pjdel;
-      projetSave(c, null);
+      const c = b.dataset.pjdel, prev = entry(c);
+      if (!prev.brouillon && !prev.coches.length) return;
+      if (!projetSave(c, null)) {
+        setSaveErr(c, false);
+        return;
+      }
       const card = document.getElementById(`pj-${c}`);
       card.querySelectorAll("input[data-pj]").forEach((x) => { x.checked = false; });
       const t = card.querySelector("textarea[data-pjt]");
       t.value = "";
       t.oninput();
+      const msg = document.getElementById(`pj-msg-${c}`);
+      if (msg && (prev.brouillon || prev.coches.length)) {
+        msg.innerHTML = `Brouillon effacé. <button type="button" data-pjundo="${esc(c)}">Annuler</button>`;
+        const u = msg.querySelector("[data-pjundo]");
+        if (u) u.onclick = () => {
+          const old = prev;
+          const set = new Set(old.coches);
+          card.querySelectorAll("input[data-pj]").forEach((x) => { x.checked = set.has(Number(x.dataset.i)); });
+          t.value = old.brouillon;
+          t.oninput();
+          msg.textContent = "Brouillon restauré.";
+        };
+      }
     };
+  });
+  const allBtn = typeof document !== "undefined" ? document.getElementById("pj-dl-all") : null;
+  if (allBtn) allBtn.onclick = () => {
+    const cur = projetLoad();
+    for (const c of Object.keys(byCode)) cur[c] = entry(c);
+    const parts = Object.entries(cur).map(([c, e]) => {
+      const d = byCode[c];
+      if (!e || !e.brouillon) return "";
+      return `=== ${d ? d.etablissement + " — " + d.formation : "Formation"} (n° ${c}) ===\n\n${e.brouillon}`;
+    }).filter(Boolean);
+    if (!parts.length) return;
+    dlTxt("projets-motives-supcompass.txt", parts.join("\n\n"));
+  };
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", (e) => {
+    if (document.querySelector('[id^="pj-save-err-"]:not([hidden])') || (typeof partageOn === "function" && partageOn() && Object.keys(projetLoad()).length)) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
   });
 }
 
@@ -6358,7 +6474,7 @@ function timingCard(r, history) {
     ${r.low_n_flag ? `<div class="warn">${ICONS.warn} Seulement ${fmt(r.acc_tot)} admis : ces parts reposent sur très peu d'élèves.</div>` : ""}
     <div class="grid3">${TIMING.map(([k, l]) => `<div><div class="big">${pct(r[k])}</div><div class="muted small">des admis ${r.session} avaient reçu leur proposition ${l}</div></div>`).join("")}</div>
     ${timingBar(r)}
-    ${later >= 10 ? `<p class="info">Ne pas avoir de proposition le premier jour n'est pas un refus : en ${r.session}, <strong>${fmt(later)} %</strong> des admis de cette formation ont reçu la leur plus tard, au fil des places libérées.</p>` : `<p class="info">Ici, presque tous les admis (${pct(r.pct_acc_debutpp)}) avaient leur proposition dès l'ouverture : les listes d'attente bougent peu.</p>`}
+    ${later >= 10 ? `<p class="info">Ne pas avoir de proposition le premier jour n'est pas un refus : en ${r.session}, <strong>${fmt(later)} %</strong> des admis de cette formation ont reçu la leur plus tard, au fil des places libérées.</p>` : `<p class="info">Ici, presque tous les admis (${pct(r.pct_acc_debutpp)}) avaient reçu leur proposition dès l'ouverture : peu d'admis sont venus de la suite de la phase principale.</p>`}
     ${yrs.length > 1 ? `<div class="scroll"><table><tr><th>Session</th>${TIMING.map(([, l]) => `<th class="num">${esc(l)}</th>`).join("")}<th class="num">Admis</th></tr>
       ${yrs.map((h) => `<tr><td>${h.session}</td>${TIMING.map(([k]) => `<td class="num">${pct(h[k])}</td>`).join("")}<td class="num">${fmt(h.acc_tot)}${h.low_n_flag ? ` <span class="badge warnb">${LOW_N_TXT()}</span>` : ""}</td></tr>`).join("")}</table></div>` : ""}
   </div>`;
@@ -6536,8 +6652,11 @@ function seriesWords(years, rows) {
   return `<p class="small">En ${esc(years[i])} : ${SERIES.map((s) => `${esc(s.name.toLowerCase())} ${fmt(100 * (r[s.key] || 0) / n, 0)} %`).join(", ")}.</p>`;
 }
 async function viewEvolution(cod) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const f = await api(`/api/formation/${encodeURIComponent(cod)}`);
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const lin = await api(`/api/lineage/${encodeURIComponent(f.record.lineage_id)}`);
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const years = META.years, by = Object.fromEntries(lin.years.map((r) => [r.session, r]));
   const rows = years.map((y) => by[y] || null), col = (k) => rows.map((r) => r ? r[k] : null);
   const hollow = rows.map((r) => r ? r.low_n_flag : false);
@@ -6584,10 +6703,12 @@ function cmpTauxCell(f, F) {
   return `${pct(f.record.taux_acces_ens)}${cmpTauxMixte(F) && s < r.depuis ? ` <span class="muted small">(ancien calcul, ${esc(String(s))})</span>` : ""}`;
 }
 async function viewCompare() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const ids = basket.get();
   if (!ids.length) { $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted">Ajoutez des formations depuis leur fiche (jusqu'à 6).</p></div>`; return; }
   let d;
   try { d = await api(`/api/compare?ids=${ids.map(encodeURIComponent).join(",")}`); } catch (e) {
+    if (typeof routeSeq === "number" && seq !== routeSeq) return;
     if (e.status !== 404 && e.status !== 422) throw e;
     // elite red team of A4: a code the ministry no longer publishes never makes the comparator « introuvable »: said, and emptied
     $view.innerHTML = `<div class="card"><h1>Comparateur</h1><div class="warn">Une des formations du comparateur n'est plus publiée : il ne peut pas les afficher.</div>
@@ -6595,6 +6716,7 @@ async function viewCompare() {
     $view.querySelector("#cmp-vider").onclick = () => { basket.set([]); route(); };
     return;
   }
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const F = d.formations, years = META.years;
   const metric = (f, m) => f.peers.find((p) => p.metric === m) || {};
   const rowsDef = [
@@ -6634,11 +6756,13 @@ async function viewCompare() {
 }
 
 async function viewSpecialites(session, ftype) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   // product audit (2026-11-10): an empty "session=" is a 422 for the API, and the page showed "[object Object]"
   const sq = new URLSearchParams();
   if (/^\d{4}$/.test(String(session || ""))) sq.set("session", session);
   if (ftype) sq.set("formation_type", ftype);
   const d = await api(`/api/specialites${sq.toString() ? `?${sq}` : ""}`);
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const max = Math.max(1, ...d.rows.map((r) => r.pct_acceptations || 0));
   $view.innerHTML = `<div class="card"><h1>Spécialités des admis, par paire</h1>
     <p class="muted small">Source : ministère de l'Enseignement supérieur (SIES), propositions d'admission des terminales générales selon leurs enseignements de spécialité, agrégées au niveau national par type de formation (pas par formation). Le ministère publie les propositions et les acceptations, sans nombre de candidats. Le tableau montre donc la composition des admis (acceptations) par paire de spécialités : c'est une répartition, pas un taux d'accès.</p>
@@ -6685,10 +6809,14 @@ function verificationCard(v) {
 }
 
 async function viewQualite() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const c = await api("/api/continuity");
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   let v = null, pr = null;
   try { v = await api("/api/verification"); } catch (_) { /* no report published */ }
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   try { pr = await api("/api/journey/persona"); } catch (_) { /* no persona report */ }
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const cols = c.rows.length ? Object.keys(c.rows[0]) : [];
   const audit = META.schema_audit.filter((a) => a.status !== "keyword");
   const personaCard = pr ? `<div class="card"><h2>Calibration de « Où je me situe » : ${esc(QUAL_STATUS[pr.overall] || pr.overall)}</h2>
@@ -6724,7 +6852,7 @@ const store = {
       return k === "profile" && v !== d && !profileOk(v) ? d : v;
     } catch (_) { return d; }
   },
-  set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); } catch (_) { /* storage blocked */ } if (k === "profile") profileBar.render(); },
+  set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); } catch (_) { if (k === "profile") profileBar.render(); return false; } if (k === "profile") profileBar.render(); return true; },
 };
 const pc1 = (v) => (v === null || v === undefined) ? "—" : `${fmt(100 * v, 1)} %`;
 // audit 7 round 3 (Yanis, Dubois): « Vœu de sécurité » and « incertain » in two badges read as « sécurité »; an uncertain zone is ONE
@@ -7610,8 +7738,14 @@ const onJsError = () => { if (jsErrors++ < 3) track("jserr", { route: ROUTE_NAME
 window.addEventListener("error", onJsError);
 window.addEventListener("unhandledrejection", onJsError);
 document.addEventListener("click", (e) => {
-  const a = e.target.closest?.('a[href*="parcoursup.fr"]');
-  if (a) track("out", {});                 // audit 8 sixth pass: the click to Parcoursup names no formation (privacy page)
+  const a = e.target.closest?.('a[href*="parcoursup.fr"], a[href*="parcoursup.gouv.fr"]');
+  if (!a) return;
+  try {
+    const h = new URL(a.href).hostname.toLowerCase();
+    if (h === "parcoursup.fr" || h.endsWith(".parcoursup.fr") || h === "parcoursup.gouv.fr" || h.endsWith(".parcoursup.gouv.fr")) {
+      track("out", {});                 // audit 8 sixth pass: the click to Parcoursup names no formation (privacy page)
+    }
+  } catch (_) { /* invalid href */ }
 });
 
 const FB_REASONS = [["introuvable", "Je ne trouve pas ce que je cherche"], ["incomprehensible", "Les chiffres sont difficiles à comprendre"],
@@ -7734,7 +7868,7 @@ async function viewVoeux() {
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? (p.spe1 && p.spe2 ? ` ${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : "") : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   // owner, 2026-12-13 (option A): on a phone the three tools fold under one line (never removed)
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -9041,8 +9175,9 @@ function appelCard(rows) {
     <p class="muted small">${APPEL_NOTE} Jusqu'où la liste a été appelée : somme des rangs des derniers appelés de chaque groupe, divisée par le nombre de classés (calcul à partir des effectifs publiés). <a href="#/comprendre">Comprendre l'appel →</a></p>${narrow() ? "</details>" : ""}</div>`;
 }
 async function viewComprendre() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const d = await api("/api/comprendre");
-  if (!/^#\/comprendre/.test(location.hash)) return;
+  if ((typeof routeSeq === "number" && seq !== routeSeq) || !/^#\/comprendre/.test(location.hash)) return;
   const ts = d.types.filter((t) => t.n >= 20);
   const bts = d.types.find((t) => t.diplome === "BTS - BTSA - BTSM");
   $view.innerHTML = `<div class="card"><h1>Comprendre l'appel</h1>
@@ -9182,9 +9317,11 @@ function obsMentions(d) {
     <p class="muted small">Admis nouveaux bacheliers seulement. Les mentions ne sont pas publiées par série de bac. Calcul sur les effectifs publiés, additionnés par type ; le nombre de formations d'un type change d'une année à l'autre.</p></section>`;
 }
 async function viewObservatoire() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   // owner, 2026-11-20: opened at /observatoire, the server's summary ([data-seo]) stays until the page replaces it
   if (!$view.querySelector("[data-seo]")) $view.innerHTML = `<div class="card"><h1>Observatoire des formations</h1><p class="muted">Chargement des chiffres…</p></div>`;
   const d = await api("/api/observatoire");
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   // still on this page: the hash route, or the indexable address /observatoire (no hash yet)
   if (!/^#\/observatoire/.test(location.hash) && !(!location.hash.slice(1) && /^\/observatoire\/?$/.test(location.pathname))) return;
   const first = d.sessions[0], last = d.session, T = d.tendances;
@@ -9283,12 +9420,14 @@ function selApart(d) {
     ${n > 40 ? `<p class="muted small">40 premières sur ${fmt(n)} (ordre alphabétique) ; choisissez une mention pour réduire la liste.</p>` : ""}</details>`;
 }
 async function viewSelectivite(dArg, mArg) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const FAC = await api("/api/carte");
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const known = (lab) => FAC.diplomes.find((x) => x.label === lab);
   const D = known(dArg) || known("BUT") || FAC.diplomes[0];
   const mention = D.mentions.some((m) => m.label === mArg) ? mArg : "";
   const d = await api(`/api/selectivite?diplome=${encodeURIComponent(D.label)}${mention ? `&mention=${encodeURIComponent(mention)}` : ""}`);
-  if (!/^#\/selectivite/.test(location.hash)) return;
+  if ((typeof routeSeq === "number" && seq !== routeSeq) || !/^#\/selectivite/.test(location.hash)) return;
   const by = Object.fromEntries(SEL_Q.map((q) => [q, d.formations.filter((f) => f.quadrant === q)]));
   const goTo = (lab, m) => { location.hash = `#/selectivite/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`; };
   const row = (f) => `<tr><td data-label="Formation"><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${titreHtml(f.formation)} · ${esc(f.ville)}</div></td>
@@ -10503,7 +10642,7 @@ async function viewTransfert(raw) {
       ${done ? `<p class="info" role="status">${done}</p><p class="toolbar"><a class="btnlink" href="#/voeux">Voir ma liste</a><a href="#/profil">Vérifier mon profil</a></p>`
         : step === "confirm" ? `<p class="toolbar"><span class="small">Remplacer la liste${t.prof ? " et le profil" : ""} de cet appareil par ceux du lien ?</span><button type="button" id="tf-yes">Oui, remplacer</button><button type="button" id="tf-no">Annuler</button></p>`
         : `<p class="toolbar"><button type="button" id="tf-install">${replaces ? "Remplacer par le contenu du lien" : "Installer sur cet appareil"}</button>${(t.ids.length || t.app.length) && (mine.length || mineApp.length || hasLocal) ? '<button type="button" id="tf-add">Ajouter seulement les formations à ma liste</button>' : ""}</p>`}
-      <p class="small muted">Rien n'a été envoyé au serveur : le contenu du lien est lu dans ce navigateur. Après l'installation, il est retiré de la barre d'adresse.</p></div>`;
+      <p class="small muted">Rien n'a été envoyé au serveur : le contenu du lien est lu dans ce navigateur. Après l'installation, il est retiré de la barre d'adresse. Les brouillons de projets de formation motivés ne voyagent pas dans ce lien : pensez à les copier ou les télécharger depuis <a href="#/projet">« Projets motivés »</a>.</p></div>`;
     const finish = (r) => {
       try { history.replaceState(history.state, "", "#/transfert"); } catch (_) { /* old browser */ }
       draw(null, `${fmt(r.list)} formation${r.list > 1 ? "s" : ""} ${r.profile ? "et votre profil " : ""}${r.list > 1 || r.profile ? "sont" : "est"} maintenant sur cet appareil.`);
@@ -10683,10 +10822,12 @@ const CONTACT_TYPES = [["erreur", "Une erreur dans un chiffre ou un texte"], ["q
 const CONTACT_MAX = 1000, CONTACT_MIN = 10;
 const reportLink = (cod) => `<p class="report-link small"><a href="#/info/contact/${esc(cod)}">Signaler une erreur sur cette page</a></p>`;
 async function viewInfo(slug, code) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   if (!INFO_SLUGS.includes(slug)) return viewIntrouvable(NF_WHAT.info);   // audit 8: never « À propos » in its place
   const kept = $view.querySelector(`[data-seo="${slug}"]`);
   if (!kept) {
     const p = await api(`/api/page/${slug}`);
+    if (typeof routeSeq === "number" && seq !== routeSeq) return;
     $view.innerHTML = `<article class="card legal" data-seo="${esc(slug)}">${p.html}</article>`;
   }
   $view.dataset.rendered = "info";
@@ -10761,22 +10902,24 @@ function diplomeHint(p, shown, paidIn, mixed) {
     <a href="#${esc(p.url)}">Voir la page du diplôme →</a></p></div>`;
 }
 async function viewDiplome(t, g) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const key = `${t}/${g}`;
   const kept = $view.querySelector('[data-seo="diplome"]');
   if (!kept || kept.dataset.key !== key) {
     if (!DIPLOME_SLUG.test(t) || !DIPLOME_SLUG.test(g)) throw Object.assign(new Error("Ce diplôme n'existe pas dans la dernière campagne Parcoursup publiée."), { status: 404 });
     $view.innerHTML = `<h1>Diplôme</h1><p class="muted">chargement…</p>`;
     const p = await api(`/api/diplome/${t}/${g}`);
-    if (location.hash !== `#/diplome/${key}` && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`) return;
+    if ((typeof routeSeq === "number" && seq !== routeSeq) || (location.hash !== `#/diplome/${key}` && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`)) return;
     $view.innerHTML = p.html;
   }
   $view.dataset.rendered = "diplome";
 }
 async function viewDiplomes() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   if (!$view.querySelector('[data-seo="diplomes"]')) {
     $view.innerHTML = `<h1>Tous les diplômes</h1><p class="muted">chargement…</p>`;
     const p = await api("/api/diplomes");
-    if (!/^#\/diplomes\/?$/.test(location.hash) && pathRoute(location.pathname, location.hash) !== "/diplomes") return;
+    if ((typeof routeSeq === "number" && seq !== routeSeq) || (!/^#\/diplomes\/?$/.test(location.hash) && pathRoute(location.pathname, location.hash) !== "/diplomes")) return;
     $view.innerHTML = p.html;
   }
   $view.dataset.rendered = "diplomes";
@@ -10921,9 +11064,11 @@ let nfServer = "", routedOnce = false;
 function showError(e, a) {
   if (e && (e.status === 404 || e.status === 422) && NF_WHAT[a]) return viewIntrouvable(nfServer || NF_WHAT[a]);
   const kept = $view.querySelector("[data-seo]");
-  const warn = `<div class="warn">${esc(e.message)}</div>`;
+  const warn = `<div class="warn">${esc(e.message)} <button type="button" id="err-retry">Réessayer</button></div>`;
   if (kept) { $view.querySelectorAll(":scope > .warn").forEach((w) => w.remove()); kept.insertAdjacentHTML("beforebegin", warn); }
   else $view.innerHTML = `<h1>Page indisponible</h1>${warn}`;          // R8: every page has one h1
+  const btn = document.getElementById("err-retry");
+  if (btn) btn.onclick = () => (META ? route() : boot());
 }
 // a link cut by a messenger ("%E0%A4%A") must not break the router: the segment is kept as it is (sprint 22 review)
 function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { return x; } }
@@ -11149,7 +11294,8 @@ new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(contactL
 contactLinks(document.body);
 
 window.addEventListener("hashchange", route);
-(async () => {
+async function boot() {
   try { META = await api("/api/meta"); } catch (e) { showError(e); return; }
   basket.render(); voeux.render(); route();
-})();
+}
+boot();

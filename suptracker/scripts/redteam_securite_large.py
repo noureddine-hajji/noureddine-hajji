@@ -323,7 +323,7 @@ def sl4(c: Ctx):
                 src = f.get("taux_zone_source")
                 # a zone read on the pair rate reads its own rows; one read on the route's published rate (step 3,
                 # 2026-12-12) has no measured stability: its key has no row, the served rate is None
-                pre = "publie:" if src and src.get("source") in ("fiche", "rapport_bac") else "paire:" if src else ""
+                pre = "publie:" if src and src.get("source") in ("fiche", "rapport_bac") else "autres:" if src and src.get("source") == "autres" else "paire:" if src else ""
                 ok_att += f["repere"]["zone_confirmed"] == zp.get((pre + "securite_large", False), (None, None))[1]
     except duckdb.Error:
         zp = {}
@@ -485,7 +485,7 @@ MUTANTS = [
     ("journey", "bound threshold moved", '    "large_cdf_lo": 0.60,', '    "large_cdf_lo": 0.50,', "SL1"),
     ("voeux", "uncertain large counted", '    large = sum(1 for v in ok if v.get("large"))',
      '    large = sum(1 for v in voeux if v.get("large"))', "SL3"),
-    ("voeux", "a small cohort counted sure (audit 4)", 'and not v.get("uncertain") and not v.get("small_cohort")]', 'and not v.get("uncertain")]', "SL3"),
+    ("voeux", "a small cohort counted sure (audit 4)", 'and not v.get("small_cohort") and not v.get("absente_carte")]', 'and not v.get("absente_carte")]', "SL3"),
     ("voeux", "information missing", '        if sure_bg and not large:', '        if False:', "SL3"),
     ("voeux", "information for bac techno", '        if sure_bg and not large:', '        if sure and not large:', "SL3"),
     ("js", "twin information for bac techno", 'if (sureBg && !large) msgs.push', 'if (sure && !large) msgs.push', "SL3"),

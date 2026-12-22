@@ -12,6 +12,9 @@ on:
     - cron: "41 1-3,5-7,9-11,13-15,17-19,21-23 15-31 1 *"   # peak: 15-31 January, the other hours
     - cron: "41 1-3,5-7,9-11,13-15,17-19,21-23 * 2-3 *"     # peak: February and March
     - cron: "41 1-3,5-7,9-11,13-15,17-19,21-23 1 4 *"       # peak: 1 April
+    - cron: "41 1-3,5-7,9-11,13-15,17-19,21-23 25-31 5 *"   # admission peak: 25-31 May
+    - cron: "41 1-3,5-7,9-11,13-15,17-19,21-23 * 6 *"       # admission peak: June
+    - cron: "41 1-3,5-7,9-11,13-15,17-19,21-23 1-15 7 *"    # admission peak: 1-15 July
   workflow_dispatch:
 concurrency:
   group: suptracker-monitor
@@ -33,9 +36,9 @@ jobs:
           SUPTRACKER_URL: ${{ vars.SUPTRACKER_URL }}
         run: |
           if [ -z "$SUPTRACKER_URL" ]; then
-            echo "::warning::SUPTRACKER_URL is not set (Settings > Secrets and variables > Actions > Variables): nothing checked."
+            echo "::error::SUPTRACKER_URL is not set (Settings > Secrets and variables > Actions > Variables): live monitoring is blind."
             echo "skipped=true" >> "$GITHUB_OUTPUT"
-            exit 0
+            exit 1
           fi
           python suptracker/scripts/monitor.py "$SUPTRACKER_URL" --report "$RUNNER_TEMP/report.md"
       - name: Open or update the issue

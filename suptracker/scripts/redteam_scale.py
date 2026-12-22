@@ -304,7 +304,15 @@ def timed_test_files() -> list[str]:
 
 
 PEAK_HOURS = "1-3,5-7,9-11,13-15,17-19,21-23"
-MON_CRONS = ["41 */4 * * *", f"41 {PEAK_HOURS} 15-31 1 *", f"41 {PEAK_HOURS} * 2-3 *", f"41 {PEAK_HOURS} 1 4 *"]
+MON_CRONS = [
+    "41 */4 * * *",
+    f"41 {PEAK_HOURS} 15-31 1 *",
+    f"41 {PEAK_HOURS} * 2-3 *",
+    f"41 {PEAK_HOURS} 1 4 *",
+    f"41 {PEAK_HOURS} 25-31 5 *",
+    f"41 {PEAK_HOURS} * 6 *",
+    f"41 {PEAK_HOURS} 1-15 7 *",
+]
 
 
 def ci_ok(ci: str, mon: str) -> tuple[bool, str]:
