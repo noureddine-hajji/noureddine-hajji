@@ -142,34 +142,7 @@ const SMALL_COHORT = 10;
 function solideDef(serie) {
   const R = ZONE_RULES;
   if (serie === "bt" || serie === "bp") return `Pour un bac ${serie === "bt" ? "technologique" : "professionnel"}, un vœu de sécurité solide est une formation où le taux publié pour votre ${serie === "bt" ? "série" : "spécialité de bac pro"} dans le rapport du jury atteignait au moins ${R.securite_access} %, deux campagnes de suite${serie === "bp" ? `. La part des admis avec votre mention n'est alors pas demandée : la ligne de votre spécialité dit déjà jusqu'où les candidats comme vous ont été appelés` : `, et où au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins`}. La stabilité de ces sécurités d'une année sur l'autre n'est pas encore mesurée.`;
-  return `Un vœu de sécurité solide est une formation où, les années passées, le taux retenu pour votre profil atteignait au moins ${R.securite_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins, sans incertitude et sur au moins ${SMALL_COHORT} admis de votre bac. Le taux retenu est celui de vos deux spécialités ou de votre bac quand le rapport ou la fiche Parcoursup le publie, sinon le taux d'accès de la formation.`;
-}
-// the measured stability, for bac général only (the only zone back-tested); nothing when the warehouse has no measure
-function solideStab(serie) {
-  const S = typeof META !== "undefined" && META ? META.solide : null;
-  if ((serie || "bg") !== "bg" || !S || !Number.isFinite(S.taux) || !Number.isInteger(S.n) || S.n <= 0) return "";
-  const tr = (Array.isArray(S.transitions) ? S.transitions : []).filter((t) => Array.isArray(t) && t.length === 2 && t.every(Number.isInteger));
-  const sur10 = Math.round(S.taux * 10);
-  return `Bac général : environ ${sur10} sécurités solides sur 10 sont restées des sécurités l'année suivante${tr.length ? ` (${tr.map(([a, b]) => `${a} → ${b}`).join(" et ")})` : ""}. Un repère mesuré, pas une promesse.`;
-}
-// sprint A3 (owner, 2026-12-05): the same measure for the student's bac route, in selective and in non-selective formations
-// apart (calibration.solide_strates, only the strata measured on enough zones); nothing typed, nothing when not measured
-const STRATE_VOIE = { bg: "Bac général", bt: "Bac technologique", bp: "Bac professionnel" };
-function solideStrates(serie) {
-  const S = typeof META !== "undefined" && META ? META.solide : null, v = serie || "bg";
-  const rows = S && Array.isArray(S.strates) ? S.strates.filter((x) => x && x.serie === v && typeof x.selective === "boolean" && Number.isFinite(x.taux) && x.taux >= 0 && x.taux <= 1 && Number.isInteger(x.n) && x.n > 0) : [];
-  // audit 8 ninth pass: the strata of a bac techno / pro were measured on the OLD rule (the route's estimate), not on the
-  // student's own series row over two campaigns: no measure is printed for them (solideDef says it is not measured)
-  if (v !== "bg" || !rows.length || !STRATE_VOIE[v]) return "";
-  const tr = (Array.isArray(S.transitions) ? S.transitions : []).filter((t) => Array.isArray(t) && t.length === 2 && t.every(Number.isInteger));
-  const part = (sel) => { const x = rows.find((r) => r.selective === sel); return x ? `${Math.round(100 * x.taux)} fois sur 100 dans les formations ${sel ? "sélectives" : "non sélectives"}` : ""; };
-  const parts = [part(false), part(true)].filter(Boolean);
-  // bac général: the overall line (solideStab) comes first, this one gives its two halves
-  if (!parts.length) return "";
-  // measured before a change of calculation of the rate the zones read: said (the zones shown read the new rate)
-  const r = ruptureOf(RUPT_TAUX), old = r && tr.length && tr.every(([, b]) => b < r.depuis) ? ` Mesuré avant le changement de calcul du taux d'accès de ${r.depuis}.` : "";
-  if (v === "bg") return `Dans le détail : ${parts.join(", ")}.${old}`;
-  return `${STRATE_VOIE[v]} : une sécurité solide est restée une sécurité l'année suivante ${parts.join(", ")}${tr.length ? ` (${tr.map(([a, b]) => `${a} → ${b}`).join(" et ")})` : ""}.${old} Un repère mesuré, pas une promesse.`;
+  return `Un vœu de sécurité solide est une formation où, les années passées, le taux retenu pour votre profil atteignait au moins ${R.securite_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins, sans incertitude et sur au moins ${SMALL_COHORT} admis de votre bac. Le taux retenu est celui de vos deux spécialités ou de votre bac quand le rapport ou la fiche Parcoursup le publie, sinon le taux d'accès de la formation. Si le chiffre de la campagne suivante est déjà publié et passe sous ${R.securite_access} %, la formation n'est plus comptée comme sécurité solide.`;
 }
 // ---- Sprint A3 « Chiffres justes » (owner, 2026-12-05): an indicator whose calculation changed (config.RUPTURES, served with
 // what rupture.py measured at build as META.ruptures). No curve joins the two sides, no sentence compares them, and every
@@ -205,11 +178,10 @@ function ruptureNote(years, ind, extra) {
   const r = ruptureOf(ind), t = ruptureTxt();
   return `<p class="small rupt-note"><span class="rupt-mark" aria-hidden="true"></span> À partir de ${esc(r.depuis)}, ${RUPT_WHAT[ind || RUPT_TAUX]} : ${esc(extra || `les chiffres de ${r.depuis} ne se comparent pas à ceux d'avant`)}.${t ? ` <button type="button" class="tip" aria-label="i : ${esc(t)}" data-tip="${esc(t)}">i</button>` : ""}</p>`;
 }
-// block: the definition too (Mes vœux); otherwise only the measured line (the guide prints the definition itself)
-function solideNote(serie, stabOnly) {
-  const st = [solideStab(serie), solideStrates(serie)].filter(Boolean).join(" ");
-  if (stabOnly) return st ? `<p class="small muted">${esc(st)}</p>` : "";
-  return `<p class="muted small">${esc(solideDef(serie))}${st ? ` ${esc(st)}` : ""}</p>`;
+// owner, 2026-12-22: « environ 9 sécurités solides sur 10 » is withdrawn: it was measured on the official rate, which almost no zone
+// reads any more, and on campaigns before 2026; calibration.solide stays built, no page prints it
+function solideNote(serie) {
+  return `<p class="muted small">${esc(solideDef(serie))}</p>`;
 }
 const ZONE_NOT_CHANCE = "Votre niveau, c'est votre mention, ou votre moyenne si vous l'avez indiquée. Une zone décrit les admis des années passées : ce n'est jamais une chance d'admission.";
 // owner, 2026-11-19: the rate a zone is read on
@@ -295,8 +267,9 @@ function zoneWhyData(f, p) {
   }
   if (!unc && L.une && c.zone === "securite") unc = "une";       // owner's decision 2 (audit 8 sixth pass)
   if (!unc && L.route && c.zone === "securite") unc = "route";   // owner, audit 8 seventh pass: read on the route, not the series
+  if (!unc && L.suite && c.zone === "securite") unc = "suite";   // owner, 2026-12-22: the next campaign's figure is under the threshold
   if (c.zone !== f.zone || !!unc !== !!f.uncertain) return null;
-  return { zone: c.zone, unc, alt, altShare, taux, share: r.cz, ci: r.ciz, bounds: r.sp ? r.sp.bounds : null, avg, serie: f.serie, spe: !!L.spe,
+  return { zone: c.zone, unc, suite: c.zone === "securite" ? L.suite || null : null, alt, altShare, taux, share: r.cz, ci: r.ciz, bounds: r.sp ? r.sp.bounds : null, avg, serie: f.serie, spe: !!L.spe,
     src: f.taux_zone_source || null, large: !!f.large, small: !!f.small_cohort, zero: f.zero_publie || null,
     // audit 8 tenth pass (Yanis M3): the previous-campaign check a bac techno / pro sécurité passed (said in « Pourquoi »)
     prevOk: (f.serie === "bt" || f.serie === "bp") && c.zone === "securite" && !unc && L.une === false && !f.small_cohort };
@@ -380,6 +353,7 @@ function zoneWhyHtml(f, p, id) {
   if (x.unc === "route" && p && ["bt", "bp"].includes(p.serie) && !p.voie) more.push(`Incertaine : indiquez votre ${p.serie === "bt" ? "série" : "spécialité de bac pro"} dans « Mon profil ». Une sécurité est comptée solide seulement si elle est lue sur la ligne de votre série dans le rapport du jury.`);
   else if (x.unc === "route") more.push(`Incertaine : le rapport de la formation ne publie pas de ligne d'au moins 20 candidats pour votre série ou votre spécialité. La zone est lue sur tous les bacs ${zoneSerie() === "bp" ? "professionnels" : "technologiques"}. Une sécurité est comptée solide seulement si elle est lue sur votre propre série.`);
   if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, l'accès de votre bac n'atteignait pas ${fmt(R.securite_access)} % (ou n'est pas publié). Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
+  if (x.suite) more.push(suiteTxt(x.suite));
   if (x.small) more.push(`Lecture moins solide : ${x.zero ? smallCohortTxt({ zero_publie: x.zero }) : `${SMALL_COHORT_TXT} lors de la dernière campagne`}. Elle n'est jamais comptée comme sécurité solide.`);
   if (x.prevOk) more.push(`Tenue sur deux campagnes : à la campagne précédente aussi, l'accès de votre bac atteignait ${fmt(R.securite_access)} %. C'est ce qui permet de la compter comme sécurité solide pour un bac technologique ou professionnel.`);
   if (x.large && !x.unc && !x.small) more.push(`Sécurité large : taux d'au moins ${fmt(R.large_access)} %, et au moins ${P(R.large_cdf_lo)} des admis avaient ${lvl}. Cela tient même en comptant large pour les petits effectifs : la part pourrait descendre à ${S(x.ci[0])}.`);
@@ -800,7 +774,7 @@ function lire(L, taux, band, g, bg) {
     loU = u.ciz[0];
   }
   const hesite0 = uncertain;   // journey.stage2: the reading itself hesitates (« fiabilité faible »)
-  if ((L.une || L.route) && zone === "securite") uncertain = true;   // journey: two campaigns, and the student's own series row           // journey: a bac techno / pro sécurité needs two campaigns
+  if ((L.une || L.route || L.suite) && zone === "securite") uncertain = true;   // journey: two campaigns, and the student's own series row           // journey: a bac techno / pro sécurité needs two campaigns
   if (L.fragile && zone !== "non_ouvert") { zone = "indetermine"; uncertain = true; }
   const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]) && isLarge(zone, uncertain, taux, loU);   // both hypotheses, like « incertain »
   const n = L.n;
@@ -1307,7 +1281,7 @@ function guideHtml(G, c) {
       <p class="small">${c.n ? `${fmt(c.n)} formation${c.n > 1 ? "s" : ""} dans votre liste (les sous-vœux d'un même vœu multiple comptent pour un seul vœu).` : "Votre liste est vide pour l'instant."}</p><a class="btnlink" href="#/voeux">Voir mes vœux</a>`,
     securite: c.reo
       ? `<p>Hors terminale, aucune zone n'est publiée : les chiffres officiels ne donnent ni mention ni série pour ces candidats. Comparez plutôt l'accès estimé hors terminale des formations.</p><a class="btnlink" href="#/reorientation">Je me réoriente</a>`
-      : `<p>${esc(solideDef(c.serie))} Si votre liste n'en a pas, « Compléter ma liste » (dans Mes vœux) en propose dans les mêmes filières.</p>${solideNote(c.serie, true)}
+      : `<p>${esc(solideDef(c.serie))} Si votre liste n'en a pas, « Compléter ma liste » (dans Mes vœux) en propose dans les mêmes filières.</p>
       <p class="small">${safety}</p><a class="btnlink" href="#/voeux">Lire ma liste</a>`,
     partager: `<p>Envoyez le lien de votre liste ${c.reo ? "à un proche ou au conseiller qui vous accompagne" : "à un parent ou à votre professeur principal"}, ou imprimez-la. Le lien contient seulement les numéros des formations, votre profil si vous cochez la case, et votre moyenne si vous le choisissez aussi.</p><a class="btnlink" href="#/voeux">Partager depuis Mes vœux</a>`,
   };
@@ -1752,11 +1726,18 @@ const PAID_HELP = "Établissement privé hors contrat ou d'enseignement supérie
 const paidBadge = (x, sep = "") => (x && (x.paid === true || x.payant === true) ? `${sep}<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>${tipTxt(PAID_HELP)}`
   : x && x.cod_aff_form != null ? fraisBadge(String(x.cod_aff_form), sep) : "");
 // `serie`: the bac the zone was read for when it is not the stored profile's (a shared list read for its joined profile: Codex)
+// owner, 2026-12-22: the figure published for the campaign after the ministry's latest one (journey.rates_after) is under the
+// sécurité threshold: the zone stays (it reads the ministry's campaigns), it is no longer « solide », and the figure is said
+const SUITE_SRC = { paire: "la ligne de vos deux spécialités, rapport public", autres: "la ligne « Autres paires de spécialités », rapport public",
+  voie: "la ligne de votre série, rapport public", fiche: "les candidats de votre bac, fiche Parcoursup", rapport_bac: "les candidats de votre bac, rapport public" };
+const suiteOf = (f) => (f && f.zone === "securite" ? f.suite || (f.lec && f.lec.suite) || null : null);
+const suiteTxt = (s) => `Le taux est passé à ${pct1(s.taux)} en ${s.annee} (${SUITE_SRC[s.source] || "chiffre publié"}). C'est sous les ${fmt(ZONE_RULES.securite_access)} % d'une sécurité : elle n'est pas comptée comme sécurité solide.`;
+const suiteBadge = (f) => { const s = suiteOf(f); return s ? ` <span class="badge warnb zsuite" title="${esc(suiteTxt(s))}">${esc(pct1(s.taux))} en ${esc(s.annee)}</span>` : ""; };
 function zoneBadgeOf(f, court, serie) {
   if (f && f.hors_carte) return horsCarteHtml(f);       // owner, 2026-12-22: off the newest map = no zone, on every page of the list
   const small = !!(f && f.small_cohort && READ_ZONES.includes(f.zone));    // a reading zone only, never « indéterminé »
   // owner, 2026-12-16: the category, then its reliability (forte / moyenne / faible) beside it, never « incertaine » in the name
-  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))}${small ? smallCohortBadge(court, f, serie) : ""}`;
+  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))}${small ? smallCohortBadge(court, f, serie) : ""}${suiteBadge(f)}`;
 }
 // owner, 2026-12-16: the zone's reliability, apart from its category (journey.fiabilite): « forte » = the reading is sure and the
 // cohort not small (for a sécurité exactly « sécurité solide »), « faible » = the reading hesitates between two zones, « moyenne »
@@ -1769,7 +1750,7 @@ function fiabiliteOf(f) {
 }
 const FIAB_HELP = {
   forte: "Fiabilité forte : la lecture est nette et assez d'admis de votre bac la soutiennent. Pour un vœu de sécurité, c'est une « sécurité solide ».",
-  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne, ou sur un chiffre qui n'est pas celui de votre propre série.",
+  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne, sur un chiffre qui n'est pas celui de votre propre série, ou le taux est passé sous le repère à la campagne suivante.",
   faible: "Fiabilité faible : les chiffres hésitent entre deux zones.",
 };
 function fiabChip(lvl) {
