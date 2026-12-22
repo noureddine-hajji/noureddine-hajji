@@ -860,6 +860,7 @@ SCAN2_JS = r"""
 const { chromium, devices } = require('playwright');
 const [base, cods] = [process.argv[1], JSON.parse(process.argv[2])];      // run through nodefile: node -e's argv
 const BAN = /\bISCO\b|FAP-20\d\d|O\*NET(?! \(minist)|\bθ\b|néo-bachelier(?! »)|Pas de conclusion|\bBesancon\b|\bEtranger\b|×\s?\d[\d,]*(?![\d,]|\s*m²)|taux_acces_ens|series_eq|stage1|Msgn\/|\bSIES\b/i;
+const MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 (async () => {
   const b = await chromium.launch(); const hits = []; const errs = []; let n = 0;
   const profs = { bg: { statut: 'terminale', serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'ab', academie: 'Besancon' },
@@ -882,7 +883,8 @@ const BAN = /\bISCO\b|FAP-20\d\d|O\*NET(?! \(minist)|\bθ\b|néo-bachelier(?! »
         document.body.appendChild(v); v.style.position = 'absolute'; v.style.left = '-99999px';
         const txt = v.innerText; v.remove(); return txt; });
       n += 1;
-      for (const line of t.split('\n')) if (BAN.test(line) && !(/\bSIES\b/.test(line) && /minist/i.test(line) && !BAN.test(line.replace(/\bSIES\b/g, '')))) { const m = line.match(BAN); const k = Math.max(0, (m ? m.index : 0) - 50); hits.push(`${pk} ${u}: [${m ? m[0] : ''}] ${line.trim().slice(k, k + 130)}`); }
+      // an e-mail address is printed as published (« …@ac-besancon.fr »): it is not a word of the page; everything around it is read
+      for (const line of t.replace(MAIL, ' ').split('\n')) if (BAN.test(line) && !(/\bSIES\b/.test(line) && /minist/i.test(line) && !BAN.test(line.replace(/\bSIES\b/g, '')))) { const m = line.match(BAN); const k = Math.max(0, (m ? m.index : 0) - 50); hits.push(`${pk} ${u}: [${m ? m[0] : ''}] ${line.trim().slice(k, k + 130)}`); }
     }
     await ctx.close();
   }

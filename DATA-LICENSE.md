@@ -33,6 +33,7 @@ of Etalab: reuse is free when the source and the date of the last update are cit
 | Parcours et réussite en BUT : tableaux par établissement et tableaux nationaux (NF 2025-26) | MESR-SIES | Licence Ouverte / Open Licence 2.0 |
 | Parcours et réussite en master à l'université : par discipline et établissement, tableaux nationaux, poursuites d'études (NF 2025-30) | MESR-SIES | Licence Ouverte / Open Licence 2.0 |
 | Calendrier officiel Parcoursup 2026-2027 (PDF) | MESR (Parcoursup) | document public du ministère (texte et dates seulement : les illustrations ne sont pas reprises) |
+| La Licence Portail Santé (LPS) : page et infographies officielles de Parcoursup | MESR (Parcoursup) | document public du ministère (cité avec son lien : les illustrations ne sont pas reprises) |
 | Indices de position sociale des lycées (à partir de 2023) | MENJ-DEPP | Licence Ouverte / Open Licence 2.0 |
 | Indicateurs de valeur ajoutée des lycées d'enseignement général et technologique | MENJ-DEPP | Licence Ouverte / Open Licence 2.0 |
 | MonMaster 2023-2026 : vœux et réponses des établissements | MESR-SIES | Licence Ouverte / Open Licence 2.0 |
