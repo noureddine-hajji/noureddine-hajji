@@ -184,8 +184,27 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
         b = ((CA.bac_lines(con).get(cod) or {}).get("bacs") or {}).get(serie)
         return {"taux": b["taux"], "n": b.get("n")} if b and b.get("source") == "rapport" and not b.get("masque") \
             and b.get("taux") is not None else None
+    # owner, 2026-12-22: the next campaign's figure first, the very one the zone reads (journey.rates_next); the ministry's latest
+    # campaign stays where it is missing. No `recoupe` key: there is nothing to compare it with yet
+    nx = J.rates_next(con, cods, latest, serie, dkey, voie)
+
+    def suivant(cod):
+        x = nx.get(cod)
+        if not x:
+            return {}
+        s, out = x["session"], {"rapport": None, "fiche": None, "rapport_bac": None, "semblable": None, "bg_table": None}
+        if x["source"] == "fiche":
+            return {**out, "fiche": {"taux": x["taux"], "candidats": x["candidats"], "annee": s}}
+        if x["source"] == "rapport_bac":
+            return {**out, "rapport_bac": {"taux": round(x["taux"], 1), "n": x["confirmes"], "session": s}, "bg_table": s if serie == "bg" else None}
+        lib = None
+        if x["source"] == "voie":
+            lib = (VO.pick_voie(RP.for_formation(con, cod, s, textes=False), serie, voie) or {}).get("libelle")
+        return {**out, "bg_table": s if serie == "bg" else None,
+                "rapport": {"session": s, "source": "doublette" if x["source"] == "paire" else x["source"], "taux": RP.rate(x["en_position"], x["confirmes"]),
+                            "confirmes": x["confirmes"], "en_position": x["en_position"], **({"libelle": lib} if lib else {})}}
     return {c: {"doublette": dbl(types.get(c), c), "rapport": rapport(c), "semblable": semblable(c), "bg_table": bg_table(c),
-                "fiche": fiche.get(c), "rapport_bac": rapport_bac(c), "route": route(c)} for c in cods}
+                "fiche": fiche.get(c), "rapport_bac": rapport_bac(c), "route": route(c), **suivant(c)} for c in cods}
 
 
 def read_list(voeux: list[dict]) -> dict:

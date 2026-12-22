@@ -376,6 +376,33 @@ def pick(block: dict | None, dkey: str | None) -> dict | None:
 SEUIL_LIGNE = 20        # = journey.MIN_SERIES_CANDIDATES, the page's DBL_SEUIL
 
 
+def profil_suivant(con, cod: str, session: int | None) -> dict | None:
+    """Owner, 2026-12-22: the next campaign's published figures the page's « pour votre profil » reads by the same chain as the
+    ministry's latest campaign (journey.rates_next is the zones' twin): {"session", "rapport", "fiche": {bac: {taux, annee,
+    candidats}}, "bacs": {bac: {taux, source, n}}}, on the page of the ministry's latest campaign only. The report block carries
+    no `recoupe`: the ministry has no figure of that campaign yet to compare it with."""
+    if session is None or not _has(con, "core", "formation_year"):
+        return None
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    if latest is None or int(session) != int(latest):
+        return None
+    from . import profil_officiel as PO
+    y, rp, fiche, bacs = int(latest) + 1, None, {}, {}
+    if _has(con, "core", "rapport"):
+        b = for_formation(con, cod, y, textes=False)
+        if b and b["session"] == y:
+            rp = {k: b[k] for k in ("session", "source", "capture", "archive", "doublettes", "masques", "voie_keys", "confirmes", "en_position", "taux_global")}
+            for bac, rows in b["doublettes"].items():
+                if bac not in b["masques"] and all(x["confirmes"] is not None and x["en_position"] is not None for x in rows):
+                    n, k = sum(x["confirmes"] for x in rows), sum(x["en_position"] for x in rows)
+                    if n and k <= n:
+                        bacs[bac] = {"taux": rate(k, n), "source": "rapport", "n": n}
+    for bac, r in PO.of_codes(con, [cod], y).get(cod, {}).items():
+        if r["taux"] is not None and (r["candidats"] or 0) >= PO.MIN_CANDIDATS:
+            fiche[bac] = {"taux": r["taux"], "annee": y, "candidats": r["candidats"]}
+    return {"session": y, "rapport": rp, "fiche": fiche, "bacs": bacs} if rp or fiche else None
+
+
 def campagne_suivante(con, cod: str, session: int | None) -> dict | None:
     """The newest report of `cod` for a campaign after SIES's latest one, on the page of SIES's latest campaign only."""
     if session is None or not _has(con, "core", "rapport") or not _has(con, "core", "formation_year"):

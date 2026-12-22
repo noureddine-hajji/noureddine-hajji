@@ -267,9 +267,8 @@ function zoneWhyData(f, p) {
   }
   if (!unc && L.une && c.zone === "securite") unc = "une";       // owner's decision 2 (audit 8 sixth pass)
   if (!unc && L.route && c.zone === "securite") unc = "route";   // owner, audit 8 seventh pass: read on the route, not the series
-  if (!unc && L.suite && c.zone === "securite") unc = "suite";   // owner, 2026-12-22: the next campaign's figure is under the threshold
   if (c.zone !== f.zone || !!unc !== !!f.uncertain) return null;
-  return { zone: c.zone, unc, suite: c.zone === "securite" ? L.suite || null : null, alt, altShare, taux, share: r.cz, ci: r.ciz, bounds: r.sp ? r.sp.bounds : null, avg, serie: f.serie, spe: !!L.spe,
+  return { zone: c.zone, unc, alt, altShare, taux, share: r.cz, ci: r.ciz, bounds: r.sp ? r.sp.bounds : null, avg, serie: f.serie, spe: !!L.spe,
     src: f.taux_zone_source || null, large: !!f.large, small: !!f.small_cohort, zero: f.zero_publie || null,
     // audit 8 tenth pass (Yanis M3): the previous-campaign check a bac techno / pro sécurité passed (said in « Pourquoi »)
     prevOk: (f.serie === "bt" || f.serie === "bp") && c.zone === "securite" && !unc && L.une === false && !f.small_cohort };
@@ -353,7 +352,6 @@ function zoneWhyHtml(f, p, id) {
   if (x.unc === "route" && p && ["bt", "bp"].includes(p.serie) && !p.voie) more.push(`Incertaine : indiquez votre ${p.serie === "bt" ? "série" : "spécialité de bac pro"} dans « Mon profil ». Une sécurité est comptée solide seulement si elle est lue sur la ligne de votre série dans le rapport du jury.`);
   else if (x.unc === "route") more.push(`Incertaine : le rapport de la formation ne publie pas de ligne d'au moins 20 candidats pour votre série ou votre spécialité. La zone est lue sur tous les bacs ${zoneSerie() === "bp" ? "professionnels" : "technologiques"}. Une sécurité est comptée solide seulement si elle est lue sur votre propre série.`);
   if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, l'accès de votre bac n'atteignait pas ${fmt(R.securite_access)} % (ou n'est pas publié). Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
-  if (x.suite) more.push(suiteTxt(x.suite));
   if (x.small) more.push(`Lecture moins solide : ${x.zero ? smallCohortTxt({ zero_publie: x.zero }) : `${SMALL_COHORT_TXT} lors de la dernière campagne`}. Elle n'est jamais comptée comme sécurité solide.`);
   if (x.prevOk) more.push(`Tenue sur deux campagnes : à la campagne précédente aussi, l'accès de votre bac atteignait ${fmt(R.securite_access)} %. C'est ce qui permet de la compter comme sécurité solide pour un bac technologique ou professionnel.`);
   if (x.large && !x.unc && !x.small) more.push(`Sécurité large : taux d'au moins ${fmt(R.large_access)} %, et au moins ${P(R.large_cdf_lo)} des admis avaient ${lvl}. Cela tient même en comptant large pour les petits effectifs : la part pourrait descendre à ${S(x.ci[0])}.`);
@@ -774,7 +772,7 @@ function lire(L, taux, band, g, bg) {
     loU = u.ciz[0];
   }
   const hesite0 = uncertain;   // journey.stage2: the reading itself hesitates (« fiabilité faible »)
-  if ((L.une || L.route || L.suite) && zone === "securite") uncertain = true;   // journey: two campaigns, and the student's own series row           // journey: a bac techno / pro sécurité needs two campaigns
+  if ((L.une || L.route) && zone === "securite") uncertain = true;   // journey: two campaigns, and the student's own series row           // journey: a bac techno / pro sécurité needs two campaigns
   if (L.fragile && zone !== "non_ouvert") { zone = "indetermine"; uncertain = true; }
   const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]) && isLarge(zone, uncertain, taux, loU);   // both hypotheses, like « incertain »
   const n = L.n;
@@ -1729,16 +1727,11 @@ const paidBadge = (x, sep = "") => (x && (x.paid === true || x.payant === true) 
 // `serie`: the bac the zone was read for when it is not the stored profile's (a shared list read for its joined profile: Codex)
 // owner, 2026-12-22: the figure published for the campaign after the ministry's latest one (journey.rates_after) is under the
 // sécurité threshold: the zone stays (it reads the ministry's campaigns), it is no longer « solide », and the figure is said
-const SUITE_SRC = { paire: "la ligne de vos deux spécialités, rapport public", autres: "la ligne « Autres paires de spécialités », rapport public",
-  voie: "la ligne de votre série, rapport public", fiche: "les candidats de votre bac, fiche Parcoursup", rapport_bac: "les candidats de votre bac, rapport public" };
-const suiteOf = (f) => (f && f.zone === "securite" ? f.suite || (f.lec && f.lec.suite) || null : null);
-const suiteTxt = (s) => `Le taux est passé à ${pct1(s.taux)} en ${s.annee} (${SUITE_SRC[s.source] || "chiffre publié"}). C'est sous les ${fmt(ZONE_RULES.securite_access)} % d'une sécurité : elle n'est pas comptée comme sécurité solide.`;
-const suiteBadge = (f) => { const s = suiteOf(f); return s ? ` <span class="badge warnb zsuite" title="${esc(suiteTxt(s))}">${esc(pct1(s.taux))} en ${esc(s.annee)}</span>` : ""; };
 function zoneBadgeOf(f, court, serie) {
   if (f && f.hors_carte) return horsCarteHtml(f);       // owner, 2026-12-22: off the newest map = no zone, on every page of the list
   const small = !!(f && f.small_cohort && READ_ZONES.includes(f.zone));    // a reading zone only, never « indéterminé »
   // owner, 2026-12-16: the category, then its reliability (forte / moyenne / faible) beside it, never « incertaine » in the name
-  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))}${small ? smallCohortBadge(court, f, serie) : ""}${suiteBadge(f)}`;
+  return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))}${small ? smallCohortBadge(court, f, serie) : ""}`;
 }
 // owner, 2026-12-16: the zone's reliability, apart from its category (journey.fiabilite): « forte » = the reading is sure and the
 // cohort not small (for a sécurité exactly « sécurité solide »), « faible » = the reading hesitates between two zones, « moyenne »
@@ -3877,7 +3870,16 @@ const admisCell = (a) => (!a ? "—" : `${fmt(a.admis_neobac)} / ${fmt(a.admis_a
 //     estimate on an older page, never a figure the card does not show;
 //   outside terminale: the estimated access (sprint 21), in its own tile.
 // Never a chance: a past rate of candidates like the student, with its source and, for a report row, its counts.
+// owner, 2026-12-22: the newest published campaign first (served `suivant`: the same report lines, fiche and totals, read by the same
+// chain), the ministry's latest campaign beside it as `avant`; where the newest one publishes nothing for the profile, the latter alone
 function profileRate(d, prof) {
+  const was = profileRateAn(d, prof), n = d && d.suivant;
+  if (!n || !was || was.kind === "incomplet") return was;
+  const now = profileRateAn({ record: { session: n.session }, rapport: n.rapport, fiche_profil: n.fiche, bacs: n.bacs }, prof);
+  if (!now || now.kind !== "publie" || !isNum(now.taux)) return was;
+  return { ...now, suivant: true, avant: was.kind === "publie" && was.source !== "officiel" && isNum(was.taux) ? { taux: was.taux, session: d.record.session } : null };
+}
+function profileRateAn(d, prof) {
   if (!prof || isReo(prof)) return null;
   const serie = ["bg", "bt", "bp"].includes(prof.serie) ? prof.serie : "bg";
   const rp = d.rapport, dbl = d.doublettes;
