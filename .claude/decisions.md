@@ -409,4 +409,12 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   reassurance, never adds one, and stops by itself once the ministry publishes that campaign (`journey.rates_after`). Count on
   22 December 2026: 14 to 19 % of the solid sécurités of the five bac général profiles measured. Withdrawn at the same time:
   « environ 9 sécurités solides sur 10 » (measured on the official rate, before 2026) and the « Repère 2026 » ranges (campaign
-  over). Red team `redteam_suite.py`.
+  over). Red team `redteam_suite.py` (removed the same day, see the next entry).
+
+- **The 2026 figures come first, zones included (owner, 2026-12-22: « Assure toi de présenter proprement les taux 2026. Pas besoin de
+  longues explications, juste appliqué la même méthode de calcul des taux officiels et taux par doublette etc a l'image de ce que
+  l'on peut analyser l'an dernier. », then « Oui, passe les zones sur les taux 2026 »).** It replaces the entry just above: no
+  reassurance is withdrawn any more, the zone itself reads the 2026 report line, then the 2026 fiche, then the 2026 report total, from
+  20 candidates on, and the 2025 figures where 2026 is missing. The all-candidates 2026 rate is computed (the ministry has not
+  published it), labelled so, and never replaces the official 2025 one. Count that day: 20 to 27 % of the formations change zone,
+  depending on the profile. `journey.rates_next`, `carte.suivants`, red team `redteam_taux_suivant.py`.

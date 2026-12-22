@@ -872,7 +872,7 @@ def mutants(c: Ctx):
     yield "MC1", "failed details read as no figure", dict(js=_mut(js, '  if (f.bacsKo) return { k, v: "—"', '  if (false) return { k, v: "—"'))
     yield "MC1", "not loaded = the route", dict(js=_mut(js, "  if (ch === undefined || ch === null) return { k, v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };", "  if (ch === undefined || ch === null) return null;"))
     yield "MC1", "the official rate dropped", dict(js=_mut(js, "<span class=\"muted\">Taux d'accès officiel ${esc(session)} :</span> <strong>${pct(taux)}</strong>", "<span class=\"muted\">Taux d'accès officiel ${esc(session)}</span>"))
-    yield "MC1", "two big figures", dict(js=_mut(js, "${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "${esc(ctx.session)} :</span> <strong class=\"cf-big\">${pct(f.taux_acces_ens)}</strong>"))
+    yield "MC1", "two big figures", dict(js=_mut(js, "${esc(session)} :</span> <strong>${pct(taux)}</strong>", "${esc(session)} :</span> <strong class=\"cf-big\">${pct(taux)}</strong>"))
     yield "MC1", "bt line ignored", dict(js=_mut(js, '  if (pick === "ligne") return pub({ ...pv, session: ch.voies.session', '  if (false) return pub({ ...pv, session: ch.voies.session'))
     yield "MC1", "the reo estimate unlabelled", dict(js=_mut(js, ": estimTag(`accès estimé : ${pct1(b.acces_estime)}", ": String(`accès estimé : ${pct1(b.acces_estime)}"))
     yield "MC1", "a line label unescaped", dict(js=_mut(js, "`candidats « ${esc(rpRowLabel(pv, ctx.serie))} »`", "`candidats « ${rpRowLabel(pv, ctx.serie)} »`"))

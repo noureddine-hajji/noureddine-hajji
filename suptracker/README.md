@@ -9112,10 +9112,18 @@ A formation missing from the Parcoursup map that leads the lists may be closed o
 map's session) and removes its zone and reliability, in the browser's own reading too; `read_list` counts it apart and adds one warning. Its past
 figures stay. `zoneBadgeOf` prints the reason on every page of the list. `python scripts/redteam_hors_carte.py --real`.
 
-## « Sécurité solide » and the next campaign's figure
+## The next campaign's figures first (2026)
 
-The zones read the ministry's campaigns (latest: `config.YEARS[-1]`). Jury reports and fiches already publish a rate for the next one.
-`journey.rates_after` reads it: the same report line first (a pair's own line or « Autres », never one against the other), then the
-fiche's rate for the student's bac, then the report's total, from 20 candidates on. Under the sécurité threshold, the row carries `suite`
-({annee, taux, source}): the zone stays, its reliability becomes « moyenne », it is neither solid nor wide, and `suiteBadge` prints the figure
-with its year. It never gives a zone. `python scripts/redteam_suite.py --real`.
+The ministry's files end in 2025 (`config.YEARS[-1]`), while Parcoursup already publishes the 2026 jury reports and the « selon mon
+profil » block of the fiches. Every rate and zone reads 2026 first and falls back to 2025, each figure with its year.
+
+- **The profile's figure and the zone** (`journey.rates_next`): the student's own report line (pair, series or specialty), then the
+  fiche's rate for the student's bac, then the report's total for that bac; from 20 candidates on, never a table with a masked row.
+  Without any of them, the 2025 order applies unchanged. The « Autres » line is not read for 2026.
+- **All candidates** (`carte.suivants`): the same ratio as the official rate (candidates ranked high enough / confirmed), computed on
+  the report's counts and labelled as an estimate; the official 2025 rate stays beside it. On 2025 the ratio is within one point of
+  the official rate for 12,583 reports out of 12,591.
+- **Not measured:** the stability of a zone read on 2026 (one campaign only).
+- The search layer is stored in the warehouse: a change here needs a data rebuild.
+
+`python scripts/redteam_taux_suivant.py --real`.
