@@ -55,6 +55,12 @@ SOURCES = (
      "keys": ("date",), "feeds": ("calendrier",), "status": "en_ligne", "sprint": 22,
      "licence": "document public du ministère (texte et dates seulement : les illustrations ne sont pas reprises)",
      "url": "https://www.parcoursup.gouv.fr/sites/default/files/database/documents/2026-10/calendrier-parcoursup-2027-805_1.pdf"},
+    {"key": "licence_portail_sante", "title": "La Licence Portail Santé (LPS) : page et infographies officielles de Parcoursup",
+     "producer": "MESR (Parcoursup)", "access": "owner_upload",
+     "file_glob": ("Comment acc*LPS*Parcoursup.html", "pdf-infog-lps-terminale-*.pdf"),
+     "granularity": "national (texte officiel)", "keys": (), "feeds": ("diplome",), "status": "en_ligne", "sprint": "CV",
+     "licence": "document public du ministère (cité avec son lien : les illustrations ne sont pas reprises)",
+     "url": "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-lps-et-ifsi/comment-acceder-aux-etudes-de-5689"},
     # ---------------------------------------------------------------- roadmap (sprints 4-8)
     {"key": "ips_lycees", "title": "Indices de position sociale des lycées (à partir de 2023)", "producer": "MENJ-DEPP",
      "access": "ods", "datasets": ("ips_lycees",), "granularity": "lycée", "keys": ("uai",), "feeds": ("profil_lycee",), "status": "en_ligne", "sprint": 4,
