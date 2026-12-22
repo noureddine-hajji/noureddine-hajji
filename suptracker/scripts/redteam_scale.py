@@ -114,6 +114,8 @@ class Ctx:
             "/robustesse-technique": "/robustesse-technique",                       # owner, 2026-12-15: its technical twin
             "/observatoire": "/observatoire",                                       # owner, 2026-11-20: the indexable Observatoire
             "/kit": "/kit",                                                         # PR T9 (owner, 2026-12-03): the public kit
+            "/calendrier": "/calendrier", "/portes-ouvertes": "/portes-ouvertes",   # P0-10: seasonal SSR guides
+            "/accompagner": "/accompagner", "/premiere": "/premiere", "/apres-juin": "/apres-juin",
             "/diplome/{t}/{g}": self.diplome_page, "/diplomes": "/diplomes",       # owner, 2026-12-05: one page per diploma
             "/api/diplome/{t}/{g}": "/api" + self.diplome_page, "/api/diplomes": "/api/diplomes",
         }
