@@ -9109,5 +9109,5 @@ disponibles depuis cette référence »), then approved the two rules below and 
 ## A vœu off the newest map has no zone (2026-12-22)
 
 A formation missing from the Parcoursup map that leads the lists may be closed or renamed. `voeux.evaluate` marks it `hors_carte` (the
-map's session) and removes its zone, reliability and browser reading (`lec`); `read_list` counts it apart and adds one warning. Its past
+map's session) and removes its zone and reliability, in the browser's own reading too; `read_list` counts it apart and adds one warning. Its past
 figures stay. `zoneBadgeOf` prints the reason on every page of the list. `python scripts/redteam_hors_carte.py --real`.

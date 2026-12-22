@@ -110,7 +110,7 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
                         "lec": f["lec"],                           # R6: the page re-reads the zone with the average it keeps
                         "type_key": meta[c]["type_key"], **figs[c]})
             if parti and c in absent:
-                out[-1].update({"hors_carte": parti, "zone": None, "uncertain": None, "large": None, "lec": None})
+                out[-1].update({"hors_carte": parti, "zone": None, "uncertain": None, "large": None, "hesite": None, "fiabilite": None})
     return {"session": latest, "serie": serie, "mention": mention, "moyenne": moyenne, "doublette": dkey, "academie": academie,
             "max": MAX_VOEUX, "voeux": out, "lecture": read_list(out)}
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Red team: a vœu off the newest Parcoursup map has no zone in the student's list (owner, 2026-12-22).
 
-HC1 server: while the newest map leads the lists, every such vœu has zone / uncertain / large / lec = None and names the map's
+HC1 server: while the newest map leads the lists, every such vœu has zone / uncertain / large / hesite / fiabilite = None and names the map's
     session; its past figures stay; the others keep the zone they have alone; it is counted in no zone and one warning says so
 HC2 the browser's twins (readList, voeuxLocal) say what the server says, with and without an average
 HC3 the pages: the badge helper every list page shares says why, with no « Pourquoi cette zone », no axis note, hostile text escaped
@@ -73,10 +73,12 @@ def hc1(con, V, gone, kept) -> list:
         for v in d["voeux"]:
             c = v["cod_aff_form"]
             if c in gone and v["status"] == "ok":
-                if any(v.get(k) is not None for k in ("zone", "uncertain", "large", "lec")) or v.get("hors_carte") != 2027:
+                if any(v.get(k) is not None for k in ("zone", "uncertain", "large", "hesite", "fiabilite")) or v.get("hors_carte") != 2027:
                     bad.append((serie, c, "still read", v.get("zone"), v.get("hors_carte")))
                 if "taux_acces_ens" not in v or not v.get("etablissement"):
                     bad.append((serie, c, "figures lost"))
+                if not v.get("lec"):
+                    bad.append((serie, c, "the share cannot follow the average"))
             elif c in kept and (v["zone"] != alone[c] or v.get("hors_carte")):
                 bad.append((serie, c, "zone moved", v["zone"], alone[c]))
         L, n = d["lecture"], sum(1 for v in d["voeux"] if v["cod_aff_form"] in gone and v["status"] == "ok")
@@ -104,7 +106,7 @@ def hc23(con, V, js, gone, kept) -> list:
     bad = []
     d = V.evaluate(con, gone + kept, serie="bg", dkey="MATHS|SES", mention="ab")
     prog = f"""const VX_SITUATED = ["securite", "cible", "ambitieux", "hors_profil"];
-const lectureOf = (p) => ({{ band: "ab", g: p.g, given: p.g }}), relireVue = (v) => ({{ ...v, _pm: null }});
+const lectureOf = (p) => ({{ band: "ab", g: p.g, given: p.g }}), relireVue = (v) => ({{ ...v, zone: "securite", uncertain: false, large: true, hesite: false, fiabilite: "forte", _pm: {{ n: 7 }} }});
 const READ_ZONES = VX_SITUATED, esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const zoneBadge = () => "ZONE", fiabiliteOf = () => null, smallCohortBadge = () => "SMALL", ZONES = {{ securite: 1 }};
 {cut(js, "function readList(vx)", "// planb.usable")}
@@ -120,11 +122,11 @@ console.log(JSON.stringify({{ plain: readList(D.voeux), avg: voeuxLocal(D, {{ g:
         return [("node", r.stderr[-300:])]
     o = json.loads(r.stdout)
     want = json.loads(json.dumps(d["lecture"]))
-    for k, got in (("readList", o["plain"]), ("no average", o["none"]), ("average", o["avg"]["lecture"])):
+    for k, got in (("readList", o["plain"]), ("no average", o["none"])):
         if got["zones"].get("hors_carte") != want["zones"]["hors_carte"] or [m["code"] for m in got["messages"]] != [m["code"] for m in want["messages"]] \
                 or any(got["zones"][z] != want["zones"][z] for z in want["zones"]):
             bad.append(("HC2", k, got, want))
-    if any(v.get("hors_carte") and v.get("zone") for v in o["avg"]["voeux"]):
+    if any(v.get("hors_carte") and (v.get("zone") or v.get("fiabilite") or v.get("large") or (v.get("position_moyenne") or {}).get("n") != 7) for v in o["avg"]["voeux"]):
         bad.append(("HC2", "the average gives the zone back"))
     b = o["badge"]
     if "ZONE" in b or "<b" in b or "sans doute fermée ou renommée" not in b or "Vérifiez sur Parcoursup" not in b or "pas de zone" not in b:
@@ -139,13 +141,14 @@ console.log(JSON.stringify({{ plain: readList(D.voeux), avg: voeuxLocal(D, {{ g:
     return bad
 
 
-PY = [("the zone stays", '"zone": None, "uncertain": None, "large": None, "lec": None}', '"uncertain": None, "large": None, "lec": None}'),
-      ("the reading stays (the average gives the zone back)", '"large": None, "lec": None}', '"large": None}'),
+PY = [("the zone stays", '"zone": None, "uncertain": None, "large": None,', '"uncertain": None, "large": None,'),
+      ("the reliability stays", '"hesite": None, "fiabilite": None}', '"hesite": None}'),
       ("never counted", 'n["hors_carte"] = sum(1 for v in voeux if v.get("hors_carte"))', 'n["hors_carte"] = 0'),
       ("every vœu loses its zone", "if parti and c in absent:", "if parti:"),
       ("applied while no map leads", 'parti = abs_["carte_session"] if abs_.get("retirees") else None', 'parti = abs_["carte_session"]'),
       ("no warning", 'msgs.append(("warn", "hors_carte"))', "pass")]
-JS = [("browser never counts them", "n.hors_carte = vx.filter((v) => v.hors_carte).length;", "n.hors_carte = 0;"),
+JS = [("the average gives the zone back", "...(v.hors_carte ? { zone: null, uncertain: null, large: null, hesite: null, fiabilite: null } : {}), ", ""),
+      ("browser never counts them", "n.hors_carte = vx.filter((v) => v.hors_carte).length;", "n.hors_carte = 0;"),
       ("browser gives no warning", 'if (n.hors_carte) msgs.push(["warn", "hors_carte"]);', ""),
       ("badge back to the zone's", "if (f && f.hors_carte) return horsCarteHtml(f);", ""),
       ("axis note kept", "const s = f && !f.hors_carte && f.taux_zone_source;", "const s = f && f.taux_zone_source;"),

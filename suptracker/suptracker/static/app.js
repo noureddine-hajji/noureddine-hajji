@@ -854,7 +854,8 @@ function voeuxLocal(d, p) {
     if (v.status !== "ok" || !v.lec) return v;
     const r = relireVue(v, band, g);
     const { _pm, ...rest } = r;
-    return { ...rest, position_moyenne: _pm };
+    // owner, 2026-12-22: off the newest map, the share follows the average as on the server, never a zone
+    return { ...rest, ...(v.hors_carte ? { zone: null, uncertain: null, large: null, hesite: null, fiabilite: null } : {}), position_moyenne: _pm };
   });
   return { ...d, moyenne: given, voeux: vx, lecture: readList(vx) };
 }
