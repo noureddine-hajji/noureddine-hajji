@@ -303,7 +303,7 @@ MUTANTS = [
      "    return {k: sorted(v)[0] for k, v in seen.items()}", "TY1"),
     ("part vote ignored", "d, m = pair.get((tf, fl)) or parts.get((tf, fl)) or", "d, m = pair.get((tf, fl)) or", "TY1"),
     # PR 288: the label is cleaned when no vote reads it, so on real data an ignored part vote reads the same: a WRONG one must show
-    ("part vote read wrong (real)", "or parts.get((tf, fl)) or", "or (parts.get((tf, fl)) and (tf, fl)) or", "TY2"),
+    ("part vote read wrong (real)", "or parts.get((tf, fl)) or", "or (parts.get((tf, fl)) and (tf, \"x\")) or", "TY2"),
     ("no attachment by a part", "            att |= {y for y, dm in initial_part.get((uai, tf, fl), ()) if dm == (d, m)}", "            pass", "TY1"),
     ("no attachment by a part (real)", "            att |= {y for y, dm in initial_part.get((uai, tf, fl), ()) if dm == (d, m)}", "            pass", "TY2"),
     ("reading not compared", "initial_part.get((uai, tf, fl), ()) if dm == (d, m)}", "initial_part.get((uai, tf, fl), ())}", "TY1"),
