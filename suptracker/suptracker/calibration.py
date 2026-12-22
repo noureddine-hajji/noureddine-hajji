@@ -167,6 +167,11 @@ def choose_predictor(data: dict) -> tuple[str, dict]:
     return min(PREDICTORS, key=lambda p: (mae[p], PREDICTORS.index(p))), mae
 
 
+def cdf_stratum(known: float, mention: str) -> str:
+    """SC-07: stratify CDF calibration errors by both cohort size and mention band."""
+    return f"{size_bucket(known)}:{mention}"
+
+
 def backtest(data: dict, predictor: str, calib: tuple = CALIBRATION_TARGETS, target: int = HOLDOUT,
              taux_calib: tuple = TAUX_CALIB, taux_target: int | None = TAUX_HOLDOUT) -> dict:
     """Ranges set on `calib`, applied to forecast `target`; coverage and error per stratum. Sprint A3: the access rate has its
@@ -177,9 +182,12 @@ def backtest(data: dict, predictor: str, calib: tuple = CALIBRATION_TARGETS, tar
     for t in taux_calib:
         te += errors(data, t, predictor)[0]
     rt, rc = ranges(te), ranges(ce)
+    rc_m = ranges(ce, key=lambda e: f"{e[0]}:{e[1]}")
     hc = errors(data, target, predictor)[1]
     ht = errors(data, taux_target, predictor)[0] if taux_target is not None and rt else []
     rep = {"taux": defaultdict(lambda: [0, 0, 0.0]), "cdf": defaultdict(lambda: [0, 0, 0.0])}
+    rep_m = defaultdict(lambda: [0, 0, 0.0])
+    rep_m_pool = defaultdict(lambda: [0, 0, 0.0])
     for st, e in ht:
         lo, hi, _, _ = pick(rt, st)
         for k in (st, "*"):
@@ -192,8 +200,17 @@ def backtest(data: dict, predictor: str, calib: tuple = CALIBRATION_TARGETS, tar
             rep["cdf"][k][0] += 1
             rep["cdf"][k][1] += lo <= e <= hi
             rep["cdf"][k][2] += abs(e)
-    return {"ranges_taux": rt, "ranges_cdf": rc,
-            "coverage": {m: {k: (n, inside / n, err / n) for k, (n, inside, err) in v.items()} for m, v in rep.items()}}
+        rep_m_pool[m][0] += 1
+        rep_m_pool[m][1] += lo <= e <= hi
+        rep_m_pool[m][2] += abs(e)
+        lo_m, hi_m, _, _ = pick(rc_m, f"{st}:{m}")
+        rep_m[m][0] += 1
+        rep_m[m][1] += lo_m <= e <= hi_m
+        rep_m[m][2] += abs(e)
+    return {"ranges_taux": rt, "ranges_cdf": rc, "ranges_cdf_mention": rc_m,
+            "coverage": {m: {k: (n, inside / n, err / n) for k, (n, inside, err) in v.items()} for m, v in rep.items()},
+            "coverage_by_mention": {m: (n, inside / n, err / n) for m, (n, inside, err) in rep_m.items()},
+            "coverage_by_mention_pooled": {m: (n, inside / n, err / n) for m, (n, inside, err) in rep_m_pool.items()}}
 
 
 def zone_of(years: dict, sessions: list[int], mention: str, taux: float | None, serie: str = "bg") -> dict | None:
@@ -389,6 +406,8 @@ def build_calibration(con) -> dict:
         for st, (n, cov, err) in bt["coverage"][metric].items():
             lo, hi, _, _ = pick(rr, st)
             rows.append(("holdout", metric, st, TAUX_HOLDOUT if metric == "taux" else HOLDOUT, n, cov, err, lo, hi, predictor))
+    for m, (n, cov, err) in bt.get("coverage_by_mention", {}).items():
+        rows.append(("holdout_mention", "cdf", m, HOLDOUT, n, cov, err, None, None, predictor))
     for p, v in mae.items():
         rows.append(("predictor", "taux", p, TAUX_CALIB[-1] if TAUX_CALIB else None, None, None,
                      None if v == float("inf") else v, None, None, predictor))
@@ -479,15 +498,20 @@ def summary(con) -> dict | None:
     try:
         rows = con.execute("""SELECT metric, coverage, n FROM mart.calibration_report
                               WHERE phase = 'holdout' AND stratum = '*'""").fetchall()
+        mrows = con.execute("""SELECT stratum, coverage, n FROM mart.calibration_report
+                               WHERE phase = 'holdout_mention' AND metric = 'cdf'""").fetchall()
         target = con.execute("SELECT max(target) FROM mart.forecast").fetchone()[0]
     except Exception:  # noqa: BLE001 - warehouse built before sprint 5
         return None
     if not rows or target is None:
         return None
     cov = {m: {"coverage": c, "n": n} for m, c, n in rows}
-    return {"level": LEVEL, "target": target, "holdout": HOLDOUT, "calibration": list(CALIBRATION_TARGETS), "coverage": cov,
-            # sprint A3: the access rate is tested on its own campaigns, inside one calculation
-            "taux": {"holdout": TAUX_HOLDOUT, "calibration": list(TAUX_CALIB), "ruptures": list(config.RUPTURES.get(TAUX, ()))}}
+    out = {"level": LEVEL, "target": target, "holdout": HOLDOUT, "calibration": list(CALIBRATION_TARGETS), "coverage": cov,
+           # sprint A3: the access rate is tested on its own campaigns, inside one calculation
+           "taux": {"holdout": TAUX_HOLDOUT, "calibration": list(TAUX_CALIB), "ruptures": list(config.RUPTURES.get(TAUX, ()))}}
+    if mrows:
+        out["cdf_by_mention"] = {m: {"coverage": c, "n": n} for m, c, n in mrows}
+    return out
 
 
 def attach(con, res: dict, mention: str, continuous: bool = False) -> dict:

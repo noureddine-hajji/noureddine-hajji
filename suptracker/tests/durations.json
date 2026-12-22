@@ -27,6 +27,7 @@
  "tests/test_bulles.py": 2,
  "tests/test_but.py": 7,
  "tests/test_calibration.py": 503,
+ "tests/test_wave1b_sc07_calibration_mention.py": 8,
  "tests/test_wave1_stats_integrity.py": 4,
  "tests/test_campagne.py": 30,
  "tests/test_fiche_suivante.py": 20,
