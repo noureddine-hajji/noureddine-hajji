@@ -6545,8 +6545,11 @@ function seriesWords(years, rows) {
   return `<p class="small">En ${esc(years[i])} : ${SERIES.map((s) => `${esc(s.name.toLowerCase())} ${fmt(100 * (r[s.key] || 0) / n, 0)} %`).join(", ")}.</p>`;
 }
 async function viewEvolution(cod) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const f = await api(`/api/formation/${encodeURIComponent(cod)}`);
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const lin = await api(`/api/lineage/${encodeURIComponent(f.record.lineage_id)}`);
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const years = META.years, by = Object.fromEntries(lin.years.map((r) => [r.session, r]));
   const rows = years.map((y) => by[y] || null), col = (k) => rows.map((r) => r ? r[k] : null);
   const hollow = rows.map((r) => r ? r.low_n_flag : false);
@@ -6593,10 +6596,12 @@ function cmpTauxCell(f, F) {
   return `${pct(f.record.taux_acces_ens)}${cmpTauxMixte(F) && s < r.depuis ? ` <span class="muted small">(ancien calcul, ${esc(String(s))})</span>` : ""}`;
 }
 async function viewCompare() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const ids = basket.get();
   if (!ids.length) { $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted">Ajoutez des formations depuis leur fiche (jusqu'à 6).</p></div>`; return; }
   let d;
   try { d = await api(`/api/compare?ids=${ids.map(encodeURIComponent).join(",")}`); } catch (e) {
+    if (typeof routeSeq === "number" && seq !== routeSeq) return;
     if (e.status !== 404 && e.status !== 422) throw e;
     // elite red team of A4: a code the ministry no longer publishes never makes the comparator « introuvable »: said, and emptied
     $view.innerHTML = `<div class="card"><h1>Comparateur</h1><div class="warn">Une des formations du comparateur n'est plus publiée : il ne peut pas les afficher.</div>
@@ -6604,6 +6609,7 @@ async function viewCompare() {
     $view.querySelector("#cmp-vider").onclick = () => { basket.set([]); route(); };
     return;
   }
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const F = d.formations, years = META.years;
   const metric = (f, m) => f.peers.find((p) => p.metric === m) || {};
   const rowsDef = [
@@ -6643,11 +6649,13 @@ async function viewCompare() {
 }
 
 async function viewSpecialites(session, ftype) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   // product audit (2026-11-10): an empty "session=" is a 422 for the API, and the page showed "[object Object]"
   const sq = new URLSearchParams();
   if (/^\d{4}$/.test(String(session || ""))) sq.set("session", session);
   if (ftype) sq.set("formation_type", ftype);
   const d = await api(`/api/specialites${sq.toString() ? `?${sq}` : ""}`);
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const max = Math.max(1, ...d.rows.map((r) => r.pct_acceptations || 0));
   $view.innerHTML = `<div class="card"><h1>Spécialités des admis, par paire</h1>
     <p class="muted small">Source : ministère de l'Enseignement supérieur (SIES), propositions d'admission des terminales générales selon leurs enseignements de spécialité, agrégées au niveau national par type de formation (pas par formation). Le ministère publie les propositions et les acceptations, sans nombre de candidats. Le tableau montre donc la composition des admis (acceptations) par paire de spécialités : c'est une répartition, pas un taux d'accès.</p>
@@ -6694,10 +6702,14 @@ function verificationCard(v) {
 }
 
 async function viewQualite() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const c = await api("/api/continuity");
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   let v = null, pr = null;
   try { v = await api("/api/verification"); } catch (_) { /* no report published */ }
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   try { pr = await api("/api/journey/persona"); } catch (_) { /* no persona report */ }
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const cols = c.rows.length ? Object.keys(c.rows[0]) : [];
   const audit = META.schema_audit.filter((a) => a.status !== "keyword");
   const personaCard = pr ? `<div class="card"><h2>Calibration de « Où je me situe » : ${esc(QUAL_STATUS[pr.overall] || pr.overall)}</h2>
@@ -7748,7 +7760,7 @@ async function viewVoeux() {
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? (p.spe1 && p.spe2 ? ` ${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : "") : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   // owner, 2026-12-13 (option A): on a phone the three tools fold under one line (never removed)
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -9055,8 +9067,9 @@ function appelCard(rows) {
     <p class="muted small">${APPEL_NOTE} Jusqu'où la liste a été appelée : somme des rangs des derniers appelés de chaque groupe, divisée par le nombre de classés (calcul à partir des effectifs publiés). <a href="#/comprendre">Comprendre l'appel →</a></p>${narrow() ? "</details>" : ""}</div>`;
 }
 async function viewComprendre() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const d = await api("/api/comprendre");
-  if (!/^#\/comprendre/.test(location.hash)) return;
+  if ((typeof routeSeq === "number" && seq !== routeSeq) || !/^#\/comprendre/.test(location.hash)) return;
   const ts = d.types.filter((t) => t.n >= 20);
   const bts = d.types.find((t) => t.diplome === "BTS - BTSA - BTSM");
   $view.innerHTML = `<div class="card"><h1>Comprendre l'appel</h1>
@@ -9196,9 +9209,11 @@ function obsMentions(d) {
     <p class="muted small">Admis nouveaux bacheliers seulement. Les mentions ne sont pas publiées par série de bac. Calcul sur les effectifs publiés, additionnés par type ; le nombre de formations d'un type change d'une année à l'autre.</p></section>`;
 }
 async function viewObservatoire() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   // owner, 2026-11-20: opened at /observatoire, the server's summary ([data-seo]) stays until the page replaces it
   if (!$view.querySelector("[data-seo]")) $view.innerHTML = `<div class="card"><h1>Observatoire des formations</h1><p class="muted">Chargement des chiffres…</p></div>`;
   const d = await api("/api/observatoire");
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   // still on this page: the hash route, or the indexable address /observatoire (no hash yet)
   if (!/^#\/observatoire/.test(location.hash) && !(!location.hash.slice(1) && /^\/observatoire\/?$/.test(location.pathname))) return;
   const first = d.sessions[0], last = d.session, T = d.tendances;
@@ -9297,12 +9312,14 @@ function selApart(d) {
     ${n > 40 ? `<p class="muted small">40 premières sur ${fmt(n)} (ordre alphabétique) ; choisissez une mention pour réduire la liste.</p>` : ""}</details>`;
 }
 async function viewSelectivite(dArg, mArg) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const FAC = await api("/api/carte");
+  if (typeof routeSeq === "number" && seq !== routeSeq) return;
   const known = (lab) => FAC.diplomes.find((x) => x.label === lab);
   const D = known(dArg) || known("BUT") || FAC.diplomes[0];
   const mention = D.mentions.some((m) => m.label === mArg) ? mArg : "";
   const d = await api(`/api/selectivite?diplome=${encodeURIComponent(D.label)}${mention ? `&mention=${encodeURIComponent(mention)}` : ""}`);
-  if (!/^#\/selectivite/.test(location.hash)) return;
+  if ((typeof routeSeq === "number" && seq !== routeSeq) || !/^#\/selectivite/.test(location.hash)) return;
   const by = Object.fromEntries(SEL_Q.map((q) => [q, d.formations.filter((f) => f.quadrant === q)]));
   const goTo = (lab, m) => { location.hash = `#/selectivite/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`; };
   const row = (f) => `<tr><td data-label="Formation"><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${titreHtml(f.formation)} · ${esc(f.ville)}</div></td>
@@ -10697,10 +10714,12 @@ const CONTACT_TYPES = [["erreur", "Une erreur dans un chiffre ou un texte"], ["q
 const CONTACT_MAX = 1000, CONTACT_MIN = 10;
 const reportLink = (cod) => `<p class="report-link small"><a href="#/info/contact/${esc(cod)}">Signaler une erreur sur cette page</a></p>`;
 async function viewInfo(slug, code) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   if (!INFO_SLUGS.includes(slug)) return viewIntrouvable(NF_WHAT.info);   // audit 8: never « À propos » in its place
   const kept = $view.querySelector(`[data-seo="${slug}"]`);
   if (!kept) {
     const p = await api(`/api/page/${slug}`);
+    if (typeof routeSeq === "number" && seq !== routeSeq) return;
     $view.innerHTML = `<article class="card legal" data-seo="${esc(slug)}">${p.html}</article>`;
   }
   $view.dataset.rendered = "info";
@@ -10775,22 +10794,24 @@ function diplomeHint(p, shown, paidIn, mixed) {
     <a href="#${esc(p.url)}">Voir la page du diplôme →</a></p></div>`;
 }
 async function viewDiplome(t, g) {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const key = `${t}/${g}`;
   const kept = $view.querySelector('[data-seo="diplome"]');
   if (!kept || kept.dataset.key !== key) {
     if (!DIPLOME_SLUG.test(t) || !DIPLOME_SLUG.test(g)) throw Object.assign(new Error("Ce diplôme n'existe pas dans la dernière campagne Parcoursup publiée."), { status: 404 });
     $view.innerHTML = `<h1>Diplôme</h1><p class="muted">chargement…</p>`;
     const p = await api(`/api/diplome/${t}/${g}`);
-    if (location.hash !== `#/diplome/${key}` && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`) return;
+    if ((typeof routeSeq === "number" && seq !== routeSeq) || (location.hash !== `#/diplome/${key}` && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`)) return;
     $view.innerHTML = p.html;
   }
   $view.dataset.rendered = "diplome";
 }
 async function viewDiplomes() {
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
   if (!$view.querySelector('[data-seo="diplomes"]')) {
     $view.innerHTML = `<h1>Tous les diplômes</h1><p class="muted">chargement…</p>`;
     const p = await api("/api/diplomes");
-    if (!/^#\/diplomes\/?$/.test(location.hash) && pathRoute(location.pathname, location.hash) !== "/diplomes") return;
+    if ((typeof routeSeq === "number" && seq !== routeSeq) || (!/^#\/diplomes\/?$/.test(location.hash) && pathRoute(location.pathname, location.hash) !== "/diplomes")) return;
     $view.innerHTML = p.html;
   }
   $view.dataset.rendered = "diplomes";

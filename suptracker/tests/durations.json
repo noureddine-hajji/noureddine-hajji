@@ -93,6 +93,7 @@
  "tests/test_multiples.py": 22,
  "tests/test_navigateur.py": 0,
  "tests/test_navigation.py": 5,
+ "tests/test_wave1_ux_bugs.py": 4,
  "tests/test_nomenclatures.py": 898,
  "tests/test_observatoire.py": 158,
  "tests/test_observee.py": 12,
