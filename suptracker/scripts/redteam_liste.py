@@ -9,7 +9,7 @@
   LI2 the facts per vœu: an independent re-derivation (own SQL, own concours words) on crafted rows and, --real, on 400 latest-
       campaign codes: in the latest map of formations or not, the concours named (« Préparation aux concours » is not one), an
       apprenticeship row; an unknown code is said unknown; the list's order is kept.
-  LI3 the route: 200 / 422 (a letter, 11 codes) ; never shared-cached (no-store), records no audience event; in cache.py.
+  LI3 the route: 200 / 422 (a letter, 31 codes) ; never shared-cached (no-store), records no audience event; in cache.py.
   LI4 the card (Node): each check with its status in words (Fait / À vérifier / À savoir), every stored string escaped, the dates
       as the calendar prints them (« 1er »), « date à vérifier » when the calendar is unknown, the number of vœux only from the
       calendar, no « liste valide », no chance, vouvoiement, the drafts counted from this browser only, the safety line only from
@@ -218,7 +218,7 @@ def li3(c: Ctx):
         r = cl.get("/api/liste/verifier?ids=3,4")
         if r.status_code != 200 or "no-store" not in (r.headers.get("cache-control") or "") or [v["cod_aff_form"] for v in r.json()["voeux"]] != ["3", "4"]:
             bad.append(f"ok answer {r.status_code} {r.headers.get('cache-control')}")
-        for q in ("ids=a1", "ids=" + ",".join(str(i) for i in range(1, 12)), "ids=" + "9" * 300):
+        for q in ("ids=a1", "ids=" + ",".join(str(i) for i in range(1, 32)), "ids=" + "9" * 300):
             if cl.get(f"/api/liste/verifier?{q}").status_code != 422:
                 bad.append(f"{q[:20]} not refused")
     finally:

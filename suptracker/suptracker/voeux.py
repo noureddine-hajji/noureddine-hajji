@@ -1,4 +1,4 @@
-"""Sprint 11: "Mes vœux", the student's list of up to 10 formations, read for the CURRENT profile.
+"""Sprint 11: "Mes vœux", the student's list of up to 30 formations, read for the CURRENT profile.
 
 Every vœu is placed with the "Mon parcours" engine (journey.stage2, restricted to the listed codes:
 the same row as the full type, so the zone here is the zone of "Mon parcours" and of Plan B). The list
@@ -19,7 +19,7 @@ from . import semblables as SB
 from . import journey as J
 from . import planb as PB
 
-MAX_VOEUX = 10                         # Parcoursup: 10 vœux (sub-vœux aside)
+MAX_VOEUX = 30                         # Parcoursup: 10 vœux + up to 20 sous-vœux (30 formations max)
 CODE = re.compile(r"^\d{1,9}$")
 SITUATED = ("securite", "cible", "ambitieux", "hors_profil")
 ROW_KEYS = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "zone", "uncertain", "large", "hesite", "fiabilite",
@@ -30,7 +30,7 @@ ROW_KEYS = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "co
 
 
 def clean_ids(ids: list[str]) -> list[str]:
-    """Codes as sent by the page: trimmed, deduplicated in order. ValueError on a bad code or more than 10."""
+    """Codes as sent by the page: trimmed, deduplicated in order. ValueError on a bad code or more than 30."""
     out = []
     for c in ids:
         c = c.strip()
@@ -41,7 +41,7 @@ def clean_ids(ids: list[str]) -> list[str]:
         if c not in out:
             out.append(c)
     if len(out) > MAX_VOEUX:
-        raise ValueError(f"{MAX_VOEUX} vœux au maximum")
+        raise ValueError(f"{MAX_VOEUX} formations au maximum")
     return out
 
 

@@ -374,7 +374,7 @@ METHODOLOGY = {
         "que si l'écart du master et celui des débouchés directs de la licence ne se chevauchent pas. Un master sans fiche "
         "Onisep affiche « métiers non documentés ». Ce ne sont jamais des chances d'admission ou d'emploi."),
     "voeux": (
-        "« Mes vœux » relit votre liste (10 vœux au maximum, comme sur Parcoursup) pour votre profil actuel, avec le même "
+        "« Mes vœux » relit votre liste (jusqu’à 30 formations, sous-vœux compris) pour votre profil actuel, avec le même "
         "calcul que « Où je me situe » et le plan B : chaque vœu reçoit sa zone (sécurité, cible, ambitieux, hors-profil), "
         "recalculée si vous changez de mention, de spécialités ou de série. La lecture de la liste ne fait que COMPTER ces "
         "zones avec des règles fixes (par exemple : aucun vœu de sécurité solide, plus de la moitié ambitieux, un vœu fermé à "
@@ -1541,11 +1541,11 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
 
 
 @app.get("/api/projet/liste")
-def projet_liste(ids: str = Query("", max_length=200)):
+def projet_liste(ids: str = Query("", max_length=299)):
     """Sprint A4 (owner, 2026-12-05): the « projets de formation motivés » page asks its whole list at once, with POST (the
     codes in the body, PRIVE_ROUTES), never one public address per vœu. Same answers as /api/projet/<code>; an unknown or
     invalid code = null at its place (the page says « fiche indisponible »)."""
-    cods = [c.strip() for c in ids.split(",") if c.strip()][:10]          # in the page's order (one answer per code)
+    cods = [c.strip() for c in ids.split(",") if c.strip()][:VX.MAX_VOEUX]  # in the page's order (one answer per code)
     out = []
     for c in cods:
         ok = c.isascii() and c.isdigit() and len(c) <= 9
@@ -1566,7 +1566,7 @@ def projet(cod: str):
 
 
 @app.get("/api/voeux")
-def voeux(ids: str = Query("", max_length=200), mention: str | None = Query(None, pattern=MENTION_PATTERN),
+def voeux(ids: str = Query("", max_length=299), mention: str | None = Query(None, pattern=MENTION_PATTERN),
           serie: str = Query("bg", pattern="^(bg|bt|bp)$"), spe1: str | None = None, spe2: str | None = None,
           academie: str | None = Query(None, max_length=80), voie: str | None = Query(None, max_length=120),
           moyenne: float | None = MOYENNE):
@@ -1634,24 +1634,24 @@ def apres_juin():
 
 
 @app.get("/api/apres-juin/voeux")
-def apres_juin_voeux(ids: str = Query("", max_length=200)):
+def apres_juin_voeux(ids: str = Query("", max_length=299)):
     """PR 19: the names of the list's vœux and whether their own page shows how far their list was called. The list's codes
     only: never shared-cached, no analytics event (like /api/voeux)."""
     try:
         cods = [] if not ids else VX.clean_ids(ids.split(","))
-    except ValueError as exc:                     # a bad code or more than 10: a 422, never a 500
+    except ValueError as exc:                     # an invalid or oversized list: a 422, never a 500
         raise HTTPException(422, str(exc)) from exc
     return AJ.voeux(_con().cursor(), cods)
 
 
 @app.get("/api/liste/verifier")
-def liste_verifier(ids: str = Query("", max_length=200)):
+def liste_verifier(ids: str = Query("", max_length=299)):
     """Sprint 5 (owner, 2026-11-21): what SupCompass can check on the list before the Parcoursup deadlines (liste.py): is each
     vœu in the latest map of formations, does its label name a common entrance exam, is it an apprenticeship formation. The
     list's codes only: never shared-cached, no analytics event (like /api/voeux)."""
     try:
         cods = VX.clean_ids(ids.split(","))
-    except ValueError as exc:                     # a bad code or more than 10: a 422, never a 500
+    except ValueError as exc:                     # an invalid or oversized list: a 422, never a 500
         raise HTTPException(422, str(exc)) from exc
     return LST.verifier(_con().cursor(), cods)
 
@@ -1663,7 +1663,9 @@ def apprentissage_voeux(ids: str = Query("", max_length=200)):
     minimum-pay table. The list's codes only: never shared-cached, no analytics event (like /api/voeux)."""
     try:
         cods = VX.clean_ids(ids.split(",")) if ids else []
-    except ValueError as exc:                     # a bad code or more than 10: a 422, never a 500
+        if len(cods) > APP.MAX_IDS:
+            raise ValueError(f"{APP.MAX_IDS} vœux en apprentissage au maximum")
+    except ValueError as exc:                     # an invalid or oversized list: a 422, never a 500
         raise HTTPException(422, str(exc)) from exc
     return APP.voeux(_con().cursor(), cods)
 
@@ -1673,18 +1675,18 @@ def apprentissage_voeux(ids: str = Query("", max_length=200)):
 def _jpo_codes(ids: str) -> list[str]:
     try:
         return VX.clean_ids(ids.split(","))
-    except ValueError as exc:                     # a bad code or more than 10: a 422, never a 500
+    except ValueError as exc:                     # an invalid or oversized list: a 422, never a 500
         raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/jpo/liste")
-def jpo_liste(ids: str = Query("", max_length=200)):
+def jpo_liste(ids: str = Query("", max_length=299)):
     """The open days and webinars of the list's formations and of their concours (jpo.for_list: the formation page's rules)."""
     return JPO.for_list(_con().cursor(), _jpo_codes(ids))
 
 
 @app.get("/api/jpo/liste.ics")
-def jpo_liste_ics(ids: str = Query("", max_length=200)):
+def jpo_liste_ics(ids: str = Query("", max_length=299)):
     """The same coming dates as an .ics file (all-day events, each with its source and « à vérifier »)."""
     lst = JPO.for_list(_con().cursor(), _jpo_codes(ids))
     return Response(JPO.ics_list(lst), media_type="text/calendar; charset=utf-8",
@@ -1715,11 +1717,11 @@ def jpo_agenda(request: Request):
 
 
 @app.get("/api/reorientation/voeux")
-def reorientation_voeux(ids: str = Query("", max_length=200)):
+def reorientation_voeux(ids: str = Query("", max_length=299)):
     """Sprint 21: the student's list read for a candidate outside terminale (no zone, no Plan B). No analytics event."""
     try:
         cods = VX.clean_ids(ids.split(","))
-    except ValueError as exc:                     # a bad code or more than 10: a 422, never a 500 (red team E3)
+    except ValueError as exc:                     # an invalid or oversized list: a 422, never a 500 (red team E3)
         raise HTTPException(422, str(exc)) from exc
     blocks = RO.for_codes(_con().cursor(), cods)
     # audit 8 seventh pass (Léa): a shared list without a profile showed two Lyon 2 licences under one name: the parcours too
@@ -1741,7 +1743,7 @@ def reorientation_voeux(ids: str = Query("", max_length=200)):
 
 
 @app.get("/api/voeux/completer")
-def voeux_completer(ids: str = Query("", max_length=200), mention: str | None = Query(None, pattern=MENTION_PATTERN),
+def voeux_completer(ids: str = Query("", max_length=299), mention: str | None = Query(None, pattern=MENTION_PATTERN),
                     serie: str = Query("bg", pattern="^(bg|bt|bp)$"), spe1: str | None = None, spe2: str | None = None,
                     academie: str | None = Query(None, max_length=80), paid: int = Query(0, ge=0, le=1),
                     voie: str | None = Query(None, max_length=120),   # audit 8 lot B: the zones read the student's own row
