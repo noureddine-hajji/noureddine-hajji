@@ -515,7 +515,7 @@ MUTANTS = [
     ("an", "store off still read", '    if not enabled():\n        return {"mesure": False}\n    s = store()\n    end = end or today()\n    recent',
      '    s = store()\n    end = end or today()\n    recent', "VV4"),
     ("cache", "the health answer never cached", '"public, max-age=60, s-maxage=300"', '"no-store"', "VV4"),
-    ("mon", "a degradation stays green", 'add("speed lived by visitors", st == 200 and not v.get("degrade"),', 'add("speed lived by visitors", st == 200,', "VV5"),
+    ("mon", "a degradation stays green", 'add("speed lived by visitors", st == 200 and valid_vitesse and not v.get("degrade") and not worse,', 'add("speed lived by visitors", st == 200,', "VV5"),
     ("js", "sent at every hide", "  if (vitals.sent || PRIVACY_OFF || !vitals.page) return;", "  if (PRIVACY_OFF || !vitals.page) return;", "VV6"),
     ("js", "sent under DNT", "  if (vitals.sent || PRIVACY_OFF || !vitals.page) return;", "  if (vitals.sent || !vitals.page) return;", "VV6"),
     ("js", "a raw time sent", "lcp: vitalBand(\"lcp\", vitals.lcp)", "lcp: vitals.lcp", "VV6"),

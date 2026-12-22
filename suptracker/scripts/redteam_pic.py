@@ -107,7 +107,7 @@ def matches(cron: str, t: dt.datetime) -> bool:
 
 
 def own_peak(d: dt.date) -> bool:
-    return OWN_PEAK[0] <= (d.month, d.day) <= OWN_PEAK[1]
+    return OWN_PEAK[0] <= (d.month, d.day) <= OWN_PEAK[1] or (5, 25) <= (d.month, d.day) <= (7, 15)
 
 
 def schedule_problems(mon: str, m) -> list:
