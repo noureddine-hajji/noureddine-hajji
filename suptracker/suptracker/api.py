@@ -2147,6 +2147,17 @@ def kit_page(request: Request):
     return Response(SEO.page(_shell(), head, KIT.body()), media_type="text/html")
 
 
+for _seasonal_slug in SEO.SEASONAL_PAGES:
+    def _make_seasonal(_slug=_seasonal_slug):
+        def _seasonal_view(request: Request):
+            url = f"{_base(request)}/{_slug}"
+            head, body = SEO.seasonal_page(_slug, url)
+            return Response(SEO.page(_shell(), head, body), media_type="text/html")
+        _seasonal_view.__name__ = f"seasonal_{_slug.replace('-', '_')}_page"
+        return _seasonal_view
+    app.add_api_route(f"/{_seasonal_slug}", _make_seasonal(), methods=["GET", "HEAD"], include_in_schema=False)
+
+
 @app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
 def sitemap_xml(request: Request):
     paths = [] if SEO.is_preview() else SEO.sitemap_entries(_con().cursor())
