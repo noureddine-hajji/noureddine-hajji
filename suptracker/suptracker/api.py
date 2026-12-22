@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from . import admis as ADM
+from . import carte_suivie as CSV
 from . import analytics as A
 from . import config
 from . import filtres as FI
@@ -1472,6 +1473,10 @@ def journey_stage2(type: str, mention: str | None = Query(None, pattern=MENTION_
                        voie=VO.valid(_con().cursor(), serie, voie))        # audit 8 lot B: the zone reads the student's own row
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    # owner, 2026-12-22 (carte_suivie): the formations off the newest Parcoursup map leave the list (their page stays reachable)
+    gone = set(CSV.retirees(_con().cursor()))
+    if gone and isinstance(res.get("formations"), list):
+        res["formations"] = [f for f in res["formations"] if f.get("cod_aff_form") not in gone]
     CAL.attach(_con().cursor(), res, mention, continuous=moyenne is not None)
     res["moyenne"] = given                       # R5 (review): the student's own average, never the rattrapage's implicit 10
     return J.public_stage2(res)

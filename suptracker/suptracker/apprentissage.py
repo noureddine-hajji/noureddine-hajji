@@ -28,6 +28,7 @@ from . import tables as TB
 
 from . import aides as AID
 from . import carte
+from . import carte_suivie as CS
 from .insertion import bts_key
 
 MIN_ETAB = 5
@@ -114,7 +115,7 @@ def officiel(con) -> dict | None:
 
 MAX_IDS = 10
 OFFER_KEYS = ("cod_aff_form", "etablissement", "formation", "ville", "academie", "lat", "lon", "statut", "diplome", "mention",
-              "parcours", "fiche", "session_offre")
+              "parcours", "fiche", "session_offre", "pas_encore")
 
 
 def offres(con) -> dict:
@@ -126,7 +127,8 @@ def voeux(con, ids: list[str]) -> dict:
     """The student's apprenticeship list, in its order: each offer as the map lists it (no figure), with the initial
     formations it is attached to (`rattachee`, their names) or `absente` from the latest map."""
     O = offres(con)
-    s = carte._offer_session(con) if O else None
+    e = CS.etat(con)
+    s = e["session"] if e["actif"] else carte._offer_session(con) if O else None
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     noms = {}
     att = sorted({y for c in ids if c in O for y in O[c]["rattachee"]})

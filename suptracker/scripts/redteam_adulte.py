@@ -170,7 +170,9 @@ process.stdout.write(JSON.stringify([before, absBadge('1'), absBadge('2'), absen
     if re.search(r"(?i)ferm[ée]", txt + on) or "vérifiez sur parcoursup qu'elle existe toujours" not in txt.lower():
         bad.append(("wording", txt))
     vf = top(c.js, "viewFormation")
-    if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(absenteText(d.carte.session))}</div>` : ""}' not in vf:
+    # owner, 2026-12-22 (carte_suivie): a formation off the 2027 map says « sans doute fermée ou renommée » (redteam_carte_suivie CV5);
+    # absent from an older map, still « vérifiez qu'elle existe toujours »
+    if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}</div>` : ""}' not in vf:
         bad.append("the formation page does not warn")
     if "absBadge(f.cod_aff_form)" not in top(c.js, "carteCard") or "absLoad()]" not in c.js:
         bad.append("the search card does not draw or load the badge")
@@ -391,7 +393,7 @@ MUTANTS = [
     ("py", "AD2", "no map = absent", "    if session is None:\n        return None\n", "    if session is None:\n        return False\n"),
     ("js", "AD3", "« fermée »", "Absente de la carte des formations Parcoursup ${session} : ${ABSENTE_POURQUOI}. Vérifiez sur Parcoursup qu'elle existe toujours.",
      "Absente de la carte des formations Parcoursup ${session} : cette formation est fermée."),
-    ("js", "AD3", "the badge's year unescaped", "absente de la carte ${esc(ABS.session)}", "absente de la carte ${ABS.session}"),
+    ("js", "AD3", "the badge's year unescaped", "absente de la carte ${esc(ABS.session)} : vérifiez", "absente de la carte ${ABS.session} : vérifiez"),
     ("js", "AD4", "the note under every fee", "(fr && (fr.lignes || []).some((l) => FC_RE.test(`${l.rubrique} ${l.texte}`))", "(true"),
     ("js", "AD4", "a condition of our own", "ces frais concernent les personnes inscrites au titre de la formation professionnelle, pas les élèves de terminale.",
      "ces frais concernent les personnes de plus de 26 ans inscrites au titre de la formation professionnelle."),

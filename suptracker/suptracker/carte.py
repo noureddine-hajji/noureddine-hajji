@@ -30,6 +30,7 @@ import threading
 import unicodedata
 from collections import Counter
 
+from . import carte_suivie as CS
 from . import domaines as DOM
 from . import journey as J
 from . import planb as PB
@@ -241,13 +242,38 @@ def apprentissage(con) -> list[dict]:
 
 
 def _apprentissage(con) -> list[dict]:
-    rows = con.execute("""
+    # owner, 2026-12-22 (carte_suivie): from the 2027 map on, the newest map's offers, and while the apprenticeship rule waits
+    # the session before's offers the newest map does not list yet (`pas_encore`)
+    e = CS.etat(con)
+    rows = con.execute(CS.app_rows_sql(e) if e["actif"] else """
         SELECT c.cod_aff_form, c.etab_nom, c.nom_long, c.commune, c.departement, c.etab_uai, c.lat, c.lon, c.types_etab,
-               c.type_formation, c.mention_lib, c.internat, c.distance, c.amenag_sport, c.amenag_art, c.fiche_url, c.carto_session
+               c.type_formation, c.mention_lib, c.internat, c.distance, c.amenag_sport, c.amenag_art, c.fiche_url, c.carto_session,
+               false AS pas_encore
         FROM core.cartographie c
         WHERE c.apprentissage AND c.carto_session = (SELECT max(carto_session) FROM core.cartographie)
           AND c.cod_aff_form NOT IN (SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year))
         ORDER BY c.etab_nom, c.cod_aff_form""").fetchall()
+    return _offres(con, rows, app=True)
+
+
+def nouvelles(con) -> list[dict]:
+    """owner, 2026-12-22 (carte_suivie): the newest map's initial formations the latest SIES campaign does not publish, read
+    like the apprenticeship offers (labels, place, fiche) and listed with no figure. Cached per warehouse."""
+    if not _has_labels(con):
+        return []
+    return once(_NOUV, _fingerprint(con), lambda: _offres(con, [(*r, False) for r in CS.nouvelles_rows(con)], app=False))
+
+
+_NOUV: dict = {}
+# owner, 2026-12-22: the 2027 map's « Licence Portail Santé » (LPS), which replaces PASS and L.AS, is a type no SIES campaign
+# knows: listed under its own name (the first known part of its type list, « Etudes de santé », would file it with the State
+# diplomas of nursing), its mention the one its name prints (« Licence Portail Santé - Psychologie »: Psychologie)
+NEW_TYPES = {"LPS - Licence Portail Santé": "Licence Portail Santé (LPS)"}
+
+
+def _offres(con, rows, app: bool) -> list[dict]:
+    """Map rows (carte._apprentissage's columns, then pas_encore) read as list items: the diploma and mention the SIES
+    formations with these labels carry; an apprenticeship offer also its attached initial formations (`rattachee`)."""
     if not rows:
         return []
     pair, typ = label_votes(con)
@@ -282,23 +308,27 @@ def _apprentissage(con) -> list[dict]:
         by_dep.setdefault(_fold(dep), Counter())[ac] += 1
     top = lambda c: sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if c else None  # noqa: E731
     out = []
-    for (cod, etab, nom, commune, dep, uai, lat, lon, tc, tf, fl, internat, distance, sport, art, fiche, sess) in rows:
+    for (cod, etab, nom, commune, dep, uai, lat, lon, tc, tf, fl, internat, distance, sport, art, fiche, sess, pe) in rows:
         d, m = pair.get((tf, fl)) or parts.get((tf, fl)) or (_type_of(tf, typ), fl or "")
-        att = set(initial.get((uai, tf, fl), ())) if uai else set()
-        if uai:                            # owner, 2026-11-21: same UAI, the offer's type is ONE of the formation's types, same
+        nt = next((NEW_TYPES[x] for x in _parts(tf) if x in NEW_TYPES), None)
+        if nt:                             # a type no SIES campaign knows yet: its own label, the mention its name prints
+            d, m = nt, (nom or "").split(" - ", 1)[1].strip() if " - " in (nom or "") else (fl or "")
+        att = set(initial.get((uai, tf, fl), ())) if uai and app else set()
+        if uai and app:                            # owner, 2026-11-21: same UAI, the offer's type is ONE of the formation's types, same
             att |= {y for y, dm in initial_part.get((uai, tf, fl), ()) if dm == (d, m)}   # mention label, same reading
         bs = but_specialite(fl, specs) if d == "BUT" else None
         if bs:                             # a BUT: its specialty is the mention, attached to the IUT's formation of that specialty
             m = bs[0]
-            att |= initial_but.get((uai, m), set()) if uai else set()
+            att |= initial_but.get((uai, m), set()) if uai and app else set()
         out.append({"cod_aff_form": cod, "etablissement": etab or "", "formation": nom or fl or "", "ville": commune or "",
                     "academie": top(by_uai.get(uai)) or top(by_dep.get(_fold(dep))),
                     "lat": None if lat is None else round(lat, 5), "lon": None if lon is None else round(lon, 5),
                     "contrat_etab": tc, "select_form": None, "internat": internat, "distance": distance, "amenag_sport": sport,
                     "amenag_art": art, "taux_acces_ens": None, "type_key": None, "diplome": d, "mention": m,
-                    "statut": statut_carto(tc), "payant": False, "apprentissage": True, "stats": False, "session_offre": sess,
+                    "statut": statut_carto(tc), "payant": False, "apprentissage": app, "stats": False, "session_offre": sess,
                     "fiche": fiche if (fiche or "").startswith(FICHE_PREFIX) else None,
-                    "parcours": bs[1] if bs else [], "rattachee": sorted(att)})
+                    "parcours": bs[1] if bs else [], "rattachee": sorted(att),
+                    **({"pas_encore": True} if pe else {}), **({} if app else {"nouvelle": True})})
     return out
 
 
@@ -521,11 +551,14 @@ def groupe_of(diplome: str, mention: str | None, domaines: dict | None = None) -
 def facets(con) -> dict:
     """Every type of diploma and its mentions, with their number of formations in the latest campaign (and the current
     apprenticeship offers)."""
-    rows = con.execute("""SELECT fili, form_lib_voe_acc, fil_lib_voe_acc, lib_for_voe_ins FROM core.formation_year
-                          WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()
     out: dict = {}
     dom = DOM.groups(con)
-    for r in [diplome_of(*r) for r in rows] + [(a["diplome"], a["mention"]) for a in apprentissage(con) if not a["rattachee"]]:
+    gone = set(CS.retirees(con))
+    rows = con.execute("""SELECT cod_aff_form, fili, form_lib_voe_acc, fil_lib_voe_acc, lib_for_voe_ins FROM core.formation_year
+                          WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()
+    for r in [diplome_of(*r[1:]) for r in rows if r[0] not in gone] + [(a["diplome"], a["mention"]) for a in apprentissage(con)
+                                                                        if not set(a["rattachee"]) - gone] \
+            + [(a["diplome"], a["mention"]) for a in nouvelles(con)]:
         d, m = r
         x = out.setdefault(d, {"n": 0, "mentions": {}})
         x["n"] += 1
@@ -542,7 +575,10 @@ def facets(con) -> dict:
 
 
 def _offer_session(con):
-    return con.execute("SELECT max(carto_session) FROM core.cartographie").fetchone()[0] if _has_labels(con) else None
+    if not _has_labels(con):
+        return None
+    e = CS.etat(con)                          # owner, 2026-12-22: the newest map, even while the 80 % guard holds it
+    return e["session"] if e["actif"] else con.execute("SELECT max(carto_session) FROM core.cartographie").fetchone()[0]
 
 
 _LAYER: dict = {}
@@ -736,7 +772,10 @@ def _layer(con) -> tuple:
     from . import jury as JU                  # owner, 2026-11-27: the jury's published field weights (the « jury » filter)
     jw = JU.weights(con)
     vcours = ville_cours(con)
+    gone = set(CS.retirees(con))              # owner, 2026-12-22: absent from the newest map = out of the lists
     for r in rows:
+        if r[0] in gone:
+            continue
         d, m = diplome_of(r[15], r[16], r[17], r[2])
         x = dict(zip(FIELDS, r[:15]))
         if x["lat"] is not None:
@@ -779,12 +818,19 @@ def _layer(con) -> tuple:
     dep_code = {_fold(r[23]): (r[22], r[23]) for r in rows if r[22] and r[23]}
     carto_dep = dict(con.execute("""SELECT cod_aff_form, departement FROM core.cartographie
         WHERE carto_session = (SELECT max(carto_session) FROM core.cartographie)""").fetchall())
+    if CS.etat(con)["actif"]:
+        carto_dep.update(con.execute("SELECT cod_aff_form, departement FROM core.carto_nouvelle").fetchall())
     for a in apprentissage(con):
-        if not a["rattachee"]:
+        if not set(a["rattachee"]) - gone:    # an offer attached only to formations off the newest map is listed on its own
             dep, dep_lib = dep_code.get(_fold(carto_dep.get(a["cod_aff_form"]) or ""), (None, None))
             a = {**a, "region": acad_region.get(a.get("academie")), "dep": dep, "dep_lib": dep_lib, "jury": jw.get(a["cod_aff_form"])}
             by_dip.setdefault(a["diplome"], []).append({**{k: v for k, v in a.items() if k not in ("diplome", "rattachee")},
                                                         "groupe": groupe_of(a["diplome"], a["mention"], dom), "initiale": False, "offres_app": []})
+    for a in nouvelles(con):                  # owner, 2026-12-22: the newest map's new formations, listed with no figure
+        dep, dep_lib = dep_code.get(_fold(carto_dep.get(a["cod_aff_form"]) or ""), (None, None))
+        a = {**a, "region": acad_region.get(a.get("academie")), "dep": dep, "dep_lib": dep_lib, "jury": jw.get(a["cod_aff_form"])}
+        by_dip.setdefault(a["diplome"], []).append({**{k: v for k, v in a.items() if k not in ("diplome", "rattachee")},
+                                                    "groupe": groupe_of(a["diplome"], a["mention"], dom), "initiale": True, "offres_app": []})
     session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     return by_dip, session, _offer_session(con)
 

@@ -9073,3 +9073,28 @@ fails, the contacts section and its removal path are there, and the owner's two 
   on the establishment's date gives that day its hours, last day, mode and link.
 - One open day of an establishment carried by two formations keeps the hours, remark and link either copy has, whatever their order, in the agenda, the list's calendar and the page's list (`jpo.fill_details`, `jpoFill`; Codex, PR 261).
 - Red team `scripts/redteam_lotn2.py` (Q1-Q10, 54 mutants), test `tests/test_lotn2.py`.
+
+
+## The site follows the 2027 Parcoursup map (owner, 2026-12-22)
+
+The owner asked to show only the formations of the new Parcoursup map (« n'afficher et rendre accessible seulement les formations
+disponibles depuis cette référence »), then approved the two rules below and the new formations in the same PR.
+
+- **The newest map is read even while the 80 % guard holds it.** `harmonize.build_carto_suivi` stores the newest session's rows in
+  `core.carto_nouvelle` (the columns of `core.cartographie`) and, in `meta.carto_suivi`, how many of the session before's codes it
+  lists, initial formations and apprenticeship offers apart. Nothing before the 2027 map. `carte_suivie.py` reads them.
+- **Initial formations off the newest map leave the lists**: the search and its map, the facets, Mon parcours, Plan B and
+  « Compléter ma liste ». Their page stays reachable by a link and says « Absente de la carte des formations Parcoursup 2027 :
+  formation sans doute fermée ou renommée » (the owner's words), without the add button unless the vœu is already listed. A vœu
+  already listed stays, with that note in « Avant de confirmer ».
+- **New formations of the newest map are listed with no figure**: name, place, Parcoursup fiche, the badge « nouvelle sur la
+  carte 2027 », no zone, no rate, no vœu button. The « Licence Portail Santé », which replaces PASS and L.AS on the 2027 map, is a
+  type of its own (`carte.NEW_TYPES`). The list's count says the new ones apart from the apprenticeship offers.
+- **Apprenticeship offers** follow the newest map once it lists 90 % of the session before's (`carte_suivie.SUIVI_APP_SHARE`).
+  Until then an offer it does not list yet stays, marked « pas encore sur la carte 2027 » (the CFA add their offers through the
+  campaign).
+- Measured on 22 December 2026 (by code): the 2027 map lists 89.2 % of the 2026 initial formations and 53.8 % of the 2026
+  apprenticeship offers; 2,090 formations of the 2025 campaign leave the lists (about 800 PASS and L.AS), 1,736 new formations
+  are listed (328 Licences Portail Santé), 5,202 apprenticeship offers wait.
+- Red team `scripts/redteam_carte_suivie.py` (CV1-CV7, 16 mutants; `--real` or `--db PATH` reads a warehouse), test
+  `tests/test_carte_suivie.py`.

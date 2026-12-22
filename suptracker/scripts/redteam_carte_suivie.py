@@ -1,0 +1,411 @@
+"""Red team: the site follows the newest Parcoursup map (owner, 2026-12-22: « n'afficher et rendre accessible seulement les
+formations disponibles depuis cette référence », « Oui, applique tes recommandations », « Oui, ajoute les nouvelles formations
+dans la même PR »). carte_suivie.py, harmonize.build_carto_suivi, and the lists and pages that read them.
+
+  CV1 harmonize.build_carto_suivi on crafted exports, re-derived here from the rows: core.carto_nouvelle holds the newest
+      session's codes (even while the 80 % guard holds the map), with core.cartographie's columns; meta.carto_suivi counts the
+      session before's initial formations and apprenticeship offers the newest lists, apart; nothing before the 2027 map
+  CV2 carte_suivie on crafted warehouses, re-derived with Python sets: the shares, the apprenticeship switch at exactly 90 %
+      (not below), the formations off the newest map (apprenticeship ones only once the switch is on), the new ones, the waiting
+      offers (marked, only while the switch is off, never one the newest map lists), no rule without the tables
+  CV3 liste on crafted warehouses: absentes = the formations off the newest map (flagged), presence says « retirée » or
+      « pas encore », the newest map's year; with no rule in force the old answer, unchanged
+  CV4 --real (or --db PATH): on a warehouse where the rule is in force, no formation off the newest map in the map layer, the
+      facets or Mon parcours' list; every new formation listed once, with no figure; the waiting offers marked
+  CV5 the page: the owner's words « sans doute fermée ou renommée » on the page and the badge, never on a waiting apprenticeship
+      offer; a new formation's card has no zone, no rate, no vœu button, its fiche link; the count says the new ones apart;
+      the add button hidden on a retired formation's page unless it is already listed; sentences of at most 30 words, escaped
+  CV6 mutation test: seeded bugs in carte_suivie, build_carto_suivi and the page are each caught
+  CV7 docs: README section, memory rule, decision, test file and its CI duration
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+import duckdb
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402
+from suptracker import carte_suivie as CS  # noqa: E402
+from suptracker import harmonize as H  # noqa: E402
+
+APP = ROOT / "suptracker" / "static" / "app.js"
+MOD = ROOT / "suptracker" / "carte_suivie.py"
+HZ = ROOT / "suptracker" / "harmonize.py"
+CHECKS: list = []
+
+
+def check(name):
+    def deco(fn):
+        CHECKS.append((name, fn))
+        return fn
+    return deco
+
+
+class Ctx:
+    def __init__(self, real=False, db=None):
+        self.real, self.db = real, db
+
+
+# ------------------------------------------------------------------ CV1: the build, on crafted exports
+def export_rows(years=(2026, 2027)):
+    """(annee, gta, app, nm) rows: session before 10 initial + 10 apprenticeship; newest 8 initial of them + 2 new + 6 offers."""
+    a, b = years
+    rows = [(a, f"I{i}", None, f"Licence {i}") for i in range(10)] + [(a, f"P{i}", "Formations en apprentissage", f"BTS {i}") for i in range(10)]
+    rows += [(b, f"I{i}", None, f"Licence {i}") for i in range(8)] + [(b, f"N{i}", None, f"Licence Portail Santé - X{i}") for i in range(2)]
+    rows += [(b, f"P{i}", "Formations en apprentissage", f"BTS {i}") for i in range(6)] + [(b, "Q0", "Formations en apprentissage", "BTS Q")]
+    return rows
+
+
+def build(H_mod, rows) -> duckdb.DuckDBPyConnection:
+    con = duckdb.connect()
+    for s in ("core", "meta"):
+        con.execute(f"CREATE SCHEMA {s}")
+    con.execute("CREATE TABLE meta.schema_audit (session INTEGER, field VARCHAR, src VARCHAR, how VARCHAR)")
+    d = Path(tempfile.mkdtemp())
+    con.execute("CREATE TABLE x (annee VARCHAR, gta VARCHAR, app VARCHAR, nm VARCHAR, etab_nom VARCHAR, commune VARCHAR)")
+    con.executemany("INSERT INTO x VALUES (?, ?, ?, ?, 'Université d''Ici', 'Ici')", [(str(y), c, ap, nm) for y, c, ap, nm in rows])
+    con.execute(f"COPY x TO '{d / 'cartographie.parquet'}' (FORMAT parquet)")
+    H_mod.build_cartographie(con, d)
+    return con
+
+
+def cv1_problems(H_mod) -> list:
+    bad = []
+    rows = export_rows()
+    con = build(H_mod, rows)
+    new = {c for y, c, _, _ in rows if y == 2027}
+    got = {r[0] for r in con.execute("SELECT cod_aff_form FROM core.carto_nouvelle").fetchall()}
+    if got != new:
+        bad.append(f"carto_nouvelle {sorted(got ^ new)}")
+    if con.execute("SELECT DISTINCT carto_session FROM core.carto_nouvelle").fetchall() != [(2027,)]:
+        bad.append("carto_nouvelle session")
+    cols = lambda t: [r[0] for r in con.execute(f"SELECT column_name FROM information_schema.columns WHERE table_schema = 'core' AND table_name = '{t}' ORDER BY ordinal_position").fetchall()]  # noqa: E731
+    if cols("carto_nouvelle") != cols("cartographie"):
+        bad.append("columns differ from core.cartographie")
+    prev_i = {c for y, c, ap, _ in rows if y == 2026 and not ap}
+    prev_a = {c for y, c, ap, _ in rows if y == 2026 and ap}
+    want = (2027, 2026, len(prev_i), len(prev_i & new), len(prev_a), len(prev_a & new))
+    r = con.execute("SELECT * FROM meta.carto_suivi").fetchone()
+    if r != want:
+        bad.append(f"carto_suivi {r} != {want}")
+    g = con.execute("SELECT retenue FROM meta.carto_garde").fetchone()[0]
+    if not g:
+        bad.append("crafted export should be held by the 80 % guard (16 of 20)")
+    if con.execute("SELECT count(*) FROM core.cartographie WHERE carto_session = 2027").fetchone()[0]:
+        bad.append("the held session leaked into core.cartographie")
+    old = build(H_mod, export_rows((2025, 2026)))      # before the 2027 map: no rule
+    if old.execute("SELECT count(*) FROM core.carto_nouvelle").fetchone()[0] or old.execute("SELECT count(*) FROM meta.carto_suivi").fetchone()[0]:
+        bad.append("a rule before the 2027 map")
+    return bad
+
+
+@check("CV1 build_carto_suivi on crafted exports: newest session's codes, same columns, coverage counted apart, nothing before 2027")
+def cv1(c: Ctx):
+    bad = cv1_problems(H)
+    return not bad, "; ".join(bad) or "counts and codes re-derived"
+
+
+# ------------------------------------------------------------------ CV2/CV3: carte_suivie and liste, on crafted warehouses
+CARTO_COLS17 = ("cod_aff_form VARCHAR, etab_nom VARCHAR, nom_long VARCHAR, commune VARCHAR, departement VARCHAR, etab_uai VARCHAR, "
+                "lat DOUBLE, lon DOUBLE, types_etab VARCHAR, type_formation VARCHAR, mention_lib VARCHAR, internat VARCHAR, "
+                "distance VARCHAR, amenag_sport BOOLEAN, amenag_art BOOLEAN, fiche_url VARCHAR, carto_session BIGINT, apprentissage BOOLEAN")
+
+
+def warehouse(n_app_new: int, tables=True, counts=None) -> duckdb.DuckDBPyConnection:
+    """SIES 2025: I0..I9 initial, S0 apprenticeship. Map 2026 (served, held): I0..I9, S0, P0..P9. Map 2027: I0..I7, N0, N1, S0
+    when n_app_new >= 10, and P0..P(n_app_new - 1)."""
+    con = duckdb.connect()
+    for s in ("core", "meta"):
+        con.execute(f"CREATE SCHEMA {s}")
+    con.execute("CREATE TABLE core.formation_year (session INTEGER, cod_aff_form VARCHAR, apprentissage BOOLEAN, lib_for_voe_ins VARCHAR)")
+    con.executemany("INSERT INTO core.formation_year VALUES (2025, ?, false, 'Licence')", [(f"I{i}",) for i in range(10)])
+    con.execute("INSERT INTO core.formation_year VALUES (2025, 'S0', true, 'BTS en apprentissage'), (2024, 'OLD', false, 'Licence')")
+    con.execute(f"CREATE TABLE core.cartographie ({CARTO_COLS17})")
+    row = lambda c, s, a: (c, "E", "F", "V", "D", None, None, None, None, None, None, None, None, None, None, None, s, a)  # noqa: E731
+    ins = lambda t, rs: con.executemany(f"INSERT INTO {t} VALUES ({', '.join('?' * 18)})", rs)  # noqa: E731
+    ins("core.cartographie", [row(f"I{i}", 2026, False) for i in range(10)] + [row("S0", 2026, True)] + [row(f"P{i}", 2026, True) for i in range(10)])
+    if tables:
+        con.execute("CREATE TABLE core.carto_nouvelle AS SELECT * FROM core.cartographie WHERE false")
+        ins("core.carto_nouvelle", [row(f"I{i}", 2027, False) for i in range(8)] + [row(f"N{i}", 2027, False) for i in range(2)]
+            + [row(f"P{i}", 2027, True) for i in range(n_app_new)] + ([row("S0", 2027, True)] if n_app_new >= 10 else []))
+        con.execute("""CREATE TABLE meta.carto_suivi (session_nouvelle BIGINT, session_precedente BIGINT, initiales_connues BIGINT,
+                       initiales_retrouvees BIGINT, app_connues BIGINT, app_retrouvees BIGINT)""")
+        a_prev = 11                                    # P0..P9 and S0
+        a_found = n_app_new + (1 if n_app_new >= 10 else 0)
+        if counts:                                     # the switch read on given counts (exactly 90 %)
+            a_prev, a_found = counts
+        con.execute("INSERT INTO meta.carto_suivi VALUES (2027, 2026, 10, 8, ?, ?)", [a_prev, a_found])
+    return con
+
+
+def cv2_problems(CS_mod) -> list:
+    bad = []
+    for n_app, share, counts in ((9, 9 / 11, None), (10, 11 / 11, None), (9, 0.9, (10, 9))):
+        con = warehouse(n_app, counts=counts)
+        e = CS_mod.etat(con)
+        on = share >= 0.9
+        if not e["actif"] or e["session"] != 2027 or abs(e["initiales"] - 0.8) > 1e-9 or abs(e["apprentissage"] - share) > 1e-9:
+            bad.append(f"etat {e}")
+        if e["app_actif"] != on:
+            bad.append(f"apprenticeship switch at {share:.3f}: {e['app_actif']}")
+        newest = {r[0] for r in con.execute("SELECT cod_aff_form FROM core.carto_nouvelle").fetchall()}
+        sies_i = {f"I{i}" for i in range(10)}
+        want_ret = sorted((sies_i - newest) | ({"S0"} - newest if on else set()))
+        if CS_mod.retirees(con, e) != want_ret:
+            bad.append(f"retirees {CS_mod.retirees(con, e)} != {want_ret}")
+        nouv = sorted(r[0] for r in CS_mod.nouvelles_rows(con, e))
+        if nouv != ["N0", "N1"]:
+            bad.append(f"nouvelles {nouv}")
+        app = con.execute(CS_mod.app_rows_sql(e)).fetchall()
+        codes = [r[0] for r in app]
+        prev_app = {f"P{i}" for i in range(10)}
+        want = sorted((newest & prev_app) | (set() if on else prev_app - newest))
+        if sorted(codes) != want or len(codes) != len(set(codes)):
+            bad.append(f"apprenticeship offers {sorted(codes)} != {want}")
+        marked = sorted(r[0] for r in app if r[-1])
+        if marked != ([] if on else sorted(prev_app - newest)):
+            bad.append(f"pas_encore marks {marked}")
+        for cod in ("P9", "P0", "I9"):
+            want_pe = (not on) and cod in prev_app and cod not in newest
+            if CS_mod.pas_encore(con, cod, e) != want_pe:
+                bad.append(f"pas_encore({cod})")
+        if CS_mod.dans(con, "I9", e) is not False or CS_mod.dans(con, "N0", e) is not True:
+            bad.append("dans")
+    none = warehouse(9, tables=False)
+    e = CS_mod.etat(none)
+    if e["actif"] or CS_mod.retirees(none) or CS_mod.nouvelles_rows(none) or CS_mod.dans(none, "I9") is not None:
+        bad.append("a rule without the tables")
+    return bad
+
+
+@check("CV2 carte_suivie re-derived on crafted warehouses: shares, the 90 % switch, retired, new, waiting offers, no tables")
+def cv2(c: Ctx):
+    bad = cv2_problems(CS)
+    return not bad, "; ".join(bad) or "every set re-derived"
+
+
+@check("CV3 liste: absentes and presence follow the newest map, unchanged without the rule; Mon parcours, Plan B, Compléter read it")
+def cv3(c: Ctx):
+    from suptracker import liste as LI
+    bad = []
+    con = warehouse(9)
+    a = LI.absentes(con)
+    if a != {"carte_session": 2027, "session": 2025, "codes": ["I8", "I9"], "retirees": True}:
+        bad.append(f"absentes {a}")
+    p = LI.presence(con, "I9")
+    if p != {"session": 2027, "dans": False, "retiree": True, "pas_encore": False}:
+        bad.append(f"presence I9 {p}")
+    p = LI.presence(con, "P9")
+    if p != {"session": 2027, "dans": False, "retiree": False, "pas_encore": True}:
+        bad.append(f"presence P9 {p}")
+    if LI.presence(con, "I0")["dans"] is not True:
+        bad.append("presence I0")
+    old = warehouse(9, tables=False)
+    a = LI.absentes(old)
+    if a.get("retirees") or a["carte_session"] != 2026 or a["codes"] != []:
+        bad.append(f"no rule: absentes {a}")
+    if LI.presence(old, "I9") != {"session": 2026, "dans": True, "retiree": False, "pas_encore": False}:
+        bad.append("no rule: presence")
+    api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    body = api[api.find("def journey_stage2"):][:3000]
+    if 'gone = set(CSV.retirees(_con().cursor()))' not in body or 'f.get("cod_aff_form") not in gone' not in body:
+        bad.append("Mon parcours (/api/journey/stage2) does not drop the formations off the newest map")
+    for f in ("planb.py", "voeux.py"):
+        if 'LI.absentes(con)["codes"]' not in (ROOT / "suptracker" / f).read_text(encoding="utf-8"):
+            bad.append(f"{f} no longer reads liste.absentes")
+    return not bad, "; ".join(bad) or "absentes, presence, the year"
+
+
+# ------------------------------------------------------------------ CV4: the real warehouse
+@check("CV4 --real: no formation off the newest map in the layer, facets or Mon parcours; new ones listed once with no figure")
+def cv4(c: Ctx):
+    if not (c.real or c.db):
+        return True, "skipped (no --real / --db)"
+    from suptracker import carte as C
+    path = c.db or str(ROOT / "data" / "suptracker.duckdb")
+    con = duckdb.connect(path, read_only=True)
+    e = CS.etat(con)
+    if not e["actif"]:
+        return True, f"rule not in force on {Path(path).name} (built before the 2027 map or before this PR): nothing to read"
+    bad = []
+    gone = set(CS.retirees(con, e))
+    by, _, offre = C._layer(con)
+    rows = [x for v in by.values() for x in v]
+    leak = [x["cod_aff_form"] for x in rows if x["cod_aff_form"] in gone]
+    if leak:
+        bad.append(f"{len(leak)} retired in the layer")
+    nouv = [x for x in rows if x.get("nouvelle")]
+    want = {r[0] for r in CS.nouvelles_rows(con, e)}
+    if sorted(x["cod_aff_form"] for x in nouv) != sorted(want):
+        bad.append("new formations listed != the newest map's new codes (or twice)")
+    if any(x.get("stats") is not False or x.get("taux_acces_ens") is not None or x.get("apprentissage") for x in nouv):
+        bad.append("a new formation with a figure or filed as apprenticeship")
+    waiting = [x for x in C.apprentissage(con) if x.get("pas_encore")]
+    if e["app_actif"] and waiting:
+        bad.append("waiting offers once the switch is on")
+    if offre != e["session"]:
+        bad.append(f"offers' session {offre}")
+    n_facets = sum(d["n"] for d in C.facets(con)["diplomes"])
+    if n_facets != len(rows):
+        bad.append(f"facets count {n_facets} != layer {len(rows)}")
+    return not bad, "; ".join(bad) or (f"{len(gone)} retired, {len(nouv)} new, {len(waiting)} waiting apprenticeship offers, "
+                                        f"initial {e['initiales']:.1%}, apprenticeship {e['apprentissage']:.1%}")
+
+
+# ------------------------------------------------------------------ CV5: the page
+def sentences(t: str) -> list:
+    return [s for s in re.split(r"(?<=[.!?])\s+", t) if s]
+
+
+def page_problems(js: str) -> list:
+    bad = []
+    m = {k: re.search(rf"const {k} = \(session\) => `([^`]*)`;", js) for k in ("RETIREE_TXT", "PAS_ENCORE_TXT", "NOUVELLE_TXT")}
+    if not all(m.values()):
+        return ["the three texts are missing"]
+    ret, pe, nv = (m[k].group(1).replace("${session}", "2027") for k in ("RETIREE_TXT", "PAS_ENCORE_TXT", "NOUVELLE_TXT"))
+    if "sans doute fermée ou renommée" not in ret:
+        bad.append("the owner's words on the page")
+    if "fermée" in pe or "fermée" in nv:
+        bad.append("« fermée » on a waiting offer or a new formation")
+    for t in (ret, pe, nv):
+        if any(len(s.split()) > 30 for s in sentences(t)) or re.search(r"\b(tu|ton|ta|tes)\b", t) or "chance" in t:
+            bad.append(f"wording: {t[:60]}")
+    if not re.search(r"ABS\.retirees \? `<span class=\"badge warnb\" title=\"\$\{esc\(RETIREE_TXT\(ABS\.session\)\)\}\">absente de la carte \$\{esc\(ABS\.session\)\} : sans doute fermée ou renommée", js):
+        bad.append("the badge does not say the owner's words when the rule is in force")
+    if "d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session)" not in js:
+        bad.append("the formation page's note")
+    if 'd.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton(r.cod_aff_form, true)}`' not in js:
+        bad.append("the add button on a retired page")
+    card = js[js.find("function carteCard(f, ctx, pinned)"):]
+    card = card[:card.find("\n}\n")]
+    if 'f.stats === false && f.nouvelle ? `<p class="small muted">${esc(NOUVELLE_TXT(' not in card:
+        bad.append("the new formation's note on its card")
+    if '${f.stats === false && f.nouvelle ? (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : "")' not in card:
+        bad.append("a new formation's card offers a vœu button (or no fiche link)")
+    if "carteFigures(f, ctx)" in card.split("f.stats === false && f.nouvelle ?")[1].split(": f.stats === false ?")[0]:
+        bad.append("a figure on a new formation's card")
+    if '(f.nouvelle ? `<span class="badge">nouvelle sur la carte ${esc(f.session_offre || "")}</span>`' not in card:
+        bad.append("the new formation's badge")
+    if 'nNew ? `${fmt(nNew)} nouvelle${nNew > 1 ? "s" : ""} sans chiffres` : ""' not in js or "nNoStat - nNew ? `${fmt(nNoStat - nNew)} en apprentissage sans chiffres`" not in js:
+        bad.append("the count does not tell the new formations from the apprenticeship offers")
+    if "retirees: !!d.retirees" not in js:
+        bad.append("the page does not read the rule's flag")
+    return bad
+
+
+@check("CV5 the page: the owner's words, no figure or vœu button on a new formation, counts apart, retired page, wording")
+def cv5(c: Ctx):
+    bad = page_problems(APP.read_text(encoding="utf-8"))
+    return not bad, "; ".join(bad) or "texts, badge, card, count, page"
+
+
+# ------------------------------------------------------------------ CV6: mutation test
+PY_MUTANTS = [
+    ("switch below 90 %", "SUIVI_APP_SHARE = 0.90", "SUIVI_APP_SHARE = 0.80"),
+    ("switch strict", "app >= SUIVI_APP_SHARE", "app > SUIVI_APP_SHARE"),
+    ("retirees take apprenticeship before the switch", 'app = "" if e["app_actif"] else', 'app = "" if True else'),
+    ("retirees ignore the newest map", "AND f.cod_aff_form NOT IN (SELECT cod_aff_form FROM core.carto_nouvelle) ORDER BY 1",
+     "ORDER BY 1"),
+    ("new formations include apprenticeship", "WHERE NOT coalesce(c.apprentissage, false)\n", "WHERE true\n"),
+    ("waiting offers never marked", "true AS pas_encore FROM core.cartographie", "false AS pas_encore FROM core.cartographie"),
+    ("waiting offers kept after the switch", '    if e["app_actif"]:\n        return f"{new} ORDER BY 2, 1"', '    if False:\n        pass'),
+    ("waiting offers duplicate the newest", " AND c.cod_aff_form NOT IN (SELECT cod_aff_form FROM core.carto_nouvelle)\")", "\")"),
+]
+HZ_MUTANTS = [
+    ("coverage swaps initial and apprenticeship", "count(DISTINCT c) FILTER (WHERE NOT a), count(DISTINCT c) FILTER (WHERE NOT a AND",
+     "count(DISTINCT c) FILTER (WHERE a), count(DISTINCT c) FILTER (WHERE a AND"),
+    ("newest table holds every session", "f'WHERE {yr} = {int(s_new)}'", "'WHERE true'"),
+    ("rule before 2027", "s_new < CARTO_GUARD_FROM:", "s_new < 2000:"),
+]
+JS_MUTANTS = [
+    ("« fermée » softened", "formation sans doute fermée ou renommée. Elle", "elle a pu changer. Elle"),
+    ("vœu button on new formations", '${f.stats === false && f.nouvelle ? (url ?', '${f.stats === false && false ? (url ?'),
+    ("retired page keeps the add button", 'd.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton', 'false ? "" : `${voeuButton'),
+    ("new ones counted as apprenticeship", 'nNew ? `${fmt(nNew)} nouvelle', 'false ? `${fmt(nNew)} nouvelle'),
+    ("flag dropped", "retirees: !!d.retirees", "retirees: false"),
+]
+
+
+def load(path: Path, a: str, b: str, name: str):
+    src = path.read_text(encoding="utf-8")
+    if src.count(a) != 1:
+        raise RuntimeError(f"anchor not found once: {a[:60]}")
+    m = types.ModuleType(name)
+    m.__package__ = "suptracker"
+    m.__file__ = str(path)
+    exec(compile(src.replace(a, b), str(path), "exec"), m.__dict__)  # noqa: S102
+    return m
+
+
+@check("CV6 mutation test: seeded bugs in carte_suivie, build_carto_suivi and the page are each caught")
+def cv6(c: Ctx):
+    missed = []
+    for name, a, b in PY_MUTANTS:
+        if not cv2_problems(load(MOD, a, b, "suptracker.carte_suivie_mut")):
+            missed.append(name)
+    for name, a, b in HZ_MUTANTS:
+        if not cv1_problems(load(HZ, a, b, "suptracker.harmonize_mut")):
+            missed.append(name)
+    js = APP.read_text(encoding="utf-8")
+    for name, a, b in JS_MUTANTS:
+        if js.count(a) != 1:
+            missed.append(f"{name} (anchor)")
+        elif not page_problems(js.replace(a, b)):
+            missed.append(name)
+    n = len(PY_MUTANTS) + len(HZ_MUTANTS) + len(JS_MUTANTS)
+    return not missed, f"{n} mutants, missed {missed}" if missed else f"{n}/{n} mutants caught"
+
+
+@check("CV7 docs: README section, memory rule, decision, test file and its CI duration")
+def cv7(c: Ctx):
+    bad = []
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    if "redteam_carte_suivie.py" not in readme:
+        bad.append("README")
+    mem = memoire.texte()
+    if "redteam_carte_suivie.py" not in mem:
+        bad.append("memory rule")
+    if "sans doute fermée ou renommée" not in (ROOT.parent / ".claude" / "decisions.md").read_text(encoding="utf-8"):
+        bad.append("decision")
+    if not (ROOT / "tests" / "test_carte_suivie.py").exists():
+        bad.append("test file")
+    if '"tests/test_carte_suivie.py"' not in (ROOT / "tests" / "durations.json").read_text(encoding="utf-8"):
+        bad.append("durations.json")
+    return not bad, "; ".join(bad) or "README, memory, decision, test, duration"
+
+
+def run(real: bool = False, db: str | None = None) -> list[dict]:
+    c = Ctx(real, db)
+    out = []
+    for name, fn in CHECKS:
+        try:
+            ok, detail = fn(c)
+        except Exception as e:  # noqa: BLE001
+            ok, detail = False, f"crashed: {type(e).__name__}: {e}"
+        out.append({"name": name, "ok": ok, "detail": detail})
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--real", action="store_true")
+    ap.add_argument("--db", help="a warehouse file to read for CV4 (default with --real: data/suptracker.duckdb)")
+    a = ap.parse_args(argv)
+    res = run(a.real, a.db)
+    for r in res:
+        print(("PASS " if r["ok"] else "FAIL ") + r["name"])
+        print("       " + str(r["detail"])[:600])
+    print(f"{sum(r['ok'] for r in res)}/{len(res)} checks passed")
+    return 0 if all(r["ok"] for r in res) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -504,7 +504,7 @@ def av7(c: Ctx, js: str | None = None):
         if body.count("${APP_SECTION}") != n or body.count("loadAppVoeux(") != n:
             bad.append(("both states of", v))
     card = top(js, "carteCard")
-    if "${f.stats === false ? appVoeuButton(f.cod_aff_form) :" not in card:
+    if ": f.stats === false ? appVoeuButton(f.cod_aff_form) :" not in card:   # a new 2027 formation: its fiche link (carte_suivie CV5)
         bad.append("the offer's search card has no button")
     ap = top(js, "apprentiCard")
     if "appVoeuButton(o.cod_aff_form)" not in ap or "${appOfficiel(a.officiel, false, adulte)}" not in ap:
@@ -565,7 +565,7 @@ MUTANTS = [
     ("AV5", "js", "a quoted cell unescaped", '${c.map((x) => esc(x)).join("<br>")}', '${c.join("<br>")}'),
     ("AV5", "js", "the fiche link unchecked", "    const url = carteFiche(v), km = kmFromHome(v.lat, v.lon);", "    const url = v.fiche, km = kmFromHome(v.lat, v.lon);"),
     ("AV5", "js", "« fermée » for an absent offer", "vérifiez sur Parcoursup qu'elle existe toujours.</span>", "elle est fermée.</span>"),
-    ("AV5", "js", "a zone drawn", '<span class="badge">en apprentissage</span></td>', '<span class="badge">en apprentissage</span><span class="zone-pill">sécurité</span></td>'),
+    ("AV5", "js", "a zone drawn", '${esc(d.carte_session || "")}</span>` : ""}</td>', '${esc(d.carte_session || "")}</span>` : ""}<span class="zone-pill">sécurité</span></td>'),
     ("AV6", "js", "no cap", "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))].slice(0, this.MAX);\n  },\n  set(v) { try { lsStore().setItem(\"voeuxApp\"",
      "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))];\n  },\n  set(v) { try { lsStore().setItem(\"voeuxApp\""),
     ("AV6", "js", "the main list's key", 'try { lsStore().setItem("voeuxApp", JSON.stringify(v)); }', 'try { lsStore().setItem("voeux", JSON.stringify(v)); }'),
@@ -580,7 +580,7 @@ MUTANTS = [
     ("AV7", "js", "no transfer for an apprenticeship-only list (outside terminale)",
      'hors sous-vœux).</p>`;\n  if (!ids.length) {\n    $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;',
      'hors sous-vœux).</p>`;\n  if (!ids.length) {\n    $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}`;'),
-    ("AV7", "js", "the offer card without the button", "${f.stats === false ? appVoeuButton(f.cod_aff_form) :", '${f.stats === false ? "" :'),
+    ("AV7", "js", "the offer card without the button", ": f.stats === false ? appVoeuButton(f.cod_aff_form) :", ': f.stats === false ? "" :'),
 ]
 
 

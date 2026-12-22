@@ -324,6 +324,9 @@ def build_cartographie(con: duckdb.DuckDBPyConnection, raw_dir: Path) -> None:
     if not path.exists():
         con.execute("INSERT INTO meta.schema_audit VALUES (NULL, 'cartographie', NULL, 'missing_file')")
         con.execute(f"CREATE OR REPLACE TABLE core.cartographie ({CARTO_COLS})")
+        con.execute(f"CREATE OR REPLACE TABLE core.carto_nouvelle AS SELECT * FROM core.cartographie")
+        con.execute("""CREATE OR REPLACE TABLE meta.carto_suivi (session_nouvelle BIGINT, session_precedente BIGINT,
+                       initiales_connues BIGINT, initiales_retrouvees BIGINT, app_connues BIGINT, app_retrouvees BIGINT)""")
         return
     cols = [c for c, _ in columns_of(con, path)]
     m = _exact_first(cols, CARTO_RULES)
@@ -342,8 +345,35 @@ def build_cartographie(con: duckdb.DuckDBPyConnection, raw_dir: Path) -> None:
         "session_nouvelle", "session_precedente", "connues", "retrouvees", "couverture", "seuil", "retenue")])
     held = (f"WHERE TRY_CAST({_num(m['year'])} AS BIGINT) IS NULL OR TRY_CAST({_num(m['year'])} AS BIGINT) <= "
             f"{int(guard['session_precedente'])}") if guard["retenue"] else ""
-    con.execute(f"""
-    CREATE OR REPLACE TABLE core.cartographie AS
+    con.execute(f"CREATE OR REPLACE TABLE core.cartographie AS {_carto_select(m, path, g, pays, order, held)}")
+    build_carto_suivi(con, path, m, guard, g, pays, order)
+
+
+# owner, 2026-12-22 (« Oui, applique tes recommandations », then « Oui, ajoute les nouvelles formations dans la même PR »): the
+# site follows the NEWEST map session even while the guard holds it (carte_suivie.py reads these). core.carto_nouvelle = that
+# session's rows (the columns of core.cartographie); meta.carto_suivi = how many of the session before's codes it lists,
+# initial formations and apprenticeship offers apart (the apprenticeship rule waits for SUIVI_APP_SHARE of them). Empty
+# before CARTO_GUARD_FROM: earlier sessions were served before the rule existed.
+def build_carto_suivi(con, path, m, guard, g, pays, order) -> None:
+    con.execute("""CREATE OR REPLACE TABLE meta.carto_suivi (session_nouvelle BIGINT, session_precedente BIGINT,
+                   initiales_connues BIGINT, initiales_retrouvees BIGINT, app_connues BIGINT, app_retrouvees BIGINT)""")
+    s_new, s_prev = guard.get("session_nouvelle"), guard.get("session_precedente")
+    if not m.get("year") or s_new is None or s_prev is None or s_new < CARTO_GUARD_FROM:
+        con.execute(f"CREATE OR REPLACE TABLE core.carto_nouvelle AS {_carto_select(m, path, g, pays, order, 'WHERE false')}")
+        return
+    yr = f"TRY_CAST({_num(m['year'])} AS BIGINT)"
+    con.execute(f"CREATE OR REPLACE TABLE core.carto_nouvelle AS {_carto_select(m, path, g, pays, order, f'WHERE {yr} = {int(s_new)}')}")
+    app = f"contains({_fold(m['apprentissage'])}, 'apprentissage')" if m.get("apprentissage") else "false"
+    src = f"(SELECT {yr} AS s, {_text(m['cod_aff_form'], True)} AS c, {app} AS a FROM read_parquet('{path}')) t"
+    r = con.execute(f"""SELECT count(DISTINCT c) FILTER (WHERE NOT a), count(DISTINCT c) FILTER (WHERE NOT a AND c IN (SELECT c FROM {src} WHERE s = ?)),
+                               count(DISTINCT c) FILTER (WHERE a), count(DISTINCT c) FILTER (WHERE a AND c IN (SELECT c FROM {src} WHERE s = ?))
+                        FROM {src} WHERE s = ? AND c IS NOT NULL""", [s_new, s_new, s_prev]).fetchone()
+    con.execute("INSERT INTO meta.carto_suivi VALUES (?, ?, ?, ?, ?, ?)", [s_new, s_prev, *r])
+
+
+def _carto_select(m, path, g, pays, order, where: str) -> str:
+    """One row per code of the cartographie export rows `where` keeps (the newest session first): core.cartographie's columns."""
+    return f"""
     SELECT cod_aff_form, fiche_url, lat, lon, carto_session, etablissement_id_paysage, composante_id_paysage,
       CASE WHEN app_raw IS NULL THEN NULL ELSE contains(app_raw, 'apprentissage') END AS apprentissage,
       CASE WHEN int_raw IS NULL THEN NULL WHEN NOT contains(int_raw, 'internat') THEN 'non'
@@ -367,8 +397,8 @@ def build_cartographie(con: duckdb.DuckDBPyConnection, raw_dir: Path) -> None:
              {pays('composante_id_paysage')} AS composante_id_paysage,
              {", ".join(f"{_label(k, src, pays)} AS {k}" for k, src in CARTO_LABELS.items())},
              row_number() OVER (PARTITION BY {_text(m['cod_aff_form'], True)} ORDER BY {order}) AS rn
-      FROM read_parquet('{path}') {held}) WHERE rn = 1 AND cod_aff_form IS NOT NULL
-    """)
+      FROM read_parquet('{path}') {where}) WHERE rn = 1 AND cod_aff_form IS NOT NULL
+    """
 
 
 def _fold(col: str | None) -> str:
