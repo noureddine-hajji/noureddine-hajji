@@ -173,8 +173,8 @@ def li2(c: Ctx):
     if c.real:
         rc = duckdb.connect(str(c.db), read_only=True)
         latest = rc.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
-        cs = rc.execute("SELECT max(carto_session) FROM core.cartographie").fetchone()[0]
-        carte = {r[0] for r in rc.execute("SELECT cod_aff_form FROM core.cartographie WHERE carto_session = ?", [cs]).fetchall()}
+        import carte_ref
+        carte = carte_ref.codes(rc)          # the newest map (PR 288)
         sample = rc.execute("""SELECT cod_aff_form, concat_ws(' ', lib_for_voe_ins, lib_comp_voe_ins, detail_forma), apprentissage
             FROM core.formation_year WHERE session = ? ORDER BY hash(cod_aff_form) LIMIT 400""", [latest]).fetchall()
         named = rc.execute("""SELECT cod_aff_form, concat_ws(' ', lib_for_voe_ins, lib_comp_voe_ins, detail_forma), apprentissage

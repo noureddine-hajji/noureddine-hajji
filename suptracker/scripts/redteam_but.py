@@ -137,7 +137,7 @@ INITIAL = [("1", "U1", "BUT", TC, f"BUT - P1,BUT - P2,BUT - {TC}", False), ("2",
 OFFERS = [("10", "U1", f"BUT - P2,BUT - {TC}", (TC, ["P2"], ["1"])),
           ("11", "U1", f"BUT - G1,BUT -  Gestion  des entreprises et des administrations", (GEA, ["G1"], ["2"])),
           ("12", "U9", f"BUT - P1,BUT - {TC}", (TC, ["P1"], [])),
-          ("13", "U1", f"BUT - {TC},BUT - {GEA}", (f"BUT - {TC},BUT - {GEA}", [], [])),
+          ("13", "U1", f"BUT - {TC},BUT - {GEA}", (f"{TC} / {GEA}", [], [])),
           ("15", "U2", f"BUT - {CS}", (CS, [], ["3"])),
           ("16", "U1", f"BUT - Marketing digital, e-business et entrepreneuriat,BUT - {TC}", (TC, ["Marketing digital, e-business et entrepreneuriat"], ["1"])),
           ("17", "U4", f"BUT - P1,BUT - {TC}", (TC, ["P1"], []))]
@@ -181,8 +181,8 @@ def bu3(c: Ctx):
     con = duckdb.connect(str(c.db), read_only=True)
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     names = {r[0] for r in con.execute("SELECT fil_lib_voe_acc FROM core.formation_year WHERE fili = 'BUT' AND session = ?", [latest]).fetchall() if r[0]}
-    lab = {r[0]: r[1:] for r in con.execute("""SELECT cod_aff_form, etab_uai, mention_lib FROM core.cartographie
-                                               WHERE carto_session = (SELECT max(carto_session) FROM core.cartographie)""").fetchall()}
+    import carte_ref
+    lab = {r[0]: (r[1], r[3]) for r in carte_ref.offers(con)}      # the newest map's offers, then the ones it awaits (PR 288)
     ini: dict = {}
     for cod, u1, u2, fil in con.execute("""SELECT f.cod_aff_form, f.cod_uai, c.etab_uai, f.fil_lib_voe_acc FROM core.formation_year f, core.cartographie c
             WHERE c.cod_aff_form = f.cod_aff_form AND f.session = ? AND f.fili = 'BUT' AND f.apprentissage IS NOT TRUE""", [latest]).fetchall():

@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import re
 import sys
 import types
 from pathlib import Path
@@ -87,7 +88,9 @@ INITIAL = [("1", "U1", "BTS", "BTS", MHR, HR, f"BTS - {MHR}", False),
            ("6", "U4", "BTS", "BTS", CG, BTS, f"BTS - {CG}", False),
            ("7", "U4", "BTS", "BTS", CG, f"I.A.E - Instituts d'administration des entreprises,{BTS}", f"BTS - {CG}", False),
            ("8", "U5", "BTS", "BTS", MHR, HR, f"BTS - {MHR}", True),                               # SIES's own apprenticeship row
-           ("9", "U6", "Autre", "Mise à niveau", CG, f"Y,{BTS}", f"BTS - {CG}", False)]           # same part and label, other reading
+           ("9", "U6", "Autre", "Mise à niveau", CG, f"Y,{BTS}", f"BTS - {CG}", False),
+           # PR 288: SIES's name is not the map's label without its code: only the part vote gives it
+           ("20", "U7", "BTS", "BTS", "Commerce international", f"Z,{BTS}", "BTS - Comm. inter.", False)]           # same part and label, other reading
 # apprenticeship offers: code, uai, cartographie type, cartographie mention -> (diploma, mention, attached)
 OFFERS = [("10", "U1", BTS, f"BTS - {MHR}", (BTS, MHR, ["1"])),
           ("11", "U9", BTS, f"BTS - {MHR}", (BTS, MHR, [])),
@@ -95,9 +98,10 @@ OFFERS = [("10", "U1", BTS, f"BTS - {MHR}", (BTS, MHR, ["1"])),
           ("13", "U3", BTS, "X - Ambigu", (BTS, "X - Ambigu", [])),
           ("14", "U4", BTS, f"BTS - {CG}", (BTS, CG, ["6", "7"])),
           ("15", "U5", BTS, f"BTS - {MHR}", (BTS, MHR, [])),
-          ("16", "U1", "Licence", f"BTS - {MHR}", ("Licence", f"BTS - {MHR}", [])),
+          ("16", "U1", "Licence", f"BTS - {MHR}", ("Licence", MHR, [])),
           ("17", "U6", BTS, f"BTS - {CG}", (BTS, CG, [])),
-          ("18", "U2", HR, f"BTS - {MHR}", (BTS, MHR, ["2"]))]
+          ("18", "U2", HR, f"BTS - {MHR}", (BTS, MHR, ["2"])),
+          ("19", "U7", BTS, "BTS - Comm. inter.", (BTS, "Commerce international", ["20"]))]
 
 
 def crafted() -> duckdb.DuckDBPyConnection:
@@ -148,9 +152,8 @@ def rt_readings(con, CA) -> tuple[dict, dict, dict, list]:
             part.setdefault((p, fl), set()).add(r)
         if app is not True:
             ini.append((cod, {u1, u2} - {None, ""}, tf, fl, r))
-    offers = con.execute("""SELECT cod_aff_form, etab_uai, type_formation, mention_lib FROM core.cartographie WHERE apprentissage IS TRUE
-        AND carto_session = (SELECT max(carto_session) FROM core.cartographie)
-        AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.formation_year WHERE session = ?)""", [latest]).fetchall()
+    import carte_ref
+    offers = carte_ref.offers(con)           # the newest map's, then the ones it awaits (PR 288)
     return whole, part, ini, offers
 
 
@@ -208,7 +211,11 @@ def ty3(c: Ctx):
     sies = {" ".join(r[0].split()) for r in con.execute("SELECT fil_lib_voe_acc FROM core.formation_year WHERE fili = 'BTS' AND session = ?",
                                                          [latest]).fetchall() if r[0]}
     offers = [a for a in CA.apprentissage(con) if a["diplome"] == BTS]
-    raw = sorted({a["mention"] for a in offers if " ".join((a["mention"] or "").split()) not in sies})
+    # PR 288: a BTS the reform renames has no SIES name yet: the map's own words, without the « BTS - » code, are the only other
+    # names accepted
+    import carte_ref
+    carte = {re.sub(r"^BTS[AM]? - ", "", x) for r in carte_ref.offers(con) for x in re.split(r",(?=BTS[AM]? - )", r[3] or "") if x.startswith("BTS")}
+    raw = sorted({a["mention"] for a in offers if " ".join((a["mention"] or "").split()) not in sies | carte})
     return not raw and len(offers) > 1000, f"{len(offers)} BTS offers; mentions SIES does not publish: {raw[:5]}"
 
 
@@ -295,7 +302,8 @@ MUTANTS = [
     ("split reading kept", "    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}",
      "    return {k: sorted(v)[0] for k, v in seen.items()}", "TY1"),
     ("part vote ignored", "d, m = pair.get((tf, fl)) or parts.get((tf, fl)) or", "d, m = pair.get((tf, fl)) or", "TY1"),
-    ("part vote ignored (real)", "d, m = pair.get((tf, fl)) or parts.get((tf, fl)) or", "d, m = pair.get((tf, fl)) or", "TY2"),
+    # PR 288: the label is cleaned when no vote reads it, so on real data an ignored part vote reads the same: a WRONG one must show
+    ("part vote read wrong (real)", "or parts.get((tf, fl)) or", "or (parts.get((tf, fl)) and (tf, fl)) or", "TY2"),
     ("no attachment by a part", "            att |= {y for y, dm in initial_part.get((uai, tf, fl), ()) if dm == (d, m)}", "            pass", "TY1"),
     ("no attachment by a part (real)", "            att |= {y for y, dm in initial_part.get((uai, tf, fl), ()) if dm == (d, m)}", "            pass", "TY2"),
     ("reading not compared", "initial_part.get((uai, tf, fl), ()) if dm == (d, m)}", "initial_part.get((uai, tf, fl), ())}", "TY1"),
@@ -307,7 +315,7 @@ MUTANTS = [
      "            WHERE f.session = (SELECT max(session) FROM core.formation_year) AND c.type_formation IS NOT NULL\n"
      "              \"\"\").fetchall():\n        dm = diplome_of(*lab)", "TY1"),
     ("the whole list taken as a part", '    return [x.strip() for x in (tf or "").split(",") if x.strip()]', '    return [tf] if tf else []', "TY1"),
-    ("filter keeps raw labels", "d, m = pair.get((tf, fl)) or parts.get((tf, fl)) or", "d, m = pair.get((tf, fl)) or", "TY3"),
+    ("filter keeps raw labels", "            m = lib_carte(fl)\n", "            m = fl\n", "TY3"),
 ]
 
 

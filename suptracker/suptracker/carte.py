@@ -285,6 +285,22 @@ _NOUV: dict = {}
 NEW_TYPES = {"LPS - Licence Portail Santé": "Licence Portail Santé (LPS)"}
 
 
+LAB_SPLIT = re.compile(r",(?=(?:L1|BTS|BTSA|BTSM|BUT) - |D\.E )")
+LAB_PREFIX = re.compile(r"^(?:L1|BTS|BTSA|BTSM|BUT) - ")
+
+
+def lib_carte(label: str | None) -> str:
+    """A cartographie mention label no SIES formation carries, written as a student reads it: « L1 - Histoire,L1 - Sociologie »
+    is « Histoire / Sociologie », « BTS - X » is « X », a discipline printed twice is said once. Any other label is kept."""
+    return " / ".join(dict.fromkeys(LAB_PREFIX.sub("", x).strip() for x in LAB_SPLIT.split(label or "")))
+
+
+def _groupes(d: str, m: str | None, dom) -> dict:
+    """The layer's group keys of an offer or a new formation: `groupe2` too for a double licence, as facets counts it."""
+    gs = groupes_of(d, m, dom)
+    return {"groupe": gs[0], **({"groupe2": gs[1]} if len(gs) > 1 else {})}
+
+
 def _offres(con, rows, app: bool) -> list[dict]:
     """Map rows (carte._apprentissage's columns, then pas_encore) read as list items: the diploma and mention the SIES
     formations with these labels carry; an apprenticeship offer also its attached initial formations (`rattachee`)."""
@@ -327,6 +343,12 @@ def _offres(con, rows, app: bool) -> list[dict]:
         nt = next((NEW_TYPES[x] for x in _parts(tf) if x in NEW_TYPES), None)
         if nt:                             # a type no SIES campaign knows yet: its own label, the mention its name prints
             d, m = nt, (nom or "").split(" - ", 1)[1].strip() if " - " in (nom or "") else (fl or "")
+        if m == fl:                        # no SIES formation carries the label: the map's own words, without its codes
+            m = lib_carte(fl)
+        if not app and d == "Licence Accès Santé (L.AS)" and not re.search(r"acces sante|l\.?as\b", _fold(nom)):
+            d = "Licence"                  # the labels' vote says L.AS, the formation's own name does not (the reform ends the L.AS)
+        if not app and d == "Double licence" and "/" in m.split(" - ")[0]:
+            m = m.split(" - ")[0].strip()  # its two disciplines, never the parcours of the SIES formation that shares the labels
         att = set(initial.get((uai, tf, fl), ())) if uai and app else set()
         if uai and app:                            # owner, 2026-11-21: same UAI, the offer's type is ONE of the formation's types, same
             att |= {y for y, dm in initial_part.get((uai, tf, fl), ()) if dm == (d, m)}   # mention label, same reading
@@ -840,12 +862,12 @@ def _layer(con) -> tuple:
             dep, dep_lib = dep_code.get(_fold(carto_dep.get(a["cod_aff_form"]) or ""), (None, None))
             a = {**a, "region": acad_region.get(a.get("academie")), "dep": dep, "dep_lib": dep_lib, "jury": jw.get(a["cod_aff_form"])}
             by_dip.setdefault(a["diplome"], []).append({**{k: v for k, v in a.items() if k not in ("diplome", "rattachee")},
-                                                        "groupe": groupe_of(a["diplome"], a["mention"], dom), "initiale": False, "offres_app": []})
+                                                        **_groupes(a["diplome"], a["mention"], dom), "initiale": False, "offres_app": []})
     for a in nouvelles(con):                  # owner, 2026-12-22: the newest map's new formations, listed with no figure
         dep, dep_lib = dep_code.get(_fold(carto_dep.get(a["cod_aff_form"]) or ""), (None, None))
         a = {**a, "region": acad_region.get(a.get("academie")), "dep": dep, "dep_lib": dep_lib, "jury": jw.get(a["cod_aff_form"])}
         by_dip.setdefault(a["diplome"], []).append({**{k: v for k, v in a.items() if k not in ("diplome", "rattachee")},
-                                                    "groupe": groupe_of(a["diplome"], a["mention"], dom), "initiale": True, "offres_app": []})
+                                                    **_groupes(a["diplome"], a["mention"], dom), "initiale": True, "offres_app": []})
     session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     return by_dip, session, _offer_session(con)
 

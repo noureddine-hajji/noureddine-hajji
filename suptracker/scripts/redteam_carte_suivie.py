@@ -350,6 +350,59 @@ def cv8(c: Ctx):
     return not bad, f"problems {bad}" if bad else "6 kinds x initial / apprenticeship, against the oracle"
 
 
+# ------------------------------------------------------------------ CV9: the names a student reads
+LABELS = [("L1 - Histoire,L1 - Sociologie", "Histoire / Sociologie"), ("L1 - Physique, chimie", "Physique, chimie"),
+          ("L1 - Langues étrangères appliquées,L1 - Langues étrangères appliquées", "Langues étrangères appliquées"),
+          ("BTS - Froid, climatisation et transition énergétique", "Froid, climatisation et transition énergétique"),
+          ("L1 - Sciences de l'éducation et de la formation,D.E Educateur de Jeunes Enfants",
+           "Sciences de l'éducation et de la formation / D.E Educateur de Jeunes Enfants"),
+          ("D.E Infirmier", "D.E Infirmier"), ("CS - Première Main Haute Couture", "CS - Première Main Haute Couture"), (None, "")]
+LAS, DL = "Licence Accès Santé (L.AS)", "Double licence"
+# (name, the vote's reading) -> (diploma, mention) of a new formation
+READ = [("Licence - Sciences pour la santé", (LAS, "Sciences pour la santé"), ("Licence", "Sciences pour la santé")),
+        ("Licence - Droit - Accès Santé", (LAS, "Droit"), (LAS, "Droit")),
+        ("Double licence - Histoire / Langues - Allemand", (DL, "Histoire / Langues - Parcours Mondes anglophones"), (DL, "Histoire / Langues")),
+        ("Licence - Théâtre", None, ("Licence", "Théâtre")),
+        ("Double licence - Sciences - Droit", (DL, "Sciences - Droit"), (DL, "Sciences - Droit"))]
+
+
+def cv9_problems(CA) -> list:
+    bad = [("label", a, CA.lib_carte(a)) for a, b in LABELS if CA.lib_carte(a) != b]
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA core")
+    con.execute("CREATE TABLE core.formation_year (cod_aff_form VARCHAR, cod_uai VARCHAR, session INT, fili VARCHAR, apprentissage BOOLEAN,"
+                " fil_lib_voe_acc VARCHAR, form_lib_voe_acc VARCHAR, lib_for_voe_ins VARCHAR, dep_lib VARCHAR, acad_mies VARCHAR)")
+    con.execute("CREATE TABLE core.cartographie (cod_aff_form VARCHAR, etab_uai VARCHAR, type_formation VARCHAR, mention_lib VARCHAR)")
+    saved = (CA.label_votes, CA.part_votes, CA.but_specialties)
+    try:
+        CA.label_votes = lambda _c: ({(f"T{i}", "x"): r for i, (_n, r, _w) in enumerate(READ) if r}, {"Licence": "Licence"})
+        CA.part_votes, CA.but_specialties = (lambda _c: {}), (lambda _c: set())
+        rows = [(f"N{i}", "E", n, "Lyon", "Rhône", "U", 45.0, 5.0, "Publics", f"T{i}" if _r else "Licence", "x" if _r else "L1 - Théâtre", None, None, None, None, None, 2027, False)
+                for i, (n, _r, _w) in enumerate(READ)]
+        got = {r["cod_aff_form"]: (r["diplome"], r["mention"]) for r in CA._offres(con, rows, app=False)}
+        bad += [("reading", n, got.get(f"N{i}")) for i, (n, _r, w) in enumerate(READ) if got.get(f"N{i}") != w]
+    finally:
+        CA.label_votes, CA.part_votes, CA.but_specialties = saved
+        con.close()
+    if CA._groupes(DL, "Histoire / Droit", None) != {"groupe": "Droit", "groupe2": "Histoire"} or CA._groupes("BTS", "X", None) != {"groupe": "X"}:
+        bad.append(("groups", CA._groupes(DL, "Histoire / Droit", None)))
+    return bad
+
+
+@check("CV9 a new formation's names: no raw « L1 - » / « BTS - » label, no false L.AS, a double licence under its two disciplines only")
+def cv9(c: Ctx):
+    from suptracker import carte as CA
+    bad = cv9_problems(CA)
+    n = 0
+    if c.real or c.db:
+        con = duckdb.connect(c.db or str(ROOT / "data" / "suptracker.duckdb"), read_only=True)
+        items = CA.nouvelles(con) + CA.apprentissage(con)
+        n = len(items)
+        bad += [("raw label", x["cod_aff_form"], x["mention"]) for x in items if re.search(r"(?:^|,)(?:L1|BTS[AM]?|BUT) - ", x["mention"] or "")]
+        con.close()
+    return not bad, f"problems {bad[:4]}" if bad else f"{len(LABELS)} labels, {len(READ)} readings, {n} real items"
+
+
 # ------------------------------------------------------------------ CV6: mutation test
 PY_MUTANTS = [
     ("switch below 90 %", "SUIVI_APP_SHARE = 0.90", "SUIVI_APP_SHARE = 0.80"),
@@ -367,6 +420,13 @@ HZ_MUTANTS = [
      "count(DISTINCT c) FILTER (WHERE a), count(DISTINCT c) FILTER (WHERE a AND"),
     ("newest table holds every session", "f'WHERE {yr} = {int(s_new)}'", "'WHERE true'"),
     ("rule before 2027", "s_new < CARTO_GUARD_FROM:", "s_new < 2000:"),
+]
+CV9_MUTANTS = [
+    ("raw labels back", '            m = lib_carte(fl)\n', '            m = fl\n'),
+    ("a comma inside a name splits it", 'LAB_SPLIT = re.compile(r",(?=(?:L1|BTS|BTSA|BTSM|BUT) - |D\\.E )")', 'LAB_SPLIT = re.compile(r",")'),
+    ("a false L.AS kept", 'if not app and d == "Licence Accès Santé (L.AS)" and', 'if False and'),
+    ("another formation's parcours kept", 'if not app and d == "Double licence" and', 'if False and'),
+    ("one discipline only", '**({"groupe2": gs[1]} if len(gs) > 1 else {})', '**{}'),
 ]
 CA_MUTANTS = [
     ("new initial formations read as apprenticeship", '"statut": statut_carto(tc) if app else statut_initiale(tc),', '"statut": statut_carto(tc),'),
@@ -409,13 +469,19 @@ def cv6(c: Ctx):
                 missed.append(name)
         except RuntimeError:
             missed.append(f"{name} (anchor)")
+    for name, a, b in CV9_MUTANTS:
+        try:
+            if not cv9_problems(load(CA_PATH, a, b, "suptracker.carte_mut9")):
+                missed.append(name)
+        except RuntimeError:
+            missed.append(f"{name} (anchor)")
     js = APP.read_text(encoding="utf-8")
     for name, a, b in JS_MUTANTS:
         if js.count(a) != 1:
             missed.append(f"{name} (anchor)")
         elif not page_problems(js.replace(a, b)):
             missed.append(name)
-    n = len(PY_MUTANTS) + len(HZ_MUTANTS) + len(CA_MUTANTS) + len(JS_MUTANTS)
+    n = len(PY_MUTANTS) + len(HZ_MUTANTS) + len(CA_MUTANTS) + len(CV9_MUTANTS) + len(JS_MUTANTS)
     return not missed, f"{n} mutants, missed {missed}" if missed else f"{n}/{n} mutants caught"
 
 

@@ -278,7 +278,8 @@ def av3(c: Ctx, src: str | None = None):
                         bad.append(("real", v["cod_aff_form"]))
                     if BANNED_KEYS & set(v):
                         bad.append(("real figure key", v["cod_aff_form"]))
-            if got["carte_session"] != con.execute("SELECT max(carto_session) FROM core.cartographie").fetchone()[0]:
+            import carte_ref
+            if got["carte_session"] != carte_ref.session(con):
                 bad.append("real map session")
         finally:
             con.close()
