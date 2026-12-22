@@ -126,9 +126,14 @@ def dp1(c: Ctx):
     con, bad = c.con, []
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     want: dict = {}
+    new_want: dict = {}                      # PR 288: the newest map's new formations, counted on the page, never in its table
+    year = REF.session(con) if REF._newest(con) else None
     for d in sorted(x["label"] for x in CA.facets(con)["diplomes"]):
         lay = CA.formations(con, d) or {"formations": []}
         for x in lay["formations"]:
+            if x.get("nouvelle"):
+                for g in {x["groupe"], x.get("groupe2")} - {None}:
+                    new_want[(d, g)] = new_want.get((d, g), 0) + 1
             if x.get("stats") is not True:
                 continue
             for g in {x["groupe"], x.get("groupe2")} - {None}:
@@ -142,6 +147,11 @@ def dp1(c: Ctx):
             continue
         for r in p["formations"]:
             got.setdefault(r["cod"], []).append((p["diplome"], p["groupe"]))
+        k, intro = new_want.get((p["diplome"], p["groupe"]), 0), text_of(c.dp.body(p)).split("L'essentiel")[0]
+        said = f"{k} nouvelle{'s' if k > 1 else ''} formation{'s' if k > 1 else ''} de la carte {year}"
+        if (p["nouvelles"], p["carte_annee"]) != (k, year) or (said in intro.replace("\u202f", "").replace("\xa0", "")) != bool(year and k) \
+                or ("Toutes les formations de ce diplôme" in intro) == bool(year) or bool(year) != (f"sur la carte Parcoursup {year}" in intro):
+            bad.append((p["url"], "what the page lists", p["nouvelles"], k))
         rates = [r["taux"] for r in p["formations"] if r["taux"] is not None]
         places = [r["places"] for r in p["formations"] if r["places"] is not None]
         exp = {"n": len(p["formations"]), "academies": len({r["academie"] for r in p["formations"] if r["academie"]}),
@@ -668,6 +678,8 @@ def dp11(c: Ctx):
 MUTANTS = [
     ("double licence: second discipline dropped", '[x["groupe"]] + ([x["groupe2"]] if x.get("groupe2") else [])', '[x["groupe"]]', ["DP1"], "groupe2"),
     ("apprenticeship-only offers listed", 'if not x.get("stats"):\n                continue', 'if False:\n                continue', ["DP1"], "offer"),
+    ("the new formations not counted", 'if x.get("nouvelle"):', 'if False:', ["DP1"], "new2027"),
+    ("« toutes » said of the pages after the 2027 rule", "    if not y:\n", "    if True:\n", ["DP1"], "new2027"),
     ("sorted by a figure", "key=_row_key)", 'key=lambda x: (-(x.get("taux_acces_ens") or 0), x["cod_aff_form"]))', ["DP3"], None),
     ("admits of the wrong column", "SELECT cod_aff_form, acc_tot, nb_voe_pp", "SELECT cod_aff_form, acc_neobac, nb_voe_pp", ["DP2"], None),
     ("index counts a double licence twice", '"n": len(cods[d]),', '"n": sum(x["n"] for x in gs),', ["DP1"], "groupe2"),
@@ -713,6 +725,8 @@ def _present(c: Ctx, need: str | None) -> bool:
         return any(p["payants"] for p in ps)
     if need == "licence":
         return sum(1 for p in ps if p["diplome"] in ("Licence", "Licence Accès Santé (L.AS)", "Double licence")) >= 2
+    if need == "new2027":
+        return any(p["nouvelles"] for p in ps)
     if need == "accent":
         return any(p["nom"] != p["groupe"] for p in ps)
     if need == "twins":
@@ -845,9 +859,9 @@ def dp9(c: Ctx):
     if m["nav"] != [f"#{p['url']}", DP.name(p)]:
         bad.append(("formation page link", m["nav"]))
     # owner, 2026-12-18 (« Lancer le lot N ainsi que tes recommandations sauf le 9 »): the search shows paid schools by default:
-    # the map link lists the page's n formations, none said « masquées »
+    # the map link lists the page's n formations and the new ones it counts (PR 288), none said « masquées »
     paid = p["payants"]
-    if m["carte"][0] != str(p["n"]) or m["carte"][1] is not None:
+    if m["carte"][0] != str(p["n"] + p["nouvelles"]) or m["carte"][1] is not None:
         bad.append(("map", m["carte"], p["n"], paid))
     href, strong, text, foot, fits = m["dip"]
     if href != f"#{p['url']}" or not strong.startswith(DP.name(p)) or not foot or not fits:
