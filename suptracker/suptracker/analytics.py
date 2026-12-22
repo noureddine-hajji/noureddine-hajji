@@ -851,20 +851,8 @@ def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
     def top(kind, n=25):
         day_maps = [H[K[d][kind]] for d in cur]
         agg = _sum(day_maps)
-        if kind in QUERY_KINDS:
-            # SC-12: 1 visitor repeating a query on 3 different days must not pass k=3;
-            # require at least K_ANON distinct visitors on at least one day.
-            peak = {}
-            for m in day_maps:
-                for f, c in m.items():
-                    if c > peak.get(f, 0):
-                        peak[f] = c
-            shown = [{"key": f, "visitor_days": c} for f, c in sorted(agg.items(), key=lambda x: (-x[1], x[0]))
-                     if c >= K_ANON and peak.get(f, 0) >= K_ANON][:n]
-            hidden = sum(1 for f, c in agg.items() if c < K_ANON or peak.get(f, 0) < K_ANON)
-            return shown, hidden
-        return [{"key": f, "visitor_days": c} for f, c in sorted(agg.items(), key=lambda x: (-x[1], x[0]))
-                if c >= K_ANON][:n], sum(1 for c in agg.values() if c < K_ANON)
+        ok = (lambda f, c: c >= K_ANON and max((m.get(f, 0) for m in day_maps), default=0) >= K_ANON) if kind in QUERY_KINDS else (lambda _f, c: c >= K_ANON)
+        return [{"key": f, "visitor_days": c} for f, c in sorted(agg.items(), key=lambda x: (-x[1], x[0])) if ok(f, c)][:n], sum(1 for f, c in agg.items() if not ok(f, c))
 
     tq, tq_hidden = top("q")
     zq, zq_hidden = top("q0")
