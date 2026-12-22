@@ -1,4 +1,4 @@
-"""« Sécurité solide » reads the next campaign's published figure (owner, 2026-12-22), through its red team."""
+"""The figures of the campaign after the ministry's latest one (owner, 2026-12-22), through their red team."""
 import sys
 from pathlib import Path
 
@@ -11,6 +11,6 @@ REAL_DB = ROOT / "data" / "suptracker.duckdb"
 
 @pytest.mark.parametrize("real", [False, pytest.param(True, marks=pytest.mark.skipif(not REAL_DB.is_file(), reason="real warehouse not present"))])
 def test_red_team(real):
-    import redteam_suite as R
+    import redteam_taux_suivant as R
     failed = [r for r in R.run(REAL_DB, real) if not r["ok"]]
     assert not failed, failed

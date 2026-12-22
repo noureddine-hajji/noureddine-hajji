@@ -144,7 +144,7 @@ def ch1(c: Ctx):
     old = [n for n in OLD_NAMES if n in js]
     if old:
         bad.append(("old competing names still printed", old))
-    if 'd.doublettes = { ...d.doublettes, acces: d.bacs }' not in top(js, "viewFormation"):
+    if 'd.doublettes = { ...d.doublettes, acces: bacsRecents(d) }' not in top(js, "viewFormation"):
         bad.append("the formation page does not hand the card's figures to « Selon votre bac »")
     if '"bacs": _bacs_block(rec)' not in c.api or "CA.bac_lines(con).get(rec[\"cod_aff_form\"])" not in c.api:
         bad.append("the formation answer does not carry the card's source")
@@ -348,7 +348,7 @@ MUTANTS = [
     ("js", "card's share without who it counts", "${mentionShareTxt(pos.lo, pos.hi)} <span class=\"muted small\">(${mentionWho(pos.serie, serie)})</span>`;", "${mentionShareTxt(pos.lo, pos.hi)}`;", "ch1"),
     ("js", "old card name back", '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"', '"Admis sous votre moyenne" : "Votre mention parmi les admis"', "ch1"),
     ("js", "Mes vœux header renamed", 'const posHead = avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins";', 'const posHead = avg ? "Admis sous votre moyenne" : "Votre mention ou moins parmi les admis";', "ch1"),
-    ("js", "formation page keeps the card's figures to itself", "  if (d.doublettes && d.bacs) d.doublettes = { ...d.doublettes, acces: d.bacs };", "", "ch1"),
+    ("js", "formation page keeps the card's figures to itself", "  if (d.doublettes && d.bacs) d.doublettes = { ...d.doublettes, acces: bacsRecents(d) };", "", "ch1"),
     ("api", "formation answer without the card's source", '"bacs": _bacs_block(rec),', '"bacs": None,', "ch2"),
     ("api", "an older page carries the latest figures", '    if rec["session"] != con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]:\n        return None\n', "", "ch2"),
     ("api", "another campaign's lines", "    e = CA.bac_lines(con).get(rec[\"cod_aff_form\"])\n    return e[\"bacs\"] if e else None",

@@ -265,7 +265,7 @@ def base_defs(js: str) -> str:
     helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ", "const AUTRES_LABEL = ", "const autresBadge = ")))
     zones = re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0)
     parts = [top(js, n) for n in ("ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
-                                  "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "SUITE_SRC", "suiteOf", "suiteTxt", "suiteBadge", "READ_ZONES", "zoneBadgeOf", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP", "zoneBadge")]                     # sprint Q4: zone titles and the estimation label
+                                  "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP", "zoneBadge")]                     # sprint Q4: zone titles and the estimation label
     return helpers + "\n" + zones + "\n" + "\n".join(parts)
 
 

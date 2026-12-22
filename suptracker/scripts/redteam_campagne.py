@@ -253,7 +253,7 @@ def cs3(c: Ctx):
 
 
 READERS = ("journey.py", "voeux.py", "planb.py", "prevision.py", "calibration.py", "liste.py", "carte.py", "search.py")
-ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
+ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
 
 
 @check("CS4 wiring: served, shown under the official card, read by no zone / prévision / Plan B / Mes vœux code, listed in LA2")
@@ -265,7 +265,7 @@ def cs4(c: Ctx):
     m = re.search(r"Chiffres officiels du ministère · \$\{r\.session\}</h2>.*?</div></div>\s*\$\{campagneCard\(d\.campagne_suivante, r\)\}", c.js, re.S)
     if not m:
         bad.append("not shown right under the official card")
-    if c.js.count("campagne_suivante") != 1:
+    if c.js.count("campagne_suivante") != 2 or "const c26 = d.campagne_suivante, sv =" not in c.js:      # owner, 2026-12-22: L'essentiel's tile too
         bad.append(("the page reads campagne_suivante elsewhere", c.js.count("campagne_suivante")))
     for f in READERS:
         if "campagne_suivante" in (ROOT / "suptracker" / f).read_text(encoding="utf-8"):

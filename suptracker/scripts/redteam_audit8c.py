@@ -148,7 +148,7 @@ def ac1(c: Ctx):
             bad.append(("the official rate not said official, or tagged as an estimate", p))
             break
     # the four places a student reads the profile figure use the zone's order
-    for fn in ("profileRate", "carteProfil", "vxVoieFigure", "upFig"):
+    for fn in ("profileRateAn", "carteProfil", "vxVoieFigure", "upFig"):
         if "zoneRatePick(" not in top(c.js, fn):
             bad.append((fn, "does not read zoneRatePick"))
     if "dblParts(" not in top(c.js, "carteProfil") or "dblParts(" not in top(c.js, "dblFigure"):

@@ -147,7 +147,7 @@ def al6(c: Ctx):
         bad.append("the estimate's sources are not the folded ones")
     if '<span class="sum-value">61 %</span>' not in out[2] or "<details" not in out[2] or '<span class="sum-value">40 %' in out[2]:
         bad.append("L'essentiel's large figure is still the estimate")
-    if ": estimLead(pr, duo) ? estimLeadTile(r, pr)" not in body(c.js, "accesTile"):
+    if ": estimLead(pr, duo) ? estimLeadTile(r, pr, sv)" not in body(c.js, "accesTile"):
         bad.append("the access tile does not fold the estimate")
     if "formationRobTile(" in code(body(c.js, "summaryBand")):
         bad.append("Robustesse is back in L'essentiel")
@@ -192,7 +192,7 @@ def mutants(c: Ctx):
     yield "AL4", "VAE on IFSI", {"js": m(js, '(ifsiFpcCard(d.aides) ? "" : reoVaeCard())', "reoVaeCard()")}
     yield "AL5", "no dates", {"js": m(js, "  upDates(marker);\n", "\n")}
     yield "AL5", "fixed caption", {"js": m(js, "if (cap && !reo) cap.textContent", "if (false) cap.textContent")}
-    yield "AL6", "estimate large", {"js": m(js, "    : estimLead(pr, duo) ? estimLeadTile(r, pr)\n", "")}
+    yield "AL6", "estimate large", {"js": m(js, "    : estimLead(pr, duo) ? estimLeadTile(r, pr, sv)\n", "")}
     yield "AL6", "Plan B académie first", {"planb": m(c.planb, 'pool.sort(key=lambda x: (x[2] if x[2] is not None else float("inf"),', 'pool.sort(key=lambda x: (0 if academie and x[0]["academie"] == academie else 1, x[2] if x[2] is not None else float("inf"),')}
     yield "AL6", "paid hidden", {"js": m(js, '{ statut: ["public", "contrat", "prive_app", "prive"] };', '{ statut: ["public", "contrat", "prive_app"] };')}
     yield "AL7", "small i", {"css": m(c.css, ".tip::before { content: \"\"; position: absolute; inset: -14px; }", "")}

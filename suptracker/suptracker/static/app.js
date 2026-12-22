@@ -3048,7 +3048,7 @@ function cartePosLine(f, ctx) {
   return `<div class="cpos"><span class="cf-k">${ctx.g !== null && ctx.g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span> <strong class="cpos-v">${nbspPct(cartePosFigure(pos, true, ctx.serie))}</strong>${pos ? posAmb(carteZone(f)) : ""}</div>`;
 }
 // owner, 2026-12-22: the rate of the campaign the ministry has not published yet, by the ministry's own ratio over the counts of the
-// formation's report (rapports.campagne_suivante, carte.suivants): a computed figure, always tagged and with its year
+// formation's report (carte.suivants): a computed figure, always tagged and with its year
 const SUIV_TAG = "calculé comme le taux officiel";
 const SUIV_EXPLAIN = (y) => ` Le taux ${esc(y)} de tous les candidats est calculé comme le taux officiel, sur les effectifs du rapport du jury : le ministère n'a pas encore publié le sien.`;
 function tauxTousLigne(taux, session, sv) {
@@ -4017,10 +4017,10 @@ function accesTile(r, d, prof, pr) {
     : `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Taux d'accès ${r.session}</span><span class="sum-value">${pct(r.taux_acces_ens)}</span><span class="sum-note">officiel, tous candidats, phase principale</span></button>`;
   const reo = isReo(prof), duo = accesDuo(prof, pr);
   const avant = pr && pr.avant ? `<span class="sum-note">${nbspPct(pct1(pr.avant.taux))} en ${esc(pr.avant.session)}</span>` : "";
-  const offLine = `${avant}<span class="sum-note sum-off">${nbspPct(tauxTousLigne(r.taux_acces_ens, r.session, sv))}${sv ? "" : ", tous candidats"}</span>`;
+  const offLine = `${avant}<span class="sum-note sum-off">${sv ? nbspPct(tauxTousLigne(r.taux_acces_ens, r.session, sv)) : `Taux d'accès officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))}, tous candidats`}</span>`;
   const second = reo ? `<button type="button" class="sum-part" data-goto="admission" data-goto-card="reo-card"><span class="sum-label">Propositions reçues hors terminale</span><span class="sum-value">${reoShare(d.reorientation)}</span><span class="sum-note">${reoShare(d.reorientation) === "—" ? reoWhy(d.reorientation, "") : `publié, effectifs des deux phases${d.reorientation.acces_estime != null && !reoFar(d.reorientation) ? ` · accès estimé ${pct1(d.reorientation.acces_estime)}${d.reorientation.plafonne ? ", plafonné à 100 %" : ""}` : ""}, pas une zone : son calcul dans l'onglet « Y entrer »`}</span></button>`
     : estimLead(pr, duo) ? estimLeadTile(r, pr, sv)
-    : profileRateTile(pr, duo ? (pr && pr.source === "officiel" ? "" : offLine) : avant, duo);
+    : profileRateTile(pr, duo && !(pr && pr.source === "officiel") ? offLine : "", duo);
   const why = reo ? "Hors terminale : la part des candidats qui ne sont pas en terminale et qui ont reçu une proposition, puis une estimation."
     : "Pour votre profil : le même taux, pour les candidats qui ont votre bac ou vos deux spécialités. Ce n'est pas une chance d'admission.";
   // owner, 2026-12-04 (phone-light version): on a phone the sentence is folded under a question, never removed

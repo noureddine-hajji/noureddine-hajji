@@ -228,7 +228,7 @@ def fs3(c: Ctx):
 
 
 READERS = ("journey.py", "voeux.py", "planb.py", "prevision.py", "calibration.py", "liste.py", "carte.py", "search.py", "seo.py")
-ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
+ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
 
 
 @check("FS4 wiring: served, shown after the next-campaign report card, read by no zone / prévision / Plan B / Mes vœux code")

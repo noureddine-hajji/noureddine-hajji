@@ -322,9 +322,16 @@ def ab1(c: Ctx):
                 continue
             on = {f["cod_aff_form"]: f for f in J.stage2(con, None, "ab", tk[0], None, serie=serie, voie=key)["formations"]}
             off = {f["cod_aff_form"]: f for f in J.stage2(con, None, "ab", tk[0], None, serie=serie)["formations"]}
+            # owner, 2026-12-22: the next campaign's figure first (re-derived in plain SQL), the ministry's campaign where it is missing
+            import redteam_taux_suivant as TS
+            nx, nx0 = TS.reference(con, serie, None, key, latest + 1), TS.reference(con, serie, None, None, latest + 1)
             for cod, f in on.items():
                 n_seen += 1
                 src = f.get("taux_zone_source") or {}
+                if cod in nx or cod in nx0:
+                    if cod not in nx or (src.get("source"), src.get("session")) != (nx[cod][1], latest + 1) or abs(f["taux_zone"] - nx[cod][0]) > 1e-4:
+                        bad.append((serie, cod, "the zone does not read the next campaign's figure", src))
+                    continue
                 if cod in want:
                     conf, pos = want[cod]
                     if src.get("source") != "voie" or abs(f["taux_zone"] - 100.0 * pos / conf) > 1e-4:

@@ -95,6 +95,27 @@ def oracle_rate(rows, dkey):
     return round(100.0 * pos / conf, 6), kind
 
 
+def suivant(c: Ctx, serie: str, dkey: str | None) -> dict:
+    """Owner, 2026-12-22: {cod: (rate, source)} of the campaign after the ministry's latest one, read before every other figure
+    (redteam_taux_suivant.reference: plain SQL, never through journey); {} on a warehouse without those tables."""
+    def build():
+        import duckdb
+        import redteam_taux_suivant as TS
+        try:
+            return TS.reference(c.con, serie, dkey, None, c.latest + 1)
+        except duckdb.CatalogException:
+            return {}
+    return c.memo(f"suivant {serie} {dkey}", build)
+
+
+def lu_suivant(c: Ctx, f: dict, serie: str, dkey: str | None):
+    """None when the formation has no figure of the next campaign; else True / False: the zone reads exactly it."""
+    x, src = suivant(c, serie, dkey).get(f["cod_aff_form"]), f.get("taux_zone_source")
+    if x is None:
+        return None
+    return bool(src) and src["session"] == c.latest + 1 and src["source"] == x[1] and abs(f["taux_zone"] - x[0]) < 1e-4
+
+
 def rows_of(c: Ctx, J) -> list[tuple]:
     out = []
     cur = c.con.cursor()
@@ -114,6 +135,12 @@ def zp1(c: Ctx):
     rep = reports(c)
     bad, kinds = [], Counter()
     for tk, dkey, serie, f in rows_of(c, J):
+        nx = lu_suivant(c, f, serie, dkey)
+        if nx is not None:                             # the next campaign's figure first: this very one, nothing else
+            kinds[(serie, "campagne suivante")] += 1
+            if not nx:
+                bad.append((tk, dkey, serie, f["cod_aff_form"], f.get("taux_zone_source"), suivant(c, serie, dkey)[f["cod_aff_form"]]))
+            continue
         want = oracle_rate(rep.get(f["cod_aff_form"]), dkey) if serie == "bg" else None
         src = f.get("taux_zone_source")
         # step 3 (2026-12-12): without a pair line the zone may read the route's PUBLISHED rate (fiche, report total), which
@@ -158,7 +185,8 @@ def une_of(serie: str, f: dict) -> bool:
     tr = [t for t in (f.get("trend") or []) if t]
     if serie == "bg" or not tr:
         return serie != "bg"
-    last = max(t["session"] for t in tr)
+    # the campaign its rate is read on (owner, 2026-12-22: the next campaign first), else the latest of the ministry
+    last = (f.get("taux_zone_source") or {}).get("session") or max(t["session"] for t in tr)
     return not any(t["session"] == last - 1 and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70 for t in tr)
 
 
@@ -174,11 +202,7 @@ def zp2(c: Ctx):
         want = JR.classify_zone(f["taux_zone"], rd["cdf_zone"], *rd["ci_zone"])
         # audit 8 seventh pass: a bac techno / pro sécurité read off the student's own series row is « incertaine »
         route = serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie"
-        # step 3 of the plan (owner, 2026-12-22): nor is one whose next campaign is published under 70 % (re-derived by redteam_suite.py)
-        suite = f.get("suite")
-        if suite and not (suite["taux"] < 70 <= f["taux_zone"]):
-            bad.append(("next campaign's figure without a fall", f["cod_aff_form"], suite))
-        if want["zone"] == "securite" and (une_of(serie, f) or route or suite):
+        if want["zone"] == "securite" and (une_of(serie, f) or route):
             want = {**want, "uncertain": True}
         off = JR.classify_zone(f["taux_acces_ens"], rd["cdf_zone"], *rd["ci_zone"])
         n += 1
@@ -427,7 +451,7 @@ MUTANTS = [
     ("journey", "no « Autres » line", '        chosen = next((r for r in rows if r[1]), None)', '        chosen = None', "ZP1"),
     ("journey", "zone on the official rate", '               else classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone, own_spe)),',
      '               else classify_zone(x["taux_acces_ens"], cdf_zone, lo_zone, hi_zone, own_spe)),', "ZP2"),
-    ("journey", "uncross-checked reports read", "WHERE d.session = ? AND d.bac = 'bg' AND r.recoupe AND list_contains", "WHERE d.session = ? AND d.bac = 'bg' AND list_contains", "ZP1"),
+    ("journey", "uncross-checked reports read", "d.bac = 'bg' {'AND r.recoupe' if recoupe else ''} AND", "d.bac = 'bg' AND", "ZP1"),
     ("journey", "rate not rounded at the source", '    return {"taux": round(100.0 * pos / conf, 6), "source": source,', '    return {"taux": 100.0 * pos / conf, "source": source,', "ZP1"),
     ("planb", "Plan B on the official rate", '    v = f.get("taux_zone")\n    return v if v is not None else f.get("taux_acces_ens")', '    return f.get("taux_acces_ens")', "ZP4"),
     ("calibration", "pair stability on the official prefix", 'else "paire:" if src else ""', 'else ""', "ZP5"),

@@ -144,7 +144,7 @@ def fr1(v) -> str:
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
 CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "dblParts",
-            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
+            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "SUIV_TAG", "tauxTousLigne", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";
@@ -920,7 +920,7 @@ def mutants(c: Ctx):
 
 
 PR_FNS = ["isReo", "profileDkey", "ownHasBg", "pickDoublette", "estimateSemblable", "pickRapport", "RP_VOIE",
-          "VOIE_WORD", "profileRate"]
+          "VOIE_WORD", "profileRate", "profileRateAn"]
 MC13_PROFILES = [{"statut": "terminale", "serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab"},
                  {"statut": "terminale", "serie": "bg", "spe1": "HLP", "spe2": "LLCER", "mention": "ab"},
                  {"statut": "terminale", "serie": "bt", "mention": "ab"},
