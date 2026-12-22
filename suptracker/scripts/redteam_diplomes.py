@@ -67,6 +67,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 import nodefile  # noqa: E402
 
+import carte_ref as REF  # noqa: E402  (the newest Parcoursup map, plain SQL)
 from suptracker import carte as CA  # noqa: E402
 from suptracker import diplomes as DP  # noqa: E402
 from suptracker import planb as PB  # noqa: E402
@@ -160,8 +161,14 @@ def dp1(c: Ctx):
         bad.append(("formations on no page", sorted(missing)[:5], len(missing)))
     if set(got) - sies:
         bad.append(("not of the latest campaign", sorted(set(got) - sies)[:5]))
-    if sies - set(got):
-        bad.append(("latest-campaign formations listed nowhere", sorted(sies - set(got))[:5], len(sies - set(got))))
+    # owner, 2026-12-22: the formations off the newest Parcoursup map have left the lists (apprenticeship waits for its 90 %)
+    sies_app = {c_ for (c_,) in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND apprentissage IS TRUE", [latest]).fetchall()}
+    on, e = REF.codes(con), REF._newest(con)
+    gone = {x for x in sies - on if e[2] or x not in sies_app} if e else set()
+    if gone & set(got):
+        bad.append(("off the newest map, still listed", sorted(gone & set(got))[:5]))
+    if sies - gone - set(got):
+        bad.append(("latest-campaign formations listed nowhere", sorted(sies - gone - set(got))[:5], len(sies - gone - set(got))))
     per_type: dict = {}
     for p in ps:
         if p:
