@@ -437,11 +437,34 @@ const API_PRIVE = ["/api/voeux", "/api/voeux/completer", "/api/reorientation/voe
   "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
   "/api/compare", "/api/projet/liste",       // sprint A4: the comparator's basket and the projets' list too
   "/api/planb"];                              // audit 8 fifth pass: Plan B's code travels in the body too
+const API_TIMEOUT_ERR = "Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.";
+function apiAbortErr(e) {
+  return e && (e.name === "AbortError" || e.name === "TimeoutError") ? new Error(API_TIMEOUT_ERR) : e;
+}
 function apiFetch(path) {
   const i = path.indexOf("?"), route = i < 0 ? path : path.slice(0, i);
-  if (!API_PRIVE.includes(route)) return fetch(path);
-  return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }) });
+  const nativeSig = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : null;
+  const ctrl = !nativeSig && typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+  const clear = () => { if (timer) clearTimeout(timer); };
+  const sig = nativeSig ? { signal: nativeSig } : ctrl ? { signal: ctrl.signal } : {};
+  const go = () => {
+    if (!API_PRIVE.includes(route)) return (nativeSig || ctrl) ? fetch(path, sig) : fetch(path);
+    return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }), ...sig });
+  };
+  return go().then((r) => {
+    if ((!timer && !nativeSig) || !r) return r;
+    const wrap = (fn) => (...args) => Promise.resolve(fn.apply(r, args)).catch((e) => { throw apiAbortErr(e); }).finally(clear);
+    return new Proxy(r, {
+      get(target, prop) {
+        if (prop === "cancelTimeout") return clear;
+        if (prop === "json" || prop === "text" || prop === "blob" || prop === "arrayBuffer") return wrap(target[prop]);
+        const v = target[prop];
+        return typeof v === "function" ? v.bind(target) : v;
+      },
+    });
+  }, (e) => { clear(); throw apiAbortErr(e); });
 }
 // sprint A4: an error keeps its HTTP status, so a 404 (a formation, a job or a page that does not exist) draws the
 // « Page introuvable » view (showError), never a bare line of text
@@ -479,6 +502,7 @@ async function apiPatient(path) {
     try { msg = (await r.json()).detail || msg; } catch (_) { /* non-JSON error body */ }
     throw apiError(r, msg);
   }
+  if (r.cancelTimeout) r.cancelTimeout();
   await new Promise((done) => setTimeout(done, API_RETRY_MS));
   return api(path);                 // the second ask
 }
@@ -10905,9 +10929,11 @@ let nfServer = "", routedOnce = false;
 function showError(e, a) {
   if (e && (e.status === 404 || e.status === 422) && NF_WHAT[a]) return viewIntrouvable(nfServer || NF_WHAT[a]);
   const kept = $view.querySelector("[data-seo]");
-  const warn = `<div class="warn">${esc(e.message)}</div>`;
+  const warn = `<div class="warn">${esc(e.message)} <button type="button" id="err-retry">Réessayer</button></div>`;
   if (kept) { $view.querySelectorAll(":scope > .warn").forEach((w) => w.remove()); kept.insertAdjacentHTML("beforebegin", warn); }
   else $view.innerHTML = `<h1>Page indisponible</h1>${warn}`;          // R8: every page has one h1
+  const btn = document.getElementById("err-retry");
+  if (btn) btn.onclick = () => (META ? route() : boot());
 }
 // a link cut by a messenger ("%E0%A4%A") must not break the router: the segment is kept as it is (sprint 22 review)
 function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { return x; } }
@@ -11133,7 +11159,8 @@ new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(contactL
 contactLinks(document.body);
 
 window.addEventListener("hashchange", route);
-(async () => {
+async function boot() {
   try { META = await api("/api/meta"); } catch (e) { showError(e); return; }
   basket.render(); voeux.render(); route();
-})();
+}
+boot();
