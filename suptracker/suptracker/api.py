@@ -631,15 +631,15 @@ def _warehouse_missing(_: Request, exc: WarehouseMissing):
                          "Réessayez dans quelques minutes."}, status_code=503)
 
 
-@app.get("/healthz")
+@app.api_route("/healthz", methods=["GET", "HEAD"])
 def healthz():
     """Liveness: the process is up. `ready` tells whether the warehouse is queryable."""
     return {"status": "ok", "ready": _db_path().exists()}
 
 
-@app.get("/readyz")
+@app.api_route("/readyz", methods=["GET", "HEAD"])
 def readyz():
-    _con()  # raises WarehouseMissing -> 503 until the build has finished
+    _con().cursor().execute("SELECT 1").fetchone()  # raises WarehouseMissing -> 503 until the build has finished
     return {"status": "ready"}
 
 
