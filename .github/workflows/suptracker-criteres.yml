@@ -30,6 +30,8 @@ jobs:
         working-directory: suptracker
     steps:
       - uses: actions/checkout@v4
+      - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
+        run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
       - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - uses: actions/setup-python@v5
         with:

@@ -16,6 +16,9 @@ force-push).
       --force, an ::error:: line on every failure
   EN4 mutation test: each seeded bug (no fetch/rebase, no retry, force-push, no abort, a bare push in a workflow) is caught
   EN5 docs: README section, CLAUDE.md rule, test file and its CI duration
+  EN6 a queued run starts from the branch's LATEST commit (2026-12-21: the daily harvest queued behind a hand-started one was
+      checked out at its trigger's commit, read the same profile files again and lost its whole day on the rebase conflict):
+      in every committing workflow, each checkout is followed at once by `git pull --ff-only` of the workflow's own branch
 """
 from __future__ import annotations
 
@@ -296,6 +299,58 @@ def en4(c: Ctx):
         else:
             caught += 1
     return not missed, f"mutants caught {caught}/{caught + len(missed)}; missed {missed}"
+
+
+# ------------------------------------------------------------------ EN6 a queued run starts from the latest commit
+PULL = 'run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"'
+
+
+def fresh_ok(c: Ctx, workflows: dict | None = None) -> tuple[bool, str]:
+    workflows = c.workflows if workflows is None else workflows
+    bad, n = [], 0
+    for name, text in workflows.items():
+        if CALL not in text:
+            continue
+        if not re.search(r"^concurrency:\n\s+group: \S+\n\s+cancel-in-progress: false", text, re.M):
+            bad.append((name, "no queued concurrency group"))
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            m = re.match(r"^(\s*)- uses: actions/checkout@v4", line)
+            if not m:
+                continue
+            n += 1
+            j = i + 1
+            while j < len(lines) and (not lines[j].strip() or len(lines[j]) - len(lines[j].lstrip()) > len(m.group(1))):
+                j += 1
+            nxt = "\n".join(lines[j:j + 2])
+            if not nxt.lstrip().startswith("- name: Start from the branch's latest commit") or PULL not in nxt:
+                bad.append((name, f"checkout of line {i + 1} not followed by the pull"))
+    if n < 10:
+        bad.append(("fewer checkouts in committing workflows than the 12 known", n))
+    return not bad, f"{n} checkouts in committing workflows; problems {bad[:4]}"
+
+
+@check("EN6 a queued run starts from the branch's latest commit: each checkout of a committing workflow is followed by the pull")
+def en6(c: Ctx):
+    ok, detail = fresh_ok(c)
+    if not ok:
+        return ok, detail
+    caught, missed = 0, []
+    k = "suptracker-rapports.yml"
+    for name, old, new in (("the pull removed", PULL, "run: true"),
+                           ("another branch pulled", PULL, PULL.replace('"$GITHUB_REF_NAME"', "main")),
+                           ("a merge instead of fast-forward", PULL, PULL.replace("--ff-only ", "")),
+                           ("the queue cancelled", "cancel-in-progress: false", "cancel-in-progress: true")):
+        wf = dict(c.workflows)
+        if old not in wf[k]:
+            missed.append(f"{name} (anchor lost)")
+            continue
+        wf[k] = wf[k].replace(old, new, 1)
+        if fresh_ok(c, wf)[0]:
+            missed.append(name)
+        else:
+            caught += 1
+    return not missed, f"{detail}; mutants caught {caught}/{caught + len(missed)}; missed {missed}"
 
 
 def run(checks: set | None = None) -> list[dict]:
